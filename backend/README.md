@@ -823,6 +823,28 @@ kept until deleted (`MONGODB_RETENTION_DAYS`).
 
 Dependency: `pymongo` 4.20.2 (main group, Apache-2.0; pulls in `dnspython`).
 
+### Statistics: `tools/prediction_stats.py`
+
+A person-run, read-only tool (it only calls `find`, and never calls a
+labeller, Gemini or any model; a labelling run that costs money needs the
+owner's approval and happens elsewhere). `--uri` defaults to `MONGODB_URI`,
+`--database` to `MONGODB_DATABASE`; the URI is never printed.
+
+```bash
+cd backend
+# The dishes to label: one JSON line each, key, input, source, bundle_version.
+uv run python tools/prediction_stats.py --export to_label.jsonl     --source wolt --bundle-version 0.4 --limit 500 --seed 1
+# Statistics from a labels file: {"key": "<_id>", "verdict": "orderAsIs"|...}
+uv run python tools/prediction_stats.py --labels labels.jsonl
+```
+
+It prints, for all labelled dishes, then per source (and per bundle version
+when more than one is present): the number of dishes, the 4 by 4 table of
+label against Keton, the agreement rate, green precision, how many dishes
+the labels call `nonKeto` and Keton `orderAsIs`, and the unsure share, each
+rate with a 95% Wilson interval. Labels with no record, records with no
+label and malformed label lines are counted and skipped.
+
 ## The menu store (#310)
 
 An anonymous, shared store of the menus people open: one row per

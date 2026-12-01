@@ -1,0 +1,352 @@
+"""Tests for ``tools/prediction_stats.py`` (#535): the tables from
+hand-built records and labels, the labels reader, the export file and the
+per-source split. No MongoDB: the collection is a list behind ``find``."""
+
+import io
+import json
+import sys
+import types
+from collections.abc import Callable, Iterable, Mapping
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from tools.prediction_stats import (
+    Labels,
+    Pair,
+    Rate,
+    ReadableCollection,
+    export_rows,
+    join,
+    main,
+    open_mongo,
+    read_labels,
+    read_records,
+    report,
+    sections,
+    stats,
+    wilson,
+    write_export,
+)
+
+_URI = "mongodb://reader:hunter2@mongo.example.invalid/"
+
+
+def _record(
+    key: str,
+    verdict: str,
+    *,
+    source: str = "wolt",
+    version: str = "0.4",
+    unsure: bool = False,
+) -> dict[str, Any]:
+    return {
+        "_id": key,
+        "input": {
+            "category": "Mains",
+            "name": f"Dish {key}",
+            "description": "",
+            "options": [],
+        },
+        "output": {"logits": {}, "decision": {}},
+        "verdict": verdict,
+        "unsure": unsure,
+        "bundle_version": version,
+        "source": source,
+        "created_at": "2026-12-01T12:00:00Z",
+        "seen": 1,
+    }
+
+
+_RECORDS = [
+    _record("a", "orderAsIs"),
+    _record("b", "orderAsIs"),
+    _record("c", "modifiable", unsure=True),
+    _record("d", "nonKeto"),
+    _record("e", "notADish", source="tenbis"),
+    _record("f", "orderAsIs", source="tenbis"),
+    _record("g", "modifiable"),  # never labelled
+]
+
+_LABELS = {
+    "a": "orderAsIs",
+    "b": "nonKeto",  # Keton said green: the costly error
+    "c": "orderAsIs",
+    "d": "nonKeto",
+    "e": "notADish",
+    "f": "orderAsIs",
+    "zz": "modifiable",  # no record
+}
+
+
+class FakeCollection:
+    """A read-only collection over a list: ``find`` and nothing else."""
+
+    def __init__(self, docs: list[dict[str, Any]]) -> None:
+        self.docs = docs
+        self.queries: list[tuple[dict[str, Any], dict[str, Any]]] = []
+
+    def find(
+        self, filter: Mapping[str, Any], projection: Mapping[str, Any]
+    ) -> Iterable[Mapping[str, Any]]:
+        self.queries.append((dict(filter), dict(projection)))
+        for doc in self.docs:
+            if all(doc.get(k) == v for k, v in filter.items()):
+                yield {k: v for k, v in doc.items() if k in projection}
+
+
+def _labels_lines(labels: Mapping[str, str]) -> list[str]:
+    return [json.dumps({"key": k, "verdict": v}) + "\n" for k, v in labels.items()]
+
+
+def _pairs() -> list[Pair]:
+    return join(_RECORDS, read_labels(_labels_lines(_LABELS))).pairs
+
+
+# --- the arithmetic ---------------------------------------------------------
+
+
+def test_the_table_and_rates_from_a_hand_built_set() -> None:
+    result = stats(_pairs())
+
+    assert result.dishes == 6
+    assert result.table["orderAsIs"] == {
+        "orderAsIs": 2,  # a, f
+        "modifiable": 1,  # c
+        "nonKeto": 0,
+        "notADish": 0,
+    }
+    assert result.table["nonKeto"] == {
+        "orderAsIs": 1,  # b
+        "modifiable": 0,
+        "nonKeto": 1,  # d
+        "notADish": 0,
+    }
+    assert result.table["notADish"]["notADish"] == 1
+    assert sum(sum(row.values()) for row in result.table.values()) == 6
+    assert result.agreement == Rate(4, 6)  # a, d, e, f
+    assert result.green_precision == Rate(2, 3)  # Keton green: a, b, f
+    assert result.nonketo_called_green == Rate(1, 2)
+    assert result.unsure == Rate(1, 6)
+
+
+def test_the_wilson_interval() -> None:
+    low, high = wilson(4, 6)
+    assert low == pytest.approx(0.3000, abs=1e-3)
+    assert high == pytest.approx(0.9032, abs=1e-3)
+    assert wilson(0, 0) == (0.0, 1.0)
+    assert wilson(0, 10)[0] == 0.0
+    assert wilson(10, 10)[1] == pytest.approx(1.0)
+    assert Rate(0, 0).value is None and Rate(0, 0).text() == "n/a (0/0)"
+    assert Rate(3, 4).text().startswith("0.750 (3/4, 95% CI ")
+
+
+def test_an_empty_set_has_no_rates() -> None:
+    result = stats([])
+    assert result.dishes == 0
+    assert result.agreement.value is None
+    assert result.green_precision.value is None
+
+
+# --- labels and the join ----------------------------------------------------
+
+
+def test_a_malformed_label_line_is_skipped_and_counted() -> None:
+    lines = [
+        '{"key": "a", "verdict": "orderAsIs"}\n',
+        "not json\n",
+        "[1, 2]\n",
+        '{"key": 7, "verdict": "nonKeto"}\n',
+        '{"key": "b", "verdict": "green"}\n',
+        '{"verdict": "nonKeto"}\n',
+        "\n",
+        '{"key": "a", "verdict": "nonKeto"}\n',
+    ]
+
+    labels = read_labels(lines)
+
+    assert labels.verdicts == {"a": "nonKeto"}
+    assert labels.malformed == 5
+    assert labels.repeated == 1
+
+
+def test_labels_and_records_without_a_partner_are_counted_and_skipped() -> None:
+    joined = join(_RECORDS, read_labels(_labels_lines(_LABELS)))
+
+    assert [pair.label for pair in joined.pairs] == [
+        "orderAsIs",
+        "nonKeto",
+        "orderAsIs",
+        "nonKeto",
+        "notADish",
+        "orderAsIs",
+    ]
+    assert joined.records_without_label == 1  # g
+    assert joined.labels_without_record == 1  # zz
+
+
+def test_the_per_source_split() -> None:
+    titled = dict(sections(_pairs()))
+
+    assert list(titled) == ["All labelled dishes", "Source tenbis", "Source wolt"]
+    assert titled["Source wolt"].dishes == 4
+    assert titled["Source tenbis"].dishes == 2
+    assert titled["Source tenbis"].agreement == Rate(2, 2)
+    assert titled["Source wolt"].agreement == Rate(2, 4)
+
+
+def test_bundle_versions_are_split_only_when_there_are_two() -> None:
+    records = [*_RECORDS, _record("h", "nonKeto", version="0.5")]
+    labels = read_labels(_labels_lines({**_LABELS, "h": "nonKeto"}))
+
+    titled = dict(sections(join(records, labels).pairs))
+
+    assert titled["Bundle version 0.4"].dishes == 6
+    assert titled["Bundle version 0.5"].dishes == 1
+
+
+def test_the_report_names_every_count() -> None:
+    labels = read_labels([*_labels_lines(_LABELS), "garbage\n"])
+    text = report(join(_RECORDS, labels), labels)
+
+    assert "labelled dishes: 6" in text
+    assert "records without a label (skipped): 1" in text
+    assert "labels without a record (skipped): 1" in text
+    assert "malformed label lines (skipped): 1" in text
+    assert "== Source wolt" in text
+    assert "agreement: 0.667 (4/6, 95% CI " in text
+    assert "green precision: 0.667 (2/3, " in text
+    assert "labels nonKeto, Keton orderAsIs: 1 of 2 labelled nonKeto" in text
+    assert "unsure: 0.167 (1/6, " in text
+
+
+# --- reading and exporting --------------------------------------------------
+
+
+def test_read_records_filters_and_projects() -> None:
+    collection = FakeCollection(_RECORDS)
+
+    rows = read_records(collection, source="tenbis", bundle_version="0.4")
+
+    assert [row["_id"] for row in rows] == ["e", "f"]
+    assert collection.queries[0][0] == {"source": "tenbis", "bundle_version": "0.4"}
+    assert "output" not in rows[0]
+
+
+def test_the_export_file_shape() -> None:
+    out = io.StringIO()
+
+    count = write_export(export_rows(_RECORDS), out)
+
+    lines = [json.loads(line) for line in out.getvalue().splitlines()]
+    assert count == len(_RECORDS) == len(lines)
+    assert [line["key"] for line in lines] == list("abcdefg")
+    for line in lines:
+        assert set(line) == {"key", "input", "source", "bundle_version"}
+    assert lines[0]["input"]["name"] == "Dish a"
+
+
+def test_a_limited_export_is_a_seeded_sample() -> None:
+    first = export_rows(_RECORDS, limit=3, seed=7)
+    again = export_rows(_RECORDS, limit=3, seed=7)
+    other = [export_rows(_RECORDS, limit=3, seed=s) for s in range(20)]
+
+    assert first == again
+    assert len(first) == 3
+    assert [row["key"] for row in first] == sorted(row["key"] for row in first)
+    assert len({tuple(r["key"] for r in rows) for rows in other}) > 1
+    assert len(export_rows(_RECORDS, limit=99)) == len(_RECORDS)
+
+
+# --- the command ------------------------------------------------------------
+
+
+def _opener(collection: FakeCollection, closed: list[bool]) -> Any:
+    def open_collection(
+        uri: str, database: str
+    ) -> tuple[ReadableCollection, Callable[[], None]]:
+        assert uri == _URI
+        assert database == "ketoclub"
+        return collection, lambda: closed.append(True)
+
+    return open_collection
+
+
+def test_main_exports_then_prints_statistics(tmp_path: Path) -> None:
+    collection = FakeCollection(_RECORDS)
+    closed: list[bool] = []
+    exported = tmp_path / "to_label.jsonl"
+    labels = tmp_path / "labels.jsonl"
+    labels.write_text("".join(_labels_lines(_LABELS)), encoding="utf-8")
+    out = io.StringIO()
+
+    status = main(
+        ["--uri", _URI, "--export", str(exported), "--source", "wolt"],
+        open_collection=_opener(collection, closed),
+        stdout=out,
+    )
+    assert status == 0
+    assert len(exported.read_text(encoding="utf-8").splitlines()) == 5
+    status = main(
+        ["--uri", _URI, "--labels", str(labels)],
+        open_collection=_opener(collection, closed),
+        stdout=out,
+    )
+
+    assert status == 0
+    assert closed == [True, True]
+    assert "== All labelled dishes" in out.getvalue()
+    assert "hunter2" not in out.getvalue()
+    # Read-only: the fake has no method but find, and find was all it got.
+    assert len(collection.queries) == 2
+
+
+def test_main_needs_a_uri(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.delenv("MONGODB_URI", raising=False)
+    out = io.StringIO()
+
+    status = main(["--labels", str(tmp_path / "x")], stdout=out)
+
+    assert status == 2
+    assert "MONGODB_URI is unset" in out.getvalue()
+
+
+def test_main_refuses_a_negative_limit(tmp_path: Path) -> None:
+    out = io.StringIO()
+    status = main(
+        ["--uri", _URI, "--export", str(tmp_path / "x"), "--limit", "-1"], stdout=out
+    )
+    assert status == 2
+
+
+def test_open_mongo_reads_the_predictions_collection(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    made: list[dict[str, Any]] = []
+
+    class Client:
+        def __init__(self, uri: str, **kwargs: Any) -> None:
+            made.append({"uri": uri, **kwargs})
+            self.closed = False
+
+        def __getitem__(self, database: str) -> dict[str, str]:
+            return {"predictions": f"{database}.predictions"}
+
+        def close(self) -> None:
+            self.closed = True
+
+    module = types.ModuleType("pymongo")
+    module.MongoClient = Client  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "pymongo", module)
+
+    collection, close = open_mongo(_URI, "keton_eval")
+    close()
+
+    assert collection == "keton_eval.predictions"
+    assert made[0]["uri"] == _URI
+    assert made[0]["timeoutMS"] == 10_000
+
+
+def test_labels_type_is_plain_data() -> None:
+    assert Labels(verdicts={}).malformed == 0
