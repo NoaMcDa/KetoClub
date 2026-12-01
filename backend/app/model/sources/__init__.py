@@ -10,7 +10,7 @@ from collections.abc import Callable
 
 from app.keto.models import Menu
 from app.model.dish_input import InvalidDishInput, KetonDishInput
-from app.model.sources import tenbis, website
+from app.model.sources import tenbis, website, wolt
 from app.model.sources.text import dish_inputs as text_dish_inputs
 
 DishInputs = list[tuple[str, KetonDishInput | InvalidDishInput]]
@@ -20,6 +20,7 @@ CONVERTERS: dict[str, Callable[[Menu], DishInputs]] = {
     "tenbis": tenbis.dish_inputs,
     "scan": text_dish_inputs,
     "website": website.dish_inputs,
+    "wolt": wolt.dish_inputs,
 }
 """Source name (``menu.venue_ref.source``) to its converter."""
 

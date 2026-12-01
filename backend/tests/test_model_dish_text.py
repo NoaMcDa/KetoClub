@@ -8,6 +8,7 @@ from typing import Any
 
 import pytest
 
+from app.keto.models import VenueRef
 from app.model.dish_input import KetonDishInput, validate
 from app.model.dish_text import (
     MANDATORY_MARK,
@@ -16,6 +17,8 @@ from app.model.dish_text import (
     dish_text,
     options_text,
 )
+from app.model.sources.wolt import dish_inputs as wolt_dish_inputs
+from app.platforms.wolt_menu import map_wolt_menu
 
 _BACKEND = Path(__file__).resolve().parents[1]
 _ROWS_PATH = _BACKEND / "tests" / "fixtures" / "model" / "dish_text_rows.json"
@@ -83,7 +86,30 @@ def test_the_fixture_records_the_command_that_built_it() -> None:
     assert "tools/build_dish_text_fixture.py" in _DOCUMENT["note"]
 
 
+_SKIPPED: list[dict[str, str]] = _DOCUMENT["skipped"]
+
+# The dishes the training code cannot read, and why. The golden payload
+# ``synthetic_required_and_paid`` (#516) holds malformed option data on
+# purpose; the training code in ml/tags was never written for it and is not
+# changed. Listed here by hand so a new skip fails this test until someone
+# looks at it.
+_EXPECTED_SKIPS = [
+    (
+        "synthetic_required_and_paid",
+        "i4",
+        "TypeError: '>=' not supported between instances of 'str' and 'int'",
+    ),
+    (
+        "synthetic_required_and_paid",
+        "i5",
+        "AttributeError: 'str' object has no attribute 'get'",
+    ),
+]
+
+
 def test_the_fixture_covers_every_dish_of_every_golden_wolt_menu() -> None:
+    """Every dish the mapper keeps is either a row or a named skip: none is
+    lost silently, and only the skips listed above are allowed."""
     entries = json.loads(_GOLDEN.read_text(encoding="utf-8"))
     with_menu = [entry for entry in entries if entry["menu"]]
 
@@ -93,10 +119,17 @@ def test_the_fixture_covers_every_dish_of_every_golden_wolt_menu() -> None:
             for category in entry["menu"]["categories"]
             for dish in category["dishes"]
         ]
+        skipped = {s["id"] for s in _SKIPPED if s["source"] == entry["name"]}
         got = [row["id"] for row in _ROWS if row["source"] == entry["name"]]
-        assert got == expected, entry["name"]
+        assert got == [i for i in expected if i not in skipped], entry["name"]
+        assert skipped <= set(expected), entry["name"]
+    assert [(s["source"], s["id"], s["reason"]) for s in _SKIPPED] == (_EXPECTED_SKIPS)
+    for source, item_id, reason in _EXPECTED_SKIPS:
+        assert f"{source}/{item_id} ({reason})" in _DOCUMENT["note"]
     hamosad = [r for r in _ROWS if r["source"] == "wolt_hamosad_menu.json"]
     assert len(hamosad) == 56
+    synthetic = [r for r in _ROWS if r["source"] == "synthetic_required_and_paid"]
+    assert [r["id"] for r in synthetic] == ["i1", "i2", "i3", "i6", "i7"]
 
 
 def test_the_fixture_is_what_the_tool_writes_from_the_training_code() -> None:
@@ -329,3 +362,53 @@ def test_the_hand_written_cases_agree_with_the_training_functions() -> None:
 
     assert isinstance(dish, KetonDishInput)
     assert dish_text(dish) == expected
+
+
+# The whole Wolt chain (#521 task 8, with #516 merged).
+
+_GOLDEN_WITH_MENU: list[dict[str, Any]] = [
+    entry
+    for entry in json.loads(_GOLDEN.read_text(encoding="utf-8"))
+    if entry["menu"] is not None
+]
+
+
+@pytest.mark.parametrize(
+    "entry", _GOLDEN_WITH_MENU, ids=[e["name"] for e in _GOLDEN_WITH_MENU]
+)
+def test_the_wolt_chain_serves_the_training_text_byte_for_byte(
+    entry: dict[str, Any],
+) -> None:
+    """Raw payload -> ``map_wolt_menu`` -> the Wolt converter -> ``dish_text``
+    equals the training code's text for every dish training can read.
+
+    The dishes training cannot read (``_EXPECTED_SKIPS``) have no training
+    text to compare with; they are served anyway, and must still convert to
+    a valid input.
+    """
+    menu = map_wolt_menu(
+        entry["raw"],
+        ref=VenueRef.model_validate(entry["ref"]),
+        fetched_at=entry["fetchedAt"],
+    )
+    assert menu is not None
+    expected = {row["id"]: row for row in _ROWS if row["source"] == entry["name"]}
+    skipped = {s["id"] for s in _SKIPPED if s["source"] == entry["name"]}
+
+    served = wolt_dish_inputs(menu)
+
+    assert [i for i, _ in served if i not in skipped] == list(expected)
+    for dish_id, dish in served:
+        assert isinstance(dish, KetonDishInput), (dish_id, dish)
+        if dish_id in skipped:
+            continue
+        row = expected[dish_id]
+        assert dish_text(dish).encode("utf-8") == row["text"].encode("utf-8")
+        assert dish.model_dump(mode="json") == row["input"]
+
+
+def test_the_wolt_chain_covers_the_real_menu_and_the_new_facts() -> None:
+    names = [entry["name"] for entry in _GOLDEN_WITH_MENU]
+
+    assert "wolt_hamosad_menu.json" in names
+    assert "synthetic_required_and_paid" in names

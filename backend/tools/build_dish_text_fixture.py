@@ -24,8 +24,16 @@ an item keeps it. The ``input`` is built from the same raw values as the
 training groups: a group's ``label`` is the item option's name, else the
 option's; ``required`` is ``min >= 1`` when the group's
 ``multi_choice_config.total_range.min`` is a number, else null; a value's
-``paid`` is ``price > 0``, false when the price is missing. Blank values and
-emptied groups stay in the input: dropping them is the builder's job.
+``paid`` is ``price > 0`` when the price is a number, else false (missing,
+null or not a number; a bool is not a number). Blank values and emptied
+groups stay in the input: dropping them is the builder's job.
+
+The training code was written for well-formed payloads and raises on some
+malformed ones (a ``multi_choice_config`` that is a string, a ``min`` that is
+a string). It is never changed here. The training functions run one dish at
+a time, and a dish on which they raise gets no row: it is listed under the
+fixture's ``skipped`` with the exception, and the ``note`` names it, so the
+coverage test can account for every dish the mapper keeps.
 
 It reads files only: no network, no model. From ``backend/``::
 
@@ -38,7 +46,7 @@ import sys
 from collections.abc import Callable
 from pathlib import Path
 from types import ModuleType
-from typing import Any, Final, cast
+from typing import Any, Final, TypeGuard, cast
 
 BACKEND: Final = Path(__file__).resolve().parents[1]
 ML_TAGS: Final = BACKEND.parent / "ml" / "tags"
@@ -331,6 +339,16 @@ def placements(raw: dict[str, Any]) -> list[tuple[str, str]]:
     return out
 
 
+def _is_number(value: object) -> TypeGuard[int | float]:
+    """An int or a float, never a bool (``app.platforms._dart.is_num``)."""
+    return isinstance(value, int | float) and not isinstance(value, bool)
+
+
+def _paid(price: object) -> bool:
+    """``price > 0`` when ``price`` is a number, else false."""
+    return _is_number(price) and price > 0
+
+
 def dish_input(category: str, item: dict[str, Any], raw: dict[str, Any]) -> Any:
     """The Keton dish input of ``item``, from the raw values training read."""
     table = {
@@ -343,14 +361,10 @@ def dish_input(category: str, item: dict[str, Any], raw: dict[str, Any]) -> Any:
         option = table.get(item_option.get("option_id"))
         if not option:
             continue
-        minimum = (
-            (item_option.get("multi_choice_config") or {}).get("total_range") or {}
-        ).get("min")
-        required = (
-            minimum >= 1
-            if isinstance(minimum, int | float) and not isinstance(minimum, bool)
-            else None
-        )
+        config = item_option.get("multi_choice_config")
+        total_range = config.get("total_range") if isinstance(config, dict) else None
+        minimum = total_range.get("min") if isinstance(total_range, dict) else None
+        required = minimum >= 1 if _is_number(minimum) else None
         groups.append(
             {
                 "label": item_option.get("name") or option.get("name") or "",
@@ -358,7 +372,7 @@ def dish_input(category: str, item: dict[str, Any], raw: dict[str, Any]) -> Any:
                 "values": [
                     {
                         "name": value.get("name") or "",
-                        "paid": (value.get("price") or 0) > 0,
+                        "paid": _paid(value.get("price")),
                     }
                     for value in option.get("values") or []
                     if isinstance(value, dict)
@@ -373,20 +387,44 @@ def dish_input(category: str, item: dict[str, Any], raw: dict[str, Any]) -> Any:
     }
 
 
-def rows_of(source: str, raw: dict[str, Any]) -> list[dict[str, Any]]:
-    """One fixture row per placed item of ``raw``."""
+def rows_of(
+    source: str, raw: dict[str, Any]
+) -> tuple[list[dict[str, Any]], list[dict[str, str]]]:
+    """One fixture row per placed item of ``raw`` the training code can
+    read, and one skip record per placed item it cannot.
+
+    ``groups_of`` reads a whole menu at once and raises on the first item it
+    cannot read, which would lose every other dish of that menu. So it runs
+    here on a menu of one item at a time, with the payload's own option
+    table: a dish's groups depend only on that item and the table, so each
+    readable dish gets exactly the groups the whole-menu call would give.
+    A dish on which ``groups_of`` or ``text`` raises is never given a row:
+    its ``source``, ``id`` and the exception go into the skip list instead.
+    """
     groups_of, text, text_of = _training_functions()
-    groups = groups_of(raw)
     items = {item["id"]: item for item in raw.get("items") or []}
-    rows = []
+    rows: list[dict[str, Any]] = []
+    skipped: list[dict[str, str]] = []
     for category, item_id in placements(raw):
         item = items[item_id]
+        try:
+            groups = groups_of({"options": raw.get("options"), "items": [item]})
+            options = text(groups[item_id], True)
+        except Exception as error:  # noqa: BLE001 - training code, any raise
+            skipped.append(
+                {
+                    "source": source,
+                    "id": item_id,
+                    "reason": f"{type(error).__name__}: {error}",
+                }
+            )
+            continue
         training_text = text_of(
             {
                 "category": category,
                 "name": item["name"],
                 "description": item.get("description") or "",
-                "options": text(groups[item_id], True),
+                "options": options,
             }
         )
         rows.append(
@@ -397,7 +435,7 @@ def rows_of(source: str, raw: dict[str, Any]) -> list[dict[str, Any]]:
                 "text": training_text,
             }
         )
-    return rows
+    return rows, skipped
 
 
 def golden_payloads() -> list[tuple[str, dict[str, Any]]]:
@@ -409,8 +447,11 @@ def golden_payloads() -> list[tuple[str, dict[str, Any]]]:
 def build() -> dict[str, Any]:
     """The fixture document."""
     rows: list[dict[str, Any]] = []
+    skipped: list[dict[str, str]] = []
     for name, raw in [*golden_payloads(), (INVENTED_SOURCE, INVENTED_MENU)]:
-        rows.extend(rows_of(name, raw))
+        source_rows, source_skipped = rows_of(name, raw)
+        rows.extend(source_rows)
+        skipped.extend(source_skipped)
     return {
         "note": (
             f"Written by `{COMMAND}` (#521). Each `text` is the output of the "
@@ -418,10 +459,25 @@ def build() -> dict[str, Any]:
             "ml/tags/step8_data.py (text_of); never edit it by hand. Sources: "
             "the golden Wolt payloads with a menu "
             "(tests/fixtures/golden/wolt_menu.json) and invented_by_hand, "
-            "made-up dishes in the tool itself."
+            "made-up dishes in the tool itself. The training functions run "
+            "one dish at a time; a dish on which they raise has no row and is "
+            "listed under `skipped` with the exception: " + _skip_summary(skipped)
         ),
+        "skipped": skipped,
         "rows": rows,
     }
+
+
+def _skip_summary(skipped: list[dict[str, str]]) -> str:
+    """The skip list as one sentence for the ``note``."""
+    if not skipped:
+        return "none."
+    return (
+        "; ".join(
+            f"{entry['source']}/{entry['id']} ({entry['reason']})" for entry in skipped
+        )
+        + "."
+    )
 
 
 def main() -> None:

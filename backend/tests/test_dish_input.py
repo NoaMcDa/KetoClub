@@ -238,6 +238,10 @@ def test_a_registered_converter_is_returned(
     def convert(menu: object) -> list[tuple[str, KetonDishInput]]:
         return []
 
-    monkeypatch.setitem(CONVERTERS, "wolt", convert)
+    monkeypatch.setitem(CONVERTERS, "ontopo", convert)
 
-    assert converter_for("wolt") is convert
+    assert converter_for("ontopo") is convert
+
+
+def test_every_source_with_a_converter_today() -> None:
+    assert sorted(CONVERTERS) == ["scan", "tenbis", "website", "wolt"]
