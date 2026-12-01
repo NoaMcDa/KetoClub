@@ -41,6 +41,23 @@ def golden_entry(name: str, entry: str) -> dict[str, Any]:
     return found
 
 
+GOOGLE_HOST = "generativelanguage.googleapis.com"
+"""Gemini's host: a Keton test routes every request to it and asserts none
+was made (#527)."""
+
+
+def keton_settings(bundle: Path, **overrides: object) -> Settings:
+    """:func:`settings` with Keton switched on over the stand-in bundle at
+    ``bundle`` (``tests/keton_bundle.py``) and a Gemini key still set, so a
+    test shows the key is never used (#527)."""
+    fields: dict[str, object] = {
+        "CLASSIFIER_ENGINE": "keton",
+        "MODEL_BUNDLE_PATH": str(bundle),
+    }
+    fields.update(overrides)
+    return settings(**fields)
+
+
 def settings(**overrides: object) -> Settings:
     """Settings with a Gemini key and roomy limits, unless overridden."""
     fields: dict[str, object] = {

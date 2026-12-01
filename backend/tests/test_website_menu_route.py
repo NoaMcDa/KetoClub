@@ -11,6 +11,7 @@ import json
 import logging
 from collections.abc import Iterator
 from contextlib import contextmanager
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -30,6 +31,7 @@ from app.services import menu_store
 from app.website.ref import normalise_website_url, website_ref
 from tests.analysis_support import (
     GEMINI_URL,
+    GOOGLE_HOST,
     HEADERS,
     INSTALL_ID,
     KEY,
@@ -38,6 +40,7 @@ from tests.analysis_support import (
     database_text,
     gemini_answer,
     golden_entry,
+    keton_settings,
     settings,
 )
 
@@ -823,3 +826,22 @@ def test_the_options_come_back_on_the_analysis(
 
     assert response.status_code == 200
     assert response.json()["analysis"]["options"] == options
+
+
+def test_with_keton_on_a_website_menu_is_the_rules_and_never_gemini(
+    keton_bundle: Path, web: respx.MockRouter
+) -> None:
+    """``website`` is a source Keton does not read yet (#527, #536)."""
+    web.get(_HOME).mock(return_value=_html(_page("jsonld_menu.html")))
+    google = web.route(host=GOOGLE_HOST).respond(500)
+    with _client(keton_settings(keton_bundle)) as test_client:
+        response = _post(test_client)
+        rows = _stored(test_client)
+
+    assert response.status_code == 200
+    assert response.json()["analysis"]["engine"] == {
+        "kind": "rules",
+        "reason": "notConfigured",
+    }
+    assert rows[0].analysis_json is None
+    assert not google.called

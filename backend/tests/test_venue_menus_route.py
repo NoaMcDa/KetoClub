@@ -8,6 +8,7 @@ sandbox. Payloads are the golden mapper corpus (``fixtures/golden``).
 import json
 import logging
 from collections.abc import Iterator
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -23,6 +24,7 @@ from app.schemas import VenueMenuResponse, known_dietary_constraints
 from app.services import menu_store
 from tests.analysis_support import (
     GEMINI_URL,
+    GOOGLE_HOST,
     HEADERS,
     INSTALL_ID,
     MODEL_VERSION,
@@ -31,6 +33,7 @@ from tests.analysis_support import (
     database_text,
     gemini_answer,
     golden_entry,
+    keton_settings,
     settings,
 )
 
@@ -433,3 +436,62 @@ def test_a_rules_answer_never_replaces_a_stored_model_analysis(
     (row,) = _stored(app_client)
     assert row.analysis_json == model_analysis
     assert row.submission_count == 2
+
+
+# --- Keton (#527) -------------------------------------------------------------
+
+
+def test_with_keton_on_a_wolt_menu_is_answered_by_keton_and_stored(
+    keton_bundle: Path,
+    upstream: respx.MockRouter,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    caplog.set_level(logging.DEBUG)
+    google = upstream.route(host=GOOGLE_HOST).respond(500)
+    entry = _wolt()
+    upstream.get(_WOLT_URL).respond(200, json=entry["raw"])
+    menu = Menu.model_validate(entry["menu"])
+    params = {"classify": "true", "netCarbLimitGrams": "8"}
+    with client(keton_settings(keton_bundle)) as test_client:
+        response = _get(test_client, _WOLT_PATH, params)
+        again = _get(test_client, _WOLT_PATH, params)
+        rows = _stored(test_client)
+        engine = test_client.app.state.engine  # type: ignore[attr-defined]
+        dumped = database_text(engine)
+
+    assert response.status_code == 200
+    body = response.json()
+    _assert_body(body)
+    analysis = body["analysis"]
+    assert analysis["engine"] == {"kind": "model", "model": "keton", "version": "0.4"}
+    assert analysis["schemaVersion"] == 1
+    assert analysis["options"] == {"netCarbLimitGrams": 8, "dietaryConstraints": []}
+    assert {d["dishId"] for d in analysis["dishes"]} <= {
+        d.id for d in menu.all_dishes()
+    }
+    assert again.json()["analysis"] == analysis
+    (row,) = rows
+    assert row.submission_count == 2
+    stored_analysis = menu_store.from_json(row.analysis_json or "")
+    assert stored_analysis == {k: v for k, v in analysis.items() if k != "options"}
+    assert INSTALL_ID not in dumped and INSTALL_ID[:8] not in dumped
+    assert INSTALL_ID[:8] not in caplog.text
+    assert not google.called
+
+
+def test_with_keton_on_a_tenbis_menu_is_the_rules_and_never_gemini(
+    keton_bundle: Path, upstream: respx.MockRouter
+) -> None:
+    google = upstream.route(host=GOOGLE_HOST).respond(500)
+    upstream.get(_TENBIS_URL).respond(200, json=_tenbis()["raw"])
+    with client(keton_settings(keton_bundle)) as test_client:
+        response = _get(test_client, _TENBIS_PATH, {"classify": "true"})
+        (row,) = _stored(test_client)
+
+    assert response.status_code == 200
+    assert response.json()["analysis"]["engine"] == {
+        "kind": "rules",
+        "reason": "notConfigured",
+    }
+    assert row.analysis_json is None
+    assert not google.called

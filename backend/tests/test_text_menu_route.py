@@ -8,6 +8,7 @@ inside the autouse network block from ``conftest``.
 import json
 import logging
 from collections.abc import Iterator
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -23,6 +24,7 @@ from app.models import StoredMenu
 from app.schemas import ScannedMenuResponse
 from tests.analysis_support import (
     GEMINI_URL,
+    GOOGLE_HOST,
     HEADERS,
     INSTALL_ID,
     MODEL_VERSION,
@@ -31,6 +33,7 @@ from tests.analysis_support import (
     database_text,
     gemini_answer,
     golden,
+    keton_settings,
     settings,
 )
 
@@ -213,3 +216,21 @@ def test_the_install_id_is_in_no_row_and_no_log_line(
         # /v1/text-menu never writes the shared menu store.
         assert session.scalar(select(func.count()).select_from(StoredMenu)) == 0
     assert json.dumps(dict(gemini.calls.last.request.headers)).count(INSTALL_ID) == 0
+
+
+def test_with_keton_on_a_paste_is_the_rules_and_never_gemini(
+    keton_bundle: Path, gemini: respx.MockRouter
+) -> None:
+    """A paste is ``scan``, a source Keton does not read yet (#527, #536)."""
+    google = gemini.route(host=GOOGLE_HOST).respond(500)
+    entry = _paste("Grilled salmon\nCaesar salad")
+    with client(keton_settings(keton_bundle)) as test_client:
+        response = _post(test_client, entry["text"])
+
+    assert response.status_code == 200
+    assert response.headers["X-KetoClub-Cache"] == "bypass"
+    assert response.json()["analysis"]["engine"] == {
+        "kind": "rules",
+        "reason": "notConfigured",
+    }
+    assert not google.called

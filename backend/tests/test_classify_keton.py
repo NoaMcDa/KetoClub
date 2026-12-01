@@ -63,11 +63,13 @@ class FakeRuntime:
         *,
         error: Exception | None = None,
         delay: float = 0.0,
+        barrier: threading.Barrier | None = None,
     ) -> None:
         self.version = version
         self.card_settings = read_card(example_card())
         self.error = error
         self.delay = delay
+        self.barrier = barrier
         self.calls: list[list[str]] = []
         self.running = 0
         self.most_at_once = 0
@@ -86,6 +88,9 @@ class FakeRuntime:
             self.running += 1
             self.most_at_once = max(self.most_at_once, self.running)
         try:
+            if self.barrier is not None:
+                # Every party must be inside infer at once to pass.
+                self.barrier.wait()
             if self.delay:
                 time.sleep(self.delay)
             self.calls.append(list(texts))
@@ -657,10 +662,13 @@ def test_inferences_never_run_more_than_the_slots_allow(
 def test_two_slots_let_two_inferences_overlap(
     db: Engine, gemini_calls: GeminiRecorder
 ) -> None:
-    runtime = FakeRuntime(delay=0.2)
+    # Each inference waits until the other one is running too: with one
+    # slot the barrier would time out and both would be the rules.
+    runtime = FakeRuntime(barrier=threading.Barrier(2, timeout=10))
 
-    _all_at_once(_context(db, keton=runtime, slots=2), 2)
+    results = _all_at_once(_context(db, keton=runtime, slots=2), 2)
 
+    assert all(r is not None and r.analysis.engine == _KETON_04 for r in results)
     assert runtime.most_at_once == 2
 
 
