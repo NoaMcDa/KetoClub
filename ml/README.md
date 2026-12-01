@@ -69,6 +69,8 @@ that trained Keton (see below).
     thresholds, green threshold) and every score.
 12. **`tags/decide.py`**, **`tags/decide_eval.py`**: the decision from the
     predicted tags, and its comparison with the colour head.
+13. **`tags/export_onnx.py`**: one run exported to the bundle the backend
+    serves (see "Exporting Keton" below).
 
 Round 2 (`r2_*.py`, `plan_round2.py`, `tree_vs_head.py`) and the HTML report
 helpers (`report.py`, `step5_page.py`, `step9_report.py`) are not committed.
@@ -102,6 +104,99 @@ python ml/tags/step9_predict.py      # needs a CUDA GPU
 python ml/tags/step9_metrics.py
 python ml/tags/decide_eval.py        # also needs report.py (not in git)
 ```
+
+## Tests
+
+Neither needs weights, data or a network:
+
+```bash
+ml/.venv/Scripts/python.exe -m pytest ml/tags
+# or, without pytest:
+ml/.venv/Scripts/python.exe -m unittest discover -s ml/tags -p "test_*.py"
+```
+
+`test_step9_fit.py` checks `step9_metrics.fit` (the three numbers fitted on
+dev) on synthetic logits; `test_export_onnx.py` checks the card writer on a
+fake run folder and the export's refusals.
+
+## Exporting Keton (#515)
+
+```bash
+ml/.venv/Scripts/python.exe ml/tags/export_onnx.py \
+    --run ml/runs/<run>/seed_<n> --out <empty folder> [--name keton] [--model-version 0.4]
+```
+
+The run folder has no default. The script refuses a `--heads base` run, a run
+with no `best.pt` or no `dev_outputs.npz`, and an `--out` that is not empty. It
+writes exactly three files, the bundle the backend serves:
+
+- `model.onnx`: one **fp32** graph. There is no quantisation, now or as an
+  option. Inputs `input_ids` and `attention_mask`, int64, `[batch, sequence]`,
+  both axes dynamic (no `token_type_ids`). Outputs `colour`, `rule`, `type`,
+  `facts`, `flags`, each `[batch, width]`, raw logits; the mean pooling over
+  the mask is inside the graph.
+- `tokenizer.json`: the run's `tokenizer/tokenizer.json`, copied.
+- `model_card.json`: see below. Written only when both parity checks pass.
+
+Parity, inside the script: 512 dev dishes drawn with seed 515, ONNX Runtime
+against PyTorch on the CPU, at batch 1 and at batch 8 with padding. Every
+logit within 1e-3; the same argmax for `colour`, `rule` and `type`; every fact
+and flag on the same side of its threshold. Then the tokenizer: the ids of
+`tokenizers.Tokenizer.from_file` (with `enable_truncation(max_length)`) equal
+`AutoTokenizer`'s on the same dishes and on one text longer than 1,024 tokens.
+On a failure it prints the largest difference per head and exits 1.
+
+Recorded decisions:
+
+| | |
+|---|---|
+| Exporter | `torch.onnx.export` with `dynamo=False` (the TorchScript exporter), not `optimum`: `TagModel` is a custom five-output module |
+| Opset | 17 |
+| Attention traced | `eager` (the model is switched to it for the trace only; parity is against the model as loaded, `sdpa`) |
+| Libraries | torch 2.6.0, transformers 4.57.6, tokenizers 0.22.2, onnx 1.17.0, onnxruntime 1.20.1 |
+| Size of `model.onnx` | **owed**: not exported yet (the weights alone are 563 MB, 140,657,706 parameters) |
+
+**Not verified yet.** `onnx` and `onnxruntime` are not installed in the
+training virtualenv, so no graph has been written and no parity check has run.
+A trace of a round-1 run (`tags_v2_tags/seed_13`) converted every operator at
+opset 17 and stopped only at serialisation (`Module onnx is not installed!`).
+The opset, the dynamic axes at lengths 1 to 1,024 with the encoder's local
+attention, and the versions above are therefore unproven until the export
+runs. Which run folder is Keton 0.4 is the owner's open decision (#515).
+
+### The model card
+
+`model_card.json` holds every list and number the serving code needs; #517
+(decision) and #522 (runtime) read it. A complete example with **invented
+numbers** is `tags/fixtures/model_card_example.json`, and
+`test_export_onnx.py` checks that a written card has exactly its structure.
+Its temperature, thresholds and green threshold are fitted by
+`step9_metrics.fit` from the exported run's own `dev_outputs.npz` and the dev
+rows of its own data file, never read from `EVAL.json` (which keys runs
+without their `--tag` suffix and has no numbers for the suffixed runs).
+
+| Field | Meaning |
+|---|---|
+| `schema` | `1`. Raised when a field is added, removed or changes meaning |
+| `name`, `version` | `"keton"`, `"0.4"`: the engine stamp `ModelEngine {kind: "model", model, version}` |
+| `mode` | `"restaurant"` for a `v2` run, `"delivery"` for `v3` |
+| `label_set` | `"v2"` or `"v3"`, the training label set behind `mode` |
+| `precision` | always `"fp32"` |
+| `base_model` | `"jhu-clsp/mmBERT-small"` |
+| `inputs` | `[{name, dtype: "int64", shape: ["batch", "sequence"]}]` for `input_ids`, `attention_mask`, in feed order |
+| `outputs` | the five heads in graph output order: `{name, activation, labels}`. `colour` softmax (after dividing by `temperature`) over `orderAsIs, modifiable, nonKeto, notADish`; `rule` softmax over the 16 (`v2`) or 17 (`v3`) codes; `type` softmax over the 5 item types; `facts` sigmoid, 12 names; `flags` sigmoid, 5 names. The output width equals the length of `labels` |
+| `temperature` | divides the colour logits before the softmax (bounded fit on dev, 0.5 to 10) |
+| `thresholds` | `{name: t}` for the 12 facts then the 5 flags, in label order: true when `sigmoid(logit) >= t`. Grid 0.05 to 0.95 by 0.05; 0.5 when dev had no positive |
+| `green_threshold` | the automatic green threshold: a green head stays green only when its calibrated green probability is at least this (grid 0.30 to 0.99 by 0.01, best F0.5 of green on dev). Used together with the agreement rule (#517) |
+| `max_length` | `1024`: truncate on the right to this many tokens, special tokens included |
+| `pooling` | `"mean"` (inside the graph; informative) |
+| `text_format_version` | `"1"`: the text is `step8_data.text_of` over `step1_items.text(groups, marked=True)`, with the paid optional groups kept (#521 names the same value) |
+| `tokenizer` | `{file, sha256, pad_token, pad_token_id, padding_side, truncation_side}`: pad a batch on the right with `pad_token_id` and mask 0 |
+| `training` | `{run, data_file, data_sha256, dev_rows, mix_strip, best_epoch}`: which run and which training rows file (its sha256) the card was fitted from |
+| `dev_metrics` | the colour head on dev, calibrated: `n`, `accuracy`, `macro_f1`, `f1_`/`recall_`/`precision_` per label, `green_verdicts`, `green_correct`, `green_precision`, `red_called_green`, `yellow_called_green`, `confusion` (rows truth, columns prediction, label order), `ece_raw`, `ece_calibrated`, `green_after_threshold` |
+| `onnx` | `{file, sha256, bytes, opset, exporter, attention}` of `model.onnx` |
+| `parity` | the parity run: `dishes`, `tolerance`, `seed`, `batch_1` and `batch_8` (`max_abs_diff` and `decision_changes` per head, `passed`), `tokenizer` (`texts`, `mismatches`, `long_text_tokens`, `long_text_truncated_to`, `passed`) |
+| `libraries` | the versions of torch, transformers, tokenizers, onnx, onnxruntime and numpy that exported it |
 
 ## What is deliberately not in git
 
