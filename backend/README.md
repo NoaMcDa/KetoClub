@@ -665,6 +665,10 @@ adds a fixture test. A source with no converter gets the rule engine.
 - 10bis (`app/model/sources/tenbis.py`, #545) sends every `required` and
   `paid` as `null`: its mapper reads neither whether a group must be chosen
   nor whether a value costs money, so the source does not know.
+- `scan` (pasted text, `app/model/sources/text.py`, #546): pasted text has
+  no option groups, so `options` is empty, and a dish above the first heading
+  is sent under the placeholder category the caller named ("Pasted menu" or
+  its translation).
 
 ## The menu store (#310)
 
