@@ -482,6 +482,7 @@ def test_with_keton_on_a_wolt_menu_is_answered_by_keton_and_stored(
 def test_with_keton_on_a_tenbis_menu_is_the_rules_and_never_gemini(
     keton_bundle: Path, upstream: respx.MockRouter
 ) -> None:
+    """``tenbis`` is not on the default ``KETON_SOURCES`` (#536)."""
     google = upstream.route(host=GOOGLE_HOST).respond(500)
     upstream.get(_TENBIS_URL).respond(200, json=_tenbis()["raw"])
     with client(keton_settings(keton_bundle)) as test_client:
@@ -495,3 +496,51 @@ def test_with_keton_on_a_tenbis_menu_is_the_rules_and_never_gemini(
     }
     assert row.analysis_json is None
     assert not google.called
+
+
+def test_with_tenbis_listed_a_tenbis_menu_is_answered_by_keton(
+    keton_bundle: Path, upstream: respx.MockRouter
+) -> None:
+    """#545's allow-list step: listed, a 10bis menu reaches Keton."""
+    google = upstream.route(host=GOOGLE_HOST).respond(500)
+    entry = _tenbis()
+    upstream.get(_TENBIS_URL).respond(200, json=entry["raw"])
+    menu = Menu.model_validate(entry["menu"])
+    app_settings = keton_settings(keton_bundle, KETON_SOURCES="wolt,tenbis")
+    with client(app_settings) as test_client:
+        response = _get(test_client, _TENBIS_PATH, {"classify": "true"})
+        (row,) = _stored(test_client)
+
+    assert response.status_code == 200
+    body = response.json()
+    _assert_body(body)
+    analysis = body["analysis"]
+    assert analysis["engine"] == {"kind": "model", "model": "keton", "version": "0.4"}
+    assert {d["dishId"] for d in analysis["dishes"]} <= {
+        d.id for d in menu.all_dishes()
+    }
+    assert row.analysis_json is not None
+    assert not google.called
+
+
+def test_with_keton_off_a_listed_source_takes_todays_path(
+    keton_bundle: Path, upstream: respx.MockRouter
+) -> None:
+    """The kill switch wins over ``KETON_SOURCES`` (#536)."""
+    entry = _tenbis()
+    upstream.get(_TENBIS_URL).respond(200, json=entry["raw"])
+    menu = Menu.model_validate(entry["menu"])
+    gemini = upstream.post(GEMINI_URL).respond(
+        200, json=gemini_answer(all_green_reply(menu))
+    )
+    app_settings = keton_settings(
+        keton_bundle, CLASSIFIER_ENGINE="off", KETON_SOURCES="wolt,tenbis"
+    )
+    with client(app_settings) as test_client:
+        response = _get(test_client, _TENBIS_PATH, {"classify": "true"})
+
+    assert response.json()["analysis"]["engine"] == {
+        "kind": "llm",
+        "model": MODEL_VERSION,
+    }
+    assert gemini.call_count == 1
