@@ -261,7 +261,7 @@ final class MenuController extends ChangeNotifier {
   /// under which [askQuestion] can do real work.
   bool get isQuestionAvailable {
     final a = _analysis;
-    return _answerer != null && a is MenuAnalysed && a.engine is LlmEngine;
+    return _answerer != null && a is MenuAnalysed && a.engine.answersQuestions;
   }
 
   /// The venue [open] most recently loaded, or null before the first
@@ -499,7 +499,7 @@ final class MenuController extends ChangeNotifier {
   /// engine — the rule engine never sets [AnalysedDish.netCarbsEstimate],
   /// so a budget would silently pass every dish and mislead the user.
   bool get isBudgetAvailable =>
-      _analysis is MenuAnalysed && engine is LlmEngine;
+      _analysis is MenuAnalysed && (engine?.estimatesNetCarbs ?? false);
 
   /// Which verdicts [visibleRows] keeps.
   MenuFilter get filter => _filter;
@@ -953,7 +953,7 @@ final class MenuController extends ChangeNotifier {
     if (!consentGiven || !_isCurrent(generation)) return;
     // Only a language-model analysis is news: a rules result is never
     // reused, so counting it would upload on every open.
-    final llm = analysis is MenuAnalysed && analysis.engine is LlmEngine
+    final llm = analysis is MenuAnalysed && analysis.engine.countsAsAnalysis
         ? analysis
         : null;
     final fresh = llm != null && classified;
@@ -1020,7 +1020,7 @@ final class MenuController extends ChangeNotifier {
     _startUpload(
       ref,
       menu,
-      analysis is MenuAnalysed && analysis.engine is LlmEngine
+      analysis is MenuAnalysed && analysis.engine.countsAsAnalysis
           ? analysis
           : null,
     );
@@ -1267,7 +1267,7 @@ final class MenuController extends ChangeNotifier {
     if (cached == null) return null;
     final analysis = cached.analysis;
     if (analysis is! MenuAnalysed) return null;
-    if (!anyEngine && analysis.engine is! LlmEngine) return null;
+    if (!anyEngine && !analysis.engine.countsAsAnalysis) return null;
     if (!options.estimationConsentGiven) return null;
     if (TextNormaliser.menuFingerprint(cached.menu) !=
         TextNormaliser.menuFingerprint(fetched)) {
@@ -1302,7 +1302,7 @@ final class MenuController extends ChangeNotifier {
     final menu = _menu;
     final analysis = _analysis;
     if (menu == null || analysis is! MenuAnalysed) return;
-    if (analysis.engine is! LlmEngine) return;
+    if (!analysis.engine.answersQuestions) return;
     if (_questionState == QuestionState.loading) return;
     final trimmed = question.trim();
     if (trimmed.isEmpty) return;

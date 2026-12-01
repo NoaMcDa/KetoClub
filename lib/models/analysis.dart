@@ -452,6 +452,34 @@ final class DishRow {
 sealed class AnalysisEngine {
   /// Subclasses only.
   const new();
+
+  /// Whether a result from this engine counts as an analysis (issue #518):
+  /// reused from the cache, uploaded to the shared menu store and stored by
+  /// the server. A rules result never counts (D24, D25): re-running the
+  /// heuristic is free, and whatever kept the model away may have passed.
+  bool get countsAsAnalysis => switch (this) {
+    LlmEngine() => true,
+    RulesEngine() => false,
+    ModelEngine() => false,
+  };
+
+  /// Whether the "ask about this menu" action is offered for a result
+  /// from this engine (issue #518). Questions are answered by the
+  /// language model, so only its own results are offered one.
+  bool get answersQuestions => switch (this) {
+    LlmEngine() => true,
+    RulesEngine() => false,
+    ModelEngine() => false,
+  };
+
+  /// Whether a result from this engine carries
+  /// [AnalysedDish.netCarbsEstimate], so a carb budget can filter it
+  /// (issue #518). Only the language model estimates net carbs.
+  bool get estimatesNetCarbs => switch (this) {
+    LlmEngine() => true,
+    RulesEngine() => false,
+    ModelEngine() => false,
+  };
 }
 
 /// Tags a result as produced by the primary engine: an LLM call through

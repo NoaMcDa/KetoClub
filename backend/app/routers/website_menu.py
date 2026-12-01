@@ -54,10 +54,10 @@ from starlette.concurrency import run_in_threadpool
 from app.errors import BackendError
 from app.keto.models import (
     AnalysisOptionsSnapshot,
-    LlmEngine,
     Menu,
     MenuAnalysed,
     VenueRef,
+    counts_as_analysis,
 )
 from app.keto.models import to_json as model_to_json
 from app.schemas import (
@@ -235,7 +235,7 @@ async def _store(request: Request, menu: Menu, analysis: MenuAnalysed) -> None:
     # (D24): a rules result refreshes the menu but never replaces a stored
     # model analysis.
     shared: dict[str, Any] | None = None
-    if isinstance(analysis.engine, LlmEngine):
+    if counts_as_analysis(analysis.engine):
         shared = model_to_json(analysis)
         shared.pop("options", None)
     try:

@@ -716,7 +716,7 @@ class _MenuScreenState extends State<MenuScreen> {
         // is shown for an AI result only (audit M14, issue #236).
         // Aligned rather than stretched: a ListView child is forced to
         // the full width, which drew this pill as a full-width bar.
-        if (controller.engine is LlmEngine) ...[
+        if (controller.engine!.countsAsAnalysis) ...[
           Align(
             alignment: AlignmentDirectional.centerStart,
             child: EngineChip(engine: controller.engine!),

@@ -55,7 +55,7 @@ work at runtime.
 
 import math
 from datetime import datetime
-from typing import Annotated, Any, Final, Literal
+from typing import Annotated, Any, Final, Literal, assert_never
 
 from pydantic import (
     BaseModel,
@@ -398,6 +398,24 @@ AnalysisEngine = Annotated[
     LlmEngine | RulesEngine | ModelEngine, Field(discriminator="kind")
 ]
 """Dart's sealed ``AnalysisEngine``, told apart by ``kind``."""
+
+
+def counts_as_analysis(engine: LlmEngine | RulesEngine | ModelEngine) -> bool:
+    """Dart ``AnalysisEngine.countsAsAnalysis`` (#518).
+
+    Whether a result from ``engine`` counts as an analysis: served from the
+    analysis cache and stored in the shared menu store. A rules result never
+    counts (D24, D25). Exhaustive: a fourth engine kind fails mypy here.
+    """
+    match engine:
+        case LlmEngine():
+            return True
+        case RulesEngine():
+            return False
+        case ModelEngine():
+            return False
+        case _:
+            assert_never(engine)
 
 
 class AnalysisOptionsSnapshot(WireModel):

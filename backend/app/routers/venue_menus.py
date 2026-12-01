@@ -45,7 +45,7 @@ from pydantic import ValidationError
 from starlette.concurrency import run_in_threadpool
 
 from app.errors import BackendError
-from app.keto.models import LlmEngine, Menu, MenuAnalysed, VenueRef, to_json
+from app.keto.models import Menu, MenuAnalysed, VenueRef, counts_as_analysis, to_json
 from app.platforms.tenbis_menu import map_tenbis_menu, tenbis_menu_not_found
 from app.platforms.wolt_menu import is_shop_assortment, map_wolt_menu
 from app.schemas import ClassificationOptionsBody, ErrorResponse, VenueMenuResponse
@@ -183,7 +183,7 @@ async def _store(request: Request, menu: Menu, analysis: MenuAnalysed) -> None:
     # (D24): a rules result refreshes the menu but never replaces a stored
     # model analysis.
     shared: dict[str, Any] | None = None
-    if isinstance(analysis.engine, LlmEngine):
+    if counts_as_analysis(analysis.engine):
         shared = to_json(analysis)
         shared.pop("options", None)
     try:

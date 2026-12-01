@@ -54,6 +54,7 @@ from app.keto.models import (
     Menu,
     MenuAnalysed,
     RulesEngine,
+    counts_as_analysis,
     to_json,
 )
 from app.keto.text_menu import dart_iso8601, scrub_lone_surrogates
@@ -301,7 +302,7 @@ def _fits(analysis: MenuAnalysed, menu: Menu, options: AnalysisOptionsSnapshot) 
     verdicts for ids their menu does not have; the client would refuse
     those.
     """
-    if not isinstance(analysis.engine, LlmEngine):
+    if not counts_as_analysis(analysis.engine):
         return False
     if analysis.schema_version != parser.SCHEMA_VERSION:
         return False
