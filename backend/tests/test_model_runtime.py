@@ -28,7 +28,12 @@ from app.model.runtime import (
     load_bundle,
     open_bundle,
 )
-from app.model.runtime_state import NO_BUNDLE, ModelNotConfigured, ModelReady
+from app.model.runtime_state import (
+    KETON_OFF,
+    NO_BUNDLE,
+    ModelNotConfigured,
+    ModelReady,
+)
 from tests.keton_bundle import (
     MAX_LENGTH,
     build_bundle,
@@ -430,7 +435,15 @@ def test_a_long_reason_is_cut_to_one_short_line(tmp_path: Path) -> None:
 
 
 def _settings(**overrides: Any) -> Settings:
-    return Settings(DATABASE_URL="sqlite:///:memory:", GEMINI_API_KEY="", **overrides)
+    """Keton switched on, so a bundle path is loaded (#536's kill switch
+    loads nothing with ``CLASSIFIER_ENGINE=off``)."""
+    fields: dict[str, Any] = {
+        "DATABASE_URL": "sqlite:///:memory:",
+        "GEMINI_API_KEY": "",
+        "CLASSIFIER_ENGINE": "keton",
+    }
+    fields.update(overrides)
+    return Settings(**fields)
 
 
 def test_the_three_settings_default_to_off_and_provisional_numbers() -> None:
@@ -487,6 +500,50 @@ def test_with_no_path_neither_library_is_imported_at_startup() -> None:
         "from app.main import create_app\n"
         "app = create_app(settings=Settings(DATABASE_URL='sqlite:///:memory:',"
         " ALLOWED_HOSTS='testserver'))\n"
+        "with TestClient(app) as client:\n"
+        "    assert client.get('/v1/health').status_code == 200\n"
+        "    assert app.state.keton.status == 'notConfigured'\n"
+        "loaded = [m for m in ('onnxruntime', 'tokenizers', 'app.model.runtime')"
+        " if m in sys.modules]\n"
+        "print(loaded)\n"
+    )
+    backend = Path(__file__).resolve().parents[1]
+    result = subprocess.run(
+        [sys.executable, "-c", script],
+        cwd=backend,
+        capture_output=True,
+        text=True,
+        timeout=120,
+        env={
+            **_environment_without_model(),
+            "PYTHONPATH": str(backend),
+        },
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == "[]"
+
+
+def test_the_kill_switch_loads_no_bundle_even_with_a_path(bundle: Path) -> None:
+    app = create_app(
+        settings=_settings(CLASSIFIER_ENGINE="off", MODEL_BUNDLE_PATH=str(bundle))
+    )
+    with TestClient(app) as client:
+        assert client.app.state.keton is KETON_OFF  # type: ignore[attr-defined]
+        assert client.app.state.keton.status == "notConfigured"  # type: ignore[attr-defined]
+        assert client.get("/v1/health").json()["model_configured"] is False
+
+
+def test_with_the_kill_switch_neither_library_is_imported_at_startup(
+    bundle: Path,
+) -> None:
+    script = (
+        "import sys\n"
+        "from fastapi.testclient import TestClient\n"
+        "from app.config import Settings\n"
+        "from app.main import create_app\n"
+        "app = create_app(settings=Settings(DATABASE_URL='sqlite:///:memory:',"
+        " ALLOWED_HOSTS='testserver', CLASSIFIER_ENGINE='off',"
+        f" MODEL_BUNDLE_PATH={str(bundle)!r}))\n"
         "with TestClient(app) as client:\n"
         "    assert client.get('/v1/health').status_code == 200\n"
         "    assert app.state.keton.status == 'notConfigured'\n"

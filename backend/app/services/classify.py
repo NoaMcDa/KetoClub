@@ -11,10 +11,10 @@ There are two orders, chosen by ``CLASSIFIER_ENGINE`` (#527):
 * ``keton``: the analysis cache, Keton, then the rule engine, in
   :mod:`app.services.keton_classify`. No Gemini call, no Gemini fallback and
   no step that reads the Gemini key; Keton spends its own bucket, never the
-  analysis bucket. A source Keton does not read yet (``wolt`` only until
-  #536) is the rule engine stamped ``notConfigured``, and so is every menu
-  when the bundle is missing or failed to load: a server set to ``keton``
-  never falls back to a paid Gemini call.
+  analysis bucket. A source not listed in ``KETON_SOURCES`` (#536) is the
+  rule engine stamped ``notConfigured``, and so is every menu when the
+  bundle is missing or failed to load: a server set to ``keton`` never
+  falls back to a paid Gemini call. :func:`engine_plan` decides which.
 * ``off`` (the default): the analysis cache, Gemini, then the rule engine,
   exactly as before Keton:
 
@@ -74,7 +74,7 @@ from app.keto.models import (
     to_json,
 )
 from app.keto.text_menu import dart_iso8601, scrub_lone_surrogates
-from app.model.runtime_state import ModelState
+from app.model.runtime_state import ModelReady, ModelState
 from app.schemas import ChatRequest
 from app.services import analysis_cache, gemini
 from app.services.rate_limit import RateLimiter
@@ -187,7 +187,15 @@ async def classify(
         return None
     moment = now or datetime.now(UTC)
     settings = context.settings
-    if settings.keton_selected:
+    plan = engine_plan(
+        settings,
+        menu.venue_ref.source,
+        bundle_loaded=isinstance(context.keton, ModelReady),
+    )
+    if plan == "rules":
+        # Keton on, but not for this menu: no cache, no bucket, no Gemini.
+        return _rules(menu, options, "notConfigured", dart_now(moment))
+    if plan == "keton":
         # Imported here, not at the top: Keton's modules import numpy, and a
         # server that does not run Keton never imports them (#522). The
         # Gemini steps below are never reached on this path.
@@ -267,6 +275,32 @@ async def classify(
         len(analysis.unclassified),
     )
     return Classified(analysis=analysis, cache="miss")
+
+
+EnginePlan = Literal["today", "keton", "rules"]
+"""Which path :func:`classify` takes for one menu (#536): see
+:func:`engine_plan`."""
+
+
+def engine_plan(settings: Settings, source: str, *, bundle_loaded: bool) -> EnginePlan:
+    """The path for a menu from ``source``, decided in one place (#536).
+
+    * ``"today"``: ``CLASSIFIER_ENGINE`` is ``off``, the kill switch. The
+      analysis cache, Gemini, then the rule engine, as before Keton.
+    * ``"keton"``: the engine is ``keton``, a bundle is loaded and
+      ``source`` is listed in ``KETON_SOURCES``. The analysis cache, Keton,
+      then the rule engine; never Gemini.
+    * ``"rules"``: the engine is ``keton`` but the bundle is not loaded or
+      ``source`` is not listed. The rule engine stamped ``notConfigured``:
+      no cache read or write, no bucket, no Gemini call.
+
+    Pure: it reads its arguments and nothing else.
+    """
+    if not settings.keton_selected:
+        return "today"
+    if bundle_loaded and source in settings.keton_sources:
+        return "keton"
+    return "rules"
 
 
 def rules_analysis(

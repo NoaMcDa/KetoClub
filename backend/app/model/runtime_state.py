@@ -43,3 +43,7 @@ ModelState = ModelReady | ModelNotConfigured
 
 NO_BUNDLE = ModelNotConfigured("MODEL_BUNDLE_PATH is not set")
 """The state of a server with no bundle configured."""
+
+KETON_OFF = ModelNotConfigured("CLASSIFIER_ENGINE is off")
+"""The state of a server with Keton switched off (#536): no bundle is
+loaded, whatever ``MODEL_BUNDLE_PATH`` says."""

@@ -33,7 +33,12 @@ from app.errors import (
     handle_validation_error,
 )
 from app.logs import configure_logging
-from app.model.runtime_state import NO_BUNDLE, ModelNotConfigured, ModelState
+from app.model.runtime_state import (
+    KETON_OFF,
+    NO_BUNDLE,
+    ModelNotConfigured,
+    ModelState,
+)
 from app.models import Base
 from app.routers import (
     chat,
@@ -87,11 +92,15 @@ def _load_keton(settings: Settings) -> ModelState:
     """The Keton bundle at ``MODEL_BUNDLE_PATH``, loaded once (#522).
 
     Unset: :data:`NO_BUNDLE`, and the runtime module (with numpy, ONNX
-    Runtime and the tokenizer) is never imported. A bundle that fails to
-    load logs one line with the reason and is ``notConfigured``.
+    Runtime and the tokenizer) is never imported. ``CLASSIFIER_ENGINE=off``
+    is the kill switch (#536): :data:`KETON_OFF`, nothing is loaded or
+    imported even with a path set. A bundle that fails to load logs one line
+    with the reason and is ``notConfigured``.
     """
     if not settings.MODEL_BUNDLE_PATH:
         return NO_BUNDLE
+    if not settings.keton_selected:
+        return KETON_OFF
     from app.model.runtime import open_bundle
 
     state = open_bundle(

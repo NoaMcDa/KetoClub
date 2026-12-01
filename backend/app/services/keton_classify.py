@@ -7,9 +7,11 @@ stamped ``notConfigured``. Nothing on this path calls Gemini,
 falls back to Gemini or reads the Gemini key. The steps, in order:
 
 1. **The source.** ``menu.venue_ref.source`` must be one Keton reads
-   (:func:`keton_reads`: ``wolt`` only, until #536 makes it a setting) and
+   (:func:`keton_reads`: listed in the ``KETON_SOURCES`` setting, #536) and
    have a converter (``app.model.sources.converter_for``). Otherwise the rule
    engine answers, stamped ``notConfigured``. No cache read, no bucket.
+   ``app.services.classify.engine_plan`` already sends an unlisted source to
+   the rule engine; the check here keeps a direct call just as safe.
 2. **The analysis cache**, under the key whose ``model`` is
    ``keton-<bundle version>`` (:func:`cache_model`): a Keton row is never
    read for a Gemini request nor a Gemini row for a Keton one, and a new
@@ -46,11 +48,11 @@ logged.
 import logging
 from collections.abc import Sequence
 from datetime import datetime
-from typing import Final
 
 from pydantic import ValidationError
 from starlette.concurrency import run_in_threadpool
 
+from app.config import Settings
 from app.errors import BackendError
 from app.keto import parser
 from app.keto.heuristic import classify_heuristic
@@ -83,18 +85,14 @@ from app.services.classify import (
 
 logger = logging.getLogger("ketoclub.classify")
 
-_KETON_SOURCES: Final[frozenset[str]] = frozenset({"wolt"})
-"""The sources Keton reads until #536 replaces :func:`keton_reads`."""
 
+def keton_reads(source: str, settings: Settings) -> bool:
+    """Whether Keton answers a menu from ``source``: whether
+    ``KETON_SOURCES`` lists it (#536).
 
-def keton_reads(source: str) -> bool:
-    """Whether Keton answers a menu from ``source``: ``wolt`` only.
-
-    The one place the allow-list lives; #536 replaces it with the
-    ``KETON_SOURCES`` setting. A source with no converter is refused by the
-    caller whatever this says.
+    A source with no converter is refused by the caller whatever this says.
     """
-    return source in _KETON_SOURCES
+    return source in settings.keton_sources
 
 
 def cache_model(version: str) -> str:
@@ -125,7 +123,7 @@ async def classify_with_keton(
     analysed_at = dart_now(now)
     source = menu.venue_ref.source
     converter = converter_for(source)
-    if converter is None or not keton_reads(source):
+    if converter is None or not keton_reads(source, context.settings):
         return _rules(menu, options, "notConfigured", now)
     state = context.keton
     if not isinstance(state, ModelReady):
