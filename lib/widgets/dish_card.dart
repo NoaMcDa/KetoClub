@@ -112,6 +112,7 @@ class _DishCardState extends State<DishCard> {
     final leavesGrams = (budget != null && netCarbs != null)
         ? budget - netCarbs.round()
         : null;
+    final showsChip = netCarbs != null && tone != null && verdict != null;
     final neutralSurfaces = NeutralSurfaces.of(context);
     final ambient = Directionality.of(context);
 
@@ -179,35 +180,39 @@ class _DishCardState extends State<DishCard> {
             ),
           ),
         ],
-        const SizedBox(height: 7),
-        // A Wrap, not a Row: at a large text scale the price and the
-        // net-carb chip can outgrow one line together (architecture.md
-        // §8.3's large-text pass) — wrapping the chip to its own line
-        // reads better than a RenderFlex overflow.
-        Wrap(
-          spacing: 9,
-          runSpacing: 4,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            if (widget.showPrice)
-              Text(
-                formatPrice(dish.price, localeTag: widget.localeTag),
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w700,
+        // No price and no estimate (a pasted menu classified by the rules
+        // or by Keton, issue #529): no row, and no gap where it would be.
+        if (widget.showPrice || showsChip) ...[
+          const SizedBox(height: 7),
+          // A Wrap, not a Row: at a large text scale the price and the
+          // net-carb chip can outgrow one line together (architecture.md
+          // §8.3's large-text pass) — wrapping the chip to its own line
+          // reads better than a RenderFlex overflow.
+          Wrap(
+            spacing: 9,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              if (widget.showPrice)
+                Text(
+                  formatPrice(dish.price, localeTag: widget.localeTag),
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
-              ),
-            if (netCarbs != null && tone != null && verdict != null)
-              NetCarbsChip(
-                label: _netCarbsLabel(l10n, netCarbs, leavesGrams),
-                semanticLabel: l10n.netCarbsChipSemanticLabel(
-                  netCarbs.round().toString(),
+              if (showsChip)
+                NetCarbsChip(
+                  label: _netCarbsLabel(l10n, netCarbs, leavesGrams),
+                  semanticLabel: l10n.netCarbsChipSemanticLabel(
+                    netCarbs.round().toString(),
+                  ),
+                  tone: tone,
+                  background: netCarbsChipBackground(theme, verdict, tone),
                 ),
-                tone: tone,
-                background: netCarbsChipBackground(theme, verdict, tone),
-              ),
-          ],
-        ),
+            ],
+          ),
+        ],
       ],
     );
     final content = Padding(
@@ -501,6 +506,7 @@ class _HiddenCarbsRow extends StatelessWidget {
                     children: [
                       Text(
                         flag.source,
+                        textDirection: contentDirection(flag.source, ambient),
                         style: theme.textTheme.bodySmall?.copyWith(
                           fontWeight: FontWeight.w700,
                           color: tone.ink,

@@ -1143,6 +1143,12 @@ const String flowGeminiHost = 'generativelanguage.googleapis.com';
 /// answers [menu] as an assortment. Gemini answers every dish
 /// order-as-is. [backendReachable] and [woltReachable] false make that
 /// host throw the `ClientException` an unreachable server produces.
+///
+/// The backend's analyses carry [engine] and, when [analysedDishes] is
+/// given, exactly those verdicts; otherwise every dish is order-as-is.
+/// [ketonEngine] with verdicts that carry no estimate and kitchen questions
+/// as hidden-carb entries is a menu the server classified with Keton
+/// (issue #529).
 final class FlowBackendNetwork {
   /// Creates a network serving [menu] for every venue, and [venues] from
   /// the nearby search.
@@ -1151,6 +1157,8 @@ final class FlowBackendNetwork {
     this.venues = const <Venue>[],
     this.backendReachable = true,
     this.woltReachable = true,
+    this.engine = const LlmEngine(model: model),
+    this.analysedDishes,
   });
 
   /// The menu every venue has. Its dish ids are the ones Wolt's items
@@ -1165,6 +1173,20 @@ final class FlowBackendNetwork {
 
   /// Whether Wolt answers this device at all.
   bool woltReachable;
+
+  /// The engine every backend analysis is stamped with.
+  final AnalysisEngine engine;
+
+  /// The verdicts every backend analysis carries, or null for every dish
+  /// of the analysed menu placed order-as-is.
+  final List<AnalysedDish>? analysedDishes;
+
+  /// Keton as the server stamps it:
+  /// `{"kind": "model", "model": "keton", "version": "0.4"}`.
+  static const AnalysisEngine ketonEngine = ModelEngine(
+    model: 'keton',
+    version: '0.4',
+  );
 
   /// Every request, in order.
   final List<http.Request> requests = <http.Request>[];
@@ -1236,21 +1258,24 @@ final class FlowBackendNetwork {
     );
   }
 
-  /// A model analysis placing every dish of [of] as order-as-is under
-  /// [options], as the backend's Gemini call would.
+  /// A model analysis of [of] under [options], stamped [engine]: the
+  /// [analysedDishes] when given, else every dish placed order-as-is, as
+  /// the backend's Gemini call would.
   MenuAnalysed _analysisOf(Menu of, AnalysisOptionsSnapshot options) =>
       MenuAnalysed(
-        dishes: [
-          for (final dish in of.allDishes)
-            AnalysedDish(
-              dishId: dish.id,
-              name: dish.name,
-              verdict: DishVerdict.orderAsIs,
-              why: 'Protein and fat, no starch.',
-            ),
-        ],
+        dishes:
+            analysedDishes ??
+            [
+              for (final dish in of.allDishes)
+                AnalysedDish(
+                  dishId: dish.id,
+                  name: dish.name,
+                  verdict: DishVerdict.orderAsIs,
+                  why: 'Protein and fat, no starch.',
+                ),
+            ],
         unclassified: const <String>[],
-        engine: const LlmEngine(model: model),
+        engine: engine,
         analysedAt: FlowFakeClock().now(),
         options: options,
         schemaVersion: MenuResponseParser.schemaVersion,

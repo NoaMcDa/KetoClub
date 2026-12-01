@@ -215,6 +215,7 @@ class _HiddenCarbsPanel extends StatelessWidget {
                   children: [
                     Text(
                       flag.source,
+                      textDirection: contentDirection(flag.source, ambient),
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: tone.ink,
                         fontWeight: FontWeight.w600,

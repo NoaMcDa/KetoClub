@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
@@ -9,6 +10,7 @@ import 'package:ketoclub/theme/app_theme.dart';
 import 'package:ketoclub/theme/verdict_colors.dart';
 import 'package:ketoclub/utils/price_format.dart';
 import 'package:ketoclub/widgets/dish_card.dart';
+import 'package:ketoclub/widgets/net_carbs_chip.dart';
 import 'package:ketoclub/widgets/photo_tile.dart';
 import 'package:ketoclub/widgets/status_badge.dart';
 import 'package:ketoclub/widgets/waiter_script_widget.dart';
@@ -39,6 +41,27 @@ Future<void> _pump(
       ),
     ),
   );
+}
+
+/// [node] and every node below it, each as its label, value, hint,
+/// flags and actions, in tree order: what a screen reader would announce.
+List<String> _semanticsOf(SemanticsNode node) {
+  final data = node.getSemanticsData();
+  final out = <String>[
+    [
+      data.label,
+      data.value,
+      data.hint,
+      data.tooltip,
+      data.flagsCollection,
+      data.actions,
+    ].join('|'),
+  ];
+  node.visitChildren((child) {
+    out.addAll(_semanticsOf(child));
+    return true;
+  });
+  return out;
 }
 
 Dish _dish({String description = '', String? imageUrl}) => Dish(
@@ -957,6 +980,200 @@ void main() {
 
         // Assert
         expect(find.text('Possible hidden carbs'), findsNothing);
+      });
+    });
+
+    // -------------------------------------------------------------------------
+    // A Keton result (issue #529): no estimate, kitchen questions as
+    // hidden-carb entries, and `unsure` drawn as a plain yellow.
+    // -------------------------------------------------------------------------
+
+    group('a Keton result (issue #529)', () {
+      const script = 'בלי הלחם, בצלחת';
+      const binder = HiddenCarb(
+        source: 'חומר מקשר בבשר',
+        certainty: HiddenCarbCertainty.suspected,
+        waiterQuestion: 'לשאול אם יש פירורי לחם או עמילן בבשר',
+      );
+      const sugar = HiddenCarb(
+        source: 'סוכר, עמילן או תפוח אדמה',
+        certainty: HiddenCarbCertainty.suspected,
+        waiterQuestion: 'לשאול אם יש סוכר, עמילן או תפוח אדמה',
+      );
+
+      /// A Hebrew yellow dish as Keton sends it: a script, [hiddenCarbs],
+      /// no estimate, and [unsure].
+      DishRow ketonYellow({
+        List<HiddenCarb> hiddenCarbs = const [binder, sugar],
+        bool? unsure,
+      }) => DishRow(
+        dish: const Dish(
+          id: 'dish_1',
+          name: 'המבורגר בלחמנייה',
+          description: 'קציצת בקר, חסה ועגבנייה',
+          price: 64,
+          options: [],
+        ),
+        category: 'עיקריות',
+        analysis: AnalysedDish(
+          dishId: 'dish_1',
+          name: 'המבורגר בלחמנייה',
+          verdict: DishVerdict.modifiable,
+          why: 'מוגשת בתוך לחם',
+          modification: script,
+          hiddenCarbs: hiddenCarbs,
+          ruleCode: 'Y2',
+          unsure: unsure,
+        ),
+      );
+
+      testWidgets('a yellow dish shows its script and both kitchen '
+          'questions, right to left, in the Hebrew UI', (tester) async {
+        // Arrange
+        await _pump(
+          tester,
+          DishCard(row: ketonYellow(), localeTag: 'he', onShowScript: (_) {}),
+          locale: const Locale('he'),
+        );
+
+        // Act
+        await tester.tap(find.text('שאלו את המלצר'));
+        await tester.pump();
+
+        // Assert
+        expect(find.text(script), findsOneWidget);
+        expect(find.text('פחמימות נסתרות אפשריות'), findsOneWidget);
+        for (final flag in [binder, sugar]) {
+          expect(find.text(flag.source), findsOneWidget);
+          expect(find.text(flag.waiterQuestion), findsOneWidget);
+          final question = tester.element(find.text(flag.waiterQuestion));
+          expect(Directionality.of(question), TextDirection.rtl);
+          expect(
+            tester.widget<Text>(find.text(flag.waiterQuestion)).textDirection,
+            TextDirection.rtl,
+          );
+        }
+      });
+
+      testWidgets('a Hebrew menu read in the English UI still lays its '
+          'script, sources and questions out right to left', (tester) async {
+        // Arrange
+        await _pump(
+          tester,
+          DishCard(row: ketonYellow(), localeTag: 'en', onShowScript: (_) {}),
+        );
+
+        // Act
+        await tester.tap(find.text('Ask your waiter'));
+        await tester.pump();
+
+        // Assert: the menu's language decides, not the app's (§12).
+        final scriptContext = tester.element(find.text(script));
+        expect(Directionality.of(scriptContext), TextDirection.rtl);
+        for (final flag in [binder, sugar]) {
+          for (final text in [flag.source, flag.waiterQuestion]) {
+            expect(
+              tester.widget<Text>(find.text(text)).textDirection,
+              TextDirection.rtl,
+              reason: text,
+            );
+          }
+        }
+      });
+
+      testWidgets('an unsure dish is drawn and announced exactly like the '
+          'same dish without unsure, collapsed and expanded', (tester) async {
+        final semantics = tester.ensureSemantics();
+        const question = HiddenCarb(
+          source: 'Hidden carbs',
+          certainty: HiddenCarbCertainty.suspected,
+          waiterQuestion: 'Ask the kitchen whether the dish has hidden carbs',
+        );
+
+        /// The card's widget types, its texts and its semantics, in order.
+        Future<List<String>> render({bool? unsure}) async {
+          // A fresh card each time, so no disclosure state carries over.
+          await _pump(tester, const SizedBox.shrink());
+          await _pump(
+            tester,
+            DishCard(
+              row: ketonYellow(hiddenCarbs: const [question], unsure: unsure),
+              localeTag: 'en',
+              onShowScript: (_) {},
+            ),
+          );
+          final shown = <String>[];
+          void record() {
+            shown
+              ..addAll(
+                find
+                    .descendant(
+                      of: find.byType(DishCard),
+                      matching: find.byWidgetPredicate((_) => true),
+                    )
+                    .evaluate()
+                    .map((element) {
+                      final widget = element.widget;
+                      return widget is Text
+                          ? 'Text(${widget.data})'
+                          : '${widget.runtimeType}';
+                    }),
+              )
+              ..addAll(
+                _semanticsOf(tester.getSemantics(find.byType(Scaffold))),
+              );
+          }
+
+          record();
+          await tester.tap(find.text('Ask your waiter'));
+          await tester.pumpAndSettle();
+          record();
+          return shown;
+        }
+
+        // Act
+        final plain = await render();
+        final unsure = await render(unsure: true);
+        semantics.dispose();
+
+        // Assert
+        expect(plain, contains('Text(${question.waiterQuestion})'));
+        expect(unsure, plain);
+      });
+
+      testWidgets('a dish with no estimate shows no net-carb chip and '
+          'leaves no gap, with or without a price', (tester) async {
+        // Arrange: a budget is set, so a chip would carry its suffix.
+        final budget = CarbBudgetController()..setBudget(20);
+        addTearDown(budget.dispose);
+        for (final showPrice in [true, false]) {
+          await _pump(
+            tester,
+            DishCard(
+              row: ketonYellow(),
+              localeTag: 'he',
+              onShowScript: (_) {},
+              showPrice: showPrice,
+            ),
+            carbBudget: budget,
+          );
+
+          // Assert: no chip, and no empty row left where it would sit.
+          expect(find.byType(NetCarbsChip), findsNothing);
+          expect(
+            find.descendant(
+              of: find.byType(DishCard),
+              matching: find.byWidgetPredicate(
+                (widget) => widget is Wrap && widget.children.isEmpty,
+              ),
+            ),
+            findsNothing,
+          );
+          expect(
+            find.text(formatPrice(64, localeTag: 'he')),
+            showPrice ? findsOneWidget : findsNothing,
+          );
+        }
       });
     });
 

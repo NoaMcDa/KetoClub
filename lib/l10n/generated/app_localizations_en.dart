@@ -1006,7 +1006,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get legendBudget =>
-      'Carb budget: after an AI analysis, a Filters field lets you set a net-carb budget for the meal. Rule-based results have no carb estimates, so it is not offered.';
+      'Carb budget: when the analysis includes net-carb estimates, a Filters field lets you set a budget for the meal. Otherwise it is not offered.';
 
   @override
   String get waiterCardCopyButton => 'Copy text';

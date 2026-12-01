@@ -1625,7 +1625,7 @@ abstract class AppLocalizations {
   /// No description provided for @legendBudget.
   ///
   /// In en, this message translates to:
-  /// **'Carb budget: after an AI analysis, a Filters field lets you set a net-carb budget for the meal. Rule-based results have no carb estimates, so it is not offered.'**
+  /// **'Carb budget: when the analysis includes net-carb estimates, a Filters field lets you set a budget for the meal. Otherwise it is not offered.'**
   String get legendBudget;
 
   /// No description provided for @waiterCardCopyButton.
