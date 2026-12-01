@@ -134,6 +134,26 @@ void main() {
         expect(tester.getSize(find.byType(CarbBudgetField)), equals(Size.zero));
       });
 
+      testWidgets('renders nothing, and keeps the budget, when a budget set '
+          'on an earlier menu meets a Keton result (issue #529)', (
+        tester,
+      ) async {
+        // Arrange: the session's budget, set on an LLM menu before.
+        final budget = CarbBudgetController()..setBudget(12);
+        addTearDown(budget.dispose);
+
+        // Act
+        await _pump(tester, isBudgetAvailable: false, carbBudget: budget);
+
+        // Assert: nothing drawn, no clear button, and the budget survives
+        // for the next menu that can use it.
+        expect(find.byType(TextField), findsNothing);
+        expect(find.byIcon(Icons.clear), findsNothing);
+        expect(find.text('12'), findsNothing);
+        expect(tester.getSize(find.byType(CarbBudgetField)), equals(Size.zero));
+        expect(budget.budgetGrams, 12);
+      });
+
       testWidgets('shows the field once the budget becomes available', (
         tester,
       ) async {

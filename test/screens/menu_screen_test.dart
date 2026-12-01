@@ -3807,6 +3807,60 @@ void main() {
         },
       );
 
+      // Issue #529: a budget set on an earlier menu lasts the session, but
+      // counts as an active filter only where its field is shown — an
+      // engine that estimates net carbs.
+      for (final entry in <(String, AnalysisEngine, bool)>[
+        ('a Keton', const ModelEngine(model: 'keton', version: '0.4'), false),
+        (
+          'a rules',
+          const RulesEngine(reason: MenuAnalysisFailureReason.offline),
+          false,
+        ),
+        ('an LLM', const LlmEngine(model: 'served-model'), true),
+      ]) {
+        final (name, engine, counted) = entry;
+        testWidgets('the Filters row ${counted ? 'counts' : 'ignores'} a set '
+            'budget for $name result (issue #529)', (tester) async {
+          // Arrange
+          final green = _dish('Steak', id: 'green');
+          final repository = FakeMenuRepository()
+            ..stub(_ref, MenuFetched(menu: _menuOf([green])));
+          final classifier = FakeMenuClassifier()
+            ..respondWith(
+              MenuAnalysed(
+                dishes: [_verdictFor(green, DishVerdict.orderAsIs)],
+                unclassified: const <String>[],
+                engine: engine,
+                analysedAt: DateTime.utc(2026),
+              ),
+            );
+          final budget = CarbBudgetController()..setBudget(10);
+          addTearDown(budget.dispose);
+          final controller = _controllerFor(
+            repository: repository,
+            classifier: classifier,
+            carbBudget: budget,
+          );
+
+          // Act
+          await _pump(tester, controller, carbBudget: budget);
+          await tester.pumpAndSettle();
+
+          // Assert
+          expect(
+            find.text(_en.menuFiltersActive(1)),
+            counted ? findsOneWidget : findsNothing,
+          );
+          expect(
+            find.text(_en.menuFilters),
+            counted ? findsNothing : findsOneWidget,
+          );
+          expect(controller.isBudgetAvailable, counted);
+          expect(budget.budgetGrams, 10);
+        });
+      }
+
       testWidgets(
         'a verdict tile, a search behind the Filters row and a category '
         'chip still combine',

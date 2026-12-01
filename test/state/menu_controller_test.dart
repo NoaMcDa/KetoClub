@@ -4196,6 +4196,67 @@ void main() {
         expect(controller.isBudgetAvailable, isFalse);
       });
     });
+
+    // Issue #529: a budget set earlier in the session, on an LLM menu,
+    // must not filter a Keton menu, which carries no estimate to filter by.
+    test('a budget set earlier leaves every dish of a Keton analysis '
+        'visible, and the budget is not available', () async {
+      // Arrange: three dishes of every verdict, each with a null estimate,
+      // and a 1 g budget that would hide any estimated dish.
+      final salmon = _dish('Salmon', id: 'salmon');
+      final burger = _dish('Burger', id: 'burger');
+      final pasta = _dish('Pasta', id: 'pasta');
+      final ketonMenu = _menuOf([salmon, burger, pasta]);
+      repository = FakeMenuRepository()
+        ..stub(_ref, MenuFetched(menu: ketonMenu))
+        ..seedCache(
+          CachedMenu(
+            menu: ketonMenu,
+            analysis: MenuAnalysed(
+              dishes: [
+                _verdictFor(salmon, DishVerdict.orderAsIs),
+                _verdictFor(
+                  burger,
+                  DishVerdict.modifiable,
+                  modification: 'Without the bread, on a plate',
+                ),
+                _verdictFor(pasta, DishVerdict.nonKeto),
+              ],
+              unclassified: const <String>[],
+              engine: keton,
+              analysedAt: DateTime.utc(2026),
+              options: ClassificationOptions.fromSettings(const AppSettings())
+                  .snapshot,
+              schemaVersion: MenuResponseParser.schemaVersion,
+            ),
+          ),
+        );
+      final budget = CarbBudgetController()..setBudget(1);
+      addTearDown(budget.dispose);
+      final controller = MenuController(
+        repository,
+        classifier,
+        settings,
+        FakeNotesStore(),
+        budget,
+        answerer,
+        history,
+        store,
+      );
+      addTearDown(controller.dispose);
+
+      // Act
+      await controller.open(_ref);
+
+      // Assert
+      expect(controller.engine, keton);
+      expect(classifier.calls, isEmpty);
+      expect(controller.isBudgetAvailable, isFalse);
+      expect(
+        controller.visibleRows.map((row) => row.dish.id),
+        unorderedEquals(<String>['salmon', 'burger', 'pasta']),
+      );
+    });
   });
 }
 
