@@ -205,10 +205,7 @@ void main() {
     test('reads a Menu cached before the fields', () {
       // Arrange: a whole cached menu whose option has no new keys.
       final json = <String, Object?>{
-        'venueRef': <String, Object?>{
-          'source': 'wolt',
-          'platformId': 'v',
-        },
+        'venueRef': <String, Object?>{'source': 'wolt', 'platformId': 'v'},
         'currency': 'ILS',
         'fetchedAt': '2026-01-01T00:00:00.000Z',
         'categories': <Object?>[

@@ -2172,10 +2172,7 @@ Map<String, Object?> woltRequiredAndPaidPayload() => <String, Object?>{
     }),
     woltItem('i5', <String, Object?>{
       'options': <Object?>[
-        <String, Object?>{
-          'option_id': 'g-mixed',
-          'multi_choice_config': 'bad',
-        },
+        <String, Object?>{'option_id': 'g-mixed', 'multi_choice_config': 'bad'},
         <String, Object?>{
           'option_id': 'g-priced',
           'multi_choice_config': <String, Object?>{'total_range': 7},

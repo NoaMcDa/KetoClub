@@ -1021,10 +1021,7 @@ void main() {
           }),
           _item('i2', <String, Object?>{
             'options': <Object?>[
-              <String, Object?>{
-                ...minRef('g-mixed', 2),
-                'name': 'Your side',
-              },
+              <String, Object?>{...minRef('g-mixed', 2), 'name': 'Your side'},
             ],
           }),
         ],
