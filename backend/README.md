@@ -620,6 +620,48 @@ prompt text: a prompt or parser change that should retire stored analyses
 needs a `schemaVersion` bump (see `architecture.md` D25), or the old ones
 live out `ANALYSIS_CACHE_TTL_SECONDS`.
 
+## The Keton dish input (#544)
+
+Keton, the trained dish classifier (#511), reads every dish in one standard
+JSON shape, whatever menu source it came from. Nothing calls it yet.
+
+```json
+{
+  "category": "סלטים",
+  "name": "סלט קיסר",
+  "description": "חסה, פרמזן, קרוטונים",
+  "options": [
+    {
+      "label": "תוספות",
+      "required": false,
+      "values": [{"name": "חזה עוף", "paid": true}]
+    }
+  ]
+}
+```
+
+Every key is required and no other key is allowed. `category` and `name` must
+hold a non-whitespace character; `description`, a group's `label` and a
+value's `name` may be blank, and `options` and `values` may be empty. `null`
+in `required` or `paid` means "the source does not know", never a guess. No
+string may hold a lone surrogate.
+
+- `app/model/dish_input.py`: the pydantic models and `validate(raw)`, which
+  never raises and returns either a `KetonDishInput` or an
+  `InvalidDishInput` whose errors name the field path and the rule, never
+  the dish's text. A dish that does not validate is answered by the rule
+  engine.
+- `app/model/keton_dish_input.schema.json`: the JSON Schema, generated from
+  the model (the command is in the module docstring) and pinned by
+  `tests/test_dish_input.py`. The Python validator is the authority; the
+  schema cannot express the surrogate rule.
+- `tests/fixtures/model/dish_input/valid.json` and `invalid.json`: the
+  hand-written cases.
+
+A new source adds a converter from `Menu` to dish inputs under
+`app/model/sources/`, registers it in `CONVERTERS` under its source name, and
+adds a fixture test. A source with no converter gets the rule engine.
+
 ## The menu store (#310)
 
 An anonymous, shared store of the menus people open: one row per
