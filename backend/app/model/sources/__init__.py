@@ -10,11 +10,14 @@ from collections.abc import Callable
 
 from app.keto.models import Menu
 from app.model.dish_input import InvalidDishInput, KetonDishInput
+from app.model.sources import website
 
 DishInputs = list[tuple[str, KetonDishInput | InvalidDishInput]]
 """Per dish, in menu order: its id and its validated input (or the errors)."""
 
-CONVERTERS: dict[str, Callable[[Menu], DishInputs]] = {}
+CONVERTERS: dict[str, Callable[[Menu], DishInputs]] = {
+    "website": website.dish_inputs,
+}
 """Source name (``menu.venue_ref.source``) to its converter."""
 
 
