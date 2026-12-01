@@ -31,9 +31,9 @@ the rule engine reads its vocabulary (D25). Its status:
 * :data:`WAITER_LINES`, :data:`HIDDEN_CARB_QUESTIONS` and
   :data:`FALLBACK_QUESTION` are approved by the owner (2026-12-01; the
   ``adjustable_drink`` line is treated as approved, to confirm).
-* :data:`DRAFT_COPY` (the ``why`` sentences and the hidden-carb ``source``
-  names, the vocabulary's ``keton.draft``) is a **draft the owner has not
-  approved**.
+* :data:`DRAFT_COPY` (the ``why`` sentences, the hidden-carb ``source``
+  names and the choose-options line of #525, the vocabulary's
+  ``keton.draft``) is a **draft the owner has not approved**.
 
 :func:`keton_texts` is pure: no I/O, no clock, no network. The packaged
 vocabulary is read once, when this module is imported.
@@ -159,6 +159,9 @@ class DraftCopy:
     :data:`UNSURE`."""
     hidden_carb_source: Mapping[str, Bilingual]
     """The hidden carb's ``source`` of each check flag."""
+    choose_options: Bilingual
+    """The line naming a mandatory choice's keto values (#525), with
+    :data:`CHOOSE_OPTIONS_PLACEHOLDER` where the values go."""
 
 
 UNSURE: Final = _KETON.draft.unsure_key
@@ -171,8 +174,15 @@ DRAFT_COPY: Final = DraftCopy(
         _KETON.draft.hidden_carb_sources_he,
         "hidden-carb sources",
     ),
+    choose_options=Bilingual(
+        _KETON.draft.choose_options_he, _KETON.draft.choose_options_en
+    ),
 )
-"""The draft ``why`` sentences and hidden-carb sources. **Not approved.**"""
+"""The draft ``why`` sentences, hidden-carb sources and choose-options line.
+**Not approved.**"""
+
+CHOOSE_OPTIONS_PLACEHOLDER: Final = _KETON.draft.choose_options_placeholder
+"""Where the named values go in ``DRAFT_COPY.choose_options``."""
 
 # --- Selection ----------------------------------------------------------------
 

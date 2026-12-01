@@ -455,6 +455,18 @@ const Map<String, String> ketonHiddenCarbSourcesHe = <String, String>{
   'check_sugar_or_starch': 'סוכר, עמילן או תפוח אדמה',
 };
 
+/// The placeholder of [ketonChooseOptionsEn] and [ketonChooseOptionsHe]
+/// that the named values replace.
+const String ketonChooseOptionsPlaceholder = '{options}';
+
+/// **Draft, not approved.** The waiter line that names the keto values of
+/// a mandatory choice (#525), in place of the generic `carb_choice` or
+/// `sweet_sauce_separable` line. The values are joined with `, `. English.
+const String ketonChooseOptionsEn = 'Choose: $ketonChooseOptionsPlaceholder';
+
+/// **Draft, not approved.** [ketonChooseOptionsEn], Hebrew.
+const String ketonChooseOptionsHe = 'לבחור: $ketonChooseOptionsPlaceholder';
+
 // ---------------------------------------------------------------------------
 // Guard and suppression relation shapes (`vocabulary_spec.md`)
 // ---------------------------------------------------------------------------

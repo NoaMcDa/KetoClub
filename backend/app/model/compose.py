@@ -25,6 +25,11 @@ Per dish (:func:`compose_dish`), reading only the decision's result:
   kitchen question. So every ``modifiable`` dish has one, and no other
   verdict does (the ``AnalysedDish`` invariant: one bad dish discards the
   whole analysis on the client).
+* **A named keto choice** (#525). When the dish has a mandatory carb
+  choice, :func:`app.model.keto_choice.keto_choice` may name its keto
+  values; that line takes the place of the generic ``carb_choice`` (or,
+  for a sauce choice, ``sweet_sauce_separable``) line, and the other lines
+  do not change. With no safe line, the generic one stays.
 * **Unsure** (a green the guard demoted, ``Decision.unsure``): a plain
   ``modifiable`` whose modification is the fallback question and whose
   ``why`` is the unsure sentence, with ``unsure: true``. Its check flags are
@@ -81,6 +86,7 @@ from app.keto.models import (
 from app.keto.parser import SCHEMA_VERSION
 from app.model import templates
 from app.model.decision import CardError, Decision, derive
+from app.model.keto_choice import keto_choice
 
 KETON_MODEL: Final = "keton"
 """The ``model`` of Keton's engine stamp."""
@@ -131,6 +137,21 @@ def _why_code(
     return DEFAULT_WHY_CODE[verdict]
 
 
+def _script_lines(
+    dish: Dish, facts: list[str], texts: templates.KetonTexts
+) -> tuple[str, ...]:
+    """``texts``' script lines, with the generic ``carb_choice`` or
+    ``sweet_sauce_separable`` line replaced by the named keto choice of
+    :func:`app.model.keto_choice.keto_choice` when it gives one (#525)."""
+    choice = keto_choice(dish, facts)
+    if choice is None:
+        return texts.script_lines
+    order = [fact for fact in templates.SCRIPT_FACT_ORDER if fact in facts]
+    lines = list(texts.script_lines)
+    lines[order.index(choice.fact)] = choice.line
+    return tuple(lines)
+
+
 def compose_dish(dish: Dish, decision: Decision) -> AnalysedDish | None:
     """``dish``'s ``AnalysedDish`` from its Keton ``decision``.
 
@@ -174,8 +195,9 @@ def compose_dish(dish: Dish, decision: Decision) -> AnalysedDish | None:
         verdict = "modifiable"
         modification = texts.fallback_question
     elif verdict == "modifiable":
-        if texts.script_lines:
-            modification = "\n".join(texts.script_lines)
+        script_lines = _script_lines(dish, facts, texts)
+        if script_lines:
+            modification = "\n".join(script_lines)
         elif hidden_carbs:
             modification = hidden_carbs[0].waiter_question
         else:

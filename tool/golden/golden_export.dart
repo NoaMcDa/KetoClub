@@ -440,6 +440,10 @@ Map<String, Object?> _vocabulary() {
         'whyHe': _pairs(ketonWhyHe),
         'hiddenCarbSourcesEn': _pairs(ketonHiddenCarbSourcesEn),
         'hiddenCarbSourcesHe': _pairs(ketonHiddenCarbSourcesHe),
+        // Issue #525: the line naming a mandatory choice's keto values.
+        'chooseOptionsPlaceholder': ketonChooseOptionsPlaceholder,
+        'chooseOptionsEn': ketonChooseOptionsEn,
+        'chooseOptionsHe': ketonChooseOptionsHe,
       },
     },
     'prompt': <String, Object?>{

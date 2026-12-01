@@ -190,7 +190,8 @@ class Templates:
 @dataclass(frozen=True, slots=True)
 class KetonDraft:
     """Keton's copy the owner has **not approved** yet (#523): the ``why``
-    sentences and the hidden-carb ``source`` names."""
+    sentences, the hidden-carb ``source`` names and the choose-options line
+    (#525)."""
 
     unsure_key: str
     """The ``why`` key of an unsure dish."""
@@ -202,6 +203,12 @@ class KetonDraft:
     """``(check flag, source)``, English."""
     hidden_carb_sources_he: tuple[tuple[str, str], ...]
     """``(check flag, source)``, Hebrew."""
+    choose_options_placeholder: str
+    """The placeholder the named values replace in the choose-options line."""
+    choose_options_en: str
+    """The line naming a mandatory choice's keto values (#525), English."""
+    choose_options_he: str
+    """The line naming a mandatory choice's keto values (#525), Hebrew."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -593,6 +600,16 @@ def parse_vocabulary(raw: Any) -> Vocabulary:
                 hidden_carb_sources_he=_pairs(
                     keton_draft["hiddenCarbSourcesHe"],
                     "keton.draft.hiddenCarbSourcesHe",
+                ),
+                choose_options_placeholder=_str(
+                    keton_draft["chooseOptionsPlaceholder"],
+                    "keton.draft.chooseOptionsPlaceholder",
+                ),
+                choose_options_en=_str(
+                    keton_draft["chooseOptionsEn"], "keton.draft.chooseOptionsEn"
+                ),
+                choose_options_he=_str(
+                    keton_draft["chooseOptionsHe"], "keton.draft.chooseOptionsHe"
                 ),
             ),
         ),
