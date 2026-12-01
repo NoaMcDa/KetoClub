@@ -290,6 +290,8 @@ void main() {
           const DishOption(
             name: 'תוספת לבחירה',
             values: <String>["צ'יפס ", 'צ׳יפס פרמז׳ן כמהין'],
+            required: true,
+            paid: <bool>[false, true],
           ),
         ),
       );
@@ -480,6 +482,7 @@ void main() {
           const DishOption(
             name: 'Choice of Side',
             values: <String>['Fries', 'Green Salad'],
+            paid: <bool>[false, false],
           ),
         ]),
       );
@@ -854,6 +857,216 @@ void main() {
           ],
         ),
       );
+    });
+  });
+
+  group('WoltMenuMapper required and paid (issue #516)', () {
+    /// A reference to [optionId] whose total_range.min is [min].
+    Map<String, Object?> minRef(String optionId, Object? min) =>
+        <String, Object?>{
+          'option_id': optionId,
+          'multi_choice_config': <String, Object?>{
+            'total_range': <String, Object?>{'min': min, 'max': 3},
+          },
+        };
+
+    /// The groups every test here references.
+    final groups = <Object?>[
+      <String, Object?>{
+        'id': 'g-priced',
+        'name': 'Extras',
+        'values': <Object?>[
+          <String, Object?>{'name': 'Egg', 'price': 500},
+          <String, Object?>{'name': 'Bacon', 'price': 1200},
+        ],
+      },
+      <String, Object?>{
+        'id': 'g-mixed',
+        'name': 'Side',
+        'values': <Object?>[
+          <String, Object?>{'name': 'Salad', 'price': 0},
+          <String, Object?>{'name': 'Fries', 'price': 300},
+          <String, Object?>{'name': 'Rice', 'price': '300'},
+          <String, Object?>{'name': 'Greens', 'price': null},
+        ],
+      },
+      <String, Object?>{
+        'id': 'g-unpriced',
+        'name': 'Doneness',
+        'values': <Object?>[
+          <String, Object?>{'name': 'Rare'},
+        ],
+      },
+    ];
+
+    /// Maps one dish `i1` with [refs] and returns its options.
+    List<DishOption> optionsOf(List<Object?> refs) {
+      final menu = _map(
+        _payload(
+          categories: <Object?>[
+            _category('c1', <Object?>['i1']),
+          ],
+          items: <Object?>[
+            _item('i1', <String, Object?>{'options': refs}),
+          ],
+          options: groups,
+        ),
+      );
+      return _dish(menu, 'i1').options;
+    }
+
+    test('min 0 is not required', () {
+      // Act
+      final options = optionsOf(<Object?>[minRef('g-priced', 0)]);
+
+      // Assert
+      expect(options.single.required, isFalse);
+    });
+
+    test('min 1 is required', () {
+      // Act
+      final options = optionsOf(<Object?>[minRef('g-priced', 1)]);
+
+      // Assert
+      expect(options.single.required, isTrue);
+    });
+
+    test('a fractional min below 1 is not required', () {
+      // Act
+      final options = optionsOf(<Object?>[minRef('g-priced', 0.5)]);
+
+      // Assert
+      expect(options.single.required, isFalse);
+    });
+
+    test('no multi_choice_config gives required null', () {
+      // Act
+      final options = optionsOf(<Object?>[
+        <String, Object?>{'option_id': 'g-priced'},
+      ]);
+
+      // Assert
+      expect(options.single.required, isNull);
+    });
+
+    test('a non-numeric or boolean min gives required null', () {
+      // Act
+      final options = optionsOf(<Object?>[
+        minRef('g-priced', 'one'),
+        minRef('g-priced', true),
+        minRef('g-priced', null),
+      ]);
+
+      // Assert
+      expect(options.map((o) => o.required), everyElement(isNull));
+    });
+
+    test('a malformed config or range gives required null and keeps the '
+        'menu', () {
+      // Act
+      final options = optionsOf(<Object?>[
+        <String, Object?>{'option_id': 'g-priced', 'multi_choice_config': 7},
+        <String, Object?>{
+          'option_id': 'g-priced',
+          'multi_choice_config': <String, Object?>{'total_range': 'x'},
+        },
+        <String, Object?>{
+          'option_id': 'g-priced',
+          'multi_choice_config': <String, Object?>{
+            'total_range': <String, Object?>{'max': 1},
+          },
+        },
+      ]);
+
+      // Assert
+      expect(options, hasLength(3));
+      expect(options.map((o) => o.required), everyElement(isNull));
+    });
+
+    test('all values priced are all paid', () {
+      // Act
+      final options = optionsOf(<Object?>[minRef('g-priced', 0)]);
+
+      // Assert
+      expect(options.single.paid, equals(<bool>[true, true]));
+    });
+
+    test('priced mixed with free, a string and a null price', () {
+      // Act
+      final options = optionsOf(<Object?>[minRef('g-mixed', 1)]);
+
+      // Assert
+      expect(options.single.paid, equals(<bool>[false, true, false, false]));
+    });
+
+    test('values with no price at all are all unpaid', () {
+      // Act
+      final options = optionsOf(<Object?>[
+        <String, Object?>{'option_id': 'g-unpriced'},
+      ]);
+
+      // Assert
+      expect(options.single.paid, equals(<bool>[false]));
+    });
+
+    test('one group referenced by two dishes keeps each minimum', () {
+      // Arrange
+      final payload = _payload(
+        categories: <Object?>[
+          _category('c1', <Object?>['i1', 'i2']),
+        ],
+        items: <Object?>[
+          _item('i1', <String, Object?>{
+            'options': <Object?>[minRef('g-mixed', 0)],
+          }),
+          _item('i2', <String, Object?>{
+            'options': <Object?>[
+              <String, Object?>{
+                ...minRef('g-mixed', 2),
+                'name': 'Your side',
+              },
+            ],
+          }),
+        ],
+        options: groups,
+      );
+
+      // Act
+      final menu = _map(payload);
+
+      // Assert
+      final first = _dish(menu, 'i1').options.single;
+      final second = _dish(menu, 'i2').options.single;
+      expect(first.required, isFalse);
+      expect(second.required, isTrue);
+      expect(first.name, equals('Side'));
+      expect(second.name, equals('Your side'));
+      expect(first.paid, equals(second.paid));
+      expect(first.values, equals(second.values));
+    });
+
+    test("the real recording's groups: 96 mandatory, 61 optional all paid, "
+        '57 optional with a free value', () {
+      // Arrange
+      final options = <DishOption>[
+        for (final dish in _realMenu().allDishes) ...dish.options,
+      ];
+
+      // Act
+      final mandatory = options.where((o) => o.required ?? false).length;
+      final optional = options.where((o) => !(o.required ?? false));
+      final allPaid = optional
+          .where((o) => o.paid!.every((paid) => paid))
+          .length;
+      final someFree = optional
+          .where((o) => o.paid!.any((paid) => !paid))
+          .length;
+
+      // Assert
+      expect(options, hasLength(214));
+      expect(mandatory, equals(96));
+      expect(allPaid, equals(61));
+      expect(someFree, equals(57));
     });
   });
 }

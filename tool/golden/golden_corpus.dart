@@ -2127,8 +2127,110 @@ Map<String, Map<String, Object?>> woltSyntheticPayloads() {
       ],
       'items': <Object?>[],
     },
+    'synthetic_required_and_paid': woltRequiredAndPaidPayload(),
   };
 }
+
+/// A Wolt reference from a dish to option group [optionId] whose
+/// `multi_choice_config.total_range.min` is [min].
+Map<String, Object?> woltMinRef(String optionId, Object? min) =>
+    <String, Object?>{
+      'option_id': optionId,
+      'multi_choice_config': <String, Object?>{
+        'total_range': <String, Object?>{'min': min, 'max': 3},
+      },
+    };
+
+/// The synthetic payload of issue #516: every way a dish's reference can
+/// say whether a group is required (min 0, min 1, a fractional min, no
+/// `multi_choice_config`, a non-numeric or boolean min, a malformed
+/// config or range) and every way a value can say it is paid (all
+/// priced, priced mixed with free, a string or null price, no price at
+/// all), plus one group referenced by two dishes with two minimums.
+Map<String, Object?> woltRequiredAndPaidPayload() => <String, Object?>{
+  'categories': <Object?>[
+    woltCategory('c1', <Object?>['i1', 'i2', 'i3', 'i4', 'i5', 'i6', 'i7']),
+  ],
+  'items': <Object?>[
+    woltItem('i1', <String, Object?>{
+      'options': <Object?>[woltMinRef('g-priced', 0)],
+    }),
+    woltItem('i2', <String, Object?>{
+      'options': <Object?>[woltMinRef('g-mixed', 1)],
+    }),
+    woltItem('i3', <String, Object?>{
+      'options': <Object?>[
+        <String, Object?>{'option_id': 'g-unpriced'},
+      ],
+    }),
+    woltItem('i4', <String, Object?>{
+      'options': <Object?>[
+        woltMinRef('g-priced', 'one'),
+        woltMinRef('g-mixed', true),
+        woltMinRef('g-unpriced', 0.5),
+      ],
+    }),
+    woltItem('i5', <String, Object?>{
+      'options': <Object?>[
+        <String, Object?>{
+          'option_id': 'g-mixed',
+          'multi_choice_config': 'bad',
+        },
+        <String, Object?>{
+          'option_id': 'g-priced',
+          'multi_choice_config': <String, Object?>{'total_range': 7},
+        },
+        <String, Object?>{
+          'option_id': 'g-unpriced',
+          'multi_choice_config': <String, Object?>{
+            'total_range': <String, Object?>{'max': 1},
+          },
+        },
+      ],
+    }),
+    woltItem('i6', <String, Object?>{
+      'options': <Object?>[woltMinRef('g-shared', 0)],
+    }),
+    woltItem('i7', <String, Object?>{
+      'options': <Object?>[woltMinRef('g-shared', 2)],
+    }),
+  ],
+  'options': <Object?>[
+    <String, Object?>{
+      'id': 'g-priced',
+      'name': 'Extras',
+      'values': <Object?>[
+        <String, Object?>{'name': 'Egg', 'price': 500},
+        <String, Object?>{'name': 'Bacon', 'price': 1200},
+      ],
+    },
+    <String, Object?>{
+      'id': 'g-mixed',
+      'name': 'Side',
+      'values': <Object?>[
+        <String, Object?>{'name': 'Salad', 'price': 0},
+        <String, Object?>{'name': 'Fries', 'price': 300},
+        <String, Object?>{'name': 'Rice', 'price': '300'},
+        <String, Object?>{'name': 'Greens', 'price': null},
+      ],
+    },
+    <String, Object?>{
+      'id': 'g-unpriced',
+      'name': 'Doneness',
+      'values': <Object?>[
+        <String, Object?>{'name': 'Rare'},
+        <String, Object?>{'name': 'Medium'},
+      ],
+    },
+    <String, Object?>{
+      'id': 'g-shared',
+      'name': 'Sauce',
+      'values': <Object?>[
+        <String, Object?>{'name': 'Chimichurri', 'price': 0},
+      ],
+    },
+  ],
+};
 
 /// A 10bis dish for the synthetic payloads, with [extra] merged over it.
 Map<String, Object?> tenBisDish(
