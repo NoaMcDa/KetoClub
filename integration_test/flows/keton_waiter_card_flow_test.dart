@@ -102,6 +102,58 @@ List<AnalysedDish> _ketonDishes() => <AnalysedDish>[
 /// The card for [_venue].
 Finder get _card => find.widgetWithText(VenueCard, _venue.name);
 
+/// The venue of the reason case (issue #548), apart from [_venue] so no
+/// cache entry carries over between the two cases.
+const Venue _pastaVenue = Venue(
+  ref: VenueRef(source: MenuSource.wolt, platformId: 'keton-pasta'),
+  name: 'Keton Pasta',
+  city: 'Tel Aviv',
+);
+
+/// A pasta dish: Keton places it red, and the server names its word.
+const Dish _penne = Dish(
+  id: 'item-penne',
+  name: 'Penne Arrabbiata',
+  description: 'Penne in a spicy tomato sauce',
+  price: 58,
+  options: <DishOption>[],
+);
+
+/// The red dish's reason, as the server writes it: the draft sentence for
+/// `carb_body` naming the word it found in the dish.
+final String _penneReason = ketonNamedWhyEn['carb_body']!.replaceAll(
+  '{words}',
+  'penne',
+);
+
+/// [_pastaVenue]'s menu: the red pasta and the green salmon.
+final Menu _pastaMenu = Menu(
+  venueRef: _pastaVenue.ref,
+  currency: 'ILS',
+  fetchedAt: FlowFakeClock().now(),
+  categories: const <MenuCategory>[
+    MenuCategory(id: 'c1', name: 'Mains', dishes: <Dish>[_penne, _salmon]),
+  ],
+);
+
+/// Keton's verdicts for [_pastaMenu].
+List<AnalysedDish> _pastaDishes() => <AnalysedDish>[
+  AnalysedDish(
+    dishId: _penne.id,
+    name: _penne.name,
+    verdict: DishVerdict.nonKeto,
+    why: _penneReason,
+    ruleCode: 'R1',
+  ),
+  AnalysedDish(
+    dishId: _salmon.id,
+    name: _salmon.name,
+    verdict: DishVerdict.orderAsIs,
+    why: ketonWhyEn['G1']!,
+    ruleCode: 'G1',
+  ),
+];
+
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
@@ -152,10 +204,12 @@ void main() {
         expect(network.pathsTo(flowGeminiHost), isEmpty);
 
         // Assert: both dishes are placed, and none shows a carb estimate.
+        // The yellow card's reason line (#548) can push the second card
+        // below the fold, where a finder skips it unless told not to.
         expect(find.text(_burger.name), findsOneWidget);
-        expect(find.text(_salmon.name), findsOneWidget);
-        expect(find.byType(StatusBadge), findsNWidgets(2));
-        expect(find.byType(NetCarbsChip), findsNothing);
+        expect(find.text(_salmon.name, skipOffstage: false), findsOneWidget);
+        expect(find.byType(StatusBadge, skipOffstage: false), findsNWidgets(2));
+        expect(find.byType(NetCarbsChip, skipOffstage: false), findsNothing);
 
         // Act: expand the yellow dish, then open its waiter card.
         await tapAndSettle(tester, find.text(_en.dishCardAskWaiter));
@@ -205,6 +259,54 @@ void main() {
         // Assert
         expect(find.byType(WaiterCardSheet), findsNothing);
         expect(find.text(_burger.name), findsOneWidget);
+      },
+    );
+  });
+
+  group('Keton reason line (issue #548)', () {
+    testWidgets(
+      'a red dish Keton classified shows the reason naming its word, and '
+      'the green dish shows none',
+      (tester) async {
+        // Setup: the same phone build, with a menu of a red pasta whose
+        // reason names "penne" and a green salmon.
+        final network = FlowBackendNetwork(
+          menu: _pastaMenu,
+          venues: const <Venue>[_pastaVenue],
+          woltReachable: false,
+          engine: FlowBackendNetwork.ketonEngine,
+          analysedDishes: _pastaDishes(),
+        );
+        final fakes = FakeAppDependencies();
+        await fakes.settingsStore.write(
+          const AppSettings(disclosureSeen: true),
+        );
+        fakes.locationService.result = const LocationFound(
+          latitude: 32.0809,
+          longitude: 34.7806,
+          accuracyMetres: 20,
+        );
+        wireBackendBuild(fakes, network.client);
+        await pumpApp(tester, fakes);
+
+        // Act: locate, then open the venue.
+        final card = find.widgetWithText(VenueCard, _pastaVenue.name);
+        await tapAndSettle(tester, find.byTooltip(_en.discoveryUseLocation));
+        await tester.ensureVisible(card);
+        await tester.pumpAndSettle();
+        await tapAndSettle(tester, card);
+
+        // Assert: the red card carries its reason, and only it does; the
+        // green card (built, perhaps below the fold) carries none.
+        expect(_penneReason, 'Based on penne');
+        expect(find.text(_penne.name), findsOneWidget);
+        expect(find.text(_penneReason), findsOneWidget);
+        expect(find.text(_salmon.name, skipOffstage: false), findsOneWidget);
+        expect(find.text(ketonWhyEn['G1']!, skipOffstage: false), findsNothing);
+        expect(
+          find.byKey(const ValueKey('dishCardReason'), skipOffstage: false),
+          findsOneWidget,
+        );
       },
     );
   });
