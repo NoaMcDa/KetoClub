@@ -227,8 +227,8 @@ def test_nothing_under_app_model_imports_a_framework_or_the_database() -> None:
     assert offenders == []
 
 
-def test_no_source_has_a_converter_yet() -> None:
-    assert CONVERTERS == {}
+def test_a_source_without_a_converter_gets_none() -> None:
+    assert "wolt" not in CONVERTERS
     assert converter_for("wolt") is None
     assert converter_for("no such source") is None
 
