@@ -18,8 +18,11 @@ _SOURCE_NAMES: frozenset[str] = frozenset(get_args(MenuSourceName))
 """Every ``MenuSourceName``: the names ``KETON_SOURCES`` may list."""
 
 
-def parse_sources(raw: str) -> frozenset[MenuSourceName]:
-    """``KETON_SOURCES`` as a set of source names (#536).
+def parse_sources(
+    raw: str, setting: str = "KETON_SOURCES"
+) -> frozenset[MenuSourceName]:
+    """``KETON_SOURCES`` (or another source list named ``setting``, such as
+    ``PREDICTION_LOG_SKIP_SOURCES``) as a set of source names (#536).
 
     Names are separated by commas; spaces around them are ignored, an empty
     entry is skipped, a repeated name counts once, and ``""`` is no source
@@ -31,8 +34,7 @@ def parse_sources(raw: str) -> frozenset[MenuSourceName]:
     if unknown:
         known = ", ".join(sorted(_SOURCE_NAMES))
         raise ValueError(
-            f"KETON_SOURCES names unknown source(s) {', '.join(unknown)};"
-            f" known: {known}"
+            f"{setting} names unknown source(s) {', '.join(unknown)}; known: {known}"
         )
     return frozenset(cast(MenuSourceName, name) for name in names)
 
@@ -110,6 +112,30 @@ class Settings(BaseSettings):
     # requests wait their turn instead of competing for the same cores.
     # Provisional until #532 measures it.
     MODEL_MAX_CONCURRENT_INFERENCES: Annotated[int, Field(ge=1)] = 1
+
+    # --- Keton's prediction log (#535) -----------------------------------------
+    # A MongoDB connection string. Empty → the log is off: pymongo is never
+    # imported and no connection is opened. Set (with CLASSIFIER_ENGINE
+    # keton) → every dish Keton decides is written, in the background, to
+    # the "predictions" collection: the dish input, Keton's raw output and
+    # verdict, the bundle version, the menu source and a timestamp, never an
+    # install id. A secret: never logged.
+    MONGODB_URI: str = ""
+    # The database that holds the "predictions" collection.
+    MONGODB_DATABASE: str = "ketoclub"
+    # One bound, in milliseconds, on choosing a server, connecting and each
+    # operation. A write past it is dropped; the request never waits for it.
+    MONGODB_TIMEOUT_MS: Annotated[int, Field(ge=1)] = 2000
+    # Sources whose predictions are NOT logged (open point of #535): comma-
+    # separated MenuSourceName values, parsed like KETON_SOURCES. Default:
+    # none, so a pasted menu ("scan") is logged like any other source; set
+    # "scan" to leave typed or pasted text out of the log.
+    PREDICTION_LOG_SKIP_SOURCES: str = ""
+    # How many days a record is kept (open point of #535). 0, the default,
+    # keeps records until someone deletes them; a positive number adds a
+    # TTL index on created_at, so MongoDB deletes a record that many days
+    # after it was first written.
+    MONGODB_RETENTION_DAYS: Annotated[int, Field(ge=0)] = 0
 
     # --- Vision (D15, #170) ---------------------------------------------------
     # Bounds on the optional ``images`` of POST /v1/chat: menu pages sent to
@@ -302,6 +328,27 @@ class Settings(BaseSettings):
     def keton_sources(self) -> frozenset[MenuSourceName]:
         """``KETON_SOURCES`` parsed: the sources Keton answers (#536)."""
         return parse_sources(self.KETON_SOURCES)
+
+    @property
+    def prediction_log_configured(self) -> bool:
+        """True when ``MONGODB_URI`` is set: Keton's prediction log is on
+        (#535). It writes only while ``CLASSIFIER_ENGINE`` is ``keton``."""
+        return bool(self.MONGODB_URI)
+
+    @field_validator("PREDICTION_LOG_SKIP_SOURCES")
+    @classmethod
+    def _known_skipped_sources(cls, value: str) -> str:
+        """Refuses an unknown source name at startup (#535)."""
+        parse_sources(value, "PREDICTION_LOG_SKIP_SOURCES")
+        return value
+
+    @property
+    def prediction_log_skip_sources(self) -> frozenset[MenuSourceName]:
+        """``PREDICTION_LOG_SKIP_SOURCES`` parsed: the sources whose
+        predictions are never logged (#535)."""
+        return parse_sources(
+            self.PREDICTION_LOG_SKIP_SOURCES, "PREDICTION_LOG_SKIP_SOURCES"
+        )
 
 
 @lru_cache
