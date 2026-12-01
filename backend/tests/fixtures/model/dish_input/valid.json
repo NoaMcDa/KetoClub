@@ -1,0 +1,173 @@
+[
+  {
+    "name": "the full example",
+    "input": {
+      "category": "סלטים",
+      "name": "סלט קיסר",
+      "description": "חסה, פרמזן, קרוטונים",
+      "options": [
+        {
+          "label": "תוספות",
+          "required": false,
+          "values": [
+            {"name": "חזה עוף", "paid": true},
+            {"name": "בלי קרוטונים", "paid": false}
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "an empty description",
+    "input": {
+      "category": "עיקריות",
+      "name": "סטייק אנטריקוט",
+      "description": "",
+      "options": []
+    }
+  },
+  {
+    "name": "no options",
+    "input": {
+      "category": "ראשונות",
+      "name": "כבד עוף",
+      "description": "על מצע בצל מקורמל",
+      "options": []
+    }
+  },
+  {
+    "name": "every mark null",
+    "input": {
+      "category": "עיקריות",
+      "name": "פרגית על האש",
+      "description": "",
+      "options": [
+        {
+          "label": "תוספת",
+          "required": null,
+          "values": [
+            {"name": "צ'יפס", "paid": null},
+            {"name": "סלט ירוק", "paid": null}
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "a required group",
+    "input": {
+      "category": "עיקריות",
+      "name": "שניצל",
+      "description": "",
+      "options": [
+        {
+          "label": "בחירת תוספת",
+          "required": true,
+          "values": [
+            {"name": "פירה", "paid": false},
+            {"name": "ירקות מוקפצים", "paid": false}
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "every value paid",
+    "input": {
+      "category": "המבורגרים",
+      "name": "המבורגר הבית",
+      "description": "250 גרם",
+      "options": [
+        {
+          "label": "תוספות לבורגר",
+          "required": false,
+          "values": [
+            {"name": "ביצת עין", "paid": true},
+            {"name": "בייקון", "paid": true}
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "a mix of paid and free values",
+    "input": {
+      "category": "בוקר",
+      "name": "חביתה",
+      "description": "שלוש ביצים",
+      "options": [
+        {
+          "label": "שינויים",
+          "required": false,
+          "values": [
+            {"name": "בלי בצל", "paid": false},
+            {"name": "גבינה צהובה", "paid": true}
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "a blank value name",
+    "input": {
+      "category": "סלטים",
+      "name": "סלט יווני",
+      "description": "",
+      "options": [
+        {
+          "label": "תוספות",
+          "required": false,
+          "values": [
+            {"name": " ", "paid": false},
+            {"name": "זיתים", "paid": false}
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "a group with no values",
+    "input": {
+      "category": "דגים",
+      "name": "פילה לברק",
+      "description": "",
+      "options": [
+        {"label": "רטבים", "required": false, "values": []}
+      ]
+    }
+  },
+  {
+    "name": "an empty group label",
+    "input": {
+      "category": "דגים",
+      "name": "סלמון צלוי",
+      "description": "",
+      "options": [
+        {
+          "label": "",
+          "required": true,
+          "values": [{"name": "אורז", "paid": false}]
+        }
+      ]
+    }
+  },
+  {
+    "name": "an English dish",
+    "input": {
+      "category": "Mains",
+      "name": "Grilled chicken thighs",
+      "description": "With garlic butter",
+      "options": [
+        {
+          "label": "Choose a side",
+          "required": true,
+          "values": [
+            {"name": "Fries", "paid": false},
+            {"name": "Side salad", "paid": false},
+            {"name": "Grilled vegetables", "paid": true}
+          ]
+        }
+      ]
+    }
+  }
+]
