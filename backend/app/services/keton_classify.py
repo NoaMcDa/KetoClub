@@ -36,7 +36,12 @@ falls back to Gemini or reads the Gemini key. The steps, in order:
    LLM one; a failure is the rule engine stamped ``badResponse``. Then it is
    written to the analysis cache and returned (``cache="miss"``). A rules
    answer is never cached.
-8. **Log** (#535): just before returning, each dish Keton decided (a
+8. **Count** (#539): each fallback above adds one to
+   ``ClassifyContext.metrics`` under its cause, a finished inference adds
+   its time to the histogram, and a fresh answer adds its Keton dishes,
+   unsure dishes, not-a-dish items and dishes whose input did not validate.
+   :func:`app.services.classify.classify` counts the answer itself.
+9. **Log** (#535): just before returning, each dish Keton decided (a
    ``notADish`` too, not a dish that did not validate) is handed to
    ``ClassifyContext.prediction_log`` as one record
    (:func:`app.services.prediction_log.prediction_record`), unless its
@@ -53,6 +58,7 @@ logged, never handed to the prediction log.
 """
 
 import logging
+import time
 from collections.abc import Sequence
 from datetime import UTC, datetime
 from typing import Any
@@ -131,13 +137,19 @@ async def classify_with_keton(
     """
     analysed_at = dart_now(now)
     source = menu.venue_ref.source
+    metrics = context.metrics
     converter = converter_for(source)
-    if converter is None or not keton_reads(source, context.settings):
+    if not keton_reads(source, context.settings):
+        metrics.count_keton_fallback("source_not_listed")
+        return _rules(menu, options, "notConfigured", now)
+    if converter is None:
+        metrics.count_keton_fallback("no_converter")
         return _rules(menu, options, "notConfigured", now)
     state = context.keton
     if not isinstance(state, ModelReady):
         # Set to keton with no bundle loaded: the rule engine answers.
         # Never Gemini, so a failed load cannot start paid calls.
+        metrics.count_keton_fallback("no_bundle")
         return _rules(menu, options, "notConfigured", now)
     runtime: KetonRuntime = state.runtime
     engine = ModelEngine(model=KETON_MODEL, version=runtime.version)
@@ -168,11 +180,13 @@ async def classify_with_keton(
         if when_rate_limited == "refuse":
             logger.info("classify engine=keton rate limited")
             raise BackendError(429, "rateLimited")
+        metrics.count_keton_fallback("rate_limited")
         return _rules(menu, options, "rateLimited", now)
 
     all_dishes = menu.all_dishes()
     inputs = converter(menu)
     if [dish_id for dish_id, _ in inputs] != [dish.id for dish in all_dishes]:
+        metrics.count_keton_fallback("invalid_input")
         return _rules(menu, options, "badResponse", now)
     valid = [
         (index, dish_input)
@@ -180,12 +194,18 @@ async def classify_with_keton(
         if isinstance(dish_input, KetonDishInput)
     ]
     if not valid:
+        metrics.count_keton_fallback("invalid_input")
         return _rules(menu, options, "badResponse", now)
 
     texts = [dish_text(dish_input) for _, dish_input in valid]
     try:
         async with context.keton_slots:
+            # Timed inside the slot: the inference, not the queue for it.
+            # ``perf_counter`` is monotonic, so a wall-clock step cannot
+            # skew it. Observed back on the event loop (#539).
+            started = time.perf_counter()
             logits, decided = await run_in_threadpool(_infer_and_decide, runtime, texts)
+            metrics.observe_inference(time.perf_counter() - started)
         decisions: list[Decision | None] = [None] * len(all_dishes)
         for (index, _), decision in zip(valid, decided, strict=True):
             decisions[index] = decision
@@ -196,6 +216,7 @@ async def classify_with_keton(
         logger.warning(
             "classify engine=keton inference failed: %s", type(error).__name__
         )
+        metrics.count_keton_fallback("inference_error")
         return _rules(menu, options, "badResponse", now)
 
     rules_for_invalid = (
@@ -205,6 +226,7 @@ async def classify_with_keton(
     )
     analysis = _validated(_merged(composed, decisions, rules_for_invalid))
     if analysis is None:
+        metrics.count_keton_fallback("invalid_analysis")
         return _rules(menu, options, "badResponse", now)
 
     await run_in_threadpool(
@@ -215,6 +237,13 @@ async def classify_with_keton(
         len(analysis.dishes),
         len(analysis.unclassified),
         len(all_dishes) - len(valid),
+    )
+    keton_dishes = [dish for dish in analysis.dishes if dish.confidence is not None]
+    metrics.count_keton_answer(
+        dishes=len(keton_dishes),
+        unsure=sum(1 for dish in keton_dishes if dish.unsure),
+        not_a_dish=sum(1 for d in decided if d.colour == "notADish"),
+        invalid_input=len(all_dishes) - len(valid),
     )
     _log_predictions(
         context,

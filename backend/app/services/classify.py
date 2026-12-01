@@ -53,7 +53,7 @@ limiter's key.
 
 import asyncio
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any, Final, Literal
 
@@ -68,6 +68,8 @@ from app.errors import BackendError
 from app.keto import parser, prompt
 from app.keto.heuristic import classify_heuristic
 from app.keto.models import (
+    AnalysedDish,
+    AnalysisEngine,
     AnalysisOptionsSnapshot,
     LlmEngine,
     Menu,
@@ -80,6 +82,7 @@ from app.keto.text_menu import dart_iso8601, scrub_lone_surrogates
 from app.model.runtime_state import ModelReady, ModelState
 from app.schemas import ChatRequest
 from app.services import analysis_cache, gemini
+from app.services.metrics import Metrics
 from app.services.prediction_log import NULL_PREDICTION_LOG, PredictionSink
 from app.services.rate_limit import RateLimiter
 
@@ -133,12 +136,15 @@ class ClassifyContext:
     prediction_log: PredictionSink = NULL_PREDICTION_LOG
     """Where Keton's predictions are logged (#535); never handed
     ``install_id``."""
+    metrics: Metrics = field(default_factory=Metrics)
+    """The process's counters (#539); never handed ``install_id``."""
 
     @classmethod
     def of(cls, request: Request, install_id: str) -> "ClassifyContext":
         """The context for one request: the app's settings, database,
         shared HTTP client, analysis bucket (``analysis_rate_limiter``) and
-        Keton's bundle, bucket, inference slots and prediction log."""
+        Keton's bundle, bucket, inference slots and prediction log, and the
+        counters (#539)."""
         state = request.app.state
         return cls(
             settings=state.settings,
@@ -150,6 +156,7 @@ class ClassifyContext:
             keton_limiter=state.keton_rate_limiter,
             keton_slots=state.keton_slots,
             prediction_log=state.prediction_log,
+            metrics=state.metrics,
         )
 
 
@@ -190,7 +197,67 @@ async def classify(
     ``when_rate_limited`` is ``"refuse"``; never raises for a Gemini or
     Keton failure. ``now`` stamps ``analysedAt`` (default: the clock) and
     measures the cache's TTL.
+
+    Every answer is counted in ``context.metrics`` (#539) by
+    :func:`_count_answer`: a refused request (429) and a menu with no dish
+    are not answers and are not counted.
     """
+    result = await _classify(
+        menu, options, context, when_rate_limited=when_rate_limited, now=now
+    )
+    if result is not None:
+        _count_answer(context.metrics, menu.venue_ref.source, result)
+    return result
+
+
+def _count_answer(metrics: Metrics, source: str, result: Classified) -> None:
+    """Count one answer (#539): the menu by answer and source, every dish
+    by engine and verdict, the ``unclassified`` names, and a rules answer's
+    reason. Runs on the event loop; never raises, so counting cannot fail
+    the answer. Reads only closed-set names and counts from ``result``."""
+    try:
+        analysis = result.analysis
+        engine = analysis.engine
+        if isinstance(engine, RulesEngine):
+            metrics.count_rules_reason(engine.reason)
+        # Named by the engine's ``kind``, not by asking whether it counts
+        # as an analysis (``counts_as_analysis``'s question, #518).
+        answer = "cache_hit" if result.cache == "hit" else _ENGINE_NAMES[engine.kind]
+        metrics.count_menu(answer, source)
+        for dish in analysis.dishes:
+            metrics.count_dish(_dish_engine(engine, dish), dish.verdict)
+        metrics.count_unclassified(len(analysis.unclassified))
+    except Exception as error:  # noqa: BLE001 - the answer goes out regardless
+        logger.warning("classify metrics failed: %s", type(error).__name__)
+
+
+def _dish_engine(engine: AnalysisEngine, dish: AnalysedDish) -> str:
+    """What gave ``dish`` its verdict: the analysis's engine, except that a
+    dish of a Keton analysis without Keton's ``confidence`` holds the rule
+    engine's verdict (a dish whose input did not validate, #544; Keton's
+    composer always sets ``confidence``, the heuristic never does)."""
+    if engine.kind == "model" and dish.confidence is None:
+        return "rules"
+    return _ENGINE_NAMES[engine.kind]
+
+
+_ENGINE_NAMES: Final[dict[str, str]] = {
+    "llm": "llm",
+    "rules": "rules",
+    "model": "keton",
+}
+"""An engine's ``kind`` as a counter's answer or dish-engine name (#539)."""
+
+
+async def _classify(
+    menu: Menu,
+    options: AnalysisOptionsSnapshot,
+    context: ClassifyContext,
+    *,
+    when_rate_limited: WhenRateLimited,
+    now: datetime | None,
+) -> Classified | None:
+    """:func:`classify`'s steps, uncounted."""
     if not menu.all_dishes():
         return None
     moment = now or datetime.now(UTC)
@@ -202,6 +269,11 @@ async def classify(
     )
     if plan == "rules":
         # Keton on, but not for this menu: no cache, no bucket, no Gemini.
+        context.metrics.count_keton_fallback(
+            "source_not_listed"
+            if isinstance(context.keton, ModelReady)
+            else "no_bundle"
+        )
         return _rules(menu, options, "notConfigured", dart_now(moment))
     if plan == "keton":
         # Imported here, not at the top: Keton's modules import numpy, and a

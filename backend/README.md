@@ -39,6 +39,7 @@ Routes shipped so far:
 | `GET /v1/venues/nearby` | #335 | **yes** | **yes** (`DISCOVERY_RATE_LIMIT_PER_MINUTE`, shared with the discovery proxies) | Wolt venues near a point, mapped to `Venue` JSON (D25), see below |
 | `POST /v1/venues/search` | #335 | **yes** | **yes** (`DISCOVERY_RATE_LIMIT_PER_MINUTE`) | Wolt venues by name, mapped to `Venue` JSON (D25), see below |
 | `POST /v1/places/search` | #449 | **yes** (rate limiting only) | **yes** (`PLACE_SEARCH_RATE_LIMIT_PER_MINUTE`) | A typed street geocoded through Photon into at most six places; nothing stored, see below |
+| `GET /v1/admin/metrics` | #539 | no (`Authorization: Bearer <ADMIN_TOKEN>`) | no | Operator only: the classification counters as JSON; 503 `notConfigured` with no `ADMIN_TOKEN`, 401 `unauthorized` without the right token, see below |
 
 Menu proxies are one fetch per user action and have no per-install
 identity; `/v1/chat`, the two discovery routes, the website route,
@@ -845,6 +846,62 @@ the labels call `nonKeto` and Keton `orderAsIs`, and the unsure share, each
 rate with a 95% Wilson interval. Labels with no record, records with no
 label and malformed label lines are counted and skipped.
 
+## Classification counters (#539)
+
+`GET /v1/admin/metrics` is for the operator, not the app. It is off until
+`ADMIN_TOKEN` is set: with it empty or blank every caller gets
+`503 {"reason":"notConfigured"}`. With it set, a request without
+`Authorization: Bearer <ADMIN_TOKEN>` (missing, another scheme, a wrong
+token) gets `401 {"reason":"unauthorized"}`; the token is compared with
+`hmac.compare_digest`. CORS does not allow the `Authorization` header, so a
+web page cannot send it from a visitor's browser, and the request log never
+reads headers. The reply is `Cache-Control: no-store`:
+
+```json
+{"started_at": "2026-12-01T12:00:00.123456+00:00", "bundle_version": "0.4",
+ "metrics": {
+  "menus": {"cache_hit|keton|llm|rules": {"<source>": 0}},
+  "dishes": {"keton|llm|rules": {"orderAsIs": 0, "modifiable": 0, "nonKeto": 0}},
+  "unclassified": 0,
+  "rules_reasons": {"notConfigured": 0, "offline": 0, "timeout": 0,
+                    "rateLimited": 0, "badResponse": 0, "unavailable": 0},
+  "keton": {"dishes": 0, "unsure": 0, "not_a_dish": 0, "invalid_input": 0,
+            "fallbacks": {"source_not_listed": 0, "no_converter": 0,
+                          "no_bundle": 0, "rate_limited": 0,
+                          "invalid_input": 0, "inference_error": 0,
+                          "invalid_analysis": 0},
+            "inference_seconds": {"buckets": {"0.25": 0, "0.5": 0, "1": 0,
+                                  "2.5": 0, "5": 0, "10": 0, "30": 0,
+                                  "+Inf": 0}, "count": 0, "sum": 0.0}}}}
+```
+
+- **What is counted.** Every answer of `app.services.classify.classify` (the
+  text routes: `/v1/classify`, `/v1/venue-menus`, `/v1/text-menu`,
+  `/v1/website-menu`): one menu by answer and source; each dish by the engine
+  that gave its verdict (in a Keton analysis a dish without Keton's
+  `confidence`, one whose input did not validate, counts as `rules`) and
+  verdict; the `unclassified` names; a rules answer's reason. A fresh Keton
+  answer adds its Keton dishes, the unsure ones, the items called not a dish
+  and the dishes whose input did not validate; a cache hit adds none of those.
+  A menu meant for Keton that the rule engine answered adds one fallback by
+  cause. A refused request (429) and a menu with no dish are not counted;
+  `/v1/scan` is not counted.
+- **Inference time** is Keton's inference and decision for one menu, measured
+  with `time.perf_counter` (monotonic) inside the inference slot, so the wait
+  for a slot is not in it; a run that raised is not observed. The buckets are
+  not cumulative: a time lands in the first whose edge (seconds) it does not
+  exceed, past 30 s in `+Inf`.
+- **No user record.** Every key is a name from a closed set in
+  `app.services.metrics`; a value outside its set is dropped, so no venue,
+  dish, install id or fingerprint can become a key. Every key is present from
+  the start, at zero.
+- **Reset on restart.** The counters are in process memory (one process, one
+  worker, like the rate limiters; #109); `started_at` says since when.
+- **Not the prediction log.** Keton's prediction log (#535) is the per-dish
+  record in MongoDB and counts its own dropped writes in its log lines; these
+  counters need no database, hold no dish, and also cover cache hits, Gemini
+  and rules answers.
+
 ## The menu store (#310)
 
 An anonymous, shared store of the menus people open: one row per
@@ -967,8 +1024,8 @@ type only, since a message can quote request content.
 
 Copy `.env.example` to `.env` and fill in values; every variable has a safe
 default except `GEMINI_API_KEY`, which gates the routes that need it
-(`/v1/chat` and the analysis routes). `ADMIN_TOKEN` is reserved for a future
-`/v1/admin/*` router that does not exist yet. See
+(`/v1/chat` and the analysis routes). `ADMIN_TOKEN` guards the operator route
+`GET /v1/admin/metrics` (#539); unset, it answers 503. See
 `.env.example` for the full list with defaults and descriptions.
 
 | Variable | Default | Meaning |
