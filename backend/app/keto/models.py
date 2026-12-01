@@ -452,7 +452,8 @@ def counts_as_analysis(engine: LlmEngine | RulesEngine | ModelEngine) -> bool:
 class AnalysisOptionsSnapshot(WireModel):
     """Dart ``AnalysisOptionsSnapshot``: ``{netCarbLimitGrams,
     dietaryConstraints}``. An absent or null ``dietaryConstraints`` reads as
-    empty."""
+    empty. For a Keton result (#526) the snapshot records what was asked,
+    not what was applied: no toggle and no carb limit changes its dishes."""
 
     net_carb_limit_grams: StrictInt
     dietary_constraints: list[str] = Field(default_factory=list)
