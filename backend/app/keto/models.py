@@ -3,7 +3,7 @@
 Each class here is the Python twin of one Dart model in ``lib/models/``:
 ``menu.dart`` (``Menu``, ``MenuCategory``, ``Dish``, ``DishOption``),
 ``analysis.dart`` (``MenuAnalysed``, ``AnalysedDish``, ``HiddenCarb``,
-``LlmEngine``/``RulesEngine``, ``AnalysisOptionsSnapshot``) and
+``LlmEngine``/``RulesEngine``/``ModelEngine``, ``AnalysisOptionsSnapshot``) and
 ``venue.dart`` (``VenueRef``, ``Venue``). The contract is that
 ``to_json(Model.model_validate(x)) == x`` for every ``x`` a Dart ``toJson``
 wrote, down to key order and ``json.dumps`` bytes:
@@ -15,7 +15,9 @@ wrote, down to key order and ``json.dumps`` bytes:
   every key, null or not (``Dish.imageUrl``/``page``, ``Menu.venueName``,
   ``AnalysedDish.modification``/``netCarbsEstimate``,
   ``MenuAnalysed.options``, every optional ``Venue`` field), so ``to_json``
-  never passes ``exclude_none``.
+  never passes ``exclude_none``. The one named exception is the five
+  optional Keton fields of ``AnalysedDish`` (#514), which both sides write
+  only when set, after ``hiddenCarbs``; ``AnalysedDish`` drops them itself.
 * **Doubles stay doubles.** Dart fields typed ``double`` (``Dish.price``,
   ``AnalysedDish.netCarbsEstimate``, ``Venue.latitude``/``longitude``/
   ``platformRating``) are ``float`` here: an incoming ``5`` is read as
@@ -51,6 +53,7 @@ Both ``Dish(image_url=...)`` and ``Dish.model_validate({"imageUrl": ...})``
 work at runtime.
 """
 
+import math
 from datetime import datetime
 from typing import Annotated, Any, Final, Literal
 
@@ -58,9 +61,11 @@ from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
+    SerializerFunctionWrapHandler,
     StrictInt,
     ValidationError,
     field_validator,
+    model_serializer,
     model_validator,
 )
 from pydantic.alias_generators import to_camel
@@ -254,14 +259,37 @@ class HiddenCarb(WireModel):
         return value
 
 
+_KETON_DISH_FIELDS: Final = ("rule_code", "facts", "flags", "confidence", "unsure")
+"""The five optional Keton fields of ``AnalysedDish`` (#514), in wire order.
+
+The named exception to "no key is ever omitted": each is written only when
+set, as Dart's ``toJson`` does, so a dish without them keeps the bytes it had
+before they existed (the goldens and every cached analysis)."""
+
+
+def _string_list_or_none(value: object) -> list[str] | None:
+    """``value`` when it is a list of strings, else None (Dart
+    ``_tryStringList``)."""
+    if isinstance(value, list) and all(isinstance(entry, str) for entry in value):
+        return value
+    return None
+
+
 class AnalysedDish(WireModel):
     """Dart ``AnalysedDish``: ``{dishId, name, verdict, why, modification,
-    netCarbsEstimate, hiddenCarbs}``.
+    netCarbsEstimate, hiddenCarbs}``, then the optional Keton fields
+    ``{ruleCode, facts, flags, confidence, unsure}`` (#514).
 
     ``modification`` is a non-empty string exactly when ``verdict`` is
     ``modifiable`` and null otherwise, the invariant Dart's ``tryFrom``
     enforces. ``hidden_carbs`` reads absent, null or non-list as empty and
     drops each malformed entry silently, as Dart does (§9.4).
+
+    The five Keton fields are read tolerantly, as Dart does: a malformed
+    value (an empty ``ruleCode``, a list with a non-string entry, a
+    ``confidence`` that is not a finite number from 0 to 1, an ``unsure``
+    that is not a bool) reads as None and the dish is kept. Each is left out
+    of ``to_json`` when None (``_KETON_DISH_FIELDS``).
     """
 
     dish_id: NonEmptyStr
@@ -271,6 +299,46 @@ class AnalysedDish(WireModel):
     modification: str | None = None
     net_carbs_estimate: float | None = None
     hidden_carbs: list[HiddenCarb] = Field(default_factory=list)
+    rule_code: str | None = None
+    facts: list[str] | None = None
+    flags: list[str] | None = None
+    confidence: float | None = None
+    unsure: bool | None = None
+
+    @field_validator("rule_code", mode="before")
+    @classmethod
+    def _tolerant_rule_code(cls, value: object) -> object:
+        return value if isinstance(value, str) and value else None
+
+    @field_validator("facts", "flags", mode="before")
+    @classmethod
+    def _tolerant_name_list(cls, value: object) -> object:
+        return _string_list_or_none(value)
+
+    @field_validator("confidence", mode="before")
+    @classmethod
+    def _tolerant_confidence(cls, value: object) -> object:
+        if isinstance(value, bool) or not isinstance(value, int | float):
+            return None
+        if not math.isfinite(value) or not 0 <= value <= 1:
+            return None
+        return float(value)
+
+    @field_validator("unsure", mode="before")
+    @classmethod
+    def _tolerant_unsure(cls, value: object) -> object:
+        return value if isinstance(value, bool) else None
+
+    @model_serializer(mode="wrap")
+    def _omit_unset_keton_fields(
+        self, handler: SerializerFunctionWrapHandler
+    ) -> dict[str, Any]:
+        data: dict[str, Any] = handler(self)
+        for name in _KETON_DISH_FIELDS:
+            if getattr(self, name) is None:
+                data.pop(to_camel(name), None)
+                data.pop(name, None)
+        return data
 
     @field_validator("hidden_carbs", mode="before")
     @classmethod
@@ -314,7 +382,21 @@ class RulesEngine(WireModel):
     reason: FailureReason
 
 
-AnalysisEngine = Annotated[LlmEngine | RulesEngine, Field(discriminator="kind")]
+class ModelEngine(WireModel):
+    """Dart ``ModelEngine``: ``{kind: "model", model, version}`` (#514).
+
+    KetoClub's own trained dish classifier, Keton:
+    ``{"kind": "model", "model": "keton", "version": "0.4"}``.
+    """
+
+    kind: Literal["model"] = "model"
+    model: NonEmptyStr
+    version: NonEmptyStr
+
+
+AnalysisEngine = Annotated[
+    LlmEngine | RulesEngine | ModelEngine, Field(discriminator="kind")
+]
 """Dart's sealed ``AnalysisEngine``, told apart by ``kind``."""
 
 

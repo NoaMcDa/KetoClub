@@ -209,6 +209,46 @@ def test_a_row_that_no_longer_reads_is_a_miss(engine: Engine) -> None:
     assert analysis_cache.read_cached(engine, "k", 60, _NOW) is None
 
 
+_ROW_BEFORE_KETON = (
+    '{"dishes":[{"dishId":"d1","name":"Steak","verdict":"modifiable",'
+    '"why":"Fries side","modification":"Swap the fries for salad",'
+    '"netCarbsEstimate":4.0,"hiddenCarbs":[{"source":"marinade",'
+    '"certainty":"suspected","waiterQuestion":"Any sugar?"}]}],'
+    '"unclassified":[],"engine":{"kind":"llm","model":"gemini-3.5-flash"},'
+    '"analysedAt":"2026-10-08T12:00:00.000Z","options":{"netCarbLimitGrams":6,'
+    '"dietaryConstraints":[]},"schemaVersion":1}'
+)
+"""An analysis row exactly as the cache wrote one before the Keton fields
+(#514) existed."""
+
+
+def test_a_row_written_before_the_keton_fields_still_validates(
+    engine: Engine,
+) -> None:
+    from sqlalchemy.orm import Session
+
+    with Session(engine) as session:
+        session.add(
+            AnalysisCache(
+                key="k",
+                analysis_json=_ROW_BEFORE_KETON,
+                created_at=_NOW.replace(tzinfo=None),
+            )
+        )
+        session.commit()
+    analysis = analysis_cache.read_cached(engine, "k", 60, _NOW)
+    assert analysis is not None
+    assert analysis.engine == LlmEngine(model=_MODEL)
+    dish = analysis.dishes[0]
+    assert (dish.rule_code, dish.facts, dish.flags) == (None, None, None)
+    assert (dish.confidence, dish.unsure) == (None, None)
+    analysis_cache.write_cached(engine, "again", analysis, _NOW)
+    with Session(engine) as session:
+        row = session.get(AnalysisCache, "again")
+        assert row is not None
+        assert row.analysis_json == _ROW_BEFORE_KETON
+
+
 def test_rules_reasons_are_exactly_the_gemini_failure_names() -> None:
     assert set(classify._RULES_REASONS) == set(gemini.CHAT_FAILURE_REASONS)
     assert classify._rules_reason("somethingNew") == "badResponse"

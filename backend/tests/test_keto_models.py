@@ -25,6 +25,7 @@ from app.keto.models import (
     Menu,
     MenuAnalysed,
     MenuCategory,
+    ModelEngine,
     RulesEngine,
     Venue,
     VenueRef,
@@ -713,3 +714,143 @@ def test_hidden_carb_blank_check_follows_dart_trim() -> None:
         {"source": "\x1c", "certainty": "likely", "waiterQuestion": "Is it?"}
     )
     assert carb.source == "\x1c"
+
+
+# --- Keton: the model engine stamp and five optional dish fields (#514) -------
+
+_KETON_DISH = (
+    '{"dishId":"d7","name":"Grilled salmon","verdict":"modifiable",'
+    '"why":"Comes with rice","modification":"Swap the rice for salad",'
+    '"netCarbsEstimate":null,"hiddenCarbs":[],"ruleCode":"carb_side",'
+    '"facts":["fish","rice"],"flags":["side_swap"],"confidence":0.87,'
+    '"unsure":true}'
+)
+"""Pinned byte for byte in ``test/models/analysis_test.dart`` too: Dart and
+Python must write exactly these bytes for this dish."""
+
+_PLAIN_DISH = (
+    '{"dishId":"d1","name":"Steak","verdict":"orderAsIs",'
+    '"why":"Plain protein","modification":null,"netCarbsEstimate":null,'
+    '"hiddenCarbs":[]}'
+)
+
+_KETON_ENGINE = {"kind": "model", "model": "keton", "version": "0.4"}
+
+
+def test_model_engine_round_trips_in_key_order() -> None:
+    analysis = MenuAnalysed.model_validate(_analysis(engine=_KETON_ENGINE))
+    assert analysis.engine == ModelEngine(model="keton", version="0.4")
+    written = to_json(analysis)["engine"]
+    assert list(written) == ["kind", "model", "version"]
+    assert written == _KETON_ENGINE
+    assert to_json(ModelEngine(model="keton", version="0.4")) == _KETON_ENGINE
+
+
+@pytest.mark.parametrize("key", ["model", "version"])
+@pytest.mark.parametrize("value", ["", 4, None, "absent"])
+def test_a_model_engine_without_model_or_version_is_rejected(
+    key: str, value: object
+) -> None:
+    engine: dict[str, object] = {**_KETON_ENGINE, key: value}
+    if value == "absent":
+        del engine[key]
+    with pytest.raises(ValidationError):
+        MenuAnalysed.model_validate(_analysis(engine=engine))
+
+
+def test_a_dish_without_the_keton_keys_writes_back_byte_identical() -> None:
+    assert _round_trip(AnalysedDish, _PLAIN_DISH) == _PLAIN_DISH
+    dish = AnalysedDish.model_validate_json(_PLAIN_DISH)
+    assert (dish.rule_code, dish.facts, dish.flags) == (None, None, None)
+    assert (dish.confidence, dish.unsure) == (None, None)
+
+
+def test_a_dish_with_all_five_round_trips_byte_for_byte() -> None:
+    assert _round_trip(AnalysedDish, _KETON_DISH) == _KETON_DISH
+    dish = AnalysedDish.model_validate_json(_KETON_DISH)
+    assert dish.rule_code == "carb_side"
+    assert dish.facts == ["fish", "rice"]
+    assert dish.flags == ["side_swap"]
+    assert dish.confidence == pytest.approx(0.87)
+    assert dish.unsure is True
+
+
+def test_a_dish_built_in_python_writes_the_dart_bytes() -> None:
+    dish = AnalysedDish(
+        dish_id="d7",
+        name="Grilled salmon",
+        verdict="modifiable",
+        why="Comes with rice",
+        modification="Swap the rice for salad",
+        rule_code="carb_side",
+        facts=["fish", "rice"],
+        flags=["side_swap"],
+        confidence=0.87,
+        unsure=True,
+    )
+    assert _dart_encode(to_json(dish)) == _KETON_DISH
+
+
+def test_only_the_keton_keys_that_are_set_are_written_in_order() -> None:
+    dish = AnalysedDish.model_validate(_analysed(flags=[], unsure=False))
+    keys = list(to_json(dish))
+    assert keys[keys.index("hiddenCarbs") :] == ["hiddenCarbs", "flags", "unsure"]
+
+
+@pytest.mark.parametrize(
+    ("key", "value"),
+    [
+        ("ruleCode", ""),
+        ("ruleCode", 3),
+        ("facts", ["fish", 3]),
+        ("facts", "fish"),
+        ("flags", "side_swap"),
+        ("flags", [None]),
+        ("confidence", 1.5),
+        ("confidence", -0.1),
+        ("confidence", "0.5"),
+        ("confidence", True),
+        ("confidence", float("nan")),
+        ("unsure", "yes"),
+        ("unsure", 1),
+    ],
+)
+def test_a_malformed_keton_field_reads_as_none_and_keeps_the_dish(
+    key: str, value: object
+) -> None:
+    raw = {**json.loads(_KETON_DISH), key: value}
+    dish = AnalysedDish.model_validate(raw)
+    assert key not in to_json(dish)
+    assert dish.verdict == "modifiable"
+
+
+def test_an_integer_confidence_reads_as_a_double() -> None:
+    dish = AnalysedDish.model_validate({**json.loads(_KETON_DISH), "confidence": 1})
+    assert dish.confidence == 1.0
+    assert '"confidence":1.0' in _dart_encode(to_json(dish))
+
+
+def test_equality_includes_the_keton_fields() -> None:
+    base = json.loads(_KETON_DISH)
+    assert AnalysedDish.model_validate(base) == AnalysedDish.model_validate_json(
+        _KETON_DISH
+    )
+    variants = {
+        "ruleCode": "other",
+        "facts": ["fish"],
+        "flags": [],
+        "confidence": 0.5,
+        "unsure": False,
+    }
+    for key, value in variants.items():
+        changed = AnalysedDish.model_validate({**base, key: value})
+        assert changed != AnalysedDish.model_validate(base), key
+        absent = {k: v for k, v in base.items() if k != key}
+        assert AnalysedDish.model_validate(absent) != changed, key
+
+
+def test_the_response_bodies_carry_a_keton_analysis() -> None:
+    analysis = _analysis(engine=_KETON_ENGINE, dishes=[json.loads(_KETON_DISH)])
+    body = ClassifyResponse.model_validate({"analysis": analysis})
+    assert body.analysis.engine == ModelEngine(model="keton", version="0.4")
+    assert to_json(body)["analysis"] == analysis
