@@ -1013,7 +1013,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get legendBudget =>
-      'תקציב פחמימות: לאחר ניתוח בינה מלאכותית, שדה בסינון מאפשר לקבוע תקציב פחמימות נטו לארוחה. לתוצאות על בסיס כללים אין הערכת פחמימות, ולכן הוא לא מוצע.';
+      'תקציב פחמימות: כשהניתוח כולל הערכות פחמימות נטו, שדה בסינון מאפשר לקבוע תקציב לארוחה. אחרת הוא לא מוצע.';
 
   @override
   String get waiterCardCopyButton => 'העתק טקסט';

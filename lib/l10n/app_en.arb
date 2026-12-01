@@ -433,7 +433,7 @@
   "legendNote": "The same rules KetoClub sends to the AI model.",
   "legendEngines": "Rules: KetoClub's own keyword checks on the dish text, with no carb estimate. AI: Gemini reads the whole menu and estimates net carbs.",
   "legendFoodOnly": "The score and the counters cover food only. Drinks, sauces and extras are still judged and listed, but are not counted.",
-  "legendBudget": "Carb budget: after an AI analysis, a Filters field lets you set a net-carb budget for the meal. Rule-based results have no carb estimates, so it is not offered.",
+  "legendBudget": "Carb budget: when the analysis includes net-carb estimates, a Filters field lets you set a budget for the meal. Otherwise it is not offered.",
   "waiterCardCopyButton": "Copy text",
   "waiterCardCopied": "Copied ✓",
   "waiterCardDone": "Done",
