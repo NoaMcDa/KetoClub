@@ -44,6 +44,15 @@ on the wire is still the rule head's code. A fact or flag name the templates
 do not know (impossible while the decision and template name lists are
 equal, which a test pins) is left out of the texts and kept on the wire.
 
+**The word that explains it** (#548). :func:`app.model.word_bank.named_words`
+looks for up to two bank words in the dish's own text that agree with
+Keton's colour, the ``why`` code and the dish's facts and flags; when it
+finds some, :func:`app.model.word_bank.named_why` names them ("Comes with
+mashed potato"), and when it finds none, or the result would pass 300
+UTF-16 units, the ``why`` is the template sentence alone. A green (by
+Keton's own colour) or unsure dish never gets a word. The script and the
+hidden carbs do not change.
+
 Per menu (:func:`compose_menu`): dishes in menu order, a ``notADish`` named
 in ``unclassified`` only when :func:`app.keto.dish_kind.dish_kinds_of` calls
 it food, the caller's options and ``analysed_at`` unchanged,
@@ -79,7 +88,7 @@ from app.keto.models import (
     Verdict,
 )
 from app.keto.parser import SCHEMA_VERSION
-from app.model import templates
+from app.model import templates, word_bank
 from app.model.decision import CardError, Decision, derive
 
 KETON_MODEL: Final = "keton"
@@ -149,12 +158,26 @@ def compose_dish(dish: Dish, decision: Decision) -> AnalysedDish | None:
     if verdict == "orderAsIs" and set(flags) & set(templates.CHECK_FLAG_ORDER):
         verdict = "modifiable"
 
+    why_code = _why_code(decision, verdict, facts, flags)
     texts = templates.keton_texts(
         dish,
-        rule_code=_why_code(decision, verdict, facts, flags),
+        rule_code=why_code,
         facts=facts,
         flags=flags,
         unsure=decision.unsure,
+    )
+    why = word_bank.named_why(
+        texts.why,
+        word_bank.named_words(
+            dish,
+            colour=decision.colour,
+            rule_code=why_code,
+            facts=facts,
+            flags=flags,
+            unsure=decision.unsure,
+        ),
+        rule_code=why_code,
+        hebrew=texts.is_hebrew,
     )
     hidden_carbs = (
         [
@@ -185,7 +208,7 @@ def compose_dish(dish: Dish, decision: Decision) -> AnalysedDish | None:
         dish_id=dish.id,
         name=dish.name,
         verdict=verdict,
-        why=texts.why,
+        why=why,
         modification=modification,
         net_carbs_estimate=None,
         hidden_carbs=hidden_carbs,
