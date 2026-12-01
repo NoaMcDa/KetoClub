@@ -831,7 +831,7 @@ def test_the_options_come_back_on_the_analysis(
 def test_with_keton_on_a_website_menu_is_the_rules_and_never_gemini(
     keton_bundle: Path, web: respx.MockRouter
 ) -> None:
-    """``website`` is a source Keton does not read yet (#527, #536)."""
+    """``website`` is not on the default ``KETON_SOURCES`` (#536)."""
     web.get(_HOME).mock(return_value=_html(_page("jsonld_menu.html")))
     google = web.route(host=GOOGLE_HOST).respond(500)
     with _client(keton_settings(keton_bundle)) as test_client:
@@ -845,3 +845,53 @@ def test_with_keton_on_a_website_menu_is_the_rules_and_never_gemini(
     }
     assert rows[0].analysis_json is None
     assert not google.called
+
+
+def test_with_website_listed_a_text_page_is_answered_by_keton(
+    keton_bundle: Path, web: respx.MockRouter
+) -> None:
+    """#547's allow-list step: listed, a page's own text reaches Keton."""
+    page = "menu_page_inline_prices.html"
+    web.get(_HOME).mock(return_value=_html(_page(page)))
+    google = web.route(host=GOOGLE_HOST).respond(500)
+    app_settings = keton_settings(keton_bundle, KETON_SOURCES="wolt,website")
+    with _client(app_settings) as test_client:
+        response = _post(test_client)
+        rows = _stored(test_client)
+
+    assert response.status_code == 200
+    body = response.json()
+    _assert_round_trips(body)
+    entry = golden_entry("website.json", page)
+    assert body["menu"]["categories"] == entry["textMenu"]["categories"]
+    menu = Menu.model_validate(body["menu"])
+    # Dishes read from the page's text, not from JSON-LD.
+    assert all(dish.id.startswith("p") for dish in menu.all_dishes())
+    analysis = body["analysis"]
+    assert analysis["engine"] == {"kind": "model", "model": "keton", "version": "0.4"}
+    assert {d["dishId"] for d in analysis["dishes"]} <= {
+        d.id for d in menu.all_dishes()
+    }
+    assert rows[0].analysis_json is not None
+    assert not google.called
+
+
+def test_with_website_listed_a_linked_pdf_still_takes_todays_path(
+    keton_bundle: Path, web: respx.MockRouter
+) -> None:
+    """A PDF is read by the scan path, which never calls ``classify``
+    (#507, #547): the allow-list does not reach it."""
+    web.get(_HOME).mock(return_value=_html(_page("pdf_link.html")))
+    pdf = web.get(_PDF_URL).mock(return_value=_pdf())
+    gemini = web.post(GEMINI_URL).respond(200, json=gemini_answer(_VISION_REPLY))
+    app_settings = keton_settings(keton_bundle, KETON_SOURCES="wolt,website")
+    with _client(app_settings) as test_client:
+        response = _post(test_client)
+
+    assert response.status_code == 200
+    assert pdf.call_count == 1
+    assert gemini.call_count == 1
+    assert response.json()["analysis"]["engine"] == {
+        "kind": "llm",
+        "model": MODEL_VERSION,
+    }
