@@ -49,6 +49,17 @@ in ``unclassified`` only when :func:`app.keto.dish_kind.dish_kinds_of` calls
 it food, the caller's options and ``analysed_at`` unchanged,
 :data:`app.keto.parser.SCHEMA_VERSION` and the stamp of :func:`keton_engine`.
 
+**The options are recorded, never applied** (#526). The three dietary
+toggles and the net-carb limit of the request's
+:class:`~app.keto.models.AnalysisOptionsSnapshot` change no Keton verdict,
+``why``, script or ``unclassified`` name: Keton gives no carb estimate, and
+the owner decided the toggles do not apply to a Keton result (and that
+nothing in the app says so). The snapshot is still written to
+``MenuAnalysed.options`` unchanged, so the reuse checks that compare it
+exactly (``_fits`` in :mod:`app.services.classify`,
+``ClassificationOptions.matches`` on the client) accept the analysis. When
+the rule engine answers instead of Keton, the toggles apply as before.
+
 Pure Python over ``app.keto`` and ``app.model``: no web, HTTP, database,
 clock or I/O.
 """
