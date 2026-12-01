@@ -38,6 +38,7 @@ class DishCard extends StatefulWidget {
     this.onEditNote,
     this.showPrice = true,
     this.unclassified = false,
+    this.showReason = false,
     super.key,
   });
 
@@ -73,6 +74,14 @@ class DishCard extends StatefulWidget {
   /// instead of no badge at all. False everywhere else, where a null
   /// analysis means the menu has not been analysed yet.
   final bool unclassified;
+
+  /// Whether a yellow or red dish shows its [AnalysedDish.why] as a reason
+  /// line under the description (issue #548). True only for a Keton
+  /// result ([ModelEngine]), whose `why` names the word of the dish that
+  /// explains the verdict ("Comes with mashed potato"); the results of the
+  /// other engines are drawn as before. An unsure dish never shows one:
+  /// its `why` would mark it, and it is drawn exactly as a plain yellow.
+  final bool showReason;
 
   @override
   State<DishCard> createState() => _DishCardState();
@@ -122,6 +131,9 @@ class _DishCardState extends State<DishCard> {
         widget.note != null &&
         widget.note!.isNotEmpty;
     final showAddNote = widget.onEditNote != null && !hasNote;
+    final reason = widget.showReason && analysis != null
+        ? _reasonOf(analysis)
+        : null;
     // The badge/name/description/price block and the photo tile sit in one
     // row, per the artboard's dish row (`.design/Main.dc.html`); the note
     // and script-disclosure rows below stay full width, outside it.
@@ -177,6 +189,22 @@ class _DishCardState extends State<DishCard> {
               dish.description,
               textDirection: contentDirection(dish.description, ambient),
               style: theme.textTheme.bodySmall?.copyWith(height: 1.45),
+            ),
+          ),
+        ],
+        // The reason, in the dish's own language and direction (#548).
+        if (reason != null) ...[
+          const SizedBox(height: 6),
+          SizedBox(
+            width: double.infinity,
+            child: Text(
+              reason,
+              key: const ValueKey('dishCardReason'),
+              textDirection: contentDirection(reason, ambient),
+              style: theme.textTheme.bodySmall?.copyWith(
+                fontWeight: FontWeight.w600,
+                height: 1.35,
+              ),
             ),
           ),
         ],
@@ -292,6 +320,16 @@ class _DishCardState extends State<DishCard> {
       ),
     );
   }
+}
+
+/// The reason line of [analysis] (issue #548): its trimmed `why` for a
+/// yellow or red dish that is not unsure, else null.
+String? _reasonOf(AnalysedDish analysis) {
+  if (analysis.verdict == DishVerdict.orderAsIs || analysis.unsure == true) {
+    return null;
+  }
+  final why = analysis.why.trim();
+  return why.isEmpty ? null : why;
 }
 
 /// Returns [value] when it is neither null nor empty, else null.

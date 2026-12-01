@@ -411,6 +411,73 @@ def test_an_english_dish_is_composed_in_english() -> None:
     )
 
 
+# --- The word that explains it (#548) -----------------------------------------------
+
+
+def test_a_yellow_names_its_side_and_keeps_the_script() -> None:
+    dish = Dish(
+        id="s", name="סטייק אנטריקוט", description="מוגש עם פירה", price=90, options=[]
+    )
+    found = compose_dish(
+        dish, _decision("modifiable", "Y1", facts=("keto_core", "fixed_carb_side"))
+    )
+    plain = compose_dish(
+        _HE, _decision("modifiable", "Y1", facts=("keto_core", "fixed_carb_side"))
+    )
+
+    assert found is not None and plain is not None
+    assert found.why == "מגיעה עם פירה"
+    assert found.modification == plain.modification
+    assert found.hidden_carbs == plain.hidden_carbs
+
+
+def test_a_red_names_its_carb_body_in_english() -> None:
+    dish = Dish(id="p", name="Penne arrabbiata", price=60, options=[])
+    found = compose_dish(dish, _decision("nonKeto", "R1", facts=("carb_body",)))
+
+    assert found is not None
+    assert found.why == "Based on penne"
+    assert found.modification is None
+
+
+def test_a_flag_word_follows_the_template_and_the_hidden_carb_is_unchanged() -> None:
+    dish = Dish(id="k", name="Lamb kebab", price=70, options=[])
+    found = compose_dish(dish, _decision("modifiable", "Y6", flags=("check_binder",)))
+
+    assert found is not None
+    assert found.why == "May have breadcrumbs or starch: kebab"
+    assert found.hidden_carbs[0].source == (
+        templates.DRAFT_COPY.hidden_carb_source["check_binder"].en
+    )
+    assert found.modification == _question("check_binder")
+
+
+def test_with_no_bank_word_the_why_is_the_template() -> None:
+    found = compose_dish(_EN, _decision("nonKeto", "R1", facts=("carb_body",)))
+
+    assert found is not None
+    assert found.why == _why("R1")
+
+
+def test_a_green_and_an_unsure_dish_name_no_word() -> None:
+    dish = Dish(id="f", name="Steak with fries", price=80, options=[])
+    green = compose_dish(dish, _decision("orderAsIs", "G1", facts=("fixed_carb_side",)))
+    demoted = compose_dish(
+        dish,
+        _decision(
+            "orderAsIs", "G1", facts=("fixed_carb_side",), flags=("check_coating",)
+        ),
+    )
+    unsure = compose_dish(
+        dish, _decision("orderAsIs", "G1", facts=("fixed_carb_side",), unsure=True)
+    )
+
+    assert green is not None and demoted is not None and unsure is not None
+    assert green.why == _why("G1")
+    assert demoted.why == _why("Y1")  # the tree's code, with no word
+    assert unsure.why == templates.DRAFT_COPY.why[templates.UNSURE].en
+
+
 # --- Every combination ------------------------------------------------------------
 
 _STATES: list[tuple[str, bool]] = [

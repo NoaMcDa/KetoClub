@@ -1427,6 +1427,8 @@ class _MenuScreenState extends State<MenuScreen> {
             onShowScript: (shown) => unawaited(_openWaiterCard(shown)),
             note: controller.noteFor(row.dish.id),
             onEditNote: (edited) => unawaited(_openNoteEditor(edited)),
+            // Only a Keton result's reason names the dish's word (#548).
+            showReason: controller.engine is ModelEngine,
             // A pasted menu has no prices, and a website's are unverified
             // (D18, D19): neither shows one.
             showPrice:
