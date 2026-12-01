@@ -687,6 +687,65 @@ the output of the training functions in `ml/tags/` over the golden Wolt
 payloads and a few invented dishes; rebuild it with
 `uv run python tools/build_dish_text_fixture.py`, never by hand.
 
+## The Keton runtime (#522)
+
+`app/model/runtime.py` runs Keton on the server's CPU. Nothing calls it yet
+(#527 will). `MODEL_BUNDLE_PATH` names a local folder holding the bundle of
+#515: exactly `model.onnx` (the fp32 graph; there is no other variant and no
+setting to pick one), `tokenizer.json` and `model_card.json`. In the
+lifespan, `open_bundle` loads it once and puts the result on
+`app.state.keton`: `ModelReady(runtime)`, or `ModelNotConfigured(reason)`,
+whose `status` is `notConfigured`. A missing folder or member, an unreadable
+graph, tokenizer or card, a card with a missing or unservable key, or a head
+whose graph width differs from its label list in the card all leave the app
+running with one `ketoclub.model` warning line. With the setting unset the
+runtime module is never imported, nor are numpy, `onnxruntime` or
+`tokenizers`.
+
+The card is read by two checkers: `decision.read_card` (#517) checks the
+heads, their order, activations, label lists and the decision's numbers and
+returns the `CardSettings` that `decide` takes; the runtime checks only what
+it needs on top (`inputs`, `max_length`, `precision`, the tokenizer's file,
+`pad_token_id` and sides, `onnx.file`). Each head's width is taken from
+`CardSettings.head_labels`, checked against the graph's declared output
+shape, and again on a one-text probe run at load.
+
+`runtime.infer(texts)` takes dish texts (from `dish_text`, #521) and returns
+`{head: (n, width) float32 array}` in input order, the mapping
+`decide(logits, runtime.card_settings)` takes. Texts are tokenised with
+`tokenizers.Tokenizer.from_file`, truncated at the card's `max_length`
+(special tokens included, on the card's side), sorted by token count, cut
+into batches of `MODEL_BATCH_SIZE`, each padded on the right to its own
+longest row with `pad_token_id` under mask 0, run, and put back in order. An
+empty list returns five empty arrays without touching the session.
+`await runtime.infer_async(texts)` runs the same call through
+`asyncio.to_thread`, off the event loop. How many inferences may run at once
+is decided with #527.
+
+Not done yet: verifying the bundle against a pinned checksum is #520's
+helper, which is not merged; until then the loader checks only that the
+three members are there. No real bundle has been loaded: the tests build a
+stand-in of a few kilobytes (`tests/keton_bundle.py`: an embedding, masked
+mean pooling and one linear layer per head, a word-level tokenizer and the
+example card of `ml/tags/fixtures/`).
+
+Dependencies (decided in #522):
+
+| Package | Version | Group | Licence | Why |
+|---|---|---|---|---|
+| `onnxruntime` | 1.32.0 | main | MIT | Runs the graph. About 50 MB installed. cp312 wheels for Linux x86-64 and aarch64 (manylinux_2_28), Windows x64 and arm64, and macOS arm64; none for macOS x86-64 |
+| `tokenizers` | 0.23.3 | main | Apache-2.0 | Reads `tokenizer.json` as training did. About 8 MB, abi3 wheels for every platform above; pulls in `huggingface-hub` |
+| `numpy` | already a dependency | main | BSD-3-Clause | The logits |
+| `onnx` | 1.23.2 | dev | Apache-2.0 | Builds the stand-in graph in tests only; no graph is committed |
+
+They are main dependencies, not an optional group: the server is one image,
+and the import cost is paid only when `MODEL_BUNDLE_PATH` is set.
+`onnxruntime` ships no type information, so strict mypy ignores its missing
+imports (`pyproject.toml`) and the runtime types the calls it makes with
+Protocols; `tokenizers` ships its own stubs. That `Tokenizer.from_file` gives
+the ids the training tokenizer gave is checked by #515's export
+(`parity.tokenizer` in the card), not here.
+
 ## The menu store (#310)
 
 An anonymous, shared store of the menus people open: one row per
@@ -821,6 +880,9 @@ default except `GEMINI_API_KEY`, which gates the routes that need it
 | `GEMINI_MAX_OUTPUT_TOKENS` | `65536` | `generationConfig.maxOutputTokens`; must exceed a full menu's verdicts (#188) |
 | `GEMINI_THINKING_BUDGET` | `0` | Thinking tokens count against the output budget, and this is a classification task |
 | `GEMINI_LOG_UPSTREAM_ERRORS` | `false` | Also log an upstream error reply's `error.message` (key redacted) and `details[].reason`; the shape lines above are always on |
+| `MODEL_BUNDLE_PATH` | unset | A local folder holding the Keton bundle (`model.onnx`, `tokenizer.json`, `model_card.json`). Unset → nothing is loaded and `onnxruntime` is never imported; a bundle that fails to load is logged once and is `notConfigured` (#522) |
+| `MODEL_BATCH_SIZE` | `8` | Most dishes in one ONNX Runtime run; provisional until #532 measures it |
+| `MODEL_THREADS` | `1` | ONNX Runtime's intra-op thread count (`0` lets it use every core); provisional until #532 |
 | `VISION_MAX_IMAGES` | `6` | Most `images` parts one `/v1/chat` request, or pages one `/v1/scan` request, may carry (#170, #334) |
 | `VISION_MAX_IMAGE_BYTES` | `3145728` | Largest `images` part or scan page once decoded, in bytes (3 MiB) |
 | `RATE_LIMIT_PER_MINUTE`, `RATE_LIMIT_PER_DAY` | `5`, `40` | Per install id on `/v1/chat` and `POST /v1/menus` (one shared bucket), in memory |
