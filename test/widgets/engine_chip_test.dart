@@ -47,7 +47,7 @@ void main() {
       );
     });
 
-    testWidgets('build shows the stamp\'s model and version for ModelEngine, '
+    testWidgets("build shows the stamp's model and version for ModelEngine, "
         'with no tooltip (issue #514)', (tester) async {
       // Arrange
       await _pump(

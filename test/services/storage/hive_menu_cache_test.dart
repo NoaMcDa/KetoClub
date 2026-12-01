@@ -1,3 +1,8 @@
+// The cache entry pinned here byte for byte is written as adjacent string
+// literals that concatenate into one compact document; adding whitespace
+// between them would change the bytes these tests pin.
+// ignore_for_file: missing_whitespace_between_adjacent_strings
+
 import 'dart:convert';
 import 'dart:io';
 
