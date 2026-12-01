@@ -350,4 +350,104 @@ void main() {
       expect(find.text('Possible hidden carbs'), findsNothing);
     });
   });
+
+  // ---------------------------------------------------------------------------
+  // A Keton result (issue #529)
+  // ---------------------------------------------------------------------------
+
+  group('a Keton yellow dish (issue #529)', () {
+    const script = 'בלי הלחם, בצלחת';
+    const flags = [
+      HiddenCarb(
+        source: 'חומר מקשר בבשר',
+        certainty: HiddenCarbCertainty.suspected,
+        waiterQuestion: 'לשאול אם יש פירורי לחם או עמילן בבשר',
+      ),
+      HiddenCarb(
+        source: 'סוכר, עמילן או תפוח אדמה',
+        certainty: HiddenCarbCertainty.suspected,
+        waiterQuestion: 'לשאול אם יש סוכר, עמילן או תפוח אדמה',
+      ),
+    ];
+
+    /// A Hebrew dish as Keton sends it: a script, two kitchen questions,
+    /// no net-carb estimate.
+    final row = DishRow(
+      dish: _dish('המבורגר בלחמנייה'),
+      category: 'עיקריות',
+      analysis: const AnalysedDish(
+        dishId: 'המבורגר בלחמנייה',
+        name: 'המבורגר בלחמנייה',
+        verdict: DishVerdict.modifiable,
+        why: 'מוגשת בתוך לחם',
+        modification: script,
+        hiddenCarbs: flags,
+        ruleCode: 'Y2',
+      ),
+    );
+
+    /// Finds the private "safe to order" note by its type name.
+    final afterText = find.byWidgetPredicate(
+      (widget) => widget.runtimeType.toString() == '_AfterText',
+    );
+
+    for (final locale in const [Locale('he'), Locale('en')]) {
+      testWidgets('shows its script and both kitchen questions right to '
+          'left, and no after-text, in the ${locale.languageCode} UI', (
+        tester,
+      ) async {
+        // Act
+        await _pump(tester, WaiterCardSheet(row: row), locale: locale);
+
+        // Assert: the script, in the menu's direction.
+        expect(find.text(script), findsOneWidget);
+        expect(
+          Directionality.of(tester.element(find.text(script))),
+          TextDirection.rtl,
+        );
+
+        // Assert: every kitchen question and its source, right to left.
+        expect(
+          find.text(
+            locale.languageCode == 'he'
+                ? 'פחמימות נסתרות אפשריות'
+                : 'Possible hidden carbs',
+          ),
+          findsOneWidget,
+        );
+        for (final flag in flags) {
+          for (final text in [flag.source, flag.waiterQuestion]) {
+            expect(find.text(text), findsOneWidget);
+            expect(
+              tester.widget<Text>(find.text(text)).textDirection,
+              TextDirection.rtl,
+              reason: text,
+            );
+          }
+        }
+
+        // Assert: no estimate, so no "after" line and no check mark.
+        expect(afterText, findsNothing);
+        expect(find.byIcon(Icons.check_circle), findsNothing);
+      });
+    }
+
+    testWidgets('the after-text finder above does find the note when an '
+        'LLM estimate is present', (tester) async {
+      // Act
+      await _pump(
+        tester,
+        WaiterCardSheet(
+          row: _row(
+            'Grilled Salmon',
+            modification: 'Ask for a swap.',
+            netCarbsEstimate: 3,
+          ),
+        ),
+      );
+
+      // Assert: so its findsNothing above is not vacuous.
+      expect(afterText, findsOneWidget);
+    });
+  });
 }
