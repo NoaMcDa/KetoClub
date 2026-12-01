@@ -770,6 +770,81 @@ Protocols; `tokenizers` ships its own stubs. That `Tokenizer.from_file` gives
 the ids the training tokenizer gave is checked by #515's export
 (`parity.tokenizer` in the card), not here.
 
+## Keton's prediction log (#535)
+
+Every dish Keton decides on a fresh answer is saved to MongoDB, so Keton's
+accuracy on real menus can be measured against our own labels
+(`tools/prediction_stats.py`, below). MongoDB is an optional second store
+used only for this log; everything else stays in SQLite. The log is on only
+when `MONGODB_URI` is set **and** `CLASSIFIER_ENGINE` is `keton`; otherwise
+the app holds a null log, `pymongo` is never imported and nothing connects.
+The code needs only a connection string, so any host works (#537).
+
+One document per dish in `<MONGODB_DATABASE>.predictions`:
+
+| Key | Holds |
+|---|---|
+| `_id` | SHA-256 hex of the UTF-8 JSON `{"bundle_version", "input", "source"}` with sorted keys, no spaces, non-ASCII kept. The same dish from the same source under the same bundle is one document |
+| `input` | The #544 Keton dish input: `category`, `name`, `description`, `options` |
+| `output` | `logits` (each of the five heads' raw logits, a list of numbers) and `decision` (#517: `rule_code`, `item_type`, `facts`, `flags`, `confidence`) |
+| `verdict` | `orderAsIs`, `modifiable`, `nonKeto` or `notADish`, after the green guard |
+| `unsure` | Whether the green guard turned a green into `modifiable` |
+| `bundle_version` | The bundle's card version, e.g. `0.4` |
+| `source` | The menu's `MenuSourceName` (`wolt`, `tenbis`, `scan`, ...) |
+| `created_at` | UTC time the dish was first logged |
+| `seen` | How many fresh Keton answers held this dish (the writer adds it; not part of the record) |
+
+No install id, IP address, header, request or venue reference is stored or
+logged. What is logged: each dish Keton decided on a fresh answer
+(`cache=miss`), a `notADish` included. Not logged: an analysis-cache hit
+(no new prediction was made; it would only repeat the record the miss
+wrote), any rules answer (including the kill switch, an unlisted source, an
+empty bucket and a failed inference), a dish whose input did not validate
+(it never reached Keton), and a source listed in
+`PREDICTION_LOG_SKIP_SOURCES`.
+
+**It never slows down or fails a request.** `record` does no I/O: it hands
+the records (one write per menu) to the log's own one-thread executor and
+returns; its body cannot raise. Opening the client (lazily, on that thread),
+the index and the unordered bulk upsert (`$setOnInsert` the fields, `$inc`
+`seen`) run there inside their own `try`; any error is one line
+`prediction_log outcome=failed error=<type name>` on `ketoclub.prediction_log`
+and the write is dropped. No line carries dish text, a dish id, the URI or an
+error's message. At most 64 writes wait; past that a write is dropped and
+counted (`outcome=dropped`). `MONGODB_TIMEOUT_MS` bounds server selection,
+connecting and every operation. On first use the writer creates one index on
+`(bundle_version, source)` (and a TTL index on `created_at` when
+`MONGODB_RETENTION_DAYS` is positive); a failure is logged and ignored.
+
+Open points, each in one place: a pasted menu (`scan`) is logged by default
+(`PREDICTION_LOG_SKIP_SOURCES=scan` leaves it out); the venue is not stored
+(adding it is one key in `RECORD_KEYS` and `prediction_record`); records are
+kept until deleted (`MONGODB_RETENTION_DAYS`).
+
+Dependency: `pymongo` 4.20.2 (main group, Apache-2.0; pulls in `dnspython`).
+
+### Statistics: `tools/prediction_stats.py`
+
+A person-run, read-only tool (it only calls `find`, and never calls a
+labeller, Gemini or any model; a labelling run that costs money needs the
+owner's approval and happens elsewhere). `--uri` defaults to `MONGODB_URI`,
+`--database` to `MONGODB_DATABASE`; the URI is never printed.
+
+```bash
+cd backend
+# The dishes to label: one JSON line each, key, input, source, bundle_version.
+uv run python tools/prediction_stats.py --export to_label.jsonl     --source wolt --bundle-version 0.4 --limit 500 --seed 1
+# Statistics from a labels file: {"key": "<_id>", "verdict": "orderAsIs"|...}
+uv run python tools/prediction_stats.py --labels labels.jsonl
+```
+
+It prints, for all labelled dishes, then per source (and per bundle version
+when more than one is present): the number of dishes, the 4 by 4 table of
+label against Keton, the agreement rate, green precision, how many dishes
+the labels call `nonKeto` and Keton `orderAsIs`, and the unsure share, each
+rate with a 95% Wilson interval. Labels with no record, records with no
+label and malformed label lines are counted and skipped.
+
 ## The menu store (#310)
 
 An anonymous, shared store of the menus people open: one row per
@@ -911,6 +986,11 @@ default except `GEMINI_API_KEY`, which gates the routes that need it
 | `KETON_SOURCES` | `wolt` | The menu sources Keton answers when `CLASSIFIER_ENGINE=keton`: comma-separated source names (`wolt`, `tenbis`, `tabit`, `ontopo`, `scan`, `website`). Spaces are ignored, a repeat counts once, an empty value lists none, and an unknown name fails at startup naming it. A source not listed gets the rule engine stamped `notConfigured`. A pasted menu is `scan`, and so is a scanned menu analysed again through `/v1/classify`. Rule: a source is added here when its adapter issue is merged; `/v1/scan` and website PDFs never reach Keton whatever it says. A change takes effect on restart (#536) |
 | `MODEL_MAX_CONCURRENT_INFERENCES` | `1` | How many Keton inferences run at once across the server; further requests wait their turn. Provisional until #532 |
 | `KETON_RATE_LIMIT_PER_MINUTE`, `KETON_RATE_LIMIT_PER_DAY` | `10`, `60` | Per install id, Keton's own bucket: spent only just before a Keton inference, never on a cache hit or a rules result; Keton never spends the analysis bucket. Provisional until #532 (#527) |
+| `MONGODB_URI` | unset | MongoDB connection string for Keton's prediction log (#535). Unset → the log is off and `pymongo` is never imported. A secret: never logged |
+| `MONGODB_DATABASE` | `ketoclub` | Database holding the `predictions` collection |
+| `MONGODB_TIMEOUT_MS` | `2000` | Bound on server selection, connecting and each write; a write past it is dropped, a request never waits |
+| `PREDICTION_LOG_SKIP_SOURCES` | unset | Sources whose predictions are not logged, comma-separated as `KETON_SOURCES`; unset logs every source, `scan` included |
+| `MONGODB_RETENTION_DAYS` | `0` | Days a record is kept; `0` keeps it until deleted, a positive number adds a TTL index on `created_at` |
 | `VISION_MAX_IMAGES` | `6` | Most `images` parts one `/v1/chat` request, or pages one `/v1/scan` request, may carry (#170, #334) |
 | `VISION_MAX_IMAGE_BYTES` | `3145728` | Largest `images` part or scan page once decoded, in bytes (3 MiB) |
 | `RATE_LIMIT_PER_MINUTE`, `RATE_LIMIT_PER_DAY` | `5`, `40` | Per install id on `/v1/chat` and `POST /v1/menus` (one shared bucket), in memory |
