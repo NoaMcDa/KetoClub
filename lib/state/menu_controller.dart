@@ -256,12 +256,13 @@ final class MenuController extends ChangeNotifier {
 
   /// Whether the app-bar action that opens the question sheet is available.
   ///
-  /// True only when an LLM analysis succeeded, the question answerer is
-  /// wired in, and the analysis did not itself fail — mirrors the condition
-  /// under which [askQuestion] can do real work.
+  /// True only when an analysis whose engine answers questions
+  /// ([AnalysisEngine.answersQuestions]: the LLM's, never Keton's or the
+  /// rules') succeeded and the question answerer is wired in — mirrors the
+  /// condition under which [askQuestion] can do real work.
   bool get isQuestionAvailable {
     final a = _analysis;
-    return _answerer != null && a is MenuAnalysed && a.engine is LlmEngine;
+    return _answerer != null && a is MenuAnalysed && a.engine.answersQuestions;
   }
 
   /// The venue [open] most recently loaded, or null before the first
@@ -495,11 +496,13 @@ final class MenuController extends ChangeNotifier {
 
   /// Whether the carb budget can meaningfully filter the current analysis.
   ///
-  /// True only when [analysis] is a [MenuAnalysed] produced by the LLM
-  /// engine — the rule engine never sets [AnalysedDish.netCarbsEstimate],
-  /// so a budget would silently pass every dish and mislead the user.
+  /// True only when [analysis] is a [MenuAnalysed] from an engine that
+  /// estimates net carbs ([AnalysisEngine.estimatesNetCarbs]: the LLM) —
+  /// neither the rule engine nor Keton sets
+  /// [AnalysedDish.netCarbsEstimate], so a budget would silently pass
+  /// every dish and mislead the user.
   bool get isBudgetAvailable =>
-      _analysis is MenuAnalysed && engine is LlmEngine;
+      _analysis is MenuAnalysed && (engine?.estimatesNetCarbs ?? false);
 
   /// Which verdicts [visibleRows] keeps.
   MenuFilter get filter => _filter;
@@ -752,11 +755,12 @@ final class MenuController extends ChangeNotifier {
   /// fetch, the analysis cached for [ref] is reused — spending no
   /// classifier call — only when all of these hold (issue #57):
   ///
-  /// - it is a [MenuAnalysed] from the LLM engine ([LlmEngine]), and the
-  ///   user still consents to AI analysis. A rules result is never reused:
-  ///   re-running the heuristic is free, and whatever made the LLM
-  ///   unavailable last time (no consent, offline, a timeout) may have
-  ///   passed, so a fresh open deserves a fresh try;
+  /// - it is a [MenuAnalysed] that counts as an analysis
+  ///   ([AnalysisEngine.countsAsAnalysis]: an LLM or Keton result), and
+  ///   the user still consents to AI analysis. A rules result is never
+  ///   reused: re-running the heuristic is free, and whatever made the
+  ///   model unavailable last time (no consent, offline, a timeout) may
+  ///   have passed, so a fresh open deserves a fresh try;
   /// - the cached menu's dish text fingerprints the same as the fetched
   ///   menu's ([TextNormaliser.menuFingerprint]), so it describes these
   ///   dishes; and
@@ -784,17 +788,19 @@ final class MenuController extends ChangeNotifier {
   /// and only when the user consents to AI analysis and the store is
   /// configured, the menu is uploaded in the background when it is news to
   /// the store from this device: the venue was never opened here before, or
-  /// a language-model analysis ([LlmEngine]) was made in this open, or the
-  /// cached language-model analysis is newer than the previous visit (a
+  /// an analysis that counts ([AnalysisEngine.countsAsAnalysis]: an LLM or
+  /// Keton one) was made in this open, or the cached analysis that counts
+  /// is newer than the previous visit (a
   /// background fetch or a scan saved it since). A rules analysis is never
   /// news after the first visit, since it is never reused and would upload
   /// on every open: a menu only the rules judged uploads once, on its first
-  /// visit, without an analysis. An analysis rides along only when the
-  /// language model made it. [lastUpload] completes when that upload does;
+  /// visit, without an analysis. An analysis rides along only when it
+  /// counts (an LLM or Keton one). [lastUpload] completes when that upload
+  /// does;
   /// its result is never shown. **Except** when the analysis arrived with
   /// the fetch ([MenuFetched.analysis], KetoClub's backend answering with
   /// the menu and its analysis, D25): the backend already stored both, so
-  /// nothing is uploaded unless a language-model analysis was made on this
+  /// nothing is uploaded unless an analysis that counts was made on this
   /// device in this open after all (issue #331).
   ///
   /// Never throws.
@@ -951,24 +957,25 @@ final class MenuController extends ChangeNotifier {
     if (!_menuStore.isConfigured) return;
     final consentGiven = (await _settings.read()).estimationConsentGiven;
     if (!consentGiven || !_isCurrent(generation)) return;
-    // Only a language-model analysis is news: a rules result is never
-    // reused, so counting it would upload on every open.
-    final llm = analysis is MenuAnalysed && analysis.engine is LlmEngine
+    // Only an analysis that counts (an LLM or Keton one) is news: a rules
+    // result is never reused, so counting it would upload on every open.
+    final counted = analysis is MenuAnalysed && analysis.engine.countsAsAnalysis
         ? analysis
         : null;
-    final fresh = llm != null && classified;
+    final fresh = counted != null && classified;
     final newer =
-        llm != null &&
+        counted != null &&
         previous != null &&
-        llm.analysedAt.isAfter(previous.lastOpenedAt);
+        counted.analysedAt.isAfter(previous.lastOpenedAt);
     // The backend that answered with the menu and its analysis stored
-    // both (D24, D25); only a model analysis made here since is news.
+    // both (D24, D25); only an analysis that counts made here since is
+    // news.
     if (analysedByFetch && !fresh) return;
     if (previous != null && !fresh && !newer) return;
-    _startUpload(ref, menu, llm);
+    _startUpload(ref, menu, counted);
   }
 
-  /// Sends [menu] and [analysis] (null when the language model made none)
+  /// Sends [menu] and [analysis] (null when none that counts was made)
   /// to the shared menu store under [historyName] and [historyCity], in
   /// the background; [lastUpload] tracks it.
   void _startUpload(VenueRef ref, Menu menu, MenuAnalysed? analysis) {
@@ -996,7 +1003,7 @@ final class MenuController extends ChangeNotifier {
   /// and tells listeners. Then, when the user consents to AI analysis,
   /// the menu store is configured and a menu is loaded, uploads the menu
   /// again under the new name and city ([lastUpload] tracks it), with the
-  /// analysis only when the language model made it. A no-op before
+  /// analysis only when it counts (an LLM or Keton one). A no-op before
   /// [open].
   Future<void> renameVisit({
     required String? name,
@@ -1020,7 +1027,7 @@ final class MenuController extends ChangeNotifier {
     _startUpload(
       ref,
       menu,
-      analysis is MenuAnalysed && analysis.engine is LlmEngine
+      analysis is MenuAnalysed && analysis.engine.countsAsAnalysis
           ? analysis
           : null,
     );
@@ -1256,7 +1263,7 @@ final class MenuController extends ChangeNotifier {
   /// [options] instead of classifying again, or null when it must
   /// classify. See [open] for the three conditions.
   ///
-  /// [anyEngine] lifts the "made by the model" condition, for an analysis
+  /// [anyEngine] lifts the "counts as an analysis" condition, for one
   /// that arrived with this very fetch ([_arrivedReusable]).
   static MenuAnalysed? _reusableAnalysis(
     CachedMenu? cached,
@@ -1267,7 +1274,7 @@ final class MenuController extends ChangeNotifier {
     if (cached == null) return null;
     final analysis = cached.analysis;
     if (analysis is! MenuAnalysed) return null;
-    if (!anyEngine && analysis.engine is! LlmEngine) return null;
+    if (!anyEngine && !analysis.engine.countsAsAnalysis) return null;
     if (!options.estimationConsentGiven) return null;
     if (TextNormaliser.menuFingerprint(cached.menu) !=
         TextNormaliser.menuFingerprint(fetched)) {
@@ -1286,7 +1293,9 @@ final class MenuController extends ChangeNotifier {
   /// Sends [question] to the LLM, grounded in the current [analysis].
   ///
   /// Guards: no-ops when [_answerer] is null, when [analysis] is not a
-  /// [MenuAnalysed] with an [LlmEngine], when [question] is blank after
+  /// [MenuAnalysed] whose engine answers questions
+  /// ([AnalysisEngine.answersQuestions]: not a Keton or rules result),
+  /// when [question] is blank after
   /// trimming, or when a question is already in flight. With the
   /// AI-analysis consent withdrawn since the menu was analysed, nothing is
   /// sent and the ask fails as [MenuAnalysisFailureReason.consentWithheld]
@@ -1302,7 +1311,7 @@ final class MenuController extends ChangeNotifier {
     final menu = _menu;
     final analysis = _analysis;
     if (menu == null || analysis is! MenuAnalysed) return;
-    if (analysis.engine is! LlmEngine) return;
+    if (!analysis.engine.answersQuestions) return;
     if (_questionState == QuestionState.loading) return;
     final trimmed = question.trim();
     if (trimmed.isEmpty) return;

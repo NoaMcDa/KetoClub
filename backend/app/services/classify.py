@@ -54,6 +54,7 @@ from app.keto.models import (
     Menu,
     MenuAnalysed,
     RulesEngine,
+    counts_as_analysis,
     to_json,
 )
 from app.keto.text_menu import dart_iso8601, scrub_lone_surrogates
@@ -293,15 +294,16 @@ def _fits(analysis: MenuAnalysed, menu: Menu, options: AnalysisOptionsSnapshot) 
     """Whether a cached ``analysis`` answers ``menu`` under ``options``.
 
     The cache key holds a sha256 of the dish text (#464), so a hit is
-    still checked before it is served: an ``llm`` analysis at the current
-    schema version,
+    still checked before it is served: an analysis that counts
+    (``counts_as_analysis``: an ``llm`` or a Keton ``model`` one) at the
+    current schema version,
     made under exactly these options, whose every verdict names a dish this
     menu holds under that id and name. Two venues with the same dishes under
     different ids (a chain on two platforms) therefore miss rather than get
     verdicts for ids their menu does not have; the client would refuse
     those.
     """
-    if not isinstance(analysis.engine, LlmEngine):
+    if not counts_as_analysis(analysis.engine):
         return False
     if analysis.schema_version != parser.SCHEMA_VERSION:
         return False

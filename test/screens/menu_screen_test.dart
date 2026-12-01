@@ -1513,6 +1513,38 @@ void main() {
       }
     });
 
+    testWidgets('a ModelEngine (Keton) result shows the engine chip and no '
+        'RulesReasonBanner (issue #518)', (tester) async {
+      // Arrange
+      final green = _dish('Steak', id: 'green');
+      final repository = FakeMenuRepository()
+        ..stub(_ref, MenuFetched(menu: _menuOf([green])));
+      final classifier = FakeMenuClassifier()
+        ..respondWith(
+          MenuAnalysed(
+            dishes: [_verdictFor(green, DishVerdict.orderAsIs)],
+            unclassified: const <String>[],
+            engine: const ModelEngine(model: 'keton', version: '0.4'),
+            analysedAt: DateTime.utc(2026),
+          ),
+        );
+      final controller = _controllerFor(
+        repository: repository,
+        classifier: classifier,
+      );
+
+      // Act
+      await _pump(tester, controller);
+      await tester.pumpAndSettle();
+
+      // Assert: a Keton result counts as an analysis, so it is named by
+      // the chip rather than explained by a rules banner.
+      expect(find.byType(EngineChip), findsOneWidget);
+      for (final reason in MenuAnalysisFailureReason.values) {
+        expect(find.text(analysisFailureMessage(reason, _en)), findsNothing);
+      }
+    });
+
     testWidgets(
       'tapping the RulesReasonBanner Retry action re-runs the classifier '
       'without refetching the menu (issue #68)',

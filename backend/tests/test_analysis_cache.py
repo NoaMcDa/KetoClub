@@ -14,7 +14,9 @@ from app.keto.models import (
     LlmEngine,
     Menu,
     MenuAnalysed,
+    ModelEngine,
     RulesEngine,
+    counts_as_analysis,
 )
 from app.keto.parser import SCHEMA_VERSION
 from app.models import AnalysisCache, Base
@@ -284,6 +286,25 @@ def test_a_cached_analysis_fits_only_its_own_menu_and_options() -> None:
         net_carb_limit_grams=7, dietary_constraints=[]
     )
     assert not classify._fits(analysis, menu, other_options)
+
+
+def test_a_cached_keton_analysis_fits_and_a_rules_one_does_not() -> None:
+    """#518: a Keton (``model``) analysis counts, like an LLM one."""
+    menu = _menu()
+    keton = _analysis(menu).model_copy(
+        update={"engine": ModelEngine(model="keton", version="0.4")}
+    )
+    assert classify._fits(keton, menu, _OPTIONS)
+    rules = keton.model_copy(update={"engine": RulesEngine(reason="offline")})
+    assert not classify._fits(rules, menu, _OPTIONS)
+    older = keton.model_copy(update={"schema_version": 0})
+    assert not classify._fits(older, menu, _OPTIONS)
+
+
+def test_counts_as_analysis_answers_for_every_engine_kind() -> None:
+    assert counts_as_analysis(LlmEngine(model=_MODEL))
+    assert counts_as_analysis(ModelEngine(model="keton", version="0.4"))
+    assert not counts_as_analysis(RulesEngine(reason="offline"))
 
 
 def test_a_parser_result_that_does_not_validate_is_refused() -> None:
