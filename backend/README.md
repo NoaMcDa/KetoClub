@@ -669,6 +669,9 @@ adds a fixture test. A source with no converter gets the rule engine.
   no option groups, so `options` is empty, and a dish above the first heading
   is sent under the placeholder category the caller named ("Pasted menu" or
   its translation).
+- `website` (`app/model/sources/website.py`, #547): website menus have no
+  option groups, and a PDF menu a website links to is not covered (it stays
+  on the vision path).
 
 `app/model/dish_text.py` (#521) turns one dish input into the four-line text
 Keton reads (`dish_text`), byte for byte as the training code built it, and
