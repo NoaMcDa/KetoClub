@@ -179,9 +179,9 @@ async def _store(request: Request, menu: Menu, analysis: MenuAnalysed) -> None:
     """
     if not request.app.state.settings.MENU_STORE_ENABLED:
         return
-    # Only a model analysis is stored, as the app's own upload rule says
-    # (D24): a rules result refreshes the menu but never replaces a stored
-    # model analysis.
+    # Only an LLM or Keton analysis is stored, as the app's own upload rule
+    # says (D24): a rules result refreshes the menu but never replaces a
+    # stored analysis.
     shared: dict[str, Any] | None = None
     if counts_as_analysis(analysis.engine):
         shared = to_json(analysis)

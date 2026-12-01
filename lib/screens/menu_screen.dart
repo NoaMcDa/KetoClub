@@ -713,7 +713,8 @@ class _MenuScreenState extends State<MenuScreen> {
           onRetry: () => _retry(controller.reanalyse),
         ),
         // A rules result is explained by the banner above, so the chip
-        // is shown for an AI result only (audit M14, issue #236).
+        // is shown only for a result that counts as an analysis, an LLM or
+        // Keton one (audit M14, issues #236, #518).
         // Aligned rather than stretched: a ListView child is forced to
         // the full width, which drew this pill as a full-width bar.
         if (controller.engine!.countsAsAnalysis) ...[

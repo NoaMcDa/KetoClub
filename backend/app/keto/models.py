@@ -404,8 +404,9 @@ def counts_as_analysis(engine: LlmEngine | RulesEngine | ModelEngine) -> bool:
     """Dart ``AnalysisEngine.countsAsAnalysis`` (#518).
 
     Whether a result from ``engine`` counts as an analysis: served from the
-    analysis cache and stored in the shared menu store. A rules result never
-    counts (D24, D25). Exhaustive: a fourth engine kind fails mypy here.
+    analysis cache and stored in the shared menu store. True for an LLM or
+    a Keton result; a rules result never counts (D24, D25). Exhaustive: a
+    fourth engine kind fails mypy here.
     """
     match engine:
         case LlmEngine():
@@ -413,7 +414,7 @@ def counts_as_analysis(engine: LlmEngine | RulesEngine | ModelEngine) -> bool:
         case RulesEngine():
             return False
         case ModelEngine():
-            return False
+            return True
         case _:
             assert_never(engine)
 

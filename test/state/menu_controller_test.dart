@@ -3922,6 +3922,281 @@ void main() {
       expect(scanHistory.recordCalls, hasLength(2));
     });
   });
+
+  // Issue #518: a Keton result (ModelEngine) counts as an analysis, like an
+  // LLM one, but is offered neither questions nor the carb budget.
+  group('MenuController and a Keton analysis (issue #518)', () {
+    const keton = ModelEngine(model: 'keton', version: '0.4');
+    final steak = _dish('Steak');
+    final menu = _menuOf([steak]);
+
+    late FakeMenuRepository repository;
+    late FakeMenuClassifier classifier;
+    late FakeSettingsStore settings;
+    late FakeVisitHistoryStore history;
+    late FakeMenuStoreClient store;
+    late FakeMenuQuestionAnswerer answerer;
+
+    /// A controller over this group's fakes, with every optional
+    /// collaborator wired, as the app builds one per venue route.
+    MenuController newController() => MenuController(
+      repository,
+      classifier,
+      settings,
+      FakeNotesStore(),
+      CarbBudgetController(),
+      answerer,
+      history,
+      store,
+    );
+
+    /// A Keton analysis of [of] as a cache would hold it: under the
+    /// default settings, at the current schema version, unless told
+    /// otherwise.
+    MenuAnalysed ketonAnalysis(
+      Menu of, {
+      AnalysisOptionsSnapshot? options,
+      int schemaVersion = MenuResponseParser.schemaVersion,
+      DateTime? analysedAt,
+    }) => MenuAnalysed(
+      dishes: [
+        for (final dish in of.allDishes)
+          _verdictFor(dish, DishVerdict.orderAsIs),
+      ],
+      unclassified: const <String>[],
+      engine: keton,
+      analysedAt: analysedAt ?? DateTime.utc(2026),
+      options:
+          options ??
+          ClassificationOptions.fromSettings(const AppSettings()).snapshot,
+      schemaVersion: schemaVersion,
+    );
+
+    setUp(() {
+      repository = FakeMenuRepository()..stub(_ref, MenuFetched(menu: menu));
+      classifier = FakeMenuClassifier();
+      settings = FakeSettingsStore();
+      history = FakeVisitHistoryStore(FakeClock(DateTime.utc(2026, 3)));
+      store = FakeMenuStoreClient();
+      answerer = FakeMenuQuestionAnswerer();
+    });
+
+    group('reuse from the cache', () {
+      test('a cached Keton analysis of the same dishes under the same '
+          'options, consent and schema version is reused', () async {
+        // Arrange
+        final cached = ketonAnalysis(menu);
+        repository.seedCache(CachedMenu(menu: menu, analysis: cached));
+        final controller = newController();
+
+        // Act
+        await controller.open(_ref);
+
+        // Assert
+        expect(classifier.calls, isEmpty);
+        expect(controller.analysis, equals(cached));
+      });
+
+      test('a cached Keton analysis of other dishes is re-analysed', () async {
+        // Arrange
+        final older = _menuOf([_dish('Pasta', id: 'old')]);
+        repository.seedCache(
+          CachedMenu(menu: older, analysis: ketonAnalysis(older)),
+        );
+
+        // Act
+        await newController().open(_ref);
+
+        // Assert
+        expect(classifier.calls, hasLength(1));
+      });
+
+      test(
+        'a cached Keton analysis under other options is re-analysed',
+        () async {
+          // Arrange
+          repository.seedCache(
+            CachedMenu(
+              menu: menu,
+              analysis: ketonAnalysis(
+                menu,
+                options: const AnalysisOptionsSnapshot(netCarbLimitGrams: 9),
+              ),
+            ),
+          );
+
+          // Act
+          await newController().open(_ref);
+
+          // Assert
+          expect(classifier.calls, hasLength(1));
+        },
+      );
+
+      test('a cached Keton analysis is not reused once consent is '
+          'withdrawn', () async {
+        // Arrange
+        repository.seedCache(
+          CachedMenu(menu: menu, analysis: ketonAnalysis(menu)),
+        );
+        await settings.write(const AppSettings(estimationConsentGiven: false));
+
+        // Act
+        await newController().open(_ref);
+
+        // Assert
+        expect(classifier.calls, hasLength(1));
+      });
+
+      test('a cached Keton analysis from an older schema version is '
+          're-analysed', () async {
+        // Arrange
+        repository.seedCache(
+          CachedMenu(
+            menu: menu,
+            analysis: ketonAnalysis(
+              menu,
+              schemaVersion: MenuResponseParser.schemaVersion - 1,
+            ),
+          ),
+        );
+
+        // Act
+        await newController().open(_ref);
+
+        // Assert
+        expect(classifier.calls, hasLength(1));
+      });
+    });
+
+    group('the shared menu store', () {
+      test('a known venue whose Keton analysis was made in this open is '
+          'uploaded with it', () async {
+        // Arrange
+        history.seed(
+          VisitEntry(
+            ref: _ref,
+            firstOpenedAt: DateTime.utc(2025),
+            lastOpenedAt: DateTime.utc(2026, 2),
+            openCount: 1,
+          ),
+        );
+        classifier.derivedEngine = keton;
+        final controller = newController();
+
+        // Act
+        await controller.open(_ref);
+        await controller.lastUpload;
+
+        // Assert
+        expect(classifier.calls, hasLength(1));
+        expect(store.uploads.single.analysis, controller.analysis);
+        expect(store.uploads.single.analysis!.engine, keton);
+      });
+
+      test('a known venue reusing a Keton analysis newer than its last '
+          'visit is uploaded with it', () async {
+        // Arrange
+        history.seed(
+          VisitEntry(
+            ref: _ref,
+            firstOpenedAt: DateTime.utc(2025),
+            lastOpenedAt: DateTime.utc(2026),
+            openCount: 1,
+          ),
+        );
+        repository.seedCache(
+          CachedMenu(
+            menu: menu,
+            analysis: ketonAnalysis(menu, analysedAt: DateTime.utc(2026, 2)),
+          ),
+        );
+        final controller = newController();
+
+        // Act
+        await controller.open(_ref);
+        await controller.lastUpload;
+
+        // Assert
+        expect(classifier.calls, isEmpty);
+        expect(store.uploads.single.analysis, controller.analysis);
+      });
+
+      test('a rename re-uploads the Keton analysis with the menu', () async {
+        // Arrange
+        const scanRef = VenueRef(source: MenuSource.scan, platformId: 'abc');
+        final scanMenu = Menu(
+          venueRef: scanRef,
+          currency: 'ILS',
+          fetchedAt: DateTime.utc(2026),
+          categories: <MenuCategory>[
+            MenuCategory(id: 'c1', name: 'Mains', dishes: [steak]),
+          ],
+        );
+        repository.stub(scanRef, MenuFetched(menu: scanMenu));
+        classifier.derivedEngine = keton;
+        final controller = newController();
+        await controller.open(scanRef);
+        await controller.lastUpload;
+
+        // Act
+        await controller.renameVisit(name: 'Café Noam', city: 'Haifa');
+        await controller.lastUpload;
+
+        // Assert
+        expect(store.uploads.last.venueName, 'Café Noam');
+        expect(store.uploads.last.analysis, controller.analysis);
+        expect(store.uploads.last.analysis!.engine, keton);
+      });
+    });
+
+    group('questions and the carb budget', () {
+      test('isQuestionAvailable is false for a Keton analysis, with an '
+          'answerer wired', () async {
+        // Arrange
+        classifier.derivedEngine = keton;
+        final controller = newController();
+
+        // Act
+        await controller.open(_ref);
+
+        // Assert
+        expect(controller.analysis, isA<MenuAnalysed>());
+        expect(controller.isQuestionAvailable, isFalse);
+      });
+
+      test('askQuestion does nothing for a Keton analysis', () async {
+        // Arrange
+        classifier.derivedEngine = keton;
+        final controller = newController();
+        await controller.open(_ref);
+        answerer.enqueueAnswer('Never sent.');
+        var notified = 0;
+        controller.addListener(() => notified++);
+
+        // Act
+        await controller.askQuestion('Is the steak keto?');
+
+        // Assert
+        expect(answerer.calls, isEmpty);
+        expect(controller.questionState, QuestionState.idle);
+        expect(notified, 0);
+      });
+
+      test('isBudgetAvailable is false for a Keton analysis', () async {
+        // Arrange
+        classifier.derivedEngine = keton;
+        final controller = newController();
+
+        // Act
+        await controller.open(_ref);
+
+        // Assert
+        expect(controller.analysis, isA<MenuAnalysed>());
+        expect(controller.isBudgetAvailable, isFalse);
+      });
+    });
+  });
 }
 
 /// A [MenuQuestionAnswerer] that blocks until a gate completes, then returns

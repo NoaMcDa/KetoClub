@@ -1254,6 +1254,30 @@ void main() {
     });
   });
 
+  group('AnalysisEngine predicates (issue #518)', () {
+    const llm = LlmEngine(model: 'gemini');
+    const rules = RulesEngine(reason: MenuAnalysisFailureReason.offline);
+    const keton = ModelEngine(model: 'keton', version: '0.4');
+
+    test('countsAsAnalysis: an LLM and a Keton result count, rules not', () {
+      expect(llm.countsAsAnalysis, isTrue);
+      expect(rules.countsAsAnalysis, isFalse);
+      expect(keton.countsAsAnalysis, isTrue);
+    });
+
+    test('answersQuestions: only an LLM result is offered questions', () {
+      expect(llm.answersQuestions, isTrue);
+      expect(rules.answersQuestions, isFalse);
+      expect(keton.answersQuestions, isFalse);
+    });
+
+    test('estimatesNetCarbs: only an LLM result carries estimates', () {
+      expect(llm.estimatesNetCarbs, isTrue);
+      expect(rules.estimatesNetCarbs, isFalse);
+      expect(keton.estimatesNetCarbs, isFalse);
+    });
+  });
+
   group('AnalysedDish Keton fields (issue #514)', () {
     // The same string is pinned in backend/tests/test_keto_models.py: Dart
     // and Python must write these bytes for this dish.
