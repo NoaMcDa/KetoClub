@@ -1854,6 +1854,16 @@ should not reach a log or a widget, even with no bearer token left to leak.
     Since D25 the dish text of a backend-served analysis is also sent to
     KetoClub's server from a phone, which forwards it to Google exactly as it
     does for web; the phone's own key reaches Google only as the fallback.
+    Since #527 the server may instead answer a text menu itself: with
+    `CLASSIFIER_ENGINE=keton` and a bundle loaded, the dish text of a text
+    menu stays on KetoClub's server and is analysed there by Keton, the
+    trained dish classifier, with no request to Google; with Keton off (the
+    default) the server forwards it to Gemini as above. Scanned pages and the
+    questions a user types about a menu still go to Gemini on every server.
+    A Keton server may also keep its predictions to measure the classifier
+    (the prediction log, #535): the dish input, Keton's output, the bundle
+    version, the menu source and a time, with no install id and nothing that
+    identifies a user.
   - Menu pages, when the user scans one (D15): the photographs or PDF go to
     Google Gemini as `inline_data` parts, the same two routes as dish text —
     straight from a phone with the user's key (D17), or on web through the
@@ -1886,7 +1896,8 @@ should not reach a log or a widget, even with no bearer token left to leak.
   fresh install: `AppSettings.estimationConsentGiven` defaults to `true`.
   A one-off `ConsentDisclosureBanner` shown on Explore states in plain
   language what leaves the device — dish text to KetoClub's server, which
-  forwards it to Google's Gemini API, and nothing else about the user —
+  analyses it itself or forwards it to Google's Gemini API, scanned pages and
+  typed questions to Gemini, and nothing else about the user —
   and offers two buttons: **OK** acknowledges without changing consent;
   **Turn off** sets consent to `false`. Either button persists
   `AppSettings.disclosureSeen: true`, so the banner never appears twice
@@ -1905,6 +1916,18 @@ should not reach a log or a widget, even with no bearer token left to leak.
   `scanScreenDisclosureDirectViaBackend`, selected by
   `AppDependencies.backendConfigured`, issue #330); on web it goes through
   KetoClub's server as above. The banner and Settings disclosure say which.
+  The two backend wordings (`settingsConsentBody`,
+  `settingsConsentBodyDirectViaBackend` and the banner's
+  `consentDisclosureBody`, `consentDisclosureBodyDirectViaBackend`; issue
+  #530) are one text that is true whichever engine the server runs, because
+  the app cannot know: nothing under `lib/` reads `GET /v1/health` to choose
+  copy. They say that a text menu's dish names, descriptions and option
+  labels go to KetoClub's server, which analyses them itself (Keton) or,
+  depending on how it is set up, forwards them to Google's Gemini API; that
+  scanned pages are read and typed questions answered by Gemini; and that
+  the server may keep dish text and its verdicts, with nothing that
+  identifies the user, to measure and improve its classifier (#535). The
+  copy does not name Keton.
 - **The model's output is data.** It is parsed by rules and rendered as text. No
   field is ever executed, used as a URL, or used to choose code paths beyond the
   three-valued verdict.
