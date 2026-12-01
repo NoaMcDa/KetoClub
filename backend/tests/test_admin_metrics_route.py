@@ -1,0 +1,276 @@
+"""Tests for ``GET /v1/admin/metrics`` (#539).
+
+Keton runs over the fake runtime of ``test_classify_keton``, put in
+``app.state.keton`` once the app has started; Gemini and Wolt are respx
+routes. Nothing leaves the sandbox.
+"""
+
+import json
+from collections.abc import Iterator
+from pathlib import Path
+from typing import Any, cast
+
+import httpx
+import pytest
+import respx
+from fastapi.testclient import TestClient
+
+from app.config import Settings
+from app.model.runtime_state import NO_BUNDLE, ModelReady
+from app.services.metrics import FALLBACK_CAUSES
+from tests.analysis_support import (
+    GEMINI_URL,
+    HEADERS,
+    INSTALL_ID,
+    all_green_reply,
+    client,
+    gemini_answer,
+    golden_entry,
+    keton_settings,
+    settings,
+)
+from tests.test_classify_keton import FakeRuntime
+
+_TOKEN = "an-operator-token-only-the-operator-knows"
+_AUTH = {"Authorization": f"Bearer {_TOKEN}"}
+_OPTIONS = {"netCarbLimitGrams": 6, "dietaryConstraints": []}
+_DISHES = ("Steak with fries", "Pasta carbonara")
+_WOLT_URL = (
+    "https://consumer-api.wolt.com/consumer-api/consumer-assortment/v1/venues/slug/"
+    "hamosad/assortment"
+)
+
+
+@pytest.fixture
+def upstream() -> Iterator[respx.MockRouter]:
+    with respx.mock(assert_all_called=False) as router:
+        yield router
+
+
+def _menu(source: str = "wolt", *, venue: str = "venue-secret-42") -> dict[str, Any]:
+    return {
+        "venueRef": {"source": source, "platformId": venue},
+        "currency": "ILS",
+        "fetchedAt": "2026-12-01T12:00:00.000Z",
+        "categories": [
+            {
+                "id": "c1",
+                "name": "Mains",
+                "dishes": [
+                    {"id": f"d{i}", "name": name, "price": 50, "options": []}
+                    for i, name in enumerate(_DISHES)
+                ],
+            }
+        ],
+    }
+
+
+def _classify(test_client: TestClient, menu: dict[str, Any]) -> httpx.Response:
+    return test_client.post(
+        "/v1/classify",
+        content=json.dumps({"menu": menu, "options": _OPTIONS}).encode(),
+        headers={"Content-Type": "application/json", **HEADERS},
+    )
+
+
+def _metrics(test_client: TestClient) -> dict[str, Any]:
+    response = test_client.get("/v1/admin/metrics", headers=_AUTH)
+    assert response.status_code == 200
+    body: dict[str, Any] = response.json()
+    return body
+
+
+def _fake_keton(test_client: TestClient, runtime: FakeRuntime) -> None:
+    app_state = test_client.app.state  # type: ignore[attr-defined]
+    app_state.keton = ModelReady(cast(Any, runtime))
+
+
+def _keton_app(**overrides: object) -> Settings:
+    """Keton on (the fake runtime is put in after startup) with a token."""
+    return settings(CLASSIFIER_ENGINE="keton", ADMIN_TOKEN=_TOKEN, **overrides)
+
+
+def _fallbacks(body: dict[str, Any]) -> dict[str, int]:
+    found = body["metrics"]["keton"]["fallbacks"]
+    return {cause: n for cause, n in found.items() if n}
+
+
+# --- the guard --------------------------------------------------------------
+
+
+@pytest.mark.parametrize("token", ["", "   "])
+def test_no_admin_token_is_503_whatever_is_sent(token: str) -> None:
+    with client(settings(ADMIN_TOKEN=token)) as test_client:
+        bare = test_client.get("/v1/admin/metrics")
+        guessed = test_client.get(
+            "/v1/admin/metrics", headers={"Authorization": "Bearer "}
+        )
+
+    for response in (bare, guessed):
+        assert response.status_code == 503
+        assert response.json() == {"reason": "notConfigured", "status_code": 503}
+
+
+@pytest.mark.parametrize(
+    "headers",
+    [
+        {},
+        {"Authorization": ""},
+        {"Authorization": "Bearer"},
+        {"Authorization": "Bearer "},
+        {"Authorization": "Bearer wrong-token"},
+        {"Authorization": f"Bearer {_TOKEN}x"},
+        {"Authorization": f"Basic {_TOKEN}"},
+        {"Authorization": _TOKEN},
+        {"Authorization": "Bearer töken".encode()},
+        {"X-KetoClub-Install-Id": INSTALL_ID},
+    ],
+)
+def test_a_missing_or_wrong_token_is_401(headers: dict[str, Any]) -> None:
+    with client(settings(ADMIN_TOKEN=_TOKEN)) as test_client:
+        response = test_client.get("/v1/admin/metrics", headers=headers)
+
+    assert response.status_code == 401
+    assert response.json() == {"reason": "unauthorized", "status_code": 401}
+
+
+def test_the_right_token_is_200_with_the_snapshot() -> None:
+    with client(settings(ADMIN_TOKEN=_TOKEN)) as test_client:
+        response = test_client.get(
+            "/v1/admin/metrics", headers={"Authorization": f"bearer {_TOKEN}"}
+        )
+
+    assert response.status_code == 200
+    assert response.headers["Cache-Control"] == "no-store"
+    body = response.json()
+    assert set(body) == {"started_at", "bundle_version", "metrics"}
+    assert body["started_at"].endswith("+00:00")
+    assert body["bundle_version"] is None
+    assert set(body["metrics"]) == {
+        "menus",
+        "dishes",
+        "unclassified",
+        "rules_reasons",
+        "keton",
+    }
+
+
+def test_the_bundle_version_is_the_loaded_bundles(keton_bundle: Path) -> None:
+    with client(keton_settings(keton_bundle, ADMIN_TOKEN=_TOKEN)) as test_client:
+        body = _metrics(test_client)
+
+    assert body["bundle_version"] == "0.4"
+
+
+# --- the numbers ------------------------------------------------------------
+
+
+def test_a_keton_answer_and_a_cache_hit_are_counted(upstream: respx.MockRouter) -> None:
+    google = upstream.route(host="generativelanguage.googleapis.com").respond(500)
+    with client(_keton_app()) as test_client:
+        _fake_keton(test_client, FakeRuntime())
+        first = _classify(test_client, _menu())
+        second = _classify(test_client, _menu())
+        body = _metrics(test_client)
+
+    assert first.headers["X-KetoClub-Cache"] == "miss"
+    assert second.headers["X-KetoClub-Cache"] == "hit"
+    assert not google.called
+    m = body["metrics"]
+    assert m["menus"]["keton"]["wolt"] == 1
+    assert m["menus"]["cache_hit"]["wolt"] == 1
+    assert sum(sum(row.values()) for row in m["menus"].values()) == 2
+    # Two dishes per answer: Steak (modifiable), Pasta (nonKeto).
+    assert m["dishes"]["keton"] == {"orderAsIs": 0, "modifiable": 2, "nonKeto": 2}
+    assert m["keton"]["dishes"] == 2
+    assert m["keton"]["unsure"] == 0
+    assert m["keton"]["inference_seconds"]["count"] == 1
+    assert _fallbacks(body) == {}
+    _assert_nothing_personal(body)
+
+
+def test_each_fallback_from_keton_is_counted(upstream: respx.MockRouter) -> None:
+    upstream.route(host="generativelanguage.googleapis.com").respond(500)
+    with client(_keton_app()) as test_client:
+        _fake_keton(test_client, FakeRuntime())
+        _classify(test_client, _menu("tenbis"))  # source_not_listed
+        test_client.app.state.keton = NO_BUNDLE  # type: ignore[attr-defined]
+        _classify(test_client, _menu())  # no_bundle
+        _fake_keton(test_client, FakeRuntime(error=RuntimeError("ort fell over")))
+        _classify(test_client, _menu(venue="other-venue"))  # inference_error
+        body = _metrics(test_client)
+
+    assert _fallbacks(body) == {
+        "source_not_listed": 1,
+        "no_bundle": 1,
+        "inference_error": 1,
+    }
+    m = body["metrics"]
+    assert m["menus"]["rules"]["tenbis"] == 1
+    assert m["menus"]["rules"]["wolt"] == 2
+    assert m["rules_reasons"]["notConfigured"] == 2
+    assert m["rules_reasons"]["badResponse"] == 1
+    assert sum(m["dishes"]["rules"].values()) == 6
+    _assert_nothing_personal(body)
+
+
+def test_an_empty_keton_bucket_on_a_menu_fetch_is_a_rate_limited_fallback(
+    upstream: respx.MockRouter,
+) -> None:
+    upstream.route(host="generativelanguage.googleapis.com").respond(500)
+    raw = golden_entry("wolt_menu.json", "synthetic_options_and_labels")["raw"]
+    upstream.get(_WOLT_URL).respond(200, json=raw)
+    with client(_keton_app(KETON_RATE_LIMIT_PER_MINUTE=0)) as test_client:
+        _fake_keton(test_client, FakeRuntime())
+        response = test_client.get(
+            "/v1/venue-menus/wolt/hamosad",
+            params={"classify": "true"},
+            headers=HEADERS,
+        )
+        body = _metrics(test_client)
+
+    assert response.json()["analysis"]["engine"]["reason"] == "rateLimited"
+    assert _fallbacks(body) == {"rate_limited": 1}
+    assert body["metrics"]["rules_reasons"]["rateLimited"] == 1
+    assert "hamosad" not in json.dumps(body)
+
+
+def test_with_keton_off_a_gemini_answer_is_counted_as_llm(
+    upstream: respx.MockRouter,
+) -> None:
+    from app.keto.models import Menu
+
+    reply = all_green_reply(Menu.model_validate(_menu()))
+    upstream.post(GEMINI_URL).respond(200, json=gemini_answer(reply))
+    with client(settings(ADMIN_TOKEN=_TOKEN)) as test_client:
+        response = _classify(test_client, _menu())
+        body = _metrics(test_client)
+
+    assert response.json()["analysis"]["engine"]["kind"] == "llm"
+    m = body["metrics"]
+    assert m["menus"]["llm"]["wolt"] == 1
+    assert m["dishes"]["llm"] == {"orderAsIs": 2, "modifiable": 0, "nonKeto": 0}
+    assert m["keton"]["dishes"] == 0
+    assert m["keton"]["inference_seconds"]["count"] == 0
+    assert m["keton"]["fallbacks"] == dict.fromkeys(FALLBACK_CAUSES, 0)
+    _assert_nothing_personal(body)
+
+
+def test_the_counters_belong_to_the_process_and_start_at_zero() -> None:
+    with client(settings(ADMIN_TOKEN=_TOKEN)) as test_client:
+        first = _metrics(test_client)
+    with client(settings(ADMIN_TOKEN=_TOKEN)) as test_client:
+        second = _metrics(test_client)
+
+    assert first["metrics"] == second["metrics"]
+    assert first["started_at"] <= second["started_at"]
+
+
+def _assert_nothing_personal(body: dict[str, Any]) -> None:
+    text = json.dumps(body)
+    assert INSTALL_ID not in text
+    assert "venue-secret-42" not in text
+    for name in _DISHES:
+        assert name not in text
+        for word in name.split():
+            assert word not in text
