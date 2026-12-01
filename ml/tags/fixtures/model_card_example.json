@@ -1,0 +1,261 @@
+{
+ "schema": 1,
+ "name": "keton",
+ "version": "0.4",
+ "mode": "restaurant",
+ "label_set": "v2",
+ "precision": "fp32",
+ "base_model": "jhu-clsp/mmBERT-small",
+ "inputs": [
+  {
+   "name": "input_ids",
+   "dtype": "int64",
+   "shape": [
+    "batch",
+    "sequence"
+   ]
+  },
+  {
+   "name": "attention_mask",
+   "dtype": "int64",
+   "shape": [
+    "batch",
+    "sequence"
+   ]
+  }
+ ],
+ "outputs": [
+  {
+   "name": "colour",
+   "activation": "softmax",
+   "labels": [
+    "orderAsIs",
+    "modifiable",
+    "nonKeto",
+    "notADish"
+   ]
+  },
+  {
+   "name": "rule",
+   "activation": "softmax",
+   "labels": [
+    "G1",
+    "G2",
+    "G3",
+    "Y1",
+    "Y2",
+    "Y3",
+    "Y4",
+    "Y5",
+    "Y6",
+    "R1",
+    "R2",
+    "R3",
+    "R4",
+    "R5",
+    "R6",
+    "N1"
+   ]
+  },
+  {
+   "name": "type",
+   "activation": "softmax",
+   "labels": [
+    "dish",
+    "dip",
+    "drink",
+    "deal",
+    "not_a_dish"
+   ]
+  },
+  {
+   "name": "facts",
+   "activation": "sigmoid",
+   "labels": [
+    "keto_core",
+    "carb_body",
+    "coated",
+    "sweet_or_starch_cooked_in",
+    "in_bread",
+    "fixed_carb_side",
+    "carb_choice",
+    "carb_base_or_topping",
+    "sweet_sauce_separable",
+    "adjustable_drink",
+    "keto_option_exists",
+    "missing_info"
+   ]
+  },
+  {
+   "name": "flags",
+   "activation": "sigmoid",
+   "labels": [
+    "check_binder",
+    "check_coating",
+    "check_sugar_or_starch",
+    "small_portion",
+    "gray_keto"
+   ]
+  }
+ ],
+ "temperature": 1.7321,
+ "thresholds": {
+  "keto_core": 0.45,
+  "carb_body": 0.5,
+  "coated": 0.4,
+  "sweet_or_starch_cooked_in": 0.35,
+  "in_bread": 0.55,
+  "fixed_carb_side": 0.5,
+  "carb_choice": 0.45,
+  "carb_base_or_topping": 0.5,
+  "sweet_sauce_separable": 0.3,
+  "adjustable_drink": 0.6,
+  "keto_option_exists": 0.25,
+  "missing_info": 0.2,
+  "check_binder": 0.35,
+  "check_coating": 0.3,
+  "check_sugar_or_starch": 0.4,
+  "small_portion": 0.25,
+  "gray_keto": 0.3
+ },
+ "green_threshold": 0.81,
+ "max_length": 1024,
+ "pooling": "mean",
+ "text_format_version": "1",
+ "tokenizer": {
+  "file": "tokenizer.json",
+  "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+  "pad_token": "<pad>",
+  "pad_token_id": 0,
+  "padding_side": "right",
+  "truncation_side": "right"
+ },
+ "training": {
+  "run": "tags_v2_tags_rX/seed_1234",
+  "data_file": "train_data_example.jsonl",
+  "data_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+  "dev_rows": 2612,
+  "mix_strip": true,
+  "best_epoch": 6
+ },
+ "dev_metrics": {
+  "n": 2612,
+  "accuracy": 0.9204,
+  "macro_f1": 0.9054,
+  "f1_orderAsIs": 0.9206,
+  "f1_modifiable": 0.8974,
+  "f1_nonKeto": 0.9442,
+  "f1_notADish": 0.8595,
+  "recall_orderAsIs": 0.9132,
+  "recall_modifiable": 0.8939,
+  "recall_nonKeto": 0.9483,
+  "recall_notADish": 0.8739,
+  "precision_orderAsIs": 0.9281,
+  "precision_modifiable": 0.9009,
+  "precision_nonKeto": 0.9402,
+  "precision_notADish": 0.8455,
+  "green_verdicts": 431,
+  "green_correct": 400,
+  "green_precision": 0.9281,
+  "red_called_green": 4,
+  "yellow_called_green": 25,
+  "confusion": [
+   [
+    400,
+    30,
+    5,
+    3
+   ],
+   [
+    25,
+    800,
+    60,
+    10
+   ],
+   [
+    4,
+    50,
+    1100,
+    6
+   ],
+   [
+    2,
+    8,
+    5,
+    104
+   ]
+  ],
+  "ece_raw": 0.0412,
+  "ece_calibrated": 0.0118,
+  "green_after_threshold": {
+   "green_verdicts": 352,
+   "green_correct": 339,
+   "green_precision": 0.9631,
+   "red_called_green": 1,
+   "removed_share_of_green": 0.1833,
+   "green_recall": 0.774
+  }
+ },
+ "onnx": {
+  "file": "model.onnx",
+  "sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+  "bytes": 563000000,
+  "opset": 17,
+  "exporter": "torch.onnx.export (TorchScript)",
+  "attention": "eager"
+ },
+ "parity": {
+  "dishes": 512,
+  "tolerance": 0.001,
+  "batch_1": {
+   "max_abs_diff": {
+    "colour": 2.1e-05,
+    "rule": 3.4e-05,
+    "type": 1.9e-05,
+    "facts": 4e-05,
+    "flags": 2.7e-05
+   },
+   "decision_changes": {
+    "colour": 0,
+    "rule": 0,
+    "type": 0,
+    "facts": 0,
+    "flags": 0
+   },
+   "passed": true
+  },
+  "batch_8": {
+   "max_abs_diff": {
+    "colour": 2.1e-05,
+    "rule": 3.4e-05,
+    "type": 1.9e-05,
+    "facts": 4e-05,
+    "flags": 2.7e-05
+   },
+   "decision_changes": {
+    "colour": 0,
+    "rule": 0,
+    "type": 0,
+    "facts": 0,
+    "flags": 0
+   },
+   "passed": true
+  },
+  "seed": 515,
+  "tokenizer": {
+   "texts": 513,
+   "mismatches": 0,
+   "long_text_tokens": 1100,
+   "long_text_truncated_to": 1024,
+   "passed": true
+  }
+ },
+ "libraries": {
+  "torch": "2.6.0",
+  "transformers": "4.57.6",
+  "tokenizers": "0.22.2",
+  "onnx": "0.0.0-example",
+  "onnxruntime": "0.0.0-example",
+  "numpy": "2.5.4"
+ }
+}
