@@ -209,5 +209,37 @@ void main() {
             'question icon must not appear when analysis used the rule engine',
       );
     });
+
+    testWidgets('question action is absent after a Keton analysis, since a '
+        'question goes to Gemini (issue #531)', (tester) async {
+      // Setup: the same menu, analysed by Keton, with an answer scripted
+      // so that a question sent by mistake would show.
+      final fixture = _buildFixture();
+      final fakes = FakeAppDependencies();
+      fakes.repository.stub(_ref, MenuFetched(menu: fixture.menu));
+      fakes.classifier.respondWith(
+        MenuAnalysed(
+          dishes: fixture.analysis.dishes,
+          unclassified: const <String>[],
+          engine: const ModelEngine(model: 'keton', version: '0.4'),
+          analysedAt: DateTime.utc(2026),
+        ),
+      );
+      fakes.questionAnswerer.enqueueAnswer('Never sent.');
+      await pumpApp(tester, fakes);
+
+      // Act: open the menu.
+      await enterText(tester, _woltUrl);
+      await tapAndSettle(tester, find.byTooltip(_en.venueSearchOpenLink));
+
+      // Assert: the menu is shown with Keton's chip, and the app bar has
+      // no "ask about this menu" action.
+      expect(find.text(fixture.steak.name), findsOneWidget);
+      expect(find.text('Keton'), findsOneWidget);
+      expect(find.byIcon(Icons.question_answer), findsNothing);
+      expect(find.byTooltip(_en.actionAskAboutMenu), findsNothing);
+      expect(find.byType(MenuQuestionSheet), findsNothing);
+      expect(fakes.questionAnswerer.calls, isEmpty);
+    });
   });
 }

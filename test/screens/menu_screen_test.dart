@@ -61,6 +61,7 @@ import '../fakes/fake_clock.dart';
 import '../fakes/fake_connectivity.dart';
 import '../fakes/fake_external_link_opener.dart';
 import '../fakes/fake_menu_classifier.dart';
+import '../fakes/fake_menu_question_answerer.dart';
 import '../fakes/fake_menu_repository.dart';
 import '../fakes/fake_menu_sharer.dart';
 import '../fakes/fake_notes_store.dart';
@@ -122,13 +123,14 @@ MenuController _controllerFor({
   FakeNotesStore? notes,
   CarbBudgetController? carbBudget,
   VisitHistoryStore history = const NoVisitHistoryStore(),
+  FakeMenuQuestionAnswerer? answerer,
 }) => MenuController(
   repository,
   classifier ?? FakeMenuClassifier(),
   settings ?? FakeSettingsStore(),
   notes ?? FakeNotesStore(),
   carbBudget ?? CarbBudgetController(),
-  null,
+  answerer,
   history,
 );
 
@@ -4065,6 +4067,61 @@ void main() {
         },
       );
     });
+  });
+
+  // Issue #531: a question is answered by Gemini, so the "ask about this
+  // menu" action is offered only for a result whose engine answers
+  // questions: the LLM's, never Keton's or the rules'.
+  group('the ask-about-this-menu action (issue #531)', () {
+    for (final (name, engine, offered) in <(String, AnalysisEngine, bool)>[
+      ('a Keton', const ModelEngine(model: 'keton', version: '0.4'), false),
+      ('an LLM', const LlmEngine(model: 'served-model'), true),
+      (
+        'a rules',
+        const RulesEngine(reason: MenuAnalysisFailureReason.offline),
+        false,
+      ),
+    ]) {
+      testWidgets('the app bar ${offered ? 'has' : 'has no'} the '
+          'actionAskAboutMenu button for $name result, with an answerer '
+          'wired', (tester) async {
+        // Arrange
+        final green = _dish('Steak', id: 'green');
+        final repository = FakeMenuRepository()
+          ..stub(_ref, MenuFetched(menu: _menuOf([green])));
+        final classifier = FakeMenuClassifier()
+          ..respondWith(
+            MenuAnalysed(
+              dishes: [_verdictFor(green, DishVerdict.orderAsIs)],
+              unclassified: const <String>[],
+              engine: engine,
+              analysedAt: DateTime.utc(2026),
+            ),
+          );
+        final answerer = FakeMenuQuestionAnswerer();
+        final controller = _controllerFor(
+          repository: repository,
+          classifier: classifier,
+          answerer: answerer,
+        );
+
+        // Act
+        await _pump(tester, controller);
+        await tester.pumpAndSettle();
+
+        // Assert
+        expect(find.text(green.name), findsOneWidget);
+        expect(
+          find.byTooltip(_en.actionAskAboutMenu),
+          offered ? findsOneWidget : findsNothing,
+        );
+        expect(
+          find.byIcon(Icons.question_answer),
+          offered ? findsOneWidget : findsNothing,
+        );
+        expect(answerer.calls, isEmpty);
+      });
+    }
   });
 
   group('keyboard navigation (issue #264)', () {
