@@ -318,7 +318,12 @@ def test_absent_optional_keys_read_as_their_defaults() -> None:
 
 
 def test_option_required_and_paid_round_trip() -> None:
-    raw = {"name": "Side", "values": ["A", "B"], "required": True, "paid": [True, False]}
+    raw = {
+        "name": "Side",
+        "values": ["A", "B"],
+        "required": True,
+        "paid": [True, False],
+    }
     option = DishOption.model_validate(raw)
     assert (option.required, option.paid) == (True, [True, False])
     assert to_json(option) == raw
