@@ -41,6 +41,7 @@ from app.model.runtime_state import (
 )
 from app.models import Base
 from app.routers import (
+    admin,
     chat,
     classify,
     discovery,
@@ -56,6 +57,7 @@ from app.routers import (
     website_menu,
 )
 from app.services.cache_purge import PURGE_INTERVAL_SECONDS, purge_expired
+from app.services.metrics import Metrics
 from app.services.places import redact_geocoder_queries
 from app.services.prediction_log import prediction_log_for
 from app.services.rate_limit import RateLimiter
@@ -225,6 +227,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         per_minute=resolved_settings.PLACE_SEARCH_RATE_LIMIT_PER_MINUTE,
         per_day=_DISCOVERY_NO_DAILY_CAP,
     )
+    # The classification counters (#539): in memory, labelled only with
+    # closed-set names, reset whenever the process restarts; read through
+    # GET /v1/admin/metrics.
+    app.state.metrics = Metrics()
     # Photon's URL carries the typed street; httpx's request line must not.
     redact_geocoder_queries(resolved_settings.GEOCODER_BASE_URL)
     app.state.robots_cache = {}
@@ -270,6 +276,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(text_menu.router, prefix="/v1")
     app.include_router(scan.router, prefix="/v1")
     app.include_router(website_menu.router, prefix="/v1")
+    # Operator-only (#539): 503 until ADMIN_TOKEN is set, then a bearer token.
+    app.include_router(admin.router, prefix="/v1")
     # The place search (#449) is opt-out too: disabled, it is a plain 404.
     if resolved_settings.PLACE_SEARCH_ENABLED:
         app.include_router(places.router, prefix="/v1")
