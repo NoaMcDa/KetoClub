@@ -59,6 +59,12 @@ implicit_reexport = false
 warn_return_any = true
 warn_unused_configs = true
 
+# onnxruntime ships no type information; only app/model/runtime.py imports
+# it, inside the loader, and types what it calls with Protocols (#522).
+[[tool.mypy.overrides]]
+module = ["onnxruntime"]
+ignore_missing_imports = true
+
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 testpaths = ["tests"]
