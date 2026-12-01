@@ -1,6 +1,8 @@
 """Tests for ``GET /v1/health``."""
 
+import json
 import logging
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -8,6 +10,7 @@ from fastapi.testclient import TestClient
 from app import __version__
 from app.config import Settings
 from app.main import create_app
+from tests.keton_bundle import build_bundle, example_card
 
 
 def test_health_reports_ok_with_no_key_configured(client: TestClient) -> None:
@@ -18,6 +21,8 @@ def test_health_reports_ok_with_no_key_configured(client: TestClient) -> None:
         "status": "ok",
         "version": __version__,
         "llm_configured": False,
+        "model_configured": False,
+        "model_version": None,
     }
 
 
@@ -29,6 +34,45 @@ def test_health_reports_llm_configured_when_key_set() -> None:
         response = client.get("/v1/health")
 
     assert response.json()["llm_configured"] is True
+
+
+@pytest.fixture(scope="module")
+def bundle(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """One stand-in Keton bundle (#522) for the module."""
+    return build_bundle(tmp_path_factory.mktemp("keton") / "bundle")
+
+
+def _health(**overrides: object) -> dict[str, object]:
+    app = create_app(
+        settings=Settings(DATABASE_URL="sqlite:///:memory:", **overrides)  # type: ignore[arg-type]
+    )
+    with TestClient(app) as client:
+        body: dict[str, object] = client.get("/v1/health").json()
+    return body
+
+
+def test_health_reports_keton_with_the_setting_and_a_bundle(bundle: Path) -> None:
+    body = _health(CLASSIFIER_ENGINE="keton", MODEL_BUNDLE_PATH=str(bundle))
+
+    assert body["model_configured"] is True
+    assert body["model_version"] == example_card()["version"]
+    assert str(bundle) not in json.dumps(body)
+    assert "bundle" not in json.dumps(body)
+
+
+def test_health_reports_no_keton_with_the_setting_off(bundle: Path) -> None:
+    body = _health(CLASSIFIER_ENGINE="off", MODEL_BUNDLE_PATH=str(bundle))
+
+    assert body["model_configured"] is False
+    assert body["model_version"] is None
+
+
+def test_health_reports_no_keton_without_a_bundle(tmp_path: Path) -> None:
+    body = _health(CLASSIFIER_ENGINE="keton", MODEL_BUNDLE_PATH=str(tmp_path))
+
+    assert body["model_configured"] is False
+    assert body["model_version"] is None
+    assert str(tmp_path) not in json.dumps(body)
 
 
 def test_health_request_is_logged_without_leaking_secrets(

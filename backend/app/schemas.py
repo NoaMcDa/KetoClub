@@ -32,6 +32,12 @@ class HealthResponse(BaseModel):
     status: str
     version: str
     llm_configured: bool
+    model_configured: bool
+    """True only when ``CLASSIFIER_ENGINE`` is ``keton`` and a Keton bundle
+    is loaded (#527)."""
+    model_version: str | None
+    """The loaded Keton bundle's card version when ``model_configured``,
+    else ``None``. Never a path."""
 
 
 class ErrorResponse(BaseModel):

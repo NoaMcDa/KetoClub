@@ -4,10 +4,23 @@
 takes — ``POST /v1/classify``, ``GET /v1/venue-menus/...``,
 ``POST /v1/text-menu`` and, from #334, ``POST /v1/website-menu`` — and it
 mirrors the client's ``RoutingMenuClassifier`` (``lib/services/classifier/
-classifier_router.dart``) behind the shared analysis cache:
+classifier_router.dart``) behind the shared analysis cache.
+
+There are two orders, chosen by ``CLASSIFIER_ENGINE`` (#527):
+
+* ``keton``: the analysis cache, Keton, then the rule engine, in
+  :mod:`app.services.keton_classify`. No Gemini call, no Gemini fallback and
+  no step that reads the Gemini key; Keton spends its own bucket, never the
+  analysis bucket. A source Keton does not read yet (``wolt`` only until
+  #536) is the rule engine stamped ``notConfigured``, and so is every menu
+  when the bundle is missing or failed to load: a server set to ``keton``
+  never falls back to a paid Gemini call.
+* ``off`` (the default): the analysis cache, Gemini, then the rule engine,
+  exactly as before Keton:
 
 1. A menu with no dish has nothing to classify: ``None``, and nothing else
-   happens (no cache read, no bucket, no Gemini call).
+   happens (no cache read, no bucket, no Gemini call, no Keton run), under
+   either order.
 2. An analysis-cache hit (``app.services.analysis_cache``) answers for free:
    it spends no bucket, makes no Gemini call.
 3. No server key is a rules result stamped ``notConfigured``, with no
@@ -23,16 +36,19 @@ classifier_router.dart``) behind the shared analysis cache:
    upstream, ``badResponse``) and an unusable reply fall back to the ported
    heuristic stamped ``{"kind": "rules", "reason": <that reason>}``, exactly
    as ``RoutingMenuClassifier`` falls back. Only an ``llm`` analysis is
-   written to the analysis cache.
+   written to the analysis cache under this order (a Keton analysis is
+   written under its own key, whose ``model`` is ``keton-<version>``).
 
 Every analysis returned carries the request's options snapshot and
 ``schemaVersion`` 1 (``app.keto.parser.SCHEMA_VERSION``), so the client's
 ``tryFrom`` and options check accept it as one it made itself.
 
-The install id is used for the analysis bucket only: it is never stored,
-never logged, and never leaves this module except as the limiter's key.
+The install id is used for the analysis bucket and Keton's bucket only: it
+is never stored, never logged, and never leaves these modules except as a
+limiter's key.
 """
 
+import asyncio
 import logging
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -58,6 +74,7 @@ from app.keto.models import (
     to_json,
 )
 from app.keto.text_menu import dart_iso8601, scrub_lone_surrogates
+from app.model.runtime_state import ModelState
 from app.schemas import ChatRequest
 from app.services import analysis_cache, gemini
 from app.services.rate_limit import RateLimiter
@@ -95,18 +112,26 @@ WhenRateLimited = Literal["refuse", "rules"]
 @dataclass(frozen=True, slots=True)
 class ClassifyContext:
     """Everything :func:`classify` reads from the app, bundled once per
-    request. ``install_id`` keys ``limiter`` and nothing else."""
+    request. ``install_id`` keys ``limiter`` and ``keton_limiter`` and
+    nothing else."""
 
     settings: Settings
     engine: Engine
     http_client: httpx.AsyncClient
     limiter: RateLimiter
     install_id: str
+    keton: ModelState
+    """The Keton bundle, loaded or not (#522)."""
+    keton_limiter: RateLimiter
+    """Keton's own bucket (#527); Keton never spends ``limiter``."""
+    keton_slots: asyncio.Semaphore
+    """Bounds how many Keton inferences run at once (#527)."""
 
     @classmethod
     def of(cls, request: Request, install_id: str) -> "ClassifyContext":
         """The context for one request: the app's settings, database,
-        shared HTTP client and analysis bucket (``analysis_rate_limiter``)."""
+        shared HTTP client, analysis bucket (``analysis_rate_limiter``) and
+        Keton's bundle, bucket and inference slots."""
         state = request.app.state
         return cls(
             settings=state.settings,
@@ -114,6 +139,9 @@ class ClassifyContext:
             http_client=state.http_client,
             limiter=state.analysis_rate_limiter,
             install_id=install_id,
+            keton=state.keton,
+            keton_limiter=state.keton_rate_limiter,
+            keton_slots=state.keton_slots,
         )
 
 
@@ -149,16 +177,30 @@ async def classify(
     """``menu`` classified under ``options``, or ``None`` when it has no dish.
 
     See the module docstring for the order of the steps. Raises
-    ``BackendError(429, "rateLimited")`` only when the analysis bucket is
-    empty and ``when_rate_limited`` is ``"refuse"``; never raises for a
-    Gemini failure. ``now`` stamps ``analysedAt`` (default: the clock) and
+    ``BackendError(429, "rateLimited")`` only when the bucket the path
+    spends (the analysis bucket, or Keton's) is empty and
+    ``when_rate_limited`` is ``"refuse"``; never raises for a Gemini or
+    Keton failure. ``now`` stamps ``analysedAt`` (default: the clock) and
     measures the cache's TTL.
     """
     if not menu.all_dishes():
         return None
     moment = now or datetime.now(UTC)
-    analysed_at = dart_now(moment)
     settings = context.settings
+    if settings.keton_selected:
+        # Imported here, not at the top: Keton's modules import numpy, and a
+        # server that does not run Keton never imports them (#522). The
+        # Gemini steps below are never reached on this path.
+        from app.services import keton_classify
+
+        return await keton_classify.classify_with_keton(
+            menu,
+            options,
+            context,
+            when_rate_limited=when_rate_limited,
+            now=moment,
+        )
+    analysed_at = dart_now(moment)
     key = analysis_cache.cache_key(
         menu,
         model=settings.GEMINI_MODEL,

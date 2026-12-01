@@ -6,6 +6,7 @@ that is not explicitly mocked raises instead of leaving the sandbox.
 """
 
 from collections.abc import Iterator
+from pathlib import Path
 
 import pytest
 import respx
@@ -23,6 +24,15 @@ def settings() -> Settings:
         GEMINI_API_KEY="",
         ADMIN_TOKEN="",
     )
+
+
+@pytest.fixture(scope="session")
+def keton_bundle(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """One stand-in Keton bundle (``tests/keton_bundle.py``, a few KB) for
+    the route tests that switch Keton on (#527)."""
+    from tests.keton_bundle import build_bundle
+
+    return build_bundle(tmp_path_factory.mktemp("keton") / "bundle")
 
 
 @pytest.fixture

@@ -7,6 +7,7 @@ the autouse network block from ``conftest``; nothing leaves the sandbox.
 import json
 import logging
 from collections.abc import Iterator
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -22,6 +23,7 @@ from app.models import AnalysisCache, StoredMenu
 from app.schemas import known_dietary_constraints
 from tests.analysis_support import (
     GEMINI_URL,
+    GOOGLE_HOST,
     HEADERS,
     INSTALL_ID,
     MODEL_VERSION,
@@ -31,6 +33,7 @@ from tests.analysis_support import (
     gemini_answer,
     golden,
     golden_entry,
+    keton_settings,
     settings,
 )
 
@@ -427,3 +430,82 @@ def test_the_install_id_is_in_no_row_and_no_log_line(
     with Session(engine) as session:
         # /v1/classify never writes the shared menu store.
         assert session.scalar(select(func.count()).select_from(StoredMenu)) == 0
+
+
+# --- Keton (#527) -------------------------------------------------------------
+
+
+def test_with_keton_on_a_wolt_menu_is_answered_by_keton_and_never_gemini(
+    keton_bundle: Path, gemini: respx.MockRouter
+) -> None:
+    google = gemini.route(host=GOOGLE_HOST).respond(500)
+    entry = _parser_entry("llm_skipped_dish.json")
+    menu = Menu.model_validate(entry["sourceMenu"])
+    assert menu.venue_ref.source == "wolt"
+    # An empty analysis bucket: Keton never spends it.
+    app_settings = keton_settings(keton_bundle, ANALYSIS_RATE_LIMIT_PER_MINUTE=0)
+    with client(app_settings) as test_client:
+        first = _post(test_client, _body(entry["sourceMenu"]))
+        second = _post(test_client, _body(entry["sourceMenu"]))
+        engine = test_client.app.state.engine  # type: ignore[attr-defined]
+        with Session(engine) as session:
+            rows = session.scalar(select(func.count()).select_from(AnalysisCache))
+
+    assert first.status_code == 200
+    assert first.headers["X-KetoClub-Cache"] == "miss"
+    analysis = first.json()["analysis"]
+    _assert_wire(analysis, _OPTIONS)
+    assert analysis["engine"] == {"kind": "model", "model": "keton", "version": "0.4"}
+    decided = {d["dishId"] for d in analysis["dishes"]}
+    assert decided <= {d.id for d in menu.all_dishes()}
+    assert second.headers["X-KetoClub-Cache"] == "hit"
+    assert second.json() == first.json()
+    assert rows == 1
+    assert not google.called
+
+
+def test_with_keton_on_a_source_not_yet_allowed_is_the_rules_not_gemini(
+    keton_bundle: Path, gemini: respx.MockRouter
+) -> None:
+    google = gemini.route(host=GOOGLE_HOST).respond(500)
+    entry = _parser_entry("llm_skipped_dish.json")
+    menu = dict(entry["sourceMenu"])
+    menu["venueRef"] = {"source": "tenbis", "platformId": "9001"}
+    with client(keton_settings(keton_bundle)) as test_client:
+        response = _post(test_client, _body(menu))
+
+    assert response.status_code == 200
+    assert response.headers["X-KetoClub-Cache"] == "bypass"
+    analysis = response.json()["analysis"]
+    assert analysis["engine"] == {"kind": "rules", "reason": "notConfigured"}
+    assert analysis["dishes"] == _rules_dishes(menu, _OPTIONS)
+    assert not google.called
+
+
+def test_with_keton_on_an_empty_keton_bucket_is_429_and_never_gemini(
+    keton_bundle: Path, gemini: respx.MockRouter
+) -> None:
+    google = gemini.route(host=GOOGLE_HOST).respond(500)
+    entry = _parser_entry("llm_skipped_dish.json")
+    app_settings = keton_settings(keton_bundle, KETON_RATE_LIMIT_PER_MINUTE=0)
+    with client(app_settings) as test_client:
+        response = _post(test_client, _body(entry["sourceMenu"]))
+
+    assert response.status_code == 429
+    assert response.json()["reason"] == "rateLimited"
+    assert not google.called
+
+
+def test_keton_on_with_a_bundle_that_failed_to_load_answers_with_rules(
+    tmp_path: Path, gemini: respx.MockRouter
+) -> None:
+    entry = _parser_entry("llm_skipped_dish.json")
+    route = gemini.post(GEMINI_URL).respond(200, json=gemini_answer(entry["reply"]))
+    with client(keton_settings(tmp_path)) as test_client:
+        response = _post(test_client, _body(entry["sourceMenu"]))
+
+    assert response.json()["analysis"]["engine"] == {
+        "kind": "rules",
+        "reason": "notConfigured",
+    }
+    assert route.call_count == 0
