@@ -324,6 +324,138 @@ const String shareYellowHeadingEn = 'With changes:';
 const String shareYellowHeadingHe = 'עם שינויים:';
 
 // ---------------------------------------------------------------------------
+// Keton's reasons and waiter lines (issue #523)
+// ---------------------------------------------------------------------------
+//
+// Keton, the trained dish classifier, predicts facts, flags and a rule code
+// but writes no text; the server's `app.model.templates` picks these
+// templates for it. They are Dart literals for the reason the waiter
+// templates above are: a script follows the dish's language, not the UI
+// locale. Only the server reads them, through `vocabulary.json`'s `keton`
+// section (`tool/golden/golden_export.dart`), so this file stays the one
+// place the copy is written. The fact, flag and rule-code keys are those of
+// the training code (`ml/tags/derive.py`). Each map's order is the order its
+// lines are shown in, and the exporter keeps it.
+
+// --- Approved by the owner (2026-12-01): change only with the owner. -------
+
+/// Keton's waiter line for each fact that has one, English, in the order
+/// a script lists them. The `adjustable_drink` line is treated as
+/// approved, to confirm (#523).
+const Map<String, String> ketonWaiterLinesEn = <String, String>{
+  'in_bread': 'Without the bread, on a plate',
+  'fixed_carb_side': 'Swap the side for a ketogenic option',
+  'carb_choice': 'Choose the option without carbs',
+  'carb_base_or_topping': 'Without the base / without the topping',
+  'sweet_sauce_separable': 'Without the sweet sauce, or sauce on the side',
+  'adjustable_drink': 'With cream or unsweetened almond milk, no sugar',
+  'missing_info': 'Ask what the dish contains',
+};
+
+/// Keton's waiter line for each fact that has one, Hebrew. Same keys and
+/// order as [ketonWaiterLinesEn].
+const Map<String, String> ketonWaiterLinesHe = <String, String>{
+  'in_bread': 'בלי הלחם, בצלחת',
+  'fixed_carb_side': 'להחליף את התוספת באופציה קיטוגנית',
+  'carb_choice': 'לבחור את האפשרות בלי פחמימה',
+  'carb_base_or_topping': 'בלי המצע / בלי התוספת מעל',
+  'sweet_sauce_separable': 'בלי הרוטב המתוק, או רוטב בצד',
+  'adjustable_drink': 'עם שמנת או חלב שקדים לא ממותק, בלי סוכר',
+  'missing_info': 'לברר מה המנה מכילה',
+};
+
+/// The hidden carb's waiter question for each of Keton's check flags,
+/// English, in the order a dish lists its hidden carbs.
+const Map<String, String> ketonHiddenCarbQuestionsEn = <String, String>{
+  'check_binder': 'Ask whether the meat has breadcrumbs or starch',
+  'check_coating': 'Check that it is fried without flour or batter',
+  'check_sugar_or_starch': 'Ask whether it has sugar, starch or potato',
+};
+
+/// The hidden carb's waiter question for each of Keton's check flags,
+/// Hebrew. Same keys and order as [ketonHiddenCarbQuestionsEn].
+const Map<String, String> ketonHiddenCarbQuestionsHe = <String, String>{
+  'check_binder': 'לשאול אם יש פירורי לחם או עמילן בבשר',
+  'check_coating': 'לוודא שהטיגון בלי קמח או בלילה',
+  'check_sugar_or_starch': 'לשאול אם יש סוכר, עמילן או תפוח אדמה',
+};
+
+/// Keton's question for a yellow dish with no waiter line and no flag, and
+/// for an unsure dish, English.
+const String ketonFallbackQuestionEn =
+    'Ask the kitchen whether the dish has hidden carbs';
+
+/// Keton's question for a yellow dish with no waiter line and no flag, and
+/// for an unsure dish, Hebrew.
+const String ketonFallbackQuestionHe =
+    'לשאול את המטבח אם יש במנה פחמימות נסתרות';
+
+// --- DRAFT: not approved by the owner yet (#523's open point). -------------
+
+/// The `unsure` key of [ketonWhyEn] and [ketonWhyHe].
+const String ketonUnsureKey = 'unsure';
+
+/// **Draft, not approved.** Keton's `why` for each restaurant-mode rule
+/// code that gives a verdict, plus [ketonUnsureKey], English.
+const Map<String, String> ketonWhyEn = <String, String>{
+  'G1': 'Keto as served',
+  'G2': 'A keto dip',
+  'G3': 'A drink without sugar',
+  'Y1': 'Comes with a carb side',
+  'Y2': 'Served in bread',
+  'Y3': 'Has a base, a topping or a sweet sauce that can be left off',
+  'Y4': 'A drink that can be adjusted',
+  'Y5': 'Not enough information about the dish',
+  'Y6': 'One detail to check with the kitchen',
+  'R1': 'The dish itself is a carb',
+  'R2': 'Has a carb coating',
+  'R3': 'Cooked with sugar or starch',
+  'R4': 'In bread, with no keto core',
+  'R5': 'A carb dip',
+  'R6': 'A combo with no keto core',
+  ketonUnsureKey: 'Not sure this dish is keto',
+};
+
+/// **Draft, not approved.** Keton's `why` per rule code, Hebrew. Same keys
+/// and order as [ketonWhyEn].
+const Map<String, String> ketonWhyHe = <String, String>{
+  'G1': 'מנה קיטוגנית כמו שהיא',
+  'G2': 'מטבל קיטוגני',
+  'G3': 'משקה בלי סוכר',
+  'Y1': 'מגיעה עם תוספת פחמימתית',
+  'Y2': 'מוגשת בתוך לחם',
+  'Y3': 'יש מצע, תוספת מעל או רוטב מתוק שאפשר להוריד',
+  'Y4': 'משקה שאפשר להתאים',
+  'Y5': 'חסר מידע על המנה',
+  'Y6': 'יש פרט לברר עם המטבח',
+  'R1': 'המנה עצמה פחמימה',
+  'R2': 'מצופה בציפוי פחמימתי',
+  'R3': 'מבושלת עם סוכר או עמילן',
+  'R4': 'בתוך לחם, בלי עיקר קיטוגני',
+  'R5': 'מטבל פחמימתי',
+  'R6': 'ארוחה משולבת בלי עיקר קיטוגני',
+  ketonUnsureKey: 'לא בטוח שהמנה קיטוגנית',
+};
+
+/// **Draft, not approved.** The hidden carb's `source` for each of Keton's
+/// check flags, English. Same keys and order as
+/// [ketonHiddenCarbQuestionsEn].
+const Map<String, String> ketonHiddenCarbSourcesEn = <String, String>{
+  'check_binder': 'Binder in the meat',
+  'check_coating': 'Flour or batter coating',
+  'check_sugar_or_starch': 'Sugar, starch or potato',
+};
+
+/// **Draft, not approved.** The hidden carb's `source` for each of Keton's
+/// check flags, Hebrew. Same keys and order as
+/// [ketonHiddenCarbQuestionsEn].
+const Map<String, String> ketonHiddenCarbSourcesHe = <String, String>{
+  'check_binder': 'חומר מקשר בבשר',
+  'check_coating': 'ציפוי של קמח או בלילה',
+  'check_sugar_or_starch': 'סוכר, עמילן או תפוח אדמה',
+};
+
+// ---------------------------------------------------------------------------
 // Guard and suppression relation shapes (`vocabulary_spec.md`)
 // ---------------------------------------------------------------------------
 

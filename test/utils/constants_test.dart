@@ -685,4 +685,91 @@ void main() {
       );
     });
   });
+
+  group('Keton templates (#523)', () {
+    const facts = <String>[
+      'in_bread',
+      'fixed_carb_side',
+      'carb_choice',
+      'carb_base_or_topping',
+      'sweet_sauce_separable',
+      'adjustable_drink',
+      'missing_info',
+    ];
+    const flags = <String>[
+      'check_binder',
+      'check_coating',
+      'check_sugar_or_starch',
+    ];
+    const codes = <String>[
+      'G1', 'G2', 'G3', //
+      'Y1', 'Y2', 'Y3', 'Y4', 'Y5', 'Y6', //
+      'R1', 'R2', 'R3', 'R4', 'R5', 'R6', //
+      'unsure',
+    ];
+    final hebrew = RegExp('[֐-׿]');
+    final tables = <String, (Map<String, String>, Map<String, String>)>{
+      'waiter lines': (ketonWaiterLinesEn, ketonWaiterLinesHe),
+      'hidden-carb questions': (
+        ketonHiddenCarbQuestionsEn,
+        ketonHiddenCarbQuestionsHe,
+      ),
+      'hidden-carb sources': (
+        ketonHiddenCarbSourcesEn,
+        ketonHiddenCarbSourcesHe,
+      ),
+      'why': (ketonWhyEn, ketonWhyHe),
+    };
+
+    test('the fact keys are the seven facts with a line, in script '
+        'order', () {
+      expect(ketonWaiterLinesEn.keys.toList(), facts);
+      expect(ketonWaiterLinesHe.keys.toList(), facts);
+    });
+
+    test('the flag keys are the three check flags, in order', () {
+      expect(ketonHiddenCarbQuestionsEn.keys.toList(), flags);
+      expect(ketonHiddenCarbQuestionsHe.keys.toList(), flags);
+      expect(ketonHiddenCarbSourcesEn.keys.toList(), flags);
+      expect(ketonHiddenCarbSourcesHe.keys.toList(), flags);
+    });
+
+    test('the why keys are the rule codes and unsure', () {
+      expect(ketonUnsureKey, 'unsure');
+      expect(ketonWhyEn.keys.toList(), codes);
+      expect(ketonWhyHe.keys.toList(), codes);
+    });
+
+    test('every key has both languages and none is blank', () {
+      for (final MapEntry(key: name, value: (en, he)) in tables.entries) {
+        expect(en.keys.toList(), he.keys.toList(), reason: name);
+        for (final key in en.keys) {
+          expect(en[key]!.trim(), isNotEmpty, reason: '$name $key');
+          expect(he[key]!.trim(), isNotEmpty, reason: '$name $key');
+          expect(en[key], isNot(contains(hebrew)), reason: '$name $key');
+          expect(he[key], contains(hebrew), reason: '$name $key');
+        }
+      }
+      expect(ketonFallbackQuestionEn.trim(), isNotEmpty);
+      expect(ketonFallbackQuestionEn, isNot(contains(hebrew)));
+      expect(ketonFallbackQuestionHe, contains(hebrew));
+    });
+
+    test('every template and the longest script fit the 300-unit caps', () {
+      for (final MapEntry(key: name, value: (en, he)) in tables.entries) {
+        for (final text in <String>[...en.values, ...he.values]) {
+          expect(text.length, lessThanOrEqualTo(maxWhyLength), reason: name);
+        }
+      }
+      for (final lines in <Map<String, String>>[
+        ketonWaiterLinesEn,
+        ketonWaiterLinesHe,
+      ]) {
+        expect(
+          lines.values.join('\n').length,
+          lessThanOrEqualTo(maxModificationLength),
+        );
+      }
+    });
+  });
 }

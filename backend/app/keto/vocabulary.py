@@ -188,6 +188,45 @@ class Templates:
 
 
 @dataclass(frozen=True, slots=True)
+class KetonDraft:
+    """Keton's copy the owner has **not approved** yet (#523): the ``why``
+    sentences and the hidden-carb ``source`` names."""
+
+    unsure_key: str
+    """The ``why`` key of an unsure dish."""
+    why_en: tuple[tuple[str, str], ...]
+    """``(rule code or unsure key, sentence)``, English."""
+    why_he: tuple[tuple[str, str], ...]
+    """``(rule code or unsure key, sentence)``, Hebrew."""
+    hidden_carb_sources_en: tuple[tuple[str, str], ...]
+    """``(check flag, source)``, English."""
+    hidden_carb_sources_he: tuple[tuple[str, str], ...]
+    """``(check flag, source)``, Hebrew."""
+
+
+@dataclass(frozen=True, slots=True)
+class KetonTemplates:
+    """Keton's reasons and waiter lines (``constants.dart``'s ``keton*``,
+    #523). Each table is ordered ``(key, text)`` pairs in the Dart order,
+    which is the order the lines are shown in."""
+
+    waiter_lines_en: tuple[tuple[str, str], ...]
+    """``(fact, waiter line)``, English. Approved."""
+    waiter_lines_he: tuple[tuple[str, str], ...]
+    """``(fact, waiter line)``, Hebrew. Approved."""
+    hidden_carb_questions_en: tuple[tuple[str, str], ...]
+    """``(check flag, waiter question)``, English. Approved."""
+    hidden_carb_questions_he: tuple[tuple[str, str], ...]
+    """``(check flag, waiter question)``, Hebrew. Approved."""
+    fallback_question_en: str
+    """The fallback question, English. Approved."""
+    fallback_question_he: str
+    """The fallback question, Hebrew. Approved."""
+    draft: KetonDraft
+    """The copy not approved yet."""
+
+
+@dataclass(frozen=True, slots=True)
 class PromptText:
     """The system prompt's parts, as the Dart ``MenuAnalysisPrompt`` builds
     them (``rolePreamble``, ``outputRules`` and ``dietaryConstraintsPreamble``
@@ -355,6 +394,7 @@ class Vocabulary:
     latin_trigger_pattern_example: LatinPatternExample
     dish_kinds: DishKindWords
     templates: Templates
+    keton: KetonTemplates
     prompt: PromptText
     caps: Caps
     provenance: Provenance
@@ -374,6 +414,8 @@ def parse_vocabulary(raw: Any) -> Vocabulary:
     kinds = _obj(root["dishKinds"], "dishKinds")
     prefix = _obj(kinds["hebrewPrefixAllowed"], "hebrewPrefixAllowed")
     templates = _obj(root["templates"], "templates")
+    keton = _obj(root["keton"], "keton")
+    keton_draft = _obj(keton["draft"], "keton.draft")
     prompt = _obj(root["prompt"], "prompt")
     caps = _obj(root["caps"], "caps")
     provenance = _obj(root["provenance"], "provenance")
@@ -524,6 +566,35 @@ def parse_vocabulary(raw: Any) -> Vocabulary:
             carnivore_only_modification_he=template("carnivoreOnlyModificationHe"),
             option_base_modification_en=template("optionBaseModificationEn"),
             option_base_modification_he=template("optionBaseModificationHe"),
+        ),
+        keton=KetonTemplates(
+            waiter_lines_en=_pairs(keton["waiterLinesEn"], "keton.waiterLinesEn"),
+            waiter_lines_he=_pairs(keton["waiterLinesHe"], "keton.waiterLinesHe"),
+            hidden_carb_questions_en=_pairs(
+                keton["hiddenCarbQuestionsEn"], "keton.hiddenCarbQuestionsEn"
+            ),
+            hidden_carb_questions_he=_pairs(
+                keton["hiddenCarbQuestionsHe"], "keton.hiddenCarbQuestionsHe"
+            ),
+            fallback_question_en=_str(
+                keton["fallbackQuestionEn"], "keton.fallbackQuestionEn"
+            ),
+            fallback_question_he=_str(
+                keton["fallbackQuestionHe"], "keton.fallbackQuestionHe"
+            ),
+            draft=KetonDraft(
+                unsure_key=_str(keton_draft["unsureKey"], "keton.draft.unsureKey"),
+                why_en=_pairs(keton_draft["whyEn"], "keton.draft.whyEn"),
+                why_he=_pairs(keton_draft["whyHe"], "keton.draft.whyHe"),
+                hidden_carb_sources_en=_pairs(
+                    keton_draft["hiddenCarbSourcesEn"],
+                    "keton.draft.hiddenCarbSourcesEn",
+                ),
+                hidden_carb_sources_he=_pairs(
+                    keton_draft["hiddenCarbSourcesHe"],
+                    "keton.draft.hiddenCarbSourcesHe",
+                ),
+            ),
         ),
         prompt=PromptText(
             prompt_verdict_definitions_template=prompt_text(
