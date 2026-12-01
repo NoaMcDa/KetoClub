@@ -3686,6 +3686,106 @@
           "סוכר, עמילן או תפוח אדמה"
         ]
       ],
+      "namedWhyEn": [
+        [
+          "carb_body",
+          "Based on {words}"
+        ],
+        [
+          "coated",
+          "Breaded or battered: {words}"
+        ],
+        [
+          "sweet_or_starch_cooked_in",
+          "Cooked with {words}"
+        ],
+        [
+          "in_bread",
+          "Served in {words}"
+        ],
+        [
+          "fixed_carb_side",
+          "Comes with {words}"
+        ],
+        [
+          "carb_choice",
+          "The choices include {words}"
+        ],
+        [
+          "carb_base_or_topping",
+          "Has {words} as a base or topping"
+        ],
+        [
+          "sweet_sauce_separable",
+          "The sauce is sweet: {words}"
+        ],
+        [
+          "adjustable_drink",
+          "A drink with milk or syrup: {words}"
+        ],
+        [
+          "check_binder",
+          "May have breadcrumbs or starch: {words}"
+        ],
+        [
+          "check_coating",
+          "May be coated in flour or batter: {words}"
+        ],
+        [
+          "check_sugar_or_starch",
+          "May have sugar or starch: {words}"
+        ]
+      ],
+      "namedWhyHe": [
+        [
+          "carb_body",
+          "מבוססת על {words}"
+        ],
+        [
+          "coated",
+          "מצופה בפירורים או בבלילה: {words}"
+        ],
+        [
+          "sweet_or_starch_cooked_in",
+          "מבושלת עם {words}"
+        ],
+        [
+          "in_bread",
+          "מוגשת בתוך {words}"
+        ],
+        [
+          "fixed_carb_side",
+          "מגיעה עם {words}"
+        ],
+        [
+          "carb_choice",
+          "בין האפשרויות: {words}"
+        ],
+        [
+          "carb_base_or_topping",
+          "יש {words} כמצע או כתוספת מעל"
+        ],
+        [
+          "sweet_sauce_separable",
+          "הרוטב מתוק: {words}"
+        ],
+        [
+          "adjustable_drink",
+          "משקה עם חלב או סירופ: {words}"
+        ],
+        [
+          "check_binder",
+          "ייתכן שיש פירורי לחם או עמילן: {words}"
+        ],
+        [
+          "check_coating",
+          "ייתכן שיש ציפוי קמח או בלילה: {words}"
+        ],
+        [
+          "check_sugar_or_starch",
+          "ייתכן שיש סוכר או עמילן: {words}"
+        ]
+      ],
       "unsureKey": "unsure",
       "whyEn": [
         [

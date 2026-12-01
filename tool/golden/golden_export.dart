@@ -440,6 +440,8 @@ Map<String, Object?> _vocabulary() {
         'whyHe': _pairs(ketonWhyHe),
         'hiddenCarbSourcesEn': _pairs(ketonHiddenCarbSourcesEn),
         'hiddenCarbSourcesHe': _pairs(ketonHiddenCarbSourcesHe),
+        'namedWhyEn': _pairs(ketonNamedWhyEn),
+        'namedWhyHe': _pairs(ketonNamedWhyHe),
       },
     },
     'prompt': <String, Object?>{
