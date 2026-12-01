@@ -47,8 +47,10 @@ void main() {
       );
     });
 
-    testWidgets("build shows the stamp's model and version for ModelEngine, "
-        'with no tooltip (issue #514)', (tester) async {
+    testWidgets('build shows "Keton" and " 0.4" from a ModelEngine stamp, '
+        'with its own semantic label and no tooltip (issue #528)', (
+      tester,
+    ) async {
       // Arrange
       await _pump(
         tester,
@@ -57,10 +59,75 @@ void main() {
         ),
       );
 
-      // Act & Assert: a placeholder until #528 gives the final copy.
-      expect(find.text('keton 0.4'), findsOneWidget);
-      expect(find.byType(Icon), findsOneWidget);
+      // Act & Assert
+      expect(find.text('Keton'), findsOneWidget);
+      expect(find.text(' 0.4'), findsOneWidget);
+      expect(find.text('AI'), findsNothing);
+      expect(find.byIcon(Icons.memory), findsOneWidget);
       expect(find.byType(Tooltip), findsNothing);
+      expect(
+        find.bySemanticsLabel('Keton classifier, version 0.4'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('build reads the name and version from the stamp, so '
+        'keton 0.5 reads "Keton 0.5" (issue #528)', (tester) async {
+      // Arrange
+      await _pump(
+        tester,
+        const EngineChip(
+          engine: ModelEngine(model: 'keton', version: '0.5'),
+        ),
+      );
+
+      // Act & Assert
+      expect(find.text('Keton'), findsOneWidget);
+      expect(find.text(' 0.5'), findsOneWidget);
+      expect(find.text(' 0.4'), findsNothing);
+      expect(
+        find.bySemanticsLabel('Keton classifier, version 0.5'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('build shows the Keton chip with its Hebrew semantic label '
+        'in the he locale (issue #528)', (tester) async {
+      // Arrange
+      await _pump(
+        tester,
+        const EngineChip(
+          engine: ModelEngine(model: 'keton', version: '0.4'),
+        ),
+        locale: const Locale('he'),
+      );
+
+      // Act & Assert: the name and version come from the stamp in either
+      // language; only the screen-reader phrase is translated.
+      expect(find.text('Keton'), findsOneWidget);
+      expect(find.text(' 0.4'), findsOneWidget);
+      expect(find.text('בינה מלאכותית'), findsNothing);
+      expect(find.byType(Tooltip), findsNothing);
+      expect(find.bySemanticsLabel('מסווג Keton, גרסה 0.4'), findsOneWidget);
+    });
+
+    testWidgets('the Keton chip takes its colour from ColorScheme.tertiary, '
+        'not the AI chip primary (issue #528)', (tester) async {
+      // Arrange
+      await _pump(
+        tester,
+        const EngineChip(
+          engine: ModelEngine(model: 'keton', version: '0.4'),
+        ),
+      );
+      final scheme = Theme.of(tester.element(find.byType(EngineChip)))
+          .colorScheme;
+
+      // Act
+      final icon = tester.widget<Icon>(find.byIcon(Icons.memory));
+
+      // Assert
+      expect(icon.color, scheme.tertiary);
     });
 
     testWidgets(

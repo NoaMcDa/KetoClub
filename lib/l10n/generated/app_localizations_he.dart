@@ -476,6 +476,11 @@ class AppLocalizationsHe extends AppLocalizations {
   }
 
   @override
+  String engineChipModelSemanticLabel(String name, String version) {
+    return 'מסווג $name, גרסה $version';
+  }
+
+  @override
   String get engineChipReasonNotConfigured => 'לא מוגדר';
 
   @override

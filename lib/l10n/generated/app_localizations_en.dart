@@ -474,6 +474,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String engineChipModelSemanticLabel(String name, String version) {
+    return '$name classifier, version $version';
+  }
+
+  @override
   String get engineChipReasonNotConfigured => 'not configured';
 
   @override

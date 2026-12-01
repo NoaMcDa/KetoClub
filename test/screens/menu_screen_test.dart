@@ -1538,8 +1538,12 @@ void main() {
       await tester.pumpAndSettle();
 
       // Assert: a Keton result counts as an analysis, so it is named by
-      // the chip rather than explained by a rules banner.
+      // the chip rather than explained by a rules banner. The chip reads
+      // "Keton 0.4" from the stamp, never "AI" (issue #528).
       expect(find.byType(EngineChip), findsOneWidget);
+      expect(find.text('Keton'), findsOneWidget);
+      expect(find.text(' 0.4'), findsOneWidget);
+      expect(find.text(_en.engineChipAi), findsNothing);
       for (final reason in MenuAnalysisFailureReason.values) {
         expect(find.text(analysisFailureMessage(reason, _en)), findsNothing);
       }

@@ -57,6 +57,36 @@ void main() {
       expect(find.text(_en.actionOpenSettings), findsNothing);
     });
 
+    testWidgets('renders nothing for a Keton (ModelEngine) result '
+        '(issue #528)', (tester) async {
+      // Arrange
+      final pushedNames = <String>[];
+
+      // Act
+      await _pump(
+        tester,
+        RulesReasonBanner(
+          engine: const ModelEngine(model: 'keton', version: '0.4'),
+          onRetry: () {},
+        ),
+        pushedNames,
+      );
+
+      // Assert: an empty box, no message and no action, even with a
+      // Retry callback supplied.
+      expect(
+        find.descendant(
+          of: find.byType(RulesReasonBanner),
+          matching: find.byType(Text),
+        ),
+        findsNothing,
+      );
+      for (final reason in MenuAnalysisFailureReason.values) {
+        expect(find.text(analysisFailureMessage(reason, _en)), findsNothing);
+      }
+      expect(find.text(_en.actionOpenSettings), findsNothing);
+    });
+
     for (final reason in MenuAnalysisFailureReason.values) {
       testWidgets(
         'renders analysisFailureMessage for RulesEngine reason $reason',

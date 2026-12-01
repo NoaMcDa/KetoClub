@@ -866,6 +866,12 @@ abstract class AppLocalizations {
   /// **'Rules engine, not AI-verified: {reason}'**
   String engineChipRulesSemanticLabel(String reason);
 
+  /// Screen-reader label of the engine chip for a result from KetoClub's own classifier (issue #528). The name and version come from the result's stamp, e.g. Keton and 0.4.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} classifier, version {version}'**
+  String engineChipModelSemanticLabel(String name, String version);
+
   /// No description provided for @engineChipReasonNotConfigured.
   ///
   /// In en, this message translates to:

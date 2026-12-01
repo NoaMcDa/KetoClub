@@ -203,6 +203,14 @@
   "@engineChipRulesSemanticLabel": {
     "placeholders": { "reason": { "type": "String" } }
   },
+  "engineChipModelSemanticLabel": "{name} classifier, version {version}",
+  "@engineChipModelSemanticLabel": {
+    "description": "Screen-reader label of the engine chip for a result from KetoClub's own classifier (issue #528). The name and version come from the result's stamp, e.g. Keton and 0.4.",
+    "placeholders": {
+      "name": { "type": "String" },
+      "version": { "type": "String" }
+    }
+  },
   "engineChipReasonNotConfigured": "not configured",
   "engineChipReasonOffline": "offline",
   "engineChipReasonTimeout": "timeout",

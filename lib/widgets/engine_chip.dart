@@ -2,8 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/models/analysis.dart';
 
-/// Which engine produced a menu analysis: the AI model, or the on-device
-/// rules fallback (architecture.md §6.2, §6.6).
+/// Which engine produced a menu analysis: the AI model, the on-device
+/// rules fallback (architecture.md §6.2, §6.6), or KetoClub's own trained
+/// classifier, Keton (issue #528).
+///
+/// The Keton variant reads the stamp's name and version ("Keton 0.4",
+/// [ModelEngine.displayName] and [ModelEngine.version]), with its own
+/// semantic label and no tooltip.
 ///
 /// The AI variant names the model that answered ("AI · {model}"). The
 /// rules variant reads just "Rules": the reason the LLM was not used
@@ -24,8 +29,9 @@ import 'package:ketoclub/models/analysis.dart';
 ///
 /// Neither engine is a keto verdict, so this reads its colours from
 /// [ColorScheme] rather than `VerdictColors` (architecture.md §6.6): the AI
-/// engine uses the theme's primary/accent colour, and the rules fallback a
-/// neutral outline colour, so the chip stays legible in both themes without
+/// engine uses the theme's primary/accent colour, Keton the tertiary one,
+/// and the rules fallback a neutral outline colour, so the chip stays
+/// legible in both themes without
 /// its own hard-coded palette.
 class EngineChip extends StatelessWidget {
   /// Creates a chip for [engine].
@@ -64,13 +70,21 @@ class EngineChip extends StatelessWidget {
           ),
         ),
       ),
-      // A placeholder so the switch stays exhaustive (issue #514): the
-      // stamp's own model and version, with no tooltip. Issue #528 gives
-      // the Keton chip its final copy.
-      ModelEngine(:final model, :final version) => _chip(
-        icon: Icons.memory,
-        color: colorScheme.primary,
-        labelParts: ['$model $version'],
+      // KetoClub's own classifier (issue #528): the name and version come
+      // from the stamp, never from Dart or ARB, so a new bundle reads
+      // right without a release. No tooltip: it is neither the AI nor a
+      // fallback, so there is nothing "not verified" to explain.
+      final ModelEngine model => Semantics(
+        label: l10n.engineChipModelSemanticLabel(
+          model.displayName,
+          model.version,
+        ),
+        excludeSemantics: true,
+        child: _chip(
+          icon: Icons.memory,
+          color: colorScheme.tertiary,
+          labelParts: [model.displayName, ' ${model.version}'],
+        ),
       ),
     };
   }

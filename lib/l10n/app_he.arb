@@ -196,6 +196,13 @@
   "@engineChipRulesSemanticLabel": {
     "placeholders": { "reason": { "type": "String" } }
   },
+  "engineChipModelSemanticLabel": "מסווג {name}, גרסה {version}",
+  "@engineChipModelSemanticLabel": {
+    "placeholders": {
+      "name": { "type": "String" },
+      "version": { "type": "String" }
+    }
+  },
   "engineChipReasonNotConfigured": "לא מוגדר",
   "engineChipReasonOffline": "לא מקוון",
   "engineChipReasonTimeout": "פסק זמן",

@@ -18,7 +18,10 @@ import 'package:ketoclub/widgets/failure_copy.dart';
 ///
 /// Renders nothing for [LlmEngine] — an AI result needs no explanation —
 /// so a caller can pass `MenuController.engine` straight through without
-/// its own null or type check. [MenuAnalysisFailureReason.consentWithheld],
+/// its own null or type check. It renders nothing for a Keton result
+/// ([ModelEngine]) either: that is KetoClub's own classifier answering,
+/// not a fallback, so there is no reason to explain (issue #528).
+/// [MenuAnalysisFailureReason.consentWithheld],
 /// [MenuAnalysisFailureReason.apiKeyMissing] and
 /// [MenuAnalysisFailureReason.apiKeyRejected] are the reasons the user can
 /// fix from Settings, so their banners alone offer a shortcut there,
@@ -45,7 +48,8 @@ import 'package:ketoclub/widgets/failure_copy.dart';
 /// costs nothing for a reason that never renders it.
 class RulesReasonBanner extends StatelessWidget {
   /// Creates a banner for the engine that produced an analysis, or
-  /// nothing when [engine] is an [LlmEngine] result. [onRetry], when
+  /// nothing when [engine] is an [LlmEngine] or a [ModelEngine] result.
+  /// [onRetry], when
   /// given, backs the Retry action shown for every reason this class doc
   /// comment lists as retryable.
   const new({required this.engine, this.onRetry, super.key});
