@@ -22,7 +22,7 @@ Routes shipped so far:
 
 | Route | Issue | Install id? | Limiter? | What it does |
 |---|---|---|---|---|
-| `GET /v1/health` | #94 | no | no | `{status, version, llm_configured}` |
+| `GET /v1/health` | #94 | no | no | `{status, version, llm_configured, model_configured, model_version}`; the last two are `true` and the card version only with `CLASSIFIER_ENGINE=keton` and a bundle loaded (#527), never a path |
 | `GET /v1/proxy/wolt/venues/slug/{slug}/assortment` | #95, #168 | no | no | The Wolt menu proxy for the web build, see below |
 | `GET /v1/proxy/tenbis/restaurants/{restaurantId}/menu` | #122, #468 | no | no | The 10bis menu proxy for the web build, see below |
 | `POST /v1/chat` | #100 | **yes** | **yes** (`RATE_LIMIT_*`) | Hosted classification for the web build: forwards one completion to Gemini `generateContent` with the server's key |
@@ -468,8 +468,24 @@ below. `backend_plan.md` §3.3 is the contract; in short:
   where `menuDigest` is a sha256 of every category name and dish id, name,
   description and option the classifier reads (#464; never the 32-bit scan
   fingerprint, which a crafted menu can be made to match).
-  A hit is free; only an `llm` analysis is written. A hit whose dish ids do
-  not match the menu's (the same dishes under other ids) is a miss.
+  A hit is free; only an `llm` or Keton analysis is written. A hit whose
+  dish ids do not match the menu's (the same dishes under other ids) is a
+  miss. A Keton row's `model` is `keton-<bundle version>` in place of
+  `GEMINI_MODEL`, so Keton and Gemini never share a row and a new bundle
+  version misses the old one's rows.
+- **Keton** (#527, `CLASSIFIER_ENGINE=keton` with a bundle loaded): the
+  order is the analysis cache, Keton, then the rule engine; no Gemini call,
+  fallback or key. Only a Wolt menu reaches Keton until #536; any other
+  source, or one with no converter, is the rules stamped `notConfigured`.
+  Keton spends its own bucket (`KETON_RATE_LIMIT_*`), never the analysis
+  bucket: empty, `/v1/classify` and `/v1/text-menu` answer 429, the others
+  the rules stamped `rateLimited`. A dish whose Keton input does not
+  validate (#544) takes the rule engine's verdict inside the Keton-stamped
+  analysis; a menu with no valid dish, an inference error and an analysis
+  that does not validate are the rules stamped `badResponse`. The request's
+  options are recorded on the analysis but change no Keton verdict. At most
+  `MODEL_MAX_CONCURRENT_INFERENCES` inferences run at once. `/v1/scan` and
+  PDFs never use Keton.
 - **Analysis bucket** (`ANALYSIS_RATE_LIMIT_*`): spent only just before a
   Gemini call. Empty: `/v1/classify` and `/v1/text-menu` answer 429
   `rateLimited`; `/v1/venue-menus` keeps the menu and answers the rules
@@ -689,8 +705,9 @@ payloads and a few invented dishes; rebuild it with
 
 ## The Keton runtime (#522)
 
-`app/model/runtime.py` runs Keton on the server's CPU. Nothing calls it yet
-(#527 will). `MODEL_BUNDLE_PATH` names a local folder holding the bundle of
+`app/model/runtime.py` runs Keton on the server's CPU. It analyses menus
+only when `CLASSIFIER_ENGINE` is `keton` (#527; the **Keton** entry of the
+analysis routes' notes above says how). `MODEL_BUNDLE_PATH` names a local folder holding the bundle of
 #515: exactly `model.onnx` (the fp32 graph; there is no other variant and no
 setting to pick one), `tokenizer.json` and `model_card.json`. In the
 lifespan, `open_bundle` loads it once and puts the result on
@@ -804,7 +821,7 @@ cd backend
 uv sync
 uv run uvicorn app.main:app --reload --port 8000
 curl http://localhost:8000/v1/health
-# {"status":"ok","version":"0.1.0","llm_configured":false}
+# {"status":"ok","version":"0.1.0","llm_configured":false,"model_configured":false,"model_version":null}
 ```
 
 Point the Flutter web build at it:
@@ -883,6 +900,9 @@ default except `GEMINI_API_KEY`, which gates the routes that need it
 | `MODEL_BUNDLE_PATH` | unset | A local folder holding the Keton bundle (`model.onnx`, `tokenizer.json`, `model_card.json`). Unset → nothing is loaded and `onnxruntime` is never imported; a bundle that fails to load is logged once and is `notConfigured` (#522) |
 | `MODEL_BATCH_SIZE` | `8` | Most dishes in one ONNX Runtime run; provisional until #532 measures it |
 | `MODEL_THREADS` | `1` | ONNX Runtime's intra-op thread count (`0` lets it use every core); provisional until #532 |
+| `CLASSIFIER_ENGINE` | `off` | `off` or `keton`; any other value fails at startup. `keton` with a bundle loaded analyses a text menu with the analysis cache, Keton, then the rule engine, and never calls Gemini (Wolt menus only until #536; another source is the rules stamped `notConfigured`). `off`, or `keton` with no bundle loaded, answers exactly as before Keton (#527) |
+| `MODEL_MAX_CONCURRENT_INFERENCES` | `1` | How many Keton inferences run at once across the server; further requests wait their turn. Provisional until #532 |
+| `KETON_RATE_LIMIT_PER_MINUTE`, `KETON_RATE_LIMIT_PER_DAY` | `10`, `60` | Per install id, Keton's own bucket: spent only just before a Keton inference, never on a cache hit or a rules result; Keton never spends the analysis bucket. Provisional until #532 (#527) |
 | `VISION_MAX_IMAGES` | `6` | Most `images` parts one `/v1/chat` request, or pages one `/v1/scan` request, may carry (#170, #334) |
 | `VISION_MAX_IMAGE_BYTES` | `3145728` | Largest `images` part or scan page once decoded, in bytes (3 MiB) |
 | `RATE_LIMIT_PER_MINUTE`, `RATE_LIMIT_PER_DAY` | `5`, `40` | Per install id on `/v1/chat` and `POST /v1/menus` (one shared bucket), in memory |
@@ -993,7 +1013,7 @@ once.
 3. **Health check.**
    ```bash
    curl -sS localhost:8000/v1/health
-   # {"status":"ok","version":"0.1.0","llm_configured":true}
+   # {"status":"ok","version":"0.1.0","llm_configured":true,"model_configured":false,"model_version":null}
    ```
    `llm_configured` must read `true` — if it reads `false`, `GEMINI_API_KEY`
    was not picked up (check `.env` is in `backend/`, not the repository root).
