@@ -4,7 +4,11 @@
 // request, so the app classifies nothing itself and uploads nothing to the
 // shared menu store (the server stored it); the Recent tab then lists the
 // visit. A card the quick score already read opens from the shared cache
-// and is classified once, by the server's classify route.
+// and is classified once, by the server's classify route. Both journeys
+// are also run with the server answering with Keton (issues #527, #528),
+// which the app shows as Keton's, with nothing sent to Google. On first
+// launch the consent banner says what this build sends, and "Turn off"
+// keeps every menu and its analysis off the backend (issue #530).
 //
 // Everything from the HTTP client up is real and wired through `di.dart`'s
 // own selectors by `wireBackendBuild`; only the network is scripted, by
@@ -239,6 +243,114 @@ void main() {
           ),
           findsNothing,
         );
+      },
+    );
+
+    testWidgets(
+      'a card opens a menu that arrives from the backend already analysed '
+      'by Keton: verdicts, the Keton chip, no rules banner, nothing sent to '
+      'Google (issue #527)',
+      (tester) async {
+        // Setup: Wolt does not answer this device, so the card's menu and
+        // its analysis come from the backend in one request, stamped
+        // {"kind": "model", "model": "keton", "version": "0.4"}.
+        final network = FlowBackendNetwork(
+          menu: _menu,
+          venues: const <Venue>[_venue],
+          woltReachable: false,
+          engine: FlowBackendNetwork.ketonEngine,
+        );
+        final fakes = await _setUp(tester, network);
+
+        // Act: locate, then open the card.
+        await _locate(tester);
+        await tapAndSettle(tester, _card);
+
+        // Assert: the backend searched and served the analysed menu, was
+        // never asked to classify it again, and nothing went to Google.
+        expect(network.pathsTo(flowBackendHost), <String>[
+          '/v1/venues/nearby',
+          '/v1/venue-menus/wolt/ember-vine',
+        ]);
+        expect(network.pathsTo(flowGeminiHost), isEmpty);
+
+        // Assert: the dish carries a verdict, and the chip names Keton and
+        // its version from the stamp.
+        expect(find.text(_dishName), findsOneWidget);
+        expect(find.byType(StatusBadge), findsOneWidget);
+        expect(find.text('Keton'), findsOneWidget);
+        expect(find.text(' 0.4'), findsOneWidget);
+        expect(find.text(_en.engineChipAi), findsNothing);
+        expect(find.text(_en.engineChipRules), findsNothing);
+        expect(
+          find.descendant(
+            of: find.byType(RulesReasonBanner),
+            matching: find.byType(Text),
+          ),
+          findsNothing,
+        );
+
+        // Assert: the analysis came with the fetch, so nothing is
+        // uploaded to the shared menu store (D24, D25).
+        expect(fakes.menuStoreClient.uploads, isEmpty);
+      },
+    );
+
+    testWidgets(
+      'on first launch the banner shows the phone-with-a-backend text, and '
+      'after Turn off no menu or classify request reaches the backend '
+      '(issue #530)',
+      (tester) async {
+        // Setup: a fresh install of a phone build with a backend, so the
+        // first-launch disclosure is still to be seen.
+        final network = FlowBackendNetwork(
+          menu: _menu,
+          venues: const <Venue>[_venue],
+        );
+        final fakes = FakeAppDependencies();
+        fakes.locationService.result = const LocationFound(
+          latitude: 32.0809,
+          longitude: 34.7806,
+          accuracyMetres: 20,
+        );
+        wireBackendBuild(fakes, network.client);
+        await pumpApp(tester, fakes);
+
+        // Assert: the banner says what a phone with a backend sends, and
+        // not the web or the direct-to-Google text.
+        expect(
+          find.text(_en.consentDisclosureBodyDirectViaBackend),
+          findsOneWidget,
+        );
+        expect(find.text(_en.consentDisclosureBody), findsNothing);
+        expect(find.text(_en.consentDisclosureBodyDirect), findsNothing);
+
+        // Act: turn AI analysis off from the banner.
+        await tapAndSettle(tester, find.text(_en.consentDisclosureTurnOff));
+
+        // Assert: the banner is gone and consent is stored off.
+        expect(
+          find.text(_en.consentDisclosureBodyDirectViaBackend),
+          findsNothing,
+        );
+        final stored = await fakes.settingsStore.read();
+        expect(stored.estimationConsentGiven, isFalse);
+        expect(stored.disclosureSeen, isTrue);
+
+        // Act: locate, then open the card.
+        await _locate(tester);
+        await tapAndSettle(tester, _card);
+
+        // Assert: the menu opened, classified on the device by the rules,
+        // which say consent was withheld; the backend was asked only to
+        // search, never for the menu or its analysis, and nothing went to
+        // Google.
+        expect(find.text(_dishName), findsOneWidget);
+        expect(find.byType(StatusBadge), findsOneWidget);
+        expect(find.text(_en.analysisConsentWithheld), findsOneWidget);
+        expect(network.pathsTo(flowBackendHost), <String>['/v1/venues/nearby']);
+        expect(network.pathsTo(flowGeminiHost), isEmpty);
+        expect(fakes.menuStoreClient.uploads, isEmpty);
       },
     );
   });

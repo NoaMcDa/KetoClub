@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/l10n/generated/app_localizations_en.dart';
+import 'package:ketoclub/l10n/generated/app_localizations_he.dart';
 import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
@@ -13,6 +14,9 @@ import '../fakes/fake_settings_store.dart';
 /// same way the widget under test does.
 final AppLocalizations _en = AppLocalizationsEn();
 
+/// The Hebrew strings, for the per-build cases in both languages.
+final AppLocalizations _he = AppLocalizationsHe();
+
 /// Pumps the [ConsentDisclosureBanner] over [store] (defaulting to a
 /// fresh, virgin fake) inside a localised [MaterialApp], and returns
 /// the store so the test can inspect what was persisted.
@@ -21,12 +25,14 @@ Future<FakeSettingsStore> _pump(
   FakeSettingsStore? store,
   bool directToGoogle = false,
   bool backendConfigured = false,
+  Locale locale = const Locale('en'),
 }) async {
   final backing = store ?? FakeSettingsStore();
   await tester.pumpWidget(
     MaterialApp(
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
+      locale: locale,
       home: Scaffold(
         body: ConsentDisclosureBanner(
           settingsStore: backing,
@@ -96,6 +102,61 @@ void main() {
         );
       },
     );
+
+    // Each build variant, in each language, shows its one body and neither
+    // of the others (issue #530).
+    for (final locale in const <Locale>[Locale('en'), Locale('he')]) {
+      final l10n = locale.languageCode == 'he' ? _he : _en;
+      final bodies = <String, String>{
+        'web': l10n.consentDisclosureBody,
+        'phone': l10n.consentDisclosureBodyDirect,
+        'phone with a backend': l10n.consentDisclosureBodyDirectViaBackend,
+      };
+      for (final variant in bodies.keys) {
+        testWidgets('$variant shows its own body in ${locale.languageCode}', (
+          tester,
+        ) async {
+          // Act
+          await _pump(
+            tester,
+            directToGoogle: variant != 'web',
+            backendConfigured: variant != 'phone',
+            locale: locale,
+          );
+          await tester.pumpAndSettle();
+
+          // Assert
+          for (final MapEntry(:key, :value) in bodies.entries) {
+            expect(
+              find.text(value),
+              key == variant ? findsOneWidget : findsNothing,
+            );
+          }
+        });
+      }
+    }
+
+    test('says the same as Settings on each backend build, but for how to '
+        'turn it off (issue #530)', () {
+      // Arrange: the sentence each surface ends on differs (a button here,
+      // a checkbox in Settings); everything before it is one text.
+      String head(String body) => body.substring(0, body.lastIndexOf('. ') + 1);
+      final pairs = <(String, String)>[
+        for (final l10n in <AppLocalizations>[_en, _he]) ...[
+          (l10n.consentDisclosureBody, l10n.settingsConsentBody),
+          (
+            l10n.consentDisclosureBodyDirectViaBackend,
+            l10n.settingsConsentBodyDirectViaBackend,
+          ),
+        ],
+      ];
+
+      // Assert
+      for (final (banner, settings) in pairs) {
+        expect(head(banner), isNotEmpty);
+        expect(head(banner), head(settings));
+      }
+    });
 
     testWidgets(
       'renders nothing once disclosureSeen is true — never shown twice on '

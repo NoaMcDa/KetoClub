@@ -1204,6 +1204,82 @@ void main() {
     });
   });
 
+  group('Consent copy per build (issue #530)', () {
+    // Each build variant, in each language, shows its one consent body and
+    // neither of the others.
+    for (final locale in const <Locale>[Locale('en'), Locale('he')]) {
+      final l10n = locale.languageCode == 'he' ? _he : _en;
+      final bodies = <String, String>{
+        'web': l10n.settingsConsentBody,
+        'phone': l10n.settingsConsentBodyDirect,
+        'phone with a backend': l10n.settingsConsentBodyDirectViaBackend,
+      };
+      for (final variant in bodies.keys) {
+        testWidgets('$variant shows its own consent body in '
+            '${locale.languageCode}', (tester) async {
+          // Arrange
+          final controller = variant == 'web'
+              ? _controllerFor()
+              : _controllerFor(apiKeyStore: FakeApiKeyStore());
+
+          // Act
+          await _pump(
+            tester,
+            controller,
+            locale: locale,
+            backendConfigured: variant != 'phone',
+          );
+          await tester.pumpAndSettle();
+          await _expandConsentDisclosure(tester);
+
+          // Assert
+          for (final MapEntry(:key, :value) in bodies.entries) {
+            expect(
+              find.text(value),
+              key == variant ? findsOneWidget : findsNothing,
+            );
+          }
+        });
+      }
+    }
+
+    test('the backend strings name the server, do not send all dish text '
+        'to Google, and say nothing stored identifies the user', () {
+      // Arrange: every string a build with a backend can show, in both
+      // languages: Settings' and the first-launch banner's.
+      final en = <String>[
+        _en.settingsConsentBody,
+        _en.settingsConsentBodyDirectViaBackend,
+        _en.consentDisclosureBody,
+        _en.consentDisclosureBodyDirectViaBackend,
+      ];
+      final he = <String>[
+        _he.settingsConsentBody,
+        _he.settingsConsentBodyDirectViaBackend,
+        _he.consentDisclosureBody,
+        _he.consentDisclosureBodyDirectViaBackend,
+      ];
+
+      // Assert
+      for (final body in en) {
+        expect(body, contains("sent to KetoClub's server"));
+        expect(body, contains('analyses them itself or'));
+        expect(body, isNot(contains('which forwards them to Google')));
+        expect(body, contains('The server may also keep dish text'));
+        expect(body, contains('with nothing that identifies you'));
+        // Understandable without knowing the classifier's name.
+        expect(body, isNot(contains('Keton')));
+      }
+      for (final body in he) {
+        expect(body, contains('נשלחים לשרת של קטוקלאב'));
+        expect(body, contains('שמנתח אותם בעצמו או'));
+        expect(body, isNot(contains('שמעביר אותם לניתוח')));
+        expect(body, contains('השרת עשוי גם לשמור את טקסט המנות'));
+        expect(body, contains('בלי שום פרט שמזהה אתכם'));
+      }
+    });
+  });
+
   group('About section (issue #258)', () {
     testWidgets('shows the version and build after the first frame', (
       tester,
