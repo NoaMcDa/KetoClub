@@ -662,6 +662,10 @@ A new source adds a converter from `Menu` to dish inputs under
 `app/model/sources/`, registers it in `CONVERTERS` under its source name, and
 adds a fixture test. A source with no converter gets the rule engine.
 
+- 10bis (`app/model/sources/tenbis.py`, #545) sends every `required` and
+  `paid` as `null`: its mapper reads neither whether a group must be chosen
+  nor whether a value costs money, so the source does not know.
+
 ## The menu store (#310)
 
 An anonymous, shared store of the menus people open: one row per
