@@ -1,5 +1,17 @@
 {
-  "note": "Written by `cd backend && uv run python tools/build_dish_text_fixture.py` (#521). Each `text` is the output of the training functions ml/tags/step1_items.py (groups_of, text) and ml/tags/step8_data.py (text_of); never edit it by hand. Sources: the golden Wolt payloads with a menu (tests/fixtures/golden/wolt_menu.json) and invented_by_hand, made-up dishes in the tool itself.",
+  "note": "Written by `cd backend && uv run python tools/build_dish_text_fixture.py` (#521). Each `text` is the output of the training functions ml/tags/step1_items.py (groups_of, text) and ml/tags/step8_data.py (text_of); never edit it by hand. Sources: the golden Wolt payloads with a menu (tests/fixtures/golden/wolt_menu.json) and invented_by_hand, made-up dishes in the tool itself. The training functions run one dish at a time; a dish on which they raise has no row and is listed under `skipped` with the exception: synthetic_required_and_paid/i4 (TypeError: '>=' not supported between instances of 'str' and 'int'); synthetic_required_and_paid/i5 (AttributeError: 'str' object has no attribute 'get').",
+  "skipped": [
+    {
+      "source": "synthetic_required_and_paid",
+      "id": "i4",
+      "reason": "TypeError: '>=' not supported between instances of 'str' and 'int'"
+    },
+    {
+      "source": "synthetic_required_and_paid",
+      "id": "i5",
+      "reason": "AttributeError: 'str' object has no attribute 'get'"
+    }
+  ],
   "rows": [
     {
       "source": "wolt_hamosad_menu.json",
@@ -4744,6 +4756,136 @@
         "options": []
       },
       "text": "קטגוריה: Category c1\nמנה: Dish i1\nתיאור: Description of i1\nאפשרויות: "
+    },
+    {
+      "source": "synthetic_required_and_paid",
+      "id": "i1",
+      "input": {
+        "category": "Category c1",
+        "name": "Dish i1",
+        "description": "Description of i1",
+        "options": [
+          {
+            "label": "Extras",
+            "required": false,
+            "values": [
+              {
+                "name": "Egg",
+                "paid": true
+              },
+              {
+                "name": "Bacon",
+                "paid": true
+              }
+            ]
+          }
+        ]
+      },
+      "text": "קטגוריה: Category c1\nמנה: Dish i1\nתיאור: Description of i1\nאפשרויות: [תוספת אופציונלית בתשלום] Extras: Egg, Bacon"
+    },
+    {
+      "source": "synthetic_required_and_paid",
+      "id": "i2",
+      "input": {
+        "category": "Category c1",
+        "name": "Dish i2",
+        "description": "Description of i2",
+        "options": [
+          {
+            "label": "Side",
+            "required": true,
+            "values": [
+              {
+                "name": "Salad",
+                "paid": false
+              },
+              {
+                "name": "Fries",
+                "paid": true
+              },
+              {
+                "name": "Rice",
+                "paid": false
+              },
+              {
+                "name": "Greens",
+                "paid": false
+              }
+            ]
+          }
+        ]
+      },
+      "text": "קטגוריה: Category c1\nמנה: Dish i2\nתיאור: Description of i2\nאפשרויות: [בחירת חובה] Side: Salad, Fries, Rice, Greens"
+    },
+    {
+      "source": "synthetic_required_and_paid",
+      "id": "i3",
+      "input": {
+        "category": "Category c1",
+        "name": "Dish i3",
+        "description": "Description of i3",
+        "options": [
+          {
+            "label": "Doneness",
+            "required": null,
+            "values": [
+              {
+                "name": "Rare",
+                "paid": false
+              },
+              {
+                "name": "Medium",
+                "paid": false
+              }
+            ]
+          }
+        ]
+      },
+      "text": "קטגוריה: Category c1\nמנה: Dish i3\nתיאור: Description of i3\nאפשרויות: Doneness: Rare, Medium"
+    },
+    {
+      "source": "synthetic_required_and_paid",
+      "id": "i6",
+      "input": {
+        "category": "Category c1",
+        "name": "Dish i6",
+        "description": "Description of i6",
+        "options": [
+          {
+            "label": "Sauce",
+            "required": false,
+            "values": [
+              {
+                "name": "Chimichurri",
+                "paid": false
+              }
+            ]
+          }
+        ]
+      },
+      "text": "קטגוריה: Category c1\nמנה: Dish i6\nתיאור: Description of i6\nאפשרויות: Sauce: Chimichurri"
+    },
+    {
+      "source": "synthetic_required_and_paid",
+      "id": "i7",
+      "input": {
+        "category": "Category c1",
+        "name": "Dish i7",
+        "description": "Description of i7",
+        "options": [
+          {
+            "label": "Sauce",
+            "required": true,
+            "values": [
+              {
+                "name": "Chimichurri",
+                "paid": false
+              }
+            ]
+          }
+        ]
+      },
+      "text": "קטגוריה: Category c1\nמנה: Dish i7\nתיאור: Description of i7\nאפשרויות: [בחירת חובה] Sauce: Chimichurri"
     },
     {
       "source": "invented_by_hand",

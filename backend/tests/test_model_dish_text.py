@@ -83,7 +83,30 @@ def test_the_fixture_records_the_command_that_built_it() -> None:
     assert "tools/build_dish_text_fixture.py" in _DOCUMENT["note"]
 
 
+_SKIPPED: list[dict[str, str]] = _DOCUMENT["skipped"]
+
+# The dishes the training code cannot read, and why. The golden payload
+# ``synthetic_required_and_paid`` (#516) holds malformed option data on
+# purpose; the training code in ml/tags was never written for it and is not
+# changed. Listed here by hand so a new skip fails this test until someone
+# looks at it.
+_EXPECTED_SKIPS = [
+    (
+        "synthetic_required_and_paid",
+        "i4",
+        "TypeError: '>=' not supported between instances of 'str' and 'int'",
+    ),
+    (
+        "synthetic_required_and_paid",
+        "i5",
+        "AttributeError: 'str' object has no attribute 'get'",
+    ),
+]
+
+
 def test_the_fixture_covers_every_dish_of_every_golden_wolt_menu() -> None:
+    """Every dish the mapper keeps is either a row or a named skip: none is
+    lost silently, and only the skips listed above are allowed."""
     entries = json.loads(_GOLDEN.read_text(encoding="utf-8"))
     with_menu = [entry for entry in entries if entry["menu"]]
 
@@ -93,10 +116,17 @@ def test_the_fixture_covers_every_dish_of_every_golden_wolt_menu() -> None:
             for category in entry["menu"]["categories"]
             for dish in category["dishes"]
         ]
+        skipped = {s["id"] for s in _SKIPPED if s["source"] == entry["name"]}
         got = [row["id"] for row in _ROWS if row["source"] == entry["name"]]
-        assert got == expected, entry["name"]
+        assert got == [i for i in expected if i not in skipped], entry["name"]
+        assert skipped <= set(expected), entry["name"]
+    assert [(s["source"], s["id"], s["reason"]) for s in _SKIPPED] == (_EXPECTED_SKIPS)
+    for source, item_id, reason in _EXPECTED_SKIPS:
+        assert f"{source}/{item_id} ({reason})" in _DOCUMENT["note"]
     hamosad = [r for r in _ROWS if r["source"] == "wolt_hamosad_menu.json"]
     assert len(hamosad) == 56
+    synthetic = [r for r in _ROWS if r["source"] == "synthetic_required_and_paid"]
+    assert [r["id"] for r in synthetic] == ["i1", "i2", "i3", "i6", "i7"]
 
 
 def test_the_fixture_is_what_the_tool_writes_from_the_training_code() -> None:
