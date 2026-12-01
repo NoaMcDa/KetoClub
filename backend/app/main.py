@@ -33,6 +33,7 @@ from app.errors import (
     handle_validation_error,
 )
 from app.logs import configure_logging
+from app.model.runtime_state import NO_BUNDLE, ModelNotConfigured, ModelState
 from app.models import Base
 from app.routers import (
     chat,
@@ -82,6 +83,34 @@ async def _purge_periodically(engine: Engine, settings: Settings) -> None:
             logging.getLogger("ketoclub.cache").warning("cache purge failed")
 
 
+def _load_keton(settings: Settings) -> ModelState:
+    """The Keton bundle at ``MODEL_BUNDLE_PATH``, loaded once (#522).
+
+    Unset: :data:`NO_BUNDLE`, and the runtime module (with numpy, ONNX
+    Runtime and the tokenizer) is never imported. A bundle that fails to
+    load logs one line with the reason and is ``notConfigured``.
+    """
+    if not settings.MODEL_BUNDLE_PATH:
+        return NO_BUNDLE
+    from app.model.runtime import open_bundle
+
+    state = open_bundle(
+        settings.MODEL_BUNDLE_PATH,
+        batch_size=settings.MODEL_BATCH_SIZE,
+        threads=settings.MODEL_THREADS,
+    )
+    logger = logging.getLogger("ketoclub.model")
+    if isinstance(state, ModelNotConfigured):
+        logger.warning("keton bundle not loaded: %s", state.reason)
+    else:
+        logger.info(
+            "keton bundle loaded: %s %s",
+            state.runtime.name,
+            state.runtime.version,
+        )
+    return state
+
+
 def create_app(settings: Settings | None = None) -> FastAPI:
     """Build a configured ``FastAPI`` app.
 
@@ -107,6 +136,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             lambda host: app.state.resolve_host(host),
             app.state.website_network_backend,
         )
+        app.state.keton = _load_keton(resolved_settings)
         purge_expired(engine, resolved_settings, datetime.now(UTC))
         purger = asyncio.create_task(_purge_periodically(engine, resolved_settings))
         try:

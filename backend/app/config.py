@@ -51,6 +51,20 @@ class Settings(BaseSettings):
     # quote the request, and the status enum is what the app acts on.
     GEMINI_LOG_UPSTREAM_ERRORS: bool = False
 
+    # --- Keton, the trained dish classifier (#522) ----------------------------
+    # A local folder holding the Keton bundle: model.onnx (fp32),
+    # tokenizer.json and model_card.json. Empty → no bundle: nothing is
+    # loaded, onnxruntime is never imported, and the server answers exactly
+    # as without Keton. A bundle that fails to load is logged once and
+    # reported as notConfigured; the server still starts.
+    MODEL_BUNDLE_PATH: str = ""
+    # Most dishes in one ONNX Runtime run; a batch is padded to its longest
+    # dish. Provisional until #532 measures it.
+    MODEL_BATCH_SIZE: int = 8
+    # ONNX Runtime's intra-op thread count (0 lets it use every core).
+    # Provisional until #532 measures it.
+    MODEL_THREADS: int = 1
+
     # --- Vision (D15, #170) ---------------------------------------------------
     # Bounds on the optional ``images`` of POST /v1/chat: menu pages sent to
     # Gemini as inline_data parts.  Over either → 422 with no upstream call.
