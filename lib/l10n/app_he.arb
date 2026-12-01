@@ -196,6 +196,13 @@
   "@engineChipRulesSemanticLabel": {
     "placeholders": { "reason": { "type": "String" } }
   },
+  "engineChipModelSemanticLabel": "מסווג {name}, גרסה {version}",
+  "@engineChipModelSemanticLabel": {
+    "placeholders": {
+      "name": { "type": "String" },
+      "version": { "type": "String" }
+    }
+  },
   "engineChipReasonNotConfigured": "לא מוגדר",
   "engineChipReasonOffline": "לא מקוון",
   "engineChipReasonTimeout": "פסק זמן",
@@ -412,7 +419,14 @@
   "legendHide": "הסתר את המקרא",
   "legendNote": "אותם הכללים שקטוקלאב שולחת למודל הבינה המלאכותית.",
   "legendEngines": "כללים: בדיקות מילות מפתח של קטוקלאב על טקסט המנה, בלי הערכת פחמימות. בינה מלאכותית: Gemini קורא את כל התפריט ומעריך פחמימות נטו.",
-  "legendFoodOnly": "הציון והמונים מתייחסים למנות אוכל בלבד. משקאות, רטבים ותוספות עדיין מסווגים ומוצגים, אך אינם נספרים.",
+  "legendKetonOrderAsIs": "שום דבר בטקסט המנה לא מצביע על פחמימות: להזמין כמו שהיא.",
+  "legendKetonModifiable": "קיטוגנית אחרי שינוי או שאלה למטבח: לפעול לפי ההנחיה בכרטיס.",
+  "legendKetonNonKeto": "בנויה על פחמימות ששום שינוי לא יתקן: לוותר.",
+  "legendEngineModel": "{name}: המסווג של קטוקלאב. הוא קורא את הטקסט של כל מנה בשרת של קטוקלאב ואינו נותן הערכת פחמימות.",
+  "@legendEngineModel": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "legendFoodOnly":"הציון והמונים מתייחסים למנות אוכל בלבד. משקאות, רטבים ותוספות עדיין מסווגים ומוצגים, אך אינם נספרים.",
   "legendBudget": "תקציב פחמימות: כשהניתוח כולל הערכות פחמימות נטו, שדה בסינון מאפשר לקבוע תקציב לארוחה. אחרת הוא לא מוצע.",
   "waiterCardCopyButton": "העתק טקסט",
   "waiterCardCopied": "הועתק ✓",

@@ -476,6 +476,11 @@ class AppLocalizationsHe extends AppLocalizations {
   }
 
   @override
+  String engineChipModelSemanticLabel(String name, String version) {
+    return 'מסווג $name, גרסה $version';
+  }
+
+  @override
   String get engineChipReasonNotConfigured => 'לא מוגדר';
 
   @override
@@ -1006,6 +1011,23 @@ class AppLocalizationsHe extends AppLocalizations {
   @override
   String get legendEngines =>
       'כללים: בדיקות מילות מפתח של קטוקלאב על טקסט המנה, בלי הערכת פחמימות. בינה מלאכותית: Gemini קורא את כל התפריט ומעריך פחמימות נטו.';
+
+  @override
+  String get legendKetonOrderAsIs =>
+      'שום דבר בטקסט המנה לא מצביע על פחמימות: להזמין כמו שהיא.';
+
+  @override
+  String get legendKetonModifiable =>
+      'קיטוגנית אחרי שינוי או שאלה למטבח: לפעול לפי ההנחיה בכרטיס.';
+
+  @override
+  String get legendKetonNonKeto =>
+      'בנויה על פחמימות ששום שינוי לא יתקן: לוותר.';
+
+  @override
+  String legendEngineModel(String name) {
+    return '$name: המסווג של קטוקלאב. הוא קורא את הטקסט של כל מנה בשרת של קטוקלאב ואינו נותן הערכת פחמימות.';
+  }
 
   @override
   String get legendFoodOnly =>

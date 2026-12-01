@@ -1252,6 +1252,19 @@ void main() {
       expect(a, isNot(equals(const LlmEngine(model: 'keton'))));
       expect(a.toString(), equals('ModelEngine(keton 0.4)'));
     });
+
+    test('displayName upper-cases the first letter of the model and '
+        'nothing else (issue #528)', () {
+      // Arrange
+      const keton = ModelEngine(model: 'keton', version: '0.4');
+      const mixed = ModelEngine(model: 'ketoNet', version: '1');
+      const single = ModelEngine(model: 'k', version: '1');
+
+      // Act & Assert
+      expect(keton.displayName, equals('Keton'));
+      expect(mixed.displayName, equals('KetoNet'));
+      expect(single.displayName, equals('K'));
+    });
   });
 
   group('AnalysisEngine predicates (issue #518)', () {

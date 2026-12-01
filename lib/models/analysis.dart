@@ -556,6 +556,12 @@ final class ModelEngine extends AnalysisEngine {
   /// Never empty.
   final String version;
 
+  /// The name the screen shows for this classifier (issue #528): [model]
+  /// with its first letter in upper case, so "keton" reads "Keton". Taken
+  /// from the stamp, never hard-coded.
+  String get displayName =>
+      model.substring(0, 1).toUpperCase() + model.substring(1);
+
   /// Writes a form [_engineFrom] can read back.
   Map<String, Object?> toJson() => <String, Object?>{
     'kind': 'model',

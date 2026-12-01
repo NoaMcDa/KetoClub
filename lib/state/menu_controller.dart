@@ -259,7 +259,9 @@ final class MenuController extends ChangeNotifier {
   /// True only when an analysis whose engine answers questions
   /// ([AnalysisEngine.answersQuestions]: the LLM's, never Keton's or the
   /// rules') succeeded and the question answerer is wired in — mirrors the
-  /// condition under which [askQuestion] can do real work.
+  /// condition under which [askQuestion] can do real work. A Keton result
+  /// is not offered the action because a question is answered by Gemini,
+  /// which never read that menu (issue #531).
   bool get isQuestionAvailable {
     final a = _analysis;
     return _answerer != null && a is MenuAnalysed && a.engine.answersQuestions;
@@ -1294,7 +1296,8 @@ final class MenuController extends ChangeNotifier {
   ///
   /// Guards: no-ops when [_answerer] is null, when [analysis] is not a
   /// [MenuAnalysed] whose engine answers questions
-  /// ([AnalysisEngine.answersQuestions]: not a Keton or rules result),
+  /// ([AnalysisEngine.answersQuestions]: not a Keton or rules result; a
+  /// question goes to Gemini, so a Keton result sends nothing, issue #531),
   /// when [question] is blank after
   /// trimming, or when a question is already in flight. With the
   /// AI-analysis consent withdrawn since the menu was analysed, nothing is

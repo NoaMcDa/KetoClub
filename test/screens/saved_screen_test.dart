@@ -408,6 +408,36 @@ void main() {
       expect(find.text(_en.venueCardGreenCount(0)), findsNothing);
     });
 
+    for (final locale in const [Locale('en'), Locale('he')]) {
+      testWidgets('a Keton-analysed entry shows the "Keton 0.4" chip and no '
+          'AI chip in ${locale.languageCode} (issue #528)', (tester) async {
+        // Arrange
+        final l10n = locale.languageCode == 'he' ? AppLocalizationsHe() : _en;
+        final h = _Harness()
+          ..open(
+            CachedMenu(
+              menu: _menuWith(_woltRef, DateTime.now()),
+              analysis: MenuAnalysed(
+                dishes: const <AnalysedDish>[],
+                unclassified: const <String>[],
+                engine: const ModelEngine(model: 'keton', version: '0.4'),
+                analysedAt: DateTime.utc(2026),
+              ),
+            ),
+          );
+
+        // Act
+        await _pump(tester, h.controller, locale: locale);
+        await tester.pumpAndSettle();
+
+        // Assert: the name and version come from the stamp.
+        expect(find.byType(EngineChip), findsOneWidget);
+        expect(find.text('Keton'), findsOneWidget);
+        expect(find.text(' 0.4'), findsOneWidget);
+        expect(find.text(l10n.engineChipAi), findsNothing);
+      });
+    }
+
     testWidgets('shows the keto score and the green and yellow counts of an '
         'analysed entry', (tester) async {
       // Arrange

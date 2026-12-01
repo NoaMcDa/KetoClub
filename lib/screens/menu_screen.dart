@@ -824,7 +824,12 @@ class _MenuScreenState extends State<MenuScreen> {
           CarbBudgetField(isBudgetAvailable: controller.isBudgetAvailable),
           if (analysed) ...[
             const SizedBox(height: 4),
-            _legend(context, l10n, controller.netCarbLimitGrams),
+            _legend(
+              context,
+              l10n,
+              controller.netCarbLimitGrams,
+              controller.engine,
+            ),
           ],
         ],
       ),
@@ -1142,11 +1147,13 @@ class _MenuScreenState extends State<MenuScreen> {
   ///
   /// [netCarbLimitGrams] is the limit the shown analysis was made under
   /// (issue #57), so the green definition states the same figure the
-  /// model was given.
+  /// model was given. [engine] is the engine of the shown analysis: a
+  /// Keton result gets its own definitions (issue #528, [_legendBody]).
   Widget _legend(
     BuildContext context,
     AppLocalizations l10n,
     int netCarbLimitGrams,
+    AnalysisEngine? engine,
   ) {
     final theme = Theme.of(context);
     return Column(
@@ -1175,7 +1182,8 @@ class _MenuScreenState extends State<MenuScreen> {
             ),
           ),
         ),
-        if (_legendExpanded) _legendBody(context, l10n, netCarbLimitGrams),
+        if (_legendExpanded)
+          _legendBody(context, l10n, netCarbLimitGrams, engine),
       ],
     );
   }
@@ -1185,18 +1193,38 @@ class _MenuScreenState extends State<MenuScreen> {
   /// naming that source. Renders nothing if that constant is ever
   /// reshaped away from its documented one-line-per-verdict form, rather
   /// than guessing at a malformed split.
+  ///
+  /// A Keton result ([ModelEngine], issue #528) was given no prompt, no
+  /// gram limit and estimates no carbs, so its legend reads the three
+  /// `legendKeton*` definitions instead, drops `legendNote`, and names the
+  /// classifier from its stamp (`legendEngineModel`) in place of
+  /// `legendEngines`, which names Gemini.
   Widget _legendBody(
     BuildContext context,
     AppLocalizations l10n,
     int netCarbLimitGrams,
+    AnalysisEngine? engine,
   ) {
-    final lines = promptVerdictDefinitionsFor(netCarbLimitGrams).split('\n');
-    if (lines.length != 3) return const SizedBox.shrink();
     final labels = [
       l10n.verdictOrderAsIs,
       l10n.verdictModifiable,
       l10n.verdictNonKeto,
     ];
+    final List<String> definitions;
+    final List<String> engineNotes;
+    if (engine case final ModelEngine keton) {
+      definitions = [
+        l10n.legendKetonOrderAsIs,
+        l10n.legendKetonModifiable,
+        l10n.legendKetonNonKeto,
+      ];
+      engineNotes = [l10n.legendEngineModel(keton.displayName)];
+    } else {
+      final lines = promptVerdictDefinitionsFor(netCarbLimitGrams).split('\n');
+      if (lines.length != 3) return const SizedBox.shrink();
+      definitions = [for (final line in lines) _definitionTextFrom(line)];
+      engineNotes = [l10n.legendNote, l10n.legendEngines];
+    }
     final bodyStyle = Theme.of(context).textTheme.bodySmall;
     return Padding(
       padding: const EdgeInsets.only(top: 2, bottom: 8),
@@ -1214,15 +1242,15 @@ class _MenuScreenState extends State<MenuScreen> {
                       text: '${labels[i]}: ',
                       style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
-                    TextSpan(text: _definitionTextFrom(lines[i])),
+                    TextSpan(text: definitions[i]),
                   ],
                 ),
               ),
             ),
-          Text(l10n.legendNote, style: bodyStyle),
-          const SizedBox(height: 6),
-          Text(l10n.legendEngines, style: bodyStyle),
-          const SizedBox(height: 6),
+          for (final note in engineNotes) ...[
+            Text(note, style: bodyStyle),
+            const SizedBox(height: 6),
+          ],
           Text(l10n.legendFoodOnly, style: bodyStyle),
           const SizedBox(height: 6),
           Text(l10n.legendBudget, style: bodyStyle),

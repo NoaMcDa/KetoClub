@@ -203,6 +203,14 @@
   "@engineChipRulesSemanticLabel": {
     "placeholders": { "reason": { "type": "String" } }
   },
+  "engineChipModelSemanticLabel": "{name} classifier, version {version}",
+  "@engineChipModelSemanticLabel": {
+    "description": "Screen-reader label of the engine chip for a result from KetoClub's own classifier (issue #528). The name and version come from the result's stamp, e.g. Keton and 0.4.",
+    "placeholders": {
+      "name": { "type": "String" },
+      "version": { "type": "String" }
+    }
+  },
   "engineChipReasonNotConfigured": "not configured",
   "engineChipReasonOffline": "offline",
   "engineChipReasonTimeout": "timeout",
@@ -432,7 +440,18 @@
   "legendHide": "Hide the legend",
   "legendNote": "The same rules KetoClub sends to the AI model.",
   "legendEngines": "Rules: KetoClub's own keyword checks on the dish text, with no carb estimate. AI: Gemini reads the whole menu and estimates net carbs.",
-  "legendFoodOnly": "The score and the counters cover food only. Drinks, sauces and extras are still judged and listed, but are not counted.",
+  "legendKetonOrderAsIs": "Nothing in the dish text points to carbs: order it as printed.",
+  "@legendKetonOrderAsIs": {
+    "description": "Legend definition of the order-as-is verdict for a menu KetoClub's own classifier (Keton) analysed (issue #528). Draft wording, to confirm with the owner."
+  },
+  "legendKetonModifiable": "Keto after a change or a question to the kitchen: follow the instruction on the card.",
+  "legendKetonNonKeto": "Built on carbs that no change can fix: skip it.",
+  "legendEngineModel": "{name}: KetoClub's own classifier. It reads each dish's text on KetoClub's server and gives no carb estimate.",
+  "@legendEngineModel": {
+    "description": "Legend line naming KetoClub's own classifier for a Keton result, in place of legendEngines (issue #528). {name} is the classifier's name from the result's stamp, e.g. Keton.",
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "legendFoodOnly":"The score and the counters cover food only. Drinks, sauces and extras are still judged and listed, but are not counted.",
   "legendBudget": "Carb budget: when the analysis includes net-carb estimates, a Filters field lets you set a budget for the meal. Otherwise it is not offered.",
   "waiterCardCopyButton": "Copy text",
   "waiterCardCopied": "Copied ✓",

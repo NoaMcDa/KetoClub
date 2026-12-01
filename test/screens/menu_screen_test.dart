@@ -32,6 +32,7 @@ import 'package:ketoclub/state/carb_budget_controller.dart';
 import 'package:ketoclub/state/menu_controller.dart';
 import 'package:ketoclub/state/scanned_pages_registry.dart';
 import 'package:ketoclub/theme/app_theme.dart';
+import 'package:ketoclub/utils/constants.dart';
 import 'package:ketoclub/utils/menu_share_text.dart';
 import 'package:ketoclub/utils/venue_route.dart';
 import 'package:ketoclub/widgets/analysis_progress_row.dart';
@@ -60,6 +61,7 @@ import '../fakes/fake_clock.dart';
 import '../fakes/fake_connectivity.dart';
 import '../fakes/fake_external_link_opener.dart';
 import '../fakes/fake_menu_classifier.dart';
+import '../fakes/fake_menu_question_answerer.dart';
 import '../fakes/fake_menu_repository.dart';
 import '../fakes/fake_menu_sharer.dart';
 import '../fakes/fake_notes_store.dart';
@@ -121,13 +123,14 @@ MenuController _controllerFor({
   FakeNotesStore? notes,
   CarbBudgetController? carbBudget,
   VisitHistoryStore history = const NoVisitHistoryStore(),
+  FakeMenuQuestionAnswerer? answerer,
 }) => MenuController(
   repository,
   classifier ?? FakeMenuClassifier(),
   settings ?? FakeSettingsStore(),
   notes ?? FakeNotesStore(),
   carbBudget ?? CarbBudgetController(),
-  null,
+  answerer,
   history,
 );
 
@@ -1538,8 +1541,12 @@ void main() {
       await tester.pumpAndSettle();
 
       // Assert: a Keton result counts as an analysis, so it is named by
-      // the chip rather than explained by a rules banner.
+      // the chip rather than explained by a rules banner. The chip reads
+      // "Keton 0.4" from the stamp, never "AI" (issue #528).
       expect(find.byType(EngineChip), findsOneWidget);
+      expect(find.text('Keton'), findsOneWidget);
+      expect(find.text(' 0.4'), findsOneWidget);
+      expect(find.text(_en.engineChipAi), findsNothing);
       for (final reason in MenuAnalysisFailureReason.values) {
         expect(find.text(analysisFailureMessage(reason, _en)), findsNothing);
       }
@@ -1811,6 +1818,126 @@ void main() {
         expect(find.text(_en.legendBudget), findsNothing);
       },
     );
+
+    testWidgets('an LlmEngine result keeps the prompt definitions, '
+        'legendNote and legendEngines in the legend (issue #528)', (
+      tester,
+    ) async {
+      // Arrange
+      final green = _dish('Steak', id: 'green');
+      final repository = FakeMenuRepository()
+        ..stub(_ref, MenuFetched(menu: _menuOf([green])));
+      final classifier = FakeMenuClassifier()
+        ..respondWith(
+          MenuAnalysed(
+            dishes: [_verdictFor(green, DishVerdict.orderAsIs)],
+            unclassified: const <String>[],
+            engine: const LlmEngine(model: 'served-model'),
+            analysedAt: DateTime.utc(2026),
+          ),
+        );
+      final controller = _controllerFor(
+        repository: repository,
+        classifier: classifier,
+      );
+      await _pump(tester, controller);
+      await tester.pumpAndSettle();
+      await _openFilters(tester);
+
+      // Act
+      await tester.tap(find.text(_en.legendToggle));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(
+        find.textContaining('net carbohydrates 6g or less', findRichText: true),
+        findsOneWidget,
+      );
+      expect(find.text(_en.legendNote), findsOneWidget);
+      expect(find.text(_en.legendEngines), findsOneWidget);
+      expect(find.text(_en.legendEngineModel('Keton')), findsNothing);
+      expect(
+        find.textContaining(_en.legendKetonOrderAsIs, findRichText: true),
+        findsNothing,
+      );
+    });
+
+    for (final (locale, l10n) in [
+      (const Locale('en'), _en),
+      (const Locale('he'), _he),
+    ]) {
+      testWidgets(
+        'a ModelEngine (Keton) result shows the Keton definitions and '
+        'legendEngineModel, and names no AI model, prompt, gram limit or '
+        'carb estimate, in ${locale.languageCode} (issue #528)',
+        (tester) async {
+          // Arrange: recorded under a 9 g limit, which a Keton legend must
+          // not state, since Keton is given no limit.
+          final green = _dish('Steak', id: 'green');
+          final repository = FakeMenuRepository()
+            ..stub(_ref, MenuFetched(menu: _menuOf([green])));
+          final classifier = FakeMenuClassifier()
+            ..respondWith(
+              MenuAnalysed(
+                dishes: [_verdictFor(green, DishVerdict.orderAsIs)],
+                unclassified: const <String>[],
+                engine: const ModelEngine(model: 'keton', version: '0.4'),
+                analysedAt: DateTime.utc(2026),
+                options: const AnalysisOptionsSnapshot(netCarbLimitGrams: 9),
+              ),
+            );
+          final controller = _controllerFor(
+            repository: repository,
+            classifier: classifier,
+          );
+          await _pump(tester, controller, locale: locale);
+          await tester.pumpAndSettle();
+          await tester.tap(find.text(l10n.menuFilters));
+          await tester.pumpAndSettle();
+
+          // Act
+          await tester.tap(find.text(l10n.legendToggle));
+          await tester.pumpAndSettle();
+
+          // Assert: the Keton texts, the name from the stamp.
+          for (final definition in [
+            l10n.legendKetonOrderAsIs,
+            l10n.legendKetonModifiable,
+            l10n.legendKetonNonKeto,
+          ]) {
+            expect(
+              find.textContaining(definition, findRichText: true),
+              findsOneWidget,
+            );
+          }
+          expect(find.text(l10n.legendEngineModel('Keton')), findsOneWidget);
+          expect(find.text(l10n.legendFoodOnly), findsOneWidget);
+          expect(find.text(l10n.legendBudget), findsOneWidget);
+
+          // Assert: nothing about the prompt, the AI model or Gemini.
+          expect(find.text(l10n.legendNote), findsNothing);
+          expect(find.text(l10n.legendEngines), findsNothing);
+          expect(
+            find.textContaining('Gemini', findRichText: true),
+            findsNothing,
+          );
+          expect(
+            find.textContaining(
+              promptVerdictDefinitionsFor(9)
+                  .split('\n')
+                  .first
+                  .split('—')
+                  .last
+                  .trim(),
+              findRichText: true,
+            ),
+            findsNothing,
+          );
+          expect(find.textContaining('9g', findRichText: true), findsNothing);
+          expect(find.textContaining('6g', findRichText: true), findsNothing);
+        },
+      );
+    }
 
     testWidgets(
       'build still shows the raw menu with analysisFailureMessage above it '
@@ -3940,6 +4067,61 @@ void main() {
         },
       );
     });
+  });
+
+  // Issue #531: a question is answered by Gemini, so the "ask about this
+  // menu" action is offered only for a result whose engine answers
+  // questions: the LLM's, never Keton's or the rules'.
+  group('the ask-about-this-menu action (issue #531)', () {
+    for (final (name, engine, offered) in <(String, AnalysisEngine, bool)>[
+      ('a Keton', const ModelEngine(model: 'keton', version: '0.4'), false),
+      ('an LLM', const LlmEngine(model: 'served-model'), true),
+      (
+        'a rules',
+        const RulesEngine(reason: MenuAnalysisFailureReason.offline),
+        false,
+      ),
+    ]) {
+      testWidgets('the app bar ${offered ? 'has' : 'has no'} the '
+          'actionAskAboutMenu button for $name result, with an answerer '
+          'wired', (tester) async {
+        // Arrange
+        final green = _dish('Steak', id: 'green');
+        final repository = FakeMenuRepository()
+          ..stub(_ref, MenuFetched(menu: _menuOf([green])));
+        final classifier = FakeMenuClassifier()
+          ..respondWith(
+            MenuAnalysed(
+              dishes: [_verdictFor(green, DishVerdict.orderAsIs)],
+              unclassified: const <String>[],
+              engine: engine,
+              analysedAt: DateTime.utc(2026),
+            ),
+          );
+        final answerer = FakeMenuQuestionAnswerer();
+        final controller = _controllerFor(
+          repository: repository,
+          classifier: classifier,
+          answerer: answerer,
+        );
+
+        // Act
+        await _pump(tester, controller);
+        await tester.pumpAndSettle();
+
+        // Assert
+        expect(find.text(green.name), findsOneWidget);
+        expect(
+          find.byTooltip(_en.actionAskAboutMenu),
+          offered ? findsOneWidget : findsNothing,
+        );
+        expect(
+          find.byIcon(Icons.question_answer),
+          offered ? findsOneWidget : findsNothing,
+        );
+        expect(answerer.calls, isEmpty);
+      });
+    }
   });
 
   group('keyboard navigation (issue #264)', () {
