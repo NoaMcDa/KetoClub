@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -80,6 +81,99 @@ void main() {
         expect(result, equals(entry));
       },
     );
+
+    test('an entry string written before the Keton fields reads back equal '
+        '(issue #514)', () async {
+      // Arrange: the exact string a cache wrote before ModelEngine and the
+      // five optional dish fields existed.
+      const before =
+          '{"menu":{"venueRef":{"source":"wolt","platformId":"x"},'
+          '"currency":"ILS","fetchedAt":"2026-01-01T00:00:00.000Z",'
+          '"categories":[],"venueName":null},'
+          '"analysis":{"kind":"analysed","dishes":[{"dishId":"d1",'
+          '"name":"Steak","verdict":"modifiable","why":"Fries side",'
+          '"modification":"Swap the fries for salad",'
+          '"netCarbsEstimate":4.0,"hiddenCarbs":[{"source":"marinade",'
+          '"certainty":"suspected","waiterQuestion":"Any sugar?"}]}],'
+          '"unclassified":[],"engine":{"kind":"llm","model":"gemini"},'
+          '"analysedAt":"2026-01-01T12:00:00.000Z","options":null,'
+          '"schemaVersion":1}}';
+      final box = await _openTestBox();
+      await box.put(woltRef.cacheKey, before);
+      final cache = _buildCache();
+
+      // Act
+      final result = await cache.read(woltRef);
+
+      // Assert
+      expect(
+        result,
+        equals(
+          CachedMenu(
+            menu: _menuFor(woltRef),
+            analysis: MenuAnalysed(
+              dishes: const <AnalysedDish>[
+                AnalysedDish(
+                  dishId: 'd1',
+                  name: 'Steak',
+                  verdict: DishVerdict.modifiable,
+                  why: 'Fries side',
+                  modification: 'Swap the fries for salad',
+                  netCarbsEstimate: 4,
+                  hiddenCarbs: <HiddenCarb>[
+                    HiddenCarb(
+                      source: 'marinade',
+                      certainty: HiddenCarbCertainty.suspected,
+                      waiterQuestion: 'Any sugar?',
+                    ),
+                  ],
+                ),
+              ],
+              unclassified: const <String>[],
+              engine: const LlmEngine(model: 'gemini'),
+              analysedAt: DateTime.utc(2026, 1, 1, 12),
+              schemaVersion: 1,
+            ),
+          ),
+        ),
+      );
+      expect(jsonEncode(result!.toJson()), equals(before));
+    });
+
+    test('an entry stamped ModelEngine round-trips (issue #514)', () async {
+      // Arrange
+      final cache = _buildCache();
+      final entry = CachedMenu(
+        menu: _menuFor(woltRef),
+        analysis: MenuAnalysed(
+          dishes: const <AnalysedDish>[
+            AnalysedDish(
+              dishId: 'd1',
+              name: 'Salmon',
+              verdict: DishVerdict.modifiable,
+              why: 'Rice side',
+              modification: 'Swap the rice for salad',
+              ruleCode: 'carb_side',
+              facts: <String>['fish', 'rice'],
+              flags: <String>['side_swap'],
+              confidence: 0.87,
+              unsure: true,
+            ),
+          ],
+          unclassified: const <String>[],
+          engine: const ModelEngine(model: 'keton', version: '0.4'),
+          analysedAt: DateTime.utc(2026, 1, 1, 12),
+          schemaVersion: 1,
+        ),
+      );
+
+      // Act
+      await cache.write(entry);
+      final result = await cache.read(woltRef);
+
+      // Assert
+      expect(result, equals(entry));
+    });
 
     test('write drops an entry JSON cannot carry instead of throwing '
         '(issue #478)', () async {

@@ -437,6 +437,30 @@ void main() {
       expect((result as MenuFetched).analysis, analysis);
     });
 
+    test('reads an analysis stamped with the Keton model engine '
+        '(issue #514)', () async {
+      // The engine as the wire carries it, not built in Dart.
+      final raw = _analysis().toJson()
+        ..['engine'] = <String, Object?>{
+          'kind': 'model',
+          'model': 'keton',
+          'version': '0.4',
+        };
+      final adapter = _adapter(
+        client: _answering(_okBody(_menu(_woltRef), analysis: raw), 200),
+      );
+
+      final result = await adapter.fetch(_woltRef);
+
+      final analysis = (result as MenuFetched).analysis;
+      expect(analysis, isNotNull);
+      expect(
+        analysis!.engine,
+        const ModelEngine(model: 'keton', version: '0.4'),
+      );
+      expect(analysis.dishes, _analysis().dishes);
+    });
+
     test('drops an analysis made under another limit', () async {
       final adapter = _adapter(
         client: _answering(

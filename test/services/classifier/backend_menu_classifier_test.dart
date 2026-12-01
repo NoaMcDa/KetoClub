@@ -344,6 +344,32 @@ void main() {
       );
     });
 
+    test('reads an analysis stamped with the Keton model engine '
+        '(issue #514)', () async {
+      // Arrange: the engine as the wire carries it, not built in Dart.
+      final served = _analysisOf(_menu, options: _steered.snapshot).toJson()
+        ..['engine'] = <String, Object?>{
+          'kind': 'model',
+          'model': 'keton',
+          'version': '0.4',
+        };
+      final classifier = _answering(
+        jsonEncode(<String, Object?>{'analysis': served}),
+        200,
+      );
+
+      // Act
+      final result = await classifier.classify(_menu, options: _steered);
+
+      // Assert
+      expect(result, isA<MenuAnalysed>());
+      expect(
+        (result as MenuAnalysed).engine,
+        equals(const ModelEngine(model: 'keton', version: '0.4')),
+      );
+      expect(result.dishes, hasLength(2));
+    });
+
     final unreadable = <String, String>{
       'a non-JSON body': 'not json',
       'a JSON array': '[]',

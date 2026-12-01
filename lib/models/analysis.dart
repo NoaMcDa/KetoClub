@@ -14,6 +14,24 @@ bool _listEquals<T>(List<T> a, List<T> b) {
   return true;
 }
 
+/// [_listEquals] for lists that may be absent.
+bool _nullableListEquals<T>(List<T>? a, List<T>? b) {
+  if (a == null || b == null) return a == b;
+  return _listEquals(a, b);
+}
+
+/// [json] as a list of strings, or null when it is not a list or any entry
+/// is not a string (a Keton `facts` or `flags` value, issue #514).
+List<String>? _tryStringList(Object? json) {
+  if (json is! List<Object?>) return null;
+  final strings = <String>[];
+  for (final entry in json) {
+    if (entry is! String) return null;
+    strings.add(entry);
+  }
+  return List<String>.unmodifiable(strings);
+}
+
 /// The reason whose `name` equals [wire], or null when none does.
 ///
 /// Matches by string, never by ordinal, so reordering
@@ -200,6 +218,11 @@ final class AnalysedDish {
     this.modification,
     this.netCarbsEstimate,
     this.hiddenCarbs = const <HiddenCarb>[],
+    this.ruleCode,
+    this.facts,
+    this.flags,
+    this.confidence,
+    this.unsure,
   });
 
   /// Reads a verdict written by [toJson].
@@ -213,6 +236,12 @@ final class AnalysedDish {
   /// number but not finite, or negative, reads as no estimate, as the
   /// parser stores it (issue #478); one that is not a number at all is a
   /// shape mismatch.
+  ///
+  /// The five Keton fields (issue #514) are read tolerantly: each is null
+  /// when absent, and a malformed value (an empty `ruleCode`, a list with
+  /// a non-string entry, a `confidence` that is not a finite number from 0
+  /// to 1, an `unsure` that is not a bool) also reads as null while the
+  /// dish is kept.
   static AnalysedDish? tryFrom(Map<String, Object?> json) {
     final dishId = json['dishId'];
     final name = json['name'];
@@ -248,6 +277,9 @@ final class AnalysedDish {
         }
       }
     }
+    final rawRuleCode = json['ruleCode'];
+    final rawConfidence = json['confidence'];
+    final rawUnsure = json['unsure'];
     return AnalysedDish(
       dishId: dishId,
       name: name,
@@ -256,6 +288,19 @@ final class AnalysedDish {
       modification: modification,
       netCarbsEstimate: netCarbsEstimate,
       hiddenCarbs: hiddenCarbs,
+      ruleCode: rawRuleCode is String && rawRuleCode.isNotEmpty
+          ? rawRuleCode
+          : null,
+      facts: _tryStringList(json['facts']),
+      flags: _tryStringList(json['flags']),
+      confidence:
+          rawConfidence is num &&
+              rawConfidence.isFinite &&
+              rawConfidence >= 0 &&
+              rawConfidence <= 1
+          ? rawConfidence.toDouble()
+          : null,
+      unsure: rawUnsure is bool ? rawUnsure : null,
     );
   }
 
@@ -289,7 +334,34 @@ final class AnalysedDish {
   /// was demoted to yellow by the parser.
   final List<HiddenCarb> hiddenCarbs;
 
+  /// The code of the rule Keton's verdict came from (issue #514), or null
+  /// for any other engine. Never empty.
+  final String? ruleCode;
+
+  /// The names of the facts Keton read in the dish (issue #514), or null
+  /// for any other engine. Callers must not mutate the list passed to the
+  /// constructor.
+  final List<String>? facts;
+
+  /// The names of the flags Keton raised on the dish (issue #514), or null
+  /// for any other engine. Callers must not mutate the list passed to the
+  /// constructor.
+  final List<String>? flags;
+
+  /// Keton's confidence in the verdict, from 0 to 1 (issue #514), or null
+  /// for any other engine.
+  final double? confidence;
+
+  /// True when Keton demoted a green it was not sure of to yellow (issue
+  /// #514), or null for any other engine. The app shows no mark for it.
+  final bool? unsure;
+
   /// Writes a form [tryFrom] can read back.
+  ///
+  /// Every key is always written except the five Keton fields, which are
+  /// written only when set, after `hiddenCarbs`, in a fixed order (issue
+  /// #514). So a dish without them writes exactly the bytes it did before
+  /// they existed, and the goldens and caches keep their shape.
   Map<String, Object?> toJson() => <String, Object?>{
     'dishId': dishId,
     'name': name,
@@ -298,6 +370,11 @@ final class AnalysedDish {
     'modification': modification,
     'netCarbsEstimate': netCarbsEstimate,
     'hiddenCarbs': hiddenCarbs.map((h) => h.toJson()).toList(),
+    if (ruleCode != null) 'ruleCode': ruleCode,
+    if (facts != null) 'facts': facts,
+    if (flags != null) 'flags': flags,
+    if (confidence != null) 'confidence': confidence,
+    if (unsure != null) 'unsure': unsure,
   };
 
   @override
@@ -309,7 +386,12 @@ final class AnalysedDish {
       other.why == why &&
       other.modification == modification &&
       other.netCarbsEstimate == netCarbsEstimate &&
-      _listEquals(other.hiddenCarbs, hiddenCarbs);
+      _listEquals(other.hiddenCarbs, hiddenCarbs) &&
+      other.ruleCode == ruleCode &&
+      _nullableListEquals(other.facts, facts) &&
+      _nullableListEquals(other.flags, flags) &&
+      other.confidence == confidence &&
+      other.unsure == unsure;
 
   @override
   int get hashCode => Object.hash(
@@ -320,6 +402,11 @@ final class AnalysedDish {
     modification,
     netCarbsEstimate,
     Object.hashAll(hiddenCarbs),
+    ruleCode,
+    facts == null ? null : Object.hashAll(facts!),
+    flags == null ? null : Object.hashAll(flags!),
+    confidence,
+    unsure,
   );
 
   @override
@@ -359,7 +446,8 @@ final class DishRow {
 
 /// Which engine produced a [MenuAnalysis] (architecture.md §6.2, §7).
 ///
-/// Not constructed directly; use [LlmEngine] or [RulesEngine].
+/// Not constructed directly; use [LlmEngine], [RulesEngine] or
+/// [ModelEngine].
 @immutable
 sealed class AnalysisEngine {
   /// Subclasses only.
@@ -420,8 +508,44 @@ final class RulesEngine extends AnalysisEngine {
   String toString() => 'RulesEngine($reason)';
 }
 
-/// Reads an [AnalysisEngine] written by [LlmEngine.toJson] or
-/// [RulesEngine.toJson], using the `kind` discriminator.
+/// Tags a result as produced by KetoClub's own trained dish classifier,
+/// Keton, served from the backend (issue #514).
+///
+/// On the wire: `{"kind": "model", "model": "keton", "version": "0.4"}`.
+@immutable
+final class ModelEngine extends AnalysisEngine {
+  /// Creates a tag naming the classifier [model] and its bundle [version].
+  const new({required this.model, required this.version});
+
+  /// The classifier's name, as the server reported it ("keton"). Never
+  /// empty.
+  final String model;
+
+  /// The served bundle's version, as the server reported it ("0.4").
+  /// Never empty.
+  final String version;
+
+  /// Writes a form [_engineFrom] can read back.
+  Map<String, Object?> toJson() => <String, Object?>{
+    'kind': 'model',
+    'model': model,
+    'version': version,
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is ModelEngine && other.model == model && other.version == version;
+
+  @override
+  int get hashCode => Object.hash(runtimeType, model, version);
+
+  @override
+  String toString() => 'ModelEngine($model $version)';
+}
+
+/// Reads an [AnalysisEngine] written by [LlmEngine.toJson],
+/// [RulesEngine.toJson] or [ModelEngine.toJson], using the `kind`
+/// discriminator.
 ///
 /// Returns null for any shape mismatch and never throws.
 AnalysisEngine? _engineFrom(Map<String, Object?> json) {
@@ -438,6 +562,13 @@ AnalysisEngine? _engineFrom(Map<String, Object?> json) {
     final reason = _tryParseFailureReason(rawReason);
     if (reason == null) return null;
     return RulesEngine(reason: reason);
+  }
+  if (kind == 'model') {
+    final model = json['model'];
+    final version = json['version'];
+    if (model is! String || model.isEmpty) return null;
+    if (version is! String || version.isEmpty) return null;
+    return ModelEngine(model: model, version: version);
   }
   return null;
 }
@@ -629,6 +760,14 @@ final class MenuAnalysed extends MenuAnalysis {
   /// cached result whose version does not match the current parser's
   /// schema version constant, so stale greens cannot survive a schema
   /// upgrade.
+  ///
+  /// The Keton engine stamp and the five optional Keton dish fields (issue
+  /// #514) did not bump it, for two reasons. A bump makes
+  /// `MenuController._reusableAnalysis` reject every cached analysis, and
+  /// a scan re-analysed through the text classifier loses its pages
+  /// (architecture.md D22). And none was needed: the fields are optional
+  /// and written only when set, so every analysis written before them
+  /// reads and writes back exactly as it did.
   final int schemaVersion;
 
   /// A copy of this result with [engine] replaced.
@@ -667,6 +806,7 @@ final class MenuAnalysed extends MenuAnalysis {
     'engine': switch (engine) {
       final LlmEngine llm => llm.toJson(),
       final RulesEngine rules => rules.toJson(),
+      final ModelEngine model => model.toJson(),
     },
     'analysedAt': analysedAt.toUtc().toIso8601String(),
     'options': options?.toJson(),

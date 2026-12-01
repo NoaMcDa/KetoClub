@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/models/failures.dart';
@@ -879,12 +881,14 @@ void main() {
 
       // Act
       //
-      // Exhaustive: AnalysisEngine is sealed over exactly LlmEngine and
-      // RulesEngine, so the analyzer proves this switch covers every case
-      // at compile time; a missing case fails the build, not a test run.
+      // Exhaustive: AnalysisEngine is sealed over exactly LlmEngine,
+      // RulesEngine and ModelEngine, so the analyzer proves this switch
+      // covers every case at compile time; a missing case fails the build,
+      // not a test run.
       final kind = switch (engine) {
         LlmEngine() => 'llm',
         RulesEngine() => 'rules',
+        ModelEngine() => 'model',
       };
 
       // Assert
@@ -1163,6 +1167,241 @@ void main() {
       })!;
 
       expect(a, isNot(equals(b)));
+    });
+  });
+
+  // ---------------------------------------------------------------------------
+  // Keton: the model engine stamp and five optional dish fields (#514)
+  // ---------------------------------------------------------------------------
+
+  group('ModelEngine (issue #514)', () {
+    const ketonJson = <String, Object?>{
+      'kind': 'model',
+      'model': 'keton',
+      'version': '0.4',
+    };
+    Map<String, Object?> analysisWith(Map<String, Object?> engine) =>
+        <String, Object?>{
+          'dishes': <Object?>[],
+          'unclassified': <Object?>[],
+          'engine': engine,
+          'analysedAt': '2024-01-01T00:00:00.000Z',
+        };
+
+    test('toJson writes kind, model and version in that order', () {
+      // Act
+      final json = const ModelEngine(model: 'keton', version: '0.4').toJson();
+
+      // Assert
+      expect(json.keys, orderedEquals(['kind', 'model', 'version']));
+      expect(json, equals(ketonJson));
+    });
+
+    test('an analysis stamped ModelEngine round-trips', () {
+      // Arrange
+      final analysed = MenuAnalysed.tryFrom(analysisWith(ketonJson))!;
+
+      // Act
+      final again = MenuAnalysed.tryFrom(
+        jsonDecode(jsonEncode(analysed.toJson())) as Map<String, Object?>,
+      );
+
+      // Assert
+      expect(
+        analysed.engine,
+        equals(const ModelEngine(model: 'keton', version: '0.4')),
+      );
+      expect(again, equals(analysed));
+      expect(again!.toJson()['engine'], equals(ketonJson));
+    });
+
+    for (final key in ['model', 'version']) {
+      test('a missing $key reads the analysis as null', () {
+        final engine = Map<String, Object?>.of(ketonJson)..remove(key);
+        expect(MenuAnalysed.tryFrom(analysisWith(engine)), isNull);
+      });
+
+      test('an empty $key reads the analysis as null', () {
+        final engine = <String, Object?>{...ketonJson, key: ''};
+        expect(MenuAnalysed.tryFrom(analysisWith(engine)), isNull);
+      });
+
+      test('a non-string $key reads the analysis as null', () {
+        final engine = <String, Object?>{...ketonJson, key: 4};
+        expect(MenuAnalysed.tryFrom(analysisWith(engine)), isNull);
+      });
+    }
+
+    test('== and hashCode compare model and version', () {
+      // Arrange: built at run time, so == is exercised rather than const
+      // canonicalisation.
+      final parts = <String>['keton', '0.4', '0.5'];
+      final a = ModelEngine(model: parts[0], version: parts[1]);
+      final b = ModelEngine(model: parts[0], version: parts[1]);
+      final c = ModelEngine(model: parts[0], version: parts[2]);
+
+      // Assert
+      expect(a, equals(b));
+      expect(a.hashCode, equals(b.hashCode));
+      expect(a, isNot(equals(c)));
+      expect(a, isNot(equals(const LlmEngine(model: 'keton'))));
+      expect(a.toString(), equals('ModelEngine(keton 0.4)'));
+    });
+  });
+
+  group('AnalysedDish Keton fields (issue #514)', () {
+    // The same string is pinned in backend/tests/test_keto_models.py: Dart
+    // and Python must write these bytes for this dish.
+    const ketonDishWire =
+        '{"dishId":"d7","name":"Grilled salmon","verdict":"modifiable",'
+        '"why":"Comes with rice","modification":"Swap the rice for salad",'
+        '"netCarbsEstimate":null,"hiddenCarbs":[],"ruleCode":"carb_side",'
+        '"facts":["fish","rice"],"flags":["side_swap"],"confidence":0.87,'
+        '"unsure":true}';
+    const plainDishWire =
+        '{"dishId":"d1","name":"Steak","verdict":"orderAsIs",'
+        '"why":"Plain protein","modification":null,"netCarbsEstimate":null,'
+        '"hiddenCarbs":[]}';
+    Map<String, Object?> decode(String wire) =>
+        jsonDecode(wire) as Map<String, Object?>;
+
+    test('a dish without the five keys writes back byte-identical', () {
+      // Act
+      final dish = AnalysedDish.tryFrom(decode(plainDishWire))!;
+
+      // Assert
+      expect(jsonEncode(dish.toJson()), equals(plainDishWire));
+      expect(dish.ruleCode, isNull);
+      expect(dish.facts, isNull);
+      expect(dish.flags, isNull);
+      expect(dish.confidence, isNull);
+      expect(dish.unsure, isNull);
+    });
+
+    test('a dish with all five round-trips byte for byte', () {
+      // Act
+      final dish = AnalysedDish.tryFrom(decode(ketonDishWire))!;
+
+      // Assert
+      expect(dish.ruleCode, equals('carb_side'));
+      expect(dish.facts, equals(['fish', 'rice']));
+      expect(dish.flags, equals(['side_swap']));
+      expect(dish.confidence, equals(0.87));
+      expect(dish.unsure, isTrue);
+      expect(jsonEncode(dish.toJson()), equals(ketonDishWire));
+    });
+
+    test('a dish built in Dart writes the shared bytes', () {
+      // Arrange
+      const dish = AnalysedDish(
+        dishId: 'd7',
+        name: 'Grilled salmon',
+        verdict: DishVerdict.modifiable,
+        why: 'Comes with rice',
+        modification: 'Swap the rice for salad',
+        ruleCode: 'carb_side',
+        facts: ['fish', 'rice'],
+        flags: ['side_swap'],
+        confidence: 0.87,
+        unsure: true,
+      );
+
+      // Act & Assert
+      expect(jsonEncode(dish.toJson()), equals(ketonDishWire));
+    });
+
+    test('only the keys that are set are written, in the fixed order', () {
+      // Arrange
+      const dish = AnalysedDish(
+        dishId: 'd1',
+        name: 'Steak',
+        verdict: DishVerdict.orderAsIs,
+        why: 'Plain protein',
+        flags: <String>[],
+        unsure: false,
+      );
+
+      // Act
+      final keys = dish.toJson().keys.toList();
+
+      // Assert
+      expect(keys.sublist(keys.indexOf('hiddenCarbs')), [
+        'hiddenCarbs',
+        'flags',
+        'unsure',
+      ]);
+    });
+
+    final malformed = <String, Object?>{
+      'ruleCode': '',
+      'facts': ['fish', 3],
+      'flags': 'side_swap',
+      'confidence': 1.5,
+      'unsure': 'yes',
+    };
+    for (final entry in malformed.entries) {
+      test('a malformed ${entry.key} reads as null and keeps the dish', () {
+        // Arrange
+        final json = <String, Object?>{
+          ...decode(ketonDishWire),
+          entry.key: entry.value,
+        };
+
+        // Act
+        final dish = AnalysedDish.tryFrom(json);
+
+        // Assert
+        expect(dish, isNotNull);
+        expect(dish!.toJson().containsKey(entry.key), isFalse);
+        expect(dish.verdict, equals(DishVerdict.modifiable));
+      });
+    }
+
+    for (final bad in <Object?>[-0.1, '0.5', double.nan, true]) {
+      final label = bad is String ? 'the string "$bad"' : '$bad';
+      test('a confidence of $label reads as null', () {
+        final json = <String, Object?>{
+          ...decode(ketonDishWire),
+          'confidence': bad,
+        };
+        expect(AnalysedDish.tryFrom(json)!.confidence, isNull);
+      });
+    }
+
+    test('an integer confidence reads as a double', () {
+      final json = <String, Object?>{...decode(ketonDishWire), 'confidence': 1};
+      expect(AnalysedDish.tryFrom(json)!.confidence, equals(1.0));
+    });
+
+    test('== and hashCode include the five fields', () {
+      // Arrange
+      final a = AnalysedDish.tryFrom(decode(ketonDishWire))!;
+      final b = AnalysedDish.tryFrom(decode(ketonDishWire))!;
+      final variants = <String, Object?>{
+        'ruleCode': 'other',
+        'facts': ['fish'],
+        'flags': <Object?>[],
+        'confidence': 0.5,
+        'unsure': false,
+      };
+
+      // Assert
+      expect(a, equals(b));
+      expect(a.hashCode, equals(b.hashCode));
+      for (final variant in variants.entries) {
+        final other = AnalysedDish.tryFrom(<String, Object?>{
+          ...decode(ketonDishWire),
+          variant.key: variant.value,
+        });
+        expect(other, isNot(equals(a)), reason: variant.key);
+        final absent = Map<String, Object?>.of(decode(ketonDishWire))
+          ..remove(variant.key);
+        expect(
+          AnalysedDish.tryFrom(absent),
+          isNot(equals(a)),
+          reason: '${variant.key} absent',
+        );
+      }
     });
   });
 }
