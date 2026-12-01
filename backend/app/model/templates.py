@@ -23,23 +23,30 @@ The fact, flag and rule-code names are those of the training code
 mode). An unknown name raises :class:`ValueError` rather than being dropped,
 so a renamed fact cannot silently lose its waiter line.
 
-Copy status:
+Copy: the wording is not typed here. Dart writes it once, in
+``lib/utils/constants.dart`` (``ketonWaiterLinesEn`` and its siblings), and
+this module reads it from ``vocabulary.json``'s ``keton`` section, the way
+the rule engine reads its vocabulary (D25). Its status:
 
 * :data:`WAITER_LINES`, :data:`HIDDEN_CARB_QUESTIONS` and
   :data:`FALLBACK_QUESTION` are approved by the owner (2026-12-01; the
   ``adjustable_drink`` line is treated as approved, to confirm).
 * :data:`DRAFT_COPY` (the ``why`` sentences and the hidden-carb ``source``
-  names) is a **draft the owner has not approved**. Change it there.
+  names, the vocabulary's ``keton.draft``) is a **draft the owner has not
+  approved**.
 
-Pure: no I/O, no clock, no network.
+:func:`keton_texts` is pure: no I/O, no clock, no network. The packaged
+vocabulary is read once, when this module is imported.
 """
 
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
+from types import MappingProxyType
 from typing import Final, NamedTuple
 
 from app.keto.models import Dish
 from app.keto.rules import is_hebrew_dish
+from app.keto.vocabulary import vocabulary
 
 
 class Bilingual(NamedTuple):
@@ -100,58 +107,47 @@ RULE_CODES: Final[tuple[str, ...]] = (
 """The rule codes of restaurant mode that carry a ``why``. ``N1`` (not a
 dish) has none: such an item is never given a verdict."""
 
-UNSURE: Final = "unsure"
-"""The :data:`DRAFT_COPY` ``why`` key of an unsure dish."""
+# --- The copy, read from the vocabulary ----------------------------------------
+#
+# The wording is written once, in ``lib/utils/constants.dart`` (the ``keton*``
+# constants), and reaches Python through ``vocabulary.json``'s ``keton``
+# section (``app.keto.vocabulary.KetonTemplates``). Change it there, then
+# regenerate the goldens.
 
-# --- Approved by the owner (2026-12-01): copy character for character. -------
 
-WAITER_LINES: Final[Mapping[str, Bilingual]] = {
-    "in_bread": Bilingual("בלי הלחם, בצלחת", "Without the bread, on a plate"),
-    "fixed_carb_side": Bilingual(
-        "להחליף את התוספת באופציה קיטוגנית", "Swap the side for a ketogenic option"
-    ),
-    "carb_choice": Bilingual(
-        "לבחור את האפשרות בלי פחמימה", "Choose the option without carbs"
-    ),
-    "carb_base_or_topping": Bilingual(
-        "בלי המצע / בלי התוספת מעל", "Without the base / without the topping"
-    ),
-    "sweet_sauce_separable": Bilingual(
-        "בלי הרוטב המתוק, או רוטב בצד",
-        "Without the sweet sauce, or sauce on the side",
-    ),
-    "adjustable_drink": Bilingual(
-        "עם שמנת או חלב שקדים לא ממותק, בלי סוכר",
-        "With cream or unsweetened almond milk, no sugar",
-    ),
-    "missing_info": Bilingual("לברר מה המנה מכילה", "Ask what the dish contains"),
-}
+def _bilingual(
+    en: tuple[tuple[str, str], ...], he: tuple[tuple[str, str], ...], what: str
+) -> Mapping[str, Bilingual]:
+    """``en`` and ``he`` zipped by key, in their (shared) order."""
+    if [key for key, _ in en] != [key for key, _ in he]:
+        raise ValueError(f"{what}: the English and Hebrew keys differ")
+    hebrew = dict(he)
+    return MappingProxyType({key: Bilingual(hebrew[key], text) for key, text in en})
+
+
+_KETON: Final = vocabulary().keton
+
+# Approved by the owner (2026-12-01).
+
+WAITER_LINES: Final[Mapping[str, Bilingual]] = _bilingual(
+    _KETON.waiter_lines_en, _KETON.waiter_lines_he, "waiter lines"
+)
 """The waiter line of each fact that has one, keyed by fact name. Approved."""
 
-HIDDEN_CARB_QUESTIONS: Final[Mapping[str, Bilingual]] = {
-    "check_binder": Bilingual(
-        "לשאול אם יש פירורי לחם או עמילן בבשר",
-        "Ask whether the meat has breadcrumbs or starch",
-    ),
-    "check_coating": Bilingual(
-        "לוודא שהטיגון בלי קמח או בלילה",
-        "Check that it is fried without flour or batter",
-    ),
-    "check_sugar_or_starch": Bilingual(
-        "לשאול אם יש סוכר, עמילן או תפוח אדמה",
-        "Ask whether it has sugar, starch or potato",
-    ),
-}
+HIDDEN_CARB_QUESTIONS: Final[Mapping[str, Bilingual]] = _bilingual(
+    _KETON.hidden_carb_questions_en,
+    _KETON.hidden_carb_questions_he,
+    "hidden-carb questions",
+)
 """The hidden carb's ``waiterQuestion`` of each check flag. Approved."""
 
 FALLBACK_QUESTION: Final = Bilingual(
-    "לשאול את המטבח אם יש במנה פחמימות נסתרות",
-    "Ask the kitchen whether the dish has hidden carbs",
+    _KETON.fallback_question_he, _KETON.fallback_question_en
 )
 """The question for a yellow with no line and no flag, and for an unsure
 dish. Approved."""
 
-# --- DRAFT: not approved by the owner. Change the wording here. --------------
+# DRAFT: not approved by the owner.
 
 
 @dataclass(frozen=True)
@@ -165,35 +161,16 @@ class DraftCopy:
     """The hidden carb's ``source`` of each check flag."""
 
 
+UNSURE: Final = _KETON.draft.unsure_key
+"""The :data:`DRAFT_COPY` ``why`` key of an unsure dish."""
+
 DRAFT_COPY: Final = DraftCopy(
-    why={
-        "G1": Bilingual("מנה קיטוגנית כמו שהיא", "Keto as served"),
-        "G2": Bilingual("מטבל קיטוגני", "A keto dip"),
-        "G3": Bilingual("משקה בלי סוכר", "A drink without sugar"),
-        "Y1": Bilingual("מגיעה עם תוספת פחמימתית", "Comes with a carb side"),
-        "Y2": Bilingual("מוגשת בתוך לחם", "Served in bread"),
-        "Y3": Bilingual(
-            "יש מצע, תוספת מעל או רוטב מתוק שאפשר להוריד",
-            "Has a base, a topping or a sweet sauce that can be left off",
-        ),
-        "Y4": Bilingual("משקה שאפשר להתאים", "A drink that can be adjusted"),
-        "Y5": Bilingual("חסר מידע על המנה", "Not enough information about the dish"),
-        "Y6": Bilingual("יש פרט לברר עם המטבח", "One detail to check with the kitchen"),
-        "R1": Bilingual("המנה עצמה פחמימה", "The dish itself is a carb"),
-        "R2": Bilingual("מצופה בציפוי פחמימתי", "Has a carb coating"),
-        "R3": Bilingual("מבושלת עם סוכר או עמילן", "Cooked with sugar or starch"),
-        "R4": Bilingual("בתוך לחם, בלי עיקר קיטוגני", "In bread, with no keto core"),
-        "R5": Bilingual("מטבל פחמימתי", "A carb dip"),
-        "R6": Bilingual("ארוחה משולבת בלי עיקר קיטוגני", "A combo with no keto core"),
-        UNSURE: Bilingual("לא בטוח שהמנה קיטוגנית", "Not sure this dish is keto"),
-    },
-    hidden_carb_source={
-        "check_binder": Bilingual("חומר מקשר בבשר", "Binder in the meat"),
-        "check_coating": Bilingual("ציפוי של קמח או בלילה", "Flour or batter coating"),
-        "check_sugar_or_starch": Bilingual(
-            "סוכר, עמילן או תפוח אדמה", "Sugar, starch or potato"
-        ),
-    },
+    why=_bilingual(_KETON.draft.why_en, _KETON.draft.why_he, "why"),
+    hidden_carb_source=_bilingual(
+        _KETON.draft.hidden_carb_sources_en,
+        _KETON.draft.hidden_carb_sources_he,
+        "hidden-carb sources",
+    ),
 )
 """The draft ``why`` sentences and hidden-carb sources. **Not approved.**"""
 
