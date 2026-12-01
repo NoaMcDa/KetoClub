@@ -662,6 +662,10 @@ A new source adds a converter from `Menu` to dish inputs under
 `app/model/sources/`, registers it in `CONVERTERS` under its source name, and
 adds a fixture test. A source with no converter gets the rule engine.
 
+- `website` (`app/model/sources/website.py`, #547): website menus have no
+  option groups, and a PDF menu a website links to is not covered (it stays
+  on the vision path).
+
 ## The menu store (#310)
 
 An anonymous, shared store of the menus people open: one row per
