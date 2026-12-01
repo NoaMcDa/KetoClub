@@ -135,6 +135,241 @@ void main() {
     });
   });
 
+  group('DishOption required and paid (#516)', () {
+    test('round-trips required and paid when both are set', () {
+      // Arrange
+      const option = DishOption(
+        name: 'Side',
+        values: ['Fries', 'Salad'],
+        required: true,
+        paid: [true, false],
+      );
+
+      // Act
+      final result = DishOption.tryFrom(option.toJson());
+
+      // Assert
+      expect(result, equals(option));
+      expect(result!.required, isTrue);
+      expect(result.paid, equals(<bool>[true, false]));
+    });
+
+    test('round-trips both fields as null', () {
+      // Arrange
+      const option = DishOption(name: 'Side', values: ['Fries']);
+
+      // Act
+      final result = DishOption.tryFrom(option.toJson());
+
+      // Assert
+      expect(result, equals(option));
+      expect(result!.required, isNull);
+      expect(result.paid, isNull);
+    });
+
+    test('toJson always writes required then paid after values', () {
+      // Arrange
+      const option = DishOption(name: 'Side', values: ['Fries']);
+
+      // Act
+      final json = option.toJson();
+
+      // Assert
+      expect(
+        json.keys.toList(),
+        equals(<String>['name', 'values', 'required', 'paid']),
+      );
+      expect(json['required'], isNull);
+      expect(json['paid'], isNull);
+    });
+
+    test('reads an entry written before the fields with both null', () {
+      // Arrange: the shape every cached menu had before #516.
+      final json = <String, Object?>{
+        'name': 'Side',
+        'values': <Object?>['Fries', 'Salad'],
+      };
+
+      // Act
+      final result = DishOption.tryFrom(json);
+
+      // Assert
+      expect(
+        result,
+        equals(const DishOption(name: 'Side', values: ['Fries', 'Salad'])),
+      );
+      expect(result!.required, isNull);
+      expect(result.paid, isNull);
+    });
+
+    test('reads a Menu cached before the fields', () {
+      // Arrange: a whole cached menu whose option has no new keys.
+      final json = <String, Object?>{
+        'venueRef': <String, Object?>{
+          'source': 'wolt',
+          'platformId': 'v',
+        },
+        'currency': 'ILS',
+        'fetchedAt': '2026-01-01T00:00:00.000Z',
+        'categories': <Object?>[
+          <String, Object?>{
+            'id': 'c',
+            'name': 'Mains',
+            'dishes': <Object?>[
+              <String, Object?>{
+                'id': 'd',
+                'name': 'Steak',
+                'description': '',
+                'price': 90.0,
+                'options': <Object?>[
+                  <String, Object?>{
+                    'name': 'Side',
+                    'values': <Object?>['Fries'],
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      };
+
+      // Act
+      final menu = Menu.tryFrom(json);
+
+      // Assert
+      final option = menu!.categories.single.dishes.single.options.single;
+      expect(option.required, isNull);
+      expect(option.paid, isNull);
+    });
+
+    test('a non-bool required reads as null and keeps the entry', () {
+      // Arrange
+      final json = <String, Object?>{
+        'name': 'Side',
+        'values': <Object?>['Fries'],
+        'required': 'yes',
+        'paid': <Object?>[true],
+      };
+
+      // Act
+      final result = DishOption.tryFrom(json);
+
+      // Assert
+      expect(result, isNotNull);
+      expect(result!.required, isNull);
+      expect(result.paid, equals(<bool>[true]));
+    });
+
+    test('a paid list holding a non-bool reads as null', () {
+      // Arrange
+      final json = <String, Object?>{
+        'name': 'Side',
+        'values': <Object?>['Fries', 'Salad'],
+        'required': false,
+        'paid': <Object?>[true, 0],
+      };
+
+      // Act
+      final result = DishOption.tryFrom(json);
+
+      // Assert
+      expect(result, isNotNull);
+      expect(result!.required, isFalse);
+      expect(result.paid, isNull);
+    });
+
+    test('a paid value that is not a list reads as null', () {
+      // Arrange
+      final json = <String, Object?>{
+        'name': 'Side',
+        'values': <Object?>['Fries'],
+        'paid': true,
+      };
+
+      // Act
+      final result = DishOption.tryFrom(json);
+
+      // Assert
+      expect(result, isNotNull);
+      expect(result!.paid, isNull);
+    });
+
+    test('a paid list of the wrong length reads as null', () {
+      // Arrange
+      final json = <String, Object?>{
+        'name': 'Side',
+        'values': <Object?>['Fries', 'Salad'],
+        'paid': <Object?>[true],
+      };
+
+      // Act
+      final result = DishOption.tryFrom(json);
+
+      // Assert
+      expect(result, isNotNull);
+      expect(result!.paid, isNull);
+    });
+
+    test('== and hashCode tell required and paid apart', () {
+      // Arrange: built at run time, so == is exercised rather than const
+      // canonicalisation.
+      final flags = <bool>[true, false];
+      final base = DishOption(
+        name: 'Side',
+        values: const ['A', 'B'],
+        required: flags[0],
+        paid: <bool>[flags[0], flags[1]],
+      );
+      final same = DishOption(
+        name: 'Side',
+        values: const ['A', 'B'],
+        required: flags[0],
+        paid: <bool>[flags[0], flags[1]],
+      );
+      final otherRequired = DishOption(
+        name: 'Side',
+        values: const ['A', 'B'],
+        required: flags[1],
+        paid: <bool>[flags[0], flags[1]],
+      );
+      final otherPaid = DishOption(
+        name: 'Side',
+        values: const ['A', 'B'],
+        required: flags[0],
+        paid: <bool>[flags[1], flags[1]],
+      );
+      final noPaid = DishOption(
+        name: 'Side',
+        values: const ['A', 'B'],
+        required: flags[0],
+      );
+
+      // Act & Assert
+      expect(base, equals(same));
+      expect(base.hashCode, equals(same.hashCode));
+      expect(base, isNot(equals(otherRequired)));
+      expect(base, isNot(equals(otherPaid)));
+      expect(base, isNot(equals(noPaid)));
+      expect(noPaid, isNot(equals(base)));
+    });
+
+    test('toString names both fields', () {
+      // Arrange
+      const option = DishOption(
+        name: 'Side',
+        values: ['A'],
+        required: true,
+        paid: [false],
+      );
+
+      // Act & Assert
+      expect(
+        option.toString(),
+        equals('DishOption(Side: [A], required: true, paid: [false])'),
+      );
+    });
+  });
+
   group('Dish', () {
     const validJson = <String, Object?>{
       'id': 'dish_1',

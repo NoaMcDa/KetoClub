@@ -1018,6 +1018,8 @@
         "options": [
           {
             "name": "שינויים אפשריים",
+            "paid": null,
+            "required": null,
             "values": [
               "ללא חסה",
               "ללא אלף האיים",
@@ -1053,6 +1055,8 @@
         "options": [
           {
             "name": "Changes",
+            "paid": null,
+            "required": null,
             "values": [
               "No croutons",
               "No cheese"
@@ -1085,6 +1089,8 @@
         "options": [
           {
             "name": "Choice of side",
+            "paid": null,
+            "required": null,
             "values": [
               "Potato purée",
               "Green salad"
@@ -1119,6 +1125,8 @@
         "options": [
           {
             "name": "ארוחת נאגטס",
+            "paid": null,
+            "required": null,
             "values": [
               "נאגטס - 6 יחידות"
             ]
@@ -1180,6 +1188,8 @@
         "options": [
           {
             "name": "Choose your filling",
+            "paid": null,
+            "required": null,
             "values": [
               "Chicken",
               "Beef"
@@ -1238,6 +1248,8 @@
         "options": [
           {
             "name": "Choice of side",
+            "paid": null,
+            "required": null,
             "values": [
               "Pasta",
               "Green salad"
@@ -1272,6 +1284,8 @@
         "options": [
           {
             "name": "תוספת לבחירה",
+            "paid": null,
+            "required": null,
             "values": [
               "פסטה",
               "סלט ירוק"
@@ -1406,6 +1420,8 @@
         "options": [
           {
             "name": "Toppings",
+            "paid": null,
+            "required": null,
             "values": [
               "No cheese"
             ]
@@ -1437,6 +1453,8 @@
         "options": [
           {
             "name": "Toppings",
+            "paid": null,
+            "required": null,
             "values": [
               "Cheese sauce"
             ]
@@ -1468,6 +1486,8 @@
         "options": [
           {
             "name": "Side",
+            "paid": null,
+            "required": null,
             "values": [
               "Pizza",
               "Spaghetti",
@@ -1504,6 +1524,8 @@
         "options": [
           {
             "name": "Pasta upgrade",
+            "paid": null,
+            "required": null,
             "values": [
               "Yes",
               "No pasta"
@@ -1536,6 +1558,8 @@
         "options": [
           {
             "name": "Side",
+            "paid": null,
+            "required": null,
             "values": [
               "Without fries",
               "Skip the rice",
@@ -1569,6 +1593,8 @@
         "options": [
           {
             "name": "תוספת",
+            "paid": null,
+            "required": null,
             "values": [
               "בלי צ׳יפס",
               "ללא אורז",
@@ -1604,6 +1630,8 @@
         "options": [
           {
             "name": "Dressing",
+            "paid": null,
+            "required": null,
             "values": [
               "",
               "   ",
@@ -1764,6 +1792,8 @@
         "options": [
           {
             "name": "Base",
+            "paid": null,
+            "required": null,
             "values": [
               "Cauliflower"
             ]
@@ -1991,6 +2021,8 @@
         "options": [
           {
             "name": "Sauce",
+            "paid": null,
+            "required": null,
             "values": [
               "BBQ",
               "Teriyaki",
@@ -2028,6 +2060,8 @@
         "options": [
           {
             "name": "‫בחרו סוג בצק - MIX",
+            "paid": null,
+            "required": null,
             "values": [
               "בצק קלאסי",
               "בצק קלאסי דק",
@@ -2061,6 +2095,8 @@
         "options": [
           {
             "name": "בצק - אישית",
+            "paid": null,
+            "required": null,
             "values": [
               "בצק קלאסי"
             ]
@@ -2116,6 +2152,8 @@
         "options": [
           {
             "name": "בחרו סוג בצק",
+            "paid": null,
+            "required": null,
             "values": [
               "בצק קלאסי",
               "‫בצק ללא גלוטן  🌾"
@@ -2148,6 +2186,8 @@
         "options": [
           {
             "name": "בחרו סוג בצק",
+            "paid": null,
+            "required": null,
             "values": [
               "בצק קלאסי",
               "בצק כרובית"
@@ -2182,6 +2222,8 @@
         "options": [
           {
             "name": "בחרו סוג בצק",
+            "paid": null,
+            "required": null,
             "values": [
               "קלאסי",
               "כרובית"
@@ -2216,6 +2258,8 @@
         "options": [
           {
             "name": "בחרו סוג בצק",
+            "paid": null,
+            "required": null,
             "values": [
               "קלאסי",
               "דק",
@@ -2252,6 +2296,8 @@
         "options": [
           {
             "name": "בחרו בצק קטו",
+            "paid": null,
+            "required": null,
             "values": [
               "דק",
               "עבה"
@@ -2284,6 +2330,8 @@
         "options": [
           {
             "name": "תרצו משהו נוסף?",
+            "paid": null,
+            "required": null,
             "values": [
               "מקלות בצק",
               "לחם שום"
@@ -2316,6 +2364,8 @@
         "options": [
           {
             "name": "Choose your dough",
+            "paid": null,
+            "required": null,
             "values": [
               "Classic"
             ]
@@ -2347,6 +2397,8 @@
         "options": [
           {
             "name": "Choose your dough",
+            "paid": null,
+            "required": null,
             "values": [
               "Classic",
               "Cauliflower dough"
@@ -2501,6 +2553,8 @@
         "options": [
           {
             "name": "בחרו רטבים לכנפיים",
+            "paid": null,
+            "required": null,
             "values": [
               "רוטב סוויט צ׳ילי אריזונה",
               "ללא רוטב"
@@ -2653,6 +2707,8 @@
         "options": [
           {
             "name": "Base",
+            "paid": null,
+            "required": null,
             "values": [
               "Rice",
               "Greens"
@@ -2929,6 +2985,8 @@
         "options": [
           {
             "name": "בחרו סוג פסטה",
+            "paid": null,
+            "required": null,
             "values": [
               "פנה"
             ]
@@ -2960,6 +3018,8 @@
         "options": [
           {
             "name": "בחר סוג פסטה",
+            "paid": null,
+            "required": null,
             "values": [
               "רדיאטורי",
               "בומבטי",
@@ -2993,6 +3053,8 @@
         "options": [
           {
             "name": "Choose your pasta",
+            "paid": null,
+            "required": null,
             "values": [
               "Penne"
             ]
@@ -3024,6 +3086,8 @@
         "options": [
           {
             "name": "Choose your noodles",
+            "paid": null,
+            "required": null,
             "values": [
               "Egg noodles",
               "Zucchini noodles"
@@ -3058,6 +3122,8 @@
         "options": [
           {
             "name": "בחרו סוג פסטה",
+            "paid": null,
+            "required": null,
             "values": [
               "פנה",
               "קישואים"
@@ -3092,6 +3158,8 @@
         "options": [
           {
             "name": "תוספת לבחירה",
+            "paid": null,
+            "required": null,
             "values": [
               "פסטה",
               "סלט"
@@ -3124,6 +3192,8 @@
         "options": [
           {
             "name": "Add pasta",
+            "paid": null,
+            "required": null,
             "values": [
               "Penne"
             ]
@@ -3356,6 +3426,8 @@
         "options": [
           {
             "name": "תוספות בתשלום",
+            "paid": null,
+            "required": null,
             "values": [
               "קוקוט ויניגרט פסיפלורה",
               "קוקוט רוטב סובה"
@@ -3388,6 +3460,8 @@
         "options": [
           {
             "name": "תרצו להוסיף שתייה?",
+            "paid": null,
+            "required": null,
             "values": [
               "קוקה קולה"
             ]
@@ -3419,6 +3493,8 @@
         "options": [
           {
             "name": "A small discount",
+            "paid": null,
+            "required": null,
             "values": [
               "Arnold Palmer | half iced tea half lemonade"
             ]
@@ -3450,6 +3526,8 @@
         "options": [
           {
             "name": "בחרו תוספת",
+            "paid": null,
+            "required": null,
             "values": [
               "צ'יפס",
               "סלט"

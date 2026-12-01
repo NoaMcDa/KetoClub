@@ -605,6 +605,23 @@ name is carried. An empty or non-JSON `2xx` body is still `platformChanged`, nev
 empty menu. Device cache keys (`wolt/<slug>`) did not change, so Saved entries and
 `lastVenue` survive the port.
 
+*(#516)* Each `DishOption` also carries two facts the trained dish classifier
+(Keton, #511) reads, and only Wolt supplies: `required` (`bool?`, whether the
+diner must choose from the group) and `paid` (`List<bool>?`, parallel to
+`values`, whether each value costs extra). The Wolt mappers, Dart and Python,
+read `required` per dish from the dish's own reference to the group —
+`items[].options[].multi_choice_config.total_range.min >= 1`, null when `min`
+is missing or not a number — because one group is referenced with different
+minimums by different dishes, so a `DishOption` is built per dish, never
+shared. `paid` comes from the top-level `options[].values[].price`: true when
+it is a number above 0, false otherwise. Every other source writes both as
+null. `toJson` always writes both keys, after `values`; `tryFrom` reads them
+tolerantly (a non-bool `required`, or a `paid` that is not a list of bools as
+long as `values`, reads as null and never fails the entry), so a menu cached
+before #516 still reads, with both null. Neither field is part of
+`dishSearchText`, so the menu fingerprint, the prompt and the cached analyses
+keyed on them do not change, and no `schemaVersion` bump was needed (D22).
+
 `MenuRepository` owns the adapter registry, resolves a pasted URL to a `VenueRef`,
 checks the cache first (§6.4), and is the only thing the controllers call.
 
@@ -1356,7 +1373,12 @@ class Dish {
   final List<DishOption> options;      // "Choice of side: purée | salad"
 }
 
-class DishOption { final String name; final List<String> values; }
+class DishOption {
+  final String name;
+  final List<String> values;
+  final bool? required;                // must the diner choose? null: unknown (#516)
+  final List<bool>? paid;              // parallel to values; null: unknown (#516)
+}
 
 sealed class MenuAnalysis {}
 final class MenuAnalysed extends MenuAnalysis {
