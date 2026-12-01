@@ -64,6 +64,14 @@ class EngineChip extends StatelessWidget {
           ),
         ),
       ),
+      // A placeholder so the switch stays exhaustive (issue #514): the
+      // stamp's own model and version, with no tooltip. Issue #528 gives
+      // the Keton chip its final copy.
+      ModelEngine(:final model, :final version) => _chip(
+        icon: Icons.memory,
+        color: colorScheme.primary,
+        labelParts: ['$model $version'],
+      ),
     };
   }
 

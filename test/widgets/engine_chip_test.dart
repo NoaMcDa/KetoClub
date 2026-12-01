@@ -47,6 +47,22 @@ void main() {
       );
     });
 
+    testWidgets("build shows the stamp's model and version for ModelEngine, "
+        'with no tooltip (issue #514)', (tester) async {
+      // Arrange
+      await _pump(
+        tester,
+        const EngineChip(
+          engine: ModelEngine(model: 'keton', version: '0.4'),
+        ),
+      );
+
+      // Act & Assert: a placeholder until #528 gives the final copy.
+      expect(find.text('keton 0.4'), findsOneWidget);
+      expect(find.byType(Icon), findsOneWidget);
+      expect(find.byType(Tooltip), findsNothing);
+    });
+
     testWidgets(
       'build shows engineChipRules and the rulesNotVerifiedHint tooltip, '
       'no reason phrase (issue #169)',
