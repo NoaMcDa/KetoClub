@@ -670,6 +670,14 @@ adds a fixture test. A source with no converter gets the rule engine.
   is sent under the placeholder category the caller named ("Pasted menu" or
   its translation).
 
+`app/model/dish_text.py` (#521) turns one dish input into the four-line text
+Keton reads (`dish_text`), byte for byte as the training code built it, and
+names that format `TEXT_FORMAT_VERSION`. `tests/test_model_dish_text.py`
+replays `tests/fixtures/model/dish_text_rows.json`, whose expected texts are
+the output of the training functions in `ml/tags/` over the golden Wolt
+payloads and a few invented dishes; rebuild it with
+`uv run python tools/build_dish_text_fixture.py`, never by hand.
+
 ## The menu store (#310)
 
 An anonymous, shared store of the menus people open: one row per
