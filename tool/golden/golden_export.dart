@@ -424,6 +424,24 @@ Map<String, Object?> _vocabulary() {
       'optionBaseModificationEn': optionBaseModificationEn,
       'optionBaseModificationHe': optionBaseModificationHe,
     },
+    // Keton's templates (issue #523). The ordered tables are pairs, so the
+    // sorted keys of the golden file cannot reorder a script; the copy the
+    // owner has not approved sits apart under `draft`.
+    'keton': <String, Object?>{
+      'waiterLinesEn': _pairs(ketonWaiterLinesEn),
+      'waiterLinesHe': _pairs(ketonWaiterLinesHe),
+      'hiddenCarbQuestionsEn': _pairs(ketonHiddenCarbQuestionsEn),
+      'hiddenCarbQuestionsHe': _pairs(ketonHiddenCarbQuestionsHe),
+      'fallbackQuestionEn': ketonFallbackQuestionEn,
+      'fallbackQuestionHe': ketonFallbackQuestionHe,
+      'draft': <String, Object?>{
+        'unsureKey': ketonUnsureKey,
+        'whyEn': _pairs(ketonWhyEn),
+        'whyHe': _pairs(ketonWhyHe),
+        'hiddenCarbSourcesEn': _pairs(ketonHiddenCarbSourcesEn),
+        'hiddenCarbSourcesHe': _pairs(ketonHiddenCarbSourcesHe),
+      },
+    },
     'prompt': <String, Object?>{
       'promptVerdictDefinitionsTemplate': promptVerdictDefinitionsTemplate,
       'promptKetoRulesTemplate': promptKetoRulesTemplate,
