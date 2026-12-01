@@ -64,6 +64,42 @@ def green_after(truth, pred, keep):
             "green_recall": float(g[truth == G].mean()) if (truth == G).any() else None}
 
 
+THRESHOLD_GRID = np.round(np.arange(0.05, 0.96, 0.05), 2)       # a fact's or flag's threshold: 0.05 ... 0.95
+GREEN_GRID = np.round(np.arange(0.30, 0.996, 0.01), 2)          # the green threshold: 0.30 ... 0.99
+TEMPERATURE_BOUNDS = (0.5, 10)
+
+
+def fit(dev, data, version, tags=True):
+    """The three things fitted on dev, from one run's dev outputs.
+
+    dev: the run's dev outputs (dev_outputs.npz or outputs_dev.npz as a dict): "ids" and the logits of each head.
+    data: the run's training rows by id (each with its version's [label, rule], "facts" and "flags").
+    version: "v2" or "v3". tags: False for a --heads base run, which has no facts or flags (thresholds is then {}).
+    Returns {"temperature": T of the colour head (bounded minimisation of the dev NLL, 0.5 to 10),
+             "thresholds": {fact or flag: best-F1 threshold on THRESHOLD_GRID, 0.5 when dev has no positive},
+             "green_threshold": best F0.5 of green on the calibrated probability, on GREEN_GRID}.
+    """
+    truth = np.array([LABELS.index(data[i][version][0]) for i in dev["ids"]])
+    zd = dev["colour"]
+    nll = lambda t: -np.log(softmax(zd / t)[np.arange(len(zd)), truth] + 1e-12).mean()
+    T = float(minimize_scalar(nll, bounds=TEMPERATURE_BOUNDS, method="bounded").x)
+    P = softmax(zd / T)
+    thr = {}
+    if tags:
+        for names, head in ((FACTS, "facts"), (FLAGS, "flags")):
+            yt = np.array([[f in data[i][head] for f in names] for i in dev["ids"]]); pr = sig(dev[head])
+            for j, f in enumerate(names):
+                thr[f] = float(max(THRESHOLD_GRID, key=lambda t: f1_score(yt[:, j], pr[:, j] >= t, zero_division=0))) if yt[:, j].any() else 0.5
+    pg, isg = P[:, G], truth == G
+    def f05(t):
+        sel = (P.argmax(1) == G) & (pg >= t)
+        if not sel.any(): return 0
+        p, r = isg[sel].mean(), sel[isg].mean()
+        return 1.25 * p * r / (0.25 * p + r) if p + r else 0
+    gthr = float(max(GREEN_GRID, key=f05))
+    return {"temperature": T, "thresholds": thr, "green_threshold": gthr}
+
+
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     data = {}
@@ -81,24 +117,10 @@ def main():
         O["gold"] = {k: v[keepg] for k, v in O["gold"].items()}
         truth = {s: np.array([LABELS.index(data[i][version][0]) for i in O[s]["ids"]]) for s in O}
         # --- dev: temperature, thresholds, green threshold
-        zd = O["dev"]["colour"]
-        nll = lambda t: -np.log(softmax(zd / t)[np.arange(len(zd)), truth["dev"]] + 1e-12).mean()
-        T = float(minimize_scalar(nll, bounds=(0.5, 10), method="bounded").x)
+        fitted = fit(O["dev"], data, version, tags)
+        T, thr, gthr = fitted["temperature"], fitted["thresholds"], fitted["green_threshold"]
         P = {s: softmax(O[s]["colour"] / T) for s in O}
-        grid = np.round(np.arange(0.05, 0.96, 0.05), 2)
-        thr = {}
-        if tags:
-            for names, head in ((FACTS, "facts"), (FLAGS, "flags")):
-                yt = np.array([[f in data[i][head] for f in names] for i in O["dev"]["ids"]]); pr = sig(O["dev"][head])
-                for j, f in enumerate(names):
-                    thr[f] = float(max(grid, key=lambda t: f1_score(yt[:, j], pr[:, j] >= t, zero_division=0))) if yt[:, j].any() else 0.5
         pg, isg = P["dev"][:, G], truth["dev"] == G
-        def f05(t):
-            sel = (P["dev"].argmax(1) == G) & (pg >= t)
-            if not sel.any(): return 0
-            p, r = isg[sel].mean(), sel[isg].mean()
-            return 1.25 * p * r / (0.25 * p + r) if p + r else 0
-        gthr = float(max(np.round(np.arange(0.30, 0.996, 0.01), 2), key=f05))
         curve = []
         for t in (0.5, 0.7, 0.8, 0.9, 0.95, 0.98, 0.99):
             sel = (P["dev"].argmax(1) == G) & (pg >= t)
