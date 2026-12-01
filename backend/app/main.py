@@ -137,6 +137,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             app.state.website_network_backend,
         )
         app.state.keton = _load_keton(resolved_settings)
+        # How many Keton inferences run at once (#527). Built inside the
+        # lifespan so it belongs to the event loop that serves the requests.
+        app.state.keton_slots = asyncio.Semaphore(
+            resolved_settings.MODEL_MAX_CONCURRENT_INFERENCES
+        )
         purge_expired(engine, resolved_settings, datetime.now(UTC))
         purger = asyncio.create_task(_purge_periodically(engine, resolved_settings))
         try:
@@ -183,6 +188,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.analysis_rate_limiter = RateLimiter(
         per_minute=resolved_settings.ANALYSIS_RATE_LIMIT_PER_MINUTE,
         per_day=resolved_settings.ANALYSIS_RATE_LIMIT_PER_DAY,
+    )
+    # Keton's own bucket (#527): spent only just before a Keton inference,
+    # never on an analysis-cache hit, never for a rules-only result. Keton
+    # never spends the analysis bucket above, which rations paid Gemini calls.
+    app.state.keton_rate_limiter = RateLimiter(
+        per_minute=resolved_settings.KETON_RATE_LIMIT_PER_MINUTE,
+        per_day=resolved_settings.KETON_RATE_LIMIT_PER_DAY,
     )
     app.state.website_host_limiter = RateLimiter(
         per_minute=resolved_settings.WEBSITE_HOST_RATE_LIMIT_PER_MINUTE,

@@ -7,7 +7,9 @@ callers use the ``get_settings`` dependency or import ``settings`` directly.
 """
 
 from functools import lru_cache
+from typing import Annotated, Literal
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -64,6 +66,17 @@ class Settings(BaseSettings):
     # ONNX Runtime's intra-op thread count (0 lets it use every core).
     # Provisional until #532 measures it.
     MODEL_THREADS: int = 1
+    # Which engine analyses a text menu (#527). "off": the analysis cache,
+    # Gemini, then the rule engine, exactly as before Keton. "keton": the
+    # analysis cache, Keton, then the rule engine, with no Gemini call at all
+    # on that path. "keton" with no bundle loaded answers as "off" does. Any
+    # other value fails at startup.
+    CLASSIFIER_ENGINE: Literal["off", "keton"] = "off"
+    # How many Keton inferences run at once across the whole server (#527).
+    # One request's dishes already run as one sorted, batched job, so extra
+    # requests wait their turn instead of competing for the same cores.
+    # Provisional until #532 measures it.
+    MODEL_MAX_CONCURRENT_INFERENCES: Annotated[int, Field(ge=1)] = 1
 
     # --- Vision (D15, #170) ---------------------------------------------------
     # Bounds on the optional ``images`` of POST /v1/chat: menu pages sent to
@@ -208,6 +221,12 @@ class Settings(BaseSettings):
     # never for a rules-only result.
     ANALYSIS_RATE_LIMIT_PER_MINUTE: int = 10
     ANALYSIS_RATE_LIMIT_PER_DAY: int = 60
+    # Per-install-ID limit on Keton analyses (#527): spent only when an
+    # inference is about to run, never on an analysis-cache hit and never for
+    # a rules-only result. Keton never spends the analysis bucket above. The
+    # analysis bucket's values, provisional until #532 sets the final ones.
+    KETON_RATE_LIMIT_PER_MINUTE: int = 10
+    KETON_RATE_LIMIT_PER_DAY: int = 60
     # The text half of the largest POST /v1/chat body, in bytes (#269): both
     # prompts (420,000 characters at most, which JSON may escape to six bytes
     # each), the response schema and the JSON around them. The images'
@@ -232,6 +251,12 @@ class Settings(BaseSettings):
     def llm_configured(self) -> bool:
         """True when the server holds a Gemini key."""
         return bool(self.GEMINI_API_KEY)
+
+    @property
+    def keton_selected(self) -> bool:
+        """True when ``CLASSIFIER_ENGINE`` is ``keton``. Keton answers only
+        when a bundle is loaded as well (``app.state.keton``)."""
+        return self.CLASSIFIER_ENGINE == "keton"
 
 
 @lru_cache
