@@ -1622,6 +1622,30 @@ abstract class AppLocalizations {
   /// **'Rules: KetoClub\'s own keyword checks on the dish text, with no carb estimate. AI: Gemini reads the whole menu and estimates net carbs.'**
   String get legendEngines;
 
+  /// Legend definition of the order-as-is verdict for a menu KetoClub's own classifier (Keton) analysed (issue #528). Draft wording, to confirm with the owner.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing in the dish text points to carbs: order it as printed.'**
+  String get legendKetonOrderAsIs;
+
+  /// No description provided for @legendKetonModifiable.
+  ///
+  /// In en, this message translates to:
+  /// **'Keto after a change or a question to the kitchen: follow the instruction on the card.'**
+  String get legendKetonModifiable;
+
+  /// No description provided for @legendKetonNonKeto.
+  ///
+  /// In en, this message translates to:
+  /// **'Built on carbs that no change can fix: skip it.'**
+  String get legendKetonNonKeto;
+
+  /// Legend line naming KetoClub's own classifier for a Keton result, in place of legendEngines (issue #528). {name} is the classifier's name from the result's stamp, e.g. Keton.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: KetoClub\'s own classifier. It reads each dish\'s text on KetoClub\'s server and gives no carb estimate.'**
+  String legendEngineModel(String name);
+
   /// No description provided for @legendFoodOnly.
   ///
   /// In en, this message translates to:

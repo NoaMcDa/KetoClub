@@ -32,6 +32,7 @@ import 'package:ketoclub/state/carb_budget_controller.dart';
 import 'package:ketoclub/state/menu_controller.dart';
 import 'package:ketoclub/state/scanned_pages_registry.dart';
 import 'package:ketoclub/theme/app_theme.dart';
+import 'package:ketoclub/utils/constants.dart';
 import 'package:ketoclub/utils/menu_share_text.dart';
 import 'package:ketoclub/utils/venue_route.dart';
 import 'package:ketoclub/widgets/analysis_progress_row.dart';
@@ -1815,6 +1816,126 @@ void main() {
         expect(find.text(_en.legendBudget), findsNothing);
       },
     );
+
+    testWidgets('an LlmEngine result keeps the prompt definitions, '
+        'legendNote and legendEngines in the legend (issue #528)', (
+      tester,
+    ) async {
+      // Arrange
+      final green = _dish('Steak', id: 'green');
+      final repository = FakeMenuRepository()
+        ..stub(_ref, MenuFetched(menu: _menuOf([green])));
+      final classifier = FakeMenuClassifier()
+        ..respondWith(
+          MenuAnalysed(
+            dishes: [_verdictFor(green, DishVerdict.orderAsIs)],
+            unclassified: const <String>[],
+            engine: const LlmEngine(model: 'served-model'),
+            analysedAt: DateTime.utc(2026),
+          ),
+        );
+      final controller = _controllerFor(
+        repository: repository,
+        classifier: classifier,
+      );
+      await _pump(tester, controller);
+      await tester.pumpAndSettle();
+      await _openFilters(tester);
+
+      // Act
+      await tester.tap(find.text(_en.legendToggle));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(
+        find.textContaining('net carbohydrates 6g or less', findRichText: true),
+        findsOneWidget,
+      );
+      expect(find.text(_en.legendNote), findsOneWidget);
+      expect(find.text(_en.legendEngines), findsOneWidget);
+      expect(find.text(_en.legendEngineModel('Keton')), findsNothing);
+      expect(
+        find.textContaining(_en.legendKetonOrderAsIs, findRichText: true),
+        findsNothing,
+      );
+    });
+
+    for (final (locale, l10n) in [
+      (const Locale('en'), _en),
+      (const Locale('he'), _he),
+    ]) {
+      testWidgets(
+        'a ModelEngine (Keton) result shows the Keton definitions and '
+        'legendEngineModel, and names no AI model, prompt, gram limit or '
+        'carb estimate, in ${locale.languageCode} (issue #528)',
+        (tester) async {
+          // Arrange: recorded under a 9 g limit, which a Keton legend must
+          // not state, since Keton is given no limit.
+          final green = _dish('Steak', id: 'green');
+          final repository = FakeMenuRepository()
+            ..stub(_ref, MenuFetched(menu: _menuOf([green])));
+          final classifier = FakeMenuClassifier()
+            ..respondWith(
+              MenuAnalysed(
+                dishes: [_verdictFor(green, DishVerdict.orderAsIs)],
+                unclassified: const <String>[],
+                engine: const ModelEngine(model: 'keton', version: '0.4'),
+                analysedAt: DateTime.utc(2026),
+                options: const AnalysisOptionsSnapshot(netCarbLimitGrams: 9),
+              ),
+            );
+          final controller = _controllerFor(
+            repository: repository,
+            classifier: classifier,
+          );
+          await _pump(tester, controller, locale: locale);
+          await tester.pumpAndSettle();
+          await tester.tap(find.text(l10n.menuFilters));
+          await tester.pumpAndSettle();
+
+          // Act
+          await tester.tap(find.text(l10n.legendToggle));
+          await tester.pumpAndSettle();
+
+          // Assert: the Keton texts, the name from the stamp.
+          for (final definition in [
+            l10n.legendKetonOrderAsIs,
+            l10n.legendKetonModifiable,
+            l10n.legendKetonNonKeto,
+          ]) {
+            expect(
+              find.textContaining(definition, findRichText: true),
+              findsOneWidget,
+            );
+          }
+          expect(find.text(l10n.legendEngineModel('Keton')), findsOneWidget);
+          expect(find.text(l10n.legendFoodOnly), findsOneWidget);
+          expect(find.text(l10n.legendBudget), findsOneWidget);
+
+          // Assert: nothing about the prompt, the AI model or Gemini.
+          expect(find.text(l10n.legendNote), findsNothing);
+          expect(find.text(l10n.legendEngines), findsNothing);
+          expect(
+            find.textContaining('Gemini', findRichText: true),
+            findsNothing,
+          );
+          expect(
+            find.textContaining(
+              promptVerdictDefinitionsFor(9)
+                  .split('\n')
+                  .first
+                  .split('—')
+                  .last
+                  .trim(),
+              findRichText: true,
+            ),
+            findsNothing,
+          );
+          expect(find.textContaining('9g', findRichText: true), findsNothing);
+          expect(find.textContaining('6g', findRichText: true), findsNothing);
+        },
+      );
+    }
 
     testWidgets(
       'build still shows the raw menu with analysisFailureMessage above it '

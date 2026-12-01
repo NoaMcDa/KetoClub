@@ -1006,6 +1006,23 @@ class AppLocalizationsEn extends AppLocalizations {
       'Rules: KetoClub\'s own keyword checks on the dish text, with no carb estimate. AI: Gemini reads the whole menu and estimates net carbs.';
 
   @override
+  String get legendKetonOrderAsIs =>
+      'Nothing in the dish text points to carbs: order it as printed.';
+
+  @override
+  String get legendKetonModifiable =>
+      'Keto after a change or a question to the kitchen: follow the instruction on the card.';
+
+  @override
+  String get legendKetonNonKeto =>
+      'Built on carbs that no change can fix: skip it.';
+
+  @override
+  String legendEngineModel(String name) {
+    return '$name: KetoClub\'s own classifier. It reads each dish\'s text on KetoClub\'s server and gives no carb estimate.';
+  }
+
+  @override
   String get legendFoodOnly =>
       'The score and the counters cover food only. Drinks, sauces and extras are still judged and listed, but are not counted.';
 

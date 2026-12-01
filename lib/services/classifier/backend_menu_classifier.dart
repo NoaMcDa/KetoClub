@@ -139,9 +139,13 @@ Map<String, Object?> backendOptionsJson(ClassificationOptions options) =>
 /// asks for consent first, as `RoutingMenuClassifier` does for its LLM
 /// slot.
 ///
-/// Announces [ClassifyingEngine.llm] through
-/// [ClassificationOptions.onEngineStarted] as it starts a request — not
-/// when there is no backend to ask. Never throws.
+/// **Announces no engine** through [ClassificationOptions.onEngineStarted]
+/// (issue #528): which engine answers — the language model, Keton or the
+/// server's rule engine — is known only from the reply's stamp, so the
+/// progress line keeps its neutral "Analysing the menu…" while the server
+/// works rather than claiming the AI. (`BackendScannedMenuClassifier`
+/// still announces [ClassifyingEngine.llm]: a scan is read by Gemini.)
+/// Never throws.
 @immutable
 final class BackendMenuClassifier implements MenuClassifier {
   /// Creates a classifier that posts to [baseUrl]'s `/v1/classify` through
@@ -181,9 +185,6 @@ final class BackendMenuClassifier implements MenuClassifier {
         reason: MenuAnalysisFailureReason.notConfigured,
       );
     }
-    // Announced before any await, as the on-device engines do (#65).
-    options.onEngineStarted?.call(ClassifyingEngine.llm);
-
     final http.Response response;
     try {
       final installId = await _installIdStore.id();

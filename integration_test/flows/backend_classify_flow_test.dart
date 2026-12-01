@@ -201,5 +201,45 @@ void main() {
         expect(upload.analysis, isNotNull);
       },
     );
+
+    testWidgets(
+      'a menu the backend classified with Keton reads "Keton 0.4" on its '
+      'engine chip, with no AI chip and no rules banner (issue #528)',
+      (tester) async {
+        // Setup: Wolt answers, so the menu comes from the quick score's
+        // cache and the backend's classify route answers with Keton's
+        // stamp, {"kind": "model", "model": "keton", "version": "0.4"}.
+        final network = FlowBackendNetwork(
+          menu: _menu,
+          venues: const <Venue>[_venue],
+          engine: FlowBackendNetwork.ketonEngine,
+        );
+        await _setUp(tester, network);
+
+        // Act: locate, then open the card.
+        await _locate(tester);
+        await tapAndSettle(tester, _card);
+
+        // Assert: the backend classified it, and Gemini was not asked.
+        expect(network.pathsTo(flowBackendHost), <String>[
+          '/v1/venues/nearby',
+          '/v1/classify',
+        ]);
+        expect(network.pathsTo(flowGeminiHost), isEmpty);
+
+        // Assert: the chip names Keton and its version from the stamp.
+        expect(find.text(_dishName), findsOneWidget);
+        expect(find.text('Keton'), findsOneWidget);
+        expect(find.text(' 0.4'), findsOneWidget);
+        expect(find.text(_en.engineChipAi), findsNothing);
+        expect(
+          find.descendant(
+            of: find.byType(RulesReasonBanner),
+            matching: find.byType(Text),
+          ),
+          findsNothing,
+        );
+      },
+    );
   });
 }

@@ -283,25 +283,36 @@ void main() {
       expect(backendInstallIdHeader, equals('X-KetoClub-Install-Id'));
     });
 
-    test('announces the llm engine once, before the request '
-        'resolves', () async {
-      // Arrange
-      final heard = <ClassifyingEngine>[];
-      final gate = Completer<http.Response>();
-      final classifier = _build(MockClient((_) => gate.future));
+    test(
+      'announces no engine, neither while the request is in flight nor '
+      'after it resolves: only the reply names the engine (issue #528)',
+      () async {
+        // Arrange
+        final heard = <ClassifyingEngine>[];
+        final gate = Completer<http.Response>();
+        var requests = 0;
+        final classifier = _build(
+          MockClient((_) {
+            requests++;
+            return gate.future;
+          }),
+        );
 
-      // Act
-      final pending = classifier.classify(
-        _menu,
-        options: ClassificationOptions(onEngineStarted: heard.add),
-      );
+        // Act
+        final pending = classifier.classify(
+          _menu,
+          options: ClassificationOptions(onEngineStarted: heard.add),
+        );
+        await Future<void>.delayed(Duration.zero);
 
-      // Assert
-      expect(heard, equals(<ClassifyingEngine>[ClassifyingEngine.llm]));
-      gate.complete(http.Response('{}', 200));
-      await pending;
-      expect(heard, equals(<ClassifyingEngine>[ClassifyingEngine.llm]));
-    });
+        // Assert: the request is on its way, and nothing was announced.
+        expect(requests, equals(1));
+        expect(heard, isEmpty);
+        gate.complete(http.Response('{}', 200));
+        await pending;
+        expect(heard, isEmpty);
+      },
+    );
   });
 
   group('BackendMenuClassifier success', () {
