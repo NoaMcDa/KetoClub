@@ -519,7 +519,7 @@ def test_an_empty_keton_bucket_is_the_rules_rate_limited_when_asked(
 
 
 @pytest.mark.parametrize("source", ["tenbis", "scan", "website"])
-def test_a_source_keton_does_not_read_yet_is_the_rules_not_configured(
+def test_a_source_not_on_the_default_list_is_the_rules_not_configured(
     source: str, db: Engine, gemini_calls: GeminiRecorder
 ) -> None:
     runtime = FakeRuntime()
@@ -533,21 +533,48 @@ def test_a_source_keton_does_not_read_yet_is_the_rules_not_configured(
     assert _rows(db) == 0
 
 
-def test_a_source_with_no_converter_is_the_rules_not_configured(
-    db: Engine, gemini_calls: GeminiRecorder, monkeypatch: pytest.MonkeyPatch
+def test_a_listed_source_with_no_converter_is_the_rules_not_configured(
+    db: Engine, gemini_calls: GeminiRecorder
 ) -> None:
-    monkeypatch.setattr(keton_classify, "keton_reads", lambda source: True)
+    settings = _settings(KETON_SOURCES="wolt,tabit")
 
-    result = _run(_menu("tabit"), _context(db, keton=FakeRuntime()))
+    result = _run(_menu("tabit"), _context(db, keton=FakeRuntime(), settings=settings))
 
     assert result.analysis.engine == RulesEngine(reason="notConfigured")
     assert gemini_calls.calls == 0
 
 
-def test_the_allow_list_admits_wolt_only() -> None:
-    assert keton_classify.keton_reads("wolt") is True
+def test_the_default_allow_list_admits_wolt_only() -> None:
+    settings = _settings()
+    assert keton_classify.keton_reads("wolt", settings) is True
     for source in ("tenbis", "tabit", "ontopo", "scan", "website"):
-        assert keton_classify.keton_reads(source) is False
+        assert keton_classify.keton_reads(source, settings) is False
+
+
+def test_the_allow_list_is_the_setting() -> None:
+    settings = _settings(KETON_SOURCES="tenbis, scan")
+    assert keton_classify.keton_reads("tenbis", settings) is True
+    assert keton_classify.keton_reads("scan", settings) is True
+    assert keton_classify.keton_reads("wolt", settings) is False
+
+
+def test_a_direct_call_for_an_unlisted_source_is_the_rules_not_configured(
+    db: Engine, gemini_calls: GeminiRecorder
+) -> None:
+    runtime = FakeRuntime()
+    result = asyncio.run(
+        keton_classify.classify_with_keton(
+            _menu("tenbis"),
+            _OPTIONS,
+            _context(db, keton=runtime),
+            when_rate_limited="refuse",
+            now=_NOW,
+        )
+    )
+
+    assert result.analysis.engine == RulesEngine(reason="notConfigured")
+    assert runtime.calls == []
+    assert gemini_calls.calls == 0
 
 
 def test_a_direct_call_without_a_bundle_is_the_rules_not_configured(

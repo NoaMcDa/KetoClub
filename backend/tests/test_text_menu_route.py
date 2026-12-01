@@ -221,7 +221,7 @@ def test_the_install_id_is_in_no_row_and_no_log_line(
 def test_with_keton_on_a_paste_is_the_rules_and_never_gemini(
     keton_bundle: Path, gemini: respx.MockRouter
 ) -> None:
-    """A paste is ``scan``, a source Keton does not read yet (#527, #536)."""
+    """A paste is ``scan``, not on the default ``KETON_SOURCES`` (#536)."""
     google = gemini.route(host=GOOGLE_HOST).respond(500)
     entry = _paste("Grilled salmon\nCaesar salad")
     with client(keton_settings(keton_bundle)) as test_client:
@@ -233,4 +233,31 @@ def test_with_keton_on_a_paste_is_the_rules_and_never_gemini(
         "kind": "rules",
         "reason": "notConfigured",
     }
+    assert not google.called
+
+
+def test_with_scan_listed_a_paste_is_answered_by_keton(
+    keton_bundle: Path, gemini: respx.MockRouter
+) -> None:
+    """#546's allow-list step: listed, a pasted menu reaches Keton."""
+    google = gemini.route(host=GOOGLE_HOST).respond(500)
+    entry = _paste("Grilled salmon\nCaesar salad")
+    app_settings = keton_settings(keton_bundle, KETON_SOURCES="wolt,scan")
+    with client(app_settings) as test_client:
+        first = _post(test_client, entry["text"])
+        second = _post(test_client, entry["text"])
+
+    assert first.status_code == 200
+    assert first.headers["X-KetoClub-Cache"] == "miss"
+    body = first.json()
+    assert to_json(ScannedMenuResponse.model_validate(body)) == body
+    assert body["menu"]["venueRef"]["source"] == "scan"
+    analysis = body["analysis"]
+    assert analysis["engine"] == {"kind": "model", "model": "keton", "version": "0.4"}
+    assert analysis["options"] == _OPTIONS
+    menu = Menu.model_validate(body["menu"])
+    assert {d["dishId"] for d in analysis["dishes"]} <= {
+        d.id for d in menu.all_dishes()
+    }
+    assert second.headers["X-KetoClub-Cache"] == "hit"
     assert not google.called

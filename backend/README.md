@@ -475,8 +475,12 @@ below. `backend_plan.md` §3.3 is the contract; in short:
   version misses the old one's rows.
 - **Keton** (#527, `CLASSIFIER_ENGINE=keton` with a bundle loaded): the
   order is the analysis cache, Keton, then the rule engine; no Gemini call,
-  fallback or key. Only a Wolt menu reaches Keton until #536; any other
-  source, or one with no converter, is the rules stamped `notConfigured`.
+  fallback or key. Only a source listed in `KETON_SOURCES` (#536; `wolt`
+  by default) reaches Keton; any other source, or one with no converter, is
+  the rules stamped `notConfigured`, with no cache read and no bucket spent.
+  `engine_plan` in `app/services/classify.py` is the one function that
+  decides: `today` (engine `off`), `keton`, or `rules` (engine `keton` with
+  the source unlisted or no bundle loaded).
   Keton spends its own bucket (`KETON_RATE_LIMIT_*`), never the analysis
   bucket: empty, `/v1/classify` and `/v1/text-menu` answer 429, the others
   the rules stamped `rateLimited`. A dish whose Keton input does not
@@ -717,7 +721,10 @@ graph, tokenizer or card, a card with a missing or unservable key, or a head
 whose graph width differs from its label list in the card all leave the app
 running with one `ketoclub.model` warning line. With the setting unset the
 runtime module is never imported, nor are numpy, `onnxruntime` or
-`tokenizers`.
+`tokenizers`. With `CLASSIFIER_ENGINE=off` (the kill switch, #536) the
+bundle is not loaded either, even with the path set: `app.state.keton` is
+`ModelNotConfigured("CLASSIFIER_ENGINE is off")` and nothing heavy is
+imported.
 
 The card is read by two checkers: `decision.read_card` (#517) checks the
 heads, their order, activations, label lists and the decision's numbers and
@@ -900,7 +907,8 @@ default except `GEMINI_API_KEY`, which gates the routes that need it
 | `MODEL_BUNDLE_PATH` | unset | A local folder holding the Keton bundle (`model.onnx`, `tokenizer.json`, `model_card.json`). Unset → nothing is loaded and `onnxruntime` is never imported; a bundle that fails to load is logged once and is `notConfigured` (#522) |
 | `MODEL_BATCH_SIZE` | `8` | Most dishes in one ONNX Runtime run; provisional until #532 measures it |
 | `MODEL_THREADS` | `1` | ONNX Runtime's intra-op thread count (`0` lets it use every core); provisional until #532 |
-| `CLASSIFIER_ENGINE` | `off` | `off` or `keton`; any other value fails at startup. `keton` analyses a text menu with the analysis cache, Keton, then the rule engine, and never calls Gemini (Wolt menus only until #536; another source is the rules stamped `notConfigured`). with no bundle loaded, `keton` answers with the rules stamped `notConfigured`, never Gemini. `off` answers exactly as before Keton (#527) |
+| `CLASSIFIER_ENGINE` | `off` | `off` or `keton`; any other value fails at startup. `keton` analyses a text menu from a source listed in `KETON_SOURCES` with the analysis cache, Keton, then the rule engine, and never calls Gemini; an unlisted source is the rules stamped `notConfigured`. With no bundle loaded, `keton` answers with the rules stamped `notConfigured`, never Gemini. `off` is the kill switch (#536): the server answers exactly as before Keton and loads no bundle at startup, even with `MODEL_BUNDLE_PATH` set, so `/v1/health` reports `model_configured: false` (#527, #536). A change takes effect on restart |
+| `KETON_SOURCES` | `wolt` | The menu sources Keton answers when `CLASSIFIER_ENGINE=keton`: comma-separated source names (`wolt`, `tenbis`, `tabit`, `ontopo`, `scan`, `website`). Spaces are ignored, a repeat counts once, an empty value lists none, and an unknown name fails at startup naming it. A source not listed gets the rule engine stamped `notConfigured`. A pasted menu is `scan`, and so is a scanned menu analysed again through `/v1/classify`. Rule: a source is added here when its adapter issue is merged; `/v1/scan` and website PDFs never reach Keton whatever it says. A change takes effect on restart (#536) |
 | `MODEL_MAX_CONCURRENT_INFERENCES` | `1` | How many Keton inferences run at once across the server; further requests wait their turn. Provisional until #532 |
 | `KETON_RATE_LIMIT_PER_MINUTE`, `KETON_RATE_LIMIT_PER_DAY` | `10`, `60` | Per install id, Keton's own bucket: spent only just before a Keton inference, never on a cache hit or a rules result; Keton never spends the analysis bucket. Provisional until #532 (#527) |
 | `VISION_MAX_IMAGES` | `6` | Most `images` parts one `/v1/chat` request, or pages one `/v1/scan` request, may carry (#170, #334) |

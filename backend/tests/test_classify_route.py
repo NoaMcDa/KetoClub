@@ -509,3 +509,70 @@ def test_keton_on_with_a_bundle_that_failed_to_load_answers_with_rules(
         "reason": "notConfigured",
     }
     assert route.call_count == 0
+
+
+def _pasted_menu() -> dict[str, Any]:
+    """A menu the device's ``TextMenuSource`` parsed: source ``scan``."""
+    entry: dict[str, Any] = next(
+        e
+        for e in golden("text_menu.json")
+        if e["menu"] is not None and e["text"].startswith("Grilled salmon")
+    )
+    menu: dict[str, Any] = entry["menu"]
+    assert menu["venueRef"]["source"] == "scan"
+    return menu
+
+
+def test_with_keton_on_a_device_parsed_paste_is_the_rules_by_default(
+    keton_bundle: Path, gemini: respx.MockRouter
+) -> None:
+    """``scan`` is not on the default ``KETON_SOURCES`` (#536)."""
+    google = gemini.route(host=GOOGLE_HOST).respond(500)
+    menu = _pasted_menu()
+    with client(keton_settings(keton_bundle)) as test_client:
+        response = _post(test_client, _body(menu))
+
+    assert response.headers["X-KetoClub-Cache"] == "bypass"
+    analysis = response.json()["analysis"]
+    assert analysis["engine"] == {"kind": "rules", "reason": "notConfigured"}
+    assert analysis["dishes"] == _rules_dishes(menu, _OPTIONS)
+    assert not google.called
+
+
+def test_with_scan_listed_a_device_parsed_paste_is_answered_by_keton(
+    keton_bundle: Path, gemini: respx.MockRouter
+) -> None:
+    """#546's allow-list step, for a paste the app parsed itself."""
+    google = gemini.route(host=GOOGLE_HOST).respond(500)
+    menu = _pasted_menu()
+    app_settings = keton_settings(keton_bundle, KETON_SOURCES="wolt,scan")
+    with client(app_settings) as test_client:
+        response = _post(test_client, _body(menu))
+
+    assert response.status_code == 200
+    assert response.headers["X-KetoClub-Cache"] == "miss"
+    analysis = response.json()["analysis"]
+    _assert_wire(analysis, _OPTIONS)
+    assert analysis["engine"] == {"kind": "model", "model": "keton", "version": "0.4"}
+    assert {d["dishId"] for d in analysis["dishes"]} <= {
+        d.id for d in Menu.model_validate(menu).all_dishes()
+    }
+    assert not google.called
+
+
+def test_with_an_empty_list_a_wolt_menu_is_the_rules(
+    keton_bundle: Path, gemini: respx.MockRouter
+) -> None:
+    """The setting is the whole allow-list: Wolt can leave it too (#536)."""
+    google = gemini.route(host=GOOGLE_HOST).respond(500)
+    entry = _parser_entry("llm_skipped_dish.json")
+    app_settings = keton_settings(keton_bundle, KETON_SOURCES="")
+    with client(app_settings) as test_client:
+        response = _post(test_client, _body(entry["sourceMenu"]))
+
+    assert response.headers["X-KetoClub-Cache"] == "bypass"
+    assert response.json()["analysis"]["engine"] == {
+        "kind": "rules",
+        "reason": "notConfigured",
+    }
+    assert not google.called

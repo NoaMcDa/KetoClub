@@ -7,10 +7,34 @@ callers use the ``get_settings`` dependency or import ``settings`` directly.
 """
 
 from functools import lru_cache
-from typing import Annotated, Literal
+from typing import Annotated, Literal, cast, get_args
 
-from pydantic import Field
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from app.keto.models import MenuSourceName
+
+_SOURCE_NAMES: frozenset[str] = frozenset(get_args(MenuSourceName))
+"""Every ``MenuSourceName``: the names ``KETON_SOURCES`` may list."""
+
+
+def parse_sources(raw: str) -> frozenset[MenuSourceName]:
+    """``KETON_SOURCES`` as a set of source names (#536).
+
+    Names are separated by commas; spaces around them are ignored, an empty
+    entry is skipped, a repeated name counts once, and ``""`` is no source
+    at all. An unknown name raises ``ValueError`` naming it, so a typo fails
+    at startup rather than silently sending a source to the rule engine.
+    """
+    names = {name.strip() for name in raw.split(",") if name.strip()}
+    unknown = sorted(names - _SOURCE_NAMES)
+    if unknown:
+        known = ", ".join(sorted(_SOURCE_NAMES))
+        raise ValueError(
+            f"KETON_SOURCES names unknown source(s) {', '.join(unknown)};"
+            f" known: {known}"
+        )
+    return frozenset(cast(MenuSourceName, name) for name in names)
 
 
 class Settings(BaseSettings):
@@ -66,12 +90,21 @@ class Settings(BaseSettings):
     # ONNX Runtime's intra-op thread count (0 lets it use every core).
     # Provisional until #532 measures it.
     MODEL_THREADS: int = 1
-    # Which engine analyses a text menu (#527). "off": the analysis cache,
-    # Gemini, then the rule engine, exactly as before Keton. "keton": the
-    # analysis cache, Keton, then the rule engine, with no Gemini call at all
-    # on that path. "keton" with no bundle loaded answers with the rule
-    # engine, never Gemini. Any other value fails at startup.
+    # Which engine analyses a text menu (#527), and Keton's kill switch
+    # (#536). "off": the analysis cache, Gemini, then the rule engine,
+    # exactly as before Keton, and no bundle is loaded at startup. "keton":
+    # the analysis cache, Keton, then the rule engine, with no Gemini call at
+    # all on that path, for a source listed in KETON_SOURCES. "keton" with no
+    # bundle loaded, or for a source not listed, answers with the rule engine
+    # stamped notConfigured, never Gemini. Any other value fails at startup.
     CLASSIFIER_ENGINE: Literal["off", "keton"] = "off"
+    # The menu sources Keton answers when CLASSIFIER_ENGINE is keton (#536):
+    # comma-separated MenuSourceName values ("wolt,tenbis"); spaces are
+    # ignored, a repeat counts once, "" is none, and an unknown name fails at
+    # startup. A plain string, because pydantic-settings would decode a list
+    # field as JSON. A source is added here when its adapter issue is merged;
+    # a source not listed gets the rule engine. Read it as ``keton_sources``.
+    KETON_SOURCES: str = "wolt"
     # How many Keton inferences run at once across the whole server (#527).
     # One request's dishes already run as one sorted, batched job, so extra
     # requests wait their turn instead of competing for the same cores.
@@ -257,6 +290,18 @@ class Settings(BaseSettings):
         """True when ``CLASSIFIER_ENGINE`` is ``keton``. Keton answers only
         when a bundle is loaded as well (``app.state.keton``)."""
         return self.CLASSIFIER_ENGINE == "keton"
+
+    @field_validator("KETON_SOURCES")
+    @classmethod
+    def _known_sources(cls, value: str) -> str:
+        """Refuses an unknown source name at startup (#536)."""
+        parse_sources(value)
+        return value
+
+    @property
+    def keton_sources(self) -> frozenset[MenuSourceName]:
+        """``KETON_SOURCES`` parsed: the sources Keton answers (#536)."""
+        return parse_sources(self.KETON_SOURCES)
 
 
 @lru_cache
