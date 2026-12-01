@@ -662,6 +662,12 @@ A new source adds a converter from `Menu` to dish inputs under
 `app/model/sources/`, registers it in `CONVERTERS` under its source name, and
 adds a fixture test. A source with no converter gets the rule engine.
 
+- Wolt (`app/model/sources/wolt.py`, #516) is the one source that knows both
+  facts: `required` is the mapper's `DishOption.required` (null when the
+  dish's `multi_choice_config` gives no numeric `min`, kept as null; the text
+  builder writes a null group unmarked, as training read a missing `min` as
+  0) and each value's `paid` is `DishOption.paid[i]` (null per value for a
+  menu cached before #516).
 - 10bis (`app/model/sources/tenbis.py`, #545) sends every `required` and
   `paid` as `null`: its mapper reads neither whether a group must be chosen
   nor whether a value costs money, so the source does not know.
