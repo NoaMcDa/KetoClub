@@ -36,18 +36,26 @@ falls back to Gemini or reads the Gemini key. The steps, in order:
    LLM one; a failure is the rule engine stamped ``badResponse``. Then it is
    written to the analysis cache and returned (``cache="miss"``). A rules
    answer is never cached.
+8. **Log** (#535): just before returning, each dish Keton decided (a
+   ``notADish`` too, not a dish that did not validate) is handed to
+   ``ClassifyContext.prediction_log`` as one record
+   (:func:`app.services.prediction_log.prediction_record`), unless its
+   source is in ``PREDICTION_LOG_SKIP_SOURCES``. The hand-over returns at
+   once and never raises. A cache hit and every rules answer log nothing:
+   no new prediction was made.
 
 The request's options are recorded on the analysis (so the cache key and the
 client's options check keep working) but change no Keton verdict: the
 dietary toggles and the carb limit are #526's.
 
 The install id keys Keton's bucket and nothing else: never stored, never
-logged.
+logged, never handed to the prediction log.
 """
 
 import logging
 from collections.abc import Sequence
-from datetime import datetime
+from datetime import UTC, datetime
+from typing import Any
 
 from pydantic import ValidationError
 from starlette.concurrency import run_in_threadpool
@@ -68,7 +76,7 @@ from app.model.compose import KETON_MODEL, compose_menu
 from app.model.decision import Decision, decide
 from app.model.dish_input import KetonDishInput
 from app.model.dish_text import dish_text
-from app.model.runtime import KetonRuntime
+from app.model.runtime import KetonRuntime, Logits
 from app.model.runtime_state import ModelReady
 from app.model.sources import converter_for
 from app.services import analysis_cache
@@ -82,6 +90,7 @@ from app.services.classify import (
     rules_analysis,
     scrubbed,
 )
+from app.services.prediction_log import prediction_record
 
 logger = logging.getLogger("ketoclub.classify")
 
@@ -176,7 +185,7 @@ async def classify_with_keton(
     texts = [dish_text(dish_input) for _, dish_input in valid]
     try:
         async with context.keton_slots:
-            decided = await run_in_threadpool(_infer_and_decide, runtime, texts)
+            logits, decided = await run_in_threadpool(_infer_and_decide, runtime, texts)
         decisions: list[Decision | None] = [None] * len(all_dishes)
         for (index, _), decision in zip(valid, decided, strict=True):
             decisions[index] = decision
@@ -207,15 +216,71 @@ async def classify_with_keton(
         len(analysis.unclassified),
         len(all_dishes) - len(valid),
     )
+    _log_predictions(
+        context,
+        source=source,
+        version=runtime.version,
+        inputs=[dish_input for _, dish_input in valid],
+        logits=logits,
+        decided=decided,
+        now=now,
+    )
     return Classified(analysis=analysis, cache="miss")
 
 
-def _infer_and_decide(runtime: KetonRuntime, texts: Sequence[str]) -> list[Decision]:
-    """One decision per text, in order. Blocks: runs in a worker thread."""
-    decisions = decide(runtime.infer(texts), runtime.card_settings)
+def _log_predictions(
+    context: ClassifyContext,
+    *,
+    source: str,
+    version: str,
+    inputs: Sequence[KetonDishInput],
+    logits: Logits,
+    decided: Sequence[Decision],
+    now: datetime,
+) -> None:
+    """Hand one record per decided dish to the prediction log (#535).
+
+    Builds nothing when the log is off or ``source`` is skipped. Never
+    raises: a record that cannot be built is one ``outcome=failed`` line
+    and the answer goes out unchanged.
+    """
+    sink = context.prediction_log
+    try:
+        if not sink.enabled:
+            return
+        if source in context.settings.prediction_log_skip_sources:
+            return
+        created_at = now.astimezone(UTC)
+        records: list[dict[str, Any]] = [
+            prediction_record(
+                dish_input=dish_input.model_dump(mode="json"),
+                logits={head: rows[row].tolist() for head, rows in logits.items()},
+                decision=decision,
+                bundle_version=version,
+                source=source,
+                created_at=created_at,
+            )
+            for row, (dish_input, decision) in enumerate(
+                zip(inputs, decided, strict=True)
+            )
+        ]
+        sink.record(records)
+    except Exception as error:  # noqa: BLE001 - the answer must go out regardless
+        logging.getLogger("ketoclub.prediction_log").warning(
+            "prediction_log outcome=failed error=%s", type(error).__name__
+        )
+
+
+def _infer_and_decide(
+    runtime: KetonRuntime, texts: Sequence[str]
+) -> tuple[Logits, list[Decision]]:
+    """The raw logits and one decision per text, in order. Blocks: runs in
+    a worker thread."""
+    logits = runtime.infer(texts)
+    decisions = decide(logits, runtime.card_settings)
     if len(decisions) != len(texts):
         raise ValueError(f"{len(decisions)} decisions for {len(texts)} dishes")
-    return decisions
+    return logits, decisions
 
 
 def _merged(

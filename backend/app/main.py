@@ -57,6 +57,7 @@ from app.routers import (
 )
 from app.services.cache_purge import PURGE_INTERVAL_SECONDS, purge_expired
 from app.services.places import redact_geocoder_queries
+from app.services.prediction_log import prediction_log_for
 from app.services.rate_limit import RateLimiter
 from app.services.request_logging import RequestLoggingMiddleware
 from app.services.single_flight import KeyedLocks
@@ -151,12 +152,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.keton_slots = asyncio.Semaphore(
             resolved_settings.MODEL_MAX_CONCURRENT_INFERENCES
         )
+        # Keton's prediction log (#535): MongoDB when MONGODB_URI is set and
+        # Keton is on, else a null log. Building it opens and imports nothing;
+        # the client is opened on the log's own thread at the first write.
+        app.state.prediction_log = prediction_log_for(resolved_settings)
         purge_expired(engine, resolved_settings, datetime.now(UTC))
         purger = asyncio.create_task(_purge_periodically(engine, resolved_settings))
         try:
             yield
         finally:
             purger.cancel()
+            await app.state.prediction_log.aclose()
             await app.state.website_http_client.aclose()
             await app.state.http_client.aclose()
             engine.dispose()

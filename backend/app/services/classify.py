@@ -15,6 +15,9 @@ There are two orders, chosen by ``CLASSIFIER_ENGINE`` (#527):
   rule engine stamped ``notConfigured``, and so is every menu when the
   bundle is missing or failed to load: a server set to ``keton`` never
   falls back to a paid Gemini call. :func:`engine_plan` decides which.
+  Each dish of a fresh Keton answer is handed to the prediction log
+  (``ClassifyContext.prediction_log``, #535), which never delays or fails
+  the answer.
 * ``off`` (the default): the analysis cache, Gemini, then the rule engine,
   exactly as before Keton:
 
@@ -77,6 +80,7 @@ from app.keto.text_menu import dart_iso8601, scrub_lone_surrogates
 from app.model.runtime_state import ModelReady, ModelState
 from app.schemas import ChatRequest
 from app.services import analysis_cache, gemini
+from app.services.prediction_log import NULL_PREDICTION_LOG, PredictionSink
 from app.services.rate_limit import RateLimiter
 
 logger = logging.getLogger("ketoclub.classify")
@@ -126,12 +130,15 @@ class ClassifyContext:
     """Keton's own bucket (#527); Keton never spends ``limiter``."""
     keton_slots: asyncio.Semaphore
     """Bounds how many Keton inferences run at once (#527)."""
+    prediction_log: PredictionSink = NULL_PREDICTION_LOG
+    """Where Keton's predictions are logged (#535); never handed
+    ``install_id``."""
 
     @classmethod
     def of(cls, request: Request, install_id: str) -> "ClassifyContext":
         """The context for one request: the app's settings, database,
         shared HTTP client, analysis bucket (``analysis_rate_limiter``) and
-        Keton's bundle, bucket and inference slots."""
+        Keton's bundle, bucket, inference slots and prediction log."""
         state = request.app.state
         return cls(
             settings=state.settings,
@@ -142,6 +149,7 @@ class ClassifyContext:
             keton=state.keton,
             keton_limiter=state.keton_rate_limiter,
             keton_slots=state.keton_slots,
+            prediction_log=state.prediction_log,
         )
 
 
