@@ -1,0 +1,211 @@
+// Flow test (FLOW_TEST_CONVENTIONS.md, architecture.md §18.4; issue #529):
+// a phone built with a KetoClub backend opens a menu the server classified
+// with Keton, the trained dish classifier. Keton gives no net-carb
+// estimate, so no dish shows a carb chip and the waiter card has no "safe
+// to order" line; a yellow dish's kitchen question arrives as a hidden-carb
+// entry and is shown with its script on the waiter card.
+//
+// Everything from the HTTP client up is real and wired through `di.dart`'s
+// own selectors by `wireBackendBuild`; only the network is scripted, by
+// `FlowBackendNetwork`, which stamps Keton's engine on its analysis.
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
+import 'package:ketoclub/l10n/generated/app_localizations.dart';
+import 'package:ketoclub/l10n/generated/app_localizations_en.dart';
+import 'package:ketoclub/models/analysis.dart';
+import 'package:ketoclub/models/menu.dart';
+import 'package:ketoclub/models/venue.dart';
+import 'package:ketoclub/screens/waiter_card_sheet.dart';
+import 'package:ketoclub/services/location/location_service.dart';
+import 'package:ketoclub/services/storage/settings_store.dart';
+import 'package:ketoclub/utils/constants.dart';
+import 'package:ketoclub/widgets/net_carbs_chip.dart';
+import 'package:ketoclub/widgets/status_badge.dart';
+import 'package:ketoclub/widgets/venue_card.dart';
+
+import 'flow_support.dart';
+
+/// The English strings this test reads expected copy from, computed the
+/// same way the app itself does.
+final AppLocalizations _en = AppLocalizationsEn();
+
+/// The one venue the backend's nearby search finds.
+const Venue _venue = Venue(
+  ref: VenueRef(source: MenuSource.wolt, platformId: 'keton-grill'),
+  name: 'Keton Grill',
+  city: 'Tel Aviv',
+);
+
+/// A burger in a bun: Keton places it yellow, with a script and a kitchen
+/// question about the patty.
+const Dish _burger = Dish(
+  id: 'item-burger',
+  name: 'Beef Burger',
+  description: 'In a brioche bun, with lettuce and tomato',
+  price: 72,
+  options: <DishOption>[],
+);
+
+/// A plain fillet: Keton places it green.
+const Dish _salmon = Dish(
+  id: 'item-salmon',
+  name: 'Grilled Salmon',
+  description: 'With a lemon butter sauce',
+  price: 89,
+  options: <DishOption>[],
+);
+
+/// The burger's waiter script, in the menu's language, as the server
+/// writes it from Keton's approved lines.
+final String _script = ketonWaiterLinesEn['in_bread']!;
+
+/// The burger's kitchen question, as a hidden-carb entry.
+final HiddenCarb _question = HiddenCarb(
+  source: ketonHiddenCarbSourcesEn['check_binder']!,
+  certainty: HiddenCarbCertainty.suspected,
+  waiterQuestion: ketonHiddenCarbQuestionsEn['check_binder']!,
+);
+
+/// The venue's menu, fetched at the flow clock's time so the cache counts
+/// it fresh.
+final Menu _menu = Menu(
+  venueRef: _venue.ref,
+  currency: 'ILS',
+  fetchedAt: FlowFakeClock().now(),
+  categories: const <MenuCategory>[
+    MenuCategory(id: 'c1', name: 'Mains', dishes: <Dish>[_burger, _salmon]),
+  ],
+);
+
+/// Keton's verdicts: no estimate on either dish.
+List<AnalysedDish> _ketonDishes() => <AnalysedDish>[
+  AnalysedDish(
+    dishId: _burger.id,
+    name: _burger.name,
+    verdict: DishVerdict.modifiable,
+    why: ketonWhyEn['Y2']!,
+    modification: _script,
+    hiddenCarbs: <HiddenCarb>[_question],
+    ruleCode: 'Y2',
+  ),
+  AnalysedDish(
+    dishId: _salmon.id,
+    name: _salmon.name,
+    verdict: DishVerdict.orderAsIs,
+    why: ketonWhyEn['G1']!,
+    ruleCode: 'G1',
+  ),
+];
+
+/// The card for [_venue].
+Finder get _card => find.widgetWithText(VenueCard, _venue.name);
+
+void main() {
+  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+
+  group('Keton waiter card flow (issue #529)', () {
+    testWidgets(
+      'a menu the backend classified with Keton shows no net-carb chip, and '
+      "a yellow dish's waiter card shows its script and kitchen question "
+      'with no after line',
+      (tester) async {
+        // Setup: a phone build with a backend, located, disclosure seen.
+        // Wolt does not answer this device, so the menu and its Keton
+        // analysis come from the backend in one request.
+        final network = FlowBackendNetwork(
+          menu: _menu,
+          venues: const <Venue>[_venue],
+          woltReachable: false,
+          engine: FlowBackendNetwork.ketonEngine,
+          analysedDishes: _ketonDishes(),
+        );
+        final fakes = FakeAppDependencies();
+        await fakes.settingsStore.write(
+          const AppSettings(disclosureSeen: true),
+        );
+        fakes.locationService.result = const LocationFound(
+          latitude: 32.0809,
+          longitude: 34.7806,
+          accuracyMetres: 20,
+        );
+        wireBackendBuild(fakes, network.client);
+        await pumpApp(tester, fakes);
+
+        // Act: locate, then open the card.
+        await tapAndSettle(tester, find.byTooltip(_en.discoveryUseLocation));
+        await tester.ensureVisible(_card);
+        await tester.pumpAndSettle();
+        await tapAndSettle(tester, _card);
+
+        // Assert: the backend served the menu with Keton's analysis and
+        // nothing else classified it.
+        expect(
+          network.pathsTo(flowBackendHost),
+          contains('/v1/venue-menus/wolt/keton-grill'),
+        );
+        expect(
+          network.pathsTo(flowBackendHost),
+          isNot(contains('/v1/classify')),
+        );
+        expect(network.pathsTo(flowGeminiHost), isEmpty);
+
+        // Assert: both dishes are placed, and none shows a carb estimate.
+        expect(find.text(_burger.name), findsOneWidget);
+        expect(find.text(_salmon.name), findsOneWidget);
+        expect(find.byType(StatusBadge), findsNWidgets(2));
+        expect(find.byType(NetCarbsChip), findsNothing);
+
+        // Act: expand the yellow dish, then open its waiter card.
+        await tapAndSettle(tester, find.text(_en.dishCardAskWaiter));
+        expect(find.text(_question.waiterQuestion), findsOneWidget);
+        await tester.ensureVisible(find.text(_en.dishCardFullScreen));
+        await tester.pumpAndSettle();
+        await tapAndSettle(tester, find.text(_en.dishCardFullScreen));
+
+        // Assert: the card holds the script and the kitchen question, and
+        // no "safe to order" line, since Keton gave no estimate.
+        final sheet = find.byType(WaiterCardSheet);
+        expect(sheet, findsOneWidget);
+        expect(_script, isNotEmpty);
+        expect(
+          find.descendant(of: sheet, matching: find.text(_script)),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: sheet,
+            matching: find.text(_question.waiterQuestion),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: sheet,
+            matching: find.text(_en.hiddenCarbsSectionLabel),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: sheet, matching: find.byIcon(Icons.check_circle)),
+          findsNothing,
+        );
+        expect(
+          find.descendant(
+            of: sheet,
+            matching: find.textContaining('net carbs'),
+          ),
+          findsNothing,
+        );
+
+        // Act: close the card, leaving the app on the menu.
+        await tapAndSettle(tester, find.text(_en.waiterCardDone));
+
+        // Assert
+        expect(find.byType(WaiterCardSheet), findsNothing);
+        expect(find.text(_burger.name), findsOneWidget);
+      },
+    );
+  });
+}
