@@ -662,6 +662,11 @@ A new source adds a converter from `Menu` to dish inputs under
 `app/model/sources/`, registers it in `CONVERTERS` under its source name, and
 adds a fixture test. A source with no converter gets the rule engine.
 
+- `scan` (pasted text, `app/model/sources/text.py`, #546): pasted text has
+  no option groups, so `options` is empty, and a dish above the first heading
+  is sent under the placeholder category the caller named ("Pasted menu" or
+  its translation).
+
 ## The menu store (#310)
 
 An anonymous, shared store of the menus people open: one row per
