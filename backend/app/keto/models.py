@@ -64,6 +64,7 @@ from pydantic import (
     SerializerFunctionWrapHandler,
     StrictInt,
     ValidationError,
+    ValidationInfo,
     field_validator,
     model_serializer,
     model_validator,
@@ -162,10 +163,39 @@ class VenueRef(WireModel):
 
 
 class DishOption(WireModel):
-    """Dart ``DishOption``: ``{name, values}``."""
+    """Dart ``DishOption``: ``{name, values, required, paid}``.
+
+    ``required`` (whether the diner must choose from the group) and ``paid``
+    (whether each value costs extra, parallel to ``values``) are facts only
+    Wolt supplies today (#516); every other source leaves both null. Both are
+    read tolerantly, as Dart does: ``required`` is null unless it is a bool,
+    ``paid`` is null unless it is a list of bools as long as ``values``. A
+    wrong type never fails the entry, and an entry written before these
+    fields existed reads with both null. Both are always written, null
+    included.
+    """
 
     name: NonEmptyStr
     values: list[str]
+    required: bool | None = None
+    paid: list[bool] | None = None
+
+    @field_validator("required", mode="before")
+    @classmethod
+    def _tolerant_required(cls, value: object) -> object:
+        return value if isinstance(value, bool) else None
+
+    @field_validator("paid", mode="before")
+    @classmethod
+    def _tolerant_paid(cls, value: object, info: ValidationInfo) -> object:
+        values = info.data.get("values")
+        if not isinstance(value, list) or not isinstance(values, list):
+            return None
+        if len(value) != len(values):
+            return None
+        if not all(isinstance(entry, bool) for entry in value):
+            return None
+        return value
 
 
 class Dish(WireModel):

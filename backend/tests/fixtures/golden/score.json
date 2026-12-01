@@ -2355,12 +2355,22 @@
                 "options": [
                   {
                     "name": "שינויים אפשריים |  גבינת צ׳דר",
+                    "paid": [
+                      false
+                    ],
+                    "required": false,
                     "values": [
                       "ללא גבינת צ׳דר"
                     ]
                   },
                   {
                     "name": "שינויים אפשריים",
+                    "paid": [
+                      false,
+                      false,
+                      false
+                    ],
+                    "required": false,
                     "values": [
                       "ללא מיונז",
                       "ללא אורגולה",
@@ -2369,12 +2379,22 @@
                   },
                   {
                     "name": "‫ללא מארז רטבים? ♻️",
+                    "paid": [
+                      false
+                    ],
+                    "required": false,
                     "values": [
                       "‫ללא מארז רטבים ♻️"
                     ]
                   },
                   {
                     "name": "רטבים בתוספת תשלום",
+                    "paid": [
+                      true,
+                      true,
+                      true
+                    ],
+                    "required": false,
                     "values": [
                       "קיט רטבים",
                       "חרדל",
@@ -2399,6 +2419,12 @@
                 "options": [
                   {
                     "name": "בחרו מידת עשייה",
+                    "paid": [
+                      false,
+                      false,
+                      false
+                    ],
+                    "required": true,
                     "values": [
                       "M",
                       "MW-W",
@@ -2407,6 +2433,11 @@
                   },
                   {
                     "name": "בחרו סוג לחמניה",
+                    "paid": [
+                      false,
+                      true
+                    ],
+                    "required": true,
                     "values": [
                       "לחמניה רגילה",
                       "‫לחמנייה ללא גלוטן 🌾"
@@ -2414,6 +2445,13 @@
                   },
                   {
                     "name": "שינויים אפשריים",
+                    "paid": [
+                      false,
+                      false,
+                      false,
+                      false
+                    ],
+                    "required": false,
                     "values": [
                       "ללא איולי הבית",
                       "ללא ארוגולה",
@@ -2423,6 +2461,11 @@
                   },
                   {
                     "name": "‫תרצו דאבל קציצה?",
+                    "paid": [
+                      false,
+                      true
+                    ],
+                    "required": true,
                     "values": [
                       "‫לא, תודה!",
                       "‫דאבל קציצה | 200 גר׳"
@@ -2430,6 +2473,11 @@
                   },
                   {
                     "name": "תוספת לבחירה",
+                    "paid": [
+                      false,
+                      true
+                    ],
+                    "required": true,
                     "values": [
                       "צ'יפס ",
                       "צ׳יפס פרמז׳ן כמהין"
@@ -2437,6 +2485,15 @@
                   },
                   {
                     "name": "תוספות על ההמבורגר",
+                    "paid": [
+                      true,
+                      true,
+                      true,
+                      true,
+                      true,
+                      true
+                    ],
+                    "required": false,
                     "values": [
                       "שום קונפי ",
                       "גאודה",
@@ -2448,6 +2505,12 @@
                   },
                   {
                     "name": "רטבים בתוספת תשלום",
+                    "paid": [
+                      true,
+                      true,
+                      true
+                    ],
+                    "required": false,
                     "values": [
                       "קיט רטבים",
                       "חרדל",
@@ -2456,6 +2519,17 @@
                   },
                   {
                     "name": "בחרו שתייה",
+                    "paid": [
+                      false,
+                      false,
+                      false,
+                      false,
+                      false,
+                      false,
+                      false,
+                      false
+                    ],
+                    "required": true,
                     "values": [
                       "קולה",
                       "קולה זירו",
@@ -2479,6 +2553,12 @@
                 "options": [
                   {
                     "name": "בחרו מידת עשייה",
+                    "paid": [
+                      false,
+                      false,
+                      false
+                    ],
+                    "required": true,
                     "values": [
                       "M",
                       "MW-W",
@@ -2487,6 +2567,11 @@
                   },
                   {
                     "name": "בחרו סוג לחמניה",
+                    "paid": [
+                      false,
+                      true
+                    ],
+                    "required": true,
                     "values": [
                       "לחמניה רגילה",
                       "‫לחמנייה ללא גלוטן 🌾"
@@ -2494,6 +2579,12 @@
                   },
                   {
                     "name": "שינויים אפשריים - בורגר",
+                    "paid": [
+                      false,
+                      false,
+                      false
+                    ],
+                    "required": true,
                     "values": [
                       "ללא שינויים",
                       "יבש | ללא ירקות ללא רטבים",
@@ -2502,6 +2593,14 @@
                   },
                   {
                     "name": "שינויים אפשריים",
+                    "paid": [
+                      false,
+                      false,
+                      false,
+                      false,
+                      false
+                    ],
+                    "required": true,
                     "values": [
                       "ללא חסה",
                       "ללא עגבנייה",
@@ -2512,6 +2611,11 @@
                   },
                   {
                     "name": "‫תרצו דאבל קציצה?",
+                    "paid": [
+                      false,
+                      true
+                    ],
+                    "required": true,
                     "values": [
                       "‫לא, תודה!",
                       "‫דאבל קציצה | 200 גר׳"
@@ -2519,6 +2623,15 @@
                   },
                   {
                     "name": "תוספות על ההמבורגר",
+                    "paid": [
+                      true,
+                      true,
+                      true,
+                      true,
+                      true,
+                      true
+                    ],
+                    "required": false,
                     "values": [
                       "שום קונפי ",
                       "גאודה",
@@ -2530,6 +2643,11 @@
                   },
                   {
                     "name": "תוספת לבחירה",
+                    "paid": [
+                      false,
+                      true
+                    ],
+                    "required": true,
                     "values": [
                       "צ'יפס ",
                       "צ׳יפס פרמז׳ן כמהין"
@@ -2537,6 +2655,17 @@
                   },
                   {
                     "name": "בחרו שתייה",
+                    "paid": [
+                      false,
+                      false,
+                      false,
+                      false,
+                      false,
+                      false,
+                      false,
+                      false
+                    ],
+                    "required": true,
                     "values": [
                       "קוקה קולה",
                       "קוקה קולה זירו",
@@ -2550,12 +2679,22 @@
                   },
                   {
                     "name": "‫ללא מארז רטבים? ♻️",
+                    "paid": [
+                      false
+                    ],
+                    "required": false,
                     "values": [
                       "‫ללא מארז רטבים ♻️"
                     ]
                   },
                   {
                     "name": "רטבים בתוספת תשלום",
+                    "paid": [
+                      true,
+                      true,
+                      true
+                    ],
+                    "required": false,
                     "values": [
                       "קיט רטבים",
                       "חרדל",
@@ -2574,6 +2713,12 @@
                 "options": [
                   {
                     "name": "בחרו מידת עשייה",
+                    "paid": [
+                      false,
+                      false,
+                      false
+                    ],
+                    "required": true,
                     "values": [
                       "M",
                       "MW-W",
@@ -2582,6 +2727,11 @@
                   },
                   {
                     "name": "בחרו סוג לחמניה",
+                    "paid": [
+                      false,
+                      true
+                    ],
+                    "required": true,
                     "values": [
                       "לחמניה רגילה",
                       "‫לחמנייה ללא גלוטן 🌾"
@@ -2589,6 +2739,14 @@
                   },
                   {
                     "name": "שינויים אפשריים",
+                    "paid": [
+                      false,
+                      false,
+                      false,
+                      false,
+                      false
+                    ],
+                    "required": false,
                     "values": [
                       "ללא מיונז",
                       "ללא אורגולה",
@@ -2599,6 +2757,11 @@
                   },
                   {
                     "name": "‫תרצו דאבל קציצה?",
+                    "paid": [
+                      false,
+                      true
+                    ],
+                    "required": true,
                     "values": [
                       "‫לא, תודה!",
                       "‫דאבל קציצה | 200 גר׳"
@@ -2606,6 +2769,15 @@
                   },
                   {
                     "name": "תוספות על ההמבורגר",
+                    "paid": [
+                      true,
+                      true,
+                      true,
+                      true,
+                      true,
+                      true
+                    ],
+                    "required": false,
                     "values": [
                       "שום קונפי ",
                       "גאודה",
@@ -2617,6 +2789,11 @@
                   },
                   {
                     "name": "תוספת לבחירה",
+                    "paid": [
+                      false,
+                      true
+                    ],
+                    "required": true,
                     "values": [
                       "צ'יפס ",
                       "צ׳יפס פרמז׳ן כמהין"
@@ -2624,6 +2801,17 @@
                   },
                   {
                     "name": "בחרו שתייה",
+                    "paid": [
+                      false,
+                      false,
+                      false,
+                      false,
+                      false,
+                      false,
+                      false,
+                      false
+                    ],
+                    "required": true,
                     "values": [
                       "קוקה קולה",
                       "קוקה קולה זירו",
@@ -2637,18 +2825,32 @@
                   },
                   {
                     "name": "רטבים בתוספת תשלום",
+                    "paid": [
+                      true
+                    ],
+                    "required": false,
                     "values": [
                       "איולי בזיליקום (הירוק)"
                     ]
                   },
                   {
                     "name": "‫ללא מארז רטבים? ♻️",
+                    "paid": [
+                      false
+                    ],
+                    "required": false,
                     "values": [
                       "‫ללא מארז רטבים ♻️"
                     ]
                   },
                   {
                     "name": "רטבים בתוספת תשלום",
+                    "paid": [
+                      true,
+                      true,
+                      true
+                    ],
+                    "required": false,
                     "values": [
                       "קיט רטבים",
                       "חרדל",
@@ -2667,6 +2869,11 @@
                 "options": [
                   {
                     "name": "בחרו סוג לחמניה",
+                    "paid": [
+                      false,
+                      true
+                    ],
+                    "required": true,
                     "values": [
                       "לחמניה רגילה",
                       "‫לחמנייה ללא גלוטן 🌾"
@@ -2674,6 +2881,13 @@
                   },
                   {
                     "name": "שינויים אפשריים",
+                    "paid": [
+                      false,
+                      false,
+                      false,
+                      false
+                    ],
+                    "required": false,
                     "values": [
                       "ללא מיונז",
                       "ללא קולסלואו",
@@ -2683,6 +2897,11 @@
                   },
                   {
                     "name": "‫תרצו דאבל קציצה?",
+                    "paid": [
+                      false,
+                      true
+                    ],
+                    "required": true,
                     "values": [
                       "‫לא, תודה!",
                       "‫דאבל קציצה | 200 גר׳"
@@ -2690,12 +2909,21 @@
                   },
                   {
                     "name": "תוספות בתשלום",
+                    "paid": [
+                      true
+                    ],
+                    "required": false,
                     "values": [
                       "צ׳דר אנגלי"
                     ]
                   },
                   {
                     "name": "תוספת לבחירה",
+                    "paid": [
+                      false,
+                      true
+                    ],
+                    "required": true,
                     "values": [
                       "צ'יפס ",
                       "צ׳יפס פרמז׳ן כמהין"
@@ -2703,6 +2931,16 @@
                   },
                   {
                     "name": "בחרו שתייה",
+                    "paid": [
+                      false,
+                      false,
+                      false,
+                      false,
+                      false,
+                      false,
+                      true
+                    ],
+                    "required": true,
                     "values": [
                       "קוקה קולה",
                       "קולה זירו",
@@ -2715,12 +2953,22 @@
                   },
                   {
                     "name": "‫ללא מארז רטבים? ♻️",
+                    "paid": [
+                      false
+                    ],
+                    "required": false,
                     "values": [
                       "‫ללא מארז רטבים ♻️"
                     ]
                   },
                   {
                     "name": "רטבים בתוספת תשלום",
+                    "paid": [
+                      true,
+                      true,
+                      true
+                    ],
+                    "required": false,
                     "values": [
                       "קיט רטבים",
                       "חרדל",
@@ -2739,18 +2987,37 @@
                 "options": [
                   {
                     "name": "ארוחת נאגטס",
+                    "paid": [
+                      false
+                    ],
+                    "required": true,
                     "values": [
                       "נאגטס - 6 יחידות"
                     ]
                   },
                   {
                     "name": "תוספת בצד",
+                    "paid": [
+                      false
+                    ],
+                    "required": true,
                     "values": [
                       "צ׳יפס"
                     ]
                   },
                   {
                     "name": "בחרו שתייה",
+                    "paid": [
+                      false,
+                      false,
+                      false,
+                      false,
+                      false,
+                      false,
+                      false,
+                      false
+                    ],
+                    "required": true,
                     "values": [
                       "קולה",
                       "קולה זירו",
@@ -2774,12 +3041,24 @@
                 "options": [
                   {
                     "name": "המבורגר טבעוני",
+                    "paid": [
+                      false
+                    ],
+                    "required": true,
                     "values": [
                       "צ׳יזבורגר טבעוני "
                     ]
                   },
                   {
                     "name": "שינויים אפשריים - המבורגר טבעוני",
+                    "paid": [
+                      false,
+                      false,
+                      false,
+                      false,
+                      true
+                    ],
+                    "required": false,
                     "values": [
                       "ללא איולי הבית",
                       "ללא חסה",
@@ -2790,6 +3069,19 @@
                   },
                   {
                     "name": "תוספות על ההמבורגר",
+                    "paid": [
+                      true,
+                      true,
+                      true,
+                      true,
+                      true,
+                      true,
+                      true,
+                      true,
+                      true,
+                      true
+                    ],
+                    "required": false,
                     "values": [
                       "שום קונפי ",
                       "ביצת עין",
@@ -2805,12 +3097,27 @@
                   },
                   {
                     "name": "תוספת בצד",
+                    "paid": [
+                      false
+                    ],
+                    "required": true,
                     "values": [
                       "צ׳יפס"
                     ]
                   },
                   {
                     "name": "בחרו שתייה",
+                    "paid": [
+                      false,
+                      false,
+                      false,
+                      false,
+                      false,
+                      false,
+                      false,
+                      false
+                    ],
+                    "required": true,
                     "values": [
                       "קולה",
                       "קולה זירו",
@@ -2834,12 +3141,22 @@
                 "options": [
                   {
                     "name": "המבורגר טראמפ",
+                    "paid": [
+                      false
+                    ],
+                    "required": true,
                     "values": [
                       "המבורגר טראמפ"
                     ]
                   },
                   {
                     "name": "בחרו מידת עשייה",
+                    "paid": [
+                      false,
+                      false,
+                      false
+                    ],
+                    "required": true,
                     "values": [
                       "M",
                       "MW-W",
@@ -2848,6 +3165,15 @@
                   },
                   {
                     "name": "שינויים אפשריים - טראמפ",
+                    "paid": [
+                      false,
+                      false,
+                      false,
+                      false,
+                      false,
+                      false
+                    ],
+                    "required": false,
                     "values": [
                       "ללא חסה",
                       "ללא עגבנייה",
@@ -2859,6 +3185,11 @@
                   },
                   {
                     "name": "תרצו טבעת בצל?",
+                    "paid": [
+                      false,
+                      false
+                    ],
+                    "required": true,
                     "values": [
                       "כן, עם טבעת בצל",
                       "ללא טבעת בצל"
@@ -2866,6 +3197,21 @@
                   },
                   {
                     "name": "תוספות להמבורגר",
+                    "paid": [
+                      true,
+                      true,
+                      true,
+                      true,
+                      true,
+                      true,
+                      true,
+                      true,
+                      true,
+                      true,
+                      true,
+                      true
+                    ],
+                    "required": false,
                     "values": [
                       "ריבת שרי",
                       "ריבת בצל",
@@ -2883,12 +3229,27 @@
                   },
                   {
                     "name": "תוספת בצד",
+                    "paid": [
+                      false
+                    ],
+                    "required": true,
                     "values": [
                       "צ׳יפס"
                     ]
                   },
                   {
                     "name": "בחרו שתייה",
+                    "paid": [
+                      false,
+                      false,
+                      false,
+                      false,
+                      false,
+                      false,
+                      false,
+                      false
+                    ],
+                    "required": true,
                     "values": [
                       "קולה",
                       "קולה זירו",
@@ -2918,6 +3279,12 @@
                 "options": [
                   {
                     "name": "בחרו מידת עשייה",
+                    "paid": [
+                      false,
+                      false,
+                      false
+                    ],
+                    "required": true,
                     "values": [
                       "M",
                       "MW-W",
@@ -2926,6 +3293,11 @@
                   },
                   {
                     "name": "בחרו סוג לחמניה",
+                    "paid": [
+                      false,
+                      true
+                    ],
+                    "required": true,
                     "values": [
                       "לחמניה רגילה",
                       "‫לחמנייה ללא גלוטן 🌾"
@@ -2933,6 +3305,12 @@
                   },
                   {
                     "name": "שינויים אפשריים - בורגר",
+                    "paid": [
+                      false,
+                      false,
+                      false
+                    ],
+                    "required": true,
                     "values": [
                       "ללא שינויים",
                       "יבש | ללא ירקות ללא רטבים",
@@ -2941,6 +3319,14 @@
                   },
                   {
                     "name": "שינויים אפשריים - בורגר",
+                    "paid": [
+                      false,
+                      false,
+                      false,
+                      false,
+                      false
+                    ],
+                    "required": false,
                     "values": [
                       "ללא אלף האיים",
                       "ללא חסה",
@@ -2951,6 +3337,11 @@
                   },
                   {
                     "name": "‫תרצו דאבל קציצה?",
+                    "paid": [
+                      false,
+                      true
+                    ],
+                    "required": true,
                     "values": [
                       "‫לא, תודה!",
                       "‫דאבל קציצה | 200 גר׳"
@@ -2958,6 +3349,15 @@
                   },
                   {
                     "name": "תוספות על ההמבורגר",
+                    "paid": [
+                      true,
+                      true,
+                      true,
+                      true,
+                      true,
+                      true
+                    ],
+                    "required": false,
                     "values": [
                       "שום קונפי ",
                       "גאודה",
@@ -2969,12 +3369,22 @@
                   },
                   {
                     "name": "‫ללא מארז רטבים? ♻️",
+                    "paid": [
+                      false
+                    ],
+                    "required": false,
                     "values": [
                       "‫ללא מארז רטבים ♻️"
                     ]
                   },
                   {
                     "name": "רטבים בתוספת תשלום",
+                    "paid": [
+                      true,
+                      true,
+                      true
+                    ],
+                    "required": false,
                     "values": [
                       "קיט רטבים",
                       "חרדל",
@@ -2993,6 +3403,12 @@
                 "options": [
                   {
                     "name": "בחרו מידת עשייה ",
+                    "paid": [
+                      false,
+                      false,
+                      false
+                    ],
+                    "required": true,
                     "values": [
                       "M",
                       "MW-W",
@@ -3001,6 +3417,11 @@
                   },
                   {
                     "name": "בחרו סוג לחמניה",
+                    "paid": [
+                      false,
+                      true
+                    ],
+                    "required": true,
                     "values": [
                       "לחמניה רגילה",
                       "‫לחמנייה ללא גלוטן 🌾"
@@ -3008,6 +3429,13 @@
                   },
                   {
                     "name": "שינויים אפשריים",
+                    "paid": [
+                      false,
+                      false,
+                      false,
+                      false
+                    ],
+                    "required": false,
                     "values": [
                       "ללא איולי הבית",
                       "ללא ארוגולה",
@@ -3017,6 +3445,11 @@
                   },
                   {
                     "name": "‫תרצו דאבל קציצה?",
+                    "paid": [
+                      false,
+                      true
+                    ],
+                    "required": true,
                     "values": [
                       "‫לא, תודה!",
                       "‫דאבל קציצה | 200 גר׳"
@@ -3024,6 +3457,23 @@
                   },
                   {
                     "name": "תוספות להמבורגר",
+                    "paid": [
+                      true,
+                      true,
+                      true,
+                      true,
+                      true,
+                      true,
+                      true,
+                      true,
+                      true,
+                      true,
+                      true,
+                      true,
+                      true,
+                      true
+                    ],
+                    "required": false,
                     "values": [
                       "ריבת שרי",
                       "ריבת בצל",
@@ -3043,12 +3493,20 @@
                   },
                   {
                     "name": "ללא קיט רטבים",
+                    "paid": [
+                      false
+                    ],
+                    "required": false,
                     "values": [
                       "ללא קיט רטבים"
                     ]
                   },
                   {
                     "name": "רטבים בתוספת תשלום",
+                    "paid": [
+                      true
+                    ],
+                    "required": false,
                     "values": [
                       "איולי בזיליקום (הירוק)"
                     ]
@@ -3065,12 +3523,22 @@
                 "options": [
                   {
                     "name": "‫ללא מארז רטבים? ♻️",
+                    "paid": [
+                      false
+                    ],
+                    "required": false,
                     "values": [
                       "‫ללא מארז רטבים ♻️"
                     ]
                   },
                   {
                     "name": "בחרו מידת עשייה",
+                    "paid": [
+                      false,
+                      false,
+                      false
+                    ],
+                    "required": true,
                     "values": [
                       "M",
                       "MW-W",
@@ -3079,6 +3547,11 @@
                   },
                   {
                     "name": "בחרו סוג לחמניה",
+                    "paid": [
+                      false,
+                      true
+                    ],
+                    "required": true,
                     "values": [
                       "לחמניה רגילה",
                       "‫לחמנייה ללא גלוטן 🌾"
@@ -3086,6 +3559,11 @@
                   },
                   {
                     "name": "‫תרצו דאבל קציצה?",
+                    "paid": [
+                      false,
+                      true
+                    ],
+                    "required": true,
                     "values": [
                       "‫לא, תודה!",
                       "‫דאבל קציצה | 200 גר׳"
@@ -3093,6 +3571,15 @@
                   },
                   {
                     "name": "תוספות על ההמבורגר",
+                    "paid": [
+                      true,
+                      true,
+                      true,
+                      true,
+                      true,
+                      true
+                    ],
+                    "required": false,
                     "values": [
                       "שום קונפי ",
                       "גאודה",
@@ -3104,12 +3591,22 @@
                   },
                   {
                     "name": "‫ללא מארז רטבים? ♻️",
+                    "paid": [
+                      false
+                    ],
+                    "required": false,
                     "values": [
                       "‫ללא מארז רטבים ♻️"
                     ]
                   },
                   {
                     "name": "רטבים בתוספת תשלום",
+                    "paid": [
+                      true,
+                      true,
+                      true
+                    ],
+                    "required": false,
                     "values": [
                       "קיט רטבים",
                       "חרדל",
@@ -3128,6 +3625,12 @@
                 "options": [
                   {
                     "name": "בחרו מידת עשייה",
+                    "paid": [
+                      false,
+                      false,
+                      false
+                    ],
+                    "required": true,
                     "values": [
                       "M",
                       "MW-W",
@@ -3136,6 +3639,11 @@
                   },
                   {
                     "name": "בחרו סוג לחמניה",
+                    "paid": [
+                      false,
+                      true
+                    ],
+                    "required": true,
                     "values": [
                       "לחמניה רגילה",
                       "‫לחמנייה ללא גלוטן 🌾"
@@ -3143,6 +3651,15 @@
                   },
                   {
                     "name": "שינויים אפשריים",
+                    "paid": [
+                      false,
+                      false,
+                      false,
+                      false,
+                      false,
+                      false
+                    ],
+                    "required": false,
                     "values": [
                       "ללא צ'דר",
                       "ללא ארוגולה",
@@ -3154,6 +3671,11 @@
                   },
                   {
                     "name": "‫תרצו דאבל קציצה?",
+                    "paid": [
+                      false,
+                      true
+                    ],
+                    "required": true,
                     "values": [
                       "‫לא, תודה!",
                       "‫דאבל קציצה | 200 גר׳"
@@ -3161,6 +3683,15 @@
                   },
                   {
                     "name": "תוספות על ההמבורגר",
+                    "paid": [
+                      true,
+                      true,
+                      true,
+                      true,
+                      true,
+                      true
+                    ],
+                    "required": false,
                     "values": [
                       "שום קונפי ",
                       "גאודה",
@@ -3172,12 +3703,22 @@
                   },
                   {
                     "name": "‫ללא מארז רטבים? ♻️",
+                    "paid": [
+                      false
+                    ],
+                    "required": false,
                     "values": [
                       "‫ללא מארז רטבים ♻️"
                     ]
                   },
                   {
                     "name": "רטבים בתוספת תשלום",
+                    "paid": [
+                      true,
+                      true,
+                      true
+                    ],
+                    "required": false,
                     "values": [
                       "קיט רטבים",
                       "חרדל",
@@ -3196,6 +3737,12 @@
                 "options": [
                   {
                     "name": "בחרו מידת עשייה",
+                    "paid": [
+                      false,
+                      false,
+                      false
+                    ],
+                    "required": true,
                     "values": [
                       "M",
                       "MW-W",
@@ -3204,6 +3751,11 @@
                   },
                   {
                     "name": "בחרו סוג לחמניה",
+                    "paid": [
+                      false,
+                      true
+                    ],
+                    "required": true,
                     "values": [
                       "לחמניה רגילה",
                       "‫לחמנייה ללא גלוטן 🌾"
@@ -3211,12 +3763,21 @@
                   },
                   {
                     "name": "שינויים אפשריים",
+                    "paid": [
+                      false
+                    ],
+                    "required": false,
                     "values": [
                       "ללא ארוגולה"
                     ]
                   },
                   {
                     "name": "‫תרצו דאבל קציצה?",
+                    "paid": [
+                      false,
+                      true
+                    ],
+                    "required": true,
                     "values": [
                       "‫לא, תודה!",
                       "‫דאבל קציצה | 200 גר׳"
@@ -3224,6 +3785,15 @@
                   },
                   {
                     "name": "תוספות על ההמבורגר",
+                    "paid": [
+                      true,
+                      true,
+                      true,
+                      true,
+                      true,
+                      true
+                    ],
+                    "required": false,
                     "values": [
                       "שום קונפי ",
                       "גאודה",
@@ -3235,12 +3805,22 @@
                   },
                   {
                     "name": "‫ללא מארז רטבים? ♻️",
+                    "paid": [
+                      false
+                    ],
+                    "required": false,
                     "values": [
                       "‫ללא מארז רטבים ♻️"
                     ]
                   },
                   {
                     "name": "רטבים בתוספת תשלום",
+                    "paid": [
+                      true,
+                      true,
+                      true
+                    ],
+                    "required": false,
                     "values": [
                       "קיט רטבים",
                       "חרדל",
@@ -3259,6 +3839,12 @@
                 "options": [
                   {
                     "name": "בחרו מידת עשייה",
+                    "paid": [
+                      false,
+                      false,
+                      false
+                    ],
+                    "required": true,
                     "values": [
                       "M",
                       "MW-W",
@@ -3267,12 +3853,21 @@
                   },
                   {
                     "name": "שינויים אפשריים",
+                    "paid": [
+                      false
+                    ],
+                    "required": false,
                     "values": [
                       "ללא חסה"
                     ]
                   },
                   {
                     "name": "‫תרצו דאבל קציצה?",
+                    "paid": [
+                      false,
+                      true
+                    ],
+                    "required": true,
                     "values": [
                       "‫לא, תודה!",
                       "‫דאבל קציצה | 200 גר׳"
@@ -3280,6 +3875,15 @@
                   },
                   {
                     "name": "תוספות על ההמבורגר",
+                    "paid": [
+                      true,
+                      true,
+                      true,
+                      true,
+                      true,
+                      true
+                    ],
+                    "required": false,
                     "values": [
                       "שום קונפי ",
                       "גאודה",
@@ -3291,12 +3895,22 @@
                   },
                   {
                     "name": "‫ללא מארז רטבים? ♻️",
+                    "paid": [
+                      false
+                    ],
+                    "required": false,
                     "values": [
                       "‫ללא מארז רטבים ♻️"
                     ]
                   },
                   {
                     "name": "רטבים בתוספת תשלום",
+                    "paid": [
+                      true,
+                      true,
+                      true
+                    ],
+                    "required": false,
                     "values": [
                       "קיט רטבים",
                       "חרדל",
@@ -3315,6 +3929,12 @@
                 "options": [
                   {
                     "name": "בחרו מידת עשייה",
+                    "paid": [
+                      false,
+                      false,
+                      false
+                    ],
+                    "required": true,
                     "values": [
                       "M",
                       "MW-W",
@@ -3323,6 +3943,15 @@
                   },
                   {
                     "name": "שינויים אפשריים - טראמפ",
+                    "paid": [
+                      false,
+                      false,
+                      false,
+                      false,
+                      false,
+                      false
+                    ],
+                    "required": false,
                     "values": [
                       "ללא חסה",
                       "ללא עגבנייה",
@@ -3334,6 +3963,11 @@
                   },
                   {
                     "name": "‫תרצו דאבל קציצה?",
+                    "paid": [
+                      false,
+                      true
+                    ],
+                    "required": true,
                     "values": [
                       "‫לא, תודה!",
                       "‫דאבל קציצה | 200 גר׳"
@@ -3341,6 +3975,15 @@
                   },
                   {
                     "name": "תוספות על ההמבורגר",
+                    "paid": [
+                      true,
+                      true,
+                      true,
+                      true,
+                      true,
+                      true
+                    ],
+                    "required": false,
                     "values": [
                       "שום קונפי ",
                       "גאודה",
@@ -3352,12 +3995,22 @@
                   },
                   {
                     "name": "‫ללא מארז רטבים? ♻️",
+                    "paid": [
+                      false
+                    ],
+                    "required": false,
                     "values": [
                       "‫ללא מארז רטבים ♻️"
                     ]
                   },
                   {
                     "name": "רטבים בתוספת תשלום",
+                    "paid": [
+                      true,
+                      true,
+                      true
+                    ],
+                    "required": false,
                     "values": [
                       "קיט רטבים",
                       "חרדל",
@@ -3376,6 +4029,11 @@
                 "options": [
                   {
                     "name": "בחרו סוג לחמניה",
+                    "paid": [
+                      false,
+                      true
+                    ],
+                    "required": true,
                     "values": [
                       "לחמניה רגילה",
                       "‫לחמנייה ללא גלוטן 🌾"
@@ -3383,6 +4041,15 @@
                   },
                   {
                     "name": "שינויים אפשריים - המבורגר טבעוני",
+                    "paid": [
+                      false,
+                      false,
+                      false,
+                      false,
+                      false,
+                      true
+                    ],
+                    "required": false,
                     "values": [
                       "ללא חסה",
                       "ללא עגבנייה",
@@ -3394,6 +4061,19 @@
                   },
                   {
                     "name": "תוספות על ההמבורגר",
+                    "paid": [
+                      true,
+                      true,
+                      true,
+                      true,
+                      true,
+                      true,
+                      true,
+                      true,
+                      true,
+                      true
+                    ],
+                    "required": false,
                     "values": [
                       "שום קונפי ",
                       "ביצת עין",
@@ -3409,12 +4089,22 @@
                   },
                   {
                     "name": "‫ללא מארז רטבים? ♻️",
+                    "paid": [
+                      false
+                    ],
+                    "required": false,
                     "values": [
                       "‫ללא מארז רטבים ♻️"
                     ]
                   },
                   {
                     "name": "רטבים בתוספת תשלום",
+                    "paid": [
+                      true,
+                      true,
+                      true
+                    ],
+                    "required": false,
                     "values": [
                       "קיט רטבים",
                       "חרדל",
@@ -3439,6 +4129,12 @@
                 "options": [
                   {
                     "name": "בחרו מידת עשייה",
+                    "paid": [
+                      false,
+                      false,
+                      false
+                    ],
+                    "required": true,
                     "values": [
                       "M",
                       "MW-W",
@@ -3447,6 +4143,11 @@
                   },
                   {
                     "name": "בחרו סוג לחמניה",
+                    "paid": [
+                      false,
+                      true
+                    ],
+                    "required": true,
                     "values": [
                       "לחמניה רגילה",
                       "‫לחמנייה ללא גלוטן 🌾"
@@ -3454,6 +4155,14 @@
                   },
                   {
                     "name": "שינויים אפשריים",
+                    "paid": [
+                      false,
+                      false,
+                      false,
+                      false,
+                      false
+                    ],
+                    "required": false,
                     "values": [
                       "ללא חסה",
                       "ללא עגבנייה",
@@ -3464,6 +4173,11 @@
                   },
                   {
                     "name": "‫תרצו דאבל קציצה?",
+                    "paid": [
+                      false,
+                      true
+                    ],
+                    "required": true,
                     "values": [
                       "‫לא, תודה!",
                       "‫דאבל קציצה | 200 גר׳"
@@ -3471,6 +4185,17 @@
                   },
                   {
                     "name": "תוספות בתשלום",
+                    "paid": [
+                      true,
+                      true,
+                      true,
+                      true,
+                      true,
+                      true,
+                      true,
+                      true
+                    ],
+                    "required": false,
                     "values": [
                       "שום קונפי ",
                       "ביצת עין",
@@ -3484,6 +4209,11 @@
                   },
                   {
                     "name": "תוספת לבחירה",
+                    "paid": [
+                      false,
+                      true
+                    ],
+                    "required": true,
                     "values": [
                       "צ'יפס ",
                       "צ׳יפס פרמז׳ן כמהין"
@@ -3491,6 +4221,17 @@
                   },
                   {
                     "name": "בחרו שתייה",
+                    "paid": [
+                      false,
+                      false,
+                      false,
+                      false,
+                      false,
+                      false,
+                      false,
+                      false
+                    ],
+                    "required": true,
                     "values": [
                       "קוקה קולה",
                       "קוקה קולה זירו",
@@ -3504,12 +4245,22 @@
                   },
                   {
                     "name": "‫ללא מארז רטבים? ♻️",
+                    "paid": [
+                      false
+                    ],
+                    "required": false,
                     "values": [
                       "‫ללא מארז רטבים ♻️"
                     ]
                   },
                   {
                     "name": "רטבים בתוספת תשלום",
+                    "paid": [
+                      true,
+                      true,
+                      true
+                    ],
+                    "required": false,
                     "values": [
                       "קיט רטבים",
                       "חרדל",
@@ -3534,6 +4285,12 @@
                 "options": [
                   {
                     "name": "בחרו מידת עשייה",
+                    "paid": [
+                      false,
+                      false,
+                      false
+                    ],
+                    "required": true,
                     "values": [
                       "M",
                       "MW-W",
@@ -3542,6 +4299,11 @@
                   },
                   {
                     "name": "בחרו סוג לחמניה",
+                    "paid": [
+                      false,
+                      true
+                    ],
+                    "required": true,
                     "values": [
                       "לחמניה רגילה",
                       "‫לחמנייה ללא גלוטן 🌾"
@@ -3549,6 +4311,12 @@
                   },
                   {
                     "name": "שינויים אפשריים - בורגר",
+                    "paid": [
+                      false,
+                      false,
+                      false
+                    ],
+                    "required": true,
                     "values": [
                       "ללא שינויים",
                       "יבש | ללא ירקות ללא רטבים",
@@ -3557,6 +4325,14 @@
                   },
                   {
                     "name": "שינויים אפשריים - בורגר",
+                    "paid": [
+                      false,
+                      false,
+                      false,
+                      false,
+                      false
+                    ],
+                    "required": false,
                     "values": [
                       "ללא אלף האיים",
                       "ללא חסה",
@@ -3567,6 +4343,11 @@
                   },
                   {
                     "name": "‫תרצו דאבל קציצה?",
+                    "paid": [
+                      false,
+                      true
+                    ],
+                    "required": true,
                     "values": [
                       "‫לא, תודה!",
                       "‫דאבל קציצה | 200 גר׳"
@@ -3574,6 +4355,15 @@
                   },
                   {
                     "name": "תוספות על ההמבורגר",
+                    "paid": [
+                      true,
+                      true,
+                      true,
+                      true,
+                      true,
+                      true
+                    ],
+                    "required": false,
                     "values": [
                       "שום קונפי ",
                       "גאודה",
@@ -3585,6 +4375,11 @@
                   },
                   {
                     "name": "תוספת לבחירה",
+                    "paid": [
+                      false,
+                      true
+                    ],
+                    "required": true,
                     "values": [
                       "צ'יפס ",
                       "צ׳יפס פרמז׳ן כמהין"
@@ -3592,12 +4387,22 @@
                   },
                   {
                     "name": "‫ללא מארז רטבים? ♻️",
+                    "paid": [
+                      false
+                    ],
+                    "required": false,
                     "values": [
                       "‫ללא מארז רטבים ♻️"
                     ]
                   },
                   {
                     "name": "רטבים בתוספת תשלום",
+                    "paid": [
+                      true,
+                      true,
+                      true
+                    ],
+                    "required": false,
                     "values": [
                       "קיט רטבים",
                       "חרדל",
@@ -3616,6 +4421,12 @@
                 "options": [
                   {
                     "name": "בחרו מידת עשייה",
+                    "paid": [
+                      false,
+                      false,
+                      false
+                    ],
+                    "required": true,
                     "values": [
                       "M",
                       "MW-W",
@@ -3624,6 +4435,11 @@
                   },
                   {
                     "name": "בחרו סוג לחמניה",
+                    "paid": [
+                      false,
+                      true
+                    ],
+                    "required": true,
                     "values": [
                       "לחמניה רגילה",
                       "‫לחמנייה ללא גלוטן 🌾"
@@ -3631,6 +4447,13 @@
                   },
                   {
                     "name": "שינויים אפשריים",
+                    "paid": [
+                      false,
+                      false,
+                      false,
+                      false
+                    ],
+                    "required": false,
                     "values": [
                       "ללא איולי הבית",
                       "ללא ארוגולה",
@@ -3640,6 +4463,11 @@
                   },
                   {
                     "name": "‫תרצו דאבל קציצה?",
+                    "paid": [
+                      false,
+                      true
+                    ],
+                    "required": true,
                     "values": [
                       "‫לא, תודה!",
                       "‫דאבל קציצה | 200 גר׳"
@@ -3647,6 +4475,11 @@
                   },
                   {
                     "name": "תוספת לבחירה",
+                    "paid": [
+                      false,
+                      true
+                    ],
+                    "required": true,
                     "values": [
                       "צ'יפס ",
                       "צ׳יפס פרמז׳ן כמהין"
@@ -3654,6 +4487,15 @@
                   },
                   {
                     "name": "תוספות על ההמבורגר",
+                    "paid": [
+                      true,
+                      true,
+                      true,
+                      true,
+                      true,
+                      true
+                    ],
+                    "required": false,
                     "values": [
                       "שום קונפי ",
                       "גאודה",
@@ -3665,6 +4507,12 @@
                   },
                   {
                     "name": "רטבים בתוספת תשלום",
+                    "paid": [
+                      true,
+                      true,
+                      true
+                    ],
+                    "required": false,
                     "values": [
                       "קיט רטבים",
                       "חרדל",
@@ -3683,6 +4531,12 @@
                 "options": [
                   {
                     "name": "בחרו מידת עשייה",
+                    "paid": [
+                      false,
+                      false,
+                      false
+                    ],
+                    "required": true,
                     "values": [
                       "M",
                       "MW-W",
@@ -3691,6 +4545,11 @@
                   },
                   {
                     "name": "בחרו סוג לחמניה",
+                    "paid": [
+                      false,
+                      true
+                    ],
+                    "required": true,
                     "values": [
                       "לחמניה רגילה",
                       "‫לחמנייה ללא גלוטן 🌾"
@@ -3698,6 +4557,11 @@
                   },
                   {
                     "name": "‫תרצו דאבל קציצה?",
+                    "paid": [
+                      false,
+                      true
+                    ],
+                    "required": true,
                     "values": [
                       "‫לא, תודה!",
                       "‫דאבל קציצה | 200 גר׳"
@@ -3705,6 +4569,15 @@
                   },
                   {
                     "name": "תוספות על ההמבורגר",
+                    "paid": [
+                      true,
+                      true,
+                      true,
+                      true,
+                      true,
+                      true
+                    ],
+                    "required": false,
                     "values": [
                       "שום קונפי ",
                       "גאודה",
@@ -3716,6 +4589,11 @@
                   },
                   {
                     "name": "תוספת לבחירה",
+                    "paid": [
+                      false,
+                      true
+                    ],
+                    "required": true,
                     "values": [
                       "צ'יפס ",
                       "צ׳יפס פרמז׳ן כמהין"
@@ -3723,12 +4601,22 @@
                   },
                   {
                     "name": "‫ללא מארז רטבים? ♻️",
+                    "paid": [
+                      false
+                    ],
+                    "required": false,
                     "values": [
                       "‫ללא מארז רטבים ♻️"
                     ]
                   },
                   {
                     "name": "רטבים בתוספת תשלום",
+                    "paid": [
+                      true,
+                      true,
+                      true
+                    ],
+                    "required": false,
                     "values": [
                       "קיט רטבים",
                       "חרדל",
@@ -3747,6 +4635,12 @@
                 "options": [
                   {
                     "name": "בחרו מידת עשייה",
+                    "paid": [
+                      false,
+                      false,
+                      false
+                    ],
+                    "required": true,
                     "values": [
                       "M",
                       "MW-W",
@@ -3755,6 +4649,11 @@
                   },
                   {
                     "name": "בחרו סוג לחמניה",
+                    "paid": [
+                      false,
+                      true
+                    ],
+                    "required": true,
                     "values": [
                       "לחמניה רגילה",
                       "‫לחמנייה ללא גלוטן 🌾"
@@ -3762,6 +4661,15 @@
                   },
                   {
                     "name": "שינויים אפשריים",
+                    "paid": [
+                      false,
+                      false,
+                      false,
+                      false,
+                      false,
+                      false
+                    ],
+                    "required": false,
                     "values": [
                       "ללא צ'דר",
                       "ללא ארוגולה",
@@ -3773,6 +4681,11 @@
                   },
                   {
                     "name": "‫תרצו דאבל קציצה?",
+                    "paid": [
+                      false,
+                      true
+                    ],
+                    "required": true,
                     "values": [
                       "‫לא, תודה!",
                       "‫דאבל קציצה | 200 גר׳"
@@ -3780,6 +4693,15 @@
                   },
                   {
                     "name": "תוספות על ההמבורגר",
+                    "paid": [
+                      true,
+                      true,
+                      true,
+                      true,
+                      true,
+                      true
+                    ],
+                    "required": false,
                     "values": [
                       "שום קונפי ",
                       "גאודה",
@@ -3791,6 +4713,11 @@
                   },
                   {
                     "name": "תוספת לבחירה",
+                    "paid": [
+                      false,
+                      true
+                    ],
+                    "required": true,
                     "values": [
                       "צ'יפס ",
                       "צ׳יפס פרמז׳ן כמהין"
@@ -3798,12 +4725,22 @@
                   },
                   {
                     "name": "‫ללא מארז רטבים? ♻️",
+                    "paid": [
+                      false
+                    ],
+                    "required": false,
                     "values": [
                       "‫ללא מארז רטבים ♻️"
                     ]
                   },
                   {
                     "name": "רטבים בתוספת תשלום",
+                    "paid": [
+                      true,
+                      true,
+                      true
+                    ],
+                    "required": false,
                     "values": [
                       "קיט רטבים",
                       "חרדל",
@@ -3822,6 +4759,12 @@
                 "options": [
                   {
                     "name": "בחרו מידת עשייה",
+                    "paid": [
+                      false,
+                      false,
+                      false
+                    ],
+                    "required": true,
                     "values": [
                       "M",
                       "MW-W",
@@ -3830,6 +4773,15 @@
                   },
                   {
                     "name": "שינויים אפשריים - טראמפ",
+                    "paid": [
+                      false,
+                      false,
+                      false,
+                      false,
+                      false,
+                      false
+                    ],
+                    "required": false,
                     "values": [
                       "ללא חסה",
                       "ללא עגבנייה",
@@ -3841,6 +4793,11 @@
                   },
                   {
                     "name": "‫תרצו דאבל קציצה?",
+                    "paid": [
+                      false,
+                      true
+                    ],
+                    "required": true,
                     "values": [
                       "‫לא, תודה!",
                       "‫דאבל קציצה | 200 גר׳"
@@ -3848,6 +4805,15 @@
                   },
                   {
                     "name": "תוספות על ההמבורגר",
+                    "paid": [
+                      true,
+                      true,
+                      true,
+                      true,
+                      true,
+                      true
+                    ],
+                    "required": false,
                     "values": [
                       "שום קונפי ",
                       "גאודה",
@@ -3859,6 +4825,11 @@
                   },
                   {
                     "name": "תוספת לבחירה",
+                    "paid": [
+                      false,
+                      true
+                    ],
+                    "required": true,
                     "values": [
                       "צ'יפס ",
                       "צ׳יפס פרמז׳ן כמהין"
@@ -3866,12 +4837,22 @@
                   },
                   {
                     "name": "‫ללא מארז רטבים? ♻️",
+                    "paid": [
+                      false
+                    ],
+                    "required": false,
                     "values": [
                       "‫ללא מארז רטבים ♻️"
                     ]
                   },
                   {
                     "name": "רטבים בתוספת תשלום",
+                    "paid": [
+                      true,
+                      true,
+                      true
+                    ],
+                    "required": false,
                     "values": [
                       "קיט רטבים",
                       "חרדל",
@@ -3890,6 +4871,12 @@
                 "options": [
                   {
                     "name": "בחרו מידת עשייה",
+                    "paid": [
+                      false,
+                      false,
+                      false
+                    ],
+                    "required": true,
                     "values": [
                       "M",
                       "MW-W",
@@ -3898,12 +4885,21 @@
                   },
                   {
                     "name": "שינויים אפשריים",
+                    "paid": [
+                      false
+                    ],
+                    "required": false,
                     "values": [
                       "ללא חסה"
                     ]
                   },
                   {
                     "name": "‫תרצו דאבל קציצה?",
+                    "paid": [
+                      false,
+                      true
+                    ],
+                    "required": true,
                     "values": [
                       "‫לא, תודה!",
                       "‫דאבל קציצה | 200 גר׳"
@@ -3911,6 +4907,15 @@
                   },
                   {
                     "name": "תוספות על ההמבורגר",
+                    "paid": [
+                      true,
+                      true,
+                      true,
+                      true,
+                      true,
+                      true
+                    ],
+                    "required": false,
                     "values": [
                       "שום קונפי ",
                       "גאודה",
@@ -3922,6 +4927,11 @@
                   },
                   {
                     "name": "תוספת לבחירה",
+                    "paid": [
+                      false,
+                      true
+                    ],
+                    "required": true,
                     "values": [
                       "צ'יפס ",
                       "צ׳יפס פרמז׳ן כמהין"
@@ -3929,12 +4939,22 @@
                   },
                   {
                     "name": "‫ללא מארז רטבים? ♻️",
+                    "paid": [
+                      false
+                    ],
+                    "required": false,
                     "values": [
                       "‫ללא מארז רטבים ♻️"
                     ]
                   },
                   {
                     "name": "רטבים בתוספת תשלום",
+                    "paid": [
+                      true,
+                      true,
+                      true
+                    ],
+                    "required": false,
                     "values": [
                       "קיט רטבים",
                       "חרדל",
@@ -3953,6 +4973,12 @@
                 "options": [
                   {
                     "name": "בחרו מידת עשייה",
+                    "paid": [
+                      false,
+                      false,
+                      false
+                    ],
+                    "required": true,
                     "values": [
                       "M",
                       "MW-W",
@@ -3961,6 +4987,11 @@
                   },
                   {
                     "name": "בחרו סוג לחמניה",
+                    "paid": [
+                      false,
+                      true
+                    ],
+                    "required": true,
                     "values": [
                       "לחמניה רגילה",
                       "‫לחמנייה ללא גלוטן 🌾"
@@ -3968,12 +4999,21 @@
                   },
                   {
                     "name": "שינויים אפשריים",
+                    "paid": [
+                      false
+                    ],
+                    "required": false,
                     "values": [
                       "ללא ארוגולה"
                     ]
                   },
                   {
                     "name": "‫תרצו דאבל קציצה?",
+                    "paid": [
+                      false,
+                      true
+                    ],
+                    "required": true,
                     "values": [
                       "‫לא, תודה!",
                       "‫דאבל קציצה | 200 גר׳"
@@ -3981,6 +5021,15 @@
                   },
                   {
                     "name": "תוספות על ההמבורגר",
+                    "paid": [
+                      true,
+                      true,
+                      true,
+                      true,
+                      true,
+                      true
+                    ],
+                    "required": false,
                     "values": [
                       "שום קונפי ",
                       "גאודה",
@@ -3992,6 +5041,11 @@
                   },
                   {
                     "name": "תוספת לבחירה",
+                    "paid": [
+                      false,
+                      true
+                    ],
+                    "required": true,
                     "values": [
                       "צ'יפס ",
                       "צ׳יפס פרמז׳ן כמהין"
@@ -3999,12 +5053,22 @@
                   },
                   {
                     "name": "‫ללא מארז רטבים? ♻️",
+                    "paid": [
+                      false
+                    ],
+                    "required": false,
                     "values": [
                       "‫ללא מארז רטבים ♻️"
                     ]
                   },
                   {
                     "name": "רטבים בתוספת תשלום",
+                    "paid": [
+                      true,
+                      true,
+                      true
+                    ],
+                    "required": false,
                     "values": [
                       "קיט רטבים",
                       "חרדל",
@@ -4023,6 +5087,13 @@
                 "options": [
                   {
                     "name": "שינויים אפשריים",
+                    "paid": [
+                      false,
+                      false,
+                      false,
+                      false
+                    ],
+                    "required": false,
                     "values": [
                       "ללא איולי שום לימון ",
                       "ללא חסה",
@@ -4032,12 +5103,21 @@
                   },
                   {
                     "name": "תוספות בתשלום",
+                    "paid": [
+                      true
+                    ],
+                    "required": false,
                     "values": [
                       "צ׳דר אנגלי"
                     ]
                   },
                   {
                     "name": "תוספת לבחירה",
+                    "paid": [
+                      false,
+                      true
+                    ],
+                    "required": true,
                     "values": [
                       "צ'יפס ",
                       "צ׳יפס פרמז׳ן כמהין"
@@ -4045,12 +5125,22 @@
                   },
                   {
                     "name": "‫ללא מארז רטבים? ♻️",
+                    "paid": [
+                      false
+                    ],
+                    "required": false,
                     "values": [
                       "‫ללא מארז רטבים ♻️"
                     ]
                   },
                   {
                     "name": "רטבים בתוספת תשלום",
+                    "paid": [
+                      true,
+                      true,
+                      true
+                    ],
+                    "required": false,
                     "values": [
                       "קיט רטבים",
                       "חרדל",
@@ -4069,6 +5159,13 @@
                 "options": [
                   {
                     "name": "שינויים אפשריים",
+                    "paid": [
+                      false,
+                      false,
+                      false,
+                      false
+                    ],
+                    "required": false,
                     "values": [
                       "ללא מיונז",
                       "ללא קולסלואו",
@@ -4078,12 +5175,21 @@
                   },
                   {
                     "name": "תוספות בתשלום",
+                    "paid": [
+                      true
+                    ],
+                    "required": false,
                     "values": [
                       "צ׳דר אנגלי"
                     ]
                   },
                   {
                     "name": "תוספת לבחירה",
+                    "paid": [
+                      false,
+                      true
+                    ],
+                    "required": true,
                     "values": [
                       "צ'יפס ",
                       "צ׳יפס פרמז׳ן כמהין"
@@ -4091,12 +5197,22 @@
                   },
                   {
                     "name": "‫ללא מארז רטבים? ♻️",
+                    "paid": [
+                      false
+                    ],
+                    "required": false,
                     "values": [
                       "‫ללא מארז רטבים ♻️"
                     ]
                   },
                   {
                     "name": "רטבים בתוספת תשלום",
+                    "paid": [
+                      true,
+                      true,
+                      true
+                    ],
+                    "required": false,
                     "values": [
                       "קיט רטבים",
                       "חרדל",
@@ -4115,6 +5231,11 @@
                 "options": [
                   {
                     "name": "בחרו סוג לחמניה",
+                    "paid": [
+                      false,
+                      true
+                    ],
+                    "required": true,
                     "values": [
                       "לחמניה רגילה",
                       "‫לחמנייה ללא גלוטן 🌾"
@@ -4122,6 +5243,15 @@
                   },
                   {
                     "name": "שינויים אפשריים - המבורגר טבעוני",
+                    "paid": [
+                      false,
+                      false,
+                      false,
+                      false,
+                      false,
+                      true
+                    ],
+                    "required": false,
                     "values": [
                       "ללא חסה",
                       "ללא עגבנייה",
@@ -4133,6 +5263,19 @@
                   },
                   {
                     "name": "תוספות אפשריות - יוגשו בתוך המנה בלבד",
+                    "paid": [
+                      true,
+                      true,
+                      true,
+                      true,
+                      true,
+                      true,
+                      true,
+                      true,
+                      true,
+                      true
+                    ],
+                    "required": false,
                     "values": [
                       "שום קונפי ",
                       "ביצת עין",
@@ -4148,6 +5291,11 @@
                   },
                   {
                     "name": "תוספת לבחירה",
+                    "paid": [
+                      false,
+                      true
+                    ],
+                    "required": true,
                     "values": [
                       "צ'יפס ",
                       "צ׳יפס פרמז׳ן כמהין"
@@ -4155,12 +5303,22 @@
                   },
                   {
                     "name": "‫ללא מארז רטבים? ♻️",
+                    "paid": [
+                      false
+                    ],
+                    "required": false,
                     "values": [
                       "‫ללא מארז רטבים ♻️"
                     ]
                   },
                   {
                     "name": "רטבים בתוספת תשלום",
+                    "paid": [
+                      true,
+                      true,
+                      true
+                    ],
+                    "required": false,
                     "values": [
                       "קיט רטבים",
                       "חרדל",
@@ -4185,6 +5343,13 @@
                 "options": [
                   {
                     "name": "שינויים אפשריים",
+                    "paid": [
+                      false,
+                      false,
+                      false,
+                      false
+                    ],
+                    "required": false,
                     "values": [
                       "ללא מיונז",
                       "ללא קולסלואו",
@@ -4194,12 +5359,22 @@
                   },
                   {
                     "name": "‫ללא מארז רטבים? ♻️",
+                    "paid": [
+                      false
+                    ],
+                    "required": false,
                     "values": [
                       "‫ללא מארז רטבים ♻️"
                     ]
                   },
                   {
                     "name": "רטבים בתוספת תשלום",
+                    "paid": [
+                      true,
+                      true,
+                      true
+                    ],
+                    "required": false,
                     "values": [
                       "קיט רטבים",
                       "חרדל",
@@ -4218,6 +5393,13 @@
                 "options": [
                   {
                     "name": "שינויים אפשריים",
+                    "paid": [
+                      false,
+                      false,
+                      false,
+                      false
+                    ],
+                    "required": false,
                     "values": [
                       "ללא איולי שום לימון ",
                       "ללא חסה",
@@ -4227,18 +5409,32 @@
                   },
                   {
                     "name": "תוספות בתשלום",
+                    "paid": [
+                      true
+                    ],
+                    "required": false,
                     "values": [
                       "צ׳דר אנגלי"
                     ]
                   },
                   {
                     "name": "‫ללא מארז רטבים? ♻️",
+                    "paid": [
+                      false
+                    ],
+                    "required": false,
                     "values": [
                       "‫ללא מארז רטבים ♻️"
                     ]
                   },
                   {
                     "name": "רטבים בתוספת תשלום",
+                    "paid": [
+                      true,
+                      true,
+                      true
+                    ],
+                    "required": false,
                     "values": [
                       "קיט רטבים",
                       "חרדל",
@@ -4263,6 +5459,11 @@
                 "options": [
                   {
                     "name": "בחרו סוג לחמניה",
+                    "paid": [
+                      false,
+                      true
+                    ],
+                    "required": true,
                     "values": [
                       "לחמניה רגילה",
                       "‫לחמנייה ללא גלוטן 🌾"
@@ -4270,6 +5471,12 @@
                   },
                   {
                     "name": "שינויים אפשריים - בורגר",
+                    "paid": [
+                      false,
+                      false,
+                      false
+                    ],
+                    "required": true,
                     "values": [
                       "ללא שינויים",
                       "יבש | ללא ירקות ללא רטבים",
@@ -4278,6 +5485,13 @@
                   },
                   {
                     "name": "שינויים אפשריים",
+                    "paid": [
+                      false,
+                      false,
+                      false,
+                      false
+                    ],
+                    "required": true,
                     "values": [
                       "ללא מלפפון חמוץ",
                       "ללא חסה",
@@ -4287,18 +5501,32 @@
                   },
                   {
                     "name": "תוספות בתשלום",
+                    "paid": [
+                      true
+                    ],
+                    "required": false,
                     "values": [
                       "צ׳דר אנגלי"
                     ]
                   },
                   {
                     "name": "‫ללא מארז רטבים? ♻️",
+                    "paid": [
+                      false
+                    ],
+                    "required": false,
                     "values": [
                       "‫ללא מארז רטבים ♻️"
                     ]
                   },
                   {
                     "name": "רטבים בתוספת תשלום",
+                    "paid": [
+                      true,
+                      true,
+                      true
+                    ],
+                    "required": false,
                     "values": [
                       "קיט רטבים",
                       "חרדל",
@@ -4317,6 +5545,11 @@
                 "options": [
                   {
                     "name": "בחרו סוג לחמניה",
+                    "paid": [
+                      false,
+                      true
+                    ],
+                    "required": true,
                     "values": [
                       "לחמניה רגילה",
                       "‫לחמנייה ללא גלוטן 🌾"
@@ -4324,6 +5557,12 @@
                   },
                   {
                     "name": "שינויים אפשריים - בורגר",
+                    "paid": [
+                      false,
+                      false,
+                      false
+                    ],
+                    "required": true,
                     "values": [
                       "ללא שינויים",
                       "יבש | ללא ירקות ללא רטבים",
@@ -4332,6 +5571,13 @@
                   },
                   {
                     "name": "שינויים אפשריים",
+                    "paid": [
+                      false,
+                      false,
+                      false,
+                      false
+                    ],
+                    "required": true,
                     "values": [
                       "ללא מלפפון חמוץ",
                       "ללא חסה",
@@ -4341,12 +5587,21 @@
                   },
                   {
                     "name": "תוספות בתשלום",
+                    "paid": [
+                      true
+                    ],
+                    "required": false,
                     "values": [
                       "צ׳דר אנגלי"
                     ]
                   },
                   {
                     "name": "תוספת לבחירה",
+                    "paid": [
+                      false,
+                      true
+                    ],
+                    "required": true,
                     "values": [
                       "צ'יפס ",
                       "צ׳יפס פרמז׳ן כמהין"
@@ -4354,12 +5609,22 @@
                   },
                   {
                     "name": "‫ללא מארז רטבים? ♻️",
+                    "paid": [
+                      false
+                    ],
+                    "required": false,
                     "values": [
                       "‫ללא מארז רטבים ♻️"
                     ]
                   },
                   {
                     "name": "רטבים בתוספת תשלום",
+                    "paid": [
+                      true,
+                      true,
+                      true
+                    ],
+                    "required": false,
                     "values": [
                       "קיט רטבים",
                       "חרדל",
@@ -4384,12 +5649,22 @@
                 "options": [
                   {
                     "name": "‫ללא מארז רטבים? ♻️",
+                    "paid": [
+                      false
+                    ],
+                    "required": false,
                     "values": [
                       "‫ללא מארז רטבים ♻️"
                     ]
                   },
                   {
                     "name": "רטבים בתוספת תשלום",
+                    "paid": [
+                      true,
+                      true,
+                      true
+                    ],
+                    "required": false,
                     "values": [
                       "קיט רטבים",
                       "חרדל",
@@ -4408,12 +5683,22 @@
                 "options": [
                   {
                     "name": "‫ללא מארז רטבים? ♻️",
+                    "paid": [
+                      false
+                    ],
+                    "required": false,
                     "values": [
                       "‫ללא מארז רטבים ♻️"
                     ]
                   },
                   {
                     "name": "רטבים בתוספת תשלום",
+                    "paid": [
+                      true,
+                      true,
+                      true
+                    ],
+                    "required": false,
                     "values": [
                       "קיט רטבים",
                       "חרדל",
@@ -4432,12 +5717,22 @@
                 "options": [
                   {
                     "name": "‫ללא מארז רטבים? ♻️",
+                    "paid": [
+                      false
+                    ],
+                    "required": false,
                     "values": [
                       "‫ללא מארז רטבים ♻️"
                     ]
                   },
                   {
                     "name": "רטבים בתוספת תשלום",
+                    "paid": [
+                      true,
+                      true,
+                      true
+                    ],
+                    "required": false,
                     "values": [
                       "קיט רטבים",
                       "חרדל",
@@ -4474,12 +5769,22 @@
                 "options": [
                   {
                     "name": "‫ללא מארז רטבים? ♻️",
+                    "paid": [
+                      false
+                    ],
+                    "required": false,
                     "values": [
                       "‫ללא מארז רטבים ♻️"
                     ]
                   },
                   {
                     "name": "רטבים בתוספת תשלום",
+                    "paid": [
+                      true,
+                      true,
+                      true
+                    ],
+                    "required": false,
                     "values": [
                       "קיט רטבים",
                       "חרדל",
@@ -5062,12 +6367,16 @@
                 "options": [
                   {
                     "name": "לחם ללא גלוטן - כריכים",
+                    "paid": null,
+                    "required": null,
                     "values": [
                       "לחמנייה ללא גלוטן"
                     ]
                   },
                   {
                     "name": "שתייה לבחירה",
+                    "paid": null,
+                    "required": null,
                     "values": [
                       "נביעות מינרלים",
                       "סודה",
@@ -5079,6 +6388,8 @@
                   },
                   {
                     "name": "קינוח לבחירה",
+                    "paid": null,
+                    "required": null,
                     "values": [
                       "פרוסה בוואריה שוקלד לבן",
                       "פרוסה גבינה קלאסית",
@@ -5093,6 +6404,8 @@
                   },
                   {
                     "name": "תוספת סלט?",
+                    "paid": null,
+                    "required": null,
                     "values": [
                       "סלט מיסטה",
                       "סלט קצוץ"
@@ -5110,6 +6423,8 @@
                 "options": [
                   {
                     "name": "שתייה לבחירה",
+                    "paid": null,
+                    "required": null,
                     "values": [
                       "נביעות מינרלים",
                       "סודה",
@@ -5121,6 +6436,8 @@
                   },
                   {
                     "name": "תוספת סלט?",
+                    "paid": null,
+                    "required": null,
                     "values": [
                       "סלט מיסטה",
                       "סלט קצוץ"
@@ -5128,6 +6445,8 @@
                   },
                   {
                     "name": "קינוח לבחירה",
+                    "paid": null,
+                    "required": null,
                     "values": [
                       "פרוסה בוואריה שוקלד לבן",
                       "פרוסה גבינה קלאסית",
@@ -5158,6 +6477,8 @@
                 "options": [
                   {
                     "name": "עוף/טופו",
+                    "paid": null,
+                    "required": null,
                     "values": [
                       "עוף",
                       "טופו"
@@ -5165,6 +6486,8 @@
                   },
                   {
                     "name": "מרכיבים: סלט אטריות זוקיני",
+                    "paid": null,
+                    "required": null,
                     "values": [
                       "ללא כוסברה",
                       "ללא בצל ירוק",
@@ -5176,6 +6499,8 @@
                   },
                   {
                     "name": "תוספות לסלט",
+                    "paid": null,
+                    "required": null,
                     "values": [
                       "תוספת רוטב לסלט",
                       "תוספת טחינה",
@@ -5189,6 +6514,8 @@
                   },
                   {
                     "name": "קינוח לבחירה",
+                    "paid": null,
+                    "required": null,
                     "values": [
                       "פרוסה בוואריה שוקלד לבן",
                       "פרוסה גבינה קלאסית",
@@ -5213,12 +6540,16 @@
                 "options": [
                   {
                     "name": "מרכיבים: סלט איטריות שעועית",
+                    "paid": null,
+                    "required": null,
                     "values": [
                       "ללא רוקט"
                     ]
                   },
                   {
                     "name": "תוספות לסלט",
+                    "paid": null,
+                    "required": null,
                     "values": [
                       "תוספת רוטב לסלט",
                       "תוספת טחינה",
@@ -5232,6 +6563,8 @@
                   },
                   {
                     "name": "קינוח לבחירה",
+                    "paid": null,
+                    "required": null,
                     "values": [
                       "פרוסה בוואריה שוקלד לבן",
                       "פרוסה גבינה קלאסית",
@@ -5246,6 +6579,8 @@
                   },
                   {
                     "name": "שתייה לבחירה",
+                    "paid": null,
+                    "required": null,
                     "values": [
                       "נביעות מינרלים",
                       "סודה",
@@ -5273,6 +6608,8 @@
                 "options": [
                   {
                     "name": "סלט לטוסט",
+                    "paid": null,
+                    "required": null,
                     "values": [
                       "סלט קולסלואו",
                       "סלט מיסטה",
@@ -5281,12 +6618,16 @@
                   },
                   {
                     "name": "תוספת ממרח הבית",
+                    "paid": null,
+                    "required": null,
                     "values": [
                       "ממרח הבית"
                     ]
                   },
                   {
                     "name": "שתייה לבחירה",
+                    "paid": null,
+                    "required": null,
                     "values": [
                       "נביעות מינרלים",
                       "סודה",
@@ -5298,6 +6639,8 @@
                   },
                   {
                     "name": "קינוח לבחירה",
+                    "paid": null,
+                    "required": null,
                     "values": [
                       "פרוסה בוואריה שוקלד לבן",
                       "פרוסה גבינה קלאסית",
@@ -5312,6 +6655,8 @@
                   },
                   {
                     "name": "תוספת סלט?",
+                    "paid": null,
+                    "required": null,
                     "values": [
                       "סלט מיסטה",
                       "סלט קצוץ"
@@ -5329,6 +6674,8 @@
                 "options": [
                   {
                     "name": "סלט לטוסט",
+                    "paid": null,
+                    "required": null,
                     "values": [
                       "סלט קולסלואו",
                       "סלט מיסטה",
@@ -5337,6 +6684,8 @@
                   },
                   {
                     "name": "מרכיבים: טוסט מוצרלה",
+                    "paid": null,
+                    "required": null,
                     "values": [
                       "ללא עגבניה",
                       "ללא בזיליקום",
@@ -5346,12 +6695,16 @@
                   },
                   {
                     "name": "תוספת ממרח הבית",
+                    "paid": null,
+                    "required": null,
                     "values": [
                       "ממרח הבית"
                     ]
                   },
                   {
                     "name": "שתייה לבחירה",
+                    "paid": null,
+                    "required": null,
                     "values": [
                       "נביעות מינרלים",
                       "סודה",
@@ -5363,6 +6716,8 @@
                   },
                   {
                     "name": "קינוח לבחירה",
+                    "paid": null,
+                    "required": null,
                     "values": [
                       "פרוסה בוואריה שוקלד לבן",
                       "פרוסה גבינה קלאסית",
@@ -5377,6 +6732,8 @@
                   },
                   {
                     "name": "תוספת סלט?",
+                    "paid": null,
+                    "required": null,
                     "values": [
                       "סלט מיסטה",
                       "סלט קצוץ"
@@ -5400,6 +6757,8 @@
                 "options": [
                   {
                     "name": "שתייה לבחירה",
+                    "paid": null,
+                    "required": null,
                     "values": [
                       "נביעות מינרלים",
                       "סודה",
@@ -5411,6 +6770,8 @@
                   },
                   {
                     "name": "קינוח לבחירה",
+                    "paid": null,
+                    "required": null,
                     "values": [
                       "פרוסה בוואריה שוקלד לבן",
                       "פרוסה גבינה קלאסית",
@@ -5425,6 +6786,8 @@
                   },
                   {
                     "name": "תוספת סלט?",
+                    "paid": null,
+                    "required": null,
                     "values": [
                       "סלט מיסטה",
                       "סלט קצוץ"
@@ -5442,6 +6805,8 @@
                 "options": [
                   {
                     "name": "שתייה לבחירה",
+                    "paid": null,
+                    "required": null,
                     "values": [
                       "נביעות מינרלים",
                       "סודה",
@@ -5453,6 +6818,8 @@
                   },
                   {
                     "name": "קינוח לבחירה",
+                    "paid": null,
+                    "required": null,
                     "values": [
                       "פרוסה בוואריה שוקלד לבן",
                       "פרוסה גבינה קלאסית",
@@ -5467,6 +6834,8 @@
                   },
                   {
                     "name": "תוספת סלט?",
+                    "paid": null,
+                    "required": null,
                     "values": [
                       "סלט מיסטה",
                       "סלט קצוץ"
@@ -5490,18 +6859,24 @@
                 "options": [
                   {
                     "name": "תוספת סרוולד",
+                    "paid": null,
+                    "required": null,
                     "values": [
                       "תוספת סרוולד"
                     ]
                   },
                   {
                     "name": "מרכיבים: פיצה NYC סטייל",
+                    "paid": null,
+                    "required": null,
                     "values": [
                       "ללא בצל ירוק"
                     ]
                   },
                   {
                     "name": "שתייה לבחירה",
+                    "paid": null,
+                    "required": null,
                     "values": [
                       "נביעות מינרלים",
                       "סודה",
@@ -5513,6 +6888,8 @@
                   },
                   {
                     "name": "קינוח לבחירה",
+                    "paid": null,
+                    "required": null,
                     "values": [
                       "פרוסה בוואריה שוקלד לבן",
                       "פרוסה גבינה קלאסית",
@@ -5527,6 +6904,8 @@
                   },
                   {
                     "name": "תוספת סלט?",
+                    "paid": null,
+                    "required": null,
                     "values": [
                       "סלט מיסטה",
                       "סלט קצוץ"
@@ -5544,18 +6923,24 @@
                 "options": [
                   {
                     "name": "תוספת סרוולד",
+                    "paid": null,
+                    "required": null,
                     "values": [
                       "תוספת סרוולד"
                     ]
                   },
                   {
                     "name": "מרכיבים: פיצה מרגריטה",
+                    "paid": null,
+                    "required": null,
                     "values": [
                       "ללא בזיליקום"
                     ]
                   },
                   {
                     "name": "שתייה לבחירה",
+                    "paid": null,
+                    "required": null,
                     "values": [
                       "נביעות מינרלים",
                       "סודה",
@@ -5567,6 +6952,8 @@
                   },
                   {
                     "name": "קינוח לבחירה",
+                    "paid": null,
+                    "required": null,
                     "values": [
                       "פרוסה בוואריה שוקלד לבן",
                       "פרוסה גבינה קלאסית",
@@ -5581,6 +6968,8 @@
                   },
                   {
                     "name": "תוספת סלט?",
+                    "paid": null,
+                    "required": null,
                     "values": [
                       "סלט מיסטה",
                       "סלט קצוץ"
@@ -5604,12 +6993,16 @@
                 "options": [
                   {
                     "name": "מרכיבים: מרק מינסטרונה",
+                    "paid": null,
+                    "required": null,
                     "values": [
                       "ללא בצל ירוק"
                     ]
                   },
                   {
                     "name": "לחם לבחירה",
+                    "paid": null,
+                    "required": null,
                     "values": [
                       "ללא לחם דגנים אישי",
                       "לחמנייה ללא גלוטן"
@@ -5617,6 +7010,8 @@
                   },
                   {
                     "name": "קינוח לבחירה",
+                    "paid": null,
+                    "required": null,
                     "values": [
                       "פרוסה בוואריה שוקלד לבן",
                       "פרוסה גבינה קלאסית",
@@ -5631,6 +7026,8 @@
                   },
                   {
                     "name": "תוספת סלט?",
+                    "paid": null,
+                    "required": null,
                     "values": [
                       "סלט מיסטה",
                       "סלט קצוץ"
@@ -5648,12 +7045,16 @@
                 "options": [
                   {
                     "name": "מרכיבים: מרק עדשים",
+                    "paid": null,
+                    "required": null,
                     "values": [
                       "ללא פטרוזיליה"
                     ]
                   },
                   {
                     "name": "לחם לבחירה",
+                    "paid": null,
+                    "required": null,
                     "values": [
                       "ללא לחם דגנים אישי",
                       "לחמנייה ללא גלוטן"
@@ -5661,6 +7062,8 @@
                   },
                   {
                     "name": "קינוח לבחירה",
+                    "paid": null,
+                    "required": null,
                     "values": [
                       "פרוסה בוואריה שוקלד לבן",
                       "פרוסה גבינה קלאסית",
@@ -5675,6 +7078,8 @@
                   },
                   {
                     "name": "תוספת סלט?",
+                    "paid": null,
+                    "required": null,
                     "values": [
                       "סלט מיסטה",
                       "סלט קצוץ"
@@ -5698,6 +7103,8 @@
                 "options": [
                   {
                     "name": "תוספת לארוסטו",
+                    "paid": null,
+                    "required": null,
                     "values": [
                       "תפוחי אדמה אפויים בתנור",
                       "סלט מיסטה"
@@ -5705,6 +7112,8 @@
                   },
                   {
                     "name": "מרכיבים ותוספות ארוסטו בריסקט",
+                    "paid": null,
+                    "required": null,
                     "values": [
                       "ללא בצל מקורמל",
                       "ללא כרוב כבוש",
@@ -5715,12 +7124,16 @@
                   },
                   {
                     "name": "לחם ללא גלוטן - כריכים",
+                    "paid": null,
+                    "required": null,
                     "values": [
                       "לחמנייה ללא גלוטן"
                     ]
                   },
                   {
                     "name": "שתייה לבחירה",
+                    "paid": null,
+                    "required": null,
                     "values": [
                       "נביעות מינרלים",
                       "סודה",
@@ -5732,6 +7145,8 @@
                   },
                   {
                     "name": "קינוח לבחירה",
+                    "paid": null,
+                    "required": null,
                     "values": [
                       "פרוסה בוואריה שוקלד לבן",
                       "פרוסה גבינה קלאסית",
@@ -5756,6 +7171,8 @@
                 "options": [
                   {
                     "name": "תוספת לארוסטו",
+                    "paid": null,
+                    "required": null,
                     "values": [
                       "תפוחי אדמה אפויים בתנור",
                       "סלט מיסטה"
@@ -5763,6 +7180,8 @@
                   },
                   {
                     "name": "מרכיבים ותוספות",
+                    "paid": null,
+                    "required": null,
                     "values": [
                       "ללא בצל מקורמל",
                       "ללא גוואקמולי",
@@ -5777,12 +7196,16 @@
                   },
                   {
                     "name": "לחם ללא גלוטן - כריכים",
+                    "paid": null,
+                    "required": null,
                     "values": [
                       "לחמנייה ללא גלוטן"
                     ]
                   },
                   {
                     "name": "שתייה לבחירה",
+                    "paid": null,
+                    "required": null,
                     "values": [
                       "נביעות מינרלים",
                       "סודה",
@@ -5794,6 +7217,8 @@
                   },
                   {
                     "name": "קינוח לבחירה",
+                    "paid": null,
+                    "required": null,
                     "values": [
                       "פרוסה בוואריה שוקלד לבן",
                       "פרוסה גבינה קלאסית",
@@ -5848,6 +7273,8 @@
                 "options": [
                   {
                     "name": "לחמם?",
+                    "paid": null,
+                    "required": null,
                     "values": [
                       "לחמם",
                       "לא לחמם",
@@ -5856,6 +7283,8 @@
                   },
                   {
                     "name": "מרכיבים: קרואסון שקדים",
+                    "paid": null,
+                    "required": null,
                     "values": [
                       "ללא אבקת סוכר"
                     ]
@@ -5983,6 +7412,8 @@
                 "options": [
                   {
                     "name": "לפרוס?",
+                    "paid": null,
+                    "required": null,
                     "values": [
                       "לפרוס",
                       "לא לפרוס"
@@ -5990,6 +7421,8 @@
                   },
                   {
                     "name": "שקית",
+                    "paid": null,
+                    "required": null,
                     "values": [
                       "שקית אחת",
                       "2 שקיות"
@@ -6070,6 +7503,8 @@
                 "options": [
                   {
                     "name": "קרח לקלה",
+                    "paid": null,
+                    "required": null,
                     "values": [
                       "הרבה קרח",
                       "עם קרח",
@@ -6080,6 +7515,8 @@
                   },
                   {
                     "name": "לימון לקלה",
+                    "paid": null,
+                    "required": null,
                     "values": [
                       "בלי לימון",
                       "עם לימון"
@@ -6391,6 +7828,8 @@
                 "options": [
                   {
                     "name": "Choice of side",
+                    "paid": null,
+                    "required": null,
                     "values": [
                       "Potato purée",
                       "Green salad",
@@ -6399,6 +7838,8 @@
                   },
                   {
                     "name": "Changes",
+                    "paid": null,
+                    "required": null,
                     "values": [
                       "No butter"
                     ]
@@ -6433,6 +7874,8 @@
                 "options": [
                   {
                     "name": "Changes",
+                    "paid": null,
+                    "required": null,
                     "values": [
                       "No onions",
                       "Without the bun"
@@ -6786,6 +8229,8 @@
                 "options": [
                   {
                     "name": "תוספת לבחירה",
+                    "paid": null,
+                    "required": null,
                     "values": [
                       "פירה",
                       "סלט ירוק",
@@ -6794,6 +8239,8 @@
                   },
                   {
                     "name": "שינויים",
+                    "paid": null,
+                    "required": null,
                     "values": [
                       "ללא בצל"
                     ]
@@ -7245,6 +8692,8 @@
                 "options": [
                   {
                     "name": "תוספות",
+                    "paid": null,
+                    "required": null,
                     "values": [
                       "פרמזן",
                       "צ׳יפס"
@@ -7784,6 +9233,8 @@
                 "options": [
                   {
                     "name": "תוספות בתשלום",
+                    "paid": null,
+                    "required": null,
                     "values": [
                       "קוקוט רוטב סובה",
                       "מנת לחם (4 פרוסות)"
@@ -11098,6 +12549,8 @@
                 "options": [
                   {
                     "name": "תוספת לבחירה",
+                    "paid": null,
+                    "required": null,
                     "values": [
                       "פירה",
                       "סלט ירוק",
@@ -11106,6 +12559,8 @@
                   },
                   {
                     "name": "שינויים",
+                    "paid": null,
+                    "required": null,
                     "values": [
                       "ללא בצל"
                     ]

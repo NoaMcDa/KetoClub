@@ -67,8 +67,9 @@ _WOLT_MENU = (
     '{"id":"c1","name":"Steaks","dishes":['
     '{"id":"d1","name":"Entrecôte 300g","description":"With potato purée",'
     '"price":118.0,"options":[{"name":"Choice of side",'
-    '"values":["Potato purée","Green salad"]},'
-    '{"name":"Doneness","values":[]}],'
+    '"values":["Potato purée","Green salad"],"required":true,'
+    '"paid":[false,true]},'
+    '{"name":"Doneness","values":[],"required":null,"paid":null}],'
     '"imageUrl":"https://imageproxy.wolt.com/menu/d1.jpg","page":null},'
     '{"id":"d2","name":"סלט ירוק","description":"","price":0.0,"options":[],'
     '"imageUrl":null,"page":null}]},'
@@ -189,7 +190,8 @@ def test_models_built_by_python_name_write_the_dart_shape() -> None:
         '"currency":"ILS","fetchedAt":"2026-10-08T12:00:00.000Z",'
         '"categories":[{"id":"c","name":"Mains","dishes":[{"id":"d1",'
         '"name":"Steak","description":"","price":90.0,"options":'
-        '[{"name":"Side","values":["Fries"]}],"imageUrl":null,"page":null}]}],'
+        '[{"name":"Side","values":["Fries"],"required":null,"paid":null}],'
+        '"imageUrl":null,"page":null}]}],'
         '"venueName":null}'
     )
 
@@ -314,6 +316,57 @@ def test_absent_optional_keys_read_as_their_defaults() -> None:
     menu = json.loads(_WOLT_MENU)
     del menu["venueName"]
     assert Menu.model_validate(menu).venue_name is None
+
+
+def test_option_required_and_paid_round_trip() -> None:
+    raw = {
+        "name": "Side",
+        "values": ["A", "B"],
+        "required": True,
+        "paid": [True, False],
+    }
+    option = DishOption.model_validate(raw)
+    assert (option.required, option.paid) == (True, [True, False])
+    assert to_json(option) == raw
+
+    nulls = {"name": "Side", "values": ["A"], "required": None, "paid": None}
+    assert to_json(DishOption.model_validate(nulls)) == nulls
+
+
+def test_an_option_written_before_required_and_paid_reads_with_both_null() -> None:
+    option = DishOption.model_validate({"name": "Side", "values": ["A", "B"]})
+    assert (option.required, option.paid) == (None, None)
+    assert list(to_json(option)) == ["name", "values", "required", "paid"]
+    menu = json.loads(_WOLT_MENU)
+    for dish in menu["categories"][0]["dishes"]:
+        for group in dish["options"]:
+            del group["required"]
+            del group["paid"]
+    first = Menu.model_validate(menu).all_dishes()[0].options[0]
+    assert (first.required, first.paid) == (None, None)
+
+
+@pytest.mark.parametrize("value", ["yes", 1, 0, [True], {"x": 1}])
+def test_a_non_bool_required_reads_as_null(value: object) -> None:
+    raw = {"name": "Side", "values": ["A"], "required": value, "paid": [True]}
+    option = DishOption.model_validate(raw)
+    assert (option.required, option.paid) == (None, [True])
+
+
+@pytest.mark.parametrize(
+    "value",
+    [True, "x", [True], [True, False, True], [True, 0], [1, 0], [None, True]],
+    ids=["bool", "str", "short", "long", "int-entry", "ints", "null-entry"],
+)
+def test_a_malformed_paid_reads_as_null(value: object) -> None:
+    raw = {"name": "Side", "values": ["A", "B"], "required": False, "paid": value}
+    option = DishOption.model_validate(raw)
+    assert (option.required, option.paid) == (False, None)
+
+
+def test_a_malformed_value_still_fails_the_option_whatever_paid_says() -> None:
+    with pytest.raises(ValidationError):
+        DishOption.model_validate({"name": "Side", "values": [1], "paid": [True]})
 
 
 def test_hidden_carbs_are_read_tolerantly() -> None:

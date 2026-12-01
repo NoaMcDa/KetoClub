@@ -15,14 +15,33 @@ bool _listEquals<T>(List<T> a, List<T> b) {
 
 /// One option group offered with a dish, e.g. a choice of side
 /// (architecture.md §7).
+///
+/// [required] and [paid] are facts only Wolt supplies today (#516): every
+/// other source, and every entry cached before they existed, leaves both
+/// null. Neither is part of `dishSearchText`, so neither changes a menu's
+/// fingerprint.
 @immutable
 final class DishOption {
   /// Creates an option group labelled [name], offering [values].
-  const new({required this.name, required this.values});
+  ///
+  /// [required] says whether the diner must choose from the group, and
+  /// [paid] whether each value costs extra, parallel to [values]; both
+  /// are null when the source says nothing.
+  const new({
+    required this.name,
+    required this.values,
+    this.required,
+    this.paid,
+  });
 
   /// Reads an option group written by [toJson].
   ///
-  /// Returns null for any shape mismatch and never throws.
+  /// Returns null for any shape mismatch of `name` or `values` and never
+  /// throws. `required` and `paid` are read tolerantly, as
+  /// `Dish.imageUrl` is: `required` is null unless it is a bool, `paid`
+  /// is null unless it is a list of bools as long as [values]. A wrong
+  /// type never fails the entry, and an entry written before these
+  /// fields existed reads with both null.
   static DishOption? tryFrom(Map<String, Object?> json) {
     final name = json['name'];
     final rawValues = json['values'];
@@ -33,7 +52,24 @@ final class DishOption {
       if (value is! String) return null;
       values.add(value);
     }
-    return DishOption(name: name, values: values);
+    final rawRequired = json['required'];
+    return DishOption(
+      name: name,
+      values: values,
+      required: rawRequired is bool ? rawRequired : null,
+      paid: _tryPaid(json['paid'], values.length),
+    );
+  }
+
+  /// [raw] as a list of [length] bools, or null for anything else.
+  static List<bool>? _tryPaid(Object? raw, int length) {
+    if (raw is! List<Object?> || raw.length != length) return null;
+    final paid = <bool>[];
+    for (final entry in raw) {
+      if (entry is! bool) return null;
+      paid.add(entry);
+    }
+    return paid;
   }
 
   /// The option group label, e.g. "Choice of side".
@@ -44,23 +80,54 @@ final class DishOption {
   /// Callers must not mutate the list passed to the constructor.
   final List<String> values;
 
-  /// Writes a form [tryFrom] can read back.
+  /// Whether the diner must choose from this group: true when the source
+  /// says at least one choice is needed, false when none is, null when
+  /// the source says nothing.
+  final bool? required;
+
+  /// Whether each of [values] costs extra, in the same order and of the
+  /// same length; null when the source says nothing about prices.
+  ///
+  /// Callers must not mutate the list passed to the constructor.
+  final List<bool>? paid;
+
+  /// Writes a form [tryFrom] can read back. Always writes `required` and
+  /// `paid`, after `values`, null included.
   Map<String, Object?> toJson() => <String, Object?>{
     'name': name,
     'values': values,
+    'required': required,
+    'paid': paid,
   };
 
   @override
-  bool operator ==(Object other) =>
-      other is DishOption &&
-      other.name == name &&
-      _listEquals(other.values, values);
+  bool operator ==(Object other) {
+    if (other is! DishOption) return false;
+    final otherPaid = other.paid;
+    final ownPaid = paid;
+    final samePaid = otherPaid == null || ownPaid == null
+        ? identical(otherPaid, ownPaid)
+        : _listEquals(otherPaid, ownPaid);
+    return other.name == name &&
+        _listEquals(other.values, values) &&
+        other.required == required &&
+        samePaid;
+  }
 
   @override
-  int get hashCode => Object.hash(name, Object.hashAll(values));
+  int get hashCode {
+    final ownPaid = paid;
+    return Object.hash(
+      name,
+      Object.hashAll(values),
+      required,
+      ownPaid == null ? null : Object.hashAll(ownPaid),
+    );
+  }
 
   @override
-  String toString() => 'DishOption($name: $values)';
+  String toString() =>
+      'DishOption($name: $values, required: $required, paid: $paid)';
 }
 
 /// One menu item (architecture.md §7).

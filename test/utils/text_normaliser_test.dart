@@ -339,6 +339,36 @@ void main() {
         isNot(equals(TextNormaliser.menuFingerprint(second))),
       );
     });
+
+    test('menuFingerprint ignores required and paid (#516)', () {
+      // Arrange: the same menu with and without the Wolt option facts.
+      final without = _menu([
+        _dish(
+          name: 'Steak',
+          options: const [
+            DishOption(name: 'Choice of side', values: ['Fries', 'Salad']),
+          ],
+        ),
+      ]);
+      final withFacts = _menu([
+        _dish(
+          name: 'Steak',
+          options: const [
+            DishOption(
+              name: 'Choice of side',
+              values: ['Fries', 'Salad'],
+              required: true,
+              paid: [true, false],
+            ),
+          ],
+        ),
+      ]);
+      // Act, Assert
+      expect(
+        TextNormaliser.menuFingerprint(withFacts),
+        equals(TextNormaliser.menuFingerprint(without)),
+      );
+    });
   });
 
   group('TextNormaliser.dishCoreText (issue #192)', () {

@@ -13,12 +13,16 @@
               "options": [
                 {
                   "name": "לחם ללא גלוטן - כריכים",
+                  "paid": null,
+                  "required": null,
                   "values": [
                     "לחמנייה ללא גלוטן"
                   ]
                 },
                 {
                   "name": "שתייה לבחירה",
+                  "paid": null,
+                  "required": null,
                   "values": [
                     "נביעות מינרלים",
                     "סודה",
@@ -30,6 +34,8 @@
                 },
                 {
                   "name": "קינוח לבחירה",
+                  "paid": null,
+                  "required": null,
                   "values": [
                     "פרוסה בוואריה שוקלד לבן",
                     "פרוסה גבינה קלאסית",
@@ -44,6 +50,8 @@
                 },
                 {
                   "name": "תוספת סלט?",
+                  "paid": null,
+                  "required": null,
                   "values": [
                     "סלט מיסטה",
                     "סלט קצוץ"
@@ -61,6 +69,8 @@
               "options": [
                 {
                   "name": "שתייה לבחירה",
+                  "paid": null,
+                  "required": null,
                   "values": [
                     "נביעות מינרלים",
                     "סודה",
@@ -72,6 +82,8 @@
                 },
                 {
                   "name": "תוספת סלט?",
+                  "paid": null,
+                  "required": null,
                   "values": [
                     "סלט מיסטה",
                     "סלט קצוץ"
@@ -79,6 +91,8 @@
                 },
                 {
                   "name": "קינוח לבחירה",
+                  "paid": null,
+                  "required": null,
                   "values": [
                     "פרוסה בוואריה שוקלד לבן",
                     "פרוסה גבינה קלאסית",
@@ -109,6 +123,8 @@
               "options": [
                 {
                   "name": "עוף/טופו",
+                  "paid": null,
+                  "required": null,
                   "values": [
                     "עוף",
                     "טופו"
@@ -116,6 +132,8 @@
                 },
                 {
                   "name": "מרכיבים: סלט אטריות זוקיני",
+                  "paid": null,
+                  "required": null,
                   "values": [
                     "ללא כוסברה",
                     "ללא בצל ירוק",
@@ -127,6 +145,8 @@
                 },
                 {
                   "name": "תוספות לסלט",
+                  "paid": null,
+                  "required": null,
                   "values": [
                     "תוספת רוטב לסלט",
                     "תוספת טחינה",
@@ -140,6 +160,8 @@
                 },
                 {
                   "name": "קינוח לבחירה",
+                  "paid": null,
+                  "required": null,
                   "values": [
                     "פרוסה בוואריה שוקלד לבן",
                     "פרוסה גבינה קלאסית",
@@ -164,12 +186,16 @@
               "options": [
                 {
                   "name": "מרכיבים: סלט איטריות שעועית",
+                  "paid": null,
+                  "required": null,
                   "values": [
                     "ללא רוקט"
                   ]
                 },
                 {
                   "name": "תוספות לסלט",
+                  "paid": null,
+                  "required": null,
                   "values": [
                     "תוספת רוטב לסלט",
                     "תוספת טחינה",
@@ -183,6 +209,8 @@
                 },
                 {
                   "name": "קינוח לבחירה",
+                  "paid": null,
+                  "required": null,
                   "values": [
                     "פרוסה בוואריה שוקלד לבן",
                     "פרוסה גבינה קלאסית",
@@ -197,6 +225,8 @@
                 },
                 {
                   "name": "שתייה לבחירה",
+                  "paid": null,
+                  "required": null,
                   "values": [
                     "נביעות מינרלים",
                     "סודה",
@@ -224,6 +254,8 @@
               "options": [
                 {
                   "name": "סלט לטוסט",
+                  "paid": null,
+                  "required": null,
                   "values": [
                     "סלט קולסלואו",
                     "סלט מיסטה",
@@ -232,12 +264,16 @@
                 },
                 {
                   "name": "תוספת ממרח הבית",
+                  "paid": null,
+                  "required": null,
                   "values": [
                     "ממרח הבית"
                   ]
                 },
                 {
                   "name": "שתייה לבחירה",
+                  "paid": null,
+                  "required": null,
                   "values": [
                     "נביעות מינרלים",
                     "סודה",
@@ -249,6 +285,8 @@
                 },
                 {
                   "name": "קינוח לבחירה",
+                  "paid": null,
+                  "required": null,
                   "values": [
                     "פרוסה בוואריה שוקלד לבן",
                     "פרוסה גבינה קלאסית",
@@ -263,6 +301,8 @@
                 },
                 {
                   "name": "תוספת סלט?",
+                  "paid": null,
+                  "required": null,
                   "values": [
                     "סלט מיסטה",
                     "סלט קצוץ"
@@ -280,6 +320,8 @@
               "options": [
                 {
                   "name": "סלט לטוסט",
+                  "paid": null,
+                  "required": null,
                   "values": [
                     "סלט קולסלואו",
                     "סלט מיסטה",
@@ -288,6 +330,8 @@
                 },
                 {
                   "name": "מרכיבים: טוסט מוצרלה",
+                  "paid": null,
+                  "required": null,
                   "values": [
                     "ללא עגבניה",
                     "ללא בזיליקום",
@@ -297,12 +341,16 @@
                 },
                 {
                   "name": "תוספת ממרח הבית",
+                  "paid": null,
+                  "required": null,
                   "values": [
                     "ממרח הבית"
                   ]
                 },
                 {
                   "name": "שתייה לבחירה",
+                  "paid": null,
+                  "required": null,
                   "values": [
                     "נביעות מינרלים",
                     "סודה",
@@ -314,6 +362,8 @@
                 },
                 {
                   "name": "קינוח לבחירה",
+                  "paid": null,
+                  "required": null,
                   "values": [
                     "פרוסה בוואריה שוקלד לבן",
                     "פרוסה גבינה קלאסית",
@@ -328,6 +378,8 @@
                 },
                 {
                   "name": "תוספת סלט?",
+                  "paid": null,
+                  "required": null,
                   "values": [
                     "סלט מיסטה",
                     "סלט קצוץ"
@@ -351,6 +403,8 @@
               "options": [
                 {
                   "name": "שתייה לבחירה",
+                  "paid": null,
+                  "required": null,
                   "values": [
                     "נביעות מינרלים",
                     "סודה",
@@ -362,6 +416,8 @@
                 },
                 {
                   "name": "קינוח לבחירה",
+                  "paid": null,
+                  "required": null,
                   "values": [
                     "פרוסה בוואריה שוקלד לבן",
                     "פרוסה גבינה קלאסית",
@@ -376,6 +432,8 @@
                 },
                 {
                   "name": "תוספת סלט?",
+                  "paid": null,
+                  "required": null,
                   "values": [
                     "סלט מיסטה",
                     "סלט קצוץ"
@@ -393,6 +451,8 @@
               "options": [
                 {
                   "name": "שתייה לבחירה",
+                  "paid": null,
+                  "required": null,
                   "values": [
                     "נביעות מינרלים",
                     "סודה",
@@ -404,6 +464,8 @@
                 },
                 {
                   "name": "קינוח לבחירה",
+                  "paid": null,
+                  "required": null,
                   "values": [
                     "פרוסה בוואריה שוקלד לבן",
                     "פרוסה גבינה קלאסית",
@@ -418,6 +480,8 @@
                 },
                 {
                   "name": "תוספת סלט?",
+                  "paid": null,
+                  "required": null,
                   "values": [
                     "סלט מיסטה",
                     "סלט קצוץ"
@@ -441,18 +505,24 @@
               "options": [
                 {
                   "name": "תוספת סרוולד",
+                  "paid": null,
+                  "required": null,
                   "values": [
                     "תוספת סרוולד"
                   ]
                 },
                 {
                   "name": "מרכיבים: פיצה NYC סטייל",
+                  "paid": null,
+                  "required": null,
                   "values": [
                     "ללא בצל ירוק"
                   ]
                 },
                 {
                   "name": "שתייה לבחירה",
+                  "paid": null,
+                  "required": null,
                   "values": [
                     "נביעות מינרלים",
                     "סודה",
@@ -464,6 +534,8 @@
                 },
                 {
                   "name": "קינוח לבחירה",
+                  "paid": null,
+                  "required": null,
                   "values": [
                     "פרוסה בוואריה שוקלד לבן",
                     "פרוסה גבינה קלאסית",
@@ -478,6 +550,8 @@
                 },
                 {
                   "name": "תוספת סלט?",
+                  "paid": null,
+                  "required": null,
                   "values": [
                     "סלט מיסטה",
                     "סלט קצוץ"
@@ -495,18 +569,24 @@
               "options": [
                 {
                   "name": "תוספת סרוולד",
+                  "paid": null,
+                  "required": null,
                   "values": [
                     "תוספת סרוולד"
                   ]
                 },
                 {
                   "name": "מרכיבים: פיצה מרגריטה",
+                  "paid": null,
+                  "required": null,
                   "values": [
                     "ללא בזיליקום"
                   ]
                 },
                 {
                   "name": "שתייה לבחירה",
+                  "paid": null,
+                  "required": null,
                   "values": [
                     "נביעות מינרלים",
                     "סודה",
@@ -518,6 +598,8 @@
                 },
                 {
                   "name": "קינוח לבחירה",
+                  "paid": null,
+                  "required": null,
                   "values": [
                     "פרוסה בוואריה שוקלד לבן",
                     "פרוסה גבינה קלאסית",
@@ -532,6 +614,8 @@
                 },
                 {
                   "name": "תוספת סלט?",
+                  "paid": null,
+                  "required": null,
                   "values": [
                     "סלט מיסטה",
                     "סלט קצוץ"
@@ -555,12 +639,16 @@
               "options": [
                 {
                   "name": "מרכיבים: מרק מינסטרונה",
+                  "paid": null,
+                  "required": null,
                   "values": [
                     "ללא בצל ירוק"
                   ]
                 },
                 {
                   "name": "לחם לבחירה",
+                  "paid": null,
+                  "required": null,
                   "values": [
                     "ללא לחם דגנים אישי",
                     "לחמנייה ללא גלוטן"
@@ -568,6 +656,8 @@
                 },
                 {
                   "name": "קינוח לבחירה",
+                  "paid": null,
+                  "required": null,
                   "values": [
                     "פרוסה בוואריה שוקלד לבן",
                     "פרוסה גבינה קלאסית",
@@ -582,6 +672,8 @@
                 },
                 {
                   "name": "תוספת סלט?",
+                  "paid": null,
+                  "required": null,
                   "values": [
                     "סלט מיסטה",
                     "סלט קצוץ"
@@ -599,12 +691,16 @@
               "options": [
                 {
                   "name": "מרכיבים: מרק עדשים",
+                  "paid": null,
+                  "required": null,
                   "values": [
                     "ללא פטרוזיליה"
                   ]
                 },
                 {
                   "name": "לחם לבחירה",
+                  "paid": null,
+                  "required": null,
                   "values": [
                     "ללא לחם דגנים אישי",
                     "לחמנייה ללא גלוטן"
@@ -612,6 +708,8 @@
                 },
                 {
                   "name": "קינוח לבחירה",
+                  "paid": null,
+                  "required": null,
                   "values": [
                     "פרוסה בוואריה שוקלד לבן",
                     "פרוסה גבינה קלאסית",
@@ -626,6 +724,8 @@
                 },
                 {
                   "name": "תוספת סלט?",
+                  "paid": null,
+                  "required": null,
                   "values": [
                     "סלט מיסטה",
                     "סלט קצוץ"
@@ -649,6 +749,8 @@
               "options": [
                 {
                   "name": "תוספת לארוסטו",
+                  "paid": null,
+                  "required": null,
                   "values": [
                     "תפוחי אדמה אפויים בתנור",
                     "סלט מיסטה"
@@ -656,6 +758,8 @@
                 },
                 {
                   "name": "מרכיבים ותוספות ארוסטו בריסקט",
+                  "paid": null,
+                  "required": null,
                   "values": [
                     "ללא בצל מקורמל",
                     "ללא כרוב כבוש",
@@ -666,12 +770,16 @@
                 },
                 {
                   "name": "לחם ללא גלוטן - כריכים",
+                  "paid": null,
+                  "required": null,
                   "values": [
                     "לחמנייה ללא גלוטן"
                   ]
                 },
                 {
                   "name": "שתייה לבחירה",
+                  "paid": null,
+                  "required": null,
                   "values": [
                     "נביעות מינרלים",
                     "סודה",
@@ -683,6 +791,8 @@
                 },
                 {
                   "name": "קינוח לבחירה",
+                  "paid": null,
+                  "required": null,
                   "values": [
                     "פרוסה בוואריה שוקלד לבן",
                     "פרוסה גבינה קלאסית",
@@ -707,6 +817,8 @@
               "options": [
                 {
                   "name": "תוספת לארוסטו",
+                  "paid": null,
+                  "required": null,
                   "values": [
                     "תפוחי אדמה אפויים בתנור",
                     "סלט מיסטה"
@@ -714,6 +826,8 @@
                 },
                 {
                   "name": "מרכיבים ותוספות",
+                  "paid": null,
+                  "required": null,
                   "values": [
                     "ללא בצל מקורמל",
                     "ללא גוואקמולי",
@@ -728,12 +842,16 @@
                 },
                 {
                   "name": "לחם ללא גלוטן - כריכים",
+                  "paid": null,
+                  "required": null,
                   "values": [
                     "לחמנייה ללא גלוטן"
                   ]
                 },
                 {
                   "name": "שתייה לבחירה",
+                  "paid": null,
+                  "required": null,
                   "values": [
                     "נביעות מינרלים",
                     "סודה",
@@ -745,6 +863,8 @@
                 },
                 {
                   "name": "קינוח לבחירה",
+                  "paid": null,
+                  "required": null,
                   "values": [
                     "פרוסה בוואריה שוקלד לבן",
                     "פרוסה גבינה קלאסית",
@@ -799,6 +919,8 @@
               "options": [
                 {
                   "name": "לחמם?",
+                  "paid": null,
+                  "required": null,
                   "values": [
                     "לחמם",
                     "לא לחמם",
@@ -807,6 +929,8 @@
                 },
                 {
                   "name": "מרכיבים: קרואסון שקדים",
+                  "paid": null,
+                  "required": null,
                   "values": [
                     "ללא אבקת סוכר"
                   ]
@@ -934,6 +1058,8 @@
               "options": [
                 {
                   "name": "לפרוס?",
+                  "paid": null,
+                  "required": null,
                   "values": [
                     "לפרוס",
                     "לא לפרוס"
@@ -941,6 +1067,8 @@
                 },
                 {
                   "name": "שקית",
+                  "paid": null,
+                  "required": null,
                   "values": [
                     "שקית אחת",
                     "2 שקיות"
@@ -1021,6 +1149,8 @@
               "options": [
                 {
                   "name": "קרח לקלה",
+                  "paid": null,
+                  "required": null,
                   "values": [
                     "הרבה קרח",
                     "עם קרח",
@@ -1031,6 +1161,8 @@
                 },
                 {
                   "name": "לימון לקלה",
+                  "paid": null,
+                  "required": null,
                   "values": [
                     "בלי לימון",
                     "עם לימון"
@@ -4913,6 +5045,8 @@
               "options": [
                 {
                   "name": "Size",
+                  "paid": null,
+                  "required": null,
                   "values": [
                     "Large"
                   ]
