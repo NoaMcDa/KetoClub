@@ -1,0 +1,10 @@
+# Keton's training environment (Python 3.12). torch was the CUDA 12.4 build
+# (2.6.0+cu124); install it from https://download.pytorch.org/whl/cu124 for a
+# GPU, or the plain wheel for CPU-only work such as derive.py and decide.py.
+torch==2.6.0
+transformers==4.57.6
+tokenizers==0.22.2
+numpy==2.5.4
+scikit-learn==1.9.1
+scipy==1.18.1
+matplotlib==3.11.2
