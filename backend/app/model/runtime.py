@@ -32,6 +32,7 @@ from typing import Any, Final, Protocol
 import numpy as np
 import numpy.typing as npt
 
+from app.model.bundle_pin import BundlePin, verify_bundle
 from app.model.decision import HEADS, CardError, CardSettings, read_card
 from app.model.runtime_state import ModelNotConfigured, ModelReady, ModelState
 
@@ -265,7 +266,13 @@ def _check_graph(session: Any, settings: CardSettings) -> None:
             )
 
 
-def load_bundle(path: str | Path, *, batch_size: int, threads: int) -> KetonRuntime:
+def load_bundle(
+    path: str | Path,
+    *,
+    batch_size: int,
+    threads: int,
+    pin: BundlePin | None = None,
+) -> KetonRuntime:
     """Load the bundle in folder ``path``.
 
     ``threads`` is ONNX Runtime's intra-op thread count (0 lets it choose).
@@ -273,10 +280,18 @@ def load_bundle(path: str | Path, *, batch_size: int, threads: int) -> KetonRunt
     cannot serve; ONNX Runtime and the tokenizer raise their own errors for a
     file they cannot read. :func:`open_bundle` is the call that never raises.
 
-    Verifying the bundle against its pinned checksum is #520's helper, not
-    merged yet; until it is, this checks only that the members are there.
+    With a ``pin`` (#520) the folder is first checked by
+    :func:`app.model.bundle_pin.verify_bundle`: exactly the three members,
+    the card's sha256, name, version and precision as pinned, and each
+    member's checksum. Nothing is opened unless all of that holds, and the
+    reason of a refusal names no path. With no pin only the members'
+    presence is checked, as before #520.
     """
     folder = Path(path)
+    if pin is not None:
+        rejection = verify_bundle(folder, pin)
+        if rejection is not None:
+            raise BundleError(f"the bundle does not match its pin: {rejection.reason}")
     if not folder.is_dir():
         raise BundleError(f"{folder} is not a folder")
     missing = [name for name in BUNDLE_FILES if not (folder / name).is_file()]
@@ -331,15 +346,21 @@ def load_bundle(path: str | Path, *, batch_size: int, threads: int) -> KetonRunt
     return runtime
 
 
-def open_bundle(path: str | Path, *, batch_size: int, threads: int) -> ModelState:
+def open_bundle(
+    path: str | Path,
+    *,
+    batch_size: int,
+    threads: int,
+    pin: BundlePin | None = None,
+) -> ModelState:
     """:func:`load_bundle`, made soft: never raises.
 
-    Any failure, ours or a library's, is :class:`ModelNotConfigured` with a
-    one-line reason, so the server starts and answers as it does with no
-    bundle.
+    Any failure, ours or a library's, a bundle that does not match its
+    ``pin`` included, is :class:`ModelNotConfigured` with a one-line reason,
+    so the server starts and answers as it does with no bundle.
     """
     try:
-        runtime = load_bundle(path, batch_size=batch_size, threads=threads)
+        runtime = load_bundle(path, batch_size=batch_size, threads=threads, pin=pin)
     except BundleError as error:
         return ModelNotConfigured(_one_line(str(error)))
     except Exception as error:  # noqa: BLE001 - ORT and tokenizers raise many types
