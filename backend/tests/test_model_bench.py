@@ -22,9 +22,12 @@ from tools.model_bench import (
     bench_menus,
     classify_menu,
     dish_inputs,
+    dish_latencies,
     fixture_menu,
     generate_menu,
+    measure,
     percentile,
+    pinned_cpus,
     sample_quantiles,
     table_lines,
     time_runs,
@@ -190,3 +193,66 @@ def test_the_table_has_a_row_per_configuration() -> None:
         "| 2 | 8 | 1024 | 2.50 | 1.25 | 1.00 / 1.50 | 900 | 1,200 | 1,024 |"
     )
     assert lines[0].count("|") == lines[2].count("|")
+
+
+def test_each_dish_is_timed_alone_after_an_untimed_warmup(tmp_path: Path) -> None:
+    runtime = load_bundle(build_bundle(tmp_path / "b"), batch_size=8, threads=1)
+    texts = [dish_text(d) for d in dish_inputs(generate_menu(6, seed=3))]
+    batches: list[int] = []
+    infer = runtime.infer
+
+    def counting(rows: list[str]) -> object:
+        batches.append(len(rows))
+        return infer(rows)
+
+    runtime.infer = counting  # type: ignore[method-assign]
+    samples = dish_latencies(runtime, texts, warmup=2)
+    assert len(samples) == 6
+    assert batches == [1] * 8
+    assert all(s >= 0 for s in samples)
+
+
+@pytest.mark.parametrize(
+    ("count", "logical", "physical", "expected"),
+    [
+        (1, 16, 8, [0]),
+        (4, 16, 8, [0, 2, 4, 6]),
+        (2, 8, 8, [0, 1]),
+        (3, 12, 6, [0, 2, 4]),
+        (2, 6, 4, [0, 1]),
+    ],
+)
+def test_pinned_cpus_take_one_per_physical_core(
+    count: int, logical: int, physical: int, expected: list[int]
+) -> None:
+    assert pinned_cpus(count, logical=logical, physical=physical) == expected
+
+
+@pytest.mark.parametrize(
+    ("count", "logical", "physical"),
+    [(0, 16, 8), (9, 16, 8), (1, 4, 8), (1, 1, 0)],
+)
+def test_pinned_cpus_refuse_what_the_machine_lacks(
+    count: int, logical: int, physical: int
+) -> None:
+    with pytest.raises(ValueError):
+        pinned_cpus(count, logical=logical, physical=physical)
+
+
+def test_a_measure_reports_the_load_the_menus_and_each_dish(tmp_path: Path) -> None:
+    result = measure(
+        build_bundle(tmp_path / "b"),
+        threads=1,
+        batch_size=1,
+        max_length=64,
+        runs=2,
+        warmup=0,
+        fixture=_FIXTURE / "wolt_hamosad_menu.json",
+        per_dish=True,
+    )
+    assert result["cpus"] is None
+    assert set(result["menus"]) == {"gen60", "gen150", "hamosad56"}
+    assert result["per_dish"]["runs"] == 150
+    after_load = result["memory_after_load"]
+    assert result["rss_after_load"] == after_load["rss"]
+    assert result["memory"]["peak_rss"] >= after_load["peak_rss"]

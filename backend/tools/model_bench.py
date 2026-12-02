@@ -12,6 +12,10 @@ covers its pure parts with no bundle::
     # One configuration, as one JSON object (what ``table`` runs).
     uv run python tools/model_bench.py measure --bundle bundle/keton-0.4 \\
         --threads 1 --batch-size 8 --max-length 1024
+    # A phone-like run (#508): batch 1, pinned to as many physical cores
+    # as threads, and each dish of the 150-dish menu also timed alone.
+    uv run python tools/model_bench.py table --bundle bundle/keton-0.4 \\
+        --threads 1 2 4 --batch-sizes 1 --max-lengths 1024 --pin --per-dish
     # Speed against accuracy: dishes over 512 tokens, and Keton's verdicts
     # at 512 against 1024 on the gold dishes (files from ml/, not in git).
     uv run python tools/model_bench.py gold --bundle bundle/keton-0.4 \\
@@ -352,6 +356,56 @@ def bench_menus(fixture: Path, extra: Sequence[Path] = ()) -> dict[str, Menu]:
     return menus
 
 
+def dish_latencies(
+    runtime: KetonRuntime, texts: Sequence[str], *, warmup: int
+) -> list[float]:
+    """Each text classified alone, as one dish arrives (#508's phone
+    simulation): tokenise, infer one row and decide, timed with
+    ``perf_counter``. The first ``warmup`` texts run untimed first."""
+    for text in texts[:warmup]:
+        decide(runtime.infer([text]), runtime.card_settings)
+    out: list[float] = []
+    for text in texts:
+        started = time.perf_counter()
+        decide(runtime.infer([text]), runtime.card_settings)
+        out.append(time.perf_counter() - started)
+    return out
+
+
+# --- the cores ----------------------------------------------------------------
+
+
+def pinned_cpus(count: int, *, logical: int, physical: int) -> list[int]:
+    """``count`` logical CPUs on ``count`` distinct physical cores, for a
+    phone-like run that the OS cannot spread over the whole machine.
+
+    With two hardware threads per core (Windows numbers a core's siblings
+    next to each other) this takes every second CPU, so no two of the
+    chosen share a core; otherwise the first ``count``."""
+    if count < 1:
+        raise ValueError(f"count is {count}, must be at least 1")
+    if physical < 1 or logical < physical:
+        raise ValueError(f"{logical} logical CPUs on {physical} physical cores")
+    if count > physical:
+        raise ValueError(f"{count} cores asked for, {physical} exist")
+    step = logical // physical if logical % physical == 0 else 1
+    return [i * step for i in range(count)]
+
+
+def pin_cores(count: int) -> list[int]:
+    """Pin this process (and the ONNX Runtime threads it starts) to
+    :func:`pinned_cpus`; the CPUs chosen."""
+    import psutil
+
+    cpus = pinned_cpus(
+        count,
+        logical=psutil.cpu_count(logical=True) or 1,
+        physical=psutil.cpu_count(logical=False) or 1,
+    )
+    psutil.Process().cpu_affinity(cpus)
+    return cpus
+
+
 # --- memory -------------------------------------------------------------------
 
 
@@ -393,11 +447,18 @@ def measure(
     warmup: int,
     fixture: Path,
     extra: Sequence[Path] = (),
+    cores: int | None = None,
+    per_dish: bool = False,
 ) -> dict[str, Any]:
     """One configuration in this process: load, the first request, then
-    each menu's runs, and the memory peaks."""
+    each menu's runs, and the memory peaks.
+
+    ``cores`` pins the process to that many physical cores first
+    (:func:`pin_cores`). ``per_dish`` also times each of the 150-dish
+    menu's dishes alone (:func:`dish_latencies`)."""
     from app.model.runtime import load_bundle
 
+    pinned = pin_cores(cores) if cores is not None else None
     menus = bench_menus(fixture, extra)
     started = time.perf_counter()
     # The int8 graph of #508 is timed too; its card says so.
@@ -425,16 +486,26 @@ def measure(
             "dishes": len(menu.all_dishes()),
             "stdev": statistics.stdev(samples) if len(samples) > 1 else 0.0,
         }
-    return {
+    result: dict[str, Any] = {
         "threads": threads,
         "batch_size": batch_size,
         "max_length": max_length,
+        "cpus": pinned,
         "load_s": load_s,
         "first_request_s": first_s,
         "rss_after_load": after_load["rss"],
+        # Its peaks tell the load's own peak (the tokenizer's JSON parse)
+        # from the menus'.
+        "memory_after_load": after_load,
         "memory": memory_now(),
         "menus": timings,
     }
+    if per_dish:
+        texts = [dish_text(d) for d in dish_inputs(menus["gen150"])]
+        samples = dish_latencies(runtime, texts, warmup=warmup)
+        result["per_dish"] = vars(Timing.of(samples))
+        result["memory"] = memory_now()
+    return result
 
 
 def _mb(value: int) -> str:
@@ -496,6 +567,8 @@ def table(a: argparse.Namespace, out: TextIO) -> int:
                     "--fixture",
                     str(a.fixture),
                     *(f"--menu={path}" for path in a.menu),
+                    *(["--cores", str(max(1, threads))] if a.pin else []),
+                    *(["--per-dish"] if a.per_dish else []),
                 ]
                 done = subprocess.run(
                     command, capture_output=True, text=True, check=False
@@ -811,6 +884,16 @@ def _arguments(argv: Sequence[str] | None) -> argparse.Namespace:
     m.add_argument("--max-length", type=int, required=True)
     m.add_argument("--runs", type=int, default=20)
     m.add_argument("--warmup", type=int, default=2)
+    m.add_argument(
+        "--cores",
+        type=int,
+        help="pin the process to this many physical cores first (#508)",
+    )
+    m.add_argument(
+        "--per-dish",
+        action="store_true",
+        help="also time each 150-menu dish alone (#508)",
+    )
 
     t = sub.add_parser("table", help="every configuration, one table")
     common(t)
@@ -820,6 +903,12 @@ def _arguments(argv: Sequence[str] | None) -> argparse.Namespace:
     t.add_argument("--runs", type=int, default=20)
     t.add_argument("--warmup", type=int, default=2)
     t.add_argument("--json-out", type=Path)
+    t.add_argument(
+        "--pin",
+        action="store_true",
+        help="pin each configuration to as many cores as its threads (#508)",
+    )
+    t.add_argument("--per-dish", action="store_true", help="as measure's")
 
     g = sub.add_parser("gold", help="tokens over 512, verdicts 512 vs 1024")
     common(g)
@@ -856,6 +945,8 @@ def main(argv: Sequence[str] | None = None, out: TextIO = sys.stdout) -> int:
             warmup=a.warmup,
             fixture=a.fixture,
             extra=a.menu,
+            cores=a.cores,
+            per_dish=a.per_dish,
         )
         print(json.dumps(result), file=out)
         return 0
