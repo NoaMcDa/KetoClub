@@ -23,23 +23,16 @@ backend) are in `docs/RUNNING_IOS.md`.
 ## 1. The app on its own (no backend)
 
 With no `KETOCLUB_BACKEND_URL` the backend plays no part on any platform:
-iOS and Android call Wolt and Google's Gemini API themselves (D17) and the web
-build can reach neither. (With a backend configured, every platform asks it
-first and falls back to what this table says, D25: see §2 and §3.) What each
-platform can reach with no backend:
+iOS and Android call Wolt and 10bis themselves (D17) and the web build can
+reach neither. **Gemini is no longer used anywhere (D32)**: there is no API key
+to create or paste, and Settings has no key section. (With a backend
+configured, every platform asks it first and falls back to what this table
+says, D25: see §2 and §3.) What each platform can reach with no backend:
 
-| Platform | Menus (Wolt, 10bis) | Nearby / by-name search | AI analysis | Scan tab (camera, photos, PDF, QR codes) |
+| Platform | Menus (Wolt, 10bis) | Nearby / by-name search | Analysis | Scan tab (camera, photos, PDF, QR codes) |
 |---|---|---|---|---|
-| iOS, Android | direct calls to the platform | direct calls to Wolt | **yes, with your own Gemini key** — see below; without one, rules engine only (labelled "rules") | camera and photo library through the OS pickers (the camera and photo-library permission prompts appear on first use), PDFs through the file picker; pages go straight to Gemini with your key, so **needs the key** ("Add your Gemini API key in Settings"). "Scan QR code" uses the same camera permission to read a table's QR code: a Wolt, 10bis or restaurant-site link opens that menu (a site or PDF menu is read as in §1 of the website notes), a Tabit code says it is not supported yet, and an Instagram, Linktree or non-link code suggests photographing the menu |
-| Web (Chrome) | **blocked by CORS** — paste-a-link shows the "open in the phone app" message | blocked by CORS | no | the browser's file chooser (a phone browser offers its camera); pages go through the backend, so **needs the backend** (§2, §3) — without it the screen says scanning needs the server, and pasting text still works. No "Scan QR code" button on web: paste the link on Explore instead |
-
-**AI analysis on a phone (D17).** Create a free API key in
-[Google AI Studio](https://aistudio.google.com/apikey), then in the app open
-**Settings**, paste it under **Gemini API key** and tap **Save key**; AI
-analysis itself is on by default (D16), so nothing else needs ticking. The key is kept in the Keychain (iOS) or Keystore
-(Android) and sent only to Google, as the `x-goog-api-key` header. Without a
-key, a menu shows rule-based verdicts with "Add your Gemini API key in
-Settings" and a shortcut there.
+| iOS, Android | direct calls to the platform | direct calls to Wolt | the on-device rules engine (labelled "rules") | **Photos & PDF** says "Reading photographs and PDFs is not available yet…" (D32; a token-free reader is #506/#507). Pasting text works. "Scan QR code" uses the camera permission to read a table's QR code: a Wolt, 10bis or restaurant-site link opens that menu (a site whose menu is only a PDF says "Reading PDF menus is not available yet."), a Tabit code says it is not supported yet, and an Instagram, Linktree or non-link code suggests photographing the menu |
+| Web (Chrome) | **blocked by CORS** — paste-a-link shows the "open in the phone app" message | blocked by CORS | the on-device rules engine | **Photos & PDF** says it is not available yet, as on a phone; pasting text still works. No "Scan QR code" button on web: paste the link on Explore instead |
 
 ```bash
 git clone https://github.com/NoaMcDa/KetoClub.git
@@ -54,40 +47,39 @@ flutter run -d <device-id>  # phone or simulator; `flutter devices` lists ids
 ## 2. The backend
 
 The backend gives the web build live menus and search (it forwards the
-requests Wolt and 10bis refuse from a browser) and AI analysis, because it
-holds the Gemini key server-side, so the browser never holds one (D12). Since
-D25 it also **serves complete results to every platform built with its URL**,
-phones included: a menu and its analysis in one request (`/v1/venue-menus`),
-a pasted or fetched website menu (`/v1/website-menu`), a scan (`/v1/scan`), an
+requests Wolt and 10bis refuse from a browser) and analysis. Since D25 it also
+**serves complete results to every platform built with its URL**, phones
+included: a menu and its analysis in one request (`/v1/venue-menus`), a
+pasted or fetched website menu (`/v1/website-menu`), a scan (`/v1/scan`), an
 analysis of a menu the app already holds (`/v1/classify`) and venue search
-(`/v1/venues/…`). A phone asks it first and uses Wolt and its own Gemini key
-only when the backend cannot answer, so a phone with a backend needs no key
-of its own while the backend is up.
+(`/v1/venues/…`). A phone asks it first and calls Wolt itself only when the
+backend cannot answer.
+
+**Since D32 the backend calls no Gemini and needs no Gemini key.** A text menu
+is analysed by Keton or by the server's own rules engine: with
+`CLASSIFIER_ENGINE=off` (the default) every text menu gets the rules engine,
+and Keton runs only with `CLASSIFIER_ENGINE=keton` and a model bundle;
+`backend/README.md` has the setup. `/v1/scan` answers that reading photographs
+is not available yet until a token-free reader lands (#506/#507).
 
 ```bash
 cd backend
-cp .env.example .env         # then set GEMINI_API_KEY=... (Google AI Studio key)
+cp .env.example .env         # every variable has a safe default; see backend/README.md
 uv sync                      # creates .venv from uv.lock
 uv run uvicorn app.main:app --reload --port 8000
 ```
 
-Check it: `curl http://localhost:8000/v1/health` → `{"status":"ok","version":…,
-"llm_configured":true}` (`false` means `GEMINI_API_KEY` is unset; the app then
-falls back to the rules engine and says so).
+Check it: `curl http://localhost:8000/v1/health` → `{"status":"ok",…}`; with
+Keton on, `model_configured` is `true` and `model_version` names the bundle
+(`backend/README.md` lists every field).
 
-Everything else in `.env` has a safe default. Four variables govern the D25
-routes (`backend/README.md` and `.env.example` have the full text):
-
-| Variable | Default | What it sets |
-|---|---|---|
-| `ANALYSIS_CACHE_TTL_SECONDS` | `604800` (7 days) | how long a complete language-model analysis is reused for the same dish text, model and options |
-| `ANALYSIS_RATE_LIMIT_PER_MINUTE` | `10` | per install id, Gemini calls made for the D25 routes (a cache hit or a rules-only answer is free) |
-| `ANALYSIS_RATE_LIMIT_PER_DAY` | `60` | the same, per day |
-| `CLASSIFY_MAX_BODY_BYTES` | `786432` (768 KiB) | largest `POST /v1/classify` body; larger is refused with 413 |
+Everything in `.env` has a safe default; `backend/README.md` and
+`.env.example` have the full list, including the variables that govern the
+D25 routes and Keton.
 
 `DATABASE_URL` defaults to a
 local SQLite file (`backend/ketoclub.db`, gitignored) holding the
-menu/search/completion/analysis caches and, since #310, the `stored_menus` table: the
+menu, search and analysis caches and, since #310, the `stored_menus` table: the
 anonymous shared store of opened menus behind `POST /v1/menus`, keyed by
 venue and never by install id. Two variables govern it:
 `MENU_STORE_ENABLED` (default `true`; `false` unmounts the routes, which then
@@ -126,22 +118,22 @@ flutter run -d <device-id> --dart-define=KETOCLUB_BACKEND_URL=http://<lan-ip>:80
 ```
 
 On a phone with the define, dish text, scan pages and venue-search positions
-go to the backend first; the Gemini key field in Settings stays and says the
-key is used only if the server cannot be reached. An iOS device on a plain
-`http://` LAN address needs the ATS exception in `docs/RUNNING_IOS.md`.
-Nothing is sent to the analysis routes without the AI-analysis consent
-(Settings, on by default): without it the app reads and classifies on the
-device exactly as it does with no backend.
+go to the backend first. An iOS device on a plain `http://` LAN address needs
+the ATS exception in `docs/RUNNING_IOS.md`. Nothing is sent to the analysis
+routes without the AI-analysis consent (Settings, on by default): without it
+the app reads and classifies on the device exactly as it does with no
+backend. If the backend cannot analyse a text menu, the device's rules engine
+answers and the banner says why; a scan has no such fallback.
 
 Then in the app: **AI analysis is on by default** on a fresh install (D16,
 issue #167). On first launch a one-off disclosure banner on the Discovery
-tab tells you what leaves the device (dish text to KetoClub's backend, on
-to Google Gemini) with two buttons: **OK** acknowledges without changing
-anything, **Turn off** switches AI analysis off in the same tap. Either
-button dismisses the banner permanently. You can flip the toggle any time
-in **Settings → What leaves this device**; a stored refusal always wins
-over the default, so an install that has already turned it off keeps it
-off. The web Settings screen has no key field: the key is the backend's.
+tab tells you what leaves the device (with a backend: dish text to
+KetoClub's server, which analyses it itself; with none: nothing) with two
+buttons: **OK** acknowledges without changing anything, **Turn off** switches
+AI analysis off in the same tap. Either button dismisses the banner
+permanently. You can flip the toggle any time in **Settings → What leaves this
+device**; a stored refusal always wins over the default, so an install that
+has already turned it off keeps it off. No platform has a key field (D32).
 
 Paste a Wolt link on the Discovery tab or tap the location button to
 search nearby.
@@ -232,17 +224,11 @@ for issue #38, and `backend/README.md` the 10bis curl for issue #44.
 | Symptom | Cause | Fix |
 |---|---|---|
 | Web: "A web browser cannot read Wolt menus" | no backend configured | run §2 and add the `--dart-define` (§3) |
-| Web: "AI analysis is not available on this build or server" | no backend URL compiled in, or `GEMINI_API_KEY` unset | §3 / `.env` |
-| Phone: "Add your Gemini API key in Settings" | no key saved | §1, "AI analysis on a phone" |
-| Phone: "Gemini rejected your API key" | the saved key is wrong, revoked, or not enabled for the Gemini API | paste a fresh key from Google AI Studio |
-| "Showing rule-based results" after a wait | web: backend unreachable or Gemini timed out; phone: Gemini timed out, or (with a backend) the backend and then your key both failed | web or phone with a backend: `curl /v1/health` |
-| Phone with a backend: menus load but "AI" never shows, or the Wolt menu says Wolt changed its format | the backend answered but Wolt refused its address (502 `platformChanged` does not fall back to the phone), or its analysis bucket (10/min, 60/day) is empty and you have no key | read the backend log; `backend/README.md` step 5b |
+| "AI analysis is not available on this build or server" | no backend URL compiled in, or a backend with `CLASSIFIER_ENGINE=off` or no Keton bundle; the rules engine answers | expected without Keton; `backend/README.md` for Keton |
+| "Showing rule-based results" after a wait | the backend was unreachable, timed out or was rate-limited, so the device's rules engine answered | `curl /v1/health`; read the backend log |
+| Phone with a backend: the Wolt menu says Wolt changed its format | the backend answered but Wolt refused its address (502 `platformChanged` does not fall back to the phone) | read the backend log; `backend/README.md` step 5b |
 | Nearby search says "blocked by browser" | web without a backend | §3 |
-| Scan tab (web): "Scanning needs KetoClub's server" | no backend URL compiled in | §2 and §3; pasting the menu text works without it |
-| Scan tab (phone): "Add your Gemini API key in Settings" | no key saved; pages go straight to Gemini | §1, "AI analysis on a phone" |
+| Scan tab: "Reading photographs and PDFs is not available yet…" | expected since D32: no build reads photographs or PDFs until a token-free reader lands (#506/#507) | paste the menu text, or open the restaurant's link |
+| Website link: "Reading PDF menus is not available yet." | the site's menu is only a PDF (D32) | paste the menu text |
 | `flutter analyze` fails on an info | intended — CI runs `--fatal-infos` | fix the lint |
 | Location button does nothing on web | browser Geolocation needs `https://` or `localhost` | use `localhost`, not a LAN IP, for the web build |
-| Backend terminal shows `gemini upstream_status=404` | `GEMINI_MODEL` is not served for this key or API version (#179) | list what the key can use: `curl -sS https://generativelanguage.googleapis.com/v1beta/models -H "x-goog-api-key: $GEMINI_API_KEY"`, then set `GEMINI_MODEL` in `backend/.env` |
-| Backend terminal shows `gemini reply unusable reason=finish_reason=MAX_TOKENS` | the reply hit `GEMINI_MAX_OUTPUT_TOKENS` before the menu's verdicts were complete (#188); the `output_tokens` on that line is where it stopped | check `backend/.env` against `.env.example` (65536), restart the backend |
-| Backend terminal shows `gemini upstream error_status=UNAVAILABLE error_code=503` | Google's model is overloaded for that request; the app falls back to the rule engine | retry; set `GEMINI_LOG_UPSTREAM_ERRORS=true` in `backend/.env` to see Google's message, and read the `gemini request … user_lines=` line to see how big the menu was |
-| "AI analysis failed" on a very large menu | the `user_prompt` cap was 60,000 characters, raised to 400,000 (#188) | update to a build with the raised cap; a menu still past 400,000 characters needs #188's batching |
