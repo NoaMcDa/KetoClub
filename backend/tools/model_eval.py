@@ -769,10 +769,18 @@ def sha256_of(path: Path) -> str:
 
 
 def load_offline(ml_tags: Path) -> tuple[ModuleType, ModuleType]:
-    """``derive`` and ``decide`` imported from the ``ml/tags`` folder."""
+    """``derive`` and ``decide`` imported from the ``ml/tags`` folder.
+
+    Any ``derive`` or ``decide`` already imported is dropped first, so the
+    modules read are this folder's (``decide.py`` imports ``derive`` by
+    name).
+    """
     folder = str(ml_tags.resolve())
-    if folder not in sys.path:
-        sys.path.insert(0, folder)
+    if folder in sys.path:
+        sys.path.remove(folder)
+    sys.path.insert(0, folder)
+    for name in ("derive", "decide"):
+        sys.modules.pop(name, None)
     return importlib.import_module("derive"), importlib.import_module("decide")
 
 

@@ -6,6 +6,8 @@ stand-in bundle is built from)."""
 
 import io
 import json
+import sys
+from collections.abc import Iterator
 from pathlib import Path
 from types import ModuleType
 from typing import Any
@@ -51,6 +53,23 @@ from tools.model_eval import (
     wilson,
     wolt_location,
 )
+
+
+@pytest.fixture(autouse=True)
+def _offline_modules() -> Iterator[None]:
+    """``load_offline`` changes ``sys.path`` and the ``derive``/``decide``
+    entries of ``sys.modules`` (``test_model_decision.py`` imports the real
+    ones under those names): put both back after each test."""
+    path = list(sys.path)
+    saved = {n: sys.modules.get(n) for n in ("derive", "decide")}
+    yield
+    sys.path[:] = path
+    for name, module in saved.items():
+        if module is None:
+            sys.modules.pop(name, None)
+        else:
+            sys.modules[name] = module
+
 
 PAID = "[תוספת אופציונלית בתשלום] "
 MUST = "[בחירת חובה] "
@@ -427,16 +446,12 @@ def test_sha256_and_load_offline(tmp_path: Path) -> None:
     tags.mkdir()
     (tags / "derive.py").write_text("FLAGS = ('x',)\n", encoding="utf-8")
     (tags / "decide.py").write_text("LABELS = ['y']\n", encoding="utf-8")
-    import sys
-
-    try:
-        derive, decide_module = load_offline(tags)
-        assert derive.FLAGS == ("x",)
-        assert decide_module.LABELS == ["y"]
-    finally:
-        sys.path.remove(str(tags.resolve()))
-        sys.modules.pop("derive", None)
-        sys.modules.pop("decide", None)
+    sys.modules["derive"] = ModuleType("derive")  # another test's, say
+    derive, decide_module = load_offline(tags)
+    assert derive.FLAGS == ("x",)
+    assert decide_module.LABELS == ["y"]
+    load_offline(tags)
+    assert sys.path.count(str(tags.resolve())) == 1
 
 
 # --- a whole run ------------------------------------------------------------
@@ -513,8 +528,6 @@ def run_files(tmp_path: Path) -> dict[str, Path]:
 
 
 def _run(files: dict[str, Path], *extra: str) -> tuple[int, str]:
-    import sys
-
     out = io.StringIO()
     argv = [
         "--bundle",
@@ -539,13 +552,7 @@ def _run(files: dict[str, Path], *extra: str) -> tuple[int, str]:
         str(files["json"]),
         *extra,
     ]
-    try:
-        code = main(argv, out)
-    finally:
-        sys.path.remove(str(files["tags"].resolve()))
-        sys.modules.pop("derive", None)
-        sys.modules.pop("decide", None)
-    return code, out.getvalue()
+    return main(argv, out), out.getvalue()
 
 
 def test_main_passes_when_the_served_path_matches(run_files: dict[str, Path]) -> None:
