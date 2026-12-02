@@ -747,12 +747,81 @@ empty list returns five empty arrays without touching the session.
 `asyncio.to_thread`, off the event loop. How many inferences may run at once
 is decided with #527.
 
-Not done yet: verifying the bundle against a pinned checksum is #520's
-helper, which is not merged; until then the loader checks only that the
-three members are there. No real bundle has been loaded: the tests build a
+No real bundle has been loaded by the tests: they build a
 stand-in of a few kilobytes (`tests/keton_bundle.py`: an embedding, masked
 mean pooling and one linear layer per head, a word-level tokenizer and the
 example card of `ml/tags/fixtures/`).
+
+### Pinning and fetching the bundle (#520)
+
+A bundle is pinned by `MODEL_BUNDLE_VERSION` (the card's `version`; the
+bundle is named `keton-<version>`, the first one `keton-0.4`) and
+`MODEL_BUNDLE_SHA256`, **the sha256 of the bundle's `model_card.json`**. The
+card already records the sha256 of the other two members (`onnx.sha256`,
+`tokenizer.sha256`, written by #515's export), so one pinned digest covers
+all three files as a chain, checked by `app/model/bundle_pin.py`:
+
+1. the folder holds exactly `model.onnx`, `tokenizer.json` and
+   `model_card.json`, as plain files: nothing extra, no folder, no link;
+2. the card's bytes hash to `MODEL_BUNDLE_SHA256`, so an edited card,
+   even one rewritten to record the digest of another graph, is refused
+   before it is read;
+3. the card is `name` `keton`, `version` as pinned, `precision` `fp32`, and
+   names its members `model.onnx` and `tokenizer.json`;
+4. `model.onnx` has the size the card's `onnx.bytes` records (when it has
+   one; a wrong size is refused without hashing), then `tokenizer.json` and
+   `model.onnx` hash to the digests in the card.
+
+A tampered graph therefore needs a tampered card to vouch for it, and a
+tampered card no longer matches the pin. Pinning the card rather than each
+file keeps one setting, and the card cannot drift from the files it
+describes.
+
+At startup, with `CLASSIFIER_ENGINE=keton`, a path and a pin, the lifespan
+verifies the bundle before `open_bundle` opens anything; the whole of
+`_load_keton` (verification and load) runs in a worker thread, off the event
+loop. Hashing the real 563 MB graph took 1.1-1.2 s on a development laptop
+(Windows, a warm file cache). A bundle that fails is soft, like every other
+load failure: the server starts, `/v1/health` reports
+`model_configured: false`, one `ketoclub.model` warning names the reason and
+never a path (`keton bundle not loaded: the bundle does not match its pin:
+model.onnx does not match the checksum in its card`), and a server set to
+`keton` answers with the rule engine, never Gemini. Only one of the two pin
+settings set is refused the same way. With neither set nothing is hashed and
+the loader behaves as before #520 (it checks only that the members are
+there); with `CLASSIFIER_ENGINE=off` nothing is hashed or loaded.
+
+`tools/fetch_model_bundle.py` puts the pinned bundle at `MODEL_BUNDLE_PATH`
+(`app/services/model_bundle.py`, `ensure_bundle`; the server never calls
+it). It prints one line and exits 0 only when the bundle is in place:
+
+```bash
+cd backend
+uv run python tools/fetch_model_bundle.py
+```
+
+It returns one of five results and never raises: `ready` (already in place,
+then no request is sent, or downloaded and verified), `notConfigured` (no
+setting at all, no pin or half a pin, no path, a `MODEL_BUNDLE_URL` that is
+not `https`, or no bundle and no URL; refused before any request),
+`downloadFailed` (no answer, a timeout, a non-2xx reply, a redirect away
+from https), `checksumMismatch` and `malformedBundle`. The three files are
+fetched one by one as `<MODEL_BUNDLE_URL>/<file>`, the card first: it must
+match the pin before anything else is requested, and each other file is
+hashed while it streams into a temporary folder beside the target and
+compared with the card's digest (a graph that outgrows the card's
+`onnx.bytes` is cut short). Only when all three match does the folder move
+into place; anything else deletes the download and leaves the target as it
+was. A target that holds files other than bundle members is never replaced.
+
+**Open (#520, the owner's decision):** where the bundle is published, under
+which licence, and whether as three files or one archive. No address is
+written anywhere in the code, settings or tests (the tests use
+`example.invalid`), and `.env.example` gives no example URL yet. The helper
+fetches three files under one base address, which a GitHub release (one
+asset per file) and a Hugging Face repository both serve; an archive would
+need an extraction step and its own path checks. The local bundle folder,
+`backend/bundle/`, is in `.gitignore`.
 
 Dependencies (decided in #522):
 
@@ -1066,6 +1135,9 @@ default except `GEMINI_API_KEY`, which gates the routes that need it
 | `GEMINI_THINKING_BUDGET` | `0` | Thinking tokens count against the output budget, and this is a classification task |
 | `GEMINI_LOG_UPSTREAM_ERRORS` | `false` | Also log an upstream error reply's `error.message` (key redacted) and `details[].reason`; the shape lines above are always on |
 | `MODEL_BUNDLE_PATH` | unset | A local folder holding the Keton bundle (`model.onnx`, `tokenizer.json`, `model_card.json`). Unset → nothing is loaded and `onnxruntime` is never imported; a bundle that fails to load is logged once and is `notConfigured` (#522) |
+| `MODEL_BUNDLE_VERSION` | unset | The pinned card `version` (e.g. `0.4`); the bundle is `keton-<version>`. Set with `MODEL_BUNDLE_SHA256`; both unset → no pin and nothing is hashed (#520) |
+| `MODEL_BUNDLE_SHA256` | unset | The sha256 of the bundle's `model_card.json`, which records the other two members' digests. Set → the bundle is verified at startup before it loads, off the event loop; a mismatch is logged once without a path and is `notConfigured` (#520) |
+| `MODEL_BUNDLE_URL` | unset | The https address `tools/fetch_model_bundle.py` fetches the three files under (`<url>/<file>`). No default; never read by the server; refused without the pin or without https (#520) |
 | `MODEL_BATCH_SIZE` | `8` | Most dishes in one ONNX Runtime run; provisional until #532 measures it |
 | `MODEL_THREADS` | `1` | ONNX Runtime's intra-op thread count (`0` lets it use every core); provisional until #532 |
 | `CLASSIFIER_ENGINE` | `off` | `off` or `keton`; any other value fails at startup. `keton` analyses a text menu from a source listed in `KETON_SOURCES` with the analysis cache, Keton, then the rule engine, and never calls Gemini; an unlisted source is the rules stamped `notConfigured`. With no bundle loaded, `keton` answers with the rules stamped `notConfigured`, never Gemini. `off` is the kill switch (#536): the server answers exactly as before Keton and loads no bundle at startup, even with `MODEL_BUNDLE_PATH` set, so `/v1/health` reports `model_configured: false` (#527, #536). A change takes effect on restart |
