@@ -6,6 +6,7 @@ recorder, so "Gemini was never called" is an assertion, not a hope.
 """
 
 import asyncio
+import hashlib
 import logging
 import threading
 import time
@@ -35,9 +36,12 @@ from app.keto.models import (
     to_json,
 )
 from app.keto.parser import SCHEMA_VERSION
+from app.keto.vocabulary import VOCABULARY_PATH
+from app.model import copy_fingerprint
 from app.model.decision import read_card
 from app.model.runtime_state import NO_BUNDLE, ModelReady, ModelState
 from app.model.sources import wolt
+from app.model.word_bank import BANK_PATH
 from app.models import AnalysisCache, Base
 from app.services import analysis_cache, classify, gemini, keton_classify
 from app.services.classify import Classified, ClassifyContext
@@ -421,12 +425,15 @@ def test_the_key_names_keton_and_the_bundle_version(
             menu, model=model, schema_version=SCHEMA_VERSION, options=_OPTIONS
         )
 
-    stored = analysis_cache.read_cached(db, key("keton-0.4"), 604800, _NOW)
-    assert keton_classify.cache_model("0.4") == "keton-0.4"
+    model = f"keton-0.4+{copy_fingerprint.copy_fingerprint()}"
+    stored = analysis_cache.read_cached(db, key(model), 604800, _NOW)
+    assert keton_classify.cache_model("0.4") == model
     assert stored is not None
     assert stored.engine == _KETON_04
     gemini_model = _settings().GEMINI_MODEL
     assert analysis_cache.read_cached(db, key(gemini_model), 604800, _NOW) is None
+    # The key before #551, with no copy fingerprint, holds nothing either.
+    assert analysis_cache.read_cached(db, key("keton-0.4"), 604800, _NOW) is None
 
 
 def test_a_new_bundle_version_misses_the_old_rows(
@@ -443,12 +450,85 @@ def test_a_new_bundle_version_misses_the_old_rows(
     assert _rows(db) == 2
 
 
+_COPY_A = "aaaaaaaaaaaa"
+_COPY_B = "bbbbbbbbbbbb"
+
+
+def test_two_copy_fingerprints_give_the_same_menu_two_keys(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    menu = _menu()
+
+    def key_under(fingerprint: str) -> str:
+        monkeypatch.setattr(copy_fingerprint, "COPY_FINGERPRINT", fingerprint)
+        return analysis_cache.cache_key(
+            menu,
+            model=keton_classify.cache_model("0.4"),
+            schema_version=SCHEMA_VERSION,
+            options=_OPTIONS,
+        )
+
+    assert key_under(_COPY_A) != key_under(_COPY_B)
+    assert key_under(_COPY_A) == key_under(_COPY_A)
+    assert keton_classify.cache_model("0.4") == f"keton-0.4+{_COPY_A}"
+
+
+def test_a_row_written_under_one_copy_is_a_miss_under_another(
+    db: Engine, gemini_calls: GeminiRecorder, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    runtime = FakeRuntime()
+    monkeypatch.setattr(copy_fingerprint, "COPY_FINGERPRINT", _COPY_A)
+    written = _run(_menu(), _context(db, keton=runtime))
+    again = _run(_menu(), _context(db, keton=runtime))
+
+    monkeypatch.setattr(copy_fingerprint, "COPY_FINGERPRINT", _COPY_B)
+    new_copy = _run(_menu(), _context(db, keton=runtime))
+
+    assert (written.cache, again.cache, new_copy.cache) == ("miss", "hit", "miss")
+    assert len(runtime.calls) == 2
+    assert _rows(db) == 2
+    # The engine stamp names the bundle version only, whatever the copy.
+    assert new_copy.analysis.engine == _KETON_04
+    assert gemini_calls.calls == 0
+
+
+def test_the_copy_fingerprint_is_the_same_across_two_calls() -> None:
+    first = copy_fingerprint.copy_fingerprint()
+
+    assert copy_fingerprint.copy_fingerprint() == first
+    assert keton_classify.cache_model("0.4") == keton_classify.cache_model("0.4")
+    assert len(first) == 12
+    assert set(first) <= set("0123456789abcdef")
+
+
+def test_the_fingerprint_is_the_packaged_vocabulary_then_the_word_bank() -> None:
+    vocabulary = VOCABULARY_PATH.read_bytes()
+    bank = BANK_PATH.read_bytes()
+    expected = hashlib.sha256(vocabulary + bank).hexdigest()[:12]
+
+    assert copy_fingerprint.copy_fingerprint() == expected
+    assert copy_fingerprint.fingerprint_of(vocabulary, bank) == expected
+
+
+def test_the_fingerprint_changes_with_either_file_and_with_nothing_else() -> None:
+    vocabulary = VOCABULARY_PATH.read_bytes()
+    bank = BANK_PATH.read_bytes()
+    packaged = copy_fingerprint.fingerprint_of(vocabulary, bank)
+
+    assert copy_fingerprint.fingerprint_of(vocabulary, bank) == packaged
+    assert copy_fingerprint.fingerprint_of(vocabulary + b"\n", bank) != packaged
+    assert copy_fingerprint.fingerprint_of(vocabulary, bank + b"\n") != packaged
+
+
 def test_a_row_of_another_engine_is_never_served_on_the_keton_path(
     db: Engine, gemini_calls: GeminiRecorder
 ) -> None:
     menu = _menu()
     key = analysis_cache.cache_key(
-        menu, model="keton-0.4", schema_version=SCHEMA_VERSION, options=_OPTIONS
+        menu,
+        model=keton_classify.cache_model("0.4"),
+        schema_version=SCHEMA_VERSION,
+        options=_OPTIONS,
     )
     planted = classify.rules_analysis(menu, _OPTIONS, "offline", now=_NOW).model_copy(
         update={"engine": LlmEngine(model="keton-0.4")}

@@ -21,6 +21,7 @@ from app.config import Settings
 from app.main import create_app
 from app.model import runtime as runtime_module
 from app.model.decision import HEADS, decide
+from app.model.dish_text import TEXT_FORMAT_VERSION
 from app.model.runtime import (
     BundleError,
     InferenceError,
@@ -314,6 +315,14 @@ def _broken(tmp_path: Path, case: str) -> Path:
         widths = head_widths(example_card())
         widths["rule"] = 17
         build_bundle(folder, widths=widths)
+    elif case == "card_text_format_2":
+        card = copy.deepcopy(example_card())
+        card["text_format_version"] = "2"
+        build_bundle(folder, card=card)
+    elif case == "card_missing_text_format":
+        card = copy.deepcopy(example_card())
+        del card["text_format_version"]
+        build_bundle(folder, card=card)
     else:  # pragma: no cover - a typo in the parametrisation
         raise AssertionError(case)
     return folder
@@ -329,6 +338,14 @@ _FAILURES = [
     ("card_missing_outputs", "outputs is missing"),
     ("card_missing_tokenizer", "card tokenizer is missing"),
     ("width_disagrees", "head 'rule' has width 17 in the graph but 16"),
+    (
+        "card_text_format_2",
+        "text_format_version is '2', but the server builds dish text in format '1'",
+    ),
+    (
+        "card_missing_text_format",
+        "text_format_version is None, but the server builds dish text in format '1'",
+    ),
 ]
 
 
@@ -341,6 +358,41 @@ def test_every_load_failure_is_not_configured_with_a_reason(
     assert state.status == "notConfigured"
     assert reason in state.reason
     assert "\n" not in state.reason and state.reason
+
+
+def test_the_example_card_is_in_the_servers_text_format_and_loads(
+    bundle: Path,
+) -> None:
+    assert example_card()["text_format_version"] == TEXT_FORMAT_VERSION
+    state = open_bundle(bundle, batch_size=8, threads=1)
+    assert isinstance(state, ModelReady)
+
+
+@pytest.mark.parametrize("value", [1, "", " 1", None])
+def test_a_text_format_that_is_not_the_string_is_refused(
+    tmp_path: Path, value: object
+) -> None:
+    card = copy.deepcopy(example_card())
+    card["text_format_version"] = value
+    with pytest.raises(BundleError, match=f"text_format_version is {value!r}"):
+        load_bundle(build_bundle(tmp_path / "b", card=card), batch_size=8, threads=1)
+
+
+@pytest.mark.parametrize("case", ["card_text_format_2", "card_missing_text_format"])
+def test_a_bundle_of_another_text_format_leaves_the_model_unconfigured(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, case: str
+) -> None:
+    app = create_app(settings=_settings(MODEL_BUNDLE_PATH=str(_broken(tmp_path, case))))
+    with caplog.at_level(logging.WARNING, logger="ketoclub.model"):
+        with TestClient(app) as client:
+            health = client.get("/v1/health").json()
+    assert health["model_configured"] is False
+    assert health["model_version"] is None
+    lines = [r.getMessage() for r in caplog.records if r.name == "ketoclub.model"]
+    assert len(lines) == 1
+    found = "'2'" if case == "card_text_format_2" else "None"
+    assert f"text_format_version is {found}" in lines[0]
+    assert f"format {TEXT_FORMAT_VERSION!r}" in lines[0]
 
 
 def test_a_width_the_declared_shapes_miss_is_caught_by_the_probe(

@@ -82,6 +82,7 @@ from app.keto.models import (
     to_json,
 )
 from app.model.compose import KETON_MODEL, compose_menu
+from app.model.copy_fingerprint import copy_fingerprint
 from app.model.decision import Decision, decide
 from app.model.dish_input import KetonDishInput
 from app.model.dish_text import dish_text
@@ -114,13 +115,17 @@ def keton_reads(source: str, settings: Settings) -> bool:
 
 
 def cache_model(version: str) -> str:
-    """The analysis cache key's ``model`` for a Keton bundle: ``keton-0.4``.
+    """The analysis cache key's ``model`` for a Keton bundle:
+    ``keton-0.4+<copy fingerprint>``.
 
     It stands where ``GEMINI_MODEL`` stands in an LLM key, so the two never
-    share a row, and it names the bundle version, so a new bundle misses
-    every row the old one wrote.
+    share a row. It names the bundle version, so a new bundle misses every
+    row the old one wrote, and the fingerprint of the copy the analysis is
+    written with (``vocabulary.json`` and ``word_bank.json``,
+    :func:`app.model.copy_fingerprint.copy_fingerprint`, #551), so a wording
+    change misses them too. The engine stamp still names the version only.
     """
-    return f"{KETON_MODEL}-{version}"
+    return f"{KETON_MODEL}-{version}+{copy_fingerprint()}"
 
 
 async def classify_with_keton(

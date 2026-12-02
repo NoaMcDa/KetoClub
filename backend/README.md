@@ -475,9 +475,10 @@ below. `backend_plan.md` §3.3 is the contract; in short:
   fingerprint, which a crafted menu can be made to match).
   A hit is free; only an `llm` or Keton analysis is written. A hit whose
   dish ids do not match the menu's (the same dishes under other ids) is a
-  miss. A Keton row's `model` is `keton-<bundle version>` in place of
-  `GEMINI_MODEL`, so Keton and Gemini never share a row and a new bundle
-  version misses the old one's rows.
+  miss. A Keton row's `model` is `keton-<bundle version>+<copy
+  fingerprint>` in place of `GEMINI_MODEL`, so Keton and Gemini never share
+  a row, and a new bundle version or a change to Keton's copy (#551, "The
+  Keton runtime" below) misses the old rows.
 - **Keton** (#527, `CLASSIFIER_ENGINE=keton` with a bundle loaded): the
   order is the analysis cache, Keton, then the rule engine; no Gemini call,
   fallback or key. Only a source listed in `KETON_SOURCES` (#536; `wolt`
@@ -728,7 +729,8 @@ setting to pick one), `tokenizer.json` and `model_card.json`. In the
 lifespan, `open_bundle` loads it once and puts the result on
 `app.state.keton`: `ModelReady(runtime)`, or `ModelNotConfigured(reason)`,
 whose `status` is `notConfigured`. A missing folder or member, an unreadable
-graph, tokenizer or card, a card with a missing or unservable key, or a head
+graph, tokenizer or card, a card with a missing or unservable key (a
+`text_format_version` other than the server's included, below), or a head
 whose graph width differs from its label list in the card all leave the app
 running with one `ketoclub.model` warning line. With the setting unset the
 runtime module is never imported, nor are numpy, `onnxruntime` or
@@ -740,10 +742,37 @@ imported.
 The card is read by two checkers: `decision.read_card` (#517) checks the
 heads, their order, activations, label lists and the decision's numbers and
 returns the `CardSettings` that `decide` takes; the runtime checks only what
-it needs on top (`inputs`, `max_length`, `precision`, the tokenizer's file,
-`pad_token_id` and sides, `onnx.file`). Each head's width is taken from
-`CardSettings.head_labels`, checked against the graph's declared output
-shape, and again on a one-text probe run at load.
+it needs on top (`inputs`, `max_length`, `precision`, `text_format_version`,
+the tokenizer's file, `pad_token_id` and sides, `onnx.file`). Each head's
+width is taken from `CardSettings.head_labels`, checked against the graph's
+declared output shape, and again on a one-text probe run at load.
+
+**The text format (#551).** The card's `text_format_version` names the dish
+text the model was trained on; `TEXT_FORMAT_VERSION` in
+`app/model/dish_text.py` names the text the server builds (`"1"`). The
+runtime refuses a card whose field is missing, not a string, or different,
+so a bundle trained on another text never serves: it would otherwise load,
+pass the pin and read every dish wrongly. The refusal is an ordinary load
+failure: `/v1/health` reports `model_configured: false`, the warning names
+both values (`keton bundle not loaded: card text_format_version is '2', but
+the server builds dish text in format '1'`), and with `CLASSIFIER_ENGINE=keton`
+every text menu is the rule engine stamped `notConfigured`, never Gemini.
+Gate row 6 of `docs/MODEL_RELEASE.md` still checks it by hand, before
+release.
+
+**The copy fingerprint (#551).** Keton writes no text: a Keton analysis's
+reasons, waiter lines, kitchen questions, named keto option and named word
+come from `app/keto/vocabulary.json` (its `keton` section, and the rule
+vocabulary for each dish whose input did not validate) and
+`app/model/word_bank.json`. `app/model/copy_fingerprint.py` hashes the two
+files' bytes once, at import (the first 12 hex characters of a sha256 over
+the vocabulary followed by the bank), and `cache_model` puts the result in
+the analysis cache key, `keton-<version>+<fingerprint>`. A wording change or
+a bigger word bank therefore misses every cached Keton analysis after the
+next restart, instead of serving the old text for up to 7 days. The engine
+stamp, `SCHEMA_VERSION` and every wire field are unchanged, and
+`stored_menus` rows keep their text until a new analysis replaces them
+(`docs/MODEL_RELEASE.md` §5).
 
 `runtime.infer(texts)` takes dish texts (from `dish_text`, #521) and returns
 `{head: (n, width) float32 array}` in input order, the mapping
