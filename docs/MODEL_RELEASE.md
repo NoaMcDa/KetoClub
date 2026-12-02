@@ -3,8 +3,8 @@
 Once the backend serves Keton, a new bundle changes verdicts for every user
 of that backend at once, with no app release. This runbook says how a bundle
 is named, what its model card must hold, the gate a candidate must pass, how
-it is published and pinned, how to go back, and who approves. App builds and
-the Gemini smoke test are in `docs/RELEASE.md`.
+it is published and pinned, how to go back, and who approves. App builds are
+in `docs/RELEASE.md`.
 
 **Nothing here has been run end to end.** No bundle has been released, none
 has been uploaded, and there is no hosted backend (#109, `docs/RELEASE.md`
@@ -225,16 +225,18 @@ steps 3 to 6 are **not yet exercised**.
 
 ## 5. Rollback
 
-In this order.
+**Rollback is one setting: `off`.** Since Gemini was removed (#557) no
+language model stands behind the kill switch, so nothing else needs to be
+set, unset or checked: `off` is always the rule engine. Steps 2 and 3 only
+bring the previous bundle back afterwards.
 
 1. **The kill switch (#536).** Set `CLASSIFIER_ENGINE=off` in
    `backend/.env` and restart. No bundle is loaded, `/v1/health` reports
-   `"model_configured":false,"model_version":null`, and the server answers
-   exactly as it did before Keton. This runbook assumes a server with no
-   `GEMINI_API_KEY` (no paid model call without the owner's approval), so
-   that answer is the rule engine. This step needs no download and is the
-   first thing to do whenever a released bundle is in doubt. **Not yet
-   exercised** on a served bundle.
+   `"model_configured":false,"model_version":null`, and every text menu is
+   answered by the rule engine stamped `notConfigured`, with no cache read
+   and no bucket spent. This step needs no download and is the first thing
+   to do whenever a released bundle is in doubt. **Not yet exercised** on a
+   served bundle.
 2. **Point the pin back at the previous bundle.** Set
    `MODEL_BUNDLE_VERSION` and `MODEL_BUNDLE_SHA256` to the previous card's
    version and checksum (recorded on its release issue), and
@@ -257,9 +259,9 @@ In this order.
      wrote is never served under another version or with the kill switch
      on. It stays in the table until it expires and is replaced.
    - **The shared menu store.** `stored_menus.analysis_json` (`StoredMenu`,
-     `backend/app/models.py`) is replaced only when a new Keton or language
-     model analysis arrives for that venue; a rules answer, which is what
-     the kill switch gives, never replaces it. So rows the bad bundle wrote
+     `backend/app/models.py`) is replaced only when a new Keton analysis
+     arrives for that venue; a rules answer, which is what the kill switch
+     gives, never replaces it. So rows the bad bundle wrote
      stay. No `/v1/admin` route removes them. The statement that lists them
      (SQLite, the default `DATABASE_URL` `sqlite:///./ketoclub.db`, run from
      `backend/`):
