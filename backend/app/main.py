@@ -166,7 +166,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         # Keton's prediction log (#535): MongoDB when MONGODB_URI is set and
         # Keton is on, else a null log. Building it opens and imports nothing;
         # the client is opened on the log's own thread at the first write.
-        app.state.prediction_log = prediction_log_for(resolved_settings)
+        # It counts its writes in the app's counters (#553), the ones
+        # ClassifyContext.metrics carries.
+        app.state.prediction_log = prediction_log_for(
+            resolved_settings, app.state.metrics
+        )
         purge_expired(engine, resolved_settings, datetime.now(UTC))
         purger = asyncio.create_task(_purge_periodically(engine, resolved_settings))
         try:

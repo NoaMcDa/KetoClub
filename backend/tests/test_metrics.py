@@ -28,6 +28,7 @@ from app.services.metrics import (
     DISH_ENGINES,
     FALLBACK_CAUSES,
     LATENCY_BUCKETS,
+    PREDICTION_LOG_OUTCOMES,
     RULES_REASONS,
     SOURCES,
     VERDICTS,
@@ -47,6 +48,16 @@ from tests.test_classify_keton import (
 _OPTIONS = AnalysisOptionsSnapshot(net_carb_limit_grams=6, dietary_constraints=[])
 _NOW = datetime(2026, 12, 1, 12, 0, 0, tzinfo=UTC)
 _BUCKETS = ("0.25", "0.5", "1", "2.5", "5", "10", "30", "+Inf")
+_LOG_ZERO = {
+    "configured": False,
+    "written_records": 0,
+    "written_batches": 0,
+    "dropped_batches": 0,
+    "failed_batches": 0,
+    "skipped_source_batches": 0,
+    "index_failed": 0,
+    "last_written_at": None,
+}
 
 
 @pytest.fixture
@@ -79,7 +90,7 @@ def _keys(value: Any, prefix: str = "") -> set[str]:
 def _zero(value: Any) -> bool:
     if isinstance(value, dict):
         return all(_zero(item) for item in value.values())
-    return value == 0 or isinstance(value, str)
+    return value == 0 or value is None or isinstance(value, str)
 
 
 # --- the label sets ---------------------------------------------------------
@@ -100,6 +111,10 @@ def test_every_label_set_is_closed_and_named() -> None:
         "invalid_analysis",
     )
     assert LATENCY_BUCKETS == (0.25, 0.5, 1.0, 2.5, 5.0, 10.0, 30.0)
+
+
+def test_the_prediction_log_outcomes_are_closed_and_named() -> None:
+    assert PREDICTION_LOG_OUTCOMES == ("written", "dropped", "failed", "skipped_source")
 
 
 def test_the_rules_reasons_are_classifys() -> None:
@@ -132,7 +147,9 @@ def test_a_new_snapshot_holds_every_key_at_zero() -> None:
         "unclassified",
         "rules_reasons",
         "keton",
+        "prediction_log",
     }
+    assert snapshot["prediction_log"] == _LOG_ZERO
     assert snapshot["menus"] == {a: dict.fromkeys(SOURCES, 0) for a in ANSWERS}
     assert snapshot["dishes"] == {e: dict.fromkeys(VERDICTS, 0) for e in DISH_ENGINES}
     assert snapshot["unclassified"] == 0
@@ -164,6 +181,7 @@ def test_the_key_set_is_fixed_whatever_the_labels_carry() -> None:
         counters.count_dish("keton", text)
         counters.count_rules_reason(text)
         counters.count_keton_fallback(text)
+        counters.count_log_batch(text, records=3)
 
     after = counters.snapshot()
     assert _keys(after) == before
@@ -258,6 +276,43 @@ def test_the_histogram_sums_its_observations() -> None:
     assert histogram["count"] == 3
     assert histogram["sum"] == pytest.approx(4.4)
     assert sum(histogram["buckets"].values()) == 3
+
+
+# --- the prediction log's counter (#553) ------------------------------------
+
+
+def test_the_prediction_log_block_counts_each_outcome() -> None:
+    counters = Metrics()
+    first = datetime(2026, 12, 2, 9, 0, tzinfo=UTC)
+    # Another zone: the snapshot reads it back in UTC.
+    later = datetime.fromisoformat("2026-12-02T11:30:00+02:00")
+    counters.mark_log_configured()
+    counters.count_log_batch("written", records=3, at=first)
+    counters.count_log_batch("written", records=2, at=later)
+    counters.count_log_batch("written", records=-4)  # no time, no negative
+    counters.count_log_batch("dropped", records=9)  # records only when written
+    counters.count_log_batch("failed")
+    counters.count_log_batch("failed")
+    counters.count_log_batch("skipped_source")
+    counters.count_log_index_failed()
+
+    assert counters.snapshot()["prediction_log"] == {
+        "configured": True,
+        "written_records": 5,
+        "written_batches": 3,
+        "dropped_batches": 1,
+        "failed_batches": 2,
+        "skipped_source_batches": 1,
+        "index_failed": 1,
+        "last_written_at": "2026-12-02T09:30:00+00:00",
+    }
+
+
+def test_the_prediction_log_block_is_a_copy() -> None:
+    counters = Metrics()
+    counters.snapshot()["prediction_log"]["written_batches"] = 99
+
+    assert counters.snapshot()["prediction_log"] == _LOG_ZERO
 
 
 # --- counting in classify ---------------------------------------------------

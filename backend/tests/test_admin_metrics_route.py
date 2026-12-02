@@ -1,11 +1,13 @@
-"""Tests for ``GET /v1/admin/metrics`` (#539).
+"""Tests for ``GET /v1/admin/metrics`` (#539, #553).
 
 Keton runs over the fake runtime of ``test_classify_keton``, put in
 ``app.state.keton`` once the app has started; Gemini and Wolt are respx
-routes. Nothing leaves the sandbox.
+routes; the prediction log writes to the fake store of
+``test_prediction_log``. Nothing leaves the sandbox.
 """
 
 import json
+import logging
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any, cast
@@ -17,6 +19,7 @@ from fastapi.testclient import TestClient
 
 from app.config import Settings
 from app.model.runtime_state import NO_BUNDLE, ModelReady
+from app.services import prediction_log
 from app.services.metrics import FALLBACK_CAUSES
 from tests.analysis_support import (
     GEMINI_URL,
@@ -30,8 +33,10 @@ from tests.analysis_support import (
     settings,
 )
 from tests.test_classify_keton import FakeRuntime
+from tests.test_prediction_log import FakeStore, _wait_for
 
 _TOKEN = "an-operator-token-only-the-operator-knows"
+_URI = "mongodb://keton-user:s3cret-password@mongo.example.invalid:27017/?tls=true"
 _AUTH = {"Authorization": f"Bearer {_TOKEN}"}
 _OPTIONS = {"netCarbLimitGrams": 6, "dietaryConstraints": []}
 _DISHES = ("Steak with fries", "Pasta carbonara")
@@ -152,6 +157,18 @@ def test_the_right_token_is_200_with_the_snapshot() -> None:
         "unclassified",
         "rules_reasons",
         "keton",
+        "prediction_log",
+    }
+    # No MONGODB_URI: the null log, which reports itself not configured.
+    assert body["metrics"]["prediction_log"] == {
+        "configured": False,
+        "written_records": 0,
+        "written_batches": 0,
+        "dropped_batches": 0,
+        "failed_batches": 0,
+        "skipped_source_batches": 0,
+        "index_failed": 0,
+        "last_written_at": None,
     }
 
 
@@ -253,6 +270,50 @@ def test_with_keton_off_a_gemini_answer_is_counted_as_llm(
     assert m["keton"]["dishes"] == 0
     assert m["keton"]["inference_seconds"]["count"] == 0
     assert m["keton"]["fallbacks"] == dict.fromkeys(FALLBACK_CAUSES, 0)
+    _assert_nothing_personal(body)
+
+
+def test_the_prediction_log_block_counts_its_writes_and_names_no_uri(
+    upstream: respx.MockRouter,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    upstream.route(host="generativelanguage.googleapis.com").respond(500)
+    store = FakeStore()
+    monkeypatch.setattr(
+        prediction_log, "mongo_store_opener", lambda _settings: lambda: store
+    )
+    app_settings = _keton_app(
+        MONGODB_URI=_URI,
+        KETON_SOURCES="wolt,scan",
+        PREDICTION_LOG_SKIP_SOURCES="scan",
+    )
+    # Other dishes: the cache key names the dishes, not the source.
+    pasted = _menu("scan")
+    pasted["categories"][0]["dishes"] = [
+        {"id": "p1", "name": "Grilled fish", "price": 50, "options": []}
+    ]
+    with caplog.at_level(logging.DEBUG):
+        with client(app_settings) as test_client:
+            _fake_keton(test_client, FakeRuntime())
+            _classify(test_client, _menu())  # written: two records
+            _classify(test_client, pasted)  # skipped for its source
+            sink = test_client.app.state.prediction_log  # type: ignore[attr-defined]
+            _wait_for(lambda: sink.pending == 0)
+            body = _metrics(test_client)
+
+    block = body["metrics"]["prediction_log"]
+    assert block["configured"] is True
+    assert (block["written_batches"], block["written_records"]) == (1, 2)
+    assert block["skipped_source_batches"] == 1
+    assert block["dropped_batches"] == block["failed_batches"] == 0
+    assert block["index_failed"] == 0
+    assert block["last_written_at"].endswith("+00:00")
+    assert len(store.docs) == 2
+    text = json.dumps(body)
+    for secret in (_URI, "s3cret", "mongo.example", INSTALL_ID, INSTALL_ID[:8]):
+        assert secret not in text
+        assert secret not in caplog.text
     _assert_nothing_personal(body)
 
 

@@ -1,5 +1,5 @@
 """Tests for Keton's prediction log (#535): the record, the writer, its
-wiring into ``classify`` and the app.
+wiring into ``classify`` and the app, and its counters (#553).
 
 No MongoDB server is used or reachable: the writer runs over
 :class:`FakeStore`, a hand-written stand-in that applies the writer's upserts
@@ -18,7 +18,7 @@ import threading
 import time
 import types
 from collections.abc import Callable, Iterator, Sequence
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any, cast
 
@@ -35,6 +35,7 @@ from app.model.runtime_state import ModelReady
 from app.models import Base
 from app.services import classify, gemini, prediction_log
 from app.services.classify import Classified, ClassifyContext
+from app.services.metrics import Metrics
 from app.services.prediction_log import (
     INDEX_NAME,
     NULL_PREDICTION_LOG,
@@ -168,6 +169,7 @@ def _context(
     runtime: FakeRuntime | None = None,
     settings: Settings | None = None,
     keton_limiter: RateLimiter | None = None,
+    metrics: Metrics | None = None,
 ) -> ClassifyContext:
     engine = build_engine(Settings(DATABASE_URL="sqlite:///:memory:"))
     Base.metadata.create_all(engine)
@@ -182,6 +184,7 @@ def _context(
         keton_limiter=roomy if keton_limiter is None else keton_limiter,
         keton_slots=asyncio.Semaphore(1),
         prediction_log=sink,
+        metrics=Metrics() if metrics is None else metrics,
     )
 
 
@@ -735,6 +738,250 @@ def _record(key: str) -> dict[str, Any]:
     return {"_id": key, "verdict": "orderAsIs"}
 
 
+# --- the counters (#553) ----------------------------------------------------
+
+
+def _block(metrics: Metrics) -> dict[str, Any]:
+    block: dict[str, Any] = metrics.snapshot()["prediction_log"]
+    return block
+
+
+def _written(log: PredictionLog, *batches: Sequence[dict[str, Any]]) -> None:
+    """Hand each batch to ``log`` in turn on one loop, each write settled
+    before the next."""
+
+    async def run() -> None:
+        for batch in batches:
+            log.record(batch)
+            await _settled(log)
+
+    asyncio.run(run())
+
+
+def test_a_write_counts_its_records_its_batch_and_its_time() -> None:
+    metrics = Metrics()
+    log = _log(FakeStore(), metrics=metrics)
+    before = datetime.now(UTC)
+
+    _written(log, [_record("a"), _record("b")], [_record("c")])
+
+    block = _block(metrics)
+    assert block["configured"] is True
+    assert (block["written_batches"], block["written_records"]) == (2, 3)
+    assert block["failed_batches"] == block["dropped_batches"] == 0
+    last = datetime.fromisoformat(block["last_written_at"])
+    assert last.utcoffset() == timedelta(0)
+    assert before <= last <= datetime.now(UTC)
+
+
+def test_a_raising_store_counts_a_failed_batch() -> None:
+    metrics = Metrics()
+    failing = FakeStore(fail=ConnectionError(f"cannot reach {_URI}"))
+
+    _written(_log(failing, metrics=metrics), [_record("a"), _record("b")])
+
+    block = _block(metrics)
+    assert block["failed_batches"] == 1
+    assert (block["written_batches"], block["written_records"]) == (0, 0)
+    assert block["last_written_at"] is None
+    assert "s3cret" not in json.dumps(block)
+
+
+def test_a_failed_open_counts_failed_then_the_retry_counts_written() -> None:
+    metrics = Metrics()
+    store = FakeStore()
+    opens: list[int] = []
+
+    def flaky() -> FakeStore:
+        opens.append(1)
+        if len(opens) == 1:
+            raise ValueError(f"bad uri {_URI}")
+        return store
+
+    _written(PredictionLog(flaky, metrics=metrics), [_record("a")], [_record("b")])
+
+    block = _block(metrics)
+    assert (block["failed_batches"], block["written_batches"]) == (1, 1)
+    assert block["written_records"] == 1
+
+
+def test_a_full_queue_counts_dropped_batches() -> None:
+    gate = threading.Event()
+    metrics = Metrics()
+    log = _log(FakeStore(block=gate), metrics=metrics, max_pending=1)
+
+    async def run() -> None:
+        for key in "abc":
+            log.record([_record(key)])
+        gate.set()
+        await _settled(log)
+
+    try:
+        asyncio.run(run())
+    finally:
+        gate.set()
+
+    block = _block(metrics)
+    assert block["dropped_batches"] == 2 == log.dropped
+    assert (block["written_batches"], block["written_records"]) == (1, 1)
+
+
+@pytest.mark.parametrize("write_fails", [False, True])
+def test_an_index_failure_is_counted_once(write_fails: bool) -> None:
+    metrics = Metrics()
+    store = FakeStore(
+        index_error=PermissionError("not allowed"),
+        fail=ConnectionError("down") if write_fails else None,
+    )
+
+    _written(_log(store, metrics=metrics), [_record("a")], [_record("b")])
+
+    block = _block(metrics)
+    assert block["index_failed"] == 1
+    outcome = "failed_batches" if write_fails else "written_batches"
+    assert block[outcome] == 2
+
+
+class _ThreadNoting(Metrics):
+    """``Metrics`` that notes the thread of every count the writer makes."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.threads: list[int] = []
+
+    def count_log_batch(
+        self, outcome: str, *, records: int = 0, at: datetime | None = None
+    ) -> None:
+        self.threads.append(threading.get_ident())
+        super().count_log_batch(outcome, records=records, at=at)
+
+    def count_log_index_failed(self) -> None:
+        self.threads.append(threading.get_ident())
+        super().count_log_index_failed()
+
+
+def test_every_count_is_made_on_the_event_loop() -> None:
+    metrics = _ThreadNoting()
+    gate = threading.Event()
+    store = FakeStore(index_error=PermissionError("no"), block=gate)
+    log = _log(store, metrics=metrics, max_pending=1)
+
+    async def run() -> int:
+        log.record([_record("a")])  # written, after an index failure
+        log.record([_record("b")])  # dropped: one is waiting
+        gate.set()
+        await _settled(log)
+        store.fail = ConnectionError("down")
+        log.record([_record("c")])  # failed
+        await _settled(log)
+        return threading.get_ident()
+
+    try:
+        loop_thread = asyncio.run(run())
+    finally:
+        gate.set()
+
+    assert len(metrics.threads) == 4
+    assert set(metrics.threads) == {loop_thread}
+    block = _block(metrics)
+    counted = ("written_batches", "dropped_batches", "failed_batches", "index_failed")
+    assert [block[name] for name in counted] == [1, 1, 1, 1]
+
+
+def test_a_write_cancelled_at_shutdown_is_not_counted() -> None:
+    gate = threading.Event()
+    metrics = Metrics()
+    store = FakeStore(block=gate)
+    log = _log(store, metrics=metrics)
+
+    async def run() -> None:
+        log.record([_record("a")])  # starts, and hangs
+        log.record([_record("b")])  # waits behind it
+        assert store.entered.wait(5)
+        await log.aclose()  # cancels "b"; "a" cannot be interrupted
+        gate.set()
+        await _settled(log)
+
+    try:
+        asyncio.run(run())
+    finally:
+        gate.set()
+
+    block = _block(metrics)
+    assert list(store.docs) == ["a"]
+    assert (block["written_batches"], block["written_records"]) == (1, 1)
+    assert block["failed_batches"] == block["dropped_batches"] == 0
+
+
+def test_a_batch_that_cannot_be_queued_counts_as_failed() -> None:
+    metrics = Metrics()
+    log = _log(FakeStore(), metrics=metrics)
+
+    log.record([_record("a")])  # no running loop: RuntimeError inside
+
+    assert _block(metrics)["failed_batches"] == 1
+
+
+def test_a_skipped_source_counts_a_skipped_batch(
+    gemini_calls: GeminiRecorder,
+) -> None:
+    metrics = Metrics()
+    settings = _settings(PREDICTION_LOG_SKIP_SOURCES="scan")
+    context = _context(
+        _log(FakeStore(), metrics=metrics), settings=settings, metrics=metrics
+    )
+
+    _classify(context, _menu("scan"), _menu("wolt", dishes=(("d5", "Fish"),)))
+
+    block = _block(metrics)
+    assert block["skipped_source_batches"] == 1
+    assert (block["written_batches"], block["written_records"]) == (1, 1)
+
+
+def test_a_record_that_cannot_be_built_counts_a_failed_batch(
+    gemini_calls: GeminiRecorder, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def broken(**kwargs: Any) -> dict[str, Any]:
+        raise KeyError("Steak")
+
+    monkeypatch.setattr("app.services.keton_classify.prediction_record", broken)
+    metrics = Metrics()
+    store = FakeStore()
+
+    _classify(_context(_log(store, metrics=metrics), metrics=metrics), _menu())
+
+    block = _block(metrics)
+    assert block["failed_batches"] == 1
+    assert block["written_batches"] == 0 and store.writes == 0
+
+
+def test_with_the_log_off_nothing_is_counted(gemini_calls: GeminiRecorder) -> None:
+    metrics = Metrics()
+    settings = _settings(PREDICTION_LOG_SKIP_SOURCES="scan")
+    context = _context(NULL_PREDICTION_LOG, settings=settings, metrics=metrics)
+
+    _classify(context, _menu("scan"), _menu())
+
+    assert _block(metrics) == Metrics().snapshot()["prediction_log"]
+    assert _block(metrics)["configured"] is False
+
+
+def test_only_a_real_log_marks_the_counters_configured() -> None:
+    for settings in (
+        _settings(),  # no URI
+        _settings(MONGODB_URI=_URI, CLASSIFIER_ENGINE="off"),  # the kill switch
+    ):
+        metrics = Metrics()
+        assert prediction_log_for(settings, metrics) is NULL_PREDICTION_LOG
+        assert _block(metrics)["configured"] is False
+    metrics = Metrics()
+    on = prediction_log_for(_settings(MONGODB_URI=_URI), metrics)
+    assert isinstance(on, PredictionLog)
+    assert _block(metrics)["configured"] is True
+    assert "s3cret" not in json.dumps(metrics.snapshot())
+    asyncio.run(on.aclose())
+
+
 # --- the pymongo adapter, over a fake pymongo module ------------------------
 
 
@@ -883,8 +1130,8 @@ def _with_store(
     def opener(settings: Settings) -> Callable[[], FakeStore]:
         return _opener(store)
 
-    def tracked(settings: Settings) -> PredictionSink:
-        sink = real(settings)
+    def tracked(settings: Settings, metrics: Metrics | None = None) -> PredictionSink:
+        sink = real(settings, metrics)
         if isinstance(sink, PredictionLog):
             built.append(sink)
         return sink

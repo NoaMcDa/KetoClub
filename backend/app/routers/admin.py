@@ -21,7 +21,9 @@ headers, so the token is never logged.
 
 The body holds the counters (``app.services.metrics``), which carry only
 names from closed sets and numbers: no install id, venue, dish or
-fingerprint. ``started_at`` says since when they count: they are in process
+fingerprint. Their ``prediction_log`` block (#553) says whether Keton's
+prediction log is configured and what became of its writes, never the
+URI. ``started_at`` says since when they count: they are in process
 memory and reset on every restart. ``bundle_version`` is the loaded Keton
 bundle's card version, or ``null`` with none (the same rule as
 ``/v1/health``). The reply is ``Cache-Control: no-store``.

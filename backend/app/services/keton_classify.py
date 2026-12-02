@@ -50,7 +50,9 @@ falls back to Gemini or reads the Gemini key. The steps, in order:
    (:func:`app.services.prediction_log.prediction_record`), unless its
    source is in ``PREDICTION_LOG_SKIP_SOURCES``. The hand-over returns at
    once and never raises. A cache hit and every rules answer log nothing:
-   no new prediction was made.
+   no new prediction was made. A batch skipped for its source, or whose
+   records could not be built, is counted in ``ClassifyContext.metrics``
+   (#553); the writer counts the rest.
 
 The request's options are recorded on the analysis (so the cache key and the
 client's options check keep working) but change no Keton verdict: the
@@ -288,15 +290,17 @@ def _log_predictions(
 ) -> None:
     """Hand one record per decided dish to the prediction log (#535).
 
-    Builds nothing when the log is off or ``source`` is skipped. Never
-    raises: a record that cannot be built is one ``outcome=failed`` line
-    and the answer goes out unchanged.
+    Builds nothing when the log is off or ``source`` is skipped; a skipped
+    batch is counted (#553). Never raises: a record that cannot be built is
+    one ``outcome=failed`` line, a failed batch in the counters, and the
+    answer goes out unchanged.
     """
     sink = context.prediction_log
     try:
         if not sink.enabled:
             return
         if source in context.settings.prediction_log_skip_sources:
+            context.metrics.count_log_batch("skipped_source")
             return
         created_at = now.astimezone(UTC)
         records: list[dict[str, Any]] = [
@@ -314,6 +318,7 @@ def _log_predictions(
         ]
         sink.record(records)
     except Exception as error:  # noqa: BLE001 - the answer must go out regardless
+        context.metrics.count_log_batch("failed")
         logging.getLogger("ketoclub.prediction_log").warning(
             "prediction_log outcome=failed error=%s", type(error).__name__
         )
