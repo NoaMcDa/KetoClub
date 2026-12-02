@@ -1006,6 +1006,19 @@ bundle and fails only when the median exceeds three times the recorded
 5.94 s. `psutil` (dev group) reads the memory; `resource` has no peak on
 Windows.
 
+**A phone-like run (#508).** `measure --cores N` pins the process to N
+physical cores first (one logical CPU per core) and `--per-dish` also times
+each dish of the 150-dish menu alone; `table --pin --per-dish` passes both
+to every configuration. Each result also carries `memory_after_load`, so the
+load's own peak (the tokenizer's JSON parse) is told apart from the menus'.
+The desktop simulation of uint8 and fp32 Keton on a phone, the ORT-format
+conversion and the estimates are in `docs/KETON_ON_PHONE.md`:
+
+```bash
+uv run python tools/model_bench.py measure --bundle bundle/keton-0.4 \
+    --threads 4 --batch-size 1 --max-length 1024 --cores 4 --per-dish
+```
+
 ## Keton's prediction log (#535)
 
 Every dish Keton decides on a fresh answer is saved to MongoDB, so Keton's
