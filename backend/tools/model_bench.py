@@ -400,7 +400,10 @@ def measure(
 
     menus = bench_menus(fixture, extra)
     started = time.perf_counter()
-    loaded = load_bundle(bundle, batch_size=batch_size, threads=threads)
+    # The int8 graph of #508 is timed too; its card says so.
+    loaded = load_bundle(
+        bundle, batch_size=batch_size, threads=threads, precisions=("fp32", "int8")
+    )
     load_s = time.perf_counter() - started
     after_load = memory_now()
     runtime = (
