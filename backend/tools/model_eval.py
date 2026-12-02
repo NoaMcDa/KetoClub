@@ -70,6 +70,18 @@ required one fails, 2 on a usage error):
 
 The table starts with the bundle's version and the sha256 of its graph and
 tokenizer.
+
+**Ablation** (``--ablate``, #504). ``options`` empties every row's options
+line before inference, ``options-description`` its options and description
+lines, as the text builder writes an empty field (the label and one space).
+This asks how Keton does on a dish with less text, as a 10bis or website
+dish often is. The saved logits, the raw menus and the reference numbers all
+belong to the full text, so checks 1, 2, 3 and 8 are skipped and
+``--outputs`` is not needed; checks 4 to 7 run on the ablated text::
+
+    uv run python tools/model_eval.py --bundle bundle/keton-0.4 \\
+        --data ../ml/tags/train_data.jsonl --split dev \\
+        --ml-tags ../ml/tags --ablate options
 """
 
 import argparse
@@ -236,6 +248,34 @@ def split_text(text: str) -> tuple[str, str, str, str] | None:
             return None
         values.append(line[len(prefix) :])
     return values[0], values[1], values[2], values[3]
+
+
+ABLATIONS: Final[dict[str, tuple[str, ...]]] = {
+    "none": (),
+    "options": ("options",),
+    "options-description": ("description", "options"),
+}
+"""``--ablate`` choices: the fields each one empties."""
+
+
+def ablate_text(text: str, fields: Iterable[str]) -> str:
+    """``text`` with the named fields of :data:`FIELDS` emptied, each kept as
+    its label and one space (as ``dish_text`` writes an empty field).
+
+    Raises :class:`ValueError` for a text that is not four labelled lines or
+    a field name that is not one of :data:`FIELDS`.
+    """
+    drop = set(fields)
+    unknown = drop - set(FIELDS)
+    if unknown:
+        raise ValueError(f"unknown fields {sorted(unknown)}")
+    values = split_text(text)
+    if values is None:
+        raise ValueError("the text is not four labelled lines")
+    return "\n".join(
+        prefix + ("" if name in drop else value)
+        for prefix, name, value in zip(_PREFIXES, FIELDS, values, strict=True)
+    )
 
 
 def _bare(text: str) -> str:
@@ -797,7 +837,15 @@ def _arguments(argv: Sequence[str] | None) -> argparse.Namespace:
     p.add_argument("--data", type=Path, required=True, help="train_data.jsonl")
     p.add_argument("--split", choices=SPLITS, required=True)
     p.add_argument(
-        "--outputs", type=Path, required=True, help="the run's saved logits (npz)"
+        "--outputs",
+        type=Path,
+        help="the run's saved logits (npz); required unless --ablate",
+    )
+    p.add_argument(
+        "--ablate",
+        choices=tuple(ABLATIONS),
+        default="none",
+        help="empty these fields of every text first (skips checks 1-3 and 8)",
     )
     p.add_argument(
         "--outputs-rows",
@@ -836,8 +884,12 @@ def main(argv: Sequence[str] | None = None, out: TextIO = sys.stdout) -> int:
     if (a.expect is None) != (a.expect_key is None):
         say("--expect and --expect-key go together")
         return 2
+    ablated = a.ablate != "none"
+    if not ablated and a.outputs is None:
+        say("--outputs is required unless --ablate")
+        return 2
     failures: list[str] = []
-    result: dict[str, Any] = {"split": a.split}
+    result: dict[str, Any] = {"split": a.split, "ablate": a.ablate}
 
     card = json.loads((a.bundle / "model_card.json").read_text(encoding="utf-8"))
     onnx_sha = sha256_of(a.bundle / "model.onnx")
@@ -876,10 +928,16 @@ def main(argv: Sequence[str] | None = None, out: TextIO = sys.stdout) -> int:
     ]
     say(f"split {a.split}: {len(rows)} rows")
     result["rows"] = len(rows)
+    if ablated:
+        texts = [ablate_text(t, ABLATIONS[a.ablate]) for t in texts]
+        say(
+            f"ablation {a.ablate}: emptied {', '.join(ABLATIONS[a.ablate])}; "
+            "checks 1, 2, 3 and 8 compare with the full text and are skipped"
+        )
 
     # 1. text
     built: list[ServedText] = []
-    if a.menus is not None:
+    if a.menus is not None and not ablated:
         menus_dir: Path = a.menus
 
         cache: dict[str, object | None] = {}
@@ -941,64 +999,72 @@ def main(argv: Sequence[str] | None = None, out: TextIO = sys.stdout) -> int:
     settings = runtime.card_settings
     say(f"2. logits ({len(texts)} texts through the runtime)")
     served = {h: np.asarray(x, np.float64) for h, x in runtime.infer(texts).items()}
-    with np.load(a.outputs) as npz:
-        saved_npz = {k: npz[k] for k in npz.files}
-    order = r2_eval_ids(_read_jsonl(a.outputs_rows), gold) if a.outputs_rows else None
-    saved = align_saved(saved_npz, order, ids)
-    parity = logit_parity(served, saved, settings)
-    for hp in parity:
-        extra = (
-            ""
-            if hp.threshold_changes is None
-            else f", {hp.threshold_changes} cells change at the thresholds"
+    served_colour = colour_scores(truth, list(served["colour"].argmax(1)))
+    saved: dict[str, FloatArray] = {}
+    if not ablated:
+        with np.load(a.outputs) as npz:
+            saved_npz = {k: npz[k] for k in npz.files}
+        order = (
+            r2_eval_ids(_read_jsonl(a.outputs_rows), gold) if a.outputs_rows else None
+        )
+        saved = align_saved(saved_npz, order, ids)
+        parity = logit_parity(served, saved, settings)
+        for hp in parity:
+            extra = (
+                ""
+                if hp.threshold_changes is None
+                else f", {hp.threshold_changes} cells change at the thresholds"
+            )
+            say(
+                f"  {hp.head:7} max |diff| {hp.max_abs_diff:.3g}, "
+                f"argmax changes {hp.argmax_changes}{extra}"
+            )
+            if hp.argmax_changes:
+                failures.append(
+                    f"logits: {hp.head} argmax changes on {hp.argmax_changes} rows"
+                )
+        missing_heads = [h for h in HEADS if h not in saved]
+        if missing_heads:
+            say(f"  no saved logits for {missing_heads}: not compared")
+        result["logits"] = {
+            "parity": [hp.__dict__ for hp in parity],
+            "heads_not_saved": missing_heads,
+        }
+
+        # 3. reproduction
+        offline = colour_scores(truth, list(saved["colour"].argmax(1)))
+        reference: Mapping[str, Any] | None = None
+        if a.expect is not None:
+            reference = dig(
+                json.loads(a.expect.read_text(encoding="utf-8")), a.expect_key
+            )
+        elif a.split == "dev":
+            reference = card_dev_reference(card)
+        say("3. reproduction (colour head, saved logits, temperature applied)")
+        say(
+            f"  accuracy {offline.correct}/{offline.n} = {offline.accuracy:.4f}, "
+            f"macro-F1 {offline.macro_f1:.4f}"
         )
         say(
-            f"  {hp.head:7} max |diff| {hp.max_abs_diff:.3g}, "
-            f"argmax changes {hp.argmax_changes}{extra}"
+            f"  green {offline.green_correct}/{offline.green_verdicts}, "
+            f"red called green {offline.red_called_green}"
         )
-        if hp.argmax_changes:
-            failures.append(
-                f"logits: {hp.head} argmax changes on {hp.argmax_changes} rows"
+        say(f"  confusion {offline.confusion}")
+        if served_colour != offline:
+            failures.append("reproduction: the served colour head scores differently")
+            say("  FAIL: the served colour head scores differently from the saved one")
+        if reference is not None:
+            wrong = compare_reference(offline, reference)
+            checked = sorted(set(reference) & set(offline.as_dict()))
+            say(
+                f"  against the reference: {checked}: {'equal' if not wrong else wrong}"
             )
-    missing_heads = [h for h in HEADS if h not in saved]
-    if missing_heads:
-        say(f"  no saved logits for {missing_heads}: not compared")
-    result["logits"] = {
-        "parity": [hp.__dict__ for hp in parity],
-        "heads_not_saved": missing_heads,
-    }
-
-    # 3. reproduction
-    offline = colour_scores(truth, list(saved["colour"].argmax(1)))
-    reference: Mapping[str, Any] | None = None
-    if a.expect is not None:
-        reference = dig(json.loads(a.expect.read_text(encoding="utf-8")), a.expect_key)
-    elif a.split == "dev":
-        reference = card_dev_reference(card)
-    say("3. reproduction (colour head, saved logits, temperature applied)")
-    say(
-        f"  accuracy {offline.correct}/{offline.n} = {offline.accuracy:.4f}, "
-        f"macro-F1 {offline.macro_f1:.4f}"
-    )
-    say(
-        f"  green {offline.green_correct}/{offline.green_verdicts}, "
-        f"red called green {offline.red_called_green}"
-    )
-    say(f"  confusion {offline.confusion}")
-    served_colour = colour_scores(truth, list(served["colour"].argmax(1)))
-    if served_colour != offline:
-        failures.append("reproduction: the served colour head scores differently")
-        say("  FAIL: the served colour head scores differently from the saved one")
-    if reference is not None:
-        wrong = compare_reference(offline, reference)
-        checked = sorted(set(reference) & set(offline.as_dict()))
-        say(f"  against the reference: {checked}: {'equal' if not wrong else wrong}")
-        if wrong:
-            failures.append(f"reproduction: {wrong}")
-    result["reproduction"] = {
-        "saved": offline.as_dict(),
-        "reference": dict(reference or {}),
-    }
+            if wrong:
+                failures.append(f"reproduction: {wrong}")
+        result["reproduction"] = {
+            "saved": offline.as_dict(),
+            "reference": dict(reference or {}),
+        }
 
     # 4-5. reference and served verdicts
     derive_module, decide_module = load_offline(a.ml_tags)
@@ -1019,20 +1085,27 @@ def main(argv: Sequence[str] | None = None, out: TextIO = sys.stdout) -> int:
         say(f"    {ids[i]}: served {mine[i]}, reference {ref[i]}")
     if bad:
         failures.append(f"verdicts: {len(bad)} dishes differ from the reference")
-    hybrid = {h: saved.get(h, served[h]) for h in HEADS}
-    ref_saved = reference_verdicts(hybrid, settings, derive_module, decide_module)
-    saved_bad = differing(mine, ref_saved)
-    say(f"  against the reference on the saved PyTorch logits: {len(saved_bad)} differ")
     result["verdicts"] = {
         "differing": len(bad),
         "composer_check_flag_rule_changed": compose_changed,
-        "differing_against_saved_logits": len(saved_bad),
-        "saved_heads_used": sorted(saved),
     }
+    if saved:
+        hybrid = {h: saved.get(h, served[h]) for h in HEADS}
+        ref_saved = reference_verdicts(hybrid, settings, derive_module, decide_module)
+        saved_bad = differing(mine, ref_saved)
+        say(
+            "  against the reference on the saved PyTorch logits: "
+            f"{len(saved_bad)} differ"
+        )
+        result["verdicts"]["differing_against_saved_logits"] = len(saved_bad)
+        result["verdicts"]["saved_heads_used"] = sorted(saved)
 
     # 6. scores
     scores = rule_scores(truth, mine)
-    say("6. the served rule (training text)")
+    say(
+        "6. the served rule "
+        + ("(training text)" if not ablated else f"(text ablated: {a.ablate})")
+    )
     for line in rule_lines(scores):
         say(line)
     result["served_rule"] = rule_dict(scores)
