@@ -1177,6 +1177,151 @@ void main() {
       });
     });
 
+    // -------------------------------------------------------------------------
+    // The reason line (issue #548): a Keton yellow or red dish shows its
+    // `why`, which names the dish's word; other engines draw as before.
+    // -------------------------------------------------------------------------
+
+    group('the reason line (issue #548)', () {
+      const reasonKey = ValueKey('dishCardReason');
+
+      /// A row of [verdict] whose `why` is [why], in [name]'s language.
+      DishRow reasonRow({
+        required DishVerdict verdict,
+        required String why,
+        String name = 'Penne arrabbiata',
+        bool? unsure,
+      }) => DishRow(
+        dish: Dish(
+          id: 'dish_1',
+          name: name,
+          description: '',
+          price: 58,
+          options: const [],
+        ),
+        category: 'Mains',
+        analysis: AnalysedDish(
+          dishId: 'dish_1',
+          name: name,
+          verdict: verdict,
+          why: why,
+          modification: verdict == DishVerdict.modifiable
+              ? 'Swap the side for a ketogenic option'
+              : null,
+          unsure: unsure,
+        ),
+      );
+
+      testWidgets('a Keton red and yellow dish show their reason', (
+        tester,
+      ) async {
+        for (final (verdict, why) in [
+          (DishVerdict.nonKeto, 'Based on penne'),
+          (DishVerdict.modifiable, 'Comes with mashed potato'),
+        ]) {
+          // Act
+          await _pump(
+            tester,
+            DishCard(
+              row: reasonRow(verdict: verdict, why: why),
+              localeTag: 'en',
+              onShowScript: (_) {},
+              showReason: true,
+            ),
+          );
+
+          // Assert
+          expect(find.byKey(reasonKey), findsOneWidget);
+          expect(find.text(why), findsOneWidget);
+          expect(
+            tester.widget<Text>(find.byKey(reasonKey)).textDirection,
+            TextDirection.ltr,
+          );
+        }
+      });
+
+      testWidgets('a Hebrew reason is drawn right to left, even in the '
+          'English UI', (tester) async {
+        // Arrange
+        const why = 'מגיעה עם פירה';
+
+        for (final locale in const [Locale('en'), Locale('he')]) {
+          // Act
+          await _pump(
+            tester,
+            DishCard(
+              row: reasonRow(
+                verdict: DishVerdict.modifiable,
+                why: why,
+                name: 'סטייק אנטריקוט',
+              ),
+              localeTag: locale.languageCode,
+              onShowScript: (_) {},
+              showReason: true,
+            ),
+            locale: locale,
+          );
+
+          // Assert: the dish's language decides, not the app's (§12).
+          expect(find.text(why), findsOneWidget);
+          expect(
+            tester.widget<Text>(find.byKey(reasonKey)).textDirection,
+            TextDirection.rtl,
+          );
+        }
+      });
+
+      testWidgets('a green, an unsure or a blank-reason Keton dish shows '
+          'no reason line', (tester) async {
+        for (final row in [
+          reasonRow(verdict: DishVerdict.orderAsIs, why: 'Keto as served'),
+          reasonRow(
+            verdict: DishVerdict.modifiable,
+            why: 'Not sure this dish is keto',
+            unsure: true,
+          ),
+          reasonRow(verdict: DishVerdict.nonKeto, why: '  '),
+        ]) {
+          // Act
+          await _pump(
+            tester,
+            DishCard(
+              row: row,
+              localeTag: 'en',
+              onShowScript: (_) {},
+              showReason: true,
+            ),
+          );
+
+          // Assert
+          expect(find.byKey(reasonKey), findsNothing);
+          expect(find.text(row.analysis!.why), findsNothing);
+        }
+      });
+
+      testWidgets('an LLM or rules result is drawn as before, with no '
+          'reason line', (tester) async {
+        // Arrange: the same dishes, from an engine that is not Keton.
+        for (final verdict in [DishVerdict.nonKeto, DishVerdict.modifiable]) {
+          const why = 'Pasta is a high-carb base.';
+
+          // Act
+          await _pump(
+            tester,
+            DishCard(
+              row: reasonRow(verdict: verdict, why: why),
+              localeTag: 'en',
+              onShowScript: (_) {},
+            ),
+          );
+
+          // Assert
+          expect(find.byKey(reasonKey), findsNothing);
+          expect(find.text(why), findsNothing);
+        }
+      });
+    });
+
     testWidgets('the amber script disclosure takes a Tab stop with a ring '
         'and Enter expands it (issue #264)', (tester) async {
       // Arrange

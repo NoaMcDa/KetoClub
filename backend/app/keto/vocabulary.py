@@ -203,6 +203,10 @@ class KetonDraft:
     """``(check flag, source)``, English."""
     hidden_carb_sources_he: tuple[tuple[str, str], ...]
     """``(check flag, source)``, Hebrew."""
+    named_why_en: tuple[tuple[str, str], ...]
+    """``(fact or check flag, sentence naming {words})``, English (#548)."""
+    named_why_he: tuple[tuple[str, str], ...]
+    """``(fact or check flag, sentence naming {words})``, Hebrew (#548)."""
     choose_options_placeholder: str
     """The placeholder the named values replace in the choose-options line."""
     choose_options_en: str
@@ -600,6 +604,12 @@ def parse_vocabulary(raw: Any) -> Vocabulary:
                 hidden_carb_sources_he=_pairs(
                     keton_draft["hiddenCarbSourcesHe"],
                     "keton.draft.hiddenCarbSourcesHe",
+                ),
+                named_why_en=_pairs(
+                    keton_draft["namedWhyEn"], "keton.draft.namedWhyEn"
+                ),
+                named_why_he=_pairs(
+                    keton_draft["namedWhyHe"], "keton.draft.namedWhyHe"
                 ),
                 choose_options_placeholder=_str(
                     keton_draft["chooseOptionsPlaceholder"],

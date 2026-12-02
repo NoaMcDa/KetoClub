@@ -455,6 +455,43 @@ const Map<String, String> ketonHiddenCarbSourcesHe = <String, String>{
   'check_sugar_or_starch': 'סוכר, עמילן או תפוח אדמה',
 };
 
+/// **Draft, not approved.** The sentence that names the word of a dish
+/// that explains its verdict (issue #548), for each fact and check flag a
+/// word can explain, English. `{words}` is one or two words from the
+/// server's word bank, joined with ", ". One sentence per kind; a fact's
+/// sentence asserts, a flag's sentence only raises the question.
+const Map<String, String> ketonNamedWhyEn = <String, String>{
+  'carb_body': 'Based on {words}',
+  'coated': 'Breaded or battered: {words}',
+  'sweet_or_starch_cooked_in': 'Cooked with {words}',
+  'in_bread': 'Served in {words}',
+  'fixed_carb_side': 'Comes with {words}',
+  'carb_choice': 'The choices include {words}',
+  'carb_base_or_topping': 'Has {words} as a base or topping',
+  'sweet_sauce_separable': 'The sauce is sweet: {words}',
+  'adjustable_drink': 'A drink with milk or syrup: {words}',
+  'check_binder': 'May have breadcrumbs or starch: {words}',
+  'check_coating': 'May be coated in flour or batter: {words}',
+  'check_sugar_or_starch': 'May have sugar or starch: {words}',
+};
+
+/// **Draft, not approved.** The naming sentence per fact and check flag,
+/// Hebrew. Same keys and order as [ketonNamedWhyEn].
+const Map<String, String> ketonNamedWhyHe = <String, String>{
+  'carb_body': 'מבוססת על {words}',
+  'coated': 'מצופה בפירורים או בבלילה: {words}',
+  'sweet_or_starch_cooked_in': 'מבושלת עם {words}',
+  'in_bread': 'מוגשת בתוך {words}',
+  'fixed_carb_side': 'מגיעה עם {words}',
+  'carb_choice': 'בין האפשרויות: {words}',
+  'carb_base_or_topping': 'יש {words} כמצע או כתוספת מעל',
+  'sweet_sauce_separable': 'הרוטב מתוק: {words}',
+  'adjustable_drink': 'משקה עם חלב או סירופ: {words}',
+  'check_binder': 'ייתכן שיש פירורי לחם או עמילן: {words}',
+  'check_coating': 'ייתכן שיש ציפוי קמח או בלילה: {words}',
+  'check_sugar_or_starch': 'ייתכן שיש סוכר או עמילן: {words}',
+};
+
 /// The placeholder of [ketonChooseOptionsEn] and [ketonChooseOptionsHe]
 /// that the named values replace.
 const String ketonChooseOptionsPlaceholder = '{options}';
