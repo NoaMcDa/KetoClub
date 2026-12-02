@@ -1,11 +1,12 @@
-"""The D25 analysis cache: one complete LLM analysis per menu (#333).
+"""The D25 analysis cache: one complete analysis per menu (#333).
 
 A menu's dish text, under one model, one parser schema version and one set
 of options, is classified once and the result serves every caller who asks
 again, on any platform: ``backend_plan.md`` §3.3's "Analysis cache". Only an
-analysis the language model made is ever written; a rules fallback never is,
-so a Gemini outage cannot pin the rules' verdicts for a week. Scans (images)
-never come here.
+analysis that counts (``counts_as_analysis``: the language model's, or
+Keton's under its own ``keton-<version>`` key, D31) is ever written; a rules
+fallback never is, so an outage cannot pin the rules' verdicts for a week.
+Scans (images) never come here.
 
 The read/write shape is ``app.services.chat_cache``'s: sync functions over a
 session obtained from ``app.db.get_session``, called from the async service
