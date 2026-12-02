@@ -198,6 +198,26 @@ without their `--tag` suffix and has no numbers for the suffixed runs).
 | `parity` | the parity run: `dishes`, `tolerance`, `seed`, `batch_1` and `batch_8` (`max_abs_diff` and `decision_changes` per head, `passed`), `tokenizer` (`texts`, `mismatches`, `long_text_tokens`, `long_text_truncated_to`, `passed`) |
 | `libraries` | the versions of torch, transformers, tokenizers, onnx, onnxruntime and numpy that exported it |
 
+## Publishing the bundle (#520)
+
+Decided by the owner on 2026-12-02. The three files the export writes are
+published, as they are, to a **private** Hugging Face model repository named
+`keton` under the owner's account: not public, not a GitHub release, and
+not as an archive. They sit at the repository root, and each version is one
+git tag named after the card, `keton-<version>` (the first `keton-0.4`); a
+tag is never moved or reused. **No licence is chosen**: it matters only if
+the repository is made public later, and must be decided before that. The
+checksum the backend pins (`MODEL_BUNDLE_SHA256`) is the sha256 of
+`model_card.json`, which records the sha256 of the other two files, so it
+covers all three.
+
+The backend fetches a version from
+`https://huggingface.co/<account>/keton/resolve/keton-<version>` with a read
+token (`MODEL_BUNDLE_TOKEN`). To roll back, it points at the previous tag
+and pins the previous card. The upload commands, the settings and the
+fetch tool are in `backend/README.md`, "Publishing a bundle". Weights are
+never committed to git.
+
 ## What is deliberately not in git
 
 `.gitignore` ignores everything under `ml/` and re-includes the committed
