@@ -568,9 +568,15 @@ The long form is in `HANDOFF.md`; these are the ones that bite while writing cod
   `MODEL_BUNDLE_PATH`; no `.gitignore` rule covers a bundle folder yet, so
   check `git status` before committing anything near one. Tests build a
   stand-in (`backend/tests/keton_bundle.py`). A Keton analysis is cached
-  under `keton-<card version>` where an LLM one has `GEMINI_MODEL`, so a new
-  bundle must carry a new card version or it will be served the old
-  bundle's cached verdicts for 7 days.
+  under `keton-<card version>+<copy fingerprint>` where an LLM one has
+  `GEMINI_MODEL`, so a new bundle must carry a new card version or it will
+  be served the old bundle's cached verdicts for 7 days. The fingerprint
+  (#551, `backend/app/model/copy_fingerprint.py`) hashes
+  `backend/app/keto/vocabulary.json` and `backend/app/model/word_bank.json`
+  at import, so a copy change retires cached Keton analyses on restart by
+  itself: never bump `SCHEMA_VERSION` for one. It does not reach
+  `stored_menus`. The runtime also refuses a card whose
+  `text_format_version` is not `TEXT_FORMAT_VERSION` (`dish_text.py`).
 - **Keton's copy lives in `constants.dart`, and Python reads it from the
   vocabulary (D31, #523).** `ketonWaiterLines*`, `ketonWhy*`,
   `ketonChooseOptions*` and their siblings are exported to

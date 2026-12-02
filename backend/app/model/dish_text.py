@@ -35,7 +35,8 @@ from typing import Final
 from app.model.dish_input import KetonDishInput, KetonOptionGroup
 
 TEXT_FORMAT_VERSION: Final = "1"
-"""The text format :func:`dish_text` writes; the model card names it (#515).
+"""The text format :func:`dish_text` writes; the model card names it (#515),
+and the runtime refuses a card that names another (#551).
 
 Version ``"1"`` is the full text of ``step8_data.py::text_of`` with marked
 options, the ``text`` column of the training rows. The variant without the

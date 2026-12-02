@@ -1225,10 +1225,12 @@ install id nor the prompt text (see D25's costs).
 
 *(D31)* **A Keton analysis is cached too, under its own key.** The key is the
 same `sha256(menu digest | model | schemaVersion | netCarbLimitGrams |
-dietaryConstraints)`, with `keton-<bundle version>` (`keton-0.4` today,
-`cache_model` in `keton_classify.py`) where an LLM key has `GEMINI_MODEL`. So
+dietaryConstraints)`, with `keton-<bundle version>+<copy fingerprint>`
+(`cache_model` in `keton_classify.py`) where an LLM key has `GEMINI_MODEL`. So
 a Keton row is never read for a Gemini request nor a Gemini row for a Keton
-one, and a new bundle version misses every row the old one wrote. A row is
+one, and a new bundle version misses every row the old one wrote. The copy
+fingerprint (#551) hashes `vocabulary.json` and `word_bank.json`, where every
+word of a Keton analysis comes from, so a wording change misses them too. A row is
 served only when its engine is exactly the loaded bundle's stamp. The engine
 kinds written are `llm` and `model` (Keton), the two for which
 `counts_as_analysis` is true; a `rules` result is never written, whatever the

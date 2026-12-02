@@ -63,8 +63,9 @@ released.**
 | `libraries` | The library versions that exported it |
 
 The server itself reads only part of the card: `decision.read_card` (#517)
-and the runtime (#522) refuse a card missing what they need, and the pin
-(#520) needs `name`, `version`, `precision`, `onnx.sha256` and
+and the runtime (#522) refuse a card missing what they need (the runtime
+also refuses a `text_format_version` other than the server's, #551), and the
+pin (#520) needs `name`, `version`, `precision`, `onnx.sha256` and
 `tokenizer.sha256`. The rest is checked here, by hand, against the example
 card. From the repository root, with the candidate's card at `<card>`:
 
@@ -130,14 +131,19 @@ serving bundle's numbers are the ones recorded at its own release.
 | 3 | Gold, exact counts: red called green | `served_rule.red_called_green` on gold is 0 | | | |
 | 4 | Test, intervals: green precision | The candidate's 95% Wilson interval of `served_rule.green_precision` overlaps the serving bundle's or lies above it | | | |
 | 5 | Test, intervals: accuracy | `served_rule.accuracy`, by the same rule as row 4 | | | |
-| 6 | Text format | The card's `text_format_version` equals `TEXT_FORMAT_VERSION` in `backend/app/model/dish_text.py`, or a new text builder (#521) is released in the same change | | | |
+| 6 | Text format | The card's `text_format_version` equals `TEXT_FORMAT_VERSION` in `backend/app/model/dish_text.py`, or a new text builder (#521) is released in the same change. The server refuses the bundle otherwise (#551); this row catches it before release | | | |
 | 7 | Card fields | Section 2's check prints `missing: none` | | | |
 | 8 | Approved dishes | The check above prints `0 in train` | | | |
 
-Rows 7 and 8 have no serving-bundle number; write "n/a". Row 6 matters
-because **the server does not compare the two**: no code reads the card's
-`text_format_version`, so a card trained on another text format would load
-and quietly read the wrong text.
+Rows 7 and 8 have no serving-bundle number; write "n/a". Row 6 is also
+enforced by the server since #551: the runtime (`_RuntimeCard` in
+`backend/app/model/runtime.py`) refuses a card whose `text_format_version`
+is missing or differs from `TEXT_FORMAT_VERSION`, so such a bundle is not
+loaded: `/v1/health` reports `model_configured: false`, one
+`ketoclub.model` warning names both formats, and every text menu is
+answered by the rule engine stamped `notConfigured`, never Gemini. The row
+stays in the gate as the early check: it catches the mismatch before the
+bundle is published and pinned, rather than at the server's next restart.
 
 **The first release, `keton-0.4`, has no serving bundle.** Only the
 absolute checks apply: row 1 (parity), row 3 (no red dish called green on
@@ -252,16 +258,32 @@ In this order.
 4. **What outlives the rollback:**
    - **The analysis cache.** `analysis_cache` rows live 7 days
      (`ANALYSIS_CACHE_TTL_SECONDS`, `backend/app/config.py`). A Keton row's
-     key includes `keton-<version>` (`cache_model` in
+     key includes `keton-<version>+<copy fingerprint>` (`cache_model` in
      `backend/app/services/keton_classify.py`), so a row the bad bundle
      wrote is never served under another version or with the kill switch
      on. It stays in the table until it expires and is replaced.
+
+     The copy fingerprint (#551, `backend/app/model/copy_fingerprint.py`)
+     is the first 12 hex characters of a sha256 over the bytes of
+     `backend/app/keto/vocabulary.json` and `backend/app/model/word_bank.json`,
+     the files every reason, waiter line, kitchen question and named word of
+     a Keton analysis comes from (the rule vocabulary also gives the verdict
+     of each dish whose input did not validate). It is computed when the
+     server starts, so a **copy change** (approved wording, a bigger word
+     bank, a rule vocabulary change) retires every cached Keton analysis at
+     the next restart, with no new bundle version and no `SCHEMA_VERSION`
+     bump.
    - **The shared menu store.** `stored_menus.analysis_json` (`StoredMenu`,
      `backend/app/models.py`) is replaced only when a new Keton or language
      model analysis arrives for that venue; a rules answer, which is what
      the kill switch gives, never replaces it. So rows the bad bundle wrote
-     stay. No `/v1/admin` route removes them. The statement that lists them
-     (SQLite, the default `DATABASE_URL` `sqlite:///./ketoclub.db`, run from
+     stay, and so does the old text after a copy change: the copy
+     fingerprint is in the analysis cache's key only, not in
+     `stored_menus`, and the engine stamp a row carries names the bundle
+     version alone, so the statement below cannot tell a row written
+     before a copy change from one written after. No `/v1/admin` route
+     removes them. The statement that lists a version's rows (SQLite, the
+     default `DATABASE_URL` `sqlite:///./ketoclub.db`, run from
      `backend/`):
 
      ```sql
