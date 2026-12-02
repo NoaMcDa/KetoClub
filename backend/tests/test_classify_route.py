@@ -36,6 +36,7 @@ from tests.analysis_support import (
     keton_settings,
     settings,
 )
+from tests.keton_bundle import MAX_LENGTH, build_bundle, example_card
 
 _OPTIONS = {"netCarbLimitGrams": 6, "dietaryConstraints": []}
 
@@ -504,6 +505,28 @@ def test_keton_on_with_a_bundle_that_failed_to_load_answers_with_rules(
     with client(keton_settings(tmp_path)) as test_client:
         response = _post(test_client, _body(entry["sourceMenu"]))
 
+    assert response.json()["analysis"]["engine"] == {
+        "kind": "rules",
+        "reason": "notConfigured",
+    }
+    assert route.call_count == 0
+
+
+def test_keton_on_with_a_bundle_of_another_text_format_answers_with_rules(
+    tmp_path: Path, gemini: respx.MockRouter
+) -> None:
+    # A card trained on another dish text is not loaded (#551).
+    card = example_card()
+    card["max_length"] = MAX_LENGTH
+    card["text_format_version"] = "2"
+    bundle = build_bundle(tmp_path / "bundle", card=card)
+    entry = _parser_entry("llm_skipped_dish.json")
+    route = gemini.post(GEMINI_URL).respond(200, json=gemini_answer(entry["reply"]))
+    with client(keton_settings(bundle)) as test_client:
+        health = test_client.get("/v1/health").json()
+        response = _post(test_client, _body(entry["sourceMenu"]))
+
+    assert health["model_configured"] is False
     assert response.json()["analysis"]["engine"] == {
         "kind": "rules",
         "reason": "notConfigured",

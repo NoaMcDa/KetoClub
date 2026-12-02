@@ -13,7 +13,10 @@ keeps serving.
 The card is read twice over: :func:`app.model.decision.read_card` checks the
 heads, their order, activations and label lists (and the numbers the decision
 needs), and this module checks what only the runtime needs: the inputs, the
-max length, the tokenizer's pad id and sides, and the precision. Each head's
+max length, the tokenizer's pad id and sides, the precision, and the card's
+``text_format_version``, which must equal
+:data:`app.model.dish_text.TEXT_FORMAT_VERSION`, the format the server's
+text builder writes (#551). Each head's
 output width must equal the length of its label list in the card, both in the
 graph's declared shape and in a probe run at load.
 
@@ -35,6 +38,7 @@ import numpy.typing as npt
 
 from app.model.bundle_pin import BundlePin, verify_bundle
 from app.model.decision import HEADS, CardError, CardSettings, read_card
+from app.model.dish_text import TEXT_FORMAT_VERSION
 from app.model.runtime_state import ModelNotConfigured, ModelReady, ModelState
 
 BUNDLE_FILES: Final[tuple[str, ...]] = (
@@ -216,6 +220,15 @@ class _RuntimeCard:
             raise BundleError(
                 f"card precision is {self.precision!r}, only {allowed} is served"
             )
+        text_format = card.get("text_format_version")
+        if not isinstance(text_format, str) or text_format != TEXT_FORMAT_VERSION:
+            # A model trained on another dish text would load, pass the pin
+            # and read every dish wrongly, with nothing failing (#551).
+            raise BundleError(
+                f"card text_format_version is {text_format!r}, but the server "
+                f"builds dish text in format {TEXT_FORMAT_VERSION!r}"
+            )
+        self.text_format_version: str = text_format
         self.max_length = _int(card.get("max_length"), "card max_length", 1)
         inputs = card.get("inputs")
         if not isinstance(inputs, Sequence) or isinstance(inputs, str):
