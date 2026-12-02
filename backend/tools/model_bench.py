@@ -593,7 +593,10 @@ def health(a: argparse.Namespace, out: TextIO) -> int:
     say: Callable[[str], None] = lambda line: print(line, file=out, flush=True)  # noqa: E731
     port = _free_port()
     base = f"http://127.0.0.1:{port}"
-    with tempfile.TemporaryDirectory() as folder:
+    with (
+        tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder,
+        open(a.server_log or os.devnull, "wb") as log,
+    ):
         env = {
             **os.environ,
             "MODEL_BUNDLE_PATH": str(a.bundle.resolve()),
@@ -622,12 +625,29 @@ def health(a: argparse.Namespace, out: TextIO) -> int:
             ],
             cwd=Path(__file__).resolve().parents[1],
             env=env,
+            stdout=log,
+            stderr=subprocess.STDOUT,
         )
         try:
             return _health_run(a, base, say, httpx)
         finally:
-            server.terminate()
-            server.wait(timeout=30)
+            _stop_tree(server)
+
+
+def _stop_tree(process: "subprocess.Popen[bytes]") -> None:
+    """Stop ``process`` and every process it started: on Windows a venv's
+    ``python.exe`` is a launcher whose child is the real interpreter."""
+    import psutil
+
+    try:
+        children = psutil.Process(process.pid).children(recursive=True)
+    except psutil.NoSuchProcess:
+        children = []
+    for child in children:
+        child.kill()
+    process.kill()
+    process.wait(timeout=30)
+    psutil.wait_procs(children, timeout=30)
 
 
 def _health_run(
@@ -646,9 +666,13 @@ def _health_run(
             return 1
         time.sleep(0.5)
     idle: list[float] = []
+    warmup: list[float] = []
     busy: list[float] = []
+    # Each slow answer: (its latency, its request, seconds into it).
+    slow: list[tuple[float, int, float]] = []
     stop = threading.Event()
     busy_now = threading.Event()
+    current = [0, 0.0]  # the request running, and when it started
 
     def poll() -> None:
         with httpx.Client(base_url=base, timeout=10) as client:
@@ -656,7 +680,13 @@ def _health_run(
                 started = time.perf_counter()
                 client.get("/v1/health").raise_for_status()
                 elapsed = time.perf_counter() - started
-                (busy if busy_now.is_set() else idle).append(elapsed)
+                if busy_now.is_set():
+                    index = int(current[0])
+                    (warmup if index == 0 else busy).append(elapsed)
+                    if elapsed >= 0.1:
+                        slow.append((elapsed, index, started - current[1]))
+                else:
+                    idle.append(elapsed)
                 time.sleep(0.02)
 
     poller = threading.Thread(target=poll)
@@ -666,21 +696,33 @@ def _health_run(
     try:
         time.sleep(1)
         with httpx.Client(base_url=base, timeout=120) as client:
-            for i in range(a.requests):
+            # Request 0 is a warm-up of 5 dishes: the first classify after
+            # start pays one-time costs (imports, first queries) on both
+            # sides. Its health answers are reported apart and not judged.
+            for i in range(a.requests + 1):
                 # A new seed per request: never an analysis cache hit.
-                menu = generate_menu(150, seed=10_000 + i)
-                body = {
-                    "menu": to_json(menu),
-                    "options": {"netCarbLimitGrams": 6, "dietaryConstraints": []},
-                }
-                busy_now.set()
+                menu = generate_menu(5 if i == 0 else 150, seed=10_000 + i)
+                # Encoded before the clock starts: encoding holds this
+                # process's GIL, which would delay the poller, not the server.
+                body = json.dumps(
+                    {
+                        "menu": to_json(menu),
+                        "options": {"netCarbLimitGrams": 6, "dietaryConstraints": []},
+                    }
+                ).encode()
                 started = time.perf_counter()
+                current[:] = [i, started]
+                busy_now.set()
                 response = client.post(
                     "/v1/classify",
-                    json=body,
-                    headers={"X-KetoClub-Install-Id": "0" * 32},
+                    content=body,
+                    headers={
+                        "X-KetoClub-Install-Id": "0" * 32,
+                        "Content-Type": "application/json",
+                    },
                 )
-                request_s.append(time.perf_counter() - started)
+                if i > 0:
+                    request_s.append(time.perf_counter() - started)
                 busy_now.clear()
                 response.raise_for_status()
                 engines.add(json.dumps(response.json()["analysis"]["engine"]))
@@ -693,7 +735,11 @@ def _health_run(
         + ", ".join(f"{s:.2f}" for s in request_s)
         + " s"
     )
-    for name, samples in (("idle", idle), ("during classify", busy)):
+    for name, samples in (
+        ("idle", idle),
+        ("during the 5-dish warm-up (not judged)", warmup),
+        ("during the 150-dish classifies", busy),
+    ):
         if samples:
             say(
                 f"health {name}: {len(samples)} answers, p50 "
@@ -701,6 +747,8 @@ def _health_run(
                 f"{percentile(samples, 95) * 1000:.1f} ms, max "
                 f"{max(samples) * 1000:.1f} ms"
             )
+    for latency, index, offset in slow:
+        say(f"  slow: {latency * 1000:.0f} ms, request {index}, {offset:.2f} s into it")
     if not busy:
         say("FAIL: no health answer was timed during a classify")
         return 1
@@ -754,6 +802,11 @@ def _arguments(argv: Sequence[str] | None) -> argparse.Namespace:
     h.add_argument("--threads", type=int, default=1)
     h.add_argument("--batch-size", type=int, default=8)
     h.add_argument("--requests", type=int, default=5)
+    h.add_argument(
+        "--server-log",
+        type=Path,
+        help="write the backend's own output here (default: discard it)",
+    )
     return p.parse_args(argv)
 
 
