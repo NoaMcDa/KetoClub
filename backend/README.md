@@ -758,8 +758,9 @@ empty list returns five empty arrays without touching the session.
 `MODEL_MAX_CONCURRENT_INFERENCES` inferences run at once across the server
 (#527; an `asyncio.Semaphore` built in the lifespan).
 
-Publishing the bundle is undecided, so it lives only in a local folder,
-outside git (`backend/bundle/` is ignored): never commit it. The tests never
+The bundle is published to a private Hugging Face repository (see
+"Publishing a bundle" below) and fetched into a local folder outside git
+(`backend/bundle/` is ignored): never commit it. The tests never
 load a real bundle: they build a stand-in of a few kilobytes
 (`tests/keton_bundle.py`: an embedding, masked mean pooling and one linear
 layer per head, a word-level tokenizer and the example card of
@@ -819,25 +820,97 @@ uv run python tools/fetch_model_bundle.py
 It returns one of five results and never raises: `ready` (already in place,
 then no request is sent, or downloaded and verified), `notConfigured` (no
 setting at all, no pin or half a pin, no path, a `MODEL_BUNDLE_URL` that is
-not `https`, or no bundle and no URL; refused before any request),
+not `https`, a `MODEL_BUNDLE_TOKEN` with a space or a character a header
+cannot carry, or no bundle and no URL; refused before any request),
 `downloadFailed` (no answer, a timeout, a non-2xx reply, a redirect away
-from https), `checksumMismatch` and `malformedBundle`. The three files are
-fetched one by one as `<MODEL_BUNDLE_URL>/<file>`, the card first: it must
-match the pin before anything else is requested, and each other file is
-hashed while it streams into a temporary folder beside the target and
-compared with the card's digest (a graph that outgrows the card's
-`onnx.bytes` is cut short). Only when all three match does the folder move
-into place; anything else deletes the download and leaves the target as it
-was. A target that holds files other than bundle members is never replaced.
+from https, more than 10 redirects), `checksumMismatch` and
+`malformedBundle`. The three files are fetched one by one as
+`<MODEL_BUNDLE_URL>/<file>`, the card first: it must match the pin before
+anything else is requested, and each other file is hashed while it streams
+into a temporary folder beside the target and compared with the card's
+digest (a graph that outgrows the card's `onnx.bytes` is cut short). Only
+when all three match does the folder move into place; anything else deletes
+the download and leaves the target as it was. A target that holds files
+other than bundle members is never replaced.
 
-**Open (#520, the owner's decision):** where the bundle is published, under
-which licence, and whether as three files or one archive. No address is
-written anywhere in the code, settings or tests (the tests use
-`example.invalid`), and `.env.example` gives no example URL yet. The helper
-fetches three files under one base address, which a GitHub release (one
-asset per file) and a Hugging Face repository both serve; an archive would
-need an extraction step and its own path checks. The local bundle folder,
-`backend/bundle/`, is in `.gitignore`.
+The line starts with a label and each label has its own exit status, so a
+script can tell them apart:
+
+| Exit | Label | Meaning |
+|---|---|---|
+| 0 | `ready` | The pinned bundle is in place |
+| 1 | `notConfigured` | A setting is missing or refused; nothing was sent |
+| 2 | `downloadFailed` | No answer, a timeout, another status, a bad redirect, or any refusal from the storage host a file was redirected to |
+| 3 | `accessDenied` | The repository's host answered 401 or 403: `MODEL_BUNDLE_TOKEN` is not set, or it is wrong, expired or has no read access |
+| 4 | `notFound` | The repository's host answered 404: a wrong account, repository, tag or file. A private repository answers 404 to a caller with no token, so the line says the token may be missing when none is set |
+| 5 | `checksumMismatch` | A file, or the card's name, version or precision, is not as pinned |
+| 6 | `malformedBundle` | Not a bundle |
+
+`accessDenied` and `notFound` are `downloadFailed` results with a `cause`;
+only a reply from the origin of `MODEL_BUNDLE_URL` is read as a word about
+the token, never one from a storage host.
+
+**The token.** `MODEL_BUNDLE_TOKEN` is a Hugging Face access token with read
+access to the repository. Only the fetch tool reads it; the server never
+does. It is a `SecretStr`, so a repr of the settings shows `**********`, and
+no reason, printed line or log record carries it (pinned by
+`tests/test_model_bundle.py`). It goes out as `Authorization: Bearer
+<token>`, and only to the origin (scheme, host and port) of
+`MODEL_BUNDLE_URL`. Hugging Face answers `/resolve/` for a large file with a
+redirect to a storage host, at a signed address of its own. httpx 0.28
+would itself drop `Authorization` on a redirect to another origin
+(`_redirect_headers`), but the helper does not rely on it: it asks httpx to
+follow no redirect (`follow_redirects=False`, `auth=None`) and follows each
+hop itself, building that hop's headers for that hop's URL, so the token
+reaches only the home origin even through a client that carries default
+headers of its own. A hop that is not https is refused before it is
+requested.
+
+### Publishing a bundle (#520)
+
+**Decided (the owner, 2026-12-02):**
+
+| | |
+|---|---|
+| Host | A **private** Hugging Face model repository named `keton` under the owner's account. Not public, not a GitHub release |
+| Licence | None chosen. It matters only if the repository is made public later, and must be decided before that |
+| Layout | The three files `model.onnx`, `tokenizer.json`, `model_card.json` at the repository root, as three files, not an archive |
+| Versions | One git tag per version, named `keton-<version>` after the card (the first `keton-0.4`). A tag is never moved or reused |
+| Checksum | `MODEL_BUNDLE_SHA256` is the sha256 of `model_card.json`, which records the digests of the other two, so it covers all three files |
+| Address | `MODEL_BUNDLE_URL=https://huggingface.co/<account>/keton/resolve/keton-<version>`; the helper fetches `<url>/<file>` |
+| Access | `MODEL_BUNDLE_TOKEN`, a read token for the repository |
+
+**Rollback:** point `MODEL_BUNDLE_URL` at the previous tag, set
+`MODEL_BUNDLE_VERSION` and `MODEL_BUNDLE_SHA256` to the previous card's
+version and checksum, run the fetch tool and restart the server. An old tag
+keeps serving its files after a newer version is uploaded, so nothing is
+deleted to roll back.
+
+The upload is done once per version by a person holding a token with write
+access to the repository, with the `huggingface-cli` of `huggingface_hub`
+(the commands and flags below are those of its `--help` in version 0.36.2,
+the one in `ml/.venv`). From the folder holding the bundle, with
+`<account>` the owner's account:
+
+```bash
+huggingface-cli login                                   # asks for the write token
+huggingface-cli repo create <account>/keton --private   # once, for the first version
+huggingface-cli upload <account>/keton . . \
+    --include model.onnx tokenizer.json model_card.json \
+    --commit-message "keton-0.4"
+huggingface-cli tag <account>/keton keton-0.4 -m "Keton 0.4"
+```
+
+`repo create` makes a model repository (the default type); without
+`--private` it would be public. `upload <repo> . .` sends the folder's three
+files to the repository root on `main`. `tag` with no `--revision` tags the
+head of `main`, so run it straight after the upload, before anything else
+is pushed; `huggingface-cli tag <account>/keton --list` shows the tags. Then
+record the URL, the card's sha256 (`sha256sum model_card.json`) and the
+size on #520, and run the fetch tool against the published bundle once. The
+local bundle folder, `backend/bundle/`, is in `.gitignore`. No address,
+account or token is written in the code, the settings or the tests (the
+tests use `example.invalid` and a made-up token).
 
 Dependencies (decided in #522):
 
@@ -1219,8 +1292,10 @@ default except `GEMINI_API_KEY`, which gates the routes that need it
 the text analysis needs no Gemini key, only a bundle at `MODEL_BUNDLE_PATH`).
 `ADMIN_TOKEN` guards the operator route `GET /v1/admin/metrics` (#539);
 unset, it answers 503. `MONGODB_URI` turns on Keton's prediction log (#535).
-The bundle has no download or checksum setting yet (#520). See
-`.env.example` for the full list with defaults and descriptions.
+The bundle is pinned by `MODEL_BUNDLE_VERSION` and `MODEL_BUNDLE_SHA256` and
+fetched from a private Hugging Face repository with `MODEL_BUNDLE_URL` and
+`MODEL_BUNDLE_TOKEN` (#520, "Publishing a bundle"). See `.env.example` for
+the full list with defaults and descriptions.
 
 | Variable | Default | Meaning |
 |---|---|---|
@@ -1233,7 +1308,8 @@ The bundle has no download or checksum setting yet (#520). See
 | `MODEL_BUNDLE_PATH` | unset | A local folder holding the Keton bundle (`model.onnx`, `tokenizer.json`, `model_card.json`). Unset → nothing is loaded and `onnxruntime` is never imported; a bundle that fails to load is logged once and is `notConfigured` (#522) |
 | `MODEL_BUNDLE_VERSION` | unset | The pinned card `version` (e.g. `0.4`); the bundle is `keton-<version>`. Set with `MODEL_BUNDLE_SHA256`; both unset → no pin and nothing is hashed (#520) |
 | `MODEL_BUNDLE_SHA256` | unset | The sha256 of the bundle's `model_card.json`, which records the other two members' digests. Set → the bundle is verified at startup before it loads, off the event loop; a mismatch is logged once without a path and is `notConfigured` (#520) |
-| `MODEL_BUNDLE_URL` | unset | The https address `tools/fetch_model_bundle.py` fetches the three files under (`<url>/<file>`). No default; never read by the server; refused without the pin or without https (#520) |
+| `MODEL_BUNDLE_URL` | unset | The https address `tools/fetch_model_bundle.py` fetches the three files under (`<url>/<file>`). No default; never read by the server; refused without the pin or without https. The bundle's address is `https://huggingface.co/<account>/keton/resolve/keton-<version>` (a private repository, one tag per version); rollback points it at the previous tag (#520) |
+| `MODEL_BUNDLE_TOKEN` | unset | A Hugging Face read token for the private bundle repository. Read only by `tools/fetch_model_bundle.py`, never by the server. Sent as `Authorization: Bearer <token>` only to the origin of `MODEL_BUNDLE_URL`, never across a redirect to another host; never logged, printed or in a repr. Unset → no header is sent, and the private repository answers 401 or 404 (#520) |
 | `MODEL_BATCH_SIZE` | `1` | Most dishes in one ONNX Runtime run. One dish a run was the fastest and leanest on the CPU (#532; "Keton's latency and memory budget") |
 | `MODEL_THREADS` | `1` | ONNX Runtime's intra-op thread count (`0` lets it use every core). 1 suits a one-vCPU host; on a bigger one set it to the cores Keton may use (#532) |
 | `CLASSIFIER_ENGINE` | `off` | `off` or `keton`; any other value fails at startup. `keton` analyses a text menu from a source listed in `KETON_SOURCES` with the analysis cache, Keton, then the rule engine, and never calls Gemini; an unlisted source is the rules stamped `notConfigured`. With no bundle loaded, `keton` answers with the rules stamped `notConfigured`, never Gemini. `off` is the kill switch (#536): the server answers exactly as before Keton and loads no bundle at startup, even with `MODEL_BUNDLE_PATH` set, so `/v1/health` reports `model_configured: false` (#527, #536). A change takes effect on restart |
