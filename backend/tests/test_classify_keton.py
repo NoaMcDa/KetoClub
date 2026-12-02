@@ -974,12 +974,13 @@ def test_the_floor_itself_is_accepted() -> None:
 
 
 def test_the_measured_defaults() -> None:
+    # docs/KETON_BUDGET.md, "Decisions (#552)", gives each one's reason.
     settings = Settings()
     assert settings.MODEL_MAX_CONCURRENT_INFERENCES == 1
-    assert settings.KETON_DEADLINE_SECONDS == 90
-    assert settings.KETON_MAX_DISHES == 200
-    assert settings.KETON_RATE_LIMIT_PER_MINUTE == 10
-    assert settings.KETON_RATE_LIMIT_PER_DAY == 60
+    assert settings.KETON_DEADLINE_SECONDS == 45
+    assert settings.KETON_MAX_DISHES == 100
+    assert settings.KETON_RATE_LIMIT_PER_MINUTE == 3
+    assert settings.KETON_RATE_LIMIT_PER_DAY == 180
 
 
 # --- privacy ----------------------------------------------------------------

@@ -140,20 +140,29 @@ class Settings(BaseSettings):
     # How many Keton inferences run at once across the whole server (#527).
     # One request's dishes already run as one sorted, batched job, so extra
     # requests wait their turn instead of competing for the same cores.
-    # Provisional until #532 measures it.
+    # Measured (#552, docs/KETON_BUDGET.md): on one CPU a second slot
+    # answered no more menus a minute (2.38 against 2.32 at 150 dishes) and
+    # delayed the first answer (43.5 s against 24.2 s), and two inferences
+    # sharing a CPU each take twice as long past the deadline. On more
+    # cores, raise MODEL_THREADS before this.
     MODEL_MAX_CONCURRENT_INFERENCES: Annotated[int, Field(ge=1)] = 1
     # The latest a Keton inference may start, in seconds from the start of
     # the request's Keton step (#552). A request still waiting for an
     # inference slot then answers at once with the rule engine stamped
     # timeout: not cached, counted as queue_timeout, never Gemini. A free
     # slot is taken whatever the time, and a running inference is never
-    # interrupted.
-    KETON_DEADLINE_SECONDS: Annotated[float, Field(ge=1)] = 90
+    # interrupted, so the latest answer is this plus one menu's run. 45:
+    # with the menu fetch (at most 20 s) and a 100-dish menu on the 1-vCPU
+    # estimate (37 s, docs/KETON_BUDGET.md), that is about 102 s, under the
+    # app's 120 s wait.
+    KETON_DEADLINE_SECONDS: Annotated[float, Field(ge=1)] = 45
     # The most dishes of one menu Keton reads (#552): the first this many,
     # in menu order. The rest take the rule engine's verdict inside the
     # Keton analysis, as a dish whose input did not validate does, and are
-    # counted.
-    KETON_MAX_DISHES: Annotated[int, Field(ge=1)] = 200
+    # counted. 100: a 100-dish menu took at most 18.4 s on one logical
+    # processor here, 36.9 s on the 1-vCPU estimate (twice that), inside
+    # the deadline; 83% of 728 Wolt menus have no more.
+    KETON_MAX_DISHES: Annotated[int, Field(ge=1)] = 100
 
     # --- Keton's prediction log (#535) -----------------------------------------
     # A MongoDB connection string. Empty → the log is off: pymongo is never
@@ -324,10 +333,15 @@ class Settings(BaseSettings):
     ANALYSIS_RATE_LIMIT_PER_DAY: int = 60
     # Per-install-ID limit on Keton analyses (#527): spent only when an
     # inference is about to run, never on an analysis-cache hit and never for
-    # a rules-only result. Keton never spends the analysis bucket above. The
-    # analysis bucket's values, provisional until #532 sets the final ones.
-    KETON_RATE_LIMIT_PER_MINUTE: int = 10
-    KETON_RATE_LIMIT_PER_DAY: int = 60
+    # a rules-only result. Keton never spends the analysis bucket above.
+    # Measured (#552, docs/KETON_BUDGET.md): 3 a minute is what one
+    # instance answers within the deadline on the 1-vCPU estimate (6.28
+    # 60-dish menus a minute on one logical processor here, halved; a
+    # fourth menu at once would start past the deadline). 180 a day is an
+    # hour of that: Keton costs no money, so the day cap only stops one
+    # install from holding the one instance all day.
+    KETON_RATE_LIMIT_PER_MINUTE: int = 3
+    KETON_RATE_LIMIT_PER_DAY: int = 180
     # The text half of the largest POST /v1/chat body, in bytes (#269): both
     # prompts (420,000 characters at most, which JSON may escape to six bytes
     # each), the response schema and the JSON around them. The images'
