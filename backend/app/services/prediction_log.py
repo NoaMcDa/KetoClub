@@ -36,6 +36,16 @@ each write, so a dead server frees the thread too.
 A log line here never carries dish text, a dish id, the URI or an error's
 message (which may name the host): only the outcome, counts and the error's
 type name.
+
+**Counted for the operator** (#553). The writer is handed the app's
+:class:`~app.services.metrics.Metrics` and counts each batch by outcome
+there (``GET /v1/admin/metrics``, block ``prediction_log``). The counting
+keeps that module's no-lock rule: ``dropped`` is counted in :meth:`record`,
+on the event loop; :meth:`PredictionLog._write`, on the writer's thread,
+touches no counter but returns a :class:`WriteOutcome`, which
+:meth:`PredictionLog._finished`, a done callback the loop runs, adds to the
+counters. A batch still waiting when :meth:`PredictionLog.aclose` cancels
+it is not counted: the process is shutting down.
 """
 
 import asyncio
@@ -45,10 +55,12 @@ import logging
 import threading
 from collections.abc import Callable, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime
-from typing import TYPE_CHECKING, Any, Final, Protocol
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from typing import TYPE_CHECKING, Any, Final, Literal, Protocol
 
 from app.config import Settings
+from app.services.metrics import Metrics
 
 if TYPE_CHECKING:
     from app.model.decision import Decision
@@ -209,18 +221,35 @@ NULL_PREDICTION_LOG: Final = NullPredictionLog()
 """The shared null log."""
 
 
+@dataclass(frozen=True, slots=True)
+class WriteOutcome:
+    """What one write did, handed from the writer's thread to the loop."""
+
+    outcome: Literal["written", "failed"]
+    """Whether the store took the batch."""
+    records: int = 0
+    """The records written: the batch's size, or 0 when it failed."""
+    written_at: datetime | None = None
+    """When the store took it (UTC), or ``None`` when it failed."""
+    index_failed: bool = False
+    """Whether this write's one attempt at the index failed."""
+
+
 class PredictionLog:
     """Writes records to a :class:`PredictionStore` on its own thread.
 
     ``open_store`` is called on that thread at the first write (and again
     after a failed open), so building a ``PredictionLog`` opens nothing.
     See the module docstring for why :meth:`record` never blocks or fails.
+    Each batch's outcome is counted in ``metrics`` (#553), which is marked
+    ``configured``; without one the writer counts in a private one.
     """
 
     def __init__(
         self,
         open_store: Callable[[], PredictionStore],
         *,
+        metrics: Metrics | None = None,
         retention_days: int = 0,
         max_pending: int = MAX_PENDING,
         close_timeout_seconds: float = 5.0,
@@ -239,6 +268,8 @@ class PredictionLog:
         # Touched on the event loop only.
         self._pending = 0
         self._closed = False
+        self._metrics = Metrics() if metrics is None else metrics
+        self._metrics.mark_log_configured()
         self.dropped = 0
         """Writes dropped because :data:`MAX_PENDING` were waiting."""
 
@@ -259,6 +290,7 @@ class PredictionLog:
                 return
             if self._pending >= self._max_pending:
                 self.dropped += 1
+                self._metrics.count_log_batch("dropped")
                 logger.warning(
                     "prediction_log outcome=dropped pending=%d dropped=%d",
                     self._pending,
@@ -272,33 +304,53 @@ class PredictionLog:
             self._pending += 1
             future.add_done_callback(self._finished)
         except Exception as error:  # noqa: BLE001 - the request must never see it
+            self._metrics.count_log_batch("failed")
             _failed(error)
 
-    def _finished(self, future: "asyncio.Future[None]") -> None:
+    def _finished(self, future: "asyncio.Future[WriteOutcome]") -> None:
+        """Done callback, run by the event loop: the write's outcome into
+        the counters. A write cancelled by :meth:`aclose` is not counted."""
         self._pending -= 1
-        if not future.cancelled():
-            future.exception()  # _write never raises; this marks it retrieved
+        if future.cancelled():
+            return
+        done = future.result()  # _write never raises
+        if done.index_failed:
+            self._metrics.count_log_index_failed()
+        self._metrics.count_log_batch(
+            done.outcome, records=done.records, at=done.written_at
+        )
 
-    def _write(self, operations: Sequence[Upsert]) -> None:
-        """One write, on the writer's thread. Never raises."""
+    def _write(self, operations: Sequence[Upsert]) -> WriteOutcome:
+        """One write, on the writer's thread; touches no counter (#553).
+        Never raises."""
+        index_failed = False
         try:
             store = self._opened()
-            self._ensure_indexes(store)
+            index_failed = self._ensure_indexes(store)
             store.upsert(operations)
+            written_at = datetime.now(UTC)
             logger.info("prediction_log outcome=written records=%d", len(operations))
+            return WriteOutcome(
+                "written",
+                records=len(operations),
+                written_at=written_at,
+                index_failed=index_failed,
+            )
         except Exception as error:  # noqa: BLE001 - server down, timeout, bad URI
             _failed(error)
+            return WriteOutcome("failed", index_failed=index_failed)
 
     def _opened(self) -> PredictionStore:
         if self._store is None:
             self._store = self._open_store()
         return self._store
 
-    def _ensure_indexes(self, store: PredictionStore) -> None:
+    def _ensure_indexes(self, store: PredictionStore) -> bool:
         """The index on ``(bundle_version, source)`` (and the TTL index when
-        records expire), tried once; a failure is logged and ignored."""
+        records expire), tried once; a failure is logged and ignored.
+        Whether this call tried and failed, so it is counted once."""
         if self._indexed:
-            return
+            return False
         self._indexed = True
         try:
             store.create_index([("bundle_version", 1), ("source", 1)], name=INDEX_NAME)
@@ -312,6 +364,8 @@ class PredictionLog:
             logger.warning(
                 "prediction_log outcome=index_failed error=%s", type(error).__name__
             )
+            return True
+        return False
 
     async def aclose(self) -> None:
         """Drop the writes still waiting and close the store, giving a stuck
@@ -406,13 +460,21 @@ def mongo_store_opener(settings: Settings) -> Callable[[], PredictionStore]:
     return open_store
 
 
-def prediction_log_for(settings: Settings) -> PredictionSink:
+def prediction_log_for(
+    settings: Settings, metrics: Metrics | None = None
+) -> PredictionSink:
     """The app's log: a :class:`PredictionLog` over MongoDB when
     ``MONGODB_URI`` is set and ``CLASSIFIER_ENGINE`` is ``keton``, else the
     null log. With the kill switch (``off``) Keton answers nothing, so
-    nothing is logged and no client is ever built."""
+    nothing is logged and no client is ever built.
+
+    ``metrics`` (the app's counters, #553) is where the writer counts its
+    batches and is marked ``configured``; the null log leaves it alone, so
+    it reads ``configured: false``."""
     if not (settings.prediction_log_configured and settings.keton_selected):
         return NULL_PREDICTION_LOG
     return PredictionLog(
-        mongo_store_opener(settings), retention_days=settings.MONGODB_RETENTION_DAYS
+        mongo_store_opener(settings),
+        metrics=metrics,
+        retention_days=settings.MONGODB_RETENTION_DAYS,
     )
