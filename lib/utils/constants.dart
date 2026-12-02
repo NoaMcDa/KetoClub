@@ -492,6 +492,18 @@ const Map<String, String> ketonNamedWhyHe = <String, String>{
   'check_sugar_or_starch': 'ייתכן שיש סוכר או עמילן: {words}',
 };
 
+/// The placeholder of [ketonChooseOptionsEn] and [ketonChooseOptionsHe]
+/// that the named values replace.
+const String ketonChooseOptionsPlaceholder = '{options}';
+
+/// **Draft, not approved.** The waiter line that names the keto values of
+/// a mandatory choice (#525), in place of the generic `carb_choice` or
+/// `sweet_sauce_separable` line. The values are joined with `, `. English.
+const String ketonChooseOptionsEn = 'Choose: $ketonChooseOptionsPlaceholder';
+
+/// **Draft, not approved.** [ketonChooseOptionsEn], Hebrew.
+const String ketonChooseOptionsHe = 'לבחור: $ketonChooseOptionsPlaceholder';
+
 // ---------------------------------------------------------------------------
 // Guard and suppression relation shapes (`vocabulary_spec.md`)
 // ---------------------------------------------------------------------------
@@ -520,6 +532,12 @@ const String _sPortSauce =
     'Please leave out the port wine sauce; it reduces to sugar.';
 const String _sChocolateSauce =
     'Please leave out the chocolate sauce; it is sweetened.';
+const String _sSweetSour =
+    'Please leave out the sweet and sour sauce; it contains sugar.';
+const String _sCaramelised =
+    'Please leave out the caramelised part; it is cooked with sugar.';
+const String _sBeans =
+    'Please leave out the beans and add steamed vegetables instead.';
 
 /// Carb-modifier triggers (waiter-script templates) in English, from
 /// README's 13 verbatim, plus the false-green-gap additions, the D-V3
@@ -672,6 +690,36 @@ const Map<String, String> carbModifiersEn = <String, String>{
   'chocolate sauce': _sChocolateSauce,
   'chocolate drizzle': _sChocolateSauce,
 
+  // Issue #525: the English twins the Hebrew words added from the
+  // labelled menus need as counterparts ([carbModifierCounterpartsHe]).
+  // The labelled menus are Hebrew, so these have next to no dishes of
+  // their own behind them; each is a sauce, a legume, a grain or a
+  // topping the owner's labelling rules name. `chutney` is guarded
+  // against the mint, coriander and coconut ones, which are not sweet.
+  'amba': 'Please leave out the amba; it has sugar in it.',
+  'plum sauce': 'Please leave out the plum sauce; it is high in sugar.',
+  'sweet and sour': _sSweetSour,
+  // "sweet & sour" once the normaliser drops the ampersand.
+  'sweet sour': _sSweetSour,
+  'gochujang': 'Please leave out the gochujang sauce; it contains sugar.',
+  'satay': 'Please leave out the satay sauce; it contains sugar.',
+  'peanut sauce': 'Please leave out the peanut sauce; it contains sugar.',
+  'jam': 'Please leave out the jam; it is mostly sugar.',
+  'caramelized': _sCaramelised,
+  'caramelised': _sCaramelised,
+  'oyster sauce': 'Please leave out the oyster sauce; it contains sugar.',
+  'sweet sauce': 'Please leave out the sweet sauce, or bring it on the side.',
+  'chutney': 'Please leave out the chutney; most are sweetened.',
+  'fruit': 'Please leave out the fruit.',
+  'granola': 'Please leave out the granola.',
+  'crumble': 'Please leave out the crumble.',
+  'white beans': _sBeans,
+  'black beans': _sBeans,
+  'red beans': _sBeans,
+  'buckwheat':
+      'Please leave out the buckwheat and add double vegetables '
+      'instead.',
+
   // Drink triggers — yellow with a swap script (#216). Latte/cappuccino:
   // the dairy rule (dairyTriggersEn `milk`/`cream`) fires separately when
   // dairy-free is on, so the swap sentence here names non-dairy options only.
@@ -739,6 +787,27 @@ const String _sToastHe = 'אפשר בבקשה בלי הלחם, ועם סלט א�
 const String _sTortiyaHe = 'אפשר בבקשה לקבל את המנה בקערה, בלי הטורטייה?';
 const String _sPitaHe = 'אפשר בבקשה לקבל את זה בצלחת, בלי הפיתה?';
 const String _sPortSauceHe = 'אפשר בבקשה בלי רוטב הפורט? הוא מצטמצם לסוכר.';
+const String _sLaffaHe = 'אפשר בבקשה לקבל את זה בצלחת, בלי הלאפה?';
+const String _sBaguetteHe = 'אפשר בבקשה את המילוי בצלחת, בלי הבאגט?';
+const String _sSilanHe = 'אפשר בבקשה בלי הסילן? הוא סוכר כמעט לגמרי.';
+const String _sDatesHe = 'אפשר בבקשה בלי התמרים?';
+const String _sFriedOnionHe = 'אפשר בבקשה בלי הבצל המטוגן? הוא מקומח.';
+const String _sTamarindHe = 'אפשר בבקשה בלי רוטב התמרינד? יש בו סוכר.';
+const String _sHomeFriesHe =
+    'אפשר בבקשה להחליף את ההום פרייז בסלט ירוק או בביצת עין?';
+const String _sPotatoesHe =
+    'אפשר בבקשה להחליף את הפוטטוס בסלט ירוק או בירקות מאודים?';
+const String _sCrackersHe = 'אפשר בבקשה בלי הקרקרים?';
+const String _sBeansHe = 'אפשר בבקשה בלי השעועית, ועם ירקות מאודים במקום?';
+const String _sGochujangHe = "אפשר בבקשה בלי רוטב הגוצ'וג'אנג? יש בו סוכר.";
+const String _sJamHe = 'אפשר בבקשה בלי הריבה? היא כמעט כולה סוכר.';
+const String _sCaramelisedHe =
+    'אפשר בבקשה בלי המרכיב המקורמל? הוא מבושל עם סוכר.';
+const String _sSweetishHe = 'אפשר בבקשה בלי הרוטב המתקתק, או רוטב בצד?';
+const String _sCrispyShallotHe = 'אפשר בבקשה בלי השאלוט הקריספי? הוא מקומח.';
+const String _sGranolaHe = 'אפשר בבקשה בלי הגרנולה?';
+const String _sCrumbleHe = 'אפשר בבקשה בלי הקראמבל?';
+const String _sFruitHe = 'אפשר בבקשה בלי הפרי?';
 
 /// Carb-modifier triggers (waiter-script templates) in Hebrew
 /// (`vocabulary_spec.md` "carbModifiers — Hebrew"). The
@@ -812,18 +881,18 @@ const Map<String, String> carbModifiersHe = <String, String>{
   // Issue #274: the plural, which the strict right boundary keeps `פיתה`
   // from finding.
   'פיתות': _sPitaHe,
-  'לאפה': 'אפשר בבקשה לקבל את זה בצלחת, בלי הלאפה?',
+  'לאפה': _sLaffaHe,
   'טורטייה': _sTortiyaHe,
   'טורטיה': _sTortiyaHe,
   'טורטיות': _sTortiyaHe,
-  'באגט': 'אפשר בבקשה את המילוי בצלחת, בלי הבאגט?',
+  'באגט': _sBaguetteHe,
 
   // D-V4 additions.
   'חומוס': 'אפשר בבקשה בלי החומוס, ועם טחינה או סלט ירוק במקום?',
   'בורגול': 'אפשר בבקשה בלי הבורגול, ועם כפול ירקות במקום?',
   'קינואה': 'אפשר בבקשה בלי הקינואה, ועם עלים ירוקים במקום?',
   'עדשים': 'אפשר בבקשה בלי העדשים, ועם ירקות מאודים במקום?',
-  'סילן': 'אפשר בבקשה בלי הסילן? הוא סוכר כמעט לגמרי.',
+  'סילן': _sSilanHe,
   // Suppresses bare "דבש" — see triggerSuppresses below.
   'דבש תמרים': 'אפשר בבקשה בלי דבש התמרים? הוא סוכר כמעט לגמרי.',
   'טחינה מתוקה': 'אפשר בבקשה טחינה רגילה במקום הטחינה המתוקה?',
@@ -832,13 +901,13 @@ const Map<String, String> carbModifiersHe = <String, String>{
   'קרוטונים': 'אפשר בבקשה סלט בלי קרוטונים?',
   'צנוברים מסוכרים': 'אפשר בבקשה בלי הפיצוחים המסוכרים?',
   'חמוציות': 'אפשר בבקשה בלי החמוציות המיובשות?',
-  'תמרים': 'אפשר בבקשה בלי התמרים?',
+  'תמרים': _sDatesHe,
   'אלף האיים': 'אפשר בבקשה שמן זית ולימון בצד במקום רוטב אלף האיים?',
   'רוטב הבית': 'אפשר בבקשה שמן זית ולימון בצד במקום רוטב הבית?',
   'ויניגרט': 'אפשר בבקשה שמן זית ולימון בצד במקום הוויניגרט?',
   'אפונה': 'אפשר בבקשה בלי האפונה?',
-  'בצל מטוגן': 'אפשר בבקשה בלי הבצל המטוגן? הוא מקומח.',
-  'תמרינד': 'אפשר בבקשה בלי רוטב התמרינד? יש בו סוכר.',
+  'בצל מטוגן': _sFriedOnionHe,
+  'תמרינד': _sTamarindHe,
   'הויסין': 'אפשר בבקשה בלי רוטב ההויסין? יש בו סוכר.',
 
   // Issue #274, mirroring the English additions: removable sides and
@@ -855,6 +924,99 @@ const Map<String, String> carbModifiersHe = <String, String>{
   'רדוקציית יין פורט': _sPortSauceHe,
   // Issue #469, mirroring `chocolate sauce`.
   'רוטב שוקולד': 'אפשר בבקשה בלי רוטב השוקולד? יש בו סוכר.',
+
+  // Issue #525: words found green on labelled menus (21,000 dishes whose
+  // labels call nearly every dish holding one a carb), most of them as an
+  // option the diner is asked to choose. Each was checked one at a time
+  // for how many verdicts it changes and which way.
+  //
+  // Potato sides, transliterated. `פרייז` covers "קרינקל פרייז"; the two
+  // share a sentence, so a dish that fires both asks once.
+  'הום פרייז': _sHomeFriesHe,
+  'פרייז': _sHomeFriesHe,
+  'פוטטוס': _sPotatoesHe,
+  'פוטטו': _sPotatoesHe,
+  // Breads. `בגט` is the commoner spelling of `באגט`, which the strict
+  // pattern never finds inside it.
+  'בגט': _sBaguetteHe,
+  'בגטים': _sBaguetteHe,
+  "ג'בטה": "אפשר בבקשה את המילוי בצלחת, בלי הג'בטה?",
+  'פרנה': 'אפשר בבקשה לקבל את זה בצלחת, בלי הפרנה?',
+  'פרעצל': 'אפשר בבקשה בלי לחמניית הפרעצל?',
+  'לחוח': 'אפשר בבקשה בלי הלחוח?',
+  'לאפות': _sLaffaHe,
+  "אינג'רה": "אפשר בבקשה בלי האינג'רה?",
+  'טוסטונים': 'אפשר בבקשה בלי הטוסטונים?',
+  'קרקרים': _sCrackersHe,
+  'קרקר': _sCrackersHe,
+  // Legumes and grains as a side. Bare `שעועית` is not here: on its own
+  // it is as often green beans (`שעועית ירוקה`), which are keto.
+  'שעועית לבנה': _sBeansHe,
+  'שעועית שחורה': _sBeansHe,
+  'שעועית אדומה': _sBeansHe,
+  'כוסמת': 'אפשר בבקשה בלי הכוסמת, ועם כפול ירקות במקום?',
+  'רייס': _sOrez,
+  'מסבחה': 'אפשר בבקשה בלי המסבחה, ועם טחינה או סלט ירוק במקום?',
+  // Sweet sauces and spreads. `עמבה` is the owner's rule Y8 ("some
+  // sugar"), and the labellers left it out of the keto choice 67 times
+  // and named it 4 times; it is yellow, never the carb-only red.
+  'עמבה': 'אפשר בבקשה בלי העמבה? יש בה סוכר.',
+  'שזיפים': 'אפשר בבקשה בלי רוטב השזיפים? יש בו הרבה סוכר.',
+  'חמוץ מתוק': 'אפשר בבקשה בלי הרוטב החמוץ־מתוק? יש בו סוכר.',
+  'סילאן': _sSilanHe,
+  "גוצ'וג'אנג": _sGochujangHe,
+  "גוצ'וג'נג": _sGochujangHe,
+  'סאטה': 'אפשר בבקשה בלי רוטב הסאטה? יש בו סוכר.',
+  'חמאת בוטנים': 'אפשר בבקשה בלי חמאת הבוטנים?',
+  'רוטב בוטנים': 'אפשר בבקשה בלי רוטב הבוטנים? יש בו סוכר.',
+  'מירין': 'אפשר בבקשה בלי המירין? יש בו סוכר.',
+  'בלסמי מצומצם': 'אפשר בבקשה בלי הבלסמי המצומצם? הוא מצומצם עם סוכר.',
+  'קרם בלסמי': 'אפשר בבקשה בלי קרם הבלסמי? הוא מצומצם עם סוכר.',
+  'ריבת': _sJamHe,
+  'ריבה': _sJamHe,
+  'מקורמל': _sCaramelisedHe,
+  'מקורמלים': _sCaramelisedHe,
+  'רוטב צדפות': 'אפשר בבקשה בלי רוטב הצדפות? יש בו סוכר.',
+  'תמרינדי': _sTamarindHe,
+  'מתקתק': _sSweetishHe,
+  'מתקתקה': _sSweetishHe,
+  'גלייז': 'אפשר בבקשה בלי הגלייז? יש בו סוכר.',
+  'קריספי שאלוט': _sCrispyShallotHe,
+  'שאלוט קריספי': _sCrispyShallotHe,
+  'בצל קריספי': _sFriedOnionHe,
+  // Guarded against the mint, coriander and coconut ones, which the
+  // owner's rules call green (see [ketoQualifierGuardsHe]).
+  "צ'אטני": "אפשר בבקשה בלי הצ'אטני? לרוב יש בו סוכר.",
+  // Guarded against "ללא סוכר" and its kin.
+  'סוכר': 'אפשר בבקשה בלי סוכר?',
+  // A spelling of `ברביקיו`.
+  'ברבקיו': _sBarbecueHe,
+  // Toppings.
+  'גרנולה': _sGranolaHe,
+  'מוזלי': _sGranolaHe,
+  'קראמבל': _sCrumbleHe,
+  'קרמבל': _sCrumbleHe,
+  // Fruit, as a topping, a side or a sauce. One sentence for all of
+  // them. The berries are left out (a plain portion is labelled keto),
+  // and so are the fruits that are nearly always a drink flavour in an
+  // option list (grape, peach, orange, apple). Bare `פרי` is left out:
+  // with a particle in front it is `כפרי` ("rustic"). `פירות` is guarded
+  // against `פירות ים` (seafood).
+  'מנגו': _sFruitHe,
+  'אננס': _sFruitHe,
+  'בננה': _sFruitHe,
+  'פפאיה': _sFruitHe,
+  'פסיפלורה': _sFruitHe,
+  "ליצ'י": _sFruitHe,
+  'פירות': _sFruitHe,
+  'פרי עונתי': _sFruitHe,
+  'אגס': _sFruitHe,
+  'אגסים': _sFruitHe,
+  'דובדבן': _sFruitHe,
+  'צימוקים': _sFruitHe,
+  'פומלה': _sFruitHe,
+  // The singular of `תמרים`.
+  'תמר': _sDatesHe,
 
   // #12 audit additions (agent 1D): `maple` and `balsamic glaze` had no
   // Hebrew counterpart at all, the exact silent-vocabulary-gap failure
@@ -981,6 +1143,26 @@ const Map<String, String> carbModifierCounterpartsEn = <String, String>{
   'port wine glaze': 'רוטב יין פורט',
   'chocolate sauce': 'רוטב שוקולד',
   'chocolate drizzle': 'רוטב שוקולד',
+  'amba': 'עמבה',
+  'plum sauce': 'שזיפים',
+  'sweet and sour': 'חמוץ מתוק',
+  'sweet sour': 'חמוץ מתוק',
+  'gochujang': "גוצ'וג'אנג",
+  'satay': 'סאטה',
+  'peanut sauce': 'רוטב בוטנים',
+  'jam': 'ריבה',
+  'caramelized': 'מקורמל',
+  'caramelised': 'מקורמל',
+  'oyster sauce': 'רוטב צדפות',
+  'sweet sauce': 'מתקתק',
+  'chutney': "צ'אטני",
+  'fruit': 'פירות',
+  'granola': 'גרנולה',
+  'crumble': 'קראמבל',
+  'white beans': 'שעועית לבנה',
+  'black beans': 'שעועית שחורה',
+  'red beans': 'שעועית אדומה',
+  'buckwheat': 'כוסמת',
   'latte': 'לאטה',
   'iced latte': 'הפוך קר',
   'cappuccino': "קפוצ'ינו",
@@ -1084,6 +1266,72 @@ const Map<String, String> carbModifierCounterpartsHe = <String, String>{
   'רדוקציית פורט': 'port wine sauce',
   'רדוקציית יין פורט': 'port wine sauce',
   'רוטב שוקולד': 'chocolate sauce',
+  'הום פרייז': 'fries',
+  'פרייז': 'fries',
+  'פוטטוס': 'potatoes',
+  'פוטטו': 'potatoes',
+  'בגט': 'baguette',
+  'בגטים': 'baguette',
+  "ג'בטה": 'bread',
+  'פרנה': 'flatbread',
+  'פרעצל': 'bun',
+  'לחוח': 'flatbread',
+  'לאפות': 'laffa',
+  "אינג'רה": 'flatbread',
+  'טוסטונים': 'toast',
+  'קרקרים': 'bread',
+  'קרקר': 'bread',
+  'שעועית לבנה': 'white beans',
+  'שעועית שחורה': 'black beans',
+  'שעועית אדומה': 'red beans',
+  'כוסמת': 'buckwheat',
+  'רייס': 'rice',
+  'מסבחה': 'hummus',
+  'עמבה': 'amba',
+  'שזיפים': 'plum sauce',
+  'חמוץ מתוק': 'sweet and sour',
+  'סילאן': 'silan',
+  "גוצ'וג'אנג": 'gochujang',
+  "גוצ'וג'נג": 'gochujang',
+  'סאטה': 'satay',
+  'חמאת בוטנים': 'peanut sauce',
+  'רוטב בוטנים': 'peanut sauce',
+  'מירין': 'teriyaki',
+  'בלסמי מצומצם': 'balsamic glaze',
+  'קרם בלסמי': 'balsamic glaze',
+  'ריבת': 'jam',
+  'ריבה': 'jam',
+  'מקורמל': 'caramelized',
+  'מקורמלים': 'caramelized',
+  'רוטב צדפות': 'oyster sauce',
+  'תמרינדי': 'tamarind',
+  'מתקתק': 'sweet sauce',
+  'מתקתקה': 'sweet sauce',
+  'גלייז': 'sweet sauce',
+  'קריספי שאלוט': 'crispy onion',
+  'שאלוט קריספי': 'crispy onion',
+  'בצל קריספי': 'crispy onion',
+  "צ'אטני": 'chutney',
+  'סוכר': 'syrup',
+  'ברבקיו': 'bbq',
+  'גרנולה': 'granola',
+  'מוזלי': 'granola',
+  'קראמבל': 'crumble',
+  'קרמבל': 'crumble',
+  'מנגו': 'fruit',
+  'אננס': 'fruit',
+  'בננה': 'fruit',
+  'פפאיה': 'fruit',
+  'פסיפלורה': 'fruit',
+  "ליצ'י": 'fruit',
+  'פירות': 'fruit',
+  'פרי עונתי': 'fruit',
+  'אגס': 'fruit',
+  'אגסים': 'fruit',
+  'דובדבן': 'fruit',
+  'צימוקים': 'fruit',
+  'פומלה': 'fruit',
+  'תמר': 'dates',
   'מייפל': 'maple',
   'זיגוג בלסמי': 'balsamic glaze',
   'ראפ': 'wrap',
@@ -1146,6 +1394,9 @@ const List<String> nonKetoDrinkBasesEn = <String>[
   'peroni',
   'becks',
   'blue moon',
+  // Issue #525: `milkshake` is a base of its own; a "vanilla shake" or a
+  // "protein shake" was green on labelled menus.
+  'shake',
 ];
 
 /// Dough, English: a dish built on dough — a pizza, a calzone, dough
@@ -1300,6 +1551,11 @@ const List<String> nonKetoBasesEn = <String>[
   // `pastry base`, both of which are red anyway.
   'danish', 'pastry', 'pastries', 'rugelach', 'muffin', 'scone',
 
+  // Issue #525: the three English names that were green on labelled
+  // menus (the Hebrew list has the rest; English dishes are too few in
+  // the labelled data to test more). The owner's rules name all three.
+  'acai', 'fried rice', 'onigiri',
+
   // Dough itself: see [doughBasesEn].
   ...doughBasesEn,
 
@@ -1342,6 +1598,14 @@ const List<String> nonKetoDrinkBasesHe = <String>[
   'מים בטעם', // flavoured water
   'גולדסטאר', 'היינקן', 'קרלסברג', 'טובורג', 'קורונה', 'סטלה ארטואה',
   'גינס', 'פאולנר', 'ויינשטפן', 'פרוני', 'בקס', 'בלו מון',
+  // Issue #525: soft drinks by brand that an option list offered beside
+  // the zero ones and no labeller ever named as the keto drink; `פנטה`
+  // is a spelling of `פאנטה`. Zero and diet are rescued by the guards.
+  'סבן אפ', 'פפסי', 'פנטה', 'נסטי',
+  'מאלטי', // a malt beer
+  // Sweet drinks that are not a brand: a shake that is not written
+  // `מילקשייק`, chocolate milk, a syrup soda.
+  'שייק', 'שוקו', 'גזוז',
 ];
 
 // ---------------------------------------------------------------------------
@@ -1470,6 +1734,35 @@ const List<String> nonKetoBasesHe = <String>[
   'אינסייד אווט', 'קליפורניה רול',
   'ספרינג רול', 'רול קינמון', 'קינמון רול', 'אגרול',
   'רול', 'רולים', 'רולס',
+  // Issue #525: dishes and coatings found green on labelled menus, each
+  // one a carb in nearly every labelled dish that holds it.
+  //
+  // Legumes, grains and dough as the dish. `פלאפל` is red in any form
+  // (the owner's rule R8), as `קובה` is, though that also reddens a
+  // platter that only comes with a few balls. `באן` is the steamed bun
+  // (the plural form of `באו` on menus), guarded where it is a burger's
+  // bun, which is the yellow `בורגר`.
+  'פלאפל', 'סיגר', 'באן', 'נאמס', 'מפרום', 'עלי גפן', 'קרפלך', 'פסטל',
+  'חינקלי', 'דים סאם', 'פפרדלה', 'קיש', 'פנקייקס',
+  'מרק שעועית', 'תבשיל שעועית',
+  // Soups whose base is a starch (the owner's rule R9). `מרק כתום` is
+  // the orange soup: pumpkin, sweet potato or carrot.
+  'מרק תירס', 'מרק בטטה', 'מרק אפונה', 'מרק דלעת', 'מרק כתום', 'בורשט',
+  // Rice dishes that are not written `אורז`.
+  'פרייד רייס', 'אוניגירי', 'טוקבוקי', 'ביבימבאפ',
+  // Coatings. `שניצלונים` and `שניצלוני` are forms the strict pattern
+  // keeps `שניצל` from finding; `פנקו` is a spelling of `פאנקו`.
+  // `בציפוי` and `מצופה` name a coating outright, and are guarded where
+  // the coating is nuts, seeds, cheese or bacon.
+  'שניצלונים', 'שניצלוני', 'סטריפס', 'טנדרס', 'זינגר', 'פנקו', 'פקורה',
+  'אגדאשי', 'אגאדשי', 'כדורי פירה', 'קורנפלקס', 'פופקורן',
+  'בציפוי', 'מצופה', 'מצופות', 'מצופים',
+  // Sweets, fruit bowls and a pumpkin dip. `לוטוס` is the biscuit,
+  // guarded against the root; `כנאפה` and `בקלוואה` are spellings of
+  // `קנאפה` and `בקלאווה`.
+  'טפיוקה', 'קרמל', "מוצ'י", 'מרנג', "צ'ורוס", 'לוטוס', 'אוראו', 'כנאפה',
+  'בקלוואה', 'שיבולת שועל', 'ריבת חלב', 'פודינג', 'אסאי',
+  'סום טאם', "צ'ירשי",
   // Dough itself: see [doughBasesHe]. After `בצק עלים` in this list, so
   // that longer trigger keeps its own label where both start together.
   ...doughBasesHe,
@@ -1988,6 +2281,11 @@ const Set<String> carbOnlyEligibleTriggers = <String>{
   'לחמנית', 'באגט', 'טורטייה', 'טורטיה',
   // Issue #274, mirroring the English additions.
   'פיתות', 'טורטיות', 'האש בראון', 'טבעות בצל', 'נאן',
+  // Issue #525: the sides and breads added from the labelled menus.
+  'white beans', 'black beans', 'red beans', 'buckwheat',
+  'הום פרייז', 'פרייז', 'פוטטוס', 'פוטטו', 'שעועית לבנה', 'שעועית שחורה',
+  'שעועית אדומה', 'כוסמת', 'רייס', 'מסבחה',
+  'בגט', 'בגטים', "ג'בטה", 'פרנה', 'פרעצל', 'לחוח', 'לאפות', "אינג'רה",
 };
 
 /// The breads of [carbOnlyEligibleTriggers] (issue #276): a bread named
@@ -2023,6 +2321,15 @@ const Set<String> carbOnlyBreadTriggers = <String>{
   'טורטיה',
   'טורטיות',
   'נאן',
+  // Issue #525.
+  'בגט',
+  'בגטים',
+  "ג'בטה",
+  'פרנה',
+  'פרעצל',
+  'לחוח',
+  'לאפות',
+  "אינג'רה",
 };
 
 /// Display labels for a carb-only red's `{base}` (issue #191), for the
@@ -2039,6 +2346,9 @@ const Map<String, String> carbOnlyBaseLabels = <String, String>{
   'פירה תפו"א': 'פירה תפוחי אדמה',
   'buns': 'bun',
   'burger bun': 'bun',
+  // Issue #525: plurals read as the bread itself.
+  'בגטים': 'בגט',
+  'לאפות': 'לאפה',
 };
 
 /// Protein and filling words, English, that mark a bread-named dish as
@@ -2359,6 +2669,16 @@ const Map<String, String> nonKetoBaseLabelsHe = <String, String>{
   'חלות': 'חלה',
   'גביעים': 'גביע',
   'גביעי': 'גביע',
+  // Issue #525: a coating is what `why` names; the other forms read as
+  // the dish.
+  'בציפוי': 'ציפוי',
+  'מצופה': 'ציפוי',
+  'מצופות': 'ציפוי',
+  'מצופים': 'ציפוי',
+  'שניצלוני': 'שניצלונים',
+  'אגאדשי': 'אגדאשי',
+  'פנקו': 'פאנקו',
+  'פנקייקס': 'פנקייק',
 };
 
 // ---------------------------------------------------------------------------
@@ -2479,6 +2799,8 @@ const Map<String, GuardWords> ketoQualifierGuardsEn = <String, GuardWords>{
     before: ['salmon', 'liver', 'chicken', 'duck', 'fish', 'tuna', 'avocado'],
     after: [],
   ),
+  // Issue #525: a mint, coriander or coconut chutney is not sweet.
+  'chutney': (before: ['mint', 'coriander', 'cilantro', 'coconut'], after: []),
 };
 
 /// The keto-substitute words before `noodle` and `pasta` (issue #273):
@@ -2659,6 +2981,30 @@ final GuardWords _heDrinkGuard = _heGuard(const [
   'ללא סוכרים',
 ]);
 
+/// See [ketoQualifierGuardsHe] — `פפסי`: [_heDrinkGuard]'s words, and
+/// "פפסי מקס", which is the zero one (issue #525).
+final GuardWords _hePepsiGuard = _heGuard(const [
+  'זירו',
+  'דיאט',
+  'ללא סוכר',
+  'ללא סוכרים',
+  'מקס',
+]);
+
+/// See [ketoQualifierGuardsHe] — `בציפוי` and `מצופה` (issue #525): a
+/// crust of nuts, seeds, cheese or bacon, or a roll wrapped in fish, is
+/// not flour or crumbs.
+final GuardWords _heKetoCoatingGuard = _heGuard(const [
+  'פיסטוק',
+  'פיסטוקים',
+  'שומשום',
+  'אגוזים',
+  'שקדים',
+  'פרמזן',
+  'בייקון',
+  'טונה',
+]);
+
 /// Dressing words beside `מיץ` (issue #273): juice in a dressing or a
 /// marinade is a seasoning.
 const List<String> _heDressingWords = <String>[
@@ -2784,6 +3130,36 @@ final Map<String, GuardWords> ketoQualifierGuardsHe = <String, GuardWords>{
     'אבוקדו',
     'חצילים',
   ]),
+
+  // Issue #525. A burger in a steamed bun is a burger (yellow), and "באן
+  // באן" is the bang bang sauce.
+  'באן': _heGuard(const [
+    'בורגר',
+    'המבורגר',
+    'לחמניית',
+    'בלחמניית',
+    'לחמנית',
+    'בלחמנית',
+    'באן',
+  ]),
+  // A crustless quiche ("קיש ללא בצק") has no pastry.
+  'קיש': _heGuard(const ['ללא בצק']),
+  // Lotus root is a vegetable, not the biscuit.
+  'לוטוס': _heGuard(const ['שורש']),
+  'בציפוי': _heKetoCoatingGuard,
+  'מצופה': _heKetoCoatingGuard,
+  'מצופות': _heKetoCoatingGuard,
+  'מצופים': _heKetoCoatingGuard,
+  // Seafood (`פירות ים`), and a plate that says it comes without fruit.
+  'פירות': _heGuard(const ['ים', 'הים', 'ללא', 'בלי']),
+  // "ללא סוכר", "דל סוכר", "זירו סוכר".
+  'סוכר': _heGuard(const ['ללא', 'בלי', 'נטול', 'דל', 'מופחת', 'אפס', 'זירו']),
+  // The chutneys the owner's rules call green.
+  "צ'אטני": _heGuard(const ['נענע', 'כוסברה', 'קוקוס']),
+  'סבן אפ': _heDrinkGuard,
+  'פפסי': _hePepsiGuard,
+  'פנטה': _heDrinkGuard,
+  'נסטי': _heDrinkGuard,
 };
 
 // ---------------------------------------------------------------------------

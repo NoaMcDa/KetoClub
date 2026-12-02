@@ -755,6 +755,16 @@ void main() {
       expect(ketonFallbackQuestionHe, contains(hebrew));
     });
 
+    test('the choose-options line has the placeholder once in each '
+        'language (#525)', () {
+      for (final line in <String>[ketonChooseOptionsEn, ketonChooseOptionsHe]) {
+        expect(line.split(ketonChooseOptionsPlaceholder), hasLength(2));
+        expect(line.length, lessThanOrEqualTo(maxModificationLength));
+      }
+      expect(ketonChooseOptionsEn, isNot(contains(hebrew)));
+      expect(ketonChooseOptionsHe, contains(hebrew));
+    });
+
     test('every template and the longest script fit the 300-unit caps', () {
       for (final MapEntry(key: name, value: (en, he)) in tables.entries) {
         for (final text in <String>[...en.values, ...he.values]) {
