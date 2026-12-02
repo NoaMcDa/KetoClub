@@ -9,7 +9,7 @@ callers use the ``get_settings`` dependency or import ``settings`` directly.
 from functools import lru_cache
 from typing import Annotated, Literal, cast, get_args
 
-from pydantic import Field, field_validator
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from app.keto.models import MenuSourceName
@@ -104,6 +104,13 @@ class Settings(BaseSettings):
     # server itself; refused without MODEL_BUNDLE_SHA256 and
     # MODEL_BUNDLE_VERSION, and refused unless it is https.
     MODEL_BUNDLE_URL: str = ""
+    # A Hugging Face access token with read access to the private repository
+    # MODEL_BUNDLE_URL points into (#520). Read by
+    # tools/fetch_model_bundle.py only, never by the server itself. Sent as
+    # "Authorization: Bearer <token>" and only to the host of
+    # MODEL_BUNDLE_URL: never across a redirect to another host, never in a
+    # log line, a reason or a repr (SecretStr). Empty → no header is sent.
+    MODEL_BUNDLE_TOKEN: SecretStr = SecretStr("")
     # Most dishes in one ONNX Runtime run; a batch is padded to its longest
     # dish. 1, measured by #532: on the CPU one dish a run was the fastest
     # (batches of 8 took 24-40% longer at one thread, 16 and 32 longer
