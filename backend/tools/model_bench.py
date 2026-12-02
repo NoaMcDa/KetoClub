@@ -1,0 +1,787 @@
+"""Time Keton on the CPU: load, memory and latency per menu (#532).
+
+A person-run tool. It makes no network call except to a backend it starts
+itself on ``127.0.0.1`` (``health``), needs no key and runs no model but the
+local bundle. ``check.sh`` never runs it; ``tests/test_model_bench.py``
+covers its pure parts with no bundle::
+
+    cd backend
+    # The table: every thread count x batch size x truncation length,
+    # each configuration in a fresh process.
+    uv run python tools/model_bench.py table --bundle bundle/keton-0.4
+    # One configuration, as one JSON object (what ``table`` runs).
+    uv run python tools/model_bench.py measure --bundle bundle/keton-0.4 \\
+        --threads 1 --batch-size 8 --max-length 1024
+    # Speed against accuracy: dishes over 512 tokens, and Keton's verdicts
+    # at 512 against 1024 on the gold dishes (files from ml/, not in git).
+    uv run python tools/model_bench.py gold --bundle bundle/keton-0.4 \\
+        --data ../ml/tags/train_data.jsonl \\
+        --approved ../ml/tags/APPROVED_170.json --menus ../ml/newdata/menus
+    # The event loop: GET /v1/health while a 150-dish menu is classified
+    # through a backend this starts on 127.0.0.1.
+    uv run python tools/model_bench.py health --bundle bundle/keton-0.4
+
+**The menus.** :func:`generate_menu` builds a Hebrew Wolt ``Menu`` in code
+from a fixed list of generic food words, so no training text is in it.
+Its *shape* follows the real Wolt menus Keton was trained on: the number of
+words in a category, a name and a description, the option groups per dish,
+the values per group and the words per value and label are drawn from the
+quantiles in :data:`SHAPE`, measured on 48,954 dishes of 728 Wolt menus
+(numbers only). The dishes reach Keton the way a served menu does: the Wolt
+converter (#516) and ``dish_text`` (#521). The same seed gives the same
+menu. The third menu is the committed ``test/fixtures/wolt_hamosad_menu.json``
+(56 dishes) through ``map_wolt_menu``.
+
+**What a run times** is Keton's whole CPU path for a menu, as
+``app.services.keton_classify`` runs it: convert, write the texts,
+tokenise, infer, decide and compose. Not timed: the analysis cache, the
+rate limit and the HTTP layer (``health`` reports the end-to-end request
+too).
+
+**Peak memory** is the process's peak working set and peak private bytes
+(Windows), read with ``psutil`` (a dev dependency); elsewhere the peak
+resident set from ``resource``. Each configuration runs in its own process,
+so its peak is its own: the bundle loaded and every menu run.
+"""
+
+import argparse
+import json
+import math
+import os
+import random
+import socket
+import statistics
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Final, TextIO
+
+from app.keto.models import (
+    Dish,
+    DishOption,
+    Menu,
+    MenuAnalysed,
+    MenuCategory,
+    ModelEngine,
+    VenueRef,
+    to_json,
+)
+from app.model.compose import KETON_MODEL, compose_menu
+from app.model.decision import Decision, decide
+from app.model.dish_input import KetonDishInput
+from app.model.dish_text import dish_text
+from app.model.runtime import KetonRuntime
+from app.model.sources import wolt
+from app.platforms.wolt_menu import map_wolt_menu
+
+# --- the menus ----------------------------------------------------------------
+
+PERCENTILES: Final[tuple[float, ...]] = (
+    0, 5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 95, 97.5, 99, 99.5, 99.9, 100,
+)  # fmt: skip
+"""The percentiles every row of :data:`SHAPE` gives a value at."""
+
+SHAPE: Final[Mapping[str, tuple[float, ...]]] = {
+    "category_words": (1, 1, 1, 1, 1, 1, 2, 2, 2, 3, 3, 4, 5, 6, 6, 8, 11),
+    "name_words": (1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 5, 6, 7, 8, 9, 11, 50),
+    "description_words": (
+        0, 0, 0, 0, 1, 4, 6, 9, 11, 14, 19, 23, 28, 36, 45, 71, 272,
+    ),
+    "groups": (0, 0, 0, 0, 0, 0, 1, 1, 2, 3, 5, 6, 8, 9, 11, 20, 119),
+    "values": (1, 1, 1, 2, 2, 3, 4, 5, 7, 8, 12, 15, 20, 25, 27, 40, 61),
+    "value_words": (1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 4, 5, 5, 7, 8, 12, 28),
+    "label_words": (1, 2, 2, 2, 2, 2, 2, 3, 3, 4, 4, 5, 6, 7, 8, 13, 17),
+}  # fmt: skip
+"""Per dish part, its value at each of :data:`PERCENTILES`, measured on the
+48,954 dishes (78,607 option groups, 438,585 values) of the 728 Wolt menus
+of ``ml/newdata/menus`` through ``map_wolt_menu`` and the Wolt converter."""
+
+REQUIRED_SHARE: Final = 0.44
+"""Option groups the diner must choose from: 34,603 of 78,607."""
+
+PAID_SHARE: Final = 0.517
+"""Values that cost money: 226,724 of 438,585. The generator decides it per
+group (all values paid or none), as a real group mostly is."""
+
+REAL_TOKENS: Final[tuple[float, ...]] = (
+    25, 31, 33, 38, 43, 57, 79, 110, 150, 212, 331, 442, 577, 805, 1073, 1659,
+    14056,
+)  # fmt: skip
+"""The served text's token count (Keton 0.4's tokenizer, no truncation) at
+each of :data:`PERCENTILES`, on the same 48,954 dishes: what a generated
+menu's lengths are compared with. 1,648 (3.4%) are over 512 tokens and 266
+(0.5%) over 1024."""
+
+WORDS: Final[tuple[str, ...]] = tuple(
+    """
+    סלט עוף בקר הודו דג סלמון טונה ביצה ביצים גבינה צהובה לבנה פטה עגבניה
+    מלפפון בצל שום פטרוזיליה כוסברה נענע לימון שמן זית טחינה חומוס פלפל חריף
+    מתוק ירוק אדום פטריות חציל קישוא גזר כרוב חסה רוקט אבוקדו זיתים צנוברים
+    שקדים אגוזים רוטב שמנת חמאה יוגורט לחם פיתה לאפה באגט אורז פסטה תפוחי
+    אדמה צ'יפס פירה קינואה בורגול עדשים שעועית תירס סלק בטטה צלוי מטוגן אפוי
+    על הגריל ברוטב עם בלי תוספת קטן גדול זוגי משפחתי ביתי טרי חם קר מנה
+    ראשונה עיקרית קינוח שתייה קפה תה מיץ סודה לימונדה עוגה שוקולד וניל פירות
+    קרם קציצות שניצל המבורגר קבב סטייק אנטריקוט פרגית כבד שווארמה פלאפל
+    """.split()
+)
+"""Generic Hebrew food words the generator draws from; none is training text."""
+
+_DISHES_PER_CATEGORY: Final = (4, 16)
+
+
+def sample_quantiles(rng: random.Random, values: Sequence[float]) -> int:
+    """One draw from the distribution whose value at each of
+    :data:`PERCENTILES` is ``values``: the inverse of a piecewise-linear
+    cumulative distribution, rounded to an integer."""
+    if len(values) != len(PERCENTILES):
+        raise ValueError(f"{len(values)} values for {len(PERCENTILES)} percentiles")
+    u = rng.random() * 100
+    for i in range(1, len(PERCENTILES)):
+        low, high = PERCENTILES[i - 1], PERCENTILES[i]
+        if u <= high:
+            share = (u - low) / (high - low)
+            return round(values[i - 1] + share * (values[i] - values[i - 1]))
+    return round(values[-1])
+
+
+def _words(rng: random.Random, count: int) -> str:
+    return " ".join(rng.choice(WORDS) for _ in range(count))
+
+
+def _option(rng: random.Random) -> DishOption:
+    count = max(1, sample_quantiles(rng, SHAPE["values"]))
+    paid = rng.random() < PAID_SHARE
+    return DishOption(
+        name=_words(rng, max(1, sample_quantiles(rng, SHAPE["label_words"]))),
+        values=[
+            _words(rng, max(1, sample_quantiles(rng, SHAPE["value_words"])))
+            for _ in range(count)
+        ],
+        required=rng.random() < REQUIRED_SHARE,
+        paid=[paid] * count,
+    )
+
+
+def _dish(rng: random.Random, number: int) -> Dish:
+    groups = sample_quantiles(rng, SHAPE["groups"])
+    return Dish(
+        id=f"d{number}",
+        name=_words(rng, max(1, sample_quantiles(rng, SHAPE["name_words"]))),
+        description=_words(rng, sample_quantiles(rng, SHAPE["description_words"])),
+        price=float(rng.randrange(12, 140)),
+        options=[_option(rng) for _ in range(groups)],
+    )
+
+
+def generate_menu(dishes: int, seed: int) -> Menu:
+    """A Hebrew Wolt menu of exactly ``dishes`` dishes, in categories of 4
+    to 16, shaped by :data:`SHAPE`. The same ``(dishes, seed)`` gives the
+    same menu."""
+    if dishes < 1:
+        raise ValueError(f"dishes is {dishes}, must be at least 1")
+    rng = random.Random(seed * 1_000_003 + dishes)
+    categories: list[MenuCategory] = []
+    made = 0
+    while made < dishes:
+        size = min(dishes - made, rng.randint(*_DISHES_PER_CATEGORY))
+        name = _words(rng, max(1, sample_quantiles(rng, SHAPE["category_words"])))
+        categories.append(
+            MenuCategory(
+                id=f"c{len(categories)}",
+                name=name,
+                dishes=[_dish(rng, made + i) for i in range(size)],
+            )
+        )
+        made += size
+    return Menu(
+        venue_ref=VenueRef(source="wolt", platform_id=f"bench-{dishes}-{seed}"),
+        currency="ILS",
+        fetched_at="2026-12-02T00:00:00.000",
+        categories=categories,
+    )
+
+
+def fixture_menu(path: Path) -> Menu:
+    """The committed Wolt fixture at ``path`` through ``map_wolt_menu``."""
+    menu = map_wolt_menu(
+        json.loads(path.read_text(encoding="utf-8")),
+        ref=VenueRef(source="wolt", platform_id="bench-fixture"),
+        fetched_at="2026-12-02T00:00:00.000",
+    )
+    if menu is None:
+        raise ValueError(f"{path} is not a Wolt menu the mapper reads")
+    return menu
+
+
+def dish_inputs(menu: Menu) -> list[KetonDishInput]:
+    """Every dish of ``menu`` as a Keton dish input, through the Wolt
+    converter; :class:`ValueError` when one does not validate."""
+    out: list[KetonDishInput] = []
+    for dish_id, dish_input in wolt.dish_inputs(menu):
+        if not isinstance(dish_input, KetonDishInput):
+            raise ValueError(f"dish {dish_id} did not validate: {dish_input}")
+        out.append(dish_input)
+    return out
+
+
+# --- the arithmetic -----------------------------------------------------------
+
+
+def percentile(samples: Sequence[float], q: float) -> float:
+    """The ``q``-th percentile of ``samples`` (0 to 100), interpolated
+    linearly between the two nearest ranks (numpy's default method)."""
+    if not samples:
+        raise ValueError("no samples")
+    if not 0 <= q <= 100:
+        raise ValueError(f"q is {q}, not within 0 and 100")
+    ordered = sorted(samples)
+    rank = (len(ordered) - 1) * q / 100
+    low = math.floor(rank)
+    high = math.ceil(rank)
+    return ordered[low] + (ordered[high] - ordered[low]) * (rank - low)
+
+
+@dataclass(frozen=True)
+class Timing:
+    """Repeated runs of one menu, in seconds."""
+
+    runs: int
+    p50: float
+    p95: float
+    low: float
+    high: float
+
+    @classmethod
+    def of(cls, samples: Sequence[float]) -> "Timing":
+        """The summary of ``samples``."""
+        return cls(
+            runs=len(samples),
+            p50=percentile(samples, 50),
+            p95=percentile(samples, 95),
+            low=min(samples),
+            high=max(samples),
+        )
+
+
+def time_runs(run: Callable[[], object], *, warmup: int, runs: int) -> list[float]:
+    """``run`` called ``warmup`` times untimed, then ``runs`` times, each
+    timed with ``perf_counter``."""
+    for _ in range(warmup):
+        run()
+    out: list[float] = []
+    for _ in range(runs):
+        started = time.perf_counter()
+        run()
+        out.append(time.perf_counter() - started)
+    return out
+
+
+# --- the Keton path -------------------------------------------------------------
+
+
+def classify_menu(runtime: KetonRuntime, menu: Menu) -> MenuAnalysed:
+    """Keton's CPU path for ``menu``, as ``keton_classify`` runs it:
+    convert, write the texts, infer, decide and compose. A dish whose input
+    does not validate is left undecided, as the server leaves it to the
+    rule engine."""
+    inputs = [d for _, d in wolt.dish_inputs(menu)]
+    valid = [i for i, d in enumerate(inputs) if isinstance(d, KetonDishInput)]
+    texts = [dish_text(inputs[i]) for i in valid]  # type: ignore[arg-type]
+    decisions: list[Decision | None] = [None] * len(inputs)
+    decided = decide(runtime.infer(texts), runtime.card_settings)
+    for i, decision in zip(valid, decided, strict=True):
+        decisions[i] = decision
+    return compose_menu(
+        menu,
+        decisions,
+        engine=ModelEngine(model=KETON_MODEL, version=runtime.version),
+        options=None,
+        analysed_at="2026-12-02T00:00:00.000Z",
+    )
+
+
+def with_max_length(runtime: KetonRuntime, bundle: Path, length: int) -> KetonRuntime:
+    """``runtime``'s session with a tokenizer that truncates at ``length``
+    instead of the card's ``max_length``: how this tool compares lengths
+    without editing the bundle. The server reads the card only."""
+    from tokenizers import Tokenizer
+
+    card = json.loads((bundle / "model_card.json").read_text(encoding="utf-8"))
+    tokenizer = Tokenizer.from_file(str(bundle / "tokenizer.json"))
+    tokenizer.no_padding()
+    tokenizer.enable_truncation(length, direction=card["tokenizer"]["truncation_side"])
+    return KetonRuntime(
+        session=runtime._session,
+        tokenizer=tokenizer,
+        card_settings=runtime.card_settings,
+        name=runtime.name,
+        version=runtime.version,
+        max_length=length,
+        pad_token_id=runtime.pad_token_id,
+        batch_size=runtime.batch_size,
+    )
+
+
+def token_counts(bundle: Path, texts: Sequence[str]) -> list[int]:
+    """Each text's token count with the bundle's tokenizer, untruncated."""
+    from tokenizers import Tokenizer
+
+    tokenizer = Tokenizer.from_file(str(bundle / "tokenizer.json"))
+    tokenizer.no_padding()
+    tokenizer.no_truncation()
+    return [len(e.ids) for e in tokenizer.encode_batch(list(texts))]
+
+
+def bench_menus(fixture: Path, extra: Sequence[Path] = ()) -> dict[str, Menu]:
+    """The three menus every configuration times, by label, then each raw
+    Wolt menu of ``extra`` labelled ``real<i>_<dishes>`` (never its name:
+    a private menu's slug stays out of the output)."""
+    menus = {
+        "gen60": generate_menu(60, seed=532),
+        "gen150": generate_menu(150, seed=532),
+        "hamosad56": fixture_menu(fixture),
+    }
+    for i, path in enumerate(extra):
+        menu = fixture_menu(path)
+        menus[f"real{i}_{len(menu.all_dishes())}"] = menu
+    return menus
+
+
+# --- memory -------------------------------------------------------------------
+
+
+def memory_now() -> dict[str, int]:
+    """This process's resident set now and its peaks so far, in bytes.
+
+    On Windows: ``rss`` (working set), ``peak_rss`` (peak working set) and
+    ``peak_private`` (peak private bytes, the commit charge). Elsewhere
+    ``peak_rss`` is ``ru_maxrss``.
+    """
+    import psutil
+
+    info = psutil.Process().memory_info()
+    out = {"rss": int(info.rss)}
+    if sys.platform == "win32":
+        out["peak_rss"] = int(info.peak_wset)
+        out["peak_private"] = int(info.peak_pagefile)
+    else:
+        import resource
+
+        out["peak_rss"] = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * 1024
+    return out
+
+
+# --- the commands ---------------------------------------------------------------
+
+_DEFAULT_FIXTURE: Final = (
+    Path(__file__).resolve().parents[2] / "test" / "fixtures" / "wolt_hamosad_menu.json"
+)
+
+
+def measure(
+    bundle: Path,
+    *,
+    threads: int,
+    batch_size: int,
+    max_length: int,
+    runs: int,
+    warmup: int,
+    fixture: Path,
+    extra: Sequence[Path] = (),
+) -> dict[str, Any]:
+    """One configuration in this process: load, the first request, then
+    each menu's runs, and the memory peaks."""
+    from app.model.runtime import load_bundle
+
+    menus = bench_menus(fixture, extra)
+    started = time.perf_counter()
+    loaded = load_bundle(bundle, batch_size=batch_size, threads=threads)
+    load_s = time.perf_counter() - started
+    after_load = memory_now()
+    runtime = (
+        loaded
+        if max_length == loaded.max_length
+        else with_max_length(loaded, bundle, max_length)
+    )
+    started = time.perf_counter()
+    classify_menu(runtime, menus["gen60"])
+    first_s = time.perf_counter() - started
+    timings: dict[str, Any] = {}
+    for label, menu in menus.items():
+        samples = time_runs(
+            lambda m=menu: classify_menu(runtime, m),  # type: ignore[misc]
+            warmup=warmup,
+            runs=runs,
+        )
+        timings[label] = vars(Timing.of(samples)) | {
+            "dishes": len(menu.all_dishes()),
+            "stdev": statistics.stdev(samples) if len(samples) > 1 else 0.0,
+        }
+    return {
+        "threads": threads,
+        "batch_size": batch_size,
+        "max_length": max_length,
+        "load_s": load_s,
+        "first_request_s": first_s,
+        "rss_after_load": after_load["rss"],
+        "memory": memory_now(),
+        "menus": timings,
+    }
+
+
+def _mb(value: int) -> str:
+    return f"{value / 2**20:,.0f}"
+
+
+def table_lines(results: Sequence[Mapping[str, Any]]) -> list[str]:
+    """One Markdown table of ``measure`` results: a row per configuration,
+    p50 / p95 in seconds per menu."""
+    labels = list(results[0]["menus"]) if results else []
+    head = (
+        "| threads | batch | max len | load s | first s | "
+        + " | ".join(f"{label} p50 / p95 s" for label in labels)
+        + " | RSS after load MB | peak RSS MB | peak private MB |"
+    )
+    lines = [head, "|" + "---|" * (head.count("|") - 1)]
+    for r in results:
+        memory = r["memory"]
+        cells = [
+            str(r["threads"]),
+            str(r["batch_size"]),
+            str(r["max_length"]),
+            f"{r['load_s']:.2f}",
+            f"{r['first_request_s']:.2f}",
+            *(
+                f"{r['menus'][label]['p50']:.2f} / {r['menus'][label]['p95']:.2f}"
+                for label in labels
+            ),
+            _mb(r["rss_after_load"]),
+            _mb(memory["peak_rss"]),
+            _mb(memory["peak_private"]) if "peak_private" in memory else "-",
+        ]
+        lines.append("| " + " | ".join(cells) + " |")
+    return lines
+
+
+def table(a: argparse.Namespace, out: TextIO) -> int:
+    """Every configuration in a fresh process, then one table."""
+    results: list[dict[str, Any]] = []
+    for threads in a.threads:
+        for batch_size in a.batch_sizes:
+            for max_length in a.max_lengths:
+                command = [
+                    sys.executable,
+                    str(Path(__file__).resolve()),
+                    "measure",
+                    "--bundle",
+                    str(a.bundle),
+                    "--threads",
+                    str(threads),
+                    "--batch-size",
+                    str(batch_size),
+                    "--max-length",
+                    str(max_length),
+                    "--runs",
+                    str(a.runs),
+                    "--warmup",
+                    str(a.warmup),
+                    "--fixture",
+                    str(a.fixture),
+                    *(f"--menu={path}" for path in a.menu),
+                ]
+                done = subprocess.run(
+                    command, capture_output=True, text=True, check=False
+                )
+                if done.returncode != 0:
+                    print(done.stderr, file=out)
+                    return 1
+                result = json.loads(done.stdout.strip().splitlines()[-1])
+                results.append(result)
+                print(json.dumps(result), file=out, flush=True)
+    for line in table_lines(results):
+        print(line, file=out)
+    if a.json_out is not None:
+        a.json_out.write_text(json.dumps(results, indent=1), encoding="utf-8")
+    return 0
+
+
+def gold(a: argparse.Namespace, out: TextIO) -> int:
+    """Dishes over 512 tokens, and Keton's verdicts at 512 against 1024 on
+    the gold dishes. Prints counts only, never a text."""
+    from app.model.runtime import load_bundle
+
+    say: Callable[[str], None] = lambda line: print(line, file=out, flush=True)  # noqa: E731
+    for label, menu in bench_menus(a.fixture).items():
+        counts = token_counts(a.bundle, [dish_text(d) for d in dish_inputs(menu)])
+        say(
+            f"{label}: {len(counts)} dishes, over 512: "
+            f"{sum(c > 512 for c in counts)}, over 1024: "
+            f"{sum(c > 1024 for c in counts)}, tokens p50 "
+            f"{percentile(counts, 50):.0f} p90 {percentile(counts, 90):.0f} "
+            f"max {max(counts)}"
+        )
+    if a.menus is not None:
+        texts: list[str] = []
+        for path in sorted(a.menus.glob("*.json")):
+            real = map_wolt_menu(
+                json.loads(path.read_text(encoding="utf-8")),
+                ref=VenueRef(source="wolt", platform_id="bench-real"),
+                fetched_at="2026-12-02T00:00:00.000",
+            )
+            if real is not None:
+                texts += [
+                    dish_text(d)
+                    for _, d in wolt.dish_inputs(real)
+                    if isinstance(d, KetonDishInput)
+                ]
+        counts = token_counts(a.bundle, texts)
+        say(
+            f"real menus: {len(counts)} dishes, over 512: "
+            f"{sum(c > 512 for c in counts)}, over 1024: "
+            f"{sum(c > 1024 for c in counts)}"
+        )
+    if a.data is None or a.approved is None:
+        return 0
+    approved = json.loads(a.approved.read_text(encoding="utf-8"))
+    gold_ids = {str(d["dish_id"]) for d in approved if d.get("role") == "gold"}
+    rows = [
+        json.loads(line)
+        for line in a.data.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+    texts = [
+        str(r["text"]) for r in rows if r["split"] == "gold" and r["id"] in gold_ids
+    ]
+    counts = token_counts(a.bundle, texts)
+    full = load_bundle(a.bundle, batch_size=8, threads=0)
+    short = with_max_length(full, a.bundle, 512)
+    verdicts = {}
+    for name, runtime in (("1024", full), ("512", short)):
+        verdicts[name] = [
+            (d.colour, d.unsure)
+            for d in decide(runtime.infer(texts), runtime.card_settings)
+        ]
+    changed = sum(
+        x != y for x, y in zip(verdicts["512"], verdicts["1024"], strict=True)
+    )
+    say(
+        f"gold: {len(texts)} dishes, over 512 tokens: "
+        f"{sum(c > 512 for c in counts)}, longest {max(counts)}; verdicts "
+        f"(colour and unsure) that change between 512 and 1024: {changed}"
+    )
+    return 0
+
+
+def _free_port() -> int:
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        port: int = s.getsockname()[1]
+        return port
+
+
+def health(a: argparse.Namespace, out: TextIO) -> int:
+    """Start the backend on 127.0.0.1 with Keton on, classify the 150-dish
+    menu ``--requests`` times, and poll ``GET /v1/health`` all the while.
+    Exits 1 when any health answer took 100 ms or more."""
+    import httpx
+
+    say: Callable[[str], None] = lambda line: print(line, file=out, flush=True)  # noqa: E731
+    port = _free_port()
+    base = f"http://127.0.0.1:{port}"
+    with tempfile.TemporaryDirectory() as folder:
+        env = {
+            **os.environ,
+            "MODEL_BUNDLE_PATH": str(a.bundle.resolve()),
+            "CLASSIFIER_ENGINE": "keton",
+            "KETON_SOURCES": "wolt",
+            "MODEL_THREADS": str(a.threads),
+            "MODEL_BATCH_SIZE": str(a.batch_size),
+            "GEMINI_API_KEY": "",
+            "MONGODB_URI": "",
+            "DATABASE_URL": f"sqlite:///{Path(folder) / 'bench.db'}",
+            "KETON_RATE_LIMIT_PER_MINUTE": "1000",
+            "KETON_RATE_LIMIT_PER_DAY": "1000",
+        }
+        server = subprocess.Popen(
+            [
+                sys.executable,
+                "-m",
+                "uvicorn",
+                "app.main:app",
+                "--host",
+                "127.0.0.1",
+                "--port",
+                str(port),
+                "--log-level",
+                "warning",
+            ],
+            cwd=Path(__file__).resolve().parents[1],
+            env=env,
+        )
+        try:
+            return _health_run(a, base, say, httpx)
+        finally:
+            server.terminate()
+            server.wait(timeout=30)
+
+
+def _health_run(
+    a: argparse.Namespace, base: str, say: Callable[[str], None], httpx: Any
+) -> int:
+    deadline = time.monotonic() + 120
+    while True:
+        try:
+            ready = httpx.get(f"{base}/v1/health", timeout=2).json()
+            if ready.get("model_configured"):
+                break
+        except httpx.HTTPError:
+            pass
+        if time.monotonic() > deadline:
+            say("the backend did not report Keton ready within 120 s")
+            return 1
+        time.sleep(0.5)
+    idle: list[float] = []
+    busy: list[float] = []
+    stop = threading.Event()
+    busy_now = threading.Event()
+
+    def poll() -> None:
+        with httpx.Client(base_url=base, timeout=10) as client:
+            while not stop.is_set():
+                started = time.perf_counter()
+                client.get("/v1/health").raise_for_status()
+                elapsed = time.perf_counter() - started
+                (busy if busy_now.is_set() else idle).append(elapsed)
+                time.sleep(0.02)
+
+    poller = threading.Thread(target=poll)
+    poller.start()
+    request_s: list[float] = []
+    engines: set[str] = set()
+    try:
+        time.sleep(1)
+        with httpx.Client(base_url=base, timeout=120) as client:
+            for i in range(a.requests):
+                # A new seed per request: never an analysis cache hit.
+                menu = generate_menu(150, seed=10_000 + i)
+                body = {
+                    "menu": to_json(menu),
+                    "options": {"netCarbLimitGrams": 6, "dietaryConstraints": []},
+                }
+                busy_now.set()
+                started = time.perf_counter()
+                response = client.post(
+                    "/v1/classify",
+                    json=body,
+                    headers={"X-KetoClub-Install-Id": "0" * 32},
+                )
+                request_s.append(time.perf_counter() - started)
+                busy_now.clear()
+                response.raise_for_status()
+                engines.add(json.dumps(response.json()["analysis"]["engine"]))
+    finally:
+        stop.set()
+        poller.join()
+    say(f"classify engines: {sorted(engines)}")
+    say(
+        "classify 150 dishes over HTTP: "
+        + ", ".join(f"{s:.2f}" for s in request_s)
+        + " s"
+    )
+    for name, samples in (("idle", idle), ("during classify", busy)):
+        if samples:
+            say(
+                f"health {name}: {len(samples)} answers, p50 "
+                f"{percentile(samples, 50) * 1000:.1f} ms, p95 "
+                f"{percentile(samples, 95) * 1000:.1f} ms, max "
+                f"{max(samples) * 1000:.1f} ms"
+            )
+    if not busy:
+        say("FAIL: no health answer was timed during a classify")
+        return 1
+    if max(busy) >= 0.1:
+        say("FAIL: a health answer took 100 ms or more during a classify")
+        return 1
+    say("PASS: every health answer during a classify took under 100 ms")
+    return 0
+
+
+def _arguments(argv: Sequence[str] | None) -> argparse.Namespace:
+    p = argparse.ArgumentParser(description="Time Keton on the CPU (#532).")
+    sub = p.add_subparsers(dest="command", required=True)
+
+    def common(q: argparse.ArgumentParser) -> None:
+        q.add_argument("--bundle", type=Path, required=True, help="bundle folder")
+        q.add_argument("--fixture", type=Path, default=_DEFAULT_FIXTURE)
+        q.add_argument(
+            "--menu",
+            type=Path,
+            action="append",
+            default=[],
+            help="a raw Wolt menu to time too (repeatable; named by index)",
+        )
+
+    m = sub.add_parser("measure", help="one configuration, as JSON")
+    common(m)
+    m.add_argument("--threads", type=int, required=True)
+    m.add_argument("--batch-size", type=int, required=True)
+    m.add_argument("--max-length", type=int, required=True)
+    m.add_argument("--runs", type=int, default=20)
+    m.add_argument("--warmup", type=int, default=2)
+
+    t = sub.add_parser("table", help="every configuration, one table")
+    common(t)
+    t.add_argument("--threads", type=int, nargs="+", default=[1, 2, 4])
+    t.add_argument("--batch-sizes", type=int, nargs="+", default=[4, 8, 16])
+    t.add_argument("--max-lengths", type=int, nargs="+", default=[512, 1024])
+    t.add_argument("--runs", type=int, default=20)
+    t.add_argument("--warmup", type=int, default=2)
+    t.add_argument("--json-out", type=Path)
+
+    g = sub.add_parser("gold", help="tokens over 512, verdicts 512 vs 1024")
+    common(g)
+    g.add_argument("--data", type=Path, help="train_data.jsonl")
+    g.add_argument("--approved", type=Path, help="APPROVED_170.json")
+    g.add_argument("--menus", type=Path, help="raw Wolt menus, <slug>.json")
+
+    h = sub.add_parser("health", help="GET /v1/health during a classify")
+    common(h)
+    h.add_argument("--threads", type=int, default=1)
+    h.add_argument("--batch-size", type=int, default=8)
+    h.add_argument("--requests", type=int, default=5)
+    return p.parse_args(argv)
+
+
+def main(argv: Sequence[str] | None = None, out: TextIO = sys.stdout) -> int:
+    """Run one command; its exit code."""
+    a = _arguments(argv)
+    if a.command == "measure":
+        if a.runs < 2:
+            print("--runs must be at least 2", file=out)
+            return 2
+        result = measure(
+            a.bundle,
+            threads=a.threads,
+            batch_size=a.batch_size,
+            max_length=a.max_length,
+            runs=a.runs,
+            warmup=a.warmup,
+            fixture=a.fixture,
+            extra=a.menu,
+        )
+        print(json.dumps(result), file=out)
+        return 0
+    if a.command == "table":
+        return table(a, out)
+    if a.command == "gold":
+        return gold(a, out)
+    return health(a, out)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
