@@ -18,6 +18,7 @@ from tools.ocr_eval import (
     clean_ocr,
     is_merged,
     is_reversed,
+    join_descriptions,
     junk_kind,
     load_truths,
     match_dishes,
@@ -37,14 +38,16 @@ from tools.ocr_read import (
     otsu,
     parse_tess_name,
     read_units,
+    rows_text,
     selected,
     surya_text,
     tess_names,
+    tsv_lines,
     unix_lines,
 )
 
-RLM = "‏"
-LRM = "‎"
+RLM = "\u200f"
+LRM = "\u200e"
 
 
 def _menu(*dishes: TruthDish, categories: tuple[str, ...] = ()) -> TruthMenu:
@@ -57,13 +60,13 @@ def _menu(*dishes: TruthDish, categories: tuple[str, ...] = ()) -> TruthMenu:
 
 
 def test_clean_ocr_drops_bidi_marks_and_squeezes_spaces() -> None:
-    text = f"{RLM}סלט ירוק   42\n{LRM}Grilled  fish  {RLM}"
+    text = f"{RLM}סלט ירוק   42\n{LRM}Grilled\u00a0 fish  {RLM}"
     assert clean_ocr(text) == "סלט ירוק 42\nGrilled fish"
 
 
 def test_normalise_strips_marks_niqqud_case_and_punctuation() -> None:
     assert normalise(f"{RLM}Caesar-Salad!") == "caesar salad"
-    assert normalise("שָׁלוֹם, עולם") == "שלום עולם"
+    assert normalise("ש\u05b8\u05c1לו\u05b9ם, עולם") == "שלום עולם"
     assert normalise("ＡＢ") == "ab"  # NFKC folds full-width letters
 
 
@@ -116,6 +119,59 @@ def test_reflow_prices_moves_a_lone_price_to_its_dish_name() -> None:
 def test_reflow_prices_leaves_a_line_with_words_and_a_number() -> None:
     text = "Steak\n300 gram sirloin\nWine 2024"
     assert reflow_prices(text) == text
+
+
+def test_join_descriptions_joins_wrapped_lines_after_a_priced_line() -> None:
+    text = "\n".join(
+        [
+            "Starters",
+            "Grilled fish 88",
+            "lemon, herbs",
+            "and olive oil",
+            "Mains",
+            "Steak 120",
+            "",
+            "Opening hours",
+            "Soup ₪ 30 tomato",
+            "basil",
+        ]
+    )
+    assert join_descriptions(text).splitlines() == [
+        "Starters",
+        "Grilled fish 88",
+        "lemon, herbs and olive oil",
+        "Mains",
+        "Steak 120",
+        "",
+        "Opening hours",
+        "Soup ₪ 30 tomato",
+        "basil",
+    ]
+
+
+def test_joined_wrapped_descriptions_make_a_hebrew_paste_priced() -> None:
+    text = "\n".join(
+        [
+            "סלט ירוק 42",
+            "עגבניות, מלפפון,",
+            "בצל סגול",
+            "ושמן זית",
+            "דג על הגריל 88",
+            "לימון, עשבים",
+            "שום קונפי",
+            "ופלפל",
+            "מרק 30",
+            "ירקות העונה",
+            "ולחם",
+        ]
+    )
+    loose = parse_text(text)  # 3 priced lines, 8 unpriced: not a priced paste
+    assert len(loose) == 11  # every line a dish
+    assert [(d.name, d.description) for d in parse_text(join_descriptions(text))] == [
+        ("סלט ירוק", "עגבניות, מלפפון, בצל סגול ושמן זית"),
+        ("דג על הגריל", "לימון, עשבים שום קונפי ופלפל"),
+        ("מרק", "ירקות העונה ולחם"),
+    ]
 
 
 def test_reflowed_prices_let_the_parser_attach_hebrew_descriptions() -> None:
@@ -196,6 +252,7 @@ def test_truth_lines_gives_headings_priced_names_and_descriptions() -> None:
         "סלט ירוק 50",
         "עגבניות",
     ]
+    assert truth_lines(menu, descriptions=False).splitlines()[-1] == "סלט ירוק 50"
 
 
 def test_truth_lines_parse_back_to_the_truth() -> None:
@@ -329,6 +386,11 @@ def test_parse_tess_name_round_trips_every_reader_name() -> None:
         model="best", langs="heb+eng", psm=6, prep="up"
     )
     assert all(parse_tess_name(name) is not None for name in names)
+    rows = tess_names(["fast"], rows=True)
+    assert rows[0] == "tess-fast-heb+eng-psm3-raw-rows"
+    assert parse_tess_name(rows[0]) == TessReader(
+        model="fast", langs="heb+eng", psm=3, prep="raw", rows=True
+    )
 
 
 @pytest.mark.parametrize(
@@ -396,3 +458,67 @@ def test_read_units_resolves_paths_from_the_manifest_folder(tmp_path: Path) -> N
     assert a.path == tmp_path / "in" / "a.pdf"
     assert (a.pages, a.lang, a.is_pdf) == ((2,), "en", True)
     assert (b.pages, b.lang, b.is_pdf) == (None, "he", False)
+
+
+_TSV_HEADER = "\t".join(
+    "level page_num block_num par_num line_num word_num".split()
+    + "left top width height conf text".split()
+)
+
+
+def _word(block: int, line: int, left: int, top: int, text: str) -> str:
+    """A TSV word row 20 px high and 10 px wide per letter."""
+    cells = [5, 1, block, 1, line, 1, left, top, 10 * len(text), 20, 90, text]
+    return "\t".join(str(cell) for cell in cells)
+
+
+def test_tsv_lines_groups_words_by_line_and_unions_their_boxes() -> None:
+    page = "\t".join(["4", "1", "1", "1", "1", "0", "0", "0", "500", "20", "-1", ""])
+    tsv = "\n".join(
+        [
+            _TSV_HEADER,
+            page,
+            _word(1, 1, 100, 10, "Grilled"),
+            _word(1, 1, 180, 12, "fish"),
+            _word(1, 2, 100, 40, " "),
+            _word(1, 2, 100, 40, f"{RLM}lemon"),
+        ]
+    )
+    first, second = tsv_lines(tsv)
+    assert (first.text, first.left, first.top, first.right, first.bottom) == (
+        "Grilled fish",
+        100,
+        10,
+        220,
+        32,
+    )
+    assert second.text == "lemon"
+
+
+def test_rows_text_moves_a_price_column_onto_its_rows() -> None:
+    # Block 1: two dishes, a name and a description each. Block 2: a column
+    # of prices level with the names, and one price level with nothing.
+    tsv = "\n".join(
+        [
+            _TSV_HEADER,
+            _word(1, 1, 100, 10, "Grilled fish"),
+            _word(1, 2, 100, 40, "lemon and herbs"),
+            _word(1, 3, 100, 70, "Green salad"),
+            _word(1, 4, 100, 100, "tomatoes"),
+            _word(2, 1, 400, 12, "88"),
+            _word(2, 2, 400, 72, "42"),
+            _word(2, 3, 400, 300, "15"),
+        ]
+    )
+    assert rows_text(tsv).splitlines() == [
+        "Grilled fish 88",
+        "lemon and herbs",
+        "Green salad 42",
+        "tomatoes",
+        "15",
+    ]
+
+
+def test_rows_text_does_not_join_lines_of_one_column() -> None:
+    lines = [_TSV_HEADER, _word(1, 1, 100, 10, "Soup"), _word(1, 2, 100, 40, "30")]
+    assert rows_text("\n".join(lines)).splitlines() == ["Soup", "30"]

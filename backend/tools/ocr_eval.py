@@ -52,8 +52,12 @@ a missing match counting as a disagreement.
 ``truth-lines`` is a reader made here from the truth itself: each heading
 as ``name:``, each dish as ``name 50`` and its description on the next
 line. It is what a perfect reader with ideal line breaks would give, so it
-bounds what the parser can do. Before parsing, every reader's text is
-cleaned by :func:`clean_ocr` (``--raw`` turns that off).
+bounds what the parser can do. ``truth-names`` is the same without the
+descriptions: every name right and no description, what Keton says when a
+reader loses only the descriptions. Before parsing, every reader's text is
+cleaned by :func:`clean_ocr` (``--raw`` turns that off); ``--reflow``
+(:func:`reflow_prices`) and ``--join`` (:func:`join_descriptions`) measure
+two candidate repairs, and name the reader ``<reader>+reflow+join``.
 """
 
 import argparse
@@ -81,17 +85,26 @@ MERGE_THRESHOLD: Final = 0.9
 TRUTH_LINES: Final = "truth-lines"
 """The reader built from the truth itself."""
 
+TRUTH_NAMES: Final = "truth-names"
+"""The truth's headings and names, no description: every name read right."""
+
 NOW: Final = "2026-12-02T00:00:00.000Z"
 
-_BIDI: Final = re.compile("[‎‏‪-‮⁦-⁩؜]")
-_NIQQUD: Final = re.compile("[֑-ׇֽֿׁׂׅׄ]")
+_BIDI: Final = re.compile("[\u200e\u200f\u202a-\u202e\u2066-\u2069\u061c]")
+_NIQQUD: Final = re.compile("[\u0591-\u05bd\u05bf\u05c1\u05c2\u05c4\u05c5\u05c7]")
 _HEBREW: Final = re.compile("[א-ת]")
+_ENDS_PRICED: Final = re.compile(
+    r"(?:^|\s)(?:₪\s*)?\d{1,4}(?:[.,]\d{1,2})?(?:\s*/\s*\d{1,4})?"
+    r"\s*(?:₪|ש\"ח|nis|ils)?\s*$",
+    re.IGNORECASE,
+)
+_STARTS_PRICED: Final = re.compile(r"^\s*₪\s*\d{1,4}(?:[.,]\d{1,2})?\s")
 _LONE_PRICE: Final = re.compile(
     r"^\s*(?:₪\s*)?\d{1,4}(?:[.,]\d{1,2})?(?:\s*/\s*\d{1,4})?"
     r"\s*(?:₪|ש\"ח|nis|ils)?\s*$",
     re.IGNORECASE,
 )
-_SPACES: Final = re.compile(r"[ \t  -​ 　]+")
+_SPACES: Final = re.compile(r"[ \t\u00a0\u2000-\u200b\u202f\u3000]+")
 
 
 @dataclass(frozen=True)
@@ -248,6 +261,45 @@ def reflow_prices(text: str) -> str:
     return "\n".join(out)
 
 
+def _is_priced(line: str) -> bool:
+    return bool(_ENDS_PRICED.search(line) or _STARTS_PRICED.search(line))
+
+
+def join_descriptions(text: str) -> str:
+    """``text`` with the unpriced lines after each priced line joined into one
+    line, its description, up to the next blank or priced line; a short
+    last line just before a priced line stays apart, as a heading.
+
+    A PDF's text layer and an OCR engine keep a menu's line wrapping, so a
+    Hebrew description spans two or three lines. The paste parser treats a
+    paste as priced only if priced lines are at least half the unpriced ones,
+    and only a priced paste attaches a Hebrew description; wrapped lines tip
+    that balance. ``--join`` measures this repair (after ``--reflow``, if
+    given)."""
+    lines = text.splitlines()
+    out: list[str] = []
+    index = 0
+    while index < len(lines):
+        line = lines[index]
+        out.append(line)
+        index += 1
+        if not line.strip() or not _is_priced(line):
+            continue
+        run: list[str] = []
+        while index < len(lines) and lines[index].strip():
+            current = lines[index]
+            if _is_priced(current):
+                break
+            following = lines[index + 1] if index + 1 < len(lines) else ""
+            if run and len(current.split()) <= 3 and _is_priced(following):
+                break
+            run.append(current.strip())
+            index += 1
+        if run:
+            out.append(" ".join(run))
+    return "\n".join(out)
+
+
 @functools.lru_cache(maxsize=200_000)
 def normalise(text: str) -> str:
     """``text`` reduced for comparison: NFKC, no bidi marks or niqqud, lower
@@ -359,8 +411,9 @@ def load_truths(folder: Path) -> list[TruthMenu]:
     )
 
 
-def truth_lines(menu: TruthMenu) -> str:
-    """The text a perfect reader with ideal line breaks would give."""
+def truth_lines(menu: TruthMenu, *, descriptions: bool = True) -> str:
+    """The text a perfect reader with ideal line breaks would give (without
+    the descriptions if not ``descriptions``)."""
     lines: list[str] = []
     current: str | None = None
     for dish in menu.dishes:
@@ -369,7 +422,7 @@ def truth_lines(menu: TruthMenu) -> str:
             if dish.category != PASTED_CATEGORY:
                 lines += ["", f"{dish.category}:"]
         lines.append(f"{dish.name} 50")
-        if dish.description:
+        if dish.description and descriptions:
             lines.append(dish.description)
     return "\n".join(lines).strip()
 
@@ -618,7 +671,8 @@ def truth_as_parsed(menu: TruthMenu) -> list[ParsedDish]:
 
 
 def _readers(texts: Path, wanted: str | None) -> list[str]:
-    names = [TRUTH_LINES] + sorted(p.name for p in texts.iterdir() if p.is_dir())
+    folders = sorted(p.name for p in texts.iterdir() if p.is_dir())
+    names = [TRUTH_LINES, TRUTH_NAMES, *folders]
     if not wanted:
         return names
     keys = [k for k in wanted.split(",") if k]
@@ -667,9 +721,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument(
         "--reflow", action="store_true", help="move lone prices (reflow_prices)"
     )
+    parser.add_argument("--join", action="store_true", help="join wrapped descriptions")
     parser.add_argument("--show", help="menu id: print its matches per reader")
     a = parser.parse_args(argv)
-    suffix = "+reflow" if a.reflow else ""
+    suffix = ("+reflow" if a.reflow else "") + ("+join" if a.join else "")
 
     truths = load_truths(a.truth)
     if not truths:
@@ -691,8 +746,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         totals = {name: UnitScore() for name in GROUPS}
         seen: list[TruthMenu] = []
         for m in truths:
-            if reader == TRUTH_LINES:
-                text = truth_lines(m)
+            if reader in (TRUTH_LINES, TRUTH_NAMES):
+                text = truth_lines(m, descriptions=reader == TRUTH_LINES)
             else:
                 path = a.texts / reader / f"{m.id}.txt"
                 if not path.is_file():
@@ -702,6 +757,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                 text = clean_ocr(text)
             if a.reflow:
                 text = reflow_prices(text)
+            if a.join:
+                text = join_descriptions(text)
             parsed = parse_text(text)
             score, matches = score_unit(
                 m, parsed, truth_verdicts[m.id], classify(parsed)
