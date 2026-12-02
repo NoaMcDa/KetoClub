@@ -392,6 +392,27 @@ def test_a_card_the_runtime_cannot_serve_is_refused(
         load_bundle(build_bundle(tmp_path / "b", card=card), batch_size=8, threads=1)
 
 
+def _int8_bundle(folder: Path) -> Path:
+    card = copy.deepcopy(example_card())
+    card["max_length"] = MAX_LENGTH
+    card["precision"] = "int8"
+    return build_bundle(folder, card=card)
+
+
+def test_an_int8_card_loads_only_when_a_tool_asks_for_it(tmp_path: Path) -> None:
+    folder = _int8_bundle(tmp_path / "b")
+    with pytest.raises(BundleError, match="only 'fp32' is served"):
+        load_bundle(folder, batch_size=1, threads=1)
+    runtime = load_bundle(folder, batch_size=1, threads=1, precisions=("fp32", "int8"))
+    assert runtime.infer(["steak salad"])["colour"].shape == (1, 4)
+
+
+def test_the_server_never_opens_an_int8_card(tmp_path: Path) -> None:
+    state = open_bundle(_int8_bundle(tmp_path / "b"), batch_size=1, threads=1)
+    assert isinstance(state, ModelNotConfigured)
+    assert "only 'fp32' is served" in state.reason
+
+
 @pytest.mark.parametrize(
     ("key", "value", "reason"),
     [

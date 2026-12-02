@@ -62,9 +62,10 @@ warn_return_any = true
 warn_unused_configs = true
 
 # onnxruntime ships no type information; only app/model/runtime.py imports
-# it, inside the loader, and types what it calls with Protocols (#522).
+# it, inside the loader, and types what it calls with Protocols (#522);
+# tools/model_int8.py imports onnxruntime.quantization inside quantise (#508).
 [[tool.mypy.overrides]]
-module = ["onnxruntime"]
+module = ["onnxruntime", "onnxruntime.*"]
 ignore_missing_imports = true
 
 # psutil (a dev dependency, #532) ships no type information; only

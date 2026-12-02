@@ -850,6 +850,7 @@ def main(argv: Sequence[str] | None = None, out: TextIO = sys.stdout) -> int:
         card.get("text_format_version"),
     )
     say(f"  run {run_name}, text format {text_format}")
+    say(f"  precision {card.get('precision')}")
     if onnx_sha != dig(card, ["onnx", "sha256"]) or tok_sha != dig(
         card, ["tokenizer", "sha256"]
     ):
@@ -857,6 +858,7 @@ def main(argv: Sequence[str] | None = None, out: TextIO = sys.stdout) -> int:
         say("  FAIL: a checksum differs from the card")
     result["bundle"] = {
         "version": card.get("version"),
+        "precision": card.get("precision"),
         "onnx_sha256": onnx_sha,
         "tokenizer_sha256": tok_sha,
     }
@@ -929,7 +931,13 @@ def main(argv: Sequence[str] | None = None, out: TextIO = sys.stdout) -> int:
         }
 
     # 2. logits
-    runtime = load_bundle(a.bundle, batch_size=a.batch_size, threads=a.threads)
+    # The int8 graph of #508 is scored too; the header names the precision.
+    runtime = load_bundle(
+        a.bundle,
+        batch_size=a.batch_size,
+        threads=a.threads,
+        precisions=("fp32", "int8"),
+    )
     settings = runtime.card_settings
     say(f"2. logits ({len(texts)} texts through the runtime)")
     served = {h: np.asarray(x, np.float64) for h, x in runtime.infer(texts).items()}

@@ -17,7 +17,8 @@ max length, the tokenizer's pad id and sides, and the precision. Each head's
 output width must equal the length of its label list in the card, both in the
 graph's declared shape and in a probe run at load.
 
-Only fp32 ``model.onnx`` is ever opened. ``onnxruntime`` and ``tokenizers``
+The server opens only an fp32 ``model.onnx``; the int8 graph of #508 is
+opened by a measuring tool alone, which asks for it. ``onnxruntime`` and ``tokenizers``
 are imported inside :func:`load_bundle` and nowhere else in the package, so a
 server with no bundle never imports them. Pure of web, HTTP and database
 code (``tests/test_model_purity.py``).
@@ -194,15 +195,26 @@ def _object(card: Mapping[str, Any], key: str) -> Mapping[str, Any]:
     return value
 
 
+SERVED_PRECISIONS: Final[tuple[str, ...]] = ("fp32",)
+"""The card precisions :func:`load_bundle` opens unless told otherwise, and
+the only ones :func:`open_bundle` (the server) ever opens."""
+
+
 class _RuntimeCard:
     """What the runtime itself reads from a card, checked."""
 
-    def __init__(self, card: Mapping[str, Any]) -> None:
+    def __init__(
+        self,
+        card: Mapping[str, Any],
+        precisions: Sequence[str] = SERVED_PRECISIONS,
+    ) -> None:
         self.name = _text(card, "name")
         self.version = _text(card, "version")
-        if card.get("precision") != "fp32":
+        self.precision = card.get("precision")
+        if self.precision not in precisions:
+            allowed = ", ".join(repr(p) for p in precisions)
             raise BundleError(
-                f"card precision is {card.get('precision')!r}, only 'fp32' is served"
+                f"card precision is {self.precision!r}, only {allowed} is served"
             )
         self.max_length = _int(card.get("max_length"), "card max_length", 1)
         inputs = card.get("inputs")
@@ -272,10 +284,14 @@ def load_bundle(
     batch_size: int,
     threads: int,
     pin: BundlePin | None = None,
+    precisions: Sequence[str] = SERVED_PRECISIONS,
 ) -> KetonRuntime:
     """Load the bundle in folder ``path``.
 
     ``threads`` is ONNX Runtime's intra-op thread count (0 lets it choose).
+    ``precisions`` are the card precisions accepted: fp32 only, unless a
+    person-run measuring tool (``tools/model_int8.py``, #508) passes more;
+    :func:`open_bundle`, the server's way in, never does.
     Raises :class:`BundleError` for a missing member or a card the runtime
     cannot serve; ONNX Runtime and the tokenizer raise their own errors for a
     file they cannot read. :func:`open_bundle` is the call that never raises.
@@ -305,7 +321,7 @@ def load_bundle(
         raise BundleError(f"model_card.json is unreadable: {error}") from error
     if not isinstance(card, dict):
         raise BundleError("model_card.json is not a JSON object")
-    runtime_card = _RuntimeCard(card)
+    runtime_card = _RuntimeCard(card, precisions)
     try:
         settings = read_card(card)
     except CardError as error:
