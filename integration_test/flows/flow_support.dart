@@ -30,6 +30,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:ketoclub/app.dart';
 import 'package:ketoclub/di.dart';
+import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/models/failures.dart';
 import 'package:ketoclub/models/menu.dart';
@@ -51,6 +52,7 @@ import 'package:ketoclub/services/llm/llm_chat_client.dart';
 import 'package:ketoclub/services/location/location_service.dart';
 import 'package:ketoclub/services/menu/menu_repository.dart';
 import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
+import 'package:ketoclub/services/menu/website/website_adapter.dart';
 import 'package:ketoclub/services/menu/wolt/wolt_adapter.dart';
 import 'package:ketoclub/services/place/place_search_service.dart';
 import 'package:ketoclub/services/platform/app_logger.dart';
@@ -71,6 +73,10 @@ import 'package:ketoclub/services/venue/wolt/wolt_venue_search_service.dart';
 import 'package:ketoclub/state/app_dependencies.dart';
 import 'package:ketoclub/state/scanned_pages_registry.dart';
 import 'package:ketoclub/utils/text_normaliser.dart';
+import 'package:ketoclub/widgets/dish_card.dart';
+import 'package:ketoclub/widgets/engine_chip.dart';
+import 'package:ketoclub/widgets/rules_reason_banner.dart';
+import 'package:ketoclub/widgets/status_badge.dart';
 import 'package:ketoclub/widgets/venue_card.dart';
 import 'package:ketoclub/widgets/venue_grid.dart';
 
@@ -1136,10 +1142,11 @@ const String flowGeminiHost = 'generativelanguage.googleapis.com';
 /// one `MockClient` that records every request.
 ///
 /// The backend answers the routes the thin client calls — `GET
-/// /v1/venues/nearby` with [venues], `GET /v1/venue-menus/wolt/{slug}` with
-/// [menu] and a model analysis of it under the request's options, and
-/// `POST /v1/classify` with a model analysis of the posted menu — the way
-/// `backend_plan.md` §3.3 specifies them; anything else is a 404. Wolt
+/// /v1/venues/nearby` with [venues], `GET /v1/venue-menus/wolt/{slug}` and
+/// `POST /v1/website-menu` with [menu] and a model analysis of it under the
+/// request's options, and `POST /v1/classify` with a model analysis of the
+/// posted menu — the way `backend_plan.md` §3.3 specifies them; anything
+/// else is a 404. Wolt
 /// answers [menu] as an assortment. Gemini answers every dish
 /// order-as-is. [backendReachable] and [woltReachable] false make that
 /// host throw the `ClientException` an unreachable server produces.
@@ -1183,7 +1190,7 @@ final class FlowBackendNetwork {
 
   /// Keton as the server stamps it:
   /// `{"kind": "model", "model": "keton", "version": "0.4"}`.
-  static const AnalysisEngine ketonEngine = ModelEngine(
+  static const ModelEngine ketonEngine = ModelEngine(
     model: 'keton',
     version: '0.4',
   );
@@ -1250,6 +1257,18 @@ final class FlowBackendNetwork {
       )!;
       return _json(<String, Object?>{
         'analysis': _analysisOf(posted, options).toJson(),
+      });
+    }
+    if (request.method == 'POST' && path == '/v1/website-menu') {
+      // The site's menu, read on the server, with its analysis under the
+      // posted options (issue #547): `{menu, analysis}`.
+      final body = jsonDecode(request.body) as Map<String, Object?>;
+      final options = AnalysisOptionsSnapshot.tryFrom(
+        body['options']! as Map<String, Object?>,
+      )!;
+      return _json(<String, Object?>{
+        'menu': menu.toJson(),
+        'analysis': _analysisOf(menu, options).toJson(),
       });
     }
     return http.Response(
@@ -1341,11 +1360,59 @@ final class FlowBackendNetwork {
   );
 }
 
+/// The [StatusBadge] on the dish card showing [dishName] (issues #546,
+/// #547), wherever the card sits in the lazy list.
+Finder verdictBadgeOf(String dishName) => find.descendant(
+  of: find.widgetWithText(DishCard, dishName, skipOffstage: false),
+  matching: find.byType(StatusBadge, skipOffstage: false),
+);
+
+/// Asserts the menu screen names [engine] the way `EngineChip` renders a
+/// model engine (issues #528, #546, #547): one chip holding its display
+/// name and its version, announced with [l10n]'s model label, and no AI
+/// or Rules chip and no rules banner text beside it.
+void expectModelEngineChip(AppLocalizations l10n, ModelEngine engine) {
+  final chip = find.byType(EngineChip);
+  expect(chip, findsOneWidget);
+  expect(
+    find.descendant(of: chip, matching: find.text(engine.displayName)),
+    findsOneWidget,
+  );
+  expect(
+    find.descendant(of: chip, matching: find.text(' ${engine.version}')),
+    findsOneWidget,
+  );
+  final label = l10n.engineChipModelSemanticLabel(
+    engine.displayName,
+    engine.version,
+  );
+  expect(
+    find.descendant(
+      of: chip,
+      matching: find.byWidgetPredicate(
+        (w) => w is Semantics && w.properties.label == label,
+      ),
+    ),
+    findsOneWidget,
+  );
+  expect(find.text(l10n.engineChipAi), findsNothing);
+  expect(find.text(l10n.engineChipRules), findsNothing);
+  expect(
+    find.descendant(
+      of: find.byType(RulesReasonBanner),
+      matching: find.byType(Text),
+    ),
+    findsNothing,
+  );
+}
+
 /// Wires [fakes] the way `di.dart` wires a phone build compiled with
 /// [flowBackendUrl] (architecture.md D25, issue #331), over [client]: the
 /// same selectors, a real `CachedMenuRepository` over [menuAdaptersFor]
-/// and a second one over the direct Wolt adapter for the quick score,
-/// sharing one [FlowMemoryMenuCache]; a real `RoutingMenuClassifier` over
+/// and a second one over the direct Wolt and website adapters (the
+/// website's PDF read by [FakeAppDependencies.scannedClassifier]) for the
+/// quick score, sharing one [FlowMemoryMenuCache]; a real
+/// `RoutingMenuClassifier` over
 /// [llmClassifierFor] with the phone's own `LlmMenuClassifier` behind it;
 /// and [venueSearchFor] over the direct Wolt search. [apiKeyStore] is the
 /// user's key store, empty unless given.
@@ -1369,6 +1436,19 @@ void wireBackendBuild(
       client: client,
       proxyBase: proxyBase,
       runsInBrowser: false,
+    ),
+    // A restaurant's own website (D19), read on the device only when the
+    // backend's `/v1/website-menu` cannot answer (issue #547).
+    WebsiteMenuAdapter(
+      fetcher: websiteFetcherFor(
+        client: client,
+        proxyBase: proxyBase,
+        installIdStore: installIds,
+        connectivity: fakes.connectivity,
+      ),
+      scannedClassifier: fakes.scannedClassifier,
+      readOptions: readOptions,
+      clock: fakes.clock,
     ),
   ];
   final cache = FlowMemoryMenuCache();
