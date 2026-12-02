@@ -1052,6 +1052,19 @@ connecting and every operation. On first use the writer creates one index on
 `(bundle_version, source)` (and a TTL index on `created_at` when
 `MONGODB_RETENTION_DAYS` is positive); a failure is logged and ignored.
 
+**Its outcomes are counted (#553).** A log that loses every write (MongoDB
+down, a wrong URI, a host that blocks port 27017) still answers every menu
+normally, so `GET /v1/admin/metrics` carries a `prediction_log` block (see
+"Classification counters" below): whether the log is configured, and since
+the process started how many batches (one menu's records) were written,
+dropped, failed or skipped for their source, how many records were written,
+whether the index failed, and when the log last wrote. The writer's thread
+touches no counter: `_write` returns its outcome and `_finished`, a done
+callback the event loop runs, counts it, so counting keeps the counters'
+no-lock rule and a slow MongoDB still delays nothing. A write still waiting
+when the app shuts down is cancelled and not counted. The block holds
+numbers, a flag and a time: never the URI, an install id or dish text.
+
 Open points, each in one place: a pasted menu (`scan`) is logged by default
 (`PREDICTION_LOG_SKIP_SOURCES=scan` leaves it out); the venue is not stored
 (adding it is one key in `RECORD_KEYS` and `prediction_record`); records are
@@ -1136,7 +1149,11 @@ reads headers. The reply is `Cache-Control: no-store`:
                           "invalid_analysis": 0},
             "inference_seconds": {"buckets": {"0.25": 0, "0.5": 0, "1": 0,
                                   "2.5": 0, "5": 0, "10": 0, "30": 0,
-                                  "+Inf": 0}, "count": 0, "sum": 0.0}}}}
+                                  "+Inf": 0}, "count": 0, "sum": 0.0}},
+  "prediction_log": {"configured": false, "written_records": 0,
+                     "written_batches": 0, "dropped_batches": 0,
+                     "failed_batches": 0, "skipped_source_batches": 0,
+                     "index_failed": 0, "last_written_at": null}}}
 ```
 
 - **What is counted.** Every answer of `app.services.classify.classify` (the
@@ -1159,12 +1176,25 @@ reads headers. The reply is `Cache-Control: no-store`:
   `app.services.metrics`; a value outside its set is dropped, so no venue,
   dish, install id or fingerprint can become a key. Every key is present from
   the start, at zero.
+- **The prediction log's writes (#553).** `configured` is `true` only when
+  the app holds a real writer (`MONGODB_URI` set and `CLASSIFIER_ENGINE` is
+  `keton`); the null log leaves it `false`. Each batch, one fresh Keton
+  answer's records, counts once by outcome: `written_batches` (the store
+  took it; its records add to `written_records` and set `last_written_at`,
+  UTC), `dropped_batches` (64 writes were already waiting),
+  `failed_batches` (its records could not be built or queued, or opening
+  the client or the write raised) or `skipped_source_batches` (its source
+  is in `PREDICTION_LOG_SKIP_SOURCES`; never handed to the writer).
+  `index_failed` counts the one attempt at the index, which does not stop
+  the records. With the log off nothing is counted. Every count is made on
+  the event loop: the writer's thread hands its outcome back to a done
+  callback. A failed close at shutdown is logged, not counted.
 - **Reset on restart.** The counters are in process memory (one process, one
   worker, like the rate limiters; #109); `started_at` says since when.
 - **Not the prediction log.** Keton's prediction log (#535) is the per-dish
-  record in MongoDB and counts its own dropped writes in its log lines; these
-  counters need no database, hold no dish, and also cover cache hits, Gemini
-  and rules answers.
+  record in MongoDB; these counters need no database, hold no dish, and also
+  cover cache hits, Gemini and rules answers. They count the log's batches,
+  never its records' contents.
 
 ## The menu store (#310)
 
