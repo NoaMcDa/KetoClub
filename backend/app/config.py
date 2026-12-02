@@ -87,10 +87,15 @@ class Settings(BaseSettings):
     # reported as notConfigured; the server still starts.
     MODEL_BUNDLE_PATH: str = ""
     # Most dishes in one ONNX Runtime run; a batch is padded to its longest
-    # dish. Provisional until #532 measures it.
-    MODEL_BATCH_SIZE: int = 8
+    # dish. 1, measured by #532: on the CPU one dish a run was the fastest
+    # (batches of 8 took 24-40% longer at one thread, 16 and 32 longer
+    # still) and the leanest (a batch of 32 peaked at 3.5 GiB). See
+    # "Keton's latency and memory budget" in README.md.
+    MODEL_BATCH_SIZE: int = 1
     # ONNX Runtime's intra-op thread count (0 lets it use every core).
-    # Provisional until #532 measures it.
+    # 1, measured by #532: right for a one-vCPU host. On a bigger host set
+    # it to the cores Keton may use: 2 threads ran a menu about 1.7 times
+    # as fast and 4 threads about 2.5 times.
     MODEL_THREADS: int = 1
     # Which engine analyses a text menu (#527), and Keton's kill switch
     # (#536). "off": the analysis cache, Gemini, then the rule engine,

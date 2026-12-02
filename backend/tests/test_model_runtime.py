@@ -446,10 +446,11 @@ def _settings(**overrides: Any) -> Settings:
     return Settings(**fields)
 
 
-def test_the_three_settings_default_to_off_and_provisional_numbers() -> None:
+def test_the_three_settings_default_to_off_and_the_measured_numbers() -> None:
     settings = Settings()
     assert settings.MODEL_BUNDLE_PATH == ""
-    assert settings.MODEL_BATCH_SIZE == 8
+    # Measured by #532: one dish a run and one thread.
+    assert settings.MODEL_BATCH_SIZE == 1
     assert settings.MODEL_THREADS == 1
 
 
