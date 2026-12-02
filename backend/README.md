@@ -846,6 +846,35 @@ the labels call `nonKeto` and Keton `orderAsIs`, and the unsure share, each
 rate with a 95% Wilson interval. Labels with no record, records with no
 label and malformed label lines are counted and skipped.
 
+## Scoring the served Keton path (#533)
+
+`tools/model_eval.py` runs the served path (Wolt raw file → `map_wolt_menu`
+→ dish input → `dish_text` → the ONNX runtime → `decide` → `compose_menu`)
+over the offline evaluation's dishes and compares it, dish by dish, with
+the saved PyTorch outputs and with the served rule recomputed by
+`ml/tags/derive.py` and `decide.py`. Person-run: it needs the private data
+under `ml/`, makes no network call and calls no model but the bundle. Every
+path is an argument. It exits 1 when a required check fails. The checks are
+listed in the tool's docstring; the results for Keton 0.4 are in
+`docs/KETON_EVAL.md`.
+
+```bash
+cd backend
+uv run python tools/model_eval.py --bundle bundle/keton-0.4 \
+    --data ../ml/tags/train_data.jsonl --split test \
+    --outputs ../ml/runs/tags_v2_tags_r1/seed_2026/r2out_full.npz \
+    --outputs-rows ../ml/tags/train_data_r2.jsonl \
+    --approved ../ml/tags/APPROVED_170.json --ml-tags ../ml/tags \
+    --menus ../ml/newdata/menus \
+    --expect ../ml/tags/R2_EVAL.json --expect-key runs r1/v2/seed_2026 full test
+# gold: --split gold and the key's last step gold.
+# dev: --split dev --outputs .../dev_outputs.npz, no --outputs-rows and no
+# --expect (the card's dev_metrics is the reference).
+```
+
+Dish text is never printed unless `--show-text N` asks for it; `--json-out`
+writes every number as JSON.
+
 ## Classification counters (#539)
 
 `GET /v1/admin/metrics` is for the operator, not the app. It is off until
