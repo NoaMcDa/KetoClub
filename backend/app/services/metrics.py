@@ -69,6 +69,7 @@ FallbackCause = Literal[
     "invalid_input",
     "inference_error",
     "invalid_analysis",
+    "queue_timeout",
 ]
 """Why a menu meant for Keton was answered by the rule engine:
 
@@ -80,6 +81,8 @@ FallbackCause = Literal[
   answer dish for dish (#544).
 * ``inference_error``: inference, the decision or the composer raised.
 * ``invalid_analysis``: the composed analysis did not validate.
+* ``queue_timeout``: no inference slot came free before
+  ``KETON_DEADLINE_SECONDS`` (#552).
 """
 
 ANSWERS: Final[tuple[Answer, ...]] = get_args(Answer)
@@ -128,7 +131,13 @@ class Metrics:
         self._unclassified = 0
         self._rules_reasons: dict[str, int] = dict.fromkeys(RULES_REASONS, 0)
         self._fallbacks: dict[str, int] = dict.fromkeys(FALLBACK_CAUSES, 0)
-        self._keton = {"dishes": 0, "unsure": 0, "not_a_dish": 0, "invalid_input": 0}
+        self._keton = {
+            "dishes": 0,
+            "unsure": 0,
+            "not_a_dish": 0,
+            "invalid_input": 0,
+            "over_max_dishes": 0,
+        }
         self._buckets = dict.fromkeys(_BUCKET_NAMES, 0)
         self._latency_count = 0
         self._latency_sum = 0.0
@@ -161,17 +170,25 @@ class Metrics:
             self._fallbacks[cause] += 1
 
     def count_keton_answer(
-        self, *, dishes: int, unsure: int, not_a_dish: int, invalid_input: int
+        self,
+        *,
+        dishes: int,
+        unsure: int,
+        not_a_dish: int,
+        invalid_input: int,
+        over_max_dishes: int = 0,
     ) -> None:
         """One fresh Keton answer: the ``dishes`` Keton gave a verdict, of
         which ``unsure`` the green guard marked unsure, the ``not_a_dish``
-        items it called not a dish, and the ``invalid_input`` dishes that
-        took the rule engine's verdict because their input did not
-        validate."""
+        items it called not a dish, the ``invalid_input`` dishes that took
+        the rule engine's verdict because their input did not validate, and
+        the ``over_max_dishes`` that took it because they came after the
+        first ``KETON_MAX_DISHES`` (#552)."""
         self._keton["dishes"] += max(0, dishes)
         self._keton["unsure"] += max(0, unsure)
         self._keton["not_a_dish"] += max(0, not_a_dish)
         self._keton["invalid_input"] += max(0, invalid_input)
+        self._keton["over_max_dishes"] += max(0, over_max_dishes)
 
     def observe_inference(self, seconds: float) -> None:
         """One Keton inference of a whole menu that took ``seconds``."""
@@ -196,7 +213,7 @@ class Metrics:
              "dishes": {engine: {verdict: n}}, "unclassified",
              "rules_reasons": {reason: n},
              "keton": {"dishes", "unsure", "not_a_dish", "invalid_input",
-                       "fallbacks": {cause: n},
+                       "over_max_dishes", "fallbacks": {cause: n},
                        "inference_seconds": {"buckets": {edge: n},
                                              "count", "sum"}}}
         """

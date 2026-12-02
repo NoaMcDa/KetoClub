@@ -1,6 +1,7 @@
 """Tests for the D25 analysis cache (``app.services.analysis_cache``, #333)
 and the pieces of ``app.services.classify`` no route test reaches."""
 
+import hashlib
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 
@@ -142,6 +143,20 @@ def test_the_key_is_a_stable_sha256_of_its_five_parts() -> None:
     }
     assert key not in variants
     assert len(variants) == 5
+
+
+def test_no_options_is_the_three_part_key_and_options_the_five_part_one() -> None:
+    # #552: Keton's key leaves the options out; the LLM key is unchanged.
+    menu = _menu()
+    digest = analysis_cache.menu_digest(menu)
+
+    def sha(material: str) -> str:
+        return hashlib.sha256(material.encode("utf-8")).hexdigest()
+
+    assert _key(menu) == sha(f"{digest}|{_MODEL}|{SCHEMA_VERSION}|6|[]")
+    assert _key(menu, options=None) == sha(f"{digest}|{_MODEL}|{SCHEMA_VERSION}")
+    other = AnalysisOptionsSnapshot(net_carb_limit_grams=20, dietary_constraints=[])
+    assert _key(menu, options=None) not in {_key(menu), _key(menu, options=other)}
 
 
 def test_the_key_follows_dish_text_not_the_venue() -> None:

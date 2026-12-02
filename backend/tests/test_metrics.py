@@ -98,6 +98,7 @@ def test_every_label_set_is_closed_and_named() -> None:
         "invalid_input",
         "inference_error",
         "invalid_analysis",
+        "queue_timeout",
     )
     assert LATENCY_BUCKETS == (0.25, 0.5, 1.0, 2.5, 5.0, 10.0, 30.0)
 
@@ -142,6 +143,7 @@ def test_a_new_snapshot_holds_every_key_at_zero() -> None:
         "unsure": 0,
         "not_a_dish": 0,
         "invalid_input": 0,
+        "over_max_dishes": 0,
         "fallbacks": dict.fromkeys(FALLBACK_CAUSES, 0),
         "inference_seconds": {
             "buckets": dict.fromkeys(_BUCKETS, 0),
@@ -368,6 +370,45 @@ def test_each_fallback_from_keton_is_counted_by_cause(
     unvalidated = _context(db, keton=FakeRuntime())
     _run(_menu(dishes=(("d8", "Third dish"),)), unvalidated)
     assert _fallbacks(unvalidated) == {"invalid_analysis": 1}
+
+
+def test_a_queue_timeout_and_dishes_past_the_cap_are_counted(
+    db: Engine, gemini_calls: GeminiRecorder
+) -> None:
+    # #552. Unit level: the cause and the counter take their own label.
+    counters = Metrics()
+    counters.count_keton_fallback("queue_timeout")
+    counters.count_keton_answer(
+        dishes=1, unsure=0, not_a_dish=0, invalid_input=0, over_max_dishes=4
+    )
+    counters.count_keton_answer(dishes=1, unsure=0, not_a_dish=0, invalid_input=0)
+    keton = counters.snapshot()["keton"]
+    assert keton["fallbacks"]["queue_timeout"] == 1
+    assert (keton["over_max_dishes"], keton["dishes"]) == (4, 2)
+
+    # In classify: the slot is held and no time is left.
+    late = _settings().model_copy(update={"KETON_DEADLINE_SECONDS": 0})
+    context = _context(db, keton=FakeRuntime(), settings=late)
+
+    async def run() -> None:
+        await context.keton_slots.acquire()
+        await classify.classify(
+            _menu(), _OPTIONS, context, when_rate_limited="refuse", now=_NOW
+        )
+
+    asyncio.run(run())
+
+    assert _fallbacks(context) == {"queue_timeout": 1}
+    s = _snapshot(context)
+    assert s["menus"]["rules"]["wolt"] == 1
+    assert s["rules_reasons"]["timeout"] == 1
+
+    capped = _context(db, keton=FakeRuntime(), settings=_settings(KETON_MAX_DISHES=1))
+    _run(_menu(dishes=(("d7", "Steak"), ("d8", "Fish"), ("d9", "Salad"))), capped)
+    keton = _snapshot(capped)["keton"]
+    assert (keton["dishes"], keton["over_max_dishes"]) == (1, 2)
+    assert sum(_snapshot(capped)["dishes"]["rules"].values()) == 2
+    assert _fallbacks(capped) == {}
 
 
 def test_a_misaligned_converter_is_an_invalid_input_fallback(

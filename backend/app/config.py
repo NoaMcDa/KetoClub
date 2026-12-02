@@ -142,6 +142,18 @@ class Settings(BaseSettings):
     # requests wait their turn instead of competing for the same cores.
     # Provisional until #532 measures it.
     MODEL_MAX_CONCURRENT_INFERENCES: Annotated[int, Field(ge=1)] = 1
+    # The latest a Keton inference may start, in seconds from the start of
+    # the request's Keton step (#552). A request still waiting for an
+    # inference slot then answers at once with the rule engine stamped
+    # timeout: not cached, counted as queue_timeout, never Gemini. A free
+    # slot is taken whatever the time, and a running inference is never
+    # interrupted.
+    KETON_DEADLINE_SECONDS: Annotated[float, Field(ge=1)] = 90
+    # The most dishes of one menu Keton reads (#552): the first this many,
+    # in menu order. The rest take the rule engine's verdict inside the
+    # Keton analysis, as a dish whose input did not validate does, and are
+    # counted.
+    KETON_MAX_DISHES: Annotated[int, Field(ge=1)] = 200
 
     # --- Keton's prediction log (#535) -----------------------------------------
     # A MongoDB connection string. Empty → the log is off: pymongo is never

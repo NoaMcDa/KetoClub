@@ -342,12 +342,14 @@ def test_the_same_dish_twice_is_one_record_seen_twice(
 ) -> None:
     store = FakeStore()
     menu = _menu(dishes=(("d1", "Steak"),))
-    other = AnalysisOptionsSnapshot(net_carb_limit_grams=12, dietary_constraints=[])
+    # The same dish under another id: another cache key, the same input.
+    again = _menu(dishes=(("d2", "Steak"),))
     context = _context(_log(store))
 
     _classify(context, menu)
-    # Other options miss the analysis cache: Keton decides the dish again.
-    _classify(context, menu, options=other)
+    # Other options no longer miss the cache (#552); another menu does, so
+    # Keton decides the dish again.
+    _classify(context, again)
 
     assert len(store.docs) == 1
     [doc] = store.docs.values()

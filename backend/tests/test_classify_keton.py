@@ -35,10 +35,12 @@ from app.keto.models import (
     to_json,
 )
 from app.keto.parser import SCHEMA_VERSION
+from app.keto.vocabulary import vocabulary
 from app.model.decision import read_card
 from app.model.runtime_state import NO_BUNDLE, ModelReady, ModelState
 from app.model.sources import wolt
 from app.models import AnalysisCache, Base
+from app.schemas import known_dietary_constraints
 from app.services import analysis_cache, classify, gemini, keton_classify
 from app.services.classify import Classified, ClassifyContext
 from app.services.rate_limit import RateLimiter
@@ -324,19 +326,83 @@ def test_a_keton_analysis_carries_the_stamp_options_and_schema(
     assert MenuAnalysed.model_validate(to_json(analysis)) == analysis
 
 
-def test_the_options_change_no_keton_verdict(
+def test_two_option_sets_take_one_inference_and_each_answer_has_its_own(
+    db: Engine, gemini_calls: GeminiRecorder
+) -> None:
+    # #552: the options change no Keton verdict (#526), so they are not in
+    # the key; the second answer is the first one's row, no bucket spent.
+    runtime = FakeRuntime()
+    strict = AnalysisOptionsSnapshot(
+        net_carb_limit_grams=1,
+        dietary_constraints=sorted(known_dietary_constraints()),
+    )
+    spent = RateLimiter(per_minute=0, per_day=0)
+
+    plain = _run(_menu(), _context(db, keton=runtime))
+    tight = _run(
+        _menu(), _context(db, keton=runtime, keton_limiter=spent), options=strict
+    )
+
+    assert len(runtime.calls) == 1
+    assert (plain.cache, tight.cache) == ("miss", "hit")
+    assert plain.analysis.options == _OPTIONS
+    assert tight.analysis.options == strict
+    assert to_json(plain.analysis)["dishes"] == to_json(tight.analysis)["dishes"]
+    assert tight.analysis.model_copy(update={"options": _OPTIONS}) == plain.analysis
+    assert _rows(db) == 1
+    assert gemini_calls.calls == 0
+
+
+def test_a_hit_decides_its_rule_engine_dishes_again_under_new_options(
+    db: Engine, file_db: Engine, gemini_calls: GeminiRecorder
+) -> None:
+    # The rule engine applies the dietary toggles (#526), so a dish it
+    # decided inside a Keton analysis follows the request's options.
+    runtime = FakeRuntime()
+    dairy_free = AnalysisOptionsSnapshot(
+        net_carb_limit_grams=6,
+        dietary_constraints=[vocabulary().prompt.dairy_free_prompt_fragment],
+    )
+    menu = _menu_of(
+        "wolt",
+        [("Mains", [("d1", "Cheese omelette")]), (" ", [("d2", "Cheese platter")])],
+    )
+
+    plain = _run(menu, _context(db, keton=runtime))
+    toggled = _run(menu, _context(db, keton=runtime), options=dairy_free)
+    fresh = _run(menu, _context(file_db, keton=FakeRuntime()), options=dairy_free)
+
+    assert toggled.cache == "hit"
+    assert len(runtime.calls) == 1
+    assert toggled.analysis == fresh.analysis
+    assert toggled.analysis.dishes[0] == plain.analysis.dishes[0]  # Keton's
+    assert toggled.analysis.dishes[1] != plain.analysis.dishes[1]  # the rules'
+    rules = classify_heuristic(menu, dairy_free, analysed_at=plain.analysis.analysed_at)
+    assert to_json(toggled.analysis.dishes[1]) == to_json(rules.dishes[1])
+
+
+def test_a_row_whose_dishes_are_out_of_menu_order_is_a_miss(
     db: Engine, gemini_calls: GeminiRecorder
 ) -> None:
     runtime = FakeRuntime()
-    strict = AnalysisOptionsSnapshot(net_carb_limit_grams=1, dietary_constraints=[])
+    menu = _menu_of(
+        "wolt",
+        [("Mains", [("d1", "Steak"), ("d2", "Pasta")]), (" ", [("d3", "Bread")])],
+    )
+    first = _run(menu, _context(db, keton=runtime))
+    key = analysis_cache.cache_key(
+        menu, model="keton-0.4", schema_version=SCHEMA_VERSION, options=None
+    )
+    reversed_dishes = first.analysis.dishes[::-1]
+    planted = first.analysis.model_copy(update={"dishes": reversed_dishes})
+    analysis_cache.write_cached(db, key, planted, _NOW)
+    other = AnalysisOptionsSnapshot(net_carb_limit_grams=20, dietary_constraints=[])
 
-    plain = _run(_menu(), _context(db, keton=runtime))
-    tight = _run(_menu(), _context(db, keton=runtime), options=strict)
+    result = _run(menu, _context(db, keton=runtime), options=other)
 
-    assert to_json(plain.analysis)["dishes"] == to_json(tight.analysis)["dishes"]
-    assert tight.analysis.options == strict
-    assert tight.cache == "miss"  # other options are another cache row
-    assert _rows(db) == 2
+    assert result.cache == "miss"
+    assert len(runtime.calls) == 2
+    assert [dish.dish_id for dish in result.analysis.dishes] == ["d1", "d2", "d3"]
 
 
 def test_a_not_a_dish_is_left_out_of_the_verdicts(
@@ -416,17 +482,25 @@ def test_the_key_names_keton_and_the_bundle_version(
     menu = _menu()
     _run(menu, _context(db, keton=FakeRuntime("0.4")))
 
-    def key(model: str) -> str:
+    def key(model: str, options: AnalysisOptionsSnapshot | None) -> str:
         return analysis_cache.cache_key(
-            menu, model=model, schema_version=SCHEMA_VERSION, options=_OPTIONS
+            menu, model=model, schema_version=SCHEMA_VERSION, options=options
         )
 
-    stored = analysis_cache.read_cached(db, key("keton-0.4"), 604800, _NOW)
+    # The Keton key holds no options (#552).
+    stored = analysis_cache.read_cached(db, key("keton-0.4", None), 604800, _NOW)
     assert keton_classify.cache_model("0.4") == "keton-0.4"
     assert stored is not None
     assert stored.engine == _KETON_04
+    assert (
+        analysis_cache.read_cached(db, key("keton-0.4", _OPTIONS), 604800, _NOW) is None
+    )
     gemini_model = _settings().GEMINI_MODEL
-    assert analysis_cache.read_cached(db, key(gemini_model), 604800, _NOW) is None
+    for options in (None, _OPTIONS):
+        assert (
+            analysis_cache.read_cached(db, key(gemini_model, options), 604800, _NOW)
+            is None
+        )
 
 
 def test_a_new_bundle_version_misses_the_old_rows(
@@ -448,7 +522,7 @@ def test_a_row_of_another_engine_is_never_served_on_the_keton_path(
 ) -> None:
     menu = _menu()
     key = analysis_cache.cache_key(
-        menu, model="keton-0.4", schema_version=SCHEMA_VERSION, options=_OPTIONS
+        menu, model="keton-0.4", schema_version=SCHEMA_VERSION, options=None
     )
     planted = classify.rules_analysis(menu, _OPTIONS, "offline", now=_NOW).model_copy(
         update={"engine": LlmEngine(model="keton-0.4")}
@@ -710,6 +784,202 @@ def test_two_slots_let_two_inferences_overlap(
 
     assert all(r is not None and r.analysis.engine == _KETON_04 for r in results)
     assert runtime.most_at_once == 2
+
+
+# --- the deadline (#552) ----------------------------------------------------
+
+
+class HeldRuntime(FakeRuntime):
+    """``FakeRuntime`` whose inference holds its slot until ``release``."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.started = threading.Event()
+        self.release = threading.Event()
+
+    def infer(self, texts: Sequence[str]) -> dict[str, Any]:
+        self.started.set()
+        self.release.wait(timeout=10)
+        return super().infer(texts)
+
+
+def _deadline(seconds: float) -> Settings:
+    """Keton's settings with a deadline below the 1 s floor: a test patch,
+    past the validation a real setting gets."""
+    return _settings().model_copy(update={"KETON_DEADLINE_SECONDS": seconds})
+
+
+def _classify(
+    menu: Menu, context: ClassifyContext
+) -> "asyncio.Future[Classified | None]":
+    return asyncio.ensure_future(
+        classify.classify(menu, _OPTIONS, context, when_rate_limited="refuse", now=_NOW)
+    )
+
+
+def test_a_request_that_cannot_start_in_time_is_the_rules_timeout(
+    file_db: Engine, gemini_calls: GeminiRecorder
+) -> None:
+    runtime = HeldRuntime()
+    context = _context(file_db, keton=runtime, settings=_deadline(0.05))
+
+    async def run() -> tuple[Any, Any, Any, bool, float]:
+        first = _classify(_menu(), context)
+        while not runtime.started.is_set():
+            await asyncio.sleep(0.005)
+        began = time.monotonic()
+        second = await _classify(_menu(dishes=(("d5", "Grilled fish"),)), context)
+        waited = time.monotonic() - began
+        first_running = not first.done()
+        runtime.release.set()
+        finished = await first
+        # The slot is whole again: a third request runs Keton.
+        third = await _classify(_menu(dishes=(("d6", "Salmon"),)), context)
+        return finished, second, third, first_running, waited
+
+    first, second, third, first_running, waited = asyncio.run(run())
+
+    assert second.analysis.engine == RulesEngine(reason="timeout")
+    assert second.cache == "bypass"
+    assert first_running  # the second never waited for the first
+    assert waited < 1
+    assert first.analysis.engine == _KETON_04  # never interrupted
+    assert first.cache == "miss"
+    assert third.analysis.engine == _KETON_04
+    assert len(runtime.calls) == 2  # the first and the third
+    assert _rows(file_db) == 2  # the timeout was not cached
+    assert gemini_calls.calls == 0
+    snapshot = context.metrics.snapshot()
+    fallbacks = snapshot["keton"]["fallbacks"]
+    assert {cause: n for cause, n in fallbacks.items() if n} == {"queue_timeout": 1}
+    assert snapshot["rules_reasons"]["timeout"] == 1
+
+
+def test_with_the_slot_held_and_no_time_left_the_answer_is_immediate(
+    db: Engine, gemini_calls: GeminiRecorder
+) -> None:
+    runtime = FakeRuntime()
+    context = _context(db, keton=runtime, settings=_deadline(0))
+
+    async def run() -> Classified | None:
+        await context.keton_slots.acquire()  # someone else's inference
+        return await _classify(_menu(), context)
+
+    result = asyncio.run(run())
+
+    assert result is not None
+    assert result.analysis.engine == RulesEngine(reason="timeout")
+    assert runtime.calls == []
+    assert _rows(db) == 0
+
+
+def test_a_free_slot_is_taken_even_once_the_deadline_has_passed(
+    db: Engine, gemini_calls: GeminiRecorder
+) -> None:
+    runtime = FakeRuntime()
+
+    result = _run(_menu(), _context(db, keton=runtime, settings=_deadline(0)))
+
+    assert result.analysis.engine == _KETON_04
+    assert len(runtime.calls) == 1
+
+
+# --- the dish cap (#552) ----------------------------------------------------
+
+
+def test_a_menu_over_the_cap_gives_keton_the_first_dishes_and_rules_the_rest(
+    db: Engine, gemini_calls: GeminiRecorder
+) -> None:
+    runtime = FakeRuntime()
+    menu = _menu_of(
+        "wolt",
+        [
+            ("Mains", [("d1", "Steak"), ("d2", "Pasta"), ("d3", "Napkin")]),
+            ("More", [("d4", "Pasta salad"), ("d5", "Fish")]),
+        ],
+    )
+    context = _context(db, keton=runtime, settings=_settings(KETON_MAX_DISHES=3))
+
+    result = _run(menu, context)
+
+    analysis = result.analysis
+    assert analysis.engine == _KETON_04
+    assert result.cache == "miss"
+    assert len(runtime.calls[0]) == 3  # only the first three went to Keton
+    # Menu order; d3 is Keton's notADish, left out.
+    assert [dish.dish_id for dish in analysis.dishes] == ["d1", "d2", "d4", "d5"]
+    assert [dish.rule_code for dish in analysis.dishes[:2]] == ["Y1", "R1"]
+    rules = classify_heuristic(menu, _OPTIONS, analysed_at=analysis.analysed_at)
+    assert [to_json(d) for d in analysis.dishes[2:]] == [
+        to_json(rules.dishes[3]),
+        to_json(rules.dishes[4]),
+    ]
+    snapshot = context.metrics.snapshot()
+    keton = snapshot["keton"]
+    assert (keton["dishes"], keton["not_a_dish"]) == (2, 1)
+    assert (keton["over_max_dishes"], keton["invalid_input"]) == (2, 0)
+    assert sum(snapshot["dishes"]["rules"].values()) == 2
+
+
+def test_the_cap_counts_invalid_inputs_and_dishes_past_it_apart(
+    db: Engine, gemini_calls: GeminiRecorder
+) -> None:
+    runtime = FakeRuntime()
+    menu = _menu_of(
+        "wolt",
+        [(" ", [("d0", "Bread")]), ("Mains", [("d1", "Steak"), ("d2", "Fish")])],
+    )
+    context = _context(db, keton=runtime, settings=_settings(KETON_MAX_DISHES=2))
+
+    result = _run(menu, context)
+
+    assert [dish.rule_code for dish in result.analysis.dishes] == [None, "Y1", None]
+    keton = context.metrics.snapshot()["keton"]
+    assert (keton["invalid_input"], keton["over_max_dishes"]) == (1, 1)
+
+
+def test_a_menu_at_the_cap_goes_to_keton_whole(
+    db: Engine, gemini_calls: GeminiRecorder
+) -> None:
+    runtime = FakeRuntime()
+    context = _context(db, keton=runtime, settings=_settings(KETON_MAX_DISHES=2))
+
+    result = _run(_menu(), context)
+
+    assert [dish.rule_code for dish in result.analysis.dishes] == ["Y1", "R1"]
+    assert context.metrics.snapshot()["keton"]["over_max_dishes"] == 0
+
+
+# --- the settings (#552) ----------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("name", "value"),
+    [
+        ("KETON_DEADLINE_SECONDS", 0),
+        ("KETON_DEADLINE_SECONDS", 0.5),
+        ("KETON_DEADLINE_SECONDS", -1),
+        ("KETON_MAX_DISHES", 0),
+        ("KETON_MAX_DISHES", -5),
+    ],
+)
+def test_the_deadline_and_the_cap_are_at_least_one(name: str, value: float) -> None:
+    with pytest.raises(ValidationError):
+        Settings(**{name: value})  # type: ignore[arg-type]
+
+
+def test_the_floor_itself_is_accepted() -> None:
+    assert Settings(KETON_DEADLINE_SECONDS=1).KETON_DEADLINE_SECONDS == 1
+    assert Settings(KETON_MAX_DISHES=1).KETON_MAX_DISHES == 1
+
+
+def test_the_measured_defaults() -> None:
+    settings = Settings()
+    assert settings.MODEL_MAX_CONCURRENT_INFERENCES == 1
+    assert settings.KETON_DEADLINE_SECONDS == 90
+    assert settings.KETON_MAX_DISHES == 200
+    assert settings.KETON_RATE_LIMIT_PER_MINUTE == 10
+    assert settings.KETON_RATE_LIMIT_PER_DAY == 60
 
 
 # --- privacy ----------------------------------------------------------------
