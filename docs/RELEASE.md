@@ -36,6 +36,10 @@ and Android (below).
       `generativelanguage.googleapis.com`, which CI and this repository's
       own build environment do not have.
 - [ ] `backend/check.sh` passes locally (mirrors the `backend` CI job).
+- [ ] A Keton bundle is not part of an app release: a new bundle changes
+      verdicts with no app build, and is released by its own runbook,
+      [`docs/MODEL_RELEASE.md`](MODEL_RELEASE.md) (naming, the gate,
+      publish and pin, rollback, approval).
 
 ### Phones call Gemini directly (D17)
 
@@ -183,6 +187,9 @@ through.
 - **The version bump commit**: `git revert` it rather than editing
   `pubspec.yaml` back by hand, so the bump and its revert are both in the
   history.
+- **A Keton bundle**: rolled back on the backend, not in an app build. The
+  kill switch first, then the pin back at the previous bundle, then what
+  outlives it: [`docs/MODEL_RELEASE.md`](MODEL_RELEASE.md) §5.
 
 ## 4. Known limitations to state in release notes
 
