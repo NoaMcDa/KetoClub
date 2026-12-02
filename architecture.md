@@ -960,13 +960,17 @@ value fails at startup), and one function decides the path for each menu,
   startup): the analysis cache, **Keton**, then the rule engine
   (`backend/app/services/keton_classify.py`). No step on this path calls
   Gemini, falls back to Gemini or reads the Gemini key. Keton spends its own
-  per-install bucket (`KETON_RATE_LIMIT_PER_MINUTE`/`_PER_DAY`, 10 and 60,
-  provisional until #532), never the analysis bucket. An inference error, a
+  per-install bucket (`KETON_RATE_LIMIT_PER_MINUTE`/`_PER_DAY`, 3 and 180,
+  measured in #552), never the analysis bucket. An inference error, a
   menu with no valid dish, or an analysis that does not validate is the rules
   stamped `badResponse`; an empty Keton bucket is 429 on `/v1/classify` and
   `/v1/text-menu` and the rules stamped `rateLimited` on the routes that also
   fetched a menu. At most `MODEL_MAX_CONCURRENT_INFERENCES` (default 1)
-  inferences run at once.
+  inferences run at once; a request that cannot start one within
+  `KETON_DEADLINE_SECONDS` (45) is the rules stamped `timeout`, not cached.
+  Keton reads a menu's first `KETON_MAX_DISHES` (100) dishes and the rule
+  engine the rest; the options are not in a Keton result's cache key, so a
+  change of options alone reuses it (#552, `docs/KETON_BUDGET.md`).
 - `keton` with no bundle loaded (unset, or it failed to load), or with the
   source not listed: the rule engine stamped `notConfigured`, with no cache
   read, no bucket and no Gemini call. A Keton server never falls back to a
