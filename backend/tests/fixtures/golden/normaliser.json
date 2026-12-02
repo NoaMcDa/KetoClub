@@ -2909,6 +2909,266 @@
   },
   {
     "containsHebrew": false,
+    "in": "amba",
+    "isRemovalOptionValue": false,
+    "normalised": "amba",
+    "words": [
+      "amba"
+    ],
+    "wordsMin3": [
+      "amba"
+    ]
+  },
+  {
+    "containsHebrew": false,
+    "in": "plum sauce",
+    "isRemovalOptionValue": false,
+    "normalised": "plum sauce",
+    "words": [
+      "plum",
+      "sauce"
+    ],
+    "wordsMin3": [
+      "plum",
+      "sauce"
+    ]
+  },
+  {
+    "containsHebrew": false,
+    "in": "sweet and sour",
+    "isRemovalOptionValue": false,
+    "normalised": "sweet and sour",
+    "words": [
+      "sweet",
+      "and",
+      "sour"
+    ],
+    "wordsMin3": [
+      "sweet",
+      "and",
+      "sour"
+    ]
+  },
+  {
+    "containsHebrew": false,
+    "in": "sweet sour",
+    "isRemovalOptionValue": false,
+    "normalised": "sweet sour",
+    "words": [
+      "sweet",
+      "sour"
+    ],
+    "wordsMin3": [
+      "sweet",
+      "sour"
+    ]
+  },
+  {
+    "containsHebrew": false,
+    "in": "gochujang",
+    "isRemovalOptionValue": false,
+    "normalised": "gochujang",
+    "words": [
+      "gochujang"
+    ],
+    "wordsMin3": [
+      "gochujang"
+    ]
+  },
+  {
+    "containsHebrew": false,
+    "in": "satay",
+    "isRemovalOptionValue": false,
+    "normalised": "satay",
+    "words": [
+      "satay"
+    ],
+    "wordsMin3": [
+      "satay"
+    ]
+  },
+  {
+    "containsHebrew": false,
+    "in": "peanut sauce",
+    "isRemovalOptionValue": false,
+    "normalised": "peanut sauce",
+    "words": [
+      "peanut",
+      "sauce"
+    ],
+    "wordsMin3": [
+      "peanut",
+      "sauce"
+    ]
+  },
+  {
+    "containsHebrew": false,
+    "in": "jam",
+    "isRemovalOptionValue": false,
+    "normalised": "jam",
+    "words": [
+      "jam"
+    ],
+    "wordsMin3": [
+      "jam"
+    ]
+  },
+  {
+    "containsHebrew": false,
+    "in": "caramelized",
+    "isRemovalOptionValue": false,
+    "normalised": "caramelized",
+    "words": [
+      "caramelized"
+    ],
+    "wordsMin3": [
+      "caramelized"
+    ]
+  },
+  {
+    "containsHebrew": false,
+    "in": "caramelised",
+    "isRemovalOptionValue": false,
+    "normalised": "caramelised",
+    "words": [
+      "caramelised"
+    ],
+    "wordsMin3": [
+      "caramelised"
+    ]
+  },
+  {
+    "containsHebrew": false,
+    "in": "oyster sauce",
+    "isRemovalOptionValue": false,
+    "normalised": "oyster sauce",
+    "words": [
+      "oyster",
+      "sauce"
+    ],
+    "wordsMin3": [
+      "oyster",
+      "sauce"
+    ]
+  },
+  {
+    "containsHebrew": false,
+    "in": "sweet sauce",
+    "isRemovalOptionValue": false,
+    "normalised": "sweet sauce",
+    "words": [
+      "sweet",
+      "sauce"
+    ],
+    "wordsMin3": [
+      "sweet",
+      "sauce"
+    ]
+  },
+  {
+    "containsHebrew": false,
+    "in": "chutney",
+    "isRemovalOptionValue": false,
+    "normalised": "chutney",
+    "words": [
+      "chutney"
+    ],
+    "wordsMin3": [
+      "chutney"
+    ]
+  },
+  {
+    "containsHebrew": false,
+    "in": "fruit",
+    "isRemovalOptionValue": false,
+    "normalised": "fruit",
+    "words": [
+      "fruit"
+    ],
+    "wordsMin3": [
+      "fruit"
+    ]
+  },
+  {
+    "containsHebrew": false,
+    "in": "granola",
+    "isRemovalOptionValue": false,
+    "normalised": "granola",
+    "words": [
+      "granola"
+    ],
+    "wordsMin3": [
+      "granola"
+    ]
+  },
+  {
+    "containsHebrew": false,
+    "in": "crumble",
+    "isRemovalOptionValue": false,
+    "normalised": "crumble",
+    "words": [
+      "crumble"
+    ],
+    "wordsMin3": [
+      "crumble"
+    ]
+  },
+  {
+    "containsHebrew": false,
+    "in": "white beans",
+    "isRemovalOptionValue": false,
+    "normalised": "white beans",
+    "words": [
+      "white",
+      "beans"
+    ],
+    "wordsMin3": [
+      "white",
+      "beans"
+    ]
+  },
+  {
+    "containsHebrew": false,
+    "in": "black beans",
+    "isRemovalOptionValue": false,
+    "normalised": "black beans",
+    "words": [
+      "black",
+      "beans"
+    ],
+    "wordsMin3": [
+      "black",
+      "beans"
+    ]
+  },
+  {
+    "containsHebrew": false,
+    "in": "red beans",
+    "isRemovalOptionValue": false,
+    "normalised": "red beans",
+    "words": [
+      "red",
+      "beans"
+    ],
+    "wordsMin3": [
+      "red",
+      "beans"
+    ]
+  },
+  {
+    "containsHebrew": false,
+    "in": "buckwheat",
+    "isRemovalOptionValue": false,
+    "normalised": "buckwheat",
+    "words": [
+      "buckwheat"
+    ],
+    "wordsMin3": [
+      "buckwheat"
+    ]
+  },
+  {
+    "containsHebrew": false,
     "in": "latte",
     "isRemovalOptionValue": false,
     "normalised": "latte",
@@ -4470,6 +4730,434 @@
   },
   {
     "containsHebrew": false,
+    "in": "Please leave out the amba; it has sugar in it.",
+    "isRemovalOptionValue": false,
+    "normalised": "please leave out the amba it has sugar in it",
+    "words": [
+      "please",
+      "leave",
+      "out",
+      "the",
+      "amba",
+      "it",
+      "has",
+      "sugar",
+      "in",
+      "it"
+    ],
+    "wordsMin3": [
+      "please",
+      "leave",
+      "out",
+      "the",
+      "amba",
+      "has",
+      "sugar"
+    ]
+  },
+  {
+    "containsHebrew": false,
+    "in": "Please leave out the plum sauce; it is high in sugar.",
+    "isRemovalOptionValue": false,
+    "normalised": "please leave out the plum sauce it is high in sugar",
+    "words": [
+      "please",
+      "leave",
+      "out",
+      "the",
+      "plum",
+      "sauce",
+      "it",
+      "is",
+      "high",
+      "in",
+      "sugar"
+    ],
+    "wordsMin3": [
+      "please",
+      "leave",
+      "out",
+      "the",
+      "plum",
+      "sauce",
+      "high",
+      "sugar"
+    ]
+  },
+  {
+    "containsHebrew": false,
+    "in": "Please leave out the sweet and sour sauce; it contains sugar.",
+    "isRemovalOptionValue": false,
+    "normalised": "please leave out the sweet and sour sauce it contains sugar",
+    "words": [
+      "please",
+      "leave",
+      "out",
+      "the",
+      "sweet",
+      "and",
+      "sour",
+      "sauce",
+      "it",
+      "contains",
+      "sugar"
+    ],
+    "wordsMin3": [
+      "please",
+      "leave",
+      "out",
+      "the",
+      "sweet",
+      "and",
+      "sour",
+      "sauce",
+      "contains",
+      "sugar"
+    ]
+  },
+  {
+    "containsHebrew": false,
+    "in": "Please leave out the gochujang sauce; it contains sugar.",
+    "isRemovalOptionValue": false,
+    "normalised": "please leave out the gochujang sauce it contains sugar",
+    "words": [
+      "please",
+      "leave",
+      "out",
+      "the",
+      "gochujang",
+      "sauce",
+      "it",
+      "contains",
+      "sugar"
+    ],
+    "wordsMin3": [
+      "please",
+      "leave",
+      "out",
+      "the",
+      "gochujang",
+      "sauce",
+      "contains",
+      "sugar"
+    ]
+  },
+  {
+    "containsHebrew": false,
+    "in": "Please leave out the satay sauce; it contains sugar.",
+    "isRemovalOptionValue": false,
+    "normalised": "please leave out the satay sauce it contains sugar",
+    "words": [
+      "please",
+      "leave",
+      "out",
+      "the",
+      "satay",
+      "sauce",
+      "it",
+      "contains",
+      "sugar"
+    ],
+    "wordsMin3": [
+      "please",
+      "leave",
+      "out",
+      "the",
+      "satay",
+      "sauce",
+      "contains",
+      "sugar"
+    ]
+  },
+  {
+    "containsHebrew": false,
+    "in": "Please leave out the peanut sauce; it contains sugar.",
+    "isRemovalOptionValue": false,
+    "normalised": "please leave out the peanut sauce it contains sugar",
+    "words": [
+      "please",
+      "leave",
+      "out",
+      "the",
+      "peanut",
+      "sauce",
+      "it",
+      "contains",
+      "sugar"
+    ],
+    "wordsMin3": [
+      "please",
+      "leave",
+      "out",
+      "the",
+      "peanut",
+      "sauce",
+      "contains",
+      "sugar"
+    ]
+  },
+  {
+    "containsHebrew": false,
+    "in": "Please leave out the jam; it is mostly sugar.",
+    "isRemovalOptionValue": false,
+    "normalised": "please leave out the jam it is mostly sugar",
+    "words": [
+      "please",
+      "leave",
+      "out",
+      "the",
+      "jam",
+      "it",
+      "is",
+      "mostly",
+      "sugar"
+    ],
+    "wordsMin3": [
+      "please",
+      "leave",
+      "out",
+      "the",
+      "jam",
+      "mostly",
+      "sugar"
+    ]
+  },
+  {
+    "containsHebrew": false,
+    "in": "Please leave out the caramelised part; it is cooked with sugar.",
+    "isRemovalOptionValue": false,
+    "normalised": "please leave out the caramelised part it is cooked with sugar",
+    "words": [
+      "please",
+      "leave",
+      "out",
+      "the",
+      "caramelised",
+      "part",
+      "it",
+      "is",
+      "cooked",
+      "with",
+      "sugar"
+    ],
+    "wordsMin3": [
+      "please",
+      "leave",
+      "out",
+      "the",
+      "caramelised",
+      "part",
+      "cooked",
+      "with",
+      "sugar"
+    ]
+  },
+  {
+    "containsHebrew": false,
+    "in": "Please leave out the oyster sauce; it contains sugar.",
+    "isRemovalOptionValue": false,
+    "normalised": "please leave out the oyster sauce it contains sugar",
+    "words": [
+      "please",
+      "leave",
+      "out",
+      "the",
+      "oyster",
+      "sauce",
+      "it",
+      "contains",
+      "sugar"
+    ],
+    "wordsMin3": [
+      "please",
+      "leave",
+      "out",
+      "the",
+      "oyster",
+      "sauce",
+      "contains",
+      "sugar"
+    ]
+  },
+  {
+    "containsHebrew": false,
+    "in": "Please leave out the sweet sauce, or bring it on the side.",
+    "isRemovalOptionValue": false,
+    "normalised": "please leave out the sweet sauce or bring it on the side",
+    "words": [
+      "please",
+      "leave",
+      "out",
+      "the",
+      "sweet",
+      "sauce",
+      "or",
+      "bring",
+      "it",
+      "on",
+      "the",
+      "side"
+    ],
+    "wordsMin3": [
+      "please",
+      "leave",
+      "out",
+      "the",
+      "sweet",
+      "sauce",
+      "bring",
+      "the",
+      "side"
+    ]
+  },
+  {
+    "containsHebrew": false,
+    "in": "Please leave out the chutney; most are sweetened.",
+    "isRemovalOptionValue": false,
+    "normalised": "please leave out the chutney most are sweetened",
+    "words": [
+      "please",
+      "leave",
+      "out",
+      "the",
+      "chutney",
+      "most",
+      "are",
+      "sweetened"
+    ],
+    "wordsMin3": [
+      "please",
+      "leave",
+      "out",
+      "the",
+      "chutney",
+      "most",
+      "are",
+      "sweetened"
+    ]
+  },
+  {
+    "containsHebrew": false,
+    "in": "Please leave out the fruit.",
+    "isRemovalOptionValue": false,
+    "normalised": "please leave out the fruit",
+    "words": [
+      "please",
+      "leave",
+      "out",
+      "the",
+      "fruit"
+    ],
+    "wordsMin3": [
+      "please",
+      "leave",
+      "out",
+      "the",
+      "fruit"
+    ]
+  },
+  {
+    "containsHebrew": false,
+    "in": "Please leave out the granola.",
+    "isRemovalOptionValue": false,
+    "normalised": "please leave out the granola",
+    "words": [
+      "please",
+      "leave",
+      "out",
+      "the",
+      "granola"
+    ],
+    "wordsMin3": [
+      "please",
+      "leave",
+      "out",
+      "the",
+      "granola"
+    ]
+  },
+  {
+    "containsHebrew": false,
+    "in": "Please leave out the crumble.",
+    "isRemovalOptionValue": false,
+    "normalised": "please leave out the crumble",
+    "words": [
+      "please",
+      "leave",
+      "out",
+      "the",
+      "crumble"
+    ],
+    "wordsMin3": [
+      "please",
+      "leave",
+      "out",
+      "the",
+      "crumble"
+    ]
+  },
+  {
+    "containsHebrew": false,
+    "in": "Please leave out the beans and add steamed vegetables instead.",
+    "isRemovalOptionValue": false,
+    "normalised": "please leave out the beans and add steamed vegetables instead",
+    "words": [
+      "please",
+      "leave",
+      "out",
+      "the",
+      "beans",
+      "and",
+      "add",
+      "steamed",
+      "vegetables",
+      "instead"
+    ],
+    "wordsMin3": [
+      "please",
+      "leave",
+      "out",
+      "the",
+      "beans",
+      "and",
+      "add",
+      "steamed",
+      "vegetables",
+      "instead"
+    ]
+  },
+  {
+    "containsHebrew": false,
+    "in": "Please leave out the buckwheat and add double vegetables instead.",
+    "isRemovalOptionValue": false,
+    "normalised": "please leave out the buckwheat and add double vegetables instead",
+    "words": [
+      "please",
+      "leave",
+      "out",
+      "the",
+      "buckwheat",
+      "and",
+      "add",
+      "double",
+      "vegetables",
+      "instead"
+    ],
+    "wordsMin3": [
+      "please",
+      "leave",
+      "out",
+      "the",
+      "buckwheat",
+      "and",
+      "add",
+      "double",
+      "vegetables",
+      "instead"
+    ]
+  },
+  {
+    "containsHebrew": false,
     "in": "Please make it with black coffee or unsweetened almond milk, no added sugar.",
     "isRemovalOptionValue": false,
     "normalised": "please make it with black coffee or unsweetened almond milk no added sugar",
@@ -5736,6 +6424,826 @@
     "wordsMin3": [
       "רוטב",
       "שוקולד"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "הום פרייז",
+    "isRemovalOptionValue": false,
+    "normalised": "הומ פרייז",
+    "words": [
+      "הומ",
+      "פרייז"
+    ],
+    "wordsMin3": [
+      "הומ",
+      "פרייז"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "פרייז",
+    "isRemovalOptionValue": false,
+    "normalised": "פרייז",
+    "words": [
+      "פרייז"
+    ],
+    "wordsMin3": [
+      "פרייז"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "פוטטוס",
+    "isRemovalOptionValue": false,
+    "normalised": "פוטטוס",
+    "words": [
+      "פוטטוס"
+    ],
+    "wordsMin3": [
+      "פוטטוס"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "פוטטו",
+    "isRemovalOptionValue": false,
+    "normalised": "פוטטו",
+    "words": [
+      "פוטטו"
+    ],
+    "wordsMin3": [
+      "פוטטו"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "בגט",
+    "isRemovalOptionValue": false,
+    "normalised": "בגט",
+    "words": [
+      "בגט"
+    ],
+    "wordsMin3": [
+      "בגט"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "בגטים",
+    "isRemovalOptionValue": false,
+    "normalised": "בגטימ",
+    "words": [
+      "בגטימ"
+    ],
+    "wordsMin3": [
+      "בגטימ"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "ג'בטה",
+    "isRemovalOptionValue": false,
+    "normalised": "גבטה",
+    "words": [
+      "גבטה"
+    ],
+    "wordsMin3": [
+      "גבטה"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "פרנה",
+    "isRemovalOptionValue": false,
+    "normalised": "פרנה",
+    "words": [
+      "פרנה"
+    ],
+    "wordsMin3": [
+      "פרנה"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "פרעצל",
+    "isRemovalOptionValue": false,
+    "normalised": "פרעצל",
+    "words": [
+      "פרעצל"
+    ],
+    "wordsMin3": [
+      "פרעצל"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "לחוח",
+    "isRemovalOptionValue": false,
+    "normalised": "לחוח",
+    "words": [
+      "לחוח"
+    ],
+    "wordsMin3": [
+      "לחוח"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "לאפות",
+    "isRemovalOptionValue": false,
+    "normalised": "לאפות",
+    "words": [
+      "לאפות"
+    ],
+    "wordsMin3": [
+      "לאפות"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "אינג'רה",
+    "isRemovalOptionValue": false,
+    "normalised": "אינגרה",
+    "words": [
+      "אינגרה"
+    ],
+    "wordsMin3": [
+      "אינגרה"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "טוסטונים",
+    "isRemovalOptionValue": false,
+    "normalised": "טוסטונימ",
+    "words": [
+      "טוסטונימ"
+    ],
+    "wordsMin3": [
+      "טוסטונימ"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "קרקרים",
+    "isRemovalOptionValue": false,
+    "normalised": "קרקרימ",
+    "words": [
+      "קרקרימ"
+    ],
+    "wordsMin3": [
+      "קרקרימ"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "קרקר",
+    "isRemovalOptionValue": false,
+    "normalised": "קרקר",
+    "words": [
+      "קרקר"
+    ],
+    "wordsMin3": [
+      "קרקר"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "שעועית לבנה",
+    "isRemovalOptionValue": false,
+    "normalised": "שעועית לבנה",
+    "words": [
+      "שעועית",
+      "לבנה"
+    ],
+    "wordsMin3": [
+      "שעועית",
+      "לבנה"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "שעועית שחורה",
+    "isRemovalOptionValue": false,
+    "normalised": "שעועית שחורה",
+    "words": [
+      "שעועית",
+      "שחורה"
+    ],
+    "wordsMin3": [
+      "שעועית",
+      "שחורה"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "שעועית אדומה",
+    "isRemovalOptionValue": false,
+    "normalised": "שעועית אדומה",
+    "words": [
+      "שעועית",
+      "אדומה"
+    ],
+    "wordsMin3": [
+      "שעועית",
+      "אדומה"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "כוסמת",
+    "isRemovalOptionValue": false,
+    "normalised": "כוסמת",
+    "words": [
+      "כוסמת"
+    ],
+    "wordsMin3": [
+      "כוסמת"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "רייס",
+    "isRemovalOptionValue": false,
+    "normalised": "רייס",
+    "words": [
+      "רייס"
+    ],
+    "wordsMin3": [
+      "רייס"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "מסבחה",
+    "isRemovalOptionValue": false,
+    "normalised": "מסבחה",
+    "words": [
+      "מסבחה"
+    ],
+    "wordsMin3": [
+      "מסבחה"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "עמבה",
+    "isRemovalOptionValue": false,
+    "normalised": "עמבה",
+    "words": [
+      "עמבה"
+    ],
+    "wordsMin3": [
+      "עמבה"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "שזיפים",
+    "isRemovalOptionValue": false,
+    "normalised": "שזיפימ",
+    "words": [
+      "שזיפימ"
+    ],
+    "wordsMin3": [
+      "שזיפימ"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "חמוץ מתוק",
+    "isRemovalOptionValue": false,
+    "normalised": "חמוצ מתוק",
+    "words": [
+      "חמוצ",
+      "מתוק"
+    ],
+    "wordsMin3": [
+      "חמוצ",
+      "מתוק"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "סילאן",
+    "isRemovalOptionValue": false,
+    "normalised": "סילאנ",
+    "words": [
+      "סילאנ"
+    ],
+    "wordsMin3": [
+      "סילאנ"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "גוצ'וג'אנג",
+    "isRemovalOptionValue": false,
+    "normalised": "גוצוגאנג",
+    "words": [
+      "גוצוגאנג"
+    ],
+    "wordsMin3": [
+      "גוצוגאנג"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "גוצ'וג'נג",
+    "isRemovalOptionValue": false,
+    "normalised": "גוצוגנג",
+    "words": [
+      "גוצוגנג"
+    ],
+    "wordsMin3": [
+      "גוצוגנג"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "סאטה",
+    "isRemovalOptionValue": false,
+    "normalised": "סאטה",
+    "words": [
+      "סאטה"
+    ],
+    "wordsMin3": [
+      "סאטה"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "חמאת בוטנים",
+    "isRemovalOptionValue": false,
+    "normalised": "חמאת בוטנימ",
+    "words": [
+      "חמאת",
+      "בוטנימ"
+    ],
+    "wordsMin3": [
+      "חמאת",
+      "בוטנימ"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "רוטב בוטנים",
+    "isRemovalOptionValue": false,
+    "normalised": "רוטב בוטנימ",
+    "words": [
+      "רוטב",
+      "בוטנימ"
+    ],
+    "wordsMin3": [
+      "רוטב",
+      "בוטנימ"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "מירין",
+    "isRemovalOptionValue": false,
+    "normalised": "מירינ",
+    "words": [
+      "מירינ"
+    ],
+    "wordsMin3": [
+      "מירינ"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "בלסמי מצומצם",
+    "isRemovalOptionValue": false,
+    "normalised": "בלסמי מצומצמ",
+    "words": [
+      "בלסמי",
+      "מצומצמ"
+    ],
+    "wordsMin3": [
+      "בלסמי",
+      "מצומצמ"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "קרם בלסמי",
+    "isRemovalOptionValue": false,
+    "normalised": "קרמ בלסמי",
+    "words": [
+      "קרמ",
+      "בלסמי"
+    ],
+    "wordsMin3": [
+      "קרמ",
+      "בלסמי"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "ריבת",
+    "isRemovalOptionValue": false,
+    "normalised": "ריבת",
+    "words": [
+      "ריבת"
+    ],
+    "wordsMin3": [
+      "ריבת"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "ריבה",
+    "isRemovalOptionValue": false,
+    "normalised": "ריבה",
+    "words": [
+      "ריבה"
+    ],
+    "wordsMin3": [
+      "ריבה"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "מקורמל",
+    "isRemovalOptionValue": false,
+    "normalised": "מקורמל",
+    "words": [
+      "מקורמל"
+    ],
+    "wordsMin3": [
+      "מקורמל"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "מקורמלים",
+    "isRemovalOptionValue": false,
+    "normalised": "מקורמלימ",
+    "words": [
+      "מקורמלימ"
+    ],
+    "wordsMin3": [
+      "מקורמלימ"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "רוטב צדפות",
+    "isRemovalOptionValue": false,
+    "normalised": "רוטב צדפות",
+    "words": [
+      "רוטב",
+      "צדפות"
+    ],
+    "wordsMin3": [
+      "רוטב",
+      "צדפות"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "תמרינדי",
+    "isRemovalOptionValue": false,
+    "normalised": "תמרינדי",
+    "words": [
+      "תמרינדי"
+    ],
+    "wordsMin3": [
+      "תמרינדי"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "מתקתק",
+    "isRemovalOptionValue": false,
+    "normalised": "מתקתק",
+    "words": [
+      "מתקתק"
+    ],
+    "wordsMin3": [
+      "מתקתק"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "מתקתקה",
+    "isRemovalOptionValue": false,
+    "normalised": "מתקתקה",
+    "words": [
+      "מתקתקה"
+    ],
+    "wordsMin3": [
+      "מתקתקה"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "גלייז",
+    "isRemovalOptionValue": false,
+    "normalised": "גלייז",
+    "words": [
+      "גלייז"
+    ],
+    "wordsMin3": [
+      "גלייז"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "קריספי שאלוט",
+    "isRemovalOptionValue": false,
+    "normalised": "קריספי שאלוט",
+    "words": [
+      "קריספי",
+      "שאלוט"
+    ],
+    "wordsMin3": [
+      "קריספי",
+      "שאלוט"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "שאלוט קריספי",
+    "isRemovalOptionValue": false,
+    "normalised": "שאלוט קריספי",
+    "words": [
+      "שאלוט",
+      "קריספי"
+    ],
+    "wordsMin3": [
+      "שאלוט",
+      "קריספי"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "בצל קריספי",
+    "isRemovalOptionValue": false,
+    "normalised": "בצל קריספי",
+    "words": [
+      "בצל",
+      "קריספי"
+    ],
+    "wordsMin3": [
+      "בצל",
+      "קריספי"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "צ'אטני",
+    "isRemovalOptionValue": false,
+    "normalised": "צאטני",
+    "words": [
+      "צאטני"
+    ],
+    "wordsMin3": [
+      "צאטני"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "סוכר",
+    "isRemovalOptionValue": false,
+    "normalised": "סוכר",
+    "words": [
+      "סוכר"
+    ],
+    "wordsMin3": [
+      "סוכר"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "ברבקיו",
+    "isRemovalOptionValue": false,
+    "normalised": "ברבקיו",
+    "words": [
+      "ברבקיו"
+    ],
+    "wordsMin3": [
+      "ברבקיו"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "גרנולה",
+    "isRemovalOptionValue": false,
+    "normalised": "גרנולה",
+    "words": [
+      "גרנולה"
+    ],
+    "wordsMin3": [
+      "גרנולה"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "מוזלי",
+    "isRemovalOptionValue": false,
+    "normalised": "מוזלי",
+    "words": [
+      "מוזלי"
+    ],
+    "wordsMin3": [
+      "מוזלי"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "קראמבל",
+    "isRemovalOptionValue": false,
+    "normalised": "קראמבל",
+    "words": [
+      "קראמבל"
+    ],
+    "wordsMin3": [
+      "קראמבל"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "קרמבל",
+    "isRemovalOptionValue": false,
+    "normalised": "קרמבל",
+    "words": [
+      "קרמבל"
+    ],
+    "wordsMin3": [
+      "קרמבל"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "מנגו",
+    "isRemovalOptionValue": false,
+    "normalised": "מנגו",
+    "words": [
+      "מנגו"
+    ],
+    "wordsMin3": [
+      "מנגו"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "אננס",
+    "isRemovalOptionValue": false,
+    "normalised": "אננס",
+    "words": [
+      "אננס"
+    ],
+    "wordsMin3": [
+      "אננס"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "בננה",
+    "isRemovalOptionValue": false,
+    "normalised": "בננה",
+    "words": [
+      "בננה"
+    ],
+    "wordsMin3": [
+      "בננה"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "פפאיה",
+    "isRemovalOptionValue": false,
+    "normalised": "פפאיה",
+    "words": [
+      "פפאיה"
+    ],
+    "wordsMin3": [
+      "פפאיה"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "פסיפלורה",
+    "isRemovalOptionValue": false,
+    "normalised": "פסיפלורה",
+    "words": [
+      "פסיפלורה"
+    ],
+    "wordsMin3": [
+      "פסיפלורה"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "ליצ'י",
+    "isRemovalOptionValue": false,
+    "normalised": "ליצי",
+    "words": [
+      "ליצי"
+    ],
+    "wordsMin3": [
+      "ליצי"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "פירות",
+    "isRemovalOptionValue": false,
+    "normalised": "פירות",
+    "words": [
+      "פירות"
+    ],
+    "wordsMin3": [
+      "פירות"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "פרי עונתי",
+    "isRemovalOptionValue": false,
+    "normalised": "פרי עונתי",
+    "words": [
+      "פרי",
+      "עונתי"
+    ],
+    "wordsMin3": [
+      "פרי",
+      "עונתי"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "אגס",
+    "isRemovalOptionValue": false,
+    "normalised": "אגס",
+    "words": [
+      "אגס"
+    ],
+    "wordsMin3": [
+      "אגס"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "אגסים",
+    "isRemovalOptionValue": false,
+    "normalised": "אגסימ",
+    "words": [
+      "אגסימ"
+    ],
+    "wordsMin3": [
+      "אגסימ"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "דובדבן",
+    "isRemovalOptionValue": false,
+    "normalised": "דובדבנ",
+    "words": [
+      "דובדבנ"
+    ],
+    "wordsMin3": [
+      "דובדבנ"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "צימוקים",
+    "isRemovalOptionValue": false,
+    "normalised": "צימוקימ",
+    "words": [
+      "צימוקימ"
+    ],
+    "wordsMin3": [
+      "צימוקימ"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "פומלה",
+    "isRemovalOptionValue": false,
+    "normalised": "פומלה",
+    "words": [
+      "פומלה"
+    ],
+    "wordsMin3": [
+      "פומלה"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "תמר",
+    "isRemovalOptionValue": false,
+    "normalised": "תמר",
+    "words": [
+      "תמר"
+    ],
+    "wordsMin3": [
+      "תמר"
     ]
   },
   {
@@ -7180,6 +8688,770 @@
       "רוטב",
       "השוקולד",
       "סוכר"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "אפשר בבקשה להחליף את ההום פרייז בסלט ירוק או בביצת עין?",
+    "isRemovalOptionValue": false,
+    "normalised": "אפשר בבקשה להחליפ את ההומ פרייז בסלט ירוק או בביצת עינ",
+    "words": [
+      "אפשר",
+      "בבקשה",
+      "להחליפ",
+      "את",
+      "ההומ",
+      "פרייז",
+      "בסלט",
+      "ירוק",
+      "או",
+      "בביצת",
+      "עינ"
+    ],
+    "wordsMin3": [
+      "אפשר",
+      "בבקשה",
+      "להחליפ",
+      "ההומ",
+      "פרייז",
+      "בסלט",
+      "ירוק",
+      "בביצת",
+      "עינ"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "אפשר בבקשה להחליף את הפוטטוס בסלט ירוק או בירקות מאודים?",
+    "isRemovalOptionValue": false,
+    "normalised": "אפשר בבקשה להחליפ את הפוטטוס בסלט ירוק או בירקות מאודימ",
+    "words": [
+      "אפשר",
+      "בבקשה",
+      "להחליפ",
+      "את",
+      "הפוטטוס",
+      "בסלט",
+      "ירוק",
+      "או",
+      "בירקות",
+      "מאודימ"
+    ],
+    "wordsMin3": [
+      "אפשר",
+      "בבקשה",
+      "להחליפ",
+      "הפוטטוס",
+      "בסלט",
+      "ירוק",
+      "בירקות",
+      "מאודימ"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "אפשר בבקשה את המילוי בצלחת, בלי הג'בטה?",
+    "isRemovalOptionValue": false,
+    "normalised": "אפשר בבקשה את המילוי בצלחת בלי הגבטה",
+    "words": [
+      "אפשר",
+      "בבקשה",
+      "את",
+      "המילוי",
+      "בצלחת",
+      "בלי",
+      "הגבטה"
+    ],
+    "wordsMin3": [
+      "אפשר",
+      "בבקשה",
+      "המילוי",
+      "בצלחת",
+      "בלי",
+      "הגבטה"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "אפשר בבקשה לקבל את זה בצלחת, בלי הפרנה?",
+    "isRemovalOptionValue": false,
+    "normalised": "אפשר בבקשה לקבל את זה בצלחת בלי הפרנה",
+    "words": [
+      "אפשר",
+      "בבקשה",
+      "לקבל",
+      "את",
+      "זה",
+      "בצלחת",
+      "בלי",
+      "הפרנה"
+    ],
+    "wordsMin3": [
+      "אפשר",
+      "בבקשה",
+      "לקבל",
+      "בצלחת",
+      "בלי",
+      "הפרנה"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "אפשר בבקשה בלי לחמניית הפרעצל?",
+    "isRemovalOptionValue": false,
+    "normalised": "אפשר בבקשה בלי לחמניית הפרעצל",
+    "words": [
+      "אפשר",
+      "בבקשה",
+      "בלי",
+      "לחמניית",
+      "הפרעצל"
+    ],
+    "wordsMin3": [
+      "אפשר",
+      "בבקשה",
+      "בלי",
+      "לחמניית",
+      "הפרעצל"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "אפשר בבקשה בלי הלחוח?",
+    "isRemovalOptionValue": false,
+    "normalised": "אפשר בבקשה בלי הלחוח",
+    "words": [
+      "אפשר",
+      "בבקשה",
+      "בלי",
+      "הלחוח"
+    ],
+    "wordsMin3": [
+      "אפשר",
+      "בבקשה",
+      "בלי",
+      "הלחוח"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "אפשר בבקשה בלי האינג'רה?",
+    "isRemovalOptionValue": false,
+    "normalised": "אפשר בבקשה בלי האינגרה",
+    "words": [
+      "אפשר",
+      "בבקשה",
+      "בלי",
+      "האינגרה"
+    ],
+    "wordsMin3": [
+      "אפשר",
+      "בבקשה",
+      "בלי",
+      "האינגרה"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "אפשר בבקשה בלי הטוסטונים?",
+    "isRemovalOptionValue": false,
+    "normalised": "אפשר בבקשה בלי הטוסטונימ",
+    "words": [
+      "אפשר",
+      "בבקשה",
+      "בלי",
+      "הטוסטונימ"
+    ],
+    "wordsMin3": [
+      "אפשר",
+      "בבקשה",
+      "בלי",
+      "הטוסטונימ"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "אפשר בבקשה בלי הקרקרים?",
+    "isRemovalOptionValue": false,
+    "normalised": "אפשר בבקשה בלי הקרקרימ",
+    "words": [
+      "אפשר",
+      "בבקשה",
+      "בלי",
+      "הקרקרימ"
+    ],
+    "wordsMin3": [
+      "אפשר",
+      "בבקשה",
+      "בלי",
+      "הקרקרימ"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "אפשר בבקשה בלי השעועית, ועם ירקות מאודים במקום?",
+    "isRemovalOptionValue": false,
+    "normalised": "אפשר בבקשה בלי השעועית ועמ ירקות מאודימ במקומ",
+    "words": [
+      "אפשר",
+      "בבקשה",
+      "בלי",
+      "השעועית",
+      "ועמ",
+      "ירקות",
+      "מאודימ",
+      "במקומ"
+    ],
+    "wordsMin3": [
+      "אפשר",
+      "בבקשה",
+      "בלי",
+      "השעועית",
+      "ועמ",
+      "ירקות",
+      "מאודימ",
+      "במקומ"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "אפשר בבקשה בלי הכוסמת, ועם כפול ירקות במקום?",
+    "isRemovalOptionValue": false,
+    "normalised": "אפשר בבקשה בלי הכוסמת ועמ כפול ירקות במקומ",
+    "words": [
+      "אפשר",
+      "בבקשה",
+      "בלי",
+      "הכוסמת",
+      "ועמ",
+      "כפול",
+      "ירקות",
+      "במקומ"
+    ],
+    "wordsMin3": [
+      "אפשר",
+      "בבקשה",
+      "בלי",
+      "הכוסמת",
+      "ועמ",
+      "כפול",
+      "ירקות",
+      "במקומ"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "אפשר בבקשה בלי המסבחה, ועם טחינה או סלט ירוק במקום?",
+    "isRemovalOptionValue": false,
+    "normalised": "אפשר בבקשה בלי המסבחה ועמ טחינה או סלט ירוק במקומ",
+    "words": [
+      "אפשר",
+      "בבקשה",
+      "בלי",
+      "המסבחה",
+      "ועמ",
+      "טחינה",
+      "או",
+      "סלט",
+      "ירוק",
+      "במקומ"
+    ],
+    "wordsMin3": [
+      "אפשר",
+      "בבקשה",
+      "בלי",
+      "המסבחה",
+      "ועמ",
+      "טחינה",
+      "סלט",
+      "ירוק",
+      "במקומ"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "אפשר בבקשה בלי העמבה? יש בה סוכר.",
+    "isRemovalOptionValue": false,
+    "normalised": "אפשר בבקשה בלי העמבה יש בה סוכר",
+    "words": [
+      "אפשר",
+      "בבקשה",
+      "בלי",
+      "העמבה",
+      "יש",
+      "בה",
+      "סוכר"
+    ],
+    "wordsMin3": [
+      "אפשר",
+      "בבקשה",
+      "בלי",
+      "העמבה",
+      "סוכר"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "אפשר בבקשה בלי רוטב השזיפים? יש בו הרבה סוכר.",
+    "isRemovalOptionValue": false,
+    "normalised": "אפשר בבקשה בלי רוטב השזיפימ יש בו הרבה סוכר",
+    "words": [
+      "אפשר",
+      "בבקשה",
+      "בלי",
+      "רוטב",
+      "השזיפימ",
+      "יש",
+      "בו",
+      "הרבה",
+      "סוכר"
+    ],
+    "wordsMin3": [
+      "אפשר",
+      "בבקשה",
+      "בלי",
+      "רוטב",
+      "השזיפימ",
+      "הרבה",
+      "סוכר"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "אפשר בבקשה בלי הרוטב החמוץ־מתוק? יש בו סוכר.",
+    "isRemovalOptionValue": false,
+    "normalised": "אפשר בבקשה בלי הרוטב החמוצ מתוק יש בו סוכר",
+    "words": [
+      "אפשר",
+      "בבקשה",
+      "בלי",
+      "הרוטב",
+      "החמוצ",
+      "מתוק",
+      "יש",
+      "בו",
+      "סוכר"
+    ],
+    "wordsMin3": [
+      "אפשר",
+      "בבקשה",
+      "בלי",
+      "הרוטב",
+      "החמוצ",
+      "מתוק",
+      "סוכר"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "אפשר בבקשה בלי רוטב הגוצ'וג'אנג? יש בו סוכר.",
+    "isRemovalOptionValue": false,
+    "normalised": "אפשר בבקשה בלי רוטב הגוצוגאנג יש בו סוכר",
+    "words": [
+      "אפשר",
+      "בבקשה",
+      "בלי",
+      "רוטב",
+      "הגוצוגאנג",
+      "יש",
+      "בו",
+      "סוכר"
+    ],
+    "wordsMin3": [
+      "אפשר",
+      "בבקשה",
+      "בלי",
+      "רוטב",
+      "הגוצוגאנג",
+      "סוכר"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "אפשר בבקשה בלי רוטב הסאטה? יש בו סוכר.",
+    "isRemovalOptionValue": false,
+    "normalised": "אפשר בבקשה בלי רוטב הסאטה יש בו סוכר",
+    "words": [
+      "אפשר",
+      "בבקשה",
+      "בלי",
+      "רוטב",
+      "הסאטה",
+      "יש",
+      "בו",
+      "סוכר"
+    ],
+    "wordsMin3": [
+      "אפשר",
+      "בבקשה",
+      "בלי",
+      "רוטב",
+      "הסאטה",
+      "סוכר"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "אפשר בבקשה בלי חמאת הבוטנים?",
+    "isRemovalOptionValue": false,
+    "normalised": "אפשר בבקשה בלי חמאת הבוטנימ",
+    "words": [
+      "אפשר",
+      "בבקשה",
+      "בלי",
+      "חמאת",
+      "הבוטנימ"
+    ],
+    "wordsMin3": [
+      "אפשר",
+      "בבקשה",
+      "בלי",
+      "חמאת",
+      "הבוטנימ"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "אפשר בבקשה בלי רוטב הבוטנים? יש בו סוכר.",
+    "isRemovalOptionValue": false,
+    "normalised": "אפשר בבקשה בלי רוטב הבוטנימ יש בו סוכר",
+    "words": [
+      "אפשר",
+      "בבקשה",
+      "בלי",
+      "רוטב",
+      "הבוטנימ",
+      "יש",
+      "בו",
+      "סוכר"
+    ],
+    "wordsMin3": [
+      "אפשר",
+      "בבקשה",
+      "בלי",
+      "רוטב",
+      "הבוטנימ",
+      "סוכר"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "אפשר בבקשה בלי המירין? יש בו סוכר.",
+    "isRemovalOptionValue": false,
+    "normalised": "אפשר בבקשה בלי המירינ יש בו סוכר",
+    "words": [
+      "אפשר",
+      "בבקשה",
+      "בלי",
+      "המירינ",
+      "יש",
+      "בו",
+      "סוכר"
+    ],
+    "wordsMin3": [
+      "אפשר",
+      "בבקשה",
+      "בלי",
+      "המירינ",
+      "סוכר"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "אפשר בבקשה בלי הבלסמי המצומצם? הוא מצומצם עם סוכר.",
+    "isRemovalOptionValue": false,
+    "normalised": "אפשר בבקשה בלי הבלסמי המצומצמ הוא מצומצמ עמ סוכר",
+    "words": [
+      "אפשר",
+      "בבקשה",
+      "בלי",
+      "הבלסמי",
+      "המצומצמ",
+      "הוא",
+      "מצומצמ",
+      "עמ",
+      "סוכר"
+    ],
+    "wordsMin3": [
+      "אפשר",
+      "בבקשה",
+      "בלי",
+      "הבלסמי",
+      "המצומצמ",
+      "הוא",
+      "מצומצמ",
+      "סוכר"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "אפשר בבקשה בלי קרם הבלסמי? הוא מצומצם עם סוכר.",
+    "isRemovalOptionValue": false,
+    "normalised": "אפשר בבקשה בלי קרמ הבלסמי הוא מצומצמ עמ סוכר",
+    "words": [
+      "אפשר",
+      "בבקשה",
+      "בלי",
+      "קרמ",
+      "הבלסמי",
+      "הוא",
+      "מצומצמ",
+      "עמ",
+      "סוכר"
+    ],
+    "wordsMin3": [
+      "אפשר",
+      "בבקשה",
+      "בלי",
+      "קרמ",
+      "הבלסמי",
+      "הוא",
+      "מצומצמ",
+      "סוכר"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "אפשר בבקשה בלי הריבה? היא כמעט כולה סוכר.",
+    "isRemovalOptionValue": false,
+    "normalised": "אפשר בבקשה בלי הריבה היא כמעט כולה סוכר",
+    "words": [
+      "אפשר",
+      "בבקשה",
+      "בלי",
+      "הריבה",
+      "היא",
+      "כמעט",
+      "כולה",
+      "סוכר"
+    ],
+    "wordsMin3": [
+      "אפשר",
+      "בבקשה",
+      "בלי",
+      "הריבה",
+      "היא",
+      "כמעט",
+      "כולה",
+      "סוכר"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "אפשר בבקשה בלי המרכיב המקורמל? הוא מבושל עם סוכר.",
+    "isRemovalOptionValue": false,
+    "normalised": "אפשר בבקשה בלי המרכיב המקורמל הוא מבושל עמ סוכר",
+    "words": [
+      "אפשר",
+      "בבקשה",
+      "בלי",
+      "המרכיב",
+      "המקורמל",
+      "הוא",
+      "מבושל",
+      "עמ",
+      "סוכר"
+    ],
+    "wordsMin3": [
+      "אפשר",
+      "בבקשה",
+      "בלי",
+      "המרכיב",
+      "המקורמל",
+      "הוא",
+      "מבושל",
+      "סוכר"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "אפשר בבקשה בלי רוטב הצדפות? יש בו סוכר.",
+    "isRemovalOptionValue": false,
+    "normalised": "אפשר בבקשה בלי רוטב הצדפות יש בו סוכר",
+    "words": [
+      "אפשר",
+      "בבקשה",
+      "בלי",
+      "רוטב",
+      "הצדפות",
+      "יש",
+      "בו",
+      "סוכר"
+    ],
+    "wordsMin3": [
+      "אפשר",
+      "בבקשה",
+      "בלי",
+      "רוטב",
+      "הצדפות",
+      "סוכר"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "אפשר בבקשה בלי הרוטב המתקתק, או רוטב בצד?",
+    "isRemovalOptionValue": false,
+    "normalised": "אפשר בבקשה בלי הרוטב המתקתק או רוטב בצד",
+    "words": [
+      "אפשר",
+      "בבקשה",
+      "בלי",
+      "הרוטב",
+      "המתקתק",
+      "או",
+      "רוטב",
+      "בצד"
+    ],
+    "wordsMin3": [
+      "אפשר",
+      "בבקשה",
+      "בלי",
+      "הרוטב",
+      "המתקתק",
+      "רוטב",
+      "בצד"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "אפשר בבקשה בלי הגלייז? יש בו סוכר.",
+    "isRemovalOptionValue": false,
+    "normalised": "אפשר בבקשה בלי הגלייז יש בו סוכר",
+    "words": [
+      "אפשר",
+      "בבקשה",
+      "בלי",
+      "הגלייז",
+      "יש",
+      "בו",
+      "סוכר"
+    ],
+    "wordsMin3": [
+      "אפשר",
+      "בבקשה",
+      "בלי",
+      "הגלייז",
+      "סוכר"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "אפשר בבקשה בלי השאלוט הקריספי? הוא מקומח.",
+    "isRemovalOptionValue": false,
+    "normalised": "אפשר בבקשה בלי השאלוט הקריספי הוא מקומח",
+    "words": [
+      "אפשר",
+      "בבקשה",
+      "בלי",
+      "השאלוט",
+      "הקריספי",
+      "הוא",
+      "מקומח"
+    ],
+    "wordsMin3": [
+      "אפשר",
+      "בבקשה",
+      "בלי",
+      "השאלוט",
+      "הקריספי",
+      "הוא",
+      "מקומח"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "אפשר בבקשה בלי הצ'אטני? לרוב יש בו סוכר.",
+    "isRemovalOptionValue": false,
+    "normalised": "אפשר בבקשה בלי הצאטני לרוב יש בו סוכר",
+    "words": [
+      "אפשר",
+      "בבקשה",
+      "בלי",
+      "הצאטני",
+      "לרוב",
+      "יש",
+      "בו",
+      "סוכר"
+    ],
+    "wordsMin3": [
+      "אפשר",
+      "בבקשה",
+      "בלי",
+      "הצאטני",
+      "לרוב",
+      "סוכר"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "אפשר בבקשה בלי סוכר?",
+    "isRemovalOptionValue": false,
+    "normalised": "אפשר בבקשה בלי סוכר",
+    "words": [
+      "אפשר",
+      "בבקשה",
+      "בלי",
+      "סוכר"
+    ],
+    "wordsMin3": [
+      "אפשר",
+      "בבקשה",
+      "בלי",
+      "סוכר"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "אפשר בבקשה בלי הגרנולה?",
+    "isRemovalOptionValue": false,
+    "normalised": "אפשר בבקשה בלי הגרנולה",
+    "words": [
+      "אפשר",
+      "בבקשה",
+      "בלי",
+      "הגרנולה"
+    ],
+    "wordsMin3": [
+      "אפשר",
+      "בבקשה",
+      "בלי",
+      "הגרנולה"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "אפשר בבקשה בלי הקראמבל?",
+    "isRemovalOptionValue": false,
+    "normalised": "אפשר בבקשה בלי הקראמבל",
+    "words": [
+      "אפשר",
+      "בבקשה",
+      "בלי",
+      "הקראמבל"
+    ],
+    "wordsMin3": [
+      "אפשר",
+      "בבקשה",
+      "בלי",
+      "הקראמבל"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "אפשר בבקשה בלי הפרי?",
+    "isRemovalOptionValue": false,
+    "normalised": "אפשר בבקשה בלי הפרי",
+    "words": [
+      "אפשר",
+      "בבקשה",
+      "בלי",
+      "הפרי"
+    ],
+    "wordsMin3": [
+      "אפשר",
+      "בבקשה",
+      "בלי",
+      "הפרי"
     ]
   },
   {
@@ -9146,6 +11418,44 @@
   },
   {
     "containsHebrew": false,
+    "in": "acai",
+    "isRemovalOptionValue": false,
+    "normalised": "acai",
+    "words": [
+      "acai"
+    ],
+    "wordsMin3": [
+      "acai"
+    ]
+  },
+  {
+    "containsHebrew": false,
+    "in": "fried rice",
+    "isRemovalOptionValue": false,
+    "normalised": "fried rice",
+    "words": [
+      "fried",
+      "rice"
+    ],
+    "wordsMin3": [
+      "fried",
+      "rice"
+    ]
+  },
+  {
+    "containsHebrew": false,
+    "in": "onigiri",
+    "isRemovalOptionValue": false,
+    "normalised": "onigiri",
+    "words": [
+      "onigiri"
+    ],
+    "wordsMin3": [
+      "onigiri"
+    ]
+  },
+  {
+    "containsHebrew": false,
     "in": "dough",
     "isRemovalOptionValue": false,
     "normalised": "dough",
@@ -9580,6 +11890,18 @@
     "wordsMin3": [
       "blue",
       "moon"
+    ]
+  },
+  {
+    "containsHebrew": false,
+    "in": "shake",
+    "isRemovalOptionValue": false,
+    "normalised": "shake",
+    "words": [
+      "shake"
+    ],
+    "wordsMin3": [
+      "shake"
     ]
   },
   {
@@ -12123,6 +14445,706 @@
   },
   {
     "containsHebrew": true,
+    "in": "פלאפל",
+    "isRemovalOptionValue": false,
+    "normalised": "פלאפל",
+    "words": [
+      "פלאפל"
+    ],
+    "wordsMin3": [
+      "פלאפל"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "סיגר",
+    "isRemovalOptionValue": false,
+    "normalised": "סיגר",
+    "words": [
+      "סיגר"
+    ],
+    "wordsMin3": [
+      "סיגר"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "באן",
+    "isRemovalOptionValue": false,
+    "normalised": "באנ",
+    "words": [
+      "באנ"
+    ],
+    "wordsMin3": [
+      "באנ"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "נאמס",
+    "isRemovalOptionValue": false,
+    "normalised": "נאמס",
+    "words": [
+      "נאמס"
+    ],
+    "wordsMin3": [
+      "נאמס"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "מפרום",
+    "isRemovalOptionValue": false,
+    "normalised": "מפרומ",
+    "words": [
+      "מפרומ"
+    ],
+    "wordsMin3": [
+      "מפרומ"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "עלי גפן",
+    "isRemovalOptionValue": false,
+    "normalised": "עלי גפנ",
+    "words": [
+      "עלי",
+      "גפנ"
+    ],
+    "wordsMin3": [
+      "עלי",
+      "גפנ"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "קרפלך",
+    "isRemovalOptionValue": false,
+    "normalised": "קרפלכ",
+    "words": [
+      "קרפלכ"
+    ],
+    "wordsMin3": [
+      "קרפלכ"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "פסטל",
+    "isRemovalOptionValue": false,
+    "normalised": "פסטל",
+    "words": [
+      "פסטל"
+    ],
+    "wordsMin3": [
+      "פסטל"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "חינקלי",
+    "isRemovalOptionValue": false,
+    "normalised": "חינקלי",
+    "words": [
+      "חינקלי"
+    ],
+    "wordsMin3": [
+      "חינקלי"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "דים סאם",
+    "isRemovalOptionValue": false,
+    "normalised": "דימ סאמ",
+    "words": [
+      "דימ",
+      "סאמ"
+    ],
+    "wordsMin3": [
+      "דימ",
+      "סאמ"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "פפרדלה",
+    "isRemovalOptionValue": false,
+    "normalised": "פפרדלה",
+    "words": [
+      "פפרדלה"
+    ],
+    "wordsMin3": [
+      "פפרדלה"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "קיש",
+    "isRemovalOptionValue": false,
+    "normalised": "קיש",
+    "words": [
+      "קיש"
+    ],
+    "wordsMin3": [
+      "קיש"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "פנקייקס",
+    "isRemovalOptionValue": false,
+    "normalised": "פנקייקס",
+    "words": [
+      "פנקייקס"
+    ],
+    "wordsMin3": [
+      "פנקייקס"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "מרק שעועית",
+    "isRemovalOptionValue": false,
+    "normalised": "מרק שעועית",
+    "words": [
+      "מרק",
+      "שעועית"
+    ],
+    "wordsMin3": [
+      "מרק",
+      "שעועית"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "תבשיל שעועית",
+    "isRemovalOptionValue": false,
+    "normalised": "תבשיל שעועית",
+    "words": [
+      "תבשיל",
+      "שעועית"
+    ],
+    "wordsMin3": [
+      "תבשיל",
+      "שעועית"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "מרק תירס",
+    "isRemovalOptionValue": false,
+    "normalised": "מרק תירס",
+    "words": [
+      "מרק",
+      "תירס"
+    ],
+    "wordsMin3": [
+      "מרק",
+      "תירס"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "מרק בטטה",
+    "isRemovalOptionValue": false,
+    "normalised": "מרק בטטה",
+    "words": [
+      "מרק",
+      "בטטה"
+    ],
+    "wordsMin3": [
+      "מרק",
+      "בטטה"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "מרק אפונה",
+    "isRemovalOptionValue": false,
+    "normalised": "מרק אפונה",
+    "words": [
+      "מרק",
+      "אפונה"
+    ],
+    "wordsMin3": [
+      "מרק",
+      "אפונה"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "מרק דלעת",
+    "isRemovalOptionValue": false,
+    "normalised": "מרק דלעת",
+    "words": [
+      "מרק",
+      "דלעת"
+    ],
+    "wordsMin3": [
+      "מרק",
+      "דלעת"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "מרק כתום",
+    "isRemovalOptionValue": false,
+    "normalised": "מרק כתומ",
+    "words": [
+      "מרק",
+      "כתומ"
+    ],
+    "wordsMin3": [
+      "מרק",
+      "כתומ"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "בורשט",
+    "isRemovalOptionValue": false,
+    "normalised": "בורשט",
+    "words": [
+      "בורשט"
+    ],
+    "wordsMin3": [
+      "בורשט"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "פרייד רייס",
+    "isRemovalOptionValue": false,
+    "normalised": "פרייד רייס",
+    "words": [
+      "פרייד",
+      "רייס"
+    ],
+    "wordsMin3": [
+      "פרייד",
+      "רייס"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "אוניגירי",
+    "isRemovalOptionValue": false,
+    "normalised": "אוניגירי",
+    "words": [
+      "אוניגירי"
+    ],
+    "wordsMin3": [
+      "אוניגירי"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "טוקבוקי",
+    "isRemovalOptionValue": false,
+    "normalised": "טוקבוקי",
+    "words": [
+      "טוקבוקי"
+    ],
+    "wordsMin3": [
+      "טוקבוקי"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "ביבימבאפ",
+    "isRemovalOptionValue": false,
+    "normalised": "ביבימבאפ",
+    "words": [
+      "ביבימבאפ"
+    ],
+    "wordsMin3": [
+      "ביבימבאפ"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "שניצלונים",
+    "isRemovalOptionValue": false,
+    "normalised": "שניצלונימ",
+    "words": [
+      "שניצלונימ"
+    ],
+    "wordsMin3": [
+      "שניצלונימ"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "שניצלוני",
+    "isRemovalOptionValue": false,
+    "normalised": "שניצלוני",
+    "words": [
+      "שניצלוני"
+    ],
+    "wordsMin3": [
+      "שניצלוני"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "סטריפס",
+    "isRemovalOptionValue": false,
+    "normalised": "סטריפס",
+    "words": [
+      "סטריפס"
+    ],
+    "wordsMin3": [
+      "סטריפס"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "טנדרס",
+    "isRemovalOptionValue": false,
+    "normalised": "טנדרס",
+    "words": [
+      "טנדרס"
+    ],
+    "wordsMin3": [
+      "טנדרס"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "זינגר",
+    "isRemovalOptionValue": false,
+    "normalised": "זינגר",
+    "words": [
+      "זינגר"
+    ],
+    "wordsMin3": [
+      "זינגר"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "פנקו",
+    "isRemovalOptionValue": false,
+    "normalised": "פנקו",
+    "words": [
+      "פנקו"
+    ],
+    "wordsMin3": [
+      "פנקו"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "פקורה",
+    "isRemovalOptionValue": false,
+    "normalised": "פקורה",
+    "words": [
+      "פקורה"
+    ],
+    "wordsMin3": [
+      "פקורה"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "אגדאשי",
+    "isRemovalOptionValue": false,
+    "normalised": "אגדאשי",
+    "words": [
+      "אגדאשי"
+    ],
+    "wordsMin3": [
+      "אגדאשי"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "אגאדשי",
+    "isRemovalOptionValue": false,
+    "normalised": "אגאדשי",
+    "words": [
+      "אגאדשי"
+    ],
+    "wordsMin3": [
+      "אגאדשי"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "כדורי פירה",
+    "isRemovalOptionValue": false,
+    "normalised": "כדורי פירה",
+    "words": [
+      "כדורי",
+      "פירה"
+    ],
+    "wordsMin3": [
+      "כדורי",
+      "פירה"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "קורנפלקס",
+    "isRemovalOptionValue": false,
+    "normalised": "קורנפלקס",
+    "words": [
+      "קורנפלקס"
+    ],
+    "wordsMin3": [
+      "קורנפלקס"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "פופקורן",
+    "isRemovalOptionValue": false,
+    "normalised": "פופקורנ",
+    "words": [
+      "פופקורנ"
+    ],
+    "wordsMin3": [
+      "פופקורנ"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "בציפוי",
+    "isRemovalOptionValue": false,
+    "normalised": "בציפוי",
+    "words": [
+      "בציפוי"
+    ],
+    "wordsMin3": [
+      "בציפוי"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "מצופה",
+    "isRemovalOptionValue": false,
+    "normalised": "מצופה",
+    "words": [
+      "מצופה"
+    ],
+    "wordsMin3": [
+      "מצופה"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "מצופות",
+    "isRemovalOptionValue": false,
+    "normalised": "מצופות",
+    "words": [
+      "מצופות"
+    ],
+    "wordsMin3": [
+      "מצופות"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "מצופים",
+    "isRemovalOptionValue": false,
+    "normalised": "מצופימ",
+    "words": [
+      "מצופימ"
+    ],
+    "wordsMin3": [
+      "מצופימ"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "טפיוקה",
+    "isRemovalOptionValue": false,
+    "normalised": "טפיוקה",
+    "words": [
+      "טפיוקה"
+    ],
+    "wordsMin3": [
+      "טפיוקה"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "קרמל",
+    "isRemovalOptionValue": false,
+    "normalised": "קרמל",
+    "words": [
+      "קרמל"
+    ],
+    "wordsMin3": [
+      "קרמל"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "מוצ'י",
+    "isRemovalOptionValue": false,
+    "normalised": "מוצי",
+    "words": [
+      "מוצי"
+    ],
+    "wordsMin3": [
+      "מוצי"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "מרנג",
+    "isRemovalOptionValue": false,
+    "normalised": "מרנג",
+    "words": [
+      "מרנג"
+    ],
+    "wordsMin3": [
+      "מרנג"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "צ'ורוס",
+    "isRemovalOptionValue": false,
+    "normalised": "צורוס",
+    "words": [
+      "צורוס"
+    ],
+    "wordsMin3": [
+      "צורוס"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "לוטוס",
+    "isRemovalOptionValue": false,
+    "normalised": "לוטוס",
+    "words": [
+      "לוטוס"
+    ],
+    "wordsMin3": [
+      "לוטוס"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "אוראו",
+    "isRemovalOptionValue": false,
+    "normalised": "אוראו",
+    "words": [
+      "אוראו"
+    ],
+    "wordsMin3": [
+      "אוראו"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "כנאפה",
+    "isRemovalOptionValue": false,
+    "normalised": "כנאפה",
+    "words": [
+      "כנאפה"
+    ],
+    "wordsMin3": [
+      "כנאפה"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "בקלוואה",
+    "isRemovalOptionValue": false,
+    "normalised": "בקלוואה",
+    "words": [
+      "בקלוואה"
+    ],
+    "wordsMin3": [
+      "בקלוואה"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "שיבולת שועל",
+    "isRemovalOptionValue": false,
+    "normalised": "שיבולת שועל",
+    "words": [
+      "שיבולת",
+      "שועל"
+    ],
+    "wordsMin3": [
+      "שיבולת",
+      "שועל"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "ריבת חלב",
+    "isRemovalOptionValue": false,
+    "normalised": "ריבת חלב",
+    "words": [
+      "ריבת",
+      "חלב"
+    ],
+    "wordsMin3": [
+      "ריבת",
+      "חלב"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "פודינג",
+    "isRemovalOptionValue": false,
+    "normalised": "פודינג",
+    "words": [
+      "פודינג"
+    ],
+    "wordsMin3": [
+      "פודינג"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "אסאי",
+    "isRemovalOptionValue": false,
+    "normalised": "אסאי",
+    "words": [
+      "אסאי"
+    ],
+    "wordsMin3": [
+      "אסאי"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "סום טאם",
+    "isRemovalOptionValue": false,
+    "normalised": "סומ טאמ",
+    "words": [
+      "סומ",
+      "טאמ"
+    ],
+    "wordsMin3": [
+      "סומ",
+      "טאמ"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "צ'ירשי",
+    "isRemovalOptionValue": false,
+    "normalised": "צירשי",
+    "words": [
+      "צירשי"
+    ],
+    "wordsMin3": [
+      "צירשי"
+    ]
+  },
+  {
+    "containsHebrew": true,
     "in": "בצק",
     "isRemovalOptionValue": false,
     "normalised": "בצק",
@@ -12535,6 +15557,103 @@
     ]
   },
   {
+    "containsHebrew": true,
+    "in": "סבן אפ",
+    "isRemovalOptionValue": false,
+    "normalised": "סבנ אפ",
+    "words": [
+      "סבנ",
+      "אפ"
+    ],
+    "wordsMin3": [
+      "סבנ"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "פפסי",
+    "isRemovalOptionValue": false,
+    "normalised": "פפסי",
+    "words": [
+      "פפסי"
+    ],
+    "wordsMin3": [
+      "פפסי"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "פנטה",
+    "isRemovalOptionValue": false,
+    "normalised": "פנטה",
+    "words": [
+      "פנטה"
+    ],
+    "wordsMin3": [
+      "פנטה"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "נסטי",
+    "isRemovalOptionValue": false,
+    "normalised": "נסטי",
+    "words": [
+      "נסטי"
+    ],
+    "wordsMin3": [
+      "נסטי"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "מאלטי",
+    "isRemovalOptionValue": false,
+    "normalised": "מאלטי",
+    "words": [
+      "מאלטי"
+    ],
+    "wordsMin3": [
+      "מאלטי"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "שייק",
+    "isRemovalOptionValue": false,
+    "normalised": "שייק",
+    "words": [
+      "שייק"
+    ],
+    "wordsMin3": [
+      "שייק"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "שוקו",
+    "isRemovalOptionValue": false,
+    "normalised": "שוקו",
+    "words": [
+      "שוקו"
+    ],
+    "wordsMin3": [
+      "שוקו"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "גזוז",
+    "isRemovalOptionValue": false,
+    "normalised": "גזוז",
+    "words": [
+      "גזוז"
+    ],
+    "wordsMin3": [
+      "גזוז"
+    ]
+  },
+  {
     "containsHebrew": false,
     "in": "battered fish",
     "isRemovalOptionValue": false,
@@ -12611,6 +15730,18 @@
     "wordsMin3": [
       "אורז",
       "סושי"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "ציפוי",
+    "isRemovalOptionValue": false,
+    "normalised": "ציפוי",
+    "words": [
+      "ציפוי"
+    ],
+    "wordsMin3": [
+      "ציפוי"
     ]
   },
   {
@@ -14295,18 +17426,6 @@
   },
   {
     "containsHebrew": true,
-    "in": "פלאפל",
-    "isRemovalOptionValue": false,
-    "normalised": "פלאפל",
-    "words": [
-      "פלאפל"
-    ],
-    "wordsMin3": [
-      "פלאפל"
-    ]
-  },
-  {
-    "containsHebrew": true,
     "in": "סביח",
     "isRemovalOptionValue": false,
     "normalised": "סביח",
@@ -15906,18 +19025,6 @@
     ]
   },
   {
-    "containsHebrew": false,
-    "in": "fruit",
-    "isRemovalOptionValue": false,
-    "normalised": "fruit",
-    "words": [
-      "fruit"
-    ],
-    "wordsMin3": [
-      "fruit"
-    ]
-  },
-  {
     "containsHebrew": true,
     "in": "סלט",
     "isRemovalOptionValue": false,
@@ -16413,18 +19520,6 @@
     "wordsMin3": [
       "עשבי",
       "תיבול"
-    ]
-  },
-  {
-    "containsHebrew": true,
-    "in": "פירות",
-    "isRemovalOptionValue": false,
-    "normalised": "פירות",
-    "words": [
-      "פירות"
-    ],
-    "wordsMin3": [
-      "פירות"
     ]
   },
   {
@@ -17061,6 +20156,42 @@
     ]
   },
   {
+    "containsHebrew": false,
+    "in": "mint",
+    "isRemovalOptionValue": false,
+    "normalised": "mint",
+    "words": [
+      "mint"
+    ],
+    "wordsMin3": [
+      "mint"
+    ]
+  },
+  {
+    "containsHebrew": false,
+    "in": "coriander",
+    "isRemovalOptionValue": false,
+    "normalised": "coriander",
+    "words": [
+      "coriander"
+    ],
+    "wordsMin3": [
+      "coriander"
+    ]
+  },
+  {
+    "containsHebrew": false,
+    "in": "cilantro",
+    "isRemovalOptionValue": false,
+    "normalised": "cilantro",
+    "words": [
+      "cilantro"
+    ],
+    "wordsMin3": [
+      "cilantro"
+    ]
+  },
+  {
     "containsHebrew": true,
     "in": "קונגאק",
     "isRemovalOptionValue": false,
@@ -17572,6 +20703,220 @@
     ]
   },
   {
+    "containsHebrew": true,
+    "in": "בלחמניית",
+    "isRemovalOptionValue": false,
+    "normalised": "בלחמניית",
+    "words": [
+      "בלחמניית"
+    ],
+    "wordsMin3": [
+      "בלחמניית"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "בלחמנית",
+    "isRemovalOptionValue": false,
+    "normalised": "בלחמנית",
+    "words": [
+      "בלחמנית"
+    ],
+    "wordsMin3": [
+      "בלחמנית"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "ללא בצק",
+    "isRemovalOptionValue": true,
+    "normalised": "ללא בצק",
+    "words": [
+      "ללא",
+      "בצק"
+    ],
+    "wordsMin3": [
+      "ללא",
+      "בצק"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "שורש",
+    "isRemovalOptionValue": false,
+    "normalised": "שורש",
+    "words": [
+      "שורש"
+    ],
+    "wordsMin3": [
+      "שורש"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "פיסטוק",
+    "isRemovalOptionValue": false,
+    "normalised": "פיסטוק",
+    "words": [
+      "פיסטוק"
+    ],
+    "wordsMin3": [
+      "פיסטוק"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "פיסטוקים",
+    "isRemovalOptionValue": false,
+    "normalised": "פיסטוקימ",
+    "words": [
+      "פיסטוקימ"
+    ],
+    "wordsMin3": [
+      "פיסטוקימ"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "שומשום",
+    "isRemovalOptionValue": false,
+    "normalised": "שומשומ",
+    "words": [
+      "שומשומ"
+    ],
+    "wordsMin3": [
+      "שומשומ"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "אגוזים",
+    "isRemovalOptionValue": false,
+    "normalised": "אגוזימ",
+    "words": [
+      "אגוזימ"
+    ],
+    "wordsMin3": [
+      "אגוזימ"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "ים",
+    "isRemovalOptionValue": false,
+    "normalised": "ימ",
+    "words": [
+      "ימ"
+    ],
+    "wordsMin3": []
+  },
+  {
+    "containsHebrew": true,
+    "in": "הים",
+    "isRemovalOptionValue": false,
+    "normalised": "הימ",
+    "words": [
+      "הימ"
+    ],
+    "wordsMin3": [
+      "הימ"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "נטול",
+    "isRemovalOptionValue": false,
+    "normalised": "נטול",
+    "words": [
+      "נטול"
+    ],
+    "wordsMin3": [
+      "נטול"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "דל",
+    "isRemovalOptionValue": false,
+    "normalised": "דל",
+    "words": [
+      "דל"
+    ],
+    "wordsMin3": []
+  },
+  {
+    "containsHebrew": true,
+    "in": "מופחת",
+    "isRemovalOptionValue": false,
+    "normalised": "מופחת",
+    "words": [
+      "מופחת"
+    ],
+    "wordsMin3": [
+      "מופחת"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "אפס",
+    "isRemovalOptionValue": false,
+    "normalised": "אפס",
+    "words": [
+      "אפס"
+    ],
+    "wordsMin3": [
+      "אפס"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "נענע",
+    "isRemovalOptionValue": false,
+    "normalised": "נענע",
+    "words": [
+      "נענע"
+    ],
+    "wordsMin3": [
+      "נענע"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "כוסברה",
+    "isRemovalOptionValue": false,
+    "normalised": "כוסברה",
+    "words": [
+      "כוסברה"
+    ],
+    "wordsMin3": [
+      "כוסברה"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "קוקוס",
+    "isRemovalOptionValue": false,
+    "normalised": "קוקוס",
+    "words": [
+      "קוקוס"
+    ],
+    "wordsMin3": [
+      "קוקוס"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "מקס",
+    "isRemovalOptionValue": false,
+    "normalised": "מקס",
+    "words": [
+      "מקס"
+    ],
+    "wordsMin3": [
+      "מקס"
+    ]
+  },
+  {
     "containsHebrew": false,
     "in": "cashew",
     "isRemovalOptionValue": false,
@@ -17665,18 +21010,6 @@
     ],
     "wordsMin3": [
       "cocoa"
-    ]
-  },
-  {
-    "containsHebrew": true,
-    "in": "קוקוס",
-    "isRemovalOptionValue": false,
-    "normalised": "קוקוס",
-    "words": [
-      "קוקוס"
-    ],
-    "wordsMin3": [
-      "קוקוס"
     ]
   },
   {
@@ -19888,18 +23221,6 @@
     ],
     "wordsMin3": [
       "מעושנ"
-    ]
-  },
-  {
-    "containsHebrew": true,
-    "in": "בציפוי",
-    "isRemovalOptionValue": false,
-    "normalised": "בציפוי",
-    "words": [
-      "בציפוי"
-    ],
-    "wordsMin3": [
-      "בציפוי"
     ]
   },
   {
