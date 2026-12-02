@@ -451,7 +451,8 @@ curl -sS localhost:8000/v1/website/fetch \
 `POST /v1/text-menu`, `POST /v1/scan` and `POST /v1/website-menu` answer with
 complete results: the Dart `Menu` and `MenuAnalysed` JSON (camelCase,
 `app.keto.models`), made on the server by the ported rule engine, prompt and
-parser (`app/keto/`, `app/platforms/`, `app/website/`). The ports are proven
+parser (`app/keto/`, `app/platforms/`, `app/website/`) or, on a server with
+`CLASSIFIER_ENGINE=keton`, by Keton (`app/model/`, `architecture.md` D31). The ports are proven
 equal to the Dart code by the golden corpus; see "Keeping the port honest"
 below. `backend_plan.md` §3.3 is the contract; in short:
 
@@ -464,6 +465,9 @@ below. `backend_plan.md` §3.3 is the contract; in short:
   `{"kind": "rules", "reason": …}` when Gemini failed (`notConfigured`,
   `offline`, `timeout`, `rateLimited`, `badResponse`): a Gemini failure is
   never an error here, as the client's `RoutingMenuClassifier` falls back.
+  With Keton on it is `{"kind": "model", "model": "keton", "version": "0.4"}`
+  (#514), or the rules as described under **Keton** below; an app older than
+  #514 cannot read `kind: "model"`.
 - **Analysis cache** (`analysis_cache`, `ANALYSIS_CACHE_TTL_SECONDS`): keyed
   by `sha256(menuDigest|model|schemaVersion|netCarbLimitGrams|constraints)`,
   where `menuDigest` is a sha256 of every category name and dish id, name,
@@ -481,7 +485,8 @@ below. `backend_plan.md` §3.3 is the contract; in short:
   the rules stamped `notConfigured`, with no cache read and no bucket spent.
   `engine_plan` in `app/services/classify.py` is the one function that
   decides: `today` (engine `off`), `keton`, or `rules` (engine `keton` with
-  the source unlisted or no bundle loaded).
+  the source unlisted or no bundle loaded). So with `keton` and no bundle
+  loaded, every text menu is the rules stamped `notConfigured`, never Gemini.
   Keton spends its own bucket (`KETON_RATE_LIMIT_*`), never the analysis
   bucket: empty, `/v1/classify` and `/v1/text-menu` answer 429, the others
   the rules stamped `rateLimited`. A dish whose Keton input does not
@@ -490,7 +495,9 @@ below. `backend_plan.md` §3.3 is the contract; in short:
   that does not validate are the rules stamped `badResponse`. The request's
   options are recorded on the analysis but change no Keton verdict. At most
   `MODEL_MAX_CONCURRENT_INFERENCES` inferences run at once. `/v1/scan` and
-  PDFs never use Keton.
+  PDFs never use Keton. Keton gives no `netCarbsEstimate`; an unsure green
+  is a plain `modifiable` with the fallback kitchen question and
+  `unsure: true` (`architecture.md` §6.2).
 - **Analysis bucket** (`ANALYSIS_RATE_LIMIT_*`): spent only just before a
   Gemini call. Empty: `/v1/classify` and `/v1/text-menu` answer 429
   `rateLimited`; `/v1/venue-menus` keeps the menu and answers the rules
@@ -498,13 +505,15 @@ below. `backend_plan.md` §3.3 is the contract; in short:
 - `/v1/venue-menus` reads the menu proxies' own `menu_cache` rows
   (`X-KetoClub-Cache` reports that cache), maps the payload, and with
   `classify=true` analyses it and upserts `stored_menus` (without the
-  analysis's `options`). Errors: 404 `notFound`, 502 `platformChanged`,
+  analysis's `options`; an `llm` or Keton analysis is stored, a rules one
+  never replaces it). Errors: 404 `notFound`, 502 `platformChanged`,
   502 `offline`, 504 `timeout`. `/v1/classify` (body ≤
   `CLASSIFY_MAX_BODY_BYTES`, else 413 `payloadTooLarge`) and
   `/v1/text-menu` never write `stored_menus`; a menu or text with no dish is
   422 `noDishesFound`.
-- The install id keys the analysis bucket only: it is never stored and
-  never logged on these routes.
+- The install id keys the analysis bucket and Keton's bucket only: it is
+  never stored, never logged on these routes, and never handed to the
+  prediction log.
 - `/v1/scan` and `/v1/website-menu` are below; `/v1/venues/*` is under
   "Complete venue search".
 
@@ -644,7 +653,8 @@ live out `ANALYSIS_CACHE_TTL_SECONDS`.
 ## The Keton dish input (#544)
 
 Keton, the trained dish classifier (#511), reads every dish in one standard
-JSON shape, whatever menu source it came from. Nothing calls it yet.
+JSON shape, whatever menu source it came from. `app/services/keton_classify.py`
+(#527) builds it for every dish of a text menu before Keton runs.
 
 ```json
 {
@@ -744,15 +754,21 @@ into batches of `MODEL_BATCH_SIZE`, each padded on the right to its own
 longest row with `pad_token_id` under mask 0, run, and put back in order. An
 empty list returns five empty arrays without touching the session.
 `await runtime.infer_async(texts)` runs the same call through
-`asyncio.to_thread`, off the event loop. How many inferences may run at once
-is decided with #527.
+`asyncio.to_thread`, off the event loop. At most
+`MODEL_MAX_CONCURRENT_INFERENCES` inferences run at once across the server
+(#527; an `asyncio.Semaphore` built in the lifespan).
 
 Not done yet: verifying the bundle against a pinned checksum is #520's
 helper, which is not merged; until then the loader checks only that the
-three members are there. No real bundle has been loaded: the tests build a
-stand-in of a few kilobytes (`tests/keton_bundle.py`: an embedding, masked
-mean pooling and one linear layer per head, a word-level tokenizer and the
-example card of `ml/tags/fixtures/`).
+three members are there. Publishing the bundle is undecided too, so it
+lives only in a local folder, outside git: never commit it (no `.gitignore`
+rule covers a bundle folder yet). The tests never load a real bundle: they
+build a stand-in of a few kilobytes (`tests/keton_bundle.py`: an embedding,
+masked mean pooling and one linear layer per head, a word-level tokenizer
+and the example card of `ml/tags/fixtures/`). The real Keton 0.4 bundle
+(`model.onnx` 563,156,934 bytes, fp32) has been loaded only by
+`tools/model_eval.py` on one laptop (#533, below); no hosted server has
+loaded it, and latency and memory are unmeasured (#532).
 
 Dependencies (decided in #522):
 
@@ -1053,8 +1069,11 @@ type only, since a message can quote request content.
 
 Copy `.env.example` to `.env` and fill in values; every variable has a safe
 default except `GEMINI_API_KEY`, which gates the routes that need it
-(`/v1/chat` and the analysis routes). `ADMIN_TOKEN` guards the operator route
-`GET /v1/admin/metrics` (#539); unset, it answers 503. See
+(`/v1/chat`, `/v1/scan` and the analysis routes; with `CLASSIFIER_ENGINE=keton`
+the text analysis needs no Gemini key, only a bundle at `MODEL_BUNDLE_PATH`).
+`ADMIN_TOKEN` guards the operator route `GET /v1/admin/metrics` (#539);
+unset, it answers 503. `MONGODB_URI` turns on Keton's prediction log (#535).
+The bundle has no download or checksum setting yet (#520). See
 `.env.example` for the full list with defaults and descriptions.
 
 | Variable | Default | Meaning |
@@ -1077,6 +1096,7 @@ default except `GEMINI_API_KEY`, which gates the routes that need it
 | `MONGODB_TIMEOUT_MS` | `2000` | Bound on server selection, connecting and each write; a write past it is dropped, a request never waits |
 | `PREDICTION_LOG_SKIP_SOURCES` | unset | Sources whose predictions are not logged, comma-separated as `KETON_SOURCES`; unset logs every source, `scan` included |
 | `MONGODB_RETENTION_DAYS` | `0` | Days a record is kept; `0` keeps it until deleted, a positive number adds a TTL index on `created_at` |
+| `ADMIN_TOKEN` | unset | Bearer token for the operator route `GET /v1/admin/metrics` (#539). Unset or blank → 503 `notConfigured` to everyone. A secret: use a long random value |
 | `VISION_MAX_IMAGES` | `6` | Most `images` parts one `/v1/chat` request, or pages one `/v1/scan` request, may carry (#170, #334) |
 | `VISION_MAX_IMAGE_BYTES` | `3145728` | Largest `images` part or scan page once decoded, in bytes (3 MiB) |
 | `RATE_LIMIT_PER_MINUTE`, `RATE_LIMIT_PER_DAY` | `5`, `40` | Per install id on `/v1/chat` and `POST /v1/menus` (one shared bucket), in memory |
@@ -1191,6 +1211,11 @@ once.
    ```
    `llm_configured` must read `true` — if it reads `false`, `GEMINI_API_KEY`
    was not picked up (check `.env` is in `backend/`, not the repository root).
+   This check is for the Gemini path, so leave `CLASSIFIER_ENGINE=off`:
+   `model_configured` then reads `false` and `model_version` `null`. With
+   `CLASSIFIER_ENGINE=keton` and a bundle loaded they read `true` and the
+   card's version (`"0.4"`), and a text menu from a source in
+   `KETON_SOURCES` is answered by Keton, not Gemini.
 4. **Proxy check**, against a real Wolt venue slug:
    ```bash
    curl -sS localhost:8000/v1/proxy/wolt/venues/slug/hamosad/assortment \
