@@ -1,4 +1,4 @@
-# KetoClub — handoff after Phase 1, the Phase 3 backend, Phase 2, Phase 4's scan core, Phase 8 and D25
+# KetoClub — handoff after Phase 1, the Phase 3 backend, Phase 2, Phase 4's scan core, Phase 8, D25 and Keton (D31)
 
 Written at the end of the session that built Phase 1, updated at the close of
 issue #36 after a second wave of parallel work substantially extended it,
@@ -11,7 +11,8 @@ and once more for Phase 8 (the UI/UX review's 44 issues, #221–#264, built in
 parallel on the `phase-8` branch, merged as PR #266), and for the menu
 history and the shared menu store that followed it (#305, #306; D23, D24), and
 for D25, the backend serving complete results to every platform (#318, #319,
-#320–#335, branch `claude/d25-wave-4`).
+#320–#335, branch `claude/d25-wave-4`), and for Keton, the trained dish
+classifier the backend can answer text menus with (D31, epic #511).
 It says what exists, what is deliberately unfinished, and which
 mistakes are already paid for so nobody pays for them twice.
 
@@ -23,6 +24,57 @@ request.
 ---
 
 ## What shipped
+
+**D31 — Keton answers text menus on the backend (epic #511, branch
+`claude/keton-epic`).** Read `architecture.md` D31 first; `backend/README.md`
+is the operator's view and `docs/KETON_EVAL.md` the numbers. In short:
+
+- **What it is.** Keton 0.4 is a dish classifier trained on labelled Israeli
+  Wolt menus (`ml/tags/`, #513), exported to one fp32 ONNX graph with a model
+  card (`ml/tags/export_onnx.py`, #515; run `tags_v2_tags_r1/seed_2026`,
+  exported 2026-12-01, parity passed with 0 decision changes on 512 dev
+  dishes). The bundle (`model.onnx` 563 MB, `tokenizer.json`,
+  `model_card.json`) is **not in git** and not published anywhere yet (#520).
+- **Where it runs.** On the backend only (`backend/app/model/`). With
+  `CLASSIFIER_ENGINE=keton` and `MODEL_BUNDLE_PATH` set, the server's order
+  for a text menu is the analysis cache, Keton, the rule engine
+  (`backend/app/services/keton_classify.py`, #527); **no Gemini call on that
+  path**, not even as a fallback. `KETON_SOURCES` (default `wolt`, #536)
+  lists the sources Keton answers; any other, or no bundle, gets the rules
+  stamped `notConfigured`. `off` is the default and the kill switch. Scans
+  stay on Gemini. The device chain is unchanged.
+- **The pipeline.** Each source converts to one Keton dish input, checked by
+  one validator (#544; converters for wolt #516, tenbis #545, pasted text
+  #546, website #547); a dish that fails goes to the rule engine. Then the
+  dish text, byte-identical to training (#521), the ONNX runtime (#522), the
+  decision code with its green guard (#517), and the composer (#524), whose
+  texts come from templates in `constants.dart` exported in the vocabulary
+  (#523), a named keto option (#525) and a word bank (#548).
+- **In the app.** The stamp is `ModelEngine` (#514); the UI asks three
+  engine predicates instead of testing types (#518). The chip reads "Keton
+  0.4" and the legend has Keton lines (#528); the dish card shows Keton's
+  reason line, with no carb chip and no carb budget (#529, #548); the dietary
+  toggles are not applied (#526); the "Ask about this menu" action is hidden
+  (#531); the consent copy says the server may analyse dish text itself
+  (#530).
+- **Operator side.** An optional MongoDB prediction log (`MONGODB_URI`, #535;
+  no install id) with a read-only statistics tool; `/v1/health` reports
+  `model_configured` and `model_version`; `GET /v1/admin/metrics` behind
+  `ADMIN_TOKEN` (#539).
+- **Measured offline** (#533): on test, accuracy 89.8%, green precision 92.1%,
+  3 red dishes called green, 63.5% of true greens shown green; gold 122 of 130.
+- **Also in this run, not Keton:** 154 new rule-vocabulary triggers (#525),
+  which change rule-engine verdicts for every user. The system prompt did not
+  change.
+- **Not built:** #520 (bundle publishing and pinning, in progress), #532
+  (latency and memory, in progress), #537, #538, #540 (no Dockerfile), #534,
+  #542, #543. Nothing is hosted, no real MongoDB has been used, and Keton has
+  never run on a phone, in a real browser, or anywhere but one laptop.
+- **Owner decisions still open:** which sources beyond Wolt join
+  `KETON_SOURCES` by default; whether pasted menus are logged and whether the
+  log's timestamp is rounded; the draft wording (consent copy, Keton legend
+  lines, the `why` and named-word sentences, "Choose: {options}"); where the
+  bundle is published; hosting.
 
 **D29 — every wait is one designed family (#450, #451).** Designed first on a
 canvas in the KetoClub palette, then built: a steak, a fried egg and a lettuce
@@ -754,7 +806,7 @@ this is the short list.
 
 ## Where the reasoning lives
 
-- `architecture.md` §14 — the decisions log, now D1 to D29, each
+- `architecture.md` §14 — the decisions log, now D1 to D31, each
   recording what was decided, why, and what it supersedes. The `(Phase 1)` markers throughout
   were added across both waves of that work. D10 was rewritten in place, not
   appended to: it first recorded that a connectivity pre-check was deliberately
@@ -766,7 +818,11 @@ this is the short list.
   (Phase 2, issue #41/#42) records what a Discovery venue card may claim before
   its menu is opened — a score and counts only for venues already cached on the
   device, nothing fetched on load or scroll.
-- D25 (`architecture.md` §14) is the newest entry: its "What it accepts" and
+- D31 (`architecture.md` §14) is the newest entry: Keton on the backend. Its
+  "What it accepts", "What it costs" and "Not built, and not decided" lists
+  are the honest summary (draft wording, no carb estimate, a 563 MB bundle,
+  a second store, nothing hosted). §17 items 8 to 14 are its open questions.
+- D25 (`architecture.md` §14): its "What it accepts" and
   "What it costs" lists are the honest summary of the risk (Wolt and a server's
   address, the two copies of the logic, the unhosted backend). `backend_plan.md`
   §3.3 is the route contract and §4 item 9 the client seams.
