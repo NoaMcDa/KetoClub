@@ -11,6 +11,7 @@ import threading
 import time
 from collections.abc import Iterator, Sequence
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from typing import Any, cast
 
 import httpx
@@ -130,6 +131,18 @@ class GeminiRecorder:
 @pytest.fixture
 def db() -> Iterator[Engine]:
     built = build_engine(Settings(DATABASE_URL="sqlite:///:memory:"))
+    Base.metadata.create_all(built)
+    yield built
+    built.dispose()
+
+
+@pytest.fixture
+def file_db(tmp_path: Path) -> Iterator[Engine]:
+    """A file database, for the tests that classify menus at once: the
+    in-memory one is a single shared connection (``StaticPool``), and two
+    worker threads writing the analysis cache through it at the same moment
+    fail with "cannot start a transaction within a transaction" (#532)."""
+    built = build_engine(Settings(DATABASE_URL=f"sqlite:///{tmp_path / 'k.db'}"))
     Base.metadata.create_all(built)
     yield built
     built.dispose()
@@ -675,11 +688,11 @@ def _all_at_once(context: ClassifyContext, count: int) -> list[Classified | None
 
 
 def test_inferences_never_run_more_than_the_slots_allow(
-    db: Engine, gemini_calls: GeminiRecorder
+    file_db: Engine, gemini_calls: GeminiRecorder
 ) -> None:
     runtime = FakeRuntime(delay=0.05)
 
-    results = _all_at_once(_context(db, keton=runtime, slots=1), 4)
+    results = _all_at_once(_context(file_db, keton=runtime, slots=1), 4)
 
     assert all(r is not None and r.cache == "miss" for r in results)
     assert len(runtime.calls) == 4
@@ -687,13 +700,13 @@ def test_inferences_never_run_more_than_the_slots_allow(
 
 
 def test_two_slots_let_two_inferences_overlap(
-    db: Engine, gemini_calls: GeminiRecorder
+    file_db: Engine, gemini_calls: GeminiRecorder
 ) -> None:
     # Each inference waits until the other one is running too: with one
     # slot the barrier would time out and both would be the rules.
     runtime = FakeRuntime(barrier=threading.Barrier(2, timeout=10))
 
-    results = _all_at_once(_context(db, keton=runtime, slots=2), 2)
+    results = _all_at_once(_context(file_db, keton=runtime, slots=2), 2)
 
     assert all(r is not None and r.analysis.engine == _KETON_04 for r in results)
     assert runtime.most_at_once == 2

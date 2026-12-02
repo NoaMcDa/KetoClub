@@ -31,7 +31,10 @@ falls back to Gemini or reads the Gemini key. The steps, in order:
    engine stamped ``badResponse``.
 6. **Compose** (#524). A dish whose input did not validate takes the rule
    engine's verdict (``classify_heuristic`` run once over the menu), in menu
-   order; the analysis keeps the Keton stamp.
+   order; the analysis keeps the Keton stamp. Composing, the rule engine and
+   the validation of step 7 run in worker threads as well: for a 150-dish
+   menu they take a few hundred milliseconds, too long for the event loop
+   (#532).
 7. **Validate** the analysis as a wire model, as ``_finished`` does for an
    LLM one; a failure is the rule engine stamped ``badResponse``. Then it is
    written to the analysis cache and returned (``cache="miss"``). A rules
@@ -209,8 +212,16 @@ async def classify_with_keton(
         decisions: list[Decision | None] = [None] * len(all_dishes)
         for (index, _), decision in zip(valid, decided, strict=True):
             decisions[index] = decision
-        composed = compose_menu(
-            menu, decisions, engine=engine, options=options, analysed_at=analysed_at
+        # In a worker thread too: composing 150 dishes takes a few hundred
+        # milliseconds of CPU, which on the event loop would stall every
+        # other request, /v1/health included (#532).
+        composed = await run_in_threadpool(
+            compose_menu,
+            menu,
+            decisions,
+            engine=engine,
+            options=options,
+            analysed_at=analysed_at,
         )
     except Exception as error:  # noqa: BLE001 - ORT, numpy, the composer: many types
         logger.warning(
@@ -219,12 +230,15 @@ async def classify_with_keton(
         metrics.count_keton_fallback("inference_error")
         return _rules(menu, options, "badResponse", now)
 
-    rules_for_invalid = (
-        classify_heuristic(menu, options, analysed_at=analysed_at)
-        if len(valid) < len(all_dishes)
-        else None
+    analysis = await run_in_threadpool(
+        _finished_analysis,
+        menu,
+        options,
+        composed,
+        decisions,
+        analysed_at=analysed_at,
+        rules_needed=len(valid) < len(all_dishes),
     )
-    analysis = _validated(_merged(composed, decisions, rules_for_invalid))
     if analysis is None:
         metrics.count_keton_fallback("invalid_analysis")
         return _rules(menu, options, "badResponse", now)
@@ -310,6 +324,26 @@ def _infer_and_decide(
     if len(decisions) != len(texts):
         raise ValueError(f"{len(decisions)} decisions for {len(texts)} dishes")
     return logits, decisions
+
+
+def _finished_analysis(
+    menu: Menu,
+    options: AnalysisOptionsSnapshot,
+    composed: MenuAnalysed,
+    decisions: Sequence[Decision | None],
+    *,
+    analysed_at: str,
+    rules_needed: bool,
+) -> MenuAnalysed | None:
+    """``composed`` with the rule engine's verdict for each dish Keton did
+    not decide (when ``rules_needed``), validated as a wire model; ``None``
+    when it does not validate. Blocks: runs in a worker thread."""
+    rules_for_invalid = (
+        classify_heuristic(menu, options, analysed_at=analysed_at)
+        if rules_needed
+        else None
+    )
+    return _validated(_merged(composed, decisions, rules_for_invalid))
 
 
 def _merged(

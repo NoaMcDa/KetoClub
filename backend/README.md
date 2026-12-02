@@ -847,6 +847,7 @@ Dependencies (decided in #522):
 | `tokenizers` | 0.23.3 | main | Apache-2.0 | Reads `tokenizer.json` as training did. About 8 MB, abi3 wheels for every platform above; pulls in `huggingface-hub` |
 | `numpy` | already a dependency | main | BSD-3-Clause | The logits |
 | `onnx` | 1.23.2 | dev | Apache-2.0 | Builds the stand-in graph in tests only; no graph is committed |
+| `psutil` | 7.2.2 | dev | BSD-3-Clause | Reads peak memory in `tools/model_bench.py` only (#532); untyped, so strict mypy ignores its imports |
 
 They are main dependencies, not an optional group: the server is one image,
 and the import cost is paid only when `MODEL_BUNDLE_PATH` is set.
@@ -855,6 +856,82 @@ imports (`pyproject.toml`) and the runtime types the calls it makes with
 Protocols; `tokenizers` ships its own stubs. That `Tokenizer.from_file` gives
 the ids the training tokenizer gave is checked by #515's export
 (`parity.tokenizer` in the card), not here.
+
+## Keton's latency and memory budget (#532)
+
+Measured on 2026-12-02 on one machine: **Intel Core i7-10700 @ 2.90 GHz
+(8 cores, 16 logical), 64 GB RAM, Windows 11**, CPU only, the fp32 graph of
+Keton 0.4 (the only one), `max_length` 1024. These numbers describe that
+laptop, not a cloud host; nothing was measured on one. The full results,
+the load on the shared machine during each series, the menus' token lengths
+and the event-loop check are in `docs/KETON_BUDGET.md`.
+
+What a run times is Keton's whole CPU path for one menu (Wolt converter,
+`dish_text`, tokenising, the ONNX runs, `decide`, `compose_menu`); each row
+is a fresh process, then 2 warm-up and 20 timed runs per menu. `gen60` and
+`gen150` are Hebrew menus generated in code with the shape of 48,954 real
+Wolt dishes; `hamosad56` is `test/fixtures/wolt_hamosad_menu.json`. Seconds;
+memory in MiB (peak working set; peak private bytes in the full results).
+
+| Threads | Batch | Max len | Load | First request | gen60 p50 / p95 | gen150 p50 / p95 | hamosad56 p50 / p95 | Peak RSS |
+|---|---|---|---|---|---|---|---|---|
+| **1** | **1** | **1024** | 1.99 | 6.10 | **5.94 / 5.98** | **23.72 / 23.78** | 12.52 / 12.60 | **1,066** |
+| 1 | 1 | 512 | 2.01 | 5.68 | 5.62 / 5.71 | 21.75 / 21.89 | 12.39 / 12.50 | 1,065 |
+| 1 | 2 | 1024 | 2.07 | 6.50 | 6.41 / 6.44 | 24.16 / 24.27 | 12.97 / 13.08 | 1,072 |
+| 1 | 8 | 1024 | 2.02 | 8.55 | 8.31 / 8.39 | 29.37 / 30.44 | 16.33 / 16.85 | 1,297 |
+| 1 | 8 | 512 | 2.12 | 7.21 | 6.90 / 6.94 | 24.42 / 24.86 | 15.21 / 15.40 | 1,069 |
+| 2 | 1 | 1024 | 2.02 | 3.62 | 3.51 / 3.55 | 13.74 / 13.80 | 7.07 / 7.14 | 1,066 |
+| 2 | 8 | 1024 | 2.10 | 5.11 | 5.07 / 5.29 | 16.92 / 18.21 | 9.11 / 9.90 | 1,296 |
+| 2 | 8 | 512 | 2.10 | 4.22 | 4.24 / 4.71 | 14.95 / 15.93 | 9.37 / 9.53 | 1,083 |
+| 4 | 1 | 1024 | 2.03 | 2.52 | 2.55 / 2.57 | 9.71 / 9.76 | 4.85 / 4.90 | 1,075 |
+| 4 | 4 | 1024 | 2.06 | 3.02 | 3.08 / 3.11 | 9.83 / 10.13 | 5.39 / 5.44 | 1,074 |
+| 4 | 8 | 1024 | 2.04 | 3.23 | 3.22 / 3.27 | 11.57 / 11.66 | 6.19 / 6.25 | 1,297 |
+| 4 | 8 | 512 | 2.31 | 2.61 | 2.60 / 2.76 | 9.41 / 9.45 | 5.94 / 6.09 | 1,065 |
+| 4 | 16 | 1024 | 2.01 | 6.17 | 6.16 / 6.20 | 13.08 / 13.13 | 7.54 / 7.57 | 1,327 |
+| 4 | 32 | 1024 | 2.03 | 12.15 | 12.10 / 12.15 | 21.26 / 21.51 | 10.94 / 11.88 | 3,619 |
+
+Two rows ran while another test suite shared the machine: 1 / 8 / 1024
+(its 56-dish menu) and 2 / 8 / 512; their spread is wider (up to 4.8%
+against 0.2 to 0.9% in the batch-1 rows). Two real Wolt menus of exactly
+60 and 150 dishes (private, timed locally)
+took 10.33 / 10.42 s and 17.76 / 17.83 s at the defaults.
+
+**The defaults** (`MODEL_THREADS=1`, `MODEL_BATCH_SIZE=1`, the card's 1024
+tokens): one dish a run was the fastest and leanest on the CPU; one thread
+suits a one-vCPU host (2 threads ran about 1.7 times as fast, 4 about 2.5
+times, for a bigger host); 512 tokens would save 1 to 8% of the time and no
+memory, and changes 1 of the 130 gold verdicts, so the card keeps 1024.
+
+**The budget at the defaults on this machine:** a 60-dish menu p95 under
+**12 s**, a 150-dish menu p95 under **30 s**, peak RSS under **1.2 GiB**
+with a 150-dish menu in flight (measured: the bench process 1,066 MiB, the
+whole server 1,100 MiB resident and 1,774 MiB committed). So 2 GiB looks
+sufficient for one inference at a time; batches of 8 or more erode the
+margin and a batch of 32 would not fit. All well inside the app's 120 s
+wait. While a 150-dish menu is classified, `GET /v1/health` answers within
+30 ms (p95 2 ms); the first classify after start holds it about 150 ms once.
+
+To rerun (the bundle is not in git; `gold` and `--menu` read private files
+from `ml/`, printing counts only):
+
+```bash
+cd backend
+uv run python tools/model_bench.py table --bundle bundle/keton-0.4 \
+    --threads 1 2 4 --batch-sizes 1 8 --max-lengths 512 1024
+uv run python tools/model_bench.py gold --bundle bundle/keton-0.4 \
+    --data ../ml/tags/train_data.jsonl \
+    --approved ../ml/tags/APPROVED_170.json --menus ../ml/newdata/menus
+uv run python tools/model_bench.py health --bundle bundle/keton-0.4
+KETON_BUDGET_BUNDLE=bundle/keton-0.4 uv run pytest tests/test_model_budget.py
+```
+
+`tests/test_model_budget.py` runs in CI on the stand-in bundle: it checks
+that every batch is padded to its own longest dish, never to the card's
+1024, and that a 150-dish menu takes well under 10 s there. With
+`KETON_BUDGET_BUNDLE` set it times the generated 60-dish menu on the real
+bundle and fails only when the median exceeds three times the recorded
+5.94 s. `psutil` (dev group) reads the memory; `resource` has no peak on
+Windows.
 
 ## Keton's prediction log (#535)
 
@@ -1157,8 +1234,8 @@ The bundle has no download or checksum setting yet (#520). See
 | `MODEL_BUNDLE_VERSION` | unset | The pinned card `version` (e.g. `0.4`); the bundle is `keton-<version>`. Set with `MODEL_BUNDLE_SHA256`; both unset → no pin and nothing is hashed (#520) |
 | `MODEL_BUNDLE_SHA256` | unset | The sha256 of the bundle's `model_card.json`, which records the other two members' digests. Set → the bundle is verified at startup before it loads, off the event loop; a mismatch is logged once without a path and is `notConfigured` (#520) |
 | `MODEL_BUNDLE_URL` | unset | The https address `tools/fetch_model_bundle.py` fetches the three files under (`<url>/<file>`). No default; never read by the server; refused without the pin or without https (#520) |
-| `MODEL_BATCH_SIZE` | `8` | Most dishes in one ONNX Runtime run; provisional until #532 measures it |
-| `MODEL_THREADS` | `1` | ONNX Runtime's intra-op thread count (`0` lets it use every core); provisional until #532 |
+| `MODEL_BATCH_SIZE` | `1` | Most dishes in one ONNX Runtime run. One dish a run was the fastest and leanest on the CPU (#532; "Keton's latency and memory budget") |
+| `MODEL_THREADS` | `1` | ONNX Runtime's intra-op thread count (`0` lets it use every core). 1 suits a one-vCPU host; on a bigger one set it to the cores Keton may use (#532) |
 | `CLASSIFIER_ENGINE` | `off` | `off` or `keton`; any other value fails at startup. `keton` analyses a text menu from a source listed in `KETON_SOURCES` with the analysis cache, Keton, then the rule engine, and never calls Gemini; an unlisted source is the rules stamped `notConfigured`. With no bundle loaded, `keton` answers with the rules stamped `notConfigured`, never Gemini. `off` is the kill switch (#536): the server answers exactly as before Keton and loads no bundle at startup, even with `MODEL_BUNDLE_PATH` set, so `/v1/health` reports `model_configured: false` (#527, #536). A change takes effect on restart |
 | `KETON_SOURCES` | `wolt` | The menu sources Keton answers when `CLASSIFIER_ENGINE=keton`: comma-separated source names (`wolt`, `tenbis`, `tabit`, `ontopo`, `scan`, `website`). Spaces are ignored, a repeat counts once, an empty value lists none, and an unknown name fails at startup naming it. A source not listed gets the rule engine stamped `notConfigured`. A pasted menu is `scan`, and so is a scanned menu analysed again through `/v1/classify`. Rule: a source is added here when its adapter issue is merged; `/v1/scan` and website PDFs never reach Keton whatever it says. A change takes effect on restart (#536) |
 | `MODEL_MAX_CONCURRENT_INFERENCES` | `1` | How many Keton inferences run at once across the server; further requests wait their turn. Provisional until #532 |
