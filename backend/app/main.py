@@ -99,17 +99,25 @@ def _load_keton(settings: Settings) -> ModelState:
     is the kill switch (#536): :data:`KETON_OFF`, nothing is loaded or
     imported even with a path set. A bundle that fails to load logs one line
     with the reason and is ``notConfigured``.
+
+    With ``MODEL_BUNDLE_SHA256`` or ``MODEL_BUNDLE_VERSION`` set (#520) the
+    bundle is checked against that pin before anything is loaded; a bundle
+    that does not match is ``notConfigured`` like any other load failure.
+    With neither set nothing is hashed. Blocks (hashing a 563 MB graph and
+    loading it): the lifespan runs it in a worker thread.
     """
     if not settings.MODEL_BUNDLE_PATH:
         return NO_BUNDLE
     if not settings.keton_selected:
         return KETON_OFF
+    from app.model.bundle_pin import bundle_pin
     from app.model.runtime import open_bundle
 
     state = open_bundle(
         settings.MODEL_BUNDLE_PATH,
         batch_size=settings.MODEL_BATCH_SIZE,
         threads=settings.MODEL_THREADS,
+        pin=bundle_pin(settings.MODEL_BUNDLE_SHA256, settings.MODEL_BUNDLE_VERSION),
     )
     logger = logging.getLogger("ketoclub.model")
     if isinstance(state, ModelNotConfigured):
@@ -148,7 +156,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             lambda host: app.state.resolve_host(host),
             app.state.website_network_backend,
         )
-        app.state.keton = _load_keton(resolved_settings)
+        # Off the event loop (#520): a pinned bundle is hashed before it loads.
+        app.state.keton = await asyncio.to_thread(_load_keton, resolved_settings)
         # How many Keton inferences run at once (#527). Built inside the
         # lifespan so it belongs to the event loop that serves the requests.
         app.state.keton_slots = asyncio.Semaphore(

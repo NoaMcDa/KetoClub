@@ -86,6 +86,24 @@ class Settings(BaseSettings):
     # as without Keton. A bundle that fails to load is logged once and
     # reported as notConfigured; the server still starts.
     MODEL_BUNDLE_PATH: str = ""
+    # The pin (#520): the bundle at MODEL_BUNDLE_PATH must be keton-<this
+    # version>, the card's "version" (e.g. "0.4"). Set together with
+    # MODEL_BUNDLE_SHA256; both empty → no pin, nothing is hashed and the
+    # bundle loads as before #520.
+    MODEL_BUNDLE_VERSION: str = ""
+    # The pin's checksum (#520): the sha256 of the bundle's model_card.json.
+    # The card records the sha256 of model.onnx and tokenizer.json itself, so
+    # this one digest covers all three files. Set → the bundle is verified at
+    # startup before it loads (the 563 MB graph is hashed, off the event
+    # loop); a bundle that does not match is not loaded, logged once, and
+    # reported as notConfigured. Also what fetch_model_bundle.py checks.
+    MODEL_BUNDLE_SHA256: str = ""
+    # Where tools/fetch_model_bundle.py downloads the bundle from (#520): the
+    # https address the three files are published under, each fetched as
+    # <MODEL_BUNDLE_URL>/<file name>. No default and never read by the
+    # server itself; refused without MODEL_BUNDLE_SHA256 and
+    # MODEL_BUNDLE_VERSION, and refused unless it is https.
+    MODEL_BUNDLE_URL: str = ""
     # Most dishes in one ONNX Runtime run; a batch is padded to its longest
     # dish. Provisional until #532 measures it.
     MODEL_BATCH_SIZE: int = 8

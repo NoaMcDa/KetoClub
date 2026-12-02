@@ -12,6 +12,7 @@ real encoder does.
 """
 
 import copy
+import hashlib
 import json
 from pathlib import Path
 from typing import Any
@@ -138,3 +139,21 @@ def build_bundle(
     onnx.save_model(graph, str(folder / "model.onnx"))
     (folder / "model_card.json").write_text(json.dumps(card), encoding="utf-8")
     return folder
+
+
+def seal_bundle(folder: Path) -> str:
+    """Record the real sha256 and size of ``model.onnx`` and the sha256 of
+    ``tokenizer.json`` in the folder's card, as #515's export does (the
+    example card carries placeholders), and return the card's own sha256:
+    the ``MODEL_BUNDLE_SHA256`` that pins the bundle (#520)."""
+    card_path = folder / "model_card.json"
+    card = json.loads(card_path.read_text(encoding="utf-8"))
+    graph = (folder / "model.onnx").read_bytes()
+    card["onnx"]["sha256"] = hashlib.sha256(graph).hexdigest()
+    card["onnx"]["bytes"] = len(graph)
+    card["tokenizer"]["sha256"] = hashlib.sha256(
+        (folder / "tokenizer.json").read_bytes()
+    ).hexdigest()
+    card_bytes = json.dumps(card).encode("utf-8")
+    card_path.write_bytes(card_bytes)
+    return hashlib.sha256(card_bytes).hexdigest()

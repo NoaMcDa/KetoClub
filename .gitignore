@@ -181,7 +181,8 @@ backend/*.db
 # The dish dataset tools/build_dataset.py exports: menu text, not source.
 backend/data/
 
-# The exported Keton bundle (model.onnx is 563 MB, D31): never committed.
+# The local Keton bundle (#520): hundreds of megabytes, fetched by
+# tools/fetch_model_bundle.py and pinned by checksum, never committed.
 backend/bundle/
 
 # Keton's training code (#513). Everything under ml/ is ignored -- menus,
