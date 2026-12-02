@@ -9,15 +9,17 @@ One :class:`Metrics` lives in ``app.state.metrics`` (built in
 the answer (:data:`ANSWERS`), the menu source (:data:`SOURCES`, the
 ``MenuSourceName`` literal), the dish engine (:data:`DISH_ENGINES`), the
 verdict (:data:`VERDICTS`), the rules reason (:data:`RULES_REASONS`, the
-``RulesReason`` literal) and Keton's fallback cause
-(:data:`FALLBACK_CAUSES`). Every counter is created at zero when the object
-is built, and a value outside its set is dropped rather than added, so the
-snapshot's key set is fixed: no venue, dish, install id, fingerprint or any
-other text a request carried can ever become a key. The methods take only
-labels and numbers.
+``RulesReason`` literal), Keton's fallback cause (:data:`FALLBACK_CAUSES`)
+and the prediction log's outcome (:data:`PREDICTION_LOG_OUTCOMES`). Every
+counter is created at zero when the object is built, and a value outside
+its set is dropped rather than added, so the snapshot's key set is fixed: no
+venue, dish, install id, fingerprint, URI or any other text a request or a
+setting carried can ever become a key. The methods take only labels,
+numbers and (for the log's last write) a time.
 
 **Concurrency.** Every method is called on the event loop, by ``async``
-code between two awaits (after an inference's await has returned), and the
+code between two awaits (after an inference's await has returned) or by a
+done callback the loop runs (the prediction log's ``_finished``), and the
 admin route that reads the snapshot is ``async`` too. The loop runs one
 coroutine at a time, so an increment and a snapshot never interleave and no
 lock is needed. Nothing here awaits, blocks or does I/O, and every method
@@ -30,10 +32,14 @@ as "since then".
 
 **Relation to the prediction log** (#535, ``app.services.prediction_log``).
 That log is the per-dish record of a fresh Keton answer, kept in MongoDB
-when ``MONGODB_URI`` is set, and it counts its own dropped writes in its log
-lines. These counters are the always-on summary: they need no database, hold
-no dish, and also cover cache hits, Gemini answers and rules answers, which
-the log never sees. Nothing here counts the log's writes.
+when ``MONGODB_URI`` is set. These counters are the always-on summary: they
+need no database, hold no dish, and also cover cache hits, Gemini answers
+and rules answers, which the log never sees. They also count what became of
+the log's writes (#553): whether it is configured, each batch (one menu's
+records) by :data:`PredictionLogOutcome`, the records written, index
+failures and when it last wrote, so a deployment that answers every menu
+while saving nothing shows it here. The writer counts on the event loop
+too: its thread hands each outcome back to a done callback.
 
 Imports no web, HTTP or database code.
 """
@@ -106,6 +112,25 @@ _BUCKET_NAMES: Final[tuple[str, ...]] = (
     "+Inf",
 )
 
+PredictionLogOutcome = Literal["written", "dropped", "failed", "skipped_source"]
+"""What became of one batch (one menu's records) meant for Keton's
+prediction log (#553):
+
+* ``written``: the store took it.
+* ``dropped``: ``MAX_PENDING`` writes were already waiting, so it was never
+  queued.
+* ``failed``: its records could not be built, or it could not be queued, or
+  opening the client or the write raised (the server down or slow, a wrong
+  URI).
+* ``skipped_source``: its source is in ``PREDICTION_LOG_SKIP_SOURCES``, so
+  it was never handed to the writer.
+"""
+
+PREDICTION_LOG_OUTCOMES: Final[tuple[PredictionLogOutcome, ...]] = get_args(
+    PredictionLogOutcome
+)
+"""Every :data:`PredictionLogOutcome`."""
+
 
 class Metrics:
     """Integer counters with fixed labels, and an inference-time histogram.
@@ -132,6 +157,12 @@ class Metrics:
         self._buckets = dict.fromkeys(_BUCKET_NAMES, 0)
         self._latency_count = 0
         self._latency_sum = 0.0
+        # The prediction log's writes (#553).
+        self._log_configured = False
+        self._log_batches: dict[str, int] = dict.fromkeys(PREDICTION_LOG_OUTCOMES, 0)
+        self._log_records = 0
+        self._log_index_failed = 0
+        self._log_last_written_at: datetime | None = None
 
     def count_menu(self, answer: str, source: str) -> None:
         """One menu answered by ``answer`` for a menu from ``source``."""
@@ -186,6 +217,30 @@ class Metrics:
         self._latency_count += 1
         self._latency_sum += seconds
 
+    def mark_log_configured(self) -> None:
+        """The prediction log is a real writer (``MONGODB_URI`` set and
+        Keton on). The null log never calls this, so it reads ``false``."""
+        self._log_configured = True
+
+    def count_log_batch(
+        self, outcome: str, *, records: int = 0, at: datetime | None = None
+    ) -> None:
+        """One batch meant for the prediction log ended as ``outcome``. A
+        ``written`` one also adds its ``records`` and, with ``at``, sets
+        when the log last wrote."""
+        if outcome not in self._log_batches:
+            return
+        self._log_batches[outcome] += 1
+        if outcome == "written":
+            self._log_records += max(0, records)
+            if at is not None:
+                self._log_last_written_at = at.astimezone(UTC)
+
+    def count_log_index_failed(self) -> None:
+        """The prediction log's index could not be made (tried once per
+        process; the records still go in)."""
+        self._log_index_failed += 1
+
     def snapshot(self) -> dict[str, Any]:
         """Every counter as a plain, JSON-ready dict of fresh copies.
 
@@ -198,8 +253,17 @@ class Metrics:
              "keton": {"dishes", "unsure", "not_a_dish", "invalid_input",
                        "fallbacks": {cause: n},
                        "inference_seconds": {"buckets": {edge: n},
-                                             "count", "sum"}}}
+                                             "count", "sum"}},
+             "prediction_log": {"configured", "written_records",
+                                "written_batches", "dropped_batches",
+                                "failed_batches", "index_failed",
+                                "skipped_source_batches",
+                                "last_written_at"}}
+
+        ``last_written_at`` is UTC ISO 8601, or ``None`` before the first
+        write.
         """
+        last = self._log_last_written_at
         return {
             "started_at": self.started_at.isoformat(),
             "menus": {a: dict(row) for a, row in self._menus.items()},
@@ -214,5 +278,12 @@ class Metrics:
                     "count": self._latency_count,
                     "sum": self._latency_sum,
                 },
+            },
+            "prediction_log": {
+                "configured": self._log_configured,
+                "written_records": self._log_records,
+                **{f"{o}_batches": n for o, n in self._log_batches.items()},
+                "index_failed": self._log_index_failed,
+                "last_written_at": None if last is None else last.isoformat(),
             },
         }
