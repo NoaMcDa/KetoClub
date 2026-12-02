@@ -13,12 +13,11 @@ keeps serving.
 The card is read twice over: :func:`app.model.decision.read_card` checks the
 heads, their order, activations and label lists (and the numbers the decision
 needs), and this module checks what only the runtime needs: the inputs, the
-max length, the tokenizer's pad id and sides, the precision, and the card's
-``text_format_version``, which must equal
-:data:`app.model.dish_text.TEXT_FORMAT_VERSION`, the format the server's
-text builder writes (#551). Each head's
-output width must equal the length of its label list in the card, both in the
-graph's declared shape and in a probe run at load.
+max length, the tokenizer's pad id and sides, the precision, and the dish
+text format (the card's ``text_format_version`` must equal
+:data:`app.model.dish_text.TEXT_FORMAT_VERSION`, the text the server builds,
+#551). Each head's output width must equal the length of its label list in
+the card, both in the graph's declared shape and in a probe run at load.
 
 The server opens only an fp32 ``model.onnx``; the int8 graph of #508 is
 opened by a measuring tool alone, which asks for it. ``onnxruntime`` and ``tokenizers``
@@ -228,7 +227,6 @@ class _RuntimeCard:
                 f"card text_format_version is {text_format!r}, but the server "
                 f"builds dish text in format {TEXT_FORMAT_VERSION!r}"
             )
-        self.text_format_version: str = text_format
         self.max_length = _int(card.get("max_length"), "card max_length", 1)
         inputs = card.get("inputs")
         if not isinstance(inputs, Sequence) or isinstance(inputs, str):
