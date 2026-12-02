@@ -585,9 +585,13 @@ def _free_port() -> int:
 
 
 def health(a: argparse.Namespace, out: TextIO) -> int:
-    """Start the backend on 127.0.0.1 with Keton on, classify the 150-dish
-    menu ``--requests`` times, and poll ``GET /v1/health`` all the while.
-    Exits 1 when any health answer took 100 ms or more."""
+    """Start the backend on 127.0.0.1 with Keton on, classify a 5-dish
+    warm-up menu and then a 150-dish menu ``--requests`` times, and poll
+    ``GET /v1/health`` all the while. Exits 1 when a health answer during
+    a 150-dish classify took 100 ms or more. The warm-up's answers are
+    reported apart: the first classify after start pays one-time costs.
+    Also reports the server process's memory at the end (peak on
+    Windows only)."""
     import httpx
 
     say: Callable[[str], None] = lambda line: print(line, file=out, flush=True)  # noqa: E731
@@ -629,9 +633,32 @@ def health(a: argparse.Namespace, out: TextIO) -> int:
             stderr=subprocess.STDOUT,
         )
         try:
-            return _health_run(a, base, say, httpx)
+            result = _health_run(a, base, say, httpx)
+            say(f"server memory: {_tree_memory(server)}")
+            return result
         finally:
             _stop_tree(server)
+
+
+def _tree_memory(process: "subprocess.Popen[bytes]") -> str:
+    """The largest resident set and peak of ``process`` and its children
+    (the server's real interpreter), in MiB: the whole app, the model
+    loaded, after every classify."""
+    import psutil
+
+    try:
+        root = psutil.Process(process.pid)
+        members = [root, *root.children(recursive=True)]
+        infos = [m.memory_info() for m in members]
+    except psutil.Error as error:
+        return f"unreadable ({type(error).__name__})"
+    rss = max(int(i.rss) for i in infos)
+    peak = max(int(getattr(i, "peak_wset", i.rss)) for i in infos)
+    private = max(int(getattr(i, "peak_pagefile", 0)) for i in infos)
+    return (
+        f"RSS now {_mb(rss)} MiB, peak RSS {_mb(peak)} MiB, "
+        f"peak private {_mb(private)} MiB"
+    )
 
 
 def _stop_tree(process: "subprocess.Popen[bytes]") -> None:
