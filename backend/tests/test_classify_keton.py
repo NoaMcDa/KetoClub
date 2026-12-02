@@ -1,8 +1,9 @@
 """Tests for the Keton path of ``app.services.classify`` (#527), over a fake
 runtime: no bundle, no ONNX Runtime, no network.
 
-Every test that could reach Gemini replaces ``gemini.complete`` with a
-recorder, so "Gemini was never called" is an assertion, not a hope.
+There is no language model to fall back to (#557): every answer is Keton's
+or the rule engine's, and the autouse network block of ``conftest`` fails
+any request a test does not mock.
 """
 
 import asyncio
@@ -14,7 +15,6 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any, cast
 
-import httpx
 import numpy as np
 import pytest
 from pydantic import ValidationError
@@ -23,7 +23,6 @@ from sqlalchemy.orm import Session
 
 from app.config import Settings
 from app.db import build_engine
-from app.errors import BackendError
 from app.keto.heuristic import classify_heuristic
 from app.keto.models import (
     AnalysisOptionsSnapshot,
@@ -39,7 +38,7 @@ from app.model.decision import read_card
 from app.model.runtime_state import NO_BUNDLE, ModelReady, ModelState
 from app.model.sources import wolt
 from app.models import AnalysisCache, Base
-from app.services import analysis_cache, classify, gemini, keton_classify
+from app.services import analysis_cache, classify, keton_classify
 from app.services.classify import Classified, ClassifyContext
 from app.services.rate_limit import RateLimiter
 from tests.analysis_support import database_text
@@ -48,7 +47,6 @@ from tests.keton_bundle import example_card
 _NOW = datetime(2026, 12, 1, 12, 0, 0, tzinfo=UTC)
 _OPTIONS = AnalysisOptionsSnapshot(net_carb_limit_grams=6, dietary_constraints=[])
 _INSTALL_ID = "0123456789abcdef0123456789abcdef"
-_KEY = "test-gemini-key-that-keton-must-never-need"
 
 
 class FakeRuntime:
@@ -117,17 +115,6 @@ class FakeRuntime:
                 self.running -= 1
 
 
-class GeminiRecorder:
-    """Replaces ``gemini.complete``: counts every call and fails it."""
-
-    def __init__(self) -> None:
-        self.calls = 0
-
-    async def __call__(self, *args: object, **kwargs: object) -> object:
-        self.calls += 1
-        raise BackendError(502, "offline")
-
-
 @pytest.fixture
 def db() -> Iterator[Engine]:
     built = build_engine(Settings(DATABASE_URL="sqlite:///:memory:"))
@@ -148,18 +135,10 @@ def file_db(tmp_path: Path) -> Iterator[Engine]:
     built.dispose()
 
 
-@pytest.fixture
-def gemini_calls(monkeypatch: pytest.MonkeyPatch) -> GeminiRecorder:
-    recorder = GeminiRecorder()
-    monkeypatch.setattr(gemini, "complete", recorder)
-    return recorder
-
-
 def _settings(**overrides: object) -> Settings:
-    """Keton selected, and a Gemini key set that the Keton path must ignore."""
+    """Keton selected."""
     fields: dict[str, object] = {
         "DATABASE_URL": "sqlite:///:memory:",
-        "GEMINI_API_KEY": _KEY,
         "CLASSIFIER_ENGINE": "keton",
     }
     fields.update(overrides)
@@ -171,7 +150,6 @@ def _context(
     *,
     keton: ModelState | FakeRuntime,
     settings: Settings | None = None,
-    analysis_limiter: RateLimiter | None = None,
     keton_limiter: RateLimiter | None = None,
     slots: int = 1,
 ) -> ClassifyContext:
@@ -180,8 +158,6 @@ def _context(
     return ClassifyContext(
         settings=settings or _settings(),
         engine=db,
-        http_client=cast(httpx.AsyncClient, None),
-        limiter=roomy if analysis_limiter is None else analysis_limiter,
         install_id=_INSTALL_ID,
         keton=state,
         keton_limiter=roomy if keton_limiter is None else keton_limiter,
@@ -231,14 +207,9 @@ def _run(
     context: ClassifyContext,
     *,
     options: AnalysisOptionsSnapshot = _OPTIONS,
-    when_rate_limited: classify.WhenRateLimited = "refuse",
     now: datetime = _NOW,
 ) -> Classified:
-    result = asyncio.run(
-        classify.classify(
-            menu, options, context, when_rate_limited=when_rate_limited, now=now
-        )
-    )
+    result = asyncio.run(classify.classify(menu, options, context, now=now))
     assert result is not None
     return result
 
@@ -278,34 +249,39 @@ def test_at_least_one_inference_slot_is_required() -> None:
         Settings(MODEL_MAX_CONCURRENT_INFERENCES=0)
 
 
-def test_off_takes_the_gemini_path_even_with_a_bundle_loaded(
-    db: Engine, gemini_calls: GeminiRecorder
+def test_off_is_the_rules_not_configured_even_with_a_bundle_loaded(
+    db: Engine,
 ) -> None:
+    """The kill switch is the rule engine, never a language model (#557)."""
     runtime = FakeRuntime()
-    context = _context(db, keton=runtime, settings=_settings(CLASSIFIER_ENGINE="off"))
+    spent = RateLimiter(per_minute=0, per_day=0)
+    context = _context(
+        db,
+        keton=runtime,
+        settings=_settings(CLASSIFIER_ENGINE="off"),
+        keton_limiter=spent,
+    )
 
     result = _run(_menu(), context)
 
-    assert gemini_calls.calls == 1
     assert runtime.calls == []
-    assert result.analysis.engine == RulesEngine(reason="offline")
+    assert result.analysis.engine == RulesEngine(reason="notConfigured")
+    assert result.cache == "bypass"
+    assert _rows(db) == 0
+    # Not a Keton fallback: Keton was not asked.
+    assert context.metrics.snapshot()["keton"]["fallbacks"]["no_bundle"] == 0
 
 
-def test_keton_with_no_bundle_answers_with_rules_and_never_gemini(
-    db: Engine, gemini_calls: GeminiRecorder
-) -> None:
+def test_keton_with_no_bundle_answers_with_rules(db: Engine) -> None:
     result = _run(_menu(), _context(db, keton=NO_BUNDLE))
 
-    assert gemini_calls.calls == 0
     assert result.analysis.engine == RulesEngine(reason="notConfigured")
 
 
 # --- the Keton analysis -----------------------------------------------------
 
 
-def test_a_keton_analysis_carries_the_stamp_options_and_schema(
-    db: Engine, gemini_calls: GeminiRecorder
-) -> None:
+def test_a_keton_analysis_carries_the_stamp_options_and_schema(db: Engine) -> None:
     runtime = FakeRuntime("0.4")
     options = AnalysisOptionsSnapshot(net_carb_limit_grams=12, dietary_constraints=[])
 
@@ -319,14 +295,11 @@ def test_a_keton_analysis_carries_the_stamp_options_and_schema(
     assert analysis.analysed_at == "2026-12-01T12:00:00.000Z"
     assert _verdicts(analysis) == {"d1": "modifiable", "d2": "nonKeto"}
     assert [dish.rule_code for dish in analysis.dishes] == ["Y1", "R1"]
-    assert gemini_calls.calls == 0
     assert len(runtime.calls) == 1
     assert MenuAnalysed.model_validate(to_json(analysis)) == analysis
 
 
-def test_the_options_change_no_keton_verdict(
-    db: Engine, gemini_calls: GeminiRecorder
-) -> None:
+def test_the_options_change_no_keton_verdict(db: Engine) -> None:
     runtime = FakeRuntime()
     strict = AnalysisOptionsSnapshot(net_carb_limit_grams=1, dietary_constraints=[])
 
@@ -339,9 +312,7 @@ def test_the_options_change_no_keton_verdict(
     assert _rows(db) == 2
 
 
-def test_a_not_a_dish_is_left_out_of_the_verdicts(
-    db: Engine, gemini_calls: GeminiRecorder
-) -> None:
+def test_a_not_a_dish_is_left_out_of_the_verdicts(db: Engine) -> None:
     menu = _menu(dishes=(("d1", "Steak"), ("d3", "Napkin service")))
 
     result = _run(menu, _context(db, keton=FakeRuntime()))
@@ -350,9 +321,7 @@ def test_a_not_a_dish_is_left_out_of_the_verdicts(
     assert result.analysis.engine == _KETON_04
 
 
-def test_one_invalid_dish_takes_the_rule_engines_verdict(
-    db: Engine, gemini_calls: GeminiRecorder
-) -> None:
+def test_one_invalid_dish_takes_the_rule_engines_verdict(db: Engine) -> None:
     runtime = FakeRuntime()
     menu = _menu_of(
         "wolt",
@@ -374,9 +343,7 @@ def test_one_invalid_dish_takes_the_rule_engines_verdict(
     assert result.cache == "miss"
 
 
-def test_the_invalid_dish_keeps_its_place_in_menu_order(
-    db: Engine, gemini_calls: GeminiRecorder
-) -> None:
+def test_the_invalid_dish_keeps_its_place_in_menu_order(db: Engine) -> None:
     menu = _menu_of(
         "wolt",
         [
@@ -394,9 +361,7 @@ def test_the_invalid_dish_keeps_its_place_in_menu_order(
 # --- the cache --------------------------------------------------------------
 
 
-def test_a_hit_spends_no_bucket_and_runs_no_inference(
-    db: Engine, gemini_calls: GeminiRecorder
-) -> None:
+def test_a_hit_spends_no_bucket_and_runs_no_inference(db: Engine) -> None:
     runtime = FakeRuntime()
     first = _run(_menu(), _context(db, keton=runtime))
     spent = RateLimiter(per_minute=0, per_day=0)
@@ -407,12 +372,9 @@ def test_a_hit_spends_no_bucket_and_runs_no_inference(
     assert second.cache == "hit"
     assert second.analysis == first.analysis
     assert len(runtime.calls) == 1
-    assert gemini_calls.calls == 0
 
 
-def test_the_key_names_keton_and_the_bundle_version(
-    db: Engine, gemini_calls: GeminiRecorder
-) -> None:
+def test_the_key_names_keton_and_the_bundle_version(db: Engine) -> None:
     menu = _menu()
     _run(menu, _context(db, keton=FakeRuntime("0.4")))
 
@@ -425,13 +387,9 @@ def test_the_key_names_keton_and_the_bundle_version(
     assert keton_classify.cache_model("0.4") == "keton-0.4"
     assert stored is not None
     assert stored.engine == _KETON_04
-    gemini_model = _settings().GEMINI_MODEL
-    assert analysis_cache.read_cached(db, key(gemini_model), 604800, _NOW) is None
 
 
-def test_a_new_bundle_version_misses_the_old_rows(
-    db: Engine, gemini_calls: GeminiRecorder
-) -> None:
+def test_a_new_bundle_version_misses_the_old_rows(db: Engine) -> None:
     _run(_menu(), _context(db, keton=FakeRuntime("0.4")))
     newer = FakeRuntime("0.5")
 
@@ -443,9 +401,7 @@ def test_a_new_bundle_version_misses_the_old_rows(
     assert _rows(db) == 2
 
 
-def test_a_row_of_another_engine_is_never_served_on_the_keton_path(
-    db: Engine, gemini_calls: GeminiRecorder
-) -> None:
+def test_a_row_of_another_engine_is_never_served_on_the_keton_path(db: Engine) -> None:
     menu = _menu()
     key = analysis_cache.cache_key(
         menu, model="keton-0.4", schema_version=SCHEMA_VERSION, options=_OPTIONS
@@ -461,7 +417,7 @@ def test_a_row_of_another_engine_is_never_served_on_the_keton_path(
     assert result.analysis.engine == _KETON_04
 
 
-def test_an_expired_row_is_a_miss(db: Engine, gemini_calls: GeminiRecorder) -> None:
+def test_an_expired_row_is_a_miss(db: Engine) -> None:
     runtime = FakeRuntime()
     _run(_menu(), _context(db, keton=runtime))
 
@@ -475,56 +431,29 @@ def test_an_expired_row_is_a_miss(db: Engine, gemini_calls: GeminiRecorder) -> N
 # --- the buckets ------------------------------------------------------------
 
 
-def test_keton_never_spends_the_analysis_bucket(
-    db: Engine, gemini_calls: GeminiRecorder
-) -> None:
-    empty = RateLimiter(per_minute=0, per_day=0)
-
-    result = _run(_menu(), _context(db, keton=FakeRuntime(), analysis_limiter=empty))
-
-    assert result.analysis.engine == _KETON_04
-
-
-def test_keton_spends_its_own_bucket_once_per_inference(
-    db: Engine, gemini_calls: GeminiRecorder
-) -> None:
+def test_keton_spends_its_own_bucket_once_per_inference(db: Engine) -> None:
     bucket = RateLimiter(per_minute=1, per_day=10)
-    analysis_bucket = RateLimiter(per_minute=100, per_day=1000)
     runtime = FakeRuntime()
 
-    _run(
-        _menu(),
-        _context(
-            db, keton=runtime, keton_limiter=bucket, analysis_limiter=analysis_bucket
-        ),
-    )
+    first = _run(_menu(), _context(db, keton=runtime, keton_limiter=bucket))
     other = _menu(dishes=(("d5", "Grilled fish"),))
-    with pytest.raises(BackendError) as raised:
-        _run(other, _context(db, keton=runtime, keton_limiter=bucket))
+    second = _run(other, _context(db, keton=runtime, keton_limiter=bucket))
 
-    assert raised.value.status_code == 429
-    assert raised.value.reason == "rateLimited"
+    assert first.analysis.engine == _KETON_04
+    assert second.analysis.engine == RulesEngine(reason="rateLimited")
     assert len(runtime.calls) == 1
-    # The analysis bucket still holds every request it had.
-    assert all(analysis_bucket.allow(_INSTALL_ID) for _ in range(100))
 
 
-def test_an_empty_keton_bucket_is_the_rules_rate_limited_when_asked(
-    db: Engine, gemini_calls: GeminiRecorder
-) -> None:
+def test_an_empty_keton_bucket_is_the_rules_rate_limited(db: Engine) -> None:
+    """Never a 429, on any route (#557)."""
     runtime = FakeRuntime()
     empty = RateLimiter(per_minute=0, per_day=0)
 
-    result = _run(
-        _menu(),
-        _context(db, keton=runtime, keton_limiter=empty),
-        when_rate_limited="rules",
-    )
+    result = _run(_menu(), _context(db, keton=runtime, keton_limiter=empty))
 
     assert result.analysis.engine == RulesEngine(reason="rateLimited")
     assert result.cache == "bypass"
     assert runtime.calls == []
-    assert gemini_calls.calls == 0
     assert _rows(db) == 0
 
 
@@ -533,7 +462,7 @@ def test_an_empty_keton_bucket_is_the_rules_rate_limited_when_asked(
 
 @pytest.mark.parametrize("source", ["tenbis", "scan", "website"])
 def test_a_source_not_on_the_default_list_is_the_rules_not_configured(
-    source: str, db: Engine, gemini_calls: GeminiRecorder
+    source: str, db: Engine
 ) -> None:
     runtime = FakeRuntime()
 
@@ -542,19 +471,17 @@ def test_a_source_not_on_the_default_list_is_the_rules_not_configured(
     assert result.analysis.engine == RulesEngine(reason="notConfigured")
     assert result.cache == "bypass"
     assert runtime.calls == []
-    assert gemini_calls.calls == 0
     assert _rows(db) == 0
 
 
 def test_a_listed_source_with_no_converter_is_the_rules_not_configured(
-    db: Engine, gemini_calls: GeminiRecorder
+    db: Engine,
 ) -> None:
     settings = _settings(KETON_SOURCES="wolt,tabit")
 
     result = _run(_menu("tabit"), _context(db, keton=FakeRuntime(), settings=settings))
 
     assert result.analysis.engine == RulesEngine(reason="notConfigured")
-    assert gemini_calls.calls == 0
 
 
 def test_the_default_allow_list_admits_wolt_only() -> None:
@@ -572,7 +499,7 @@ def test_the_allow_list_is_the_setting() -> None:
 
 
 def test_a_direct_call_for_an_unlisted_source_is_the_rules_not_configured(
-    db: Engine, gemini_calls: GeminiRecorder
+    db: Engine,
 ) -> None:
     runtime = FakeRuntime()
     result = asyncio.run(
@@ -580,51 +507,39 @@ def test_a_direct_call_for_an_unlisted_source_is_the_rules_not_configured(
             _menu("tenbis"),
             _OPTIONS,
             _context(db, keton=runtime),
-            when_rate_limited="refuse",
             now=_NOW,
         )
     )
 
     assert result.analysis.engine == RulesEngine(reason="notConfigured")
     assert runtime.calls == []
-    assert gemini_calls.calls == 0
 
 
-def test_a_direct_call_without_a_bundle_is_the_rules_not_configured(
-    db: Engine, gemini_calls: GeminiRecorder
-) -> None:
+def test_a_direct_call_without_a_bundle_is_the_rules_not_configured(db: Engine) -> None:
     result = asyncio.run(
         keton_classify.classify_with_keton(
             _menu(),
             _OPTIONS,
             _context(db, keton=NO_BUNDLE),
-            when_rate_limited="refuse",
             now=_NOW,
         )
     )
 
     assert result.analysis.engine == RulesEngine(reason="notConfigured")
-    assert gemini_calls.calls == 0
 
 
-def test_a_failing_keton_with_a_gemini_key_never_calls_gemini(
-    db: Engine, gemini_calls: GeminiRecorder
-) -> None:
+def test_a_failing_keton_is_the_rules_bad_response(db: Engine) -> None:
     runtime = FakeRuntime(error=RuntimeError("onnxruntime fell over"))
     context = _context(db, keton=runtime)
 
     result = _run(_menu(), context)
 
-    assert context.settings.llm_configured is True
     assert result.analysis.engine == RulesEngine(reason="badResponse")
     assert result.cache == "bypass"
-    assert gemini_calls.calls == 0
     assert _rows(db) == 0
 
 
-def test_a_menu_with_no_valid_dish_is_the_rules_bad_response(
-    db: Engine, gemini_calls: GeminiRecorder
-) -> None:
+def test_a_menu_with_no_valid_dish_is_the_rules_bad_response(db: Engine) -> None:
     runtime = FakeRuntime()
     menu = _menu_of("wolt", [(" ", [("d0", "Bread")])])
 
@@ -632,11 +547,10 @@ def test_a_menu_with_no_valid_dish_is_the_rules_bad_response(
 
     assert result.analysis.engine == RulesEngine(reason="badResponse")
     assert runtime.calls == []
-    assert gemini_calls.calls == 0
 
 
 def test_a_converter_that_loses_a_dish_is_the_rules_bad_response(
-    db: Engine, gemini_calls: GeminiRecorder, monkeypatch: pytest.MonkeyPatch
+    db: Engine, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(
         keton_classify,
@@ -650,7 +564,7 @@ def test_a_converter_that_loses_a_dish_is_the_rules_bad_response(
 
 
 def test_an_analysis_that_does_not_validate_is_the_rules_bad_response(
-    db: Engine, gemini_calls: GeminiRecorder, monkeypatch: pytest.MonkeyPatch
+    db: Engine, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     real = keton_classify.compose_menu
 
@@ -676,20 +590,13 @@ def _all_at_once(context: ClassifyContext, count: int) -> list[Classified | None
 
     async def run() -> list[Classified | None]:
         return await asyncio.gather(
-            *(
-                classify.classify(
-                    menu, _OPTIONS, context, when_rate_limited="refuse", now=_NOW
-                )
-                for menu in menus
-            )
+            *(classify.classify(menu, _OPTIONS, context, now=_NOW) for menu in menus)
         )
 
     return asyncio.run(run())
 
 
-def test_inferences_never_run_more_than_the_slots_allow(
-    file_db: Engine, gemini_calls: GeminiRecorder
-) -> None:
+def test_inferences_never_run_more_than_the_slots_allow(file_db: Engine) -> None:
     runtime = FakeRuntime(delay=0.05)
 
     results = _all_at_once(_context(file_db, keton=runtime, slots=1), 4)
@@ -699,9 +606,7 @@ def test_inferences_never_run_more_than_the_slots_allow(
     assert runtime.most_at_once == 1
 
 
-def test_two_slots_let_two_inferences_overlap(
-    file_db: Engine, gemini_calls: GeminiRecorder
-) -> None:
+def test_two_slots_let_two_inferences_overlap(file_db: Engine) -> None:
     # Each inference waits until the other one is running too: with one
     # slot the barrier would time out and both would be the rules.
     runtime = FakeRuntime(barrier=threading.Barrier(2, timeout=10))
@@ -716,7 +621,7 @@ def test_two_slots_let_two_inferences_overlap(
 
 
 def test_the_install_id_is_in_no_row_and_no_log_line(
-    db: Engine, gemini_calls: GeminiRecorder, caplog: pytest.LogCaptureFixture
+    db: Engine, caplog: pytest.LogCaptureFixture
 ) -> None:
     with caplog.at_level(logging.DEBUG):
         _run(_menu(), _context(db, keton=FakeRuntime()))

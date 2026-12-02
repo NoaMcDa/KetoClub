@@ -611,7 +611,6 @@ def health(a: argparse.Namespace, out: TextIO) -> int:
             "KETON_SOURCES": "wolt",
             "MODEL_THREADS": str(a.threads),
             "MODEL_BATCH_SIZE": str(a.batch_size),
-            "GEMINI_API_KEY": "",
             "MONGODB_URI": "",
             "DATABASE_URL": f"sqlite:///{Path(folder) / 'bench.db'}",
             "KETON_RATE_LIMIT_PER_MINUTE": "1000",

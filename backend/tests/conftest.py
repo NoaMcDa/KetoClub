@@ -18,10 +18,9 @@ from app.main import create_app
 
 @pytest.fixture
 def settings() -> Settings:
-    """Settings for tests: in-memory database, no keys configured."""
+    """Settings for tests: in-memory database, no admin token."""
     return Settings(
         DATABASE_URL="sqlite:///:memory:",
-        GEMINI_API_KEY="",
         ADMIN_TOKEN="",
     )
 

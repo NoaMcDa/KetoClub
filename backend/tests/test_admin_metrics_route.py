@@ -1,8 +1,8 @@
 """Tests for ``GET /v1/admin/metrics`` (#539).
 
 Keton runs over the fake runtime of ``test_classify_keton``, put in
-``app.state.keton`` once the app has started; Gemini and Wolt are respx
-routes. Nothing leaves the sandbox.
+``app.state.keton`` once the app has started; Wolt is a respx route. Nothing
+leaves the sandbox.
 """
 
 import json
@@ -19,12 +19,10 @@ from app.config import Settings
 from app.model.runtime_state import NO_BUNDLE, ModelReady
 from app.services.metrics import FALLBACK_CAUSES
 from tests.analysis_support import (
-    GEMINI_URL,
+    GOOGLE_HOST,
     HEADERS,
     INSTALL_ID,
-    all_green_reply,
     client,
-    gemini_answer,
     golden_entry,
     keton_settings,
     settings,
@@ -235,21 +233,27 @@ def test_an_empty_keton_bucket_on_a_menu_fetch_is_a_rate_limited_fallback(
     assert "hamosad" not in json.dumps(body)
 
 
-def test_with_keton_off_a_gemini_answer_is_counted_as_llm(
+def test_with_keton_off_a_menu_is_counted_as_a_rules_answer(
     upstream: respx.MockRouter,
 ) -> None:
-    from app.keto.models import Menu
-
-    reply = all_green_reply(Menu.model_validate(_menu()))
-    upstream.post(GEMINI_URL).respond(200, json=gemini_answer(reply))
+    """The kill switch is the rule engine stamped ``notConfigured`` and no
+    Keton fallback: Keton was not asked (#557)."""
+    google = upstream.route(host=GOOGLE_HOST).respond(500)
     with client(settings(ADMIN_TOKEN=_TOKEN)) as test_client:
         response = _classify(test_client, _menu())
         body = _metrics(test_client)
 
-    assert response.json()["analysis"]["engine"]["kind"] == "llm"
+    assert response.json()["analysis"]["engine"] == {
+        "kind": "rules",
+        "reason": "notConfigured",
+    }
     m = body["metrics"]
-    assert m["menus"]["llm"]["wolt"] == 1
-    assert m["dishes"]["llm"] == {"orderAsIs": 2, "modifiable": 0, "nonKeto": 0}
+    assert m["menus"]["rules"]["wolt"] == 1
+    assert m["menus"]["llm"]["wolt"] == 0
+    assert sum(m["dishes"]["rules"].values()) == 2
+    assert m["dishes"]["llm"] == {"orderAsIs": 0, "modifiable": 0, "nonKeto": 0}
+    assert m["rules_reasons"]["notConfigured"] == 1
+    assert not google.called
     assert m["keton"]["dishes"] == 0
     assert m["keton"]["inference_seconds"]["count"] == 0
     assert m["keton"]["fallbacks"] == dict.fromkeys(FALLBACK_CAUSES, 0)

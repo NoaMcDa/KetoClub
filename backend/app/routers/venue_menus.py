@@ -13,11 +13,10 @@ mapped it itself.
 With ``classify=true`` the menu is analysed by
 ``app.services.classify.classify`` under ``netCarbLimitGrams`` and the
 repeated ``constraints`` parameters (the prompt fragments, under the body
-rule: unknown or repeated is 422). This route also fetched a menu, so an
-empty analysis bucket keeps the menu and answers the rules stamped
-``rateLimited`` rather than refusing; a menu with no dish answers
-``analysis: null``. With ``classify=false`` nothing is analysed and no
-bucket is spent: the proxy itself has none.
+rule: unknown or repeated is 422). An empty Keton bucket keeps the menu and
+answers the rules stamped ``rateLimited``, as on every route (#557); a menu
+with no dish answers ``analysis: null``. With ``classify=false`` nothing is
+analysed and no bucket is spent: the proxy itself has none.
 
 A returned analysis is also written to the shared menu store
 (``stored_menus``, D24) when it is enabled: the menu and the analysis
@@ -179,7 +178,7 @@ async def _store(request: Request, menu: Menu, analysis: MenuAnalysed) -> None:
     """
     if not request.app.state.settings.MENU_STORE_ENABLED:
         return
-    # Only an LLM or Keton analysis is stored, as the app's own upload rule
+    # Only an analysis that counts (Keton's) is stored, as the app's own rule
     # says (D24): a rules result refreshes the menu but never replaces a
     # stored analysis.
     shared: dict[str, Any] | None = None
@@ -246,7 +245,6 @@ async def read_venue_menu(
             menu,
             options.snapshot(),
             ClassifyContext.of(request, install_id),
-            when_rate_limited="rules",
         )
         if result is not None:
             analysis = result.analysis

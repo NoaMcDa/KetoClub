@@ -1,5 +1,5 @@
-"""``POST /scan``: photographed or PDF pages of one menu, read and analysed in
-one Gemini request (D15, D22, D25; #334).
+"""``POST /scan``: photographed or PDF pages of one menu (D15, D22, D25;
+#334, #557).
 
 The body is ``ScanRequest {pages: [{mimeType, data}], options}``: each page
 one of ``image/jpeg``, ``image/png``, ``image/webp`` or ``application/pdf``
@@ -10,16 +10,15 @@ one is 413 ``payloadTooLarge`` before any parsing; a valid-sized body with
 more than ``VISION_MAX_IMAGES`` pages, or a page over
 ``VISION_MAX_IMAGE_BYTES`` once decoded, is FastAPI's 422.
 
-The answer is ``ScannedMenuResponse {menu, analysis}``, from
-``app.services.scan.scan``: ``menu.venueRef`` is ``scan/<fingerprint hex>``
-and every dish carries its ``page``. There is **no rules fallback** (D15):
-a Gemini failure is ``/v1/chat``'s status and reason (503
-``notConfigured``, 502 ``offline``/``badResponse``, 504 ``timeout``, 429
-``rateLimited``), an empty analysis bucket is 429 ``rateLimited`` and a
-reply naming no dish is 422 ``noDishesFound``. Every scan spends the
-analysis bucket (images are never cached: ``X-KetoClub-Cache: bypass``).
-This route never writes ``stored_menus``: the client's own upload rule
-covers a scan.
+Gemini read the pages until #557 removed it. Until a reader that needs no
+tokens lands (#505, #506, #507), a valid body is answered 503
+``notConfigured`` by ``app.services.scan.scan``, as a server with no Gemini
+key answered before, and the app says reading photographs is not available
+yet. Nothing is spent, stored or sent anywhere. Once a reader exists the
+answer is ``ScannedMenuResponse {menu, analysis}``: ``menu.venueRef`` is
+``scan/<fingerprint hex>`` and every dish carries its ``page``. There is
+**no rules fallback** (D15). This route never writes ``stored_menus``: the
+client's own upload rule covers a scan.
 """
 
 from typing import Annotated, Any, Final
@@ -66,10 +65,7 @@ def max_scan_body_bytes(settings: Settings) -> int:
     "/scan",
     response_model=ScannedMenuResponse,
     dependencies=[Depends(reject_authorization)],
-    responses={
-        status: {"model": ErrorResponse}
-        for status in (400, 413, 422, 429, 502, 503, 504)
-    },
+    responses={status: {"model": ErrorResponse} for status in (400, 413, 422, 503)},
     openapi_extra=_OPENAPI,
 )
 async def scan_menu(

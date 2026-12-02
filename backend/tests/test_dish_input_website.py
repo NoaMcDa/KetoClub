@@ -5,8 +5,9 @@ each page that yields a menu, directly or as the fallback of a menu-page or
 PDF link, is converted and every dish must validate. No page is fetched.
 
 A page that links to a PDF is not converted on its own: the PDF goes to the
-vision path (Gemini), outside this epic. Only the page's own text, when the
-PDF link carries one as its ``fallback``, becomes a website menu here.
+scan path, which has no reader until #505-#507 (#557). Only the page's own
+text, when the PDF link carries one as its ``fallback``, becomes a website
+menu here.
 """
 
 import json

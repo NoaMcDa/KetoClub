@@ -1,7 +1,9 @@
 """SQLAlchemy ORM models.
 
-``menu_cache`` (#95), ``chat_cache`` (#103), ``stored_menus`` (#310) and
-``analysis_cache`` (#333) are the tables so far. Future issues declare more
+``menu_cache`` (#95), ``stored_menus`` (#310) and ``analysis_cache``
+(#333) are the tables so far. ``chat_cache`` (#103), Gemini's completion
+cache, was removed with Gemini (#557); ``app.services.cache_purge`` drops it
+from an older database at startup. Future issues declare more
 tables here against ``app.db.Base`` — ``venues`` and
 ``ratings``/``dish_feedback`` (#105, #106), ``submissions`` (#107) — so one
 ``Base.metadata.create_all`` call in the lifespan creates every table.
@@ -17,7 +19,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
 
-__all__ = ["AnalysisCache", "Base", "ChatCache", "MenuCache", "StoredMenu"]
+__all__ = ["AnalysisCache", "Base", "MenuCache", "StoredMenu"]
 
 
 class MenuCache(Base):
@@ -40,29 +42,6 @@ class MenuCache(Base):
     content_type: Mapped[str] = mapped_column(String, nullable=False)
     body: Mapped[str] = mapped_column(Text, nullable=False)
     fetched_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
-
-
-class ChatCache(Base):
-    """A cached Gemini completion, keyed by request hash (issue #103).
-
-    ``key`` is ``chat_cache.cache_key``'s sha256 hex digest over the
-    canonical request (model, prompts and schema): identical menus produce
-    identical prompts, so one completion serves every caller of that menu.
-    Only a successful completion is ever written here — a ``BackendError``
-    is never cached (``backend_plan.md`` §3.3's "only 2xx is cached" rule,
-    carried over from ``MenuCache``). ``content`` and ``model`` are exactly
-    what ``ChatResponse`` holds: prompt text and the model's own output,
-    never an install id. ``created_at`` is stored as a naive UTC timestamp,
-    the same convention as ``MenuCache.fetched_at``: the route treats a row
-    older than ``Settings.CHAT_CACHE_TTL_SECONDS`` as a miss and replaces it.
-    """
-
-    __tablename__ = "chat_cache"
-
-    key: Mapped[str] = mapped_column(String(64), primary_key=True)
-    content: Mapped[str] = mapped_column(Text, nullable=False)
-    model: Mapped[str] = mapped_column(String, nullable=False)
-    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
 
 
 class StoredMenu(Base):
@@ -103,15 +82,18 @@ class StoredMenu(Base):
 
 
 class AnalysisCache(Base):
-    """A complete LLM analysis of one menu, keyed by request hash (D25, #333).
+    """A complete Keton analysis of one menu, keyed by request hash (D25,
+    #333, #527).
 
     ``key`` is ``analysis_cache.cache_key``'s sha256 hex digest over the
-    menu's dish-text fingerprint, the model, the parser's schema version and
-    the options (net-carb limit, dietary constraints): every caller of the
-    same menu under the same options shares one Gemini call. Only an
-    analysis the language model made is ever written here, never a rules
-    fallback. ``analysis_json`` is the Dart ``MenuAnalysed`` JSON, options
-    snapshot included: dish ids, verdicts and the model's text, never an
+    menu's dish-text fingerprint, the model (``keton-<version>``), the
+    parser's schema version and the options (net-carb limit, dietary
+    constraints): every caller of the same menu under the same options
+    shares one inference. Only an analysis that counts
+    (``counts_as_analysis``) is ever written here, never a rules fallback;
+    rows a Gemini analysis wrote before #557 are never read again and age
+    out. ``analysis_json`` is the Dart ``MenuAnalysed`` JSON, options
+    snapshot included: dish ids, verdicts and their text, never an
     install id. ``created_at`` is a naive UTC timestamp, the
     ``MenuCache.fetched_at`` convention: a row older than
     ``Settings.ANALYSIS_CACHE_TTL_SECONDS`` is a miss and is replaced.

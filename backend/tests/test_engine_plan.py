@@ -1,8 +1,9 @@
 """The kill switch and the source allow-list (#536).
 
-``engine_plan`` decides, in one pure function, whether a menu takes the path
-that exists before Keton (``today``), Keton (``keton``) or the rule engine
-stamped ``notConfigured`` (``rules``). ``KETON_SOURCES`` is parsed into the
+``engine_plan`` decides, in one pure function, whether a menu takes the kill
+switch (``off``: the rule engine stamped ``notConfigured``, never Gemini,
+#557), Keton (``keton``) or the rule engine stamped ``notConfigured`` as a
+Keton fallback (``rules``). ``KETON_SOURCES`` is parsed into the
 set of sources Keton answers, and an unknown name fails at startup.
 """
 
@@ -25,10 +26,10 @@ def _settings(**overrides: object) -> Settings:
 @pytest.mark.parametrize(
     ("engine", "listed", "bundle_loaded", "plan"),
     [
-        ("off", True, True, "today"),
-        ("off", True, False, "today"),
-        ("off", False, True, "today"),
-        ("off", False, False, "today"),
+        ("off", True, True, "off"),
+        ("off", True, False, "off"),
+        ("off", False, True, "off"),
+        ("off", False, False, "off"),
         ("keton", True, True, "keton"),
         ("keton", True, False, "rules"),
         ("keton", False, True, "rules"),

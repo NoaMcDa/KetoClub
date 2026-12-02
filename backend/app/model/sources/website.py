@@ -20,8 +20,9 @@ if one ever had a group its ``required`` and every value's ``paid`` would be
 the dish input has no price field anyway.
 
 A website that links to a PDF menu (``PdfLink``) is not converted here: the
-PDF is read by Gemini on the vision path (``app/services/scan.py``), which
-this epic leaves unchanged. When that link yields nothing and the page's own
+PDF goes to the scan path (``app/services/scan.py``), which answers
+``notConfigured`` until a reader that needs no tokens lands (#505-#507;
+Gemini read it before #557). When that link yields nothing and the page's own
 text is used instead (``PdfLink.fallback`` is ``Located``), the result is an
 ordinary website menu and is converted like any other.
 

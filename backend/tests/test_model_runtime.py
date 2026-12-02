@@ -460,7 +460,6 @@ def _settings(**overrides: Any) -> Settings:
     loads nothing with ``CLASSIFIER_ENGINE=off``)."""
     fields: dict[str, Any] = {
         "DATABASE_URL": "sqlite:///:memory:",
-        "GEMINI_API_KEY": "",
         "CLASSIFIER_ENGINE": "keton",
     }
     fields.update(overrides)

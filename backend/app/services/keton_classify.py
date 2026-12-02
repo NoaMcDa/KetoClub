@@ -18,9 +18,8 @@ falls back to Gemini or reads the Gemini key. The steps, in order:
    bundle version misses every row of the old one. A row is served only
    when ``_fits`` accepts it and its engine is exactly this bundle's stamp.
    A hit spends no bucket.
-3. **Keton's bucket** (``ClassifyContext.keton_limiter``; never the analysis
-   bucket, which rations paid Gemini calls). Empty: 429 ``rateLimited`` when
-   the caller refuses, else the rule engine stamped ``rateLimited``.
+3. **Keton's bucket** (``ClassifyContext.keton_limiter``). Empty: the rule
+   engine stamped ``rateLimited``, on every route, never a 429 (#557).
 4. **Convert and validate** every dish (#544). A menu the converter does not
    answer dish for dish, or one in which no dish validates, is the rule
    engine stamped ``badResponse``.
@@ -35,8 +34,8 @@ falls back to Gemini or reads the Gemini key. The steps, in order:
    the validation of step 7 run in worker threads as well: for a 150-dish
    menu they take a few hundred milliseconds, too long for the event loop
    (#532).
-7. **Validate** the analysis as a wire model, as ``_finished`` does for an
-   LLM one; a failure is the rule engine stamped ``badResponse``. Then it is
+7. **Validate** the analysis as a wire model; a failure is the rule engine
+   stamped ``badResponse``. Then it is
    written to the analysis cache and returned (``cache="miss"``). A rules
    answer is never cached.
 8. **Count** (#539): each fallback above adds one to
@@ -70,7 +69,6 @@ from pydantic import ValidationError
 from starlette.concurrency import run_in_threadpool
 
 from app.config import Settings
-from app.errors import BackendError
 from app.keto import parser
 from app.keto.heuristic import classify_heuristic
 from app.keto.models import (
@@ -93,7 +91,6 @@ from app.services.classify import (
     Classified,
     ClassifyContext,
     RulesReason,
-    WhenRateLimited,
     _fits,
     dart_now,
     rules_analysis,
@@ -128,15 +125,13 @@ async def classify_with_keton(
     options: AnalysisOptionsSnapshot,
     context: ClassifyContext,
     *,
-    when_rate_limited: WhenRateLimited,
     now: datetime,
 ) -> Classified:
     """``menu`` (which holds at least one dish) analysed by Keton.
 
-    See the module docstring for the steps. Raises
-    ``BackendError(429, "rateLimited")`` only when Keton's bucket is empty
-    and ``when_rate_limited`` is ``"refuse"``. ``now`` stamps ``analysedAt``
-    and measures the cache's TTL.
+    See the module docstring for the steps. Never raises: an empty bucket
+    and every failure are a rules answer stamped with their reason (#557).
+    ``now`` stamps ``analysedAt`` and measures the cache's TTL.
     """
     analysed_at = dart_now(now)
     source = menu.venue_ref.source
@@ -180,9 +175,6 @@ async def classify_with_keton(
         return Classified(analysis=cached, cache="hit")
 
     if not context.keton_limiter.allow(context.install_id):
-        if when_rate_limited == "refuse":
-            logger.info("classify engine=keton rate limited")
-            raise BackendError(429, "rateLimited")
         metrics.count_keton_fallback("rate_limited")
         return _rules(menu, options, "rateLimited", now)
 
@@ -372,7 +364,7 @@ def _merged(
 
 def _validated(analysis: MenuAnalysed) -> MenuAnalysed | None:
     """``analysis`` validated as a wire model, lone surrogates made U+FFFD,
-    or ``None`` when it does not validate: ``_finished``'s check."""
+    or ``None`` when it does not validate."""
     try:
         return MenuAnalysed.model_validate(scrubbed(to_json(analysis)))
     except ValidationError:
