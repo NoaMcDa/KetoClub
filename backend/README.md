@@ -1152,6 +1152,25 @@ uv run python tools/model_eval.py --bundle bundle/keton-0.4 \
 Dish text is never printed unless `--show-text N` asks for it; `--json-out`
 writes every number as JSON.
 
+`--ablate options` (or `options-description`) empties those lines of every
+text before inference and scores the served rule on what is left (#504); it
+needs no `--outputs` and skips the checks that compare with the full text.
+
+`tools/source_eval.py` (#504) scores Keton on labelled dishes of another
+source: a folder of `Menu` JSON files (one per venue, as the 10bis mapper or
+the website reader built them) and a labels JSONL. Per venue it runs what
+`classify_with_keton` runs (the source's converter, `dish_text`, the
+runtime, `decide`, `compose_menu`) and scores the rule engine on the same
+dishes. The results for 10bis and restaurant websites are in
+`docs/KETON_SOURCES_EVAL.md`.
+
+```bash
+uv run python tools/source_eval.py --bundle bundle/keton-0.4 \
+    --menus ../ml/eval_504/menus_10bis --labels ../ml/eval_504/labels_10bis.jsonl \
+    --json-out ../ml/eval_504/score_10bis.json \
+    --verdicts-out ../ml/eval_504/verdicts_10bis.jsonl
+```
+
 ## Classification counters (#539)
 
 `GET /v1/admin/metrics` is for the operator, not the app. It is off until

@@ -20,9 +20,11 @@ from app.model.decision import HEADS, Decision, decide, read_card
 from app.model.runtime import load_bundle
 from tests.keton_bundle import build_bundle, example_card
 from tools.model_eval import (
+    ABLATIONS,
     Rate,
     ServedText,
     Verdict,
+    ablate_text,
     align_saved,
     card_dev_reference,
     colour_scores,
@@ -187,6 +189,32 @@ def test_field_difference_names_the_kind(
     name: str, training: str, served: str, kind: str
 ) -> None:
     assert field_difference(name, training, served) == kind
+
+
+def test_ablate_text_empties_the_named_fields_only() -> None:
+    text = _text("fish", "steak", "with fries", MUST + "side: rice, salad")
+    assert ablate_text(text, ()) == text
+    assert ablate_text(text, ABLATIONS["options"]) == _text(
+        "fish", "steak", "with fries", ""
+    )
+    assert ablate_text(text, ABLATIONS["options-description"]) == _text(
+        "fish", "steak", "", ""
+    )
+    # An emptied field is written as the text builder writes an empty one.
+    assert ablate_text(text, ["options"]).endswith("\nאפשרויות: ")
+    assert split_text(ablate_text(text, ["name"])) == (
+        "fish",
+        "",
+        "with fries",
+        MUST + "side: rice, salad",
+    )
+
+
+def test_ablate_text_refuses_a_bad_text_or_field() -> None:
+    with pytest.raises(ValueError, match="four labelled lines"):
+        ablate_text("one line", ["options"])
+    with pytest.raises(ValueError, match="unknown fields"):
+        ablate_text(_text("a", "b", "c", "d"), ["price"])
 
 
 def test_text_difference_is_per_field() -> None:
@@ -619,3 +647,42 @@ def test_main_refuses_bad_usage(run_files: dict[str, Path]) -> None:
     out = io.StringIO()
     assert main([*base, "--split", "test", "--expect", "e"], out) == 2
     assert "go together" in out.getvalue()
+
+
+def test_main_ablates_without_saved_outputs(run_files: dict[str, Path]) -> None:
+    out = io.StringIO()
+    argv = [
+        "--bundle",
+        str(run_files["bundle"]),
+        "--data",
+        str(run_files["data"]),
+        "--split",
+        "test",
+        "--ml-tags",
+        str(run_files["tags"]),
+        "--menus",
+        str(run_files["menus"]),
+        "--ablate",
+        "options-description",
+        "--json-out",
+        str(run_files["json"]),
+    ]
+    code, text = main(argv, out), out.getvalue()
+    assert code == 0, text
+    assert "ablation options-description" in text
+    assert "1. text" not in text
+    assert "3. reproduction" not in text
+    assert "(text ablated: options-description)" in text
+    result = json.loads(run_files["json"].read_text(encoding="utf-8"))
+    assert result["ablate"] == "options-description"
+    assert "logits" not in result
+    assert "reproduction" not in result
+    assert "differing_against_saved_logits" not in result["verdicts"]
+    assert result["served_rule"]["n"] == 8
+
+
+def test_main_wants_outputs_unless_it_ablates(run_files: dict[str, Path]) -> None:
+    out = io.StringIO()
+    argv = ["--bundle", "b", "--data", "d", "--split", "test", "--ml-tags", "t"]
+    assert main(argv, out) == 2
+    assert "--outputs is required unless --ablate" in out.getvalue()
