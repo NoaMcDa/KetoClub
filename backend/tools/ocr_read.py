@@ -22,20 +22,30 @@ folders::
 The readers (``--readers`` takes a comma list of names or prefixes):
 
 * ``layer-pypdf``, ``layer-pdfplumber``, ``layer-pdfium``: a PDF's own text
-  layer, no OCR. A PDF page is skipped by OCR readers only if asked.
+  layer, no OCR; they skip images.
 * ``tess-<model>-<langs>-psm<N>-<prep>``: Tesseract through its command
   line, ``model`` one of the ``--tessdata`` names, ``langs`` ``heb+eng`` or
   ``eng``, ``psm`` the page segmentation mode, and ``prep`` the image
   preparation: ``raw`` (as rendered or photographed), ``up`` (greyscale,
   scaled up so the short side reaches 2400 px, at most 3x) or ``bin`` (``up``
   then a global Otsu threshold). A PDF page is rendered at ``--dpi``.
+  ``tess-...-rows`` reads Tesseract's word boxes (TSV) instead of its text
+  and moves each line that is only a price onto the text line level with it
+  (:func:`rows_text`): Tesseract reads a column of prices as a block of its
+  own, away from the dishes they belong to.
 * ``surya``: Surya 2.5 (``surya-ocr``, a 689M-parameter OCR model served by
   ``llama-server``), full-page mode, its blocks' HTML turned into lines in
-  Surya's reading order. Run with an interpreter that has ``surya-ocr``;
-  point it at the model with Surya's own environment variables
-  (``LLAMA_CPP_BINARY``, ``SURYA_GGUF_LOCAL_MODEL_PATH``,
-  ``SURYA_GGUF_LOCAL_MMPROJ_PATH``, ``LLAMA_CPP_NGL=0`` for CPU only).
-  ``--readers surya`` must be named: it is not in the default set.
+  Surya's reading order. Run with an interpreter that has ``surya-ocr`` and
+  configure it with Surya's own environment variables: on Linux it starts
+  ``llama-server`` itself (``LLAMA_CPP_BINARY``,
+  ``SURYA_GGUF_LOCAL_MODEL_PATH``, ``SURYA_GGUF_LOCAL_MMPROJ_PATH``,
+  ``LLAMA_CPP_NGL=0`` for CPU only); on Windows its starter fails
+  (``os.WNOHANG``), so start ``llama-server -m <model> --mmproj <mmproj>
+  --jinja --special --ctx-size 16384`` by hand and set
+  ``SURYA_INFERENCE_URL=http://127.0.0.1:<port>/v1``.
+  ``surya-up`` first scales a small image up in colour as ``up`` does.
+  ``--readers surya`` or ``surya-up`` must be named: neither is in the
+  default set.
 """
 
 import argparse
@@ -58,8 +68,11 @@ LAYER_READERS: Final = ("layer-pypdf", "layer-pdfplumber", "layer-pdfium")
 """The text-layer readers: PDFs only."""
 
 SURYA: Final = "surya"
-"""The Surya reader's name; run only when ``--readers`` names it."""
+SURYA_UP: Final = "surya-up"
+SURYA_READERS: Final = (SURYA, SURYA_UP)
+"""The Surya readers' names; run only when ``--readers`` names them."""
 
+ROWS: Final = "rows"
 PSMS: Final = (3, 4, 6, 11)
 PREPS: Final = ("raw", "up", "bin")
 TARGET_SHORT_SIDE: Final = 2400
@@ -90,11 +103,16 @@ class TessReader:
     langs: str
     psm: int
     prep: str
+    rows: bool = False
 
 
 def parse_tess_name(name: str) -> TessReader | None:
-    """``tess-best-heb+eng-psm6-up`` as a :class:`TessReader`, or ``None``."""
+    """``tess-best-heb+eng-psm6-up`` (or ``...-up-rows``) as a
+    :class:`TessReader`, or ``None``."""
     parts = name.split("-")
+    rows = len(parts) == 6 and parts[5] == ROWS
+    if rows:
+        parts = parts[:5]
     if len(parts) != 5 or parts[0] != "tess" or not parts[3].startswith("psm"):
         return None
     try:
@@ -103,13 +121,15 @@ def parse_tess_name(name: str) -> TessReader | None:
         return None
     if parts[4] not in PREPS:
         return None
-    return TessReader(model=parts[1], langs=parts[2], psm=psm, prep=parts[4])
+    return TessReader(model=parts[1], langs=parts[2], psm=psm, prep=parts[4], rows=rows)
 
 
-def tess_names(models: Sequence[str]) -> list[str]:
-    """Every Tesseract reader name for ``models``."""
+def tess_names(models: Sequence[str], *, rows: bool = False) -> list[str]:
+    """Every Tesseract reader name for ``models`` (the ``-rows`` ones if
+    ``rows``)."""
+    suffix = f"-{ROWS}" if rows else ""
     return [
-        f"tess-{model}-{langs}-psm{psm}-{prep}"
+        f"tess-{model}-{langs}-psm{psm}-{prep}{suffix}"
         for model in models
         for langs in ("heb+eng", "eng")
         for psm in PSMS
@@ -144,19 +164,26 @@ def _render(path: Path, page: int, dpi: int) -> Any:
         document.close()
 
 
+def upscale_factor(size: tuple[int, int]) -> float:
+    """How much ``up`` scales an image of ``size``: until its short side
+    reaches ``TARGET_SHORT_SIDE``, at most ``MAX_UPSCALE``, never down."""
+    return min(MAX_UPSCALE, max(1.0, TARGET_SHORT_SIDE / min(size)))
+
+
+def upscaled(image: Any) -> Any:
+    """``image`` scaled up by :func:`upscale_factor` (Lanczos)."""
+    scale = upscale_factor(image.size)
+    if scale == 1.0:
+        return image
+    target = (round(image.size[0] * scale), round(image.size[1] * scale))
+    return image.resize(target, _module("PIL.Image").LANCZOS)
+
+
 def prepared(image: Any, prep: str) -> Any:
     """``image`` (a Pillow image) prepared as ``prep`` names."""
     if prep == "raw":
         return image
-    image_module = _module("PIL.Image")
-    grey = image.convert("L")
-    short = min(grey.size)
-    scale = min(MAX_UPSCALE, max(1.0, TARGET_SHORT_SIDE / short))
-    if scale > 1.0:
-        grey = grey.resize(
-            (round(grey.size[0] * scale), round(grey.size[1] * scale)),
-            image_module.LANCZOS,
-        )
+    grey = upscaled(image.convert("L"))
     if prep == "up":
         return grey
     threshold = otsu(grey.histogram())
@@ -208,6 +235,9 @@ def _tesseract(
                 str(reader.psm),
                 # Not preserve_interword_spaces=1: with Hebrew it drops the
                 # space before each line's last word (measured, #505).
+                # Not the "tsv" config: Tesseract looks for it under
+                # --tessdata-dir and, not finding it, prints plain text.
+                *(["-c", "tessedit_create_tsv=1"] if reader.rows else []),
             ],
             capture_output=True,
             check=False,
@@ -219,7 +249,87 @@ def _tesseract(
         raise RuntimeError(result.stderr.decode("utf-8", "replace")[:300])
     # Tesseract's stdout on Windows ends lines with CRLF; kept, the file
     # written on Windows would read back with every line doubled.
-    return unix_lines(result.stdout.decode("utf-8", "replace"))
+    text = unix_lines(result.stdout.decode("utf-8", "replace"))
+    return rows_text(text) if reader.rows else text
+
+
+_BIDI: Final = re.compile("[\u200e\u200f\u202a-\u202e\u2066-\u2069\u061c]")
+_LONE_PRICE: Final = re.compile(
+    r"^(?:₪\s*)?\d{1,4}(?:[.,]\d{1,2})?(?:\s*/\s*\d{1,4})?"
+    r"\s*(?:₪|ש\"ח|nis|ils)?$",
+    re.IGNORECASE,
+)
+
+
+@dataclass
+class OcrLine:
+    """One line of Tesseract's TSV: its words in order and its box."""
+
+    words: list[str]
+    left: int
+    top: int
+    right: int
+    bottom: int
+
+    @property
+    def text(self) -> str:
+        """The words joined by a space, bidi marks removed."""
+        return _BIDI.sub("", " ".join(self.words)).strip()
+
+
+def tsv_lines(tsv: str) -> list[OcrLine]:
+    """The lines of a Tesseract TSV in its reading order, each from its
+    non-empty words (level 5)."""
+    lines: dict[tuple[str, ...], OcrLine] = {}
+    for row in tsv.splitlines()[1:]:
+        cells = row.split("\t")
+        if len(cells) < 12 or cells[0] != "5" or not cells[11].strip():
+            continue
+        word = cells[11].strip()
+        left, top, width, height = (int(cell) for cell in cells[6:10])
+        key = tuple(cells[1:5])
+        line = lines.get(key)
+        if line is None:
+            lines[key] = OcrLine([word], left, top, left + width, top + height)
+            continue
+        line.words.append(word)
+        line.left = min(line.left, left)
+        line.top = min(line.top, top)
+        line.right = max(line.right, left + width)
+        line.bottom = max(line.bottom, top + height)
+    return list(lines.values())
+
+
+def rows_text(tsv: str) -> str:
+    """The text of a Tesseract TSV, one line per OCR line, with each line
+    that is only a price appended to the nearest text line beside it: one
+    that overlaps it vertically by at least half the shorter of the two and
+    does not overlap it horizontally. A price with no such line stays."""
+    lines = tsv_lines(tsv)
+    prices = {i for i, line in enumerate(lines) if _LONE_PRICE.match(line.text)}
+    moved: dict[int, list[str]] = {}
+    gone: set[int] = set()
+    for i in sorted(prices):
+        price = lines[i]
+        best: tuple[int, int] | None = None
+        for j, line in enumerate(lines):
+            if j in prices:
+                continue
+            overlap = min(price.bottom, line.bottom) - max(price.top, line.top)
+            shorter = min(price.bottom - price.top, line.bottom - line.top)
+            gap = max(line.left - price.right, price.left - line.right)
+            if overlap * 2 < shorter or gap < 0:
+                continue
+            if best is None or gap < best[0]:
+                best = (gap, j)
+        if best is not None:
+            moved.setdefault(best[1], []).append(price.text)
+            gone.add(i)
+    return "\n".join(
+        " ".join([line.text, *moved.get(j, [])])
+        for j, line in enumerate(lines)
+        if j not in gone
+    )
 
 
 def unix_lines(text: str) -> str:
@@ -298,8 +408,11 @@ def _read_tess(
     return _tesseract(binary, tessdata, image, reader, work)
 
 
-def _read_surya(surya: _Surya, image_of: Callable[[int], Any], page: int) -> str:
-    return surya.read(image_of(page))
+def _read_surya(
+    surya: _Surya, up: bool, image_of: Callable[[int], Any], page: int
+) -> str:
+    image = image_of(page)
+    return surya.read(upscaled(image) if up else image)
 
 
 def _pages(unit: Unit) -> list[int]:
@@ -352,9 +465,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     for item in a.tessdata:
         name, _, folder = item.partition("=")
         tessdata[name] = Path(folder)
-    names = selected(list(LAYER_READERS) + tess_names(list(tessdata)), a.readers)
-    if a.readers and SURYA in a.readers.split(","):
-        names.append(SURYA)
+    models = list(tessdata)
+    names = selected(
+        list(LAYER_READERS) + tess_names(models) + tess_names(models, rows=True),
+        a.readers,
+    )
+    wanted_names = (a.readers or "").split(",")
+    names += [name for name in SURYA_READERS if name in wanted_names]
     if any(name.startswith("tess-") for name in names) and a.tesseract is None:
         print("--tesseract is required for the tess- readers", file=sys.stderr)
         return 2
@@ -408,7 +525,10 @@ def main(argv: Sequence[str] | None = None) -> int:
                     if surya is None:
                         surya = _Surya()
                     read = functools.partial(
-                        _read_surya, surya, functools.partial(image_of, unit)
+                        _read_surya,
+                        surya,
+                        name == SURYA_UP,
+                        functools.partial(image_of, unit),
                     )
                 texts: list[str] = []
                 seconds: list[float] = []
@@ -425,7 +545,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                     encoding="utf-8",
                     newline="\n",
                 )
-                if name == SURYA and surya is not None:
+                if name in SURYA_READERS and surya is not None:
                     (folder / f"{unit.id}.html.json").write_text(
                         json.dumps(surya.pages, ensure_ascii=False, indent=1),
                         encoding="utf-8",
