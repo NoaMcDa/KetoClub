@@ -362,11 +362,11 @@ def _menu_index(
     )
     if menu is None:
         return None
+    # The mapper gives each dish to the first category that lists it, so a
+    # dish id appears once in the menu and once in ``dish_inputs``.
     dishes = {d.id: (c.name, d) for c in menu.categories for d in c.dishes}
     index: dict[str, tuple[str, Dish, KetonDishInput | None]] = {}
     for dish_id, dish_input in wolt.dish_inputs(menu):
-        if dish_id in index:
-            continue
         category, dish = dishes[dish_id]
         valid = dish_input if isinstance(dish_input, KetonDishInput) else None
         index[dish_id] = (category, dish, valid)
