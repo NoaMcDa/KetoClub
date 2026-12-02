@@ -146,11 +146,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsConsentBody =>
-      'AI analysis is on by default: when you open or paste a menu, dish names, descriptions and option labels are sent to KetoClub\'s server, which analyses them itself or, depending on how it is set up, forwards them to Google\'s Gemini API. Scanned pages are read, and questions you type about a menu are answered, by Google\'s Gemini API. Nothing about you or your history is sent otherwise. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. The menu, its analysis, the venue name and city are also stored on KetoClub\'s server, with nothing that identifies you, so others can find them. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier. Untick this to keep every menu on this device.';
+      'AI analysis is on by default: when you open or paste a menu, dish names, descriptions and option labels are sent to KetoClub\'s server, which analyses them itself. Pages you scan are sent there too. Nothing about you or your history is sent otherwise. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. The menu, its analysis, the venue name and city are also stored on KetoClub\'s server, with nothing that identifies you, so others can find them. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier. Untick this to keep every menu on this device.';
+
+  @override
+  String get settingsConsentBodyOnDevice =>
+      'This build is not connected to KetoClub\'s server, so every menu is analysed on this device by KetoClub\'s own rules and no dish text leaves it. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. Untick this to turn AI analysis off.';
 
   @override
   String get consentDisclosureBody =>
-      'AI analysis is on by default: when you open or paste a menu, dish names, descriptions and option labels are sent to KetoClub\'s server, which analyses them itself or, depending on how it is set up, forwards them to Google\'s Gemini API. Scanned pages are read, and questions you type about a menu are answered, by Google\'s Gemini API. Nothing about you or your history is sent otherwise. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. The menu, its analysis, the venue name and city are also stored on KetoClub\'s server, with nothing that identifies you, so others can find them. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier. Tap Turn off to keep every menu on this device.';
+      'AI analysis is on by default: when you open or paste a menu, dish names, descriptions and option labels are sent to KetoClub\'s server, which analyses them itself. Pages you scan are sent there too. Nothing about you or your history is sent otherwise. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. The menu, its analysis, the venue name and city are also stored on KetoClub\'s server, with nothing that identifies you, so others can find them. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier. Tap Turn off to keep every menu on this device.';
+
+  @override
+  String get consentDisclosureBodyOnDevice =>
+      'This build is not connected to KetoClub\'s server, so every menu is analysed on this device by KetoClub\'s own rules and no dish text leaves it. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. Tap Turn off to turn AI analysis off.';
 
   @override
   String get settingsConsentAccept => 'Allow AI analysis';
@@ -160,49 +168,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get consentDisclosureTurnOff => 'Turn off';
-
-  @override
-  String get settingsConsentBodyDirect =>
-      'AI analysis is on by default: when you open or paste a menu, dish names, descriptions and option labels — and any questions you type about a menu — are sent straight from this device to Google\'s Gemini API, using your own API key. Nothing about you or your history is sent otherwise. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. The menu, its analysis, the venue name and city are also stored on KetoClub\'s server, with nothing that identifies you, so others can find them. Untick this to keep every menu on this device.';
-
-  @override
-  String get consentDisclosureBodyDirect =>
-      'AI analysis is on by default: when you open or paste a menu, dish names, descriptions and option labels — and any questions you type about a menu — are sent straight from this device to Google\'s Gemini API, using your own API key. Nothing about you or your history is sent otherwise. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. The menu, its analysis, the venue name and city are also stored on KetoClub\'s server, with nothing that identifies you, so others can find them. Tap Turn off to keep every menu on this device.';
-
-  @override
-  String get settingsConsentBodyDirectViaBackend =>
-      'AI analysis is on by default: when you open or paste a menu, dish names, descriptions and option labels are sent to KetoClub\'s server, which analyses them itself or, depending on how it is set up, forwards them to Google\'s Gemini API. Scanned pages are read, and questions you type about a menu are answered, by Google\'s Gemini API. Your own API key is used only if the server cannot be reached. Nothing about you or your history is sent otherwise. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. The menu, its analysis, the venue name and city are also stored on KetoClub\'s server, with nothing that identifies you, so others can find them. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier. Untick this to keep every menu on this device.';
-
-  @override
-  String get consentDisclosureBodyDirectViaBackend =>
-      'AI analysis is on by default: when you open or paste a menu, dish names, descriptions and option labels are sent to KetoClub\'s server, which analyses them itself or, depending on how it is set up, forwards them to Google\'s Gemini API. Scanned pages are read, and questions you type about a menu are answered, by Google\'s Gemini API. Your own API key is used only if the server cannot be reached. Nothing about you or your history is sent otherwise. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. The menu, its analysis, the venue name and city are also stored on KetoClub\'s server, with nothing that identifies you, so others can find them. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier. Tap Turn off to keep every menu on this device.';
-
-  @override
-  String get settingsKeySection => 'Gemini API key';
-
-  @override
-  String get settingsKeyBody =>
-      'On this phone, AI analysis calls Google\'s Gemini API directly with your own key. You can create one for free in Google AI Studio. It is kept in this device\'s secure storage and sent only to Google.';
-
-  @override
-  String get settingsKeyBodyViaBackend =>
-      'On this phone, AI analysis goes to KetoClub\'s server first. Your own key is used only if the server cannot be reached: then this device calls Google\'s Gemini API directly with it. You can create one for free in Google AI Studio. It is kept in this device\'s secure storage and sent only to Google.';
-
-  @override
-  String get settingsKeyHint => 'Paste your Gemini API key';
-
-  @override
-  String get settingsKeySave => 'Save key';
-
-  @override
-  String get settingsKeyPresent => 'A key is saved on this device.';
-
-  @override
-  String get settingsKeyAbsent =>
-      'No key saved. KetoClub will use on-device rules.';
-
-  @override
-  String get settingsKeyDelete => 'Remove key';
 
   @override
   String get settingsLanguage => 'Language';
@@ -429,14 +394,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get analysisConsentWithheld =>
       'Allow AI analysis in Settings to analyse this menu. Showing rule-based results.';
-
-  @override
-  String get analysisApiKeyMissing =>
-      'Add your Gemini API key in Settings to analyse this menu. Showing rule-based results.';
-
-  @override
-  String get analysisApiKeyRejected =>
-      'Gemini rejected your API key. Check it in Settings. Showing rule-based results.';
 
   @override
   String pillSemanticLabel(String verdict) {
@@ -999,11 +956,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get legendHide => 'Hide the legend';
 
   @override
-  String get legendNote => 'The same rules KetoClub sends to the AI model.';
+  String get legendNote => 'How KetoClub\'s rules define each verdict.';
 
   @override
   String get legendEngines =>
-      'Rules: KetoClub\'s own keyword checks on the dish text, with no carb estimate. AI: Gemini reads the whole menu and estimates net carbs.';
+      'Rules: KetoClub\'s own keyword checks on the dish text, with no carb estimate. AI: an earlier analysis by a language model, which read the whole menu and estimated net carbs.';
 
   @override
   String get legendKetonOrderAsIs =>
@@ -1305,31 +1262,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get scanScreenAnalysePages => 'Analyse pages';
 
   @override
-  String get scanScreenDisclosureWeb =>
-      'The pages are sent to KetoClub\'s server, which forwards them to Google\'s Gemini API to be read. The transcribed menu, its analysis, and the name and city you give it are also stored on KetoClub\'s server, anonymously.';
-
-  @override
-  String get scanScreenDisclosureDirect =>
-      'The pages are sent straight from this device to Google\'s Gemini API, using your own API key. The transcribed menu, its analysis, and the name and city you give it are also stored on KetoClub\'s server, anonymously.';
-
-  @override
-  String get scanScreenDisclosureDirectViaBackend =>
-      'The pages are sent from this device to KetoClub\'s server, which forwards them to Google\'s Gemini API to be read. Your own API key is used only if the server cannot be reached. The transcribed menu, its analysis, and the name and city you give it are also stored on KetoClub\'s server, anonymously.';
-
-  @override
   String get scanScreenSettingsLink => 'Settings';
-
-  @override
-  String get scanScreenFailureNotConfigured =>
-      'Scanning is not available on this build.';
-
-  @override
-  String get scanScreenFailureNeedsServer =>
-      'Scanning needs KetoClub\'s server, and this build is not connected to one. Pasting the menu text still works.';
-
-  @override
-  String get scanScreenFailureServerNotConfigured =>
-      'KetoClub\'s server is not set up to read menu pages yet. Pasting the menu text still works.';
 
   @override
   String get scanScreenFailureOffline =>
@@ -1361,19 +1294,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get scanScreenFailureConsentWithheld =>
-      'Scanning sends the pages to Google\'s Gemini API to be read. Allow AI analysis in Settings to scan a menu.';
+      'Scanning sends the pages to KetoClub\'s server to be read. Allow AI analysis in Settings to scan a menu.';
 
   @override
-  String get scanScreenFailureApiKeyMissing =>
-      'Add your Gemini API key in Settings to scan a menu.';
+  String get scanScreenDisclosure =>
+      'The pages are sent to KetoClub\'s server to be read. The transcribed menu, its analysis, and the name and city you give it are also stored on KetoClub\'s server, anonymously.';
+
+  @override
+  String get scanScreenPhotosNotAvailable =>
+      'Reading photographs and PDFs is not available yet. Paste the menu\'s text instead, or open its Wolt, 10bis or website link.';
 
   @override
   String get scanScreenFailurePagesTooLarge =>
       'Your pages are too large to send together, even after shrinking them. Remove a page and try again.';
-
-  @override
-  String get scanScreenFailureApiKeyRejected =>
-      'Gemini rejected your API key. Check it in Settings, then try again.';
 
   @override
   String websiteMenuNotFound(String site) {
@@ -1448,14 +1381,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get websitePdfWhyConsentWithheld =>
       'Allow AI analysis in Settings to read it.';
-
-  @override
-  String get websitePdfWhyApiKeyMissing =>
-      'Add your Gemini API key in Settings to read it.';
-
-  @override
-  String get websitePdfWhyApiKeyRejected =>
-      'Gemini rejected your API key. Check it in Settings.';
 
   @override
   String get fetchFailedBackendRateLimited =>
@@ -1542,62 +1467,4 @@ class AppLocalizationsEn extends AppLocalizations {
   String drinksGuideCarbsSemanticLabel(String range) {
     return 'Estimated net carbs, not confirmed: $range';
   }
-
-  @override
-  String get actionAskAboutMenu => 'Ask about this menu';
-
-  @override
-  String get menuQuestionSheetTitle => 'Ask about this menu';
-
-  @override
-  String get menuQuestionSheetHint => 'e.g. Which dishes are dairy-free?';
-
-  @override
-  String get menuQuestionSheetAsk => 'Ask';
-
-  @override
-  String get menuQuestionSheetLoading => 'Asking…';
-
-  @override
-  String get menuQuestionSheetAskAnother => 'Ask another question';
-
-  @override
-  String get menuQuestionFailedNotConfigured =>
-      'AI is not available on this build, so the question could not be answered.';
-
-  @override
-  String get menuQuestionFailedOffline =>
-      'You look offline. Reconnect and try asking again.';
-
-  @override
-  String get menuQuestionFailedTimeout =>
-      'The AI model was too slow. Try asking again.';
-
-  @override
-  String get menuQuestionFailedRateLimited =>
-      'The daily AI limit is used up. Try again later.';
-
-  @override
-  String get menuQuestionFailedBadResponse =>
-      'The AI gave an unusable answer. Try asking in a different way.';
-
-  @override
-  String get menuQuestionFailedUnavailable =>
-      'The AI service is busy right now. Try asking again in a minute.';
-
-  @override
-  String get menuQuestionFailedBackendUnreachable =>
-      'KetoClub\'s server could not be reached. Try asking again.';
-
-  @override
-  String get menuQuestionFailedConsentWithheld =>
-      'Allow AI analysis in Settings to ask questions about a menu.';
-
-  @override
-  String get menuQuestionFailedApiKeyMissing =>
-      'Add your Gemini API key in Settings to ask questions about a menu.';
-
-  @override
-  String get menuQuestionFailedApiKeyRejected =>
-      'Gemini rejected your API key. Check it in Settings, then try asking again.';
 }

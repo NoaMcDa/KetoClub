@@ -110,12 +110,10 @@ void main() {
       );
     }
 
-    // The reasons the user fixes in Settings: consent, and the Gemini key
-    // used on iOS and Android (architecture.md D17).
+    // The reason the user fixes in Settings: consent (the key reasons
+    // went with the key, D32).
     const fixableInSettings = <MenuAnalysisFailureReason>{
       MenuAnalysisFailureReason.consentWithheld,
-      MenuAnalysisFailureReason.apiKeyMissing,
-      MenuAnalysisFailureReason.apiKeyRejected,
     };
 
     for (final reason in fixableInSettings) {

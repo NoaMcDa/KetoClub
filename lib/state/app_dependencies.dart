@@ -1,6 +1,5 @@
 import 'package:flutter/widgets.dart';
 import 'package:ketoclub/services/classifier/menu_classifier.dart';
-import 'package:ketoclub/services/classifier/menu_question_answerer.dart';
 import 'package:ketoclub/services/classifier/scanned_menu_classifier.dart';
 import 'package:ketoclub/services/community/menu_store_client.dart';
 import 'package:ketoclub/services/location/location_service.dart';
@@ -17,7 +16,6 @@ import 'package:ketoclub/services/platform/page_picker.dart';
 import 'package:ketoclub/services/platform/qr_scanner.dart';
 import 'package:ketoclub/services/platform/scan_budget.dart';
 import 'package:ketoclub/services/platform/screen_brightness.dart';
-import 'package:ketoclub/services/storage/api_key_store.dart';
 import 'package:ketoclub/services/storage/notes_store.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
 import 'package:ketoclub/services/storage/visit_history_store.dart';
@@ -37,8 +35,7 @@ class AppDependencies {
   /// being required: it was added after every existing call site — every
   /// flow test's fake dependency set among them — was already written, and
   /// a caller with nothing to say about brightness should not have to say
-  /// so. [apiKeyStore] defaults to null for the same reason, and because
-  /// null is also the web build's real value.
+  /// so.
   ///
   /// [scannedMenuClassifier] and [pagePicker] default for the same reason:
   /// they were added after those call sites, and a test that never scans
@@ -55,10 +52,6 @@ class AppDependencies {
   /// [scanBudget] defaults to a budget over [NoImageDownscaler], which
   /// shrinks nothing and so does no decode; `di.dart` passes one over the
   /// real JPEG downscaler (issue #298).
-  ///
-  /// [menuQuestionAnswerer] defaults to null: a caller that never uses the
-  /// question feature need not construct one, and `MenuController` hides the
-  /// action when it is absent.
   ///
   /// [visitHistory] defaults to [NoVisitHistoryStore], which remembers
   /// nothing and does no I/O; `di.dart` passes the Hive-backed one (issue
@@ -94,13 +87,11 @@ class AppDependencies {
     required this.scannedPages,
     this.screenBrightness = const NoOpScreenBrightness(),
     this.appInfo = const NoAppInfo(),
-    this.apiKeyStore,
     this.scannedMenuClassifier = const UnavailableScannedMenuClassifier(),
     this.pagePicker = const NoPagePicker(),
     this.qrScanner = const NoQrScanner(),
     this.scanBudget = const ScanBudget(downscaler: NoImageDownscaler()),
     this.navigatorKey,
-    this.menuQuestionAnswerer,
     this.visitHistory = const NoVisitHistoryStore(),
     this.menuStoreClient = const NoMenuStoreClient(),
     this.backendConfigured = false,
@@ -117,13 +108,13 @@ class AppDependencies {
   /// classify a menu (D25, issue #331).
   final MenuRepository estimateMenuRepository;
 
-  /// Classifies a whole menu in one call, LLM first and rules as the
-  /// fallback (architecture.md §6.2).
+  /// Classifies a whole menu in one call, KetoClub's backend first and the
+  /// device's rules as the fallback (architecture.md §6.2, D32).
   final MenuClassifier menuClassifier;
 
   /// The on-device rule engine alone, for the Discovery screen's explicit
   /// "Estimate this list" action (issue #42, D13) — never the router and
-  /// never the language model, so estimating a list spends no AI request.
+  /// never the backend, so estimating a list spends no AI request.
   /// `di.dart` hands it the same `HeuristicMenuClassifier` instance the
   /// router falls back to.
   final MenuClassifier estimateClassifier;
@@ -175,16 +166,10 @@ class AppDependencies {
   /// fanned out over venues.
   final VenueSearchService venueSearchService;
 
-  /// The user's own Gemini API key, on iOS and Android only
-  /// (architecture.md D17): there the app calls Gemini directly, and
-  /// Settings shows a key field over this store. Null on web, which
-  /// reaches Gemini through KetoClub's backend (D12) and so has no key and
-  /// no key field. The classifier's chat client holds the same instance.
-  final ApiKeyStore? apiKeyStore;
-
   /// Reads photographed or PDF menu pages and classifies them in one
-  /// request (architecture.md §6.2, D15; issue #89). A sibling of
-  /// [menuClassifier], because a scan has no `Menu` until it is read.
+  /// request (architecture.md §6.2, D15; issue #89), on KetoClub's backend
+  /// only (D32). A sibling of [menuClassifier], because a scan has no
+  /// `Menu` until it is read.
   final ScannedMenuClassifier scannedMenuClassifier;
 
   /// Collects menu pages from the camera, the photo library or a PDF for
@@ -213,11 +198,6 @@ class AppDependencies {
   /// default would be a different registry for each caller.
   final ScannedPagesRegistry scannedPages;
 
-  /// Answers one free-text question about a menu that has already been
-  /// analysed (architecture.md §9.5; issue #214). Null when the question
-  /// feature is not wired — `MenuController` hides the action in that case.
-  final MenuQuestionAnswerer? menuQuestionAnswerer;
-
   /// The menus opened on this device, for the Recent list (issue #307,
   /// architecture.md D8): a list kept on the device, like pins and notes,
   /// that never leaves it through this store.
@@ -229,9 +209,9 @@ class AppDependencies {
   final MenuStoreClient menuStoreClient;
 
   /// Whether this build has a KetoClub backend (a build-time backend URL).
-  /// On a phone it means menu text and scan pages go to the server first,
-  /// with the user's own Gemini key used only if the server cannot be
-  /// reached (issue #330); the consent and scan disclosures follow it.
+  /// With one, menu text and scan pages go to the server; without one,
+  /// nothing is sent for analysis, the rule engine answers and scanning is
+  /// not available (D32). The consent and scan disclosures follow it.
   final bool backendConfigured;
 
   /// Turns what the user typed in the location picker into streets (issue

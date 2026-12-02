@@ -7,10 +7,11 @@ import 'package:ketoclub/models/scanned_menu.dart';
 /// photograph below. A larger image is decoded, resized and re-encoded as
 /// JPEG; a smaller one is passed through untouched.
 ///
-/// Set to 900 KiB: with Base64's ~33 % overhead inside the Gemini request
+/// Set to 900 KiB: with Base64's ~33 % overhead inside a JSON request
 /// body, 900 KiB on disk is about 1.2 MB on the wire, under the practical
-/// inline threshold a 1113 KB image was observed to cross (the Gemini
-/// request answered 503 UNAVAILABLE at ~1.5 MB on the wire). The backend's
+/// inline threshold a 1113 KB image was observed to cross (the hosted
+/// model the scan path used before D32 answered 503 UNAVAILABLE at
+/// ~1.5 MB on the wire). The backend's
 /// `VISION_MAX_IMAGE_BYTES` is 3 MiB and stays the hard cap — this is a
 /// softer target the picker aims for so the model request succeeds.
 const int inlineImageByteTarget = 900 * 1024;

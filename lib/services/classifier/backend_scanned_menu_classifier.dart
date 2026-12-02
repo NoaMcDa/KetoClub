@@ -33,8 +33,11 @@ import 'package:ketoclub/utils/constants.dart';
 /// exactly as `BackendMenuClassifier` maps one
 /// ([backendFailureReasonFrom]), so a backend without `/v1/scan` (404),
 /// or one refusing the request (400, 413), lets the device read the
-/// pages instead (issue #471). There is no rules fallback on the server
-/// or here (D15): the rule engine needs text a photograph does not have.
+/// pages instead (issue #471) — today nothing on the device does (D32).
+/// There is no rules fallback on the server or here (D15): the rule
+/// engine needs text a photograph does not have. Until the server has a
+/// reader that needs no tokens (#506, #507) it answers 503
+/// `notConfigured`, which the Scan tab shows as "not available yet".
 ///
 /// **Pages leave the device only here.** Each page is sent as
 /// `{mimeType, data}` with `data` the page's bytes in base64; nothing of
@@ -51,7 +54,8 @@ import 'package:ketoclub/utils/constants.dart';
 ///
 /// Announces [ClassifyingEngine.llm] through
 /// [ClassificationOptions.onEngineStarted] as it starts a request — not
-/// for an empty scan or when there is no backend. Never throws.
+/// for an empty scan or when there is no backend: the server's reader is
+/// the "AI" side of the progress line. Never throws.
 @immutable
 final class BackendScannedMenuClassifier implements ScannedMenuClassifier {
   /// Creates a classifier that posts to [baseUrl]'s `/v1/scan` through

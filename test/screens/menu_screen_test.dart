@@ -61,7 +61,6 @@ import '../fakes/fake_clock.dart';
 import '../fakes/fake_connectivity.dart';
 import '../fakes/fake_external_link_opener.dart';
 import '../fakes/fake_menu_classifier.dart';
-import '../fakes/fake_menu_question_answerer.dart';
 import '../fakes/fake_menu_repository.dart';
 import '../fakes/fake_menu_sharer.dart';
 import '../fakes/fake_notes_store.dart';
@@ -123,14 +122,12 @@ MenuController _controllerFor({
   FakeNotesStore? notes,
   CarbBudgetController? carbBudget,
   VisitHistoryStore history = const NoVisitHistoryStore(),
-  FakeMenuQuestionAnswerer? answerer,
 }) => MenuController(
   repository,
   classifier ?? FakeMenuClassifier(),
   settings ?? FakeSettingsStore(),
   notes ?? FakeNotesStore(),
   carbBudget ?? CarbBudgetController(),
-  answerer,
   history,
 );
 
@@ -4069,22 +4066,16 @@ void main() {
     });
   });
 
-  // Issue #531: a question is answered by Gemini, so the "ask about this
-  // menu" action is offered only for a result whose engine answers
-  // questions: the LLM's, never Keton's or the rules'.
-  group('the ask-about-this-menu action (issue #531)', () {
-    for (final (name, engine, offered) in <(String, AnalysisEngine, bool)>[
-      ('a Keton', const ModelEngine(model: 'keton', version: '0.4'), false),
-      ('an LLM', const LlmEngine(model: 'served-model'), true),
-      (
-        'a rules',
-        const RulesEngine(reason: MenuAnalysisFailureReason.offline),
-        false,
-      ),
+  // D32 (#557): the menu question went with the language model, so no
+  // result, whatever its engine, offers an "ask about this menu" action.
+  group('no ask-about-this-menu action (D32)', () {
+    for (final (name, engine) in <(String, AnalysisEngine)>[
+      ('a Keton', const ModelEngine(model: 'keton', version: '0.4')),
+      ('a cached language-model', const LlmEngine(model: 'served-model')),
+      ('a rules', const RulesEngine(reason: MenuAnalysisFailureReason.offline)),
     ]) {
-      testWidgets('the app bar ${offered ? 'has' : 'has no'} the '
-          'actionAskAboutMenu button for $name result, with an answerer '
-          'wired', (tester) async {
+      testWidgets('the app bar has no question action for $name '
+          'result', (tester) async {
         // Arrange
         final green = _dish('Steak', id: 'green');
         final repository = FakeMenuRepository()
@@ -4098,11 +4089,9 @@ void main() {
               analysedAt: DateTime.utc(2026),
             ),
           );
-        final answerer = FakeMenuQuestionAnswerer();
         final controller = _controllerFor(
           repository: repository,
           classifier: classifier,
-          answerer: answerer,
         );
 
         // Act
@@ -4111,15 +4100,7 @@ void main() {
 
         // Assert
         expect(find.text(green.name), findsOneWidget);
-        expect(
-          find.byTooltip(_en.actionAskAboutMenu),
-          offered ? findsOneWidget : findsNothing,
-        );
-        expect(
-          find.byIcon(Icons.question_answer),
-          offered ? findsOneWidget : findsNothing,
-        );
-        expect(answerer.calls, isEmpty);
+        expect(find.byIcon(Icons.question_answer), findsNothing);
       });
     }
   });

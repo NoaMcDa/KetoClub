@@ -23,7 +23,6 @@ final AppLocalizations _he = AppLocalizationsHe();
 Future<FakeSettingsStore> _pump(
   WidgetTester tester, {
   FakeSettingsStore? store,
-  bool directToGoogle = false,
   bool backendConfigured = false,
   Locale locale = const Locale('en'),
 }) async {
@@ -36,7 +35,6 @@ Future<FakeSettingsStore> _pump(
       home: Scaffold(
         body: ConsentDisclosureBanner(
           settingsStore: backing,
-          directToGoogle: directToGoogle,
           backendConfigured: backendConfigured,
         ),
       ),
@@ -54,63 +52,21 @@ void main() {
       await _pump(tester);
       await tester.pumpAndSettle();
 
-      // Assert
+      // Assert: a build with no backend, so the on-device text (D32).
       expect(find.text(_en.settingsConsentTitle), findsOneWidget);
-      expect(find.text(_en.consentDisclosureBody), findsOneWidget);
+      expect(find.text(_en.consentDisclosureBodyOnDevice), findsOneWidget);
       expect(find.text(_en.consentDisclosureOk), findsOneWidget);
       expect(find.text(_en.consentDisclosureTurnOff), findsOneWidget);
     });
 
-    testWidgets(
-      'says dish text goes straight to Google when directToGoogle is set '
-      "(iOS and Android, D17), not through KetoClub's server",
-      (tester) async {
-        // Act
-        await _pump(tester, directToGoogle: true);
-        await tester.pumpAndSettle();
-
-        // Assert
-        expect(find.text(_en.consentDisclosureBodyDirect), findsOneWidget);
-        expect(find.text(_en.consentDisclosureBody), findsNothing);
-      },
-    );
-
-    testWidgets(
-      'says the server comes first on a phone with a backend (issue #330), '
-      'and leaves the web text alone',
-      (tester) async {
-        // Act
-        await _pump(tester, directToGoogle: true, backendConfigured: true);
-        await tester.pumpAndSettle();
-
-        // Assert
-        expect(
-          find.text(_en.consentDisclosureBodyDirectViaBackend),
-          findsOneWidget,
-        );
-        expect(find.text(_en.consentDisclosureBodyDirect), findsNothing);
-
-        // Act: web with a backend.
-        await _pump(tester, backendConfigured: true);
-        await tester.pumpAndSettle();
-
-        // Assert
-        expect(find.text(_en.consentDisclosureBody), findsOneWidget);
-        expect(
-          find.text(_en.consentDisclosureBodyDirectViaBackend),
-          findsNothing,
-        );
-      },
-    );
-
-    // Each build variant, in each language, shows its one body and neither
-    // of the others (issue #530).
+    // Each build, in each language, shows its one body and not the other
+    // (issue #530, D32): with a backend dish text goes to KetoClub's
+    // server; without one nothing leaves the device.
     for (final locale in const <Locale>[Locale('en'), Locale('he')]) {
       final l10n = locale.languageCode == 'he' ? _he : _en;
       final bodies = <String, String>{
-        'web': l10n.consentDisclosureBody,
-        'phone': l10n.consentDisclosureBodyDirect,
-        'phone with a backend': l10n.consentDisclosureBodyDirectViaBackend,
+        'a build with a backend': l10n.consentDisclosureBody,
+        'a build with no backend': l10n.consentDisclosureBodyOnDevice,
       };
       for (final variant in bodies.keys) {
         testWidgets('$variant shows its own body in ${locale.languageCode}', (
@@ -119,8 +75,7 @@ void main() {
           // Act
           await _pump(
             tester,
-            directToGoogle: variant != 'web',
-            backendConfigured: variant != 'phone',
+            backendConfigured: variant == 'a build with a backend',
             locale: locale,
           );
           await tester.pumpAndSettle();
@@ -136,8 +91,8 @@ void main() {
       }
     }
 
-    test('says the same as Settings on each backend build, but for how to '
-        'turn it off (issue #530)', () {
+    test('says the same as Settings on each build, but for how to turn it '
+        'off (issue #530)', () {
       // Arrange: the sentence each surface ends on differs (a button here,
       // a checkbox in Settings); everything before it is one text.
       String head(String body) => body.substring(0, body.lastIndexOf('. ') + 1);
@@ -145,8 +100,8 @@ void main() {
         for (final l10n in <AppLocalizations>[_en, _he]) ...[
           (l10n.consentDisclosureBody, l10n.settingsConsentBody),
           (
-            l10n.consentDisclosureBodyDirectViaBackend,
-            l10n.settingsConsentBodyDirectViaBackend,
+            l10n.consentDisclosureBodyOnDevice,
+            l10n.settingsConsentBodyOnDevice,
           ),
         ],
       ];
@@ -155,6 +110,20 @@ void main() {
       for (final (banner, settings) in pairs) {
         expect(head(banner), isNotEmpty);
         expect(head(banner), head(settings));
+      }
+    });
+
+    test('names no model provider in either language (D32)', () {
+      for (final l10n in <AppLocalizations>[_en, _he]) {
+        for (final body in <String>[
+          l10n.consentDisclosureBody,
+          l10n.consentDisclosureBodyOnDevice,
+          l10n.settingsConsentBody,
+          l10n.settingsConsentBodyOnDevice,
+        ]) {
+          expect(body.toLowerCase(), isNot(contains('google')));
+          expect(body.toLowerCase(), isNot(contains('gemini')));
+        }
       }
     });
 

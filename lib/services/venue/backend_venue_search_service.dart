@@ -3,7 +3,6 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 import 'package:ketoclub/models/venue.dart';
-import 'package:ketoclub/services/llm/backend_chat_client.dart';
 import 'package:ketoclub/services/storage/install_id_store.dart';
 import 'package:ketoclub/services/venue/venue_search_service.dart';
 import 'package:ketoclub/utils/constants.dart';
@@ -129,7 +128,7 @@ final class BackendVenueSearchService implements VenueSearchService {
   }) => <String, String>{
     'Accept': 'application/json',
     if (isPost) 'Content-Type': 'application/json',
-    BackendChatClient.installIdHeader: installId,
+    installIdHeader: installId,
   };
 
   /// Sends one request and maps every outcome to a result. Never throws.

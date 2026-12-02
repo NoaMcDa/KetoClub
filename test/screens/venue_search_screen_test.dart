@@ -65,7 +65,6 @@ Future<void> _pump(
   LocationService? locationService,
   SettingsStore? settingsStore,
   bool? autofocusSearch,
-  bool directToGoogle = false,
   bool backendConfigured = false,
 }) {
   _useTallSurface(tester);
@@ -79,7 +78,6 @@ Future<void> _pump(
         locale: locale,
         home: VenueSearchScreen(
           autofocusSearch: autofocusSearch,
-          directToGoogle: directToGoogle,
           backendConfigured: backendConfigured,
           connectivity: connectivity ?? FakeConnectivity(),
           locationService: locationService ?? FakeLocationService(),
@@ -204,26 +202,39 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('on a phone with a backend the first-launch disclosure '
-        'says the server comes first (issue #331)', (tester) async {
+    testWidgets('with a backend the first-launch disclosure says dish '
+        "text goes to KetoClub's server (issue #331, D32)", (tester) async {
       // Arrange: a fresh install, so the banner shows.
       await _pump(
         tester,
         controller: controller,
         pushedNames: pushedNames,
         settingsStore: FakeSettingsStore(),
-        directToGoogle: true,
         backendConfigured: true,
       );
       await tester.pumpAndSettle();
       final l10n = _l10n(tester);
 
       // Assert
-      expect(
-        find.text(l10n.consentDisclosureBodyDirectViaBackend),
-        findsOneWidget,
+      expect(find.text(l10n.consentDisclosureBody), findsOneWidget);
+      expect(find.text(l10n.consentDisclosureBodyOnDevice), findsNothing);
+    });
+
+    testWidgets('with no backend the first-launch disclosure says nothing '
+        'leaves the device (D32)', (tester) async {
+      // Arrange: a fresh install, so the banner shows.
+      await _pump(
+        tester,
+        controller: controller,
+        pushedNames: pushedNames,
+        settingsStore: FakeSettingsStore(),
       );
-      expect(find.text(l10n.consentDisclosureBodyDirect), findsNothing);
+      await tester.pumpAndSettle();
+      final l10n = _l10n(tester);
+
+      // Assert
+      expect(find.text(l10n.consentDisclosureBodyOnDevice), findsOneWidget);
+      expect(find.text(l10n.consentDisclosureBody), findsNothing);
     });
 
     for (final entry in {

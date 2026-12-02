@@ -25,15 +25,14 @@ import 'package:ketoclub/widgets/app_notice.dart';
 /// stored value whether it was written from Settings, from this widget,
 /// or on a previous launch.
 ///
-/// [directToGoogle] picks the disclosure text: on iOS and Android dish
-/// text goes straight to Google with the user's own key (D17), on web
-/// through KetoClub's server (D12) — the same choice the Settings
-/// consent section makes from `SettingsController.supportsApiKey`.
+/// [backendConfigured] picks the disclosure text, the same choice the
+/// Settings consent section makes (D32): with a backend, dish text goes to
+/// KetoClub's server, which analyses it itself; without one nothing leaves
+/// the device and the rules run on it.
 class ConsentDisclosureBanner extends StatefulWidget {
   /// Creates a banner over [settingsStore].
   const new({
     required this.settingsStore,
-    this.directToGoogle = false,
     this.backendConfigured = false,
     super.key,
   });
@@ -41,13 +40,7 @@ class ConsentDisclosureBanner extends StatefulWidget {
   /// The persistent settings this banner reads and writes.
   final SettingsStore settingsStore;
 
-  /// Whether dish text goes straight from this device to Google (iOS and
-  /// Android, D17) rather than through KetoClub's server (web, D12).
-  final bool directToGoogle;
-
-  /// Whether this build has a KetoClub backend (issue #330). On a phone it
-  /// makes the text say dish text goes to the server first and the user's
-  /// own key is only the fallback.
+  /// Whether this build has a KetoClub backend (issue #330, D32).
   final bool backendConfigured;
 
   @override
@@ -101,12 +94,9 @@ class _ConsentDisclosureBannerState extends State<ConsentDisclosureBanner> {
     });
   }
 
-  String _message(AppLocalizations l10n) {
-    if (!widget.directToGoogle) return l10n.consentDisclosureBody;
-    return widget.backendConfigured
-        ? l10n.consentDisclosureBodyDirectViaBackend
-        : l10n.consentDisclosureBodyDirect;
-  }
+  String _message(AppLocalizations l10n) => widget.backendConfigured
+      ? l10n.consentDisclosureBody
+      : l10n.consentDisclosureBodyOnDevice;
 
   @override
   Widget build(BuildContext context) {

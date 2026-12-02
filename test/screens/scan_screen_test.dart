@@ -35,14 +35,17 @@ final AppLocalizations _he = AppLocalizationsHe();
 
 /// Pumps the screen over [controller]. Every route other than `/` is
 /// recorded into [pushed] and answered with a marker widget.
+///
+/// [backendConfigured] defaults to true: only a build with a backend can
+/// read pages (D32), so the page tests need one. The no-backend state has
+/// its own tests.
 Future<void> _pump(
   WidgetTester tester,
   ScanController controller, {
   Locale locale = const Locale('en'),
   List<String>? pushed,
   PagePicker? picker,
-  bool directToGoogle = false,
-  bool backendConfigured = false,
+  bool backendConfigured = true,
 }) async {
   // Tall enough that the whole screen is built: a ListView builds lazily,
   // so anything below the fold would be absent from the tree.
@@ -63,7 +66,6 @@ Future<void> _pump(
               value: controller,
               child: ScanScreen(
                 pagePicker: picker ?? FakePagePicker(),
-                directToGoogle: directToGoogle,
                 backendConfigured: backendConfigured,
               ),
             );
@@ -764,7 +766,7 @@ void main() {
         await tester.tap(_analysePages(_en));
         await tester.pumpAndSettle();
         expect(
-          find.text(scanFailureMessage(reason, _en, directToGoogle: false)),
+          find.text(scanFailureMessage(reason, _en)),
           findsOneWidget,
           reason: '$reason',
         );
@@ -804,28 +806,26 @@ void main() {
     test('the too-large copy differs from every failure copy', () {
       for (final l10n in [_en, _he]) {
         for (final reason in MenuAnalysisFailureReason.values) {
-          for (final direct in [false, true]) {
-            expect(
-              scanFailureMessage(reason, l10n, directToGoogle: direct),
-              isNot(l10n.scanScreenFailurePagesTooLarge),
-              reason: '${l10n.localeName} $reason direct=$direct',
-            );
-          }
+          expect(
+            scanFailureMessage(reason, l10n),
+            isNot(l10n.scanScreenFailurePagesTooLarge),
+            reason: '${l10n.localeName} $reason',
+          );
         }
       }
     });
 
-    testWidgets('on phones notConfigured says scanning is unavailable', (
-      tester,
-    ) async {
-      // Arrange
+    testWidgets('a server that answers notConfigured says reading '
+        'photographs is not available yet, keeps the pages and offers no '
+        'Retry (D32)', (tester) async {
+      // Arrange: the server's 503 until it has a reader (#506, #507).
       classifier.respondWith(
         const ScannedMenuFailed(
           reason: MenuAnalysisFailureReason.notConfigured,
         ),
       );
       picker.queueTakePhoto([_jpeg(1)]);
-      await _pump(tester, controller, picker: picker, directToGoogle: true);
+      await _pump(tester, controller, picker: picker);
       await tester.tap(_action(_en.scanScreenActionTakePhoto));
       await tester.pumpAndSettle();
 
@@ -834,73 +834,52 @@ void main() {
       await tester.pumpAndSettle();
 
       // Assert
-      expect(find.text(_en.scanScreenFailureNotConfigured), findsOneWidget);
-      expect(find.text(_en.scanScreenFailureNeedsServer), findsNothing);
+      expect(find.text(_en.scanScreenPhotosNotAvailable), findsOneWidget);
+      expect(
+        find.widgetWithText(OutlinedButton, _en.actionRetry),
+        findsNothing,
+      );
+      expect(find.text(_en.scanScreenPageLabel(1)), findsOneWidget);
     });
 
-    testWidgets("the disclosure line names KetoClub's server on web", (
-      tester,
-    ) async {
+    testWidgets('with no backend Photos & PDF says reading photographs is '
+        'not available yet and offers no picker (D32)', (tester) async {
+      // Act
+      await _pump(tester, controller, picker: picker, backendConfigured: false);
+
+      // Assert
+      expect(find.text(_en.scanScreenPhotosNotAvailable), findsOneWidget);
+      expect(find.text(_en.scanScreenActionTakePhoto), findsNothing);
+      expect(find.text(_en.scanScreenActionChoosePhotos), findsNothing);
+      expect(_analysePages(_en), findsNothing);
+      expect(find.text(_en.scanScreenDisclosure), findsNothing);
+
+      // Act: pasting the text still works, one segment away.
+      await _selectMode(tester, _en.scanScreenModePaste);
+
+      // Assert
+      expect(find.byType(TextField), findsOneWidget);
+      expect(_analyse(_en), findsOneWidget);
+    });
+
+    testWidgets("the disclosure line says the pages go to KetoClub's "
+        'server, and names no model provider (D32)', (tester) async {
       // Act
       await _pump(tester, controller, picker: picker);
 
       // Assert
-      expect(find.text(_en.scanScreenDisclosureWeb), findsOneWidget);
-      expect(find.text(_en.scanScreenDisclosureDirect), findsNothing);
-      expect(_en.scanScreenDisclosureWeb, contains("KetoClub's server"));
-      expect(_en.scanScreenDisclosureWeb, contains('Gemini API'));
-    });
-
-    testWidgets('the disclosure line says straight to Google on phones', (
-      tester,
-    ) async {
-      // Act
-      await _pump(tester, controller, picker: picker, directToGoogle: true);
-
-      // Assert
-      expect(find.text(_en.scanScreenDisclosureDirect), findsOneWidget);
-      expect(find.text(_en.scanScreenDisclosureWeb), findsNothing);
-      expect(_en.scanScreenDisclosureDirect, contains('straight'));
-      expect(_en.scanScreenDisclosureDirect, contains('Gemini API'));
-    });
-
-    testWidgets('the disclosure line says the server comes first on phones '
-        'with a backend (issue #330)', (tester) async {
-      // Act
-      await _pump(
-        tester,
-        controller,
-        picker: picker,
-        directToGoogle: true,
-        backendConfigured: true,
-      );
-
-      // Assert
-      expect(
-        find.text(_en.scanScreenDisclosureDirectViaBackend),
-        findsOneWidget,
-      );
-      expect(find.text(_en.scanScreenDisclosureDirect), findsNothing);
-      expect(find.text(_en.scanScreenDisclosureWeb), findsNothing);
-      expect(
-        _en.scanScreenDisclosureDirectViaBackend,
-        contains("KetoClub's server"),
-      );
-      expect(
-        _en.scanScreenDisclosureDirectViaBackend,
-        contains('only if the server cannot be reached'),
-      );
-    });
-
-    testWidgets('a configured backend leaves the web disclosure unchanged', (
-      tester,
-    ) async {
-      // Act
-      await _pump(tester, controller, picker: picker, backendConfigured: true);
-
-      // Assert
-      expect(find.text(_en.scanScreenDisclosureWeb), findsOneWidget);
-      expect(find.text(_en.scanScreenDisclosureDirectViaBackend), findsNothing);
+      expect(find.text(_en.scanScreenDisclosure), findsOneWidget);
+      for (final l10n in [_en, _he]) {
+        expect(
+          l10n.scanScreenDisclosure.toLowerCase(),
+          isNot(contains('google')),
+        );
+        expect(
+          l10n.scanScreenDisclosure.toLowerCase(),
+          isNot(contains('gemini')),
+        );
+      }
+      expect(_en.scanScreenDisclosure, contains("KetoClub's server"));
     });
 
     testWidgets('the Settings link opens /settings', (tester) async {
@@ -943,7 +922,7 @@ void main() {
         find.text(_he.scanScreenPageCount(1, maxScanPages)),
         findsOneWidget,
       );
-      expect(find.text(_he.scanScreenDisclosureWeb), findsOneWidget);
+      expect(find.text(_he.scanScreenDisclosure), findsOneWidget);
       expect(find.text(_he.scanScreenFailureOffline), findsOneWidget);
       expect(
         Directionality.of(tester.element(find.text(_he.scanScreenIntro))),
@@ -1059,7 +1038,7 @@ void main() {
 
       // Assert
       final button = tester.getBottomLeft(_analysePages(_en)).dy;
-      final disclosure = find.text(_en.scanScreenDisclosureWeb);
+      final disclosure = find.text(_en.scanScreenDisclosure);
       final link = find.widgetWithText(TextButton, _en.scanScreenSettingsLink);
       expect(tester.getTopLeft(disclosure).dy, greaterThan(button));
       expect(
@@ -1079,7 +1058,7 @@ void main() {
       // Act & Assert
       for (final mode in [_en.scanScreenModePaste, _en.scanScreenModeQr]) {
         await _selectMode(tester, mode);
-        expect(find.text(_en.scanScreenDisclosureWeb), findsNothing);
+        expect(find.text(_en.scanScreenDisclosure), findsNothing);
         expect(find.text(_en.scanScreenSettingsLink), findsNothing);
       }
     });

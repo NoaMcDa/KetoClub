@@ -23,10 +23,6 @@ dependencies:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
-  # The user's own Gemini API key on iOS and Android (architecture.md D17):
-  # the Keychain on iOS, Keystore-backed storage on Android. Never used on
-  # web, which reaches Gemini through KetoClub's backend instead (D12).
-  flutter_secure_storage: ^11.1.1
   # usePathUrlStrategy() for clean web deep links (issue #226); main.dart
   # only, and only on web.
   flutter_web_plugins:

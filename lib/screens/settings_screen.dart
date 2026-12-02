@@ -50,16 +50,6 @@ const Key carnivoreOnlySwitchKey = Key('settingsCarnivoreOnlySwitch');
 /// body text, which is not built while the disclosure is closed.
 const Key consentDisclosureKey = Key('settingsConsentDisclosure');
 
-/// The Gemini API key field (architecture.md D17), shown on iOS and
-/// Android only.
-const Key apiKeyFieldKey = Key('settingsApiKeyField');
-
-/// The "Save key" button beside [apiKeyFieldKey].
-const Key apiKeySaveKey = Key('settingsApiKeySave');
-
-/// The "Remove key" button, shown only while a key is saved.
-const Key apiKeyDeleteKey = Key('settingsApiKeyDelete');
-
 /// The About section's version row (issue #258), showing the version and
 /// build number once [AppInfo.load] answers.
 const Key aboutVersionKey = Key('settingsAboutVersion');
@@ -81,9 +71,9 @@ final Uri reportProblemUri = Uri.parse(
 /// The Settings screen, top to bottom (issue #255): the UI language, the
 /// appearance, the "Your keto rules" dietary toggles, the net-carb limit,
 /// the default menu filter, "AI & privacy" (the AI-analysis consent
-/// checkbox under its collapsed disclosure, and the user's Gemini API key
-/// on iOS and Android), the recent-menus cache and its clearing
-/// (architecture.md §6.6, §11, §12, §13, D17), and last an "About" group
+/// checkbox under its collapsed disclosure), the recent-menus cache and
+/// its clearing (architecture.md §6.6, §11, §12, §13), and last an
+/// "About" group
 /// (issue #258): the app version, the open-source licences, the privacy
 /// text and where to report a problem.
 ///
@@ -103,9 +93,9 @@ class SettingsScreen extends StatefulWidget {
   /// Creates the Settings screen. [appInfo] supplies the About section's
   /// version, read once after the first frame; [externalLinkOpener] opens
   /// its "Report a problem" link outside the app. [backendConfigured] is
-  /// true when the build has a KetoClub backend, which on a phone changes
-  /// the consent text: dish text goes to the server first and the user's
-  /// own key is only the fallback (issue #330).
+  /// true when the build has a KetoClub backend, which picks the consent
+  /// text: dish text goes to the server, or nothing leaves the device
+  /// (issue #330, D32).
   const new({
     required this.appInfo,
     required this.externalLinkOpener,
@@ -119,9 +109,8 @@ class SettingsScreen extends StatefulWidget {
   /// Opens the issue tracker link outside KetoClub (issue #258).
   final ExternalLinkOpener externalLinkOpener;
 
-  /// Whether this build has a KetoClub backend (issue #330). Only read on
-  /// a phone, where it picks between the direct and via-backend consent
-  /// text and the key section's note (issue #331).
+  /// Whether this build has a KetoClub backend (issue #330), which picks
+  /// the consent text (D32).
   final bool backendConfigured;
 
   @override
@@ -135,20 +124,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   /// controller has no notion of "just cleared", only of being busy.
   bool _cacheCleared = false;
 
-  /// The Gemini API key as the user types it. Never prefilled from the
-  /// controller, which exposes only [SettingsController.hasApiKey], and
-  /// cleared once a save completes, so a typed key does not linger on
-  /// screen after it is stored.
-  final TextEditingController _apiKeyField = TextEditingController();
-
   /// The app version, null until [AppInfo.load] answers or when it cannot.
   AppVersion? _version;
-
-  @override
-  void dispose() {
-    _apiKeyField.dispose();
-    super.dispose();
-  }
 
   @override
   void initState() {
@@ -204,10 +181,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
               _filterSection(context, l10n, controller),
               const SizedBox(height: 20),
               _consentSection(context, l10n, controller),
-              if (controller.supportsApiKey) ...[
-                const SizedBox(height: 12),
-                _apiKeySection(context, l10n, controller),
-              ],
               const SizedBox(height: 20),
               _cacheSection(context, l10n, controller),
               const SizedBox(height: 20),
@@ -262,7 +235,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               collapsedShape: const Border(),
               leading: const Icon(Icons.privacy_tip_outlined),
               title: Text(l10n.settingsAboutPrivacy),
-              children: [_GroupNote(_consentBody(l10n, controller))],
+              children: [_GroupNote(_consentBody(l10n))],
             ),
             ListTile(
               key: aboutReportKey,
@@ -278,16 +251,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  /// The consent text for this build: through KetoClub's server first with
-  /// the user's own key as the fallback on a phone with a backend (issue
-  /// #330), straight to Google on a phone without one (D17), through
-  /// KetoClub's server on web (D12).
-  String _consentBody(AppLocalizations l10n, SettingsController controller) {
-    if (!controller.supportsApiKey) return l10n.settingsConsentBody;
-    return widget.backendConfigured
-        ? l10n.settingsConsentBodyDirectViaBackend
-        : l10n.settingsConsentBodyDirect;
-  }
+  /// The consent text for this build: dish text goes to KetoClub's server,
+  /// which analyses it itself, when the build has one; otherwise nothing
+  /// leaves the device and the rules run on it (issue #330, D32).
+  String _consentBody(AppLocalizations l10n) => widget.backendConfigured
+      ? l10n.settingsConsentBody
+      : l10n.settingsConsentBodyOnDevice;
 
   /// Opens [reportProblemUri] outside the app; says so when the platform
   /// had no handler for it.
@@ -308,10 +277,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   /// collapsing the explanation never hides the choice. The checkbox
   /// starts ticked on a fresh install — AI analysis is on by default
   /// (D16). Unticking it here sets consent to false and stops any dish
-  /// text from leaving the device. Where dish text goes depends on the
-  /// build: straight to Google with the user's key on iOS and Android
-  /// (D17), through KetoClub's server on web (D12) — so the disclosure
-  /// follows [SettingsController.supportsApiKey].
+  /// text from leaving the device. The disclosure follows whether the
+  /// build has a KetoClub backend (D32): see [_consentBody].
   Widget _consentSection(
     BuildContext context,
     AppLocalizations l10n,
@@ -334,7 +301,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 l10n.settingsConsentTitle,
                 style: Theme.of(context).textTheme.titleSmall,
               ),
-              children: [_GroupNote(_consentBody(l10n, controller))],
+              children: [_GroupNote(_consentBody(l10n))],
             ),
             CheckboxListTile(
               controlAffinity: ListTileControlAffinity.leading,
@@ -349,89 +316,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
       ],
     );
-  }
-
-  /// The Gemini API key field, its save and remove actions and the
-  /// saved/not-saved status line (architecture.md D17, §11): the second
-  /// half of the "AI & privacy" section, under [_consentSection] (issue
-  /// #255). Built only when [SettingsController.supportsApiKey] is true.
-  ///
-  /// The field is [TextField.obscureText] and never prefilled — see
-  /// [_apiKeyField].
-  Widget _apiKeySection(
-    BuildContext context,
-    AppLocalizations l10n,
-    SettingsController controller,
-  ) {
-    final busy = controller.isBusy;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _SectionLabel(l10n.settingsKeySection),
-        _SettingsGroup(
-          children: [
-            // Through the server first with the key as the fallback when
-            // the build has a backend (D25, issue #331).
-            _GroupNote(
-              widget.backendConfigured
-                  ? l10n.settingsKeyBodyViaBackend
-                  : l10n.settingsKeyBody,
-            ),
-            Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(16, 6, 16, 4),
-              child: TextField(
-                key: apiKeyFieldKey,
-                controller: _apiKeyField,
-                obscureText: true,
-                autocorrect: false,
-                enableSuggestions: false,
-                enabled: !busy,
-                decoration: InputDecoration(hintText: l10n.settingsKeyHint),
-              ),
-            ),
-            _GroupNote(
-              controller.hasApiKey
-                  ? l10n.settingsKeyPresent
-                  : l10n.settingsKeyAbsent,
-            ),
-            Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(16, 6, 16, 10),
-              child: Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  FilledButton(
-                    key: apiKeySaveKey,
-                    onPressed: busy
-                        ? null
-                        : () => unawaited(_saveApiKey(controller)),
-                    child: Text(l10n.settingsKeySave),
-                  ),
-                  if (controller.hasApiKey)
-                    OutlinedButton(
-                      key: apiKeyDeleteKey,
-                      onPressed: busy
-                          ? null
-                          : () => unawaited(controller.deleteApiKey()),
-                      child: Text(l10n.settingsKeyDelete),
-                    ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  /// Saves the field's text through [controller], then clears the field —
-  /// whether or not the text was blank, since a blank entry is already a
-  /// no-op in [SettingsController.saveApiKey] and there is nothing worth
-  /// leaving on screen either way.
-  Future<void> _saveApiKey(SettingsController controller) async {
-    await controller.saveApiKey(_apiKeyField.text);
-    if (!mounted) return;
-    _apiKeyField.clear();
   }
 
   /// The three-way UI language choice: system, English, or Hebrew

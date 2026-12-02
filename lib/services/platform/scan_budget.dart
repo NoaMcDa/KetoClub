@@ -5,9 +5,11 @@ import 'package:ketoclub/services/platform/image_downscaler.dart';
 /// carry inline (issue #298).
 ///
 /// The same 900 KiB as `inlineImageByteTarget`, but for the whole scan
-/// rather than one page: Gemini answers 503 once the request body passes
-/// about 1.5 MB on the wire, and that limit is per request, so three
-/// pages each just under the per-page target still fail together.
+/// rather than one page: the hosted model the scan path used before D32
+/// answered 503 once the request body passed about 1.5 MB on the wire,
+/// and that limit was per request, so three pages each just under the
+/// per-page target still failed together. Kept until the server's own
+/// reader (#506, #507) sets its limit.
 const int scanInlineByteBudget = 900 * 1024;
 
 /// The smallest per-page target [ScanBudget] asks the downscaler for,

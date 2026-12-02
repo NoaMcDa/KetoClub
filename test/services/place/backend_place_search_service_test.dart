@@ -5,10 +5,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:ketoclub/models/place.dart';
-import 'package:ketoclub/services/llm/backend_chat_client.dart';
 import 'package:ketoclub/services/place/backend_place_search_service.dart';
 import 'package:ketoclub/services/place/fallback_place_search_service.dart';
 import 'package:ketoclub/services/place/place_search_service.dart';
+import 'package:ketoclub/services/storage/install_id_store.dart';
 
 import '../../fakes/fake_install_id_store.dart';
 import '../../fakes/fake_place_search_service.dart';
@@ -81,10 +81,7 @@ void main() {
         'query': 'הרצל 10',
         'language': 'he',
       });
-      expect(
-        request.headers[BackendChatClient.installIdHeader],
-        await store.id(),
-      );
+      expect(request.headers[installIdHeader], await store.id());
       expect(request.headers['Content-Type'], startsWith('application/json'));
       final names = request.headers.keys.map((k) => k.toLowerCase());
       expect(names, isNot(contains('authorization')));

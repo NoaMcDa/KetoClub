@@ -45,9 +45,13 @@ const String _dietaryConstraintsPreamble =
     'violates one is not orderAsIs even if it otherwise would be — mark '
     'it modifiable or nonKeto, whichever fits:';
 
-/// Builds the system prompt, user prompt, and strict JSON schema
-/// `LlmMenuClassifier` sends to the model through `LlmChatClient`
-/// (architecture.md §9.1, §9.2, §9.3).
+/// Builds the system prompt, user prompt, and strict JSON schema a
+/// language model was sent (architecture.md §9.1, §9.2, §9.3).
+///
+/// No app path sends them any more (D32): they are kept, with
+/// `MenuResponseParser`, because the golden corpus (`tool/golden`) exports
+/// them for the backend's Python port. Deleting them is a follow-up that
+/// regenerates the goldens on both sides.
 ///
 /// Static and pure: no field, no constructor, nothing to fake.
 abstract final class MenuAnalysisPrompt {
@@ -194,8 +198,9 @@ abstract final class MenuAnalysisPrompt {
   /// `hidden_carbs` is an array (empty when none) of strict objects with
   /// three required properties: `source`, `certainty` (an enum), and
   /// `waiter_question`. The nested object also carries
-  /// `additionalProperties: false`. `to_gemini_schema` already recurses
-  /// into `properties`/`items`, so no backend change is needed (D13).
+  /// `additionalProperties: false`. The backend's schema converter already
+  /// recursed into `properties`/`items`, so no backend change was needed
+  /// (D13).
   ///
   /// Deliberately absent: a `description` property.
   /// `m16_structured_output_fix.md` describes a *different* project's

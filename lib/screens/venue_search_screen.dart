@@ -110,7 +110,6 @@ class VenueSearchScreen extends StatefulWidget {
     required this.connectivity,
     required this.locationService,
     required this.settingsStore,
-    this.directToGoogle = false,
     this.backendConfigured = false,
     this.autofocusSearch,
     super.key,
@@ -133,14 +132,9 @@ class VenueSearchScreen extends StatefulWidget {
   /// provided here.
   final SettingsStore settingsStore;
 
-  /// Whether AI analysis sends dish text straight to Google from this
-  /// device (iOS and Android, D17), so the disclosure banner says so
-  /// rather than naming KetoClub's server (web, D12).
-  final bool directToGoogle;
-
-  /// Whether this build has a KetoClub backend (issues #330, #331): on a
-  /// phone the disclosure banner then says dish text goes to the server
-  /// first, with the user's own key only as the fallback.
+  /// Whether this build has a KetoClub backend (issues #330, #331), which
+  /// picks the disclosure banner's text: dish text goes to the server, or
+  /// nothing leaves the device (D32).
   final bool backendConfigured;
 
   /// Whether the search field takes focus as soon as the screen opens
@@ -346,7 +340,6 @@ class _VenueSearchScreenState extends State<VenueSearchScreen> {
         OfflineBanner(connectivity: widget.connectivity),
         ConsentDisclosureBanner(
           settingsStore: widget.settingsStore,
-          directToGoogle: widget.directToGoogle,
           backendConfigured: widget.backendConfigured,
         ),
         _header(context, l10n, controller),

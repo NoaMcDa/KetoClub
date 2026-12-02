@@ -4,11 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/models/failures.dart';
 import 'package:ketoclub/models/menu.dart';
-import 'package:ketoclub/models/menu_question.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/classifier/menu_classifier.dart';
-import 'package:ketoclub/services/classifier/menu_question_answerer.dart';
-import 'package:ketoclub/services/classifier/menu_question_prompt.dart';
 import 'package:ketoclub/services/classifier/menu_response_parser.dart';
 import 'package:ketoclub/services/community/menu_store_client.dart';
 import 'package:ketoclub/services/menu/menu_repository.dart';
@@ -23,25 +20,6 @@ import 'package:ketoclub/utils/dish_kind.dart';
 import 'package:ketoclub/utils/text_normaliser.dart';
 import 'package:ketoclub/utils/venue_route.dart';
 import 'package:ketoclub/utils/verdict_counts.dart';
-
-/// The state of a user-initiated menu question (architecture.md §9.5;
-/// issue #214).
-///
-/// Transitions: idle → loading → answered or failed; dismissed (any
-/// terminal state) → idle via [MenuController.dismissQuestion].
-enum QuestionState {
-  /// No question has been asked, or the last one was dismissed.
-  idle,
-
-  /// A question is in flight; the sheet shows a spinner.
-  loading,
-
-  /// The model answered; the sheet shows the answer text and dish chips.
-  answered,
-
-  /// The model or transport failed; the sheet shows distinct failure copy.
-  failed,
-}
 
 /// Which step of loading a menu [MenuController] is in (issue #65), so the
 /// menu screen can say what it is waiting for rather than show a bare
@@ -117,11 +95,6 @@ final class MenuController extends ChangeNotifier {
   /// the alternative was suppressing a lint on every field. The types are
   /// distinct, so a misordered call does not compile.
   ///
-  /// The optional [MenuQuestionAnswerer] defaults to null: callers that never
-  /// use the question feature — tests and the scan path — need not construct
-  /// one. When null, [isQuestionAvailable] returns false and [askQuestion]
-  /// is a no-op.
-  ///
   /// The optional [VisitHistoryStore] defaults to [NoVisitHistoryStore],
   /// which remembers nothing; the app passes the device's own (issue #307).
   ///
@@ -139,7 +112,6 @@ final class MenuController extends ChangeNotifier {
     this._settings,
     this._notes,
     this._carbBudget, [
-    this._answerer,
     this._history = const NoVisitHistoryStore(),
     this._menuStore = const NoMenuStoreClient(),
   ]) {
@@ -151,7 +123,6 @@ final class MenuController extends ChangeNotifier {
   final SettingsStore _settings;
   final NotesStore _notes;
   final CarbBudgetController _carbBudget;
-  final MenuQuestionAnswerer? _answerer;
 
   /// The menus opened on this device (issue #307): [open] reads the
   /// venue's entry for [historyName] and [historyCity], and records every
@@ -233,39 +204,6 @@ final class MenuController extends ChangeNotifier {
   int? _pageFilter;
   VenueRef? _openRef;
   Map<String, String> _dishNotes = const <String, String>{};
-
-  // Question state (architecture.md §9.5; issue #214). None of these fields
-  // is ever persisted, logged, or sent to the cache — see D8.
-  QuestionState _questionState = QuestionState.idle;
-  MenuQuestionAnswered? _questionAnswer;
-  MenuQuestionFailureReason? _questionFailure;
-
-  /// Whether a question is currently in flight.
-  bool get isQuestionLoading => _questionState == QuestionState.loading;
-
-  /// The current question state.
-  QuestionState get questionState => _questionState;
-
-  /// The last successful answer, or null when [questionState] is not
-  /// [QuestionState.answered].
-  MenuQuestionAnswered? get questionAnswer => _questionAnswer;
-
-  /// The reason the last question failed, or null when [questionState] is not
-  /// [QuestionState.failed].
-  MenuQuestionFailureReason? get questionFailure => _questionFailure;
-
-  /// Whether the app-bar action that opens the question sheet is available.
-  ///
-  /// True only when an analysis whose engine answers questions
-  /// ([AnalysisEngine.answersQuestions]: the LLM's, never Keton's or the
-  /// rules') succeeded and the question answerer is wired in — mirrors the
-  /// condition under which [askQuestion] can do real work. A Keton result
-  /// is not offered the action because a question is answered by Gemini,
-  /// which never read that menu (issue #531).
-  bool get isQuestionAvailable {
-    final a = _analysis;
-    return _answerer != null && a is MenuAnalysed && a.engine.answersQuestions;
-  }
 
   /// The venue [open] most recently loaded, or null before the first
   /// call — [refresh] has nothing to refetch until then.
@@ -875,8 +813,8 @@ final class MenuController extends ChangeNotifier {
         final options = _optionsFrom(appSettings);
         // An analysis that came with the fetch is this open's answer,
         // whatever engine made it: a server-side rules(reason) is shown at
-        // once with its reason and Retry, never asked of Gemini a second
-        // time (issue #483, D25). Only without one is the cache consulted.
+        // once with its reason and Retry, never classified a second time
+        // (issue #483, D25). Only without one is the cache consulted.
         final reusable =
             _arrivedReusable(fetchedAnalysis, fetchedMenu, options) ??
             _reusableAnalysis(
@@ -1290,74 +1228,6 @@ final class MenuController extends ChangeNotifier {
       return null;
     }
     return analysis;
-  }
-
-  /// Sends [question] to the LLM, grounded in the current [analysis].
-  ///
-  /// Guards: no-ops when [_answerer] is null, when [analysis] is not a
-  /// [MenuAnalysed] whose engine answers questions
-  /// ([AnalysisEngine.answersQuestions]: not a Keton or rules result; a
-  /// question goes to Gemini, so a Keton result sends nothing, issue #531),
-  /// when [question] is blank after
-  /// trimming, or when a question is already in flight. With the
-  /// AI-analysis consent withdrawn since the menu was analysed, nothing is
-  /// sent and the ask fails as [MenuAnalysisFailureReason.consentWithheld]
-  /// (issue #279). The question is
-  /// never persisted, never logged, and never stored in the Hive cache or
-  /// [SettingsStore] (architecture.md D8; issue #214).
-  ///
-  /// Transitions [questionState]: idle/answered/failed → loading → answered
-  /// or failed.
-  Future<void> askQuestion(String question) async {
-    final answerer = _answerer;
-    if (answerer == null) return;
-    final menu = _menu;
-    final analysis = _analysis;
-    if (menu == null || analysis is! MenuAnalysed) return;
-    if (!analysis.engine.answersQuestions) return;
-    if (_questionState == QuestionState.loading) return;
-    final trimmed = question.trim();
-    if (trimmed.isEmpty) return;
-    if (trimmed.length > menuQuestionMaxLength) return;
-
-    _questionState = QuestionState.loading;
-    _questionAnswer = null;
-    _questionFailure = null;
-    notifyListeners();
-
-    // Consent is read at every ask, not taken from when the menu was
-    // analysed: withdrawn in Settings since, nothing is sent (issue #279).
-    final settings = await _settings.read();
-    if (!settings.estimationConsentGiven) {
-      _questionState = QuestionState.failed;
-      _questionFailure = MenuAnalysisFailureReason.consentWithheld;
-      notifyListeners();
-      return;
-    }
-
-    // The question is in the user prompt only, never logged or persisted.
-    final result = await answerer.ask(menu, analysis, trimmed);
-    switch (result) {
-      case MenuQuestionAnswered():
-        _questionState = QuestionState.answered;
-        _questionAnswer = result;
-        _questionFailure = null;
-      case MenuQuestionFailed():
-        _questionState = QuestionState.failed;
-        _questionAnswer = null;
-        _questionFailure = result.reason;
-    }
-    notifyListeners();
-  }
-
-  /// Resets the question sheet to idle, discarding any previous answer or
-  /// failure. A no-op when already idle.
-  void dismissQuestion() {
-    if (_questionState == QuestionState.idle) return;
-    _questionState = QuestionState.idle;
-    _questionAnswer = null;
-    _questionFailure = null;
-    notifyListeners();
   }
 
   /// Changes [filter], persists it as [AppSettings.lastFilter] (issue

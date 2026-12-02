@@ -421,6 +421,42 @@ void main() {
       },
     );
 
+    for (final retired in ['apiKeyMissing', 'apiKeyRejected']) {
+      test('tryFrom reads the retired reason $retired as notConfigured, so '
+          'an entry cached before D32 still opens', () {
+        // Arrange
+        final json = <String, Object?>{
+          ...validJson,
+          'engine': <String, Object?>{'kind': 'rules', 'reason': retired},
+        };
+
+        // Act
+        final result = MenuAnalysed.tryFrom(json);
+
+        // Assert
+        expect(
+          result?.engine,
+          equals(
+            const RulesEngine(reason: MenuAnalysisFailureReason.notConfigured),
+          ),
+        );
+      });
+    }
+
+    test('tryFrom still returns null for a reason it never knew', () {
+      // Arrange
+      final json = <String, Object?>{
+        ...validJson,
+        'engine': <String, Object?>{'kind': 'rules', 'reason': 'sunspots'},
+      };
+
+      // Act
+      final result = MenuAnalysed.tryFrom(json);
+
+      // Assert
+      expect(result, isNull);
+    });
+
     test('tryFrom(x.toJson()) round-trips to an equal MenuAnalysed', () {
       // Arrange
       final analysed = MenuAnalysed.tryFrom(validJson)!;
@@ -1276,12 +1312,6 @@ void main() {
       expect(llm.countsAsAnalysis, isTrue);
       expect(rules.countsAsAnalysis, isFalse);
       expect(keton.countsAsAnalysis, isTrue);
-    });
-
-    test('answersQuestions: only an LLM result is offered questions', () {
-      expect(llm.answersQuestions, isTrue);
-      expect(rules.answersQuestions, isFalse);
-      expect(keton.answersQuestions, isFalse);
     });
 
     test('estimatesNetCarbs: only an LLM result carries estimates', () {

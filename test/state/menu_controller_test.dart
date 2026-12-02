@@ -1,23 +1,16 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/models/failures.dart';
 import 'package:ketoclub/models/menu.dart';
-import 'package:ketoclub/models/menu_question.dart';
-import 'package:ketoclub/models/scanned_menu.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/classifier/classifier_router.dart';
 import 'package:ketoclub/services/classifier/heuristic_menu_classifier.dart';
 import 'package:ketoclub/services/classifier/menu_classifier.dart';
-import 'package:ketoclub/services/classifier/menu_question_answerer.dart';
-import 'package:ketoclub/services/classifier/menu_question_prompt.dart';
 import 'package:ketoclub/services/classifier/menu_response_parser.dart';
 import 'package:ketoclub/services/classifier/scanned_menu_classifier.dart';
-import 'package:ketoclub/services/classifier/vision_menu_classifier.dart';
-import 'package:ketoclub/services/llm/llm_chat_client.dart';
 import 'package:ketoclub/services/menu/menu_repository.dart';
 import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
 import 'package:ketoclub/services/storage/menu_cache.dart';
@@ -30,10 +23,8 @@ import 'package:ketoclub/utils/venue_route.dart';
 
 import '../fakes/fake_clock.dart';
 import '../fakes/fake_connectivity.dart';
-import '../fakes/fake_llm_chat_client.dart';
 import '../fakes/fake_menu_cache.dart';
 import '../fakes/fake_menu_classifier.dart';
-import '../fakes/fake_menu_question_answerer.dart';
 import '../fakes/fake_menu_repository.dart';
 import '../fakes/fake_menu_store_client.dart';
 import '../fakes/fake_notes_store.dart';
@@ -174,7 +165,7 @@ void main() {
           _ref,
           const MenuFetchFailed(
             reason: MenuFetchFailureReason.websitePdfUnread,
-            pdfFailure: MenuAnalysisFailureReason.apiKeyMissing,
+            pdfFailure: MenuAnalysisFailureReason.notConfigured,
           ),
         );
 
@@ -188,7 +179,7 @@ void main() {
         );
         expect(
           controller.fetchPdfFailure,
-          MenuAnalysisFailureReason.apiKeyMissing,
+          MenuAnalysisFailureReason.notConfigured,
         );
       },
     );
@@ -1959,6 +1950,26 @@ void main() {
       expect(controller.netCarbLimitGrams, equals(defaultNetCarbLimitGrams));
     });
 
+    test('a language-model analysis cached before D32 still opens as it '
+        'was: reused, not re-classified, its estimates kept (#557)', () async {
+      // Arrange: the model that made it is gone from the app; its stamp,
+      // its net-carb estimates and the menu it describes are still valid.
+      final cached = llmAnalysis(
+        options: ClassificationOptions.fromSettings(const AppSettings())
+            .snapshot,
+      );
+      repository.seedCache(CachedMenu(menu: menu, analysis: cached));
+
+      // Act
+      await controller.open(_ref);
+
+      // Assert
+      expect(classifier.calls, isEmpty);
+      expect(controller.analysis, equals(cached));
+      expect(controller.engine, const LlmEngine(model: 'served-model'));
+      expect(controller.isBudgetAvailable, isTrue);
+    });
+
     test('an analysis cached before issue #57 is re-analysed once the '
         'user has chosen another limit', () async {
       // Arrange
@@ -2179,25 +2190,7 @@ void main() {
       );
       classifier = FakeMenuClassifier();
       settings = FakeSettingsStore();
-      final client = FakeLlmChatClient()
-        ..fallback = ChatCompleted(
-          content: File('test/fixtures/llm/llm_scanned_valid.json')
-              .readAsStringSync(),
-          model: 'vision-model',
-        );
-      final result = await VisionMenuClassifier(client: client, clock: clock)
-          .classify(
-            ScannedMenu(
-              pages: <ScannedPage>[
-                ScannedPage(
-                  mimeType: ScannedPage.jpeg,
-                  bytes: Uint8List.fromList(<int>[0xff, 0xd8]),
-                ),
-              ],
-            ),
-            options: const ClassificationOptions(estimationConsentGiven: true),
-          );
-      read = result as ScannedMenuRead;
+      read = _scannedRead(clock.now());
       // The Scan tab's hand-off (issue #82).
       await repository.store(read.menu);
       await repository.saveAnalysis(read.menu.venueRef, read.analysis);
@@ -2537,363 +2530,6 @@ void main() {
     });
   });
 
-  group('askQuestion (architecture.md §9.5; issue #214)', () {
-    late FakeMenuRepository repository;
-    late FakeMenuClassifier classifier;
-    late FakeSettingsStore settings;
-    late FakeNotesStore notes;
-    late FakeMenuQuestionAnswerer answerer;
-    late MenuController controller;
-
-    /// Opens a menu via [controller] that yields a [MenuAnalysed] with an
-    /// [LlmEngine], so [controller.isQuestionAvailable] is true.
-    Future<void> openWithLlmAnalysis({List<Dish>? dishes}) async {
-      final menuDishes = dishes ?? [_dish('steak', id: 'steak')];
-      final menu = _menuOf(menuDishes);
-      repository.stub(_ref, MenuFetched(menu: menu));
-      classifier
-        ..respondWith(
-          MenuAnalysed(
-            dishes: [
-              for (final d in menuDishes) _verdictFor(d, DishVerdict.orderAsIs),
-            ],
-            unclassified: const <String>[],
-            engine: const LlmEngine(model: 'test-model'),
-            analysedAt: DateTime.utc(2026),
-          ),
-        )
-        ..derivedEngine = const LlmEngine(model: 'test-model');
-      await controller.open(_ref);
-    }
-
-    setUp(() {
-      repository = FakeMenuRepository();
-      classifier = FakeMenuClassifier();
-      settings = FakeSettingsStore();
-      notes = FakeNotesStore();
-      answerer = FakeMenuQuestionAnswerer();
-      controller = MenuController(
-        repository,
-        classifier,
-        settings,
-        notes,
-        CarbBudgetController(),
-        answerer,
-      );
-    });
-
-    test('isQuestionAvailable is false before any open', () {
-      expect(controller.isQuestionAvailable, isFalse);
-    });
-
-    test('isQuestionAvailable is true after an LLM analysis', () async {
-      await openWithLlmAnalysis();
-
-      expect(controller.isQuestionAvailable, isTrue);
-    });
-
-    test(
-      'isQuestionAvailable is false when analysis used RulesEngine',
-      () async {
-        repository.stub(_ref, MenuFetched(menu: _menuOf([_dish('Steak')])));
-        classifier.derivedEngine = const RulesEngine(
-          reason: MenuAnalysisFailureReason.notConfigured,
-        );
-        await controller.open(_ref);
-
-        expect(controller.isQuestionAvailable, isFalse);
-      },
-    );
-
-    test('isQuestionAvailable is false when analysis failed', () async {
-      repository.stub(_ref, MenuFetched(menu: _menuOf([_dish('Steak')])));
-      classifier.respondWith(
-        const MenuAnalysisFailed(reason: MenuAnalysisFailureReason.timeout),
-      );
-      await controller.open(_ref);
-
-      expect(controller.isQuestionAvailable, isFalse);
-    });
-
-    test('isQuestionAvailable is false when no answerer is wired', () async {
-      // A controller with no answerer (the optional 6th argument omitted).
-      final bare = MenuController(
-        repository,
-        classifier,
-        settings,
-        notes,
-        CarbBudgetController(),
-      );
-      repository.stub(_ref, MenuFetched(menu: _menuOf([_dish('Steak')])));
-      classifier.respondWith(
-        MenuAnalysed(
-          dishes: [_verdictFor(_dish('Steak'), DishVerdict.orderAsIs)],
-          unclassified: const <String>[],
-          engine: const LlmEngine(model: 'test-model'),
-          analysedAt: DateTime.utc(2026),
-        ),
-      );
-      await bare.open(_ref);
-
-      expect(bare.isQuestionAvailable, isFalse);
-    });
-
-    test('questionState starts at idle', () {
-      expect(controller.questionState, QuestionState.idle);
-    });
-
-    test(
-      'askQuestion transitions loading → answered on a successful reply',
-      () async {
-        await openWithLlmAnalysis();
-        answerer.enqueueAnswer('The steak is keto-friendly.');
-
-        final states = <QuestionState>[];
-        controller.addListener(() => states.add(controller.questionState));
-
-        await controller.askQuestion('Which dish should I order?');
-
-        expect(states, [QuestionState.loading, QuestionState.answered]);
-        expect(controller.questionState, QuestionState.answered);
-      },
-    );
-
-    test('askQuestion with the consent withdrawn since the analysis sends '
-        'nothing and fails as consentWithheld (issue #279)', () async {
-      // Arrange
-      await openWithLlmAnalysis();
-      answerer.enqueueAnswer('Never sent.');
-      await settings.write(
-        (await settings.read()).copyWith(estimationConsentGiven: false),
-      );
-
-      // Act
-      await controller.askQuestion('Which dish should I order?');
-
-      // Assert
-      expect(answerer.calls, isEmpty);
-      expect(controller.questionState, QuestionState.failed);
-      expect(
-        controller.questionFailure,
-        MenuAnalysisFailureReason.consentWithheld,
-      );
-    });
-
-    test('askQuestion sets questionAnswer on success', () async {
-      await openWithLlmAnalysis();
-      answerer.enqueueAnswer('Steak is great.', dishIds: ['steak']);
-
-      await controller.askQuestion('Best keto dish?');
-
-      expect(controller.questionAnswer, isNotNull);
-      expect(controller.questionAnswer!.answer, 'Steak is great.');
-      expect(controller.questionAnswer!.referencedDishIds, ['steak']);
-    });
-
-    test(
-      'askQuestion transitions loading → failed on a failure reply',
-      () async {
-        await openWithLlmAnalysis();
-        answerer.enqueue(
-          const MenuQuestionFailed(reason: MenuQuestionFailureReason.offline),
-        );
-
-        final states = <QuestionState>[];
-        controller.addListener(() => states.add(controller.questionState));
-
-        await controller.askQuestion('Is there a dairy-free option?');
-
-        expect(states, [QuestionState.loading, QuestionState.failed]);
-        expect(controller.questionState, QuestionState.failed);
-        expect(controller.questionFailure, MenuQuestionFailureReason.offline);
-      },
-    );
-
-    test('askQuestion clears questionAnswer on failure', () async {
-      // First ask succeeds.
-      await openWithLlmAnalysis();
-      answerer.enqueueAnswer('Steak is fine.');
-      await controller.askQuestion('First question?');
-      expect(controller.questionAnswer, isNotNull);
-
-      // Second ask fails.
-      answerer.enqueue(
-        const MenuQuestionFailed(reason: MenuQuestionFailureReason.timeout),
-      );
-      await controller.askQuestion('Second question?');
-
-      expect(controller.questionAnswer, isNull);
-      expect(controller.questionState, QuestionState.failed);
-    });
-
-    test('dismissQuestion resets to idle from answered', () async {
-      await openWithLlmAnalysis();
-      answerer.enqueueAnswer('Good choice.');
-      await controller.askQuestion('Is this keto?');
-      expect(controller.questionState, QuestionState.answered);
-
-      controller.dismissQuestion();
-
-      expect(controller.questionState, QuestionState.idle);
-      expect(controller.questionAnswer, isNull);
-    });
-
-    test('dismissQuestion resets to idle from failed', () async {
-      await openWithLlmAnalysis();
-      answerer.enqueue(
-        const MenuQuestionFailed(reason: MenuQuestionFailureReason.badResponse),
-      );
-      await controller.askQuestion('Can I eat this?');
-      expect(controller.questionState, QuestionState.failed);
-
-      controller.dismissQuestion();
-
-      expect(controller.questionState, QuestionState.idle);
-      expect(controller.questionFailure, isNull);
-    });
-
-    test('dismissQuestion when already idle is a no-op (no notification)', () {
-      var notifyCount = 0;
-      controller
-        ..addListener(() => notifyCount++)
-        ..dismissQuestion();
-
-      expect(notifyCount, 0);
-      expect(controller.questionState, QuestionState.idle);
-    });
-
-    test('askQuestion is a no-op when no menu is open', () async {
-      // No controller.open() call, so _menu is null.
-      await controller.askQuestion('What can I eat?');
-
-      expect(answerer.calls, isEmpty);
-      expect(controller.questionState, QuestionState.idle);
-    });
-
-    test(
-      'askQuestion is a no-op when analysis is not a MenuAnalysed',
-      () async {
-        repository.stub(_ref, MenuFetched(menu: _menuOf([_dish('Steak')])));
-        classifier.respondWith(
-          const MenuAnalysisFailed(reason: MenuAnalysisFailureReason.timeout),
-        );
-        await controller.open(_ref);
-
-        await controller.askQuestion('What can I eat?');
-
-        expect(answerer.calls, isEmpty);
-        expect(controller.questionState, QuestionState.idle);
-      },
-    );
-
-    test(
-      'askQuestion is a no-op when analysis engine is RulesEngine',
-      () async {
-        repository.stub(_ref, MenuFetched(menu: _menuOf([_dish('Steak')])));
-        classifier.derivedEngine = const RulesEngine(
-          reason: MenuAnalysisFailureReason.notConfigured,
-        );
-        await controller.open(_ref);
-
-        await controller.askQuestion('What can I eat?');
-
-        expect(answerer.calls, isEmpty);
-      },
-    );
-
-    test('askQuestion is a no-op when question is blank', () async {
-      await openWithLlmAnalysis();
-
-      await controller.askQuestion('   ');
-
-      expect(answerer.calls, isEmpty);
-      expect(controller.questionState, QuestionState.idle);
-    });
-
-    test(
-      'askQuestion is a no-op when question exceeds menuQuestionMaxLength',
-      () async {
-        await openWithLlmAnalysis();
-
-        await controller.askQuestion('x' * (menuQuestionMaxLength + 1));
-
-        expect(answerer.calls, isEmpty);
-        expect(controller.questionState, QuestionState.idle);
-      },
-    );
-
-    test(
-      'askQuestion accepts a question exactly at menuQuestionMaxLength',
-      () async {
-        await openWithLlmAnalysis();
-        answerer.enqueueAnswer('Within limit.');
-
-        await controller.askQuestion('a' * menuQuestionMaxLength);
-
-        expect(answerer.calls, hasLength(1));
-      },
-    );
-
-    test(
-      'askQuestion is a no-op when a question is already in flight',
-      () async {
-        await openWithLlmAnalysis();
-        // Do not enqueue a result so the first ask blocks.
-        // The fake returns synchronously, so we test the guard directly.
-        final gate = Completer<void>();
-        // Use a slow answerer.
-        late final MenuQuestionAnswerer slowAnswerer;
-        slowAnswerer = _SlowQuestionAnswerer(gate.future);
-        final ctrlr = MenuController(
-          repository,
-          classifier,
-          settings,
-          notes,
-          CarbBudgetController(),
-          slowAnswerer,
-        );
-        await ctrlr.open(_ref);
-
-        // Start a question (not yet answered).
-        final first = ctrlr.askQuestion('First?');
-        await pumpEventQueue();
-        expect(ctrlr.questionState, QuestionState.loading);
-
-        // A second ask while loading is a no-op.
-        await ctrlr.askQuestion('Second?');
-
-        // Let the first question complete.
-        gate.complete();
-        await first;
-
-        // Only one real ask happened.
-        expect(ctrlr.questionState, QuestionState.failed);
-      },
-    );
-
-    group('D8 — question never persisted or logged (architecture.md D8)', () {
-      test('askQuestion does not write to SettingsStore', () async {
-        await openWithLlmAnalysis();
-        answerer.enqueueAnswer('Steak is fine.');
-        final settingsBefore = await settings.read();
-
-        await controller.askQuestion('Is steak keto?');
-
-        expect(await settings.read(), equals(settingsBefore));
-      });
-
-      test('askQuestion does not write to the notes store', () async {
-        await openWithLlmAnalysis();
-        answerer.enqueueAnswer('Steak is fine.');
-
-        await controller.askQuestion('Is steak keto?');
-
-        // FakeNotesStore records writes; the question must not trigger one.
-        expect(notes.writeCalls, isEmpty);
-      });
-    });
-  });
-
   // ── Scanned pages (issue #300) ───────────────────────────────────────────
 
   group('MenuController scanned pages (issue #300)', () {
@@ -3157,7 +2793,6 @@ void main() {
       settings,
       FakeNotesStore(),
       CarbBudgetController(),
-      null,
       history,
       store,
     );
@@ -3874,24 +3509,7 @@ void main() {
         cache: FakeMenuCache(),
         clock: scanClock,
       );
-      final client = FakeLlmChatClient()
-        ..fallback = ChatCompleted(
-          content: File('test/fixtures/llm/llm_scanned_valid.json')
-              .readAsStringSync(),
-          model: 'vision-model',
-        );
-      final read =
-          await VisionMenuClassifier(client: client, clock: scanClock).classify(
-            ScannedMenu(
-              pages: <ScannedPage>[
-                ScannedPage(
-                  mimeType: ScannedPage.jpeg,
-                  bytes: Uint8List.fromList(<int>[0xff, 0xd8]),
-                ),
-              ],
-            ),
-            options: const ClassificationOptions(estimationConsentGiven: true),
-          ) as ScannedMenuRead;
+      final read = _scannedRead(scanClock.now());
       await scanRepository.store(read.menu);
       await scanRepository.saveAnalysis(read.menu.venueRef, read.analysis);
       final scanHistory = FakeVisitHistoryStore(scanClock);
@@ -3901,7 +3519,6 @@ void main() {
         settings,
         FakeNotesStore(),
         CarbBudgetController(),
-        null,
         scanHistory,
         store,
       );
@@ -3924,7 +3541,7 @@ void main() {
   });
 
   // Issue #518: a Keton result (ModelEngine) counts as an analysis, like an
-  // LLM one, but is offered neither questions nor the carb budget.
+  // LLM one, but is not offered the carb budget.
   group('MenuController and a Keton analysis (issue #518)', () {
     const keton = ModelEngine(model: 'keton', version: '0.4');
     final steak = _dish('Steak');
@@ -3935,7 +3552,6 @@ void main() {
     late FakeSettingsStore settings;
     late FakeVisitHistoryStore history;
     late FakeMenuStoreClient store;
-    late FakeMenuQuestionAnswerer answerer;
 
     /// A controller over this group's fakes, with every optional
     /// collaborator wired, as the app builds one per venue route.
@@ -3945,7 +3561,6 @@ void main() {
       settings,
       FakeNotesStore(),
       CarbBudgetController(),
-      answerer,
       history,
       store,
     );
@@ -3978,7 +3593,6 @@ void main() {
       settings = FakeSettingsStore();
       history = FakeVisitHistoryStore(FakeClock(DateTime.utc(2026, 3)));
       store = FakeMenuStoreClient();
-      answerer = FakeMenuQuestionAnswerer();
     });
 
     group('reuse from the cache', () {
@@ -4150,39 +3764,7 @@ void main() {
       });
     });
 
-    group('questions and the carb budget', () {
-      test('isQuestionAvailable is false for a Keton analysis, with an '
-          'answerer wired', () async {
-        // Arrange
-        classifier.derivedEngine = keton;
-        final controller = newController();
-
-        // Act
-        await controller.open(_ref);
-
-        // Assert
-        expect(controller.analysis, isA<MenuAnalysed>());
-        expect(controller.isQuestionAvailable, isFalse);
-      });
-
-      test('askQuestion does nothing for a Keton analysis', () async {
-        // Arrange
-        classifier.derivedEngine = keton;
-        final controller = newController();
-        await controller.open(_ref);
-        answerer.enqueueAnswer('Never sent.');
-        var notified = 0;
-        controller.addListener(() => notified++);
-
-        // Act
-        await controller.askQuestion('Is the steak keto?');
-
-        // Assert
-        expect(answerer.calls, isEmpty);
-        expect(controller.questionState, QuestionState.idle);
-        expect(notified, 0);
-      });
-
+    group('the carb budget', () {
       test('isBudgetAvailable is false for a Keton analysis', () async {
         // Arrange
         classifier.derivedEngine = keton;
@@ -4239,7 +3821,6 @@ void main() {
         settings,
         FakeNotesStore(),
         budget,
-        answerer,
         history,
         store,
       );
@@ -4260,25 +3841,21 @@ void main() {
   });
 }
 
-/// A [MenuQuestionAnswerer] that blocks until a gate completes, then returns
-/// [MenuQuestionFailed] with [MenuQuestionFailureReason.badResponse].
-///
-/// Used to hold a question in flight so the "no concurrent questions" guard
-/// can be exercised.
-final class _SlowQuestionAnswerer implements MenuQuestionAnswerer {
-  /// Creates a slow answerer that waits for the given gate before responding.
-  const new(this._gate);
-  final Future<void> _gate;
-
-  @override
-  Future<MenuQuestionResult> ask(
-    Menu menu,
-    MenuAnalysed analysis,
-    String question,
-  ) async {
-    await _gate;
-    return const MenuQuestionFailed(
-      reason: MenuQuestionFailureReason.badResponse,
-    );
-  }
+/// A scan read from the recorded reply in
+/// `test/fixtures/llm/llm_scanned_valid.json` at [readAt], as a reader of
+/// pages produced one before D32: the kept response parser over the reply,
+/// stamped with the options a consenting user had. The Scan tab's hand-off
+/// stores it as is.
+ScannedMenuRead _scannedRead(DateTime readAt) {
+  const options = ClassificationOptions(estimationConsentGiven: true);
+  final parsed = MenuResponseParser.parseScanned(
+    File('test/fixtures/llm/llm_scanned_valid.json').readAsStringSync(),
+    analysedAt: readAt,
+    engine: const LlmEngine(model: 'vision-model'),
+    pageCount: 1,
+  ) as ScannedMenuRead;
+  return ScannedMenuRead(
+    menu: parsed.menu,
+    analysis: parsed.analysis.copyWithOptions(options.snapshot),
+  );
 }

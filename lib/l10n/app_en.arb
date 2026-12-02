@@ -66,23 +66,13 @@
 
   "settingsAiPrivacy": "AI & privacy",
   "settingsConsentTitle": "What leaves this device",
-  "settingsConsentBody": "AI analysis is on by default: when you open or paste a menu, dish names, descriptions and option labels are sent to KetoClub's server, which analyses them itself or, depending on how it is set up, forwards them to Google's Gemini API. Scanned pages are read, and questions you type about a menu are answered, by Google's Gemini API. Nothing about you or your history is sent otherwise. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. The menu, its analysis, the venue name and city are also stored on KetoClub's server, with nothing that identifies you, so others can find them. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier. Untick this to keep every menu on this device.",
-  "consentDisclosureBody": "AI analysis is on by default: when you open or paste a menu, dish names, descriptions and option labels are sent to KetoClub's server, which analyses them itself or, depending on how it is set up, forwards them to Google's Gemini API. Scanned pages are read, and questions you type about a menu are answered, by Google's Gemini API. Nothing about you or your history is sent otherwise. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. The menu, its analysis, the venue name and city are also stored on KetoClub's server, with nothing that identifies you, so others can find them. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier. Tap Turn off to keep every menu on this device.",
+  "settingsConsentBody": "AI analysis is on by default: when you open or paste a menu, dish names, descriptions and option labels are sent to KetoClub's server, which analyses them itself. Pages you scan are sent there too. Nothing about you or your history is sent otherwise. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. The menu, its analysis, the venue name and city are also stored on KetoClub's server, with nothing that identifies you, so others can find them. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier. Untick this to keep every menu on this device.",
+  "settingsConsentBodyOnDevice": "This build is not connected to KetoClub's server, so every menu is analysed on this device by KetoClub's own rules and no dish text leaves it. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. Untick this to turn AI analysis off.",
+  "consentDisclosureBody": "AI analysis is on by default: when you open or paste a menu, dish names, descriptions and option labels are sent to KetoClub's server, which analyses them itself. Pages you scan are sent there too. Nothing about you or your history is sent otherwise. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. The menu, its analysis, the venue name and city are also stored on KetoClub's server, with nothing that identifies you, so others can find them. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier. Tap Turn off to keep every menu on this device.",
+  "consentDisclosureBodyOnDevice": "This build is not connected to KetoClub's server, so every menu is analysed on this device by KetoClub's own rules and no dish text leaves it. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. Tap Turn off to turn AI analysis off.",
   "settingsConsentAccept": "Allow AI analysis",
   "consentDisclosureOk": "OK",
   "consentDisclosureTurnOff": "Turn off",
-  "settingsConsentBodyDirect": "AI analysis is on by default: when you open or paste a menu, dish names, descriptions and option labels — and any questions you type about a menu — are sent straight from this device to Google's Gemini API, using your own API key. Nothing about you or your history is sent otherwise. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. The menu, its analysis, the venue name and city are also stored on KetoClub's server, with nothing that identifies you, so others can find them. Untick this to keep every menu on this device.",
-  "consentDisclosureBodyDirect": "AI analysis is on by default: when you open or paste a menu, dish names, descriptions and option labels — and any questions you type about a menu — are sent straight from this device to Google's Gemini API, using your own API key. Nothing about you or your history is sent otherwise. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. The menu, its analysis, the venue name and city are also stored on KetoClub's server, with nothing that identifies you, so others can find them. Tap Turn off to keep every menu on this device.",
-  "settingsConsentBodyDirectViaBackend": "AI analysis is on by default: when you open or paste a menu, dish names, descriptions and option labels are sent to KetoClub's server, which analyses them itself or, depending on how it is set up, forwards them to Google's Gemini API. Scanned pages are read, and questions you type about a menu are answered, by Google's Gemini API. Your own API key is used only if the server cannot be reached. Nothing about you or your history is sent otherwise. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. The menu, its analysis, the venue name and city are also stored on KetoClub's server, with nothing that identifies you, so others can find them. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier. Untick this to keep every menu on this device.",
-  "consentDisclosureBodyDirectViaBackend": "AI analysis is on by default: when you open or paste a menu, dish names, descriptions and option labels are sent to KetoClub's server, which analyses them itself or, depending on how it is set up, forwards them to Google's Gemini API. Scanned pages are read, and questions you type about a menu are answered, by Google's Gemini API. Your own API key is used only if the server cannot be reached. Nothing about you or your history is sent otherwise. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. The menu, its analysis, the venue name and city are also stored on KetoClub's server, with nothing that identifies you, so others can find them. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier. Tap Turn off to keep every menu on this device.",
-  "settingsKeySection": "Gemini API key",
-  "settingsKeyBody": "On this phone, AI analysis calls Google's Gemini API directly with your own key. You can create one for free in Google AI Studio. It is kept in this device's secure storage and sent only to Google.",
-  "settingsKeyBodyViaBackend": "On this phone, AI analysis goes to KetoClub's server first. Your own key is used only if the server cannot be reached: then this device calls Google's Gemini API directly with it. You can create one for free in Google AI Studio. It is kept in this device's secure storage and sent only to Google.",
-  "settingsKeyHint": "Paste your Gemini API key",
-  "settingsKeySave": "Save key",
-  "settingsKeyPresent": "A key is saved on this device.",
-  "settingsKeyAbsent": "No key saved. KetoClub will use on-device rules.",
-  "settingsKeyDelete": "Remove key",
   "settingsLanguage": "Language",
   "settingsLanguageSystem": "Match my device",
   "settingsLanguageEnglish": "English",
@@ -174,8 +164,6 @@
   "analysisNoDishesFound": "The AI could not identify any dishes on this menu.",
   "analysisBackendUnreachable": "KetoClub's server could not be reached. Showing rule-based results.",
   "analysisConsentWithheld": "Allow AI analysis in Settings to analyse this menu. Showing rule-based results.",
-  "analysisApiKeyMissing": "Add your Gemini API key in Settings to analyse this menu. Showing rule-based results.",
-  "analysisApiKeyRejected": "Gemini rejected your API key. Check it in Settings. Showing rule-based results.",
 
   "pillSemanticLabel": "Verdict: {verdict}",
   "@pillSemanticLabel": {
@@ -438,8 +426,8 @@
   },
   "legendToggle": "What do the colours mean?",
   "legendHide": "Hide the legend",
-  "legendNote": "The same rules KetoClub sends to the AI model.",
-  "legendEngines": "Rules: KetoClub's own keyword checks on the dish text, with no carb estimate. AI: Gemini reads the whole menu and estimates net carbs.",
+  "legendNote": "How KetoClub's rules define each verdict.",
+  "legendEngines": "Rules: KetoClub's own keyword checks on the dish text, with no carb estimate. AI: an earlier analysis by a language model, which read the whole menu and estimated net carbs.",
   "legendKetonOrderAsIs": "Nothing in the dish text points to carbs: order it as printed.",
   "@legendKetonOrderAsIs": {
     "description": "Legend definition of the order-as-is verdict for a menu KetoClub's own classifier (Keton) analysed (issue #528). Draft wording, to confirm with the owner."
@@ -584,13 +572,7 @@
     "placeholders": { "mb": { "type": "int" } }
   },
   "scanScreenAnalysePages": "Analyse pages",
-  "scanScreenDisclosureWeb": "The pages are sent to KetoClub's server, which forwards them to Google's Gemini API to be read. The transcribed menu, its analysis, and the name and city you give it are also stored on KetoClub's server, anonymously.",
-  "scanScreenDisclosureDirect": "The pages are sent straight from this device to Google's Gemini API, using your own API key. The transcribed menu, its analysis, and the name and city you give it are also stored on KetoClub's server, anonymously.",
-  "scanScreenDisclosureDirectViaBackend": "The pages are sent from this device to KetoClub's server, which forwards them to Google's Gemini API to be read. Your own API key is used only if the server cannot be reached. The transcribed menu, its analysis, and the name and city you give it are also stored on KetoClub's server, anonymously.",
   "scanScreenSettingsLink": "Settings",
-  "scanScreenFailureNotConfigured": "Scanning is not available on this build.",
-  "scanScreenFailureNeedsServer": "Scanning needs KetoClub's server, and this build is not connected to one. Pasting the menu text still works.",
-  "scanScreenFailureServerNotConfigured": "KetoClub's server is not set up to read menu pages yet. Pasting the menu text still works.",
   "scanScreenFailureOffline": "You look offline. Your pages are kept; reconnect and try again.",
   "scanScreenFailureTimeout": "The AI model was too slow. Your pages are kept; try again.",
   "scanScreenFailureRateLimited": "The daily AI limit is used up. Your pages are kept; try again later.",
@@ -598,10 +580,10 @@
   "scanScreenFailureUnavailable": "The AI service is busy right now. Your pages are kept; try again in a minute.",
   "scanScreenFailureNoDishesFound": "No dishes could be read from these pages. Check that the photos are sharp and well lit, or paste the text instead.",
   "scanScreenFailureBackendUnreachable": "KetoClub's server could not be reached. Your pages are kept; try again.",
-  "scanScreenFailureConsentWithheld": "Scanning sends the pages to Google's Gemini API to be read. Allow AI analysis in Settings to scan a menu.",
-  "scanScreenFailureApiKeyMissing": "Add your Gemini API key in Settings to scan a menu.",
+  "scanScreenFailureConsentWithheld": "Scanning sends the pages to KetoClub's server to be read. Allow AI analysis in Settings to scan a menu.",
+  "scanScreenDisclosure": "The pages are sent to KetoClub's server to be read. The transcribed menu, its analysis, and the name and city you give it are also stored on KetoClub's server, anonymously.",
+  "scanScreenPhotosNotAvailable": "Reading photographs and PDFs is not available yet. Paste the menu's text instead, or open its Wolt, 10bis or website link.",
   "scanScreenFailurePagesTooLarge": "Your pages are too large to send together, even after shrinking them. Remove a page and try again.",
-  "scanScreenFailureApiKeyRejected": "Gemini rejected your API key. Check it in Settings, then try again.",
 
   "websiteMenuNotFound": "KetoClub could not find a menu it can read on {site}.",
   "@websiteMenuNotFound": {
@@ -644,8 +626,6 @@
   "websitePdfWhyNoDishesFound": "No dishes could be read from it.",
   "websitePdfWhyBackendUnreachable": "KetoClub's server could not be reached. Try again.",
   "websitePdfWhyConsentWithheld": "Allow AI analysis in Settings to read it.",
-  "websitePdfWhyApiKeyMissing": "Add your Gemini API key in Settings to read it.",
-  "websitePdfWhyApiKeyRejected": "Gemini rejected your API key. Check it in Settings.",
   "fetchFailedBackendRateLimited": "KetoClub's server has had many requests from this device in the last minute. Wait a minute, then try again.",
   "scanPickCameraDenied": "KetoClub is not allowed to use the camera. Allow camera access in your device settings, then try again.",
   "scanPickLibraryDenied": "KetoClub is not allowed to open your photos or files. Allow access in your device settings, then try again.",
@@ -679,22 +659,6 @@
   "drinksGuideCarbsSemanticLabel": "Estimated net carbs, not confirmed: {range}",
   "@drinksGuideCarbsSemanticLabel": {
     "placeholders": { "range": { "type": "String" } }
-  },
-  "actionAskAboutMenu": "Ask about this menu",
-  "menuQuestionSheetTitle": "Ask about this menu",
-  "menuQuestionSheetHint": "e.g. Which dishes are dairy-free?",
-  "menuQuestionSheetAsk": "Ask",
-  "menuQuestionSheetLoading": "Asking…",
-  "menuQuestionSheetAskAnother": "Ask another question",
+  }
 
-  "menuQuestionFailedNotConfigured": "AI is not available on this build, so the question could not be answered.",
-  "menuQuestionFailedOffline": "You look offline. Reconnect and try asking again.",
-  "menuQuestionFailedTimeout": "The AI model was too slow. Try asking again.",
-  "menuQuestionFailedRateLimited": "The daily AI limit is used up. Try again later.",
-  "menuQuestionFailedBadResponse": "The AI gave an unusable answer. Try asking in a different way.",
-  "menuQuestionFailedUnavailable": "The AI service is busy right now. Try asking again in a minute.",
-  "menuQuestionFailedBackendUnreachable": "KetoClub's server could not be reached. Try asking again.",
-  "menuQuestionFailedConsentWithheld": "Allow AI analysis in Settings to ask questions about a menu.",
-  "menuQuestionFailedApiKeyMissing": "Add your Gemini API key in Settings to ask questions about a menu.",
-  "menuQuestionFailedApiKeyRejected": "Gemini rejected your API key. Check it in Settings, then try asking again."
 }

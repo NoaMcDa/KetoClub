@@ -33,10 +33,10 @@ const String backendInstallIdHeader = 'X-KetoClub-Install-Id';
 ///
 /// The client-only reasons are deliberately absent:
 /// [MenuAnalysisFailureReason.backendUnreachable] describes the client
-/// failing to reach the server at all, and `consentWithheld`,
-/// `apiKeyMissing` and `apiKeyRejected` describe this device. A body
-/// claiming one of them is not a body this client trusts, and reads as
-/// [MenuAnalysisFailureReason.badResponse] instead.
+/// failing to reach the server at all, and `consentWithheld` describes
+/// this device. A body claiming one of them is not a body this client
+/// trusts: [backendFailureReasonFrom] reads it as
+/// [MenuAnalysisFailureReason.backendUnreachable].
 const Set<MenuAnalysisFailureReason> _wireReasons = <MenuAnalysisFailureReason>{
   MenuAnalysisFailureReason.notConfigured,
   MenuAnalysisFailureReason.offline,
@@ -122,7 +122,8 @@ Map<String, Object?> backendOptionsJson(ClassificationOptions options) =>
 /// — is [MenuAnalysisFailureReason.backendUnreachable], and exceeding
 /// [timeout] is [MenuAnalysisFailureReason.timeout].
 ///
-/// **The server's own fallback stands.** A Gemini failure on the server
+/// **The server's own fallback stands.** When Keton cannot answer on the
+/// server — no bundle loaded, its bucket empty, the kill switch on — that
 /// is not an error: the server answers 200 with its ported rule engine's
 /// analysis stamped `{"kind": "rules", "reason": …}`, and that analysis is
 /// returned as it came. Only an empty analysis bucket (429 `rateLimited`),
@@ -136,16 +137,14 @@ Map<String, Object?> backendOptionsJson(ClassificationOptions options) =>
 /// anonymous install id as [backendInstallIdHeader] and never an
 /// `Authorization` header. Calling the route *is* the consent
 /// (`backend_plan.md` §3.3), so this class must sit behind a router that
-/// asks for consent first, as `RoutingMenuClassifier` does for its LLM
-/// slot.
+/// asks for consent first, as `RoutingMenuClassifier` does for its
+/// backend slot.
 ///
 /// **Announces no engine** through [ClassificationOptions.onEngineStarted]
-/// (issue #528): which engine answers — the language model, Keton or the
-/// server's rule engine — is known only from the reply's stamp, so the
-/// progress line keeps its neutral "Analysing the menu…" while the server
-/// works rather than claiming the AI. (`BackendScannedMenuClassifier`
-/// still announces [ClassifyingEngine.llm]: a scan is read by Gemini.)
-/// Never throws.
+/// (issue #528): which engine answers — Keton or the server's rule engine
+/// — is known only from the reply's stamp, so the progress line keeps its
+/// neutral "Analysing the menu…" while the server works rather than
+/// claiming the AI. Never throws.
 @immutable
 final class BackendMenuClassifier implements MenuClassifier {
   /// Creates a classifier that posts to [baseUrl]'s `/v1/classify` through

@@ -148,24 +148,15 @@ enum MenuAnalysisFailureReason {
   /// results."
   consentWithheld,
 
-  /// No Gemini API key is saved on this device (iOS and Android only,
-  /// architecture.md D17). Client-only, and something the user can fix
-  /// in Settings. The router falls back to the rules engine; the user
-  /// sees "Add your Gemini API key in Settings to analyse this menu.
-  /// Showing rule-based results."
-  apiKeyMissing,
-
-  /// Gemini refused the API key saved on this device (iOS and Android
-  /// only, architecture.md D17). Something the user can fix in Settings.
-  /// The router falls back to the rules engine; the user sees "Gemini
-  /// rejected your API key. Check it in Settings. Showing rule-based
-  /// results."
-  apiKeyRejected,
-
-  /// The model provider was busy or down: Google answered 500, 502 or
-  /// 503, directly or through KetoClub's server (issue #485). Not a
-  /// defect in the reply, so it is not [badResponse]. The router falls
-  /// back to the rules engine; the user sees "The AI service is busy
-  /// right now. Showing rule-based results. Try again in a minute."
+  /// The analysis service was busy or down: KetoClub's server said so
+  /// (issue #485). Not a defect in the reply, so it is not [badResponse].
+  /// The router falls back to the rules engine; the user sees "The AI
+  /// service is busy right now. Showing rule-based results. Try again in
+  /// a minute."
   unavailable,
+
+  // `apiKeyMissing` and `apiKeyRejected`, the two reasons of a phone's
+  // own model key, were removed with that key (architecture.md D32). A
+  // cached stamp naming either still reads, as [notConfigured]: see
+  // `models/analysis.dart`.
 }

@@ -14,19 +14,17 @@ import 'package:ketoclub/widgets/failure_copy.dart';
 /// was rendered only for that hard failure, never for a [MenuAnalysed]
 /// result stamped [RulesEngine], even though both carry the identical
 /// [MenuAnalysisFailureReason] and both leave the user reading rule-based
-/// verdicts without knowing why the AI engine did not answer.
+/// verdicts without knowing why the backend did not answer.
 ///
-/// Renders nothing for [LlmEngine] — an AI result needs no explanation —
-/// so a caller can pass `MenuController.engine` straight through without
-/// its own null or type check. It renders nothing for a Keton result
-/// ([ModelEngine]) either: that is KetoClub's own classifier answering,
-/// not a fallback, so there is no reason to explain (issue #528).
-/// [MenuAnalysisFailureReason.consentWithheld],
-/// [MenuAnalysisFailureReason.apiKeyMissing] and
-/// [MenuAnalysisFailureReason.apiKeyRejected] are the reasons the user can
-/// fix from Settings, so their banners alone offer a shortcut there,
-/// reusing the app bar action's own `/settings` route name rather than a
-/// new one — this
+/// Renders nothing for [LlmEngine] — an AI result cached before D32 needs
+/// no explanation — so a caller can pass `MenuController.engine` straight
+/// through without its own null or type check. It renders nothing for a
+/// Keton result ([ModelEngine]) either: that is KetoClub's own classifier
+/// answering, not a fallback, so there is no reason to explain (issue
+/// #528). [MenuAnalysisFailureReason.consentWithheld] is the reason the
+/// user can fix from Settings, so its banner alone offers a shortcut
+/// there, reusing the app bar action's own `/settings` route name rather
+/// than a new one — this
 /// widget's layer (architecture.md §5) sits below `app.dart`, which owns
 /// that constant, so the route name is written out here exactly as
 /// `menu_screen.dart`'s own Settings action already does.
@@ -98,21 +96,16 @@ class RulesReasonBanner extends StatelessWidget {
         MenuAnalysisFailureReason.backendUnreachable => true,
         MenuAnalysisFailureReason.notConfigured => false,
         MenuAnalysisFailureReason.consentWithheld => false,
-        MenuAnalysisFailureReason.apiKeyMissing => false,
-        MenuAnalysisFailureReason.apiKeyRejected => false,
         MenuAnalysisFailureReason.noDishesFound => false,
       };
 
   /// Whether [reason] is one the user fixes in Settings, and so offers the
-  /// "Open Settings" action: consent withheld, or the Gemini key used on
-  /// iOS and Android missing or refused (architecture.md D17). Retrying
-  /// cannot help any of them, which is why none of them is retryable.
-  /// An exhaustive switch with no `default`, like [_isRetryable].
+  /// "Open Settings" action: consent withheld. Retrying cannot help it,
+  /// which is why it is not retryable. An exhaustive switch with no
+  /// `default`, like [_isRetryable].
   static bool _isFixableInSettings(MenuAnalysisFailureReason reason) =>
       switch (reason) {
         MenuAnalysisFailureReason.consentWithheld => true,
-        MenuAnalysisFailureReason.apiKeyMissing => true,
-        MenuAnalysisFailureReason.apiKeyRejected => true,
         MenuAnalysisFailureReason.offline => false,
         MenuAnalysisFailureReason.timeout => false,
         MenuAnalysisFailureReason.rateLimited => false,

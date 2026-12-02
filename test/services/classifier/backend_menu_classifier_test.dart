@@ -333,7 +333,8 @@ void main() {
 
     test('returns a rules-stamped analysis as it came, not as a '
         'failure', () async {
-      // Arrange: the server's Gemini call failed, so it ran its own rules.
+      // Arrange: Keton could not answer on the server, so it ran its own
+      // rules.
       final served = _analysisOf(
         _menu,
         options: _steered.snapshot,
@@ -458,8 +459,8 @@ void main() {
         502,
       ),
       'client-only consentWithheld': (_errorBody('consentWithheld', 400), 400),
-      'client-only apiKeyMissing': (_errorBody('apiKeyMissing', 400), 400),
-      'client-only apiKeyRejected': (_errorBody('apiKeyRejected', 400), 400),
+      'the retired apiKeyMissing': (_errorBody('apiKeyMissing', 400), 400),
+      'the retired apiKeyRejected': (_errorBody('apiKeyRejected', 400), 400),
       "FastAPI's 422 detail": (
         jsonEncode(<String, Object?>{
           'detail': <Object?>[
