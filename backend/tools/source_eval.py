@@ -208,6 +208,30 @@ def score(
     )
 
 
+def verdict_rows(
+    labelled: Sequence[Labelled], answers: Mapping[str, VenueAnswers]
+) -> list[dict[str, Any]]:
+    """Per labelled dish, ids and colours only (never its text): the label,
+    Keton's verdict and whether it is unsure, the rule engine's verdict, and
+    whether the input was invalid."""
+    rows: list[dict[str, Any]] = []
+    for item in labelled:
+        venue = answers[item.venue]
+        keton = venue.keton[item.dish_id]
+        rows.append(
+            {
+                "venue": item.venue,
+                "dish_id": item.dish_id,
+                "label": LABELS[item.colour],
+                "keton": LABELS[keton.colour],
+                "keton_unsure": keton.unsure,
+                "rules": LABELS[venue.rules[item.dish_id].colour],
+                "invalid_input": item.dish_id in venue.invalid,
+            }
+        )
+    return rows
+
+
 def _arguments(argv: Sequence[str] | None) -> argparse.Namespace:
     p = argparse.ArgumentParser(
         description="Score Keton and the rule engine on a labelled menu source."
@@ -220,6 +244,11 @@ def _arguments(argv: Sequence[str] | None) -> argparse.Namespace:
     p.add_argument("--batch-size", type=int, default=8)
     p.add_argument("--threads", type=int, default=0)
     p.add_argument("--json-out", type=Path, help="write every number as JSON")
+    p.add_argument(
+        "--verdicts-out",
+        type=Path,
+        help="write each dish's ids, label and verdicts as JSONL (no text)",
+    )
     return p.parse_args(argv)
 
 
@@ -283,6 +312,10 @@ def main(argv: Sequence[str] | None = None, out: TextIO = sys.stdout) -> int:
             "rules": rule_dict(s.rules),
         }
         a.json_out.write_text(json.dumps(result, indent=1) + "\n", encoding="utf-8")
+    if a.verdicts_out is not None:
+        with a.verdicts_out.open("w", encoding="utf-8") as handle:
+            for row in verdict_rows(labelled, answers):
+                handle.write(json.dumps(row) + "\n")
     return 0
 
 

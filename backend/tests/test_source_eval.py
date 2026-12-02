@@ -21,6 +21,7 @@ from tools.source_eval import (
     read_labels,
     score,
     venue_answers,
+    verdict_rows,
 )
 
 
@@ -185,7 +186,9 @@ def test_main_scores_a_labelled_set(tmp_path: Path, bundle: Path) -> None:
         {"venue": "v2", "dish_id": "d3", "v2": ["nonKeto", "R1"]},
     ]
     out = io.StringIO()
-    assert main(_write_run(tmp_path, bundle, labels), out) == 0
+    argv = _write_run(tmp_path, bundle, labels)
+    argv += ["--verdicts-out", str(tmp_path / "verdicts.jsonl")]
+    assert main(argv, out) == 0
     text = out.getvalue()
     assert "2 venues, 3 labelled dishes" in text
     assert "Keton, the served rule" in text
@@ -193,6 +196,24 @@ def test_main_scores_a_labelled_set(tmp_path: Path, bundle: Path) -> None:
     assert "steak" not in text  # no dish text is printed
     result = json.loads((tmp_path / "out.json").read_text(encoding="utf-8"))
     assert result["sources"] == {"tenbis": 1, "website": 1}
+    rows = [
+        json.loads(line)
+        for line in (tmp_path / "verdicts.jsonl").read_text("utf-8").splitlines()
+    ]
+    assert [(r["venue"], r["dish_id"], r["label"]) for r in rows] == [
+        ("v1", "d1", "orderAsIs"),
+        ("v1", "d2", "nonKeto"),
+        ("v2", "d3", "nonKeto"),
+    ]
+    assert set(rows[0]) == {
+        "venue",
+        "dish_id",
+        "label",
+        "keton",
+        "keton_unsure",
+        "rules",
+        "invalid_input",
+    }
     assert result["labels"] == {"orderAsIs": 1, "nonKeto": 2}
     assert result["keton"]["n"] == result["rules"]["n"] == 3
 
@@ -210,3 +231,26 @@ def test_main_refuses_what_it_cannot_score(tmp_path: Path, bundle: Path) -> None
     unknown = [{"venue": "v1", "dish_id": "d9", "label": "nonKeto"}]
     assert main(_write_run(tmp_path, bundle, unknown), out) == 2
     assert "has no dish 'd9'" in out.getvalue()
+
+
+def test_verdict_rows_hold_ids_and_colours_only() -> None:
+    from model_eval import Verdict
+
+    answers = {
+        "a": VenueAnswers(
+            keton={"1": Verdict(1, True)},
+            rules={"1": Verdict(0, False)},
+            invalid=frozenset(),
+        )
+    }
+    assert verdict_rows([Labelled("a", "1", 2)], answers) == [
+        {
+            "venue": "a",
+            "dish_id": "1",
+            "label": "nonKeto",
+            "keton": "modifiable",
+            "keton_unsure": True,
+            "rules": "orderAsIs",
+            "invalid_input": False,
+        }
+    ]
