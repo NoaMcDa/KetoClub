@@ -4,7 +4,7 @@
 // the name and city show on the menu, on the Recent tab and in the menu the
 // app shares with the store; scanning the same pages again keeps them.
 //
-// The real vision path runs over a faked chat client, as in
+// The real scan path runs over a scripted `POST /v1/scan`, as in
 // `scan_photo_flow_test.dart`.
 
 import 'package:flutter/material.dart';
@@ -42,14 +42,14 @@ void main() {
       'a renamed scan shows its name and city on the menu, on Recent and in '
       'the store upload, and keeps them when the same pages are scanned again',
       (tester) async {
-        // Setup: the real vision path; the fake answers both scans alike,
+        // Setup: the real scan path; the server answers both scans alike,
         // so both read to the same fingerprint reference.
         _useTallSurface(tester);
         final fakes = FakeAppDependencies();
-        final client = FlowFakeLlmChatClient()
-          ..enqueueReply(validScannedReply(2, pages: [1, 2]))
-          ..enqueueReply(validScannedReply(2, pages: [1, 2]));
-        fakes.scannedClassifierOverride = realScannedClassifier(fakes, client);
+        final server = FlowScanServer()
+          ..enqueueRead(validScannedReply(2, pages: [1, 2]))
+          ..enqueueRead(validScannedReply(2, pages: [1, 2]));
+        wireScanServer(fakes, server);
         fakes.pagePicker.images = [
           ScannedPage(mimeType: ScannedPage.png, bytes: whitePngBytes),
           ScannedPage(mimeType: ScannedPage.png, bytes: blackPngBytes),
@@ -117,7 +117,7 @@ void main() {
         await tapAndSettle(tester, _analysePages);
 
         // Assert: the same menu, still named; the second read was spent.
-        expect(client.calls, hasLength(2));
+        expect(server.requests, hasLength(2));
         expect(find.byType(DishCard), findsNWidgets(2));
         expect(find.text('Café Noam'), findsOneWidget);
         expect(

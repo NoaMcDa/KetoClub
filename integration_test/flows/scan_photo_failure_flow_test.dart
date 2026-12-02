@@ -1,11 +1,12 @@
 // Flow test (FLOW_TEST_CONVENTIONS.md, architecture.md §10, §18.4; issue
-// #84, D15): the vision model's request fails with `offline`, and the Scan
+// #84, D15, D32): the scan request to KetoClub's server drops, and the Scan
 // tab says so in its own scan copy (there is no rules fallback for a
-// photograph), keeps the pages, and Retry calls the model again.
+// photograph), keeps the pages, and Retry sends them again.
 //
 // Connectivity reports online, so the router does not short-circuit: the
 // failure comes from the call itself, through the real
-// `VisionMenuClassifier`, exactly as a dropped connection mid-request would.
+// `BackendScannedMenuClassifier`, exactly as a dropped connection
+// mid-request would. Only `POST /v1/scan` is scripted (`FlowScanServer`).
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,7 +15,6 @@ import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/l10n/generated/app_localizations_en.dart';
 import 'package:ketoclub/models/failures.dart';
 import 'package:ketoclub/models/scanned_menu.dart';
-import 'package:ketoclub/services/llm/llm_chat_client.dart';
 import 'package:ketoclub/widgets/dish_card.dart';
 import 'package:ketoclub/widgets/scan_failure_copy.dart';
 
@@ -40,27 +40,25 @@ void _useTallSurface(WidgetTester tester) {
   addTearDown(tester.view.resetDevicePixelRatio);
 }
 
-/// The scan copy for an offline failure, computed by the app's own function.
-String get _offlineCopy => scanFailureMessage(
-  MenuAnalysisFailureReason.offline,
-  _en,
-  directToGoogle: false,
-);
+/// The scan copy for a server that could not be reached, computed by the
+/// app's own function.
+String get _unreachableCopy =>
+    scanFailureMessage(MenuAnalysisFailureReason.backendUnreachable, _en);
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   group('Scan photo failure flow', () {
     testWidgets(
-      'an offline answer keeps the pages and Retry calls the model again',
+      'a dropped request keeps the pages and Retry sends them again',
       (tester) async {
-        // Setup: the model will answer offline twice, then a valid menu.
+        // Setup: the request drops twice, then the server reads the pages.
         _useTallSurface(tester);
         final fakes = FakeAppDependencies();
-        final client = FlowFakeLlmChatClient()
-          ..enqueue(const ChatFailed(reason: ChatFailureReason.offline))
-          ..enqueue(const ChatFailed(reason: ChatFailureReason.offline));
-        fakes.scannedClassifierOverride = realScannedClassifier(fakes, client);
+        final server = FlowScanServer()
+          ..enqueueUnreachable()
+          ..enqueueUnreachable();
+        wireScanServer(fakes, server);
         fakes.pagePicker.images = [
           ScannedPage(mimeType: ScannedPage.png, bytes: whitePngBytes),
           ScannedPage(mimeType: ScannedPage.png, bytes: blackPngBytes),
@@ -74,36 +72,37 @@ void main() {
         // Act: analyse the pages; the request fails.
         await tapAndSettle(tester, _analysePages);
 
-        // Assert: the scan copy for offline, not the rules-fallback copy,
-        // with the pages still listed and no menu opened.
-        expect(client.calls, hasLength(1));
-        expect(find.text(_offlineCopy), findsOneWidget);
-        expect(_offlineCopy, _en.scanScreenFailureOffline);
-        expect(find.text(_en.analysisOffline), findsNothing);
+        // Assert: the scan copy, not the rules-fallback copy, with the
+        // pages still listed and no menu opened.
+        expect(server.requests, hasLength(1));
+        expect(find.text(_unreachableCopy), findsOneWidget);
+        expect(_unreachableCopy, _en.scanScreenFailureBackendUnreachable);
+        expect(find.text(_en.analysisBackendUnreachable), findsNothing);
         expect(find.text(_en.scanScreenPageCount(2, 6)), findsOneWidget);
         expect(find.text(_en.scanScreenPageLabel(1)), findsOneWidget);
         expect(find.text(_en.scanScreenPageLabel(2)), findsOneWidget);
         expect(find.byType(DishCard), findsNothing);
         expect(_retry, findsOneWidget);
 
-        // Act: Retry while the model still answers offline.
+        // Act: Retry while the request still drops.
         await tapAndSettle(tester, _retry);
 
-        // Assert: the client was called again with the same two pages, and
-        // the same copy and pages are still there.
-        expect(client.calls, hasLength(2));
-        expect(client.calls[1].images, hasLength(2));
-        expect(client.calls[1].images[0].bytes, orderedEquals(whitePngBytes));
-        expect(client.calls[1].images[1].bytes, orderedEquals(blackPngBytes));
-        expect(find.text(_offlineCopy), findsOneWidget);
+        // Assert: the same two pages were sent again, and the same copy
+        // and pages are still there.
+        expect(server.requests, hasLength(2));
+        final pages = server.requests[1].pages;
+        expect(pages, hasLength(2));
+        expect(pages[0].bytes, orderedEquals(whitePngBytes));
+        expect(pages[1].bytes, orderedEquals(blackPngBytes));
+        expect(find.text(_unreachableCopy), findsOneWidget);
         expect(find.text(_en.scanScreenPageCount(2, 6)), findsOneWidget);
 
         // Act: the connection is back; Retry once more.
-        client.enqueueReply(validScannedReply(2));
+        server.enqueueRead(validScannedReply(2));
         await tapAndSettle(tester, _retry);
 
         // Assert: the menu opens with the transcribed dishes.
-        expect(client.calls, hasLength(3));
+        expect(server.requests, hasLength(3));
         expect(find.byType(DishCard), findsNWidgets(2));
         expect(find.text(scannedReplyDishNames[0]), findsOneWidget);
         expect(find.text(scannedReplyDishNames[1]), findsOneWidget);

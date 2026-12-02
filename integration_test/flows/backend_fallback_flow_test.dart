@@ -1,16 +1,17 @@
 // Flow test (FLOW_TEST_CONVENTIONS.md, architecture.md §6.2, §10, §18.4,
-// D11, D25; issue #331): the backend is an accelerator, never a
+// D11, D25, D32; issue #331): the backend is an accelerator, never a
 // dependency. A phone built with a KetoClub backend that cannot be reached
-// reads the menu from Wolt itself and classifies it on the device: with no
-// key of its own, by the rule engine, whose banner says the server — not
-// the user's connection — is the problem; with a key, by Gemini directly.
+// reads the menu from Wolt itself and classifies it on the device by the
+// rule engine, whose banner says the server — not the user's connection —
+// is the problem. There is no other engine to try: nothing on the device
+// calls a language model (D32), so no request goes anywhere but the backend
+// and Wolt.
 //
 // Everything from the HTTP client up is real and wired through `di.dart`'s
 // own selectors by `wireBackendBuild`; only the network is scripted, by
 // `FlowBackendNetwork`, which records every request so the flow can say
 // where each one went.
 
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
@@ -61,20 +62,11 @@ final Menu _menu = Menu(
 );
 
 /// A phone build with an unreachable backend over [network], with the
-/// disclosure already seen and AI analysis on (the D16 default), and
-/// [key] saved as the user's own Gemini key when given.
-Future<void> _setUp(
-  WidgetTester tester,
-  FlowBackendNetwork network, {
-  String? key,
-}) async {
+/// disclosure already seen and AI analysis on (the D16 default).
+Future<void> _setUp(WidgetTester tester, FlowBackendNetwork network) async {
   final fakes = FakeAppDependencies();
   await fakes.settingsStore.write(const AppSettings(disclosureSeen: true));
-  wireBackendBuild(
-    fakes,
-    network.client,
-    apiKeyStore: FlowFakeApiKeyStore(seed: key),
-  );
+  wireBackendBuild(fakes, network.client);
   await pumpApp(tester, fakes);
 }
 
@@ -89,8 +81,8 @@ void main() {
 
   group('Backend fallback flow (D11, D25)', () {
     testWidgets(
-      'with the backend unreachable and no key of its own, the menu comes '
-      'from Wolt and the rules banner says the server could not be reached',
+      'with the backend unreachable, the menu comes from Wolt and the rules '
+      'banner says the server could not be reached',
       (tester) async {
         // Setup
         final network = FlowBackendNetwork(
@@ -103,14 +95,14 @@ void main() {
         await _open(tester);
 
         // Assert: the backend was tried for the menu and for the
-        // analysis; the menu came from Wolt itself; Gemini was never
-        // called, as there is no key to call it with.
+        // analysis; the menu came from Wolt itself; nothing was sent
+        // anywhere else (D32).
         expect(network.pathsTo(flowBackendHost), <String>[
           '/v1/venue-menus/wolt/server-down-venue',
           '/v1/classify',
         ]);
         expect(network.pathsTo(flowWoltHost), hasLength(1));
-        expect(network.pathsTo(flowGeminiHost), isEmpty);
+        expect(network.strayHosts, isEmpty);
 
         // Assert: the real rule engine's verdict, stamped with the
         // server-unreachable reason — never the device-offline one.
@@ -120,42 +112,6 @@ void main() {
         expect(find.byType(RulesReasonBanner), findsOneWidget);
         expect(find.text(_en.analysisBackendUnreachable), findsOneWidget);
         expect(find.text(_en.analysisOffline), findsNothing);
-      },
-    );
-
-    testWidgets(
-      'with the backend unreachable and a key saved, the menu comes from '
-      'Wolt and the verdicts from Gemini directly',
-      (tester) async {
-        // Setup
-        final network = FlowBackendNetwork(
-          menu: _menu,
-          backendReachable: false,
-        );
-        await _setUp(tester, network, key: 'AIza-flow-test-key');
-
-        // Act
-        await _open(tester);
-
-        // Assert: the backend first, then Wolt and Google themselves.
-        expect(network.pathsTo(flowBackendHost), <String>[
-          '/v1/venue-menus/wolt/server-down-venue',
-          '/v1/classify',
-        ]);
-        expect(network.pathsTo(flowWoltHost), hasLength(1));
-        expect(network.pathsTo(flowGeminiHost), hasLength(1));
-
-        // Assert: an AI result, with no rules banner.
-        expect(find.text(_dishName), findsOneWidget);
-        expect(find.text(_en.engineChipAi), findsOneWidget);
-        // The banner renders nothing for a model result.
-        expect(
-          find.descendant(
-            of: find.byType(RulesReasonBanner),
-            matching: find.byType(Text),
-          ),
-          findsNothing,
-        );
       },
     );
   });

@@ -4,9 +4,9 @@
 // request, so the app classifies nothing itself and uploads nothing to the
 // shared menu store (the server stored it); the Recent tab then lists the
 // visit. A card the quick score already read opens from the shared cache
-// and is classified once, by the server's classify route. Both journeys
-// are also run with the server answering with Keton (issues #527, #528),
-// which the app shows as Keton's, with nothing sent to Google. On first
+// and is classified once, by the server's classify route. The server
+// answers with Keton (issues #527, #528; D32), which the app shows as
+// Keton's, and no request goes anywhere but the backend and Wolt. On first
 // launch the consent banner says what this build sends, and "Turn off"
 // keeps every menu and its analysis off the backend (issue #530).
 //
@@ -101,8 +101,9 @@ void main() {
 
   group('Backend classify flow (D25)', () {
     testWidgets(
-      'a card opens a menu the backend classified in the same request: '
-      'nothing is classified again or uploaded, and Recent lists the visit',
+      'a card opens a menu the backend analysed with Keton in the same '
+      'request: the Keton chip, no rules banner, nothing classified again or '
+      'uploaded, and Recent lists the visit (issues #331, #527)',
       (tester) async {
         // Setup: Wolt does not answer this device, so the quick score has
         // nothing to read and the card's menu comes from the backend.
@@ -127,12 +128,16 @@ void main() {
           (r) => r.url.path.startsWith('/v1/venue-menus/'),
         );
         expect(menuRequest.url.queryParameters['classify'], 'true');
-        expect(network.pathsTo(flowGeminiHost), isEmpty);
+        expect(network.strayHosts, isEmpty);
 
-        // Assert: an AI result the user can see, with no rules banner.
+        // Assert: the dish carries a verdict, and the chip names Keton and
+        // its version from the stamp, with no rules banner.
         expect(find.text(_dishName), findsOneWidget);
         expect(find.byType(StatusBadge), findsOneWidget);
-        expect(find.text(_en.engineChipAi), findsOneWidget);
+        expect(find.text('Keton'), findsOneWidget);
+        expect(find.text(' 0.4'), findsOneWidget);
+        expect(find.text(_en.engineChipAi), findsNothing);
+        expect(find.text(_en.engineChipRules), findsNothing);
         // The banner renders nothing for a model result.
         expect(
           find.descendant(
@@ -160,8 +165,9 @@ void main() {
     );
 
     testWidgets(
-      'a card the quick score read straight from Wolt opens from the cache '
-      'and is classified once, by the backend, and then uploaded',
+      'a card the quick score read straight from Wolt opens from the cache, '
+      'is classified once by the backend with Keton, and is then uploaded '
+      '(issues #331, #528)',
       (tester) async {
         // Setup: Wolt answers, so the quick score reads the menu itself.
         final network = FlowBackendNetwork(
@@ -186,19 +192,31 @@ void main() {
         await tapAndSettle(tester, _card);
 
         // Assert: the menu came from the cache the quick score filled;
-        // the backend classified it once; Wolt and Gemini were not asked
-        // again.
+        // the backend classified it once; Wolt was not asked again, and
+        // nothing else was asked at all.
         expect(network.pathsTo(flowBackendHost), <String>[
           '/v1/venues/nearby',
           '/v1/classify',
         ]);
         expect(network.pathsTo(flowWoltHost), hasLength(1));
-        expect(network.pathsTo(flowGeminiHost), isEmpty);
+        expect(network.strayHosts, isEmpty);
+
+        // Assert: the chip names Keton and its version from the stamp
+        // {"kind": "model", "model": "keton", "version": "0.4"}.
         expect(find.text(_dishName), findsOneWidget);
-        expect(find.text(_en.engineChipAi), findsOneWidget);
+        expect(find.text('Keton'), findsOneWidget);
+        expect(find.text(' 0.4'), findsOneWidget);
+        expect(find.text(_en.engineChipAi), findsNothing);
+        expect(
+          find.descendant(
+            of: find.byType(RulesReasonBanner),
+            matching: find.byType(Text),
+          ),
+          findsNothing,
+        );
 
         // Assert: the classify route stores nothing, so the device
-        // contributes the menu and its model analysis itself (D24).
+        // contributes the menu and Keton's analysis itself (D24).
         await tester.pumpAndSettle();
         final upload = fakes.menuStoreClient.uploads.single;
         expect(upload.ref, _venue.ref);
@@ -207,99 +225,9 @@ void main() {
     );
 
     testWidgets(
-      'a menu the backend classified with Keton reads "Keton 0.4" on its '
-      'engine chip, with no AI chip and no rules banner (issue #528)',
-      (tester) async {
-        // Setup: Wolt answers, so the menu comes from the quick score's
-        // cache and the backend's classify route answers with Keton's
-        // stamp, {"kind": "model", "model": "keton", "version": "0.4"}.
-        final network = FlowBackendNetwork(
-          menu: _menu,
-          venues: const <Venue>[_venue],
-          engine: FlowBackendNetwork.ketonEngine,
-        );
-        await _setUp(tester, network);
-
-        // Act: locate, then open the card.
-        await _locate(tester);
-        await tapAndSettle(tester, _card);
-
-        // Assert: the backend classified it, and Gemini was not asked.
-        expect(network.pathsTo(flowBackendHost), <String>[
-          '/v1/venues/nearby',
-          '/v1/classify',
-        ]);
-        expect(network.pathsTo(flowGeminiHost), isEmpty);
-
-        // Assert: the chip names Keton and its version from the stamp.
-        expect(find.text(_dishName), findsOneWidget);
-        expect(find.text('Keton'), findsOneWidget);
-        expect(find.text(' 0.4'), findsOneWidget);
-        expect(find.text(_en.engineChipAi), findsNothing);
-        expect(
-          find.descendant(
-            of: find.byType(RulesReasonBanner),
-            matching: find.byType(Text),
-          ),
-          findsNothing,
-        );
-      },
-    );
-
-    testWidgets(
-      'a card opens a menu that arrives from the backend already analysed '
-      'by Keton: verdicts, the Keton chip, no rules banner, nothing sent to '
-      'Google (issue #527)',
-      (tester) async {
-        // Setup: Wolt does not answer this device, so the card's menu and
-        // its analysis come from the backend in one request, stamped
-        // {"kind": "model", "model": "keton", "version": "0.4"}.
-        final network = FlowBackendNetwork(
-          menu: _menu,
-          venues: const <Venue>[_venue],
-          woltReachable: false,
-          engine: FlowBackendNetwork.ketonEngine,
-        );
-        final fakes = await _setUp(tester, network);
-
-        // Act: locate, then open the card.
-        await _locate(tester);
-        await tapAndSettle(tester, _card);
-
-        // Assert: the backend searched and served the analysed menu, was
-        // never asked to classify it again, and nothing went to Google.
-        expect(network.pathsTo(flowBackendHost), <String>[
-          '/v1/venues/nearby',
-          '/v1/venue-menus/wolt/ember-vine',
-        ]);
-        expect(network.pathsTo(flowGeminiHost), isEmpty);
-
-        // Assert: the dish carries a verdict, and the chip names Keton and
-        // its version from the stamp.
-        expect(find.text(_dishName), findsOneWidget);
-        expect(find.byType(StatusBadge), findsOneWidget);
-        expect(find.text('Keton'), findsOneWidget);
-        expect(find.text(' 0.4'), findsOneWidget);
-        expect(find.text(_en.engineChipAi), findsNothing);
-        expect(find.text(_en.engineChipRules), findsNothing);
-        expect(
-          find.descendant(
-            of: find.byType(RulesReasonBanner),
-            matching: find.byType(Text),
-          ),
-          findsNothing,
-        );
-
-        // Assert: the analysis came with the fetch, so nothing is
-        // uploaded to the shared menu store (D24, D25).
-        expect(fakes.menuStoreClient.uploads, isEmpty);
-      },
-    );
-
-    testWidgets(
-      'on first launch the banner shows the phone-with-a-backend text, and '
-      'after Turn off no menu or classify request reaches the backend '
-      '(issue #530)',
+      'on first launch the banner shows the with-a-backend text, and after '
+      'Turn off no menu or classify request reaches the backend '
+      '(issues #530, D32)',
       (tester) async {
         // Setup: a fresh install of a phone build with a backend, so the
         // first-launch disclosure is still to be seen.
@@ -316,23 +244,16 @@ void main() {
         wireBackendBuild(fakes, network.client);
         await pumpApp(tester, fakes);
 
-        // Assert: the banner says what a phone with a backend sends, and
-        // not the web or the direct-to-Google text.
-        expect(
-          find.text(_en.consentDisclosureBodyDirectViaBackend),
-          findsOneWidget,
-        );
-        expect(find.text(_en.consentDisclosureBody), findsNothing);
-        expect(find.text(_en.consentDisclosureBodyDirect), findsNothing);
+        // Assert: the banner says what a build with a backend sends, not
+        // the on-device text.
+        expect(find.text(_en.consentDisclosureBody), findsOneWidget);
+        expect(find.text(_en.consentDisclosureBodyOnDevice), findsNothing);
 
         // Act: turn AI analysis off from the banner.
         await tapAndSettle(tester, find.text(_en.consentDisclosureTurnOff));
 
         // Assert: the banner is gone and consent is stored off.
-        expect(
-          find.text(_en.consentDisclosureBodyDirectViaBackend),
-          findsNothing,
-        );
+        expect(find.text(_en.consentDisclosureBody), findsNothing);
         final stored = await fakes.settingsStore.read();
         expect(stored.estimationConsentGiven, isFalse);
         expect(stored.disclosureSeen, isTrue);
@@ -343,13 +264,13 @@ void main() {
 
         // Assert: the menu opened, classified on the device by the rules,
         // which say consent was withheld; the backend was asked only to
-        // search, never for the menu or its analysis, and nothing went to
-        // Google.
+        // search, never for the menu or its analysis, and nothing else was
+        // asked.
         expect(find.text(_dishName), findsOneWidget);
         expect(find.byType(StatusBadge), findsOneWidget);
         expect(find.text(_en.analysisConsentWithheld), findsOneWidget);
         expect(network.pathsTo(flowBackendHost), <String>['/v1/venues/nearby']);
-        expect(network.pathsTo(flowGeminiHost), isEmpty);
+        expect(network.strayHosts, isEmpty);
         expect(fakes.menuStoreClient.uploads, isEmpty);
       },
     );

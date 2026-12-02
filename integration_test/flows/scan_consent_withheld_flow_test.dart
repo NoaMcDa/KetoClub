@@ -4,9 +4,10 @@
 // never leave the device — and the Scan tab's Settings link lands on
 // Settings, where the consent box is unticked.
 //
-// The real `RoutingScannedMenuClassifier` runs over a faked chat client and a
-// connectivity fake that counts how often it is asked; consent is checked
-// before either, so both must stay at zero.
+// The real scan path runs — `RoutingScannedMenuClassifier` in front of
+// `BackendScannedMenuClassifier` (D32) — over a scripted `POST /v1/scan`
+// (`FlowScanServer`) and a connectivity fake that counts how often it is
+// asked; consent is checked before either, so both must stay at zero.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -66,14 +67,9 @@ void main() {
         // explicitly, not relying on the default), with two chosen pages.
         _useTallSurface(tester);
         final fakes = FakeAppDependencies();
-        final client = FlowFakeLlmChatClient()
-          ..enqueueReply(validScannedReply(2));
+        final server = FlowScanServer()..enqueueRead(validScannedReply(2));
         final connectivity = _CountingConnectivity();
-        fakes.scannedClassifierOverride = realScannedClassifier(
-          fakes,
-          client,
-          connectivity: connectivity,
-        );
+        wireScanServer(fakes, server, connectivity: connectivity);
         await fakes.settingsStore.write(
           const AppSettings(
             estimationConsentGiven: false,
@@ -96,7 +92,7 @@ void main() {
         // else happened: no request, no connectivity probe, no menu.
         expect(find.text(_en.scanScreenFailureConsentWithheld), findsOneWidget);
         expect(_en.scanScreenFailureConsentWithheld, contains('Settings'));
-        expect(client.calls, isEmpty);
+        expect(server.requests, isEmpty);
         expect(connectivity.callCount, 0);
         expect(find.byType(DishCard), findsNothing);
         // The pages are kept, so allowing consent and retrying loses nothing.
@@ -114,7 +110,7 @@ void main() {
           find.byType(CheckboxListTile),
         );
         expect(checkbox.value, isFalse);
-        expect(client.calls, isEmpty);
+        expect(server.requests, isEmpty);
       },
     );
   });
