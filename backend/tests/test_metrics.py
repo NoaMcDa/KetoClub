@@ -373,7 +373,8 @@ def _fallbacks(context: classify.ClassifyContext) -> dict[str, int]:
 def test_each_fallback_from_keton_is_counted_by_cause(
     db: Engine, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    unlisted = _context(db, keton=FakeRuntime())
+    wolt_only = _settings(KETON_SOURCES="wolt")
+    unlisted = _context(db, keton=FakeRuntime(), settings=wolt_only)
     _run(_menu("tenbis"), unlisted)
     assert _fallbacks(unlisted) == {"source_not_listed": 1}
 

@@ -1003,7 +1003,9 @@ value fails at startup), and one function decides the path for each menu,
   startup even when `MODEL_BUNDLE_PATH` is set, and `onnxruntime` is never
   imported. A change takes effect on restart.
 - `keton`, a bundle loaded, and the menu's source listed in `KETON_SOURCES`
-  (comma-separated source names; default `wolt`; an unknown name fails at
+  (comma-separated source names; default `wolt,tenbis,scan,website`, every
+  source with a converter, since the owner's decision on #504 of 2026-12-03;
+  `wolt` before it; an unknown name fails at
   startup): the analysis cache, **Keton**, then the rule engine
   (`backend/app/services/keton_classify.py`). No step on this path calls
   Gemini, falls back to Gemini or reads the Gemini key. Keton spends its own
@@ -4089,7 +4091,8 @@ to ONNX and run on the server's CPU. The decisions:
    engine (#527; `engine_plan` in `backend/app/services/classify.py`,
    `backend/app/services/keton_classify.py`). Nothing on that path calls
    Gemini, falls back to it or reads its key; with no bundle loaded, or for a
-   source not in `KETON_SOURCES` (default `wolt`, #536), the rule engine
+   source not in `KETON_SOURCES` (default `wolt`, #536; every source with a
+   converter since 2026-12-03, #504), the rule engine
    answers, stamped `notConfigured`. The Gemini code is not deleted and not
    edited. With `CLASSIFIER_ENGINE=off` (the default and the kill switch) the
    server answers exactly as before D31 and loads no bundle. **Scans are
@@ -4708,7 +4711,9 @@ default the implementation follows until answered.
     Default: nothing is collected beyond the prediction log; a report that
     keeps no record of who sent it is research.
 14. **The owner's open choices for D31.** Which sources beyond Wolt join
-    `KETON_SOURCES` by default (default: `wolt` only); whether pasted menus
+    `KETON_SOURCES` by default (decided 2026-12-03 on #504: "Keton answers
+    everything for now; we will make more model versions", so every source
+    with a converter, `wolt,tenbis,scan,website`); whether pasted menus
     are logged (default: yes, `PREDICTION_LOG_SKIP_SOURCES` empty) and whether
     the log's timestamp is rounded (default: not rounded); the draft wording
     (default: ship the drafts in `constants.dart` and the ARB files); where the

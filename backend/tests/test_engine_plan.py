@@ -62,11 +62,19 @@ def test_a_listed_source_other_than_wolt_reaches_keton() -> None:
 # --- KETON_SOURCES ------------------------------------------------------------
 
 
-def test_the_default_is_wolt_only() -> None:
+def test_the_default_is_every_source_with_a_converter() -> None:
+    # The owner's decision on #504 (2026-12-03): Keton answers everything
+    # for now. tabit and ontopo have no converter
+    # (``app.model.sources.CONVERTERS``, pinned in test_classify_keton).
     settings = _settings()
 
-    assert settings.KETON_SOURCES == "wolt"
-    assert settings.keton_sources == frozenset({"wolt"})
+    assert settings.KETON_SOURCES == "wolt,tenbis,scan,website"
+    assert settings.keton_sources == frozenset({"wolt", "tenbis", "scan", "website"})
+    keton = _settings(CLASSIFIER_ENGINE="keton")
+    for source in ("wolt", "tenbis", "scan", "website"):
+        assert engine_plan(keton, source, bundle_loaded=True) == "keton"
+    for source in ("tabit", "ontopo"):
+        assert engine_plan(keton, source, bundle_loaded=True) == "rules"
 
 
 @pytest.mark.parametrize(

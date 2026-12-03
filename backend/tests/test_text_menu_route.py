@@ -221,12 +221,12 @@ def test_the_install_id_is_in_no_row_and_no_log_line(
     assert not google.called
 
 
-def test_with_keton_on_a_paste_is_the_rules_by_default(
+def test_with_scan_unlisted_a_paste_is_the_rules(
     keton_bundle: Path, google: respx.Route
 ) -> None:
-    """A paste is ``scan``, not on the default ``KETON_SOURCES`` (#536)."""
+    """A paste is ``scan``; unlisted in ``KETON_SOURCES``, the rules (#536)."""
     entry = _paste("Grilled salmon\nCaesar salad")
-    with client(keton_settings(keton_bundle)) as test_client:
+    with client(keton_settings(keton_bundle, KETON_SOURCES="wolt")) as test_client:
         response = _post(test_client, entry["text"])
 
     assert response.status_code == 200
@@ -238,13 +238,13 @@ def test_with_keton_on_a_paste_is_the_rules_by_default(
     assert not google.called
 
 
-def test_with_scan_listed_a_paste_is_answered_by_keton(
+def test_a_paste_is_answered_by_keton_by_default(
     keton_bundle: Path, google: respx.Route
 ) -> None:
-    """#546's allow-list step: listed, a pasted menu reaches Keton."""
+    """#546's allow-list step: listed, a pasted menu reaches Keton, and
+    ``scan`` is on the default list since the owner's decision on #504."""
     entry = _paste("Grilled salmon\nCaesar salad")
-    app_settings = keton_settings(keton_bundle, KETON_SOURCES="wolt,scan")
-    with client(app_settings) as test_client:
+    with client(keton_settings(keton_bundle)) as test_client:
         first = _post(test_client, entry["text"])
         second = _post(test_client, entry["text"])
 

@@ -206,7 +206,7 @@ def test_a_keton_answer_and_a_cache_hit_are_counted(upstream: respx.MockRouter) 
 
 def test_each_fallback_from_keton_is_counted(upstream: respx.MockRouter) -> None:
     upstream.route(host="generativelanguage.googleapis.com").respond(500)
-    with client(_keton_app()) as test_client:
+    with client(_keton_app(KETON_SOURCES="wolt")) as test_client:
         _fake_keton(test_client, FakeRuntime())
         _classify(test_client, _menu("tenbis"))  # source_not_listed
         test_client.app.state.keton = NO_BUNDLE  # type: ignore[attr-defined]

@@ -458,13 +458,13 @@ def test_with_keton_on_a_wolt_menu_is_answered_by_keton_and_stored(
     assert not google.called
 
 
-def test_with_keton_on_a_tenbis_menu_is_the_rules(
+def test_with_tenbis_unlisted_a_tenbis_menu_is_the_rules(
     keton_bundle: Path, upstream: respx.MockRouter
 ) -> None:
-    """``tenbis`` is not on the default ``KETON_SOURCES`` (#536)."""
+    """A source not in ``KETON_SOURCES`` is the rules (#536)."""
     google = upstream.route(host=GOOGLE_HOST).respond(500)
     upstream.get(_TENBIS_URL).respond(200, json=_tenbis()["raw"])
-    with client(keton_settings(keton_bundle)) as test_client:
+    with client(keton_settings(keton_bundle, KETON_SOURCES="wolt")) as test_client:
         response = _get(test_client, _TENBIS_PATH, {"classify": "true"})
         (row,) = _stored(test_client)
 
@@ -477,16 +477,16 @@ def test_with_keton_on_a_tenbis_menu_is_the_rules(
     assert not google.called
 
 
-def test_with_tenbis_listed_a_tenbis_menu_is_answered_by_keton(
+def test_a_tenbis_menu_is_answered_by_keton_by_default(
     keton_bundle: Path, upstream: respx.MockRouter
 ) -> None:
-    """#545's allow-list step: listed, a 10bis menu reaches Keton."""
+    """#545's allow-list step: listed, a 10bis menu reaches Keton, and
+    ``tenbis`` is on the default list since the owner's decision on #504."""
     google = upstream.route(host=GOOGLE_HOST).respond(500)
     entry = _tenbis()
     upstream.get(_TENBIS_URL).respond(200, json=entry["raw"])
     menu = Menu.model_validate(entry["menu"])
-    app_settings = keton_settings(keton_bundle, KETON_SOURCES="wolt,tenbis")
-    with client(app_settings) as test_client:
+    with client(keton_settings(keton_bundle)) as test_client:
         response = _get(test_client, _TENBIS_PATH, {"classify": "true"})
         (row,) = _stored(test_client)
 

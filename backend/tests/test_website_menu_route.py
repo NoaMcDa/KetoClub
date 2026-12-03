@@ -698,13 +698,13 @@ def test_the_options_come_back_on_the_analysis(
     assert response.json()["analysis"]["options"] == options
 
 
-def test_with_keton_on_a_website_menu_is_the_rules_by_default(
+def test_with_website_unlisted_a_website_menu_is_the_rules(
     keton_bundle: Path, web: respx.MockRouter
 ) -> None:
-    """``website`` is not on the default ``KETON_SOURCES`` (#536)."""
+    """A source not in ``KETON_SOURCES`` is the rules (#536)."""
     web.get(_HOME).mock(return_value=_html(_page("jsonld_menu.html")))
     google = web.route(host=GOOGLE_HOST).respond(500)
-    with _client(keton_settings(keton_bundle)) as test_client:
+    with _client(keton_settings(keton_bundle, KETON_SOURCES="wolt")) as test_client:
         response = _post(test_client)
         rows = _stored(test_client)
 
@@ -714,15 +714,15 @@ def test_with_keton_on_a_website_menu_is_the_rules_by_default(
     assert not google.called
 
 
-def test_with_website_listed_a_text_page_is_answered_by_keton(
+def test_a_text_page_is_answered_by_keton_by_default(
     keton_bundle: Path, web: respx.MockRouter
 ) -> None:
-    """#547's allow-list step: listed, a page's own text reaches Keton."""
+    """#547's allow-list step: listed, a page's own text reaches Keton, and
+    ``website`` is on the default list since the owner's decision on #504."""
     page = "menu_page_inline_prices.html"
     web.get(_HOME).mock(return_value=_html(_page(page)))
     google = web.route(host=GOOGLE_HOST).respond(500)
-    app_settings = keton_settings(keton_bundle, KETON_SOURCES="wolt,website")
-    with _client(app_settings) as test_client:
+    with _client(keton_settings(keton_bundle)) as test_client:
         response = _post(test_client)
         rows = _stored(test_client)
 

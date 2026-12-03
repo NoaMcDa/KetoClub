@@ -138,8 +138,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 > `backend/app/model/`). With `CLASSIFIER_ENGINE=keton` and a bundle at
 > `MODEL_BUNDLE_PATH`, the server's order for a text menu is the analysis
 > cache, Keton, then the rule engine, and **nothing on that path calls
-> Gemini**; `KETON_SOURCES` (default `wolt`) lists the sources Keton answers,
-> and any other source, or a server with no bundle, gets the rule engine.
+> Gemini**; `KETON_SOURCES` (default `wolt,tenbis,scan,website`, every source
+> with a converter, since the owner's decision on #504) lists the sources
+> Keton answers, and any other source, or a server with no bundle, gets the
+> rule engine.
 > `CLASSIFIER_ENGINE=off` is the default and the kill switch: the server is
 > the D25 server. Scans stay on Gemini, and the device chain is unchanged.
 > Every source is converted to one Keton dish input with one validator
@@ -633,7 +635,8 @@ The long form is in `HANDOFF.md`; these are the ones that bite while writing cod
   Add a converter under `backend/app/model/sources/`, register it in
   `CONVERTERS`, add a fixture test; then a deployment lists the source in
   `KETON_SOURCES`. A source with no converter, or not listed, gets the rule
-  engine, never Gemini. Which sources join the default is the owner's call.
+  engine, never Gemini. The default lists every source with a converter
+  (the owner's decision on #504), so a new converter joins the default too.
 - **The prediction log never holds an install id (D31, #535).** The D24 rule
   again: the install id keys Keton's bucket and nothing else. A record holds
   the dish input, Keton's output, the bundle version, the source and a time;
@@ -847,11 +850,11 @@ up next.
   image that fetches the bundle (#540; there is no Dockerfile at all, #171),
   the English and mixed-language measurement (#534), delivery mode (#542)
   and learning from use (#543). Keton on the device (#508) and Keton for
-  scans (#507) are research. Owner decisions still open: which sources
-  beyond Wolt join `KETON_SOURCES` by default; whether pasted menus are
-  logged and whether the log's timestamp is rounded; the draft wording (the
-  consent copy, the Keton legend lines, the `why` and named-word sentences,
-  "Choose: {options}"); where the bundle is published; hosting.
+  scans (#507) are research. Owner decisions still open: whether pasted
+  menus are logged and whether the log's timestamp is rounded; the draft
+  wording (the consent copy, the Keton legend lines, the `why` and
+  named-word sentences, "Choose: {options}"); where the bundle is
+  published; hosting.
 
 Nothing above is stubbed — the files simply do not exist, which keeps them out of
 the coverage denominator.

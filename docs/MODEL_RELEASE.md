@@ -195,7 +195,7 @@ upload commands are in that section; they are not repeated here.
    | `MODEL_BUNDLE_TOKEN` | a read token for the repository (fetch tool only; a secret, never in git) |
    | `MODEL_BUNDLE_PATH` | the local folder the bundle goes in, e.g. `bundle/keton-<version>` |
    | `CLASSIFIER_ENGINE` | `keton` |
-   | `KETON_SOURCES` | the sources Keton answers (default `wolt`) |
+   | `KETON_SOURCES` | the sources Keton answers (default `wolt,tenbis,scan,website`, every source with a converter, #504) |
 
    One folder per version (`bundle/keton-0.4`, `bundle/keton-0.5`, ...)
    keeps the previous bundle on disk, so a rollback needs no download.

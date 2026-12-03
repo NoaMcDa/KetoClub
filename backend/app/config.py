@@ -152,9 +152,12 @@ class Settings(BaseSettings):
     # comma-separated MenuSourceName values ("wolt,tenbis"); spaces are
     # ignored, a repeat counts once, "" is none, and an unknown name fails at
     # startup. A plain string, because pydantic-settings would decode a list
-    # field as JSON. A source is added here when its adapter issue is merged;
-    # a source not listed gets the rule engine. Read it as ``keton_sources``.
-    KETON_SOURCES: str = "wolt"
+    # field as JSON. A source not listed gets the rule engine. Read it as
+    # ``keton_sources``. The default is every source with a converter
+    # (``app.model.sources.CONVERTERS``), the owner's decision on #504
+    # (2026-12-03): "Keton answers everything for now; we will make more
+    # model versions." tabit and ontopo have no converter yet.
+    KETON_SOURCES: str = "wolt,tenbis,scan,website"
     # How many Keton inferences run at once across the whole server (#527).
     # One request's dishes already run as one sorted, batched job, so extra
     # requests wait their turn instead of competing for the same cores.

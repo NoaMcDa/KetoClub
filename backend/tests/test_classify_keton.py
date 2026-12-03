@@ -39,7 +39,7 @@ from app.keto.vocabulary import VOCABULARY_PATH, vocabulary
 from app.model import copy_fingerprint
 from app.model.decision import read_card
 from app.model.runtime_state import NO_BUNDLE, ModelReady, ModelState
-from app.model.sources import wolt
+from app.model.sources import CONVERTERS, wolt
 from app.model.word_bank import BANK_PATH
 from app.models import AnalysisCache, Base
 from app.schemas import known_dietary_constraints
@@ -615,17 +615,31 @@ def test_an_empty_keton_bucket_is_the_rules_rate_limited(db: Engine) -> None:
 
 
 @pytest.mark.parametrize("source", ["tenbis", "scan", "website"])
-def test_a_source_not_on_the_default_list_is_the_rules_not_configured(
+def test_a_source_not_listed_is_the_rules_not_configured(
     source: str, db: Engine
 ) -> None:
     runtime = FakeRuntime()
+    wolt_only = _settings(KETON_SOURCES="wolt")
 
-    result = _run(_menu(source), _context(db, keton=runtime))
+    result = _run(_menu(source), _context(db, keton=runtime, settings=wolt_only))
 
     assert result.analysis.engine == RulesEngine(reason="notConfigured")
     assert result.cache == "bypass"
     assert runtime.calls == []
     assert _rows(db) == 0
+
+
+@pytest.mark.parametrize("source", ["wolt", "tenbis", "scan", "website"])
+def test_every_source_with_a_converter_reaches_keton_by_default(
+    source: str, db: Engine
+) -> None:
+    """The owner's decision on #504: Keton answers everything for now."""
+    runtime = FakeRuntime()
+
+    result = _run(_menu(source), _context(db, keton=runtime))
+
+    assert result.analysis.engine == _KETON_04
+    assert len(runtime.calls) == 1
 
 
 def test_a_listed_source_with_no_converter_is_the_rules_not_configured(
@@ -638,10 +652,12 @@ def test_a_listed_source_with_no_converter_is_the_rules_not_configured(
     assert result.analysis.engine == RulesEngine(reason="notConfigured")
 
 
-def test_the_default_allow_list_admits_wolt_only() -> None:
+def test_the_default_allow_list_admits_every_source_with_a_converter() -> None:
     settings = _settings()
-    assert keton_classify.keton_reads("wolt", settings) is True
-    for source in ("tenbis", "tabit", "ontopo", "scan", "website"):
+    assert settings.keton_sources == frozenset(CONVERTERS)
+    for source in ("wolt", "tenbis", "scan", "website"):
+        assert keton_classify.keton_reads(source, settings) is True
+    for source in ("tabit", "ontopo"):
         assert keton_classify.keton_reads(source, settings) is False
 
 
@@ -660,7 +676,7 @@ def test_a_direct_call_for_an_unlisted_source_is_the_rules_not_configured(
         keton_classify.classify_with_keton(
             _menu("tenbis"),
             _OPTIONS,
-            _context(db, keton=runtime),
+            _context(db, keton=runtime, settings=_settings(KETON_SOURCES="wolt")),
             now=_NOW,
         )
     )
@@ -968,7 +984,7 @@ def test_the_install_id_is_in_no_row_and_no_log_line(
     with caplog.at_level(logging.DEBUG):
         _run(_menu(), _context(db, keton=FakeRuntime()))
         _run(_menu(), _context(db, keton=FakeRuntime()))
-        _run(_menu("tenbis"), _context(db, keton=FakeRuntime()))
+        _run(_menu("tabit"), _context(db, keton=FakeRuntime()))  # not listed
         _run(
             _menu(dishes=(("d7", "Fish"),)),
             _context(db, keton=FakeRuntime(error=RuntimeError("boom Fish"))),

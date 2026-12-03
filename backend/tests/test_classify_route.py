@@ -377,12 +377,12 @@ def test_a_crafted_fingerprint_collision_never_shares_an_analysis(
     assert not google.called
 
 
-def test_with_keton_on_a_source_not_yet_allowed_is_the_rules(
+def test_with_keton_on_an_unlisted_source_is_the_rules(
     keton_bundle: Path, google: respx.Route
 ) -> None:
     menu = dict(_STEAK_AND_SALAD)
     menu["venueRef"] = {"source": "tenbis", "platformId": "9001"}
-    with client(keton_settings(keton_bundle)) as test_client:
+    with client(keton_settings(keton_bundle, KETON_SOURCES="wolt")) as test_client:
         response = _post(test_client, _body(menu))
 
     assert response.status_code == 200
@@ -461,12 +461,12 @@ def _pasted_menu() -> dict[str, Any]:
     return menu
 
 
-def test_with_keton_on_a_device_parsed_paste_is_the_rules_by_default(
+def test_with_scan_unlisted_a_device_parsed_paste_is_the_rules(
     keton_bundle: Path, google: respx.Route
 ) -> None:
-    """``scan`` is not on the default ``KETON_SOURCES`` (#536)."""
+    """A source not in ``KETON_SOURCES`` is the rules (#536)."""
     menu = _pasted_menu()
-    with client(keton_settings(keton_bundle)) as test_client:
+    with client(keton_settings(keton_bundle, KETON_SOURCES="wolt")) as test_client:
         response = _post(test_client, _body(menu))
 
     assert response.headers["X-KetoClub-Cache"] == "bypass"
@@ -476,13 +476,13 @@ def test_with_keton_on_a_device_parsed_paste_is_the_rules_by_default(
     assert not google.called
 
 
-def test_with_scan_listed_a_device_parsed_paste_is_answered_by_keton(
+def test_a_device_parsed_paste_is_answered_by_keton_by_default(
     keton_bundle: Path, google: respx.Route
 ) -> None:
-    """#546's allow-list step, for a paste the app parsed itself."""
+    """#546's allow-list step, for a paste the app parsed itself: ``scan``
+    is on the default ``KETON_SOURCES`` since the owner's decision on #504."""
     menu = _pasted_menu()
-    app_settings = keton_settings(keton_bundle, KETON_SOURCES="wolt,scan")
-    with client(app_settings) as test_client:
+    with client(keton_settings(keton_bundle)) as test_client:
         response = _post(test_client, _body(menu))
 
     assert response.status_code == 200

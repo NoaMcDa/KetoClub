@@ -111,7 +111,9 @@ is the operator's view and `docs/KETON_EVAL.md` the numbers. In short:
   `CLASSIFIER_ENGINE=keton` and `MODEL_BUNDLE_PATH` set, the server's order
   for a text menu is the analysis cache, Keton, the rule engine
   (`backend/app/services/keton_classify.py`, #527); **no Gemini call on that
-  path**, not even as a fallback. `KETON_SOURCES` (default `wolt`, #536)
+  path**, not even as a fallback. `KETON_SOURCES` (#536; default
+  `wolt,tenbis,scan,website`, every source with a converter, since the
+  owner's decision on #504 of 2026-12-03)
   lists the sources Keton answers; any other, or no bundle, gets the rules
   stamped `notConfigured`. `off` is the default and the kill switch. Scans
   stay on Gemini. The device chain is unchanged. *(D32: `off` is now the rule
@@ -143,11 +145,12 @@ is the operator's view and `docs/KETON_EVAL.md` the numbers. In short:
   (latency and memory, in progress), #537, #538, #540 (no Dockerfile), #534,
   #542, #543. Nothing is hosted, no real MongoDB has been used, and Keton has
   never run on a phone, in a real browser, or anywhere but one laptop.
-- **Owner decisions still open:** which sources beyond Wolt join
-  `KETON_SOURCES` by default; whether pasted menus are logged and whether the
-  log's timestamp is rounded; the draft wording (consent copy, Keton legend
-  lines, the `why` and named-word sentences, "Choose: {options}"); where the
-  bundle is published; hosting.
+- **Owner decisions still open:** whether pasted menus are logged and
+  whether the log's timestamp is rounded; the draft wording (consent copy,
+  Keton legend lines, the `why` and named-word sentences, "Choose:
+  {options}"); where the bundle is published; hosting. (Which sources join
+  `KETON_SOURCES` by default was decided on #504, 2026-12-03: every source
+  with a converter.)
 
 **D29 — every wait is one designed family (#450, #451).** Designed first on a
 canvas in the KetoClub palette, then built: a steak, a fried egg and a lettuce
