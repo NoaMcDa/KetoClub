@@ -347,7 +347,7 @@ def test_the_reader_goes_by_the_bytes_not_the_declared_type(
 
 
 def test_options_reach_the_analysis(app_client: TestClient) -> None:
-    fragment = vocabulary().prompt.dairy_free_prompt_fragment
+    fragment = vocabulary().dietary.dairy_free_constraint
     options = {"netCarbLimitGrams": 1, "dietaryConstraints": [fragment]}
 
     response = _post(
@@ -462,9 +462,9 @@ def test_the_body_cap_fits_the_largest_valid_scan() -> None:
                 "netCarbLimitGrams": 50,
                 "dietaryConstraints": sorted(
                     [
-                        vocabulary().prompt.seed_oil_free_prompt_fragment,
-                        vocabulary().prompt.dairy_free_prompt_fragment,
-                        vocabulary().prompt.carnivore_only_prompt_fragment,
+                        vocabulary().dietary.seed_oil_free_constraint,
+                        vocabulary().dietary.dairy_free_constraint,
+                        vocabulary().dietary.carnivore_only_constraint,
                     ]
                 ),
             },

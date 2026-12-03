@@ -11,8 +11,8 @@ import 'package:ketoclub/widgets/content_direction.dart';
 ///
 /// `AnalysedDish.modification` is one newline-separated string today,
 /// whichever engine wrote it (architecture.md §6.3): the heuristic engine
-/// joins its `CARB_MODIFIERS` templates with `\n`, and the LLM prompt asks
-/// for "one instruction per line". Splitting on `\n`, trimming each piece,
+/// joins its `CARB_MODIFIERS` templates with `\n`, and Keton's composer
+/// joins its lines the same way. Splitting on `\n`, trimming each piece,
 /// and dropping anything that trims to empty (a stray trailing newline)
 /// turns that into the artboard's numbered rows. A script with no newline
 /// at all — a single sentence — yields exactly one line, numbered "1"

@@ -108,7 +108,6 @@ void main() {
         // server-unreachable reason — never the device-offline one.
         expect(find.text(_dishName), findsOneWidget);
         expect(find.byType(StatusBadge), findsOneWidget);
-        expect(find.text(_en.engineChipAi), findsNothing);
         expect(find.byType(RulesReasonBanner), findsOneWidget);
         expect(find.text(_en.analysisBackendUnreachable), findsOneWidget);
         expect(find.text(_en.analysisOffline), findsNothing);

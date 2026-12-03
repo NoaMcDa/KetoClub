@@ -2,7 +2,7 @@
 
 Emits exactly one log line per request: request id, route, method, status
 code and latency. Never a key, an ``Authorization`` header, an upstream body
-or prompt text (backend_plan.md §3.5) — the middleware never reads headers or
+or menu text (backend_plan.md §3.5) — the middleware never reads headers or
 bodies at all, only the request's method and path and the response's status.
 """
 

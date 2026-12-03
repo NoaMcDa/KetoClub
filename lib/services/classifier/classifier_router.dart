@@ -34,12 +34,11 @@ MenuAnalysis _toRulesResult(
 /// between them on failure (architecture.md §6.2).
 ///
 /// The remote engine is `BackendMenuClassifier`: KetoClub's server, which
-/// answers with Keton or its own rule engine. Nothing behind this router
-/// reaches a language model (D32).
+/// answers with Keton or its own rule engine (D32).
 ///
 /// Three rules, in order:
 ///
-/// 1. **No consent.** When the user has not allowed AI analysis in
+/// 1. **No consent.** When the user has not allowed analysis in
 ///    Settings, the heuristic answers, stamped
 ///    [MenuAnalysisFailureReason.consentWithheld]. Neither
 ///    [_connectivity] nor [_backend] is consulted: no dish text leaves the

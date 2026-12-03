@@ -98,9 +98,9 @@ void main() {
           '"analysis":{"kind":"analysed","dishes":[{"dishId":"d1",'
           '"name":"Steak","verdict":"modifiable","why":"Fries side",'
           '"modification":"Swap the fries for salad",'
-          '"netCarbsEstimate":4.0,"hiddenCarbs":[{"source":"marinade",'
+          '"hiddenCarbs":[{"source":"marinade",'
           '"certainty":"suspected","waiterQuestion":"Any sugar?"}]}],'
-          '"unclassified":[],"engine":{"kind":"llm","model":"gemini"},'
+          '"unclassified":[],"engine":{"kind":"rules","reason":"offline"},'
           '"analysedAt":"2026-01-01T12:00:00.000Z","options":null,'
           '"schemaVersion":1}}';
       final box = await _openTestBox();
@@ -124,7 +124,6 @@ void main() {
                   verdict: DishVerdict.modifiable,
                   why: 'Fries side',
                   modification: 'Swap the fries for salad',
-                  netCarbsEstimate: 4,
                   hiddenCarbs: <HiddenCarb>[
                     HiddenCarb(
                       source: 'marinade',
@@ -135,7 +134,9 @@ void main() {
                 ),
               ],
               unclassified: const <String>[],
-              engine: const LlmEngine(model: 'gemini'),
+              engine: const RulesEngine(
+                reason: MenuAnalysisFailureReason.offline,
+              ),
               analysedAt: DateTime.utc(2026, 1, 1, 12),
               schemaVersion: 1,
             ),
@@ -143,6 +144,32 @@ void main() {
         ),
       );
       expect(jsonEncode(result!.toJson()), equals(before));
+    });
+
+    test('an entry a language model analysed before D32 reads as its menu '
+        'with no analysis, so the menu is analysed again', () async {
+      // Arrange: the exact string a cache wrote for such an entry, net-carb
+      // estimate included.
+      const before =
+          '{"menu":{"venueRef":{"source":"wolt","platformId":"x"},'
+          '"currency":"ILS","fetchedAt":"2026-01-01T00:00:00.000Z",'
+          '"categories":[],"venueName":null},'
+          '"analysis":{"kind":"analysed","dishes":[{"dishId":"d1",'
+          '"name":"Steak","verdict":"modifiable","why":"Fries side",'
+          '"modification":"Swap the fries for salad",'
+          '"netCarbsEstimate":4.0,"hiddenCarbs":[]}],'
+          '"unclassified":[],"engine":{"kind":"llm","model":"m"},'
+          '"analysedAt":"2026-01-01T12:00:00.000Z","options":null,'
+          '"schemaVersion":1}}';
+      final box = await _openTestBox();
+      await box.put(woltRef.cacheKey, before);
+      final cache = _buildCache();
+
+      // Act
+      final result = await cache.read(woltRef);
+
+      // Assert: the menu is kept; the analysis is stale.
+      expect(result, equals(CachedMenu(menu: _menuFor(woltRef))));
     });
 
     test('an entry stamped ModelEngine round-trips (issue #514)', () async {
@@ -182,7 +209,7 @@ void main() {
 
     test('write drops an entry JSON cannot carry instead of throwing '
         '(issue #478)', () async {
-      // Arrange: an estimate built directly, past the parser's guard.
+      // Arrange: a confidence built directly, past the reader's guard.
       final cache = _buildCache();
       final entry = CachedMenu(
         menu: _menuFor(woltRef),
@@ -193,11 +220,11 @@ void main() {
               name: 'Steak',
               verdict: DishVerdict.nonKeto,
               why: 'Breaded',
-              netCarbsEstimate: double.infinity,
+              confidence: double.infinity,
             ),
           ],
           unclassified: const <String>[],
-          engine: const LlmEngine(model: 'test/model'),
+          engine: const ModelEngine(model: 'test/model', version: '0.4'),
           analysedAt: DateTime.utc(2026),
         ),
       );
@@ -544,7 +571,7 @@ void main() {
               ),
             ],
             unclassified: const <String>[],
-            engine: const LlmEngine(model: 'm'),
+            engine: const ModelEngine(model: 'm', version: '0.4'),
             analysedAt: DateTime.utc(2026),
           ),
         ),
@@ -591,7 +618,7 @@ void main() {
                 ),
               ],
               unclassified: const <String>[],
-              engine: const LlmEngine(model: 'm'),
+              engine: const ModelEngine(model: 'm', version: '0.4'),
               analysedAt: DateTime.utc(2026),
             ),
           ),
@@ -622,7 +649,7 @@ void main() {
           analysis: MenuAnalysed(
             dishes: const <AnalysedDish>[],
             unclassified: const <String>[],
-            engine: const LlmEngine(model: 'm'),
+            engine: const ModelEngine(model: 'm', version: '0.4'),
             analysedAt: DateTime.utc(2026),
           ),
         ),

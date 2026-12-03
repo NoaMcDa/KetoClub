@@ -7,7 +7,6 @@ import 'package:ketoclub/models/failures.dart';
 import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/classifier/menu_classifier.dart';
-import 'package:ketoclub/services/classifier/menu_response_parser.dart';
 import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
 import 'package:ketoclub/services/menu/website/backend_website_fetcher.dart';
 import 'package:ketoclub/services/storage/install_id_store.dart';
@@ -21,16 +20,16 @@ import 'package:ketoclub/services/storage/install_id_store.dart';
 /// - [MenuSource.wolt] and [MenuSource.tenbis] are read with
 ///   `GET {base}/v1/venue-menus/{source}/{platformId}?classify=true`, the
 ///   options travelling as `netCarbLimitGrams` and one repeated
-///   `constraints` parameter per dietary prompt fragment (repeated, never
-///   comma-joined, because a fragment contains commas).
+///   `constraints` parameter per dietary constraint (repeated, never
+///   comma-joined, because a constraint contains commas).
 /// - [MenuSource.website] is read with `POST {base}/v1/website-menu`,
 ///   `{url, options: {netCarbLimitGrams, dietaryConstraints}}`; the ref's
 ///   `platformId` is the URL.
 ///
 /// **The analysis is a hint, never trusted blindly.** It rides on
 /// [MenuFetched.analysis] only when it was made under the options
-/// `readOptions` answers now and at the current
-/// [MenuResponseParser.schemaVersion]; otherwise it is dropped and the
+/// `readOptions` answers now and at
+/// [MenuAnalysed.currentSchemaVersion]; otherwise it is dropped and the
 /// device classifies the menu as it would any other.
 ///
 /// **No credentials.** The only identifying value sent is the anonymous
@@ -111,22 +110,12 @@ final class BackendMenuAdapter implements PlatformMenuAdapter {
     'rateLimited',
   };
 
-  /// The scan route's reasons the website route answers with a 502 when a
-  /// linked PDF was read and gave nothing usable: the device would only
-  /// hear the same answer.
-  static const Set<String> _pdfUnreadReasons = <String>{'badResponse'};
-
-  /// The scan route's reasons the website route answers with a 502 when
-  /// the server could not run the PDF's vision read at all — no key, an
-  /// empty analysis bucket, a timeout — which a scan's fallback chain
-  /// treats as the backend not answering (#465; `offline` is absent: it
-  /// is the site fetch's own reason too, and reads as the site not
-  /// answering).
-  static const Set<String> _pdfNotRunReasons = <String>{
-    'notConfigured',
-    'timeout',
-    'rateLimited',
-  };
+  /// The page reader's reasons the website route answers with a 502 when
+  /// it could not read a PDF menu (D33): `notConfigured`, a PDF with no
+  /// text layer on a server without Tesseract. The device would hear the
+  /// same answer from the scan route, so the user is told at once, after
+  /// one request.
+  static const Set<String> _pdfUnreadReasons = <String>{'notConfigured'};
 
   /// Whether a `FallbackMenuAdapter` should try the device's own adapter
   /// after this adapter failed with [reason].
@@ -251,12 +240,10 @@ final class BackendMenuAdapter implements PlatformMenuAdapter {
   /// website route whose error body named [reason] (null when none).
   ///
   /// `menuNotFound` keeps its name and `noDishesFound` is
-  /// [MenuFetchFailureReason.websitePdfUnread]; a 502 `badResponse` is the
-  /// linked PDF read with nothing usable, also
-  /// [MenuFetchFailureReason.websitePdfUnread]; a 502 `notConfigured`,
-  /// `timeout` or `rateLimited` is the server unable to run the read, so
-  /// [MenuFetchFailureReason.backendUnreachable] and the device tries its
-  /// own key (#465, as a scan's chain does); every website fetch route
+  /// [MenuFetchFailureReason.websitePdfUnread]; a 502 `notConfigured` is a
+  /// PDF the server's reader could not read, also
+  /// [MenuFetchFailureReason.websitePdfUnread], which the device does not
+  /// retry ([shouldFallBack]); every website fetch route
   /// reason reads as [BackendWebsiteFetcher.reasonFor] reads it (so a 429
   /// `siteRateLimited` is [MenuFetchFailureReason.websiteRateLimited] and
   /// a 429 `rateLimited`, this install's budget,
@@ -275,9 +262,6 @@ final class BackendMenuAdapter implements PlatformMenuAdapter {
     if (reason == 'noDishesFound' ||
         (statusCode == 502 && _pdfUnreadReasons.contains(reason))) {
       return MenuFetchFailureReason.websitePdfUnread;
-    }
-    if (statusCode == 502 && _pdfNotRunReasons.contains(reason)) {
-      return MenuFetchFailureReason.backendUnreachable;
     }
     if (_websiteFetchReasons.contains(reason)) {
       return BackendWebsiteFetcher.reasonFor(reason);
@@ -298,7 +282,7 @@ final class BackendMenuAdapter implements PlatformMenuAdapter {
     }
     return reason == 'noDishesFound'
         ? MenuAnalysisFailureReason.noDishesFound
-        : MenuAnalysisFailureReason.badResponse;
+        : MenuAnalysisFailureReason.notConfigured;
   }
 
   /// A 200 body [decoded] as a [MenuFetched] for [ref], or
@@ -342,7 +326,7 @@ final class BackendMenuAdapter implements PlatformMenuAdapter {
     ClassificationOptions options,
   ) =>
       analysis != null &&
-      analysis.schemaVersion == MenuResponseParser.schemaVersion &&
+      analysis.schemaVersion == MenuAnalysed.currentSchemaVersion &&
       options.matches(analysis.options);
 
   static Map<String, Object?> _optionsJson(ClassificationOptions options) =>

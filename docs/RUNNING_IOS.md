@@ -1,7 +1,7 @@
 # Running KetoClub on iOS
 
-The iOS-specific steps: a simulator, a physical iPhone, and turning on AI
-analysis with your own Gemini key. `docs/RUNNING.md` covers everything that is the same
+The iOS-specific steps: a simulator, a physical iPhone, and pointing the
+phone at a backend for analysis. `docs/RUNNING.md` covers everything that is the same
 on every platform (the backend itself, the test gate, the recordings).
 
 **Nobody has run this app on a real iPhone yet** (`CLAUDE.md`, "What is NOT
@@ -55,7 +55,7 @@ What a simulator can and cannot show you:
 | Every screen, both languages (Settings → Language), light/dark (Settings → Appearance) | Screen brightness (no backlight; the Waiter Card's raise is a no-op) |
 | Wolt and 10bis menus fetched directly — no backend needed, no CORS on native | The location prompt is real, but the position is whatever *Features → Location* in the Simulator menu says (set "Custom Location…" to 32.07, 34.77 for Tel Aviv) |
 | Share sheet (simulator has a limited set of targets) | Opening the Wolt app (not installed on a simulator; the link falls back to Safari) |
-| AI analysis, with your own Gemini key (§3) | Performance numbers for `docs/RELEASE.md` §5 — measure on a device |
+| Analysis by the rules engine, or by a backend on the Mac (§3) | Performance numbers for `docs/RELEASE.md` §5 — measure on a device |
 
 ## 2. A physical iPhone
 
@@ -80,21 +80,29 @@ button on the Discovery tab — never on launch. Deny it once to see the
 permanent-denial state offers Open Settings (once PR `claude/location-settings-phototile`
 is merged).
 
-## 3. AI analysis on the phone
+## 3. Analysis on the phone
 
-The phone calls Wolt and Google's Gemini API itself and never talks to
-KetoClub's backend (`architecture.md` D17), so there is nothing to run on the
-Mac and no App Transport Security exception to add: every host it calls is
-`https://`.
+The app calls no language model and needs no key (`architecture.md` D32,
+D34); Settings has no key section. What analyses a menu depends on the
+build:
 
-1. Create a free API key in [Google AI Studio](https://aistudio.google.com/apikey).
-2. In the app open **Settings**, paste it under **Gemini API key**, and tap
-   **Save key**. It is kept in the iOS Keychain and sent only to Google.
-3. AI analysis is on by default (D16), so leave **Allow AI analysis** ticked,
-   open a menu, and the engine chip should read "AI" instead of "rules".
+- **No `--dart-define`:** the phone calls Wolt and 10bis itself and the
+  on-device rules engine classifies every menu. The engine chip reads
+  "Rules". Photos and PDFs on the Scan tab say reading is not available yet;
+  paste, QR codes and website links still work.
+- **With `KETOCLUB_BACKEND_URL`** pointing at a backend the phone can reach
+  (`docs/RUNNING.md` §2 and §3: run it with `--host 0.0.0.0` and use the
+  Mac's LAN address): the backend fetches and analyses first, with Keton
+  (chip "Keton 0.4") or its own rules, and reads photographed and PDF pages
+  (D33). The phone falls back to its own calls and rules engine only when the
+  backend cannot answer (D25). A plain `http://` LAN address may need an App
+  Transport Security exception in a local, uncommitted `Info.plist` edit;
+  nothing in the repository adds one.
 
-Without a key the menu still opens with rule-based verdicts, and the banner
-says to add a key, with a shortcut to Settings.
+Analysis is on by default (D16): the setting in **Settings → What leaves this
+device** is still labelled **Allow AI analysis** until the copy review
+(#558). With it off, nothing is sent to the analysis routes and the rules
+engine answers on the device.
 
 ## 4. Builds
 
@@ -103,10 +111,10 @@ flutter build ios --release --no-codesign   # what CI runs; proves it compiles
 flutter build ipa                            # signed archive for TestFlight; needs a paid account
 ```
 
-An iOS build needs no `--dart-define`: with none, it calls Wolt and Gemini
-itself (D17). With `KETOCLUB_BACKEND_URL` set, it asks that backend first and
-uses its own calls only as the fallback (D25). The Gemini key is never compiled
-in; each user pastes their own in Settings.
+An iOS build needs no `--dart-define`: with none, it calls Wolt and 10bis
+itself and classifies with the rules engine (D17, D32). With
+`KETOCLUB_BACKEND_URL` set, it asks that backend first and uses its own calls
+only as the fallback (D25). No key is compiled in or entered anywhere.
 
 ## Camera and photo-library permissions (Scan tab)
 
@@ -127,8 +135,9 @@ does not exist in the iOS simulator, so **Take a photo** needs a real iPhone;
 **Choose photos** and **Choose a PDF** work in the simulator (HEIC pictures do
 not, an Apple issue the plugin's README describes; use JPEG or PNG there).
 
-Scanning also needs a saved Gemini key (§3): the pages go straight from the
-phone to Google.
+Reading photographed and PDF pages also needs a backend (§3): the pages go
+to KetoClub's server, which reads them with no tokens (D33). With no
+backend the Scan tab says reading is not available yet.
 
 ## iOS Hebrew permission string
 

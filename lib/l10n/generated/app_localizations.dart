@@ -218,12 +218,6 @@ abstract class AppLocalizations {
   /// **'Analysing the menu…'**
   String get menuProgressAnalysing;
 
-  /// No description provided for @menuProgressAskingAi.
-  ///
-  /// In en, this message translates to:
-  /// **'Asking the AI…'**
-  String get menuProgressAskingAi;
-
   /// No description provided for @menuProgressApplyingRules.
   ///
   /// In en, this message translates to:
@@ -272,12 +266,6 @@ abstract class AppLocalizations {
   /// **'Not classified'**
   String get unclassifiedBadge;
 
-  /// No description provided for @engineChipAi.
-  ///
-  /// In en, this message translates to:
-  /// **'AI'**
-  String get engineChipAi;
-
   /// No description provided for @engineChipRules.
   ///
   /// In en, this message translates to:
@@ -287,7 +275,7 @@ abstract class AppLocalizations {
   /// No description provided for @rulesNotVerifiedHint.
   ///
   /// In en, this message translates to:
-  /// **'Rule-based result, not AI-verified.'**
+  /// **'Rule-based result, not checked by Keton.'**
   String get rulesNotVerifiedHint;
 
   /// No description provided for @cachedFrom.
@@ -689,7 +677,7 @@ abstract class AppLocalizations {
   /// No description provided for @analysisNotConfigured.
   ///
   /// In en, this message translates to:
-  /// **'AI analysis is not available on this build or server. Showing rule-based results.'**
+  /// **'Keton is not available on this build or server. Showing rule-based results.'**
   String get analysisNotConfigured;
 
   /// No description provided for @analysisOffline.
@@ -701,37 +689,37 @@ abstract class AppLocalizations {
   /// No description provided for @analysisTimeout.
   ///
   /// In en, this message translates to:
-  /// **'The AI model was too slow. Showing rule-based results.'**
+  /// **'KetoClub\'s server took too long to answer. Showing rule-based results.'**
   String get analysisTimeout;
 
   /// No description provided for @analysisRateLimited.
   ///
   /// In en, this message translates to:
-  /// **'The daily AI limit is used up. Showing rule-based results.'**
+  /// **'This device has reached KetoClub\'s analysis limit for now. Showing rule-based results.'**
   String get analysisRateLimited;
 
   /// No description provided for @analysisBadResponse.
   ///
   /// In en, this message translates to:
-  /// **'AI analysis failed ({detail}). Showing rule-based results.'**
+  /// **'KetoClub\'s analysis failed ({detail}). Showing rule-based results.'**
   String analysisBadResponse(String detail);
 
   /// No description provided for @analysisBadResponseNoDetail.
   ///
   /// In en, this message translates to:
-  /// **'The AI model gave an unusable answer. Showing rule-based results.'**
+  /// **'KetoClub\'s server gave an unusable answer. Showing rule-based results.'**
   String get analysisBadResponseNoDetail;
 
   /// No description provided for @analysisUnavailable.
   ///
   /// In en, this message translates to:
-  /// **'The AI service is busy right now. Showing rule-based results. Try again in a minute.'**
+  /// **'KetoClub\'s server is busy right now. Showing rule-based results. Try again in a minute.'**
   String get analysisUnavailable;
 
   /// No description provided for @analysisNoDishesFound.
   ///
   /// In en, this message translates to:
-  /// **'The AI could not identify any dishes on this menu.'**
+  /// **'KetoClub could not identify any dishes on this menu.'**
   String get analysisNoDishesFound;
 
   /// No description provided for @analysisBackendUnreachable.
@@ -776,83 +764,11 @@ abstract class AppLocalizations {
   /// **'Ask your waiter about a keto-friendly substitution.'**
   String get dishCardScriptFallback;
 
-  /// No description provided for @netCarbsChipLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'~{grams}g net carbs (estimate)'**
-  String netCarbsChipLabel(String grams);
-
-  /// No description provided for @netCarbsChipSemanticLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Estimated net carbs, not confirmed: {grams} grams'**
-  String netCarbsChipSemanticLabel(String grams);
-
-  /// No description provided for @engineChipAiSemanticLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'AI engine, model {model}'**
-  String engineChipAiSemanticLabel(String model);
-
-  /// No description provided for @engineChipRulesSemanticLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Rules engine, not AI-verified: {reason}'**
-  String engineChipRulesSemanticLabel(String reason);
-
   /// Screen-reader label of the engine chip for a result from KetoClub's own classifier (issue #528). The name and version come from the result's stamp, e.g. Keton and 0.4.
   ///
   /// In en, this message translates to:
   /// **'{name} classifier, version {version}'**
   String engineChipModelSemanticLabel(String name, String version);
-
-  /// No description provided for @engineChipReasonNotConfigured.
-  ///
-  /// In en, this message translates to:
-  /// **'not configured'**
-  String get engineChipReasonNotConfigured;
-
-  /// No description provided for @engineChipReasonOffline.
-  ///
-  /// In en, this message translates to:
-  /// **'offline'**
-  String get engineChipReasonOffline;
-
-  /// No description provided for @engineChipReasonTimeout.
-  ///
-  /// In en, this message translates to:
-  /// **'timeout'**
-  String get engineChipReasonTimeout;
-
-  /// No description provided for @engineChipReasonRateLimited.
-  ///
-  /// In en, this message translates to:
-  /// **'rate limited'**
-  String get engineChipReasonRateLimited;
-
-  /// No description provided for @engineChipReasonBadResponse.
-  ///
-  /// In en, this message translates to:
-  /// **'AI error'**
-  String get engineChipReasonBadResponse;
-
-  /// No description provided for @engineChipReasonNoDishesFound.
-  ///
-  /// In en, this message translates to:
-  /// **'no dishes found'**
-  String get engineChipReasonNoDishesFound;
-
-  /// No description provided for @engineChipReasonBackendUnreachable.
-  ///
-  /// In en, this message translates to:
-  /// **'server unreachable'**
-  String get engineChipReasonBackendUnreachable;
-
-  /// No description provided for @engineChipReasonConsentWithheld.
-  ///
-  /// In en, this message translates to:
-  /// **'AI not allowed'**
-  String get engineChipReasonConsentWithheld;
 
   /// No description provided for @navExplore.
   ///
@@ -1331,7 +1247,7 @@ abstract class AppLocalizations {
   /// No description provided for @discoveryEstimateHint.
   ///
   /// In en, this message translates to:
-  /// **'The first restaurants are scored automatically with on-device rules, for food only. Open a restaurant for the full AI analysis.'**
+  /// **'The first restaurants are scored automatically with on-device rules, for food only. Open a restaurant for its full analysis by Keton.'**
   String get discoveryEstimateHint;
 
   /// No description provided for @discoveryEstimating.
@@ -1553,7 +1469,7 @@ abstract class AppLocalizations {
   /// No description provided for @legendEngines.
   ///
   /// In en, this message translates to:
-  /// **'Rules: KetoClub\'s own keyword checks on the dish text, with no carb estimate. AI: an earlier analysis by a language model, which read the whole menu and estimated net carbs.'**
+  /// **'Rules: KetoClub\'s own keyword checks on the dish text, with no carb estimate.'**
   String get legendEngines;
 
   /// Legend definition of the order-as-is verdict for a menu KetoClub's own classifier (Keton) analysed (issue #528). Draft wording, to confirm with the owner.
@@ -1586,12 +1502,6 @@ abstract class AppLocalizations {
   /// **'The score and the counters cover food only. Drinks, sauces and extras are still judged and listed, but are not counted.'**
   String get legendFoodOnly;
 
-  /// No description provided for @legendBudget.
-  ///
-  /// In en, this message translates to:
-  /// **'Carb budget: when the analysis includes net-carb estimates, a Filters field lets you set a budget for the meal. Otherwise it is not offered.'**
-  String get legendBudget;
-
   /// No description provided for @waiterCardCopyButton.
   ///
   /// In en, this message translates to:
@@ -1609,12 +1519,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Done'**
   String get waiterCardDone;
-
-  /// No description provided for @waiterCardAfterText.
-  ///
-  /// In en, this message translates to:
-  /// **'With these changes, about {grams}g net carbs (estimate) — safe to order.'**
-  String waiterCardAfterText(String grams);
 
   /// No description provided for @dishCardAddNote.
   ///
@@ -1796,7 +1700,7 @@ abstract class AppLocalizations {
   /// **'Scanned menu'**
   String get scannedMenuTitle;
 
-  /// Under a scanned menu's header: the dishes were read from the user's own photographs or PDF, on KetoClub's server with no language model (D33, issue #506). Draft wording, to confirm with the owner (#558).
+  /// Under a scanned menu's header: the dishes were read from the user's own photographs or PDF, on KetoClub's server (D33, issue #506). Draft wording, to confirm with the owner (#558).
   ///
   /// In en, this message translates to:
   /// **'Read from your pages'**
@@ -1853,7 +1757,7 @@ abstract class AppLocalizations {
   /// No description provided for @scannedPageUnknownExplain.
   ///
   /// In en, this message translates to:
-  /// **'The AI did not say which page these dishes are on.'**
+  /// **'KetoClub\'s reader could not tell which page these dishes are on.'**
   String get scannedPageUnknownExplain;
 
   /// No description provided for @scannedPageDishCount.
@@ -2027,25 +1931,25 @@ abstract class AppLocalizations {
   /// No description provided for @scanScreenFailureTimeout.
   ///
   /// In en, this message translates to:
-  /// **'The AI model was too slow. Your pages are kept; try again.'**
+  /// **'KetoClub\'s server took too long to read your pages. Your pages are kept; try again.'**
   String get scanScreenFailureTimeout;
 
   /// No description provided for @scanScreenFailureRateLimited.
   ///
   /// In en, this message translates to:
-  /// **'The daily AI limit is used up. Your pages are kept; try again later.'**
+  /// **'This device has reached KetoClub\'s scanning limit for now. Your pages are kept; try again later.'**
   String get scanScreenFailureRateLimited;
 
   /// No description provided for @scanScreenFailureBadResponse.
   ///
   /// In en, this message translates to:
-  /// **'The AI model gave an unusable answer. Your pages are kept; try again.'**
+  /// **'KetoClub\'s server gave an unusable answer. Your pages are kept; try again.'**
   String get scanScreenFailureBadResponse;
 
   /// No description provided for @scanScreenFailureUnavailable.
   ///
   /// In en, this message translates to:
-  /// **'The AI service is busy right now. Your pages are kept; try again in a minute.'**
+  /// **'KetoClub\'s server is busy right now. Your pages are kept; try again in a minute.'**
   String get scanScreenFailureUnavailable;
 
   /// No description provided for @scanScreenFailureNoDishesFound.
@@ -2153,19 +2057,19 @@ abstract class AppLocalizations {
   /// No description provided for @websitePdfUnread.
   ///
   /// In en, this message translates to:
-  /// **'The menu on {site} is a PDF, which only AI analysis can read, and it could not be read now. Check AI analysis in Settings, then try again.'**
+  /// **'The menu on {site} is a PDF, which only KetoClub\'s server can read, and it could not be read now. Try again later.'**
   String websitePdfUnread(String site);
 
   /// No description provided for @websitePdfUnreadBecause.
   ///
   /// In en, this message translates to:
-  /// **'The menu on {site} is a PDF, which only AI analysis can read. {why}'**
+  /// **'The menu on {site} is a PDF, which only KetoClub\'s server can read. {why}'**
   String websitePdfUnreadBecause(String site, String why);
 
   /// No description provided for @websitePdfWhyNotConfigured.
   ///
   /// In en, this message translates to:
-  /// **'AI analysis is not available on this build or server.'**
+  /// **'Reading PDFs is not available on this build or server.'**
   String get websitePdfWhyNotConfigured;
 
   /// No description provided for @websitePdfWhyOffline.
@@ -2177,25 +2081,25 @@ abstract class AppLocalizations {
   /// No description provided for @websitePdfWhyTimeout.
   ///
   /// In en, this message translates to:
-  /// **'The AI model was too slow. Try again.'**
+  /// **'KetoClub\'s server took too long to read it. Try again.'**
   String get websitePdfWhyTimeout;
 
   /// No description provided for @websitePdfWhyRateLimited.
   ///
   /// In en, this message translates to:
-  /// **'The daily AI limit is used up. Try again later.'**
+  /// **'This device has reached KetoClub\'s limit for now. Try again later.'**
   String get websitePdfWhyRateLimited;
 
   /// No description provided for @websitePdfWhyBadResponse.
   ///
   /// In en, this message translates to:
-  /// **'The AI model gave an unusable answer. Try again.'**
+  /// **'KetoClub\'s server gave an unusable answer. Try again.'**
   String get websitePdfWhyBadResponse;
 
   /// No description provided for @websitePdfWhyUnavailable.
   ///
   /// In en, this message translates to:
-  /// **'The AI service is busy right now. Try again in a minute.'**
+  /// **'KetoClub\'s server is busy right now. Try again in a minute.'**
   String get websitePdfWhyUnavailable;
 
   /// No description provided for @websitePdfWhyNoDishesFound.
@@ -2287,30 +2191,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This QR code does not lead to a menu KetoClub can read. Photograph the menu instead.'**
   String get scanQrPhotographInstead;
-
-  /// No description provided for @carbBudgetFieldLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Budget for tonight (g)'**
-  String get carbBudgetFieldLabel;
-
-  /// No description provided for @carbBudgetFieldHint.
-  ///
-  /// In en, this message translates to:
-  /// **'e.g. 20'**
-  String get carbBudgetFieldHint;
-
-  /// No description provided for @carbBudgetFieldClear.
-  ///
-  /// In en, this message translates to:
-  /// **'Clear budget'**
-  String get carbBudgetFieldClear;
-
-  /// No description provided for @netCarbsChipLeavesSuffix.
-  ///
-  /// In en, this message translates to:
-  /// **' · leaves {grams}g'**
-  String netCarbsChipLeavesSuffix(int grams);
 
   /// No description provided for @hiddenCarbsSectionLabel.
   ///

@@ -1,14 +1,14 @@
 // Flow test (FLOW_TEST_CONVENTIONS.md, architecture.md §6.2, §10, §18.4;
 // issue #102): "KetoClub's server is down → rules with the reason". With a
-// backend configured and consent given, the LLM engine's request to
-// KetoClub's server fails before any HTTP status arrives
-// (`BackendChatClient` maps that `ClientException` to `backendUnreachable`).
+// backend configured and consent given, the request to KetoClub's server
+// fails before any HTTP status arrives (`BackendMenuClassifier` maps that
+// `ClientException` to `backendUnreachable`).
 // The real `RoutingMenuClassifier` must fall back to the real heuristic and
 // carry that reason through, so the user is told the server — not their own
 // connection — is the problem.
 //
 // Like `offline_analysis_flow_test.dart`, this wires the real router over a
-// real `HeuristicMenuClassifier`, a faked LLM-shaped `MenuClassifier`, and a
+// real `HeuristicMenuClassifier`, a faked server `MenuClassifier`, and a
 // faked `Connectivity`, through `FakeAppDependencies.classifierOverride`.
 
 import 'package:flutter_test/flutter_test.dart';
@@ -76,11 +76,11 @@ Menu _menu() => Menu(
   ],
 );
 
-/// A [MenuClassifier] standing in for the LLM engine behind a backend that
-/// cannot be reached: every call records the menu and fails with
+/// A [MenuClassifier] standing in for KetoClub's server when it cannot be
+/// reached: every call records the menu and fails with
 /// [MenuAnalysisFailureReason.backendUnreachable], exactly as
-/// `LlmMenuClassifier` reports `BackendChatClient`'s `ClientException`.
-final class _UnreachableBackendLlmClassifier implements MenuClassifier {
+/// `BackendMenuClassifier` reports a `ClientException`.
+final class _UnreachableBackendClassifier implements MenuClassifier {
   /// Every menu this fake was asked to classify, in call order.
   final List<Menu> calls = <Menu>[];
 
@@ -115,9 +115,9 @@ void main() {
         final fakes = FakeAppDependencies();
         fakes.repository.stub(_ref, MenuFetched(menu: _menu()));
         await fakes.settingsStore.write(const AppSettings());
-        final llm = _UnreachableBackendLlmClassifier();
+        final server = _UnreachableBackendClassifier();
         fakes.classifierOverride = RoutingMenuClassifier(
-          llm,
+          server,
           HeuristicMenuClassifier(clock: fakes.clock),
           _OnlineConnectivity(),
         );
@@ -127,10 +127,10 @@ void main() {
         await enterText(tester, _woltUrl);
         await tapAndSettle(tester, find.byTooltip(_en.venueSearchOpenLink));
 
-        // Assert: the LLM engine was tried once, and its failure was
+        // Assert: the server was tried once, and its failure was
         // re-stamped onto the real heuristic's result under the
         // server-unreachable reason — never the device-offline one.
-        expect(llm.calls, hasLength(1));
+        expect(server.calls, hasLength(1));
         expect(find.byType(EngineChip), findsNothing);
         expect(find.text(_en.engineChipRules), findsNothing);
         expect(find.text(_dishName), findsOneWidget);

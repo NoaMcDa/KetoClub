@@ -14,7 +14,6 @@ import 'package:ketoclub/screens/scan_screen.dart';
 import 'package:ketoclub/screens/settings_screen.dart';
 import 'package:ketoclub/screens/venue_search_screen.dart';
 import 'package:ketoclub/state/app_dependencies.dart';
-import 'package:ketoclub/state/carb_budget_controller.dart';
 import 'package:ketoclub/state/locale_controller.dart';
 import 'package:ketoclub/state/menu_controller.dart';
 import 'package:ketoclub/state/saved_controller.dart';
@@ -36,8 +35,8 @@ import 'package:provider/provider.dart';
 /// the whole app with fakes.
 ///
 /// A `StatefulWidget` for exactly one reason: it owns a [LocaleController],
-/// a [ThemeModeController], a [CarbBudgetController] and the Explore tab's
-/// [VenueSearchController] for the lifetime of the app, each created once
+/// a [ThemeModeController] and the Explore tab's [VenueSearchController]
+/// for the lifetime of the app, each created once
 /// in `initState` rather than rebuilt on every `build`. The last one lives
 /// here, not in its route, so the typed query, the results and the chip
 /// survive a tab switch (issue #233). A
@@ -60,7 +59,6 @@ class KetoClubApp extends StatefulWidget {
 class _KetoClubAppState extends State<KetoClubApp> {
   late final LocaleController _localeController;
   late final ThemeModeController _themeModeController;
-  late final CarbBudgetController _carbBudget;
   late final VenueSearchController _venueSearch;
 
   @override
@@ -70,7 +68,6 @@ class _KetoClubAppState extends State<KetoClubApp> {
     _themeModeController = ThemeModeController(
       widget.dependencies.settingsStore,
     );
-    _carbBudget = CarbBudgetController();
     final dependencies = widget.dependencies;
     _venueSearch = VenueSearchController(
       dependencies.settingsStore,
@@ -95,7 +92,6 @@ class _KetoClubAppState extends State<KetoClubApp> {
   void dispose() {
     _localeController.dispose();
     _themeModeController.dispose();
-    _carbBudget.dispose();
     _venueSearch.dispose();
     super.dispose();
   }
@@ -116,7 +112,6 @@ class _KetoClubAppState extends State<KetoClubApp> {
         ChangeNotifierProvider<ThemeModeController>.value(
           value: _themeModeController,
         ),
-        ChangeNotifierProvider<CarbBudgetController>.value(value: _carbBudget),
         ChangeNotifierProvider<VenueSearchController>.value(
           value: _venueSearch,
         ),
@@ -284,7 +279,6 @@ Route<void>? generateRoute(
           dependencies.menuClassifier,
           dependencies.settingsStore,
           dependencies.notesStore,
-          context.read<CarbBudgetController>(),
           dependencies.visitHistory,
           dependencies.menuStoreClient,
         ),

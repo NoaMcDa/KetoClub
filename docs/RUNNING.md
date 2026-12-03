@@ -243,12 +243,12 @@ for issue #38, and `backend/README.md` the 10bis curl for issue #44.
 | Symptom | Cause | Fix |
 |---|---|---|
 | Web: "A web browser cannot read Wolt menus" | no backend configured | run §2 and add the `--dart-define` (§3) |
-| "AI analysis is not available on this build or server" | no backend URL compiled in, or a backend with `CLASSIFIER_ENGINE=off` or no Keton bundle; the rules engine answers | expected without Keton; `backend/README.md` for Keton |
+| "Keton is not available on this build or server" | no backend URL compiled in, or a backend with `CLASSIFIER_ENGINE=off` or no Keton bundle; the rules engine answers | expected without Keton; `backend/README.md` for Keton |
 | "Showing rule-based results" after a wait | the backend was unreachable, timed out or was rate-limited, so the device's rules engine answered | `curl /v1/health`; read the backend log |
 | Phone with a backend: the Wolt menu says Wolt changed its format | the backend answered but Wolt refused its address (502 `platformChanged` does not fall back to the phone) | read the backend log; `backend/README.md` step 5b |
 | Nearby search says "blocked by browser" | web without a backend | §3 |
 | Scan tab: "Reading photographs and PDFs is not available yet…" | no backend URL compiled in (the device has no reader, D32), or a backend with no `TESSERACT_CMD` sent a photograph (D33) | run §2 with Tesseract and add the `--dart-define` (§3); or paste the menu text |
-| Website link: "Reading PDF menus is not available yet." | the site's menu is only a PDF and the build has no backend (D32) | add a backend (§2, §3), or paste the menu text |
+| Website link: "The menu on {site} is a PDF, which only KetoClub's server can read…" | the site's menu is only a PDF, and either the build has no backend or the server could not read it (a PDF with no text layer on a server with no Tesseract; D33, D34) | add a backend (§2, §3) with Tesseract, or paste the menu text |
 | A scanned menu misses dishes or lists odd lines | the server read the page with Tesseract, which misreads dense posters, wall boards and small print (D33) | photograph one column at a time, straight on; or paste the text |
 | `flutter analyze` fails on an info | intended — CI runs `--fatal-infos` | fix the lint |
 | Location button does nothing on web | browser Geolocation needs `https://` or `localhost` | use `localhost`, not a LAN IP, for the web build |

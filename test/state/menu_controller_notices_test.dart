@@ -4,7 +4,6 @@ import 'package:ketoclub/models/failures.dart';
 import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
-import 'package:ketoclub/state/carb_budget_controller.dart';
 import 'package:ketoclub/state/menu_controller.dart';
 
 import '../fakes/fake_menu_classifier.dart';
@@ -76,7 +75,6 @@ void main() {
         classifier,
         FakeSettingsStore(),
         FakeNotesStore(),
-        CarbBudgetController(),
       );
     });
 
@@ -166,7 +164,7 @@ void main() {
         MenuAnalysed(
           dishes: [_green(steak), _green(_allergenNotice)],
           unclassified: const <String>[],
-          engine: const LlmEngine(model: 'test-model'),
+          engine: const ModelEngine(model: 'test-model', version: '0.4'),
           analysedAt: DateTime.utc(2026),
         ),
       );
@@ -229,7 +227,7 @@ void main() {
         MenuAnalysed(
           dishes: [_green(steak)],
           unclassified: [_allergenNotice.name, salad.name],
-          engine: const LlmEngine(model: 'test-model'),
+          engine: const ModelEngine(model: 'test-model', version: '0.4'),
           analysedAt: DateTime.utc(2026),
         ),
       );
@@ -253,7 +251,7 @@ void main() {
         MenuAnalysed(
           dishes: [_green(steak)],
           unclassified: const ['Mystery dish'],
-          engine: const LlmEngine(model: 'test-model'),
+          engine: const ModelEngine(model: 'test-model', version: '0.4'),
           analysedAt: DateTime.utc(2026),
         ),
       );

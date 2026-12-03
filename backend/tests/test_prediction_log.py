@@ -57,8 +57,8 @@ from tests.analysis_support import (
     HEADERS,
     INSTALL_ID,
     client,
-    golden,
     keton_settings,
+    steak_and_salad_menu,
 )
 from tests.test_classify_keton import FakeRuntime
 
@@ -1061,11 +1061,7 @@ def test_the_app_log_is_null_unless_the_uri_is_set() -> None:
 
 
 def _wolt_menu() -> dict[str, Any]:
-    entry: dict[str, Any] = next(
-        e for e in golden("parser.json")["text"] if e["name"] == "llm_skipped_dish.json"
-    )
-    menu: dict[str, Any] = entry["sourceMenu"]
-    return menu
+    return steak_and_salad_menu()
 
 
 def _post(test_client: Any, menu: dict[str, Any] | None = None) -> httpx.Response:
@@ -1223,12 +1219,11 @@ import json, sys
 from pathlib import Path
 from fastapi.testclient import TestClient
 from app.main import create_app
-from tests.analysis_support import HEADERS, golden, keton_settings
+from tests.analysis_support import HEADERS, keton_settings, steak_and_salad_menu
 from tests.keton_bundle import build_bundle
 
 bundle = build_bundle(Path(sys.argv[1]))
-menu = next(e for e in golden("parser.json")["text"]
-            if e["name"] == "llm_skipped_dish.json")["sourceMenu"]
+menu = steak_and_salad_menu()
 body = json.dumps({"menu": menu,
                    "options": {"netCarbLimitGrams": 6, "dietaryConstraints": []}})
 with TestClient(create_app(keton_settings(bundle))) as c:

@@ -45,7 +45,6 @@ void main() {
 
     final expectedCopy = <LoadPhase, String>{
       LoadPhase.classifying: _en.menuProgressAnalysing,
-      LoadPhase.classifyingLlm: _en.menuProgressAskingAi,
       LoadPhase.classifyingRules: _en.menuProgressApplyingRules,
     };
     for (final entry in expectedCopy.entries) {
@@ -63,34 +62,29 @@ void main() {
       });
     }
 
-    test('the three classifying labels are distinct in both languages', () {
+    test('the two classifying labels are distinct in both languages', () {
       // Arrange
       final english = {
         _en.menuProgressAnalysing,
-        _en.menuProgressAskingAi,
         _en.menuProgressApplyingRules,
       };
-      final hebrew = {
-        _he.menuProgressAnalysing,
-        _he.menuProgressAskingAi,
-        _he.menuProgressApplyingRules,
-      };
+      final hebrew = {_he.menuProgressAnalysing, _he.menuProgressApplyingRules};
 
       // Assert
-      expect(english, hasLength(3));
-      expect(hebrew, hasLength(3));
+      expect(english, hasLength(2));
+      expect(hebrew, hasLength(2));
     });
 
     testWidgets('build shows Hebrew copy under the he locale', (tester) async {
       // Arrange
       await _pump(
         tester,
-        const AnalysisProgressRow(phase: LoadPhase.classifyingLlm),
+        const AnalysisProgressRow(phase: LoadPhase.classifyingRules),
         locale: const Locale('he'),
       );
 
       // Assert
-      expect(find.text(_he.menuProgressAskingAi), findsOneWidget);
+      expect(find.text(_he.menuProgressApplyingRules), findsOneWidget);
     });
   });
 }

@@ -1,9 +1,8 @@
 """SQLAlchemy ORM models.
 
 ``menu_cache`` (#95), ``stored_menus`` (#310) and ``analysis_cache``
-(#333) are the tables so far. ``chat_cache`` (#103), Gemini's completion
-cache, was removed with Gemini (#557); ``app.services.cache_purge`` drops it
-from an older database at startup. Future issues declare more
+(#333) are the tables so far; ``app.services.cache_purge`` drops a table an
+older server created and nothing reads now. Future issues declare more
 tables here against ``app.db.Base`` — ``venues`` and
 ``ratings``/``dish_feedback`` (#105, #106), ``submissions`` (#107) — so one
 ``Base.metadata.create_all`` call in the lifespan creates every table.
@@ -86,15 +85,14 @@ class AnalysisCache(Base):
     #333, #527).
 
     ``key`` is ``analysis_cache.cache_key``'s sha256 hex digest over the
-    menu's dish-text fingerprint, the model (``keton-<version>``), the
-    parser's schema version and the options (net-carb limit, dietary
-    constraints): every caller of the same menu under the same options
-    shares one inference. Only an analysis that counts
-    (``counts_as_analysis``) is ever written here, never a rules fallback;
-    rows a Gemini analysis wrote before #557 are never read again and age
-    out. ``analysis_json`` is the Dart ``MenuAnalysed`` JSON, options
-    snapshot included: dish ids, verdicts and their text, never an
-    install id. ``created_at`` is a naive UTC timestamp, the
+    menu's dish text, the model (``keton-<version>+<copy fingerprint>``),
+    the analysis schema version and, for a key that holds them, the options
+    (Keton's holds none, #552): every caller of the same menu shares one
+    inference. Only an analysis that counts (``counts_as_analysis``) is ever
+    written here, never a rules fallback; a row that no longer validates as
+    a ``MenuAnalysed`` is a miss and ages out. ``analysis_json`` is the Dart
+    ``MenuAnalysed`` JSON, options snapshot included: dish ids, verdicts and
+    their text, never an install id. ``created_at`` is a naive UTC timestamp, the
     ``MenuCache.fetched_at`` convention: a row older than
     ``Settings.ANALYSIS_CACHE_TTL_SECONDS`` is a miss and is replaced.
     """

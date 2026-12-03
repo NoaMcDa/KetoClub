@@ -7,7 +7,7 @@
 //
 // Like `consent_withheld_flow_test.dart`, this wires the real
 // `RoutingMenuClassifier` over a real `HeuristicMenuClassifier`, a faked
-// LLM-shaped `MenuClassifier` and a faked `Connectivity`, through
+// server `MenuClassifier` and a faked `Connectivity`, through
 // `FakeAppDependencies.classifierOverride`. Consent is never given, so the
 // chat path is never taken and the real rules engine answers: the verdict
 // on screen is the one the real carnivore rule produced, not a scripted
@@ -65,10 +65,10 @@ final Menu _menu = Menu(
   ],
 );
 
-/// A [MenuClassifier] standing in for the LLM engine. With consent never
+/// A [MenuClassifier] standing in for KetoClub's server. With consent never
 /// given the router must not call it; it records calls so the test can
 /// say so.
-final class _FakeLlmClassifier implements MenuClassifier {
+final class _FakeServerClassifier implements MenuClassifier {
   /// Every menu this fake was asked to classify, in call order.
   final List<Menu> calls = <Menu>[];
 
@@ -81,7 +81,10 @@ final class _FakeLlmClassifier implements MenuClassifier {
     return MenuAnalysed(
       dishes: const <AnalysedDish>[],
       unclassified: const <String>[],
-      engine: const LlmEngine(model: 'unscripted/should-not-be-called'),
+      engine: const ModelEngine(
+        model: 'unscripted/should-not-be-called',
+        version: '0.4',
+      ),
       analysedAt: DateTime.utc(2026),
     );
   }
@@ -120,11 +123,11 @@ void main() {
       'yellow on the next open',
       (tester) async {
         // Setup
-        final llm = _FakeLlmClassifier();
+        final server = _FakeServerClassifier();
         final fakes = FakeAppDependencies();
         fakes.repository.stub(_ref, MenuFetched(menu: _menu));
         fakes.classifierOverride = RoutingMenuClassifier(
-          llm,
+          server,
           HeuristicMenuClassifier(clock: fakes.clock),
           _OnlineConnectivity(),
         );
@@ -161,11 +164,11 @@ void main() {
         await _back(tester);
         await _openVenue(tester);
 
-        // Assert: the same dish is now yellow, and the LLM was never asked.
+        // Assert: the same dish is now yellow, and the server was never asked.
         expect(find.text(_vegetables.name), findsOneWidget);
         expect(_badge(_en.verdictModifiable), findsOneWidget);
         expect(_badge(_en.verdictOrderAsIs), findsNothing);
-        expect(llm.calls, isEmpty);
+        expect(server.calls, isEmpty);
       },
     );
   });

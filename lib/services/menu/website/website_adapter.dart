@@ -22,7 +22,8 @@ import 'package:ketoclub/utils/hebrew_order.dart';
 /// [fetch] reads the pasted page through the [WebsiteFetcher] (the backend
 /// on web, the site itself on a phone), then:
 ///
-/// 1. A page that opts out of AI use in its `<meta>` tags is
+/// 1. A page that opts out of AI and text-and-data mining in its `<meta>`
+///    tags is
 ///    [MenuFetchFailureReason.disallowedByRobots]; one that renders only
 ///    with JavaScript is [MenuFetchFailureReason.jsOnlyPage].
 /// 2. [WebsiteMenuLocator.locate] finds the menu: JSON-LD markup becomes
@@ -31,14 +32,13 @@ import 'package:ketoclub/utils/hebrew_order.dart';
 /// 3. Page text goes through [WebsiteMenuLocator.menuText] into the
 ///    paste path's [TextMenuSource.parse] (D18), so a site's prices are
 ///    dropped exactly as a paste's are.
-/// 4. A PDF goes to the vision path as one `application/pdf` page — never
-///    through a text layer, which reverses most Hebrew PDFs
-///    (`docs/menu_sources_research.md` §3.2). The transcription and its
+/// 4. A PDF goes to the scanned-menu classifier — KetoClub's server's page
+///    reader (D33) — as one `application/pdf` page. The read and its
 ///    analysis come back from the same one request (D6), and the analysis
 ///    rides on [MenuFetched.analysis] so the repository caches it and the
-///    menu screen does not ask the model twice. A PDF over the scan
-///    upload limit is first shrunk on the device by [scanBudget] (D35);
-///    one that cannot be is [MenuFetchFailureReason.websiteTooLarge].
+///    menu screen does not classify it twice. A PDF over the scan upload
+///    limit is first shrunk on the device by [scanBudget] (D35); one that
+///    cannot be is [MenuFetchFailureReason.websiteTooLarge].
 ///
 /// Any text read from a page is rejected as
 /// [MenuFetchFailureReason.menuNotFound] when [looksCharacterReversed]
@@ -130,7 +130,7 @@ final class WebsiteMenuAdapter implements PlatformMenuAdapter {
         const MenuFetchFailed(reason: MenuFetchFailureReason.menuNotFound);
   }
 
-  /// The one hop a menu link is worth: a PDF goes to vision, a page is
+  /// The one hop a menu link is worth: a PDF goes to the reader, a page is
   /// read for JSON-LD or text but never followed further.
   Future<MenuFetchResult> _followLink(VenueRef ref, Uri uri) async {
     switch (await _fetcher.fetch(uri)) {

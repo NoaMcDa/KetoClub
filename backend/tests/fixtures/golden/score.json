@@ -1810,7 +1810,6 @@
             "hiddenCarbs": [],
             "modification": "אפשר בבקשה בלי הבצל המטוגן? הוא מקומח.\nאפשר בבקשה בלי קטשופ? אפשר מיונז או טחינה במקום.",
             "name": "💙",
-            "netCarbsEstimate": null,
             "verdict": "modifiable",
             "why": "בסיס המנה מתאים לקטו, אבל מוגש איתה רכיב עתיר פחמימות. בקשו את השינוי שמופיע כאן."
           },
@@ -1819,7 +1818,6 @@
             "hiddenCarbs": [],
             "modification": "אפשר בבקשה את ההמבורגר בלי לחמנייה, עטוף בחסה, ובמקום הצ'יפס סלט ירוק או ביצת עין?\nאפשר בבקשה בלי הריבה? היא כמעט כולה סוכר.\nאפשר בבקשה בלי הפרי?",
             "name": "סמאשבורגר",
-            "netCarbsEstimate": null,
             "verdict": "modifiable",
             "why": "בסיס המנה מתאים לקטו, אבל מוגש איתה רכיב עתיר פחמימות. בקשו את השינוי שמופיע כאן."
           },
@@ -1828,7 +1826,6 @@
             "hiddenCarbs": [],
             "modification": "מבין האפשרויות, בלי בירה — בחרו סלט או ירקות במקום.\nאפשר בבקשה את ההמבורגר בלי לחמנייה, עטוף בחסה, ובמקום הצ'יפס סלט ירוק או ביצת עין?\nאפשר בבקשה בלי המרכיב המקורמל? הוא מבושל עם סוכר.\nאפשר בבקשה להחליף את הצ'יפס בסלט ירוק או בביצת עין?",
             "name": "צ׳יזבורגר המוסד,  תוספת ושתייה",
-            "netCarbsEstimate": null,
             "verdict": "modifiable",
             "why": "בסיס המנה מתאים לקטו, אבל מוגש איתה רכיב עתיר פחמימות. בקשו את השינוי שמופיע כאן."
           },
@@ -1837,7 +1834,6 @@
             "hiddenCarbs": [],
             "modification": "מבין האפשרויות, בלי קוקה קולה — בחרו סלט או ירקות במקום.\nאפשר בבקשה את ההמבורגר בלי לחמנייה, עטוף בחסה, ובמקום הצ'יפס סלט ירוק או ביצת עין?\nאפשר בבקשה להחליף את הצ'יפס בסלט ירוק או בביצת עין?",
             "name": "המבורגר, תוספת ושתייה",
-            "netCarbsEstimate": null,
             "verdict": "modifiable",
             "why": "בסיס המנה מתאים לקטו, אבל מוגש איתה רכיב עתיר פחמימות. בקשו את השינוי שמופיע כאן."
           },
@@ -1846,7 +1842,6 @@
             "hiddenCarbs": [],
             "modification": "מבין האפשרויות, בלי קוקה קולה — בחרו סלט או ירקות במקום.\nאפשר בבקשה את ההמבורגר בלי לחמנייה, עטוף בחסה, ובמקום הצ'יפס סלט ירוק או ביצת עין?\nאפשר בבקשה בלי הריבה? היא כמעט כולה סוכר.\nאפשר בבקשה להחליף את הצ'יפס בסלט ירוק או בביצת עין?",
             "name": "המבורגר האיטלקי, תוספת ושתייה",
-            "netCarbsEstimate": null,
             "verdict": "modifiable",
             "why": "בסיס המנה מתאים לקטו, אבל מוגש איתה רכיב עתיר פחמימות. בקשו את השינוי שמופיע כאן."
           },
@@ -1855,7 +1850,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "צ׳יקן אמריקה, תוספת ושתייה",
-            "netCarbsEstimate": null,
             "verdict": "nonKeto",
             "why": "המנה מבוססת על צ'יקן קריספי, ואי אפשר להפוך אותה לקטוגנית."
           },
@@ -1864,7 +1858,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "נאגטס, תוספת ושתייה",
-            "netCarbsEstimate": null,
             "verdict": "nonKeto",
             "why": "המנה מבוססת על נאגטס, ואי אפשר להפוך אותה לקטוגנית."
           },
@@ -1873,7 +1866,6 @@
             "hiddenCarbs": [],
             "modification": "מבין האפשרויות, בלי בירה — בחרו סלט או ירקות במקום.\nאפשר בבקשה את ההמבורגר בלי לחמנייה, עטוף בחסה, ובמקום הצ'יפס סלט ירוק או ביצת עין?\nאפשר בבקשה בלי הריבה? היא כמעט כולה סוכר.\nאפשר בבקשה להחליף את הצ'יפס בסלט ירוק או בביצת עין?",
             "name": "טבעוני, תוספת ושתייה",
-            "netCarbsEstimate": null,
             "verdict": "modifiable",
             "why": "בסיס המנה מתאים לקטו, אבל מוגש איתה רכיב עתיר פחמימות. בקשו את השינוי שמופיע כאן."
           },
@@ -1882,7 +1874,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "המבורגר טראמפ, תוספת ושתייה",
-            "netCarbsEstimate": null,
             "verdict": "nonKeto",
             "why": "המנה מבוססת על טמפורה, ואי אפשר להפוך אותה לקטוגנית."
           },
@@ -1891,7 +1882,6 @@
             "hiddenCarbs": [],
             "modification": "אפשר בבקשה את ההמבורגר בלי לחמנייה, עטוף בחסה, ובמקום הצ'יפס סלט ירוק או ביצת עין?",
             "name": "המבורגר",
-            "netCarbsEstimate": null,
             "verdict": "modifiable",
             "why": "בסיס המנה מתאים לקטו, אבל מוגש איתה רכיב עתיר פחמימות. בקשו את השינוי שמופיע כאן."
           },
@@ -1900,7 +1890,6 @@
             "hiddenCarbs": [],
             "modification": "אפשר בבקשה את ההמבורגר בלי לחמנייה, עטוף בחסה, ובמקום הצ'יפס סלט ירוק או ביצת עין?\nאפשר בבקשה בלי המרכיב המקורמל? הוא מבושל עם סוכר.\nאפשר בבקשה בלי הריבה? היא כמעט כולה סוכר.\nאפשר בבקשה בלי זיגוג הברביקיו? יש בו הרבה סוכר.",
             "name": "צ׳יזבורגר המוסד",
-            "netCarbsEstimate": null,
             "verdict": "modifiable",
             "why": "בסיס המנה מתאים לקטו, אבל מוגש איתה רכיב עתיר פחמימות. בקשו את השינוי שמופיע כאן."
           },
@@ -1909,7 +1898,6 @@
             "hiddenCarbs": [],
             "modification": "אפשר בבקשה את ההמבורגר בלי לחמנייה, עטוף בחסה, ובמקום הצ'יפס סלט ירוק או ביצת עין?\nאפשר בבקשה בלי הריבה? היא כמעט כולה סוכר.",
             "name": "המבורגר האיטלקי",
-            "netCarbsEstimate": null,
             "verdict": "modifiable",
             "why": "בסיס המנה מתאים לקטו, אבל מוגש איתה רכיב עתיר פחמימות. בקשו את השינוי שמופיע כאן."
           },
@@ -1918,7 +1906,6 @@
             "hiddenCarbs": [],
             "modification": "אפשר בבקשה את ההמבורגר בלי לחמנייה, עטוף בחסה, ובמקום הצ'יפס סלט ירוק או ביצת עין?",
             "name": "אל צ'אפו 🌶",
-            "netCarbsEstimate": null,
             "verdict": "modifiable",
             "why": "בסיס המנה מתאים לקטו, אבל מוגש איתה רכיב עתיר פחמימות. בקשו את השינוי שמופיע כאן."
           },
@@ -1927,7 +1914,6 @@
             "hiddenCarbs": [],
             "modification": "אפשר בבקשה את ההמבורגר בלי לחמנייה, עטוף בחסה, ובמקום הצ'יפס סלט ירוק או ביצת עין?\nאפשר בבקשה בלי הפרי?\nאפשר בבקשה בלי הריבה? היא כמעט כולה סוכר.",
             "name": "ארץ הפלאות",
-            "netCarbsEstimate": null,
             "verdict": "modifiable",
             "why": "בסיס המנה מתאים לקטו, אבל מוגש איתה רכיב עתיר פחמימות. בקשו את השינוי שמופיע כאן."
           },
@@ -1936,7 +1922,6 @@
             "hiddenCarbs": [],
             "modification": "אפשר בבקשה את ההמבורגר בלי לחמנייה, עטוף בחסה, ובמקום הצ'יפס סלט ירוק או ביצת עין?",
             "name": "המבורגר של יושע",
-            "netCarbsEstimate": null,
             "verdict": "modifiable",
             "why": "בסיס המנה מתאים לקטו, אבל מוגש איתה רכיב עתיר פחמימות. בקשו את השינוי שמופיע כאן."
           },
@@ -1945,7 +1930,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "המבורגר טראמפ",
-            "netCarbsEstimate": null,
             "verdict": "nonKeto",
             "why": "המנה מבוססת על טמפורה, ואי אפשר להפוך אותה לקטוגנית."
           },
@@ -1954,7 +1938,6 @@
             "hiddenCarbs": [],
             "modification": "אפשר בבקשה את ההמבורגר בלי לחמנייה, עטוף בחסה, ובמקום הצ'יפס סלט ירוק או ביצת עין?\nאפשר בבקשה בלי האפונה?\nאפשר בבקשה בלי הריבה? היא כמעט כולה סוכר.",
             "name": "‫צ'יזבורגר טבעוני 🌱",
-            "netCarbsEstimate": null,
             "verdict": "modifiable",
             "why": "בסיס המנה מתאים לקטו, אבל מוגש איתה רכיב עתיר פחמימות. בקשו את השינוי שמופיע כאן."
           },
@@ -1963,7 +1946,6 @@
             "hiddenCarbs": [],
             "modification": "מבין האפשרויות, בלי קוקה קולה — בחרו סלט או ירקות במקום.\nאפשר בבקשה את ההמבורגר בלי לחמנייה, עטוף בחסה, ובמקום הצ'יפס סלט ירוק או ביצת עין?\nאפשר בבקשה שמן זית ולימון בצד במקום רוטב אלף האיים?\nאפשר בבקשה להחליף את הצ'יפס בסלט ירוק או בביצת עין?",
             "name": "המבורגר דיל",
-            "netCarbsEstimate": null,
             "verdict": "modifiable",
             "why": "בסיס המנה מתאים לקטו, אבל מוגש איתה רכיב עתיר פחמימות. בקשו את השינוי שמופיע כאן."
           },
@@ -1972,7 +1954,6 @@
             "hiddenCarbs": [],
             "modification": "אפשר בבקשה את ההמבורגר בלי לחמנייה, עטוף בחסה, ובמקום הצ'יפס סלט ירוק או ביצת עין?\nאפשר בבקשה שמן זית ולימון בצד במקום רוטב אלף האיים?\nאפשר בבקשה להחליף את הצ'יפס בסלט ירוק או בביצת עין?",
             "name": "ארוחת המבורגר",
-            "netCarbsEstimate": null,
             "verdict": "modifiable",
             "why": "בסיס המנה מתאים לקטו, אבל מוגש איתה רכיב עתיר פחמימות. בקשו את השינוי שמופיע כאן."
           },
@@ -1981,7 +1962,6 @@
             "hiddenCarbs": [],
             "modification": "אפשר בבקשה את ההמבורגר בלי לחמנייה, עטוף בחסה, ובמקום הצ'יפס סלט ירוק או ביצת עין?\nאפשר בבקשה בלי המרכיב המקורמל? הוא מבושל עם סוכר.\nאפשר בבקשה להחליף את הצ'יפס בסלט ירוק או בביצת עין?",
             "name": "ארוחת צ׳יזבורגר המוסד",
-            "netCarbsEstimate": null,
             "verdict": "modifiable",
             "why": "בסיס המנה מתאים לקטו, אבל מוגש איתה רכיב עתיר פחמימות. בקשו את השינוי שמופיע כאן."
           },
@@ -1990,7 +1970,6 @@
             "hiddenCarbs": [],
             "modification": "אפשר בבקשה את ההמבורגר בלי לחמנייה, עטוף בחסה, ובמקום הצ'יפס סלט ירוק או ביצת עין?\nאפשר בבקשה בלי הריבה? היא כמעט כולה סוכר.\nאפשר בבקשה להחליף את הצ'יפס בסלט ירוק או בביצת עין?",
             "name": "ארוחת המבורגר האיטלקי",
-            "netCarbsEstimate": null,
             "verdict": "modifiable",
             "why": "בסיס המנה מתאים לקטו, אבל מוגש איתה רכיב עתיר פחמימות. בקשו את השינוי שמופיע כאן."
           },
@@ -1999,7 +1978,6 @@
             "hiddenCarbs": [],
             "modification": "אפשר בבקשה את ההמבורגר בלי לחמנייה, עטוף בחסה, ובמקום הצ'יפס סלט ירוק או ביצת עין?\nאפשר בבקשה להחליף את הצ'יפס בסלט ירוק או בביצת עין?",
             "name": "ארוחת ‫אל צ'אפו 🌶",
-            "netCarbsEstimate": null,
             "verdict": "modifiable",
             "why": "בסיס המנה מתאים לקטו, אבל מוגש איתה רכיב עתיר פחמימות. בקשו את השינוי שמופיע כאן."
           },
@@ -2008,7 +1986,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "ארוחת המבורגר טראמפ",
-            "netCarbsEstimate": null,
             "verdict": "nonKeto",
             "why": "המנה מבוססת על טמפורה, ואי אפשר להפוך אותה לקטוגנית."
           },
@@ -2017,7 +1994,6 @@
             "hiddenCarbs": [],
             "modification": "אפשר בבקשה את ההמבורגר בלי לחמנייה, עטוף בחסה, ובמקום הצ'יפס סלט ירוק או ביצת עין?\nאפשר בבקשה להחליף את הצ'יפס בסלט ירוק או בביצת עין?",
             "name": "ארוחת המבורגר של יושע",
-            "netCarbsEstimate": null,
             "verdict": "modifiable",
             "why": "בסיס המנה מתאים לקטו, אבל מוגש איתה רכיב עתיר פחמימות. בקשו את השינוי שמופיע כאן."
           },
@@ -2026,7 +2002,6 @@
             "hiddenCarbs": [],
             "modification": "אפשר בבקשה את ההמבורגר בלי לחמנייה, עטוף בחסה, ובמקום הצ'יפס סלט ירוק או ביצת עין?\nאפשר בבקשה בלי הפרי?\nאפשר בבקשה בלי הריבה? היא כמעט כולה סוכר.\nאפשר בבקשה להחליף את הצ'יפס בסלט ירוק או בביצת עין?",
             "name": "‫ארוחת ארץ הפלאות",
-            "netCarbsEstimate": null,
             "verdict": "modifiable",
             "why": "בסיס המנה מתאים לקטו, אבל מוגש איתה רכיב עתיר פחמימות. בקשו את השינוי שמופיע כאן."
           },
@@ -2035,7 +2010,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "ארוחת הצ'יקן של אמיל",
-            "netCarbsEstimate": null,
             "verdict": "nonKeto",
             "why": "המנה מבוססת על קריספי צ'יקן, ואי אפשר להפוך אותה לקטוגנית."
           },
@@ -2044,7 +2018,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "ארוחת צ׳יקן אמריקה",
-            "netCarbsEstimate": null,
             "verdict": "nonKeto",
             "why": "המנה מבוססת על צ'יקן קריספי, ואי אפשר להפוך אותה לקטוגנית."
           },
@@ -2053,7 +2026,6 @@
             "hiddenCarbs": [],
             "modification": "אפשר בבקשה את ההמבורגר בלי לחמנייה, עטוף בחסה, ובמקום הצ'יפס סלט ירוק או ביצת עין?\nאפשר בבקשה בלי הריבה? היא כמעט כולה סוכר.\nאפשר בבקשה להחליף את הצ'יפס בסלט ירוק או בביצת עין?",
             "name": "‫ארוחת צ'יזבורגר טבעוני 🌱",
-            "netCarbsEstimate": null,
             "verdict": "modifiable",
             "why": "בסיס המנה מתאים לקטו, אבל מוגש איתה רכיב עתיר פחמימות. בקשו את השינוי שמופיע כאן."
           },
@@ -2062,7 +2034,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "צ'יקן אמריקה",
-            "netCarbsEstimate": null,
             "verdict": "nonKeto",
             "why": "המנה מבוססת על צ'יקן קריספי, ואי אפשר להפוך אותה לקטוגנית."
           },
@@ -2071,7 +2042,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "הצ'יקן של אמיל",
-            "netCarbsEstimate": null,
             "verdict": "nonKeto",
             "why": "המנה מבוססת על קריספי צ'יקן, ואי אפשר להפוך אותה לקטוגנית."
           },
@@ -2080,7 +2050,6 @@
             "hiddenCarbs": [],
             "modification": "אפשר בבקשה את ההמבורגר בלי לחמנייה, עטוף בחסה, ובמקום הצ'יפס סלט ירוק או ביצת עין?\nאפשר בבקשה שמן זית ולימון בצד במקום רוטב אלף האיים?",
             "name": "‫קידבורגר | WD",
-            "netCarbsEstimate": null,
             "verdict": "modifiable",
             "why": "בסיס המנה מתאים לקטו, אבל מוגש איתה רכיב עתיר פחמימות. בקשו את השינוי שמופיע כאן."
           },
@@ -2089,7 +2058,6 @@
             "hiddenCarbs": [],
             "modification": "אפשר בבקשה את ההמבורגר בלי לחמנייה, עטוף בחסה, ובמקום הצ'יפס סלט ירוק או ביצת עין?\nאפשר בבקשה שמן זית ולימון בצד במקום רוטב אלף האיים?\nאפשר בבקשה להחליף את הצ'יפס בסלט ירוק או בביצת עין?",
             "name": "‫ארוחת קידבורגר | WD",
-            "netCarbsEstimate": null,
             "verdict": "modifiable",
             "why": "בסיס המנה מתאים לקטו, אבל מוגש איתה רכיב עתיר פחמימות. בקשו את השינוי שמופיע כאן."
           },
@@ -2098,7 +2066,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "צ'יפס",
-            "netCarbsEstimate": null,
             "verdict": "nonKeto",
             "why": "המנה מבוססת על צ'יפס, ואי אפשר להפוך אותה לקטוגנית."
           },
@@ -2107,7 +2074,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "פוטטוס",
-            "netCarbsEstimate": null,
             "verdict": "nonKeto",
             "why": "המנה מבוססת על פוטטוס, ואי אפשר להפוך אותה לקטוגנית."
           },
@@ -2116,7 +2082,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "צ'יפס פרמז'ן כמהין",
-            "netCarbsEstimate": null,
             "verdict": "nonKeto",
             "why": "המנה מבוססת על צ'יפס, ואי אפשר להפוך אותה לקטוגנית."
           },
@@ -2125,7 +2090,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "באפלו ווינגס | 8 יח' 🌶",
-            "netCarbsEstimate": null,
             "verdict": "orderAsIs",
             "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
           },
@@ -2134,7 +2098,6 @@
             "hiddenCarbs": [],
             "modification": "אפשר בבקשה בלי הרוטב המתקתק, או רוטב בצד?",
             "name": "כנפיים | 8 יח׳",
-            "netCarbsEstimate": null,
             "verdict": "modifiable",
             "why": "בסיס המנה מתאים לקטו, אבל מוגש איתה רכיב עתיר פחמימות. בקשו את השינוי שמופיע כאן."
           },
@@ -2143,7 +2106,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "נאגסט",
-            "netCarbsEstimate": null,
             "verdict": "nonKeto",
             "why": "המנה מבוססת על נאגטס, ואי אפשר להפוך אותה לקטוגנית."
           },
@@ -2152,7 +2114,6 @@
             "hiddenCarbs": [],
             "modification": "אפשר בבקשה בלי קטשופ? אפשר מיונז או טחינה במקום.",
             "name": "קיט רטבים",
-            "netCarbsEstimate": null,
             "verdict": "modifiable",
             "why": "בסיס המנה מתאים לקטו, אבל מוגש איתה רכיב עתיר פחמימות. בקשו את השינוי שמופיע כאן."
           },
@@ -2161,7 +2122,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "איולי בזיליקום (הירוק)",
-            "netCarbsEstimate": null,
             "verdict": "orderAsIs",
             "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
           },
@@ -2170,7 +2130,6 @@
             "hiddenCarbs": [],
             "modification": "אפשר בבקשה בלי רוטב הברביקיו? יש בו הרבה סוכר.\nאפשר בבקשה בלי זיגוג הברביקיו? יש בו הרבה סוכר.",
             "name": "רוטב ברביקיו",
-            "netCarbsEstimate": null,
             "verdict": "modifiable",
             "why": "בסיס המנה מתאים לקטו, אבל מוגש איתה רכיב עתיר פחמימות. בקשו את השינוי שמופיע כאן."
           },
@@ -2179,7 +2138,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "איולי שיפקה",
-            "netCarbsEstimate": null,
             "verdict": "orderAsIs",
             "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
           },
@@ -2188,7 +2146,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "איולי שום לימון",
-            "netCarbsEstimate": null,
             "verdict": "orderAsIs",
             "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
           },
@@ -2197,7 +2154,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "חרדל",
-            "netCarbsEstimate": null,
             "verdict": "orderAsIs",
             "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
           },
@@ -2206,7 +2162,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "‫מיונז טבעוני 🌱",
-            "netCarbsEstimate": null,
             "verdict": "orderAsIs",
             "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
           },
@@ -2215,7 +2170,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "סאן מיגל",
-            "netCarbsEstimate": null,
             "verdict": "nonKeto",
             "why": "המנה מבוססת על בירה, ואי אפשר להפוך אותה לקטוגנית."
           },
@@ -2224,7 +2178,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "פרסקה סאן מיגל",
-            "netCarbsEstimate": null,
             "verdict": "nonKeto",
             "why": "המנה מבוססת על בירה, ואי אפשר להפוך אותה לקטוגנית."
           },
@@ -2233,7 +2186,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "קוקה קולה",
-            "netCarbsEstimate": null,
             "verdict": "nonKeto",
             "why": "המנה מבוססת על קוקה קולה, ואי אפשר להפוך אותה לקטוגנית."
           },
@@ -2242,7 +2194,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "קוקה קולה זירו",
-            "netCarbsEstimate": null,
             "verdict": "orderAsIs",
             "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
           },
@@ -2251,7 +2202,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "ספרייט",
-            "netCarbsEstimate": null,
             "verdict": "nonKeto",
             "why": "המנה מבוססת על ספרייט, ואי אפשר להפוך אותה לקטוגנית."
           },
@@ -2260,7 +2210,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "ספרייט זירו",
-            "netCarbsEstimate": null,
             "verdict": "orderAsIs",
             "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
           },
@@ -2269,7 +2218,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "מים מינרליים",
-            "netCarbsEstimate": null,
             "verdict": "orderAsIs",
             "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
           },
@@ -2278,7 +2226,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "סודה",
-            "netCarbsEstimate": null,
             "verdict": "orderAsIs",
             "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
           },
@@ -2287,7 +2234,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "בירה שחורה",
-            "netCarbsEstimate": null,
             "verdict": "nonKeto",
             "why": "המנה מבוססת על בירה, ואי אפשר להפוך אותה לקטוגנית."
           },
@@ -2296,7 +2242,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "פריגת תפוזים - בקבוק זכוכית",
-            "netCarbsEstimate": null,
             "verdict": "nonKeto",
             "why": "המנה מבוססת על פריגת, ואי אפשר להפוך אותה לקטוגנית."
           },
@@ -2305,7 +2250,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "פריגת ענבים - בקבוק זכוכית",
-            "netCarbsEstimate": null,
             "verdict": "nonKeto",
             "why": "המנה מבוססת על פריגת, ואי אפשר להפוך אותה לקטוגנית."
           }
@@ -5999,7 +5943,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "פיקולי גאודה",
-            "netCarbsEstimate": null,
             "verdict": "nonKeto",
             "why": "המנה מבוססת על חלה, ואי אפשר להפוך אותה לקטוגנית."
           },
@@ -6008,7 +5951,6 @@
             "hiddenCarbs": [],
             "modification": "מבין האפשרויות, בלי בוואריה — בחרו סלט או ירקות במקום.\nאפשר בבקשה בלי הלחם, ועם סלט או ירקות במקום?\nאפשר בבקשה להחליף את הצ'יפס בסלט ירוק או בביצת עין?",
             "name": "צרפתי פסטרמי הודו",
-            "netCarbsEstimate": null,
             "verdict": "modifiable",
             "why": "בסיס המנה מתאים לקטו, אבל מוגש איתה רכיב עתיר פחמימות. בקשו את השינוי שמופיע כאן."
           },
@@ -6017,7 +5959,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "סלט אטריות זוקיני עוף",
-            "netCarbsEstimate": null,
             "verdict": "nonKeto",
             "why": "המנה מבוססת על אטריות, ואי אפשר להפוך אותה לקטוגנית."
           },
@@ -6026,7 +5967,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "סלט אטריות שעועית",
-            "netCarbsEstimate": null,
             "verdict": "nonKeto",
             "why": "המנה מבוססת על אטריות, ואי אפשר להפוך אותה לקטוגנית."
           },
@@ -6035,7 +5975,6 @@
             "hiddenCarbs": [],
             "modification": "מבין האפשרויות, בלי בוואריה — בחרו סלט או ירקות במקום.\nאפשר בבקשה בלי הלחם, ועם סלט או ירקות במקום?\nאפשר בבקשה שמן זית ולימון בצד במקום רוטב הבית?\nאפשר בבקשה להחליף את הצ'יפס בסלט ירוק או בביצת עין?",
             "name": "טוסט ילדים",
-            "netCarbsEstimate": null,
             "verdict": "modifiable",
             "why": "בסיס המנה מתאים לקטו, אבל מוגש איתה רכיב עתיר פחמימות. בקשו את השינוי שמופיע כאן."
           },
@@ -6044,7 +5983,6 @@
             "hiddenCarbs": [],
             "modification": "מבין האפשרויות, בלי בוואריה — בחרו סלט או ירקות במקום.\nאפשר בבקשה בלי הלחם, ועם סלט או ירקות במקום?\nאפשר בבקשה להחליף את הצ'יפס בסלט ירוק או בביצת עין?",
             "name": "טוסט מוצרלה",
-            "netCarbsEstimate": null,
             "verdict": "modifiable",
             "why": "בסיס המנה מתאים לקטו, אבל מוגש איתה רכיב עתיר פחמימות. בקשו את השינוי שמופיע כאן."
           },
@@ -6053,7 +5991,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "פטוצ'יני רוזה",
-            "netCarbsEstimate": null,
             "verdict": "nonKeto",
             "why": "המנה מבוססת על פטוצ'יני, ואי אפשר להפוך אותה לקטוגנית."
           },
@@ -6062,7 +5999,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "פטוצ'יני נפוליטנה",
-            "netCarbsEstimate": null,
             "verdict": "nonKeto",
             "why": "המנה מבוססת על פטוצ'יני, ואי אפשר להפוך אותה לקטוגנית."
           },
@@ -6071,7 +6007,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "פיצה NYC סטייל",
-            "netCarbsEstimate": null,
             "verdict": "nonKeto",
             "why": "המנה מבוססת על פיצה, ואי אפשר להפוך אותה לקטוגנית."
           },
@@ -6080,7 +6015,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "פיצה מרגריטה",
-            "netCarbsEstimate": null,
             "verdict": "nonKeto",
             "why": "המנה מבוססת על פיצה, ואי אפשר להפוך אותה לקטוגנית."
           },
@@ -6089,7 +6023,6 @@
             "hiddenCarbs": [],
             "modification": "מבין האפשרויות, בלי בוואריה — בחרו סלט או ירקות במקום.\nאפשר בבקשה את ההמבורגר בלי לחמנייה, עטוף בחסה, ובמקום הצ'יפס סלט ירוק או ביצת עין?\nאפשר בבקשה בלי הלחם, ועם סלט או ירקות במקום?\nאפשר בבקשה להחליף את הצ'יפס בסלט ירוק או בביצת עין?",
             "name": "מרק מינסטרונה",
-            "netCarbsEstimate": null,
             "verdict": "modifiable",
             "why": "בסיס המנה מתאים לקטו, אבל מוגש איתה רכיב עתיר פחמימות. בקשו את השינוי שמופיע כאן."
           },
@@ -6098,7 +6031,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "מרק עדשים",
-            "netCarbsEstimate": null,
             "verdict": "nonKeto",
             "why": "המנה מבוססת על מרק עדשים, ואי אפשר להפוך אותה לקטוגנית."
           },
@@ -6107,7 +6039,6 @@
             "hiddenCarbs": [],
             "modification": "מבין האפשרויות, בלי בוואריה — בחרו סלט או ירקות במקום.\nאפשר בבקשה את ההמבורגר בלי לחמנייה, עטוף בחסה, ובמקום הצ'יפס סלט ירוק או ביצת עין?\nאפשר בבקשה בלי המרכיב המקורמל? הוא מבושל עם סוכר.\nאפשר בבקשה להחליף את תפוחי האדמה בסלט ירוק או בירקות מאודים?\nאפשר בבקשה בלי הלחם, ועם סלט או ירקות במקום?\nאפשר בבקשה את המילוי בצלחת, בלי הלחם?\nאפשר בבקשה להחליף את הצ'יפס בסלט ירוק או בביצת עין?",
             "name": "ארוסטו בריסקט",
-            "netCarbsEstimate": null,
             "verdict": "modifiable",
             "why": "בסיס המנה מתאים לקטו, אבל מוגש איתה רכיב עתיר פחמימות. בקשו את השינוי שמופיע כאן."
           },
@@ -6116,7 +6047,6 @@
             "hiddenCarbs": [],
             "modification": "מבין האפשרויות, בלי בוואריה — בחרו סלט או ירקות במקום.\nאפשר בבקשה בלי המרכיב המקורמל? הוא מבושל עם סוכר.\nאפשר בבקשה בלי הלחם, ועם סלט או ירקות במקום?\nאפשר בבקשה את המילוי בצלחת, בלי הלחם?\nאפשר בבקשה את ההמבורגר בלי לחמנייה, עטוף בחסה, ובמקום הצ'יפס סלט ירוק או ביצת עין?\nאפשר בבקשה להחליף את הצ'יפס בסלט ירוק או בביצת עין?",
             "name": "ארוסטו צ'יקן",
-            "netCarbsEstimate": null,
             "verdict": "modifiable",
             "why": "בסיס המנה מתאים לקטו, אבל מוגש איתה רכיב עתיר פחמימות. בקשו את השינוי שמופיע כאן."
           },
@@ -6125,7 +6055,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "רוטב קיסר",
-            "netCarbsEstimate": null,
             "verdict": "orderAsIs",
             "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
           },
@@ -6134,7 +6063,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "החצילים של חדווה",
-            "netCarbsEstimate": null,
             "verdict": "orderAsIs",
             "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
           },
@@ -6143,7 +6071,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "קרואסון שקדים",
-            "netCarbsEstimate": null,
             "verdict": "nonKeto",
             "why": "המנה מבוססת על קרואסון, ואי אפשר להפוך אותה לקטוגנית."
           },
@@ -6152,7 +6079,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "מארז רוגלך",
-            "netCarbsEstimate": null,
             "verdict": "nonKeto",
             "why": "המנה מבוססת על רוגלך, ואי אפשר להפוך אותה לקטוגנית."
           },
@@ -6161,7 +6087,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "מארז עוגיות קראנץ'",
-            "netCarbsEstimate": null,
             "verdict": "nonKeto",
             "why": "המנה מבוססת על עוגיות, ואי אפשר להפוך אותה לקטוגנית."
           },
@@ -6170,7 +6095,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "מארז בראוניס שוקולד",
-            "netCarbsEstimate": null,
             "verdict": "nonKeto",
             "why": "המנה מבוססת על שוקולד, ואי אפשר להפוך אותה לקטוגנית."
           },
@@ -6179,7 +6103,6 @@
             "hiddenCarbs": [],
             "modification": "אפשר בבקשה את המילוי בצלחת, בלי הבאגט?\nאפשר בבקשה בלי הלחם, ועם סלט או ירקות במקום?",
             "name": "באגט סיציליאני",
-            "netCarbsEstimate": null,
             "verdict": "modifiable",
             "why": "בסיס המנה מתאים לקטו, אבל מוגש איתה רכיב עתיר פחמימות. בקשו את השינוי שמופיע כאן."
           },
@@ -6188,7 +6111,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "פוקצ׳ה מוצרלה",
-            "netCarbsEstimate": null,
             "verdict": "nonKeto",
             "why": "המנה מבוססת על פוקצה, ואי אפשר להפוך אותה לקטוגנית."
           },
@@ -6197,7 +6119,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "בחושה תפוחים ושטרויזל",
-            "netCarbsEstimate": null,
             "verdict": "orderAsIs",
             "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
           },
@@ -6206,7 +6127,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "בחושה טוסקנה",
-            "netCarbsEstimate": null,
             "verdict": "orderAsIs",
             "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
           },
@@ -6215,7 +6135,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "טירמיסו משפחתי",
-            "netCarbsEstimate": null,
             "verdict": "nonKeto",
             "why": "המנה מבוססת על טירמיסו, ואי אפשר להפוך אותה לקטוגנית."
           },
@@ -6224,7 +6143,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "עוגת יום הולדת",
-            "netCarbsEstimate": null,
             "verdict": "nonKeto",
             "why": "המנה מבוססת על עוגה, ואי אפשר להפוך אותה לקטוגנית."
           },
@@ -6233,7 +6151,6 @@
             "hiddenCarbs": [],
             "modification": "אפשר בבקשה בלי הלחם, ועם סלט או ירקות במקום?",
             "name": "לחם בחוש",
-            "netCarbsEstimate": null,
             "verdict": "modifiable",
             "why": "בסיס המנה מתאים לקטו, אבל מוגש איתה רכיב עתיר פחמימות. בקשו את השינוי שמופיע כאן."
           },
@@ -6242,7 +6159,6 @@
             "hiddenCarbs": [],
             "modification": "אפשר בבקשה את ההמבורגר בלי לחמנייה, עטוף בחסה, ובמקום הצ'יפס סלט ירוק או ביצת עין?",
             "name": "שש לחמניות פיקולי",
-            "netCarbsEstimate": null,
             "verdict": "modifiable",
             "why": "בסיס המנה מתאים לקטו, אבל מוגש איתה רכיב עתיר פחמימות. בקשו את השינוי שמופיע כאן."
           },
@@ -6251,7 +6167,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "עוגת גבינה פירורים ללא סוכר",
-            "netCarbsEstimate": null,
             "verdict": "nonKeto",
             "why": "המנה מבוססת על עוגה, ואי אפשר להפוך אותה לקטוגנית."
           },
@@ -6260,7 +6175,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "סופלה שוקולד",
-            "netCarbsEstimate": null,
             "verdict": "nonKeto",
             "why": "המנה מבוססת על סופלה, ואי אפשר להפוך אותה לקטוגנית."
           },
@@ -6269,7 +6183,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "פיצה",
-            "netCarbsEstimate": null,
             "verdict": "nonKeto",
             "why": "המנה מבוססת על פיצה, ואי אפשר להפוך אותה לקטוגנית."
           },
@@ -6278,7 +6191,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "ספנקופיטה קפוא",
-            "netCarbsEstimate": null,
             "verdict": "nonKeto",
             "why": "המנה מבוססת על מאפה, ואי אפשר להפוך אותה לקטוגנית."
           },
@@ -6287,7 +6199,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "דיאט ספרייט",
-            "netCarbsEstimate": null,
             "verdict": "orderAsIs",
             "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
           },
@@ -6296,7 +6207,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "פיוז טי אפרסק",
-            "netCarbsEstimate": null,
             "verdict": "nonKeto",
             "why": "המנה מבוססת על פיוז טי, ואי אפשר להפוך אותה לקטוגנית."
           },
@@ -6305,7 +6215,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "לה ג׳ויוזה פרוסקו | מבעבע | איטליה",
-            "netCarbsEstimate": null,
             "verdict": "orderAsIs",
             "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
           },
@@ -6314,7 +6223,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "פרימו V פרוסקו כשר | מבעבע | איטליה",
-            "netCarbsEstimate": null,
             "verdict": "orderAsIs",
             "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
           },
@@ -6323,7 +6231,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "מארז מבצע 110 קפסולות",
-            "netCarbsEstimate": null,
             "verdict": "orderAsIs",
             "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
           },
@@ -6332,7 +6239,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "אמריקנו פרדו | בקבוק",
-            "netCarbsEstimate": null,
             "verdict": "orderAsIs",
             "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
           }
@@ -7607,7 +7513,6 @@
             "hiddenCarbs": [],
             "modification": "Please prepare the salad without croutons.",
             "name": "Caesar salad",
-            "netCarbsEstimate": null,
             "verdict": "modifiable",
             "why": "The core of this dish is keto, but it arrives with a carb component. Ask for the change below."
           },
@@ -7616,7 +7521,6 @@
             "hiddenCarbs": [],
             "modification": "Ask for the dish to be prepared without honey",
             "name": "Halloumi",
-            "netCarbsEstimate": null,
             "verdict": "modifiable",
             "why": "The core of this dish is keto, but it arrives with a carb component. Ask for the change below."
           },
@@ -7625,7 +7529,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "Calamari",
-            "netCarbsEstimate": null,
             "verdict": "orderAsIs",
             "why": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed."
           },
@@ -7634,7 +7537,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "Bread basket",
-            "netCarbsEstimate": null,
             "verdict": "nonKeto",
             "why": "Built on bread, which cannot be made keto."
           },
@@ -7643,7 +7545,6 @@
             "hiddenCarbs": [],
             "modification": "Among the options, skip the pasta and choose a salad or vegetables instead.\nSwap potato purée for green salad or steamed vegetables",
             "name": "Entrecôte 300g",
-            "netCarbsEstimate": null,
             "verdict": "modifiable",
             "why": "The core of this dish is keto, but it arrives with a carb component. Ask for the change below."
           },
@@ -7652,7 +7553,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "Grilled salmon",
-            "netCarbsEstimate": null,
             "verdict": "orderAsIs",
             "why": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed."
           },
@@ -7661,7 +7561,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "Spaghetti carbonara",
-            "netCarbsEstimate": null,
             "verdict": "nonKeto",
             "why": "Built on spaghetti, which cannot be made keto."
           },
@@ -7670,7 +7569,6 @@
             "hiddenCarbs": [],
             "modification": "Please serve the burger without the bun, wrapped in lettuce, and swap the fries for a green salad or a fried egg.\nReplace French fries with a fresh green salad or a fried egg",
             "name": "Beef burger",
-            "netCarbsEstimate": null,
             "verdict": "modifiable",
             "why": "The core of this dish is keto, but it arrives with a carb component. Ask for the change below."
           },
@@ -7679,7 +7577,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "Chicken curry",
-            "netCarbsEstimate": null,
             "verdict": "orderAsIs",
             "why": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed."
           },
@@ -7688,7 +7585,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "Steak & eggs",
-            "netCarbsEstimate": null,
             "verdict": "orderAsIs",
             "why": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed."
           },
@@ -7697,7 +7593,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "French fries",
-            "netCarbsEstimate": null,
             "verdict": "nonKeto",
             "why": "Built on fries, which cannot be made keto."
           },
@@ -7706,7 +7601,6 @@
             "hiddenCarbs": [],
             "modification": "Ask for barbecue glaze to be omitted (high in sugar)",
             "name": "BBQ sauce",
-            "netCarbsEstimate": null,
             "verdict": "modifiable",
             "why": "The core of this dish is keto, but it arrives with a carb component. Ask for the change below."
           },
@@ -7715,7 +7609,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "Coca-Cola",
-            "netCarbsEstimate": null,
             "verdict": "nonKeto",
             "why": "Built on cola, which cannot be made keto."
           },
@@ -7724,7 +7617,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "Coke Zero",
-            "netCarbsEstimate": null,
             "verdict": "orderAsIs",
             "why": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed."
           },
@@ -7733,7 +7625,6 @@
             "hiddenCarbs": [],
             "modification": "Please make it with black coffee or unsweetened almond milk, no added sugar.",
             "name": "Latte",
-            "netCarbsEstimate": null,
             "verdict": "modifiable",
             "why": "The core of this dish is keto, but it arrives with a carb component. Ask for the change below."
           },
@@ -7742,7 +7633,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "Espresso",
-            "netCarbsEstimate": null,
             "verdict": "orderAsIs",
             "why": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed."
           },
@@ -7751,7 +7641,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "We close at 22:00",
-            "netCarbsEstimate": null,
             "verdict": "orderAsIs",
             "why": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed."
           }
@@ -8008,7 +7897,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "סָלָט יְרָקוֹת",
-            "netCarbsEstimate": null,
             "verdict": "orderAsIs",
             "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
           },
@@ -8017,7 +7905,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "חומוס",
-            "netCarbsEstimate": null,
             "verdict": "nonKeto",
             "why": "המנה מבוססת על חומוס, ואי אפשר להפוך אותה לקטוגנית."
           },
@@ -8026,7 +7913,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "פיתה רגילה",
-            "netCarbsEstimate": null,
             "verdict": "nonKeto",
             "why": "המנה מבוססת על פיתה, ואי אפשר להפוך אותה לקטוגנית."
           },
@@ -8035,7 +7921,6 @@
             "hiddenCarbs": [],
             "modification": "אפשר בבקשה להוציא את הסלק מהמנה?\nאפשר בבקשה בלי רוטב חרדל־דבש? אפשר שמן זית ולימון בצד במקום.\nאפשר בבקשה להכין את המנה בלי דבש?",
             "name": "סלק צלוי",
-            "netCarbsEstimate": null,
             "verdict": "modifiable",
             "why": "בסיס המנה מתאים לקטו, אבל מוגש איתה רכיב עתיר פחמימות. בקשו את השינוי שמופיע כאן."
           },
@@ -8044,7 +7929,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "שניצל",
-            "netCarbsEstimate": null,
             "verdict": "nonKeto",
             "why": "המנה מבוססת על שניצל, ואי אפשר להפוך אותה לקטוגנית."
           },
@@ -8053,7 +7937,6 @@
             "hiddenCarbs": [],
             "modification": "אפשר בבקשה להחליף את פירה תפוחי האדמה בעלים ירוקים או בסלט?\nאפשר בבקשה להחליף את תפוחי האדמה בסלט ירוק או בירקות מאודים?\nאפשר בבקשה בלי האורז, ועם כפול ירקות או סלט במקום?",
             "name": "אנטריקוט",
-            "netCarbsEstimate": null,
             "verdict": "modifiable",
             "why": "בסיס המנה מתאים לקטו, אבל מוגש איתה רכיב עתיר פחמימות. בקשו את השינוי שמופיע כאן."
           },
@@ -8062,7 +7945,6 @@
             "hiddenCarbs": [],
             "modification": "אפשר בבקשה את ההמבורגר בלי לחמנייה, עטוף בחסה, ובמקום הצ'יפס סלט ירוק או ביצת עין?",
             "name": "המבורגר",
-            "netCarbsEstimate": null,
             "verdict": "modifiable",
             "why": "בסיס המנה מתאים לקטו, אבל מוגש איתה רכיב עתיר פחמימות. בקשו את השינוי שמופיע כאן."
           },
@@ -8071,7 +7953,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "המבורגר עטוף בחסה",
-            "netCarbsEstimate": null,
             "verdict": "orderAsIs",
             "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
           },
@@ -8080,7 +7961,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "פסטה ברוטב שמנת",
-            "netCarbsEstimate": null,
             "verdict": "nonKeto",
             "why": "המנה מבוססת על פסטה, ואי אפשר להפוך אותה לקטוגנית."
           },
@@ -8089,7 +7969,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "דג מטוגן",
-            "netCarbsEstimate": null,
             "verdict": "orderAsIs",
             "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
           },
@@ -8098,7 +7977,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "סלמון",
-            "netCarbsEstimate": null,
             "verdict": "orderAsIs",
             "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
           },
@@ -8107,7 +7985,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "קוקה קולה",
-            "netCarbsEstimate": null,
             "verdict": "nonKeto",
             "why": "המנה מבוססת על קוקה קולה, ואי אפשר להפוך אותה לקטוגנית."
           },
@@ -8116,7 +7993,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "קוקה קולה זירו",
-            "netCarbsEstimate": null,
             "verdict": "orderAsIs",
             "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
           },
@@ -8125,7 +8001,6 @@
             "hiddenCarbs": [],
             "modification": "אפשר בבקשה קפה הפוך עם חלב שקדים ללא סוכר, בלי תוספת סירופ?",
             "name": "הפוך גדול",
-            "netCarbsEstimate": null,
             "verdict": "modifiable",
             "why": "בסיס המנה מתאים לקטו, אבל מוגש איתה רכיב עתיר פחמימות. בקשו את השינוי שמופיע כאן."
           },
@@ -8134,7 +8009,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "טחינה",
-            "netCarbsEstimate": null,
             "verdict": "orderAsIs",
             "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
           },
@@ -8143,7 +8017,6 @@
             "hiddenCarbs": [],
             "modification": "אפשר בבקשה בלי קטשופ? אפשר מיונז או טחינה במקום.",
             "name": "קטשופ",
-            "netCarbsEstimate": null,
             "verdict": "modifiable",
             "why": "בסיס המנה מתאים לקטו, אבל מוגש איתה רכיב עתיר פחמימות. בקשו את השינוי שמופיע כאן."
           }
@@ -8375,7 +8248,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "שימו לב: המטבח נסגר ב-22:00",
-            "netCarbsEstimate": null,
             "verdict": "orderAsIs",
             "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
           },
@@ -8384,7 +8256,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "קרואסון חמאה",
-            "netCarbsEstimate": null,
             "verdict": "nonKeto",
             "why": "המנה מבוססת על קרואסון, ואי אפשר להפוך אותה לקטוגנית."
           },
@@ -8393,7 +8264,6 @@
             "hiddenCarbs": [],
             "modification": "אפשר בבקשה קפה הפוך עם חלב שקדים ללא סוכר, בלי תוספת סירופ?\nאפשר בבקשה קפה הפוך קר עם חלב שקדים ללא סוכר, בלי תוספת סירופ?",
             "name": "הפוך קר",
-            "netCarbsEstimate": null,
             "verdict": "modifiable",
             "why": "בסיס המנה מתאים לקטו, אבל מוגש איתה רכיב עתיר פחמימות. בקשו את השינוי שמופיע כאן."
           },
@@ -8402,7 +8272,6 @@
             "hiddenCarbs": [],
             "modification": "Please make it with black coffee or unsweetened almond milk, no added sugar.",
             "name": "Iced latte",
-            "netCarbsEstimate": null,
             "verdict": "modifiable",
             "why": "The core of this dish is keto, but it arrives with a carb component. Ask for the change below."
           },
@@ -8411,7 +8280,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "Cinnamon danish",
-            "netCarbsEstimate": null,
             "verdict": "nonKeto",
             "why": "Built on danish, which cannot be made keto."
           },
@@ -8420,7 +8288,6 @@
             "hiddenCarbs": [],
             "modification": "אפשר בבקשה את ההמבורגר בלי לחמנייה, עטוף בחסה, ובמקום הצ'יפס סלט ירוק או ביצת עין?\nאפשר בבקשה להחליף את הצ'יפס בסלט ירוק או בביצת עין?",
             "name": "Beef Burger בלחמנייה",
-            "netCarbsEstimate": null,
             "verdict": "modifiable",
             "why": "בסיס המנה מתאים לקטו, אבל מוגש איתה רכיב עתיר פחמימות. בקשו את השינוי שמופיע כאן."
           },
@@ -8429,7 +8296,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "פיצה pizza 4 גבינות",
-            "netCarbsEstimate": null,
             "verdict": "nonKeto",
             "why": "המנה מבוססת על פיצה, ואי אפשר להפוך אותה לקטוגנית."
           },
@@ -8438,7 +8304,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "Cauliflower rice bowl",
-            "netCarbsEstimate": null,
             "verdict": "orderAsIs",
             "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
           },
@@ -8447,7 +8312,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "Beer-battered fish",
-            "netCarbsEstimate": null,
             "verdict": "nonKeto",
             "why": "Built on beer, which cannot be made keto."
           },
@@ -8456,7 +8320,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "עוף ברוטב יין",
-            "netCarbsEstimate": null,
             "verdict": "orderAsIs",
             "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
           },
@@ -8465,7 +8328,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "Dear customers",
-            "netCarbsEstimate": null,
             "verdict": "orderAsIs",
             "why": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed."
           },
@@ -8474,7 +8336,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "𝐁𝐞𝐞𝐟 steak",
-            "netCarbsEstimate": null,
             "verdict": "orderAsIs",
             "why": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed."
           },
@@ -8483,7 +8344,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "קרואסון חמאה",
-            "netCarbsEstimate": null,
             "verdict": "nonKeto",
             "why": "המנה מבוססת על קרואסון, ואי אפשר להפוך אותה לקטוגנית."
           },
@@ -8492,7 +8352,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "Pasta Bolognese",
-            "netCarbsEstimate": null,
             "verdict": "nonKeto",
             "why": "Built on pasta, which cannot be made keto."
           },
@@ -8501,7 +8360,6 @@
             "hiddenCarbs": [],
             "modification": "אפשר בבקשה את ההמבורגר בלי לחמנייה, עטוף בחסה, ובמקום הצ'יפס סלט ירוק או ביצת עין?\nאפשר בבקשה בלי זיגוג הברביקיו? יש בו הרבה סוכר.\nאפשר בבקשה להחליף את האש בראון בסלט ירוק או בביצה נוספת?",
             "name": "המבורגר BBQ",
-            "netCarbsEstimate": null,
             "verdict": "modifiable",
             "why": "בסיס המנה מתאים לקטו, אבל מוגש איתה רכיב עתיר פחמימות. בקשו את השינוי שמופיע כאן."
           },
@@ -8510,7 +8368,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "Goldstar",
-            "netCarbsEstimate": null,
             "verdict": "nonKeto",
             "why": "Built on goldstar, which cannot be made keto."
           },
@@ -8519,7 +8376,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "Diet coke",
-            "netCarbsEstimate": null,
             "verdict": "orderAsIs",
             "why": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed."
           },
@@ -8528,7 +8384,6 @@
             "hiddenCarbs": [],
             "modification": "Please serve the burger without the bun, wrapped in lettuce, and swap the fries for a green salad or a fried egg.",
             "name": "Cheeseburger",
-            "netCarbsEstimate": null,
             "verdict": "modifiable",
             "why": "The core of this dish is keto, but it arrives with a carb component. Ask for the change below."
           }
@@ -8769,7 +8624,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "היינקן בקבוק 330 מ\"ל",
-            "netCarbsEstimate": null,
             "verdict": "nonKeto",
             "why": "המנה מבוססת על היינקן, ואי אפשר להפוך אותה לקטוגנית."
           },
@@ -8778,7 +8632,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "פאולנר",
-            "netCarbsEstimate": null,
             "verdict": "nonKeto",
             "why": "המנה מבוססת על פאולנר, ואי אפשר להפוך אותה לקטוגנית."
           },
@@ -8787,7 +8640,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "הרצל- שש אחוז כפרה",
-            "netCarbsEstimate": null,
             "verdict": "nonKeto",
             "why": "המנה מבוססת על בירה, ואי אפשר להפוך אותה לקטוגנית."
           },
@@ -8796,7 +8648,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "יין אדום יבש",
-            "netCarbsEstimate": null,
             "verdict": "orderAsIs",
             "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
           },
@@ -8805,7 +8656,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "בירה זירו",
-            "netCarbsEstimate": null,
             "verdict": "orderAsIs",
             "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
           },
@@ -8814,7 +8664,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "תפוז",
-            "netCarbsEstimate": null,
             "verdict": "nonKeto",
             "why": "המנה מבוססת על מיץ, ואי אפשר להפוך אותה לקטוגנית."
           },
@@ -8823,7 +8672,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "לימון נענע",
-            "netCarbsEstimate": null,
             "verdict": "nonKeto",
             "why": "המנה מבוססת על מיץ, ואי אפשר להפוך אותה לקטוגנית."
           },
@@ -8832,7 +8680,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "מים מינרלים",
-            "netCarbsEstimate": null,
             "verdict": "orderAsIs",
             "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
           },
@@ -8841,7 +8688,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "פיוז טי אפרסק",
-            "netCarbsEstimate": null,
             "verdict": "nonKeto",
             "why": "המנה מבוססת על פיוז טי, ואי אפשר להפוך אותה לקטוגנית."
           },
@@ -8850,7 +8696,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "טרופית",
-            "netCarbsEstimate": null,
             "verdict": "nonKeto",
             "why": "המנה מבוססת על טרופית, ואי אפשר להפוך אותה לקטוגנית."
           },
@@ -8859,7 +8704,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "לימונדת הבית",
-            "netCarbsEstimate": null,
             "verdict": "nonKeto",
             "why": "המנה מבוססת על לימונדה, ואי אפשר להפוך אותה לקטוגנית."
           },
@@ -8868,7 +8712,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "מים בטעם ענבים",
-            "netCarbsEstimate": null,
             "verdict": "nonKeto",
             "why": "המנה מבוססת על מים בטעם, ואי אפשר להפוך אותה לקטוגנית."
           },
@@ -8877,7 +8720,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "Diet coke",
-            "netCarbsEstimate": null,
             "verdict": "orderAsIs",
             "why": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed."
           },
@@ -8886,7 +8728,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "Blue Moon",
-            "netCarbsEstimate": null,
             "verdict": "nonKeto",
             "why": "Built on blue moon, which cannot be made keto."
           },
@@ -8895,7 +8736,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "Hazy IPA",
-            "netCarbsEstimate": null,
             "verdict": "nonKeto",
             "why": "Built on beer, which cannot be made keto."
           },
@@ -8904,7 +8744,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "Whisky",
-            "netCarbsEstimate": null,
             "verdict": "orderAsIs",
             "why": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed."
           },
@@ -8913,7 +8752,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "סטייק אנטריקוט",
-            "netCarbsEstimate": null,
             "verdict": "orderAsIs",
             "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
           },
@@ -8922,7 +8760,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "סכו\"ם חד\"פ",
-            "netCarbsEstimate": null,
             "verdict": "orderAsIs",
             "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
           },
@@ -8931,7 +8768,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "נר מספר 5",
-            "netCarbsEstimate": null,
             "verdict": "orderAsIs",
             "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
           },
@@ -8940,7 +8776,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "כרטיס ברכה",
-            "netCarbsEstimate": null,
             "verdict": "orderAsIs",
             "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
           },
@@ -8949,7 +8784,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "Cutlery",
-            "netCarbsEstimate": null,
             "verdict": "orderAsIs",
             "why": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed."
           },
@@ -8958,7 +8792,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "קציצות בטעם של ברכה",
-            "netCarbsEstimate": null,
             "verdict": "orderAsIs",
             "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
           },
@@ -8967,7 +8800,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "שמנת קשיו",
-            "netCarbsEstimate": null,
             "verdict": "orderAsIs",
             "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
           },
@@ -8976,7 +8808,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "הערה חשובה! נשים בהיריון",
-            "netCarbsEstimate": null,
             "verdict": "orderAsIs",
             "why": "לא נמצאו במנה פחמימות, סוכר או ציפוי קמח. אפשר להזמין אותה כמו שהיא."
           }
@@ -9279,2980 +9110,73 @@
         "analysedAt": "2026-01-01T00:00:00.000Z",
         "dishes": [
           {
+            "confidence": 0.91,
             "dishId": "dish-steak",
+            "facts": [
+              "protein"
+            ],
+            "flags": [],
+            "hiddenCarbs": [],
+            "modification": null,
+            "name": "Grilled Steak",
+            "ruleCode": "G1",
+            "unsure": false,
+            "verdict": "orderAsIs",
+            "why": "Nothing in the dish text points to carbs."
+          },
+          {
+            "dishId": "dish-salmon",
             "hiddenCarbs": [
               {
                 "certainty": "likely",
-                "source": "teriyaki glaze",
+                "source": "glaze",
                 "waiterQuestion": "Is the glaze sugar-free?"
               }
             ],
             "modification": "Is the glaze sugar-free?",
-            "name": "Grilled Steak",
-            "netCarbsEstimate": null,
-            "verdict": "modifiable",
-            "why": "Plain grilled protein."
-          }
-        ],
-        "engine": {
-          "kind": "llm",
-          "model": "golden-model"
-        },
-        "options": null,
-        "schemaVersion": 1,
-        "unclassified": [
-          "Grilled Salmon",
-          "לחם הבית",
-          "צ'יפס בטטה",
-          "An Egg"
-        ]
-      },
-      "counts": {
-        "green": 0,
-        "hiddenCarbYellow": 1,
-        "red": 0,
-        "score": 2.5,
-        "yellow": 1
-      },
-      "menu": {
-        "categories": [
-          {
-            "dishes": [
-              {
-                "description": "",
-                "id": "dish-steak",
-                "imageUrl": null,
-                "name": "Grilled Steak",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-salmon",
-                "imageUrl": null,
-                "name": "Grilled Salmon",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-bread",
-                "imageUrl": null,
-                "name": "לחם הבית",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-chips",
-                "imageUrl": null,
-                "name": "צ'יפס בטטה",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-egg",
-                "imageUrl": null,
-                "name": "An Egg",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              }
-            ],
-            "id": "cat-1",
-            "name": "Mains"
-          }
-        ],
-        "currency": "ILS",
-        "fetchedAt": "2026-01-01T00:00:00.000Z",
-        "venueName": null,
-        "venueRef": {
-          "platformId": "response-parser-test-venue",
-          "source": "wolt"
-        }
-      },
-      "name": "hand_hidden_carbs_demote_green_to_question"
-    },
-    {
-      "analysis": {
-        "analysedAt": "2026-01-01T00:00:00.000Z",
-        "dishes": [
-          {
-            "dishId": "dish-steak",
-            "hiddenCarbs": [
-              {
-                "certainty": "suspected",
-                "source": "glaze",
-                "waiterQuestion": "Is the glaze sugar-free?"
-              }
-            ],
-            "modification": "Ask for the glaze on the side.",
-            "name": "Grilled Steak",
-            "netCarbsEstimate": null,
-            "verdict": "modifiable",
-            "why": "Plain grilled protein."
-          }
-        ],
-        "engine": {
-          "kind": "llm",
-          "model": "golden-model"
-        },
-        "options": null,
-        "schemaVersion": 1,
-        "unclassified": [
-          "Grilled Salmon",
-          "לחם הבית",
-          "צ'יפס בטטה",
-          "An Egg"
-        ]
-      },
-      "counts": {
-        "green": 0,
-        "hiddenCarbYellow": 1,
-        "red": 0,
-        "score": 2.5,
-        "yellow": 1
-      },
-      "menu": {
-        "categories": [
-          {
-            "dishes": [
-              {
-                "description": "",
-                "id": "dish-steak",
-                "imageUrl": null,
-                "name": "Grilled Steak",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-salmon",
-                "imageUrl": null,
-                "name": "Grilled Salmon",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-bread",
-                "imageUrl": null,
-                "name": "לחם הבית",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-chips",
-                "imageUrl": null,
-                "name": "צ'יפס בטטה",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-egg",
-                "imageUrl": null,
-                "name": "An Egg",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              }
-            ],
-            "id": "cat-1",
-            "name": "Mains"
-          }
-        ],
-        "currency": "ILS",
-        "fetchedAt": "2026-01-01T00:00:00.000Z",
-        "venueName": null,
-        "venueRef": {
-          "platformId": "response-parser-test-venue",
-          "source": "wolt"
-        }
-      },
-      "name": "hand_hidden_carbs_demote_green_with_modification"
-    },
-    {
-      "analysis": {
-        "analysedAt": "2026-01-01T00:00:00.000Z",
-        "dishes": [
-          {
-            "dishId": "dish-steak",
-            "hiddenCarbs": [
-              {
-                "certainty": "suspected",
-                "source": "crumbs",
-                "waiterQuestion": "qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq"
-              },
-              {
-                "certainty": "suspected",
-                "source": "marinade",
-                "waiterQuestion": "Is it sweet?"
-              },
-              {
-                "certainty": "suspected",
-                "source": "glaze",
-                "waiterQuestion": "Is the glaze sugar-free?"
-              }
-            ],
-            "modification": "No sauce.",
-            "name": "Grilled Steak",
-            "netCarbsEstimate": null,
-            "verdict": "modifiable",
-            "why": "Plain grilled protein."
-          }
-        ],
-        "engine": {
-          "kind": "llm",
-          "model": "golden-model"
-        },
-        "options": null,
-        "schemaVersion": 1,
-        "unclassified": [
-          "Grilled Salmon",
-          "לחם הבית",
-          "צ'יפס בטטה",
-          "An Egg"
-        ]
-      },
-      "counts": {
-        "green": 0,
-        "hiddenCarbYellow": 1,
-        "red": 0,
-        "score": 2.5,
-        "yellow": 1
-      },
-      "menu": {
-        "categories": [
-          {
-            "dishes": [
-              {
-                "description": "",
-                "id": "dish-steak",
-                "imageUrl": null,
-                "name": "Grilled Steak",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-salmon",
-                "imageUrl": null,
-                "name": "Grilled Salmon",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-bread",
-                "imageUrl": null,
-                "name": "לחם הבית",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-chips",
-                "imageUrl": null,
-                "name": "צ'יפס בטטה",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-egg",
-                "imageUrl": null,
-                "name": "An Egg",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              }
-            ],
-            "id": "cat-1",
-            "name": "Mains"
-          }
-        ],
-        "currency": "ILS",
-        "fetchedAt": "2026-01-01T00:00:00.000Z",
-        "venueName": null,
-        "venueRef": {
-          "platformId": "response-parser-test-venue",
-          "source": "wolt"
-        }
-      },
-      "name": "hand_hidden_carbs_filtered_and_capped"
-    },
-    {
-      "analysis": {
-        "analysedAt": "2026-01-01T00:00:00.000Z",
-        "dishes": [
-          {
-            "dishId": "dish-steak",
-            "hiddenCarbs": [],
-            "modification": null,
-            "name": "Grilled Steak",
-            "netCarbsEstimate": null,
-            "verdict": "nonKeto",
-            "why": "Plain grilled protein."
-          }
-        ],
-        "engine": {
-          "kind": "llm",
-          "model": "golden-model"
-        },
-        "options": null,
-        "schemaVersion": 1,
-        "unclassified": [
-          "Grilled Salmon",
-          "לחם הבית",
-          "צ'יפס בטטה",
-          "An Egg"
-        ]
-      },
-      "counts": {
-        "green": 0,
-        "hiddenCarbYellow": 0,
-        "red": 1,
-        "score": 0.0,
-        "yellow": 0
-      },
-      "menu": {
-        "categories": [
-          {
-            "dishes": [
-              {
-                "description": "",
-                "id": "dish-steak",
-                "imageUrl": null,
-                "name": "Grilled Steak",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-salmon",
-                "imageUrl": null,
-                "name": "Grilled Salmon",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-bread",
-                "imageUrl": null,
-                "name": "לחם הבית",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-chips",
-                "imageUrl": null,
-                "name": "צ'יפס בטטה",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-egg",
-                "imageUrl": null,
-                "name": "An Egg",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              }
-            ],
-            "id": "cat-1",
-            "name": "Mains"
-          }
-        ],
-        "currency": "ILS",
-        "fetchedAt": "2026-01-01T00:00:00.000Z",
-        "venueName": null,
-        "venueRef": {
-          "platformId": "response-parser-test-venue",
-          "source": "wolt"
-        }
-      },
-      "name": "hand_hidden_carbs_on_red_dropped"
-    },
-    {
-      "analysis": {
-        "analysedAt": "2026-01-01T00:00:00.000Z",
-        "dishes": [
-          {
-            "dishId": "dish-steak",
-            "hiddenCarbs": [],
-            "modification": null,
-            "name": "Grilled Steak",
-            "netCarbsEstimate": null,
-            "verdict": "orderAsIs",
-            "why": "Plain grilled protein."
-          }
-        ],
-        "engine": {
-          "kind": "llm",
-          "model": "golden-model"
-        },
-        "options": null,
-        "schemaVersion": 1,
-        "unclassified": [
-          "Grilled Salmon",
-          "לחם הבית",
-          "צ'יפס בטטה",
-          "An Egg"
-        ]
-      },
-      "counts": {
-        "green": 1,
-        "hiddenCarbYellow": 0,
-        "red": 0,
-        "score": 10.0,
-        "yellow": 0
-      },
-      "menu": {
-        "categories": [
-          {
-            "dishes": [
-              {
-                "description": "",
-                "id": "dish-steak",
-                "imageUrl": null,
-                "name": "Grilled Steak",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-salmon",
-                "imageUrl": null,
-                "name": "Grilled Salmon",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-bread",
-                "imageUrl": null,
-                "name": "לחם הבית",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-chips",
-                "imageUrl": null,
-                "name": "צ'יפס בטטה",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-egg",
-                "imageUrl": null,
-                "name": "An Egg",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              }
-            ],
-            "id": "cat-1",
-            "name": "Mains"
-          }
-        ],
-        "currency": "ILS",
-        "fetchedAt": "2026-01-01T00:00:00.000Z",
-        "venueName": null,
-        "venueRef": {
-          "platformId": "response-parser-test-venue",
-          "source": "wolt"
-        }
-      },
-      "name": "hand_hidden_carbs_not_a_list"
-    },
-    {
-      "analysis": {
-        "analysedAt": "2026-01-01T00:00:00.000Z",
-        "dishes": [
-          {
-            "dishId": "dish-steak",
-            "hiddenCarbs": [],
-            "modification": null,
-            "name": "Grilled Steak",
-            "netCarbsEstimate": 6.0,
-            "verdict": "orderAsIs",
-            "why": "Plain grilled protein."
-          }
-        ],
-        "engine": {
-          "kind": "llm",
-          "model": "golden-model"
-        },
-        "options": null,
-        "schemaVersion": 1,
-        "unclassified": [
-          "Grilled Salmon",
-          "לחם הבית",
-          "צ'יפס בטטה",
-          "An Egg"
-        ]
-      },
-      "counts": {
-        "green": 1,
-        "hiddenCarbYellow": 0,
-        "red": 0,
-        "score": 10.0,
-        "yellow": 0
-      },
-      "menu": {
-        "categories": [
-          {
-            "dishes": [
-              {
-                "description": "",
-                "id": "dish-steak",
-                "imageUrl": null,
-                "name": "Grilled Steak",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-salmon",
-                "imageUrl": null,
-                "name": "Grilled Salmon",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-bread",
-                "imageUrl": null,
-                "name": "לחם הבית",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-chips",
-                "imageUrl": null,
-                "name": "צ'יפס בטטה",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-egg",
-                "imageUrl": null,
-                "name": "An Egg",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              }
-            ],
-            "id": "cat-1",
-            "name": "Mains"
-          }
-        ],
-        "currency": "ILS",
-        "fetchedAt": "2026-01-01T00:00:00.000Z",
-        "venueName": null,
-        "venueRef": {
-          "platformId": "response-parser-test-venue",
-          "source": "wolt"
-        }
-      },
-      "name": "hand_net_carbs_at_limit_stays_green"
-    },
-    {
-      "analysis": {
-        "analysedAt": "2026-01-01T00:00:00.000Z",
-        "dishes": [
-          {
-            "dishId": "dish-steak",
-            "hiddenCarbs": [],
-            "modification": "Skip the glaze.",
-            "name": "Grilled Steak",
-            "netCarbsEstimate": 6.5,
-            "verdict": "modifiable",
-            "why": "Plain grilled protein."
-          }
-        ],
-        "engine": {
-          "kind": "llm",
-          "model": "golden-model"
-        },
-        "options": null,
-        "schemaVersion": 1,
-        "unclassified": [
-          "Grilled Salmon",
-          "לחם הבית",
-          "צ'יפס בטטה",
-          "An Egg"
-        ]
-      },
-      "counts": {
-        "green": 0,
-        "hiddenCarbYellow": 0,
-        "red": 0,
-        "score": 5.0,
-        "yellow": 1
-      },
-      "menu": {
-        "categories": [
-          {
-            "dishes": [
-              {
-                "description": "",
-                "id": "dish-steak",
-                "imageUrl": null,
-                "name": "Grilled Steak",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-salmon",
-                "imageUrl": null,
-                "name": "Grilled Salmon",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-bread",
-                "imageUrl": null,
-                "name": "לחם הבית",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-chips",
-                "imageUrl": null,
-                "name": "צ'יפס בטטה",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-egg",
-                "imageUrl": null,
-                "name": "An Egg",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              }
-            ],
-            "id": "cat-1",
-            "name": "Mains"
-          }
-        ],
-        "currency": "ILS",
-        "fetchedAt": "2026-01-01T00:00:00.000Z",
-        "venueName": null,
-        "venueRef": {
-          "platformId": "response-parser-test-venue",
-          "source": "wolt"
-        }
-      },
-      "name": "hand_net_carbs_over_limit_with_modification"
-    },
-    {
-      "analysis": {
-        "analysedAt": "2026-01-01T00:00:00.000Z",
-        "dishes": [
-          {
-            "dishId": "dish-steak",
-            "hiddenCarbs": [],
-            "modification": null,
-            "name": "Grilled Steak",
-            "netCarbsEstimate": 9.0,
-            "verdict": "orderAsIs",
-            "why": "Plain grilled protein."
-          }
-        ],
-        "engine": {
-          "kind": "llm",
-          "model": "golden-model"
-        },
-        "options": null,
-        "schemaVersion": 1,
-        "unclassified": [
-          "Grilled Salmon",
-          "לחם הבית",
-          "צ'יפס בטטה",
-          "An Egg"
-        ]
-      },
-      "counts": {
-        "green": 1,
-        "hiddenCarbYellow": 0,
-        "red": 0,
-        "score": 10.0,
-        "yellow": 0
-      },
-      "menu": {
-        "categories": [
-          {
-            "dishes": [
-              {
-                "description": "",
-                "id": "dish-steak",
-                "imageUrl": null,
-                "name": "Grilled Steak",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-salmon",
-                "imageUrl": null,
-                "name": "Grilled Salmon",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-bread",
-                "imageUrl": null,
-                "name": "לחם הבית",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-chips",
-                "imageUrl": null,
-                "name": "צ'יפס בטטה",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-egg",
-                "imageUrl": null,
-                "name": "An Egg",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              }
-            ],
-            "id": "cat-1",
-            "name": "Mains"
-          }
-        ],
-        "currency": "ILS",
-        "fetchedAt": "2026-01-01T00:00:00.000Z",
-        "venueName": null,
-        "venueRef": {
-          "platformId": "response-parser-test-venue",
-          "source": "wolt"
-        }
-      },
-      "name": "hand_net_carbs_limit_ten"
-    },
-    {
-      "analysis": {
-        "analysedAt": "2026-01-01T00:00:00.000Z",
-        "dishes": [
-          {
-            "dishId": "dish-steak",
-            "hiddenCarbs": [],
-            "modification": "Less.",
-            "name": "Grilled Steak",
-            "netCarbsEstimate": 2.5,
-            "verdict": "modifiable",
-            "why": "Plain grilled protein."
-          }
-        ],
-        "engine": {
-          "kind": "llm",
-          "model": "golden-model"
-        },
-        "options": null,
-        "schemaVersion": 1,
-        "unclassified": [
-          "Grilled Salmon",
-          "לחם הבית",
-          "צ'יפס בטטה",
-          "An Egg"
-        ]
-      },
-      "counts": {
-        "green": 0,
-        "hiddenCarbYellow": 0,
-        "red": 0,
-        "score": 5.0,
-        "yellow": 1
-      },
-      "menu": {
-        "categories": [
-          {
-            "dishes": [
-              {
-                "description": "",
-                "id": "dish-steak",
-                "imageUrl": null,
-                "name": "Grilled Steak",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-salmon",
-                "imageUrl": null,
-                "name": "Grilled Salmon",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-bread",
-                "imageUrl": null,
-                "name": "לחם הבית",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-chips",
-                "imageUrl": null,
-                "name": "צ'יפס בטטה",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-egg",
-                "imageUrl": null,
-                "name": "An Egg",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              }
-            ],
-            "id": "cat-1",
-            "name": "Mains"
-          }
-        ],
-        "currency": "ILS",
-        "fetchedAt": "2026-01-01T00:00:00.000Z",
-        "venueName": null,
-        "venueRef": {
-          "platformId": "response-parser-test-venue",
-          "source": "wolt"
-        }
-      },
-      "name": "hand_net_carbs_limit_two"
-    },
-    {
-      "analysis": {
-        "analysedAt": "2026-01-01T00:00:00.000Z",
-        "dishes": [
-          {
-            "dishId": "dish-steak",
-            "hiddenCarbs": [],
-            "modification": null,
-            "name": "Grilled Steak",
-            "netCarbsEstimate": null,
-            "verdict": "orderAsIs",
-            "why": "Plain grilled protein."
-          }
-        ],
-        "engine": {
-          "kind": "llm",
-          "model": "golden-model"
-        },
-        "options": null,
-        "schemaVersion": 1,
-        "unclassified": [
-          "Grilled Salmon",
-          "לחם הבית",
-          "צ'יפס בטטה",
-          "An Egg"
-        ]
-      },
-      "counts": {
-        "green": 1,
-        "hiddenCarbYellow": 0,
-        "red": 0,
-        "score": 10.0,
-        "yellow": 0
-      },
-      "menu": {
-        "categories": [
-          {
-            "dishes": [
-              {
-                "description": "",
-                "id": "dish-steak",
-                "imageUrl": null,
-                "name": "Grilled Steak",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-salmon",
-                "imageUrl": null,
-                "name": "Grilled Salmon",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-bread",
-                "imageUrl": null,
-                "name": "לחם הבית",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-chips",
-                "imageUrl": null,
-                "name": "צ'יפס בטטה",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-egg",
-                "imageUrl": null,
-                "name": "An Egg",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              }
-            ],
-            "id": "cat-1",
-            "name": "Mains"
-          }
-        ],
-        "currency": "ILS",
-        "fetchedAt": "2026-01-01T00:00:00.000Z",
-        "venueName": null,
-        "venueRef": {
-          "platformId": "response-parser-test-venue",
-          "source": "wolt"
-        }
-      },
-      "name": "hand_net_carbs_string_ignored"
-    },
-    {
-      "analysis": {
-        "analysedAt": "2026-01-01T00:00:00.000Z",
-        "dishes": [
-          {
-            "dishId": "dish-steak",
-            "hiddenCarbs": [],
-            "modification": null,
-            "name": "Grilled Steak",
-            "netCarbsEstimate": 80.0,
-            "verdict": "nonKeto",
-            "why": "Plain grilled protein."
-          }
-        ],
-        "engine": {
-          "kind": "llm",
-          "model": "golden-model"
-        },
-        "options": null,
-        "schemaVersion": 1,
-        "unclassified": [
-          "Grilled Salmon",
-          "לחם הבית",
-          "צ'יפס בטטה",
-          "An Egg"
-        ]
-      },
-      "counts": {
-        "green": 0,
-        "hiddenCarbYellow": 0,
-        "red": 1,
-        "score": 0.0,
-        "yellow": 0
-      },
-      "menu": {
-        "categories": [
-          {
-            "dishes": [
-              {
-                "description": "",
-                "id": "dish-steak",
-                "imageUrl": null,
-                "name": "Grilled Steak",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-salmon",
-                "imageUrl": null,
-                "name": "Grilled Salmon",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-bread",
-                "imageUrl": null,
-                "name": "לחם הבית",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-chips",
-                "imageUrl": null,
-                "name": "צ'יפס בטטה",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-egg",
-                "imageUrl": null,
-                "name": "An Egg",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              }
-            ],
-            "id": "cat-1",
-            "name": "Mains"
-          }
-        ],
-        "currency": "ILS",
-        "fetchedAt": "2026-01-01T00:00:00.000Z",
-        "venueName": null,
-        "venueRef": {
-          "platformId": "response-parser-test-venue",
-          "source": "wolt"
-        }
-      },
-      "name": "hand_net_carbs_red_kept"
-    },
-    {
-      "analysis": {
-        "analysedAt": "2026-01-01T00:00:00.000Z",
-        "dishes": [
-          {
-            "dishId": "dish-steak",
-            "hiddenCarbs": [],
-            "modification": "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
-            "name": "Grilled Steak",
-            "netCarbsEstimate": null,
-            "verdict": "modifiable",
-            "why": "Plain grilled protein."
-          }
-        ],
-        "engine": {
-          "kind": "llm",
-          "model": "golden-model"
-        },
-        "options": null,
-        "schemaVersion": 1,
-        "unclassified": [
-          "Grilled Salmon",
-          "לחם הבית",
-          "צ'יפס בטטה",
-          "An Egg"
-        ]
-      },
-      "counts": {
-        "green": 0,
-        "hiddenCarbYellow": 0,
-        "red": 0,
-        "score": 5.0,
-        "yellow": 1
-      },
-      "menu": {
-        "categories": [
-          {
-            "dishes": [
-              {
-                "description": "",
-                "id": "dish-steak",
-                "imageUrl": null,
-                "name": "Grilled Steak",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-salmon",
-                "imageUrl": null,
-                "name": "Grilled Salmon",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-bread",
-                "imageUrl": null,
-                "name": "לחם הבית",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-chips",
-                "imageUrl": null,
-                "name": "צ'יפס בטטה",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-egg",
-                "imageUrl": null,
-                "name": "An Egg",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              }
-            ],
-            "id": "cat-1",
-            "name": "Mains"
-          }
-        ],
-        "currency": "ILS",
-        "fetchedAt": "2026-01-01T00:00:00.000Z",
-        "venueName": null,
-        "venueRef": {
-          "platformId": "response-parser-test-venue",
-          "source": "wolt"
-        }
-      },
-      "name": "hand_modification_exactly_300"
-    },
-    {
-      "analysis": {
-        "analysedAt": "2026-01-01T00:00:00.000Z",
-        "dishes": [
-          {
-            "dishId": "dish-steak",
-            "hiddenCarbs": [],
-            "modification": "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
-            "name": "Grilled Steak",
-            "netCarbsEstimate": null,
-            "verdict": "modifiable",
-            "why": "Plain grilled protein."
-          }
-        ],
-        "engine": {
-          "kind": "llm",
-          "model": "golden-model"
-        },
-        "options": null,
-        "schemaVersion": 1,
-        "unclassified": [
-          "Grilled Salmon",
-          "לחם הבית",
-          "צ'יפס בטטה",
-          "An Egg"
-        ]
-      },
-      "counts": {
-        "green": 0,
-        "hiddenCarbYellow": 0,
-        "red": 0,
-        "score": 5.0,
-        "yellow": 1
-      },
-      "menu": {
-        "categories": [
-          {
-            "dishes": [
-              {
-                "description": "",
-                "id": "dish-steak",
-                "imageUrl": null,
-                "name": "Grilled Steak",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-salmon",
-                "imageUrl": null,
-                "name": "Grilled Salmon",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-bread",
-                "imageUrl": null,
-                "name": "לחם הבית",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-chips",
-                "imageUrl": null,
-                "name": "צ'יפס בטטה",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-egg",
-                "imageUrl": null,
-                "name": "An Egg",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              }
-            ],
-            "id": "cat-1",
-            "name": "Mains"
-          }
-        ],
-        "currency": "ILS",
-        "fetchedAt": "2026-01-01T00:00:00.000Z",
-        "venueName": null,
-        "venueRef": {
-          "platformId": "response-parser-test-venue",
-          "source": "wolt"
-        }
-      },
-      "name": "hand_modification_trimmed_to_300"
-    },
-    {
-      "analysis": {
-        "analysedAt": "2026-01-01T00:00:00.000Z",
-        "dishes": [
-          {
-            "dishId": "dish-steak",
-            "hiddenCarbs": [],
-            "modification": null,
-            "name": "Grilled Steak",
-            "netCarbsEstimate": null,
-            "verdict": "orderAsIs",
-            "why": "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww"
-          }
-        ],
-        "engine": {
-          "kind": "llm",
-          "model": "golden-model"
-        },
-        "options": null,
-        "schemaVersion": 1,
-        "unclassified": [
-          "Grilled Salmon",
-          "לחם הבית",
-          "צ'יפס בטטה",
-          "An Egg"
-        ]
-      },
-      "counts": {
-        "green": 1,
-        "hiddenCarbYellow": 0,
-        "red": 0,
-        "score": 10.0,
-        "yellow": 0
-      },
-      "menu": {
-        "categories": [
-          {
-            "dishes": [
-              {
-                "description": "",
-                "id": "dish-steak",
-                "imageUrl": null,
-                "name": "Grilled Steak",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-salmon",
-                "imageUrl": null,
-                "name": "Grilled Salmon",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-bread",
-                "imageUrl": null,
-                "name": "לחם הבית",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-chips",
-                "imageUrl": null,
-                "name": "צ'יפס בטטה",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-egg",
-                "imageUrl": null,
-                "name": "An Egg",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              }
-            ],
-            "id": "cat-1",
-            "name": "Mains"
-          }
-        ],
-        "currency": "ILS",
-        "fetchedAt": "2026-01-01T00:00:00.000Z",
-        "venueName": null,
-        "venueRef": {
-          "platformId": "response-parser-test-venue",
-          "source": "wolt"
-        }
-      },
-      "name": "hand_why_truncated_through_surrogate_pair"
-    },
-    {
-      "analysis": {
-        "analysedAt": "2026-01-01T00:00:00.000Z",
-        "dishes": [
-          {
-            "dishId": "dish-steak",
-            "hiddenCarbs": [],
-            "modification": null,
-            "name": "Grilled Steak",
-            "netCarbsEstimate": null,
-            "verdict": "orderAsIs",
-            "why": "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww"
-          }
-        ],
-        "engine": {
-          "kind": "llm",
-          "model": "golden-model"
-        },
-        "options": null,
-        "schemaVersion": 1,
-        "unclassified": [
-          "Grilled Salmon",
-          "לחם הבית",
-          "צ'יפס בטטה",
-          "An Egg"
-        ]
-      },
-      "counts": {
-        "green": 1,
-        "hiddenCarbYellow": 0,
-        "red": 0,
-        "score": 10.0,
-        "yellow": 0
-      },
-      "menu": {
-        "categories": [
-          {
-            "dishes": [
-              {
-                "description": "",
-                "id": "dish-steak",
-                "imageUrl": null,
-                "name": "Grilled Steak",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-salmon",
-                "imageUrl": null,
-                "name": "Grilled Salmon",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-bread",
-                "imageUrl": null,
-                "name": "לחם הבית",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-chips",
-                "imageUrl": null,
-                "name": "צ'יפס בטטה",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-egg",
-                "imageUrl": null,
-                "name": "An Egg",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              }
-            ],
-            "id": "cat-1",
-            "name": "Mains"
-          }
-        ],
-        "currency": "ILS",
-        "fetchedAt": "2026-01-01T00:00:00.000Z",
-        "venueName": null,
-        "venueRef": {
-          "platformId": "response-parser-test-venue",
-          "source": "wolt"
-        }
-      },
-      "name": "hand_why_exactly_300"
-    },
-    {
-      "analysis": {
-        "analysedAt": "2026-01-01T00:00:00.000Z",
-        "dishes": [
-          {
-            "dishId": "dish-steak",
-            "hiddenCarbs": [],
-            "modification": null,
-            "name": "Grilled Steak",
-            "netCarbsEstimate": null,
-            "verdict": "orderAsIs",
-            "why": "\u001f"
-          }
-        ],
-        "engine": {
-          "kind": "llm",
-          "model": "golden-model"
-        },
-        "options": null,
-        "schemaVersion": 1,
-        "unclassified": [
-          "Grilled Salmon",
-          "לחם הבית",
-          "צ'יפס בטטה",
-          "An Egg"
-        ]
-      },
-      "counts": {
-        "green": 1,
-        "hiddenCarbYellow": 0,
-        "red": 0,
-        "score": 10.0,
-        "yellow": 0
-      },
-      "menu": {
-        "categories": [
-          {
-            "dishes": [
-              {
-                "description": "",
-                "id": "dish-steak",
-                "imageUrl": null,
-                "name": "Grilled Steak",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-salmon",
-                "imageUrl": null,
-                "name": "Grilled Salmon",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-bread",
-                "imageUrl": null,
-                "name": "לחם הבית",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-chips",
-                "imageUrl": null,
-                "name": "צ'יפס בטטה",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-egg",
-                "imageUrl": null,
-                "name": "An Egg",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              }
-            ],
-            "id": "cat-1",
-            "name": "Mains"
-          }
-        ],
-        "currency": "ILS",
-        "fetchedAt": "2026-01-01T00:00:00.000Z",
-        "venueName": null,
-        "venueRef": {
-          "platformId": "response-parser-test-venue",
-          "source": "wolt"
-        }
-      },
-      "name": "hand_why_unit_separator"
-    },
-    {
-      "analysis": {
-        "analysedAt": "2026-01-01T00:00:00.000Z",
-        "dishes": [
-          {
-            "dishId": "dish-steak",
-            "hiddenCarbs": [],
-            "modification": null,
-            "name": "Grilled Steak",
-            "netCarbsEstimate": null,
-            "verdict": "orderAsIs",
-            "why": "Plain grilled protein."
-          },
-          {
-            "dishId": "dish-salmon",
-            "hiddenCarbs": [],
-            "modification": null,
             "name": "Grilled Salmon",
-            "netCarbsEstimate": null,
-            "verdict": "nonKeto",
-            "why": "Plain grilled protein."
-          }
-        ],
-        "engine": {
-          "kind": "llm",
-          "model": "golden-model"
-        },
-        "options": null,
-        "schemaVersion": 1,
-        "unclassified": [
-          "לחם הבית",
-          "צ'יפס בטטה",
-          "An Egg"
-        ]
-      },
-      "counts": {
-        "green": 1,
-        "hiddenCarbYellow": 0,
-        "red": 1,
-        "score": 5.0,
-        "yellow": 0
-      },
-      "menu": {
-        "categories": [
-          {
-            "dishes": [
-              {
-                "description": "",
-                "id": "dish-steak",
-                "imageUrl": null,
-                "name": "Grilled Steak",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-salmon",
-                "imageUrl": null,
-                "name": "Grilled Salmon",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-bread",
-                "imageUrl": null,
-                "name": "לחם הבית",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-chips",
-                "imageUrl": null,
-                "name": "צ'יפס בטטה",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-egg",
-                "imageUrl": null,
-                "name": "An Egg",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              }
-            ],
-            "id": "cat-1",
-            "name": "Mains"
-          }
-        ],
-        "currency": "ILS",
-        "fetchedAt": "2026-01-01T00:00:00.000Z",
-        "venueName": null,
-        "venueRef": {
-          "platformId": "response-parser-test-venue",
-          "source": "wolt"
-        }
-      },
-      "name": "hand_green_and_red_drop_modification"
-    },
-    {
-      "analysis": {
-        "analysedAt": "2026-01-01T00:00:00.000Z",
-        "dishes": [
-          {
-            "dishId": "dish-steak",
-            "hiddenCarbs": [],
-            "modification": null,
-            "name": "Grilled Steak",
-            "netCarbsEstimate": null,
-            "verdict": "orderAsIs",
-            "why": "Plain grilled protein."
-          }
-        ],
-        "engine": {
-          "kind": "llm",
-          "model": "golden-model"
-        },
-        "options": null,
-        "schemaVersion": 1,
-        "unclassified": [
-          "Grilled Salmon",
-          "לחם הבית",
-          "צ'יפס בטטה",
-          "An Egg"
-        ]
-      },
-      "counts": {
-        "green": 1,
-        "hiddenCarbYellow": 0,
-        "red": 0,
-        "score": 10.0,
-        "yellow": 0
-      },
-      "menu": {
-        "categories": [
-          {
-            "dishes": [
-              {
-                "description": "",
-                "id": "dish-steak",
-                "imageUrl": null,
-                "name": "Grilled Steak",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-salmon",
-                "imageUrl": null,
-                "name": "Grilled Salmon",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-bread",
-                "imageUrl": null,
-                "name": "לחם הבית",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-chips",
-                "imageUrl": null,
-                "name": "צ'יפס בטטה",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-egg",
-                "imageUrl": null,
-                "name": "An Egg",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              }
-            ],
-            "id": "cat-1",
-            "name": "Mains"
-          }
-        ],
-        "currency": "ILS",
-        "fetchedAt": "2026-01-01T00:00:00.000Z",
-        "venueName": null,
-        "venueRef": {
-          "platformId": "response-parser-test-venue",
-          "source": "wolt"
-        }
-      },
-      "name": "hand_same_dish_twice"
-    },
-    {
-      "analysis": {
-        "analysedAt": "2026-01-01T00:00:00.000Z",
-        "dishes": [
-          {
-            "dishId": "dish-salmon",
-            "hiddenCarbs": [],
-            "modification": null,
-            "name": "Grilled Salmon",
-            "netCarbsEstimate": null,
-            "verdict": "orderAsIs",
-            "why": "Plain grilled protein."
-          }
-        ],
-        "engine": {
-          "kind": "llm",
-          "model": "golden-model"
-        },
-        "options": null,
-        "schemaVersion": 1,
-        "unclassified": [
-          "הלחם",
-          "לחמ",
-          "ציפס",
-          "An Eg",
-          "Ox",
-          "Mystery dish",
-          "Grilled Steak",
-          "לחם הבית",
-          "צ'יפס בטטה",
-          "An Egg"
-        ]
-      },
-      "counts": {
-        "green": 1,
-        "hiddenCarbYellow": 0,
-        "red": 0,
-        "score": 10.0,
-        "yellow": 0
-      },
-      "menu": {
-        "categories": [
-          {
-            "dishes": [
-              {
-                "description": "",
-                "id": "dish-steak",
-                "imageUrl": null,
-                "name": "Grilled Steak",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-salmon",
-                "imageUrl": null,
-                "name": "Grilled Salmon",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-bread",
-                "imageUrl": null,
-                "name": "לחם הבית",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-chips",
-                "imageUrl": null,
-                "name": "צ'יפס בטטה",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-egg",
-                "imageUrl": null,
-                "name": "An Egg",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              }
-            ],
-            "id": "cat-1",
-            "name": "Mains"
-          }
-        ],
-        "currency": "ILS",
-        "fetchedAt": "2026-01-01T00:00:00.000Z",
-        "venueName": null,
-        "venueRef": {
-          "platformId": "response-parser-test-venue",
-          "source": "wolt"
-        }
-      },
-      "name": "hand_provenance_rules"
-    },
-    {
-      "analysis": {
-        "analysedAt": "2026-01-01T00:00:00.000Z",
-        "dishes": [
-          {
-            "dishId": "dish-salmon",
-            "hiddenCarbs": [],
-            "modification": null,
-            "name": "Grilled Salmon",
-            "netCarbsEstimate": null,
-            "verdict": "orderAsIs",
-            "why": "Plain grilled protein."
-          }
-        ],
-        "engine": {
-          "kind": "llm",
-          "model": "golden-model"
-        },
-        "options": null,
-        "schemaVersion": 1,
-        "unclassified": [
-          "Grilled Steak",
-          "לחם הבית",
-          "צ'יפס בטטה",
-          "An Egg"
-        ]
-      },
-      "counts": {
-        "green": 1,
-        "hiddenCarbYellow": 0,
-        "red": 0,
-        "score": 10.0,
-        "yellow": 0
-      },
-      "menu": {
-        "categories": [
-          {
-            "dishes": [
-              {
-                "description": "",
-                "id": "dish-steak",
-                "imageUrl": null,
-                "name": "Grilled Steak",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-salmon",
-                "imageUrl": null,
-                "name": "Grilled Salmon",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-bread",
-                "imageUrl": null,
-                "name": "לחם הבית",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-chips",
-                "imageUrl": null,
-                "name": "צ'יפס בטטה",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-egg",
-                "imageUrl": null,
-                "name": "An Egg",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              }
-            ],
-            "id": "cat-1",
-            "name": "Mains"
-          }
-        ],
-        "currency": "ILS",
-        "fetchedAt": "2026-01-01T00:00:00.000Z",
-        "venueName": null,
-        "venueRef": {
-          "platformId": "response-parser-test-venue",
-          "source": "wolt"
-        }
-      },
-      "name": "hand_id_beats_name"
-    },
-    {
-      "analysis": {
-        "analysedAt": "2026-01-01T00:00:00.000Z",
-        "dishes": [
-          {
-            "dishId": "dish-steak",
-            "hiddenCarbs": [],
-            "modification": null,
-            "name": "Grilled Steak",
-            "netCarbsEstimate": null,
-            "verdict": "orderAsIs",
-            "why": "Plain grilled protein."
-          }
-        ],
-        "engine": {
-          "kind": "llm",
-          "model": "golden-model"
-        },
-        "options": null,
-        "schemaVersion": 1,
-        "unclassified": [
-          "Grilled Chicken",
-          "Chef special with fries",
-          "לחם פירות",
-          "Grilled Fish",
-          "Grilled Salmon",
-          "לחם הבית",
-          "צ'יפס בטטה",
-          "An Egg"
-        ]
-      },
-      "counts": {
-        "green": 1,
-        "hiddenCarbYellow": 0,
-        "red": 0,
-        "score": 10.0,
-        "yellow": 0
-      },
-      "menu": {
-        "categories": [
-          {
-            "dishes": [
-              {
-                "description": "",
-                "id": "dish-steak",
-                "imageUrl": null,
-                "name": "Grilled Steak",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-salmon",
-                "imageUrl": null,
-                "name": "Grilled Salmon",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-bread",
-                "imageUrl": null,
-                "name": "לחם הבית",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-chips",
-                "imageUrl": null,
-                "name": "צ'יפס בטטה",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-egg",
-                "imageUrl": null,
-                "name": "An Egg",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              }
-            ],
-            "id": "cat-1",
-            "name": "Mains"
-          }
-        ],
-        "currency": "ILS",
-        "fetchedAt": "2026-01-01T00:00:00.000Z",
-        "venueName": null,
-        "venueRef": {
-          "platformId": "response-parser-test-venue",
-          "source": "wolt"
-        }
-      },
-      "name": "hand_provenance_strict_overlap"
-    },
-    {
-      "analysis": {
-        "analysedAt": "2026-01-01T00:00:00.000Z",
-        "dishes": [
-          {
-            "dishId": "dish-salmon",
-            "hiddenCarbs": [],
-            "modification": null,
-            "name": "Grilled Salmon",
-            "netCarbsEstimate": null,
-            "verdict": "orderAsIs",
-            "why": "x"
+            "ruleCode": "Y2",
+            "verdict": "modifiable",
+            "why": "A carb component comes with it."
           },
           {
             "dishId": "dish-bread",
             "hiddenCarbs": [],
             "modification": null,
             "name": "לחם הבית",
-            "netCarbsEstimate": null,
+            "ruleCode": "R1",
             "verdict": "nonKeto",
-            "why": "x"
+            "why": "Built on bread, which cannot be made keto."
           },
           {
-            "dishId": "dish-egg",
+            "dishId": "dish-chips",
             "hiddenCarbs": [],
-            "modification": null,
-            "name": "An Egg",
-            "netCarbsEstimate": -0.0,
-            "verdict": "orderAsIs",
-            "why": "x"
+            "modification": "Swap the side for a green salad.",
+            "name": "צ'יפס בטטה",
+            "ruleCode": "Y2",
+            "verdict": "modifiable",
+            "why": "A carb component comes with it."
           }
         ],
         "engine": {
-          "kind": "llm",
-          "model": "golden-model"
+          "kind": "model",
+          "model": "keton",
+          "version": "0.4"
         },
-        "options": null,
+        "options": {
+          "dietaryConstraints": [],
+          "netCarbLimitGrams": 6
+        },
         "schemaVersion": 1,
         "unclassified": [
-          "Grilled Steak",
-          "צ'יפס בטטה"
+          "An Egg"
         ]
       },
       "counts": {
-        "green": 2,
-        "hiddenCarbYellow": 0,
+        "green": 1,
+        "hiddenCarbYellow": 1,
         "red": 1,
-        "score": 6.7,
-        "yellow": 0
-      },
-      "menu": {
-        "categories": [
-          {
-            "dishes": [
-              {
-                "description": "",
-                "id": "dish-steak",
-                "imageUrl": null,
-                "name": "Grilled Steak",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-salmon",
-                "imageUrl": null,
-                "name": "Grilled Salmon",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-bread",
-                "imageUrl": null,
-                "name": "לחם הבית",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-chips",
-                "imageUrl": null,
-                "name": "צ'יפס בטטה",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-egg",
-                "imageUrl": null,
-                "name": "An Egg",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              }
-            ],
-            "id": "cat-1",
-            "name": "Mains"
-          }
-        ],
-        "currency": "ILS",
-        "fetchedAt": "2026-01-01T00:00:00.000Z",
-        "venueName": null,
-        "venueRef": {
-          "platformId": "response-parser-test-venue",
-          "source": "wolt"
-        }
-      },
-      "name": "hand_net_carbs_infinite_and_negative"
-    },
-    {
-      "analysis": {
-        "analysedAt": "2026-01-01T00:00:00.000Z",
-        "dishes": [
-          {
-            "dishId": "dish-steak",
-            "hiddenCarbs": [],
-            "modification": null,
-            "name": "Grilled Steak",
-            "netCarbsEstimate": null,
-            "verdict": "orderAsIs",
-            "why": "Plain grilled protein."
-          }
-        ],
-        "engine": {
-          "kind": "llm",
-          "model": "golden-model"
-        },
-        "options": null,
-        "schemaVersion": 1,
-        "unclassified": [
-          "Grilled Salmon",
-          "לחם הבית",
-          "צ'יפס בטטה",
-          "An Egg"
-        ]
-      },
-      "counts": {
-        "green": 1,
-        "hiddenCarbYellow": 0,
-        "red": 0,
-        "score": 10.0,
-        "yellow": 0
-      },
-      "menu": {
-        "categories": [
-          {
-            "dishes": [
-              {
-                "description": "",
-                "id": "dish-steak",
-                "imageUrl": null,
-                "name": "Grilled Steak",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-salmon",
-                "imageUrl": null,
-                "name": "Grilled Salmon",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-bread",
-                "imageUrl": null,
-                "name": "לחם הבית",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-chips",
-                "imageUrl": null,
-                "name": "צ'יפס בטטה",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-egg",
-                "imageUrl": null,
-                "name": "An Egg",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              }
-            ],
-            "id": "cat-1",
-            "name": "Mains"
-          }
-        ],
-        "currency": "ILS",
-        "fetchedAt": "2026-01-01T00:00:00.000Z",
-        "venueName": null,
-        "venueRef": {
-          "platformId": "response-parser-test-venue",
-          "source": "wolt"
-        }
-      },
-      "name": "hand_fence_uppercase_json_tag"
-    },
-    {
-      "analysis": {
-        "analysedAt": "2026-01-01T00:00:00.000Z",
-        "dishes": [
-          {
-            "dishId": "dish-steak",
-            "hiddenCarbs": [],
-            "modification": null,
-            "name": "Grilled Steak",
-            "netCarbsEstimate": null,
-            "verdict": "orderAsIs",
-            "why": "Plain grilled protein."
-          }
-        ],
-        "engine": {
-          "kind": "llm",
-          "model": "golden-model"
-        },
-        "options": null,
-        "schemaVersion": 1,
-        "unclassified": [
-          "Grilled Salmon",
-          "לחם הבית",
-          "צ'יפס בטטה",
-          "An Egg"
-        ]
-      },
-      "counts": {
-        "green": 1,
-        "hiddenCarbYellow": 0,
-        "red": 0,
-        "score": 10.0,
-        "yellow": 0
-      },
-      "menu": {
-        "categories": [
-          {
-            "dishes": [
-              {
-                "description": "",
-                "id": "dish-steak",
-                "imageUrl": null,
-                "name": "Grilled Steak",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-salmon",
-                "imageUrl": null,
-                "name": "Grilled Salmon",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-bread",
-                "imageUrl": null,
-                "name": "לחם הבית",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-chips",
-                "imageUrl": null,
-                "name": "צ'יפס בטטה",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-egg",
-                "imageUrl": null,
-                "name": "An Egg",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              }
-            ],
-            "id": "cat-1",
-            "name": "Mains"
-          }
-        ],
-        "currency": "ILS",
-        "fetchedAt": "2026-01-01T00:00:00.000Z",
-        "venueName": null,
-        "venueRef": {
-          "platformId": "response-parser-test-venue",
-          "source": "wolt"
-        }
-      },
-      "name": "hand_fence_no_tag"
-    },
-    {
-      "analysis": {
-        "analysedAt": "2026-01-01T00:00:00.000Z",
-        "dishes": [
-          {
-            "dishId": "dish-steak",
-            "hiddenCarbs": [],
-            "modification": null,
-            "name": "Grilled Steak",
-            "netCarbsEstimate": null,
-            "verdict": "orderAsIs",
-            "why": "Plain grilled protein."
-          }
-        ],
-        "engine": {
-          "kind": "llm",
-          "model": "golden-model"
-        },
-        "options": null,
-        "schemaVersion": 1,
-        "unclassified": [
-          "Grilled Salmon",
-          "לחם הבית",
-          "צ'יפס בטטה",
-          "An Egg"
-        ]
-      },
-      "counts": {
-        "green": 1,
-        "hiddenCarbYellow": 0,
-        "red": 0,
-        "score": 10.0,
-        "yellow": 0
-      },
-      "menu": {
-        "categories": [
-          {
-            "dishes": [
-              {
-                "description": "",
-                "id": "dish-steak",
-                "imageUrl": null,
-                "name": "Grilled Steak",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-salmon",
-                "imageUrl": null,
-                "name": "Grilled Salmon",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-bread",
-                "imageUrl": null,
-                "name": "לחם הבית",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-chips",
-                "imageUrl": null,
-                "name": "צ'יפס בטטה",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-egg",
-                "imageUrl": null,
-                "name": "An Egg",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              }
-            ],
-            "id": "cat-1",
-            "name": "Mains"
-          }
-        ],
-        "currency": "ILS",
-        "fetchedAt": "2026-01-01T00:00:00.000Z",
-        "venueName": null,
-        "venueRef": {
-          "platformId": "response-parser-test-venue",
-          "source": "wolt"
-        }
-      },
-      "name": "hand_leading_bom"
-    },
-    {
-      "analysis": {
-        "analysedAt": "2026-01-01T00:00:00.000Z",
-        "dishes": [
-          {
-            "dishId": "dish-steak",
-            "hiddenCarbs": [],
-            "modification": null,
-            "name": "Grilled Steak",
-            "netCarbsEstimate": null,
-            "verdict": "orderAsIs",
-            "why": "Plain grilled protein."
-          }
-        ],
-        "engine": {
-          "kind": "llm",
-          "model": "golden-model"
-        },
-        "options": null,
-        "schemaVersion": 1,
-        "unclassified": [
-          "Grilled Salmon",
-          "לחם הבית",
-          "צ'יפס בטטה",
-          "An Egg"
-        ]
-      },
-      "counts": {
-        "green": 1,
-        "hiddenCarbYellow": 0,
-        "red": 0,
-        "score": 10.0,
-        "yellow": 0
-      },
-      "menu": {
-        "categories": [
-          {
-            "dishes": [
-              {
-                "description": "",
-                "id": "dish-steak",
-                "imageUrl": null,
-                "name": "Grilled Steak",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-salmon",
-                "imageUrl": null,
-                "name": "Grilled Salmon",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-bread",
-                "imageUrl": null,
-                "name": "לחם הבית",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-chips",
-                "imageUrl": null,
-                "name": "צ'יפס בטטה",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              },
-              {
-                "description": "",
-                "id": "dish-egg",
-                "imageUrl": null,
-                "name": "An Egg",
-                "options": [],
-                "page": null,
-                "price": 10.0
-              }
-            ],
-            "id": "cat-1",
-            "name": "Mains"
-          }
-        ],
-        "currency": "ILS",
-        "fetchedAt": "2026-01-01T00:00:00.000Z",
-        "venueName": null,
-        "venueRef": {
-          "platformId": "response-parser-test-venue",
-          "source": "wolt"
-        }
-      },
-      "name": "hand_surrounding_whitespace"
-    },
-    {
-      "analysis": {
-        "analysedAt": "2026-01-01T00:00:00.000Z",
-        "dishes": [
-          {
-            "dishId": "v1",
-            "hiddenCarbs": [],
-            "modification": "No croutons, please.",
-            "name": "Caesar Salad",
-            "netCarbsEstimate": 4.0,
-            "verdict": "modifiable",
-            "why": "Romaine and parmesan, but it comes with croutons."
-          },
-          {
-            "dishId": "v2",
-            "hiddenCarbs": [],
-            "modification": null,
-            "name": "Grilled Salmon",
-            "netCarbsEstimate": 1.0,
-            "verdict": "orderAsIs",
-            "why": "Grilled fish, nothing starchy."
-          }
-        ],
-        "engine": {
-          "kind": "llm",
-          "model": "golden-model"
-        },
-        "options": null,
-        "schemaVersion": 1,
-        "unclassified": []
-      },
-      "counts": {
-        "green": 1,
-        "hiddenCarbYellow": 0,
-        "red": 0,
-        "score": 7.5,
-        "yellow": 1
-      },
-      "menu": {
-        "categories": [
-          {
-            "dishes": [
-              {
-                "description": "",
-                "id": "v1",
-                "imageUrl": null,
-                "name": "Caesar Salad",
-                "options": [],
-                "page": null,
-                "price": 0.0
-              },
-              {
-                "description": "",
-                "id": "v2",
-                "imageUrl": null,
-                "name": "Grilled Salmon",
-                "options": [],
-                "page": null,
-                "price": 0.0
-              }
-            ],
-            "id": "scanned",
-            "name": "Scanned menu"
-          }
-        ],
-        "currency": "ILS",
-        "fetchedAt": "2026-01-01T00:00:00.000Z",
-        "venueName": null,
-        "venueRef": {
-          "platformId": "f66f7f0c",
-          "source": "scan"
-        }
-      },
-      "name": "llm_scanned_duplicate_names.json"
-    },
-    {
-      "analysis": {
-        "analysedAt": "2026-01-01T00:00:00.000Z",
-        "dishes": [
-          {
-            "dishId": "v1",
-            "hiddenCarbs": [],
-            "modification": null,
-            "name": "Greek Salad",
-            "netCarbsEstimate": 5.0,
-            "verdict": "orderAsIs",
-            "why": "Tomato, cucumber, olives and feta."
-          }
-        ],
-        "engine": {
-          "kind": "llm",
-          "model": "golden-model"
-        },
-        "options": null,
-        "schemaVersion": 1,
-        "unclassified": []
-      },
-      "counts": {
-        "green": 1,
-        "hiddenCarbYellow": 0,
-        "red": 0,
-        "score": 10.0,
-        "yellow": 0
-      },
-      "menu": {
-        "categories": [
-          {
-            "dishes": [
-              {
-                "description": "",
-                "id": "v1",
-                "imageUrl": null,
-                "name": "Greek Salad",
-                "options": [],
-                "page": null,
-                "price": 0.0
-              }
-            ],
-            "id": "scanned",
-            "name": "Scanned menu"
-          }
-        ],
-        "currency": "ILS",
-        "fetchedAt": "2026-01-01T00:00:00.000Z",
-        "venueName": null,
-        "venueRef": {
-          "platformId": "af4d27a2",
-          "source": "scan"
-        }
-      },
-      "name": "llm_scanned_nameless_element.json"
-    },
-    {
-      "analysis": {
-        "analysedAt": "2026-01-01T00:00:00.000Z",
-        "dishes": [
-          {
-            "dishId": "v1",
-            "hiddenCarbs": [],
-            "modification": null,
-            "name": "Grilled Salmon",
-            "netCarbsEstimate": null,
-            "verdict": "orderAsIs",
-            "why": "Grilled protein, nothing starchy."
-          },
-          {
-            "dishId": "v2",
-            "hiddenCarbs": [],
-            "modification": null,
-            "name": "Lamb Chops",
-            "netCarbsEstimate": null,
-            "verdict": "orderAsIs",
-            "why": "Grilled protein, nothing starchy."
-          },
-          {
-            "dishId": "v3",
-            "hiddenCarbs": [],
-            "modification": null,
-            "name": "Caesar Salad",
-            "netCarbsEstimate": null,
-            "verdict": "orderAsIs",
-            "why": "Grilled protein, nothing starchy."
-          },
-          {
-            "dishId": "v4",
-            "hiddenCarbs": [],
-            "modification": null,
-            "name": "Ribeye Steak",
-            "netCarbsEstimate": null,
-            "verdict": "orderAsIs",
-            "why": "Grilled protein, nothing starchy."
-          },
-          {
-            "dishId": "v5",
-            "hiddenCarbs": [],
-            "modification": null,
-            "name": "Shakshuka",
-            "netCarbsEstimate": null,
-            "verdict": "orderAsIs",
-            "why": "Grilled protein, nothing starchy."
-          },
-          {
-            "dishId": "v6",
-            "hiddenCarbs": [],
-            "modification": null,
-            "name": "Chicken Skewers",
-            "netCarbsEstimate": null,
-            "verdict": "orderAsIs",
-            "why": "Grilled protein, nothing starchy."
-          },
-          {
-            "dishId": "v7",
-            "hiddenCarbs": [],
-            "modification": null,
-            "name": "Beef Carpaccio",
-            "netCarbsEstimate": null,
-            "verdict": "orderAsIs",
-            "why": "Grilled protein, nothing starchy."
-          },
-          {
-            "dishId": "v8",
-            "hiddenCarbs": [],
-            "modification": null,
-            "name": "Tuna Tartare",
-            "netCarbsEstimate": null,
-            "verdict": "orderAsIs",
-            "why": "Grilled protein, nothing starchy."
-          }
-        ],
-        "engine": {
-          "kind": "llm",
-          "model": "golden-model"
-        },
-        "options": null,
-        "schemaVersion": 1,
-        "unclassified": []
-      },
-      "counts": {
-        "green": 8,
-        "hiddenCarbYellow": 0,
-        "red": 0,
-        "score": 10.0,
-        "yellow": 0
-      },
-      "menu": {
-        "categories": [
-          {
-            "dishes": [
-              {
-                "description": "",
-                "id": "v1",
-                "imageUrl": null,
-                "name": "Grilled Salmon",
-                "options": [],
-                "page": 1,
-                "price": 0.0
-              },
-              {
-                "description": "",
-                "id": "v2",
-                "imageUrl": null,
-                "name": "Lamb Chops",
-                "options": [],
-                "page": 2,
-                "price": 0.0
-              },
-              {
-                "description": "",
-                "id": "v3",
-                "imageUrl": null,
-                "name": "Caesar Salad",
-                "options": [],
-                "page": null,
-                "price": 0.0
-              },
-              {
-                "description": "",
-                "id": "v4",
-                "imageUrl": null,
-                "name": "Ribeye Steak",
-                "options": [],
-                "page": null,
-                "price": 0.0
-              },
-              {
-                "description": "",
-                "id": "v5",
-                "imageUrl": null,
-                "name": "Shakshuka",
-                "options": [],
-                "page": null,
-                "price": 0.0
-              },
-              {
-                "description": "",
-                "id": "v6",
-                "imageUrl": null,
-                "name": "Chicken Skewers",
-                "options": [],
-                "page": 2,
-                "price": 0.0
-              },
-              {
-                "description": "",
-                "id": "v7",
-                "imageUrl": null,
-                "name": "Beef Carpaccio",
-                "options": [],
-                "page": null,
-                "price": 0.0
-              },
-              {
-                "description": "",
-                "id": "v8",
-                "imageUrl": null,
-                "name": "Tuna Tartare",
-                "options": [],
-                "page": null,
-                "price": 0.0
-              }
-            ],
-            "id": "scanned",
-            "name": "Scanned menu"
-          }
-        ],
-        "currency": "ILS",
-        "fetchedAt": "2026-01-01T00:00:00.000Z",
-        "venueName": null,
-        "venueRef": {
-          "platformId": "22f4c25b",
-          "source": "scan"
-        }
-      },
-      "name": "llm_scanned_pages.json"
-    },
-    {
-      "analysis": {
-        "analysedAt": "2026-01-01T00:00:00.000Z",
-        "dishes": [
-          {
-            "dishId": "v1",
-            "hiddenCarbs": [],
-            "modification": null,
-            "name": "Grilled Salmon",
-            "netCarbsEstimate": 1.0,
-            "verdict": "orderAsIs",
-            "why": "Grilled fish with lemon butter, nothing starchy."
-          },
-          {
-            "dishId": "v2",
-            "hiddenCarbs": [],
-            "modification": "Replace the fries with a green salad.",
-            "name": "Ribeye Steak with Fries",
-            "netCarbsEstimate": 3.0,
-            "verdict": "modifiable",
-            "why": "Great protein, but it comes with fries."
-          },
-          {
-            "dishId": "v3",
-            "hiddenCarbs": [],
-            "modification": null,
-            "name": "Spaghetti Carbonara",
-            "netCarbsEstimate": null,
-            "verdict": "nonKeto",
-            "why": "Built on wheat pasta, which cannot be made keto."
-          },
-          {
-            "dishId": "v4",
-            "hiddenCarbs": [],
-            "modification": "Ask for the skewers without the honey glaze.",
-            "name": "Chicken Skewers",
-            "netCarbsEstimate": 9.0,
-            "verdict": "modifiable",
-            "why": "Grilled chicken, glazed with honey."
-          }
-        ],
-        "engine": {
-          "kind": "llm",
-          "model": "golden-model"
-        },
-        "options": null,
-        "schemaVersion": 1,
-        "unclassified": []
-      },
-      "counts": {
-        "green": 1,
-        "hiddenCarbYellow": 0,
-        "red": 1,
-        "score": 5.0,
+        "score": 4.4,
         "yellow": 2
       },
       "menu": {
@@ -12261,54 +9185,979 @@
             "dishes": [
               {
                 "description": "",
-                "id": "v1",
+                "id": "dish-steak",
+                "imageUrl": null,
+                "name": "Grilled Steak",
+                "options": [],
+                "page": null,
+                "price": 40.0
+              },
+              {
+                "description": "",
+                "id": "dish-salmon",
                 "imageUrl": null,
                 "name": "Grilled Salmon",
                 "options": [],
                 "page": null,
-                "price": 0.0
+                "price": 40.0
               },
               {
                 "description": "",
-                "id": "v2",
+                "id": "dish-bread",
                 "imageUrl": null,
-                "name": "Ribeye Steak with Fries",
+                "name": "לחם הבית",
                 "options": [],
                 "page": null,
-                "price": 0.0
+                "price": 40.0
               },
               {
                 "description": "",
-                "id": "v3",
+                "id": "dish-chips",
                 "imageUrl": null,
-                "name": "Spaghetti Carbonara",
+                "name": "צ'יפס בטטה",
                 "options": [],
                 "page": null,
-                "price": 0.0
+                "price": 40.0
               },
               {
                 "description": "",
-                "id": "v4",
+                "id": "dish-egg",
                 "imageUrl": null,
-                "name": "Chicken Skewers",
+                "name": "An Egg",
                 "options": [],
                 "page": null,
-                "price": 0.0
+                "price": 40.0
               }
             ],
-            "id": "scanned",
-            "name": "Scanned menu"
+            "id": "cat-1",
+            "name": "Mains"
           }
         ],
         "currency": "ILS",
         "fetchedAt": "2026-01-01T00:00:00.000Z",
         "venueName": null,
         "venueRef": {
-          "platformId": "f866662c",
+          "platformId": "score-menu",
+          "source": "wolt"
+        }
+      },
+      "name": "keton_every_verdict"
+    },
+    {
+      "analysis": {
+        "analysedAt": "2026-01-01T00:00:00.000Z",
+        "dishes": [
+          {
+            "confidence": 0.91,
+            "dishId": "dish-steak",
+            "facts": [
+              "protein"
+            ],
+            "flags": [],
+            "hiddenCarbs": [],
+            "modification": null,
+            "name": "Grilled Steak",
+            "ruleCode": "G1",
+            "unsure": false,
+            "verdict": "orderAsIs",
+            "why": "Nothing in the dish text points to carbs."
+          },
+          {
+            "confidence": 0.91,
+            "dishId": "dish-salmon",
+            "facts": [
+              "protein"
+            ],
+            "flags": [],
+            "hiddenCarbs": [],
+            "modification": null,
+            "name": "Grilled Salmon",
+            "ruleCode": "G1",
+            "unsure": false,
+            "verdict": "orderAsIs",
+            "why": "Nothing in the dish text points to carbs."
+          },
+          {
+            "confidence": 0.91,
+            "dishId": "dish-egg",
+            "facts": [
+              "protein"
+            ],
+            "flags": [],
+            "hiddenCarbs": [],
+            "modification": null,
+            "name": "An Egg",
+            "ruleCode": "G1",
+            "unsure": false,
+            "verdict": "orderAsIs",
+            "why": "Nothing in the dish text points to carbs."
+          }
+        ],
+        "engine": {
+          "kind": "model",
+          "model": "keton",
+          "version": "0.4"
+        },
+        "options": {
+          "dietaryConstraints": [],
+          "netCarbLimitGrams": 6
+        },
+        "schemaVersion": 1,
+        "unclassified": []
+      },
+      "counts": {
+        "green": 3,
+        "hiddenCarbYellow": 0,
+        "red": 0,
+        "score": 10.0,
+        "yellow": 0
+      },
+      "menu": {
+        "categories": [
+          {
+            "dishes": [
+              {
+                "description": "",
+                "id": "dish-steak",
+                "imageUrl": null,
+                "name": "Grilled Steak",
+                "options": [],
+                "page": null,
+                "price": 40.0
+              },
+              {
+                "description": "",
+                "id": "dish-salmon",
+                "imageUrl": null,
+                "name": "Grilled Salmon",
+                "options": [],
+                "page": null,
+                "price": 40.0
+              },
+              {
+                "description": "",
+                "id": "dish-bread",
+                "imageUrl": null,
+                "name": "לחם הבית",
+                "options": [],
+                "page": null,
+                "price": 40.0
+              },
+              {
+                "description": "",
+                "id": "dish-chips",
+                "imageUrl": null,
+                "name": "צ'יפס בטטה",
+                "options": [],
+                "page": null,
+                "price": 40.0
+              },
+              {
+                "description": "",
+                "id": "dish-egg",
+                "imageUrl": null,
+                "name": "An Egg",
+                "options": [],
+                "page": null,
+                "price": 40.0
+              }
+            ],
+            "id": "cat-1",
+            "name": "Mains"
+          }
+        ],
+        "currency": "ILS",
+        "fetchedAt": "2026-01-01T00:00:00.000Z",
+        "venueName": null,
+        "venueRef": {
+          "platformId": "score-menu",
+          "source": "wolt"
+        }
+      },
+      "name": "keton_all_green"
+    },
+    {
+      "analysis": {
+        "analysedAt": "2026-01-01T00:00:00.000Z",
+        "dishes": [
+          {
+            "dishId": "dish-salmon",
+            "hiddenCarbs": [
+              {
+                "certainty": "likely",
+                "source": "glaze",
+                "waiterQuestion": "Is the glaze sugar-free?"
+              }
+            ],
+            "modification": "Is the glaze sugar-free?",
+            "name": "Grilled Salmon",
+            "ruleCode": "Y2",
+            "verdict": "modifiable",
+            "why": "A carb component comes with it."
+          }
+        ],
+        "engine": {
+          "kind": "model",
+          "model": "keton",
+          "version": "0.4"
+        },
+        "options": {
+          "dietaryConstraints": [],
+          "netCarbLimitGrams": 6
+        },
+        "schemaVersion": 1,
+        "unclassified": []
+      },
+      "counts": {
+        "green": 0,
+        "hiddenCarbYellow": 1,
+        "red": 0,
+        "score": 2.5,
+        "yellow": 1
+      },
+      "menu": {
+        "categories": [
+          {
+            "dishes": [
+              {
+                "description": "",
+                "id": "dish-steak",
+                "imageUrl": null,
+                "name": "Grilled Steak",
+                "options": [],
+                "page": null,
+                "price": 40.0
+              },
+              {
+                "description": "",
+                "id": "dish-salmon",
+                "imageUrl": null,
+                "name": "Grilled Salmon",
+                "options": [],
+                "page": null,
+                "price": 40.0
+              },
+              {
+                "description": "",
+                "id": "dish-bread",
+                "imageUrl": null,
+                "name": "לחם הבית",
+                "options": [],
+                "page": null,
+                "price": 40.0
+              },
+              {
+                "description": "",
+                "id": "dish-chips",
+                "imageUrl": null,
+                "name": "צ'יפס בטטה",
+                "options": [],
+                "page": null,
+                "price": 40.0
+              },
+              {
+                "description": "",
+                "id": "dish-egg",
+                "imageUrl": null,
+                "name": "An Egg",
+                "options": [],
+                "page": null,
+                "price": 40.0
+              }
+            ],
+            "id": "cat-1",
+            "name": "Mains"
+          }
+        ],
+        "currency": "ILS",
+        "fetchedAt": "2026-01-01T00:00:00.000Z",
+        "venueName": null,
+        "venueRef": {
+          "platformId": "score-menu",
+          "source": "wolt"
+        }
+      },
+      "name": "keton_hidden_carb_yellow_only"
+    },
+    {
+      "analysis": {
+        "analysedAt": "2026-01-01T00:00:00.000Z",
+        "dishes": [
+          {
+            "dishId": "dish-chips",
+            "hiddenCarbs": [],
+            "modification": "Swap the side for a green salad.",
+            "name": "צ'יפס בטטה",
+            "ruleCode": "Y2",
+            "verdict": "modifiable",
+            "why": "A carb component comes with it."
+          }
+        ],
+        "engine": {
+          "kind": "model",
+          "model": "keton",
+          "version": "0.4"
+        },
+        "options": {
+          "dietaryConstraints": [],
+          "netCarbLimitGrams": 6
+        },
+        "schemaVersion": 1,
+        "unclassified": []
+      },
+      "counts": {
+        "green": 0,
+        "hiddenCarbYellow": 0,
+        "red": 0,
+        "score": 5.0,
+        "yellow": 1
+      },
+      "menu": {
+        "categories": [
+          {
+            "dishes": [
+              {
+                "description": "",
+                "id": "dish-steak",
+                "imageUrl": null,
+                "name": "Grilled Steak",
+                "options": [],
+                "page": null,
+                "price": 40.0
+              },
+              {
+                "description": "",
+                "id": "dish-salmon",
+                "imageUrl": null,
+                "name": "Grilled Salmon",
+                "options": [],
+                "page": null,
+                "price": 40.0
+              },
+              {
+                "description": "",
+                "id": "dish-bread",
+                "imageUrl": null,
+                "name": "לחם הבית",
+                "options": [],
+                "page": null,
+                "price": 40.0
+              },
+              {
+                "description": "",
+                "id": "dish-chips",
+                "imageUrl": null,
+                "name": "צ'יפס בטטה",
+                "options": [],
+                "page": null,
+                "price": 40.0
+              },
+              {
+                "description": "",
+                "id": "dish-egg",
+                "imageUrl": null,
+                "name": "An Egg",
+                "options": [],
+                "page": null,
+                "price": 40.0
+              }
+            ],
+            "id": "cat-1",
+            "name": "Mains"
+          }
+        ],
+        "currency": "ILS",
+        "fetchedAt": "2026-01-01T00:00:00.000Z",
+        "venueName": null,
+        "venueRef": {
+          "platformId": "score-menu",
+          "source": "wolt"
+        }
+      },
+      "name": "keton_other_yellow_only"
+    },
+    {
+      "analysis": {
+        "analysedAt": "2026-01-01T00:00:00.000Z",
+        "dishes": [
+          {
+            "confidence": 0.91,
+            "dishId": "dish-steak",
+            "facts": [
+              "protein"
+            ],
+            "flags": [],
+            "hiddenCarbs": [],
+            "modification": null,
+            "name": "Grilled Steak",
+            "ruleCode": "G1",
+            "unsure": false,
+            "verdict": "orderAsIs",
+            "why": "Nothing in the dish text points to carbs."
+          },
+          {
+            "dishId": "dish-bread",
+            "hiddenCarbs": [],
+            "modification": null,
+            "name": "לחם הבית",
+            "ruleCode": "R1",
+            "verdict": "nonKeto",
+            "why": "Built on bread, which cannot be made keto."
+          }
+        ],
+        "engine": {
+          "kind": "model",
+          "model": "keton",
+          "version": "0.4"
+        },
+        "options": {
+          "dietaryConstraints": [],
+          "netCarbLimitGrams": 6
+        },
+        "schemaVersion": 1,
+        "unclassified": []
+      },
+      "counts": {
+        "green": 1,
+        "hiddenCarbYellow": 0,
+        "red": 1,
+        "score": 5.0,
+        "yellow": 0
+      },
+      "menu": {
+        "categories": [
+          {
+            "dishes": [
+              {
+                "description": "",
+                "id": "dish-steak",
+                "imageUrl": null,
+                "name": "Grilled Steak",
+                "options": [],
+                "page": null,
+                "price": 40.0
+              },
+              {
+                "description": "",
+                "id": "dish-salmon",
+                "imageUrl": null,
+                "name": "Grilled Salmon",
+                "options": [],
+                "page": null,
+                "price": 40.0
+              },
+              {
+                "description": "",
+                "id": "dish-bread",
+                "imageUrl": null,
+                "name": "לחם הבית",
+                "options": [],
+                "page": null,
+                "price": 40.0
+              },
+              {
+                "description": "",
+                "id": "dish-chips",
+                "imageUrl": null,
+                "name": "צ'יפס בטטה",
+                "options": [],
+                "page": null,
+                "price": 40.0
+              },
+              {
+                "description": "",
+                "id": "dish-egg",
+                "imageUrl": null,
+                "name": "An Egg",
+                "options": [],
+                "page": null,
+                "price": 40.0
+              }
+            ],
+            "id": "cat-1",
+            "name": "Mains"
+          }
+        ],
+        "currency": "ILS",
+        "fetchedAt": "2026-01-01T00:00:00.000Z",
+        "venueName": null,
+        "venueRef": {
+          "platformId": "score-menu",
+          "source": "wolt"
+        }
+      },
+      "name": "keton_green_and_red"
+    },
+    {
+      "analysis": {
+        "analysedAt": "2026-01-01T00:00:00.000Z",
+        "dishes": [
+          {
+            "dishId": "dish-bread",
+            "hiddenCarbs": [],
+            "modification": null,
+            "name": "לחם הבית",
+            "ruleCode": "R1",
+            "verdict": "nonKeto",
+            "why": "Built on bread, which cannot be made keto."
+          }
+        ],
+        "engine": {
+          "kind": "model",
+          "model": "keton",
+          "version": "0.4"
+        },
+        "options": {
+          "dietaryConstraints": [],
+          "netCarbLimitGrams": 6
+        },
+        "schemaVersion": 1,
+        "unclassified": []
+      },
+      "counts": {
+        "green": 0,
+        "hiddenCarbYellow": 0,
+        "red": 1,
+        "score": 0.0,
+        "yellow": 0
+      },
+      "menu": {
+        "categories": [
+          {
+            "dishes": [
+              {
+                "description": "",
+                "id": "dish-steak",
+                "imageUrl": null,
+                "name": "Grilled Steak",
+                "options": [],
+                "page": null,
+                "price": 40.0
+              },
+              {
+                "description": "",
+                "id": "dish-salmon",
+                "imageUrl": null,
+                "name": "Grilled Salmon",
+                "options": [],
+                "page": null,
+                "price": 40.0
+              },
+              {
+                "description": "",
+                "id": "dish-bread",
+                "imageUrl": null,
+                "name": "לחם הבית",
+                "options": [],
+                "page": null,
+                "price": 40.0
+              },
+              {
+                "description": "",
+                "id": "dish-chips",
+                "imageUrl": null,
+                "name": "צ'יפס בטטה",
+                "options": [],
+                "page": null,
+                "price": 40.0
+              },
+              {
+                "description": "",
+                "id": "dish-egg",
+                "imageUrl": null,
+                "name": "An Egg",
+                "options": [],
+                "page": null,
+                "price": 40.0
+              }
+            ],
+            "id": "cat-1",
+            "name": "Mains"
+          }
+        ],
+        "currency": "ILS",
+        "fetchedAt": "2026-01-01T00:00:00.000Z",
+        "venueName": null,
+        "venueRef": {
+          "platformId": "score-menu",
+          "source": "wolt"
+        }
+      },
+      "name": "keton_red_only"
+    },
+    {
+      "analysis": {
+        "analysedAt": "2026-01-01T00:00:00.000Z",
+        "dishes": [
+          {
+            "dishId": "dish-salmon",
+            "hiddenCarbs": [
+              {
+                "certainty": "likely",
+                "source": "glaze",
+                "waiterQuestion": "Is the glaze sugar-free?"
+              }
+            ],
+            "modification": "Is the glaze sugar-free?",
+            "name": "Grilled Salmon",
+            "ruleCode": "Y2",
+            "verdict": "modifiable",
+            "why": "A carb component comes with it."
+          },
+          {
+            "dishId": "dish-chips",
+            "hiddenCarbs": [],
+            "modification": "Swap the side for a green salad.",
+            "name": "צ'יפס בטטה",
+            "ruleCode": "Y2",
+            "verdict": "modifiable",
+            "why": "A carb component comes with it."
+          },
+          {
+            "confidence": 0.91,
+            "dishId": "dish-egg",
+            "facts": [
+              "protein"
+            ],
+            "flags": [],
+            "hiddenCarbs": [],
+            "modification": null,
+            "name": "An Egg",
+            "ruleCode": "G1",
+            "unsure": false,
+            "verdict": "orderAsIs",
+            "why": "Nothing in the dish text points to carbs."
+          }
+        ],
+        "engine": {
+          "kind": "model",
+          "model": "keton",
+          "version": "0.4"
+        },
+        "options": {
+          "dietaryConstraints": [],
+          "netCarbLimitGrams": 6
+        },
+        "schemaVersion": 1,
+        "unclassified": []
+      },
+      "counts": {
+        "green": 1,
+        "hiddenCarbYellow": 1,
+        "red": 0,
+        "score": 5.8,
+        "yellow": 2
+      },
+      "menu": {
+        "categories": [
+          {
+            "dishes": [
+              {
+                "description": "",
+                "id": "dish-steak",
+                "imageUrl": null,
+                "name": "Grilled Steak",
+                "options": [],
+                "page": null,
+                "price": 40.0
+              },
+              {
+                "description": "",
+                "id": "dish-salmon",
+                "imageUrl": null,
+                "name": "Grilled Salmon",
+                "options": [],
+                "page": null,
+                "price": 40.0
+              },
+              {
+                "description": "",
+                "id": "dish-bread",
+                "imageUrl": null,
+                "name": "לחם הבית",
+                "options": [],
+                "page": null,
+                "price": 40.0
+              },
+              {
+                "description": "",
+                "id": "dish-chips",
+                "imageUrl": null,
+                "name": "צ'יפס בטטה",
+                "options": [],
+                "page": null,
+                "price": 40.0
+              },
+              {
+                "description": "",
+                "id": "dish-egg",
+                "imageUrl": null,
+                "name": "An Egg",
+                "options": [],
+                "page": null,
+                "price": 40.0
+              }
+            ],
+            "id": "cat-1",
+            "name": "Mains"
+          }
+        ],
+        "currency": "ILS",
+        "fetchedAt": "2026-01-01T00:00:00.000Z",
+        "venueName": null,
+        "venueRef": {
+          "platformId": "score-menu",
+          "source": "wolt"
+        }
+      },
+      "name": "keton_both_yellows"
+    },
+    {
+      "analysis": {
+        "analysedAt": "2026-01-01T00:00:00.000Z",
+        "dishes": [],
+        "engine": {
+          "kind": "model",
+          "model": "keton",
+          "version": "0.4"
+        },
+        "options": {
+          "dietaryConstraints": [],
+          "netCarbLimitGrams": 6
+        },
+        "schemaVersion": 1,
+        "unclassified": [
+          "Grilled Steak",
+          "An Egg"
+        ]
+      },
+      "counts": {
+        "green": 0,
+        "hiddenCarbYellow": 0,
+        "red": 0,
+        "score": null,
+        "yellow": 0
+      },
+      "menu": {
+        "categories": [
+          {
+            "dishes": [
+              {
+                "description": "",
+                "id": "dish-steak",
+                "imageUrl": null,
+                "name": "Grilled Steak",
+                "options": [],
+                "page": null,
+                "price": 40.0
+              },
+              {
+                "description": "",
+                "id": "dish-salmon",
+                "imageUrl": null,
+                "name": "Grilled Salmon",
+                "options": [],
+                "page": null,
+                "price": 40.0
+              },
+              {
+                "description": "",
+                "id": "dish-bread",
+                "imageUrl": null,
+                "name": "לחם הבית",
+                "options": [],
+                "page": null,
+                "price": 40.0
+              },
+              {
+                "description": "",
+                "id": "dish-chips",
+                "imageUrl": null,
+                "name": "צ'יפס בטטה",
+                "options": [],
+                "page": null,
+                "price": 40.0
+              },
+              {
+                "description": "",
+                "id": "dish-egg",
+                "imageUrl": null,
+                "name": "An Egg",
+                "options": [],
+                "page": null,
+                "price": 40.0
+              }
+            ],
+            "id": "cat-1",
+            "name": "Mains"
+          }
+        ],
+        "currency": "ILS",
+        "fetchedAt": "2026-01-01T00:00:00.000Z",
+        "venueName": null,
+        "venueRef": {
+          "platformId": "score-menu",
+          "source": "wolt"
+        }
+      },
+      "name": "keton_nothing_placed"
+    },
+    {
+      "analysis": {
+        "analysedAt": "2026-01-01T00:00:00.000Z",
+        "dishes": [
+          {
+            "dishId": "v1",
+            "hiddenCarbs": [],
+            "modification": "Swap the side for a green salad.",
+            "name": "סטייק אנטריקוט",
+            "ruleCode": "Y2",
+            "verdict": "modifiable",
+            "why": "A carb component comes with it."
+          },
+          {
+            "confidence": 0.91,
+            "dishId": "v2",
+            "facts": [
+              "protein"
+            ],
+            "flags": [],
+            "hiddenCarbs": [],
+            "modification": null,
+            "name": "סלט יווני",
+            "ruleCode": "G1",
+            "unsure": false,
+            "verdict": "orderAsIs",
+            "why": "Nothing in the dish text points to carbs."
+          },
+          {
+            "dishId": "v3",
+            "hiddenCarbs": [],
+            "modification": null,
+            "name": "פסטה ברוטב שמנת",
+            "ruleCode": "R1",
+            "verdict": "nonKeto",
+            "why": "Built on bread, which cannot be made keto."
+          },
+          {
+            "dishId": "v4",
+            "hiddenCarbs": [
+              {
+                "certainty": "likely",
+                "source": "glaze",
+                "waiterQuestion": "Is the glaze sugar-free?"
+              }
+            ],
+            "modification": "Is the glaze sugar-free?",
+            "name": "סלמון בגריל",
+            "ruleCode": "Y2",
+            "verdict": "modifiable",
+            "why": "A carb component comes with it."
+          },
+          {
+            "confidence": 0.91,
+            "dishId": "v5",
+            "facts": [
+              "protein"
+            ],
+            "flags": [],
+            "hiddenCarbs": [],
+            "modification": null,
+            "name": "קולה זירו",
+            "ruleCode": "G1",
+            "unsure": false,
+            "verdict": "orderAsIs",
+            "why": "Nothing in the dish text points to carbs."
+          }
+        ],
+        "engine": {
+          "kind": "model",
+          "model": "keton",
+          "version": "0.4"
+        },
+        "options": {
+          "dietaryConstraints": [],
+          "netCarbLimitGrams": 6
+        },
+        "schemaVersion": 1,
+        "unclassified": []
+      },
+      "counts": {
+        "green": 1,
+        "hiddenCarbYellow": 1,
+        "red": 1,
+        "score": 4.4,
+        "yellow": 2
+      },
+      "menu": {
+        "categories": [
+          {
+            "dishes": [
+              {
+                "description": "עם צ׳יפס",
+                "id": "v1",
+                "imageUrl": null,
+                "name": "סטייק אנטריקוט",
+                "options": [],
+                "page": 1,
+                "price": 0.0
+              },
+              {
+                "description": "",
+                "id": "v2",
+                "imageUrl": null,
+                "name": "סלט יווני",
+                "options": [],
+                "page": 1,
+                "price": 0.0
+              }
+            ],
+            "id": "scanned",
+            "name": "תפריט סרוק"
+          },
+          {
+            "dishes": [
+              {
+                "description": "",
+                "id": "v3",
+                "imageUrl": null,
+                "name": "פסטה ברוטב שמנת",
+                "options": [],
+                "page": 2,
+                "price": 0.0
+              },
+              {
+                "description": "ירקות מוקפצים",
+                "id": "v4",
+                "imageUrl": null,
+                "name": "סלמון בגריל",
+                "options": [],
+                "page": 2,
+                "price": 0.0
+              },
+              {
+                "description": "",
+                "id": "v5",
+                "imageUrl": null,
+                "name": "קולה זירו",
+                "options": [],
+                "page": 2,
+                "price": 0.0
+              }
+            ],
+            "id": "scanned-1",
+            "name": "עיקריות"
+          }
+        ],
+        "currency": "ILS",
+        "fetchedAt": "2026-01-01T00:00:00.000Z",
+        "venueName": null,
+        "venueRef": {
+          "platformId": "c90ce436",
           "source": "scan"
         }
       },
-      "name": "llm_scanned_valid.json"
+      "name": "keton_scanned_pages"
     },
     {
       "analysis": {
@@ -12319,7 +10168,6 @@
             "hiddenCarbs": [],
             "modification": "Please prepare the salad without croutons.",
             "name": "Caesar salad",
-            "netCarbsEstimate": null,
             "verdict": "modifiable",
             "why": "The core of this dish is keto, but it arrives with a carb component. Ask for the change below."
           },
@@ -12328,7 +10176,6 @@
             "hiddenCarbs": [],
             "modification": "Ask for the dish to be prepared without honey",
             "name": "Halloumi",
-            "netCarbsEstimate": null,
             "verdict": "modifiable",
             "why": "The core of this dish is keto, but it arrives with a carb component. Ask for the change below."
           },
@@ -12337,7 +10184,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "Calamari",
-            "netCarbsEstimate": null,
             "verdict": "orderAsIs",
             "why": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed."
           },
@@ -12346,7 +10192,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "Bread basket",
-            "netCarbsEstimate": null,
             "verdict": "nonKeto",
             "why": "Built on bread, which cannot be made keto."
           },
@@ -12355,7 +10200,6 @@
             "hiddenCarbs": [],
             "modification": "Among the options, skip the pasta and choose a salad or vegetables instead.\nSwap potato purée for green salad or steamed vegetables",
             "name": "Entrecôte 300g",
-            "netCarbsEstimate": null,
             "verdict": "modifiable",
             "why": "The core of this dish is keto, but it arrives with a carb component. Ask for the change below."
           },
@@ -12364,7 +10208,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "Grilled salmon",
-            "netCarbsEstimate": null,
             "verdict": "orderAsIs",
             "why": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed."
           },
@@ -12373,7 +10216,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "Spaghetti carbonara",
-            "netCarbsEstimate": null,
             "verdict": "nonKeto",
             "why": "Built on spaghetti, which cannot be made keto."
           },
@@ -12382,7 +10224,6 @@
             "hiddenCarbs": [],
             "modification": "Please serve the burger without the bun, wrapped in lettuce, and swap the fries for a green salad or a fried egg.\nReplace French fries with a fresh green salad or a fried egg",
             "name": "Beef burger",
-            "netCarbsEstimate": null,
             "verdict": "modifiable",
             "why": "The core of this dish is keto, but it arrives with a carb component. Ask for the change below."
           },
@@ -12391,7 +10232,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "Chicken curry",
-            "netCarbsEstimate": null,
             "verdict": "orderAsIs",
             "why": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed."
           },
@@ -12400,7 +10240,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "Steak & eggs",
-            "netCarbsEstimate": null,
             "verdict": "orderAsIs",
             "why": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed."
           },
@@ -12409,7 +10248,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "French fries",
-            "netCarbsEstimate": null,
             "verdict": "nonKeto",
             "why": "Built on fries, which cannot be made keto."
           },
@@ -12418,7 +10256,6 @@
             "hiddenCarbs": [],
             "modification": "Ask for barbecue glaze to be omitted (high in sugar)",
             "name": "BBQ sauce",
-            "netCarbsEstimate": null,
             "verdict": "modifiable",
             "why": "The core of this dish is keto, but it arrives with a carb component. Ask for the change below."
           },
@@ -12427,7 +10264,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "Coca-Cola",
-            "netCarbsEstimate": null,
             "verdict": "nonKeto",
             "why": "Built on cola, which cannot be made keto."
           },
@@ -12436,7 +10272,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "Coke Zero",
-            "netCarbsEstimate": null,
             "verdict": "orderAsIs",
             "why": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed."
           },
@@ -12445,7 +10280,6 @@
             "hiddenCarbs": [],
             "modification": "Please make it with black coffee or unsweetened almond milk, no added sugar.",
             "name": "Latte",
-            "netCarbsEstimate": null,
             "verdict": "modifiable",
             "why": "The core of this dish is keto, but it arrives with a carb component. Ask for the change below."
           },
@@ -12454,7 +10288,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "Espresso",
-            "netCarbsEstimate": null,
             "verdict": "orderAsIs",
             "why": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed."
           },
@@ -12463,7 +10296,6 @@
             "hiddenCarbs": [],
             "modification": null,
             "name": "We close at 22:00",
-            "netCarbsEstimate": null,
             "verdict": "orderAsIs",
             "why": "Nothing starchy, sweet or breaded turned up in this dish. Order it as printed."
           }

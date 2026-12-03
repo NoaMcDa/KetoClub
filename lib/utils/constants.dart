@@ -75,84 +75,40 @@ const int venueAutoEstimateLimit = 12;
 const List<int> discoveryRadiusOptionsKm = <int>[1, 2, 5, 10];
 
 // ---------------------------------------------------------------------------
-// Cache and LLM request tuning (architecture.md §6.4, §9.3, §9.4)
+// Cache and request tuning (architecture.md §6.4)
 // ---------------------------------------------------------------------------
 
 /// How long a cached menu is considered fresh before it is refetched
 /// (architecture.md §6.4, §17.5).
 const Duration menuCacheTtl = Duration(hours: 24);
 
-/// Per-request timeout for the LLM classifier (architecture.md §9.3). A
-/// slow model is not an offline device, so this maps to `timeout`, never
-/// to `offline`.
-const Duration llmRequestTimeout = Duration(seconds: 120);
+/// How long the app waits for KetoClub's server to analyse a menu, or to
+/// read and analyse scanned pages, where a scan may need Tesseract at about
+/// 2 s a page (D33). A slow server is not an offline device, so running
+/// out maps to `timeout`, never to `offline`.
+const Duration analysisRequestTimeout = Duration(seconds: 120);
 
-/// The parser rejects a response naming more than this many dishes as
-/// `badResponse` (architecture.md §9.4 rule 6).
+/// The most dishes a pasted or website menu keeps (`TextMenuSource`,
+/// `JsonLdMenuMapper`); the backend's readers keep the same number,
+/// through the golden vocabulary (D25).
 ///
-/// A sanity bound against a runaway reply, not a menu size: it was 150,
-/// which real Israeli Wolt venues exceed (a supermarket lists many
-/// hundreds), so a correct reply to a large menu was thrown away as
-/// malformed (issue #188). The prompt side's own bound is the backend's
-/// `user_prompt` limit; this only has to sit above any menu that fits it.
+/// A sanity bound, not a menu size: real Israeli Wolt venues list many
+/// hundreds of dishes (a supermarket), so it sits well above any real menu
+/// (issue #188).
 const int maxAnalysedDishes = 1000;
 
-/// `why` is truncated at this many characters, never rejected for length
-/// alone (architecture.md §9.4 rule 6, §9.1).
+/// The longest `why`, in UTF-16 code units, Keton's composer writes for
+/// one dish (`MAX_WHY_UNITS` in `backend/app/model/word_bank.py`, pinned
+/// to this value through the golden vocabulary, D25).
 const int maxWhyLength = 300;
 
-/// `modification` is truncated at this many characters, never rejected
-/// for length alone (architecture.md §9.4 rule 6, §9.1).
+/// The longest waiter instruction, in UTF-16 code units, Keton's composer
+/// writes for one dish (`backend/app/model/keto_choice.py`, which reads it
+/// from the golden vocabulary, D25).
 const int maxModificationLength = 300;
 
-/// The minimum word length counted when the parser matches an
-/// LLM-returned dish name to a source dish name by word overlap
-/// (architecture.md §9.4 rule 3).
-const int minOverlapWordLength = 3;
-
-/// Words the parser ignores when it matches an LLM-returned dish name to a
-/// source dish name by word overlap (architecture.md §9.4 rule 3, issue
-/// #277): joining words and menu filler that say nothing about which dish
-/// is meant, so "Chef special with fries" never matches a dish because
-/// both say "with". Already normalised (`TextNormaliser.normalise`) and
-/// at least [minOverlapWordLength] letters long; shorter words never
-/// count anyway. Exported to the golden vocabulary, so the Python twin
-/// reads this very list.
-const Set<String> nameStopWords = <String>{
-  'and',
-  'the',
-  'with',
-  'without',
-  'for',
-  'from',
-  'our',
-  'your',
-  'served',
-  'plus',
-  'choice',
-  'ללא',
-  'בלי',
-  'בתוספת',
-  'מוגש',
-  'מוגשת',
-  'לבחירה',
-};
-
-/// The name-overlap match (architecture.md §9.4 rule 3, issue #277)
-/// needs the shared content words to be at least
-/// [nameOverlapNumerator]/[nameOverlapDenominator] of all the content
-/// words the two names hold between them (Jaccard). "Grilled Chicken"
-/// and "Chicken Schnitzel" share one word of three (1/3): different
-/// dishes. "Ribeye Steak, grilled" and "Grilled Ribeye Steak" share all
-/// three: the same dish, reworded.
-const int nameOverlapNumerator = 3;
-
-/// The denominator of the name-overlap threshold; see
-/// [nameOverlapNumerator].
-const int nameOverlapDenominator = 5;
-
 // ---------------------------------------------------------------------------
-// LLM prompt text (architecture.md §9.1)
+// Net-carb limit and verdict definitions (issue #57)
 // ---------------------------------------------------------------------------
 
 /// The net-carb limit, in grams, a dish must not exceed to be green
@@ -168,55 +124,31 @@ const int minNetCarbLimitGrams = 2;
 /// stored value above it is clamped down to it on decode.
 const int maxNetCarbLimitGrams = 25;
 
-/// The placeholder [promptVerdictDefinitionsTemplate] and
-/// [promptKetoRulesTemplate] carry where the net-carb limit goes, replaced
-/// by [promptVerdictDefinitionsFor] and [promptKetoRulesFor].
+/// The placeholder [verdictDefinitionsTemplate] carries where the
+/// net-carb limit goes, replaced by [verdictDefinitionsFor].
 const String netCarbLimitPlaceholder = '{limit}';
 
-/// The three verdicts and their definitions, in the model-facing English
-/// the system prompt sends verbatim (architecture.md §9.1) — so the model
-/// and the UI legend describe the same three verdicts the same way.
-/// Sourced from README.md lines 64-69 (the Traffic-Light Classification
-/// table).
+/// The three verdicts and their definitions, as the menu screen's legend
+/// shows them for a rules result. Sourced from README.md lines 64-69 (the
+/// Traffic-Light Classification table).
 ///
 /// A template: the green definition's net-carb figure is
-/// [netCarbLimitPlaceholder], filled by [promptVerdictDefinitionsFor] with
-/// the user's limit (issue #57), so the prompt and the legend share one
-/// text rather than forking it per limit. One line per verdict, in
-/// `DishVerdict` order; the menu screen's legend splits on that.
-const String promptVerdictDefinitionsTemplate = '''
+/// [netCarbLimitPlaceholder], filled by [verdictDefinitionsFor] with the
+/// user's limit (issue #57). One line per verdict, in `DishVerdict` order;
+/// the legend splits on that.
+const String verdictDefinitionsTemplate = '''
 orderAsIs — net carbohydrates {limit}g or less, a healthy fat-and-protein base, and no starchy side, sugary sauce, or flour coating: order it exactly as printed.
 modifiable — the core protein, fish, egg, or salad is keto-compliant, but the dish arrives with a starchy side (fries, mash, rice, bread), a root vegetable (carrot, beet, corn), or a sugary sauce or glaze (teriyaki, honey, barbecue): order it with the stated substitution or removal.
 nonKeto — the dish is built on a high-carbohydrate foundation no substitution can fix, such as pasta, pizza crust, a rice bowl, noodles, a breaded or battered protein, or a pastry or dessert base: skip it.''';
 
-/// The keto rules the system prompt states alongside the verdict
-/// definitions (architecture.md §9.1): net-carb threshold, what makes a
-/// dish yellow, and what makes a dish red, plus the output rules the
-/// parser (architecture.md §9.4) depends on.
-///
-/// A template, like [promptVerdictDefinitionsTemplate]: the threshold is
-/// [netCarbLimitPlaceholder], filled by [promptKetoRulesFor].
-const String promptKetoRulesTemplate = '''
-Net carbs of {limit}g or less per dish make it green (orderAsIs).
-Starchy sides, root vegetables, sugary sauces and glazes, breading, and bread that only carries the dish (a bun, pita, toast) make an otherwise-compliant dish yellow (modifiable): name the exact component to remove and the exact substitute to ask for.
-Pasta, pizza, rice bowls, noodles, breaded or battered proteins, and pastry make a dish red (nonKeto), even with modifications, and get no modification text.
-Drinks: cola, sprite, juice, lemonade, beer, sweet wine, and liqueur are red; iced coffee, latte, cappuccino, and tonic are yellow (ask for black coffee, unsweetened almond milk, or soda water instead); zero-sugar or diet versions of soda or beer, plain water, black coffee, espresso, tea, dry wine, and spirits are green.
-Write "why" and "modification" in the language the menu is written in, each under 300 characters. Return only dishes present in the input, using their given id and exact printed name.
-Hidden carbs: breading crumbs, sweet marinades, house dressings, thickeners and glazes often contain sugar, honey, flour or cornstarch even when the dish name reads clean. For each dish, list any such suspected or confirmed hidden carb under "hidden_carbs" as {source, certainty ("suspected" or "likely"), waiter_question} — the question to ask the waiter, in the menu's language, under 300 characters. Use an empty array when none apply.''';
-
-/// [promptVerdictDefinitionsTemplate] with [netCarbLimitGrams] in place of
-/// [netCarbLimitPlaceholder] — the text both the system prompt and the
-/// menu screen's legend show (issue #57).
-String promptVerdictDefinitionsFor(int netCarbLimitGrams) =>
-    promptVerdictDefinitionsTemplate.replaceAll(
+/// [verdictDefinitionsTemplate] with [netCarbLimitGrams] in place of
+/// [netCarbLimitPlaceholder]: the text the menu screen's legend shows
+/// (issue #57).
+String verdictDefinitionsFor(int netCarbLimitGrams) =>
+    verdictDefinitionsTemplate.replaceAll(
       netCarbLimitPlaceholder,
       '$netCarbLimitGrams',
     );
-
-/// [promptKetoRulesTemplate] with [netCarbLimitGrams] in place of
-/// [netCarbLimitPlaceholder] (issue #57).
-String promptKetoRulesFor(int netCarbLimitGrams) => promptKetoRulesTemplate
-    .replaceAll(netCarbLimitPlaceholder, '$netCarbLimitGrams');
 
 /// [grams] clamped to [minNetCarbLimitGrams]..[maxNetCarbLimitGrams], the
 /// range the Settings stepper offers (issue #57).
@@ -224,40 +156,36 @@ int clampNetCarbLimitGrams(int grams) =>
     grams.clamp(minNetCarbLimitGrams, maxNetCarbLimitGrams);
 
 // ---------------------------------------------------------------------------
-// Dietary rule toggles — prompt fragments (issue #56, architecture.md §9.1)
+// Dietary rule toggles (issue #56)
 // ---------------------------------------------------------------------------
 
-/// The dietary constraint the "Strict seed-oil free" toggle appends to the
-/// system prompt (issue #56), as one line under the prompt's dietary
-/// constraints section.
+/// The dietary constraint the "Strict seed-oil free" toggle records.
 ///
-/// Model-facing English, like every other prompt text here: the prompt
-/// already tells the model to write `why` and `modification` in the
-/// menu's language, so this instruction is bilingual-agnostic. It is also
-/// the value recorded in `ClassificationOptions.dietaryConstraints` and in
-/// a cached analysis's options snapshot, so editing it re-analyses every
-/// menu cached under the old wording — which is the point: a changed
-/// instruction may change a verdict.
-const String seedOilFreePromptFragment =
+/// It is the toggle's identity, not copy the user reads: the value in
+/// `ClassificationOptions.dietaryConstraints`, sent to KetoClub's server
+/// with a menu, recorded in a cached analysis's options snapshot, and
+/// looked for by the rule engine on the device and on the server (D25,
+/// through the golden vocabulary). Editing it re-analyses every menu
+/// cached under the old text and stops an older app build's toggle from
+/// matching, so it is kept word for word.
+const String seedOilFreeConstraint =
     'Strict seed-oil free: the user avoids industrial seed oils (canola, '
     'rapeseed, soybean, sunflower, corn, cottonseed and generic vegetable '
     'oil). A dish that is fried, deep-fried or cooked in one of them is '
     'modifiable, with a modification asking for it to be cooked in olive '
     'oil, butter or tallow instead, unless it is already nonKeto.';
 
-/// The dietary constraint the "Dairy-free keto" toggle appends to the
-/// system prompt (issue #56). See [seedOilFreePromptFragment] for why it
-/// is English and why editing it re-analyses cached menus.
-const String dairyFreePromptFragment =
+/// The dietary constraint the "Dairy-free keto" toggle records. See
+/// [seedOilFreeConstraint] for why it is kept word for word.
+const String dairyFreeConstraint =
     'Dairy-free keto: the user eats no dairy. A dish containing cheese, '
     'cream, butter, milk or yogurt is modifiable, with a modification '
     'asking for it without the dairy component, unless it is already '
     'nonKeto.';
 
-/// The dietary constraint the "Carnivore only" toggle appends to the
-/// system prompt (issue #56). See [seedOilFreePromptFragment] for why it
-/// is English and why editing it re-analyses cached menus.
-const String carnivoreOnlyPromptFragment =
+/// The dietary constraint the "Carnivore only" toggle records. See
+/// [seedOilFreeConstraint] for why it is kept word for word.
+const String carnivoreOnlyConstraint =
     'Carnivore only: the user eats only animal foods (meat, fish, seafood, '
     'eggs and animal fats). A dish that includes any vegetable, salad, '
     'fruit, legume, herb garnish or other plant is modifiable, with a '
@@ -1513,7 +1441,7 @@ const List<String> nonKetoBasesEn = <String>[
   // Issue #274: compounds the plural rule cannot reach, and dishes that
   // had no trigger at all. `taco` is red with `burrito` and `taco shell`
   // rather than a D-V3 carrier; `sushi` and its forms are rice dishes
-  // (the prompt's "rice bowl"), guarded against `sushi grade`; `french
+  // (the legend's "rice bowl"), guarded against `sushi grade`; `french
   // toast` is a soaked, fried bread, not bread that carries a dish, so
   // it beats the yellow `toast`; `fried chicken` is guarded against
   // pan-, stir- and air-fried chicken, which carry no breading; `crispy
@@ -3521,7 +3449,7 @@ final Map<String, GuardWords> dairyGuardsHe = <String, GuardWords>{
 /// Plant triggers, English (issue #56): any vegetable, salad, fruit,
 /// legume, herb or other plant a carnivore does not eat. Spices are
 /// deliberately absent (`pepper` alone is almost always black pepper),
-/// and so is `olive oil`: fats are the prompt's call, not the rules'.
+/// and so is `olive oil`: a cooking fat is not the plant this rule means.
 const List<String> plantTriggersEn = <String>[
   'salad',
   'salads',
@@ -3737,7 +3665,7 @@ final RegExp pastedSizedPrice = RegExp(
 /// `[12/11/2026, 14:02] Dana: ` (iOS) or `12/11/2026, 14:02 - Dana: `
 /// (Android), with optional seconds, `AM`/`PM` and leading direction
 /// marks. Removed, so neither the time nor the sender's name reaches a
-/// dish or the prompt.
+/// dish's text.
 final RegExp pastedChatPrefix = RegExp(
   r'^[\u200E\u200F]*(?:\[\d{1,4}[./-]\d{1,2}[./-]\d{1,4},?\s+\d{1,2}:\d{2}'
   r'(?::\d{2})?(?:\s*[AaPp]\.?[Mm]\.?)?\]\s*'
@@ -3806,24 +3734,24 @@ const List<(int, int)> pdfPictureLadder = <(int, int)>[
 /// they cannot be what makes the file too large.
 const int pdfPictureMinRecodeBytes = 48 * 1024;
 
-/// The id of the one category a scanned menu's transcription holds
-/// (`MenuResponseParser.parseScanned`; issue #89). The reply schema asks
-/// for no structure beyond a dish list, so every dish is filed under it.
+/// The id of a scanned menu's category: the server's page reader (D33)
+/// files the dishes before a page's first heading under it, and numbers
+/// the rest `scanned-1`, `scanned-2`… It reads this, and the names and
+/// prefix below, from the golden vocabulary (D25).
 const String scannedCategoryId = 'scanned';
 
-/// The name of [scannedCategoryId]'s category when the transcription is
-/// not Hebrew. Like the waiter-script templates it is in the menu's
+/// The name of [scannedCategoryId]'s category when the menu read is not
+/// Hebrew. Like the waiter-script templates it is in the menu's
 /// language, not the UI's (architecture.md §12): it heads the dishes as
 /// the menu printed them, the way a platform's own category name does.
 const String scannedCategoryNameEn = 'Scanned menu';
 
-/// The name of [scannedCategoryId]'s category when any transcribed dish
-/// name is Hebrew; see [scannedCategoryNameEn].
+/// The name of [scannedCategoryId]'s category when any dish name read is
+/// Hebrew; see [scannedCategoryNameEn].
 const String scannedCategoryNameHe = 'תפריט סרוק';
 
-/// The prefix of a transcribed dish's id: the first dish is `v1`, then
-/// `v2`, …, in the reply's order — the ids the vision preamble asks the
-/// model for, assigned by the parser rather than trusted from it.
+/// The prefix of a scanned dish's id: the first dish read is `v1`, then
+/// `v2`, …, in reading order, assigned by the server's page reader.
 const String scannedDishIdPrefix = 'v';
 
 /// The page filter value meaning "dishes whose page is unknown" on a
@@ -3832,7 +3760,7 @@ const String scannedDishIdPrefix = 'v';
 const int scanPageUnknown = 0;
 
 /// The currency a scanned menu is stored with. A photograph's prices are
-/// not read (every transcribed dish has price 0 and none is shown), and
+/// not kept (every scanned dish has price 0 and none is shown), and
 /// KetoClub only serves Israeli venues, so this is only ever stored.
 const String scannedMenuCurrency = 'ILS';
 

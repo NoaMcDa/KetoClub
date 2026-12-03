@@ -7,7 +7,6 @@ import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/classifier/menu_classifier.dart';
 import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
-import 'package:ketoclub/state/carb_budget_controller.dart';
 import 'package:ketoclub/state/menu_controller.dart';
 import 'package:ketoclub/utils/venue_route.dart';
 
@@ -59,7 +58,7 @@ MenuAnalysed _analysis(String name, String model) => MenuAnalysed(
     ),
   ],
   unclassified: const <String>[],
-  engine: LlmEngine(model: model),
+  engine: ModelEngine(model: model, version: '0.4'),
   analysedAt: DateTime.utc(2026),
 );
 
@@ -83,7 +82,6 @@ void main() {
         classifier,
         settings,
         FakeNotesStore(),
-        CarbBudgetController(),
         history,
       );
     });
@@ -180,7 +178,10 @@ void main() {
       await openingFirst;
 
       // Assert
-      expect(controller.engine, const LlmEngine(model: 'newer'));
+      expect(
+        controller.engine,
+        const ModelEngine(model: 'newer', version: '0.4'),
+      );
       expect(
         repository.savedAnalyses.map((saved) => saved.analysis),
         <MenuAnalysis>[_analysis('Steak', 'newer')],
@@ -298,7 +299,6 @@ void main() {
         classifier,
         settings,
         FakeNotesStore(),
-        CarbBudgetController(),
         FakeVisitHistoryStore(FakeClock(DateTime.utc(2026))),
         store,
       );
@@ -348,7 +348,6 @@ void main() {
         FakeMenuClassifier()..respondWith(_analysis('X', 'm1')),
         FakeSettingsStore(),
         FakeNotesStore(),
-        CarbBudgetController(),
         history,
       );
     });

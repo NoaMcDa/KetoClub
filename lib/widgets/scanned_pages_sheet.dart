@@ -11,12 +11,13 @@ const double _thumbnailWidth = 96;
 const double _thumbnailHeight = 128;
 
 /// The pages a scanned menu was read from, as thumbnails (architecture.md
-/// D15; issue #89).
+/// D33; issue #89).
 ///
-/// The transcription's honest source: the model read these pages, and
-/// the user can check the dish names against them. An image page opens
-/// full screen, zoomable, on a tap; a PDF page is a labelled tile, since
-/// rendering a PDF would need a plugin this app does not carry. Shown by
+/// The transcription's honest source: KetoClub's server read these pages,
+/// and the user can check the dish names against them. An image page
+/// opens full screen, zoomable, on a tap; a PDF page is a labelled tile,
+/// since rendering a PDF would need a plugin this app does not carry.
+/// Shown by
 /// the menu screen's "View pages" action as a dismissible bottom sheet.
 ///
 /// With [initialPage] the sheet opens at that page (issue #250): the page's

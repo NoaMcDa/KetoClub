@@ -21,8 +21,8 @@ final class WebsitePage extends WebsiteFetchResult {
   final Uri finalUrl;
 }
 
-/// A PDF document, as bytes: read by the vision path, never through a
-/// text layer (D19).
+/// A PDF document, as bytes: read by KetoClub's server's page reader
+/// (D19, D33).
 final class WebsitePdf extends WebsiteFetchResult {
   /// Creates a PDF holding [bytes], read from [finalUrl].
   const new({required this.bytes, required this.finalUrl});

@@ -53,7 +53,7 @@ final class FallbackMenuAdapter implements PlatformMenuAdapter {
   /// the fetch is [fallback]'s alone, as if the primary could not handle
   /// the ref.
   ///
-  /// `di.dart` passes the user's AI-analysis consent (architecture.md
+  /// `di.dart` passes the user's analysis consent (architecture.md
   /// D25, §11): the backend's menu routes analyse the menu they read, and
   /// calling one is the consent, so without it the device reads the menu
   /// its own way and nothing is analysed off the device.

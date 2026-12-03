@@ -114,7 +114,7 @@ void main() {
             downscaler: NoImageDownscaler(),
             pdfShrinker: RewritingPdfShrinker(codec: ImagePdfPictureCodec()),
           );
-        final server = FlowScanServer()..enqueueRead(validScannedReply(2));
+        final server = FlowScanServer()..enqueueRead(2);
         wireScanServer(fakes, server);
         final original = _oversizedMenu();
         expect(original.length, greaterThan(maxScanPageBytes));

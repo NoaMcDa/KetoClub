@@ -2,7 +2,7 @@ import 'package:ketoclub/models/scanned_menu.dart';
 import 'package:ketoclub/models/venue.dart';
 
 /// The pages of recent scans, in memory only, keyed by the [VenueRef] of
-/// the menu the vision engine read from them (architecture.md §6.2, D15;
+/// the menu KetoClub's server read from them (architecture.md §6.2, D33;
 /// issue #89).
 ///
 /// A scanned menu's honest source is its pages: the menu screen offers

@@ -28,7 +28,6 @@ import 'package:ketoclub/services/platform/connectivity.dart';
 import 'package:ketoclub/services/platform/screen_brightness.dart';
 import 'package:ketoclub/services/storage/visit_history_store.dart';
 import 'package:ketoclub/services/venue/venue_ref_resolver.dart';
-import 'package:ketoclub/state/carb_budget_controller.dart';
 import 'package:ketoclub/state/menu_controller.dart';
 import 'package:ketoclub/state/scanned_pages_registry.dart';
 import 'package:ketoclub/theme/app_theme.dart';
@@ -36,7 +35,6 @@ import 'package:ketoclub/utils/constants.dart';
 import 'package:ketoclub/utils/menu_share_text.dart';
 import 'package:ketoclub/utils/venue_route.dart';
 import 'package:ketoclub/widgets/analysis_progress_row.dart';
-import 'package:ketoclub/widgets/carb_budget_field.dart';
 import 'package:ketoclub/widgets/category_chips.dart';
 import 'package:ketoclub/widgets/content_width.dart';
 import 'package:ketoclub/widgets/dish_card.dart';
@@ -120,14 +118,12 @@ MenuController _controllerFor({
   FakeMenuClassifier? classifier,
   FakeSettingsStore? settings,
   FakeNotesStore? notes,
-  CarbBudgetController? carbBudget,
   VisitHistoryStore history = const NoVisitHistoryStore(),
 }) => MenuController(
   repository,
   classifier ?? FakeMenuClassifier(),
   settings ?? FakeSettingsStore(),
   notes ?? FakeNotesStore(),
-  carbBudget ?? CarbBudgetController(),
   history,
 );
 
@@ -146,14 +142,13 @@ void _useTallSurface(WidgetTester tester) {
 }
 
 /// Opens the menu screen's collapsed Filters row (issue #234), behind
-/// which the search field, the carb budget and the legend sit.
+/// which the search field and the legend sit.
 Future<void> _openFilters(WidgetTester tester) async {
   await tester.tap(find.text(_en.menuFilters));
   await tester.pumpAndSettle();
 }
 
-/// The search field's own [TextField], told apart from the carb-budget
-/// field that an AI-classified menu also shows behind the Filters row.
+/// The search field's own [TextField].
 final Finder _searchField = find.descendant(
   of: find.byType(MenuSearchField),
   matching: find.byType(TextField),
@@ -260,38 +255,29 @@ Future<void> _pump(
   ThemeData? theme,
   VenueOpenHint? hint,
   ScannedPagesRegistry? scannedPages,
-  CarbBudgetController? carbBudget,
 }) {
   _useTallSurface(tester);
-  final budgetController = carbBudget ?? CarbBudgetController();
   return tester.pumpWidget(
-    MultiProvider(
-      providers: [
-        ChangeNotifierProvider<CarbBudgetController>.value(
-          value: budgetController,
-        ),
-      ],
-      child: MaterialApp(
-        theme: theme,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        locale: locale,
-        home: ChangeNotifierProvider<MenuController>.value(
-          value: controller,
-          // Keyed by ref so that a test pumping a second ref onto the same
-          // tree slot (the platform-name loop test) mounts a fresh
-          // MenuScreen — and so runs initState's open() again — rather
-          // than Flutter updating the previous element in place.
-          child: MenuScreen(
-            key: ValueKey(ref.cacheKey),
-            ref: ref,
-            screenBrightness: screenBrightness ?? FakeScreenBrightness(),
-            connectivity: connectivity ?? FakeConnectivity(),
-            externalLinkOpener: externalLinkOpener ?? FakeExternalLinkOpener(),
-            menuSharer: menuSharer ?? FakeMenuSharer(),
-            hint: hint,
-            scannedPages: scannedPages,
-          ),
+    MaterialApp(
+      theme: theme,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      locale: locale,
+      home: ChangeNotifierProvider<MenuController>.value(
+        value: controller,
+        // Keyed by ref so that a test pumping a second ref onto the same
+        // tree slot (the platform-name loop test) mounts a fresh
+        // MenuScreen — and so runs initState's open() again — rather
+        // than Flutter updating the previous element in place.
+        child: MenuScreen(
+          key: ValueKey(ref.cacheKey),
+          ref: ref,
+          screenBrightness: screenBrightness ?? FakeScreenBrightness(),
+          connectivity: connectivity ?? FakeConnectivity(),
+          externalLinkOpener: externalLinkOpener ?? FakeExternalLinkOpener(),
+          menuSharer: menuSharer ?? FakeMenuSharer(),
+          hint: hint,
+          scannedPages: scannedPages,
         ),
       ),
     ),
@@ -311,33 +297,26 @@ Future<void> _pumpWithRoutes(
 }) {
   _useTallSurface(tester);
   return tester.pumpWidget(
-    MultiProvider(
-      providers: [
-        ChangeNotifierProvider<CarbBudgetController>.value(
-          value: CarbBudgetController(),
+    MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: ChangeNotifierProvider<MenuController>.value(
+        value: controller,
+        child: MenuScreen(
+          ref: _ref,
+          screenBrightness: FakeScreenBrightness(),
+          connectivity: connectivity ?? FakeConnectivity(),
+          externalLinkOpener: FakeExternalLinkOpener(),
+          menuSharer: menuSharer ?? FakeMenuSharer(),
         ),
-      ],
-      child: MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: ChangeNotifierProvider<MenuController>.value(
-          value: controller,
-          child: MenuScreen(
-            ref: _ref,
-            screenBrightness: FakeScreenBrightness(),
-            connectivity: connectivity ?? FakeConnectivity(),
-            externalLinkOpener: FakeExternalLinkOpener(),
-            menuSharer: menuSharer ?? FakeMenuSharer(),
-          ),
-        ),
-        onGenerateRoute: (settings) {
-          pushedNames.add(settings.name ?? '');
-          return MaterialPageRoute<void>(
-            builder: (_) => const SizedBox.shrink(),
-            settings: settings,
-          );
-        },
       ),
+      onGenerateRoute: (settings) {
+        pushedNames.add(settings.name ?? '');
+        return MaterialPageRoute<void>(
+          builder: (_) => const SizedBox.shrink(),
+          settings: settings,
+        );
+      },
     ),
   );
 }
@@ -429,33 +408,6 @@ void main() {
 
     group('progress while the menu is analysed (issue #65)', () {
       testWidgets(
-        'while the AI engine runs the screen says "Asking the AI" above '
-        'the unjudged menu',
-        (tester) async {
-          // Arrange
-          final gate = Completer<void>();
-
-          // Act
-          await _pumpWhileClassifying(
-            tester,
-            announces: const [ClassifyingEngine.llm],
-            gate: gate.future,
-          );
-
-          // Assert: the menu itself is already readable, judged or not.
-          expect(find.text(_en.menuProgressAskingAi), findsOneWidget);
-          expect(find.text(_en.menuProgressApplyingRules), findsNothing);
-          expect(find.byType(DishCard), findsOneWidget);
-          expect(find.byType(EngineChip), findsNothing);
-          expect(find.byType(VerdictCounterTiles), findsNothing);
-
-          // Cleanup: let the analysis finish so no timer outlives the test.
-          gate.complete();
-          await tester.pumpAndSettle();
-        },
-      );
-
-      testWidgets(
         'while only the rules engine runs the screen says "Applying the '
         'rules"',
         (tester) async {
@@ -471,7 +423,7 @@ void main() {
 
           // Assert
           expect(find.text(_en.menuProgressApplyingRules), findsOneWidget);
-          expect(find.text(_en.menuProgressAskingAi), findsNothing);
+          expect(find.text(_en.menuProgressAnalysing), findsNothing);
 
           gate.complete();
           await tester.pumpAndSettle();
@@ -494,7 +446,6 @@ void main() {
 
           // Assert
           expect(find.text(_en.menuProgressAnalysing), findsOneWidget);
-          expect(find.text(_en.menuProgressAskingAi), findsNothing);
           expect(find.text(_en.menuProgressApplyingRules), findsNothing);
 
           gate.complete();
@@ -509,17 +460,17 @@ void main() {
         final gate = Completer<void>();
         await _pumpWhileClassifying(
           tester,
-          announces: const [ClassifyingEngine.llm],
+          announces: const [ClassifyingEngine.rules],
           gate: gate.future,
         );
-        expect(find.text(_en.menuProgressAskingAi), findsOneWidget);
+        expect(find.text(_en.menuProgressApplyingRules), findsOneWidget);
 
         // Act
         gate.complete();
         await tester.pumpAndSettle();
 
         // Assert
-        expect(find.text(_en.menuProgressAskingAi), findsNothing);
+        expect(find.text(_en.menuProgressApplyingRules), findsNothing);
         expect(find.byType(CircularProgressIndicator), findsNothing);
         expect(find.byType(RulesReasonBanner), findsOneWidget);
       });
@@ -533,13 +484,13 @@ void main() {
         // Act
         await _pumpWhileClassifying(
           tester,
-          announces: const [ClassifyingEngine.llm],
+          announces: const [ClassifyingEngine.rules],
           gate: gate.future,
           locale: const Locale('he'),
         );
 
         // Assert
-        expect(find.text(_he.menuProgressAskingAi), findsOneWidget);
+        expect(find.text(_he.menuProgressApplyingRules), findsOneWidget);
         expect(find.byType(AnalysisProgressRow), findsOneWidget);
 
         gate.complete();
@@ -1174,21 +1125,14 @@ void main() {
         );
         rootKey.currentState!.push(
           MaterialPageRoute<void>(
-            builder: (_) => MultiProvider(
-              providers: [
-                ChangeNotifierProvider<CarbBudgetController>(
-                  create: (_) => CarbBudgetController(),
-                ),
-              ],
-              child: ChangeNotifierProvider<MenuController>.value(
-                value: controller,
-                child: MenuScreen(
-                  ref: _ref,
-                  screenBrightness: FakeScreenBrightness(),
-                  connectivity: FakeConnectivity(),
-                  externalLinkOpener: FakeExternalLinkOpener(),
-                  menuSharer: FakeMenuSharer(),
-                ),
+            builder: (_) => ChangeNotifierProvider<MenuController>.value(
+              value: controller,
+              child: MenuScreen(
+                ref: _ref,
+                screenBrightness: FakeScreenBrightness(),
+                connectivity: FakeConnectivity(),
+                externalLinkOpener: FakeExternalLinkOpener(),
+                menuSharer: FakeMenuSharer(),
               ),
             ),
           ),
@@ -1224,37 +1168,30 @@ void main() {
         // onGenerateInitialRoutes makes MenuScreen the only route on the
         // stack, so there is nothing for Back to search to pop back to.
         await tester.pumpWidget(
-          MultiProvider(
-            providers: [
-              ChangeNotifierProvider<CarbBudgetController>(
-                create: (_) => CarbBudgetController(),
-              ),
-            ],
-            child: MaterialApp(
-              localizationsDelegates: AppLocalizations.localizationsDelegates,
-              supportedLocales: AppLocalizations.supportedLocales,
-              onGenerateInitialRoutes: (_) => [
-                MaterialPageRoute<void>(
-                  builder: (_) => ChangeNotifierProvider<MenuController>.value(
-                    value: controller,
-                    child: MenuScreen(
-                      ref: _ref,
-                      screenBrightness: FakeScreenBrightness(),
-                      connectivity: FakeConnectivity(),
-                      externalLinkOpener: FakeExternalLinkOpener(),
-                      menuSharer: FakeMenuSharer(),
-                    ),
+          MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            onGenerateInitialRoutes: (_) => [
+              MaterialPageRoute<void>(
+                builder: (_) => ChangeNotifierProvider<MenuController>.value(
+                  value: controller,
+                  child: MenuScreen(
+                    ref: _ref,
+                    screenBrightness: FakeScreenBrightness(),
+                    connectivity: FakeConnectivity(),
+                    externalLinkOpener: FakeExternalLinkOpener(),
+                    menuSharer: FakeMenuSharer(),
                   ),
                 ),
-              ],
-              onGenerateRoute: (settings) {
-                pushedNames.add(settings.name ?? '');
-                return MaterialPageRoute<void>(
-                  builder: (_) => const Text('root'),
-                  settings: settings,
-                );
-              },
-            ),
+              ),
+            ],
+            onGenerateRoute: (settings) {
+              pushedNames.add(settings.name ?? '');
+              return MaterialPageRoute<void>(
+                builder: (_) => const Text('root'),
+                settings: settings,
+              );
+            },
           ),
         );
         await tester.pumpAndSettle();
@@ -1480,39 +1417,6 @@ void main() {
       expect(pushedNames, contains('/settings'));
     });
 
-    testWidgets('an LlmEngine result shows no RulesReasonBanner (issue #119)', (
-      tester,
-    ) async {
-      // Arrange
-      final green = _dish('Steak', id: 'green');
-      final repository = FakeMenuRepository()
-        ..stub(_ref, MenuFetched(menu: _menuOf([green])));
-      final classifier = FakeMenuClassifier()
-        ..respondWith(
-          MenuAnalysed(
-            dishes: [_verdictFor(green, DishVerdict.orderAsIs)],
-            unclassified: const <String>[],
-            engine: const LlmEngine(model: 'test-model'),
-            analysedAt: DateTime.utc(2026),
-          ),
-        );
-      final controller = _controllerFor(
-        repository: repository,
-        classifier: classifier,
-      );
-
-      // Act
-      await _pump(tester, controller);
-      await tester.pumpAndSettle();
-
-      // Assert: EngineChip still shows the AI result, but the sentence
-      // banner is only for a rules result.
-      expect(find.byType(EngineChip), findsOneWidget);
-      for (final reason in MenuAnalysisFailureReason.values) {
-        expect(find.text(analysisFailureMessage(reason, _en)), findsNothing);
-      }
-    });
-
     testWidgets('a ModelEngine (Keton) result shows the engine chip and no '
         'RulesReasonBanner (issue #518)', (tester) async {
       // Arrange
@@ -1543,7 +1447,6 @@ void main() {
       expect(find.byType(EngineChip), findsOneWidget);
       expect(find.text('Keton'), findsOneWidget);
       expect(find.text(' 0.4'), findsOneWidget);
-      expect(find.text(_en.engineChipAi), findsNothing);
       for (final reason in MenuAnalysisFailureReason.values) {
         expect(find.text(analysisFailureMessage(reason, _en)), findsNothing);
       }
@@ -1691,7 +1594,7 @@ void main() {
       'the legend states the net-carb limit the analysis was made under '
       '(issue #57), not a fixed 6g',
       (tester) async {
-        // Arrange: an analysis recorded under a 9 g limit.
+        // Arrange: a rules analysis recorded under a 9 g limit.
         final green = _dish('Steak', id: 'green');
         final repository = FakeMenuRepository()
           ..stub(_ref, MenuFetched(menu: _menuOf([green])));
@@ -1700,7 +1603,9 @@ void main() {
             MenuAnalysed(
               dishes: [_verdictFor(green, DishVerdict.orderAsIs)],
               unclassified: const <String>[],
-              engine: const LlmEngine(model: 'served-model'),
+              engine: const RulesEngine(
+                reason: MenuAnalysisFailureReason.consentWithheld,
+              ),
               analysedAt: DateTime.utc(2026),
               options: const AnalysisOptionsSnapshot(netCarbLimitGrams: 9),
             ),
@@ -1773,7 +1678,7 @@ void main() {
         await tester.tap(find.text(_en.legendToggle));
         await tester.pumpAndSettle();
 
-        // Assert: the definitions come from promptVerdictDefinitionsFor
+        // Assert: the definitions come from verdictDefinitionsFor
         // itself, not a re-typed copy.
         expect(find.text(_en.legendHide), findsOneWidget);
         expect(
@@ -1790,13 +1695,9 @@ void main() {
         expect(find.text(_en.legendNote), findsOneWidget);
         expect(find.text(_en.legendEngines), findsOneWidget);
         expect(find.text(_en.legendFoodOnly), findsOneWidget);
-        expect(find.text(_en.legendBudget), findsOneWidget);
 
-        // Assert: a rules result shows no budget field and no notice about
-        // it outside the legend (issue #235).
-        expect(find.byType(CarbBudgetField), findsOneWidget);
+        // Assert: the search field is the only field behind the row.
         expect(find.byType(TextField), findsOneWidget);
-        expect(find.text(_en.carbBudgetFieldLabel), findsNothing);
 
         // Act: collapse again.
         await tester.tap(find.text(_en.legendHide));
@@ -1812,52 +1713,8 @@ void main() {
           findsNothing,
         );
         expect(find.text(_en.legendEngines), findsNothing);
-        expect(find.text(_en.legendBudget), findsNothing);
       },
     );
-
-    testWidgets('an LlmEngine result keeps the prompt definitions, '
-        'legendNote and legendEngines in the legend (issue #528)', (
-      tester,
-    ) async {
-      // Arrange
-      final green = _dish('Steak', id: 'green');
-      final repository = FakeMenuRepository()
-        ..stub(_ref, MenuFetched(menu: _menuOf([green])));
-      final classifier = FakeMenuClassifier()
-        ..respondWith(
-          MenuAnalysed(
-            dishes: [_verdictFor(green, DishVerdict.orderAsIs)],
-            unclassified: const <String>[],
-            engine: const LlmEngine(model: 'served-model'),
-            analysedAt: DateTime.utc(2026),
-          ),
-        );
-      final controller = _controllerFor(
-        repository: repository,
-        classifier: classifier,
-      );
-      await _pump(tester, controller);
-      await tester.pumpAndSettle();
-      await _openFilters(tester);
-
-      // Act
-      await tester.tap(find.text(_en.legendToggle));
-      await tester.pumpAndSettle();
-
-      // Assert
-      expect(
-        find.textContaining('net carbohydrates 6g or less', findRichText: true),
-        findsOneWidget,
-      );
-      expect(find.text(_en.legendNote), findsOneWidget);
-      expect(find.text(_en.legendEngines), findsOneWidget);
-      expect(find.text(_en.legendEngineModel('Keton')), findsNothing);
-      expect(
-        find.textContaining(_en.legendKetonOrderAsIs, findRichText: true),
-        findsNothing,
-      );
-    });
 
     for (final (locale, l10n) in [
       (const Locale('en'), _en),
@@ -1909,23 +1766,13 @@ void main() {
           }
           expect(find.text(l10n.legendEngineModel('Keton')), findsOneWidget);
           expect(find.text(l10n.legendFoodOnly), findsOneWidget);
-          expect(find.text(l10n.legendBudget), findsOneWidget);
 
-          // Assert: nothing about the prompt, the AI model or Gemini.
+          // Assert: nothing about the rules' definitions.
           expect(find.text(l10n.legendNote), findsNothing);
           expect(find.text(l10n.legendEngines), findsNothing);
           expect(
-            find.textContaining('Gemini', findRichText: true),
-            findsNothing,
-          );
-          expect(
             find.textContaining(
-              promptVerdictDefinitionsFor(9)
-                  .split('\n')
-                  .first
-                  .split('—')
-                  .last
-                  .trim(),
+              verdictDefinitionsFor(9).split('\n').first.split('—').last.trim(),
               findRichText: true,
             ),
             findsNothing,
@@ -3392,7 +3239,7 @@ void main() {
                   ),
                 ],
                 unclassified: const <String>[],
-                engine: const LlmEngine(model: 'test-model'),
+                engine: const ModelEngine(model: 'test-model', version: '0.4'),
                 analysedAt: DateTime.utc(2026),
               ),
             ),
@@ -3526,7 +3373,7 @@ void main() {
                       _verdictFor(dish, DishVerdict.orderAsIs),
                 ],
                 unclassified: const <String>[],
-                engine: const LlmEngine(model: 'test-model'),
+                engine: const ModelEngine(model: 'test-model', version: '0.4'),
                 analysedAt: DateTime.utc(2026),
               ),
             ),
@@ -3849,7 +3696,7 @@ void main() {
 
       testWidgets(
         'the Filters row starts collapsed, and opening it shows the search '
-        'field, the carb budget and the legend; closing it hides them again',
+        'field and the legend; closing it hides them again',
         (tester) async {
           // Arrange
           final green = _dish('Steak', id: 'green');
@@ -3860,7 +3707,7 @@ void main() {
               MenuAnalysed(
                 dishes: [_verdictFor(green, DishVerdict.orderAsIs)],
                 unclassified: const <String>[],
-                engine: const LlmEngine(model: 'served-model'),
+                engine: const ModelEngine(model: 'keton', version: '0.4'),
                 analysedAt: DateTime.utc(2026),
               ),
             );
@@ -3874,7 +3721,6 @@ void main() {
           // Assert: collapsed — only the row itself shows.
           expect(find.text(_en.menuFilters), findsOneWidget);
           expect(find.byType(MenuSearchField), findsNothing);
-          expect(find.byType(CarbBudgetField), findsNothing);
           expect(find.text(_en.legendToggle), findsNothing);
 
           // Act
@@ -3882,7 +3728,6 @@ void main() {
 
           // Assert
           expect(find.byType(MenuSearchField), findsOneWidget);
-          expect(find.byType(CarbBudgetField), findsOneWidget);
           expect(find.text(_en.legendToggle), findsOneWidget);
 
           // Act: close it again.
@@ -3890,7 +3735,6 @@ void main() {
 
           // Assert
           expect(find.byType(MenuSearchField), findsNothing);
-          expect(find.byType(CarbBudgetField), findsNothing);
           expect(find.text(_en.legendToggle), findsNothing);
         },
       );
@@ -3931,60 +3775,6 @@ void main() {
         },
       );
 
-      // Issue #529: a budget set on an earlier menu lasts the session, but
-      // counts as an active filter only where its field is shown — an
-      // engine that estimates net carbs.
-      for (final entry in <(String, AnalysisEngine, bool)>[
-        ('a Keton', const ModelEngine(model: 'keton', version: '0.4'), false),
-        (
-          'a rules',
-          const RulesEngine(reason: MenuAnalysisFailureReason.offline),
-          false,
-        ),
-        ('an LLM', const LlmEngine(model: 'served-model'), true),
-      ]) {
-        final (name, engine, counted) = entry;
-        testWidgets('the Filters row ${counted ? 'counts' : 'ignores'} a set '
-            'budget for $name result (issue #529)', (tester) async {
-          // Arrange
-          final green = _dish('Steak', id: 'green');
-          final repository = FakeMenuRepository()
-            ..stub(_ref, MenuFetched(menu: _menuOf([green])));
-          final classifier = FakeMenuClassifier()
-            ..respondWith(
-              MenuAnalysed(
-                dishes: [_verdictFor(green, DishVerdict.orderAsIs)],
-                unclassified: const <String>[],
-                engine: engine,
-                analysedAt: DateTime.utc(2026),
-              ),
-            );
-          final budget = CarbBudgetController()..setBudget(10);
-          addTearDown(budget.dispose);
-          final controller = _controllerFor(
-            repository: repository,
-            classifier: classifier,
-            carbBudget: budget,
-          );
-
-          // Act
-          await _pump(tester, controller, carbBudget: budget);
-          await tester.pumpAndSettle();
-
-          // Assert
-          expect(
-            find.text(_en.menuFiltersActive(1)),
-            counted ? findsOneWidget : findsNothing,
-          );
-          expect(
-            find.text(_en.menuFilters),
-            counted ? findsNothing : findsOneWidget,
-          );
-          expect(controller.isBudgetAvailable, counted);
-          expect(budget.budgetGrams, 10);
-        });
-      }
-
       testWidgets(
         'a verdict tile, a search behind the Filters row and a category '
         'chip still combine',
@@ -4019,7 +3809,7 @@ void main() {
                   _verdictFor(wings, DishVerdict.orderAsIs),
                 ],
                 unclassified: const <String>[],
-                engine: const LlmEngine(model: 'served-model'),
+                engine: const ModelEngine(model: 'keton', version: '0.4'),
                 analysedAt: DateTime.utc(2026),
               ),
             );
@@ -4066,12 +3856,11 @@ void main() {
     });
   });
 
-  // D32 (#557): the menu question went with the language model, so no
-  // result, whatever its engine, offers an "ask about this menu" action.
+  // D32: no result, whatever its engine, offers an "ask about this menu"
+  // action.
   group('no ask-about-this-menu action (D32)', () {
     for (final (name, engine) in <(String, AnalysisEngine)>[
       ('a Keton', const ModelEngine(model: 'keton', version: '0.4')),
-      ('a cached language-model', const LlmEngine(model: 'served-model')),
       ('a rules', const RulesEngine(reason: MenuAnalysisFailureReason.offline)),
     ]) {
       testWidgets('the app bar has no question action for $name '

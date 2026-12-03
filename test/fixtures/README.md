@@ -90,30 +90,6 @@ or through a local backend:
 `curl -sS localhost:8000/v1/proxy/tenbis/restaurants/{id}/menu`. Zero the
 `ShoppingCartGuid`, then regenerate the goldens (D25).
 
-## LLM response fixtures (`llm_*.json`)
-
-These are **synthetic by design**, not recordings. Each one is a hand-built
-model reply shaped to exercise exactly one of the eight parser rules in
-architecture.md §9.4 — an invented dish, a yellow with no instruction, an
-over-cap list, a reply that is not JSON at all, and so on. A recorded response
-could not be relied on to contain those cases, so recording them would make the
-suite weaker rather than stronger.
-
-`llm_unknown_keys.json` doubles as the parser's unknown-key tolerance test: it
-carries a `_fixture_note` key that the parser must ignore.
-
-### Scanned-menu replies (`llm/llm_scanned_*.json`)
-
-Also synthetic by design, for `MenuResponseParser.parseScanned` (the vision
-path, issue #89). A scan has no source menu, so §9.4's provenance rule is
-replaced by "a nameless element is dropped; duplicate normalised names keep
-the first"; one fixture per replaced rule (`nameless_element`,
-`duplicate_names`), plus a valid reply, an empty one (`noDishesFound`) and
-`over_cap` — 1001 generated dishes, one past `maxAnalysedDishes`. Every other
-§9.4 rule is proven by running the text path's own `llm_*.json` fixtures above
-through `parseScanned` unchanged, so the two parsers are held to the same
-files. No vision reply has been recorded yet (#88).
-
 ## Restaurant websites (`website/*.html`)
 
 **Synthetic**, hand-written for issue #181 (`architecture.md` D19); each says so

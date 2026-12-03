@@ -12,36 +12,25 @@ void main() {
     });
   });
 
-  group('prompt text', () {
-    test('promptVerdictDefinitionsTemplate names all three verdicts', () {
+  group('verdict definitions', () {
+    test('verdictDefinitionsTemplate names all three verdicts', () {
       // Assert
-      expect(promptVerdictDefinitionsTemplate, contains('orderAsIs'));
-      expect(promptVerdictDefinitionsTemplate, contains('modifiable'));
-      expect(promptVerdictDefinitionsTemplate, contains('nonKeto'));
+      expect(verdictDefinitionsTemplate, contains('orderAsIs'));
+      expect(verdictDefinitionsTemplate, contains('modifiable'));
+      expect(verdictDefinitionsTemplate, contains('nonKeto'));
     });
 
-    test('both templates carry the limit placeholder and no fixed figure', () {
+    test('the template carries the limit placeholder and no fixed figure', () {
       // Assert: the green threshold is the placeholder, never a
       // hard-coded 6g the user's limit would silently fail to replace.
-      expect(promptVerdictDefinitionsTemplate, contains('{limit}g or less'));
-      expect(promptKetoRulesTemplate, contains('{limit}g or less'));
-      expect(promptVerdictDefinitionsTemplate, isNot(contains('6g')));
-      expect(promptKetoRulesTemplate, isNot(contains('6g')));
+      expect(verdictDefinitionsTemplate, contains('{limit}g or less'));
+      expect(verdictDefinitionsTemplate, isNot(contains('6g')));
     });
 
-    test('promptKetoRulesFor states the given net-carb threshold', () {
-      // Act
-      final rules = promptKetoRulesFor(12);
-
-      // Assert
-      expect(rules, contains('Net carbs of 12g or less per dish'));
-      expect(rules, isNot(contains(netCarbLimitPlaceholder)));
-    });
-
-    test('promptVerdictDefinitionsFor states the given threshold in the '
+    test('verdictDefinitionsFor states the given threshold in the '
         'green definition only', () {
       // Act
-      final lines = promptVerdictDefinitionsFor(4).split('\n');
+      final lines = verdictDefinitionsFor(4).split('\n');
 
       // Assert: still one line per verdict, which the legend relies on.
       expect(lines, hasLength(3));
@@ -50,11 +39,9 @@ void main() {
       expect(lines[2], isNot(contains('4g')));
     });
 
-    test('at the default limit both texts read exactly as the fixed-6g '
-        'prompt did, so the default chat-cache key is unchanged', () {
+    test('at the default limit the green definition reads 6g', () {
       // Act
-      final definitions = promptVerdictDefinitionsFor(defaultNetCarbLimitGrams);
-      final rules = promptKetoRulesFor(defaultNetCarbLimitGrams);
+      final definitions = verdictDefinitionsFor(defaultNetCarbLimitGrams);
 
       // Assert
       expect(
@@ -62,12 +49,6 @@ void main() {
         startsWith(
           'orderAsIs — net carbohydrates 6g or less, a healthy '
           'fat-and-protein base,',
-        ),
-      );
-      expect(
-        rules,
-        startsWith(
-          'Net carbs of 6g or less per dish make it green (orderAsIs).\n',
         ),
       );
     });
@@ -436,32 +417,35 @@ void main() {
     /// A Hebrew letter, to tell which language a sentence is in.
     final hebrewLetter = RegExp('[א-ת]');
 
-    test('the three prompt fragments are distinct, one-line and English', () {
-      // Arrange
-      const fragments = [
-        seedOilFreePromptFragment,
-        dairyFreePromptFragment,
-        carnivoreOnlyPromptFragment,
-      ];
+    test(
+      'the three dietary constraints are distinct, one-line and English',
+      () {
+        // Arrange
+        const fragments = [
+          seedOilFreeConstraint,
+          dairyFreeConstraint,
+          carnivoreOnlyConstraint,
+        ];
 
-      // Assert
-      expect(fragments.toSet(), hasLength(3));
-      for (final fragment in fragments) {
-        expect(fragment.trim(), isNotEmpty);
-        expect(fragment, isNot(contains('\n')));
-        expect(hebrewLetter.hasMatch(fragment), isFalse);
-      }
-    });
+        // Assert
+        expect(fragments.toSet(), hasLength(3));
+        for (final fragment in fragments) {
+          expect(fragment.trim(), isNotEmpty);
+          expect(fragment, isNot(contains('\n')));
+          expect(hebrewLetter.hasMatch(fragment), isFalse);
+        }
+      },
+    );
 
-    test('each fragment names its rule and the verdicts it asks for', () {
+    test('each constraint names its rule and the verdicts it asks for', () {
       // Assert
-      expect(seedOilFreePromptFragment, startsWith('Strict seed-oil free:'));
-      expect(dairyFreePromptFragment, startsWith('Dairy-free keto:'));
-      expect(carnivoreOnlyPromptFragment, startsWith('Carnivore only:'));
+      expect(seedOilFreeConstraint, startsWith('Strict seed-oil free:'));
+      expect(dairyFreeConstraint, startsWith('Dairy-free keto:'));
+      expect(carnivoreOnlyConstraint, startsWith('Carnivore only:'));
       for (final fragment in [
-        seedOilFreePromptFragment,
-        dairyFreePromptFragment,
-        carnivoreOnlyPromptFragment,
+        seedOilFreeConstraint,
+        dairyFreeConstraint,
+        carnivoreOnlyConstraint,
       ]) {
         expect(fragment, contains('modifiable'));
         expect(fragment, contains('nonKeto'));

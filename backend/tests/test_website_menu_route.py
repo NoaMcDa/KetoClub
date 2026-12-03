@@ -762,7 +762,7 @@ def test_the_options_come_back_on_the_analysis(
     app_client: TestClient, web: respx.MockRouter
 ) -> None:
     web.get(_HOME).mock(return_value=_html(_page("jsonld_menu.html")))
-    fragment = vocabulary().prompt.seed_oil_free_prompt_fragment
+    fragment = vocabulary().dietary.seed_oil_free_constraint
     options = {"netCarbLimitGrams": 12, "dietaryConstraints": [fragment]}
 
     response = _post(app_client, options=options)

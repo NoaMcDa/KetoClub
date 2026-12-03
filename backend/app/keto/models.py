@@ -3,7 +3,7 @@
 Each class here is the Python twin of one Dart model in ``lib/models/``:
 ``menu.dart`` (``Menu``, ``MenuCategory``, ``Dish``, ``DishOption``),
 ``analysis.dart`` (``MenuAnalysed``, ``AnalysedDish``, ``HiddenCarb``,
-``LlmEngine``/``RulesEngine``/``ModelEngine``, ``AnalysisOptionsSnapshot``) and
+``RulesEngine``/``ModelEngine``, ``AnalysisOptionsSnapshot``) and
 ``venue.dart`` (``VenueRef``, ``Venue``). The contract is that
 ``to_json(Model.model_validate(x)) == x`` for every ``x`` a Dart ``toJson``
 wrote, down to key order and ``json.dumps`` bytes:
@@ -13,23 +13,23 @@ wrote, down to key order and ``json.dumps`` bytes:
   order. Reordering a field here is a wire change.
 * **No key is ever omitted.** Every Dart ``toJson`` in these files writes
   every key, null or not (``Dish.imageUrl``/``page``, ``Menu.venueName``,
-  ``AnalysedDish.modification``/``netCarbsEstimate``,
-  ``MenuAnalysed.options``, every optional ``Venue`` field), so ``to_json``
+  ``AnalysedDish.modification``, ``MenuAnalysed.options``, every optional
+  ``Venue`` field), so ``to_json``
   never passes ``exclude_none``. The one named exception is the five
   optional Keton fields of ``AnalysedDish`` (#514), which both sides write
   only when set, after ``hiddenCarbs``; ``AnalysedDish`` drops them itself.
 * **Doubles stay doubles.** Dart fields typed ``double`` (``Dish.price``,
-  ``AnalysedDish.netCarbsEstimate``, ``Venue.latitude``/``longitude``/
-  ``platformRating``) are ``float`` here: an incoming ``5`` is read as
-  ``5.0`` and written back as ``5.0``. That is what the Dart VM writes too
-  (``jsonEncode(5.0)`` is ``"5.0"``); only a Dart web build writes ``5``,
-  and both Dart readers accept either, since they read ``num``. A JSON
+  ``Venue.latitude``/``longitude``/``platformRating``) are ``float`` here:
+  an incoming ``5`` is read as ``5.0`` and written back as ``5.0``. That is
+  what the Dart VM writes too (``jsonEncode(5.0)`` is ``"5.0"``); only a
+  Dart web build writes ``5``, and both Dart readers accept either, since
+  they read ``num``. A JSON
   integer in a ``double`` position therefore does not round-trip byte for
   byte; its value does. Nor does a non-zero double under ``1e-4`` in
   magnitude, or one of at least ``1e16``: Python's ``repr`` switches to an
   exponent there (``1e-05``) where Dart's ``toString`` does not
   (``0.00001``), so the same value is spelled differently. No price,
-  coordinate, rating or carb estimate falls in that range.
+  coordinate or rating falls in that range.
 * **Timestamps stay strings.** ``Menu.fetchedAt`` and
   ``MenuAnalysed.analysedAt`` are kept exactly as the Dart
   ``DateTime.toIso8601String()`` wrote them (checked to parse, never
@@ -308,13 +308,13 @@ def _string_list_or_none(value: object) -> list[str] | None:
 
 class AnalysedDish(WireModel):
     """Dart ``AnalysedDish``: ``{dishId, name, verdict, why, modification,
-    netCarbsEstimate, hiddenCarbs}``, then the optional Keton fields
+    hiddenCarbs}``, then the optional Keton fields
     ``{ruleCode, facts, flags, confidence, unsure}`` (#514).
 
     ``modification`` is a non-empty string exactly when ``verdict`` is
     ``modifiable`` and null otherwise, the invariant Dart's ``tryFrom``
     enforces. ``hidden_carbs`` reads absent, null or non-list as empty and
-    drops each malformed entry silently, as Dart does (§9.4).
+    drops each malformed entry silently, as Dart does.
 
     The five Keton fields are read tolerantly, as Dart does: a malformed
     value (an empty ``ruleCode``, a list with a non-string entry, a
@@ -328,7 +328,6 @@ class AnalysedDish(WireModel):
     verdict: Verdict
     why: NonEmptyStr
     modification: str | None = None
-    net_carbs_estimate: float | None = None
     hidden_carbs: list[HiddenCarb] = Field(default_factory=list)
     rule_code: str | None = None
     facts: list[str] | None = None
@@ -399,13 +398,6 @@ class AnalysedDish(WireModel):
         return self
 
 
-class LlmEngine(WireModel):
-    """Dart ``LlmEngine``: ``{kind: "llm", model}``."""
-
-    kind: Literal["llm"] = "llm"
-    model: NonEmptyStr
-
-
 class RulesEngine(WireModel):
     """Dart ``RulesEngine``: ``{kind: "rules", reason}``."""
 
@@ -425,23 +417,20 @@ class ModelEngine(WireModel):
     version: NonEmptyStr
 
 
-AnalysisEngine = Annotated[
-    LlmEngine | RulesEngine | ModelEngine, Field(discriminator="kind")
-]
-"""Dart's sealed ``AnalysisEngine``, told apart by ``kind``."""
+AnalysisEngine = Annotated[RulesEngine | ModelEngine, Field(discriminator="kind")]
+"""Dart's sealed ``AnalysisEngine``, told apart by ``kind``. Any other kind
+(an analysis an engine this server no longer has wrote) fails validation."""
 
 
-def counts_as_analysis(engine: LlmEngine | RulesEngine | ModelEngine) -> bool:
+def counts_as_analysis(engine: RulesEngine | ModelEngine) -> bool:
     """Dart ``AnalysisEngine.countsAsAnalysis`` (#518).
 
     Whether a result from ``engine`` counts as an analysis: served from the
-    analysis cache and stored in the shared menu store. True for an LLM or
-    a Keton result; a rules result never counts (D24, D25). Exhaustive: a
-    fourth engine kind fails mypy here.
+    analysis cache and stored in the shared menu store. True for a Keton
+    result; a rules result never counts (D24, D25). Exhaustive: a third
+    engine kind fails mypy here.
     """
     match engine:
-        case LlmEngine():
-            return True
         case RulesEngine():
             return False
         case ModelEngine():
@@ -463,6 +452,13 @@ class AnalysisOptionsSnapshot(WireModel):
     @classmethod
     def _null_constraints_are_none(cls, value: object) -> object:
         return [] if value is None else value
+
+
+ANALYSIS_SCHEMA_VERSION: Final = 1
+"""The schema version of every analysis this server writes: Dart
+``MenuAnalysed.currentSchemaVersion`` (#213), pinned to it by the golden
+vocabulary's ``caps.analysisSchemaVersion``. A cached analysis at another
+version is never reused."""
 
 
 class MenuAnalysed(WireModel):

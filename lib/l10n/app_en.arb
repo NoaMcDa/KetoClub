@@ -26,7 +26,6 @@
   "menuLoading": "Reading the menu…",
   "menuEmpty": "This menu has no dishes.",
   "menuProgressAnalysing": "Analysing the menu…",
-  "menuProgressAskingAi": "Asking the AI…",
   "menuProgressApplyingRules": "Applying the rules…",
   "filterGreenOnly": "Order as-is only",
   "filterGreenAndYellow": "As-is and with changes",
@@ -41,9 +40,8 @@
   },
   "unclassifiedExplain": "KetoClub saw these dishes but could not place them. Read them yourself before ordering.",
   "unclassifiedBadge": "Not classified",
-  "engineChipAi": "AI",
   "engineChipRules": "Rules",
-  "rulesNotVerifiedHint": "Rule-based result, not AI-verified.",
+  "rulesNotVerifiedHint": "Rule-based result, not checked by Keton.",
   "cachedFrom": "Showing the menu saved on {date}.",
   "@cachedFrom": {
     "placeholders": { "date": { "type": "String" } }
@@ -151,17 +149,17 @@
   "venueSearchFailedBlockedByBrowser": "A web browser cannot search Wolt directly. Use the KetoClub phone app, or paste a Wolt link instead.",
   "venueSearchFailedBackendUnreachable": "KetoClub's server could not be reached, so the search could not run.",
 
-  "analysisNotConfigured": "AI analysis is not available on this build or server. Showing rule-based results.",
+  "analysisNotConfigured": "Keton is not available on this build or server. Showing rule-based results.",
   "analysisOffline": "Offline. Showing rule-based results.",
-  "analysisTimeout": "The AI model was too slow. Showing rule-based results.",
-  "analysisRateLimited": "The daily AI limit is used up. Showing rule-based results.",
-  "analysisBadResponse": "AI analysis failed ({detail}). Showing rule-based results.",
+  "analysisTimeout": "KetoClub's server took too long to answer. Showing rule-based results.",
+  "analysisRateLimited": "This device has reached KetoClub's analysis limit for now. Showing rule-based results.",
+  "analysisBadResponse": "KetoClub's analysis failed ({detail}). Showing rule-based results.",
   "@analysisBadResponse": {
     "placeholders": { "detail": { "type": "String" } }
   },
-  "analysisBadResponseNoDetail": "The AI model gave an unusable answer. Showing rule-based results.",
-  "analysisUnavailable": "The AI service is busy right now. Showing rule-based results. Try again in a minute.",
-  "analysisNoDishesFound": "The AI could not identify any dishes on this menu.",
+  "analysisBadResponseNoDetail": "KetoClub's server gave an unusable answer. Showing rule-based results.",
+  "analysisUnavailable": "KetoClub's server is busy right now. Showing rule-based results. Try again in a minute.",
+  "analysisNoDishesFound": "KetoClub could not identify any dishes on this menu.",
   "analysisBackendUnreachable": "KetoClub's server could not be reached. Showing rule-based results.",
   "analysisConsentWithheld": "Allow AI analysis in Settings to analyse this menu. Showing rule-based results.",
   "analysisTooLarge": "This menu is too large for KetoClub's server. Showing rule-based results.",
@@ -175,23 +173,6 @@
   "dishCardHideScript": "Hide the waiter script",
   "dishCardScriptFallback": "Ask your waiter about a keto-friendly substitution.",
 
-  "netCarbsChipLabel": "~{grams}g net carbs (estimate)",
-  "@netCarbsChipLabel": {
-    "placeholders": { "grams": { "type": "String" } }
-  },
-  "netCarbsChipSemanticLabel": "Estimated net carbs, not confirmed: {grams} grams",
-  "@netCarbsChipSemanticLabel": {
-    "placeholders": { "grams": { "type": "String" } }
-  },
-
-  "engineChipAiSemanticLabel": "AI engine, model {model}",
-  "@engineChipAiSemanticLabel": {
-    "placeholders": { "model": { "type": "String" } }
-  },
-  "engineChipRulesSemanticLabel": "Rules engine, not AI-verified: {reason}",
-  "@engineChipRulesSemanticLabel": {
-    "placeholders": { "reason": { "type": "String" } }
-  },
   "engineChipModelSemanticLabel": "{name} classifier, version {version}",
   "@engineChipModelSemanticLabel": {
     "description": "Screen-reader label of the engine chip for a result from KetoClub's own classifier (issue #528). The name and version come from the result's stamp, e.g. Keton and 0.4.",
@@ -200,14 +181,6 @@
       "version": { "type": "String" }
     }
   },
-  "engineChipReasonNotConfigured": "not configured",
-  "engineChipReasonOffline": "offline",
-  "engineChipReasonTimeout": "timeout",
-  "engineChipReasonRateLimited": "rate limited",
-  "engineChipReasonBadResponse": "AI error",
-  "engineChipReasonNoDishesFound": "no dishes found",
-  "engineChipReasonBackendUnreachable": "server unreachable",
-  "engineChipReasonConsentWithheld": "AI not allowed",
   "navExplore": "Explore",
   "navScan": "Scan",
   "navSaved": "Recent",
@@ -337,7 +310,7 @@
   "discoveryClearSearch": "Clear search",
   "discoveryNoChipResults": "No restaurant in this list matches that filter.",
   "discoveryEstimateList": "Quick score the rest (on-device rules)",
-  "discoveryEstimateHint": "The first restaurants are scored automatically with on-device rules, for food only. Open a restaurant for the full AI analysis.",
+  "discoveryEstimateHint": "The first restaurants are scored automatically with on-device rules, for food only. Open a restaurant for its full analysis by Keton.",
   "discoveryEstimating": "Estimating {done} of {total}…",
   "@discoveryEstimating": {
     "placeholders": {
@@ -428,7 +401,7 @@
   "legendToggle": "What do the colours mean?",
   "legendHide": "Hide the legend",
   "legendNote": "How KetoClub's rules define each verdict.",
-  "legendEngines": "Rules: KetoClub's own keyword checks on the dish text, with no carb estimate. AI: an earlier analysis by a language model, which read the whole menu and estimated net carbs.",
+  "legendEngines": "Rules: KetoClub's own keyword checks on the dish text, with no carb estimate.",
   "legendKetonOrderAsIs": "Nothing in the dish text points to carbs: order it as printed.",
   "@legendKetonOrderAsIs": {
     "description": "Legend definition of the order-as-is verdict for a menu KetoClub's own classifier (Keton) analysed (issue #528). Draft wording, to confirm with the owner."
@@ -441,14 +414,9 @@
     "placeholders": { "name": { "type": "String" } }
   },
   "legendFoodOnly":"The score and the counters cover food only. Drinks, sauces and extras are still judged and listed, but are not counted.",
-  "legendBudget": "Carb budget: when the analysis includes net-carb estimates, a Filters field lets you set a budget for the meal. Otherwise it is not offered.",
   "waiterCardCopyButton": "Copy text",
   "waiterCardCopied": "Copied ✓",
   "waiterCardDone": "Done",
-  "waiterCardAfterText": "With these changes, about {grams}g net carbs (estimate) — safe to order.",
-  "@waiterCardAfterText": {
-    "placeholders": { "grams": { "type": "String" } }
-  },
 
   "dishCardAddNote": "Add a note",
   "dishCardEditNoteSemanticLabel": "Edit your note: {note}",
@@ -503,7 +471,7 @@
   "scannedMenuTitle": "Scanned menu",
   "scannedMenuReadFromPages": "Read from your pages",
   "@scannedMenuReadFromPages": {
-    "description": "Under a scanned menu's header: the dishes were read from the user's own photographs or PDF, on KetoClub's server with no language model (D33, issue #506). Draft wording, to confirm with the owner (#558)."
+    "description": "Under a scanned menu's header: the dishes were read from the user's own photographs or PDF, on KetoClub's server (D33, issue #506). Draft wording, to confirm with the owner (#558)."
   },
   "scannedMenuViewPages": "View pages",
   "scannedMenuPagesTitle": "Your pages",
@@ -522,7 +490,7 @@
     "placeholders": { "number": { "type": "int" }, "total": { "type": "int" } }
   },
   "scannedPageUnknown": "Page unknown",
-  "scannedPageUnknownExplain": "The AI did not say which page these dishes are on.",
+  "scannedPageUnknownExplain": "KetoClub's reader could not tell which page these dishes are on.",
   "scannedPageDishCount": "{count, plural, =1{1 dish} other{{count} dishes}}",
   "@scannedPageDishCount": {
     "placeholders": { "count": { "type": "int" } }
@@ -581,10 +549,10 @@
   "scanScreenAnalysePages": "Analyse pages",
   "scanScreenSettingsLink": "Settings",
   "scanScreenFailureOffline": "You look offline. Your pages are kept; reconnect and try again.",
-  "scanScreenFailureTimeout": "The AI model was too slow. Your pages are kept; try again.",
-  "scanScreenFailureRateLimited": "The daily AI limit is used up. Your pages are kept; try again later.",
-  "scanScreenFailureBadResponse": "The AI model gave an unusable answer. Your pages are kept; try again.",
-  "scanScreenFailureUnavailable": "The AI service is busy right now. Your pages are kept; try again in a minute.",
+  "scanScreenFailureTimeout": "KetoClub's server took too long to read your pages. Your pages are kept; try again.",
+  "scanScreenFailureRateLimited": "This device has reached KetoClub's scanning limit for now. Your pages are kept; try again later.",
+  "scanScreenFailureBadResponse": "KetoClub's server gave an unusable answer. Your pages are kept; try again.",
+  "scanScreenFailureUnavailable": "KetoClub's server is busy right now. Your pages are kept; try again in a minute.",
   "scanScreenFailureNoDishesFound": "No dishes could be read from these pages. Check that the photos are sharp and well lit, or paste the text instead.",
   "scanScreenFailureBackendUnreachable": "KetoClub's server could not be reached. Your pages are kept; try again.",
   "scanScreenFailureConsentWithheld": "Scanning sends the pages to KetoClub's server to be read. Allow AI analysis in Settings to scan a menu.",
@@ -623,20 +591,20 @@
   "@websiteRateLimited": {
     "placeholders": { "site": { "type": "String" } }
   },
-  "websitePdfUnread": "The menu on {site} is a PDF, which only AI analysis can read, and it could not be read now. Check AI analysis in Settings, then try again.",
+  "websitePdfUnread": "The menu on {site} is a PDF, which only KetoClub's server can read, and it could not be read now. Try again later.",
   "@websitePdfUnread": {
     "placeholders": { "site": { "type": "String" } }
   },
-  "websitePdfUnreadBecause": "The menu on {site} is a PDF, which only AI analysis can read. {why}",
+  "websitePdfUnreadBecause": "The menu on {site} is a PDF, which only KetoClub's server can read. {why}",
   "@websitePdfUnreadBecause": {
     "placeholders": { "site": { "type": "String" }, "why": { "type": "String" } }
   },
-  "websitePdfWhyNotConfigured": "AI analysis is not available on this build or server.",
+  "websitePdfWhyNotConfigured": "Reading PDFs is not available on this build or server.",
   "websitePdfWhyOffline": "You look offline. Reconnect, then try again.",
-  "websitePdfWhyTimeout": "The AI model was too slow. Try again.",
-  "websitePdfWhyRateLimited": "The daily AI limit is used up. Try again later.",
-  "websitePdfWhyBadResponse": "The AI model gave an unusable answer. Try again.",
-  "websitePdfWhyUnavailable": "The AI service is busy right now. Try again in a minute.",
+  "websitePdfWhyTimeout": "KetoClub's server took too long to read it. Try again.",
+  "websitePdfWhyRateLimited": "This device has reached KetoClub's limit for now. Try again later.",
+  "websitePdfWhyBadResponse": "KetoClub's server gave an unusable answer. Try again.",
+  "websitePdfWhyUnavailable": "KetoClub's server is busy right now. Try again in a minute.",
   "websitePdfWhyNoDishesFound": "No dishes could be read from it.",
   "websitePdfWhyBackendUnreachable": "KetoClub's server could not be reached. Try again.",
   "websitePdfWhyConsentWithheld": "Allow AI analysis in Settings to read it.",
@@ -656,13 +624,6 @@
   },
   "scanQrPhotographInstead": "This QR code does not lead to a menu KetoClub can read. Photograph the menu instead.",
 
-  "carbBudgetFieldLabel": "Budget for tonight (g)",
-  "carbBudgetFieldHint": "e.g. 20",
-  "carbBudgetFieldClear": "Clear budget",
-  "netCarbsChipLeavesSuffix": " · leaves {grams}g",
-  "@netCarbsChipLeavesSuffix": {
-    "placeholders": { "grams": { "type": "int" } }
-  },
   "hiddenCarbsSectionLabel": "Possible hidden carbs",
   "hiddenCarbsCertaintySuspected": "Suspected",
   "hiddenCarbsCertaintyLikely": "Likely",

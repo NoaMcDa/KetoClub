@@ -17,19 +17,18 @@ cannot answer. A phone built with the define sends it the anonymous install
 id, dish text, scan pages and a search position. The raw proxy and
 website-fetch routes below still exist for those fallbacks.
 
-**No language model is behind any route (#557).** Gemini was removed from
-the backend completely: a text menu is analysed by Keton, the trained dish
-classifier (`CLASSIFIER_ENGINE=keton`), or by the rule engine stamped with its
-reason; `/v1/chat` is gone. Since #506/#507 (`architecture.md` D33)
-`/v1/scan` reads photographed and PDF pages here with no tokens (a PDF's text
-layer, else Tesseract) and classifies them the same way. See "Gemini is
-gone" and "`POST /v1/scan`" below.
+**Every analysis is made on this server and costs nothing to run.** A text
+menu is analysed by Keton, the trained dish classifier
+(`CLASSIFIER_ENGINE=keton`), or by the rule engine stamped with its reason.
+Since #506/#507 (`architecture.md` D33) `/v1/scan` reads photographed and
+PDF pages here with no tokens (a PDF's text layer, else Tesseract) and
+classifies them the same way. See "`POST /v1/scan`" below.
 
 Routes shipped so far:
 
 | Route | Issue | Install id? | Limiter? | What it does |
 |---|---|---|---|---|
-| `GET /v1/health` | #94 | no | no | `{status, version, llm_configured, model_configured, model_version}`; `llm_configured` is always `false` (#557); the last two are `true` and the card version only with `CLASSIFIER_ENGINE=keton` and a bundle loaded (#527), never a path |
+| `GET /v1/health` | #94 | no | no | `{status, version, model_configured, model_version}`; the last two are `true` and the card version only with `CLASSIFIER_ENGINE=keton` and a bundle loaded (#527), never a path |
 | `GET /v1/proxy/wolt/venues/slug/{slug}/assortment` | #95, #168 | no | no | The Wolt menu proxy for the web build, see below |
 | `GET /v1/proxy/tenbis/restaurants/{restaurantId}/menu` | #122, #468 | no | no | The 10bis menu proxy for the web build, see below |
 | `GET /v1/proxy/wolt/pages/restaurants` | #123 | **yes** | **yes** (`DISCOVERY_RATE_LIMIT_PER_MINUTE`) | Nearby-venue search for the web build, see below |
@@ -57,39 +56,16 @@ install id is answered
 
 The other community routes are later issues (`backend_plan.md` §5).
 
-### Gemini is gone (#557)
+### No outside model service (#557)
 
-The owner's decision: "remove the dependency on Gemini completely". Menu
-analysis costs nothing to run, so no route sends dish text, a page or a
-prompt to a language model, and nothing in `app/` or `tools/` names Google's
-model host or key header (`tests/test_no_gemini.py` pins it). What went:
-
-- **`POST /v1/chat`**, the completion proxy, with its shared completion cache
-  (`chat_cache`, #103) and single-flight locks. The route now answers 404.
-  The `chat_cache` table of an older database is dropped at startup
-  (`app/services/cache_purge.py`, `drop_retired_tables`).
-- **The LLM step of the analysis routes.** `CLASSIFIER_ENGINE=off` is the
-  rule engine stamped `notConfigured`; it no longer means "as before Keton".
-- **Gemini on `/v1/scan` and on website PDFs.** Both answered
-  `notConfigured` until #506/#507; both are now read here with no tokens
-  (see below).
-- **The analysis bucket** (`ANALYSIS_RATE_LIMIT_*`), which rationed Gemini
-  calls. Keton's own bucket remains; empty, it is the rules stamped
-  `rateLimited` on every route, never a 429.
-- **The settings** `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_BASE_URL`,
-  `GEMINI_MAX_OUTPUT_TOKENS`, `GEMINI_THINKING_BUDGET`,
-  `GEMINI_LOG_UPSTREAM_ERRORS`, `CHAT_CACHE_TTL_SECONDS`,
-  `CHAT_MAX_TEXT_BODY_BYTES` and `ANALYSIS_RATE_LIMIT_PER_MINUTE`/`_PER_DAY`.
-  One still in `.env` is dropped at startup with one `ketoclub.config`
-  warning naming it, never its value; any other unknown setting still
-  fails at startup.
-- **`tools/vision_smoke.py`** (#88), the person-run Gemini image check.
-
-`/v1/health` keeps `llm_configured`, always `false`, and
-`/v1/admin/metrics` keeps its `llm` labels, at zero, so neither body changes
-shape. The ported prompt and parser (`app/keto/prompt.py`, `parser.py`) serve
-no route; they stay, replayed by the goldens, until the app and the backend
-delete them together (see "Keeping the port honest").
+No route sends dish text or a page to an outside model service, and nothing
+in `app/`, `tools/` or `.env.example` names one (`tests/test_no_gemini.py`
+pins it). `POST /v1/chat` answers 404; an older database's `chat_cache`
+table is dropped at startup (`app/services/cache_purge.py`,
+`drop_retired_tables`). Keton's bucket is the only analysis bucket; empty,
+it is the rules stamped `rateLimited` on every route, never a 429. A setting
+an older release read, still in `.env`, is ignored at startup with one
+`ketoclub.config` warning naming it, never its value (see "Configuration").
 
 ## The Wolt menu proxy
 
@@ -327,16 +303,18 @@ by the ported rule engine (`app/keto/`). The ports are proven equal to the
 Dart code by the golden corpus; see "Keeping the port honest" below. `backend_plan.md` §3.3 is the contract; in short:
 
 - **Options** are `{netCarbLimitGrams: 1..50, dietaryConstraints: [...]}`,
-  each constraint one of the three Dart prompt fragments verbatim, at most
-  once (422 otherwise). `/v1/venue-menus` takes them as `netCarbLimitGrams`
-  and one repeated `constraints` query parameter per fragment.
+  each constraint one of the three Dart dietary constraints
+  (`seedOilFreeConstraint`, `dairyFreeConstraint`, `carnivoreOnlyConstraint`)
+  verbatim, at most once (422 otherwise). `/v1/venue-menus` takes them as
+  `netCarbLimitGrams` and one repeated `constraints` query parameter per
+  constraint.
 - **The analysis** carries the request's options and `schemaVersion: 1`.
   Its engine is Keton's `{"kind": "model", "model": "keton", "version":
   "0.4"}` (#514), or the rule engine's `{"kind": "rules", "reason": …}`:
   `notConfigured` (engine `off`, a source not listed, no bundle loaded),
   `rateLimited` (Keton's bucket empty) or `badResponse` (Keton failed). A
-  rules answer is never an error here. No fresh analysis is `kind: "llm"`
-  since #557; an app older than #514 cannot read `kind: "model"`.
+  rules answer is never an error here. An app older than #514 cannot read
+  `kind: "model"`.
 - **Analysis cache** (`analysis_cache`, `ANALYSIS_CACHE_TTL_SECONDS`): keyed
   by `sha256(menuDigest|model|schemaVersion|netCarbLimitGrams|constraints)`,
   where `menuDigest` is a sha256 of every category name and dish id, name,
@@ -346,8 +324,9 @@ Dart code by the golden corpus; see "Keeping the port honest" below. `backend_pl
   not match the menu's (the same dishes under other ids) is a miss. A row's
   `model` is `keton-<bundle version>+<copy fingerprint>`, so a new bundle
   version or a change to Keton's copy (#551, "The Keton runtime" below)
-  misses the old rows, and a row Gemini wrote before #557 (keyed by its
-  model name) is never read again and ages out. A Keton key holds no options
+  misses the old rows. A row that no longer validates as a `MenuAnalysed`
+  (one written before #557, with an engine kind or a `netCarbsEstimate`
+  this server no longer has) is a miss and ages out. A Keton key holds no options
   either (`sha256(menuDigest|model|schemaVersion)`, #552): see **Keton**
   below.
 - **Keton** (#527, `CLASSIFIER_ENGINE=keton` with a bundle loaded): the
@@ -379,7 +358,7 @@ Dart code by the golden corpus; see "Keeping the port honest" below. `backend_pl
   the rule engine's verdict inside the Keton analysis, as a dish whose input
   did not validate does (#552). Since #507 the menu `/v1/scan` reads, and a
   website's PDF menu, go to Keton like any other (sources `scan` and
-  `website`). Keton gives no `netCarbsEstimate`; an unsure green
+  `website`). An unsure green
   is a plain `modifiable` with the fallback kitchen question and
   `unsure: true` (`architecture.md` §6.2).
 - `/v1/venue-menus` reads the menu proxies' own `menu_cache` rows
@@ -417,9 +396,8 @@ Cloud Run's 32 MiB request cap; `architecture.md` D35), so a bigger one is
 cap, shrinking a PDF menu over it on the device, so it never expects either
 413; it shows one as its own "too large" message.
 
-Gemini read the pages until #557 removed it. Since #506/#507
-(`architecture.md` D33) they are read here, with no tokens, by
-`app/reading/`:
+Since #506/#507 (`architecture.md` D33) the pages are read here, with no
+tokens, by `app/reading/`:
 
 1. **A PDF page with a text layer** is read from it through pypdfium2: words
    with their boxes, sizes and font weights. No pixels, no OCR.
@@ -581,11 +559,11 @@ curl -sS localhost:8000/v1/places/search   -H 'Content-Type: application/json'  
 
 `app/keto`, `app/platforms` and `app/website` are Python ports of Dart code;
 **Dart is the source of truth**. `tool/golden` (in the repository root) runs
-the real Dart code over a fixed corpus and writes 14 JSON documents to
+the real Dart code over a fixed corpus and writes 12 JSON documents to
 `tests/fixtures/golden/`; `test_golden_*.py` replay every entry and must match
 it exactly, with no skips. After any change to the Dart vocabulary
-(`lib/utils/constants.dart`), normaliser, rules, prompt, parser, text menu,
-website locator or platform mappers:
+(`lib/utils/constants.dart`), normaliser, rules, text menu, website locator
+or platform mappers:
 
 ```bash
 flutter test --dart-define=UPDATE_GOLDEN=true test/golden      # regenerate
@@ -593,14 +571,12 @@ cp backend/tests/fixtures/golden/vocabulary.json backend/app/keto/vocabulary.jso
 cd backend && ./check.sh                                       # the Python replay
 ```
 
-`prompt.py` and `parser.py` serve no route since #557 (`parser.SCHEMA_VERSION`
-is still the analysis's `schemaVersion`). They stay byte-equal to the Dart
-prompt and parser, replayed by `test_golden_prompt.py` and
-`test_golden_parser.py` over `prompt.json` and `parser.json`, until the app
-and the backend delete them, and those goldens, in one change: the Dart
-drift test asserts the committed goldens are exactly what the exporter
-writes. The analysis cache's key does not include the prompt text: a change
-that should retire stored analyses needs a `schemaVersion` bump (see
+The analysis's `schemaVersion` is `ANALYSIS_SCHEMA_VERSION` in
+`app/keto/models.py`, pinned to the Dart `MenuAnalysed.currentSchemaVersion`
+through the golden vocabulary (`caps.analysisSchemaVersion`). A change to the
+rule vocabulary does not retire stored Keton analyses by itself; Keton's
+cache key carries the copy fingerprint (#551), and a change that should
+retire every stored analysis needs a `schemaVersion` bump (see
 `architecture.md` D25), or the old ones live out
 `ANALYSIS_CACHE_TTL_SECONDS`.
 
@@ -726,7 +702,7 @@ the vocabulary followed by the bank), and `cache_model` puts the result in
 the analysis cache key, `keton-<version>+<fingerprint>`. A wording change or
 a bigger word bank therefore misses every cached Keton analysis after the
 next restart, instead of serving the old text for up to 7 days. The engine
-stamp, `SCHEMA_VERSION` and every wire field are unchanged, and
+stamp, `schemaVersion` and every wire field are unchanged, and
 `stored_menus` rows keep their text until a new analysis replaces them
 (`docs/MODEL_RELEASE.md` §5).
 
@@ -1143,7 +1119,7 @@ Dependency: `pymongo` 4.20.2 (main group, Apache-2.0; pulls in `dnspython`).
 ### Statistics: `tools/prediction_stats.py`
 
 A person-run, read-only tool (it only calls `find`, and never calls a
-labeller, Gemini or any model; a labelling run that costs money needs the
+labeller or any model; a labelling run that costs money needs the
 owner's approval and happens elsewhere). `--uri` defaults to `MONGODB_URI`,
 `--database` to `MONGODB_DATABASE`; the URI is never printed.
 
@@ -1224,11 +1200,11 @@ reads headers. The reply is `Cache-Control: no-store`:
 ```json
 {"started_at": "2026-12-01T12:00:00.123456+00:00", "bundle_version": "0.4",
  "metrics": {
-  "menus": {"cache_hit|keton|llm|rules": {"<source>": 0}},
-  "dishes": {"keton|llm|rules": {"orderAsIs": 0, "modifiable": 0, "nonKeto": 0}},
+  "menus": {"cache_hit|keton|rules": {"<source>": 0}},
+  "dishes": {"keton|rules": {"orderAsIs": 0, "modifiable": 0, "nonKeto": 0}},
   "unclassified": 0,
-  "rules_reasons": {"notConfigured": 0, "offline": 0, "timeout": 0,
-                    "rateLimited": 0, "badResponse": 0, "unavailable": 0},
+  "rules_reasons": {"notConfigured": 0, "timeout": 0, "rateLimited": 0,
+                    "badResponse": 0},
   "keton": {"dishes": 0, "unsure": 0, "not_a_dish": 0, "invalid_input": 0,
             "over_max_dishes": 0,
             "fallbacks": {"source_not_listed": 0, "no_converter": 0,
@@ -1257,8 +1233,7 @@ reads headers. The reply is `Cache-Control: no-store`:
   answered adds one fallback by cause; `queue_timeout` is a request that
   found no inference slot before `KETON_DEADLINE_SECONDS` (#552). A menu
   with no dish is not counted; since #507 a scan is counted under source
-  `scan`, as a paste is. Since #557 no
-  answer is `llm`: its labels stay, at zero, so the body keeps its shape.
+  `scan`, as a paste is.
 - **Inference time** is Keton's inference and decision for one menu, measured
   with `time.perf_counter` (monotonic) inside the inference slot, so the wait
   for a slot is not in it; a run that raised is not observed. The buckets are
@@ -1319,6 +1294,11 @@ always replaces the menu. A null (or omitted) `venue_name`, `city` or
 platform_id, venue_name, city, menu, analysis, dish_count, score,
 first_seen_at, last_seen_at, submission_count}` (UTC timestamps).
 `platform_id` may contain `/`. It needs no install id and spends no quota.
+A stored analysis whose `engine` is not one this server has (`rules` or
+`model`, as `app.keto.models.AnalysisEngine` validates it; a `kind: "llm"`
+written before #557, say) is served as none: `analysis` and `score` are
+both null, and the row itself is kept. An analysis with no `engine` key is
+served as stored.
 
 | Status | `reason` | When |
 |---|---|---|
@@ -1346,7 +1326,7 @@ cd backend
 uv sync
 uv run uvicorn app.main:app --reload --port 8000
 curl http://localhost:8000/v1/health
-# {"status":"ok","version":"0.1.0","llm_configured":false,"model_configured":false,"model_version":null}
+# {"status":"ok","version":"0.1.0","model_configured":false,"model_version":null}
 ```
 
 Point the Flutter web build at it:
@@ -1411,10 +1391,10 @@ type only, since a message can quote request content.
 Copy `.env.example` to `.env` and fill in values; every variable has a safe
 default. Keton's text analysis needs `CLASSIFIER_ENGINE=keton` and a bundle
 at `MODEL_BUNDLE_PATH`; without them every text menu is the rule engine's.
-No setting turns a language model on (#557): a retired Gemini setting still
-in `.env` (`GEMINI_*`, `CHAT_CACHE_TTL_SECONDS`, `CHAT_MAX_TEXT_BODY_BYTES`,
-`ANALYSIS_RATE_LIMIT_*`) is dropped at startup with one `ketoclub.config`
-warning naming it, never its value.
+A name in `.env` that no setting reads (one an older release read, or a
+typo) is ignored at startup with one `ketoclub.config` warning naming it,
+never its value; a misspelt setting therefore keeps its default, so read
+that warning after editing `.env`.
 `ADMIN_TOKEN` guards the operator route `GET /v1/admin/metrics` (#539);
 unset, it answers 503. `MONGODB_URI` turns on Keton's prediction log (#535).
 The bundle is pinned by `MODEL_BUNDLE_VERSION` and `MODEL_BUNDLE_SHA256` and
@@ -1431,7 +1411,7 @@ the full list with defaults and descriptions.
 | `MODEL_BUNDLE_TOKEN` | unset | A Hugging Face read token for the private bundle repository. Read only by `tools/fetch_model_bundle.py`, never by the server. Sent as `Authorization: Bearer <token>` only to the origin of `MODEL_BUNDLE_URL`, never across a redirect to another host; never logged, printed or in a repr. Unset → no header is sent, and the private repository answers 401 or 404 (#520) |
 | `MODEL_BATCH_SIZE` | `1` | Most dishes in one ONNX Runtime run. One dish a run was the fastest and leanest on the CPU (#532; "Keton's latency and memory budget") |
 | `MODEL_THREADS` | `1` | ONNX Runtime's intra-op thread count (`0` lets it use every core). 1 suits a one-vCPU host; on a bigger one set it to the cores Keton may use (#532) |
-| `CLASSIFIER_ENGINE` | `off` | `off` or `keton`; any other value fails at startup. `keton` analyses a text menu from a source listed in `KETON_SOURCES` with the analysis cache, Keton, then the rule engine; an unlisted source, or `keton` with no bundle loaded, is the rules stamped `notConfigured`. `off` is the kill switch (#536): every text menu is the rule engine stamped `notConfigured`, and no bundle is loaded at startup, even with `MODEL_BUNDLE_PATH` set, so `/v1/health` reports `model_configured: false`. No value reaches a language model (#557). A change takes effect on restart |
+| `CLASSIFIER_ENGINE` | `off` | `off` or `keton`; any other value fails at startup. `keton` analyses a text menu from a source listed in `KETON_SOURCES` with the analysis cache, Keton, then the rule engine; an unlisted source, or `keton` with no bundle loaded, is the rules stamped `notConfigured`. `off` is the kill switch (#536): every text menu is the rule engine stamped `notConfigured`, and no bundle is loaded at startup, even with `MODEL_BUNDLE_PATH` set, so `/v1/health` reports `model_configured: false`. A change takes effect on restart |
 | `KETON_SOURCES` | `wolt,tenbis,scan,website` | The menu sources Keton answers when `CLASSIFIER_ENGINE=keton`: comma-separated source names (`wolt`, `tenbis`, `tabit`, `ontopo`, `scan`, `website`). Spaces are ignored, a repeat counts once, an empty value lists none, and an unknown name fails at startup naming it. A source not listed gets the rule engine stamped `notConfigured`. A pasted menu is `scan`, and so is a scanned menu analysed again through `/v1/classify`. The default is every source with a converter, the owner's decision on #504 (2026-12-03: "Keton answers everything for now; we will make more model versions"); `tabit` and `ontopo` have none, so listing them changes nothing until they do. `/v1/scan` and website PDFs never reach Keton whatever it says. A change takes effect on restart (#536) |
 | `MODEL_MAX_CONCURRENT_INFERENCES` | `1` | How many Keton inferences run at once across the server; further requests wait their turn, until `KETON_DEADLINE_SECONDS`. On one CPU a second slot answered no more menus a minute and delayed the first answer; on more cores raise `MODEL_THREADS` first (#552; "Keton's latency and memory budget") |
 | `KETON_DEADLINE_SECONDS` | `45` | At least 1. The latest a Keton inference may start, from the start of the request's Keton step. A request still waiting for a slot then answers 200 with the rule engine stamped `timeout`: not cached, counted as `queue_timeout`. A running inference is never interrupted, so the latest answer is this plus one menu's run: with the fetch and a 100-dish menu on the 1-vCPU estimate, about 102 s, under the app's 120 s (#552) |
@@ -1515,12 +1495,11 @@ once.
 3. **Health check.**
    ```bash
    curl -sS localhost:8000/v1/health
-   # {"status":"ok","version":"0.1.0","llm_configured":false,"model_configured":true,"model_version":"0.4"}
+   # {"status":"ok","version":"0.1.0","model_configured":true,"model_version":"0.4"}
    ```
    `model_configured` must read `true` and `model_version` the card's
    version — if not, the bundle was not loaded (the `ketoclub.model` warning
    says why; check `.env` is in `backend/`, not the repository root).
-   `llm_configured` is always `false` (#557).
 4. **Proxy check**, against a real Wolt venue slug:
    ```bash
    curl -sS localhost:8000/v1/proxy/wolt/venues/slug/hamosad/assortment \

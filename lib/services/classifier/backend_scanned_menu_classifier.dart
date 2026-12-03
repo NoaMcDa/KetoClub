@@ -59,10 +59,9 @@ import 'package:ketoclub/utils/constants.dart';
 /// the two promises [ScannedMenuRead] makes; a reply that breaks either is
 /// [MenuAnalysisFailureReason.badResponse].
 ///
-/// Announces [ClassifyingEngine.llm] through
-/// [ClassificationOptions.onEngineStarted] as it starts a request — not
-/// for an empty scan or when there is no backend: the server's reader and
-/// Keton are that side of the progress line. Never throws.
+/// Announces no engine through [ClassificationOptions.onEngineStarted]:
+/// the server's reader and Keton answer together, and the progress line
+/// keeps its neutral wording while they work. Never throws.
 @immutable
 final class BackendScannedMenuClassifier implements ScannedMenuClassifier {
   /// Creates a classifier that posts to [baseUrl]'s `/v1/scan` through
@@ -76,7 +75,7 @@ final class BackendScannedMenuClassifier implements ScannedMenuClassifier {
     required this._client,
     required this.baseUrl,
     required this._installIdStore,
-    this.timeout = llmRequestTimeout,
+    this.timeout = analysisRequestTimeout,
   });
 
   /// The route this classifier posts to.
@@ -108,9 +107,6 @@ final class BackendScannedMenuClassifier implements ScannedMenuClassifier {
         reason: MenuAnalysisFailureReason.noDishesFound,
       );
     }
-    // Announced before any await, as the vision engine does (#65).
-    options.onEngineStarted?.call(ClassifyingEngine.llm);
-
     final http.Response response;
     try {
       final installId = await _installIdStore.id();

@@ -17,7 +17,6 @@ import 'package:ketoclub/services/platform/external_link_opener.dart';
 import 'package:ketoclub/services/platform/menu_sharer.dart';
 import 'package:ketoclub/services/platform/screen_brightness.dart';
 import 'package:ketoclub/services/venue/venue_ref_resolver.dart';
-import 'package:ketoclub/state/carb_budget_controller.dart';
 import 'package:ketoclub/state/menu_controller.dart';
 import 'package:ketoclub/state/scanned_pages_registry.dart';
 import 'package:ketoclub/theme/app_typography.dart';
@@ -28,7 +27,6 @@ import 'package:ketoclub/utils/venue_route.dart';
 import 'package:ketoclub/widgets/analysis_progress_row.dart';
 import 'package:ketoclub/widgets/app_notice.dart';
 import 'package:ketoclub/widgets/app_sheet.dart';
-import 'package:ketoclub/widgets/carb_budget_field.dart';
 import 'package:ketoclub/widgets/category_chips.dart';
 import 'package:ketoclub/widgets/content_direction.dart';
 import 'package:ketoclub/widgets/content_width.dart';
@@ -113,7 +111,7 @@ String _ageLabel(DateTime fetchedAt, DateTime now, AppLocalizations l10n) {
   return l10n.ageDays(elapsed.inDays);
 }
 
-/// The definition text of one [promptVerdictDefinitionsFor] line, stripped of
+/// The definition text of one [verdictDefinitionsFor] line, stripped of
 /// its leading `verdictName — ` prefix. Returns the whole line, trimmed,
 /// when no em dash is present, rather than failing — this is display
 /// text, not a value anything downstream depends on being exact.
@@ -125,7 +123,7 @@ String _definitionTextFrom(String line) {
 /// The classified menu screen: a header naming the venue and its keto
 /// score, the persistent "{platform} · {age}" source line, the three
 /// verdict counter tiles that double as the filter, a collapsed Filters
-/// row over the search, the carb budget and the legend (issue #234), the
+/// row over the search and the legend (issue #234), the
 /// engine chip, dish cards, and the unclassified section (architecture.md
 /// §6.6, issue #29).
 ///
@@ -214,8 +212,8 @@ class _MenuScreenState extends State<MenuScreen> {
   /// with [MenuFilter.redOnly].
   bool _legendExpanded = false;
 
-  /// Whether the Filters row (issue #234) — the search field, the carb
-  /// budget and the legend — is expanded. Local UI state for the same
+  /// Whether the Filters row (issue #234) — the search field and the
+  /// legend — is expanded. Local UI state for the same
   /// reason as [_legendExpanded]; collapsed by default so the first dish
   /// card is on screen when the menu opens.
   bool _filtersExpanded = false;
@@ -632,8 +630,8 @@ class _MenuScreenState extends State<MenuScreen> {
     final paging = _pagingFor(controller);
 
     // Header, tiles, category chips, then dishes (issue #234): the
-    // search, the carb budget and the legend sit behind one collapsed
-    // Filters row, so the first dish card fits on a phone screen.
+    // search and the legend sit behind one collapsed Filters row, so the
+    // first dish card fits on a phone screen.
     final top = <Widget>[
       KeyedSubtree(key: _headerKey, child: header),
       const SizedBox(height: 4),
@@ -673,8 +671,8 @@ class _MenuScreenState extends State<MenuScreen> {
                 l10n,
                 controller,
                 // What the list shows (issue #286): the rows the filter,
-                // the search, the budget and the page leave, and the
-                // unclassified section's cards below them.
+                // the search and the page leave, and the unclassified
+                // section's cards below them.
                 visible: rows.length + controller.unclassifiedRows.length,
               ),
               style: Theme.of(context).textTheme.labelMedium,
@@ -706,8 +704,8 @@ class _MenuScreenState extends State<MenuScreen> {
           onRetry: () => _retry(controller.reanalyse),
         ),
         // A rules result is explained by the banner above, so the chip
-        // is shown only for a result that counts as an analysis, an LLM or
-        // Keton one (audit M14, issues #236, #518).
+        // is shown only for a result that counts as an analysis, a Keton
+        // one (audit M14, issues #236, #518).
         // Aligned rather than stretched: a ListView child is forced to
         // the full width, which drew this pill as a full-width bar.
         if (controller.engine!.countsAsAnalysis) ...[
@@ -777,24 +775,17 @@ class _MenuScreenState extends State<MenuScreen> {
     );
   }
 
-  /// The collapsible Filters row (issue #234) holding the search field,
-  /// the carb budget and — once there is a verdict to explain — the
-  /// legend. Collapsing it moves focus out of a field it hides, so the
-  /// keyboard does not stay up for a field the user can no longer see.
+  /// The collapsible Filters row (issue #234) holding the search field
+  /// and — once there is a verdict to explain — the legend. Collapsing it
+  /// moves focus out of a field it hides, so the keyboard does not stay up
+  /// for a field the user can no longer see.
   Widget _filtersRow(
     BuildContext context,
     AppLocalizations l10n,
     MenuController controller, {
     required bool analysed,
   }) {
-    // The budget counts only while its field is shown (issue #286): a
-    // rules-engine menu hides it, and a hidden control is no filter the
-    // user can see or undo here.
-    final hasBudget =
-        context.watch<CarbBudgetController>().hasBudget &&
-        controller.isBudgetAvailable;
-    final activeCount =
-        (controller.query.trim().isEmpty ? 0 : 1) + (hasBudget ? 1 : 0);
+    final activeCount = controller.query.trim().isEmpty ? 0 : 1;
     return MenuFiltersRow(
       expanded: _filtersExpanded,
       activeCount: activeCount,
@@ -813,8 +804,6 @@ class _MenuScreenState extends State<MenuScreen> {
             query: controller.query,
             onChanged: controller.setQuery,
           ),
-          const SizedBox(height: 8),
-          CarbBudgetField(isBudgetAvailable: controller.isBudgetAvailable),
           if (analysed) ...[
             const SizedBox(height: 4),
             _legend(
@@ -952,7 +941,7 @@ class _MenuScreenState extends State<MenuScreen> {
       spacing: 4,
       children: [
         Icon(
-          Icons.auto_awesome_outlined,
+          Icons.document_scanner_outlined,
           size: 14,
           color: theme.colorScheme.onSurfaceVariant,
         ),
@@ -1085,9 +1074,6 @@ class _MenuScreenState extends State<MenuScreen> {
   /// next to the control it undoes.
   Widget _noVisibleRows(AppLocalizations l10n, MenuController controller) {
     final canClearFilter = controller.filter != MenuFilter.all;
-    final hasBudget =
-        context.read<CarbBudgetController>().hasBudget &&
-        controller.isBudgetAvailable;
     return Center(
       child: Padding(
         padding: const EdgeInsets.only(top: 12),
@@ -1095,13 +1081,11 @@ class _MenuScreenState extends State<MenuScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(l10n.menuNoResults, textAlign: TextAlign.center),
-            if (canClearFilter || hasBudget) ...[
+            if (canClearFilter) ...[
               const SizedBox(height: 12),
               OutlinedButton(
-                onPressed: () {
-                  unawaited(controller.setFilter(MenuFilter.all));
-                  context.read<CarbBudgetController>().clear();
-                },
+                onPressed: () =>
+                    unawaited(controller.setFilter(MenuFilter.all)),
                 child: Text(l10n.menuClearFilter),
               ),
             ],
@@ -1117,8 +1101,7 @@ class _MenuScreenState extends State<MenuScreen> {
   /// function is a compile error (architecture.md §10).
   ///
   /// [visible] is how many dish cards the list shows (issue #286), not
-  /// how many the menu has: a search or a budget that hides dishes lowers
-  /// it.
+  /// how many the menu has: a search that hides dishes lowers it.
   String _showingLabel(
     AppLocalizations l10n,
     MenuController controller, {
@@ -1132,16 +1115,12 @@ class _MenuScreenState extends State<MenuScreen> {
   };
 
   /// The verdict legend (issue #17): a toggle, and — once expanded — the
-  /// same three verdict definitions the system prompt sends
-  /// ([promptVerdictDefinitionsFor]), so the legend the UI shows and the
-  /// definitions the prompt sends can never drift apart. See this
-  /// screen's final report for why this reads that constant directly
-  /// rather than a re-translated copy of it.
+  /// three verdict definitions ([verdictDefinitionsFor]).
   ///
   /// [netCarbLimitGrams] is the limit the shown analysis was made under
-  /// (issue #57), so the green definition states the same figure the
-  /// model was given. [engine] is the engine of the shown analysis: a
-  /// Keton result gets its own definitions (issue #528, [_legendBody]).
+  /// (issue #57), so the green definition states that figure. [engine] is
+  /// the engine of the shown analysis: a Keton result gets its own
+  /// definitions (issue #528, [_legendBody]).
   Widget _legend(
     BuildContext context,
     AppLocalizations l10n,
@@ -1182,17 +1161,16 @@ class _MenuScreenState extends State<MenuScreen> {
   }
 
   /// The expanded legend body: one line per verdict, parsed from
-  /// [promptVerdictDefinitionsFor] — never re-typed — plus `l10n.legendNote`
-  /// naming that source. Renders nothing if that constant is ever
-  /// reshaped away from its documented one-line-per-verdict form, rather
-  /// than guessing at a malformed split.
+  /// [verdictDefinitionsFor] — never re-typed — plus `l10n.legendNote`
+  /// naming that source and `l10n.legendEngines` describing the rules.
+  /// Renders nothing if that constant is ever reshaped away from its
+  /// documented one-line-per-verdict form, rather than guessing at a
+  /// malformed split.
   ///
-  /// A Keton result ([ModelEngine], issue #528) was given no prompt, no
-  /// gram limit and estimates no carbs, so its legend reads the three
-  /// `legendKeton*` definitions instead, drops `legendNote`, and names the
-  /// classifier from its stamp (`legendEngineModel`) in place of
-  /// `legendEngines`, which describes the rules and a language-model
-  /// result cached before D32.
+  /// A Keton result ([ModelEngine], issue #528) reads no gram limit and
+  /// estimates no carbs, so its legend reads the three `legendKeton*`
+  /// definitions instead, drops `legendNote`, and names the classifier
+  /// from its stamp (`legendEngineModel`) in place of `legendEngines`.
   Widget _legendBody(
     BuildContext context,
     AppLocalizations l10n,
@@ -1214,7 +1192,7 @@ class _MenuScreenState extends State<MenuScreen> {
       ];
       engineNotes = [l10n.legendEngineModel(keton.displayName)];
     } else {
-      final lines = promptVerdictDefinitionsFor(netCarbLimitGrams).split('\n');
+      final lines = verdictDefinitionsFor(netCarbLimitGrams).split('\n');
       if (lines.length != 3) return const SizedBox.shrink();
       definitions = [for (final line in lines) _definitionTextFrom(line)];
       engineNotes = [l10n.legendNote, l10n.legendEngines];
@@ -1246,8 +1224,6 @@ class _MenuScreenState extends State<MenuScreen> {
             const SizedBox(height: 6),
           ],
           Text(l10n.legendFoodOnly, style: bodyStyle),
-          const SizedBox(height: 6),
-          Text(l10n.legendBudget, style: bodyStyle),
         ],
       ),
     );

@@ -9,17 +9,16 @@ Keton result shows on the dish card and the waiter card with no new UI.
 Per dish (:func:`compose_dish`), reading only the decision's result:
 
 * **Colour to verdict.** ``orderAsIs``, ``modifiable`` and ``nonKeto`` are
-  the verdict; a ``notADish`` gives no ``AnalysedDish`` at all.
-  ``net_carbs_estimate`` is always null: Keton gives no carb estimate.
+  the verdict; a ``notADish`` gives no ``AnalysedDish`` at all. Keton
+  gives no carb estimate.
 * **Hidden carbs.** Each kitchen-check flag is one ``HiddenCarb``,
   ``certainty: "suspected"``, in :data:`app.model.templates.CHECK_FLAG_ORDER`.
   A ``nonKeto`` dish carries none. ``small_portion`` and ``gray_keto`` add
   nothing and never change the colour.
-* **The parser's three rules, restated** (``_judge`` in
-  :mod:`app.keto.parser` applies them to LLM replies only): a green with a
-  hidden carb is ``modifiable``; a yellow with no script line takes the
-  first hidden carb's waiter question as its modification; no hidden carb
-  on a ``nonKeto`` dish.
+* **Three hidden-carb rules**: a green with a hidden carb is
+  ``modifiable``; a yellow with no script line takes the first hidden
+  carb's waiter question as its modification; no hidden carb on a
+  ``nonKeto`` dish.
 * **Modification.** A ``modifiable`` dish's script lines joined with
   ``\\n``; with none, the first waiter question; with neither, the fallback
   kitchen question. So every ``modifiable`` dish has one, and no other
@@ -61,7 +60,8 @@ hidden carbs do not change.
 Per menu (:func:`compose_menu`): dishes in menu order, a ``notADish`` named
 in ``unclassified`` only when :func:`app.keto.dish_kind.dish_kinds_of` calls
 it food, the caller's options and ``analysed_at`` unchanged,
-:data:`app.keto.parser.SCHEMA_VERSION` and the stamp of :func:`keton_engine`.
+:data:`app.keto.models.ANALYSIS_SCHEMA_VERSION` and the stamp of
+:func:`keton_engine`.
 
 **The options are recorded, never applied** (#526). The three dietary
 toggles and the net-carb limit of the request's
@@ -83,6 +83,7 @@ from typing import Any, Final
 
 from app.keto.dish_kind import DishKind, dish_kinds_of
 from app.keto.models import (
+    ANALYSIS_SCHEMA_VERSION,
     AnalysedDish,
     AnalysisOptionsSnapshot,
     Dish,
@@ -92,7 +93,6 @@ from app.keto.models import (
     ModelEngine,
     Verdict,
 )
-from app.keto.parser import SCHEMA_VERSION
 from app.model import templates, word_bank
 from app.model.decision import CardError, Decision, derive
 from app.model.keto_choice import keto_choice
@@ -232,7 +232,6 @@ def compose_dish(dish: Dish, decision: Decision) -> AnalysedDish | None:
         verdict=verdict,
         why=why,
         modification=modification,
-        net_carbs_estimate=None,
         hidden_carbs=hidden_carbs,
         rule_code=decision.rule_code,
         facts=list(decision.facts),
@@ -260,7 +259,7 @@ def compose_menu(
     added to ``unclassified`` only when its kind is food; a drink, an extra
     or a notice called ``notADish`` is in neither list. ``options``,
     ``analysed_at`` and ``engine`` (from :func:`keton_engine`) are stamped
-    unchanged, with :data:`app.keto.parser.SCHEMA_VERSION`.
+    unchanged, with :data:`app.keto.models.ANALYSIS_SCHEMA_VERSION`.
     """
     all_dishes = menu.all_dishes()
     if len(decisions) != len(all_dishes):
@@ -284,5 +283,5 @@ def compose_menu(
         engine=engine,
         analysed_at=analysed_at,
         options=options,
-        schema_version=SCHEMA_VERSION,
+        schema_version=ANALYSIS_SCHEMA_VERSION,
     )

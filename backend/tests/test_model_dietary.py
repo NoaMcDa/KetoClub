@@ -27,11 +27,11 @@ from app.model.compose import compose_menu, keton_engine
 from app.model.decision import Decision
 from app.services.classify import _fits
 
-_PROMPT = vocabulary().prompt
+_DIETARY = vocabulary().dietary
 _TOGGLES = (
-    _PROMPT.seed_oil_free_prompt_fragment,
-    _PROMPT.dairy_free_prompt_fragment,
-    _PROMPT.carnivore_only_prompt_fragment,
+    _DIETARY.seed_oil_free_constraint,
+    _DIETARY.dairy_free_constraint,
+    _DIETARY.carnivore_only_constraint,
 )
 _ANALYSED_AT = "2026-12-01T10:00:01.000"
 
@@ -178,7 +178,6 @@ def test_no_carb_limit_changes_the_dishes(limit: int) -> None:
     assert found.options is not None
     assert found.options.net_carb_limit_grams == limit
     assert found.options.dietary_constraints == list(_TOGGLES)
-    assert all(dish.net_carbs_estimate is None for dish in found.dishes)
 
 
 def test_only_the_options_differ_between_two_requests() -> None:

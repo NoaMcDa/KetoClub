@@ -28,19 +28,17 @@ import 'package:ketoclub/utils/text_normaliser.dart';
 /// (see [_dietarySentences]). Consent is not a rules concern. Nor is
 /// [ClassificationOptions.netCarbLimitGrams] (issue #57): the vocabulary is
 /// keyword-based and never estimates grams, so there is no numeric green
-/// threshold here for the limit to move; it reaches the LLM's prompt and
-/// `MenuResponseParser` instead. The options are still recorded in
+/// threshold here for the limit to move. The options are still recorded in
 /// [MenuAnalysed.options], as the interface requires. Never throws, places
-/// every dish it is given, and so never
-/// reports [MenuAnalysed.unclassified].
+/// every dish it is given, and so never reports
+/// [MenuAnalysed.unclassified].
 ///
-/// This class does not know *why* it is running instead of the LLM
-/// engine — that reason belongs to `RoutingMenuClassifier`, which calls
+/// This class does not know *why* it is running instead of KetoClub's
+/// server — that reason belongs to `RoutingMenuClassifier`, which calls
 /// it, not to this class's constructor. A direct call therefore stamps
 /// the honest default, [MenuAnalysisFailureReason.notConfigured] ("no
-/// LLM was ever configured for this call"); the router re-stamps the
-/// real reason afterwards with [MenuAnalysed.copyWithEngine], which the
-/// model already provides for exactly this purpose.
+/// server was ever configured for this call"); the router re-stamps the
+/// real reason afterwards with [MenuAnalysed.copyWithEngine].
 @immutable
 final class HeuristicMenuClassifier implements MenuClassifier {
   /// Creates a classifier that stamps results with [clock]'s time.
@@ -190,7 +188,7 @@ final class HeuristicMenuClassifier implements MenuClassifier {
   /// A newline is the waiter script's line separator whichever engine
   /// wrote it (architecture.md §6.3): `WaiterScriptWidget` splits on it
   /// and numbers each line, as `.design/WaiterCard.dc.html` draws them,
-  /// and the LLM prompt asks for "one instruction per line" too. A single
+  /// and Keton's composer joins its lines the same way. A single
   /// space used to join them here, and README's templates carry no
   /// terminal punctuation ("Swap potato purée for green salad or steamed
   /// vegetables"), so two instructions rendered as one run-on line —

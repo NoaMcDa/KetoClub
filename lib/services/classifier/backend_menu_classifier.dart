@@ -154,7 +154,7 @@ Map<String, Object?> backendOptionsJson(ClassificationOptions options) =>
 /// (issue #528): which engine answers — Keton or the server's rule engine
 /// — is known only from the reply's stamp, so the progress line keeps its
 /// neutral "Analysing the menu…" while the server works rather than
-/// claiming the AI. Never throws.
+/// naming an engine it cannot know yet. Never throws.
 @immutable
 final class BackendMenuClassifier implements MenuClassifier {
   /// Creates a classifier that posts to [baseUrl]'s `/v1/classify` through
@@ -168,7 +168,7 @@ final class BackendMenuClassifier implements MenuClassifier {
     required this._client,
     required this.baseUrl,
     required this._installIdStore,
-    this.timeout = llmRequestTimeout,
+    this.timeout = analysisRequestTimeout,
   });
 
   /// The route this classifier posts to.

@@ -39,7 +39,6 @@ import 'package:ketoclub/models/scanned_menu.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/classifier/heuristic_menu_classifier.dart';
 import 'package:ketoclub/services/classifier/menu_classifier.dart';
-import 'package:ketoclub/services/classifier/menu_response_parser.dart';
 import 'package:ketoclub/services/classifier/scanned_menu_classifier.dart';
 import 'package:ketoclub/services/community/menu_store_client.dart';
 import 'package:ketoclub/services/location/location_service.dart';
@@ -498,7 +497,7 @@ final class FlowFakeMenuClassifier implements MenuClassifier {
       ),
       analysedAt: DateTime.utc(2026),
       options: options.snapshot,
-      schemaVersion: MenuResponseParser.schemaVersion,
+      schemaVersion: MenuAnalysed.currentSchemaVersion,
     );
   }
 }
@@ -907,21 +906,23 @@ final class FlowScanServer {
   /// The client the scan path is built over.
   late final http.Client client = MockClient(_answer);
 
-  /// Queues a read of [reply] — a transcription in the reader's reply
-  /// shape, such as [validScannedReply] — as the answer to the next
-  /// request: the menu and analysis the kept response parser makes of it,
-  /// stamped with Keton and the request's options.
-  void enqueueRead(String reply) => _queue.add((request) {
-    final read = MenuResponseParser.parseScanned(
-      reply,
-      analysedAt: FlowFakeClock().now(),
-      engine: FlowBackendNetwork.ketonEngine,
-      pageCount: request.pages.length,
-    ) as ScannedMenuRead;
+  /// Queues a read of the first [n] of [scannedReplyDishNames] (1 to 4)
+  /// as the answer to the next request: the menu [scannedRead] builds,
+  /// with its dishes on [pages] as far as the request has pages, and
+  /// Keton's verdicts stamped with the request's options.
+  void enqueueRead(int n, {List<int?>? pages}) => _queue.add((request) {
+    final read = scannedRead(n, pages: pages, pageCount: request.pages.length);
     final options = AnalysisOptionsSnapshot.tryFrom(request.options)!;
     return _json(200, <String, Object?>{
       'menu': read.menu.toJson(),
-      'analysis': read.analysis.copyWithOptions(options).toJson(),
+      'analysis': MenuAnalysed(
+        dishes: read.verdicts,
+        unclassified: const <String>[],
+        engine: FlowBackendNetwork.ketonEngine,
+        analysedAt: FlowFakeClock().now(),
+        options: options,
+        schemaVersion: MenuAnalysed.currentSchemaVersion,
+      ).toJson(),
     });
   });
 
@@ -944,7 +945,7 @@ final class FlowScanServer {
         engine: engine,
         analysedAt: FlowFakeClock().now(),
         options: options,
-        schemaVersion: MenuResponseParser.schemaVersion,
+        schemaVersion: MenuAnalysed.currentSchemaVersion,
       ).toJson(),
     });
   });
@@ -1037,7 +1038,7 @@ final Uint8List blackPngBytes = base64Decode(
 /// A few bytes that open with the `%PDF-` magic, standing in for a document.
 final Uint8List pdfBytes = Uint8List.fromList(utf8.encode('%PDF-1.4\n%%EOF\n'));
 
-/// The dish names [validScannedReply] transcribes, in reading order.
+/// The dish names [scannedRead] transcribes, in reading order.
 const List<String> scannedReplyDishNames = <String>[
   'Grilled Salmon',
   'Ribeye Steak with Fries',
@@ -1045,37 +1046,80 @@ const List<String> scannedReplyDishNames = <String>[
   'Lamb Chops',
 ];
 
-/// A page reader's reply the response parser accepts, transcribing the
-/// first [n]
-/// of [scannedReplyDishNames] (1 to 4): ids `v1..vN`, a green, a yellow with
-/// its waiter instruction, a red and a green. Each dish names its `page`:
-/// [pages]`[i]` when given (null sends `null`), else `i + 1`.
-String validScannedReply(int n, {List<int?>? pages}) {
+/// The menu and verdicts KetoClub's server answers for a read of the
+/// first [n] of [scannedReplyDishNames] (1 to 4), the way its reader
+/// shapes one (D33): ids `v1..vN` under the scanned category, no price,
+/// addressed `scan/<fingerprint hex>`; a green, a yellow with its waiter
+/// instruction, a red and a green. Each dish is on [pages]`[i]` when
+/// given (null for none), else page `i + 1`, and on no page when that is
+/// past [pageCount].
+({Menu menu, List<AnalysedDish> verdicts}) scannedRead(
+  int n, {
+  List<int?>? pages,
+  int pageCount = 4,
+}) {
   assert(n >= 1 && n <= scannedReplyDishNames.length, 'n out of range');
   assert(pages == null || pages.length >= n, 'pages shorter than n');
-  const verdicts = <String>['orderAsIs', 'modifiable', 'nonKeto', 'orderAsIs'];
+  const verdicts = <DishVerdict>[
+    DishVerdict.orderAsIs,
+    DishVerdict.modifiable,
+    DishVerdict.nonKeto,
+    DishVerdict.orderAsIs,
+  ];
   const reasons = <String>[
     'Grilled fish with lemon butter, nothing starchy.',
     'Great protein, but it comes with fries.',
     'Built on wheat pasta, which cannot be made keto.',
     'Plain grilled lamb.',
   ];
-  return jsonEncode(<String, Object?>{
-    'dishes': <Map<String, Object?>>[
+  final dishes = <Dish>[
+    for (var i = 0; i < n; i++)
+      Dish(
+        id: 'v${i + 1}',
+        name: scannedReplyDishNames[i],
+        description: '',
+        price: 0,
+        options: const <DishOption>[],
+        page: switch (pages == null ? i + 1 : pages[i]) {
+          final int page when page <= pageCount => page,
+          _ => null,
+        },
+      ),
+  ];
+  final categories = <MenuCategory>[
+    MenuCategory(id: 'scanned', name: 'Scanned menu', dishes: dishes),
+  ];
+  final fetchedAt = FlowFakeClock().now();
+  final provisional = Menu(
+    venueRef: const VenueRef(source: MenuSource.scan, platformId: 'pending'),
+    currency: 'ILS',
+    fetchedAt: fetchedAt,
+    categories: categories,
+  );
+  final fingerprint = TextNormaliser.menuFingerprint(provisional);
+  return (
+    menu: Menu(
+      venueRef: VenueRef(
+        source: MenuSource.scan,
+        platformId: fingerprint.toRadixString(16).padLeft(8, '0'),
+      ),
+      currency: 'ILS',
+      fetchedAt: fetchedAt,
+      categories: categories,
+    ),
+    verdicts: <AnalysedDish>[
       for (var i = 0; i < n; i++)
-        <String, Object?>{
-          'id': 'v${i + 1}',
-          'name': scannedReplyDishNames[i],
-          'verdict': verdicts[i],
-          'why': reasons[i],
-          'modification': verdicts[i] == 'modifiable'
+        AnalysedDish(
+          dishId: dishes[i].id,
+          name: dishes[i].name,
+          verdict: verdicts[i],
+          why: reasons[i],
+          modification: verdicts[i] == DishVerdict.modifiable
               ? 'Replace the fries with a green salad.'
               : null,
-          'net_carbs_estimate': null,
-          'page': pages == null ? i + 1 : pages[i],
-        },
+        ),
     ],
-  });
+  );
 }
 
 /// A [MenuCache] kept in memory for the life of one flow, so a real
@@ -1309,7 +1353,7 @@ final class FlowBackendNetwork {
         engine: engine,
         analysedAt: FlowFakeClock().now(),
         options: options,
-        schemaVersion: MenuResponseParser.schemaVersion,
+        schemaVersion: MenuAnalysed.currentSchemaVersion,
       );
 
   /// [menu] in Wolt's consumer-assortment shape.
@@ -1378,7 +1422,6 @@ void expectModelEngineChip(AppLocalizations l10n, ModelEngine engine) {
     ),
     findsOneWidget,
   );
-  expect(find.text(l10n.engineChipAi), findsNothing);
   expect(find.text(l10n.engineChipRules), findsNothing);
   expect(
     find.descendant(

@@ -7,16 +7,16 @@ import 'package:ketoclub/widgets/keto_loader.dart';
 
 /// The "what is happening now" row shown above an unjudged menu while it
 /// is being classified (issue #65): a [KetoLoaderStrip] — the small orbit
-/// of a steak, an egg and a lettuce leaf (issue #451) — naming the engine
-/// at work, "Asking the AI…" or "Applying the rules…", or a neutral
-/// "Analysing the menu…" before either has started, with a line of
-/// kitchen talk under it while the wait goes on.
+/// of a steak, an egg and a lettuce leaf (issue #451) — reading
+/// "Analysing the menu…", or "Applying the rules…" once the device's rule
+/// engine has started, with a line of kitchen talk under it while the
+/// wait goes on.
 ///
 /// Renders nothing outside [LoadPhase.isClassifying]: fetching has its
 /// own loader on the menu screen, and an idle screen has nothing to wait
-/// for. The label is a live region, so a screen reader hears the engine
-/// change when an AI call falls back to the rules; the kitchen talk is
-/// never announced.
+/// for. The label is a live region, so a screen reader hears the change
+/// when a request to KetoClub's server falls back to the rules; the
+/// kitchen talk is never announced.
 class AnalysisProgressRow extends StatelessWidget {
   /// Creates a row describing [phase].
   const new({required this.phase, super.key});
@@ -38,6 +38,5 @@ class AnalysisProgressRow extends StatelessWidget {
 String? _labelFor(LoadPhase phase, AppLocalizations l10n) => switch (phase) {
   LoadPhase.idle || LoadPhase.fetching => null,
   LoadPhase.classifying => l10n.menuProgressAnalysing,
-  LoadPhase.classifyingLlm => l10n.menuProgressAskingAi,
   LoadPhase.classifyingRules => l10n.menuProgressApplyingRules,
 };

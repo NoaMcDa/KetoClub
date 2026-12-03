@@ -2,7 +2,7 @@
 
 The server writes one document per dish Keton decided to the ``predictions``
 collection (``app.services.prediction_log``). This person-run tool reads
-that collection and never writes to it. It never calls a labeller, Gemini
+that collection and never writes to it. It never calls a labeller
 or any model: a labelling run costs money and needs the owner's approval,
 so it happens elsewhere, from the file :option:`--export` writes, and comes
 back as the file :option:`--labels` reads.

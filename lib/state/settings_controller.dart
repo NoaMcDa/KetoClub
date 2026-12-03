@@ -8,9 +8,8 @@ import 'package:ketoclub/utils/constants.dart';
 /// Screen state for the Settings screen (architecture.md §6.6).
 ///
 /// Reads and writes the user's preferences — including whether dish text
-/// may be sent for AI analysis — through a [SettingsStore], and delegates
-/// cache clearing to a [MenuRepository]. There is no model key to keep:
-/// no part of the app calls a language model (architecture.md D32).
+/// may be sent to KetoClub's server for analysis — through a
+/// [SettingsStore], and delegates cache clearing to a [MenuRepository].
 ///
 /// Never throws — every service behind it already returns values instead
 /// of throwing, or promises not to (architecture.md §18.1).
@@ -47,8 +46,8 @@ final class SettingsController extends ChangeNotifier {
   /// store.
   bool get isBusy => _isBusy;
 
-  /// Whether the user has allowed AI analysis: dish text sent to
-  /// KetoClub's server, which analyses it itself (D25, D32).
+  /// Whether the user has allowed analysis: dish text sent to KetoClub's
+  /// server, which analyses it itself (D25, D32).
   bool get consentGiven => _appSettings.estimationConsentGiven;
 
   /// The UI language, as a BCP-47 tag, or null to follow the device

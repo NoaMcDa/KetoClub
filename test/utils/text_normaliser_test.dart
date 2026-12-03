@@ -227,36 +227,6 @@ void main() {
     });
   });
 
-  group('TextNormaliser.words', () {
-    test('words returns the normalised words of the input', () {
-      // Act
-      final result = TextNormaliser.words('Grilled Salmon Fillet');
-      // Assert
-      expect(result, equals(['grilled', 'salmon', 'fillet']));
-    });
-
-    test('words filters out words shorter than minLength', () {
-      // Act
-      final result = TextNormaliser.words('a big ox on ice', minLength: 3);
-      // Assert
-      expect(result, equals(['big', 'ice']));
-    });
-
-    test('words returns an empty list for an empty input', () {
-      // Act
-      final result = TextNormaliser.words('');
-      // Assert
-      expect(result, isEmpty);
-    });
-
-    test('words returns an empty list for punctuation-only input', () {
-      // Act
-      final result = TextNormaliser.words('!!! ---');
-      // Assert
-      expect(result, isEmpty);
-    });
-  });
-
   group('TextNormaliser.dishSearchText', () {
     test('dishSearchText joins the normalised name and description', () {
       // Arrange

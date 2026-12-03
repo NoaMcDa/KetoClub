@@ -16,17 +16,15 @@ import 'package:ketoclub/widgets/failure_copy.dart';
 /// [MenuAnalysisFailureReason] and both leave the user reading rule-based
 /// verdicts without knowing why the backend did not answer.
 ///
-/// Renders nothing for [LlmEngine] — an AI result cached before D32 needs
-/// no explanation — so a caller can pass `MenuController.engine` straight
-/// through without its own null or type check. It renders nothing for a
-/// Keton result ([ModelEngine]) either: that is KetoClub's own classifier
-/// answering, not a fallback, so there is no reason to explain (issue
-/// #528). [MenuAnalysisFailureReason.consentWithheld] is the reason the
-/// user can fix from Settings, so its banner alone offers a shortcut
-/// there, reusing the app bar action's own `/settings` route name rather
-/// than a new one — this
-/// widget's layer (architecture.md §5) sits below `app.dart`, which owns
-/// that constant, so the route name is written out here exactly as
+/// Renders nothing for a Keton result ([ModelEngine]): that is KetoClub's
+/// own classifier answering, not a fallback, so there is no reason to
+/// explain (issue #528), and a caller can pass `MenuController.engine`
+/// straight through without its own type check.
+/// [MenuAnalysisFailureReason.consentWithheld] is the reason the user can
+/// fix from Settings, so its banner alone offers a shortcut there, reusing
+/// the app bar action's own `/settings` route name rather than a new one —
+/// this widget's layer (architecture.md §5) sits below `app.dart`, which
+/// owns that constant, so the route name is written out here exactly as
 /// `menu_screen.dart`'s own Settings action already does.
 ///
 /// Drawn as an [AppNotice.info] line (issue #260): it explains, it asks
@@ -46,7 +44,7 @@ import 'package:ketoclub/widgets/failure_copy.dart';
 /// costs nothing for a reason that never renders it.
 class RulesReasonBanner extends StatelessWidget {
   /// Creates a banner for the engine that produced an analysis, or
-  /// nothing when [engine] is an [LlmEngine] or a [ModelEngine] result.
+  /// nothing when [engine] is a [ModelEngine] result.
   /// [onRetry], when
   /// given, backs the Retry action shown for every reason this class doc
   /// comment lists as retryable.

@@ -26,7 +26,6 @@
   "menuLoading": "קורא את התפריט…",
   "menuEmpty": "בתפריט הזה אין מנות.",
   "menuProgressAnalysing": "מנתח את התפריט…",
-  "menuProgressAskingAi": "שואל את הבינה המלאכותית…",
   "menuProgressApplyingRules": "מפעיל את הכללים…",
   "filterGreenOnly": "רק מנות להזמנה כמו שהן",
   "filterGreenAndYellow": "כמו שהן ועם שינוי",
@@ -41,9 +40,8 @@
   },
   "unclassifiedExplain": "קטוקלאב ראה את המנות האלה אבל לא הצליח לסווג אותן. קראו אותן בעצמכם לפני שאתם מזמינים.",
   "unclassifiedBadge": "לא סווג",
-  "engineChipAi": "בינה מלאכותית",
   "engineChipRules": "כללים",
-  "rulesNotVerifiedHint": "תוצאה על בסיס כללים, ללא אימות בינה מלאכותית.",
+  "rulesNotVerifiedHint": "תוצאה על בסיס כללים, ללא בדיקה של Keton.",
   "cachedFrom": "מוצג התפריט שנשמר בתאריך {date}.",
   "@cachedFrom": {
     "placeholders": { "date": { "type": "String" } }
@@ -144,17 +142,17 @@
   "venueSearchFailedBlockedByBrowser": "דפדפן לא יכול לחפש בוולט ישירות. השתמשו באפליקציית קטוקלאב בטלפון, או הדביקו קישור מוולט.",
   "venueSearchFailedBackendUnreachable": "השרת של קטוקלאב לא היה זמין, ולכן לא ניתן היה לחפש.",
 
-  "analysisNotConfigured": "ניתוח בינה מלאכותית אינו זמין בגרסה הזו או בשרת. מוצגות תוצאות על בסיס כללים.",
+  "analysisNotConfigured": "Keton אינו זמין בגרסה הזו או בשרת. מוצגות תוצאות על בסיס כללים.",
   "analysisOffline": "לא מחוברים. מוצגות תוצאות על בסיס כללים.",
-  "analysisTimeout": "מודל הבינה המלאכותית היה אטי מדי. מוצגות תוצאות על בסיס כללים.",
-  "analysisRateLimited": "המגבלה היומית של הבינה המלאכותית נגמרה. מוצגות תוצאות על בסיס כללים.",
-  "analysisBadResponse": "ניתוח הבינה המלאכותית נכשל ({detail}). מוצגות תוצאות על בסיס כללים.",
+  "analysisTimeout": "השרת של KetoClub לא ענה בזמן. מוצגות תוצאות על בסיס כללים.",
+  "analysisRateLimited": "המכשיר הזה הגיע למגבלת הניתוחים של KetoClub לעת עתה. מוצגות תוצאות על בסיס כללים.",
+  "analysisBadResponse": "הניתוח של KetoClub נכשל ({detail}). מוצגות תוצאות על בסיס כללים.",
   "@analysisBadResponse": {
     "placeholders": { "detail": { "type": "String" } }
   },
-  "analysisBadResponseNoDetail": "מודל הבינה המלאכותית החזיר תשובה לא שמישה. מוצגות תוצאות על בסיס כללים.",
-  "analysisUnavailable": "שירות הבינה המלאכותית עמוס כרגע. מוצגות תוצאות על בסיס כללים. נסו שוב בעוד דקה.",
-  "analysisNoDishesFound": "הבינה המלאכותית לא הצליחה לזהות מנות בתפריט הזה.",
+  "analysisBadResponseNoDetail": "השרת של KetoClub החזיר תשובה שאי אפשר להשתמש בה. מוצגות תוצאות על בסיס כללים.",
+  "analysisUnavailable": "השרת של KetoClub עמוס כרגע. מוצגות תוצאות על בסיס כללים. נסו שוב בעוד דקה.",
+  "analysisNoDishesFound": "KetoClub לא הצליחה לזהות מנות בתפריט הזה.",
   "analysisBackendUnreachable": "לא ניתן היה להתחבר לשרת של קטוקלאב. מוצגות תוצאות על בסיס כללים.",
   "analysisConsentWithheld": "אשרו ניתוח בינה מלאכותית בהגדרות כדי לנתח את התפריט הזה. מוצגות תוצאות על בסיס כללים.",
   "analysisTooLarge": "התפריט הזה גדול מדי עבור השרת של KetoClub. מוצגות תוצאות על בסיס כללים.",
@@ -168,23 +166,6 @@
   "dishCardHideScript": "הסתירו את הטקסט למלצר",
   "dishCardScriptFallback": "שאלו את המלצר לגבי תחליף קטוגני למנה הזו.",
 
-  "netCarbsChipLabel": "~{grams} גרם פחמימות נטו (הערכה)",
-  "@netCarbsChipLabel": {
-    "placeholders": { "grams": { "type": "String" } }
-  },
-  "netCarbsChipSemanticLabel": "הערכת פחמימות נטו, לא מאומתת: {grams} גרם",
-  "@netCarbsChipSemanticLabel": {
-    "placeholders": { "grams": { "type": "String" } }
-  },
-
-  "engineChipAiSemanticLabel": "מנוע בינה מלאכותית, מודל {model}",
-  "@engineChipAiSemanticLabel": {
-    "placeholders": { "model": { "type": "String" } }
-  },
-  "engineChipRulesSemanticLabel": "מנוע כללים, ללא אימות בינה מלאכותית: {reason}",
-  "@engineChipRulesSemanticLabel": {
-    "placeholders": { "reason": { "type": "String" } }
-  },
   "engineChipModelSemanticLabel": "מסווג {name}, גרסה {version}",
   "@engineChipModelSemanticLabel": {
     "placeholders": {
@@ -192,14 +173,6 @@
       "version": { "type": "String" }
     }
   },
-  "engineChipReasonNotConfigured": "לא מוגדר",
-  "engineChipReasonOffline": "לא מקוון",
-  "engineChipReasonTimeout": "פסק זמן",
-  "engineChipReasonRateLimited": "המכסה היומית נוצלה",
-  "engineChipReasonBadResponse": "שגיאת בינה מלאכותית",
-  "engineChipReasonNoDishesFound": "לא נמצאו מנות",
-  "engineChipReasonBackendUnreachable": "השרת לא זמין",
-  "engineChipReasonConsentWithheld": "בינה מלאכותית לא אושרה",
   "navExplore": "גילוי",
   "navScan": "סריקה",
   "navSaved": "אחרונים",
@@ -316,7 +289,7 @@
   "discoveryClearSearch": "נקה חיפוש",
   "discoveryNoChipResults": "אף מסעדה ברשימה לא מתאימה לסינון הזה.",
   "discoveryEstimateList": "דירוג מהיר לשאר (כללים במכשיר)",
-  "discoveryEstimateHint": "המסעדות הראשונות מדורגות אוטומטית לפי כללים במכשיר, למנות אוכל בלבד. לניתוח מלא עם בינה מלאכותית, פתחו מסעדה.",
+  "discoveryEstimateHint": "המסעדות הראשונות מדורגות אוטומטית לפי כללים במכשיר, למנות אוכל בלבד. לניתוח מלא של Keton, פתחו מסעדה.",
   "discoveryEstimating": "מעריך {done} מתוך {total}…",
   "@discoveryEstimating": {
     "placeholders": {
@@ -407,7 +380,7 @@
   "legendToggle": "מה משמעות הצבעים?",
   "legendHide": "הסתר את המקרא",
   "legendNote": "כך הכללים של קטוקלאב מגדירים כל תוצאה.",
-  "legendEngines": "כללים: בדיקות מילות מפתח של קטוקלאב על טקסט המנה, בלי הערכת פחמימות. בינה מלאכותית: ניתוח קודם של מודל שפה, שקרא את כל התפריט והעריך פחמימות נטו.",
+  "legendEngines": "כללים: בדיקות מילות מפתח של KetoClub על טקסט המנה, בלי הערכת פחמימות.",
   "legendKetonOrderAsIs": "שום דבר בטקסט המנה לא מצביע על פחמימות: להזמין כמו שהיא.",
   "legendKetonModifiable": "קיטוגנית אחרי שינוי או שאלה למטבח: לפעול לפי ההנחיה בכרטיס.",
   "legendKetonNonKeto": "בנויה על פחמימות ששום שינוי לא יתקן: לוותר.",
@@ -416,14 +389,9 @@
     "placeholders": { "name": { "type": "String" } }
   },
   "legendFoodOnly":"הציון והמונים מתייחסים למנות אוכל בלבד. משקאות, רטבים ותוספות עדיין מסווגים ומוצגים, אך אינם נספרים.",
-  "legendBudget": "תקציב פחמימות: כשהניתוח כולל הערכות פחמימות נטו, שדה בסינון מאפשר לקבוע תקציב לארוחה. אחרת הוא לא מוצע.",
   "waiterCardCopyButton": "העתק טקסט",
   "waiterCardCopied": "הועתק ✓",
   "waiterCardDone": "סיום",
-  "waiterCardAfterText": "עם השינויים האלו, בערך {grams} גרם פחמימות נטו (הערכה) — בטוח להזמין.",
-  "@waiterCardAfterText": {
-    "placeholders": { "grams": { "type": "String" } }
-  },
 
   "dishCardAddNote": "הוסף הערה",
   "dishCardEditNoteSemanticLabel": "ערוך את ההערה שלך: {note}",
@@ -491,7 +459,7 @@
     "placeholders": { "number": { "type": "int" }, "total": { "type": "int" } }
   },
   "scannedPageUnknown": "עמוד לא ידוע",
-  "scannedPageUnknownExplain": "ה-AI לא ציין באיזה עמוד נמצאות המנות האלה.",
+  "scannedPageUnknownExplain": "הקורא של KetoClub לא זיהה באיזה עמוד נמצאות המנות האלה.",
   "scannedPageDishCount": "{count, plural, one{מנה אחת} two{שתי מנות} other{{count} מנות}}",
   "@scannedPageDishCount": {
     "placeholders": { "count": { "type": "int" } }
@@ -550,10 +518,10 @@
   "scanScreenAnalysePages": "נתחו את הדפים",
   "scanScreenSettingsLink": "הגדרות",
   "scanScreenFailureOffline": "נראה שאין חיבור לאינטרנט. הדפים נשמרו; התחברו ונסו שוב.",
-  "scanScreenFailureTimeout": "מודל ה-AI היה איטי מדי. הדפים נשמרו; נסו שוב.",
-  "scanScreenFailureRateLimited": "מכסת ה-AI היומית נוצלה. הדפים נשמרו; נסו שוב מאוחר יותר.",
-  "scanScreenFailureBadResponse": "מודל ה-AI החזיר תשובה שאי אפשר להשתמש בה. הדפים נשמרו; נסו שוב.",
-  "scanScreenFailureUnavailable": "שירות ה-AI עמוס כרגע. הדפים נשמרו; נסו שוב בעוד דקה.",
+  "scanScreenFailureTimeout": "השרת של KetoClub לא סיים לקרוא את הדפים בזמן. הדפים נשמרו; נסו שוב.",
+  "scanScreenFailureRateLimited": "המכשיר הזה הגיע למגבלת הסריקות של KetoClub לעת עתה. הדפים נשמרו; נסו שוב מאוחר יותר.",
+  "scanScreenFailureBadResponse": "השרת של KetoClub החזיר תשובה שאי אפשר להשתמש בה. הדפים נשמרו; נסו שוב.",
+  "scanScreenFailureUnavailable": "השרת של KetoClub עמוס כרגע. הדפים נשמרו; נסו שוב בעוד דקה.",
   "scanScreenFailureNoDishesFound": "לא ניתן היה לקרוא מנות מהדפים האלה. ודאו שהתמונות חדות ומוארות היטב, או הדביקו את הטקסט במקום.",
   "scanScreenFailureBackendUnreachable": "לא ניתן להגיע לשרת של קטוקלאב. הדפים נשמרו; נסו שוב.",
   "scanScreenFailureConsentWithheld": "סריקה שולחת את הדפים לשרת של קטוקלאב לקריאה. אפשרו ניתוח AI בהגדרות כדי לסרוק תפריט.",
@@ -592,20 +560,20 @@
   "@websiteRateLimited": {
     "placeholders": { "site": { "type": "String" } }
   },
-  "websitePdfUnread": "התפריט ב־{site} הוא קובץ PDF, שרק ניתוח AI יכול לקרוא, והוא לא נקרא כרגע. בדקו את ניתוח ה-AI בהגדרות ונסו שוב.",
+  "websitePdfUnread": "התפריט ב־{site} הוא קובץ PDF, שרק השרת של KetoClub יכול לקרוא, והוא לא נקרא כרגע. נסו שוב מאוחר יותר.",
   "@websitePdfUnread": {
     "placeholders": { "site": { "type": "String" } }
   },
-  "websitePdfUnreadBecause": "התפריט ב־{site} הוא קובץ PDF, שרק ניתוח AI יכול לקרוא. {why}",
+  "websitePdfUnreadBecause": "התפריט ב־{site} הוא קובץ PDF, שרק השרת של KetoClub יכול לקרוא. {why}",
   "@websitePdfUnreadBecause": {
     "placeholders": { "site": { "type": "String" }, "why": { "type": "String" } }
   },
-  "websitePdfWhyNotConfigured": "ניתוח AI אינו זמין בגרסה הזו או בשרת.",
+  "websitePdfWhyNotConfigured": "קריאת קובצי PDF אינה זמינה בגרסה הזו או בשרת.",
   "websitePdfWhyOffline": "נראה שאין חיבור. התחברו ונסו שוב.",
-  "websitePdfWhyTimeout": "מודל ה-AI היה איטי מדי. נסו שוב.",
-  "websitePdfWhyRateLimited": "מכסת ה-AI היומית נוצלה. נסו שוב מאוחר יותר.",
-  "websitePdfWhyBadResponse": "מודל ה-AI החזיר תשובה שאי אפשר להשתמש בה. נסו שוב.",
-  "websitePdfWhyUnavailable": "שירות ה-AI עמוס כרגע. נסו שוב בעוד דקה.",
+  "websitePdfWhyTimeout": "השרת של KetoClub לא סיים לקרוא אותו בזמן. נסו שוב.",
+  "websitePdfWhyRateLimited": "המכשיר הזה הגיע למגבלה של KetoClub לעת עתה. נסו שוב מאוחר יותר.",
+  "websitePdfWhyBadResponse": "השרת של KetoClub החזיר תשובה שאי אפשר להשתמש בה. נסו שוב.",
+  "websitePdfWhyUnavailable": "השרת של KetoClub עמוס כרגע. נסו שוב בעוד דקה.",
   "websitePdfWhyNoDishesFound": "לא ניתן היה לקרוא ממנו אף מנה.",
   "websitePdfWhyBackendUnreachable": "השרת של KetoClub לא היה זמין. נסו שוב.",
   "websitePdfWhyConsentWithheld": "אפשרו ניתוח AI בהגדרות כדי לקרוא אותו.",
@@ -625,13 +593,6 @@
   },
   "scanQrPhotographInstead": "קוד ה-QR הזה לא מוביל לתפריט שקטוקלאב יכולה לקרוא. צלמו את התפריט במקום.",
 
-  "carbBudgetFieldLabel": "תקציב הפחמימות הלילה (גרם)",
-  "carbBudgetFieldHint": "לדוגמה: 20",
-  "carbBudgetFieldClear": "נקה תקציב",
-  "netCarbsChipLeavesSuffix": " · נשאר {grams} גרם",
-  "@netCarbsChipLeavesSuffix": {
-    "placeholders": { "grams": { "type": "int" } }
-  },
   "hiddenCarbsSectionLabel": "פחמימות נסתרות אפשריות",
   "hiddenCarbsCertaintySuspected": "חשד",
   "hiddenCarbsCertaintyLikely": "סביר",

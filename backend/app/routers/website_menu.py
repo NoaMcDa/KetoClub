@@ -23,8 +23,8 @@ reader (``app.website.adapter``), in a worker thread under
    Keton bucket keeps the menu and answers the rules stamped
    ``rateLimited``; a menu with no dish answers ``analysis: null``.
 
-Gemini read PDF menus until #557 removed it; since D33 (#506) a PDF is read
-with no tokens: its text layer, else Tesseract on its pixels. A PDF whose
+Since D33 (#506) a PDF is read with no tokens: its text layer, else
+Tesseract on its pixels. A PDF whose
 pages need Tesseract when the server has none answers 502
 ``notConfigured``. Any PDF the fetch downloads (up to
 ``WEBSITE_MAX_PDF_BYTES``, 32 MiB) is read, within the reader's page caps

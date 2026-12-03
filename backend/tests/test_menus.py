@@ -346,6 +346,55 @@ def test_get_a_menu_without_analysis(menus_client: TestClient) -> None:
     assert body["score"] is None
 
 
+_KETON_ENGINE = {"kind": "model", "model": "keton", "version": "0.4"}
+
+
+@pytest.mark.parametrize(
+    "engine",
+    [
+        pytest.param(_KETON_ENGINE, id="keton"),
+        pytest.param({"kind": "rules", "reason": "notConfigured"}, id="rules"),
+    ],
+)
+def test_get_serves_an_analysis_of_a_current_engine(
+    menus_client: TestClient, engine: dict[str, Any]
+) -> None:
+    analysis = {"score": 80, "dishes": [], "engine": engine}
+    _post(menus_client, _body(analysis=analysis))
+
+    body = menus_client.get("/v1/menus/wolt/hamosad").json()
+
+    assert body["analysis"] == analysis
+    assert body["score"] == 80.0
+
+
+@pytest.mark.parametrize(
+    "engine",
+    [
+        pytest.param({"kind": "llm", "model": "gemini-3.5-flash"}, id="llm"),
+        pytest.param({"kind": "model", "model": "keton"}, id="no-version"),
+        pytest.param({"kind": "rules", "reason": "no such reason"}, id="bad-reason"),
+        pytest.param("model", id="not-an-object"),
+        pytest.param(None, id="null"),
+    ],
+)
+def test_get_serves_no_analysis_for_an_engine_this_server_no_longer_has(
+    menus_client: TestClient, engine: object
+) -> None:
+    # #557: an analysis Gemini wrote is still in the row, but never served.
+    analysis = {"score": 80, "dishes": [], "engine": engine}
+    _post(menus_client, _body(analysis=analysis))
+
+    response = menus_client.get("/v1/menus/wolt/hamosad")
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["analysis"] is None
+    assert body["score"] is None
+    assert body["menu"] == _MENU
+    assert body["dish_count"] == 2
+
+
 def test_get_a_platform_id_with_slashes(menus_client: TestClient) -> None:
     _post(menus_client, _body(source="website", platform_id="example.com/menu"))
 

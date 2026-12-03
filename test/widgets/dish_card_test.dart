@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/models/menu.dart';
-import 'package:ketoclub/state/carb_budget_controller.dart';
 import 'package:ketoclub/theme/app_theme.dart';
 import 'package:ketoclub/theme/verdict_colors.dart';
 import 'package:ketoclub/utils/price_format.dart';
@@ -14,31 +13,25 @@ import 'package:ketoclub/widgets/net_carbs_chip.dart';
 import 'package:ketoclub/widgets/photo_tile.dart';
 import 'package:ketoclub/widgets/status_badge.dart';
 import 'package:ketoclub/widgets/waiter_script_widget.dart';
-import 'package:provider/provider.dart';
 
 import '../fakes/focus_ring_probe.dart';
 
 /// Pumps [child] inside a localised [MaterialApp] and a [Scaffold], the
 /// shape every widget test in `test/widgets/` uses. [theme] defaults to
 /// null, the bare-[MaterialApp] shape most of this file's tests use.
-/// [carbBudget] defaults to a fresh controller with no budget set.
 Future<void> _pump(
   WidgetTester tester,
   Widget child, {
   Locale locale = const Locale('en'),
   ThemeData? theme,
-  CarbBudgetController? carbBudget,
 }) {
   return tester.pumpWidget(
-    ChangeNotifierProvider<CarbBudgetController>.value(
-      value: carbBudget ?? CarbBudgetController(),
-      child: MaterialApp(
-        theme: theme,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        locale: locale,
-        home: Scaffold(body: child),
-      ),
+    MaterialApp(
+      theme: theme,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      locale: locale,
+      home: Scaffold(body: child),
     ),
   );
 }
@@ -422,98 +415,6 @@ void main() {
       },
     );
 
-    testWidgets('build hides the net-carb chip when netCarbsEstimate is null', (
-      tester,
-    ) async {
-      // Arrange
-      final row = DishRow(
-        dish: _dish(),
-        category: 'Mains',
-        analysis: const AnalysedDish(
-          dishId: 'dish_1',
-          name: 'Grilled Salmon',
-          verdict: DishVerdict.orderAsIs,
-          why: 'Plain grilled protein.',
-        ),
-      );
-
-      // Act
-      await _pump(
-        tester,
-        DishCard(row: row, localeTag: 'en', onShowScript: (_) {}),
-      );
-
-      // Assert: architecture.md §17.4 — no netCarbsEstimate, no chip.
-      expect(find.textContaining('net carbs'), findsNothing);
-    });
-
-    testWidgets(
-      'build shows the net-carb chip as an estimate, never a bare number, '
-      'when netCarbsEstimate is set',
-      (tester) async {
-        // Arrange
-        final row = DishRow(
-          dish: _dish(),
-          category: 'Mains',
-          analysis: const AnalysedDish(
-            dishId: 'dish_1',
-            name: 'Grilled Salmon',
-            verdict: DishVerdict.orderAsIs,
-            why: 'Plain grilled protein.',
-            netCarbsEstimate: 6.4,
-          ),
-        );
-
-        // Act
-        await _pump(
-          tester,
-          DishCard(row: row, localeTag: 'en', onShowScript: (_) {}),
-        );
-
-        // Assert: rounded, and framed as an estimate (issue #30 reversing
-        // architecture.md §17.4).
-        expect(find.text('~6g net carbs (estimate)'), findsOneWidget);
-        expect(
-          find.bySemanticsLabel('Estimated net carbs, not confirmed: 6 grams'),
-          findsOneWidget,
-        );
-      },
-    );
-
-    testWidgets(
-      'net-carb chip shows the "leaves N g" suffix when a budget is set '
-      '(issue #215)',
-      (tester) async {
-        // Arrange: a 5 g dish with a 20 g budget → leaves 15 g.
-        final budget = CarbBudgetController()..setBudget(20);
-        addTearDown(budget.dispose);
-        final row = DishRow(
-          dish: _dish(),
-          category: 'Mains',
-          analysis: const AnalysedDish(
-            dishId: 'dish_1',
-            name: 'Grilled Salmon',
-            verdict: DishVerdict.orderAsIs,
-            why: 'Plain grilled protein.',
-            netCarbsEstimate: 5,
-          ),
-        );
-
-        // Act
-        await _pump(
-          tester,
-          DishCard(row: row, localeTag: 'en', onShowScript: (_) {}),
-          carbBudget: budget,
-        );
-
-        // Assert: the chip text includes both the estimate and the suffix.
-        expect(
-          find.text('~5g net carbs (estimate) · leaves 15g'),
-          findsOneWidget,
-        );
-      },
-    );
-
     testWidgets('build paints a green row on VerdictColors.green.tint, per the '
         'artboard verdictStyles table', (tester) async {
       // Arrange
@@ -617,29 +518,25 @@ void main() {
             modification:
                 'Replace the mashed potatoes with a green salad.\n'
                 'Ask for the sauce on the side.',
-            netCarbsEstimate: 6.4,
           ),
         );
 
         // Act
         await tester.pumpWidget(
-          ChangeNotifierProvider<CarbBudgetController>.value(
-            value: CarbBudgetController(),
-            child: MaterialApp(
-              localizationsDelegates: AppLocalizations.localizationsDelegates,
-              supportedLocales: AppLocalizations.supportedLocales,
-              home: Scaffold(
-                body: Builder(
-                  builder: (context) => MediaQuery(
-                    data: MediaQuery.of(context)
-                        .copyWith(textScaler: const TextScaler.linear(2)),
-                    child: SingleChildScrollView(
-                      child: DishCard(
-                        row: row,
-                        localeTag: 'en',
-                        onShowScript: (_) {},
-                        onEditNote: (_) {},
-                      ),
+          MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(
+              body: Builder(
+                builder: (context) => MediaQuery(
+                  data: MediaQuery.of(context)
+                      .copyWith(textScaler: const TextScaler.linear(2)),
+                  child: SingleChildScrollView(
+                    child: DishCard(
+                      row: row,
+                      localeTag: 'en',
+                      onShowScript: (_) {},
+                      onEditNote: (_) {},
                     ),
                   ),
                 ),
@@ -1141,11 +1038,8 @@ void main() {
         expect(unsure, plain);
       });
 
-      testWidgets('a dish with no estimate shows no net-carb chip and '
-          'leaves no gap, with or without a price', (tester) async {
-        // Arrange: a budget is set, so a chip would carry its suffix.
-        final budget = CarbBudgetController()..setBudget(20);
-        addTearDown(budget.dispose);
+      testWidgets('a dish shows no net-carb chip and leaves no gap, with or '
+          'without a price', (tester) async {
         for (final showPrice in [true, false]) {
           await _pump(
             tester,
@@ -1155,7 +1049,6 @@ void main() {
               onShowScript: (_) {},
               showPrice: showPrice,
             ),
-            carbBudget: budget,
           );
 
           // Assert: no chip, and no empty row left where it would sit.
@@ -1299,7 +1192,7 @@ void main() {
         }
       });
 
-      testWidgets('an LLM or rules result is drawn as before, with no '
+      testWidgets('a rules result is drawn as before, with no '
           'reason line', (tester) async {
         // Arrange: the same dishes, from an engine that is not Keton.
         for (final verdict in [DishVerdict.nonKeto, DishVerdict.modifiable]) {

@@ -98,7 +98,7 @@ void main() {
         expect(find.text(_en.scanScreenPageCount(2, 6)), findsOneWidget);
 
         // Act: the connection is back; Retry once more.
-        server.enqueueRead(validScannedReply(2));
+        server.enqueueRead(2);
         await tapAndSettle(tester, _retry);
 
         // Assert: the menu opens with the transcribed dishes.

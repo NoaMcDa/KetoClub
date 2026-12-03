@@ -7,32 +7,18 @@ callers use the ``get_settings`` dependency or import ``settings`` directly.
 """
 
 import logging
+from collections.abc import Iterable
 from functools import lru_cache
 from typing import Annotated, Any, Final, Literal, cast, get_args
 
 from pydantic import AliasChoices, Field, SecretStr, field_validator, model_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import (
+    BaseSettings,
+    PydanticBaseSettingsSource,
+    SettingsConfigDict,
+)
 
 from app.keto.models import MenuSourceName
-
-RETIRED_SETTINGS: Final[frozenset[str]] = frozenset(
-    {
-        "GEMINI_API_KEY",
-        "GEMINI_MODEL",
-        "GEMINI_BASE_URL",
-        "GEMINI_MAX_OUTPUT_TOKENS",
-        "GEMINI_THINKING_BUDGET",
-        "GEMINI_LOG_UPSTREAM_ERRORS",
-        "CHAT_CACHE_TTL_SECONDS",
-        "CHAT_MAX_TEXT_BODY_BYTES",
-        "ANALYSIS_RATE_LIMIT_PER_MINUTE",
-        "ANALYSIS_RATE_LIMIT_PER_DAY",
-    }
-)
-"""Settings Gemini needed, removed with it (#557): the key, the model and
-its call, ``/v1/chat``'s completion cache and body cap, and the analysis
-bucket that rationed Gemini calls. One left in ``.env`` is dropped at
-startup with a warning that names it, never its value; nothing reads it."""
 
 RENAMED_SETTINGS: Final[dict[str, str]] = {
     "VISION_MAX_IMAGES": "SCAN_MAX_PAGES",
@@ -41,6 +27,27 @@ RENAMED_SETTINGS: Final[dict[str, str]] = {
 """Settings renamed when the scan limits were set for hosting (D35), old
 name to new. An old name is still read, as an alias, with a warning naming
 it at startup; the new name wins when both are set."""
+
+
+def _warn_renamed(names: Iterable[str]) -> None:
+    """One warning naming each old name in ``names`` and its new name."""
+    renamed = sorted(name for name in names if name in RENAMED_SETTINGS)
+    if renamed:
+        logging.getLogger("ketoclub.config").warning(
+            "settings renamed (D35), still read; use the new names: %s",
+            ", ".join(f"{old} -> {RENAMED_SETTINGS[old]}" for old in renamed),
+        )
+
+
+def _names_in(source: PydanticBaseSettingsSource) -> list[str]:
+    """The variable names an environment or ``.env`` source holds (loaded
+    when it is built), upper-cased where it ignores case (the environment
+    on Windows, whose names it lower-cases)."""
+    names: Iterable[str] = getattr(source, "env_vars", {})
+    if getattr(source, "case_sensitive", True):
+        return list(names)
+    return [name.upper() for name in names]
+
 
 _SOURCE_NAMES: frozenset[str] = frozenset(get_args(MenuSourceName))
 """Every ``MenuSourceName``: the names ``KETON_SOURCES`` may list."""
@@ -79,45 +86,65 @@ class Settings(BaseSettings):
         env_file=".env",
         env_file_encoding="utf-8",
         case_sensitive=True,
+        # A name no setting reads is ignored, with the warning below, rather
+        # than refused: a .env line an older release read must not stop the
+        # server, and refusing it would quote its value (perhaps a key).
+        extra="ignore",
     )
 
-    # --- No Gemini (#557) -----------------------------------------------------
+    # --- Names no setting reads ---------------------------------------------
     @model_validator(mode="before")
     @classmethod
-    def _drop_retired_settings(cls, data: Any) -> Any:
-        """Drops every ``RETIRED_SETTINGS`` name from the input, with one
-        warning naming them (#557).
+    def _warn_about_unread_settings(cls, data: Any) -> Any:
+        """Logs one warning naming every input no setting reads, never its
+        value: a setting an older release read, or a typo of a live one
+        (``KETON_SORCES``). Each is then ignored (``extra="ignore"``) and the
+        server starts without it.
 
-        Gemini's settings were removed, and pydantic would refuse one still
-        in ``.env`` as an extra input, quoting its value (a key) in the
-        error. Dropped here instead, nothing reads it and the server starts.
+        Only ``.env`` lines and explicit arguments can be unread: an
+        environment variable is looked up by setting name, so the process
+        environment never shows up here.
         """
         if not isinstance(data, dict):
             return data
-        retired = sorted(name for name in data if name in RETIRED_SETTINGS)
-        if not retired:
-            return data
-        logging.getLogger("ketoclub.config").warning(
-            "settings no longer read, Gemini was removed (#557); "
-            "delete them from .env: %s",
-            ", ".join(retired),
+        unread = sorted(
+            name
+            for name in data
+            if name not in cls.model_fields and name not in RENAMED_SETTINGS
         )
-        return {name: value for name, value in data.items() if name not in retired}
+        if unread:
+            logging.getLogger("ketoclub.config").warning(
+                "settings that nothing reads, ignored; delete them from .env: %s",
+                ", ".join(unread),
+            )
+        return data
 
     @model_validator(mode="before")
     @classmethod
     def _warn_renamed_settings(cls, data: Any) -> Any:
-        """Warns once for every ``RENAMED_SETTINGS`` old name given (D35).
-        The value is still read through the field's alias; this only says
-        which name to use instead."""
+        """Warns for every ``RENAMED_SETTINGS`` old name given as an
+        argument (D35); ``.env`` and the environment are checked in
+        ``settings_customise_sources``. The value is still read through
+        the field's alias; this only says which name to use instead."""
         if isinstance(data, dict):
-            renamed = sorted(name for name in data if name in RENAMED_SETTINGS)
-            if renamed:
-                logging.getLogger("ketoclub.config").warning(
-                    "settings renamed (D35), still read; use the new names: %s",
-                    ", ".join(f"{old} -> {RENAMED_SETTINGS[old]}" for old in renamed),
-                )
+            _warn_renamed(data)
         return data
+
+    @classmethod
+    def settings_customise_sources(
+        cls,
+        settings_cls: type[BaseSettings],
+        init_settings: PydanticBaseSettingsSource,
+        env_settings: PydanticBaseSettingsSource,
+        dotenv_settings: PydanticBaseSettingsSource,
+        file_secret_settings: PydanticBaseSettingsSource,
+    ) -> tuple[PydanticBaseSettingsSource, ...]:
+        """The default sources, unchanged, after warning for any old setting
+        name the environment or ``.env`` holds (D35): those sources hand
+        its value on under the new name, so the validator above never sees
+        the old one."""
+        _warn_renamed(_names_in(env_settings) + _names_in(dotenv_settings))
+        return init_settings, env_settings, dotenv_settings, file_secret_settings
 
     # --- Keton, the trained dish classifier (#522) ----------------------------
     # A local folder holding the Keton bundle: model.onnx (fp32),
@@ -164,12 +191,11 @@ class Settings(BaseSettings):
     MODEL_THREADS: int = 1
     # Which engine analyses a text menu (#527), and Keton's kill switch
     # (#536). "off": every text menu is answered by the rule engine stamped
-    # notConfigured, and no bundle is loaded at startup (#557). "keton": the
+    # notConfigured, and no bundle is loaded at startup. "keton": the
     # analysis cache, Keton, then the rule engine, for a source listed in
     # KETON_SOURCES. "keton" with no bundle loaded, or for a source not
-    # listed, answers with the rule engine stamped notConfigured. No value
-    # reaches Gemini, which was removed (#557). Any other value fails at
-    # startup.
+    # listed, answers with the rule engine stamped notConfigured. Any other
+    # value fails at startup.
     CLASSIFIER_ENGINE: Literal["off", "keton"] = "off"
     # The menu sources Keton answers when CLASSIFIER_ENGINE is keton (#536):
     # comma-separated MenuSourceName values ("wolt,tenbis"); spaces are
@@ -406,7 +432,7 @@ class Settings(BaseSettings):
     # Per-install-ID limit on Keton analyses (#527): spent only when an
     # inference is about to run, never on an analysis-cache hit and never for
     # a rules-only result. An empty bucket is the rule engine stamped
-    # rateLimited, never a 429 (#557). Measured (#552,
+    # rateLimited, never a 429. Measured (#552,
     # docs/KETON_BUDGET.md): 3 a minute is what one instance answers within
     # the deadline on the 1-vCPU estimate (6.28 60-dish menus a minute on
     # one logical processor here, halved; a fourth menu at once would start

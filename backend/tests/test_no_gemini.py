@@ -1,11 +1,12 @@
 """Gemini is gone from the backend, and stays gone (#557).
 
 The owner's words: "remove the dependency on Gemini completely". These pin
-it: no code names Google's generative-language host or its key header, no
-setting turns a language model on, ``/v1/chat`` no longer exists, and no
-analysis route sends a request to the old host under either engine. A
-retired setting left in ``.env`` is dropped with a warning that names it,
-never its value.
+it: no file of the server, its tools or ``.env.example`` names Gemini,
+Google's generative-language host or its key header, no setting turns a
+language model on, ``/v1/chat`` no longer exists, and no analysis route
+sends a request to the old host under either engine. A setting left in
+``.env`` that nothing reads is ignored with a warning that names it, never
+its value, and the server starts.
 """
 
 import importlib.util
@@ -17,7 +18,7 @@ import pytest
 import respx
 from fastapi.testclient import TestClient
 
-from app.config import RETIRED_SETTINGS, Settings
+from app.config import Settings
 from app.main import create_app
 from tests.analysis_support import (
     GOOGLE_HOST,
@@ -36,17 +37,22 @@ _SECRET = "AIza-a-key-nobody-should-ever-see"
 
 
 def _shipped_files() -> list[Path]:
-    """Every file of the server and its tools."""
+    """Every file of the server and its tools, and ``.env.example``."""
     return sorted(
-        path
-        for folder in ("app", "tools")
-        for path in (_BACKEND / folder).rglob("*")
-        if path.is_file() and "__pycache__" not in path.parts
+        [
+            *(
+                path
+                for folder in ("app", "tools")
+                for path in (_BACKEND / folder).rglob("*")
+                if path.is_file() and "__pycache__" not in path.parts
+            ),
+            _BACKEND / ".env.example",
+        ]
     )
 
 
 @pytest.mark.parametrize(
-    "needle", ["generativelanguage", "googleapis", "x-goog-api-key"]
+    "needle", ["gemini", "generativelanguage", "googleapis", "x-goog-api-key"]
 )
 def test_no_shipped_file_names_googles_model_host_or_key_header(
     needle: str,
@@ -68,6 +74,8 @@ def test_no_shipped_file_names_googles_model_host_or_key_header(
         "app.services.chat_cache",
         "app.services.single_flight",
         "app.routers.chat",
+        "app.keto.prompt",
+        "app.keto.parser",
         "tools.vision_smoke",
     ],
 )
@@ -78,14 +86,26 @@ def test_the_gemini_modules_are_deleted(module: str) -> None:
 # --- the settings --------------------------------------------------------------
 
 
+_OLD_SETTINGS = (
+    "GEMINI_API_KEY",
+    "GEMINI_MODEL",
+    "CHAT_CACHE_TTL_SECONDS",
+    "ANALYSIS_RATE_LIMIT_PER_DAY",
+)
+"""Settings an older release read and this one does not."""
+
+
 def test_no_setting_enables_a_language_model() -> None:
     fields = set(Settings.model_fields)
-    assert not fields & RETIRED_SETTINGS
-    assert not [name for name in fields if "GEMINI" in name or "LLM" in name]
-    assert not hasattr(Settings(), "llm_configured")
+    assert not fields & set(_OLD_SETTINGS)
+    assert not [
+        name
+        for name in fields
+        if any(word in name for word in ("GEMINI", "LLM", "CHAT"))
+    ]
 
 
-def test_a_retired_setting_is_dropped_with_a_warning_naming_only_the_key(
+def test_an_old_setting_is_ignored_with_a_warning_naming_only_the_key(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     with caplog.at_level(logging.WARNING, logger="ketoclub.config"):
@@ -104,7 +124,7 @@ def test_a_retired_setting_is_dropped_with_a_warning_naming_only_the_key(
     assert _SECRET not in repr(built)
 
 
-def test_a_retired_setting_in_dot_env_does_not_stop_the_server(
+def test_an_old_setting_in_dot_env_does_not_stop_the_server(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     env = tmp_path / ".env"
@@ -120,20 +140,35 @@ def test_a_retired_setting_in_dot_env_does_not_stop_the_server(
     assert "GEMINI_API_KEY" in caplog.text
     assert "GEMINI_MODEL" in caplog.text
     assert _SECRET not in caplog.text
+    assert "CHAT_CACHE_TTL_SECONDS" in caplog.text
     with TestClient(create_app(settings=built)) as test_client:
-        body = test_client.get("/v1/health").json()
-    assert body["llm_configured"] is False
+        response = test_client.get("/v1/health")
+    assert response.status_code == 200
+    assert response.json()["model_configured"] is False
 
 
-def test_an_unknown_setting_that_was_never_gemini_is_still_refused(
-    tmp_path: Path,
+def test_a_typo_of_a_live_setting_is_named_and_does_not_apply(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """The retired list drops only what Gemini needed, so a typo of a live
-    setting still fails at startup."""
+    """A misspelt name is ignored like an old one: the warning names it,
+    the server starts, and the setting it meant keeps its default."""
     env = tmp_path / ".env"
     env.write_text("KETON_SORCES=wolt\n", encoding="utf-8")
-    with pytest.raises(ValueError, match="KETON_SORCES"):
-        Settings(_env_file=env)  # type: ignore[call-arg]
+    with caplog.at_level(logging.WARNING, logger="ketoclub.config"):
+        built = Settings(_env_file=env)  # type: ignore[call-arg]
+
+    assert "KETON_SORCES" in caplog.text
+    assert "wolt" not in caplog.text
+    assert built.KETON_SOURCES == Settings.model_fields["KETON_SOURCES"].default
+
+
+def test_settings_with_nothing_unread_log_no_warning(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    with caplog.at_level(logging.WARNING, logger="ketoclub.config"):
+        Settings.model_validate({"DATABASE_URL": "sqlite:///:memory:"})
+
+    assert caplog.text == ""
 
 
 # --- the routes ------------------------------------------------------------------

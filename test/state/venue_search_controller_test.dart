@@ -51,7 +51,10 @@ CachedMenu _analysed(
   required int green,
   required int yellow,
   required int red,
-  AnalysisEngine engine = const LlmEngine(model: 'test-model'),
+  AnalysisEngine engine = const ModelEngine(
+    model: 'test-model',
+    version: '0.4',
+  ),
 }) {
   AnalysedDish dish(int i, DishVerdict verdict) => AnalysedDish(
     dishId: '$i',
@@ -949,7 +952,7 @@ void main() {
         expect(numbers?.green, 9);
         expect(numbers?.yellow, 5);
         expect(numbers?.score, 7.2);
-        expect(numbers?.engine, isA<LlmEngine>());
+        expect(numbers?.engine, isA<ModelEngine>());
         expect(controller.hasAnyNumbers, isTrue);
       });
 

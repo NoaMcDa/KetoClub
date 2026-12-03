@@ -62,7 +62,7 @@ MenuUpload _upload() => MenuUpload(
       ),
     ],
     unclassified: const <String>[],
-    engine: const LlmEngine(model: 'test-model'),
+    engine: const ModelEngine(model: 'test-model', version: '0.4'),
     analysedAt: DateTime.utc(2026, 10, 8),
     options: const AnalysisOptionsSnapshot(netCarbLimitGrams: 20),
   ),
@@ -278,7 +278,7 @@ void main() {
 
     test('an upload JSON cannot carry is rejected with no request, never '
         'thrown (issue #478)', () async {
-      // Arrange: an estimate built directly, past the parser's guard.
+      // Arrange: a confidence built directly, past the reader's guard.
       var transportCalls = 0;
       final client = _build(
         MockClient((_) async {
@@ -296,11 +296,11 @@ void main() {
               name: 'Steak',
               verdict: DishVerdict.nonKeto,
               why: 'Breaded.',
-              netCarbsEstimate: double.infinity,
+              confidence: double.infinity,
             ),
           ],
           unclassified: const <String>[],
-          engine: const LlmEngine(model: 'test-model'),
+          engine: const ModelEngine(model: 'test-model', version: '0.4'),
           analysedAt: DateTime.utc(2026, 10, 8),
         ),
       );

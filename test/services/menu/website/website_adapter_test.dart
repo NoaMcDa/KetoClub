@@ -428,7 +428,7 @@ void main() {
       final analysed = MenuAnalysed(
         dishes: const <AnalysedDish>[],
         unclassified: const <String>[],
-        engine: const LlmEngine(model: 'm'),
+        engine: const ModelEngine(model: 'm', version: '0.4'),
         analysedAt: _now,
       );
       expect(

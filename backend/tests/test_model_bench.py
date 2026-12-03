@@ -226,7 +226,7 @@ def test_round_seeds_are_new_in_every_round_and_size() -> None:
             {"analysis": {"engine": {"kind": "rules", "reason": "timeout"}}},
             "rules:timeout",
         ),
-        (200, {"analysis": {"engine": {"kind": "llm"}}}, "http 200"),
+        (200, {"analysis": {"engine": {"kind": "unknown"}}}, "http 200"),
         (429, {"reason": "rateLimited"}, "http 429"),
         (502, None, "http 502"),
     ],

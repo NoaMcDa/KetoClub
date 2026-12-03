@@ -21,7 +21,6 @@ from app.keto.models import (
     Dish,
     DishOption,
     HiddenCarb,
-    LlmEngine,
     Menu,
     MenuAnalysed,
     MenuCategory,
@@ -88,22 +87,22 @@ _SCANNED_MENU = (
     '"venueName":null}'
 )
 
-_LLM_ANALYSIS = (
+_MODEL_ANALYSIS = (
     '{"dishes":['
     '{"dishId":"d1","name":"Entrecôte 300g","verdict":"modifiable",'
     '"why":"The purée is starch.",'
     '"modification":"Replace the potato purée with a green salad.",'
-    '"netCarbsEstimate":4.5,"hiddenCarbs":['
+    '"hiddenCarbs":['
     '{"source":"house glaze","certainty":"likely",'
     '"waiterQuestion":"Is the glaze made with honey?"}]},'
     '{"dishId":"d2","name":"סלט ירוק","verdict":"orderAsIs",'
-    '"why":"ירקות בלבד.","modification":null,"netCarbsEstimate":3.0,'
+    '"why":"ירקות בלבד.","modification":null,'
     '"hiddenCarbs":[]},'
     '{"dishId":"d3","name":"Spaghetti","verdict":"nonKeto",'
-    '"why":"Pasta base.","modification":null,"netCarbsEstimate":null,'
+    '"why":"Pasta base.","modification":null,'
     '"hiddenCarbs":[]}],'
     '"unclassified":["Chef\'s special"],'
-    '"engine":{"kind":"llm","model":"gemini-3.5-flash"},'
+    '"engine":{"kind":"model","model":"keton","version":"0.4"},'
     '"analysedAt":"2026-09-25T10:16:02.456789Z",'
     '"options":{"netCarbLimitGrams":6,"dietaryConstraints":["Dairy-free keto"]},'
     '"schemaVersion":1}'
@@ -112,7 +111,7 @@ _LLM_ANALYSIS = (
 _RULES_ANALYSIS = (
     '{"dishes":[{"dishId":"d1","name":"Entrecôte 300g","verdict":"orderAsIs",'
     '"why":"Protein, no carb trigger.","modification":null,'
-    '"netCarbsEstimate":null,"hiddenCarbs":[]}],'
+    '"hiddenCarbs":[]}],'
     '"unclassified":[],"engine":{"kind":"rules","reason":"consentWithheld"},'
     '"analysedAt":"2026-09-25T10:16:02.000Z","options":null,"schemaVersion":0}'
 )
@@ -141,12 +140,12 @@ _MINIMAL_VENUE = (
     [
         (Menu, _WOLT_MENU),
         (Menu, _SCANNED_MENU),
-        (MenuAnalysed, _LLM_ANALYSIS),
+        (MenuAnalysed, _MODEL_ANALYSIS),
         (MenuAnalysed, _RULES_ANALYSIS),
         (Venue, _FULL_VENUE),
         (Venue, _MINIMAL_VENUE),
     ],
-    ids=["wolt-menu", "scanned-menu", "llm", "rules", "venue", "minimal-venue"],
+    ids=["wolt-menu", "scanned-menu", "model", "rules", "venue", "minimal-venue"],
 )
 def test_dart_samples_round_trip_byte_for_byte(
     model: type[BaseModel], text: str
@@ -160,9 +159,8 @@ def test_models_read_the_samples_into_python_names() -> None:
     assert [dish.page for dish in menu.all_dishes()] == [1, 2]
     assert menu.venue_name is None
 
-    analysis = MenuAnalysed.model_validate(json.loads(_LLM_ANALYSIS))
-    assert isinstance(analysis.engine, LlmEngine)
-    assert analysis.engine.model == "gemini-3.5-flash"
+    analysis = MenuAnalysed.model_validate(json.loads(_MODEL_ANALYSIS))
+    assert analysis.engine == ModelEngine(model="keton", version="0.4")
     assert analysis.dishes[0].hidden_carbs[0].certainty == "likely"
     assert analysis.options == AnalysisOptionsSnapshot(
         net_carb_limit_grams=6, dietary_constraints=["Dairy-free keto"]
@@ -219,7 +217,7 @@ def test_models_built_by_python_name_write_the_dart_shape() -> None:
     assert _dart_encode(to_json(analysis)) == (
         '{"dishes":[{"dishId":"d1","name":"Steak","verdict":"modifiable",'
         '"why":"Fries.","modification":"No fries, salad instead.",'
-        '"netCarbsEstimate":null,"hiddenCarbs":[{"source":"marinade",'
+        '"hiddenCarbs":[{"source":"marinade",'
         '"certainty":"suspected","waiterQuestion":"?"}]}],"unclassified":[],'
         '"engine":{"kind":"rules","reason":"offline"},'
         '"analysedAt":"2026-10-08T12:00:01.000Z","options":'
@@ -268,7 +266,6 @@ def _analysed(**overrides: Any) -> dict[str, Any]:
         "verdict": "orderAsIs",
         "why": "Protein.",
         "modification": None,
-        "netCarbsEstimate": None,
         "hiddenCarbs": [],
     }
     raw.update(overrides)
@@ -279,7 +276,7 @@ def _analysis(**overrides: Any) -> dict[str, Any]:
     raw: dict[str, Any] = {
         "dishes": [],
         "unclassified": [],
-        "engine": {"kind": "llm", "model": "m"},
+        "engine": {"kind": "model", "model": "keton", "version": "0.4"},
         "analysedAt": "2026-10-08T12:00:00.000Z",
         "options": None,
         "schemaVersion": 1,
@@ -438,9 +435,10 @@ def test_absent_dietary_constraints_and_cuisine_tags_read_as_empty() -> None:
         (AnalysedDish, _analysed(verdict="modifiable")),
         (AnalysedDish, _analysed(verdict="modifiable", modification="")),
         (AnalysedDish, _analysed(modification="Swap the side.")),
-        (AnalysedDish, _analysed(netCarbsEstimate="4")),
+        (AnalysedDish, _analysed(netCarbsEstimate=4.0)),
+        (AnalysedDish, _analysed(netCarbsEstimate=None)),
         (MenuAnalysed, _analysis(engine={"kind": "gpt", "model": "m"})),
-        (MenuAnalysed, _analysis(engine={"kind": "llm", "model": ""})),
+        (MenuAnalysed, _analysis(engine={"kind": "llm", "model": "m"})),
         (MenuAnalysed, _analysis(engine={"kind": "rules", "reason": "unknown"})),
         (MenuAnalysed, _analysis(analysedAt="not a date")),
         (MenuAnalysed, _analysis(options={"netCarbLimitGrams": 6.0})),
@@ -519,7 +517,7 @@ _VENUE_KEYS = {
     "estimateMinutes",
     "city",
 }
-_NAMED_GOLDEN_FILES = ("fingerprint.json", "heuristic.json", "parser.json")
+_NAMED_GOLDEN_FILES = ("fingerprint.json", "heuristic.json")
 """The files #321 names; any other golden file is replayed too when present."""
 
 
@@ -660,9 +658,9 @@ def test_classify_bodies_carry_the_dart_shapes() -> None:
     )
     assert request.menu.venue_name == "HaMosad"
     response = ClassifyResponse(
-        analysis=MenuAnalysed.model_validate(json.loads(_LLM_ANALYSIS))
+        analysis=MenuAnalysed.model_validate(json.loads(_MODEL_ANALYSIS))
     )
-    assert _dart_encode(to_json(response)) == '{"analysis":' + _LLM_ANALYSIS + "}"
+    assert _dart_encode(to_json(response)) == '{"analysis":' + _MODEL_ANALYSIS + "}"
 
 
 def test_venue_menu_response_shape() -> None:
@@ -774,7 +772,7 @@ def test_hidden_carb_blank_check_follows_dart_trim() -> None:
 _KETON_DISH = (
     '{"dishId":"d7","name":"Grilled salmon","verdict":"modifiable",'
     '"why":"Comes with rice","modification":"Swap the rice for salad",'
-    '"netCarbsEstimate":null,"hiddenCarbs":[],"ruleCode":"carb_side",'
+    '"hiddenCarbs":[],"ruleCode":"carb_side",'
     '"facts":["fish","rice"],"flags":["side_swap"],"confidence":0.87,'
     '"unsure":true}'
 )
@@ -783,7 +781,7 @@ Python must write exactly these bytes for this dish."""
 
 _PLAIN_DISH = (
     '{"dishId":"d1","name":"Steak","verdict":"orderAsIs",'
-    '"why":"Plain protein","modification":null,"netCarbsEstimate":null,'
+    '"why":"Plain protein","modification":null,'
     '"hiddenCarbs":[]}'
 )
 

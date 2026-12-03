@@ -74,6 +74,8 @@ def test_an_old_name_is_still_read_with_a_warning(
 
     assert getattr(settings, new) == 5
     assert f"{old} -> {new}" in caplog.text
+    # It is read, so it is not among the settings nothing reads (D34).
+    assert len(caplog.records) == 1
 
 
 def test_the_new_name_wins_over_the_old() -> None:
@@ -86,9 +88,29 @@ def test_the_new_name_wins_over_the_old() -> None:
     assert settings.SCAN_MAX_PAGES == 4
 
 
-def test_an_old_name_in_the_environment_is_read(
-    monkeypatch: pytest.MonkeyPatch,
+def test_an_old_name_in_dot_env_is_read_with_a_warning(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    env = tmp_path / ".env"
+    env.write_text(
+        "VISION_MAX_IMAGES=4\nDATABASE_URL=sqlite:///:memory:\n", encoding="utf-8"
+    )
+    with caplog.at_level(logging.WARNING, logger="ketoclub.config"):
+        settings = Settings(_env_file=env)  # type: ignore[call-arg]
+
+    assert settings.SCAN_MAX_PAGES == 4
+    assert "VISION_MAX_IMAGES -> SCAN_MAX_PAGES" in caplog.text
+    assert "nothing reads" not in caplog.text
+
+
+def test_an_old_name_in_the_environment_is_read_with_a_warning(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
     monkeypatch.setenv("VISION_MAX_IMAGE_BYTES", "1234")
 
-    assert _defaults().SCAN_MAX_PAGE_BYTES == 1234
+    with caplog.at_level(logging.WARNING, logger="ketoclub.config"):
+        settings = _defaults()
+
+    assert settings.SCAN_MAX_PAGE_BYTES == 1234
+    assert "VISION_MAX_IMAGE_BYTES -> SCAN_MAX_PAGE_BYTES" in caplog.text
+    assert "nothing reads" not in caplog.text

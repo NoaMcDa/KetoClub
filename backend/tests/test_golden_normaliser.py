@@ -1,8 +1,7 @@
 """``app.keto.normaliser`` replays the golden ``normaliser.json`` (#322, D25).
 
 Every entry records what the Dart ``TextNormaliser`` made of one input:
-``normalise``, ``containsHebrew``, ``words`` (min length 1 and 3, counted
-in UTF-16 code units) and ``isRemovalOptionValue``. The entries have no
+``normalise``, ``containsHebrew`` and ``isRemovalOptionValue``. The entries have no
 ``name``, so the test id is the entry's index and its input, escaped.
 """
 
@@ -29,9 +28,7 @@ from app.keto.normaliser import (
     dish_search_text,
     is_removal_option_value,
     normalise,
-    words,
 )
-from app.keto.vocabulary import vocabulary
 
 _GOLDEN = Path(__file__).parent / "fixtures" / "golden" / "normaliser.json"
 _ENTRIES: list[dict[str, Any]] = json.loads(_GOLDEN.read_text(encoding="utf-8"))
@@ -52,15 +49,10 @@ def test_every_golden_input_normalises_as_dart_does(entry: dict[str, Any]) -> No
         "in",
         "normalised",
         "containsHebrew",
-        "words",
-        "wordsMin3",
         "isRemovalOptionValue",
     }
     assert normalise(text) == entry["normalised"]
     assert contains_hebrew(text) is entry["containsHebrew"]
-    assert words(text) == entry["words"]
-    min_length = vocabulary().caps.min_overlap_word_length
-    assert words(text, min_length=min_length) == entry["wordsMin3"]
     assert is_removal_option_value(text) is entry["isRemovalOptionValue"]
 
 

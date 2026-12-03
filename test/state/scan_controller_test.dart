@@ -662,7 +662,7 @@ void main() {
           analysis: MenuAnalysed(
             dishes: const <AnalysedDish>[],
             unclassified: const <String>[],
-            engine: const LlmEngine(model: 'fake/vision'),
+            engine: const ModelEngine(model: 'keton', version: '0.4'),
             analysedAt: _epoch,
             options: const ClassificationOptions().snapshot,
           ),

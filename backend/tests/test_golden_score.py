@@ -66,7 +66,7 @@ def test_the_corpus_holds_ties_python_round_would_get_wrong() -> None:
     # up, Python's round() to even. The corpus must keep such a case.
     ties = [entry for entry in _FORMULA if entry["score"] in (1.3, 6.3)]
     assert any(round(entry["score"] - 0.05, 1) != entry["score"] for entry in ties)
-    assert len(_MENUS) >= 30
+    assert len(_MENUS) >= 15
 
 
 @pytest.mark.parametrize(

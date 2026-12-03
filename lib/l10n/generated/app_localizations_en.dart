@@ -73,9 +73,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get menuProgressAnalysing => 'Analysing the menu…';
 
   @override
-  String get menuProgressAskingAi => 'Asking the AI…';
-
-  @override
   String get menuProgressApplyingRules => 'Applying the rules…';
 
   @override
@@ -105,13 +102,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get unclassifiedBadge => 'Not classified';
 
   @override
-  String get engineChipAi => 'AI';
-
-  @override
   String get engineChipRules => 'Rules';
 
   @override
-  String get rulesNotVerifiedHint => 'Rule-based result, not AI-verified.';
+  String get rulesNotVerifiedHint => 'Rule-based result, not checked by Keton.';
 
   @override
   String cachedFrom(String date) {
@@ -357,35 +351,35 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get analysisNotConfigured =>
-      'AI analysis is not available on this build or server. Showing rule-based results.';
+      'Keton is not available on this build or server. Showing rule-based results.';
 
   @override
   String get analysisOffline => 'Offline. Showing rule-based results.';
 
   @override
   String get analysisTimeout =>
-      'The AI model was too slow. Showing rule-based results.';
+      'KetoClub\'s server took too long to answer. Showing rule-based results.';
 
   @override
   String get analysisRateLimited =>
-      'The daily AI limit is used up. Showing rule-based results.';
+      'This device has reached KetoClub\'s analysis limit for now. Showing rule-based results.';
 
   @override
   String analysisBadResponse(String detail) {
-    return 'AI analysis failed ($detail). Showing rule-based results.';
+    return 'KetoClub\'s analysis failed ($detail). Showing rule-based results.';
   }
 
   @override
   String get analysisBadResponseNoDetail =>
-      'The AI model gave an unusable answer. Showing rule-based results.';
+      'KetoClub\'s server gave an unusable answer. Showing rule-based results.';
 
   @override
   String get analysisUnavailable =>
-      'The AI service is busy right now. Showing rule-based results. Try again in a minute.';
+      'KetoClub\'s server is busy right now. Showing rule-based results. Try again in a minute.';
 
   @override
   String get analysisNoDishesFound =>
-      'The AI could not identify any dishes on this menu.';
+      'KetoClub could not identify any dishes on this menu.';
 
   @override
   String get analysisBackendUnreachable =>
@@ -415,53 +409,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'Ask your waiter about a keto-friendly substitution.';
 
   @override
-  String netCarbsChipLabel(String grams) {
-    return '~${grams}g net carbs (estimate)';
-  }
-
-  @override
-  String netCarbsChipSemanticLabel(String grams) {
-    return 'Estimated net carbs, not confirmed: $grams grams';
-  }
-
-  @override
-  String engineChipAiSemanticLabel(String model) {
-    return 'AI engine, model $model';
-  }
-
-  @override
-  String engineChipRulesSemanticLabel(String reason) {
-    return 'Rules engine, not AI-verified: $reason';
-  }
-
-  @override
   String engineChipModelSemanticLabel(String name, String version) {
     return '$name classifier, version $version';
   }
-
-  @override
-  String get engineChipReasonNotConfigured => 'not configured';
-
-  @override
-  String get engineChipReasonOffline => 'offline';
-
-  @override
-  String get engineChipReasonTimeout => 'timeout';
-
-  @override
-  String get engineChipReasonRateLimited => 'rate limited';
-
-  @override
-  String get engineChipReasonBadResponse => 'AI error';
-
-  @override
-  String get engineChipReasonNoDishesFound => 'no dishes found';
-
-  @override
-  String get engineChipReasonBackendUnreachable => 'server unreachable';
-
-  @override
-  String get engineChipReasonConsentWithheld => 'AI not allowed';
 
   @override
   String get navExplore => 'Explore';
@@ -785,7 +735,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get discoveryEstimateHint =>
-      'The first restaurants are scored automatically with on-device rules, for food only. Open a restaurant for the full AI analysis.';
+      'The first restaurants are scored automatically with on-device rules, for food only. Open a restaurant for its full analysis by Keton.';
 
   @override
   String discoveryEstimating(int done, int total) {
@@ -964,7 +914,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get legendEngines =>
-      'Rules: KetoClub\'s own keyword checks on the dish text, with no carb estimate. AI: an earlier analysis by a language model, which read the whole menu and estimated net carbs.';
+      'Rules: KetoClub\'s own keyword checks on the dish text, with no carb estimate.';
 
   @override
   String get legendKetonOrderAsIs =>
@@ -988,10 +938,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'The score and the counters cover food only. Drinks, sauces and extras are still judged and listed, but are not counted.';
 
   @override
-  String get legendBudget =>
-      'Carb budget: when the analysis includes net-carb estimates, a Filters field lets you set a budget for the meal. Otherwise it is not offered.';
-
-  @override
   String get waiterCardCopyButton => 'Copy text';
 
   @override
@@ -999,11 +945,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get waiterCardDone => 'Done';
-
-  @override
-  String waiterCardAfterText(String grams) {
-    return 'With these changes, about ${grams}g net carbs (estimate) — safe to order.';
-  }
 
   @override
   String get dishCardAddNote => 'Add a note';
@@ -1155,7 +1096,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get scannedPageUnknownExplain =>
-      'The AI did not say which page these dishes are on.';
+      'KetoClub\'s reader could not tell which page these dishes are on.';
 
   @override
   String scannedPageDishCount(int count) {
@@ -1274,19 +1215,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get scanScreenFailureTimeout =>
-      'The AI model was too slow. Your pages are kept; try again.';
+      'KetoClub\'s server took too long to read your pages. Your pages are kept; try again.';
 
   @override
   String get scanScreenFailureRateLimited =>
-      'The daily AI limit is used up. Your pages are kept; try again later.';
+      'This device has reached KetoClub\'s scanning limit for now. Your pages are kept; try again later.';
 
   @override
   String get scanScreenFailureBadResponse =>
-      'The AI model gave an unusable answer. Your pages are kept; try again.';
+      'KetoClub\'s server gave an unusable answer. Your pages are kept; try again.';
 
   @override
   String get scanScreenFailureUnavailable =>
-      'The AI service is busy right now. Your pages are kept; try again in a minute.';
+      'KetoClub\'s server is busy right now. Your pages are kept; try again in a minute.';
 
   @override
   String get scanScreenFailureNoDishesFound =>
@@ -1380,36 +1321,37 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String websitePdfUnread(String site) {
-    return 'The menu on $site is a PDF, which only AI analysis can read, and it could not be read now. Check AI analysis in Settings, then try again.';
+    return 'The menu on $site is a PDF, which only KetoClub\'s server can read, and it could not be read now. Try again later.';
   }
 
   @override
   String websitePdfUnreadBecause(String site, String why) {
-    return 'The menu on $site is a PDF, which only AI analysis can read. $why';
+    return 'The menu on $site is a PDF, which only KetoClub\'s server can read. $why';
   }
 
   @override
   String get websitePdfWhyNotConfigured =>
-      'AI analysis is not available on this build or server.';
+      'Reading PDFs is not available on this build or server.';
 
   @override
   String get websitePdfWhyOffline =>
       'You look offline. Reconnect, then try again.';
 
   @override
-  String get websitePdfWhyTimeout => 'The AI model was too slow. Try again.';
+  String get websitePdfWhyTimeout =>
+      'KetoClub\'s server took too long to read it. Try again.';
 
   @override
   String get websitePdfWhyRateLimited =>
-      'The daily AI limit is used up. Try again later.';
+      'This device has reached KetoClub\'s limit for now. Try again later.';
 
   @override
   String get websitePdfWhyBadResponse =>
-      'The AI model gave an unusable answer. Try again.';
+      'KetoClub\'s server gave an unusable answer. Try again.';
 
   @override
   String get websitePdfWhyUnavailable =>
-      'The AI service is busy right now. Try again in a minute.';
+      'KetoClub\'s server is busy right now. Try again in a minute.';
 
   @override
   String get websitePdfWhyNoDishesFound => 'No dishes could be read from it.';
@@ -1466,20 +1408,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get scanQrPhotographInstead =>
       'This QR code does not lead to a menu KetoClub can read. Photograph the menu instead.';
-
-  @override
-  String get carbBudgetFieldLabel => 'Budget for tonight (g)';
-
-  @override
-  String get carbBudgetFieldHint => 'e.g. 20';
-
-  @override
-  String get carbBudgetFieldClear => 'Clear budget';
-
-  @override
-  String netCarbsChipLeavesSuffix(int grams) {
-    return ' · leaves ${grams}g';
-  }
 
   @override
   String get hiddenCarbsSectionLabel => 'Possible hidden carbs';
