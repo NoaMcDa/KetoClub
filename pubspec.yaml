@@ -57,7 +57,7 @@ dependencies:
   provider: ^6.0.0
   # Raises screen brightness while the Waiter Card is open so a waiter can read
   # it across a table; restored on close, and a no-op on web.
-  screen_brightness: ^2.1.11
+  screen_brightness: ^2.1.12
   # Shares the classified menu's text summary through the platform's own
   # share sheet (issue #54).
   share_plus: ^13.3.0
