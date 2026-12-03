@@ -3754,20 +3754,57 @@ const int pastedHeaderMaxWords = 4;
 // Scanned menus (architecture.md D15; issues #82, #89)
 // ---------------------------------------------------------------------------
 
-/// The most pages one scan may hold, all sent in one vision request (D6).
+/// The most pages one scan may hold, all sent in one request to the
+/// server's scan route (D6).
 ///
 /// The image picker's own `limit` is unreliable on Android, so the Scan
 /// controller enforces this in Dart (issue #82). KetoClub's backend
-/// enforces the same bound as `VISION_MAX_IMAGES` (issue #170); keep the
-/// two equal, or a scan the app accepts is refused by the server.
+/// enforces the same bound as `SCAN_MAX_PAGES` (once `VISION_MAX_IMAGES`);
+/// `backend/tests/test_scan_limits.py` pins the two equal, or a scan the
+/// app accepts would be refused by the server.
 const int maxScanPages = 6;
 
-/// The most bytes one scanned page may hold: 3 MiB.
+/// The most bytes one scanned page may hold when it is sent: 3 MiB
+/// (architecture.md D35).
 ///
-/// Enforced by the Scan controller (issue #82), and by KetoClub's backend
-/// as `VISION_MAX_IMAGE_BYTES`, measured on the decoded bytes (issue
-/// #170); keep the two equal.
+/// Chosen for hosting: six pages of 3 MiB, base64-encoded in one JSON
+/// body, are 24 MiB, under the 32 MiB a Cloud Run request may carry; 4 MiB
+/// would not be. A page is never refused for passing it: a photograph is
+/// already about 300 KB once picked, and a PDF over it is shrunk on the
+/// device (`ScanBudget`, `RewritingPdfShrinker`) before it is added. The
+/// backend enforces the same bound as `SCAN_MAX_PAGE_BYTES` (once
+/// `VISION_MAX_IMAGE_BYTES`), on the decoded bytes, answering 413 past it;
+/// `backend/tests/test_scan_limits.py` pins the two equal.
 const int maxScanPageBytes = 3 * 1024 * 1024;
+
+/// The most pages of one PDF the server's reader reads (its
+/// `MAX_PDF_PAGES`, D33): a shrunk PDF leaves the rest out.
+const int scanPdfMaxPages = 30;
+
+/// The most pages with no text layer the server's reader reads in one
+/// request, with Tesseract (its `MAX_OCR_PAGES`, D33): a shrunk PDF sends
+/// further such pages without their pictures.
+const int scanMaxPicturePages = 6;
+
+/// The letters a PDF page's text layer needs for the server's reader to
+/// read the page from it rather than from its pixels (its
+/// `MIN_TEXT_LETTERS`, D33). The shrinker counts glyphs against it.
+const int scanTextPageMinLetters = 20;
+
+/// The (long edge in pixels, JPEG quality) steps the PDF shrinker re-encodes
+/// a picture page's pictures with, in order, until the PDF fits
+/// [maxScanPageBytes] (D35). The first is about the 300 dpi the reader
+/// renders an A5 page at; the last is still above the 1280 px a picked
+/// photograph is sent at, which costs the reader nothing (D33).
+const List<(int, int)> pdfPictureLadder = <(int, int)>[
+  (2000, 75),
+  (1600, 70),
+  (1400, 60),
+];
+
+/// Pictures in a PDF smaller than this (48 KiB) are never re-encoded:
+/// they cannot be what makes the file too large.
+const int pdfPictureMinRecodeBytes = 48 * 1024;
 
 /// The id of the one category a scanned menu's transcription holds
 /// (`MenuResponseParser.parseScanned`; issue #89). The reply schema asks
@@ -3804,9 +3841,16 @@ const String scannedMenuCurrency = 'ILS';
 // ---------------------------------------------------------------------------
 
 /// The largest HTML page a website fetch reads: 2 MiB. A PDF is capped at
-/// [maxScanPageBytes] instead, since it goes on to the vision path as one
-/// page. The backend's `WEBSITE_MAX_HTML_BYTES` is the same number.
+/// [websiteMaxPdfBytes] instead. The backend's `WEBSITE_MAX_HTML_BYTES` is
+/// the same number.
 const int websiteMaxHtmlBytes = 2 * 1024 * 1024;
+
+/// The largest PDF menu a website fetch downloads: 32 MiB (architecture.md
+/// D35). Nothing is uploaded at this size: the server reads a website's
+/// PDF itself, within its reader's page caps, and a phone that reads one
+/// shrinks it to [maxScanPageBytes] before it is sent to be read. The
+/// backend's `WEBSITE_MAX_PDF_BYTES` is the same number.
+const int websiteMaxPdfBytes = 32 * 1024 * 1024;
 
 /// The most of a site's `robots.txt` a phone reads: 512 KiB, the backend's
 /// `WEBSITE_MAX_ROBOTS_BYTES`. A longer file is not refused: its first

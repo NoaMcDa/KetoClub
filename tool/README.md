@@ -56,6 +56,22 @@ It cannot be run with `dart run`: everything it times imports
 
 A row ending in `OVER` has a median above its budget.
 
+## `pdf_shrink.dart` — shrink PDF menus the way the Scan tab does (D35)
+
+Runs `RewritingPdfShrinker` with the picture codec on the files given and
+prints each one's size before and after, the time taken and what the shrink
+left out, writing `<name>.shrunk.pdf` under `--out`:
+
+```bash
+dart run tool/pdf_shrink.dart --out /tmp/shrunk menu.pdf other.pdf
+dart compile exe tool/pdf_shrink.dart -o pdf_shrink   # AOT, closer to a phone
+```
+
+`--target BYTES` changes the target (default `maxScanPageBytes`) and
+`--no-pictures` skips re-encoding pictures. Nothing leaves the machine. Check
+a change's output with the server's reader (`backend/app/reading`) before
+trusting it: the point of the shrinker is that the reader reads the same.
+
 ## `visual_audit/` — render the web build and the artboards
 
 `stub_upstream.py` stands in for Wolt and 10bis with `test/fixtures/`,
