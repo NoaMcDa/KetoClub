@@ -10,6 +10,7 @@ import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/classifier/menu_classifier.dart';
 import 'package:ketoclub/services/classifier/scanned_menu_classifier.dart';
 import 'package:ketoclub/services/platform/image_downscaler.dart';
+import 'package:ketoclub/services/platform/pdf/pdf_shrinker.dart';
 import 'package:ketoclub/services/platform/qr_scanner.dart';
 import 'package:ketoclub/services/platform/scan_budget.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
@@ -713,11 +714,12 @@ void main() {
     });
   });
 
-  group('ScanController scan budget (issue #298)', () {
+  group('ScanController page limit and PDF shrink (D35)', () {
     late FakeMenuRepository repository;
     late FakeScannedMenuClassifier classifier;
     late ScannedPagesRegistry registry;
     late _TargetDownscaler downscaler;
+    late _GatedPdfShrinker shrinker;
     late ScanController controller;
 
     ScannedPage sized(int bytes, {int seed = 0, String? mime}) => ScannedPage(
@@ -732,137 +734,211 @@ void main() {
       classifier = FakeScannedMenuClassifier();
       registry = ScannedPagesRegistry();
       downscaler = _TargetDownscaler();
+      shrinker = _GatedPdfShrinker();
       controller = ScanController(
         classifier: classifier,
         repository: repository,
         clock: FakeClock(_epoch),
         settingsStore: FakeSettingsStore(),
         pagesRegistry: registry,
-        scanBudget: ScanBudget(downscaler: downscaler),
+        scanBudget: ScanBudget(
+          downscaler: downscaler,
+          pdfShrinker: shrinker,
+          pageBytes: 4096,
+        ),
       );
     });
 
     tearDown(() => controller.dispose());
 
-    test('the fitted scan reaches the classifier and the registry, the '
-        'originals stay in pages', () async {
-      // Arrange: two 800 KiB pages are 1.6 MiB together.
-      final originals = [sized(800 * 1024), sized(800 * 1024, seed: 1)];
-      controller.addPages(originals);
+    test('pages under the limit are sent as they were added', () async {
+      // Arrange: six pages, each under the limit, together far over it.
+      final originals = [for (var i = 0; i < 6; i++) sized(4000, seed: i)];
+      expect(await controller.addPickedPages(originals), isNull);
 
       // Act
       final ref = await controller.analysePages();
 
-      // Assert
+      // Assert: nothing was shrunk for the sake of a total.
       expect(ref, isNotNull);
-      final sent = classifier.calls.single.$1;
-      expect(sent.totalBytes, lessThanOrEqualTo(scanInlineByteBudget));
-      expect(sent.pages, hasLength(2));
-      expect(sent.pages.first, isNot(originals.first));
-      expect(registry.get(ref!), sent);
-      expect(controller.pages, originals);
-      expect(controller.pagesTooLarge, isFalse);
-    });
-
-    test('one small page is sent as it is', () async {
-      // Arrange
-      final page = sized(10 * 1024);
-      controller.addPages([page]);
-
-      // Act
-      final ref = await controller.analysePages();
-
-      // Assert: nothing was shrunk.
       expect(downscaler.calls, 0);
       final sent = classifier.calls.single.$1;
-      expect(identical(sent.pages.single, page), isTrue);
+      expect(sent.pages, originals);
       expect(identical(registry.get(ref!), sent), isTrue);
     });
 
-    test(
-      'a scan that cannot fit sets pagesTooLarge and sends nothing',
-      () async {
-        // Arrange: a budget over a downscaler that cannot shrink anything.
-        final stuck = ScanController(
-          classifier: classifier,
-          repository: repository,
-          clock: FakeClock(_epoch),
-          settingsStore: FakeSettingsStore(),
-          scanBudget: ScanBudget(downscaler: _StuckDownscaler()),
-        )..addPages([sized(1024 * 1024)]);
-        addTearDown(stuck.dispose);
-        var notified = 0;
-        stuck.addListener(() => notified++);
-
-        // Act
-        final ref = await stuck.analysePages();
-
-        // Assert
-        expect(ref, isNull);
-        expect(stuck.pagesTooLarge, isTrue);
-        expect(stuck.lastFailure, isNull);
-        expect(stuck.analysing, isFalse);
-        expect(classifier.calls, isEmpty);
-        expect(repository.storedMenus, isEmpty);
-        expect(stuck.pages, hasLength(1));
-        expect(notified, greaterThanOrEqualTo(2));
-        stuck.removePageAt(0);
-        expect(stuck.pagesTooLarge, isFalse);
-      },
-    );
-
-    test('the default budget refuses a scan over budget', () async {
-      // Arrange: the controller built with no scanBudget.
-      final plain = ScanController(
-        classifier: classifier,
-        repository: repository,
-        clock: FakeClock(_epoch),
-        settingsStore: FakeSettingsStore(),
-      )..addPages([sized(1024 * 1024)]);
-      addTearDown(plain.dispose);
+    test('a picked PDF over the limit is shrunk before it is added, and '
+        'the screen is told while it is', () async {
+      // Arrange
+      final pdf = sized(9000, mime: ScannedPage.pdf);
+      final seen = <bool>[];
+      controller.addListener(() => seen.add(controller.shrinkingPdf));
 
       // Act
-      await plain.analysePages();
+      final pending = controller.addPickedPages([pdf]);
+      await pumpEventQueue();
+      final during = (controller.shrinkingPdf, controller.canAnalysePages);
+      shrinker.release();
+      final rejection = await pending;
 
       // Assert
-      expect(plain.pagesTooLarge, isTrue);
-      expect(classifier.calls, isEmpty);
+      expect(during, (true, false));
+      expect(rejection, isNull);
+      expect(controller.shrinkingPdf, isFalse);
+      expect(seen, containsAllInOrder(<bool>[true, false]));
+      expect(controller.pages.single.isPdf, isTrue);
+      expect(controller.pages.single.bytes.length, 2048);
+      expect(controller.shrinkLosses, isEmpty);
+      expect(shrinker.calls.single, 4096);
     });
 
-    test('adding or moving pages clears pagesTooLarge', () async {
+    test('a shrink that left pages out is kept per page until that page '
+        'is removed', () async {
+      // Arrange
+      const report = PdfShrinkReport(
+        pageCount: 40,
+        pagesSent: 30,
+        pagesOverPageCap: 10,
+      );
+      shrinker
+        ..report = report
+        ..release();
+
+      // Act
+      await controller.addPickedPages([
+        sized(100, seed: 1),
+        sized(9000, mime: ScannedPage.pdf),
+      ]);
+
+      // Assert
+      expect(controller.shrinkLosses, [report]);
+      controller.movePage(1, 0);
+      expect(controller.shrinkLosses, [report]);
+      controller.removePageAt(0);
+      expect(controller.shrinkLosses, isEmpty);
+    });
+
+    test('a PDF that cannot be shrunk is refused, keeping the pages before '
+        'it', () async {
+      // Arrange
+      shrinker
+        ..result = const PdfNotShrunk(readable: true)
+        ..release();
+      final first = sized(100);
+
+      // Act
+      final rejection = await controller.addPickedPages([
+        first,
+        sized(9000, mime: ScannedPage.pdf),
+        sized(100, seed: 2),
+      ]);
+
+      // Assert
+      expect(rejection, ScanPageRejection.pdfNotShrunk);
+      expect(controller.pages, [first]);
+    });
+
+    test('an image over the limit is re-encoded, and one that cannot be '
+        'is refused', () async {
       // Arrange
       final stuck = ScanController(
         classifier: classifier,
         repository: repository,
         clock: FakeClock(_epoch),
         settingsStore: FakeSettingsStore(),
-      )..addPages([sized(800 * 1024), sized(800 * 1024, seed: 1)]);
+        scanBudget: ScanBudget(downscaler: _StuckDownscaler(), pageBytes: 10),
+      );
       addTearDown(stuck.dispose);
-      await stuck.analysePages();
-      expect(stuck.pagesTooLarge, isTrue, reason: 'test setup');
 
-      // Act & Assert
-      stuck.movePage(0, 1);
-      expect(stuck.pagesTooLarge, isFalse);
-      await stuck.analysePages();
-      expect(stuck.pagesTooLarge, isTrue, reason: 'test setup');
+      // Act
+      final fitted = await controller.addPickedPages([sized(9000)]);
+      final refused = await stuck.addPickedPages([sized(9000)]);
+
+      // Assert
+      expect(fitted, isNull);
+      expect(controller.pages.single.bytes.length, 4096);
+      expect(refused, ScanPageRejection.pageTooLarge);
+      expect(stuck.pages, isEmpty);
+    });
+
+    test('pages past the cap are not shrunk and answer tooManyPages', () async {
+      // Arrange
+      controller.addPages([
+        for (var i = 0; i < maxScanPages - 1; i++) sized(10, seed: i),
+      ]);
+
+      // Act
+      final rejection = await controller.addPickedPages([
+        sized(10, seed: 9),
+        sized(9000, mime: ScannedPage.pdf),
+      ]);
+
+      // Assert
+      expect(rejection, ScanPageRejection.tooManyPages);
+      expect(controller.pages, hasLength(maxScanPages));
+      expect(shrinker.calls, isEmpty);
+    });
+
+    test('the default budget refuses a PDF over the limit', () async {
+      // Arrange: the controller built with no scanBudget.
+      final plain = ScanController(
+        classifier: classifier,
+        repository: repository,
+        clock: FakeClock(_epoch),
+        settingsStore: FakeSettingsStore(),
+      );
+      addTearDown(plain.dispose);
+
+      // Act
+      final rejection = await plain.addPickedPages([
+        sized(maxScanPageBytes + 1, mime: ScannedPage.pdf),
+      ]);
+
+      // Assert
+      expect(rejection, ScanPageRejection.pdfNotShrunk);
+      expect(plain.pages, isEmpty);
+    });
+
+    test('a page that no longer fits when sent sets pagesTooLarge and '
+        'sends nothing', () async {
+      // Arrange: added under maxScanPageBytes, checked against a smaller
+      // limit by a budget that cannot shrink it.
+      final stuck = ScanController(
+        classifier: classifier,
+        repository: repository,
+        clock: FakeClock(_epoch),
+        settingsStore: FakeSettingsStore(),
+        scanBudget: ScanBudget(downscaler: _StuckDownscaler(), pageBytes: 10),
+      )..addPages([sized(1024)]);
+      addTearDown(stuck.dispose);
+
+      // Act
+      final ref = await stuck.analysePages();
+
+      // Assert
+      expect(ref, isNull);
+      expect(stuck.pagesTooLarge, isTrue);
+      expect(stuck.lastFailure, isNull);
+      expect(classifier.calls, isEmpty);
       stuck.addPages([sized(4, seed: 9)]);
       expect(stuck.pagesTooLarge, isFalse);
     });
 
-    test('a PDF page reaches the classifier untouched', () async {
-      // Arrange: a 2 MiB PDF beside a 1 MiB image.
-      final pdf = sized(2 * 1024 * 1024, mime: ScannedPage.pdf);
-      controller.addPages([pdf, sized(1024 * 1024, seed: 1)]);
+    test('a call while a shrink is in flight does nothing', () async {
+      // Arrange
+      final pending = controller.addPickedPages([
+        sized(9000, mime: ScannedPage.pdf),
+      ]);
+      await pumpEventQueue();
 
       // Act
-      await controller.analysePages();
+      final second = await controller.addPickedPages([sized(10)]);
+      shrinker.release();
+      await pending;
 
       // Assert
-      final sent = classifier.calls.single.$1;
-      expect(identical(sent.pages.first, pdf), isTrue);
-      expect(sent.pages.last.bytes.length, lessThan(1024 * 1024));
-      expect(downscaler.calls, 1);
+      expect(second, isNull);
+      expect(controller.pages, hasLength(1));
     });
   });
 
@@ -1105,6 +1181,36 @@ final class _TargetDownscaler implements ImageDownscaler {
         List<int>.generate(targetBytes, (i) => (i * 7 + calls) & 0xff),
       ),
     );
+  }
+}
+
+/// A PDF shrinker that holds every call until [release], then answers
+/// [result], or a PDF of half the target carrying [report].
+final class _GatedPdfShrinker implements PdfShrinker {
+  final Completer<void> _gate = Completer<void>();
+
+  /// What a held call answers instead of a shrunk PDF, when set.
+  PdfShrinkResult? result;
+
+  /// The report a shrunk PDF carries.
+  PdfShrinkReport report = const PdfShrinkReport(pageCount: 3, pagesSent: 3);
+
+  /// The target of every call, in order.
+  final List<int> calls = <int>[];
+
+  /// Lets every held and later call answer.
+  void release() {
+    if (!_gate.isCompleted) _gate.complete();
+  }
+
+  @override
+  Future<PdfShrinkResult> shrink(
+    Uint8List pdf, {
+    required int targetBytes,
+  }) async {
+    calls.add(targetBytes);
+    await _gate.future;
+    return result ?? PdfShrunk(Uint8List(targetBytes ~/ 2), report);
   }
 }
 

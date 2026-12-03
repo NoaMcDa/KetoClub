@@ -734,6 +734,12 @@ abstract class AppLocalizations {
   /// **'Allow AI analysis in Settings to analyse this menu. Showing rule-based results.'**
   String get analysisConsentWithheld;
 
+  /// No description provided for @analysisTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'This menu is too large for KetoClub\'s server. Showing rule-based results.'**
+  String get analysisTooLarge;
+
   /// No description provided for @pillSemanticLabel.
   ///
   /// In en, this message translates to:
@@ -1982,6 +1988,36 @@ abstract class AppLocalizations {
   /// **'Your pages are too large to send together, even after shrinking them. Remove a page and try again.'**
   String get scanScreenFailurePagesTooLarge;
 
+  /// No description provided for @scanScreenFailureTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'KetoClub\'s server says these pages are too large to send. Remove a page and try again.'**
+  String get scanScreenFailureTooLarge;
+
+  /// No description provided for @scanScreenShrinkingPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Making the PDF smaller to send…'**
+  String get scanScreenShrinkingPdf;
+
+  /// No description provided for @scanScreenPdfNotShrunk.
+  ///
+  /// In en, this message translates to:
+  /// **'This PDF could not be made small enough to send, so it was not added. Try photographing its pages instead.'**
+  String get scanScreenPdfNotShrunk;
+
+  /// No description provided for @scanScreenPdfPagesLeftOut.
+  ///
+  /// In en, this message translates to:
+  /// **'{sent, plural, =1{This PDF has {total} pages. Only its first page will be read.} other{This PDF has {total} pages. Only its first {sent} pages will be read.}}'**
+  String scanScreenPdfPagesLeftOut(int sent, int total);
+
+  /// No description provided for @scanScreenPdfPicturesNotRead.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{One more page of this PDF is a picture with no text. Only {max} such pages are read at a time, so it will not be read.} other{{count} more pages of this PDF are pictures with no text. Only {max} such pages are read at a time, so they will not be read.}}'**
+  String scanScreenPdfPicturesNotRead(int count, int max);
+
   /// No description provided for @websiteMenuNotFound.
   ///
   /// In en, this message translates to:
@@ -2083,6 +2119,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Allow AI analysis in Settings to read it.'**
   String get websitePdfWhyConsentWithheld;
+
+  /// No description provided for @websitePdfWhyTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'It is too large for KetoClub\'s server.'**
+  String get websitePdfWhyTooLarge;
 
   /// No description provided for @fetchFailedBackendRateLimited.
   ///

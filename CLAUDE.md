@@ -196,7 +196,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 > photographs still lose dishes the #505 rows reader found. No phone has
 > uploaded a page to a running backend, and Tesseract has run only on one
 > Windows laptop.
->
+
 > **D34 (#557; `claude/keton-557c`) removes what was left for a language
 > model.** The Dart and Python prompt and reply parser, their goldens
 > (`prompt.json`, `parser.json`) and the `llm*` fixtures; `LlmEngine`,
@@ -215,6 +215,22 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 > `GEMINI_*` still starts. AI wording in the copy now names KetoClub's
 > server, Keton or the reader (drafts for #558; the "Allow AI analysis"
 > consent label is kept pending #558).
+>
+> **D35 (#506; `claude/keton-scan-size`) shrinks a PDF menu over the upload
+> limit on the device and sends it.** A pure-Dart reader and rewriter
+> (`services/platform/pdf/`, over `archive` for zlib, run off the UI thread
+> by `IsolatePdfShrinker`) keeps only the objects the first 30 pages use,
+> writes duplicates once, empties pictures on pages the server reads from
+> their text layer, and only then re-encodes picture pages' pictures in grey
+> or leaves trailing pages out. Measured: 6.2 MB → 0.97 MB and 13.9 MB →
+> 0.20 MB, every text page reading the same words and Keton giving the same
+> verdicts. The Scan tab says nothing unless pages were lost. Limits are set
+> for hosting: 6 pages of 3 MiB (24 MiB of JSON, under Cloud Run's 32 MiB),
+> `SCAN_MAX_PAGES`/`SCAN_MAX_PAGE_BYTES` on the server (old `VISION_*` names
+> still read), pinned to `maxScanPages`/`maxScanPageBytes` by a backend
+> test; a website PDF is downloaded up to 32 MiB and read on the server. A
+> 413 is its own `MenuAnalysisFailureReason.tooLarge`, never "could not be
+> reached". No phone or browser has shrunk a PDF yet.
 >
 > **Read `architecture.md` first — it is authoritative.** This file and `README.md`
 > predate the code in places; where any of them disagrees with `architecture.md`,
@@ -398,7 +414,9 @@ lib/
 │                              # known_places (the cities the location picker offers, D26)
 ├── services/
 │   ├── platform/              # clock, app_logger, connectivity (D10), screen_brightness,
-│   │                          # scan_budget (a scan's image bytes fitted into one request, D22),
+│   │                          # scan_budget (every scan page kept under the per-page upload
+│   │                          # limit, D35), pdf/ (the pure-Dart PDF reader and shrinker that
+│   │                          # sends a PDF menu over the limit instead of refusing it, D35),
 │   │                          # page_picker (interface + a null picker) and
 │   │                          # device_page_picker (camera, gallery and PDF over
 │   │                          # image_picker and file_picker, #82) and qr_scanner
@@ -1076,7 +1094,7 @@ Built, but not confirmed end to end, and not to be reported as done:
    is Phase 3's remaining milestone (community database, reviews, submissions;
    `backend_plan.md` §5 milestone C, issues #105–#108) and the token-free
    scan reader's next steps (D33: photographs, the app's upload size, a scan
-   rate limit before hosting). §14 has the decisions log D1–D34, §17 the open
+   rate limit before hosting). §14 has the decisions log D1–D35, §17 the open
    questions with the default the code follows.
 3. The convention documents: `PR_CONVENTIONS.md`, `ISSUE_CONVENTIONS.md`,
    `MILESTONE_CONVENTIONS.md`, `UNIT_TEST_CONVENTIONS.md`, `FLOW_TEST_CONVENTIONS.md`.

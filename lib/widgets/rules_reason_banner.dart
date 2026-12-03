@@ -95,6 +95,8 @@ class RulesReasonBanner extends StatelessWidget {
         MenuAnalysisFailureReason.notConfigured => false,
         MenuAnalysisFailureReason.consentWithheld => false,
         MenuAnalysisFailureReason.noDishesFound => false,
+        // The same request would be refused again (D35).
+        MenuAnalysisFailureReason.tooLarge => false,
       };
 
   /// Whether [reason] is one the user fixes in Settings, and so offers the
@@ -112,6 +114,7 @@ class RulesReasonBanner extends StatelessWidget {
         MenuAnalysisFailureReason.backendUnreachable => false,
         MenuAnalysisFailureReason.notConfigured => false,
         MenuAnalysisFailureReason.noDishesFound => false,
+        MenuAnalysisFailureReason.tooLarge => false,
       };
 
   /// The "Open Settings" action shown only for the reasons

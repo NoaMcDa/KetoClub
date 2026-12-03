@@ -347,7 +347,16 @@ async def _read_document(
     declared = headers.get("content-length", "")
     if declared.isdigit() and int(declared) > limit:
         raise BackendError(413, "tooLarge")
-    content = await _read_body(response, limit, truncate=False)
+
+    pdf_cap: int = settings.WEBSITE_MAX_PDF_BYTES
+    page_cap: int = settings.WEBSITE_MAX_HTML_BYTES
+
+    def cap_for(head: bytes) -> int:
+        # Only a PDF may be as large as a PDF's cap (D35): a page, or
+        # anything else, is inflated no further than a page's.
+        return pdf_cap if document_kind(content_type, head) == "pdf" else page_cap
+
+    content = await _read_body(response, limit, truncate=False, cap_for_head=cap_for)
 
     kind = document_kind(content_type, content[:5])
     if kind is None:
@@ -440,16 +449,26 @@ class _BodyDecoder:
             )
             self._raw_deflate_fallback = not gzip
         self._started = False
+        self._tail = b""
+        self._full = False
+
+    @property
+    def has_more(self) -> bool:
+        """Whether the last call stopped at its ``room`` with input or
+        output still held, so a call with no new input inflates more."""
+        return bool(self._tail) or self._full
 
     def decode(self, data: bytes, room: int) -> bytes:
-        """Up to ``room + 1`` bytes of what ``data`` inflates to; more than
-        ``room`` means the body is over its cap and the rest was not
-        inflated."""
+        """Up to ``room + 1`` bytes of what ``data`` inflates to, after
+        anything an earlier call left over (``has_more``); what this call
+        does not inflate is kept for the next. More than ``room`` bytes
+        means the body is over its cap."""
         if self._inflater is None:
             return data
+        data, self._tail = self._tail + data, b""
         first, self._started = not self._started, True
         try:
-            return self._inflater.decompress(data, room + 1)
+            return self._inflate(data, room)
         except zlib.error:
             if not (first and self._raw_deflate_fallback):
                 raise BackendError(502, "offline") from None
@@ -457,32 +476,62 @@ class _BodyDecoder:
         # httpx also accepts.
         self._inflater = zlib.decompressobj(-zlib.MAX_WBITS)
         try:
-            return self._inflater.decompress(data, room + 1)
+            return self._inflate(data, room)
         except zlib.error:
             raise BackendError(502, "offline") from None
 
+    def _inflate(self, data: bytes, room: int) -> bytes:
+        assert self._inflater is not None
+        chunk = self._inflater.decompress(data, room + 1)
+        self._tail = self._inflater.unconsumed_tail
+        self._full = len(chunk) > room and not self._inflater.eof
+        return chunk
 
-async def _read_body(response: httpx.Response, limit: int, *, truncate: bool) -> bytes:
+
+_HEAD_BYTES: Final = 5
+"""How much of a body is inflated before ``cap_for_head`` chooses its cap:
+enough for the ``%PDF-`` signature."""
+
+
+async def _read_body(
+    response: httpx.Response,
+    limit: int,
+    *,
+    truncate: bool,
+    cap_for_head: Callable[[bytes], int] | None = None,
+) -> bytes:
     """The body inflated, read until it ends or passes ``limit`` bytes.
 
-    Past the limit: the first ``limit`` bytes when ``truncate`` (robots.txt),
-    else 413 ``tooLarge``. The raw stream is read, never httpx's decoded
-    one, so the cap applies as bytes are inflated. A read timeout is 504
-    ``timeout`` and any other transport failure 502 ``offline``.
+    With ``cap_for_head``, the cap is what it answers for the body's first
+    ``_HEAD_BYTES`` bytes, and only those are inflated before it is asked
+    (D35: a page is never inflated to a PDF's cap). Past the cap: the
+    first ``limit`` bytes when ``truncate`` (robots.txt), else 413
+    ``tooLarge``. The raw stream is read, never httpx's decoded one, so the
+    cap applies as bytes are inflated. A read timeout is 504 ``timeout``
+    and any other transport failure 502 ``offline``.
     """
     decoder = _BodyDecoder(response.headers.get("content-encoding", ""))
     chunks: list[bytes] = []
     size = 0
+    choose = cap_for_head
     try:
         async for raw in response.aiter_raw():
-            chunk = decoder.decode(raw, limit - size)
-            size += len(chunk)
-            if size > limit:
-                if not truncate:
-                    raise BackendError(413, "tooLarge")
-                chunks.append(chunk[: len(chunk) - (size - limit)])
-                break
-            chunks.append(chunk)
+            data = raw
+            while True:
+                room = _HEAD_BYTES - 1 - size if choose else limit - size
+                chunk = decoder.decode(data, room)
+                data = b""
+                size += len(chunk)
+                chunks.append(chunk)
+                if choose and size >= _HEAD_BYTES:
+                    limit = choose(b"".join(chunks)[:_HEAD_BYTES])
+                    choose = None
+                if not choose and size > limit:
+                    if not truncate:
+                        raise BackendError(413, "tooLarge")
+                    return b"".join(chunks)[:limit]
+                if not decoder.has_more:
+                    break
     except httpx.TimeoutException:
         raise BackendError(504, "timeout") from None
     except httpx.HTTPError:

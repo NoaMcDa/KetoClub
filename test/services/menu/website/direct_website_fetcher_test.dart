@@ -221,8 +221,23 @@ void main() {
         expect(_reason(result), MenuFetchFailureReason.websiteTooLarge);
       });
 
-      test('a PDF over the page cap is too large', () async {
+      test('a PDF over the scan page cap is downloaded, to be shrunk '
+          '(D35)', () async {
         final big = Uint8List(maxScanPageBytes + 1)..setAll(0, _pdf);
+        final result = await _fetch(
+          _site({
+            '/': () => http.Response.bytes(
+              big,
+              200,
+              headers: {'content-type': 'application/pdf'},
+            ),
+          }),
+        );
+        expect((result as WebsitePdf).bytes, hasLength(big.length));
+      });
+
+      test('a PDF over the download cap is too large', () async {
+        final big = Uint8List(websiteMaxPdfBytes + 1)..setAll(0, _pdf);
         final result = await _fetch(
           _site({
             '/': () => http.Response.bytes(

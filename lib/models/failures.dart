@@ -157,4 +157,13 @@ enum MenuAnalysisFailureReason {
   /// "KetoClub's server is busy right now. Showing rule-based results.
   /// Try again in a minute."
   unavailable,
+
+  /// KetoClub's server refused the request as too large: HTTP 413
+  /// (architecture.md D35). The app keeps every scan page under the
+  /// server's cap, so this means the two disagree (an older app, or a
+  /// server configured with a smaller limit), or a menu too long to send.
+  /// Not [backendUnreachable]: the server answered. The router falls back
+  /// to the rules engine for a menu; a scan has no fallback, and the Scan
+  /// tab says the pages are too large to send.
+  tooLarge,
 }

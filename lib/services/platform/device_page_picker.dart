@@ -31,7 +31,7 @@ const int pickedImageQuality = 80;
 /// error (an `Exception` or an `Error`) [PagePickFailureReason.failed]
 /// (issue #284). A picked
 /// file whose type is not one KetoClub sends on (JPEG, PNG, WebP, or a
-/// PDF for [pickPdf]) is dropped rather than passed to the model.
+/// PDF for [pickPdf]) is dropped rather than sent to be read.
 ///
 /// The constructor performs no plugin I/O — `ImagePicker` is a plain
 /// object and the file picker is reached only when [pickPdf] runs — so
@@ -138,7 +138,7 @@ final class DevicePagePicker implements PagePicker {
   /// A file that cannot be read is skipped, not fatal to the others. Every
   /// kept page passes through [_downscaler], which the real
   /// [JpegImageDownscaler] uses to shrink a photograph larger than
-  /// [inlineImageByteTarget] below the vision request's practical cap.
+  /// [inlineImageByteTarget] below it, for a quicker upload.
   Future<List<ScannedPage>> _pagesFrom(List<XFile> files) async {
     final pages = <ScannedPage>[];
     for (final file in files) {

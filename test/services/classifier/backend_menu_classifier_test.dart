@@ -436,6 +436,10 @@ void main() {
       ('badResponse', 400, MenuAnalysisFailureReason.backendUnreachable),
       ('unavailable', 503, MenuAnalysisFailureReason.unavailable),
       ('noDishesFound', 422, MenuAnalysisFailureReason.noDishesFound),
+      // A 413 is the server's answer, never "could not be reached" (D35).
+      ('tooLarge', 413, MenuAnalysisFailureReason.tooLarge),
+      ('payloadTooLarge', 413, MenuAnalysisFailureReason.tooLarge),
+      ('somethingElse', 413, MenuAnalysisFailureReason.tooLarge),
     ];
     for (final (name, status, reason) in named) {
       test('$status $name maps to $reason', () async {
@@ -451,7 +455,6 @@ void main() {
     }
 
     final untrusted = <String, (String, int)>{
-      'payloadTooLarge': (_errorBody('payloadTooLarge', 413), 413),
       'an unknown name': (_errorBody('somethingNew', 500), 500),
       'client-only backendUnreachable': (
         _errorBody('backendUnreachable', 502),
@@ -642,6 +645,7 @@ void main() {
           'reason': reason.name,
         }, statusCode: 502);
         final wire = <MenuAnalysisFailureReason>{
+          MenuAnalysisFailureReason.tooLarge,
           MenuAnalysisFailureReason.notConfigured,
           MenuAnalysisFailureReason.offline,
           MenuAnalysisFailureReason.timeout,
@@ -664,7 +668,11 @@ void main() {
         backendFailureReasonFrom(null, statusCode: 502),
         equals(MenuAnalysisFailureReason.backendUnreachable),
       );
-      for (final status in <int>[400, 404, 413]) {
+      expect(
+        backendFailureReasonFrom(null, statusCode: 413),
+        equals(MenuAnalysisFailureReason.tooLarge),
+      );
+      for (final status in <int>[400, 404]) {
         expect(
           backendFailureReasonFrom(<String, Object?>{
             'reason': 'rateLimited',

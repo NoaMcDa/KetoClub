@@ -7,18 +7,16 @@ import 'package:ketoclub/models/scanned_menu.dart';
 /// photograph below. A larger image is decoded, resized and re-encoded as
 /// JPEG; a smaller one is passed through untouched.
 ///
-/// Set to 900 KiB: with Base64's ~33 % overhead inside a JSON request
-/// body, 900 KiB on disk is about 1.2 MB on the wire, under the practical
-/// inline threshold a 1113 KB image was observed to cross (the hosted
-/// model the scan path used before D32 answered 503 UNAVAILABLE at
-/// ~1.5 MB on the wire). The backend's
-/// `VISION_MAX_IMAGE_BYTES` is 3 MiB and stays the hard cap — this is a
-/// softer target the picker aims for so the model request succeeds.
+/// Set to 900 KiB when a hosted model read the pages (it answered 503 at
+/// about 1.5 MB on the wire, before D32); kept because a photograph that
+/// size is read no worse by the server's reader (D33) and uploads faster.
+/// The hard cap is `maxScanPageBytes` (the backend's `SCAN_MAX_PAGE_BYTES`,
+/// D35); this is the softer target the picker aims for.
 const int inlineImageByteTarget = 900 * 1024;
 
 /// The longest edge, in pixels, [JpegImageDownscaler] fits an oversize
 /// image into. 1280 px keeps a printed menu's dish names legible to the
-/// vision model while reliably producing a JPEG under
+/// server's reader while reliably producing a JPEG under
 /// [inlineImageByteTarget] at [downscaledJpegQuality].
 const int downscaledImageMaxLongEdge = 1280;
 
@@ -32,7 +30,7 @@ const int downscaledJpegQuality = 75;
 /// last, until one fits its target (issue #298). The first rung is the
 /// same 1280 px at quality 75 as [JpegImageDownscaler.downscale]; the
 /// last, 640 px at 55, is about the floor at which printed dish names stay
-/// legible to the vision model.
+/// legible to the server's reader.
 const List<(int, int)> downscaleLadder = <(int, int)>[
   (1280, 75),
   (1024, 70),
@@ -41,8 +39,9 @@ const List<(int, int)> downscaleLadder = <(int, int)>[
   (640, 55),
 ];
 
-/// Shrinks a picked [ScannedPage] below the practical inline cap of the
-/// vision request. PDFs and already-small images are returned untouched.
+/// Shrinks a picked photograph [ScannedPage] below a byte target, for a
+/// quicker upload. PDFs and already-small images are returned untouched
+/// (a PDF is shrunk by the PDF shrinker instead, D35).
 ///
 /// Implementations never throw: an undecodable image is returned unchanged
 /// so a picker never loses a page to a downscaler fault.
@@ -84,8 +83,8 @@ final class NoImageDownscaler implements ImageDownscaler {
 /// a result that somehow turned out larger than the input is discarded in
 /// favour of the input, and a decode failure returns the input too. The
 /// output mime type of a shrunk page is always [ScannedPage.jpeg],
-/// including for a PNG or a WebP source: the vision model reads them the
-/// same way and JPEG compresses a photograph best.
+/// including for a PNG or a WebP source: the server's reader reads them
+/// the same way and JPEG compresses a photograph best.
 final class JpegImageDownscaler implements ImageDownscaler {
   /// Creates a downscaler with the shared [inlineImageByteTarget],
   /// [downscaledImageMaxLongEdge] and [downscaledJpegQuality] by default.

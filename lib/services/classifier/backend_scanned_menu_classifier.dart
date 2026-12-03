@@ -32,8 +32,12 @@ import 'package:ketoclub/utils/constants.dart';
 /// [MenuAnalysisFailureReason.timeout]; an error response is mapped
 /// exactly as `BackendMenuClassifier` maps one
 /// ([backendFailureReasonFrom]), so a backend without `/v1/scan` (404),
-/// or one refusing the request (400, 413), lets the device read the
-/// pages instead (issue #471) — today nothing on the device does (D32).
+/// or one refusing the request (400), lets the device read the pages
+/// instead (issue #471) — today nothing on the device does (D32) — and a
+/// scan too large for the server (413) is
+/// [MenuAnalysisFailureReason.tooLarge], which the Scan tab names as such
+/// (D35). The Scan tab keeps every page under `maxScanPageBytes`, so a 413
+/// means the app and the server disagree about the limit.
 /// The server reads the pages with no tokens (D33, #506): a PDF's text
 /// layer, else Tesseract, and classifies the read menu as it classifies a
 /// pasted one (Keton, else its rule engine stamped with the reason), so a

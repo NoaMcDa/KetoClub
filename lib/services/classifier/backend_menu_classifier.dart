@@ -45,6 +45,7 @@ const Set<MenuAnalysisFailureReason> _wireReasons = <MenuAnalysisFailureReason>{
   MenuAnalysisFailureReason.badResponse,
   MenuAnalysisFailureReason.unavailable,
   MenuAnalysisFailureReason.noDishesFound,
+  MenuAnalysisFailureReason.tooLarge,
 };
 
 /// The route [path] (which starts with `/`) under [base], whether or not
@@ -71,18 +72,25 @@ Object? decodeBackendBody(http.Response response) {
 /// The statuses that mean the backend did not take the request at all,
 /// whatever their body says (issue #471): 404, a backend without the
 /// route (one checked out before D25, or a route not mounted); 400, a
-/// refused request such as a missing install id; 413, a request over the
-/// server's size cap, which the device's own engine does not have.
-const Set<int> _notServedStatuses = <int>{400, 404, 413};
+/// refused request such as a missing install id.
+///
+/// A 413 is not one of them (architecture.md D35): the server answered,
+/// and the request is too large for it, which is
+/// [MenuAnalysisFailureReason.tooLarge] and never "the server could not be
+/// reached".
+const Set<int> _notServedStatuses = <int>{400, 404};
 
 /// The reason an error response from KetoClub's backend names, mapped by
 /// name onto [MenuAnalysisFailureReason] (`backend_plan.md` §3.3).
 ///
 /// [decoded] is the body as [decodeBackendBody] read it and [statusCode]
-/// the response's status. A 400, 404 or 413 ([_notServedStatuses]), and
-/// any error body that names no reason this client trusts — a non-JSON
-/// body, FastAPI's `{"detail": …}`, `payloadTooLarge`, an unknown name or
-/// a client-only one — is [MenuAnalysisFailureReason.backendUnreachable]:
+/// the response's status. A 413, whatever its body (the server's
+/// `payloadTooLarge` and `tooLarge`, or a proxy's page), is
+/// [MenuAnalysisFailureReason.tooLarge] (D35). A 400 or 404
+/// ([_notServedStatuses]), and any other error body that names no reason
+/// this client trusts — a non-JSON body, FastAPI's `{"detail": …}`, an
+/// unknown name or a client-only one — is
+/// [MenuAnalysisFailureReason.backendUnreachable]:
 /// the backend did not answer this request, so a fallback chain tries the
 /// device's own engine, as menus and venue search do against the same
 /// server (issue #471). Nothing else from the body reaches the caller.
@@ -90,6 +98,7 @@ MenuAnalysisFailureReason backendFailureReasonFrom(
   Object? decoded, {
   required int statusCode,
 }) {
+  if (statusCode == 413) return MenuAnalysisFailureReason.tooLarge;
   if (_notServedStatuses.contains(statusCode)) {
     return MenuAnalysisFailureReason.backendUnreachable;
   }
@@ -129,8 +138,9 @@ Map<String, Object?> backendOptionsJson(ClassificationOptions options) =>
 /// returned as it came. Only an empty analysis bucket (429 `rateLimited`),
 /// a menu with no dish (422 `noDishesFound`) and refusals of the request
 /// itself arrive as errors; each is mapped by its `reason` name, and a
-/// request the backend did not serve (404, 400, 413, or no reason named)
-/// is [MenuAnalysisFailureReason.backendUnreachable]
+/// request the backend did not serve (404, 400, or no reason named) is
+/// [MenuAnalysisFailureReason.backendUnreachable], and a request too large
+/// for it (413) is [MenuAnalysisFailureReason.tooLarge]
 /// ([backendFailureReasonFrom], issue #471).
 ///
 /// **No credentials, and no consent check.** The request carries the

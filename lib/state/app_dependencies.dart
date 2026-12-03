@@ -181,8 +181,8 @@ class AppDependencies {
   /// already works.
   final QrScanner qrScanner;
 
-  /// Fits a scan's pages into one vision request before the Scan tab
-  /// sends them (issue #298).
+  /// Keeps every page the Scan tab sends under the per-page upload limit,
+  /// shrinking a PDF menu over it (D35).
   final ScanBudget scanBudget;
 
   /// The app's root navigator, when a service has to push a page of its own

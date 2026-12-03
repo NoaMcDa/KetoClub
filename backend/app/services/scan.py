@@ -123,7 +123,7 @@ async def scan(
 ) -> Scanned:
     """``pages`` read (:func:`read_menu`) and classified under ``options``
     (see the module docstring). The caller bounds the pages
-    (``VISION_MAX_IMAGES``, ``VISION_MAX_IMAGE_BYTES``)."""
+    (``SCAN_MAX_PAGES``, ``SCAN_MAX_PAGE_BYTES``)."""
     moment = now or datetime.now(UTC)
     menu = await read_menu([page.content() for page in pages], scan_reader, now=moment)
     result = await classify(menu, options, context, now=moment)

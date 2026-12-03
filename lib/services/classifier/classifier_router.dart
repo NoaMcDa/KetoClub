@@ -134,6 +134,9 @@ final class RoutingMenuClassifier implements MenuClassifier {
       case MenuAnalysisFailureReason.unavailable:
       case MenuAnalysisFailureReason.backendUnreachable:
       case MenuAnalysisFailureReason.consentWithheld:
+      // A menu too large for the server is classified by the rules on the
+      // device, which have no size cap (D35).
+      case MenuAnalysisFailureReason.tooLarge:
         // The reason is surfaced on the rules result so the UI can say
         // why it is showing rule-based results (architecture.md §10).
         // §6.2 says a bad response is "not silently papered over"; it is

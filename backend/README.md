@@ -388,9 +388,13 @@ curl -sS localhost:8000/v1/text-menu \
 
 `{pages: [{mimeType, data}], options}`: one to six pages, each `image/jpeg`,
 `image/png`, `image/webp` or `application/pdf`, `data` strict standard base64,
-at most `VISION_MAX_IMAGES` pages and `VISION_MAX_IMAGE_BYTES` decoded per page
-(422 otherwise). The body is read by hand under a cap sized for the largest
-valid request, so a bigger one is 413 `payloadTooLarge` before any parsing.
+at most `SCAN_MAX_PAGES` pages (422 otherwise) and `SCAN_MAX_PAGE_BYTES`
+decoded per page (413 `tooLarge` otherwise). The body is read by hand under a
+cap sized for the largest valid request (about 24 MiB at the defaults, under
+Cloud Run's 32 MiB request cap; `architecture.md` D35), so a bigger one is
+413 `payloadTooLarge` before any parsing. The app keeps every page under the
+cap, shrinking a PDF menu over it on the device, so it never expects either
+413; it shows one as its own "too large" message.
 
 Since #506/#507 (`architecture.md` D33) the pages are read here, with no
 tokens, by `app/reading/`:
@@ -482,7 +486,8 @@ Errors are every `/v1/website/fetch` reason at its status, plus 404
 `menuNotFound` and, for a menu only a PDF holds, the scan reader's
 answer: the PDF read like a scan (`architecture.md` D33), stamped
 `website/<normalised url>` with its pages kept and analysed under source
-`website`. A PDF over `VISION_MAX_IMAGE_BYTES` is 413 `tooLarge`; one that
+`website`. Any PDF the fetch downloaded, up to `WEBSITE_MAX_PDF_BYTES`
+(32 MiB), is read here within the reader's page caps (D35); one that
 cannot be read is 502 with the reader's reason (`notConfigured` for a
 scanned PDF on a server with no Tesseract), except that a PDF with no dish
 is 422 `noDishesFound`. A page with priced text of its own beside the PDF
@@ -1418,8 +1423,8 @@ the full list with defaults and descriptions.
 | `PREDICTION_LOG_SKIP_SOURCES` | unset | Sources whose predictions are not logged, comma-separated as `KETON_SOURCES`; unset logs every source, `scan` included |
 | `MONGODB_RETENTION_DAYS` | `0` | Days a record is kept; `0` keeps it until deleted, a positive number adds a TTL index on `created_at` |
 | `ADMIN_TOKEN` | unset | Bearer token for the operator route `GET /v1/admin/metrics` (#539). Unset or blank → 503 `notConfigured` to everyone. A secret: use a long random value |
-| `VISION_MAX_IMAGES` | `6` | Most pages one `/v1/scan` request may carry (#334); the name predates D33, nothing here is vision any more |
-| `VISION_MAX_IMAGE_BYTES` | `3145728` | Largest scan page once decoded, and largest website PDF passed on to the scan reader, in bytes (3 MiB) |
+| `SCAN_MAX_PAGES` | `6` | Most pages one `/v1/scan` request may carry (#334, D35); more is 422. Was `VISION_MAX_IMAGES`, still read with a warning. Keep equal to the app's `maxScanPages` |
+| `SCAN_MAX_PAGE_BYTES` | `3145728` | Largest scan page once decoded, in bytes (3 MiB, D35); over is 413 `tooLarge`. Six such pages are a 24 MiB body, under Cloud Run's 32 MiB. Was `VISION_MAX_IMAGE_BYTES`, still read with a warning. Keep equal to the app's `maxScanPageBytes` |
 | `TESSERACT_CMD` | empty | Tesseract 5's executable (a path, or a name on `PATH`), which reads photographs and PDF pages with no text (#506). Empty or not found → such a page is not read, and a scan of only those is 503 `notConfigured`; PDFs with text are still read. See "Installing Tesseract" |
 | `TESSDATA_DIR` | empty | The folder holding Tesseract's `heb` and `eng` models, when not Tesseract's own |
 | `OCR_PAGE_TIMEOUT_SECONDS` | `30` | Longest one page may take in Tesseract; a page past it adds nothing and the scan answers with the rest |
@@ -1440,7 +1445,7 @@ the full list with defaults and descriptions.
 | `GEOCODER_USER_AGENT` | `KetoClub/1.0 (+https://github.com/NoaMcDa/KetoClub; place search)` | Sent on every geocoder request |
 | `PLACE_SEARCH_RATE_LIMIT_PER_MINUTE` | `20` | Street searches per install id in any 60 s; no daily cap |
 | `WEBSITE_USER_AGENT` | `KetoClubBot/1.0 (+https://github.com/NoaMcDa/KetoClub; menu reader)` | Sent on every website fetch; names the fetcher and a contact URL (D19) |
-| `WEBSITE_MAX_HTML_BYTES`, `WEBSITE_MAX_PDF_BYTES` | `2097152`, `3145728` | Size caps for a fetched page and PDF; the PDF cap matches `VISION_MAX_IMAGE_BYTES` |
+| `WEBSITE_MAX_HTML_BYTES`, `WEBSITE_MAX_PDF_BYTES` | `2097152`, `33554432` | Size caps for a fetched page and PDF (2 MiB, 32 MiB). A PDF is read on the server, within the reader's page caps, never uploaded at that size (D35); the app's `websiteMaxPdfBytes` is the same number |
 | `WEBSITE_MAX_ROBOTS_BYTES`, `WEBSITE_ROBOTS_TTL_SECONDS` | `524288`, `3600` | How much of `robots.txt` is read, and how long it is cached per host |
 | `WEBSITE_HOST_RATE_LIMIT_PER_MINUTE` | `6` | Website fetches per site across every install |
 | `WEBSITE_RATE_LIMIT_PER_MINUTE` | `10` | Website fetches per install id |

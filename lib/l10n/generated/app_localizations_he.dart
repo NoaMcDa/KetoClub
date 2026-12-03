@@ -391,6 +391,10 @@ class AppLocalizationsHe extends AppLocalizations {
       'אשרו ניתוח בינה מלאכותית בהגדרות כדי לנתח את התפריט הזה. מוצגות תוצאות על בסיס כללים.';
 
   @override
+  String get analysisTooLarge =>
+      'התפריט הזה גדול מדי עבור השרת של KetoClub. מוצגות תוצאות על בסיס כללים.';
+
+  @override
   String pillSemanticLabel(String verdict) {
     return 'פסיקה: $verdict';
   }
@@ -1257,6 +1261,42 @@ class AppLocalizationsHe extends AppLocalizations {
       'העמודים גדולים מכדי להישלח יחד, גם לאחר הקטנתם. הסירו עמוד ונסו שוב.';
 
   @override
+  String get scanScreenFailureTooLarge =>
+      'השרת של KetoClub מסר שהעמודים גדולים מכדי להישלח. הסירו עמוד ונסו שוב.';
+
+  @override
+  String get scanScreenShrinkingPdf => 'מקטינים את ה־PDF לשליחה…';
+
+  @override
+  String get scanScreenPdfNotShrunk =>
+      'לא ניתן היה להקטין את ה־PDF הזה מספיק כדי לשלוח אותו, ולכן הוא לא נוסף. נסו לצלם את העמודים שלו במקום.';
+
+  @override
+  String scanScreenPdfPagesLeftOut(int sent, int total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      sent,
+      locale: localeName,
+      other:
+          'ב־PDF הזה יש $total עמודים. רק $sent העמודים הראשונים שלו ייקראו.',
+      one: 'ב־PDF הזה יש $total עמודים. רק העמוד הראשון שלו ייקרא.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String scanScreenPdfPicturesNotRead(int count, int max) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'עוד $count עמודים ב־PDF הזה הם תמונות בלי טקסט. נקראים רק $max עמודים כאלה בכל פעם, ולכן הם לא ייקראו.',
+      one:
+          'עמוד נוסף ב־PDF הזה הוא תמונה בלי טקסט. נקראים רק $max עמודים כאלה בכל פעם, ולכן הוא לא ייקרא.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String websiteMenuNotFound(String site) {
     return 'קטוקלאב לא מצאה ב־$site תפריט שאפשר לקרוא.';
   }
@@ -1329,6 +1369,9 @@ class AppLocalizationsHe extends AppLocalizations {
   @override
   String get websitePdfWhyConsentWithheld =>
       'אפשרו ניתוח AI בהגדרות כדי לקרוא אותו.';
+
+  @override
+  String get websitePdfWhyTooLarge => 'הוא גדול מדי עבור השרת של KetoClub.';
 
   @override
   String get fetchFailedBackendRateLimited =>

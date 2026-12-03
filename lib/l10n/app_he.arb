@@ -155,6 +155,7 @@
   "analysisNoDishesFound": "KetoClub לא הצליחה לזהות מנות בתפריט הזה.",
   "analysisBackendUnreachable": "לא ניתן היה להתחבר לשרת של קטוקלאב. מוצגות תוצאות על בסיס כללים.",
   "analysisConsentWithheld": "אשרו ניתוח בינה מלאכותית בהגדרות כדי לנתח את התפריט הזה. מוצגות תוצאות על בסיס כללים.",
+  "analysisTooLarge": "התפריט הזה גדול מדי עבור השרת של KetoClub. מוצגות תוצאות על בסיס כללים.",
 
   "pillSemanticLabel": "פסיקה: {verdict}",
   "@pillSemanticLabel": {
@@ -527,6 +528,13 @@
   "scanScreenDisclosure": "הדפים נשלחים לשרת של קטוקלאב לקריאה. התפריט שתומלל, הניתוח שלו, והשם והעיר שתתנו לו נשמרים גם בשרת של קטוקלאב, באופן אנונימי.",
   "scanScreenPhotosNotAvailable": "קריאת תמונות וקובצי PDF עדיין אינה זמינה. הדביקו את טקסט התפריט במקום, או פתחו את הקישור שלו ב‑Wolt, ב‑10bis או באתר.",
   "scanScreenFailurePagesTooLarge": "העמודים גדולים מכדי להישלח יחד, גם לאחר הקטנתם. הסירו עמוד ונסו שוב.",
+  "scanScreenFailureTooLarge": "השרת של KetoClub מסר שהעמודים גדולים מכדי להישלח. הסירו עמוד ונסו שוב.",
+  "scanScreenShrinkingPdf": "מקטינים את ה־PDF לשליחה…",
+  "scanScreenPdfNotShrunk": "לא ניתן היה להקטין את ה־PDF הזה מספיק כדי לשלוח אותו, ולכן הוא לא נוסף. נסו לצלם את העמודים שלו במקום.",
+  "scanScreenPdfPagesLeftOut": "{sent, plural, =1{ב־PDF הזה יש {total} עמודים. רק העמוד הראשון שלו ייקרא.} other{ב־PDF הזה יש {total} עמודים. רק {sent} העמודים הראשונים שלו ייקראו.}}",
+  "@scanScreenPdfPagesLeftOut": { "placeholders": { "sent": { "type": "int" }, "total": { "type": "int" } } },
+  "scanScreenPdfPicturesNotRead": "{count, plural, =1{עמוד נוסף ב־PDF הזה הוא תמונה בלי טקסט. נקראים רק {max} עמודים כאלה בכל פעם, ולכן הוא לא ייקרא.} other{עוד {count} עמודים ב־PDF הזה הם תמונות בלי טקסט. נקראים רק {max} עמודים כאלה בכל פעם, ולכן הם לא ייקראו.}}",
+  "@scanScreenPdfPicturesNotRead": { "placeholders": { "count": { "type": "int" }, "max": { "type": "int" } } },
 
   "websiteMenuNotFound": "קטוקלאב לא מצאה ב־{site} תפריט שאפשר לקרוא.",
   "@websiteMenuNotFound": {
@@ -569,6 +577,7 @@
   "websitePdfWhyNoDishesFound": "לא ניתן היה לקרוא ממנו אף מנה.",
   "websitePdfWhyBackendUnreachable": "השרת של KetoClub לא היה זמין. נסו שוב.",
   "websitePdfWhyConsentWithheld": "אפשרו ניתוח AI בהגדרות כדי לקרוא אותו.",
+  "websitePdfWhyTooLarge": "הוא גדול מדי עבור השרת של KetoClub.",
   "fetchFailedBackendRateLimited": "השרת של KetoClub קיבל ממכשיר זה בקשות רבות בדקה האחרונה. חכו דקה ונסו שוב.",
   "scanPickCameraDenied": "ל-KetoClub אין הרשאה להשתמש במצלמה. אפשרו גישה למצלמה בהגדרות המכשיר ונסו שוב.",
   "scanPickLibraryDenied": "ל-KetoClub אין הרשאה לפתוח את התמונות או הקבצים שלכם. אפשרו גישה בהגדרות המכשיר ונסו שוב.",

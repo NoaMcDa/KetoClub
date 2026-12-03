@@ -6,6 +6,7 @@ import 'package:ketoclub/models/failures.dart';
 import 'package:ketoclub/models/scanned_menu.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/platform/page_picker.dart';
+import 'package:ketoclub/services/platform/pdf/pdf_shrinker.dart';
 import 'package:ketoclub/services/venue/qr_payload_router.dart';
 import 'package:ketoclub/state/menu_controller.dart' show LoadPhase;
 import 'package:ketoclub/state/scan_controller.dart';
@@ -70,6 +71,22 @@ class ScanScreen extends StatefulWidget {
   State<ScanScreen> createState() => _ScanScreenState();
 }
 
+/// What the Scan tab says about a PDF whose shrink left something out
+/// ([PdfShrinkReport.lostNothing] false; D35): the pages it will not
+/// read, and the picture pages past the reader's cap. Public for tests.
+String shrinkLossMessage(PdfShrinkReport report, AppLocalizations l10n) {
+  final pagesLeftOut = report.pagesSent < report.pageCount;
+  return [
+    if (pagesLeftOut)
+      l10n.scanScreenPdfPagesLeftOut(report.pagesSent, report.pageCount),
+    if (report.picturePagesOverCap > 0)
+      l10n.scanScreenPdfPicturesNotRead(
+        report.picturePagesOverCap,
+        scanMaxPicturePages,
+      ),
+  ].join(' ');
+}
+
 class _ScanScreenState extends State<ScanScreen> {
   final TextEditingController _field = TextEditingController();
   bool _picking = false;
@@ -100,7 +117,7 @@ class _ScanScreenState extends State<ScanScreen> {
       if (!mounted) return;
       switch (picked) {
         case PagesPicked(:final pages):
-          rejection = controller.addPages(pages);
+          rejection = await controller.addPickedPages(pages);
         case PagePickFailed(:final reason):
           pickFailure = reason;
       }
@@ -286,12 +303,38 @@ class _ScanScreenState extends State<ScanScreen> {
               ScanPageRejection.pageTooLarge => l10n.scanScreenPageTooLarge(
                 maxScanPageBytes ~/ (1024 * 1024),
               ),
+              ScanPageRejection.pdfNotShrunk => l10n.scanScreenPdfNotShrunk,
             },
             style: theme.textTheme.bodyMedium?.copyWith(
               color: theme.colorScheme.error,
             ),
           ),
         ),
+      ],
+      if (controller.shrinkingPdf) ...[
+        const SizedBox(height: 12),
+        Semantics(
+          liveRegion: true,
+          child: Row(
+            children: [
+              const SizedBox.square(
+                dimension: 16,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  l10n.scanScreenShrinkingPdf,
+                  style: theme.textTheme.bodyMedium,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+      for (final loss in controller.shrinkLosses) ...[
+        const SizedBox(height: 12),
+        AppNotice.warning(message: shrinkLossMessage(loss, l10n)),
       ],
       if (pages.isNotEmpty) ...[
         const SizedBox(height: 20),

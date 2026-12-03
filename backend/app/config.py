@@ -7,13 +7,47 @@ callers use the ``get_settings`` dependency or import ``settings`` directly.
 """
 
 import logging
+from collections.abc import Iterable
 from functools import lru_cache
-from typing import Annotated, Any, Literal, cast, get_args
+from typing import Annotated, Any, Final, Literal, cast, get_args
 
-from pydantic import Field, SecretStr, field_validator, model_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic import AliasChoices, Field, SecretStr, field_validator, model_validator
+from pydantic_settings import (
+    BaseSettings,
+    PydanticBaseSettingsSource,
+    SettingsConfigDict,
+)
 
 from app.keto.models import MenuSourceName
+
+RENAMED_SETTINGS: Final[dict[str, str]] = {
+    "VISION_MAX_IMAGES": "SCAN_MAX_PAGES",
+    "VISION_MAX_IMAGE_BYTES": "SCAN_MAX_PAGE_BYTES",
+}
+"""Settings renamed when the scan limits were set for hosting (D35), old
+name to new. An old name is still read, as an alias, with a warning naming
+it at startup; the new name wins when both are set."""
+
+
+def _warn_renamed(names: Iterable[str]) -> None:
+    """One warning naming each old name in ``names`` and its new name."""
+    renamed = sorted(name for name in names if name in RENAMED_SETTINGS)
+    if renamed:
+        logging.getLogger("ketoclub.config").warning(
+            "settings renamed (D35), still read; use the new names: %s",
+            ", ".join(f"{old} -> {RENAMED_SETTINGS[old]}" for old in renamed),
+        )
+
+
+def _names_in(source: PydanticBaseSettingsSource) -> list[str]:
+    """The variable names an environment or ``.env`` source holds (loaded
+    when it is built), upper-cased where it ignores case (the environment
+    on Windows, whose names it lower-cases)."""
+    names: Iterable[str] = getattr(source, "env_vars", {})
+    if getattr(source, "case_sensitive", True):
+        return list(names)
+    return [name.upper() for name in names]
+
 
 _SOURCE_NAMES: frozenset[str] = frozenset(get_args(MenuSourceName))
 """Every ``MenuSourceName``: the names ``KETON_SOURCES`` may list."""
@@ -73,13 +107,44 @@ class Settings(BaseSettings):
         """
         if not isinstance(data, dict):
             return data
-        unread = sorted(name for name in data if name not in cls.model_fields)
+        unread = sorted(
+            name
+            for name in data
+            if name not in cls.model_fields and name not in RENAMED_SETTINGS
+        )
         if unread:
             logging.getLogger("ketoclub.config").warning(
                 "settings that nothing reads, ignored; delete them from .env: %s",
                 ", ".join(unread),
             )
         return data
+
+    @model_validator(mode="before")
+    @classmethod
+    def _warn_renamed_settings(cls, data: Any) -> Any:
+        """Warns for every ``RENAMED_SETTINGS`` old name given as an
+        argument (D35); ``.env`` and the environment are checked in
+        ``settings_customise_sources``. The value is still read through
+        the field's alias; this only says which name to use instead."""
+        if isinstance(data, dict):
+            _warn_renamed(data)
+        return data
+
+    @classmethod
+    def settings_customise_sources(
+        cls,
+        settings_cls: type[BaseSettings],
+        init_settings: PydanticBaseSettingsSource,
+        env_settings: PydanticBaseSettingsSource,
+        dotenv_settings: PydanticBaseSettingsSource,
+        file_secret_settings: PydanticBaseSettingsSource,
+    ) -> tuple[PydanticBaseSettingsSource, ...]:
+        """The default sources, unchanged, after warning for any old setting
+        name the environment or ``.env`` holds (D35): those sources hand
+        its value on under the new name, so the validator above never sees
+        the old one."""
+        _warn_renamed(_names_in(env_settings) + _names_in(dotenv_settings))
+        return init_settings, env_settings, dotenv_settings, file_secret_settings
 
     # --- Keton, the trained dish classifier (#522) ----------------------------
     # A local folder holding the Keton bundle: model.onnx (fp32),
@@ -193,14 +258,27 @@ class Settings(BaseSettings):
     # after it was first written.
     MONGODB_RETENTION_DAYS: Annotated[int, Field(ge=0)] = 0
 
-    # --- Scans (D15, D33; #506) -------------------------------------------------
-    # Bounds on the pages of POST /v1/scan and on a website's PDF menu. Over
-    # either → 413 or 422 before anything else. A phone-compressed menu
-    # photo is well under 3 MiB; six covers a multi-page menu. The names are
-    # older than D33: nothing here is vision any more, the pages are read
-    # with no tokens (app.reading).
-    VISION_MAX_IMAGES: int = 6
-    VISION_MAX_IMAGE_BYTES: int = 3 * 1024 * 1024
+    # --- Scans (D15, D33, D35; #506) -------------------------------------------
+    # Bounds on the pages of POST /v1/scan, chosen for hosting (D35): six
+    # pages of 3 MiB, base64-encoded in one JSON body, are about 24 MiB,
+    # under the 32 MiB a Cloud Run request may carry. More pages → 422; a
+    # page over SCAN_MAX_PAGE_BYTES once decoded → 413 tooLarge; a body over
+    # what the two allow → 413 payloadTooLarge. The app keeps every page
+    # under the same numbers (lib/utils/constants.dart maxScanPages and
+    # maxScanPageBytes, pinned equal by tests/test_scan_limits.py): a
+    # photograph is about 300 KB once picked, and a PDF over the page cap is
+    # shrunk on the device. Renamed from VISION_MAX_IMAGES and
+    # VISION_MAX_IMAGE_BYTES, which are still read (RENAMED_SETTINGS).
+    SCAN_MAX_PAGES: int = Field(
+        default=6,
+        ge=1,
+        validation_alias=AliasChoices("SCAN_MAX_PAGES", "VISION_MAX_IMAGES"),
+    )
+    SCAN_MAX_PAGE_BYTES: int = Field(
+        default=3 * 1024 * 1024,
+        ge=1,
+        validation_alias=AliasChoices("SCAN_MAX_PAGE_BYTES", "VISION_MAX_IMAGE_BYTES"),
+    )
     # Tesseract 5, which reads photographed pages and PDF pages with no text
     # layer (D33, #505): the executable's full path, or a name on PATH. Empty
     # → no such page can be read, so a scan of photographs answers 503
@@ -250,10 +328,13 @@ class Settings(BaseSettings):
     WEBSITE_USER_AGENT: str = (
         "KetoClubBot/1.0 (+https://github.com/NoaMcDa/KetoClub; menu reader)"
     )
-    # Size caps. A PDF menu is a scan page, so POST /v1/website-menu caps it
-    # at VISION_MAX_IMAGE_BYTES; a page over the HTML cap is not a menu page.
+    # Size caps. A page over the HTML cap is not a menu page. A PDF menu is
+    # downloaded up to the PDF cap (D35): POST /v1/website-menu reads it here,
+    # within the reader's own page caps, and nothing that size is uploaded
+    # (POST /v1/website/fetch hands it to a phone, which shrinks it to a scan
+    # page before /v1/scan). The app's websiteMaxPdfBytes is the same number.
     WEBSITE_MAX_HTML_BYTES: int = 2 * 1024 * 1024
-    WEBSITE_MAX_PDF_BYTES: int = 3 * 1024 * 1024
+    WEBSITE_MAX_PDF_BYTES: int = 32 * 1024 * 1024
     # robots.txt is read up to this many bytes (RFC 9309 asks for at least
     # 500 KiB) and cached per host, in memory, for this long.
     WEBSITE_MAX_ROBOTS_BYTES: int = 512 * 1024

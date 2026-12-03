@@ -30,7 +30,7 @@ const String websiteUserAgent =
 /// or no answer means the page is not fetched), `X-Robots-Tag: noai` and
 /// `tdm-reservation: 1` honoured, at most [maxRedirects] redirects each
 /// checked against the new site's `robots.txt`, and [websiteMaxHtmlBytes] /
-/// [maxScanPageBytes] caps. One paste reads at most two pages, so no
+/// [websiteMaxPdfBytes] caps. One paste reads at most two pages, so no
 /// per-site spacing is kept here; the backend, which serves many installs,
 /// keeps one. Never throws: an error `package:http` does not wrap in a
 /// `ClientException` (a TLS failure) is
@@ -232,9 +232,9 @@ final class DirectWebsiteFetcher implements WebsiteFetcher {
       );
     }
 
-    const limit = websiteMaxHtmlBytes > maxScanPageBytes
+    const limit = websiteMaxHtmlBytes > websiteMaxPdfBytes
         ? websiteMaxHtmlBytes
-        : maxScanPageBytes;
+        : websiteMaxPdfBytes;
     final Uint8List bytes;
     try {
       final read = await _readCapped(
@@ -256,11 +256,8 @@ final class DirectWebsiteFetcher implements WebsiteFetcher {
     final contentType = (headers['content-type'] ?? '').toLowerCase();
     final media = contentType.split(';').first.trim();
     if (media == 'application/pdf' || _startsWithPdfSignature(bytes)) {
-      if (bytes.length > maxScanPageBytes) {
-        return const WebsiteFetchFailed(
-          reason: MenuFetchFailureReason.websiteTooLarge,
-        );
-      }
+      // Up to [websiteMaxPdfBytes]: a PDF over the scan upload limit is
+      // shrunk before it is sent (D35), not refused here.
       return WebsitePdf(bytes: bytes, finalUrl: url);
     }
     if (media != 'text/html' && media != 'application/xhtml+xml') {

@@ -203,7 +203,7 @@ MAX_DIETARY_CONSTRAINTS: Final = 3
 MAX_DIETARY_CONSTRAINT_CHARS: Final = 1000
 
 MAX_SCAN_PAGES: Final = 6
-"""The schema's hard bound; ``VISION_MAX_IMAGES`` may only lower it."""
+"""The schema's hard bound; ``SCAN_MAX_PAGES`` may only lower it."""
 
 MAX_TEXT_MENU_CHARS: Final = 100_000
 

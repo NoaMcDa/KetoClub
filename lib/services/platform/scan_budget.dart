@@ -1,29 +1,46 @@
 import 'package:ketoclub/models/scanned_menu.dart';
 import 'package:ketoclub/services/platform/image_downscaler.dart';
+import 'package:ketoclub/services/platform/pdf/pdf_shrinker.dart';
+import 'package:ketoclub/utils/constants.dart';
 
-/// The most image bytes, summed over every page, one vision request may
-/// carry inline (issue #298).
-///
-/// The same 900 KiB as `inlineImageByteTarget`, but for the whole scan
-/// rather than one page: the hosted model the scan path used before D32
-/// answered 503 once the request body passed about 1.5 MB on the wire,
-/// and that limit was per request, so three pages each just under the
-/// per-page target still failed together. Kept until the server's own
-/// reader (#506, #507) sets its limit.
-const int scanInlineByteBudget = 900 * 1024;
+/// The outcome of [ScanBudget.fitPage].
+sealed class PageFit {
+  const new();
+}
 
-/// The smallest per-page target [ScanBudget] asks the downscaler for,
-/// however many pages share [scanInlineByteBudget]. Below about 120 KiB a
-/// printed menu page stops being legible to the vision model, so a scan
-/// that cannot fit at this size is refused rather than sent unreadable.
-const int minScanPageTargetBytes = 120 * 1024;
+/// The page fits: [page] is what to send.
+final class PageFitted extends PageFit {
+  /// Creates the outcome carrying the [page] to send and, for a PDF that
+  /// was shrunk, the [report] of what the shrink left out.
+  const new(this.page, {this.report});
+
+  /// The page to send: the input itself when it already fitted.
+  final ScannedPage page;
+
+  /// What shrinking the PDF left out, or null when the page was not a
+  /// shrunk PDF.
+  final PdfShrinkReport? report;
+}
+
+/// The page could not be brought under the per-page limit.
+final class PageNotFitted extends PageFit {
+  /// Creates the outcome; [unreadablePdf] is true for a PDF the shrinker
+  /// could not read at all.
+  const new({required this.isPdf, this.unreadablePdf = false});
+
+  /// Whether the page was a PDF.
+  final bool isPdf;
+
+  /// Whether the page was a PDF that could not be read as one.
+  final bool unreadablePdf;
+}
 
 /// The outcome of [ScanBudget.fit].
 sealed class ScanFit {
   const new();
 }
 
-/// The scan fits [scanInlineByteBudget]: [scan] is what to send.
+/// Every page fits: [scan] is what to send.
 final class ScanFitted extends ScanFit {
   /// Creates the outcome carrying the [scan] to send.
   const new(this.scan);
@@ -33,74 +50,84 @@ final class ScanFitted extends ScanFit {
   final ScannedMenu scan;
 }
 
-/// The scan's images could not be shrunk to fit: even after downscaling
-/// they weigh [totalBytes], above [budgetBytes].
+/// A page could not be brought under [ScanBudget.pageBytes].
 final class ScanTooLarge extends ScanFit {
-  /// Creates the outcome naming the [totalBytes] reached and the
-  /// [budgetBytes] they had to fit.
-  const new({required this.totalBytes, required this.budgetBytes});
+  /// Creates the outcome naming the page that did not fit.
+  const new({required this.pageIndex});
 
-  /// The image bytes, summed over every non-PDF page, after downscaling.
-  final int totalBytes;
-
-  /// The budget they had to fit, [ScanBudget.budgetBytes].
-  final int budgetBytes;
+  /// The index, in the scan, of the first page that did not fit.
+  final int pageIndex;
 }
 
-/// Fits the image pages of a [ScannedMenu] into one request's inline
-/// budget (issue #298). Pure apart from the [downscaler] it is given.
+/// Keeps every page of a scan under the per-page upload limit
+/// (architecture.md D35), so that the server's scan route never refuses one
+/// for its
+/// size: at most `maxScanPages` pages of at most `maxScanPageBytes`, about
+/// 24 MiB of JSON, under a Cloud Run request's 32 MiB.
 ///
-/// PDF pages pass through untouched and are not counted: the downscaler
-/// cannot shrink a PDF, and the backend and the direct client already cap
-/// a PDF on its own. Never throws, because the downscaler does not.
+/// A page under the limit is sent as it is: the server reads a PDF's text
+/// layer and Tesseract a photograph (D33), and neither reads better from
+/// a smaller file, so nothing is shrunk for the sake of a total. An image
+/// over it is re-encoded with [downscaler]; a PDF over it is rewritten by
+/// [pdfShrinker], which keeps what the server's reader reads (D35). Pure
+/// apart from those two; never throws, because neither does.
+///
+/// Before D35 this fitted the images of a scan into one hosted-model
+/// request's 900 KiB, shrinking every photograph of a multi-page scan
+/// (issue #298); the server's reader has no such limit.
 final class ScanBudget {
-  /// Creates a budget of [budgetBytes] that shrinks pages with
-  /// [downscaler], never asking for less than [minPageBytes] per page.
+  /// Creates a budget of [pageBytes] a page.
   const new({
     required this.downscaler,
-    this.budgetBytes = scanInlineByteBudget,
-    this.minPageBytes = minScanPageTargetBytes,
+    this.pdfShrinker = const NoPdfShrinker(),
+    this.pageBytes = maxScanPageBytes,
   });
 
-  /// Shrinks one image page towards a byte target.
+  /// Shrinks an image page over [pageBytes].
   final ImageDownscaler downscaler;
 
-  /// The most image bytes the scan may carry, summed over its pages.
-  final int budgetBytes;
+  /// Shrinks a PDF page over [pageBytes].
+  final PdfShrinker pdfShrinker;
 
-  /// The smallest per-page target handed to [downscaler].
-  final int minPageBytes;
+  /// The most bytes a page may carry.
+  final int pageBytes;
 
-  /// Returns [ScanFitted] with [scan] itself when its image pages already
-  /// fit [budgetBytes]; otherwise shrinks every image page towards an even
-  /// share of the budget (at least [minPageBytes]) and returns the rebuilt
-  /// scan, or [ScanTooLarge] when the shrunk images still do not fit.
-  Future<ScanFit> fit(ScannedMenu scan) async {
-    final images = scan.pages.where((page) => !page.isPdf).toList();
-    if (_imageBytes(scan.pages) <= budgetBytes) return ScanFitted(scan);
-
-    final share = budgetBytes ~/ images.length;
-    final perPage = share > minPageBytes ? share : minPageBytes;
-    final fitted = <ScannedPage>[];
-    for (final page in scan.pages) {
-      fitted.add(
-        page.isPdf
-            ? page
-            : await downscaler.downscaleTo(page, targetBytes: perPage),
-      );
+  /// [page] as it should be sent: itself when it is at most [pageBytes],
+  /// otherwise shrunk under it, or [PageNotFitted] when it cannot be.
+  Future<PageFit> fitPage(ScannedPage page) async {
+    if (page.bytes.length <= pageBytes) return PageFitted(page);
+    if (page.isPdf) {
+      switch (await pdfShrinker.shrink(page.bytes, targetBytes: pageBytes)) {
+        case PdfShrunk(:final bytes, :final report):
+          return PageFitted(
+            ScannedPage(mimeType: page.mimeType, bytes: bytes),
+            report: report,
+          );
+        case PdfNotShrunk(:final readable):
+          return PageNotFitted(isPdf: true, unreadablePdf: !readable);
+      }
     }
-    final total = _imageBytes(fitted);
-    if (total > budgetBytes) {
-      return ScanTooLarge(totalBytes: total, budgetBytes: budgetBytes);
-    }
-    return ScanFitted(ScannedMenu(pages: fitted));
+    final shrunk = await downscaler.downscaleTo(page, targetBytes: pageBytes);
+    if (shrunk.bytes.length <= pageBytes) return PageFitted(shrunk);
+    return const PageNotFitted(isPdf: false);
   }
 
-  static int _imageBytes(List<ScannedPage> pages) {
-    var total = 0;
-    for (final page in pages) {
-      if (!page.isPdf) total += page.bytes.length;
+  /// [scan] with every page fitted by [fitPage]: [ScanFitted] with [scan]
+  /// itself when every page already fits, a rebuilt scan when one was
+  /// shrunk, or [ScanTooLarge] naming the first page that cannot be.
+  Future<ScanFit> fit(ScannedMenu scan) async {
+    if (scan.pages.every((page) => page.bytes.length <= pageBytes)) {
+      return ScanFitted(scan);
     }
-    return total;
+    final fitted = <ScannedPage>[];
+    for (final (index, page) in scan.pages.indexed) {
+      switch (await fitPage(page)) {
+        case PageFitted(:final page):
+          fitted.add(page);
+        case PageNotFitted():
+          return ScanTooLarge(pageIndex: index);
+      }
+    }
+    return ScanFitted(ScannedMenu(pages: fitted));
   }
 }
