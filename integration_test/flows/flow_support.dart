@@ -52,9 +52,11 @@ import 'package:ketoclub/services/platform/app_logger.dart';
 import 'package:ketoclub/services/platform/clock.dart';
 import 'package:ketoclub/services/platform/connectivity.dart';
 import 'package:ketoclub/services/platform/external_link_opener.dart';
+import 'package:ketoclub/services/platform/image_downscaler.dart';
 import 'package:ketoclub/services/platform/menu_sharer.dart';
 import 'package:ketoclub/services/platform/page_picker.dart';
 import 'package:ketoclub/services/platform/qr_scanner.dart';
+import 'package:ketoclub/services/platform/scan_budget.dart';
 import 'package:ketoclub/services/storage/install_id_store.dart';
 import 'package:ketoclub/services/storage/menu_cache.dart';
 import 'package:ketoclub/services/storage/notes_store.dart';
@@ -244,6 +246,11 @@ final class FakeAppDependencies {
   /// When set, [dependencies] wires this in place of [pagePicker].
   PagePicker? pagePickerOverride;
 
+  /// When set, [dependencies] wires this as the Scan tab's budget — for a
+  /// flow that runs the real PDF shrinker (D35) — in place of the default,
+  /// which shrinks nothing.
+  ScanBudget? scanBudgetOverride;
+
   /// When set, [dependencies] wires this as the quick score's repository
   /// (D25, issue #331); otherwise the quick score shares the menu
   /// screen's, as a build with no backend does. See [wireBackendBuild].
@@ -289,6 +296,8 @@ final class FakeAppDependencies {
     visitHistory: visitHistory,
     menuStoreClient: menuStoreClient,
     placeSearchService: placeSearchService,
+    scanBudget:
+        scanBudgetOverride ?? const ScanBudget(downscaler: NoImageDownscaler()),
   );
 }
 
