@@ -1,8 +1,8 @@
 /// The heuristic (rules) classifier's vocabulary matcher
 /// (`vocabulary_spec.md`; architecture.md §6.2).
 ///
-/// [ClassificationRules.match] is the entire fallback engine: no HTTP, no
-/// LLM, on-device, in milliseconds. It runs the bilingual vocabulary in
+/// [ClassificationRules.match] is the entire fallback engine: no HTTP,
+/// on-device, in milliseconds. It runs the bilingual vocabulary in
 /// `constants.dart` over one dish's text and returns what it found.
 library;
 

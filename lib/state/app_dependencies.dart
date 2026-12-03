@@ -114,7 +114,7 @@ class AppDependencies {
 
   /// The on-device rule engine alone, for the Discovery screen's explicit
   /// "Estimate this list" action (issue #42, D13) — never the router and
-  /// never the backend, so estimating a list spends no AI request.
+  /// never the backend, so estimating a list spends no server request.
   /// `di.dart` hands it the same `HeuristicMenuClassifier` instance the
   /// router falls back to.
   final MenuClassifier estimateClassifier;
@@ -203,9 +203,9 @@ class AppDependencies {
   /// that never leaves it through this store.
   final VisitHistoryStore visitHistory;
 
-  /// Contributes each newly seen menu, and its AI analysis, to KetoClub's
-  /// shared menu store on the backend (issue #312, D24), with the user's
-  /// AI-analysis consent. Sends no personal setting: see `MenuUpload`.
+  /// Contributes each newly seen menu, and its Keton analysis, to
+  /// KetoClub's shared menu store on the backend (issue #312, D24), with
+  /// the user's analysis consent. Sends no personal setting: see `MenuUpload`.
   final MenuStoreClient menuStoreClient;
 
   /// Whether this build has a KetoClub backend (a build-time backend URL).

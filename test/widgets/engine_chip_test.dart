@@ -24,29 +24,6 @@ Future<void> _pump(
 
 void main() {
   group('EngineChip', () {
-    testWidgets('build shows engineChipAi and an icon for LlmEngine', (
-      tester,
-    ) async {
-      // Arrange
-      await _pump(
-        tester,
-        const EngineChip(engine: LlmEngine(model: 'test/model')),
-      );
-
-      // Act & Assert: "AI" is still its own Text widget (so it stays
-      // findable by itself, as the flow tests rely on),
-      // but a sibling Text carries the model, so the chip reads "AI ·
-      // test/model" — issue #30.
-      expect(find.text('AI'), findsOneWidget);
-      expect(find.text(' · test/model'), findsOneWidget);
-      expect(find.byType(Icon), findsOneWidget);
-      expect(find.byType(Tooltip), findsNothing);
-      expect(
-        find.bySemanticsLabel('AI engine, model test/model'),
-        findsOneWidget,
-      );
-    });
-
     testWidgets('build shows "Keton" and " 0.4" from a ModelEngine stamp, '
         'with its own semantic label and no tooltip (issue #528)', (
       tester,
@@ -62,7 +39,6 @@ void main() {
       // Act & Assert
       expect(find.text('Keton'), findsOneWidget);
       expect(find.text(' 0.4'), findsOneWidget);
-      expect(find.text('AI'), findsNothing);
       expect(find.byIcon(Icons.memory), findsOneWidget);
       expect(find.byType(Tooltip), findsNothing);
       expect(
@@ -106,13 +82,12 @@ void main() {
       // language; only the screen-reader phrase is translated.
       expect(find.text('Keton'), findsOneWidget);
       expect(find.text(' 0.4'), findsOneWidget);
-      expect(find.text('בינה מלאכותית'), findsNothing);
       expect(find.byType(Tooltip), findsNothing);
       expect(find.bySemanticsLabel('מסווג Keton, גרסה 0.4'), findsOneWidget);
     });
 
-    testWidgets('the Keton chip takes its colour from ColorScheme.tertiary, '
-        'not the AI chip primary (issue #528)', (tester) async {
+    testWidgets('the Keton chip takes its colour from ColorScheme.tertiary '
+        '(issue #528)', (tester) async {
       // Arrange
       await _pump(
         tester,
@@ -153,9 +128,9 @@ void main() {
         expect(find.text('Rules'), findsOneWidget);
         expect(find.textContaining('not configured'), findsNothing);
         expect(find.byType(Icon), findsOneWidget);
-        expect(tooltip.message, 'Rule-based result, not AI-verified.');
+        expect(tooltip.message, 'Rule-based result, not checked by Keton.');
         expect(
-          find.bySemanticsLabel('Rule-based result, not AI-verified.'),
+          find.bySemanticsLabel('Rule-based result, not checked by Keton.'),
           findsOneWidget,
         );
       },

@@ -93,16 +93,16 @@ void main() {
         settings,
         onEngineStarted: engines.add,
       );
-      options.onEngineStarted?.call(ClassifyingEngine.llm);
+      options.onEngineStarted?.call(ClassifyingEngine.rules);
 
       // Assert
       expect(options.estimationConsentGiven, isFalse);
       expect(options.netCarbLimitGrams, 9);
       expect(options.dietaryConstraints, [
-        seedOilFreePromptFragment,
-        carnivoreOnlyPromptFragment,
+        seedOilFreeConstraint,
+        carnivoreOnlyConstraint,
       ]);
-      expect(engines, [ClassifyingEngine.llm]);
+      expect(engines, [ClassifyingEngine.rules]);
       // Two callers building from the same settings ask the same question.
       expect(
         options.matches(ClassificationOptions.fromSettings(settings).snapshot),

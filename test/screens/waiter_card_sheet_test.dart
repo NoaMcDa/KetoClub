@@ -18,10 +18,10 @@ Dish _dish(String name) => Dish(
   options: const <DishOption>[],
 );
 
-/// A [DishRow] for a dish named [name], with [modification] and
-/// [netCarbsEstimate] carried by a [DishVerdict.modifiable] analysis when
-/// [modification] is given, or no analysis at all otherwise.
-DishRow _row(String name, {String? modification, double? netCarbsEstimate}) {
+/// A [DishRow] for a dish named [name], with [modification] carried by a
+/// [DishVerdict.modifiable] analysis when [modification] is given, or no
+/// analysis at all otherwise.
+DishRow _row(String name, {String? modification}) {
   return DishRow(
     dish: _dish(name),
     category: 'Mains',
@@ -33,7 +33,6 @@ DishRow _row(String name, {String? modification, double? netCarbsEstimate}) {
             verdict: DishVerdict.modifiable,
             why: 'why',
             modification: modification,
-            netCarbsEstimate: netCarbsEstimate,
           ),
   );
 }
@@ -173,38 +172,6 @@ void main() {
       expect(find.byType(ChoiceChip), findsNothing);
     });
 
-    testWidgets('build shows no after-text when the estimate is absent', (
-      tester,
-    ) async {
-      // Arrange
-      final row = _row('Grilled Salmon', modification: 'Ask for a swap.');
-
-      // Act
-      await _pump(tester, WaiterCardSheet(row: row));
-
-      // Assert: the missing-after-text case the acceptance criteria names.
-      expect(find.textContaining('net carbs'), findsNothing);
-    });
-
-    testWidgets('build shows the after-text when an estimate is present', (
-      tester,
-    ) async {
-      // Arrange
-      final row = _row(
-        'Grilled Salmon',
-        modification: 'Ask for a swap.',
-        netCarbsEstimate: 3.4,
-      );
-
-      // Act
-      await _pump(tester, WaiterCardSheet(row: row));
-
-      // Assert: rounded, and framed as an estimate — never a bare number
-      // (issue #30, architecture.md §17.4).
-      expect(find.textContaining('3g net carbs'), findsOneWidget);
-      expect(find.textContaining('estimate'), findsOneWidget);
-    });
-
     testWidgets('build renders the dish name verbatim in the he locale', (
       tester,
     ) async {
@@ -235,10 +202,9 @@ void main() {
       'build does not overflow at a 2x text scale on a narrow phone width '
       '(architecture.md §8.3)',
       (tester) async {
-        // Arrange: a long dish name, a multi-line script and the
-        // net-carb after-text together — the busiest shape this sheet
-        // renders — on a 320-wide surface, a small phone, at 2x text
-        // scale.
+        // Arrange: a long dish name and a multi-line script together —
+        // the busiest shape this sheet renders — on a 320-wide surface, a
+        // small phone, at 2x text scale.
         tester.view.physicalSize = const Size(320, 700);
         tester.view.devicePixelRatio = 1.0;
         addTearDown(tester.view.resetPhysicalSize);
@@ -249,7 +215,6 @@ void main() {
               'Replace the mashed potatoes with a green salad or steamed '
               'vegetables.\n'
               'Ask for the sauce to be served on the side.',
-          netCarbsEstimate: 6.4,
         );
 
         // Act
@@ -386,16 +351,9 @@ void main() {
       ),
     );
 
-    /// Finds the private "safe to order" note by its type name.
-    final afterText = find.byWidgetPredicate(
-      (widget) => widget.runtimeType.toString() == '_AfterText',
-    );
-
     for (final locale in const [Locale('he'), Locale('en')]) {
       testWidgets('shows its script and both kitchen questions right to '
-          'left, and no after-text, in the ${locale.languageCode} UI', (
-        tester,
-      ) async {
+          'left in the ${locale.languageCode} UI', (tester) async {
         // Act
         await _pump(tester, WaiterCardSheet(row: row), locale: locale);
 
@@ -426,28 +384,9 @@ void main() {
           }
         }
 
-        // Assert: no estimate, so no "after" line and no check mark.
-        expect(afterText, findsNothing);
-        expect(find.byIcon(Icons.check_circle), findsNothing);
+        // Assert: no net-carb figure is shown.
+        expect(find.textContaining('net carbs'), findsNothing);
       });
     }
-
-    testWidgets('the after-text finder above does find the note when an '
-        'LLM estimate is present', (tester) async {
-      // Act
-      await _pump(
-        tester,
-        WaiterCardSheet(
-          row: _row(
-            'Grilled Salmon',
-            modification: 'Ask for a swap.',
-            netCarbsEstimate: 3,
-          ),
-        ),
-      );
-
-      // Assert: so its findsNothing above is not vacuous.
-      expect(afterText, findsOneWidget);
-    });
   });
 }

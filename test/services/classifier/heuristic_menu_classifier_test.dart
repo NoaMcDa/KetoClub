@@ -819,7 +819,7 @@ void main() {
       final result = await classifier.classify(
         _menuOf([steak]),
         options: const ClassificationOptions(
-          dietaryConstraints: [dairyFreePromptFragment],
+          dietaryConstraints: [dairyFreeConstraint],
         ),
       );
 

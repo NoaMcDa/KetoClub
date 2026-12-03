@@ -75,18 +75,20 @@ final class CachedMenu {
 
   /// Reads an entry written by [toJson].
   ///
-  /// Returns null for any shape mismatch, including a malformed [menu] or
-  /// [analysis], and never throws.
+  /// Returns null when [menu] is missing or malformed, and never throws.
+  /// An analysis this build cannot read — malformed, or stamped by an
+  /// engine or with a failure reason it no longer has — is stale: the entry
+  /// keeps its menu with no analysis, so the menu (a pasted or scanned
+  /// menu's only copy) still opens and is analysed again.
   static CachedMenu? tryFrom(Map<String, Object?> json) {
     final rawMenu = json['menu'];
     final rawAnalysis = json['analysis'];
     if (rawMenu is! Map<String, Object?>) return null;
     final menu = Menu.tryFrom(rawMenu);
     if (menu == null) return null;
-    if (rawAnalysis == null) return CachedMenu(menu: menu);
-    if (rawAnalysis is! Map<String, Object?>) return null;
-    final analysis = _analysisFrom(rawAnalysis);
-    if (analysis == null) return null;
+    final analysis = rawAnalysis is Map<String, Object?>
+        ? _analysisFrom(rawAnalysis)
+        : null;
     return CachedMenu(menu: menu, analysis: analysis);
   }
 

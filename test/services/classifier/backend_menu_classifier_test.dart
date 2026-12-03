@@ -11,7 +11,6 @@ import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/classifier/backend_menu_classifier.dart';
 import 'package:ketoclub/services/classifier/menu_classifier.dart';
-import 'package:ketoclub/services/classifier/menu_response_parser.dart';
 import 'package:ketoclub/utils/constants.dart';
 
 import '../../fakes/fake_install_id_store.dart';
@@ -61,7 +60,7 @@ final Menu _menu = Menu(
 const ClassificationOptions _steered = ClassificationOptions(
   estimationConsentGiven: true,
   netCarbLimitGrams: 9,
-  dietaryConstraints: <String>[dairyFreePromptFragment],
+  dietaryConstraints: <String>[dairyFreeConstraint],
 );
 
 /// An analysis of [menu]'s dishes, every one green, made by [engine]
@@ -69,7 +68,7 @@ const ClassificationOptions _steered = ClassificationOptions(
 MenuAnalysed _analysisOf(
   Menu menu, {
   AnalysisOptionsSnapshot? options,
-  AnalysisEngine engine = const LlmEngine(model: 'gemini-test'),
+  AnalysisEngine engine = const ModelEngine(model: 'keton', version: '0.4'),
 }) => MenuAnalysed(
   dishes: <AnalysedDish>[
     for (final dish in menu.allDishes)
@@ -84,7 +83,7 @@ MenuAnalysed _analysisOf(
   engine: engine,
   analysedAt: _analysedAt,
   options: options,
-  schemaVersion: MenuResponseParser.schemaVersion,
+  schemaVersion: MenuAnalysed.currentSchemaVersion,
 );
 
 /// A fake server's handler that analyses whatever menu it is sent, under
@@ -238,7 +237,7 @@ void main() {
         body['options'],
         equals(<String, Object?>{
           'netCarbLimitGrams': 9,
-          'dietaryConstraints': <Object?>[dairyFreePromptFragment],
+          'dietaryConstraints': <Object?>[dairyFreeConstraint],
         }),
       );
     });
@@ -316,7 +315,7 @@ void main() {
   });
 
   group('BackendMenuClassifier success', () {
-    test("returns the server's llm analysis", () async {
+    test("returns the server's Keton analysis", () async {
       // Arrange
       final served = _analysisOf(_menu, options: _steered.snapshot);
       final classifier = _answering(
@@ -400,7 +399,7 @@ void main() {
             ),
           ],
           unclassified: const <String>[],
-          engine: const LlmEngine(model: 'm'),
+          engine: const ModelEngine(model: 'm', version: '0.4'),
           analysedAt: _analysedAt,
         ).toJson(),
       }),
@@ -611,7 +610,7 @@ void main() {
       });
     });
 
-    test('the default timeout is the LLM request budget', () {
+    test('the default timeout is the analysis request budget', () {
       // Arrange & Act
       final classifier = BackendMenuClassifier(
         client: _echoServer(),
@@ -620,7 +619,7 @@ void main() {
       );
 
       // Assert
-      expect(classifier.timeout, equals(llmRequestTimeout));
+      expect(classifier.timeout, equals(analysisRequestTimeout));
       expect(classifier.baseUrl, equals(_base));
     });
   });

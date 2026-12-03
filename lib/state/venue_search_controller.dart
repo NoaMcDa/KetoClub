@@ -110,7 +110,7 @@ typedef VenueCardNumbers = ({
 /// **D13, amended by D21: the quick score runs on its own, bounded.** A
 /// card's numbers come from [MenuRepository.cached], read once per result
 /// set, or from the quick score: the rule engine it was given as
-/// `estimateClassifier` — never the router, never the language model —
+/// `estimateClassifier` — never the router, never the backend —
 /// over a menu fetched through [MenuRepository.load]. When a result list
 /// arrives, or a chip change puts venues in view, the first
 /// `autoEstimateLimit` visible venues without numbers are scored

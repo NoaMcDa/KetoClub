@@ -14,8 +14,8 @@ whole :class:`~app.keto.models.MenuAnalysed` it returns.
   carb sentence fired and ``dietaryRuleWhy`` otherwise, and a script of the
   carb sentences then the dietary ones, one per line. Everything else is
   **green** with ``greenWhy``.
-* **Dietary rules** are switched on by the options' prompt fragments (a
-  ``ClassificationOptions.seedOilFree`` is "the seed-oil fragment is in
+* **Dietary rules** are switched on by the options' dietary constraints (a
+  ``ClassificationOptions.seedOilFree`` is "the seed-oil constraint is in
   ``dietaryConstraints``") and run in the fixed order seed-oil, dairy,
   carnivore. ``netCarbLimitGrams`` changes nothing here: the vocabulary
   never estimates grams.
@@ -126,23 +126,23 @@ def _dietary_sentences(
     """The sentence of each dietary rule ``options`` switches on whose
     triggers ``text`` names: seed-oil, dairy, carnivore, in that order."""
     vocab = vocabulary()
-    prompt = vocab.prompt
+    dietary = vocab.dietary
     templates = vocab.templates
     constraints = options.dietary_constraints
     sentences: list[str] = []
-    if prompt.seed_oil_free_prompt_fragment in constraints and mentions_seed_oil(text):
+    if dietary.seed_oil_free_constraint in constraints and mentions_seed_oil(text):
         sentences.append(
             templates.seed_oil_free_modification_he
             if is_hebrew
             else templates.seed_oil_free_modification_en
         )
-    if prompt.dairy_free_prompt_fragment in constraints and mentions_dairy(text):
+    if dietary.dairy_free_constraint in constraints and mentions_dairy(text):
         sentences.append(
             templates.dairy_free_modification_he
             if is_hebrew
             else templates.dairy_free_modification_en
         )
-    if prompt.carnivore_only_prompt_fragment in constraints and mentions_plant(text):
+    if dietary.carnivore_only_constraint in constraints and mentions_plant(text):
         sentences.append(
             templates.carnivore_only_modification_he
             if is_hebrew

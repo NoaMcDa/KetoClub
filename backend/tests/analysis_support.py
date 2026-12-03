@@ -29,6 +29,40 @@ def golden(name: str) -> Any:
     return json.loads((_GOLDEN / name).read_text(encoding="utf-8"))
 
 
+def steak_and_salad_menu() -> dict[str, Any]:
+    """A two-dish Wolt menu as Dart's ``Menu.toJson`` writes it: a grilled
+    steak and a Greek salad, no descriptions, no options. A fresh copy on
+    every call, so a test may edit it."""
+    return {
+        "categories": [
+            {
+                "dishes": [
+                    _plain_dish("dish-steak", "Grilled Steak"),
+                    _plain_dish("dish-salad", "Greek Salad"),
+                ],
+                "id": "cat-1",
+                "name": "Mains",
+            }
+        ],
+        "currency": "ILS",
+        "fetchedAt": "2026-01-01T00:00:00.000Z",
+        "venueName": None,
+        "venueRef": {"platformId": "steak-and-salad", "source": "wolt"},
+    }
+
+
+def _plain_dish(dish_id: str, name: str) -> dict[str, Any]:
+    return {
+        "description": "",
+        "id": dish_id,
+        "imageUrl": None,
+        "name": name,
+        "options": [],
+        "page": None,
+        "price": 10.0,
+    }
+
+
 def golden_entry(name: str, entry: str) -> dict[str, Any]:
     """The entry named ``entry`` of a list-shaped golden file."""
     found: dict[str, Any] = next(e for e in golden(name) if e["name"] == entry)

@@ -73,9 +73,6 @@ class AppLocalizationsHe extends AppLocalizations {
   String get menuProgressAnalysing => 'מנתח את התפריט…';
 
   @override
-  String get menuProgressAskingAi => 'שואל את הבינה המלאכותית…';
-
-  @override
   String get menuProgressApplyingRules => 'מפעיל את הכללים…';
 
   @override
@@ -105,14 +102,10 @@ class AppLocalizationsHe extends AppLocalizations {
   String get unclassifiedBadge => 'לא סווג';
 
   @override
-  String get engineChipAi => 'בינה מלאכותית';
-
-  @override
   String get engineChipRules => 'כללים';
 
   @override
-  String get rulesNotVerifiedHint =>
-      'תוצאה על בסיס כללים, ללא אימות בינה מלאכותית.';
+  String get rulesNotVerifiedHint => 'תוצאה על בסיס כללים, ללא בדיקה של Keton.';
 
   @override
   String cachedFrom(String date) {
@@ -359,35 +352,35 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get analysisNotConfigured =>
-      'ניתוח בינה מלאכותית אינו זמין בגרסה הזו או בשרת. מוצגות תוצאות על בסיס כללים.';
+      'Keton אינו זמין בגרסה הזו או בשרת. מוצגות תוצאות על בסיס כללים.';
 
   @override
   String get analysisOffline => 'לא מחוברים. מוצגות תוצאות על בסיס כללים.';
 
   @override
   String get analysisTimeout =>
-      'מודל הבינה המלאכותית היה אטי מדי. מוצגות תוצאות על בסיס כללים.';
+      'השרת של KetoClub לא ענה בזמן. מוצגות תוצאות על בסיס כללים.';
 
   @override
   String get analysisRateLimited =>
-      'המגבלה היומית של הבינה המלאכותית נגמרה. מוצגות תוצאות על בסיס כללים.';
+      'המכשיר הזה הגיע למגבלת הניתוחים של KetoClub לעת עתה. מוצגות תוצאות על בסיס כללים.';
 
   @override
   String analysisBadResponse(String detail) {
-    return 'ניתוח הבינה המלאכותית נכשל ($detail). מוצגות תוצאות על בסיס כללים.';
+    return 'הניתוח של KetoClub נכשל ($detail). מוצגות תוצאות על בסיס כללים.';
   }
 
   @override
   String get analysisBadResponseNoDetail =>
-      'מודל הבינה המלאכותית החזיר תשובה לא שמישה. מוצגות תוצאות על בסיס כללים.';
+      'השרת של KetoClub החזיר תשובה שאי אפשר להשתמש בה. מוצגות תוצאות על בסיס כללים.';
 
   @override
   String get analysisUnavailable =>
-      'שירות הבינה המלאכותית עמוס כרגע. מוצגות תוצאות על בסיס כללים. נסו שוב בעוד דקה.';
+      'השרת של KetoClub עמוס כרגע. מוצגות תוצאות על בסיס כללים. נסו שוב בעוד דקה.';
 
   @override
   String get analysisNoDishesFound =>
-      'הבינה המלאכותית לא הצליחה לזהות מנות בתפריט הזה.';
+      'KetoClub לא הצליחה לזהות מנות בתפריט הזה.';
 
   @override
   String get analysisBackendUnreachable =>
@@ -413,53 +406,9 @@ class AppLocalizationsHe extends AppLocalizations {
       'שאלו את המלצר לגבי תחליף קטוגני למנה הזו.';
 
   @override
-  String netCarbsChipLabel(String grams) {
-    return '~$grams גרם פחמימות נטו (הערכה)';
-  }
-
-  @override
-  String netCarbsChipSemanticLabel(String grams) {
-    return 'הערכת פחמימות נטו, לא מאומתת: $grams גרם';
-  }
-
-  @override
-  String engineChipAiSemanticLabel(String model) {
-    return 'מנוע בינה מלאכותית, מודל $model';
-  }
-
-  @override
-  String engineChipRulesSemanticLabel(String reason) {
-    return 'מנוע כללים, ללא אימות בינה מלאכותית: $reason';
-  }
-
-  @override
   String engineChipModelSemanticLabel(String name, String version) {
     return 'מסווג $name, גרסה $version';
   }
-
-  @override
-  String get engineChipReasonNotConfigured => 'לא מוגדר';
-
-  @override
-  String get engineChipReasonOffline => 'לא מקוון';
-
-  @override
-  String get engineChipReasonTimeout => 'פסק זמן';
-
-  @override
-  String get engineChipReasonRateLimited => 'המכסה היומית נוצלה';
-
-  @override
-  String get engineChipReasonBadResponse => 'שגיאת בינה מלאכותית';
-
-  @override
-  String get engineChipReasonNoDishesFound => 'לא נמצאו מנות';
-
-  @override
-  String get engineChipReasonBackendUnreachable => 'השרת לא זמין';
-
-  @override
-  String get engineChipReasonConsentWithheld => 'בינה מלאכותית לא אושרה';
 
   @override
   String get navExplore => 'גילוי';
@@ -784,7 +733,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get discoveryEstimateHint =>
-      'המסעדות הראשונות מדורגות אוטומטית לפי כללים במכשיר, למנות אוכל בלבד. לניתוח מלא עם בינה מלאכותית, פתחו מסעדה.';
+      'המסעדות הראשונות מדורגות אוטומטית לפי כללים במכשיר, למנות אוכל בלבד. לניתוח מלא של Keton, פתחו מסעדה.';
 
   @override
   String discoveryEstimating(int done, int total) {
@@ -967,7 +916,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get legendEngines =>
-      'כללים: בדיקות מילות מפתח של קטוקלאב על טקסט המנה, בלי הערכת פחמימות. בינה מלאכותית: ניתוח קודם של מודל שפה, שקרא את כל התפריט והעריך פחמימות נטו.';
+      'כללים: בדיקות מילות מפתח של KetoClub על טקסט המנה, בלי הערכת פחמימות.';
 
   @override
   String get legendKetonOrderAsIs =>
@@ -991,10 +940,6 @@ class AppLocalizationsHe extends AppLocalizations {
       'הציון והמונים מתייחסים למנות אוכל בלבד. משקאות, רטבים ותוספות עדיין מסווגים ומוצגים, אך אינם נספרים.';
 
   @override
-  String get legendBudget =>
-      'תקציב פחמימות: כשהניתוח כולל הערכות פחמימות נטו, שדה בסינון מאפשר לקבוע תקציב לארוחה. אחרת הוא לא מוצע.';
-
-  @override
   String get waiterCardCopyButton => 'העתק טקסט';
 
   @override
@@ -1002,11 +947,6 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get waiterCardDone => 'סיום';
-
-  @override
-  String waiterCardAfterText(String grams) {
-    return 'עם השינויים האלו, בערך $grams גרם פחמימות נטו (הערכה) — בטוח להזמין.';
-  }
 
   @override
   String get dishCardAddNote => 'הוסף הערה';
@@ -1158,7 +1098,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get scannedPageUnknownExplain =>
-      'ה-AI לא ציין באיזה עמוד נמצאות המנות האלה.';
+      'הקורא של KetoClub לא זיהה באיזה עמוד נמצאות המנות האלה.';
 
   @override
   String scannedPageDishCount(int count) {
@@ -1278,19 +1218,19 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get scanScreenFailureTimeout =>
-      'מודל ה-AI היה איטי מדי. הדפים נשמרו; נסו שוב.';
+      'השרת של KetoClub לא סיים לקרוא את הדפים בזמן. הדפים נשמרו; נסו שוב.';
 
   @override
   String get scanScreenFailureRateLimited =>
-      'מכסת ה-AI היומית נוצלה. הדפים נשמרו; נסו שוב מאוחר יותר.';
+      'המכשיר הזה הגיע למגבלת הסריקות של KetoClub לעת עתה. הדפים נשמרו; נסו שוב מאוחר יותר.';
 
   @override
   String get scanScreenFailureBadResponse =>
-      'מודל ה-AI החזיר תשובה שאי אפשר להשתמש בה. הדפים נשמרו; נסו שוב.';
+      'השרת של KetoClub החזיר תשובה שאי אפשר להשתמש בה. הדפים נשמרו; נסו שוב.';
 
   @override
   String get scanScreenFailureUnavailable =>
-      'שירות ה-AI עמוס כרגע. הדפים נשמרו; נסו שוב בעוד דקה.';
+      'השרת של KetoClub עמוס כרגע. הדפים נשמרו; נסו שוב בעוד דקה.';
 
   @override
   String get scanScreenFailureNoDishesFound =>
@@ -1348,35 +1288,36 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String websitePdfUnread(String site) {
-    return 'התפריט ב־$site הוא קובץ PDF, שרק ניתוח AI יכול לקרוא, והוא לא נקרא כרגע. בדקו את ניתוח ה-AI בהגדרות ונסו שוב.';
+    return 'התפריט ב־$site הוא קובץ PDF, שרק השרת של KetoClub יכול לקרוא, והוא לא נקרא כרגע. נסו שוב מאוחר יותר.';
   }
 
   @override
   String websitePdfUnreadBecause(String site, String why) {
-    return 'התפריט ב־$site הוא קובץ PDF, שרק ניתוח AI יכול לקרוא. $why';
+    return 'התפריט ב־$site הוא קובץ PDF, שרק השרת של KetoClub יכול לקרוא. $why';
   }
 
   @override
   String get websitePdfWhyNotConfigured =>
-      'ניתוח AI אינו זמין בגרסה הזו או בשרת.';
+      'קריאת קובצי PDF אינה זמינה בגרסה הזו או בשרת.';
 
   @override
   String get websitePdfWhyOffline => 'נראה שאין חיבור. התחברו ונסו שוב.';
 
   @override
-  String get websitePdfWhyTimeout => 'מודל ה-AI היה איטי מדי. נסו שוב.';
+  String get websitePdfWhyTimeout =>
+      'השרת של KetoClub לא סיים לקרוא אותו בזמן. נסו שוב.';
 
   @override
   String get websitePdfWhyRateLimited =>
-      'מכסת ה-AI היומית נוצלה. נסו שוב מאוחר יותר.';
+      'המכשיר הזה הגיע למגבלה של KetoClub לעת עתה. נסו שוב מאוחר יותר.';
 
   @override
   String get websitePdfWhyBadResponse =>
-      'מודל ה-AI החזיר תשובה שאי אפשר להשתמש בה. נסו שוב.';
+      'השרת של KetoClub החזיר תשובה שאי אפשר להשתמש בה. נסו שוב.';
 
   @override
   String get websitePdfWhyUnavailable =>
-      'שירות ה-AI עמוס כרגע. נסו שוב בעוד דקה.';
+      'השרת של KetoClub עמוס כרגע. נסו שוב בעוד דקה.';
 
   @override
   String get websitePdfWhyNoDishesFound => 'לא ניתן היה לקרוא ממנו אף מנה.';
@@ -1429,20 +1370,6 @@ class AppLocalizationsHe extends AppLocalizations {
   @override
   String get scanQrPhotographInstead =>
       'קוד ה-QR הזה לא מוביל לתפריט שקטוקלאב יכולה לקרוא. צלמו את התפריט במקום.';
-
-  @override
-  String get carbBudgetFieldLabel => 'תקציב הפחמימות הלילה (גרם)';
-
-  @override
-  String get carbBudgetFieldHint => 'לדוגמה: 20';
-
-  @override
-  String get carbBudgetFieldClear => 'נקה תקציב';
-
-  @override
-  String netCarbsChipLeavesSuffix(int grams) {
-    return ' · נשאר $grams גרם';
-  }
 
   @override
   String get hiddenCarbsSectionLabel => 'פחמימות נסתרות אפשריות';

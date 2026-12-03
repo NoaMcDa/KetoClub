@@ -6,7 +6,6 @@ import 'package:ketoclub/models/failures.dart';
 import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/classifier/menu_classifier.dart';
-import 'package:ketoclub/services/classifier/menu_response_parser.dart';
 import 'package:ketoclub/services/community/menu_store_client.dart';
 import 'package:ketoclub/services/menu/menu_repository.dart';
 import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
@@ -14,7 +13,6 @@ import 'package:ketoclub/services/storage/menu_cache.dart';
 import 'package:ketoclub/services/storage/notes_store.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
 import 'package:ketoclub/services/storage/visit_history_store.dart';
-import 'package:ketoclub/state/carb_budget_controller.dart';
 import 'package:ketoclub/utils/constants.dart';
 import 'package:ketoclub/utils/dish_kind.dart';
 import 'package:ketoclub/utils/text_normaliser.dart';
@@ -25,15 +23,14 @@ import 'package:ketoclub/utils/verdict_counts.dart';
 /// menu screen can say what it is waiting for rather than show a bare
 /// spinner.
 ///
-/// The three classifying values come from the engines themselves, never
+/// The two classifying values come from the engines themselves, never
 /// from a guess in the controller: the controller enters [classifying]
-/// when it calls the classifier, and moves to [classifyingLlm] or
-/// [classifyingRules] only when an engine announces itself through
-/// [ClassificationOptions.onEngineStarted]. A fallback after a failed AI
-/// call therefore reads as [classifyingLlm] then [classifyingRules], and
-/// the brief connectivity pre-check before the AI is tried stays
-/// [classifying] — the controller never restates the router's rules to
-/// predict which engine will run.
+/// when it calls the classifier, and moves to [classifyingRules] only when
+/// the rule engine announces itself through
+/// [ClassificationOptions.onEngineStarted]. A request to KetoClub's server
+/// stays [classifying], and a fallback after it failed reads as
+/// [classifyingRules] — the controller never restates the router's rules
+/// to predict which engine will run.
 enum LoadPhase {
   /// Nothing is loading: no call is in flight, or the last one finished.
   idle,
@@ -41,20 +38,17 @@ enum LoadPhase {
   /// The menu itself is being fetched (or read from cache).
   fetching,
 
-  /// The classifier has been called, but no engine has announced itself
-  /// yet.
+  /// The classifier has been called, but the rule engine has not
+  /// announced itself: KetoClub's server may be answering.
   classifying,
 
-  /// The AI engine is running.
-  classifyingLlm,
-
   /// The on-device rule engine is running — because it was the only one
-  /// allowed, or because the AI call just failed and it is the fallback.
+  /// allowed, or because the request to KetoClub's server just failed and
+  /// it is the fallback.
   classifyingRules;
 
-  /// Whether this is one of the three classifying phases.
-  bool get isClassifying =>
-      this == classifying || this == classifyingLlm || this == classifyingRules;
+  /// Whether this is one of the two classifying phases.
+  bool get isClassifying => this == classifying || this == classifyingRules;
 }
 
 /// Screen state for the classified menu screen (architecture.md §6.6).
@@ -84,11 +78,11 @@ enum LoadPhase {
 final class MenuController extends ChangeNotifier {
   /// Creates a controller that loads menus through a [MenuRepository],
   /// classifies them through a [MenuClassifier], reads the user's default
-  /// filter and AI-estimation consent from a [SettingsStore] on every
+  /// filter and analysis consent from a [SettingsStore] on every
   /// [open], and reads and writes the open venue's personal dish notes
   /// through a [NotesStore] (issue #52).
   ///
-  /// The five services are positional and private. Private, because a widget
+  /// The four services are positional and private. Private, because a widget
   /// reaches a service only through a controller's own API (architecture.md
   /// §5) and public fields would hand it a way around this class; positional,
   /// because a private field cannot be a named initializing formal in Dart and
@@ -110,19 +104,15 @@ final class MenuController extends ChangeNotifier {
     this._repository,
     this._classifier,
     this._settings,
-    this._notes,
-    this._carbBudget, [
+    this._notes, [
     this._history = const NoVisitHistoryStore(),
     this._menuStore = const NoMenuStoreClient(),
-  ]) {
-    _carbBudget.addListener(_onBudgetChange);
-  }
+  ]);
 
   final MenuRepository _repository;
   final MenuClassifier _classifier;
   final SettingsStore _settings;
   final NotesStore _notes;
-  final CarbBudgetController _carbBudget;
 
   /// The menus opened on this device (issue #307): [open] reads the
   /// venue's entry for [historyName] and [historyCity], and records every
@@ -150,7 +140,6 @@ final class MenuController extends ChangeNotifier {
     _disposed = true;
     // Retires whatever load is in flight: its results land on nothing.
     _generation++;
-    _carbBudget.removeListener(_onBudgetChange);
     super.dispose();
   }
 
@@ -186,10 +175,6 @@ final class MenuController extends ChangeNotifier {
   /// #457): from then on [historyName] and [historyCity] are the menu's,
   /// and the opener's [VenueOpenHint] no longer outranks them.
   bool _renamed = false;
-
-  /// Called when the budget changes; re-filters the visible rows by
-  /// notifying listeners. Never re-classifies.
-  void _onBudgetChange() => notifyListeners();
 
   LoadPhase _phase = LoadPhase.idle;
   Menu? _menu;
@@ -434,16 +419,6 @@ final class MenuController extends ChangeNotifier {
     return currentAnalysis is MenuAnalysed ? currentAnalysis.engine : null;
   }
 
-  /// Whether the carb budget can meaningfully filter the current analysis.
-  ///
-  /// True only when [analysis] is a [MenuAnalysed] from an engine that
-  /// estimates net carbs ([AnalysisEngine.estimatesNetCarbs]: the LLM) —
-  /// neither the rule engine nor Keton sets
-  /// [AnalysedDish.netCarbsEstimate], so a budget would silently pass
-  /// every dish and mislead the user.
-  bool get isBudgetAvailable =>
-      _analysis is MenuAnalysed && (engine?.estimatesNetCarbs ?? false);
-
   /// Which verdicts [visibleRows] keeps.
   MenuFilter get filter => _filter;
 
@@ -547,7 +522,6 @@ final class MenuController extends ChangeNotifier {
           if (verdict == null && unclassified.contains(dish)) continue;
           if (!_matchesFilter(verdict)) continue;
           if (!_matchesQuery(dish, normalisedQuery)) continue;
-          if (!_matchesBudget(verdict)) continue;
           rows.add(
             DishRow(dish: dish, category: category.name, analysis: verdict),
           );
@@ -636,8 +610,8 @@ final class MenuController extends ChangeNotifier {
   ///
   /// Each name is matched, in menu order, to a dish of that name the list
   /// has not already used, so two dishes sharing a name stay two rows. A
-  /// name the menu does not contain (the model can name a dish by what it
-  /// read) still gets a row, a bare one built from the name alone: an
+  /// name the menu does not contain (a classifier can name a dish by what
+  /// it read) still gets a row, a bare one built from the name alone: an
   /// unclassified dish is never dropped (architecture.md §6.6, constraint
   /// 8). Every row has a null [DishRow.analysis].
   ///
@@ -696,10 +670,10 @@ final class MenuController extends ChangeNotifier {
   /// classifier call — only when all of these hold (issue #57):
   ///
   /// - it is a [MenuAnalysed] that counts as an analysis
-  ///   ([AnalysisEngine.countsAsAnalysis]: an LLM or Keton result), and
-  ///   the user still consents to AI analysis. A rules result is never
-  ///   reused: re-running the heuristic is free, and whatever made the
-  ///   model unavailable last time (no consent, offline, a timeout) may
+  ///   ([AnalysisEngine.countsAsAnalysis]: a Keton result), and the user
+  ///   still consents to analysis. A rules result is never reused:
+  ///   re-running the heuristic is free, and whatever kept KetoClub's
+  ///   server from answering last time (no consent, offline, a timeout) may
   ///   have passed, so a fresh open deserves a fresh try;
   /// - the cached menu's dish text fingerprints the same as the fetched
   ///   menu's ([TextNormaliser.menuFingerprint]), so it describes these
@@ -725,17 +699,17 @@ final class MenuController extends ChangeNotifier {
   /// records nothing, and neither does [refresh].
   ///
   /// **The shared menu store (issue #312, D24).** Right after recording,
-  /// and only when the user consents to AI analysis and the store is
+  /// and only when the user consents to analysis and the store is
   /// configured, the menu is uploaded in the background when it is news to
   /// the store from this device: the venue was never opened here before, or
-  /// an analysis that counts ([AnalysisEngine.countsAsAnalysis]: an LLM or
-  /// Keton one) was made in this open, or the cached analysis that counts
+  /// an analysis that counts ([AnalysisEngine.countsAsAnalysis]: a Keton
+  /// one) was made in this open, or the cached analysis that counts
   /// is newer than the previous visit (a
   /// background fetch or a scan saved it since). A rules analysis is never
   /// news after the first visit, since it is never reused and would upload
   /// on every open: a menu only the rules judged uploads once, on its first
   /// visit, without an analysis. An analysis rides along only when it
-  /// counts (an LLM or Keton one). [lastUpload] completes when that upload
+  /// counts (a Keton one). [lastUpload] completes when that upload
   /// does;
   /// its result is never shown. **Except** when the analysis arrived with
   /// the fetch ([MenuFetched.analysis], KetoClub's backend answering with
@@ -897,7 +871,7 @@ final class MenuController extends ChangeNotifier {
     if (!_menuStore.isConfigured) return;
     final consentGiven = (await _settings.read()).estimationConsentGiven;
     if (!consentGiven || !_isCurrent(generation)) return;
-    // Only an analysis that counts (an LLM or Keton one) is news: a rules
+    // Only an analysis that counts (a Keton one) is news: a rules
     // result is never reused, so counting it would upload on every open.
     final counted = analysis is MenuAnalysed && analysis.engine.countsAsAnalysis
         ? analysis
@@ -940,10 +914,10 @@ final class MenuController extends ChangeNotifier {
   /// trimmed and an empty one becomes null, which clears it.
   ///
   /// Writes the visit history, updates [historyName] and [historyCity],
-  /// and tells listeners. Then, when the user consents to AI analysis,
+  /// and tells listeners. Then, when the user consents to analysis,
   /// the menu store is configured and a menu is loaded, uploads the menu
   /// again under the new name and city ([lastUpload] tracks it), with the
-  /// analysis only when it counts (an LLM or Keton one). A no-op before
+  /// analysis only when it counts (a Keton one). A no-op before
   /// [open].
   Future<void> renameVisit({
     required String? name,
@@ -1124,7 +1098,6 @@ final class MenuController extends ChangeNotifier {
   void _onEngineStarted(ClassifyingEngine engine) {
     if (!_phase.isClassifying) return;
     final next = switch (engine) {
-      ClassifyingEngine.llm => LoadPhase.classifyingLlm,
       ClassifyingEngine.rules => LoadPhase.classifyingRules,
     };
     if (next == _phase) return;
@@ -1185,7 +1158,7 @@ final class MenuController extends ChangeNotifier {
   /// [_reusableAnalysis] would reuse it had it been cached — except that
   /// its engine does not matter: a rules result the server stamped with
   /// its reason is an answer too, and classifying again would ask the
-  /// model a second time for the same menu (issue #483). Else null.
+  /// server a second time for the same menu (issue #483). Else null.
   static MenuAnalysed? _arrivedReusable(
     MenuAnalysed? analysis,
     Menu menu,
@@ -1224,7 +1197,7 @@ final class MenuController extends ChangeNotifier {
     // Issue #213: a cached result from a previous schema version may have
     // stale green verdicts that the new parser would demote. Re-analyse
     // rather than show a potentially wrong green.
-    if (analysis.schemaVersion != MenuResponseParser.schemaVersion) {
+    if (analysis.schemaVersion != MenuAnalysed.currentSchemaVersion) {
       return null;
     }
     return analysis;
@@ -1300,24 +1273,6 @@ final class MenuController extends ChangeNotifier {
       return const <String, AnalysedDish>{};
     }
     return {for (final dish in currentAnalysis.dishes) dish.dishId: dish};
-  }
-
-  /// Whether [verdict] passes the current carb budget, if one is set.
-  ///
-  /// Null budget → always true (no budget active).
-  /// Null verdict → always true (no analysis yet, so never hide).
-  /// Null [AnalysedDish.netCarbsEstimate] → always true (estimate-less
-  /// dishes are never filtered out: the budget only trims dishes the LLM
-  /// estimated, and silently hiding estimate-less dishes would misrepresent
-  /// the menu).
-  /// Otherwise passes when the estimate is ≤ the budget (inclusive).
-  bool _matchesBudget(AnalysedDish? verdict) {
-    final budget = _carbBudget.budgetGrams;
-    if (budget == null) return true;
-    if (verdict == null) return true;
-    final estimate = verdict.netCarbsEstimate;
-    if (estimate == null) return true;
-    return estimate <= budget;
   }
 
   /// Whether [verdict] belongs in [visibleRows] under the current

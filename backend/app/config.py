@@ -8,31 +8,12 @@ callers use the ``get_settings`` dependency or import ``settings`` directly.
 
 import logging
 from functools import lru_cache
-from typing import Annotated, Any, Final, Literal, cast, get_args
+from typing import Annotated, Any, Literal, cast, get_args
 
 from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from app.keto.models import MenuSourceName
-
-RETIRED_SETTINGS: Final[frozenset[str]] = frozenset(
-    {
-        "GEMINI_API_KEY",
-        "GEMINI_MODEL",
-        "GEMINI_BASE_URL",
-        "GEMINI_MAX_OUTPUT_TOKENS",
-        "GEMINI_THINKING_BUDGET",
-        "GEMINI_LOG_UPSTREAM_ERRORS",
-        "CHAT_CACHE_TTL_SECONDS",
-        "CHAT_MAX_TEXT_BODY_BYTES",
-        "ANALYSIS_RATE_LIMIT_PER_MINUTE",
-        "ANALYSIS_RATE_LIMIT_PER_DAY",
-    }
-)
-"""Settings Gemini needed, removed with it (#557): the key, the model and
-its call, ``/v1/chat``'s completion cache and body cap, and the analysis
-bucket that rationed Gemini calls. One left in ``.env`` is dropped at
-startup with a warning that names it, never its value; nothing reads it."""
 
 _SOURCE_NAMES: frozenset[str] = frozenset(get_args(MenuSourceName))
 """Every ``MenuSourceName``: the names ``KETON_SOURCES`` may list."""
@@ -71,30 +52,34 @@ class Settings(BaseSettings):
         env_file=".env",
         env_file_encoding="utf-8",
         case_sensitive=True,
+        # A name no setting reads is ignored, with the warning below, rather
+        # than refused: a .env line an older release read must not stop the
+        # server, and refusing it would quote its value (perhaps a key).
+        extra="ignore",
     )
 
-    # --- No Gemini (#557) -----------------------------------------------------
+    # --- Names no setting reads ---------------------------------------------
     @model_validator(mode="before")
     @classmethod
-    def _drop_retired_settings(cls, data: Any) -> Any:
-        """Drops every ``RETIRED_SETTINGS`` name from the input, with one
-        warning naming them (#557).
+    def _warn_about_unread_settings(cls, data: Any) -> Any:
+        """Logs one warning naming every input no setting reads, never its
+        value: a setting an older release read, or a typo of a live one
+        (``KETON_SORCES``). Each is then ignored (``extra="ignore"``) and the
+        server starts without it.
 
-        Gemini's settings were removed, and pydantic would refuse one still
-        in ``.env`` as an extra input, quoting its value (a key) in the
-        error. Dropped here instead, nothing reads it and the server starts.
+        Only ``.env`` lines and explicit arguments can be unread: an
+        environment variable is looked up by setting name, so the process
+        environment never shows up here.
         """
         if not isinstance(data, dict):
             return data
-        retired = sorted(name for name in data if name in RETIRED_SETTINGS)
-        if not retired:
-            return data
-        logging.getLogger("ketoclub.config").warning(
-            "settings no longer read, Gemini was removed (#557); "
-            "delete them from .env: %s",
-            ", ".join(retired),
-        )
-        return {name: value for name, value in data.items() if name not in retired}
+        unread = sorted(name for name in data if name not in cls.model_fields)
+        if unread:
+            logging.getLogger("ketoclub.config").warning(
+                "settings that nothing reads, ignored; delete them from .env: %s",
+                ", ".join(unread),
+            )
+        return data
 
     # --- Keton, the trained dish classifier (#522) ----------------------------
     # A local folder holding the Keton bundle: model.onnx (fp32),
@@ -141,12 +126,11 @@ class Settings(BaseSettings):
     MODEL_THREADS: int = 1
     # Which engine analyses a text menu (#527), and Keton's kill switch
     # (#536). "off": every text menu is answered by the rule engine stamped
-    # notConfigured, and no bundle is loaded at startup (#557). "keton": the
+    # notConfigured, and no bundle is loaded at startup. "keton": the
     # analysis cache, Keton, then the rule engine, for a source listed in
     # KETON_SOURCES. "keton" with no bundle loaded, or for a source not
-    # listed, answers with the rule engine stamped notConfigured. No value
-    # reaches Gemini, which was removed (#557). Any other value fails at
-    # startup.
+    # listed, answers with the rule engine stamped notConfigured. Any other
+    # value fails at startup.
     CLASSIFIER_ENGINE: Literal["off", "keton"] = "off"
     # The menu sources Keton answers when CLASSIFIER_ENGINE is keton (#536):
     # comma-separated MenuSourceName values ("wolt,tenbis"); spaces are
@@ -367,7 +351,7 @@ class Settings(BaseSettings):
     # Per-install-ID limit on Keton analyses (#527): spent only when an
     # inference is about to run, never on an analysis-cache hit and never for
     # a rules-only result. An empty bucket is the rule engine stamped
-    # rateLimited, never a 429 (#557). Measured (#552,
+    # rateLimited, never a 429. Measured (#552,
     # docs/KETON_BUDGET.md): 3 a minute is what one instance answers within
     # the deadline on the 1-vCPU estimate (6.28 60-dish menus a minute on
     # one logical processor here, halved; a fourth menu at once would start

@@ -55,7 +55,7 @@ void runMenuCacheContract(String name, MenuCache Function() build) {
         analysis: MenuAnalysed(
           dishes: const <AnalysedDish>[],
           unclassified: const <String>['Mystery dish'],
-          engine: const LlmEngine(model: 'test/model'),
+          engine: const ModelEngine(model: 'test/model', version: '0.4'),
           analysedAt: DateTime.utc(2026, 1, 1, 12),
         ),
       );
@@ -73,7 +73,7 @@ void runMenuCacheContract(String name, MenuCache Function() build) {
         analysis: MenuAnalysed(
           dishes: const <AnalysedDish>[],
           unclassified: const <String>['Mystery dish'],
-          engine: const LlmEngine(model: 'test/model'),
+          engine: const ModelEngine(model: 'test/model', version: '0.4'),
           analysedAt: DateTime.utc(2026, 1, 1, 12),
           options: const AnalysisOptionsSnapshot(
             netCarbLimitGrams: 15,
@@ -264,7 +264,7 @@ void runMenuCacheContract(String name, MenuCache Function() build) {
           analysis: MenuAnalysed(
             dishes: const <AnalysedDish>[],
             unclassified: const <String>[],
-            engine: const LlmEngine(model: 'test/model'),
+            engine: const ModelEngine(model: 'test/model', version: '0.4'),
             analysedAt: DateTime.utc(2026),
           ),
         ),
@@ -274,7 +274,7 @@ void runMenuCacheContract(String name, MenuCache Function() build) {
 
       expect(
         entries.single.engine,
-        equals(const LlmEngine(model: 'test/model')),
+        equals(const ModelEngine(model: 'test/model', version: '0.4')),
       );
       expect(entries.single.analysed, isTrue);
     });

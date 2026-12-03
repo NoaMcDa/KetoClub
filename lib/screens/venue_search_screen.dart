@@ -78,7 +78,7 @@ const double _listCacheExtent = 1200;
 ///
 /// **Card numbers follow D13 as amended by D21**: a score and counts from
 /// an analysis cached on the device, or from the quick score — the rule
-/// engine over each menu, never the AI — which the controller runs on its
+/// engine over each menu, never Keton — which the controller runs on its
 /// own for the first `venueAutoEstimateLimit` cards of every result list,
 /// and on the user's tap ("Quick score the rest", issue #42) for the cards
 /// past that cap. Nothing is fetched on scroll. The *Keto 8+* chip is
@@ -808,7 +808,7 @@ class _VenueSearchScreenState extends State<VenueSearchScreen> {
   /// The quick-score row (issue #42, D13, D21): the "Quick score the
   /// rest" action for the cards past the automatic run's cap, and the line
   /// saying what the quick score is — rules on this device, food only, not
-  /// the AI. While any run is in progress, automatic or tapped, the button
+  /// Keton. While any run is in progress, automatic or tapped, the button
   /// is disabled and reads "Estimating {done} of {total}…"; a static icon
   /// rather than a spinner, so nothing animates forever.
   Widget _estimateRow(

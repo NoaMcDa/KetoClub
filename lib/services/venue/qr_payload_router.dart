@@ -70,7 +70,7 @@ final class QrPhotographInstead extends QrTarget {
 ///   Israeli QR-menu SaaS page (tafryt, C-MENU, OurMenu, qrmenu.co.il):
 ///   [QrVenue], through [VenueRefResolver.resolve]. Wolt and 10bis reach
 ///   their adapters, everything else the website adapter, which fetches a
-///   `.pdf` and hands it to the vision path as one page.
+///   `.pdf` and hands it to KetoClub's server's page reader as one page.
 /// - A Tabit ordering page: [QrUnsupportedSource], since no Tabit adapter
 ///   exists (issue #176 tracks it).
 /// - Instagram, Linktree, any payload that is not a URL, and a URL that is

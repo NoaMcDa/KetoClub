@@ -8,6 +8,7 @@ import pytest
 from app.keto.dart_text import utf16_len
 from app.keto.dish_kind import DishKind, dish_kinds_of
 from app.keto.models import (
+    ANALYSIS_SCHEMA_VERSION,
     AnalysedDish,
     AnalysisOptionsSnapshot,
     Dish,
@@ -18,9 +19,8 @@ from app.keto.models import (
     VenueRef,
     to_json,
 )
-from app.keto.parser import SCHEMA_VERSION
 from app.keto.vocabulary import vocabulary
-from app.model import decision, templates
+from app.model import decision, templates, word_bank
 from app.model.compose import (
     DEFAULT_WHY_CODE,
     compose_dish,
@@ -172,7 +172,7 @@ def test_each_rule_code_composes_its_dish(
     assert dish.verdict == colour
     assert dish.why == _why(code)
     assert dish.modification == modification
-    assert dish.net_carbs_estimate is None
+    assert "netCarbsEstimate" not in to_json(dish)
     assert [c.waiter_question for c in dish.hidden_carbs] == [
         _question(flag) for flag in carbs
     ]
@@ -338,7 +338,7 @@ def test_an_unsure_dish_is_a_plain_yellow_with_the_fallback_question() -> None:
     assert found.why == templates.DRAFT_COPY.why[templates.UNSURE].en
     assert found.unsure is True
     assert found.hidden_carbs == []
-    assert found.net_carbs_estimate is None
+    assert "netCarbsEstimate" not in to_json(found)
     assert found.rule_code == "G1"
 
 
@@ -539,9 +539,8 @@ def test_every_colour_fact_and_flag_combination_is_a_valid_dish() -> None:
             assert utf16_len(found.modification) <= caps.max_modification_length
         else:
             assert found.modification is None
-        assert utf16_len(found.why) <= caps.max_why_length
-        assert len(found.hidden_carbs) <= caps.max_hidden_carbs_per_dish
-        assert found.net_carbs_estimate is None
+        assert utf16_len(found.why) <= word_bank.MAX_WHY_UNITS
+        assert len(found.hidden_carbs) <= len(templates.CHECK_FLAG_ORDER)
         if found.verdict == "nonKeto":
             assert found.hidden_carbs == []
         if unsure:
@@ -609,7 +608,7 @@ def test_the_menu_keeps_order_options_schema_version_and_the_stamp() -> None:
     assert [d.dish_id for d in found.dishes] == ["d1", "d3"]
     assert found.options == _OPTIONS
     assert found.analysed_at == "2026-12-01T10:00:01.000"
-    assert found.schema_version == SCHEMA_VERSION
+    assert found.schema_version == ANALYSIS_SCHEMA_VERSION
     assert found.engine == ModelEngine(model="keton", version="0.5")
     assert to_json(found)["engine"] == {
         "kind": "model",

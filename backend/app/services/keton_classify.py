@@ -3,9 +3,8 @@
 :func:`app.services.classify.classify` calls :func:`classify_with_keton`
 when ``CLASSIFIER_ENGINE`` is ``keton``. With no bundle loaded
 (``app.state.keton`` is not ``ModelReady``) the rule engine answers,
-stamped ``notConfigured``. Nothing on this path calls a language model:
-Gemini was removed (#557), and every answer is Keton's or the rule
-engine's. The steps, in order:
+stamped ``notConfigured``. Every answer is Keton's or the rule engine's.
+The steps, in order:
 
 1. **The source.** ``menu.venue_ref.source`` must be one Keton reads
    (:func:`keton_reads`: listed in the ``KETON_SOURCES`` setting, #536) and
@@ -15,9 +14,9 @@ engine's. The steps, in order:
    the rule engine; the check here keeps a direct call just as safe.
 2. **The analysis cache**, under the key whose ``model`` is
    ``keton-<bundle version>+<copy fingerprint>`` (:func:`cache_model`) and
-   which holds no options (#552): a row an older engine wrote (Gemini's,
-   before #557) is never read, a new bundle version or a change to Keton's
-   copy (#551) misses every row of the old one, and one row serves every
+   which holds no options (#552): a row another engine wrote is never
+   read, a new bundle version or a change to Keton's copy (#551) misses
+   every row of the old one, and one row serves every
    set of options. A row is served only when its engine is exactly this
    bundle's stamp and ``_fits`` accepts it with the request's options in
    place of its own; it goes out with them, so the client's options check
@@ -85,9 +84,9 @@ from pydantic import ValidationError
 from starlette.concurrency import run_in_threadpool
 
 from app.config import Settings
-from app.keto import parser
 from app.keto.heuristic import classify_heuristic
 from app.keto.models import (
+    ANALYSIS_SCHEMA_VERSION,
     AnalysedDish,
     AnalysisOptionsSnapshot,
     Menu,
@@ -131,10 +130,8 @@ def cache_model(version: str) -> str:
     """The analysis cache key's ``model`` for a Keton bundle:
     ``keton-0.4+<copy fingerprint>``.
 
-    It stands where the language model's name stood in an LLM key (before
-    #557), so a row Gemini wrote is never read as Keton's. It names the
-    bundle version, so a new bundle misses every
-    row the old one wrote, and the fingerprint of the copy the analysis is
+    It names the bundle version, so a new bundle misses every row the old
+    one wrote, and the fingerprint of the copy the analysis is
     written with (``vocabulary.json`` and ``word_bank.json``,
     :func:`app.model.copy_fingerprint.copy_fingerprint`, #551), so a wording
     change misses them too. The engine stamp still names the version only.
@@ -179,7 +176,7 @@ async def classify_with_keton(
     key = analysis_cache.cache_key(
         menu,
         model=cache_model(runtime.version),
-        schema_version=parser.SCHEMA_VERSION,
+        schema_version=ANALYSIS_SCHEMA_VERSION,
         # No options (#552): they change no Keton verdict (#526).
         options=None,
     )

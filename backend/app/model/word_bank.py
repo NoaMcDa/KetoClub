@@ -166,8 +166,9 @@ SENTENCE_SEPARATOR: Final = ". "
 """Between two sentences of one ``why``."""
 
 MAX_WHY_UNITS: Final = 300
-"""``maxWhyLength``: a ``why`` longer than this, in UTF-16 units, is cut by
-the parser; a named ``why`` that long falls back to the template."""
+"""The longest named ``why``, in UTF-16 units: past it the template sentence
+stands alone. The vocabulary's ``caps.maxWhyLength``, which a test pins it
+equal to."""
 
 
 class WordBankError(ValueError):

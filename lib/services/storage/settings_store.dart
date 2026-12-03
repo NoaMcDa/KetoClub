@@ -49,7 +49,7 @@ enum AppThemeMode {
 }
 
 /// The user's on-device preferences (architecture.md §6.4): UI language,
-/// filter default, AI-estimation consent, the last venue opened, the
+/// filter default, analysis consent, the last venue opened, the
 /// appearance (issue #58), the net-carb limit (issue #57), the
 /// last-used filter (issue #55), the three "Your keto rules"
 /// toggles (issue #56), whether the first-launch AI disclosure
@@ -185,7 +185,10 @@ final class AppSettings {
   /// Which verdicts the menu view keeps.
   final MenuFilter filter;
 
-  /// Whether the user has agreed to AI-estimated net-carb figures.
+  /// Whether the user allows a menu's dish text, and the pages of a scan,
+  /// to be sent to KetoClub's server for analysis (the "Allow AI
+  /// analysis" setting). The name predates that server and is kept: it is
+  /// the key stored on every install.
   final bool estimationConsentGiven;
 
   /// The last venue opened, or null before any venue has been.

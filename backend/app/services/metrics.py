@@ -50,21 +50,16 @@ from typing import Any, Final, Literal, get_args
 
 from app.keto.models import MenuSourceName, Verdict
 
-Answer = Literal["cache_hit", "keton", "llm", "rules"]
+Answer = Literal["cache_hit", "keton", "rules"]
 """What answered one menu: an analysis-cache hit (of a Keton analysis), a
-fresh Keton analysis, or the rule engine. ``llm`` was a fresh Gemini
-analysis; none has been made since Gemini was removed (#557), and the name
-stays at zero so the snapshot keeps its shape."""
+fresh Keton analysis, or the rule engine."""
 
-DishEngine = Literal["keton", "llm", "rules"]
+DishEngine = Literal["keton", "rules"]
 """What gave one dish its verdict. In a Keton analysis a dish whose input
 did not validate (#544), or that came past ``KETON_MAX_DISHES`` (#552),
-holds the rule engine's verdict and counts as ``rules``. ``llm`` stays at
-zero since #557, as in :data:`Answer`."""
+holds the rule engine's verdict and counts as ``rules``."""
 
-RulesReason = Literal[
-    "notConfigured", "offline", "timeout", "rateLimited", "badResponse", "unavailable"
-]
+RulesReason = Literal["notConfigured", "timeout", "rateLimited", "badResponse"]
 """``app.services.classify.RulesReason``, repeated here so this module
 imports nothing from a module that imports web code; a test pins the two
 equal."""

@@ -44,7 +44,7 @@ void main() {
         // Setup: the real scan path over a server that can read the PDF.
         _useTallSurface(tester);
         final fakes = FakeAppDependencies();
-        final server = FlowScanServer()..enqueueRead(validScannedReply(2));
+        final server = FlowScanServer()..enqueueRead(2);
         wireScanServer(fakes, server);
         fakes.pagePicker.pdf = [
           ScannedPage(mimeType: ScannedPage.pdf, bytes: pdfBytes),

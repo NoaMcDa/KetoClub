@@ -48,7 +48,7 @@ final ScannedMenu _twoPages = ScannedMenu(
 const ClassificationOptions _steered = ClassificationOptions(
   estimationConsentGiven: true,
   netCarbLimitGrams: 9,
-  dietaryConstraints: <String>[dairyFreePromptFragment],
+  dietaryConstraints: <String>[dairyFreeConstraint],
 );
 
 /// The menu a server reads from [pageCount] pages: one dish per page,
@@ -81,7 +81,7 @@ Menu _menuOf(int pageCount, {MenuSource source = MenuSource.scan}) => Menu(
 MenuAnalysed _analysisOf(
   Menu menu, {
   AnalysisOptionsSnapshot? options,
-  AnalysisEngine engine = const LlmEngine(model: 'gemini-test'),
+  AnalysisEngine engine = const ModelEngine(model: 'keton', version: '0.4'),
 }) => MenuAnalysed(
   dishes: <AnalysedDish>[
     for (final dish in menu.allDishes)
@@ -287,7 +287,7 @@ void main() {
         body['options'],
         equals(<String, Object?>{
           'netCarbLimitGrams': 9,
-          'dietaryConstraints': <Object?>[dairyFreePromptFragment],
+          'dietaryConstraints': <Object?>[dairyFreeConstraint],
         }),
       );
     });
@@ -311,8 +311,8 @@ void main() {
       );
     });
 
-    test('announces the llm engine once, before the request '
-        'resolves', () async {
+    test('announces no engine: the server answers for the reader and '
+        'Keton together', () async {
       // Arrange
       final heard = <ClassifyingEngine>[];
       final gate = Completer<http.Response>();
@@ -325,10 +325,10 @@ void main() {
       );
 
       // Assert
-      expect(heard, equals(<ClassifyingEngine>[ClassifyingEngine.llm]));
+      expect(heard, isEmpty);
       gate.complete(http.Response('{}', 200));
       await pending;
-      expect(heard, equals(<ClassifyingEngine>[ClassifyingEngine.llm]));
+      expect(heard, isEmpty);
     });
   });
 
@@ -570,7 +570,7 @@ void main() {
       });
     });
 
-    test('the default timeout is the LLM request budget', () {
+    test('the default timeout is the analysis request budget', () {
       // Arrange & Act
       final classifier = BackendScannedMenuClassifier(
         client: MockClient(_echo),
@@ -579,7 +579,7 @@ void main() {
       );
 
       // Assert
-      expect(classifier.timeout, equals(llmRequestTimeout));
+      expect(classifier.timeout, equals(analysisRequestTimeout));
       expect(classifier.baseUrl, equals(_base));
     });
   });

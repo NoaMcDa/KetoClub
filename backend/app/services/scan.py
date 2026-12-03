@@ -3,8 +3,8 @@ with no tokens and classified (D15, D22, D25, D33; #506).
 
 :func:`scan` is the path ``POST /v1/scan`` takes; :func:`read_menu` is its
 first half, which a website's PDF menu (``POST /v1/website-menu``) takes too
-before it is classified under its own ref. Gemini read the pages until #557
-removed it; since D33 they are read on this server:
+before it is classified under its own ref. Since D33 the pages are read on
+this server:
 
 1. :class:`app.reading.reader.PageReader` reads each page the cheapest way
    that works: a PDF's text layer (pypdfium2), else Tesseract on the page's

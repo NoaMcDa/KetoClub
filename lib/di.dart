@@ -76,9 +76,9 @@ const String _menuHistoryBoxName = 'menu_history';
 /// themselves, on web the raw proxy routes ([menuProxyBase]) — so the
 /// backend stays an accelerator, never a dependency (D11).
 ///
-/// **D32: no engine on the device reaches a language model.** A menu the
-/// backend could not classify is classified by the device's rule engine;
-/// a scan the backend could not read is not read at all. With no address
+/// **The device's only engine is the rule engine (D32).** A menu the
+/// backend could not classify is classified by it; a scan the backend
+/// could not read is not read at all. With no address
 /// every text menu is the rule engine's and scanning says it is not
 /// available yet.
 ///
@@ -161,8 +161,8 @@ WebsiteFetcher websiteFetcherFor({
 /// which answers with Keton or its own rule engine; any failure but
 /// `noDishesFound` falls back to [heuristic], stamped with the reason.
 /// With no [backendBase] the backend classifier answers `notConfigured`
-/// without I/O, so every menu is the rule engine's. No engine here
-/// reaches a language model (D32). Constructing it performs no I/O.
+/// without I/O, so every menu is the rule engine's. Constructing it
+/// performs no I/O.
 MenuClassifier menuClassifierFor({
   required Uri? backendBase,
   required http.Client client,
@@ -198,7 +198,7 @@ ScannedMenuClassifier scannedClassifierFor({
 }) => backendBase == null
     ? const UnavailableScannedMenuClassifier()
     : RoutingScannedMenuClassifier(
-        vision: BackendScannedMenuClassifier(
+        reader: BackendScannedMenuClassifier(
           client: client,
           baseUrl: backendBase,
           installIdStore: installIdStore,
@@ -255,12 +255,9 @@ PlaceSearchService placeSearchFor({
         );
 }
 
-/// How long a [BackendMenuAdapter] waits for a menu and its analysis.
-///
-/// A cold analysis of a 20-dish menu was measured at 33.5 s through the
-/// backend (architecture.md §17.1, #165), when a language model answered
-/// there, so the fetch is given the same two minutes as a classify call
-/// (`llmRequestTimeout`'s value).
+/// How long a [BackendMenuAdapter] waits for a menu and its analysis: the
+/// same two minutes as a classify call (`analysisRequestTimeout`'s value),
+/// since the server fetches, reads and classifies in that one request.
 const Duration backendMenuTimeout = Duration(seconds: 120);
 
 /// The menu adapters the menu screen's repository reads through
@@ -270,8 +267,8 @@ const Duration backendMenuTimeout = Duration(seconds: 120);
 /// [BackendMenuAdapter] for the same source first — the menu and its
 /// analysis in one request, under the options [readOptions] answers — and
 /// the [direct] adapter when the backend could not serve it. The backend
-/// is asked only while those options carry the user's AI-analysis
-/// consent: its routes analyse what they read, so without it the device
+/// is asked only while those options carry the user's analysis consent:
+/// its routes analyse what they read, so without it the device
 /// reads the menu its own way. Without a [backendBase] the answer is
 /// [direct] itself. Constructing any of them performs no I/O.
 List<PlatformMenuAdapter> menuAdaptersFor({
@@ -512,7 +509,7 @@ AppDependencies buildDependencies() {
     ),
     // On every platform, phones included (D24 amending D17; see
     // [_configuredBackendUrl]): the menu store is the backend's alone.
-    // Sends only with the user's AI-analysis consent (MenuController.open),
+    // Sends only with the user's analysis consent (MenuController.open),
     // never a personal setting, and nothing at all when no backend is
     // configured. The constructor reads no install id and sends nothing.
     menuStoreClient: BackendMenuStoreClient(

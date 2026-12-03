@@ -654,7 +654,7 @@ void main() {
       final analysis = MenuAnalysed(
         dishes: const <AnalysedDish>[],
         unclassified: const <String>['A'],
-        engine: const LlmEngine(model: 'vision'),
+        engine: const ModelEngine(model: 'keton', version: '0.4'),
         analysedAt: _epoch,
       );
       adapter.queueResult(MenuFetched(menu: menu, analysis: analysis));

@@ -2,7 +2,6 @@ import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/models/failures.dart';
 import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/services/classifier/menu_classifier.dart';
-import 'package:ketoclub/services/classifier/menu_response_parser.dart';
 
 /// A scripted [MenuClassifier] for tests.
 ///
@@ -43,8 +42,8 @@ class FakeMenuClassifier implements MenuClassifier {
   Future<void>? gate;
 
   /// The engine a default-derived result is stamped with. A
-  /// [RulesEngine] unless a test needs an LLM-shaped result — the only
-  /// kind `MenuController` ever reuses from the cache (issue #57).
+  /// [RulesEngine] unless a test needs a Keton result — the only kind
+  /// `MenuController` ever reuses from the cache (issue #57).
   AnalysisEngine derivedEngine = const RulesEngine(
     reason: MenuAnalysisFailureReason.notConfigured,
   );
@@ -87,7 +86,7 @@ class FakeMenuClassifier implements MenuClassifier {
       engine: derivedEngine,
       analysedAt: DateTime.utc(2026),
       options: options.snapshot,
-      schemaVersion: MenuResponseParser.schemaVersion,
+      schemaVersion: MenuAnalysed.currentSchemaVersion,
     );
   }
 }

@@ -2,9 +2,8 @@
 
 :func:`classify` is the one path every D25 route that analyses a text menu
 takes — ``POST /v1/classify``, ``GET /v1/venue-menus/...``,
-``POST /v1/text-menu`` and ``POST /v1/website-menu``. No language model is
-called on it: Gemini was removed (#557), and nothing here makes a network
-request. ``CLASSIFIER_ENGINE`` chooses the order (#527, #536):
+``POST /v1/text-menu`` and ``POST /v1/website-menu``. Nothing here makes a
+network request. ``CLASSIFIER_ENGINE`` chooses the order (#527, #536):
 
 * ``keton``: the analysis cache, Keton, then the rule engine, in
   :mod:`app.services.keton_classify`. Keton spends its own bucket; an empty
@@ -16,15 +15,15 @@ request. ``CLASSIFIER_ENGINE`` chooses the order (#527, #536):
   (``ClassifyContext.prediction_log``, #535), which never delays or fails
   the answer.
 * ``off`` (the default, Keton's kill switch): the rule engine stamped
-  ``notConfigured`` for every menu (#557), with no cache read, no bucket
-  and no bundle.
+  ``notConfigured`` for every menu, with no cache read, no bucket and no
+  bundle.
 
 A menu with no dish has nothing to classify: ``None``, and nothing else
 happens (no cache read, no bucket, no Keton run), under either order.
 
 Every analysis returned carries the request's options snapshot and
-``schemaVersion`` 1 (``app.keto.parser.SCHEMA_VERSION``), so the client's
-``tryFrom`` and options check accept it as one it made itself.
+``schemaVersion`` 1 (``app.keto.models.ANALYSIS_SCHEMA_VERSION``), so the
+client's ``tryFrom`` and options check accept it as one it made itself.
 
 The install id keys Keton's bucket only: it is never stored, never logged,
 and never leaves these modules except as the limiter's key.
@@ -40,9 +39,9 @@ from fastapi import Request
 from sqlalchemy import Engine
 
 from app.config import Settings
-from app.keto import parser
 from app.keto.heuristic import classify_heuristic
 from app.keto.models import (
+    ANALYSIS_SCHEMA_VERSION,
     AnalysedDish,
     AnalysisEngine,
     AnalysisOptionsSnapshot,
@@ -59,13 +58,11 @@ from app.services.rate_limit import RateLimiter
 
 logger = logging.getLogger("ketoclub.classify")
 
-RulesReason = Literal[
-    "notConfigured", "offline", "timeout", "rateLimited", "badResponse", "unavailable"
-]
-"""The reasons a server-side rules answer may be stamped with, the set the
-client and the counters (``app.services.metrics.RulesReason``) share. Since
-#557 the server stamps ``notConfigured``, ``rateLimited`` and
-``badResponse``."""
+RulesReason = Literal["notConfigured", "timeout", "rateLimited", "badResponse"]
+"""The reasons a server-side rules answer is stamped with, each one of the
+client's ``MenuAnalysisFailureReason`` names; the counters
+(``app.services.metrics.RulesReason``) share the set. ``timeout`` is Keton's
+queue running out (#552), ``badResponse`` a Keton failure."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -183,13 +180,10 @@ def _dish_engine(engine: AnalysisEngine, dish: AnalysedDish) -> str:
 
 
 _ENGINE_NAMES: Final[dict[str, str]] = {
-    "llm": "llm",
     "rules": "rules",
     "model": "keton",
 }
-"""An engine's ``kind`` as a counter's answer or dish-engine name (#539).
-No answer is ``llm`` since #557; the name stays so the counters keep their
-shape."""
+"""An engine's ``kind`` as a counter's answer or dish-engine name (#539)."""
 
 
 async def _classify(
@@ -233,8 +227,7 @@ def engine_plan(settings: Settings, source: str, *, bundle_loaded: bool) -> Engi
     """The path for a menu from ``source``, decided in one place (#536).
 
     * ``"off"``: ``CLASSIFIER_ENGINE`` is ``off``, the kill switch. The rule
-      engine stamped ``notConfigured`` (#557): no cache read or write, no
-      bucket.
+      engine stamped ``notConfigured``: no cache read or write, no bucket.
     * ``"keton"``: the engine is ``keton``, a bundle is loaded and
       ``source`` is listed in ``KETON_SOURCES``. The analysis cache, Keton,
       then the rule engine.
@@ -242,8 +235,7 @@ def engine_plan(settings: Settings, source: str, *, bundle_loaded: bool) -> Engi
       ``source`` is not listed. The rule engine stamped ``notConfigured``,
       counted as a Keton fallback: no cache read or write, no bucket.
 
-    No plan reaches Gemini, which was removed (#557). Pure: it reads its
-    arguments and nothing else.
+    Pure: it reads its arguments and nothing else.
     """
     if not settings.keton_selected:
         return "off"
@@ -278,7 +270,7 @@ def _rules(
         update={
             "engine": RulesEngine(reason=reason),
             "options": options,
-            "schema_version": parser.SCHEMA_VERSION,
+            "schema_version": ANALYSIS_SCHEMA_VERSION,
         }
     )
     return Classified(analysis=restamped, cache="bypass")
@@ -308,7 +300,7 @@ def _fits(analysis: MenuAnalysed, menu: Menu, options: AnalysisOptionsSnapshot) 
     """
     if not counts_as_analysis(analysis.engine):
         return False
-    if analysis.schema_version != parser.SCHEMA_VERSION:
+    if analysis.schema_version != ANALYSIS_SCHEMA_VERSION:
         return False
     if analysis.options != options:
         return False

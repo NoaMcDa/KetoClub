@@ -44,7 +44,7 @@ module reads the layout instead of the text, in seven steps per page:
 Each dish keeps the scan page it was read from (``Dish.page``, D22). The menu
 is addressed ``scan/<fingerprint hex>`` (D18, D23), its dishes are
 ``v1..vN`` and its categories ``scanned``, ``scanned-1``... (the shared
-vocabulary's scanned names, the ones the vision path used).
+vocabulary's scanned names).
 
 Pure: no I/O, no clock, and :func:`read_dishes` never raises on any input.
 """

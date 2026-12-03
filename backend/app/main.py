@@ -149,7 +149,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         engine = build_engine(resolved_settings)
         Base.metadata.create_all(engine)
-        # Gemini's completion cache (#103) went with Gemini (#557).
+        # Tables an older server created and nothing reads now.
         drop_retired_tables(engine)
         app.state.engine = engine
         app.state.http_client = httpx.AsyncClient(

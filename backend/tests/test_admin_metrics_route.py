@@ -310,9 +310,9 @@ def test_with_keton_off_a_menu_is_counted_as_a_rules_answer(
     }
     m = body["metrics"]
     assert m["menus"]["rules"]["wolt"] == 1
-    assert m["menus"]["llm"]["wolt"] == 0
+    assert m["menus"]["keton"]["wolt"] == 0
     assert sum(m["dishes"]["rules"].values()) == 2
-    assert m["dishes"]["llm"] == {"orderAsIs": 0, "modifiable": 0, "nonKeto": 0}
+    assert m["dishes"]["keton"] == {"orderAsIs": 0, "modifiable": 0, "nonKeto": 0}
     assert m["rules_reasons"]["notConfigured"] == 1
     assert not google.called
     assert m["keton"]["dishes"] == 0

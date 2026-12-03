@@ -70,13 +70,13 @@ void main() {
       expect(CachedMenu.tryFrom(entry.toJson()), equals(entry));
     });
 
-    test('tryFrom(x.toJson()) round-trips an LlmEngine analysis', () {
+    test('tryFrom(x.toJson()) round-trips a ModelEngine analysis', () {
       final entry = CachedMenu(
         menu: _menuFor(_woltRef),
         analysis: MenuAnalysed(
           dishes: const <AnalysedDish>[],
           unclassified: const <String>['Mystery dish'],
-          engine: const LlmEngine(model: 'test/model'),
+          engine: const ModelEngine(model: 'test/model', version: '0.4'),
           analysedAt: DateTime.utc(2026, 1, 2),
         ),
       );
@@ -129,76 +129,102 @@ void main() {
       expect(CachedMenu.tryFrom(json), isNull);
     });
 
-    test('tryFrom returns null when analysis is not a map', () {
+    // An analysis this build cannot read is stale, never a reason to lose
+    // the menu (a pasted or scanned menu's only copy): the menu opens and
+    // is analysed again.
+    test('tryFrom keeps only the menu when analysis is not a map', () {
       final json = _menuFor(_woltRef).toJson();
       final entryJson = <String, Object?>{'menu': json, 'analysis': 'nope'};
 
-      expect(CachedMenu.tryFrom(entryJson), isNull);
+      expect(
+        CachedMenu.tryFrom(entryJson),
+        equals(CachedMenu(menu: _menuFor(_woltRef))),
+      );
     });
 
-    test('tryFrom returns null when analysis has no kind', () {
+    test('tryFrom keeps only the menu when analysis has no kind', () {
       final entryJson = <String, Object?>{
         'menu': _menuFor(_woltRef).toJson(),
         'analysis': <String, Object?>{},
       };
 
-      expect(CachedMenu.tryFrom(entryJson), isNull);
+      expect(
+        CachedMenu.tryFrom(entryJson),
+        equals(CachedMenu(menu: _menuFor(_woltRef))),
+      );
     });
 
-    test('tryFrom returns null when analysis kind is unknown', () {
+    test('tryFrom keeps only the menu when analysis kind is unknown', () {
       final entryJson = <String, Object?>{
         'menu': _menuFor(_woltRef).toJson(),
         'analysis': <String, Object?>{'kind': 'guessed'},
       };
 
-      expect(CachedMenu.tryFrom(entryJson), isNull);
-    });
-
-    test('tryFrom returns null when an analysed analysis is malformed', () {
-      final entryJson = <String, Object?>{
-        'menu': _menuFor(_woltRef).toJson(),
-        'analysis': <String, Object?>{'kind': 'analysed'},
-      };
-
-      expect(CachedMenu.tryFrom(entryJson), isNull);
-    });
-
-    test('tryFrom returns null when a failed analysis has no reason', () {
-      final entryJson = <String, Object?>{
-        'menu': _menuFor(_woltRef).toJson(),
-        'analysis': <String, Object?>{'kind': 'failed'},
-      };
-
-      expect(CachedMenu.tryFrom(entryJson), isNull);
+      expect(
+        CachedMenu.tryFrom(entryJson),
+        equals(CachedMenu(menu: _menuFor(_woltRef))),
+      );
     });
 
     test(
-      'tryFrom returns null when a failed analysis has an unknown reason',
+      'tryFrom keeps only the menu when an analysed analysis is malformed',
       () {
         final entryJson = <String, Object?>{
           'menu': _menuFor(_woltRef).toJson(),
-          'analysis': <String, Object?>{'kind': 'failed', 'reason': 'gremlins'},
+          'analysis': <String, Object?>{'kind': 'analysed'},
         };
 
-        expect(CachedMenu.tryFrom(entryJson), isNull);
+        expect(
+          CachedMenu.tryFrom(entryJson),
+          equals(CachedMenu(menu: _menuFor(_woltRef))),
+        );
       },
     );
 
     test(
-      'tryFrom returns null when a failed analysis detail is not a string',
+      'tryFrom keeps only the menu when a failed analysis has no reason',
       () {
         final entryJson = <String, Object?>{
           'menu': _menuFor(_woltRef).toJson(),
-          'analysis': <String, Object?>{
-            'kind': 'failed',
-            'reason': 'offline',
-            'detail': 7,
-          },
+          'analysis': <String, Object?>{'kind': 'failed'},
         };
 
-        expect(CachedMenu.tryFrom(entryJson), isNull);
+        expect(
+          CachedMenu.tryFrom(entryJson),
+          equals(CachedMenu(menu: _menuFor(_woltRef))),
+        );
       },
     );
+
+    test('tryFrom keeps only the menu when a failed analysis has an '
+        'unknown reason', () {
+      final entryJson = <String, Object?>{
+        'menu': _menuFor(_woltRef).toJson(),
+        'analysis': <String, Object?>{'kind': 'failed', 'reason': 'gremlins'},
+      };
+
+      expect(
+        CachedMenu.tryFrom(entryJson),
+        equals(CachedMenu(menu: _menuFor(_woltRef))),
+      );
+    });
+
+    test('tryFrom keeps only the menu when a failed analysis detail is '
+        'not a string', () {
+      final entryJson = <String, Object?>{
+        'menu': _menuFor(_woltRef).toJson(),
+        'analysis': <String, Object?>{
+          'kind': 'failed',
+          'reason': 'offline',
+          'detail': 7,
+        },
+      };
+
+      expect(
+        CachedMenu.tryFrom(entryJson),
+        equals(CachedMenu(menu: _menuFor(_woltRef))),
+      );
+    });
   });
 
   group('AppThemeMode', () {
@@ -631,7 +657,7 @@ void main() {
       final heard = <ClassifyingEngine>[];
       final gate = Completer<void>();
       final fake = FakeScannedMenuClassifier()
-        ..announces = const <ClassifyingEngine>[ClassifyingEngine.llm]
+        ..announces = const <ClassifyingEngine>[ClassifyingEngine.rules]
         ..gate = gate.future;
       var done = false;
 
@@ -645,7 +671,7 @@ void main() {
       await Future<void>.delayed(Duration.zero);
 
       // Assert: announced, still held open, then released.
-      expect(heard, equals(<ClassifyingEngine>[ClassifyingEngine.llm]));
+      expect(heard, equals(<ClassifyingEngine>[ClassifyingEngine.rules]));
       expect(done, isFalse);
       gate.complete();
       await pending;

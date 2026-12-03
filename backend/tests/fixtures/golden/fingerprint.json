@@ -5162,92 +5162,16 @@
     ]
   },
   {
-    "hex": "f66f7f0c",
+    "hex": "c90ce436",
     "menu": {
       "categories": [
         {
           "dishes": [
             {
-              "description": "",
+              "description": "עם צ׳יפס",
               "id": "v1",
               "imageUrl": null,
-              "name": "Caesar Salad",
-              "options": [],
-              "page": null,
-              "price": 0.0
-            },
-            {
-              "description": "",
-              "id": "v2",
-              "imageUrl": null,
-              "name": "Grilled Salmon",
-              "options": [],
-              "page": null,
-              "price": 0.0
-            }
-          ],
-          "id": "scanned",
-          "name": "Scanned menu"
-        }
-      ],
-      "currency": "ILS",
-      "fetchedAt": "2026-01-01T00:00:00.000Z",
-      "venueName": null,
-      "venueRef": {
-        "platformId": "f66f7f0c",
-        "source": "scan"
-      }
-    },
-    "name": "scanned_llm_scanned_duplicate_names.json",
-    "searchTexts": [
-      "caesar salad",
-      "grilled salmon"
-    ]
-  },
-  {
-    "hex": "af4d27a2",
-    "menu": {
-      "categories": [
-        {
-          "dishes": [
-            {
-              "description": "",
-              "id": "v1",
-              "imageUrl": null,
-              "name": "Greek Salad",
-              "options": [],
-              "page": null,
-              "price": 0.0
-            }
-          ],
-          "id": "scanned",
-          "name": "Scanned menu"
-        }
-      ],
-      "currency": "ILS",
-      "fetchedAt": "2026-01-01T00:00:00.000Z",
-      "venueName": null,
-      "venueRef": {
-        "platformId": "af4d27a2",
-        "source": "scan"
-      }
-    },
-    "name": "scanned_llm_scanned_nameless_element.json",
-    "searchTexts": [
-      "greek salad"
-    ]
-  },
-  {
-    "hex": "22f4c25b",
-    "menu": {
-      "categories": [
-        {
-          "dishes": [
-            {
-              "description": "",
-              "id": "v1",
-              "imageUrl": null,
-              "name": "Grilled Salmon",
+              "name": "סטייק אנטריקוט",
               "options": [],
               "page": 1,
               "price": 0.0
@@ -5256,101 +5180,77 @@
               "description": "",
               "id": "v2",
               "imageUrl": null,
-              "name": "Lamb Chops",
+              "name": "סלט יווני",
+              "options": [],
+              "page": 1,
+              "price": 0.0
+            }
+          ],
+          "id": "scanned",
+          "name": "תפריט סרוק"
+        },
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "v3",
+              "imageUrl": null,
+              "name": "פסטה ברוטב שמנת",
               "options": [],
               "page": 2,
               "price": 0.0
             },
             {
-              "description": "",
-              "id": "v3",
-              "imageUrl": null,
-              "name": "Caesar Salad",
-              "options": [],
-              "page": null,
-              "price": 0.0
-            },
-            {
-              "description": "",
+              "description": "ירקות מוקפצים",
               "id": "v4",
               "imageUrl": null,
-              "name": "Ribeye Steak",
+              "name": "סלמון בגריל",
               "options": [],
-              "page": null,
+              "page": 2,
               "price": 0.0
             },
             {
               "description": "",
               "id": "v5",
               "imageUrl": null,
-              "name": "Shakshuka",
-              "options": [],
-              "page": null,
-              "price": 0.0
-            },
-            {
-              "description": "",
-              "id": "v6",
-              "imageUrl": null,
-              "name": "Chicken Skewers",
+              "name": "קולה זירו",
               "options": [],
               "page": 2,
               "price": 0.0
-            },
-            {
-              "description": "",
-              "id": "v7",
-              "imageUrl": null,
-              "name": "Beef Carpaccio",
-              "options": [],
-              "page": null,
-              "price": 0.0
-            },
-            {
-              "description": "",
-              "id": "v8",
-              "imageUrl": null,
-              "name": "Tuna Tartare",
-              "options": [],
-              "page": null,
-              "price": 0.0
             }
           ],
-          "id": "scanned",
-          "name": "Scanned menu"
+          "id": "scanned-1",
+          "name": "עיקריות"
         }
       ],
       "currency": "ILS",
       "fetchedAt": "2026-01-01T00:00:00.000Z",
       "venueName": null,
       "venueRef": {
-        "platformId": "22f4c25b",
+        "platformId": "c90ce436",
         "source": "scan"
       }
     },
-    "name": "scanned_llm_scanned_pages.json",
+    "name": "scanned_hebrew_pages",
     "searchTexts": [
-      "grilled salmon",
-      "lamb chops",
-      "caesar salad",
-      "ribeye steak",
-      "shakshuka",
-      "chicken skewers",
-      "beef carpaccio",
-      "tuna tartare"
+      "סטייק אנטריקוט עמ ציפס",
+      "סלט יווני",
+      "פסטה ברוטב שמנת",
+      "סלמונ בגריל ירקות מוקפצימ",
+      "קולה זירו"
     ]
   },
   {
-    "hex": "f866662c",
+    "hex": "c90ce436",
     "menu": {
       "categories": [
         {
           "dishes": [
             {
-              "description": "",
+              "description": "עם צ׳יפס",
               "id": "v1",
               "imageUrl": null,
-              "name": "Grilled Salmon",
+              "name": "סטייק אנטריקוט",
               "options": [],
               "page": null,
               "price": 0.0
@@ -5359,27 +5259,97 @@
               "description": "",
               "id": "v2",
               "imageUrl": null,
-              "name": "Ribeye Steak with Fries",
+              "name": "סלט יווני",
               "options": [],
               "page": null,
               "price": 0.0
-            },
+            }
+          ],
+          "id": "scanned",
+          "name": "תפריט סרוק"
+        },
+        {
+          "dishes": [
             {
               "description": "",
               "id": "v3",
               "imageUrl": null,
-              "name": "Spaghetti Carbonara",
+              "name": "פסטה ברוטב שמנת",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "ירקות מוקפצים",
+              "id": "v4",
+              "imageUrl": null,
+              "name": "סלמון בגריל",
               "options": [],
               "page": null,
               "price": 0.0
             },
             {
               "description": "",
-              "id": "v4",
+              "id": "v5",
               "imageUrl": null,
-              "name": "Chicken Skewers",
+              "name": "קולה זירו",
               "options": [],
               "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "scanned-1",
+          "name": "עיקריות"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "c90ce436",
+        "source": "scan"
+      }
+    },
+    "name": "scanned_hebrew_no_pages",
+    "searchTexts": [
+      "סטייק אנטריקוט עמ ציפס",
+      "סלט יווני",
+      "פסטה ברוטב שמנת",
+      "סלמונ בגריל ירקות מוקפצימ",
+      "קולה זירו"
+    ]
+  },
+  {
+    "hex": "472c3cfb",
+    "menu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "v1",
+              "imageUrl": null,
+              "name": "Grilled Steak",
+              "options": [],
+              "page": 1,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "v2",
+              "imageUrl": null,
+              "name": "Fish and chips",
+              "options": [],
+              "page": 1,
+              "price": 0.0
+            },
+            {
+              "description": "croutons",
+              "id": "v3",
+              "imageUrl": null,
+              "name": "Caesar salad",
+              "options": [],
+              "page": 1,
               "price": 0.0
             }
           ],
@@ -5391,16 +5361,15 @@
       "fetchedAt": "2026-01-01T00:00:00.000Z",
       "venueName": null,
       "venueRef": {
-        "platformId": "f866662c",
+        "platformId": "472c3cfb",
         "source": "scan"
       }
     },
-    "name": "scanned_llm_scanned_valid.json",
+    "name": "scanned_english_one_page",
     "searchTexts": [
-      "grilled salmon",
-      "ribeye steak with fries",
-      "spaghetti carbonara",
-      "chicken skewers"
+      "grilled steak",
+      "fish and chips",
+      "caesar salad croutons"
     ]
   },
   {

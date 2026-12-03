@@ -39,11 +39,11 @@ const Venue _closedVenue = Venue(
   estimateMinutes: 12,
 );
 
-const VenueCardNumbers _llmNumbers = (
+const VenueCardNumbers _ketonNumbers = (
   score: 9.1,
   green: 9,
   yellow: 5,
-  engine: LlmEngine(model: 'test-model'),
+  engine: ModelEngine(model: 'test-model', version: '0.4'),
 );
 
 /// Numbers from the rules engine, which carry the [EngineChip] marker.
@@ -125,7 +125,7 @@ void main() {
       // Act
       await _pump(
         tester,
-        VenueCard(venue: _venue, numbers: _llmNumbers, onTap: () {}),
+        VenueCard(venue: _venue, numbers: _ketonNumbers, onTap: () {}),
       );
 
       // Assert
@@ -301,7 +301,7 @@ void main() {
       // Act
       await _pump(
         tester,
-        VenueCard(venue: _venue, numbers: _llmNumbers, onTap: () {}),
+        VenueCard(venue: _venue, numbers: _ketonNumbers, onTap: () {}),
       );
 
       // Assert
@@ -428,7 +428,7 @@ void main() {
       // Act
       await _pump(
         tester,
-        VenueCard(venue: _venue, numbers: _llmNumbers, onTap: () {}),
+        VenueCard(venue: _venue, numbers: _ketonNumbers, onTap: () {}),
         locale: const Locale('he'),
         rtl: true,
       );
@@ -465,7 +465,7 @@ void main() {
                     padding: const EdgeInsets.all(20),
                     child: VenueCard(
                       venue: _venue,
-                      numbers: _llmNumbers,
+                      numbers: _ketonNumbers,
                       onTap: () {},
                     ),
                   ),
@@ -582,7 +582,7 @@ void main() {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    for (final numbers in [_llmNumbers, _rulesNumbers])
+                    for (final numbers in [_ketonNumbers, _rulesNumbers])
                       Expanded(
                         child: VenueCard(
                           venue: _venue,
@@ -614,7 +614,7 @@ void main() {
       // Act
       await _pump(
         tester,
-        VenueCard(venue: _venue, numbers: _llmNumbers, onTap: () {}),
+        VenueCard(venue: _venue, numbers: _ketonNumbers, onTap: () {}),
       );
 
       // Assert
