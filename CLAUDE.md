@@ -178,6 +178,27 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 > follow-up. Earlier paragraphs of this banner that describe Gemini are
 > history.
 >
+> **D33 (#506, #507; `claude/keton-506`) reads scans with no tokens.**
+> `/v1/scan` reads each page the cheapest way that works, on the server
+> (`backend/app/reading/`): a PDF page's text layer through pypdfium2 (fonts
+> and boxes, no pixels), else Tesseract 5 (`heb+eng`, `--psm 3`, a
+> subprocess with TSV output, small pictures scaled up) when `TESSERACT_CMD`
+> names one. A pure positional structurer turns the words into a `Menu`
+> (right-to-left lines, columns kept apart, prices joined by position, names
+> told from descriptions by font or by shape, headings as categories, junk
+> dropped, every dish with its `page`), which `classify` then analyses as it
+> analyses a paste: cache, Keton, rule engine. **The rule engine can answer a
+> scan now** (amends D15). A website whose menu is only a PDF is read the
+> same way and classified under `website`. A server with no Tesseract answers
+> photographs 503 `notConfigured` (the app's "not available yet") and still
+> reads PDFs with text. Nothing runs on the device; the app's only changes are
+> the neutral "Read from your pages" copy (a draft for #558) and a flow test.
+> Measured on #505's 14 pages: Keton agrees with the truth on 228/325 dishes
+> (#505's best pair of readers: 224), with 100 junk entries instead of 311;
+> photographs still lose dishes the #505 rows reader found. No phone has
+> uploaded a page to a running backend, and Tesseract has run only on one
+> Windows laptop.
+>
 > **Read `architecture.md` first — it is authoritative.** This file and `README.md`
 > predate the code in places; where any of them disagrees with `architecture.md`,
 > architecture.md wins. **`HANDOFF.md` is the fastest way in**: what exists, what is
@@ -213,10 +234,12 @@ backend (`backend/`, D11) that is an accelerator, never a dependency — with no
   analysis cache, Keton, the rule engine. With `off` it answers the rule
   engine stamped `notConfigured` (D32). The device does not know or choose: it
   reads a `ModelEngine` result like any backend analysis. Keton runs on the
-  server only. Scans go to `/v1/scan` alone, which answers 503
-  `notConfigured` until a token-free reader lands (#506/#507); with no backend
-  the Scan tab's photos and PDFs say "not available yet". There are no menu
-  questions any more.
+  server only. Scans go to `/v1/scan` alone, which reads the pages with no
+  tokens (D33: a PDF's text layer, else Tesseract) and classifies the read
+  menu like a paste, so its analysis is Keton's or the server's rules; a
+  server with no Tesseract answers photographs 503 `notConfigured`, and with
+  no backend the Scan tab's photos and PDFs say "not available yet". There
+  are no menu questions any more.
 - **API Integration**: With no backend URL, direct calls to restaurant platform
   APIs from the client on iOS/Android (D17); the web build routes Wolt and 10bis
   through the backend's raw proxy routes when configured (D11), because neither
@@ -420,7 +443,8 @@ lib/
                                # D32), saved (the Recent tab: the visit
                                # history joined to the cache, #48, #313, D23) and
                                # scan (paste, QR, and photographs, images or a PDF,
-                               # which say "not available yet" until #506/#507; D32)
+                               # read by the backend, D33; "not available yet"
+                               # with no backend or no Tesseract there, D32)
 
 test/                          # mirrors lib/, plus architecture/, fakes/, fixtures/, l10n/,
                                # golden/ (golden_drift_test.dart: committed goldens == fresh export, D25)
@@ -444,10 +468,14 @@ backend/                       # optional local FastAPI service (D11, D12, D25, 
 │   │                          # runtime (the only onnxruntime/tokenizers importer), runtime_state,
 │   │                          # decision, templates, keto_choice, word_bank (+ word_bank.json), compose
 │   ├── platforms/             # Wolt/10bis menu and Wolt venue mappers (ports, D25)
+│   ├── reading/               # the scan reader (D33): words, structure (pure, synthetic-box
+│   │                          # tested), pdf (pypdfium2), images (JPEG/PNG wrapped as a PDF,
+│   │                          # Lanczos upscale), tesseract (subprocess, TSV), reader
 │   └── website/               # website locator, JSON-LD and HTML reader (port, D25)
 ├── tools/                     # (vision_smoke.py, #88's Gemini check, goes with D32's Part A); D31:
 │                              # model_eval, prediction_stats, word_bank_seed, word_bank_mine,
-│                              # keto_choice_measure, build_dish_text_fixture
+│                              # keto_choice_measure, build_dish_text_fixture; #505/#506:
+│                              # ocr_read, ocr_eval (--served scores app.reading on #505's pages)
 ├── tests/                     # respx-mocked; no real network call; fixtures/golden/ (14 documents);
 │                              # keton_bundle.py builds a stand-in bundle; fixtures/model/ (D31)
 └── check.sh                   # mirrors tool/check.sh; its own required CI job (replays the goldens)
@@ -649,6 +677,17 @@ The long form is in `HANDOFF.md`; these are the ones that bite while writing cod
   `test/architecture/engine_predicate_test.dart` fails on `is LlmEngine`
   outside `models/analysis.dart`. A Keton result is stamped `ModelEngine`, and
   an app older than #514 cannot read it.
+- **The scan reader (D33) runs PDFium under one lock and Tesseract as a
+  subprocess; no test may need either a real menu or Tesseract.** Every
+  pypdfium2 call holds `app.reading.pdf.PDFIUM_LOCK` (PDFium is not
+  thread-safe, and reads run in worker threads). `structure.py` is pure and
+  is tested on synthetic word boxes (`tests/reading_support.py` builds
+  PDFs, PNGs and Tesseract TSV by hand); the one real-Tesseract test skips
+  unless `TESSERACT_CMD` is set in the environment. Score a reader change
+  with `backend/tools/ocr_eval.py --served` on #505's pages in
+  `ml/eval_505/` (never commit those pages or their truth), and report every
+  page: tuning to one page has already broken others. No dish word may reach
+  a log line: the scan log carries counts only, and a test pins it.
 
 ## Implementation notes — how it actually works
 
@@ -671,11 +710,13 @@ The section this replaces described a heuristic-first design that predates the c
    back as `notConfigured`. A **sibling interface, `ScannedMenuClassifier`**,
    serves the Scan tab's photographs and PDFs (D15): with a backend,
    `RoutingScannedMenuClassifier` applies consent and connectivity in front of
-   `BackendScannedMenuClassifier` (`/v1/scan`, 503 `notConfigured` until
-   #506/#507); with none, `UnavailableScannedMenuClassifier` answers
-   `notConfigured` and sends nothing (`scannedClassifierFor`). There is **no
-   rules fallback** — the rule engine needs text a photo does not have — and
-   the page bytes live only in memory (`ScannedPagesRegistry`), never in the Hive
+   `BackendScannedMenuClassifier` (`/v1/scan`, which since D33 reads the pages
+   with no tokens and classifies them on the server, Keton or its rules; 503
+   `notConfigured` from a server with no Tesseract for photographs); with
+   none, `UnavailableScannedMenuClassifier` answers `notConfigured` and sends
+   nothing (`scannedClassifierFor`). There is **no device fallback**: the
+   device has no reader, and since D33 the server's own rule engine can
+   answer a read scan. The page bytes live only in memory (`ScannedPagesRegistry`), never in the Hive
    cache. Pasted text needs no sibling: it becomes an ordinary `Menu` through
    `TextMenuSource` (D18). **Keton exists on the server only (D31)**: a Keton
    result arrives from the backend as a `ModelEngine`-stamped analysis that the
@@ -726,9 +767,10 @@ The section this replaces described a heuristic-first design that predates the c
    Dart by the golden corpus, never trusted on its own: Dart is the source of
    truth, and a change to either side without the goldens fails a test. Until
    D32 the server analysed with the same prompt and parser and Gemini; since
-   D32 it calls no model but Keton, and `off` is the rule engine. `/v1/scan` has
-   no rules fallback (503 `notConfigured` until #506/#507); `/v1/text-menu` has
-   no client caller yet. **Since D31 a
+   D32 it calls no model but Keton, and `off` is the rule engine. `/v1/scan`
+   reads its pages with no tokens (`backend/app/reading/`, D33) and is
+   classified like a paste, rules included; `/v1/text-menu` has no client
+   caller yet. **Since D31 a
    Keton server** answers text menus from `backend/app/model/` instead: the
    decision trees are ported from `ml/tags/derive.py` and `decide.py`, the
    dish text is byte-identical to training (`dish_text.py`, pinned by
@@ -763,8 +805,9 @@ The section this replaces described a heuristic-first design that predates the c
 **Research & Analysis:**
 - `m16_menu_scanner_research.md`: Computer vision and OCR strategy for physical menu scanning
   (Phase 4). Its on-device OCR conclusion was **not** adopted: D15 had Gemini read the
-  pages itself, and D32 removed that; the token-free reader is being chosen in #505.
-  Read it for the menu-photo failure modes
+  pages itself, D32 removed that, and D33 reads them on the server (a PDF's text
+  layer, else Tesseract; #505 measured the candidates). Read it for the
+  menu-photo failure modes
 - `m15_meal_entry_research.md`: User flow design for meal logging and macro tracking
 - `m15_openrouter_models_fix.md` / `m16_structured_output_fix.md`: LLM model evaluation and structured output schemas (if integrating AI for edge cases)
 - `menu_api_research`: Platform API comparison and reverse-engineering notes
@@ -795,9 +838,10 @@ When reading research docs (m15/m16), note that prefixes indicate iteration/mile
   clients (#170, D15), the `ScannedMenuClassifier` seam with `VisionMenuClassifier`
   and `RoutingScannedMenuClassifier` (#89), and the Scan tab's photo, image and PDF
   pickers alongside paste (#82), flow tests for the scan paths (#84), and website
-  menus (#181, D19), and table QR codes (#182). **D32 removed the Gemini reader**:
-  photographs and PDFs wait for a token-free reader (#505, #506/#507), and #88's
-  Gemini vision smoke test is moot. On-device OCR was dropped (D15; #81 closed as
+  menus (#181, D19), and table QR codes (#182). **D32 removed the Gemini reader**
+  and #88's Gemini vision smoke test is moot; **D33 (#506, #507) reads
+  photographs and PDFs on the server with no tokens** (a PDF's text layer, else
+  Tesseract) and classifies them with Keton. On-device OCR was dropped (D15; #81 closed as
   not planned). Configurable dietary
   rules are not Phase 4 work: they shipped earlier under Phase 2 (#56, #143).
 
@@ -818,13 +862,12 @@ up next.
   adapter registered for each (`di.dart`). The `PlatformMenuAdapter`
   interface and its shared contract suite already exist, so a new platform is
   a new adapter plus a registration in `di.dart`.
-- **A reader for photographs and PDFs (D32).** Paste, a restaurant's own
-  website (#181, `architecture.md` D19) and a table's QR code (#182) work; the
-  Scan tab's photographs, gallery images and PDFs, and a website whose menu
-  is only a PDF, say "not available yet" until a token-free reader is chosen
-  (#505) and built (#506/#507). The pickers and the `/v1/scan` client stay. A
-  Tabit QR code answers "not supported yet" until the Tabit adapter exists
-  (#176).
+- **A reader on the device, or on a server without Tesseract.** Since D33
+  the backend reads photographs and PDFs (#506, #507); a build with no
+  backend, or a backend with no `TESSERACT_CMD`, still says "not available
+  yet" for photographs (a backend without Tesseract still reads PDFs with
+  text). A Tabit QR code answers "not supported yet" until the Tabit adapter
+  exists (#176).
   Also not built: community features — venue ratings, reviews, submissions
   (Phase 3, `backend_plan.md` §5's milestone C). The shared menu store they
   would build on exists (D24), but nothing in the app reads it back yet.
@@ -849,8 +892,8 @@ up next.
   hosting research (#537), the model release runbook (#538), a backend
   image that fetches the bundle (#540; there is no Dockerfile at all, #171),
   the English and mixed-language measurement (#534), delivery mode (#542)
-  and learning from use (#543). Keton on the device (#508) and Keton for
-  scans (#507) are research. Owner decisions still open: whether pasted
+  and learning from use (#543). Keton on the device (#508) is research;
+  Keton for scans shipped with D33 (#507). Owner decisions still open: whether pasted
   menus are logged and whether the log's timestamp is rounded; the draft
   wording (the consent copy, the Keton legend lines, the `why` and
   named-word sentences, "Choose: {options}"); where the bundle is
@@ -868,7 +911,8 @@ Built, but not confirmed end to end, and not to be reported as done:
   (#88) described code that D32 deleted; nothing calls Gemini any more.
 - **D32's app change is evidenced by tests and `flutter-tester` flows only.**
   No phone or browser has run the no-Gemini build against a live backend:
-  the Keton-served menu, the Scan tab's "not available yet" state and
+  the Keton-served menu, the Scan tab's "not available yet" state, a scan
+  read and classified by Keton (D33, `scan_keton_pages_flow_test.dart`) and
   Settings with no key section are pinned by flows over a faked backend. A
   cached `LlmEngine` analysis opening after the upgrade is evidenced by
   tests, not by a device that had one.
@@ -903,7 +947,15 @@ Built, but not confirmed end to end, and not to be reported as done:
   (`test/fixtures/website/`) and mocked HTTP only; no browser has run the web
   path and no phone the direct one. How often real Israeli sites carry
   JSON-LD menus, link a menu page or PDF, or render only with JavaScript is
-  unmeasured. A website PDF is not read at all since D32.
+  unmeasured. A website PDF is read by the scan reader since D33, tested
+  against hand-built PDFs only.
+- **The scan reader (D33) has read #505's 14 pages on one Windows laptop
+  only**, with Tesseract 5 and its fast models from `ml/eval_505/tools`. No
+  phone or browser has uploaded a page to a running backend, Tesseract has
+  never run in a Debian container (#171), and the reading cost per page
+  (about 2 s on that laptop, while a GPU job ran) is unmeasured on a server.
+  The quality numbers are `architecture.md` D33's; on photographs it still
+  loses dishes #505's rows reader found.
 - **No physical iOS or Android device has ever run this app.** Screen-brightness
   raising for the Waiter Card in particular is evidenced only by a mocked method
   channel and a fake, and the location-permission prompt (approximate/precise on
@@ -1006,8 +1058,9 @@ Built, but not confirmed end to end, and not to be reported as done:
    recordings and phone run in "What is NOT verified yet" above. What's next
    is Phase 3's remaining milestone (community database, reviews, submissions;
    `backend_plan.md` §5 milestone C, issues #105–#108) and the token-free
-   reader for photographs and PDFs (#505, #506/#507; D32). §14 has the decisions
-   log D1–D32, §17 the open questions with the default the code follows.
+   scan reader's next steps (D33: photographs, the app's upload size, a scan
+   rate limit before hosting). §14 has the decisions log D1–D33, §17 the open
+   questions with the default the code follows.
 3. The convention documents: `PR_CONVENTIONS.md`, `ISSUE_CONVENTIONS.md`,
    `MILESTONE_CONVENTIONS.md`, `UNIT_TEST_CONVENTIONS.md`, `FLOW_TEST_CONVENTIONS.md`.
    **Caveat:** the test-convention documents contain illustrative examples referencing

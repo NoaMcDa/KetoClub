@@ -31,7 +31,7 @@ says, D25: see §2 and §3.) What each platform can reach with no backend:
 
 | Platform | Menus (Wolt, 10bis) | Nearby / by-name search | Analysis | Scan tab (camera, photos, PDF, QR codes) |
 |---|---|---|---|---|
-| iOS, Android | direct calls to the platform | direct calls to Wolt | the on-device rules engine (labelled "rules") | **Photos & PDF** says "Reading photographs and PDFs is not available yet…" (D32; a token-free reader is #506/#507). Pasting text works. "Scan QR code" uses the camera permission to read a table's QR code: a Wolt, 10bis or restaurant-site link opens that menu (a site whose menu is only a PDF says "Reading PDF menus is not available yet."), a Tabit code says it is not supported yet, and an Instagram, Linktree or non-link code suggests photographing the menu |
+| iOS, Android | direct calls to the platform | direct calls to Wolt | the on-device rules engine (labelled "rules") | **Photos & PDF** says "Reading photographs and PDFs is not available yet…" (D32: the device has no reader; a backend reads them, D33, §2). Pasting text works. "Scan QR code" uses the camera permission to read a table's QR code: a Wolt, 10bis or restaurant-site link opens that menu (a site whose menu is only a PDF says "Reading PDF menus is not available yet."), a Tabit code says it is not supported yet, and an Instagram, Linktree or non-link code suggests photographing the menu |
 | Web (Chrome) | **blocked by CORS** — paste-a-link shows the "open in the phone app" message | blocked by CORS | the on-device rules engine | **Photos & PDF** says it is not available yet, as on a phone; pasting text still works. No "Scan QR code" button on web: paste the link on Explore instead |
 
 ```bash
@@ -59,8 +59,26 @@ backend cannot answer.
 is analysed by Keton or by the server's own rules engine: with
 `CLASSIFIER_ENGINE=off` (the default) every text menu gets the rules engine,
 and Keton runs only with `CLASSIFIER_ENGINE=keton` and a model bundle;
-`backend/README.md` has the setup. `/v1/scan` answers that reading photographs
-is not available yet until a token-free reader lands (#506/#507).
+`backend/README.md` has the setup.
+
+**Since D33 the backend reads scans with no tokens** (#506, #507). A PDF whose
+pages carry text is read with no further setup. Photographs, and PDFs that
+are only scanned pictures, need Tesseract 5 with its Hebrew and English
+models, installed on the backend's machine and named in `.env`:
+
+```bash
+# Windows: the UB Mannheim installer, Hebrew ticked; then in backend/.env
+TESSERACT_CMD=C:\Program Files\Tesseract-OCR\tesseract.exe
+# Debian or Ubuntu
+sudo apt install tesseract-ocr tesseract-ocr-heb   # then TESSERACT_CMD=tesseract
+# macOS
+brew install tesseract tesseract-lang              # then TESSERACT_CMD=tesseract
+```
+
+With `TESSERACT_CMD` empty (the default) a scan of photographs answers 503
+`notConfigured`, which the app shows as "Reading photographs and PDFs is not
+available yet…". `backend/README.md` ("`POST /v1/scan`", "Installing
+Tesseract") has the details and a check.
 
 ```bash
 cd backend
@@ -123,7 +141,8 @@ the ATS exception in `docs/RUNNING_IOS.md`. Nothing is sent to the analysis
 routes without the AI-analysis consent (Settings, on by default): without it
 the app reads and classifies on the device exactly as it does with no
 backend. If the backend cannot analyse a text menu, the device's rules engine
-answers and the banner says why; a scan has no such fallback.
+answers and the banner says why; a scan has no such fallback on the device
+(the backend reads it and, since D33, its own rules engine can answer it).
 
 Then in the app: **AI analysis is on by default** on a fresh install (D16,
 issue #167). On first launch a one-off disclosure banner on the Discovery
@@ -228,7 +247,8 @@ for issue #38, and `backend/README.md` the 10bis curl for issue #44.
 | "Showing rule-based results" after a wait | the backend was unreachable, timed out or was rate-limited, so the device's rules engine answered | `curl /v1/health`; read the backend log |
 | Phone with a backend: the Wolt menu says Wolt changed its format | the backend answered but Wolt refused its address (502 `platformChanged` does not fall back to the phone) | read the backend log; `backend/README.md` step 5b |
 | Nearby search says "blocked by browser" | web without a backend | §3 |
-| Scan tab: "Reading photographs and PDFs is not available yet…" | expected since D32: no build reads photographs or PDFs until a token-free reader lands (#506/#507) | paste the menu text, or open the restaurant's link |
-| Website link: "Reading PDF menus is not available yet." | the site's menu is only a PDF (D32) | paste the menu text |
+| Scan tab: "Reading photographs and PDFs is not available yet…" | no backend URL compiled in (the device has no reader, D32), or a backend with no `TESSERACT_CMD` sent a photograph (D33) | run §2 with Tesseract and add the `--dart-define` (§3); or paste the menu text |
+| Website link: "Reading PDF menus is not available yet." | the site's menu is only a PDF and the build has no backend (D32) | add a backend (§2, §3), or paste the menu text |
+| A scanned menu misses dishes or lists odd lines | the server read the page with Tesseract, which misreads dense posters, wall boards and small print (D33) | photograph one column at a time, straight on; or paste the text |
 | `flutter analyze` fails on an info | intended — CI runs `--fatal-infos` | fix the lint |
 | Location button does nothing on web | browser Geolocation needs `https://` or `localhost` | use `localhost`, not a LAN IP, for the web build |

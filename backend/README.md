@@ -20,8 +20,10 @@ website-fetch routes below still exist for those fallbacks.
 **No language model is behind any route (#557).** Gemini was removed from
 the backend completely: a text menu is analysed by Keton, the trained dish
 classifier (`CLASSIFIER_ENGINE=keton`), or by the rule engine stamped with its
-reason; `/v1/chat` is gone, and `/v1/scan` answers 503 `notConfigured` until a
-reader that needs no tokens lands (#505–#507). See "Gemini is gone" below.
+reason; `/v1/chat` is gone. Since #506/#507 (`architecture.md` D33)
+`/v1/scan` reads photographed and PDF pages here with no tokens (a PDF's text
+layer, else Tesseract) and classifies them the same way. See "Gemini is
+gone" and "`POST /v1/scan`" below.
 
 Routes shipped so far:
 
@@ -38,7 +40,7 @@ Routes shipped so far:
 | `POST /v1/classify` | #333 | **yes** | **yes** (`KETON_RATE_LIMIT_*`, only for a Keton inference; empty → the rules stamped `rateLimited`) | A complete analysis of a menu the client holds (D25), see below |
 | `GET /v1/venue-menus/{source}/{platform_id}` | #333 | **yes** | **yes** (`KETON_RATE_LIMIT_*`, only for a Keton inference) | One Wolt or 10bis menu, mapped and optionally analysed (D25), see below |
 | `POST /v1/text-menu` | #333 | **yes** | **yes** (`KETON_RATE_LIMIT_*`, only for a Keton inference; empty → the rules stamped `rateLimited`) | A pasted menu, read and analysed (D18, D25), see below |
-| `POST /v1/scan` | #334 | **yes** | no | Menu pages, validated and then answered 503 `notConfigured` until a token-free reader lands (#505–#507, #557), see below |
+| `POST /v1/scan` | #334, #506, #507 | **yes** | **yes** (`KETON_RATE_LIMIT_*`, only for a Keton inference; empty → the rules stamped `rateLimited`) | Menu pages read with no tokens (a PDF's text layer, else Tesseract) and analysed like a paste (D33), see below |
 | `POST /v1/website-menu` | #334 | **yes** | **yes** (`WEBSITE_*` for each fetch, `KETON_RATE_LIMIT_*` for a Keton inference) | A restaurant's site fetched, read and analysed (D19, D25), see below |
 | `GET /v1/venues/nearby` | #335 | **yes** | **yes** (`DISCOVERY_RATE_LIMIT_PER_MINUTE`, shared with the discovery proxies) | Wolt venues near a point, mapped to `Venue` JSON (D25), see below |
 | `POST /v1/venues/search` | #335 | **yes** | **yes** (`DISCOVERY_RATE_LIMIT_PER_MINUTE`) | Wolt venues by name, mapped to `Venue` JSON (D25), see below |
@@ -48,8 +50,9 @@ Routes shipped so far:
 Menu proxies are one fetch per user action and have no per-install
 identity; the two discovery routes, the website route, `POST /v1/menus`,
 all seven D25 routes and the street search require `X-KetoClub-Install-Id`
-and enforce a per-install limit (`/v1/scan` checks the header but, with no
-reader, spends nothing). A missing or malformed install id is answered
+and enforce a per-install limit (`/v1/scan` spends only Keton's bucket, so
+reading pages, and a rules answer, spend nothing). A missing or malformed
+install id is answered
 `400 {"reason":"badResponse"}`.
 
 The other community routes are later issues (`backend_plan.md` §5).
@@ -67,8 +70,9 @@ model host or key header (`tests/test_no_gemini.py` pins it). What went:
   (`app/services/cache_purge.py`, `drop_retired_tables`).
 - **The LLM step of the analysis routes.** `CLASSIFIER_ENGINE=off` is the
   rule engine stamped `notConfigured`; it no longer means "as before Keton".
-- **Gemini on `/v1/scan` and on website PDFs.** Both answer
-  `notConfigured` until #505–#507 (see below).
+- **Gemini on `/v1/scan` and on website PDFs.** Both answered
+  `notConfigured` until #506/#507; both are now read here with no tokens
+  (see below).
 - **The analysis bucket** (`ANALYSIS_RATE_LIMIT_*`), which rationed Gemini
   calls. Keton's own bucket remains; empty, it is the rules stamped
   `rateLimited` on every route, never a 429.
@@ -373,8 +377,9 @@ Dart code by the golden corpus; see "Keeping the port honest" below. `backend_pl
   `queue_timeout`; a running inference is never cut off).
   Only a menu's first `KETON_MAX_DISHES` dishes go to Keton; the rest take
   the rule engine's verdict inside the Keton analysis, as a dish whose input
-  did not validate does (#552). `/v1/scan` and
-  PDFs never use Keton. Keton gives no `netCarbsEstimate`; an unsure green
+  did not validate does (#552). Since #507 the menu `/v1/scan` reads, and a
+  website's PDF menu, go to Keton like any other (sources `scan` and
+  `website`). Keton gives no `netCarbsEstimate`; an unsure green
   is a plain `modifiable` with the fallback kitchen question and
   `unsure: true` (`architecture.md` §6.2).
 - `/v1/venue-menus` reads the menu proxies' own `menu_cache` rows
@@ -408,14 +413,75 @@ at most `VISION_MAX_IMAGES` pages and `VISION_MAX_IMAGE_BYTES` decoded per page
 (422 otherwise). The body is read by hand under a cap sized for the largest
 valid request, so a bigger one is 413 `payloadTooLarge` before any parsing.
 
-Gemini read the pages until #557 removed it. Until a reader that needs no
-tokens lands (#505 chooses it, #506/#507 build it), a valid scan answers
-`503 {"reason":"notConfigured"}`, exactly as a server with no Gemini key
-answered before, which the app already reads as "reading photographs is not
-available yet". It spends no bucket, reads and writes no cache, never writes
-`stored_menus`, and Keton never reads a page whatever `KETON_SOURCES` says.
-Pages are dropped: nothing stores them and the one log line,
-`scan pages=<n> outcome=notConfigured`, carries only their count.
+Gemini read the pages until #557 removed it. Since #506/#507
+(`architecture.md` D33) they are read here, with no tokens, by
+`app/reading/`:
+
+1. **A PDF page with a text layer** is read from it through pypdfium2: words
+   with their boxes, sizes and font weights. No pixels, no OCR.
+2. **A scanned PDF page** is rendered in grey at 300 dpi and read by
+   Tesseract.
+3. **A JPEG or PNG** is wrapped as a one-page PDF, rendered in grey, scaled
+   up when small (towards a 2400 px short side, at most 3x) and read by
+   Tesseract; a WebP goes to Tesseract as it is.
+
+Tesseract runs as `tesseract stdin stdout -l heb+eng --psm 3` with TSV
+output, one page at a time and within `OCR_PAGE_TIMEOUT_SECONDS`; at most 30
+PDF pages and 6 OCR pages a request are read. A pure structurer
+(`app/reading/structure.py`) then turns the positioned words into a menu:
+right-to-left lines, columns, prices joined by position, names told from
+descriptions by font or by shape, wrapped lines joined, headings as
+categories, phone numbers, hours and the like dropped, and each dish with
+its `page` (D22). The menu is `scan/<fingerprint hex>`, priced 0, and is
+analysed as a pasted menu is (`classify`, source `scan`): the analysis
+cache, Keton, then the rule engine.
+
+| Status | When |
+|---|---|
+| 200 | `{menu, analysis}`, also when only some pages could be read; `X-KetoClub-Cache` says where the analysis came from |
+| 503 `notConfigured` | no dish was read and some page needed Tesseract, which the server does not have (`TESSERACT_CMD` empty or naming nothing); the app says reading photographs is not available yet |
+| 422 `noDishesFound` | nothing read is a dish (a blank page, a page that is not a menu, bytes that are no picture) |
+
+At most `SCAN_MAX_CONCURRENT_READS` scans are read at once, in a worker
+thread; a second waits its turn. A photographed page costs about 2 s of one
+core (#505, #506). Reading spends no bucket; Keton's is spent only by a
+Keton inference, as for a paste. The route never writes `stored_menus`.
+Pages are dropped: nothing stores them, and the one log line,
+`scan pages=<n> read=<n> needsOcr=<n> unreadable=<n> skipped=<n> dishes=<n>
+outcome=<...>`, carries counts only, never a word read from a page.
+
+### Installing Tesseract (#506)
+
+Tesseract is a system program, not a Python package, and it is optional:
+with none, `/v1/scan` still reads PDFs that carry text, and answers 503 to
+photographs. It needs the `heb` and `eng` models.
+
+- **Windows:** install Tesseract 5 (the UB Mannheim installer, with the
+  Hebrew language data ticked), then in `.env`:
+  ```
+  TESSERACT_CMD=C:\Program Files\Tesseract-OCR\tesseract.exe
+  ```
+  `TESSDATA_DIR` is needed only when the models live elsewhere (for
+  example `tessdata_fast`).
+- **Debian or Ubuntu** (the future container, #171):
+  ```bash
+  apt install tesseract-ocr tesseract-ocr-heb
+  ```
+  then `TESSERACT_CMD=tesseract`.
+- **macOS:** `brew install tesseract tesseract-lang`, then
+  `TESSERACT_CMD=tesseract`.
+
+The server logs `tesseract not found` once at startup when `TESSERACT_CMD`
+names nothing runnable, and reads as if it were empty. Check a setup with
+the optional test: `TESSERACT_CMD=<path> uv run pytest
+tests/test_reading_tesseract.py` (it is skipped when the variable is unset).
+To measure the reader on #505's pages (kept out of git, in `ml/eval_505/`):
+
+```bash
+uv run python tools/ocr_eval.py --served --units ../ml/eval_505/units.json \
+  --truth ../ml/eval_505/truth --bundle <keton bundle> \
+  --tesseract <tesseract> [--tessdata <models>] [--long-edge 1280]
+```
 
 ## `POST /v1/website-menu` (#334)
 
@@ -425,7 +491,7 @@ only, checked by the connection too, robots.txt and the AI opt-outs, size and
 decompression caps, the fetch deadline, the per-install and per-site budgets,
 now in `app/services/website_fetch.py` and shared by both routes),
 reads the page with the ported locator (JSON-LD, or the page's own priced
-text), follows **one** menu link, and sends a PDF to the scan path. A text or
+text), follows **one** menu link, and reads a PDF with the scan reader. A text or
 JSON-LD menu is analysed like any text menu (Keton for a listed `website`
 source, else the rules stamped with their reason; an empty Keton bucket keeps
 the menu and stamps `rateLimited`); a menu with no dish answers
@@ -435,11 +501,14 @@ The reading runs in a worker thread within `WEBSITE_PARSE_BUDGET_SECONDS`, or
 504 `timeout`.
 
 Errors are every `/v1/website/fetch` reason at its status, plus 404
-`menuNotFound` and, for a menu only a PDF holds, 502 `notConfigured` (413
-`tooLarge` for a PDF over `VISION_MAX_IMAGE_BYTES`): the scan path has no
-reader until #505–#507, so this is what a server with no Gemini key answered
-before #557. A page with priced text of its own beside the PDF link falls
-back to that text. A returned analysis is also upserted into `stored_menus`
+`menuNotFound` and, for a menu only a PDF holds, the scan reader's
+answer: the PDF read like a scan (`architecture.md` D33), stamped
+`website/<normalised url>` with its pages kept and analysed under source
+`website`. A PDF over `VISION_MAX_IMAGE_BYTES` is 413 `tooLarge`; one that
+cannot be read is 502 with the reader's reason (`notConfigured` for a
+scanned PDF on a server with no Tesseract), except that a PDF with no dish
+is 422 `noDishesFound`. A page with priced text of its own beside the PDF
+link falls back to that text. A returned analysis is also upserted into `stored_menus`
 (without `options`) when the store is enabled; a store failure is logged and
 never fails the read. The URL travels in the body and no log line carries it.
 
@@ -587,8 +656,11 @@ adds a fixture test. A source with no converter gets the rule engine.
   is sent under the placeholder category the caller named ("Pasted menu" or
   its translation).
 - `website` (`app/model/sources/website.py`, #547): website menus have no
-  option groups, and a PDF menu a website links to is not covered (it stays
-  on the vision path).
+  option groups. A PDF menu a website links to is read by the scan reader
+  (#506) and converted here too.
+- A menu `/v1/scan` reads from photographs or a PDF (#507) is source `scan`
+  and goes through the pasted-text converter: no options, dishes above the
+  first heading under the vocabulary's scanned placeholder name.
 
 `app/model/dish_text.py` (#521) turns one dish input into the four-line text
 Keton reads (`dish_text`), byte for byte as the training code built it, and
@@ -1179,7 +1251,8 @@ reads headers. The reply is `Cache-Control: no-store`:
   hit adds none of those. A menu meant for Keton that the rule engine
   answered adds one fallback by cause; `queue_timeout` is a request that
   found no inference slot before `KETON_DEADLINE_SECONDS` (#552). A menu
-  with no dish is not counted; `/v1/scan` is not counted. Since #557 no
+  with no dish is not counted; since #507 a scan is counted under source
+  `scan`, as a paste is. Since #557 no
   answer is `llm`: its labels stay, at zero, so the body keeps its shape.
 - **Inference time** is Keton's inference and decision for one menu, measured
   with `time.perf_counter` (monotonic) inside the inference slot, so the wait
@@ -1365,8 +1438,12 @@ the full list with defaults and descriptions.
 | `PREDICTION_LOG_SKIP_SOURCES` | unset | Sources whose predictions are not logged, comma-separated as `KETON_SOURCES`; unset logs every source, `scan` included |
 | `MONGODB_RETENTION_DAYS` | `0` | Days a record is kept; `0` keeps it until deleted, a positive number adds a TTL index on `created_at` |
 | `ADMIN_TOKEN` | unset | Bearer token for the operator route `GET /v1/admin/metrics` (#539). Unset or blank → 503 `notConfigured` to everyone. A secret: use a long random value |
-| `VISION_MAX_IMAGES` | `6` | Most pages one `/v1/scan` request may carry (#334); checked even while the route answers `notConfigured` |
-| `VISION_MAX_IMAGE_BYTES` | `3145728` | Largest scan page once decoded, and largest website PDF passed on to the scan path, in bytes (3 MiB) |
+| `VISION_MAX_IMAGES` | `6` | Most pages one `/v1/scan` request may carry (#334); the name predates D33, nothing here is vision any more |
+| `VISION_MAX_IMAGE_BYTES` | `3145728` | Largest scan page once decoded, and largest website PDF passed on to the scan reader, in bytes (3 MiB) |
+| `TESSERACT_CMD` | empty | Tesseract 5's executable (a path, or a name on `PATH`), which reads photographs and PDF pages with no text (#506). Empty or not found → such a page is not read, and a scan of only those is 503 `notConfigured`; PDFs with text are still read. See "Installing Tesseract" |
+| `TESSDATA_DIR` | empty | The folder holding Tesseract's `heb` and `eng` models, when not Tesseract's own |
+| `OCR_PAGE_TIMEOUT_SECONDS` | `30` | Longest one page may take in Tesseract; a page past it adds nothing and the scan answers with the rest |
+| `SCAN_MAX_CONCURRENT_READS` | `1` | Scans read at once across the server; another waits its turn (there is no queue deadline yet) |
 | `RATE_LIMIT_PER_MINUTE`, `RATE_LIMIT_PER_DAY` | `5`, `40` | Per install id on `POST /v1/menus`, in memory |
 | `MENU_STORE_ENABLED` | `true` | `false` → the menu store's router is not mounted and both `/v1/menus` routes answer 404 (#310) |
 | `MENU_STORE_MAX_BODY_BYTES` | `1048576` | Largest `POST /v1/menus` body (1 MiB); over it → 413 `payloadTooLarge` |
@@ -1466,7 +1543,8 @@ once.
    the second `{venues: [...]}`. If Wolt answers this machine's address with a
    403 or 429 these read 502 `platformChanged`, which the app does **not** fall
    back from (`architecture.md` D25, "What it accepts"). `POST /v1/scan`
-   answers 503 `notConfigured` until #505–#507.
+   reads a PDF with a text layer with no further setup, and a photograph once
+   `TESSERACT_CMD` is set (see "Installing Tesseract").
 6. **The Flutter app, end to end:**
    ```bash
    flutter run -d chrome --dart-define=KETOCLUB_BACKEND_URL=http://localhost:8000
