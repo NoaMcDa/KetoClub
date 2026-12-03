@@ -34,6 +34,9 @@ import 'package:ketoclub/services/platform/device_page_picker.dart';
 import 'package:ketoclub/services/platform/external_link_opener.dart';
 import 'package:ketoclub/services/platform/image_downscaler.dart';
 import 'package:ketoclub/services/platform/menu_sharer.dart';
+import 'package:ketoclub/services/platform/pdf/isolate_pdf_shrinker.dart';
+import 'package:ketoclub/services/platform/pdf/pdf_picture_codec.dart';
+import 'package:ketoclub/services/platform/pdf/pdf_shrinker.dart';
 import 'package:ketoclub/services/platform/qr_scanner.dart';
 import 'package:ketoclub/services/platform/scan_budget.dart';
 import 'package:ketoclub/services/platform/screen_brightness.dart';
@@ -150,6 +153,17 @@ WebsiteFetcher websiteFetcherFor({
         installIdStore: installIdStore,
       )
     : DirectWebsiteFetcher(client: client, connectivity: connectivity);
+
+/// What keeps every scanned page, and a website's PDF, under the scan
+/// upload limit (architecture.md D35): photographs re-encoded, PDFs
+/// rewritten in pure Dart to keep what the server's reader reads, off the
+/// UI thread where the platform has one to spare.
+const ScanBudget _scanBudget = ScanBudget(
+  downscaler: JpegImageDownscaler(),
+  pdfShrinker: IsolatePdfShrinker(
+    RewritingPdfShrinker(codec: ImagePdfPictureCodec()),
+  ),
+);
 
 /// The menu screen's classifier (architecture.md §6.2, D25, D32): a
 /// `RoutingMenuClassifier` with a [BackendMenuClassifier] for [backendBase]
@@ -407,6 +421,9 @@ AppDependencies buildDependencies() {
       scannedClassifier: scannedMenuClassifier,
       readOptions: readOptions,
       clock: clock,
+      // A website PDF over the scan upload limit is shrunk before it is
+      // sent (D35); pure Dart and const, nothing runs until one is.
+      scanBudget: _scanBudget,
     ),
   ];
   // One cache for both repositories below, so a menu the quick score read
@@ -497,9 +514,9 @@ AppDependencies buildDependencies() {
     pagePicker: DevicePagePicker(),
     // Opens no camera until a scan is asked for (issue #182).
     qrScanner: qrScanner,
-    // Pure Dart and const: decodes nothing until a scan is over budget
-    // (issue #298).
-    scanBudget: const ScanBudget(downscaler: JpegImageDownscaler()),
+    // Pure Dart and const: decodes nothing until a page is over the
+    // per-page limit (D35).
+    scanBudget: _scanBudget,
     navigatorKey: navigatorKey,
     // Opened on first use, like the menu cache's boxes; the history never
     // leaves the device through this store (issue #307, D8).

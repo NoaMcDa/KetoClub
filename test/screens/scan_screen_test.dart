@@ -12,8 +12,11 @@ import 'package:ketoclub/models/scanned_menu.dart';
 import 'package:ketoclub/screens/scan_screen.dart';
 import 'package:ketoclub/services/classifier/menu_classifier.dart';
 import 'package:ketoclub/services/classifier/scanned_menu_classifier.dart';
+import 'package:ketoclub/services/platform/image_downscaler.dart';
 import 'package:ketoclub/services/platform/page_picker.dart';
+import 'package:ketoclub/services/platform/pdf/pdf_shrinker.dart';
 import 'package:ketoclub/services/platform/qr_scanner.dart';
+import 'package:ketoclub/services/platform/scan_budget.dart';
 import 'package:ketoclub/state/scan_controller.dart';
 import 'package:ketoclub/utils/constants.dart';
 import 'package:ketoclub/widgets/scan_failure_copy.dart';
@@ -97,6 +100,40 @@ ScannedPage _jpeg(int seed, {int bytes = 3}) => ScannedPage(
 /// A PDF page of [bytes] bytes.
 ScannedPage _pdf({int bytes = 2048}) =>
     ScannedPage(mimeType: ScannedPage.pdf, bytes: Uint8List(bytes));
+
+/// A controller whose budget shrinks PDFs with [shrinker] (D35).
+ScanController _controllerWith(PdfShrinker shrinker) => ScanController(
+  classifier: FakeScannedMenuClassifier(),
+  repository: FakeMenuRepository(),
+  clock: FakeClock(DateTime.utc(2026, 9, 29)),
+  settingsStore: FakeSettingsStore(),
+  scanBudget: ScanBudget(
+    downscaler: const NoImageDownscaler(),
+    pdfShrinker: shrinker,
+  ),
+);
+
+/// A PDF shrinker that holds until [release], then answers a 1 KiB PDF
+/// carrying [report].
+final class _HeldPdfShrinker implements PdfShrinker {
+  new(this.report);
+
+  final PdfShrinkReport report;
+  final Completer<void> _gate = Completer<void>();
+
+  void release() {
+    if (!_gate.isCompleted) _gate.complete();
+  }
+
+  @override
+  Future<PdfShrinkResult> shrink(
+    Uint8List pdf, {
+    required int targetBytes,
+  }) async {
+    await _gate.future;
+    return PdfShrunk(Uint8List(1024), report);
+  }
+}
 
 /// The button that analyses the collected pages.
 Finder _analysePages(AppLocalizations l10n) =>
@@ -558,9 +595,86 @@ void main() {
       expect(controller.pages, hasLength(maxScanPages));
     });
 
-    testWidgets('an oversize page reports its own copy and is not added', (
-      tester,
-    ) async {
+    testWidgets('an oversize photo that cannot be shrunk reports its own '
+        'copy and is not added', (tester) async {
+      // Arrange: the default budget re-encodes nothing.
+      picker.queueTakePhoto([_jpeg(1, bytes: maxScanPageBytes + 1)]);
+      await _pump(tester, controller, picker: picker);
+
+      // Act
+      await tester.tap(_action(_en.scanScreenActionTakePhoto));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.text(_en.scanScreenPageTooLarge(3)), findsOneWidget);
+      expect(controller.pages, isEmpty);
+    });
+
+    testWidgets('a PDF over the limit is shrunk with a progress line, then '
+        'added with nothing said when nothing was lost (D35)', (tester) async {
+      // Arrange
+      final shrinker = _HeldPdfShrinker(
+        const PdfShrinkReport(pageCount: 4, pagesSent: 4),
+      );
+      final shrinking = _controllerWith(shrinker);
+      addTearDown(shrinking.dispose);
+      picker.queuePickPdf([_pdf(bytes: maxScanPageBytes + 1)]);
+      await _pump(tester, shrinking, picker: picker);
+
+      // Act
+      await tester.tap(_action(_en.scanScreenActionChoosePdf));
+      await tester.pump();
+      await tester.pump();
+
+      // Assert: the line shows while the shrink runs, and the actions wait.
+      expect(find.text(_en.scanScreenShrinkingPdf), findsOneWidget);
+      expect(_enabled(tester, _action(_en.scanScreenActionChoosePdf)), isFalse);
+      shrinker.release();
+      await tester.pumpAndSettle();
+      expect(find.text(_en.scanScreenShrinkingPdf), findsNothing);
+      expect(shrinking.pages.single.bytes.length, 1024);
+      expect(find.text(_en.scanScreenPdfNotShrunk), findsNothing);
+      expect(
+        find.textContaining(
+          _en.scanScreenPdfPagesLeftOut(1, 2).substring(0, 8),
+        ),
+        findsNothing,
+      );
+    });
+
+    testWidgets('a shrink that left pages out says so until the PDF is '
+        'removed (D35)', (tester) async {
+      // Arrange: 45 pages, of which the reader reads 30; and 2 picture
+      // pages past its cap.
+      const report = PdfShrinkReport(
+        pageCount: 45,
+        pagesSent: 30,
+        pagesOverPageCap: 15,
+        picturePagesOverCap: 2,
+      );
+      final shrinker = _HeldPdfShrinker(report)..release();
+      final shrinking = _controllerWith(shrinker);
+      addTearDown(shrinking.dispose);
+      picker.queuePickPdf([_pdf(bytes: maxScanPageBytes + 1)]);
+      await _pump(tester, shrinking, picker: picker);
+
+      // Act
+      await tester.tap(_action(_en.scanScreenActionChoosePdf));
+      await tester.pumpAndSettle();
+
+      // Assert
+      final message =
+          '${_en.scanScreenPdfPagesLeftOut(30, 45)} '
+          '${_en.scanScreenPdfPicturesNotRead(2, scanMaxPicturePages)}';
+      expect(shrinkLossMessage(report, _en), message);
+      expect(find.text(message), findsOneWidget);
+      await tester.tap(find.byTooltip(_en.scanScreenRemovePage(1)));
+      await tester.pumpAndSettle();
+      expect(find.text(message), findsNothing);
+    });
+
+    testWidgets('an oversize PDF that cannot be shrunk reports its own copy '
+        'and is not added', (tester) async {
       // Arrange
       picker.queuePickPdf([_pdf(bytes: maxScanPageBytes + 1)]);
       await _pump(tester, controller, picker: picker);
@@ -570,7 +684,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Assert
-      expect(find.text(_en.scanScreenPageTooLarge(3)), findsOneWidget);
+      expect(find.text(_en.scanScreenPdfNotShrunk), findsOneWidget);
       expect(find.text(_en.scanScreenTooManyPages(maxScanPages)), findsNothing);
       expect(controller.pages, isEmpty);
     });
@@ -583,14 +697,14 @@ void main() {
       await _pump(tester, controller, picker: picker);
       await tester.tap(_action(_en.scanScreenActionChoosePdf));
       await tester.pumpAndSettle();
-      expect(find.text(_en.scanScreenPageTooLarge(3)), findsOneWidget);
+      expect(find.text(_en.scanScreenPdfNotShrunk), findsOneWidget);
 
       // Act
       await tester.tap(_action(_en.scanScreenActionTakePhoto));
       await tester.pumpAndSettle();
 
       // Assert
-      expect(find.text(_en.scanScreenPageTooLarge(3)), findsNothing);
+      expect(find.text(_en.scanScreenPdfNotShrunk), findsNothing);
     });
 
     testWidgets('removing a page clears the rejection copy', (tester) async {
@@ -602,14 +716,14 @@ void main() {
       picker.queuePickPdf([_pdf(bytes: maxScanPageBytes + 1)]);
       await tester.tap(_action(_en.scanScreenActionChoosePdf));
       await tester.pumpAndSettle();
-      expect(find.text(_en.scanScreenPageTooLarge(3)), findsOneWidget);
+      expect(find.text(_en.scanScreenPdfNotShrunk), findsOneWidget);
 
       // Act
       await tester.tap(find.byTooltip(_en.scanScreenRemovePage(1)));
       await tester.pumpAndSettle();
 
       // Assert
-      expect(find.text(_en.scanScreenPageTooLarge(3)), findsNothing);
+      expect(find.text(_en.scanScreenPdfNotShrunk), findsNothing);
     });
 
     testWidgets('Analyse pages is disabled with no pages, enabled with one', (
@@ -776,8 +890,20 @@ void main() {
     testWidgets('pages too large to send show their own copy and no Retry', (
       tester,
     ) async {
-      // Arrange: one 1 MiB page, over the scan budget, and the default
-      // budget cannot shrink it (issue #298).
+      // Arrange: one 1 MiB page, added under maxScanPageBytes but over the
+      // limit this budget checks when sending, which it cannot shrink it
+      // to (the safety net of D35).
+      final controller = ScanController(
+        classifier: classifier,
+        repository: FakeMenuRepository(),
+        clock: FakeClock(DateTime.utc(2026, 9, 29)),
+        settingsStore: FakeSettingsStore(),
+        scanBudget: const ScanBudget(
+          downscaler: NoImageDownscaler(),
+          pageBytes: 512 * 1024,
+        ),
+      );
+      addTearDown(controller.dispose);
       await _pump(tester, controller, picker: picker);
       controller.addPages([_jpeg(1, bytes: 1024 * 1024)]);
       await tester.pumpAndSettle();

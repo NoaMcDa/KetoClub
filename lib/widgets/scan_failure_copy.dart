@@ -33,4 +33,5 @@ String scanFailureMessage(
     l10n.scanScreenFailureBackendUnreachable,
   MenuAnalysisFailureReason.consentWithheld =>
     l10n.scanScreenFailureConsentWithheld,
+  MenuAnalysisFailureReason.tooLarge => l10n.scanScreenFailureTooLarge,
 };

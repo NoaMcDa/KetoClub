@@ -89,6 +89,7 @@ String _websitePdfWhy(
     l10n.websitePdfWhyBackendUnreachable,
   MenuAnalysisFailureReason.consentWithheld =>
     l10n.websitePdfWhyConsentWithheld,
+  MenuAnalysisFailureReason.tooLarge => l10n.websitePdfWhyTooLarge,
 };
 
 /// The message for a page picker that collected nothing although the
@@ -135,6 +136,7 @@ String analysisFailureMessage(
   MenuAnalysisFailureReason.backendUnreachable =>
     l10n.analysisBackendUnreachable,
   MenuAnalysisFailureReason.consentWithheld => l10n.analysisConsentWithheld,
+  MenuAnalysisFailureReason.tooLarge => l10n.analysisTooLarge,
 };
 
 /// The message for a venue-search failure (`phase2_discovery_research.md`

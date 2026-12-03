@@ -429,6 +429,10 @@ void main() {
       ('badResponse', 502, MenuAnalysisFailureReason.badResponse),
       ('unavailable', 503, MenuAnalysisFailureReason.unavailable),
       ('noDishesFound', 422, MenuAnalysisFailureReason.noDishesFound),
+      // A 413 is the server's answer, never "could not be reached" (D35).
+      ('tooLarge', 413, MenuAnalysisFailureReason.tooLarge),
+      ('payloadTooLarge', 413, MenuAnalysisFailureReason.tooLarge),
+      ('somethingElse', 413, MenuAnalysisFailureReason.tooLarge),
     ];
     for (final (name, status, reason) in named) {
       test('$status $name maps to $reason', () async {
@@ -444,7 +448,6 @@ void main() {
     }
 
     final untrusted = <String, (String, int)>{
-      'payloadTooLarge': (_errorBody('payloadTooLarge', 413), 413),
       'client-only backendUnreachable': (
         _errorBody('backendUnreachable', 502),
         502,

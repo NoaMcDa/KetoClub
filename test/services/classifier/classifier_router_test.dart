@@ -86,6 +86,7 @@ const List<MenuAnalysisFailureReason> _fallbackReasons =
       MenuAnalysisFailureReason.rateLimited,
       MenuAnalysisFailureReason.badResponse,
       MenuAnalysisFailureReason.unavailable,
+      MenuAnalysisFailureReason.tooLarge,
       MenuAnalysisFailureReason.backendUnreachable,
       MenuAnalysisFailureReason.notConfigured,
     ];

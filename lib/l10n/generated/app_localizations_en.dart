@@ -396,6 +396,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Allow AI analysis in Settings to analyse this menu. Showing rule-based results.';
 
   @override
+  String get analysisTooLarge =>
+      'This menu is too large for KetoClub\'s server. Showing rule-based results.';
+
+  @override
   String pillSemanticLabel(String verdict) {
     return 'Verdict: $verdict';
   }
@@ -1309,6 +1313,42 @@ class AppLocalizationsEn extends AppLocalizations {
       'Your pages are too large to send together, even after shrinking them. Remove a page and try again.';
 
   @override
+  String get scanScreenFailureTooLarge =>
+      'KetoClub\'s server says these pages are too large to send. Remove a page and try again.';
+
+  @override
+  String get scanScreenShrinkingPdf => 'Making the PDF smaller to send…';
+
+  @override
+  String get scanScreenPdfNotShrunk =>
+      'This PDF could not be made small enough to send, so it was not added. Try photographing its pages instead.';
+
+  @override
+  String scanScreenPdfPagesLeftOut(int sent, int total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      sent,
+      locale: localeName,
+      other:
+          'This PDF has $total pages. Only its first $sent pages will be read.',
+      one: 'This PDF has $total pages. Only its first page will be read.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String scanScreenPdfPicturesNotRead(int count, int max) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count more pages of this PDF are pictures with no text. Only $max such pages are read at a time, so they will not be read.',
+      one:
+          'One more page of this PDF is a picture with no text. Only $max such pages are read at a time, so it will not be read.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String websiteMenuNotFound(String site) {
     return 'KetoClub could not find a menu it can read on $site.';
   }
@@ -1381,6 +1421,9 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get websitePdfWhyConsentWithheld =>
       'Allow AI analysis in Settings to read it.';
+
+  @override
+  String get websitePdfWhyTooLarge => 'It is too large for KetoClub\'s server.';
 
   @override
   String get fetchFailedBackendRateLimited =>

@@ -18,6 +18,10 @@ import 'package:ketoclub/services/classifier/scanned_menu_classifier.dart';
 import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
 import 'package:ketoclub/services/menu/website/website_adapter.dart';
 import 'package:ketoclub/services/menu/website/website_fetcher.dart';
+import 'package:ketoclub/services/platform/image_downscaler.dart';
+import 'package:ketoclub/services/platform/pdf/pdf_shrinker.dart';
+import 'package:ketoclub/services/platform/scan_budget.dart';
+import 'package:ketoclub/utils/constants.dart';
 
 import '../../../fakes/fake_clock.dart';
 import '../../../fakes/fake_scanned_menu_classifier.dart';
@@ -64,12 +68,31 @@ const ClassificationOptions _options = ClassificationOptions(
 WebsiteMenuAdapter _adapter(
   _ScriptedFetcher fetcher, {
   ScannedMenuClassifier? scanned,
+  ScanBudget scanBudget = const ScanBudget(downscaler: NoImageDownscaler()),
 }) => WebsiteMenuAdapter(
   fetcher: fetcher,
   scannedClassifier: scanned ?? FakeScannedMenuClassifier(),
   readOptions: () async => _options,
   clock: FakeClock(_now),
+  scanBudget: scanBudget,
 );
+
+/// A PDF shrinker answering a 10-byte PDF, recording the PDFs it saw.
+final class _TinyPdfShrinker implements PdfShrinker {
+  final List<Uint8List> seen = <Uint8List>[];
+
+  @override
+  Future<PdfShrinkResult> shrink(
+    Uint8List pdf, {
+    required int targetBytes,
+  }) async {
+    seen.add(pdf);
+    return PdfShrunk(
+      Uint8List(10),
+      const PdfShrinkReport(pageCount: 1, pagesSent: 1),
+    );
+  }
+}
 
 List<String> _dishNames(MenuFetchResult result) => [
   for (final category in (result as MenuFetched).menu.categories)
@@ -217,6 +240,47 @@ void main() {
 
         expect((result as MenuFetched).analysis, isNotNull);
       });
+
+      test(
+        'over the scan page cap is shrunk before it is sent (D35)',
+        () async {
+          final big = Uint8List(maxScanPageBytes + 1);
+          final fetcher = _ScriptedFetcher()
+            ..results[_home] = WebsitePdf(bytes: big, finalUrl: _home);
+          final scanned = FakeScannedMenuClassifier();
+          final shrinker = _TinyPdfShrinker();
+
+          final result = await _adapter(
+            fetcher,
+            scanned: scanned,
+            scanBudget: ScanBudget(
+              downscaler: const NoImageDownscaler(),
+              pdfShrinker: shrinker,
+            ),
+          ).fetch(_ref);
+
+          expect(result, isA<MenuFetched>());
+          expect(shrinker.seen.single, big);
+          expect(scanned.calls.single.$1.pages.single.bytes, hasLength(10));
+        },
+      );
+
+      test(
+        'over the scan page cap and not shrunk is websiteTooLarge',
+        () async {
+          final fetcher = _ScriptedFetcher()
+            ..results[_home] = WebsitePdf(
+              bytes: Uint8List(maxScanPageBytes + 1),
+              finalUrl: _home,
+            );
+          final scanned = FakeScannedMenuClassifier();
+
+          final result = await _adapter(fetcher, scanned: scanned).fetch(_ref);
+
+          expect(_reason(result), MenuFetchFailureReason.websiteTooLarge);
+          expect(scanned.calls, isEmpty);
+        },
+      );
 
       test('that cannot be read is websitePdfUnread', () async {
         final fetcher = _ScriptedFetcher()

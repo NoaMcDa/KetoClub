@@ -8,6 +8,7 @@ import 'package:ketoclub/services/menu/menu_repository.dart';
 import 'package:ketoclub/services/menu/text/text_menu_source.dart';
 import 'package:ketoclub/services/platform/clock.dart';
 import 'package:ketoclub/services/platform/image_downscaler.dart';
+import 'package:ketoclub/services/platform/pdf/pdf_shrinker.dart';
 import 'package:ketoclub/services/platform/qr_scanner.dart';
 import 'package:ketoclub/services/platform/scan_budget.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
@@ -20,8 +21,14 @@ enum ScanPageRejection {
   /// Adding the pages would pass `maxScanPages`.
   tooManyPages,
 
-  /// A page is larger than `maxScanPageBytes`.
+  /// A page is larger than `maxScanPageBytes` and could not be shrunk
+  /// under it.
   pageTooLarge,
+
+  /// A PDF is larger than `maxScanPageBytes` and could not be shrunk under
+  /// it: it is not a PDF the shrinker can read, or even its first page is
+  /// too large (D35).
+  pdfNotShrunk,
 }
 
 /// Screen state for the Scan tab (architecture.md D15, D18; issues #82,
@@ -36,7 +43,11 @@ enum ScanPageRejection {
 ///
 /// **Pages.** [addPages] collects up to `maxScanPages` pages of at most
 /// `maxScanPageBytes` each — the bounds are enforced here, not by the
-/// pickers, so the screen can say which one a page broke. [analysePages]
+/// pickers, so the screen can say which one a page broke. The Scan tab
+/// adds what a picker returns through [addPickedPages], which first
+/// shrinks a page over the limit with [scanBudget] (a PDF menu is never
+/// refused for its size, D35) and keeps, per page, what the shrink left
+/// out ([shrinkLosses]). [analysePages]
 /// hands every page to the [ScannedMenuClassifier] in one call, stores the
 /// menu and its analysis, puts the pages in the [ScannedPagesRegistry]
 /// under that menu's reference (so the menu screen offers "View pages"),
@@ -59,9 +70,9 @@ final class ScanController extends ChangeNotifier {
   /// `settingsStore` gives: consent, the net-carb limit and the dietary
   /// toggles, the same ones the menu screen classifies with. The pages of
   /// a successful read are put in `pagesRegistry` (issue #89), when one is
-  /// given, so the menu screen can show them. [scanBudget] fits the pages
-  /// into one request before they are sent (issue #298); its default
-  /// shrinks nothing, so it only refuses a scan already over budget.
+  /// given, so the menu screen can show them. [scanBudget] keeps every
+  /// page under the per-page limit (D35); its default shrinks nothing, so
+  /// it only refuses a page already over the limit.
   new({
     required this.classifier,
     required this._repository,
@@ -81,8 +92,9 @@ final class ScanController extends ChangeNotifier {
   /// scanner shows no QR action.
   final QrScanner qrScanner;
 
-  /// Fits the pages' images into one request's inline budget before
-  /// [analysePages] sends them (issue #298).
+  /// Shrinks a picked page over the per-page limit before it is added
+  /// ([addPickedPages], D35), and checks every page again before
+  /// [analysePages] sends them.
   final ScanBudget scanBudget;
 
   final MenuRepository _repository;
@@ -94,6 +106,9 @@ final class ScanController extends ChangeNotifier {
   bool _analysing = false;
   MenuAnalysisFailureReason? _lastFailure;
   bool _pagesTooLarge = false;
+  bool _shrinkingPdf = false;
+  final Map<ScannedPage, PdfShrinkReport> _losses =
+      Map<ScannedPage, PdfShrinkReport>.identity();
 
   String _text = '';
   bool _emptyPaste = false;
@@ -207,15 +222,81 @@ final class ScanController extends ChangeNotifier {
   /// failed and again once a later attempt succeeds or the pages change.
   MenuAnalysisFailureReason? get lastFailure => _lastFailure;
 
-  /// Whether the last [analysePages] refused the pages because even
-  /// shrunk they do not fit one request (issue #298). Not a
-  /// [lastFailure]: nothing was sent, and Retry would refuse them again,
-  /// so the user has to remove a page. Cleared with [lastFailure].
+  /// Whether the last [analysePages] refused the pages because one of
+  /// them could not be shrunk under the per-page limit (D35; issue #298
+  /// before it). Pages added through [addPickedPages] are already under
+  /// it, so this is a safety net. Not a [lastFailure]: nothing was sent,
+  /// and Retry would refuse them again, so the user has to remove a page.
+  /// Cleared with [lastFailure].
   bool get pagesTooLarge => _pagesTooLarge;
 
   /// Whether the pages can be analysed now: at least one is held and no
   /// analysis is in flight.
-  bool get canAnalysePages => _pages.isNotEmpty && !_analysing;
+  bool get canAnalysePages =>
+      _pages.isNotEmpty && !_analysing && !_shrinkingPdf;
+
+  /// Whether [addPickedPages] is shrinking a PDF over the per-page limit,
+  /// which takes a few seconds on a phone (D35).
+  bool get shrinkingPdf => _shrinkingPdf;
+
+  /// What shrinking each held PDF left out, for the pages whose shrink
+  /// lost something the reader would have read, in page order (D35). A
+  /// PDF that shrank with nothing left out is not here: the user is told
+  /// nothing about it.
+  List<PdfShrinkReport> get shrinkLosses => <PdfShrinkReport>[
+    for (final page in _pages) ?_losses[page],
+  ];
+
+  /// Adds the pages a picker returned, first shrinking any page over
+  /// `maxScanPageBytes` with [scanBudget] (D35): a PDF menu is rewritten
+  /// to keep what the server's reader reads, a photograph re-encoded.
+  ///
+  /// Answers as [addPages] does, except that a page over the limit is
+  /// refused only when it cannot be shrunk under it:
+  /// [ScanPageRejection.pdfNotShrunk] for a PDF,
+  /// [ScanPageRejection.pageTooLarge] for an image. The pages before it
+  /// are kept. Pages past `maxScanPages` are not shrunk at all. A no-op
+  /// while an analysis or another shrink is in flight.
+  Future<ScanPageRejection?> addPickedPages(List<ScannedPage> more) async {
+    if (_analysing || _shrinkingPdf) return null;
+    final room = maxScanPages - _pages.length;
+    final pdfOver = more
+        .take(room < 0 ? 0 : room)
+        .any((page) => page.isPdf && page.bytes.length > scanBudget.pageBytes);
+    if (pdfOver) {
+      _shrinkingPdf = true;
+      _notify();
+    }
+    final fitted = <ScannedPage>[];
+    ScanPageRejection? rejection;
+    try {
+      pages:
+      for (final (index, page) in more.indexed) {
+        if (index >= room) {
+          rejection = ScanPageRejection.tooManyPages;
+          break;
+        }
+        switch (await scanBudget.fitPage(page)) {
+          case PageFitted(page: final fittedPage, :final report):
+            fitted.add(fittedPage);
+            if (report != null && !report.lostNothing) {
+              _losses[fittedPage] = report;
+            }
+          case PageNotFitted(:final isPdf):
+            rejection = isPdf
+                ? ScanPageRejection.pdfNotShrunk
+                : ScanPageRejection.pageTooLarge;
+            break pages;
+        }
+      }
+    } finally {
+      _shrinkingPdf = false;
+    }
+    if (_disposed) return rejection;
+    final added = fitted.isEmpty ? null : addPages(fitted);
+    if (fitted.isEmpty) _notify();
+    return added ?? rejection;
+  }
 
   /// Adds [more] after the pages already held, returning null when all of
   /// them fit.
@@ -256,7 +337,7 @@ final class ScanController extends ChangeNotifier {
   /// an analysis do nothing. Clears [lastFailure].
   void removePageAt(int index) {
     if (_analysing || index < 0 || index >= _pages.length) return;
-    _pages.removeAt(index);
+    _losses.remove(_pages.removeAt(index));
     _lastFailure = null;
     _pagesTooLarge = false;
     notifyListeners();
@@ -283,10 +364,11 @@ final class ScanController extends ChangeNotifier {
   /// that were read go into the pages registry under that reference, so
   /// the menu screen can offer them for checking; a failure puts nothing.
   ///
-  /// The pages are first fitted into one request by [scanBudget]; what is
-  /// sent, and what the registry keeps, is the fitted scan, while [pages]
-  /// keeps the originals. When they cannot be fitted, nothing is sent:
-  /// this returns null and sets [pagesTooLarge] instead of [lastFailure].
+  /// Every page is first checked against the per-page limit by
+  /// [scanBudget]; what is sent, and what the registry keeps, is the
+  /// fitted scan, while [pages] keeps what was added. When a page cannot
+  /// be fitted, nothing is sent: this returns null and sets
+  /// [pagesTooLarge] instead of [lastFailure].
   ///
   /// Returns null, and sets [lastFailure], when the classifier could not
   /// read the pages; the pages are kept, so calling this again is Retry.
