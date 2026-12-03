@@ -11,8 +11,8 @@ import 'package:ketoclub/models/failures.dart';
 ///
 /// [MenuAnalysisFailureReason.notConfigured] says reading photographs is
 /// not available yet (D32): a build with no backend has no reader at all,
-/// and KetoClub's server answers it until it has a reader that needs no
-/// tokens (#506, #507). The Scan tab offers no Retry for it.
+/// and a KetoClub server with no Tesseract answers it to photographs (D33,
+/// #506). The Scan tab offers no Retry for it.
 ///
 /// An exhaustive switch with no `default`: adding a reason without adding
 /// its scan copy here is a compile error, never a silently collapsed
