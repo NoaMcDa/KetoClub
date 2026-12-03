@@ -1,5 +1,5 @@
-"""``POST /scan``: photographed or PDF pages of one menu (D15, D22, D25;
-#334, #557).
+"""``POST /scan``: photographed or PDF pages of one menu (D15, D22, D25, D33;
+#334, #557, #506, #507).
 
 The body is ``ScanRequest {pages: [{mimeType, data}], options}``: each page
 one of ``image/jpeg``, ``image/png``, ``image/webp`` or ``application/pdf``
@@ -19,8 +19,9 @@ then the structurer, then the analysis cache, Keton and the rule engine
 0.0, and ``X-KetoClub-Cache`` says where the analysis came from. Pages that
 needed Tesseract when the server has none, with nothing else read, are 503
 ``notConfigured`` (the app says reading photographs is not available yet,
-#557); pages with no dish in them are 422 ``noDishesFound``. Nothing is
-spent or sent anywhere, and the pages are never stored. This route never
+#557); pages with no dish in them are 422 ``noDishesFound``. Nothing is sent
+anywhere (Keton spends this install's Keton bucket, as for a paste), and
+the pages are never stored. This route never
 writes ``stored_menus``: the client's own upload rule covers a scan.
 """
 

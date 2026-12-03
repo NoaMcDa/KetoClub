@@ -3,9 +3,11 @@
 Tesseract reads small text badly: #505 measured +30 points of recovered
 Hebrew dishes once a small picture was scaled up (its short side towards
 2400 px, at most 3x). The backend has no imaging library, but it has PDFium
-(pypdfium2), which decodes JPEG and Flate images and scales them as it
-renders. :func:`image_pdf` therefore wraps the photograph's own bytes in a
-one-page PDF, unchanged where PDF can carry them:
+(pypdfium2), which decodes JPEG and Flate images. :func:`image_pdf`
+therefore wraps the photograph's own bytes in a one-page PDF, unchanged
+where PDF can carry them, which the reader renders one pixel to a point and
+scales up with :func:`lanczos_scale` (PDFium's own smoothed scaling reads
+worse):
 
 * **JPEG** as a ``DCTDecode`` image, turned upright by the EXIF orientation
   tag through the page's matrix;

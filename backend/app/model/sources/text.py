@@ -12,9 +12,12 @@ What pasted text cannot give is sent as it is, never guessed:
   caller named (``"Pasted menu"`` by default, or the Scan screen's localised
   ``sourceScanned``), and that name is sent unchanged.
 
-A scanned menu (photographs or a PDF) analysed again through
-``/v1/classify`` has the same source name and goes through this converter
-too; see #546's open point. The function is pure and never raises.
+A scanned menu (photographs or a PDF) has the same source name and goes
+through this converter too: since D33 (#507) the menu ``POST /v1/scan``
+reads from the pages (dishes above the first heading under the
+vocabulary's scanned placeholder name), and such a menu analysed again
+through ``/v1/classify``; see #546's open point. The function is pure and
+never raises.
 """
 
 from typing import TYPE_CHECKING
