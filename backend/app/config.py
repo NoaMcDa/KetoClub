@@ -209,14 +209,33 @@ class Settings(BaseSettings):
     # after it was first written.
     MONGODB_RETENTION_DAYS: Annotated[int, Field(ge=0)] = 0
 
-    # --- Vision (D15, #170) ---------------------------------------------------
+    # --- Scans (D15, D33; #506) -------------------------------------------------
     # Bounds on the pages of POST /v1/scan and on a website's PDF menu. Over
     # either → 413 or 422 before anything else. A phone-compressed menu
-    # photo is well under 3 MiB; six covers a multi-page menu. Until a reader
-    # that needs no tokens lands (#505-#507), pages within them are answered
-    # 503 notConfigured (#557).
+    # photo is well under 3 MiB; six covers a multi-page menu. The names are
+    # older than D33: nothing here is vision any more, the pages are read
+    # with no tokens (app.reading).
     VISION_MAX_IMAGES: int = 6
     VISION_MAX_IMAGE_BYTES: int = 3 * 1024 * 1024
+    # Tesseract 5, which reads photographed pages and PDF pages with no text
+    # layer (D33, #505): the executable's full path, or a name on PATH. Empty
+    # → no such page can be read, so a scan of photographs answers 503
+    # notConfigured, while a PDF whose pages carry text is still read. A
+    # command that cannot be found is logged once at startup and treated as
+    # empty. Windows: the full path to tesseract.exe; Debian: "tesseract",
+    # after `apt install tesseract-ocr tesseract-ocr-heb`.
+    TESSERACT_CMD: str = ""
+    # The directory holding heb.traineddata and eng.traineddata. Empty →
+    # Tesseract's own default (TESSDATA_PREFIX, or beside its install).
+    TESSDATA_DIR: str = ""
+    # How long Tesseract may take over one page, in seconds. A page past it
+    # adds nothing to the menu; the scan answers with what the others gave.
+    OCR_PAGE_TIMEOUT_SECONDS: Annotated[float, Field(gt=0)] = 30
+    # How many scans are read at once across the server. A photographed page
+    # keeps one core busy for one to four seconds (#505, #506) and one scan's
+    # pages are read one after another, so a second scan waits its turn
+    # rather than competing for the same core.
+    SCAN_MAX_CONCURRENT_READS: Annotated[int, Field(ge=1)] = 1
 
     # --- Proxy ----------------------------------------------------------------
     # Wolt host of the by-name venue search POST (#123). The menu proxy

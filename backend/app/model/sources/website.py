@@ -19,12 +19,14 @@ if one ever had a group its ``required`` and every value's ``paid`` would be
 ``None`` ("the source does not know"). Every website dish is priced ``0``;
 the dish input has no price field anyway.
 
-A website that links to a PDF menu (``PdfLink``) is not converted here: the
-PDF goes to the scan path (``app/services/scan.py``), which answers
-``notConfigured`` until a reader that needs no tokens lands (#505-#507;
-Gemini read it before #557). When that link yields nothing and the page's own
-text is used instead (``PdfLink.fallback`` is ``Located``), the result is an
-ordinary website menu and is converted like any other.
+A website whose menu is a PDF (``PdfLink``) is read by the scan reader
+(``read_menu`` in ``app/services/scan.py``, D33, #506), stamped with the
+website's ref and converted here like any other website menu: its dish ids
+are ``v1..vN``, and dishes above the first heading sit under the
+vocabulary's scanned placeholder name (``scanned_category_name_he`` or
+``_en``). When that link yields nothing and the page's own text is used
+instead (``PdfLink.fallback`` is ``Located``), the result is an ordinary
+website menu too.
 
 Pure: no web, HTTP or database import, and no model call.
 """

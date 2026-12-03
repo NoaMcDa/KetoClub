@@ -879,14 +879,15 @@ typedef FlowScanRequest = ({
 });
 
 /// KetoClub's backend at [flowBackendUrl] as the Scan tab reaches it
-/// (architecture.md D25, D32; issue #84): `POST /v1/scan` answered from a
-/// queue, every request recorded. Nothing on the device reads a page, so
-/// this is the only reader a scan flow has.
+/// (architecture.md D25, D32, D33; issue #84): `POST /v1/scan` answered
+/// from a queue, every request recorded. Nothing on the device reads a
+/// page, so this is the only reader a scan flow has.
 ///
-/// Answers the replies queued with [enqueueRead], [enqueueFailure] and
-/// [enqueueUnreachable] in order, one per request. With the queue empty it
-/// answers what the server answers until it has a reader that needs no
-/// tokens (#506, #507): 503 `notConfigured`. Any other route is a 404.
+/// Answers the replies queued with [enqueueRead], [enqueueMenu],
+/// [enqueueFailure] and [enqueueUnreachable] in order, one per request.
+/// With the queue empty it answers what a server with no Tesseract answers
+/// a scan of photographs (D33, #506): 503 `notConfigured`. Any other route
+/// is a 404.
 final class FlowScanServer {
   final List<http.Response Function(FlowScanRequest request)> _queue =
       <http.Response Function(FlowScanRequest request)>[];
@@ -912,6 +913,30 @@ final class FlowScanServer {
     return _json(200, <String, Object?>{
       'menu': read.menu.toJson(),
       'analysis': read.analysis.copyWithOptions(options).toJson(),
+    });
+  });
+
+  /// Queues [menu] — read from the pages the way the server's reader
+  /// addresses one (D33): `scan/<fingerprint hex>`, each dish with its
+  /// page, price 0 — and [verdicts], stamped [engine] (Keton unless told
+  /// otherwise) and the request's options, as the answer to the next
+  /// request: exactly the `{menu, analysis}` body `POST /v1/scan` returns.
+  void enqueueMenu(
+    Menu menu,
+    List<AnalysedDish> verdicts, {
+    AnalysisEngine engine = FlowBackendNetwork.ketonEngine,
+  }) => _queue.add((request) {
+    final options = AnalysisOptionsSnapshot.tryFrom(request.options)!;
+    return _json(200, <String, Object?>{
+      'menu': menu.toJson(),
+      'analysis': MenuAnalysed(
+        dishes: verdicts,
+        unclassified: const <String>[],
+        engine: engine,
+        analysedAt: FlowFakeClock().now(),
+        options: options,
+        schemaVersion: MenuResponseParser.schemaVersion,
+      ).toJson(),
     });
   });
 

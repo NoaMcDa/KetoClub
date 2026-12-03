@@ -25,10 +25,14 @@ one laptop; it has not been hosted (§17). **D32 removes Gemini completely**
 (#557): no code path in the app or the backend calls Gemini, and no client or
 server holds a Gemini key. The app classifies a text menu through the
 backend's `/v1/classify` (Keton or the server's rules) when it has a backend
-URL and with its own rule engine otherwise; photographs and PDFs say they are
-not available yet until a token-free reader lands (#505, #506/#507). Where a
-sentence above or a section below describes a Gemini path, it is history and
-D32 is the current state.
+URL and with its own rule engine otherwise. **D33 reads scans with no
+tokens** (#506, #507): `/v1/scan` reads photographs and PDFs on the server (a
+PDF's text layer, else Tesseract, then a positional structurer) and classifies
+the read menu as it classifies a paste, so Keton or the server's rules answer
+it; a build with no backend, or a server with no Tesseract for a photograph,
+still says reading is not available yet. Where a sentence above or a section
+below describes a Gemini path, it is history and D32 and D33 are the current
+state.
 
 **Audience:** anyone about to write the first line of Dart for KetoClub, and anyone
 reviewing it.
@@ -332,7 +336,7 @@ ketoclub/
 │   │   ├── menu_screen.dart              # classified menu, filters (green / green+yellow / all)
 │   │   ├── waiter_card_sheet.dart        # full-screen high-contrast script + copy button
 │   │   ├── settings_screen.dart          # consent text, net-carb limit, dietary toggles (#56) — no key section (D12, D32)
-│   │   ├── scan_screen.dart              # Scan tab: paste, QR, photos/PDF ("not available yet" since D32)
+│   │   ├── scan_screen.dart              # Scan tab: paste, QR, photos/PDF (read by the backend, D33; "not available yet" with none, D32)
 │   │   └── saved_screen.dart             # Recent tab (was "Saved"): the visit history joined to the cache,
 │   │                                     # offline access, remove, rename a scan (#48, #251, #313, #315; D23)
 │   │
@@ -993,7 +997,9 @@ calls no Gemini; an empty Keton bucket on `/v1/classify` and `/v1/text-menu`
 answers 200 with the rules stamped `rateLimited`, not 429; and scans and
 website PDFs no longer reach Gemini — `/v1/scan` answers 503 `notConfigured`
 until a token-free reader lands, #505, #506/#507. Menu questions no longer
-exist.)* The server's engine for a text menu
+exist.)* *(D33: the reader landed. `/v1/scan` and a website's PDF are read on
+the server and go through this same order under their own source, `scan` or
+`website`: cache, Keton, rules.)* The server's engine for a text menu
 is chosen by one setting, `CLASSIFIER_ENGINE` (`off` or `keton`; any other
 value fails at startup), and one function decides the path for each menu,
 `engine_plan` in `backend/app/services/classify.py`:
@@ -1097,6 +1103,16 @@ photographs and PDFs is not available yet…", in place of the pickers; with a
 backend, a `notConfigured` answer shows the same sentence, with no Retry.
 Paste, QR codes and website links keep working. The paragraphs below on
 `VisionMenuClassifier` and the D25 chain are history.
+
+**Since D33 (#506, #507) the server reads the pages.** The app's chain is
+unchanged; what changed is the answer. `/v1/scan` reads each page with no
+tokens (a PDF's text layer, else Tesseract), turns the words into a menu
+whose dishes keep their page (D22), and classifies it as it classifies a
+paste: the analysis cache, Keton, then the server's rule engine. So a 200
+now carries Keton's or the rules' verdicts, and the menu screen says the
+dishes were "Read from your pages", not read by AI. A 503 `notConfigured`
+still means "not available yet": it is what a server with no Tesseract
+answers a photograph. The device still has no reader and no fallback.
 
 Two implementations (#89), wired in `di.dart` as
 `RoutingScannedMenuClassifier(vision: VisionMenuClassifier(client, clock),
@@ -1478,7 +1494,7 @@ Screens:
 | `MenuScreen` | `/venue/:source/:id` | Classified menu with filters and engine chip; `/venue/scan/{id}` opens a pasted menu (D18). The route's `arguments` are a `VenueOpenHint {name, city}` (D23). For a scan, the overflow's "Rename" sets the name and city kept in the visit history (#315) |
 | `WaiterCardSheet` | modal | Large-type script with copy |
 | `SettingsScreen` | `/settings` | In this order (#255, `docs/UX_REVIEW.md` §2.6): Language, Appearance, Your keto rules, Net carb limit, Default filter; then "AI & privacy" — the consent text collapsed behind a "What leaves this device" disclosure with the "Allow AI analysis" checkbox always visible (the Gemini key entry D17 added is deleted by D32; the consent text has two variants, with and without a backend); then "Recent menus" (the cache count and clear, labelled after the tab, #251; the clear empties the visit history too, D23, #314); then nothing: the drinks guide moved to an Explore card (#257) |
-| `ScanScreen` | `/scan` | Collects menu pages from the camera, the photo library or a PDF, or a menu's text pasted into a field (D18). Analyse hands the pages to `ScannedMenuClassifier` in one call (D15), or the parsed paste to `MenuRepository.store`, and opens `/venue/scan/{id}` (#82, #83). "Scan QR code" (not on web) reads a table's QR code through `QrScanner`; `QrPayloadRouter` sends a Wolt, 10bis, website or PDF link to that venue's `/venue/{source}/{id}` route, and answers a Tabit code ("not supported yet") or an Instagram, Linktree or non-URL code ("photograph the menu instead") with copy on the Scan tab (#182). Since D32 the "Photos & PDF" mode shows "Reading photographs and PDFs is not available yet…" in place of the pickers when the build has no backend, and the same sentence, with no Retry, when the backend answers `notConfigured` |
+| `ScanScreen` | `/scan` | Collects menu pages from the camera, the photo library or a PDF, or a menu's text pasted into a field (D18). Analyse hands the pages to `ScannedMenuClassifier` in one call (D15), or the parsed paste to `MenuRepository.store`, and opens `/venue/scan/{id}` (#82, #83). "Scan QR code" (not on web) reads a table's QR code through `QrScanner`; `QrPayloadRouter` sends a Wolt, 10bis, website or PDF link to that venue's `/venue/{source}/{id}` route, and answers a Tabit code ("not supported yet") or an Instagram, Linktree or non-URL code ("photograph the menu instead") with copy on the Scan tab (#182). Since D32 the "Photos & PDF" mode shows "Reading photographs and PDFs is not available yet…" in place of the pickers when the build has no backend, and the same sentence, with no Retry, when the backend answers `notConfigured` (since D33, a server with no Tesseract answering a photograph). Since D33 a 200 is the server's read and classified menu, which the menu screen labels "Read from your pages" |
 | `SavedScreen` | `/saved` | The "Recent" tab: since D23 (#313) the visit history of every menu opened, pasted, scanned or read from a website on this device, most recent first, each joined to its cached copy for offline access, with remove, and rename on a long-press of a scan row (#315). Titled "Recent menus" with a history (clock) icon, not "Saved": nothing is saved by the user (#251). The route path and class names stay `/saved` / `SavedScreen` |
 
 **The keto score badge's tone** *(issue #241)* follows the score's band, not a fixed green, so a low score never reads as a positive claim: 7 and above is `green.ink`, 4 up to 7 is `amber.ink`, below 4 is the muted `ink3` (`scoreTone`, judged on the score as printed to one decimal), in the menu header and on the venue card alike; `contrast_test.dart` pins each tone against the page background in both themes.
@@ -1764,7 +1780,7 @@ fields and are not modelled until then.
 | **KetoClub backend — venue menus** (D25) | `GET {KETOCLUB_BACKEND_URL}/v1/venue-menus/{wolt\|tenbis}/{id}?classify=true&netCarbLimitGrams=N&constraints=…` | `X-KetoClub-Install-Id` (analysis bucket); no `Authorization` | D25 (#333, #327) | The platform's menu mapped to a `Menu` and, with `classify`, its `MenuAnalysed`: `{menu, analysis \| null, fromCache, fetchedAt}`. Reads the menu proxy's own cache. 404 `notFound`, 502 `platformChanged`/`offline`, 504 `timeout`. Upserts `stored_menus`. With Keton on (D31) the analysis is Keton's, or the rules when Keton could not answer (see the classify row) |
 | **KetoClub backend — classify** (D25) | `POST {KETOCLUB_BACKEND_URL}/v1/classify` `{menu, options}` | as above | D25 (#333, #328) | `{analysis}` for a menu the client holds (≤ 768 KiB, else 413). With `CLASSIFIER_ENGINE=off`, a Gemini failure is a 200 with rules stamped `{kind: rules, reason}`; an empty analysis bucket is 429. With `keton` (D31), the answer is Keton's (`{kind: model}`) or a 200 with rules stamped `notConfigured` (no bundle, or the source not in `KETON_SOURCES`) or `badResponse` (no valid dish, or inference or validation failed); an empty Keton bucket is 429 here and the rules stamped `rateLimited` on the routes that also fetch a menu. Gemini is never called with Keton on. Never writes `stored_menus`. *D32: no value calls Gemini; `off` answers the rule engine stamped `notConfigured`, and an empty Keton bucket is a 200 with the rules stamped `rateLimited` here and on `/v1/text-menu`* |
 | **KetoClub backend — text menu** (D25) | `POST {KETOCLUB_BACKEND_URL}/v1/text-menu` `{text, options}` | as above | D25 (#333) | A pasted menu read by the ported `TextMenuSource` and analysed: `{menu, analysis}`, ref `scan/<fingerprint>`. 422 `noDishesFound`. With Keton on, analysed as in the classify row, under the source `scan`. The shipped client still pastes on the device; this route has no caller in `lib/` |
-| **KetoClub backend — scan** (D25) | `POST {KETOCLUB_BACKEND_URL}/v1/scan` `{pages: [{mimeType, data}], options}` | as above | D25 (#334, #328) | Pages read and classified in one request: `{menu, analysis}`, every dish with its `page`. No rules fallback. *D32: answers 503 `notConfigured` until a token-free reader lands (#505, #506/#507); the app's only caller of it is `BackendScannedMenuClassifier`* |
+| **KetoClub backend — scan** (D25) | `POST {KETOCLUB_BACKEND_URL}/v1/scan` `{pages: [{mimeType, data}], options}` | as above | D25 (#334, #328) | Pages read and classified in one request: `{menu, analysis}`, every dish with its `page`. No rules fallback. *D32: answers 503 `notConfigured` until a token-free reader lands (#505, #506/#507); the app's only caller of it is `BackendScannedMenuClassifier`.* *D33: the pages are read on the server (a PDF's text layer, else Tesseract) and classified like a paste, cache, Keton, rules; 503 `notConfigured` only when every page needed Tesseract and the server has none; 422 `noDishesFound` when nothing read is a dish* |
 | **KetoClub backend — website menu** (D25) | `POST {KETOCLUB_BACKEND_URL}/v1/website-menu` `{url, options}` | as above, plus the website install and per-site buckets | D25 (#334, #327) | A restaurant's site fetched, read and analysed server-side: `{menu, analysis \| null}`, ref `website/<url>`; the `/v1/website/fetch` reasons, plus 404 `menuNotFound`. A linked PDF goes through the scan path (never Keton); since D32 a site whose menu is only a PDF answers as it does when the model is not configured. With Keton on, a page or JSON-LD menu is analysed as in the classify row, under the source `website`. Upserts `stored_menus` |
 | **KetoClub backend — venue search** (D25) | `GET {KETOCLUB_BACKEND_URL}/v1/venues/nearby?lat&lon&lang`; `POST …/v1/venues/search` `{query, lang, lat?, lon?}` | `X-KetoClub-Install-Id` (discovery bucket) | D25 (#335, #329) | `{venues: [Venue]}` in Wolt's order, mapped server-side. 429, 502 `platformChanged`/`offline`, 504 |
 | **KetoClub backend — menu store** (D24) | `POST {KETOCLUB_BACKEND_URL}/v1/menus` `{source, platform_id, venue_name, city, menu, analysis}`; `GET …/v1/menus/{source}/{platform_id}` | `X-KetoClub-Install-Id` on the POST, for the rate limiter only (the `/v1/chat` bucket until D32 removed that route); none on the GET | Phase 3 (#310, #312) | Upserts one opened menu keyed by venue: 201 new, 200 refreshed. Called on **every** platform built with a backend URL, phones included, and only with the AI-analysis consent, read from storage just before the upload starts (#456: consent withdrawn during a slow analysis means no upload); the analysis travels without its `options`. The app does not call the GET |
@@ -2169,7 +2185,7 @@ languages. Collapsing reasons is a bug.
 | `MenuFetch.backendRateLimited` | backend website routes: this install's limit, 429 `rateLimited` (#284); a fallback chain passes it to the device | "KetoClub's server has had many requests from this device in the last minute. Wait a minute, then try again." | retry |
 | `MenuFetch.websitePdfUnread` | website adapter: a PDF menu the vision path could not read, was not allowed to, or found nothing in (D19, D15). `MenuFetchFailed.pdfFailure` carries the vision path's `Analysis` reason when known, and the copy names it (#284) | "The menu on {site} is a PDF, which only AI analysis can read." + one sentence per cause (offline, consent, key missing or rejected, …); with no known cause, "…and it could not be read now. Check AI analysis in Settings, then try again." | retry, settings |
 | `MenuFetch.notARestaurant` | Wolt adapter and `/v1/venue-menus` (422): the venue is a shop, its assortment `loading_strategy: partial` (#476) | "{platform} lists this place as a shop, not a restaurant, so there is no menu for KetoClub to read." | back to search |
-| `Analysis.notConfigured` | no backend URL compiled in (any platform since D32), or a backend whose engine is `off` or has no Keton bundle; for a scan, the backend's 503 until a token-free reader lands (D32) | rules result + "AI analysis is not available on this build or server. Showing rule-based results." | none from the app |
+| `Analysis.notConfigured` | no backend URL compiled in (any platform since D32), or a backend whose engine is `off` or has no Keton bundle; for a scan, the backend's 503 until a token-free reader lands (D32), and since D33 a server with no Tesseract answering a photograph | rules result + "AI analysis is not available on this build or server. Showing rule-based results." | none from the app |
 | `Analysis.consentWithheld` | router, consent toggle off (client-only, §11) | rules result + "Allow AI analysis in Settings to analyse this menu. Showing rule-based results." | settings |
 | ~~`Analysis.apiKeyMissing`~~ | **removed by D32** (was: phones only, no Gemini key saved, D17). A cached rules stamp naming it reads back as `notConfigured` | — | — |
 | ~~`Analysis.apiKeyRejected`~~ | **removed by D32** (was: phones only, Google refused the saved key, D17). A cached rules stamp naming it reads back as `notConfigured` | — | — |
@@ -2208,6 +2224,10 @@ scan path there is no rules fallback, and a `notConfigured` answer shows
 "Reading photographs and PDFs is not available yet…" with no Retry. A website
 PDF read on the device (`MenuFetch.websitePdfUnread`) goes through the same
 scanned classifier and says "Reading PDF menus is not available yet."
+*(D33: a scan's `notConfigured` now means a server with no Tesseract was sent
+a photograph or a scanned PDF; a PDF with a text layer is read without one.
+The `websitePdfUnread` copy still says only AI analysis can read a PDF menu,
+which is no longer true; it is left for the copy review, #558.)*
 
 **`unauthorised` no longer exists (D12).** It described a rejected user-supplied
 key; there is no user-supplied key any more, so a rejected or absent server key
@@ -2236,9 +2256,10 @@ holds a Gemini key: `ApiKeyStore`, `SecureApiKeyStore` and the
 API key" section. Dish text leaves a device only for KetoClub's own backend
 (`/v1/classify` and the other complete-result routes), only in a build with a
 backend URL and only with consent; the server analyses it itself (Keton or
-its rules). Scanned pages go to `/v1/scan`, which answers 503 `notConfigured`
-until a token-free reader lands (#505, #506/#507); with no backend no page is
-sent at all. Typed menu questions no longer exist. Where the bullets below
+its rules). Scanned pages go to `/v1/scan`, which since D33 reads them on
+KetoClub's server (pypdfium2 and a local Tesseract process; no page and no
+word read from it is stored, logged or sent anywhere) and classifies the
+read menu; with no backend no page is sent at all. Typed menu questions no longer exist. Where the bullets below
 describe a Gemini route, a key or a question, they are history; the shared
 menu store, venue search and prediction-log bullets are unchanged.
 
@@ -2501,7 +2522,9 @@ the LLM is not its fallback; the rule engine is. The LLM stays primary on the
 device, for scans, and on every server with the engine `off`.)* *(D32: there
 is no LLM anywhere any more. The backend's `/v1/classify` (Keton or its own
 rules) is the first engine for a text menu, the device's rule engine the
-fallback; scans have no engine until a token-free reader lands.)*
+fallback; scans have no engine until a token-free reader lands.)* *(D33:
+a scan is read on the server with no tokens and classified like a paste:
+Keton, then the server's rule engine.)*
 
 **D3 — Bring your own OpenRouter key.** *(Superseded by D12.)*
 Follows `feature_prioratization` Tier A. Shipping a key in a client is not an option,
@@ -2787,7 +2810,10 @@ as not planned, and #170. Amends D5 for the Phase 4 scan path and §16's
 "Photographed or PDF menus" row, which both assumed OCR text.)* *(D32:
 history. `VisionMenuClassifier` and every Gemini vision call are gone; a scan
 goes only to the backend's `/v1/scan`, which answers 503 `notConfigured`
-until a token-free reader lands, #505, #506/#507.)* The default
+until a token-free reader lands, #505, #506/#507.)* *(D33: the reader landed,
+and it is the OCR stage this decision rejected, on the server rather than
+the device: a PDF's text layer, else Tesseract. Its "no rules fallback" no
+longer holds: the read text goes to Keton and the rule engine.)* The default
 model, `gemini-3.5-flash`, reads photographs and PDFs natively, so a separate
 OCR stage (the M16 research's on-device text recognition, then text into the
 existing prompt) would add a second engine whose errors the model can no
@@ -4348,6 +4374,128 @@ announces.
 backend, and no real Keton result has reached a device (D31's "unverified
 beyond one laptop" still holds).
 
+### D33 — Scans are read with no tokens: a PDF's text layer, else Tesseract
+
+*(Amends D15, D22, D25 and D32. Issues #506 and #507, built together on
+`claude/keton-506` after #505 measured the readers. Records that the rule
+engine can now answer a scan.)*
+
+**What was decided.** Photographed and PDF menus are read on KetoClub's
+server with no tokens and classified by Keton, by the same order as a pasted
+menu. It follows the owner's rule that menu analysis costs nothing to run
+(2026-11-15) and D32's removal of Gemini, which had left `/v1/scan` answering
+503.
+
+**How a page is read (`backend/app/reading/`).** Each page the cheapest way
+that works:
+
+1. **A PDF page with a text layer** is read from it through pypdfium2 (the
+   one new dependency, 5.15.2): each character's box, size and font weight,
+   joined into words in logical order whatever order the PDF drew them in.
+   No pixels and no OCR; the fonts tell a dish's name from its description.
+   At most 30 PDF pages a request.
+2. **A scanned PDF page** is rendered in grey at 300 dpi and read by
+   Tesseract.
+3. **A JPEG or PNG** is wrapped, bytes unchanged where PDF can carry them,
+   as a one-page PDF (EXIF orientation through the page matrix, PNG alpha
+   laid on white), rendered one pixel to a point, scaled up towards a
+   2400 px short side (at most 3x, #505's finding) with a Lanczos-3 filter,
+   and read by Tesseract. A WebP goes to Tesseract as it is.
+
+Tesseract 5 runs as a subprocess (`tesseract stdin stdout -l heb+eng --psm 3`
+with TSV output, one thread, `OCR_PAGE_TIMEOUT_SECONDS`, at most 6 OCR pages a
+request); there is no Python binding. It is optional: `TESSERACT_CMD` names
+it (empty by default) and `TESSDATA_DIR` its models. A page that needs it on
+a server without it is not read. Every call into PDFium holds one lock, and
+`SCAN_MAX_CONCURRENT_READS` (default 1) scans are read at once, in a worker
+thread.
+
+**How words become a menu (`structure.py`, pure).** #505 found that the
+letters are the easy part and the paste parser loses the layout. The
+structurer reads positions instead: words to segments in reading order
+(right to left for Hebrew, word-level bidi), prices joined to the text they
+price by position (or kept as a lone price closing the dish above), an
+English translation level with a Hebrew line dropped, columns found by
+gutters and read right to left on a Hebrew page, lines to paragraphs, and a
+paragraph to dishes by its prices, its fonts (a PDF) or its shape (OCR: a
+short line with no comma after a description starts the next dish, unless
+the line before it runs the block's width and is wrapping). Wrapped lines
+are joined into one description. Headings become categories;
+phone numbers, addresses, hours, VAT and allergen notes and page numbers are
+dropped. Every dish keeps the scan page it was read from (`Dish.page`, D22);
+a PDF of several pages is one scan page. The menu is addressed
+`scan/<fingerprint hex>` (D23), with dish ids `v1…` and price 0.
+
+**How it is answered.** `/v1/scan` classifies the read menu with
+`classify(menu, options)` under source `scan`: the analysis cache, Keton,
+then the rule engine (D31), with the pages kept. **The rule engine can
+answer a scan now**: D15's "no rules fallback" held because a photograph
+gave it no text; the reader gives it text. Statuses: 200 with the menu and
+its analysis, even when only some pages could be read; 503 `notConfigured`
+when nothing was read and some page needed a Tesseract the server does not
+have; 422 `noDishesFound` when nothing read is a dish. A website whose menu
+is only a PDF (`/v1/website-menu`) is read the same way, stamped with the
+website's ref and classified under `website`; a PDF over
+`VISION_MAX_IMAGE_BYTES` is 413, and one that cannot be read is 502 with the
+reader's reason (`noDishesFound` stays 422). Neither route stores a page, and
+the scan log carries counts only: pages, read, needing OCR, unreadable,
+skipped, dishes.
+
+**The app.** The contract did not change, so neither did the chain:
+`BackendScannedMenuClassifier` already accepted any engine in a 200. The menu
+screen's line under a scan reads "Read from your pages" (`scannedMenuReadFromPages`,
+"נקרא מהעמודים שלכם") in place of "read by AI", and the pages note asks the
+user to check dish names for misread words; both are drafts for the copy
+review (#558). A new flow, `scan_keton_pages_flow_test.dart`, photographs two
+pages over a scripted server and sees four dishes under two page headers
+with Keton's verdicts and chip; `scan_not_available_flow_test.dart` still
+passes.
+
+**Measured** (`backend/tools/ocr_eval.py --served`, #505's 14 pages and their
+truth in `ml/eval_505/`, which stay out of git; Tesseract 5 with the fast
+models). "Before" is #505's best reader for each kind of page: the PDF text
+layer for PDF pages, Tesseract with the rows repair for pictures. Keton is
+dishes whose Keton verdict matches the truth's; junk is entries that are no
+dish.
+
+| Group | Before: recovered | Before: Keton | Before: junk | D33: recovered | D33: Keton | D33: junk |
+|---|---|---|---|---|---|---|
+| Hebrew PDF pages (6) | 146/149 | 118/149 | 167 | 139/149 | 122/149 | 20 |
+| Hebrew pictures (5) | 87/123 | 66/123 | 105 | 78/123 | 63/123 | 68 |
+| English (3) | 50/53 | 40/53 | 39 | 47/53 | 43/53 | 12 |
+| All (14) | 283/325 | 224/325 | 311 | 264/325 | 228/325 | 100 |
+
+Descriptions attached to their dish: 188/236 (the PDF text layer alone,
+before: 61/139 PDF dishes; D33: 129/139). About 1.9 s a page on a Windows
+laptop with a GPU job running. With pictures first shrunk to the app's
+1280 px long edge (in grey, lossless; the app's JPEG quality 75 is not
+modelled), the total is 269/325 recovered and 234/325 Keton: the app's
+downscale does not hurt. Per page, the worst are a dense poster
+(`owner_kabish90`, 13/36), a photographed wall board (`he_emek_photo`,
+9/19) and a page with image headings (`he_angelina_p1`, Keton 25/39).
+
+**What it costs.**
+
+- **Photographs still lose dishes.** On pictures the reader recovers fewer
+  dishes than #505's rows reader (87 against 100 of 137) in exchange for far
+  less junk; a poster or a wall board reads badly.
+- **CPU on the server.** OCR costs about 2 s a page and is bounded only by
+  `SCAN_MAX_CONCURRENT_READS`; no per-install scan limit exists beyond Keton's
+  bucket, which a rules answer does not spend. One is needed before hosting
+  (#109, #171).
+- **Tesseract is a system package.** It is not in `pyproject.toml`; a server
+  needs `tesseract-ocr` and `tesseract-ocr-heb` (Debian) or the Windows
+  installer and `TESSERACT_CMD`. Without it, photographs are 503.
+- **Names kept from Gemini.** The upload limits are still `VISION_MAX_IMAGES`
+  and `VISION_MAX_IMAGE_BYTES`, the app's `ScanBudget` (900 KiB, 1280 px) was
+  sized for Gemini, and the scan's progress line still announces
+  `ClassifyingEngine.llm`.
+
+**Not verified.** The reader has read #505's pages on one Windows laptop only.
+No phone or browser has uploaded a page to a running backend, Tesseract has
+never run in a container, and no real scan has been classified by Keton
+outside the eval tool.
+
 ---
 
 ## 15. Testing strategy
@@ -4467,7 +4615,8 @@ and what is still owed (fixture recordings, a phone run).
 parts and 13's `VisionMenuClassifier` — are history. Their code is deleted;
 the text path now runs through `BackendMenuClassifier` and the rule engine,
 and the scan path through `BackendScannedMenuClassifier` alone, waiting for a
-token-free reader, #505, #506/#507.)*
+token-free reader, #505, #506/#507.)* *(D33: the reader is built, on the
+server; the app's scan path is unchanged.)*
 
 0. **Day zero (already committed)** — `.github/workflows/ci.yml`,
    `analysis_options.yaml`, `test/architecture/import_rules_test.dart`,
@@ -4597,9 +4746,9 @@ Extension points already designed in:
 | Future feature | Where it plugs in | What must not change |
 |---|---|---|
 | Tabit, Ontopo | a new `PlatformMenuAdapter` | `Menu` model, classifier |
-| A restaurant's own website | **Shipped (D19, issue #181).** `WebsiteMenuAdapter` over a `WebsiteFetcher` (the backend's `/v1/website/fetch` on web, direct on phones); page text through `TextMenuSource`, a PDF through `ScannedMenuClassifier` (since D32: "Reading PDF menus is not available yet.") | `Menu` model, the text classifiers, the vision prompt |
+| A restaurant's own website | **Shipped (D19, issue #181).** `WebsiteMenuAdapter` over a `WebsiteFetcher` (the backend's `/v1/website/fetch` on web, direct on phones); page text through `TextMenuSource`, a PDF through `ScannedMenuClassifier` (since D32: "Reading PDF menus is not available yet."; since D33 the backend's `/v1/website-menu` reads a PDF menu with the scan reader and classifies it under `website`) | `Menu` model, the text classifiers, the vision prompt |
 | Pasted text | **Shipped (D18, issue #83).** `TextMenuSource.parse` yields a `Menu` from lines of text under `MenuSource.scan`; `MenuRepository.store` puts it in the cache | the prompt and parser (unchanged, as predicted) |
-| Photographed or PDF menus (Phase 4) | **Paused by D32 until a token-free reader lands (#505, #506/#507).** The seams stay (`ScannedMenuClassifier`, `RoutingScannedMenuClassifier` over `BackendScannedMenuClassifier`, the Scan tab's pickers); the Gemini reader below is deleted. *Before D32:* **Built (D15, #89, #82); the real model has not yet been called with images (#88).** The pages are read and classified by Gemini's own vision in one request — no OCR stage — through `ScannedMenuClassifier` (`VisionMenuClassifier` behind `RoutingScannedMenuClassifier`); the transcription is stored under `MenuSource.scan` like a paste (D18) | the text prompt (the vision preamble sits in front of it), the response schema, `MenuClassifier` |
+| Photographed or PDF menus (Phase 4) | **Read on the server with no tokens since D33 (#506, #507)**: a PDF's text layer, else Tesseract, then a positional structurer, then cache, Keton, rules. *Before D33:* **Paused by D32 until a token-free reader lands (#505, #506/#507).** The seams stay (`ScannedMenuClassifier`, `RoutingScannedMenuClassifier` over `BackendScannedMenuClassifier`, the Scan tab's pickers); the Gemini reader below is deleted. *Before D32:* **Built (D15, #89, #82); the real model has not yet been called with images (#88).** The pages are read and classified by Gemini's own vision in one request — no OCR stage — through `ScannedMenuClassifier` (`VisionMenuClassifier` behind `RoutingScannedMenuClassifier`); the transcription is stored under `MenuSource.scan` like a paste (D18) | the text prompt (the vision preamble sits in front of it), the response schema, `MenuClassifier` |
 | Vision-model classification | **Built (#89)** as the sibling `ScannedMenuClassifier`, not a second `MenuClassifier`; its own router applies consent and connectivity, with no rules fallback | the UI's menu screen, which shows a scan like any other menu |
 | Custom dietary rules (Tier C) | **Shipped (#56, #143).** `ClassificationOptions` → appended to the system prompt and to the rules table | schema |
 | Community ratings, venue directory (Phase 3) | a backend with its own client under `services/community/`; `Venue` gains the README's rating fields | everything above stays client-only |
@@ -4692,7 +4841,9 @@ default the implementation follows until answered.
    stay on Gemini's vision path, whatever `KETON_SOURCES` says. *(Since D32:
    there is no Gemini path. `/v1/scan` answers 503 `notConfigured` and the app
    says photographs and PDFs are not available yet, until a token-free reader
-   is chosen (#505) and built (#506/#507).)*
+   is chosen (#505) and built (#506/#507).)* *(Answered by D33: the server
+   reads the pages, and the read menu goes through `KETON_SOURCES` like any
+   other, under `scan`, or `website` for a website's PDF.)*
 10. **Keton on the device (#508).** Research only. Default: Keton runs on the
     backend; a device with no backend, or one the backend could not answer,
     uses the device chain of §6.2 unchanged (since D32, the rule engine).

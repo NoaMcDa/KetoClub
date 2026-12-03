@@ -1,5 +1,5 @@
-"""``POST /scan``: photographed or PDF pages of one menu (D15, D22, D25;
-#334, #557).
+"""``POST /scan``: photographed or PDF pages of one menu (D15, D22, D25, D33;
+#334, #557, #506, #507).
 
 The body is ``ScanRequest {pages: [{mimeType, data}], options}``: each page
 one of ``image/jpeg``, ``image/png``, ``image/webp`` or ``application/pdf``
@@ -10,15 +10,19 @@ one is 413 ``payloadTooLarge`` before any parsing; a valid-sized body with
 more than ``VISION_MAX_IMAGES`` pages, or a page over
 ``VISION_MAX_IMAGE_BYTES`` once decoded, is FastAPI's 422.
 
-Gemini read the pages until #557 removed it. Until a reader that needs no
-tokens lands (#505, #506, #507), a valid body is answered 503
-``notConfigured`` by ``app.services.scan.scan``, as a server with no Gemini
-key answered before, and the app says reading photographs is not available
-yet. Nothing is spent, stored or sent anywhere. Once a reader exists the
-answer is ``ScannedMenuResponse {menu, analysis}``: ``menu.venueRef`` is
-``scan/<fingerprint hex>`` and every dish carries its ``page``. There is
-**no rules fallback** (D15). This route never writes ``stored_menus``: the
-client's own upload rule covers a scan.
+The pages are read with no tokens and classified by
+``app.services.scan.scan`` (D33, #506): a PDF's text layer, else Tesseract,
+then the structurer, then the analysis cache, Keton and the rule engine
+(D31), as a pasted menu is classified. The answer is
+``ScannedMenuResponse {menu, analysis}``: ``menu.venueRef`` is
+``scan/<fingerprint hex>``, every dish carries its ``page`` (D22) and price
+0.0, and ``X-KetoClub-Cache`` says where the analysis came from. Pages that
+needed Tesseract when the server has none, with nothing else read, are 503
+``notConfigured`` (the app says reading photographs is not available yet,
+#557); pages with no dish in them are 422 ``noDishesFound``. Nothing is sent
+anywhere (Keton spends this install's Keton bucket, as for a paste), and
+the pages are never stored. This route never
+writes ``stored_menus``: the client's own upload rule covers a scan.
 """
 
 from typing import Annotated, Any, Final
@@ -32,7 +36,7 @@ from app.services.auth import reject_authorization
 from app.services.classify import ClassifyContext
 from app.services.install_id import require_install_id
 from app.services.request_body import parse_body, read_capped_body
-from app.services.scan import scan
+from app.services.scan import ScanReader, scan
 
 router = APIRouter()
 
@@ -97,6 +101,7 @@ async def scan_menu(
         body.pages,
         body.options.snapshot(),
         ClassifyContext.of(request, install_id),
+        ScanReader.of(request),
     )
-    response.headers["X-KetoClub-Cache"] = "bypass"
+    response.headers["X-KetoClub-Cache"] = result.cache
     return ScannedMenuResponse(menu=result.menu, analysis=result.analysis)

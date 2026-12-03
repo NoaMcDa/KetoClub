@@ -1,7 +1,8 @@
 """Tests for the OCR evaluation tools (#505): ``tools/ocr_eval.py``'s text
 clean-up, comparison, matching and scoring, and ``tools/ocr_read.py``'s
-reader names, threshold and HTML-to-text helpers. Only pure helpers are
-tested, on synthetic text: no OCR engine, no bundle, no file from ``ml/``."""
+reader names, threshold and HTML-to-text helpers, and the served reader's
+helpers (#506). Only pure helpers are tested, on synthetic text and pages:
+no OCR engine, no bundle, no file from ``ml/``."""
 
 import json
 from collections import Counter
@@ -9,6 +10,9 @@ from pathlib import Path
 
 import pytest
 
+from app.reading import images
+from app.reading.reader import PageReader
+from tests.reading_support import TextLine, png, text_pdf
 from tools.ocr_eval import (
     PASTED_CATEGORY,
     ParsedDish,
@@ -16,11 +20,13 @@ from tools.ocr_eval import (
     TruthMenu,
     UnitScore,
     clean_ocr,
+    grey_png,
     is_merged,
     is_reversed,
     join_descriptions,
     junk_kind,
     load_truths,
+    main,
     match_dishes,
     normalise,
     parse_text,
@@ -28,9 +34,12 @@ from tools.ocr_eval import (
     reflow_prices,
     reverse_hebrew_words,
     score_unit,
+    served_dishes,
+    shrink_picture,
     similarity,
     truth_from_json,
     truth_lines,
+    unit_bytes,
 )
 from tools.ocr_read import (
     TessReader,
@@ -522,3 +531,58 @@ def test_rows_text_moves_a_price_column_onto_its_rows() -> None:
 def test_rows_text_does_not_join_lines_of_one_column() -> None:
     lines = [_TSV_HEADER, _word(1, 1, 100, 10, "Soup"), _word(1, 2, 100, 40, "30")]
     assert rows_text("\n".join(lines)).splitlines() == ["Soup", "30"]
+
+
+# --- the served reader (#506) ---------------------------------------------------
+
+
+def test_grey_png_is_a_png_the_reader_can_wrap() -> None:
+    data = grey_png(3, 2, bytes([0, 128, 255, 255, 128, 0]))
+
+    wrapped = images.image_pdf(data)
+
+    assert images.sniff(data) == "png"
+    assert wrapped is not None and (wrapped.width, wrapped.height) == (3, 2)
+
+
+def test_a_picture_is_shrunk_to_its_long_edge_and_a_pdf_is_not() -> None:
+    shrunk = shrink_picture(png(400, 200, colour_type=2), 100)
+    document = text_pdf([[TextLine("Grilled salmon", 72, 100)]])
+
+    wrapped = images.image_pdf(shrunk)
+    assert wrapped is not None
+    assert (wrapped.width, wrapped.height) == (100, 50)
+    assert shrink_picture(png(40, 20), 100) != b""
+    assert shrink_picture(document, 100) == document
+
+
+def test_a_unit_is_its_picture_or_its_listed_pdf_pages(tmp_path: Path) -> None:
+    lines = [
+        [TextLine(f"Page {n} grilled salmon with butter", 72, 100)] for n in (1, 2, 3)
+    ]
+    (tmp_path / "menu.pdf").write_bytes(text_pdf(lines))
+    (tmp_path / "photo.png").write_bytes(png(10, 10))
+
+    picked = unit_bytes(tmp_path, {"path": "menu.pdf", "pages": [2, 3]})
+    whole = unit_bytes(tmp_path, {"path": "photo.png"})
+
+    dishes = served_dishes(picked, PageReader(tesseract=None))
+    assert [dish.name for dish in dishes] == [
+        "Page 2 grilled salmon with butter",
+        "Page 3 grilled salmon with butter",
+    ]
+    assert whole == png(10, 10)
+    assert served_dishes(whole, PageReader(tesseract=None)) == []
+
+
+@pytest.mark.parametrize(
+    "argv",
+    [["--served"], []],
+    ids=["served_without_units", "texts_missing"],
+)
+def test_a_run_without_its_inputs_is_a_usage_error(
+    tmp_path: Path, argv: list[str]
+) -> None:
+    common = ["--truth", str(tmp_path), "--bundle", str(tmp_path)]
+
+    assert main([*common, *argv]) == 2

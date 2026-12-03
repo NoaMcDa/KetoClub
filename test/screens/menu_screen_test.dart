@@ -2927,7 +2927,7 @@ void main() {
     });
 
     group('scanned pages (issue #89)', () {
-      testWidgets('a scan whose pages are held reads as read by AI and '
+      testWidgets('a scan whose pages are held reads as read from them and '
           'offers View pages, with no price', (tester) async {
         // Arrange
         final registry = ScannedPagesRegistry()..put(_scanRef, _threePages());
@@ -2943,7 +2943,7 @@ void main() {
 
         // Assert
         expect(find.text(_en.scannedMenuTitle), findsOneWidget);
-        expect(find.text(_en.scannedMenuReadByAi), findsOneWidget);
+        expect(find.text(_en.scannedMenuReadFromPages), findsOneWidget);
         expect(find.text(_en.scannedMenuViewPages), findsOneWidget);
         expect(find.text(_en.sourceScanned), findsNothing);
         expect(
@@ -3012,7 +3012,7 @@ void main() {
 
         // Assert
         expect(find.text(_en.sourceScanned), findsOneWidget);
-        expect(find.text(_en.scannedMenuReadByAi), findsNothing);
+        expect(find.text(_en.scannedMenuReadFromPages), findsNothing);
         expect(find.text(_en.scannedMenuViewPages), findsNothing);
       });
 
@@ -3031,7 +3031,7 @@ void main() {
         await tester.pumpAndSettle();
 
         // Assert
-        expect(find.text(_en.scannedMenuReadByAi), findsNothing);
+        expect(find.text(_en.scannedMenuReadFromPages), findsNothing);
         expect(find.text(_en.scannedMenuViewPages), findsNothing);
       });
 
@@ -3052,8 +3052,8 @@ void main() {
 
         // Assert
         expect(find.text(_he.scannedMenuTitle), findsOneWidget);
-        expect(find.text(_he.scannedMenuReadByAi), findsOneWidget);
-        final context = tester.element(find.text(_he.scannedMenuReadByAi));
+        expect(find.text(_he.scannedMenuReadFromPages), findsOneWidget);
+        final context = tester.element(find.text(_he.scannedMenuReadFromPages));
         expect(Directionality.of(context), ui.TextDirection.rtl);
         final title = tester.getCenter(find.text(_he.scannedMenuTitle));
         final score = tester.getCenter(find.byType(KetoScoreBadge));

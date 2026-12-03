@@ -58,6 +58,15 @@ reader loses only the descriptions. Before parsing, every reader's text is
 cleaned by :func:`clean_ocr` (``--raw`` turns that off); ``--reflow``
 (:func:`reflow_prices`) and ``--join`` (:func:`join_descriptions`) measure
 two candidate repairs, and name the reader ``<reader>+reflow+join``.
+
+**Served** (#506): ``--served --units ../ml/eval_505/units.json`` reads
+each unit's own page (an image, or the listed pages of a PDF) the way
+``/v1/scan`` does, through ``app.reading`` (the PDF text layer, or
+Tesseract when ``--tesseract`` names it, and the structurer), instead of a
+text file; the reader is named ``served``. ``--long-edge 1280`` first
+shrinks a picture as the app's downscaler would (its long side, in grey),
+to measure what a phone's upload leaves (``served-1280``). ``--dump DIR``
+writes each menu's dishes as read, one text file per menu.
 """
 
 import argparse
@@ -66,6 +75,7 @@ import functools
 import json
 import re
 import sys
+import time
 import unicodedata
 from collections import Counter
 from collections.abc import Callable, Iterable, Sequence
@@ -667,6 +677,87 @@ def truth_as_parsed(menu: TruthMenu) -> list[ParsedDish]:
     return [ParsedDish(d.category, d.name, d.description) for d in menu.dishes]
 
 
+# --- the served reader (#506) ---------------------------------------------------
+
+
+def grey_png(width: int, height: int, pixels: bytes) -> bytes:
+    """``pixels`` (8-bit grey, rows top to bottom) as a PNG."""
+    import struct
+    import zlib
+
+    def chunk(kind: bytes, body: bytes) -> bytes:
+        crc = zlib.crc32(kind + body) & 0xFFFFFFFF
+        return struct.pack(">I", len(body)) + kind + body + struct.pack(">I", crc)
+
+    rows = b"".join(
+        b"\x00" + pixels[row * width : (row + 1) * width] for row in range(height)
+    )
+    header = struct.pack(">IIBBBBB", width, height, 8, 0, 0, 0, 0)
+    return (
+        b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", header)
+        + chunk(b"IDAT", zlib.compress(rows, 6))
+        + chunk(b"IEND", b"")
+    )
+
+
+def shrink_picture(data: bytes, long_edge: int) -> bytes:
+    """A picture shrunk, as the app's downscaler would, so its long side is
+    at most ``long_edge`` pixels, in grey (a PNG); a PDF or a picture that
+    cannot be wrapped is returned as it is."""
+    from app.reading import images, pdf
+
+    wrapped = images.image_pdf(data)
+    if wrapped is None:
+        return data
+    scale = min(1.0, long_edge / max(wrapped.width, wrapped.height))
+    with pdf.open_pdf(wrapped.pdf) as document:
+        grey = None if document is None else pdf.render_grey(document, 0, scale)
+    if grey is None:
+        return data
+    header_end = grey.pgm.index(b"255\n") + 4
+    return grey_png(grey.width, grey.height, grey.pgm[header_end:])
+
+
+def unit_bytes(root: Path, unit: dict[str, Any]) -> bytes:
+    """A unit's page as the app would send it: the picture's bytes, or a PDF
+    of only the unit's ``pages`` (1-based)."""
+    data = (root / str(unit["path"])).read_bytes()
+    pages = unit.get("pages")
+    if not pages:
+        return data
+    import io
+
+    import pypdfium2 as pdfium
+
+    from app.reading.pdf import PDFIUM_LOCK
+
+    with PDFIUM_LOCK:
+        source = pdfium.PdfDocument(data)
+        target = pdfium.PdfDocument.new()
+        target.import_pages(source, [int(page) - 1 for page in pages])
+        buffer = io.BytesIO()
+        target.save(buffer)
+        target.close()
+        source.close()
+    return buffer.getvalue()
+
+
+def served_dishes(data: bytes, reader: Any) -> list[ParsedDish]:
+    """The dishes ``/v1/scan`` reads in one page: ``reader`` (an
+    ``app.reading.reader.PageReader``) then the structurer."""
+    from app.reading.structure import structure
+
+    menu = structure(reader.read([data]).pages, now=NOW)
+    if menu is None:
+        return []
+    return [
+        ParsedDish(category=c.name, name=d.name, description=d.description)
+        for c in menu.categories
+        for d in c.dishes
+    ]
+
+
 # --- the run ------------------------------------------------------------------
 
 
@@ -709,11 +800,87 @@ GROUPS: Final[dict[str, Callable[[TruthMenu], bool]]] = {
 photo or a synthetic photo)."""
 
 
+def _served_readers(
+    a: argparse.Namespace,
+) -> list[tuple[str, Callable[[TruthMenu], list[ParsedDish] | None]]]:
+    """``served`` (and ``served-<long edge>``): each unit's page read by
+    ``app.reading``, timed into ``timings``."""
+    from app.reading.reader import PageReader
+    from app.reading.tesseract import configured
+
+    units = {str(u["id"]): u for u in json.loads(a.units.read_text(encoding="utf-8"))}
+    root = a.units.parent
+    reader = PageReader(
+        tesseract=configured(a.tesseract or "", a.tessdata or "", 120.0)
+    )
+    name = "served" if a.long_edge is None else f"served-{a.long_edge}"
+
+    def read(menu: TruthMenu) -> list[ParsedDish] | None:
+        unit = units.get(menu.id)
+        if unit is None:
+            return None
+        data = unit_bytes(root, unit)
+        if a.long_edge is not None:
+            data = shrink_picture(data, a.long_edge)
+        started = time.perf_counter()
+        dishes = served_dishes(data, reader)
+        TIMINGS.setdefault(name, {})[menu.id] = time.perf_counter() - started
+        return dishes
+
+    return [(name, read)]
+
+
+TIMINGS: dict[str, dict[str, float]] = {}
+"""Seconds per menu of each served reader, filled as it reads."""
+
+
+def _text_readers(
+    a: argparse.Namespace,
+) -> list[tuple[str, Callable[[TruthMenu], list[ParsedDish] | None]]]:
+    """Every reader folder of ``--texts`` (and the two truth readers), each
+    file cleaned and repaired as the flags ask, then parsed."""
+
+    def reader_of(reader: str) -> Callable[[TruthMenu], list[ParsedDish] | None]:
+        def read(m: TruthMenu) -> list[ParsedDish] | None:
+            if reader in (TRUTH_LINES, TRUTH_NAMES):
+                text = truth_lines(m, descriptions=reader == TRUTH_LINES)
+            else:
+                path = a.texts / reader / f"{m.id}.txt"
+                if not path.is_file():
+                    return None
+                text = path.read_text(encoding="utf-8")
+            if not a.raw:
+                text = clean_ocr(text)
+            if a.reflow:
+                text = reflow_prices(text)
+            if a.join:
+                text = join_descriptions(text)
+            return parse_text(text)
+
+        return read
+
+    return [(reader, reader_of(reader)) for reader in _readers(a.texts, a.readers)]
+
+
+def _dump(folder: Path, menu: TruthMenu, parsed: Sequence[ParsedDish]) -> None:
+    folder.mkdir(parents=True, exist_ok=True)
+    lines: list[str] = []
+    category: str | None = None
+    for dish in parsed:
+        if dish.category != category:
+            category = dish.category
+            lines += ["", f"## {category}"]
+        lines.append(f"- {dish.name}")
+        if dish.description:
+            lines.append(f"    {dish.description}")
+    (folder / f"{menu.id}.txt").write_text("\n".join(lines).strip() + "\n", "utf-8")
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Score every reader; 0 on success, 2 on a usage error."""
     parser = argparse.ArgumentParser(description=(__doc__ or "").split("\n", 1)[0])
     parser.add_argument("--truth", type=Path, required=True)
-    parser.add_argument("--texts", type=Path, required=True)
+    parser.add_argument("--texts", type=Path)
     parser.add_argument("--bundle", type=Path, required=True)
     parser.add_argument("--readers", help="comma list of reader names or prefixes")
     parser.add_argument("--out", type=Path)
@@ -723,8 +890,26 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     parser.add_argument("--join", action="store_true", help="join wrapped descriptions")
     parser.add_argument("--show", help="menu id: print its matches per reader")
+    parser.add_argument(
+        "--served", action="store_true", help="read the units through app.reading"
+    )
+    parser.add_argument("--units", type=Path, help="units.json (with --served)")
+    parser.add_argument("--tesseract", help="Tesseract's executable (with --served)")
+    parser.add_argument("--tessdata", help="Tesseract's models (with --served)")
+    parser.add_argument(
+        "--long-edge", type=int, help="shrink pictures first, as the app does"
+    )
+    parser.add_argument("--dump", type=Path, help="write each menu's dishes here")
     a = parser.parse_args(argv)
+    if a.served and a.units is None:
+        print("--served needs --units", file=sys.stderr)
+        return 2
+    if not a.served and a.texts is None:
+        print("--texts is required without --served", file=sys.stderr)
+        return 2
     suffix = ("+reflow" if a.reflow else "") + ("+join" if a.join else "")
+    if a.served:
+        suffix = ""
 
     truths = load_truths(a.truth)
     if not truths:
@@ -741,25 +926,18 @@ def main(argv: Sequence[str] | None = None) -> int:
             "verdicts": dict(Counter(truth_verdicts[m.id])),
         }
 
-    for reader in _readers(a.texts, a.readers):
+    readers = _served_readers(a) if a.served else _text_readers(a)
+    for reader, read in readers:
         per_menu: dict[str, Any] = {}
         totals = {name: UnitScore() for name in GROUPS}
         seen: list[TruthMenu] = []
         for m in truths:
-            if reader in (TRUTH_LINES, TRUTH_NAMES):
-                text = truth_lines(m, descriptions=reader == TRUTH_LINES)
-            else:
-                path = a.texts / reader / f"{m.id}.txt"
-                if not path.is_file():
-                    continue
-                text = path.read_text(encoding="utf-8")
-            if not a.raw:
-                text = clean_ocr(text)
-            if a.reflow:
-                text = reflow_prices(text)
-            if a.join:
-                text = join_descriptions(text)
-            parsed = parse_text(text)
+            maybe_parsed = read(m)
+            if maybe_parsed is None:
+                continue
+            parsed = maybe_parsed
+            if a.dump is not None:
+                _dump(a.dump / reader, m, parsed)
             score, matches = score_unit(
                 m, parsed, truth_verdicts[m.id], classify(parsed)
             )
@@ -778,7 +956,14 @@ def main(argv: Sequence[str] | None = None) -> int:
                     )
         if not seen:
             continue
-        seconds = _seconds(a.texts, reader, [m.id for m in seen])
+
+        def seconds_of(ids: Sequence[str], name: str = reader) -> float | None:
+            if name in TIMINGS:
+                spent = [TIMINGS[name][i] for i in ids if i in TIMINGS[name]]
+                return sum(spent) / len(spent) if spent else None
+            return None if a.texts is None else _seconds(a.texts, name, ids)
+
+        seconds = seconds_of([m.id for m in seen])
         groups: dict[str, Any] = {}
         for name, s in totals.items():
             if s.truth:
@@ -786,7 +971,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 groups[name] = {
                     **s.as_dict(),
                     "menus": len(ids),
-                    "seconds_per_page": _seconds(a.texts, reader, ids),
+                    "seconds_per_page": seconds_of(ids),
                 }
         report["readers"][reader + suffix] = {
             "menus": per_menu,
@@ -804,6 +989,17 @@ def main(argv: Sequence[str] | None = None) -> int:
             f"  s/page {seconds if seconds is None else round(seconds, 2)}",
             flush=True,
         )
+        if a.served:
+            rows = [(m.id, per_menu[m.id]) for m in seen]
+            rows += [(f"[{name}]", g) for name, g in groups.items()]
+            for label, s in rows:
+                print(
+                    f"    {label:26} rec {s['recovered']:3}/{s['truth']:<3}"
+                    f"  desc {s['description_attached']:3}/{s['with_description']:<3}"
+                    f"  junk {s['junk']:3} (shown {s['junk_shown']:3})"
+                    f"  keton {s['keton_same']:3}/{s['truth']:<3}",
+                    flush=True,
+                )
     if a.out is not None:
         a.out.write_text(json.dumps(report, ensure_ascii=False, indent=1), "utf-8")
     return 0

@@ -40,9 +40,8 @@ import 'package:provider/provider.dart';
 /// build with no backend has no reader at all, so "Photos & PDF" says
 /// reading photographs is not available yet instead of offering the
 /// pickers, and so does a server that answers `notConfigured` — the
-/// server's answer until it has a reader that needs no tokens (#506,
-/// #507) — with no Retry. Both Analyse paths
-/// store the menu through [ScanController] and then push
+/// answer of a server with no Tesseract (D33, #506) — with no Retry. Both
+/// Analyse paths store the menu through [ScanController] and then push
 /// `/venue/scan/{id}`, so the menu screen loads, classifies and caches it
 /// exactly like a venue from a delivery platform.
 ///
@@ -337,8 +336,8 @@ class _ScanScreenState extends State<ScanScreen> {
           ),
         ),
         const SizedBox(height: 8),
-        // The server cannot read pages yet (#506, #507): sending the same
-        // pages again would get the same answer, so there is no Retry.
+        // The server has no reader for these pages (no Tesseract, D33):
+        // sending them again would get the same answer, so there is no Retry.
         if (failure != MenuAnalysisFailureReason.notConfigured) ...[
           Align(
             alignment: AlignmentDirectional.centerStart,

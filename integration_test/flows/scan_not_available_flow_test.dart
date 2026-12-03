@@ -1,15 +1,15 @@
-// Flow test (FLOW_TEST_CONVENTIONS.md, architecture.md §18.4, D15, D18, D32;
-// issue #557): nothing on the device reads a photograph, and KetoClub's
-// server cannot read one yet either (#506, #507), so the Scan tab says
-// reading photographs and PDFs is not available yet — and pasting a menu's
-// text still works.
+// Flow test (FLOW_TEST_CONVENTIONS.md, architecture.md §18.4, D15, D18, D32,
+// D33; issues #506, #557): nothing on the device reads a photograph, and a
+// KetoClub server with no Tesseract cannot read one either (D33), so the
+// Scan tab says reading photographs and PDFs is not available yet — and
+// pasting a menu's text still works.
 //
 // A build with no backend shows the sentence in place of the pickers, sends
 // nothing, and classifies a pasted menu with the real rule engine. A build
 // with a backend offers the pickers, sends the pages to `POST /v1/scan`
 // once, and shows the same sentence when the server answers 503
 // `notConfigured`, with the pages kept and no Retry: trying again cannot
-// help until the server has a reader.
+// help until the server has Tesseract.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -120,7 +120,7 @@ void main() {
       'the same sentence shows, the pages are kept and there is no Retry',
       (tester) async {
         // Setup: the real scan path over a server answering 503
-        // notConfigured, as it does until it has a reader (#506, #507).
+        // notConfigured, as one with no Tesseract does (D33, #506).
         _useTallSurface(tester);
         final fakes = FakeAppDependencies();
         final server = FlowScanServer();

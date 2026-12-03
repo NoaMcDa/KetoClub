@@ -1,59 +1,132 @@
-"""Server-side menu scanning: photographed or PDF pages of one menu (D15, D22,
-D25; #334, #557).
+"""Server-side menu scanning: photographed or PDF pages of one menu, read
+with no tokens and classified (D15, D22, D25, D33; #506).
 
-:func:`scan` is the one path ``POST /v1/scan`` and a website's PDF menu
-(``POST /v1/website-menu``) take. Gemini read the pages until #557 removed
-it, and the reader that replaces it needs no tokens and is not built yet
-(#505, #506, #507). Until it lands, every scan answers 503
-``notConfigured``, exactly as a server with no Gemini key answered before:
+:func:`scan` is the path ``POST /v1/scan`` takes; :func:`read_menu` is its
+first half, which a website's PDF menu (``POST /v1/website-menu``) takes too
+before it is classified under its own ref. Gemini read the pages until #557
+removed it; since D33 they are read on this server:
 
-1. No page is 422 ``noDishesFound``.
-2. Anything else is 503 ``notConfigured``, with nothing spent, stored or
-   sent anywhere. There is **no rules fallback** (D15): the rule engine
-   needs text a photograph does not have.
+1. :class:`app.reading.reader.PageReader` reads each page the cheapest way
+   that works: a PDF's text layer (pypdfium2), else Tesseract on the page's
+   pixels. At most ``SCAN_MAX_CONCURRENT_READS`` scans are read at once, in
+   a worker thread.
+2. :func:`app.reading.structure.structure` turns the words into a ``Menu``:
+   headings as categories, each dish with its ``page`` (D22), addressed
+   ``scan/<fingerprint hex>`` (D18, D23), price 0.0.
+3. :func:`app.services.classify.classify` analyses it as it analyses a
+   pasted menu: the analysis cache, Keton, then the rule engine (D31). The
+   rule engine can answer a scan now (D33 amends D15): the reader gives it
+   text.
 
-:class:`Scanned` is what a reader will return: the menu read from the pages,
-addressed ``scan/<fingerprint hex>`` (D18, D23) with every dish's ``page``
-(D22), and its analysis, carrying the request's options snapshot and
-``schemaVersion`` 1.
+No page is 422 ``noDishesFound``. Pages that needed Tesseract when none is
+configured, and nothing else read, are 503 ``notConfigured`` (the app says
+reading photographs is not available yet, #557); pages read with no dish in
+them are 422 ``noDishesFound``.
 
-Pages are dropped: nothing here stores or logs them beyond their count.
+Pages are dropped: nothing here stores or logs them, nor any word read from
+them; the read is logged as counts only.
 """
 
+import asyncio
 import logging
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime
+from typing import Literal
+
+from fastapi import Request
 
 from app.errors import BackendError
 from app.keto.models import AnalysisOptionsSnapshot, Menu, MenuAnalysed
+from app.reading.reader import PageReader, Reading
+from app.reading.structure import structure
 from app.schemas import ScanPage
-from app.services.classify import ClassifyContext
+from app.services.classify import ClassifyContext, classify, dart_now
 
 logger = logging.getLogger("ketoclub.scan")
 
 
 @dataclass(frozen=True, slots=True)
 class Scanned:
-    """The menu read from the pages, and its analysis."""
+    """The menu read from the pages, its analysis, and where the analysis
+    came from (the route's ``X-KetoClub-Cache``)."""
 
     menu: Menu
     analysis: MenuAnalysed
+    cache: Literal["hit", "miss", "bypass"]
+
+
+@dataclass(frozen=True, slots=True)
+class ScanReader:
+    """The server's page reader and the slots that bound how many scans are
+    read at once (``SCAN_MAX_CONCURRENT_READS``)."""
+
+    reader: PageReader
+    slots: asyncio.Semaphore
+
+    @classmethod
+    def of(cls, request: Request) -> "ScanReader":
+        """The app's reader and slots."""
+        state = request.app.state
+        return cls(reader=state.page_reader, slots=state.scan_slots)
+
+
+async def read_menu(
+    pages: Sequence[bytes], scan_reader: ScanReader, *, now: datetime
+) -> Menu:
+    """The scan ``Menu`` ``pages`` show (each a JPEG, PNG, WebP or PDF's
+    bytes, in order), stamped ``now``. Raises 503 ``notConfigured`` when
+    nothing was read because no Tesseract is configured, and 422
+    ``noDishesFound`` when no dish was read."""
+    if not pages:
+        raise BackendError(422, "noDishesFound")
+    fetched_at = dart_now(now)
+
+    def read() -> tuple[Reading, Menu | None]:
+        reading = scan_reader.reader.read(pages)
+        return reading, structure(reading.pages, now=fetched_at)
+
+    async with scan_reader.slots:
+        reading, menu = await asyncio.to_thread(read)
+    dishes = 0 if menu is None else sum(len(c.dishes) for c in menu.categories)
+    if menu is None and reading.needs_ocr:
+        outcome = "notConfigured"
+    elif menu is None:
+        outcome = "noDishesFound"
+    else:
+        outcome = "menu"
+    logger.info(
+        "scan pages=%d read=%d needsOcr=%d unreadable=%d skipped=%d dishes=%d "
+        "outcome=%s",
+        len(pages),
+        len(reading.pages),
+        reading.needs_ocr,
+        reading.unreadable,
+        reading.skipped,
+        dishes,
+        outcome,
+    )
+    if menu is None:
+        if reading.needs_ocr:
+            raise BackendError(503, "notConfigured")
+        raise BackendError(422, "noDishesFound")
+    return menu
 
 
 async def scan(
     pages: Sequence[ScanPage],
     options: AnalysisOptionsSnapshot,
     context: ClassifyContext,
+    scan_reader: ScanReader,
     *,
     now: datetime | None = None,
 ) -> Scanned:
-    """``pages`` read and classified under ``options``; until a reader that
-    needs no tokens lands (#505-#507), always a ``BackendError`` (see the
-    module docstring). The caller bounds the pages (``VISION_MAX_IMAGES``,
-    ``VISION_MAX_IMAGE_BYTES``)."""
-    page_count = len(pages)
-    if page_count == 0:
+    """``pages`` read (:func:`read_menu`) and classified under ``options``
+    (see the module docstring). The caller bounds the pages
+    (``VISION_MAX_IMAGES``, ``VISION_MAX_IMAGE_BYTES``)."""
+    moment = now or datetime.now(UTC)
+    menu = await read_menu([page.content() for page in pages], scan_reader, now=moment)
+    result = await classify(menu, options, context, now=moment)
+    if result is None:  # pragma: no cover - a read menu always has a dish
         raise BackendError(422, "noDishesFound")
-    logger.info("scan pages=%d outcome=notConfigured", page_count)
-    raise BackendError(503, "notConfigured")
+    return Scanned(menu=menu, analysis=result.analysis, cache=result.cache)

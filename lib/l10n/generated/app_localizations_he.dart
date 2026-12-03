@@ -1125,7 +1125,7 @@ class AppLocalizationsHe extends AppLocalizations {
   String get scannedMenuTitle => 'תפריט סרוק';
 
   @override
-  String get scannedMenuReadByAi => 'נקרא בידי AI מהעמודים שלכם';
+  String get scannedMenuReadFromPages => 'נקרא מהעמודים שלכם';
 
   @override
   String get scannedMenuViewPages => 'הצגת העמודים';
@@ -1135,7 +1135,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get scannedMenuPagesNote =>
-      'השוו את שמות המנות לעמודים שלכם: ה-AI עלול לקרוא מילה לא נכון.';
+      'השוו את שמות המנות לעמודים שלכם: ייתכן שמילה נקראה לא נכון.';
 
   @override
   String scannedMenuPageLabel(int number) {

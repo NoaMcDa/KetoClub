@@ -1,4 +1,4 @@
-# KetoClub — handoff after Phase 1, the Phase 3 backend, Phase 2, Phase 4's scan core, Phase 8, D25, Keton (D31) and No Gemini (D32)
+# KetoClub — handoff after Phase 1, the Phase 3 backend, Phase 2, Phase 4's scan core, Phase 8, D25, Keton (D31), No Gemini (D32) and token-free scans (D33)
 
 Written at the end of the session that built Phase 1, updated at the close of
 issue #36 after a second wave of parallel work substantially extended it,
@@ -12,8 +12,9 @@ parallel on the `phase-8` branch, merged as PR #266), and for the menu
 history and the shared menu store that followed it (#305, #306; D23, D24), and
 for D25, the backend serving complete results to every platform (#318, #319,
 #320–#335, branch `claude/d25-wave-4`), for Keton, the trained dish
-classifier the backend can answer text menus with (D31, epic #511), and for
-the removal of Gemini from the app and the backend (D32, #557).
+classifier the backend can answer text menus with (D31, epic #511), for
+the removal of Gemini from the app and the backend (D32, #557), and for
+scans read on the server with no tokens (D33, #506, #507).
 It says what exists, what is deliberately unfinished, and which
 mistakes are already paid for so nobody pays for them twice.
 
@@ -25,6 +26,42 @@ request.
 ---
 
 ## What shipped
+
+**D33 — Scans are read with no tokens (#506, #507; branch
+`claude/keton-506`).** Read `architecture.md` D33. In short:
+
+- **The reader** (`backend/app/reading/`): a PDF page's text layer through
+  pypdfium2 5.15.2 (the one new dependency), else Tesseract 5 as a
+  subprocess (`heb+eng`, `--psm 3`, TSV) on the page rendered in grey, a
+  small picture scaled up with a Lanczos filter first. Tesseract is optional
+  (`TESSERACT_CMD`, `TESSDATA_DIR`, `OCR_PAGE_TIMEOUT_SECONDS`,
+  `SCAN_MAX_CONCURRENT_READS`); with none, photographs are 503
+  `notConfigured` and PDFs with text are still read.
+- **The structurer** (`structure.py`, pure): positioned words to a `Menu` —
+  right-to-left lines, columns, prices joined by position, names told from
+  descriptions by font or by shape, wrapped lines joined, headings as
+  categories, junk dropped, every dish with its page (D22).
+- **`/v1/scan`** classifies the read menu as a paste: cache, Keton, rules,
+  source `scan`. The rule engine can answer a scan now (amends D15). A
+  website whose menu is only a PDF is read the same way, under `website`.
+  Scans are counted in the admin metrics under `scan`.
+- **The app** changed only its copy and tests: the scan line says "Read from
+  your pages" (`scannedMenuReadFromPages`, replacing the "read by AI" key)
+  and the pages note asks to check names for misread words, both drafts for
+  #558; `FlowScanServer.enqueueMenu` answers a read menu, and
+  `scan_keton_pages_flow_test.dart` is new.
+- **Measured** with `backend/tools/ocr_eval.py --served` on #505's 14 pages
+  (in `ml/eval_505/`, never committed): Keton agrees with the truth on
+  228/325 dishes against 224 for #505's best readers, with 100 junk entries
+  against 311; Hebrew PDF pages 122/149 (was 118), Hebrew pictures 63/123
+  (was 66), English 43/53 (was 40). Photographs recover fewer dishes than
+  #505's rows reader (87 against 100 of 137). D33 has the per-page table.
+- **Still drafts or open for the owner:** the two copy strings above, the
+  `websitePdfUnread*` copy (it still says only AI analysis can read a PDF
+  menu), the scan's "classifying with AI" progress line
+  (`ClassifyingEngine.llm`), a per-install scan limit and a queue deadline
+  before hosting, the `VISION_*` setting names, and whether a partial read
+  should say so.
 
 **D32 — No Gemini (#557; Part A backend `claude/keton-557a`, Part B app
 `claude/keton-557b`).** The owner, 2026-12-02: "remove the dependency on Gemini
@@ -444,7 +481,9 @@ device run still needs to confirm.
 Photographs, images and PDFs now go only to the backend's `/v1/scan`, which
 answers 503 `notConfigured` until a token-free reader lands (#505,
 #506/#507); the Scan tab says they are not available yet. The budget, page
-grouping, registry and pickers stay.)*
+grouping, registry and pickers stay.)* *(D33: the reader landed on the
+server; `/v1/scan` reads and classifies the pages again, by Keton or the
+rules.)*
 A menu no delivery platform serves now comes from the Scan tab, three ways, all
 stored under `MenuSource.scan` and opened at `/venue/scan/{id}` like any venue:
 
@@ -514,7 +553,9 @@ on GitHub — tooling exists for several of them, it did not close any of them.
 
 1. *(Moot since D32: no Gemini call exists, so this item and item 5 describe
    deleted code. What is owed instead is a token-free reader for scans,
-   #505, #506/#507, and a live run of the no-Gemini build against a backend.)*
+   #505, #506/#507, and a live run of the no-Gemini build against a backend.
+   D33 built the reader; a phone uploading a page to a running backend is
+   still owed.)*
    **The pinned Gemini model has never answered a phone's request** (§9.3, §17
    open question 1 — closed as posed by D12, but the verification it always
    asked for is still owed for phones). The model is `gemini-3.5-flash` on
@@ -677,7 +718,9 @@ spacing values) is enforced by a test; pixel fidelity by no test at all.
 - **A scan has no rules fallback and no offline path.** The rule engine needs
   text, so with consent withheld, no network or a failed model call a photograph
   or PDF produces an error and nothing else (D15). Since D32 every photograph or
-  PDF says "not available yet" until #506/#507 land. Pasted text does fall back to
+  PDF says "not available yet" until #506/#507 land. *(D33: the server reads
+  the pages, so its own rule engine can answer a scan; the device still has
+  no reader and no offline path for one.)* Pasted text does fall back to
   rules, being an ordinary menu. Scan pages also never survive a restart: only the
   transcription is cached, and the registry keeps the pages of at most the last
   four scans, so "View pages" disappears once the app is closed (or the scan is
@@ -686,7 +729,10 @@ spacing values) is enforced by a test; pixel fidelity by no test at all.
   as the model's `page`** (D22). The downscaler cannot shrink a PDF, so a large
   PDF can still meet the 503 that `ScanBudget` prevents for images, and the
   model's `page` values have never been observed on a real request (#88): a
-  dish it does not place lands under the "unknown" header.
+  dish it does not place lands under the "unknown" header. *(D33: the server
+  reader sets every dish's page itself, so no dish is unplaced; a PDF of
+  several pages is one scan page. `ScanBudget`'s 1280 px was sized for
+  Gemini; measured on #505's pictures it costs the reader nothing.)*
 - **The visit history has no backfill, and a gone scan's row is inert**
   (D23). Menus cached before the history existed are not listed in Recent
   until they are opened again, and a scan stored under the old clock ref is
@@ -756,7 +802,10 @@ backend shows a live menu with AI analysis and no key entered anywhere — see
 **Next after D32:** a token-free reader for photographs and PDFs (#505 chooses
 it, #506/#507 build it), which turns the Scan tab's "not available yet" back
 into a scan; and one change that deletes the kept prompt builder and parser
-with their goldens on both sides.
+with their goldens on both sides. *(D33 built the reader. Next for scans:
+photographs, which still lose dishes on dense posters and wall boards; a
+Tesseract in the container (#171); a scan limit before hosting; and a live
+upload from a phone.)*
 
 **Build-order §16's steps 8, 9 and 10 have since landed too**, closing out
 what this section previously called blocked:
@@ -924,7 +973,11 @@ this is the short list.
   (Phase 2, issue #41/#42) records what a Discovery venue card may claim before
   its menu is opened — a score and counts only for venues already cached on the
   device, nothing fetched on load or scroll.
-- D32 (`architecture.md` §14) is the newest entry: no Gemini, in the app or
+- D33 (`architecture.md` §14) is the newest entry: scans read on the server
+  with no tokens (#506, #507). Its measured table and "What it costs" list
+  are the honest summary (photographs lose dishes, CPU on the server,
+  Tesseract a system package, names kept from Gemini).
+- D32 (`architecture.md` §14): no Gemini, in the app or
   the backend (#557). Its "What it costs" list is the honest summary (no model
   without a backend, no scans until #506/#507, no menu questions, dead
   prompt/parser code kept for parity).
