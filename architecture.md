@@ -4584,7 +4584,10 @@ over 3 MB in `ml/eval_505/inputs/`. The read itself was also faster (0.46 →
 3. **Website PDFs are read where they are fetched.** The server downloads a
    website's PDF up to `WEBSITE_MAX_PDF_BYTES` (now 32 MiB) and reads it
    itself within the reader's page caps; nothing that size is uploaded, so
-   the scan page cap no longer applies to it. A phone that reads one through
+   the scan page cap no longer applies to it. The fetcher chooses a body's
+   cap from its first inflated bytes (`%PDF-` or the media type), so a page
+   is still inflated no further than `WEBSITE_MAX_HTML_BYTES`: a gzip bomb
+   served as HTML costs no more than it did. A phone that reads one through
    the device path (`WebsiteMenuAdapter`, up to `websiteMaxPdfBytes`, also
    32 MiB) shrinks it like a picked PDF before `/v1/scan`.
 4. **The limits are set for hosting and named for what they are.** Cloud
