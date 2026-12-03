@@ -19,12 +19,18 @@ from tools.model_bench import (
     SHAPE,
     WORDS,
     Timing,
+    answer_name,
+    backend_env,
     bench_menus,
     classify_menu,
+    concurrent_row,
+    concurrent_table_lines,
     dish_inputs,
     fixture_menu,
     generate_menu,
+    main,
     percentile,
+    round_seeds,
     sample_quantiles,
     table_lines,
     time_runs,
@@ -190,3 +196,93 @@ def test_the_table_has_a_row_per_configuration() -> None:
         "| 2 | 8 | 1024 | 2.50 | 1.25 | 1.00 / 1.50 | 900 | 1,200 | 1,024 |"
     )
     assert lines[0].count("|") == lines[2].count("|")
+
+
+# --- concurrent requests (#552) ---------------------------------------------
+
+
+def test_round_seeds_are_new_in_every_round_and_size() -> None:
+    seeds = [
+        seed
+        for dishes in (60, 150)
+        for number in range(5)
+        for seed in round_seeds(dishes, number, 3)
+    ]
+    assert len(seeds) == len(set(seeds)) == 30
+    assert round_seeds(60, 2, 3) == round_seeds(60, 2, 3)
+    menus = {to_json(generate_menu(60, s))["venueRef"]["platformId"] for s in seeds}
+    assert len(menus) == 30
+
+
+@pytest.mark.parametrize(
+    ("status", "body", "name"),
+    [
+        (200, {"analysis": {"engine": {"kind": "model"}}}, "keton"),
+        (
+            200,
+            {"analysis": {"engine": {"kind": "rules", "reason": "timeout"}}},
+            "rules:timeout",
+        ),
+        (200, {"analysis": {"engine": {"kind": "llm"}}}, "http 200"),
+        (429, {"reason": "rateLimited"}, "http 429"),
+        (502, None, "http 502"),
+    ],
+)
+def test_an_answer_is_named_by_its_engine(
+    status: int, body: dict[str, object] | None, name: str
+) -> None:
+    assert answer_name(status, body) == name
+
+
+def test_a_concurrent_row_summarises_whole_requests_and_rounds() -> None:
+    row = concurrent_row(
+        slots=1,
+        threads=2,
+        cpus=None,
+        dishes=60,
+        clients=3,
+        seconds=[4.0, 8.0, 12.0, 4.0, 8.0, 12.0],
+        walls=[12.0, 12.0],
+        answers=["keton"] * 5 + ["rules:timeout"],
+    )
+    assert row["requests"] == 6
+    assert (row["p50"], row["max"]) == (8.0, 12.0)
+    assert row["p95"] == pytest.approx(12.0)
+    assert row["menus_per_minute"] == pytest.approx(15.0)
+    assert row["answers"] == {"keton": 5, "rules:timeout": 1}
+    lines = concurrent_table_lines([row, row | {"cpus": 1}])
+    assert len(lines) == 4
+    assert lines[2] == (
+        "| 1 | 2 | all | 60 | 3 | 6 | 8.00 | 12.00 | 12.00 | 15.00 "
+        "| keton 5, rules:timeout 1 |"
+    )
+    assert lines[3].split(" | ")[2] == "1"
+    assert lines[0].count("|") == lines[2].count("|")
+
+
+def test_a_bench_backend_runs_keton_alone_with_the_settings_given(
+    tmp_path: Path,
+) -> None:
+    env = backend_env(
+        tmp_path / "bundle", tmp_path / "b.db", MODEL_MAX_CONCURRENT_INFERENCES="2"
+    )
+    assert env["CLASSIFIER_ENGINE"] == "keton"
+    assert env["GEMINI_API_KEY"] == env["MONGODB_URI"] == ""
+    assert env["MODEL_BUNDLE_PATH"] == str((tmp_path / "bundle").resolve())
+    assert env["DATABASE_URL"] == f"sqlite:///{tmp_path / 'b.db'}"
+    assert env["MODEL_MAX_CONCURRENT_INFERENCES"] == "2"
+
+
+def test_the_concurrent_command_parses_with_its_defaults(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import tools.model_bench as bench
+
+    seen: list[object] = []
+    monkeypatch.setattr(bench, "concurrent", lambda a, out: seen.append(a) or 0)
+
+    assert main(["concurrent", "--bundle", "b"]) == 0
+    [a] = seen
+    assert (a.slots, a.threads, a.dishes) == ([1, 2], [1, 2], [60, 150])
+    assert (a.clients, a.rounds, a.cpus) == (3, 3, None)
+    assert a.deadline >= 3600 and a.max_dishes >= 100_000

@@ -497,6 +497,34 @@ def test_with_keton_on_an_empty_keton_bucket_is_429_and_never_gemini(
     assert not google.called
 
 
+def test_with_keton_on_a_request_that_cannot_start_in_time_is_200_rules_timeout(
+    keton_bundle: Path, gemini: respx.MockRouter
+) -> None:
+    # #552: another inference holds the only slot past the deadline.
+    google = gemini.route(host=GOOGLE_HOST).respond(500)
+    entry = _parser_entry("llm_skipped_dish.json")
+    app_settings = keton_settings(keton_bundle, KETON_DEADLINE_SECONDS=1)
+    with client(app_settings) as test_client:
+        state = test_client.app.state  # type: ignore[attr-defined]
+        test_client.portal.call(state.keton_slots.acquire)  # type: ignore[union-attr]
+        late = _post(test_client, _body(entry["sourceMenu"]))
+        test_client.portal.call(state.keton_slots.release)  # type: ignore[union-attr]
+        then = _post(test_client, _body(entry["sourceMenu"]))
+        fallbacks = state.metrics.snapshot()["keton"]["fallbacks"]
+
+    assert late.status_code == 200
+    assert late.headers["X-KetoClub-Cache"] == "bypass"
+    assert late.json()["analysis"]["engine"] == {"kind": "rules", "reason": "timeout"}
+    assert late.json()["analysis"]["dishes"] == _rules_dishes(
+        entry["sourceMenu"], _OPTIONS
+    )
+    assert fallbacks["queue_timeout"] == 1
+    # Not cached: once the slot is free, Keton answers.
+    assert then.headers["X-KetoClub-Cache"] == "miss"
+    assert then.json()["analysis"]["engine"]["kind"] == "model"
+    assert not google.called
+
+
 def test_keton_on_with_a_bundle_that_failed_to_load_answers_with_rules(
     tmp_path: Path, gemini: respx.MockRouter
 ) -> None:

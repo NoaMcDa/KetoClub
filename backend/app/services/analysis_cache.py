@@ -64,29 +64,32 @@ def menu_digest(menu: Menu) -> str:
 
 
 def cache_key(
-    menu: Menu, *, model: str, schema_version: int, options: AnalysisOptionsSnapshot
+    menu: Menu,
+    *,
+    model: str,
+    schema_version: int,
+    options: AnalysisOptionsSnapshot | None,
 ) -> str:
     """The sha256 hex digest of ``menuDigest|model|schemaVersion|
-    netCarbLimitGrams|constraints``.
+    netCarbLimitGrams|constraints``, or of ``menuDigest|model|schemaVersion``
+    when ``options`` is ``None``.
 
     ``menuDigest`` is :func:`menu_digest`, so the same dishes are one key
     whichever platform or venue they came from, and different dish text is
     a different key. ``constraints`` is the list as compact JSON, in the
     order given, so no fragment's own punctuation can make two lists read
-    alike.
+    alike. ``None`` is Keton's key (#552): the options change no Keton
+    verdict (#526), so one row serves every set of them.
     """
-    constraints = json.dumps(
-        list(options.dietary_constraints), ensure_ascii=False, separators=(",", ":")
-    )
-    material = "|".join(
-        [
-            menu_digest(menu),
-            model,
-            str(schema_version),
-            str(options.net_carb_limit_grams),
-            constraints,
-        ]
-    )
+    parts = [menu_digest(menu), model, str(schema_version)]
+    if options is not None:
+        constraints = json.dumps(
+            list(options.dietary_constraints),
+            ensure_ascii=False,
+            separators=(",", ":"),
+        )
+        parts += [str(options.net_carb_limit_grams), constraints]
+    material = "|".join(parts)
     return hashlib.sha256(material.encode("utf-8")).hexdigest()
 
 

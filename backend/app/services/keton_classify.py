@@ -13,25 +13,36 @@ falls back to Gemini or reads the Gemini key. The steps, in order:
    ``app.services.classify.engine_plan`` already sends an unlisted source to
    the rule engine; the check here keeps a direct call just as safe.
 2. **The analysis cache**, under the key whose ``model`` is
-   ``keton-<bundle version>`` (:func:`cache_model`): a Keton row is never
-   read for a Gemini request nor a Gemini row for a Keton one, and a new
-   bundle version misses every row of the old one. A row is served only
-   when ``_fits`` accepts it and its engine is exactly this bundle's stamp.
-   A hit spends no bucket.
+   ``keton-<bundle version>`` (:func:`cache_model`) and which holds no
+   options (#552): a Keton row is never read for a Gemini request nor a
+   Gemini row for a Keton one, a new bundle version misses every row of the
+   old one, and one row serves every set of options. A row is served only
+   when its engine is exactly this bundle's stamp and ``_fits`` accepts it
+   with the request's options in place of its own; it goes out with them,
+   so the client's options check passes (D25). A dish in it that the rule
+   engine decided is decided again under the request's options, as a
+   fresh answer would decide it. A hit spends no bucket and runs no
+   inference.
 3. **Keton's bucket** (``ClassifyContext.keton_limiter``; never the analysis
    bucket, which rations paid Gemini calls). Empty: 429 ``rateLimited`` when
    the caller refuses, else the rule engine stamped ``rateLimited``.
 4. **Convert and validate** every dish (#544). A menu the converter does not
-   answer dish for dish, or one in which no dish validates, is the rule
-   engine stamped ``badResponse``.
+   answer dish for dish, or one in which no dish of the first
+   ``KETON_MAX_DISHES`` validates, is the rule engine stamped
+   ``badResponse``. Only the first ``KETON_MAX_DISHES`` dishes, in menu
+   order, go to Keton (#552).
 5. **Infer and decide**: the texts of the valid dishes (#521) run through
    the runtime (#522) and :func:`app.model.decision.decide` (#517) in a
    worker thread, at most ``MODEL_MAX_CONCURRENT_INFERENCES`` at once across
-   the server (``ClassifyContext.keton_slots``). Any error there is the rule
-   engine stamped ``badResponse``.
-6. **Compose** (#524). A dish whose input did not validate takes the rule
-   engine's verdict (``classify_heuristic`` run once over the menu), in menu
-   order; the analysis keeps the Keton stamp. Composing, the rule engine and
+   the server (``ClassifyContext.keton_slots``). A request waits for a slot
+   only until ``KETON_DEADLINE_SECONDS`` after this call began (#552); then
+   it is the rule engine stamped ``timeout``. A free slot is taken whatever
+   the time, and a running inference is never interrupted. Any error in
+   the inference is the rule engine stamped ``badResponse``.
+6. **Compose** (#524). A dish whose input did not validate, or that came
+   after the first ``KETON_MAX_DISHES``, takes the rule engine's verdict
+   (``classify_heuristic`` run once over the menu), in menu order; the
+   analysis keeps the Keton stamp. Composing, the rule engine and
    the validation of step 7 run in worker threads as well: for a 150-dish
    menu they take a few hundred milliseconds, too long for the event loop
    (#532).
@@ -42,7 +53,8 @@ falls back to Gemini or reads the Gemini key. The steps, in order:
 8. **Count** (#539): each fallback above adds one to
    ``ClassifyContext.metrics`` under its cause, a finished inference adds
    its time to the histogram, and a fresh answer adds its Keton dishes,
-   unsure dishes, not-a-dish items and dishes whose input did not validate.
+   unsure dishes, not-a-dish items, dishes whose input did not validate and
+   dishes past ``KETON_MAX_DISHES``.
    :func:`app.services.classify.classify` counts the answer itself.
 9. **Log** (#535): just before returning, each dish Keton decided (a
    ``notADish`` too, not a dish that did not validate) is handed to
@@ -54,14 +66,16 @@ falls back to Gemini or reads the Gemini key. The steps, in order:
    records could not be built, is counted in ``ClassifyContext.metrics``
    (#553); the writer counts the rest.
 
-The request's options are recorded on the analysis (so the cache key and the
-client's options check keep working) but change no Keton verdict: the
-dietary toggles and the carb limit are #526's.
+The request's options are recorded on the analysis (so the client's options
+check keeps working) but change no Keton verdict: the dietary toggles and the
+carb limit are #526's. They do change the rule engine's verdicts, which is
+why a cache hit decides its rule-engine dishes again (step 2).
 
 The install id keys Keton's bucket and nothing else: never stored, never
 logged, never handed to the prediction log.
 """
 
+import asyncio
 import logging
 import time
 from collections.abc import Sequence
@@ -145,6 +159,9 @@ async def classify_with_keton(
     and ``when_rate_limited`` is ``"refuse"``. ``now`` stamps ``analysedAt``
     and measures the cache's TTL.
     """
+    # The latest an inference may start (#552), from the start of this call;
+    # monotonic, so a wall-clock step cannot move it.
+    deadline = time.monotonic() + context.settings.KETON_DEADLINE_SECONDS
     analysed_at = dart_now(now)
     source = menu.venue_ref.source
     metrics = context.metrics
@@ -168,7 +185,8 @@ async def classify_with_keton(
         menu,
         model=cache_model(runtime.version),
         schema_version=parser.SCHEMA_VERSION,
-        options=options,
+        # No options (#552): they change no Keton verdict (#526).
+        options=None,
     )
 
     cached = await run_in_threadpool(
@@ -178,13 +196,15 @@ async def classify_with_keton(
         settings.ANALYSIS_CACHE_TTL_SECONDS,
         now,
     )
-    if cached is not None and cached.engine == engine and _fits(cached, menu, options):
-        logger.info(
-            "classify engine=keton cache=hit dishes=%d unclassified=%d",
-            len(cached.dishes),
-            len(cached.unclassified),
-        )
-        return Classified(analysis=cached, cache="hit")
+    if cached is not None and cached.engine == engine:
+        served = await _served(cached, menu, options)
+        if served is not None:
+            logger.info(
+                "classify engine=keton cache=hit dishes=%d unclassified=%d",
+                len(served.dishes),
+                len(served.unclassified),
+            )
+            return Classified(analysis=served, cache="hit")
 
     if not context.keton_limiter.allow(context.install_id):
         if when_rate_limited == "refuse":
@@ -198,9 +218,13 @@ async def classify_with_keton(
     if [dish_id for dish_id, _ in inputs] != [dish.id for dish in all_dishes]:
         metrics.count_keton_fallback("invalid_input")
         return _rules(menu, options, "badResponse", now)
+    # Only the first KETON_MAX_DISHES go to Keton (#552); the rest take the
+    # rule engine's verdict in step 6, as a dish whose input is invalid does.
+    max_dishes = settings.KETON_MAX_DISHES
+    over_max = max(0, len(all_dishes) - max_dishes)
     valid = [
         (index, dish_input)
-        for index, (_, dish_input) in enumerate(inputs)
+        for index, (_, dish_input) in enumerate(inputs[:max_dishes])
         if isinstance(dish_input, KetonDishInput)
     ]
     if not valid:
@@ -208,14 +232,21 @@ async def classify_with_keton(
         return _rules(menu, options, "badResponse", now)
 
     texts = [dish_text(dish_input) for _, dish_input in valid]
+    if not await _slot_by(context.keton_slots, deadline):
+        # No slot in time (#552): the rule engine answers now, inside the
+        # app's own wait, rather than an answer nobody is waiting for.
+        metrics.count_keton_fallback("queue_timeout")
+        return _rules(menu, options, "timeout", now)
     try:
-        async with context.keton_slots:
+        try:
             # Timed inside the slot: the inference, not the queue for it.
             # ``perf_counter`` is monotonic, so a wall-clock step cannot
             # skew it. Observed back on the event loop (#539).
             started = time.perf_counter()
             logits, decided = await run_in_threadpool(_infer_and_decide, runtime, texts)
             metrics.observe_inference(time.perf_counter() - started)
+        finally:
+            context.keton_slots.release()
         decisions: list[Decision | None] = [None] * len(all_dishes)
         for (index, _), decision in zip(valid, decided, strict=True):
             decisions[index] = decision
@@ -264,7 +295,8 @@ async def classify_with_keton(
         dishes=len(keton_dishes),
         unsure=sum(1 for dish in keton_dishes if dish.unsure),
         not_a_dish=sum(1 for d in decided if d.colour == "notADish"),
-        invalid_input=len(all_dishes) - len(valid),
+        invalid_input=len(all_dishes) - over_max - len(valid),
+        over_max_dishes=over_max,
     )
     _log_predictions(
         context,
@@ -387,6 +419,69 @@ def _validated(analysis: MenuAnalysed) -> MenuAnalysed | None:
         return MenuAnalysed.model_validate(scrubbed(to_json(analysis)))
     except ValidationError:
         return None
+
+
+async def _slot_by(slots: asyncio.Semaphore, deadline: float) -> bool:
+    """Take one of ``slots``, waiting no later than ``deadline`` (a
+    ``time.monotonic`` reading); whether one was taken (#552).
+
+    A free slot is taken at once, whatever the time. A wait that times out
+    leaves ``slots`` whole: ``Semaphore.acquire`` passes a slot it was
+    handed just as it was cancelled on to the next waiter.
+    """
+    if not slots.locked():
+        await slots.acquire()  # returns at once: a slot is free
+        return True
+    remaining = deadline - time.monotonic()
+    if remaining <= 0:
+        return False
+    try:
+        await asyncio.wait_for(slots.acquire(), remaining)
+    except TimeoutError:
+        return False
+    return True
+
+
+async def _served(
+    cached: MenuAnalysed, menu: Menu, options: AnalysisOptionsSnapshot
+) -> MenuAnalysed | None:
+    """The cached Keton analysis as the answer to ``menu`` under
+    ``options``, or ``None`` when it does not answer this menu (a miss).
+
+    It carries ``options`` in place of the options it was made under (#552):
+    they change no Keton verdict (#526). A dish in it that the rule engine
+    decided (input invalid, or past ``KETON_MAX_DISHES``) is decided again
+    under ``options`` when they differ, because the rule engine applies the
+    dietary toggles: the answer is the one a fresh inference would give.
+    """
+    served = cached.model_copy(update={"options": options})
+    if not _fits(served, menu, options):
+        return None
+    if cached.options == options or all(
+        dish.confidence is not None for dish in cached.dishes
+    ):
+        return served
+    return await run_in_threadpool(_rules_dishes_redecided, served, menu, options)
+
+
+def _rules_dishes_redecided(
+    analysis: MenuAnalysed, menu: Menu, options: AnalysisOptionsSnapshot
+) -> MenuAnalysed | None:
+    """``analysis`` with each dish the rule engine decided (no Keton
+    ``confidence``) replaced by the rule engine's verdict under ``options``,
+    validated; ``None`` when its dishes are not in menu order or it does not
+    validate. Blocks: runs in a worker thread."""
+    rules = iter(
+        classify_heuristic(menu, options, analysed_at=analysis.analysed_at).dishes
+    )
+    dishes: list[AnalysedDish] = []
+    for dish in analysis.dishes:
+        # The heuristic answers every dish in menu order; walk it forward.
+        again = next((r for r in rules if r.dish_id == dish.dish_id), None)
+        if again is None:
+            return None
+        dishes.append(dish if dish.confidence is not None else again)
+    return _validated(analysis.model_copy(update={"dishes": dishes}))
 
 
 def _rules(

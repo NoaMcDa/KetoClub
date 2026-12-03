@@ -1,9 +1,10 @@
-"""Time Keton on the CPU: load, memory and latency per menu (#532).
+"""Time Keton on the CPU: load, memory and latency per menu (#532), and
+whole requests under concurrent load (#552).
 
 A person-run tool. It makes no network call except to a backend it starts
-itself on ``127.0.0.1`` (``health``), needs no key and runs no model but the
-local bundle. ``check.sh`` never runs it; ``tests/test_model_bench.py``
-covers its pure parts with no bundle::
+itself on ``127.0.0.1`` (``health``, ``concurrent``), needs no key and runs
+no model but the local bundle. ``check.sh`` never runs it;
+``tests/test_model_bench.py`` covers its pure parts with no bundle::
 
     cd backend
     # The table: every thread count x batch size x truncation length,
@@ -20,6 +21,10 @@ covers its pure parts with no bundle::
     # The event loop: GET /v1/health while a 150-dish menu is classified
     # through a backend this starts on 127.0.0.1.
     uv run python tools/model_bench.py health --bundle bundle/keton-0.4
+    # Concurrent load (#552): 3 simultaneous /v1/classify requests per
+    # round, 60 and 150 dishes, at 1 and 2 inference slots by 1 and 2
+    # threads, each configuration in a backend of its own on 127.0.0.1.
+    uv run python tools/model_bench.py concurrent --bundle bundle/keton-0.4
 
 **The menus.** :func:`generate_menu` builds a Hebrew Wolt ``Menu`` in code
 from a fixed list of generic food words, so no training text is in it.
@@ -587,6 +592,68 @@ def _free_port() -> int:
         return port
 
 
+def backend_env(bundle: Path, database: Path, **settings: str) -> dict[str, str]:
+    """The environment a bench backend starts with: this process's, then
+    Keton on for Wolt with the bundle at ``bundle``, no Gemini key, no
+    prediction log, a database of its own at ``database`` and buckets no
+    bench run empties; ``settings`` (setting name to value) last."""
+    return {
+        **os.environ,
+        "MODEL_BUNDLE_PATH": str(bundle.resolve()),
+        "CLASSIFIER_ENGINE": "keton",
+        "KETON_SOURCES": "wolt",
+        "GEMINI_API_KEY": "",
+        "MONGODB_URI": "",
+        "DATABASE_URL": f"sqlite:///{database}",
+        "KETON_RATE_LIMIT_PER_MINUTE": "1000",
+        "KETON_RATE_LIMIT_PER_DAY": "1000",
+        **settings,
+    }
+
+
+def _start_backend(
+    env: Mapping[str, str], log: Any
+) -> tuple["subprocess.Popen[bytes]", str]:
+    """The backend started on a free port of 127.0.0.1 with ``env``, its
+    output to ``log``; the process and its base URL."""
+    port = _free_port()
+    server = subprocess.Popen(
+        [
+            sys.executable,
+            "-m",
+            "uvicorn",
+            "app.main:app",
+            "--host",
+            "127.0.0.1",
+            "--port",
+            str(port),
+            "--log-level",
+            "warning",
+        ],
+        cwd=Path(__file__).resolve().parents[1],
+        env=dict(env),
+        stdout=log,
+        stderr=subprocess.STDOUT,
+    )
+    return server, f"http://127.0.0.1:{port}"
+
+
+def _wait_ready(base: str, httpx: Any, seconds: float = 120) -> bool:
+    """Whether the backend at ``base`` reported Keton loaded within
+    ``seconds``."""
+    deadline = time.monotonic() + seconds
+    while True:
+        try:
+            ready = httpx.get(f"{base}/v1/health", timeout=2).json()
+            if ready.get("model_configured"):
+                return True
+        except httpx.HTTPError:
+            pass
+        if time.monotonic() > deadline:
+            return False
+        time.sleep(0.5)
+
+
 def health(a: argparse.Namespace, out: TextIO) -> int:
     """Start the backend on 127.0.0.1 with Keton on, classify a 5-dish
     warm-up menu and then a 150-dish menu ``--requests`` times, and poll
@@ -598,44 +665,21 @@ def health(a: argparse.Namespace, out: TextIO) -> int:
     import httpx
 
     say: Callable[[str], None] = lambda line: print(line, file=out, flush=True)  # noqa: E731
-    port = _free_port()
-    base = f"http://127.0.0.1:{port}"
     with (
         tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder,
         open(a.server_log or os.devnull, "wb") as log,
     ):
-        env = {
-            **os.environ,
-            "MODEL_BUNDLE_PATH": str(a.bundle.resolve()),
-            "CLASSIFIER_ENGINE": "keton",
-            "KETON_SOURCES": "wolt",
-            "MODEL_THREADS": str(a.threads),
-            "MODEL_BATCH_SIZE": str(a.batch_size),
-            "GEMINI_API_KEY": "",
-            "MONGODB_URI": "",
-            "DATABASE_URL": f"sqlite:///{Path(folder) / 'bench.db'}",
-            "KETON_RATE_LIMIT_PER_MINUTE": "1000",
-            "KETON_RATE_LIMIT_PER_DAY": "1000",
-        }
-        server = subprocess.Popen(
-            [
-                sys.executable,
-                "-m",
-                "uvicorn",
-                "app.main:app",
-                "--host",
-                "127.0.0.1",
-                "--port",
-                str(port),
-                "--log-level",
-                "warning",
-            ],
-            cwd=Path(__file__).resolve().parents[1],
-            env=env,
-            stdout=log,
-            stderr=subprocess.STDOUT,
+        env = backend_env(
+            a.bundle,
+            Path(folder) / "bench.db",
+            MODEL_THREADS=str(a.threads),
+            MODEL_BATCH_SIZE=str(a.batch_size),
         )
+        server, base = _start_backend(env, log)
         try:
+            if not _wait_ready(base, httpx):
+                say("the backend did not report Keton ready within 120 s")
+                return 1
             result = _health_run(a, base, say, httpx)
             say(f"server memory: {_tree_memory(server)}")
             return result
@@ -683,18 +727,6 @@ def _stop_tree(process: "subprocess.Popen[bytes]") -> None:
 def _health_run(
     a: argparse.Namespace, base: str, say: Callable[[str], None], httpx: Any
 ) -> int:
-    deadline = time.monotonic() + 120
-    while True:
-        try:
-            ready = httpx.get(f"{base}/v1/health", timeout=2).json()
-            if ready.get("model_configured"):
-                break
-        except httpx.HTTPError:
-            pass
-        if time.monotonic() > deadline:
-            say("the backend did not report Keton ready within 120 s")
-            return 1
-        time.sleep(0.5)
     idle: list[float] = []
     warmup: list[float] = []
     busy: list[float] = []
@@ -789,6 +821,226 @@ def _health_run(
     return 0
 
 
+# --- concurrent requests (#552) -------------------------------------------------
+
+
+def round_seeds(dishes: int, round_number: int, clients: int) -> list[int]:
+    """The menu seeds of one round: one per client, never repeated within a
+    run, and the same in every configuration, so each configuration times
+    the same menus (each in a backend of its own, so never a cache hit)."""
+    return [
+        30_000 + dishes * 1_000 + round_number * clients + i for i in range(clients)
+    ]
+
+
+def answer_name(status: int, body: Mapping[str, Any] | None) -> str:
+    """What answered one request: ``keton``, ``rules:<reason>`` or
+    ``http <status>``."""
+    if status != 200 or body is None:
+        return f"http {status}"
+    engine = body.get("analysis", {}).get("engine", {})
+    if engine.get("kind") == "model":
+        return "keton"
+    if engine.get("kind") == "rules":
+        return f"rules:{engine.get('reason')}"
+    return f"http {status}"
+
+
+def concurrent_row(
+    *,
+    slots: int,
+    threads: int,
+    cpus: int | None,
+    dishes: int,
+    clients: int,
+    seconds: Sequence[float],
+    walls: Sequence[float],
+    answers: Sequence[str],
+) -> dict[str, Any]:
+    """One configuration's summary: every request's whole time (queue wait
+    included) as p50, p95 and max; the rounds' wall time (first request sent
+    to last answer) as menus per minute; and what answered, counted."""
+    counted: dict[str, int] = {}
+    for name in answers:
+        counted[name] = counted.get(name, 0) + 1
+    return {
+        "slots": slots,
+        "threads": threads,
+        "cpus": cpus,
+        "dishes": dishes,
+        "clients": clients,
+        "requests": len(seconds),
+        "p50": percentile(seconds, 50),
+        "p95": percentile(seconds, 95),
+        "max": max(seconds),
+        "menus_per_minute": 60 * clients * len(walls) / sum(walls),
+        "answers": dict(sorted(counted.items())),
+    }
+
+
+def concurrent_table_lines(rows: Sequence[Mapping[str, Any]]) -> list[str]:
+    """One Markdown table of :func:`concurrent_row` results."""
+    lines = [
+        "| Slots | Threads | CPUs | Dishes | At once | Requests | p50 s | p95 s "
+        "| Max s | Menus per minute | Answers |",
+        "|---|---|---|---|---|---|---|---|---|---|---|",
+    ]
+    for r in rows:
+        answers = ", ".join(f"{name} {n}" for name, n in r["answers"].items())
+        cells = [
+            str(r["slots"]),
+            str(r["threads"]),
+            "all" if r["cpus"] is None else str(r["cpus"]),
+            str(r["dishes"]),
+            str(r["clients"]),
+            str(r["requests"]),
+            f"{r['p50']:.2f}",
+            f"{r['p95']:.2f}",
+            f"{r['max']:.2f}",
+            f"{r['menus_per_minute']:.2f}",
+            answers,
+        ]
+        lines.append("| " + " | ".join(cells) + " |")
+    return lines
+
+
+def _classify_body(menu: Menu) -> bytes:
+    return json.dumps(
+        {
+            "menu": to_json(menu),
+            "options": {"netCarbLimitGrams": 6, "dietaryConstraints": []},
+        }
+    ).encode()
+
+
+_HEADERS: Final = {
+    "X-KetoClub-Install-Id": "0" * 32,
+    "Content-Type": "application/json",
+}
+
+
+def _simultaneous(
+    httpx: Any, base: str, bodies: Sequence[bytes], timeout: float
+) -> tuple[list[float], list[str], float]:
+    """``bodies`` posted to ``/v1/classify`` at once, one thread and client
+    each, released together: each request's seconds and answer, and the
+    wall time until the last answer."""
+    count = len(bodies)
+    gate = threading.Barrier(count + 1)
+    seconds = [0.0] * count
+    answers = [""] * count
+
+    def one(i: int) -> None:
+        with httpx.Client(base_url=base, timeout=timeout) as client:
+            gate.wait()
+            started = time.perf_counter()
+            try:
+                response = client.post(
+                    "/v1/classify", content=bodies[i], headers=_HEADERS
+                )
+                status, body = response.status_code, response.json()
+            except httpx.HTTPError as error:
+                status, body = 0, None
+                answers[i] = type(error).__name__
+            seconds[i] = time.perf_counter() - started
+            answers[i] = answers[i] or answer_name(status, body)
+
+    workers = [threading.Thread(target=one, args=(i,)) for i in range(count)]
+    for worker in workers:
+        worker.start()
+    gate.wait()
+    began = time.perf_counter()
+    for worker in workers:
+        worker.join()
+    return seconds, answers, time.perf_counter() - began
+
+
+def _pin(process: "subprocess.Popen[bytes]", cpus: int) -> list[int]:
+    """Pin ``process`` and its children (the real interpreter) to the last
+    ``cpus`` logical processors: a small host, played on this machine."""
+    import psutil
+
+    total = psutil.cpu_count() or cpus
+    chosen = list(range(total - cpus, total))
+    root = psutil.Process(process.pid)
+    for member in (root, *root.children(recursive=True)):
+        member.cpu_affinity(chosen)
+    return chosen
+
+
+def concurrent(a: argparse.Namespace, out: TextIO) -> int:
+    """For each slot count and thread count, in a backend of its own on
+    127.0.0.1: one 5-dish warm-up, then per menu size ``--rounds`` rounds of
+    ``--clients`` simultaneous ``POST /v1/classify``, each a menu of a new
+    seed. Times every request whole, the wait for an inference slot
+    included. The deadline and the dish cap are set out of the way unless
+    given. Prints one JSON line per row, then one table."""
+    import httpx
+
+    say: Callable[[str], None] = lambda line: print(line, file=out, flush=True)  # noqa: E731
+    rows: list[dict[str, Any]] = []
+    for slots in a.slots:
+        for threads in a.threads:
+            with (
+                tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder,
+                open(a.server_log or os.devnull, "ab") as log,
+            ):
+                env = backend_env(
+                    a.bundle,
+                    Path(folder) / "bench.db",
+                    MODEL_THREADS=str(threads),
+                    MODEL_BATCH_SIZE="1",
+                    MODEL_MAX_CONCURRENT_INFERENCES=str(slots),
+                    KETON_DEADLINE_SECONDS=str(a.deadline),
+                    KETON_MAX_DISHES=str(a.max_dishes),
+                )
+                server, base = _start_backend(env, log)
+                try:
+                    if not _wait_ready(base, httpx):
+                        say("the backend did not report Keton ready within 120 s")
+                        return 1
+                    if a.cpus is not None:
+                        say(f"server pinned to processors {_pin(server, a.cpus)}")
+                    _simultaneous(
+                        httpx, base, [_classify_body(generate_menu(5, 29_999))], 120
+                    )
+                    for dishes in a.dishes:
+                        seconds: list[float] = []
+                        walls: list[float] = []
+                        answers: list[str] = []
+                        for number in range(a.rounds):
+                            bodies = [
+                                _classify_body(generate_menu(dishes, seed))
+                                for seed in round_seeds(dishes, number, a.clients)
+                            ]
+                            took, said, wall = _simultaneous(
+                                httpx, base, bodies, a.timeout
+                            )
+                            seconds += took
+                            answers += said
+                            walls.append(wall)
+                        row = concurrent_row(
+                            slots=slots,
+                            threads=threads,
+                            cpus=a.cpus,
+                            dishes=dishes,
+                            clients=a.clients,
+                            seconds=seconds,
+                            walls=walls,
+                            answers=answers,
+                        )
+                        rows.append(row)
+                        say(json.dumps(row | {"seconds": seconds}))
+                    say(f"server memory: {_tree_memory(server)}")
+                finally:
+                    _stop_tree(server)
+    for line in concurrent_table_lines(rows):
+        say(line)
+    if a.json_out is not None:
+        a.json_out.write_text(json.dumps(rows, indent=1), encoding="utf-8")
+    return 0
+
+
 def _arguments(argv: Sequence[str] | None) -> argparse.Namespace:
     p = argparse.ArgumentParser(description="Time Keton on the CPU (#532).")
     sub = p.add_subparsers(dest="command", required=True)
@@ -837,6 +1089,38 @@ def _arguments(argv: Sequence[str] | None) -> argparse.Namespace:
         type=Path,
         help="write the backend's own output here (default: discard it)",
     )
+
+    c = sub.add_parser("concurrent", help="simultaneous /v1/classify requests")
+    common(c)
+    c.add_argument("--slots", type=int, nargs="+", default=[1, 2])
+    c.add_argument("--threads", type=int, nargs="+", default=[1, 2])
+    c.add_argument("--dishes", type=int, nargs="+", default=[60, 150])
+    c.add_argument("--clients", type=int, default=3, help="requests sent at once")
+    c.add_argument("--rounds", type=int, default=3)
+    c.add_argument(
+        "--cpus",
+        type=int,
+        help="pin the backend to this many logical processors (default: all)",
+    )
+    c.add_argument(
+        "--deadline",
+        type=float,
+        default=3600.0,
+        help="KETON_DEADLINE_SECONDS (default: long enough to cut nothing off)",
+    )
+    c.add_argument(
+        "--max-dishes",
+        type=int,
+        default=100_000,
+        help="KETON_MAX_DISHES (default: high enough to cap nothing)",
+    )
+    c.add_argument("--timeout", type=float, default=900.0, help="client seconds")
+    c.add_argument("--json-out", type=Path)
+    c.add_argument(
+        "--server-log",
+        type=Path,
+        help="append the backends' own output here (default: discard it)",
+    )
     return p.parse_args(argv)
 
 
@@ -863,6 +1147,8 @@ def main(argv: Sequence[str] | None = None, out: TextIO = sys.stdout) -> int:
         return table(a, out)
     if a.command == "gold":
         return gold(a, out)
+    if a.command == "concurrent":
+        return concurrent(a, out)
     return health(a, out)
 
 

@@ -478,7 +478,9 @@ below. `backend_plan.md` §3.3 is the contract; in short:
   miss. A Keton row's `model` is `keton-<bundle version>+<copy
   fingerprint>` in place of `GEMINI_MODEL`, so Keton and Gemini never share
   a row, and a new bundle version or a change to Keton's copy (#551, "The
-  Keton runtime" below) misses the old rows.
+  Keton runtime" below) misses the old rows. A Keton key holds no options
+  either (`sha256(menuDigest|model|schemaVersion)`, #552): see **Keton**
+  below.
 - **Keton** (#527, `CLASSIFIER_ENGINE=keton` with a bundle loaded): the
   order is the analysis cache, Keton, then the rule engine; no Gemini call,
   fallback or key. Only a source listed in `KETON_SOURCES` (#536; `wolt`
@@ -494,8 +496,18 @@ below. `backend_plan.md` §3.3 is the contract; in short:
   validate (#544) takes the rule engine's verdict inside the Keton-stamped
   analysis; a menu with no valid dish, an inference error and an analysis
   that does not validate are the rules stamped `badResponse`. The request's
-  options are recorded on the analysis but change no Keton verdict. At most
-  `MODEL_MAX_CONCURRENT_INFERENCES` inferences run at once. `/v1/scan` and
+  options are recorded on the analysis but change no Keton verdict (#526),
+  so changing only the options never runs Keton again (#552): the row is
+  served, no bucket spent, with the request's options in place of its own,
+  and any dish in it that the rule engine decided is decided again under
+  them (the rule engine applies the dietary toggles). At most
+  `MODEL_MAX_CONCURRENT_INFERENCES` inferences run at once; a request waits
+  for one only until `KETON_DEADLINE_SECONDS` after its Keton step began,
+  then answers 200 with the rules stamped `timeout` (not cached, counted as
+  `queue_timeout`, never Gemini; a running inference is never cut off).
+  Only a menu's first `KETON_MAX_DISHES` dishes go to Keton; the rest take
+  the rule engine's verdict inside the Keton analysis, as a dish whose input
+  did not validate does (#552). `/v1/scan` and
   PDFs never use Keton. Keton gives no `netCarbsEstimate`; an unsure green
   is a plain `modifiable` with the fallback kitchen question and
   `unsure: true` (`architecture.md` §6.2).
@@ -785,7 +797,8 @@ empty list returns five empty arrays without touching the session.
 `await runtime.infer_async(texts)` runs the same call through
 `asyncio.to_thread`, off the event loop. At most
 `MODEL_MAX_CONCURRENT_INFERENCES` inferences run at once across the server
-(#527; an `asyncio.Semaphore` built in the lifespan).
+(#527; an `asyncio.Semaphore` built in the lifespan), and a request waits
+for one no longer than `KETON_DEADLINE_SECONDS` (#552).
 
 The bundle is published to a private Hugging Face repository (see
 "Publishing a bundle" below) and fetched into a local folder outside git
@@ -964,7 +977,7 @@ the ids the training tokenizer gave is checked by #515's export
 Measured on 2026-12-02 on one machine: **Intel Core i7-10700 @ 2.90 GHz
 (8 cores, 16 logical), 64 GB RAM, Windows 11**, CPU only, the fp32 graph of
 Keton 0.4 (the only one), `max_length` 1024. These numbers describe that
-laptop, not a cloud host; nothing was measured on one. The full results,
+desktop, not a cloud host; nothing was measured on one. The full results,
 the load on the shared machine during each series, the menus' token lengths
 and the event-loop check are in `docs/KETON_BUDGET.md`.
 
@@ -1013,6 +1026,62 @@ margin and a batch of 32 would not fit. All well inside the app's 120 s
 wait. While a 150-dish menu is classified, `GET /v1/health` answers within
 30 ms (p95 2 ms); the first classify after start holds it about 150 ms once.
 
+### Concurrent load, the deadline and the cap (#552)
+
+Measured on 2026-12-03 on the same desktop (turbo up to 4.8 GHz), with
+`model_bench.py concurrent`: three simultaneous `POST /v1/classify` of
+generated menus per round, each timed whole over HTTP (queue wait, Keton,
+the rule engine, the cache write), a fresh backend per configuration, the
+deadline and the cap set out of the way. Quiet machine (other processes
+1.2 to 2.9 of 16 logical processors busy; a second run under load is in
+`docs/KETON_BUDGET.md`). Seconds.
+
+| Slots | Threads | CPUs | Dishes | p50 | p95 | Menus per minute |
+|---|---|---|---|---|---|---|
+| 1 | 1 | all | 60 | 16.90 | 25.90 | 7.12 |
+| 1 | 1 | all | 150 | 45.33 | 72.94 | 2.56 |
+| 1 | 2 | all | 60 | 9.64 | 14.85 | 12.36 |
+| 1 | 2 | all | 150 | 26.79 | 41.37 | 4.47 |
+| 2 | 1 | all | 60 | 9.83 | 17.38 | 10.80 |
+| 2 | 1 | all | 150 | 25.47 | 48.06 | 3.89 |
+| 2 | 2 | all | 60 | 7.46 | 12.16 | 15.11 |
+| 2 | 2 | all | 150 | 20.23 | 34.72 | 5.35 |
+| 1 | 1 | 1 | 60 | 18.72 | 29.00 | 6.28 |
+| 1 | 1 | 1 | 150 | 51.84 | 78.41 | 2.32 |
+| 2 | 1 | 1 | 60 | 19.85 | 27.38 | 6.65 |
+| 2 | 1 | 1 | 150 | 51.96 | 77.39 | 2.38 |
+
+`CPUs 1` pins the backend to one logical processor, a one-vCPU host played
+on this machine. The settings it gives (reasons in full in
+`docs/KETON_BUDGET.md`, "Decisions (#552)"):
+
+- **`MODEL_MAX_CONCURRENT_INFERENCES=1`.** On one CPU a second slot answers
+  no more menus a minute and makes the first answer wait (150 dishes:
+  43.5 s against 24.2 s). On two cores, one slot of two threads beats two
+  slots of one thread (more menus a minute, lower p95), so a bigger host
+  raises `MODEL_THREADS` first.
+- **`KETON_MAX_DISHES=100`.** Alone on one logical processor a 100-dish menu
+  took at most 18.4 s (120: 19.8; 150: 25.2; 200: 30.7); twice that, the top
+  of #532's cloud estimate, is 36.9 s. 83% of 728 Wolt menus have no more
+  dishes; past the cap goes 9% of all dishes, to the rule engine.
+- **`KETON_DEADLINE_SECONDS=45`.** The deadline bounds the wait, not the
+  answer: a menu that starts at the deadline still runs. So the latest
+  answer is the menu fetch (at most 20 s) + 45 + one capped menu (36.9 s)
+  ≈ 102 s, under the app's 120 s (about 112 s with four other requests
+  sharing the CPU; a cap of 120 would reach 121 s there). The issue's 90
+  would allow about 147 s.
+  At 45 and 100, five 150-dish menus at once on one logical processor
+  answered Keton at 23.6, 37.9 and 55.4 s and rules stamped `timeout` at
+  46.6 s (twice).
+- **`KETON_RATE_LIMIT_PER_MINUTE=3`, `KETON_RATE_LIMIT_PER_DAY=180`.** One
+  instance answers about 3 median (60-dish) menus a minute within the
+  deadline on the 1-vCPU estimate (6.28 here on one logical processor,
+  halved). The day cap is an hour of that; Keton costs no money, so it only
+  stops one install from holding the one instance all day.
+
+Memory did not move with the slot count: peak RSS 1,101 to 1,119 MiB and
+peak private bytes 1,723 to 1,742 MiB in every configuration.
+
 To rerun (the bundle is not in git; `gold` and `--menu` read private files
 from `ml/`, printing counts only):
 
@@ -1025,6 +1094,19 @@ uv run python tools/model_bench.py gold --bundle bundle/keton-0.4 \
     --approved ../ml/tags/APPROVED_170.json --menus ../ml/newdata/menus
 uv run python tools/model_bench.py health --bundle bundle/keton-0.4
 KETON_BUDGET_BUNDLE=bundle/keton-0.4 uv run pytest tests/test_model_budget.py
+# Concurrent load (#552): 3 simultaneous /v1/classify per round, 60 and
+# 150 dishes, slots 1 and 2 by threads 1 and 2, a backend per configuration;
+# --cpus 1 pins the backend to one logical processor.
+uv run python tools/model_bench.py concurrent --bundle bundle/keton-0.4
+uv run python tools/model_bench.py concurrent --bundle bundle/keton-0.4 \
+    --cpus 1 --slots 1 2 --threads 1 --rounds 2
+# One menu at a time at candidate caps, then the chosen deadline and cap
+# with five menus at once:
+uv run python tools/model_bench.py concurrent --bundle bundle/keton-0.4 \
+    --cpus 1 --slots 1 --threads 1 --dishes 100 120 150 200 --clients 1
+uv run python tools/model_bench.py concurrent --bundle bundle/keton-0.4 \
+    --cpus 1 --slots 1 --threads 1 --clients 5 --rounds 1 \
+    --deadline 45 --max-dishes 100
 ```
 
 `tests/test_model_budget.py` runs in CI on the stand-in bundle: it checks
@@ -1191,10 +1273,11 @@ reads headers. The reply is `Cache-Control: no-store`:
   "rules_reasons": {"notConfigured": 0, "offline": 0, "timeout": 0,
                     "rateLimited": 0, "badResponse": 0, "unavailable": 0},
   "keton": {"dishes": 0, "unsure": 0, "not_a_dish": 0, "invalid_input": 0,
+            "over_max_dishes": 0,
             "fallbacks": {"source_not_listed": 0, "no_converter": 0,
                           "no_bundle": 0, "rate_limited": 0,
                           "invalid_input": 0, "inference_error": 0,
-                          "invalid_analysis": 0},
+                          "invalid_analysis": 0, "queue_timeout": 0},
             "inference_seconds": {"buckets": {"0.25": 0, "0.5": 0, "1": 0,
                                   "2.5": 0, "5": 0, "10": 0, "30": 0,
                                   "+Inf": 0}, "count": 0, "sum": 0.0}},
@@ -1210,11 +1293,14 @@ reads headers. The reply is `Cache-Control: no-store`:
   that gave its verdict (in a Keton analysis a dish without Keton's
   `confidence`, one whose input did not validate, counts as `rules`) and
   verdict; the `unclassified` names; a rules answer's reason. A fresh Keton
-  answer adds its Keton dishes, the unsure ones, the items called not a dish
-  and the dishes whose input did not validate; a cache hit adds none of those.
-  A menu meant for Keton that the rule engine answered adds one fallback by
-  cause. A refused request (429) and a menu with no dish are not counted;
-  `/v1/scan` is not counted.
+  answer adds its Keton dishes, the unsure ones, the items called not a dish,
+  the dishes whose input did not validate and those past `KETON_MAX_DISHES`
+  (`over_max_dishes`, #552; both kinds count as `rules` dishes too); a cache
+  hit adds none of those. A menu meant for Keton that the rule engine
+  answered adds one fallback by cause; `queue_timeout` is a request that
+  found no inference slot before `KETON_DEADLINE_SECONDS` (#552). A refused
+  request (429) and a menu with no dish are not counted; `/v1/scan` is not
+  counted.
 - **Inference time** is Keton's inference and decision for one menu, measured
   with `time.perf_counter` (monotonic) inside the inference slot, so the wait
   for a slot is not in it; a run that raised is not observed. The buckets are
@@ -1392,8 +1478,10 @@ the full list with defaults and descriptions.
 | `MODEL_THREADS` | `1` | ONNX Runtime's intra-op thread count (`0` lets it use every core). 1 suits a one-vCPU host; on a bigger one set it to the cores Keton may use (#532) |
 | `CLASSIFIER_ENGINE` | `off` | `off` or `keton`; any other value fails at startup. `keton` analyses a text menu from a source listed in `KETON_SOURCES` with the analysis cache, Keton, then the rule engine, and never calls Gemini; an unlisted source is the rules stamped `notConfigured`. With no bundle loaded, `keton` answers with the rules stamped `notConfigured`, never Gemini. `off` is the kill switch (#536): the server answers exactly as before Keton and loads no bundle at startup, even with `MODEL_BUNDLE_PATH` set, so `/v1/health` reports `model_configured: false` (#527, #536). A change takes effect on restart |
 | `KETON_SOURCES` | `wolt` | The menu sources Keton answers when `CLASSIFIER_ENGINE=keton`: comma-separated source names (`wolt`, `tenbis`, `tabit`, `ontopo`, `scan`, `website`). Spaces are ignored, a repeat counts once, an empty value lists none, and an unknown name fails at startup naming it. A source not listed gets the rule engine stamped `notConfigured`. A pasted menu is `scan`, and so is a scanned menu analysed again through `/v1/classify`. Rule: a source is added here when its adapter issue is merged; `/v1/scan` and website PDFs never reach Keton whatever it says. A change takes effect on restart (#536) |
-| `MODEL_MAX_CONCURRENT_INFERENCES` | `1` | How many Keton inferences run at once across the server; further requests wait their turn. Provisional until #532 |
-| `KETON_RATE_LIMIT_PER_MINUTE`, `KETON_RATE_LIMIT_PER_DAY` | `10`, `60` | Per install id, Keton's own bucket: spent only just before a Keton inference, never on a cache hit or a rules result; Keton never spends the analysis bucket. Provisional until #532 (#527) |
+| `MODEL_MAX_CONCURRENT_INFERENCES` | `1` | How many Keton inferences run at once across the server; further requests wait their turn, until `KETON_DEADLINE_SECONDS`. On one CPU a second slot answered no more menus a minute and delayed the first answer; on more cores raise `MODEL_THREADS` first (#552; "Keton's latency and memory budget") |
+| `KETON_DEADLINE_SECONDS` | `45` | At least 1. The latest a Keton inference may start, from the start of the request's Keton step. A request still waiting for a slot then answers 200 with the rule engine stamped `timeout`: not cached, counted as `queue_timeout`, never Gemini. A running inference is never interrupted, so the latest answer is this plus one menu's run: with the fetch and a 100-dish menu on the 1-vCPU estimate, about 102 s, under the app's 120 s (#552) |
+| `KETON_MAX_DISHES` | `100` | At least 1. The most dishes of one menu Keton reads: the first this many, in menu order; the rest take the rule engine's verdict inside the Keton analysis and are counted as `over_max_dishes`. A 100-dish menu runs about 37 s on the 1-vCPU estimate, inside the deadline; 83% of 728 Wolt menus have no more (#552) |
+| `KETON_RATE_LIMIT_PER_MINUTE`, `KETON_RATE_LIMIT_PER_DAY` | `3`, `180` | Per install id, Keton's own bucket: spent only just before a Keton inference, never on a cache hit or a rules result; Keton never spends the analysis bucket (#527). 3 a minute is what one 1-vCPU instance answers within the deadline; 180 a day is an hour of that, so one install cannot hold the one instance all day (#552) |
 | `MONGODB_URI` | unset | MongoDB connection string for Keton's prediction log (#535). Unset → the log is off and `pymongo` is never imported. A secret: never logged |
 | `MONGODB_DATABASE` | `ketoclub` | Database holding the `predictions` collection |
 | `MONGODB_TIMEOUT_MS` | `2000` | Bound on server selection, connecting and each write; a write past it is dropped, a request never waits |
