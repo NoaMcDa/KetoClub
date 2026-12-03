@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:ketoclub/models/venue.dart';
-import 'package:ketoclub/services/llm/backend_chat_client.dart';
+import 'package:ketoclub/services/storage/install_id_store.dart';
 import 'package:ketoclub/services/venue/backend_venue_search_service.dart';
 import 'package:ketoclub/services/venue/venue_search_service.dart';
 import 'package:ketoclub/utils/constants.dart';
@@ -221,10 +221,7 @@ void main() {
       await service.byName('pizza', language: 'en');
 
       for (final request in requests) {
-        expect(
-          request.headers[BackendChatClient.installIdHeader],
-          equals('f' * 32),
-        );
+        expect(request.headers[installIdHeader], equals('f' * 32));
         expect(request.headers.containsKey('Authorization'), isFalse);
         expect(request.headers['Accept'], equals('application/json'));
       }

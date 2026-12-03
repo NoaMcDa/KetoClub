@@ -1,11 +1,12 @@
 // Architecture test: no type test on LlmEngine outside the model file
 // (issue #518).
 //
-// Whether a result counts as an analysis, answers questions or estimates
-// net carbs is asked through AnalysisEngine's three predicates, so a new
-// engine kind is decided in one place. Written in the same style as
-// theme_tokens_test.dart: walk lib/, apply a regex per file, and fail with
-// every violation named in one `expect`.
+// Whether a result counts as an analysis or estimates net carbs is asked
+// through AnalysisEngine's predicates, so a new engine kind is decided in
+// one place. (The third, answersQuestions, went with the menu question,
+// #557.) Written in the same style as theme_tokens_test.dart: walk lib/,
+// apply a regex per file, and fail with every violation named in one
+// `expect`.
 
 import 'dart:io';
 
@@ -51,8 +52,8 @@ void main() {
       for (var i = 0; i < lines.length; i++) {
         if (_typeTest.hasMatch(lines[i])) {
           violations.add(
-            'lib/$relative:${i + 1}: ask countsAsAnalysis, '
-            'answersQuestions or estimatesNetCarbs instead',
+            'lib/$relative:${i + 1}: ask countsAsAnalysis or '
+            'estimatesNetCarbs instead',
           );
         }
       }

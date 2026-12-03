@@ -170,7 +170,6 @@ void main() {
           menu: _menu,
           venues: const <Venue>[_venue],
           woltReachable: false,
-          engine: FlowBackendNetwork.ketonEngine,
           analysedDishes: _ketonDishes(),
         );
         final fakes = FakeAppDependencies();
@@ -201,7 +200,7 @@ void main() {
           network.pathsTo(flowBackendHost),
           isNot(contains('/v1/classify')),
         );
-        expect(network.pathsTo(flowGeminiHost), isEmpty);
+        expect(network.strayHosts, isEmpty);
 
         // Assert: both dishes are placed, and none shows a carb estimate.
         // The yellow card's reason line (#548) can push the second card
@@ -274,7 +273,6 @@ void main() {
           menu: _pastaMenu,
           venues: const <Venue>[_pastaVenue],
           woltReachable: false,
-          engine: FlowBackendNetwork.ketonEngine,
           analysedDishes: _pastaDishes(),
         );
         final fakes = FakeAppDependencies();

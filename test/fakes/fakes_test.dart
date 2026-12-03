@@ -10,27 +10,22 @@ import 'package:ketoclub/models/scanned_menu.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/classifier/menu_classifier.dart';
 import 'package:ketoclub/services/classifier/scanned_menu_classifier.dart';
-import 'package:ketoclub/services/llm/llm_chat_client.dart';
 import 'package:ketoclub/services/place/place_search_service.dart';
 import 'package:ketoclub/services/storage/menu_cache.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
 import 'package:ketoclub/utils/constants.dart';
 
 import '../services/classifier/scanned_menu_classifier_contract.dart';
-import '../services/llm/llm_chat_client_contract.dart';
 import '../services/platform/page_picker_contract.dart';
 import '../services/platform/qr_scanner_contract.dart';
-import '../services/storage/api_key_store_contract.dart';
 import '../services/storage/install_id_store_contract.dart';
 import '../services/storage/menu_cache_contract.dart';
 import '../services/storage/notes_store_contract.dart';
 import '../services/storage/settings_store_contract.dart';
 import '../services/storage/visit_history_store_contract.dart';
-import 'fake_api_key_store.dart';
 import 'fake_app_logger.dart';
 import 'fake_clock.dart';
 import 'fake_install_id_store.dart';
-import 'fake_llm_chat_client.dart';
 import 'fake_menu_cache.dart';
 import 'fake_notes_store.dart';
 import 'fake_page_picker.dart';
@@ -65,87 +60,6 @@ void main() {
 
       expect(logger.warnings, equals(<String>['cache miss']));
       expect(logger.warningErrors, equals(<Object?>[error]));
-    });
-  });
-
-  group('FakeLlmChatClient', () {
-    test('complete returns queued results in enqueue order', () async {
-      final client = FakeLlmChatClient()
-        ..enqueue(const ChatCompleted(content: '{}', model: 'm1'))
-        ..enqueue(const ChatFailed(reason: ChatFailureReason.timeout));
-
-      final first = await client.complete(systemPrompt: 's', userPrompt: 'u');
-      final second = await client.complete(systemPrompt: 's', userPrompt: 'u');
-
-      expect(first, equals(const ChatCompleted(content: '{}', model: 'm1')));
-      expect(
-        second,
-        equals(const ChatFailed(reason: ChatFailureReason.timeout)),
-      );
-    });
-
-    test('a steered fallback is returned when nothing is queued', () async {
-      final client = FakeLlmChatClient()
-        ..fallback = const ChatFailed(reason: ChatFailureReason.offline);
-
-      final result = await client.complete(systemPrompt: 's', userPrompt: 'u');
-
-      expect(
-        result,
-        equals(const ChatFailed(reason: ChatFailureReason.offline)),
-      );
-    });
-
-    test('complete records every request it receives', () async {
-      final client = FakeLlmChatClient();
-
-      await client.complete(
-        systemPrompt: 'system',
-        userPrompt: 'user',
-        responseSchema: const <String, Object?>{'type': 'object'},
-        schemaName: 'menu_analysis',
-      );
-
-      expect(client.requests, hasLength(1));
-      final recorded = client.requests.single;
-      expect(recorded.systemPrompt, equals('system'));
-      expect(recorded.userPrompt, equals('user'));
-      expect(
-        recorded.responseSchema,
-        equals(const <String, Object?>{'type': 'object'}),
-      );
-      expect(recorded.schemaName, equals('menu_analysis'));
-    });
-
-    test('complete records a request made with no schema', () async {
-      final client = FakeLlmChatClient();
-
-      await client.complete(systemPrompt: 'system', userPrompt: 'user');
-
-      final recorded = client.requests.single;
-      expect(recorded.responseSchema, isNull);
-      expect(recorded.schemaName, isNull);
-      expect(recorded.images, isEmpty);
-    });
-
-    test('complete records the images it was sent, in order', () async {
-      final client = FakeLlmChatClient();
-      final page1 = ChatImagePart(
-        mimeType: ChatImagePart.jpeg,
-        bytes: Uint8List.fromList(<int>[1, 2, 3]),
-      );
-      final page2 = ChatImagePart(
-        mimeType: ChatImagePart.pdf,
-        bytes: Uint8List.fromList(<int>[4]),
-      );
-
-      await client.complete(
-        systemPrompt: 'system',
-        userPrompt: 'user',
-        images: <ChatImagePart>[page1, page2],
-      );
-
-      expect(client.requests.single.images, orderedEquals([page1, page2]));
     });
   });
 
@@ -634,10 +548,8 @@ void main() {
 
   runMenuCacheContract('FakeMenuCache', FakeMenuCache.new);
   runSettingsStoreContract('FakeSettingsStore', FakeSettingsStore.new);
-  runLlmChatClientContract('FakeLlmChatClient', FakeLlmChatClient.new);
   runInstallIdStoreContract('FakeInstallIdStore', FakeInstallIdStore.new);
   runNotesStoreContract('FakeNotesStore', FakeNotesStore.new);
-  runApiKeyStoreContract('FakeApiKeyStore', FakeApiKeyStore.new);
   runScannedMenuClassifierContract(
     'FakeScannedMenuClassifier',
     FakeScannedMenuClassifier.new,

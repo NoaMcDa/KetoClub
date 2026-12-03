@@ -632,7 +632,6 @@ void main() {
         FakeSettingsStore(),
         FakeNotesStore(),
         CarbBudgetController(),
-        null,
         history,
       );
       await _pump(

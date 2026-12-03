@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
+import 'package:ketoclub/models/failures.dart';
 import 'package:ketoclub/models/scanned_menu.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/platform/page_picker.dart';
@@ -11,6 +12,7 @@ import 'package:ketoclub/state/scan_controller.dart';
 import 'package:ketoclub/utils/constants.dart';
 import 'package:ketoclub/utils/venue_route.dart';
 import 'package:ketoclub/widgets/analysis_progress_row.dart';
+import 'package:ketoclub/widgets/app_notice.dart';
 import 'package:ketoclub/widgets/app_sheet.dart';
 import 'package:ketoclub/widgets/content_width.dart';
 import 'package:ketoclub/widgets/failure_copy.dart';
@@ -32,10 +34,14 @@ import 'package:provider/provider.dart';
 /// action is on screen at a time. Switching modes loses nothing: the pages
 /// and the pasted text live in [ScanController].
 ///
-/// Pages are read by a vision model, so one line under Analyse pages says
-/// where they go (D17): through KetoClub's server on web, straight to
-/// Google on phones, with a link to Settings where that is controlled. A
-/// failed analysis keeps every page and offers Retry. Both Analyse paths
+/// Pages are read on KetoClub's server only (D32), so one line under
+/// Analyse pages says they go there, with a link to Settings where that
+/// is controlled. A failed analysis keeps every page and offers Retry. A
+/// build with no backend has no reader at all, so "Photos & PDF" says
+/// reading photographs is not available yet instead of offering the
+/// pickers, and so does a server that answers `notConfigured` — the
+/// server's answer until it has a reader that needs no tokens (#506,
+/// #507) — with no Retry. Both Analyse paths
 /// store the menu through [ScanController] and then push
 /// `/venue/scan/{id}`, so the menu screen loads, classifies and caches it
 /// exactly like a venue from a delivery platform.
@@ -46,19 +52,11 @@ import 'package:provider/provider.dart';
 class ScanScreen extends StatefulWidget {
   /// Creates the Scan tab, collecting pages through [pagePicker].
   ///
-  /// [directToGoogle] is true on iOS and Android (D17), where pages go
-  /// straight to Google's Gemini API with the user's own key, and false on
-  /// web, where they go through KetoClub's server. It only picks the
-  /// disclosure line and the wording of a `notConfigured` failure.
-  ///
-  /// [backendConfigured] is true when the build has a KetoClub backend. On
-  /// a phone ([directToGoogle]) it makes the disclosure say the pages go to
-  /// the server first, with the user's own key only as the fallback (issue
-  /// #330); on every platform it makes a `notConfigured` failure name the
-  /// server (issue #331).
+  /// [backendConfigured] is true when the build has a KetoClub backend,
+  /// the only place a page can be read (D32). Without one, "Photos & PDF"
+  /// says reading photographs is not available yet.
   const new({
     required this.pagePicker,
-    this.directToGoogle = false,
     this.backendConfigured = false,
     super.key,
   });
@@ -66,11 +64,7 @@ class ScanScreen extends StatefulWidget {
   /// Where photos, images and PDFs come from.
   final PagePicker pagePicker;
 
-  /// Whether pages go straight from this device to Google (iOS and
-  /// Android, D17) rather than through KetoClub's server (web, D12).
-  final bool directToGoogle;
-
-  /// Whether this build has a KetoClub backend (issue #330).
+  /// Whether this build has a KetoClub backend (issue #330, D32).
   final bool backendConfigured;
 
   @override
@@ -218,20 +212,22 @@ class _ScanScreenState extends State<ScanScreen> {
     );
   }
 
-  /// Where the pages go: through KetoClub's server on web (D12), through it
-  /// first with the user's own key as the fallback on a phone with a
-  /// backend (issue #330), straight to Google on a phone without one (D17).
-  String _disclosure(AppLocalizations l10n) {
-    if (!widget.directToGoogle) return l10n.scanScreenDisclosureWeb;
-    return widget.backendConfigured
-        ? l10n.scanScreenDisclosureDirectViaBackend
-        : l10n.scanScreenDisclosureDirect;
-  }
+  /// "Photos & PDF" in a build with no backend (D32): nothing on the
+  /// device reads a page, so one notice says reading photographs is not
+  /// available yet and points to pasting the text, one segment away.
+  List<Widget> _photosNotAvailable(AppLocalizations l10n) => [
+    AppNotice.info(
+      icon: Icons.hourglass_empty,
+      message: l10n.scanScreenPhotosNotAvailable,
+    ),
+  ];
 
   /// "Photos & PDF": the three pickers, the pages collected, the analysis'
   /// progress or failure, Analyse pages, and under it the line saying
-  /// where the pages go with its Settings link.
+  /// where the pages go with its Settings link. With no backend, only the
+  /// notice that reading photographs is not available yet.
   List<Widget> _pagesMode(AppLocalizations l10n, ScanController controller) {
+    if (!widget.backendConfigured) return _photosNotAvailable(l10n);
     final theme = Theme.of(context);
     final pages = controller.pages;
     final canAdd = !controller.atPageCap && !controller.analysing && !_picking;
@@ -334,28 +330,27 @@ class _ScanScreenState extends State<ScanScreen> {
         Semantics(
           liveRegion: true,
           child: Text(
-            scanFailureMessage(
-              failure,
-              l10n,
-              directToGoogle: widget.directToGoogle,
-              backendConfigured: widget.backendConfigured,
-            ),
+            scanFailureMessage(failure, l10n),
             style: theme.textTheme.bodyMedium?.copyWith(
               color: theme.colorScheme.error,
             ),
           ),
         ),
         const SizedBox(height: 8),
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: OutlinedButton(
-            onPressed: controller.canAnalysePages
-                ? () => unawaited(_analysePages())
-                : null,
-            child: Text(l10n.actionRetry),
+        // The server cannot read pages yet (#506, #507): sending the same
+        // pages again would get the same answer, so there is no Retry.
+        if (failure != MenuAnalysisFailureReason.notConfigured) ...[
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: OutlinedButton(
+              onPressed: controller.canAnalysePages
+                  ? () => unawaited(_analysePages())
+                  : null,
+              child: Text(l10n.actionRetry),
+            ),
           ),
-        ),
-        const SizedBox(height: 8),
+          const SizedBox(height: 8),
+        ],
       ],
       // Pages that even shrunk do not fit one request (issue #298): no
       // Retry, since retrying sends the same pages; removing one is the fix.
@@ -381,7 +376,7 @@ class _ScanScreenState extends State<ScanScreen> {
         ),
       ),
       const SizedBox(height: 12),
-      Text(_disclosure(l10n), style: theme.textTheme.bodySmall),
+      Text(l10n.scanScreenDisclosure, style: theme.textTheme.bodySmall),
       Align(
         alignment: AlignmentDirectional.centerStart,
         child: TextButton(

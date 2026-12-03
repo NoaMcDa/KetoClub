@@ -1,17 +1,20 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/models/failures.dart';
 import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/venue.dart';
+import 'package:ketoclub/services/classifier/backend_menu_classifier.dart';
 import 'package:ketoclub/services/classifier/classifier_router.dart';
 import 'package:ketoclub/services/classifier/heuristic_menu_classifier.dart';
-import 'package:ketoclub/services/classifier/llm_menu_classifier.dart';
 import 'package:ketoclub/services/classifier/menu_classifier.dart';
-import 'package:ketoclub/services/llm/llm_chat_client.dart';
 
 import '../../fakes/fake_clock.dart';
 import '../../fakes/fake_connectivity.dart';
-import '../../fakes/fake_llm_chat_client.dart';
+import '../../fakes/fake_install_id_store.dart';
 import '../../fakes/fake_menu_classifier.dart';
 import 'menu_classifier_contract.dart';
 
@@ -74,8 +77,8 @@ MenuAnalysed _heuristicAnalysis(
 );
 
 /// The reasons the router falls back to the heuristic for and re-stamps
-/// with the exact same reason it received from the LLM (architecture.md
-/// §6.2, §10).
+/// with the exact same reason it received from the backend
+/// (architecture.md §6.2, §10).
 const List<MenuAnalysisFailureReason> _fallbackReasons =
     <MenuAnalysisFailureReason>[
       MenuAnalysisFailureReason.offline,
@@ -85,11 +88,6 @@ const List<MenuAnalysisFailureReason> _fallbackReasons =
       MenuAnalysisFailureReason.unavailable,
       MenuAnalysisFailureReason.backendUnreachable,
       MenuAnalysisFailureReason.notConfigured,
-      // The direct Gemini client's own reasons (architecture.md D17): the
-      // user fixes them in Settings, and meanwhile the rules engine
-      // answers, saying why.
-      MenuAnalysisFailureReason.apiKeyMissing,
-      MenuAnalysisFailureReason.apiKeyRejected,
     ];
 
 void main() {
@@ -368,21 +366,31 @@ void main() {
     });
   });
 
-  group('RoutingMenuClassifier engine announcements (issue #65)', () {
-    late FakeLlmChatClient client;
+  group('RoutingMenuClassifier engine announcements (issues #65, #528)', () {
+    late List<http.Request> requests;
+    late Future<http.Response> Function(http.Request request) server;
     late FakeConnectivity connectivity;
     late RoutingMenuClassifier router;
     late List<ClassifyingEngine> heard;
     late Menu menu;
 
     setUp(() {
-      // The real engines, not fakes: each announces itself, and these
-      // tests pin that the router's choice reaches a listener that way.
-      client = FakeLlmChatClient();
+      // The real engines, not fakes: each announces itself (or, for the
+      // backend, deliberately does not), and these tests pin that the
+      // router's choice reaches a listener that way.
+      requests = <http.Request>[];
+      server = (_) async => throw http.ClientException('no server');
       connectivity = FakeConnectivity();
       final clock = FakeClock(DateTime.utc(2026));
       router = RoutingMenuClassifier(
-        LlmMenuClassifier(client, clock),
+        BackendMenuClassifier(
+          client: MockClient((request) {
+            requests.add(request);
+            return server(request);
+          }),
+          baseUrl: Uri.parse('https://api.ketoclub.test'),
+          installIdStore: FakeInstallIdStore(),
+        ),
         HeuristicMenuClassifier(clock: clock),
         connectivity,
       );
@@ -399,11 +407,11 @@ void main() {
 
       // Assert
       expect(heard, equals([ClassifyingEngine.rules]));
-      expect(client.requests, isEmpty);
+      expect(requests, isEmpty);
     });
 
     test('classify with consent while offline announces only the rules — '
-        'the pre-check skips the AI before it starts', () async {
+        'the pre-check skips the backend before it starts', () async {
       // Arrange
       connectivity.online = false;
       final options = ClassificationOptions(
@@ -416,32 +424,30 @@ void main() {
 
       // Assert
       expect(heard, equals([ClassifyingEngine.rules]));
-      expect(client.requests, isEmpty);
+      expect(requests, isEmpty);
     });
 
-    test('classify with consent and a successful AI call announces only '
-        'the AI', () async {
-      // Arrange: an empty dishes array is a reply the parser accepts.
-      client.fallback = const ChatCompleted(
-        content: '{"dishes": []}',
-        model: 'served-model',
+    test('classify with consent and a backend answer announces nothing: '
+        "only the reply's stamp says which engine placed the dishes", () async {
+      // Arrange: the server answers with Keton's stamp.
+      server = (_) async => http.Response(
+        jsonEncode(<String, Object?>{
+          'analysis': MenuAnalysed(
+            dishes: const <AnalysedDish>[
+              AnalysedDish(
+                dishId: 'dish-1',
+                name: 'Salmon',
+                verdict: DishVerdict.orderAsIs,
+                why: 'Keton placed it.',
+              ),
+            ],
+            unclassified: const <String>[],
+            engine: const ModelEngine(model: 'keton', version: '0.4'),
+            analysedAt: DateTime.utc(2026),
+          ).toJson(),
+        }),
+        200,
       );
-      final options = ClassificationOptions(
-        estimationConsentGiven: true,
-        onEngineStarted: heard.add,
-      );
-
-      // Act
-      await router.classify(menu, options: options);
-
-      // Assert
-      expect(heard, equals([ClassifyingEngine.llm]));
-    });
-
-    test('classify with consent and a failed AI call announces the AI and '
-        'then the rules it fell back to', () async {
-      // Arrange
-      client.fallback = const ChatFailed(reason: ChatFailureReason.timeout);
       final options = ClassificationOptions(
         estimationConsentGiven: true,
         onEngineStarted: heard.add,
@@ -451,10 +457,35 @@ void main() {
       final result = await router.classify(menu, options: options);
 
       // Assert
-      expect(heard, equals([ClassifyingEngine.llm, ClassifyingEngine.rules]));
+      expect(requests, hasLength(1));
+      expect(heard, isEmpty);
       expect(
         (result as MenuAnalysed).engine,
-        equals(const RulesEngine(reason: MenuAnalysisFailureReason.timeout)),
+        equals(const ModelEngine(model: 'keton', version: '0.4')),
+      );
+    });
+
+    test('classify with consent and an unreachable backend announces only '
+        'the rules it fell back to', () async {
+      // Arrange: [server] throws, as an unreachable server does.
+      final options = ClassificationOptions(
+        estimationConsentGiven: true,
+        onEngineStarted: heard.add,
+      );
+
+      // Act
+      final result = await router.classify(menu, options: options);
+
+      // Assert
+      expect(requests, hasLength(1));
+      expect(heard, equals([ClassifyingEngine.rules]));
+      expect(
+        (result as MenuAnalysed).engine,
+        equals(
+          const RulesEngine(
+            reason: MenuAnalysisFailureReason.backendUnreachable,
+          ),
+        ),
       );
     });
   });

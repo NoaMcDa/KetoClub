@@ -5,7 +5,6 @@ import 'dart:math';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:http/http.dart' as http;
 import 'package:ketoclub/models/venue.dart';
-import 'package:ketoclub/services/llm/backend_chat_client.dart';
 import 'package:ketoclub/services/storage/install_id_store.dart';
 import 'package:ketoclub/services/venue/venue_search_service.dart';
 import 'package:ketoclub/services/venue/wolt/wolt_venue_mapper.dart';
@@ -71,15 +70,15 @@ final class WoltVenueSearchService implements VenueSearchService {
 
   final Random? _random;
 
-  /// Where the `X-KetoClub-Install-Id` header's value comes from on a
-  /// request through [proxyBase] — the same store, and the same header,
-  /// `BackendChatClient` uses. Null sends no install id (a direct call
+  /// Where the [installIdHeader] header's value comes from on a request
+  /// through [proxyBase] — the same store, and the same header, every
+  /// client of the backend uses. Null sends no install id (a direct call
   /// never sends one: it is for KetoClub's backend and nowhere else,
   /// D12).
   final InstallIdStore? _installIdStore;
 
   /// The install id to send with a proxied request, or null for a direct
-  /// one. Read per request, like `BackendChatClient`'s, so the first read
+  /// one. Read per request, like every backend client's, so the first read
   /// — which touches plugin storage — never happens at construction.
   Future<String?> _installId() async {
     if (proxyBase == null) return null;
@@ -184,7 +183,7 @@ final class WoltVenueSearchService implements VenueSearchService {
   }) => <String, String>{
     'Accept': 'application/json',
     if (isPost) 'Content-Type': 'application/json',
-    BackendChatClient.installIdHeader: ?installId,
+    installIdHeader: ?installId,
     // A direct call only ever happens natively (a browser is refused
     // above), where the User-Agent is ours to set.
     if (proxyBase == null)

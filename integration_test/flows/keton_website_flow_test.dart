@@ -100,7 +100,6 @@ void main() {
         // analysis on (D16), so the backend is asked first.
         final network = FlowBackendNetwork(
           menu: _menu,
-          engine: FlowBackendNetwork.ketonEngine,
           analysedDishes: _ketonDishes(),
         );
         final fakes = FakeAppDependencies();
@@ -123,7 +122,7 @@ void main() {
         );
         expect((jsonDecode(asked.body) as Map)['url'], _site);
         expect(network.requests, hasLength(1));
-        expect(network.pathsTo(flowGeminiHost), isEmpty);
+        expect(network.strayHosts, isEmpty);
         expect(fakes.scannedClassifier.calls, isEmpty);
 
         // Assert: the menu is shown under the site's host, each dish with

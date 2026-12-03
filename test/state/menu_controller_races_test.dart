@@ -84,7 +84,6 @@ void main() {
         settings,
         FakeNotesStore(),
         CarbBudgetController(),
-        null,
         history,
       );
     });
@@ -300,7 +299,6 @@ void main() {
         settings,
         FakeNotesStore(),
         CarbBudgetController(),
-        null,
         FakeVisitHistoryStore(FakeClock(DateTime.utc(2026))),
         store,
       );
@@ -351,7 +349,6 @@ void main() {
         FakeSettingsStore(),
         FakeNotesStore(),
         CarbBudgetController(),
-        null,
         history,
       );
     });

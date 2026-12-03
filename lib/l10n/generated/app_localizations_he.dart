@@ -147,11 +147,19 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get settingsConsentBody =>
-      'ניתוח בינה מלאכותית פועל כברירת מחדל: כשאתם פותחים או מדביקים תפריט, שמות המנות, התיאורים ושמות התוספות נשלחים לשרת של קטוקלאב, שמנתח אותם בעצמו או, בהתאם להגדרות שלו, מעביר אותם ל‑Gemini API של Google. דפים סרוקים נקראים, ושאלות שאתם כותבים על תפריט נענות, על ידי Gemini API של Google. שום דבר אחר עליכם או על ההיסטוריה שלכם לא נשלח. המיקום שלכם נשלח ל‑Wolt רק כשאתם מחפשים מסעדות בקרבתכם, ואינו נשמר. אין איסוף נתונים. התפריט, הניתוח שלו, שם המסעדה והעיר נשמרים גם בשרת של קטוקלאב, בלי שום פרט שמזהה אתכם, כדי שאחרים יוכלו למצוא אותם. השרת עשוי גם לשמור את טקסט המנות ואת התוצאות שנתן, בלי שום פרט שמזהה אתכם, כדי למדוד ולשפר את המסווג שלו. בטלו את הסימון כדי להשאיר כל תפריט על המכשיר.';
+      'ניתוח בינה מלאכותית פועל כברירת מחדל: כשאתם פותחים או מדביקים תפריט, שמות המנות, התיאורים ושמות התוספות נשלחים לשרת של קטוקלאב, שמנתח אותם בעצמו. גם דפים שאתם סורקים נשלחים אליו. שום דבר אחר עליכם או על ההיסטוריה שלכם לא נשלח. המיקום שלכם נשלח ל‑Wolt רק כשאתם מחפשים מסעדות בקרבתכם, ואינו נשמר. אין איסוף נתונים. התפריט, הניתוח שלו, שם המסעדה והעיר נשמרים גם בשרת של קטוקלאב, בלי שום פרט שמזהה אתכם, כדי שאחרים יוכלו למצוא אותם. השרת עשוי גם לשמור את טקסט המנות ואת התוצאות שנתן, בלי שום פרט שמזהה אתכם, כדי למדוד ולשפר את המסווג שלו. בטלו את הסימון כדי להשאיר כל תפריט על המכשיר.';
+
+  @override
+  String get settingsConsentBodyOnDevice =>
+      'הגרסה הזאת לא מחוברת לשרת של קטוקלאב, ולכן כל תפריט מנותח על המכשיר הזה לפי הכללים של קטוקלאב, ושום טקסט של מנה לא יוצא ממנו. המיקום שלכם נשלח ל‑Wolt רק כשאתם מחפשים מסעדות בקרבתכם, ואינו נשמר. אין איסוף נתונים. בטלו את הסימון כדי לכבות את ניתוח הבינה המלאכותית.';
 
   @override
   String get consentDisclosureBody =>
-      'ניתוח בינה מלאכותית פועל כברירת מחדל: כשאתם פותחים או מדביקים תפריט, שמות המנות, התיאורים ושמות התוספות נשלחים לשרת של קטוקלאב, שמנתח אותם בעצמו או, בהתאם להגדרות שלו, מעביר אותם ל‑Gemini API של Google. דפים סרוקים נקראים, ושאלות שאתם כותבים על תפריט נענות, על ידי Gemini API של Google. שום דבר אחר עליכם או על ההיסטוריה שלכם לא נשלח. המיקום שלכם נשלח ל‑Wolt רק כשאתם מחפשים מסעדות בקרבתכם, ואינו נשמר. אין איסוף נתונים. התפריט, הניתוח שלו, שם המסעדה והעיר נשמרים גם בשרת של קטוקלאב, בלי שום פרט שמזהה אתכם, כדי שאחרים יוכלו למצוא אותם. השרת עשוי גם לשמור את טקסט המנות ואת התוצאות שנתן, בלי שום פרט שמזהה אתכם, כדי למדוד ולשפר את המסווג שלו. הקישו על ”כבה“ כדי להשאיר כל תפריט על המכשיר.';
+      'ניתוח בינה מלאכותית פועל כברירת מחדל: כשאתם פותחים או מדביקים תפריט, שמות המנות, התיאורים ושמות התוספות נשלחים לשרת של קטוקלאב, שמנתח אותם בעצמו. גם דפים שאתם סורקים נשלחים אליו. שום דבר אחר עליכם או על ההיסטוריה שלכם לא נשלח. המיקום שלכם נשלח ל‑Wolt רק כשאתם מחפשים מסעדות בקרבתכם, ואינו נשמר. אין איסוף נתונים. התפריט, הניתוח שלו, שם המסעדה והעיר נשמרים גם בשרת של קטוקלאב, בלי שום פרט שמזהה אתכם, כדי שאחרים יוכלו למצוא אותם. השרת עשוי גם לשמור את טקסט המנות ואת התוצאות שנתן, בלי שום פרט שמזהה אתכם, כדי למדוד ולשפר את המסווג שלו. הקישו על ”כבה“ כדי להשאיר כל תפריט על המכשיר.';
+
+  @override
+  String get consentDisclosureBodyOnDevice =>
+      'הגרסה הזאת לא מחוברת לשרת של קטוקלאב, ולכן כל תפריט מנותח על המכשיר הזה לפי הכללים של קטוקלאב, ושום טקסט של מנה לא יוצא ממנו. המיקום שלכם נשלח ל‑Wolt רק כשאתם מחפשים מסעדות בקרבתכם, ואינו נשמר. אין איסוף נתונים. הקישו על ”כבה“ כדי לכבות את ניתוח הבינה המלאכותית.';
 
   @override
   String get settingsConsentAccept => 'אפשר ניתוח בינה מלאכותית';
@@ -161,49 +169,6 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get consentDisclosureTurnOff => 'כבה';
-
-  @override
-  String get settingsConsentBodyDirect =>
-      'ניתוח בינה מלאכותית פועל כברירת מחדל: כשאתם פותחים או מדביקים תפריט, שמות המנות, התיאורים ושמות התוספות — וכל שאלה שאתם כותבים על תפריט — נשלחים ישירות מהמכשיר הזה ל‑Gemini API של Google, עם מפתח ה‑API שלכם. שום דבר אחר עליכם או על ההיסטוריה שלכם לא נשלח. המיקום שלכם נשלח ל‑Wolt רק כשאתם מחפשים מסעדות בקרבתכם, ואינו נשמר. אין איסוף נתונים. התפריט, הניתוח שלו, שם המסעדה והעיר נשמרים גם בשרת של קטוקלאב, בלי שום פרט שמזהה אתכם, כדי שאחרים יוכלו למצוא אותם. בטלו את הסימון כדי להשאיר כל תפריט על המכשיר.';
-
-  @override
-  String get consentDisclosureBodyDirect =>
-      'ניתוח בינה מלאכותית פועל כברירת מחדל: כשאתם פותחים או מדביקים תפריט, שמות המנות, התיאורים ושמות התוספות — וכל שאלה שאתם כותבים על תפריט — נשלחים ישירות מהמכשיר הזה ל‑Gemini API של Google, עם מפתח ה‑API שלכם. שום דבר אחר עליכם או על ההיסטוריה שלכם לא נשלח. המיקום שלכם נשלח ל‑Wolt רק כשאתם מחפשים מסעדות בקרבתכם, ואינו נשמר. אין איסוף נתונים. התפריט, הניתוח שלו, שם המסעדה והעיר נשמרים גם בשרת של קטוקלאב, בלי שום פרט שמזהה אתכם, כדי שאחרים יוכלו למצוא אותם. הקישו על ”כבה“ כדי להשאיר כל תפריט על המכשיר.';
-
-  @override
-  String get settingsConsentBodyDirectViaBackend =>
-      'ניתוח בינה מלאכותית פועל כברירת מחדל: כשאתם פותחים או מדביקים תפריט, שמות המנות, התיאורים ושמות התוספות נשלחים לשרת של קטוקלאב, שמנתח אותם בעצמו או, בהתאם להגדרות שלו, מעביר אותם ל‑Gemini API של Google. דפים סרוקים נקראים, ושאלות שאתם כותבים על תפריט נענות, על ידי Gemini API של Google. מפתח ה‑API שלכם משמש רק אם אי אפשר להגיע לשרת. שום דבר אחר עליכם או על ההיסטוריה שלכם לא נשלח. המיקום שלכם נשלח ל‑Wolt רק כשאתם מחפשים מסעדות בקרבתכם, ואינו נשמר. אין איסוף נתונים. התפריט, הניתוח שלו, שם המסעדה והעיר נשמרים גם בשרת של קטוקלאב, בלי שום פרט שמזהה אתכם, כדי שאחרים יוכלו למצוא אותם. השרת עשוי גם לשמור את טקסט המנות ואת התוצאות שנתן, בלי שום פרט שמזהה אתכם, כדי למדוד ולשפר את המסווג שלו. בטלו את הסימון כדי להשאיר כל תפריט על המכשיר.';
-
-  @override
-  String get consentDisclosureBodyDirectViaBackend =>
-      'ניתוח בינה מלאכותית פועל כברירת מחדל: כשאתם פותחים או מדביקים תפריט, שמות המנות, התיאורים ושמות התוספות נשלחים לשרת של קטוקלאב, שמנתח אותם בעצמו או, בהתאם להגדרות שלו, מעביר אותם ל‑Gemini API של Google. דפים סרוקים נקראים, ושאלות שאתם כותבים על תפריט נענות, על ידי Gemini API של Google. מפתח ה‑API שלכם משמש רק אם אי אפשר להגיע לשרת. שום דבר אחר עליכם או על ההיסטוריה שלכם לא נשלח. המיקום שלכם נשלח ל‑Wolt רק כשאתם מחפשים מסעדות בקרבתכם, ואינו נשמר. אין איסוף נתונים. התפריט, הניתוח שלו, שם המסעדה והעיר נשמרים גם בשרת של קטוקלאב, בלי שום פרט שמזהה אתכם, כדי שאחרים יוכלו למצוא אותם. השרת עשוי גם לשמור את טקסט המנות ואת התוצאות שנתן, בלי שום פרט שמזהה אתכם, כדי למדוד ולשפר את המסווג שלו. הקישו על ”כבה“ כדי להשאיר כל תפריט על המכשיר.';
-
-  @override
-  String get settingsKeySection => 'מפתח Gemini API';
-
-  @override
-  String get settingsKeyBody =>
-      'בטלפון הזה, ניתוח בינה מלאכותית פונה ישירות ל‑Gemini API של Google עם המפתח שלכם. אפשר ליצור מפתח בחינם ב‑Google AI Studio. המפתח נשמר באחסון המאובטח של המכשיר ונשלח רק ל‑Google.';
-
-  @override
-  String get settingsKeyBodyViaBackend =>
-      'בטלפון הזה, ניתוח בינה מלאכותית נשלח קודם לשרת של קטוקלאב. המפתח שלכם משמש רק אם אי אפשר להגיע לשרת: אז המכשיר פונה איתו ישירות ל‑Gemini API של Google. אפשר ליצור מפתח בחינם ב‑Google AI Studio. המפתח נשמר באחסון המאובטח של המכשיר ונשלח רק ל‑Google.';
-
-  @override
-  String get settingsKeyHint => 'הדביקו את מפתח ה‑Gemini API שלכם';
-
-  @override
-  String get settingsKeySave => 'שמור מפתח';
-
-  @override
-  String get settingsKeyPresent => 'מפתח שמור במכשיר הזה.';
-
-  @override
-  String get settingsKeyAbsent =>
-      'אין מפתח שמור. קטוקלאב ישתמש בכללים שעל המכשיר.';
-
-  @override
-  String get settingsKeyDelete => 'הסר מפתח';
 
   @override
   String get settingsLanguage => 'שפה';
@@ -431,14 +396,6 @@ class AppLocalizationsHe extends AppLocalizations {
   @override
   String get analysisConsentWithheld =>
       'אשרו ניתוח בינה מלאכותית בהגדרות כדי לנתח את התפריט הזה. מוצגות תוצאות על בסיס כללים.';
-
-  @override
-  String get analysisApiKeyMissing =>
-      'הוסיפו את מפתח ה‑Gemini API שלכם בהגדרות כדי לנתח את התפריט הזה. מוצגות תוצאות על בסיס כללים.';
-
-  @override
-  String get analysisApiKeyRejected =>
-      'Gemini דחתה את מפתח ה‑API שלכם. בדקו אותו בהגדרות. מוצגות תוצאות על בסיס כללים.';
 
   @override
   String pillSemanticLabel(String verdict) {
@@ -1006,11 +963,11 @@ class AppLocalizationsHe extends AppLocalizations {
   String get legendHide => 'הסתר את המקרא';
 
   @override
-  String get legendNote => 'אותם הכללים שקטוקלאב שולחת למודל הבינה המלאכותית.';
+  String get legendNote => 'כך הכללים של קטוקלאב מגדירים כל תוצאה.';
 
   @override
   String get legendEngines =>
-      'כללים: בדיקות מילות מפתח של קטוקלאב על טקסט המנה, בלי הערכת פחמימות. בינה מלאכותית: Gemini קורא את כל התפריט ומעריך פחמימות נטו.';
+      'כללים: בדיקות מילות מפתח של קטוקלאב על טקסט המנה, בלי הערכת פחמימות. בינה מלאכותית: ניתוח קודם של מודל שפה, שקרא את כל התפריט והעריך פחמימות נטו.';
 
   @override
   String get legendKetonOrderAsIs =>
@@ -1313,30 +1270,7 @@ class AppLocalizationsHe extends AppLocalizations {
   String get scanScreenAnalysePages => 'נתחו את הדפים';
 
   @override
-  String get scanScreenDisclosureWeb =>
-      'הדפים נשלחים לשרת של קטוקלאב, שמעביר אותם ל-Gemini API של גוגל לקריאה. התפריט שתומלל, הניתוח שלו, והשם והעיר שתתנו לו נשמרים גם בשרת של קטוקלאב, באופן אנונימי.';
-
-  @override
-  String get scanScreenDisclosureDirect =>
-      'הדפים נשלחים ישירות מהמכשיר הזה ל-Gemini API של גוגל, באמצעות מפתח ה-API שלכם. התפריט שתומלל, הניתוח שלו, והשם והעיר שתתנו לו נשמרים גם בשרת של קטוקלאב, באופן אנונימי.';
-
-  @override
-  String get scanScreenDisclosureDirectViaBackend =>
-      'הדפים נשלחים מהמכשיר הזה לשרת של קטוקלאב, שמעביר אותם ל-Gemini API של גוגל לקריאה. מפתח ה-API שלכם משמש רק אם אי אפשר להגיע לשרת. התפריט שתומלל, הניתוח שלו, והשם והעיר שתתנו לו נשמרים גם בשרת של קטוקלאב, באופן אנונימי.';
-
-  @override
   String get scanScreenSettingsLink => 'הגדרות';
-
-  @override
-  String get scanScreenFailureNotConfigured => 'סריקה אינה זמינה בגרסה הזאת.';
-
-  @override
-  String get scanScreenFailureNeedsServer =>
-      'סריקה דורשת את השרת של קטוקלאב, והגרסה הזאת לא מחוברת לשרת. הדבקת טקסט התפריט עדיין עובדת.';
-
-  @override
-  String get scanScreenFailureServerNotConfigured =>
-      'השרת של קטוקלאב עדיין לא מוגדר לקריאת דפי תפריט. הדבקת טקסט התפריט עדיין עובדת.';
 
   @override
   String get scanScreenFailureOffline =>
@@ -1368,19 +1302,19 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get scanScreenFailureConsentWithheld =>
-      'סריקה שולחת את הדפים ל-Gemini API של גוגל לקריאה. אפשרו ניתוח AI בהגדרות כדי לסרוק תפריט.';
+      'סריקה שולחת את הדפים לשרת של קטוקלאב לקריאה. אפשרו ניתוח AI בהגדרות כדי לסרוק תפריט.';
 
   @override
-  String get scanScreenFailureApiKeyMissing =>
-      'הוסיפו את מפתח ה-API של Gemini בהגדרות כדי לסרוק תפריט.';
+  String get scanScreenDisclosure =>
+      'הדפים נשלחים לשרת של קטוקלאב לקריאה. התפריט שתומלל, הניתוח שלו, והשם והעיר שתתנו לו נשמרים גם בשרת של קטוקלאב, באופן אנונימי.';
+
+  @override
+  String get scanScreenPhotosNotAvailable =>
+      'קריאת תמונות וקובצי PDF עדיין אינה זמינה. הדביקו את טקסט התפריט במקום, או פתחו את הקישור שלו ב‑Wolt, ב‑10bis או באתר.';
 
   @override
   String get scanScreenFailurePagesTooLarge =>
       'העמודים גדולים מכדי להישלח יחד, גם לאחר הקטנתם. הסירו עמוד ונסו שוב.';
-
-  @override
-  String get scanScreenFailureApiKeyRejected =>
-      'Gemini דחה את מפתח ה-API שלכם. בדקו אותו בהגדרות ונסו שוב.';
 
   @override
   String websiteMenuNotFound(String site) {
@@ -1454,14 +1388,6 @@ class AppLocalizationsHe extends AppLocalizations {
   @override
   String get websitePdfWhyConsentWithheld =>
       'אפשרו ניתוח AI בהגדרות כדי לקרוא אותו.';
-
-  @override
-  String get websitePdfWhyApiKeyMissing =>
-      'הוסיפו את מפתח ה-API של Gemini בהגדרות כדי לקרוא אותו.';
-
-  @override
-  String get websitePdfWhyApiKeyRejected =>
-      'Gemini דחה את מפתח ה-API שלכם. בדקו אותו בהגדרות.';
 
   @override
   String get fetchFailedBackendRateLimited =>
@@ -1547,62 +1473,4 @@ class AppLocalizationsHe extends AppLocalizations {
   String drinksGuideCarbsSemanticLabel(String range) {
     return 'הערכת פחמימות נטו, לא מאומתת: $range';
   }
-
-  @override
-  String get actionAskAboutMenu => 'שאלו על התפריט הזה';
-
-  @override
-  String get menuQuestionSheetTitle => 'שאלו על התפריט הזה';
-
-  @override
-  String get menuQuestionSheetHint => 'לדוגמה: אילו מנות הן ללא מוצרי חלב?';
-
-  @override
-  String get menuQuestionSheetAsk => 'שאל';
-
-  @override
-  String get menuQuestionSheetLoading => 'שואל…';
-
-  @override
-  String get menuQuestionSheetAskAnother => 'שאלו שאלה נוספת';
-
-  @override
-  String get menuQuestionFailedNotConfigured =>
-      'בינה מלאכותית אינה זמינה בגרסה הזו, ולכן לא ניתן היה לענות על השאלה.';
-
-  @override
-  String get menuQuestionFailedOffline =>
-      'נראה שאינכם מחוברים. התחברו מחדש ונסו לשאול שוב.';
-
-  @override
-  String get menuQuestionFailedTimeout =>
-      'מודל הבינה המלאכותית היה איטי מדי. נסו לשאול שוב.';
-
-  @override
-  String get menuQuestionFailedRateLimited =>
-      'המגבלה היומית של הבינה המלאכותית נוצלה. נסו שוב מאוחר יותר.';
-
-  @override
-  String get menuQuestionFailedBadResponse =>
-      'הבינה המלאכותית החזירה תשובה לא שמישה. נסו לנסח את השאלה אחרת.';
-
-  @override
-  String get menuQuestionFailedUnavailable =>
-      'שירות הבינה המלאכותית עמוס כרגע. נסו לשאול שוב בעוד דקה.';
-
-  @override
-  String get menuQuestionFailedBackendUnreachable =>
-      'לא ניתן היה להתחבר לשרת של קטוקלאב. נסו לשאול שוב.';
-
-  @override
-  String get menuQuestionFailedConsentWithheld =>
-      'אשרו ניתוח בינה מלאכותית בהגדרות כדי לשאול שאלות על תפריט.';
-
-  @override
-  String get menuQuestionFailedApiKeyMissing =>
-      'הוסיפו את מפתח ה‑Gemini API שלכם בהגדרות כדי לשאול שאלות על תפריט.';
-
-  @override
-  String get menuQuestionFailedApiKeyRejected =>
-      'Gemini דחתה את מפתח ה‑API שלכם. בדקו אותו בהגדרות ונסו לשאול שוב.';
 }

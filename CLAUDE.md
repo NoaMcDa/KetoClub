@@ -157,6 +157,25 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 > vocabulary by 154 triggers (#525), which changes rule-engine verdicts for
 > everyone.
 >
+> **D32 (#557; Part A backend `claude/keton-557a`, Part B app
+> `claude/keton-557b`) removes Gemini completely.** The owner, 2026-12-02:
+> "remove the dependency on Gemini completely" — a deletion, not a switch. No
+> code path in the app or the backend calls Gemini and nobody holds a Gemini
+> key. The backend has no `/v1/chat`; `CLASSIFIER_ENGINE=off` answers every
+> text menu with the rule engine stamped `notConfigured`; `/v1/scan` answers
+> 503 `notConfigured` until a token-free reader lands (#505, #506/#507). In the
+> app, `services/llm/`, `LlmMenuClassifier`, `VisionMenuClassifier`, the
+> `Fallback*Classifier`s, the "Ask about this menu" feature, `ApiKeyStore`,
+> `flutter_secure_storage` and Settings' key section are deleted. Every
+> platform classifies a text menu through `BackendMenuClassifier`
+> (`/v1/classify`: Keton or the server's rules) with the device's rule engine
+> as the fallback, or with the rule engine alone when the build has no backend
+> URL. The Scan tab's photos and PDFs say "not available yet"; paste, QR and
+> website links keep working. A cached analysis stamped `LlmEngine` still
+> opens. The prompt builder and parser stay, with their goldens, as a
+> follow-up. Earlier paragraphs of this banner that describe Gemini are
+> history.
+>
 > **Read `architecture.md` first — it is authoritative.** This file and `README.md`
 > predate the code in places; where any of them disagrees with `architecture.md`,
 > architecture.md wins. **`HANDOFF.md` is the fastest way in**: what exists, what is
@@ -169,38 +188,42 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 Single Flutter codebase for web, iOS, and Android, plus a small optional FastAPI
 backend (`backend/`, D11) that is an accelerator, never a dependency — with no
 `KETOCLUB_BACKEND_URL` define, the app behaves exactly as it would with none:
-- **Classification Engine**: **a hosted language model is the primary classifier, with
-  an on-device rule engine as the fallback** (`architecture.md` D2). The model is
-  Google Gemini. **With a backend URL every platform asks KetoClub's backend
-  first** (`/v1/classify`, or the analysis that arrives with the menu from
-  `/v1/venue-menus`), which holds the Gemini key server-side, so no client holds
-  one (D12, D25). **Without one, on iOS and Android the app calls Gemini directly**
-  with the user's own API key, pasted into Settings (D17) — and with one, that
-  key is only the fallback when the backend cannot answer. A web build with no
-  backend has no model. When there is no key (phone) or no backend (web), no
-  consent, or no network, the rule engine answers and the UI labels the result
-  "rules". Both sit behind one `MenuClassifier` interface
+- **Classification Engine**: **KetoClub's backend is the primary classifier, with
+  an on-device rule engine as the fallback** (`architecture.md` D2 as amended by
+  D32). **No Gemini, anywhere, since D32.** With a backend URL every platform asks
+  the backend (`/v1/classify`, or the analysis that arrives with the menu from
+  `/v1/venue-menus` and `/v1/website-menu`), which answers with Keton or its own
+  rules. With no backend URL, `BackendMenuClassifier` answers `notConfigured`
+  without I/O and the rule engine answers. When there is no backend, no consent,
+  or no network, or the backend fails, the rule engine answers and the UI labels
+  the result "rules". Both sit behind one `MenuClassifier` interface
+  (`RoutingMenuClassifier(BackendMenuClassifier, HeuristicMenuClassifier,
+  Connectivity)`, built by `menuClassifierFor` in `di.dart`)
   and a router picks per call. A `Connectivity` pre-check (`architecture.md` D10,
   reinstated in the Phase 1 close-out pass, extended to the backend call by D11)
   asks the device whether it looks online before ever spending a model request;
   it is a hint, never a verdict, so a failed call still reports `offline` exactly
   as it did before this check existed. D11's "the call is the probe" applies to
   the backend itself too: nothing pre-checks whether the server is up, so an
-  unreachable backend surfaces as `backendUnreachable` from the failing call. On
-  a phone there is no server in between: a failed call to Google is `offline`.
-  **Since D31 a backend may answer text menus with Keton instead of Gemini**
+  unreachable backend surfaces as `backendUnreachable` from the failing call.
+  **Since D31 a backend may answer text menus with Keton**
   (`CLASSIFIER_ENGINE=keton`, off by default): its own order is then the
-  analysis cache, Keton, the rule engine, with no Gemini call and no Gemini
-  fallback. The device does not know or choose: it reads a `ModelEngine`
-  result like any backend analysis. Keton runs on the server only; scans and
-  menu questions still go to Gemini.
+  analysis cache, Keton, the rule engine. With `off` it answers the rule
+  engine stamped `notConfigured` (D32). The device does not know or choose: it
+  reads a `ModelEngine` result like any backend analysis. Keton runs on the
+  server only. Scans go to `/v1/scan` alone, which answers 503
+  `notConfigured` until a token-free reader lands (#506/#507); with no backend
+  the Scan tab's photos and PDFs say "not available yet". There are no menu
+  questions any more.
 - **API Integration**: With no backend URL, direct calls to restaurant platform
   APIs from the client on iOS/Android (D17); the web build routes Wolt and 10bis
   through the backend's raw proxy routes when configured (D11), because neither
   platform's API sends CORS headers. **Since D25 a build with the URL asks the
   backend's complete-result routes first on every platform, phones included** —
   a menu and its analysis in one request, a scan, a website menu, venue search —
-  and uses the direct calls (phone) or raw proxy routes (web) as the fallback. A
+  and uses the direct calls (phone) or raw proxy routes (web) as the fallback
+  (a menu's; an analysis falls back to the rule engine, a scan to nothing, D32).
+  No build calls Google or `/v1/chat` (D32). A
   menu fetch uses the backend only with the AI-analysis consent. The shared menu
   store's upload, `POST /v1/menus` (D24), is skipped when the analysis came with
   the fetch. **Wolt and 10bis are implemented**; Tabit and Ontopo are not built.
@@ -209,20 +232,23 @@ backend (`backend/`, D11) that is an accelerator, never a dependency — with no
 - **Local Storage**: Hive caches the normalised menu and its analysis for 24 hours;
   `shared_preferences` holds non-secret settings and, since D12, an anonymous
   install id (`InstallIdStore`) sent to the backend only for rate limiting (since
-  D25 by every platform built with a backend URL). On iOS and Android, `flutter_secure_storage` (reinstated by D17)
-  holds the user's Gemini key through `ApiKeyStore`; web has no key store.
+  D25 by every platform built with a backend URL). No platform has a key store
+  since D32: `ApiKeyStore` and `flutter_secure_storage` are deleted.
   Since D23 a third Hive box, `menu_history`, holds `VisitHistoryStore`: one
   entry per menu opened on this device, kept until removed or cleared in
   Settings, which is what the Recent tab lists. A cached Keton analysis is
   reused like an LLM one (`AnalysisEngine.countsAsAnalysis`, D31); the device
-  stores nothing new for Keton.
+  stores nothing new for Keton. A cached analysis stamped `LlmEngine` from
+  before D32 still opens, chip and carb estimates included, and ages out with
+  the 24-hour cache unless pinned.
 - **No client-side database**: menu analysis happens on the user's device; the
   device keeps the cache and a list of the menus opened on it (D23), which
   never leaves it. The backend, when configured, keeps a short-lived
-  Wolt-proxy cache, a shared completion cache keyed by request hash (D12,
+  Wolt-proxy cache, until D32 a shared completion cache for `/v1/chat` (D12,
   issue #103), since D25 an analysis cache (one LLM or, since D31, Keton
   analysis per menu digest, model, schema version and options, 7 days; a
-  Keton row's model is `keton-<bundle version>`) and, since D24, the shared menu store (`stored_menus`: menu,
+  Keton row's model is `keton-<bundle version>+<copy fingerprint>` and its
+  key holds no options, #551, #552) and, since D24, the shared menu store (`stored_menus`: menu,
   analysis without `options`, venue name and city, keyed by venue) — never a
   per-user record. Since D31 a Keton server may also keep a prediction log
   in MongoDB (`MONGODB_URI`, off when unset): per dish, the Keton dish
@@ -318,8 +344,9 @@ lib/
 │                              # one scan, in memory only), place (KnownPlace, a city the
 │                              # user can look around, D26; StreetPlace, a street a street
 │                              # search found, D28) — plain immutable Dart. analysis holds
-│                              # ModelEngine (Keton's stamp) and the three engine predicates
-│                              # (countsAsAnalysis, answersQuestions, estimatesNetCarbs; D31)
+│                              # ModelEngine (Keton's stamp), LlmEngine (a legacy stamp only,
+│                              # D32) and the engine predicates (countsAsAnalysis,
+│                              # estimatesNetCarbs; D31; answersQuestions deleted, D32)
 ├── utils/                     # constants (the keto vocabulary, and Keton's copy, which
 │                              # only the server reads, D31), text_normaliser,
 │                              # classification_rules, price_format, keto_score,
@@ -334,12 +361,10 @@ lib/
 │   │                          # device_page_picker (camera, gallery and PDF over
 │   │                          # image_picker and file_picker, #82) and qr_scanner
 │   │                          # (interface + a null scanner, #182)
-│   ├── storage/               # install_id_store, menu_cache, settings_store, notes_store,
-│   │                          # api_key_store (the user's Gemini key, phones only, D17),
-│   │                          # visit_history_store (the menus opened on this device, D23)
-│   ├── llm/                   # llm_chat_client, backend_chat_client (web, D12),
-│   │                          # gemini_chat_client (phones, direct to Google, D17),
-│   │                          # fallback_chat_client (backend first, own key second, D25)
+│   ├── storage/               # install_id_store (and installIdHeader, the header venue
+│   │                          # and place search send, D32), menu_cache, settings_store,
+│   │                          # notes_store, visit_history_store (the menus opened on this
+│   │                          # device, D23); api_key_store deleted (D32)
 │   ├── community/             # menu_store_client (MenuStoreClient + BackendMenuStoreClient,
 │   │                          # the shared menu store's upload; names /v1/menus, D24)
 │   ├── location/              # location_service, geolocator_location_service (issue #37)
@@ -362,12 +387,15 @@ lib/
 │   │                          # backend/ (BackendMenuAdapter: menu + analysis in one request,
 │   │                          # /v1/venue-menus and /v1/website-menu, D25) and
 │   │                          # fallback_menu_adapter (backend first, direct adapter second, D25)
-│   └── classifier/            # menu_classifier, heuristic, llm, router, prompt, parser, and
-│                              # the scan path's siblings: scanned_menu_classifier (interface),
-│                              # vision_menu_classifier, scanned_classifier_router (D15),
-│                              # backend_menu_classifier (/v1/classify),
-│                              # backend_scanned_menu_classifier (/v1/scan) and
-│                              # fallback_classifiers (the two Fallback* chains, D25)
+│   └── classifier/            # menu_classifier, heuristic, router, backend_menu_classifier
+│                              # (/v1/classify), the scan path's siblings:
+│                              # scanned_menu_classifier (interface +
+│                              # UnavailableScannedMenuClassifier), scanned_classifier_router
+│                              # (D15), backend_scanned_menu_classifier (/v1/scan); and the
+│                              # prompt and parser, kept only for the goldens and
+│                              # schemaVersion (D32). services/llm/, llm_menu_classifier,
+│                              # vision_menu_classifier, fallback_classifiers and the
+│                              # menu-question files were deleted by D32
 ├── theme/                     # app_tokens, verdict_colors, app_typography, app_theme
 ├── state/                     # app_dependencies, locale_controller + one ChangeNotifier per
 │                              # screen, including venue_search_controller and saved_controller,
@@ -386,11 +414,11 @@ lib/
 │                              # location_picker_sheet (the device, a city, #443, D26, or a
 │                              # street found on an explicit tap, #449, D28)
 └── screens/                   # venue_search (the Discovery screen, D13), menu,
-                               # waiter_card_sheet, settings (a Gemini key section on
-                               # phones only, D17), saved (the Recent tab: the visit
+                               # waiter_card_sheet, settings (no key section since
+                               # D32), saved (the Recent tab: the visit
                                # history joined to the cache, #48, #313, D23) and
-                               # scan (real now: photograph pages, pick images, pick
-                               # a PDF, or paste; #82, #83)
+                               # scan (paste, QR, and photographs, images or a PDF,
+                               # which say "not available yet" until #506/#507; D32)
 
 test/                          # mirrors lib/, plus architecture/, fakes/, fixtures/, l10n/,
                                # golden/ (golden_drift_test.dart: committed goldens == fresh export, D25)
@@ -401,8 +429,9 @@ tool/                          # check.sh (the gate), coverage_gate.sh, gen_cove
                                 # corpus the Python port replays, D25)
 
 backend/                       # optional local FastAPI service (D11, D12, D25, D31) — see backend/README.md
-├── app/                       # main.py, config.py, routers/ (health, proxy, chat, discovery, website,
-│   │                          # menus, plus the D25 venue_menus, classify, text_menu, scan,
+├── app/                       # main.py, config.py, routers/ (health, proxy, discovery, website,
+│   │                          # menus — chat, /v1/chat, is gone since D32 — plus the D25
+│   │                          # venue_menus, classify, text_menu, scan,
 │   │                          # website_menu, venues; D31 admin: GET /v1/admin/metrics), services/
 │   │                          # (plus classify, scan, analysis_cache, ...; D31: keton_classify,
 │   │                          # prediction_log (MongoDB), metrics)
@@ -414,7 +443,7 @@ backend/                       # optional local FastAPI service (D11, D12, D25, 
 │   │                          # decision, templates, keto_choice, word_bank (+ word_bank.json), compose
 │   ├── platforms/             # Wolt/10bis menu and Wolt venue mappers (ports, D25)
 │   └── website/               # website locator, JSON-LD and HTML reader (port, D25)
-├── tools/                     # vision_smoke.py: the person-run image smoke check (#88); D31:
+├── tools/                     # (vision_smoke.py, #88's Gemini check, goes with D32's Part A); D31:
 │                              # model_eval, prediction_stats, word_bank_seed, word_bank_mine,
 │                              # keto_choice_measure, build_dish_text_fixture
 ├── tests/                     # respx-mocked; no real network call; fixtures/golden/ (14 documents);
@@ -446,7 +475,7 @@ For live Wolt menus (and AI analysis) on the web build, run the backend first
 (`backend/README.md` has the full setup and a manual end-to-end check):
 
 ```bash
-cd backend && cp .env.example .env   # set GEMINI_API_KEY
+cd backend && cp .env.example .env   # settings: backend/README.md (no model key since D32)
 uv sync
 uv run uvicorn app.main:app --reload --port 8000
 ```
@@ -457,7 +486,9 @@ flutter run -d chrome --dart-define=KETOCLUB_BACKEND_URL=http://localhost:8000
 
 With no backend running and no define set, the app still works exactly as the
 fully client-only version did (D11): iOS/Android fetch Wolt directly, and every
-platform falls back to the on-device rule engine for classification.
+platform falls back to the on-device rule engine for classification. Since D32
+no build needs or accepts a Gemini key, and the backend's analysis is Keton or
+its rules (`backend/README.md`).
 
 **Flutter 3.47.4 / Dart 3.13.3**, pinned in `.github/workflows/ci.yml` and
 `pubspec.yaml`; bump both in one commit. `tool/check.sh` runs exactly what the
@@ -495,7 +526,9 @@ The long form is in `HANDOFF.md`; these are the ones that bite while writing cod
   do not add a field to `Dish` or a column to the Hive cache for it, and
   reduce an analysis to counts only through `VerdictCounts.of`.
 - **Two reply schemas: the text path's has exactly seven dish properties; the
-  vision path's `visionResponseSchema` adds `page`.** A field that lives on
+  vision path's `visionResponseSchema` adds `page`.** Since D32 this is true
+  only of the kept prompt and parser, which no model call uses but the goldens
+  and `MenuResponseParser.schemaVersion` still do. A field that lives on
   `Menu`/`Dish` never needs a `schemaVersion` bump — bumping it re-analyses
   every cached scan through the text classifier and loses the pages (D22).
 - **A scan's ref is its content fingerprint (D23); never key one on the
@@ -509,8 +542,9 @@ The long form is in `HANDOFF.md`; these are the ones that bite while writing cod
   line carries it.
 - **Any change to the Dart vocabulary, normaliser, rules, prompt or parser
   needs `flutter test --dart-define=UPDATE_GOLDEN=true test/golden` and a
-  Python replay (`backend/check.sh`) — the system prompt is the chat-cache
-  key (D25).** `golden_drift_test.dart` fails CI if the committed goldens
+  Python replay (`backend/check.sh`) (D25).** The prompt and parser are kept
+  for exactly this parity until one change deletes both sides (D32).
+  `golden_drift_test.dart` fails CI if the committed goldens
   differ from a fresh export; after regenerating, copy the new
   `vocabulary.json` to `backend/app/keto/vocabulary.json` (a test pins them
   byte-equal). The analysis cache's key has no prompt text in it, so a change
@@ -528,9 +562,11 @@ The long form is in `HANDOFF.md`; these are the ones that bite while writing cod
   half away from zero, and `Uri.toString()` escapes for website links. Dart is
   the source of truth; the list is in the `backend/app/keto` docstrings.
 - **A fallback chain falls through only when the backend could not answer
-  (D25).** Menus: `backendUnreachable` and `offline`; classifiers, scans and
-  chat: `notConfigured`, `backendUnreachable`, `timeout`, `rateLimited`; venue
-  search: `backendUnreachable`, `timeout`, `rateLimited`. A server-stamped
+  (D25).** Menus: `backendUnreachable` and `offline`; venue search:
+  `backendUnreachable`, `timeout`, `rateLimited`. Since D32 there is no
+  classifier, scan or chat chain: a text menu's `/v1/classify` failure (any
+  reason but `noDishesFound`) goes to the router's rule engine, stamped with
+  that reason, and a scan has no fallback at all. A server-stamped
   `rules(reason)` is an answer and is not retried on the device. Put a new
   failure reason on one side deliberately: the switches have no `default`.
 - **Quick score reads `estimateMenuRepository`, never `menuRepository`
@@ -555,13 +591,16 @@ The long form is in `HANDOFF.md`; these are the ones that bite while writing cod
   process and one browser tab. `FLOW_TEST_CONVENTIONS.md`, "CI/CD Integration".
 - **Serialise test runs when several agents share a worktree:**
   `flock /tmp/ketoclub.lock -c 'flutter test …'`.
-- **With Keton on, nothing may call Gemini (D31).** `CLASSIFIER_ENGINE=keton`
-  means the analysis cache, Keton, the rule engine, and no other step: no
-  Gemini call, no Gemini fallback, no read of `GEMINI_API_KEY`, even when the
-  bundle is missing or the source is not listed (those get the rules stamped
-  `notConfigured`). `engine_plan` in `backend/app/services/classify.py` is the
-  one place that decides; do not add a second. Scans and `/v1/chat` are the
-  only Gemini paths left, and neither runs a text menu.
+- **Nothing may call Gemini, or even name it in `lib/` (D32).**
+  `test/architecture/import_rules_test.dart` fails on `/v1/chat`,
+  `googleapis.com`, `generativelanguage`, `x-goog-api-key`,
+  `flutter_secure_storage` or case-insensitive `gemini` anywhere under `lib/`,
+  ARB and generated l10n included — so new copy, comments and identifiers may
+  not say "Gemini" either. On the server, `CLASSIFIER_ENGINE=keton` means the
+  analysis cache, Keton, the rule engine; `off` means the rule engine stamped
+  `notConfigured`; a missing bundle or unlisted source gets the rules stamped
+  `notConfigured`. `engine_plan` in `backend/app/services/classify.py` is the
+  one place that decides; do not add a second.
 - **The Keton bundle is never committed, and its version is in the cache key
   (D31).** `model.onnx` (563 MB, fp32), `tokenizer.json` and
   `model_card.json` live outside git, in a folder named by
@@ -602,8 +641,8 @@ The long form is in `HANDOFF.md`; these are the ones that bite while writing cod
   `prediction_record` in `backend/app/services/prediction_log.py`, and the
   privacy text in `architecture.md` §11.
 - **Ask the engine, do not test its type (#518).** Use
-  `AnalysisEngine.countsAsAnalysis`, `answersQuestions` and
-  `estimatesNetCarbs` (Python: `counts_as_analysis`);
+  `AnalysisEngine.countsAsAnalysis` and `estimatesNetCarbs`
+  (`answersQuestions` was deleted by D32; Python: `counts_as_analysis`);
   `test/architecture/engine_predicate_test.dart` fails on `is LlmEngine`
   outside `models/analysis.dart`. A Keton result is stamped `ModelEngine`, and
   an app older than #514 cannot read it.
@@ -614,30 +653,35 @@ The section this replaces described a heuristic-first design that predates the c
 `architecture.md` §6 and §9 are the real reference; this is the short version.
 
 1. **Two classifiers behind one interface.** `MenuClassifier.classify(menu)` is one
-   call per menu, never one per dish — the backend's per-install rate limit is
-   5/minute, 40/day on web (D6, D12), and a phone spends its user's own quota.
-   `RoutingMenuClassifier` chooses: consent withheld means the heuristic stamped
-   `consentWithheld`; offline means the heuristic stamped `offline`; otherwise the
-   LLM path via `GeminiChatClient` on a phone or `BackendChatClient` on web (D17),
-   falling back to the heuristic on `offline`, `timeout`, `rateLimited`,
-   `badResponse`, `unavailable` (Google busy, #485), `backendUnreachable`,
-   `notConfigured`, `apiKeyMissing` and `apiKeyRejected` with that reason carried through so the UI can say why.
-   `apiKeyMissing` (no key saved; nothing sent) and `apiKeyRejected` (Google
-   refused it) exist only on phones, arise only from the device engine (with a
-   backend, only when it could not answer) and point the user to Settings; a web
-   server-side key problem still reads as `notConfigured`. A **sibling interface,
-   `ScannedMenuClassifier`**, serves the Scan tab's photographs and PDFs (D15):
-   `VisionMenuClassifier` sends all pages plus one prompt in a single request and
-   `RoutingScannedMenuClassifier` applies consent and connectivity, but there is
-   **no rules fallback** — the rule engine needs text a photo does not have — and
+   call per menu, never one per dish — the backend spends a per-install bucket
+   on every analysis (D6, D25). Since D32 the two are `BackendMenuClassifier`
+   and `HeuristicMenuClassifier`, on every platform
+   (`menuClassifierFor` in `di.dart`). `RoutingMenuClassifier` chooses: consent
+   withheld means the heuristic stamped `consentWithheld`; offline means the
+   heuristic stamped `offline`; otherwise `POST /v1/classify` (Keton or the
+   server's rules), falling back to the heuristic on any failure but
+   `noDishesFound` — `offline`, `timeout`, `rateLimited`, `badResponse`,
+   `unavailable`, `backendUnreachable`, `notConfigured` — with that reason
+   carried through so the UI can say why. With no backend URL the backend
+   classifier answers `notConfigured` without I/O. `apiKeyMissing` and
+   `apiKeyRejected` are deleted (D32); a cached rules stamp naming either reads
+   back as `notConfigured`. A **sibling interface, `ScannedMenuClassifier`**,
+   serves the Scan tab's photographs and PDFs (D15): with a backend,
+   `RoutingScannedMenuClassifier` applies consent and connectivity in front of
+   `BackendScannedMenuClassifier` (`/v1/scan`, 503 `notConfigured` until
+   #506/#507); with none, `UnavailableScannedMenuClassifier` answers
+   `notConfigured` and sends nothing (`scannedClassifierFor`). There is **no
+   rules fallback** — the rule engine needs text a photo does not have — and
    the page bytes live only in memory (`ScannedPagesRegistry`), never in the Hive
    cache. Pasted text needs no sibling: it becomes an ordinary `Menu` through
-   `TextMenuSource` (D18). **A third engine, Keton, exists on the server only
-   (D31)**: the device has two classifiers and the same router, and a Keton
+   `TextMenuSource` (D18). **Keton exists on the server only (D31)**: a Keton
    result arrives from the backend as a `ModelEngine`-stamped analysis that the
    device does not retry. On the server, `CLASSIFIER_ENGINE` picks the order:
-   `off`, cache, Gemini, rules; `keton`, cache, Keton, rules.
-2. **The model's reply is untrusted input.** `MenuResponseParser` is static, pure and
+   `off`, the rule engine stamped `notConfigured` (D32); `keton`, cache, Keton,
+   rules.
+2. **The model's reply is untrusted input.** (Since D32 the parser runs only in the
+   goldens and on the server's port; no device model call exists.)
+   `MenuResponseParser` is static, pure and
    never throws, and implements §9.4's eight rules: a dish the menu does not contain
    is an invention and is never given a verdict; a yellow whose instruction is
    missing or blank is demoted rather than promoted; dishes the model skipped are
@@ -661,55 +705,50 @@ The section this replaces described a heuristic-first design that predates the c
    copy in either language.
 7. **`di.dart` is the only file that constructs a concrete service**, and nothing it
    calls performs plugin I/O — see the traps above.
-8. **The key belongs to whoever calls Gemini (D12, D17, D25).** On web the key lives
-   only in the backend's `GEMINI_API_KEY` environment variable, and
-   `BackendChatClient` sends an install id, never a key, and never an
-   `Authorization` header. On iOS and Android the user's own key lives in the
-   Keychain/Keystore via `ApiKeyStore`; `GeminiChatClient` reads it per call and
-   sends it only as `x-goog-api-key` to Google — never in a URL, a log, a
-   failure value, the cache or the widget tree, and Settings shows only whether
-   one is saved. The architecture test pins `googleapis.com` to
-   `gemini_chat_client.dart` alone and asserts `openrouter` and `sk-or-` appear
-   nowhere under `lib/`. Since D25 the clients of the complete-result routes
-   (`BackendMenuAdapter`, `BackendMenuClassifier`, `BackendScannedMenuClassifier`,
-   `BackendVenueSearchService`) send the install id and never a key or an
-   `Authorization` header, and each route name is pinned to its one client file;
-   on a phone the user's key is read only by the fallback engine. A Keton
-   server (D31) needs no Gemini key for text menus at all; it still needs one
-   for scans and `/v1/chat`. Its own secrets are `MONGODB_URI` (the prediction
-   log) and `ADMIN_TOKEN` (the operator route), both server-side and never
-   logged.
+8. **No model key exists anywhere (D32).** No client and no server holds a Gemini
+   key; `ApiKeyStore`, `GeminiChatClient`, `BackendChatClient` and Settings' key
+   section are deleted. The architecture test asserts `/v1/chat`,
+   `googleapis.com`, `generativelanguage`, `x-goog-api-key`,
+   `flutter_secure_storage`, case-insensitive `gemini`, `openrouter` and
+   `sk-or-` appear nowhere under `lib/`. The clients of the complete-result
+   routes (`BackendMenuAdapter`, `BackendMenuClassifier`,
+   `BackendScannedMenuClassifier`, `BackendVenueSearchService`) send the
+   install id as `X-KetoClub-Install-Id` and never a key or an
+   `Authorization` header, and
+   each route name is pinned to its one client file (D25). The server's own
+   secrets are `MONGODB_URI` (the prediction log) and `ADMIN_TOKEN` (the
+   operator route), both server-side and never logged.
 9. **The backend is a second implementation of the menu logic (D25).** The
    Python port under `backend/app/{keto,platforms,website}` is proven equal to
    Dart by the golden corpus, never trusted on its own: Dart is the source of
-   truth, and a change to either side without the goldens fails a test. The
-   server analyses with the same prompt and parser, stamps `rules(reason)` when
-   Gemini fails, caches only LLM results (`analysis_cache`, 7 days) and spends a
-   separate 10/minute, 60/day bucket only on a real Gemini call. `/v1/scan` has
-   no rules fallback; `/v1/text-menu` has no client caller yet. **Since D31 a
+   truth, and a change to either side without the goldens fails a test. Until
+   D32 the server analysed with the same prompt and parser and Gemini; since
+   D32 it calls no model but Keton, and `off` is the rule engine. `/v1/scan` has
+   no rules fallback (503 `notConfigured` until #506/#507); `/v1/text-menu` has
+   no client caller yet. **Since D31 a
    Keton server** answers text menus from `backend/app/model/` instead: the
    decision trees are ported from `ml/tags/derive.py` and `decide.py`, the
    dish text is byte-identical to training (`dish_text.py`, pinned by
    `tests/fixtures/model/dish_text_rows.json`), and Keton and LLM analyses are
    both cached (`counts_as_analysis`), under different model names. Keton
-   spends its own bucket (`KETON_RATE_LIMIT_*`, 10/minute, 60/day,
-   provisional), never the analysis bucket.
+   spends its own bucket (`KETON_RATE_LIMIT_*`, 3/minute, 180/day,
+   measured in #552; the analysis bucket is gone with Gemini, D32).
 
 ## Planning & Research Documents
 
 **Core Documentation:**
 - `architecture.md`: The authoritative architecture (a client app with an optional
-  local backend, D11; a hosted Gemini classifier reached only through that backend
-  with an on-device heuristic fallback, D2/D12; adapters, storage, failure
+  local backend, D11; the backend's classifier, Keton or its rules, with an
+  on-device heuristic fallback and no Gemini, D2/D31/D32; adapters, storage, failure
   handling, decisions log). Read this before the README where they disagree
 - `README.md`: Full project narrative, API endpoints, database schema, keto classification rules, Phase roadmap
 - Engineering standards (SOLID, acyclic imports, clean code, tests, CI) are `architecture.md` §18. Run `tool/check.sh` before pushing; it runs exactly what CI runs.
 
 - `backend_plan.md`: The Python (FastAPI) backend's design — why (CORS on web),
   the API contract, the client seams, and issues #94–#109 in priority order.
-  `backend/` now serves `GET /v1/health`, the Wolt menu proxy (#95) and
-  `POST /v1/chat` against Google Gemini (#100) and, since D25, the seven
-  complete-result routes (§3.3); the Flutter app talks to it when
+  `backend/` now serves `GET /v1/health`, the Wolt menu proxy (#95) and,
+  since D25, the seven complete-result routes (§3.3); `POST /v1/chat` (#100)
+  was removed with Gemini by D32. The Flutter app talks to it when
   `KETOCLUB_BACKEND_URL` is configured (#96, #102; every platform since D25) and
   behaves exactly as client-only otherwise. `architecture.md` D11, D12 and D25 (§14) are the authoritative
   record of what shipped; `backend_plan.md` is design history and its status
@@ -720,8 +759,9 @@ The section this replaces described a heuristic-first design that predates the c
 
 **Research & Analysis:**
 - `m16_menu_scanner_research.md`: Computer vision and OCR strategy for physical menu scanning
-  (Phase 4). Its on-device OCR conclusion was **not** adopted: D15 has Gemini read the
-  pages itself, so read it for the menu-photo failure modes, not the architecture
+  (Phase 4). Its on-device OCR conclusion was **not** adopted: D15 had Gemini read the
+  pages itself, and D32 removed that; the token-free reader is being chosen in #505.
+  Read it for the menu-photo failure modes
 - `m15_meal_entry_research.md`: User flow design for meal logging and macro tracking
 - `m15_openrouter_models_fix.md` / `m16_structured_output_fix.md`: LLM model evaluation and structured output schemas (if integrating AI for edge cases)
 - `menu_api_research`: Platform API comparison and reverse-engineering notes
@@ -743,17 +783,19 @@ When reading research docs (m15/m16), note that prefixes indicate iteration/mile
   GitHub milestone names — they differ from earlier drafts of this document.
 - **Phase 3**: the backend (`backend_plan.md`) → **Foundations and hosted
   classification landed** (D11, D12: the Wolt CORS proxy and Gemini-backed
-  chat), and **D25 (#318–#335) extended it to complete results for every
-  platform** (see the banner). Community database, user reviews, restaurant
+  chat, the latter removed by D32), and **D25 (#318–#335) extended it to
+  complete results for every platform** (see the banner); D31 added Keton.
+  Community database, user reviews, restaurant
   submissions and hosting beyond `localhost` → **Planned**
 - **Phase 4**: Menu Scanning (one GitHub milestone, "Phase 4: Menu Scanning") →
   **Core built.** Paste-a-menu (#83, D18), image parts on `/v1/chat` and both chat
   clients (#170, D15), the `ScannedMenuClassifier` seam with `VisionMenuClassifier`
   and `RoutingScannedMenuClassifier` (#89), and the Scan tab's photo, image and PDF
   pickers alongside paste (#82), flow tests for the scan paths (#84), and website
-  menus (#181, D19), and table QR codes (#182). Still open in the milestone: #88
-  (the person-run Gemini vision smoke test, `backend/tools/vision_smoke.py`).
-  On-device OCR was dropped (D15; #81 closed as not planned). Configurable dietary
+  menus (#181, D19), and table QR codes (#182). **D32 removed the Gemini reader**:
+  photographs and PDFs wait for a token-free reader (#505, #506/#507), and #88's
+  Gemini vision smoke test is moot. On-device OCR was dropped (D15; #81 closed as
+  not planned). Configurable dietary
   rules are not Phase 4 work: they shipped earlier under Phase 2 (#56, #143).
 
 - **Phase 8**: UI Polish & Desktop Web (one GitHub milestone, issues #221–#264,
@@ -773,10 +815,13 @@ up next.
   adapter registered for each (`di.dart`). The `PlatformMenuAdapter`
   interface and its shared contract suite already exist, so a new platform is
   a new adapter plus a registration in `di.dart`.
-- Menu scanning's sources are all built: paste, photographs, gallery images, a
-  PDF, a restaurant's own website (#181, `architecture.md` D19) and a table's
-  QR code (#182). There is no on-device OCR by design (D15), and a Tabit QR
-  code answers "not supported yet" until the Tabit adapter exists (#176).
+- **A reader for photographs and PDFs (D32).** Paste, a restaurant's own
+  website (#181, `architecture.md` D19) and a table's QR code (#182) work; the
+  Scan tab's photographs, gallery images and PDFs, and a website whose menu
+  is only a PDF, say "not available yet" until a token-free reader is chosen
+  (#505) and built (#506/#507). The pickers and the `/v1/scan` client stay. A
+  Tabit QR code answers "not supported yet" until the Tabit adapter exists
+  (#176).
   Also not built: community features — venue ratings, reviews, submissions
   (Phase 3, `backend_plan.md` §5's milestone C). The shared menu store they
   would build on exists (D24), but nothing in the app reads it back yet.
@@ -784,12 +829,17 @@ up next.
   backend is designed to be run locally by whoever has the repository checked
   out; nothing yet says where it runs for anyone else. Since D25 that also
   means a phone gets backend-served results only if someone runs a backend it
-  can address; otherwise it falls back to the pre-D25 device path.
+  can address; otherwise it falls back to the device path, which since D32 is
+  the rule engine alone.
 - A client for `POST /v1/text-menu`: the route exists (D25) but the Scan tab
   still pastes on the device.
-- The pinned Gemini model has answered the real prompt only through the
-  backend, from a laptop (the #165 smoke test); the phones' direct client has
-  never been run with a real key. See "What is NOT verified yet" below.
+- **Menu questions.** The "Ask about this menu" feature was deleted by D32,
+  not hidden; it would need an engine that costs nothing to run.
+- **Deleting the kept prompt and parser (D32 follow-up).**
+  `menu_analysis_prompt.dart`, `menu_response_parser.dart`, their goldens
+  (`prompt.json`, `parser.json`) and the Python ports go together in one
+  later change; `MenuResponseParser.schemaVersion` must find a new home
+  first.
 - **Keton's delivery (D31).** Not built: publishing and pinning the bundle
   (#520, in progress; where it is published is undecided, and the loader
   checks no checksum), latency and memory numbers (#532, in progress), the
@@ -810,31 +860,15 @@ the coverage denominator.
 
 Built, but not confirmed end to end, and not to be reported as done:
 
-- **Gemini smoke test run 2026-09-28** (`architecture.md` §17.1, #165). The
-  network is reachable from this environment after all. Findings changed the
-  default model: `gemini-2.5-flash` is 404 for new users (Google recommends
-  `gemini-3.8-flash`), so `GEMINI_MODEL` moved to `gemini-3.5-flash`
-  (`gemini-3.8-flash` and `gemini-flash-latest` return 503 for structured
-  output; `gemini-flash-lite-latest` rejects `thinkingConfig`). Measured on
-  a laptop through the local backend: 33.5 s cold for a 20-dish English
-  menu, 8.8 s for a 10-dish Hebrew menu (Hebrew `why`/`modification` came
-  back in Hebrew), 4 ms for a repeat via the shared completion cache. What
-  is still unverified: phone latency (#65 numbers) and a real 60-dish or
-  bigger menu (Gemini returned 503 UNAVAILABLE for the 56-dish attempt).
-  Redacted responses under `test/fixtures/llm/smoke_*.json`.
-- **The phones' direct Gemini client (D17) has never completed a real
-  request.** Google's real invalid-key reply (a 400 naming
-  `API_KEY_INVALID`) was recorded and pinned in
-  `gemini_chat_client_test.dart`, but no valid key has been used with
-  `GeminiChatClient`: the smoke test above went through the backend only.
-  Whether Google accepts `toGeminiSchema`'s output for the real prompt's
-  schema, and the direct path's latency on a phone, are unobserved.
-- **No real Gemini request carrying images has been sent** (#88). The vision
-  path (D15, `VisionMenuClassifier`) is proven against fakes and recorded-shape
-  fixtures only: whether `gemini-3.5-flash` accepts `image/*` and
-  `application/pdf` parts with the real prompt and schema, how long a multi-page
-  scan takes, and how accurate the transcription is on a real printed or Hebrew
-  menu are all unobserved. `backend/tools/vision_smoke.py` is the person-run check.
+- **The Gemini items are moot (D32).** The 2026-09-28 smoke test (#165), the
+  phones' never-run direct client (D17) and the never-sent image request
+  (#88) described code that D32 deleted; nothing calls Gemini any more.
+- **D32's app change is evidenced by tests and `flutter-tester` flows only.**
+  No phone or browser has run the no-Gemini build against a live backend:
+  the Keton-served menu, the Scan tab's "not available yet" state and
+  Settings with no key section are pinned by flows over a faked backend. A
+  cached `LlmEngine` analysis opening after the upgrade is evidenced by
+  tests, not by a device that had one.
 - **QR scanning is evidenced by a fake scanner only; no device has run the
   camera.** `MobileQrScanner` (over `mobile_scanner`, in
   `lib/widgets/mobile_qr_scanner.dart`) is tested with a stand-in camera view,
@@ -866,7 +900,7 @@ Built, but not confirmed end to end, and not to be reported as done:
   (`test/fixtures/website/`) and mocked HTTP only; no browser has run the web
   path and no phone the direct one. How often real Israeli sites carry
   JSON-LD menus, link a menu page or PDF, or render only with JavaScript is
-  unmeasured, and a website PDF has never been sent to Gemini.
+  unmeasured. A website PDF is not read at all since D32.
 - **No physical iOS or Android device has ever run this app.** Screen-brightness
   raising for the Waiter Card in particular is evidenced only by a mocked method
   channel and a fake, and the location-permission prompt (approximate/precise on
@@ -898,7 +932,7 @@ Built, but not confirmed end to end, and not to be reported as done:
   unobserved.
 - **No backend-served result has run end to end (D25).** No menu, classification,
   scan or website read has gone through the D25 routes against a live backend
-  with live Wolt and Gemini: the routes are proven against respx-mocked
+  with live Wolt (and, before D32, Gemini): the routes are proven against respx-mocked
   upstreams and the Dart clients against fakes, the Python port against the
   golden corpus. In particular, whether Wolt answers a server's IP as it answers
   a phone's is unobserved, and a non-2xx from Wolt is 502 `platformChanged`,
@@ -968,9 +1002,9 @@ Built, but not confirmed end to end, and not to be reported as done:
    nearby search, platform setup) are now done too, modulo the fixture
    recordings and phone run in "What is NOT verified yet" above. What's next
    is Phase 3's remaining milestone (community database, reviews, submissions;
-   `backend_plan.md` §5 milestone C, issues #105–#108) and Phase 4's open
-   scan issue (#88; §16's Phase 4 steps). §14 has the decisions
-   log D1–D31, §17 the open questions with the default the code follows.
+   `backend_plan.md` §5 milestone C, issues #105–#108) and the token-free
+   reader for photographs and PDFs (#505, #506/#507; D32). §14 has the decisions
+   log D1–D32, §17 the open questions with the default the code follows.
 3. The convention documents: `PR_CONVENTIONS.md`, `ISSUE_CONVENTIONS.md`,
    `MILESTONE_CONVENTIONS.md`, `UNIT_TEST_CONVENTIONS.md`, `FLOW_TEST_CONVENTIONS.md`.
    **Caveat:** the test-convention documents contain illustrative examples referencing

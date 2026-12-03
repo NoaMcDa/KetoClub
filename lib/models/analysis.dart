@@ -32,15 +32,29 @@ List<String>? _tryStringList(Object? json) {
   return List<String>.unmodifiable(strings);
 }
 
+/// The names of the two reasons removed with a phone's own model key
+/// (architecture.md D32). A rules result cached before then may still
+/// carry one; it reads as [MenuAnalysisFailureReason.notConfigured], so
+/// the entry — a pasted menu's only copy among them — still opens.
+const Set<String> _retiredKeyReasons = <String>{
+  'apiKeyMissing',
+  'apiKeyRejected',
+};
+
 /// The reason whose `name` equals [wire], or null when none does.
 ///
 /// Matches by string, never by ordinal, so reordering
 /// [MenuAnalysisFailureReason] cannot silently re-map cached data. Lives
 /// here, not in `failures.dart`, because that file declares no members
-/// beyond the enum values themselves.
+/// beyond the enum values themselves. A retired name
+/// ([_retiredKeyReasons]) reads as
+/// [MenuAnalysisFailureReason.notConfigured].
 MenuAnalysisFailureReason? _tryParseFailureReason(String wire) {
   for (final reason in MenuAnalysisFailureReason.values) {
     if (reason.name == wire) return reason;
+  }
+  if (_retiredKeyReasons.contains(wire)) {
+    return MenuAnalysisFailureReason.notConfigured;
   }
   return null;
 }
@@ -455,29 +469,20 @@ sealed class AnalysisEngine {
 
   /// Whether a result from this engine counts as an analysis (issue #518):
   /// reused from the cache, uploaded to the shared menu store and stored by
-  /// the server. True for a language-model or a Keton result. A rules
-  /// result never counts (D24, D25): re-running the heuristic is free, and
-  /// whatever kept the model away may have passed.
+  /// the server. True for a Keton result, and for a language-model result
+  /// cached before D32 (it still opens). A rules result never counts (D24,
+  /// D25): re-running the heuristic is free, and whatever kept the model
+  /// away may have passed.
   bool get countsAsAnalysis => switch (this) {
     LlmEngine() => true,
     RulesEngine() => false,
     ModelEngine() => true,
   };
 
-  /// Whether the "ask about this menu" action is offered for a result
-  /// from this engine (issue #518). Questions are answered by the
-  /// language model, so only its own results are offered one; a Keton
-  /// result is not.
-  bool get answersQuestions => switch (this) {
-    LlmEngine() => true,
-    RulesEngine() => false,
-    ModelEngine() => false,
-  };
-
   /// Whether a result from this engine carries
   /// [AnalysedDish.netCarbsEstimate], so a carb budget can filter it
-  /// (issue #518). Only the language model estimates net carbs; Keton
-  /// gives no estimate.
+  /// (issue #518). Only a language-model result cached before D32
+  /// estimates net carbs; Keton gives no estimate.
   bool get estimatesNetCarbs => switch (this) {
     LlmEngine() => true,
     RulesEngine() => false,
@@ -485,8 +490,13 @@ sealed class AnalysisEngine {
   };
 }
 
-/// Tags a result as produced by the primary engine: an LLM call through
-/// KetoClub's server.
+/// Tags a result as produced by a language model, before D32 removed the
+/// model from KetoClub (architecture.md D32).
+///
+/// No engine produces it any more; it stays so an analysis cached under
+/// it still reads and opens, with the model's own name on its chip and
+/// its net-carb estimates. `MenuResponseParser`, kept for the golden
+/// corpus, still stamps it.
 @immutable
 final class LlmEngine extends AnalysisEngine {
   /// Creates a tag naming the [model] that produced the result, as the
@@ -822,9 +832,9 @@ final class MenuAnalysed extends MenuAnalysis {
   /// A copy of this result recording [options] as the options it was
   /// produced under (issue #57).
   ///
-  /// Used by `LlmMenuClassifier`, whose parser builds the result without
-  /// knowing the options, so a later open can tell whether the user has
-  /// since changed what a verdict means.
+  /// For a result built without knowing the options — the response
+  /// parser's — so a later open can tell whether the user has since
+  /// changed what a verdict means.
   MenuAnalysed copyWithOptions(AnalysisOptionsSnapshot options) => MenuAnalysed(
     dishes: dishes,
     unclassified: unclassified,

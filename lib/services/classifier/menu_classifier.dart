@@ -24,7 +24,8 @@ bool _listEquals<T>(List<T> a, List<T> b) {
 /// result (the model that answered, the reason rules were used), and at
 /// the moment an engine starts neither is known yet.
 enum ClassifyingEngine {
-  /// The hosted language model, reached through KetoClub's server.
+  /// A remote engine that reads like the AI to the user: today the
+  /// server's reader of scanned pages (D32).
   llm,
 
   /// The on-device rule engine.
@@ -123,13 +124,14 @@ final class ClassificationOptions {
   /// the rules…", issue #65).
   ///
   /// **Each engine announces itself; the router announces nothing.**
-  /// `LlmMenuClassifier` calls this with [ClassifyingEngine.llm] and
-  /// `HeuristicMenuClassifier` with [ClassifyingEngine.rules], each as
-  /// the first statement of its own `classify`. The router's choice —
-  /// consent, the connectivity pre-check, the fallback after a failed
-  /// LLM call — therefore shows up here as the order the engines start
-  /// in, with none of its rules restated anywhere else. A fallback
-  /// reads as `llm` followed by `rules`.
+  /// `HeuristicMenuClassifier` calls this with [ClassifyingEngine.rules]
+  /// as the first statement of its own `classify`, and
+  /// `BackendScannedMenuClassifier` with [ClassifyingEngine.llm] as it
+  /// sends a scan. `BackendMenuClassifier` announces nothing, since only
+  /// the reply's stamp says which engine answered (issue #528). The
+  /// router's choice — consent, the connectivity pre-check, the fallback
+  /// after a failed request — therefore shows up here as the order the
+  /// engines start in, with none of its rules restated anywhere else.
   ///
   /// An observer, not an option: it cannot change what the engines
   /// return, so it takes no part in [operator ==], [hashCode] or
@@ -180,9 +182,9 @@ final class ClassificationOptions {
 /// Classifies a menu's dishes by keto-compatibility (architecture.md
 /// §6.2).
 ///
-/// One implementation per engine (LLM, on-device heuristic), plus a
-/// router that picks between them per call. Nothing in this interface
-/// throws across its boundary.
+/// One implementation per engine (KetoClub's backend, on-device
+/// heuristic), plus a router that picks between them per call. Nothing in
+/// this interface throws across its boundary.
 abstract interface class MenuClassifier {
   /// Classifies every dish in [menu], steered by [options].
   ///

@@ -16,7 +16,6 @@ import 'package:ketoclub/state/settings_controller.dart';
 import 'package:ketoclub/state/theme_mode_controller.dart';
 import 'package:provider/provider.dart';
 
-import '../fakes/fake_api_key_store.dart';
 import '../fakes/fake_app_info.dart';
 import '../fakes/fake_clock.dart';
 import '../fakes/fake_external_link_opener.dart';
@@ -71,19 +70,13 @@ final class _GatedSettingsStore implements SettingsStore {
 
 /// Builds the [SettingsController] the widget under test is pumped over,
 /// from fresh fakes unless the caller seeds one.
-///
-/// [apiKeyStore] stands in for a phone build (architecture.md D17): with
-/// one the screen shows the Gemini key section; without one — the web
-/// build, and every other test here — it does not.
 SettingsController _controllerFor({
   FakeSettingsStore? settingsStore,
   FakeMenuRepository? repository,
-  FakeApiKeyStore? apiKeyStore,
   FakeVisitHistoryStore? history,
 }) => SettingsController(
   settingsStore ?? FakeSettingsStore(),
   repository ?? FakeMenuRepository(),
-  apiKeyStore,
   history ?? FakeVisitHistoryStore(FakeClock(DateTime.utc(2026, 11, 12))),
 );
 
@@ -160,7 +153,7 @@ void main() {
       // Assert
       expect(find.text(_en.settingsAiPrivacy), findsOneWidget);
       expect(find.text(_en.settingsConsentTitle), findsOneWidget);
-      expect(find.text(_en.settingsConsentBody), findsNothing);
+      expect(find.text(_en.settingsConsentBodyOnDevice), findsNothing);
       expect(find.text(_en.settingsConsentAccept), findsOneWidget);
       expect(find.byType(CheckboxListTile), findsOneWidget);
     });
@@ -175,8 +168,8 @@ void main() {
       // Act
       await _expandConsentDisclosure(tester);
 
-      // Assert
-      expect(find.text(_en.settingsConsentBody), findsOneWidget);
+      // Assert: no backend in this build, so the on-device text (D32).
+      expect(find.text(_en.settingsConsentBodyOnDevice), findsOneWidget);
       expect(find.text(_en.settingsConsentAccept), findsOneWidget);
     });
 
@@ -991,243 +984,45 @@ void main() {
     });
   });
 
-  group('SettingsScreen Gemini API key (architecture.md D17)', () {
-    testWidgets('web: no key section, and the via-server disclosure', (
-      tester,
-    ) async {
-      // Arrange
-      final controller = _controllerFor();
+  group('SettingsScreen without a model key (D32)', () {
+    for (final backend in [false, true]) {
+      testWidgets('a build ${backend ? 'with' : 'with no'} backend has no '
+          'key section and names no model provider', (tester) async {
+        // Act
+        await _pump(tester, _controllerFor(), backendConfigured: backend);
+        await tester.pumpAndSettle();
+        await _expandConsentDisclosure(tester);
 
-      // Act
-      await _pump(tester, controller);
-      await tester.pumpAndSettle();
-
-      // Assert
-      expect(find.text(_en.settingsKeySection), findsNothing);
-      expect(find.byKey(apiKeyFieldKey), findsNothing);
-      await _expandConsentDisclosure(tester);
-      expect(find.text(_en.settingsConsentBody), findsOneWidget);
-      expect(find.text(_en.settingsConsentBodyDirect), findsNothing);
-    });
-
-    testWidgets('phone: the key section and the direct-to-Google '
-        'disclosure', (tester) async {
-      // Arrange
-      final controller = _controllerFor(apiKeyStore: FakeApiKeyStore());
-
-      // Act
-      await _pump(tester, controller);
-      await tester.pumpAndSettle();
-
-      // Assert
-      expect(find.text(_en.settingsKeySection), findsOneWidget);
-      expect(find.text(_en.settingsKeyBody), findsOneWidget);
-      expect(find.text(_en.settingsKeyAbsent), findsOneWidget);
-      expect(find.byKey(apiKeySaveKey), findsOneWidget);
-      expect(find.byKey(apiKeyDeleteKey), findsNothing);
-      await _expandConsentDisclosure(tester);
-      expect(find.text(_en.settingsConsentBodyDirect), findsOneWidget);
-      expect(find.text(_en.settingsConsentBody), findsNothing);
-    });
-
-    testWidgets('phone with a backend: the disclosure says the server comes '
-        'first and the own key is only the fallback (issue #330)', (
-      tester,
-    ) async {
-      // Arrange
-      final controller = _controllerFor(apiKeyStore: FakeApiKeyStore());
-
-      // Act
-      await _pump(tester, controller, backendConfigured: true);
-      await tester.pumpAndSettle();
-
-      // Assert
-      await _expandConsentDisclosure(tester);
-      expect(
-        find.text(_en.settingsConsentBodyDirectViaBackend),
-        findsOneWidget,
-      );
-      expect(find.text(_en.settingsConsentBodyDirect), findsNothing);
-      expect(find.text(_en.settingsConsentBody), findsNothing);
-      // The key section's note says the same (issue #331).
-      expect(find.text(_en.settingsKeyBodyViaBackend), findsOneWidget);
-      expect(find.text(_en.settingsKeyBody), findsNothing);
-      expect(
-        _en.settingsConsentBodyDirectViaBackend,
-        contains("KetoClub's server"),
-      );
-      expect(
-        _en.settingsConsentBodyDirectViaBackend,
-        contains('only if the server cannot be reached'),
-      );
-    });
-
-    testWidgets('phone without a backend keeps the direct copy, and web '
-        'keeps the server copy even when a backend is configured', (
-      tester,
-    ) async {
-      // Act: a phone, no backend.
-      await _pump(tester, _controllerFor(apiKeyStore: FakeApiKeyStore()));
-      await tester.pumpAndSettle();
-      await _expandConsentDisclosure(tester);
-
-      // Assert
-      expect(find.text(_en.settingsConsentBodyDirect), findsOneWidget);
-      expect(find.text(_en.settingsConsentBodyDirectViaBackend), findsNothing);
-
-      // Act: web (no key store) with the backend configured.
-      await _pump(tester, _controllerFor(), backendConfigured: true);
-      await tester.pumpAndSettle();
-      await _expandConsentDisclosure(tester);
-
-      // Assert
-      expect(find.text(_en.settingsConsentBody), findsOneWidget);
-      expect(find.text(_en.settingsConsentBodyDirectViaBackend), findsNothing);
-    });
-
-    testWidgets('phone: the key section sits in AI & privacy, after the '
-        'consent checkbox and before Recent menus (issue #255)', (
-      tester,
-    ) async {
-      // Arrange
-      final controller = _controllerFor(apiKeyStore: FakeApiKeyStore());
-
-      // Act
-      await _pump(tester, controller);
-      await tester.pumpAndSettle();
-
-      // Assert
-      final consent = _top(tester, find.text(_en.settingsConsentAccept));
-      final key = _top(tester, find.text(_en.settingsKeySection));
-      final cache = _top(tester, find.text(_en.settingsCacheSection));
-      expect(_top(tester, find.text(_en.settingsAiPrivacy)), lessThan(consent));
-      expect(key, greaterThan(consent));
-      expect(key, lessThan(cache));
-    });
-
-    testWidgets('the key field is obscured and never prefilled', (
-      tester,
-    ) async {
-      // Arrange
-      const secret = 'AIza-already-saved';
-      final controller = _controllerFor(
-        apiKeyStore: FakeApiKeyStore(seed: secret),
-      );
-
-      // Act
-      await _pump(tester, controller);
-      await tester.pumpAndSettle();
-
-      // Assert
-      final field = tester.widget<TextField>(find.byKey(apiKeyFieldKey));
-      expect(field.obscureText, isTrue);
-      expect(field.controller!.text, isEmpty);
-      expect(find.text(secret), findsNothing);
-      expect(find.text(_en.settingsKeyPresent), findsOneWidget);
-    });
-
-    testWidgets('saving stores the trimmed key, clears the field and '
-        'offers Remove', (tester) async {
-      // Arrange
-      final keys = FakeApiKeyStore();
-      final controller = _controllerFor(apiKeyStore: keys);
-      await _pump(tester, controller);
-      await tester.pumpAndSettle();
-
-      // Act
-      await tester.ensureVisible(find.byKey(apiKeyFieldKey));
-      await tester.enterText(find.byKey(apiKeyFieldKey), '  AIza-typed  ');
-      // Below the fold on the default 800×600 surface once the content
-      // column is capped (issue #221).
-      await tester.ensureVisible(find.byKey(apiKeySaveKey));
-      await tester.tap(find.byKey(apiKeySaveKey));
-      await tester.pumpAndSettle();
-
-      // Assert
-      expect(await keys.read(), 'AIza-typed');
-      final field = tester.widget<TextField>(find.byKey(apiKeyFieldKey));
-      expect(field.controller!.text, isEmpty);
-      expect(find.text(_en.settingsKeyPresent), findsOneWidget);
-      expect(find.byKey(apiKeyDeleteKey), findsOneWidget);
-    });
-
-    testWidgets('saving a blank field stores nothing', (tester) async {
-      // Arrange
-      final keys = FakeApiKeyStore();
-      final controller = _controllerFor(apiKeyStore: keys);
-      await _pump(tester, controller);
-      await tester.pumpAndSettle();
-
-      // Act
-      await tester.ensureVisible(find.byKey(apiKeyFieldKey));
-      await tester.enterText(find.byKey(apiKeyFieldKey), '   ');
-      await tester.ensureVisible(find.byKey(apiKeySaveKey));
-      await tester.tap(find.byKey(apiKeySaveKey));
-      await tester.pumpAndSettle();
-
-      // Assert
-      expect(keys.writeCallCount, 0);
-      expect(find.text(_en.settingsKeyAbsent), findsOneWidget);
-    });
-
-    testWidgets('Remove deletes the saved key', (tester) async {
-      // Arrange
-      final keys = FakeApiKeyStore(seed: 'AIza-saved');
-      final controller = _controllerFor(apiKeyStore: keys);
-      await _pump(tester, controller);
-      await tester.pumpAndSettle();
-
-      // Act
-      await tester.ensureVisible(find.byKey(apiKeyDeleteKey));
-      await tester.tap(find.byKey(apiKeyDeleteKey));
-      await tester.pumpAndSettle();
-
-      // Assert
-      expect(await keys.read(), isNull);
-      expect(find.text(_en.settingsKeyAbsent), findsOneWidget);
-      expect(find.byKey(apiKeyDeleteKey), findsNothing);
-    });
-
-    testWidgets('renders the key section in Hebrew', (tester) async {
-      // Arrange
-      final controller = _controllerFor(apiKeyStore: FakeApiKeyStore());
-
-      // Act
-      await _pump(tester, controller, locale: const Locale('he'));
-      await tester.pumpAndSettle();
-
-      // Assert
-      expect(find.text(_he.settingsAiPrivacy), findsOneWidget);
-      expect(find.text(_he.settingsKeySection), findsOneWidget);
-      await _expandConsentDisclosure(tester);
-      expect(find.text(_he.settingsConsentBodyDirect), findsOneWidget);
-    });
+        // Assert
+        for (final needle in ['API key', 'Gemini', 'Google']) {
+          expect(
+            find.textContaining(needle, findRichText: true),
+            findsNothing,
+            reason: needle,
+          );
+        }
+      });
+    }
   });
 
-  group('Consent copy per build (issue #530)', () {
-    // Each build variant, in each language, shows its one consent body and
-    // neither of the others.
+  group('Consent copy per build (issue #530, D32)', () {
+    // Each build, in each language, shows its one consent body and not the
+    // other.
     for (final locale in const <Locale>[Locale('en'), Locale('he')]) {
       final l10n = locale.languageCode == 'he' ? _he : _en;
       final bodies = <String, String>{
-        'web': l10n.settingsConsentBody,
-        'phone': l10n.settingsConsentBodyDirect,
-        'phone with a backend': l10n.settingsConsentBodyDirectViaBackend,
+        'a build with a backend': l10n.settingsConsentBody,
+        'a build with no backend': l10n.settingsConsentBodyOnDevice,
       };
       for (final variant in bodies.keys) {
         testWidgets('$variant shows its own consent body in '
             '${locale.languageCode}', (tester) async {
-          // Arrange
-          final controller = variant == 'web'
-              ? _controllerFor()
-              : _controllerFor(apiKeyStore: FakeApiKeyStore());
-
           // Act
           await _pump(
             tester,
-            controller,
+            _controllerFor(),
             locale: locale,
-            backendConfigured: variant != 'phone',
+            backendConfigured: variant == 'a build with a backend',
           );
           await tester.pumpAndSettle();
           await _expandConsentDisclosure(tester);
@@ -1243,28 +1038,19 @@ void main() {
       }
     }
 
-    test('the backend strings name the server, do not send all dish text '
-        'to Google, and say nothing stored identifies the user', () {
+    test("the backend strings say KetoClub's server analyses dish text "
+        'itself, name no model provider, and say nothing stored identifies '
+        'the user', () {
       // Arrange: every string a build with a backend can show, in both
       // languages: Settings' and the first-launch banner's.
-      final en = <String>[
-        _en.settingsConsentBody,
-        _en.settingsConsentBodyDirectViaBackend,
-        _en.consentDisclosureBody,
-        _en.consentDisclosureBodyDirectViaBackend,
-      ];
-      final he = <String>[
-        _he.settingsConsentBody,
-        _he.settingsConsentBodyDirectViaBackend,
-        _he.consentDisclosureBody,
-        _he.consentDisclosureBodyDirectViaBackend,
-      ];
+      final en = <String>[_en.settingsConsentBody, _en.consentDisclosureBody];
+      final he = <String>[_he.settingsConsentBody, _he.consentDisclosureBody];
 
       // Assert
       for (final body in en) {
         expect(body, contains("sent to KetoClub's server"));
-        expect(body, contains('analyses them itself or'));
-        expect(body, isNot(contains('which forwards them to Google')));
+        expect(body, contains('which analyses them itself.'));
+        expect(body, isNot(contains('Google')));
         expect(body, contains('The server may also keep dish text'));
         expect(body, contains('with nothing that identifies you'));
         // Understandable without knowing the classifier's name.
@@ -1272,10 +1058,27 @@ void main() {
       }
       for (final body in he) {
         expect(body, contains('נשלחים לשרת של קטוקלאב'));
-        expect(body, contains('שמנתח אותם בעצמו או'));
-        expect(body, isNot(contains('שמעביר אותם לניתוח')));
+        expect(body, contains('שמנתח אותם בעצמו.'));
+        expect(body, isNot(contains('Google')));
         expect(body, contains('השרת עשוי גם לשמור את טקסט המנות'));
         expect(body, contains('בלי שום פרט שמזהה אתכם'));
+      }
+    });
+
+    test('the no-backend strings say no dish text leaves the device', () {
+      for (final body in <String>[
+        _en.settingsConsentBodyOnDevice,
+        _en.consentDisclosureBodyOnDevice,
+      ]) {
+        expect(body, contains('no dish text leaves it'));
+        expect(body, isNot(contains('Google')));
+      }
+      for (final body in <String>[
+        _he.settingsConsentBodyOnDevice,
+        _he.consentDisclosureBodyOnDevice,
+      ]) {
+        expect(body, contains('ושום טקסט של מנה לא יוצא ממנו'));
+        expect(body, isNot(contains('Google')));
       }
     });
   });
@@ -1343,12 +1146,29 @@ void main() {
       expect(find.byType(LicensePage), findsOneWidget);
     });
 
-    testWidgets('privacy row reveals the web consent text', (tester) async {
+    testWidgets('privacy row reveals the on-device consent text with no '
+        'backend', (tester) async {
       // Arrange
       await _pump(tester, _controllerFor());
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.byKey(aboutPrivacyKey));
-      expect(find.text(_en.settingsConsentBody), findsNothing);
+      expect(find.text(_en.settingsConsentBodyOnDevice), findsNothing);
+
+      // Act
+      await tester.tap(find.byKey(aboutPrivacyKey));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.text(_en.settingsConsentBodyOnDevice), findsOneWidget);
+    });
+
+    testWidgets('privacy row reveals the server text with a backend', (
+      tester,
+    ) async {
+      // Arrange
+      await _pump(tester, _controllerFor(), backendConfigured: true);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(aboutPrivacyKey));
 
       // Act
       await tester.tap(find.byKey(aboutPrivacyKey));
@@ -1356,23 +1176,6 @@ void main() {
 
       // Assert
       expect(find.text(_en.settingsConsentBody), findsOneWidget);
-    });
-
-    testWidgets('privacy row reveals the direct text on a phone', (
-      tester,
-    ) async {
-      // Arrange
-      final controller = _controllerFor(apiKeyStore: FakeApiKeyStore());
-      await _pump(tester, controller);
-      await tester.pumpAndSettle();
-      await tester.ensureVisible(find.byKey(aboutPrivacyKey));
-
-      // Act
-      await tester.tap(find.byKey(aboutPrivacyKey));
-      await tester.pumpAndSettle();
-
-      // Assert
-      expect(find.text(_en.settingsConsentBodyDirect), findsOneWidget);
     });
 
     testWidgets('report row opens the issue tracker', (tester) async {

@@ -104,7 +104,6 @@ void main() {
         _useTallSurface(tester);
         final network = FlowBackendNetwork(
           menu: _unusedWoltMenu,
-          engine: FlowBackendNetwork.ketonEngine,
           analysedDishes: _ketonDishes(),
         );
         final fakes = FakeAppDependencies();
@@ -124,7 +123,7 @@ void main() {
         // once, through classify; nothing else was asked, nothing went to
         // Google.
         expect(network.pathsTo(flowBackendHost), <String>['/v1/classify']);
-        expect(network.pathsTo(flowGeminiHost), isEmpty);
+        expect(network.strayHosts, isEmpty);
         final posted = jsonDecode(network.requests.single.body) as Map;
         final postedMenu = Menu.tryFrom(
           (posted['menu']! as Map).cast<String, Object?>(),

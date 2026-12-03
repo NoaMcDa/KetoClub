@@ -1,18 +1,18 @@
-import 'dart:io';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:ketoclub/models/failures.dart';
 import 'package:ketoclub/models/scanned_menu.dart';
+import 'package:ketoclub/services/classifier/backend_scanned_menu_classifier.dart';
 import 'package:ketoclub/services/classifier/menu_classifier.dart';
 import 'package:ketoclub/services/classifier/scanned_classifier_router.dart';
 import 'package:ketoclub/services/classifier/scanned_menu_classifier.dart';
-import 'package:ketoclub/services/classifier/vision_menu_classifier.dart';
-import 'package:ketoclub/services/llm/llm_chat_client.dart';
 
-import '../../fakes/fake_clock.dart';
 import '../../fakes/fake_connectivity.dart';
-import '../../fakes/fake_llm_chat_client.dart';
+import '../../fakes/fake_install_id_store.dart';
 import '../../fakes/fake_scanned_menu_classifier.dart';
 import 'scanned_menu_classifier_contract.dart';
 
@@ -31,43 +31,50 @@ ScannedMenu _onePage() => ScannedMenu(
   ],
 );
 
-/// A router over the real vision engine and [client], online per
-/// [online].
-RoutingScannedMenuClassifier _overClient(
-  FakeLlmChatClient client, {
+/// A backend error body naming [reason] with [statusCode].
+http.Response _error(String reason, int statusCode) => http.Response(
+  jsonEncode(<String, Object?>{'reason': reason, 'status_code': statusCode}),
+  statusCode,
+);
+
+/// A router over the real backend scan client, whose server answers
+/// through [server] and records each request in [requests], online per
+/// [online]. The server answers what it does until it has a reader that
+/// needs no tokens (#506, #507, D32) unless told otherwise: 503
+/// `notConfigured`.
+RoutingScannedMenuClassifier _overServer({
+  List<http.Request>? requests,
+  Future<http.Response> Function(http.Request request)? server,
   bool online = true,
 }) => RoutingScannedMenuClassifier(
-  vision: VisionMenuClassifier(
-    client: client,
-    clock: FakeClock(DateTime.utc(2026, 9, 29)),
+  vision: BackendScannedMenuClassifier(
+    client: MockClient((request) {
+      requests?.add(request);
+      return (server ?? (_) async => _error('notConfigured', 503))(request);
+    }),
+    baseUrl: Uri.parse('https://api.ketoclub.test'),
+    installIdStore: FakeInstallIdStore(),
   ),
   connectivity: FakeConnectivity(online: online),
 );
 
 void main() {
   runScannedMenuClassifierContract<RoutingScannedMenuClassifier>(
-    'RoutingScannedMenuClassifier (over the fake vision engine)',
+    'RoutingScannedMenuClassifier (over the fake page reader)',
     () => RoutingScannedMenuClassifier(
       vision: FakeScannedMenuClassifier(),
       connectivity: FakeConnectivity(),
     ),
   );
   runScannedMenuClassifierContract<RoutingScannedMenuClassifier>(
-    'RoutingScannedMenuClassifier (over the real vision engine)',
-    () => _overClient(
-      FakeLlmChatClient()
-        ..fallback = ChatCompleted(
-          content: File('test/fixtures/llm/llm_scanned_valid.json')
-              .readAsStringSync(),
-          model: 'm',
-        ),
-    ),
+    'RoutingScannedMenuClassifier (over the real backend scan client)',
+    _overServer,
   );
 
   group('RoutingScannedMenuClassifier', () {
     test('consent withheld: consentWithheld, and no page is sent', () async {
       // Arrange
-      final client = FakeLlmChatClient();
+      final requests = <http.Request>[];
       final connectivity = FakeConnectivity();
       final vision = FakeScannedMenuClassifier();
       final router = RoutingScannedMenuClassifier(
@@ -80,7 +87,7 @@ void main() {
         _onePage(),
         options: const ClassificationOptions(),
       );
-      final realResult = await _overClient(client)
+      final realResult = await _overServer(requests: requests)
           .classify(_onePage(), options: const ClassificationOptions());
 
       // Assert
@@ -90,10 +97,10 @@ void main() {
       expect(result, withheld);
       expect(realResult, withheld);
       expect(vision.calls, isEmpty);
-      expect(client.requests, isEmpty);
+      expect(requests, isEmpty);
     });
 
-    test('offline: offline, and the vision engine is never asked', () async {
+    test('offline: offline, and the page reader is never asked', () async {
       // Arrange
       final vision = FakeScannedMenuClassifier();
       final router = RoutingScannedMenuClassifier(
@@ -112,7 +119,7 @@ void main() {
       expect(vision.calls, isEmpty);
     });
 
-    test('online with consent: the vision result, as it is', () async {
+    test('online with consent: the reader result, as it is', () async {
       // Arrange
       final vision = FakeScannedMenuClassifier();
       final router = RoutingScannedMenuClassifier(
@@ -128,25 +135,70 @@ void main() {
       expect(vision.calls.single.$2, _consented);
     });
 
-    test('no rules fallback: every chat failure reaches the caller, mapped '
-        'one to one', () async {
-      for (final reason in ChatFailureReason.values) {
+    test(
+      'a server with no reader yet answers notConfigured, which reaches '
+      'the caller as it is: the Scan tab says "not available yet" (D32)',
+      () async {
         // Arrange
-        final client = FakeLlmChatClient()
-          ..fallback = ChatFailed(reason: reason);
+        final requests = <http.Request>[];
 
         // Act
-        final result = await _overClient(client)
+        final result = await _overServer(requests: requests)
             .classify(_onePage(), options: _consented);
 
-        // Assert: same name on both sides of the mapping.
-        expect(result, isA<ScannedMenuFailed>(), reason: reason.name);
+        // Assert
         expect(
-          (result as ScannedMenuFailed).reason.name,
-          reason.name,
-          reason: reason.name,
+          result,
+          const ScannedMenuFailed(
+            reason: MenuAnalysisFailureReason.notConfigured,
+          ),
         );
-        expect(client.requests, hasLength(1));
+        expect(requests, hasLength(1));
+        expect(requests.single.url.path, '/v1/scan');
+      },
+    );
+
+    test('no rules fallback: every backend failure reaches the caller as '
+        'the backend client mapped it', () async {
+      final cases =
+          <
+            String,
+            (
+              Future<http.Response> Function(http.Request),
+              MenuAnalysisFailureReason,
+            )
+          >{
+            '503 notConfigured': (
+              (_) async => _error('notConfigured', 503),
+              MenuAnalysisFailureReason.notConfigured,
+            ),
+            '429 rateLimited': (
+              (_) async => _error('rateLimited', 429),
+              MenuAnalysisFailureReason.rateLimited,
+            ),
+            '502 badResponse': (
+              (_) async => _error('badResponse', 502),
+              MenuAnalysisFailureReason.badResponse,
+            ),
+            'a dropped connection': (
+              (_) async => throw http.ClientException('connection refused'),
+              MenuAnalysisFailureReason.backendUnreachable,
+            ),
+          };
+      for (final MapEntry(key: label, value: (server, reason))
+          in cases.entries) {
+        // Arrange
+        final requests = <http.Request>[];
+
+        // Act
+        final result = await _overServer(
+          requests: requests,
+          server: server,
+        ).classify(_onePage(), options: _consented);
+
+        // Assert
+        expect(result, ScannedMenuFailed(reason: reason), reason: label);
+        expect(requests, hasLength(1), reason: label);
       }
     });
   });

@@ -192,7 +192,6 @@ Route<void>? generateRoute(
           connectivity: dependencies.connectivity,
           locationService: dependencies.locationService,
           settingsStore: dependencies.settingsStore,
-          directToGoogle: dependencies.apiKeyStore != null,
           backendConfigured: dependencies.backendConfigured,
         ),
       ),
@@ -216,7 +215,6 @@ Route<void>? generateRoute(
           ),
           child: ScanScreen(
             pagePicker: dependencies.pagePicker,
-            directToGoogle: dependencies.apiKeyStore != null,
             backendConfigured: dependencies.backendConfigured,
           ),
         ),
@@ -249,7 +247,6 @@ Route<void>? generateRoute(
           create: (_) => SettingsController(
             dependencies.settingsStore,
             dependencies.menuRepository,
-            dependencies.apiKeyStore,
             dependencies.visitHistory,
           ),
           child: SettingsScreen(
@@ -288,7 +285,6 @@ Route<void>? generateRoute(
           dependencies.settingsStore,
           dependencies.notesStore,
           context.read<CarbBudgetController>(),
-          dependencies.menuQuestionAnswerer,
           dependencies.visitHistory,
           dependencies.menuStoreClient,
         ),

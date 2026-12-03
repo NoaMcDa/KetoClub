@@ -10,6 +10,7 @@
 // change of endpoint touches one place and a stray call to somewhere else
 // fails CI.
 
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -39,7 +40,6 @@ const rootFileRank = <String, int>{'app.dart': 6, 'di.dart': 7, 'main.dart': 7};
 const serviceRank = <String, int>{
   'platform': 0,
   'storage': 0,
-  'llm': 0,
   'location': 0,
   'venue': 0,
   'community': 0,
@@ -228,7 +228,9 @@ const _boundaries = <_Boundary>[
     // fetch endpoint, but it names the same host.
     'services/venue/venue_ref_resolver.dart',
   }),
-  _Boundary('/v1/chat', {'services/llm/backend_chat_client.dart'}),
+  // The backend's chat route is gone with Gemini (architecture.md D32):
+  // no part of the app may name it.
+  _Boundary('/v1/chat', <String>{}),
   // The shared menu store (issue #309): one client posts to it.
   _Boundary('/v1/menus', {'services/community/menu_store_client.dart'}),
   // A restaurant's own website (architecture.md D19): the web build asks
@@ -294,10 +296,14 @@ const _boundaries = <_Boundary>[
     'or-',
     <String>{},
   ),
-  // Google's Gemini API, called directly from iOS and Android with the
-  // user's own key (architecture.md D17). Web goes through /v1/chat.
-  _Boundary('googleapis.com', {'services/llm/gemini_chat_client.dart'}),
-  _Boundary('x-goog-api-key', {'services/llm/gemini_chat_client.dart'}),
+  // No request to Google's Gemini API from any app code path
+  // (architecture.md D32, issue #557): its host, its key header and its
+  // name appear nowhere. [_forbiddenEverywhere] checks the same names in
+  // every file under lib/, ARB and generated l10n included.
+  _Boundary('googleapis.com', <String>{}),
+  _Boundary('generativelanguage', <String>{}, caseSensitive: false),
+  _Boundary('x-goog-api-key', <String>{}, caseSensitive: false),
+  _Boundary('gemini', <String>{}, caseSensitive: false),
   // The Scan tab's camera, photo-library and PDF plugins (issue #82); one
   // file touches each, so a page never reaches the widget tree by another
   // route than the PagePicker seam.
@@ -319,11 +325,39 @@ const _boundaries = <_Boundary>[
   // border is drawn once, by the theme's inputDecorationTheme.
   _Boundary('ElevatedButton', <String>{}),
   _Boundary('OutlineInputBorder(', {'theme/app_theme.dart'}),
-  // The secure storage plugin guards that key; one file touches it.
-  _Boundary('package:flutter_secure_storage/', {
-    'services/storage/api_key_store.dart',
-  }),
+  // The secure storage plugin held the user's Gemini key (D17); it went
+  // with the key (D32), and nothing may bring it back unannounced.
+  _Boundary('package:flutter_secure_storage/', <String>{}),
 ];
+
+/// Names no file under lib/ may contain, in any case — authored Dart, the
+/// ARB files and the generated l10n alike (architecture.md D32, issue
+/// #557): a Gemini request, the user's key for it, the chat route that
+/// forwarded to it, and the copy that described them.
+const _forbiddenEverywhere = <String>[
+  'gemini',
+  'googleapis.com',
+  'generativelanguage',
+  'x-goog-api-key',
+  '/v1/chat',
+  'flutter_secure_storage',
+];
+
+/// Every file under lib/, of any kind, generated output included, as
+/// lib-relative path to its text. Bytes that are not UTF-8 are read as
+/// replacement characters rather than failing, so a binary asset is still
+/// searched for any ASCII name it carries.
+Map<String, String> _readAllLibFiles() {
+  final lib = Directory('lib');
+  if (!lib.existsSync()) return <String, String>{};
+  return <String, String>{
+    for (final file in lib.listSync(recursive: true).whereType<File>())
+      _toLibRelative(file.path): utf8.decode(
+        file.readAsBytesSync(),
+        allowMalformed: true,
+      ),
+  };
+}
 
 /// Every authored .dart file under lib/, as lib-relative path to source.
 /// Generated code is skipped, as it is for the import rules.
@@ -501,6 +535,19 @@ void main() {
         );
       });
     }
+
+    test('no Gemini name is in any file under lib/, ARB and l10n '
+        'included (D32)', () {
+      final all = _readAllLibFiles();
+      expect(all.keys, contains('l10n/app_en.arb'));
+      expect(all.keys, contains('l10n/generated/app_localizations.dart'));
+      final offenders = <String>[
+        for (final MapEntry(key: path, value: text) in all.entries)
+          for (final needle in _forbiddenEverywhere)
+            if (text.toLowerCase().contains(needle)) '$path: "$needle"',
+      ]..sort();
+      expect(offenders, isEmpty, reason: offenders.join('\n'));
+    });
 
     test('every file a boundary allows still exists under lib/', () {
       final missing = <String>[

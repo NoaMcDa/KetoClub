@@ -7,7 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:ketoclub/models/venue.dart';
-import 'package:ketoclub/services/llm/backend_chat_client.dart';
+import 'package:ketoclub/services/storage/install_id_store.dart';
 import 'package:ketoclub/services/venue/venue_search_service.dart';
 import 'package:ketoclub/services/venue/wolt/wolt_venue_search_service.dart';
 import 'package:ketoclub/utils/constants.dart';
@@ -574,7 +574,7 @@ void main() {
       expect(requests, hasLength(2));
       for (final request in requests) {
         expect(
-          request.headers[BackendChatClient.installIdHeader],
+          request.headers[installIdHeader],
           equals('0123456789abcdef0123456789abcdef'),
         );
       }
@@ -597,10 +597,7 @@ void main() {
       // Assert: the id is for KetoClub's backend and nowhere else (D12).
       expect(requests, hasLength(2));
       for (final request in requests) {
-        expect(
-          request.headers.containsKey(BackendChatClient.installIdHeader),
-          isFalse,
-        );
+        expect(request.headers.containsKey(installIdHeader), isFalse);
       }
       expect(store.calls, equals(0));
     });
