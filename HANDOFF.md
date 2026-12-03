@@ -514,7 +514,9 @@ stored under `MenuSource.scan` and opened at `/venue/scan/{id}` like any venue:
   `ScanBudget` fits all image pages into one 900 KiB budget before sending,
   shrinking each down `downscaleLadder` (never below 120 KiB a page); a scan
   that still does not fit sends nothing and shows a no-Retry message
-  (`ScanController.pagesTooLarge`, not a failure reason). The vision reply
+  (`ScanController.pagesTooLarge`, not a failure reason). *(D35: the 900 KiB
+  total is gone; `ScanBudget` keeps each page under `maxScanPageBytes` on
+  its own, re-encoding a photograph and shrinking a PDF.)* The vision reply
   carries a per-dish `page` (`visionResponseSchema`, vision only); the parser
   keeps it only as a whole number in 1..N, else null, never a rejection. A
   multi-page scan's menu screen is grouped under `ScannedPageHeader`s with
@@ -732,7 +734,21 @@ spacing values) is enforced by a test; pixel fidelity by no test at all.
   dish it does not place lands under the "unknown" header. *(D33: the server
   reader sets every dish's page itself, so no dish is unplaced; a PDF of
   several pages is one scan page. `ScanBudget`'s 1280 px was sized for
-  Gemini; measured on #505's pictures it costs the reader nothing.)*
+  Gemini; measured on #505's pictures it costs the reader nothing.)* *(D35: a
+  PDF over the page cap is shrunk on the device by
+  `services/platform/pdf/`, never refused for its size.)*
+- **The PDF shrinker must keep what the server reads (D35).** It classifies
+  a page as text by counting the glyphs its content streams show (the
+  reader's 20-letter threshold), copies fonts and content streams byte for
+  byte, and empties only pictures on text pages; re-encoding pictures and
+  leaving pages out come after, and the Scan tab names anything left out.
+  Dropping font programs was measured and rejected (pdfium maps glyphs
+  differently and the words change). `scanPdfMaxPages`,
+  `scanMaxPicturePages` and `scanTextPageMinLetters` mirror the reader's
+  `MAX_PDF_PAGES`, `MAX_OCR_PAGES` and `MIN_TEXT_LETTERS`: change them
+  together. `tool/pdf_shrink.dart` shrinks files from the command line to
+  measure a change; check its output with the server's reader before
+  trusting it.
 - **The visit history has no backfill, and a gone scan's row is inert**
   (D23). Menus cached before the history existed are not listed in Recent
   until they are opened again, and a scan stored under the old clock ref is

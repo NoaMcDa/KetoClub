@@ -30,9 +30,13 @@ tokens** (#506, #507): `/v1/scan` reads photographs and PDFs on the server (a
 PDF's text layer, else Tesseract, then a positional structurer) and classifies
 the read menu as it classifies a paste, so Keton or the server's rules answer
 it; a build with no backend, or a server with no Tesseract for a photograph,
-still says reading is not available yet. Where a sentence above or a section
-below describes a Gemini path, it is history and D32 and D33 are the current
-state.
+still says reading is not available yet. **D35 shrinks a PDF menu over the
+upload limit on the device and sends it** (#506): a pure-Dart rewrite that
+keeps what the reader reads, so a PDF is never refused for its size; the
+limits are set for hosting (6 pages of 3 MiB, under Cloud Run's 32 MiB) and
+a 413 is its own `tooLarge` reason. Where a sentence above or a section
+below describes a Gemini path, it is history and D32, D33 and D35 are the
+current state.
 
 **Audience:** anyone about to write the first line of Dart for KetoClub, and anyone
 reviewing it.
@@ -1088,7 +1092,9 @@ from a `PagePicker` (`services/platform/page_picker.dart`, #82), whose
 sealed `PagePickResult` keeps a cancel (`PagesPicked.none`) apart from a refused
 camera or library permission or a plugin error (`PagePickFailed`, #284). The bounds
 `maxScanPages` (6) and `maxScanPageBytes` (3 MiB) in `constants.dart` match
-the backend's `VISION_MAX_IMAGES` and `VISION_MAX_IMAGE_BYTES`.
+the backend's `SCAN_MAX_PAGES` and `SCAN_MAX_PAGE_BYTES` (once
+`VISION_MAX_IMAGES` and `VISION_MAX_IMAGE_BYTES`); a PDF over the page cap
+is shrunk on the device before it is added, never refused for its size (D35).
 
 **Since D32 (#557) the device has no vision engine.** `VisionMenuClassifier`
 and `FallbackScannedMenuClassifier` are deleted. `scannedClassifierFor` in
@@ -2196,6 +2202,7 @@ languages. Collapsing reasons is a bug.
 | `Analysis.badResponse` | client (4xx/5xx other), parser, or an unusable Gemini reply (non-`STOP` finish, no candidates, unparseable body) | rules result + "AI analysis failed ({detail}). Showing rule-based results." | retry / report |
 | `Analysis.unavailable` | client: Google answered 500, 502 or 503 ("the model is overloaded") — on a phone directly, on the server as `503 {"reason": "unavailable"}` from `/v1/chat` and `/v1/scan`, or a `rules(unavailable)` analysis from `/v1/classify` and `/v1/venue-menus` (#485). An answer from the backend, so no fallback chain passes it on | rules result + "The AI service is busy right now. Showing rule-based results. Try again in a minute." | retry |
 | `Analysis.noDishesFound` | parser | "The AI could not identify any dishes on this menu." | try rules |
+| `Analysis.tooLarge` | client: any 413 from the backend (`tooLarge` for a scan page over `SCAN_MAX_PAGE_BYTES`, `payloadTooLarge` for a body over the cap, or a proxy's own 413; D35). The server answered, so it is never `backendUnreachable`, and no fallback chain passes it on | menu: rules result + "This menu is too large for KetoClub's server. Showing rule-based results."; scan: "KetoClub's server says these pages are too large to send. Remove a page and try again." | remove a page (no Retry) |
 
 **What D25 changes in this table.** No reason is added; where a reason can now
 arise changes. A backend-served menu or analysis that cannot be had falls to the
@@ -3227,7 +3234,9 @@ flat list, and the only way to check a dish was to open every page. Two
 decisions:
 
 1. **A scan is budgeted as a whole (#295, #298).** `ScanBudget`
-   (`services/platform/scan_budget.dart`) holds `scanInlineByteBudget`, the
+   (`services/platform/scan_budget.dart`; *D35 retired the total budget below:
+   a page is kept under `maxScanPageBytes` on its own, and a PDF over it is
+   shrunk*) holds `scanInlineByteBudget`, the
    same 900 KiB as the per-page target but summed over every image page of
    the request. `ScanController.analysePages` runs `fit` before the
    classifier is called. A scan already within budget goes through as the
@@ -4489,12 +4498,145 @@ downscale does not hurt. Per page, the worst are a dense poster
 - **Names kept from Gemini.** The upload limits are still `VISION_MAX_IMAGES`
   and `VISION_MAX_IMAGE_BYTES`, the app's `ScanBudget` (900 KiB, 1280 px) was
   sized for Gemini, and the scan's progress line still announces
-  `ClassifyingEngine.llm`.
+  `ClassifyingEngine.llm`. *(D35 renamed the limits to `SCAN_MAX_PAGES` and
+  `SCAN_MAX_PAGE_BYTES` and retired the 900 KiB scan total.)*
 
 **Not verified.** The reader has read #505's pages on one Windows laptop only.
 No phone or browser has uploaded a page to a running backend, Tesseract has
 never run in a container, and no real scan has been classified by Keton
 outside the eval tool.
+
+### D35 — A PDF menu over the upload limit is shrunk on the device and sent
+
+*(Amends D15, D19, D22 and D33. Issue #506, branch `claude/keton-scan-size`.
+The owner's decision of 2026-12-03, "תקטין אותו ותשלח": shrink it and send
+it. A PDF menu is never refused for its size again.)*
+
+**Context.** A scan page was capped at 3 MiB, by the app when it was picked
+and by the server, and a website's PDF at the same 3 MiB. The owner's own
+menu (`owner_menu.pdf`, 6.2 MB) and a restaurant's website menu
+(`he_batzir_summer.pdf`, 13.9 MB, the "fattoush" case) were both refused,
+the second as "the server could not be reached" because the client read a
+413 as a backend that did not serve the request (#471).
+
+**What was measured first** (`ml/eval_scan_size/`, kept out of git with its
+dish text; the pages were read by the server's own reader, D33, with
+Tesseract, and classified by Keton v0.4, all on this laptop):
+
+- The 6.2 MB menu has no pictures at all. It is 6 pages of text whose fonts
+  are embedded again in every one of many incremental revisions, and dead
+  revisions are still in the file. Writing only the objects the pages still
+  use, and identical objects once, gives 0.97 MB.
+- The 13.9 MB menu is 8 pages: 6 with a text layer, each over a large CMYK
+  photograph the reader never looks at (D33 reads a text page from its text
+  layer), and 2 covers that are only a picture. Pictures on text pages were
+  replaced by an empty one; the covers' pictures, which the reader does
+  render, still left 2.3 MB for 7 pages, so they were re-encoded in grey
+  (the reader renders in grey) at most 2000 px long: 0.20 MB for 8 pages.
+- Dropping embedded font programs was tried and rejected: pdfium then maps
+  glyphs to different characters on some pages, and the words change.
+
+| File | Before | After | Shrink (laptop, AOT) | Text pages, same words | Dishes, identical | Keton, same verdict |
+|---|---|---|---|---|---|---|
+| `owner_menu.pdf` | 6,235,354 B | 969,877 B | 0.2 s | 6 / 6 | 97 / 97 | 97 / 97 |
+| `he_batzir_summer.pdf` | 13,950,999 B | 197,600 B | 2.5 s | 6 / 6 | 45 / 48 | 45 / 48 |
+
+The three dishes that differ in the second file are the covers' OCR noise
+(a logo read as two or three stray words) in both readings; every dish on a
+text page is identical, with the same verdict. These are the only two files
+over 3 MB in `ml/eval_505/inputs/`. The read itself was also faster (0.46 →
+0.34 s and 5.5 → 4.2 s on the server).
+
+**Decision.**
+
+1. **The app shrinks, in pure Dart** (`services/platform/pdf/`):
+   `PdfFile` reads the file (classic and stream cross-references, object
+   streams, incremental updates, and a scan of the bytes when the
+   cross-reference is broken), and `RewritingPdfShrinker` writes it again
+   in three steps, stopping at the first that fits
+   [`maxScanPageBytes`](lib/utils/constants.dart):
+   - *Lossless for the reader.* Only the objects the first
+     `scanPdfMaxPages` (30, the reader's `MAX_PDF_PAGES`) pages use are
+     written, identical objects once, unfiltered streams deflated; a page
+     that shows at least `scanTextPageMinLetters` (20) glyphs is a text page
+     and its pictures are replaced by a 1x1 empty stencil; a picture page
+     past `scanMaxPicturePages` (6, the reader's `MAX_OCR_PAGES`) is sent
+     without its pictures. Fonts and content streams are copied byte for
+     byte, so a text page reads the same words.
+   - *Lossy, only if still too large.* The pictures of the picture pages
+     the reader will render are re-encoded as grey JPEGs down
+     `pdfPictureLadder` (2000 px q75, 1600 px q70, 1400 px q60), never
+     below the 1280 px a photograph is already sent at.
+   - *Last.* Pages are left out from the end until the file fits.
+   `IsolatePdfShrinker` runs it with `compute`, off the UI thread on phones.
+   `ScanBudget` now keeps every page under the per-page cap (a photograph
+   is re-encoded, a PDF shrunk) and no longer fits a scan's total into 900
+   KiB: that was Gemini's inline request, and the reader reads a larger
+   photograph no worse.
+2. **The user sees nothing extra unless something was lost.** While a PDF
+   is shrunk the Scan tab shows one line, "Making the PDF smaller to send…",
+   with the actions disabled. If the shrink left out pages the reader would
+   have read, or picture pages past its cap, a warning notice says so in
+   plain words beside the pages (`scanScreenPdfPagesLeftOut`,
+   `scanScreenPdfPicturesNotRead`) until that PDF is removed. A PDF that
+   cannot be shrunk (not a PDF, or its first page alone too large) is
+   refused with its own line (`scanScreenPdfNotShrunk`).
+3. **Website PDFs are read where they are fetched.** The server downloads a
+   website's PDF up to `WEBSITE_MAX_PDF_BYTES` (now 32 MiB) and reads it
+   itself within the reader's page caps; nothing that size is uploaded, so
+   the scan page cap no longer applies to it. A phone that reads one through
+   the device path (`WebsiteMenuAdapter`, up to `websiteMaxPdfBytes`, also
+   32 MiB) shrinks it like a picked PDF before `/v1/scan`.
+4. **The limits are set for hosting and named for what they are.** Cloud
+   Run refuses a request over 32 MiB. Six pages of 3 MiB, base64-encoded in
+   one JSON body, are about 24 MiB; 4 MiB pages would be 32.1 MiB, over it.
+   So `maxScanPages` = `SCAN_MAX_PAGES` = 6 and `maxScanPageBytes` =
+   `SCAN_MAX_PAGE_BYTES` = 3 MiB, pinned equal by
+   `backend/tests/test_scan_limits.py`, which also checks the largest valid
+   body against 32 MiB. The backend still reads the old names
+   `VISION_MAX_IMAGES` and `VISION_MAX_IMAGE_BYTES` (as aliases, with a
+   startup warning naming the new ones); the new name wins when both are
+   set.
+5. **A 413 is its own reason.** `MenuAnalysisFailureReason.tooLarge`: the
+   server answered, so it is never `backendUnreachable`. A scan page over
+   the cap is now 413 `tooLarge` (was 422); a body over the cap is still 413
+   `payloadTooLarge`, and the client reads any 413 as `tooLarge`. The Scan
+   tab says the pages are too large to send (no Retry); a menu too large
+   for `/v1/classify` falls back to the rules with that reason; a website
+   PDF says it is too large for the server. Since the app keeps every page
+   under the cap, a 413 means the app and the server disagree.
+
+**Alternatives rejected.**
+
+- *A PDF engine on the device* (`pdfrx`, PDFium): renders and extracts, but
+  adds about 4 to 5 MB of WebAssembly to the web build and native binaries
+  to both phones, and its text extraction is not the server's, so "the same
+  words" would have to be re-proved. Syncfusion's PDF library is not free.
+- *Sending the text layer as words with positions*: a new wire contract,
+  and the structurer would lose the font size and weight it reads headings
+  from (D33).
+- *Rasterising pages*: turns a text page, which the reader reads exactly,
+  into OCR, which it reads worse (D33's measurement).
+- *A higher cap*: 4 MiB pages do not fit Cloud Run, and a 14 MB menu would
+  not fit any page cap.
+
+**Cost.** `archive` (MIT, already in the build through `image`) becomes a
+direct dependency for zlib; nothing else is added. The web build's
+`main.dart.js` grows by the shrinker's code only: 4,703,566 → 4,778,479
+bytes (+75 KB, +1.6%; gzipped 1,321,102 → 1,346,698, +26 KB). On the web
+`archive` inflates in pure Dart and `compute` runs on the UI thread,
+between the shrinker's yields.
+
+**Not verified.** The shrinker has run on two real files, on a Windows
+laptop (Dart VM and AOT). No phone, and no browser, has shrunk a PDF: the
+times above are a laptop's, and a mid-range phone is expected to take about
+three times as long (under a second for the first file, 6 to 8 s for the
+second), a phone's browser longer, since the JPEG decoding is pure Dart
+everywhere. No hosted server has received a 24 MiB scan, and the website
+path's 32 MiB download has run against mocked sites only. `/v1/website/fetch`
+returns a PDF base64-encoded, so a PDF over about 24 MiB there would pass
+Cloud Run's 32 MiB response cap; only the device fallback reads that route.
+The new copy is a draft awaiting the owner's sign-off.
 
 ---
 
