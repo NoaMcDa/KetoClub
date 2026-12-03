@@ -163,22 +163,27 @@ async def read_menu(
         str, Path(min_length=1, max_length=MENU_STORE_MAX_PLATFORM_ID)
     ],
 ) -> StoredMenuResponse:
-    """The stored menu for ``(source, platform_id)``, or 404 ``menuNotFound``."""
+    """The stored menu for ``(source, platform_id)``, or 404 ``menuNotFound``.
+
+    A stored analysis naming an engine this server no longer has (#557) is
+    served as none: ``analysis`` and ``score`` are both null
+    (:func:`app.services.menu_store.served_analysis`).
+    """
     row = await run_in_threadpool(
         menu_store.get, request.app.state.engine, source, platform_id
     )
     if row is None:
         raise BackendError(404, "menuNotFound")
-    analysis_json = row.analysis_json
+    analysis = menu_store.served_analysis(row.analysis_json)
     return StoredMenuResponse(
         source=source,
         platform_id=row.platform_id,
         venue_name=row.venue_name,
         city=row.city,
         menu=menu_store.from_json(row.menu_json),
-        analysis=None if analysis_json is None else menu_store.from_json(analysis_json),
+        analysis=analysis,
         dish_count=row.dish_count,
-        score=row.score,
+        score=None if analysis is None else row.score,
         first_seen_at=row.first_seen_at.replace(tzinfo=UTC),
         last_seen_at=row.last_seen_at.replace(tzinfo=UTC),
         submission_count=row.submission_count,

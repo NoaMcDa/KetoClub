@@ -20,24 +20,9 @@ def test_health_reports_ok_with_no_key_configured(client: TestClient) -> None:
     assert response.json() == {
         "status": "ok",
         "version": __version__,
-        "llm_configured": False,
         "model_configured": False,
         "model_version": None,
     }
-
-
-def test_llm_configured_is_always_false() -> None:
-    """Gemini was removed (#557); the field stays so the body keeps its
-    shape, and a retired key left in the environment turns nothing on."""
-    app = create_app(
-        settings=Settings.model_validate(
-            {"DATABASE_URL": "sqlite:///:memory:", "GEMINI_API_KEY": "sk-test"}
-        )
-    )
-    with TestClient(app) as client:
-        response = client.get("/v1/health")
-
-    assert response.json()["llm_configured"] is False
 
 
 @pytest.fixture(scope="module")

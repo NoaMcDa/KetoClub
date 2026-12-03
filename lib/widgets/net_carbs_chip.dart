@@ -18,10 +18,10 @@ Color netCarbsChipBackground(
 /// small rounded-rectangle label in a verdict's [tone], deliberately not a
 /// pill with an edge so it never reads as tappable (issue #259).
 ///
-/// Shared by the dish card (an estimate in grams, [AnalysedDish]) and the
-/// drinks guide (a typical range). The caller composes the visible [label]
-/// and the screen-reader [semanticLabel], so each can frame its number as
-/// an estimate in its own words — never a bare number.
+/// The drinks guide shows a drink's typical range in one. The caller
+/// composes the visible [label] and the screen-reader [semanticLabel], so
+/// it frames its number as an estimate in its own words — never a bare
+/// number.
 class NetCarbsChip extends StatelessWidget {
   /// Creates a chip showing [label] in [tone]'s ink on [background],
   /// announced to a screen reader as [semanticLabel] instead.

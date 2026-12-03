@@ -89,7 +89,7 @@ void main() {
                 ),
               ],
               unclassified: const <String>[],
-              engine: const LlmEngine(model: 'test-model'),
+              engine: const ModelEngine(model: 'test-model', version: '0.4'),
               analysedAt: DateTime.utc(2026),
             ),
           ),

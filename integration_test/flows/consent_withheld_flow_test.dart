@@ -3,7 +3,7 @@
 // user credential left on the device, the only thing standing between a
 // menu and KetoClub's server is the user's consent in Settings. Without it
 // the real `RoutingMenuClassifier` must answer with the real heuristic,
-// stamped `consentWithheld`, and never ask the LLM engine — so no dish
+// stamped `consentWithheld`, and never ask the server — so no dish
 // text leaves the device.
 //
 // D16 (issue #167) flipped the default: consent is on for a fresh install,
@@ -13,7 +13,7 @@
 // refused reaches — no reliance on the pre-D16 default.
 //
 // Like `offline_analysis_flow_test.dart`, this wires the real router over a
-// real `HeuristicMenuClassifier`, a faked LLM-shaped `MenuClassifier`, and a
+// real `HeuristicMenuClassifier`, a faked server `MenuClassifier`, and a
 // faked `Connectivity`, through `FakeAppDependencies.classifierOverride`.
 
 import 'package:flutter/material.dart';
@@ -81,9 +81,9 @@ Menu _menu() => Menu(
   ],
 );
 
-/// A [MenuClassifier] standing in for the LLM engine. It records every
+/// A [MenuClassifier] standing in for KetoClub's server. It records every
 /// call; this flow asserts it is never called at all.
-final class _FakeLlmClassifier implements MenuClassifier {
+final class _FakeServerClassifier implements MenuClassifier {
   /// Every menu this fake was asked to classify, in call order.
   final List<Menu> calls = <Menu>[];
 
@@ -96,7 +96,10 @@ final class _FakeLlmClassifier implements MenuClassifier {
     return MenuAnalysed(
       dishes: const <AnalysedDish>[],
       unclassified: const <String>[],
-      engine: const LlmEngine(model: 'unscripted/should-not-be-called'),
+      engine: const ModelEngine(
+        model: 'unscripted/should-not-be-called',
+        version: '0.4',
+      ),
       analysedAt: DateTime.utc(2026),
     );
   }
@@ -115,18 +118,18 @@ final class _CountingConnectivity implements Connectivity {
 }
 
 /// Builds the fakes for one journey, wiring the real router over the real
-/// heuristic, [llm] and [connectivity]. Seeds
+/// heuristic, [server] and [connectivity]. Seeds
 /// `estimationConsentGiven: false` on the fake settings store so the
 /// journey starts from an explicit refusal, independent of the D16
 /// default (issue #167).
 Future<FakeAppDependencies> _fakesWith(
-  _FakeLlmClassifier llm,
+  _FakeServerClassifier server,
   _CountingConnectivity connectivity,
 ) async {
   final fakes = FakeAppDependencies();
   fakes.repository.stub(_ref, MenuFetched(menu: _menu()));
   fakes.classifierOverride = RoutingMenuClassifier(
-    llm,
+    server,
     HeuristicMenuClassifier(clock: fakes.clock),
     connectivity,
   );
@@ -142,10 +145,10 @@ Future<FakeAppDependencies> _fakesWith(
 /// Asserts the menu is on screen as a rules result stamped
 /// `consentWithheld`, and that nothing was sent anywhere.
 void _expectConsentWithheldRulesResult(
-  _FakeLlmClassifier llm,
+  _FakeServerClassifier server,
   _CountingConnectivity connectivity,
 ) {
-  expect(llm.calls, isEmpty);
+  expect(server.calls, isEmpty);
   expect(connectivity.callCount, equals(0));
   expect(find.byType(EngineChip), findsNothing);
   expect(find.text(_en.engineChipRules), findsNothing);
@@ -163,12 +166,12 @@ void main() {
   group('Consent withheld flow', () {
     testWidgets(
       'with a stored refusal, pasting a Wolt link shows a rules result '
-      'stamped consentWithheld and never asks the LLM engine',
+      'stamped consentWithheld and never asks the server',
       (tester) async {
         // Setup: an install that has already refused consent.
-        final llm = _FakeLlmClassifier();
+        final server = _FakeServerClassifier();
         final connectivity = _CountingConnectivity();
-        final fakes = await _fakesWith(llm, connectivity);
+        final fakes = await _fakesWith(server, connectivity);
         await pumpApp(tester, fakes);
 
         // Act: paste the Wolt link and open it.
@@ -176,7 +179,7 @@ void main() {
         await tapAndSettle(tester, find.byTooltip(_en.venueSearchOpenLink));
 
         // Assert
-        _expectConsentWithheldRulesResult(llm, connectivity);
+        _expectConsentWithheldRulesResult(server, connectivity);
       },
     );
 
@@ -187,9 +190,9 @@ void main() {
       (tester) async {
         // Setup: a fresh install where consent starts on (D16), then the
         // user unticks it in Settings.
-        final llm = _FakeLlmClassifier();
+        final server = _FakeServerClassifier();
         final connectivity = _CountingConnectivity();
-        final fakes = await _fakesWith(llm, connectivity);
+        final fakes = await _fakesWith(server, connectivity);
         // Overwrite the seeded refusal with a fresh D16 install (consent
         // on, disclosure already seen so the banner does not block
         // Explore).
@@ -219,24 +222,24 @@ void main() {
         await tapAndSettle(tester, find.byTooltip(_en.venueSearchOpenLink));
 
         // Assert
-        _expectConsentWithheldRulesResult(llm, connectivity);
+        _expectConsentWithheldRulesResult(server, connectivity);
       },
     );
 
     testWidgets(
       'a fresh install (D16, issue #167) shows the disclosure banner on '
       'Explore once, and dismissing it with OK keeps consent on so the '
-      'next menu is classified through the LLM engine',
+      'next menu is classified through the server',
       (tester) async {
         // Setup: a fresh install — D16 default (consent on, disclosure
         // not yet seen). No seeding on the settings store: the flow
         // exercises exactly the first-launch state.
-        final llm = _FakeLlmClassifier();
+        final server = _FakeServerClassifier();
         final connectivity = _CountingConnectivity();
         final fakes = FakeAppDependencies();
         fakes.repository.stub(_ref, MenuFetched(menu: _menu()));
         fakes.classifierOverride = RoutingMenuClassifier(
-          llm,
+          server,
           HeuristicMenuClassifier(clock: fakes.clock),
           connectivity,
         );
@@ -256,10 +259,10 @@ void main() {
         await enterText(tester, _woltUrl);
         await tapAndSettle(tester, find.byTooltip(_en.venueSearchOpenLink));
 
-        // Assert: the LLM classifier WAS called (consent stayed on), so
+        // Assert: the server classifier WAS called (consent stayed on), so
         // this flow is not withheld.
-        expect(llm.calls, hasLength(1));
-        expect(llm.calls.single.venueRef, equals(_ref));
+        expect(server.calls, hasLength(1));
+        expect(server.calls.single.venueRef, equals(_ref));
       },
     );
   });

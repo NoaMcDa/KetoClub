@@ -25,11 +25,9 @@ frames, over generated 60-dish menus:
 | decode + map (Wolt / 10bis) | `jsonDecode` then `WoltMenuMapper.toMenu` / `TenBisMenuMapper.toMenu` | 16 ms |
 | fingerprint | `TextNormaliser.menuFingerprint` (a refresh runs it twice) | none, informational |
 | rules engine | `HeuristicMenuClassifier.classify` | none, informational |
-| reply parse | `MenuResponseParser.parse` of a 60-dish AI reply | 16 ms |
 
 The 16 ms budget is one frame at 60 Hz. Issue #65's rule: if decode + map
-or the reply parse takes longer than that **on a phone**, that step moves to
-`compute`. Nothing has been moved yet. The move depends on a phone
+takes longer than that **on a phone**, that step moves to `compute`. Nothing has been moved yet. The move depends on a phone
 measurement, and `compute` gains nothing on web, where it runs on the
 main thread anyway.
 
@@ -71,14 +69,14 @@ None of it runs in CI.
 `backend/tests/fixtures/golden/*.json` pins what the Dart menu logic does,
 so a Python port of it can be proven byte-equal to the Dart source of
 truth. `golden_corpus.dart` holds the inputs (edge-case strings, rule
-texts and dishes, hand-built bilingual menus, pasted texts, hand-written
-model replies, synthetic platform payloads, website pages);
+texts and dishes, hand-built bilingual menus, pasted texts, scanned menus
+and hand-built analyses, synthetic platform payloads, website pages);
 `golden_export.dart` runs the real Dart code over them, the vocabulary in
 `lib/utils/constants.dart` and the fixtures in `test/fixtures/`, and
 returns one JSON document per file: the vocabulary, the normaliser, menu
-fingerprints, the rule engine, the heuristic classifier, the prompt, the
-reply parser, pasted menus, website pages, the Wolt and 10bis mappers,
-Wolt venues, dish kinds and the keto score. Every file is written with
+fingerprints, the rule engine, the heuristic classifier, pasted menus,
+website pages, the Wolt and 10bis mappers, Wolt venues, dish kinds and the
+keto score. Every file is written with
 sorted keys, two-space indentation and a fixed clock, so a rebuild is
 byte-identical.
 
@@ -96,20 +94,10 @@ Like `perf_menu.dart` it runs under `flutter test`, not `dart run`.
 The Python replay lives in `backend/tests/test_golden_*.py`: a changed
 golden means the Python port must change with it.
 
-## Model verification moved to the backend (D12)
+## No model to verify from here (D32, D34)
 
-**There is no `measure_model_latency.dart` any more.** Before D12, this
-directory held a script that ran KetoClub's real system prompt against the
-pinned OpenRouter model from the command line, because the model was reached
-directly from the Dart client with the user's own key. Since D12, classification
-goes through KetoClub's own backend, which holds a Google Gemini key
-server-side, so there is no client-side model call left to measure this way —
-`OpenRouterClient`, the script, and its test were all deleted together in #102.
-
-The equivalent check now lives in `backend/README.md`'s "Manual end-to-end
-check" section: with `GEMINI_API_KEY` set and the backend running, a `curl`
-against `/v1/chat` is the one-command way to see a real completion from the
-pinned model (`GEMINI_MODEL`, default `gemini-3.5-flash`) — see that file for
-the exact command. The model has been called once this way (smoke test
-2026-09-28, #165; redacted responses in `test/fixtures/llm/smoke_*.json`);
-phone latency is still unmeasured (`architecture.md` §17.1, `HANDOFF.md`).
+There is no client-side model call to measure. Menus are analysed by
+KetoClub's own model, Keton, on the backend (D31, D32), or by the rule
+engine on the device; neither spends tokens or needs a key. Keton's
+accuracy and speed are measured by the backend's own tools
+(`backend/tools/model_bench.py`, `backend/tools/model_eval.py`).

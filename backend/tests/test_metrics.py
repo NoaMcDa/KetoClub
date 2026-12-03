@@ -88,10 +88,10 @@ def _zero(value: Any) -> bool:
 
 
 def test_every_label_set_is_closed_and_named() -> None:
-    assert ANSWERS == ("cache_hit", "keton", "llm", "rules")
+    assert ANSWERS == ("cache_hit", "keton", "rules")
     assert SOURCES == get_args(MenuSourceName)
     assert VERDICTS == get_args(Verdict) == ("orderAsIs", "modifiable", "nonKeto")
-    assert DISH_ENGINES == ("keton", "llm", "rules")
+    assert DISH_ENGINES == ("keton", "rules")
     assert FALLBACK_CAUSES == (
         "source_not_listed",
         "no_converter",
@@ -342,7 +342,7 @@ def test_a_fresh_keton_answer_is_counted_dish_by_dish(db: Engine) -> None:
     assert s["menus"]["keton"]["wolt"] == 1
     assert s["dishes"]["keton"] == {"orderAsIs": 0, "modifiable": 1, "nonKeto": 1}
     assert sum(s["dishes"]["rules"].values()) == 1
-    assert sum(s["dishes"]["llm"].values()) == 0
+    assert set(s["dishes"]) == {"keton", "rules"}
     keton = s["keton"]
     assert (keton["dishes"], keton["unsure"]) == (2, 1)
     assert (keton["not_a_dish"], keton["invalid_input"]) == (1, 1)
@@ -484,7 +484,7 @@ def test_the_kill_switch_counts_a_rules_not_configured_answer(
         **dict.fromkeys(RULES_REASONS, 0),
         "notConfigured": 1,
     }
-    assert sum(s["menus"]["llm"].values()) == 0
+    assert set(s["menus"]) == {"cache_hit", "keton", "rules"}
     assert _fallbacks(context) == {}  # not a fall from Keton
 
 

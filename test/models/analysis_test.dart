@@ -74,7 +74,6 @@ void main() {
       'verdict': 'modifiable',
       'why': 'Comes with fries',
       'modification': 'Ask for a green salad instead of fries',
-      'netCarbsEstimate': 8.0,
     };
     const orderAsIsJson = <String, Object?>{
       'dishId': 'd2',
@@ -82,12 +81,11 @@ void main() {
       'verdict': 'orderAsIs',
       'why': 'Plain protein',
       'modification': null,
-      'netCarbsEstimate': null,
     };
 
-    test('tryFrom reads an infinite or negative netCarbsEstimate as no '
-        'estimate (issue #478)', () {
-      for (final figure in <num>[double.infinity, -12, -0.5]) {
+    test('tryFrom ignores a netCarbsEstimate an older build wrote, and the '
+        'dish writes back without it', () {
+      for (final figure in <Object?>[8.0, null, 'eight', double.infinity]) {
         // Arrange
         final json = <String, Object?>{
           ...modifiableJson,
@@ -97,9 +95,9 @@ void main() {
         // Act
         final result = AnalysedDish.tryFrom(json);
 
-        // Assert: the dish is kept, its figure is not.
-        expect(result, isNotNull, reason: '$figure');
-        expect(result!.netCarbsEstimate, isNull, reason: '$figure');
+        // Assert: the dish is kept and the key is gone.
+        expect(result, equals(AnalysedDish.tryFrom(modifiableJson)));
+        expect(result!.toJson(), isNot(contains('netCarbsEstimate')));
       }
     });
 
@@ -125,7 +123,6 @@ void main() {
           verdict: DishVerdict.modifiable,
           why: 'Comes with fries',
           modification: 'Swap fries for salad',
-          netCarbsEstimate: 8,
         );
 
         // Act
@@ -238,20 +235,6 @@ void main() {
       },
     );
 
-    test('tryFrom returns null when netCarbsEstimate is not a number', () {
-      // Arrange
-      final json = <String, Object?>{
-        ...orderAsIsJson,
-        'netCarbsEstimate': 'eight',
-      };
-
-      // Act
-      final result = AnalysedDish.tryFrom(json);
-
-      // Assert
-      expect(result, isNull);
-    });
-
     test('== returns true for dishes with equal fields', () {
       // Arrange
       final a = AnalysedDish.tryFrom(orderAsIsJson);
@@ -317,31 +300,6 @@ void main() {
     });
   });
 
-  group('LlmEngine', () {
-    test('== returns true for engines with the same model', () {
-      // Arrange: built at run time, so == is exercised rather than const
-      // canonicalisation.
-      final models = <String>['gpt-x', 'gpt-x'];
-      final a = LlmEngine(model: models[0]);
-      final b = LlmEngine(model: models[1]);
-
-      // Act & Assert
-      expect(a, equals(b));
-      expect(a.hashCode, equals(b.hashCode));
-    });
-
-    test('toJson writes the llm discriminator', () {
-      // Arrange
-      const engine = LlmEngine(model: 'gpt-x');
-
-      // Act
-      final result = engine.toJson();
-
-      // Assert
-      expect(result, equals({'kind': 'llm', 'model': 'gpt-x'}));
-    });
-  });
-
   group('RulesEngine', () {
     test('== returns true for engines with the same reason', () {
       // Arrange: built at run time, so == is exercised rather than const
@@ -377,9 +335,12 @@ void main() {
       'verdict': 'orderAsIs',
       'why': 'Plain protein',
       'modification': null,
-      'netCarbsEstimate': null,
     };
-    const llmEngineJson = <String, Object?>{'kind': 'llm', 'model': 'gpt-x'};
+    const ketonEngineJson = <String, Object?>{
+      'kind': 'model',
+      'model': 'keton',
+      'version': '0.4',
+    };
     const rulesEngineJson = <String, Object?>{
       'kind': 'rules',
       'reason': 'offline',
@@ -387,12 +348,12 @@ void main() {
     const validJson = <String, Object?>{
       'dishes': [dishJson],
       'unclassified': ['Mystery bowl'],
-      'engine': llmEngineJson,
+      'engine': ketonEngineJson,
       'analysedAt': '2024-01-01T00:00:00.000Z',
     };
 
     test(
-      'tryFrom returns a MenuAnalysed for a valid map with an LLM engine',
+      'tryFrom returns a MenuAnalysed for a valid map with a Keton engine',
       () {
         // Arrange & Act
         final result = MenuAnalysed.tryFrom(validJson);
@@ -400,7 +361,10 @@ void main() {
         // Assert
         expect(result?.dishes, hasLength(1));
         expect(result?.unclassified, equals(['Mystery bowl']));
-        expect(result?.engine, equals(const LlmEngine(model: 'gpt-x')));
+        expect(
+          result?.engine,
+          equals(const ModelEngine(model: 'keton', version: '0.4')),
+        );
       },
     );
 
@@ -422,8 +386,8 @@ void main() {
     );
 
     for (final retired in ['apiKeyMissing', 'apiKeyRejected']) {
-      test('tryFrom reads the retired reason $retired as notConfigured, so '
-          'an entry cached before D32 still opens', () {
+      test('tryFrom returns null for the retired reason $retired: an entry '
+          'cached with it is stale and analysed again', () {
         // Arrange
         final json = <String, Object?>{
           ...validJson,
@@ -434,14 +398,24 @@ void main() {
         final result = MenuAnalysed.tryFrom(json);
 
         // Assert
-        expect(
-          result?.engine,
-          equals(
-            const RulesEngine(reason: MenuAnalysisFailureReason.notConfigured),
-          ),
-        );
+        expect(result, isNull);
       });
     }
+
+    test('tryFrom returns null for an analysis stamped by a language model '
+        'before D32: it is stale and analysed again', () {
+      // Arrange
+      final json = <String, Object?>{
+        ...validJson,
+        'engine': <String, Object?>{'kind': 'llm', 'model': 'any'},
+      };
+
+      // Act
+      final result = MenuAnalysed.tryFrom(json);
+
+      // Assert
+      expect(result, isNull);
+    });
 
     test('tryFrom still returns null for a reason it never knew', () {
       // Arrange
@@ -525,7 +499,7 @@ void main() {
 
     test('tryFrom returns null when engine is not a Map', () {
       // Arrange
-      final json = <String, Object?>{...validJson, 'engine': 'llm'};
+      final json = <String, Object?>{...validJson, 'engine': 'model'};
 
       // Act
       final result = MenuAnalysed.tryFrom(json);
@@ -688,8 +662,10 @@ void main() {
 
       test('tryFrom(x.toJson()) round-trips a result with options', () {
         // Arrange
-        final analysed = MenuAnalysed.tryFrom(validJson)!
-            .copyWithOptions(snapshot);
+        final analysed = MenuAnalysed.tryFrom({
+          ...validJson,
+          'options': optionsJson,
+        })!;
 
         // Act
         final result = MenuAnalysed.tryFrom(analysed.toJson());
@@ -699,25 +675,12 @@ void main() {
         expect(result!.options, equals(snapshot));
       });
 
-      test('copyWithOptions replaces only the options', () {
-        // Arrange
-        final analysed = MenuAnalysed.tryFrom(validJson)!;
-
-        // Act
-        final result = analysed.copyWithOptions(snapshot);
-
-        // Assert
-        expect(result.options, equals(snapshot));
-        expect(result.dishes, equals(analysed.dishes));
-        expect(result.unclassified, equals(analysed.unclassified));
-        expect(result.engine, equals(analysed.engine));
-        expect(result.analysedAt, equals(analysed.analysedAt));
-      });
-
       test('copyWithEngine keeps the options', () {
         // Arrange
-        final analysed = MenuAnalysed.tryFrom(validJson)!
-            .copyWithOptions(snapshot);
+        final analysed = MenuAnalysed.tryFrom({
+          ...validJson,
+          'options': optionsJson,
+        })!;
 
         // Act
         final result = analysed.copyWithEngine(
@@ -731,7 +694,7 @@ void main() {
       test('== returns false for results differing only in options', () {
         // Arrange
         final a = MenuAnalysed.tryFrom(validJson)!;
-        final b = a.copyWithOptions(snapshot);
+        final b = MenuAnalysed.tryFrom({...validJson, 'options': optionsJson})!;
 
         // Act & Assert
         expect(a, isNot(equals(b)));
@@ -918,22 +881,20 @@ void main() {
   group('AnalysisEngine (sealed)', () {
     test('a switch over AnalysisEngine needs no fallback branch', () {
       // Arrange
-      const AnalysisEngine engine = LlmEngine(model: 'nex-agi/nex-n2.5-pro');
+      const AnalysisEngine engine = ModelEngine(model: 'keton', version: '0.4');
 
       // Act
       //
-      // Exhaustive: AnalysisEngine is sealed over exactly LlmEngine,
-      // RulesEngine and ModelEngine, so the analyzer proves this switch
-      // covers every case at compile time; a missing case fails the build,
-      // not a test run.
+      // Exhaustive: AnalysisEngine is sealed over exactly RulesEngine and
+      // ModelEngine, so the analyzer proves this switch covers every case
+      // at compile time; a missing case fails the build, not a test run.
       final kind = switch (engine) {
-        LlmEngine() => 'llm',
         RulesEngine() => 'rules',
         ModelEngine() => 'model',
       };
 
       // Assert
-      expect(kind, equals('llm'));
+      expect(kind, equals('model'));
     });
   });
 
@@ -1043,7 +1004,6 @@ void main() {
       'verdict': 'modifiable',
       'why': 'House glaze',
       'modification': 'Ask for the glaze on the side',
-      'netCarbsEstimate': null,
       'hiddenCarbs': [
         <String, Object?>{
           'source': 'house glaze',
@@ -1070,7 +1030,6 @@ void main() {
         'verdict': 'orderAsIs',
         'why': 'Plain protein',
         'modification': null,
-        'netCarbsEstimate': null,
       };
 
       // Act
@@ -1137,11 +1096,15 @@ void main() {
   });
 
   group('MenuAnalysed schemaVersion (issue #213)', () {
-    const llmEngineJson = <String, Object?>{'kind': 'llm', 'model': 'gpt-x'};
+    const ketonEngineJson = <String, Object?>{
+      'kind': 'model',
+      'model': 'keton',
+      'version': '0.4',
+    };
     const baseJson = <String, Object?>{
       'dishes': <Object?>[],
       'unclassified': <Object?>[],
-      'engine': llmEngineJson,
+      'engine': ketonEngineJson,
       'analysedAt': '2024-01-01T00:00:00.000Z',
     };
 
@@ -1285,7 +1248,10 @@ void main() {
       expect(a, equals(b));
       expect(a.hashCode, equals(b.hashCode));
       expect(a, isNot(equals(c)));
-      expect(a, isNot(equals(const LlmEngine(model: 'keton'))));
+      expect(
+        a,
+        isNot(equals(const ModelEngine(model: 'other', version: '0.4'))),
+      );
       expect(a.toString(), equals('ModelEngine(keton 0.4)'));
     });
 
@@ -1304,20 +1270,12 @@ void main() {
   });
 
   group('AnalysisEngine predicates (issue #518)', () {
-    const llm = LlmEngine(model: 'gemini');
     const rules = RulesEngine(reason: MenuAnalysisFailureReason.offline);
     const keton = ModelEngine(model: 'keton', version: '0.4');
 
-    test('countsAsAnalysis: an LLM and a Keton result count, rules not', () {
-      expect(llm.countsAsAnalysis, isTrue);
+    test('countsAsAnalysis: a Keton result counts, rules not', () {
       expect(rules.countsAsAnalysis, isFalse);
       expect(keton.countsAsAnalysis, isTrue);
-    });
-
-    test('estimatesNetCarbs: only an LLM result carries estimates', () {
-      expect(llm.estimatesNetCarbs, isTrue);
-      expect(rules.estimatesNetCarbs, isFalse);
-      expect(keton.estimatesNetCarbs, isFalse);
     });
   });
 
@@ -1327,13 +1285,12 @@ void main() {
     const ketonDishWire =
         '{"dishId":"d7","name":"Grilled salmon","verdict":"modifiable",'
         '"why":"Comes with rice","modification":"Swap the rice for salad",'
-        '"netCarbsEstimate":null,"hiddenCarbs":[],"ruleCode":"carb_side",'
+        '"hiddenCarbs":[],"ruleCode":"carb_side",'
         '"facts":["fish","rice"],"flags":["side_swap"],"confidence":0.87,'
         '"unsure":true}';
     const plainDishWire =
         '{"dishId":"d1","name":"Steak","verdict":"orderAsIs",'
-        '"why":"Plain protein","modification":null,"netCarbsEstimate":null,'
-        '"hiddenCarbs":[]}';
+        '"why":"Plain protein","modification":null,"hiddenCarbs":[]}';
     Map<String, Object?> decode(String wire) =>
         jsonDecode(wire) as Map<String, Object?>;
 

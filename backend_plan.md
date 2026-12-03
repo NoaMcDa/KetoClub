@@ -171,7 +171,7 @@ The custom header forces a preflight; the middleware answers it.
 
 | Route | Request | Success | Errors | Limiter / cache |
 |---|---|---|---|---|
-| `GET /health` | — | 200 `{status, version, llm_configured}` | — | — |
+| `GET /health` | — | 200 `{status, version}` (`llm_configured` removed, D34) | — | — |
 | `POST /chat` (#100, D12; images D15) | `{system_prompt, user_prompt, response_schema?, schema_name?, images?: [{mime_type, data}]}`; no auth header | 200 `{content, model}` | 400, 422, 429 `rateLimited`, 502 `offline`/`badResponse`, 503 `notConfigured`, 504 `timeout` (table below) | chat bucket on a miss; completion cache keyed by request hash, `CHAT_CACHE_TTL_SECONDS`; a request with images bypasses it |
 | `GET /proxy/wolt/venues/slug/{slug}/assortment` (#95, #168) | `slug` `^[a-z0-9][a-z0-9-]{0,99}$` | Wolt's status, body and `Content-Type`, unchanged (404 included) | 502 `offline`, 504 `timeout` | none; 2xx bodies cached per slug, `MENU_CACHE_TTL_SECONDS` |
 | `GET /proxy/tenbis/api/v1.0/Restaurants/{restaurant_id}/Menu` (#122) | `restaurant_id` `^[0-9]{1,12}$` | 10bis's status, body and `Content-Type`, unchanged | 502 `offline`, 504 `timeout` | as the Wolt proxy |

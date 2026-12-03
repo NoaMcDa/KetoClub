@@ -21,13 +21,11 @@ bool _listEquals<T>(List<T> a, List<T> b) {
 /// through [ClassificationOptions.onEngineStarted] (issue #65).
 ///
 /// Deliberately not [AnalysisEngine]: that type describes a finished
-/// result (the model that answered, the reason rules were used), and at
-/// the moment an engine starts neither is known yet.
+/// result (the classifier that answered, the reason rules were used), and
+/// at the moment an engine starts neither is known yet. Only the device's
+/// rule engine announces itself: what KetoClub's server ran is known only
+/// from the stamp on its reply (issue #528).
 enum ClassifyingEngine {
-  /// A remote engine that reads like the AI to the user: today the
-  /// server's reader of scanned pages (D32).
-  llm,
-
   /// The on-device rule engine.
   rules,
 }
@@ -75,72 +73,67 @@ final class ClassificationOptions {
     onEngineStarted: onEngineStarted,
   );
 
-  /// Whether the user has consented to sending menu text to a
-  /// third-party LLM for a net-carb estimate (architecture.md §11).
+  /// Whether the user has allowed a menu's dish text to be sent to
+  /// KetoClub's server for analysis (architecture.md §11).
   final bool estimationConsentGiven;
 
-  /// Extra user constraints appended to the LLM system prompt, e.g.
-  /// [seedOilFreePromptFragment] (architecture.md §9.1, Tier C). Callers
-  /// must not mutate the list passed to the constructor.
+  /// The constraints of the dietary toggles that are on, e.g.
+  /// [seedOilFreeConstraint]. Callers must not mutate the list passed to
+  /// the constructor.
   ///
   /// The Settings toggles (issue #56) reach here through
   /// [dietaryConstraintsFor], which fixes their order, so the same toggles
-  /// always produce the same list — and so the same prompt, the same
-  /// [snapshot] and the same server-side cache key.
+  /// always produce the same list — and so the same [snapshot] and the same
+  /// request to the server.
   final List<String> dietaryConstraints;
 
   /// The [dietaryConstraints] the three "Your keto rules" toggles ask for
-  /// (issue #56): each switched-on toggle's prompt fragment from
+  /// (issue #56): each switched-on toggle's constraint from
   /// `constants.dart`, always in the order seed-oil free, dairy-free,
-  /// carnivore only. All three off yields an empty list, so the prompt
-  /// carries no dietary section at all and is byte-for-byte the default.
+  /// carnivore only. All three off yields an empty list.
   static List<String> dietaryConstraintsFor({
     required bool seedOilFree,
     required bool dairyFree,
     required bool carnivoreOnly,
   }) => List<String>.unmodifiable(<String>[
-    if (seedOilFree) seedOilFreePromptFragment,
-    if (dairyFree) dairyFreePromptFragment,
-    if (carnivoreOnly) carnivoreOnlyPromptFragment,
+    if (seedOilFree) seedOilFreeConstraint,
+    if (dairyFree) dairyFreeConstraint,
+    if (carnivoreOnly) carnivoreOnlyConstraint,
   ]);
 
   /// Whether the "Strict seed-oil free" toggle is among
   /// [dietaryConstraints] (issue #56), for `HeuristicMenuClassifier`'s
   /// seed-oil rule.
-  bool get seedOilFree =>
-      dietaryConstraints.contains(seedOilFreePromptFragment);
+  bool get seedOilFree => dietaryConstraints.contains(seedOilFreeConstraint);
 
   /// Whether the "Dairy-free keto" toggle is among [dietaryConstraints]
   /// (issue #56).
-  bool get dairyFree => dietaryConstraints.contains(dairyFreePromptFragment);
+  bool get dairyFree => dietaryConstraints.contains(dairyFreeConstraint);
 
   /// Whether the "Carnivore only" toggle is among [dietaryConstraints]
   /// (issue #56).
   bool get carnivoreOnly =>
-      dietaryConstraints.contains(carnivoreOnlyPromptFragment);
+      dietaryConstraints.contains(carnivoreOnlyConstraint);
 
   /// Called by an engine as it starts work on this call, so a screen can
-  /// name the engine while it runs ("Asking the AI…" against "Applying
-  /// the rules…", issue #65).
+  /// say the rules are running ("Applying the rules…", issue #65).
   ///
-  /// **Each engine announces itself; the router announces nothing.**
+  /// **The rule engine announces itself; nothing else does.**
   /// `HeuristicMenuClassifier` calls this with [ClassifyingEngine.rules]
-  /// as the first statement of its own `classify`, and
-  /// `BackendScannedMenuClassifier` with [ClassifyingEngine.llm] as it
-  /// sends a scan. `BackendMenuClassifier` announces nothing, since only
-  /// the reply's stamp says which engine answered (issue #528). The
-  /// router's choice — consent, the connectivity pre-check, the fallback
-  /// after a failed request — therefore shows up here as the order the
-  /// engines start in, with none of its rules restated anywhere else.
+  /// as the first statement of its own `classify`. The backend classifiers
+  /// announce nothing, since only the reply's stamp says which engine
+  /// answered (issue #528), and the router announces nothing either: its
+  /// choice — consent, the connectivity pre-check, the fallback after a
+  /// failed request — shows up here only as the rules starting.
   ///
   /// An observer, not an option: it cannot change what the engines
   /// return, so it takes no part in [operator ==], [hashCode] or
   /// [toString]. Null when nobody is listening.
   final void Function(ClassifyingEngine engine)? onEngineStarted;
 
-  /// The net-carb limit in grams above which no dish is green (issue #57):
-  /// stated in the LLM prompt's green definition, and applied by
-  /// `MenuResponseParser` to the model's own `net_carbs_estimate`.
+  /// The user's net-carb limit in grams (issue #57). The legend states it
+  /// in its green definition and the [snapshot] records it; neither the
+  /// rule engine nor Keton reads it (D31).
   final int netCarbLimitGrams;
 
   /// The options that shape a verdict, as the models-layer value a cached

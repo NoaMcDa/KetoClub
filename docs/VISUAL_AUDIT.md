@@ -38,9 +38,9 @@ headless Chromium ──▶ build/web (static, :8080) ──▶ backend (:8000) 
    ```
 
 2. **The backend**, unchanged, with its upstream hosts pointed at the stub
-   and **no model key** in its environment, so `/v1/health` reports
-   `"llm_configured": false` and every menu is classified by the on-device
-   rules — a real product state, labelled "rules" in the UI. The default
+   and **no model key** in its environment, so `/v1/health` reported
+   `"llm_configured": false` (a field removed by D34) and every menu is
+   classified by the on-device rules — a real product state, labelled "rules" in the UI. The default
    `CORS_ORIGIN_REGEX` already admits any `localhost` port.
 
    ```bash

@@ -88,7 +88,7 @@ MenuAnalysed _mixedAnalysis() => MenuAnalysed(
     ),
   ],
   unclassified: const <String>[],
-  engine: const LlmEngine(model: 'test/model'),
+  engine: const ModelEngine(model: 'test/model', version: '0.4'),
   analysedAt: DateTime.utc(2026),
 );
 
@@ -390,7 +390,7 @@ void main() {
             analysis: MenuAnalysed(
               dishes: const <AnalysedDish>[],
               unclassified: const <String>[],
-              engine: const LlmEngine(model: 'test/model'),
+              engine: const ModelEngine(model: 'test/model', version: '0.4'),
               analysedAt: DateTime.utc(2026),
             ),
           ),
@@ -410,7 +410,7 @@ void main() {
 
     for (final locale in const [Locale('en'), Locale('he')]) {
       testWidgets('a Keton-analysed entry shows the "Keton 0.4" chip and no '
-          'AI chip in ${locale.languageCode} (issue #528)', (tester) async {
+          'rules chip in ${locale.languageCode} (issue #528)', (tester) async {
         // Arrange
         final l10n = locale.languageCode == 'he' ? AppLocalizationsHe() : _en;
         final h = _Harness()
@@ -434,7 +434,7 @@ void main() {
         expect(find.byType(EngineChip), findsOneWidget);
         expect(find.text('Keton'), findsOneWidget);
         expect(find.text(' 0.4'), findsOneWidget);
-        expect(find.text(l10n.engineChipAi), findsNothing);
+        expect(find.text(l10n.engineChipRules), findsNothing);
       });
     }
 

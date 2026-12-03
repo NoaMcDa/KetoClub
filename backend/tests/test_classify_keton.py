@@ -26,15 +26,14 @@ from app.config import Settings
 from app.db import build_engine
 from app.keto.heuristic import classify_heuristic
 from app.keto.models import (
+    ANALYSIS_SCHEMA_VERSION,
     AnalysisOptionsSnapshot,
-    LlmEngine,
     Menu,
     MenuAnalysed,
     ModelEngine,
     RulesEngine,
     to_json,
 )
-from app.keto.parser import SCHEMA_VERSION
 from app.keto.vocabulary import VOCABULARY_PATH, vocabulary
 from app.model import copy_fingerprint
 from app.model.decision import read_card
@@ -296,7 +295,7 @@ def test_a_keton_analysis_carries_the_stamp_options_and_schema(db: Engine) -> No
     assert result.cache == "miss"
     assert analysis.engine == _KETON_04
     assert analysis.options == options
-    assert analysis.schema_version == SCHEMA_VERSION
+    assert analysis.schema_version == ANALYSIS_SCHEMA_VERSION
     assert analysis.analysed_at == "2026-12-01T12:00:00.000Z"
     assert _verdicts(analysis) == {"d1": "modifiable", "d2": "nonKeto"}
     assert [dish.rule_code for dish in analysis.dishes] == ["Y1", "R1"]
@@ -338,7 +337,7 @@ def test_a_hit_decides_its_rule_engine_dishes_again_under_new_options(
     runtime = FakeRuntime()
     dairy_free = AnalysisOptionsSnapshot(
         net_carb_limit_grams=6,
-        dietary_constraints=[vocabulary().prompt.dairy_free_prompt_fragment],
+        dietary_constraints=[vocabulary().dietary.dairy_free_constraint],
     )
     menu = _menu_of(
         "wolt",
@@ -368,7 +367,7 @@ def test_a_row_whose_dishes_are_out_of_menu_order_is_a_miss(db: Engine) -> None:
     key = analysis_cache.cache_key(
         menu,
         model=keton_classify.cache_model("0.4"),
-        schema_version=SCHEMA_VERSION,
+        schema_version=ANALYSIS_SCHEMA_VERSION,
         options=None,
     )
     reversed_dishes = first.analysis.dishes[::-1]
@@ -451,7 +450,7 @@ def test_the_key_names_keton_and_the_bundle_version(db: Engine) -> None:
 
     def key(model: str, options: AnalysisOptionsSnapshot | None) -> str:
         return analysis_cache.cache_key(
-            menu, model=model, schema_version=SCHEMA_VERSION, options=options
+            menu, model=model, schema_version=ANALYSIS_SCHEMA_VERSION, options=options
         )
 
     model = f"keton-0.4+{copy_fingerprint.copy_fingerprint()}"
@@ -497,7 +496,7 @@ def test_two_copy_fingerprints_give_the_same_menu_two_keys(
         return analysis_cache.cache_key(
             menu,
             model=keton_classify.cache_model("0.4"),
-            schema_version=SCHEMA_VERSION,
+            schema_version=ANALYSIS_SCHEMA_VERSION,
             options=None,
         )
 
@@ -557,12 +556,13 @@ def test_a_row_of_another_engine_is_never_served_on_the_keton_path(db: Engine) -
     key = analysis_cache.cache_key(
         menu,
         model=keton_classify.cache_model("0.4"),
-        schema_version=SCHEMA_VERSION,
+        schema_version=ANALYSIS_SCHEMA_VERSION,
         options=None,
     )
-    planted = classify.rules_analysis(menu, _OPTIONS, "offline", now=_NOW).model_copy(
-        update={"engine": LlmEngine(model="keton-0.4")}
-    )
+    # Another bundle's stamp under this bundle's key.
+    planted = classify.rules_analysis(
+        menu, _OPTIONS, "notConfigured", now=_NOW
+    ).model_copy(update={"engine": ModelEngine(model="keton", version="0.3")})
     analysis_cache.write_cached(db, key, planted, _NOW)
 
     result = _run(menu, _context(db, keton=FakeRuntime("0.4")))

@@ -41,11 +41,11 @@ final class MenuFetched extends MenuFetchResult {
   final MenuFetchFailureReason? staleReason;
 
   /// The verdicts for [menu], when the adapter produced them while reading
-  /// it: a website's PDF menu, transcribed and classified by the vision
-  /// path in one request (architecture.md D6, D19), or the menu and its
+  /// it: a website's PDF menu, read and classified by KetoClub's server in
+  /// one request (architecture.md D6, D19, D33), or the menu and its
   /// analysis KetoClub's backend answered with together (D25). The
   /// repository caches it beside [menu], so the menu screen reuses it
-  /// rather than spending a second model call, and passes it on, so the
+  /// rather than classifying it again, and passes it on, so the
   /// menu screen knows it came with the fetch. Null for every other fetch,
   /// a cached menu included.
   final MenuAnalysed? analysis;

@@ -81,13 +81,14 @@ enum MenuFetchFailureReason {
   /// Wait a minute, then try again."
   backendRateLimited,
 
-  /// The website's menu is a PDF, and only AI analysis can read a PDF: the
-  /// vision read failed, was not allowed, or found no dish (D19; D15).
-  /// `MenuFetchFailed.pdfFailure` names why when it is known, and the copy
-  /// says it (issue #284): "The menu on {site} is a PDF, which only AI
-  /// analysis can read. {why}". With no known cause it is "The menu on
-  /// {site} is a PDF, which only AI analysis can read, and it could not
-  /// be read now. Check AI analysis in Settings, then try again."
+  /// The website's menu is a PDF, and only KetoClub's server reads a PDF:
+  /// its reader could not read this one, the request was not allowed, or
+  /// no dish was found (D19, D33). `MenuFetchFailed.pdfFailure` names why
+  /// when it is known, and the copy says it (issue #284): "The menu on
+  /// {site} is a PDF, which only KetoClub's server can read. {why}". With
+  /// no known cause it is "The menu on {site} is a PDF, which only
+  /// KetoClub's server can read, and it could not be read now. Try again
+  /// later."
   websitePdfUnread,
 
   /// The venue is a shop, not a restaurant: Wolt answered its assortment
@@ -101,37 +102,39 @@ enum MenuFetchFailureReason {
 /// Why menu analysis could not be produced, or fell back to the rules
 /// engine (architecture.md §6.2, §10).
 enum MenuAnalysisFailureReason {
-  /// AI analysis is not available: this build has no backend URL, or
-  /// KetoClub's server has no model key configured (it answers 503). The
-  /// router falls back to the rules engine; the user sees "AI analysis is
-  /// not available on this build or server. Showing rule-based results."
+  /// Keton is not available: this build has no backend URL, or KetoClub's
+  /// server says it cannot do the work (a 503, or a 502 from its page
+  /// reader). The router falls back to the rules engine; the user sees
+  /// "Keton is not available on this build or server. Showing rule-based
+  /// results."
   notConfigured,
 
   /// No network route was found — by the device's connectivity
-  /// pre-check, or by the server talking to the model provider. The
-  /// router falls back to the rules engine; the user sees "Offline.
+  /// pre-check, or by the server talking to a platform. The router falls
+  /// back to the rules engine; the user sees "Offline.
   /// Showing rule-based results."
   offline,
 
-  /// The model call waited past its 120-second budget. The router falls
-  /// back to the rules engine; the user sees "The AI model was too slow.
-  /// Showing rule-based results."
+  /// The request to KetoClub's server waited past its 120-second budget.
+  /// The router falls back to the rules engine; the user sees "KetoClub's
+  /// server took too long to answer. Showing rule-based results."
   timeout,
 
-  /// The model provider's quota is exhausted (the server answered 429).
-  /// The router falls back to the rules engine; the user sees "Daily AI
-  /// limit reached."
+  /// This install used up its budget on KetoClub's server (the server
+  /// answered 429). The router falls back to the rules engine; the user
+  /// sees "This device has reached KetoClub's analysis limit for now.
+  /// Showing rule-based results."
   rateLimited,
 
-  /// The server answered another error status, or the response parser
-  /// rejected the body. The router falls back to the rules engine; the
-  /// user sees "AI analysis failed ({detail}). Showing rule-based
+  /// The server answered another error status, or its reply could not be
+  /// read. The router falls back to the rules engine; the user sees
+  /// "KetoClub's analysis failed ({detail}). Showing rule-based
   /// results."
   badResponse,
 
-  /// The response parser found no dishes and nothing unclassified
-  /// either. The only reason with no rules fallback; the user sees "The
-  /// AI could not identify any dishes on this menu."
+  /// The menu has no dish to analyse, or a scan was read and none was
+  /// found. The only reason with no rules fallback; the user sees
+  /// "KetoClub could not identify any dishes on this menu."
   noDishesFound,
 
   /// KetoClub's server could not be reached — a socket or DNS error
@@ -141,7 +144,7 @@ enum MenuAnalysisFailureReason {
   /// results."
   backendUnreachable,
 
-  /// The user has not allowed AI analysis in Settings. Client-only: the
+  /// The user has not allowed analysis in Settings. Client-only: the
   /// server is never asked, and the user can fix it themselves. The
   /// router falls back to the rules engine; the user sees "Allow AI
   /// analysis in Settings to analyse this menu. Showing rule-based
@@ -150,13 +153,8 @@ enum MenuAnalysisFailureReason {
 
   /// The analysis service was busy or down: KetoClub's server said so
   /// (issue #485). Not a defect in the reply, so it is not [badResponse].
-  /// The router falls back to the rules engine; the user sees "The AI
-  /// service is busy right now. Showing rule-based results. Try again in
-  /// a minute."
+  /// The router falls back to the rules engine; the user sees
+  /// "KetoClub's server is busy right now. Showing rule-based results.
+  /// Try again in a minute."
   unavailable,
-
-  // `apiKeyMissing` and `apiKeyRejected`, the two reasons of a phone's
-  // own model key, were removed with that key (architecture.md D32). A
-  // cached stamp naming either still reads, as [notConfigured]: see
-  // `models/analysis.dart`.
 }

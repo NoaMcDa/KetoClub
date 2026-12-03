@@ -37,26 +37,6 @@ Future<void> _pump(
 
 void main() {
   group('RulesReasonBanner', () {
-    testWidgets('renders nothing for an LlmEngine result', (tester) async {
-      // Arrange
-      final pushedNames = <String>[];
-
-      // Act
-      await _pump(
-        tester,
-        const RulesReasonBanner(engine: LlmEngine(model: 'test/model')),
-        pushedNames,
-      );
-
-      // Assert: no banner surface, no message text from either enum's
-      // copy could plausibly appear.
-      expect(find.byType(RulesReasonBanner), findsOneWidget);
-      for (final reason in MenuAnalysisFailureReason.values) {
-        expect(find.text(analysisFailureMessage(reason, _en)), findsNothing);
-      }
-      expect(find.text(_en.actionOpenSettings), findsNothing);
-    });
-
     testWidgets('renders nothing for a Keton (ModelEngine) result '
         '(issue #528)', (tester) async {
       // Arrange

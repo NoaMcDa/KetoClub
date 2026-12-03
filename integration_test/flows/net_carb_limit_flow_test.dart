@@ -14,7 +14,6 @@ import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/screens/settings_screen.dart';
-import 'package:ketoclub/services/classifier/menu_response_parser.dart';
 import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
 import 'package:ketoclub/services/storage/menu_cache.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
@@ -53,7 +52,7 @@ final Menu _menu = Menu(
   ],
 );
 
-/// An AI analysis of [_menu] made under the default 6 g limit, as a
+/// A Keton analysis of [_menu] made under the default 6 g limit, as a
 /// previous visit would have cached it.
 final MenuAnalysed _cachedAt6g = MenuAnalysed(
   dishes: const [
@@ -62,14 +61,13 @@ final MenuAnalysed _cachedAt6g = MenuAnalysed(
       name: 'Herb Butter Steak',
       verdict: DishVerdict.orderAsIs,
       why: 'Protein and butter, no starch.',
-      netCarbsEstimate: 1,
     ),
   ],
   unclassified: const <String>[],
-  engine: const LlmEngine(model: 'served-model'),
+  engine: const ModelEngine(model: 'keton', version: '0.4'),
   analysedAt: DateTime.utc(2026),
   options: const AnalysisOptionsSnapshot(netCarbLimitGrams: 6),
-  schemaVersion: MenuResponseParser.schemaVersion,
+  schemaVersion: MenuAnalysed.currentSchemaVersion,
 );
 
 /// Fakes with consent given, [_menu] served for [_ref], and [_cachedAt6g]

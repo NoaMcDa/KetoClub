@@ -136,7 +136,6 @@ void main() {
         expect(find.byType(StatusBadge), findsOneWidget);
         expect(find.text('Keton'), findsOneWidget);
         expect(find.text(' 0.4'), findsOneWidget);
-        expect(find.text(_en.engineChipAi), findsNothing);
         expect(find.text(_en.engineChipRules), findsNothing);
         // The banner renders nothing for a model result.
         expect(
@@ -206,7 +205,6 @@ void main() {
         expect(find.text(_dishName), findsOneWidget);
         expect(find.text('Keton'), findsOneWidget);
         expect(find.text(' 0.4'), findsOneWidget);
-        expect(find.text(_en.engineChipAi), findsNothing);
         expect(
           find.descendant(
             of: find.byType(RulesReasonBanner),

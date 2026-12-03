@@ -36,7 +36,7 @@ AnalysedDish _placed(
 MenuAnalysed _analysis(List<AnalysedDish> dishes) => MenuAnalysed(
   dishes: dishes,
   unclassified: const <String>[],
-  engine: const LlmEngine(model: 'm'),
+  engine: const ModelEngine(model: 'm', version: '0.4'),
   analysedAt: DateTime.utc(2026),
 );
 

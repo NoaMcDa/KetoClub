@@ -1,15 +1,15 @@
 """The D25 analysis cache: one complete analysis per menu (#333).
 
-A menu's dish text, under one model and one parser schema version (and one
-set of options, for a key that holds them; Keton's holds none, #552), is
+A menu's dish text, under one model and one analysis schema version (and
+one set of options, for a key that holds them; Keton's holds none, #552), is
 classified once and the result serves every caller who asks again, on any
 platform: ``backend_plan.md`` §3.3's "Analysis cache". Only an analysis that
 counts (``counts_as_analysis``: Keton's, under its own
 ``keton-<version>+<copy fingerprint>`` key, D31, #551) is ever written; a
 rules fallback never is, so
-an outage cannot pin the rules' verdicts for a week. Since #557 only Keton
-writes here; rows Gemini wrote before that are never read again and age
-out. Scans (images) never come here.
+an outage cannot pin the rules' verdicts for a week. A row that no longer
+validates as a ``MenuAnalysed`` (one an engine this server no longer has
+wrote, say) is read as a miss and ages out. Scans (images) never come here.
 
 The read/write shape is ``app.services.wolt``'s: sync functions over a
 session obtained from ``app.db.get_session``, called from the async service
@@ -35,11 +35,10 @@ def menu_digest(menu: Menu) -> str:
     """The sha256 hex digest of everything the classifier reads in ``menu``.
 
     Each category's name, and each dish's id, name, description and option
-    groups, in menu order, as compact JSON: exactly what
-    ``prompt.user_prompt`` sends, in a form no field's own punctuation can
-    make two menus read alike. Prices, images and the venue are not read by
-    the classifier and are left out, so the same dishes on two platforms
-    still share an analysis.
+    groups, in menu order, as compact JSON, in a form no field's own
+    punctuation can make two menus read alike. Prices, images and the venue
+    are not read by the classifier and are left out, so the same dishes on
+    two platforms still share an analysis.
 
     Not the menu's 32-bit ``fingerprint`` (#464): FNV-1a can be run
     backwards, so a crafted menu with another venue's dish ids and names

@@ -372,15 +372,14 @@ Roadmap & Milestone Tracking
 * [ ] Phase 4: Menu Scanning (core built; four issues open)
     * [x] Paste a menu: text pasted into the Scan tab is parsed and classified like
       any fetched menu (issue #83, `architecture.md` D18).
-    * [x] Menu scanning through Gemini vision (D15, replacing the on-device OCR this
-      line once planned; issue #81 was closed as not planned): snap photographs,
-      pick images from the gallery or pick a PDF, and the model reads and
-      classifies every page in one request for the same color-coded breakdown
-      (issues #170, #89, #82). There is no rules fallback for a photo, and no page
-      is ever cached or stored server-side.
-    * [ ] Flow tests for the scan paths (#84), and a person-run smoke test of a real
-      Gemini request carrying images (#88); until #88, the vision path is proven
-      against fakes only.
+    * [x] Menu scanning (issues #82, #89, #506, #507): snap photographs, pick
+      images from the gallery or pick a PDF. Since D33 KetoClub's server reads
+      the pages with no tokens (a PDF's text layer, else Tesseract) and
+      classifies the read menu like a paste, with Keton or its rules. A build
+      with no backend says reading is not available yet. No page is ever
+      cached or stored server-side. (The first version sent the pages to
+      Gemini, D15; D32 removed it, and #88's Gemini smoke test is moot.)
+    * [x] Flow tests for the scan paths (#84).
     * [x] Menus from a restaurant's own website (#181, D19): paste any restaurant
       URL; its JSON-LD menu, menu page or PDF is found and classified.
     * [x] Menus from a QR code (#182): the Scan tab's "Scan QR code" reads a table's
@@ -395,8 +394,10 @@ Development Setup & Installation
 earlier draft that named a different clone URL, a `frontend/` directory and
 `pip`/`requirements.txt` — none of which this repository uses. See
 `architecture.md` D11/D12 for why a backend and a Python toolchain exist at
-all: it is an optional local accelerator (CORS proxy for Wolt, hosted Gemini
-classification), not a requirement — the app works with neither.**
+all: it is an optional local accelerator (CORS proxy for Wolt, classification
+with Keton or the server's rules, scan reading), not a requirement — the app
+works with neither. It calls no language model and needs no model key (D32,
+D34).**
 
 Prerequisites
 * Python 3.11+ with `uv` installed (no PostgreSQL — the backend uses SQLite by
@@ -414,7 +415,7 @@ cd KetoClub
 Bash
 
 cd backend
-cp .env.example .env   # set GEMINI_API_KEY for hosted classification
+cp .env.example .env   # no key needed; see backend/README.md for Keton and Tesseract
 uv sync
 uv run uvicorn app.main:app --reload --port 8000
 

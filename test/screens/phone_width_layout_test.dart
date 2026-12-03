@@ -172,7 +172,9 @@ void main() {
                 padding: EdgeInsets.all(20),
                 child: Wrap(
                   children: [
-                    EngineChip(engine: LlmEngine(model: 'gemini-3.5-flash')),
+                    EngineChip(
+                      engine: ModelEngine(model: 'keton', version: '0.4'),
+                    ),
                   ],
                 ),
               ),

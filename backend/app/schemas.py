@@ -31,9 +31,6 @@ class HealthResponse(BaseModel):
 
     status: str
     version: str
-    llm_configured: bool
-    """Always false since Gemini was removed (#557); kept so the body keeps
-    its shape."""
     model_configured: bool
     """True only when ``CLASSIFIER_ENGINE`` is ``keton`` and a Keton bundle
     is loaded (#527)."""
@@ -216,15 +213,15 @@ DietaryConstraint = Annotated[
 
 
 def known_dietary_constraints() -> frozenset[str]:
-    """The three Dart prompt fragments a ``dietaryConstraints`` item may be
-    (``seedOilFreePromptFragment``, ``dairyFreePromptFragment``,
-    ``carnivoreOnlyPromptFragment``), verbatim from the shared vocabulary."""
-    prompt = vocabulary().prompt
+    """The three Dart dietary constraints a ``dietaryConstraints`` item may
+    be (``seedOilFreeConstraint``, ``dairyFreeConstraint``,
+    ``carnivoreOnlyConstraint``), verbatim from the shared vocabulary."""
+    dietary = vocabulary().dietary
     return frozenset(
         {
-            prompt.seed_oil_free_prompt_fragment,
-            prompt.dairy_free_prompt_fragment,
-            prompt.carnivore_only_prompt_fragment,
+            dietary.seed_oil_free_constraint,
+            dietary.dairy_free_constraint,
+            dietary.carnivore_only_constraint,
         }
     )
 
@@ -233,14 +230,14 @@ class ClassificationOptionsBody(WireModel):
     """The options one analysis is made under: ``{netCarbLimitGrams,
     dietaryConstraints}``, the Dart ``AnalysisOptionsSnapshot`` with bounds.
 
-    ``dietaryConstraints`` holds the prompt fragments themselves, exactly as
+    ``dietaryConstraints`` holds the constraint texts themselves, exactly as
     the Dart ``ClassificationOptions.dietaryConstraints`` holds them
-    (``seedOilFreePromptFragment`` and its two siblings), so the server can
+    (``seedOilFreeConstraint`` and its two siblings), so the server can
     echo them back as the result's ``options`` snapshot byte for byte and the
     client's ``_reusableAnalysis`` accepts it. **Any item that is not one of
-    those known fragments is refused** (422, by ``_known_fragments_only``),
-    as is one given twice: free text here would reach the system prompt
-    under the server's own key.
+    those known constraints is refused** (422, by ``_known_constraints_only``),
+    as is one given twice: free text here would otherwise be stored and
+    echoed back.
     """
 
     net_carb_limit_grams: Annotated[StrictInt, Field(ge=1, le=50)]
@@ -250,12 +247,12 @@ class ClassificationOptionsBody(WireModel):
 
     @field_validator("dietary_constraints")
     @classmethod
-    def _known_fragments_only(cls, value: list[str]) -> list[str]:
+    def _known_constraints_only(cls, value: list[str]) -> list[str]:
         # The message names the rule, never the value: free text sent here
         # is exactly what must not travel any further, a log line included.
         known = known_dietary_constraints()
         if any(item not in known for item in value):
-            raise ValueError("each dietary constraint must be a known fragment")
+            raise ValueError("each dietary constraint must be a known constraint")
         if len(set(value)) != len(value):
             raise ValueError("a dietary constraint may be given only once")
         return value

@@ -47,8 +47,8 @@ void main() {
         _useTallSurface(tester);
         final fakes = FakeAppDependencies();
         final server = FlowScanServer()
-          ..enqueueRead(validScannedReply(2, pages: [1, 2]))
-          ..enqueueRead(validScannedReply(2, pages: [1, 2]));
+          ..enqueueRead(2, pages: [1, 2])
+          ..enqueueRead(2, pages: [1, 2]);
         wireScanServer(fakes, server);
         fakes.pagePicker.images = [
           ScannedPage(mimeType: ScannedPage.png, bytes: whitePngBytes),

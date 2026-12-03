@@ -33,8 +33,8 @@ from tests.analysis_support import (
     GOOGLE_HOST,
     HEADERS,
     client,
-    golden,
     keton_settings,
+    steak_and_salad_menu,
 )
 from tests.keton_bundle import build_bundle, seal_bundle
 
@@ -500,14 +500,11 @@ def test_keton_with_a_bundle_that_fails_its_pin_answers_with_rules(
     card = _card(folder)
     card["version"] = "0.3"
     _write_card(folder, card)
-    entry = next(
-        e for e in golden("parser.json")["text"] if e["name"] == "llm_skipped_dish.json"
-    )
     settings = keton_settings(
         folder, MODEL_BUNDLE_SHA256=pin.card_sha256, MODEL_BUNDLE_VERSION="0.4"
     )
     body = {
-        "menu": entry["sourceMenu"],
+        "menu": steak_and_salad_menu(),
         "options": {"netCarbLimitGrams": 6, "dietaryConstraints": []},
     }
     with client(settings) as test_client:

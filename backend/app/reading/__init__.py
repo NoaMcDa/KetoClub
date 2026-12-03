@@ -1,4 +1,4 @@
-"""Reading photographed and PDF menu pages with no language model (#506, D33).
+"""Reading photographed and PDF menu pages on this server (#506, D33).
 
 A page becomes positioned words, and positioned words become dishes:
 

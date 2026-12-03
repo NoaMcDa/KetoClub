@@ -67,7 +67,7 @@ void main() {
         // explicitly, not relying on the default), with two chosen pages.
         _useTallSurface(tester);
         final fakes = FakeAppDependencies();
-        final server = FlowScanServer()..enqueueRead(validScannedReply(2));
+        final server = FlowScanServer()..enqueueRead(2);
         final connectivity = _CountingConnectivity();
         wireScanServer(fakes, server, connectivity: connectivity);
         await fakes.settingsStore.write(

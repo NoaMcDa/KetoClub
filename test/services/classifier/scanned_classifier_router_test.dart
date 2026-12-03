@@ -47,7 +47,7 @@ RoutingScannedMenuClassifier _overServer({
   Future<http.Response> Function(http.Request request)? server,
   bool online = true,
 }) => RoutingScannedMenuClassifier(
-  vision: BackendScannedMenuClassifier(
+  reader: BackendScannedMenuClassifier(
     client: MockClient((request) {
       requests?.add(request);
       return (server ?? (_) async => _error('notConfigured', 503))(request);
@@ -62,7 +62,7 @@ void main() {
   runScannedMenuClassifierContract<RoutingScannedMenuClassifier>(
     'RoutingScannedMenuClassifier (over the fake page reader)',
     () => RoutingScannedMenuClassifier(
-      vision: FakeScannedMenuClassifier(),
+      reader: FakeScannedMenuClassifier(),
       connectivity: FakeConnectivity(),
     ),
   );
@@ -78,7 +78,7 @@ void main() {
       final connectivity = FakeConnectivity();
       final vision = FakeScannedMenuClassifier();
       final router = RoutingScannedMenuClassifier(
-        vision: vision,
+        reader: vision,
         connectivity: connectivity,
       );
 
@@ -104,7 +104,7 @@ void main() {
       // Arrange
       final vision = FakeScannedMenuClassifier();
       final router = RoutingScannedMenuClassifier(
-        vision: vision,
+        reader: vision,
         connectivity: FakeConnectivity(online: false),
       );
 
@@ -123,7 +123,7 @@ void main() {
       // Arrange
       final vision = FakeScannedMenuClassifier();
       final router = RoutingScannedMenuClassifier(
-        vision: vision,
+        reader: vision,
         connectivity: FakeConnectivity(),
       );
 

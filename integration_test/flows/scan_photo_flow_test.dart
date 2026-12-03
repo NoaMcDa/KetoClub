@@ -59,8 +59,7 @@ void main() {
         // valid two-dish transcription, one dish per page.
         _useTallSurface(tester);
         final fakes = FakeAppDependencies();
-        final server = FlowScanServer()
-          ..enqueueRead(validScannedReply(2, pages: [1, 2]));
+        final server = FlowScanServer()..enqueueRead(2, pages: [1, 2]);
         wireScanServer(fakes, server);
         fakes.pagePicker.images = [
           ScannedPage(mimeType: ScannedPage.png, bytes: whitePngBytes),

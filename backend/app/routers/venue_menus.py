@@ -12,7 +12,7 @@ mapped it itself.
 
 With ``classify=true`` the menu is analysed by
 ``app.services.classify.classify`` under ``netCarbLimitGrams`` and the
-repeated ``constraints`` parameters (the prompt fragments, under the body
+repeated ``constraints`` parameters (the dietary constraints, under the body
 rule: unknown or repeated is 422). An empty Keton bucket keeps the menu and
 answers the rules stamped ``rateLimited``, as on every route (#557); a menu
 with no dish answers ``analysis: null``. With ``classify=false`` nothing is
@@ -224,9 +224,9 @@ async def read_venue_menu(
 ) -> VenueMenuResponse:
     """The venue's menu, and its analysis when ``classify`` is true.
 
-    ``constraints`` is repeated, one prompt fragment each, and absent when
-    there are none; at most ``MAX_DIETARY_CONSTRAINTS``, each a known
-    fragment given once (422 otherwise), checked even when ``classify`` is
+    ``constraints`` is repeated, one dietary constraint each, and absent
+    when there are none; at most ``MAX_DIETARY_CONSTRAINTS``, each a known
+    constraint given once (422 otherwise), checked even when ``classify`` is
     false so a malformed request never depends on the cache.
     """
     if _ID_PATTERNS[source].fullmatch(platform_id) is None:

@@ -9,7 +9,6 @@ import 'package:ketoclub/models/failures.dart';
 import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/classifier/menu_classifier.dart';
-import 'package:ketoclub/services/classifier/menu_response_parser.dart';
 import 'package:ketoclub/services/menu/backend/backend_menu_adapter.dart';
 import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
 import 'package:ketoclub/utils/constants.dart';
@@ -65,7 +64,7 @@ Menu _menu(VenueRef ref) => Menu(
 /// An analysis made under [options] at [schemaVersion].
 MenuAnalysed _analysis({
   AnalysisOptionsSnapshot? options,
-  int schemaVersion = MenuResponseParser.schemaVersion,
+  int schemaVersion = MenuAnalysed.currentSchemaVersion,
 }) => MenuAnalysed(
   dishes: const <AnalysedDish>[
     AnalysedDish(
@@ -76,7 +75,7 @@ MenuAnalysed _analysis({
     ),
   ],
   unclassified: const <String>[],
-  engine: const LlmEngine(model: 'gemini-3.5-flash'),
+  engine: const ModelEngine(model: 'keton', version: '0.4'),
   analysedAt: DateTime.utc(2026, 10, 1, 12, 1),
   options: options,
   schemaVersion: schemaVersion,
@@ -270,8 +269,8 @@ void main() {
       const options = ClassificationOptions(
         netCarbLimitGrams: 12,
         dietaryConstraints: <String>[
-          seedOilFreePromptFragment,
-          dairyFreePromptFragment,
+          seedOilFreeConstraint,
+          dairyFreeConstraint,
         ],
       );
       final adapter = _adapter(
@@ -285,8 +284,8 @@ void main() {
       expect(url.queryParameters['classify'], 'true');
       expect(url.queryParameters['netCarbLimitGrams'], '12');
       expect(url.queryParametersAll['constraints'], <String>[
-        seedOilFreePromptFragment,
-        dairyFreePromptFragment,
+        seedOilFreeConstraint,
+        dairyFreeConstraint,
       ]);
       expect(
         'constraints='.allMatches(url.query),
@@ -353,7 +352,7 @@ void main() {
       final requests = <http.Request>[];
       const options = ClassificationOptions(
         netCarbLimitGrams: 10,
-        dietaryConstraints: <String>[carnivoreOnlyPromptFragment],
+        dietaryConstraints: <String>[carnivoreOnlyConstraint],
       );
       final adapter = _adapter(
         client: _answering(
@@ -381,7 +380,7 @@ void main() {
         'url': 'https://example.co.il/menu',
         'options': <String, Object?>{
           'netCarbLimitGrams': 10,
-          'dietaryConstraints': <String>[carnivoreOnlyPromptFragment],
+          'dietaryConstraints': <String>[carnivoreOnlyConstraint],
         },
       });
     });
@@ -413,7 +412,7 @@ void main() {
     test('carries an analysis made under the same options', () async {
       const options = ClassificationOptions(
         netCarbLimitGrams: 8,
-        dietaryConstraints: <String>[dairyFreePromptFragment],
+        dietaryConstraints: <String>[dairyFreeConstraint],
       );
       final analysis = _analysis(options: options.snapshot);
       final adapter = _adapter(
@@ -493,7 +492,7 @@ void main() {
           200,
         ),
         options: const ClassificationOptions(
-          dietaryConstraints: <String>[seedOilFreePromptFragment],
+          dietaryConstraints: <String>[seedOilFreeConstraint],
         ),
       );
 
@@ -509,7 +508,7 @@ void main() {
             _menu(_woltRef),
             analysis: _analysis(
               options: const ClassificationOptions().snapshot,
-              schemaVersion: MenuResponseParser.schemaVersion + 1,
+              schemaVersion: MenuAnalysed.currentSchemaVersion + 1,
             ),
           ),
           200,
@@ -728,10 +727,10 @@ void main() {
       (502, 'offline', MenuFetchFailureReason.websiteUnreachable),
       (504, 'timeout', MenuFetchFailureReason.websiteUnreachable),
       (502, 'upstreamStatus', MenuFetchFailureReason.websiteUnreachable),
-      (502, 'notConfigured', MenuFetchFailureReason.backendUnreachable),
-      (502, 'badResponse', MenuFetchFailureReason.websitePdfUnread),
-      (502, 'timeout', MenuFetchFailureReason.backendUnreachable),
-      (502, 'rateLimited', MenuFetchFailureReason.backendUnreachable),
+      (502, 'notConfigured', MenuFetchFailureReason.websitePdfUnread),
+      (502, 'badResponse', MenuFetchFailureReason.backendUnreachable),
+      (502, 'timeout', MenuFetchFailureReason.websiteUnreachable),
+      (502, 'rateLimited', MenuFetchFailureReason.backendRateLimited),
       (422, 'noDishesFound', MenuFetchFailureReason.websitePdfUnread),
       (400, 'badResponse', MenuFetchFailureReason.backendUnreachable),
       (502, 'somethingNew', MenuFetchFailureReason.backendUnreachable),
@@ -757,7 +756,7 @@ void main() {
             pdfFailure: switch (wire) {
               _ when reason != MenuFetchFailureReason.websitePdfUnread => null,
               'noDishesFound' => MenuAnalysisFailureReason.noDishesFound,
-              _ => MenuAnalysisFailureReason.badResponse,
+              _ => MenuAnalysisFailureReason.notConfigured,
             },
           ),
         );

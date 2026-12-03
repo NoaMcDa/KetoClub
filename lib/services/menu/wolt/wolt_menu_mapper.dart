@@ -67,8 +67,8 @@ import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
 ///   two opens reads as a bug; the field is not read at all.
 /// - A dish `id` already used by an earlier category is dropped from
 ///   every later category: first category wins. Wolt can list one item
-///   under two categories, and a duplicate id would break the LLM
-///   parser's provenance rules (architecture.md §9.4 rules 3, 7).
+///   under two categories, and an analysis addresses each verdict to one
+///   dish id, so a duplicate id would make two dishes share a verdict.
 /// - An empty `categories` list is a valid, empty menu.
 /// - Unknown keys anywhere, including a top-level `_fixture_note`, are
 ///   ignored: only the keys named above are ever read.

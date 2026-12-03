@@ -1,23 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/models/analysis.dart';
-import 'package:ketoclub/state/carb_budget_controller.dart';
 import 'package:ketoclub/theme/app_theme.dart';
 import 'package:ketoclub/theme/verdict_colors.dart';
 import 'package:ketoclub/utils/price_format.dart';
 import 'package:ketoclub/widgets/content_direction.dart';
 import 'package:ketoclub/widgets/focus_ring.dart';
-import 'package:ketoclub/widgets/net_carbs_chip.dart';
 import 'package:ketoclub/widgets/photo_tile.dart';
 import 'package:ketoclub/widgets/status_badge.dart';
 import 'package:ketoclub/widgets/waiter_script_widget.dart';
-import 'package:provider/provider.dart';
 
 /// One menu row: the dish, its price, and its verdict once analysed
 /// (architecture.md §6.6), styled per verdict from the artboard's
 /// `verdictStyles` table (`.design/Main.dc.html` around line 178) — a
-/// coloured left rail, a tinted card, and a net-carb chip that is always
-/// framed as an estimate.
+/// coloured left rail and a tinted card.
 ///
 /// A [DishVerdict.modifiable] row shows one tappable amber summary that
 /// expands into its waiter script; the button to open the full-screen
@@ -109,19 +105,13 @@ class _DishCardState extends State<DishCard> {
     final isModifiable = verdict == DishVerdict.modifiable;
     // AnalysedDish's own doc comment guarantees `modification` is set
     // exactly when `verdict` is modifiable, and `tryFrom` enforces that on
-    // every value that came from the cache or the LLM parser — but the
+    // every value that came from the cache or the server — but the
     // plain const constructor does not enforce it, so this fallback keeps
     // this card's own promise (a modifiable dish always carries script
     // text) even from a value that reached it some other way.
     final scriptText = isModifiable
         ? (_nonBlank(analysis?.modification) ?? l10n.dishCardScriptFallback)
         : null;
-    final netCarbs = analysis?.netCarbsEstimate;
-    final budget = context.watch<CarbBudgetController>().budgetGrams;
-    final leavesGrams = (budget != null && netCarbs != null)
-        ? budget - netCarbs.round()
-        : null;
-    final showsChip = netCarbs != null && tone != null && verdict != null;
     final neutralSurfaces = NeutralSurfaces.of(context);
     final ambient = Directionality.of(context);
 
@@ -208,37 +198,16 @@ class _DishCardState extends State<DishCard> {
             ),
           ),
         ],
-        // No price and no estimate (a pasted menu classified by the rules
-        // or by Keton, issue #529): no row, and no gap where it would be.
-        if (widget.showPrice || showsChip) ...[
+        // No price (a pasted or scanned menu, issue #529): no row, and
+        // no gap where it would be.
+        if (widget.showPrice) ...[
           const SizedBox(height: 7),
-          // A Wrap, not a Row: at a large text scale the price and the
-          // net-carb chip can outgrow one line together (architecture.md
-          // §8.3's large-text pass) — wrapping the chip to its own line
-          // reads better than a RenderFlex overflow.
-          Wrap(
-            spacing: 9,
-            runSpacing: 4,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              if (widget.showPrice)
-                Text(
-                  formatPrice(dish.price, localeTag: widget.localeTag),
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              if (showsChip)
-                NetCarbsChip(
-                  label: _netCarbsLabel(l10n, netCarbs, leavesGrams),
-                  semanticLabel: l10n.netCarbsChipSemanticLabel(
-                    netCarbs.round().toString(),
-                  ),
-                  tone: tone,
-                  background: netCarbsChipBackground(theme, verdict, tone),
-                ),
-            ],
+          Text(
+            formatPrice(dish.price, localeTag: widget.localeTag),
+            style: theme.textTheme.bodyMedium?.copyWith(
+              fontSize: 13.5,
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ],
       ],
@@ -371,20 +340,6 @@ Color _cardEdge(
   DishVerdict.modifiable => theme.dividerColor,
   DishVerdict.nonKeto => neutralSurfaces.line2,
 };
-
-/// The net-carb chip's visible text: "~3g net carbs (estimate)", with a
-/// " · leaves 5g" suffix when a budget is active ([leavesGrams] non-null).
-String _netCarbsLabel(
-  AppLocalizations l10n,
-  double estimate,
-  int? leavesGrams,
-) {
-  final grams = estimate.round().toString();
-  final label = l10n.netCarbsChipLabel(grams);
-  return leavesGrams == null
-      ? label
-      : '$label${l10n.netCarbsChipLeavesSuffix(leavesGrams)}';
-}
 
 /// The tappable amber summary row that expands into the waiter script.
 ///

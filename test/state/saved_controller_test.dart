@@ -149,7 +149,7 @@ void main() {
               ),
             ],
             unclassified: const <String>[],
-            engine: const LlmEngine(model: 'test/model'),
+            engine: const ModelEngine(model: 'test/model', version: '0.4'),
             analysedAt: DateTime.utc(2026),
           ),
         ),
@@ -174,7 +174,10 @@ void main() {
       expect(entry.greenCount, 1);
       expect(entry.yellowCount, 0);
       expect(entry.dishCount, 1);
-      expect(entry.engine, const LlmEngine(model: 'test/model'));
+      expect(
+        entry.engine,
+        const ModelEngine(model: 'test/model', version: '0.4'),
+      );
     });
 
     test(

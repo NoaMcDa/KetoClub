@@ -5,26 +5,20 @@ import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/l10n/generated/app_localizations_en.dart';
 import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/models/menu.dart';
-import 'package:ketoclub/state/carb_budget_controller.dart';
 import 'package:ketoclub/widgets/category_chips.dart';
 import 'package:ketoclub/widgets/dish_card.dart';
 import 'package:ketoclub/widgets/scanned_page_chips.dart';
-import 'package:provider/provider.dart';
 
 /// The English strings the semantic labels are read from.
 final AppLocalizations _en = AppLocalizationsEn();
 
-/// Pumps [child] in a localised app, with the carb budget a dish card
-/// reads.
+/// Pumps [child] in a localised app.
 Future<void> _pump(WidgetTester tester, Widget child) => tester.pumpWidget(
-  ChangeNotifierProvider<CarbBudgetController>.value(
-    value: CarbBudgetController(),
-    child: MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      locale: const Locale('en'),
-      home: Scaffold(body: child),
-    ),
+  MaterialApp(
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
+    locale: const Locale('en'),
+    home: Scaffold(body: child),
   ),
 );
 

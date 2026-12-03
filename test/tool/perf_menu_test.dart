@@ -17,7 +17,6 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/services/classifier/heuristic_menu_classifier.dart';
-import 'package:ketoclub/services/classifier/menu_response_parser.dart';
 
 import '../../tool/perf_menu.dart' as perf;
 import '../fakes/fake_clock.dart';
@@ -110,28 +109,6 @@ void main() {
         containsAll(DishVerdict.values),
       );
     });
-
-    test('syntheticReplyBody is a reply MenuResponseParser accepts for '
-        'every dish', () {
-      // Arrange
-      final menu = perf.decodeAndMap(
-        jsonEncode(perf.syntheticWoltPayload()),
-        perf.PerfPayloadFormat.wolt,
-      );
-
-      // Act
-      final result = MenuResponseParser.parse(
-        perf.syntheticReplyBody(menu),
-        source: menu,
-        analysedAt: DateTime.utc(2026),
-        engine: const LlmEngine(model: 'perf-harness'),
-      );
-
-      // Assert
-      final analysed = result as MenuAnalysed;
-      expect(analysed.dishes, hasLength(60));
-      expect(analysed.unclassified, isEmpty);
-    });
   });
 
   group('perf_menu decodeAndMap', () {
@@ -174,7 +151,6 @@ void main() {
         'decode + map (tenbis_19156_menu.json)',
         'fingerprint',
         'rules engine',
-        'reply parse',
       ]);
       for (final result in results) {
         expect(result.runs, 3);
@@ -189,7 +165,8 @@ void main() {
         results.where((r) => r.budgetMs != null).map((r) => r.label),
         isNot(contains('fingerprint')),
       );
-      expect(results.last.budgetMs, perf.mappingBudgetMs);
+      expect(results.first.budgetMs, perf.mappingBudgetMs);
+      expect(results.last.budgetMs, isNull);
 
       // The host-side way to read the table (see this file's doc comment).
       // ignore: avoid_print, printing the table is this test's other job.
@@ -262,7 +239,7 @@ void main() {
       // Assert
       final output = printed.join('\n');
       expect(output, contains('decode + map (Wolt, synthetic)'));
-      expect(output, contains('reply parse'));
+      expect(output, contains('rules engine'));
       expect(output, contains('perf_menu: '));
     });
   });

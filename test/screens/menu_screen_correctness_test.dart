@@ -11,12 +11,9 @@ import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/screens/menu_screen.dart';
 import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
 import 'package:ketoclub/services/menu/text/text_menu_source.dart';
-import 'package:ketoclub/state/carb_budget_controller.dart';
 import 'package:ketoclub/state/menu_controller.dart';
 import 'package:ketoclub/utils/venue_route.dart';
-import 'package:ketoclub/widgets/carb_budget_field.dart';
 import 'package:ketoclub/widgets/dish_card.dart';
-import 'package:ketoclub/widgets/menu_filters_row.dart';
 import 'package:ketoclub/widgets/menu_search_field.dart';
 import 'package:ketoclub/widgets/skeletons.dart';
 import 'package:provider/provider.dart';
@@ -55,22 +52,19 @@ Menu _menu(List<MenuCategory> categories, {VenueRef ref = _ref}) => Menu(
   categories: categories,
 );
 
-/// [dish] placed [verdict], with a script for a yellow and an optional
-/// net-carb [estimate].
-AnalysedDish _placed(Dish dish, DishVerdict verdict, {double? estimate}) =>
-    AnalysedDish(
-      dishId: dish.id,
-      name: dish.name,
-      verdict: verdict,
-      why: 'why',
-      modification: verdict == DishVerdict.modifiable
-          ? 'Swap the fries for a salad.'
-          : null,
-      netCarbsEstimate: estimate,
-    );
+/// [dish] placed [verdict], with a script for a yellow.
+AnalysedDish _placed(Dish dish, DishVerdict verdict) => AnalysedDish(
+  dishId: dish.id,
+  name: dish.name,
+  verdict: verdict,
+  why: 'why',
+  modification: verdict == DishVerdict.modifiable
+      ? 'Swap the fries for a salad.'
+      : null,
+);
 
-/// An analysis of [dishes], leaving [unclassified] unplaced, from the AI
-/// engine unless [rules].
+/// An analysis of [dishes], leaving [unclassified] unplaced, from Keton
+/// unless [rules].
 MenuAnalysed _analysis(
   List<AnalysedDish> dishes, {
   List<String> unclassified = const <String>[],
@@ -80,53 +74,44 @@ MenuAnalysed _analysis(
   unclassified: unclassified,
   engine: rules
       ? const RulesEngine(reason: MenuAnalysisFailureReason.consentWithheld)
-      : const LlmEngine(model: 'test-model'),
+      : const ModelEngine(model: 'test-model', version: '0.4'),
   analysedAt: DateTime.utc(2026),
 );
 
 /// A controller serving [menu] at its ref, classified as [analysis].
-MenuController _controller(
-  Menu menu,
-  MenuAnalysis analysis, {
-  CarbBudgetController? budget,
-}) => MenuController(
+MenuController _controller(Menu menu, MenuAnalysis analysis) => MenuController(
   FakeMenuRepository()..stub(menu.venueRef, MenuFetched(menu: menu)),
   FakeMenuClassifier()..respondWith(analysis),
   FakeSettingsStore(),
   FakeNotesStore(),
-  budget ?? CarbBudgetController(),
 );
 
-/// Pumps the menu screen for [ref] over [controller] and [budget] at
-/// [width] logical pixels wide, and lets it load — or, without [settle],
+/// Pumps the menu screen for [ref] over [controller] at [width] logical
+/// pixels wide, and lets it load — or, without [settle],
 /// runs it to whatever step a test holds it at.
 Future<void> _pump(
   WidgetTester tester,
   MenuController controller, {
   VenueRef ref = _ref,
-  CarbBudgetController? budget,
   double width = 800,
   bool settle = true,
   VenueOpenHint? hint,
 }) async {
   _setWidth(tester, width);
   await tester.pumpWidget(
-    ChangeNotifierProvider<CarbBudgetController>.value(
-      value: budget ?? CarbBudgetController(),
-      child: MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        locale: const Locale('en'),
-        home: ChangeNotifierProvider<MenuController>.value(
-          value: controller,
-          child: MenuScreen(
-            ref: ref,
-            hint: hint,
-            screenBrightness: FakeScreenBrightness(),
-            connectivity: FakeConnectivity(),
-            externalLinkOpener: FakeExternalLinkOpener(),
-            menuSharer: FakeMenuSharer(),
-          ),
+    MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      locale: const Locale('en'),
+      home: ChangeNotifierProvider<MenuController>.value(
+        value: controller,
+        child: MenuScreen(
+          ref: ref,
+          hint: hint,
+          screenBrightness: FakeScreenBrightness(),
+          connectivity: FakeConnectivity(),
+          externalLinkOpener: FakeExternalLinkOpener(),
+          menuSharer: FakeMenuSharer(),
         ),
       ),
     ),
@@ -157,12 +142,6 @@ Future<void> _openFilters(WidgetTester tester) async {
 /// The search field's own text field.
 final Finder _searchField = find.descendant(
   of: find.byType(MenuSearchField),
-  matching: find.byType(TextField),
-);
-
-/// The carb budget's own text field.
-final Finder _budgetField = find.descendant(
-  of: find.byType(CarbBudgetField),
   matching: find.byType(TextField),
 );
 
@@ -253,88 +232,6 @@ void main() {
       expect(find.text(_en.menuShowingAll(1)), findsOneWidget);
     });
 
-    testWidgets('"Showing N dishes" counts what the carb budget leaves', (
-      tester,
-    ) async {
-      // Arrange: two estimated dishes, one over the budget about to be set.
-      final light = _dish('Salmon', 'd1');
-      final heavy = _dish('Risotto', 'd2');
-      final budget = CarbBudgetController();
-      final controller = _controller(
-        _menu([
-          MenuCategory(id: 'c1', name: 'Mains', dishes: [light, heavy]),
-        ]),
-        _analysis([
-          _placed(light, DishVerdict.orderAsIs, estimate: 4),
-          _placed(heavy, DishVerdict.nonKeto, estimate: 60),
-        ]),
-        budget: budget,
-      );
-      await _pump(tester, controller, budget: budget);
-      expect(find.text(_en.menuShowingAll(2)), findsOneWidget);
-
-      // Act
-      budget.setBudget(10);
-      await tester.pumpAndSettle();
-
-      // Assert
-      expect(find.text(_en.menuShowingAll(1)), findsOneWidget);
-    });
-
-    testWidgets('the budget field follows a budget cleared by "Clear filter"', (
-      tester,
-    ) async {
-      // Arrange: a budget typed in the field hides every dish.
-      final heavy = _dish('Risotto', 'd1');
-      final budget = CarbBudgetController();
-      final controller = _controller(
-        _menu([
-          MenuCategory(id: 'c1', name: 'Mains', dishes: [heavy]),
-        ]),
-        _analysis([_placed(heavy, DishVerdict.nonKeto, estimate: 60)]),
-        budget: budget,
-      );
-      await _pump(tester, controller, budget: budget);
-      await _openFilters(tester);
-      await tester.enterText(_budgetField, '10');
-      await tester.testTextInput.receiveAction(TextInputAction.done);
-      await tester.pumpAndSettle();
-      expect(find.text(_en.menuNoResults), findsOneWidget);
-
-      // Act
-      await tester.tap(find.text(_en.menuClearFilter));
-      await tester.pumpAndSettle();
-
-      // Assert: no budget, and the field no longer shows the old one.
-      expect(budget.hasBudget, isFalse);
-      expect(tester.widget<TextField>(_budgetField).controller?.text, '');
-      expect(find.text('Risotto'), findsOneWidget);
-    });
-
-    testWidgets('a budget hidden on a rules-engine menu is not counted as an '
-        'active filter', (tester) async {
-      // Arrange: a budget left over from an AI menu, then a rules menu.
-      final steak = _dish('Steak', 'd1');
-      final budget = CarbBudgetController()..setBudget(10);
-      final controller = _controller(
-        _menu([
-          MenuCategory(id: 'c1', name: 'Mains', dishes: [steak]),
-        ]),
-        _analysis([_placed(steak, DishVerdict.orderAsIs)], rules: true),
-        budget: budget,
-      );
-
-      // Act
-      await _pump(tester, controller, budget: budget);
-
-      // Assert: the field is hidden, and so is the count.
-      expect(controller.isBudgetAvailable, isFalse);
-      expect(
-        tester.widget<MenuFiltersRow>(find.byType(MenuFiltersRow)).activeCount,
-        0,
-      );
-    });
-
     testWidgets('the search text survives the field being rebuilt from '
         'scratch, here by the window crossing the two-pane width', (
       tester,
@@ -414,7 +311,6 @@ void main() {
         classifier,
         FakeSettingsStore(),
         FakeNotesStore(),
-        CarbBudgetController(),
       );
       await _pump(tester, controller, settle: false);
       IconButton refresh() => tester.widget<IconButton>(
@@ -449,7 +345,6 @@ void main() {
         FakeMenuClassifier(),
         FakeSettingsStore(),
         FakeNotesStore(),
-        CarbBudgetController(),
       );
       await _pump(tester, controller);
       final retry = find.text(_en.actionRetry);
@@ -565,7 +460,6 @@ void main() {
           ..respondWith(_analysis([_placed(steak, DishVerdict.orderAsIs)])),
         FakeSettingsStore(),
         FakeNotesStore(),
-        CarbBudgetController(),
       );
     }
 
@@ -631,7 +525,6 @@ void main() {
           ..respondWith(_analysis([_placed(steak, DishVerdict.orderAsIs)])),
         FakeSettingsStore(),
         FakeNotesStore(),
-        CarbBudgetController(),
         history,
       );
       await _pump(

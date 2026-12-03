@@ -17,14 +17,18 @@ import json
 import math
 from collections.abc import Callable
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, Final
 
+from pydantic import TypeAdapter, ValidationError
 from sqlalchemy import Engine
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.db import get_session
+from app.keto.models import AnalysisEngine
 from app.models import StoredMenu
+
+_ENGINE: Final = TypeAdapter[Any](AnalysisEngine)
 
 
 def _run_in_session[T](engine: Engine, fn: Callable[[Session], T]) -> T:
@@ -204,3 +208,22 @@ def from_json(text: str) -> dict[str, Any]:
     """
     value = json.loads(text)
     return value if isinstance(value, dict) else {}
+
+
+def served_analysis(text: str | None) -> dict[str, Any] | None:
+    """A stored ``analysis_json`` as ``GET /v1/menus/...`` serves it.
+
+    None when there is none, and None when it names an ``engine`` this
+    server no longer has (#557): a ``kind`` that is neither ``rules`` nor
+    ``model``, or one whose fields do not validate. An analysis with no
+    ``engine`` key is served as stored: the upload never required one.
+    """
+    if text is None:
+        return None
+    analysis = from_json(text)
+    if "engine" in analysis:
+        try:
+            _ENGINE.validate_python(analysis["engine"])
+        except ValidationError:
+            return None
+    return analysis

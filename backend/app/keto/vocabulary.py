@@ -238,54 +238,35 @@ class KetonTemplates:
 
 
 @dataclass(frozen=True, slots=True)
-class PromptText:
-    """The system prompt's parts, as the Dart ``MenuAnalysisPrompt`` builds
-    them (``rolePreamble``, ``outputRules`` and ``dietaryConstraintsPreamble``
-    were cut out of its real output)."""
+class DietaryConstraints:
+    """The constraints the three dietary toggles record (``constants.dart``,
+    issue #56): each toggle's identity in a request's options, which the rule
+    engine looks for (:func:`app.keto.heuristic.classify_heuristic`)."""
 
-    prompt_verdict_definitions_template: str
-    prompt_keto_rules_template: str
-    seed_oil_free_prompt_fragment: str
-    dairy_free_prompt_fragment: str
-    carnivore_only_prompt_fragment: str
-    net_carb_limit_placeholder: str
-    role_preamble: str
-    output_rules: str
-    dietary_constraints_preamble: str
-    schema_name: str
+    seed_oil_free_constraint: str
+    dairy_free_constraint: str
+    carnivore_only_constraint: str
 
 
 @dataclass(frozen=True, slots=True)
 class Caps:
-    """Numeric limits (``constants.dart`` and two Dart literals)."""
+    """Numeric limits (``constants.dart`` and
+    ``MenuAnalysed.currentSchemaVersion``)."""
 
     max_analysed_dishes: int
     max_why_length: int
     max_modification_length: int
-    min_overlap_word_length: int
     default_net_carb_limit_grams: int
     min_net_carb_limit_grams: int
     max_net_carb_limit_grams: int
-    max_hidden_carbs_per_dish: int
-    parser_schema_version: int
+    analysis_schema_version: int
     max_scan_pages: int
     max_scan_page_bytes: int
 
 
 @dataclass(frozen=True, slots=True)
-class Provenance:
-    """§9.4 rule 3's name fallback (``constants.dart``, issue #277): the
-    normalised stop-words a name match ignores, and the Jaccard threshold
-    ``name_overlap_numerator / name_overlap_denominator``."""
-
-    name_stop_words: tuple[str, ...]
-    name_overlap_numerator: int
-    name_overlap_denominator: int
-
-
-@dataclass(frozen=True, slots=True)
 class ScannedConstants:
-    """The shape a scanned menu is built in (D15)."""
+    """The shape the page reader builds a scanned menu in (D33)."""
 
     scanned_category_id: str
     scanned_category_name_en: str
@@ -406,9 +387,8 @@ class Vocabulary:
     dish_kinds: DishKindWords
     templates: Templates
     keton: KetonTemplates
-    prompt: PromptText
+    dietary: DietaryConstraints
     caps: Caps
-    provenance: Provenance
     scanned: ScannedConstants
     pasted: PastedConstants
     website: WebsiteConstants
@@ -427,9 +407,8 @@ def parse_vocabulary(raw: Any) -> Vocabulary:
     templates = _obj(root["templates"], "templates")
     keton = _obj(root["keton"], "keton")
     keton_draft = _obj(keton["draft"], "keton.draft")
-    prompt = _obj(root["prompt"], "prompt")
+    dietary = _obj(root["dietary"], "dietary")
     caps = _obj(root["caps"], "caps")
-    provenance = _obj(root["provenance"], "provenance")
     scanned = _obj(root["scanned"], "scanned")
     pasted = _obj(root["pasted"], "pasted")
     suffix = _obj(pasted["pastedPriceSuffix"], "pastedPriceSuffix")
@@ -447,8 +426,8 @@ def parse_vocabulary(raw: Any) -> Vocabulary:
     def template(key: str) -> str:
         return _str(templates[key], f"templates.{key}")
 
-    def prompt_text(key: str) -> str:
-        return _str(prompt[key], f"prompt.{key}")
+    def dietary_text(key: str) -> str:
+        return _str(dietary[key], f"dietary.{key}")
 
     def cap(key: str) -> int:
         return _int(caps[key], f"caps.{key}")
@@ -623,41 +602,21 @@ def parse_vocabulary(raw: Any) -> Vocabulary:
                 ),
             ),
         ),
-        prompt=PromptText(
-            prompt_verdict_definitions_template=prompt_text(
-                "promptVerdictDefinitionsTemplate"
-            ),
-            prompt_keto_rules_template=prompt_text("promptKetoRulesTemplate"),
-            seed_oil_free_prompt_fragment=prompt_text("seedOilFreePromptFragment"),
-            dairy_free_prompt_fragment=prompt_text("dairyFreePromptFragment"),
-            carnivore_only_prompt_fragment=prompt_text("carnivoreOnlyPromptFragment"),
-            net_carb_limit_placeholder=prompt_text("netCarbLimitPlaceholder"),
-            role_preamble=prompt_text("rolePreamble"),
-            output_rules=prompt_text("outputRules"),
-            dietary_constraints_preamble=prompt_text("dietaryConstraintsPreamble"),
-            schema_name=prompt_text("schemaName"),
+        dietary=DietaryConstraints(
+            seed_oil_free_constraint=dietary_text("seedOilFreeConstraint"),
+            dairy_free_constraint=dietary_text("dairyFreeConstraint"),
+            carnivore_only_constraint=dietary_text("carnivoreOnlyConstraint"),
         ),
         caps=Caps(
             max_analysed_dishes=cap("maxAnalysedDishes"),
             max_why_length=cap("maxWhyLength"),
             max_modification_length=cap("maxModificationLength"),
-            min_overlap_word_length=cap("minOverlapWordLength"),
             default_net_carb_limit_grams=cap("defaultNetCarbLimitGrams"),
             min_net_carb_limit_grams=cap("minNetCarbLimitGrams"),
             max_net_carb_limit_grams=cap("maxNetCarbLimitGrams"),
-            max_hidden_carbs_per_dish=cap("maxHiddenCarbsPerDish"),
-            parser_schema_version=cap("parserSchemaVersion"),
+            analysis_schema_version=cap("analysisSchemaVersion"),
             max_scan_pages=cap("maxScanPages"),
             max_scan_page_bytes=cap("maxScanPageBytes"),
-        ),
-        provenance=Provenance(
-            name_stop_words=_strs(provenance["nameStopWords"], "nameStopWords"),
-            name_overlap_numerator=_int(
-                provenance["nameOverlapNumerator"], "nameOverlapNumerator"
-            ),
-            name_overlap_denominator=_int(
-                provenance["nameOverlapDenominator"], "nameOverlapDenominator"
-            ),
         ),
         scanned=ScannedConstants(
             scanned_category_id=_str(scanned["scannedCategoryId"], "id"),

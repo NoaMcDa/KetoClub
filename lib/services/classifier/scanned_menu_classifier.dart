@@ -89,10 +89,9 @@ abstract interface class ScannedMenuClassifier {
   });
 }
 
-/// The [ScannedMenuClassifier] the app ships with until the vision
-/// classifier is wired in (issue #89): it answers
+/// A [ScannedMenuClassifier] that reads nothing: it answers
 /// [MenuAnalysisFailureReason.notConfigured] for every scan, without any
-/// I/O, the same reason a build with no way to reach the model reports.
+/// I/O, the same reason a build with no backend reports.
 final class UnavailableScannedMenuClassifier implements ScannedMenuClassifier {
   /// Creates the classifier; it holds no state.
   const new();

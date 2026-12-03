@@ -116,7 +116,6 @@ void main() {
         expect(find.byType(StatusBadge), findsOneWidget);
         expect(find.text('Keton'), findsOneWidget);
         expect(find.text(' 0.4'), findsOneWidget);
-        expect(find.text(_en.engineChipAi), findsNothing);
 
         // Assert: the backend served it; nothing else was asked, nothing
         // went to the removed chat route, and no request carried a key or
