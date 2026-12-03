@@ -76,24 +76,28 @@ Menu _menuOf(int pageCount, {MenuSource source = MenuSource.scan}) => Menu(
   ],
 );
 
-/// An analysis of [menu]'s dishes, every one green, under [options].
-MenuAnalysed _analysisOf(Menu menu, {AnalysisOptionsSnapshot? options}) =>
-    MenuAnalysed(
-      dishes: <AnalysedDish>[
-        for (final dish in menu.allDishes)
-          AnalysedDish(
-            dishId: dish.id,
-            name: dish.name,
-            verdict: DishVerdict.orderAsIs,
-            why: 'The server placed it.',
-          ),
-      ],
-      unclassified: const <String>[],
-      engine: const LlmEngine(model: 'gemini-test'),
-      analysedAt: _readAt,
-      options: options,
-      schemaVersion: 1,
-    );
+/// An analysis of [menu]'s dishes, every one green, under [options],
+/// stamped [engine].
+MenuAnalysed _analysisOf(
+  Menu menu, {
+  AnalysisOptionsSnapshot? options,
+  AnalysisEngine engine = const LlmEngine(model: 'gemini-test'),
+}) => MenuAnalysed(
+  dishes: <AnalysedDish>[
+    for (final dish in menu.allDishes)
+      AnalysedDish(
+        dishId: dish.id,
+        name: dish.name,
+        verdict: DishVerdict.orderAsIs,
+        why: 'The server placed it.',
+      ),
+  ],
+  unclassified: const <String>[],
+  engine: engine,
+  analysedAt: _readAt,
+  options: options,
+  schemaVersion: 1,
+);
 
 /// The success body `POST /v1/scan` answers for [menu] and [analysis].
 String _readBody(Menu menu, MenuAnalysed analysis) => jsonEncode(
@@ -345,6 +349,31 @@ void main() {
       expect(read.menu.toJson(), equals(menu.toJson()));
       expect(read.menu.allDishes.map((dish) => dish.page), equals(<int>[1, 2]));
     });
+
+    // D33 (#506, #507): the server reads the pages itself and classifies
+    // them like a paste, so a 200 may carry Keton's analysis or its rules'.
+    const engines = <String, AnalysisEngine>{
+      "Keton's analysis": ModelEngine(model: 'keton', version: '0.4'),
+      "the server's rules": RulesEngine(
+        reason: MenuAnalysisFailureReason.rateLimited,
+      ),
+    };
+    for (final MapEntry(key: label, value: engine) in engines.entries) {
+      test('a 200 with $label is a read, kept as stamped', () async {
+        // Arrange
+        final menu = _menuOf(2);
+        final analysis = _analysisOf(menu, engine: engine);
+        final classifier = _answering(_readBody(menu, analysis), 200);
+
+        // Act
+        final result = await _classify(classifier);
+
+        // Assert
+        expect(result, isA<ScannedMenuRead>());
+        expect((result as ScannedMenuRead).analysis.engine, equals(engine));
+        expect(result.menu.allDishes.map((dish) => dish.page), [1, 2]);
+      });
+    }
 
     final menu = _menuOf(2);
     final analysis = _analysisOf(menu);

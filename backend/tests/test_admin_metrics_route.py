@@ -6,6 +6,7 @@ prediction log writes to the fake store of ``test_prediction_log``. Nothing
 leaves the sandbox.
 """
 
+import base64
 import json
 import logging
 from collections.abc import Iterator
@@ -30,6 +31,7 @@ from tests.analysis_support import (
     keton_settings,
     settings,
 )
+from tests.reading_support import TextLine, text_pdf
 from tests.test_classify_keton import FakeRuntime
 from tests.test_prediction_log import FakeStore, _wait_for
 
@@ -248,6 +250,48 @@ def test_an_empty_keton_bucket_on_a_menu_fetch_is_a_rate_limited_fallback(
     assert _fallbacks(body) == {"rate_limited": 1}
     assert body["metrics"]["rules_reasons"]["rateLimited"] == 1
     assert "hamosad" not in json.dumps(body)
+
+
+def test_a_scan_is_counted_under_scan_like_a_paste(
+    upstream: respx.MockRouter,
+) -> None:
+    """``/v1/scan`` reads its pages and classifies the read menu (D33,
+    #507), so its answer is counted as any other, under source ``scan``."""
+    upstream.route(host=GOOGLE_HOST).respond(500)
+    page = text_pdf(
+        [
+            [
+                TextLine("Steak with butter", 72, 100, bold=True),
+                TextLine("68", 480, 100),
+                TextLine("Pasta carbonara", 72, 140, bold=True),
+                TextLine("54", 480, 140),
+            ]
+        ]
+    )
+    body_in = {
+        "pages": [
+            {
+                "mimeType": "application/pdf",
+                "data": base64.b64encode(page).decode("ascii"),
+            }
+        ],
+        "options": _OPTIONS,
+    }
+    with client(_keton_app()) as test_client:
+        _fake_keton(test_client, FakeRuntime())
+        response = test_client.post(
+            "/v1/scan",
+            content=json.dumps(body_in).encode(),
+            headers={"Content-Type": "application/json", **HEADERS},
+        )
+        body = _metrics(test_client)
+
+    assert response.status_code == 200
+    m = body["metrics"]
+    assert m["menus"]["keton"]["scan"] == 1
+    assert sum(sum(row.values()) for row in m["menus"].values()) == 1
+    assert m["keton"]["dishes"] == 2
+    assert "Steak" not in json.dumps(body)
 
 
 def test_with_keton_off_a_menu_is_counted_as_a_rules_answer(
