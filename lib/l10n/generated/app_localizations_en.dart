@@ -1118,7 +1118,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get scannedMenuTitle => 'Scanned menu';
 
   @override
-  String get scannedMenuReadByAi => 'Read by AI from your pages';
+  String get scannedMenuReadFromPages => 'Read from your pages';
 
   @override
   String get scannedMenuViewPages => 'View pages';
@@ -1128,7 +1128,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get scannedMenuPagesNote =>
-      'Check the dish names against your pages: the AI may misread a word.';
+      'Check the dish names against your pages: a word may have been misread.';
 
   @override
   String scannedMenuPageLabel(int number) {

@@ -6,8 +6,9 @@
 // The real scan path runs — `di.dart`'s `scannedClassifierFor`, the router
 // and `BackendScannedMenuClassifier`; only `POST /v1/scan` at the far end is
 // scripted (`FlowScanServer`), so the request the app sends is asserted, not
-// assumed. The server cannot read pages yet (#506, #507); this flow stands in
-// a reader that can, so the screens past it stay covered.
+// assumed. The reply is the older transcription shape, parsed on the way
+// back; `scan_keton_pages_flow_test.dart` answers with the server's own
+// reader's body (D33, #506).
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -134,13 +135,13 @@ void main() {
         expect(pages[1].bytes, orderedEquals(whitePngBytes));
 
         // Assert: the menu screen shows the transcribed dishes, the
-        // scanned source and the honest "read by AI" line.
+        // scanned source and the line saying it was read from the pages.
         expect(find.byType(VerdictCounterTiles), findsOneWidget);
         expect(find.byType(EngineChip), findsOneWidget);
         expect(find.byType(DishCard), findsNWidgets(2));
         expect(find.text(scannedReplyDishNames[0]), findsOneWidget);
         expect(find.text(scannedReplyDishNames[1]), findsOneWidget);
-        expect(find.text(_en.scannedMenuReadByAi), findsOneWidget);
+        expect(find.text(_en.scannedMenuReadFromPages), findsOneWidget);
         expect(find.textContaining(_en.scannedMenuTitle), findsWidgets);
 
         // Assert: a scan has no price, so no currency symbol anywhere.

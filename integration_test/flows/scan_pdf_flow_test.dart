@@ -3,8 +3,8 @@
 // real scan path runs over a scripted `POST /v1/scan` (`FlowScanServer`),
 // which must receive exactly one `application/pdf` page; the menu's page
 // sheet shows a PDF tile, never a thumbnail, since a PDF is not rendered.
-// The server cannot read pages yet (#506, #507); this flow stands in a
-// reader that can.
+// The reply is scripted (FlowScanServer), standing in the server's reader
+// (D33, #506).
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -76,7 +76,7 @@ void main() {
         expect(find.byType(DishCard), findsNWidgets(2));
         expect(find.text(scannedReplyDishNames[0]), findsOneWidget);
         expect(find.text(scannedReplyDishNames[1]), findsOneWidget);
-        expect(find.text(_en.scannedMenuReadByAi), findsOneWidget);
+        expect(find.text(_en.scannedMenuReadFromPages), findsOneWidget);
         expect(find.textContaining('₪'), findsNothing);
 
         // Act: open the pages the menu was read from.

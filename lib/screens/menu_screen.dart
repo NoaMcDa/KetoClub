@@ -185,7 +185,7 @@ class MenuScreen extends StatefulWidget {
 
   /// The pages recent scans were read from, in memory only (issue #89).
   /// When it holds pages for a [MenuSource.scan] [ref], the header names
-  /// the menu as read by AI from those pages and offers "View pages";
+  /// the menu as read from those pages and offers "View pages";
   /// otherwise — a pasted menu, a scan from an earlier run, or null — the
   /// header reads as a pasted menu, as it did before scanning existed.
   final ScannedPagesRegistry? scannedPages;
@@ -939,7 +939,7 @@ class _MenuScreenState extends State<MenuScreen> {
   }
 
   /// The scanned menu's honest source line (issue #89): the dishes were
-  /// read by AI from the user's own pages, with "View pages" beside it so
+  /// read from the user's own pages (D33), with "View pages" beside it so
   /// the transcription can be checked against them.
   Widget _scannedSourceRow(
     BuildContext context,
@@ -956,7 +956,7 @@ class _MenuScreenState extends State<MenuScreen> {
           size: 14,
           color: theme.colorScheme.onSurfaceVariant,
         ),
-        Text(l10n.scannedMenuReadByAi, style: theme.textTheme.bodySmall),
+        Text(l10n.scannedMenuReadFromPages, style: theme.textTheme.bodySmall),
         TextButton.icon(
           icon: const Icon(Icons.photo_library_outlined, size: 16),
           label: Text(l10n.scannedMenuViewPages),

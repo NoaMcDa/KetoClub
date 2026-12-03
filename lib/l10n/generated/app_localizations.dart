@@ -1790,11 +1790,11 @@ abstract class AppLocalizations {
   /// **'Scanned menu'**
   String get scannedMenuTitle;
 
-  /// No description provided for @scannedMenuReadByAi.
+  /// Under a scanned menu's header: the dishes were read from the user's own photographs or PDF, on KetoClub's server with no language model (D33, issue #506). Draft wording, to confirm with the owner (#558).
   ///
   /// In en, this message translates to:
-  /// **'Read by AI from your pages'**
-  String get scannedMenuReadByAi;
+  /// **'Read from your pages'**
+  String get scannedMenuReadFromPages;
 
   /// No description provided for @scannedMenuViewPages.
   ///
@@ -1808,10 +1808,10 @@ abstract class AppLocalizations {
   /// **'Your pages'**
   String get scannedMenuPagesTitle;
 
-  /// No description provided for @scannedMenuPagesNote.
+  /// The note in the sheet that shows a scan's pages: reading a photograph can get a word wrong (D33, issue #506). Draft wording, to confirm with the owner (#558).
   ///
   /// In en, this message translates to:
-  /// **'Check the dish names against your pages: the AI may misread a word.'**
+  /// **'Check the dish names against your pages: a word may have been misread.'**
   String get scannedMenuPagesNote;
 
   /// No description provided for @scannedMenuPageLabel.
