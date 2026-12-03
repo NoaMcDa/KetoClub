@@ -22,12 +22,13 @@ from app.keto.models import (
 from app.keto.parser import SCHEMA_VERSION
 from app.models import AnalysisCache, Base
 from app.schemas import known_dietary_constraints
-from app.services import analysis_cache, classify, gemini
+from app.services import analysis_cache, classify
 from tests.analysis_support import golden
 
 _NOW = datetime(2026, 10, 8, 12, 0, 0, tzinfo=UTC)
 _OPTIONS = AnalysisOptionsSnapshot(net_carb_limit_grams=6, dietary_constraints=[])
 _MODEL = "gemini-3.5-flash"
+"""The model an analysis written before #557 names: such rows still read."""
 
 
 @pytest.fixture
@@ -266,11 +267,6 @@ def test_a_row_written_before_the_keton_fields_still_validates(
         assert row.analysis_json == _ROW_BEFORE_KETON
 
 
-def test_rules_reasons_are_exactly_the_gemini_failure_names() -> None:
-    assert set(classify._RULES_REASONS) == set(gemini.CHAT_FAILURE_REASONS)
-    assert classify._rules_reason("somethingNew") == "badResponse"
-
-
 def test_rules_analysis_is_restamped_like_the_client_router() -> None:
     menu = _menu()
     analysis = classify.rules_analysis(menu, _OPTIONS, "timeout", now=_NOW)
@@ -320,13 +316,3 @@ def test_counts_as_analysis_answers_for_every_engine_kind() -> None:
     assert counts_as_analysis(LlmEngine(model=_MODEL))
     assert counts_as_analysis(ModelEngine(model="keton", version="0.4"))
     assert not counts_as_analysis(RulesEngine(reason="offline"))
-
-
-def test_a_parser_result_that_does_not_validate_is_refused() -> None:
-    analysis = _analysis(_menu())
-    broken_dish = analysis.dishes[0].model_construct(
-        **{**dict(analysis.dishes[0]), "verdict": "modifiable", "modification": None}
-    )
-    broken = analysis.model_copy(update={"dishes": [broken_dish]})
-    assert classify._finished(broken, _OPTIONS) is None
-    assert classify._finished(analysis, _OPTIONS) == analysis

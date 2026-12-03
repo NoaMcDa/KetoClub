@@ -7,13 +7,13 @@ Dart ``MenuAnalysed`` the client's ``BackendMenuClassifier`` reads with
 ``CLASSIFY_MAX_BODY_BYTES`` (768 KiB) is 413 ``payloadTooLarge`` before any
 parsing.
 
-The analysis is ``app.services.classify.classify``'s: an analysis-cache hit
-is free, a Gemini failure is the rules stamped with its reason (200, not an
-error), and only an empty analysis bucket is an error, 429 ``rateLimited``:
-the analysis is this route's only product, so the client falls back on
-device instead. A menu with no dish is 422 ``noDishesFound``, with nothing
-spent. This route never writes ``stored_menus``: the client's own upload
-rule covers a menu it already held (``backend_plan.md`` §3.3).
+The analysis is ``app.services.classify.classify``'s: Keton's, an
+analysis-cache hit of it, or the rule engine stamped with its reason (200,
+not an error). An empty Keton bucket is the rule engine stamped
+``rateLimited``, never a 429 (#557): every text menu is answered by Keton or
+a stamped rules result. A menu with no dish is 422 ``noDishesFound``, with
+nothing spent. This route never writes ``stored_menus``: the client's own
+upload rule covers a menu it already held (``backend_plan.md`` §3.3).
 """
 
 from typing import Annotated, Any
@@ -46,7 +46,7 @@ _OPENAPI: dict[str, Any] = {
     "/classify",
     response_model=ClassifyResponse,
     dependencies=[Depends(reject_authorization)],
-    responses={status: {"model": ErrorResponse} for status in (400, 413, 422, 429)},
+    responses={status: {"model": ErrorResponse} for status in (400, 413, 422)},
     openapi_extra=_OPENAPI,
 )
 async def classify_menu(
@@ -63,7 +63,6 @@ async def classify_menu(
         body.menu,
         body.options.snapshot(),
         ClassifyContext.of(request, install_id),
-        when_rate_limited="refuse",
     )
     if result is None:
         raise BackendError(422, "noDishesFound")

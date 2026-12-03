@@ -267,7 +267,7 @@ def test_a_bench_backend_runs_keton_alone_with_the_settings_given(
         tmp_path / "bundle", tmp_path / "b.db", MODEL_MAX_CONCURRENT_INFERENCES="2"
     )
     assert env["CLASSIFIER_ENGINE"] == "keton"
-    assert env["GEMINI_API_KEY"] == env["MONGODB_URI"] == ""
+    assert env["MONGODB_URI"] == ""
     assert env["MODEL_BUNDLE_PATH"] == str((tmp_path / "bundle").resolve())
     assert env["DATABASE_URL"] == f"sqlite:///{tmp_path / 'b.db'}"
     assert env["MODEL_MAX_CONCURRENT_INFERENCES"] == "2"

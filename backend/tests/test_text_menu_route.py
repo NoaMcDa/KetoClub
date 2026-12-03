@@ -1,11 +1,11 @@
-"""Tests for ``POST /v1/text-menu`` (D18, D25, #333).
+"""Tests for ``POST /v1/text-menu`` (D18, D25, #333, #557).
 
 The menu side is pinned by the golden paste corpus (``text_menu.json``,
-exported from the Dart ``TextMenuSource``); Gemini is a respx route nested
-inside the autouse network block from ``conftest``.
+exported from the Dart ``TextMenuSource``). No language model is behind the
+route (#557): Gemini's old host is a respx route nested inside the autouse
+network block from ``conftest``, and no test may reach it.
 """
 
-import json
 import logging
 from collections.abc import Iterator
 from pathlib import Path
@@ -23,15 +23,11 @@ from app.keto.models import Menu, to_json
 from app.models import StoredMenu
 from app.schemas import ScannedMenuResponse
 from tests.analysis_support import (
-    GEMINI_URL,
     GOOGLE_HOST,
     HEADERS,
     INSTALL_ID,
-    MODEL_VERSION,
-    all_green_reply,
     client,
     database_text,
-    gemini_answer,
     golden,
     keton_settings,
     settings,
@@ -54,9 +50,10 @@ def _paste(text_prefix: str) -> dict[str, Any]:
 
 
 @pytest.fixture
-def gemini() -> Iterator[respx.MockRouter]:
+def google() -> Iterator[respx.Route]:
+    """Gemini's old host: no test may reach it (#557)."""
     with respx.mock(assert_all_called=False) as router:
-        yield router
+        yield router.route(host=GOOGLE_HOST).respond(500)
 
 
 @pytest.fixture
@@ -85,10 +82,9 @@ def _without_fetched_at(menu: dict[str, Any]) -> dict[str, Any]:
     ids=lambda e: e["text"][:24],
 )
 def test_the_menu_is_the_dart_paste_readers(
-    gemini: respx.MockRouter, entry: dict[str, Any]
+    google: respx.Route, entry: dict[str, Any]
 ) -> None:
-    route = gemini.post(GEMINI_URL).respond(500)
-    with client(settings(GEMINI_API_KEY="")) as test_client:
+    with client(settings()) as test_client:
         response = _post(test_client, entry["text"])
 
     assert response.status_code == 200
@@ -104,65 +100,73 @@ def test_the_menu_is_the_dart_paste_readers(
     assert body["analysis"]["engine"] == {"kind": "rules", "reason": "notConfigured"}
     assert body["analysis"]["schemaVersion"] == 1
     assert body["analysis"]["options"] == _OPTIONS
-    assert not route.called
+    assert not google.called
 
 
-def test_an_llm_analysis_is_cached_by_dish_text(
-    app_client: TestClient, gemini: respx.MockRouter
+def test_a_keton_analysis_is_cached_by_dish_text(
+    keton_bundle: Path, google: respx.Route
 ) -> None:
     entry = _paste("Grilled salmon\nCaesar salad")
-    menu = Menu.model_validate(entry["menu"])
-    route = gemini.post(GEMINI_URL).respond(
-        200, json=gemini_answer(all_green_reply(menu))
-    )
-
-    first = _post(app_client, entry["text"])
-    # The same dishes pasted with other spacing: one menu, one analysis.
-    second = _post(app_client, entry["text"].replace("\n", "\r\n") + "\n\n")
+    app_settings = keton_settings(keton_bundle, KETON_SOURCES="scan")
+    with client(app_settings) as test_client:
+        first = _post(test_client, entry["text"])
+        # The same dishes pasted with other spacing: one menu, one analysis.
+        second = _post(test_client, entry["text"].replace("\n", "\r\n") + "\n\n")
 
     assert first.status_code == 200
     assert first.headers["X-KetoClub-Cache"] == "miss"
     analysis = first.json()["analysis"]
-    assert analysis["engine"] == {"kind": "llm", "model": MODEL_VERSION}
+    assert analysis["engine"] == {"kind": "model", "model": "keton", "version": "0.4"}
     assert analysis["options"] == _OPTIONS
-    assert [d["dishId"] for d in analysis["dishes"]] == ["p1", "p2", "p3"]
     assert second.headers["X-KetoClub-Cache"] == "hit"
     assert second.json()["menu"]["venueRef"] == first.json()["menu"]["venueRef"]
-    assert route.call_count == 1
+    assert second.json()["analysis"] == analysis
+    assert not google.called
 
 
 @pytest.mark.parametrize(
     "text", [e["text"] for e in _pastes() if e["menu"] is None and e["text"]]
 )
 def test_text_with_no_dish_is_422_and_spends_nothing(
-    gemini: respx.MockRouter, text: str
+    keton_bundle: Path, google: respx.Route, text: str
 ) -> None:
-    route = gemini.post(GEMINI_URL).respond(500)
-    with client(settings(ANALYSIS_RATE_LIMIT_PER_MINUTE=0)) as test_client:
+    app_settings = keton_settings(
+        keton_bundle, KETON_SOURCES="scan", KETON_RATE_LIMIT_PER_MINUTE=0
+    )
+    with client(app_settings) as test_client:
         response = _post(test_client, text)
     assert response.status_code == 422
     assert response.json() == {"reason": "noDishesFound", "status_code": 422}
-    assert not route.called
+    assert not google.called
 
 
-def test_an_empty_bucket_is_429(gemini: respx.MockRouter) -> None:
-    route = gemini.post(GEMINI_URL).respond(500)
-    with client(settings(ANALYSIS_RATE_LIMIT_PER_MINUTE=0)) as test_client:
-        response = _post(test_client, "Steak\nSalmon")
-    assert response.status_code == 429
-    assert response.json() == {"reason": "rateLimited", "status_code": 429}
-    assert not route.called
-
-
-def test_a_gemini_failure_is_the_rules_with_its_reason(
-    app_client: TestClient, gemini: respx.MockRouter
+def test_an_empty_keton_bucket_is_the_rules_rate_limited(
+    keton_bundle: Path, google: respx.Route
 ) -> None:
-    gemini.post(GEMINI_URL).mock(side_effect=httpx.ConnectError("no route"))
+    """Not a 429 (#557): a pasted menu is always answered."""
+    app_settings = keton_settings(
+        keton_bundle, KETON_SOURCES="scan", KETON_RATE_LIMIT_PER_MINUTE=0
+    )
+    with client(app_settings) as test_client:
+        response = _post(test_client, "Steak\nPasta carbonara")
+    assert response.status_code == 200
+    assert response.headers["X-KetoClub-Cache"] == "bypass"
+    analysis = response.json()["analysis"]
+    assert analysis["engine"] == {"kind": "rules", "reason": "rateLimited"}
+    assert [d["verdict"] for d in analysis["dishes"]] == ["orderAsIs", "nonKeto"]
+    assert not google.called
+
+
+def test_with_keton_off_a_paste_is_the_rules_not_configured(
+    app_client: TestClient, google: respx.Route
+) -> None:
     response = _post(app_client, "Steak\nPasta carbonara")
     assert response.status_code == 200
+    assert response.headers["X-KetoClub-Cache"] == "bypass"
     analysis = response.json()["analysis"]
-    assert analysis["engine"] == {"kind": "rules", "reason": "offline"}
+    assert analysis["engine"] == {"kind": "rules", "reason": "notConfigured"}
     assert [d["verdict"] for d in analysis["dishes"]] == ["orderAsIs", "nonKeto"]
+    assert not google.called
 
 
 @pytest.mark.parametrize(
@@ -196,33 +200,31 @@ def test_credentials_are_refused(app_client: TestClient) -> None:
 
 
 def test_the_install_id_is_in_no_row_and_no_log_line(
-    app_client: TestClient,
-    gemini: respx.MockRouter,
+    keton_bundle: Path,
+    google: respx.Route,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     entry = _paste("Grilled salmon\nCaesar salad")
-    gemini.post(GEMINI_URL).respond(
-        200, json=gemini_answer(all_green_reply(Menu.model_validate(entry["menu"])))
-    )
-    with caplog.at_level(logging.DEBUG):
-        assert _post(app_client, entry["text"]).status_code == 200
+    app_settings = keton_settings(keton_bundle, KETON_SOURCES="scan")
+    with client(app_settings) as test_client, caplog.at_level(logging.DEBUG):
+        assert _post(test_client, entry["text"]).status_code == 200
+        engine = test_client.app.state.engine  # type: ignore[attr-defined]
+        dumped = database_text(engine)
+        with Session(engine) as session:
+            stored = session.scalar(select(func.count()).select_from(StoredMenu))
 
     assert INSTALL_ID[:8] not in caplog.text
-    engine = app_client.app.state.engine  # type: ignore[attr-defined]
-    dumped = database_text(engine)
     assert dumped
     assert INSTALL_ID not in dumped and INSTALL_ID[:8] not in dumped
-    with Session(engine) as session:
-        # /v1/text-menu never writes the shared menu store.
-        assert session.scalar(select(func.count()).select_from(StoredMenu)) == 0
-    assert json.dumps(dict(gemini.calls.last.request.headers)).count(INSTALL_ID) == 0
+    # /v1/text-menu never writes the shared menu store.
+    assert stored == 0
+    assert not google.called
 
 
-def test_with_keton_on_a_paste_is_the_rules_and_never_gemini(
-    keton_bundle: Path, gemini: respx.MockRouter
+def test_with_keton_on_a_paste_is_the_rules_by_default(
+    keton_bundle: Path, google: respx.Route
 ) -> None:
     """A paste is ``scan``, not on the default ``KETON_SOURCES`` (#536)."""
-    google = gemini.route(host=GOOGLE_HOST).respond(500)
     entry = _paste("Grilled salmon\nCaesar salad")
     with client(keton_settings(keton_bundle)) as test_client:
         response = _post(test_client, entry["text"])
@@ -237,10 +239,9 @@ def test_with_keton_on_a_paste_is_the_rules_and_never_gemini(
 
 
 def test_with_scan_listed_a_paste_is_answered_by_keton(
-    keton_bundle: Path, gemini: respx.MockRouter
+    keton_bundle: Path, google: respx.Route
 ) -> None:
     """#546's allow-list step: listed, a pasted menu reaches Keton."""
-    google = gemini.route(host=GOOGLE_HOST).respond(500)
     entry = _paste("Grilled salmon\nCaesar salad")
     app_settings = keton_settings(keton_bundle, KETON_SOURCES="wolt,scan")
     with client(app_settings) as test_client:

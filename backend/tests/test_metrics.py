@@ -17,12 +17,11 @@ from sqlalchemy import Engine
 
 from app.config import Settings
 from app.db import build_engine
-from app.errors import BackendError
 from app.keto.models import AnalysisOptionsSnapshot, MenuSourceName, Verdict
 from app.model.runtime_state import NO_BUNDLE
 from app.model.sources import wolt
 from app.models import Base
-from app.services import classify, gemini, keton_classify, metrics
+from app.services import classify, keton_classify, metrics
 from app.services.metrics import (
     ANSWERS,
     DISH_ENGINES,
@@ -37,7 +36,6 @@ from app.services.metrics import (
 from app.services.rate_limit import RateLimiter
 from tests.test_classify_keton import (
     FakeRuntime,
-    GeminiRecorder,
     _context,
     _menu,
     _menu_of,
@@ -66,13 +64,6 @@ def db() -> Iterator[Engine]:
     Base.metadata.create_all(built)
     yield built
     built.dispose()
-
-
-@pytest.fixture
-def gemini_calls(monkeypatch: pytest.MonkeyPatch) -> GeminiRecorder:
-    recorder = GeminiRecorder()
-    monkeypatch.setattr(gemini, "complete", recorder)
-    return recorder
 
 
 def _keys(value: Any, prefix: str = "") -> set[str]:
@@ -335,9 +326,7 @@ def _snapshot(context: classify.ClassifyContext) -> dict[str, Any]:
     return context.metrics.snapshot()
 
 
-def test_a_fresh_keton_answer_is_counted_dish_by_dish(
-    db: Engine, gemini_calls: GeminiRecorder
-) -> None:
+def test_a_fresh_keton_answer_is_counted_dish_by_dish(db: Engine) -> None:
     context = _context(db, keton=UnsureRuntime())
     menu = _menu_of(
         "wolt",
@@ -362,9 +351,7 @@ def test_a_fresh_keton_answer_is_counted_dish_by_dish(
     assert s["rules_reasons"] == dict.fromkeys(RULES_REASONS, 0)
 
 
-def test_a_keton_cache_hit_counts_dishes_but_no_inference(
-    db: Engine, gemini_calls: GeminiRecorder
-) -> None:
+def test_a_keton_cache_hit_counts_dishes_but_no_inference(db: Engine) -> None:
     context = _context(db, keton=FakeRuntime())
 
     _run(_menu(), context)
@@ -384,7 +371,7 @@ def _fallbacks(context: classify.ClassifyContext) -> dict[str, int]:
 
 
 def test_each_fallback_from_keton_is_counted_by_cause(
-    db: Engine, gemini_calls: GeminiRecorder, monkeypatch: pytest.MonkeyPatch
+    db: Engine, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     unlisted = _context(db, keton=FakeRuntime())
     _run(_menu("tenbis"), unlisted)
@@ -403,7 +390,7 @@ def test_each_fallback_from_keton_is_counted_by_cause(
     limited = _context(
         db, keton=FakeRuntime(), keton_limiter=RateLimiter(per_minute=0, per_day=0)
     )
-    _run(_menu(), limited, when_rate_limited="rules")
+    _run(_menu(), limited)
     assert _fallbacks(limited) == {"rate_limited": 1}
 
     invalid = _context(db, keton=FakeRuntime())
@@ -427,9 +414,7 @@ def test_each_fallback_from_keton_is_counted_by_cause(
     assert _fallbacks(unvalidated) == {"invalid_analysis": 1}
 
 
-def test_a_queue_timeout_and_dishes_past_the_cap_are_counted(
-    db: Engine, gemini_calls: GeminiRecorder
-) -> None:
+def test_a_queue_timeout_and_dishes_past_the_cap_are_counted(db: Engine) -> None:
     # #552. Unit level: the cause and the counter take their own label.
     counters = Metrics()
     counters.count_keton_fallback("queue_timeout")
@@ -447,9 +432,7 @@ def test_a_queue_timeout_and_dishes_past_the_cap_are_counted(
 
     async def run() -> None:
         await context.keton_slots.acquire()
-        await classify.classify(
-            _menu(), _OPTIONS, context, when_rate_limited="refuse", now=_NOW
-        )
+        await classify.classify(_menu(), _OPTIONS, context, now=_NOW)
 
     asyncio.run(run())
 
@@ -467,7 +450,7 @@ def test_a_queue_timeout_and_dishes_past_the_cap_are_counted(
 
 
 def test_a_misaligned_converter_is_an_invalid_input_fallback(
-    db: Engine, gemini_calls: GeminiRecorder, monkeypatch: pytest.MonkeyPatch
+    db: Engine, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(
         keton_classify,
@@ -485,8 +468,8 @@ def test_a_misaligned_converter_is_an_invalid_input_fallback(
     assert sum(s["dishes"]["rules"].values()) == 2
 
 
-def test_the_gemini_path_counts_llm_and_rules_answers(
-    db: Engine, gemini_calls: GeminiRecorder
+def test_the_kill_switch_counts_a_rules_not_configured_answer(
+    db: Engine,
 ) -> None:
     context = _context(
         db, keton=FakeRuntime(), settings=_settings(CLASSIFIER_ENGINE="off")
@@ -496,33 +479,38 @@ def test_the_gemini_path_counts_llm_and_rules_answers(
 
     s = _snapshot(context)
     assert s["menus"]["rules"]["wolt"] == 1
-    assert s["rules_reasons"]["offline"] == 1
+    assert s["rules_reasons"] == {
+        **dict.fromkeys(RULES_REASONS, 0),
+        "notConfigured": 1,
+    }
+    assert sum(s["menus"]["llm"].values()) == 0
     assert _fallbacks(context) == {}  # not a fall from Keton
 
 
-def test_a_refused_request_and_an_empty_menu_are_not_counted(
-    db: Engine, gemini_calls: GeminiRecorder
-) -> None:
-    context = _context(
-        db, keton=FakeRuntime(), keton_limiter=RateLimiter(per_minute=0, per_day=0)
-    )
-    with pytest.raises(BackendError):
-        _run(_menu(), context)
+def test_an_empty_menu_is_not_counted(db: Engine) -> None:
+    context = _context(db, keton=FakeRuntime())
     empty = _menu_of("wolt", [])
-    assert (
-        asyncio.run(
-            classify.classify(
-                empty, _OPTIONS, context, when_rate_limited="refuse", now=_NOW
-            )
-        )
-        is None
-    )
+    assert asyncio.run(classify.classify(empty, _OPTIONS, context, now=_NOW)) is None
 
     assert _zero(_snapshot(context))
 
 
+def test_an_empty_keton_bucket_is_counted_as_a_rules_answer(db: Engine) -> None:
+    """Never a refused request since #557: a rules answer like any other."""
+    context = _context(
+        db, keton=FakeRuntime(), keton_limiter=RateLimiter(per_minute=0, per_day=0)
+    )
+
+    _run(_menu(), context)
+
+    s = _snapshot(context)
+    assert s["menus"]["rules"]["wolt"] == 1
+    assert s["rules_reasons"]["rateLimited"] == 1
+    assert _fallbacks(context) == {"rate_limited": 1}
+
+
 def test_a_counting_failure_never_fails_the_answer(
-    db: Engine, gemini_calls: GeminiRecorder, monkeypatch: pytest.MonkeyPatch
+    db: Engine, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     context = _context(db, keton=FakeRuntime())
 
@@ -536,9 +524,7 @@ def test_a_counting_failure_never_fails_the_answer(
     assert result.cache == "miss"
 
 
-def test_concurrent_answers_are_all_counted(
-    tmp_path: Path, gemini_calls: GeminiRecorder
-) -> None:
+def test_concurrent_answers_are_all_counted(tmp_path: Path) -> None:
     # A file database: the shared in-memory one is one connection, which
     # concurrent cache writes from worker threads would share.
     file_db = build_engine(Settings(DATABASE_URL=f"sqlite:///{tmp_path / 'm.db'}"))
@@ -548,12 +534,7 @@ def test_concurrent_answers_are_all_counted(
 
     async def run() -> None:
         await asyncio.gather(
-            *(
-                classify.classify(
-                    menu, _OPTIONS, context, when_rate_limited="refuse", now=_NOW
-                )
-                for menu in menus
-            )
+            *(classify.classify(menu, _OPTIONS, context, now=_NOW) for menu in menus)
         )
 
     try:

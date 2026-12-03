@@ -6,7 +6,7 @@ it. The route requires an install id for rate limiting only and never passes
 it in (D12, #164), so no signature below has a parameter that could carry
 one.
 
-The read/write shape is ``app.services.chat_cache``'s: sync functions over a
+The read/write shape is ``app.services.wolt``'s: sync functions over a
 session obtained from ``app.db.get_session``, called from the async route
 through ``run_in_threadpool``. Timestamps are stored naive UTC, the
 ``MenuCache.fetched_at`` convention, and ``now`` is always passed in so
@@ -30,7 +30,7 @@ from app.models import StoredMenu
 def _run_in_session[T](engine: Engine, fn: Callable[[Session], T]) -> T:
     """Run ``fn`` over one session obtained from ``get_session``.
 
-    Duplicated from ``app.services.chat_cache`` rather than shared, for the
+    Duplicated from ``app.services.wolt`` rather than shared, for the
     reason given there: the services stay independent of one another.
     """
     generator = get_session(engine)

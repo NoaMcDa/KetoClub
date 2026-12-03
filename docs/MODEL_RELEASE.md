@@ -3,8 +3,8 @@
 Once the backend serves Keton, a new bundle changes verdicts for every user
 of that backend at once, with no app release. This runbook says how a bundle
 is named, what its model card must hold, the gate a candidate must pass, how
-it is published and pinned, how to go back, and who approves. App builds and
-the Gemini smoke test are in `docs/RELEASE.md`.
+it is published and pinned, how to go back, and who approves. App builds are
+in `docs/RELEASE.md`.
 
 **Nothing here has been run end to end.** No bundle has been released, none
 has been uploaded, and there is no hosted backend (#109, `docs/RELEASE.md`
@@ -31,9 +31,10 @@ check.
 - **A version is never reused for different weights.** New weights, a new
   tokenizer or a refitted card (temperature, thresholds, green threshold)
   is a new version, and its tag is new; a tag is never moved or reused.
-  The server keys the analysis cache (`keton-<version>`), the prediction log
-  and the operator counters by version, so two bundles under one version
-  would be indistinguishable in every record they leave.
+  The server keys the analysis cache (`keton-<version>+<copy fingerprint>`,
+  #551), the prediction log and the operator counters by version, so two
+  bundles under one version would be indistinguishable in every record they
+  leave.
 
 ## 2. The model card and its required fields
 
@@ -141,7 +142,7 @@ enforced by the server since #551: the runtime (`_RuntimeCard` in
 is missing or differs from `TEXT_FORMAT_VERSION`, so such a bundle is not
 loaded: `/v1/health` reports `model_configured: false`, one
 `ketoclub.model` warning names both formats, and every text menu is
-answered by the rule engine stamped `notConfigured`, never Gemini. The row
+answered by the rule engine stamped `notConfigured`. The row
 stays in the gate as the early check: it catches the mismatch before the
 bundle is published and pinned, rather than at the server's next restart.
 
@@ -231,16 +232,18 @@ steps 3 to 6 are **not yet exercised**.
 
 ## 5. Rollback
 
-In this order.
+**Rollback is one setting: `off`.** Since Gemini was removed (#557) no
+language model stands behind the kill switch, so nothing else needs to be
+set, unset or checked: `off` is always the rule engine. Steps 2 and 3 only
+bring the previous bundle back afterwards.
 
 1. **The kill switch (#536).** Set `CLASSIFIER_ENGINE=off` in
    `backend/.env` and restart. No bundle is loaded, `/v1/health` reports
-   `"model_configured":false,"model_version":null`, and the server answers
-   exactly as it did before Keton. This runbook assumes a server with no
-   `GEMINI_API_KEY` (no paid model call without the owner's approval), so
-   that answer is the rule engine. This step needs no download and is the
-   first thing to do whenever a released bundle is in doubt. **Not yet
-   exercised** on a served bundle.
+   `"model_configured":false,"model_version":null`, and every text menu is
+   answered by the rule engine stamped `notConfigured`, with no cache read
+   and no bucket spent. This step needs no download and is the first thing
+   to do whenever a released bundle is in doubt. **Not yet exercised** on a
+   served bundle.
 2. **Point the pin back at the previous bundle.** Set
    `MODEL_BUNDLE_VERSION` and `MODEL_BUNDLE_SHA256` to the previous card's
    version and checksum (recorded on its release issue), and
@@ -274,17 +277,16 @@ In this order.
      the next restart, with no new bundle version and no `SCHEMA_VERSION`
      bump.
    - **The shared menu store.** `stored_menus.analysis_json` (`StoredMenu`,
-     `backend/app/models.py`) is replaced only when a new Keton or language
-     model analysis arrives for that venue; a rules answer, which is what
-     the kill switch gives, never replaces it. So rows the bad bundle wrote
-     stay, and so does the old text after a copy change: the copy
-     fingerprint is in the analysis cache's key only, not in
-     `stored_menus`, and the engine stamp a row carries names the bundle
-     version alone, so the statement below cannot tell a row written
-     before a copy change from one written after. No `/v1/admin` route
-     removes them. The statement that lists a version's rows (SQLite, the
-     default `DATABASE_URL` `sqlite:///./ketoclub.db`, run from
-     `backend/`):
+     `backend/app/models.py`) is replaced only when a new Keton analysis
+     arrives for that venue; a rules answer, which is what the kill switch
+     gives, never replaces it. So rows the bad bundle wrote stay, and so
+     does the old text after a copy change: the copy fingerprint is in the
+     analysis cache's key only, not in `stored_menus`, and the engine stamp
+     a row carries names the bundle version alone, so the statement below
+     cannot tell a row written before a copy change from one written after.
+     No `/v1/admin` route removes them. The statement that lists a version's
+     rows (SQLite, the default `DATABASE_URL` `sqlite:///./ketoclub.db`, run
+     from `backend/`):
 
      ```sql
      SELECT source, platform_id, last_seen_at

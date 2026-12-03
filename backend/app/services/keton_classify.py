@@ -3,8 +3,9 @@
 :func:`app.services.classify.classify` calls :func:`classify_with_keton`
 when ``CLASSIFIER_ENGINE`` is ``keton``. With no bundle loaded
 (``app.state.keton`` is not ``ModelReady``) the rule engine answers,
-stamped ``notConfigured``. Nothing on this path calls Gemini,
-falls back to Gemini or reads the Gemini key. The steps, in order:
+stamped ``notConfigured``. Nothing on this path calls a language model:
+Gemini was removed (#557), and every answer is Keton's or the rule
+engine's. The steps, in order:
 
 1. **The source.** ``menu.venue_ref.source`` must be one Keton reads
    (:func:`keton_reads`: listed in the ``KETON_SOURCES`` setting, #536) and
@@ -13,19 +14,18 @@ falls back to Gemini or reads the Gemini key. The steps, in order:
    ``app.services.classify.engine_plan`` already sends an unlisted source to
    the rule engine; the check here keeps a direct call just as safe.
 2. **The analysis cache**, under the key whose ``model`` is
-   ``keton-<bundle version>`` (:func:`cache_model`) and which holds no
-   options (#552): a Keton row is never read for a Gemini request nor a
-   Gemini row for a Keton one, a new bundle version misses every row of the
-   old one, and one row serves every set of options. A row is served only
-   when its engine is exactly this bundle's stamp and ``_fits`` accepts it
-   with the request's options in place of its own; it goes out with them,
-   so the client's options check passes (D25). A dish in it that the rule
-   engine decided is decided again under the request's options, as a
-   fresh answer would decide it. A hit spends no bucket and runs no
-   inference.
-3. **Keton's bucket** (``ClassifyContext.keton_limiter``; never the analysis
-   bucket, which rations paid Gemini calls). Empty: 429 ``rateLimited`` when
-   the caller refuses, else the rule engine stamped ``rateLimited``.
+   ``keton-<bundle version>+<copy fingerprint>`` (:func:`cache_model`) and
+   which holds no options (#552): a row an older engine wrote (Gemini's,
+   before #557) is never read, a new bundle version or a change to Keton's
+   copy (#551) misses every row of the old one, and one row serves every
+   set of options. A row is served only when its engine is exactly this
+   bundle's stamp and ``_fits`` accepts it with the request's options in
+   place of its own; it goes out with them, so the client's options check
+   passes (D25). A dish in it that the rule engine decided is decided
+   again under the request's options, as a fresh answer would decide it.
+   A hit spends no bucket and runs no inference.
+3. **Keton's bucket** (``ClassifyContext.keton_limiter``). Empty: the rule
+   engine stamped ``rateLimited``, on every route, never a 429 (#557).
 4. **Convert and validate** every dish (#544). A menu the converter does not
    answer dish for dish, or one in which no dish of the first
    ``KETON_MAX_DISHES`` validates, is the rule engine stamped
@@ -46,10 +46,9 @@ falls back to Gemini or reads the Gemini key. The steps, in order:
    the validation of step 7 run in worker threads as well: for a 150-dish
    menu they take a few hundred milliseconds, too long for the event loop
    (#532).
-7. **Validate** the analysis as a wire model, as ``_finished`` does for an
-   LLM one; a failure is the rule engine stamped ``badResponse``. Then it is
-   written to the analysis cache and returned (``cache="miss"``). A rules
-   answer is never cached.
+7. **Validate** the analysis as a wire model; a failure is the rule engine
+   stamped ``badResponse``. Then it is written to the analysis cache and
+   returned (``cache="miss"``). A rules answer is never cached.
 8. **Count** (#539): each fallback above adds one to
    ``ClassifyContext.metrics`` under its cause, a finished inference adds
    its time to the histogram, and a fresh answer adds its Keton dishes,
@@ -86,7 +85,6 @@ from pydantic import ValidationError
 from starlette.concurrency import run_in_threadpool
 
 from app.config import Settings
-from app.errors import BackendError
 from app.keto import parser
 from app.keto.heuristic import classify_heuristic
 from app.keto.models import (
@@ -110,7 +108,6 @@ from app.services.classify import (
     Classified,
     ClassifyContext,
     RulesReason,
-    WhenRateLimited,
     _fits,
     dart_now,
     rules_analysis,
@@ -134,8 +131,9 @@ def cache_model(version: str) -> str:
     """The analysis cache key's ``model`` for a Keton bundle:
     ``keton-0.4+<copy fingerprint>``.
 
-    It stands where ``GEMINI_MODEL`` stands in an LLM key, so the two never
-    share a row. It names the bundle version, so a new bundle misses every
+    It stands where the language model's name stood in an LLM key (before
+    #557), so a row Gemini wrote is never read as Keton's. It names the
+    bundle version, so a new bundle misses every
     row the old one wrote, and the fingerprint of the copy the analysis is
     written with (``vocabulary.json`` and ``word_bank.json``,
     :func:`app.model.copy_fingerprint.copy_fingerprint`, #551), so a wording
@@ -149,15 +147,13 @@ async def classify_with_keton(
     options: AnalysisOptionsSnapshot,
     context: ClassifyContext,
     *,
-    when_rate_limited: WhenRateLimited,
     now: datetime,
 ) -> Classified:
     """``menu`` (which holds at least one dish) analysed by Keton.
 
-    See the module docstring for the steps. Raises
-    ``BackendError(429, "rateLimited")`` only when Keton's bucket is empty
-    and ``when_rate_limited`` is ``"refuse"``. ``now`` stamps ``analysedAt``
-    and measures the cache's TTL.
+    See the module docstring for the steps. Never raises: an empty bucket
+    and every failure are a rules answer stamped with their reason (#557).
+    ``now`` stamps ``analysedAt`` and measures the cache's TTL.
     """
     # The latest an inference may start (#552), from the start of this call;
     # monotonic, so a wall-clock step cannot move it.
@@ -175,7 +171,6 @@ async def classify_with_keton(
     state = context.keton
     if not isinstance(state, ModelReady):
         # Set to keton with no bundle loaded: the rule engine answers.
-        # Never Gemini, so a failed load cannot start paid calls.
         metrics.count_keton_fallback("no_bundle")
         return _rules(menu, options, "notConfigured", now)
     runtime: KetonRuntime = state.runtime
@@ -207,9 +202,6 @@ async def classify_with_keton(
             return Classified(analysis=served, cache="hit")
 
     if not context.keton_limiter.allow(context.install_id):
-        if when_rate_limited == "refuse":
-            logger.info("classify engine=keton rate limited")
-            raise BackendError(429, "rateLimited")
         metrics.count_keton_fallback("rate_limited")
         return _rules(menu, options, "rateLimited", now)
 
@@ -414,7 +406,7 @@ def _merged(
 
 def _validated(analysis: MenuAnalysed) -> MenuAnalysed | None:
     """``analysis`` validated as a wire model, lone surrogates made U+FFFD,
-    or ``None`` when it does not validate: ``_finished``'s check."""
+    or ``None`` when it does not validate."""
     try:
         return MenuAnalysed.model_validate(scrubbed(to_json(analysis)))
     except ValidationError:

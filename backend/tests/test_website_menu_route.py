@@ -1,12 +1,14 @@
-"""Tests for ``POST /v1/website-menu`` (D19, D25, #334).
+"""Tests for ``POST /v1/website-menu`` (D19, D25, #334, #557).
 
 The pages are the golden website corpus (``website.json``, exported from the
-Dart reader over ``test/fixtures/website/``); every site, robots.txt and
-Gemini is a respx route nested inside the autouse network block from
-``conftest``, and DNS is a stub table. Nothing leaves the sandbox.
+Dart reader over ``test/fixtures/website/``); every site and robots.txt is a
+respx route nested inside the autouse network block from ``conftest``, and
+DNS is a stub table. Nothing leaves the sandbox. No language model is behind
+the route (#557): a text menu is Keton's or the rule engine's, and a PDF
+menu is 502 ``notConfigured`` until a reader that needs no tokens lands
+(#505-#507).
 """
 
-import base64
 import json
 import logging
 from collections.abc import Iterator
@@ -30,15 +32,10 @@ from app.schemas import WebsiteMenuResponse
 from app.services import menu_store
 from app.website.ref import normalise_website_url, website_ref
 from tests.analysis_support import (
-    GEMINI_URL,
     GOOGLE_HOST,
     HEADERS,
     INSTALL_ID,
-    KEY,
-    MODEL_VERSION,
-    all_green_reply,
     database_text,
-    gemini_answer,
     golden_entry,
     keton_settings,
     settings,
@@ -51,23 +48,9 @@ _PUBLIC = "93.184.216.34"
 _OPTIONS = {"netCarbLimitGrams": 6, "dietaryConstraints": []}
 _PDF_URL = "https://files.example-cdn.com/cafe-noir/Menu-2026.pdf?v=3"
 _PDF = b"%PDF-1.7\n" + b"a menu " * 16
-_PDF_B64 = base64.b64encode(_PDF).decode()
-_VISION_REPLY = json.dumps(
-    {
-        "dishes": [
-            {
-                "id": "",
-                "name": "Grilled salmon",
-                "verdict": "orderAsIs",
-                "why": "Plain protein.",
-                "modification": None,
-                "net_carbs_estimate": 1,
-                "hidden_carbs": [],
-                "page": 1,
-            }
-        ]
-    }
-)
+_KETON = {"kind": "model", "model": "keton", "version": "0.4"}
+_NOT_CONFIGURED = {"kind": "rules", "reason": "notConfigured"}
+_PDF_NOT_READ = {"reason": "notConfigured", "status_code": 502}
 
 
 class _FakeClock:
@@ -194,12 +177,12 @@ def test_a_website_url_is_normalised_as_the_app_does(
 # --- a menu in the page itself ------------------------------------------------
 
 
-def test_a_json_ld_menu_is_read_and_classified_by_the_rules_without_a_key(
+def test_a_json_ld_menu_is_read_and_classified_by_the_rules_with_keton_off(
     web: respx.MockRouter,
 ) -> None:
     web.get(_HOME).mock(return_value=_html(_page("jsonld_menu.html")))
-    gemini = web.post(GEMINI_URL).respond(500)
-    with _client(settings(GEMINI_API_KEY="")) as test_client:
+    google = web.route(host=GOOGLE_HOST).respond(500)
+    with _client(settings()) as test_client:
         response = _post(test_client)
         rows = _stored(test_client)
 
@@ -211,75 +194,68 @@ def test_a_json_ld_menu_is_read_and_classified_by_the_rules_without_a_key(
     assert body["menu"]["venueRef"] == {"source": "website", "platformId": _SITE}
     assert body["menu"]["currency"] == "ILS"
     assert body["menu"]["venueName"] is None
-    assert body["analysis"]["engine"] == {"kind": "rules", "reason": "notConfigured"}
+    assert body["analysis"]["engine"] == _NOT_CONFIGURED
     assert body["analysis"]["schemaVersion"] == 1
     assert body["analysis"]["options"] == _OPTIONS
-    assert not gemini.called
+    assert not google.called
     assert [(row.source, row.platform_id) for row in rows] == [("website", _SITE)]
     # The menu is stored; a rules result is not (D24).
     assert rows[0].analysis_json is None
 
 
-def test_an_llm_analysis_is_cached_and_stored_without_options_or_install_id(
-    app_client: TestClient,
+def test_a_keton_analysis_is_cached_and_stored_without_options_or_install_id(
+    keton_bundle: Path,
     web: respx.MockRouter,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     caplog.set_level(logging.DEBUG)
     web.get(_HOME).mock(return_value=_html(_page("jsonld_menu.html")))
-    entry = golden_entry("website.json", "jsonld_menu.html")
-    menu = Menu.model_validate(
-        {
-            "venueRef": {"source": "website", "platformId": _SITE},
-            "currency": "ILS",
-            "fetchedAt": "2026-01-01T00:00:00.000Z",
-            "categories": entry["located"]["categories"],
-        }
-    )
-    gemini = web.post(GEMINI_URL).respond(
-        200, json=gemini_answer(all_green_reply(menu))
-    )
-
-    first = _post(app_client)
-    second = _post(app_client)
+    google = web.route(host=GOOGLE_HOST).respond(500)
+    app_settings = keton_settings(keton_bundle, KETON_SOURCES="wolt,website")
+    with _client(app_settings) as test_client:
+        first = _post(test_client)
+        second = _post(test_client)
+        rows = _stored(test_client)
+        app: Any = test_client.app
+        dumped = database_text(app.state.engine)
 
     assert first.status_code == 200
     assert first.headers["X-KetoClub-Cache"] == "miss"
     assert second.headers["X-KetoClub-Cache"] == "hit"
-    assert gemini.call_count == 1
     body = first.json()
     _assert_round_trips(body)
-    assert body["analysis"]["engine"] == {"kind": "llm", "model": MODEL_VERSION}
+    assert body["analysis"]["engine"] == _KETON
     assert body["analysis"]["options"] == _OPTIONS
     assert body["analysis"]["schemaVersion"] == 1
 
-    rows = _stored(app_client)
     assert len(rows) == 1
     assert rows[0].submission_count == 2
     assert rows[0].venue_name is None
     stored_analysis = json.loads(rows[0].analysis_json or "{}")
     assert "options" not in stored_analysis
-    assert stored_analysis["engine"] == {"kind": "llm", "model": MODEL_VERSION}
+    assert stored_analysis["engine"] == _KETON
     assert json.loads(rows[0].menu_json)["venueRef"]["platformId"] == _SITE
 
-    app: Any = app_client.app
-    assert INSTALL_ID not in database_text(app.state.engine)
+    assert INSTALL_ID not in dumped
     assert INSTALL_ID[:8] not in caplog.text
-    assert KEY not in caplog.text
     ours = "\n".join(
         record.getMessage()
         for record in caplog.records
         if record.name.startswith("ketoclub")
     )
     assert "https://cafe-noir.example" not in ours
+    assert not google.called
 
 
-def test_an_empty_analysis_bucket_keeps_the_menu_with_the_rules(
-    web: respx.MockRouter,
+def test_an_empty_keton_bucket_keeps_the_menu_with_the_rules(
+    keton_bundle: Path, web: respx.MockRouter
 ) -> None:
     web.get(_HOME).mock(return_value=_html(_page("jsonld_menu.html")))
-    gemini = web.post(GEMINI_URL).respond(500)
-    with _client(settings(ANALYSIS_RATE_LIMIT_PER_MINUTE=0)) as test_client:
+    google = web.route(host=GOOGLE_HOST).respond(500)
+    app_settings = keton_settings(
+        keton_bundle, KETON_SOURCES="wolt,website", KETON_RATE_LIMIT_PER_MINUTE=0
+    )
+    with _client(app_settings) as test_client:
         response = _post(test_client)
 
     assert response.status_code == 200
@@ -287,22 +263,7 @@ def test_an_empty_analysis_bucket_keeps_the_menu_with_the_rules(
         "kind": "rules",
         "reason": "rateLimited",
     }
-    assert not gemini.called
-
-
-def test_a_gemini_failure_on_a_text_menu_is_the_rules_with_its_reason(
-    app_client: TestClient, web: respx.MockRouter
-) -> None:
-    web.get(_HOME).mock(return_value=_html(_page("jsonld_menu.html")))
-    web.post(GEMINI_URL).mock(side_effect=httpx.ReadTimeout("slow"))
-
-    response = _post(app_client)
-
-    assert response.status_code == 200
-    assert response.json()["analysis"]["engine"] == {
-        "kind": "rules",
-        "reason": "timeout",
-    }
+    assert not google.called
 
 
 def test_a_json_ld_menu_with_no_dish_is_menu_not_found(
@@ -323,7 +284,7 @@ def test_a_json_ld_menu_with_no_dish_is_menu_not_found(
 
 def test_the_menu_store_is_not_written_when_disabled(web: respx.MockRouter) -> None:
     web.get(_HOME).mock(return_value=_html(_page("jsonld_menu.html")))
-    with _client(settings(GEMINI_API_KEY="", MENU_STORE_ENABLED=False)) as test_client:
+    with _client(settings(MENU_STORE_ENABLED=False)) as test_client:
         response = _post(test_client)
         rows = _stored(test_client)
 
@@ -342,7 +303,6 @@ def test_a_store_failure_never_fails_the_read(
 
     monkeypatch.setattr(menu_store, "upsert", broken)
     web.get(_HOME).mock(return_value=_html(_page("jsonld_menu.html")))
-    web.post(GEMINI_URL).respond(500)
 
     response = _post(app_client)
 
@@ -360,7 +320,6 @@ def test_a_menu_link_is_followed_once_and_its_page_read(
     linked = web.get(f"{_SITE}/food/menu/").mock(
         return_value=_html(_page("menu_page_inline_prices.html"))
     )
-    web.post(GEMINI_URL).respond(500)
 
     response = _post(app_client)
 
@@ -371,7 +330,7 @@ def test_a_menu_link_is_followed_once_and_its_page_read(
     entry = golden_entry("website.json", "menu_page_inline_prices.html")
     assert body["menu"]["categories"] == entry["textMenu"]["categories"]
     assert body["menu"]["venueRef"] == {"source": "website", "platformId": _SITE}
-    assert body["analysis"]["engine"] == {"kind": "rules", "reason": "unavailable"}
+    assert body["analysis"]["engine"] == _NOT_CONFIGURED
 
 
 def test_a_linked_page_is_never_followed_further(
@@ -394,7 +353,6 @@ def test_every_fetch_spends_the_install_website_budget(
     web.get(f"{_SITE}/food/menu/").mock(
         return_value=_html(_page("menu_page_inline_prices.html"))
     )
-    web.post(GEMINI_URL).respond(500)
     with _client(settings(WEBSITE_RATE_LIMIT_PER_MINUTE=3)) as test_client:
         first = _post(test_client)
         # One fetch left: the page, then the link hop is refused, and the
@@ -412,9 +370,7 @@ def test_the_link_hop_spends_the_site_budget_too(web: respx.MockRouter) -> None:
     web.get(f"{_SITE}/food/menu/").mock(
         return_value=_html(_page("menu_page_inline_prices.html"))
     )
-    with _client(
-        settings(GEMINI_API_KEY="", WEBSITE_HOST_RATE_LIMIT_PER_MINUTE=1)
-    ) as test_client:
+    with _client(settings(WEBSITE_HOST_RATE_LIMIT_PER_MINUTE=1)) as test_client:
         response = _post(test_client)
 
     assert response.json() == {"reason": "siteRateLimited", "status_code": 429}
@@ -425,7 +381,6 @@ def test_a_failed_link_falls_back_to_the_pages_own_text(
 ) -> None:
     web.get(_HOME).mock(return_value=_html(_page("menu_page_separate_prices.html")))
     web.get(f"{_SITE}/menu").respond(404)
-    web.post(GEMINI_URL).respond(500)
 
     response = _post(app_client)
 
@@ -479,131 +434,50 @@ def test_with_no_text_to_fall_back_on_the_links_failure_is_the_answer(
 # --- PDF menus ----------------------------------------------------------------
 
 
-def test_a_linked_pdf_is_read_through_the_scan_path(
+def test_a_linked_pdf_is_502_not_configured_until_a_reader_lands(
     app_client: TestClient, web: respx.MockRouter
 ) -> None:
+    """The page has no text of its own, so the PDF's failure is the answer:
+    what a server with no Gemini key answered before #557."""
     web.get(_HOME).mock(return_value=_html(_page("pdf_link.html")))
     pdf = web.get(_PDF_URL).mock(return_value=_pdf())
-    gemini = web.post(GEMINI_URL).respond(200, json=gemini_answer(_VISION_REPLY))
+    google = web.route(host=GOOGLE_HOST).respond(500)
 
     response = _post(app_client)
 
-    assert response.status_code == 200
-    assert response.headers["X-KetoClub-Cache"] == "bypass"
+    assert response.json() == _PDF_NOT_READ
     assert pdf.call_count == 1
-    body = response.json()
-    _assert_round_trips(body)
-    assert body["menu"]["venueRef"] == {"source": "website", "platformId": _SITE}
-    assert body["menu"]["currency"] == "ILS"
-    dishes = body["menu"]["categories"][0]["dishes"]
-    assert [(d["id"], d["name"], d["page"]) for d in dishes] == [
-        ("v1", "Grilled salmon", 1)
-    ]
-    assert body["analysis"]["engine"] == {"kind": "llm", "model": MODEL_VERSION}
-    assert body["analysis"]["options"] == _OPTIONS
-    assert body["analysis"]["schemaVersion"] == 1
-    assert body["menu"]["fetchedAt"] == body["analysis"]["analysedAt"]
-    parts = json.loads(gemini.calls.last.request.content)["contents"][0]["parts"]
-    assert parts[1:] == [
-        {"inline_data": {"mime_type": "application/pdf", "data": _PDF_B64}}
-    ]
-    rows = _stored(app_client)
-    assert [(row.source, row.platform_id) for row in rows] == [("website", _SITE)]
+    assert _stored(app_client) == []
+    assert not google.called
 
 
-def test_a_pasted_pdf_is_read_through_the_scan_path(
-    app_client: TestClient, web: respx.MockRouter
+def test_a_pasted_pdf_is_502_not_configured_and_spends_no_bucket(
+    keton_bundle: Path, web: respx.MockRouter
 ) -> None:
     web.get(f"{_SITE}/menu.pdf").mock(return_value=_pdf())
-    web.post(GEMINI_URL).respond(200, json=gemini_answer(_VISION_REPLY))
-
-    response = _post(app_client, url=f"{_SITE}/menu.pdf")
-
-    assert response.status_code == 200
-    assert response.json()["menu"]["venueRef"] == {
-        "source": "website",
-        "platformId": f"{_SITE}/menu.pdf",
-    }
-
-
-def test_a_pdf_scan_spends_the_analysis_bucket(web: respx.MockRouter) -> None:
-    web.get(f"{_SITE}/menu.pdf").mock(return_value=_pdf())
-    gemini = web.post(GEMINI_URL).respond(200, json=gemini_answer(_VISION_REPLY))
-    with _client(settings(ANALYSIS_RATE_LIMIT_PER_MINUTE=1)) as test_client:
+    google = web.route(host=GOOGLE_HOST).respond(500)
+    app_settings = keton_settings(
+        keton_bundle, KETON_SOURCES="wolt,website", KETON_RATE_LIMIT_PER_MINUTE=1
+    )
+    with _client(app_settings) as test_client:
         first = _post(test_client, url=f"{_SITE}/menu.pdf")
         second = _post(test_client, url=f"{_SITE}/menu.pdf")
+        rows = _stored(test_client)
 
-    assert first.status_code == 200
-    assert second.json() == {"reason": "rateLimited", "status_code": 502}
-    assert gemini.call_count == 1
-
-
-@pytest.mark.parametrize(
-    ("gemini_answer_or_error", "status", "reason"),
-    [
-        (httpx.Response(500), 502, "unavailable"),
-        (httpx.Response(429), 502, "rateLimited"),
-        (httpx.Response(403), 502, "notConfigured"),
-        (httpx.ConnectError("down"), 502, "offline"),
-        (httpx.ReadTimeout("slow"), 502, "timeout"),
-        (httpx.Response(200, json=gemini_answer("not json")), 502, "badResponse"),
-        (
-            httpx.Response(200, json=gemini_answer('{"dishes": []}')),
-            422,
-            "noDishesFound",
-        ),
-    ],
-    ids=[
-        "upstream_500",
-        "upstream_429",
-        "upstream_403",
-        "offline",
-        "timeout",
-        "not_json",
-        "no_dishes",
-    ],
-)
-def test_a_pdf_that_could_not_be_read_is_the_scan_reason(
-    app_client: TestClient,
-    web: respx.MockRouter,
-    gemini_answer_or_error: httpx.Response | Exception,
-    status: int,
-    reason: str,
-) -> None:
-    web.get(_HOME).mock(return_value=_html(_page("pdf_link.html")))
-    web.get(_PDF_URL).mock(return_value=_pdf())
-    route = web.post(GEMINI_URL)
-    if isinstance(gemini_answer_or_error, Exception):
-        route.mock(side_effect=gemini_answer_or_error)
-    else:
-        route.mock(return_value=gemini_answer_or_error)
-
-    response = _post(app_client)
-
-    assert response.json() == {"reason": reason, "status_code": status}
-    assert _stored(app_client) == []
-
-
-def test_a_pdf_with_no_server_key_is_502_not_configured(
-    web: respx.MockRouter,
-) -> None:
-    web.get(f"{_SITE}/menu.pdf").mock(return_value=_pdf())
-    gemini = web.post(GEMINI_URL).respond(500)
-    with _client(settings(GEMINI_API_KEY="")) as test_client:
-        response = _post(test_client, url=f"{_SITE}/menu.pdf")
-
-    assert response.json() == {"reason": "notConfigured", "status_code": 502}
-    assert not gemini.called
+    assert first.json() == _PDF_NOT_READ
+    assert second.json() == _PDF_NOT_READ
+    assert rows == []
+    assert not google.called
 
 
 def test_a_pdf_larger_than_a_vision_page_is_too_large(web: respx.MockRouter) -> None:
     web.get(f"{_SITE}/menu.pdf").mock(return_value=_pdf())
-    gemini = web.post(GEMINI_URL).respond(500)
+    google = web.route(host=GOOGLE_HOST).respond(500)
     with _client(settings(VISION_MAX_IMAGE_BYTES=16)) as test_client:
         response = _post(test_client, url=f"{_SITE}/menu.pdf")
 
     assert response.json() == {"reason": "tooLarge", "status_code": 413}
-    assert not gemini.called
+    assert not google.called
 
 
 def test_a_failed_pdf_link_falls_back_to_the_pages_own_text(
@@ -614,14 +488,13 @@ def test_a_failed_pdf_link_falls_back_to_the_pages_own_text(
     )
     web.get(_HOME).mock(return_value=_html(page))
     web.get(f"{_SITE}/files/menu.pdf").mock(return_value=_pdf())
-    web.post(GEMINI_URL).respond(500)
 
     response = _post(app_client)
 
     assert response.status_code == 200
     entry = golden_entry("website.json", "menu_page_inline_prices.html")
     assert response.json()["menu"]["categories"] == entry["textMenu"]["categories"]
-    assert response.json()["analysis"]["engine"]["kind"] == "rules"
+    assert response.json()["analysis"]["engine"] == _NOT_CONFIGURED
 
 
 # --- the page's own failures --------------------------------------------------
@@ -659,7 +532,6 @@ def test_json_ld_is_read_before_the_javascript_only_test(
         "<body>", '<body><div id="root"></div><script src="app.js"></script>'
     )
     web.get(_HOME).mock(return_value=_html(page))
-    web.post(GEMINI_URL).respond(500)
 
     response = _post(app_client)
 
@@ -731,7 +603,6 @@ def test_a_redirect_is_followed_within_the_hygiene(
 ) -> None:
     web.get(_HOME).respond(301, headers={"location": "/en/"})
     web.get(f"{_SITE}/en/").mock(return_value=_html(_page("jsonld_menu.html")))
-    web.post(GEMINI_URL).respond(500)
 
     response = _post(app_client)
 
@@ -818,7 +689,6 @@ def test_the_options_come_back_on_the_analysis(
     app_client: TestClient, web: respx.MockRouter
 ) -> None:
     web.get(_HOME).mock(return_value=_html(_page("jsonld_menu.html")))
-    web.post(GEMINI_URL).respond(500)
     fragment = vocabulary().prompt.seed_oil_free_prompt_fragment
     options = {"netCarbLimitGrams": 12, "dietaryConstraints": [fragment]}
 
@@ -828,7 +698,7 @@ def test_the_options_come_back_on_the_analysis(
     assert response.json()["analysis"]["options"] == options
 
 
-def test_with_keton_on_a_website_menu_is_the_rules_and_never_gemini(
+def test_with_keton_on_a_website_menu_is_the_rules_by_default(
     keton_bundle: Path, web: respx.MockRouter
 ) -> None:
     """``website`` is not on the default ``KETON_SOURCES`` (#536)."""
@@ -839,10 +709,7 @@ def test_with_keton_on_a_website_menu_is_the_rules_and_never_gemini(
         rows = _stored(test_client)
 
     assert response.status_code == 200
-    assert response.json()["analysis"]["engine"] == {
-        "kind": "rules",
-        "reason": "notConfigured",
-    }
+    assert response.json()["analysis"]["engine"] == _NOT_CONFIGURED
     assert rows[0].analysis_json is None
     assert not google.called
 
@@ -868,7 +735,7 @@ def test_with_website_listed_a_text_page_is_answered_by_keton(
     # Dishes read from the page's text, not from JSON-LD.
     assert all(dish.id.startswith("p") for dish in menu.all_dishes())
     analysis = body["analysis"]
-    assert analysis["engine"] == {"kind": "model", "model": "keton", "version": "0.4"}
+    assert analysis["engine"] == _KETON
     assert {d["dishId"] for d in analysis["dishes"]} <= {
         d.id for d in menu.all_dishes()
     }
@@ -876,22 +743,18 @@ def test_with_website_listed_a_text_page_is_answered_by_keton(
     assert not google.called
 
 
-def test_with_website_listed_a_linked_pdf_still_takes_todays_path(
+def test_with_website_listed_a_linked_pdf_is_still_502_not_configured(
     keton_bundle: Path, web: respx.MockRouter
 ) -> None:
-    """A PDF is read by the scan path, which never calls ``classify``
-    (#507, #547): the allow-list does not reach it."""
+    """A PDF goes to the scan path, which never calls ``classify`` and has
+    no reader yet (#507, #547, #557): the allow-list does not reach it."""
     web.get(_HOME).mock(return_value=_html(_page("pdf_link.html")))
     pdf = web.get(_PDF_URL).mock(return_value=_pdf())
-    gemini = web.post(GEMINI_URL).respond(200, json=gemini_answer(_VISION_REPLY))
+    google = web.route(host=GOOGLE_HOST).respond(500)
     app_settings = keton_settings(keton_bundle, KETON_SOURCES="wolt,website")
     with _client(app_settings) as test_client:
         response = _post(test_client)
 
-    assert response.status_code == 200
+    assert response.json() == _PDF_NOT_READ
     assert pdf.call_count == 1
-    assert gemini.call_count == 1
-    assert response.json()["analysis"]["engine"] == {
-        "kind": "llm",
-        "model": MODEL_VERSION,
-    }
+    assert not google.called

@@ -8,9 +8,10 @@ the app's own paste path produces (D18, D23), and pasting the same dishes on
 any device is one cache entry there and one analysis-cache entry here.
 
 Text with no dish in it is 422 ``noDishesFound`` with nothing spent. The
-analysis is ``app.services.classify.classify``'s; an empty analysis bucket
-is 429 ``rateLimited`` (the analysis is this route's only product). This
-route never writes ``stored_menus``.
+analysis is ``app.services.classify.classify``'s: Keton's or the rule
+engine's, stamped with its reason; an empty Keton bucket is the rule engine
+stamped ``rateLimited``, never a 429 (#557). This route never writes
+``stored_menus``.
 """
 
 from datetime import UTC, datetime
@@ -32,7 +33,7 @@ router = APIRouter()
     "/text-menu",
     response_model=ScannedMenuResponse,
     dependencies=[Depends(reject_authorization)],
-    responses={status: {"model": ErrorResponse} for status in (400, 422, 429)},
+    responses={status: {"model": ErrorResponse} for status in (400, 422)},
 )
 async def read_text_menu(
     request: Request,
@@ -50,7 +51,6 @@ async def read_text_menu(
         menu,
         body.options.snapshot(),
         ClassifyContext.of(request, install_id),
-        when_rate_limited="refuse",
         now=now,
     )
     if result is None:  # pragma: no cover - parse never returns an empty menu

@@ -1,8 +1,9 @@
 """Tests for ``GET /v1/venue-menus/{source}/{platform_id}`` (D25, #333).
 
-Wolt, 10bis and Gemini are respx routes on the default base URLs, nested
-inside the autouse network block from ``conftest``; nothing leaves the
-sandbox. Payloads are the golden mapper corpus (``fixtures/golden``).
+Wolt and 10bis are respx routes on the default base URLs, nested inside the
+autouse network block from ``conftest``; nothing leaves the sandbox. No
+language model is behind the route (#557): Keton or the rule engine answers.
+Payloads are the golden mapper corpus (``fixtures/golden``).
 """
 
 import json
@@ -15,23 +16,19 @@ import httpx
 import pytest
 import respx
 from fastapi.testclient import TestClient
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from app.keto.models import Menu, MenuAnalysed, to_json
-from app.models import StoredMenu
+from app.models import AnalysisCache, StoredMenu
 from app.schemas import VenueMenuResponse, known_dietary_constraints
 from app.services import menu_store
 from tests.analysis_support import (
-    GEMINI_URL,
     GOOGLE_HOST,
     HEADERS,
     INSTALL_ID,
-    MODEL_VERSION,
-    all_green_reply,
     client,
     database_text,
-    gemini_answer,
     golden_entry,
     keton_settings,
     settings,
@@ -47,6 +44,7 @@ _TENBIS_URL = (
 )
 _WOLT_PATH = "/v1/venue-menus/wolt/hamosad"
 _TENBIS_PATH = "/v1/venue-menus/tenbis/9001"
+_KETON = {"kind": "model", "model": "keton", "version": "0.4"}
 
 
 @pytest.fixture
@@ -146,15 +144,13 @@ def test_the_menu_proxy_and_this_route_share_one_cache(
     assert route.call_count == 1
 
 
-def test_classify_true_returns_an_llm_analysis_and_stores_the_menu(
-    app_client: TestClient, upstream: respx.MockRouter
+def test_classify_true_returns_a_keton_analysis_and_stores_the_menu(
+    keton_bundle: Path, upstream: respx.MockRouter
 ) -> None:
+    google = upstream.route(host=GOOGLE_HOST).respond(500)
     entry = _wolt()
     upstream.get(_WOLT_URL).respond(200, json=entry["raw"])
     menu = Menu.model_validate(entry["menu"])
-    gemini = upstream.post(GEMINI_URL).respond(
-        200, json=gemini_answer(all_green_reply(menu))
-    )
     fragments = sorted(known_dietary_constraints())
     params = [
         ("classify", "true"),
@@ -163,26 +159,27 @@ def test_classify_true_returns_an_llm_analysis_and_stores_the_menu(
         ("constraints", fragments[0]),
     ]
 
-    response = _get(app_client, _WOLT_PATH, params)
+    with client(keton_settings(keton_bundle)) as test_client:
+        response = _get(test_client, _WOLT_PATH, params)
+        (row,) = _stored(test_client)
+        # A second classified read is an analysis-cache hit.
+        again = _get(test_client, _WOLT_PATH, params)
+        (again_row,) = _stored(test_client)
 
     assert response.status_code == 200
     body = response.json()
     _assert_body(body)
     analysis = body["analysis"]
-    assert analysis["engine"] == {"kind": "llm", "model": MODEL_VERSION}
+    assert analysis["engine"] == _KETON
     assert analysis["schemaVersion"] == 1
     assert analysis["options"] == {
         "netCarbLimitGrams": 8,
         "dietaryConstraints": [fragments[2], fragments[0]],
     }
-    assert {d["dishId"] for d in analysis["dishes"]} == {
+    assert {d["dishId"] for d in analysis["dishes"]} <= {
         d.id for d in menu.all_dishes()
     }
-    prompt = json.loads(gemini.calls.last.request.content)
-    system = prompt["system_instruction"]["parts"][0]["text"]
-    assert system.index(fragments[2]) < system.index(fragments[0])
 
-    (row,) = _stored(app_client)
     assert (row.source, row.platform_id) == ("wolt", "hamosad")
     stored_analysis = menu_store.from_json(row.analysis_json or "")
     assert "options" not in stored_analysis
@@ -190,22 +187,20 @@ def test_classify_true_returns_an_llm_analysis_and_stores_the_menu(
     assert menu_store.from_json(row.menu_json) == body["menu"]
     assert row.dish_count == len(menu.all_dishes())
 
-    # A second classified read is an analysis-cache hit: no second call.
-    again = _get(app_client, _WOLT_PATH, params)
     assert again.json()["analysis"] == analysis
-    assert gemini.call_count == 1
-    (row,) = _stored(app_client)
-    assert row.submission_count == 2
+    assert again_row.submission_count == 2
+    assert not google.called
 
 
-def test_an_empty_bucket_keeps_the_menu_and_answers_the_rules(
-    upstream: respx.MockRouter,
+def test_an_empty_keton_bucket_keeps_the_menu_and_answers_the_rules(
+    keton_bundle: Path, upstream: respx.MockRouter
 ) -> None:
-    entry = _tenbis()
-    upstream.get(_TENBIS_URL).respond(200, json=entry["raw"])
-    gemini = upstream.post(GEMINI_URL).respond(500)
-    with client(settings(ANALYSIS_RATE_LIMIT_PER_MINUTE=0)) as test_client:
-        response = _get(test_client, _TENBIS_PATH, {"classify": "true"})
+    google = upstream.route(host=GOOGLE_HOST).respond(500)
+    entry = _wolt()
+    upstream.get(_WOLT_URL).respond(200, json=entry["raw"])
+    app_settings = keton_settings(keton_bundle, KETON_RATE_LIMIT_PER_MINUTE=0)
+    with client(app_settings) as test_client:
+        response = _get(test_client, _WOLT_PATH, {"classify": "true"})
         stored = _stored(test_client)
 
     assert response.status_code == 200
@@ -214,35 +209,24 @@ def test_an_empty_bucket_keeps_the_menu_and_answers_the_rules(
     assert analysis["schemaVersion"] == 1
     assert analysis["options"] == {"netCarbLimitGrams": 6, "dietaryConstraints": []}
     MenuAnalysed.model_validate(analysis)
-    assert not gemini.called
+    assert not google.called
     # The menu is stored; a rules result is not (D24).
     (row,) = stored
     assert row.analysis_json is None
 
 
-def test_a_gemini_failure_answers_the_rules_with_its_reason(
+def test_with_keton_off_classify_answers_the_rules_not_configured(
     app_client: TestClient, upstream: respx.MockRouter
 ) -> None:
+    google = upstream.route(host=GOOGLE_HOST).respond(500)
     upstream.get(_WOLT_URL).respond(200, json=_wolt()["raw"])
-    upstream.post(GEMINI_URL).mock(side_effect=httpx.ReadTimeout("slow"))
     response = _get(app_client, _WOLT_PATH, {"classify": "true"})
     assert response.status_code == 200
     assert response.json()["analysis"]["engine"] == {
         "kind": "rules",
-        "reason": "timeout",
-    }
-
-
-def test_no_server_key_answers_the_rules_not_configured(
-    upstream: respx.MockRouter,
-) -> None:
-    upstream.get(_WOLT_URL).respond(200, json=_wolt()["raw"])
-    with client(settings(GEMINI_API_KEY="")) as test_client:
-        response = _get(test_client, _WOLT_PATH, {"classify": "true"})
-    assert response.json()["analysis"]["engine"] == {
-        "kind": "rules",
         "reason": "notConfigured",
     }
+    assert not google.called
 
 
 def test_a_menu_with_no_dish_has_a_null_analysis(
@@ -251,17 +235,15 @@ def test_a_menu_with_no_dish_has_a_null_analysis(
     upstream.get(_WOLT_URL).respond(
         200, json=_wolt("synthetic_empty_categories")["raw"]
     )
-    gemini = upstream.post(GEMINI_URL).respond(500)
     response = _get(app_client, _WOLT_PATH, {"classify": "true"})
     assert response.status_code == 200
     assert response.json()["analysis"] is None
-    assert not gemini.called
     assert _stored(app_client) == []
 
 
 def test_a_disabled_menu_store_is_not_written(upstream: respx.MockRouter) -> None:
     upstream.get(_WOLT_URL).respond(200, json=_wolt()["raw"])
-    with client(settings(GEMINI_API_KEY="", MENU_STORE_ENABLED=False)) as test_client:
+    with client(settings(MENU_STORE_ENABLED=False)) as test_client:
         response = _get(test_client, _WOLT_PATH, {"classify": "true"})
         assert response.json()["analysis"] is not None
         assert _stored(test_client) == []
@@ -277,7 +259,6 @@ def test_a_store_failure_never_fails_the_read(
 
     monkeypatch.setattr(menu_store, "upsert", broken)
     upstream.get(_WOLT_URL).respond(200, json=_wolt()["raw"])
-    upstream.post(GEMINI_URL).respond(500)
     response = _get(app_client, _WOLT_PATH, {"classify": "true"})
     assert response.status_code == 200
     assert response.json()["analysis"]["engine"]["kind"] == "rules"
@@ -387,53 +368,51 @@ def test_credentials_are_refused(app_client: TestClient) -> None:
 
 
 def test_the_install_id_is_in_no_row_and_no_log_line(
-    app_client: TestClient,
+    keton_bundle: Path,
     upstream: respx.MockRouter,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    entry = _wolt()
-    upstream.get(_WOLT_URL).respond(200, json=entry["raw"])
-    upstream.post(GEMINI_URL).respond(
-        200, json=gemini_answer(all_green_reply(Menu.model_validate(entry["menu"])))
-    )
-    with caplog.at_level(logging.DEBUG):
-        assert _get(app_client, _WOLT_PATH, {"classify": "true"}).status_code == 200
+    upstream.get(_WOLT_URL).respond(200, json=_wolt()["raw"])
+    with (
+        client(keton_settings(keton_bundle)) as test_client,
+        caplog.at_level(logging.DEBUG),
+    ):
+        assert _get(test_client, _WOLT_PATH, {"classify": "true"}).status_code == 200
+        engine = test_client.app.state.engine  # type: ignore[attr-defined]
+        dumped = database_text(engine)
+        with Session(engine) as session:
+            stored = session.scalar(select(func.count()).select_from(StoredMenu))
 
     assert INSTALL_ID[:8] not in caplog.text
-    engine = app_client.app.state.engine  # type: ignore[attr-defined]
-    dumped = database_text(engine)
     assert "hamosad" in dumped
     assert INSTALL_ID not in dumped and INSTALL_ID[:8] not in dumped
-    with Session(engine) as session:
-        assert session.scalar(select(func.count()).select_from(StoredMenu)) == 1
+    assert stored == 1
 
 
 def test_a_rules_answer_never_replaces_a_stored_model_analysis(
-    app_client: TestClient, upstream: respx.MockRouter
+    keton_bundle: Path, upstream: respx.MockRouter
 ) -> None:
     """D24: a rules result refreshes the menu but keeps the model analysis."""
-    entry = _wolt()
-    upstream.get(_WOLT_URL).respond(200, json=entry["raw"])
-    menu = Menu.model_validate(entry["menu"])
-    gemini = upstream.post(GEMINI_URL).respond(
-        200, json=gemini_answer(all_green_reply(menu))
-    )
-    first = _get(app_client, _WOLT_PATH, {"classify": "true"})
-    assert first.json()["analysis"]["engine"]["kind"] == "llm"
-    (row,) = _stored(app_client)
-    model_analysis = row.analysis_json
+    upstream.get(_WOLT_URL).respond(200, json=_wolt()["raw"])
+    app_settings = keton_settings(keton_bundle, KETON_RATE_LIMIT_PER_MINUTE=1)
+    with client(app_settings) as test_client:
+        first = _get(test_client, _WOLT_PATH, {"classify": "true"})
+        (row,) = _stored(test_client)
+        model_analysis = row.analysis_json
 
-    # Other options miss the analysis cache; Gemini now times out.
-    gemini.mock(side_effect=httpx.ReadTimeout("slow"))
-    second = _get(
-        app_client, _WOLT_PATH, {"classify": "true", "netCarbLimitGrams": "9"}
-    )
+        # The cached analysis gone and the one minute slot spent: the
+        # second read is the rules stamped rateLimited.
+        engine = test_client.app.state.engine  # type: ignore[attr-defined]
+        with Session(engine) as session, session.begin():
+            session.execute(delete(AnalysisCache))
+        second = _get(test_client, _WOLT_PATH, {"classify": "true"})
+        (row,) = _stored(test_client)
 
+    assert first.json()["analysis"]["engine"] == _KETON
     assert second.json()["analysis"]["engine"] == {
         "kind": "rules",
-        "reason": "timeout",
+        "reason": "rateLimited",
     }
-    (row,) = _stored(app_client)
     assert row.analysis_json == model_analysis
     assert row.submission_count == 2
 
@@ -479,7 +458,7 @@ def test_with_keton_on_a_wolt_menu_is_answered_by_keton_and_stored(
     assert not google.called
 
 
-def test_with_keton_on_a_tenbis_menu_is_the_rules_and_never_gemini(
+def test_with_keton_on_a_tenbis_menu_is_the_rules(
     keton_bundle: Path, upstream: respx.MockRouter
 ) -> None:
     """``tenbis`` is not on the default ``KETON_SOURCES`` (#536)."""
@@ -523,24 +502,23 @@ def test_with_tenbis_listed_a_tenbis_menu_is_answered_by_keton(
     assert not google.called
 
 
-def test_with_keton_off_a_listed_source_takes_todays_path(
+def test_with_keton_off_a_listed_source_is_the_rules_not_configured(
     keton_bundle: Path, upstream: respx.MockRouter
 ) -> None:
-    """The kill switch wins over ``KETON_SOURCES`` (#536)."""
-    entry = _tenbis()
-    upstream.get(_TENBIS_URL).respond(200, json=entry["raw"])
-    menu = Menu.model_validate(entry["menu"])
-    gemini = upstream.post(GEMINI_URL).respond(
-        200, json=gemini_answer(all_green_reply(menu))
-    )
+    """The kill switch wins over ``KETON_SOURCES`` (#536), and is the rule
+    engine, never a language model (#557)."""
+    google = upstream.route(host=GOOGLE_HOST).respond(500)
+    upstream.get(_TENBIS_URL).respond(200, json=_tenbis()["raw"])
     app_settings = keton_settings(
         keton_bundle, CLASSIFIER_ENGINE="off", KETON_SOURCES="wolt,tenbis"
     )
     with client(app_settings) as test_client:
         response = _get(test_client, _TENBIS_PATH, {"classify": "true"})
+        (row,) = _stored(test_client)
 
     assert response.json()["analysis"]["engine"] == {
-        "kind": "llm",
-        "model": MODEL_VERSION,
+        "kind": "rules",
+        "reason": "notConfigured",
     }
-    assert gemini.call_count == 1
+    assert row.analysis_json is None
+    assert not google.called

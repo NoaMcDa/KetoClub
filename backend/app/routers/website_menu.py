@@ -10,18 +10,24 @@ the AI opt-out headers, size caps, the install and per-site budgets: the
 reader (``app.website.adapter``), in a worker thread under
 ``WEBSITE_PARSE_BUDGET_SECONDS`` (#268):
 
-1. The pasted page is fetched. A PDF goes to the vision path
+1. The pasted page is fetched. A PDF goes to the scan path
    (``app.services.scan.scan``) as one ``application/pdf`` page.
 2. An HTML page is read by ``read_page``: JSON-LD markup or the page's own
    priced text is the menu; a menu link is fetched once (never a second
-   hop) and read by ``read_linked_page``, or sent to the vision path when it
+   hop) and read by ``read_linked_page``, or sent to the scan path when it
    is a PDF. When the link yields nothing, the page's own text is the last
    resort and the link's failure the answer only when there is none
    (``finish_after_link``).
 3. A text menu is analysed by ``app.services.classify.classify``: an empty
-   analysis bucket keeps the menu and answers the rules stamped
-   ``rateLimited`` (this route also fetched a menu); a menu with no dish
-   answers ``analysis: null``. A PDF's analysis is the scan's own.
+   Keton bucket keeps the menu and answers the rules stamped
+   ``rateLimited``; a menu with no dish answers ``analysis: null``. A PDF's
+   analysis would be the scan's own.
+
+Gemini read PDF menus until #557 removed it; until a reader that needs no
+tokens lands (#505-#507) the scan path answers ``notConfigured``, so a site
+whose only menu is a PDF answers 502 ``notConfigured`` (or 413 ``tooLarge``
+for a PDF over ``VISION_MAX_IMAGE_BYTES``), exactly as a server with no
+Gemini key answered before.
 
 The menu is addressed ``website/<normalised url>``, the ref the app gives
 the same paste (``app.website.ref``). A returned analysis is also written to
@@ -37,9 +43,8 @@ reason at its status (400 ``invalidUrl``, 403 ``disallowedByRobots`` /
 ``siteRateLimited`` (the site's budget) / ``rateLimited`` (this install's),
 502 ``offline`` / ``upstreamStatus``, 504 ``timeout``),
 404 ``menuNotFound`` (no menu on the site or its one linked page), and, for
-a PDF that could not be read, 502 with the ``/v1/scan`` reason
-(``notConfigured``, ``offline``, ``timeout``, ``rateLimited``,
-``badResponse``) or 422 ``noDishesFound``. The URL travels in the body and
+a PDF that could not be read, 502 with the ``/v1/scan`` reason (today
+always ``notConfigured``) or 422 ``noDishesFound``. The URL travels in the body and
 no log line carries it, nor the install id.
 """
 
@@ -136,7 +141,7 @@ class _Context:
     async def read_pdf(self, document: WebsiteDocument) -> Scanned:
         """``WebsiteMenuAdapter._readPdf``: the PDF through the scan path. A
         scan failure is 502 with its reason (``noDishesFound`` stays 422); a
-        PDF the vision request cannot carry is 413 ``tooLarge``."""
+        PDF over a scan page's size is 413 ``tooLarge``."""
         settings = self.request.app.state.settings
         if len(document.content) > settings.VISION_MAX_IMAGE_BYTES:
             raise BackendError(413, "tooLarge")
@@ -159,7 +164,7 @@ class _Context:
 
 async def _follow(context: _Context, url: DartUri) -> Located | Scanned:
     """``WebsiteMenuAdapter._followLink``: the one hop a menu link is worth.
-    A PDF goes to the vision path; a page is read for JSON-LD or text but
+    A PDF goes to the scan path; a page is read for JSON-LD or text but
     never followed further. Raises the hop's own error."""
     document = await context.fetch(url.remove_fragment().to_string())
     if document.kind == "pdf":
@@ -231,7 +236,7 @@ async def _store(request: Request, menu: Menu, analysis: MenuAnalysed) -> None:
     """
     if not request.app.state.settings.MENU_STORE_ENABLED:
         return
-    # Only an LLM or Keton analysis is stored, as the app's own upload rule
+    # Only an analysis that counts (Keton's) is stored, as the app's own rule
     # says (D24): a rules result refreshes the menu but never replaces a
     # stored analysis.
     shared: dict[str, Any] | None = None
@@ -296,7 +301,6 @@ async def read_website_menu(
             menu,
             options,
             ClassifyContext.of(request, install_id),
-            when_rate_limited="rules",
             now=now,
         )
         analysis = None if result is None else result.analysis

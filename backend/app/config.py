@@ -6,13 +6,33 @@ short description.  No setting is imported at module level outside this file;
 callers use the ``get_settings`` dependency or import ``settings`` directly.
 """
 
+import logging
 from functools import lru_cache
-from typing import Annotated, Literal, cast, get_args
+from typing import Annotated, Any, Final, Literal, cast, get_args
 
-from pydantic import Field, SecretStr, field_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from app.keto.models import MenuSourceName
+
+RETIRED_SETTINGS: Final[frozenset[str]] = frozenset(
+    {
+        "GEMINI_API_KEY",
+        "GEMINI_MODEL",
+        "GEMINI_BASE_URL",
+        "GEMINI_MAX_OUTPUT_TOKENS",
+        "GEMINI_THINKING_BUDGET",
+        "GEMINI_LOG_UPSTREAM_ERRORS",
+        "CHAT_CACHE_TTL_SECONDS",
+        "CHAT_MAX_TEXT_BODY_BYTES",
+        "ANALYSIS_RATE_LIMIT_PER_MINUTE",
+        "ANALYSIS_RATE_LIMIT_PER_DAY",
+    }
+)
+"""Settings Gemini needed, removed with it (#557): the key, the model and
+its call, ``/v1/chat``'s completion cache and body cap, and the analysis
+bucket that rationed Gemini calls. One left in ``.env`` is dropped at
+startup with a warning that names it, never its value; nothing reads it."""
 
 _SOURCE_NAMES: frozenset[str] = frozenset(get_args(MenuSourceName))
 """Every ``MenuSourceName``: the names ``KETON_SOURCES`` may list."""
@@ -44,7 +64,7 @@ class Settings(BaseSettings):
 
     Defaults are chosen so the server starts without any .env file and serves
     the health endpoint immediately.  Production deployments set at least
-    GEMINI_API_KEY and ADMIN_TOKEN.
+    ADMIN_TOKEN, and CLASSIFIER_ENGINE with a Keton bundle.
     """
 
     model_config = SettingsConfigDict(
@@ -53,31 +73,28 @@ class Settings(BaseSettings):
         case_sensitive=True,
     )
 
-    # --- LLM ------------------------------------------------------------------
-    # The server's Gemini API key.  Absent → /v1/chat returns notConfigured.
-    # Sent upstream only as the ``x-goog-api-key`` header, never in a URL.
-    GEMINI_API_KEY: str = ""
-    # Model id in the generateContent path (#100).
-    GEMINI_MODEL: str = "gemini-3.5-flash"
-    # Upstream Gemini host.  Never taken from a request, for the same reason
-    # as WOLT_BASE_URL; tests point respx at the default.
-    GEMINI_BASE_URL: str = "https://generativelanguage.googleapis.com"
-    # generationConfig.maxOutputTokens.  A reply that hits it ends MAX_TOKENS
-    # and is badResponse, so this must exceed what a full menu's verdicts
-    # take: a 118-dish Hebrew menu (why + modification per dish, Hebrew at
-    # roughly a token per character) needs well over the 8192 this once was
-    # (#188). 65536 is the ceiling of the Flash family this backend targets;
-    # a successor with a lower one answers 400 and this must come down with it.
-    GEMINI_MAX_OUTPUT_TOKENS: int = 65536
-    # generationConfig.thinkingConfig.thinkingBudget.  Thinking tokens count
-    # against the output budget above, and this is a classification task
-    # with a strict schema, so the default spends none on thinking.
-    GEMINI_THINKING_BUDGET: int = 0
-    # When true, an upstream error reply's ``error.message`` and its
-    # ``details[].reason`` entries are logged (key redacted) on top of the
-    # always-on ``error_status`` line.  Off by default: Google's message can
-    # quote the request, and the status enum is what the app acts on.
-    GEMINI_LOG_UPSTREAM_ERRORS: bool = False
+    # --- No Gemini (#557) -----------------------------------------------------
+    @model_validator(mode="before")
+    @classmethod
+    def _drop_retired_settings(cls, data: Any) -> Any:
+        """Drops every ``RETIRED_SETTINGS`` name from the input, with one
+        warning naming them (#557).
+
+        Gemini's settings were removed, and pydantic would refuse one still
+        in ``.env`` as an extra input, quoting its value (a key) in the
+        error. Dropped here instead, nothing reads it and the server starts.
+        """
+        if not isinstance(data, dict):
+            return data
+        retired = sorted(name for name in data if name in RETIRED_SETTINGS)
+        if not retired:
+            return data
+        logging.getLogger("ketoclub.config").warning(
+            "settings no longer read, Gemini was removed (#557); "
+            "delete them from .env: %s",
+            ", ".join(retired),
+        )
+        return {name: value for name, value in data.items() if name not in retired}
 
     # --- Keton, the trained dish classifier (#522) ----------------------------
     # A local folder holding the Keton bundle: model.onnx (fp32),
@@ -123,12 +140,13 @@ class Settings(BaseSettings):
     # as fast and 4 threads about 2.5 times.
     MODEL_THREADS: int = 1
     # Which engine analyses a text menu (#527), and Keton's kill switch
-    # (#536). "off": the analysis cache, Gemini, then the rule engine,
-    # exactly as before Keton, and no bundle is loaded at startup. "keton":
-    # the analysis cache, Keton, then the rule engine, with no Gemini call at
-    # all on that path, for a source listed in KETON_SOURCES. "keton" with no
-    # bundle loaded, or for a source not listed, answers with the rule engine
-    # stamped notConfigured, never Gemini. Any other value fails at startup.
+    # (#536). "off": every text menu is answered by the rule engine stamped
+    # notConfigured, and no bundle is loaded at startup (#557). "keton": the
+    # analysis cache, Keton, then the rule engine, for a source listed in
+    # KETON_SOURCES. "keton" with no bundle loaded, or for a source not
+    # listed, answers with the rule engine stamped notConfigured. No value
+    # reaches Gemini, which was removed (#557). Any other value fails at
+    # startup.
     CLASSIFIER_ENGINE: Literal["off", "keton"] = "off"
     # The menu sources Keton answers when CLASSIFIER_ENGINE is keton (#536):
     # comma-separated MenuSourceName values ("wolt,tenbis"); spaces are
@@ -149,8 +167,8 @@ class Settings(BaseSettings):
     # The latest a Keton inference may start, in seconds from the start of
     # the request's Keton step (#552). A request still waiting for an
     # inference slot then answers at once with the rule engine stamped
-    # timeout: not cached, counted as queue_timeout, never Gemini. A free
-    # slot is taken whatever the time, and a running inference is never
+    # timeout: not cached, counted as queue_timeout. A free slot is taken
+    # whatever the time, and a running inference is never
     # interrupted, so the latest answer is this plus one menu's run. 45:
     # with the menu fetch (at most 20 s) and a 100-dish menu on the 1-vCPU
     # estimate (37 s, docs/KETON_BUDGET.md), that is about 102 s, under the
@@ -189,12 +207,11 @@ class Settings(BaseSettings):
     MONGODB_RETENTION_DAYS: Annotated[int, Field(ge=0)] = 0
 
     # --- Vision (D15, #170) ---------------------------------------------------
-    # Bounds on the optional ``images`` of POST /v1/chat: menu pages sent to
-    # Gemini as inline_data parts.  Over either → 422 with no upstream call.
-    # A phone-compressed menu photo is well under 3 MiB; six covers a
-    # multi-page menu.  Gemini bounds the whole inline request too, so a
-    # worst-case 6 x 3 MiB body can still be refused upstream (a 400, which
-    # this route answers as badResponse).
+    # Bounds on the pages of POST /v1/scan and on a website's PDF menu. Over
+    # either → 413 or 422 before anything else. A phone-compressed menu
+    # photo is well under 3 MiB; six covers a multi-page menu. Until a reader
+    # that needs no tokens lands (#505-#507), pages within them are answered
+    # 503 notConfigured (#557).
     VISION_MAX_IMAGES: int = 6
     VISION_MAX_IMAGE_BYTES: int = 3 * 1024 * 1024
 
@@ -227,8 +244,8 @@ class Settings(BaseSettings):
     WEBSITE_USER_AGENT: str = (
         "KetoClubBot/1.0 (+https://github.com/NoaMcDa/KetoClub; menu reader)"
     )
-    # Size caps. A PDF goes on to Gemini as one inline part, so its cap is
-    # VISION_MAX_IMAGE_BYTES; a page over the HTML cap is not a menu page.
+    # Size caps. A PDF menu is a scan page, so POST /v1/website-menu caps it
+    # at VISION_MAX_IMAGE_BYTES; a page over the HTML cap is not a menu page.
     WEBSITE_MAX_HTML_BYTES: int = 2 * 1024 * 1024
     WEBSITE_MAX_PDF_BYTES: int = 3 * 1024 * 1024
     # robots.txt is read up to this many bytes (RFC 9309 asks for at least
@@ -305,20 +322,19 @@ class Settings(BaseSettings):
     # --- Cache TTLs -----------------------------------------------------------
     # Raw Wolt body cache TTL seconds (proxy route, #95).
     MENU_CACHE_TTL_SECONDS: int = 3600
-    # Shared LLM completion cache TTL seconds (#103).
-    CHAT_CACHE_TTL_SECONDS: int = 86400
     # Discovery response cache TTL seconds (#123). Shorter than
     # MENU_CACHE_TTL_SECONDS: a venue list (opens/closes, online state)
     # changes far more often than a menu.
     DISCOVERY_CACHE_TTL_SECONDS: int = 300
-    # The D25 analysis cache (#333): one complete LLM analysis per menu
-    # fingerprint, model, schema version and options. A week: a menu's dish
-    # text rarely changes, and a changed one is a different fingerprint.
+    # The D25 analysis cache (#333): one complete Keton analysis per menu
+    # digest, bundle version and copy, and schema version (no options,
+    # #552). A week: a menu's dish text rarely changes, and a changed one is
+    # a different digest.
     ANALYSIS_CACHE_TTL_SECONDS: int = 604800
 
     # --- Rate limits ----------------------------------------------------------
-    # Per-install-ID limits on /v1/chat and write endpoints (#101), the menu
-    # store's POST /v1/menus (#310) among them: one bucket shared by both.
+    # Per-install-ID limits on the write endpoints (#101): the menu store's
+    # POST /v1/menus (#310).
     RATE_LIMIT_PER_MINUTE: int = 5
     RATE_LIMIT_PER_DAY: int = 40
     # Per-install-ID, minute-window-only limit on the two discovery routes
@@ -326,28 +342,18 @@ class Settings(BaseSettings):
     # (phase2_discovery_research.md §2.3), so this exists to protect the
     # backend's own IP, not to ration a scarce upstream quota.
     DISCOVERY_RATE_LIMIT_PER_MINUTE: int = 20
-    # Per-install-ID limit on the D25 analysis bucket (#333): spent only when
-    # a Gemini call is about to be made, never on an analysis-cache hit and
-    # never for a rules-only result.
-    ANALYSIS_RATE_LIMIT_PER_MINUTE: int = 10
-    ANALYSIS_RATE_LIMIT_PER_DAY: int = 60
     # Per-install-ID limit on Keton analyses (#527): spent only when an
     # inference is about to run, never on an analysis-cache hit and never for
-    # a rules-only result. Keton never spends the analysis bucket above.
-    # Measured (#552, docs/KETON_BUDGET.md): 3 a minute is what one
-    # instance answers within the deadline on the 1-vCPU estimate (6.28
-    # 60-dish menus a minute on one logical processor here, halved; a
-    # fourth menu at once would start past the deadline). 180 a day is an
-    # hour of that: Keton costs no money, so the day cap only stops one
-    # install from holding the one instance all day.
+    # a rules-only result. An empty bucket is the rule engine stamped
+    # rateLimited, never a 429 (#557). Measured (#552,
+    # docs/KETON_BUDGET.md): 3 a minute is what one instance answers within
+    # the deadline on the 1-vCPU estimate (6.28 60-dish menus a minute on
+    # one logical processor here, halved; a fourth menu at once would start
+    # past the deadline). 180 a day is an hour of that: Keton costs no
+    # money, so the day cap only stops one install from holding the one
+    # instance all day.
     KETON_RATE_LIMIT_PER_MINUTE: int = 3
     KETON_RATE_LIMIT_PER_DAY: int = 180
-    # The text half of the largest POST /v1/chat body, in bytes (#269): both
-    # prompts (420,000 characters at most, which JSON may escape to six bytes
-    # each), the response schema and the JSON around them. The images'
-    # allowance (VISION_MAX_IMAGES parts of VISION_MAX_IMAGE_BYTES, base64)
-    # is added on top. Over the sum → 413 payloadTooLarge before parsing.
-    CHAT_MAX_TEXT_BODY_BYTES: int = 3 * 1024 * 1024
     # Largest POST /v1/classify body in bytes (768 KiB), checked against
     # Content-Length and the body actually read. Over it → 413
     # payloadTooLarge before any parsing.
@@ -361,11 +367,6 @@ class Settings(BaseSettings):
             for host in self.ALLOWED_HOSTS.split(",")
             if host.strip()
         ]
-
-    @property
-    def llm_configured(self) -> bool:
-        """True when the server holds a Gemini key."""
-        return bool(self.GEMINI_API_KEY)
 
     @property
     def keton_selected(self) -> bool:

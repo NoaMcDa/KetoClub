@@ -1,14 +1,17 @@
 """The D25 analysis cache: one complete analysis per menu (#333).
 
-A menu's dish text, under one model, one parser schema version and one set
-of options, is classified once and the result serves every caller who asks
-again, on any platform: ``backend_plan.md`` §3.3's "Analysis cache". Only an
-analysis that counts (``counts_as_analysis``: the language model's, or
-Keton's under its own ``keton-<version>`` key, D31) is ever written; a rules
-fallback never is, so an outage cannot pin the rules' verdicts for a week.
-Scans (images) never come here.
+A menu's dish text, under one model and one parser schema version (and one
+set of options, for a key that holds them; Keton's holds none, #552), is
+classified once and the result serves every caller who asks again, on any
+platform: ``backend_plan.md`` §3.3's "Analysis cache". Only an analysis that
+counts (``counts_as_analysis``: Keton's, under its own
+``keton-<version>+<copy fingerprint>`` key, D31, #551) is ever written; a
+rules fallback never is, so
+an outage cannot pin the rules' verdicts for a week. Since #557 only Keton
+writes here; rows Gemini wrote before that are never read again and age
+out. Scans (images) never come here.
 
-The read/write shape is ``app.services.chat_cache``'s: sync functions over a
+The read/write shape is ``app.services.wolt``'s: sync functions over a
 session obtained from ``app.db.get_session``, called from the async service
 through ``run_in_threadpool``. ``now`` is always passed in so tests move time
 without sleeping, and timestamps are stored naive UTC.
@@ -96,7 +99,7 @@ def cache_key(
 def _run_in_session[T](engine: Engine, fn: Callable[[Session], T]) -> T:
     """Run ``fn`` over one session obtained from ``get_session``.
 
-    Duplicated from ``app.services.chat_cache`` rather than shared, for the
+    Duplicated from ``app.services.wolt`` rather than shared, for the
     reason given there: the services stay independent of one another.
     """
     generator = get_session(engine)
@@ -155,7 +158,7 @@ def write_cached(
 ) -> None:
     """Insert or replace the cached analysis for ``key``.
 
-    Only ever called with an analysis the language model made (an ``llm``
+    Only ever called with an analysis that counts (Keton's ``model``
     engine): the caller never passes a rules fallback. ``session.merge``
     upserts, so an expired row is simply replaced.
     """

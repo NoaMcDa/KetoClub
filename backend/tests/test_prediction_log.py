@@ -33,7 +33,7 @@ from app.keto.models import AnalysisOptionsSnapshot, Menu, to_json
 from app.model.decision import HEADS, Decision, decide
 from app.model.runtime_state import ModelReady
 from app.models import Base
-from app.services import classify, gemini, prediction_log
+from app.services import classify, prediction_log
 from app.services.classify import Classified, ClassifyContext
 from app.services.metrics import Metrics
 from app.services.prediction_log import (
@@ -60,7 +60,7 @@ from tests.analysis_support import (
     golden,
     keton_settings,
 )
-from tests.test_classify_keton import FakeRuntime, GeminiRecorder
+from tests.test_classify_keton import FakeRuntime
 
 _NOW = datetime(2026, 12, 1, 12, 0, 0, tzinfo=UTC)
 _OPTIONS = AnalysisOptionsSnapshot(net_carb_limit_grams=6, dietary_constraints=[])
@@ -146,13 +146,6 @@ async def _settled(log: PredictionLog) -> None:
 # --- classify over a fake runtime -------------------------------------------
 
 
-@pytest.fixture
-def gemini_calls(monkeypatch: pytest.MonkeyPatch) -> GeminiRecorder:
-    recorder = GeminiRecorder()
-    monkeypatch.setattr(gemini, "complete", recorder)
-    return recorder
-
-
 def _settings(**overrides: object) -> Settings:
     fields: dict[str, object] = {
         "DATABASE_URL": "sqlite:///:memory:",
@@ -177,8 +170,6 @@ def _context(
     return ClassifyContext(
         settings=settings or _settings(),
         engine=engine,
-        http_client=cast(httpx.AsyncClient, None),
-        limiter=roomy,
         install_id=_CONTEXT_INSTALL_ID,
         keton=ModelReady(cast(Any, runtime or FakeRuntime())),
         keton_limiter=roomy if keton_limiter is None else keton_limiter,
@@ -219,20 +210,13 @@ def _classify(
     context: ClassifyContext,
     *menus: Menu,
     options: AnalysisOptionsSnapshot = _OPTIONS,
-    when_rate_limited: classify.WhenRateLimited = "refuse",
 ) -> list[Classified]:
     """Classify each menu in turn on one loop, then wait for the log."""
 
     async def run() -> list[Classified]:
         results = []
         for menu in menus:
-            result = await classify.classify(
-                menu,
-                options,
-                context,
-                when_rate_limited=when_rate_limited,
-                now=_NOW,
-            )
+            result = await classify.classify(menu, options, context, now=_NOW)
             assert result is not None
             results.append(result)
         if isinstance(context.prediction_log, PredictionLog):
@@ -318,7 +302,7 @@ def test_prediction_record_takes_no_install_id_or_request() -> None:
 # --- classify hands each decided dish to the log ----------------------------
 
 
-def test_every_dish_keton_decided_is_one_record(gemini_calls: GeminiRecorder) -> None:
+def test_every_dish_keton_decided_is_one_record() -> None:
     store = FakeStore()
     menu = _menu(dishes=(("d1", "Steak"), ("d2", "Pasta"), ("d3", "Napkin")))
 
@@ -340,9 +324,7 @@ def test_every_dish_keton_decided_is_one_record(gemini_calls: GeminiRecorder) ->
     assert all(name.startswith("prediction-log") for name in store.threads)
 
 
-def test_the_same_dish_twice_is_one_record_seen_twice(
-    gemini_calls: GeminiRecorder,
-) -> None:
+def test_the_same_dish_twice_is_one_record_seen_twice() -> None:
     store = FakeStore()
     menu = _menu(dishes=(("d1", "Steak"),))
     # The same dish under another id: another cache key, the same input.
@@ -360,9 +342,7 @@ def test_the_same_dish_twice_is_one_record_seen_twice(
     assert len(store.indexes) == 1  # made once
 
 
-def test_a_dish_that_never_reached_keton_is_not_logged(
-    gemini_calls: GeminiRecorder,
-) -> None:
+def test_a_dish_that_never_reached_keton_is_not_logged() -> None:
     store = FakeStore()
     valid = _menu(dishes=(("d1", "Steak"),))
     invalid = Menu.model_validate(
@@ -387,7 +367,7 @@ def test_a_dish_that_never_reached_keton_is_not_logged(
     assert [doc["input"]["name"] for doc in store.docs.values()] == ["Steak"]
 
 
-def test_a_cache_hit_logs_nothing(gemini_calls: GeminiRecorder) -> None:
+def test_a_cache_hit_logs_nothing() -> None:
     store = FakeStore()
     context = _context(_log(store))
 
@@ -401,7 +381,7 @@ def test_a_cache_hit_logs_nothing(gemini_calls: GeminiRecorder) -> None:
 @pytest.mark.parametrize(
     "case", ["unlisted source", "bucket empty", "inference failed"]
 )
-def test_a_rules_answer_logs_nothing(case: str, gemini_calls: GeminiRecorder) -> None:
+def test_a_rules_answer_logs_nothing(case: str) -> None:
     store = FakeStore()
     log = _log(store)
     menu = _menu("tenbis") if case == "unlisted source" else _menu()
@@ -415,30 +395,32 @@ def test_a_rules_answer_logs_nothing(case: str, gemini_calls: GeminiRecorder) ->
         keton_limiter=empty if case == "bucket empty" else None,
     )
 
-    [result] = _classify(context, menu, when_rate_limited="rules")
+    [result] = _classify(context, menu)
 
     assert result.analysis.engine.kind == "rules"
     assert store.writes == 0 and store.docs == {}
 
 
-def test_the_kill_switch_logs_nothing(gemini_calls: GeminiRecorder) -> None:
+def test_the_kill_switch_logs_nothing() -> None:
     store = FakeStore()
     runtime = FakeRuntime()
-    off = _settings(CLASSIFIER_ENGINE="off", GEMINI_API_KEY="test-key")
+    off = _settings(CLASSIFIER_ENGINE="off")
     context = _context(_log(store), runtime=runtime, settings=off)
 
     [result] = _classify(context, _menu())
 
     assert runtime.calls == []
-    assert gemini_calls.calls == 1  # today's path: Gemini (failing), then rules
-    assert result.analysis.engine.kind == "rules"
+    assert to_json(result.analysis)["engine"] == {
+        "kind": "rules",
+        "reason": "notConfigured",
+    }
     assert store.writes == 0
     # And the app never builds a writer with the switch off.
     off = _settings(CLASSIFIER_ENGINE="off", MONGODB_URI=_URI)
     assert prediction_log_for(off) is NULL_PREDICTION_LOG
 
 
-def test_a_pasted_menu_is_logged_by_default(gemini_calls: GeminiRecorder) -> None:
+def test_a_pasted_menu_is_logged_by_default() -> None:
     store = FakeStore()
 
     _classify(_context(_log(store)), _menu("scan"))
@@ -446,7 +428,7 @@ def test_a_pasted_menu_is_logged_by_default(gemini_calls: GeminiRecorder) -> Non
     assert {doc["source"] for doc in store.docs.values()} == {"scan"}
 
 
-def test_a_skipped_source_is_not_logged(gemini_calls: GeminiRecorder) -> None:
+def test_a_skipped_source_is_not_logged() -> None:
     store = FakeStore()
     settings = _settings(PREDICTION_LOG_SKIP_SOURCES="scan")
 
@@ -467,9 +449,7 @@ def test_an_unknown_skipped_source_fails_at_startup() -> None:
     assert Settings().prediction_log_skip_sources == frozenset()
 
 
-def test_the_null_log_builds_no_record(
-    gemini_calls: GeminiRecorder, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_the_null_log_builds_no_record(monkeypatch: pytest.MonkeyPatch) -> None:
     def refuse(**kwargs: Any) -> dict[str, Any]:
         raise AssertionError("a record was built with the log off")
 
@@ -481,7 +461,6 @@ def test_the_null_log_builds_no_record(
 
 
 def test_a_record_that_cannot_be_built_leaves_the_answer_alone(
-    gemini_calls: GeminiRecorder,
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
@@ -507,7 +486,7 @@ def _lines(caplog: pytest.LogCaptureFixture) -> list[str]:
 
 
 def test_a_failing_store_changes_no_answer_and_logs_one_line(
-    gemini_calls: GeminiRecorder, caplog: pytest.LogCaptureFixture
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     plain = _classify(_context(NULL_PREDICTION_LOG), _menu())
     failing = FakeStore(fail=ConnectionError(f"cannot reach {_URI}"))
@@ -592,9 +571,7 @@ def test_a_retention_adds_a_ttl_index() -> None:
     ]
 
 
-def test_a_hanging_store_does_not_delay_the_answer(
-    gemini_calls: GeminiRecorder,
-) -> None:
+def test_a_hanging_store_does_not_delay_the_answer() -> None:
     gate = threading.Event()
     hanging = FakeStore(block=gate)
     log = _log(hanging)
@@ -603,9 +580,7 @@ def test_a_hanging_store_does_not_delay_the_answer(
 
         async def run() -> tuple[float, Classified | None]:
             started = time.perf_counter()
-            result = await classify.classify(
-                _menu(), _OPTIONS, context, when_rate_limited="refuse", now=_NOW
-            )
+            result = await classify.classify(_menu(), _OPTIONS, context, now=_NOW)
             return time.perf_counter() - started, result
 
         elapsed, result = asyncio.run(run())
@@ -924,9 +899,7 @@ def test_a_batch_that_cannot_be_queued_counts_as_failed() -> None:
     assert _block(metrics)["failed_batches"] == 1
 
 
-def test_a_skipped_source_counts_a_skipped_batch(
-    gemini_calls: GeminiRecorder,
-) -> None:
+def test_a_skipped_source_counts_a_skipped_batch() -> None:
     metrics = Metrics()
     settings = _settings(PREDICTION_LOG_SKIP_SOURCES="scan")
     context = _context(
@@ -941,7 +914,7 @@ def test_a_skipped_source_counts_a_skipped_batch(
 
 
 def test_a_record_that_cannot_be_built_counts_a_failed_batch(
-    gemini_calls: GeminiRecorder, monkeypatch: pytest.MonkeyPatch
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     def broken(**kwargs: Any) -> dict[str, Any]:
         raise KeyError("Steak")
@@ -957,7 +930,7 @@ def test_a_record_that_cannot_be_built_counts_a_failed_batch(
     assert block["written_batches"] == 0 and store.writes == 0
 
 
-def test_with_the_log_off_nothing_is_counted(gemini_calls: GeminiRecorder) -> None:
+def test_with_the_log_off_nothing_is_counted() -> None:
     metrics = Metrics()
     settings = _settings(PREDICTION_LOG_SKIP_SOURCES="scan")
     context = _context(NULL_PREDICTION_LOG, settings=settings, metrics=metrics)
@@ -1258,7 +1231,7 @@ menu = next(e for e in golden("parser.json")["text"]
             if e["name"] == "llm_skipped_dish.json")["sourceMenu"]
 body = json.dumps({"menu": menu,
                    "options": {"netCarbLimitGrams": 6, "dietaryConstraints": []}})
-with TestClient(create_app(keton_settings(bundle, GEMINI_API_KEY=""))) as c:
+with TestClient(create_app(keton_settings(bundle))) as c:
     r = c.post("/v1/classify", content=body,
                headers={"Content-Type": "application/json", **HEADERS})
     assert r.json()["analysis"]["engine"]["kind"] == "model", r.text

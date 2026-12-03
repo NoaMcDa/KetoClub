@@ -33,8 +33,8 @@ as "since then".
 **Relation to the prediction log** (#535, ``app.services.prediction_log``).
 That log is the per-dish record of a fresh Keton answer, kept in MongoDB
 when ``MONGODB_URI`` is set. These counters are the always-on summary: they
-need no database, hold no dish, and also cover cache hits, Gemini answers
-and rules answers, which the log never sees. They also count what became of
+need no database, hold no dish, and also cover cache hits and rules
+answers, which the log never sees. They also count what became of
 the log's writes (#553): whether it is configured, each batch (one menu's
 records) by :data:`PredictionLogOutcome`, the records written, index
 failures and when it last wrote, so a deployment that answers every menu
@@ -51,14 +51,16 @@ from typing import Any, Final, Literal, get_args
 from app.keto.models import MenuSourceName, Verdict
 
 Answer = Literal["cache_hit", "keton", "llm", "rules"]
-"""What answered one menu: an analysis-cache hit (of a Gemini or a Keton
-analysis), a fresh Keton analysis, a fresh Gemini analysis, or the rule
-engine."""
+"""What answered one menu: an analysis-cache hit (of a Keton analysis), a
+fresh Keton analysis, or the rule engine. ``llm`` was a fresh Gemini
+analysis; none has been made since Gemini was removed (#557), and the name
+stays at zero so the snapshot keeps its shape."""
 
 DishEngine = Literal["keton", "llm", "rules"]
 """What gave one dish its verdict. In a Keton analysis a dish whose input
-did not validate (#544) holds the rule engine's verdict and counts as
-``rules``."""
+did not validate (#544), or that came past ``KETON_MAX_DISHES`` (#552),
+holds the rule engine's verdict and counts as ``rules``. ``llm`` stays at
+zero since #557, as in :data:`Answer`."""
 
 RulesReason = Literal[
     "notConfigured", "offline", "timeout", "rateLimited", "badResponse", "unavailable"
@@ -82,7 +84,8 @@ FallbackCause = Literal[
 * ``source_not_listed``: the source is not in ``KETON_SOURCES`` (#536).
 * ``no_converter``: the source is listed but Keton has no converter for it.
 * ``no_bundle``: no bundle is loaded.
-* ``rate_limited``: Keton's bucket was empty and the caller takes rules.
+* ``rate_limited``: Keton's bucket was empty (every route takes the rules,
+  #557).
 * ``invalid_input``: no dish's input validated, or the converter did not
   answer dish for dish (#544).
 * ``inference_error``: inference, the decision or the composer raised.

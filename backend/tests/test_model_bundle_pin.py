@@ -30,10 +30,9 @@ from app.model.bundle_pin import (
 from app.model.runtime import BundleError, load_bundle, open_bundle
 from app.model.runtime_state import KETON_OFF, ModelNotConfigured, ModelReady
 from tests.analysis_support import (
-    GEMINI_URL,
+    GOOGLE_HOST,
     HEADERS,
     client,
-    gemini_answer,
     golden,
     keton_settings,
 )
@@ -394,7 +393,6 @@ def test_with_no_pin_an_extra_file_still_loads_as_before(
 def _app_settings(folder: Path, **overrides: Any) -> Settings:
     fields: dict[str, Any] = {
         "DATABASE_URL": "sqlite:///:memory:",
-        "GEMINI_API_KEY": "",
         "CLASSIFIER_ENGINE": "keton",
         "MODEL_BUNDLE_PATH": str(folder),
     }
@@ -489,13 +487,14 @@ def test_the_kill_switch_hashes_nothing_even_with_a_pin(
 
 
 @pytest.fixture
-def gemini() -> Iterator[respx.MockRouter]:
+def google() -> Iterator[respx.Route]:
+    """Gemini's old host: no test may reach it (#557)."""
     with respx.mock(assert_all_called=False) as router:
-        yield router
+        yield router.route(host=GOOGLE_HOST).respond(500)
 
 
-def test_keton_with_a_bundle_that_fails_its_pin_answers_with_rules_not_gemini(
-    sealed: tuple[Path, BundlePin], gemini: respx.MockRouter
+def test_keton_with_a_bundle_that_fails_its_pin_answers_with_rules(
+    sealed: tuple[Path, BundlePin], google: respx.Route
 ) -> None:
     folder, pin = sealed
     card = _card(folder)
@@ -504,7 +503,6 @@ def test_keton_with_a_bundle_that_fails_its_pin_answers_with_rules_not_gemini(
     entry = next(
         e for e in golden("parser.json")["text"] if e["name"] == "llm_skipped_dish.json"
     )
-    route = gemini.post(GEMINI_URL).respond(200, json=gemini_answer(entry["reply"]))
     settings = keton_settings(
         folder, MODEL_BUNDLE_SHA256=pin.card_sha256, MODEL_BUNDLE_VERSION="0.4"
     )
@@ -518,4 +516,4 @@ def test_keton_with_a_bundle_that_fails_its_pin_answers_with_rules_not_gemini(
         "kind": "rules",
         "reason": "notConfigured",
     }
-    assert route.call_count == 0
+    assert not google.called

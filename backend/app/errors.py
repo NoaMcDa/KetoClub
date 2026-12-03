@@ -8,7 +8,7 @@ its body is ``{"detail": ...}``.
 
 A request that fails validation keeps FastAPI's ``{"detail": [...]}`` 422, but
 ``handle_validation_error`` drops each entry's ``input`` (the submitted value,
-which for ``/v1/chat`` can be a page's base64), ``ctx`` and ``url``.
+which for ``/v1/scan`` can be a page's base64), ``ctx`` and ``url``.
 
 Anything else a route raises is caught by ``UnhandledErrorMiddleware`` (#270)
 and answered as ``500 {"reason":"internalError"}``, inside CORS, so a

@@ -42,7 +42,6 @@ from app.model.runtime_state import (
 from app.models import Base
 from app.routers import (
     admin,
-    chat,
     classify,
     discovery,
     health,
@@ -56,13 +55,16 @@ from app.routers import (
     website,
     website_menu,
 )
-from app.services.cache_purge import PURGE_INTERVAL_SECONDS, purge_expired
+from app.services.cache_purge import (
+    PURGE_INTERVAL_SECONDS,
+    drop_retired_tables,
+    purge_expired,
+)
 from app.services.metrics import Metrics
 from app.services.places import redact_geocoder_queries
 from app.services.prediction_log import prediction_log_for
 from app.services.rate_limit import RateLimiter
 from app.services.request_logging import RequestLoggingMiddleware
-from app.services.single_flight import KeyedLocks
 from app.services.trusted_host import AllowedHostsMiddleware
 from app.services.website_transport import shared_ssl_context, website_client
 
@@ -145,6 +147,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         engine = build_engine(resolved_settings)
         Base.metadata.create_all(engine)
+        # Gemini's completion cache (#103) went with Gemini (#557).
+        drop_retired_tables(engine)
         app.state.engine = engine
         app.state.http_client = httpx.AsyncClient(
             verify=shared_ssl_context(trust_env=True)
@@ -208,24 +212,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         per_minute=resolved_settings.DISCOVERY_RATE_LIMIT_PER_MINUTE,
         per_day=_DISCOVERY_NO_DAILY_CAP,
     )
-    # The website route's limits (D19): per site across every install, so
-    # KetoClub never hammers one restaurant, and per install, so the route
-    # is no open proxy. Minute windows only.
-    # The D25 analysis bucket (#333): spent only when a Gemini call is about
-    # to be made by /v1/classify, /v1/venue-menus, /v1/text-menu, /v1/scan
-    # (always: images are never cached) or /v1/website-menu — never
-    # on an analysis-cache hit, never for a rules-only result.
-    app.state.analysis_rate_limiter = RateLimiter(
-        per_minute=resolved_settings.ANALYSIS_RATE_LIMIT_PER_MINUTE,
-        per_day=resolved_settings.ANALYSIS_RATE_LIMIT_PER_DAY,
-    )
-    # Keton's own bucket (#527): spent only just before a Keton inference,
-    # never on an analysis-cache hit, never for a rules-only result. Keton
-    # never spends the analysis bucket above, which rations paid Gemini calls.
+    # Keton's bucket (#527): spent only just before a Keton inference, never
+    # on an analysis-cache hit, never for a rules-only result. An empty one
+    # is the rule engine stamped rateLimited on every route (#557).
     app.state.keton_rate_limiter = RateLimiter(
         per_minute=resolved_settings.KETON_RATE_LIMIT_PER_MINUTE,
         per_day=resolved_settings.KETON_RATE_LIMIT_PER_DAY,
     )
+    # The website route's limits (D19): per site across every install, so
+    # KetoClub never hammers one restaurant, and per install, so the route
+    # is no open proxy. Minute windows only.
     app.state.website_host_limiter = RateLimiter(
         per_minute=resolved_settings.WEBSITE_HOST_RATE_LIMIT_PER_MINUTE,
         per_day=_DISCOVERY_NO_DAILY_CAP,
@@ -247,8 +243,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # Photon's URL carries the typed street; httpx's request line must not.
     redact_geocoder_queries(resolved_settings.GEOCODER_BASE_URL)
     app.state.robots_cache = {}
-    # Concurrent identical /v1/chat cache misses share one call (#272).
-    app.state.chat_flights = KeyedLocks()
     app.state.website_clock = time.monotonic
     app.state.resolve_host = resolve_host_addresses
     # The network under the website client; None is the real one. Tests set
@@ -268,7 +262,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_headers=["Content-Type", "Accept", "X-KetoClub-Install-Id"],
         allow_credentials=False,
         # A browser hides every response header from JS unless it is listed
-        # here (issue #103): both /v1/chat and the Wolt proxy answer
+        # here (issue #103): the menu proxies and the analysis routes answer
         # X-KetoClub-Cache, and the client needs to read it.
         expose_headers=["X-KetoClub-Cache"],
     )
@@ -279,7 +273,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
 
     app.include_router(health.router, prefix="/v1")
-    app.include_router(chat.router, prefix="/v1")
     app.include_router(proxy.router, prefix="/v1")
     app.include_router(discovery.router, prefix="/v1")
     app.include_router(venues.router, prefix="/v1")

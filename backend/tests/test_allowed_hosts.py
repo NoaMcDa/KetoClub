@@ -80,15 +80,16 @@ def test_any_other_host_is_refused(client: TestClient, host: str) -> None:
     assert response.json() == _REFUSED
 
 
-def test_a_rebinding_page_cannot_spend_the_servers_gemini_key() -> None:
+@pytest.mark.parametrize(
+    "path", ["/v1/classify", "/v1/text-menu", "/v1/scan", "/v1/website-menu"]
+)
+def test_a_rebinding_page_cannot_spend_the_servers_analysis(path: str) -> None:
     with respx.mock(assert_all_called=False) as router:
-        gemini = router.route(host="generativelanguage.googleapis.com").mock(
-            return_value=httpx.Response(500)
-        )
-        with _client(GEMINI_API_KEY="server-key") as client:
+        anywhere = router.route().mock(return_value=httpx.Response(500))
+        with _client() as client:
             response = client.post(
-                "/v1/chat",
-                json={"system_prompt": "s", "user_prompt": "u"},
+                path,
+                json={},
                 headers={
                     "host": "evil.example:8000",
                     "origin": "http://evil.example:8000",
@@ -98,7 +99,7 @@ def test_a_rebinding_page_cannot_spend_the_servers_gemini_key() -> None:
 
     assert response.status_code == 400
     assert response.json() == _REFUSED
-    assert not gemini.called
+    assert not anywhere.called
 
 
 def test_a_lan_address_is_served_once_listed() -> None:

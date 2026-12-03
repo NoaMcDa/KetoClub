@@ -99,7 +99,6 @@ def photon() -> Iterator[respx.MockRouter]:
 def _client(**overrides: Any) -> TestClient:
     settings = Settings(
         DATABASE_URL="sqlite:///:memory:",
-        GEMINI_API_KEY="",
         ADMIN_TOKEN="",
         **overrides,
     )

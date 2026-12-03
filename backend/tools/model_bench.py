@@ -594,15 +594,14 @@ def _free_port() -> int:
 
 def backend_env(bundle: Path, database: Path, **settings: str) -> dict[str, str]:
     """The environment a bench backend starts with: this process's, then
-    Keton on for Wolt with the bundle at ``bundle``, no Gemini key, no
-    prediction log, a database of its own at ``database`` and buckets no
-    bench run empties; ``settings`` (setting name to value) last."""
+    Keton on for Wolt with the bundle at ``bundle``, no prediction log, a
+    database of its own at ``database`` and buckets no bench run empties;
+    ``settings`` (setting name to value) last."""
     return {
         **os.environ,
         "MODEL_BUNDLE_PATH": str(bundle.resolve()),
         "CLASSIFIER_ENGINE": "keton",
         "KETON_SOURCES": "wolt",
-        "GEMINI_API_KEY": "",
         "MONGODB_URI": "",
         "DATABASE_URL": f"sqlite:///{database}",
         "KETON_RATE_LIMIT_PER_MINUTE": "1000",

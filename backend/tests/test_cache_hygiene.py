@@ -4,19 +4,21 @@ normalised escapes. respx only; no network."""
 
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 import httpx
 import pytest
 import respx
 from fastapi.testclient import TestClient
-from sqlalchemy import Engine, func, select
+from sqlalchemy import Engine, func, inspect, select, text
 from sqlalchemy.orm import Session
 
 from app.config import Settings
 from app.db import build_engine
-from app.models import AnalysisCache, Base, ChatCache, MenuCache
+from app.main import create_app
+from app.models import AnalysisCache, Base, MenuCache
 from app.services import rate_limit, website_fetch
-from app.services.cache_purge import purge_expired
+from app.services.cache_purge import drop_retired_tables, purge_expired
 from app.services.rate_limit import RateLimiter
 from app.services.website import RobotsRules, normalise_escapes, parse_robots
 
@@ -157,14 +159,6 @@ def test_expired_rows_are_deleted_and_fresh_ones_kept(engine: Engine) -> None:
     with Session(engine) as session, session.begin():
         for stamp, suffix in ((old, "old"), (_NOW, "new")):
             session.add(
-                ChatCache(
-                    key=f"chat-{suffix}",
-                    content="{}",
-                    model="m",
-                    created_at=stamp,
-                )
-            )
-            session.add(
                 AnalysisCache(
                     key=f"analysis-{suffix}", analysis_json="{}", created_at=stamp
                 )
@@ -182,10 +176,53 @@ def test_expired_rows_are_deleted_and_fresh_ones_kept(engine: Engine) -> None:
 
     removed = purge_expired(engine, settings, _NOW.replace(tzinfo=UTC))
 
-    assert removed == 3
-    assert _count(engine, ChatCache) == 1
+    assert removed == 2
     assert _count(engine, AnalysisCache) == 1
     assert _count(engine, MenuCache) == 1
+
+
+# --- Gemini's completion cache is dropped (#557) -----------------------------------
+
+_CHAT_CACHE = (
+    "CREATE TABLE chat_cache (key VARCHAR(64) PRIMARY KEY, content TEXT, "
+    "model VARCHAR(128), created_at DATETIME)"
+)
+"""``chat_cache`` as a server before #557 created it."""
+
+
+def _tables(engine: Engine) -> set[str]:
+    return set(inspect(engine).get_table_names())
+
+
+def test_the_retired_chat_cache_is_dropped_and_nothing_else(engine: Engine) -> None:
+    with engine.begin() as connection:
+        connection.execute(text(_CHAT_CACHE))
+        connection.execute(
+            text("INSERT INTO chat_cache VALUES ('k', '{}', 'm', '2026-01-01')")
+        )
+    before = _tables(engine)
+    assert "chat_cache" in before
+
+    drop_retired_tables(engine)
+    drop_retired_tables(engine)  # a second start finds nothing to drop
+
+    assert _tables(engine) == before - {"chat_cache"}
+
+
+def test_startup_drops_the_retired_chat_cache(tmp_path: Path) -> None:
+    url = f"sqlite:///{(tmp_path / 'ketoclub.db').as_posix()}"
+    old = build_engine(Settings(DATABASE_URL=url))
+    with old.begin() as connection:
+        connection.execute(text(_CHAT_CACHE))
+    old.dispose()
+
+    with TestClient(create_app(settings=Settings(DATABASE_URL=url))) as client:
+        assert client.get("/v1/health").status_code == 200
+        engine = client.app.state.engine  # type: ignore[attr-defined]
+        tables = _tables(engine)
+
+    assert "chat_cache" not in tables
+    assert {"analysis_cache", "menu_cache", "stored_menus"} <= tables
 
 
 # --- discovery never caches an empty body --------------------------------------------
