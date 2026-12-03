@@ -26,8 +26,9 @@ reader (``app.website.adapter``), in a worker thread under
 Gemini read PDF menus until #557 removed it; since D33 (#506) a PDF is read
 with no tokens: its text layer, else Tesseract on its pixels. A PDF whose
 pages need Tesseract when the server has none answers 502
-``notConfigured``, and one over ``VISION_MAX_IMAGE_BYTES`` 413
-``tooLarge``.
+``notConfigured``. Any PDF the fetch downloads (up to
+``WEBSITE_MAX_PDF_BYTES``, 32 MiB) is read, within the reader's page caps
+(D35); one over that cap is the fetch's 413 ``tooLarge``.
 
 The menu is addressed ``website/<normalised url>``, the ref the app gives
 the same paste (``app.website.ref``). A returned analysis is also written to
@@ -139,11 +140,10 @@ class _Context:
     async def read_pdf(self, document: WebsiteDocument) -> Menu:
         """``WebsiteMenuAdapter._readPdf``: the PDF read by the scan path's
         reader (D33), not yet addressed or analysed. A read failure is 502
-        with its reason (``noDishesFound`` stays 422); a PDF over a scan
-        page's size is 413 ``tooLarge``."""
-        settings = self.request.app.state.settings
-        if len(document.content) > settings.VISION_MAX_IMAGE_BYTES:
-            raise BackendError(413, "tooLarge")
+        with its reason (``noDishesFound`` stays 422). Any PDF the fetch
+        downloaded (up to ``WEBSITE_MAX_PDF_BYTES``) is read, within the
+        reader's own page caps: it is read here, not uploaded, so the scan
+        page cap does not apply (D35)."""
         try:
             return await read_menu(
                 [document.content], ScanReader.of(self.request), now=self.now

@@ -5,10 +5,13 @@ The body is ``ScanRequest {pages: [{mimeType, data}], options}``: each page
 one of ``image/jpeg``, ``image/png``, ``image/webp`` or ``application/pdf``
 (anything else is 422), ``data`` strict standard base64. The body is read by
 hand under a cap sized for the largest valid request (every allowed page at
-``VISION_MAX_IMAGE_BYTES``, plus base64's third and some slack), so a larger
-one is 413 ``payloadTooLarge`` before any parsing; a valid-sized body with
-more than ``VISION_MAX_IMAGES`` pages, or a page over
-``VISION_MAX_IMAGE_BYTES`` once decoded, is FastAPI's 422.
+``SCAN_MAX_PAGE_BYTES``, plus base64's third and some slack: about 24 MiB,
+under Cloud Run's 32, D35), so a larger one is 413 ``payloadTooLarge``
+before any parsing; a valid-sized body with more than ``SCAN_MAX_PAGES``
+pages is FastAPI's 422, and one with a page over ``SCAN_MAX_PAGE_BYTES``
+once decoded is 413 ``tooLarge``, which the app names as such. The app
+shrinks a PDF over the page cap before sending it, so neither 413 is
+expected from it.
 
 The pages are read with no tokens and classified by
 ``app.services.scan.scan`` (D33, #506): a PDF's text layer, else Tesseract,
@@ -31,6 +34,7 @@ from fastapi import APIRouter, Depends, Request, Response
 from fastapi.exceptions import RequestValidationError
 
 from app.config import Settings
+from app.errors import BackendError
 from app.schemas import MAX_SCAN_PAGES, ErrorResponse, ScannedMenuResponse, ScanRequest
 from app.services.auth import reject_authorization
 from app.services.classify import ClassifyContext
@@ -58,10 +62,10 @@ _OPENAPI: dict[str, Any] = {
 
 def max_scan_body_bytes(settings: Settings) -> int:
     """The largest body a valid scan can be: every allowed page at
-    ``VISION_MAX_IMAGE_BYTES``, base64-encoded (4 characters per 3 bytes,
+    ``SCAN_MAX_PAGE_BYTES``, base64-encoded (4 characters per 3 bytes,
     padded), plus the JSON around it."""
-    pages = min(settings.VISION_MAX_IMAGES, MAX_SCAN_PAGES)
-    encoded_page = 4 * -(-settings.VISION_MAX_IMAGE_BYTES // 3)
+    pages = min(settings.SCAN_MAX_PAGES, MAX_SCAN_PAGES)
+    encoded_page = 4 * -(-settings.SCAN_MAX_PAGE_BYTES // 3)
     return pages * (encoded_page + _PAGE_OVERHEAD_BYTES) + _BODY_OVERHEAD_BYTES
 
 
@@ -81,8 +85,12 @@ async def scan_menu(
     settings: Settings = request.app.state.settings
     raw = await read_capped_body(request, max_scan_body_bytes(settings))
     body = parse_body(ScanRequest, raw)
+    if any(page.decoded_size > settings.SCAN_MAX_PAGE_BYTES for page in body.pages):
+        # The server answered, and the page is too large for it: never read
+        # as "could not be reached" (D35).
+        raise BackendError(413, "tooLarge")
     violation = body.page_bound_violation(
-        settings.VISION_MAX_IMAGES, settings.VISION_MAX_IMAGE_BYTES
+        settings.SCAN_MAX_PAGES, settings.SCAN_MAX_PAGE_BYTES
     )
     if violation is not None:
         # FastAPI's own 422 shape; the message names the bound, never a page.

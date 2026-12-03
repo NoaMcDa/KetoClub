@@ -128,6 +128,7 @@ FailureReason = Literal[
     "apiKeyMissing",
     "apiKeyRejected",
     "unavailable",
+    "tooLarge",
 ]
 """The Dart ``MenuAnalysisFailureReason`` names: a ``RulesEngine.reason``."""
 

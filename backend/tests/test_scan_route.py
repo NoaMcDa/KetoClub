@@ -417,23 +417,30 @@ def test_a_malformed_page_list_is_422(
     assert not google.called
 
 
-def test_the_configured_bounds_are_422(google: respx.Route) -> None:
-    big = base64.b64encode(b"x" * 64).decode()
-    with client(
-        settings(VISION_MAX_IMAGES=2, VISION_MAX_IMAGE_BYTES=32)
-    ) as test_client:
+def test_more_pages_than_configured_are_422(google: respx.Route) -> None:
+    with client(settings(SCAN_MAX_PAGES=2, SCAN_MAX_PAGE_BYTES=32)) as test_client:
         small = _b64(b"\x89PNG tiny")
         too_many = _post(test_client, pages=_pages(*[("image/png", small)] * 3))
-        too_big = _post(test_client, pages=_pages(("image/png", big)))
 
-    for response in (too_many, too_big):
-        assert response.status_code == 422
-        assert response.json()["detail"][0]["loc"] == ["body", "pages"]
+    assert too_many.status_code == 422
+    assert too_many.json()["detail"][0]["loc"] == ["body", "pages"]
+    assert not google.called
+
+
+def test_a_page_over_the_page_cap_is_413_too_large(google: respx.Route) -> None:
+    # D35: the server answered, and the page is too large for it; the app
+    # names this, never "the server could not be reached".
+    big = base64.b64encode(b"x" * 64).decode()
+    with client(settings(SCAN_MAX_PAGES=2, SCAN_MAX_PAGE_BYTES=32)) as test_client:
+        response = _post(test_client, pages=_pages(("application/pdf", big)))
+
+    assert response.status_code == 413
+    assert response.json() == {"reason": "tooLarge", "status_code": 413}
     assert not google.called
 
 
 def test_a_body_larger_than_any_valid_scan_is_413(google: respx.Route) -> None:
-    app_settings = settings(VISION_MAX_IMAGES=1, VISION_MAX_IMAGE_BYTES=30)
+    app_settings = settings(SCAN_MAX_PAGES=1, SCAN_MAX_PAGE_BYTES=30)
     cap = max_scan_body_bytes(app_settings)
     huge = base64.b64encode(b"x" * cap).decode()
     with client(app_settings) as test_client:
@@ -446,8 +453,8 @@ def test_a_body_larger_than_any_valid_scan_is_413(google: respx.Route) -> None:
 
 def test_the_body_cap_fits_the_largest_valid_scan() -> None:
     app_settings = settings()
-    pages = min(app_settings.VISION_MAX_IMAGES, 6)
-    page = base64.b64encode(b"x" * app_settings.VISION_MAX_IMAGE_BYTES).decode()
+    pages = min(app_settings.SCAN_MAX_PAGES, 6)
+    page = base64.b64encode(b"x" * app_settings.SCAN_MAX_PAGE_BYTES).decode()
     body = json.dumps(
         {
             "pages": [{"mimeType": "application/pdf", "data": page}] * pages,

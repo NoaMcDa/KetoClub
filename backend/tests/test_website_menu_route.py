@@ -534,14 +534,23 @@ def test_a_pdf_that_is_no_pdf_is_422_no_dishes(
     assert response.json() == {"reason": "noDishesFound", "status_code": 422}
 
 
-def test_a_pdf_larger_than_a_vision_page_is_too_large(web: respx.MockRouter) -> None:
-    web.get(f"{_SITE}/menu.pdf").mock(return_value=_pdf())
-    google = web.route(host=GOOGLE_HOST).respond(500)
-    with _client(settings(VISION_MAX_IMAGE_BYTES=16)) as test_client:
-        response = _post(test_client, url=f"{_SITE}/menu.pdf")
+def test_a_pdf_larger_than_a_scan_page_is_read(web: respx.MockRouter) -> None:
+    # D35: a website's PDF is read on the server, within the reader's page
+    # caps, whatever the scan page cap; only the download cap bounds it.
+    web.get(_PDF_URL).mock(return_value=_pdf(_MENU_PDF))
+    with _client(settings(SCAN_MAX_PAGE_BYTES=16)) as test_client:
+        response = _post(test_client, url=_PDF_URL)
+
+    assert response.status_code == 200
+    assert response.json()["menu"]["categories"]
+
+
+def test_a_pdf_over_the_download_cap_is_413_too_large(web: respx.MockRouter) -> None:
+    web.get(_PDF_URL).mock(return_value=_pdf(_MENU_PDF))
+    with _client(settings(WEBSITE_MAX_PDF_BYTES=16)) as test_client:
+        response = _post(test_client, url=_PDF_URL)
 
     assert response.json() == {"reason": "tooLarge", "status_code": 413}
-    assert not google.called
 
 
 def test_a_failed_pdf_link_falls_back_to_the_pages_own_text(
