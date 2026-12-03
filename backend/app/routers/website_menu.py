@@ -10,24 +10,24 @@ the AI opt-out headers, size caps, the install and per-site budgets: the
 reader (``app.website.adapter``), in a worker thread under
 ``WEBSITE_PARSE_BUDGET_SECONDS`` (#268):
 
-1. The pasted page is fetched. A PDF goes to the scan path
-   (``app.services.scan.scan``) as one ``application/pdf`` page.
+1. The pasted page is fetched. A PDF is read by the scan path's reader
+   (``app.services.scan.read_menu``, D33) as one page.
 2. An HTML page is read by ``read_page``: JSON-LD markup or the page's own
    priced text is the menu; a menu link is fetched once (never a second
-   hop) and read by ``read_linked_page``, or sent to the scan path when it
-   is a PDF. When the link yields nothing, the page's own text is the last
-   resort and the link's failure the answer only when there is none
+   hop) and read by ``read_linked_page``, or by the scan path's reader when
+   it is a PDF. When the link yields nothing, the page's own text is the
+   last resort and the link's failure the answer only when there is none
    (``finish_after_link``).
-3. A text menu is analysed by ``app.services.classify.classify``: an empty
+3. The menu, from a page or a PDF, is addressed to the site and analysed
+   by ``app.services.classify.classify`` under source ``website``: an empty
    Keton bucket keeps the menu and answers the rules stamped
-   ``rateLimited``; a menu with no dish answers ``analysis: null``. A PDF's
-   analysis would be the scan's own.
+   ``rateLimited``; a menu with no dish answers ``analysis: null``.
 
-Gemini read PDF menus until #557 removed it; until a reader that needs no
-tokens lands (#505-#507) the scan path answers ``notConfigured``, so a site
-whose only menu is a PDF answers 502 ``notConfigured`` (or 413 ``tooLarge``
-for a PDF over ``VISION_MAX_IMAGE_BYTES``), exactly as a server with no
-Gemini key answered before.
+Gemini read PDF menus until #557 removed it; since D33 (#506) a PDF is read
+with no tokens: its text layer, else Tesseract on its pixels. A PDF whose
+pages need Tesseract when the server has none answers 502
+``notConfigured``, and one over ``VISION_MAX_IMAGE_BYTES`` 413
+``tooLarge``.
 
 The menu is addressed ``website/<normalised url>``, the ref the app gives
 the same paste (``app.website.ref``). A returned analysis is also written to
@@ -43,12 +43,11 @@ reason at its status (400 ``invalidUrl``, 403 ``disallowedByRobots`` /
 ``siteRateLimited`` (the site's budget) / ``rateLimited`` (this install's),
 502 ``offline`` / ``upstreamStatus``, 504 ``timeout``),
 404 ``menuNotFound`` (no menu on the site or its one linked page), and, for
-a PDF that could not be read, 502 with the ``/v1/scan`` reason (today
-always ``notConfigured``) or 422 ``noDishesFound``. The URL travels in the body and
-no log line carries it, nor the install id.
+a PDF that could not be read, 502 with the ``/v1/scan`` reason
+(``notConfigured``) or 422 ``noDishesFound``. The URL travels in the body
+and no log line carries it, nor the install id.
 """
 
-import base64
 import logging
 from datetime import UTC, datetime
 from typing import Annotated, Any, Final
@@ -67,7 +66,6 @@ from app.keto.models import (
 from app.keto.models import to_json as model_to_json
 from app.schemas import (
     ErrorResponse,
-    ScanPage,
     WebsiteMenuRequest,
     WebsiteMenuResponse,
 )
@@ -75,7 +73,7 @@ from app.services import menu_store
 from app.services.auth import reject_authorization
 from app.services.classify import ClassifyContext, classify, dart_now, scrubbed
 from app.services.install_id import require_install_id
-from app.services.scan import Scanned, scan
+from app.services.scan import ScanReader, read_menu
 from app.services.website_fetch import (
     WebsiteDocument,
     fetch_document,
@@ -138,23 +136,17 @@ class _Context:
             self.request, url, self.install_id, judge_page=False
         )
 
-    async def read_pdf(self, document: WebsiteDocument) -> Scanned:
-        """``WebsiteMenuAdapter._readPdf``: the PDF through the scan path. A
-        scan failure is 502 with its reason (``noDishesFound`` stays 422); a
-        PDF over a scan page's size is 413 ``tooLarge``."""
+    async def read_pdf(self, document: WebsiteDocument) -> Menu:
+        """``WebsiteMenuAdapter._readPdf``: the PDF read by the scan path's
+        reader (D33), not yet addressed or analysed. A read failure is 502
+        with its reason (``noDishesFound`` stays 422); a PDF over a scan
+        page's size is 413 ``tooLarge``."""
         settings = self.request.app.state.settings
         if len(document.content) > settings.VISION_MAX_IMAGE_BYTES:
             raise BackendError(413, "tooLarge")
-        page = ScanPage(
-            mime_type="application/pdf",
-            data=base64.b64encode(document.content).decode("ascii"),
-        )
         try:
-            return await scan(
-                [page],
-                self.options,
-                ClassifyContext.of(self.request, self.install_id),
-                now=self.now,
+            return await read_menu(
+                [document.content], ScanReader.of(self.request), now=self.now
             )
         except BackendError as error:
             if error.reason == "noDishesFound":
@@ -162,7 +154,7 @@ class _Context:
             raise BackendError(502, error.reason) from None
 
 
-async def _follow(context: _Context, url: DartUri) -> Located | Scanned:
+async def _follow(context: _Context, url: DartUri) -> Located | Menu:
     """``WebsiteMenuAdapter._followLink``: the one hop a menu link is worth.
     A PDF goes to the scan path; a page is read for JSON-LD or text but
     never followed further. Raises the hop's own error."""
@@ -179,7 +171,7 @@ async def _follow(context: _Context, url: DartUri) -> Located | Scanned:
     return linked
 
 
-async def _read(context: _Context, document: WebsiteDocument) -> Located | Scanned:
+async def _read(context: _Context, document: WebsiteDocument) -> Located | Menu:
     """``WebsiteMenuAdapter.fetch`` once the pasted page is in hand."""
     if document.kind == "pdf":
         return await context.read_pdf(document)
@@ -197,7 +189,7 @@ async def _read(context: _Context, document: WebsiteDocument) -> Located | Scann
 
 async def _after_link(
     context: _Context, pending: NeedsFetch | PdfLink
-) -> Located | Scanned:
+) -> Located | Menu:
     try:
         return await _follow(context, pending.url)
     except BackendError as error:
@@ -290,28 +282,23 @@ async def read_website_menu(
         logger.info("website_menu outcome=%s", error.reason)
         raise
 
-    analysis: MenuAnalysed | None
-    if isinstance(found, Scanned):
-        menu = _stamped(ref, found.menu, context.now_text)
-        analysis = found.analysis
-        response.headers["X-KetoClub-Cache"] = "bypass"
-    else:
-        menu = _stamped(ref, found.to_menu(ref, now=context.now_text), context.now_text)
-        result = await classify(
-            menu,
-            options,
-            ClassifyContext.of(request, install_id),
-            now=now,
-        )
-        analysis = None if result is None else result.analysis
-        response.headers["X-KetoClub-Cache"] = (
-            "bypass" if result is None else result.cache
-        )
+    read = (
+        found if isinstance(found, Menu) else found.to_menu(ref, now=context.now_text)
+    )
+    menu = _stamped(ref, read, context.now_text)
+    result = await classify(
+        menu,
+        options,
+        ClassifyContext.of(request, install_id),
+        now=now,
+    )
+    analysis = None if result is None else result.analysis
+    response.headers["X-KetoClub-Cache"] = "bypass" if result is None else result.cache
     if analysis is not None:
         await _store(request, menu, analysis)
     logger.info(
         "website_menu outcome=menu source=%s classified=%s",
-        "pdf" if isinstance(found, Scanned) else "page",
+        "pdf" if isinstance(found, Menu) else "page",
         analysis is not None,
     )
     return WebsiteMenuResponse(menu=menu, analysis=analysis)

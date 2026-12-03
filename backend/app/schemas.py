@@ -330,12 +330,15 @@ class ScanPage(WireModel):
         """The page's size in bytes once decoded."""
         return self._decoded_size
 
+    def content(self) -> bytes:
+        """The page's bytes. The reader goes by what they are, not by
+        ``mime_type`` (D33)."""
+        return base64.b64decode(self.data, validate=True)
+
 
 class ScanRequest(WireModel):
     """``POST /v1/scan``: one to ``MAX_SCAN_PAGES`` photographed or PDF
-    pages of one menu (D15). Until a reader that needs no tokens lands
-    (#505-#507) the route validates them and answers 503 ``notConfigured``
-    (#557)."""
+    pages of one menu (D15), read with no tokens (D33, #506)."""
 
     pages: list[ScanPage] = Field(..., min_length=1, max_length=MAX_SCAN_PAGES)
     options: ClassificationOptionsBody

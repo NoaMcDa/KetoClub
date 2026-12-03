@@ -58,6 +58,9 @@ def settings(**overrides: object) -> Settings:
         "DATABASE_URL": "sqlite:///:memory:",
         "KETON_RATE_LIMIT_PER_MINUTE": 100,
         "KETON_RATE_LIMIT_PER_DAY": 1000,
+        # No Tesseract unless a test asks (#506): a developer's .env must not
+        # decide whether a photograph can be read.
+        "TESSERACT_CMD": "",
     }
     fields.update(overrides)
     return Settings(**fields)  # type: ignore[arg-type]

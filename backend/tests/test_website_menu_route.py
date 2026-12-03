@@ -4,9 +4,9 @@ The pages are the golden website corpus (``website.json``, exported from the
 Dart reader over ``test/fixtures/website/``); every site and robots.txt is a
 respx route nested inside the autouse network block from ``conftest``, and
 DNS is a stub table. Nothing leaves the sandbox. No language model is behind
-the route (#557): a text menu is Keton's or the rule engine's, and a PDF
-menu is 502 ``notConfigured`` until a reader that needs no tokens lands
-(#505-#507).
+the route (#557): a menu is Keton's or the rule engine's. A PDF menu is read
+with no tokens (D33, #506): the PDFs here are built by hand
+(``tests/reading_support.py``) and no test needs Tesseract.
 """
 
 import json
@@ -40,6 +40,7 @@ from tests.analysis_support import (
     keton_settings,
     settings,
 )
+from tests.reading_support import TextLine, text_pdf
 
 _PATH = "/v1/website-menu"
 _SITE = "https://cafe-noir.example"
@@ -48,6 +49,19 @@ _PUBLIC = "93.184.216.34"
 _OPTIONS = {"netCarbLimitGrams": 6, "dietaryConstraints": []}
 _PDF_URL = "https://files.example-cdn.com/cafe-noir/Menu-2026.pdf?v=3"
 _PDF = b"%PDF-1.7\n" + b"a menu " * 16
+_MENU_PDF = text_pdf(
+    [
+        [
+            TextLine("Mains", 72, 60, size=18, bold=True),
+            TextLine("Grilled salmon", 72, 100, bold=True),
+            TextLine("68", 480, 100),
+            TextLine("Lemon butter, green beans", 72, 116),
+            TextLine("Ribeye steak", 72, 150, bold=True),
+            TextLine("112", 480, 150),
+            TextLine("Chimichurri, roasted vegetables", 72, 166),
+        ]
+    ]
+)
 _KETON = {"kind": "model", "model": "keton", "version": "0.4"}
 _NOT_CONFIGURED = {"kind": "rules", "reason": "notConfigured"}
 _PDF_NOT_READ = {"reason": "notConfigured", "status_code": 502}
@@ -100,9 +114,9 @@ def _html(body: str, **headers: str) -> httpx.Response:
     )
 
 
-def _pdf() -> httpx.Response:
+def _pdf(content: bytes = _PDF) -> httpx.Response:
     return httpx.Response(
-        200, content=_PDF, headers={"content-type": "application/pdf"}
+        200, content=content, headers={"content-type": "application/pdf"}
     )
 
 
@@ -434,40 +448,90 @@ def test_with_no_text_to_fall_back_on_the_links_failure_is_the_answer(
 # --- PDF menus ----------------------------------------------------------------
 
 
-def test_a_linked_pdf_is_502_not_configured_until_a_reader_lands(
+def test_a_linked_pdf_is_read_from_its_text_layer(
     app_client: TestClient, web: respx.MockRouter
 ) -> None:
-    """The page has no text of its own, so the PDF's failure is the answer:
-    what a server with no Gemini key answered before #557."""
+    """The page has no text of its own, so the PDF is the menu (D33): read
+    with no tokens, addressed to the site, analysed under ``website``."""
     web.get(_HOME).mock(return_value=_html(_page("pdf_link.html")))
-    pdf = web.get(_PDF_URL).mock(return_value=_pdf())
+    pdf = web.get(_PDF_URL).mock(return_value=_pdf(_MENU_PDF))
     google = web.route(host=GOOGLE_HOST).respond(500)
 
     response = _post(app_client)
 
-    assert response.json() == _PDF_NOT_READ
+    assert response.status_code == 200
+    body = response.json()
+    _assert_round_trips(body)
+    menu = Menu.model_validate(body["menu"])
+    assert menu.venue_ref == website_ref(_SITE)
+    assert menu.currency == "ILS"
+    assert [category.name for category in menu.categories] == ["Mains"]
+    assert [(dish.name, dish.description) for dish in menu.all_dishes()] == [
+        ("Grilled salmon", "Lemon butter, green beans"),
+        ("Ribeye steak", "Chimichurri, roasted vegetables"),
+    ]
+    assert body["analysis"]["engine"] == _NOT_CONFIGURED
+    assert response.headers["X-KetoClub-Cache"] == "bypass"
     assert pdf.call_count == 1
-    assert _stored(app_client) == []
     assert not google.called
 
 
-def test_a_pasted_pdf_is_502_not_configured_and_spends_no_bucket(
+def test_a_pasted_pdf_is_classified_by_keton_and_stored(
     keton_bundle: Path, web: respx.MockRouter
 ) -> None:
-    web.get(f"{_SITE}/menu.pdf").mock(return_value=_pdf())
+    web.get(f"{_SITE}/menu.pdf").mock(return_value=_pdf(_MENU_PDF))
     google = web.route(host=GOOGLE_HOST).respond(500)
-    app_settings = keton_settings(
-        keton_bundle, KETON_SOURCES="wolt,website", KETON_RATE_LIMIT_PER_MINUTE=1
-    )
+    app_settings = keton_settings(keton_bundle, KETON_SOURCES="wolt,website")
     with _client(app_settings) as test_client:
         first = _post(test_client, url=f"{_SITE}/menu.pdf")
         second = _post(test_client, url=f"{_SITE}/menu.pdf")
         rows = _stored(test_client)
 
-    assert first.json() == _PDF_NOT_READ
-    assert second.json() == _PDF_NOT_READ
-    assert rows == []
+    assert first.status_code == 200
+    assert first.json()["analysis"]["engine"] == _KETON
+    assert first.headers["X-KetoClub-Cache"] == "miss"
+    assert second.headers["X-KetoClub-Cache"] == "hit"
+    assert len(rows) == 1
+    assert rows[0].source == "website"
+    assert rows[0].analysis_json is not None
     assert not google.called
+
+
+def test_a_pdf_menu_is_classified_under_website_not_scan(
+    keton_bundle: Path, web: respx.MockRouter
+) -> None:
+    """The allow-list reads the menu's own source (#536): ``scan`` listed
+    and ``website`` not is the rules."""
+    web.get(_HOME).mock(return_value=_html(_page("pdf_link.html")))
+    web.get(_PDF_URL).mock(return_value=_pdf(_MENU_PDF))
+    app_settings = keton_settings(keton_bundle, KETON_SOURCES="wolt,scan")
+    with _client(app_settings) as test_client:
+        response = _post(test_client)
+
+    assert response.status_code == 200
+    assert response.json()["analysis"]["engine"] == _NOT_CONFIGURED
+
+
+def test_a_pdf_with_no_text_and_no_tesseract_is_502_not_configured(
+    app_client: TestClient, web: respx.MockRouter
+) -> None:
+    web.get(_HOME).mock(return_value=_html(_page("pdf_link.html")))
+    web.get(_PDF_URL).mock(return_value=_pdf(text_pdf([[]])))
+
+    response = _post(app_client)
+
+    assert response.json() == _PDF_NOT_READ
+    assert _stored(app_client) == []
+
+
+def test_a_pdf_that_is_no_pdf_is_422_no_dishes(
+    app_client: TestClient, web: respx.MockRouter
+) -> None:
+    web.get(f"{_SITE}/menu.pdf").mock(return_value=_pdf())
+
+    response = _post(app_client, url=f"{_SITE}/menu.pdf")
+
+    assert response.json() == {"reason": "noDishesFound", "status_code": 422}
 
 
 def test_a_pdf_larger_than_a_vision_page_is_too_large(web: respx.MockRouter) -> None:
@@ -740,21 +804,4 @@ def test_a_text_page_is_answered_by_keton_by_default(
         d.id for d in menu.all_dishes()
     }
     assert rows[0].analysis_json is not None
-    assert not google.called
-
-
-def test_with_website_listed_a_linked_pdf_is_still_502_not_configured(
-    keton_bundle: Path, web: respx.MockRouter
-) -> None:
-    """A PDF goes to the scan path, which never calls ``classify`` and has
-    no reader yet (#507, #547, #557): the allow-list does not reach it."""
-    web.get(_HOME).mock(return_value=_html(_page("pdf_link.html")))
-    pdf = web.get(_PDF_URL).mock(return_value=_pdf())
-    google = web.route(host=GOOGLE_HOST).respond(500)
-    app_settings = keton_settings(keton_bundle, KETON_SOURCES="wolt,website")
-    with _client(app_settings) as test_client:
-        response = _post(test_client)
-
-    assert response.json() == _PDF_NOT_READ
-    assert pdf.call_count == 1
     assert not google.called

@@ -40,6 +40,8 @@ from app.model.runtime_state import (
     ModelState,
 )
 from app.models import Base
+from app.reading.reader import PageReader
+from app.reading.tesseract import configured as tesseract_configured
 from app.routers import (
     admin,
     classify,
@@ -167,6 +169,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.keton_slots = asyncio.Semaphore(
             resolved_settings.MODEL_MAX_CONCURRENT_INFERENCES
         )
+        # How many scans are read at once (D33, #506), on the same loop.
+        app.state.scan_slots = asyncio.Semaphore(
+            resolved_settings.SCAN_MAX_CONCURRENT_READS
+        )
         # Keton's prediction log (#535): MongoDB when MONGODB_URI is set and
         # Keton is on, else a null log. Building it opens and imports nothing;
         # the client is opened on the log's own thread at the first write.
@@ -240,6 +246,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # closed-set names, reset whenever the process restarts; read through
     # GET /v1/admin/metrics.
     app.state.metrics = Metrics()
+    # The scan reader (D33, #506): a PDF's text layer, else Tesseract when
+    # TESSERACT_CMD names one. Built here so a test can swap it (a fake
+    # Tesseract runner) before the first request; it starts nothing.
+    app.state.page_reader = PageReader(
+        tesseract=tesseract_configured(
+            resolved_settings.TESSERACT_CMD,
+            resolved_settings.TESSDATA_DIR,
+            resolved_settings.OCR_PAGE_TIMEOUT_SECONDS,
+        )
+    )
     # Photon's URL carries the typed street; httpx's request line must not.
     redact_geocoder_queries(resolved_settings.GEOCODER_BASE_URL)
     app.state.robots_cache = {}
