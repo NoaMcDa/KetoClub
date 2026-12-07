@@ -391,6 +391,14 @@ def test_a_tesseract_cmd_that_runs_is_used() -> None:
     assert tesseract.timeout_seconds == 12
 
 
+def test_the_word_fix_is_off_unless_scan_word_fix_is_set() -> None:
+    off: Any = create_app(settings=settings())
+    on: Any = create_app(settings=settings(SCAN_WORD_FIX=True))
+
+    assert off.state.page_reader.word_fix is False
+    assert on.state.page_reader.word_fix is True
+
+
 # --- the request ------------------------------------------------------------
 
 

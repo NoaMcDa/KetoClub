@@ -254,7 +254,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             resolved_settings.TESSERACT_CMD,
             resolved_settings.TESSDATA_DIR,
             resolved_settings.OCR_PAGE_TIMEOUT_SECONDS,
-        )
+        ),
+        word_fix=resolved_settings.SCAN_WORD_FIX,
     )
     # Photon's URL carries the typed street; httpx's request line must not.
     redact_geocoder_queries(resolved_settings.GEOCODER_BASE_URL)
