@@ -174,8 +174,8 @@ void main() {
     });
 
     testWidgets(
-      'sections run Language, Appearance, keto rules, net carb limit, '
-      'default filter, AI & privacy, Recent menus '
+      'sections run Language, Appearance, default filter, AI & privacy, '
+      'Recent menus '
       '(issue #255)',
       (tester) async {
         // Arrange
@@ -189,8 +189,6 @@ void main() {
         final tops = [
           _en.settingsLanguage,
           _en.settingsAppearance,
-          _en.settingsKetoRules,
-          _en.settingsNetCarbLimit,
           _en.settingsFilter,
           _en.settingsAiPrivacy,
           _en.settingsCacheSection,
@@ -702,261 +700,10 @@ void main() {
       });
     });
 
-    group('net carb limit stepper (issue #57)', () {
-      /// The enabled state of the stepper button keyed [key].
-      bool enabled(WidgetTester tester, Key key) =>
-          tester.widget<IconButton>(find.byKey(key)).onPressed != null;
-
-      /// Taps the stepper button keyed [key] after scrolling it into view.
-      Future<void> tapStepper(WidgetTester tester, Key key) async {
-        await tester.ensureVisible(find.byKey(key));
-        await tester.tap(find.byKey(key));
-        await tester.pumpAndSettle();
-      }
-
-      testWidgets('build shows the section, its explanation and "6 g" by '
-          'default', (tester) async {
-        // Act
-        await _pump(tester, _controllerFor());
-        await tester.pumpAndSettle();
-
-        // Assert
-        expect(find.text(_en.settingsNetCarbLimit), findsOneWidget);
-        expect(find.text(_en.settingsNetCarbLimitBody), findsOneWidget);
-        expect(find.text('6 g'), findsOneWidget);
-        expect(
-          tester.widget<Text>(find.byKey(netCarbLimitValueKey)).data,
-          equals(_en.settingsNetCarbLimitValue(6)),
-        );
-      });
-
-      testWidgets('plus and minus step the limit by one gram and persist '
-          'it', (tester) async {
-        // Arrange
-        final store = FakeSettingsStore();
-        final controller = _controllerFor(settingsStore: store);
-        await _pump(tester, controller);
-        await tester.pumpAndSettle();
-
-        // Act
-        await tapStepper(tester, netCarbLimitIncreaseKey);
-        await tapStepper(tester, netCarbLimitIncreaseKey);
-
-        // Assert
-        expect(find.text('8 g'), findsOneWidget);
-        expect((await store.read()).netCarbLimitGrams, equals(8));
-
-        // Act
-        await tapStepper(tester, netCarbLimitDecreaseKey);
-
-        // Assert
-        expect(find.text('7 g'), findsOneWidget);
-        expect((await store.read()).netCarbLimitGrams, equals(7));
-      });
-
-      testWidgets('minus is disabled at 2 g, so the limit stays at 2 g', (
-        tester,
-      ) async {
-        // Arrange: one gram above the floor.
-        final store = FakeSettingsStore(
-          initial: const AppSettings(netCarbLimitGrams: 3),
-        );
-        await _pump(tester, _controllerFor(settingsStore: store));
-        await tester.pumpAndSettle();
-        expect(enabled(tester, netCarbLimitDecreaseKey), isTrue);
-
-        // Act: step down to the floor, then try once more.
-        await tapStepper(tester, netCarbLimitDecreaseKey);
-        await tapStepper(tester, netCarbLimitDecreaseKey);
-
-        // Assert
-        expect(find.text('2 g'), findsOneWidget);
-        expect(enabled(tester, netCarbLimitDecreaseKey), isFalse);
-        expect(enabled(tester, netCarbLimitIncreaseKey), isTrue);
-        expect((await store.read()).netCarbLimitGrams, equals(2));
-      });
-
-      testWidgets('plus is disabled at 25 g, so the limit stays at 25 g', (
-        tester,
-      ) async {
-        // Arrange: one gram below the ceiling.
-        final store = FakeSettingsStore(
-          initial: const AppSettings(netCarbLimitGrams: 24),
-        );
-        await _pump(tester, _controllerFor(settingsStore: store));
-        await tester.pumpAndSettle();
-        expect(enabled(tester, netCarbLimitIncreaseKey), isTrue);
-
-        // Act: step up to the ceiling, then try once more.
-        await tapStepper(tester, netCarbLimitIncreaseKey);
-        await tapStepper(tester, netCarbLimitIncreaseKey);
-
-        // Assert
-        expect(find.text('25 g'), findsOneWidget);
-        expect(enabled(tester, netCarbLimitIncreaseKey), isFalse);
-        expect(enabled(tester, netCarbLimitDecreaseKey), isTrue);
-        expect((await store.read()).netCarbLimitGrams, equals(25));
-      });
-
-      testWidgets('under Locale(he) the value reads in Hebrew', (tester) async {
-        // Act
-        await _pump(tester, _controllerFor(), locale: const Locale('he'));
-        await tester.pumpAndSettle();
-
-        // Assert
-        expect(find.text(_he.settingsNetCarbLimit), findsOneWidget);
-        expect(find.text(_he.settingsNetCarbLimitValue(6)), findsOneWidget);
-      });
-    });
-
-    group('Your keto rules toggles (issue #56)', () {
-      /// The [SwitchListTile] keyed [key].
-      SwitchListTile tile(WidgetTester tester, Key key) =>
-          tester.widget<SwitchListTile>(find.byKey(key));
-
-      /// Taps the switch keyed [key] after scrolling it into view.
-      Future<void> tapSwitch(WidgetTester tester, Key key) async {
-        await tester.ensureVisible(find.byKey(key));
-        await tester.tap(find.byKey(key));
-        await tester.pumpAndSettle();
-      }
-
-      testWidgets('build shows the section, its three rules and their '
-          'hints, every switch off by default', (tester) async {
-        // Act
-        await _pump(tester, _controllerFor());
-        await tester.pumpAndSettle();
-
-        // Assert
-        expect(find.text(_en.settingsKetoRules), findsOneWidget);
-        expect(find.text(_en.settingsKetoRulesBody), findsOneWidget);
-        expect(find.text(_en.settingsSeedOilFree), findsOneWidget);
-        expect(find.text(_en.settingsSeedOilFreeHint), findsOneWidget);
-        expect(find.text(_en.settingsDairyFree), findsOneWidget);
-        expect(find.text(_en.settingsDairyFreeHint), findsOneWidget);
-        expect(find.text(_en.settingsCarnivoreOnly), findsOneWidget);
-        expect(find.text(_en.settingsCarnivoreOnlyHint), findsOneWidget);
-        expect(tile(tester, seedOilFreeSwitchKey).value, isFalse);
-        expect(tile(tester, dairyFreeSwitchKey).value, isFalse);
-        expect(tile(tester, carnivoreOnlySwitchKey).value, isFalse);
-      });
-
-      testWidgets('load shows a stored toggle as on', (tester) async {
-        // Arrange
-        final store = FakeSettingsStore(
-          initial: const AppSettings(dairyFree: true),
-        );
-
-        // Act
-        await _pump(tester, _controllerFor(settingsStore: store));
-        await tester.pumpAndSettle();
-
-        // Assert
-        expect(tile(tester, dairyFreeSwitchKey).value, isTrue);
-        expect(tile(tester, seedOilFreeSwitchKey).value, isFalse);
-        expect(tile(tester, carnivoreOnlySwitchKey).value, isFalse);
-      });
-
-      testWidgets('tapping seed-oil free calls the controller and persists '
-          'only that toggle', (tester) async {
-        // Arrange
-        final store = FakeSettingsStore();
-        final controller = _controllerFor(settingsStore: store);
-        await _pump(tester, controller);
-        await tester.pumpAndSettle();
-
-        // Act
-        await tapSwitch(tester, seedOilFreeSwitchKey);
-
-        // Assert
-        expect(controller.seedOilFree, isTrue);
-        expect(tile(tester, seedOilFreeSwitchKey).value, isTrue);
-        final stored = await store.read();
-        expect(stored.seedOilFree, isTrue);
-        expect(stored.dairyFree, isFalse);
-        expect(stored.carnivoreOnly, isFalse);
-      });
-
-      testWidgets('tapping dairy-free calls the controller and persists '
-          'only that toggle', (tester) async {
-        // Arrange
-        final store = FakeSettingsStore();
-        final controller = _controllerFor(settingsStore: store);
-        await _pump(tester, controller);
-        await tester.pumpAndSettle();
-
-        // Act
-        await tapSwitch(tester, dairyFreeSwitchKey);
-
-        // Assert
-        expect(controller.dairyFree, isTrue);
-        final stored = await store.read();
-        expect(stored.dairyFree, isTrue);
-        expect(stored.seedOilFree, isFalse);
-        expect(stored.carnivoreOnly, isFalse);
-      });
-
-      testWidgets('tapping carnivore only calls the controller and persists '
-          'only that toggle', (tester) async {
-        // Arrange
-        final store = FakeSettingsStore();
-        final controller = _controllerFor(settingsStore: store);
-        await _pump(tester, controller);
-        await tester.pumpAndSettle();
-
-        // Act
-        await tapSwitch(tester, carnivoreOnlySwitchKey);
-
-        // Assert
-        expect(controller.carnivoreOnly, isTrue);
-        final stored = await store.read();
-        expect(stored.carnivoreOnly, isTrue);
-        expect(stored.seedOilFree, isFalse);
-        expect(stored.dairyFree, isFalse);
-      });
-
-      testWidgets('tapping a switch that is on turns it off again', (
-        tester,
-      ) async {
-        // Arrange
-        final store = FakeSettingsStore(
-          initial: const AppSettings(carnivoreOnly: true),
-        );
-        await _pump(tester, _controllerFor(settingsStore: store));
-        await tester.pumpAndSettle();
-
-        // Act
-        await tapSwitch(tester, carnivoreOnlySwitchKey);
-
-        // Assert
-        expect(tile(tester, carnivoreOnlySwitchKey).value, isFalse);
-        expect((await store.read()).carnivoreOnly, isFalse);
-      });
-
-      testWidgets('under Locale(he) the section renders in Hebrew', (
-        tester,
-      ) async {
-        // Act
-        await _pump(tester, _controllerFor(), locale: const Locale('he'));
-        await tester.pumpAndSettle();
-
-        // Assert
-        expect(find.text(_he.settingsKetoRules), findsOneWidget);
-        expect(find.text(_he.settingsKetoRulesBody), findsOneWidget);
-        expect(find.text(_he.settingsSeedOilFree), findsOneWidget);
-        expect(find.text(_he.settingsSeedOilFreeHint), findsOneWidget);
-        expect(find.text(_he.settingsDairyFree), findsOneWidget);
-        expect(find.text(_he.settingsDairyFreeHint), findsOneWidget);
-        expect(find.text(_he.settingsCarnivoreOnly), findsOneWidget);
-        expect(find.text(_he.settingsCarnivoreOnlyHint), findsOneWidget);
-        expect(find.text(_en.settingsKetoRules), findsNothing);
-      });
-    });
-
     group('right-to-left (architecture.md §8.3)', () {
       testWidgets(
         'under Locale(he) the screen renders under RTL directionality and '
-        'mirrors the net-carb stepper: minus sits right of plus',
+        'mirrors the appearance control: "light" sits left of "system"',
         (tester) async {
           // Act
           await _pump(tester, _controllerFor(), locale: const Locale('he'));
@@ -965,19 +712,20 @@ void main() {
           // Assert: real layout mirroring, not only Hebrew strings under
           // an LTR frame — the same claim `waiter_card_sheet_test.dart`
           // and `venue_card_test.dart` already pin for their own screens.
-          // Under LTR the stepper reads minus, value, plus, left to
-          // right; under RTL `Row` reverses that order, so the minus
-          // button (first in source order) ends up to the right of plus
-          // (last in source order) rather than to its left.
+          // Under LTR the segments read system, light, dark, left to
+          // right; under RTL the row reverses that order, so "system"
+          // (first in source order) ends up to the right of "light".
           final context = tester.element(find.byType(SettingsScreen));
           expect(Directionality.of(context), TextDirection.rtl);
-          final decrease = tester.getCenter(
-            find.byKey(netCarbLimitDecreaseKey),
+          Finder segment(String label) => find.descendant(
+            of: find.byKey(appearanceRadioGroupKey),
+            matching: find.text(label),
           );
-          final increase = tester.getCenter(
-            find.byKey(netCarbLimitIncreaseKey),
+          final system = tester.getCenter(
+            segment(_he.settingsAppearanceSystem),
           );
-          expect(decrease.dx, greaterThan(increase.dx));
+          final light = tester.getCenter(segment(_he.settingsAppearanceLight));
+          expect(system.dx, greaterThan(light.dx));
           expect(tester.takeException(), isNull);
         },
       );

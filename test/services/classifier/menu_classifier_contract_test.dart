@@ -78,14 +78,10 @@ void main() {
   });
 
   group('ClassificationOptions.fromSettings (issue #181)', () {
-    test('carries consent, the limit and the toggles in fixed order', () {
+    test('carries consent, with the limit and the constraints at their '
+        'defaults', () {
       // Arrange
-      const settings = AppSettings(
-        estimationConsentGiven: false,
-        netCarbLimitGrams: 9,
-        carnivoreOnly: true,
-        seedOilFree: true,
-      );
+      const settings = AppSettings(estimationConsentGiven: false);
       final engines = <ClassifyingEngine>[];
 
       // Act
@@ -97,17 +93,16 @@ void main() {
 
       // Assert
       expect(options.estimationConsentGiven, isFalse);
-      expect(options.netCarbLimitGrams, 9);
-      expect(options.dietaryConstraints, [
-        seedOilFreeConstraint,
-        carnivoreOnlyConstraint,
-      ]);
+      expect(options.netCarbLimitGrams, defaultNetCarbLimitGrams);
+      expect(options.dietaryConstraints, isEmpty);
       expect(engines, [ClassifyingEngine.rules]);
-      // Two callers building from the same settings ask the same question.
+      // Two callers building from the same settings ask the same question,
+      // and it is the question an analysis cached before issue #57 answered.
       expect(
         options.matches(ClassificationOptions.fromSettings(settings).snapshot),
         isTrue,
       );
+      expect(options.matches(null), isTrue);
     });
   });
 

@@ -3,16 +3,16 @@ import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/widgets/focus_ring.dart';
 
 /// The menu screen's collapsible "Filters" row (issue #234): one compact
-/// disclosure line above the category chips, with the search field, the
-/// carb budget and the verdict legend — passed in as [child] — behind it,
+/// disclosure line above the category chips, with the search field and
+/// the verdict legend — passed in as [child] — behind it,
 /// so the first dish card fits on a phone screen without scrolling.
 ///
 /// Stateless: the screen owns [expanded], the same way it owns the
 /// legend's own disclosure flag. A collapsed [child] is kept mounted but
 /// offstage rather than dropped from the tree, so what the user typed
-/// into the search or budget field is still there when the row is opened
-/// again — and since the query and the budget keep narrowing the list
-/// while hidden, the row names how many of them are active
+/// into the search field is still there when the row is opened
+/// again — and since the query keeps narrowing the list
+/// while hidden, the row names how many controls are active
 /// ([activeCount]) so a shorter list never looks unexplained.
 ///
 /// A [Semantics] wrapper marks the row as a button carrying Flutter's own
@@ -35,7 +35,7 @@ class MenuFiltersRow extends StatelessWidget {
   final VoidCallback onToggle;
 
   /// How many of the controls inside [child] are narrowing the list right
-  /// now — a typed search, a set budget. Zero shows the bare label.
+  /// now — a typed search. Zero shows the bare label.
   final int activeCount;
 
   /// The controls behind the disclosure.

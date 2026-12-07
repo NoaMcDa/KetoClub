@@ -186,6 +186,7 @@ final class BackendScannedMenuClassifier implements ScannedMenuClassifier {
       analysis: analysis,
       tooSmallPages: scanPagesFrom(decoded['tooSmallPages'], pageCount),
       unreadPages: scanPagesFrom(decoded['unreadPages'], pageCount),
+      improvement: ScanImprovementTicket.tryFrom(decoded['improvement']),
     );
   }
 

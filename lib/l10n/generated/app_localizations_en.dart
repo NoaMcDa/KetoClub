@@ -188,52 +188,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsAppearanceDark => 'Dark';
 
   @override
-  String get settingsNetCarbLimit => 'Net carb limit';
-
-  @override
-  String get settingsNetCarbLimitBody =>
-      'Dishes above this are never green. Changing it re-analyses the next menu you open.';
-
-  @override
-  String settingsNetCarbLimitValue(int grams) {
-    return '$grams g';
-  }
-
-  @override
-  String get settingsNetCarbLimitDecrease => 'Lower the net carb limit';
-
-  @override
-  String get settingsNetCarbLimitIncrease => 'Raise the net carb limit';
-
-  @override
-  String get settingsKetoRules => 'Your keto rules';
-
-  @override
-  String get settingsKetoRulesBody =>
-      'Each rule you turn on applies from the next menu you open.';
-
-  @override
-  String get settingsSeedOilFree => 'Strict seed-oil free';
-
-  @override
-  String get settingsSeedOilFreeHint =>
-      'Flags canola, sunflower and soybean oil in fried dishes.';
-
-  @override
-  String get settingsDairyFree => 'Dairy-free keto';
-
-  @override
-  String get settingsDairyFreeHint =>
-      'Treats cream, butter and cheese as a modification.';
-
-  @override
-  String get settingsCarnivoreOnly => 'Carnivore only';
-
-  @override
-  String get settingsCarnivoreOnlyHint =>
-      'Greens only meat, fish, eggs — vegetables become yellow.';
-
-  @override
   String get settingsFilter => 'Default filter';
 
   @override
@@ -1159,6 +1113,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get scannedMenuRetakeAction => 'Take again';
+
+  @override
+  String get scanImprovingLine =>
+      'KetoClub is reading your photos again, more closely…';
+
+  @override
+  String get scanImprovedNotice =>
+      'KetoClub read your photos again and updated the menu.';
 
   @override
   String get scanScreenIntro =>

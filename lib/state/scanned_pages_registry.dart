@@ -1,5 +1,31 @@
+import 'package:flutter/foundation.dart';
 import 'package:ketoclub/models/scanned_menu.dart';
 import 'package:ketoclub/models/venue.dart';
+
+/// A better reading of a scan the server is making (issue #568): the job
+/// [id] it named, and when the app heard of it, [since], from which the
+/// menu screen counts its longest wait.
+@immutable
+final class PendingImprovement {
+  /// Creates a pending improvement of job [id], heard of at [since].
+  const new({required this.id, required this.since});
+
+  /// The server's opaque name for the job.
+  final String id;
+
+  /// When the scan's answer named the job.
+  final DateTime since;
+
+  @override
+  bool operator ==(Object other) =>
+      other is PendingImprovement && other.id == id && other.since == since;
+
+  @override
+  int get hashCode => Object.hash(id, since);
+
+  @override
+  String toString() => 'PendingImprovement($id)';
+}
 
 /// The pages of recent scans, in memory only, keyed by the [VenueRef] of
 /// the menu KetoClub's server read from them (architecture.md §6.2, D33;
@@ -19,6 +45,11 @@ import 'package:ketoclub/models/venue.dart';
 /// The Scan controller puts a scan here as it hands the read menu over
 /// (issue #82); the menu screen reads it. Not a `ChangeNotifier`: the
 /// pages are put before the menu screen that reads them is pushed.
+///
+/// It also keeps, beside the pages, the better reading the server is
+/// making of a scan ([putImprovement], issue #568), so the menu screen can
+/// follow it while the menu is open. That too is memory only: after a
+/// restart the first reading simply stays.
 final class ScannedPagesRegistry {
   /// Creates an empty registry holding at most [capacity] scans.
   new({this.capacity = defaultCapacity})
@@ -34,6 +65,10 @@ final class ScannedPagesRegistry {
   final Map<VenueRef, ScannedMenu> _scans = <VenueRef, ScannedMenu>{};
   final Map<VenueRef, List<int>> _tooSmall = <VenueRef, List<int>>{};
   final Map<VenueRef, List<int>> _unread = <VenueRef, List<int>>{};
+
+  // Insertion-ordered too, and held to [capacity] the same way.
+  final Map<VenueRef, PendingImprovement> _improvements =
+      <VenueRef, PendingImprovement>{};
 
   /// Keeps [scan] as the pages [ref]'s menu was read from, replacing any
   /// pages already kept for [ref] and evicting the oldest scan when this
@@ -82,5 +117,42 @@ final class ScannedPagesRegistry {
     _scans.remove(ref);
     _tooSmall.remove(ref);
     _unread.remove(ref);
+  }
+
+  /// Keeps [improvement] as the better reading the server is making of
+  /// [ref]'s scan, replacing any kept for [ref] and evicting the oldest
+  /// when this one would exceed [capacity].
+  void putImprovement(VenueRef ref, PendingImprovement improvement) {
+    _improvements
+      ..remove(ref)
+      ..[ref] = improvement;
+    while (_improvements.length > capacity) {
+      _improvements.remove(_improvements.keys.first);
+    }
+  }
+
+  /// The better reading being made of [ref]'s scan, or null when none is
+  /// being followed.
+  PendingImprovement? improvementFor(VenueRef ref) => _improvements[ref];
+
+  /// Stops following the better reading of [ref]'s scan, if any.
+  void removeImprovement(VenueRef ref) {
+    _improvements.remove(ref);
+  }
+
+  /// Moves the pages kept for [from] to [to] (issue #568): the better
+  /// reading of a scan has other dishes, so another reference, but it was
+  /// read from the same pages. Forgets any improvement kept for [from]. A
+  /// no-op for the pages when none are kept for [from]. The pages the
+  /// first reading found too small or could not read (issue #565) are
+  /// dropped, under either reference: the better reading is a new reading,
+  /// and they described the first one.
+  void move(VenueRef from, VenueRef to) {
+    _improvements.remove(from);
+    _tooSmall.remove(from);
+    _unread.remove(from);
+    if (from == to) return;
+    final scan = _scans.remove(from);
+    if (scan != null) put(to, scan);
   }
 }
