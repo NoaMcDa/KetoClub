@@ -171,6 +171,10 @@ final class BackendScannedMenuClassifier implements ScannedMenuClassifier {
     if (!analysis.dishes.every((dish) => ids.contains(dish.dishId))) {
       return null;
     }
-    return ScannedMenuRead(menu: menu, analysis: analysis);
+    return ScannedMenuRead(
+      menu: menu,
+      analysis: analysis,
+      improvement: ScanImprovementTicket.tryFrom(decoded['improvement']),
+    );
   }
 }

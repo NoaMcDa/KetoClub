@@ -18,6 +18,7 @@ import 'package:ketoclub/services/platform/menu_sharer.dart';
 import 'package:ketoclub/services/platform/screen_brightness.dart';
 import 'package:ketoclub/services/venue/venue_ref_resolver.dart';
 import 'package:ketoclub/state/menu_controller.dart';
+import 'package:ketoclub/state/scan_improvement_watcher.dart';
 import 'package:ketoclub/state/scanned_pages_registry.dart';
 import 'package:ketoclub/theme/app_typography.dart';
 import 'package:ketoclub/utils/constants.dart';
@@ -279,8 +280,19 @@ class _MenuScreenState extends State<MenuScreen> {
     // side effects.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      final controller = context.read<MenuController>();
+      final watcher = context.read<ScanImprovementWatcher?>();
       unawaited(
-        context.read<MenuController>().open(widget.ref, hint: widget.hint),
+        controller.open(widget.ref, hint: widget.hint).then((_) {
+          // Once the first reading is on screen, follow the better one the
+          // server may be making of a scan's pages (issue #568).
+          final ref = controller.ref;
+          if (!mounted || watcher == null) return;
+          if (ref == null || controller.menu == null) return;
+          unawaited(
+            watcher.watch(ref, onImproved: controller.adoptImprovedScan),
+          );
+        }),
       );
     });
   }
@@ -695,8 +707,16 @@ class _MenuScreenState extends State<MenuScreen> {
         ),
       const SizedBox(height: 4),
     ];
+    final improvement = context.watch<ScanImprovementWatcher?>();
     final notices = <Widget>[
       AnalysisProgressRow(phase: controller.phase),
+      // A better reading of the photos is being made (issue #568): one
+      // quiet line, no kitchen talk, gone when the reading arrives or not.
+      if (improvement?.improving ?? false)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: KetoLoaderStrip(status: l10n.scanImprovingLine, talk: false),
+        ),
       ...banners,
       if (controller.engine != null) ...[
         RulesReasonBanner(
@@ -871,8 +891,12 @@ class _MenuScreenState extends State<MenuScreen> {
 
   /// The pages this menu was read from, when it is a scan whose pages are
   /// still held in memory (issue #89); null for every other menu.
+  // The controller's reference, not the route's: a scan's better reading
+  // has a reference of its own, and its pages move with it (issue #568).
   ScannedMenu? get _scannedPages => widget.ref.source == MenuSource.scan
-      ? widget.scannedPages?.get(widget.ref)
+      ? widget.scannedPages?.get(
+          context.read<MenuController>().ref ?? widget.ref,
+        )
       : null;
 
   /// What a [MenuSource.scan] menu is called: "Scanned menu" while its
@@ -1260,6 +1284,15 @@ class _MenuScreenState extends State<MenuScreen> {
     MenuController controller,
   ) {
     final lines = <AppNotice>[];
+    // The better reading of the photos replaced the first one (issue #568).
+    if (context.watch<ScanImprovementWatcher?>()?.improved ?? false) {
+      lines.add(
+        AppNotice.info(
+          message: l10n.scanImprovedNotice,
+          icon: Icons.check_circle_outline,
+        ),
+      );
+    }
     final analysis = controller.analysis;
     if (analysis is MenuAnalysisFailed) {
       lines.add(

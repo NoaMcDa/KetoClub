@@ -1135,6 +1135,13 @@ class AppLocalizationsHe extends AppLocalizations {
   String get scannedPagesReadFromPage => 'נקרא מהעמוד הזה';
 
   @override
+  String get scanImprovingLine => 'קטוקלאב קורא שוב את התמונות, בעיון רב יותר…';
+
+  @override
+  String get scanImprovedNotice =>
+      'קטוקלאב קרא שוב את התמונות ועדכן את התפריט.';
+
+  @override
   String get scanScreenIntro =>
       'צלמו את דפי התפריט, בחרו תמונות מהגלריה או בחרו קובץ PDF. קטוקלאב קורא את המנות מהדפים ומנתח אותן.';
 

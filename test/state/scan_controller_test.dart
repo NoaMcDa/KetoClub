@@ -636,6 +636,52 @@ void main() {
           isNull,
         );
       });
+
+      test('a read with no improvement puts none (issue #568)', () async {
+        // Arrange
+        registered.addPages(distinct(1));
+
+        // Act
+        final ref = await registered.analysePages();
+
+        // Assert
+        expect(registry.improvementFor(ref!), isNull);
+      });
+
+      test('a read naming an improvement puts it beside the pages, stamped '
+          'with the time (issue #568)', () async {
+        // Arrange
+        final menu = Menu(
+          venueRef: const VenueRef(source: MenuSource.scan, platformId: 'f1'),
+          currency: 'ILS',
+          fetchedAt: _epoch,
+          categories: const <MenuCategory>[],
+        );
+        classifier.respondWith(
+          ScannedMenuRead(
+            menu: menu,
+            analysis: MenuAnalysed(
+              dishes: const <AnalysedDish>[],
+              unclassified: const <String>[],
+              engine: const ModelEngine(model: 'keton', version: '0.4'),
+              analysedAt: _epoch,
+            ),
+            improvement: const ScanImprovementTicket(id: 'job-9'),
+          ),
+        );
+        registered.addPages(distinct(1));
+
+        // Act
+        final ref = await registered.analysePages();
+
+        // Assert
+        expect(ref, menu.venueRef);
+        expect(
+          registry.improvementFor(ref!),
+          PendingImprovement(id: 'job-9', since: _epoch),
+        );
+        expect(registry.get(ref), isNotNull);
+      });
     });
 
     test('retry calls the classifier again with the same pages and clears '

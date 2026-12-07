@@ -947,6 +947,86 @@ final class MenuController extends ChangeNotifier {
     );
   }
 
+  /// The venue the open menu belongs to: the one last passed to [open],
+  /// or the improved scan's once [adoptImprovedScan] has replaced it; null
+  /// before [open].
+  VenueRef? get ref => _ref;
+
+  /// Replaces the open scanned menu with the server's better reading of
+  /// the same pages (issue #568): [menu] and its [analysis], which arrived
+  /// after the first reading was already on screen.
+  ///
+  /// The better reading has other dishes, so another reference (a scan is
+  /// addressed by its content fingerprint, D23). It takes the first
+  /// reading's place everywhere, so the Recent tab lists the scan once:
+  /// the menu and its analysis are stored under the new reference, the
+  /// visit history records it under the name and city the first one had
+  /// (the user's own, when they renamed it), and only then are the first
+  /// reading's cache and history entries removed. The last venue moves
+  /// with it when it was this scan. Nothing is uploaded: the server
+  /// already holds what it read.
+  ///
+  /// Then [menu] and [analysis] are shown in place of the first reading,
+  /// with the same filter, and listeners are told once. Any load still in
+  /// flight is superseded. Returns whether the menu was replaced: false
+  /// when the open menu is not a scan, [menu] is not one, or nothing is
+  /// open. Never throws.
+  Future<bool> adoptImprovedScan(Menu menu, MenuAnalysed analysis) async {
+    final oldRef = _ref;
+    final newRef = menu.venueRef;
+    if (oldRef == null ||
+        _menu == null ||
+        oldRef.source != MenuSource.scan ||
+        newRef.source != MenuSource.scan) {
+      return false;
+    }
+    final generation = ++_generation;
+    final previous = await _history.read(oldRef);
+    final name = _historyName ?? previous?.name ?? menu.venueName;
+    final city = _historyCity ?? previous?.city;
+    await _repository.store(menu);
+    await _repository.saveAnalysis(newRef, analysis);
+    final counts = VerdictCounts.of(menu, analysis);
+    await _history.recordVisit(
+      newRef,
+      name: name,
+      city: city,
+      dishCount: listedDishCount(menu),
+      score: counts.score,
+      greenCount: counts.green,
+      yellowCount: counts.yellow,
+    );
+    if (newRef != oldRef) {
+      // Written before the first reading is forgotten, so an interruption
+      // leaves the scan listed twice rather than not at all.
+      await _history.remove(oldRef);
+      await _repository.remove(oldRef);
+    }
+    await _settings.update(
+      (latest) => latest.lastVenue == oldRef
+          ? latest.copyWith(lastVenue: newRef)
+          : latest,
+    );
+    final notes = await _notes.readAll(newRef);
+    // Disposed, or a later load started meanwhile: the stores already hold
+    // the better reading, and the screen is no longer this one's to change.
+    if (!_isCurrent(generation)) return false;
+    _ref = newRef;
+    _openRef = newRef;
+    _menu = menu;
+    _analysis = analysis;
+    _isFromCache = false;
+    _staleReason = null;
+    _historyName = name;
+    _historyCity = city;
+    _dishNotes = notes;
+    _pageFilter = null;
+    // This replacement superseded whatever was loading; it ends the phase.
+    _phase = LoadPhase.idle;
+    notifyListeners();
+    return true;
+  }
+
   /// [value] trimmed, or null when nothing is left of it.
   static String? _blankToNull(String? value) {
     final trimmed = value?.trim();

@@ -1796,6 +1796,18 @@ abstract class AppLocalizations {
   /// **'Read from this page'**
   String get scannedPagesReadFromPage;
 
+  /// No description provided for @scanImprovingLine.
+  ///
+  /// In en, this message translates to:
+  /// **'KetoClub is reading your photos again, more closely…'**
+  String get scanImprovingLine;
+
+  /// No description provided for @scanImprovedNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'KetoClub read your photos again and updated the menu.'**
+  String get scanImprovedNotice;
+
   /// No description provided for @scanScreenIntro.
   ///
   /// In en, this message translates to:
