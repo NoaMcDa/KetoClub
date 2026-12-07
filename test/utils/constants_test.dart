@@ -54,24 +54,6 @@ void main() {
     });
   });
 
-  group('net carb limit', () {
-    test('clampNetCarbLimitGrams keeps an in-range value', () {
-      // Assert
-      expect(clampNetCarbLimitGrams(2), equals(2));
-      expect(clampNetCarbLimitGrams(9), equals(9));
-      expect(clampNetCarbLimitGrams(25), equals(25));
-    });
-
-    test('clampNetCarbLimitGrams pulls an out-of-range value to the '
-        'nearest bound', () {
-      // Assert
-      expect(clampNetCarbLimitGrams(1), equals(minNetCarbLimitGrams));
-      expect(clampNetCarbLimitGrams(-40), equals(minNetCarbLimitGrams));
-      expect(clampNetCarbLimitGrams(26), equals(maxNetCarbLimitGrams));
-      expect(clampNetCarbLimitGrams(1000), equals(maxNetCarbLimitGrams));
-    });
-  });
-
   group('why strings', () {
     test('redWhyEn and redWhyHe carry the {base} placeholder', () {
       // Assert

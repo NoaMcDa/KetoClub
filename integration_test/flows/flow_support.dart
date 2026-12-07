@@ -386,7 +386,7 @@ final class FlowFakeMenuRepository implements MenuRepository {
     // has to call `saveAnalysis` first just to seed the list. And, as the
     // real repository does (architecture.md §6.4), an analysis already
     // cached for the same dish text survives the refetch, so a flow that
-    // seeds one (`net_carb_limit_flow_test.dart`) sees it reused rather
+    // seeds one sees it reused rather
     // than silently dropped.
     if (stubbed case MenuFetched(menu: final fetched)) {
       final previous = _cached[ref.cacheKey];

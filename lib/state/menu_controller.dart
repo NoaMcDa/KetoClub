@@ -60,13 +60,13 @@ enum LoadPhase {
 ///
 /// **Options change invalidates the cached analysis (issue #57).** Every
 /// [open] builds [ClassificationOptions] from the user's settings —
-/// consent, the net-carb limit and the dietary toggles — and reuses the
-/// analysis cached beside the menu only when that analysis answered the
-/// same question: see [open] for the full rule. The comparison is
+/// consent, with the net-carb limit and dietary constraints at their
+/// defaults since those settings were removed — and reuses the analysis
+/// cached beside the menu only when that analysis answered the same
+/// question: see [open] for the full rule. The comparison is
 /// [ClassificationOptions.matches] against the [MenuAnalysed.options] every
-/// classifier records, so issue #56's dietary toggles, which reach
-/// [ClassificationOptions.dietaryConstraints] through [_optionsFrom],
-/// invalidate exactly as a changed limit does. This controller owns the
+/// classifier records, so an analysis an older build cached under another
+/// limit or a dietary toggle is made again. This controller owns the
 /// rule, not the repository: [MenuRepository.load] only decides whether
 /// the *menu* is fresh, and only this controller knows the options the
 /// user holds now.
@@ -400,16 +400,6 @@ final class MenuController extends ChangeNotifier {
     final currentMenu = _menu;
     if (currentMenu == null) return 0;
     return listedDishCount(currentMenu);
-  }
-
-  /// The net-carb limit in grams [analysis] was produced under (issue #57),
-  /// for the legend's green definition; [defaultNetCarbLimitGrams] when
-  /// there is no [MenuAnalysed] result or it recorded no options.
-  int get netCarbLimitGrams {
-    final currentAnalysis = _analysis;
-    if (currentAnalysis is! MenuAnalysed) return defaultNetCarbLimitGrams;
-    return currentAnalysis.options?.netCarbLimitGrams ??
-        defaultNetCarbLimitGrams;
   }
 
   /// Which engine produced [analysis], or null before a [MenuAnalysed]
@@ -1136,10 +1126,8 @@ final class MenuController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// The [ClassificationOptions] [settings] ask for: consent, the
-  /// net-carb limit (issue #57), and the dietary constraints the three
-  /// "Your keto rules" toggles switch on (issue #56), in the fixed order
-  /// [ClassificationOptions.dietaryConstraintsFor] gives them.
+  /// The [ClassificationOptions] [settings] ask for: consent, with the
+  /// rest at its defaults ([ClassificationOptions.fromSettings]).
   ClassificationOptions _optionsFrom(AppSettings settings) {
     final generation = _generation;
     return ClassificationOptions.fromSettings(

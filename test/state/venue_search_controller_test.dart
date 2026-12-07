@@ -1107,9 +1107,8 @@ void main() {
       test('classifies with the injected rule engine only, saves the '
           'analysis and shows numbers marked as estimates', () async {
         // Arrange
-        await settings.write(
-          const AppSettings(netCarbLimitGrams: 10, seedOilFree: true),
-        );
+        // AI consent given: the quick score still passes none on.
+        await settings.write(const AppSettings());
         final venues = venuesWithMenus(2);
         await list(venues);
         expect(controller.hasVisibleToEstimate, isTrue);
@@ -1117,12 +1116,13 @@ void main() {
         // Act
         await controller.estimateVisible();
 
-        // Assert: one rules classification per venue, under the user's
-        // own verdict-shaping settings and with no AI consent passed on.
+        // Assert: one rules classification per venue, under the default
+        // options (no limit or dietary rule is set any more) and with no
+        // AI consent passed on.
         expect(estimator.calls, hasLength(2));
         final options = estimator.calls.first.$2;
-        expect(options.netCarbLimitGrams, 10);
-        expect(options.seedOilFree, isTrue);
+        expect(options.netCarbLimitGrams, defaultNetCarbLimitGrams);
+        expect(options.dietaryConstraints, isEmpty);
         expect(options.estimationConsentGiven, isFalse);
         expect(
           repository.savedAnalyses.map((saved) => saved.ref),
@@ -1672,7 +1672,7 @@ void main() {
       test('saves the place, leaving every other setting as it was', () async {
         // Arrange
         await settings.write(
-          const AppSettings(languageTag: 'he', netCarbLimitGrams: 9),
+          const AppSettings(languageTag: 'he', themeMode: AppThemeMode.dark),
         );
 
         // Act
@@ -1683,7 +1683,7 @@ void main() {
           await settings.read(),
           const AppSettings(
             languageTag: 'he',
-            netCarbLimitGrams: 9,
+            themeMode: AppThemeMode.dark,
             discoveryPlaceId: 'haifa',
           ),
         );
