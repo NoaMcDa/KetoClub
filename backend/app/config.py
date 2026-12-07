@@ -298,6 +298,39 @@ class Settings(BaseSettings):
     # pages are read one after another, so a second scan waits its turn
     # rather than competing for the same core.
     SCAN_MAX_CONCURRENT_READS: Annotated[int, Field(ge=1)] = 1
+    # Which reader reads a photographed page (#561): "tesseract" (the
+    # default) answers in seconds; "surya" still answers with Tesseract at
+    # once and reads the same pages again with Surya in the background
+    # (#567), when a Surya reader is configured. Any other value fails at
+    # startup.
+    SCAN_PHOTO_READER: str = "tesseract"
+
+    # --- Scan improvement jobs (#567) ------------------------------------------
+    # Read only when SCAN_PHOTO_READER is surya. The jobs live in this
+    # process's memory: a restart loses queued and finished ones, whose ids
+    # then answer 404, and the app keeps the first reading.
+    # How many jobs run at once. 1: Surya keeps every core of the host busy
+    # for minutes a page (#561), so a second job would only slow the first.
+    SCAN_IMPROVE_WORKERS: Annotated[int, Field(ge=1)] = 1
+    # The most jobs waiting for a worker. A scan past it gets no improvement
+    # field (never an error) and keeps its first reading. 5: a six-page job
+    # takes up to about 50 minutes on 8 cores (490 s a page), so a fifth job
+    # waits hours already, and each waiting job holds its pages (at most
+    # SCAN_MAX_PAGES x SCAN_MAX_PAGE_BYTES, 18 MiB) in memory.
+    SCAN_IMPROVE_MAX_QUEUE: Annotated[int, Field(ge=0)] = 5
+    # The longest one job may run, in seconds; past it the job is failed and
+    # the reader is asked to stop at its next page. 3600: six pages at the
+    # slowest measured 490 s, with room to spare.
+    SCAN_IMPROVE_JOB_TIMEOUT_SECONDS: Annotated[float, Field(gt=0)] = 3600
+    # How long a finished (done or failed) job's answer is kept, in seconds;
+    # after it the id answers 404. 24 hours: a user who closed the app gets
+    # the better reading when they reopen the menu the same day.
+    SCAN_IMPROVE_RESULT_TTL_SECONDS: Annotated[int, Field(ge=1)] = 86400
+    # Per-install, minute-window-only limit on GET
+    # /v1/scan/improvements/{id}. The app polls once every 20 s (3 a minute);
+    # 30 leaves room for several scans polled at once, so a poll is never
+    # refused.
+    SCAN_IMPROVE_STATUS_RATE_LIMIT_PER_MINUTE: Annotated[int, Field(ge=1)] = 30
 
     # --- Proxy ----------------------------------------------------------------
     # Wolt host of the by-name venue search POST (#123). The menu proxy
@@ -466,6 +499,15 @@ class Settings(BaseSettings):
     def _known_sources(cls, value: str) -> str:
         """Refuses an unknown source name at startup (#536)."""
         parse_sources(value)
+        return value
+
+    @field_validator("SCAN_PHOTO_READER")
+    @classmethod
+    def _known_photo_reader(cls, value: str) -> str:
+        """Refuses a photo reader other than ``tesseract`` or ``surya`` at
+        startup (#561)."""
+        if value not in ("tesseract", "surya"):
+            raise ValueError("SCAN_PHOTO_READER must be tesseract or surya")
         return value
 
     @property

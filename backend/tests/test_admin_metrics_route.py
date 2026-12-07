@@ -158,6 +158,7 @@ def test_the_right_token_is_200_with_the_snapshot() -> None:
         "rules_reasons",
         "keton",
         "prediction_log",
+        "scan_improvements",
     }
     # No MONGODB_URI: the null log, which reports itself not configured.
     assert body["metrics"]["prediction_log"] == {
