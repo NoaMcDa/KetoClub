@@ -19,13 +19,22 @@ then the structurer, then the analysis cache, Keton and the rule engine
 (D31), as a pasted menu is classified. The answer is
 ``ScannedMenuResponse {menu, analysis}``: ``menu.venueRef`` is
 ``scan/<fingerprint hex>``, every dish carries its ``page`` (D22) and price
-0.0, and ``X-KetoClub-Cache`` says where the analysis came from. Pages that
+0.0, and ``X-KetoClub-Cache`` says where the analysis came from. The
+optional ``tooSmallPages`` (#565), present only when not empty, lists the
+pages (from 1) whose photograph was too small to read well, and the optional
+``unreadPages``, likewise, the pages nothing was read from. Pages that
 needed Tesseract when the server has none, with nothing else read, are 503
 ``notConfigured`` (the app says reading photographs is not available yet,
 #557); pages with no dish in them are 422 ``noDishesFound``. Nothing is sent
 anywhere (Keton spends this install's Keton bucket, as for a paste), and
 the pages are never stored. This route never
 writes ``stored_menus``: the client's own upload rule covers a scan.
+
+With ``SCAN_PHOTO_READER=surya`` and an improver configured, an answer whose
+pages Tesseract read also carries ``improvement: {id, state: "queued"}``:
+the same pages queued to be read again in the background (#567,
+``app.services.scan_improve``), polled at ``GET /v1/scan/improvements/{id}``
+(``app.routers.scan_improvements``). The key is absent otherwise.
 """
 
 from typing import Annotated, Any, Final
@@ -35,7 +44,13 @@ from fastapi.exceptions import RequestValidationError
 
 from app.config import Settings
 from app.errors import BackendError
-from app.schemas import MAX_SCAN_PAGES, ErrorResponse, ScannedMenuResponse, ScanRequest
+from app.schemas import (
+    MAX_SCAN_PAGES,
+    ErrorResponse,
+    ScanImprovementTicket,
+    ScanRequest,
+    ScanResponse,
+)
 from app.services.auth import reject_authorization
 from app.services.classify import ClassifyContext
 from app.services.install_id import require_install_id
@@ -71,7 +86,7 @@ def max_scan_body_bytes(settings: Settings) -> int:
 
 @router.post(
     "/scan",
-    response_model=ScannedMenuResponse,
+    response_model=ScanResponse,
     dependencies=[Depends(reject_authorization)],
     responses={status: {"model": ErrorResponse} for status in (400, 413, 422, 503)},
     openapi_extra=_OPENAPI,
@@ -80,8 +95,9 @@ async def scan_menu(
     request: Request,
     response: Response,
     install_id: Annotated[str, Depends(require_install_id)],
-) -> ScannedMenuResponse:
-    """The menu the body's pages show, and its analysis."""
+) -> ScanResponse:
+    """The menu the body's pages show, its analysis, and the improvement
+    job reading them again when one was queued (#567)."""
     settings: Settings = request.app.state.settings
     raw = await read_capped_body(request, max_scan_body_bytes(settings))
     body = parse_body(ScanRequest, raw)
@@ -112,4 +128,13 @@ async def scan_menu(
         ScanReader.of(request),
     )
     response.headers["X-KetoClub-Cache"] = result.cache
-    return ScannedMenuResponse(menu=result.menu, analysis=result.analysis)
+    job_id = request.app.state.scan_improvements.offer(
+        body.pages, result, body.options.snapshot()
+    )
+    return ScanResponse(
+        menu=result.menu,
+        analysis=result.analysis,
+        too_small_pages=list(result.too_small_pages) or None,
+        unread_pages=list(result.unread_pages) or None,
+        improvement=None if job_id is None else ScanImprovementTicket(id=job_id),
+    )

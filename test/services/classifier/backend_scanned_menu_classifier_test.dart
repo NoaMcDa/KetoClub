@@ -348,6 +348,95 @@ void main() {
       expect(read.analysis, equals(analysis));
       expect(read.menu.toJson(), equals(menu.toJson()));
       expect(read.menu.allDishes.map((dish) => dish.page), equals(<int>[1, 2]));
+      // No `tooSmallPages` from the server: no page is too small.
+      expect(read.tooSmallPages, isEmpty);
+    });
+
+    test('carries the pages the server found too small (#565)', () async {
+      // Arrange
+      final menu = _menuOf(2);
+      final analysis = _analysisOf(menu);
+      final body = jsonEncode(<String, Object?>{
+        'menu': menu.toJson(),
+        'analysis': analysis.toJson(),
+        'tooSmallPages': <int>[2],
+      });
+
+      // Act
+      final result = await _classify(_answering(body, 200));
+
+      // Assert
+      expect(result, isA<ScannedMenuRead>());
+      final read = result as ScannedMenuRead;
+      expect(read.tooSmallPages, equals(<int>[2]));
+      expect(read.menu.allDishes, hasLength(2));
+      expect(
+        read,
+        equals(
+          ScannedMenuRead(
+            menu: read.menu,
+            analysis: read.analysis,
+            tooSmallPages: const <int>[2],
+          ),
+        ),
+      );
+      expect(
+        read,
+        isNot(equals(ScannedMenuRead(menu: read.menu, analysis: analysis))),
+      );
+    });
+
+    test('carries the pages nothing was read from (#565)', () async {
+      // Arrange
+      final menu = _menuOf(1);
+      final body = jsonEncode(<String, Object?>{
+        'menu': menu.toJson(),
+        'analysis': _analysisOf(menu).toJson(),
+        'unreadPages': <int>[2],
+      });
+
+      // Act
+      final result = await _classify(_answering(body, 200));
+
+      // Assert
+      final read = result as ScannedMenuRead;
+      expect(read.unreadPages, equals(<int>[2]));
+      expect(read.tooSmallPages, isEmpty);
+      expect(
+        read,
+        isNot(
+          equals(ScannedMenuRead(menu: read.menu, analysis: read.analysis)),
+        ),
+      );
+      expect(
+        read.hashCode,
+        ScannedMenuRead(
+          menu: read.menu,
+          analysis: read.analysis,
+          unreadPages: const <int>[2],
+        ).hashCode,
+      );
+    });
+
+    test('a page list keeps the pages of the scan, ascending, once', () {
+      // Assert
+      expect(
+        BackendScannedMenuClassifier.scanPagesFrom(<Object?>[
+          3,
+          1,
+          3,
+          0,
+          7,
+          -1,
+          '2',
+          2.0,
+          null,
+        ], 3),
+        equals(<int>[1, 3]),
+      );
+      for (final raw in <Object?>[null, 'page 2', 2, <String, Object?>{}]) {
+        expect(BackendScannedMenuClassifier.scanPagesFrom(raw, 3), isEmpty);
+      }
     });
 
     // D33 (#506, #507): the server reads the pages itself and classifies
@@ -584,6 +673,71 @@ void main() {
       // Assert
       expect(classifier.timeout, equals(analysisRequestTimeout));
       expect(classifier.baseUrl, equals(_base));
+    });
+  });
+  group('BackendScannedMenuClassifier improvement (issue #568)', () {
+    /// A success body for a one-page read, with [improvement] beside it
+    /// when given.
+    String bodyWith(Object? improvement) {
+      final menu = _menuOf(1);
+      return jsonEncode(<String, Object?>{
+        'menu': menu.toJson(),
+        'analysis': _analysisOf(menu).toJson(),
+        'improvement': ?improvement,
+      });
+    }
+
+    test('no improvement field: the read names none', () async {
+      // Act
+      final result = await _classify(_answering(bodyWith(null), 200));
+
+      // Assert
+      expect((result as ScannedMenuRead).improvement, isNull);
+    });
+
+    test('an improvement field: the read carries its id', () async {
+      // Act
+      final result = await _classify(
+        _answering(
+          bodyWith(<String, Object?>{'id': 'job-1', 'state': 'queued'}),
+          200,
+        ),
+      );
+
+      // Assert
+      expect(
+        (result as ScannedMenuRead).improvement,
+        const ScanImprovementTicket(id: 'job-1'),
+      );
+    });
+
+    test('an improvement this app cannot follow is ignored', () async {
+      for (final bad in <Object>[
+        'job-1',
+        <String, Object?>{'state': 'queued'},
+        <String, Object?>{'id': '  '},
+        <String, Object?>{'id': 7},
+      ]) {
+        // Act
+        final result = await _classify(_answering(bodyWith(bad), 200));
+
+        // Assert
+        expect(result, isA<ScannedMenuRead>(), reason: '$bad');
+        expect((result as ScannedMenuRead).improvement, isNull);
+      }
+    });
+
+    test('a ticket is equal by id and named in toString', () {
+      const ticket = ScanImprovementTicket(id: 'job-1');
+      expect(ticket, const ScanImprovementTicket(id: 'job-1'));
+      expect(ticket.hashCode, 'job-1'.hashCode);
+      expect(ticket.toString(), 'ScanImprovementTicket(job-1)');
+      final menu = _menuOf(1);
+      final analysis = _analysisOf(menu);
+      expect(
+        ScannedMenuRead(menu: menu, analysis: analysis, improvement: ticket),
+        isNot(ScannedMenuRead(menu: menu, analysis: analysis)),
+      );
     });
   });
 }

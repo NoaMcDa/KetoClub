@@ -295,8 +295,10 @@ https://huggingface.co/datalab-to/surya-ocr-2.5-gguf).
 
 **Surya's weights licence** ("AI Pubs Open RAIL-M, modified") forbids use by
 anyone whose organisation had more than $5M gross revenue in the prior year,
-or has raised more than $5M, except for personal use or research. The
-`surya-ocr` code is Apache-2.0.
+or has raised more than $5M, except for personal use or research. It also
+forbids use by anyone offering a product or service that competes with
+Datalab's. The `surya-ocr` code is Apache-2.0. The clauses are quoted in
+`docs/SURYA_LICENCE.md` (#563).
 
 **No on-device engine with documented Hebrew support was found for Android
 or iOS** other than Tesseract itself (through a third-party binding, not

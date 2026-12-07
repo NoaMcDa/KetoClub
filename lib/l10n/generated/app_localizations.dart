@@ -422,84 +422,6 @@ abstract class AppLocalizations {
   /// **'Dark'**
   String get settingsAppearanceDark;
 
-  /// No description provided for @settingsNetCarbLimit.
-  ///
-  /// In en, this message translates to:
-  /// **'Net carb limit'**
-  String get settingsNetCarbLimit;
-
-  /// No description provided for @settingsNetCarbLimitBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Dishes above this are never green. Changing it re-analyses the next menu you open.'**
-  String get settingsNetCarbLimitBody;
-
-  /// No description provided for @settingsNetCarbLimitValue.
-  ///
-  /// In en, this message translates to:
-  /// **'{grams} g'**
-  String settingsNetCarbLimitValue(int grams);
-
-  /// No description provided for @settingsNetCarbLimitDecrease.
-  ///
-  /// In en, this message translates to:
-  /// **'Lower the net carb limit'**
-  String get settingsNetCarbLimitDecrease;
-
-  /// No description provided for @settingsNetCarbLimitIncrease.
-  ///
-  /// In en, this message translates to:
-  /// **'Raise the net carb limit'**
-  String get settingsNetCarbLimitIncrease;
-
-  /// No description provided for @settingsKetoRules.
-  ///
-  /// In en, this message translates to:
-  /// **'Your keto rules'**
-  String get settingsKetoRules;
-
-  /// No description provided for @settingsKetoRulesBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Each rule you turn on applies from the next menu you open.'**
-  String get settingsKetoRulesBody;
-
-  /// No description provided for @settingsSeedOilFree.
-  ///
-  /// In en, this message translates to:
-  /// **'Strict seed-oil free'**
-  String get settingsSeedOilFree;
-
-  /// No description provided for @settingsSeedOilFreeHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Flags canola, sunflower and soybean oil in fried dishes.'**
-  String get settingsSeedOilFreeHint;
-
-  /// No description provided for @settingsDairyFree.
-  ///
-  /// In en, this message translates to:
-  /// **'Dairy-free keto'**
-  String get settingsDairyFree;
-
-  /// No description provided for @settingsDairyFreeHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Treats cream, butter and cheese as a modification.'**
-  String get settingsDairyFreeHint;
-
-  /// No description provided for @settingsCarnivoreOnly.
-  ///
-  /// In en, this message translates to:
-  /// **'Carnivore only'**
-  String get settingsCarnivoreOnly;
-
-  /// No description provided for @settingsCarnivoreOnlyHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Greens only meat, fish, eggs — vegetables become yellow.'**
-  String get settingsCarnivoreOnlyHint;
-
   /// No description provided for @settingsFilter.
   ///
   /// In en, this message translates to:
@@ -1795,6 +1717,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Read from this page'**
   String get scannedPagesReadFromPage;
+
+  /// No description provided for @scannedMenuPhotoTooSmall.
+  ///
+  /// In en, this message translates to:
+  /// **'This photo was too small to read well, so some dishes may be missing or misread. Take it again, closer to the menu.'**
+  String get scannedMenuPhotoTooSmall;
+
+  /// A scan of several pages, some read from photos too small to read well (#565). pages is their numbers, already joined.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Page {pages} was too small to read well, so some of its dishes may be missing or misread. Take it again, closer to the menu.} other{Pages {pages} were too small to read well, so some of their dishes may be missing or misread. Take them again, closer to the menu.}}'**
+  String scannedMenuPagesTooSmall(int count, String pages);
+
+  /// Some pages of a scan gave no text at all (#565).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 page could not be read, so its dishes are missing from this menu.} other{{count} pages could not be read, so their dishes are missing from this menu.}}'**
+  String scannedMenuPagesUnread(int count);
+
+  /// No description provided for @scannedMenuRetakeAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Take again'**
+  String get scannedMenuRetakeAction;
+
+  /// No description provided for @scanImprovingLine.
+  ///
+  /// In en, this message translates to:
+  /// **'KetoClub is reading your photos again, more closely…'**
+  String get scanImprovingLine;
+
+  /// No description provided for @scanImprovedNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'KetoClub read your photos again and updated the menu.'**
+  String get scanImprovedNotice;
 
   /// No description provided for @scanScreenIntro.
   ///

@@ -476,15 +476,10 @@ void main() {
       expect(controller.pages, hasLength(2));
     });
 
-    test('the options come from the settings', () async {
+    test('the options carry the stored consent and the defaults for the '
+        'rest', () async {
       // Arrange
-      await settings.write(
-        const AppSettings(
-          estimationConsentGiven: false,
-          netCarbLimitGrams: 12,
-          dairyFree: true,
-        ),
-      );
+      await settings.write(const AppSettings(estimationConsentGiven: false));
       controller.addPages(distinct(1));
 
       // Act
@@ -493,15 +488,8 @@ void main() {
       // Assert
       final options = classifier.calls.single.$2;
       expect(options.estimationConsentGiven, isFalse);
-      expect(options.netCarbLimitGrams, 12);
-      expect(
-        options.dietaryConstraints,
-        ClassificationOptions.dietaryConstraintsFor(
-          seedOilFree: false,
-          dairyFree: true,
-          carnivoreOnly: false,
-        ),
-      );
+      expect(options.netCarbLimitGrams, defaultNetCarbLimitGrams);
+      expect(options.dietaryConstraints, isEmpty);
     });
 
     test('movePage during an analysis does nothing', () async {
@@ -601,6 +589,41 @@ void main() {
         expect(registry.get(ref), classifier.calls.single.$1);
       });
 
+      test('the pages the server found too small go with the scan '
+          '(#565)', () async {
+        // Arrange
+        classifier.respondWith(
+          ScannedMenuRead(
+            menu: Menu(
+              venueRef: const VenueRef(
+                source: MenuSource.scan,
+                platformId: 'small',
+              ),
+              currency: 'ILS',
+              fetchedAt: _epoch,
+              categories: const <MenuCategory>[],
+            ),
+            analysis: MenuAnalysed(
+              dishes: const <AnalysedDish>[],
+              unclassified: const <String>[],
+              engine: const ModelEngine(model: 'keton', version: '0.4'),
+              analysedAt: _epoch,
+              options: const ClassificationOptions().snapshot,
+            ),
+            tooSmallPages: const <int>[2],
+            unreadPages: const <int>[1],
+          ),
+        );
+        registered.addPages(distinct(2));
+
+        // Act
+        final ref = await registered.analysePages();
+
+        // Assert
+        expect(registry.tooSmallPages(ref!), <int>[2]);
+        expect(registry.unreadPages(ref), <int>[1]);
+      });
+
       test('editing the pages afterwards leaves the registered scan', () async {
         // Arrange
         final scanned = distinct(2);
@@ -635,6 +658,52 @@ void main() {
           ),
           isNull,
         );
+      });
+
+      test('a read with no improvement puts none (issue #568)', () async {
+        // Arrange
+        registered.addPages(distinct(1));
+
+        // Act
+        final ref = await registered.analysePages();
+
+        // Assert
+        expect(registry.improvementFor(ref!), isNull);
+      });
+
+      test('a read naming an improvement puts it beside the pages, stamped '
+          'with the time (issue #568)', () async {
+        // Arrange
+        final menu = Menu(
+          venueRef: const VenueRef(source: MenuSource.scan, platformId: 'f1'),
+          currency: 'ILS',
+          fetchedAt: _epoch,
+          categories: const <MenuCategory>[],
+        );
+        classifier.respondWith(
+          ScannedMenuRead(
+            menu: menu,
+            analysis: MenuAnalysed(
+              dishes: const <AnalysedDish>[],
+              unclassified: const <String>[],
+              engine: const ModelEngine(model: 'keton', version: '0.4'),
+              analysedAt: _epoch,
+            ),
+            improvement: const ScanImprovementTicket(id: 'job-9'),
+          ),
+        );
+        registered.addPages(distinct(1));
+
+        // Act
+        final ref = await registered.analysePages();
+
+        // Assert
+        expect(ref, menu.venueRef);
+        expect(
+          registry.improvementFor(ref!),
+          PendingImprovement(id: 'job-9', since: _epoch),
+        );
+        expect(registry.get(ref), isNotNull);
       });
     });
 

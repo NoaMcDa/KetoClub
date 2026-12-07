@@ -18,6 +18,7 @@ import 'package:ketoclub/services/platform/menu_sharer.dart';
 import 'package:ketoclub/services/platform/screen_brightness.dart';
 import 'package:ketoclub/services/venue/venue_ref_resolver.dart';
 import 'package:ketoclub/state/menu_controller.dart';
+import 'package:ketoclub/state/scan_improvement_watcher.dart';
 import 'package:ketoclub/state/scanned_pages_registry.dart';
 import 'package:ketoclub/theme/app_typography.dart';
 import 'package:ketoclub/utils/constants.dart';
@@ -279,8 +280,19 @@ class _MenuScreenState extends State<MenuScreen> {
     // side effects.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      final controller = context.read<MenuController>();
+      final watcher = context.read<ScanImprovementWatcher?>();
       unawaited(
-        context.read<MenuController>().open(widget.ref, hint: widget.hint),
+        controller.open(widget.ref, hint: widget.hint).then((_) {
+          // Once the first reading is on screen, follow the better one the
+          // server may be making of a scan's pages (issue #568).
+          final ref = controller.ref;
+          if (!mounted || watcher == null) return;
+          if (ref == null || controller.menu == null) return;
+          unawaited(
+            watcher.watch(ref, onImproved: controller.adoptImprovedScan),
+          );
+        }),
       );
     });
   }
@@ -695,8 +707,16 @@ class _MenuScreenState extends State<MenuScreen> {
         ),
       const SizedBox(height: 4),
     ];
+    final improvement = context.watch<ScanImprovementWatcher?>();
     final notices = <Widget>[
       AnalysisProgressRow(phase: controller.phase),
+      // A better reading of the photos is being made (issue #568): one
+      // quiet line, no kitchen talk, gone when the reading arrives or not.
+      if (improvement?.improving ?? false)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: KetoLoaderStrip(status: l10n.scanImprovingLine, talk: false),
+        ),
       ...banners,
       if (controller.engine != null) ...[
         RulesReasonBanner(
@@ -806,12 +826,7 @@ class _MenuScreenState extends State<MenuScreen> {
           ),
           if (analysed) ...[
             const SizedBox(height: 4),
-            _legend(
-              context,
-              l10n,
-              controller.netCarbLimitGrams,
-              controller.engine,
-            ),
+            _legend(context, l10n, controller.engine),
           ],
         ],
       ),
@@ -869,10 +884,52 @@ class _MenuScreenState extends State<MenuScreen> {
         fallback;
   }
 
+  /// The reference this scan's notices are kept under: the controller's,
+  /// which a better reading changes (issue #568), else the route's.
+  VenueRef get _scanRef => context.read<MenuController>().ref ?? widget.ref;
+
+  /// The pages of this scan the server found too small to read well
+  /// (issue #565), while its pages are still in memory; empty otherwise.
+  List<int> get _tooSmallPages => widget.ref.source == MenuSource.scan
+      ? widget.scannedPages?.tooSmallPages(_scanRef) ?? const <int>[]
+      : const <int>[];
+
+  /// The pages of this scan nothing was read from (issue #565), while its
+  /// pages are still in memory; empty otherwise.
+  List<int> get _unreadPages => widget.ref.source == MenuSource.scan
+      ? widget.scannedPages?.unreadPages(_scanRef) ?? const <int>[]
+      : const <int>[];
+
+  /// [pages] as one localised list of numbers ("2, 3").
+  static String _pageList(BuildContext context, List<int> pages) {
+    final format = NumberFormat.decimalPattern(
+      Localizations.localeOf(context).toLanguageTag(),
+    );
+    return pages.map(format.format).join(', ');
+  }
+
+  /// Back to the Scan tab to photograph the pages again (issue #565): pops
+  /// to the Scan tab this menu was opened from, which still holds the
+  /// pages, or, when the menu was opened from anywhere else, opens the
+  /// Scan tab afresh.
+  void _backToScan(BuildContext context) {
+    final navigator = Navigator.of(context);
+    var found = false;
+    navigator.popUntil((route) {
+      found = found || route.settings.name == '/scan';
+      return found || route.isFirst;
+    });
+    if (!found) navigator.pushNamedAndRemoveUntil('/scan', (_) => false);
+  }
+
   /// The pages this menu was read from, when it is a scan whose pages are
   /// still held in memory (issue #89); null for every other menu.
+  // The controller's reference, not the route's: a scan's better reading
+  // has a reference of its own, and its pages move with it (issue #568).
   ScannedMenu? get _scannedPages => widget.ref.source == MenuSource.scan
-      ? widget.scannedPages?.get(widget.ref)
+      ? widget.scannedPages?.get(
+          context.read<MenuController>().ref ?? widget.ref,
+        )
       : null;
 
   /// What a [MenuSource.scan] menu is called: "Scanned menu" while its
@@ -1117,14 +1174,11 @@ class _MenuScreenState extends State<MenuScreen> {
   /// The verdict legend (issue #17): a toggle, and — once expanded — the
   /// three verdict definitions ([verdictDefinitionsFor]).
   ///
-  /// [netCarbLimitGrams] is the limit the shown analysis was made under
-  /// (issue #57), so the green definition states that figure. [engine] is
-  /// the engine of the shown analysis: a Keton result gets its own
+  /// [engine] is the engine of the shown analysis: a Keton result gets its own
   /// definitions (issue #528, [_legendBody]).
   Widget _legend(
     BuildContext context,
     AppLocalizations l10n,
-    int netCarbLimitGrams,
     AnalysisEngine? engine,
   ) {
     final theme = Theme.of(context);
@@ -1154,8 +1208,7 @@ class _MenuScreenState extends State<MenuScreen> {
             ),
           ),
         ),
-        if (_legendExpanded)
-          _legendBody(context, l10n, netCarbLimitGrams, engine),
+        if (_legendExpanded) _legendBody(context, l10n, engine),
       ],
     );
   }
@@ -1163,6 +1216,9 @@ class _MenuScreenState extends State<MenuScreen> {
   /// The expanded legend body: one line per verdict, parsed from
   /// [verdictDefinitionsFor] — never re-typed — plus `l10n.legendNote`
   /// naming that source and `l10n.legendEngines` describing the rules.
+  /// The green definition states the rules' fixed 6 g line
+  /// ([defaultNetCarbLimitGrams]); the setting that once changed it was
+  /// removed.
   /// Renders nothing if that constant is ever reshaped away from its
   /// documented one-line-per-verdict form, rather than guessing at a
   /// malformed split.
@@ -1174,7 +1230,6 @@ class _MenuScreenState extends State<MenuScreen> {
   Widget _legendBody(
     BuildContext context,
     AppLocalizations l10n,
-    int netCarbLimitGrams,
     AnalysisEngine? engine,
   ) {
     final labels = [
@@ -1192,7 +1247,7 @@ class _MenuScreenState extends State<MenuScreen> {
       ];
       engineNotes = [l10n.legendEngineModel(keton.displayName)];
     } else {
-      final lines = verdictDefinitionsFor(netCarbLimitGrams).split('\n');
+      final lines = verdictDefinitionsFor(defaultNetCarbLimitGrams).split('\n');
       if (lines.length != 3) return const SizedBox.shrink();
       definitions = [for (final line in lines) _definitionTextFrom(line)];
       engineNotes = [l10n.legendNote, l10n.legendEngines];
@@ -1260,6 +1315,15 @@ class _MenuScreenState extends State<MenuScreen> {
     MenuController controller,
   ) {
     final lines = <AppNotice>[];
+    // The better reading of the photos replaced the first one (issue #568).
+    if (context.watch<ScanImprovementWatcher?>()?.improved ?? false) {
+      lines.add(
+        AppNotice.info(
+          message: l10n.scanImprovedNotice,
+          icon: Icons.check_circle_outline,
+        ),
+      );
+    }
     final analysis = controller.analysis;
     if (analysis is MenuAnalysisFailed) {
       lines.add(
@@ -1308,6 +1372,43 @@ class _MenuScreenState extends State<MenuScreen> {
         AppNotice.info(
           message: l10n.scannedMenuPagesGone,
           icon: Icons.photo_library_outlined,
+        ),
+      );
+    }
+    // Pages the server found too small to read well (issue #565): their
+    // dishes are listed, but some may be missing or misread, so the user
+    // is asked to photograph them again, closer.
+    final tooSmall = _tooSmallPages;
+    if (tooSmall.isNotEmpty) {
+      final pageCount = _scannedPages?.pages.length ?? 0;
+      lines.add(
+        AppNotice.info(
+          key: const ValueKey<String>('scan-pages-too-small'),
+          message: pageCount < 2
+              ? l10n.scannedMenuPhotoTooSmall
+              : l10n.scannedMenuPagesTooSmall(
+                  tooSmall.length,
+                  _pageList(context, tooSmall),
+                ),
+          icon: Icons.zoom_in,
+          actions: <AppNoticeAction>[
+            AppNoticeAction(
+              label: l10n.scannedMenuRetakeAction,
+              onPressed: () => _backToScan(context),
+            ),
+          ],
+        ),
+      );
+    }
+    // Pages nothing was read from (issue #565): the menu would otherwise
+    // read as if it were the whole scan.
+    final unread = _unreadPages;
+    if (unread.isNotEmpty) {
+      lines.add(
+        AppNotice.info(
+          key: const ValueKey<String>('scan-pages-unread'),
+          message: l10n.scannedMenuPagesUnread(unread.length),
+          icon: Icons.report_gmailerrorred_outlined,
         ),
       );
     }

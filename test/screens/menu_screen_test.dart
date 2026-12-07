@@ -1591,8 +1591,8 @@ void main() {
     });
 
     testWidgets(
-      'the legend states the net-carb limit the analysis was made under '
-      '(issue #57), not a fixed 6g',
+      "the legend states the rules' fixed 6g line, even for an analysis "
+      'an older build recorded under another limit',
       (tester) async {
         // Arrange: a rules analysis recorded under a 9 g limit.
         final green = _dish('Steak', id: 'green');
@@ -1625,14 +1625,14 @@ void main() {
         // Assert
         expect(
           find.textContaining(
-            'net carbohydrates 9g or less',
+            'net carbohydrates 6g or less',
             findRichText: true,
           ),
           findsOneWidget,
         );
         expect(
           find.textContaining(
-            'net carbohydrates 6g or less',
+            'net carbohydrates 9g or less',
             findRichText: true,
           ),
           findsNothing,
@@ -2800,6 +2800,149 @@ void main() {
         expect(find.text('19a3c0ffee0'), findsNothing);
         expect(find.textContaining('₪'), findsNothing);
       });
+
+      testWidgets('pages too small to read well are named in one notice '
+          'with a retake action (#565)', (tester) async {
+        // Arrange
+        final registry = ScannedPagesRegistry()
+          ..put(_scanRef, _threePages(), tooSmallPages: const <int>[1, 3]);
+
+        // Act
+        await _pump(
+          tester,
+          _scanController(),
+          ref: _scanRef,
+          scannedPages: registry,
+        );
+        await tester.pumpAndSettle();
+
+        // Assert
+        expect(
+          find.text(_en.scannedMenuPagesTooSmall(2, '1, 3')),
+          findsOneWidget,
+        );
+        expect(find.text(_en.scannedMenuRetakeAction), findsOneWidget);
+        expect(find.text('Grilled salmon'), findsOneWidget);
+      });
+
+      testWidgets('a one-page scan too small to read well speaks of the '
+          'photo (#565)', (tester) async {
+        // Arrange
+        final registry = ScannedPagesRegistry()
+          ..put(
+            _scanRef,
+            ScannedMenu(pages: _threePages().pages.sublist(0, 1)),
+            tooSmallPages: const <int>[1],
+          );
+
+        // Act
+        await _pump(
+          tester,
+          _scanController(),
+          ref: _scanRef,
+          scannedPages: registry,
+        );
+        await tester.pumpAndSettle();
+
+        // Assert
+        expect(find.text(_en.scannedMenuPhotoTooSmall), findsOneWidget);
+      });
+
+      testWidgets('pages nothing was read from are counted in one notice '
+          '(#565)', (tester) async {
+        // Arrange
+        final registry = ScannedPagesRegistry()
+          ..put(_scanRef, _threePages(), unreadPages: const <int>[2, 3]);
+
+        // Act
+        await _pump(
+          tester,
+          _scanController(),
+          ref: _scanRef,
+          scannedPages: registry,
+        );
+        await tester.pumpAndSettle();
+
+        // Assert
+        expect(find.text(_en.scannedMenuPagesUnread(2)), findsOneWidget);
+        expect(find.text(_en.scannedMenuRetakeAction), findsNothing);
+        expect(find.text('Grilled salmon'), findsOneWidget);
+      });
+
+      testWidgets('a scan with no page too small shows no retake notice', (
+        tester,
+      ) async {
+        // Arrange
+        final registry = ScannedPagesRegistry()..put(_scanRef, _threePages());
+
+        // Act
+        await _pump(
+          tester,
+          _scanController(),
+          ref: _scanRef,
+          scannedPages: registry,
+        );
+        await tester.pumpAndSettle();
+
+        // Assert
+        expect(find.text(_en.scannedMenuRetakeAction), findsNothing);
+        expect(find.text(_en.scannedMenuPagesUnread(1)), findsNothing);
+      });
+
+      for (final fromScanTab in <bool>[true, false]) {
+        testWidgets('retake goes to the Scan tab '
+            '(${fromScanTab ? 'back to it' : 'opened afresh'}, #565)', (
+          tester,
+        ) async {
+          // Arrange: the Scan tab, or another screen, under the menu.
+          _useTallSurface(tester);
+          final registry = ScannedPagesRegistry()
+            ..put(_scanRef, _threePages(), tooSmallPages: const <int>[2]);
+          final controller = _scanController();
+          final scanBuilds = <int>[];
+          Widget menu() => ChangeNotifierProvider<MenuController>.value(
+            value: controller,
+            child: MenuScreen(
+              ref: _scanRef,
+              screenBrightness: FakeScreenBrightness(),
+              connectivity: FakeConnectivity(),
+              externalLinkOpener: FakeExternalLinkOpener(),
+              menuSharer: FakeMenuSharer(),
+              scannedPages: registry,
+            ),
+          );
+          await tester.pumpWidget(
+            MaterialApp(
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              initialRoute: fromScanTab ? '/scan' : '/saved',
+              onGenerateRoute: (settings) {
+                if (settings.name == '/scan') scanBuilds.add(1);
+                return MaterialPageRoute<void>(
+                  settings: settings,
+                  builder: (_) => Scaffold(body: Text('tab ${settings.name}')),
+                );
+              },
+            ),
+          );
+          tester
+              .state<NavigatorState>(find.byType(Navigator))
+              .push(MaterialPageRoute<void>(builder: (_) => menu()));
+          await tester.pumpAndSettle();
+          final builtBefore = scanBuilds.length;
+
+          // Act
+          await tester.tap(find.text(_en.scannedMenuRetakeAction));
+          await tester.pumpAndSettle();
+
+          // Assert: on the Scan tab, the menu and any other screen gone.
+          expect(find.text('tab /scan'), findsOneWidget);
+          expect(find.byType(MenuScreen), findsNothing);
+          expect(find.text('tab /saved'), findsNothing);
+          // Back to it keeps the tab (and its pages); afresh opens one.
+          expect(scanBuilds.length > builtBefore, !fromScanTab);
+        });
+      }
 
       testWidgets('View pages opens a dismissible sheet with a thumbnail '
           'per page and a PDF tile', (tester) async {

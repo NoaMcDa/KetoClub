@@ -2228,6 +2228,56 @@ Map<String, Map<String, Object?>> woltVenueSyntheticPayloads() =>
           },
         ],
       },
+      // Live Wolt sends `city` as an empty string (issue #549): the city
+      // is the trimmed last comma-separated part of `address`, unless
+      // that part is empty or has an ASCII digit in it.
+      'synthetic_city_from_address': <String, Object?>{
+        'sections': <Object?>[
+          <String, Object?>{
+            'items': <Object?>[
+              woltVenueItem('city-from-address', <String, Object?>{
+                'city': '',
+                'address': 'הסדנאות 10, הרצליה',
+              }),
+              woltVenueItem('city-missing', <String, Object?>{
+                'address': 'Allenby 1, Tel Aviv,  Tel Aviv-Jaffa ',
+              }),
+              woltVenueItem('city-not-a-string', <String, Object?>{
+                'city': 7,
+                'address': 'Herzl 5,\u00a0חיפה\u3000',
+              }),
+              woltVenueItem('city-wins', <String, Object?>{
+                'city': 'Tel Aviv',
+                'address': 'הסדנאות 10, הרצליה',
+              }),
+              woltVenueItem('no-comma', <String, Object?>{
+                'city': '',
+                'address': 'סוקולוב 81 רמת השרון',
+              }),
+              woltVenueItem('empty-last-part', <String, Object?>{
+                'city': '',
+                'address': 'Herzl 5,   ',
+              }),
+              woltVenueItem('digit-in-last-part', <String, Object?>{
+                'city': '',
+                'address': 'הרצליה, הסדנאות 10',
+              }),
+              woltVenueItem('arabic-indic-digit', <String, Object?>{
+                'city': '',
+                'address': 'Herzl 5, \u0663',
+              }),
+              woltVenueItem('information-separator', <String, Object?>{
+                'city': '',
+                'address': 'Herzl 5, Haifa\u001c',
+              }),
+              woltVenueItem('blank-address', <String, Object?>{
+                'city': '',
+                'address': ' , ',
+              }),
+            ],
+          },
+        ],
+      },
       'synthetic_no_sections': <String, Object?>{'sections': 'none'},
       'synthetic_empty_sections': <String, Object?>{'sections': <Object?>[]},
     };

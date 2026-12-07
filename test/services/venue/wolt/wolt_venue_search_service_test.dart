@@ -321,6 +321,8 @@ void main() {
           'mashya',
           'port-said',
           'vitrina-lilinblum',
+          'sokolov-salads',
+          'hasadnaot-grill',
           'ghost-kitchen-tlv',
         ]),
       );

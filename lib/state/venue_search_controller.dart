@@ -828,19 +828,11 @@ final class VenueSearchController extends ChangeNotifier {
     _estimateDone = 0;
     _notify();
 
-    final settings = await _settings.read();
-    if (_isEstimateStale(run)) return;
-    // What shapes a verdict (issues #56, #57), as `MenuController` passes
-    // it; consent stays at its default, since the rule engine never sends
-    // anything anywhere.
-    final options = ClassificationOptions(
-      netCarbLimitGrams: settings.netCarbLimitGrams,
-      dietaryConstraints: ClassificationOptions.dietaryConstraintsFor(
-        seedOilFree: settings.seedOilFree,
-        dairyFree: settings.dairyFree,
-        carnivoreOnly: settings.carnivoreOnly,
-      ),
-    );
+    // The default options: the net-carb limit and dietary toggles that
+    // once shaped a verdict here (issues #56, #57) were removed from
+    // Settings, and consent stays at its default, since the rule engine
+    // never sends anything anywhere.
+    const options = ClassificationOptions();
 
     // A small worker pool: each worker takes the next venue only once its
     // previous one is done, so no more than the bound are ever in flight,

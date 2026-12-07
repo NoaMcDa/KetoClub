@@ -116,12 +116,13 @@ const int maxModificationLength = 300;
 /// README.md lines 64-69's traffic-light table sets it at 6 g.
 const int defaultNetCarbLimitGrams = 6;
 
-/// The lowest net-carb limit the Settings stepper offers (issue #57). A
-/// stored value below it is clamped up to it on decode.
+/// The lowest net-carb limit the Settings stepper offered (issue #57),
+/// removed with that stepper; kept because the golden vocabulary (D25)
+/// exports it.
 const int minNetCarbLimitGrams = 2;
 
-/// The highest net-carb limit the Settings stepper offers (issue #57). A
-/// stored value above it is clamped down to it on decode.
+/// The highest net-carb limit the Settings stepper offered (issue #57);
+/// see [minNetCarbLimitGrams].
 const int maxNetCarbLimitGrams = 25;
 
 /// The placeholder [verdictDefinitionsTemplate] carries where the
@@ -149,11 +150,6 @@ String verdictDefinitionsFor(int netCarbLimitGrams) =>
       netCarbLimitPlaceholder,
       '$netCarbLimitGrams',
     );
-
-/// [grams] clamped to [minNetCarbLimitGrams]..[maxNetCarbLimitGrams], the
-/// range the Settings stepper offers (issue #57).
-int clampNetCarbLimitGrams(int grams) =>
-    grams.clamp(minNetCarbLimitGrams, maxNetCarbLimitGrams);
 
 // ---------------------------------------------------------------------------
 // Dietary rule toggles (issue #56)
@@ -3261,8 +3257,10 @@ const Map<String, List<String>> triggerSuppresses = <String, List<String>>{
 // Dietary rule toggles — rules-engine vocabulary (issue #56)
 // ---------------------------------------------------------------------------
 //
-// Each toggle in Settings ("Your keto rules") adds one rule to the
-// heuristic engine, active only while that toggle is on. A rule never
+// Each toggle that Settings ("Your keto rules") offered until 2026-12-07
+// adds one rule to the heuristic engine, active only while that toggle is
+// on. The app no longer turns any on; the rules stay for the golden
+// corpus (D25). A rule never
 // turns a red dish into anything else; it turns a green dish yellow, and
 // adds its sentence to a yellow one's script, whenever one of its
 // triggers survives its guards. The triggers compile exactly like the

@@ -118,6 +118,64 @@ without the route answers 404, and the app then asks Photon directly, so
 an older backend or one with the route switched off still gets street
 search.
 
+### Run the backend with Keton
+
+Keton is the backend's own dish classifier. It is **optional and off by
+default**; without it the backend answers text menus with the rule engine.
+Nothing here has been run against a hosted backend, and **the bundle has not
+been uploaded yet** (the owner chose a private Hugging Face repository named
+`keton`, one tag per version; `backend/README.md`, "Publishing a bundle"). So
+today you need a bundle folder you already have. There is no Gemini key to set
+or to leave empty: since D32 no code reads one.
+
+1. **Get the bundle.** Either use a folder that already holds `model.onnx`,
+   `tokenizer.json` and `model_card.json`, or, once one is published, fetch
+   it with a Hugging Face read token (the commands and the exit statuses are
+   in `backend/README.md`, "Pinning and fetching the bundle"):
+
+   ```bash
+   cd backend
+   # in .env: MODEL_BUNDLE_URL, MODEL_BUNDLE_TOKEN and the pin below
+   uv run python tools/fetch_model_bundle.py    # prints one line, exit 0 = ready
+   ```
+
+2. **Set the pin and switch it on**, in `backend/.env`:
+
+   ```bash
+   MODEL_BUNDLE_PATH=bundle/keton-0.4          # the folder from step 1
+   MODEL_BUNDLE_VERSION=0.4                    # the card's version
+   MODEL_BUNDLE_SHA256=<sha256 of model_card.json>
+   CLASSIFIER_ENGINE=keton
+   KETON_SOURCES=wolt,tenbis,scan,website      # the default; list fewer to narrow it
+   ```
+
+   `sha256sum model_card.json` gives the digest. A bundle that does not match
+   the pin is not loaded: the server still starts and answers with the rule
+   engine. Leaving both pin settings empty loads the bundle unchecked.
+
+3. **Start it and check `/v1/health`:**
+
+   ```bash
+   uv run uvicorn app.main:app --reload --port 8000
+   curl http://localhost:8000/v1/health
+   # {"status":"ok",...,"model_configured":true,"model_version":"0.4"}
+   ```
+
+   `model_configured: false` means no bundle is loaded; the server log has one
+   `ketoclub.model` line with the reason, never a path.
+
+4. **Run the app against it**, as in section 3:
+
+   ```bash
+   flutter run -d chrome --dart-define=KETOCLUB_BACKEND_URL=http://localhost:8000
+   ```
+
+   A menu analysed by Keton shows a "Keton 0.4" chip; one answered by the
+   rules shows "rules". The defaults (one thread, one slot, 100 dishes at most
+   per menu, a 45 s deadline) were measured on one desktop
+   (`docs/KETON_BUDGET.md`); the model's release process is
+   `docs/MODEL_RELEASE.md`.
+
 ## 3. The app talking to the backend
 
 The backend URL is compiled in with a `--dart-define`; there is no in-app

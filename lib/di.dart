@@ -8,6 +8,7 @@ import 'package:ketoclub/services/classifier/backend_scanned_menu_classifier.dar
 import 'package:ketoclub/services/classifier/classifier_router.dart';
 import 'package:ketoclub/services/classifier/heuristic_menu_classifier.dart';
 import 'package:ketoclub/services/classifier/menu_classifier.dart';
+import 'package:ketoclub/services/classifier/scan_improvement_client.dart';
 import 'package:ketoclub/services/classifier/scanned_classifier_router.dart';
 import 'package:ketoclub/services/classifier/scanned_menu_classifier.dart';
 import 'package:ketoclub/services/community/menu_store_client.dart';
@@ -545,5 +546,14 @@ AppDependencies buildDependencies() {
       client: client,
       installIdStore: installIdStore,
     ),
+    // Follows a scan's better reading on the server (issue #568); the
+    // constructor reads no install id and sends nothing.
+    scanImprovementClient: backendBase == null
+        ? const NoScanImprovementClient()
+        : BackendScanImprovementClient(
+            client: client,
+            baseUrl: backendBase,
+            installIdStore: installIdStore,
+          ),
   );
 }

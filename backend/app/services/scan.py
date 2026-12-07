@@ -23,6 +23,14 @@ configured, and nothing else read, are 503 ``notConfigured`` (the app says
 reading photographs is not available yet, #557); pages read with no dish in
 them are 422 ``noDishesFound``.
 
+The answer also names the pages whose photograph was too small to read
+well (:func:`app.reading.readable.too_small_pages`, #565): their fast
+reading stands, and the app asks for them to be taken again. It names too
+the pages nothing was read from (:func:`unread_pages`): Tesseract failed,
+timed out or found no word, the picture could not be decoded, none is
+configured, or the page was past the OCR cap. A page in ``unread_pages`` is
+never also in ``too_small_pages``.
+
 Pages are dropped: nothing here stores or logs them, nor any word read from
 them; the read is logged as counts only.
 """
@@ -38,8 +46,10 @@ from fastapi import Request
 
 from app.errors import BackendError
 from app.keto.models import AnalysisOptionsSnapshot, Menu, MenuAnalysed
+from app.reading.readable import too_small_pages
 from app.reading.reader import PageReader, Reading
 from app.reading.structure import structure
+from app.reading.words import PageWords
 from app.schemas import ScanPage
 from app.services.classify import ClassifyContext, classify, dart_now
 
@@ -48,12 +58,17 @@ logger = logging.getLogger("ketoclub.scan")
 
 @dataclass(frozen=True, slots=True)
 class Scanned:
-    """The menu read from the pages, its analysis, and where the analysis
-    came from (the route's ``X-KetoClub-Cache``)."""
+    """The menu read from the pages, its analysis, where the analysis came
+    from (the route's ``X-KetoClub-Cache``), and the scan pages (1-based)
+    Tesseract read words from: the pages a background job may read again
+    (#567)."""
 
     menu: Menu
     analysis: MenuAnalysed
     cache: Literal["hit", "miss", "bypass"]
+    too_small_pages: tuple[int, ...] = ()
+    unread_pages: tuple[int, ...] = ()
+    ocr_pages: frozenset[int] = frozenset()
 
 
 @dataclass(frozen=True, slots=True)
@@ -78,6 +93,15 @@ async def read_menu(
     bytes, in order), stamped ``now``. Raises 503 ``notConfigured`` when
     nothing was read because no Tesseract is configured, and 422
     ``noDishesFound`` when no dish was read."""
+    menu, _ = await _read_menu(pages, scan_reader, now=now)
+    return menu
+
+
+async def _read_menu(
+    pages: Sequence[bytes], scan_reader: ScanReader, *, now: datetime
+) -> tuple[Menu, Reading]:
+    """:func:`read_menu`, and the :class:`Reading` the menu was made from
+    (the pages Tesseract read, #567; their readability, #565)."""
     if not pages:
         raise BackendError(422, "noDishesFound")
     fetched_at = dart_now(now)
@@ -110,7 +134,7 @@ async def read_menu(
         if reading.needs_ocr:
             raise BackendError(503, "notConfigured")
         raise BackendError(422, "noDishesFound")
-    return menu
+    return menu, reading
 
 
 async def scan(
@@ -125,8 +149,28 @@ async def scan(
     (see the module docstring). The caller bounds the pages
     (``SCAN_MAX_PAGES``, ``SCAN_MAX_PAGE_BYTES``)."""
     moment = now or datetime.now(UTC)
-    menu = await read_menu([page.content() for page in pages], scan_reader, now=moment)
+    menu, reading = await _read_menu(
+        [page.content() for page in pages], scan_reader, now=moment
+    )
     result = await classify(menu, options, context, now=moment)
     if result is None:  # pragma: no cover - a read menu always has a dish
         raise BackendError(422, "noDishesFound")
-    return Scanned(menu=menu, analysis=result.analysis, cache=result.cache)
+    unread = unread_pages(reading.pages, len(pages))
+    return Scanned(
+        menu=menu,
+        analysis=result.analysis,
+        cache=result.cache,
+        ocr_pages=frozenset(page.page for page in reading.pages if not page.styled),
+        too_small_pages=tuple(
+            page for page in too_small_pages(reading.pages) if page not in unread
+        ),
+        unread_pages=unread,
+    )
+
+
+def unread_pages(read: Sequence[PageWords], count: int) -> tuple[int, ...]:
+    """The scan pages, from 1 to ``count``, that no word was read from:
+    none of ``read`` is numbered with them, or every one that is holds no
+    word. A PDF counts as read when any of its pages gave a word."""
+    with_words = {page.page for page in read if page.words}
+    return tuple(number for number in range(1, count + 1) if number not in with_words)

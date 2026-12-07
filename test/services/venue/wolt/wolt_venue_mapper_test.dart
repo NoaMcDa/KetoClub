@@ -101,6 +101,8 @@ void main() {
           'mashya',
           'ghost-kitchen-tlv',
           'port-said',
+          'hasadnaot-grill',
+          'sokolov-salads',
         ]),
       );
     });
@@ -176,9 +178,22 @@ void main() {
       // Act
       final venues = WoltVenueMapper.map(_restaurants())!;
 
-      // Assert
-      expect(venues, isNotEmpty);
-      expect(venues.map((v) => v.city), everyElement(equals('Tel Aviv')));
+      // Assert: Wolt's own city wins where it is given; the two venues
+      // shaped as live Wolt sends them (an empty city, issue #549) take
+      // it from the address, or have none when the address has no comma.
+      expect(
+        venues.map((v) => v.city),
+        orderedEquals(<String?>[
+          'Tel Aviv',
+          'Tel Aviv',
+          'Tel Aviv',
+          'Tel Aviv',
+          'Tel Aviv',
+          'Tel Aviv',
+          'הרצליה',
+          null,
+        ]),
+      );
     });
 
     test('reads an integer rating score as a double', () {
@@ -329,6 +344,35 @@ void main() {
       }
     });
 
+    test('a non-empty city from Wolt wins over the address', () {
+      // Act
+      final venue = _single(<String, Object?>{
+        'slug': 's',
+        'name': 'N',
+        'city': 'Tel Aviv',
+        'address': 'הסדנאות 10, הרצליה',
+      });
+
+      // Assert
+      expect(venue.city, equals('Tel Aviv'));
+    });
+
+    test('an empty, blank, missing or non-string city is read from the '
+        'address (issue #549)', () {
+      for (final city in <Object?>[null, '', '   ', 7]) {
+        // Act
+        final venue = _single(<String, Object?>{
+          'slug': 's',
+          'name': 'N',
+          'city': ?city,
+          'address': 'הסדנאות 10, הרצליה',
+        });
+
+        // Assert
+        expect(venue.city, equals('הרצליה'), reason: 'city: $city');
+      }
+    });
+
     test('does not read the country as a city', () {
       // Act
       final venue = _single(<String, Object?>{
@@ -434,6 +478,58 @@ void main() {
       expect(rounded.estimateMinutes, equals(25));
       expect(infinite.estimateMinutes, isNull);
       expect(infinite.platformRating, isNull);
+    });
+  });
+
+  group('WoltVenueMapper.cityFromAddress (issue #549)', () {
+    test('is the trimmed text after the last comma', () {
+      // Act & Assert
+      expect(
+        WoltVenueMapper.cityFromAddress('הסדנאות 10, הרצליה'),
+        equals('הרצליה'),
+      );
+      expect(
+        WoltVenueMapper.cityFromAddress(
+          'Allenby 1, Tel Aviv,  Tel Aviv-Jaffa ',
+        ),
+        equals('Tel Aviv-Jaffa'),
+      );
+      // A no-break space and an ideographic space trim as Dart trims.
+      expect(
+        WoltVenueMapper.cityFromAddress('דרך השלום 3,\u00a0תל אביב\u3000'),
+        equals('תל אביב'),
+      );
+    });
+
+    test('is null with no address or no comma', () {
+      // Act & Assert
+      expect(WoltVenueMapper.cityFromAddress(null), isNull);
+      expect(WoltVenueMapper.cityFromAddress('סוקולוב 81 רמת השרון'), isNull);
+    });
+
+    test('is null when the last part is empty', () {
+      // Act & Assert
+      for (final address in <String>['Herzl 5,', 'Herzl 5,   ', ',']) {
+        expect(
+          WoltVenueMapper.cityFromAddress(address),
+          isNull,
+          reason: address,
+        );
+      }
+    });
+
+    test('is null when the last part has an ASCII digit in it', () {
+      // Act & Assert
+      expect(WoltVenueMapper.cityFromAddress('הרצליה, הסדנאות 10'), isNull);
+      expect(WoltVenueMapper.cityFromAddress('Herzl, 4610001'), isNull);
+    });
+
+    test('keeps a last part whose only digits are not ASCII', () {
+      // Act & Assert: Dart's `\d` is ASCII only, and so is the rule.
+      expect(
+        WoltVenueMapper.cityFromAddress('Herzl 5, \u0663'),
+        equals('\u0663'),
+      );
     });
   });
 }

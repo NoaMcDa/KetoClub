@@ -37,6 +37,12 @@ class HealthResponse(BaseModel):
     model_version: str | None
     """The loaded Keton bundle's card version when ``model_configured``,
     else ``None``. Never a path."""
+    photo_reader: Literal["tesseract", "surya"] = "tesseract"
+    """``SCAN_PHOTO_READER`` (#564). Sent only when it is ``surya``: a body
+    without it means Tesseract, as every body before #564 did."""
+    surya_server_answers: bool | None = None
+    """Whether the Surya server answered its health check just now; sent
+    only with ``photo_reader: "surya"``. Never its URL."""
 
 
 class ErrorResponse(BaseModel):
@@ -354,13 +360,63 @@ class ScanRequest(WireModel):
         return None
 
 
+def _is_none(value: object) -> bool:
+    """Whether an optional field is unset, so it is left out of the JSON."""
+    return value is None
+
+
 class ScannedMenuResponse(WireModel):
     """A successful ``POST /v1/scan`` or ``POST /v1/text-menu``: the menu
     read from the user's pages or text (``venueRef.source`` is ``scan``) and
-    its analysis, which is never null on these routes."""
+    its analysis, which is never null on these routes.
+
+    The fields after ``analysis`` are optional and additive: each is
+    written only when set, so an older app reads the same body it always
+    did. ``tooSmallPages`` (#565) names the scan pages, from 1, whose
+    photograph was too small to read well (:mod:`app.reading.readable`);
+    ``unreadPages`` the pages nothing was read from (a failed or timed-out
+    reading, an undecodable picture, no Tesseract, past the OCR cap).
+    """
 
     menu: Menu
     analysis: MenuAnalysed
+    too_small_pages: list[int] | None = Field(default=None, exclude_if=_is_none)
+    unread_pages: list[int] | None = Field(default=None, exclude_if=_is_none)
+
+
+class ScanImprovementTicket(WireModel):
+    """``improvement`` on a ``POST /v1/scan`` answer (#567): the id of the
+    background job reading the same pages again, to poll at
+    ``GET /v1/scan/improvements/{id}``."""
+
+    id: str
+    state: Literal["queued"] = "queued"
+
+
+class ScanResponse(ScannedMenuResponse):
+    """A successful ``POST /v1/scan``: :class:`ScannedMenuResponse`, and
+    ``improvement`` when a background job was queued (#567). The key is
+    left out, not null, when there is none, so an older app sees the answer
+    it always did."""
+
+    improvement: ScanImprovementTicket | None = Field(default=None, exclude_if=_is_none)
+
+
+ImprovementState = Literal["queued", "running", "done", "failed"]
+"""Where a scan improvement job is (#567)."""
+
+
+class ScanImprovementStatus(WireModel):
+    """``GET /v1/scan/improvements/{id}`` (#567): ``{state, pagesDone,
+    pagesTotal}``; when ``state`` is ``done`` also ``keptFirst``, and when
+    that is false ``result``, the menu and analysis in ``POST /v1/scan``'s
+    shape. A key that does not apply is left out, not null."""
+
+    state: ImprovementState
+    pages_done: int
+    pages_total: int
+    kept_first: bool | None = Field(default=None, exclude_if=_is_none)
+    result: ScannedMenuResponse | None = Field(default=None, exclude_if=_is_none)
 
 
 class TextMenuRequest(WireModel):

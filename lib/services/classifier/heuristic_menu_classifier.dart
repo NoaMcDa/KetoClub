@@ -29,7 +29,12 @@ import 'package:ketoclub/utils/text_normaliser.dart';
 /// [ClassificationOptions.netCarbLimitGrams] (issue #57): the vocabulary is
 /// keyword-based and never estimates grams, so there is no numeric green
 /// threshold here for the limit to move. The options are still recorded in
-/// [MenuAnalysed.options], as the interface requires. Never throws, places
+/// [MenuAnalysed.options], as the interface requires.
+///
+/// The app no longer switches any dietary rule on: the Settings toggles
+/// were removed (owner's decision of 2026-12-07), so every caller passes
+/// no constraint. The rules stay, unchanged, because the golden corpus
+/// pins them to the backend's Python port (D25). Never throws, places
 /// every dish it is given, and so never reports
 /// [MenuAnalysed.unclassified].
 ///

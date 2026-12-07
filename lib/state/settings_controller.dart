@@ -3,7 +3,6 @@ import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/services/menu/menu_repository.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
 import 'package:ketoclub/services/storage/visit_history_store.dart';
-import 'package:ketoclub/utils/constants.dart';
 
 /// Screen state for the Settings screen (architecture.md §6.6).
 ///
@@ -59,18 +58,6 @@ final class SettingsController extends ChangeNotifier {
 
   /// The appearance choice: system, light, or dark (issue #58).
   AppThemeMode get themeMode => _appSettings.themeMode;
-
-  /// The net-carb limit in grams above which no dish is green (issue #57).
-  int get netCarbLimitGrams => _appSettings.netCarbLimitGrams;
-
-  /// Whether the "Strict seed-oil free" rule is on (issue #56).
-  bool get seedOilFree => _appSettings.seedOilFree;
-
-  /// Whether the "Dairy-free keto" rule is on (issue #56).
-  bool get dairyFree => _appSettings.dairyFree;
-
-  /// Whether the "Carnivore only" rule is on (issue #56).
-  bool get carnivoreOnly => _appSettings.carnivoreOnly;
 
   /// Whether the first-launch AI-disclosure banner has already been
   /// shown on this install (D16, issue #167). Persisted on
@@ -152,45 +139,6 @@ final class SettingsController extends ChangeNotifier {
     _isBusy = false;
     notifyListeners();
   }
-
-  /// Sets the net-carb limit to [grams], clamped to
-  /// [minNetCarbLimitGrams]..[maxNetCarbLimitGrams] (issue #57).
-  ///
-  /// Clamped here as well as on decode, so no caller — the Settings
-  /// stepper or anything after it — can persist a limit the stepper could
-  /// not show. The next menu opened is re-analysed under the new limit;
-  /// see `MenuController.open`.
-  Future<void> setNetCarbLimit(int grams) async {
-    _isBusy = true;
-    notifyListeners();
-
-    await _change(
-      (latest) =>
-          latest.copyWith(netCarbLimitGrams: clampNetCarbLimitGrams(grams)),
-    );
-
-    _isBusy = false;
-    notifyListeners();
-  }
-
-  /// Turns the "Strict seed-oil free" rule on or off (issue #56).
-  ///
-  /// Like every dietary toggle, it changes the options the next menu is
-  /// analysed under, so that open re-analyses rather than reusing a
-  /// cached result; see `MenuController.open`. Named rather than
-  /// positional for the reason [setConsent] gives.
-  Future<void> setSeedOilFree({required bool enabled}) =>
-      _update((latest) => latest.copyWith(seedOilFree: enabled));
-
-  /// Turns the "Dairy-free keto" rule on or off (issue #56). See
-  /// [setSeedOilFree].
-  Future<void> setDairyFree({required bool enabled}) =>
-      _update((latest) => latest.copyWith(dairyFree: enabled));
-
-  /// Turns the "Carnivore only" rule on or off (issue #56). See
-  /// [setSeedOilFree].
-  Future<void> setCarnivoreOnly({required bool enabled}) =>
-      _update((latest) => latest.copyWith(carnivoreOnly: enabled));
 
   /// Records that the first-launch AI-disclosure banner has been
   /// dismissed with "OK" (D16, issue #167). Leaves

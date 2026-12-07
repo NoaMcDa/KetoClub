@@ -253,8 +253,14 @@ const _boundaries = <_Boundary>[
   _Boundary('/v1/classify', {
     'services/classifier/backend_menu_classifier.dart',
   }),
+  // `/v1/scan` is also the prefix of the better reading's status route
+  // (issue #568), so the one client of that route names it too.
   _Boundary('/v1/scan', {
     'services/classifier/backend_scanned_menu_classifier.dart',
+    'services/classifier/scan_improvement_client.dart',
+  }),
+  _Boundary('/v1/scan/improvements', {
+    'services/classifier/scan_improvement_client.dart',
   }),
   _Boundary('/v1/venues/nearby', {
     'services/venue/backend_venue_search_service.dart',

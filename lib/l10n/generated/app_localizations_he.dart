@@ -188,52 +188,6 @@ class AppLocalizationsHe extends AppLocalizations {
   String get settingsAppearanceDark => 'כהה';
 
   @override
-  String get settingsNetCarbLimit => 'מגבלת פחמימות נטו';
-
-  @override
-  String get settingsNetCarbLimitBody =>
-      'מנות מעל המגבלה לעולם לא יסומנו בירוק. שינוי שלה ינתח מחדש את התפריט הבא שתפתחו.';
-
-  @override
-  String settingsNetCarbLimitValue(int grams) {
-    return '$grams גרם';
-  }
-
-  @override
-  String get settingsNetCarbLimitDecrease => 'הורדת מגבלת הפחמימות נטו';
-
-  @override
-  String get settingsNetCarbLimitIncrease => 'העלאת מגבלת הפחמימות נטו';
-
-  @override
-  String get settingsKetoRules => 'כללי הקטו שלכם';
-
-  @override
-  String get settingsKetoRulesBody =>
-      'כל כלל שתפעילו יחול החל מהתפריט הבא שתפתחו.';
-
-  @override
-  String get settingsSeedOilFree => 'ללא שמני זרעים, בהקפדה';
-
-  @override
-  String get settingsSeedOilFreeHint =>
-      'מסמן שמן קנולה, חמניות וסויה במנות מטוגנות.';
-
-  @override
-  String get settingsDairyFree => 'קטו ללא מוצרי חלב';
-
-  @override
-  String get settingsDairyFreeHint =>
-      'שמנת, חמאה וגבינה יסומנו כמנה שדורשת שינוי.';
-
-  @override
-  String get settingsCarnivoreOnly => 'קרניבור בלבד';
-
-  @override
-  String get settingsCarnivoreOnlyHint =>
-      'רק בשר, דגים וביצים בירוק — ירקות הופכים לצהוב.';
-
-  @override
   String get settingsFilter => 'סינון ברירת מחדל';
 
   @override
@@ -1133,6 +1087,45 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get scannedPagesReadFromPage => 'נקרא מהעמוד הזה';
+
+  @override
+  String get scannedMenuPhotoTooSmall =>
+      'התמונה קטנה מכדי לקרוא אותה היטב, ולכן ייתכן שחסרות מנות או שחלקן נקראו לא נכון. צלמו אותה שוב, קרוב יותר לתפריט.';
+
+  @override
+  String scannedMenuPagesTooSmall(int count, String pages) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'עמודים $pages קטנים מכדי לקרוא אותם היטב, ולכן ייתכן שחסרות בהם מנות או שחלקן נקראו לא נכון. צלמו אותם שוב, קרוב יותר לתפריט.',
+      one:
+          'עמוד $pages קטן מכדי לקרוא אותו היטב, ולכן ייתכן שחסרות בו מנות או שחלקן נקראו לא נכון. צלמו אותו שוב, קרוב יותר לתפריט.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String scannedMenuPagesUnread(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'לא ניתן היה לקרוא $count עמודים, ולכן המנות שבהם חסרות בתפריט הזה.',
+      one: 'לא ניתן היה לקרוא עמוד אחד, ולכן המנות שבו חסרות בתפריט הזה.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get scannedMenuRetakeAction => 'צילום מחדש';
+
+  @override
+  String get scanImprovingLine => 'קטוקלאב קורא שוב את התמונות, בעיון רב יותר…';
+
+  @override
+  String get scanImprovedNotice =>
+      'קטוקלאב קרא שוב את התמונות ועדכן את התפריט.';
 
   @override
   String get scanScreenIntro =>

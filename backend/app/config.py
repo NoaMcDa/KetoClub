@@ -298,6 +298,58 @@ class Settings(BaseSettings):
     # pages are read one after another, so a second scan waits its turn
     # rather than competing for the same core.
     SCAN_MAX_CONCURRENT_READS: Annotated[int, Field(ge=1)] = 1
+    # The second reader for photographed pages (#561, #564): ``tesseract``
+    # (the default) runs no Surya code at all; ``surya`` builds a Surya
+    # reader (app.reading.surya) for the background job (#567) to call. Off
+    # by default because Surya takes minutes a page on a CPU (#562) and
+    # carries Datalab's licence (#563). POST /v1/scan never waits for it.
+    SCAN_PHOTO_READER: Literal["tesseract", "surya"] = "tesseract"
+    # Where a running llama-server serving Surya 2.5 answers, e.g.
+    # http://127.0.0.1:8094 (its root; a trailing /v1 is accepted). The
+    # backend never starts that server: it only sends it HTTP. Required when
+    # SCAN_PHOTO_READER is surya, ignored otherwise.
+    SURYA_SERVER_URL: str = ""
+    # How long Surya may take over one page, both attempts together, in
+    # seconds. #505 measured 200-490 s a page on eight desktop cores; a page
+    # past it is read by Tesseract instead and marked partly read.
+    SURYA_PAGE_TIMEOUT_SECONDS: Annotated[float, Field(gt=0)] = 600
+
+    # --- Scan improvement jobs (#567) ------------------------------------------
+    # Read only when SCAN_PHOTO_READER is surya. The jobs live in this
+    # process's memory: a restart loses queued and finished ones, whose ids
+    # then answer 404, and the app keeps the first reading.
+    # How many jobs run at once. 1: Surya keeps every core of the host busy
+    # for minutes a page (#561), so a second job would only slow the first.
+    SCAN_IMPROVE_WORKERS: Annotated[int, Field(ge=1)] = 1
+    # The most jobs waiting for a worker. A scan past it gets no improvement
+    # field (never an error) and keeps its first reading. 5: a six-page job
+    # takes up to about 50 minutes on 8 cores (490 s a page), so a fifth job
+    # waits hours already, and each waiting job holds its pages (at most
+    # SCAN_MAX_PAGES x SCAN_MAX_PAGE_BYTES, 18 MiB) in memory.
+    SCAN_IMPROVE_MAX_QUEUE: Annotated[int, Field(ge=0)] = 5
+    # The longest one job may run, in seconds; past it the job is failed and
+    # the reader is asked to stop at its next page. 3600: six pages at the
+    # slowest measured 490 s, with room to spare.
+    SCAN_IMPROVE_JOB_TIMEOUT_SECONDS: Annotated[float, Field(gt=0)] = 3600
+    # How long a finished (done or failed) job's answer is kept, in seconds;
+    # after it the id answers 404. 24 hours: a user who closed the app gets
+    # the better reading when they reopen the menu the same day.
+    SCAN_IMPROVE_RESULT_TTL_SECONDS: Annotated[int, Field(ge=1)] = 86400
+    # Per-install, minute-window-only limit on GET
+    # /v1/scan/improvements/{id}. The app polls once every 20 s (3 a minute);
+    # 30 leaves room for several scans polled at once, so a poll is never
+    # refused.
+    SCAN_IMPROVE_STATUS_RATE_LIMIT_PER_MINUTE: Annotated[int, Field(ge=1)] = 30
+
+    # Fix misread Hebrew words in what Tesseract reads (#570): a word the
+    # food lexicon (app/reading/word_fix_lexicon.json) does not know is
+    # replaced by the nearest food word when they differ only by letters
+    # that look alike. Numbers, prices, Latin words and a PDF's text layer
+    # are never touched. Off by default: the research of 4 December 2026
+    # measured 1 to 2 points of Keton agreement on photographs and a few
+    # words damaged for every hundred fixed; see docs/OCR_RESEARCH.md for
+    # the served reader's own numbers before turning it on.
+    SCAN_WORD_FIX: bool = False
 
     # --- Proxy ----------------------------------------------------------------
     # Wolt host of the by-name venue search POST (#123). The menu proxy
@@ -461,11 +513,41 @@ class Settings(BaseSettings):
         when a bundle is loaded as well (``app.state.keton``)."""
         return self.CLASSIFIER_ENGINE == "keton"
 
+    @model_validator(mode="after")
+    def _surya_needs_a_server(self) -> "Settings":
+        """Refuses ``SCAN_PHOTO_READER=surya`` with no http(s)
+        ``SURYA_SERVER_URL`` at startup (#564): the reader would have
+        nothing to talk to."""
+        if (
+            self.SCAN_PHOTO_READER == "surya"
+            and not self.SURYA_SERVER_URL.strip()
+            .lower()
+            .startswith(("http://", "https://"))
+        ):
+            raise ValueError(
+                "SCAN_PHOTO_READER=surya needs SURYA_SERVER_URL (http:// or https://)"
+            )
+        return self
+
+    @property
+    def surya_selected(self) -> bool:
+        """True when ``SCAN_PHOTO_READER`` is ``surya`` (#564)."""
+        return self.SCAN_PHOTO_READER == "surya"
+
     @field_validator("KETON_SOURCES")
     @classmethod
     def _known_sources(cls, value: str) -> str:
         """Refuses an unknown source name at startup (#536)."""
         parse_sources(value)
+        return value
+
+    @field_validator("SCAN_PHOTO_READER")
+    @classmethod
+    def _known_photo_reader(cls, value: str) -> str:
+        """Refuses a photo reader other than ``tesseract`` or ``surya`` at
+        startup (#561)."""
+        if value not in ("tesseract", "surya"):
+            raise ValueError("SCAN_PHOTO_READER must be tesseract or surya")
         return value
 
     @property

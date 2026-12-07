@@ -148,6 +148,7 @@ def parse_tsv(tsv: str) -> list[Word]:
                 size=float(height),
                 bold=None,
                 line=lines.setdefault(tuple(cells[1:5]), len(lines)),
+                confidence=confidence,
             )
         )
     return words
