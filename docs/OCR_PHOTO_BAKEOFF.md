@@ -247,8 +247,11 @@ until it reports, Surya is off.
   from them, and anyone re-running the bake-off needs their own photos
   (`backend/README.md`, "Re-running the photo bake-off").
 - **The licence.** Surya and Chandra carry Datalab's modified OpenRAIL-M
-  licence: free under $2M of revenue or funding, and no use that competes with
-  Datalab's API. Whether it is acceptable is the owner's answer (#563).
+  licence. Surya 2.5's weights are free under $5M of gross revenue and $5M
+  raised in total, and Chandra's cap is $2M (the bake-off first noted $2M for
+  both; `docs/SURYA_LICENCE.md` read Surya's from the licence itself). Both
+  forbid use that competes with a Datalab product or service. Whether the
+  terms are acceptable is the owner's answer; it is not recorded.
 - **Models not run**, with the reason: PaddleOCR-VL, LightOnOCR, olmOCR,
   Nanonets-OCR, DeepSeek-OCR and MiniCPM-V (no Hebrew claim, or English-only);
   Gemma 3 (gated, superseded by Gemma 4); a 12B Gemma 4 (does not fit 8 GB);

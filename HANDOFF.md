@@ -17,7 +17,9 @@ the removal of Gemini from the app and the backend (D32, #557), for
 scans read on the server with no tokens (D33, #506, #507), and for the
 removal of what was left for a language model (D34, #557), for a PDF shrunk
 on the device (D35), and for the decision on a better photo reader (D36, #572),
-which is a plan and not code.
+whose parts are built but not joined, and for the removal of two Settings
+groups (D37). The branch `claude/keton-epic` has been pushed and a draft pull
+request, #573, opened on the owner's decision; it is not merged.
 It says what exists, what is deliberately unfinished, and which
 mistakes are already paid for so nobody pays for them twice.
 
@@ -30,8 +32,17 @@ request.
 
 ## What shipped
 
-**D36 — Photos get a background reader (#572, epic #561; decided, not
-built).** Read `architecture.md` D36 and `docs/OCR_PHOTO_BAKEOFF.md`. In short:
+**D37 — The net-carb limit and the dietary toggles leave Settings
+(2026-12-07).** Read `architecture.md` D37. Settings no longer has either
+group; `AppSettings` neither holds nor writes them, and every caller
+classifies under the default options (6 g, no constraint), so an analysis
+cached under other options is made again. `ClassificationOptions`, the rule
+engine's dietary rules, the wire and the backend's options parsing are left in
+place on purpose (removing them needs the goldens and the Python port changed
+together; the owner has not decided). Two flow tests were deleted.
+
+**D36 — Photos get a background reader (#572, epic #561; decided; the parts
+are built, off by default and not joined).** Read `architecture.md` D36 and `docs/OCR_PHOTO_BAKEOFF.md`. In short:
 
 - **The decision.** On the owner's photos the served Tesseract reader agrees
   with a hand transcription on 41% of dishes; Surya 2.5 with small images
@@ -39,15 +50,30 @@ built).** Read `architecture.md` D36 and `docs/OCR_PHOTO_BAKEOFF.md`. In short:
   reads it again in the background and replaces the reading when better, a
   PDF's text layer stays as it is, and Qwen3.5-9B (Apache-2.0) is the fallback
   if the owner rules out Datalab's licence.
-- **Not built.** No Surya code is in the app or the backend; issues #562 to
-  #571 hold the work, and #562 first measures whether a free host can read a
-  page in a tolerable time (the only figure, 200 to 490 s a page, is from 8
-  desktop cores). Until then Surya is off. `backend/tools/ocr_read.py` can
-  run Surya by hand; `backend/tools/photo_bakeoff_tables.py` rebuilds the
-  bake-off's tables (see `backend/README.md`, "Re-running the photo
-  bake-off").
-- **Owner decision open:** whether Datalab's licence (free under $2M of
-  revenue or funding, no competing API) is acceptable (#563).
+- **Built (merged on the epic), off by default.** The Surya reader and the
+  loop guard (#564, #566: `SCAN_PHOTO_READER=surya`, default `tesseract`, plus
+  `SURYA_SERVER_URL`), the background job queue and
+  `GET /v1/scan/improvements/{id}` (#567), and the app polling and replacing
+  the first reading (#568, `ScanImprovementWatcher`).
+- **Not joined.** `configured_improver` in
+  `backend/app/services/scan_improve.py` returns `None` whatever the
+  settings say, so no scan carries a ticket and no scan is improved today.
+  The improver (Surya reader, loop guard, structuring, Keton, run
+  synchronously) is the integration step; the job id also appears in the
+  request log path and should be redacted there, and the loop guard's counts
+  are not in `/v1/admin/metrics`.
+- **Not built:** the readability gate (#565), Surya's blocks into dishes by
+  position (#569), the lexicon correction (#570), `tessdata_best` for the
+  instant reading (#571). **Open:** #562 first measures whether a free host
+  can read a page in a tolerable time (the only figure, 200 to 490 s a page, is
+  from 8 desktop cores); nothing has run against a hosted Surya.
+  `backend/tools/ocr_read.py` can run Surya by hand;
+  `backend/tools/photo_bakeoff_tables.py` rebuilds the bake-off's tables (see
+  `backend/README.md`, "Re-running the photo bake-off").
+- **Owner decision open:** whether Surya's licence is acceptable. The cap is
+  $5M of gross revenue and $5M raised in total, not $2M, and it forbids use
+  that competes with Datalab (`docs/SURYA_LICENCE.md`, #563); the answer is
+  not recorded.
 
 **D34 — Nothing left for a language model (#557; branch
 `claude/keton-557c`).** Read `architecture.md` D34. In short:
@@ -61,10 +87,10 @@ built).** Read `architecture.md` D36 and `docs/OCR_PHOTO_BAKEOFF.md`. In short:
   `CarbBudgetField`, `legendBudget`), the dish card's net-carb chip, the
   waiter card's "after" line and `netCarbsEstimate` itself; `llm_configured`
   in `/v1/health` and the `llm` admin metrics.
-- **Kept:** the net-carb limit setting and the dietary toggles (they steer
-  the rules and key the caches), `NetCarbsChip` for the drinks guide, the
-  stored setting name `estimationConsentGiven`, and `maxWhyLength` (Keton's
-  `MAX_WHY_UNITS`).
+- **Kept:** `NetCarbsChip` for the drinks guide, the stored setting name
+  `estimationConsentGiven`, and `maxWhyLength` (Keton's `MAX_WHY_UNITS`).
+  D34 also kept the net-carb limit setting and the dietary toggles; **D37
+  removed both from Settings on 2026-12-07** (the rule engine's side stays).
 - **Renamed:** `llmRequestTimeout` → `analysisRequestTimeout`;
   `MenuResponseParser.schemaVersion` → `MenuAnalysed.currentSchemaVersion`,
   and the vocabulary's `parserSchemaVersion` → `analysisSchemaVersion`, the
@@ -227,7 +253,7 @@ is the operator's view and `docs/KETON_EVAL.md` the numbers. In short:
   0.4" and the legend has Keton lines (#528); the dish card shows Keton's
   reason line, with no carb chip and no carb budget (#529, #548; D34 deleted
   both for every engine); the dietary
-  toggles are not applied (#526); the "Ask about this menu" action is hidden
+  toggles are not applied (#526; D37 removed them from Settings); the "Ask about this menu" action is hidden
   (#531; D32 deleted it outright); the consent copy says the server may analyse dish text itself
   (#530).
 - **Operator side.** An optional MongoDB prediction log (`MONGODB_URI`, #535;
@@ -540,7 +566,7 @@ freshness line with refresh (#136), the net-carb limit stepper (#135), an
 engine name shown while analysing plus a perf harness (#137), opening the
 venue on its source platform (#138), a Settings appearance toggle (#129),
 persisted last-filter/last-venue (#141), search within a menu with
-category-jump chips (#140), dietary rule toggles (#143), a shareable
+category-jump chips (#140), dietary rule toggles (#143; removed from Settings by D37), a shareable
 text-summary menu card (#145), and error-recovery UX — retry actions, an
 offline banner, cached-menu fallback copy (#144). `docs/RELEASE.md` (#133)
 is the pre-release checklist and device-test matrix that names what a real
@@ -1049,7 +1075,7 @@ this is the short list.
 
 ## Where the reasoning lives
 
-- `architecture.md` §14 — the decisions log, now D1 to D36, each
+- `architecture.md` §14 — the decisions log, now D1 to D37, each
   recording what was decided, why, and what it supersedes. The `(Phase 1)` markers throughout
   were added across both waves of that work. D10 was rewritten in place, not
   appended to: it first recorded that a connectivity pre-check was deliberately
@@ -1061,8 +1087,9 @@ this is the short list.
   (Phase 2, issue #41/#42) records what a Discovery venue card may claim before
   its menu is opened — a score and counts only for venues already cached on the
   device, nothing fetched on load or scroll.
-- D36 (`architecture.md` §14) is the newest entry: the photo reader decision
-  (#572), a plan and not code. `docs/OCR_PHOTO_BAKEOFF.md` has the numbers.
+- D37 (`architecture.md` §14) is the newest entry: the net-carb limit and dietary
+  toggles left Settings. D36 is the photo reader decision (#572): its parts are
+  built and not joined. `docs/OCR_PHOTO_BAKEOFF.md` has the numbers.
 - D34 (`architecture.md` §14) is an earlier entry: what was left for a
   language model is deleted (#557). Its "Old data" and "What it costs"
   paragraphs say how old cache rows are handled.

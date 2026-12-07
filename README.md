@@ -390,7 +390,8 @@ Roadmap & Milestone Tracking
       supported yet.
     * [x] Configurable dietary rules: strict seed-oil free, dairy-free keto and
       carnivore-only toggles in Settings (issue #56). Shipped earlier, under
-      Phase 2; a pesco-keto mode was not built.
+      Phase 2; a pesco-keto mode was not built. **Removed from Settings on
+      2026-12-07** (`architecture.md` D37): Keton ignores them.
 Development Setup & Installation
 
 **This section describes the actual repository layout, corrected from an

@@ -24,7 +24,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 > the rule engine, and every score and count covers food only), and
 > platform setup (icons, splash, bundle ids, permissions). The same run also
 > built a real Saved tab, dish/venue photos, and several Settings features
-> (appearance, net-carb limit, dietary rule toggles, saved-menus management)
+> (appearance, saved-menus management; a net-carb limit and dietary rule
+> toggles were built too and removed by D37)
 > that build-order steps 8–10 do not individually name. `BackendChatClient`
 > replaced `OpenRouterClient` for the web build. Since D17 (issue #194) iOS and
 > Android call Wolt and Gemini themselves: `GeminiChatClient` calls Google
@@ -150,7 +151,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 > `constants.dart` (#523), a named keto option (#525) and a word bank
 > (#548). The result is stamped `ModelEngine` (`{kind: "model", model:
 > "keton", version: "0.4"}`) and shows a "Keton 0.4" chip; the dietary
-> toggles are not applied to it, it has no carb estimate (so no carb
+> toggles (since removed from Settings, D37) were not applied to it, it has no carb estimate (so no carb
 > budget), and the "Ask about this menu" action is hidden for it. An optional
 > MongoDB prediction log (`MONGODB_URI`, #535) keeps each prediction with no
 > install id. Scored offline in `docs/KETON_EVAL.md` (test: 89.8% accuracy,
@@ -212,7 +213,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 > legend's AI branches; the carb budget (`CarbBudgetController`,
 > `CarbBudgetField`) and `netCarbsEstimate` / `net_carbs_estimate`; and on the
 > backend `llm_configured` in `/v1/health` and the `llm` admin metrics, are
-> deleted. The net-carb limit setting and the dietary toggles stay.
+> deleted. The net-carb limit setting and the dietary toggles stayed then;
+> D37 removed them from Settings.
 > `llmRequestTimeout` is `analysisRequestTimeout`, and
 > `MenuAnalysed.currentSchemaVersion` (still 1) replaces
 > `MenuResponseParser.schemaVersion`. A device entry stamped `llm` now reads
@@ -240,16 +242,28 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 > 413 is its own `MenuAnalysisFailureReason.tooLarge`, never "could not be
 > reached". No phone or browser has shrunk a PDF yet.
 >
-> **D36 (#572, epic #561) decides, and does not build, a better photo
-> reader.** A bake-off of free readers on 23 of the owner's menu photos
+> **D36 (#572, epic #561) decides a better photo reader; its parts are built
+> and not joined.** A bake-off of free readers on 23 of the owner's menu photos
 > (`docs/OCR_PHOTO_BAKEOFF.md`) chose Surya 2.5 with small images scaled up
 > as a background reader: Tesseract still answers a photo at once, and Surya
 > reads it again later and replaces the reading when it is better; a PDF's
 > text layer is unchanged; Qwen3.5-9B is the fallback if the owner rules out
-> Datalab's licence. **None of it is built**: no Surya code is in the app or
-> the backend (only `backend/tools/ocr_read.py` can run it by hand), and
-> #562 must first measure whether a free host is fast enough, so Surya is off
-> until then. The work is issues #562 to #572 under epic #561.
+> Surya's licence (`docs/SURYA_LICENCE.md`: the cap is $5M, not $2M). **Built,
+> off by default** (`SCAN_PHOTO_READER=tesseract`): the Surya reader and the
+> loop guard (#564, #566), the background job and its status route
+> `GET /v1/scan/improvements/{id}` (#567) and the app's polling and
+> replacement (#568). **They are not joined**: `configured_improver` returns
+> `None`, so no scan is improved today. Still open or not merged: #562 (can a
+> free host read a page fast enough), #565 (readability gate), #569 (dishes by
+> position), #570, #571; and nothing has run against a hosted Surya.
+>
+> **D37 (2026-12-07) removed the net-carb limit and the dietary toggles from
+> Settings.** The rule engine's side, `ClassificationOptions` and the wire stay
+> (dormant), so no golden moved; every caller classifies under the default
+> options, and an analysis cached under others is made again.
+>
+> **The branch `claude/keton-epic` has been pushed and a draft pull request,
+> #573, opened on the owner's decision.** It is not merged.
 >
 > **Read `architecture.md` first — it is authoritative.** This file and `README.md`
 > predate the code in places; where any of them disagrees with `architecture.md`,
@@ -515,6 +529,8 @@ backend/                       # optional local FastAPI service (D11, D12, D25, 
 │   │                          # (plus classify, scan, analysis_cache, ...; D31: keton_classify,
 │   │                          # prediction_log (MongoDB), metrics, model_bundle (the fetch
 │   │                          # tool's logic; the server never calls it, #520))
+│   │                          # D36: scan_improve (the background job queue, #567; no improver
+│   │                          # joined yet), surya_server (HTTP to a Surya llama-server, #564)
 │   ├── keto/                  # the Python port of the Dart menu logic (D25); vocabulary.json is a
 │   │                          # byte copy of the golden; imports no web, HTTP or database code
 │   ├── model/                 # Keton's serving code (D31), pure like keto/: dish_input (+ schema),
@@ -525,7 +541,8 @@ backend/                       # optional local FastAPI service (D11, D12, D25, 
 │   ├── platforms/             # Wolt/10bis menu and Wolt venue mappers (ports, D25)
 │   ├── reading/               # the scan reader (D33): words, structure (pure, synthetic-box
 │   │                          # tested), pdf (pypdfium2), images (JPEG/PNG wrapped as a PDF,
-│   │                          # Lanczos upscale), tesseract (subprocess, TSV), reader
+│   │                          # Lanczos upscale), tesseract (subprocess, TSV), reader; D36 (off by
+│   │                          # default): surya, surya_blocks (#564), loop_guard (#566)
 │   └── website/               # website locator, JSON-LD and HTML reader (port, D25)
 ├── tools/                     # (vision_smoke.py, #88's Gemini check, deleted by D32); D31:
 │                              # model_eval, prediction_stats, word_bank_seed, word_bank_mine,
@@ -963,13 +980,15 @@ up next.
   log's timestamp is rounded; the draft wording (the consent copy, the Keton
   legend lines, the `why` and named-word sentences, "Choose: {options}");
   hosting.
-- **The better photo reader (D36, epic #561).** Decided, not built: Surya as a
-  background reader after Tesseract's instant one, a readability gate, a loop
-  guard, a background job with a status route, the app replacing the first
-  reading, Surya's blocks read into dishes by position, food-word lexicon
-  correction and `tessdata_best` for the instant reading (issues #562 to #571).
-  Nothing of this is in the app or the backend. Whether Datalab's licence is
-  acceptable is the owner's open answer (#563).
+- **The better photo reader (D36, epic #561).** Built and off by default:
+  the Surya reader, the loop guard, the background job with its status route
+  and the app's replacement of the first reading (#564, #566, #567, #568).
+  **Not joined** (`configured_improver` returns `None`), so no scan is
+  improved. Not built or not merged: the readability gate (#565), Surya's
+  blocks read into dishes by position (#569), food-word lexicon correction
+  (#570), `tessdata_best` for the instant reading (#571), and #562 (where it
+  can run for free). Whether Surya's licence is acceptable is the owner's
+  open answer (#563).
 
 Nothing above is stubbed — the files simply do not exist, which keeps them out of
 the coverage denominator.
@@ -1054,11 +1073,13 @@ Built, but not confirmed end to end, and not to be reported as done:
   SQLite; no app build has posted a menu to a running backend, from a browser
   or a phone, and the upload rule in `MenuController.open` is evidenced by
   fakes only.
-- **The Wolt `city` field (D24, #311) comes from synthetic fixtures.**
-  `WoltVenueMapper` reads `city` from the discovery items in
-  `wolt_pages_restaurants.json` and `wolt_pages_search.json`, which were
-  hand-built (#38), so whether Wolt's real items carry it under that name is
-  unobserved.
+- **The Wolt `city` field (D24, #311) is empty in real replies; the city
+  comes from the address (#549).** The field name `city` was observed live on
+  2026-12-07 and was `""` for all 333 venues near Herzliya. A venue's city is
+  now Wolt's `city` when it is not blank, else the end of its `address`
+  (`WoltVenueMapper.cityFromAddress` and the backend's `city_from_address`).
+  143 of those 333 addresses have no comma and still give none. The discovery
+  fixtures are still synthetic (#38).
 - **No backend-served result has run end to end (D25).** No menu, classification,
   scan or website read has gone through the D25 routes against a live backend
   with live Wolt (and, before D32, Gemini): the routes are proven against respx-mocked
@@ -1117,11 +1138,14 @@ Built, but not confirmed end to end, and not to be reported as done:
   menus and is tested against them** (`classification_rules_labelled_words_test.dart`).
   It changes rule-engine verdicts for every user; no live menu has been read
   with it on a phone or in a browser.
-- **No Surya read has run in this project's backend or on any host (D36).**
+- **No Surya read has run on a host, and none has improved a scan (D36).**
   The bake-off ran Surya by hand on one Windows desktop with a GPU, on 23
   photos and one transcriber's truth; its CPU time (200 to 490 s a page) is
-  from 8 desktop cores. Whether a free host reads a page fast enough is
-  what #562 will measure; the photo plan is not built.
+  from 8 desktop cores. The reader's code ran once for real, on one public
+  #505 page through a local llama-server (17 s, 7 blocks). The job queue and
+  the app's replacement are evidenced by fakes and a faked backend, and are
+  not joined. Whether a free host reads a page fast enough is what #562 will
+  measure.
 - **No human has reviewed this code.**
 - The three colour pairs that failed WCAG AA contrast (green-on-green at
   4.08:1, light `ink3`-on-bg at 2.78:1, dark `ink3`-on-bg at 4.02:1) were

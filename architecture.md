@@ -37,11 +37,15 @@ backend. **D35 shrinks a PDF menu over the upload limit on the device and
 sends it** (#506): a pure-Dart rewrite that keeps what the reader reads, so
 a PDF is never refused for its size; the limits are set for hosting (6 pages
 of 3 MiB, under Cloud Run's 32 MiB) and a 413 is its own `tooLarge` reason.
-**D36 decides, and does not build,** a better photo reader: Surya reading in
-the background after Tesseract has answered at once (`docs/OCR_PHOTO_BAKEOFF.md`).
+**D36 decides** a better photo reader, Surya reading in the background after
+Tesseract has answered at once (`docs/OCR_PHOTO_BAKEOFF.md`): its reader, loop
+guard, job queue and the app's polling are built and off by default, but not
+joined, so no scan is improved yet. **D37 removes the net-carb limit and the
+dietary toggles from Settings.** The `claude/keton-epic` branch has been pushed
+and a draft pull request (#573) opened, on the owner's decision.
 Where a sentence above or a section below describes a Gemini path, the
 prompt or parser, an `llm` result, the carb budget or a net-carb estimate,
-it is history and D32 to D35 are the current state.
+it is history and D32 to D37 are the current state.
 
 **Audience:** anyone about to write the first line of Dart for KetoClub, and anyone
 reviewing it.
@@ -344,7 +348,7 @@ ketoclub/
 │   │   │                                 # header, search, filter chips, venue cards
 │   │   ├── menu_screen.dart              # classified menu, filters (green / green+yellow / all)
 │   │   ├── waiter_card_sheet.dart        # full-screen high-contrast script + copy button
-│   │   ├── settings_screen.dart          # consent text, net-carb limit, dietary toggles (#56) — no key section (D12, D32)
+│   │   ├── settings_screen.dart          # consent text (the net-carb limit and dietary toggles left in D37) — no key section (D12, D32)
 │   │   ├── scan_screen.dart              # Scan tab: paste, QR, photos/PDF (read by the backend, D33; "not available yet" with none, D32)
 │   │   └── saved_screen.dart             # Recent tab (was "Saved"): the visit history joined to the cache,
 │   │                                     # offline access, remove, rename a scan (#48, #251, #313, #315; D23)
@@ -536,6 +540,8 @@ ketoclub/
     │   │                                 # scan, analysis_cache, platform_menu, website_fetch, request_body;
     │   │                                 # D31: keton_classify (cache, Keton, rules; #527), prediction_log
     │   │                                 # (MongoDB, optional, #535), metrics (in-memory counters, #539),
+    │   │                                 # scan_improve (the background job queue, #567; no improver joined yet),
+    │   │                                 # surya_server (HTTP to a Surya llama-server, #564),
     │   │                                 # model_bundle (ensure_bundle, the fetch's logic; the server never calls it, #520)
     │   ├── model/                        # D31: Keton's serving code. Pure like keto/ (no web, HTTP or DB import,
     │   │                                 # test_model_purity.py); may import keto/. dish_input (+ its JSON Schema,
@@ -544,7 +550,8 @@ ketoclub/
     │   │                                 # only importer of onnxruntime/tokenizers, #522), decision (#517),
     │   │                                 # templates (#523), keto_choice (#525), word_bank (+ .json, #548), compose (#524),
     │   │                                 # bundle_pin (verifies a bundle against its pin, #520), copy_fingerprint (#551)
-    │   ├── reading/                      # D33: the scan reader: words, structure, pdf (pypdfium2), images, tesseract, reader
+    │   ├── reading/                      # D33: the scan reader: words, structure, pdf (pypdfium2), images, tesseract, reader;
+    │   │                                 # D36: surya, surya_blocks (#564), loop_guard (#566); off by default
     │   ├── keto/                         # D25: the Python port of the Dart menu logic — vocabulary (vocabulary.json,
     │   │                                 # a byte copy of the golden), normaliser, rules, heuristic, prompt, parser,
     │   │                                 # text_menu, dish_kind, score, fingerprint, models; imports no web/HTTP/DB code
@@ -4200,7 +4207,8 @@ to ONNX and run on the server's CPU. The decisions:
    an optional second store, off when `MONGODB_URI` is unset, holding the dish
    input, Keton's raw output and verdict, the bundle version, the source and a
    time, and **no install id and nothing that identifies a user** (§6.4, §11).
-6. **The dietary toggles are not applied to Keton results** (#526). Seed-oil
+6. *(D37: the toggles and the net-carb limit are no longer in Settings.)*
+   **The dietary toggles are not applied to Keton results** (#526). Seed-oil
    free, dairy-free and carnivore only, and the net-carb limit, are recorded in
    the options snapshot and change nothing, and nothing on the menu screen
    mentions them.
@@ -4604,7 +4612,8 @@ never run in a container, and no real scan has been classified by Keton
 outside the eval tool.
 
 *(D36 records the photo reader the owner asked to have chosen, a background
-Surya read beside this Tesseract one; none of it is built.)*
+Surya read beside this Tesseract one; its parts are built and off by default,
+and not yet joined.)*
 
 ### D34 — Nothing left for a language model
 
@@ -4652,7 +4661,8 @@ that no longer runs.
   #169), `menuProgressAskingAi`, `netCarbsChip*`, `waiterCardAfterText` and
   `carbBudgetField*` strings.
 
-**Kept.** The net-carb **limit** setting and the dietary toggles: they are
+**Kept.** *(D37 removed both from Settings on 2026-12-07; what follows is what
+D34 kept.)* The net-carb **limit** setting and the dietary toggles: they are
 recorded in the options snapshot, steer the rule engine and key the caches,
 as before. `NetCarbsChip` stays for the drinks guide, which has its own
 numbers. The stored setting `estimationConsentGiven` keeps its name, since it
@@ -4887,14 +4897,13 @@ Cloud Run's 32 MiB response cap; only the device fallback reads that route.
 The new copy is a draft awaiting the owner's sign-off.
 
 
-### D36 — Photos are read by Tesseract at once and by Surya in the background (decided, not built)
+### D36 — Photos are read by Tesseract at once and by Surya in the background (decided; the parts are built but not joined)
 
 *(Amends D33. Issue #572, part of epic #561; the plan is issues #562 to #572.
 The owner, 2026-12-07: "choose the model and add issues for ketoclub to work
 with it." The choice was made by Claude from the bake-off numbers in
-`docs/OCR_PHOTO_BAKEOFF.md`. **Nothing in this entry is built.** The code for
-#564 to #571 was being written on other branches when this entry was written
-and is not in this tree. Until #562 reports, Surya is off.)*
+`docs/OCR_PHOTO_BAKEOFF.md`. Status amended on 2026-12-08, after #564, #566,
+#567 and #568 merged on `claude/keton-epic`.)*
 
 **Context.** D33 reads a PDF page from its text layer and a picture with
 Tesseract. On the owner's own menu photos that served reader agrees with the
@@ -4922,43 +4931,91 @@ The top three are a tie on the owner's photos: 23 photos cannot separate 2 to
    free host (0.8 GB of weights and about 2 GB of RAM, against 4.7 to 6.6 GB
    of weights and 5 to 8 GB of RAM); it is the best on #505's units; it is the
    fastest of the three (9 s a page on the bake-off GPU, 200 to 490 s on 8
-   desktop cores); and `backend/tools/ocr_read.py` already runs it (readers
-   `surya` and `surya-up`).
+   desktop cores); and `backend/tools/ocr_read.py` already runs it.
 2. **Three lanes.** A PDF with a text layer is read from that layer, as D33
    does: nothing changes (84% on #505's PDF pages). A photo is answered at
    once by Tesseract, as today. The same photo is then read again by Surya in
    the background, and the better reading replaces the first one when it is
-   ready. No free reader other than Tesseract answers a photo in seconds.
-3. **The fallback is Qwen3.5-9B (Apache-2.0)** if the owner rules out Datalab's
-   licence for Surya (an OpenRAIL-M variant: free under $2M of revenue or
-   funding, and no use that competes with Datalab's API). Whether the owner
-   accepts it is open (#563).
-4. **Free, and no cloud reader.** The owner's rules still hold: no paid model
-   or host (2026-11-15) and nothing to a cloud OCR service (2026-12-02).
+   ready.
+3. **The fallback is Qwen3.5-9B (Apache-2.0)** if the owner rules out Surya's
+   licence. `docs/SURYA_LICENCE.md` (#563, read on 2026-12-07) corrects the
+   bake-off's figure: the cap on Surya 2.5's weights is **$5M** of gross
+   revenue in the prior year and no more than $5M raised in total, not $2M
+   ($2M is Chandra's). The licence also forbids any use that competes with a
+   Datalab product or service and asks for credit and for its restrictions to
+   pass to users. The owner's answer is not recorded there.
+4. **Free, and no cloud reader.** No paid model or host (2026-11-15) and
+   nothing to a cloud OCR service (2026-12-02).
 
-**The gate.** How long Surya takes on a free host's CPU is not known. The 200
-to 490 s figure is from 8 cores of one desktop. #562 measures it first; if a
-page takes too long, Surya stays off and parser work carries the photo path.
-The plan, by issue: where Surya can run for free (#562), its licence (#563), a
-second photo reader in the backend, off by default (#564), a readability gate
-(#565), a loop guard (#566), the background job and its status route (#567),
-the app showing the first reading and replacing it (#568), Surya's blocks
-into dishes by position (#569, the largest gain left), food-word lexicon
-correction (#570, a gain of 1 to 2 points), `tessdata_best` for the instant
-reading (#571) and this record (#572).
+**What is built, on `claude/keton-epic`, and what is not.** All of it is off
+by default and **the parts are not joined: no scan is improved today.**
 
-**What it costs, if it is built.** A second reader is a second copy of the
-reading path to keep right; a result that changes after the user has seen it;
-a job queue and a status route the backend does not have; a licence the owner
-must accept; and 0.8 GB of weights plus a llama.cpp server on the host. A
-readability gate is needed because a model reader, unlike Tesseract, writes
-believable dishes on an unreadable photo.
+- *Built.* The Surya reader (`backend/app/reading/surya.py`, `surya_blocks.py`;
+  HTTP in `app/services/surya_server.py`; #564), selected by
+  `SCAN_PHOTO_READER=surya` (default `tesseract`) and `SURYA_SERVER_URL`
+  (the server refuses to start with `surya` and no address; it needs no
+  `surya-ocr` or Pillow dependency, and reads in full-page mode only). The
+  loop guard (`app/reading/loop_guard.py`, #566). The background job queue and
+  its status route, `GET /v1/scan/improvements/{id}` (`app/services/scan_improve.py`,
+  `app/routers/scan_improvements.py`, #567; settings `SCAN_IMPROVE_WORKERS` 1,
+  `_MAX_QUEUE` 5, `_JOB_TIMEOUT_SECONDS` 3600, `_RESULT_TTL_SECONDS` 86400,
+  `_STATUS_RATE_LIMIT_PER_MINUTE` 30), and the `improvement` ticket a
+  `/v1/scan` answer then carries. The app polls every 20 s for up to 30
+  minutes and replaces the first reading with the better one
+  (`lib/state/scan_improvement_watcher.dart`,
+  `lib/services/classifier/scan_improvement_client.dart`, #568).
+- *The join is missing.* `configured_improver` in `scan_improve.py` returns
+  `None` whatever the settings say, so a scan answer never carries a ticket and
+  the app never polls. The improver that would call the Surya reader, the loop
+  guard, the positional structuring and Keton is the integration step.
+- *Not built.* The readability gate (#565), Surya's blocks read into dishes by
+  position (#569, the largest gain left), food-word lexicon correction (#570,
+  1 to 2 points) and `tessdata_best` for the instant reading (#571). The loop
+  guard's counts are not in `/v1/admin/metrics`.
+- *Open.* #562 measures whether a free host can read a page fast enough. It is
+  the gate: if not, Surya stays off and parser work carries the photo path.
+  The owner's answer on the licence (#563).
 
-**Not verified.** No Surya read has run on a host or inside the backend.
-Every figure above is from one Windows desktop with an RTX 2080 SUPER (and
-its 8 CPU cores for the CPU range), on 23 photos and one transcriber's
-truth, with one quantisation and one decoding setting per model. Surya's
-llama.cpp server refused 12 blocks with an HTTP 500 in the run.
+**What it costs, once joined.** A second reader is a second copy of the
+reading path to keep right; a result that changes after the user has seen it
+(the notes under the first reading's address and the Keep pin are not carried
+over, and an old address does not load); a job queue the backend did not have;
+a licence with conditions; and 0.8 GB of weights plus a llama.cpp server on
+the host. A readability gate is needed because a model reader, unlike
+Tesseract, writes believable dishes on an unreadable photo.
+
+**Not verified.** No Surya read has run on a hosted backend. The only
+real check of the code path is one public #505 page read through a local
+llama-server on a GPU (17 s, 7 blocks), by counts. Every bake-off figure is
+from one Windows desktop with an RTX 2080 SUPER (and its 8 CPU cores for the
+CPU range), on 23 photos and one transcriber's truth, with one quantisation
+and one decoding setting per model. Surya's llama.cpp server refused 12 blocks
+with an HTTP 500 in the run. The app's replacement has run against fakes and a
+faked backend only.
+
+### D37 — The net-carb limit and the dietary toggles leave Settings
+
+*(Amends D31, D34 and the Settings entries of D14, #135 and #143. The owner's
+decision of 2026-12-07; branch `claude/keton-settings`, merged on
+`claude/keton-epic`.)*
+
+**What was decided.** No engine used the net-carb limit, yet Settings promised
+that dishes above it are never green, and Keton ignores the dietary toggles,
+which only the on-device rule engine applied. Settings lost both groups and
+their wording in both languages. `AppSettings` no longer holds or writes
+`netCarbLimitGrams`, `seedOilFree`, `dairyFree` or `carnivoreOnly`; a record an
+older build saved still reads, the keys ignored, and the next save drops them.
+Every caller classifies under the default options (6 g, no constraint), so an
+analysis cached under any other options is made again. The rules legend states
+the fixed 6 g line.
+
+**What stays.** The rule engine, `ClassificationOptions`, the dietary
+constraint strings and the wire are unchanged, so no golden moved, and the
+backend still reads a request's options. That code is dormant on purpose:
+removing it needs the goldens and the Python port changed together, and the
+owner has not decided it. Where §6.2, D31 item 6, D34's "Kept" paragraph and
+the storage table in §6.4 speak of the limit and the toggles as settings, they
+are history.
 
 ---
 
