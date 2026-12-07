@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:ketoclub/services/classifier/menu_classifier.dart';
+import 'package:ketoclub/services/classifier/scan_improvement_client.dart';
 import 'package:ketoclub/services/classifier/scanned_menu_classifier.dart';
 import 'package:ketoclub/services/community/menu_store_client.dart';
 import 'package:ketoclub/services/location/location_service.dart';
@@ -67,6 +68,10 @@ class AppDependencies {
   /// build's real value; `di.dart` passes whether a backend URL is set
   /// (issue #330).
   ///
+  /// [scanImprovementClient] defaults to [NoScanImprovementClient], which
+  /// sends nothing; `di.dart` passes the backend's when a backend URL is
+  /// set (issue #568).
+  ///
   /// [estimateMenuRepository] defaults to [menuRepository], which is also
   /// the no-backend build's real value; with a backend `di.dart` passes a
   /// repository over the direct adapters sharing the same cache (issue
@@ -96,6 +101,7 @@ class AppDependencies {
     this.menuStoreClient = const NoMenuStoreClient(),
     this.backendConfigured = false,
     this.placeSearchService,
+    this.scanImprovementClient = const NoScanImprovementClient(),
     MenuRepository? estimateMenuRepository,
   }) : estimateMenuRepository = estimateMenuRepository ?? menuRepository;
 
@@ -219,4 +225,8 @@ class AppDependencies {
   /// first and Photon directly as the fallback with a backend URL, Photon
   /// alone without one. Null offers cities only.
   final PlaceSearchService? placeSearchService;
+
+  /// Asks KetoClub's backend how the better reading of a scan is going
+  /// (issue #568), for the menu screen while a scanned menu is open.
+  final ScanImprovementClient scanImprovementClient;
 }

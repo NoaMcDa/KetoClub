@@ -13,7 +13,6 @@ import 'package:ketoclub/services/classifier/scanned_menu_classifier.dart';
 import 'package:ketoclub/services/place/place_search_service.dart';
 import 'package:ketoclub/services/storage/menu_cache.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
-import 'package:ketoclub/utils/constants.dart';
 
 import '../services/classifier/scanned_menu_classifier_contract.dart';
 import '../services/platform/page_picker_contract.dart';
@@ -430,79 +429,33 @@ void main() {
       expect(result.themeMode, equals(AppThemeMode.light));
     });
 
-    group('netCarbLimitGrams (issue #57)', () {
-      /// The JSON an install wrote before issue #57, plus [extra].
-      Map<String, Object?> json([Map<String, Object?> extra = const {}]) =>
-          <String, Object?>{
-            'filter': 'all',
-            'estimationConsentGiven': false,
-            ...extra,
-          };
-
-      test('tryFrom(x.toJson()) round-trips a non-default limit', () {
-        const settings = AppSettings(netCarbLimitGrams: 12);
-
-        final result = AppSettings.tryFrom(settings.toJson());
-
-        expect(result, equals(settings));
-        expect(result!.netCarbLimitGrams, equals(12));
+    test('tryFrom ignores the keys of the removed net-carb limit and '
+        'dietary toggles, whatever they hold, and toJson no longer writes '
+        'them', () {
+      final result = AppSettings.tryFrom(<String, Object?>{
+        'languageTag': 'he',
+        'filter': 'all',
+        'estimationConsentGiven': true,
+        'netCarbLimitGrams': 90,
+        'seedOilFree': true,
+        'dairyFree': 'yes',
+        'carnivoreOnly': 1,
       });
 
-      test('toJson writes the limit under netCarbLimitGrams', () {
-        const settings = AppSettings(netCarbLimitGrams: 9);
-
-        expect(settings.toJson()['netCarbLimitGrams'], equals(9));
-      });
-
-      test('tryFrom reads a missing limit as 6 g without invalidating '
-          'the record', () {
-        final result = AppSettings.tryFrom(json({'languageTag': 'he'}));
-
-        expect(result, isNotNull);
-        expect(result!.netCarbLimitGrams, equals(defaultNetCarbLimitGrams));
-        expect(result.languageTag, equals('he'));
-      });
-
-      test('tryFrom reads a non-integer limit as 6 g', () {
-        final asText = AppSettings.tryFrom(json({'netCarbLimitGrams': '9'}));
-        final asDouble = AppSettings.tryFrom(json({'netCarbLimitGrams': 9.5}));
-
-        expect(asText!.netCarbLimitGrams, equals(defaultNetCarbLimitGrams));
-        expect(asDouble!.netCarbLimitGrams, equals(defaultNetCarbLimitGrams));
-      });
-
-      test('tryFrom clamps a limit below 2 g up to 2 g', () {
-        final result = AppSettings.tryFrom(json({'netCarbLimitGrams': 0}));
-
-        expect(result!.netCarbLimitGrams, equals(minNetCarbLimitGrams));
-      });
-
-      test('tryFrom clamps a limit above 25 g down to 25 g', () {
-        final result = AppSettings.tryFrom(json({'netCarbLimitGrams': 90}));
-
-        expect(result!.netCarbLimitGrams, equals(maxNetCarbLimitGrams));
-      });
-
-      test('tryFrom keeps both bounds exactly', () {
-        final low = AppSettings.tryFrom(json({'netCarbLimitGrams': 2}));
-        final high = AppSettings.tryFrom(json({'netCarbLimitGrams': 25}));
-
-        expect(low!.netCarbLimitGrams, equals(2));
-        expect(high!.netCarbLimitGrams, equals(25));
-      });
-
-      test('copyWith replaces the limit, and omitting it keeps it', () {
-        const settings = AppSettings(netCarbLimitGrams: 8);
-
-        expect(
-          settings.copyWith(netCarbLimitGrams: 4).netCarbLimitGrams,
-          equals(4),
-        );
-        expect(
-          settings.copyWith(filter: MenuFilter.greenOnly).netCarbLimitGrams,
-          equals(8),
-        );
-      });
+      expect(result, equals(const AppSettings(languageTag: 'he')));
+      expect(
+        result!.toJson().keys,
+        isNot(
+          anyElement(
+            isIn(<String>[
+              'netCarbLimitGrams',
+              'seedOilFree',
+              'dairyFree',
+              'carnivoreOnly',
+            ]),
+          ),
+        ),
+      );
     });
 
     group('lastFilter (issue #55)', () {

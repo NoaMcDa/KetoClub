@@ -14,7 +14,7 @@ import pytest
 
 from app.keto.models import to_json
 from app.platforms._dart import dart_https_url, dart_round
-from app.platforms.wolt_venues import map_wolt_venues
+from app.platforms.wolt_venues import city_from_address, map_wolt_venues
 
 _GOLDEN = Path(__file__).parent / "fixtures" / "golden" / "wolt_venues.json"
 _ENTRIES: list[dict[str, Any]] = json.loads(_GOLDEN.read_text(encoding="utf-8"))
@@ -64,3 +64,53 @@ def test_dart_round_is_half_away_from_zero(value: float, rounded: int) -> None:
 )
 def test_dart_uri_https_to_string(slug: str, url: str) -> None:
     assert dart_https_url("wolt.com", f"/en/isr/tel-aviv/restaurant/{slug}") == url
+
+
+# --- the city from the address (#549) ---------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("address", "city"),
+    [
+        ("הסדנאות 10, הרצליה", "הרצליה"),
+        ("Allenby 1, Tel Aviv,  Tel Aviv-Jaffa ", "Tel Aviv-Jaffa"),
+        ("Herzl 5,\u00a0חיפה\u3000", "חיפה"),
+        # Dart's trim keeps U+001C, which Python's strip would remove.
+        ("Herzl 5, Haifa\x1c", "Haifa\x1c"),
+        # Dart's d-escape is ASCII only: an Arabic-Indic digit is no digit.
+        ("Herzl 5, \u0663", "\u0663"),
+        (None, None),
+        ("סוקולוב 81 רמת השרון", None),
+        ("Herzl 5,", None),
+        ("Herzl 5,   ", None),
+        (",", None),
+        ("הרצליה, הסדנאות 10", None),
+        ("Herzl, 4610001", None),
+    ],
+)
+def test_city_from_address(address: str | None, city: str | None) -> None:
+    assert city_from_address(address) == city
+
+
+def _single_venue(venue: dict[str, Any]) -> Any:
+    page = {"sections": [{"items": [{"venue": {"slug": "s", "name": "N", **venue}}]}]}
+    venues = map_wolt_venues(page)
+    assert venues is not None and len(venues) == 1
+    return venues[0]
+
+
+@pytest.mark.parametrize("city", [None, "", "   ", 7])
+def test_empty_city_is_read_from_the_address(city: object) -> None:
+    venue: dict[str, Any] = {"address": "הסדנאות 10, הרצליה"}
+    if city is not None:
+        venue["city"] = city
+    assert _single_venue(venue).city == "הרצליה"
+
+
+def test_a_non_empty_city_from_wolt_wins() -> None:
+    venue = _single_venue({"city": "Tel Aviv", "address": "הסדנאות 10, הרצליה"})
+    assert venue.city == "Tel Aviv"
+
+
+def test_no_address_gives_no_city() -> None:
+    assert _single_venue({"city": ""}).city is None

@@ -22,8 +22,10 @@ sealed class ScannedMenuResult {
 /// page bytes at all, so it can be stored and cached like a pasted menu;
 /// the pages themselves stay with the caller.
 final class ScannedMenuRead extends ScannedMenuResult {
-  /// Creates a successful read of [menu], classified as [analysis].
-  const new({required this.menu, required this.analysis});
+  /// Creates a successful read of [menu], classified as [analysis], with
+  /// the better reading the server is making of the same pages, if any
+  /// ([improvement], issue #568).
+  const new({required this.menu, required this.analysis, this.improvement});
 
   /// The dishes transcribed from the pages.
   final Menu menu;
@@ -31,17 +33,57 @@ final class ScannedMenuRead extends ScannedMenuResult {
   /// The verdicts for [menu]'s dishes.
   final MenuAnalysed analysis;
 
+  /// The server's slower, better reading of the same pages, queued when
+  /// it answered (issue #568), or null when none is being made. [menu] is
+  /// the first reading either way, shown at once.
+  final ScanImprovementTicket? improvement;
+
   @override
   bool operator ==(Object other) =>
       other is ScannedMenuRead &&
       other.menu == menu &&
-      other.analysis == analysis;
+      other.analysis == analysis &&
+      other.improvement == improvement;
 
   @override
-  int get hashCode => Object.hash(menu, analysis);
+  int get hashCode => Object.hash(menu, analysis, improvement);
 
   @override
   String toString() => 'ScannedMenuRead(${menu.venueRef.cacheKey})';
+}
+
+/// A better reading of a scan that KetoClub's server is making in the
+/// background (issue #568): the `improvement` field of the scan route's
+/// answer, `{"id": …, "state": "queued"}`.
+///
+/// [id] is opaque: it is only ever sent back to the server to ask how the
+/// reading is going. It names no dish and no page.
+@immutable
+final class ScanImprovementTicket {
+  /// Creates a ticket for the job [id].
+  const new({required this.id});
+
+  /// The ticket [raw] holds, or null when it holds none this app can
+  /// follow: not an object, or no non-empty string `id`. Never throws.
+  static ScanImprovementTicket? tryFrom(Object? raw) {
+    if (raw is! Map<String, Object?>) return null;
+    final id = raw['id'];
+    if (id is! String || id.trim().isEmpty) return null;
+    return ScanImprovementTicket(id: id);
+  }
+
+  /// The server's opaque name for the job.
+  final String id;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ScanImprovementTicket && other.id == id;
+
+  @override
+  int get hashCode => id.hashCode;
+
+  @override
+  String toString() => 'ScanImprovementTicket($id)';
 }
 
 /// The pages could not be read or classified, for [reason].

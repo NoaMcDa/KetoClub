@@ -132,6 +132,34 @@ PREDICTION_LOG_OUTCOMES: Final[tuple[PredictionLogOutcome, ...]] = get_args(
 )
 """Every :data:`PredictionLogOutcome`."""
 
+ImprovementOutcome = Literal["queued", "queue_full", "finished", "failed", "kept_first"]
+"""What became of a scan offered a background improvement (#567):
+
+* ``queued``: a job was queued and its id answered.
+* ``queue_full``: ``SCAN_IMPROVE_MAX_QUEUE`` jobs were already waiting, so
+  the scan answered with no improvement.
+* ``finished``: a job ended ``done`` (whichever reading it kept).
+* ``failed``: a job ended ``failed`` (the reader raised or ran past
+  ``SCAN_IMPROVE_JOB_TIMEOUT_SECONDS``).
+* ``kept_first``: a finished job kept the first reading (counted in
+  ``finished`` too).
+"""
+
+IMPROVEMENT_OUTCOMES: Final[tuple[ImprovementOutcome, ...]] = get_args(
+    ImprovementOutcome
+)
+"""Every :data:`ImprovementOutcome`."""
+
+PAGE_SECONDS_BUCKETS: Final[tuple[float, ...]] = (10.0, 30.0, 60.0, 120.0, 300.0, 600.0)
+"""The upper edges, in seconds, of the improvement's seconds-per-page
+histogram (#567): Surya took 9 s a page on a GPU and 200 to 490 s on 8 CPU
+cores (#561). Read like :data:`LATENCY_BUCKETS`."""
+
+_PAGE_BUCKET_NAMES: Final[tuple[str, ...]] = (
+    *(f"{edge:g}" for edge in PAGE_SECONDS_BUCKETS),
+    "+Inf",
+)
+
 
 class Metrics:
     """Integer counters with fixed labels, and an inference-time histogram.
@@ -170,6 +198,11 @@ class Metrics:
         self._log_records = 0
         self._log_index_failed = 0
         self._log_last_written_at: datetime | None = None
+        # Scan improvement jobs (#567).
+        self._improvements: dict[str, int] = dict.fromkeys(IMPROVEMENT_OUTCOMES, 0)
+        self._page_buckets = dict.fromkeys(_PAGE_BUCKET_NAMES, 0)
+        self._page_count = 0
+        self._page_sum = 0.0
 
     def count_menu(self, answer: str, source: str) -> None:
         """One menu answered by ``answer`` for a menu from ``source``."""
@@ -251,6 +284,24 @@ class Metrics:
             if at is not None:
                 self._log_last_written_at = at.astimezone(UTC)
 
+    def count_improvement(self, outcome: str) -> None:
+        """One scan improvement ended as ``outcome`` (#567)."""
+        if outcome in self._improvements:
+            self._improvements[outcome] += 1
+
+    def observe_improved_page(self, seconds: float) -> None:
+        """One page an improvement job read, in ``seconds`` (#567)."""
+        if not math.isfinite(seconds) or seconds < 0:
+            return
+        for name, edge in zip(_PAGE_BUCKET_NAMES, PAGE_SECONDS_BUCKETS, strict=False):
+            if seconds <= edge:
+                self._page_buckets[name] += 1
+                break
+        else:
+            self._page_buckets["+Inf"] += 1
+        self._page_count += 1
+        self._page_sum += seconds
+
     def count_log_index_failed(self) -> None:
         """The prediction log's index could not be made (tried once per
         process; the records still go in)."""
@@ -273,7 +324,10 @@ class Metrics:
                                 "written_batches", "dropped_batches",
                                 "failed_batches", "index_failed",
                                 "skipped_source_batches",
-                                "last_written_at"}}
+                                "last_written_at"},
+             "scan_improvements": {outcome: n,
+                                   "page_seconds": {"buckets": {edge: n},
+                                                    "count", "sum"}}}
 
         ``last_written_at`` is UTC ISO 8601, or ``None`` before the first
         write.
@@ -300,5 +354,13 @@ class Metrics:
                 **{f"{o}_batches": n for o, n in self._log_batches.items()},
                 "index_failed": self._log_index_failed,
                 "last_written_at": None if last is None else last.isoformat(),
+            },
+            "scan_improvements": {
+                **self._improvements,
+                "page_seconds": {
+                    "buckets": dict(self._page_buckets),
+                    "count": self._page_count,
+                    "sum": self._page_sum,
+                },
             },
         }

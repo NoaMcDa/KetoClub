@@ -1591,8 +1591,8 @@ void main() {
     });
 
     testWidgets(
-      'the legend states the net-carb limit the analysis was made under '
-      '(issue #57), not a fixed 6g',
+      "the legend states the rules' fixed 6g line, even for an analysis "
+      'an older build recorded under another limit',
       (tester) async {
         // Arrange: a rules analysis recorded under a 9 g limit.
         final green = _dish('Steak', id: 'green');
@@ -1625,14 +1625,14 @@ void main() {
         // Assert
         expect(
           find.textContaining(
-            'net carbohydrates 9g or less',
+            'net carbohydrates 6g or less',
             findRichText: true,
           ),
           findsOneWidget,
         );
         expect(
           find.textContaining(
-            'net carbohydrates 6g or less',
+            'net carbohydrates 9g or less',
             findRichText: true,
           ),
           findsNothing,

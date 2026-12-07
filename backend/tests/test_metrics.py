@@ -140,6 +140,7 @@ def test_a_new_snapshot_holds_every_key_at_zero() -> None:
         "rules_reasons",
         "keton",
         "prediction_log",
+        "scan_improvements",
     }
     assert snapshot["prediction_log"] == _LOG_ZERO
     assert snapshot["menus"] == {a: dict.fromkeys(SOURCES, 0) for a in ANSWERS}

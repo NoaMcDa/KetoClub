@@ -212,62 +212,6 @@ void main() {
       expect(controller.themeMode, equals(AppThemeMode.dark));
     });
 
-    test('load populates netCarbLimitGrams', () async {
-      // Arrange
-      await settings.write(const AppSettings(netCarbLimitGrams: 10));
-
-      // Act
-      await controller.load();
-
-      // Assert
-      expect(controller.netCarbLimitGrams, equals(10));
-    });
-
-    test('setNetCarbLimit persists the limit without clobbering the '
-        'other settings', () async {
-      // Arrange
-      await controller.setLanguage('he');
-      await controller.setThemeMode(AppThemeMode.dark);
-
-      // Act
-      await controller.setNetCarbLimit(9);
-
-      // Assert
-      expect(controller.netCarbLimitGrams, equals(9));
-      final stored = await settings.read();
-      expect(stored.netCarbLimitGrams, equals(9));
-      expect(stored.languageTag, equals('he'));
-      expect(stored.themeMode, equals(AppThemeMode.dark));
-    });
-
-    test('setNetCarbLimit clamps below 2 g and above 25 g', () async {
-      // Act
-      await controller.setNetCarbLimit(1);
-
-      // Assert
-      expect(controller.netCarbLimitGrams, equals(2));
-      expect((await settings.read()).netCarbLimitGrams, equals(2));
-
-      // Act
-      await controller.setNetCarbLimit(26);
-
-      // Assert
-      expect(controller.netCarbLimitGrams, equals(25));
-      expect((await settings.read()).netCarbLimitGrams, equals(25));
-    });
-
-    test('setNetCarbLimit toggles isBusy true then false', () async {
-      // Arrange
-      final states = <bool>[];
-      controller.addListener(() => states.add(controller.isBusy));
-
-      // Act
-      await controller.setNetCarbLimit(7);
-
-      // Assert
-      expect(states, [true, false]);
-    });
-
     test(
       'load counts the Recent list, not the raw cache (issue #488)',
       () async {
@@ -395,7 +339,7 @@ void main() {
 
       // Act
       await controller.setThemeMode(AppThemeMode.dark);
-      await controller.setSeedOilFree(enabled: true);
+      await controller.setFilter(MenuFilter.redOnly);
 
       // Assert
       final stored = await settings.read();
@@ -404,7 +348,7 @@ void main() {
       expect(stored.estimationConsentGiven, isFalse);
       expect(stored.disclosureSeen, isTrue);
       expect(stored.themeMode, AppThemeMode.dark);
-      expect(stored.seedOilFree, isTrue);
+      expect(stored.filter, MenuFilter.redOnly);
       // The controller now holds what was saved.
       expect(controller.consentGiven, isFalse);
     });
@@ -483,119 +427,6 @@ void main() {
         // Assert
         expect(states, [true, false]);
       });
-    });
-  });
-
-  group('SettingsController dietary toggles (issue #56)', () {
-    late FakeSettingsStore settings;
-    late SettingsController controller;
-
-    setUp(() {
-      settings = FakeSettingsStore();
-      controller = SettingsController(settings, FakeMenuRepository());
-    });
-
-    test('every toggle is off before load', () {
-      // Assert
-      expect(controller.seedOilFree, isFalse);
-      expect(controller.dairyFree, isFalse);
-      expect(controller.carnivoreOnly, isFalse);
-    });
-
-    test('load populates every toggle', () async {
-      // Arrange
-      await settings.write(
-        const AppSettings(seedOilFree: true, dairyFree: true),
-      );
-
-      // Act
-      await controller.load();
-
-      // Assert
-      expect(controller.seedOilFree, isTrue);
-      expect(controller.dairyFree, isTrue);
-      expect(controller.carnivoreOnly, isFalse);
-    });
-
-    test('setSeedOilFree persists the toggle without clobbering the other '
-        'settings', () async {
-      // Arrange
-      await controller.setLanguage('he');
-      await controller.setNetCarbLimit(9);
-
-      // Act
-      await controller.setSeedOilFree(enabled: true);
-
-      // Assert
-      expect(controller.seedOilFree, isTrue);
-      final stored = await settings.read();
-      expect(stored.seedOilFree, isTrue);
-      expect(stored.dairyFree, isFalse);
-      expect(stored.carnivoreOnly, isFalse);
-      expect(stored.languageTag, equals('he'));
-      expect(stored.netCarbLimitGrams, equals(9));
-    });
-
-    test('setDairyFree persists the toggle and leaves the others', () async {
-      // Arrange
-      await controller.setSeedOilFree(enabled: true);
-
-      // Act
-      await controller.setDairyFree(enabled: true);
-
-      // Assert
-      expect(controller.dairyFree, isTrue);
-      final stored = await settings.read();
-      expect(stored.dairyFree, isTrue);
-      expect(stored.seedOilFree, isTrue);
-      expect(stored.carnivoreOnly, isFalse);
-    });
-
-    test(
-      'setCarnivoreOnly persists the toggle and leaves the others',
-      () async {
-        // Act
-        await controller.setCarnivoreOnly(enabled: true);
-
-        // Assert
-        expect(controller.carnivoreOnly, isTrue);
-        final stored = await settings.read();
-        expect(stored.carnivoreOnly, isTrue);
-        expect(stored.seedOilFree, isFalse);
-        expect(stored.dairyFree, isFalse);
-      },
-    );
-
-    test('each setter turns its toggle back off', () async {
-      // Arrange
-      await controller.setSeedOilFree(enabled: true);
-      await controller.setDairyFree(enabled: true);
-      await controller.setCarnivoreOnly(enabled: true);
-
-      // Act
-      await controller.setSeedOilFree(enabled: false);
-      await controller.setDairyFree(enabled: false);
-      await controller.setCarnivoreOnly(enabled: false);
-
-      // Assert
-      final stored = await settings.read();
-      expect(stored.seedOilFree, isFalse);
-      expect(stored.dairyFree, isFalse);
-      expect(stored.carnivoreOnly, isFalse);
-    });
-
-    test('each setter toggles isBusy true then false', () async {
-      // Arrange
-      final states = <bool>[];
-      controller.addListener(() => states.add(controller.isBusy));
-
-      // Act
-      await controller.setSeedOilFree(enabled: true);
-      await controller.setDairyFree(enabled: true);
-      await controller.setCarnivoreOnly(enabled: true);
-
-      // Assert
-      expect(states, [true, false, true, false, true, false]);
     });
   });
 }

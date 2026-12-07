@@ -1,0 +1,294 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:ketoclub/models/analysis.dart';
+import 'package:ketoclub/models/menu.dart';
+import 'package:ketoclub/models/venue.dart';
+import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
+import 'package:ketoclub/services/storage/menu_cache.dart';
+import 'package:ketoclub/services/storage/settings_store.dart';
+import 'package:ketoclub/state/menu_controller.dart';
+
+import '../fakes/fake_clock.dart';
+import '../fakes/fake_menu_classifier.dart';
+import '../fakes/fake_menu_repository.dart';
+import '../fakes/fake_menu_store_client.dart';
+import '../fakes/fake_notes_store.dart';
+import '../fakes/fake_settings_store.dart';
+import '../fakes/fake_visit_history_store.dart';
+
+/// The first reading's reference.
+const VenueRef _first = VenueRef(source: MenuSource.scan, platformId: 'aa11');
+
+/// The better reading's reference.
+const VenueRef _better = VenueRef(source: MenuSource.scan, platformId: 'bb22');
+
+/// When the scan was read.
+final DateTime _readAt = DateTime.utc(2026, 12, 7, 12);
+
+/// A scan at [ref] with one invented dish per name in [names].
+Menu _scan(VenueRef ref, List<String> names) => Menu(
+  venueRef: ref,
+  currency: 'ILS',
+  fetchedAt: _readAt,
+  categories: <MenuCategory>[
+    MenuCategory(
+      id: 'scanned',
+      name: 'Scanned',
+      dishes: <Dish>[
+        for (final (i, name) in names.indexed)
+          Dish(
+            id: 's$i',
+            name: name,
+            description: '',
+            price: 0,
+            options: const <DishOption>[],
+          ),
+      ],
+    ),
+  ],
+);
+
+/// A Keton analysis placing every dish of [menu] green.
+MenuAnalysed _green(Menu menu) => MenuAnalysed(
+  dishes: <AnalysedDish>[
+    for (final dish in menu.allDishes)
+      AnalysedDish(
+        dishId: dish.id,
+        name: dish.name,
+        verdict: DishVerdict.orderAsIs,
+        why: 'why',
+      ),
+  ],
+  unclassified: const <String>[],
+  engine: const ModelEngine(model: 'keton', version: '0.4'),
+  analysedAt: _readAt,
+);
+
+void main() {
+  group('MenuController.adoptImprovedScan (issue #568)', () {
+    late FakeMenuRepository repository;
+    late FakeSettingsStore settings;
+    late FakeVisitHistoryStore history;
+    late FakeMenuStoreClient store;
+    late MenuController controller;
+    final firstMenu = _scan(_first, <String>['Stek', 'Salat']);
+    final betterMenu = _scan(_better, <String>['Steak', 'Salad', 'Eggs']);
+
+    setUp(() async {
+      repository = FakeMenuRepository();
+      settings = FakeSettingsStore();
+      history = FakeVisitHistoryStore(FakeClock(_readAt));
+      store = FakeMenuStoreClient();
+      // As the Scan tab leaves it: the first reading and its analysis.
+      await repository.store(firstMenu);
+      await repository.saveAnalysis(_first, _green(firstMenu));
+      controller = MenuController(
+        repository,
+        FakeMenuClassifier(),
+        settings,
+        FakeNotesStore(),
+        history,
+        store,
+      );
+      await controller.open(_first);
+      await controller.lastUpload;
+    });
+
+    tearDown(() => controller.dispose());
+
+    test('replaces the menu in place, once, and tells listeners', () async {
+      // Arrange
+      var notified = 0;
+      controller.addListener(() => notified++);
+
+      // Act
+      final replaced = await controller.adoptImprovedScan(
+        betterMenu,
+        _green(betterMenu),
+      );
+
+      // Assert
+      expect(replaced, isTrue);
+      expect(controller.menu, betterMenu);
+      expect(controller.analysis, _green(betterMenu));
+      expect(controller.ref, _better);
+      expect(controller.totalDishCount, 3);
+      expect(controller.isLoading, isFalse);
+      expect(notified, 1);
+    });
+
+    test('the cache holds the better reading only', () async {
+      // Act
+      await controller.adoptImprovedScan(betterMenu, _green(betterMenu));
+
+      // Assert
+      expect(await repository.cached(_first), isNull);
+      final cached = await repository.cached(_better);
+      expect(cached?.menu, betterMenu);
+      expect(cached?.analysis, _green(betterMenu));
+    });
+
+    test('the history lists the scan once, under the new reference', () async {
+      // Act
+      await controller.adoptImprovedScan(betterMenu, _green(betterMenu));
+
+      // Assert
+      final entries = await history.entries();
+      expect(entries, hasLength(1));
+      expect(entries.single.ref, _better);
+      expect(entries.single.dishCount, 3);
+      expect(entries.single.greenCount, 3);
+    });
+
+    test('keeps the name and city the user gave the scan', () async {
+      // Arrange
+      await controller.renameVisit(name: 'Café Noam', city: 'Haifa');
+
+      // Act
+      await controller.adoptImprovedScan(betterMenu, _green(betterMenu));
+
+      // Assert
+      final entry = (await history.entries()).single;
+      expect(entry.ref, _better);
+      expect(entry.name, 'Café Noam');
+      expect(entry.city, 'Haifa');
+      expect(controller.historyName, 'Café Noam');
+      expect(controller.historyCity, 'Haifa');
+    });
+
+    test('moves the last venue with it, and uploads nothing', () async {
+      // Arrange
+      final uploads = store.uploads.length;
+
+      // Act
+      await controller.adoptImprovedScan(betterMenu, _green(betterMenu));
+
+      // Assert
+      expect((await settings.read()).lastVenue, _better);
+      expect(store.uploads, hasLength(uploads));
+    });
+
+    test('leaves another last venue alone', () async {
+      // Arrange
+      const other = VenueRef(source: MenuSource.wolt, platformId: 'cafe');
+      await settings.update((latest) => latest.copyWith(lastVenue: other));
+
+      // Act
+      await controller.adoptImprovedScan(betterMenu, _green(betterMenu));
+
+      // Assert
+      expect((await settings.read()).lastVenue, other);
+    });
+
+    test('the same reference: replaced, nothing removed', () async {
+      // Arrange
+      final same = _scan(_first, <String>['Stek', 'Salat']);
+
+      // Act
+      final replaced = await controller.adoptImprovedScan(same, _green(same));
+
+      // Assert
+      expect(replaced, isTrue);
+      expect(await repository.cached(_first), isNotNull);
+      expect((await history.entries()).single.ref, _first);
+    });
+
+    test('a menu that is not a scan is refused', () async {
+      // Arrange
+      final wolt = _scan(
+        const VenueRef(source: MenuSource.wolt, platformId: 'cafe'),
+        <String>['Steak'],
+      );
+
+      // Act
+      final replaced = await controller.adoptImprovedScan(wolt, _green(wolt));
+
+      // Assert
+      expect(replaced, isFalse);
+      expect(controller.ref, _first);
+      expect(controller.menu, firstMenu);
+    });
+
+    test('nothing open: refused', () async {
+      // Arrange
+      final fresh = MenuController(
+        repository,
+        FakeMenuClassifier(),
+        settings,
+        FakeNotesStore(),
+      );
+
+      // Act
+      final replaced = await fresh.adoptImprovedScan(
+        betterMenu,
+        _green(betterMenu),
+      );
+
+      // Assert
+      expect(replaced, isFalse);
+      expect(fresh.menu, isNull);
+      fresh.dispose();
+    });
+
+    test('a platform menu open: refused', () async {
+      // Arrange
+      const wolt = VenueRef(source: MenuSource.wolt, platformId: 'cafe');
+      repository.stub(wolt, MenuFetched(menu: _scan(wolt, <String>['Steak'])));
+      final other = MenuController(
+        repository,
+        FakeMenuClassifier(),
+        settings,
+        FakeNotesStore(),
+      );
+      await other.open(wolt);
+
+      // Act
+      final replaced = await other.adoptImprovedScan(
+        betterMenu,
+        _green(betterMenu),
+      );
+
+      // Assert
+      expect(replaced, isFalse);
+      expect(other.ref, wolt);
+      other.dispose();
+    });
+
+    test('disposed meanwhile: the screen is not changed', () async {
+      // Arrange
+      final pending = controller.adoptImprovedScan(
+        betterMenu,
+        _green(betterMenu),
+      );
+      controller.dispose();
+
+      // Act
+      final replaced = await pending;
+
+      // Assert
+      expect(replaced, isFalse);
+      // The stores were written before the screen went away.
+      expect((await history.entries()).single.ref, _better);
+      // Re-created so tearDown has something to dispose.
+      controller = MenuController(
+        repository,
+        FakeMenuClassifier(),
+        settings,
+        FakeNotesStore(),
+      );
+    });
+
+    test('a cached entry for the first reading was an analysed one', () async {
+      // Guards the setup: the first reading is what the Scan tab stored.
+      expect(
+        await repository.cached(_first),
+        isA<CachedMenu>().having(
+          (cached) => cached.analysis,
+          'analysis',
+          isA<MenuAnalysed>(),
+        ),
+      );
+      expect((await settings.read()).lastVenue, _first);
+      expect(const AppSettings().lastVenue, isNull);
+    });
+  });
+}

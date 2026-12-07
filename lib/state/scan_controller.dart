@@ -67,8 +67,9 @@ final class ScanController extends ChangeNotifier {
   /// Creates a controller that stores pasted and scanned menus in
   /// `repository` and stamps pasted ones with the time `clock` reports.
   /// [classifier] reads scanned pages (issue #89) under the options
-  /// `settingsStore` gives: consent, the net-carb limit and the dietary
-  /// toggles, the same ones the menu screen classifies with. The pages of
+  /// `settingsStore` gives: consent, with the rest at its defaults
+  /// (`ClassificationOptions.fromSettings`), as the menu screen
+  /// classifies with. The pages of
   /// a successful read are put in `pagesRegistry` (issue #89), when one is
   /// given, so the menu screen can show them. [scanBudget] keeps every
   /// page under the per-page limit (D35); its default shrinks nothing, so
@@ -373,6 +374,10 @@ final class ScanController extends ChangeNotifier {
   /// Returns null, and sets [lastFailure], when the classifier could not
   /// read the pages; the pages are kept, so calling this again is Retry.
   /// Also null when there are no pages or an analysis is already running.
+  ///
+  /// When the server is making a better reading of the pages (issue
+  /// #568), the job is put in the pages registry beside them, stamped with
+  /// the time [_clock] reports, for the menu screen to follow.
   Future<VenueRef?> analysePages() async {
     if (!canAnalysePages) return null;
     _analysing = true;
@@ -397,24 +402,24 @@ final class ScanController extends ChangeNotifier {
       }
       final result = await classifier.classify(
         scan,
-        options: ClassificationOptions(
-          estimationConsentGiven: settings.estimationConsentGiven,
-          netCarbLimitGrams: settings.netCarbLimitGrams,
-          dietaryConstraints: ClassificationOptions.dietaryConstraintsFor(
-            seedOilFree: settings.seedOilFree,
-            dairyFree: settings.dairyFree,
-            carnivoreOnly: settings.carnivoreOnly,
-          ),
-        ),
+        options: ClassificationOptions.fromSettings(settings),
       );
 
       VenueRef? ref;
       switch (result) {
-        case ScannedMenuRead(:final menu, :final analysis):
+        case ScannedMenuRead(:final menu, :final analysis, :final improvement):
           ref = menu.venueRef;
           await _repository.store(menu);
           await _repository.saveAnalysis(ref, analysis);
           _pagesRegistry?.put(ref, scan);
+          // The server is making a better reading of the same pages (issue
+          // #568): the menu screen follows it while the menu is open.
+          if (improvement != null) {
+            _pagesRegistry?.putImprovement(
+              ref,
+              PendingImprovement(id: improvement.id, since: _clock.now()),
+            );
+          }
         case ScannedMenuFailed(:final reason):
           _lastFailure = reason;
       }

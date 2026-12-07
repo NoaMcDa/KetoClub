@@ -70,4 +70,92 @@ void main() {
       expect(registry.get(_ref('c')), _scan(4));
     });
   });
+  group('ScannedPagesRegistry improvements (issue #568)', () {
+    final since = DateTime.utc(2026, 12, 7, 12);
+    PendingImprovement job(String id) =>
+        PendingImprovement(id: id, since: since);
+
+    test('keeps, replaces and forgets a pending improvement', () {
+      // Arrange
+      final registry = ScannedPagesRegistry()
+        ..putImprovement(_ref('a'), job('j1'));
+
+      // Assert
+      expect(registry.improvementFor(_ref('a')), job('j1'));
+      expect(registry.improvementFor(_ref('b')), isNull);
+
+      // Act
+      registry.putImprovement(_ref('a'), job('j2'));
+
+      // Assert
+      expect(registry.improvementFor(_ref('a')), job('j2'));
+
+      // Act
+      registry.removeImprovement(_ref('a'));
+
+      // Assert
+      expect(registry.improvementFor(_ref('a')), isNull);
+    });
+
+    test('evicts the oldest improvement beyond its capacity', () {
+      // Arrange and act
+      final registry = ScannedPagesRegistry(capacity: 1)
+        ..putImprovement(_ref('a'), job('j1'))
+        ..putImprovement(_ref('b'), job('j2'));
+
+      // Assert
+      expect(registry.improvementFor(_ref('a')), isNull);
+      expect(registry.improvementFor(_ref('b')), job('j2'));
+    });
+
+    test('move carries the pages to the new reference', () {
+      // Arrange
+      final registry = ScannedPagesRegistry()
+        ..put(_ref('a'), _scan(1))
+        ..putImprovement(_ref('a'), job('j1'));
+
+      expect(registry.get(_ref('b')), isNull);
+      // Act
+      registry.move(_ref('a'), _ref('b'));
+
+      // Assert
+      expect(registry.get(_ref('a')), isNull);
+      expect(registry.get(_ref('b')), _scan(1));
+      expect(registry.improvementFor(_ref('a')), isNull);
+    });
+
+    test('move to the same reference keeps the pages', () {
+      // Arrange
+      final registry = ScannedPagesRegistry()
+        ..put(_ref('a'), _scan(1))
+        ..putImprovement(_ref('a'), job('j1'));
+
+      expect(registry.get(_ref('b')), isNull);
+      // Act
+      registry.move(_ref('a'), _ref('a'));
+
+      // Assert
+      expect(registry.get(_ref('a')), _scan(1));
+      expect(registry.improvementFor(_ref('a')), isNull);
+    });
+
+    test('move with no pages kept puts none', () {
+      // Arrange
+      final registry = ScannedPagesRegistry();
+
+      expect(registry.get(_ref('b')), isNull);
+      // Act
+      registry.move(_ref('a'), _ref('b'));
+
+      // Assert
+      expect(registry.get(_ref('b')), isNull);
+    });
+
+    test('a pending improvement is equal by value', () {
+      expect(job('j1'), job('j1'));
+      expect(job('j1').hashCode, job('j1').hashCode);
+      expect(job('j1'), isNot(job('j2')));
+      expect(job('j1').toString(), 'PendingImprovement(j1)');
+    });
+  });
 }

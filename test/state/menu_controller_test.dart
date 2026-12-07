@@ -880,27 +880,6 @@ void main() {
         );
       });
 
-      test('refresh with an unchanged fingerprint still reclassifies when '
-          'the net-carb limit changed since open (issue #57)', () async {
-        // Arrange: open under the default limit; the fake records it.
-        final dish = _dish('Steak');
-        repository.stub(_ref, MenuFetched(menu: _menuOf([dish])));
-        await controller.open(_ref);
-        expect(classifier.calls, hasLength(1));
-
-        // Arrange: the user raises the limit, then pulls to refresh an
-        // unchanged menu.
-        await settings.write(const AppSettings(netCarbLimitGrams: 12));
-
-        // Act
-        await controller.refresh();
-
-        // Assert
-        expect(classifier.calls, hasLength(2));
-        expect(classifier.calls.last.$2.netCarbLimitGrams, equals(12));
-        expect(controller.netCarbLimitGrams, equals(12));
-      });
-
       test('refresh with a changed dish-text fingerprint reclassifies and '
           'persists the new analysis', () async {
         // Arrange
@@ -1283,20 +1262,6 @@ void main() {
           repository.savedAnalyses.last,
           equals((ref: _ref, analysis: newAnalysis)),
         );
-      });
-
-      test('reanalyse reads the current settings, so a changed net-carb '
-          'limit reaches the classifier (issue #57)', () async {
-        // Arrange
-        repository.stub(_ref, MenuFetched(menu: _menuOf([_dish('Steak')])));
-        await controller.open(_ref);
-        await settings.write(const AppSettings(netCarbLimitGrams: 15));
-
-        // Act
-        await controller.reanalyse();
-
-        // Assert
-        expect(classifier.calls.last.$2.netCarbLimitGrams, equals(15));
       });
 
       test('reanalyse does not persist a still-failed analysis', () async {
@@ -1710,19 +1675,19 @@ void main() {
       );
     });
 
-    test('open passes the stored limit to the classifier', () async {
-      // Arrange
-      await settings.write(const AppSettings(netCarbLimitGrams: 9));
-
+    test('open passes the default limit and no dietary constraint, the '
+        'settings that once changed them being gone', () async {
       // Act
       await controller.open(_ref);
 
       // Assert
-      expect(classifier.calls.single.$2.netCarbLimitGrams, equals(9));
-      expect(classifier.calls.single.$2.estimationConsentGiven, isTrue);
+      final options = classifier.calls.single.$2;
+      expect(options.netCarbLimitGrams, equals(defaultNetCarbLimitGrams));
+      expect(options.dietaryConstraints, isEmpty);
+      expect(options.estimationConsentGiven, isTrue);
     });
 
-    test('an unchanged limit reuses the cached analysis on the next open, '
+    test('unchanged options reuse the cached analysis on the next open, '
         'spending no classifier call', () async {
       // Arrange
       await controller.open(_ref);
@@ -1743,50 +1708,6 @@ void main() {
       expect(
         (reopened.analysis! as MenuAnalysed).options,
         equals(const AnalysisOptionsSnapshot(netCarbLimitGrams: 6)),
-      );
-    });
-
-    test('a changed limit re-analyses on the next open under the new '
-        'limit, and caches the new result with it', () async {
-      // Arrange
-      await controller.open(_ref);
-      await settings.write(const AppSettings(netCarbLimitGrams: 9));
-
-      // Act
-      final reopened = MenuController(
-        repository,
-        classifier,
-        settings,
-        FakeNotesStore(),
-      );
-      await reopened.open(_ref);
-
-      // Assert
-      expect(classifier.calls, hasLength(2));
-      expect(classifier.calls.last.$2.netCarbLimitGrams, equals(9));
-      expect(reopened.netCarbLimitGrams, equals(9));
-      final cached = await cache.read(_ref);
-      expect(
-        (cached!.analysis! as MenuAnalysed).options?.netCarbLimitGrams,
-        equals(9),
-      );
-    });
-
-    test('changing the limit back reuses nothing stale: the 9 g result is '
-        'replaced when the user returns to 6 g', () async {
-      // Arrange
-      await settings.write(const AppSettings(netCarbLimitGrams: 9));
-      await controller.open(_ref);
-      await settings.write(const AppSettings());
-
-      // Act
-      await controller.open(_ref);
-
-      // Assert
-      expect(classifier.calls, hasLength(2));
-      expect(
-        classifier.calls.last.$2.netCarbLimitGrams,
-        equals(defaultNetCarbLimitGrams),
       );
     });
 
@@ -1874,7 +1795,6 @@ void main() {
       // Assert
       expect(classifier.calls, isEmpty);
       expect(controller.analysis, equals(legacy));
-      expect(controller.netCarbLimitGrams, equals(defaultNetCarbLimitGrams));
     });
 
     test('a cached entry whose analysis could not be read — one a '
@@ -1891,19 +1811,37 @@ void main() {
       expect(controller.analysis, isA<MenuAnalysed>());
     });
 
-    test('an analysis cached before issue #57 is re-analysed once the '
-        'user has chosen another limit', () async {
-      // Arrange
-      repository.seedCache(CachedMenu(menu: menu, analysis: ketonAnalysis()));
-      await settings.write(const AppSettings(netCarbLimitGrams: 4));
+    for (final (name, recorded) in <(String, AnalysisOptionsSnapshot)>[
+      ('another limit', const AnalysisOptionsSnapshot(netCarbLimitGrams: 9)),
+      (
+        'a dietary toggle',
+        const AnalysisOptionsSnapshot(
+          netCarbLimitGrams: 6,
+          dietaryConstraints: [dairyFreeConstraint],
+        ),
+      ),
+    ]) {
+      test('an analysis an older build cached under $name is re-analysed '
+          'under the defaults', () async {
+        // Arrange
+        repository.seedCache(
+          CachedMenu(
+            menu: menu,
+            analysis: ketonAnalysis(options: recorded),
+          ),
+        );
 
-      // Act
-      await controller.open(_ref);
+        // Act
+        await controller.open(_ref);
 
-      // Assert
-      expect(classifier.calls, hasLength(1));
-      expect(classifier.calls.single.$2.netCarbLimitGrams, equals(4));
-    });
+        // Assert
+        expect(classifier.calls, hasLength(1));
+        expect(
+          classifier.calls.single.$2.snapshot,
+          equals(const ClassificationOptions().snapshot),
+        );
+      });
+    }
 
     test('an analysis of different dish text is re-analysed even when its '
         'options match', () async {
@@ -1940,151 +1878,6 @@ void main() {
 
       // Assert
       expect(classifier.calls, hasLength(1));
-    });
-  });
-
-  // Issue #56: the dietary toggles reach the classifier as prompt
-  // fragments in ClassificationOptions.dietaryConstraints, and so ride
-  // issue #57's options-snapshot comparison: a changed toggle re-analyses,
-  // an unchanged one spends nothing. Driven through the real
-  // CachedMenuRepository over a FakeMenuCache, like the group above.
-  group('MenuController dietary toggles (issue #56)', () {
-    final steak = _dish('Steak');
-    final menu = _menuOf([steak]);
-
-    late FakeMenuCache cache;
-    late CachedMenuRepository repository;
-    late FakeMenuClassifier classifier;
-    late FakeSettingsStore settings;
-
-    setUp(() {
-      cache = FakeMenuCache();
-      repository = CachedMenuRepository(
-        adapters: [FakePlatformMenuAdapter()..queueFetched(menu)],
-        cache: cache,
-        // Same instant as the menu's fetchedAt, so every later open is a
-        // fresh cache hit and the menu itself is not refetched.
-        clock: FakeClock(DateTime.utc(2026)),
-      );
-      classifier = FakeMenuClassifier()
-        ..derivedEngine = const ModelEngine(
-          model: 'served-model',
-          version: '0.4',
-        );
-      settings = FakeSettingsStore();
-    });
-
-    /// A fresh controller over the shared repository, as a new visit to
-    /// the menu screen would build.
-    MenuController newController() =>
-        MenuController(repository, classifier, settings, FakeNotesStore());
-
-    test('open passes every toggle on as its prompt fragment, in the fixed '
-        'order', () async {
-      // Arrange
-      await settings.write(
-        const AppSettings(
-          carnivoreOnly: true,
-          seedOilFree: true,
-          dairyFree: true,
-        ),
-      );
-
-      // Act
-      await newController().open(_ref);
-
-      // Assert
-      expect(
-        classifier.calls.single.$2.dietaryConstraints,
-        equals([
-          seedOilFreeConstraint,
-          dairyFreeConstraint,
-          carnivoreOnlyConstraint,
-        ]),
-      );
-    });
-
-    test('open with every toggle off passes no dietary constraint', () async {
-      // Act
-      await newController().open(_ref);
-
-      // Assert
-      expect(classifier.calls.single.$2.dietaryConstraints, isEmpty);
-    });
-
-    test('unchanged toggles reuse the cached analysis on the next open, '
-        'spending no classifier call', () async {
-      // Arrange
-      await settings.write(const AppSettings(dairyFree: true));
-      final first = newController();
-      await first.open(_ref);
-
-      // Act
-      final reopened = newController();
-      await reopened.open(_ref);
-
-      // Assert
-      expect(classifier.calls, hasLength(1));
-      expect(reopened.analysis, equals(first.analysis));
-    });
-
-    for (final (name, turnedOn) in <(String, AppSettings)>[
-      ('seed-oil free', const AppSettings(seedOilFree: true)),
-      ('dairy-free', const AppSettings(dairyFree: true)),
-      ('carnivore only', const AppSettings(carnivoreOnly: true)),
-    ]) {
-      test('turning $name on re-analyses on the next open, and caches the '
-          'new result with the toggle recorded', () async {
-        // Arrange
-        await newController().open(_ref);
-        await settings.write(turnedOn);
-
-        // Act
-        await newController().open(_ref);
-
-        // Assert
-        expect(classifier.calls, hasLength(2));
-        final constraints = classifier.calls.last.$2.dietaryConstraints;
-        expect(constraints, hasLength(1));
-        final cached = await cache.read(_ref);
-        expect(
-          (cached!.analysis! as MenuAnalysed).options?.dietaryConstraints,
-          equals(constraints),
-        );
-      });
-    }
-
-    test('turning a toggle back off re-analyses rather than reusing the '
-        'result made with it on', () async {
-      // Arrange
-      await settings.write(const AppSettings(carnivoreOnly: true));
-      await newController().open(_ref);
-      await settings.write(const AppSettings());
-
-      // Act
-      await newController().open(_ref);
-
-      // Assert
-      expect(classifier.calls, hasLength(2));
-      expect(classifier.calls.last.$2.dietaryConstraints, isEmpty);
-    });
-
-    test('refresh with an unchanged fingerprint still reclassifies when a '
-        'toggle changed since open', () async {
-      // Arrange
-      final controller = newController();
-      await controller.open(_ref);
-      await settings.write(const AppSettings(seedOilFree: true));
-
-      // Act
-      await controller.refresh();
-
-      // Assert
-      expect(classifier.calls, hasLength(2));
-      expect(
-        classifier.calls.last.$2.dietaryConstraints,
-        equals([seedOilFreeConstraint]),
-      );
     });
   });
 

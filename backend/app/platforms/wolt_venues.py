@@ -6,11 +6,14 @@ raising. Every ``sections[].items[]`` entry is walked in order; one without a
 ``venue`` object, or whose venue lacks a non-blank ``slug`` or ``name``, is
 skipped, and so is one whose ``product_line`` is a string other than
 ``restaurant`` (a shop, #476); the first occurrence of a slug wins. Only a body with no
-``sections`` list answers ``None``.
+``sections`` list answers ``None``. A venue's city is Wolt's ``city`` when that is
+non-blank, else the end of its ``address`` (:func:`city_from_address`, #549).
 """
 
+import re
 from typing import Any
 
+from app.keto.dart_text import dart_trim
 from app.keto.models import MenuSourceName, Venue, VenueRef
 from app.platforms._dart import (
     dart_https_url,
@@ -24,6 +27,25 @@ _SOURCE: MenuSourceName = "wolt"
 
 RESTAURANT_PRODUCT_LINE = "restaurant"
 """The ``product_line`` of a venue that serves a menu; any other is a shop."""
+
+_ASCII_DIGIT = re.compile(r"[0-9]")
+r"""Dart's ``\d``, which matches ASCII digits only (Python's ``\d`` matches
+every Unicode decimal digit)."""
+
+
+def city_from_address(address: str | None) -> str | None:
+    """The Dart-trimmed text after the last comma of ``address``, or ``None``
+    when there is no address, no comma, or that text is empty or has an
+    ASCII digit in it (#549; Dart ``WoltVenueMapper.cityFromAddress``)."""
+    if address is None:
+        return None
+    comma = address.rfind(",")
+    if comma < 0:
+        return None
+    last = dart_trim(address[comma + 1 :])
+    if not last or _ASCII_DIGIT.search(last):
+        return None
+    return last
 
 
 def map_wolt_venues(raw: object) -> list[Venue] | None:
@@ -73,11 +95,12 @@ def _try_build_venue(item: dict[str, Any]) -> Venue | None:
     position = _read_position(raw.get("location"))
     estimate = raw.get("estimate")
     online = raw.get("online")
+    address = _non_empty_string(raw.get("address"))
     return Venue(
         ref=VenueRef(source=_SOURCE, platform_id=slug),
         name=name,
-        address=_non_empty_string(raw.get("address")),
-        city=_non_empty_string(raw.get("city")),
+        address=address,
+        city=_non_empty_string(raw.get("city")) or city_from_address(address),
         latitude=position[0] if position else None,
         longitude=position[1] if position else None,
         source_url=dart_https_url("wolt.com", f"/en/isr/tel-aviv/restaurant/{slug}"),
