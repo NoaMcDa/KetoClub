@@ -298,6 +298,21 @@ class Settings(BaseSettings):
     # pages are read one after another, so a second scan waits its turn
     # rather than competing for the same core.
     SCAN_MAX_CONCURRENT_READS: Annotated[int, Field(ge=1)] = 1
+    # The second reader for photographed pages (#561, #564): ``tesseract``
+    # (the default) runs no Surya code at all; ``surya`` builds a Surya
+    # reader (app.reading.surya) for the background job (#567) to call. Off
+    # by default because Surya takes minutes a page on a CPU (#562) and
+    # carries Datalab's licence (#563). POST /v1/scan never waits for it.
+    SCAN_PHOTO_READER: Literal["tesseract", "surya"] = "tesseract"
+    # Where a running llama-server serving Surya 2.5 answers, e.g.
+    # http://127.0.0.1:8094 (its root; a trailing /v1 is accepted). The
+    # backend never starts that server: it only sends it HTTP. Required when
+    # SCAN_PHOTO_READER is surya, ignored otherwise.
+    SURYA_SERVER_URL: str = ""
+    # How long Surya may take over one page, both attempts together, in
+    # seconds. #505 measured 200-490 s a page on eight desktop cores; a page
+    # past it is read by Tesseract instead and marked partly read.
+    SURYA_PAGE_TIMEOUT_SECONDS: Annotated[float, Field(gt=0)] = 600
 
     # --- Proxy ----------------------------------------------------------------
     # Wolt host of the by-name venue search POST (#123). The menu proxy
@@ -460,6 +475,27 @@ class Settings(BaseSettings):
         """True when ``CLASSIFIER_ENGINE`` is ``keton``. Keton answers only
         when a bundle is loaded as well (``app.state.keton``)."""
         return self.CLASSIFIER_ENGINE == "keton"
+
+    @model_validator(mode="after")
+    def _surya_needs_a_server(self) -> "Settings":
+        """Refuses ``SCAN_PHOTO_READER=surya`` with no http(s)
+        ``SURYA_SERVER_URL`` at startup (#564): the reader would have
+        nothing to talk to."""
+        if (
+            self.SCAN_PHOTO_READER == "surya"
+            and not self.SURYA_SERVER_URL.strip()
+            .lower()
+            .startswith(("http://", "https://"))
+        ):
+            raise ValueError(
+                "SCAN_PHOTO_READER=surya needs SURYA_SERVER_URL (http:// or https://)"
+            )
+        return self
+
+    @property
+    def surya_selected(self) -> bool:
+        """True when ``SCAN_PHOTO_READER`` is ``surya`` (#564)."""
+        return self.SCAN_PHOTO_READER == "surya"
 
     @field_validator("KETON_SOURCES")
     @classmethod

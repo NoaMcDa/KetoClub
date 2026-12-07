@@ -37,6 +37,12 @@ class HealthResponse(BaseModel):
     model_version: str | None
     """The loaded Keton bundle's card version when ``model_configured``,
     else ``None``. Never a path."""
+    photo_reader: Literal["tesseract", "surya"] = "tesseract"
+    """``SCAN_PHOTO_READER`` (#564). Sent only when it is ``surya``: a body
+    without it means Tesseract, as every body before #564 did."""
+    surya_server_answers: bool | None = None
+    """Whether the Surya server answered its health check just now; sent
+    only with ``photo_reader: "surya"``. Never its URL."""
 
 
 class ErrorResponse(BaseModel):
