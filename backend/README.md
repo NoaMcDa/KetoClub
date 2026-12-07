@@ -555,6 +555,49 @@ access-log line carries it.
 curl -sS localhost:8000/v1/places/search   -H 'Content-Type: application/json'   -H 'X-KetoClub-Install-Id: 0123456789abcdef0123456789abcdef'   -d '{"query": "Dizengoff 50 Tel Aviv", "language": "en"}'
 ```
 
+## Re-running the photo bake-off (#572)
+
+`docs/OCR_PHOTO_BAKEOFF.md` records how free readers were compared on menu
+photographs and why Surya was chosen (`architecture.md` D36). The photos, the
+hand transcriptions, every reader's output and the weights stay on the
+owner's machine under `ml/eval_photos/` (untracked, as is everything under
+`ml/` that `.gitignore` does not re-include): **no photo, transcription or
+reader output is in git, and none may be added.** To re-run it you need your
+own photos, hand-transcribed truth files in #505's format and a Keton bundle.
+
+What is in git, and what is not:
+
+- **In git, and used as they are:** `tools/ocr_read.py` reads units with
+  Tesseract and with Surya (readers `surya` and `surya-up`; its docstring has
+  the Windows note for starting `llama-server` by hand), `tools/ocr_eval.py`
+  scores text against a truth folder and a Keton bundle, and
+  `tools/photo_bakeoff_tables.py` builds the result tables.
+- **Not in git:** the model runner for the vision-language models
+  (`ml/eval_photos/harness/run_vlm.py`, which needs Pillow and the harness's
+  own page helper, its model list and its prompt) and the script that wrote
+  the score reports from every reader's output (`harness/score.py`). They were
+  not moved because they run only beside the photos and the harness.
+
+```bash
+# 1. Read the units with each reader (a scratch venv with pypdf, pdfplumber,
+#    pypdfium2 and Pillow, and a surya-ocr venv for the Surya readers)
+python backend/tools/ocr_read.py --units <units.json> --out <out>/photos     --tesseract <tesseract> --tessdata fast=<tessdata_fast>     --tessdata best=<tessdata_best> --readers tess-best,surya,surya-up
+
+# 2. Score each reader against the truth (the backend's venv, a Keton bundle)
+cd backend
+uv run python tools/ocr_eval.py --truth <truth dir> --texts <out>/photos     --bundle bundle/keton-0.4 --out <scores.json>
+
+# 3. Tables from the two score reports (<root>/out/scores_photos.json and
+#    <root>/out/scores_505.json, in the layout the tool's docstring gives)
+uv run python tools/photo_bakeoff_tables.py --root <root> > tables.md
+```
+
+`ocr_eval.py` writes its own report format; the tables tool reads the report
+the bake-off's `score.py` wrote (groups of menus by kind, and the
+`keton_same`, `recovered` and `junk_shown` counts), so step 3 needs reports in
+that shape. The tools make no network call and read no key. CI runs none of
+them on a real photo.
+
 ## Keeping the port honest (D25)
 
 `app/keto`, `app/platforms` and `app/website` are Python ports of Dart code;
