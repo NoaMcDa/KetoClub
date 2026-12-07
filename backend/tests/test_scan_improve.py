@@ -58,6 +58,11 @@ async def _until(condition: Callable[[], bool], timeout: float = 5.0) -> None:
         await asyncio.sleep(0.005)
 
 
+_SURYA_URL = "http://127.0.0.1:8094"
+"""Where the settings say a Surya server answers; surya refuses to start
+without one (#564). No test here sends it a request."""
+
+
 def _queue(
     improver: HeldImprover | None,
     metrics: Metrics | None = None,
@@ -137,7 +142,11 @@ def test_the_default_settings_are_off() -> None:
 
 
 def test_surya_with_an_improver_is_on_and_without_one_is_off() -> None:
-    settings = Settings(DATABASE_URL="sqlite:///:memory:", SCAN_PHOTO_READER="surya")
+    settings = Settings(
+        DATABASE_URL="sqlite:///:memory:",
+        SCAN_PHOTO_READER="surya",
+        SURYA_SERVER_URL=_SURYA_URL,
+    )
     assert ImprovementQueue.from_settings(
         settings, HeldImprover(None), Metrics()
     ).enabled
@@ -145,7 +154,11 @@ def test_surya_with_an_improver_is_on_and_without_one_is_off() -> None:
 
 
 def test_no_improver_is_configured_yet() -> None:
-    settings = Settings(DATABASE_URL="sqlite:///:memory:", SCAN_PHOTO_READER="surya")
+    settings = Settings(
+        DATABASE_URL="sqlite:///:memory:",
+        SCAN_PHOTO_READER="surya",
+        SURYA_SERVER_URL=_SURYA_URL,
+    )
     assert configured_improver(settings) is None
 
 

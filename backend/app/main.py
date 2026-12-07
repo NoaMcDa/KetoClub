@@ -69,6 +69,7 @@ from app.services.prediction_log import prediction_log_for
 from app.services.rate_limit import RateLimiter
 from app.services.request_logging import RequestLoggingMiddleware
 from app.services.scan_improve import ImprovementQueue, configured_improver
+from app.services.surya_server import surya_reader
 from app.services.trusted_host import AllowedHostsMiddleware
 from app.services.website_transport import shared_ssl_context, website_client
 
@@ -254,13 +255,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # The scan reader (D33, #506): a PDF's text layer, else Tesseract when
     # TESSERACT_CMD names one. Built here so a test can swap it (a fake
     # Tesseract runner) before the first request; it starts nothing.
-    app.state.page_reader = PageReader(
-        tesseract=tesseract_configured(
-            resolved_settings.TESSERACT_CMD,
-            resolved_settings.TESSDATA_DIR,
-            resolved_settings.OCR_PAGE_TIMEOUT_SECONDS,
-        )
+    tesseract = tesseract_configured(
+        resolved_settings.TESSERACT_CMD,
+        resolved_settings.TESSDATA_DIR,
+        resolved_settings.OCR_PAGE_TIMEOUT_SECONDS,
     )
+    app.state.page_reader = PageReader(tesseract=tesseract)
+    # The second photo reader (#564): None unless SCAN_PHOTO_READER=surya.
+    # Nothing calls it from /v1/scan; the background job (#567) will. It
+    # starts nothing and sends nothing until a page is read.
+    app.state.surya_reader = surya_reader(resolved_settings, tesseract)
     # Scans read again in the background (#567): inert unless
     # SCAN_PHOTO_READER is surya and an improver is configured. Built here
     # so a test can swap it (a fake improver) before the lifespan starts it.

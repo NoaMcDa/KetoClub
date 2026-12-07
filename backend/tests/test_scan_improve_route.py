@@ -83,6 +83,10 @@ _WORSE = improved_of(("Grilled salmon", ""), ("Smash burger", ""))
 def _client(improver: HeldImprover | None, **overrides: object) -> Iterator[TestClient]:
     """The app over a fake Tesseract reading the two photographs, with
     ``improver`` as its improver (``None``: the default, none)."""
+    if overrides.get("SCAN_PHOTO_READER") == "surya":
+        # surya refuses to start without a server URL (#564); the Surya
+        # reader built from it is never called here: the improver is a fake.
+        overrides.setdefault("SURYA_SERVER_URL", "http://127.0.0.1:8094")
     app_settings: Settings = settings(**overrides)
     app = create_app(settings=app_settings)
     if improver is not None:
