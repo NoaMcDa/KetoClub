@@ -412,6 +412,72 @@
                   ]
                 }
               }
+            },
+            {
+              "link": {
+                "target": "hasadnaot0001",
+                "type": "venue-id"
+              },
+              "template": "venue-large",
+              "title": "גריל הסדנאות",
+              "track_id": "venue-hasadnaot-grill",
+              "venue": {
+                "address": "הסדנאות 10, הרצליה",
+                "badges": [],
+                "city": "",
+                "country": "ISR",
+                "currency": "ILS",
+                "delivers": true,
+                "estimate": 35,
+                "estimate_range": "30-40",
+                "id": "hasadnaot0001",
+                "location": [
+                  34.8436,
+                  32.1663
+                ],
+                "name": "גריל הסדנאות",
+                "online": true,
+                "price_range": 2,
+                "product_line": "restaurant",
+                "promotions": [],
+                "slug": "hasadnaot-grill",
+                "tags": [
+                  "grill"
+                ]
+              }
+            },
+            {
+              "link": {
+                "target": "sokolov0001",
+                "type": "venue-id"
+              },
+              "template": "venue-large",
+              "title": "סלטי סוקולוב",
+              "track_id": "venue-sokolov-salads",
+              "venue": {
+                "address": "סוקולוב 81 רמת השרון",
+                "badges": [],
+                "city": "",
+                "country": "ISR",
+                "currency": "ILS",
+                "delivers": true,
+                "estimate": 35,
+                "estimate_range": "30-40",
+                "id": "sokolov0001",
+                "location": [
+                  34.8394,
+                  32.1461
+                ],
+                "name": "סלטי סוקולוב",
+                "online": true,
+                "price_range": 2,
+                "product_line": "restaurant",
+                "promotions": [],
+                "slug": "sokolov-salads",
+                "tags": [
+                  "salad"
+                ]
+              }
             }
           ],
           "name": "restaurants",
@@ -540,6 +606,46 @@
         },
         "shortDescription": null,
         "sourceUrl": "https://wolt.com/en/isr/tel-aviv/restaurant/port-said"
+      },
+      {
+        "address": "הסדנאות 10, הרצליה",
+        "city": "הרצליה",
+        "cuisineTags": [
+          "grill"
+        ],
+        "estimateMinutes": 35,
+        "imageUrl": null,
+        "isOnline": true,
+        "latitude": 32.1663,
+        "longitude": 34.8436,
+        "name": "גריל הסדנאות",
+        "platformRating": null,
+        "ref": {
+          "platformId": "hasadnaot-grill",
+          "source": "wolt"
+        },
+        "shortDescription": null,
+        "sourceUrl": "https://wolt.com/en/isr/tel-aviv/restaurant/hasadnaot-grill"
+      },
+      {
+        "address": "סוקולוב 81 רמת השרון",
+        "city": null,
+        "cuisineTags": [
+          "salad"
+        ],
+        "estimateMinutes": 35,
+        "imageUrl": null,
+        "isOnline": true,
+        "latitude": 32.1461,
+        "longitude": 34.8394,
+        "name": "סלטי סוקולוב",
+        "platformRating": null,
+        "ref": {
+          "platformId": "sokolov-salads",
+          "source": "wolt"
+        },
+        "shortDescription": null,
+        "sourceUrl": "https://wolt.com/en/isr/tel-aviv/restaurant/sokolov-salads"
       }
     ]
   },
@@ -1236,6 +1342,278 @@
         },
         "shortDescription": null,
         "sourceUrl": "https://wolt.com/en/isr/tel-aviv/restaurant/kept-none"
+      }
+    ]
+  },
+  {
+    "name": "synthetic_city_from_address",
+    "raw": {
+      "sections": [
+        {
+          "items": [
+            {
+              "venue": {
+                "address": "הסדנאות 10, הרצליה",
+                "city": "",
+                "name": "Venue city-from-address",
+                "slug": "city-from-address"
+              }
+            },
+            {
+              "venue": {
+                "address": "Allenby 1, Tel Aviv,  Tel Aviv-Jaffa ",
+                "name": "Venue city-missing",
+                "slug": "city-missing"
+              }
+            },
+            {
+              "venue": {
+                "address": "Herzl 5, חיפה　",
+                "city": 7,
+                "name": "Venue city-not-a-string",
+                "slug": "city-not-a-string"
+              }
+            },
+            {
+              "venue": {
+                "address": "הסדנאות 10, הרצליה",
+                "city": "Tel Aviv",
+                "name": "Venue city-wins",
+                "slug": "city-wins"
+              }
+            },
+            {
+              "venue": {
+                "address": "סוקולוב 81 רמת השרון",
+                "city": "",
+                "name": "Venue no-comma",
+                "slug": "no-comma"
+              }
+            },
+            {
+              "venue": {
+                "address": "Herzl 5,   ",
+                "city": "",
+                "name": "Venue empty-last-part",
+                "slug": "empty-last-part"
+              }
+            },
+            {
+              "venue": {
+                "address": "הרצליה, הסדנאות 10",
+                "city": "",
+                "name": "Venue digit-in-last-part",
+                "slug": "digit-in-last-part"
+              }
+            },
+            {
+              "venue": {
+                "address": "Herzl 5, ٣",
+                "city": "",
+                "name": "Venue arabic-indic-digit",
+                "slug": "arabic-indic-digit"
+              }
+            },
+            {
+              "venue": {
+                "address": "Herzl 5, Haifa\u001c",
+                "city": "",
+                "name": "Venue information-separator",
+                "slug": "information-separator"
+              }
+            },
+            {
+              "venue": {
+                "address": " , ",
+                "city": "",
+                "name": "Venue blank-address",
+                "slug": "blank-address"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "venues": [
+      {
+        "address": "הסדנאות 10, הרצליה",
+        "city": "הרצליה",
+        "cuisineTags": [],
+        "estimateMinutes": null,
+        "imageUrl": null,
+        "isOnline": null,
+        "latitude": null,
+        "longitude": null,
+        "name": "Venue city-from-address",
+        "platformRating": null,
+        "ref": {
+          "platformId": "city-from-address",
+          "source": "wolt"
+        },
+        "shortDescription": null,
+        "sourceUrl": "https://wolt.com/en/isr/tel-aviv/restaurant/city-from-address"
+      },
+      {
+        "address": "Allenby 1, Tel Aviv,  Tel Aviv-Jaffa ",
+        "city": "Tel Aviv-Jaffa",
+        "cuisineTags": [],
+        "estimateMinutes": null,
+        "imageUrl": null,
+        "isOnline": null,
+        "latitude": null,
+        "longitude": null,
+        "name": "Venue city-missing",
+        "platformRating": null,
+        "ref": {
+          "platformId": "city-missing",
+          "source": "wolt"
+        },
+        "shortDescription": null,
+        "sourceUrl": "https://wolt.com/en/isr/tel-aviv/restaurant/city-missing"
+      },
+      {
+        "address": "Herzl 5, חיפה　",
+        "city": "חיפה",
+        "cuisineTags": [],
+        "estimateMinutes": null,
+        "imageUrl": null,
+        "isOnline": null,
+        "latitude": null,
+        "longitude": null,
+        "name": "Venue city-not-a-string",
+        "platformRating": null,
+        "ref": {
+          "platformId": "city-not-a-string",
+          "source": "wolt"
+        },
+        "shortDescription": null,
+        "sourceUrl": "https://wolt.com/en/isr/tel-aviv/restaurant/city-not-a-string"
+      },
+      {
+        "address": "הסדנאות 10, הרצליה",
+        "city": "Tel Aviv",
+        "cuisineTags": [],
+        "estimateMinutes": null,
+        "imageUrl": null,
+        "isOnline": null,
+        "latitude": null,
+        "longitude": null,
+        "name": "Venue city-wins",
+        "platformRating": null,
+        "ref": {
+          "platformId": "city-wins",
+          "source": "wolt"
+        },
+        "shortDescription": null,
+        "sourceUrl": "https://wolt.com/en/isr/tel-aviv/restaurant/city-wins"
+      },
+      {
+        "address": "סוקולוב 81 רמת השרון",
+        "city": null,
+        "cuisineTags": [],
+        "estimateMinutes": null,
+        "imageUrl": null,
+        "isOnline": null,
+        "latitude": null,
+        "longitude": null,
+        "name": "Venue no-comma",
+        "platformRating": null,
+        "ref": {
+          "platformId": "no-comma",
+          "source": "wolt"
+        },
+        "shortDescription": null,
+        "sourceUrl": "https://wolt.com/en/isr/tel-aviv/restaurant/no-comma"
+      },
+      {
+        "address": "Herzl 5,   ",
+        "city": null,
+        "cuisineTags": [],
+        "estimateMinutes": null,
+        "imageUrl": null,
+        "isOnline": null,
+        "latitude": null,
+        "longitude": null,
+        "name": "Venue empty-last-part",
+        "platformRating": null,
+        "ref": {
+          "platformId": "empty-last-part",
+          "source": "wolt"
+        },
+        "shortDescription": null,
+        "sourceUrl": "https://wolt.com/en/isr/tel-aviv/restaurant/empty-last-part"
+      },
+      {
+        "address": "הרצליה, הסדנאות 10",
+        "city": null,
+        "cuisineTags": [],
+        "estimateMinutes": null,
+        "imageUrl": null,
+        "isOnline": null,
+        "latitude": null,
+        "longitude": null,
+        "name": "Venue digit-in-last-part",
+        "platformRating": null,
+        "ref": {
+          "platformId": "digit-in-last-part",
+          "source": "wolt"
+        },
+        "shortDescription": null,
+        "sourceUrl": "https://wolt.com/en/isr/tel-aviv/restaurant/digit-in-last-part"
+      },
+      {
+        "address": "Herzl 5, ٣",
+        "city": "٣",
+        "cuisineTags": [],
+        "estimateMinutes": null,
+        "imageUrl": null,
+        "isOnline": null,
+        "latitude": null,
+        "longitude": null,
+        "name": "Venue arabic-indic-digit",
+        "platformRating": null,
+        "ref": {
+          "platformId": "arabic-indic-digit",
+          "source": "wolt"
+        },
+        "shortDescription": null,
+        "sourceUrl": "https://wolt.com/en/isr/tel-aviv/restaurant/arabic-indic-digit"
+      },
+      {
+        "address": "Herzl 5, Haifa\u001c",
+        "city": "Haifa\u001c",
+        "cuisineTags": [],
+        "estimateMinutes": null,
+        "imageUrl": null,
+        "isOnline": null,
+        "latitude": null,
+        "longitude": null,
+        "name": "Venue information-separator",
+        "platformRating": null,
+        "ref": {
+          "platformId": "information-separator",
+          "source": "wolt"
+        },
+        "shortDescription": null,
+        "sourceUrl": "https://wolt.com/en/isr/tel-aviv/restaurant/information-separator"
+      },
+      {
+        "address": " , ",
+        "city": null,
+        "cuisineTags": [],
+        "estimateMinutes": null,
+        "imageUrl": null,
+        "isOnline": null,
+        "latitude": null,
+        "longitude": null,
+        "name": "Venue blank-address",
+        "platformRating": null,
+        "ref": {
+          "platformId": "blank-address",
+          "source": "wolt"
+        },
+        "shortDescription": null,
+        "sourceUrl": "https://wolt.com/en/isr/tel-aviv/restaurant/blank-address"
       }
     ]
   },
