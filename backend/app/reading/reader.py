@@ -26,6 +26,7 @@ from dataclasses import dataclass, field
 from typing import Final
 
 from app.reading import images, pdf
+from app.reading.lexicon_fix import fix_words
 from app.reading.tesseract import Runner, Tesseract, read_words
 from app.reading.words import PageWords, Word
 
@@ -72,13 +73,17 @@ class _Job:
 class PageReader:
     """Reads a scan's pages. ``tesseract`` is ``None`` when no
     ``TESSERACT_CMD`` is configured; ``runner`` runs it (a fake in
-    tests)."""
+    tests). ``word_fix`` (``SCAN_WORD_FIX``, #570) replaces each misread
+    Hebrew word Tesseract gives with the food word it most likely was
+    (:mod:`app.reading.lexicon_fix`), keeping its box; a PDF's text layer
+    is never touched."""
 
     tesseract: Tesseract | None
     max_pdf_pages: int = MAX_PDF_PAGES
     max_ocr_pages: int = MAX_OCR_PAGES
     ocr_workers: int = 1
     runner: Runner = subprocess.run
+    word_fix: bool = False
 
     def read(self, pages: Sequence[bytes]) -> Reading:
         """``pages`` (each a JPEG, PNG, WebP or PDF's bytes, in the
@@ -106,6 +111,8 @@ class PageReader:
             if words is None:
                 unreadable += 1
                 continue
+            if self.word_fix:
+                words = fix_words(words)
             width = job.width or max((word.x1 for word in words), default=1.0)
             height = job.height or max((word.y1 for word in words), default=1.0)
             read.append(

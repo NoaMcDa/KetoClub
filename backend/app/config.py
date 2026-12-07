@@ -341,6 +341,16 @@ class Settings(BaseSettings):
     # refused.
     SCAN_IMPROVE_STATUS_RATE_LIMIT_PER_MINUTE: Annotated[int, Field(ge=1)] = 30
 
+    # Fix misread Hebrew words in what Tesseract reads (#570): a word the
+    # food lexicon (app/reading/word_fix_lexicon.json) does not know is
+    # replaced by the nearest food word when they differ only by letters
+    # that look alike. Numbers, prices, Latin words and a PDF's text layer
+    # are never touched. Off by default: the research of 4 December 2026
+    # measured 1 to 2 points of Keton agreement on photographs and a few
+    # words damaged for every hundred fixed; see docs/OCR_RESEARCH.md for
+    # the served reader's own numbers before turning it on.
+    SCAN_WORD_FIX: bool = False
+
     # --- Proxy ----------------------------------------------------------------
     # Wolt host of the by-name venue search POST (#123). The menu proxy
     # (#95) called this host too until #168 moved it to the assortment

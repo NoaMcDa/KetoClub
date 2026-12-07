@@ -15,6 +15,9 @@ A page becomes positioned words, and positioned words become dishes:
   read back as words.
 * :mod:`app.reading.reader`: the pages of one request, each read the
   cheapest way that works.
+* :mod:`app.reading.lexicon_fix`: a misread Hebrew word replaced by the food
+  word it most likely was (``SCAN_WORD_FIX``, #570). Pure but for reading
+  its lexicon file once.
 
 Nothing here makes a network request, and no page is written to disk.
 """

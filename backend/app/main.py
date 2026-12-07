@@ -260,7 +260,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         resolved_settings.TESSDATA_DIR,
         resolved_settings.OCR_PAGE_TIMEOUT_SECONDS,
     )
-    app.state.page_reader = PageReader(tesseract=tesseract)
+    app.state.page_reader = PageReader(
+        tesseract=tesseract, word_fix=resolved_settings.SCAN_WORD_FIX
+    )
     # The second photo reader (#564): None unless SCAN_PHOTO_READER=surya.
     # Nothing calls it from /v1/scan; the background job (#567) will. It
     # starts nothing and sends nothing until a page is read.

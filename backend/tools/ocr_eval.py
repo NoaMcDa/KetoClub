@@ -65,8 +65,9 @@ each unit's own page (an image, or the listed pages of a PDF) the way
 Tesseract when ``--tesseract`` names it, and the structurer), instead of a
 text file; the reader is named ``served``. ``--long-edge 1280`` first
 shrinks a picture as the app's downscaler would (its long side, in grey),
-to measure what a phone's upload leaves (``served-1280``). ``--dump DIR``
-writes each menu's dishes as read, one text file per menu.
+to measure what a phone's upload leaves (``served-1280``). ``--word-fix``
+turns ``SCAN_WORD_FIX`` on (#570) and adds ``+wordfix`` to the name.
+``--dump DIR`` writes each menu's dishes as read, one text file per menu.
 """
 
 import argparse
@@ -811,9 +812,12 @@ def _served_readers(
     units = {str(u["id"]): u for u in json.loads(a.units.read_text(encoding="utf-8"))}
     root = a.units.parent
     reader = PageReader(
-        tesseract=configured(a.tesseract or "", a.tessdata or "", 120.0)
+        tesseract=configured(a.tesseract or "", a.tessdata or "", 120.0),
+        word_fix=a.word_fix,
     )
     name = "served" if a.long_edge is None else f"served-{a.long_edge}"
+    if a.word_fix:
+        name += "+wordfix"
 
     def read(menu: TruthMenu) -> list[ParsedDish] | None:
         unit = units.get(menu.id)
@@ -900,6 +904,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         "--long-edge", type=int, help="shrink pictures first, as the app does"
     )
     parser.add_argument("--dump", type=Path, help="write each menu's dishes here")
+    parser.add_argument(
+        "--word-fix", action="store_true", help="SCAN_WORD_FIX on (with --served)"
+    )
     a = parser.parse_args(argv)
     if a.served and a.units is None:
         print("--served needs --units", file=sys.stderr)
