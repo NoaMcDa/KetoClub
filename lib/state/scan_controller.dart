@@ -67,8 +67,9 @@ final class ScanController extends ChangeNotifier {
   /// Creates a controller that stores pasted and scanned menus in
   /// `repository` and stamps pasted ones with the time `clock` reports.
   /// [classifier] reads scanned pages (issue #89) under the options
-  /// `settingsStore` gives: consent, the net-carb limit and the dietary
-  /// toggles, the same ones the menu screen classifies with. The pages of
+  /// `settingsStore` gives: consent, with the rest at its defaults
+  /// (`ClassificationOptions.fromSettings`), as the menu screen
+  /// classifies with. The pages of
   /// a successful read are put in `pagesRegistry` (issue #89), when one is
   /// given, so the menu screen can show them. [scanBudget] keeps every
   /// page under the per-page limit (D35); its default shrinks nothing, so
@@ -397,15 +398,7 @@ final class ScanController extends ChangeNotifier {
       }
       final result = await classifier.classify(
         scan,
-        options: ClassificationOptions(
-          estimationConsentGiven: settings.estimationConsentGiven,
-          netCarbLimitGrams: settings.netCarbLimitGrams,
-          dietaryConstraints: ClassificationOptions.dietaryConstraintsFor(
-            seedOilFree: settings.seedOilFree,
-            dairyFree: settings.dairyFree,
-            carnivoreOnly: settings.carnivoreOnly,
-          ),
-        ),
+        options: ClassificationOptions.fromSettings(settings),
       );
 
       VenueRef? ref;

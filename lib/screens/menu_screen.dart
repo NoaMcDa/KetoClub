@@ -806,12 +806,7 @@ class _MenuScreenState extends State<MenuScreen> {
           ),
           if (analysed) ...[
             const SizedBox(height: 4),
-            _legend(
-              context,
-              l10n,
-              controller.netCarbLimitGrams,
-              controller.engine,
-            ),
+            _legend(context, l10n, controller.engine),
           ],
         ],
       ),
@@ -1117,14 +1112,11 @@ class _MenuScreenState extends State<MenuScreen> {
   /// The verdict legend (issue #17): a toggle, and — once expanded — the
   /// three verdict definitions ([verdictDefinitionsFor]).
   ///
-  /// [netCarbLimitGrams] is the limit the shown analysis was made under
-  /// (issue #57), so the green definition states that figure. [engine] is
-  /// the engine of the shown analysis: a Keton result gets its own
+  /// [engine] is the engine of the shown analysis: a Keton result gets its own
   /// definitions (issue #528, [_legendBody]).
   Widget _legend(
     BuildContext context,
     AppLocalizations l10n,
-    int netCarbLimitGrams,
     AnalysisEngine? engine,
   ) {
     final theme = Theme.of(context);
@@ -1154,8 +1146,7 @@ class _MenuScreenState extends State<MenuScreen> {
             ),
           ),
         ),
-        if (_legendExpanded)
-          _legendBody(context, l10n, netCarbLimitGrams, engine),
+        if (_legendExpanded) _legendBody(context, l10n, engine),
       ],
     );
   }
@@ -1163,6 +1154,9 @@ class _MenuScreenState extends State<MenuScreen> {
   /// The expanded legend body: one line per verdict, parsed from
   /// [verdictDefinitionsFor] — never re-typed — plus `l10n.legendNote`
   /// naming that source and `l10n.legendEngines` describing the rules.
+  /// The green definition states the rules' fixed 6 g line
+  /// ([defaultNetCarbLimitGrams]); the setting that once changed it was
+  /// removed.
   /// Renders nothing if that constant is ever reshaped away from its
   /// documented one-line-per-verdict form, rather than guessing at a
   /// malformed split.
@@ -1174,7 +1168,6 @@ class _MenuScreenState extends State<MenuScreen> {
   Widget _legendBody(
     BuildContext context,
     AppLocalizations l10n,
-    int netCarbLimitGrams,
     AnalysisEngine? engine,
   ) {
     final labels = [
@@ -1192,7 +1185,7 @@ class _MenuScreenState extends State<MenuScreen> {
       ];
       engineNotes = [l10n.legendEngineModel(keton.displayName)];
     } else {
-      final lines = verdictDefinitionsFor(netCarbLimitGrams).split('\n');
+      final lines = verdictDefinitionsFor(defaultNetCarbLimitGrams).split('\n');
       if (lines.length != 3) return const SizedBox.shrink();
       definitions = [for (final line in lines) _definitionTextFrom(line)];
       engineNotes = [l10n.legendNote, l10n.legendEngines];

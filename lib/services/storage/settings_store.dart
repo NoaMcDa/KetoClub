@@ -13,7 +13,6 @@ import 'package:flutter/foundation.dart';
 import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/models/place.dart';
 import 'package:ketoclub/models/venue.dart';
-import 'package:ketoclub/utils/constants.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Marks "leave this field unchanged" in [AppSettings.copyWith], distinct
@@ -50,12 +49,17 @@ enum AppThemeMode {
 
 /// The user's on-device preferences (architecture.md §6.4): UI language,
 /// filter default, analysis consent, the last venue opened, the
-/// appearance (issue #58), the net-carb limit (issue #57), the
-/// last-used filter (issue #55), the three "Your keto rules"
-/// toggles (issue #56), whether the first-launch AI disclosure
-/// banner has been seen (D16, issue #167), and the place chosen to look
-/// around on the Discovery screen: a city (issue #443) or a street (issue
-/// #449).
+/// appearance (issue #58), the last-used filter (issue #55), whether the
+/// first-launch AI disclosure banner has been seen (D16, issue #167), and
+/// the place chosen to look around on the Discovery screen: a city (issue
+/// #443) or a street (issue #449).
+///
+/// The net-carb limit (issue #57) and the three "Your keto rules" toggles
+/// (issue #56) were removed on the owner's decision of 2026-12-07: no
+/// engine used the limit, and Keton ignores the toggles. Their keys
+/// (`netCarbLimitGrams`, `seedOilFree`, `dairyFree`, `carnivoreOnly`) may
+/// still be in a record an older build saved; [tryFrom] never reads them
+/// and [toJson] no longer writes them, so the next save drops them.
 @immutable
 final class AppSettings {
   /// Creates settings. Every field defaults to the "nothing set yet"
@@ -74,10 +78,6 @@ final class AppSettings {
     this.estimationConsentGiven = true,
     this.lastVenue,
     this.themeMode = AppThemeMode.system,
-    this.netCarbLimitGrams = defaultNetCarbLimitGrams,
-    this.seedOilFree = false,
-    this.dairyFree = false,
-    this.carnivoreOnly = false,
     this.lastFilter,
     this.disclosureSeen = false,
     this.discoveryPlaceId,
@@ -95,20 +95,8 @@ final class AppSettings {
   /// [themeMode] (issue #58) decodes to [AppThemeMode.system] when missing
   /// or unrecognised.
   ///
-  /// [netCarbLimitGrams] (issue #57) follows [themeMode]'s rule for the
-  /// same reason: a missing or non-integer value decodes to
-  /// [defaultNetCarbLimitGrams]. An integer outside
-  /// [minNetCarbLimitGrams]..[maxNetCarbLimitGrams] is clamped into that
-  /// range rather than rejected, so a hand-edited or future value still
-  /// lands on the nearest limit the stepper can show.
-  ///
-  /// [seedOilFree], [dairyFree] and [carnivoreOnly] (issue #56) follow
-  /// the same rule: each was added after installs already existed, so a
-  /// missing or non-boolean value reads as false (the toggle off) rather
-  /// than invalidating the record.
-  ///
   /// [lastFilter] (issue #55) follows the same "added later" rule as
-  /// [themeMode] and [netCarbLimitGrams]: a missing key, or one whose
+  /// [themeMode]: a missing key, or one whose
   /// value [MenuFilter.tryParse] does not recognise, decodes to null —
   /// "no last-used filter yet" — rather than invalidating the record.
   ///
@@ -121,13 +109,15 @@ final class AppSettings {
   /// are never both set: a record holding both keeps the city and drops
   /// the street, since a city is the older and the cheaper choice to
   /// restore (it is never looked up again).
+  ///
+  /// The keys of the removed net-carb limit and dietary toggles are
+  /// ignored, whatever they hold.
   static AppSettings? tryFrom(Map<String, Object?> json) {
     // Field by field (issue #281): one unreadable value falls back to its
     // own default and never resets the others.
     final rawFilter = json['filter'];
     final rawLastVenue = json['lastVenue'];
     final rawThemeMode = json['themeMode'];
-    final rawLimit = json['netCarbLimitGrams'];
     final rawLastFilter = json['lastFilter'];
     final rawPlaceId = json['discoveryPlaceId'];
     final discoveryPlaceId = rawPlaceId is String && rawPlaceId.isNotEmpty
@@ -153,12 +143,6 @@ final class AppSettings {
       themeMode: rawThemeMode is String
           ? AppThemeMode.tryParse(rawThemeMode) ?? AppThemeMode.system
           : AppThemeMode.system,
-      netCarbLimitGrams: rawLimit is int
-          ? clampNetCarbLimitGrams(rawLimit)
-          : defaultNetCarbLimitGrams,
-      seedOilFree: json['seedOilFree'] == true,
-      dairyFree: json['dairyFree'] == true,
-      carnivoreOnly: json['carnivoreOnly'] == true,
       lastFilter: rawLastFilter is String
           ? MenuFilter.tryParse(rawLastFilter)
           : null,
@@ -197,20 +181,6 @@ final class AppSettings {
   /// The appearance choice: system, light, or dark (issue #58).
   final AppThemeMode themeMode;
 
-  /// The net-carb limit in grams above which no dish is green (issue #57),
-  /// within [minNetCarbLimitGrams]..[maxNetCarbLimitGrams] whenever it was
-  /// read back through [tryFrom] or set through `SettingsController`.
-  final int netCarbLimitGrams;
-
-  /// Whether the "Strict seed-oil free" toggle is on (issue #56).
-  final bool seedOilFree;
-
-  /// Whether the "Dairy-free keto" toggle is on (issue #56).
-  final bool dairyFree;
-
-  /// Whether the "Carnivore only" toggle is on (issue #56).
-  final bool carnivoreOnly;
-
   /// The verdict filter most recently chosen on the menu screen (issue
   /// #55), or null before any has been chosen. Kept separate from
   /// [filter] — the *default* filter set on the Settings screen — so the
@@ -229,7 +199,7 @@ final class AppSettings {
   /// leaves consent as-is; dismissing it with "Turn off" also sets
   /// consent to false. Missing or non-boolean values decode to false —
   /// the "not seen yet" state — following the same "added later" rule
-  /// as [themeMode] and the dietary toggles.
+  /// as [themeMode].
   ///
   /// The banner itself lives in
   /// `lib/widgets/consent_disclosure_banner.dart`.
@@ -267,18 +237,13 @@ final class AppSettings {
   /// sentinel distinct from `null`, so "not passed" and "passed null" can
   /// be told apart. [themeMode] has no such "clear it" meaning — it
   /// always names a real mode — so it uses the ordinary "omit to keep"
-  /// default every other non-nullable field here would use, as do
-  /// [netCarbLimitGrams] and the three dietary toggles.
+  /// default every other non-nullable field here would use.
   AppSettings copyWith({
     Object? languageTag = _unset,
     MenuFilter? filter,
     bool? estimationConsentGiven,
     Object? lastVenue = _unset,
     AppThemeMode? themeMode,
-    int? netCarbLimitGrams,
-    bool? seedOilFree,
-    bool? dairyFree,
-    bool? carnivoreOnly,
     Object? lastFilter = _unset,
     bool? disclosureSeen,
     Object? discoveryPlaceId = _unset,
@@ -294,10 +259,6 @@ final class AppSettings {
         ? this.lastVenue
         : lastVenue as VenueRef?,
     themeMode: themeMode ?? this.themeMode,
-    netCarbLimitGrams: netCarbLimitGrams ?? this.netCarbLimitGrams,
-    seedOilFree: seedOilFree ?? this.seedOilFree,
-    dairyFree: dairyFree ?? this.dairyFree,
-    carnivoreOnly: carnivoreOnly ?? this.carnivoreOnly,
     lastFilter: identical(lastFilter, _unset)
         ? this.lastFilter
         : lastFilter as MenuFilter?,
@@ -317,10 +278,6 @@ final class AppSettings {
     'estimationConsentGiven': estimationConsentGiven,
     'lastVenue': lastVenue?.toJson(),
     'themeMode': themeMode.name,
-    'netCarbLimitGrams': netCarbLimitGrams,
-    'seedOilFree': seedOilFree,
-    'dairyFree': dairyFree,
-    'carnivoreOnly': carnivoreOnly,
     'lastFilter': lastFilter?.name,
     'disclosureSeen': disclosureSeen,
     'discoveryPlaceId': discoveryPlaceId,
@@ -335,10 +292,6 @@ final class AppSettings {
       other.estimationConsentGiven == estimationConsentGiven &&
       other.lastVenue == lastVenue &&
       other.themeMode == themeMode &&
-      other.netCarbLimitGrams == netCarbLimitGrams &&
-      other.seedOilFree == seedOilFree &&
-      other.dairyFree == dairyFree &&
-      other.carnivoreOnly == carnivoreOnly &&
       other.lastFilter == lastFilter &&
       other.disclosureSeen == disclosureSeen &&
       other.discoveryPlaceId == discoveryPlaceId &&
@@ -351,10 +304,6 @@ final class AppSettings {
     estimationConsentGiven,
     lastVenue,
     themeMode,
-    netCarbLimitGrams,
-    seedOilFree,
-    dairyFree,
-    carnivoreOnly,
     lastFilter,
     disclosureSeen,
     discoveryPlaceId,
@@ -365,9 +314,7 @@ final class AppSettings {
   String toString() =>
       'AppSettings(lang: $languageTag, filter: $filter, '
       'consent: $estimationConsentGiven, themeMode: $themeMode, '
-      'netCarbLimit: ${netCarbLimitGrams}g, lastFilter: $lastFilter, '
-      'seedOilFree: $seedOilFree, dairyFree: $dairyFree, '
-      'carnivoreOnly: $carnivoreOnly, '
+      'lastFilter: $lastFilter, '
       'disclosureSeen: $disclosureSeen, '
       'discoveryPlace: $discoveryPlaceId, '
       'discoveryStreet: ${discoveryStreet != null})';

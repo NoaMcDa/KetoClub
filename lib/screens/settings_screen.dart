@@ -10,7 +10,6 @@ import 'package:ketoclub/state/locale_controller.dart';
 import 'package:ketoclub/state/settings_controller.dart';
 import 'package:ketoclub/state/theme_mode_controller.dart';
 import 'package:ketoclub/theme/verdict_colors.dart';
-import 'package:ketoclub/utils/constants.dart';
 import 'package:ketoclub/widgets/content_width.dart';
 import 'package:provider/provider.dart';
 
@@ -24,26 +23,6 @@ const Key languageRadioGroupKey = Key('settingsLanguageRadioGroup');
 /// Scopes a test's finder to the appearance section's segmented control,
 /// for the same reason as [languageRadioGroupKey].
 const Key appearanceRadioGroupKey = Key('settingsAppearanceRadioGroup');
-
-/// The net-carb limit stepper's minus button (issue #57), public so a test
-/// can tap it without relying on an icon or tooltip lookup.
-const Key netCarbLimitDecreaseKey = Key('settingsNetCarbLimitDecrease');
-
-/// The net-carb limit stepper's plus button (issue #57).
-const Key netCarbLimitIncreaseKey = Key('settingsNetCarbLimitIncrease');
-
-/// The net-carb limit stepper's value label (issue #57), e.g. "6 g".
-const Key netCarbLimitValueKey = Key('settingsNetCarbLimitValue');
-
-/// The "Strict seed-oil free" switch (issue #56), public so a test can tap
-/// it without a text lookup that the hint line could make ambiguous.
-const Key seedOilFreeSwitchKey = Key('settingsSeedOilFreeSwitch');
-
-/// The "Dairy-free keto" switch (issue #56).
-const Key dairyFreeSwitchKey = Key('settingsDairyFreeSwitch');
-
-/// The "Carnivore only" switch (issue #56).
-const Key carnivoreOnlySwitchKey = Key('settingsCarnivoreOnlySwitch');
 
 /// The "What leaves this device" disclosure in the AI & privacy section
 /// (issue #255), collapsed by default; a test taps it to read the consent
@@ -69,8 +48,7 @@ final Uri reportProblemUri = Uri.parse(
 );
 
 /// The Settings screen, top to bottom (issue #255): the UI language, the
-/// appearance, the "Your keto rules" dietary toggles, the net-carb limit,
-/// the default menu filter, "AI & privacy" (the AI-analysis consent
+/// appearance, the default menu filter, "AI & privacy" (the AI-analysis consent
 /// checkbox under its collapsed disclosure), the recent-menus cache and
 /// its clearing (architecture.md §6.6, §11, §12, §13), and last an
 /// "About" group
@@ -173,10 +151,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
               _languageSection(context, l10n, controller),
               const SizedBox(height: 20),
               _appearanceSection(context, l10n, controller),
-              const SizedBox(height: 20),
-              _ketoRulesSection(context, l10n, controller),
-              const SizedBox(height: 20),
-              _netCarbLimitSection(context, l10n, controller),
               const SizedBox(height: 20),
               _filterSection(context, l10n, controller),
               const SizedBox(height: 20),
@@ -411,131 +385,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     await controller.setThemeMode(mode);
     if (!context.mounted) return;
     context.read<ThemeModeController>().applyMode(mode);
-  }
-
-  /// The net-carb limit stepper (issue #57): minus, the value ("6 g"),
-  /// plus, bounded by [minNetCarbLimitGrams] and [maxNetCarbLimitGrams],
-  /// under a one-line explanation that dishes above it are never green and
-  /// that a change re-analyses the next menu opened.
-  ///
-  /// Each button is disabled at its own bound — not merely clamped on
-  /// tap — so the control shows the user where the range ends, and while
-  /// the controller is busy, so two quick taps cannot race one write.
-  /// [SettingsController.setNetCarbLimit] clamps as well, so the bound
-  /// holds even for a caller that is not this stepper.
-  Widget _netCarbLimitSection(
-    BuildContext context,
-    AppLocalizations l10n,
-    SettingsController controller,
-  ) {
-    final busy = controller.isBusy;
-    final grams = controller.netCarbLimitGrams;
-    final canDecrease = !busy && grams > minNetCarbLimitGrams;
-    final canIncrease = !busy && grams < maxNetCarbLimitGrams;
-    final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _SectionLabel(l10n.settingsNetCarbLimit),
-        _SettingsGroup(
-          children: [
-            _GroupNote(l10n.settingsNetCarbLimitBody),
-            Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(8, 0, 8, 10),
-              child: Row(
-                children: [
-                  IconButton.outlined(
-                    key: netCarbLimitDecreaseKey,
-                    tooltip: l10n.settingsNetCarbLimitDecrease,
-                    onPressed: canDecrease
-                        ? () => unawaited(controller.setNetCarbLimit(grams - 1))
-                        : null,
-                    icon: const Icon(Icons.remove),
-                  ),
-                  SizedBox(
-                    width: 72,
-                    child: Text(
-                      l10n.settingsNetCarbLimitValue(grams),
-                      key: netCarbLimitValueKey,
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.titleMedium,
-                    ),
-                  ),
-                  IconButton.outlined(
-                    key: netCarbLimitIncreaseKey,
-                    tooltip: l10n.settingsNetCarbLimitIncrease,
-                    onPressed: canIncrease
-                        ? () => unawaited(controller.setNetCarbLimit(grams + 1))
-                        : null,
-                    icon: const Icon(Icons.add),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  /// The "Your keto rules" section (issue #56, `.design/Settings.dc.html`):
-  /// three switches — strict seed-oil free, dairy-free keto, carnivore
-  /// only — each with its one-line hint, under a line saying a change
-  /// applies from the next menu opened.
-  ///
-  /// Each switch writes through its own [SettingsController] setter and is
-  /// disabled while the controller is busy, like every other control on
-  /// this screen, so two quick taps cannot race one write. Which prompt
-  /// text and which rules each toggle adds is `constants.dart`'s business
-  /// (architecture.md §9.1); this section only records the choice.
-  Widget _ketoRulesSection(
-    BuildContext context,
-    AppLocalizations l10n,
-    SettingsController controller,
-  ) {
-    final busy = controller.isBusy;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _SectionLabel(l10n.settingsKetoRules),
-        _SettingsGroup(
-          children: [
-            _GroupNote(l10n.settingsKetoRulesBody),
-            SwitchListTile(
-              key: seedOilFreeSwitchKey,
-              title: Text(l10n.settingsSeedOilFree),
-              subtitle: Text(l10n.settingsSeedOilFreeHint),
-              value: controller.seedOilFree,
-              onChanged: busy
-                  ? null
-                  : (enabled) =>
-                        unawaited(controller.setSeedOilFree(enabled: enabled)),
-            ),
-            SwitchListTile(
-              key: dairyFreeSwitchKey,
-              title: Text(l10n.settingsDairyFree),
-              subtitle: Text(l10n.settingsDairyFreeHint),
-              value: controller.dairyFree,
-              onChanged: busy
-                  ? null
-                  : (enabled) =>
-                        unawaited(controller.setDairyFree(enabled: enabled)),
-            ),
-            SwitchListTile(
-              key: carnivoreOnlySwitchKey,
-              title: Text(l10n.settingsCarnivoreOnly),
-              subtitle: Text(l10n.settingsCarnivoreOnlyHint),
-              value: controller.carnivoreOnly,
-              onChanged: busy
-                  ? null
-                  : (enabled) => unawaited(
-                      controller.setCarnivoreOnly(enabled: enabled),
-                    ),
-            ),
-          ],
-        ),
-      ],
-    );
   }
 
   /// The [MenuFilter] default, offering exactly the four values the menu

@@ -476,15 +476,10 @@ void main() {
       expect(controller.pages, hasLength(2));
     });
 
-    test('the options come from the settings', () async {
+    test('the options carry the stored consent and the defaults for the '
+        'rest', () async {
       // Arrange
-      await settings.write(
-        const AppSettings(
-          estimationConsentGiven: false,
-          netCarbLimitGrams: 12,
-          dairyFree: true,
-        ),
-      );
+      await settings.write(const AppSettings(estimationConsentGiven: false));
       controller.addPages(distinct(1));
 
       // Act
@@ -493,15 +488,8 @@ void main() {
       // Assert
       final options = classifier.calls.single.$2;
       expect(options.estimationConsentGiven, isFalse);
-      expect(options.netCarbLimitGrams, 12);
-      expect(
-        options.dietaryConstraints,
-        ClassificationOptions.dietaryConstraintsFor(
-          seedOilFree: false,
-          dairyFree: true,
-          carnivoreOnly: false,
-        ),
-      );
+      expect(options.netCarbLimitGrams, defaultNetCarbLimitGrams);
+      expect(options.dietaryConstraints, isEmpty);
     });
 
     test('movePage during an analysis does nothing', () async {

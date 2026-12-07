@@ -33,9 +33,6 @@ void runSettingsStoreContract(String name, SettingsStore Function() build) {
         estimationConsentGiven: false,
         lastVenue: VenueRef(source: MenuSource.wolt, platformId: 'v1'),
         themeMode: AppThemeMode.dark,
-        netCarbLimitGrams: 14,
-        seedOilFree: true,
-        dairyFree: true,
         lastFilter: MenuFilter.yellowOnly,
         disclosureSeen: true,
         discoveryPlaceId: 'haifa',
@@ -79,27 +76,6 @@ void runSettingsStoreContract(String name, SettingsStore Function() build) {
       expect(replaced.discoveryStreet, isNull);
     });
 
-    test('write then read round-trips every combination of the dietary '
-        'toggles (issue #56)', () async {
-      final store = build();
-
-      for (final seedOil in <bool>[false, true]) {
-        for (final dairy in <bool>[false, true]) {
-          for (final carnivore in <bool>[false, true]) {
-            final settings = AppSettings(
-              seedOilFree: seedOil,
-              dairyFree: dairy,
-              carnivoreOnly: carnivore,
-            );
-
-            await store.write(settings);
-
-            expect(await store.read(), equals(settings));
-          }
-        }
-      }
-    });
-
     test(
       'write then read round-trips every MenuFilter as lastFilter',
       () async {
@@ -120,16 +96,6 @@ void runSettingsStoreContract(String name, SettingsStore Function() build) {
       await store.write(const AppSettings());
 
       expect((await store.read()).lastFilter, isNull);
-    });
-
-    test('write then read round-trips the net-carb limit bounds', () async {
-      final store = build();
-
-      for (final grams in <int>[2, 6, 25]) {
-        await store.write(AppSettings(netCarbLimitGrams: grams));
-
-        expect((await store.read()).netCarbLimitGrams, equals(grams));
-      }
     });
 
     test('write then read round-trips every AppThemeMode value', () async {

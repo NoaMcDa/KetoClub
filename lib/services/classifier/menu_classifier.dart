@@ -37,14 +37,15 @@ enum ClassifyingEngine {
 /// means, so they are what [snapshot] records beside a cached analysis and
 /// what [matches] compares against (issue #57; issue #56 reuses the same
 /// seam for its dietary toggles). [estimationConsentGiven] only picks the
-/// engine, which the analysis already records itself.
+/// engine, which the analysis already records itself. The app now always
+/// sends the defaults of the first two
+/// ([ClassificationOptions.fromSettings]); an analysis cached
+/// under anything else no longer [matches] and is made again.
 @immutable
 final class ClassificationOptions {
   /// Creates options for one [MenuClassifier.classify] call.
   ///
-  /// [netCarbLimitGrams] is taken as given; `AppSettings` clamps the
-  /// user's choice to [minNetCarbLimitGrams]..[maxNetCarbLimitGrams]
-  /// before it reaches here.
+  /// [netCarbLimitGrams] is taken as given.
   const new({
     this.estimationConsentGiven = false,
     this.dietaryConstraints = const <String>[],
@@ -52,9 +53,12 @@ final class ClassificationOptions {
     this.onEngineStarted,
   });
 
-  /// The options [settings] ask for: consent, the net-carb limit (issue
-  /// #57) and the dietary constraints of the three "Your keto rules"
-  /// toggles (issue #56), with [onEngineStarted] as given.
+  /// The options [settings] ask for: consent alone, with
+  /// [onEngineStarted] as given. The net-carb limit and the dietary
+  /// constraints stay at their defaults (a 6 g limit, none), since the
+  /// Settings that once set them were removed (owner's decision of
+  /// 2026-12-07); the fields remain because the rule engine, its golden
+  /// corpus and the backend's wire still carry them.
   ///
   /// The menu screen and the website adapter's PDF read (D19) both build
   /// their options here, so an analysis one of them caches is one the
@@ -64,12 +68,6 @@ final class ClassificationOptions {
     void Function(ClassifyingEngine engine)? onEngineStarted,
   }) => ClassificationOptions(
     estimationConsentGiven: settings.estimationConsentGiven,
-    netCarbLimitGrams: settings.netCarbLimitGrams,
-    dietaryConstraints: dietaryConstraintsFor(
-      seedOilFree: settings.seedOilFree,
-      dairyFree: settings.dairyFree,
-      carnivoreOnly: settings.carnivoreOnly,
-    ),
     onEngineStarted: onEngineStarted,
   );
 
@@ -81,10 +79,9 @@ final class ClassificationOptions {
   /// [seedOilFreeConstraint]. Callers must not mutate the list passed to
   /// the constructor.
   ///
-  /// The Settings toggles (issue #56) reach here through
-  /// [dietaryConstraintsFor], which fixes their order, so the same toggles
-  /// always produce the same list — and so the same [snapshot] and the same
-  /// request to the server.
+  /// Always empty in the app since the Settings toggles (issue #56) were
+  /// removed; kept for the rule engine, the golden corpus and the wire.
+  /// [dietaryConstraintsFor] fixes the order a list is built in.
   final List<String> dietaryConstraints;
 
   /// The [dietaryConstraints] the three "Your keto rules" toggles ask for
@@ -131,9 +128,10 @@ final class ClassificationOptions {
   /// [toString]. Null when nobody is listening.
   final void Function(ClassifyingEngine engine)? onEngineStarted;
 
-  /// The user's net-carb limit in grams (issue #57). The legend states it
-  /// in its green definition and the [snapshot] records it; neither the
-  /// rule engine nor Keton reads it (D31).
+  /// The net-carb limit in grams (issue #57), always
+  /// [defaultNetCarbLimitGrams] in the app since its setting was removed.
+  /// The [snapshot] records it; neither the rule engine nor Keton reads
+  /// it (D31).
   final int netCarbLimitGrams;
 
   /// The options that shape a verdict, as the models-layer value a cached
