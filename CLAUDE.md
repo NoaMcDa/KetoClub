@@ -142,8 +142,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 > with a converter, since the owner's decision on #504) lists the sources
 > Keton answers, and any other source, or a server with no bundle, gets the
 > rule engine.
-> `CLASSIFIER_ENGINE=off` is the default and the kill switch: the server is
-> the D25 server. Scans stay on Gemini, and the device chain is unchanged.
+> `CLASSIFIER_ENGINE=off` is the default and the kill switch: since D32 the
+> server then answers the rule engine stamped `notConfigured`. The device chain
+> is unchanged.
 > Every source is converted to one Keton dish input with one validator
 > (#544–#547); the reasons and waiter lines are templates in
 > `constants.dart` (#523), a named keto option (#525) and a word bank
@@ -154,8 +155,15 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 > MongoDB prediction log (`MONGODB_URI`, #535) keeps each prediction with no
 > install id. Scored offline in `docs/KETON_EVAL.md` (test: 89.8% accuracy,
 > 92.1% green precision, 3 red dishes called green). **Keton has run only on
-> one laptop**: it is not hosted, the bundle is not published (#520), and
-> latency and memory are unmeasured (#532). The same run widened the rule
+> one desktop**: it is not hosted and its latency and memory were measured
+> there only (#532, `docs/KETON_BUDGET.md`; defaults batch 1, 1 thread, 1
+> slot, 100 dishes, a 45 s deadline, a bucket of 3 a minute and 180 a day).
+> The bundle is pinned by `MODEL_BUNDLE_VERSION` and `MODEL_BUNDLE_SHA256` and
+> verified at startup (#520, `backend/app/model/bundle_pin.py`); the owner
+> chose a private Hugging Face repository `keton` for it (2026-12-02), but
+> **nothing has been uploaded**, and the release runbook
+> (`docs/MODEL_RELEASE.md`, #538) and the hosting fit (`docs/KETON_HOSTING_FIT.md`,
+> #537, on paper) have never been exercised. The same run widened the rule
 > vocabulary by 154 triggers (#525), which changes rule-engine verdicts for
 > everyone.
 >
@@ -231,6 +239,17 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 > test; a website PDF is downloaded up to 32 MiB and read on the server. A
 > 413 is its own `MenuAnalysisFailureReason.tooLarge`, never "could not be
 > reached". No phone or browser has shrunk a PDF yet.
+>
+> **D36 (#572, epic #561) decides, and does not build, a better photo
+> reader.** A bake-off of free readers on 23 of the owner's menu photos
+> (`docs/OCR_PHOTO_BAKEOFF.md`) chose Surya 2.5 with small images scaled up
+> as a background reader: Tesseract still answers a photo at once, and Surya
+> reads it again later and replaces the reading when it is better; a PDF's
+> text layer is unchanged; Qwen3.5-9B is the fallback if the owner rules out
+> Datalab's licence. **None of it is built**: no Surya code is in the app or
+> the backend (only `backend/tools/ocr_read.py` can run it by hand), and
+> #562 must first measure whether a free host is fast enough, so Surya is off
+> until then. The work is issues #562 to #572 under epic #561.
 >
 > **Read `architecture.md` first — it is authoritative.** This file and `README.md`
 > predate the code in places; where any of them disagrees with `architecture.md`,
@@ -494,13 +513,15 @@ backend/                       # optional local FastAPI service (D11, D12, D25, 
 │   │                          # venue_menus, classify, text_menu, scan,
 │   │                          # website_menu, venues; D31 admin: GET /v1/admin/metrics), services/
 │   │                          # (plus classify, scan, analysis_cache, ...; D31: keton_classify,
-│   │                          # prediction_log (MongoDB), metrics)
+│   │                          # prediction_log (MongoDB), metrics, model_bundle (the fetch
+│   │                          # tool's logic; the server never calls it, #520))
 │   ├── keto/                  # the Python port of the Dart menu logic (D25); vocabulary.json is a
 │   │                          # byte copy of the golden; imports no web, HTTP or database code
 │   ├── model/                 # Keton's serving code (D31), pure like keto/: dish_input (+ schema),
 │   │                          # sources/ (wolt, tenbis, text, website converters), dish_text,
 │   │                          # runtime (the only onnxruntime/tokenizers importer), runtime_state,
-│   │                          # decision, templates, keto_choice, word_bank (+ word_bank.json), compose
+│   │                          # decision, templates, keto_choice, word_bank (+ word_bank.json), compose,
+│   │                          # bundle_pin (verifies a bundle against its pin, #520), copy_fingerprint
 │   ├── platforms/             # Wolt/10bis menu and Wolt venue mappers (ports, D25)
 │   ├── reading/               # the scan reader (D33): words, structure (pure, synthetic-box
 │   │                          # tested), pdf (pypdfium2), images (JPEG/PNG wrapped as a PDF,
@@ -509,7 +530,8 @@ backend/                       # optional local FastAPI service (D11, D12, D25, 
 ├── tools/                     # (vision_smoke.py, #88's Gemini check, deleted by D32); D31:
 │                              # model_eval, prediction_stats, word_bank_seed, word_bank_mine,
 │                              # keto_choice_measure, build_dish_text_fixture; #505/#506:
-│                              # ocr_read, ocr_eval (--served scores app.reading on #505's pages)
+│                              # ocr_read, ocr_eval (--served scores app.reading on #505's pages);
+│                              # fetch_model_bundle (#520), model_bench (#532), model_int8 (#508)
 ├── tests/                     # respx-mocked; no real network call; fixtures/golden/ (12 documents);
 │                              # keton_bundle.py builds a stand-in bundle; fixtures/model/ (D31)
 └── check.sh                   # mirrors tool/check.sh; its own required CI job (replays the goldens)
@@ -518,6 +540,12 @@ ml/                            # Keton's training code (D31, #513): untracked ex
                                # requirements.txt and the files under ml/tags/ that .gitignore
                                # re-includes one by one (train_tags, derive, decide, export_onnx, ...)
 docs/KETON_EVAL.md             # the served Keton path scored on dev, test and gold (#533)
+docs/KETON_BUDGET.md           # Keton's measured latency and memory, the chosen defaults (#532, #552)
+docs/KETON_HOSTING_FIT.md      # which free tiers fit Keton, on paper (#537)
+docs/MODEL_RELEASE.md          # naming, gate, publishing, pinning and rollback of a bundle (#538)
+docs/KETON_ON_PHONE.md         # a desktop simulation of Keton on a phone, int8 (#508)
+docs/OCR_RESEARCH.md           # the free Hebrew readers measured (#505)
+docs/OCR_PHOTO_BAKEOFF.md      # the photo reader bake-off and its recommendation (#572, D36)
 ```
 
 `architecture.md` §5 carries the same `lib/` tree with the layer-rank rules the
@@ -669,8 +697,11 @@ The long form is in `HANDOFF.md`; these are the ones that bite while writing cod
 - **The Keton bundle is never committed, and its version is in the cache key
   (D31).** `model.onnx` (563 MB, fp32), `tokenizer.json` and
   `model_card.json` live outside git, in a folder named by
-  `MODEL_BUNDLE_PATH`; no `.gitignore` rule covers a bundle folder yet, so
-  check `git status` before committing anything near one. Tests build a
+  `MODEL_BUNDLE_PATH`; `.gitignore` ignores `backend/bundle/` (the local
+  folder `tools/fetch_model_bundle.py` fills), but a bundle kept anywhere else
+  in the tree is not covered, so check `git status` before committing near one.
+  The bundle is pinned by `MODEL_BUNDLE_VERSION` and `MODEL_BUNDLE_SHA256` (the
+  sha256 of `model_card.json`, which records the other two files' digests). Tests build a
   stand-in (`backend/tests/keton_bundle.py`). A Keton analysis is cached
   under `keton-<card version>+<copy fingerprint>` (an LLM one had
   `GEMINI_MODEL`, D32), so a new bundle must carry a new card version or it will
@@ -919,18 +950,26 @@ up next.
   still pastes on the device.
 - **Menu questions.** The "Ask about this menu" feature was deleted by D32,
   not hidden; it would need an engine that costs nothing to run.
-- **Keton's delivery (D31).** Not built: publishing and pinning the bundle
-  (#520, in progress; where it is published is undecided, and the loader
-  checks no checksum), latency and memory numbers (#532, in progress), the
-  hosting research (#537), the model release runbook (#538), a backend
-  image that fetches the bundle (#540; there is no Dockerfile at all, #171),
-  the English and mixed-language measurement (#534), delivery mode (#542)
-  and learning from use (#543). Keton on the device (#508) is research;
-  Keton for scans shipped with D33 (#507). Owner decisions still open: whether pasted
-  menus are logged and whether the log's timestamp is rounded; the draft
-  wording (the consent copy, the Keton legend lines, the `why` and
-  named-word sentences, "Choose: {options}"); where the bundle is
-  published; hosting.
+- **Keton's delivery (D31).** Built since #541: the pin and its startup
+  check (#520), the measured budget (#532), the hosting fit on paper (#537),
+  the runbook (#538) and the int8 measuring tool (#508). **Not built:** the
+  upload of the bundle to the private Hugging Face repository the owner chose
+  (nothing has been uploaded), a backend image that fetches the bundle (#540;
+  there is no Dockerfile at all, #171), the mixed-language measurement
+  (#534; English was measured by #550, `docs/KETON_ENGLISH_EVAL.md`, and 0.4
+  scored 54% on it), delivery mode (#542) and learning from use (#543). Keton
+  on the device (#508) is research; Keton for scans shipped with D33 (#507).
+  Owner decisions still open: whether pasted menus are logged and whether the
+  log's timestamp is rounded; the draft wording (the consent copy, the Keton
+  legend lines, the `why` and named-word sentences, "Choose: {options}");
+  hosting.
+- **The better photo reader (D36, epic #561).** Decided, not built: Surya as a
+  background reader after Tesseract's instant one, a readability gate, a loop
+  guard, a background job with a status route, the app replacing the first
+  reading, Surya's blocks read into dishes by position, food-word lexicon
+  correction and `tessdata_best` for the instant reading (issues #562 to #571).
+  Nothing of this is in the app or the backend. Whether Datalab's licence is
+  acceptable is the owner's open answer (#563).
 
 Nothing above is stubbed — the files simply do not exist, which keeps them out of
 the coverage denominator.
@@ -1056,7 +1095,7 @@ Built, but not confirmed end to end, and not to be reported as done:
   including flows that predate D25), so the two new flows
   (`backend_classify_flow_test.dart`, `backend_fallback_flow_test.dart`) are
   proven only under `flutter-tester`.
-- **Keton (D31) has run only on one Windows laptop.** The served path was
+- **Keton (D31) has run only on one Windows desktop.** The served path was
   scored there, CPU only, with the real bundle (`backend/tools/model_eval.py`,
   `docs/KETON_EVAL.md`: on test 89.8% accuracy, 92.1% green precision, 3 red
   dishes called green, 63.5% of true greens shown green; 122 of 130 gold
@@ -1064,11 +1103,13 @@ Built, but not confirmed end to end, and not to be reported as done:
   512 dev dishes). Every test and flow uses a stand-in bundle and fakes. No
   hosted backend has loaded the bundle; no phone or real browser has shown a
   Keton result (`keton_waiter_card_flow_test.dart` and the Keton case of
-  `backend_classify_flow_test.dart` drive a faked backend); latency,
-  memory and start-up time are unmeasured (#532), so `MODEL_BATCH_SIZE`,
-  `MODEL_THREADS`, `MODEL_MAX_CONCURRENT_INFERENCES` and the Keton bucket
-  are provisional. Its accuracy on English and mixed-language dishes is
-  unknown (#534).
+  `backend_classify_flow_test.dart` drive a faked backend). Latency, memory and
+  start-up were measured on one desktop (#532, `docs/KETON_BUDGET.md`), and
+  the one-vCPU figures are that desktop pinned to one processor and doubled,
+  not a host's. Nothing has run in a container, the bundle fetch has never
+  downloaded from a real repository (nothing is uploaded), and the release
+  runbook has never been followed. Its accuracy on English is 54% on 100
+  dishes (#550); mixed-language dishes are unmeasured (#534).
 - **No real MongoDB has received a prediction (D31, #535).** The prediction
   log and `tools/prediction_stats.py` are tested against fakes; no
   connection string has been used.
@@ -1076,6 +1117,11 @@ Built, but not confirmed end to end, and not to be reported as done:
   menus and is tested against them** (`classification_rules_labelled_words_test.dart`).
   It changes rule-engine verdicts for every user; no live menu has been read
   with it on a phone or in a browser.
+- **No Surya read has run in this project's backend or on any host (D36).**
+  The bake-off ran Surya by hand on one Windows desktop with a GPU, on 23
+  photos and one transcriber's truth; its CPU time (200 to 490 s a page) is
+  from 8 desktop cores. Whether a free host reads a page fast enough is
+  what #562 will measure; the photo plan is not built.
 - **No human has reviewed this code.**
 - The three colour pairs that failed WCAG AA contrast (green-on-green at
   4.08:1, light `ink3`-on-bg at 2.78:1, dark `ink3`-on-bg at 4.02:1) were
@@ -1094,7 +1140,7 @@ Built, but not confirmed end to end, and not to be reported as done:
    is Phase 3's remaining milestone (community database, reviews, submissions;
    `backend_plan.md` §5 milestone C, issues #105–#108) and the token-free
    scan reader's next steps (D33: photographs, the app's upload size, a scan
-   rate limit before hosting). §14 has the decisions log D1–D35, §17 the open
+   rate limit before hosting). §14 has the decisions log D1–D36, §17 the open
    questions with the default the code follows.
 3. The convention documents: `PR_CONVENTIONS.md`, `ISSUE_CONVENTIONS.md`,
    `MILESTONE_CONVENTIONS.md`, `UNIT_TEST_CONVENTIONS.md`, `FLOW_TEST_CONVENTIONS.md`.

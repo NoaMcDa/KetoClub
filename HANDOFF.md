@@ -1,4 +1,4 @@
-# KetoClub — handoff after Phase 1, the Phase 3 backend, Phase 2, Phase 4's scan core, Phase 8, D25, Keton (D31), No Gemini (D32), token-free scans (D33) and nothing left for a language model (D34)
+# KetoClub — handoff after Phase 1, the Phase 3 backend, Phase 2, Phase 4's scan core, Phase 8, D25, Keton (D31), No Gemini (D32), token-free scans (D33), nothing left for a language model (D34), PDF shrinking (D35) and the photo reader decision (D36)
 
 Written at the end of the session that built Phase 1, updated at the close of
 issue #36 after a second wave of parallel work substantially extended it,
@@ -15,7 +15,9 @@ for D25, the backend serving complete results to every platform (#318, #319,
 classifier the backend can answer text menus with (D31, epic #511), for
 the removal of Gemini from the app and the backend (D32, #557), for
 scans read on the server with no tokens (D33, #506, #507), and for the
-removal of what was left for a language model (D34, #557).
+removal of what was left for a language model (D34, #557), for a PDF shrunk
+on the device (D35), and for the decision on a better photo reader (D36, #572),
+which is a plan and not code.
 It says what exists, what is deliberately unfinished, and which
 mistakes are already paid for so nobody pays for them twice.
 
@@ -27,6 +29,25 @@ request.
 ---
 
 ## What shipped
+
+**D36 — Photos get a background reader (#572, epic #561; decided, not
+built).** Read `architecture.md` D36 and `docs/OCR_PHOTO_BAKEOFF.md`. In short:
+
+- **The decision.** On the owner's photos the served Tesseract reader agrees
+  with a hand transcription on 41% of dishes; Surya 2.5 with small images
+  scaled up reaches 64%. The plan: Tesseract answers a photo at once, Surya
+  reads it again in the background and replaces the reading when better, a
+  PDF's text layer stays as it is, and Qwen3.5-9B (Apache-2.0) is the fallback
+  if the owner rules out Datalab's licence.
+- **Not built.** No Surya code is in the app or the backend; issues #562 to
+  #571 hold the work, and #562 first measures whether a free host can read a
+  page in a tolerable time (the only figure, 200 to 490 s a page, is from 8
+  desktop cores). Until then Surya is off. `backend/tools/ocr_read.py` can
+  run Surya by hand; `backend/tools/photo_bakeoff_tables.py` rebuilds the
+  bake-off's tables (see `backend/README.md`, "Re-running the photo
+  bake-off").
+- **Owner decision open:** whether Datalab's licence (free under $2M of
+  revenue or funding, no competing API) is acceptable (#563).
 
 **D34 — Nothing left for a language model (#557; branch
 `claude/keton-557c`).** Read `architecture.md` D34. In short:
@@ -180,7 +201,9 @@ is the operator's view and `docs/KETON_EVAL.md` the numbers. In short:
   card (`ml/tags/export_onnx.py`, #515; run `tags_v2_tags_r1/seed_2026`,
   exported 2026-12-01, parity passed with 0 decision changes on 512 dev
   dishes). The bundle (`model.onnx` 563 MB, `tokenizer.json`,
-  `model_card.json`) is **not in git** and not published anywhere yet (#520).
+  `model_card.json`) is **not in git**. The owner chose a private Hugging Face
+  repository `keton`, one tag per version, on 2026-12-02 (#520); **nothing has
+  been uploaded**, and `backend/bundle/` is git-ignored.
 - **Where it runs.** On the backend only (`backend/app/model/`). With
   `CLASSIFIER_ENGINE=keton` and `MODEL_BUNDLE_PATH` set, the server's order
   for a text menu is the analysis cache, Keton, the rule engine
@@ -189,9 +212,9 @@ is the operator's view and `docs/KETON_EVAL.md` the numbers. In short:
   `wolt,tenbis,scan,website`, every source with a converter, since the
   owner's decision on #504 of 2026-12-03)
   lists the sources Keton answers; any other, or no bundle, gets the rules
-  stamped `notConfigured`. `off` is the default and the kill switch. Scans
-  stay on Gemini. The device chain is unchanged. *(D32: `off` is now the rule
-  engine, and scans no longer reach Gemini.)*
+  stamped `notConfigured`. `off` is the default and the kill switch. The device
+  chain is unchanged. *(D32: `off` is the rule engine, and scans no longer
+  reach Gemini.)*
 - **The pipeline.** Each source converts to one Keton dish input, checked by
   one validator (#544; converters for wolt #516, tenbis #545, pasted text
   #546, website #547); a dish that fails goes to the rule engine. Then the
@@ -216,16 +239,25 @@ is the operator's view and `docs/KETON_EVAL.md` the numbers. In short:
 - **Also in this run, not Keton:** 154 new rule-vocabulary triggers (#525),
   which change rule-engine verdicts for every user. The system prompt did not
   change.
-- **Not built:** #520 (bundle publishing and pinning, in progress), #532
-  (latency and memory, in progress), #537, #538, #540 (no Dockerfile), #534,
-  #542, #543. Nothing is hosted, no real MongoDB has been used, and Keton has
-  never run on a phone, in a real browser, or anywhere but one laptop.
+- **Built since #541:** the pin and its startup check (#520:
+  `backend/app/model/bundle_pin.py`, `tools/fetch_model_bundle.py`), the
+  measured budget and chosen defaults (#532, #552: `docs/KETON_BUDGET.md`),
+  the hosting fit on paper (#537: `docs/KETON_HOSTING_FIT.md`), the release
+  runbook (#538: `docs/MODEL_RELEASE.md`, which says nothing in it has been
+  run) and the int8 measuring tool (#508: `tools/model_int8.py`,
+  `docs/KETON_ON_PHONE.md`; no phone was used).
+- **Not built:** the upload of the bundle (nothing is in the Hugging Face
+  repository), #540 (no Dockerfile), #534 (mixed-language measurement; English
+  is measured, 0.4 scored 54%, `docs/KETON_ENGLISH_EVAL.md`), #542, #543.
+  Nothing is hosted, no real MongoDB has been used, no container has run, and
+  Keton has never run on a phone, in a real browser, or anywhere but one
+  desktop, where its budget was measured.
 - **Owner decisions still open:** whether pasted menus are logged and
   whether the log's timestamp is rounded; the draft wording (consent copy,
   Keton legend lines, the `why` and named-word sentences, "Choose:
-  {options}"); where the bundle is published; hosting. (Which sources join
-  `KETON_SOURCES` by default was decided on #504, 2026-12-03: every source
-  with a converter.)
+  {options}"); hosting. (Which sources join `KETON_SOURCES` by default was
+  decided on #504, 2026-12-03: every source with a converter. Where the
+  bundle is published was decided on 2026-12-02.)
 
 **D29 — every wait is one designed family (#450, #451).** Designed first on a
 canvas in the KetoClub palette, then built: a steak, a fried egg and a lettuce
@@ -1017,7 +1049,7 @@ this is the short list.
 
 ## Where the reasoning lives
 
-- `architecture.md` §14 — the decisions log, now D1 to D34, each
+- `architecture.md` §14 — the decisions log, now D1 to D36, each
   recording what was decided, why, and what it supersedes. The `(Phase 1)` markers throughout
   were added across both waves of that work. D10 was rewritten in place, not
   appended to: it first recorded that a connectivity pre-check was deliberately
@@ -1029,7 +1061,9 @@ this is the short list.
   (Phase 2, issue #41/#42) records what a Discovery venue card may claim before
   its menu is opened — a score and counts only for venues already cached on the
   device, nothing fetched on load or scroll.
-- D34 (`architecture.md` §14) is the newest entry: what was left for a
+- D36 (`architecture.md` §14) is the newest entry: the photo reader decision
+  (#572), a plan and not code. `docs/OCR_PHOTO_BAKEOFF.md` has the numbers.
+- D34 (`architecture.md` §14) is an earlier entry: what was left for a
   language model is deleted (#557). Its "Old data" and "What it costs"
   paragraphs say how old cache rows are handled.
 - D33 (`architecture.md` §14): scans read on the server

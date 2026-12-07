@@ -366,6 +366,9 @@ Roadmap & Milestone Tracking
       a *Keto 8+* score (D13) and the single most common cuisine tag among the
       current results — not an arbitrary dish type.
 * [ ] Phase 3: Persistent Community Database
+    * [x] Keton, an optional trained classifier on the backend (epic #511, D31):
+      built and measured offline, off by default, not hosted, and its bundle
+      is not uploaded yet. Delivery work (an image, hosting) is open.
     * [ ] Verified directory of keto-dedicated and keto-accessible restaurants.
     * [ ] User review feedback loop ("Did the restaurant accommodate your substitution?").
     * [ ] User submissions for unlisted restaurants and manual review tagging.
@@ -398,6 +401,15 @@ all: it is an optional local accelerator (CORS proxy for Wolt, classification
 with Keton or the server's rules, scan reading), not a requirement — the app
 works with neither. It calls no language model and needs no model key (D32,
 D34).**
+
+**Keton** is the backend's optional dish classifier: a model KetoClub trained
+itself on labelled Israeli Wolt menus (version 0.4), run on the server's CPU.
+It is off by default (`CLASSIFIER_ENGINE=off`); with it off, or with no model
+bundle, the backend answers with the rule engine, and the app with no backend
+at all uses the rule engine on the device. Keton has run only on one
+developer machine, has not been hosted, and its bundle is not published yet.
+See `backend/README.md` for how to run it, `docs/RUNNING.md` ("Run the
+backend with Keton") and `architecture.md` D31.
 
 Prerequisites
 * Python 3.11+ with `uv` installed (no PostgreSQL — the backend uses SQLite by
