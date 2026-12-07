@@ -25,7 +25,11 @@ them are 422 ``noDishesFound``.
 
 The answer also names the pages whose photograph was too small to read
 well (:func:`app.reading.readable.too_small_pages`, #565): their fast
-reading stands, and the app asks for them to be taken again.
+reading stands, and the app asks for them to be taken again. It names too
+the pages nothing was read from (:func:`unread_pages`): Tesseract failed,
+timed out or found no word, the picture could not be decoded, none is
+configured, or the page was past the OCR cap. A page in ``unread_pages`` is
+never also in ``too_small_pages``.
 
 Pages are dropped: nothing here stores or logs them, nor any word read from
 them; the read is logged as counts only.
@@ -45,6 +49,7 @@ from app.keto.models import AnalysisOptionsSnapshot, Menu, MenuAnalysed
 from app.reading.readable import too_small_pages
 from app.reading.reader import PageReader, Reading
 from app.reading.structure import structure
+from app.reading.words import PageWords
 from app.schemas import ScanPage
 from app.services.classify import ClassifyContext, classify, dart_now
 
@@ -60,6 +65,7 @@ class Scanned:
     analysis: MenuAnalysed
     cache: Literal["hit", "miss", "bypass"]
     too_small_pages: tuple[int, ...] = ()
+    unread_pages: tuple[int, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -145,9 +151,21 @@ async def scan(
     result = await classify(menu, options, context, now=moment)
     if result is None:  # pragma: no cover - a read menu always has a dish
         raise BackendError(422, "noDishesFound")
+    unread = unread_pages(reading.pages, len(pages))
     return Scanned(
         menu=menu,
         analysis=result.analysis,
         cache=result.cache,
-        too_small_pages=tuple(too_small_pages(reading.pages)),
+        too_small_pages=tuple(
+            page for page in too_small_pages(reading.pages) if page not in unread
+        ),
+        unread_pages=unread,
     )
+
+
+def unread_pages(read: Sequence[PageWords], count: int) -> tuple[int, ...]:
+    """The scan pages, from 1 to ``count``, that no word was read from:
+    none of ``read`` is numbered with them, or every one that is holds no
+    word. A PDF counts as read when any of its pages gave a word."""
+    with_words = {page.page for page in read if page.words}
+    return tuple(number for number in range(1, count + 1) if number not in with_words)

@@ -28,6 +28,7 @@ final class ScannedMenuRead extends ScannedMenuResult {
     required this.menu,
     required this.analysis,
     this.tooSmallPages = const <int>[],
+    this.unreadPages = const <int>[],
   });
 
   /// The dishes transcribed from the pages.
@@ -43,16 +44,27 @@ final class ScannedMenuRead extends ScannedMenuResult {
   /// for most scans.
   final List<int> tooSmallPages;
 
+  /// The pages (numbered from 1) nothing was read from: the server's
+  /// reader failed on them or found no word, so [menu] has no dish from
+  /// them (issue #565). Never also in [tooSmallPages]. Empty for most
+  /// scans.
+  final List<int> unreadPages;
+
   @override
   bool operator ==(Object other) =>
       other is ScannedMenuRead &&
       other.menu == menu &&
       other.analysis == analysis &&
-      listEquals(other.tooSmallPages, tooSmallPages);
+      listEquals(other.tooSmallPages, tooSmallPages) &&
+      listEquals(other.unreadPages, unreadPages);
 
   @override
-  int get hashCode =>
-      Object.hash(menu, analysis, Object.hashAll(tooSmallPages));
+  int get hashCode => Object.hash(
+    menu,
+    analysis,
+    Object.hashAll(tooSmallPages),
+    Object.hashAll(unreadPages),
+  );
 
   @override
   String toString() => 'ScannedMenuRead(${menu.venueRef.cacheKey})';

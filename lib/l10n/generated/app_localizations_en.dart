@@ -1145,6 +1145,19 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String scannedMenuPagesUnread(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count pages could not be read, so their dishes are missing from this menu.',
+      one:
+          '1 page could not be read, so its dishes are missing from this menu.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get scannedMenuRetakeAction => 'Take again';
 
   @override

@@ -99,7 +99,7 @@ void main() {
 
   group('A scan with a page too small to read well (#565)', () {
     testWidgets(
-      'shows the notice, still lists every page\'s dishes, and goes back to '
+      "shows the notice, still lists every page's dishes, and goes back to "
       'the Scan tab to retake the page',
       (tester) async {
         // Setup: a server that reads both pages but finds page 2 too small.
@@ -147,6 +147,59 @@ void main() {
         // Assert: back on the Scan tab, both pages still there to retake.
         expect(find.text(_en.scanScreenPageCount(2, 6)), findsOneWidget);
         expect(find.text(_en.scannedMenuPagesTooSmall(1, '2')), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'a page nothing was read from is counted, and the dishes of the '
+      'pages read are listed',
+      (tester) async {
+        // Setup: a server that read page 1 and nothing from page 2.
+        _useTallSurface(tester);
+        final fakes = FakeAppDependencies();
+        final menu = _readMenu();
+        final pageOne = Menu(
+          venueRef: menu.venueRef,
+          currency: menu.currency,
+          fetchedAt: menu.fetchedAt,
+          categories: <MenuCategory>[
+            MenuCategory(
+              id: 'scanned-1',
+              name: 'Mains',
+              dishes: menu.categories.single.dishes.sublist(0, 1),
+            ),
+          ],
+        );
+        final server = FlowScanServer()
+          ..enqueueMenu(
+            pageOne,
+            _verdicts.sublist(0, 1),
+            extra: const <String, Object?>{
+              'unreadPages': <int>[2],
+            },
+          );
+        wireScanServer(fakes, server);
+        await pumpApp(tester, fakes);
+
+        // Act: photograph two pages and analyse them.
+        await tapAndSettle(tester, navDestination(_en.navScan));
+        await tapAndSettle(tester, find.text(_en.scanScreenModePages));
+        for (final bytes in [whitePngBytes, blackPngBytes]) {
+          fakes.pagePicker.photos = [
+            ScannedPage(mimeType: ScannedPage.png, bytes: bytes),
+          ];
+          await tapAndSettle(tester, find.text(_en.scanScreenActionTakePhoto));
+        }
+        await tapAndSettle(
+          tester,
+          find.widgetWithText(FilledButton, _en.scanScreenAnalysePages),
+        );
+
+        // Assert: the count of unread pages, and page 1's dish.
+        expect(find.text(_en.scannedMenuPagesUnread(1)), findsOneWidget);
+        expect(find.byType(DishCard), findsOneWidget);
+        expect(find.text('Grilled salmon'), findsOneWidget);
+        expect(find.text(_en.scannedMenuRetakeAction), findsNothing);
       },
     );
   });

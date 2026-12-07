@@ -623,6 +623,7 @@ void main() {
               options: const ClassificationOptions().snapshot,
             ),
             tooSmallPages: const <int>[2],
+            unreadPages: const <int>[1],
           ),
         );
         registered.addPages(distinct(2));
@@ -632,6 +633,7 @@ void main() {
 
         // Assert
         expect(registry.tooSmallPages(ref!), <int>[2]);
+        expect(registry.unreadPages(ref), <int>[1]);
       });
 
       test('editing the pages afterwards leaves the registered scan', () async {

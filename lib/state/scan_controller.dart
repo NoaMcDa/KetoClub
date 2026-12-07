@@ -414,11 +414,17 @@ final class ScanController extends ChangeNotifier {
           :final menu,
           :final analysis,
           :final tooSmallPages,
+          :final unreadPages,
         ):
           ref = menu.venueRef;
           await _repository.store(menu);
           await _repository.saveAnalysis(ref, analysis);
-          _pagesRegistry?.put(ref, scan, tooSmallPages: tooSmallPages);
+          _pagesRegistry?.put(
+            ref,
+            scan,
+            tooSmallPages: tooSmallPages,
+            unreadPages: unreadPages,
+          );
         case ScannedMenuFailed(:final reason):
           _lastFailure = reason;
       }

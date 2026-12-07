@@ -1808,6 +1808,12 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{Page {pages} was too small to read well, so some of its dishes may be missing or misread. Take it again, closer to the menu.} other{Pages {pages} were too small to read well, so some of their dishes may be missing or misread. Take them again, closer to the menu.}}'**
   String scannedMenuPagesTooSmall(int count, String pages);
 
+  /// Some pages of a scan gave no text at all (#565).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 page could not be read, so its dishes are missing from this menu.} other{{count} pages could not be read, so their dishes are missing from this menu.}}'**
+  String scannedMenuPagesUnread(int count);
+
   /// No description provided for @scannedMenuRetakeAction.
   ///
   /// In en, this message translates to:

@@ -1152,6 +1152,18 @@ class AppLocalizationsHe extends AppLocalizations {
   }
 
   @override
+  String scannedMenuPagesUnread(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'לא ניתן היה לקרוא $count עמודים, ולכן המנות שבהם חסרות בתפריט הזה.',
+      one: 'לא ניתן היה לקרוא עמוד אחד, ולכן המנות שבו חסרות בתפריט הזה.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get scannedMenuRetakeAction => 'צילום מחדש';
 
   @override

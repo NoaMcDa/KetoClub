@@ -367,12 +367,15 @@ class ScannedMenuResponse(WireModel):
     The fields after ``analysis`` are optional and additive: each is
     written only when set, so an older app reads the same body it always
     did. ``tooSmallPages`` (#565) names the scan pages, from 1, whose
-    photograph was too small to read well (:mod:`app.reading.readable`).
+    photograph was too small to read well (:mod:`app.reading.readable`);
+    ``unreadPages`` the pages nothing was read from (a failed or timed-out
+    reading, an undecodable picture, no Tesseract, past the OCR cap).
     """
 
     menu: Menu
     analysis: MenuAnalysed
     too_small_pages: list[int] | None = Field(default=None, exclude_if=_is_none)
+    unread_pages: list[int] | None = Field(default=None, exclude_if=_is_none)
 
 
 class TextMenuRequest(WireModel):

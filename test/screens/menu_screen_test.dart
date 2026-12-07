@@ -2848,6 +2848,27 @@ void main() {
         expect(find.text(_en.scannedMenuPhotoTooSmall), findsOneWidget);
       });
 
+      testWidgets('pages nothing was read from are counted in one notice '
+          '(#565)', (tester) async {
+        // Arrange
+        final registry = ScannedPagesRegistry()
+          ..put(_scanRef, _threePages(), unreadPages: const <int>[2, 3]);
+
+        // Act
+        await _pump(
+          tester,
+          _scanController(),
+          ref: _scanRef,
+          scannedPages: registry,
+        );
+        await tester.pumpAndSettle();
+
+        // Assert
+        expect(find.text(_en.scannedMenuPagesUnread(2)), findsOneWidget);
+        expect(find.text(_en.scannedMenuRetakeAction), findsNothing);
+        expect(find.text('Grilled salmon'), findsOneWidget);
+      });
+
       testWidgets('a scan with no page too small shows no retake notice', (
         tester,
       ) async {
@@ -2865,6 +2886,7 @@ void main() {
 
         // Assert
         expect(find.text(_en.scannedMenuRetakeAction), findsNothing);
+        expect(find.text(_en.scannedMenuPagesUnread(1)), findsNothing);
       });
 
       for (final fromScanTab in <bool>[true, false]) {
@@ -2903,12 +2925,9 @@ void main() {
               },
             ),
           );
-          final navigator = tester.state<NavigatorState>(
-            find.byType(Navigator),
-          );
-          unawaited(
-            navigator.push(MaterialPageRoute<void>(builder: (_) => menu())),
-          );
+          tester
+              .state<NavigatorState>(find.byType(Navigator))
+              .push(MaterialPageRoute<void>(builder: (_) => menu()));
           await tester.pumpAndSettle();
           final builtBefore = scanBuilds.length;
 

@@ -386,10 +386,42 @@ void main() {
       );
     });
 
-    test('tooSmallPages keeps the pages of the scan, ascending, once', () {
+    test('carries the pages nothing was read from (#565)', () async {
+      // Arrange
+      final menu = _menuOf(1);
+      final body = jsonEncode(<String, Object?>{
+        'menu': menu.toJson(),
+        'analysis': _analysisOf(menu).toJson(),
+        'unreadPages': <int>[2],
+      });
+
+      // Act
+      final result = await _classify(_answering(body, 200));
+
+      // Assert
+      final read = result as ScannedMenuRead;
+      expect(read.unreadPages, equals(<int>[2]));
+      expect(read.tooSmallPages, isEmpty);
+      expect(
+        read,
+        isNot(
+          equals(ScannedMenuRead(menu: read.menu, analysis: read.analysis)),
+        ),
+      );
+      expect(
+        read.hashCode,
+        ScannedMenuRead(
+          menu: read.menu,
+          analysis: read.analysis,
+          unreadPages: const <int>[2],
+        ).hashCode,
+      );
+    });
+
+    test('a page list keeps the pages of the scan, ascending, once', () {
       // Assert
       expect(
-        BackendScannedMenuClassifier.tooSmallPagesFrom(<Object?>[
+        BackendScannedMenuClassifier.scanPagesFrom(<Object?>[
           3,
           1,
           3,
@@ -403,7 +435,7 @@ void main() {
         equals(<int>[1, 3]),
       );
       for (final raw in <Object?>[null, 'page 2', 2, <String, Object?>{}]) {
-        expect(BackendScannedMenuClassifier.tooSmallPagesFrom(raw, 3), isEmpty);
+        expect(BackendScannedMenuClassifier.scanPagesFrom(raw, 3), isEmpty);
       }
     });
 

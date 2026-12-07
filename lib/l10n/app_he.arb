@@ -477,6 +477,10 @@
   "@scannedMenuPagesTooSmall": {
     "placeholders": { "count": { "type": "int" }, "pages": { "type": "String" } }
   },
+  "scannedMenuPagesUnread": "{count, plural, =1{לא ניתן היה לקרוא עמוד אחד, ולכן המנות שבו חסרות בתפריט הזה.} other{לא ניתן היה לקרוא {count} עמודים, ולכן המנות שבהם חסרות בתפריט הזה.}}",
+  "@scannedMenuPagesUnread": {
+    "placeholders": { "count": { "type": "int" } }
+  },
   "scannedMenuRetakeAction": "צילום מחדש",
   "scanScreenIntro": "צלמו את דפי התפריט, בחרו תמונות מהגלריה או בחרו קובץ PDF. קטוקלאב קורא את המנות מהדפים ומנתח אותן.",
   "scanScreenModePages": "תמונות ו-PDF",

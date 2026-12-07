@@ -33,16 +33,18 @@ final class ScannedPagesRegistry {
   // Insertion-ordered (a LinkedHashMap), so the first key is the oldest.
   final Map<VenueRef, ScannedMenu> _scans = <VenueRef, ScannedMenu>{};
   final Map<VenueRef, List<int>> _tooSmall = <VenueRef, List<int>>{};
+  final Map<VenueRef, List<int>> _unread = <VenueRef, List<int>>{};
 
   /// Keeps [scan] as the pages [ref]'s menu was read from, replacing any
   /// pages already kept for [ref] and evicting the oldest scan when this
   /// one would exceed [capacity]. [tooSmallPages] are the pages the server
-  /// found too small to read well (issue #565), kept and forgotten with
-  /// the scan.
+  /// found too small to read well and [unreadPages] those nothing was
+  /// read from (issue #565), kept and forgotten with the scan.
   void put(
     VenueRef ref,
     ScannedMenu scan, {
     List<int> tooSmallPages = const <int>[],
+    List<int> unreadPages = const <int>[],
   }) {
     _scans
       ..remove(ref)
@@ -50,6 +52,10 @@ final class ScannedPagesRegistry {
     _tooSmall.remove(ref);
     if (tooSmallPages.isNotEmpty) {
       _tooSmall[ref] = List<int>.unmodifiable(tooSmallPages);
+    }
+    _unread.remove(ref);
+    if (unreadPages.isNotEmpty) {
+      _unread[ref] = List<int>.unmodifiable(unreadPages);
     }
     while (_scans.length > capacity) {
       remove(_scans.keys.first);
@@ -66,9 +72,15 @@ final class ScannedPagesRegistry {
   /// pages for [ref].
   List<int> tooSmallPages(VenueRef ref) => _tooSmall[ref] ?? const <int>[];
 
+  /// The pages of [ref]'s scan nothing was read from (issue #565),
+  /// numbered from 1; empty when every page was read, or when [get] holds
+  /// no pages for [ref].
+  List<int> unreadPages(VenueRef ref) => _unread[ref] ?? const <int>[];
+
   /// Forgets the pages kept for [ref], if any.
   void remove(VenueRef ref) {
     _scans.remove(ref);
     _tooSmall.remove(ref);
+    _unread.remove(ref);
   }
 }

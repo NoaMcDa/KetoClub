@@ -877,6 +877,12 @@ class _MenuScreenState extends State<MenuScreen> {
       ? widget.scannedPages?.tooSmallPages(widget.ref) ?? const <int>[]
       : const <int>[];
 
+  /// The pages of this scan nothing was read from (issue #565), while its
+  /// pages are still in memory; empty otherwise.
+  List<int> get _unreadPages => widget.ref.source == MenuSource.scan
+      ? widget.scannedPages?.unreadPages(widget.ref) ?? const <int>[]
+      : const <int>[];
+
   /// [pages] as one localised list of numbers ("2, 3").
   static String _pageList(BuildContext context, List<int> pages) {
     final format = NumberFormat.decimalPattern(
@@ -1361,6 +1367,18 @@ class _MenuScreenState extends State<MenuScreen> {
               onPressed: () => _backToScan(context),
             ),
           ],
+        ),
+      );
+    }
+    // Pages nothing was read from (issue #565): the menu would otherwise
+    // read as if it were the whole scan.
+    final unread = _unreadPages;
+    if (unread.isNotEmpty) {
+      lines.add(
+        AppNotice.info(
+          key: const ValueKey<String>('scan-pages-unread'),
+          message: l10n.scannedMenuPagesUnread(unread.length),
+          icon: Icons.report_gmailerrorred_outlined,
         ),
       );
     }
