@@ -46,6 +46,14 @@ promo tile, a dish result), a venue with no `location`, one with
 integer `rating.score`, Hebrew and English names, and unknown keys at the
 top level and inside a section, an item, a venue and a rating.
 
+The last two venues of `wolt_pages_restaurants.json` (`hasadnaot-grill`,
+`sokolov-salads`; invented names) are shaped as live Wolt sends a venue
+(#549, checked against a live `pages/restaurants` answer on 2026-12-07,
+which was not kept): `city` is an empty string, as it was for every one of
+333 venues, and the city lives only at the end of a Hebrew `address` —
+after a comma (`הסדנאות 10, הרצליה`) or, as in 143 of the 333, with no
+comma at all (`סוקולוב 81 רמת השרון`), which gives no city.
+
 **Neither file has ever been a real Wolt response.** Re-record both per
 `phase2_discovery_research.md` §2.4 (steps 1, 2 and 5: copy the two
 requests' JSON responses from wolt.com's own traffic in DevTools, redact
