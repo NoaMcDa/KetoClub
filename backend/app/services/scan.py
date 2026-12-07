@@ -48,12 +48,15 @@ logger = logging.getLogger("ketoclub.scan")
 
 @dataclass(frozen=True, slots=True)
 class Scanned:
-    """The menu read from the pages, its analysis, and where the analysis
-    came from (the route's ``X-KetoClub-Cache``)."""
+    """The menu read from the pages, its analysis, where the analysis came
+    from (the route's ``X-KetoClub-Cache``), and the scan pages (1-based)
+    Tesseract read words from: the pages a background job may read again
+    (#567)."""
 
     menu: Menu
     analysis: MenuAnalysed
     cache: Literal["hit", "miss", "bypass"]
+    ocr_pages: frozenset[int] = frozenset()
 
 
 @dataclass(frozen=True, slots=True)
@@ -78,6 +81,14 @@ async def read_menu(
     bytes, in order), stamped ``now``. Raises 503 ``notConfigured`` when
     nothing was read because no Tesseract is configured, and 422
     ``noDishesFound`` when no dish was read."""
+    menu, _ = await _read_menu(pages, scan_reader, now=now)
+    return menu
+
+
+async def _read_menu(
+    pages: Sequence[bytes], scan_reader: ScanReader, *, now: datetime
+) -> tuple[Menu, frozenset[int]]:
+    """:func:`read_menu`, and the scan pages Tesseract read words from."""
     if not pages:
         raise BackendError(422, "noDishesFound")
     fetched_at = dart_now(now)
@@ -110,7 +121,7 @@ async def read_menu(
         if reading.needs_ocr:
             raise BackendError(503, "notConfigured")
         raise BackendError(422, "noDishesFound")
-    return menu
+    return menu, frozenset(page.page for page in reading.pages if not page.styled)
 
 
 async def scan(
@@ -125,8 +136,12 @@ async def scan(
     (see the module docstring). The caller bounds the pages
     (``SCAN_MAX_PAGES``, ``SCAN_MAX_PAGE_BYTES``)."""
     moment = now or datetime.now(UTC)
-    menu = await read_menu([page.content() for page in pages], scan_reader, now=moment)
+    menu, ocr_pages = await _read_menu(
+        [page.content() for page in pages], scan_reader, now=moment
+    )
     result = await classify(menu, options, context, now=moment)
     if result is None:  # pragma: no cover - a read menu always has a dish
         raise BackendError(422, "noDishesFound")
-    return Scanned(menu=menu, analysis=result.analysis, cache=result.cache)
+    return Scanned(
+        menu=menu, analysis=result.analysis, cache=result.cache, ocr_pages=ocr_pages
+    )
