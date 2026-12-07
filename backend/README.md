@@ -425,9 +425,9 @@ cache, Keton, then the rule engine.
 | 422 `noDishesFound` | nothing read is a dish (a blank page, a page that is not a menu, bytes that are no picture) |
 
 At most `SCAN_MAX_CONCURRENT_READS` scans are read at once, in a worker
-thread; a second waits its turn. A photographed page costs about 5 s of one
-desktop core with the `tessdata_best` models and about 3 s with
-`tessdata_fast`, and a dense page up to 19 s and 8 s (#571, "Which
+thread; a second waits its turn. A photographed page costs about 3 s of one
+desktop core with the `tessdata_fast` models (the default) and about 5 s
+with `tessdata_best`, and a dense page up to 8 s and 19 s (#571, "Which
 models"). Reading spends no bucket; Keton's is spent only by a
 Keton inference, as for a paste. The route never writes `stored_menus`.
 Pages are dropped: nothing stores them, and the one log line,
@@ -453,16 +453,16 @@ photographs. It needs the `heb` and `eng` models.
 - **macOS:** `brew install tesseract tesseract-lang`, then
   `TESSERACT_CMD=tesseract`.
 
-Then give it the models below and point `TESSDATA_DIR` at them. With
-`TESSDATA_DIR` empty Tesseract reads with the models it was installed with,
-which still works.
+`TESSDATA_DIR` is needed only when the models live somewhere other than
+Tesseract's own folder.
 
-#### Which models: `tessdata_best` (#571)
+#### Which models: `tessdata_fast`, with `tessdata_best` as an option (#571)
 
-The documented default is Tesseract's `tessdata_best` models for `heb` and
-`eng` (19 MB, Apache-2.0), not the `tessdata_fast` ones (5 MB) that
-Debian's `tesseract-ocr-heb` installs. They are two files in a folder of
-their own; nothing else is needed there, and no code changes:
+The documented default stays Tesseract's `tessdata_fast` models for `heb`
+and `eng` (5 MB), which Debian's `tesseract-ocr-heb` installs. The
+`tessdata_best` pair (19 MB, Apache-2.0) is an option, and the choice is
+the owner's to make. To use it, put the two files in a folder of their own
+(nothing else is needed there, and no code changes):
 
 ```bash
 mkdir tessdata_best
@@ -472,34 +472,37 @@ curl -L -o tessdata_best/eng.traineddata \
   https://github.com/tesseract-ocr/tessdata_best/raw/main/eng.traineddata
 ```
 
-then `TESSDATA_DIR=<the full path of that folder>`. The hosting image
-(#171) should carry the same two files.
+then `TESSDATA_DIR=<the full path of that folder>`.
 
-**Why.** Inside this reader, on 2026-12-07 and 2026-12-08, Keton agreed
-with the clean transcription on 43.5% of the dishes of the owner's 23
-photos with `tessdata_best` against 41.3% with `tessdata_fast` (+2.2
-points), and on 71.1% against 70.2% of #505's 14 units (+0.9). #571's rule
-was "at least 2 points better on the photos and not worse on #505", and
-that meets it. The table is in `docs/OCR_RESEARCH.md`, "`tessdata_best`
-inside the served reader".
+**What was measured.** Inside this reader, on 2026-12-07 and 2026-12-08,
+Keton agreed with the clean transcription on 43.5% of the dishes of the
+owner's 23 photos with `tessdata_best` against 41.3% with `tessdata_fast`
+(+2.2 points), and on 71.1% against 70.2% of #505's 14 units (+0.9). The
+table is in `docs/OCR_RESEARCH.md`, "`tessdata_best` inside the served
+reader".
 
-**What it costs, and when to stay with `tessdata_fast`.**
+**Why `tessdata_fast` stays the default.** #571's rule was "at least 2
+points better on the photos and not worse on #505".
 
-- The gain is small and not established: 12 dishes of 547, where the rule
-  needed 11; better on 9 photos and worse on 8; between -2.1 and +6.7
-  points when the photos are resampled. It also shows about a tenth more
-  lines that are not dishes on the photos (289 against 261).
+- On the photos as given the rule was met by one dish: 12 of 547, where it
+  needed 11. With the photos shrunk to 1280 px, the size the app shrinks an
+  oversize photograph to before sending it, the gain is +1.5 points and the
+  rule is not met.
+- The gain is not established: better on 9 photos and worse on 8; between
+  -2.1 and +6.7 points when the photos are resampled; gone below 2 points
+  without any one of 8 photos. `tessdata_best` also shows about a tenth
+  more lines that are not dishes on the photos (289 against 261).
 - It takes 1.8 to 2 times as long: about 5.3 s a photographed page against
   2.9 s on one desktop core.
-- `OCR_PAGE_TIMEOUT_SECONDS` (30) still holds on a quiet desktop core: the
-  slowest page measured took 19 s with `tessdata_best` (7 s with
-  `tessdata_fast`). On the same machine under heavy load, 7 of 232 page
-  reads with `tessdata_best` passed 30 s, against 1 with `tessdata_fast`,
-  and a page past the timeout adds nothing to the scan.
-- So on a host whose cores are slower than a desktop's or shared (a free
-  tier), either set `OCR_PAGE_TIMEOUT_SECONDS=60` or keep `tessdata_fast`:
-  point `TESSDATA_DIR` at those models, or leave it empty on Debian. The
-  app waits 120 s for a whole scan of up to six pages.
+- `OCR_PAGE_TIMEOUT_SECONDS` (30) holds for it on a quiet desktop core: the
+  slowest page measured took 19 s (7 s with `tessdata_fast`). On the same
+  machine under heavy load, 7 of 232 page reads with `tessdata_best` passed
+  30 s, against 1 with `tessdata_fast`, and a page past the timeout adds
+  nothing to the scan.
+
+**If you choose `tessdata_best`:** on a host whose cores are slower than a
+desktop's or shared (a free tier), also set `OCR_PAGE_TIMEOUT_SECONDS=60`.
+The app waits 120 s for a whole scan of up to six pages.
 
 The server logs `tesseract not found` once at startup when `TESSERACT_CMD`
 names nothing runnable, and reads as if it were empty. Check a setup with
@@ -1517,8 +1520,8 @@ the full list with defaults and descriptions.
 | `SCAN_MAX_PAGES` | `6` | Most pages one `/v1/scan` request may carry (#334, D35); more is 422. Was `VISION_MAX_IMAGES`, still read with a warning. Keep equal to the app's `maxScanPages` |
 | `SCAN_MAX_PAGE_BYTES` | `3145728` | Largest scan page once decoded, in bytes (3 MiB, D35); over is 413 `tooLarge`. Six such pages are a 24 MiB body, under Cloud Run's 32 MiB. Was `VISION_MAX_IMAGE_BYTES`, still read with a warning. Keep equal to the app's `maxScanPageBytes` |
 | `TESSERACT_CMD` | empty | Tesseract 5's executable (a path, or a name on `PATH`), which reads photographs and PDF pages with no text (#506). Empty or not found → such a page is not read, and a scan of only those is 503 `notConfigured`; PDFs with text are still read. See "Installing Tesseract" |
-| `TESSDATA_DIR` | empty | The folder holding Tesseract's `heb` and `eng` models. Empty → the models Tesseract was installed with. The documented choice is a folder with the `tessdata_best` pair (#571, "Which models"): about 2 points better on photographed menus, at 1.8 to 2 times the time |
-| `OCR_PAGE_TIMEOUT_SECONDS` | `30` | Longest one page may take in Tesseract; a page past it adds nothing and the scan answers with the rest. Enough for `tessdata_best` on a quiet desktop core (slowest page measured 19 s); on a slower or shared core use `60`, or `tessdata_fast` (#571) |
+| `TESSDATA_DIR` | empty | The folder holding Tesseract's `heb` and `eng` models. Empty → the models Tesseract was installed with: `tessdata_fast` on Debian, the documented default. A folder with the `tessdata_best` pair is an option (#571, "Which models"): about 2 points better on the owner's photographs as given, 1.5 at the app's 1280 px, at 1.8 to 2 times the time |
+| `OCR_PAGE_TIMEOUT_SECONDS` | `30` | Longest one page may take in Tesseract; a page past it adds nothing and the scan answers with the rest. With `tessdata_fast` the slowest page measured took 7 s on a quiet desktop core; with `tessdata_best` 19 s, so on a slower or shared core use `60` with it (#571) |
 | `SCAN_MAX_CONCURRENT_READS` | `1` | Scans read at once across the server; another waits its turn (there is no queue deadline yet) |
 | `RATE_LIMIT_PER_MINUTE`, `RATE_LIMIT_PER_DAY` | `5`, `40` | Per install id on `POST /v1/menus`, in memory |
 | `MENU_STORE_ENABLED` | `true` | `false` → the menu store's router is not mounted and both `/v1/menus` routes answer 404 (#310) |

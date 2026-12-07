@@ -527,9 +527,13 @@ Other counts, fast then best:
 
 **The rule (#571) and the default.** The rule was: if `tessdata_best` is at
 least 2 points better on the owner's photos and not worse on #505, it
-becomes the documented default. +2.2 points and +0.9 points meet it, so
-`backend/README.md` and `backend/.env.example` now name `tessdata_best`.
-No code changed: the switch is `TESSDATA_DIR`.
+becomes the documented default. On the photos as given it was met by one
+dish (+2.2 points, 12 dishes where 11 were needed; +0.9 on #505). At
+1280 px, the size the app shrinks a photograph to, it was not met (+1.5).
+So **`tessdata_fast` stays the documented default** and `tessdata_best` is
+documented as an option in `backend/README.md` and `backend/.env.example`,
+with these numbers, its cost and the advice on the timeout. The choice is
+put to the owner. No code changes either way: the switch is `TESSDATA_DIR`.
 
 **How far this sample separates the two: not far.**
 
@@ -556,9 +560,9 @@ No code changed: the switch is `TESSDATA_DIR`.
   photos), roughly 100 photos would be needed to tell a 2-point gain from
   none.
 
-So `tessdata_best` is probably a little better and is not shown to be. The
-default follows the rule; a later measurement on more photos may reverse it
-at no cost but an environment variable.
+So `tessdata_best` is probably a little better and is not shown to be, at
+about twice the time. The default does not move on that; a measurement on
+more photos may move it later at no cost but an environment variable.
 
 **Seconds per page.** One page at a time, `OMP_THREAD_LIMIT=1`, the whole
 read: decoding, scaling up, Tesseract, the structurer. Rendering the eight
