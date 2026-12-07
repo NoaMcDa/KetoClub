@@ -223,9 +223,8 @@ void main() {
 
     test('running with no page counts reads them as zero', () async {
       // Act
-      final status = await _answering(<String, Object?>{
-        'state': 'running',
-      }).check(_jobId);
+      final status = await _answering(<String, Object?>{'state': 'running'})
+          .check(_jobId);
 
       // Assert
       expect(
@@ -257,15 +256,10 @@ void main() {
       final analysis = _analysisOf(menu);
 
       // Act
-      final status = await _answering(
-        _doneWith(menu, analysis),
-      ).check(_jobId);
+      final status = await _answering(_doneWith(menu, analysis)).check(_jobId);
 
       // Assert
-      expect(
-        status,
-        ScanImprovementImproved(menu: menu, analysis: analysis),
-      );
+      expect(status, ScanImprovementImproved(menu: menu, analysis: analysis));
     });
 
     test('failed is the job failed', () async {

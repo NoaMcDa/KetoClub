@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart' hide MenuController;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
@@ -83,7 +81,7 @@ final Menu _betterMenu = _scan(_better, <String>['Grilled steak', 'Eggs']);
 
 /// A client answering from [script] in turn, the last answer repeating.
 final class _ScriptedClient implements ScanImprovementClient {
-  _ScriptedClient(this.script);
+  new(this.script);
 
   final List<ScanImprovementStatus> script;
   int asked = 0;
@@ -103,7 +101,7 @@ const ScanImprovementStatus _running = ScanImprovementPending(
 
 /// Everything the screen is pumped over.
 final class _Rig {
-  _Rig(List<ScanImprovementStatus> script, {bool withJob = true})
+  new(List<ScanImprovementStatus> script, {bool withJob = true})
     : client = _ScriptedClient(script) {
     repository.stub(
       _first,
@@ -140,9 +138,8 @@ final class _Rig {
         supportedLocales: AppLocalizations.supportedLocales,
         locale: locale,
         builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(
-            context,
-          ).copyWith(disableAnimations: reducedMotion),
+          data: MediaQuery.of(context)
+              .copyWith(disableAnimations: reducedMotion),
           child: child!,
         ),
         home: MultiProvider(

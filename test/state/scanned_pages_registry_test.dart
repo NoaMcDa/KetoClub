@@ -114,6 +114,7 @@ void main() {
         ..put(_ref('a'), _scan(1))
         ..putImprovement(_ref('a'), job('j1'));
 
+      expect(registry.get(_ref('b')), isNull);
       // Act
       registry.move(_ref('a'), _ref('b'));
 
@@ -129,6 +130,7 @@ void main() {
         ..put(_ref('a'), _scan(1))
         ..putImprovement(_ref('a'), job('j1'));
 
+      expect(registry.get(_ref('b')), isNull);
       // Act
       registry.move(_ref('a'), _ref('a'));
 
@@ -141,6 +143,7 @@ void main() {
       // Arrange
       final registry = ScannedPagesRegistry();
 
+      expect(registry.get(_ref('b')), isNull);
       // Act
       registry.move(_ref('a'), _ref('b'));
 

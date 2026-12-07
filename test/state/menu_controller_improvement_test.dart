@@ -232,10 +232,7 @@ void main() {
     test('a platform menu open: refused', () async {
       // Arrange
       const wolt = VenueRef(source: MenuSource.wolt, platformId: 'cafe');
-      repository.stub(
-        wolt,
-        MenuFetched(menu: _scan(wolt, <String>['Steak'])),
-      );
+      repository.stub(wolt, MenuFetched(menu: _scan(wolt, <String>['Steak'])));
       final other = MenuController(
         repository,
         FakeMenuClassifier(),

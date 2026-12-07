@@ -75,7 +75,7 @@ final ScannedMenu _pages = ScannedMenu(
 /// A client answering from [script] in turn (the last answer repeats),
 /// counting the ids it was asked about.
 final class _ScriptedClient implements ScanImprovementClient {
-  _ScriptedClient(this.script);
+  new(this.script);
 
   final List<ScanImprovementStatus> script;
   final List<String> asked = <String>[];
@@ -96,7 +96,7 @@ const ScanImprovementStatus _queued = ScanImprovementPending(
 
 /// Everything one test needs.
 final class _Rig {
-  _Rig(List<ScanImprovementStatus> script, {bool consent = true})
+  new(List<ScanImprovementStatus> script, {bool consent = true})
     : client = _ScriptedClient(script),
       settings = FakeSettingsStore(
         initial: AppSettings(estimationConsentGiven: consent),
@@ -152,6 +152,8 @@ void main() {
         // Arrange
         final rig = _Rig(<ScanImprovementStatus>[_queued]);
 
+        // Nothing is asked before the menu is followed.
+        expect(rig.client.asked, isEmpty);
         // Act
         rig
           ..watch(async, ref: _better)
@@ -169,6 +171,8 @@ void main() {
         // Arrange
         final rig = _Rig(<ScanImprovementStatus>[_queued], consent: false);
 
+        // Nothing is asked before the menu is followed.
+        expect(rig.client.asked, isEmpty);
         // Act
         rig
           ..watch(async)
@@ -192,6 +196,8 @@ void main() {
           ),
         ]);
 
+        // Nothing is asked before the menu is followed.
+        expect(rig.client.asked, isEmpty);
         // Act
         rig.watch(async);
 
@@ -243,6 +249,8 @@ void main() {
           ScanImprovementImproved(menu: _betterMenu, analysis: _betterAnalysis),
         ])..replaces = false;
 
+        // Nothing is asked before the menu is followed.
+        expect(rig.client.asked, isEmpty);
         // Act
         rig
           ..watch(async)
@@ -277,6 +285,8 @@ void main() {
           // Arrange
           final rig = _Rig(<ScanImprovementStatus>[_queued, end]);
 
+          // Nothing is asked before the menu is followed.
+          expect(rig.client.asked, isEmpty);
           // Act
           rig
             ..watch(async)
@@ -308,6 +318,8 @@ void main() {
             const ScanImprovementKeptFirst(),
           ]);
 
+          // Nothing is asked before the menu is followed.
+          expect(rig.client.asked, isEmpty);
           // Act
           rig
             ..watch(async)
@@ -327,6 +339,8 @@ void main() {
         // Arrange
         final rig = _Rig(<ScanImprovementStatus>[_queued]);
 
+        // Nothing is asked before the menu is followed.
+        expect(rig.client.asked, isEmpty);
         // Act
         rig
           ..watch(async)
@@ -449,6 +463,8 @@ void main() {
           ..watch(async)
           ..watch(async);
 
+        // Nothing is asked before the menu is followed.
+        expect(rig.client.asked, isEmpty);
         // Act
         rig.pass(async, const Duration(seconds: 20));
 
@@ -478,7 +494,7 @@ void main() {
 
 /// A client whose one answer waits for [answer].
 final class _GatedClient implements ScanImprovementClient {
-  _GatedClient(this.answer);
+  new(this.answer);
 
   final Future<ScanImprovementStatus> answer;
 
