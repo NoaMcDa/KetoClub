@@ -18,6 +18,7 @@ import 'package:ketoclub/state/locale_controller.dart';
 import 'package:ketoclub/state/menu_controller.dart';
 import 'package:ketoclub/state/saved_controller.dart';
 import 'package:ketoclub/state/scan_controller.dart';
+import 'package:ketoclub/state/scan_improvement_watcher.dart';
 import 'package:ketoclub/state/settings_controller.dart';
 import 'package:ketoclub/state/theme_mode_controller.dart';
 import 'package:ketoclub/state/venue_search_controller.dart';
@@ -273,15 +274,29 @@ Route<void>? generateRoute(
     final hint = arguments is VenueOpenHint ? arguments : null;
     return MaterialPageRoute<void>(
       settings: settings,
-      builder: (context) => ChangeNotifierProvider<MenuController>(
-        create: (context) => MenuController(
-          dependencies.menuRepository,
-          dependencies.menuClassifier,
-          dependencies.settingsStore,
-          dependencies.notesStore,
-          dependencies.visitHistory,
-          dependencies.menuStoreClient,
-        ),
+      builder: (context) => MultiProvider(
+        providers: [
+          ChangeNotifierProvider<MenuController>(
+            create: (context) => MenuController(
+              dependencies.menuRepository,
+              dependencies.menuClassifier,
+              dependencies.settingsStore,
+              dependencies.notesStore,
+              dependencies.visitHistory,
+              dependencies.menuStoreClient,
+            ),
+          ),
+          // Follows a scan's better reading while this menu is open (issue
+          // #568); disposed with the route, so no timer outlives it.
+          ChangeNotifierProvider<ScanImprovementWatcher>(
+            create: (context) => ScanImprovementWatcher(
+              client: dependencies.scanImprovementClient,
+              clock: dependencies.clock,
+              settingsStore: dependencies.settingsStore,
+              scannedPages: dependencies.scannedPages,
+            ),
+          ),
+        ],
         child: _VenueTitle(
           fallback: hint?.name,
           child: MenuScreen(

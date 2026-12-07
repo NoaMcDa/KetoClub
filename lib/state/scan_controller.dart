@@ -374,6 +374,10 @@ final class ScanController extends ChangeNotifier {
   /// Returns null, and sets [lastFailure], when the classifier could not
   /// read the pages; the pages are kept, so calling this again is Retry.
   /// Also null when there are no pages or an analysis is already running.
+  ///
+  /// When the server is making a better reading of the pages (issue
+  /// #568), the job is put in the pages registry beside them, stamped with
+  /// the time [_clock] reports, for the menu screen to follow.
   Future<VenueRef?> analysePages() async {
     if (!canAnalysePages) return null;
     _analysing = true;
@@ -403,11 +407,19 @@ final class ScanController extends ChangeNotifier {
 
       VenueRef? ref;
       switch (result) {
-        case ScannedMenuRead(:final menu, :final analysis):
+        case ScannedMenuRead(:final menu, :final analysis, :final improvement):
           ref = menu.venueRef;
           await _repository.store(menu);
           await _repository.saveAnalysis(ref, analysis);
           _pagesRegistry?.put(ref, scan);
+          // The server is making a better reading of the same pages (issue
+          // #568): the menu screen follows it while the menu is open.
+          if (improvement != null) {
+            _pagesRegistry?.putImprovement(
+              ref,
+              PendingImprovement(id: improvement.id, since: _clock.now()),
+            );
+          }
         case ScannedMenuFailed(:final reason):
           _lastFailure = reason;
       }

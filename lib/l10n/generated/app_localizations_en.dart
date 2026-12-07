@@ -1082,6 +1082,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get scannedPagesReadFromPage => 'Read from this page';
 
   @override
+  String get scanImprovingLine =>
+      'KetoClub is reading your photos again, more closely…';
+
+  @override
+  String get scanImprovedNotice =>
+      'KetoClub read your photos again and updated the menu.';
+
+  @override
   String get scanScreenIntro =>
       'Photograph the pages of a menu, choose photos from your library, or choose a PDF. KetoClub reads the dishes off the pages and analyses them.';
 

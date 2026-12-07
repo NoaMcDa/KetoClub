@@ -456,6 +456,8 @@
   },
   "scannedMenuPagesGone": "התמונות של הסריקה הזאת כבר אינן במכשיר, ולכן העמודים מוצגים לפי מספר בלבד.",
   "scannedPagesReadFromPage": "נקרא מהעמוד הזה",
+  "scanImprovingLine": "קטוקלאב קורא שוב את התמונות, בעיון רב יותר…",
+  "scanImprovedNotice": "קטוקלאב קרא שוב את התמונות ועדכן את התפריט.",
   "scanScreenIntro": "צלמו את דפי התפריט, בחרו תמונות מהגלריה או בחרו קובץ PDF. קטוקלאב קורא את המנות מהדפים ומנתח אותן.",
   "scanScreenModePages": "תמונות ו-PDF",
   "scanScreenModePaste": "הדבקת טקסט",
