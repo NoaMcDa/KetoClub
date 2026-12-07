@@ -54,6 +54,31 @@ void main() {
       expect(registry.get(_ref('a')), isNull);
     });
 
+    test('keeps the too-small pages with the scan, and forgets them with '
+        'it (#565)', () {
+      // Arrange
+      final registry = ScannedPagesRegistry(capacity: 1)
+        ..put(_ref('a'), _scan(1), tooSmallPages: const <int>[2]);
+
+      // Assert
+      expect(registry.tooSmallPages(_ref('a')), <int>[2]);
+      expect(registry.tooSmallPages(_ref('b')), isEmpty);
+
+      // Act: a new put with none replaces them.
+      registry.put(_ref('a'), _scan(2));
+      expect(registry.tooSmallPages(_ref('a')), isEmpty);
+
+      // Act: removal and eviction forget them.
+      registry
+        ..put(_ref('a'), _scan(1), tooSmallPages: const <int>[1])
+        ..remove(_ref('a'));
+      expect(registry.tooSmallPages(_ref('a')), isEmpty);
+      registry
+        ..put(_ref('a'), _scan(1), tooSmallPages: const <int>[1])
+        ..put(_ref('b'), _scan(2));
+      expect(registry.tooSmallPages(_ref('a')), isEmpty);
+    });
+
     test('evicts the oldest scan beyond its capacity', () {
       // Arrange: a then b, then a again.
       final registry = ScannedPagesRegistry(capacity: 2)

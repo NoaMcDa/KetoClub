@@ -1128,6 +1128,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get scannedPagesReadFromPage => 'Read from this page';
 
   @override
+  String get scannedMenuPhotoTooSmall =>
+      'This photo was too small to read well, so some dishes may be missing or misread. Take it again, closer to the menu.';
+
+  @override
+  String scannedMenuPagesTooSmall(int count, String pages) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Pages $pages were too small to read well, so some of their dishes may be missing or misread. Take them again, closer to the menu.',
+      one:
+          'Page $pages was too small to read well, so some of its dishes may be missing or misread. Take it again, closer to the menu.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get scannedMenuRetakeAction => 'Take again';
+
+  @override
   String get scanScreenIntro =>
       'Photograph the pages of a menu, choose photos from your library, or choose a PDF. KetoClub reads the dishes off the pages and analyses them.';
 

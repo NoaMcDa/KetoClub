@@ -22,8 +22,13 @@ sealed class ScannedMenuResult {
 /// page bytes at all, so it can be stored and cached like a pasted menu;
 /// the pages themselves stay with the caller.
 final class ScannedMenuRead extends ScannedMenuResult {
-  /// Creates a successful read of [menu], classified as [analysis].
-  const new({required this.menu, required this.analysis});
+  /// Creates a successful read of [menu], classified as [analysis], with
+  /// [tooSmallPages] the pages that were too small to read well.
+  const new({
+    required this.menu,
+    required this.analysis,
+    this.tooSmallPages = const <int>[],
+  });
 
   /// The dishes transcribed from the pages.
   final Menu menu;
@@ -31,14 +36,23 @@ final class ScannedMenuRead extends ScannedMenuResult {
   /// The verdicts for [menu]'s dishes.
   final MenuAnalysed analysis;
 
+  /// The pages (numbered from 1, in the scan's order) whose photograph
+  /// was too small for the server to read well (issue #565), ascending.
+  /// Their dishes are still in [menu], but some may be missing or
+  /// misread, so the menu screen asks for them to be taken again. Empty
+  /// for most scans.
+  final List<int> tooSmallPages;
+
   @override
   bool operator ==(Object other) =>
       other is ScannedMenuRead &&
       other.menu == menu &&
-      other.analysis == analysis;
+      other.analysis == analysis &&
+      listEquals(other.tooSmallPages, tooSmallPages);
 
   @override
-  int get hashCode => Object.hash(menu, analysis);
+  int get hashCode =>
+      Object.hash(menu, analysis, Object.hashAll(tooSmallPages));
 
   @override
   String toString() => 'ScannedMenuRead(${menu.venueRef.cacheKey})';

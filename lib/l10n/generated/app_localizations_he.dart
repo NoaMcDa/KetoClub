@@ -1135,6 +1135,26 @@ class AppLocalizationsHe extends AppLocalizations {
   String get scannedPagesReadFromPage => 'נקרא מהעמוד הזה';
 
   @override
+  String get scannedMenuPhotoTooSmall =>
+      'התמונה קטנה מכדי לקרוא אותה היטב, ולכן ייתכן שחסרות מנות או שחלקן נקראו לא נכון. צלמו אותה שוב, קרוב יותר לתפריט.';
+
+  @override
+  String scannedMenuPagesTooSmall(int count, String pages) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'עמודים $pages קטנים מכדי לקרוא אותם היטב, ולכן ייתכן שחסרות בהם מנות או שחלקן נקראו לא נכון. צלמו אותם שוב, קרוב יותר לתפריט.',
+      one:
+          'עמוד $pages קטן מכדי לקרוא אותו היטב, ולכן ייתכן שחסרות בו מנות או שחלקן נקראו לא נכון. צלמו אותו שוב, קרוב יותר לתפריט.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get scannedMenuRetakeAction => 'צילום מחדש';
+
+  @override
   String get scanScreenIntro =>
       'צלמו את דפי התפריט, בחרו תמונות מהגלריה או בחרו קובץ PDF. קטוקלאב קורא את המנות מהדפים ומנתח אותן.';
 

@@ -601,6 +601,39 @@ void main() {
         expect(registry.get(ref), classifier.calls.single.$1);
       });
 
+      test('the pages the server found too small go with the scan '
+          '(#565)', () async {
+        // Arrange
+        classifier.respondWith(
+          ScannedMenuRead(
+            menu: Menu(
+              venueRef: const VenueRef(
+                source: MenuSource.scan,
+                platformId: 'small',
+              ),
+              currency: 'ILS',
+              fetchedAt: _epoch,
+              categories: const <MenuCategory>[],
+            ),
+            analysis: MenuAnalysed(
+              dishes: const <AnalysedDish>[],
+              unclassified: const <String>[],
+              engine: const ModelEngine(model: 'keton', version: '0.4'),
+              analysedAt: _epoch,
+              options: const ClassificationOptions().snapshot,
+            ),
+            tooSmallPages: const <int>[2],
+          ),
+        );
+        registered.addPages(distinct(2));
+
+        // Act
+        final ref = await registered.analysePages();
+
+        // Assert
+        expect(registry.tooSmallPages(ref!), <int>[2]);
+      });
+
       test('editing the pages afterwards leaves the registered scan', () async {
         // Arrange
         final scanned = distinct(2);

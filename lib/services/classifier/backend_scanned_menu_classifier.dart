@@ -54,6 +54,10 @@ import 'package:ketoclub/utils/constants.dart';
 /// this class must sit behind a router that asks for consent first, as
 /// `RoutingScannedMenuClassifier` does.
 ///
+/// A 200 may also name, in `tooSmallPages`, the pages whose photograph
+/// was too small to read well (issue #565); they become
+/// [ScannedMenuRead.tooSmallPages]. Older servers send no such field.
+///
 /// A read is checked before it is returned: its menu must be addressed
 /// to [MenuSource.scan] and every verdict must name a dish of that menu,
 /// the two promises [ScannedMenuRead] makes; a reply that breaks either is
@@ -139,11 +143,15 @@ final class BackendScannedMenuClassifier implements ScannedMenuClassifier {
         reason: MenuAnalysisFailureReason.backendUnreachable,
       );
     }
-    return _read(response);
+    return _read(response, pageCount: scan.pages.length);
   }
 
-  /// The read [response] carries, or the failure it names.
-  static ScannedMenuResult _read(http.Response response) {
+  /// The read [response] carries, or the failure it names. [pageCount]
+  /// bounds the page numbers `tooSmallPages` may name.
+  static ScannedMenuResult _read(
+    http.Response response, {
+    required int pageCount,
+  }) {
     final statusCode = response.statusCode;
     final decoded = decodeBackendBody(response);
     if (statusCode < 200 || statusCode >= 300) {
@@ -151,13 +159,13 @@ final class BackendScannedMenuClassifier implements ScannedMenuClassifier {
         reason: backendFailureReasonFrom(decoded, statusCode: statusCode),
       );
     }
-    return _readFrom(decoded) ??
+    return _readFrom(decoded, pageCount: pageCount) ??
         const ScannedMenuFailed(reason: MenuAnalysisFailureReason.badResponse);
   }
 
   /// The [ScannedMenuRead] a success body holds, or null when it holds no
   /// menu and analysis this client can read and trust.
-  static ScannedMenuRead? _readFrom(Object? decoded) {
+  static ScannedMenuRead? _readFrom(Object? decoded, {required int pageCount}) {
     if (decoded is! Map<String, Object?>) return null;
     final rawMenu = decoded['menu'];
     final rawAnalysis = decoded['analysis'];
@@ -171,6 +179,25 @@ final class BackendScannedMenuClassifier implements ScannedMenuClassifier {
     if (!analysis.dishes.every((dish) => ids.contains(dish.dishId))) {
       return null;
     }
-    return ScannedMenuRead(menu: menu, analysis: analysis);
+    return ScannedMenuRead(
+      menu: menu,
+      analysis: analysis,
+      tooSmallPages: tooSmallPagesFrom(decoded['tooSmallPages'], pageCount),
+    );
+  }
+
+  /// The pages a success body's optional `tooSmallPages` names (issue
+  /// #565): the integers from 1 to [pageCount] in [raw], ascending and
+  /// each once. The field only advises, so an absent or malformed one, or
+  /// an entry naming no page of this scan, is ignored rather than failing
+  /// a read whose menu and analysis are sound.
+  @visibleForTesting
+  static List<int> tooSmallPagesFrom(Object? raw, int pageCount) {
+    if (raw is! List<Object?>) return const <int>[];
+    final pages = <int>{
+      for (final page in raw)
+        if (page is int && page >= 1 && page <= pageCount) page,
+    };
+    return List<int>.unmodifiable(pages.toList()..sort());
   }
 }

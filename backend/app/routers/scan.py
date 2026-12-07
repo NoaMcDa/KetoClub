@@ -19,7 +19,9 @@ then the structurer, then the analysis cache, Keton and the rule engine
 (D31), as a pasted menu is classified. The answer is
 ``ScannedMenuResponse {menu, analysis}``: ``menu.venueRef`` is
 ``scan/<fingerprint hex>``, every dish carries its ``page`` (D22) and price
-0.0, and ``X-KetoClub-Cache`` says where the analysis came from. Pages that
+0.0, and ``X-KetoClub-Cache`` says where the analysis came from. The
+optional ``tooSmallPages`` (#565), present only when not empty, lists the
+pages (from 1) whose photograph was too small to read well. Pages that
 needed Tesseract when the server has none, with nothing else read, are 503
 ``notConfigured`` (the app says reading photographs is not available yet,
 #557); pages with no dish in them are 422 ``noDishesFound``. Nothing is sent
@@ -112,4 +114,8 @@ async def scan_menu(
         ScanReader.of(request),
     )
     response.headers["X-KetoClub-Cache"] = result.cache
-    return ScannedMenuResponse(menu=result.menu, analysis=result.analysis)
+    return ScannedMenuResponse(
+        menu=result.menu,
+        analysis=result.analysis,
+        too_small_pages=list(result.too_small_pages) or None,
+    )

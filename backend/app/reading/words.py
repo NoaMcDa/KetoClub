@@ -30,7 +30,10 @@ class Word:
     (OCR). ``line`` is the reader's own line the word sits on, when it has
     one (Tesseract's block, paragraph and line, which follow a tilted
     photograph's slant); two words on different lines are never one
-    segment.
+    segment. ``confidence`` is how sure an OCR reader was of the word
+    (Tesseract's 0-100), ``None`` for a text layer's word or a word the
+    structurer rebuilt; only the readability gate reads it
+    (:mod:`app.reading.readable`, #565).
     """
 
     text: str
@@ -41,6 +44,7 @@ class Word:
     size: float
     bold: bool | None = None
     line: int | None = None
+    confidence: float | None = None
 
     @property
     def height(self) -> float:
@@ -61,7 +65,11 @@ class PageWords:
     ``pages`` item) the words came from, which every dish read from them
     keeps (``Dish.page``, D22): a PDF of several pages is one scan page.
     ``styled`` says whether ``size`` and ``bold`` come from the page's own
-    fonts (a PDF text layer) or are guessed from pixels (OCR).
+    fonts (a PDF text layer) or are guessed from pixels (OCR). ``scale`` is
+    how many of the words' units make one pixel of the picture that was
+    sent: the factor a small photograph was scaled up by before Tesseract
+    read it, 1.0 otherwise (#565: a letter's height is judged in the
+    photograph's own pixels).
     """
 
     page: int
@@ -69,6 +77,7 @@ class PageWords:
     height: float
     words: tuple[Word, ...]
     styled: bool
+    scale: float = 1.0
 
 
 _HEBREW_LETTER: Final = re.compile("[א-ת]")

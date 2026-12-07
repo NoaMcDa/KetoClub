@@ -503,6 +503,13 @@
   },
   "scannedMenuPagesGone": "The photographs of this scan are no longer on this device, so its pages are listed by number only.",
   "scannedPagesReadFromPage": "Read from this page",
+  "scannedMenuPhotoTooSmall": "This photo was too small to read well, so some dishes may be missing or misread. Take it again, closer to the menu.",
+  "scannedMenuPagesTooSmall": "{count, plural, =1{Page {pages} was too small to read well, so some of its dishes may be missing or misread. Take it again, closer to the menu.} other{Pages {pages} were too small to read well, so some of their dishes may be missing or misread. Take them again, closer to the menu.}}",
+  "@scannedMenuPagesTooSmall": {
+    "description": "A scan of several pages, some read from photos too small to read well (#565). pages is their numbers, already joined.",
+    "placeholders": { "count": { "type": "int" }, "pages": { "type": "String" } }
+  },
+  "scannedMenuRetakeAction": "Take again",
   "scanScreenIntro": "Photograph the pages of a menu, choose photos from your library, or choose a PDF. KetoClub reads the dishes off the pages and analyses them.",
   "scanScreenModePages": "Photos & PDF",
   "scanScreenModePaste": "Paste text",

@@ -23,6 +23,10 @@ configured, and nothing else read, are 503 ``notConfigured`` (the app says
 reading photographs is not available yet, #557); pages read with no dish in
 them are 422 ``noDishesFound``.
 
+The answer also names the pages whose photograph was too small to read
+well (:func:`app.reading.readable.too_small_pages`, #565): their fast
+reading stands, and the app asks for them to be taken again.
+
 Pages are dropped: nothing here stores or logs them, nor any word read from
 them; the read is logged as counts only.
 """
@@ -38,6 +42,7 @@ from fastapi import Request
 
 from app.errors import BackendError
 from app.keto.models import AnalysisOptionsSnapshot, Menu, MenuAnalysed
+from app.reading.readable import too_small_pages
 from app.reading.reader import PageReader, Reading
 from app.reading.structure import structure
 from app.schemas import ScanPage
@@ -54,6 +59,7 @@ class Scanned:
     menu: Menu
     analysis: MenuAnalysed
     cache: Literal["hit", "miss", "bypass"]
+    too_small_pages: tuple[int, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -78,6 +84,15 @@ async def read_menu(
     bytes, in order), stamped ``now``. Raises 503 ``notConfigured`` when
     nothing was read because no Tesseract is configured, and 422
     ``noDishesFound`` when no dish was read."""
+    menu, _ = await read_pages(pages, scan_reader, now=now)
+    return menu
+
+
+async def read_pages(
+    pages: Sequence[bytes], scan_reader: ScanReader, *, now: datetime
+) -> tuple[Menu, Reading]:
+    """:func:`read_menu`, with the :class:`Reading` the menu was made
+    from."""
     if not pages:
         raise BackendError(422, "noDishesFound")
     fetched_at = dart_now(now)
@@ -110,7 +125,7 @@ async def read_menu(
         if reading.needs_ocr:
             raise BackendError(503, "notConfigured")
         raise BackendError(422, "noDishesFound")
-    return menu
+    return menu, reading
 
 
 async def scan(
@@ -125,8 +140,14 @@ async def scan(
     (see the module docstring). The caller bounds the pages
     (``SCAN_MAX_PAGES``, ``SCAN_MAX_PAGE_BYTES``)."""
     moment = now or datetime.now(UTC)
-    menu = await read_menu([page.content() for page in pages], scan_reader, now=moment)
+    contents = [page.content() for page in pages]
+    menu, reading = await read_pages(contents, scan_reader, now=moment)
     result = await classify(menu, options, context, now=moment)
     if result is None:  # pragma: no cover - a read menu always has a dish
         raise BackendError(422, "noDishesFound")
-    return Scanned(menu=menu, analysis=result.analysis, cache=result.cache)
+    return Scanned(
+        menu=menu,
+        analysis=result.analysis,
+        cache=result.cache,
+        too_small_pages=tuple(too_small_pages(reading.pages)),
+    )

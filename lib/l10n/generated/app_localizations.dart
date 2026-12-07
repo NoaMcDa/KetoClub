@@ -1796,6 +1796,24 @@ abstract class AppLocalizations {
   /// **'Read from this page'**
   String get scannedPagesReadFromPage;
 
+  /// No description provided for @scannedMenuPhotoTooSmall.
+  ///
+  /// In en, this message translates to:
+  /// **'This photo was too small to read well, so some dishes may be missing or misread. Take it again, closer to the menu.'**
+  String get scannedMenuPhotoTooSmall;
+
+  /// A scan of several pages, some read from photos too small to read well (#565). pages is their numbers, already joined.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Page {pages} was too small to read well, so some of its dishes may be missing or misread. Take it again, closer to the menu.} other{Pages {pages} were too small to read well, so some of their dishes may be missing or misread. Take them again, closer to the menu.}}'**
+  String scannedMenuPagesTooSmall(int count, String pages);
+
+  /// No description provided for @scannedMenuRetakeAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Take again'**
+  String get scannedMenuRetakeAction;
+
   /// No description provided for @scanScreenIntro.
   ///
   /// In en, this message translates to:

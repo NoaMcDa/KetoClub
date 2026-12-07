@@ -57,13 +57,15 @@ class Reading:
 
 @dataclass(frozen=True, slots=True)
 class _Job:
-    """One picture for Tesseract: the scan page it belongs to, and its
-    size when known (a raw WebP's is read off its words)."""
+    """One picture for Tesseract: the scan page it belongs to, its size
+    when known (a raw WebP's is read off its words), and how much a
+    photograph was scaled up (:attr:`PageWords.scale`)."""
 
     page: int
     image: bytes
     width: float | None
     height: float | None
+    scale: float = 1.0
 
 
 @dataclass(frozen=True, slots=True)
@@ -106,7 +108,9 @@ class PageReader:
                 continue
             width = job.width or max((word.x1 for word in words), default=1.0)
             height = job.height or max((word.y1 for word in words), default=1.0)
-            read.append(PageWords(job.page, width, height, tuple(words), styled=False))
+            read.append(
+                PageWords(job.page, width, height, tuple(words), False, job.scale)
+            )
         read.sort(key=lambda page: page.page)
         logger.info(
             "read pages=%d words=%d ocr=%d needsOcr=%d unreadable=%d skipped=%d",
@@ -192,5 +196,6 @@ def _picture_job(number: int, data: bytes) -> _Job:
             )
         if pixels is not None:
             grey = pdf.grey_image(images.lanczos_scale(pixels, wrapped.scale))
-            return _Job(number, grey.pgm, float(grey.width), float(grey.height))
+            scale = grey.width / pixels.shape[1] if pixels.shape[1] else 1.0
+            return _Job(number, grey.pgm, float(grey.width), float(grey.height), scale)
     return _Job(number, data, None, None)
