@@ -476,3 +476,166 @@ tests (`backend/tests/test_ocr_eval.py`, synthetic text).
   measured.
 - **Duplicate checks.** The matcher's "merged" count is not reported: it
   over-counts when one truth name contains another.
+
+## `tessdata_best` inside the served reader (#571)
+
+Measured on 2026-12-07 and 2026-12-08 on the same Windows 11 desktop (Intel
+Core i7-10700, 8 cores and 16 threads, 64 GB), with Tesseract 5.4.0. The
+machine was shared with eleven other test runs for the whole measurement:
+its sampled CPU load was between 14% and 100%, and mostly above 70%.
+
+**The question.** The photo bake-off (2026-12-03 and 2026-12-04,
+`ml/eval_photos/REPORT.md` on the measuring machine) scored the research
+reader with `tessdata_best` and the row repair at 46% Keton agreement on
+the owner's 23 photos, against 41% for the served reader with
+`tessdata_fast`. That comparison changed the
+models and the reader around them together. This one changes only the
+models: the served reader (`app/reading/`, `PageReader`, then
+`structure.py`), as `/v1/scan` runs it, with `TESSDATA_DIR` pointing at one
+model set and then the other.
+
+| Model set (`heb` + `eng`) | Owner's 23 photos, 547 dishes: Keton agreement | #505's 14 units, 325 dishes: Keton agreement | #505's 6 pictures, 137 dishes | Seconds per page, one core: owner's photos | Seconds per page: #505, all 14 units / the 6 pictures | Junk lines (shown): owner's photos | Junk lines (shown): #505 |
+|---|---|---|---|---|---|---|---|
+| `tessdata_fast` (5 MB) | 226 = **41.3%** | 228 = **70.2%** | 70 = 51.1% | **2.9** | 2.3 / 5.3 | 267 (261) | 100 (99) |
+| `tessdata_best` (19 MB) | 238 = **43.5%** | 231 = **71.1%** | 73 = 53.3% | **5.3** | 4.3 / 9.9 | 297 (289) | 95 (95) |
+| best minus fast | **+2.2 points** (12 dishes) | **+0.9 points** (3 dishes) | +2.2 points | 1.8 times | 1.8 / 1.9 times | +30 (+28) | -5 (-4) |
+
+The `tessdata_fast` row reproduces the bake-off's served reader exactly
+(226 of 547 and 228 of 325), so the reader has not changed since. Each of
+the 37 units was read five times with each model set and gave the same
+dishes every time. The eight PDF pages of #505 are read from their text
+layer and never reach Tesseract: both sets score 158 of 188 on them.
+`backend/tools/ocr_eval.py --served`, run once more for each model set on
+each set of pages, gives the same agreement counts (226, 238, 228 and 231)
+and the same junk counts as the bake-off's scorer.
+
+Other counts, fast then best:
+
+| | Owner's photos | #505 |
+|---|---|---|
+| Dishes recovered | 52.7% / 53.0% | 81.2% / 80.0% |
+| Names exact | 28.2% / 27.8% | 61.8% / 61.8% |
+| Descriptions attached | 52 / 53 of 241 | 188 / 184 of 236 |
+| Green dishes that lost their green | 22 / 14 | 10 / 6 |
+| Red dishes read as green | 5 / 5 | 2 / 3 |
+| The owner's 6 phone photos (121 dishes): agreement | 19 / 21 | - |
+| The owner's 6 phone photos: junk lines shown | 40 / 66 | - |
+| The owner's 17 digital images (426 dishes): agreement | 207 / 217 | - |
+| The owner's 17 digital images: junk lines shown | 221 / 223 | - |
+
+**The rule (#571) and the default.** The rule was: if `tessdata_best` is at
+least 2 points better on the owner's photos and not worse on #505, it
+becomes the documented default. +2.2 points and +0.9 points meet it, so
+`backend/README.md` and `backend/.env.example` now name `tessdata_best`.
+No code changed: the switch is `TESSDATA_DIR`.
+
+**How far this sample separates the two: not far.**
+
+- The rule needed 11 dishes of 547 and got 12.
+- 106 dishes change sides between the two sets: 47 agree only with fast, 59
+  only with best. The 12 is what is left after they cancel.
+- By photo, best is better on 9, worse on 8 and level on 6.
+- Resampling the 23 photos (20,000 draws) puts the difference between -2.1
+  and +6.7 points (95%). 54% of the draws reach +2, and 83% are above 0.
+- Leaving one photo out moves the difference between +1.1 and +3.1 points.
+  Without any one of the eight photos on which best gains two dishes or
+  more, the rule is not met.
+- Eight of the 23 photos have a long side above 1280 px, the size the app
+  shrinks a photograph to when it is over its byte target. With every
+  photo shrunk to 1280 px first (`--long-edge 1280`: in grey, with no JPEG
+  re-encoding), fast scores 227 and best 235: +1.5 points, under the rule's
+  2, with an interval of -2.1 to +5.1.
+- On #505 the interval is -1.2 to +3.3 points: 3 units better, 1 worse, 10
+  level.
+- The one steady signal is green dishes: best keeps more of them green on
+  the owner's photos (14 lost against 22; 15 against 23 at 1280 px) and on
+  #505 (6 against 10).
+- Going by this spread (about 2.2 points of standard error from 23
+  photos), roughly 100 photos would be needed to tell a 2-point gain from
+  none.
+
+So `tessdata_best` is probably a little better and is not shown to be. The
+default follows the rule; a later measurement on more photos may reverse it
+at no cost but an environment variable.
+
+**Seconds per page.** One page at a time, `OMP_THREAD_LIMIT=1`, the whole
+read: decoding, scaling up, Tesseract, the structurer. Rendering the eight
+PDF text pages takes 0.03 to 0.15 s each and is in the #505 figure.
+
+- The figures in the table are the mean, over the pages, of each page's
+  fastest of five reads. The two sets were read in turn, page by page, so a
+  loaded moment slowed both.
+- The spread is wide because of the load. The five per-run means on the
+  owner's photos were 3.2 to 9.5 s for fast (median 5.6) and 5.9 to 15.4 s
+  for best (median 11.6); on #505's six pictures 5.4 to 9.1 s and 9.9 to
+  18.9 s.
+- A second measurement ran Tesseract at high priority, three reads a page,
+  at 69% to 100% load. It gave 3.9 s (fast) and 7.9 s (best) on the owner's
+  photos and 7.3 s and 13.3 s on #505's six pictures: slower for both, since
+  every core's second thread was busy. Tesseract's CPU time equalled its
+  wall-clock time there.
+- The ratio of best to fast is steadier than either figure: 1.8 in the
+  first measurement, 1.8 to 2.0 in the second, and 1.1 to 3.3 from page to
+  page.
+- The fast figure agrees with the bake-off's 2.8 s on a quieter machine, so
+  the minimum is close to an idle core's time. No idle measurement of best
+  inside the served reader exists.
+- The bake-off's "1.5 times" set the research reader with best (4.0 s)
+  against the served reader with fast (2.8 s). The research reader with
+  fast took 1.8 s. Inside one reader best costs 1.8 to 2 times fast.
+
+**The page timeout (`OCR_PAGE_TIMEOUT_SECONDS`, 30 s).** Measured with the
+timeout lifted to 300 s, so that no slow page was cut off. These are
+Tesseract's own seconds, which is what the timeout bounds, over both
+measurements (232 Tesseract reads a set):
+
+| | fast | best |
+|---|---|---|
+| Slowest page, its fastest read (owner's photos / #505) | 7.7 s / 6.6 s | 15.4 s / 19.1 s |
+| Slowest read of any page, any run | 36.7 s | 48.5 s |
+| Page reads over 30 s, of 232 on this loaded machine | 1 | 7 (on 3 pages) |
+| Page reads between 20 and 30 s | 1 | 17 |
+
+On a quiet desktop core the 30 s holds for both sets: 1.5 times to spare
+with best, 3.9 times with fast. It did not hold on this machine while it
+was loaded: 3% of the reads with best would have been cut off, and a page
+cut off loses every dish on it. The slowest page is #505's small dense
+picture, which the reader scales up three times. A host with slower or
+shared cores should raise the timeout to 60 s when it uses `tessdata_best`,
+or stay with `tessdata_fast`. Six average photos take about 32 s with best
+on a quiet desktop core, inside the app's 120 s wait for a scan; six dense
+pages on a core half as fast would not fit.
+
+**Not measured.** An idle machine; Linux or a container; a hosted core;
+memory use; more than one page at once; any photo beyond these 23 and the
+six pictures of #505. The transcriptions are unreviewed, as above, and
+agreement is with Keton's verdict on the clean text, not with labels.
+
+**Reproduce** (the photos, transcriptions and outputs stay in the
+git-ignored `ml/eval_photos/` on the measuring machine; the scripts are in
+`ml/eval_photos/work/issue_571/`):
+
+```
+cd backend
+# read each unit with both sets, five times
+uv run python ../ml/eval_photos/work/issue_571/read_sets.py \
+    --units ../ml/eval_photos/units_photos.json --truth ../ml/eval_photos/truth \
+    --out <out>/photos --tesseract <tesseract.exe> \
+    --set fast=<tessdata_fast> --set best=<tessdata_best> --runs 5
+# score (the bake-off's scorer over ocr_eval.py), then compare dish by dish
+uv run python ../ml/eval_photos/harness/score.py --truth ../ml/eval_photos/truth \
+    --outputs <out>/photos --bundle bundle/keton-0.4 --report <scores.json>
+uv run python ../ml/eval_photos/work/issue_571/compare.py \
+    --truth ../ml/eval_photos/truth --outputs <out>/photos \
+    --bundle bundle/keton-0.4 --harness ../ml/eval_photos/harness \
+    --a served-fast --b served-best --timing <out>/photos/timing_all.json
+# the second timing: wall-clock and CPU seconds, Tesseract at high priority
+uv run python ../ml/eval_photos/work/issue_571/time_sets.py --high-priority \
+    --units ../ml/eval_photos/units_photos.json --truth ../ml/eval_photos/truth \
+    --tesseract <tesseract.exe> --set fast=<tessdata_fast> \
+    --set best=<tessdata_best> --runs 3 --report <timing.json>
+# or one set at a time with the backend's own tool
+uv run python tools/ocr_eval.py --served --units ../ml/eval_505/units.json \
+    --truth ../ml/eval_505/truth --bundle bundle/keton-0.4 \
+    --tesseract <tesseract.exe> --tessdata <tessdata_best>
+```
