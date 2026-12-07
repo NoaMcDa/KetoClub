@@ -456,6 +456,16 @@
   },
   "scannedMenuPagesGone": "התמונות של הסריקה הזאת כבר אינן במכשיר, ולכן העמודים מוצגים לפי מספר בלבד.",
   "scannedPagesReadFromPage": "נקרא מהעמוד הזה",
+  "scannedMenuPhotoTooSmall": "התמונה קטנה מכדי לקרוא אותה היטב, ולכן ייתכן שחסרות מנות או שחלקן נקראו לא נכון. צלמו אותה שוב, קרוב יותר לתפריט.",
+  "scannedMenuPagesTooSmall": "{count, plural, =1{עמוד {pages} קטן מכדי לקרוא אותו היטב, ולכן ייתכן שחסרות בו מנות או שחלקן נקראו לא נכון. צלמו אותו שוב, קרוב יותר לתפריט.} other{עמודים {pages} קטנים מכדי לקרוא אותם היטב, ולכן ייתכן שחסרות בהם מנות או שחלקן נקראו לא נכון. צלמו אותם שוב, קרוב יותר לתפריט.}}",
+  "@scannedMenuPagesTooSmall": {
+    "placeholders": { "count": { "type": "int" }, "pages": { "type": "String" } }
+  },
+  "scannedMenuPagesUnread": "{count, plural, =1{לא ניתן היה לקרוא עמוד אחד, ולכן המנות שבו חסרות בתפריט הזה.} other{לא ניתן היה לקרוא {count} עמודים, ולכן המנות שבהם חסרות בתפריט הזה.}}",
+  "@scannedMenuPagesUnread": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "scannedMenuRetakeAction": "צילום מחדש",
   "scanImprovingLine": "קטוקלאב קורא שוב את התמונות, בעיון רב יותר…",
   "scanImprovedNotice": "קטוקלאב קרא שוב את התמונות ועדכן את התפריט.",
   "scanScreenIntro": "צלמו את דפי התפריט, בחרו תמונות מהגלריה או בחרו קובץ PDF. קטוקלאב קורא את המנות מהדפים ומנתח אותן.",

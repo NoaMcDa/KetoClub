@@ -54,6 +54,79 @@ void main() {
       expect(registry.get(_ref('a')), isNull);
     });
 
+    test('keeps the too-small pages with the scan, and forgets them with '
+        'it (#565)', () {
+      // Arrange
+      final registry = ScannedPagesRegistry(capacity: 1)
+        ..put(_ref('a'), _scan(1), tooSmallPages: const <int>[2]);
+
+      // Assert
+      expect(registry.tooSmallPages(_ref('a')), <int>[2]);
+      expect(registry.tooSmallPages(_ref('b')), isEmpty);
+
+      // Act: a new put with none replaces them.
+      registry.put(_ref('a'), _scan(2));
+      expect(registry.tooSmallPages(_ref('a')), isEmpty);
+
+      // Act: removal and eviction forget them.
+      registry
+        ..put(_ref('a'), _scan(1), tooSmallPages: const <int>[1])
+        ..remove(_ref('a'));
+      expect(registry.tooSmallPages(_ref('a')), isEmpty);
+      registry
+        ..put(_ref('a'), _scan(1), tooSmallPages: const <int>[1])
+        ..put(_ref('b'), _scan(2));
+      expect(registry.tooSmallPages(_ref('a')), isEmpty);
+    });
+
+    test("a better reading drops the first reading's too-small and unread "
+        'pages, under either reference (#565, #568)', () {
+      // Arrange
+      final registry = ScannedPagesRegistry()
+        ..put(
+          _ref('a'),
+          _scan(1),
+          tooSmallPages: const <int>[1],
+          unreadPages: const <int>[2],
+        )
+        ..put(_ref('c'), _scan(3), tooSmallPages: const <int>[1])
+        // Act: the better reading has another reference.
+        ..move(_ref('a'), _ref('b'));
+
+      // Assert: the pages moved; the notices did not.
+      expect(registry.get(_ref('b')), _scan(1));
+      for (final ref in [_ref('a'), _ref('b')]) {
+        expect(registry.tooSmallPages(ref), isEmpty);
+        expect(registry.unreadPages(ref), isEmpty);
+      }
+
+      // Act: a better reading with the same reference.
+      registry.move(_ref('c'), _ref('c'));
+
+      // Assert
+      expect(registry.get(_ref('c')), _scan(3));
+      expect(registry.tooSmallPages(_ref('c')), isEmpty);
+    });
+
+    test('keeps the unread pages with the scan, and forgets them with it '
+        '(#565)', () {
+      // Arrange
+      final registry = ScannedPagesRegistry()
+        ..put(_ref('a'), _scan(1), unreadPages: const <int>[3]);
+
+      // Assert
+      expect(registry.unreadPages(_ref('a')), <int>[3]);
+      expect(registry.tooSmallPages(_ref('a')), isEmpty);
+
+      // Act
+      registry.remove(_ref('a'));
+      expect(registry.unreadPages(_ref('a')), isEmpty);
+      registry
+        ..put(_ref('a'), _scan(1), unreadPages: const <int>[3])
+        ..put(_ref('a'), _scan(1));
+      expect(registry.unreadPages(_ref('a')), isEmpty);
+    });
+
     test('evicts the oldest scan beyond its capacity', () {
       // Arrange: a then b, then a again.
       final registry = ScannedPagesRegistry(capacity: 2)

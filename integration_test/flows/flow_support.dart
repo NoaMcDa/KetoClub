@@ -984,14 +984,17 @@ final class FlowScanServer {
   /// addresses one (D33): `scan/<fingerprint hex>`, each dish with its
   /// page, price 0 — and [verdicts], stamped [engine] (Keton unless told
   /// otherwise) and the request's options, as the answer to the next
-  /// request: exactly the `{menu, analysis}` body `POST /v1/scan` returns.
+  /// request: exactly the `{menu, analysis}` body `POST /v1/scan` returns,
+  /// plus [extra]'s optional fields (`tooSmallPages`, issue #565).
   void enqueueMenu(
     Menu menu,
     List<AnalysedDish> verdicts, {
     AnalysisEngine engine = FlowBackendNetwork.ketonEngine,
+    Map<String, Object?> extra = const <String, Object?>{},
   }) => _queue.add((request) {
     final options = AnalysisOptionsSnapshot.tryFrom(request.options)!;
     return _json(200, <String, Object?>{
+      ...extra,
       'menu': menu.toJson(),
       'analysis': MenuAnalysed(
         dishes: verdicts,

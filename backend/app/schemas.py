@@ -360,18 +360,28 @@ class ScanRequest(WireModel):
         return None
 
 
+def _is_none(value: object) -> bool:
+    """Whether an optional field is unset, so it is left out of the JSON."""
+    return value is None
+
+
 class ScannedMenuResponse(WireModel):
     """A successful ``POST /v1/scan`` or ``POST /v1/text-menu``: the menu
     read from the user's pages or text (``venueRef.source`` is ``scan``) and
-    its analysis, which is never null on these routes."""
+    its analysis, which is never null on these routes.
+
+    The fields after ``analysis`` are optional and additive: each is
+    written only when set, so an older app reads the same body it always
+    did. ``tooSmallPages`` (#565) names the scan pages, from 1, whose
+    photograph was too small to read well (:mod:`app.reading.readable`);
+    ``unreadPages`` the pages nothing was read from (a failed or timed-out
+    reading, an undecodable picture, no Tesseract, past the OCR cap).
+    """
 
     menu: Menu
     analysis: MenuAnalysed
-
-
-def _is_none(value: object) -> bool:
-    """For ``exclude_if``: a key whose value is ``None`` is left out."""
-    return value is None
+    too_small_pages: list[int] | None = Field(default=None, exclude_if=_is_none)
+    unread_pages: list[int] | None = Field(default=None, exclude_if=_is_none)
 
 
 class ScanImprovementTicket(WireModel):

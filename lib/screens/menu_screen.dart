@@ -884,6 +884,44 @@ class _MenuScreenState extends State<MenuScreen> {
         fallback;
   }
 
+  /// The reference this scan's notices are kept under: the controller's,
+  /// which a better reading changes (issue #568), else the route's.
+  VenueRef get _scanRef => context.read<MenuController>().ref ?? widget.ref;
+
+  /// The pages of this scan the server found too small to read well
+  /// (issue #565), while its pages are still in memory; empty otherwise.
+  List<int> get _tooSmallPages => widget.ref.source == MenuSource.scan
+      ? widget.scannedPages?.tooSmallPages(_scanRef) ?? const <int>[]
+      : const <int>[];
+
+  /// The pages of this scan nothing was read from (issue #565), while its
+  /// pages are still in memory; empty otherwise.
+  List<int> get _unreadPages => widget.ref.source == MenuSource.scan
+      ? widget.scannedPages?.unreadPages(_scanRef) ?? const <int>[]
+      : const <int>[];
+
+  /// [pages] as one localised list of numbers ("2, 3").
+  static String _pageList(BuildContext context, List<int> pages) {
+    final format = NumberFormat.decimalPattern(
+      Localizations.localeOf(context).toLanguageTag(),
+    );
+    return pages.map(format.format).join(', ');
+  }
+
+  /// Back to the Scan tab to photograph the pages again (issue #565): pops
+  /// to the Scan tab this menu was opened from, which still holds the
+  /// pages, or, when the menu was opened from anywhere else, opens the
+  /// Scan tab afresh.
+  void _backToScan(BuildContext context) {
+    final navigator = Navigator.of(context);
+    var found = false;
+    navigator.popUntil((route) {
+      found = found || route.settings.name == '/scan';
+      return found || route.isFirst;
+    });
+    if (!found) navigator.pushNamedAndRemoveUntil('/scan', (_) => false);
+  }
+
   /// The pages this menu was read from, when it is a scan whose pages are
   /// still held in memory (issue #89); null for every other menu.
   // The controller's reference, not the route's: a scan's better reading
@@ -1334,6 +1372,43 @@ class _MenuScreenState extends State<MenuScreen> {
         AppNotice.info(
           message: l10n.scannedMenuPagesGone,
           icon: Icons.photo_library_outlined,
+        ),
+      );
+    }
+    // Pages the server found too small to read well (issue #565): their
+    // dishes are listed, but some may be missing or misread, so the user
+    // is asked to photograph them again, closer.
+    final tooSmall = _tooSmallPages;
+    if (tooSmall.isNotEmpty) {
+      final pageCount = _scannedPages?.pages.length ?? 0;
+      lines.add(
+        AppNotice.info(
+          key: const ValueKey<String>('scan-pages-too-small'),
+          message: pageCount < 2
+              ? l10n.scannedMenuPhotoTooSmall
+              : l10n.scannedMenuPagesTooSmall(
+                  tooSmall.length,
+                  _pageList(context, tooSmall),
+                ),
+          icon: Icons.zoom_in,
+          actions: <AppNoticeAction>[
+            AppNoticeAction(
+              label: l10n.scannedMenuRetakeAction,
+              onPressed: () => _backToScan(context),
+            ),
+          ],
+        ),
+      );
+    }
+    // Pages nothing was read from (issue #565): the menu would otherwise
+    // read as if it were the whole scan.
+    final unread = _unreadPages;
+    if (unread.isNotEmpty) {
+      lines.add(
+        AppNotice.info(
+          key: const ValueKey<String>('scan-pages-unread'),
+          message: l10n.scannedMenuPagesUnread(unread.length),
+          icon: Icons.report_gmailerrorred_outlined,
         ),
       );
     }

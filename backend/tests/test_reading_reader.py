@@ -72,6 +72,7 @@ def test_a_page_with_no_text_is_rendered_for_tesseract() -> None:
     assert image.startswith(b"P5\n2480 3509\n255\n")
     page = reading.pages[0]
     assert (page.width, page.height) == (2480, 3509)
+    assert page.scale == 1.0
     assert not page.styled
     assert [word.text for word in page.words] == ["Grilled", "salmon", "68"]
 
@@ -83,6 +84,8 @@ def test_a_photograph_is_scaled_up_in_grey() -> None:
 
     assert fake.calls[0]["input"].startswith(b"P5\n900 1260\n255\n")
     assert (reading.pages[0].width, reading.pages[0].height) == (900, 1260)
+    # The readability gate judges the photograph's own pixels (#565).
+    assert reading.pages[0].scale == 3.0
 
 
 def test_a_picture_that_cannot_be_wrapped_goes_to_tesseract_as_it_is() -> None:
@@ -94,6 +97,7 @@ def test_a_picture_that_cannot_be_wrapped_goes_to_tesseract_as_it_is() -> None:
     assert fake.calls[0]["input"] == _WEBP
     page = reading.pages[0]
     assert (page.width, page.height) == (440, 82)
+    assert page.scale == 1.0
 
 
 def test_pages_keep_their_scan_numbers_in_order() -> None:

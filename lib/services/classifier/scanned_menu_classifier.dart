@@ -23,15 +23,36 @@ sealed class ScannedMenuResult {
 /// the pages themselves stay with the caller.
 final class ScannedMenuRead extends ScannedMenuResult {
   /// Creates a successful read of [menu], classified as [analysis], with
-  /// the better reading the server is making of the same pages, if any
-  /// ([improvement], issue #568).
-  const new({required this.menu, required this.analysis, this.improvement});
+  /// [tooSmallPages] the pages that were too small to read well, the
+  /// pages nothing was read from ([unreadPages]), and the better reading
+  /// the server is making of the same pages, if any ([improvement], issue
+  /// #568).
+  const new({
+    required this.menu,
+    required this.analysis,
+    this.tooSmallPages = const <int>[],
+    this.unreadPages = const <int>[],
+    this.improvement,
+  });
 
   /// The dishes transcribed from the pages.
   final Menu menu;
 
   /// The verdicts for [menu]'s dishes.
   final MenuAnalysed analysis;
+
+  /// The pages (numbered from 1, in the scan's order) whose photograph
+  /// was too small for the server to read well (issue #565), ascending.
+  /// Their dishes are still in [menu], but some may be missing or
+  /// misread, so the menu screen asks for them to be taken again. Empty
+  /// for most scans.
+  final List<int> tooSmallPages;
+
+  /// The pages (numbered from 1) nothing was read from: the server's
+  /// reader failed on them or found no word, so [menu] has no dish from
+  /// them (issue #565). Never also in [tooSmallPages]. Empty for most
+  /// scans.
+  final List<int> unreadPages;
 
   /// The server's slower, better reading of the same pages, queued when
   /// it answered (issue #568), or null when none is being made. [menu] is
@@ -43,10 +64,18 @@ final class ScannedMenuRead extends ScannedMenuResult {
       other is ScannedMenuRead &&
       other.menu == menu &&
       other.analysis == analysis &&
+      listEquals(other.tooSmallPages, tooSmallPages) &&
+      listEquals(other.unreadPages, unreadPages) &&
       other.improvement == improvement;
 
   @override
-  int get hashCode => Object.hash(menu, analysis, improvement);
+  int get hashCode => Object.hash(
+    menu,
+    analysis,
+    Object.hashAll(tooSmallPages),
+    Object.hashAll(unreadPages),
+    improvement,
+  );
 
   @override
   String toString() => 'ScannedMenuRead(${menu.venueRef.cacheKey})';

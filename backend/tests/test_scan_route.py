@@ -15,6 +15,7 @@ import json
 import logging
 import sys
 from collections.abc import Iterator
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -269,6 +270,87 @@ def test_two_photographs_are_read_by_tesseract_and_keep_their_pages(
     assert not google.called
 
 
+def test_a_scan_of_readable_pages_names_no_page_too_small(
+    app_client: TestClient,
+) -> None:
+    _use_reader(app_client, [_PAGE_ONE_TSV, _PAGE_TWO_TSV])
+
+    body = _post(app_client).json()
+
+    assert list(body) == ["menu", "analysis"]
+
+
+def test_a_page_too_small_to_read_well_is_named_and_its_reading_stands(
+    app_client: TestClient, google: respx.Route
+) -> None:
+    # Page 2 is a small photograph (300 x 420 px) on which Tesseract was
+    # sure of none of its words (#565).
+    unsure = tsv(
+        [
+            replace(word, confidence=30.0)
+            for word in [
+                *ocr_line("Burgers", 60, 40, 1, height=45),
+                *ocr_line("Smash burger", 60, 120, 2),
+                *ocr_line("62", 780, 120, 2),
+                *ocr_line("Brioche bun, fries", 60, 160, 3),
+            ]
+        ]
+    )
+    _use_reader(app_client, [_PAGE_ONE_TSV, unsure])
+
+    response = _post(app_client)
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["tooSmallPages"] == [2]
+    assert list(body) == ["menu", "analysis", "tooSmallPages"]
+    assert _dishes(body) == [
+        ("Grilled salmon", "Lemon butter, green beans", 1),
+        ("Smash burger", "Brioche bun, fries", 2),
+    ]
+    assert not google.called
+
+
+def test_the_scan_answer_schema_keeps_its_fields(app_client: TestClient) -> None:
+    schemas = app_client.get("/openapi.json").json()["components"]["schemas"]
+    properties = schemas["ScannedMenuResponse"]["properties"]
+
+    assert {"menu", "analysis", "tooSmallPages", "unreadPages"} <= set(properties)
+
+
+@pytest.mark.parametrize(
+    "failure",
+    [None, OSError("gone"), tsv([])],
+    ids=["tesseract_failed", "tesseract_not_started", "no_word_found"],
+)
+def test_a_page_nothing_was_read_from_is_named_unread(
+    app_client: TestClient, failure: str | BaseException | None
+) -> None:
+    _use_reader(app_client, [_PAGE_ONE_TSV, failure])
+
+    response = _post(app_client)
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["unreadPages"] == [2]
+    # A small page with no word is unread, never also too small.
+    assert list(body) == ["menu", "analysis", "unreadPages"]
+    assert _dishes(body) == [("Grilled salmon", "Lemon butter, green beans", 1)]
+
+
+def test_a_page_past_the_ocr_cap_is_unread(app_client: TestClient) -> None:
+    app: Any = app_client.app
+    fake = FakeTesseract([_PAGE_ONE_TSV])
+    app.state.page_reader = PageReader(
+        tesseract=Tesseract("tesseract"), max_ocr_pages=1, runner=fake
+    )
+
+    body = _post(app_client).json()
+
+    assert body["unreadPages"] == [2]
+    assert len(fake.calls) == 1
+
+
 def test_photographs_with_no_tesseract_are_503_not_configured(
     app_client: TestClient, google: respx.Route
 ) -> None:
@@ -311,6 +393,7 @@ def test_without_tesseract_a_scan_answers_with_the_pages_it_could_read(
 
     assert response.status_code == 200
     assert {page for _, _, page in _dishes(response.json())} == {2}
+    assert response.json()["unreadPages"] == [1]
 
 
 @pytest.mark.parametrize(

@@ -407,11 +407,22 @@ final class ScanController extends ChangeNotifier {
 
       VenueRef? ref;
       switch (result) {
-        case ScannedMenuRead(:final menu, :final analysis, :final improvement):
+        case ScannedMenuRead(
+          :final menu,
+          :final analysis,
+          :final tooSmallPages,
+          :final unreadPages,
+          :final improvement,
+        ):
           ref = menu.venueRef;
           await _repository.store(menu);
           await _repository.saveAnalysis(ref, analysis);
-          _pagesRegistry?.put(ref, scan);
+          _pagesRegistry?.put(
+            ref,
+            scan,
+            tooSmallPages: tooSmallPages,
+            unreadPages: unreadPages,
+          );
           // The server is making a better reading of the same pages (issue
           // #568): the menu screen follows it while the menu is open.
           if (improvement != null) {

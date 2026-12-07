@@ -348,6 +348,95 @@ void main() {
       expect(read.analysis, equals(analysis));
       expect(read.menu.toJson(), equals(menu.toJson()));
       expect(read.menu.allDishes.map((dish) => dish.page), equals(<int>[1, 2]));
+      // No `tooSmallPages` from the server: no page is too small.
+      expect(read.tooSmallPages, isEmpty);
+    });
+
+    test('carries the pages the server found too small (#565)', () async {
+      // Arrange
+      final menu = _menuOf(2);
+      final analysis = _analysisOf(menu);
+      final body = jsonEncode(<String, Object?>{
+        'menu': menu.toJson(),
+        'analysis': analysis.toJson(),
+        'tooSmallPages': <int>[2],
+      });
+
+      // Act
+      final result = await _classify(_answering(body, 200));
+
+      // Assert
+      expect(result, isA<ScannedMenuRead>());
+      final read = result as ScannedMenuRead;
+      expect(read.tooSmallPages, equals(<int>[2]));
+      expect(read.menu.allDishes, hasLength(2));
+      expect(
+        read,
+        equals(
+          ScannedMenuRead(
+            menu: read.menu,
+            analysis: read.analysis,
+            tooSmallPages: const <int>[2],
+          ),
+        ),
+      );
+      expect(
+        read,
+        isNot(equals(ScannedMenuRead(menu: read.menu, analysis: analysis))),
+      );
+    });
+
+    test('carries the pages nothing was read from (#565)', () async {
+      // Arrange
+      final menu = _menuOf(1);
+      final body = jsonEncode(<String, Object?>{
+        'menu': menu.toJson(),
+        'analysis': _analysisOf(menu).toJson(),
+        'unreadPages': <int>[2],
+      });
+
+      // Act
+      final result = await _classify(_answering(body, 200));
+
+      // Assert
+      final read = result as ScannedMenuRead;
+      expect(read.unreadPages, equals(<int>[2]));
+      expect(read.tooSmallPages, isEmpty);
+      expect(
+        read,
+        isNot(
+          equals(ScannedMenuRead(menu: read.menu, analysis: read.analysis)),
+        ),
+      );
+      expect(
+        read.hashCode,
+        ScannedMenuRead(
+          menu: read.menu,
+          analysis: read.analysis,
+          unreadPages: const <int>[2],
+        ).hashCode,
+      );
+    });
+
+    test('a page list keeps the pages of the scan, ascending, once', () {
+      // Assert
+      expect(
+        BackendScannedMenuClassifier.scanPagesFrom(<Object?>[
+          3,
+          1,
+          3,
+          0,
+          7,
+          -1,
+          '2',
+          2.0,
+          null,
+        ], 3),
+        equals(<int>[1, 3]),
+      );
+      for (final raw in <Object?>[null, 'page 2', 2, <String, Object?>{}]) {
+        expect(BackendScannedMenuClassifier.scanPagesFrom(raw, 3), isEmpty);
+      }
     });
 
     // D33 (#506, #507): the server reads the pages itself and classifies

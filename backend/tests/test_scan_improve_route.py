@@ -140,21 +140,24 @@ def test_with_the_default_setting_the_answer_is_as_before() -> None:
     improver = HeldImprover(_BETTER)
     with _client(improver) as test_client:
         body = _scan(test_client)
-    assert set(body) == {"menu", "analysis"}
+    # Its pages are small photos, so #565 may add tooSmallPages.
+    assert "improvement" not in body
     assert improver.calls == []
 
 
 def test_surya_with_no_improver_configured_adds_no_field() -> None:
     with _client(None, SCAN_PHOTO_READER="surya") as test_client:
         body = _scan(test_client)
-    assert set(body) == {"menu", "analysis"}
+    # Its pages are small photos, so #565 may add tooSmallPages.
+    assert "improvement" not in body
 
 
 def test_a_pdf_read_from_its_text_layer_gets_no_improvement() -> None:
     improver = HeldImprover(_BETTER)
     with _client(improver, SCAN_PHOTO_READER="surya") as test_client:
         body = _scan(test_client, _TEXT_PDF)
-    assert set(body) == {"menu", "analysis"}
+    # Its pages are small photos, so #565 may add tooSmallPages.
+    assert "improvement" not in body
     assert improver.calls == []
 
 
@@ -165,7 +168,8 @@ def test_a_full_queue_adds_no_field() -> None:
     ) as test_client:
         body = _scan(test_client)
         metrics = test_client.app.state.metrics.snapshot()  # type: ignore[attr-defined]
-    assert set(body) == {"menu", "analysis"}
+    # Its pages are small photos, so #565 may add tooSmallPages.
+    assert "improvement" not in body
     assert metrics["scan_improvements"]["queue_full"] == 1
 
 
