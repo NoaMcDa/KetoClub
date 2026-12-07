@@ -53,7 +53,7 @@ final class ScannedMenuRead extends ScannedMenuResult {
 }
 
 /// A better reading of a scan that KetoClub's server is making in the
-/// background (issue #568): the `improvement` field of a `POST /v1/scan`
+/// background (issue #568): the `improvement` field of the scan route's
 /// answer, `{"id": …, "state": "queued"}`.
 ///
 /// [id] is opaque: it is only ever sent back to the server to ask how the
