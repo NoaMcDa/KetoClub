@@ -711,7 +711,7 @@ on GitHub — tooling exists for several of them, it did not close any of them.
    `consumer-api.wolt.com` nor `restaurant-api.wolt.com` is reachable from
    here. `phase2_discovery_research.md` §2.4 has the exact capture steps for
    whoever records them.
-4. **The 10bis fixture is real but trimmed** (#468, closing #44).
+4. **The 10bis fixture is invented, in the shape of a trimmed recording** (#468, closing #44).
    The recording from `NextApi/GetRestaurantMenu` (now replaced by the
    invented `tenbis_inventa_menu.json` in the same shape, 2026-12-08) was taken
    (10bis retired `api/v1.0/Restaurants/{id}/Menu`; it answers 404 for
