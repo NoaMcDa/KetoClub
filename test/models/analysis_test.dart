@@ -1481,7 +1481,7 @@ void main() {
       expect(dish.hiddenCarbs, [binder, sugar]);
     });
 
-    test('is empty when the script is the only flag\'s question', () {
+    test("is empty when the script is the only flag's question", () {
       // Arrange
       final dish = yellow(sugar.waiterQuestion, const [sugar]);
 

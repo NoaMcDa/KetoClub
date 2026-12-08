@@ -421,7 +421,7 @@ void main() {
       ),
     );
 
-    testWidgets('a script that is the only hidden carb\'s question shows it '
+    testWidgets("a script that is the only hidden carb's question shows it "
         'once, with no hidden-carbs panel', (tester) async {
       // Arrange: Keton's composer makes the question the whole script.
       final row = ketonRow(sugar.waiterQuestion, const [sugar]);

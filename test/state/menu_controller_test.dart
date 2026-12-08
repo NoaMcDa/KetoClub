@@ -841,7 +841,7 @@ void main() {
       expect(controller.uncountedRows, isEmpty);
     });
 
-    test('under each verdict filter the list holds exactly the tile\'s '
+    test("under each verdict filter the list holds exactly the tile's "
         'count, and the drinks and extras of that verdict sit apart, '
         'searched too (#585)', () async {
       // Arrange: food, drinks and an extra of every verdict.
