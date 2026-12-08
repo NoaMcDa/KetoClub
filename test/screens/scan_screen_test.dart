@@ -1222,6 +1222,149 @@ void main() {
     });
   });
 
+  group('ScanScreen website mode (issue #598)', () {
+    late ScanController controller;
+    late List<String> pushed;
+
+    setUp(() {
+      controller = _controller(FakeMenuRepository());
+      pushed = <String>[];
+    });
+
+    tearDown(() => controller.dispose());
+
+    /// The "Open the menu" button.
+    Finder openMenu(AppLocalizations l10n) =>
+        find.widgetWithText(FilledButton, l10n.scanWebsiteOpen);
+
+    testWidgets('is a mode of its own, with backend or none, whose one '
+        'primary action is "Open the menu"', (tester) async {
+      for (final backendConfigured in [true, false]) {
+        // Arrange
+        await _pump(tester, controller, backendConfigured: backendConfigured);
+
+        // Act
+        await _selectMode(tester, _en.scanScreenModeWebsite);
+
+        // Assert
+        expect(find.text(_en.scanWebsiteIntro), findsOneWidget);
+        expect(find.text(_en.scanWebsiteLabel), findsOneWidget);
+        expect(_filled, findsOneWidget, reason: '$backendConfigured');
+        expect(openMenu(_en), findsOneWidget);
+        expect(find.text(_en.scanScreenDisclosure), findsNothing);
+      }
+    });
+
+    testWidgets("a restaurant's address opens its website menu", (
+      tester,
+    ) async {
+      // Arrange
+      await _pump(tester, controller, pushed: pushed);
+      await _selectMode(tester, _en.scanScreenModeWebsite);
+
+      // Act
+      await tester.enterText(
+        find.byType(TextField),
+        'https://www.mezcal.co.il/menu',
+      );
+      await tester.tap(openMenu(_en));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(pushed, [
+        '/venue/website/${Uri.encodeComponent('https://www.mezcal.co.il/menu')}',
+      ]);
+    });
+
+    testWidgets('a bare domain opens from the keyboard too', (tester) async {
+      // Arrange
+      await _pump(tester, controller, pushed: pushed);
+      await _selectMode(tester, _en.scanScreenModeWebsite);
+
+      // Act
+      await tester.enterText(find.byType(TextField), 'mezcal.co.il');
+      await tester.testTextInput.receiveAction(TextInputAction.go);
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(pushed, [
+        '/venue/website/${Uri.encodeComponent('https://mezcal.co.il')}',
+      ]);
+    });
+
+    testWidgets('anything that is not a link says so and opens nothing, '
+        'until it is edited', (tester) async {
+      // Arrange
+      await _pump(tester, controller, pushed: pushed);
+      await _selectMode(tester, _en.scanScreenModeWebsite);
+
+      for (final text in ['', 'pizza place', 'vitrina-lilinblum']) {
+        // Act
+        await tester.enterText(find.byType(TextField), text);
+        await tester.tap(openMenu(_en));
+        await tester.pumpAndSettle();
+
+        // Assert
+        expect(find.text(_en.scanWebsiteInvalid), findsOneWidget);
+        expect(pushed, isEmpty, reason: text);
+      }
+
+      // Act
+      await tester.enterText(find.byType(TextField), 'mezcal');
+      await tester.pump();
+
+      // Assert
+      expect(find.text(_en.scanWebsiteInvalid), findsNothing);
+    });
+
+    testWidgets('a Wolt link opens its venue, as a paste on Explore does', (
+      tester,
+    ) async {
+      // Arrange
+      await _pump(tester, controller, pushed: pushed);
+      await _selectMode(tester, _en.scanScreenModeWebsite);
+
+      // Act
+      await tester.enterText(
+        find.byType(TextField),
+        'https://wolt.com/he/isr/tel-aviv/restaurant/some-venue',
+      );
+      await tester.tap(openMenu(_en));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(pushed, ['/venue/wolt/some-venue']);
+    });
+
+    testWidgets('the address is kept when switching modes', (tester) async {
+      // Arrange
+      await _pump(tester, controller);
+      await _selectMode(tester, _en.scanScreenModeWebsite);
+      await tester.enterText(find.byType(TextField), 'www.mezcal.co.il');
+
+      // Act
+      await _selectMode(tester, _en.scanScreenModePaste);
+      await _selectMode(tester, _en.scanScreenModeWebsite);
+
+      // Assert
+      expect(find.text('www.mezcal.co.il'), findsOneWidget);
+    });
+
+    testWidgets('Hebrew renders the mode right to left', (tester) async {
+      // Act
+      await _pump(tester, controller, locale: const Locale('he'));
+      await _selectMode(tester, _he.scanScreenModeWebsite);
+
+      // Assert
+      expect(find.text(_he.scanWebsiteIntro), findsOneWidget);
+      expect(openMenu(_he), findsOneWidget);
+      expect(
+        Directionality.of(tester.element(find.text(_he.scanWebsiteIntro))),
+        TextDirection.rtl,
+      );
+    });
+  });
+
   group('ScanScreen QR action (issue #182)', () {
     late FakeQrScanner scanner;
     late ScanController controller;
