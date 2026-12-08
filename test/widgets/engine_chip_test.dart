@@ -86,6 +86,77 @@ void main() {
       expect(find.bySemanticsLabel('מסווג Keton, גרסה 0.4'), findsOneWidget);
     });
 
+    testWidgets('in the he locale the chip reads "Keton 0.4" left to right, '
+        'the icon at the right-hand start (issue #582)', (tester) async {
+      // Arrange
+      await _pump(
+        tester,
+        const Center(
+          child: EngineChip(
+            engine: ModelEngine(model: 'keton', version: '0.4'),
+          ),
+        ),
+        locale: const Locale('he'),
+      );
+
+      // Act
+      final name = tester.getRect(find.text('Keton'));
+      final version = tester.getRect(find.text(' 0.4'));
+      final icon = tester.getRect(find.byIcon(Icons.memory));
+
+      // Assert: the name comes first, read left to right, and the icon
+      // stays at the start of a right-to-left screen.
+      expect(name.right, lessThanOrEqualTo(version.left));
+      expect(icon.left, greaterThanOrEqualTo(version.right));
+    });
+
+    testWidgets('in the en locale the icon leads "Keton 0.4" from the left '
+        '(issue #582)', (tester) async {
+      // Arrange
+      await _pump(
+        tester,
+        const Center(
+          child: EngineChip(
+            engine: ModelEngine(model: 'keton', version: '0.4'),
+          ),
+        ),
+      );
+
+      // Act
+      final name = tester.getRect(find.text('Keton'));
+      final version = tester.getRect(find.text(' 0.4'));
+      final icon = tester.getRect(find.byIcon(Icons.memory));
+
+      // Assert
+      expect(icon.right, lessThanOrEqualTo(name.left));
+      expect(name.right, lessThanOrEqualTo(version.left));
+    });
+
+    testWidgets('in the he locale the Rules label keeps the ambient '
+        'right-to-left direction (issue #582)', (tester) async {
+      // Arrange
+      await _pump(
+        tester,
+        const Center(
+          child: EngineChip(
+            engine: RulesEngine(reason: MenuAnalysisFailureReason.offline),
+          ),
+        ),
+        locale: const Locale('he'),
+      );
+
+      // Act
+      final label = tester.getRect(find.text('כללים'));
+      final icon = tester.getRect(find.byIcon(Icons.rule));
+
+      // Assert
+      expect(icon.left, greaterThanOrEqualTo(label.right));
+      expect(
+        Directionality.of(tester.element(find.text('כללים'))),
+        TextDirection.rtl,
+      );
+    });
+
     testWidgets('the Keton chip takes its colour from ColorScheme.tertiary '
         '(issue #528)', (tester) async {
       // Arrange
