@@ -421,6 +421,8 @@
   "scanPasteDisclosure": "כשהניתוח בשרת של קטוקלאב פועל, הטקסט נשלח לשרת של קטוקלאב לניתוח. התפריט, הניתוח שלו, והשם והעיר שתתנו לו נשמרים שם גם, באופן אנונימי.",
   "scanAnalyse": "נתחו",
   "scanEmptyPaste": "קטוקלאב לא מצא מנות בטקסט הזה. הדביקו את התפריט עם מנה אחת בכל שורה.",
+  "scanPasteLinkNotice": "זה קישור, לא טקסט של תפריט.",
+  "scanPasteOpenSite": "פתחו את התפריט מהאתר",
   "sourceScanned": "תפריט שהודבק",
   "sourceWithCity": "{platform} · {city}",
   "@sourceWithCity": {
@@ -466,6 +468,7 @@
     "placeholders": { "count": { "type": "int" }, "pages": { "type": "String" } }
   },
   "scannedMenuPagesUnread": "{count, plural, =1{לא ניתן היה לקרוא את עמוד {pages}, ולכן המנות שבו חסרות בתפריט הזה. צלמו אותו שוב.} other{לא ניתן היה לקרוא את עמודים {pages}, ולכן המנות שבהם חסרות בתפריט הזה. צלמו אותם שוב.}}",
+  "menuDishCapNotice": "קטוקלאב קורא עד {count} מנות מתפריט אחד, ולכן מנות שבאות אחרי האחרונה שמוצגת כאן לא נקראו.",
   "@scannedMenuPagesUnread": {
     "placeholders": { "count": { "type": "int" }, "pages": { "type": "String" } }
   },

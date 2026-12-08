@@ -113,7 +113,7 @@ void main() {
 
     test('submitPaste passes the uncategorised category name on', () async {
       // Arrange
-      controller.text = 'Steak';
+      controller.text = 'Steak\nSalmon';
 
       // Act
       await controller.submitPaste(uncategorisedName: 'תפריט שהודבק');
@@ -154,6 +154,79 @@ void main() {
       },
     );
 
+    for (final word in <String>['hello', 'https://example.com']) {
+      test('submitPaste of the one word "$word" stores nothing and flags it '
+          '(#580)', () async {
+        // Arrange
+        controller.text = word;
+
+        // Act
+        final ref = await controller.submitPaste();
+
+        // Assert
+        expect(ref, isNull);
+        expect(controller.emptyPaste, isTrue);
+        expect(repository.storedMenus, isEmpty);
+      });
+    }
+
+    group('pastedLink (#580)', () {
+      final links = <String, VenueRef>{
+        'https://cafe-noir.example/menu': const VenueRef(
+          source: MenuSource.website,
+          platformId: 'https://cafe-noir.example/menu',
+        ),
+        '  www.cafe.co.il  \n': const VenueRef(
+          source: MenuSource.website,
+          platformId: 'https://www.cafe.co.il',
+        ),
+        'Our menu: https://cafe.co.il/menu.': const VenueRef(
+          source: MenuSource.website,
+          platformId: 'https://cafe.co.il/menu',
+        ),
+        'https://wolt.com/he/isr/tel-aviv/restaurant/inventa': const VenueRef(
+          source: MenuSource.wolt,
+          platformId: 'inventa',
+        ),
+      };
+      for (final MapEntry(key: text, value: ref) in links.entries) {
+        test('is the venue "${text.trim()}" links to', () {
+          // Act
+          controller.text = text;
+
+          // Assert
+          expect(controller.pastedLink, ref);
+        });
+      }
+
+      for (final text in <String>[
+        '',
+        'Steak 89',
+        'hello',
+        'vitrina-lilinblum',
+        '123456',
+        'https://cafe.co.il\nHummus 32',
+        'Hummus 32 www.cafe.co.il',
+        'https://wolt.com/he/isr/tel-aviv',
+      ]) {
+        test('is null for ${text.isEmpty ? 'empty text' : '"$text"'}', () {
+          // Act
+          controller.text = text;
+
+          // Assert
+          expect(controller.pastedLink, isNull);
+        });
+      }
+
+      test('follows the text as it is edited', () {
+        // Act & Assert
+        controller.text = 'https://cafe.co.il';
+        expect(controller.pastedLink, isNotNull);
+        controller.text = 'https://cafe.co.il\nHummus 32';
+        expect(controller.pastedLink, isNull);
+      });
+    });
+
     test('editing the text clears the empty-paste flag', () async {
       // Arrange
       controller.text = '45 ₪';
@@ -184,7 +257,7 @@ void main() {
         repository: repository,
         clock: clock,
         settingsStore: settings,
-      )..text = 'Steak';
+      )..text = 'Steak\nSalmon';
 
       // Act: dispose while the store is still in flight.
       final pending = slow.submitPaste();

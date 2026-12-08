@@ -23,6 +23,7 @@ import 'package:ketoclub/state/scan_improvement_watcher.dart';
 import 'package:ketoclub/state/scanned_pages_registry.dart';
 import 'package:ketoclub/theme/app_typography.dart';
 import 'package:ketoclub/utils/constants.dart';
+import 'package:ketoclub/utils/dish_cap.dart';
 import 'package:ketoclub/utils/menu_share_text.dart';
 import 'package:ketoclub/utils/text_normaliser.dart';
 import 'package:ketoclub/utils/venue_route.dart';
@@ -1532,6 +1533,18 @@ class _MenuScreenState extends State<MenuScreen> {
                 onPressed: () => _backToScan(context),
               ),
           ],
+        ),
+      );
+    }
+    // A pasted, scanned or website menu stops at maxAnalysedDishes dishes
+    // (issue #581): one that reached the cap may go on past them.
+    final menu = controller.menu;
+    if (menu != null && reachedDishCap(menu)) {
+      lines.add(
+        AppNotice.info(
+          key: const ValueKey<String>('menu-dish-cap'),
+          message: l10n.menuDishCapNotice(maxAnalysedDishes),
+          icon: Icons.content_cut,
         ),
       );
     }

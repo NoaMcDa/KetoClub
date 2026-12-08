@@ -24,11 +24,17 @@ Each line is first cleaned:
 Then each line is a section header (ends in ``:``, or emphasised and
 unpriced); a wrapped line of the dish above (``(``; a dash unless that dish
 was bulleted; a lowercase start unless that dish's name has one); in a priced
-paste, an unpriced unbulleted line after a priced dish is its description (a short
-all-capitals Latin line is a header) and an unpriced short line before a
-priced one is a header; a short line standing alone between blank lines is a
-header (off when no two non-blank lines are adjacent); and every other line is
-a dish: ``price 0``, no options, id ``p1..pN``.
+paste, an unpriced unbulleted line after a priced dish is its description,
+unless it is a header: a short all-capitals Latin line, or a line shaped like
+a section's name (short, no digit, no comma) before a priced one, when the
+paste lists its dishes bare, or when the dish above already has a description
+and the paste's described dishes go straight on to the next dish at least as
+often as they trail a short line (#576); elsewhere in a priced paste an
+unpriced short line before a priced one is a header; a short line standing
+alone between blank lines is a header (off when no two non-blank lines are
+adjacent); and every other line is a dish:
+``price 0``, no options, id ``p1..pN``. Text that is one unpriced word and
+nothing else (``hello``, a pasted link) is no menu (#580).
 
 The Dart regexes are **non-unicode** ones, so this module spells their
 semantics out instead of leaning on Python's defaults: ``\\d`` is ASCII only,
@@ -343,6 +349,8 @@ def parse(
     lines = [dart_trim(line) for line in _LINE_BREAK.split(scrub_lone_surrogates(text))]
     blank_rule_on = _has_adjacent_lines(lines)
     read = [_read(line) for line in lines]
+    if _is_one_word(read):
+        return None
     priced_count = sum(1 for line in read if line is not None and line.priced)
     unpriced_count = sum(
         1
@@ -352,6 +360,8 @@ def parse(
     priced_paste = (
         priced_count >= _MIN_PRICED_LINES and priced_count * 2 >= unpriced_count
     )
+    lists_bare = priced_paste and _lists_bare(read)
+    describes_on_one_line = priced_paste and _describes_on_one_line(read)
     max_words = vocabulary().pasted.pasted_header_max_words
 
     categories: list[MenuCategory] = []
@@ -421,7 +431,15 @@ def parse(
                 and len(_WHITESPACE.split(cleaned)) <= max_words
             )
             if can_continue and above is not None and above.priced:
-                if short and _is_capitals_only(cleaned):
+                heads_next = (
+                    _is_header_shaped(cleaned)
+                    and _next_is_priced(read, index)
+                    and (
+                        lists_bare
+                        or (describes_on_one_line and bool(dishes[-1].description))
+                    )
+                )
+                if (short and _is_capitals_only(cleaned)) or heads_next:
                     start_category(cleaned)
                 else:
                     describe(cleaned)
@@ -553,6 +571,74 @@ def _is_capitals_only(text: str) -> bool:
     """Whether ``text`` holds a Latin capital and no lowercase letter."""
     return _LATIN_CAPITAL.search(text) is not None and not any(
         _is_lowercase(char) for char in text
+    )
+
+
+def _is_header_shaped(text: str) -> bool:
+    """Whether ``text`` could name a section (#576): at most
+    ``pastedHeaderMaxWords`` words, no digit and no comma."""
+    max_words = vocabulary().pasted.pasted_header_max_words
+    return (
+        _DIGIT.search(text) is None
+        and "," not in text
+        and len(_WHITESPACE.split(text)) <= max_words
+    )
+
+
+def _lists_bare(read: list[_Line | None]) -> bool:
+    """Whether more priced lines are followed straight by another priced line
+    than by a description: a wrapped line, or an unpriced, unbulleted line
+    that is not header-shaped (nor a ``:`` or emphasised header; #576)."""
+    bare = 0
+    described = 0
+    for line, follower in zip(read, read[1:], strict=False):
+        if line is None or follower is None or not line.priced:
+            continue
+        if follower.priced:
+            bare += 1
+        elif _continues(follower, line) or (
+            follower.bullet == _BULLET_NONE
+            and not follower.emphasised
+            and not follower.text.endswith(":")
+            and not _is_header_shaped(follower.text)
+        ):
+            described += 1
+    return bare > described
+
+
+def _describes_on_one_line(read: list[_Line | None]) -> bool:
+    """Whether a priced line, then an unpriced one, is followed by the next
+    priced line at least as often as by a header-shaped line and then a
+    priced one (#576); otherwise those short lines are the wrapped ends of
+    descriptions, which Hebrew has no lowercase to mark."""
+    straight = 0
+    trailing = 0
+    for index in range(len(read) - 2):
+        line, description, after = read[index], read[index + 1], read[index + 2]
+        if line is None or description is None or after is None:
+            continue
+        if not line.priced or description.priced:
+            continue
+        if after.priced:
+            straight += 1
+        elif (
+            index + 3 < len(read)
+            and (following := read[index + 3]) is not None
+            and following.priced
+            and after.bullet == _BULLET_NONE
+            and _is_header_shaped(after.text)
+        ):
+            trailing += 1
+    return straight >= trailing
+
+
+def _is_one_word(read: list[_Line | None]) -> bool:
+    """Whether ``read`` holds one line, one word long and unpriced (#580)."""
+    kept = [line for line in read if line is not None]
+    return (
+        len(kept) == 1
+        and not kept[0].priced
+        and _WHITESPACE.search(kept[0].text) is None
     )
 
 

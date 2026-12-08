@@ -1658,6 +1658,18 @@ abstract class AppLocalizations {
   /// **'KetoClub found no dishes in that text. Paste the menu with one dish per line.'**
   String get scanEmptyPaste;
 
+  /// Under the Scan tab's paste field when the paste is one web address (#580).
+  ///
+  /// In en, this message translates to:
+  /// **'This is a link, not the text of a menu.'**
+  String get scanPasteLinkNotice;
+
+  /// The Scan tab's paste button when the paste is a restaurant website's address (#580).
+  ///
+  /// In en, this message translates to:
+  /// **'Open this site\'s menu'**
+  String get scanPasteOpenSite;
+
   /// No description provided for @sourceScanned.
   ///
   /// In en, this message translates to:
@@ -1795,6 +1807,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{Page {pages} could not be read, so its dishes are missing from this menu. Take it again.} other{Pages {pages} could not be read, so their dishes are missing from this menu. Take them again.}}'**
   String scannedMenuPagesUnread(int count, String pages);
+
+  /// A pasted, scanned or website menu that reached the dish limit (#581); count is the limit.
+  ///
+  /// In en, this message translates to:
+  /// **'KetoClub reads at most {count} dishes from one menu, so any dishes after the last one shown were not read.'**
+  String menuDishCapNotice(int count);
 
   /// No description provided for @scannedMenuRetakeAction.
   ///

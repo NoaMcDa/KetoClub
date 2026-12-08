@@ -488,9 +488,12 @@ class _ScanScreenState extends State<ScanScreen> {
   }
 
   /// "Paste text": the field, the empty-paste message, Analyse and, with a
-  /// backend, the line saying where the text goes with its Settings link.
+  /// backend, the line saying where the text goes with its Settings link. A
+  /// paste that is one link (issue #580) says so, and its one button opens
+  /// the menu the link leads to instead of analysing the link as text.
   List<Widget> _pasteMode(AppLocalizations l10n, ScanController controller) {
     final theme = Theme.of(context);
+    final link = controller.pastedLink;
     return [
       Text(l10n.scanPasteIntro, style: theme.textTheme.bodyMedium),
       const SizedBox(height: 16),
@@ -507,19 +510,38 @@ class _ScanScreenState extends State<ScanScreen> {
           alignLabelWithHint: true,
         ),
       ),
-      if (controller.emptyPaste) ...[
+      if (link != null) ...[
+        const SizedBox(height: 12),
+        Semantics(
+          liveRegion: true,
+          child: AppNotice.info(
+            icon: Icons.link,
+            message: l10n.scanPasteLinkNotice,
+          ),
+        ),
+      ],
+      if (controller.emptyPaste && link == null) ...[
         const SizedBox(height: 12),
         _ScanNotice(message: l10n.scanEmptyPaste),
       ],
       const SizedBox(height: 16),
       SizedBox(
         width: double.infinity,
-        child: FilledButton(
-          onPressed: controller.canAnalyse
-              ? () => unawaited(_analysePaste())
-              : null,
-          child: Text(l10n.scanAnalyse),
-        ),
+        child: link != null
+            ? FilledButton(
+                onPressed: () => _open(link),
+                child: Text(
+                  link.source == MenuSource.website
+                      ? l10n.scanPasteOpenSite
+                      : l10n.venueSearchOpenLink,
+                ),
+              )
+            : FilledButton(
+                onPressed: controller.canAnalyse
+                    ? () => unawaited(_analysePaste())
+                    : null,
+                child: Text(l10n.scanAnalyse),
+              ),
       ),
       // Where the text goes, as "Photos & PDF" says where pages go (issue
       // #600). Worded for the switch: with analysis by the server turned

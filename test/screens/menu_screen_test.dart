@@ -3280,6 +3280,92 @@ void main() {
         );
       });
 
+      // Issue #581: a menu KetoClub read itself stops at maxAnalysedDishes.
+      const websiteRef = VenueRef(
+        source: MenuSource.website,
+        platformId: 'https://cafe.co.il',
+      );
+      for (final (ref, shown) in <(VenueRef, bool)>[
+        (_scanRef, true),
+        (websiteRef, true),
+        (_ref, false),
+      ]) {
+        testWidgets('a ${ref.source.name} menu at the dish cap '
+            '${shown ? 'says later dishes were not read' : 'says nothing'} '
+            '(#581)', (tester) async {
+          // Arrange
+          final controller = _controllerFor(
+            repository: FakeMenuRepository()
+              ..stub(
+                ref,
+                MenuFetched(
+                  menu: _menuOf([
+                    for (var i = 0; i < maxAnalysedDishes; i++)
+                      _dish('Dish $i', id: 'd$i'),
+                  ], ref: ref),
+                  fromCache: true,
+                ),
+              ),
+          );
+
+          // Act
+          await _pump(tester, controller, ref: ref);
+          await tester.pumpAndSettle();
+
+          // Assert
+          expect(
+            find.text(_en.menuDishCapNotice(maxAnalysedDishes)),
+            shown ? findsOneWidget : findsNothing,
+          );
+        });
+      }
+
+      testWidgets('a scan under the dish cap says nothing of it (#581)', (
+        tester,
+      ) async {
+        // Act
+        await _pump(tester, _scanController(), ref: _scanRef);
+        await tester.pumpAndSettle();
+
+        // Assert
+        expect(
+          find.byKey(const ValueKey<String>('menu-dish-cap')),
+          findsNothing,
+        );
+      });
+
+      testWidgets('the dish cap notice reads in Hebrew, with the limit '
+          'grouped (#581)', (tester) async {
+        // Arrange
+        final controller = _controllerFor(
+          repository: FakeMenuRepository()
+            ..stub(
+              _scanRef,
+              MenuFetched(
+                menu: _menuOf([
+                  for (var i = 0; i < maxAnalysedDishes; i++)
+                    _dish('מנה $i', id: 'd$i'),
+                ], ref: _scanRef),
+                fromCache: true,
+              ),
+            ),
+        );
+
+        // Act
+        await _pump(
+          tester,
+          controller,
+          ref: _scanRef,
+          locale: const Locale('he'),
+        );
+        await tester.pumpAndSettle();
+
+        // Assert
+        final notice = _he.menuDishCapNotice(maxAnalysedDishes);
+        expect(notice, contains('1,000'));
+        expect(find.text(notice), findsOneWidget);
+      });
+
       for (final fromScanTab in <bool>[true, false]) {
         testWidgets('retake goes to the Scan tab '
             '(${fromScanTab ? 'back to it' : 'opened afresh'}, #565)', (

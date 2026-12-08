@@ -1035,6 +1035,12 @@ class AppLocalizationsEn extends AppLocalizations {
       'KetoClub found no dishes in that text. Paste the menu with one dish per line.';
 
   @override
+  String get scanPasteLinkNotice => 'This is a link, not the text of a menu.';
+
+  @override
+  String get scanPasteOpenSite => 'Open this site\'s menu';
+
+  @override
   String get sourceScanned => 'Pasted menu';
 
   @override
@@ -1142,6 +1148,15 @@ class AppLocalizationsEn extends AppLocalizations {
           'Page $pages could not be read, so its dishes are missing from this menu. Take it again.',
     );
     return '$_temp0';
+  }
+
+  @override
+  String menuDishCapNotice(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'KetoClub reads at most $countString dishes from one menu, so any dishes after the last one shown were not read.';
   }
 
   @override

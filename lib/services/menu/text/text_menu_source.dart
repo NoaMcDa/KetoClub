@@ -42,10 +42,18 @@ import 'package:ketoclub/utils/text_normaliser.dart';
 /// - When the paste is priced (at least [_minPricedLines] priced lines,
 ///   and at least half as many as unpriced ones), an unpriced, unbulleted line
 ///   straight after a priced dish is that dish's description, unless it is
-///   a short all-capitals Latin line (`MAINS`), which is a header; and an
-///   unpriced short line (at most [pastedHeaderMaxWords] words, no digits)
-///   whose next line is priced is a header (#479). A paste without prices
-///   never reaches this rule.
+///   a header: a short all-capitals Latin line (`MAINS`), or a line shaped
+///   like a section's name (at most [pastedHeaderMaxWords] words, no digit,
+///   no comma: `Salads`, `עיקריות`) whose next line is priced, when the
+///   paste lists its dishes bare (more of its priced lines are followed
+///   straight by another priced line than by a description), or when the
+///   dish above already has a description and the paste's described
+///   dishes go straight on to the next dish at least as often as they
+///   trail a short line (otherwise such lines are the wrapped ends of
+///   descriptions, `ושמן זית`; #576). Anywhere else in a priced
+///   paste, an unpriced short line (at most [pastedHeaderMaxWords] words,
+///   no digits) whose next line is priced is a header (#479). A paste
+///   without prices never reaches this rule.
 /// - A short line (at most [pastedHeaderMaxWords] words, no digits) that
 ///   stands alone, with a blank line (or the start of the text) before it
 ///   and a blank line and then more text after it, is a section header
@@ -56,7 +64,9 @@ import 'package:ketoclub/utils/text_normaliser.dart';
 /// - Every other line is a dish: `price: 0`, no options, id `p1..pN` in
 ///   line order. At most [maxAnalysedDishes] dishes are kept.
 ///
-/// The result is `null` when no dish survived. Its [VenueRef] is
+/// The result is `null` when no dish survived, and when the text holds
+/// one word and nothing else, with no price (`hello`, a pasted link): a
+/// single word is not a menu (#580). Its [VenueRef] is
 /// `scan/<hex of TextNormaliser.menuFingerprint>`, so pasting the same
 /// dishes again is the same cache entry and the same prompt.
 abstract final class TextMenuSource {
@@ -74,6 +84,7 @@ abstract final class TextMenuSource {
     final lines = text.split(_lineBreak).map((line) => line.trim()).toList();
     final blankRuleOn = _hasAdjacentLines(lines);
     final read = [for (final line in lines) _read(line)];
+    if (_isOneWord(read)) return null;
     var pricedCount = 0;
     var unpricedCount = 0;
     for (final line in read) {
@@ -86,6 +97,8 @@ abstract final class TextMenuSource {
     }
     final pricedPaste =
         pricedCount >= _minPricedLines && pricedCount * 2 >= unpricedCount;
+    final listsBare = pricedPaste && _listsBare(read);
+    final describesOnOneLine = pricedPaste && _describesOnOneLine(read);
 
     final categories = <MenuCategory>[];
     var categoryId = _uncategorisedId;
@@ -162,7 +175,12 @@ abstract final class TextMenuSource {
             !_digit.hasMatch(cleaned) &&
             cleaned.split(_whitespace).length <= pastedHeaderMaxWords;
         if (canContinue && above != null && above.priced) {
-          if (short && _isCapitalsOnly(cleaned)) {
+          final headsNext =
+              _isHeaderShaped(cleaned) &&
+              _nextIsPriced(read, i) &&
+              (listsBare ||
+                  (describesOnOneLine && dishes.last.description.isNotEmpty));
+          if ((short && _isCapitalsOnly(cleaned)) || headsNext) {
             startCategory(cleaned);
           } else {
             describe(cleaned);
@@ -346,6 +364,82 @@ abstract final class TextMenuSource {
   /// heading set in capitals (`MAINS`).
   static bool _isCapitalsOnly(String text) =>
       _latinCapital.hasMatch(text) && !_lowercase.hasMatch(text);
+
+  /// Whether [text] could name a section (#576): at most
+  /// [pastedHeaderMaxWords] words, no digit and no comma. A description
+  /// lists what is in the dish, so it is longer, or carries a comma or a
+  /// weight; a section's name does not.
+  static bool _isHeaderShaped(String text) =>
+      !_digit.hasMatch(text) &&
+      !text.contains(',') &&
+      text.split(_whitespace).length <= pastedHeaderMaxWords;
+
+  /// Whether the paste lists its dishes bare (#576): more of its priced
+  /// lines are followed straight by another priced line than by a
+  /// description, which is a wrapped line ([_continues]) or an unpriced,
+  /// unbulleted line that is not [_isHeaderShaped] (nor a `:` or
+  /// emphasised header). In such a paste, a line shaped like a section's
+  /// name between two priced dishes heads the next one; in a paste whose
+  /// dishes carry descriptions, it is more likely a short description.
+  static bool _listsBare(List<_Line?> read) {
+    var bare = 0;
+    var described = 0;
+    for (var i = 0; i + 1 < read.length; i++) {
+      final line = read[i];
+      final next = read[i + 1];
+      if (line == null || next == null || !line.priced) continue;
+      if (next.priced) {
+        bare += 1;
+      } else if (_continues(next, line) ||
+          (next.bullet == _Bullet.none &&
+              !next.emphasised &&
+              !next.text.endsWith(':') &&
+              !_isHeaderShaped(next.text))) {
+        described += 1;
+      }
+    }
+    return bare > described;
+  }
+
+  /// Whether the paste's described dishes keep their descriptions to one
+  /// line (#576): a priced line, then an unpriced one, is followed by the
+  /// next priced line at least as often as by a line shaped like a
+  /// section's name ([_isHeaderShaped]) and then a priced one. When the
+  /// short line comes after most descriptions, it is their wrapped end
+  /// (`ושמן זית`), not a section's name; Hebrew has no lowercase to say so.
+  static bool _describesOnOneLine(List<_Line?> read) {
+    var straight = 0;
+    var trailing = 0;
+    for (var i = 0; i + 2 < read.length; i++) {
+      final line = read[i];
+      final description = read[i + 1];
+      final after = read[i + 2];
+      if (line == null || description == null || after == null) continue;
+      if (!line.priced || description.priced) continue;
+      if (after.priced) {
+        straight += 1;
+      } else if (i + 3 < read.length &&
+          (read[i + 3]?.priced ?? false) &&
+          after.bullet == _Bullet.none &&
+          _isHeaderShaped(after.text)) {
+        trailing += 1;
+      }
+    }
+    return straight >= trailing;
+  }
+
+  /// Whether [read] holds one line, one word long and unpriced (#580):
+  /// `hello`, or a link pasted where a menu's text belongs. One word is
+  /// not a menu; a priced one (`Steak 89`) is a dish.
+  static bool _isOneWord(List<_Line?> read) {
+    _Line? only;
+    for (final line in read) {
+      if (line == null) continue;
+      if (only != null) return false;
+      only = line;
+    }
+    return only != null && !only.priced && !_whitespace.hasMatch(only.text);
+  }
 
   /// Whether the next line after [index] that was read is priced.
   static bool _nextIsPriced(List<_Line?> read, int index) {

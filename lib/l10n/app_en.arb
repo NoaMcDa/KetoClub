@@ -459,6 +459,14 @@
   "scanPasteDisclosure": "When analysis by KetoClub's server is on, the text is sent to KetoClub's server to be analysed. The menu, its analysis, and the name and city you give it are also stored there, anonymously.",
   "scanAnalyse": "Analyse",
   "scanEmptyPaste": "KetoClub found no dishes in that text. Paste the menu with one dish per line.",
+  "scanPasteLinkNotice": "This is a link, not the text of a menu.",
+  "@scanPasteLinkNotice": {
+    "description": "Under the Scan tab's paste field when the paste is one web address (#580)."
+  },
+  "scanPasteOpenSite": "Open this site's menu",
+  "@scanPasteOpenSite": {
+    "description": "The Scan tab's paste button when the paste is a restaurant website's address (#580)."
+  },
   "sourceScanned": "Pasted menu",
   "sourceWithCity": "{platform} · {city}",
   "@sourceWithCity": {
@@ -514,6 +522,11 @@
   "@scannedMenuPagesUnread": {
     "description": "Some pages of a scan gave no text at all (#565, #588). pages is their numbers, already joined.",
     "placeholders": { "count": { "type": "int" }, "pages": { "type": "String" } }
+  },
+  "menuDishCapNotice": "KetoClub reads at most {count} dishes from one menu, so any dishes after the last one shown were not read.",
+  "@menuDishCapNotice": {
+    "description": "A pasted, scanned or website menu that reached the dish limit (#581); count is the limit.",
+    "placeholders": { "count": { "type": "int", "format": "decimalPattern" } }
   },
   "scannedMenuRetakeAction": "Take again",
   "scanImprovingLine": "KetoClub is reading your photos again, more closely…",

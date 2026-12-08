@@ -11,6 +11,13 @@ Menu _parse(String text) => TextMenuSource.parse(text, now: _now)!;
 
 List<String> _names(Menu menu) => [for (final d in menu.allDishes) d.name];
 
+/// A Hebrew paste whose descriptions each end on a short wrapped line
+/// right before the next priced dish (#576).
+const String _pastedWrappedDescriptions =
+    'סלט ירוק 42\nעגבניות, מלפפון, בצל סגול\nושמן זית\n'
+    'דג על הגריל 88\nלימון, עשבים שום קונפי\nופלפל\n'
+    'מרק 30\nירקות העונה ולחם';
+
 void main() {
   group('TextMenuSource.parse', () {
     test('turns one line per dish into dishes with no price or options', () {
@@ -54,7 +61,7 @@ void main() {
     test('names the headerless category after uncategorisedName', () {
       // Act
       final menu = TextMenuSource.parse(
-        'Steak',
+        'Steak\nSalmon',
         now: _now,
         uncategorisedName: 'תפריט שהודבק',
       )!;
@@ -265,6 +272,29 @@ void main() {
 
       test('returns null when there are only headers', () {
         expect(TextMenuSource.parse('Starters:\nMains:', now: _now), isNull);
+      });
+
+      // Issue #580: one word is not a menu, however it was pasted.
+      for (final text in <String>[
+        'hello',
+        'https://example.com',
+        '  www.cafe.co.il  \n\n',
+        'שקשוקה',
+        '- Steak',
+      ]) {
+        test('returns null for the one word "${text.trim()}" (#580)', () {
+          expect(TextMenuSource.parse(text, now: _now), isNull);
+        });
+      }
+
+      test('keeps one word with a price, or one line of two words', () {
+        // Act
+        final priced = _parse('Steak 89');
+        final twoWords = _parse('Grilled salmon');
+
+        // Assert
+        expect(_names(priced), ['Steak']);
+        expect(_names(twoWords), ['Grilled salmon']);
       });
     });
 
@@ -501,6 +531,126 @@ void main() {
 
         // Assert
         expect(_names(menu), ['Burger', 'With brioche bun and fries', 'Steak']);
+      });
+    });
+
+    group('headings between priced dishes (#576)', () {
+      List<String> categoryNames(Menu menu) => [
+        for (final category in menu.categories) category.name,
+      ];
+      List<String> descriptions(Menu menu) => [
+        for (final dish in menu.allDishes) dish.description,
+      ];
+
+      test("a Hebrew heading after a priced dish heads the next (the issue's "
+          'paste)', () {
+        // Act
+        final menu = _parse(
+          'מנות ראשונות\nחומוס עם פיתה 32\nסלט ירוק 28\nעיקריות\nשניצל 58',
+        );
+
+        // Assert: two sections, three dishes, no heading as a description.
+        expect(categoryNames(menu), ['מנות ראשונות', 'עיקריות']);
+        expect(_names(menu), ['חומוס עם פיתה', 'סלט ירוק', 'שניצל']);
+        expect(descriptions(menu), ['', '', '']);
+      });
+
+      test('a title-case English heading heads the next dish', () {
+        // Act: the QA round's paste.
+        final menu = _parse(
+          'Starters\nGreek salad - tomatoes, cucumber, feta, olives 38\n'
+          'Hummus with pita 32\nMains\n'
+          'Grilled entrecote with butter and steamed broccoli 98\n'
+          'Spaghetti bolognese 62\nChicken schnitzel with fries 64\n'
+          'Salmon fillet with mashed potatoes 89',
+        );
+
+        // Assert
+        expect(categoryNames(menu), ['Starters', 'Mains']);
+        expect(menu.categories.first.dishes, hasLength(2));
+        expect(menu.allDishes.elementAt(1).name, 'Hummus with pita');
+        expect(menu.allDishes.elementAt(1).description, isEmpty);
+      });
+
+      test('every heading of a longer Hebrew menu heads its section', () {
+        // Act
+        final menu = _parse(
+          'סלטים\nסלט יווני 48\nסלט קיסר 52\nעיקריות\nסטייק 120\nשניצל 68\n'
+          'קינוחים\nעוגת שוקולד 38\nשתייה קלה\nקולה 12',
+        );
+
+        // Assert
+        expect(categoryNames(menu), [
+          'סלטים',
+          'עיקריות',
+          'קינוחים',
+          'שתייה קלה',
+        ]);
+        expect(menu.allDishes, hasLength(6));
+        expect(descriptions(menu).toSet(), {''});
+      });
+
+      test('a heading after a dish that has a description heads the next', () {
+        // Act: the dishes carry descriptions; a second line under one is
+        // the next section's name.
+        final menu = _parse(
+          'סלטים\nסלט יווני 48\nעגבניות, מלפפון ופטה\nסלט קיסר 52\n'
+          'חסה, פרמזן וקרוטונים\nעיקריות\nסטייק 120\nאנטריקוט 300 גרם',
+        );
+
+        // Assert
+        expect(categoryNames(menu), ['סלטים', 'עיקריות']);
+        expect(descriptions(menu), [
+          'עגבניות, מלפפון ופטה',
+          'חסה, פרמזן וקרוטונים',
+          'אנטריקוט 300 גרם',
+        ]);
+      });
+
+      test('the wrapped end of every description stays a description', () {
+        // Act: each description runs onto a short last line, as a PDF's
+        // text layer wraps it; Hebrew has no lowercase to show the wrap.
+        final menu = _parse(_pastedWrappedDescriptions);
+
+        // Assert
+        expect(menu.categories, hasLength(1));
+        expect(_names(menu), ['סלט ירוק', 'דג על הגריל', 'מרק']);
+        expect(descriptions(menu), [
+          'עגבניות, מלפפון, בצל סגול ושמן זית',
+          'לימון, עשבים שום קונפי ופלפל',
+          'ירקות העונה ולחם',
+        ]);
+      });
+
+      test('short descriptions under every dish stay descriptions', () {
+        // Act: nothing is listed bare, so a short line is a description.
+        final menu = _parse(
+          'חומוס 32\nעם פיתה\nסלט 28\nעגבניות ומלפפון\nשניצל 58\nעם צ׳יפס',
+        );
+
+        // Assert
+        expect(menu.categories, hasLength(1));
+        expect(_names(menu), ['חומוס', 'סלט', 'שניצל']);
+        expect(descriptions(menu), ['עם פיתה', 'עגבניות ומלפפון', 'עם צ׳יפס']);
+      });
+
+      test('a line with a comma or a weight, or with no dish after it, '
+          'stays a description', () {
+        // Act
+        final menu = _parse(
+          'Hummus 32\nSoup 28\nSalad 30\nTomato, cucumber\nSteak 120\n'
+          '300 g\nFish 90\nHouse special',
+        );
+
+        // Assert
+        expect(menu.categories, hasLength(1));
+        expect(descriptions(menu), [
+          '',
+          '',
+          'Tomato, cucumber',
+          '300 g',
+          'House special',
+        ]);
       });
     });
 

@@ -3045,8 +3045,12 @@ fallback when a platform blocks the browser (§6, §13); this builds it.
   prompt or a cache entry; a line ending in `:` is a section header; a line that
   starts with `-`, `(` or a lowercase letter straight after a dish is that dish's
   description continued; every other line is a dish with `price: 0`, no options and
-  an id `p1..pN` in line order. At most `maxAnalysedDishes` dishes are kept, and
-  the result is null when none survived. The one refinement of the issue's "a short
+  an id `p1..pN` in line order. At most `maxAnalysedDishes` dishes are kept (a
+  pasted, scanned or website menu that reaches that many says so on the menu
+  screen, `reachedDishCap`, #581), and the result is null when none survived, or
+  (#580) when the text is one unpriced
+  word and nothing else: `hello`, or a link, which the Scan tab offers to open
+  as the site's menu instead. The one refinement of the issue's "a short
   line before a blank line is a header" is that the line must also stand alone (a
   blank line, or the start of the text, above it): the last dish of every group is
   also followed by a blank line, and without this it would read as a header. A paste
@@ -3062,8 +3066,13 @@ fallback when a platform blocks the browser (§6, §13); this builds it.
   items, not descriptions. The price is now a signal: in a paste with at least
   three priced lines and at least half as many as unpriced ones, an unpriced line
   under a priced dish is its description (a short all-capitals Latin line is a
-  header), and an unpriced short line before a priced one is a header; a paste
-  without prices reads as before. The Python twin (`app/keto/text_menu.py`) and
+  header; so, since #576, is a line of at most four words with no digit or comma
+  right before the next priced dish, when more of the paste's priced lines are
+  followed by a priced line than by a description, or when the dish above
+  already has a description and the paste's described dishes go straight on to
+  the next dish at least as often as they trail such a line, which is otherwise
+  a wrapped description's end), and an unpriced short line before a priced one is a
+  header; a paste without prices reads as before. The Python twin (`app/keto/text_menu.py`) and
   the `text_menu` goldens move with it.
 - **The reference.** A paste's `VenueRef` is `scan/<hex of
   TextNormaliser.menuFingerprint(menu)>`, eight digits, so the same dishes pasted

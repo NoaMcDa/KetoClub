@@ -1040,6 +1040,12 @@ class AppLocalizationsHe extends AppLocalizations {
       'קטוקלאב לא מצא מנות בטקסט הזה. הדביקו את התפריט עם מנה אחת בכל שורה.';
 
   @override
+  String get scanPasteLinkNotice => 'זה קישור, לא טקסט של תפריט.';
+
+  @override
+  String get scanPasteOpenSite => 'פתחו את התפריט מהאתר';
+
+  @override
   String get sourceScanned => 'תפריט שהודבק';
 
   @override
@@ -1148,6 +1154,15 @@ class AppLocalizationsHe extends AppLocalizations {
           'לא ניתן היה לקרוא את עמוד $pages, ולכן המנות שבו חסרות בתפריט הזה. צלמו אותו שוב.',
     );
     return '$_temp0';
+  }
+
+  @override
+  String menuDishCapNotice(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'קטוקלאב קורא עד $countString מנות מתפריט אחד, ולכן מנות שבאות אחרי האחרונה שמוצגת כאן לא נקראו.';
   }
 
   @override
