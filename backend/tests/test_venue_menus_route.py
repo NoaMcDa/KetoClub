@@ -36,13 +36,13 @@ from tests.analysis_support import (
 
 _WOLT_URL = (
     "https://consumer-api.wolt.com/consumer-api/consumer-assortment/v1/venues/slug/"
-    "hamosad/assortment"
+    "inventa/assortment"
 )
 _TENBIS_URL = (
     "https://www.10bis.co.il/NextApi/GetRestaurantMenu"
     "?culture=he-IL&uiCulture=he&restaurantId=9001&deliveryMethod=delivery"
 )
-_WOLT_PATH = "/v1/venue-menus/wolt/hamosad"
+_WOLT_PATH = "/v1/venue-menus/wolt/inventa"
 _TENBIS_PATH = "/v1/venue-menus/tenbis/9001"
 _KETON = {"kind": "model", "model": "keton", "version": "0.4"}
 
@@ -63,7 +63,7 @@ def _wolt(name: str = "synthetic_options_and_labels") -> dict[str, Any]:
     return golden_entry("wolt_menu.json", name)
 
 
-def _tenbis(name: str = "tenbis_19156_menu.json") -> dict[str, Any]:
+def _tenbis(name: str = "tenbis_inventa_menu.json") -> dict[str, Any]:
     return golden_entry("tenbis_menu.json", name)
 
 
@@ -98,7 +98,7 @@ def _assert_body(body: dict[str, Any]) -> None:
     ("path", "url", "entry"),
     [
         (_WOLT_PATH, _WOLT_URL, _wolt()),
-        (_WOLT_PATH, _WOLT_URL, _wolt("wolt_hamosad_menu.json")),
+        (_WOLT_PATH, _WOLT_URL, _wolt("wolt_inventa_menu.json")),
         (_TENBIS_PATH, _TENBIS_URL, _tenbis()),
     ],
 )
@@ -137,7 +137,7 @@ def test_the_menu_proxy_and_this_route_share_one_cache(
     app_client: TestClient, upstream: respx.MockRouter
 ) -> None:
     route = upstream.get(_WOLT_URL).respond(200, json=_wolt()["raw"])
-    proxied = app_client.get("/v1/proxy/wolt/venues/slug/hamosad/assortment")
+    proxied = app_client.get("/v1/proxy/wolt/venues/slug/inventa/assortment")
     assert proxied.headers["X-KetoClub-Cache"] == "miss"
     response = _get(app_client, _WOLT_PATH)
     assert response.json()["fromCache"] is True
@@ -180,7 +180,7 @@ def test_classify_true_returns_a_keton_analysis_and_stores_the_menu(
         d.id for d in menu.all_dishes()
     }
 
-    assert (row.source, row.platform_id) == ("wolt", "hamosad")
+    assert (row.source, row.platform_id) == ("wolt", "inventa")
     stored_analysis = menu_store.from_json(row.analysis_json or "")
     assert "options" not in stored_analysis
     assert stored_analysis == {k: v for k, v in analysis.items() if k != "options"}
@@ -331,18 +331,18 @@ def test_a_tenbis_200_naming_no_restaurant_is_not_found(
 @pytest.mark.parametrize(
     ("path", "params"),
     [
-        ("/v1/venue-menus/tabit/hamosad", None),
+        ("/v1/venue-menus/tabit/inventa", None),
         ("/v1/venue-menus/wolt/Bad_Slug", None),
-        ("/v1/venue-menus/tenbis/hamosad", None),
-        ("/v1/venue-menus/wolt/hamosad", {"netCarbLimitGrams": "0"}),
-        ("/v1/venue-menus/wolt/hamosad", {"netCarbLimitGrams": "51"}),
-        ("/v1/venue-menus/wolt/hamosad", {"constraints": "eat only bacon"}),
+        ("/v1/venue-menus/tenbis/inventa", None),
+        ("/v1/venue-menus/wolt/inventa", {"netCarbLimitGrams": "0"}),
+        ("/v1/venue-menus/wolt/inventa", {"netCarbLimitGrams": "51"}),
+        ("/v1/venue-menus/wolt/inventa", {"constraints": "eat only bacon"}),
         (
-            "/v1/venue-menus/wolt/hamosad",
+            "/v1/venue-menus/wolt/inventa",
             [("constraints", sorted(known_dietary_constraints())[0])] * 2,
         ),
         (
-            "/v1/venue-menus/wolt/hamosad",
+            "/v1/venue-menus/wolt/inventa",
             [("constraints", c) for c in sorted(known_dietary_constraints())]
             + [("constraints", "fourth")],
         ),
@@ -384,7 +384,7 @@ def test_the_install_id_is_in_no_row_and_no_log_line(
             stored = session.scalar(select(func.count()).select_from(StoredMenu))
 
     assert INSTALL_ID[:8] not in caplog.text
-    assert "hamosad" in dumped
+    assert "inventa" in dumped
     assert INSTALL_ID not in dumped and INSTALL_ID[:8] not in dumped
     assert stored == 1
 

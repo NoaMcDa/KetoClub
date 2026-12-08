@@ -8,8 +8,8 @@ Point the backend's upstream hosts at it (WOLT_BASE_URL,
 WOLT_CONSUMER_BASE_URL, TENBIS_BASE_URL); the backend itself is unchanged.
 
 Routes, at the paths backend/app/services/{wolt,tenbis}.py call:
-  GET  /consumer-api/consumer-assortment/v1/venues/slug/hamosad/assortment
-                                         the recorded Wolt menu fixture
+  GET  /consumer-api/consumer-assortment/v1/venues/slug/inventa/assortment
+                                         the invented Wolt menu fixture
   GET  /consumer-api/consumer-assortment/v1/venues/slug/<other>/assortment
                                          a menu mirroring .design/Main.dc.html
   GET  /v1/pages/restaurants             wolt_pages_restaurants
@@ -112,15 +112,15 @@ class Handler(BaseHTTPRequestHandler):
         path = self.path.split("?")[0]
         if path.startswith(_ASSORTMENT_PREFIX) and path.endswith("/assortment"):
             slug = path[len(_ASSORTMENT_PREFIX):-len("/assortment")]
-            if slug == "hamosad":
-                fixture = FIXTURES / "wolt_hamosad_menu.json"
+            if slug == "inventa":
+                fixture = FIXTURES / "wolt_inventa_menu.json"
                 return self._send(fixture.read_bytes())
             return self._send(_artboard_menu())
         if path == "/v1/pages/restaurants":
             fixture = FIXTURES / "wolt_pages_restaurants.json"
             return self._send(fixture.read_bytes())
         if path == "/NextApi/GetRestaurantMenu":
-            fixture = FIXTURES / "tenbis_19156_menu.json"
+            fixture = FIXTURES / "tenbis_inventa_menu.json"
             return self._send(fixture.read_bytes())
         if path.startswith("/img/"):
             return self._send(_photo(path), "image/png")

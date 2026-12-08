@@ -31,7 +31,7 @@ final DateTime goldenNow = DateTime.utc(2026);
 /// The reference every Wolt payload is mapped under.
 const VenueRef goldenWoltRef = VenueRef(
   source: MenuSource.wolt,
-  platformId: 'hamosad',
+  platformId: 'inventa',
 );
 
 /// The reference every 10bis payload is mapped under.
@@ -157,7 +157,7 @@ const String guardFillerHe = 'גדול שמן עסיסי';
 /// script-boundary cases a Python `\b` would read differently.
 const List<String> ruleTexts = <String>[
   // Lifted from the Dart tests.
-  "צ'יזבורגר המוסד",
+  "צ'יזבורגר אינבנטה",
   "צ'יפס בטטה",
   '!!! --- ???',
   '',
@@ -1044,7 +1044,7 @@ final Menu goldenHebrewMenu = Menu(
   venueRef: const VenueRef(source: MenuSource.tenbis, platformId: '4242'),
   currency: 'ILS',
   fetchedAt: goldenNow,
-  venueName: 'המוסד הזהוב',
+  venueName: 'אינבנטה הזהוב',
   categories: <MenuCategory>[
     MenuCategory(
       id: 'cat_ראשונות',
@@ -1266,9 +1266,9 @@ const List<String> dishKindHeadings = <String>[
   'Notices',
   '\u202Bלקוחות יקרים',
   'ספיישל סמאשבורגר \u{1F31F}',
-  '\u202Bהדילים של המוסד  \u{1F354} +  \u{1F35F} + \u{1F964}',
+  '\u202Bהדילים של אינבנטה  \u{1F354} +  \u{1F35F} + \u{1F964}',
   '\u202Bהמבורגר שף \u{1F354}',
-  'ארוחות של המוסד \u{1F354} + \u{1F35F}',
+  'ארוחות של אינבנטה \u{1F354} + \u{1F35F}',
   'סנדוויצ׳ים',
   'נשנושים',
   'רטבים',

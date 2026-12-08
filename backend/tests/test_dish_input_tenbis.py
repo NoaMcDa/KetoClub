@@ -2,9 +2,9 @@
 
 Replays every mappable entry of ``fixtures/golden/tenbis_menu.json`` through
 ``map_tenbis_menu`` and the 10bis converter. Of those entries,
-``tenbis_19156_menu.json`` is a real recording (Hebrew, trimmed to 38
-dishes; #468, ``test/fixtures/README.md``) and ``synthetic_ids_and_slugs`` is
-synthetic: a hand-built payload with no recorded counterpart. The real
+``tenbis_inventa_menu.json`` is an invented Hebrew menu of 38 dishes in the
+shape of a real reply (#468, ``test/fixtures/README.md``) and
+``synthetic_ids_and_slugs`` is a smaller hand-built payload. The fuller
 payload carries ``isForced`` per group and ``price`` per value, but the
 mapper reads neither, so the converter sends ``required`` and ``paid`` as
 ``None`` throughout.
@@ -29,7 +29,7 @@ _ENTRIES: list[dict[str, Any]] = [
     for entry in json.loads(_GOLDEN.read_text(encoding="utf-8"))
     if entry["menu"] is not None
 ]
-_REAL = "tenbis_19156_menu.json"
+_REAL = "tenbis_inventa_menu.json"
 _SYNTHETIC = "synthetic_ids_and_slugs"
 
 

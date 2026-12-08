@@ -331,7 +331,7 @@ Read from the code and `architecture.md` on `claude/keton-epic` (`e5945ae`).
 | The shared menu store (D24) | `stored_menus`: the whole normalised menu, venue name and city, one row per venue | The server writes it on every `/v1/venue-menus` answer and every `POST /v1/menus` | **No expiry** |
 | Photographs | Venue and dish image addresses are kept and the pictures are loaded by the app straight from Wolt's and 10bis's image servers | The device | The address only |
 | Brand names | The words "Wolt" and "10bis" in hints and error messages ("paste a Wolt link"). No logo is shipped | n/a | n/a |
-| Recorded menus in the repository | `test/fixtures/wolt_hamosad_menu.json` (317 KB, recorded 2026-09-25) and `test/fixtures/tenbis_19156_menu.json` (137 KB, recorded 2026-11-13) are real replies, and the goldens under `backend/tests/fixtures/golden/` are built from them | n/a | In git, in a public GitHub repository |
+| Recorded menus in the repository | Replaced on 2026-12-08 by invented menus in the same shape (`test/fixtures/wolt_inventa_menu.json`, `test/fixtures/tenbis_inventa_menu.json`), and the goldens under `backend/tests/fixtures/golden/` regenerated from them; the earlier real replies remain in git history | n/a | In git history, in a public GitHub repository |
 | Keton's training data | Menus of about 200 Wolt venues under `ml/newdata` (not in git) | Collected once, by script | On the owner's machine |
 
 The last two rows were not in the question. They are listed because the same

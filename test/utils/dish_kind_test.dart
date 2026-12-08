@@ -18,15 +18,15 @@ Dish _dish(String name, {double price = 40}) => Dish(
 
 void main() {
   group('categoryKindOf', () {
-    test('reads the headings of a real Wolt menu', () {
-      // Arrange: the headings of wolt_hamosad_menu.json, as recorded.
+    test('reads the headings of a Wolt-shaped menu', () {
+      // Arrange: the headings of wolt_inventa_menu.json.
       final expected = <String, DishKind>{
         '\u202Bלקוחות יקרים': DishKind.notice,
-        'ספיישל סמאשבורגר 🌟': DishKind.food,
-        '\u202Bהדילים של המוסד  🍔 +  🍟 + 🥤': DishKind.food,
-        '\u202Bהמבורגר שף 🍔': DishKind.food,
-        'ארוחות של המוסד 🍔 + 🍟': DishKind.food,
-        'סנדוויצ׳ים': DishKind.food,
+        'ספיישל הבית 🌟': DishKind.food,
+        '\u202Bהדילים של אינבנטה  🍔 +  🍟 + 🥤': DishKind.food,
+        '\u202Bבורגרים מיוחדים 🍔': DishKind.food,
+        'ארוחות של אינבנטה 🍔 + 🍟': DishKind.food,
+        'כריכים חמים': DishKind.food,
         'נשנושים': DishKind.food,
         'רטבים': DishKind.extra,
         'בירות': DishKind.drink,
@@ -271,14 +271,14 @@ void main() {
   });
 
   group('dishKindsOf', () {
-    test('kinds every dish of the real Wolt menu by its heading', () {
+    test('kinds every dish of the Wolt fixture by its heading', () {
       // Arrange
       final json = jsonDecode(
-        File('test/fixtures/wolt_hamosad_menu.json').readAsStringSync(),
+        File('test/fixtures/wolt_inventa_menu.json').readAsStringSync(),
       ) as Map<String, Object?>;
       final menu = (WoltMenuMapper.toMenu(
         json,
-        ref: const VenueRef(source: MenuSource.wolt, platformId: 'hamosad'),
+        ref: const VenueRef(source: MenuSource.wolt, platformId: 'inventa'),
         fetchedAt: DateTime.utc(2026),
       ) as MenuFetched).menu;
 

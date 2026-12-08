@@ -14,7 +14,8 @@ import 'package:ketoclub/utils/constants.dart';
 /// send — the menu fetch, whose `VenueRef`-only interface carries none.
 ///
 /// It is also what the real recording of the assortment endpoint sent
-/// (`test/fixtures/wolt_hamosad_menu.json`'s `_fixture_note`); the menu
+/// (#168; the recording has since been replaced by an invented fixture,
+/// `test/fixtures/README.md`); the menu
 /// still came back in the venue's own language (`selected_language: he`),
 /// which is the language a waiter script must be written in anyway
 /// (architecture.md §12).

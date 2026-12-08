@@ -29,7 +29,7 @@ final DateTime _analysedAt = DateTime.utc(2026, 10, 8, 12);
 
 /// A two-dish menu, the one most tests send.
 final Menu _menu = Menu(
-  venueRef: const VenueRef(source: MenuSource.wolt, platformId: 'hamosad'),
+  venueRef: const VenueRef(source: MenuSource.wolt, platformId: 'inventa'),
   currency: 'ILS',
   fetchedAt: DateTime.utc(2026, 10, 8),
   categories: const <MenuCategory>[

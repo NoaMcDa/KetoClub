@@ -37,7 +37,7 @@ competing process of this kind.
 |---|---|---|---|---|
 | `gen60`: generated, seed 532 | 60 | 75 / 193 / 758 | 1 | 0 |
 | `gen150`: generated, seed 532 | 150 | 111 / 379 / 3,582 | 5 | 2 |
-| `hamosad56`: `test/fixtures/wolt_hamosad_menu.json` | 56 | 230 / 482 / 560 | 2 | 0 |
+| `inventa56`: `test/fixtures/wolt_inventa_menu.json`; measured on the real 56-dish Wolt recording that `wolt_inventa_menu.json` replaced on 2026-12-08 (same structure, invented text) | 56 | 230 / 482 / 560 | 2 | 0 |
 | `real0_60`: a real Wolt menu (private, local only) | 60 | 148 / 450 / 483 | 0 | 0 |
 | `real1_150`: a real Wolt menu (private, local only) | 150 | 127 / 226 / 280 | 0 | 0 |
 
@@ -75,7 +75,7 @@ working set and peak private bytes its peak commit charge, both read with
 
 ### Threads and truncation length (batch 8, the old default)
 
-| Threads | Batch | Max len | Load s | First request s | gen60 p50 / p95 s | gen150 p50 / p95 s | hamosad56 p50 / p95 s | RSS after load | Peak RSS | Peak private |
+| Threads | Batch | Max len | Load s | First request s | gen60 p50 / p95 s | gen150 p50 / p95 s | inventa56 p50 / p95 s | RSS after load | Peak RSS | Peak private |
 |---|---|---|---|---|---|---|---|---|---|---|
 | 1 | 8 | 512 | 2.12 | 7.21 | 6.90 / 6.94 | 24.42 / 24.86 | 15.21 / 15.40 | 710 | 1,069 | 1,695 |
 | 1 | 8 | 1024 | 2.02 | 8.55 | 8.31 / 8.39 | 29.37 / 30.44 | 16.33 / 16.85 (under load) | 716 | 1,297 | 2,279 |
@@ -86,7 +86,7 @@ working set and peak private bytes its peak commit charge, both read with
 
 ### Batch size (4 threads, 1024 tokens)
 
-| Threads | Batch | Max len | Load s | First request s | gen60 p50 / p95 s | gen150 p50 / p95 s | hamosad56 p50 / p95 s | RSS after load | Peak RSS | Peak private |
+| Threads | Batch | Max len | Load s | First request s | gen60 p50 / p95 s | gen150 p50 / p95 s | inventa56 p50 / p95 s | RSS after load | Peak RSS | Peak private |
 |---|---|---|---|---|---|---|---|---|---|---|
 | 4 | 1 | 1024 | 2.03 | 2.52 | 2.55 / 2.57 | 9.71 / 9.76 | 4.85 / 4.90 | 716 | 1,075 | 1,701 |
 | 4 | 4 | 1024 | 2.06 | 3.02 | 3.08 / 3.11 | 9.83 / 10.13 | 5.39 / 5.44 | 715 | 1,074 | 1,700 |
@@ -96,7 +96,7 @@ working set and peak private bytes its peak commit charge, both read with
 
 ### One dish a run, by threads and length
 
-| Threads | Batch | Max len | Load s | First request s | gen60 p50 / p95 s | gen150 p50 / p95 s | hamosad56 p50 / p95 s | real0_60 p50 / p95 s | real1_150 p50 / p95 s | RSS after load | Peak RSS | Peak private |
+| Threads | Batch | Max len | Load s | First request s | gen60 p50 / p95 s | gen150 p50 / p95 s | inventa56 p50 / p95 s | real0_60 p50 / p95 s | real1_150 p50 / p95 s | RSS after load | Peak RSS | Peak private |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | **1** | **1** | **1024** | 1.99 | 6.10 | **5.94 / 5.98** | **23.72 / 23.78** | 12.52 / 12.60 | 10.33 / 10.42 | 17.76 / 17.83 | 707 | **1,066** | 1,692 |
 | 1 | 2 | 1024 | 2.07 | 6.50 | 6.41 / 6.44 | 24.16 / 24.27 | 12.97 / 13.08 | 10.50 / 10.60 | 17.39 / 17.54 | 713 | 1,072 | 1,699 |
@@ -121,7 +121,7 @@ penalty beyond the load itself).
 | Real Wolt dishes over 512 tokens | 1,648 of 48,954 (3.4%); over 1024: 266 (0.5%) |
 | Gold dishes over 512 tokens | 11 of 130 (longest 1,378) |
 | Gold verdicts (colour and unsure, from `decide`) that change between 512 and 1024 | 1 of 130 |
-| Time saved by 512 at the chosen defaults (1 thread, batch 1) | gen60 5.4%, gen150 8.3%, hamosad56 1.0% |
+| Time saved by 512 at the chosen defaults (1 thread, batch 1) | gen60 5.4%, gen150 8.3%, inventa56 1.0% |
 | Peak RSS saved by 512 at batch 1 | none (1,065 against 1,066) |
 
 This compares Keton with itself only, not with the labels.
@@ -155,7 +155,7 @@ is why the check warms up first and reports it apart.
 
 | Setting | Was | Now | Why |
 |---|---|---|---|
-| `MODEL_BATCH_SIZE` | 8 (provisional) | **1** | The fastest in every comparison but one: at 1 thread, batch 8 took 40% / 24% / 30% longer (gen60 / gen150 / hamosad56); at 4 threads 26% / 19% / 28%, and 16 and 32 longer still. Batch 2 was 2 to 8% slower, except on the real 150-dish menu, where it was 2% faster. Also the leanest: peak RSS 1,066 MiB against 1,297 at batch 8 and 3,619 at batch 32 |
+| `MODEL_BATCH_SIZE` | 8 (provisional) | **1** | The fastest in every comparison but one: at 1 thread, batch 8 took 40% / 24% / 30% longer (gen60 / gen150 / inventa56); at 4 threads 26% / 19% / 28%, and 16 and 32 longer still. Batch 2 was 2 to 8% slower, except on the real 150-dish menu, where it was 2% faster. Also the leanest: peak RSS 1,066 MiB against 1,297 at batch 8 and 3,619 at batch 32 |
 | `MODEL_THREADS` | 1 (provisional) | **1** | Right for a one-vCPU host, the smallest considered. More threads help on a bigger host: at batch 1, 2 threads ran 1.69 to 1.77 times as fast, 4 threads 2.33 to 2.58 times. Set it to the cores Keton may use |
 | Truncation | card `max_length` 1024 | **1024, unchanged** | 512 saves 1 to 8% of the time and no memory at batch 1, and changes 1 of 130 gold verdicts. Nothing to record for #515 |
 

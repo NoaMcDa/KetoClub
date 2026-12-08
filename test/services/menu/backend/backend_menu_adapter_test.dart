@@ -25,7 +25,7 @@ const String _installId = '0123456789abcdef0123456789abcdef';
 
 const VenueRef _woltRef = VenueRef(
   source: MenuSource.wolt,
-  platformId: 'hamosad',
+  platformId: 'inventa',
 );
 
 const VenueRef _tenbisRef = VenueRef(
@@ -43,7 +43,7 @@ Menu _menu(VenueRef ref) => Menu(
   venueRef: ref,
   currency: 'ILS',
   fetchedAt: DateTime.utc(2026, 10, 1, 12),
-  venueName: 'Hamosad',
+  venueName: 'Inventa',
   categories: const <MenuCategory>[
     MenuCategory(
       id: 'c1',
@@ -246,7 +246,7 @@ void main() {
       expect(request.method, 'GET');
       expect(
         request.url.toString(),
-        'http://localhost:8000/v1/venue-menus/wolt/hamosad'
+        'http://localhost:8000/v1/venue-menus/wolt/inventa'
         '?classify=true&netCarbLimitGrams=$defaultNetCarbLimitGrams',
       );
       expect(request.url.queryParametersAll.containsKey('constraints'), false);
@@ -402,7 +402,7 @@ void main() {
       expect(result, isA<MenuFetched>());
       final fetched = result as MenuFetched;
       expect(fetched.menu.venueRef, _websiteRef);
-      expect(fetched.menu.venueName, 'Hamosad');
+      expect(fetched.menu.venueName, 'Inventa');
       expect(fetched.menu.categories, _menu(serverRef).categories);
       expect(fetched.menu.fetchedAt, DateTime.utc(2026, 10, 1, 12));
       expect(fetched.fromCache, isFalse, reason: 'the server cache is fresh');

@@ -22,7 +22,7 @@ final FakeClock _clock = FakeClock(DateTime.utc(2026, 11, 13, 9, 30));
 /// The ref used everywhere a working fetch is exercised.
 const VenueRef _refItHandles = VenueRef(
   source: MenuSource.wolt,
-  platformId: 'hamosad',
+  platformId: 'inventa',
 );
 
 /// A ref on a different [MenuSource], for the shared contract suite.
@@ -41,7 +41,7 @@ final String _emptyMenuBody = jsonEncode(<String, Object?>{
 /// The expected request URL for [_refItHandles].
 final Uri _expectedUri = Uri.https(
   'consumer-api.wolt.com',
-  '/consumer-api/consumer-assortment/v1/venues/slug/hamosad/assortment',
+  '/consumer-api/consumer-assortment/v1/venues/slug/inventa/assortment',
 );
 
 /// A canonical lowercase version 4 UUID.

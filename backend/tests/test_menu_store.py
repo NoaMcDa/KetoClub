@@ -34,8 +34,8 @@ def engine() -> Iterator[Engine]:
 def _upsert(engine: Engine, **overrides: Any) -> tuple[bool, int]:
     fields: dict[str, Any] = {
         "source": "wolt",
-        "platform_id": "hamosad",
-        "venue_name": "Hamosad",
+        "platform_id": "inventa",
+        "venue_name": "Inventa",
         "city": "Tel Aviv",
         "menu": _MENU,
         "analysis": {"score": 72.5, "dishes": []},
@@ -45,7 +45,7 @@ def _upsert(engine: Engine, **overrides: Any) -> tuple[bool, int]:
     return menu_store.upsert(engine, **fields)
 
 
-def _row(engine: Engine, source: str = "wolt", key: str = "hamosad") -> StoredMenu:
+def _row(engine: Engine, source: str = "wolt", key: str = "inventa") -> StoredMenu:
     row = menu_store.get(engine, source, key)
     assert row is not None
     return row
@@ -77,7 +77,7 @@ def test_insert_stamps_both_times_and_counts_one(engine: Engine) -> None:
     assert row.submission_count == 1
     assert row.dish_count == 3
     assert row.score == 72.5
-    assert row.venue_name == "Hamosad"
+    assert row.venue_name == "Inventa"
     assert row.city == "Tel Aviv"
     assert json.loads(row.menu_json) == _MENU
 
@@ -111,7 +111,7 @@ def test_null_name_city_and_analysis_never_overwrite(engine: Engine) -> None:
     _upsert(engine, venue_name=None, city=None, analysis=None)
 
     row = _row(engine)
-    assert row.venue_name == "Hamosad"
+    assert row.venue_name == "Inventa"
     assert row.city == "Tel Aviv"
     assert row.analysis_json is not None
     assert json.loads(row.analysis_json)["score"] == 72.5
@@ -120,10 +120,10 @@ def test_null_name_city_and_analysis_never_overwrite(engine: Engine) -> None:
 
 def test_non_null_values_replace(engine: Engine) -> None:
     _upsert(engine)
-    _upsert(engine, venue_name="Hamosad 2", city="Haifa", analysis={"score": 10})
+    _upsert(engine, venue_name="Inventa 2", city="Haifa", analysis={"score": 10})
 
     row = _row(engine)
-    assert row.venue_name == "Hamosad 2"
+    assert row.venue_name == "Inventa 2"
     assert row.city == "Haifa"
     assert row.score == 10.0
 
@@ -131,7 +131,7 @@ def test_non_null_values_replace(engine: Engine) -> None:
 def test_keys_are_the_pair_not_the_id_alone(engine: Engine) -> None:
     _upsert(engine)
     assert _upsert(engine, source="tenbis") == (True, 1)
-    assert menu_store.get(engine, "scan", "hamosad") is None
+    assert menu_store.get(engine, "scan", "inventa") is None
 
 
 def test_an_aware_non_utc_now_is_stored_as_utc(engine: Engine) -> None:
@@ -164,7 +164,7 @@ def test_a_racing_first_insert_is_retried_as_an_update(
 def test_nan_is_refused(engine: Engine) -> None:
     with pytest.raises(ValueError):
         _upsert(engine, menu={"categories": [], "x": float("nan")})
-    assert menu_store.get(engine, "wolt", "hamosad") is None
+    assert menu_store.get(engine, "wolt", "inventa") is None
 
 
 @pytest.mark.parametrize(

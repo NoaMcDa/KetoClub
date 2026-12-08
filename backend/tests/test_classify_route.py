@@ -116,7 +116,7 @@ def _cached_rows(test_client: TestClient) -> int:
 
 @pytest.mark.parametrize(
     "name",
-    ["english/seedOilFree_dairyFree", "hebrew/defaults", "wolt_hamosad/defaults"],
+    ["english/seedOilFree_dairyFree", "hebrew/defaults", "wolt_inventa/defaults"],
 )
 def test_with_keton_off_a_menu_is_the_rules_not_configured(
     app_client: TestClient, google: respx.Route, name: str

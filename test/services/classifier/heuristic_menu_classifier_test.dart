@@ -828,17 +828,15 @@ void main() {
       expect(analysed.verdict, DishVerdict.orderAsIs);
     });
 
-    // §3 wrong-green fix (#216): the Wolt-מוסד fixture contains
+    // §3 wrong-green fix (#216): common Wolt drink names —
     // קוקה קולה, קוקה קולה זירו, and בירה שחורה — with the new drink
     // vocabulary the first and third must be nonKeto and the second must
     // remain green (the זירו guard rescues it).
     test(
       'Wolt fixture drinks: קוקה קולה is nonKeto (§3 wrong-green fix)',
       () async {
-        // Arrange — dish name as it appears in wolt_hamosad_menu.json
-        final menu = _menuOf([
-          _dishNamed('61ecfdac853cef6ba4d5e3f3', 'קוקה קולה'),
-        ]);
+        // Arrange — a common Wolt drink name
+        final menu = _menuOf([_dishNamed('cola', 'קוקה קולה')]);
 
         // Act
         final result = await _classify(menu);
@@ -854,10 +852,8 @@ void main() {
 
     test('Wolt fixture drinks: קוקה קולה זירו is orderAsIs '
         '(זירו guard rescues it)', () async {
-      // Arrange — dish name as it appears in wolt_hamosad_menu.json
-      final menu = _menuOf([
-        _dishNamed('61ecfdac853cef6ba4d5e3fb', 'קוקה קולה זירו'),
-      ]);
+      // Arrange — a common Wolt drink name
+      final menu = _menuOf([_dishNamed('cola-zero', 'קוקה קולה זירו')]);
 
       // Act
       final result = await _classify(menu);
@@ -873,10 +869,8 @@ void main() {
     test(
       'Wolt fixture drinks: בירה שחורה is nonKeto (dark beer is red)',
       () async {
-        // Arrange — dish name as it appears in wolt_hamosad_menu.json
-        final menu = _menuOf([
-          _dishNamed('61ecfdac853cef6ba4d5e3f1', 'בירה שחורה'),
-        ]);
+        // Arrange — a common Wolt drink name
+        final menu = _menuOf([_dishNamed('dark-beer', 'בירה שחורה')]);
 
         // Act
         final result = await _classify(menu);
