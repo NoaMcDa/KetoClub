@@ -1479,7 +1479,40 @@ const List<String> pastedTexts = <String>[
   _pastedChat,
   'Hummus 32\nMarket fish\nSteak 120\nSoup 28',
   'Burger 64\n- Fries 12\n• Soup\n1. Salad 40\nDrinks\nCola 12',
+  // Headings between priced dishes (#576).
+  'מנות ראשונות\nחומוס עם פיתה 32\nסלט ירוק 28\nעיקריות\nשניצל 58',
+  _pastedTitleCaseHeadings,
+  _pastedHebrewSections,
+  _pastedHeadingAfterDescription,
+  'חומוס 32\nעם פיתה\nסלט 28\nעגבניות ומלפפון\nשניצל 58\nעם צ׳יפס',
+  _pastedNotHeadings,
+  'Hummus 32\nSoup 28\nMains\n\nSteak 120\nmains\nFish 90\n*Salads*\nTuna 40',
 ];
+
+/// A title-case English paste whose second heading follows a priced dish
+/// (#576; the QA round's paste).
+const String _pastedTitleCaseHeadings =
+    'Starters\nGreek salad - tomatoes, cucumber, feta, olives 38\n'
+    'Hummus with pita 32\nMains\n'
+    'Grilled entrecote with butter and steamed broccoli 98\n'
+    'Spaghetti bolognese 62\nChicken schnitzel with fries 64\n'
+    'Salmon fillet with mashed potatoes 89';
+
+/// A Hebrew menu of four sections, listed bare (#576).
+const String _pastedHebrewSections =
+    'סלטים\nסלט יווני 48\nסלט קיסר 52\nעיקריות\nסטייק 120\nשניצל 68\n'
+    'קינוחים\nעוגת שוקולד 38\nשתייה קלה\nקולה 12';
+
+/// A heading on the line after a dish's description (#576).
+const String _pastedHeadingAfterDescription =
+    'סלטים\nסלט יווני 48\nעגבניות, מלפפון ופטה\nסלט קיסר 52\n'
+    'חסה, פרמזן וקרוטונים\nעיקריות\nסטייק 120\nאנטריקוט 300 גרם';
+
+/// Lines after a priced dish that stay its description: a comma, a
+/// weight, and no priced dish after the line (#576).
+const String _pastedNotHeadings =
+    'Hummus 32\nSoup 28\nSalad 30\nTomato, cucumber\nSteak 120\n300 g\n'
+    'Fish 90\nHouse special';
 
 // ---------------------------------------------------------------------------
 // Scanned menus

@@ -60,13 +60,13 @@ def test_text_menu_matches_golden(entry: dict[str, Any]) -> None:
 
 
 def test_the_clock_may_be_a_ready_made_string() -> None:
-    menu = parse("Steak", now="2026-01-01T00:00:00.000Z")
+    menu = parse("Steak\nSalmon", now="2026-01-01T00:00:00.000Z")
     assert menu is not None
     assert menu.fetched_at == "2026-01-01T00:00:00.000Z"
 
 
 def test_the_default_section_name_is_pasted_menu() -> None:
-    menu = parse("Steak", now=_GOLDEN_NOW)
+    menu = parse("Steak\nSalmon", now=_GOLDEN_NOW)
     assert menu is not None
     assert menu.categories[0].name == "Pasted menu"
 

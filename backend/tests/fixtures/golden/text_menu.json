@@ -2228,13 +2228,19 @@
         {
           "dishes": [
             {
-              "description": "Market fish",
+              "description": "",
               "id": "p1",
               "name": "Hummus",
               "options": [],
               "page": null,
               "price": 0.0
-            },
+            }
+          ],
+          "id": "pasted",
+          "name": "Pasted menu"
+        },
+        {
+          "dishes": [
             {
               "description": "",
               "id": "p2",
@@ -2252,15 +2258,15 @@
               "price": 0.0
             }
           ],
-          "id": "pasted",
-          "name": "Pasted menu"
+          "id": "pasted-1",
+          "name": "Market fish"
         }
       ],
       "currency": "ILS",
       "fetchedAt": "2026-01-01T00:00:00.000Z",
       "venueName": null,
       "venueRef": {
-        "platformId": "a7039f61",
+        "platformId": "7094f50f",
         "source": "scan"
       }
     },
@@ -2289,9 +2295,125 @@
               "price": 0.0
             },
             {
-              "description": "Drinks",
+              "description": "",
               "id": "p3",
               "name": "Salad",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted",
+          "name": "Pasted menu"
+        },
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p4",
+              "name": "Cola",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted-1",
+          "name": "Drinks"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "bffdf9ec",
+        "source": "scan"
+      }
+    },
+    "text": "Burger 64\n- Fries 12\n• Soup\n1. Salad 40\nDrinks\nCola 12",
+    "uncategorisedName": "Pasted menu"
+  },
+  {
+    "menu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p1",
+              "name": "חומוס עם פיתה",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p2",
+              "name": "סלט ירוק",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted-1",
+          "name": "מנות ראשונות"
+        },
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p3",
+              "name": "שניצל",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted-2",
+          "name": "עיקריות"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "b59226a0",
+        "source": "scan"
+      }
+    },
+    "text": "מנות ראשונות\nחומוס עם פיתה 32\nסלט ירוק 28\nעיקריות\nשניצל 58",
+    "uncategorisedName": "Pasted menu"
+  },
+  {
+    "menu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p1",
+              "name": "Greek salad - tomatoes, cucumber, feta, olives",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p2",
+              "name": "Hummus with pita",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted-1",
+          "name": "Starters"
+        },
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p3",
+              "name": "Grilled entrecote with butter and steamed broccoli",
               "options": [],
               "page": null,
               "price": 0.0
@@ -2299,7 +2421,206 @@
             {
               "description": "",
               "id": "p4",
-              "name": "Cola",
+              "name": "Spaghetti bolognese",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p5",
+              "name": "Chicken schnitzel with fries",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p6",
+              "name": "Salmon fillet with mashed potatoes",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted-2",
+          "name": "Mains"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "b866103a",
+        "source": "scan"
+      }
+    },
+    "text": "Starters\nGreek salad - tomatoes, cucumber, feta, olives 38\nHummus with pita 32\nMains\nGrilled entrecote with butter and steamed broccoli 98\nSpaghetti bolognese 62\nChicken schnitzel with fries 64\nSalmon fillet with mashed potatoes 89",
+    "uncategorisedName": "Pasted menu"
+  },
+  {
+    "menu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p1",
+              "name": "סלט יווני",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p2",
+              "name": "סלט קיסר",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted-1",
+          "name": "סלטים"
+        },
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p3",
+              "name": "סטייק",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p4",
+              "name": "שניצל",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted-2",
+          "name": "עיקריות"
+        },
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p5",
+              "name": "עוגת שוקולד",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted-3",
+          "name": "קינוחים"
+        },
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p6",
+              "name": "קולה",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted-4",
+          "name": "שתייה קלה"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "f5f7c6c4",
+        "source": "scan"
+      }
+    },
+    "text": "סלטים\nסלט יווני 48\nסלט קיסר 52\nעיקריות\nסטייק 120\nשניצל 68\nקינוחים\nעוגת שוקולד 38\nשתייה קלה\nקולה 12",
+    "uncategorisedName": "Pasted menu"
+  },
+  {
+    "menu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "עגבניות, מלפפון ופטה",
+              "id": "p1",
+              "name": "סלט יווני",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "חסה, פרמזן וקרוטונים",
+              "id": "p2",
+              "name": "סלט קיסר",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted-1",
+          "name": "סלטים"
+        },
+        {
+          "dishes": [
+            {
+              "description": "אנטריקוט 300 גרם",
+              "id": "p3",
+              "name": "סטייק",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted-2",
+          "name": "עיקריות"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "ec995d7c",
+        "source": "scan"
+      }
+    },
+    "text": "סלטים\nסלט יווני 48\nעגבניות, מלפפון ופטה\nסלט קיסר 52\nחסה, פרמזן וקרוטונים\nעיקריות\nסטייק 120\nאנטריקוט 300 גרם",
+    "uncategorisedName": "Pasted menu"
+  },
+  {
+    "menu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "עם פיתה",
+              "id": "p1",
+              "name": "חומוס",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "עגבניות ומלפפון",
+              "id": "p2",
+              "name": "סלט",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "עם צ׳יפס",
+              "id": "p3",
+              "name": "שניצל",
               "options": [],
               "page": null,
               "price": 0.0
@@ -2313,11 +2634,139 @@
       "fetchedAt": "2026-01-01T00:00:00.000Z",
       "venueName": null,
       "venueRef": {
-        "platformId": "7e19c275",
+        "platformId": "d9595b2e",
         "source": "scan"
       }
     },
-    "text": "Burger 64\n- Fries 12\n• Soup\n1. Salad 40\nDrinks\nCola 12",
+    "text": "חומוס 32\nעם פיתה\nסלט 28\nעגבניות ומלפפון\nשניצל 58\nעם צ׳יפס",
+    "uncategorisedName": "Pasted menu"
+  },
+  {
+    "menu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p1",
+              "name": "Hummus",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p2",
+              "name": "Soup",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "Tomato, cucumber",
+              "id": "p3",
+              "name": "Salad",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "300 g",
+              "id": "p4",
+              "name": "Steak",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "House special",
+              "id": "p5",
+              "name": "Fish",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted",
+          "name": "Pasted menu"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "e5bc2b3d",
+        "source": "scan"
+      }
+    },
+    "text": "Hummus 32\nSoup 28\nSalad 30\nTomato, cucumber\nSteak 120\n300 g\nFish 90\nHouse special",
+    "uncategorisedName": "Pasted menu"
+  },
+  {
+    "menu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p1",
+              "name": "Hummus",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "Mains",
+              "id": "p2",
+              "name": "Soup",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "mains",
+              "id": "p3",
+              "name": "Steak",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p4",
+              "name": "Fish",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted",
+          "name": "Pasted menu"
+        },
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p5",
+              "name": "Tuna",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted-1",
+          "name": "Salads"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "b2a15113",
+        "source": "scan"
+      }
+    },
+    "text": "Hummus 32\nSoup 28\nMains\n\nSteak 120\nmains\nFish 90\n*Salads*\nTuna 40",
     "uncategorisedName": "Pasted menu"
   },
   {

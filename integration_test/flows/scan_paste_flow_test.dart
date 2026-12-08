@@ -9,6 +9,7 @@ import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/l10n/generated/app_localizations_en.dart';
 import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/models/failures.dart';
+import 'package:ketoclub/widgets/category_chips.dart';
 import 'package:ketoclub/widgets/dish_card.dart';
 import 'package:ketoclub/widgets/rules_reason_banner.dart';
 import 'package:ketoclub/widgets/status_badge.dart';
@@ -24,6 +25,15 @@ final AppLocalizations _en = AppLocalizationsEn();
 const String _pasted =
     'Herb butter steak 42 ₪\n'
     'Sirloin with fries 45 NIS';
+
+/// A pasted menu whose headings carry no colon, the second one straight
+/// after a priced dish (issue #576).
+const String _withHeadings =
+    'מנות ראשונות\n'
+    'חומוס עם פיתה 32\n'
+    'סלט ירוק 28\n'
+    'עיקריות\n'
+    'שניצל 58';
 
 /// The Analyse button on the Scan tab.
 Finder get _analyse => find.widgetWithText(FilledButton, _en.scanAnalyse);
@@ -103,6 +113,50 @@ void main() {
         }
       },
     );
+
+    testWidgets('a pasted menu with section headings shows each section as '
+        'a chip, and no heading as a dish (#576)', (tester) async {
+      // Setup: the all-green classifier, so every dish gets a card.
+      _useTallSurface(tester);
+      final fakes = FakeAppDependencies();
+      await pumpApp(tester, fakes);
+
+      // Act: paste a Hebrew menu whose second heading follows a priced
+      // dish, and analyse it.
+      await tapAndSettle(tester, navDestination(_en.navScan));
+      await tapAndSettle(tester, find.text(_en.scanScreenModePaste));
+      await enterText(tester, _withHeadings);
+      await tapAndSettle(tester, _analyse);
+
+      // Assert: two section chips, three dishes, and neither heading on a
+      // dish card or in a dish's text.
+      for (final heading in <String>['מנות ראשונות', 'עיקריות']) {
+        expect(
+          find.descendant(
+            of: find.byType(CategoryChips),
+            matching: find.text(heading),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: find.byType(DishCard),
+            matching: find.textContaining(heading),
+          ),
+          findsNothing,
+        );
+      }
+      expect(find.byType(DishCard), findsNWidgets(3));
+      final asked = fakes.classifier.calls.single;
+      expect(
+        [for (final category in asked.categories) category.name],
+        ['מנות ראשונות', 'עיקריות'],
+      );
+      expect(
+        [for (final dish in asked.allDishes) dish.description],
+        ['', '', ''],
+      );
+    });
 
     testWidgets('the same text pasted twice opens the same saved entry', (
       tester,
