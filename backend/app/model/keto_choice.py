@@ -37,8 +37,8 @@ stays):
   generic line stays.
 
 The wording is :data:`app.model.templates.DRAFT_COPY`'s ``choose_options``
-(``ketonChooseOptions*`` in ``lib/utils/constants.dart``), a **draft the
-owner has not approved**. The language follows the dish, as every Keton
+(``ketonChooseOptions*`` in ``lib/utils/constants.dart``), approved by the
+owner on 2026-12-08. The language follows the dish, as every Keton
 text does. Values are quoted as the menu prints them, trimmed and without
 the invisible bidi controls some menus wrap them in.
 

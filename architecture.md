@@ -1263,16 +1263,16 @@ step:
     suspected`), and a fallback kitchen question (`ketonFallbackQuestion{En,He}`)
     for a yellow with neither. These three were approved by the owner on
     2026-12-01. The `why` sentence per rule code and the unsure sentence
-    (`ketonWhy{En,He}`) and the hidden carbs' `source` names are a **draft**
-    the owner has not approved.
+    (`ketonWhy{En,He}`) and the hidden carbs' `source` names were drafts,
+    approved by the owner on 2026-12-08.
   - **The named keto option** (#525, `keto_choice.py`): for a mandatory carb
     choice (`required: true`, so Wolt only), a line naming the keto values
-    ("Choose: X, Y", `ketonChooseOptions{En,He}`, draft) replaces the generic
+    ("Choose: X, Y", `ketonChooseOptions{En,He}`, approved 2026-12-08) replaces the generic
     choice line when that is safe; anything uncertain keeps the generic line.
   - **The word bank** (#548, `word_bank.py` and `word_bank.json`): up to two
     words found in the dish's own text that agree with Keton's colour, rule
     code, facts and flags are named in the `why` ("Comes with mashed potato");
-    the sentences that name them are draft copy. A green or unsure dish never
+    the sentences that name them were approved on 2026-12-08. A green or unsure dish never
     gets a word, and a `why` that would pass 300 UTF-16 units keeps the bare
     template. The bank must hold every key of the rule vocabulary's carb,
     base and dough lists (`tools/word_bank_seed.py`, pinned by a test).
@@ -4228,7 +4228,7 @@ to ONNX and run on the server's CPU. The decisions:
    in `vocabulary.json`'s `keton` section, plus a named keto option for a
    mandatory carb choice and up to two words from a hand-written word bank
    (§6.3). The waiter lines, kitchen questions and fallback question are
-   approved; the rest is draft.
+   approved; the rest was approved on 2026-12-08.
 9. **What the user is told** (#530). The backend consent copy says that a
    text menu's dish text goes to KetoClub's server, which analyses it itself
    or forwards it to Gemini depending on how it is set up, that scans and
@@ -4262,10 +4262,11 @@ or not, on the device and on the server. It did not change the system prompt.
   Hebrew: it showed no red dish green, but only 3 of 30 truly green dishes
   green. Mixed-language accuracy is unmeasured (#534); only Wolt sends `required`
   and `paid`, so other sources read less than training did.
-- **Draft wording ships.** The `why` sentences, the named-word sentences, the
+- **Wording approved 2026-12-08.** The `why` sentences, the named-word sentences, the
   hidden-carb source names, "Choose: {options}" (`ketonChooseOptions*`), the
-  Keton legend lines (`legendKeton*`) and the consent copy are drafts the
-  owner has not approved.
+  Keton legend lines (`legendKeton*`) are drafts the owner has not approved.
+  The consent copy's nine strings were approved on 2026-12-08 ("AI analysis"
+  became "analysis"); the rest of #558's "Copy" is not on that list.
 - **An old app build cannot read the stamp.** A build from before #514 does
   not know `kind: "model"`; switch Keton on only when none is left.
 - **Unverified beyond one desktop.** Keton has been run only on one Windows
@@ -4719,7 +4720,8 @@ Gemini names is kept to do that. The cost: a misspelt live setting now warns
 and keeps its default instead of refusing to start. `.env.example` names no
 Gemini setting.
 
-**Copy (draft, for owner sign-off on #558).** Every string that said "AI",
+**Copy (draft for owner sign-off on #558; only the nine consent strings
+were approved, 2026-12-08).** Every string that said "AI",
 "the AI model" or "AI analysis" for a failure, a progress step or the scan
 reader now names what actually does the work: KetoClub's server, Keton or the
 server's reader. Examples: `analysisTimeout` is "KetoClub's server took too
@@ -4897,7 +4899,7 @@ everywhere. No hosted server has received a 24 MiB scan, and the website
 path's 32 MiB download has run against mocked sites only. `/v1/website/fetch`
 returns a PDF base64-encoded, so a PDF over about 24 MiB there would pass
 Cloud Run's 32 MiB response cap; only the device fallback reads that route.
-The new copy is a draft awaiting the owner's sign-off.
+The new copy is a draft awaiting the owner's sign-off, except the nine strings approved on 2026-12-08.
 
 
 ### D36 — Photos are read by Tesseract at once and by Surya in the background (decided; built and joined, off by default)

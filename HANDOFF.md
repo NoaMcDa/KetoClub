@@ -115,8 +115,8 @@ joined, off by default).** Read `architecture.md` D36 and `docs/OCR_PHOTO_BAKEOF
   an old `.env` with `GEMINI_*` starts; a typo in a live setting now warns
   instead of failing.
 - **Copy:** AI wording names KetoClub's server, Keton or the reader instead,
-  as drafts for #558, which also has to decide the "Allow AI analysis"
-  consent label (kept). The iOS camera and photo-library strings say photos
+  as drafts for #558, except the nine consent strings approved on 2026-12-08
+  ("AI analysis" became "analysis"; the label is "Allow analysis"). The iOS camera and photo-library strings say photos
   go to KetoClub's server. The scan no longer announces an `llm` engine.
 - **Tests:** `test/architecture/no_language_model_test.dart` replaces
   `engine_predicate_test.dart`; the golden corpus is 12 documents.
@@ -208,7 +208,10 @@ fallback, it is history. In short:
   `/v1/chat`, `googleapis.com`, `generativelanguage`, `x-goog-api-key`,
   `flutter_secure_storage` or case-insensitive `gemini` anywhere under `lib/`,
   ARB and generated l10n included.
-- **Copy, drafts for the owner (#558).** Consent and privacy text in two
+- **Copy (#558).** Approved by the owner on 2026-12-08: the nine consent
+  strings, the scan notices, Keton's `why`, named-word, hidden-carb source,
+  waiter and choose-options lines. Still drafts: the legend, the scan "Read
+  from your pages" copy and pages note. Consent and privacy text in two
   variants, with a backend (`settingsConsentBody`, `consentDisclosureBody`:
   KetoClub's server analyses dish text itself, no outside AI service) and
   without (`settingsConsentBodyOnDevice`, `consentDisclosureBodyOnDevice`:
@@ -288,9 +291,9 @@ is the operator's view and `docs/KETON_EVAL.md` the numbers. In short:
   Keton has never run on a phone, in a real browser, or anywhere but one
   desktop, where its budget was measured.
 - **Owner decisions still open:** whether pasted menus are logged and
-  whether the log's timestamp is rounded; the draft wording (consent copy,
-  Keton legend lines, the `why` and named-word sentences, "Choose:
-  {options}"); hosting. (Which sources join `KETON_SOURCES` by default was
+  whether the log's timestamp is rounded; the draft wording that is left (Keton
+  legend lines, the scan "Read from your pages" copy and pages note; the
+  rest was approved 2026-12-08); hosting. (Which sources join `KETON_SOURCES` by default was
   decided on #504, 2026-12-03: every source with a converter. Where the
   bundle is published was decided on 2026-12-02.)
 
@@ -1112,7 +1115,7 @@ this is the short list.
   prompt/parser code kept for parity, deleted by D34).
 - D31 (`architecture.md` §14): Keton on the backend. Its
   "What it accepts", "What it costs" and "Not built, and not decided" lists
-  are the honest summary (draft wording, no carb estimate, a 563 MB bundle,
+  are the honest summary (wording partly approved 2026-12-08, no carb estimate, a 563 MB bundle,
   a second store, nothing hosted). §17 items 8 to 14 are its open questions.
 - D25 (`architecture.md` §14): its "What it accepts" and
   "What it costs" lists are the honest summary of the risk (Wolt and a server's

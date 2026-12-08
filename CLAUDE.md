@@ -223,8 +223,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 > analysis. A website PDF is one request, with no phone-key fallback. The
 > backend ignores unknown settings with a warning, so an old `.env` with
 > `GEMINI_*` still starts. AI wording in the copy now names KetoClub's
-> server, Keton or the reader (drafts for #558; the "Allow AI analysis"
-> consent label is kept pending #558).
+> server, Keton or the reader (drafts for #558, except the nine consent
+> strings the owner approved on 2026-12-08, where "AI analysis" became
+> "analysis": the consent label is now "Allow analysis").
 >
 > **D35 (#506; `claude/keton-scan-size`) shrinks a PDF menu over the upload
 > limit on the device and sends it.** A pure-Dart reader and rewriter
@@ -741,7 +742,8 @@ The long form is in `HANDOFF.md`; these are the ones that bite while writing cod
   `vocabulary.json`'s `keton` section, so a wording change is a Dart change
   plus the golden steps above (regenerate, copy `vocabulary.json` to
   `backend/app/keto/`, run `backend/check.sh`). Nothing on the device renders
-  them. The `why`, named-word and choose-options lines are drafts.
+  them. The `why`, named-word, hidden-carb source and choose-options lines were
+  approved by the owner on 2026-12-08 (their names still say draft).
 - **The word bank must hold every word of the rule vocabulary (#548).** Every
   key of `carbModifiers*`, `nonKetoBases*` and `doughBases*` must be in
   `backend/app/model/word_bank.json` with the facts it explains, written by
@@ -983,8 +985,10 @@ up next.
   scored 54% on it), delivery mode (#542) and learning from use (#543). Keton
   on the device (#508) is research; Keton for scans shipped with D33 (#507).
   Owner decisions still open: whether pasted menus are logged and whether the
-  log's timestamp is rounded; the draft wording (the consent copy, the Keton
-  legend lines, the `why` and named-word sentences, "Choose: {options}");
+  log's timestamp is rounded; the draft wording that is left (the Keton
+  legend lines, the scan "Read from your pages" copy and pages note; the
+  consent copy, `why`, named-word and "Choose: {options}" lines were approved
+  on 2026-12-08);
   hosting.
 - **The better photo reader (D36, epic #561) is built and joined but off by
   default.** Turning it on waits on #562 (where it can run for free; no free

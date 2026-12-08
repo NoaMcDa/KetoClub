@@ -323,7 +323,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsAiPrivacy.
   ///
   /// In en, this message translates to:
-  /// **'AI & privacy'**
+  /// **'Analysis & privacy'**
   String get settingsAiPrivacy;
 
   /// No description provided for @settingsConsentTitle.
@@ -335,31 +335,31 @@ abstract class AppLocalizations {
   /// No description provided for @settingsConsentBody.
   ///
   /// In en, this message translates to:
-  /// **'AI analysis is on by default: when you open or paste a menu, dish names, descriptions and option labels are sent to KetoClub\'s server, which analyses them itself. Pages you scan are sent there too. Nothing about you or your history is sent otherwise. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. The menu, its analysis, the venue name and city are also stored on KetoClub\'s server, with nothing that identifies you, so others can find them. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier. Untick this to keep every menu on this device.'**
+  /// **'Analysis by KetoClub\'s server is on by default: when you open or paste a menu, dish names, descriptions and option labels are sent to KetoClub\'s server, which analyses them itself. Pages you scan are sent there too. Nothing about you or your history is sent otherwise. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. The menu, its analysis, the venue name and city are also stored on KetoClub\'s server, with nothing that identifies you, so others can find them. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier. Untick this to keep every menu on this device.'**
   String get settingsConsentBody;
 
   /// No description provided for @settingsConsentBodyOnDevice.
   ///
   /// In en, this message translates to:
-  /// **'This build is not connected to KetoClub\'s server, so every menu is analysed on this device by KetoClub\'s own rules and no dish text leaves it. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. Untick this to turn AI analysis off.'**
+  /// **'This build is not connected to KetoClub\'s server, so every menu is analysed on this device by KetoClub\'s own rules and no dish text leaves it. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. Untick this to turn analysis off.'**
   String get settingsConsentBodyOnDevice;
 
   /// No description provided for @consentDisclosureBody.
   ///
   /// In en, this message translates to:
-  /// **'AI analysis is on by default: when you open or paste a menu, dish names, descriptions and option labels are sent to KetoClub\'s server, which analyses them itself. Pages you scan are sent there too. Nothing about you or your history is sent otherwise. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. The menu, its analysis, the venue name and city are also stored on KetoClub\'s server, with nothing that identifies you, so others can find them. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier. Tap Turn off to keep every menu on this device.'**
+  /// **'Analysis by KetoClub\'s server is on by default: when you open or paste a menu, dish names, descriptions and option labels are sent to KetoClub\'s server, which analyses them itself. Pages you scan are sent there too. Nothing about you or your history is sent otherwise. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. The menu, its analysis, the venue name and city are also stored on KetoClub\'s server, with nothing that identifies you, so others can find them. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier. Tap Turn off to keep every menu on this device.'**
   String get consentDisclosureBody;
 
   /// No description provided for @consentDisclosureBodyOnDevice.
   ///
   /// In en, this message translates to:
-  /// **'This build is not connected to KetoClub\'s server, so every menu is analysed on this device by KetoClub\'s own rules and no dish text leaves it. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. Tap Turn off to turn AI analysis off.'**
+  /// **'This build is not connected to KetoClub\'s server, so every menu is analysed on this device by KetoClub\'s own rules and no dish text leaves it. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. Tap Turn off to turn analysis off.'**
   String get consentDisclosureBodyOnDevice;
 
   /// No description provided for @settingsConsentAccept.
   ///
   /// In en, this message translates to:
-  /// **'Allow AI analysis'**
+  /// **'Allow analysis'**
   String get settingsConsentAccept;
 
   /// No description provided for @consentDisclosureOk.
@@ -653,7 +653,7 @@ abstract class AppLocalizations {
   /// No description provided for @analysisConsentWithheld.
   ///
   /// In en, this message translates to:
-  /// **'Allow AI analysis in Settings to analyse this menu. Showing rule-based results.'**
+  /// **'Allow analysis in Settings to analyse this menu. Showing rule-based results.'**
   String get analysisConsentWithheld;
 
   /// No description provided for @analysisTooLarge.
@@ -1925,7 +1925,7 @@ abstract class AppLocalizations {
   /// No description provided for @scanScreenFailureConsentWithheld.
   ///
   /// In en, this message translates to:
-  /// **'Scanning sends the pages to KetoClub\'s server to be read. Allow AI analysis in Settings to scan a menu.'**
+  /// **'Scanning sends the pages to KetoClub\'s server to be read. Allow analysis in Settings to scan a menu.'**
   String get scanScreenFailureConsentWithheld;
 
   /// No description provided for @scanScreenDisclosure.
@@ -2075,7 +2075,7 @@ abstract class AppLocalizations {
   /// No description provided for @websitePdfWhyConsentWithheld.
   ///
   /// In en, this message translates to:
-  /// **'Allow AI analysis in Settings to read it.'**
+  /// **'Allow analysis in Settings to read it.'**
   String get websitePdfWhyConsentWithheld;
 
   /// No description provided for @websitePdfWhyTooLarge.

@@ -189,7 +189,7 @@ class Templates:
 
 @dataclass(frozen=True, slots=True)
 class KetonDraft:
-    """Keton's copy the owner has **not approved** yet (#523): the ``why``
+    """Keton's copy the owner approved on 2026-12-08 (was a draft, #523): the ``why``
     sentences, the hidden-carb ``source`` names and the choose-options line
     (#525)."""
 
@@ -234,7 +234,7 @@ class KetonTemplates:
     fallback_question_he: str
     """The fallback question, Hebrew. Approved."""
     draft: KetonDraft
-    """The copy not approved yet."""
+    """The copy approved on 2026-12-08 (the section keeps its name)."""
 
 
 @dataclass(frozen=True, slots=True)
