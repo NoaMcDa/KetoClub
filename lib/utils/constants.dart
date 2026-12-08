@@ -1995,6 +1995,41 @@ const List<String> noticeCategoryWordsHe = <String>[
   'אלרגנים',
 ];
 
+/// Words of a line that speaks about the whole menu rather than naming
+/// something to order, English (#613): `Prices include VAT`, `All dishes
+/// are served with bread`. Read from a dish *name* only, never a heading
+/// (a section called `All dishes` lists dishes), and only at a price of
+/// zero, as a pasted or scanned line always is. Unlike
+/// [noticeCategoryWordsEn], they decide before the heading does, so such a
+/// line closing a drinks section is still a notice. None was seen in a
+/// dish's name or a heading in the #602 pastes (269 menus).
+const List<String> noticeLineWordsEn = <String>[
+  'all dishes',
+  'all prices',
+  'prices include',
+  'prices are',
+  'vat',
+  'service charge',
+  'service not included',
+  'service is not included',
+  'gratuity',
+];
+
+/// [noticeLineWordsEn] in Hebrew: `המחירים כוללים מע"מ`, `כל המנות מוגשות
+/// עם סלט` (#613).
+const List<String> noticeLineWordsHe = <String>[
+  'כל המנות',
+  'כל המחירים',
+  'המחירים',
+  'מחירים',
+  'מע"מ',
+  'דמי שירות',
+  'שירות אינו כלול',
+  'השירות אינו כלול',
+  'שירות לא כלול',
+  'השירות לא כלול',
+];
+
 /// The drink keys of [carbModifiersEn] — yellow drinks with a swap script
 /// (#216) — as a list `utils/dish_kind.dart` can read. Every entry must
 /// be a key of [carbModifiersEn]; a test pins it. `syrup` is left out:

@@ -3298,7 +3298,9 @@ quick score has only ever run `HeuristicMenuClassifier`). Two decisions:
 2. **Scores and counts cover food only.** `utils/dish_kind.dart` reads
    each dish's kind — food, drink, extra (sauces, add-ons, cutlery,
    deposits, delivery, gift cards) or notice ("לקוחות יקרים", "coming
-   soon", a zero-priced allergen-information line) — from the category heading first and the dish name second, never
+   soon", a zero-priced allergen-information line) — from the category heading first and the dish name second
+   (except a zero-priced line about the whole menu, "מחירים כוללים מע"מ",
+   which is a notice under any heading, #613), never
    the description, and `utils/verdict_counts.dart` is the one place an
    analysis is reduced to counts: the menu header and tiles, the Discovery
    card and the Recent tab all read it. A drink or an extra is still classified

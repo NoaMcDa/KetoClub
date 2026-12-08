@@ -1502,6 +1502,14 @@ const List<String> dishKindNoticeNames = <String>[
   'הערה חשובה! נשים בהיריון',
   'Notices',
   'אלרגנים',
+  // Issue #613: lines about the whole menu, and a guard the strict
+  // prefix keeps a dish.
+  'המחירים כוללים מע"מ',
+  'כל המנות מוגשות עם סלט טרי ופיתה',
+  'Prices include VAT',
+  'All dishes are served with bread',
+  'Service charge 10%',
+  'ארוחה במחירים מיוחדים',
 ];
 
 // ---------------------------------------------------------------------------

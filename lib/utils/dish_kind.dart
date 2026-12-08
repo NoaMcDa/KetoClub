@@ -89,6 +89,13 @@ final _Vocabulary _noticeWords = _Vocabulary(
   he: noticeCategoryWordsHe,
   allowHebrewPrefix: false,
 );
+// A line about the whole menu (issue #613): no permissive prefix, so
+// `מחירים` never fires inside `במחירים`.
+final _Vocabulary _noticeLines = _Vocabulary(
+  en: noticeLineWordsEn,
+  he: noticeLineWordsHe,
+  allowHebrewPrefix: false,
+);
 final _Vocabulary _drinkNames = _Vocabulary(
   en: drinkNameTriggersEn,
   he: drinkNameTriggersHe,
@@ -164,10 +171,17 @@ DishKind categoryKindOf(String categoryName) {
 /// heading; a name holding a drink word with none of the ingredient
 /// guards ("beer-battered", "wine-braised", "ברוטב יין") is a drink;
 /// anything else is food.
+///
+/// One name outranks the heading (issue #613): a line about the whole
+/// menu ([noticeLineWordsEn]: "Prices include VAT", "כל המנות מוגשות עם
+/// פיתה") at a price of zero is a notice under any heading, as a pasted
+/// line closing a drinks section often is.
 DishKind dishKindOf({required String category, required Dish dish}) {
   final fromHeading = categoryKindOf(category);
-  if (fromHeading != DishKind.food) return fromHeading;
+  if (fromHeading == DishKind.notice) return fromHeading;
   final name = TextNormaliser.normalise(dish.name);
+  if (dish.price == 0 && _noticeLines.matches(name)) return DishKind.notice;
+  if (fromHeading != DishKind.food) return fromHeading;
   if (name.isEmpty) return DishKind.food;
   if (dish.price == 0 && _noticeWords.matches(name)) return DishKind.notice;
   if (_extraNames.matches(name)) return DishKind.extra;

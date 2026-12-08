@@ -326,6 +326,8 @@ Map<String, Object?> _vocabulary() {
       'foodCategoryWordsHe': foodCategoryWordsHe,
       'noticeCategoryWordsEn': noticeCategoryWordsEn,
       'noticeCategoryWordsHe': noticeCategoryWordsHe,
+      'noticeLineWordsEn': noticeLineWordsEn,
+      'noticeLineWordsHe': noticeLineWordsHe,
       'yellowDrinkTriggersEn': yellowDrinkTriggersEn,
       'yellowDrinkTriggersHe': yellowDrinkTriggersHe,
       'plainDrinkWordsEn': plainDrinkWordsEn,
@@ -347,6 +349,7 @@ Map<String, Object?> _vocabulary() {
         'extraCategories': false,
         'foodCategories': true,
         'notice': false,
+        'noticeLines': false,
         'drinkNames': true,
         'drinkNameGuards': true,
         'extraNames': false,
@@ -527,6 +530,8 @@ List<String> _allVocabularyWords() => <String>[
   ...foodCategoryWordsHe,
   ...noticeCategoryWordsEn,
   ...noticeCategoryWordsHe,
+  ...noticeLineWordsEn,
+  ...noticeLineWordsHe,
   ...plainDrinkWordsEn,
   ...plainDrinkWordsHe,
   ...drinkNameGuardWordsEn,
@@ -934,6 +939,13 @@ Map<String, Object?> _dishKinds(_Inputs inputs) {
     'names_under_mixed': _kindMenu('mixed', 'קפה ומאפה', dishKindNames, 40),
     'notices_free': _kindMenu('free', 'Mains', dishKindNoticeNames, 0),
     'notices_priced': _kindMenu('priced', 'Mains', dishKindNoticeNames, 40),
+    // Issue #613: a line about the whole menu outranks a drinks heading.
+    'notices_under_drinks': _kindMenu(
+      'drinks0',
+      'שתייה',
+      dishKindNoticeNames,
+      0,
+    ),
     'empty_name': _kindMenu('empty', 'Mains', const <String>[''], 0),
   };
   return <String, Object?>{

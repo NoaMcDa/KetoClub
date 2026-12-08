@@ -9979,6 +9979,120 @@
   },
   {
     "containsHebrew": false,
+    "in": "all dishes",
+    "isRemovalOptionValue": false,
+    "normalised": "all dishes"
+  },
+  {
+    "containsHebrew": false,
+    "in": "all prices",
+    "isRemovalOptionValue": false,
+    "normalised": "all prices"
+  },
+  {
+    "containsHebrew": false,
+    "in": "prices include",
+    "isRemovalOptionValue": false,
+    "normalised": "prices include"
+  },
+  {
+    "containsHebrew": false,
+    "in": "prices are",
+    "isRemovalOptionValue": false,
+    "normalised": "prices are"
+  },
+  {
+    "containsHebrew": false,
+    "in": "vat",
+    "isRemovalOptionValue": false,
+    "normalised": "vat"
+  },
+  {
+    "containsHebrew": false,
+    "in": "service charge",
+    "isRemovalOptionValue": false,
+    "normalised": "service charge"
+  },
+  {
+    "containsHebrew": false,
+    "in": "service not included",
+    "isRemovalOptionValue": false,
+    "normalised": "service not included"
+  },
+  {
+    "containsHebrew": false,
+    "in": "service is not included",
+    "isRemovalOptionValue": false,
+    "normalised": "service is not included"
+  },
+  {
+    "containsHebrew": false,
+    "in": "gratuity",
+    "isRemovalOptionValue": false,
+    "normalised": "gratuity"
+  },
+  {
+    "containsHebrew": true,
+    "in": "כל המנות",
+    "isRemovalOptionValue": false,
+    "normalised": "כל המנות"
+  },
+  {
+    "containsHebrew": true,
+    "in": "כל המחירים",
+    "isRemovalOptionValue": false,
+    "normalised": "כל המחירימ"
+  },
+  {
+    "containsHebrew": true,
+    "in": "המחירים",
+    "isRemovalOptionValue": false,
+    "normalised": "המחירימ"
+  },
+  {
+    "containsHebrew": true,
+    "in": "מחירים",
+    "isRemovalOptionValue": false,
+    "normalised": "מחירימ"
+  },
+  {
+    "containsHebrew": true,
+    "in": "מע\"מ",
+    "isRemovalOptionValue": false,
+    "normalised": "מעמ"
+  },
+  {
+    "containsHebrew": true,
+    "in": "דמי שירות",
+    "isRemovalOptionValue": false,
+    "normalised": "דמי שירות"
+  },
+  {
+    "containsHebrew": true,
+    "in": "שירות אינו כלול",
+    "isRemovalOptionValue": false,
+    "normalised": "שירות אינו כלול"
+  },
+  {
+    "containsHebrew": true,
+    "in": "השירות אינו כלול",
+    "isRemovalOptionValue": false,
+    "normalised": "השירות אינו כלול"
+  },
+  {
+    "containsHebrew": true,
+    "in": "שירות לא כלול",
+    "isRemovalOptionValue": false,
+    "normalised": "שירות לא כלול"
+  },
+  {
+    "containsHebrew": true,
+    "in": "השירות לא כלול",
+    "isRemovalOptionValue": false,
+    "normalised": "השירות לא כלול"
+  },
+  {
+    "containsHebrew": false,
     "in": "water",
     "isRemovalOptionValue": false,
     "normalised": "water"

@@ -64,6 +64,7 @@ class _Lists:
     extra_categories: _WordList
     food_categories: _WordList
     notices: _WordList
+    notice_lines: _WordList
     drink_names: _WordList
     drink_name_guards: _WordList
     extra_names: _WordList
@@ -96,6 +97,11 @@ def _lists() -> _Lists:
             words.notice_category_words_en,
             words.notice_category_words_he,
             allow_hebrew_prefix=prefix.notice,
+        ),
+        notice_lines=_WordList.of(
+            words.notice_line_words_en,
+            words.notice_line_words_he,
+            allow_hebrew_prefix=prefix.notice_lines,
         ),
         drink_names=_WordList.of(
             words.drink_name_triggers_en,
@@ -165,14 +171,20 @@ def dish_kind_of(*, category: str, dish: Dish) -> DishKind:
     """Dart ``dishKindOf``: the heading decides when it can; otherwise the
     dish *name* (never the description): a notice word at a price of zero is
     a notice, a drink word with no ingredient guard is a drink, anything
-    else is food."""
+    else is food. A line about the whole menu (``noticeLineWords``,
+    #613) at a price of zero is a notice under any heading but a notice
+    one, which already makes it one."""
     from_heading = category_kind_of(category)
-    if from_heading is not DishKind.FOOD:
+    if from_heading is DishKind.NOTICE:
         return from_heading
     name = normalise(dish.name)
+    lists = _lists()
+    if dish.price == 0 and lists.notice_lines.matches(name):
+        return DishKind.NOTICE
+    if from_heading is not DishKind.FOOD:
+        return from_heading
     if not name:
         return DishKind.FOOD
-    lists = _lists()
     if dish.price == 0 and lists.notices.matches(name):
         return DishKind.NOTICE
     if lists.extra_names.matches(name):

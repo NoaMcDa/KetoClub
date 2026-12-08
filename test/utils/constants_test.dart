@@ -635,6 +635,8 @@ void main() {
         'foodCategoryWordsHe': foodCategoryWordsHe,
         'noticeCategoryWordsEn': noticeCategoryWordsEn,
         'noticeCategoryWordsHe': noticeCategoryWordsHe,
+        'noticeLineWordsEn': noticeLineWordsEn,
+        'noticeLineWordsHe': noticeLineWordsHe,
         'plainDrinkWordsEn': plainDrinkWordsEn,
         'plainDrinkWordsHe': plainDrinkWordsHe,
         'drinkNameGuardWordsEn': drinkNameGuardWordsEn,

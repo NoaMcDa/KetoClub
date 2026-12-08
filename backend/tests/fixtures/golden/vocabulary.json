@@ -2331,6 +2331,7 @@
       "extraNames": false,
       "foodCategories": true,
       "notice": false,
+      "noticeLines": false,
       "plainDrinkNames": true
     },
     "noticeCategoryWordsEn": [
@@ -2363,6 +2364,29 @@
       "לתשומת לבכם",
       "לתשומת ליבכם",
       "אלרגנים"
+    ],
+    "noticeLineWordsEn": [
+      "all dishes",
+      "all prices",
+      "prices include",
+      "prices are",
+      "vat",
+      "service charge",
+      "service not included",
+      "service is not included",
+      "gratuity"
+    ],
+    "noticeLineWordsHe": [
+      "כל המנות",
+      "כל המחירים",
+      "המחירים",
+      "מחירים",
+      "מע\"מ",
+      "דמי שירות",
+      "שירות אינו כלול",
+      "השירות אינו כלול",
+      "שירות לא כלול",
+      "השירות לא כלול"
     ],
     "plainDrinkWordsEn": [
       "water",
