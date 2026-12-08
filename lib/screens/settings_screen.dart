@@ -717,7 +717,8 @@ Widget _segmentLabel(String text) => Text(text, textAlign: TextAlign.center);
 /// small, extra-bold, letter-spaced and muted, sitting just above its
 /// group rather than a full-size title. The artboard also upper-cases it;
 /// Flutter has no text-transform, and the string must stay findable
-/// verbatim, so it keeps its own case.
+/// verbatim, so it keeps its own case. A heading one level under the
+/// screen's title (issue #619), so a screen reader can jump by section.
 class _SectionLabel extends StatelessWidget {
   const new(this.text);
 
@@ -728,10 +729,15 @@ class _SectionLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsetsDirectional.only(start: 2, bottom: 8),
-      child: Text(
-        text,
-        style: Theme.of(context).textTheme.labelSmall
-            ?.copyWith(fontSize: 12, letterSpacing: 0.6),
+      child: Semantics(
+        header: true,
+        headingLevel: 3,
+        container: true,
+        child: Text(
+          text,
+          style: Theme.of(context).textTheme.labelSmall
+              ?.copyWith(fontSize: 12, letterSpacing: 0.6),
+        ),
       ),
     );
   }

@@ -1060,8 +1060,11 @@ class _MenuScreenState extends State<MenuScreen> {
         Expanded(
           // The screen's title: the app bar carries none until it scrolls
           // under, so this is the heading a screen reader jumps to (#594).
+          // A node of its own, so it reads the name alone, not the score
+          // beside it (#619).
           child: Semantics(
             header: true,
+            container: true,
             child: Text(
               name,
               style: AppTypography.displayStyle(
@@ -1071,7 +1074,10 @@ class _MenuScreenState extends State<MenuScreen> {
             ),
           ),
         ),
-        KetoScoreBadge(score: controller.ketoScoreOutOfTen),
+        Semantics(
+          container: true,
+          child: KetoScoreBadge(score: controller.ketoScoreOutOfTen),
+        ),
       ],
     );
     final pages = _scannedPages;
@@ -1721,8 +1727,6 @@ class _MenuScreenState extends State<MenuScreen> {
         onShowScript: (shown) => unawaited(_openWaiterCard(shown)),
         note: controller.noteFor(row.dish.id),
         onEditNote: (edited) => unawaited(_openNoteEditor(edited)),
-        // Only a Keton result's reason names the dish's word (#548).
-        showReason: controller.engine is ModelEngine,
         // A pasted menu has no prices, and a website's are unverified
         // (D18, D19): neither shows one.
         showPrice:
@@ -1799,6 +1803,8 @@ class _MenuScreenState extends State<MenuScreen> {
   /// the same key to keep pointing at the same element.
   ///
   /// [occurrence] counts earlier headers of the same name (issue #286).
+  /// A heading one level under the venue's name (issue #619), so a screen
+  /// reader can jump from section to section.
   Widget _categoryHeader(
     BuildContext context,
     String category,
@@ -1808,15 +1814,20 @@ class _MenuScreenState extends State<MenuScreen> {
       padding: const EdgeInsets.only(top: 4, bottom: 8),
       child: KeyedSubtree(
         key: _categoryKeyFor(category, occurrence),
-        child: SizedBox(
-          width: double.infinity,
-          child: Text(
-            TextNormaliser.stripBidiControls(category),
-            textDirection: contentDirection(
-              category,
-              Directionality.of(context),
+        child: Semantics(
+          header: true,
+          headingLevel: 3,
+          container: true,
+          child: SizedBox(
+            width: double.infinity,
+            child: Text(
+              TextNormaliser.stripBidiControls(category),
+              textDirection: contentDirection(
+                category,
+                Directionality.of(context),
+              ),
+              style: Theme.of(context).textTheme.titleSmall,
             ),
-            style: Theme.of(context).textTheme.titleSmall,
           ),
         ),
       ),

@@ -22,6 +22,7 @@ import 'package:ketoclub/models/scanned_menu.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/screens/menu_screen.dart';
 import 'package:ketoclub/screens/waiter_card_sheet.dart';
+import 'package:ketoclub/services/classifier/heuristic_menu_classifier.dart';
 import 'package:ketoclub/services/classifier/menu_classifier.dart';
 import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
 import 'package:ketoclub/services/platform/connectivity.dart';
@@ -653,6 +654,78 @@ void main() {
         tester.getSemantics(find.text('Sunny Diner')),
         isSemantics(isHeader: true),
       );
+      handle.dispose();
+    });
+
+    testWidgets("the venue's heading reads its name alone, the score is a "
+        'node of its own, and each category is a heading under it '
+        '(issue #619)', (tester) async {
+      // Arrange: two categories and a score.
+      final handle = tester.ensureSemantics();
+      final steak = _dish('Steak', id: 'steak');
+      final salad = _dish('Greek salad', id: 'salad');
+      final menu = Menu(
+        venueRef: _ref,
+        currency: 'ILS',
+        fetchedAt: DateTime.utc(2026),
+        categories: [
+          MenuCategory(id: 'c1', name: 'Starters', dishes: [salad]),
+          MenuCategory(id: 'c2', name: 'Mains', dishes: [steak]),
+        ],
+        venueName: 'Sunny Diner',
+      );
+      final controller = _controllerFor(
+        repository: FakeMenuRepository()..stub(_ref, MenuFetched(menu: menu)),
+        classifier: FakeMenuClassifier()
+          ..respondWith(
+            MenuAnalysed(
+              dishes: [
+                _verdictFor(salad, DishVerdict.orderAsIs),
+                _verdictFor(steak, DishVerdict.orderAsIs),
+              ],
+              unclassified: const <String>[],
+              engine: const ModelEngine(model: 'keton', version: '0.4'),
+              analysedAt: DateTime.utc(2026),
+            ),
+          ),
+      );
+
+      // Act
+      await _pump(tester, controller);
+      await tester.pumpAndSettle();
+
+      // Assert: the title, with no score in it.
+      final title = tester.getSemantics(find.text('Sunny Diner'));
+      expect(title, isSemantics(label: 'Sunny Diner', isHeader: true));
+      expect(title.childrenCount, 0);
+      final score = controller.ketoScoreOutOfTen!.toStringAsFixed(1);
+      expect(
+        tester.getSemantics(find.byType(KetoScoreBadge)),
+        isSemantics(
+          label: _en.menuKetoScoreSemanticLabel(score),
+          isHeader: false,
+        ),
+      );
+
+      // Assert: a category's name is drawn twice, as a jump chip and as
+      // the list's header; the header is an h3 of its own, the chip not.
+      for (final category in ['Starters', 'Mains']) {
+        final headings = [
+          for (var i = 0; i < find.text(category).evaluate().length; i++)
+            tester.getSemantics(find.text(category).at(i)),
+        ].where((node) => node.getSemanticsData().flagsCollection.isHeader);
+        expect(headings, hasLength(1), reason: category);
+        expect(
+          headings.single,
+          isSemantics(label: category, isHeader: true),
+          reason: category,
+        );
+        expect(
+          headings.single.getSemanticsData().headingLevel,
+          3,
+          reason: category,
+        );
+      }
       handle.dispose();
     });
 
@@ -1613,6 +1686,60 @@ void main() {
       expect(find.text(' 0.4'), findsOneWidget);
       for (final reason in MenuAnalysisFailureReason.values) {
         expect(find.text(analysisFailureMessage(reason, _en)), findsNothing);
+      }
+    });
+
+    testWidgets("a rules result's yellow and red dishes show their reason "
+        "in the app's language, as a Keton result's do (issue #618)", (
+      tester,
+    ) async {
+      // Arrange: the rule engine's own verdicts on QA's dish and a red
+      // one, stamped as the router stamps them when the server is down.
+      final yellow = _dish(
+        'סלט קיסר עם חזה עוף בגריל בלי קרוטונים',
+        id: 'yellow',
+      );
+      final red = _dish('ספגטי בולונז', id: 'red');
+      final menu = _menuOf([yellow, red]);
+      final analysed =
+          (await HeuristicMenuClassifier(
+            clock: FakeClock(DateTime.utc(2026)),
+          ).classify(menu) as MenuAnalysed).copyWithEngine(
+            const RulesEngine(
+              reason: MenuAnalysisFailureReason.backendUnreachable,
+            ),
+          );
+      expect(analysed.dishes.map((dish) => dish.verdict), [
+        DishVerdict.modifiable,
+        DishVerdict.nonKeto,
+      ]);
+      final redDish = analysed.dishes.last;
+      expect(redDish.whyIn('en'), startsWith('Built on'));
+      expect(redDish.whyIn('he'), startsWith('המנה מבוססת על'));
+
+      for (final (locale, yellowWhy, redWhy) in [
+        (const Locale('en'), yellowWhyEn, redDish.whyIn('en')),
+        (const Locale('he'), yellowWhyHe, redDish.whyIn('he')),
+      ]) {
+        final controller = _controllerFor(
+          repository: FakeMenuRepository()..stub(_ref, MenuFetched(menu: menu)),
+          classifier: FakeMenuClassifier()..respondWith(analysed),
+        );
+
+        // Act
+        await _pump(tester, controller, locale: locale);
+        await tester.pumpAndSettle();
+
+        // Assert: one reason line per dish, in the app's language.
+        expect(controller.engine, isA<RulesEngine>());
+        final reasons = tester.widgetList<Text>(
+          find.byKey(const ValueKey('dishCardReason')),
+        );
+        expect(reasons.map((reason) => reason.data), [
+          yellowWhy,
+          redWhy,
+        ], reason: '$locale');
+        await tester.pumpWidget(const SizedBox.shrink());
       }
     });
 
