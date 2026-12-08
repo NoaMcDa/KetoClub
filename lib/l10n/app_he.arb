@@ -189,6 +189,7 @@
   "@savedEntryDishCount": {
     "placeholders": { "count": { "type": "num" } }
   },
+  "savedEntryNoVerdictsEnglish": "אין פסיקות: תפריט באנגלית",
   "savedRemove": "הסר",
   "savedRemoveSemanticLabel": "הסר את {venue}",
   "@savedRemoveSemanticLabel": {

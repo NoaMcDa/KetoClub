@@ -403,6 +403,69 @@ void main() {
       );
     });
 
+    group('an English menu (issue #610)', () {
+      /// An English menu cached with no analysis (D40), its visit recorded
+      /// with a score an older build gave it.
+      _Harness englishHarness() {
+        const ref = VenueRef(source: MenuSource.scan, platformId: 'eng');
+        return _Harness()
+          ..open(
+            CachedMenu(
+              menu: _menuWith(
+                ref,
+                DateTime.now().toUtc(),
+                names: const ['Caesar salad', 'Ribeye steak', 'Fries'],
+              ),
+            ),
+          )
+          ..visit(ref, dishCount: 3, score: 5, greenCount: 1, yellowCount: 1);
+      }
+
+      for (final (locale, l10n) in [
+        (const Locale('en'), _en),
+        (const Locale('he'), AppLocalizationsHe() as AppLocalizations),
+      ]) {
+        testWidgets('says why it shows no verdicts, with no score or '
+            'counts, in ${locale.languageCode}', (tester) async {
+          // Arrange
+          final h = englishHarness();
+
+          // Act
+          await _pump(tester, h.controller, locale: locale);
+          await tester.pumpAndSettle();
+
+          // Assert
+          expect(find.text(l10n.savedEntryDishCount(3)), findsOneWidget);
+          expect(find.text(l10n.savedEntryNoVerdictsEnglish), findsOneWidget);
+          expect(find.byType(KetoScoreBadge), findsNothing);
+          expect(
+            find.textContaining(l10n.tileSemanticLabel(l10n.tileGreenLabel, 1)),
+            findsNothing,
+          );
+          expect(find.byType(EngineChip), findsNothing);
+        });
+      }
+
+      testWidgets('a Hebrew menu has no such note', (tester) async {
+        // Arrange
+        final h = _Harness()
+          ..open(
+            CachedMenu(
+              menu: _menuWith(_woltRef, DateTime.now().toUtc(), dishes: 3),
+              analysis: _mixedAnalysis(),
+            ),
+          );
+
+        // Act
+        await _pump(tester, h.controller);
+        await tester.pumpAndSettle();
+
+        // Assert
+        expect(find.text(_en.savedEntryNoVerdictsEnglish), findsNothing);
+        expect(find.byType(KetoScoreBadge), findsOneWidget);
+      });
+    });
+
     testWidgets('a menu opened a moment ago reads "Opened just now" in '
         'lower case (issue #487)', (tester) async {
       // Arrange

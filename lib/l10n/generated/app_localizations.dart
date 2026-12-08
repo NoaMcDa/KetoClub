@@ -866,6 +866,12 @@ abstract class AppLocalizations {
   /// **'{count, plural, one{1 dish} other{{count} dishes}}'**
   String savedEntryDishCount(num count);
 
+  /// A Recent row's note for an English menu, which gets no verdicts for now (D40, #610).
+  ///
+  /// In en, this message translates to:
+  /// **'No verdicts: English menu'**
+  String get savedEntryNoVerdictsEnglish;
+
   /// No description provided for @savedRemove.
   ///
   /// In en, this message translates to:

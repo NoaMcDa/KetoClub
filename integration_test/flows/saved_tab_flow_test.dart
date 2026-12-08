@@ -39,6 +39,11 @@ final AppLocalizations _en = AppLocalizationsEn();
 /// ago the fixed flow clock was, so a test matches the prefix only.
 String get _openedPrefix => _en.savedOpenedAgo('\u0000').split('\u0000').first;
 
+/// The one dish of every menu here: Hebrew, a language the engines answer,
+/// since an English menu gets no verdicts and its Recent row no score
+/// (D40, issue #610).
+const String _steak = 'סטייק בחמאת עשבים';
+
 /// A named, single-dish menu for [_ref], fetched at [fetchedAt].
 Menu _vitrinaMenu(DateTime fetchedAt) => Menu(
   venueRef: _ref,
@@ -52,7 +57,7 @@ Menu _vitrinaMenu(DateTime fetchedAt) => Menu(
       dishes: [
         Dish(
           id: 'green',
-          name: 'Herb Butter Steak',
+          name: _steak,
           description: '',
           price: 42,
           options: <DishOption>[],
@@ -83,7 +88,7 @@ void main() {
               dishes: [
                 Dish(
                   id: 'green',
-                  name: 'Herb Butter Steak',
+                  name: _steak,
                   description: '',
                   price: 42,
                   options: <DishOption>[],
@@ -96,7 +101,7 @@ void main() {
           dishes: const [
             AnalysedDish(
               dishId: 'green',
-              name: 'Herb Butter Steak',
+              name: _steak,
               verdict: DishVerdict.orderAsIs,
               why: 'Protein and butter, no starch.',
             ),
@@ -117,7 +122,7 @@ void main() {
         await tapAndSettle(tester, find.byTooltip(_en.venueSearchOpenLink));
 
         // Assert: the menu opened.
-        expect(find.text('Herb Butter Steak'), findsOneWidget);
+        expect(find.text(_steak), findsOneWidget);
 
         // Act: back to Explore (the venue route is pushed on top of the
         // Explore tab's own route, not a tab root itself, so a plain pop
@@ -152,7 +157,7 @@ void main() {
 
         // Assert: the same dish is shown again — served from cache, the
         // way it would be offline too.
-        expect(find.text('Herb Butter Steak'), findsOneWidget);
+        expect(find.text(_steak), findsOneWidget);
       },
     );
 
@@ -172,7 +177,7 @@ void main() {
               dishes: [
                 Dish(
                   id: 'green',
-                  name: 'Herb Butter Steak',
+                  name: _steak,
                   description: '',
                   price: 42,
                   options: <DishOption>[],
@@ -281,7 +286,7 @@ void main() {
         await tapAndSettle(tester, find.text('Vitrina'));
 
         // Assert: the menu loads again from the platform.
-        expect(find.text('Herb Butter Steak'), findsOneWidget);
+        expect(find.text(_steak), findsOneWidget);
 
         // Act: back, and round to Recent again.
         await tester.pageBack();

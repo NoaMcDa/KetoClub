@@ -395,6 +395,10 @@ class _SavedEntryTile extends StatelessWidget {
     // showed only two, worded so "0 dishes as-is" read like a total.
     final counts = <Widget>[
       if (dishCount != null) Text(l10n.savedEntryDishCount(dishCount)),
+      // An English menu has no verdicts for now (D40): the row says why
+      // it shows no score or counts (issue #610).
+      if (entry.inUnservedLanguage)
+        _NoVerdictsNote(text: l10n.savedEntryNoVerdictsEnglish),
       if (score != null && green != null)
         _VerdictCount(
           label: l10n.tileGreenLabel,
@@ -561,6 +565,32 @@ class _SavedEntryTile extends StatelessWidget {
             rename,
       },
       child: GestureDetector(onLongPress: rename, child: card),
+    );
+  }
+}
+
+/// Why a Recent row shows no verdicts (issue #610): an info mark, then
+/// [text], beside the dish count.
+class _NoVerdictsNote extends StatelessWidget {
+  const new({required this.text});
+
+  /// The reason, e.g. "No verdicts: English menu".
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(
+          Icons.info_outline,
+          size: 14,
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
+        const SizedBox(width: 4),
+        Flexible(child: Text(text)),
+      ],
     );
   }
 }

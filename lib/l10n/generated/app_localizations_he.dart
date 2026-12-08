@@ -492,6 +492,9 @@ class AppLocalizationsHe extends AppLocalizations {
   }
 
   @override
+  String get savedEntryNoVerdictsEnglish => 'אין פסיקות: תפריט באנגלית';
+
+  @override
   String savedExpiresMinutes(num count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

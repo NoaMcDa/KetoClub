@@ -492,6 +492,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get savedEntryNoVerdictsEnglish => 'No verdicts: English menu';
+
+  @override
   String savedExpiresMinutes(num count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

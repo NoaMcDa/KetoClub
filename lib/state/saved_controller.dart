@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/models/venue.dart';
+import 'package:ketoclub/services/classifier/classifier_router.dart';
 import 'package:ketoclub/services/menu/menu_repository.dart';
 import 'package:ketoclub/services/storage/menu_cache.dart';
 import 'package:ketoclub/services/storage/visit_history_store.dart';
@@ -50,25 +51,47 @@ final class RecentEntry {
   /// from the device: no platform can serve it again, so it cannot open.
   bool get isGone => !isCached && ref.source == MenuSource.scan;
 
+  /// Whether the cached menu is written in a language no engine answers
+  /// yet ([unservedMenuLanguages], D40): an English menu, which gets no
+  /// verdicts, so the row says why instead of showing numbers (issue
+  /// #610). False when nothing is cached, which leaves no language to read.
+  bool get inUnservedLanguage {
+    final current = cached;
+    return current != null && unservedMenuLanguages.contains(current.language);
+  }
+
   /// The keto score out of 10: the cached analysis's when it has one,
-  /// else the visit's snapshot; null when neither has a score.
-  double? get score => cached?.score ?? visit.score;
+  /// else the visit's snapshot; null when neither has a score, and for a
+  /// menu [inUnservedLanguage], whose verdicts no screen shows (issue
+  /// #610), even one an older build recorded.
+  double? get score => inUnservedLanguage ? null : cached?.score ?? visit.score;
 
   /// How many dishes were placed green, from the same source as [score];
   /// null when that source has no count.
-  int? get greenCount =>
-      cached?.score != null ? cached?.greenCount : visit.greenCount;
+  int? get greenCount => _fromScoreSource(
+    fromCache: cached?.greenCount,
+    fromVisit: visit.greenCount,
+  );
 
   /// How many dishes were placed yellow, from the same source as [score];
   /// null when that source has no count.
-  int? get yellowCount =>
-      cached?.score != null ? cached?.yellowCount : visit.yellowCount;
+  int? get yellowCount => _fromScoreSource(
+    fromCache: cached?.yellowCount,
+    fromVisit: visit.yellowCount,
+  );
 
   /// How many dishes were placed red, from the same source as [score];
   /// null when that source has no count, as a visit recorded before issue
   /// #591 has not.
   int? get redCount =>
-      cached?.score != null ? cached?.redCount : visit.redCount;
+      _fromScoreSource(fromCache: cached?.redCount, fromVisit: visit.redCount);
+
+  /// [fromCache] when the cached analysis has a score, else [fromVisit]:
+  /// the count [score] comes with; null for a menu [inUnservedLanguage].
+  int? _fromScoreSource({required int? fromCache, required int? fromVisit}) {
+    if (inUnservedLanguage) return null;
+    return cached?.score != null ? fromCache : fromVisit;
+  }
 
   /// The cached copy's first dish names (issue #591), the title of a menu
   /// no platform names; empty when nothing is cached.
@@ -84,8 +107,9 @@ final class RecentEntry {
   int? get dishCount => cached?.dishCount ?? visit.dishCount;
 
   /// The engine behind the cached analysis, or null when nothing cached
-  /// carries a completed one. The visit snapshot records no engine.
-  AnalysisEngine? get engine => cached?.engine;
+  /// carries a completed one, and for a menu [inUnservedLanguage]. The
+  /// visit snapshot records no engine.
+  AnalysisEngine? get engine => inUnservedLanguage ? null : cached?.engine;
 
   /// This row with its cached copy's pin replaced by [pinned]; unchanged
   /// when nothing is cached.
