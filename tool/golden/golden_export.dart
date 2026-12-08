@@ -733,7 +733,7 @@ Future<List<Object?>> _heuristic(_Inputs inputs) async {
 List<Object?> _textMenu() {
   final cases = <(String, String)>[
     for (final text in pastedTexts) (text, 'Pasted menu'),
-    ('Steak', 'תפריט שהודבק'),
+    ('Steak 89', 'תפריט שהודבק'),
     ('Steak\nSalmon', websiteCategoryNameHe),
     (
       <String>[

@@ -3046,7 +3046,9 @@ fallback when a platform blocks the browser (§6, §13); this builds it.
   starts with `-`, `(` or a lowercase letter straight after a dish is that dish's
   description continued; every other line is a dish with `price: 0`, no options and
   an id `p1..pN` in line order. At most `maxAnalysedDishes` dishes are kept, and
-  the result is null when none survived. The one refinement of the issue's "a short
+  the result is null when none survived, or (#580) when the text is one unpriced
+  word and nothing else: `hello`, or a link, which the Scan tab offers to open
+  as the site's menu instead. The one refinement of the issue's "a short
   line before a blank line is a header" is that the line must also stand alone (a
   blank line, or the start of the text, above it): the last dish of every group is
   also followed by a blank line, and without this it would read as a header. A paste

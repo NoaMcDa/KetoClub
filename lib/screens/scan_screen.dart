@@ -430,9 +430,12 @@ class _ScanScreenState extends State<ScanScreen> {
     ];
   }
 
-  /// "Paste text": the field, the empty-paste message and Analyse.
+  /// "Paste text": the field, the empty-paste message and Analyse. A paste
+  /// that is one link (issue #580) says so, and its one button opens the
+  /// menu the link leads to instead of analysing the link as text.
   List<Widget> _pasteMode(AppLocalizations l10n, ScanController controller) {
     final theme = Theme.of(context);
+    final link = controller.pastedLink;
     return [
       Text(l10n.scanPasteIntro, style: theme.textTheme.bodyMedium),
       const SizedBox(height: 16),
@@ -449,7 +452,17 @@ class _ScanScreenState extends State<ScanScreen> {
           alignLabelWithHint: true,
         ),
       ),
-      if (controller.emptyPaste) ...[
+      if (link != null) ...[
+        const SizedBox(height: 12),
+        Semantics(
+          liveRegion: true,
+          child: AppNotice.info(
+            icon: Icons.link,
+            message: l10n.scanPasteLinkNotice,
+          ),
+        ),
+      ],
+      if (controller.emptyPaste && link == null) ...[
         const SizedBox(height: 12),
         Semantics(
           liveRegion: true,
@@ -464,12 +477,21 @@ class _ScanScreenState extends State<ScanScreen> {
       const SizedBox(height: 16),
       SizedBox(
         width: double.infinity,
-        child: FilledButton(
-          onPressed: controller.canAnalyse
-              ? () => unawaited(_analysePaste())
-              : null,
-          child: Text(l10n.scanAnalyse),
-        ),
+        child: link != null
+            ? FilledButton(
+                onPressed: () => _open(link),
+                child: Text(
+                  link.source == MenuSource.website
+                      ? l10n.scanPasteOpenSite
+                      : l10n.venueSearchOpenLink,
+                ),
+              )
+            : FilledButton(
+                onPressed: controller.canAnalyse
+                    ? () => unawaited(_analysePaste())
+                    : null,
+                child: Text(l10n.scanAnalyse),
+              ),
       ),
     ];
   }

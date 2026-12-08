@@ -2770,6 +2770,89 @@
     "uncategorisedName": "Pasted menu"
   },
   {
+    "menu": null,
+    "text": "hello",
+    "uncategorisedName": "Pasted menu"
+  },
+  {
+    "menu": null,
+    "text": "https://example.com",
+    "uncategorisedName": "Pasted menu"
+  },
+  {
+    "menu": null,
+    "text": "  www.cafe.co.il  \n\n",
+    "uncategorisedName": "Pasted menu"
+  },
+  {
+    "menu": null,
+    "text": "שקשוקה",
+    "uncategorisedName": "Pasted menu"
+  },
+  {
+    "menu": null,
+    "text": "- Steak",
+    "uncategorisedName": "Pasted menu"
+  },
+  {
+    "menu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p1",
+              "name": "Steak",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted",
+          "name": "Pasted menu"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "f1ca3cff",
+        "source": "scan"
+      }
+    },
+    "text": "Steak 89",
+    "uncategorisedName": "Pasted menu"
+  },
+  {
+    "menu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p1",
+              "name": "Grilled salmon",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted",
+          "name": "Pasted menu"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "98fd8f34",
+        "source": "scan"
+      }
+    },
+    "text": "Grilled salmon",
+    "uncategorisedName": "Pasted menu"
+  },
+  {
     "menu": {
       "categories": [
         {
@@ -2795,7 +2878,7 @@
         "source": "scan"
       }
     },
-    "text": "Steak",
+    "text": "Steak 89",
     "uncategorisedName": "תפריט שהודבק"
   },
   {

@@ -266,6 +266,29 @@ void main() {
       test('returns null when there are only headers', () {
         expect(TextMenuSource.parse('Starters:\nMains:', now: _now), isNull);
       });
+
+      // Issue #580: one word is not a menu, however it was pasted.
+      for (final text in <String>[
+        'hello',
+        'https://example.com',
+        '  www.cafe.co.il  \n\n',
+        'שקשוקה',
+        '- Steak',
+      ]) {
+        test('returns null for the one word "${text.trim()}" (#580)', () {
+          expect(TextMenuSource.parse(text, now: _now), isNull);
+        });
+      }
+
+      test('keeps one word with a price, or one line of two words', () {
+        // Act
+        final priced = _parse('Steak 89');
+        final twoWords = _parse('Grilled salmon');
+
+        // Assert
+        expect(_names(priced), ['Steak']);
+        expect(_names(twoWords), ['Grilled salmon']);
+      });
     });
 
     group('cap', () {

@@ -1487,6 +1487,14 @@ const List<String> pastedTexts = <String>[
   'חומוס 32\nעם פיתה\nסלט 28\nעגבניות ומלפפון\nשניצל 58\nעם צ׳יפס',
   _pastedNotHeadings,
   'Hummus 32\nSoup 28\nMains\n\nSteak 120\nmains\nFish 90\n*Salads*\nTuna 40',
+  // One word is not a menu (#580); a priced one, or two words, is.
+  'hello',
+  'https://example.com',
+  '  www.cafe.co.il  \n\n',
+  'שקשוקה',
+  '- Steak',
+  'Steak 89',
+  'Grilled salmon',
 ];
 
 /// A title-case English paste whose second heading follows a priced dish

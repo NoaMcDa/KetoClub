@@ -303,6 +303,111 @@ void main() {
       // Assert
       expect(find.text(_en.scanEmptyPaste), findsNothing);
     });
+
+    testWidgets('one word is no menu: the empty-paste copy, nothing stored '
+        '(#580)', (tester) async {
+      // Arrange
+      final pushed = <String>[];
+      await _pump(tester, controller, pushed: pushed);
+      await _selectMode(tester, _en.scanScreenModePaste);
+      await tester.enterText(find.byType(TextField), 'hello');
+      await tester.pump();
+
+      // Act
+      await tester.tap(_analyse(_en));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.text(_en.scanEmptyPaste), findsOneWidget);
+      expect(pushed, isEmpty);
+      expect(repository.storedMenus, isEmpty);
+    });
+
+    testWidgets('a pasted website address says it is a link and opens the '
+        "site's menu instead of analysing it (#580)", (tester) async {
+      // Arrange
+      final pushed = <String>[];
+      await _pump(tester, controller, pushed: pushed);
+      await _selectMode(tester, _en.scanScreenModePaste);
+
+      // Act
+      await tester.enterText(find.byType(TextField), 'https://cafe.co.il/menu');
+      await tester.pump();
+
+      // Assert: one primary button, and it opens the site.
+      expect(find.text(_en.scanPasteLinkNotice), findsOneWidget);
+      expect(_analyse(_en), findsNothing);
+      expect(_filled, findsOneWidget);
+      await tester.tap(
+        find.widgetWithText(FilledButton, _en.scanPasteOpenSite),
+      );
+      await tester.pumpAndSettle();
+      expect(pushed, [
+        '/venue/website/${Uri.encodeComponent('https://cafe.co.il/menu')}',
+      ]);
+      expect(repository.storedMenus, isEmpty);
+    });
+
+    testWidgets('a pasted Wolt link offers to open it (#580)', (tester) async {
+      // Arrange
+      final pushed = <String>[];
+      await _pump(tester, controller, pushed: pushed);
+      await _selectMode(tester, _en.scanScreenModePaste);
+      await tester.enterText(
+        find.byType(TextField),
+        'https://wolt.com/en/isr/tel-aviv/restaurant/vitrina-lilinblum',
+      );
+      await tester.pump();
+
+      // Act
+      await tester.tap(
+        find.widgetWithText(FilledButton, _en.venueSearchOpenLink),
+      );
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(pushed, ['/venue/wolt/vitrina-lilinblum']);
+    });
+
+    testWidgets('a link with a menu under it is text again, for Analyse '
+        '(#580)', (tester) async {
+      // Arrange
+      await _pump(tester, controller);
+      await _selectMode(tester, _en.scanScreenModePaste);
+      await tester.enterText(find.byType(TextField), 'https://cafe.co.il');
+      await tester.pump();
+      expect(find.text(_en.scanPasteLinkNotice), findsOneWidget);
+
+      // Act
+      await tester.enterText(
+        find.byType(TextField),
+        'https://cafe.co.il\nHummus 32\nSoup 28',
+      );
+      await tester.pump();
+
+      // Assert
+      expect(find.text(_en.scanPasteLinkNotice), findsNothing);
+      expect(tester.widget<FilledButton>(_analyse(_en)).onPressed, isNotNull);
+    });
+
+    testWidgets('Hebrew renders the link notice and the button', (
+      tester,
+    ) async {
+      // Arrange
+      await _pump(tester, controller, locale: const Locale('he'));
+      await _selectMode(tester, _he.scanScreenModePaste);
+
+      // Act
+      await tester.enterText(find.byType(TextField), 'www.cafe.co.il');
+      await tester.pump();
+
+      // Assert
+      expect(find.text(_he.scanPasteLinkNotice), findsOneWidget);
+      expect(
+        find.widgetWithText(FilledButton, _he.scanPasteOpenSite),
+        findsOneWidget,
+      );
+    });
   });
 
   group('ScanScreen pages', () {

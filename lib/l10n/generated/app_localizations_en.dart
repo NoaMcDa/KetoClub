@@ -986,6 +986,12 @@ class AppLocalizationsEn extends AppLocalizations {
       'KetoClub found no dishes in that text. Paste the menu with one dish per line.';
 
   @override
+  String get scanPasteLinkNotice => 'This is a link, not the text of a menu.';
+
+  @override
+  String get scanPasteOpenSite => 'Open this site\'s menu';
+
+  @override
   String get sourceScanned => 'Pasted menu';
 
   @override

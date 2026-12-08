@@ -13,6 +13,7 @@ import 'package:ketoclub/services/platform/qr_scanner.dart';
 import 'package:ketoclub/services/platform/scan_budget.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
 import 'package:ketoclub/services/venue/qr_payload_router.dart';
+import 'package:ketoclub/services/venue/venue_ref_resolver.dart';
 import 'package:ketoclub/state/scanned_pages_registry.dart';
 import 'package:ketoclub/utils/constants.dart';
 
@@ -112,6 +113,7 @@ final class ScanController extends ChangeNotifier {
       Map<ScannedPage, PdfShrinkReport>.identity();
 
   String _text = '';
+  VenueRef? _pastedLink;
   bool _emptyPaste = false;
   bool _isSubmitting = false;
   bool _disposed = false;
@@ -126,9 +128,29 @@ final class ScanController extends ChangeNotifier {
   set text(String value) {
     if (value == _text) return;
     _text = value;
+    _pastedLink = _linkIn(value);
     _emptyPaste = false;
     _qrNotice = null;
     notifyListeners();
+  }
+
+  /// The venue [text] links to, when the paste is one line carrying a web
+  /// address KetoClub can open (issue #580): a restaurant's own site, or a
+  /// Wolt or 10bis page, read as Explore reads a pasted link
+  /// ([VenueRefResolver.resolve]). Null for a menu's text, for more than
+  /// one line, and for a bare id or slug, which is no address. The screen
+  /// offers to open it instead of analysing it, since a link is not a
+  /// menu's text.
+  VenueRef? get pastedLink => _pastedLink;
+
+  static final RegExp _lineBreak = RegExp(r'[\r\n]');
+
+  /// The venue [text] links to, as [pastedLink] describes.
+  static VenueRef? _linkIn(String text) {
+    final trimmed = text.trim();
+    if (trimmed.isEmpty || _lineBreak.hasMatch(trimmed)) return null;
+    if (VenueRefResolver.parseUrl(trimmed) == null) return null;
+    return VenueRefResolver.resolve(trimmed);
   }
 
   /// Whether the Analyse button may be pressed: there is text other than

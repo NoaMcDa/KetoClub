@@ -56,7 +56,9 @@ import 'package:ketoclub/utils/text_normaliser.dart';
 /// - Every other line is a dish: `price: 0`, no options, id `p1..pN` in
 ///   line order. At most [maxAnalysedDishes] dishes are kept.
 ///
-/// The result is `null` when no dish survived. Its [VenueRef] is
+/// The result is `null` when no dish survived, and when the text holds
+/// one word and nothing else, with no price (`hello`, a pasted link): a
+/// single word is not a menu (#580). Its [VenueRef] is
 /// `scan/<hex of TextNormaliser.menuFingerprint>`, so pasting the same
 /// dishes again is the same cache entry and the same prompt.
 abstract final class TextMenuSource {
@@ -74,6 +76,7 @@ abstract final class TextMenuSource {
     final lines = text.split(_lineBreak).map((line) => line.trim()).toList();
     final blankRuleOn = _hasAdjacentLines(lines);
     final read = [for (final line in lines) _read(line)];
+    if (_isOneWord(read)) return null;
     var pricedCount = 0;
     var unpricedCount = 0;
     for (final line in read) {
@@ -364,6 +367,19 @@ abstract final class TextMenuSource {
       }
     }
     return bare > described;
+  }
+
+  /// Whether [read] holds one line, one word long and unpriced (#580):
+  /// `hello`, or a link pasted where a menu's text belongs. One word is
+  /// not a menu; a priced one (`Steak 89`) is a dish.
+  static bool _isOneWord(List<_Line?> read) {
+    _Line? only;
+    for (final line in read) {
+      if (line == null) continue;
+      if (only != null) return false;
+      only = line;
+    }
+    return only != null && !only.priced && !_whitespace.hasMatch(only.text);
   }
 
   /// Whether the next line after [index] that was read is priced.

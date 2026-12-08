@@ -1574,6 +1574,18 @@ abstract class AppLocalizations {
   /// **'KetoClub found no dishes in that text. Paste the menu with one dish per line.'**
   String get scanEmptyPaste;
 
+  /// Under the Scan tab's paste field when the paste is one web address (#580).
+  ///
+  /// In en, this message translates to:
+  /// **'This is a link, not the text of a menu.'**
+  String get scanPasteLinkNotice;
+
+  /// The Scan tab's paste button when the paste is a restaurant website's address (#580).
+  ///
+  /// In en, this message translates to:
+  /// **'Open this site\'s menu'**
+  String get scanPasteOpenSite;
+
   /// No description provided for @sourceScanned.
   ///
   /// In en, this message translates to:

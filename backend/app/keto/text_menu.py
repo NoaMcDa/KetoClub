@@ -27,7 +27,8 @@ dish above already has a description or the paste lists its dishes bare
 (#576); elsewhere in a priced paste an unpriced short line before a priced one
 is a header; a short line standing alone between blank lines is a header (off
 when no two non-blank lines are adjacent); and every other line is a dish:
-``price 0``, no options, id ``p1..pN``.
+``price 0``, no options, id ``p1..pN``. Text that is one unpriced word and
+nothing else (``hello``, a pasted link) is no menu (#580).
 
 The Dart regexes are **non-unicode** ones, so this module spells their
 semantics out instead of leaning on Python's defaults: ``\\d`` is ASCII only,
@@ -329,6 +330,8 @@ def parse(
     lines = [dart_trim(line) for line in _LINE_BREAK.split(scrub_lone_surrogates(text))]
     blank_rule_on = _has_adjacent_lines(lines)
     read = [_read(line) for line in lines]
+    if _is_one_word(read):
+        return None
     priced_count = sum(1 for line in read if line is not None and line.priced)
     unpriced_count = sum(
         1
@@ -573,6 +576,16 @@ def _lists_bare(read: list[_Line | None]) -> bool:
         ):
             described += 1
     return bare > described
+
+
+def _is_one_word(read: list[_Line | None]) -> bool:
+    """Whether ``read`` holds one line, one word long and unpriced (#580)."""
+    kept = [line for line in read if line is not None]
+    return (
+        len(kept) == 1
+        and not kept[0].priced
+        and _WHITESPACE.search(kept[0].text) is None
+    )
 
 
 def _next_is_priced(read: list[_Line | None], index: int) -> bool:

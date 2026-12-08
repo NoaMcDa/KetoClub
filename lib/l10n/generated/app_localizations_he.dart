@@ -992,6 +992,12 @@ class AppLocalizationsHe extends AppLocalizations {
       'קטוקלאב לא מצא מנות בטקסט הזה. הדביקו את התפריט עם מנה אחת בכל שורה.';
 
   @override
+  String get scanPasteLinkNotice => 'זה קישור, לא טקסט של תפריט.';
+
+  @override
+  String get scanPasteOpenSite => 'פתחו את התפריט מהאתר';
+
+  @override
   String get sourceScanned => 'תפריט שהודבק';
 
   @override

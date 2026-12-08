@@ -407,6 +407,8 @@
   "scanPasteHint": "סלמון על הגריל\nסלט קיסר, בלי קרוטונים\nפסטה קרבונרה",
   "scanAnalyse": "נתחו",
   "scanEmptyPaste": "קטוקלאב לא מצא מנות בטקסט הזה. הדביקו את התפריט עם מנה אחת בכל שורה.",
+  "scanPasteLinkNotice": "זה קישור, לא טקסט של תפריט.",
+  "scanPasteOpenSite": "פתחו את התפריט מהאתר",
   "sourceScanned": "תפריט שהודבק",
   "sourceWithCity": "{platform} · {city}",
   "@sourceWithCity": {

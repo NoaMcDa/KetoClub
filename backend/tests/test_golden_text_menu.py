@@ -71,6 +71,13 @@ def test_the_default_section_name_is_pasted_menu() -> None:
     assert menu.categories[0].name == "Pasted menu"
 
 
+def test_one_word_and_nothing_else_is_no_menu() -> None:
+    # #580: a lone word or a pasted link is not a menu; a priced word is.
+    assert parse("hello", now=_GOLDEN_NOW) is None
+    assert parse(" https://example.com \n", now=_GOLDEN_NOW) is None
+    assert parse("Steak 89", now=_GOLDEN_NOW) is not None
+
+
 def test_price_suffix_source_is_the_vocabulary_pattern_spelled_for_python() -> None:
     dart = vocabulary().pasted.pasted_price_suffix.pattern
     spelled = dart.replace(r"\s", WS).replace(r"\d", "[0-9]").removesuffix("$") + r"\Z"
