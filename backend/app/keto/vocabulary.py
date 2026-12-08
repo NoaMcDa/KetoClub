@@ -128,6 +128,7 @@ class HebrewPrefixAllowed:
     extra_categories: bool
     food_categories: bool
     notice: bool
+    notice_lines: bool
     drink_names: bool
     drink_name_guards: bool
     extra_names: bool
@@ -148,6 +149,8 @@ class DishKindWords:
     food_category_words_he: tuple[str, ...]
     notice_category_words_en: tuple[str, ...]
     notice_category_words_he: tuple[str, ...]
+    notice_line_words_en: tuple[str, ...]
+    notice_line_words_he: tuple[str, ...]
     yellow_drink_triggers_en: tuple[str, ...]
     yellow_drink_triggers_he: tuple[str, ...]
     plain_drink_words_en: tuple[str, ...]
@@ -290,6 +293,9 @@ class PastedConstants:
 
     pasted_header_max_words: int
     pasted_price_suffix: RegexSource
+    section_names_en: tuple[str, ...]
+    section_names_he: tuple[str, ...]
+    menu_title_words: tuple[str, ...]
 
 
 @dataclass(frozen=True, slots=True)
@@ -515,6 +521,8 @@ def parse_vocabulary(raw: Any) -> Vocabulary:
             food_category_words_he=kind_strs("foodCategoryWordsHe"),
             notice_category_words_en=kind_strs("noticeCategoryWordsEn"),
             notice_category_words_he=kind_strs("noticeCategoryWordsHe"),
+            notice_line_words_en=kind_strs("noticeLineWordsEn"),
+            notice_line_words_he=kind_strs("noticeLineWordsHe"),
             yellow_drink_triggers_en=kind_strs("yellowDrinkTriggersEn"),
             yellow_drink_triggers_he=kind_strs("yellowDrinkTriggersHe"),
             plain_drink_words_en=kind_strs("plainDrinkWordsEn"),
@@ -538,6 +546,7 @@ def parse_vocabulary(raw: Any) -> Vocabulary:
                 extra_categories=_bool(prefix["extraCategories"], "extraCategories"),
                 food_categories=_bool(prefix["foodCategories"], "foodCategories"),
                 notice=_bool(prefix["notice"], "notice"),
+                notice_lines=_bool(prefix["noticeLines"], "noticeLines"),
                 drink_names=_bool(prefix["drinkNames"], "drinkNames"),
                 drink_name_guards=_bool(prefix["drinkNameGuards"], "drinkNameGuards"),
                 extra_names=_bool(prefix["extraNames"], "extraNames"),
@@ -643,6 +652,9 @@ def parse_vocabulary(raw: Any) -> Vocabulary:
                 case_sensitive=_bool(suffix["caseSensitive"], "caseSensitive"),
                 unicode=_bool(suffix["unicode"], "unicode"),
             ),
+            section_names_en=_strs(pasted["sectionNamesEn"], "sectionNamesEn"),
+            section_names_he=_strs(pasted["sectionNamesHe"], "sectionNamesHe"),
+            menu_title_words=_strs(pasted["menuTitleWords"], "menuTitleWords"),
         ),
         website=WebsiteConstants(
             website_category_name_en=_str(website["websiteCategoryNameEn"], "en"),

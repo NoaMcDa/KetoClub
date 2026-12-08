@@ -732,6 +732,137 @@ void main() {
       });
     });
 
+    group('headings in every form (#612)', () {
+      List<String> categoryNames(Menu menu) => [
+        for (final category in menu.categories) category.name,
+      ];
+
+      test('a Markdown heading line is a heading, not a dish', () {
+        // Act: the QA paste, a heading marker before a priced dish.
+        final menu = _parse(
+          '**סלמון בגריל** 78\n<b>סלט קיסר</b> ללא קרוטונים 52\n'
+          '# ראשונות\n- פסטה קרבונרה 64\n'
+          '<p>המבורגר ללא לחמנייה</p> 70',
+        );
+
+        // Assert
+        expect(categoryNames(menu), ['Pasted menu', 'ראשונות']);
+        expect(_names(menu), isNot(contains('ראשונות')));
+        expect(_names(menu), contains('פסטה קרבונרה'));
+      });
+
+      test('every Markdown level is a heading; a priced one and a hashtag '
+          'are dishes', () {
+        // Act
+        final menu = _parse(
+          '## Mains\nSteak 98\n### Sides\n# Fries 20\n#1 Burger',
+        );
+
+        // Assert
+        expect(categoryNames(menu), ['Mains', 'Sides']);
+        expect(_names(menu), ['Steak', 'Fries', '1 Burger']);
+      });
+
+      test('Starters and Mains head a paste with no prices', () {
+        // Act: the QA paste.
+        final menu = _parse(
+          'Starters\nGrilled salmon with asparagus\n'
+          'Caesar salad, no croutons\nMains\nPasta carbonara\n'
+          'Ribeye steak with butter\nMargherita pizza\nFries\nCheesecake',
+        );
+
+        // Assert
+        expect(categoryNames(menu), ['Starters', 'Mains']);
+        expect(_names(menu), hasLength(7));
+        expect(_names(menu), isNot(contains('Starters')));
+      });
+
+      test('a Hebrew section name heads a paste with no prices, whatever '
+          'its spelling, emoji or bidi marks', () {
+        // Act
+        final menu = _parse(
+          'מנות ראשונות\nחומוס\nמרק עדשים\n'
+          '\u202Bשתייה קלה\nקולה\n🍰 קינוחים 🍰\nעוגת גבינה',
+        );
+
+        // Assert
+        expect(categoryNames(menu), [
+          'מנות ראשונות',
+          'שתייה קלה',
+          'קינוחים 🍰',
+        ]);
+        expect(_names(menu), ['חומוס', 'מרק עדשים', 'קולה', 'עוגת גבינה']);
+      });
+
+      test("a menu's title is a heading and heads nothing when a section "
+          'follows it', () {
+        // Act
+        final menu = _parse(
+          'תפריט פסח\nמנות ראשונות\nהלחם שלנו\nסלט קיסר\nLunch menu\nNuggets',
+        );
+
+        // Assert
+        expect(categoryNames(menu), ['מנות ראשונות', 'Lunch menu']);
+        expect(_names(menu), ['הלחם שלנו', 'סלט קיסר', 'Nuggets']);
+      });
+
+      test('a section name in a dish, a singular, a priced or a listed one '
+          'stays a dish', () {
+        // Act
+        final menu = _parse(
+          '- עיקריות\n- סטייק\nסלט מנות ראשונות\nקינוח\nקינוחים 30',
+        );
+
+        // Assert
+        expect(categoryNames(menu), ['Pasted menu']);
+        expect(_names(menu), [
+          'עיקריות',
+          'סטייק',
+          'סלט מנות ראשונות',
+          'קינוח',
+          'קינוחים',
+        ]);
+      });
+
+      test('an emoji heading between priced dishes is a heading', () {
+        // Act
+        final menu = _parse(
+          '🥗 סלטים\nסלט יווני 42\nסלט קיסר 48\n'
+          '🍖 מהגריל\nאנטריקוט 120\nפרגית 78',
+        );
+
+        // Assert
+        expect(categoryNames(menu), ['סלטים', 'מהגריל']);
+        expect(_names(menu), ['סלט יווני', 'סלט קיסר', 'אנטריקוט', 'פרגית']);
+      });
+
+      test('where dishes start with emoji, an unpriced one stays a dish, '
+          'and an asterisk note is never a heading', () {
+        // Act: the emoji mark dishes here (two priced, one not), so the
+        // unpriced one is a dish whose price was left out.
+        final menu = _parse(
+          'סלט יווני 42\n🌱 סלט טבעוני 46\n🌱 מארז טבעוני\nסטייק 120\n'
+          '🌶 כנפיים חריפות 58\n*מגיע מפורק\nפרגית 78',
+        );
+
+        // Assert
+        expect(categoryNames(menu), ['Pasted menu']);
+        expect(_names(menu), containsAllInOrder(['מארז טבעוני', 'סטייק']));
+        expect(_names(menu), contains('מגיע מפורק'));
+      });
+
+      test('an emoji-bulleted list keeps its unpriced item a dish', () {
+        // Act: every line is bulleted, so the bullet is the list's.
+        final menu = _parse(
+          '🔸 סלט יווני 42\n🔸 חומוס\n🔸 סטייק 120\n🔸 פרגית 78',
+        );
+
+        // Assert
+        expect(categoryNames(menu), ['Pasted menu']);
+        expect(_names(menu), ['סלט יווני', 'חומוס', 'סטייק', 'פרגית']);
+      });
+    });
+
     test('reads a Hebrew menu the same way', () {
       // Act
       final menu = _parse(

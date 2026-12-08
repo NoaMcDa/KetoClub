@@ -1995,6 +1995,41 @@ const List<String> noticeCategoryWordsHe = <String>[
   'אלרגנים',
 ];
 
+/// Words of a line that speaks about the whole menu rather than naming
+/// something to order, English (#613): `Prices include VAT`, `All dishes
+/// are served with bread`. Read from a dish *name* only, never a heading
+/// (a section called `All dishes` lists dishes), and only at a price of
+/// zero, as a pasted or scanned line always is. Unlike
+/// [noticeCategoryWordsEn], they decide before the heading does, so such a
+/// line closing a drinks section is still a notice. None was seen in a
+/// dish's name or a heading in the #602 pastes (269 menus).
+const List<String> noticeLineWordsEn = <String>[
+  'all dishes',
+  'all prices',
+  'prices include',
+  'prices are',
+  'vat',
+  'service charge',
+  'service not included',
+  'service is not included',
+  'gratuity',
+];
+
+/// [noticeLineWordsEn] in Hebrew: `המחירים כוללים מע"מ`, `כל המנות מוגשות
+/// עם סלט` (#613).
+const List<String> noticeLineWordsHe = <String>[
+  'כל המנות',
+  'כל המחירים',
+  'המחירים',
+  'מחירים',
+  'מע"מ',
+  'דמי שירות',
+  'שירות אינו כלול',
+  'השירות אינו כלול',
+  'שירות לא כלול',
+  'השירות לא כלול',
+];
+
 /// The drink keys of [carbModifiersEn] — yellow drinks with a swap script
 /// (#216) — as a list `utils/dish_kind.dart` can read. Every entry must
 /// be a key of [carbModifiersEn]; a test pins it. `syrup` is left out:
@@ -3691,6 +3726,107 @@ final RegExp pastedChatPrefix = RegExp(
 /// The most words a line may have and still be read as a section header
 /// when it is followed by a blank line (`TextMenuSource`).
 const int pastedHeaderMaxWords = 4;
+
+/// Section names a pasted or scanned line may be, all of it, Hebrew: an
+/// unpriced line that is one of these, once normalised, is a heading
+/// wherever it stands, in a paste with prices or without (#612). Only
+/// names no real dish was seen to carry: five plural names the #602
+/// pastes (269 menus) also hold as a dish's whole name, `סלטים` among
+/// them (a grill's salads course), are left out, as is every singular
+/// (`סלט`, `קינוח`, `בירה`), which names a dish as often as a section.
+const List<String> sectionNamesHe = <String>[
+  'ראשונות',
+  'מנות ראשונות',
+  'מנה ראשונה',
+  'עיקריות',
+  'מנות עיקריות',
+  'מנה עיקרית',
+  'מנות פתיחה',
+  'פתיחים',
+  'קינוחים',
+  'מנות אחרונות',
+  'מרקים',
+  'תוספות',
+  'תוספות בצד',
+  'תוספות צד',
+  'שתייה',
+  'שתיה',
+  'שתייה קלה',
+  'שתיה קלה',
+  'שתייה קרה',
+  'שתיה קרה',
+  'משקאות',
+  'משקאות חמים',
+  'משקאות קרים',
+  'אלכוהול',
+  'בירות',
+  'יינות',
+  'קוקטיילים',
+  'כריכים',
+  "סנדוויצ'ים",
+  'טוסטים',
+  'פסטות',
+  'פיצות',
+  'המבורגרים',
+  'מאפים',
+  'נשנושים',
+  'ספיישלים',
+  'מיוחדים',
+  'המיוחדים שלנו',
+  'מנות ילדים',
+  'ארוחות ילדים',
+  'ילדים',
+  'עסקיות',
+  'ארוחות עסקיות',
+  'ארוחות בוקר',
+  'דגים',
+  'דגים ופירות ים',
+  'בשרים',
+  'מתוקים',
+  'גלידות',
+];
+
+/// [sectionNamesHe] in English (#612): `Starters` and `Mains` head a
+/// paste with no prices too.
+const List<String> sectionNamesEn = <String>[
+  'starters',
+  'appetizers',
+  'first courses',
+  'mains',
+  'main courses',
+  'main dishes',
+  'desserts',
+  'salads',
+  'soups',
+  'sides',
+  'side dishes',
+  'extras',
+  'sauces',
+  'drinks',
+  'beverages',
+  'soft drinks',
+  'hot drinks',
+  'cold drinks',
+  'cocktails',
+  'wines',
+  'beers',
+  'sandwiches',
+  'burgers',
+  'pizzas',
+  'pastas',
+  'specials',
+  'snacks',
+  'sweets',
+  'kids',
+  'kids menu',
+];
+
+/// The words a menu's title starts or ends with (`תפריט פסח`, `Menu`,
+/// `Kids menu`): an unpriced line of at most [pastedHeaderMaxWords] words
+/// with no digit whose first or last word is one of these is a heading,
+/// in a paste and on a scanned page (#612). It heads nothing when the
+/// next heading follows it straight away, so a printed title is dropped.
+const List<String> menuTitleWords = <String>['תפריט', 'menu'];
 
 // ---------------------------------------------------------------------------
 // Scanned menus (architecture.md D15; issues #82, #89)

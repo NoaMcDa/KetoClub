@@ -45,6 +45,7 @@ from datetime import datetime
 from typing import Final
 
 from app.keto.models import Menu
+from app.keto.text_menu import is_section_name
 from app.keto.vocabulary import vocabulary
 from app.reading.structure import (
     HEADING_MAX_WORDS,
@@ -819,7 +820,13 @@ class _Reader:
             alone
             and draft.may_head
             and _words(name) <= HEADING_MAX_WORDS
-            and (self.priced_page or draft.heading_label or draft.name.endswith(":"))
+            and (
+                self.priced_page
+                or draft.heading_label
+                or draft.name.endswith(":")
+                # A section's name or the menu's title (#612).
+                or is_section_name(name)
+            )
         ):
             self.category = name
             return

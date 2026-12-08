@@ -13,6 +13,8 @@ Each line is first cleaned:
 * HTML tags are removed, each leaving a space, and the line's spaces are
   then collapsed; ``<script>…</script>`` and ``<style>…</style>`` go whole
   (#600).
+* A Markdown heading marker (``#`` to ``######`` and a space) is removed
+  and the line is emphasised (#612).
 * A line wrapped in ``*…*``, ``_…_``, ``**…**`` or ``__…__`` loses the
   markers and is emphasised; ``**…**`` and then ``*…*`` inside a line lose
   their markers (#600).
@@ -22,9 +24,16 @@ Each line is first cleaned:
   that was only a price disappears, and a line that lost a price is priced.
 
 Then each line is a section header (ends in ``:``, or emphasised and
-unpriced); a wrapped line of the dish above (``(``; a dash unless that dish
+unpriced, or unpriced and all of a section's name or a menu's title, by
+:func:`is_section_name`, unless a dash or a number marks it a list item
+or symbols start it and the next line has a bullet too, #612); a wrapped
+line of the dish above (``(``; a dash unless that dish
 was bulleted; a lowercase start unless that dish's name has one); in a priced
-paste, an unpriced unbulleted line after a priced dish is its description,
+paste, an unpriced line started by symbols, shaped like a section's name,
+whose next line is priced and unbulleted is a header (``🥗 סלטים``, #612)
+when the paste's symbol-started lines are unpriced more than twice as
+often as priced; a run of symbols holding ``*`` is always a list item;
+an unpriced unbulleted line after a priced dish is its description,
 unless it is a header: a short all-capitals Latin line, or a line shaped like
 a section's name (short, no digit, no comma) before a priced one, when the
 paste lists its dishes bare, or when the dish above already has a description
@@ -52,6 +61,7 @@ import re
 from bisect import bisect_right
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from functools import cache
 from typing import Final
 
 import regex
@@ -59,6 +69,7 @@ import regex
 from app.keto.dart_text import dart_trim, from_utf16_units, utf16_units
 from app.keto.fingerprint import scan_ref
 from app.keto.models import Dish, Menu, MenuCategory, VenueRef
+from app.keto.normaliser import normalise
 from app.keto.vocabulary import vocabulary
 
 # --- Dart regexp / Unicode semantics, shared with ``app.website`` -------------
@@ -313,10 +324,13 @@ _HTML_CODE: Final = re.compile(
 else). The body may not hold another script or style tag, so each opening
 tag's search stops at the next one: linear time on any line."""
 _NOT_BULLETS: Final = "([\"'״׳“”„‘’«₪"
+_MARKDOWN_HEADING: Final = re.compile(f"^#{{1,6}}{WS}+")
+"""Dart ``_markdownHeading``: ``#`` to ``######`` and a space (#612)."""
 
 _BULLET_NONE: Final = 0
 _BULLET_DASH: Final = 1
 _BULLET_OTHER: Final = 2
+_BULLET_SYMBOL: Final = 3
 
 
 @dataclass(frozen=True, slots=True)
@@ -360,6 +374,7 @@ def parse(
     priced_paste = (
         priced_count >= _MIN_PRICED_LINES and priced_count * 2 >= unpriced_count
     )
+    symbols_head = priced_paste and _symbols_head(read)
     lists_bare = priced_paste and _lists_bare(read)
     describes_on_one_line = priced_paste and _describes_on_one_line(read)
     max_words = vocabulary().pasted.pasted_header_max_words
@@ -419,10 +434,25 @@ def parse(
         if line.emphasised and not line.priced:
             start_category(cleaned)
             continue
+        may_head = _may_head(read, index)
+        if may_head and not line.priced and is_section_name(cleaned):
+            start_category(cleaned)
+            continue
 
         above = dish_line
         if can_continue and above is not None and _continues(line, above):
             describe(cleaned)
+            continue
+
+        if (
+            symbols_head
+            and not line.priced
+            and line.bullet == _BULLET_SYMBOL
+            and may_head
+            and _is_header_shaped(cleaned)
+            and _next_is_priced(read, index)
+        ):
+            start_category(cleaned)
             continue
 
         if priced_paste and not line.priced and line.bullet == _BULLET_NONE:
@@ -512,6 +542,10 @@ def _read(raw: str) -> _Line | None:
         text = _HTML_TAG.sub(" ", text)
         text = dart_trim(_WHITESPACE.sub(" ", text))
     emphasised = False
+    marker = _MARKDOWN_HEADING.match(text)
+    if marker is not None:
+        text = text[marker.end() :]
+        emphasised = True
     emphasis = _EMPHASIS.search(text)
     if emphasis is not None:
         text = emphasis.group(2)
@@ -532,8 +566,10 @@ def _read(raw: str) -> _Line | None:
         while start < len(text) and _is_bullet_char(text[start]):
             start += 1
         if start > 0:
+            # An asterisk marks a footnote or a list item, never a heading's
+            # own emoji (#612).
+            bullet = _BULLET_OTHER if "*" in text[:start] else _BULLET_SYMBOL
             text = dart_trim(text[start:])
-            bullet = _BULLET_OTHER
     without_suffix = dart_trim(_PRICE_SUFFIX.sub("", text, count=1))
     without_prefix = _PRICE_PREFIX.sub("", without_suffix, count=1)
     cleaned = dart_trim(_SIZED_PRICE.sub("", without_prefix))
@@ -558,7 +594,7 @@ def _is_bullet_char(char: str) -> bool:
 
 def _continues(line: _Line, above: _Line) -> bool:
     """Whether ``line`` reads as the wrapped tail of the dish ``above`` made."""
-    if line.bullet == _BULLET_OTHER:
+    if line.bullet in (_BULLET_OTHER, _BULLET_SYMBOL):
         return False
     if line.bullet == _BULLET_DASH:
         return above.bullet == _BULLET_NONE
@@ -640,6 +676,72 @@ def _is_one_word(read: list[_Line | None]) -> bool:
         and not kept[0].priced
         and _WHITESPACE.search(kept[0].text) is None
     )
+
+
+@cache
+def _section_names() -> tuple[frozenset[str], frozenset[str]]:
+    """The normalised ``sectionNamesEn``/``He`` and ``menuTitleWords``."""
+    pasted = vocabulary().pasted
+    return (
+        frozenset(
+            normalise(name)
+            for name in (*pasted.section_names_en, *pasted.section_names_he)
+        ),
+        frozenset(normalise(word) for word in pasted.menu_title_words),
+    )
+
+
+def is_section_name(text: str) -> bool:
+    """Dart ``TextMenuSource._isSectionName`` (#612): whether ``text``, a
+    line with no digit, is all of a section's name (``sectionNamesHe``:
+    ``מנות ראשונות``, ``Starters``) once normalised, or a title of at most
+    ``pastedHeaderMaxWords`` words whose first or last word is one of
+    ``menuTitleWords`` (``תפריט פסח``, ``Kids menu``). The scan
+    structurers read their headings by it too."""
+    if _DIGIT.search(text) is not None:
+        return False
+    key = normalise(text)
+    if not key:
+        return False
+    names, titles = _section_names()
+    if key in names:
+        return True
+    words = key.split(" ")
+    max_words = vocabulary().pasted.pasted_header_max_words
+    return len(words) <= max_words and (words[0] in titles or words[-1] in titles)
+
+
+def _may_head(read: list[_Line | None], index: int) -> bool:
+    """Dart ``_mayHead`` (#612): whether line ``index`` may be a section
+    header: it has no bullet, or it starts with symbols and the next line
+    read has no bullet. A dash or a number always marks a list item."""
+    line = read[index]
+    if line is None:
+        return False
+    if line.bullet == _BULLET_NONE:
+        return True
+    if line.bullet != _BULLET_SYMBOL:
+        return False
+    for later in read[index + 1 :]:
+        if later is not None:
+            return later.bullet == _BULLET_NONE
+    return True
+
+
+def _symbols_head(read: list[_Line | None]) -> bool:
+    """Dart ``_symbolsHead`` (#612): whether the lines that start with
+    symbols are unpriced more than twice as often as priced, so the
+    symbols mark the paste's headings, not its dishes."""
+    priced = 0
+    unpriced = 0
+    for line in read:
+        if line is None or line.bullet != _BULLET_SYMBOL:
+            continue
+        if line.priced:
+            priced += 1
+        else:
+            unpriced += 1
+    return priced * 2 < unpriced
 
 
 def _next_is_priced(read: list[_Line | None], index: int) -> bool:

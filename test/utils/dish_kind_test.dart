@@ -223,6 +223,47 @@ void main() {
       );
     });
 
+    test('a line about the whole menu is a notice at a price of zero, '
+        'under any heading (issue #613)', () {
+      // Arrange: the QA paste closes its drinks section with both lines.
+      const lines = <String>[
+        'כל המנות מוגשות עם סלט טרי ופיתה',
+        'מחירים כוללים מע"מ',
+        'המחירים אינם כוללים דמי שירות',
+        'All dishes are served with bread',
+        'Prices include VAT',
+        'Service charge 10%',
+      ];
+
+      // Act / Assert
+      for (final name in lines) {
+        for (final heading in ['שתייה:', 'Mains', 'Pasted menu']) {
+          expect(
+            dishKindOf(category: heading, dish: _dish(name, price: 0)),
+            DishKind.notice,
+            reason: '$name under $heading',
+          );
+        }
+        expect(
+          dishKindOf(category: 'Mains', dish: _dish(name)),
+          DishKind.food,
+          reason: '$name, priced',
+        );
+      }
+      expect(
+        dishKindOf(category: 'שתייה', dish: _dish('קולה', price: 0)),
+        DishKind.drink,
+      );
+      // No prefix before a phrase: a set meal "at special prices" is food.
+      expect(
+        dishKindOf(
+          category: 'Mains',
+          dish: _dish('ארוחה במחירים מיוחדים', price: 0),
+        ),
+        DishKind.food,
+      );
+    });
+
     test('an allergen-information line is a notice under any heading', () {
       expect(
         dishKindOf(

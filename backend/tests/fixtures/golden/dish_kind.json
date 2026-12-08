@@ -7179,6 +7179,12 @@
     {
       "kinds": {
         "free-1": "notice",
+        "free-10": "notice",
+        "free-11": "notice",
+        "free-12": "notice",
+        "free-13": "notice",
+        "free-14": "notice",
+        "free-15": "food",
         "free-2": "notice",
         "free-3": "notice",
         "free-4": "notice",
@@ -7263,6 +7269,54 @@
                 "options": [],
                 "page": null,
                 "price": 0.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "free-10",
+                "name": "המחירים כוללים מע\"מ",
+                "options": [],
+                "page": null,
+                "price": 0.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "free-11",
+                "name": "כל המנות מוגשות עם סלט טרי ופיתה",
+                "options": [],
+                "page": null,
+                "price": 0.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "free-12",
+                "name": "Prices include VAT",
+                "options": [],
+                "page": null,
+                "price": 0.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "free-13",
+                "name": "All dishes are served with bread",
+                "options": [],
+                "page": null,
+                "price": 0.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "free-14",
+                "name": "Service charge 10%",
+                "options": [],
+                "page": null,
+                "price": 0.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "free-15",
+                "name": "ארוחה במחירים מיוחדים",
+                "options": [],
+                "page": null,
+                "price": 0.0
               }
             ],
             "id": "free",
@@ -7282,6 +7336,12 @@
     {
       "kinds": {
         "priced-1": "food",
+        "priced-10": "food",
+        "priced-11": "food",
+        "priced-12": "food",
+        "priced-13": "food",
+        "priced-14": "food",
+        "priced-15": "food",
         "priced-2": "food",
         "priced-3": "food",
         "priced-4": "food",
@@ -7366,6 +7426,54 @@
                 "options": [],
                 "page": null,
                 "price": 40.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "priced-10",
+                "name": "המחירים כוללים מע\"מ",
+                "options": [],
+                "page": null,
+                "price": 40.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "priced-11",
+                "name": "כל המנות מוגשות עם סלט טרי ופיתה",
+                "options": [],
+                "page": null,
+                "price": 40.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "priced-12",
+                "name": "Prices include VAT",
+                "options": [],
+                "page": null,
+                "price": 40.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "priced-13",
+                "name": "All dishes are served with bread",
+                "options": [],
+                "page": null,
+                "price": 40.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "priced-14",
+                "name": "Service charge 10%",
+                "options": [],
+                "page": null,
+                "price": 40.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "priced-15",
+                "name": "ארוחה במחירים מיוחדים",
+                "options": [],
+                "page": null,
+                "price": 40.0
               }
             ],
             "id": "priced",
@@ -7381,6 +7489,163 @@
         }
       },
       "name": "notices_priced"
+    },
+    {
+      "kinds": {
+        "drinks0-1": "drink",
+        "drinks0-10": "notice",
+        "drinks0-11": "notice",
+        "drinks0-12": "notice",
+        "drinks0-13": "notice",
+        "drinks0-14": "notice",
+        "drinks0-15": "drink",
+        "drinks0-2": "drink",
+        "drinks0-3": "drink",
+        "drinks0-4": "drink",
+        "drinks0-5": "drink",
+        "drinks0-6": "drink",
+        "drinks0-7": "drink",
+        "drinks0-8": "drink",
+        "drinks0-9": "drink"
+      },
+      "menu": {
+        "categories": [
+          {
+            "dishes": [
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "drinks0-1",
+                "name": "Dear customers, we close at 22:00",
+                "options": [],
+                "page": null,
+                "price": 0.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "drinks0-2",
+                "name": "שימו לב: המטבח נסגר ב-22:00",
+                "options": [],
+                "page": null,
+                "price": 0.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "drinks0-3",
+                "name": "Coming soon",
+                "options": [],
+                "page": null,
+                "price": 0.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "drinks0-4",
+                "name": "חשוב",
+                "options": [],
+                "page": null,
+                "price": 0.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "drinks0-5",
+                "name": "Allergen information: ask your waiter",
+                "options": [],
+                "page": null,
+                "price": 0.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "drinks0-6",
+                "name": "מידע לאלרגנים! 💙",
+                "options": [],
+                "page": null,
+                "price": 0.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "drinks0-7",
+                "name": "הערה חשובה! נשים בהיריון",
+                "options": [],
+                "page": null,
+                "price": 0.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "drinks0-8",
+                "name": "Notices",
+                "options": [],
+                "page": null,
+                "price": 0.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "drinks0-9",
+                "name": "אלרגנים",
+                "options": [],
+                "page": null,
+                "price": 0.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "drinks0-10",
+                "name": "המחירים כוללים מע\"מ",
+                "options": [],
+                "page": null,
+                "price": 0.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "drinks0-11",
+                "name": "כל המנות מוגשות עם סלט טרי ופיתה",
+                "options": [],
+                "page": null,
+                "price": 0.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "drinks0-12",
+                "name": "Prices include VAT",
+                "options": [],
+                "page": null,
+                "price": 0.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "drinks0-13",
+                "name": "All dishes are served with bread",
+                "options": [],
+                "page": null,
+                "price": 0.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "drinks0-14",
+                "name": "Service charge 10%",
+                "options": [],
+                "page": null,
+                "price": 0.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "drinks0-15",
+                "name": "ארוחה במחירים מיוחדים",
+                "options": [],
+                "page": null,
+                "price": 0.0
+              }
+            ],
+            "id": "drinks0",
+            "name": "שתייה"
+          }
+        ],
+        "currency": "ILS",
+        "fetchedAt": "2026-01-01T00:00:00.000Z",
+        "venueName": null,
+        "venueRef": {
+          "platformId": "drinks0",
+          "source": "scan"
+        }
+      },
+      "name": "notices_under_drinks"
     },
     {
       "kinds": {

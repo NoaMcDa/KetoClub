@@ -824,11 +824,11 @@ class _MenuScreenState extends State<MenuScreen> {
     ];
     final chips = <Widget>[
       CategoryChips(
-        // A paged scan is headed by page, not by category (issue #296),
-        // so there is no category heading for a chip to jump to; nor is a
-        // menu of one category, whose lone chip only repeated the title
-        // (issue #593).
-        categories: paging != null || controller.categoryCount < 2
+        // A menu of one category has no chips: its lone chip only
+        // repeated the title (issue #593). A scan read from several pages
+        // has them too (issue #612): its sections are headed inside each
+        // page's dishes, and a chip jumps to the first.
+        categories: controller.categoryCount < 2
             ? const <String>[]
             : controller.visibleCategories,
         onSelected: (category) => unawaited(_scrollToCategory(category)),
@@ -1655,9 +1655,11 @@ class _MenuScreenState extends State<MenuScreen> {
   /// [_scrollToCategory].
   ///
   /// With [paging] (issue #296) a [ScannedPageHeader] heads each page's
-  /// rows instead, the unknown-page header heading the rows no page was
-  /// matched to; [rows] are already in page order, unknown last. A page
-  /// the page filter emptied has no rows, so no header either.
+  /// rows, the unknown-page header heading the rows no page was matched
+  /// to; [rows] are already in page order, unknown last. A page the page
+  /// filter emptied has no rows, so no header either. Inside a page the
+  /// category headers follow as on any menu (issue #612), a section that
+  /// runs on to the next page heading its rows there again.
   ///
   /// A dish still being checked (issue #578, D38,
   /// [MenuController.isStillChecking]) is drawn as not final yet.
@@ -1691,9 +1693,12 @@ class _MenuScreenState extends State<MenuScreen> {
         final page = row.dish.page;
         if (first || page != lastPage) {
           lastPage = page;
+          // A new page heads its first section again.
+          lastCategory = null;
           widgets.add(_pageHeader(paging, page, perPage[page] ?? 0));
         }
-      } else if (headed && row.category != lastCategory) {
+      }
+      if (headed && row.category != lastCategory) {
         lastCategory = row.category;
         final occurrence = headers.update(
           row.category,

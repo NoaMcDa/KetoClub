@@ -3113,7 +3113,12 @@ fallback when a platform blocks the browser (§6, §13); this builds it.
   the next dish at least as often as they trail such a line, which is otherwise
   a wrapped description's end), and an unpriced short line before a priced one is a
   header; a paste without prices reads as before. The Python twin (`app/keto/text_menu.py`) and
-  the `text_menu` goldens move with it.
+  the `text_menu` goldens move with it. Since #612 an unpriced line that is all
+  of a section's name or a menu's title (`sectionNamesHe`, `menuTitleWords`:
+  `מנות ראשונות`, `Starters`, `תפריט פסח`) is a header with or without prices,
+  `# ` marks a header, and an emoji before a short line heads a section where
+  the paste's emoji mostly start unpriced lines; the scan structurers read the
+  same names as headings.
 - **The reference.** A paste's `VenueRef` is `scan/<hex of
   TextNormaliser.menuFingerprint(menu)>`, eight digits, so the same dishes pasted
   again are the same cache entry (the price does not enter the fingerprint) and
@@ -3299,7 +3304,9 @@ quick score has only ever run `HeuristicMenuClassifier`). Two decisions:
 2. **Scores and counts cover food only.** `utils/dish_kind.dart` reads
    each dish's kind — food, drink, extra (sauces, add-ons, cutlery,
    deposits, delivery, gift cards) or notice ("לקוחות יקרים", "coming
-   soon", a zero-priced allergen-information line) — from the category heading first and the dish name second, never
+   soon", a zero-priced allergen-information line) — from the category heading first and the dish name second
+   (except a zero-priced line about the whole menu, "מחירים כוללים מע"מ",
+   which is a notice under any heading, #613), never
    the description, and `utils/verdict_counts.dart` is the one place an
    analysis is reduced to counts: the menu header and tiles, the Discovery
    card and the Recent tab all read it. A drink or an extra is still classified

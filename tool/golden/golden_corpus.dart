@@ -1502,6 +1502,14 @@ const List<String> dishKindNoticeNames = <String>[
   'הערה חשובה! נשים בהיריון',
   'Notices',
   'אלרגנים',
+  // Issue #613: lines about the whole menu, and a guard the strict
+  // prefix keeps a dish.
+  'המחירים כוללים מע"מ',
+  'כל המנות מוגשות עם סלט טרי ופיתה',
+  'Prices include VAT',
+  'All dishes are served with bread',
+  'Service charge 10%',
+  'ארוחה במחירים מיוחדים',
 ];
 
 // ---------------------------------------------------------------------------
@@ -1618,6 +1626,15 @@ const List<String> pastedTexts = <String>[
   'STARTERS\nHummus 32\nSoup 28\nMAINS\nSteak 120\nSchnitzel 68',
   _pastedEmphasis,
   _pastedChat,
+  // Headings in every form (#612): a Markdown heading, section names and
+  // a title with no prices, emoji and bidi marks before a heading, and
+  // an emoji list whose unpriced item stays a dish.
+  _pastedMarkdownHeadings,
+  _pastedUnpricedEnglishSections,
+  _pastedUnpricedHebrewSections,
+  '🥗 סלטים\nסלט יווני 42\nסלט קיסר 48\n🍖 מהגריל\nאנטריקוט 120\nפרגית 78',
+  _pastedSymbolList,
+  _pastedEmojiDishes,
   'Hummus 32\nMarket fish\nSteak 120\nSoup 28',
   'Burger 64\n- Fries 12\n• Soup\n1. Salad 40\nDrinks\nCola 12',
   // Markup (#600).
@@ -1666,6 +1683,37 @@ const String _pastedWrappedDescriptions =
     'סלט ירוק 42\nעגבניות, מלפפון, בצל סגול\nושמן זית\n'
     'דג על הגריל 88\nלימון, עשבים שום קונפי\nופלפל\n'
     'מרק 30\nירקות העונה ולחם';
+
+/// Markdown heading lines, one of each level, beside a priced one and a
+/// hashtag, which stay dishes (#612).
+const String _pastedMarkdownHeadings =
+    '**סלמון בגריל** 78\n# ראשונות\n- פסטה קרבונרה 64\n## Mains\nSteak 98\n'
+    '# Fries 20\n#1 Burger';
+
+/// An English paste with no prices whose sections and title head their
+/// dishes (#612).
+const String _pastedUnpricedEnglishSections =
+    'Starters\nGrilled salmon\nCaesar salad, no croutons\nMains\nSteak\n'
+    'Lunch menu\nFries';
+
+/// A Hebrew paste with no prices: a title, section names behind a bidi
+/// mark and emoji, and section words inside a dish, in the singular and
+/// in a list, which stay dishes (#612).
+const String _pastedUnpricedHebrewSections =
+    'תפריט פסח\nמנות ראשונות\nחומוס\n\u202Bשתייה קלה\nקולה\n'
+    '🍰 קינוחים 🍰\nעוגת גבינה\nסלט מנות ראשונות\nקינוח\n- עיקריות';
+
+/// A list bulleted with symbols and numbers: its unpriced item is a dish
+/// (#612).
+const String _pastedSymbolList =
+    '🔸 סלט יווני 42\n🔸 חומוס\n🔸 סטייק 120\n• פרגית 78\n• Soup\n'
+    '1. Caesar salad 48';
+
+/// A paste whose dishes start with emoji: an unpriced one stays a dish,
+/// and an asterisk note is never a heading (#612).
+const String _pastedEmojiDishes =
+    'סלט יווני 42\n🌱 סלט טבעוני 46\n🌱 מארז טבעוני\nסטייק 120\n'
+    '🌶 כנפיים חריפות 58\n*מגיע מפורק\nפרגית 78';
 
 /// Lines after a priced dish that stay its description: a comma, a
 /// weight, and no priced dish after the line (#576).
