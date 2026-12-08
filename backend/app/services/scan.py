@@ -21,7 +21,8 @@ this server:
 No page is 422 ``noDishesFound``. Pages that needed Tesseract when none is
 configured, and nothing else read, are 503 ``notConfigured`` (the app says
 reading photographs is not available yet, #557); pages read with no dish in
-them are 422 ``noDishesFound``.
+them are 422 ``noDishesFound``; a menu read in a language no engine answers
+yet is :func:`classify`'s 422 ``unsupportedLanguage`` (D40).
 
 The answer also names the pages whose photograph was too small to read
 well (:func:`app.reading.readable.too_small_pages`, #565): their fast

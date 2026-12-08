@@ -46,6 +46,10 @@ from tests.test_classify_keton import (
     _settings,
 )
 
+# These menus are English and their subject is not the menu's language:
+# served as if an engine answered English (D40, ``conftest.english_served``).
+pytestmark = pytest.mark.usefixtures("english_served")
+
 _OPTIONS = AnalysisOptionsSnapshot(net_carb_limit_grams=6, dietary_constraints=[])
 _NOW = datetime(2026, 12, 1, 12, 0, 0, tzinfo=UTC)
 _BUCKETS = ("0.25", "0.5", "1", "2.5", "5", "10", "30", "+Inf")

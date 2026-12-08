@@ -970,7 +970,8 @@ answers `notConfigured` without I/O, so the menu is the rule engine's, stamped
    surface that reason in the result, so the UI can say "showing rule-based
    results; AI analysis failed because …". A `badResponse` is shown with its
    reason named, never silently — which is what §6.2 and §10's table together
-   require. Every reason but `noDishesFound` degrades to rules this way; there
+   require. Every reason but `noDishesFound` and `unsupportedLanguage` (D40)
+   degrades to rules this way; there
    is no `unauthorised` reason any more (D12 removes it along with the key it
    described) — a web build with no `KETOCLUB_BACKEND_URL` define answers
    `notConfigured` and falls back the same way. A phone with no key saved
@@ -2256,6 +2257,7 @@ languages. Collapsing reasons is a bug.
 | `Analysis.unavailable` | client: Google answered 500, 502 or 503 ("the model is overloaded") — on a phone directly, on the server as `503 {"reason": "unavailable"}` from `/v1/chat` and `/v1/scan`, or a `rules(unavailable)` analysis from `/v1/classify` and `/v1/venue-menus` (#485). An answer from the backend, so no fallback chain passes it on | rules result + "The AI service is busy right now. Showing rule-based results. Try again in a minute." | retry |
 | `Analysis.noDishesFound` | parser | "The AI could not identify any dishes on this menu." | try rules |
 | `Analysis.tooLarge` | client: any 413 from the backend (`tooLarge` for a scan page over `SCAN_MAX_PAGE_BYTES`, `payloadTooLarge` for a body over the cap, or a proxy's own 413; D35). The server answered, so it is never `backendUnreachable`, and no fallback chain passes it on | menu: rules result + "This menu is too large for KetoClub's server. Showing rule-based results."; scan: "KetoClub's server says these pages are too large to send. Remove a page and try again." | remove a page (no Retry) |
+| `Analysis.unsupportedLanguage` | the router, before anything is sent, or the server's 422 `unsupportedLanguage`: the menu's language has no engine yet, today English (D40) | menu: no verdicts + "This menu is in English. KetoClub reads Hebrew menus only for now, so it shows no verdicts for this one."; scan: "This menu is in English. KetoClub reads Hebrew menus only for now." | none (no Retry, no rules fallback) |
 
 **What D25 changes in this table.** No reason is added; where a reason can now
 arise changes. A backend-served menu or analysis that cannot be had falls to the
@@ -5242,6 +5244,77 @@ steps 2 to 5 and §6):
 score until opened. The pre-D39 behaviour in D11, D13, D21, D24 and D25,
 and in §6.1 and §6.5, is history where it says otherwise.
 
+### D40 — A menu's language picks the engine that answers it; English has none yet
+
+*(Amends §6.2, §10 and D24. The owner's decision of 2026-12-08: "For now -
+English menus are not supported." Issue #579; branch `claude/fix-r1-g5`.
+If another branch also took D40, renumber this one at the merge.)*
+
+**Why.** Keton 0.4 learned from Hebrew menus, and on an English menu its
+verdicts are noise. Showing them, or the rule engine's in their place, tells
+a user something KetoClub does not know. The owner will train a separate
+English model ("Keton-en"); until it ships, an English menu gets a notice
+instead of verdicts.
+
+**The menu's language.** One pure function on each side, pinned together by
+the golden `menu_language.json`: `menuLanguageOf` in
+`lib/utils/menu_language.dart` and `menu_language` in
+`backend/app/keto/language.py`. It answers `he`, `en` or `unknown`:
+
+1. Each dish is read once, by its name and description, never a heading (a
+   pasted menu's first heading is named in the UI's language, which must not
+   decide the menu's). A Hebrew letter makes it a Hebrew dish ("המבורגר BBQ"
+   included); otherwise a Latin letter makes it a Latin one; otherwise it is
+   not counted. Notice lines are never counted.
+2. Only food dishes are counted when any food dish has a letter, as the keto
+   score counts food alone (D21): a Hebrew bar that names its cocktails in
+   English stays Hebrew. With no such food dish, every dish is counted.
+3. The menu is `en` when its Latin dishes are more than
+   `englishShareThreshold` (0.5; `ENGLISH_SHARE_THRESHOLD`) of the counted
+   ones, so a tie is `he`. `unknown` when nothing is counted (no dish, or
+   only digits or another script, Cyrillic say); it is served as Hebrew is.
+
+**The engine choice.** One place on each side says which engine answers a
+language: `engine_plan` in `backend/app/services/classify.py` (with
+`UNSERVED_LANGUAGES = {"en"}`) and `unservedLanguageFailure` in
+`lib/services/classifier/classifier_router.dart` (with
+`unservedMenuLanguages = {MenuLanguage.en}`). Today `he` and `unknown` go
+to Keton 0.4 (or the rules, as before) and `en` to no engine. **This seam
+is where Keton-en will route per request:** once it is served, `en` leaves
+the two sets and `engine_plan` sends an English menu to it, with nothing
+else changed.
+
+**On every path.**
+
+- **The server.** `classify()`, the one path every text analysis takes,
+  raises 422 `unsupportedLanguage` before any engine runs, so
+  `/v1/classify`, `/v1/text-menu` and `/v1/scan` answer it with nothing
+  spent and no improvement job queued. `/v1/website-menu` answers the menu
+  with `analysis: null` and stores nothing. `POST /v1/menus` refuses an
+  English menu with 422, and the scan improver keeps the first reading.
+- **The app.** The router answers `MenuAnalysisFailed(unsupportedLanguage)`
+  first, before consent, and sends nothing. `MenuController` asks the same
+  function to keep an English menu from the paths that skip the router: it
+  never reuses a cached analysis or one that came with the fetch for it (an
+  older build or server may have made one), never uploads it to the shared
+  store, and refuses a second pass's verdicts for it. So a paste, a scan, a
+  website menu, a Wolt or 10bis menu on a phone and the cache all end the
+  same way.
+- **What the user sees.** The menu, unjudged, under the notice "This menu
+  is in English. KetoClub reads Hebrew menus only for now, so it shows no
+  verdicts for this one." No score, no counts, no waiter lines, no Retry
+  and no rules fallback. The Scan tab says "This menu is in English.
+  KetoClub reads Hebrew menus only for now." with no Retry; a website PDF
+  says the same as its reason. The UI language plays no part.
+
+**Cost.** An English menu, and a mostly English bilingual one, shows no
+verdicts at all until Keton-en exists. The threshold counts dishes, not
+letters, so a Hebrew menu with more English-only food names than Hebrew
+ones is English. An older app reads the server's 422 as
+`backendUnreachable` and falls back to its rules. A Recent row recorded
+before this change keeps its old score, because a visit's score is never
+erased by a later open with none.
+
 ---
 
 ## 15. Testing strategy
@@ -5292,7 +5365,8 @@ This section lists what each part of the system must be tested for.
   (`offline`); backend `timeout` → rules with reason; backend `notConfigured`
   (no backend URL, or the server has no key) → rules with reason; a phone's
   `apiKeyMissing` / `apiKeyRejected` → rules with reason; no case returns a
-  bare failure except `noDishesFound`.
+  bare failure except `noDishesFound` and, for a menu in a language no
+  engine answers yet, `unsupportedLanguage` (D40).
 - **The golden parity corpus (D25):** `tool/golden` builds 12 JSON documents by
   running the real Dart code (vocabulary, normaliser, fingerprint, rules,
   heuristic, text menu, website locator, the platform mappers, Wolt venues,

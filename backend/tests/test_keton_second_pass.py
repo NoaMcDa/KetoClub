@@ -28,6 +28,10 @@ from tests.test_classify_keton import (
     _settings,
 )
 
+# These menus are English and their subject is not the menu's language:
+# served as if an engine answered English (D40, ``conftest.english_served``).
+pytestmark = pytest.mark.usefixtures("english_served")
+
 _CAP = 3
 
 

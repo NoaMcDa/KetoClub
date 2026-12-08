@@ -38,7 +38,8 @@ Menu _scan(VenueRef ref, List<String> names) => Menu(
           Dish(
             id: 's$i',
             name: name,
-            description: '',
+            // Hebrew, so the scan is in a language an engine answers (D40).
+            description: 'מנה מהתפריט',
             price: 0,
             options: const <DishOption>[],
           ),

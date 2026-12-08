@@ -44,7 +44,8 @@ const ModelEngine _keton = FlowBackendNetwork.ketonEngine;
 const Dish _salmon = Dish(
   id: 'j1',
   name: 'Grilled salmon',
-  description: 'With lemon butter',
+  // Hebrew, so the menu is in a language an engine answers (D40).
+  description: 'ברוטב חמאת לימון',
   price: 0,
   options: <DishOption>[],
 );
@@ -53,7 +54,7 @@ const Dish _salmon = Dish(
 const Dish _penne = Dish(
   id: 'j2',
   name: 'Penne arrabbiata',
-  description: '',
+  description: 'פנה ברוטב עגבניות חריף',
   price: 0,
   options: <DishOption>[],
 );

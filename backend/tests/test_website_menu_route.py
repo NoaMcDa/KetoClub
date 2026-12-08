@@ -42,6 +42,10 @@ from tests.analysis_support import (
 )
 from tests.reading_support import TextLine, text_pdf
 
+# These menus are English and their subject is not the menu's language:
+# served as if an engine answered English (D40, ``conftest.english_served``).
+pytestmark = pytest.mark.usefixtures("english_served")
+
 _PATH = "/v1/website-menu"
 _SITE = "https://cafe-noir.example"
 _HOME = f"{_SITE}/"

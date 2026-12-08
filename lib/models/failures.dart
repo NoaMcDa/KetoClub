@@ -166,4 +166,13 @@ enum MenuAnalysisFailureReason {
   /// to the rules engine for a menu; a scan has no fallback, and the Scan
   /// tab says the pages are too large to send.
   tooLarge,
+
+  /// The menu is written in a language no engine answers yet (D40, issue
+  /// #579): today English, by the script most of its dishes use
+  /// (`menuLanguageOf`). Decided on the device before anything is sent, and
+  /// by KetoClub's server (422 `unsupportedLanguage`) for a menu it read
+  /// itself. No rules fallback and no Retry: the user sees "This menu is
+  /// in English. KetoClub reads Hebrew menus only for now, so it shows no
+  /// verdicts." and the menu unjudged.
+  unsupportedLanguage,
 }

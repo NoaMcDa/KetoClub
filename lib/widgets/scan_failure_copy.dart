@@ -12,7 +12,9 @@ import 'package:ketoclub/models/failures.dart';
 /// [MenuAnalysisFailureReason.notConfigured] says reading photographs is
 /// not available yet (D32): a build with no backend has no reader at all,
 /// and a KetoClub server with no Tesseract answers it to photographs (D33,
-/// #506). The Scan tab offers no Retry for it.
+/// #506). The Scan tab offers no Retry for it, nor for
+/// [MenuAnalysisFailureReason.unsupportedLanguage] (D40): the same pages
+/// are in the same language the next time.
 ///
 /// An exhaustive switch with no `default`: adding a reason without adding
 /// its scan copy here is a compile error, never a silently collapsed
@@ -34,4 +36,6 @@ String scanFailureMessage(
   MenuAnalysisFailureReason.consentWithheld =>
     l10n.scanScreenFailureConsentWithheld,
   MenuAnalysisFailureReason.tooLarge => l10n.scanScreenFailureTooLarge,
+  MenuAnalysisFailureReason.unsupportedLanguage =>
+    l10n.scanScreenFailureUnsupportedLanguage,
 };

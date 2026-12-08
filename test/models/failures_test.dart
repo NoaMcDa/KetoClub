@@ -46,6 +46,7 @@ void main() {
         'consentWithheld',
         'unavailable',
         'tooLarge',
+        'unsupportedLanguage',
       ];
 
       // Act

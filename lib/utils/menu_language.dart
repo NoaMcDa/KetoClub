@@ -1,0 +1,152 @@
+/// The language a menu is written in, decided by the script of its dishes
+/// (architecture.md D40; issue #579).
+///
+/// Keton 0.4 learned from Hebrew menus and misjudges English ones, so the
+/// engine that answers a menu is chosen by its language. This file only
+/// *reads* the language; which engine answers each one is decided in one
+/// place on each side (`unservedLanguageFailure` in the app,
+/// `engine_plan` on the server).
+///
+/// Pure, and ported to the server as `backend/app/keto/language.py`; the
+/// golden `menu_language.json` pins the two together (D25). It reads dish
+/// text only, never a category heading: a pasted menu's first heading is
+/// named in the UI's language, which must not decide the menu's.
+library;
+
+import 'package:flutter/foundation.dart';
+import 'package:ketoclub/models/menu.dart';
+import 'package:ketoclub/utils/dish_kind.dart';
+import 'package:ketoclub/utils/text_normaliser.dart';
+
+/// The languages [menuLanguageOf] tells apart. Matched to the wire and the
+/// goldens by [name].
+enum MenuLanguage {
+  /// Hebrew: the Latin-only dishes are not more than
+  /// [englishShareThreshold] of the counted ones.
+  he,
+
+  /// English: more than [englishShareThreshold] of the counted dishes are
+  /// written in Latin script with no Hebrew letter.
+  en,
+
+  /// No dish has a Hebrew or a Latin letter to go by: only digits, symbols
+  /// or another script.
+  unknown,
+}
+
+/// The share of a menu's counted dishes that must be written in Latin
+/// script only for the menu to be [MenuLanguage.en] (D40): a strict
+/// majority. A tie stays [MenuLanguage.he], so a Hebrew menu that prints
+/// half its dish names in English keeps its analysis. The server's
+/// `ENGLISH_SHARE_THRESHOLD` is the same number (the golden pins it).
+const double englishShareThreshold = 0.5;
+
+/// A Latin letter: ASCII, Latin-1 Supplement without × and ÷, and Latin
+/// Extended-A and -B (café, jalapeño, crème brûlée). The server's port
+/// uses the same ranges.
+final RegExp _latinLetter = RegExp('[A-Za-zÀ-ÖØ-öø-ɏ]');
+
+/// The script one dish is written in, from its name and description only.
+enum _DishScript { hebrew, latin, none }
+
+_DishScript _scriptOf(Dish dish) {
+  final text = '${dish.name} ${dish.description}';
+  // The test the waiter lines use for a dish's language (§12): any Hebrew
+  // letter makes it a Hebrew dish, "המבורגר BBQ" included.
+  if (TextNormaliser.containsHebrew(text)) return _DishScript.hebrew;
+  if (_latinLetter.hasMatch(text)) return _DishScript.latin;
+  return _DishScript.none;
+}
+
+/// How many of a menu's dishes [menuScriptTally] counted as Hebrew and as
+/// Latin, and whether only its food dishes were counted.
+@immutable
+final class MenuScriptTally {
+  /// Creates a tally of [hebrew] and [latin] dishes; [foodOnly] says the
+  /// counts cover food dishes alone.
+  const new({
+    required this.hebrew,
+    required this.latin,
+    required this.foodOnly,
+  });
+
+  /// Counted dishes with a Hebrew letter in their name or description.
+  final int hebrew;
+
+  /// Counted dishes with a Latin letter and no Hebrew one.
+  final int latin;
+
+  /// Whether the counts cover the food dishes only ([DishKind.food]); false
+  /// when no food dish had a letter, and every dish but a notice line was
+  /// counted instead.
+  final bool foodOnly;
+
+  /// The language these counts make the menu: [MenuLanguage.unknown] with
+  /// nothing counted, [MenuLanguage.en] when the Latin dishes are more than
+  /// [englishShareThreshold] of the counted ones, else [MenuLanguage.he].
+  MenuLanguage get language {
+    final counted = hebrew + latin;
+    if (counted == 0) return MenuLanguage.unknown;
+    return latin > englishShareThreshold * counted
+        ? MenuLanguage.en
+        : MenuLanguage.he;
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is MenuScriptTally &&
+      other.hebrew == hebrew &&
+      other.latin == latin &&
+      other.foodOnly == foodOnly;
+
+  @override
+  int get hashCode => Object.hash(hebrew, latin, foodOnly);
+
+  @override
+  String toString() =>
+      'MenuScriptTally(hebrew: $hebrew, latin: $latin, foodOnly: $foodOnly)';
+}
+
+/// Counts [menu]'s dishes by script (D40): each dish id once, with the
+/// kind its first listing gives it ([dishKindsOf]); never a notice line,
+/// and never a dish with no Hebrew or Latin letter.
+///
+/// Only food dishes are counted when any food dish has a letter: a Hebrew
+/// bar menu that lists its cocktails and beers by their English names is
+/// still Hebrew by its food, as its keto score counts food alone (D21).
+/// With no such food dish, every dish but a notice line is counted.
+MenuScriptTally menuScriptTally(Menu menu) {
+  final kinds = dishKindsOf(menu);
+  final seen = <String>{};
+  var foodHebrew = 0;
+  var foodLatin = 0;
+  var allHebrew = 0;
+  var allLatin = 0;
+  for (final dish in menu.allDishes) {
+    if (!seen.add(dish.id)) continue;
+    final kind = kinds[dish.id] ?? DishKind.food;
+    if (kind == DishKind.notice) continue;
+    switch (_scriptOf(dish)) {
+      case _DishScript.hebrew:
+        allHebrew++;
+        if (kind == DishKind.food) foodHebrew++;
+      case _DishScript.latin:
+        allLatin++;
+        if (kind == DishKind.food) foodLatin++;
+      case _DishScript.none:
+        break;
+    }
+  }
+  if (foodHebrew + foodLatin > 0) {
+    return MenuScriptTally(
+      hebrew: foodHebrew,
+      latin: foodLatin,
+      foodOnly: true,
+    );
+  }
+  return MenuScriptTally(hebrew: allHebrew, latin: allLatin, foodOnly: false);
+}
+
+/// The language [menu] is written in, by the script most of its dishes use
+/// ([menuScriptTally], [englishShareThreshold]). Pure; never throws.
+MenuLanguage menuLanguageOf(Menu menu) => menuScriptTally(menu).language;

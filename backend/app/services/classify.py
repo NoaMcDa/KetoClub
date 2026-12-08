@@ -21,6 +21,14 @@ network request. ``CLASSIFIER_ENGINE`` chooses the order (#527, #536):
 A menu with no dish has nothing to classify: ``None``, and nothing else
 happens (no cache read, no bucket, no Keton run), under either order.
 
+**The menu's language comes first** (D40, #579). :func:`engine_plan` reads
+it (``app.keto.language.menu_language``, pinned to the app's
+``menuLanguageOf`` by the golden ``menu_language.json``) before anything
+else: a language no engine answers yet (:data:`UNSERVED_LANGUAGES`, today
+``en``) raises :class:`UnsupportedLanguage`, a 422 ``unsupportedLanguage``,
+with nothing spent and nothing cached, logged or counted, whatever
+``CLASSIFIER_ENGINE`` says. Every other menu takes the order above.
+
 Every analysis returned carries the request's options snapshot and
 ``schemaVersion`` 1 (``app.keto.models.ANALYSIS_SCHEMA_VERSION``), so the
 client's ``tryFrom`` and options check accept it as one it made itself.
@@ -39,7 +47,9 @@ from fastapi import Request
 from sqlalchemy import Engine
 
 from app.config import Settings
+from app.errors import BackendError
 from app.keto.heuristic import classify_heuristic
+from app.keto.language import MenuLanguage, menu_language
 from app.keto.models import (
     ANALYSIS_SCHEMA_VERSION,
     AnalysedDish,
@@ -144,6 +154,15 @@ class Classified:
     tail: "KetonTail | None" = None
 
 
+class UnsupportedLanguage(BackendError):
+    """A menu in a language no engine answers yet (D40, #579): 422
+    ``unsupportedLanguage``. A route lets it through as its answer, except
+    ``POST /v1/website-menu``, which answers the menu with no analysis."""
+
+    def __init__(self) -> None:
+        super().__init__(422, "unsupportedLanguage")
+
+
 def dart_now(now: datetime | None = None) -> str:
     """``now`` (default: the current UTC time) as the Dart
     ``toIso8601String()`` of a UTC ``DateTime`` at millisecond precision:
@@ -163,8 +182,9 @@ async def classify(
 
     See the module docstring for the order of the steps. Never raises for a
     Keton failure or an empty bucket: each is a rules answer stamped with
-    its reason (#557). ``now`` stamps ``analysedAt`` (default: the clock)
-    and measures the cache's TTL.
+    its reason (#557). Raises :class:`UnsupportedLanguage` for a menu in a
+    language no engine answers yet (D40). ``now`` stamps ``analysedAt``
+    (default: the clock) and measures the cache's TTL.
 
     Every answer is counted in ``context.metrics`` (#539) by
     :func:`_count_answer`: a menu with no dish is not an answer and is not
@@ -227,8 +247,14 @@ async def _classify(
     moment = now or datetime.now(UTC)
     bundle_loaded = isinstance(context.keton, ModelReady)
     plan = engine_plan(
-        context.settings, menu.venue_ref.source, bundle_loaded=bundle_loaded
+        context.settings,
+        menu.venue_ref.source,
+        language=menu_language(menu),
+        bundle_loaded=bundle_loaded,
     )
+    if plan == "unsupported":
+        logger.info("classify engine=none reason=unsupportedLanguage")
+        raise UnsupportedLanguage()
     if plan == "keton":
         # Imported here, not at the top: Keton's modules import numpy, and a
         # server that does not run Keton never imports them (#522).
@@ -246,14 +272,40 @@ async def _classify(
     return _rules(menu, options, "notConfigured", dart_now(moment))
 
 
-EnginePlan = Literal["off", "keton", "rules"]
-"""Which path :func:`classify` takes for one menu (#536, #557): see
+EnginePlan = Literal["unsupported", "off", "keton", "rules"]
+"""Which path :func:`classify` takes for one menu (#536, #557, D40): see
 :func:`engine_plan`."""
 
+UNSERVED_LANGUAGES: Final[frozenset[MenuLanguage]] = frozenset({"en"})
+"""The menu languages no engine answers yet (D40, #579). Keton 0.4 learned
+from Hebrew menus, and the owner decided on 2026-12-08 that English menus
+are not supported for now, so an ``en`` menu gets the ``unsupported`` plan.
+``he`` and ``unknown`` (no letter to go by) take the engines as before.
+This is the seam Keton-en will plug into: :func:`engine_plan` will send an
+``en`` menu to it, per request, instead of answering ``unsupported``."""
 
-def engine_plan(settings: Settings, source: str, *, bundle_loaded: bool) -> EnginePlan:
-    """The path for a menu from ``source``, decided in one place (#536).
 
+def serves_language(language: MenuLanguage) -> bool:
+    """Whether an engine answers a menu written in ``language`` (D40): false
+    for one of :data:`UNSERVED_LANGUAGES`. Read at call time, so the shared
+    menu store (``POST /v1/menus``) refuses exactly what :func:`engine_plan`
+    does not serve."""
+    return language not in UNSERVED_LANGUAGES
+
+
+def engine_plan(
+    settings: Settings,
+    source: str,
+    *,
+    language: MenuLanguage,
+    bundle_loaded: bool,
+) -> EnginePlan:
+    """The path for a menu from ``source`` written in ``language``, decided
+    in one place (#536, D40): which engine answers this menu.
+
+    * ``"unsupported"``: ``language`` is one no engine answers yet
+      (:data:`UNSERVED_LANGUAGES`), whatever the engine setting. No engine
+      runs: :func:`classify` raises :class:`UnsupportedLanguage`.
     * ``"off"``: ``CLASSIFIER_ENGINE`` is ``off``, the kill switch. The rule
       engine stamped ``notConfigured``: no cache read or write, no bucket.
     * ``"keton"``: the engine is ``keton``, a bundle is loaded and
@@ -265,6 +317,8 @@ def engine_plan(settings: Settings, source: str, *, bundle_loaded: bool) -> Engi
 
     Pure: it reads its arguments and nothing else.
     """
+    if not serves_language(language):
+        return "unsupported"
     if not settings.keton_selected:
         return "off"
     if bundle_loaded and source in settings.keton_sources:

@@ -38,6 +38,10 @@ from tests.analysis_support import (
 )
 from tests.keton_bundle import build_bundle, seal_bundle
 
+# These menus are English and their subject is not the menu's language:
+# served as if an engine answered English (D40, ``conftest.english_served``).
+pytestmark = pytest.mark.usefixtures("english_served")
+
 
 @pytest.fixture
 def sealed(tmp_path: Path) -> tuple[Path, BundlePin]:

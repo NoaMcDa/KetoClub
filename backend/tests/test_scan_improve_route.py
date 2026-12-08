@@ -35,6 +35,10 @@ from tests.reading_support import (
 )
 from tests.scan_improve_support import HeldImprover, improved_of
 
+# These menus are English and their subject is not the menu's language:
+# served as if an engine answered English (D40, ``conftest.english_served``).
+pytestmark = pytest.mark.usefixtures("english_served")
+
 _SCAN = "/v1/scan"
 _STATUS = "/v1/scan/improvements/"
 _OPTIONS = {"netCarbLimitGrams": 6, "dietaryConstraints": []}

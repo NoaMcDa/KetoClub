@@ -379,9 +379,11 @@ class _ScanScreenState extends State<ScanScreen> {
           ),
         ),
         const SizedBox(height: 8),
-        // The server has no reader for these pages (no Tesseract, D33):
-        // sending them again would get the same answer, so there is no Retry.
-        if (failure != MenuAnalysisFailureReason.notConfigured) ...[
+        // The server has no reader for these pages (no Tesseract, D33), or
+        // their menu is in a language no engine answers yet (D40): sending
+        // them again would get the same answer, so there is no Retry.
+        if (failure != MenuAnalysisFailureReason.notConfigured &&
+            failure != MenuAnalysisFailureReason.unsupportedLanguage) ...[
           Align(
             alignment: AlignmentDirectional.centerStart,
             child: OutlinedButton(

@@ -968,6 +968,35 @@ void main() {
       expect(find.text(_en.scanScreenPageLabel(1)), findsOneWidget);
     });
 
+    testWidgets('pages whose menu is in English say so, keep the pages and '
+        'offer no Retry (D40)', (tester) async {
+      // Arrange: the server's 422 unsupportedLanguage (#579).
+      classifier.respondWith(
+        const ScannedMenuFailed(
+          reason: MenuAnalysisFailureReason.unsupportedLanguage,
+        ),
+      );
+      picker.queueTakePhoto([_jpeg(1)]);
+      await _pump(tester, controller, picker: picker);
+      await tester.tap(_action(_en.scanScreenActionTakePhoto));
+      await tester.pumpAndSettle();
+
+      // Act
+      await tester.tap(_analysePages(_en));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(
+        find.text(_en.scanScreenFailureUnsupportedLanguage),
+        findsOneWidget,
+      );
+      expect(
+        find.widgetWithText(OutlinedButton, _en.actionRetry),
+        findsNothing,
+      );
+      expect(find.text(_en.scanScreenPageLabel(1)), findsOneWidget);
+    });
+
     testWidgets('with no backend Photos & PDF says reading photographs is '
         'not available yet and offers no picker (D32)', (tester) async {
       // Act

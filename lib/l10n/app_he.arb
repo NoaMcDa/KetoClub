@@ -139,6 +139,7 @@
   "analysisBackendUnreachable": "לא ניתן היה להתחבר לשרת של קטוקלאב. מוצגות תוצאות על בסיס כללים.",
   "analysisConsentWithheld": "אשרו ניתוח בהגדרות כדי לנתח את התפריט הזה. מוצגות תוצאות על בסיס כללים.",
   "analysisTooLarge": "התפריט הזה גדול מדי עבור השרת של KetoClub. מוצגות תוצאות על בסיס כללים.",
+  "analysisUnsupportedLanguage": "התפריט הזה כתוב באנגלית. בינתיים KetoClub קורא רק תפריטים בעברית, ולכן לא מוצגות בו פסיקות.",
 
   "pillSemanticLabel": "פסיקה: {verdict}",
   "@pillSemanticLabel": {
@@ -517,6 +518,7 @@
   "scanScreenPhotosNotAvailable": "קריאת תמונות וקובצי PDF עדיין אינה זמינה. הדביקו את טקסט התפריט במקום, או פתחו את הקישור שלו ב‑Wolt, ב‑10bis או באתר.",
   "scanScreenFailurePagesTooLarge": "העמודים גדולים מכדי להישלח יחד, גם לאחר הקטנתם. הסירו עמוד ונסו שוב.",
   "scanScreenFailureTooLarge": "השרת של KetoClub מסר שהעמודים גדולים מכדי להישלח. הסירו עמוד ונסו שוב.",
+  "scanScreenFailureUnsupportedLanguage": "התפריט הזה כתוב באנגלית. בינתיים KetoClub קורא רק תפריטים בעברית.",
   "scanScreenShrinkingPdf": "מקטינים את ה־PDF לשליחה…",
   "scanScreenPdfNotShrunk": "לא ניתן היה להקטין את ה־PDF הזה מספיק כדי לשלוח אותו, ולכן הוא לא נוסף. נסו לצלם את העמודים שלו במקום.",
   "scanScreenPdfPagesLeftOut": "{sent, plural, =1{ב־PDF הזה יש {total} עמודים. רק העמוד הראשון שלו ייקרא.} other{ב־PDF הזה יש {total} עמודים. רק {sent} העמודים הראשונים שלו ייקראו.}}",
@@ -566,6 +568,7 @@
   "websitePdfWhyBackendUnreachable": "השרת של KetoClub לא היה זמין. נסו שוב.",
   "websitePdfWhyConsentWithheld": "אפשרו ניתוח בהגדרות כדי לקרוא אותו.",
   "websitePdfWhyTooLarge": "הוא גדול מדי עבור השרת של KetoClub.",
+  "websitePdfWhyUnsupportedLanguage": "הוא כתוב באנגלית, ובינתיים KetoClub קורא רק תפריטים בעברית.",
   "fetchFailedBackendRateLimited": "השרת של KetoClub קיבל ממכשיר זה בקשות רבות בדקה האחרונה. חכו דקה ונסו שוב.",
   "scanPickCameraDenied": "ל-KetoClub אין הרשאה להשתמש במצלמה. אפשרו גישה למצלמה בהגדרות המכשיר ונסו שוב.",
   "scanPickLibraryDenied": "ל-KetoClub אין הרשאה לפתוח את התמונות או הקבצים שלכם. אפשרו גישה בהגדרות המכשיר ונסו שוב.",

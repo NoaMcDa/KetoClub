@@ -62,7 +62,8 @@ Menu _menuOf(VenueRef ref) => Menu(
         Dish(
           id: 'd1',
           name: _dishName,
-          description: '',
+          // Hebrew, so the menu is in a language an engine answers (D40).
+          description: 'סלמון על הגריל',
           price: 44,
           options: <DishOption>[],
         ),

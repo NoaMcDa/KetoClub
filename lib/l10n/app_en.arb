@@ -146,6 +146,7 @@
   "analysisBackendUnreachable": "KetoClub's server could not be reached. Showing rule-based results.",
   "analysisConsentWithheld": "Allow analysis in Settings to analyse this menu. Showing rule-based results.",
   "analysisTooLarge": "This menu is too large for KetoClub's server. Showing rule-based results.",
+  "analysisUnsupportedLanguage": "This menu is in English. KetoClub reads Hebrew menus only for now, so it shows no verdicts for this one.",
 
   "pillSemanticLabel": "Verdict: {verdict}",
   "@pillSemanticLabel": {
@@ -550,6 +551,7 @@
   "scanScreenPhotosNotAvailable": "Reading photographs and PDFs is not available yet. Paste the menu's text instead, or open its Wolt, 10bis or website link.",
   "scanScreenFailurePagesTooLarge": "Your pages are too large to send together, even after shrinking them. Remove a page and try again.",
   "scanScreenFailureTooLarge": "KetoClub's server says these pages are too large to send. Remove a page and try again.",
+  "scanScreenFailureUnsupportedLanguage": "This menu is in English. KetoClub reads Hebrew menus only for now.",
   "scanScreenShrinkingPdf": "Making the PDF smaller to send…",
   "scanScreenPdfNotShrunk": "This PDF could not be made small enough to send, so it was not added. Try photographing its pages instead.",
   "scanScreenPdfPagesLeftOut": "{sent, plural, =1{This PDF has {total} pages. Only its first page will be read.} other{This PDF has {total} pages. Only its first {sent} pages will be read.}}",
@@ -599,6 +601,7 @@
   "websitePdfWhyBackendUnreachable": "KetoClub's server could not be reached. Try again.",
   "websitePdfWhyConsentWithheld": "Allow analysis in Settings to read it.",
   "websitePdfWhyTooLarge": "It is too large for KetoClub's server.",
+  "websitePdfWhyUnsupportedLanguage": "It is in English, and KetoClub reads Hebrew menus only for now.",
   "fetchFailedBackendRateLimited": "KetoClub's server has had many requests from this device in the last minute. Wait a minute, then try again.",
   "scanPickCameraDenied": "KetoClub is not allowed to use the camera. Allow camera access in your device settings, then try again.",
   "scanPickLibraryDenied": "KetoClub is not allowed to open your photos or files. Allow access in your device settings, then try again.",

@@ -1,6 +1,7 @@
-"""The kill switch and the source allow-list (#536).
+"""The menu's language, the kill switch and the source allow-list (#536, D40).
 
-``engine_plan`` decides, in one pure function, whether a menu takes the kill
+``engine_plan`` decides, in one pure function, whether a menu is in a
+language no engine answers yet (``unsupported``, D40), takes the kill
 switch (``off``: the rule engine stamped ``notConfigured``, never Gemini,
 #557), Keton (``keton``) or the rule engine stamped ``notConfigured`` as a
 Keton fallback (``rules``). ``KETON_SOURCES`` is parsed into the
@@ -11,7 +12,7 @@ import pytest
 from pydantic import ValidationError
 
 from app.config import Settings, parse_sources
-from app.services.classify import EnginePlan, engine_plan
+from app.services.classify import UNSERVED_LANGUAGES, EnginePlan, engine_plan
 
 
 def _settings(**overrides: object) -> Settings:
@@ -42,21 +43,58 @@ def test_the_plan_for_every_combination(
     settings = _settings(CLASSIFIER_ENGINE=engine, KETON_SOURCES="wolt")
     source = "wolt" if listed else "tenbis"
 
-    assert engine_plan(settings, source, bundle_loaded=bundle_loaded) == plan
+    assert (
+        engine_plan(settings, source, language="he", bundle_loaded=bundle_loaded)
+        == plan
+    )
 
 
 @pytest.mark.parametrize("source", ["wolt", "tenbis", "tabit", "ontopo", "scan"])
 def test_an_empty_list_sends_every_source_to_the_rules(source: str) -> None:
     settings = _settings(CLASSIFIER_ENGINE="keton", KETON_SOURCES="")
 
-    assert engine_plan(settings, source, bundle_loaded=True) == "rules"
+    assert engine_plan(settings, source, language="he", bundle_loaded=True) == "rules"
 
 
 def test_a_listed_source_other_than_wolt_reaches_keton() -> None:
     settings = _settings(CLASSIFIER_ENGINE="keton", KETON_SOURCES="tenbis")
 
-    assert engine_plan(settings, "tenbis", bundle_loaded=True) == "keton"
-    assert engine_plan(settings, "wolt", bundle_loaded=True) == "rules"
+    assert engine_plan(settings, "tenbis", language="he", bundle_loaded=True) == "keton"
+    assert engine_plan(settings, "wolt", language="he", bundle_loaded=True) == "rules"
+
+
+# --- the menu's language (D40) ---------------------------------------------
+
+
+@pytest.mark.parametrize("engine", ["off", "keton"])
+@pytest.mark.parametrize("bundle_loaded", [True, False])
+@pytest.mark.parametrize("source", ["wolt", "tenbis", "scan", "website"])
+def test_an_english_menu_is_unsupported_whatever_the_engine(
+    engine: str, bundle_loaded: bool, source: str
+) -> None:
+    settings = _settings(CLASSIFIER_ENGINE=engine)
+
+    assert (
+        engine_plan(settings, source, language="en", bundle_loaded=bundle_loaded)
+        == "unsupported"
+    )
+
+
+@pytest.mark.parametrize("engine", ["off", "keton"])
+def test_a_menu_with_no_letters_takes_the_engines_as_hebrew_does(
+    engine: str,
+) -> None:
+    settings = _settings(CLASSIFIER_ENGINE=engine)
+
+    for bundle_loaded in (True, False):
+        assert engine_plan(
+            settings, "scan", language="unknown", bundle_loaded=bundle_loaded
+        ) == engine_plan(settings, "scan", language="he", bundle_loaded=bundle_loaded)
+
+
+def test_only_english_is_unserved_today() -> None:
+    # The seam Keton-en will plug into: today en is the notice (#579).
+    assert frozenset({"en"}) == UNSERVED_LANGUAGES
 
 
 # --- KETON_SOURCES ------------------------------------------------------------
@@ -72,9 +110,9 @@ def test_the_default_is_every_source_with_a_converter() -> None:
     assert settings.keton_sources == frozenset({"wolt", "tenbis", "scan", "website"})
     keton = _settings(CLASSIFIER_ENGINE="keton")
     for source in ("wolt", "tenbis", "scan", "website"):
-        assert engine_plan(keton, source, bundle_loaded=True) == "keton"
+        assert engine_plan(keton, source, language="he", bundle_loaded=True) == "keton"
     for source in ("tabit", "ontopo"):
-        assert engine_plan(keton, source, bundle_loaded=True) == "rules"
+        assert engine_plan(keton, source, language="he", bundle_loaded=True) == "rules"
 
 
 @pytest.mark.parametrize(

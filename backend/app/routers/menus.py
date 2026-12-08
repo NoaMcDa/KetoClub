@@ -11,8 +11,11 @@ The POST body is read by hand rather than declared as a parameter, so its
 size is checked (``Content-Length`` first, then the bytes actually read)
 before anything parses it: over ``MENU_STORE_MAX_BODY_BYTES`` is a 413
 ``payloadTooLarge``. A body that does not validate is FastAPI's usual 422
-and spends no quota. ``create_app`` mounts this router only when
-``MENU_STORE_ENABLED`` is true; otherwise both routes are a plain 404.
+and spends no quota. So is a menu in a language no engine answers yet
+(D40: English): 422 ``unsupportedLanguage``, nothing stored. A ``menu`` that
+does not read as a ``Menu`` cannot be judged and is stored as before.
+``create_app`` mounts this router only when ``MENU_STORE_ENABLED`` is true;
+otherwise both routes are a plain 404.
 """
 
 import logging
@@ -25,6 +28,8 @@ from pydantic import ValidationError
 from starlette.concurrency import run_in_threadpool
 
 from app.errors import BackendError
+from app.keto.language import menu_language
+from app.keto.models import Menu
 from app.schemas import (
     MENU_STORE_MAX_PLATFORM_ID,
     ErrorResponse,
@@ -35,6 +40,7 @@ from app.schemas import (
 )
 from app.services import menu_store
 from app.services.auth import reject_authorization
+from app.services.classify import UnsupportedLanguage, serves_language
 from app.services.install_id import require_install_id
 from app.services.rate_limit import RateLimiter
 
@@ -43,7 +49,7 @@ router = APIRouter()
 logger = logging.getLogger("ketoclub.menus")
 
 _POST_ERRORS: dict[int | str, dict[str, Any]] = {
-    status_code: {"model": ErrorResponse} for status_code in (400, 413, 429)
+    status_code: {"model": ErrorResponse} for status_code in (400, 413, 422, 429)
 }
 
 # The body is read by hand, so the schema is declared for the OpenAPI page.
@@ -96,6 +102,17 @@ def _parse(raw: bytes) -> MenuUploadRequest:
         ) from None
 
 
+def _unserved_language(raw_menu: dict[str, Any]) -> bool:
+    """Whether ``raw_menu`` reads as a ``Menu`` in a language no engine
+    answers yet (D40), which the app never uploads. A menu that does not
+    read as one is not judged."""
+    try:
+        menu = Menu.model_validate(raw_menu)
+    except ValidationError:
+        return False
+    return not serves_language(menu_language(menu))
+
+
 @router.post(
     "/menus",
     response_model=MenuStoredResponse,
@@ -119,6 +136,9 @@ async def store_menu(
     settings = request.app.state.settings
     raw = await _read_capped_body(request, settings.MENU_STORE_MAX_BODY_BYTES)
     body = _parse(raw)
+    if _unserved_language(body.menu):
+        logger.info("menus store source=%s refused=unsupportedLanguage", body.source)
+        raise UnsupportedLanguage()
 
     limiter: RateLimiter = request.app.state.rate_limiter
     if not limiter.allow(install_id):

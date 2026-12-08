@@ -25,7 +25,9 @@ pages (from 1) whose photograph was too small to read well, and the optional
 ``unreadPages``, likewise, the pages nothing was read from. Pages that
 needed Tesseract when the server has none, with nothing else read, are 503
 ``notConfigured`` (the app says reading photographs is not available yet,
-#557); pages with no dish in them are 422 ``noDishesFound``. Nothing is sent
+#557); pages with no dish in them are 422 ``noDishesFound``, and pages
+whose menu is in a language no engine answers yet (D40, English) are 422
+``unsupportedLanguage``, with no improvement job queued. Nothing is sent
 anywhere (Keton spends this install's Keton bucket, as for a paste), and
 the pages are never stored. This route never
 writes ``stored_menus``: the client's own upload rule covers a scan.

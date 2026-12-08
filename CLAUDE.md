@@ -697,7 +697,8 @@ The long form is in `HANDOFF.md`; these are the ones that bite while writing cod
   (D25).** Website menus: `backendUnreachable` and `offline`. Venue search
   has no chain since D39. Since D32 there is no
   classifier, scan or chat chain: a text menu's `/v1/classify` failure (any
-  reason but `noDishesFound`) goes to the router's rule engine, stamped with
+  reason but `noDishesFound` and `unsupportedLanguage`, D40) goes to the
+  router's rule engine, stamped with
   that reason, and a scan has no fallback at all. A server-stamped
   `rules(reason)` is an answer and is not retried on the device. Put a new
   failure reason on one side deliberately: the switches have no `default`.

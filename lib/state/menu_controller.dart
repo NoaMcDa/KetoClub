@@ -5,6 +5,7 @@ import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/models/failures.dart';
 import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/venue.dart';
+import 'package:ketoclub/services/classifier/classifier_router.dart';
 import 'package:ketoclub/services/classifier/menu_classifier.dart';
 import 'package:ketoclub/services/community/menu_store_client.dart';
 import 'package:ketoclub/services/menu/menu_repository.dart';
@@ -684,6 +685,13 @@ final class MenuController extends ChangeNotifier {
   ///
   /// Otherwise the classifier runs, and a successful [MenuAnalysed] is
   /// persisted through the repository for the next open to reuse.
+  ///
+  /// **A menu in a language no engine answers yet (D40)** — today English,
+  /// [unservedLanguageFailure] — never reuses a cached analysis or one that
+  /// came with the fetch: it goes to the classifier, whose router answers
+  /// it with that failure and runs no engine, so no verdict, score or
+  /// waiter line is shown. Nor is it uploaded.
+  ///
   /// [filter] is reset from the user's stored default on every call, and
   /// [pageFilter] to null.
   ///
@@ -872,8 +880,10 @@ final class MenuController extends ChangeNotifier {
     _historyName = name ?? previous?.name;
     _historyCity = city ?? previous?.city;
 
-    // A Wolt or 10bis menu never goes to the shared store (D39).
+    // A Wolt or 10bis menu never goes to the shared store (D39), nor one in
+    // a language no engine answers yet (D40).
     if (!_menuStore.isConfigured || !isStorableSource(ref.source)) return;
+    if (unservedLanguageFailure(menu) != null) return;
     final consentGiven = (await _settings.read()).estimationConsentGiven;
     if (!consentGiven || !_isCurrent(generation)) return;
     // Only an analysis that counts (a Keton one) is news: a rules
@@ -940,6 +950,8 @@ final class MenuController extends ChangeNotifier {
 
     final menu = _menu;
     if (menu == null || !_menuStore.isConfigured) return;
+    // Never uploaded in a language no engine answers yet (D40).
+    if (unservedLanguageFailure(menu) != null) return;
     final appSettings = await _settings.read();
     if (!appSettings.estimationConsentGiven) return;
     final analysis = _analysis;
@@ -992,6 +1004,8 @@ final class MenuController extends ChangeNotifier {
     final current = _menu;
     final newRef = menu.venueRef;
     if (oldRef == null || current == null) return false;
+    // No verdicts for a menu in a language no engine answers yet (D40).
+    if (unservedLanguageFailure(menu) != null) return false;
     if (newRef == oldRef) {
       return await _adoptVerdicts(oldRef, current, analysis);
     }
@@ -1319,6 +1333,9 @@ final class MenuController extends ChangeNotifier {
     bool anyEngine = false,
   }) {
     if (cached == null) return null;
+    // Verdicts an older build kept for a menu in a language no engine
+    // answers yet are never shown (D40).
+    if (unservedLanguageFailure(fetched) != null) return null;
     final analysis = cached.analysis;
     if (analysis is! MenuAnalysed) return null;
     if (!anyEngine && !analysis.engine.countsAsAnalysis) return null;
