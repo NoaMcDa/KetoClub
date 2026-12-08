@@ -45,6 +45,21 @@ MenuAnalysisFailureReason? _tryParseFailureReason(String wire) {
   return null;
 }
 
+/// The numbered instructions of a waiter script, an
+/// [AnalysedDish.modification] (architecture.md §6.3): split on `\n`, each
+/// trimmed, blank ones dropped.
+///
+/// Either engine joins its lines with `\n`, so this is the one place a
+/// script becomes lines: the waiter-script widget numbers them and
+/// [AnalysedDish.hiddenCarbsBeyondScript] compares against them (issue
+/// #584). A script with no newline yields one line, and a non-blank
+/// script never yields none.
+List<String> waiterScriptLines(String script) => script
+    .split('\n')
+    .map((line) => line.trim())
+    .where((line) => line.isNotEmpty)
+    .toList();
+
 /// How certain the classifier is that a dish hides a non-keto ingredient.
 ///
 /// Two levels only, matched to the wire values by name. The third state,
@@ -336,6 +351,24 @@ final class AnalysedDish {
   /// True when Keton demoted a green it was not sure of to yellow (issue
   /// #514), or null for any other engine. The app shows no mark for it.
   final bool? unsure;
+
+  /// [hiddenCarbs] less every flag whose waiter question is already a line
+  /// of [modification] (issue #584), in order: what the dish card and the
+  /// Waiter Card list under "Possible hidden carbs".
+  ///
+  /// When no other line applies, Keton's composer makes a yellow's first
+  /// hidden-carb question its whole script, so listing that flag again
+  /// showed the same sentence twice. Display only: [hiddenCarbs] keeps
+  /// every flag, since the keto score counts them (`VerdictCounts`).
+  List<HiddenCarb> get hiddenCarbsBeyondScript {
+    final script = modification;
+    if (script == null || hiddenCarbs.isEmpty) return hiddenCarbs;
+    final asked = waiterScriptLines(script).toSet();
+    return <HiddenCarb>[
+      for (final flag in hiddenCarbs)
+        if (!asked.contains(flag.waiterQuestion.trim())) flag,
+    ];
+  }
 
   /// Writes a form [tryFrom] can read back.
   ///

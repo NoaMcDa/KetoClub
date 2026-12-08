@@ -830,6 +830,58 @@ void main() {
         expect(find.text('Possible hidden carbs'), findsNothing);
       });
 
+      testWidgets('a script that already asks a flag\'s question shows it '
+          'once: the flag leaves the hidden-carb section (issue #584)', (
+        tester,
+      ) async {
+        // Arrange: Keton's composer makes the first question the whole
+        // script of a yellow with no other line.
+        const sugar = HiddenCarb(
+          source: 'Sugar, starch or potato',
+          certainty: HiddenCarbCertainty.suspected,
+          waiterQuestion: 'Ask whether it has sugar, starch or potato',
+        );
+        for (final (flags, sectionShown) in [
+          (const [sugar], false),
+          (const [sugar, flag], true),
+        ]) {
+          final row = DishRow(
+            dish: _dish(),
+            category: 'Mains',
+            analysis: AnalysedDish(
+              dishId: 'dish_1',
+              name: 'Grilled Salmon',
+              verdict: DishVerdict.modifiable,
+              why: 'One detail to check with the kitchen',
+              modification: sugar.waiterQuestion,
+              hiddenCarbs: flags,
+            ),
+          );
+          // A fresh card each time, so no disclosure state carries over.
+          await _pump(tester, const SizedBox.shrink());
+          await _pump(
+            tester,
+            DishCard(row: row, localeTag: 'en', onShowScript: (_) {}),
+          );
+
+          // Act
+          await tester.tap(find.text('Ask your waiter'));
+          await tester.pump();
+
+          // Assert
+          expect(find.text(sugar.waiterQuestion), findsOneWidget);
+          expect(find.text(sugar.source), findsNothing);
+          expect(
+            find.text('Possible hidden carbs'),
+            sectionShown ? findsOneWidget : findsNothing,
+          );
+          expect(
+            find.text(flag.waiterQuestion),
+            sectionShown ? findsOneWidget : findsNothing,
+          );
+        }
+      });
+
       testWidgets('hidden-carb section is not shown for a red dish', (
         tester,
       ) async {

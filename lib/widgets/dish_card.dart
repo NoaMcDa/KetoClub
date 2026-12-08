@@ -237,9 +237,12 @@ class _DishCardState extends State<DishCard> {
                   onPressed: () => widget.onShowScript(row),
                 ),
               ),
-              if (analysis!.hiddenCarbs.isNotEmpty) ...[
+              // Only the flags the script does not already ask about
+              // (issue #584), so no sentence shows twice.
+              if (analysis!.hiddenCarbsBeyondScript case final flags
+                  when flags.isNotEmpty) ...[
                 const SizedBox(height: 8),
-                _HiddenCarbsRow(hiddenCarbs: analysis.hiddenCarbs, tone: tone),
+                _HiddenCarbsRow(hiddenCarbs: flags, tone: tone),
               ],
             ],
           ],
@@ -451,7 +454,8 @@ class _HiddenCarbsRow extends StatelessWidget {
   /// dish, styled with [tone].
   const new({required this.hiddenCarbs, required this.tone});
 
-  /// The non-empty list of hidden-carb flags from [AnalysedDish.hiddenCarbs].
+  /// The non-empty list of hidden-carb flags the script does not already
+  /// ask about ([AnalysedDish.hiddenCarbsBeyondScript]).
   final List<HiddenCarb> hiddenCarbs;
 
   /// The amber tone of the enclosing [DishCard].

@@ -7,23 +7,6 @@ import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/theme/verdict_colors.dart';
 import 'package:ketoclub/widgets/content_direction.dart';
 
-/// Splits a waiter script into its numbered instructions.
-///
-/// `AnalysedDish.modification` is one newline-separated string today,
-/// whichever engine wrote it (architecture.md §6.3): the heuristic engine
-/// joins its `CARB_MODIFIERS` templates with `\n`, and Keton's composer
-/// joins its lines the same way. Splitting on `\n`, trimming each piece,
-/// and dropping anything that trims to empty (a stray trailing newline)
-/// turns that into the artboard's numbered rows. A script with no newline
-/// at all — a single sentence — yields exactly one line, numbered "1"
-/// like any other: this never returns an empty list for a non-empty
-/// [script], since [WaiterScriptWidget]'s own contract requires one.
-List<String> _splitScriptLines(String script) => script
-    .split('\n')
-    .map((line) => line.trim())
-    .where((line) => line.isNotEmpty)
-    .toList();
-
 /// A waiter instruction, rendered as numbered, selectable lines with a
 /// button to copy the whole script (architecture.md §6.3, §6.6).
 ///
@@ -96,7 +79,9 @@ class _WaiterScriptWidgetState extends State<WaiterScriptWidget> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final script = widget.script;
-    final lines = _splitScriptLines(script);
+    // The script's own lines (waiterScriptLines, the one place a script is
+    // split), numbered here.
+    final lines = waiterScriptLines(script);
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,

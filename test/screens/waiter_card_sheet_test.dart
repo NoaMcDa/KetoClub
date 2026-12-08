@@ -389,4 +389,67 @@ void main() {
       });
     }
   });
+
+  // ---------------------------------------------------------------------------
+  // The script and its hidden carbs (issue #584)
+  // ---------------------------------------------------------------------------
+
+  group('the script and its hidden carbs (issue #584)', () {
+    const sugar = HiddenCarb(
+      source: 'Sugar, starch or potato',
+      certainty: HiddenCarbCertainty.suspected,
+      waiterQuestion: 'Ask whether it has sugar, starch or potato',
+    );
+    const binder = HiddenCarb(
+      source: 'Binder in the meat',
+      certainty: HiddenCarbCertainty.suspected,
+      waiterQuestion: 'Ask whether the meat has breadcrumbs or starch',
+    );
+
+    /// A Keton yellow whose script is [script], with [flags].
+    DishRow ketonRow(String script, List<HiddenCarb> flags) => DishRow(
+      dish: _dish('Caesar salad'),
+      category: 'Starters',
+      analysis: AnalysedDish(
+        dishId: 'Caesar salad',
+        name: 'Caesar salad',
+        verdict: DishVerdict.modifiable,
+        why: 'One detail to check with the kitchen',
+        modification: script,
+        hiddenCarbs: flags,
+        ruleCode: 'Y6',
+      ),
+    );
+
+    testWidgets('a script that is the only hidden carb\'s question shows it '
+        'once, with no hidden-carbs panel', (tester) async {
+      // Arrange: Keton's composer makes the question the whole script.
+      final row = ketonRow(sugar.waiterQuestion, const [sugar]);
+
+      // Act
+      await _pump(tester, WaiterCardSheet(row: row));
+
+      // Assert
+      expect(find.text(sugar.waiterQuestion), findsOneWidget);
+      expect(find.text('Possible hidden carbs'), findsNothing);
+      expect(find.text(sugar.source), findsNothing);
+    });
+
+    testWidgets('the panel lists only the flags the script does not ask', (
+      tester,
+    ) async {
+      // Arrange
+      final row = ketonRow(binder.waiterQuestion, const [binder, sugar]);
+
+      // Act
+      await _pump(tester, WaiterCardSheet(row: row));
+
+      // Assert: each sentence once; the second flag stays in the panel.
+      expect(find.text(binder.waiterQuestion), findsOneWidget);
+      expect(find.text(binder.source), findsNothing);
+      expect(find.text('Possible hidden carbs'), findsOneWidget);
+      expect(find.text(sugar.source), findsOneWidget);
+      expect(find.text(sugar.waiterQuestion), findsOneWidget);
+    });
+  });
 }

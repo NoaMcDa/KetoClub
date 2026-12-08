@@ -1433,4 +1433,80 @@ void main() {
       }
     });
   });
+
+  group('waiterScriptLines (issue #584)', () {
+    test('splits on newlines, trims each line and drops blank ones', () {
+      // Act & Assert
+      expect(waiterScriptLines('  Without the bread \n\n Swap the side \n'), [
+        'Without the bread',
+        'Swap the side',
+      ]);
+      expect(waiterScriptLines('One line'), ['One line']);
+      expect(waiterScriptLines(' \n '), isEmpty);
+    });
+  });
+
+  group('AnalysedDish.hiddenCarbsBeyondScript (issue #584)', () {
+    const sugar = HiddenCarb(
+      source: 'Sugar, starch or potato',
+      certainty: HiddenCarbCertainty.suspected,
+      waiterQuestion: 'Ask whether it has sugar, starch or potato',
+    );
+    const binder = HiddenCarb(
+      source: 'Binder in the meat',
+      certainty: HiddenCarbCertainty.suspected,
+      waiterQuestion: 'Ask whether the meat has breadcrumbs or starch',
+    );
+
+    AnalysedDish yellow(String modification, List<HiddenCarb> flags) =>
+        AnalysedDish(
+          dishId: 'd1',
+          name: 'Caesar salad',
+          verdict: DishVerdict.modifiable,
+          why: 'One detail to check with the kitchen',
+          modification: modification,
+          hiddenCarbs: flags,
+        );
+
+    test('drops a flag whose question is a line of the script, keeps the '
+        'rest in order, and leaves hiddenCarbs whole', () {
+      // Arrange
+      final dish = yellow(
+        'Without the bread, on a plate\n ${binder.waiterQuestion} ',
+        const [binder, sugar],
+      );
+
+      // Act & Assert
+      expect(dish.hiddenCarbsBeyondScript, [sugar]);
+      expect(dish.hiddenCarbs, [binder, sugar]);
+    });
+
+    test('is empty when the script is the only flag\'s question', () {
+      // Arrange
+      final dish = yellow(sugar.waiterQuestion, const [sugar]);
+
+      // Act & Assert
+      expect(dish.hiddenCarbsBeyondScript, isEmpty);
+    });
+
+    test('keeps every flag when the script asks none of them, and when '
+        'there is no script', () {
+      // Arrange
+      final asksNone = yellow(
+        'Ask the kitchen whether the dish has hidden carbs',
+        const [sugar],
+      );
+      const noScript = AnalysedDish(
+        dishId: 'd2',
+        name: 'Steak',
+        verdict: DishVerdict.orderAsIs,
+        why: 'Keto as served',
+        hiddenCarbs: [sugar],
+      );
+
+      // Act & Assert
+      expect(asksNone.hiddenCarbsBeyondScript, [sugar]);
+      expect(noScript.hiddenCarbsBeyondScript, [sugar]);
+    });
+  });
 }
