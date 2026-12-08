@@ -10,7 +10,7 @@ import base64
 import json
 import logging
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager
 from typing import Any, cast
 
@@ -148,12 +148,22 @@ def test_the_same_menu_opened_while_it_is_judged_is_one_job() -> None:
     assert first == second
 
 
+class _TailFails(FakeRuntime):
+    """Answers the request's own pass and fails the background one: it
+    fails on any text naming a dish past the cap of two. Setting an error
+    after the request raced the job, which could finish first."""
+
+    def infer(self, texts: Sequence[str]) -> dict[str, Any]:
+        if any(tail in text for text in texts for tail in _NAMES[2:]):
+            raise RuntimeError("boom")
+        return super().infer(texts)
+
+
 def test_a_failed_job_keeps_the_rules_verdicts() -> None:
-    runtime = FakeRuntime()
+    runtime = _TailFails()
     with _app(runtime) as test_client:
         ticket = _classify(test_client, _menu()).json()["improvement"]
-        # The bundle fails from now on: the second pass judges nothing.
-        runtime.error = RuntimeError("boom")
+        # The second pass judges nothing: every tail call fails.
         _until(lambda: _status(test_client, ticket["id"])["state"] == "done")
         done = _status(test_client, ticket["id"])
 
