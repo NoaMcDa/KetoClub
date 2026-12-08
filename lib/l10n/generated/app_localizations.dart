@@ -146,6 +146,12 @@ abstract class AppLocalizations {
   /// **'Back to search'**
   String get actionBackToSearch;
 
+  /// Opens the Scan tab, where a menu is pasted, photographed or chosen as a PDF: the way out of a menu a browser or a website could not open (issues #574, #575, #598).
+  ///
+  /// In en, this message translates to:
+  /// **'Paste or scan a menu'**
+  String get actionOpenScan;
+
   /// No description provided for @offlineBannerMessage.
   ///
   /// In en, this message translates to:
@@ -179,14 +185,32 @@ abstract class AppLocalizations {
   /// No description provided for @venueSearchHint.
   ///
   /// In en, this message translates to:
-  /// **'Search by name, or paste a Wolt link'**
+  /// **'Search by name, or paste a Wolt or website link'**
   String get venueSearchHint;
 
   /// No description provided for @venueSearchInvalid.
   ///
   /// In en, this message translates to:
-  /// **'KetoClub cannot read a menu from that yet. Paste a Wolt restaurant link or its slug.'**
+  /// **'KetoClub cannot read a menu from that yet. Paste a Wolt or 10bis restaurant link, or the restaurant\'s own website.'**
   String get venueSearchInvalid;
+
+  /// The Explore field's label in a web browser, where it opens a restaurant's own website and searches nothing (issue #574).
+  ///
+  /// In en, this message translates to:
+  /// **'Restaurant\'s website'**
+  String get venueSearchLabelWeb;
+
+  /// No description provided for @venueSearchHintWeb.
+  ///
+  /// In en, this message translates to:
+  /// **'www.restaurant.co.il'**
+  String get venueSearchHintWeb;
+
+  /// No description provided for @venueSearchInvalidWeb.
+  ///
+  /// In en, this message translates to:
+  /// **'That is not a website address. Paste one like www.restaurant.co.il, or use the Scan tab.'**
+  String get venueSearchInvalidWeb;
 
   /// No description provided for @venueSearchOpenLink.
   ///
@@ -524,10 +548,16 @@ abstract class AppLocalizations {
   /// **'No connection, so the menu could not be read.'**
   String get fetchFailedOffline;
 
-  /// No description provided for @fetchFailedBlockedByBrowser.
+  /// No description provided for @fetchFailedBlockedByBrowserTitle.
   ///
   /// In en, this message translates to:
-  /// **'A web browser cannot read {platform} menus: {platform} blocks requests from other websites. Open this link in the KetoClub phone app instead.'**
+  /// **'Not available in a browser'**
+  String get fetchFailedBlockedByBrowserTitle;
+
+  /// A Wolt or 10bis link opened in a web browser, which KetoClub does not read there (architecture.md D39, issue #575).
+  ///
+  /// In en, this message translates to:
+  /// **'KetoClub opens {platform} menus only in its phone app, not in a web browser. Paste or photograph the menu in the Scan tab instead, or open the restaurant\'s own website.'**
   String fetchFailedBlockedByBrowser(String platform);
 
   /// No description provided for @fetchFailedNotFound.
@@ -869,8 +899,26 @@ abstract class AppLocalizations {
   /// No description provided for @discoveryEmptyBody.
   ///
   /// In en, this message translates to:
-  /// **'Use your location or choose a city to see restaurants nearby, search by name, or paste a Wolt link above to open its keto-classified menu.'**
+  /// **'Use your location or choose a city to see restaurants nearby, search by name, or paste a Wolt link or a restaurant\'s website above to open its keto-classified menu.'**
   String get discoveryEmptyBody;
+
+  /// No description provided for @discoveryWebTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What works in a browser'**
+  String get discoveryWebTitle;
+
+  /// Explore's notice in a web browser, which lists no restaurants (architecture.md D39, issue #574).
+  ///
+  /// In en, this message translates to:
+  /// **'A web browser cannot list restaurants near you or open Wolt and 10bis menus. KetoClub can read a restaurant\'s own website, or a menu you paste, photograph or upload as a PDF.'**
+  String get discoveryWebBody;
+
+  /// No description provided for @discoveryWebEnterWebsite.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a restaurant\'s website'**
+  String get discoveryWebEnterWebsite;
 
   /// No description provided for @discoveryDrinksGuideCard.
   ///
@@ -1034,10 +1082,10 @@ abstract class AppLocalizations {
   /// **'Too many street searches in a row. Wait a minute, then try again.'**
   String get placeSearchFailedRateLimited;
 
-  /// No description provided for @placeSearchFailedBackendUnreachable.
+  /// Neither KetoClub's server nor Photon, which a failed server falls back to, answered the street search (issue #599).
   ///
   /// In en, this message translates to:
-  /// **'KetoClub\'s server could not be reached, so the street search could not run.'**
+  /// **'The street search could not be reached. Check your connection, then try again.'**
   String get placeSearchFailedBackendUnreachable;
 
   /// No description provided for @placeSearchFailedProviderChanged.
@@ -1772,6 +1820,42 @@ abstract class AppLocalizations {
   /// **'Scan the QR code on your table to open the restaurant\'s menu.'**
   String get scanScreenQrIntro;
 
+  /// The Scan tab's mode that opens a restaurant's own website (issue #598).
+  ///
+  /// In en, this message translates to:
+  /// **'Website'**
+  String get scanScreenModeWebsite;
+
+  /// No description provided for @scanWebsiteIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste the address of a restaurant\'s own website. KetoClub finds the menu on it, as a page or a PDF, and reads it.'**
+  String get scanWebsiteIntro;
+
+  /// No description provided for @scanWebsiteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Website address'**
+  String get scanWebsiteLabel;
+
+  /// No description provided for @scanWebsiteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'www.restaurant.co.il'**
+  String get scanWebsiteHint;
+
+  /// No description provided for @scanWebsiteOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the menu'**
+  String get scanWebsiteOpen;
+
+  /// No description provided for @scanWebsiteInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'That is not a website address. Paste one like www.restaurant.co.il.'**
+  String get scanWebsiteInvalid;
+
   /// No description provided for @scanScreenActionTakePhoto.
   ///
   /// In en, this message translates to:
@@ -1925,7 +2009,7 @@ abstract class AppLocalizations {
   /// No description provided for @scanScreenPhotosNotAvailable.
   ///
   /// In en, this message translates to:
-  /// **'Reading photographs and PDFs is not available yet. Paste the menu\'s text instead, or open its Wolt, 10bis or website link.'**
+  /// **'Reading photographs and PDFs is not available yet. Paste the menu\'s text instead, or open the restaurant\'s own website.'**
   String get scanScreenPhotosNotAvailable;
 
   /// No description provided for @scanScreenFailurePagesTooLarge.
@@ -1985,7 +2069,7 @@ abstract class AppLocalizations {
   /// No description provided for @websiteUnreachable.
   ///
   /// In en, this message translates to:
-  /// **'{site} did not answer. Try again later.'**
+  /// **'KetoClub could not read {site}: the site did not answer, or turned the request away. Try again later, or paste or photograph the menu in the Scan tab.'**
   String websiteUnreachable(String site);
 
   /// No description provided for @websiteTooLarge.

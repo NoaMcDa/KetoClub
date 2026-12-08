@@ -34,6 +34,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get actionBackToSearch => 'Back to search';
 
   @override
+  String get actionOpenScan => 'Paste or scan a menu';
+
+  @override
   String get offlineBannerMessage => 'No internet connection.';
 
   @override
@@ -49,11 +52,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get venueSearchLabel => 'Find a restaurant';
 
   @override
-  String get venueSearchHint => 'Search by name, or paste a Wolt link';
+  String get venueSearchHint =>
+      'Search by name, or paste a Wolt or website link';
 
   @override
   String get venueSearchInvalid =>
-      'KetoClub cannot read a menu from that yet. Paste a Wolt restaurant link or its slug.';
+      'KetoClub cannot read a menu from that yet. Paste a Wolt or 10bis restaurant link, or the restaurant\'s own website.';
+
+  @override
+  String get venueSearchLabelWeb => 'Restaurant\'s website';
+
+  @override
+  String get venueSearchHintWeb => 'www.restaurant.co.il';
+
+  @override
+  String get venueSearchInvalidWeb =>
+      'That is not a website address. Paste one like www.restaurant.co.il, or use the Scan tab.';
 
   @override
   String get venueSearchOpenLink => 'Open link';
@@ -252,8 +266,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'No connection, so the menu could not be read.';
 
   @override
+  String get fetchFailedBlockedByBrowserTitle => 'Not available in a browser';
+
+  @override
   String fetchFailedBlockedByBrowser(String platform) {
-    return 'A web browser cannot read $platform menus: $platform blocks requests from other websites. Open this link in the KetoClub phone app instead.';
+    return 'KetoClub opens $platform menus only in its phone app, not in a web browser. Paste or photograph the menu in the Scan tab instead, or open the restaurant\'s own website.';
   }
 
   @override
@@ -508,7 +525,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get discoveryEmptyBody =>
-      'Use your location or choose a city to see restaurants nearby, search by name, or paste a Wolt link above to open its keto-classified menu.';
+      'Use your location or choose a city to see restaurants nearby, search by name, or paste a Wolt link or a restaurant\'s website above to open its keto-classified menu.';
+
+  @override
+  String get discoveryWebTitle => 'What works in a browser';
+
+  @override
+  String get discoveryWebBody =>
+      'A web browser cannot list restaurants near you or open Wolt and 10bis menus. KetoClub can read a restaurant\'s own website, or a menu you paste, photograph or upload as a PDF.';
+
+  @override
+  String get discoveryWebEnterWebsite => 'Enter a restaurant\'s website';
 
   @override
   String get discoveryDrinksGuideCard =>
@@ -610,7 +637,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get placeSearchFailedBackendUnreachable =>
-      'KetoClub\'s server could not be reached, so the street search could not run.';
+      'The street search could not be reached. Check your connection, then try again.';
 
   @override
   String get placeSearchFailedProviderChanged =>
@@ -1132,6 +1159,26 @@ class AppLocalizationsEn extends AppLocalizations {
       'Scan the QR code on your table to open the restaurant\'s menu.';
 
   @override
+  String get scanScreenModeWebsite => 'Website';
+
+  @override
+  String get scanWebsiteIntro =>
+      'Paste the address of a restaurant\'s own website. KetoClub finds the menu on it, as a page or a PDF, and reads it.';
+
+  @override
+  String get scanWebsiteLabel => 'Website address';
+
+  @override
+  String get scanWebsiteHint => 'www.restaurant.co.il';
+
+  @override
+  String get scanWebsiteOpen => 'Open the menu';
+
+  @override
+  String get scanWebsiteInvalid =>
+      'That is not a website address. Paste one like www.restaurant.co.il.';
+
+  @override
   String get scanScreenActionTakePhoto => 'Take a photo';
 
   @override
@@ -1234,7 +1281,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get scanScreenPhotosNotAvailable =>
-      'Reading photographs and PDFs is not available yet. Paste the menu\'s text instead, or open its Wolt, 10bis or website link.';
+      'Reading photographs and PDFs is not available yet. Paste the menu\'s text instead, or open the restaurant\'s own website.';
 
   @override
   String get scanScreenFailurePagesTooLarge =>
@@ -1293,7 +1340,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String websiteUnreachable(String site) {
-    return '$site did not answer. Try again later.';
+    return 'KetoClub could not read $site: the site did not answer, or turned the request away. Try again later, or paste or photograph the menu in the Scan tab.';
   }
 
   @override

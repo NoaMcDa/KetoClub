@@ -34,6 +34,9 @@ class AppLocalizationsHe extends AppLocalizations {
   String get actionBackToSearch => 'חזרה לחיפוש';
 
   @override
+  String get actionOpenScan => 'הדבקה או סריקה של תפריט';
+
+  @override
   String get offlineBannerMessage => 'אין חיבור לאינטרנט.';
 
   @override
@@ -49,11 +52,21 @@ class AppLocalizationsHe extends AppLocalizations {
   String get venueSearchLabel => 'חיפוש מסעדה';
 
   @override
-  String get venueSearchHint => 'חפשו לפי שם, או הדביקו קישור מוולט';
+  String get venueSearchHint => 'חפשו לפי שם, או הדביקו קישור מ‑Wolt או מאתר';
 
   @override
   String get venueSearchInvalid =>
-      'קטוקלאב לא יודע לקרוא תפריט משם עדיין. הדביקו קישור למסעדה בוולט או את המזהה שלה.';
+      'קטוקלאב לא יודע לקרוא תפריט משם עדיין. הדביקו קישור למסעדה ב‑Wolt או ב‑10bis, או את האתר של המסעדה.';
+
+  @override
+  String get venueSearchLabelWeb => 'האתר של המסעדה';
+
+  @override
+  String get venueSearchHintWeb => 'www.restaurant.co.il';
+
+  @override
+  String get venueSearchInvalidWeb =>
+      'זו לא כתובת של אתר. הדביקו כתובת כמו www.restaurant.co.il, או השתמשו בלשונית הסריקה.';
 
   @override
   String get venueSearchOpenLink => 'פתח קישור';
@@ -253,8 +266,11 @@ class AppLocalizationsHe extends AppLocalizations {
       'אין חיבור, ולכן לא היה אפשר לקרוא את התפריט.';
 
   @override
+  String get fetchFailedBlockedByBrowserTitle => 'לא זמין בדפדפן';
+
+  @override
   String fetchFailedBlockedByBrowser(String platform) {
-    return 'דפדפן לא יכול לקרוא תפריטים מ$platform: $platform חוסמת בקשות מאתרים אחרים. פתחו את הקישור באפליקציית קטוקלאב בטלפון במקום.';
+    return 'קטוקלאב פותח תפריטים מ‑$platform רק באפליקציה לטלפון, לא בדפדפן. במקום זה הדביקו או צלמו את התפריט בלשונית הסריקה, או פתחו את האתר של המסעדה.';
   }
 
   @override
@@ -514,7 +530,17 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get discoveryEmptyBody =>
-      'השתמשו במיקום שלכם או בחרו עיר כדי לראות מסעדות בסביבה, חפשו לפי שם, או הדביקו למעלה קישור מוולט כדי לפתוח את התפריט המסווג לפי קטו.';
+      'השתמשו במיקום שלכם או בחרו עיר כדי לראות מסעדות בסביבה, חפשו לפי שם, או הדביקו למעלה קישור מ‑Wolt או אתר של מסעדה כדי לפתוח את התפריט המסווג לפי קטו.';
+
+  @override
+  String get discoveryWebTitle => 'מה עובד בדפדפן';
+
+  @override
+  String get discoveryWebBody =>
+      'בדפדפן אי אפשר להציג מסעדות בסביבה או לפתוח תפריטים מ‑Wolt ומ‑10bis. קטוקלאב יכול לקרוא את האתר של המסעדה, או תפריט שתדביקו, תצלמו או תעלו כקובץ PDF.';
+
+  @override
+  String get discoveryWebEnterWebsite => 'הזנת אתר של מסעדה';
 
   @override
   String get discoveryDrinksGuideCard => 'מזמינים משקה? מדריך בר וקפה';
@@ -614,7 +640,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get placeSearchFailedBackendUnreachable =>
-      'השרת של קטוקלאב לא היה זמין, ולכן לא ניתן היה לחפש רחובות.';
+      'לא ניתן היה להגיע לחיפוש הרחובות. בדקו את החיבור ונסו שוב.';
 
   @override
   String get placeSearchFailedProviderChanged =>
@@ -1136,6 +1162,26 @@ class AppLocalizationsHe extends AppLocalizations {
       'סרקו את קוד ה-QR שעל השולחן כדי לפתוח את התפריט של המסעדה.';
 
   @override
+  String get scanScreenModeWebsite => 'אתר';
+
+  @override
+  String get scanWebsiteIntro =>
+      'הדביקו את הכתובת של האתר של המסעדה. קטוקלאב ימצא בו את התפריט, בדף או בקובץ PDF, ויקרא אותו.';
+
+  @override
+  String get scanWebsiteLabel => 'כתובת האתר';
+
+  @override
+  String get scanWebsiteHint => 'www.restaurant.co.il';
+
+  @override
+  String get scanWebsiteOpen => 'פתיחת התפריט';
+
+  @override
+  String get scanWebsiteInvalid =>
+      'זו לא כתובת של אתר. הדביקו כתובת כמו www.restaurant.co.il.';
+
+  @override
   String get scanScreenActionTakePhoto => 'צילום';
 
   @override
@@ -1238,7 +1284,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get scanScreenPhotosNotAvailable =>
-      'קריאת תמונות וקובצי PDF עדיין אינה זמינה. הדביקו את טקסט התפריט במקום, או פתחו את הקישור שלו ב‑Wolt, ב‑10bis או באתר.';
+      'קריאת תמונות וקובצי PDF עדיין אינה זמינה. הדביקו את טקסט התפריט במקום, או פתחו את האתר של המסעדה.';
 
   @override
   String get scanScreenFailurePagesTooLarge =>
@@ -1297,7 +1343,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String websiteUnreachable(String site) {
-    return '$site לא ענה. נסו שוב מאוחר יותר.';
+    return 'קטוקלאב לא הצליח לקרוא את $site: האתר לא ענה, או דחה את הבקשה. נסו שוב מאוחר יותר, או הדביקו או צלמו את התפריט בלשונית הסריקה.';
   }
 
   @override
