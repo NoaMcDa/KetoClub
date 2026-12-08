@@ -477,6 +477,10 @@ class AppLocalizationsHe extends AppLocalizations {
       'כל תפריט שאתם פותחים מופיע כאן עם הציון ומספרי המנות שלו, עד שתסירו אותו. ליד כל אחד כתוב כמה זמן העותק שלו נשמר במכשיר.';
 
   @override
+  String get savedPlaceholderBodyWeb =>
+      'כל תפריט שאתם מדביקים, סורקים או קוראים מהאתר של מסעדה מופיע כאן עם הציון ומספרי המנות שלו, עד שתסירו אותו. ליד כל אחד כתוב כמה זמן העותק שלו נשמר במכשיר.';
+
+  @override
   String get savedLoading => 'טוען את התפריטים האחרונים שלך…';
 
   @override
@@ -613,14 +617,22 @@ class AppLocalizationsHe extends AppLocalizations {
       'השתמשו במיקום שלכם או בחרו עיר כדי לראות מסעדות בסביבה, חפשו לפי שם, או הדביקו למעלה קישור מ‑Wolt או אתר של מסעדה כדי לפתוח את התפריט המסווג לפי קטו.';
 
   @override
-  String get discoveryWebTitle => 'מה עובד בדפדפן';
-
-  @override
   String get discoveryWebBody =>
-      'בדפדפן אי אפשר להציג מסעדות בסביבה או לפתוח תפריטים מ‑Wolt ומ‑10bis. קטוקלאב יכול לקרוא את האתר של המסעדה, או תפריט שתדביקו, תצלמו או תעלו כקובץ PDF.';
+      'בדפדפן אי אפשר להציג מסעדות בסביבה או לפתוח תפריטים מ‑Wolt ומ‑10bis. כאן קטוקלאב קורא תפריט בשתי דרכים.';
 
   @override
-  String get discoveryWebEnterWebsite => 'הזנת אתר של מסעדה';
+  String get discoveryWebWebsiteTitle => 'מהאתר של המסעדה';
+
+  @override
+  String get discoveryWebWebsiteBody =>
+      'הזינו את הכתובת, וקטוקלאב יחפש שם את התפריט.';
+
+  @override
+  String get discoveryWebScanTitle => 'מהתפריט עצמו';
+
+  @override
+  String get discoveryWebScanBody =>
+      'הדביקו את הטקסט שלו, צלמו את העמודים או העלו קובץ PDF בלשונית הסריקה.';
 
   @override
   String get discoveryDrinksGuideCard => 'מזמינים משקה? מדריך בר וקפה';

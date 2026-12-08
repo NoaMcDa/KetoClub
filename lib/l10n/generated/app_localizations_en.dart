@@ -478,6 +478,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Every menu you open is listed here with its score and counts until you remove it. Each one says how long its copy stays on this device.';
 
   @override
+  String get savedPlaceholderBodyWeb =>
+      'Every menu you paste, scan or read from a restaurant\'s website is listed here with its score and counts until you remove it. Each one says how long its copy stays on this device.';
+
+  @override
   String get savedLoading => 'Loading your recent menus…';
 
   @override
@@ -610,14 +614,22 @@ class AppLocalizationsEn extends AppLocalizations {
       'Use your location or choose a city to see restaurants nearby, search by name, or paste a Wolt link or a restaurant\'s website above to open its keto-classified menu.';
 
   @override
-  String get discoveryWebTitle => 'What works in a browser';
-
-  @override
   String get discoveryWebBody =>
-      'A web browser cannot list restaurants near you or open Wolt and 10bis menus. KetoClub can read a restaurant\'s own website, or a menu you paste, photograph or upload as a PDF.';
+      'A web browser cannot list restaurants near you or open Wolt and 10bis menus. Here KetoClub reads a menu in two ways.';
 
   @override
-  String get discoveryWebEnterWebsite => 'Enter a restaurant\'s website';
+  String get discoveryWebWebsiteTitle => 'From the restaurant\'s website';
+
+  @override
+  String get discoveryWebWebsiteBody =>
+      'Enter its address and KetoClub looks for the menu there.';
+
+  @override
+  String get discoveryWebScanTitle => 'From the menu itself';
+
+  @override
+  String get discoveryWebScanBody =>
+      'Paste its text, photograph its pages or upload a PDF in the Scan tab.';
 
   @override
   String get discoveryDrinksGuideCard =>

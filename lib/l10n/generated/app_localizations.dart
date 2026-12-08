@@ -878,6 +878,12 @@ abstract class AppLocalizations {
   /// **'Every menu you open is listed here with its score and counts until you remove it. Each one says how long its copy stays on this device.'**
   String get savedPlaceholderBody;
 
+  /// The empty Recent tab in a web browser, where menus come from pastes, scans and websites, not a restaurant list (issue #607).
+  ///
+  /// In en, this message translates to:
+  /// **'Every menu you paste, scan or read from a restaurant\'s website is listed here with its score and counts until you remove it. Each one says how long its copy stays on this device.'**
+  String get savedPlaceholderBodyWeb;
+
   /// No description provided for @savedLoading.
   ///
   /// In en, this message translates to:
@@ -1034,23 +1040,35 @@ abstract class AppLocalizations {
   /// **'Use your location or choose a city to see restaurants nearby, search by name, or paste a Wolt link or a restaurant\'s website above to open its keto-classified menu.'**
   String get discoveryEmptyBody;
 
-  /// No description provided for @discoveryWebTitle.
+  /// Explore's opening line in a web browser, which lists no restaurants (architecture.md D39, issues #574, #607), above the two ways in.
   ///
   /// In en, this message translates to:
-  /// **'What works in a browser'**
-  String get discoveryWebTitle;
-
-  /// Explore's notice in a web browser, which lists no restaurants (architecture.md D39, issue #574).
-  ///
-  /// In en, this message translates to:
-  /// **'A web browser cannot list restaurants near you or open Wolt and 10bis menus. KetoClub can read a restaurant\'s own website, or a menu you paste, photograph or upload as a PDF.'**
+  /// **'A web browser cannot list restaurants near you or open Wolt and 10bis menus. Here KetoClub reads a menu in two ways.'**
   String get discoveryWebBody;
 
-  /// No description provided for @discoveryWebEnterWebsite.
+  /// Web Explore: the heading of the card holding the website field (issue #607).
   ///
   /// In en, this message translates to:
-  /// **'Enter a restaurant\'s website'**
-  String get discoveryWebEnterWebsite;
+  /// **'From the restaurant\'s website'**
+  String get discoveryWebWebsiteTitle;
+
+  /// No description provided for @discoveryWebWebsiteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter its address and KetoClub looks for the menu there.'**
+  String get discoveryWebWebsiteBody;
+
+  /// Web Explore: the heading of the card leading to the Scan tab (issue #607).
+  ///
+  /// In en, this message translates to:
+  /// **'From the menu itself'**
+  String get discoveryWebScanTitle;
+
+  /// No description provided for @discoveryWebScanBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste its text, photograph its pages or upload a PDF in the Scan tab.'**
+  String get discoveryWebScanBody;
 
   /// No description provided for @discoveryDrinksGuideCard.
   ///

@@ -1,7 +1,7 @@
 // Flow test (FLOW_TEST_CONVENTIONS.md; architecture.md D39; issues #574,
-// #575, #606): Explore in a web browser, which lists no restaurants. The
-// user lands on Explore, reads what works in a browser and reaches the
-// Scan tab from it; a Wolt or a 10bis link pasted there opens a
+// #575, #606, #607): Explore in a web browser, which lists no restaurants.
+// The user lands on Explore, reads the two ways a browser reads a menu and
+// reaches the Scan tab from it; a Wolt or a 10bis link pasted there opens a
 // titled page that says a browser cannot open those menus, naming no phone
 // app (#604), names the restaurant when the link does, copies the link and
 // goes back to Explore.
@@ -88,16 +88,18 @@ void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   group('Explore in a web browser', () {
-    testWidgets('lands on what works in a browser and reaches the Scan tab '
-        'from it', (tester) async {
+    testWidgets('lands on the two ways a browser reads a menu and reaches '
+        'the Scan tab from one', (tester) async {
       // Setup
       final sent = <Uri>[];
       final fakes = _browser(sent);
       await pumpApp(tester, fakes);
 
-      // Assert: the notice, and none of the list's promises.
-      expect(find.text(_en.discoveryWebTitle), findsOneWidget);
+      // Assert: the line, the two ways in, and none of the list's
+      // promises.
       expect(find.text(_en.discoveryWebBody), findsOneWidget);
+      expect(find.text(_en.discoveryWebWebsiteTitle), findsOneWidget);
+      expect(find.text(_en.discoveryWebScanTitle), findsOneWidget);
       expect(find.text(_en.discoveryEmptyBody), findsNothing);
       expect(find.byTooltip(_en.discoveryUseLocation), findsNothing);
       expect(find.byTooltip(_en.discoveryChooseLocation), findsNothing);
@@ -111,7 +113,7 @@ void main() {
       expect(fakes.venueSearchService.byNameCalls, isEmpty);
       expect(fakes.venueSearchService.nearbyCalls, isEmpty);
 
-      // Act: the notice's way to the Scan tab.
+      // Act: the scan card's way to the Scan tab.
       await _tapVisible(
         tester,
         find.widgetWithText(FilledButton, _en.actionOpenScan),
@@ -164,7 +166,7 @@ void main() {
       await _tapVisible(tester, find.text(_en.actionBackToExplore));
 
       // Assert: Explore, as the user left it.
-      expect(find.text(_en.discoveryWebTitle), findsOneWidget);
+      expect(find.text(_en.discoveryWebWebsiteTitle), findsOneWidget);
       expect(find.text(_en.fetchFailedBlockedByBrowserTitle), findsNothing);
       expect(sent, isEmpty);
     });
