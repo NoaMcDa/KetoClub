@@ -566,9 +566,9 @@ final class FlowFakeMenuSharer implements MenuSharer {
       <({String text, String? subject})>[];
 
   @override
-  Future<bool> shareText(String text, {String? subject}) async {
+  Future<ShareOutcome> shareText(String text, {String? subject}) async {
     shareCalls.add((text: text, subject: subject));
-    return true;
+    return ShareOutcome.shared;
   }
 }
 

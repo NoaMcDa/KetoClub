@@ -60,6 +60,9 @@ class EngineChip extends StatelessWidget {
       // from the stamp, never from Dart or ARB, so a new bundle reads
       // right without a release. No tooltip: it is not a fallback, so
       // there is nothing "not checked" to explain.
+      // The name and version are one Latin run, "Keton 0.4", read left to
+      // right in Hebrew too (issue #582): laid out in the ambient direction,
+      // a right-to-left row put the version first ("0.4 Keton").
       final ModelEngine model => Semantics(
         label: l10n.engineChipModelSemanticLabel(
           model.displayName,
@@ -70,16 +73,31 @@ class EngineChip extends StatelessWidget {
           icon: Icons.memory,
           color: colorScheme.tertiary,
           labelParts: [model.displayName, ' ${model.version}'],
+          labelDirection: TextDirection.ltr,
         ),
       ),
     };
   }
 
+  /// The chip: [icon] at the start, then [labelParts] side by side, laid
+  /// out in [labelDirection] when given and in the ambient direction
+  /// otherwise. The icon always keeps the ambient start.
   Widget _chip({
     required IconData icon,
     required Color color,
     required List<String> labelParts,
+    TextDirection? labelDirection,
   }) {
+    final label = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final part in labelParts)
+          Text(
+            part,
+            style: TextStyle(color: color, fontWeight: FontWeight.w600),
+          ),
+      ],
+    );
     return DecoratedBox(
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.12),
@@ -97,11 +115,10 @@ class EngineChip extends StatelessWidget {
             children: [
               Icon(icon, size: 14, color: color),
               const SizedBox(width: 6),
-              for (final part in labelParts)
-                Text(
-                  part,
-                  style: TextStyle(color: color, fontWeight: FontWeight.w600),
-                ),
+              if (labelDirection == null)
+                label
+              else
+                Directionality(textDirection: labelDirection, child: label),
             ],
           ),
         ),

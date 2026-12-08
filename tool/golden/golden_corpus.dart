@@ -1417,6 +1417,16 @@ const String _pastedChat =
     '[12/11/2026, 14:03:09 PM] Dana: Steak 98\n'
     '‎12.11.26, 14:04 - Dana Cohen: Soup 32';
 
+/// Markdown bold and HTML tags in a paste (#600), with the case-folding
+/// and line-separator edges of the script-and-style rule.
+const String _pastedMarkup =
+    '**Bold steak** with <b>fries</b> ₪68\n'
+    '<script>alert(1)</script> chicken wings\n'
+    '**סלטים**\nסלט יווני <i>48</i>\n__Mains__\nSteak<br/>98\n'
+    '<SCRIPT type="x">a b</Script > Soup 28\n'
+    '<ſcript>x</script> Tuna <5g carbs 40\n'
+    '<span class="dish">Salmon</span>  &  <em>rice</em> 75';
+
 /// `TextMenuSource.parse` inputs, lifted from `text_menu_source_test.dart`
 /// and extended with the regex edges a Python port could read
 /// differently (`\d`, `\s`, line breaks, `\p{Ll}`).
@@ -1479,6 +1489,8 @@ const List<String> pastedTexts = <String>[
   _pastedChat,
   'Hummus 32\nMarket fish\nSteak 120\nSoup 28',
   'Burger 64\n- Fries 12\n• Soup\n1. Salad 40\nDrinks\nCola 12',
+  // Markup (#600).
+  _pastedMarkup,
 ];
 
 // ---------------------------------------------------------------------------

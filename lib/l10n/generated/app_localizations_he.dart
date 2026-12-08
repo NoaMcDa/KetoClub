@@ -40,6 +40,14 @@ class AppLocalizationsHe extends AppLocalizations {
   String get actionShareMenu => 'שתף תפריט';
 
   @override
+  String get menuShareCopied =>
+      'אי אפשר לשתף מכאן, ולכן סיכום התפריט הועתק. הדביקו אותו איפה שתרצו לשתף.';
+
+  @override
+  String get menuShareFailed =>
+      'לא ניתן היה לשתף או להעתיק כאן את סיכום התפריט.';
+
+  @override
   String get actionMoreMenuOptions => 'אפשרויות נוספות';
 
   @override
@@ -885,7 +893,7 @@ class AppLocalizationsHe extends AppLocalizations {
   String get waiterCardCopyButton => 'העתק טקסט';
 
   @override
-  String get waiterCardCopied => 'הועתק ✓';
+  String get waiterCardCopied => 'הועתק';
 
   @override
   String get waiterCardDone => 'סיום';
@@ -948,6 +956,16 @@ class AppLocalizationsHe extends AppLocalizations {
   String get menuNoResults => 'אין מנות שמתאימות לחיפוש שלכם.';
 
   @override
+  String get menuNoResultsInGroup => 'אין מנות בקבוצה הזאת.';
+
+  @override
+  String get menuNoResultsAllUnread =>
+      'קטוקלאב לא הצליח לסווג אף מנה בתפריט הזה. כולן מופיעות למטה.';
+
+  @override
+  String get menuUncountedHeading => 'משקאות ותוספות, לא נכללים בספירה';
+
+  @override
   String get menuClearFilter => 'נקה סינון';
 
   @override
@@ -983,6 +1001,10 @@ class AppLocalizationsHe extends AppLocalizations {
   @override
   String get scanPasteHint =>
       'סלמון על הגריל\nסלט קיסר, בלי קרוטונים\nפסטה קרבונרה';
+
+  @override
+  String get scanPasteDisclosure =>
+      'כשהניתוח בשרת של קטוקלאב פועל, הטקסט נשלח לשרת של קטוקלאב לניתוח. התפריט, הניתוח שלו, והשם והעיר שתתנו לו נשמרים שם גם, באופן אנונימי.';
 
   @override
   String get scanAnalyse => 'נתחו';

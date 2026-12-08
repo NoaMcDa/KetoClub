@@ -40,6 +40,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get actionShareMenu => 'Share menu';
 
   @override
+  String get menuShareCopied =>
+      'Sharing is not available here, so the menu summary was copied. Paste it wherever you want to share it.';
+
+  @override
+  String get menuShareFailed =>
+      'The menu summary could not be shared or copied here.';
+
+  @override
   String get actionMoreMenuOptions => 'More options';
 
   @override
@@ -879,7 +887,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get waiterCardCopyButton => 'Copy text';
 
   @override
-  String get waiterCardCopied => 'Copied ✓';
+  String get waiterCardCopied => 'Copied';
 
   @override
   String get waiterCardDone => 'Done';
@@ -942,6 +950,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get menuNoResults => 'No dishes match your search.';
 
   @override
+  String get menuNoResultsInGroup => 'No dishes in this group.';
+
+  @override
+  String get menuNoResultsAllUnread =>
+      'KetoClub could not place any dish on this menu. They are all listed below.';
+
+  @override
+  String get menuUncountedHeading => 'Drinks and extras, not in the count';
+
+  @override
   String get menuClearFilter => 'Clear filter';
 
   @override
@@ -977,6 +995,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get scanPasteHint =>
       'Grilled salmon\nCaesar salad, no croutons\nPasta carbonara';
+
+  @override
+  String get scanPasteDisclosure =>
+      'When analysis by KetoClub\'s server is on, the text is sent to KetoClub\'s server to be analysed. The menu, its analysis, and the name and city you give it are also stored there, anonymously.';
 
   @override
   String get scanAnalyse => 'Analyse';

@@ -430,7 +430,8 @@ class _ScanScreenState extends State<ScanScreen> {
     ];
   }
 
-  /// "Paste text": the field, the empty-paste message and Analyse.
+  /// "Paste text": the field, the empty-paste message, Analyse and, with a
+  /// backend, the line saying where the text goes with its Settings link.
   List<Widget> _pasteMode(AppLocalizations l10n, ScanController controller) {
     final theme = Theme.of(context);
     return [
@@ -471,6 +472,23 @@ class _ScanScreenState extends State<ScanScreen> {
           child: Text(l10n.scanAnalyse),
         ),
       ),
+      // Where the text goes, as "Photos & PDF" says where pages go (issue
+      // #600). Worded for the switch: with analysis by the server turned
+      // off, a paste is analysed on the device and nothing is sent. A build
+      // with no backend sends nothing at all, so it says nothing.
+      if (widget.backendConfigured) ...[
+        const SizedBox(height: 12),
+        Text(l10n.scanPasteDisclosure, style: theme.textTheme.bodySmall),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton(
+            key: const ValueKey('scanPasteSettingsLink'),
+            style: TextButton.styleFrom(textStyle: theme.textTheme.bodySmall),
+            onPressed: () => Navigator.pushNamed(context, '/settings'),
+            child: Text(l10n.scanScreenSettingsLink),
+          ),
+        ),
+      ],
     ];
   }
 

@@ -10,8 +10,12 @@ Each line is first cleaned:
 * Lines are trimmed (Dart ``trim``) and blank ones dropped, though a blank
   line is remembered, because it can end a section header.
 * A WhatsApp sender prefix (``[12/11/2026, 14:02] Dana: ``) is removed (#479).
-* A line wrapped in ``*…*`` or ``_…_`` loses the markers and is emphasised;
-  ``*…*`` inside a line loses its markers.
+* HTML tags are removed, each leaving a space, and the line's spaces are
+  then collapsed; ``<script>…</script>`` and ``<style>…</style>`` go whole
+  (#600).
+* A line wrapped in ``*…*``, ``_…_``, ``**…**`` or ``__…__`` loses the
+  markers and is emphasised; ``**…**`` and then ``*…*`` inside a line lose
+  their markers (#600).
 * A leading bullet is removed and remembered: a dash, a number (``1.``,
   ``2)``) or any run of symbols (#282).
 * A price is stripped: a trailing one, a leading one and a size's one; a line
@@ -286,9 +290,22 @@ _LATIN_CAPITAL: Final = re.compile("[A-Z]")
 _DASH_BULLET: Final = re.compile(f"^[-–—]+{WS}*")
 _NUMBER_BULLET: Final = re.compile(f"^[0-9]{{1,2}}[.)]{WS}+")
 _EMPHASIS: Final = re.compile(
-    rf"^([*_])([^*_{WS_CLASS}](?:[^*_]*[^*_{WS_CLASS}])?)\1\Z"
+    rf"^(\*\*|__|[*_])([^*_{WS_CLASS}](?:[^*_]*[^*_{WS_CLASS}])?)\1\Z"
+)
+_INNER_DOUBLE_BOLD: Final = re.compile(
+    rf"\*\*([^*{WS_CLASS}](?:[^*]*[^*{WS_CLASS}])?)\*\*"
 )
 _INNER_BOLD: Final = re.compile(rf"\*([^*{WS_CLASS}](?:[^*]*[^*{WS_CLASS}])?)\*")
+_HTML_TAG: Final = re.compile(rf"</?[A-Za-z][A-Za-z0-9]*(?:{WS}[^<>]*|/)?>")
+_HTML_CODE: Final = re.compile(
+    rf"<(script|style)(?:{WS}[^<>]*)?>"
+    rf"(?:[^<]|<(?!/?(?:script|style)))*</\1{WS}*>",
+    re.IGNORECASE | re.ASCII,
+)
+"""Dart's ``caseSensitive: false`` folds ASCII letters only, hence
+``re.ASCII`` (the pattern spells ``\\s`` out, so the flag changes nothing
+else). The body may not hold another script or style tag, so each opening
+tag's search stops at the next one: linear time on any line."""
 _NOT_BULLETS: Final = "([\"'״׳“”„‘’«₪"
 
 _BULLET_NONE: Final = 0
@@ -472,11 +489,16 @@ def _read(raw: str) -> _Line | None:
     """``raw``, a trimmed line, cleaned (Dart ``_read``), or ``None`` when
     nothing but punctuation is left of it."""
     text = _CHAT_PREFIX.sub("", raw, count=1)
+    if _HTML_TAG.search(text) is not None:
+        text = _HTML_CODE.sub(" ", text)
+        text = _HTML_TAG.sub(" ", text)
+        text = dart_trim(_WHITESPACE.sub(" ", text))
     emphasised = False
     emphasis = _EMPHASIS.search(text)
     if emphasis is not None:
         text = emphasis.group(2)
         emphasised = True
+    text = _INNER_DOUBLE_BOLD.sub(lambda match: match.group(1), text)
     text = _INNER_BOLD.sub(lambda match: match.group(1), text)
     bullet = _BULLET_NONE
     dash = _DASH_BULLET.match(text)

@@ -123,6 +123,42 @@ def test_starts_lowercase(text: str, expected: bool) -> None:
     assert starts_lowercase(text) is expected
 
 
+def _dish_names(text: str) -> list[str]:
+    menu = parse(text, now=_GOLDEN_NOW)
+    assert menu is not None
+    return [dish.name for category in menu.categories for dish in category.dishes]
+
+
+@pytest.mark.parametrize(
+    ("text", "names"),
+    [
+        ("**Bold steak** with <b>fries</b> ₪68", ["Bold steak with fries"]),
+        ("<script>alert(1)</script> chicken wings", ["chicken wings"]),
+        ('<STYLE type="x">p { color: red }</Style > Soup', ["Soup"]),
+        ('<span class="dish">Salmon</span>  &  <em>rice</em><br/>', ["Salmon & rice"]),
+        ("Steak\n<br/>\n<p></p>\nSalmon", ["Steak", "Salmon"]),
+        ("Tuna <5g carbs", ["Tuna <5g carbs"]),
+    ],
+)
+def test_markup_leaves_no_stray_characters(text: str, names: list[str]) -> None:
+    # #600: the golden replay proves Dart's answer; these name the intent.
+    assert _dish_names(text) == names
+
+
+def test_a_markdown_bold_line_is_a_header() -> None:
+    menu = parse("**סלטים**\nסלט יווני 48\n__Mains__\nSteak 98", now=_GOLDEN_NOW)
+    assert menu is not None
+    assert [category.name for category in menu.categories] == ["סלטים", "Mains"]
+
+
+@pytest.mark.parametrize("piece", ["<script>", "<script>x</scrip", "<a ", "<a"])
+def test_a_long_run_of_tags_reads_in_linear_time(piece: str) -> None:
+    line = "Steak 45\nSalad " + piece * (200_000 // len(piece)) + "x"
+    started = time.perf_counter()
+    parse(line, now=_GOLDEN_NOW)
+    assert time.perf_counter() - started < 2.0
+
+
 @pytest.mark.parametrize("run", ["-", ":", ".", " ", " ."])
 def test_a_long_run_of_marks_or_spaces_reads_in_linear_time(run: str) -> None:
     # The price separator takes a run of marks (dot leaders, #282); it may

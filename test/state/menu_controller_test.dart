@@ -17,6 +17,7 @@ import 'package:ketoclub/services/storage/visit_history_store.dart';
 import 'package:ketoclub/state/menu_controller.dart';
 import 'package:ketoclub/utils/constants.dart';
 import 'package:ketoclub/utils/venue_route.dart';
+import 'package:ketoclub/utils/verdict_counts.dart';
 
 import '../fakes/fake_clock.dart';
 import '../fakes/fake_connectivity.dart';
@@ -785,7 +786,7 @@ void main() {
     });
 
     test('verdict counts and the score cover food only; the filtered list '
-        'still shows the drink (D21)', () async {
+        'shows what the tile counts and the drink apart (D21, #585)', () async {
       // Arrange: a steak and a pasta under Mains, a cola under a drinks
       // heading — all three placed, the cola green.
       final steak = _dish('Steak', id: 'steak');
@@ -818,17 +819,105 @@ void main() {
       // Act
       await controller.setFilter(MenuFilter.greenOnly);
 
-      // Assert: one green of two food dishes, the cola uncounted but
-      // still listed under the green filter; the raw total still counts
-      // every dish on the menu.
+      // Assert: one green of two food dishes, so one card under the green
+      // filter; the cola is uncounted and listed apart (#585); the raw
+      // total still counts every dish on the menu.
       expect(controller.greenCount, 1);
       expect(controller.redCount, 1);
       expect(controller.ketoScoreOutOfTen, 5.0);
       expect(controller.totalDishCount, 3);
-      expect(
-        controller.visibleRows.map((row) => row.dish.id),
-        containsAll(<String>['steak', 'cola']),
+      expect(controller.visibleRows.map((row) => row.dish.id), ['steak']);
+      expect(controller.uncountedRows.map((row) => row.dish.id), ['cola']);
+
+      // Act: back to every dish.
+      await controller.setFilter(MenuFilter.all);
+
+      // Assert: the whole menu, the cola among it, nothing set apart.
+      expect(controller.visibleRows.map((row) => row.dish.id), [
+        'steak',
+        'pasta',
+        'cola',
+      ]);
+      expect(controller.uncountedRows, isEmpty);
+    });
+
+    test("under each verdict filter the list holds exactly the tile's "
+        'count, and the drinks and extras of that verdict sit apart, '
+        'searched too (#585)', () async {
+      // Arrange: food, drinks and an extra of every verdict.
+      final steak = _dish('Steak', id: 'steak');
+      final salmon = _dish('Salmon with fries', id: 'salmon');
+      final pasta = _dish('Pasta', id: 'pasta');
+      final pizza = _dish('Pizza', id: 'pizza');
+      final water = _dish('Sparkling water', id: 'water');
+      final latte = _dish('Latte', id: 'latte');
+      final cola = _dish('Coca-Cola', id: 'cola');
+      final beer = _dish('Beer', id: 'beer');
+      final menu = Menu(
+        venueRef: _ref,
+        currency: 'ILS',
+        fetchedAt: clock.now(),
+        categories: [
+          MenuCategory(
+            id: 'c1',
+            name: 'Mains',
+            dishes: [steak, salmon, pasta, pizza],
+          ),
+          MenuCategory(
+            id: 'c2',
+            name: 'Drinks',
+            dishes: [water, latte, cola, beer],
+          ),
+        ],
       );
+      repository.stub(_ref, MenuFetched(menu: menu));
+      classifier.respondWith(
+        MenuAnalysed(
+          dishes: [
+            _verdictFor(steak, DishVerdict.orderAsIs),
+            _verdictFor(salmon, DishVerdict.modifiable),
+            _verdictFor(pasta, DishVerdict.nonKeto),
+            _verdictFor(pizza, DishVerdict.nonKeto),
+            _verdictFor(water, DishVerdict.orderAsIs),
+            _verdictFor(latte, DishVerdict.modifiable),
+            _verdictFor(cola, DishVerdict.nonKeto),
+            _verdictFor(beer, DishVerdict.nonKeto),
+          ],
+          unclassified: const <String>[],
+          engine: const ModelEngine(model: 'test-model', version: '0.4'),
+          analysedAt: clock.now(),
+        ),
+      );
+      await controller.open(_ref);
+      final counts = VerdictCounts.of(
+        menu,
+        controller.analysis! as MenuAnalysed,
+      );
+
+      for (final (filter, count, uncounted) in [
+        (MenuFilter.greenOnly, counts.green, ['water']),
+        (MenuFilter.yellowOnly, counts.yellow, ['latte']),
+        (MenuFilter.redOnly, counts.red, ['cola', 'beer']),
+      ]) {
+        // Act
+        await controller.setFilter(filter);
+
+        // Assert: the tile's number is the cards it shows.
+        expect(controller.visibleRows, hasLength(count), reason: '$filter');
+        expect(
+          controller.uncountedRows.map((row) => row.dish.id),
+          uncounted,
+          reason: '$filter',
+        );
+      }
+
+      // Act: a search narrows the drinks set apart as well.
+      await controller.setFilter(MenuFilter.redOnly);
+      controller.setQuery('beer');
+
+      // Assert
+      expect(controller.visibleRows, isEmpty);
+      expect(controller.uncountedRows.map((row) => row.dish.id), ['beer']);
     });
 
     group('refresh (issue #49)', () {

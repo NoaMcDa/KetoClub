@@ -2326,6 +2326,87 @@
         {
           "dishes": [
             {
+              "description": "chicken wings",
+              "id": "p1",
+              "name": "Bold steak with fries",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted",
+          "name": "Pasted menu"
+        },
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p2",
+              "name": "סלט יווני",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted-1",
+          "name": "סלטים"
+        },
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p3",
+              "name": "Steak",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p4",
+              "name": "Soup",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p5",
+              "name": "ſcript>x Tuna <5g carbs",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p6",
+              "name": "Salmon & rice",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted-2",
+          "name": "Mains"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "b0a2977f",
+        "source": "scan"
+      }
+    },
+    "text": "**Bold steak** with <b>fries</b> ₪68\n<script>alert(1)</script> chicken wings\n**סלטים**\nסלט יווני <i>48</i>\n__Mains__\nSteak<br/>98\n<SCRIPT type=\"x\">a b</Script > Soup 28\n<ſcript>x</script> Tuna <5g carbs 40\n<span class=\"dish\">Salmon</span>  &  <em>rice</em> 75",
+    "uncategorisedName": "Pasted menu"
+  },
+  {
+    "menu": {
+      "categories": [
+        {
+          "dishes": [
+            {
               "description": "",
               "id": "p1",
               "name": "Steak",

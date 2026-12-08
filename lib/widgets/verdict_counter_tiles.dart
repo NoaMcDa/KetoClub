@@ -12,6 +12,11 @@ import 'package:ketoclub/widgets/focus_ring.dart';
 /// [MenuFilter.redOnly]); tapping the active tile returns to
 /// [MenuFilter.all].
 ///
+/// A tile whose count is 0 is disabled unless it is the active one (issue
+/// #585): filtering to a verdict no counted dish has would only empty the
+/// list. The active tile always stays tappable, so a filter can be cleared
+/// whatever its count.
+///
 /// A plain `Row` of three equally-flexed tiles, not a `SegmentedButton`:
 /// each tile carries its own count as the loudest element, which a
 /// segmented control's shared label style cannot do, and the artboard
@@ -133,7 +138,13 @@ class _Tile extends StatelessWidget {
   final IconData icon;
   final VerdictTone tone;
   final bool active;
+
+  /// Called when the tile is tapped; ignored while the tile is disabled.
   final VoidCallback onTap;
+
+  /// Whether a tap filters (or clears): false for an inactive tile counting
+  /// 0 (issue #585), which would only empty the list.
+  bool get _enabled => active || count > 0;
 
   @override
   Widget build(BuildContext context) {
@@ -143,31 +154,42 @@ class _Tile extends StatelessWidget {
     // carries as `labelSmall`'s colour (and `onSurfaceVariant`).
     final mutedLabel =
         theme.textTheme.labelSmall?.color ?? theme.colorScheme.onSurfaceVariant;
+    // A disabled tile's 0 is muted like its label, so it reads as nothing
+    // to filter to rather than as a control.
     final numberColor = active
         ? tone.ink
+        : !_enabled
+        ? mutedLabel
         : (theme.textTheme.titleLarge?.color ?? theme.colorScheme.onSurface);
     final labelColor = active ? tone.ink : mutedLabel;
+    final tap = _enabled ? onTap : null;
 
     return Semantics(
       button: true,
+      enabled: _enabled,
       selected: active,
       label: l10n.tileSemanticLabel(label, count),
-      hint: active ? l10n.tileSemanticHintClear : l10n.tileSemanticHintFilter,
+      hint: !_enabled
+          ? null
+          : active
+          ? l10n.tileSemanticHintClear
+          : l10n.tileSemanticHintFilter,
       // `excludeSemantics: true` (below) hides this tile's own children
       // from the semantics tree, including the `tap` action `InkWell`
       // would otherwise have contributed on its own — without wiring
       // `onTap` here directly, this node's `button`/`hint` would promise
       // a screen-reader user something to double-tap that in fact carries
       // no action, a real gap this pass's own semantics test caught.
-      onTap: onTap,
+      onTap: tap,
       excludeSemantics: true,
       // The ring is drawn for a keyboard user's focus only (issue #264);
-      // the InkWell itself takes the Tab stop and Enter/Space activation.
+      // the InkWell itself takes the Tab stop and Enter/Space activation,
+      // and a disabled tile takes neither.
       child: FocusRing(
         borderRadius: BorderRadius.circular(13),
         color: tone.rail,
         child: InkWell(
-          onTap: onTap,
+          onTap: tap,
           borderRadius: BorderRadius.circular(13),
           child: DecoratedBox(
             decoration: BoxDecoration(

@@ -14,8 +14,13 @@ import 'package:ketoclub/utils/text_normaliser.dart';
 ///   remembered, because it can end a section header.
 /// - A WhatsApp sender prefix (`[12/11/2026, 14:02] Dana: `,
 ///   [pastedChatPrefix]) is removed (#479).
-/// - A line wrapped in `*…*` or `_…_` (WhatsApp bold or italic) loses the
-///   markers and is "emphasised"; `*…*` inside a line loses its markers.
+/// - HTML tags (`<b>`, `</b>`, `<br/>`, `<span class="x">`) are removed,
+///   each leaving a space, and the line's spaces are then collapsed (#600).
+///   Only a tag's markup goes, and the text between two tags stays, except
+///   inside `<script>…</script>` and `<style>…</style>`, which go whole.
+/// - A line wrapped in `*…*`, `_…_` (WhatsApp bold or italic), `**…**` or
+///   `__…__` (Markdown bold) loses the markers and is "emphasised";
+///   `**…**` and then `*…*` inside a line lose their markers (#600).
 /// - A leading bullet is removed and remembered: a dash (`-`, `–`, `—`),
 ///   a number (`1.`, `2)`), or any run of symbols (`•`, `*`, `▪️`, `🔸`)
 ///   (#282).
@@ -241,9 +246,22 @@ abstract final class TextMenuSource {
   static final RegExp _dashBullet = RegExp(r'^[-–—]+\s*');
   static final RegExp _numberBullet = RegExp(r'^\d{1,2}[.)]\s+');
   static final RegExp _emphasis = RegExp(
-    r'^([*_])([^*_\s](?:[^*_]*[^*_\s])?)\1$',
+    r'^(\*\*|__|[*_])([^*_\s](?:[^*_]*[^*_\s])?)\1$',
+  );
+  static final RegExp _innerDoubleBold = RegExp(
+    r'\*\*([^*\s](?:[^*]*[^*\s])?)\*\*',
   );
   static final RegExp _innerBold = RegExp(r'\*([^*\s](?:[^*]*[^*\s])?)\*');
+  static final RegExp _htmlTag = RegExp(
+    r'</?[A-Za-z][A-Za-z0-9]*(?:\s[^<>]*|/)?>',
+  );
+  // The body may not hold another script or style tag, so each opening
+  // tag's search stops at the next one: linear time on any line.
+  static final RegExp _htmlCode = RegExp(
+    r'<(script|style)(?:\s[^<>]*)?>'
+    r'(?:[^<]|<(?!/?(?:script|style)))*</\1\s*>',
+    caseSensitive: false,
+  );
 
   /// The characters a line may start with that are not a bullet: an
   /// opening bracket or quote, and the shekel sign of a leading price.
@@ -253,13 +271,22 @@ abstract final class TextMenuSource {
   /// when nothing but punctuation is left of it.
   static _Line? _read(String raw) {
     var text = raw.replaceFirst(pastedChatPrefix, '');
+    if (_htmlTag.hasMatch(text)) {
+      text = text
+          .replaceAll(_htmlCode, ' ')
+          .replaceAll(_htmlTag, ' ')
+          .replaceAll(_whitespace, ' ')
+          .trim();
+    }
     var emphasised = false;
     final emphasis = _emphasis.firstMatch(text);
     if (emphasis != null) {
       text = emphasis.group(2)!;
       emphasised = true;
     }
-    text = text.replaceAllMapped(_innerBold, (match) => match.group(1)!);
+    text = text
+        .replaceAllMapped(_innerDoubleBold, (match) => match.group(1)!)
+        .replaceAllMapped(_innerBold, (match) => match.group(1)!);
     var bullet = _Bullet.none;
     final dash = _dashBullet.firstMatch(text);
     final number = dash == null ? _numberBullet.firstMatch(text) : null;
@@ -377,7 +404,8 @@ final class _Line {
     required this.emphasised,
   });
 
-  /// The line with its sender prefix, bullet, emphasis and price removed.
+  /// The line with its sender prefix, HTML tags, bullet, emphasis and
+  /// price removed.
   final String text;
 
   /// Whether a price was stripped from it.

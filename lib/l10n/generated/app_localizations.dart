@@ -158,6 +158,18 @@ abstract class AppLocalizations {
   /// **'Share menu'**
   String get actionShareMenu;
 
+  /// No description provided for @menuShareCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Sharing is not available here, so the menu summary was copied. Paste it wherever you want to share it.'**
+  String get menuShareCopied;
+
+  /// No description provided for @menuShareFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The menu summary could not be shared or copied here.'**
+  String get menuShareFailed;
+
   /// No description provided for @actionMoreMenuOptions.
   ///
   /// In en, this message translates to:
@@ -1409,7 +1421,7 @@ abstract class AppLocalizations {
   /// No description provided for @waiterCardCopied.
   ///
   /// In en, this message translates to:
-  /// **'Copied ✓'**
+  /// **'Copied'**
   String get waiterCardCopied;
 
   /// No description provided for @waiterCardDone.
@@ -1496,6 +1508,24 @@ abstract class AppLocalizations {
   /// **'No dishes match your search.'**
   String get menuNoResults;
 
+  /// No description provided for @menuNoResultsInGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'No dishes in this group.'**
+  String get menuNoResultsInGroup;
+
+  /// No description provided for @menuNoResultsAllUnread.
+  ///
+  /// In en, this message translates to:
+  /// **'KetoClub could not place any dish on this menu. They are all listed below.'**
+  String get menuNoResultsAllUnread;
+
+  /// No description provided for @menuUncountedHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Drinks and extras, not in the count'**
+  String get menuUncountedHeading;
+
   /// No description provided for @menuClearFilter.
   ///
   /// In en, this message translates to:
@@ -1561,6 +1591,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Grilled salmon\nCaesar salad, no croutons\nPasta carbonara'**
   String get scanPasteHint;
+
+  /// No description provided for @scanPasteDisclosure.
+  ///
+  /// In en, this message translates to:
+  /// **'When analysis by KetoClub\'s server is on, the text is sent to KetoClub\'s server to be analysed. The menu, its analysis, and the name and city you give it are also stored there, anonymously.'**
+  String get scanPasteDisclosure;
 
   /// No description provided for @scanAnalyse.
   ///

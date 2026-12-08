@@ -68,7 +68,9 @@ class _WaiterCardSheetState extends State<WaiterCardSheet> {
     final theme = Theme.of(context);
     final row = widget.row;
     final script = row.analysis?.modification;
-    final hiddenCarbs = row.analysis?.hiddenCarbs ?? const [];
+    // Only the flags the script does not already ask about (issue #584):
+    // what is handed to the waiter is never read twice.
+    final hiddenCarbs = row.analysis?.hiddenCarbsBeyondScript ?? const [];
     return SafeArea(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
