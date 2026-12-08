@@ -46,14 +46,12 @@ flutter run -d <device-id>  # phone or simulator; `flutter devices` lists ids
 
 ## 2. The backend
 
-The backend gives the web build live menus and search (it forwards the
-requests Wolt and 10bis refuse from a browser) and analysis. Since D25 it also
-**serves complete results to every platform built with its URL**, phones
-included: a menu and its analysis in one request (`/v1/venue-menus`), a
-pasted or fetched website menu (`/v1/website-menu`), a scan (`/v1/scan`), an
-analysis of a menu the app already holds (`/v1/classify`) and venue search
-(`/v1/venues/…`). A phone asks it first and calls Wolt itself only when the
-backend cannot answer.
+The backend serves every platform built with its URL, phones included: a
+pasted or fetched website menu (`/v1/website-menu`), a scan (`/v1/scan`) and
+an analysis of a menu the app already holds (`/v1/classify`). **Since D38 it
+fetches nothing from Wolt or 10bis**: a phone reads both platforms itself,
+and the web build cannot show a Wolt or 10bis list or menu at all (a browser
+is refused by both, and nothing forwards the request any more).
 
 **Since D32 the backend calls no Gemini and needs no Gemini key.** A text menu
 is analysed by Keton or by the server's own rules engine: with

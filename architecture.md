@@ -42,11 +42,14 @@ Tesseract has answered at once (`docs/OCR_PHOTO_BAKEOFF.md`): the reader, loop
 guard, readability gate, positional structurer, job queue and the app's polling
 are built and joined into one pipeline, switched off by default
 (`SCAN_PHOTO_READER=tesseract`). **D37 removes the net-carb limit and the
-dietary toggles from Settings.** The `claude/keton-epic` branch has been pushed
+dietary toggles from Settings.** **D38 has the backend fetch nothing from
+Wolt or 10bis, removes the quick score and shows no platform photograph**
+(`docs/RESTAURANT_SOURCES.md`, direction B's removals): a phone reads Wolt and
+10bis itself, the web build cannot read them at all. The `claude/keton-epic` branch has been pushed
 and a draft pull request (#573) opened, on the owner's decision.
 Where a sentence above or a section below describes a Gemini path, the
 prompt or parser, an `llm` result, the carb budget or a net-carb estimate,
-it is history and D32 to D37 are the current state.
+it is history and D32 to D38 are the current state.
 
 **Audience:** anyone about to write the first line of Dart for KetoClub, and anyone
 reviewing it.
@@ -372,7 +375,7 @@ ketoclub/
 │   │   ├── failure_copy.dart             # pure: failure reason → message; exhaustive, no default
 │   │   ├── venue_card.dart               # Discovery result card; numbers only per D13
 │   │   ├── category_chips.dart           # jump-to-category chips above a menu's dish list (#140)
-│   │   ├── photo_tile.dart               # dish/venue photo with a placeholder tile (#50)
+│   │   ├── photo_tile.dart               # the placeholder tile only: no platform photo is shown (#50, D38)
 │   │   ├── offline_banner.dart           # persistent offline banner (issue #68)
 │   │   ├── fetch_failure_action.dart     # retry action for a failed fetch (#144)
 │   │   ├── analysis_progress_row.dart    # names the engine while a menu is analysed (#137), on a loader strip (D29)
@@ -419,8 +422,6 @@ ketoclub/
 │   │   │   ├── venue_ref_resolver.dart   # pure: pasted URL / slug / ID → VenueRef
 │   │   │   ├── qr_payload_router.dart    # pure: a scanned QR payload → QrVenue / QrUnsupportedSource / QrPhotographInstead (#182)
 │   │   │   ├── venue_search_service.dart # interface only (issue #39)
-│   │   │   ├── backend_venue_search_service.dart # BackendVenueSearchService + FallbackVenueSearchService;
-│   │   │   │                             # the ONLY file naming `/v1/venues/nearby` and `/v1/venues/search` (D25, #329)
 │   │   │   └── wolt/
 │   │   │       ├── wolt_venue_search_service.dart # HTTP only; delegates to the mapper
 │   │   │       └── wolt_venue_mapper.dart # pure: Wolt discovery JSON → Venue (fixture-tested, no I/O)
@@ -530,15 +531,16 @@ ketoclub/
 └── backend/                              # D11 — Phase 3, optional at runtime
     ├── app/
     │   ├── main.py                       # app factory: CORS, lifespan, routers
-    │   ├── config.py                     # pydantic-settings (GEMINI_*, WOLT_BASE_URL, ANALYSIS_*, …; D31:
+    │   ├── config.py                     # pydantic-settings (ANALYSIS_*, …; no WOLT_*/TENBIS_* since D38; D31:
     │   │                                 # CLASSIFIER_ENGINE, KETON_SOURCES, MODEL_*, KETON_RATE_LIMIT_*, MONGODB_*)
-    │   ├── models.py                     # menu_cache, chat_cache, analysis_cache (D25), stored_menus (D24; no install-id column)
+    │   ├── models.py                     # analysis_cache (D25), stored_menus (D24; no install-id column; no wolt/tenbis rows, D38);
+    │   │                                 # menu_cache and chat_cache are retired tables, dropped at startup
     │   ├── schemas.py                    # request/response models; the D25 bodies are camelCase
-    │   ├── routers/                      # health, proxy, chat, discovery, website, menus (D24); the D25 routes:
-    │   │                                 # venue_menus, classify, text_menu, scan, website_menu, venues;
+    │   ├── routers/                      # health, website, menus (D24); the D25 routes classify, text_menu,
+    │   │                                 # scan, website_menu (proxy, discovery, venue_menus, venues: gone, D38; chat: D32);
     │   │                                 # D31: admin (GET /v1/admin/metrics, operator only, #539)
-    │   ├── services/                     # wolt, gemini, chat_cache, rate_limit, menu_store (D24); D25: classify,
-    │   │                                 # scan, analysis_cache, platform_menu, website_fetch, request_body;
+    │   ├── services/                     # rate_limit, menu_store (D24); D25: classify, scan, analysis_cache,
+    │   │                                 # website_fetch, request_body (wolt, tenbis, platform_menu: gone, D38);
     │   │                                 # D31: keton_classify (cache, Keton, rules; #527), prediction_log
     │   │                                 # (MongoDB, optional, #535), metrics (in-memory counters, #539),
     │   │                                 # scan_improve (the background job queue, #567), surya_improver
@@ -606,15 +608,15 @@ literal.
   search (`services/venue/wolt/wolt_venue_search_service.dart`, its by-name
   POST); `consumer-api.wolt.com` only there and in
   `services/menu/wolt/wolt_adapter.dart`, whose consumer-assortment path
-  (direct and through `/v1/proxy/wolt/venues/…`) appears nowhere else, and
+  appears nowhere else, no `/v1/proxy/` route anywhere (D38), and
   the retired `menu/data` path nowhere at all (#168); `/v1/chat` nowhere
   (D32); `/v1/menus` only in
   `services/community/menu_store_client.dart` (D24); the D25 routes each in
-  the one client that calls them — `/v1/venue-menus` and `/v1/website-menu` in
+  the one client that calls them — `/v1/website-menu` in
   `services/menu/backend/backend_menu_adapter.dart`, `/v1/classify` in
   `services/classifier/backend_menu_classifier.dart`, `/v1/scan` in
-  `services/classifier/backend_scanned_menu_classifier.dart`, `/v1/venues/nearby`
-  and `/v1/venues/search` in `services/venue/backend_venue_search_service.dart`;
+  `services/classifier/backend_scanned_menu_classifier.dart`, and the removed
+  `/v1/venue-menus`, `/v1/venues/nearby` and `/v1/venues/search` nowhere (D38);
   `/v1/places/search` only in `services/place/backend_place_search_service.dart`
   and `photon.komoot.io` only in
   `services/place/photon/photon_place_search_service.dart` (D28);
@@ -650,6 +652,12 @@ Nothing else until a concrete need appears. In particular no code generation, no
 ## 6. Components
 
 ### 6.1 Menu ingestion (platform adapters)
+
+*(D38: the backend no longer fetches Wolt or 10bis. A phone's Wolt and 10bis
+adapters call the platforms directly; in a browser they answer
+`blockedByBrowser` and send nothing. `BackendMenuAdapter` serves website
+menus only. Where this section describes a proxy base or a backend menu
+route for either platform, it is history.)*
 
 One adapter per platform, all behind one interface:
 
@@ -1435,6 +1443,10 @@ No health data, no diary, no user profile is stored. KetoClub's storage is a
 cache, one secret, and a list of the menus opened on this device (D23).
 
 ### 6.5 Location and venue search
+
+*(D38: venue search is the phone's direct Wolt search only; the backend's
+`/v1/venues/*` routes and `BackendVenueSearchService` are gone, a browser
+gets `blockedByBrowser`, and no card is scored unless its menu was opened.)*
 
 `LocationService` wraps `geolocator`: request permission, get one position, degrade
 gracefully to "type an address or a venue name" on denial or on web without HTTPS.
@@ -2671,7 +2683,7 @@ stayed injected throughout both versions of this decision — cache freshness
 genuinely cannot be tested without it — and this reversal changes nothing
 about that.
 
-**D11 — A backend exists, as an accelerator.** *(Amends D1, D9 and D10.)*
+**D11 — A backend exists, as an accelerator.** *(Amends D1, D9 and D10. D38 removed its Wolt and 10bis proxy routes: the web build reads neither platform any more.)*
 `backend/` is a small FastAPI service, run locally on `localhost:8000` (hosting
 beyond that is still open, §17). It ships three routes: `GET /v1/health`;
 `GET /v1/proxy/wolt/v4/venues/slug/{slug}/menu/data` — since #168
@@ -2756,7 +2768,7 @@ for that path; it still serves Gemini for scans and `/v1/chat`. It gains a
 third per-install bucket, `KETON_RATE_LIMIT_*`, and an optional second store,
 MongoDB, for the prediction log.)*
 
-**D13 — Venue cards show only numbers already computed.** *(Answers issue
+**D13 — Venue cards show only numbers already computed.** *(D38 returned to this: no menu is fetched to score a card. Answers issue
 #41; rescopes #42; extends §6.5's "Search nearby" to what a result card may
 show. The comparison behind it is `phase2_discovery_research.md` §7.)* The
 Discovery artboard (`.design/Discovery.dc.html`) shows a keto score and green/yellow counts on
@@ -3210,7 +3222,8 @@ Keep pin kept in a second Hive box. **What it costs:** more layout code paths
 ### D21 — The quick score runs on its own for the first cards, and scores count food only
 
 *(Reverses one bullet of D13; answers the owner's review of the Discovery
-screen on 2026-10-05.)*
+screen on 2026-10-05. **D38 removed the quick score entirely**, automatic and
+tapped; decision 2, food-only counts, stands.)*
 
 **What changed.** D13 kept option A — fetch the visible venues' menus and
 score them with the rule engine — behind an explicit "Estimate this list"
@@ -3468,6 +3481,8 @@ reading one.
 
 ### D24 — A shared menu store: opened menus, keyed by venue, on KetoClub's backend
 
+*(D38: the store keeps no Wolt or 10bis menu, and the app uploads none.)*
+
 *(Amends §11, D1's and D8's "no server database" framing, D12 and D17.
 Issues #306, #309, #310, #311 and #312.)*
 
@@ -3582,6 +3597,8 @@ Python, #518). A Keton analysis is stored and uploaded like an LLM one; a
 rules result still never is.)*
 
 ### D25 — The backend serves complete results on every platform; the device stays the fallback
+
+*(D38: `/v1/venue-menus` and `/v1/venues/*` are removed; the backend fetches nothing from Wolt or 10bis. `/v1/classify`, `/v1/scan`, `/v1/text-menu` and `/v1/website-menu` stay.)*
 
 *(Amends D2, D11, D15, D17, D19 and D24. Issues #318 and #319 and their
 sub-issues #320–#335. Written after waves 0–4 landed on `claude/d25-wave-4`.)*
@@ -5063,6 +5080,85 @@ removing it needs the goldens and the Python port changed together, and the
 owner has not decided it. Where §6.2, D31 item 6, D34's "Kept" paragraph and
 the storage table in §6.4 speak of the limit and the toggles as settings, they
 are history.
+
+---
+
+### D38 — The server leaves Wolt and 10bis alone, the quick score goes, and no platform photo is shown
+
+*(Amends D11, D13, D21, D24 and D25; reverses D21's first decision. The
+owner's decision of 2026-12-08: follow `docs/RESTAURANT_SOURCES.md`,
+direction B, its removals first. Branch `claude/keton-sources`.)*
+
+**Why.** `docs/RESTAURANT_SOURCES.md` §2.3 found the highest exposure to
+Wolt's and 10bis's terms in four places: KetoClub's own server fetching and
+keeping their menus and lists, the automatic quick score fetching menus the
+user never opened, showing their photographs, and the two recorded menus in
+the repository. §5 step 1 removes all four before anything is hosted; this
+decision is the first three. The recorded menus are replaced on their own
+branch (`claude/keton-fixtures`).
+
+**What was removed.**
+
+1. **The backend fetches nothing from Wolt or 10bis.** The raw proxy routes
+   (`/v1/proxy/wolt/…`, `/v1/proxy/tenbis/…`), the discovery proxy, the
+   complete-result routes `/v1/venue-menus/{source}/{id}`,
+   `/v1/venues/nearby` and `/v1/venues/search`, the services behind them,
+   their settings and their tests are deleted. The proxy cache table is
+   retired. The Python Wolt venue mapper and its golden (`wolt_venues`)
+   left the parity corpus with them; the Wolt and 10bis *menu* mappers and
+   their goldens stay, because Keton's tooling reads dish text through them.
+2. **The shared menu store keeps no Wolt or 10bis menu.** `POST /v1/menus`
+   accepts a scan, a pasted menu or a website menu only, and the app never
+   uploads a Wolt or 10bis menu (`isStorableSource`). Rows an older build
+   stored under those sources are deleted when the backend starts.
+3. **The quick score is gone, automatic and tapped.** Discovery fetches no
+   menu for a card. A card shows numbers only when this device already has
+   the venue's menu and analysis in its cache, because the user opened it.
+   `estimateMenuRepository`, `estimateClassifier`, "Quick score the rest",
+   its progress row and both limits are deleted.
+4. **No Wolt or 10bis photograph is read or shown.** `Dish.imageUrl` and
+   `Venue.imageUrl` are gone from the models and the mappers (an old cache
+   entry's `imageUrl` key is ignored), the dish card has no picture, and a
+   venue card's banner is a plain placeholder with a restaurant icon.
+   `PhotoTile` draws only that placeholder. The goldens lost the key.
+
+**What a user sees now.**
+
+- **On a phone**, nothing about Wolt or 10bis changes but the pictures and
+  the scores on unopened cards: the phone itself lists Wolt's venues and
+  reads a Wolt or 10bis menu, as with no backend (D17). With a backend URL
+  it then asks `/v1/classify` for the analysis, under the consent, and
+  falls back to its own rules. A website menu still goes to
+  `/v1/website-menu` first.
+- **On the web build**, Wolt and 10bis cannot be read at all: both refuse a
+  browser (no CORS) and nothing forwards the request any more. The Wolt and
+  10bis adapters and the Wolt venue search answer `blockedByBrowser` at
+  once and send nothing. Explore says: "A web browser cannot show the
+  restaurant list. Use the KetoClub phone app, or paste a menu in the Scan
+  tab." Scans, pastes and restaurant websites work as before.
+- **The consent text** says only a scanned, pasted or website menu is
+  stored on KetoClub's server.
+
+**What was deliberately left, for the owner** (`RESTAURANT_SOURCES.md` §5
+steps 2 to 5 and §6):
+
+- Whether "paste a Wolt link" stays on the phone (§6 Q1), and §5 step 4's
+  cautious default of turning such a link into "Find on Wolt" plus a prompt
+  to scan or paste. The link field and its hints are unchanged.
+- The phone's own Wolt venue list, which step 2's open-data list (Overture
+  Maps) would replace. Not built here.
+- `/v1/classify` still receives a Wolt menu's dish text from a phone, and
+  the backend's analysis cache and Keton's prediction log keep what it
+  answered.
+- Keton was trained on Wolt menus (§6 Q5); the repository's history (§6
+  Q6); users' own photographs (§6 Q7); the lawyer's questions (§2.4).
+- `tabit` and `ontopo` stay accepted by the store, since neither has an
+  adapter; the website reader may still follow a restaurant's link to
+  wolt.com.
+
+**Cost.** Explore on the web shows no list, and cards on a phone show no
+score until opened. The pre-D38 behaviour in D11, D13, D21, D24 and D25,
+and in §6.1 and §6.5, is history where it says otherwise.
 
 ---
 
