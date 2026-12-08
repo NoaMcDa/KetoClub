@@ -31,7 +31,16 @@ class AppLocalizationsHe extends AppLocalizations {
   String get actionRefreshMenu => 'רענן תפריט';
 
   @override
-  String get actionBackToSearch => 'חזרה לחיפוש';
+  String get actionBackToExplore => 'חזרה לגילוי';
+
+  @override
+  String get actionCopyLink => 'העתקת הקישור';
+
+  @override
+  String get linkCopied => 'הקישור הועתק.';
+
+  @override
+  String get linkCopyFailed => 'לא ניתן היה להעתיק את הקישור כאן.';
 
   @override
   String get actionOpenScan => 'הדבקה או סריקה של תפריט';
@@ -345,7 +354,11 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get fetchFailedBackendUnreachable =>
-      'השרת של קטוקלאב לא היה זמין, ולכן לא ניתן היה לקרוא את התפריט.';
+      'לא ניתן היה להתחבר לשרת של קטוקלאב, ולכן לא ניתן היה לקרוא את התפריט.';
+
+  @override
+  String get fetchFailedBackendUnavailable =>
+      'השרת של קטוקלאב אינו זמין כרגע, ולכן לא ניתן היה לקרוא את התפריט. נסו שוב בעוד דקה.';
 
   @override
   String get venueSearchFailedOffline =>
@@ -461,6 +474,10 @@ class AppLocalizationsHe extends AppLocalizations {
   @override
   String get savedPlaceholderBody =>
       'כל תפריט שאתם פותחים מופיע כאן עם הציון ומספרי המנות שלו, עד שתסירו אותו. ליד כל אחד כתוב כמה זמן העותק שלו נשמר במכשיר.';
+
+  @override
+  String get savedPlaceholderBodyWeb =>
+      'כל תפריט שאתם מדביקים, סורקים או קוראים מהאתר של מסעדה מופיע כאן עם הציון ומספרי המנות שלו, עד שתסירו אותו. ליד כל אחד כתוב כמה זמן העותק שלו נשמר במכשיר.';
 
   @override
   String get savedLoading => 'טוען את התפריטים האחרונים שלך…';
@@ -599,14 +616,22 @@ class AppLocalizationsHe extends AppLocalizations {
       'השתמשו במיקום שלכם או בחרו עיר כדי לראות מסעדות בסביבה, חפשו לפי שם, או הדביקו למעלה קישור מ‑Wolt או אתר של מסעדה כדי לפתוח את התפריט המסווג לפי קטו.';
 
   @override
-  String get discoveryWebTitle => 'מה עובד בדפדפן';
-
-  @override
   String get discoveryWebBody =>
-      'בדפדפן אי אפשר להציג מסעדות בסביבה או לפתוח תפריטים מ‑Wolt ומ‑10bis. קטוקלאב יכול לקרוא את האתר של המסעדה, או תפריט שתדביקו, תצלמו או תעלו כקובץ PDF.';
+      'בדפדפן אי אפשר להציג מסעדות בסביבה או לפתוח תפריטים מ‑Wolt ומ‑10bis. כאן קטוקלאב קורא תפריט בשתי דרכים.';
 
   @override
-  String get discoveryWebEnterWebsite => 'הזנת אתר של מסעדה';
+  String get discoveryWebWebsiteTitle => 'מהאתר של המסעדה';
+
+  @override
+  String get discoveryWebWebsiteBody =>
+      'הזינו את הכתובת, וקטוקלאב יחפש שם את התפריט.';
+
+  @override
+  String get discoveryWebScanTitle => 'מהתפריט עצמו';
+
+  @override
+  String get discoveryWebScanBody =>
+      'הדביקו את הטקסט שלו, צלמו את העמודים או העלו קובץ PDF בלשונית הסריקה.';
 
   @override
   String get discoveryDrinksGuideCard => 'מזמינים משקה? מדריך בר וקפה';
@@ -1135,6 +1160,9 @@ class AppLocalizationsHe extends AppLocalizations {
       'התפריט הזה כבר לא שמור במכשיר הזה. הדביקו או סרקו אותו שוב כדי לראות אותו.';
 
   @override
+  String get fetchFailedScanNotSavedTitle => 'התפריט כבר לא שמור';
+
+  @override
   String get scannedMenuTitle => 'תפריט סרוק';
 
   @override
@@ -1608,7 +1636,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get websitePdfWhyBackendUnreachable =>
-      'השרת של קטוקלאב לא היה זמין. נסו שוב.';
+      'לא ניתן היה להתחבר לשרת של קטוקלאב. נסו שוב.';
 
   @override
   String get websitePdfWhyConsentWithheld =>

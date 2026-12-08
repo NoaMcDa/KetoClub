@@ -596,7 +596,8 @@ void main() {
       );
     });
 
-    test('tooSmall on a status other than 422 is not a read problem', () async {
+    test('tooSmall on a status other than 422 is not a read problem: at a '
+        'server error, the server is unavailable (issue #608)', () async {
       // Arrange
       final classifier = _answering(_errorBody('tooSmall', 502), 502);
 
@@ -608,19 +609,47 @@ void main() {
         result,
         equals(
           const ScannedMenuFailed(
-            reason: MenuAnalysisFailureReason.backendUnreachable,
+            reason: MenuAnalysisFailureReason.unavailable,
           ),
         ),
       );
     });
 
-    final untrusted = <String, (String, int)>{
+    // A server error naming nothing this client trusts: the server answered
+    // that it cannot work now, never "could not be reached" (issue #608).
+    // The Scan tab offers a retry for both.
+    final serverErrors = <String, (String, int)>{
       'client-only backendUnreachable': (
         _errorBody('backendUnreachable', 502),
         502,
       ),
-      "FastAPI's 422 detail": ('{"detail": []}', 422),
       'a non-JSON body': ('<html>Bad gateway</html>', 502),
+      'an empty 503': ('{}', 503),
+    };
+    for (final MapEntry(key: label, value: (body, status))
+        in serverErrors.entries) {
+      test('$label at $status is unavailable (issue #608)', () async {
+        // Arrange
+        final classifier = _answering(body, status);
+
+        // Act
+        final result = await _classify(classifier);
+
+        // Assert
+        expect(
+          result,
+          equals(
+            const ScannedMenuFailed(
+              reason: MenuAnalysisFailureReason.unavailable,
+            ),
+          ),
+        );
+      });
+    }
+
+    final untrusted = <String, (String, int)>{
+      "FastAPI's 422 detail": ('{"detail": []}', 422),
+      'a non-JSON 404': ('<html>Not Found</html>', 404),
       'a missing route (404 detail)': ('{"detail": "Not Found"}', 404),
       'a refused install id (400)': (_errorBody('badResponse', 400), 400),
     };

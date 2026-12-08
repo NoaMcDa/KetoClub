@@ -28,24 +28,39 @@ void main() {
       expect(a.hashCode, b.hashCode);
     });
 
-    test('a different name or city is unequal', () {
+    test('a different name, city or link is unequal', () {
       const a = VenueOpenHint(name: 'Vitrina', city: 'Tel Aviv');
 
       expect(a, isNot(const VenueOpenHint(name: 'Other', city: 'Tel Aviv')));
       expect(a, isNot(const VenueOpenHint(name: 'Vitrina')));
+      expect(
+        a,
+        isNot(
+          const VenueOpenHint(
+            name: 'Vitrina',
+            city: 'Tel Aviv',
+            link: 'https://wolt.com/he/isr/tel-aviv/restaurant/vitrina',
+          ),
+        ),
+      );
     });
 
-    test('defaults both fields to null', () {
+    test('defaults every field to null', () {
       const hint = VenueOpenHint();
 
       expect(hint.name, isNull);
       expect(hint.city, isNull);
+      expect(hint.link, isNull);
     });
 
-    test('toString names both fields', () {
+    test('toString names every field', () {
       expect(
-        const VenueOpenHint(name: 'Vitrina', city: 'Tel Aviv').toString(),
-        'VenueOpenHint(name: Vitrina, city: Tel Aviv)',
+        const VenueOpenHint(
+          name: 'Vitrina',
+          city: 'Tel Aviv',
+          link: 'wolt.com/x',
+        ).toString(),
+        'VenueOpenHint(name: Vitrina, city: Tel Aviv, link: wolt.com/x)',
       );
     });
   });

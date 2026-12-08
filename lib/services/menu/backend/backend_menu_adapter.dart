@@ -36,10 +36,12 @@ import 'package:ketoclub/services/storage/install_id_store.dart';
 ///
 /// **Failures are mapped for [shouldFallBack].** A request the backend
 /// could not serve — no answer, a timeout, or an answer outside the route
-/// contract (an older backend without the route, a 5xx with no `reason`)
-/// — is
-/// [MenuFetchFailureReason.backendUnreachable], so a `FallbackMenuAdapter`
-/// reads the menu the device's own way instead. Never throws.
+/// contract (an older backend without the route) — is
+/// [MenuFetchFailureReason.backendUnreachable], and a server error naming
+/// no reason (a 5xx, issue #608) is
+/// [MenuFetchFailureReason.backendUnavailable]; for both a
+/// `FallbackMenuAdapter` reads the menu the device's own way instead.
+/// Never throws.
 final class BackendMenuAdapter implements PlatformMenuAdapter {
   /// Creates an adapter that asks [baseUrl] through [client].
   ///
@@ -83,24 +85,6 @@ final class BackendMenuAdapter implements PlatformMenuAdapter {
   final InstallIdStore _installIdStore;
   final Future<ClassificationOptions> Function() _readOptions;
 
-  /// The website fetch route's reasons the website route passes through
-  /// unchanged, read by [BackendWebsiteFetcher.reasonFor].
-  static const Set<String> _websiteFetchReasons = <String>{
-    'invalidUrl',
-    'disallowedByRobots',
-    'aiReserved',
-    'jsOnlyPage',
-    'tooLarge',
-    'unsupportedContent',
-    'notFound',
-    'offline',
-    'timeout',
-    'upstreamStatus',
-    'siteRefused',
-    'siteRateLimited',
-    'rateLimited',
-  };
-
   /// The page reader's reasons the website route answers with a 502 when
   /// it could not read a PDF menu (D33): `notConfigured`, a PDF with no
   /// text layer on a server without Tesseract. The device would hear the
@@ -111,8 +95,10 @@ final class BackendMenuAdapter implements PlatformMenuAdapter {
   /// Whether a `FallbackMenuAdapter` should try the device's own adapter
   /// after this adapter failed with [reason].
   ///
-  /// True for [MenuFetchFailureReason.backendUnreachable] — the backend
-  /// did not serve the request, which says nothing about the platform —
+  /// True for [MenuFetchFailureReason.backendUnreachable] and
+  /// [MenuFetchFailureReason.backendUnavailable] — the backend did not
+  /// serve the request, which says nothing about the site (issue #608 told
+  /// the two apart for the user, not for this chain) —
   /// for [MenuFetchFailureReason.backendRateLimited], this install's
   /// budget on the server, and for [MenuFetchFailureReason.offline],
   /// which this adapter reports only when the *server* could not reach the
@@ -121,6 +107,7 @@ final class BackendMenuAdapter implements PlatformMenuAdapter {
   /// again.
   static bool shouldFallBack(MenuFetchFailureReason reason) =>
       reason == MenuFetchFailureReason.backendUnreachable ||
+      reason == MenuFetchFailureReason.backendUnavailable ||
       reason == MenuFetchFailureReason.backendRateLimited ||
       reason == MenuFetchFailureReason.offline;
 
@@ -191,23 +178,30 @@ final class BackendMenuAdapter implements PlatformMenuAdapter {
   /// [MenuFetchFailureReason.backendRateLimited]).
   /// [MenuFetchFailureReason.backendRateLimited] falls back to the device
   /// ([shouldFallBack]), which spends no backend budget.
-  /// Anything else — a refused header (400 `badResponse`), a validation
-  /// 422, a route this backend does not have, an unknown name — is
-  /// [MenuFetchFailureReason.backendUnreachable].
+  /// Anything else is the server not serving the request: a server error
+  /// (any 5xx: a 503 from the server or a proxy in front of it, issue
+  /// #608) is [MenuFetchFailureReason.backendUnavailable], since it did
+  /// answer; a refused header (400 `badResponse`), a validation 422, a
+  /// route this backend does not have or an unknown name is
+  /// [MenuFetchFailureReason.backendUnreachable]. Both fall back to the
+  /// device ([shouldFallBack]).
   static MenuFetchFailureReason websiteReasonFor(
     int statusCode,
     String? reason,
   ) {
-    if (reason == null) return MenuFetchFailureReason.backendUnreachable;
     if (reason == 'menuNotFound') return MenuFetchFailureReason.menuNotFound;
     if (reason == 'noDishesFound' ||
         (statusCode == 502 && _pdfUnreadReasons.contains(reason))) {
       return MenuFetchFailureReason.websitePdfUnread;
     }
-    if (_websiteFetchReasons.contains(reason)) {
+    // The website fetch route's reasons, which this route passes through
+    // unchanged.
+    if (BackendWebsiteFetcher.wireReasons.contains(reason)) {
       return BackendWebsiteFetcher.reasonFor(reason);
     }
-    return MenuFetchFailureReason.backendUnreachable;
+    return statusCode >= 500
+        ? MenuFetchFailureReason.backendUnavailable
+        : MenuFetchFailureReason.backendUnreachable;
   }
 
   /// Why the website route could not read a PDF menu, when its failure

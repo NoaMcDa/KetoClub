@@ -34,6 +34,16 @@ enum MenuFetchFailureReason {
   /// be reached, so the menu could not be read."
   backendUnreachable,
 
+  /// KetoClub's own backend answered, but with a server error (a 5xx whose
+  /// body names no reason this client knows): the server, or a proxy in
+  /// front of it, is down or overloaded for now. Kept apart from
+  /// [backendUnreachable], where no answer came at all (issue #608), and
+  /// treated exactly like it everywhere else: a fallback chain tries the
+  /// device's own reader, and the user may retry. Shown as "KetoClub's
+  /// server is unavailable right now, so the menu could not be read. Try
+  /// again in a minute."
+  backendUnavailable,
+
   /// The repository was asked for a menu the user supplied as text
   /// (`MenuSource.scan`) and its cache no longer holds it — a scan has no
   /// platform to fetch from again (architecture.md D18). Shown as "This

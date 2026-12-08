@@ -173,6 +173,7 @@ Future<void> _pump(
   ValueChanged<Object?>? onNavigateArguments,
   ThemeData? theme,
   List<NavigatorObserver> navigatorObservers = const <NavigatorObserver>[],
+  bool runsInBrowser = false,
 }) {
   return tester.pumpWidget(
     MaterialApp(
@@ -191,7 +192,7 @@ Future<void> _pump(
           return settings.name == '/'
               ? ChangeNotifierProvider<SavedController>.value(
                   value: controller,
-                  child: const SavedScreen(),
+                  child: SavedScreen(runsInBrowser: runsInBrowser),
                 )
               : Text('pushed:${settings.name}');
         },
@@ -400,6 +401,41 @@ void main() {
         expect(observer.replacedWith, ['/']);
       },
     );
+
+    for (final locale in const [Locale('en'), Locale('he')]) {
+      testWidgets('in a browser the empty state speaks of pasted, scanned and '
+          'website menus and offers the Scan tab, not Explore, in '
+          '${locale.languageCode} (issue #607)', (tester) async {
+        // Arrange
+        final controller = SavedController(FakeMenuRepository());
+        final observer = _ReplaceRecordingObserver();
+        await _pump(
+          tester,
+          controller,
+          locale: locale,
+          navigatorObservers: [observer],
+          runsInBrowser: true,
+        );
+        await tester.pumpAndSettle();
+        final l10n = lookupAppLocalizations(locale);
+
+        // Assert
+        expect(find.text(l10n.savedPlaceholderBodyWeb), findsOneWidget);
+        expect(find.text(l10n.savedPlaceholderBody), findsNothing);
+        expect(find.text(l10n.venueSearchLabel), findsNothing);
+        expect(
+          find.widgetWithText(OutlinedButton, l10n.actionOpenScan),
+          findsOneWidget,
+        );
+
+        // Act
+        await tester.tap(find.text(l10n.actionOpenScan));
+        await tester.pumpAndSettle();
+
+        // Assert
+        expect(observer.replacedWith, ['/scan']);
+      });
+    }
 
     testWidgets('lists a cached menu with its venue name, source line and '
         'dish count', (tester) async {

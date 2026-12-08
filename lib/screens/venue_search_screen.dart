@@ -7,11 +7,11 @@ import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/screens/drinks_guide_screen.dart';
 import 'package:ketoclub/services/location/location_service.dart';
 import 'package:ketoclub/services/platform/connectivity.dart';
+import 'package:ketoclub/services/venue/venue_ref_resolver.dart';
 import 'package:ketoclub/services/venue/venue_search_service.dart';
 import 'package:ketoclub/state/venue_search_controller.dart';
 import 'package:ketoclub/utils/constants.dart';
 import 'package:ketoclub/utils/venue_route.dart';
-import 'package:ketoclub/widgets/app_notice.dart';
 import 'package:ketoclub/widgets/content_width.dart';
 import 'package:ketoclub/widgets/failure_copy.dart';
 import 'package:ketoclub/widgets/keto_loader.dart';
@@ -100,10 +100,11 @@ const double _listCacheExtent = 1200;
 /// **In a web browser there is no list (D39, issue #574).** While
 /// [VenueSearchController.canListVenues] is false the screen promises
 /// nothing a browser cannot do: no location header, picker or chips, and
-/// no name search. A notice under the title says what does work, with
-/// "Paste or scan a menu" (the Scan tab) and "Enter a restaurant's
-/// website" (the field), and the field takes a restaurant's website: a
-/// link opens, anything else says it is not a website address.
+/// no name search. A line under the title says so, and two cards give the
+/// ways that do work, one control each (issue #607): a restaurant's
+/// website, whose field takes a link (anything else says it is not a
+/// website address), and "Paste or scan a menu" (the Scan tab). A wide
+/// window sets them side by side.
 class VenueSearchScreen extends StatefulWidget {
   /// Creates the Discovery screen, showing the persistent offline banner
   /// (issue #68) over [connectivity], and reaching the platform's own
@@ -248,6 +249,13 @@ class _VenueSearchScreenState extends State<VenueSearchScreen> {
     }
   }
 
+  /// Opens [ref], which the user pasted as [text]: the link rides along, so
+  /// a menu that cannot be opened here can offer it to copy (issue #606).
+  void _openPasted(VenueRef ref, String text) {
+    final link = VenueRefResolver.parseUrl(text)?.toString();
+    _openVenue(ref, hint: link == null ? null : VenueOpenHint(link: link));
+  }
+
   void _onSubmitted(String value) {
     final controller = context.read<VenueSearchController>();
     final resolved = controller.resolved;
@@ -255,14 +263,14 @@ class _VenueSearchScreenState extends State<VenueSearchScreen> {
       // A browser (issue #574): a link opens, a bare domain included; a
       // name has nothing to be searched in.
       if (controller.isExplicitLink && resolved != null) {
-        _openVenue(resolved);
+        _openPasted(resolved, value);
       } else if (value.trim().isNotEmpty) {
         setState(() => _notAWebsite = true);
       }
       return;
     }
     if (controller.isPaste && resolved != null) {
-      _openVenue(resolved);
+      _openPasted(resolved, value);
       return;
     }
     controller.search(value, language: _language, immediate: true);
@@ -355,6 +363,38 @@ class _VenueSearchScreenState extends State<VenueSearchScreen> {
     // A browser lists nothing (D39, issue #574): no location header, and
     // the field takes a restaurant's website.
     final listsVenues = controller.canListVenues;
+    final field = TextField(
+      controller: _field,
+      focusNode: _fieldFocus,
+      autofocus: widget.autofocusSearch,
+      textInputAction: listsVenues
+          ? TextInputAction.search
+          : TextInputAction.go,
+      keyboardType: listsVenues ? TextInputType.text : TextInputType.url,
+      onChanged: (value) {
+        if (_notAWebsite) setState(() => _notAWebsite = false);
+        controller.search(value, language: _language);
+      },
+      onSubmitted: _onSubmitted,
+      decoration: InputDecoration(
+        prefixIcon: Icon(listsVenues ? Icons.search : Icons.link),
+        labelText: listsVenues
+            ? l10n.venueSearchLabel
+            : l10n.venueSearchLabelWeb,
+        hintText: listsVenues ? l10n.venueSearchHint : l10n.venueSearchHintWeb,
+        errorText: _fieldError(l10n, controller),
+        // The hint after the first sentence is the useful half; at
+        // 390px one line cut it off (issue #481).
+        errorMaxLines: 3,
+        suffixIcon: controller.isExplicitLink && resolved != null
+            ? IconButton(
+                icon: const Icon(Icons.arrow_forward),
+                tooltip: l10n.venueSearchOpenLink,
+                onPressed: () => _openPasted(resolved, _field.text),
+              )
+            : null,
+      ),
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -379,42 +419,13 @@ class _VenueSearchScreenState extends State<VenueSearchScreen> {
           const SizedBox(height: 16),
           _continueRow(context, l10n, lastVenue),
         ],
-        if (!listsVenues) ...[const SizedBox(height: 16), _browserNotice(l10n)],
-        const SizedBox(height: 20),
-        TextField(
-          controller: _field,
-          focusNode: _fieldFocus,
-          autofocus: widget.autofocusSearch,
-          textInputAction: listsVenues
-              ? TextInputAction.search
-              : TextInputAction.go,
-          keyboardType: listsVenues ? TextInputType.text : TextInputType.url,
-          onChanged: (value) {
-            if (_notAWebsite) setState(() => _notAWebsite = false);
-            controller.search(value, language: _language);
-          },
-          onSubmitted: _onSubmitted,
-          decoration: InputDecoration(
-            prefixIcon: Icon(listsVenues ? Icons.search : Icons.link),
-            labelText: listsVenues
-                ? l10n.venueSearchLabel
-                : l10n.venueSearchLabelWeb,
-            hintText: listsVenues
-                ? l10n.venueSearchHint
-                : l10n.venueSearchHintWeb,
-            errorText: _fieldError(l10n, controller),
-            // The hint after the first sentence is the useful half; at
-            // 390px one line cut it off (issue #481).
-            errorMaxLines: 3,
-            suffixIcon: controller.isExplicitLink && resolved != null
-                ? IconButton(
-                    icon: const Icon(Icons.arrow_forward),
-                    tooltip: l10n.venueSearchOpenLink,
-                    onPressed: () => _openVenue(resolved),
-                  )
-                : null,
-          ),
-        ),
+        if (listsVenues) ...[
+          const SizedBox(height: 20),
+          field,
+        ] else ...[
+          const SizedBox(height: 16),
+          _browserWays(context, l10n, field),
+        ],
         // Found before a menu is open (issue #257); hidden while a locate
         // or search is loading so it never sits between the field and the
         // skeletons.
@@ -433,23 +444,131 @@ class _VenueSearchScreenState extends State<VenueSearchScreen> {
     );
   }
 
-  /// What a browser can do instead of a restaurant list (issue #574): a
-  /// restaurant's own website, or a menu pasted, photographed or chosen as
-  /// a PDF. "Paste or scan a menu" opens the Scan tab; "Enter a
-  /// restaurant's website" puts the cursor in the field below. Nothing on
-  /// it can be retried, because nothing on it failed.
-  Widget _browserNotice(AppLocalizations l10n) {
-    return AppNotice.decision(
-      icon: Icons.public,
-      title: l10n.discoveryWebTitle,
-      message: l10n.discoveryWebBody,
-      primary: AppNoticeAction(
-        label: l10n.actionOpenScan,
-        onPressed: _openScan,
-      ),
-      secondary: AppNoticeAction(
-        label: l10n.discoveryWebEnterWebsite,
-        onPressed: _fieldFocus.requestFocus,
+  /// What a browser can do instead of a restaurant list (issues #574,
+  /// #607): a line saying what it cannot, then one card per way in, each
+  /// with its one control — a restaurant's own website, read from [field]
+  /// in its card, and a menu pasted, photographed or chosen as a PDF, in
+  /// the Scan tab ("Paste or scan a menu"). Nothing on it can be retried,
+  /// because nothing on it failed.
+  ///
+  /// The cards sit side by side, of one height, once the column is
+  /// [_waysSideBySideWidth] wide, so a desktop window is not a stack of
+  /// long thin bars (issue #607); one above the other below that.
+  Widget _browserWays(
+    BuildContext context,
+    AppLocalizations l10n,
+    Widget field,
+  ) {
+    final theme = Theme.of(context);
+    Widget cards({required bool sideBySide}) {
+      final website = _wayCard(
+        context,
+        icon: Icons.language,
+        title: l10n.discoveryWebWebsiteTitle,
+        body: l10n.discoveryWebWebsiteBody,
+        action: field,
+        fill: sideBySide,
+      );
+      final scan = _wayCard(
+        context,
+        icon: Icons.document_scanner_outlined,
+        title: l10n.discoveryWebScanTitle,
+        body: l10n.discoveryWebScanBody,
+        action: Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: FilledButton(
+            onPressed: _openScan,
+            child: Text(l10n.actionOpenScan),
+          ),
+        ),
+        fill: sideBySide,
+      );
+      if (!sideBySide) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [website, const SizedBox(height: 12), scan],
+        );
+      }
+      return IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(child: website),
+            const SizedBox(width: 16),
+            Expanded(child: scan),
+          ],
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          l10n.discoveryWebBody,
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 16),
+        LayoutBuilder(
+          builder: (context, constraints) =>
+              cards(sideBySide: constraints.maxWidth >= _waysSideBySideWidth),
+        ),
+      ],
+    );
+  }
+
+  /// The narrowest column, in logical pixels, that sets the browser's two
+  /// ways in side by side (issue #607): each card then still has room for
+  /// the website field's label and hint.
+  static const double _waysSideBySideWidth = 640;
+
+  /// One way into a menu in a browser (issue #607): [icon] and [title] as
+  /// the card's heading, [body] under it, and [action], its one control,
+  /// at the bottom. [fill] pushes [action] to the bottom of a card
+  /// stretched to its neighbour's height.
+  Widget _wayCard(
+    BuildContext context, {
+    required IconData icon,
+    required String title,
+    required String body,
+    required Widget action,
+    required bool fill,
+  }) {
+    final theme = Theme.of(context);
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+                Icon(icon, size: 20, color: theme.colorScheme.primary),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Semantics(
+                    header: true,
+                    child: Text(title, style: theme.textTheme.titleMedium),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(
+              body,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 12),
+            if (fill) const Spacer(),
+            action,
+          ],
+        ),
       ),
     );
   }

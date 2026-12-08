@@ -8,7 +8,16 @@
   "actionCopy": "Copy",
   "actionCopied": "Copied",
   "actionRefreshMenu": "Refresh menu",
-  "actionBackToSearch": "Back to search",
+  "actionBackToExplore": "Back to Explore",
+  "@actionBackToExplore": {
+    "description": "Returns to the Explore tab from a menu that could not be opened (issue #606). Names the tab, which has no search in a web browser."
+  },
+  "actionCopyLink": "Copy link",
+  "@actionCopyLink": {
+    "description": "Copies the link the user pasted, on the page saying a browser cannot open a Wolt or 10bis menu, so it can be opened elsewhere (issue #606)."
+  },
+  "linkCopied": "Link copied.",
+  "linkCopyFailed": "The link could not be copied here.",
   "actionOpenScan": "Paste or scan a menu",
   "@actionOpenScan": {
     "description": "Opens the Scan tab, where a menu is pasted, photographed or chosen as a PDF: the way out of a menu a browser or a website could not open (issues #574, #575, #598)."
@@ -187,6 +196,10 @@
   },
   "fetchFailedUnsupportedSource": "KetoClub cannot read menus from that site yet.",
   "fetchFailedBackendUnreachable": "KetoClub's server could not be reached, so the menu could not be read.",
+  "fetchFailedBackendUnavailable": "KetoClub's server is unavailable right now, so the menu could not be read. Try again in a minute.",
+  "@fetchFailedBackendUnavailable": {
+    "description": "KetoClub's server answered, but with a server error such as 503 (issue #608): kept apart from fetchFailedBackendUnreachable, where no answer came at all."
+  },
 
   "venueSearchFailedOffline": "No connection, so KetoClub could not search for restaurants.",
   "venueSearchFailedTimeout": "Wolt took too long to answer the search. Try again in a moment.",
@@ -239,6 +252,10 @@
   "notFoundAction": "Go to Explore",
   "savedPlaceholderTitle": "Recent menus",
   "savedPlaceholderBody": "Every menu you open is listed here with its score and counts until you remove it. Each one says how long its copy stays on this device.",
+  "savedPlaceholderBodyWeb": "Every menu you paste, scan or read from a restaurant's website is listed here with its score and counts until you remove it. Each one says how long its copy stays on this device.",
+  "@savedPlaceholderBodyWeb": {
+    "description": "The empty Recent tab in a web browser, where menus come from pastes, scans and websites, not a restaurant list (issue #607)."
+  },
   "savedLoading": "Loading your recent menus…",
   "savedEntryDishCount": "{count, plural, one{1 dish} other{{count} dishes}}",
   "@savedEntryDishCount": {
@@ -299,12 +316,20 @@
   "discoveryTitle": "Where to eat",
   "discoveryEmptyTitle": "Find somewhere to eat",
   "discoveryEmptyBody": "Use your location or choose a city to see restaurants nearby, search by name, or paste a Wolt link or a restaurant's website above to open its keto-classified menu.",
-  "discoveryWebTitle": "What works in a browser",
-  "discoveryWebBody": "A web browser cannot list restaurants near you or open Wolt and 10bis menus. KetoClub can read a restaurant's own website, or a menu you paste, photograph or upload as a PDF.",
+  "discoveryWebBody": "A web browser cannot list restaurants near you or open Wolt and 10bis menus. Here KetoClub reads a menu in two ways.",
   "@discoveryWebBody": {
-    "description": "Explore's notice in a web browser, which lists no restaurants (architecture.md D39, issue #574)."
+    "description": "Explore's opening line in a web browser, which lists no restaurants (architecture.md D39, issues #574, #607), above the two ways in."
   },
-  "discoveryWebEnterWebsite": "Enter a restaurant's website",
+  "discoveryWebWebsiteTitle": "From the restaurant's website",
+  "@discoveryWebWebsiteTitle": {
+    "description": "Web Explore: the heading of the card holding the website field (issue #607)."
+  },
+  "discoveryWebWebsiteBody": "Enter its address and KetoClub looks for the menu there.",
+  "discoveryWebScanTitle": "From the menu itself",
+  "@discoveryWebScanTitle": {
+    "description": "Web Explore: the heading of the card leading to the Scan tab (issue #607)."
+  },
+  "discoveryWebScanBody": "Paste its text, photograph its pages or upload a PDF in the Scan tab.",
   "discoveryDrinksGuideCard": "Ordering a drink? Bar and coffee guide",
   "discoveryLookingAround": "Looking around",
   "discoveryNameSearchAround": "Searching around {place}. Choose a location to search somewhere else.",
@@ -537,6 +562,10 @@
     }
   },
   "fetchFailedScanNotSaved": "This menu is no longer saved on this device. Paste or scan it again to see it.",
+  "fetchFailedScanNotSavedTitle": "Menu no longer saved",
+  "@fetchFailedScanNotSavedTitle": {
+    "description": "The app bar and browser-tab title of the page for a pasted or scanned menu this device no longer keeps (issue #606)."
+  },
 
   "scannedMenuTitle": "Scanned menu",
   "scannedMenuReadFromPages": "Read from your pages",

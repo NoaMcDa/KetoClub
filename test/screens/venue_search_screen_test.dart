@@ -2207,14 +2207,34 @@ void main() {
         await tester.pumpAndSettle();
         final l10n = _l10n(tester);
 
-        // Assert: the notice, with its two ways in.
-        expect(find.text(l10n.discoveryWebTitle), findsOneWidget);
+        // Assert: the line, then the two ways in, one control each (issue
+        // #607): the field in the website card, the Scan tab's button in
+        // the other.
         expect(find.text(l10n.discoveryWebBody), findsOneWidget);
+        expect(find.text(l10n.discoveryWebWebsiteTitle), findsOneWidget);
+        expect(find.text(l10n.discoveryWebScanTitle), findsOneWidget);
         expect(
-          find.widgetWithText(FilledButton, l10n.actionOpenScan),
+          find.descendant(
+            of: find.ancestor(
+              of: find.text(l10n.discoveryWebWebsiteTitle),
+              matching: find.byType(Card),
+            ),
+            matching: find.byType(TextField),
+          ),
           findsOneWidget,
         );
-        expect(find.text(l10n.discoveryWebEnterWebsite), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.ancestor(
+              of: find.text(l10n.discoveryWebScanTitle),
+              matching: find.byType(Card),
+            ),
+            matching: find.widgetWithText(FilledButton, l10n.actionOpenScan),
+          ),
+          findsOneWidget,
+        );
+        expect(find.byType(FilledButton), findsOneWidget);
+        expect(find.byType(OutlinedButton), findsNothing);
 
         // Assert: nothing a browser cannot do.
         expect(find.text(l10n.discoveryEmptyBody), findsNothing);
@@ -2227,7 +2247,7 @@ void main() {
         expect(find.text(l10n.venueSearchHintWeb), findsOneWidget);
         expect(l10n.venueSearchHintWeb, isNot(contains('Wolt')));
         expect(l10n.venueSearchInvalidWeb, isNot(contains('Wolt')));
-        expect(l10n.discoveryWebTitle, isNot(contains('Wolt')));
+        expect(l10n.discoveryWebWebsiteTitle, isNot(contains('Wolt')));
 
         // The drinks guide is still there: it needs no list.
         expect(find.text(l10n.discoveryDrinksGuideCard), findsOneWidget);
@@ -2248,20 +2268,43 @@ void main() {
         expect(pushedNames, <String>['/scan']);
       });
 
-      testWidgets("\"Enter a restaurant's website\" puts the cursor in the "
-          'field', (tester) async {
-        // Arrange
-        await _pump(tester, controller: controller, pushedNames: pushedNames);
-        await tester.pumpAndSettle();
+      for (final (label, size, sideBySide) in [
+        ('a desktop window', const Size(1440, 900), true),
+        ('a phone', const Size(390, 844), false),
+      ]) {
+        testWidgets('on $label the two ways in sit '
+            '${sideBySide ? 'side by side, of one height' : 'one above the '
+                      'other'} (issue #607)', (tester) async {
+          // Arrange
+          await _pump(tester, controller: controller, pushedNames: pushedNames);
+          tester.view.physicalSize = size;
+          await tester.pumpAndSettle();
+          final l10n = _l10n(tester);
 
-        // Act
-        await tester.tap(find.text(_l10n(tester).discoveryWebEnterWebsite));
-        await tester.pump();
+          // Act
+          Rect card(String title) => tester.getRect(
+            find.ancestor(of: find.text(title), matching: find.byType(Card)),
+          );
+          final website = card(l10n.discoveryWebWebsiteTitle);
+          final scan = card(l10n.discoveryWebScanTitle);
 
-        // Assert
-        final field = tester.widget<TextField>(find.byType(TextField));
-        expect(field.focusNode!.hasPrimaryFocus, isTrue);
-      });
+          // Assert
+          if (sideBySide) {
+            expect(website.top, scan.top);
+            expect(website.height, scan.height);
+            expect(website.right, lessThan(scan.left));
+            // The column is used: the two cards span most of it.
+            expect(
+              scan.right - website.left,
+              greaterThan(discoveryMaxWidth - 80),
+            );
+          } else {
+            expect(website.bottom, lessThan(scan.top));
+            expect(website.width, scan.width);
+          }
+          expect(tester.takeException(), isNull);
+        });
+      }
 
       testWidgets('a submitted website opens its menu, a bare domain too', (
         tester,
@@ -2315,21 +2358,52 @@ void main() {
       });
 
       testWidgets('a pasted Wolt link opens its route, which explains '
-          'itself', (tester) async {
+          'itself, with the link along to copy (issue #606)', (tester) async {
         // Arrange
-        await _pump(tester, controller: controller, pushedNames: pushedNames);
+        final arguments = <Object?>[];
+        await _pump(
+          tester,
+          controller: controller,
+          pushedNames: pushedNames,
+          pushedArguments: arguments,
+        );
         await tester.pumpAndSettle();
+        const link = 'https://wolt.com/he/isr/herzliya/restaurant/some-venue';
 
         // Act
-        await tester.enterText(
-          find.byType(TextField),
-          'https://wolt.com/he/isr/tel-aviv/restaurant/some-venue',
-        );
+        await tester.enterText(find.byType(TextField), ' $link ');
         await tester.testTextInput.receiveAction(TextInputAction.go);
         await tester.pumpAndSettle();
 
         // Assert
         expect(pushedNames, <String>['/venue/wolt/some-venue']);
+        expect(arguments, <Object?>[const VenueOpenHint(link: link)]);
+      });
+
+      testWidgets("the field's open arrow sends the link along too", (
+        tester,
+      ) async {
+        // Arrange
+        final arguments = <Object?>[];
+        await _pump(
+          tester,
+          controller: controller,
+          pushedNames: pushedNames,
+          pushedArguments: arguments,
+        );
+        await tester.pumpAndSettle();
+
+        // Act
+        await _type(tester, 'wolt.com/he/isr/tel-aviv/restaurant/some-venue');
+        await tester.tap(find.byTooltip(_l10n(tester).venueSearchOpenLink));
+        await tester.pumpAndSettle();
+
+        // Assert: a link with no scheme reads as https, as it opens.
+        expect(arguments, <Object?>[
+          const VenueOpenHint(
+            link: 'https://wolt.com/he/isr/tel-aviv/restaurant/some-venue',
+          ),
+        ]);
       });
 
       testWidgets('under Hebrew the notice and the field read in Hebrew', (
@@ -2347,7 +2421,10 @@ void main() {
 
         // Assert
         expect(l10n.localeName, 'he');
-        expect(find.text(l10n.discoveryWebTitle), findsOneWidget);
+        expect(find.text(l10n.discoveryWebBody), findsOneWidget);
+        expect(find.text(l10n.discoveryWebWebsiteTitle), findsOneWidget);
+        expect(find.text(l10n.discoveryWebScanTitle), findsOneWidget);
+        expect(find.text(l10n.actionOpenScan), findsOneWidget);
         expect(find.text(l10n.venueSearchLabelWeb), findsOneWidget);
         expect(l10n.discoveryWebBody, contains('מ‑Wolt'));
       });

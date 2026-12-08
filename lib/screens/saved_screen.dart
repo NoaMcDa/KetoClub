@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
@@ -141,8 +142,15 @@ String cacheExpiryLabel(
 /// their own loads: a `StatefulWidget` with an `initState` that posts a
 /// callback, so building this screen never itself starts I/O.
 class SavedScreen extends StatefulWidget {
-  /// Creates the Saved tab.
-  const new({super.key});
+  /// Creates the Saved tab. [runsInBrowser] defaults to [kIsWeb] and picks
+  /// the empty state's words and way out (issue #607).
+  const new({this.runsInBrowser = kIsWeb, super.key});
+
+  /// Whether this runs in a web browser, whose Explore lists no
+  /// restaurants (D39): the empty state then speaks of pasted, scanned and
+  /// website menus and offers the Scan tab rather than Explore (issue
+  /// #607).
+  final bool runsInBrowser;
 
   @override
   State<SavedScreen> createState() => _SavedScreenState();
@@ -226,24 +234,37 @@ class _SavedScreenState extends State<SavedScreen> {
   /// [Navigator.pushReplacementNamed] to `/`, so the tab stack never
   /// grows and the bottom navigation bar picks up Explore as active on
   /// the very next frame.
-  Widget _emptyState(BuildContext context, AppLocalizations l10n) => Center(
-    child: Padding(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(Icons.history, size: 48),
-          const SizedBox(height: 16),
-          Text(l10n.savedPlaceholderBody, textAlign: TextAlign.center),
-          const SizedBox(height: 16),
-          OutlinedButton(
-            onPressed: () => Navigator.of(context).pushReplacementNamed('/'),
-            child: Text(l10n.venueSearchLabel),
-          ),
-        ],
+  ///
+  /// In a browser Explore finds no restaurant (D39), so the words speak of
+  /// the menus a browser opens — pasted, scanned, read from a website —
+  /// and the action is "Paste or scan a menu", to the Scan tab the same
+  /// way (issue #607).
+  Widget _emptyState(BuildContext context, AppLocalizations l10n) {
+    final web = widget.runsInBrowser;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.history, size: 48),
+            const SizedBox(height: 16),
+            Text(
+              web ? l10n.savedPlaceholderBodyWeb : l10n.savedPlaceholderBody,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 16),
+            OutlinedButton(
+              onPressed: () =>
+                  Navigator.of(context)
+                      .pushReplacementNamed(web ? '/scan' : '/'),
+              child: Text(web ? l10n.actionOpenScan : l10n.venueSearchLabel),
+            ),
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 
   /// The Recent list, `controller.entries` already most recently opened
   /// first.

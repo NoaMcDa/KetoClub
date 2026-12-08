@@ -140,11 +140,29 @@ abstract class AppLocalizations {
   /// **'Refresh menu'**
   String get actionRefreshMenu;
 
-  /// No description provided for @actionBackToSearch.
+  /// Returns to the Explore tab from a menu that could not be opened (issue #606). Names the tab, which has no search in a web browser.
   ///
   /// In en, this message translates to:
-  /// **'Back to search'**
-  String get actionBackToSearch;
+  /// **'Back to Explore'**
+  String get actionBackToExplore;
+
+  /// Copies the link the user pasted, on the page saying a browser cannot open a Wolt or 10bis menu, so it can be opened elsewhere (issue #606).
+  ///
+  /// In en, this message translates to:
+  /// **'Copy link'**
+  String get actionCopyLink;
+
+  /// No description provided for @linkCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Link copied.'**
+  String get linkCopied;
+
+  /// No description provided for @linkCopyFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The link could not be copied here.'**
+  String get linkCopyFailed;
 
   /// Opens the Scan tab, where a menu is pasted, photographed or chosen as a PDF: the way out of a menu a browser or a website could not open (issues #574, #575, #598).
   ///
@@ -668,6 +686,12 @@ abstract class AppLocalizations {
   /// **'KetoClub\'s server could not be reached, so the menu could not be read.'**
   String get fetchFailedBackendUnreachable;
 
+  /// KetoClub's server answered, but with a server error such as 503 (issue #608): kept apart from fetchFailedBackendUnreachable, where no answer came at all.
+  ///
+  /// In en, this message translates to:
+  /// **'KetoClub\'s server is unavailable right now, so the menu could not be read. Try again in a minute.'**
+  String get fetchFailedBackendUnavailable;
+
   /// No description provided for @venueSearchFailedOffline.
   ///
   /// In en, this message translates to:
@@ -854,6 +878,12 @@ abstract class AppLocalizations {
   /// **'Every menu you open is listed here with its score and counts until you remove it. Each one says how long its copy stays on this device.'**
   String get savedPlaceholderBody;
 
+  /// The empty Recent tab in a web browser, where menus come from pastes, scans and websites, not a restaurant list (issue #607).
+  ///
+  /// In en, this message translates to:
+  /// **'Every menu you paste, scan or read from a restaurant\'s website is listed here with its score and counts until you remove it. Each one says how long its copy stays on this device.'**
+  String get savedPlaceholderBodyWeb;
+
   /// No description provided for @savedLoading.
   ///
   /// In en, this message translates to:
@@ -1010,23 +1040,35 @@ abstract class AppLocalizations {
   /// **'Use your location or choose a city to see restaurants nearby, search by name, or paste a Wolt link or a restaurant\'s website above to open its keto-classified menu.'**
   String get discoveryEmptyBody;
 
-  /// No description provided for @discoveryWebTitle.
+  /// Explore's opening line in a web browser, which lists no restaurants (architecture.md D39, issues #574, #607), above the two ways in.
   ///
   /// In en, this message translates to:
-  /// **'What works in a browser'**
-  String get discoveryWebTitle;
-
-  /// Explore's notice in a web browser, which lists no restaurants (architecture.md D39, issue #574).
-  ///
-  /// In en, this message translates to:
-  /// **'A web browser cannot list restaurants near you or open Wolt and 10bis menus. KetoClub can read a restaurant\'s own website, or a menu you paste, photograph or upload as a PDF.'**
+  /// **'A web browser cannot list restaurants near you or open Wolt and 10bis menus. Here KetoClub reads a menu in two ways.'**
   String get discoveryWebBody;
 
-  /// No description provided for @discoveryWebEnterWebsite.
+  /// Web Explore: the heading of the card holding the website field (issue #607).
   ///
   /// In en, this message translates to:
-  /// **'Enter a restaurant\'s website'**
-  String get discoveryWebEnterWebsite;
+  /// **'From the restaurant\'s website'**
+  String get discoveryWebWebsiteTitle;
+
+  /// No description provided for @discoveryWebWebsiteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter its address and KetoClub looks for the menu there.'**
+  String get discoveryWebWebsiteBody;
+
+  /// Web Explore: the heading of the card leading to the Scan tab (issue #607).
+  ///
+  /// In en, this message translates to:
+  /// **'From the menu itself'**
+  String get discoveryWebScanTitle;
+
+  /// No description provided for @discoveryWebScanBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste its text, photograph its pages or upload a PDF in the Scan tab.'**
+  String get discoveryWebScanBody;
 
   /// No description provided for @discoveryDrinksGuideCard.
   ///
@@ -1789,6 +1831,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This menu is no longer saved on this device. Paste or scan it again to see it.'**
   String get fetchFailedScanNotSaved;
+
+  /// The app bar and browser-tab title of the page for a pasted or scanned menu this device no longer keeps (issue #606).
+  ///
+  /// In en, this message translates to:
+  /// **'Menu no longer saved'**
+  String get fetchFailedScanNotSavedTitle;
 
   /// No description provided for @scannedMenuTitle.
   ///

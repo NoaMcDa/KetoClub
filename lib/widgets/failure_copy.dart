@@ -41,6 +41,8 @@ String fetchFailureMessage(
   MenuFetchFailureReason.unsupportedSource => l10n.fetchFailedUnsupportedSource,
   MenuFetchFailureReason.backendUnreachable =>
     l10n.fetchFailedBackendUnreachable,
+  MenuFetchFailureReason.backendUnavailable =>
+    l10n.fetchFailedBackendUnavailable,
   MenuFetchFailureReason.scanNotSaved => l10n.fetchFailedScanNotSaved,
   MenuFetchFailureReason.menuNotFound => l10n.websiteMenuNotFound(
     platform ?? '',
@@ -71,6 +73,38 @@ String fetchFailureMessage(
   MenuFetchFailureReason.notARestaurant => l10n.fetchFailedNotARestaurant(
     platform ?? '',
   ),
+};
+
+/// The title of the page a menu-fetch failure leaves, when the failure is
+/// a page of its own rather than a hiccup (issue #606): a Wolt or 10bis
+/// link in a browser, which no retry will open, and a scan no longer
+/// saved, which nothing can fetch again. The menu screen's app bar and
+/// the browser tab carry it. Null for every other reason, whose page is
+/// still the venue's.
+///
+/// An exhaustive switch with no `default`, as [fetchFailureMessage].
+String? fetchFailureTitle(
+  MenuFetchFailureReason reason,
+  AppLocalizations l10n,
+) => switch (reason) {
+  MenuFetchFailureReason.blockedByBrowser =>
+    l10n.fetchFailedBlockedByBrowserTitle,
+  MenuFetchFailureReason.scanNotSaved => l10n.fetchFailedScanNotSavedTitle,
+  MenuFetchFailureReason.offline ||
+  MenuFetchFailureReason.notFound ||
+  MenuFetchFailureReason.platformChanged ||
+  MenuFetchFailureReason.unsupportedSource ||
+  MenuFetchFailureReason.backendUnreachable ||
+  MenuFetchFailureReason.backendUnavailable ||
+  MenuFetchFailureReason.menuNotFound ||
+  MenuFetchFailureReason.disallowedByRobots ||
+  MenuFetchFailureReason.jsOnlyPage ||
+  MenuFetchFailureReason.websiteUnreachable ||
+  MenuFetchFailureReason.websiteTooLarge ||
+  MenuFetchFailureReason.websiteRateLimited ||
+  MenuFetchFailureReason.backendRateLimited ||
+  MenuFetchFailureReason.websitePdfUnread ||
+  MenuFetchFailureReason.notARestaurant => null,
 };
 
 /// Why a website's PDF menu could not be read, one sentence per
