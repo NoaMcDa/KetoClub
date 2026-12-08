@@ -40,6 +40,14 @@ class AppLocalizationsHe extends AppLocalizations {
   String get actionShareMenu => 'שתף תפריט';
 
   @override
+  String get menuShareCopied =>
+      'אי אפשר לשתף מכאן, ולכן סיכום התפריט הועתק. הדביקו אותו איפה שתרצו לשתף.';
+
+  @override
+  String get menuShareFailed =>
+      'לא ניתן היה לשתף או להעתיק כאן את סיכום התפריט.';
+
+  @override
   String get actionMoreMenuOptions => 'אפשרויות נוספות';
 
   @override

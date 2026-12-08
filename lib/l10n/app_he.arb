@@ -11,6 +11,8 @@
   "actionBackToSearch": "חזרה לחיפוש",
   "offlineBannerMessage": "אין חיבור לאינטרנט.",
   "actionShareMenu": "שתף תפריט",
+  "menuShareCopied": "אי אפשר לשתף מכאן, ולכן סיכום התפריט הועתק. הדביקו אותו איפה שתרצו לשתף.",
+  "menuShareFailed": "לא ניתן היה לשתף או להעתיק כאן את סיכום התפריט.",
   "actionMoreMenuOptions": "אפשרויות נוספות",
   "actionCancel": "ביטול",
 

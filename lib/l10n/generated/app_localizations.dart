@@ -158,6 +158,18 @@ abstract class AppLocalizations {
   /// **'Share menu'**
   String get actionShareMenu;
 
+  /// No description provided for @menuShareCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Sharing is not available here, so the menu summary was copied. Paste it wherever you want to share it.'**
+  String get menuShareCopied;
+
+  /// No description provided for @menuShareFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The menu summary could not be shared or copied here.'**
+  String get menuShareFailed;
+
   /// No description provided for @actionMoreMenuOptions.
   ///
   /// In en, this message translates to:

@@ -40,6 +40,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get actionShareMenu => 'Share menu';
 
   @override
+  String get menuShareCopied =>
+      'Sharing is not available here, so the menu summary was copied. Paste it wherever you want to share it.';
+
+  @override
+  String get menuShareFailed =>
+      'The menu summary could not be shared or copied here.';
+
+  @override
   String get actionMoreMenuOptions => 'More options';
 
   @override

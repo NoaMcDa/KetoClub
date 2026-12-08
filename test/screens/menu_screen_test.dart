@@ -25,6 +25,7 @@ import 'package:ketoclub/screens/waiter_card_sheet.dart';
 import 'package:ketoclub/services/classifier/menu_classifier.dart';
 import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
 import 'package:ketoclub/services/platform/connectivity.dart';
+import 'package:ketoclub/services/platform/menu_sharer.dart';
 import 'package:ketoclub/services/platform/screen_brightness.dart';
 import 'package:ketoclub/services/storage/visit_history_store.dart';
 import 'package:ketoclub/services/venue/venue_ref_resolver.dart';
@@ -2793,6 +2794,100 @@ void main() {
         );
         expect(sharer.shareCalls, hasLength(1));
         expect(sharer.shareCalls.single.text, equals(expected));
+      });
+
+      group('when no share sheet can be shown (issue #586)', () {
+        /// The texts `Clipboard.setData` was handed, or null to let the
+        /// platform refuse every write.
+        List<String>? clipboard;
+
+        setUp(() {
+          clipboard = <String>[];
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+              .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+                if (call.method != 'Clipboard.setData') return null;
+                final copied = clipboard;
+                if (copied == null) {
+                  throw PlatformException(code: 'clipboard-refused');
+                }
+                final data = call.arguments as Map<Object?, Object?>;
+                copied.add(data['text']! as String);
+                return null;
+              });
+        });
+
+        tearDown(() {
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+              .setMockMethodCallHandler(SystemChannels.platform, null);
+        });
+
+        /// Pumps a one-green-dish menu over a sharer answering [outcome],
+        /// taps Share in the overflow and returns the summary text.
+        Future<String> share(WidgetTester tester, ShareOutcome outcome) async {
+          final green = _dish('Steak', id: 'green');
+          final menu = _menuOf([green]);
+          final analysis = MenuAnalysed(
+            dishes: [_verdictFor(green, DishVerdict.orderAsIs)],
+            unclassified: const <String>[],
+            engine: const ModelEngine(model: 'keton', version: '0.4'),
+            analysedAt: DateTime.utc(2026),
+          );
+          final controller = _controllerFor(
+            repository: FakeMenuRepository()
+              ..stub(_ref, MenuFetched(menu: menu)),
+            classifier: FakeMenuClassifier()..respondWith(analysis),
+          );
+          final sharer = FakeMenuSharer()..answer = outcome;
+          await _pump(tester, controller, menuSharer: sharer);
+          await tester.pumpAndSettle();
+          await tester.tap(find.byTooltip(_en.actionMoreMenuOptions));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text(_en.actionShareMenu));
+          await tester.pumpAndSettle();
+          expect(sharer.shareCalls, hasLength(1));
+          return MenuShareText.build(
+            venueName: _ref.platformId,
+            menu: menu,
+            analysis: analysis,
+          );
+        }
+
+        testWidgets('the summary is copied and a notice says so', (
+          tester,
+        ) async {
+          // Act
+          final text = await share(tester, ShareOutcome.unavailable);
+
+          // Assert
+          expect(clipboard, [text]);
+          expect(find.text(_en.menuShareCopied), findsOneWidget);
+        });
+
+        testWidgets('a clipboard that refuses too gets its own notice', (
+          tester,
+        ) async {
+          // Arrange
+          clipboard = null;
+
+          // Act
+          await share(tester, ShareOutcome.unavailable);
+
+          // Assert
+          expect(find.text(_en.menuShareFailed), findsOneWidget);
+          expect(find.text(_en.menuShareCopied), findsNothing);
+        });
+
+        for (final outcome in [ShareOutcome.shared, ShareOutcome.dismissed]) {
+          testWidgets('a ${outcome.name} share copies nothing and shows no '
+              'notice', (tester) async {
+            // Act
+            await share(tester, outcome);
+
+            // Assert
+            expect(clipboard, isEmpty);
+            expect(find.byType(SnackBar), findsNothing);
+          });
+        }
       });
     });
 

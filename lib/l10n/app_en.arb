@@ -11,6 +11,8 @@
   "actionBackToSearch": "Back to search",
   "offlineBannerMessage": "No internet connection.",
   "actionShareMenu": "Share menu",
+  "menuShareCopied": "Sharing is not available here, so the menu summary was copied. Paste it wherever you want to share it.",
+  "menuShareFailed": "The menu summary could not be shared or copied here.",
   "actionMoreMenuOptions": "More options",
   "actionCancel": "Cancel",
 

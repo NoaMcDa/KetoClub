@@ -4,6 +4,7 @@ import 'dart:async';
 // hidden here so this file's own `MenuController` (state/menu_controller.dart)
 // resolves without ambiguity.
 import 'package:flutter/material.dart' hide MenuController;
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/models/analysis.dart';
@@ -433,6 +434,12 @@ class _MenuScreenState extends State<MenuScreen> {
   /// green and yellow dishes and hands it to `widget.menuSharer` (issue
   /// #54).
   ///
+  /// Where no share sheet can be shown ([ShareOutcome.unavailable], a
+  /// browser with no Web Share, say), the summary is copied to the
+  /// clipboard instead and a snack bar says so, or says that copying failed
+  /// too (issue #586): a Share that does nothing visible reads as broken.
+  /// A dismissed sheet is the user's choice and gets nothing.
+  ///
   /// A no-op when [MenuController.menu] or [MenuController.analysis] is
   /// not in the shape [build]'s `canShare` check already requires before
   /// this action is even shown — defensive only, since a listener could in
@@ -443,12 +450,26 @@ class _MenuScreenState extends State<MenuScreen> {
     final menu = controller.menu;
     final analysis = controller.analysis;
     if (menu == null || analysis is! MenuAnalysed) return;
+    final l10n = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.of(context);
     final text = MenuShareText.build(
-      venueName: _displayName(controller, AppLocalizations.of(context)!),
+      venueName: _displayName(controller, l10n),
       menu: menu,
       analysis: analysis,
     );
-    await widget.menuSharer.shareText(text);
+    final outcome = await widget.menuSharer.shareText(text);
+    if (outcome != ShareOutcome.unavailable) return;
+    var copied = true;
+    try {
+      await Clipboard.setData(ClipboardData(text: text));
+    } on Exception {
+      copied = false;
+    }
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(copied ? l10n.menuShareCopied : l10n.menuShareFailed),
+      ),
+    );
   }
 
   /// The screen body for the controller's current state: loading, a
