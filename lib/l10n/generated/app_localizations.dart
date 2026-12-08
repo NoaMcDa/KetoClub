@@ -1394,7 +1394,7 @@ abstract class AppLocalizations {
   /// **'Rules: KetoClub\'s own keyword checks on the dish text, with no carb estimate.'**
   String get legendEngines;
 
-  /// Legend definition of the order-as-is verdict for a menu KetoClub's own classifier (Keton) analysed (issue #528). Wording approved by the owner on 2026-12-08.
+  /// Legend definition of the order-as-is verdict for a menu KetoClub's own classifier (Keton) analysed (issue #528). Draft wording, to confirm with the owner.
   ///
   /// In en, this message translates to:
   /// **'Nothing in the dish text points to carbs: order it as printed.'**
@@ -1622,7 +1622,7 @@ abstract class AppLocalizations {
   /// **'Scanned menu'**
   String get scannedMenuTitle;
 
-  /// Under a scanned menu's header: the dishes were read from the user's own photographs or PDF, on KetoClub's server (D33, issue #506). Wording approved by the owner on 2026-12-08.
+  /// Under a scanned menu's header: the dishes were read from the user's own photographs or PDF, on KetoClub's server (D33, issue #506). Draft wording, to confirm with the owner (#558).
   ///
   /// In en, this message translates to:
   /// **'Read from your pages'**
@@ -1640,7 +1640,7 @@ abstract class AppLocalizations {
   /// **'Your pages'**
   String get scannedMenuPagesTitle;
 
-  /// The note in the sheet that shows a scan's pages: reading a photograph can get a word wrong (D33, issue #506). Wording approved by the owner on 2026-12-08.
+  /// The note in the sheet that shows a scan's pages: reading a photograph can get a word wrong (D33, issue #506). Draft wording, to confirm with the owner (#558).
   ///
   /// In en, this message translates to:
   /// **'Check the dish names against your pages: a word may have been misread.'**

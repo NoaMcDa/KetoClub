@@ -4264,8 +4264,9 @@ or not, on the device and on the server. It did not change the system prompt.
   and `paid`, so other sources read less than training did.
 - **Wording approved 2026-12-08.** The `why` sentences, the named-word sentences, the
   hidden-carb source names, "Choose: {options}" (`ketonChooseOptions*`), the
-  Keton legend lines (`legendKeton*`) and the consent copy are
-  approved by the owner (2026-12-08; nine ARB strings changed: "AI" became "analysis").
+  Keton legend lines (`legendKeton*`) are drafts the owner has not approved.
+  The consent copy's nine strings were approved on 2026-12-08 ("AI analysis"
+  became "analysis"); the rest of #558's "Copy" is not on that list.
 - **An old app build cannot read the stamp.** A build from before #514 does
   not know `kind: "model"`; switch Keton on only when none is left.
 - **Unverified beyond one desktop.** Keton has been run only on one Windows
@@ -4719,7 +4720,8 @@ Gemini names is kept to do that. The cost: a misspelt live setting now warns
 and keeps its default instead of refusing to start. `.env.example` names no
 Gemini setting.
 
-**Copy (approved 2026-12-08, #558).** Every string that said "AI",
+**Copy (draft for owner sign-off on #558; only the nine consent strings
+were approved, 2026-12-08).** Every string that said "AI",
 "the AI model" or "AI analysis" for a failure, a progress step or the scan
 reader now names what actually does the work: KetoClub's server, Keton or the
 server's reader. Examples: `analysisTimeout` is "KetoClub's server took too
@@ -4897,7 +4899,7 @@ everywhere. No hosted server has received a 24 MiB scan, and the website
 path's 32 MiB download has run against mocked sites only. `/v1/website/fetch`
 returns a PDF base64-encoded, so a PDF over about 24 MiB there would pass
 Cloud Run's 32 MiB response cap; only the device fallback reads that route.
-The new copy was approved by the owner on 2026-12-08.
+The new copy is a draft awaiting the owner's sign-off, except the nine strings approved on 2026-12-08.
 
 
 ### D36 — Photos are read by Tesseract at once and by Surya in the background (decided; built and joined, off by default)
