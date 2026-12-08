@@ -4627,9 +4627,10 @@ void main() {
         if (region != null && !visited.contains(region)) visited.add(region);
       }
 
-      // Assert: one tile stop, the yellow one (the two tiles counting 0
-      // are disabled, issue #585), then the regions in reading order.
-      expect(tilesVisited, 1);
+      // Assert: two tile stops, as-is and with changes (the Skip tile
+      // counts 0 and is disabled, issue #585), then the regions in reading
+      // order.
+      expect(tilesVisited, 2);
       expect(visited, <String>['tiles', 'filters', 'chips', 'dish']);
 
       // Act: the card's note button comes first; one more Tab reaches the
