@@ -10,9 +10,10 @@ the structurer (#569) and Keton, page by page. The app polls
 
 **The seam.** This module defines :class:`PageImprover` and nothing that
 reads a page: the real improver is composed from the reader modules where
-the app is built (:func:`configured_improver`). Until one is,
-``configured_improver`` answers ``None`` and the feature is inert: every
-scan answers exactly as before, with no ``improvement`` key.
+the app is built (:func:`configured_improver`,
+:mod:`app.services.surya_improver`). With ``SCAN_PHOTO_READER=tesseract``
+(the default) ``configured_improver`` answers ``None`` and the feature is
+inert: every scan answers exactly as before, with no ``improvement`` key.
 
 **Storage: this process's memory.** :class:`ImprovementQueue` keeps every
 job in a dict, keyed by an id from :func:`secrets.token_urlsafe` (the only
@@ -44,12 +45,17 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, Literal, Protocol
 
 from app.keto.models import AnalysisOptionsSnapshot, Menu, MenuAnalysed
+from app.keto.vocabulary import vocabulary
+from app.reading.readable import Readability
+from app.reading.structure import ReadDish
 from app.schemas import ScanPage
 from app.services.metrics import Metrics
 from app.services.scan import Scanned
 
 if TYPE_CHECKING:
     from app.config import Settings
+    from app.reading.surya import SuryaReader
+    from app.services.surya_improver import BackgroundClassifier
 
 logger = logging.getLogger("ketoclub.scan_improve")
 
@@ -74,11 +80,23 @@ class ScanPageInput:
     A page with ``improve`` false (a PDF read from its text layer, #561's
     first lane) is read as the first reading read it, so the improved menu
     still holds its dishes.
+
+    ``readability`` is the gate's answer (#565) from the first reading's
+    words: a page marked ``improve`` that is not ``readable`` is never sent
+    to a model reader. ``first`` is what the first reading read on this
+    page, in order: the dishes kept when the page is not read again.
     """
 
     number: int
     data: bytes
     improve: bool
+    readability: Readability = Readability.READABLE
+    first: tuple[ReadDish, ...] = ()
+
+    @property
+    def to_read(self) -> bool:
+        """Whether the improver may send this page to a model reader."""
+        return self.improve and self.readability is Readability.READABLE
 
 
 @dataclass(frozen=True, slots=True)
@@ -146,15 +164,41 @@ class PageImprover(Protocol):
         ...
 
 
-def configured_improver(settings: "Settings") -> PageImprover | None:
+def configured_improver(
+    settings: "Settings",
+    reader: "SuryaReader | None",
+    classifier: "BackgroundClassifier",
+) -> PageImprover | None:
     """The server's improver, or ``None`` when there is none.
 
-    The merge point of #561: the real improver (gate, Surya, guard,
-    structuring, Keton) is built here once its modules exist. Until then
-    this is ``None`` whatever the settings say, so the feature is off.
+    The merge point of #561: with ``SCAN_PHOTO_READER=surya`` and a Surya
+    ``reader``, the improver of :mod:`app.services.surya_improver` (the
+    gate's answer, Surya, the loop guard, the word fix when
+    ``SCAN_WORD_FIX`` is on, the structurer by position, then
+    ``classifier``); else ``None``, and the feature is off.
     """
-    del settings
-    return None
+    if not settings.surya_selected or reader is None:
+        return None
+    # Imported here: that module imports this one.
+    from app.services.surya_improver import SuryaImprover
+
+    return SuryaImprover(reader, classifier, word_fix=settings.SCAN_WORD_FIX)
+
+
+def first_dishes(menu: Menu) -> dict[int, list[ReadDish]]:
+    """``menu``'s dishes (a scan menu, each with its ``page``) as the
+    structurer's values, by page, in menu order: a dish under the scan's
+    default category has no heading, as the structurer read it."""
+    default_id = vocabulary().scanned.scanned_category_id
+    pages: dict[int, list[ReadDish]] = {}
+    for category in menu.categories:
+        heading = None if category.id == default_id else category.name
+        for dish in category.dishes:
+            number = dish.page or 1
+            pages.setdefault(number, []).append(
+                ReadDish(heading, dish.name, dish.description, number)
+            )
+    return pages
 
 
 # --- the replace rule ------------------------------------------------------------
@@ -308,7 +352,9 @@ class ImprovementQueue:
         if not self._enabled or waiting is None:
             return None
         pages_total = sum(1 for page in pages if page.improve)
-        if pages_total == 0:
+        if not any(page.to_read for page in pages):
+            # Nothing to read again: every page is a text layer, or every
+            # photograph failed the readability gate (#565).
             return None
         self._sweep()
         if waiting.qsize() >= self._max_queue:
@@ -336,8 +382,15 @@ class ImprovementQueue:
         read by Tesseract."""
         if not self._enabled or not scanned.ocr_pages:
             return None
+        first = first_dishes(scanned.menu)
         inputs = [
-            ScanPageInput(number, page.content(), number in scanned.ocr_pages)
+            ScanPageInput(
+                number,
+                page.content(),
+                number in scanned.ocr_pages,
+                scanned.readability.get(number, Readability.READABLE),
+                tuple(first.get(number, ())),
+            )
             for number, page in enumerate(pages, start=1)
         ]
         return self.submit(inputs, options, scanned.menu)

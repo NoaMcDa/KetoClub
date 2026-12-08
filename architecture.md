@@ -38,9 +38,10 @@ sends it** (#506): a pure-Dart rewrite that keeps what the reader reads, so
 a PDF is never refused for its size; the limits are set for hosting (6 pages
 of 3 MiB, under Cloud Run's 32 MiB) and a 413 is its own `tooLarge` reason.
 **D36 decides** a better photo reader, Surya reading in the background after
-Tesseract has answered at once (`docs/OCR_PHOTO_BAKEOFF.md`): its reader, loop
-guard, job queue and the app's polling are built and off by default, but not
-joined, so no scan is improved yet. **D37 removes the net-carb limit and the
+Tesseract has answered at once (`docs/OCR_PHOTO_BAKEOFF.md`): the reader, loop
+guard, readability gate, positional structurer, job queue and the app's polling
+are built and joined into one pipeline, switched off by default
+(`SCAN_PHOTO_READER=tesseract`). **D37 removes the net-carb limit and the
 dietary toggles from Settings.** The `claude/keton-epic` branch has been pushed
 and a draft pull request (#573) opened, on the owner's decision.
 Where a sentence above or a section below describes a Gemini path, the
@@ -540,7 +541,8 @@ ketoclub/
     │   │                                 # scan, analysis_cache, platform_menu, website_fetch, request_body;
     │   │                                 # D31: keton_classify (cache, Keton, rules; #527), prediction_log
     │   │                                 # (MongoDB, optional, #535), metrics (in-memory counters, #539),
-    │   │                                 # scan_improve (the background job queue, #567; no improver joined yet),
+    │   │                                 # scan_improve (the background job queue, #567), surya_improver
+    │   │                                 # (the improver and its background Keton path, #561),
     │   │                                 # surya_server (HTTP to a Surya llama-server, #564),
     │   │                                 # model_bundle (ensure_bundle, the fetch's logic; the server never calls it, #520)
     │   ├── model/                        # D31: Keton's serving code. Pure like keto/ (no web, HTTP or DB import,
@@ -551,7 +553,8 @@ ketoclub/
     │   │                                 # templates (#523), keto_choice (#525), word_bank (+ .json, #548), compose (#524),
     │   │                                 # bundle_pin (verifies a bundle against its pin, #520), copy_fingerprint (#551)
     │   ├── reading/                      # D33: the scan reader: words, structure, pdf (pypdfium2), images, tesseract, reader;
-    │   │                                 # D36: surya, surya_blocks (#564), loop_guard (#566); off by default
+    │   │                                 # D36: surya, surya_blocks (#564), loop_guard (#566), readable (#565),
+    │   │                                 # surya_structure (#569), lexicon_fix (#570); off by default
     │   ├── keto/                         # D25: the Python port of the Dart menu logic — vocabulary (vocabulary.json,
     │   │                                 # a byte copy of the golden), normaliser, rules, heuristic, prompt, parser,
     │   │                                 # text_menu, dish_kind, score, fingerprint, models; imports no web/HTTP/DB code
@@ -4612,8 +4615,8 @@ never run in a container, and no real scan has been classified by Keton
 outside the eval tool.
 
 *(D36 records the photo reader the owner asked to have chosen, a background
-Surya read beside this Tesseract one; its parts are built and off by default,
-and not yet joined.)*
+Surya read beside this Tesseract one; it is built and joined, and off by
+default.)*
 
 ### D34 — Nothing left for a language model
 
@@ -4897,13 +4900,14 @@ Cloud Run's 32 MiB response cap; only the device fallback reads that route.
 The new copy is a draft awaiting the owner's sign-off.
 
 
-### D36 — Photos are read by Tesseract at once and by Surya in the background (decided; the parts are built but not joined)
+### D36 — Photos are read by Tesseract at once and by Surya in the background (decided; built and joined, off by default)
 
 *(Amends D33. Issue #572, part of epic #561; the plan is issues #562 to #572.
 The owner, 2026-12-07: "choose the model and add issues for ketoclub to work
 with it." The choice was made by Claude from the bake-off numbers in
-`docs/OCR_PHOTO_BAKEOFF.md`. Status amended on 2026-12-08, after #564, #566,
-#567 and #568 merged on `claude/keton-epic`.)*
+`docs/OCR_PHOTO_BAKEOFF.md`. Status amended on 2026-12-08, after #564 to
+#571 merged on `claude/keton-epic` and the pieces were joined on
+`claude/keton-photo-pipeline`.)*
 
 **Context.** D33 reads a PDF page from its text layer and a picture with
 Tesseract. On the owner's own menu photos that served reader agrees with the
@@ -4947,51 +4951,94 @@ The top three are a tie on the owner's photos: 23 photos cannot separate 2 to
 4. **Free, and no cloud reader.** No paid model or host (2026-11-15) and
    nothing to a cloud OCR service (2026-12-02).
 
-**What is built, on `claude/keton-epic`, and what is not.** All of it is off
-by default and **the parts are not joined: no scan is improved today.**
+**What is built, and what is not.** All of it is off by default
+(`SCAN_PHOTO_READER=tesseract`): then no Surya object is built, a scan answer
+carries no `improvement` ticket, and `/v1/scan` answers exactly as D33 says.
+With `SCAN_PHOTO_READER=surya` and `SURYA_SERVER_URL` set, the pieces run as
+one pipeline:
 
-- *Built.* The Surya reader (`backend/app/reading/surya.py`, `surya_blocks.py`;
-  HTTP in `app/services/surya_server.py`; #564), selected by
-  `SCAN_PHOTO_READER=surya` (default `tesseract`) and `SURYA_SERVER_URL`
-  (the server refuses to start with `surya` and no address; it needs no
-  `surya-ocr` or Pillow dependency, and reads in full-page mode only). The
-  loop guard (`app/reading/loop_guard.py`, #566). The background job queue and
-  its status route, `GET /v1/scan/improvements/{id}` (`app/services/scan_improve.py`,
-  `app/routers/scan_improvements.py`, #567; settings `SCAN_IMPROVE_WORKERS` 1,
-  `_MAX_QUEUE` 5, `_JOB_TIMEOUT_SECONDS` 3600, `_RESULT_TTL_SECONDS` 86400,
-  `_STATUS_RATE_LIMIT_PER_MINUTE` 30), and the `improvement` ticket a
-  `/v1/scan` answer then carries. The app polls every 20 s for up to 30
-  minutes and replaces the first reading with the better one
-  (`lib/state/scan_improvement_watcher.dart`,
-  `lib/services/classifier/scan_improvement_client.dart`, #568).
-- *The join is missing.* `configured_improver` in `scan_improve.py` returns
-  `None` whatever the settings say, so a scan answer never carries a ticket and
-  the app never polls. The improver that would call the Surya reader, the loop
-  guard, the positional structuring and Keton is the integration step.
-- *Not built.* The readability gate (#565), Surya's blocks read into dishes by
-  position (#569, the largest gain left), food-word lexicon correction (#570,
-  1 to 2 points) and `tessdata_best` for the instant reading (#571). The loop
-  guard's counts are not in `/v1/admin/metrics`.
-- *Open.* #562 measures whether a free host can read a page fast enough. It is
-  the gate: if not, Surya stays off and parser work carries the photo path.
-  The owner's answer on the licence (#563).
+1. `POST /v1/scan` answers at once with Tesseract's reading (D33), and with
+   it the readability gate's answer for each photographed page
+   (`app/reading/readable.py`, #565), worked out from the words Tesseract
+   already read (`Scanned.readability`): no page is read twice to decide.
+   When at least one photographed page is `readable`, the answer carries
+   `improvement {id, state: "queued"}` and the pages are queued
+   (`app/services/scan_improve.py`, #567).
+2. A worker thread runs `SuryaImprover` (`app/services/surya_improver.py`):
+   each readable photograph is read by Surya (`app/reading/surya.py`, #564,
+   loop-guarded, #566); with `SCAN_WORD_FIX` on, its lines go through the food
+   lexicon (#570); Surya's blocks become dishes by position
+   (`app/reading/surya_structure.py`, #569), never through the paste parser.
+   A page that was not improved (a text-layer page, a page the gate refused,
+   a scanned PDF page, a page whose read fell back to Tesseract or was
+   unread) keeps the first reading's dishes, in page order.
+3. The menu is classified as `/v1/scan` classifies (the analysis cache,
+   Keton, the rule engine), on the app's event loop (below). The job ends
+   `done` with the result when it has at least as many dishes with a
+   description or a price as the first reading (`replaces_first`), else
+   `done` with `keptFirst`; `failed` past `SCAN_IMPROVE_JOB_TIMEOUT_SECONDS`
+   (it stops at the next page).
+4. The app polls `GET /v1/scan/improvements/{id}` every 20 s and replaces the
+   first reading (#568).
 
-**What it costs, once joined.** A second reader is a second copy of the
-reading path to keep right; a result that changes after the user has seen it
-(the notes under the first reading's address and the Keep pin are not carried
-over, and an old address does not load); a job queue the backend did not have;
-a licence with conditions; and 0.8 GB of weights plus a llama.cpp server on
-the host. A readability gate is needed because a model reader, unlike
-Tesseract, writes believable dishes on an unreadable photo.
+**Keton from the worker thread.** Keton's slots are an `asyncio.Semaphore` of
+the app's loop and its bucket is keyed by an install id, which no job may hold
+(D24's rule). `BackgroundClassifier` schedules `classify` on the loop with
+`asyncio.run_coroutine_threadsafe`, under `ClassifyContext.background`: no
+install id, so no bucket is spent, and a Keton slot is taken only at a moment
+when one is free and no live request waits for one
+(`keton_classify.slot_when_idle`), polling every 50 ms and never joining the
+semaphore's queue. A live `/v1/scan` or `/v1/classify` request is therefore
+never queued behind a background one; at worst it waits for the one inference
+a background job is already running, which its own `KETON_DEADLINE_SECONDS`
+still bounds. The background job has no deadline for a slot; a job asked to
+stop cancels its wait. Its answers count in `/v1/admin/metrics`' `menus` as
+any scan does (source `scan`).
 
-**Not verified.** No Surya read has run on a hosted backend. The only
-real check of the code path is one public #505 page read through a local
-llama-server on a GPU (17 s, 7 blocks), by counts. Every bake-off figure is
-from one Windows desktop with an RTX 2080 SUPER (and its 8 CPU cores for the
-CPU range), on 23 photos and one transcriber's truth, with one quantisation
-and one decoding setting per model. Surya's llama.cpp server refused 12 blocks
-with an HTTP 500 in the run. The app's replacement has run against fakes and a
-faked backend only.
+**What else came with the join.** The job id is the only key to a result for
+24 hours, so the request log and uvicorn's access log write
+`/v1/scan/improvements/{id}` in its place
+(`app/services/request_logging.py`). `/v1/admin/metrics` has a `photo_reader`
+block: pages read by Surya, cut off at the token limit, fallen back to
+Tesseract and unread; requests and retries; lines the loop guard removed or
+shortened; pages the gate skipped as too small or as holding no text. A
+scanned PDF page is not sent to Surya: its reader takes JPEG and PNG
+pictures.
+
+**What the real check showed (2026-12-08, one desktop, GPU).** The backend
+with the real Keton 0.4 bundle, Tesseract (`tessdata_fast`) and
+`SCAN_PHOTO_READER=surya`, against a local llama-server serving Surya on an
+RTX 2080 SUPER; two public #505 photo units, posted one at a time:
+
+| Unit | First answer | Dishes (with a description) | Improved answer | Surya's dishes | Result |
+|---|---|---|---|---|---|
+| A Hebrew restaurant photo (web) | 6.0 s | 27 (25) | 19.8 s | 14 | first kept |
+| The English ranch page, phone-shot (synthetic) | 4.3 s | 21 (15) | 13.4 s | 13 | first kept |
+
+Surya read both pages on the first request (12.3 s and 6.3 s), the loop guard
+removed nothing, and both improved menus were classified by Keton from the
+worker thread. On both, Tesseract's reading had more dishes with a
+description, so the replace rule kept it. On #505's units the two readers are
+close (70.2% served, 72% for Surya structured by position, #569); the gain the
+bake-off measured is on the owner's photographs (41% served, 69% structured),
+which are not public and were not posted. Two pages say nothing about how
+often the replace rule picks the better reading.
+
+**Not verified.** No Surya read has run on a hosted backend, and no free
+host has been measured (#562 is open: it is the gate, and if a page takes too
+long Surya stays off). The owner has not confirmed Surya's licence since its
+real terms were read (`docs/SURYA_LICENCE.md`, #563). No improved reading has
+replaced a first one outside the tests, and the app's replacement has run
+against fakes and a faked backend only. Every bake-off figure is from one
+Windows desktop with an RTX 2080 SUPER (and its 8 CPU cores for the CPU
+range), on 23 photos and one transcriber's truth, with one quantisation and
+one decoding setting per model.
+
+**What it costs.** A second reader is a second copy of the reading path to
+keep right; a result that changes after the user has seen it (the notes under
+the first reading's address and the Keep pin are not carried over, and an old
+address does not load); a job queue the backend did not have; a licence with
+conditions; and 0.8 GB of weights plus a llama.cpp server on the host.
 
 ### D37 — The net-carb limit and the dietary toggles leave Settings
 

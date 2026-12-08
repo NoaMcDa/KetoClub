@@ -25,6 +25,14 @@ coroutine at a time, so an increment and a snapshot never interleave and no
 lock is needed. Nothing here awaits, blocks or does I/O, and every method
 is a few dictionary updates, so counting cannot slow a request down.
 
+**The photo reader's counters** (#561) are the exception to "every method
+runs on the loop": Surya reads in worker threads, so its pages, requests,
+loop-guard lines and gate skips are counted by the reader's own
+thread-safe ``app.reading.surya.SuryaCounters``. :meth:`Metrics.attach_photo_reader`
+hands this object that counter's ``snapshot``, and :meth:`Metrics.snapshot`
+copies it under ``photo_reader``; with no Surya reader the block is all
+zeros (:func:`photo_reader_zero`), so the key set is the same either way.
+
 **Lifetime.** The counters live in process memory and start from zero at
 every restart (one process, one worker, like ``RateLimiter``; #109). The
 snapshot carries :attr:`Metrics.started_at` so an operator reads the numbers
@@ -45,6 +53,7 @@ Imports no web, HTTP or database code.
 """
 
 import math
+from collections.abc import Callable, Mapping
 from datetime import UTC, datetime
 from typing import Any, Final, Literal, get_args
 
@@ -161,6 +170,26 @@ _PAGE_BUCKET_NAMES: Final[tuple[str, ...]] = (
 )
 
 
+PHOTO_READER_OUTCOMES: Final = ("surya", "truncated", "tesseract", "unread")
+"""How a page the photo reader read was read (``app.reading.surya.Outcome``;
+a test pins the two equal): by Surya, by Surya cut off at the token limit,
+by Tesseract in Surya's place, or not at all."""
+
+
+def photo_reader_zero() -> dict[str, Any]:
+    """The ``photo_reader`` block when no page was read: the shape of
+    ``SuryaCounters.snapshot()`` (a test pins the two equal), all zeros."""
+    return {
+        "pages": dict.fromkeys(PHOTO_READER_OUTCOMES, 0),
+        "requests": 0,
+        "retries": 0,
+        "loop_guard_lines_removed": 0,
+        "loop_guard_lines_shortened": 0,
+        "skipped_too_small": 0,
+        "skipped_no_text": 0,
+    }
+
+
 class Metrics:
     """Integer counters with fixed labels, and an inference-time histogram.
 
@@ -203,6 +232,13 @@ class Metrics:
         self._page_buckets = dict.fromkeys(_PAGE_BUCKET_NAMES, 0)
         self._page_count = 0
         self._page_sum = 0.0
+        # The photo reader's own thread-safe counters (#561), when one is.
+        self._photo_reader: Callable[[], Mapping[str, Any]] | None = None
+
+    def attach_photo_reader(self, snapshot: Callable[[], Mapping[str, Any]]) -> None:
+        """Report the photo reader's counters (``SuryaCounters.snapshot``)
+        under ``photo_reader`` (#561)."""
+        self._photo_reader = snapshot
 
     def count_menu(self, answer: str, source: str) -> None:
         """One menu answered by ``answer`` for a menu from ``source``."""
@@ -327,12 +363,25 @@ class Metrics:
                                 "last_written_at"},
              "scan_improvements": {outcome: n,
                                    "page_seconds": {"buckets": {edge: n},
-                                                    "count", "sum"}}}
+                                                    "count", "sum"}},
+             "photo_reader": {"pages": {outcome: n}, "requests", "retries",
+                              "loop_guard_lines_removed",
+                              "loop_guard_lines_shortened",
+                              "skipped_too_small", "skipped_no_text"}}
 
         ``last_written_at`` is UTC ISO 8601, or ``None`` before the first
         write.
         """
         last = self._log_last_written_at
+        reader = self._photo_reader
+        photo_reader = (
+            photo_reader_zero()
+            if reader is None
+            else {
+                key: dict(value) if isinstance(value, Mapping) else value
+                for key, value in reader().items()
+            }
+        )
         return {
             "started_at": self.started_at.isoformat(),
             "menus": {a: dict(row) for a, row in self._menus.items()},
@@ -363,4 +412,5 @@ class Metrics:
                     "sum": self._page_sum,
                 },
             },
+            "photo_reader": photo_reader,
         }

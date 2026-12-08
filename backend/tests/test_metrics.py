@@ -27,11 +27,13 @@ from app.services.metrics import (
     DISH_ENGINES,
     FALLBACK_CAUSES,
     LATENCY_BUCKETS,
+    PHOTO_READER_OUTCOMES,
     PREDICTION_LOG_OUTCOMES,
     RULES_REASONS,
     SOURCES,
     VERDICTS,
     Metrics,
+    photo_reader_zero,
 )
 from app.services.rate_limit import RateLimiter
 from tests.test_classify_keton import (
@@ -109,6 +111,32 @@ def test_the_prediction_log_outcomes_are_closed_and_named() -> None:
     assert PREDICTION_LOG_OUTCOMES == ("written", "dropped", "failed", "skipped_source")
 
 
+def test_the_photo_reader_block_is_the_readers_own_shape() -> None:
+    from app.reading.surya import OUTCOMES, SuryaCounters
+
+    assert PHOTO_READER_OUTCOMES == OUTCOMES
+    assert SuryaCounters().snapshot() == photo_reader_zero()
+
+
+def test_an_attached_photo_reader_is_reported_as_counted() -> None:
+    from app.reading.surya import SuryaCounters
+
+    reader = SuryaCounters()
+    reader.count_skipped("too_small")
+    reader.count_skipped("no_text")
+    reader.count_skipped("readable")
+    counters = Metrics()
+    counters.attach_photo_reader(reader.snapshot)
+    block = counters.snapshot()["photo_reader"]
+    assert block == photo_reader_zero() | {
+        "skipped_too_small": 1,
+        "skipped_no_text": 1,
+    }
+    # A copy: changing it changes nothing counted.
+    block["pages"]["surya"] = 9
+    assert counters.snapshot()["photo_reader"]["pages"]["surya"] == 0
+
+
 def test_the_rules_reasons_are_classifys() -> None:
     assert RULES_REASONS == get_args(classify.RulesReason)
 
@@ -121,7 +149,13 @@ def test_the_module_imports_no_web_http_or_database_code() -> None:
             imported |= {alias.name for alias in node.names}
         elif isinstance(node, ast.ImportFrom) and node.module:
             imported.add(node.module)
-    assert imported <= {"math", "datetime", "typing", "app.keto.models"}
+    assert imported <= {
+        "math",
+        "collections.abc",
+        "datetime",
+        "typing",
+        "app.keto.models",
+    }
 
 
 # --- the snapshot -----------------------------------------------------------
@@ -141,7 +175,9 @@ def test_a_new_snapshot_holds_every_key_at_zero() -> None:
         "keton",
         "prediction_log",
         "scan_improvements",
+        "photo_reader",
     }
+    assert snapshot["photo_reader"] == photo_reader_zero()
     assert snapshot["prediction_log"] == _LOG_ZERO
     assert snapshot["menus"] == {a: dict.fromkeys(SOURCES, 0) for a in ANSWERS}
     assert snapshot["dishes"] == {e: dict.fromkeys(VERDICTS, 0) for e in DISH_ENGINES}

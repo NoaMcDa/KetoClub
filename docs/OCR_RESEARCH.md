@@ -645,3 +645,45 @@ uv run python tools/ocr_eval.py --served --units ../ml/eval_505/units.json \
     --truth ../ml/eval_505/truth --bundle bundle/keton-0.4 \
     --tesseract <tesseract.exe> --tessdata <tessdata_best>
 ```
+
+## The photo pipeline's pieces (#569, #570, #561)
+
+Measured on 2026-12-07 and 08 on the same desktop, with the bake-off's scorer
+and Keton 0.4 (`docs/OCR_PHOTO_BAKEOFF.md` explains the columns). Each cell
+is recovered / exact names / descriptions attached / junk lines / **Keton
+agreement**, in percent but for junk, which is a count; the phone and #505
+English columns are Keton agreement only.
+
+| Reader | Owner photos | Phone | #505 | #505 English |
+|---|---|---|---|---|
+| Surya 2.5 scaled up, blocks structured by position (#569) | 79 / 57 / 69 / 123 / **69** | 44 | 83 / 68 / 73 / 55 / **72** | 59 |
+| Surya 2.5 scaled up, re-run, paste parser | 78 / 31 / 40 / 419 / **64** | 47 | 89 / 47 / 13 / 426 / **65** | 70 |
+
+Structuring Surya's blocks by position, not the paste parser, is what the
+served pipeline does (`app/reading/surya_structure.py`,
+`app/services/surya_improver.py`): 5 points more on the owner's photos and
+7 on #505, with about a quarter of the junk lines.
+
+The food-word lexicon (#570, `SCAN_WORD_FIX`, off by default), on the served
+Tesseract reader, Keton agreement:
+
+| Served reader | #505 | Owner photos |
+|---|---|---|
+| As served | 70.2% | 41.3% |
+| With the word fix | 70.8% | 42.6% |
+
+**The pipeline joined, one real run (#561, 2026-12-08).** With
+`SCAN_PHOTO_READER=surya`, the real Keton 0.4 bundle, Tesseract `tessdata_fast`
+and a local llama-server serving Surya on the GPU, two public #505 photo
+units were posted to `/v1/scan` one at a time. Counts and timings only:
+
+| Unit | First answer | Dishes (with a description) | Surya's page read | Improved answer | Improved dishes | Kept |
+|---|---|---|---|---|---|---|
+| Hebrew restaurant photo (web) | 6.0 s | 27 (25) | 12.3 s, 7 blocks | 19.8 s | 14 | first reading |
+| English ranch page, phone-shot (synthetic) | 4.3 s | 21 (15) | 6.3 s, 2 blocks | 13.4 s | 13 | first reading |
+
+On these two pages Tesseract's first reading had more dishes with a
+description, so the replace rule kept it; both improved menus were classified
+by Keton from the background job. The owner's photographs, where the bake-off
+measured Surya's gain, are not public and were not posted. No free host has
+been measured (#562).

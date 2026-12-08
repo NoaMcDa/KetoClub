@@ -434,6 +434,62 @@ Pages are dropped: nothing stores them, and the one log line,
 `scan pages=<n> read=<n> needsOcr=<n> unreadable=<n> skipped=<n> dishes=<n>
 outcome=<...>`, carries counts only, never a word read from a page.
 
+The answer may also carry `tooSmallPages` (#565: pages whose photograph was
+too small to read well; the app asks for them again) and `unreadPages` (pages
+nothing was read from), each only when not empty, and, with Surya on,
+`improvement` (below).
+
+### Surya reads the photographs again, in the background (#561, off by default)
+
+`architecture.md` D36. With `SCAN_PHOTO_READER=tesseract` (the default)
+nothing below exists: no Surya object is built and a scan answers as above.
+With `SCAN_PHOTO_READER=surya` and `SURYA_SERVER_URL` naming a llama-server
+that serves Surya 2.5 (the backend never starts it; see "Re-running the photo
+bake-off" for how one was run), a scan with at least one photographed page
+the readability gate calls `readable` also answers
+`improvement: {id, state: "queued"}`, and a worker thread
+(`app/services/surya_improver.py`) then:
+
+1. sends each readable photograph to Surya, scaled up, one page at a time
+   (`app/reading/surya.py`; `SURYA_PAGE_TIMEOUT_SECONDS` a page, a rejected
+   request retried once, then Tesseract in Surya's place), loop-guarded
+   (`app/reading/loop_guard.py`). A page the gate called too small or
+   textless is never sent; neither is a scanned PDF page;
+2. fixes misread Hebrew food words in Surya's lines when `SCAN_WORD_FIX` is
+   on (#570);
+3. turns Surya's blocks into dishes by their position on the page
+   (`app/reading/surya_structure.py`, #569), and keeps the first reading's
+   dishes for every page that was not improved (text-layer pages, refused
+   pages, pages Surya could not read), in page order;
+4. classifies that menu as this route does (the analysis cache, Keton, the
+   rule engine), on the event loop, with no install id: it spends no bucket
+   and takes a Keton slot only when one is free and no request waits for one,
+   so a live `/v1/scan` or `/v1/classify` is never queued behind it.
+
+`GET /v1/scan/improvements/{id}` (install id required, its own
+`SCAN_IMPROVE_STATUS_RATE_LIMIT_PER_MINUTE` bucket) answers
+`{state, pagesDone, pagesTotal}`, `state` one of `queued`, `running`, `done`
+or `failed`; a `done` job adds `keptFirst`, and when that is false `result`,
+`{menu, analysis}` in this route's shape. The improved reading replaces the
+first only when it has at least as many dishes with a description or a price.
+An unknown or expired id (`SCAN_IMPROVE_RESULT_TTL_SECONDS` after the job
+ended) or one lost to a restart is 404 `notFound`. Jobs live in this
+process's memory; a job holds its pages only while it is queued or running,
+and never an install id. The id is the only key to a result, so the request
+log and uvicorn's access log write `/v1/scan/improvements/{id}` in its place.
+`/v1/admin/metrics` counts the jobs under `scan_improvements` and the reader
+under `photo_reader` (pages by outcome, requests, retries, loop-guard lines,
+pages the gate skipped).
+
+**What has been checked.** The tests run the whole path against a fake Surya
+server and a fake Keton runtime (`tests/test_scan_photo_pipeline.py`). One
+real run on a desktop GPU (2026-12-08; Keton 0.4, `tessdata_fast`, a local
+llama-server): two public #505 photo units answered first in 6.0 s and 4.3 s
+and improved in 19.8 s and 13.4 s (Surya 12.3 s and 6.3 s a page); on both
+the first reading had more described dishes and was kept. Not checked: any
+hosted Surya, any free host's speed (#562, the gate for turning this on), and
+the owner's acceptance of Surya's licence (`docs/SURYA_LICENCE.md`, #563).
+
 ### Installing Tesseract (#506)
 
 Tesseract is a system program, not a Python package, and it is optional:
@@ -1523,6 +1579,14 @@ the full list with defaults and descriptions.
 | `TESSDATA_DIR` | empty | The folder holding Tesseract's `heb` and `eng` models. Empty → the models Tesseract was installed with: `tessdata_fast` on Debian, the documented default. A folder with the `tessdata_best` pair is an option (#571, "Which models"): about 2 points better on the owner's photographs as given, 1.5 at the app's 1280 px, at 1.8 to 2 times the time |
 | `OCR_PAGE_TIMEOUT_SECONDS` | `30` | Longest one page may take in Tesseract; a page past it adds nothing and the scan answers with the rest. With `tessdata_fast` the slowest page measured took 7 s on a quiet desktop core; with `tessdata_best` 19 s, so on a slower or shared core use `60` with it (#571) |
 | `SCAN_MAX_CONCURRENT_READS` | `1` | Scans read at once across the server; another waits its turn (there is no queue deadline yet) |
+| `SCAN_PHOTO_READER` | `tesseract` | `tesseract` or `surya` (#561, D36). `surya` reads each readable photograph again in the background and offers the better reading through `GET /v1/scan/improvements/{id}`; see "Surya reads the photographs again". Off by default: no free host has been measured (#562) and the licence awaits the owner (#563) |
+| `SURYA_SERVER_URL` | empty | The llama-server serving Surya 2.5 (http or https). Required with `surya`: the server refuses to start without it (#564) |
+| `SURYA_PAGE_TIMEOUT_SECONDS` | `600` | Longest Surya may take on one page, both attempts together; past it Tesseract reads the page in Surya's place and it counts as not improved |
+| `SCAN_IMPROVE_WORKERS`, `SCAN_IMPROVE_MAX_QUEUE` | `1`, `5` | Background jobs run at once, and jobs waiting (each holds its pages); a full queue answers a scan with no `improvement` |
+| `SCAN_IMPROVE_JOB_TIMEOUT_SECONDS` | `3600` | A job past it stops at its next page and ends `failed`; the app keeps the first reading |
+| `SCAN_IMPROVE_RESULT_TTL_SECONDS` | `86400` | How long a finished job's result is kept (in memory) |
+| `SCAN_IMPROVE_STATUS_RATE_LIMIT_PER_MINUTE` | `30` | Per install id, polls of the status route; the app polls 3 a minute |
+| `SCAN_WORD_FIX` | `false` | Fix misread Hebrew food words with the lexicon (#570), in Tesseract's words and, with `surya`, in Surya's lines. 1 to 2 points on photographs (`docs/OCR_RESEARCH.md`) |
 | `RATE_LIMIT_PER_MINUTE`, `RATE_LIMIT_PER_DAY` | `5`, `40` | Per install id on `POST /v1/menus`, in memory |
 | `MENU_STORE_ENABLED` | `true` | `false` → the menu store's router is not mounted and both `/v1/menus` routes answer 404 (#310) |
 | `MENU_STORE_MAX_BODY_BYTES` | `1048576` | Largest `POST /v1/menus` body (1 MiB); over it → 413 `payloadTooLarge` |

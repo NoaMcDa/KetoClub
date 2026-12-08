@@ -21,6 +21,8 @@ from app.services.scan_improve import (
     configured_improver,
     replaces_first,
 )
+from app.services.surya_improver import BackgroundClassifier, SuryaImprover
+from app.services.surya_server import surya_reader
 from tests.scan_improve_support import (
     OPTIONS,
     HeldImprover,
@@ -153,13 +155,37 @@ def test_surya_with_an_improver_is_on_and_without_one_is_off() -> None:
     assert not ImprovementQueue.from_settings(settings, None, Metrics()).enabled
 
 
-def test_no_improver_is_configured_yet() -> None:
+def test_the_default_configures_no_improver() -> None:
+    settings = Settings(DATABASE_URL="sqlite:///:memory:")
+    reader = surya_reader(
+        Settings(
+            DATABASE_URL="sqlite:///:memory:",
+            SCAN_PHOTO_READER="surya",
+            SURYA_SERVER_URL=_SURYA_URL,
+        ),
+        None,
+    )
+    classifier = BackgroundClassifier(object())
+    # Off: no improver, even with a reader at hand.
+    assert configured_improver(settings, reader, classifier) is None
+
+
+def test_surya_configures_the_surya_improver() -> None:
     settings = Settings(
         DATABASE_URL="sqlite:///:memory:",
         SCAN_PHOTO_READER="surya",
         SURYA_SERVER_URL=_SURYA_URL,
+        SCAN_WORD_FIX=True,
     )
-    assert configured_improver(settings) is None
+    reader = surya_reader(settings, None)
+    classifier = BackgroundClassifier(object())
+    improver = configured_improver(settings, reader, classifier)
+    assert isinstance(improver, SuryaImprover)
+    assert improver.reader is reader
+    assert improver.classifier is classifier
+    assert improver.word_fix
+    # No reader: nothing to improve with.
+    assert configured_improver(settings, None, classifier) is None
 
 
 def test_an_unknown_photo_reader_fails_at_startup() -> None:

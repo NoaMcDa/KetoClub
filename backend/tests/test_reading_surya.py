@@ -596,6 +596,8 @@ def test_the_loop_guard_runs_on_every_page_and_is_counted(
         "retries": 1,
         "loop_guard_lines_removed": 7,
         "loop_guard_lines_shortened": 0,
+        "skipped_too_small": 0,
+        "skipped_no_text": 0,
     }
 
 
