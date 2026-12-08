@@ -68,7 +68,11 @@ from app.services.places import redact_geocoder_queries
 from app.services.prediction_log import prediction_log_for
 from app.services.rate_limit import RateLimiter
 from app.services.request_logging import RequestLoggingMiddleware
-from app.services.scan_improve import ImprovementQueue, configured_improver
+from app.services.scan_improve import (
+    ImprovementQueue,
+    MenuImprovementQueue,
+    configured_improver,
+)
 from app.services.surya_improver import BackgroundClassifier
 from app.services.surya_server import surya_reader
 from app.services.trusted_host import AllowedHostsMiddleware
@@ -191,9 +195,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         # scan improvement workers start (#567); none when off.
         app.state.background_classifier.bind(asyncio.get_running_loop())
         app.state.scan_improvements.start()
+        # The second pass over dishes past KETON_MAX_DISHES (D38).
+        app.state.menu_improvements.start()
         try:
             yield
         finally:
+            await app.state.menu_improvements.aclose()
             await app.state.scan_improvements.aclose()
             purger.cancel()
             await app.state.prediction_log.aclose()
@@ -285,6 +292,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             app.state.background_classifier,
         ),
         app.state.metrics,
+    )
+    # The dishes a live Keton answer left past KETON_MAX_DISHES, judged in
+    # the background (D38): on unless KETON_BACKGROUND_TAIL is off or Keton
+    # is. Built here so a test can swap it before the lifespan starts it.
+    app.state.menu_improvements = MenuImprovementQueue.from_settings(
+        resolved_settings, app.state.background_classifier, app.state.metrics
     )
     # Polls of GET /v1/scan/improvements/{id}: a minute window only, roomy
     # enough that the app's poll every 20 s is never refused.

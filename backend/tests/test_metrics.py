@@ -26,6 +26,7 @@ from app.services.metrics import (
     ANSWERS,
     DISH_ENGINES,
     FALLBACK_CAUSES,
+    IMPROVEMENT_OUTCOMES,
     LATENCY_BUCKETS,
     PHOTO_READER_OUTCOMES,
     PREDICTION_LOG_OUTCOMES,
@@ -175,8 +176,10 @@ def test_a_new_snapshot_holds_every_key_at_zero() -> None:
         "keton",
         "prediction_log",
         "scan_improvements",
+        "menu_improvements",
         "photo_reader",
     }
+    assert snapshot["menu_improvements"] == dict.fromkeys(IMPROVEMENT_OUTCOMES, 0)
     assert snapshot["photo_reader"] == photo_reader_zero()
     assert snapshot["prediction_log"] == _LOG_ZERO
     assert snapshot["menus"] == {a: dict.fromkeys(SOURCES, 0) for a in ANSWERS}

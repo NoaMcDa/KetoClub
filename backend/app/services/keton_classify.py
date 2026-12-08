@@ -68,6 +68,19 @@ The steps, in order:
    records could not be built, is counted in ``ClassifyContext.metrics``
    (#553); the writer counts the rest.
 
+10. **The second pass** (D38). An answer whose dishes past
+    ``KETON_MAX_DISHES`` took the rule engine's verdict (a fresh one, or a
+    cache hit still holding such dishes) comes back with a
+    :class:`KetonTail` on :attr:`Classified.tail` when
+    ``KETON_BACKGROUND_TAIL`` is on: the route queues it
+    (``app.services.scan_improve.MenuImprovementQueue``) and the job runs
+    :func:`finish_tail`, which judges exactly those dishes with Keton,
+    ``KETON_MAX_DISHES`` at a time, each batch taking a slot only when one is
+    idle (:func:`slot_when_idle`), and writes the whole analysis to the
+    cache under the same key. A background classification (no install id)
+    has no one waiting on it, so it runs :func:`finish_tail` itself before
+    it returns and never hands a tail on.
+
 The request's options are recorded on the analysis (so the client's options
 check keeps working) but change no Keton verdict: the dietary toggles and the
 carb limit are #526's. They do change the rule engine's verdicts, which is
@@ -80,7 +93,8 @@ logged, never handed to the prediction log.
 import asyncio
 import logging
 import time
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
 
@@ -88,24 +102,26 @@ from pydantic import ValidationError
 from starlette.concurrency import run_in_threadpool
 
 from app.config import Settings
+from app.keto.dish_kind import DishKind, dish_kinds_of
 from app.keto.heuristic import classify_heuristic
 from app.keto.models import (
     ANALYSIS_SCHEMA_VERSION,
     AnalysedDish,
     AnalysisOptionsSnapshot,
+    Dish,
     Menu,
     MenuAnalysed,
     ModelEngine,
     to_json,
 )
-from app.model.compose import KETON_MODEL, compose_menu
+from app.model.compose import KETON_MODEL, compose_dish, compose_menu
 from app.model.copy_fingerprint import copy_fingerprint
 from app.model.decision import Decision, decide
 from app.model.dish_input import KetonDishInput
 from app.model.dish_text import dish_text
 from app.model.runtime import KetonRuntime, Logits
 from app.model.runtime_state import ModelReady
-from app.model.sources import converter_for
+from app.model.sources import DishInputs, converter_for
 from app.services import analysis_cache
 from app.services.classify import (
     Classified,
@@ -128,6 +144,27 @@ def keton_reads(source: str, settings: Settings) -> bool:
     A source with no converter is refused by the caller whatever this says.
     """
     return source in settings.keton_sources
+
+
+@dataclass(frozen=True, slots=True)
+class KetonTail:
+    """The dishes of a Keton answer that took the rule engine's verdict
+    because they came after the first ``KETON_MAX_DISHES`` (D38), for
+    :func:`finish_tail` to judge in the background.
+
+    ``analysis`` is the answer given (its dishes in menu order),
+    ``indexes`` the places of the dishes to judge in ``menu.all_dishes()``
+    and ``inputs`` their validated inputs, in the same order. ``key`` is
+    the analysis cache key the answer is kept under, and ``version`` the
+    bundle that made it. Nothing here names an install.
+    """
+
+    menu: Menu
+    analysis: MenuAnalysed
+    indexes: tuple[int, ...]
+    inputs: tuple[KetonDishInput, ...]
+    key: str
+    version: str
 
 
 def cache_model(version: str) -> str:
@@ -200,7 +237,15 @@ async def classify_with_keton(
                 len(served.dishes),
                 len(served.unclassified),
             )
-            return Classified(analysis=served, cache="hit")
+            # A row a live answer wrote may still hold dishes past the cap
+            # in the rule engine's hands (its second pass not done): D38.
+            tail = await _tail_of_hit(menu, served, converter, key, runtime, context)
+            if tail is not None and context.install_id is None:
+                finished = await finish_tail(tail, context, now=now)
+                if finished is not None:
+                    return Classified(analysis=finished, cache="miss")
+                tail = None
+            return Classified(analysis=served, cache="hit", tail=tail)
 
     install_id = context.install_id
     # A background classification (no install id, #561) spends no bucket.
@@ -305,7 +350,212 @@ async def classify_with_keton(
         decided=decided,
         now=now,
     )
-    return Classified(analysis=analysis, cache="miss")
+    if over_max == 0 or not settings.KETON_BACKGROUND_TAIL:
+        return Classified(analysis=analysis, cache="miss")
+    # The dishes past the cap, for the second pass (D38).
+    tail = _tail_of(menu, analysis, inputs, key, runtime.version, max_dishes)
+    if tail is not None and install_id is None:
+        # In the background already: judge them now, nobody is waiting.
+        finished = await finish_tail(tail, context, now=now)
+        return Classified(
+            analysis=analysis if finished is None else finished, cache="miss"
+        )
+    return Classified(analysis=analysis, cache="miss", tail=tail)
+
+
+async def _tail_of_hit(
+    menu: Menu,
+    served: MenuAnalysed,
+    converter: Callable[[Menu], DishInputs],
+    key: str,
+    runtime: KetonRuntime,
+    context: ClassifyContext,
+) -> KetonTail | None:
+    """The second pass a cache hit still needs (D38), or ``None``: none
+    with ``KETON_BACKGROUND_TAIL`` off (the answer is then exactly what it
+    was before D38), when the menu fits under ``KETON_MAX_DISHES``, or when
+    no dish past the cap is left to the rule engine (the second pass
+    already ran)."""
+    settings = context.settings
+    max_dishes = settings.KETON_MAX_DISHES
+    if not settings.KETON_BACKGROUND_TAIL or len(menu.all_dishes()) <= max_dishes:
+        return None
+    inputs: DishInputs = await run_in_threadpool(converter, menu)
+    if [dish_id for dish_id, _ in inputs] != [dish.id for dish in menu.all_dishes()]:
+        return None
+    return _tail_of(menu, served, inputs, key, runtime.version, max_dishes)
+
+
+def _tail_of(
+    menu: Menu,
+    analysis: MenuAnalysed,
+    inputs: DishInputs,
+    key: str,
+    version: str,
+    max_dishes: int,
+) -> KetonTail | None:
+    """The dishes of ``analysis`` the second pass judges (D38): those at
+    ``max_dishes`` or later in menu order whose input validates and whose
+    verdict is the rule engine's (no Keton ``confidence``). ``None`` when
+    there is none, or when ``analysis`` does not pair with ``menu``."""
+    paired = _paired(menu.all_dishes(), analysis.dishes)
+    if paired is None:
+        return None
+    indexes: list[int] = []
+    chosen: list[KetonDishInput] = []
+    for index, ((_, dish_input), base) in enumerate(zip(inputs, paired, strict=True)):
+        if (
+            index >= max_dishes
+            and base is not None
+            and base.confidence is None
+            and isinstance(dish_input, KetonDishInput)
+        ):
+            indexes.append(index)
+            chosen.append(dish_input)
+    if not indexes:
+        return None
+    return KetonTail(menu, analysis, tuple(indexes), tuple(chosen), key, version)
+
+
+def _paired(
+    dishes: Sequence[Dish], analysed: Sequence[AnalysedDish]
+) -> list[AnalysedDish | None] | None:
+    """Each of ``dishes`` (a menu's, in order) with its verdict in
+    ``analysed`` (an analysis's, in the same order, a dish Keton called
+    ``notADish`` left out), or ``None`` for a dish with none; ``None`` in
+    place of the list when a verdict is left over (they do not pair)."""
+    paired: list[AnalysedDish | None] = []
+    position = 0
+    for dish in dishes:
+        if position < len(analysed) and analysed[position].dish_id == dish.id:
+            paired.append(analysed[position])
+            position += 1
+        else:
+            paired.append(None)
+    return paired if position == len(analysed) else None
+
+
+async def finish_tail(
+    tail: KetonTail,
+    context: ClassifyContext,
+    *,
+    now: datetime | None = None,
+) -> MenuAnalysed | None:
+    """``tail.analysis`` with its dishes past the cap judged by Keton: the
+    second pass (D38). ``None`` when the bundle that made it is gone, or
+    the inference or the analysis fails (each logged by its class name).
+
+    The dishes run ``KETON_MAX_DISHES`` at a time, each batch in a slot
+    taken only when one is idle (:func:`slot_when_idle`): a live request
+    never queues behind this, and waits at most one batch, as long as one
+    live inference. The whole analysis is written to the cache under
+    ``tail.key``, each decided dish goes to the prediction log, and the
+    dishes are counted as a fresh answer's are. Cancelled (the job timed
+    out, or the server is stopping): the slot is given back and nothing
+    is written.
+    """
+    state = context.keton
+    if not isinstance(state, ModelReady) or state.runtime.version != tail.version:
+        return None
+    runtime: KetonRuntime = state.runtime
+    moment = now or datetime.now(UTC)
+    step = context.settings.KETON_MAX_DISHES
+    decisions: list[Decision | None] = [None] * len(tail.menu.all_dishes())
+    decided_all: list[Decision] = []
+    try:
+        for start in range(0, len(tail.inputs), step):
+            chunk = tail.inputs[start : start + step]
+            await slot_when_idle(context.keton_slots)
+            try:
+                started = time.perf_counter()
+                logits, decided = await run_in_threadpool(
+                    _infer_and_decide, runtime, [dish_text(i) for i in chunk]
+                )
+                context.metrics.observe_inference(time.perf_counter() - started)
+            finally:
+                context.keton_slots.release()
+            for index, decision in zip(
+                tail.indexes[start : start + step], decided, strict=True
+            ):
+                decisions[index] = decision
+            decided_all.extend(decided)
+            _log_predictions(
+                context,
+                source=tail.menu.venue_ref.source,
+                version=runtime.version,
+                inputs=chunk,
+                logits=logits,
+                decided=decided,
+                now=moment,
+            )
+        analysis = await run_in_threadpool(
+            _with_tail, tail, decisions, dart_now(moment)
+        )
+    except Exception as error:  # noqa: BLE001 - ORT, numpy, the composer: many types
+        logger.warning(
+            "classify engine=keton second pass failed: %s", type(error).__name__
+        )
+        context.metrics.count_keton_fallback("inference_error")
+        return None
+    if analysis is None:
+        context.metrics.count_keton_fallback("invalid_analysis")
+        return None
+    await run_in_threadpool(
+        analysis_cache.write_cached, context.engine, tail.key, analysis, moment
+    )
+    all_dishes = tail.menu.all_dishes()
+    tail_ids = {all_dishes[index].id for index in tail.indexes}
+    judged = [
+        dish
+        for dish in analysis.dishes
+        if dish.dish_id in tail_ids and dish.confidence is not None
+    ]
+    logger.info("classify engine=keton second pass dishes=%d", len(tail.indexes))
+    context.metrics.count_keton_answer(
+        dishes=len(judged),
+        unsure=sum(1 for dish in judged if dish.unsure),
+        not_a_dish=sum(1 for d in decided_all if d.colour == "notADish"),
+        invalid_input=0,
+    )
+    return analysis
+
+
+def _with_tail(
+    tail: KetonTail, decisions: Sequence[Decision | None], analysed_at: str
+) -> MenuAnalysed | None:
+    """``tail.analysis`` with Keton's verdict for each dish ``decisions``
+    holds one for, validated; ``None`` when it does not pair with the menu
+    or does not validate. A dish Keton calls ``notADish`` leaves the
+    dishes, and a food one joins ``unclassified``, as in
+    :func:`app.model.compose.compose_menu`. Blocks: runs in a worker
+    thread."""
+    menu = tail.menu
+    all_dishes = menu.all_dishes()
+    paired = _paired(all_dishes, tail.analysis.dishes)
+    if paired is None:
+        return None
+    kinds = dish_kinds_of(menu)
+    dishes: list[AnalysedDish] = []
+    unclassified = list(tail.analysis.unclassified)
+    for dish, base, decision in zip(all_dishes, paired, decisions, strict=True):
+        if decision is None:
+            if base is not None:
+                dishes.append(base)
+            continue
+        analysed = compose_dish(dish, decision)
+        if analysed is not None:
+            dishes.append(analysed)
+        elif kinds[dish.id] is DishKind.FOOD:
+            unclassified.append(dish.name)
+    return _validated(
+        tail.analysis.model_copy(
+            update={
+                "dishes": dishes,
+                "unclassified": unclassified,
+                "analysed_at": analysed_at,
+            }
+        )
+    )
 
 
 def _log_predictions(

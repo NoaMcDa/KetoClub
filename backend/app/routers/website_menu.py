@@ -67,6 +67,7 @@ from app.keto.models import (
 from app.keto.models import to_json as model_to_json
 from app.schemas import (
     ErrorResponse,
+    ScanImprovementTicket,
     WebsiteMenuRequest,
     WebsiteMenuResponse,
 )
@@ -301,4 +302,12 @@ async def read_website_menu(
         "pdf" if isinstance(found, Menu) else "page",
         analysis is not None,
     )
-    return WebsiteMenuResponse(menu=menu, analysis=analysis)
+    # The second pass over dishes past KETON_MAX_DISHES (D38).
+    job_id = request.app.state.menu_improvements.offer(
+        None if result is None else result.tail
+    )
+    return WebsiteMenuResponse(
+        menu=menu,
+        analysis=analysis,
+        improvement=ScanImprovementTicket.for_dishes(job_id),
+    )

@@ -52,9 +52,9 @@ Nothing here logs a page, a line read, a dish or a job id: counts only.
 
 import asyncio
 import logging
-from collections.abc import Sequence
+from collections.abc import Callable, Coroutine, Sequence
 from dataclasses import replace
-from typing import Any, Final
+from typing import TYPE_CHECKING, Any, Final
 
 from app.keto.models import AnalysisOptionsSnapshot, Menu, MenuAnalysed
 from app.keto.vocabulary import vocabulary
@@ -66,6 +66,9 @@ from app.reading.surya_blocks import SuryaPage
 from app.reading.surya_structure import read_dishes
 from app.services.classify import ClassifyContext, classify, dart_now
 from app.services.scan_improve import ImprovedScan, ImproveProgress, ScanPageInput
+
+if TYPE_CHECKING:
+    from app.services.keton_classify import KetonTail
 
 logger = logging.getLogger("ketoclub.scan_improve")
 
@@ -81,7 +84,8 @@ _PDF_MAGIC: Final = b"%PDF-"
 
 
 class BackgroundClassifier:
-    """Classifies a menu on the app's event loop for a worker thread (#561).
+    """Classifies a menu on the app's event loop for a worker thread (#561),
+    and runs a menu job's second pass there (:meth:`finish_tail`, D38).
 
     Built with ``app.state`` when the app is; :meth:`bind` gives it the
     loop the lifespan runs (before any job can start). The context is made
@@ -107,10 +111,28 @@ class BackgroundClassifier:
         in this (worker) thread; ``None`` when it has no dish, or when
         ``progress`` asks to stop first (the classification is then
         cancelled). Raises ``RuntimeError`` when no loop is bound."""
+        return self._wait(lambda: self._classify(menu, options), progress)
+
+    def finish_tail(
+        self, tail: "KetonTail", progress: ImproveProgress
+    ) -> MenuAnalysed | None:
+        """A menu job's work (D38): ``tail``'s dishes judged by
+        :func:`app.services.keton_classify.finish_tail` on the bound loop,
+        waiting in this (worker) thread, as :meth:`classify` does."""
+        return self._wait(lambda: self._finish_tail(tail), progress)
+
+    def _wait(
+        self,
+        coroutine: Callable[[], Coroutine[Any, Any, MenuAnalysed | None]],
+        progress: ImproveProgress,
+    ) -> MenuAnalysed | None:
+        """The coroutine ``coroutine`` makes, run on the bound loop and
+        waited for here; cancelled, and ``None``, once ``progress`` asks to
+        stop."""
         loop = self._loop
         if loop is None or loop.is_closed():
             raise RuntimeError("no event loop to classify on")
-        future = asyncio.run_coroutine_threadsafe(self._classify(menu, options), loop)
+        future = asyncio.run_coroutine_threadsafe(coroutine(), loop)
         while True:
             try:
                 return future.result(timeout=WAIT_POLL_SECONDS)
@@ -118,6 +140,12 @@ class BackgroundClassifier:
                 if progress.stop_requested:
                     future.cancel()
                     return None
+
+    async def _finish_tail(self, tail: "KetonTail") -> MenuAnalysed | None:
+        # Imported here: Keton's modules import numpy (#522).
+        from app.services.keton_classify import finish_tail
+
+        return await finish_tail(tail, ClassifyContext.background(self._state))
 
     async def _classify(
         self, menu: Menu, options: AnalysisOptionsSnapshot

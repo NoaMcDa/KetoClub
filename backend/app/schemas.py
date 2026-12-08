@@ -271,6 +271,32 @@ class ClassificationOptionsBody(WireModel):
         )
 
 
+def _is_none(value: object) -> bool:
+    """Whether an optional field is unset, so it is left out of the JSON."""
+    return value is None
+
+
+class ScanImprovementTicket(WireModel):
+    """``improvement`` on an answer (#567, D36, D38): the id of a background job
+    to poll at ``GET /v1/scan/improvements/{id}``.
+
+    On ``POST /v1/scan`` it may be a job reading the same pages again
+    (#567), with no ``kind``. On any route that answers a Keton analysis
+    whose dishes past ``KETON_MAX_DISHES`` took the rule engine's verdict,
+    it is the second pass judging them (D38), with ``kind`` ``"dishes"``:
+    the app then says it is checking the rest of the dishes, not reading
+    photos again."""
+
+    id: str
+    state: Literal["queued"] = "queued"
+    kind: Literal["dishes"] | None = Field(default=None, exclude_if=_is_none)
+
+    @classmethod
+    def for_dishes(cls, job_id: str | None) -> "ScanImprovementTicket | None":
+        """The ticket of a second-pass job ``job_id``, or ``None``."""
+        return None if job_id is None else cls(id=job_id, kind="dishes")
+
+
 class VenueMenuResponse(WireModel):
     """``GET /v1/venue-menus/{source}/{platform_id}``: one platform menu.
 
@@ -279,13 +305,15 @@ class VenueMenuResponse(WireModel):
     ``fromCache`` says whether the menu came from the server's platform
     cache rather than a fresh upstream fetch, and ``fetchedAt`` (ISO-8601,
     as Dart writes it) is when that upstream fetch happened: the same
-    instant as ``menu.fetchedAt``.
+    instant as ``menu.fetchedAt``. ``improvement``, left out when there is
+    none, is the second pass over dishes past ``KETON_MAX_DISHES`` (D38).
     """
 
     menu: Menu
     analysis: MenuAnalysed | None
     from_cache: bool
     fetched_at: str
+    improvement: ScanImprovementTicket | None = Field(default=None, exclude_if=_is_none)
 
     @field_validator("fetched_at")
     @classmethod
@@ -302,9 +330,12 @@ class ClassifyRequest(WireModel):
 
 
 class ClassifyResponse(WireModel):
-    """A successful ``POST /v1/classify``."""
+    """A successful ``POST /v1/classify``. ``improvement``, left out when
+    there is none, is the second pass over dishes past
+    ``KETON_MAX_DISHES`` (D38)."""
 
     analysis: MenuAnalysed
+    improvement: ScanImprovementTicket | None = Field(default=None, exclude_if=_is_none)
 
 
 class ScanPage(WireModel):
@@ -360,11 +391,6 @@ class ScanRequest(WireModel):
         return None
 
 
-def _is_none(value: object) -> bool:
-    """Whether an optional field is unset, so it is left out of the JSON."""
-    return value is None
-
-
 class ScannedMenuResponse(WireModel):
     """A successful ``POST /v1/scan`` or ``POST /v1/text-menu``: the menu
     read from the user's pages or text (``venueRef.source`` is ``scan``) and
@@ -384,20 +410,11 @@ class ScannedMenuResponse(WireModel):
     unread_pages: list[int] | None = Field(default=None, exclude_if=_is_none)
 
 
-class ScanImprovementTicket(WireModel):
-    """``improvement`` on a ``POST /v1/scan`` answer (#567): the id of the
-    background job reading the same pages again, to poll at
-    ``GET /v1/scan/improvements/{id}``."""
-
-    id: str
-    state: Literal["queued"] = "queued"
-
-
 class ScanResponse(ScannedMenuResponse):
-    """A successful ``POST /v1/scan``: :class:`ScannedMenuResponse`, and
-    ``improvement`` when a background job was queued (#567). The key is
-    left out, not null, when there is none, so an older app sees the answer
-    it always did."""
+    """A successful ``POST /v1/scan`` or ``POST /v1/text-menu``:
+    :class:`ScannedMenuResponse`, and ``improvement`` when a background job
+    was queued (#567, D36, D38). The key is left out, not null, when there is
+    none, so an older app sees the answer it always did."""
 
     improvement: ScanImprovementTicket | None = Field(default=None, exclude_if=_is_none)
 
@@ -439,10 +456,13 @@ class WebsiteMenuRequest(WireModel):
 
 class WebsiteMenuResponse(WireModel):
     """A successful ``POST /v1/website-menu``. ``analysis`` is null only when
-    the menu found has no dish to classify."""
+    the menu found has no dish to classify. ``improvement``, left out when
+    there is none, is the second pass over dishes past
+    ``KETON_MAX_DISHES`` (D38)."""
 
     menu: Menu
     analysis: MenuAnalysed | None
+    improvement: ScanImprovementTicket | None = Field(default=None, exclude_if=_is_none)
 
 
 class VenueSearchRequest(WireModel):

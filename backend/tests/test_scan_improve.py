@@ -292,7 +292,8 @@ async def test_page_bytes_are_held_only_while_a_job_is_queued_or_running(
     await _until(lambda: _state(queue, job_id) == "done")
     assert queue.held_pages() == 0
     job = queue._jobs[job_id]
-    assert job.pages is None and job.first is None and job.options is None
+    # The work and the replace rule held the pages and the first reading.
+    assert job.work is None and job.replaces is None
 
 
 async def test_a_full_queue_answers_no_id(
