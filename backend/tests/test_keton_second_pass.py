@@ -189,6 +189,100 @@ def test_the_tail_is_judged_by_keton_and_the_cache_holds_the_whole_menu(
     assert keton["not_a_dish"] == 1
 
 
+_TAIL_BASES = ("סלמון על הגריל", "פסטה ברוטב", "מפית", "סלט ירוק", "אנטריקוט")
+
+
+def _long_hebrew_menu() -> Menu:
+    """150 invented Hebrew dishes, the first ``KETON_MAX_DISHES`` (100) of
+    them Keton's in the live answer. The head holds a napkin (not a dish,
+    so the analysis has one dish fewer than the menu before the tail) and a
+    dish whose input does not validate (a heading of one space, so the rule
+    engine decides it); the tail mixes dishes whose rule-engine verdict
+    differs from Keton's, and napkins. Names are unique, so a verdict on
+    the wrong dish shows by its name."""
+
+    def head_name(i: int) -> str:
+        if i == 7:
+            return "מפית"
+        return f"פסטה {i}" if i % 3 == 0 else f"סטייק {i}"
+
+    return _menu_of(
+        "scan",
+        [
+            ("עיקריות", [(f"d{i}", head_name(i)) for i in range(50)]),
+            (" ", [("d50", "סטייק 50")]),
+            ("מהגריל", [(f"d{i}", head_name(i)) for i in range(51, 100)]),
+            (
+                "תוספות",
+                [
+                    (f"d{i}", f"{_TAIL_BASES[i % len(_TAIL_BASES)]} {i}")
+                    for i in range(100, 150)
+                ],
+            ),
+        ],
+    )
+
+
+def _own_keton_verdict(name: str) -> str | None:
+    """What the fake runtime says about a dish named ``name``: its verdict,
+    or None for a napkin (not a dish)."""
+    if "פסטה" in name:
+        return "nonKeto"
+    if "מפית" in name:
+        return None
+    return "modifiable"
+
+
+def test_after_the_second_pass_the_head_keeps_its_verdicts_and_each_tail_dish_its_own(
+    db: Engine,
+) -> None:
+    # Issue #578: dishes 1-100 keep their verdicts, and each verdict Keton
+    # gave the tail sits on its own dish id (merged by id, not position).
+    context = _context(db, keton=FakeRuntime(), settings=_settings())
+    menu = _long_hebrew_menu()
+    all_dishes = menu.all_dishes()
+    first = _classified(menu, context)
+    assert first.tail is not None
+    assert first.tail.indexes == tuple(range(100, 150))
+
+    finished = asyncio.run(finish_tail(first.tail, context, now=_NOW))
+
+    assert finished is not None
+    before = {dish.dish_id: to_json(dish) for dish in first.analysis.dishes}
+    after = {dish.dish_id: dish for dish in finished.dishes}
+    head = [dish.id for dish in all_dishes[:100]]
+    # The head, byte for byte: Keton's verdicts, the rule engine's for the
+    # dish whose input did not validate, and still no verdict for the napkin.
+    assert {i: to_json(after[i]) for i in head if i in after} == {
+        i: before[i] for i in head if i in before
+    }
+    assert set(head) - set(after) == {"d7"}
+    assert after["d50"].confidence is None
+    # The tail: each dish carries what Keton says about its own name.
+    for dish in all_dishes[100:]:
+        wanted = _own_keton_verdict(dish.name)
+        judged = after.get(dish.id)
+        if wanted is None:
+            assert judged is None  # a napkin left the list
+            continue
+        assert judged is not None, dish.id
+        assert (judged.name, judged.verdict) == (dish.name, wanted)
+        assert judged.confidence is not None
+    # In menu order, one verdict per dish that has one.
+    assert [dish.dish_id for dish in finished.dishes] == [
+        dish.id for dish in all_dishes if dish.id in after
+    ]
+    # Some tail verdicts did change: the rule engine's were not Keton's.
+    changed = [
+        dish.id
+        for dish in all_dishes[100:]
+        if dish.id in after
+        and dish.id in before
+        and before[dish.id]["verdict"] != after[dish.id].verdict
+    ]
+    assert changed
+
+
 def test_the_next_open_is_complete_at_once(db: Engine) -> None:
     runtime = FakeRuntime()
     context = _context(db, keton=runtime, settings=_capped())

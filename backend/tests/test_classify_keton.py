@@ -56,8 +56,9 @@ _INSTALL_ID = "0123456789abcdef0123456789abcdef"
 class FakeRuntime:
     """Stands in for ``KetonRuntime``: logits from the text, no graph.
 
-    A text naming "pasta" is ``nonKeto`` under ``R1``, one naming "napkin"
-    is ``notADish``, any other ``modifiable`` under ``Y1``.
+    A text naming "pasta" (or "פסטה") is ``nonKeto`` under ``R1``, one naming
+    "napkin" (or "מפית") is ``notADish``, any other ``modifiable`` under
+    ``Y1``.
     """
 
     def __init__(
@@ -80,9 +81,10 @@ class FakeRuntime:
 
     @staticmethod
     def _colour_and_rule(text: str) -> tuple[str, str]:
-        if "pasta" in text.lower():
+        lowered = text.lower()
+        if "pasta" in lowered or "פסטה" in text:
             return "nonKeto", "R1"
-        if "napkin" in text.lower():
+        if "napkin" in lowered or "מפית" in text:
             return "notADish", "Y1"
         return "modifiable", "Y1"
 
