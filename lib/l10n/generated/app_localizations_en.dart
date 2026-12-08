@@ -942,6 +942,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get menuNoResults => 'No dishes match your search.';
 
   @override
+  String get menuNoResultsInGroup => 'No dishes in this group.';
+
+  @override
+  String get menuNoResultsAllUnread =>
+      'KetoClub could not place any dish on this menu. They are all listed below.';
+
+  @override
+  String get menuUncountedHeading => 'Drinks and extras, not in the count';
+
+  @override
   String get menuClearFilter => 'Clear filter';
 
   @override

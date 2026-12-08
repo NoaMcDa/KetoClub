@@ -762,11 +762,17 @@ class _MenuScreenState extends State<MenuScreen> {
       ),
       const SizedBox(height: 8),
     ];
+    // Under a verdict filter, the drinks and extras of that verdict, which
+    // the tile does not count (issue #585): listed apart, under a heading
+    // that says so, so the tile's number is the cards above them.
+    final uncounted = controller.uncountedRows;
     final dishes = <Widget>[
-      if (rows.isEmpty)
+      if (rows.isEmpty && uncounted.isEmpty)
         _noVisibleRows(l10n, controller)
       else
         ..._dishRows(context, controller, localeTag, rows, paging: paging),
+      if (uncounted.isNotEmpty)
+        _uncountedSection(context, l10n, controller, localeTag, uncounted),
       if (analysed && controller.unclassifiedRows.isNotEmpty)
         _unclassifiedSection(context, l10n, controller, localeTag),
     ];
@@ -1130,10 +1136,13 @@ class _MenuScreenState extends State<MenuScreen> {
     );
   }
 
-  /// The empty state for [MenuController.visibleRows] (issue #63): the
-  /// existing `menuNoResults` copy, plus a "Clear filter" action that
-  /// resets `controller.filter` to [MenuFilter.all] — shown only when a
-  /// verdict tile, not the search field, is what emptied the list.
+  /// The empty state for [MenuController.visibleRows] (issue #63), with
+  /// copy that names what emptied the list (issue #585): a typed search
+  /// (`menuNoResults`), a verdict tile or a page chip
+  /// (`menuNoResultsInGroup`), or an analysis that placed no dish at all,
+  /// every one listed under "Not read" below (`menuNoResultsAllUnread`).
+  /// A "Clear filter" action that resets `controller.filter` to
+  /// [MenuFilter.all] is shown whenever a verdict tile is active.
   ///
   /// The search field already carries its own clear button
   /// (`MenuSearchField`, issue #51) for the case where a typed query is
@@ -1142,13 +1151,24 @@ class _MenuScreenState extends State<MenuScreen> {
   /// next to the control it undoes.
   Widget _noVisibleRows(AppLocalizations l10n, MenuController controller) {
     final canClearFilter = controller.filter != MenuFilter.all;
+    final message = controller.query.trim().isNotEmpty
+        ? l10n.menuNoResults
+        : canClearFilter || controller.pageFilter != null
+        ? l10n.menuNoResultsInGroup
+        : controller.unclassifiedRows.isNotEmpty
+        ? l10n.menuNoResultsAllUnread
+        : l10n.menuNoResultsInGroup;
     return Center(
       child: Padding(
         padding: const EdgeInsets.only(top: 12),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(l10n.menuNoResults, textAlign: TextAlign.center),
+            Text(
+              message,
+              key: const ValueKey('menuNoVisibleRows'),
+              textAlign: TextAlign.center,
+            ),
             if (canClearFilter) ...[
               const SizedBox(height: 12),
               OutlinedButton(
@@ -1503,28 +1523,69 @@ class _MenuScreenState extends State<MenuScreen> {
         widgets.add(_categoryHeader(context, row.category, occurrence));
       }
       first = false;
-      widgets.add(
-        Padding(
-          key: _dishRowKey(row, keyed),
-          padding: const EdgeInsets.only(bottom: 12),
-          child: DishCard(
-            row: row,
-            localeTag: localeTag,
-            onShowScript: (shown) => unawaited(_openWaiterCard(shown)),
-            note: controller.noteFor(row.dish.id),
-            onEditNote: (edited) => unawaited(_openNoteEditor(edited)),
-            // Only a Keton result's reason names the dish's word (#548).
-            showReason: controller.engine is ModelEngine,
-            // A pasted menu has no prices, and a website's are unverified
-            // (D18, D19): neither shows one.
-            showPrice:
-                widget.ref.source != MenuSource.scan &&
-                widget.ref.source != MenuSource.website,
-          ),
-        ),
-      );
+      widgets.add(_classifiedCard(controller, row, localeTag, keyed));
     }
     return widgets;
+  }
+
+  /// [row]'s [DishCard] in the list, keyed by [_dishRowKey] from [keyed]:
+  /// the card of every dish the analysis placed, counted or not.
+  Widget _classifiedCard(
+    MenuController controller,
+    DishRow row,
+    String localeTag,
+    Map<String, int> keyed,
+  ) {
+    return Padding(
+      key: _dishRowKey(row, keyed),
+      padding: const EdgeInsets.only(bottom: 12),
+      child: DishCard(
+        row: row,
+        localeTag: localeTag,
+        onShowScript: (shown) => unawaited(_openWaiterCard(shown)),
+        note: controller.noteFor(row.dish.id),
+        onEditNote: (edited) => unawaited(_openNoteEditor(edited)),
+        // Only a Keton result's reason names the dish's word (#548).
+        showReason: controller.engine is ModelEngine,
+        // A pasted menu has no prices, and a website's are unverified
+        // (D18, D19): neither shows one.
+        showPrice:
+            widget.ref.source != MenuSource.scan &&
+            widget.ref.source != MenuSource.website,
+      ),
+    );
+  }
+
+  /// The drinks and extras of the active verdict filter (issue #585,
+  /// [MenuController.uncountedRows]): a heading saying the tile does not
+  /// count them, then their cards. No category headers, so no category
+  /// [GlobalKey] is used twice.
+  Widget _uncountedSection(
+    BuildContext context,
+    AppLocalizations l10n,
+    MenuController controller,
+    String localeTag,
+    List<DishRow> rows,
+  ) {
+    final keyed = <String, int>{};
+    return Padding(
+      key: const ValueKey('menuUncountedSection'),
+      padding: const EdgeInsets.only(top: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(
+              l10n.menuUncountedHeading,
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+          ),
+          for (final row in rows)
+            _classifiedCard(controller, row, localeTag, keyed),
+        ],
+      ),
+    );
   }
 
   /// The [ScannedPageHeader] over [page]'s [dishCount] visible dishes

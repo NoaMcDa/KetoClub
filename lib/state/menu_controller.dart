@@ -370,6 +370,11 @@ final class MenuController extends ChangeNotifier {
   /// ([DishKind.notice]) rather than something to order.
   bool _isNotice(Dish dish) => _kinds[dish.id] == DishKind.notice;
 
+  /// Whether the verdict tiles count [dish] (D21): the rule
+  /// [VerdictCounts.of] applies, a dish of unknown kind counting as food.
+  bool _isCounted(Dish dish) =>
+      (_kinds[dish.id] ?? DishKind.food).countsTowardScore;
+
   /// The restaurant's own notices on [menu], in menu order (issue #445):
   /// the lines whose kind is [DishKind.notice], such as an allergen note
   /// under a "שימו לב" heading or a "Dear customers" line.
@@ -497,7 +502,30 @@ final class MenuController extends ChangeNotifier {
   ///
   /// **A notice line is never a row (issue #445)**, analysed or not and
   /// whatever the filter: it is in [restaurantNotices] instead.
-  List<DishRow> get visibleRows {
+  ///
+  /// **Under a verdict filter, only what the tiles count (issue #585).**
+  /// The tiles count food only ([VerdictCounts.of], D21), so a verdict
+  /// filter keeps only the dishes whose kind counts, by the same rule
+  /// ([DishKindCounting.countsTowardScore]): the "Skip: 6" tile lists six
+  /// cards. A drink or an extra of that verdict is in [uncountedRows]
+  /// instead. [MenuFilter.all] keeps every dish, as before.
+  List<DishRow> get visibleRows => _rows(uncounted: false);
+
+  /// The drinks and extras of the active verdict filter (issue #585): the
+  /// dishes [visibleRows] leaves out because the tiles do not count them
+  /// (D21), in the same order and under the same [query] and
+  /// [pageFilter]. Empty under [MenuFilter.all], where [visibleRows] holds
+  /// them, and when there is no [MenuAnalysed] result.
+  List<DishRow> get uncountedRows {
+    if (_filter == MenuFilter.all || analysis is! MenuAnalysed) {
+      return const <DishRow>[];
+    }
+    return _rows(uncounted: true);
+  }
+
+  /// [visibleRows] (when [uncounted] is false) or [uncountedRows] (when it
+  /// is true, only ever under a verdict filter); see their docs.
+  List<DishRow> _rows({required bool uncounted}) {
     final currentMenu = _menu;
     if (currentMenu == null) return const <DishRow>[];
     final normalisedQuery = TextNormaliser.normalise(_query);
@@ -520,6 +548,9 @@ final class MenuController extends ChangeNotifier {
           // Listed once, in the unclassified section (issue #286).
           if (verdict == null && unclassified.contains(dish)) continue;
           if (!_matchesFilter(verdict)) continue;
+          if (_filter != MenuFilter.all && _isCounted(dish) == uncounted) {
+            continue;
+          }
           if (!_matchesQuery(dish, normalisedQuery)) continue;
           rows.add(
             DishRow(dish: dish, category: category.name, analysis: verdict),

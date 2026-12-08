@@ -1496,6 +1496,24 @@ abstract class AppLocalizations {
   /// **'No dishes match your search.'**
   String get menuNoResults;
 
+  /// No description provided for @menuNoResultsInGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'No dishes in this group.'**
+  String get menuNoResultsInGroup;
+
+  /// No description provided for @menuNoResultsAllUnread.
+  ///
+  /// In en, this message translates to:
+  /// **'KetoClub could not place any dish on this menu. They are all listed below.'**
+  String get menuNoResultsAllUnread;
+
+  /// No description provided for @menuUncountedHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Drinks and extras, not in the count'**
+  String get menuUncountedHeading;
+
   /// No description provided for @menuClearFilter.
   ///
   /// In en, this message translates to:

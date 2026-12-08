@@ -948,6 +948,16 @@ class AppLocalizationsHe extends AppLocalizations {
   String get menuNoResults => 'אין מנות שמתאימות לחיפוש שלכם.';
 
   @override
+  String get menuNoResultsInGroup => 'אין מנות בקבוצה הזאת.';
+
+  @override
+  String get menuNoResultsAllUnread =>
+      'קטוקלאב לא הצליח לסווג אף מנה בתפריט הזה. כולן מופיעות למטה.';
+
+  @override
+  String get menuUncountedHeading => 'משקאות ותוספות, לא נכללים בספירה';
+
+  @override
   String get menuClearFilter => 'נקה סינון';
 
   @override

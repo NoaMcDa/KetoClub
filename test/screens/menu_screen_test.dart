@@ -2115,10 +2115,11 @@ void main() {
     });
 
     testWidgets(
-      'filtering to a tile with no matching dish shows menuNoResults and '
-      'a Clear filter action (issue #63)',
+      'a verdict filter with no matching dish says the group is empty, not '
+      'that a search failed, with a Clear filter action (issues #63, #585)',
       (tester) async {
-        // Arrange: every dish is green, so the yellow tile leaves nothing
+        // Arrange: every dish is green, so the yellow filter (set as a
+        // saved filter would be; its 0 tile is disabled) leaves nothing
         // visible.
         final green = _dish('Steak', id: 'green');
         final repository = FakeMenuRepository()
@@ -2141,12 +2142,21 @@ void main() {
         await _pump(tester, controller);
         await tester.pumpAndSettle();
 
-        // Act
+        // Act: the 0 tile is disabled, so a tap changes nothing.
         await tester.tap(find.text(_en.tileYellowLabel.toUpperCase()));
         await tester.pumpAndSettle();
 
         // Assert
-        expect(find.text(_en.menuNoResults), findsOneWidget);
+        expect(controller.filter, MenuFilter.all);
+        expect(find.text('Steak'), findsOneWidget);
+
+        // Act
+        await controller.setFilter(MenuFilter.yellowOnly);
+        await tester.pumpAndSettle();
+
+        // Assert
+        expect(find.text(_en.menuNoResultsInGroup), findsOneWidget);
+        expect(find.text(_en.menuNoResults), findsNothing);
         expect(find.text(_en.menuClearFilter), findsOneWidget);
 
         // Act: tapping it returns to the all filter and the dish
@@ -2178,6 +2188,129 @@ void main() {
       // Assert
       expect(find.text(_en.menuNoResults), findsOneWidget);
       expect(find.text(_en.menuClearFilter), findsNothing);
+    });
+
+    testWidgets('a menu whose every dish is unread says none could be '
+        'placed, not that a search failed (issue #585)', (tester) async {
+      // Arrange
+      final repository = FakeMenuRepository()
+        ..stub(
+          _ref,
+          MenuFetched(
+            menu: _menuOf([_dish('Steak', id: 'a'), _dish('Soup', id: 'b')]),
+          ),
+        );
+      final classifier = FakeMenuClassifier()
+        ..respondWith(
+          MenuAnalysed(
+            dishes: const <AnalysedDish>[],
+            unclassified: const <String>['Steak', 'Soup'],
+            engine: const ModelEngine(model: 'keton', version: '0.4'),
+            analysedAt: DateTime.utc(2026),
+          ),
+        );
+      final controller = _controllerFor(
+        repository: repository,
+        classifier: classifier,
+      );
+      _useTallSurface(tester);
+
+      // Act
+      await _pump(tester, controller);
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.text(_en.menuNoResultsAllUnread), findsOneWidget);
+      expect(find.text(_en.menuNoResults), findsNothing);
+      expect(find.text(_en.menuClearFilter), findsNothing);
+      expect(find.text(_en.unclassifiedTitle(2)), findsOneWidget);
+    });
+
+    testWidgets('the Skip tile lists exactly its count, and the drinks of '
+        'that verdict sit apart under a heading saying they are not '
+        'counted (issue #585)', (tester) async {
+      // Arrange: two red food dishes and two red drinks.
+      final pasta = _dish('Pasta', id: 'pasta');
+      final pizza = _dish('Pizza', id: 'pizza');
+      final cola = _dish('Coca-Cola', id: 'cola');
+      final beer = _dish('Beer', id: 'beer');
+      final steak = _dish('Steak', id: 'steak');
+      final menu = Menu(
+        venueRef: _ref,
+        currency: 'ILS',
+        fetchedAt: DateTime.utc(2026),
+        categories: <MenuCategory>[
+          MenuCategory(id: 'c1', name: 'Mains', dishes: [steak, pasta, pizza]),
+          MenuCategory(id: 'c2', name: 'Drinks', dishes: [cola, beer]),
+        ],
+      );
+      final repository = FakeMenuRepository()
+        ..stub(_ref, MenuFetched(menu: menu));
+      final classifier = FakeMenuClassifier()
+        ..respondWith(
+          MenuAnalysed(
+            dishes: [
+              _verdictFor(steak, DishVerdict.orderAsIs),
+              _verdictFor(pasta, DishVerdict.nonKeto),
+              _verdictFor(pizza, DishVerdict.nonKeto),
+              _verdictFor(cola, DishVerdict.nonKeto),
+              _verdictFor(beer, DishVerdict.nonKeto),
+            ],
+            unclassified: const <String>[],
+            engine: const ModelEngine(model: 'keton', version: '0.4'),
+            analysedAt: DateTime.utc(2026),
+          ),
+        );
+      final controller = _controllerFor(
+        repository: repository,
+        classifier: classifier,
+      );
+      _useTallSurface(tester);
+      await _pump(tester, controller);
+      await tester.pumpAndSettle();
+      // Scoped to the tiles: a red card's badge reads "SKIP" too.
+      final skipTile = find.descendant(
+        of: find.byType(VerdictCounterTiles),
+        matching: find.text(_en.tileRedLabel.toUpperCase()),
+      );
+
+      // Act
+      await tester.tap(skipTile);
+      await tester.pumpAndSettle();
+
+      // Assert: the tile reads 2, two food cards precede the heading, and
+      // the two drinks follow it.
+      expect(controller.redCount, 2);
+      final section = find.byKey(const ValueKey('menuUncountedSection'));
+      expect(section, findsOneWidget);
+      expect(
+        find.descendant(
+          of: section,
+          matching: find.text(_en.menuUncountedHeading),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: section, matching: find.byType(DishCard)),
+        findsNWidgets(2),
+      );
+      expect(find.byType(DishCard), findsNWidgets(4));
+      for (final name in ['Pasta', 'Pizza']) {
+        expect(
+          find.descendant(of: section, matching: find.text(name)),
+          findsNothing,
+          reason: name,
+        );
+      }
+      expect(find.text('Steak'), findsNothing);
+
+      // Act: back to every dish.
+      await tester.tap(skipTile);
+      await tester.pumpAndSettle();
+
+      // Assert: no section; every dish in one list.
+      expect(section, findsNothing);
+      expect(find.byType(DishCard), findsNWidgets(5));
     });
 
     testWidgets(
@@ -4099,8 +4232,9 @@ void main() {
         if (region != null && !visited.contains(region)) visited.add(region);
       }
 
-      // Assert: three tile stops, then the regions in reading order.
-      expect(tilesVisited, 3);
+      // Assert: one tile stop, the yellow one (the two tiles counting 0
+      // are disabled, issue #585), then the regions in reading order.
+      expect(tilesVisited, 1);
       expect(visited, <String>['tiles', 'filters', 'chips', 'dish']);
 
       // Act: the card's note button comes first; one more Tab reaches the

@@ -224,6 +224,8 @@ void main() {
             label: 'Skip: 3',
             hint: 'Double tap to clear the filter',
             isButton: true,
+            hasEnabledState: true,
+            isEnabled: true,
             hasSelectedState: true,
             isSelected: true,
             hasTapAction: true,
@@ -235,6 +237,8 @@ void main() {
             label: 'Order as-is: 1',
             hint: 'Double tap to filter',
             isButton: true,
+            hasEnabledState: true,
+            isEnabled: true,
             // `selected: false` is still a selected *state*, which is
             // what lets a screen reader say "not selected" for this tile.
             hasSelectedState: true,
@@ -244,6 +248,88 @@ void main() {
         handle.dispose();
       },
     );
+
+    testWidgets('a tile counting 0 is disabled: a tap reports nothing and a '
+        'screen reader hears it as disabled, with no hint (issue #585)', (
+      tester,
+    ) async {
+      // Arrange
+      final handle = tester.ensureSemantics();
+      final reported = <MenuFilter>[];
+      await _pump(
+        tester,
+        VerdictCounterTiles(
+          greenCount: 0,
+          yellowCount: 2,
+          redCount: 3,
+          filter: MenuFilter.all,
+          onFilterChanged: reported.add,
+        ),
+      );
+
+      // Act
+      await tester.tap(find.text('ORDER AS-IS'));
+      await tester.pump();
+
+      // Assert
+      expect(reported, isEmpty);
+      expect(
+        tester.getSemantics(find.text('ORDER AS-IS')).getSemanticsData(),
+        matchesSemantics(
+          label: 'Order as-is: 0',
+          isButton: true,
+          hasEnabledState: true,
+          hasSelectedState: true,
+        ),
+      );
+      handle.dispose();
+    });
+
+    testWidgets('Tab skips a tile counting 0 (issue #585)', (tester) async {
+      // Arrange
+      final reported = <MenuFilter>[];
+      await _pump(
+        tester,
+        VerdictCounterTiles(
+          greenCount: 0,
+          yellowCount: 2,
+          redCount: 3,
+          filter: MenuFilter.all,
+          onFilterChanged: reported.add,
+        ),
+      );
+
+      // Act: the first Tab stop is the yellow tile, not the empty green.
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+
+      // Assert
+      expect(reported, <MenuFilter>[MenuFilter.yellowOnly]);
+    });
+
+    testWidgets('the active tile stays tappable at 0, so its filter can be '
+        'cleared (issue #585)', (tester) async {
+      // Arrange
+      final reported = <MenuFilter>[];
+      await _pump(
+        tester,
+        VerdictCounterTiles(
+          greenCount: 0,
+          yellowCount: 2,
+          redCount: 3,
+          filter: MenuFilter.greenOnly,
+          onFilterChanged: reported.add,
+        ),
+      );
+
+      // Act
+      await tester.tap(find.text('ORDER AS-IS'));
+      await tester.pump();
+
+      // Assert
+      expect(reported, <MenuFilter>[MenuFilter.all]);
+    });
 
     testWidgets(
       'build does not overflow at a 2x text scale with three-digit counts '
