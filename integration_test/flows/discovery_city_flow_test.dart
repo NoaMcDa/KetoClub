@@ -1,8 +1,9 @@
 // Flow test (FLOW_TEST_CONVENTIONS.md, architecture.md §18.4; issue #549):
 // live Wolt sends every venue's `city` as an empty string, so the city is
-// read from the end of its address. A venue opened from Discovery shows
-// that city in the Recent tab, and the shared menu store's upload (D24)
-// carries it.
+// read from the end of its address. A venue opened from Discovery records
+// that city with its visit and shows it in the Recent tab. A Wolt menu is
+// never sent to the shared menu store (D39); `menu_upload_flow_test.dart`
+// pins that.
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
@@ -75,13 +76,10 @@ void main() {
 
   group('Discovery city flow', () {
     testWidgets('a venue opened from Discovery shows the city its address '
-        'names in the Recent tab, and uploads it', (tester) async {
-      // Setup: consent on, one nearby venue whose menu is stubbed.
+        'names in the Recent tab', (tester) async {
+      // Setup: one nearby venue whose menu is stubbed.
       final fakes = FakeAppDependencies();
-      await fakes.settingsStore.write(
-        // Consent to AI analysis is on by default; the upload needs it.
-        const AppSettings(disclosureSeen: true),
-      );
+      await fakes.settingsStore.write(const AppSettings(disclosureSeen: true));
       fakes.locationService.result = const LocationFound(
         latitude: 32.1663,
         longitude: 34.8436,
@@ -100,9 +98,8 @@ void main() {
       await tester.pumpAndSettle();
       await tapAndSettle(tester, card);
 
-      // Assert: the visit and the upload both carry the city.
+      // Assert: the visit carries the city.
       expect((await fakes.visitHistory.read(_venue.ref))!.city, _city);
-      expect(fakes.menuStoreClient.uploads.single.city, _city);
 
       // Act: back to Explore, then to Recent.
       await tester.pageBack();

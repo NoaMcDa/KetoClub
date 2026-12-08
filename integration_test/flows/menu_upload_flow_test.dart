@@ -1,7 +1,8 @@
 // Flow test (FLOW_TEST_CONVENTIONS.md, architecture.md §18.4; issue #312,
-// D24): with AI-analysis consent on, opening a Discovery card contributes
-// its menu to the shared menu store exactly once, under the card's name
-// and city; with consent off, nothing is sent.
+// D24, D39): opening a Discovery card records the visit under the card's
+// name and city, and sends nothing to the shared menu store, even with
+// AI-analysis consent on. The store keeps no Wolt or 10bis menu and the
+// app uploads none (D39); a scan's upload is `scan_rename_flow_test.dart`'s.
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
@@ -41,7 +42,8 @@ final Menu _menu = Menu(
         Dish(
           id: 'dish-1',
           name: 'Ribeye',
-          // Hebrew, so the menu is in a language an engine answers (D40).
+          // Hebrew, so the menu is in a language an engine answers (D40):
+          // only its source keeps it from the store.
           description: 'אנטריקוט על הגריל',
           price: 120,
           options: <DishOption>[],
@@ -51,70 +53,41 @@ final Menu _menu = Menu(
   ],
 );
 
-/// A dependency set that finds [_venue] nearby and serves its menu, with
-/// AI-analysis consent set to [consent].
-Future<FakeAppDependencies> _fakes({required bool consent}) async {
-  final fakes = FakeAppDependencies();
-  await fakes.settingsStore.write(
-    AppSettings(estimationConsentGiven: consent, disclosureSeen: true),
-  );
-  fakes.locationService.result = const LocationFound(
-    latitude: 32.794,
-    longitude: 34.9896,
-    accuracyMetres: 20,
-  );
-  fakes.venueSearchService.result = const VenuesFound(<Venue>[_venue]);
-  fakes.repository.stub(_venue.ref, MenuFetched(menu: _menu));
-  return fakes;
-}
-
-/// Locates, then opens [_venue]'s card and settles on its menu.
-Future<void> _openCard(WidgetTester tester) async {
-  await tapAndSettle(tester, find.byTooltip(_en.discoveryUseLocation));
-  final card = find.widgetWithText(VenueCard, _venue.name);
-  await tester.ensureVisible(card);
-  await tester.pumpAndSettle();
-  await tapAndSettle(tester, card);
-}
-
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   group('Menu upload flow', () {
-    testWidgets('with consent on, opening a card uploads its menu once, '
-        'named and placed as the card was', (tester) async {
-      // Setup
-      final fakes = await _fakes(consent: true);
+    testWidgets('with consent on, opening a card records it under the '
+        "card's name and city and uploads nothing", (tester) async {
+      // Setup: one nearby venue whose menu is stubbed. Consent to analysis
+      // is on by default, which is what used to send the menu (D24).
+      final fakes = FakeAppDependencies();
+      await fakes.settingsStore.write(const AppSettings(disclosureSeen: true));
+      fakes.locationService.result = const LocationFound(
+        latitude: 32.794,
+        longitude: 34.9896,
+        accuracyMetres: 20,
+      );
+      fakes.venueSearchService.result = const VenuesFound(<Venue>[_venue]);
+      fakes.repository.stub(_venue.ref, MenuFetched(menu: _menu));
       await pumpApp(tester, fakes);
 
-      // Act
-      await _openCard(tester);
+      // Act: locate, and open the card.
+      await tapAndSettle(tester, find.byTooltip(_en.discoveryUseLocation));
+      await showVenueList(tester);
+      final card = find.widgetWithText(VenueCard, _venue.name);
+      await tester.ensureVisible(card);
+      await tester.pumpAndSettle();
+      await tapAndSettle(tester, card);
 
-      // Assert: the menu screen names the venue, and exactly one upload
-      // carries its menu.
+      // Assert: the menu screen names the venue, and the visit is recorded
+      // as the card named and placed it.
       expect(find.text(_venue.name), findsWidgets);
-      final upload = fakes.menuStoreClient.uploads.single;
-      expect(upload.ref, _venue.ref);
-      expect(upload.venueName, _venue.name);
-      expect(upload.city, _venue.city);
-      expect(upload.menu, _menu);
-      // The flow classifier answers with the rule engine, whose result is
-      // never shared.
-      expect(upload.analysis, isNull);
-    });
+      final visit = (await fakes.visitHistory.read(_venue.ref))!;
+      expect(visit.name, _venue.name);
+      expect(visit.city, _venue.city);
 
-    testWidgets('with consent off, opening a card uploads nothing', (
-      tester,
-    ) async {
-      // Setup
-      final fakes = await _fakes(consent: false);
-      await pumpApp(tester, fakes);
-
-      // Act
-      await _openCard(tester);
-
-      // Assert: the menu screen still opened, and nothing left the device.
-      expect(find.text(_venue.name), findsWidgets);
+      // Assert: a Wolt menu never leaves the device for the store (D39).
       expect(fakes.menuStoreClient.uploads, isEmpty);
     });
   });

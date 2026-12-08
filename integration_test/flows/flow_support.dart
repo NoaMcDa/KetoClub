@@ -110,17 +110,23 @@ Future<void> tapAndSettle(WidgetTester tester, Finder finder) async {
 }
 
 /// Scrolls the Discovery screen until its venue list is on screen, when it
-/// is not already, and settles. A no-op when a card is showing or there
-/// is no list.
+/// is not already, and settles. A no-op when every card the list has
+/// built is showing, or there is no list.
 ///
 /// The list is a sliver (`SliverVenueGrid`, issue #446). On a short window
 /// the header, field and chips can fill the screen and leave the list
-/// wholly under the fold, and a finder skips everything in a sliver that
-/// is not on screen — even cards the scroll view has already built. A
-/// flow calls this before it looks for a card, as a user scrolls down to
-/// the results.
+/// under the fold, and a finder skips everything in a sliver that is not
+/// on screen — even cards the scroll view has already built. A flow calls
+/// this before it looks for a card, as a user scrolls down to the results.
+///
+/// One card showing is not enough: with a one-sentence consent banner
+/// (issue #592) the first row's top edge can peek in at the bottom of an
+/// 800×600 window while the next row is still under the fold, so the list
+/// is brought up whenever any built card is off screen.
 Future<void> showVenueList(WidgetTester tester) async {
-  if (find.byType(VenueCard).evaluate().isNotEmpty) return;
+  final built = find.byType(VenueCard, skipOffstage: false).evaluate();
+  final showing = find.byType(VenueCard).evaluate();
+  if (built.isNotEmpty && showing.length == built.length) return;
   final list = find.byType(SliverVenueGrid, skipOffstage: false);
   if (list.evaluate().isEmpty) return;
   await tester.ensureVisible(list);
