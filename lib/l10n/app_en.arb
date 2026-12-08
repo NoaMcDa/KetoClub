@@ -157,6 +157,11 @@
     "placeholders": { "version": { "type": "String" }, "build": { "type": "String" } }
   },
   "settingsAboutLicences": "Open-source licences",
+  "licencesPackageCount": "{count, plural, one{1 licence} other{{count} licences}}",
+  "@licencesPackageCount": {
+    "description": "Under a package's name on the open-source licences page: how many licences it has (#611).",
+    "placeholders": { "count": { "type": "num" } }
+  },
   "settingsAboutPrivacy": "Privacy",
   "settingsAboutReport": "Report a problem",
   "settingsAboutReportHint": "Opens KetoClub's issue tracker on GitHub",

@@ -300,6 +300,18 @@ class AppLocalizationsHe extends AppLocalizations {
   String get settingsAboutLicences => 'רישיונות קוד פתוח';
 
   @override
+  String licencesPackageCount(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count רישיונות',
+      two: 'שני רישיונות',
+      one: 'רישיון אחד',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get settingsAboutPrivacy => 'פרטיות';
 
   @override
@@ -479,6 +491,9 @@ class AppLocalizationsHe extends AppLocalizations {
   }
 
   @override
+  String get savedEntryNoVerdictsEnglish => 'אין פסיקות: תפריט באנגלית';
+
+  @override
   String get savedRemove => 'הסר';
 
   @override
@@ -490,9 +505,6 @@ class AppLocalizationsHe extends AppLocalizations {
   String savedRemovedMessage(String venue) {
     return '$venue הוסרה.';
   }
-
-  @override
-  String get savedEntryNoVerdictsEnglish => 'אין פסיקות: תפריט באנגלית';
 
   @override
   String savedExpiresMinutes(num count) {

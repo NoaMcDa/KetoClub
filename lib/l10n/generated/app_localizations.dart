@@ -596,6 +596,12 @@ abstract class AppLocalizations {
   /// **'Open-source licences'**
   String get settingsAboutLicences;
 
+  /// Under a package's name on the open-source licences page: how many licences it has (#611).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 licence} other{{count} licences}}'**
+  String licencesPackageCount(num count);
+
   /// No description provided for @settingsAboutPrivacy.
   ///
   /// In en, this message translates to:

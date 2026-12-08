@@ -300,6 +300,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsAboutLicences => 'Open-source licences';
 
   @override
+  String licencesPackageCount(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count licences',
+      one: '1 licence',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get settingsAboutPrivacy => 'Privacy';
 
   @override
@@ -479,6 +490,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get savedEntryNoVerdictsEnglish => 'No verdicts: English menu';
+
+  @override
   String get savedRemove => 'Remove';
 
   @override
@@ -490,9 +504,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String savedRemovedMessage(String venue) {
     return 'Removed $venue.';
   }
-
-  @override
-  String get savedEntryNoVerdictsEnglish => 'No verdicts: English menu';
 
   @override
   String savedExpiresMinutes(num count) {

@@ -8,6 +8,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/screens/drinks_guide_screen.dart';
+import 'package:ketoclub/screens/licences_screen.dart';
 import 'package:ketoclub/screens/menu_screen.dart';
 import 'package:ketoclub/screens/not_found_screen.dart';
 import 'package:ketoclub/screens/saved_screen.dart';
@@ -272,6 +273,19 @@ Route<void>? generateRoute(
         currentIndex: AppShell.settingsIndex,
         pageTitle: AppLocalizations.of(context)!.termsTitle,
         child: TermsScreen(backendConfigured: dependencies.backendConfigured),
+      ),
+    );
+  }
+
+  // Opened from Settings → About (issue #611), under the Settings tab as
+  // the terms page is.
+  if (name == licencesRoutePath) {
+    return MaterialPageRoute<void>(
+      settings: settings,
+      builder: (context) => AppShell(
+        currentIndex: AppShell.settingsIndex,
+        pageTitle: AppLocalizations.of(context)!.settingsAboutLicences,
+        child: const LicencesScreen(),
       ),
     );
   }

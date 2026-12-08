@@ -111,6 +111,10 @@
   "settingsAboutVersion": "גרסה",
   "settingsAboutVersionValue": "{version} (בנייה {build})",
   "settingsAboutLicences": "רישיונות קוד פתוח",
+  "licencesPackageCount": "{count, plural, one{רישיון אחד} two{שני רישיונות} other{{count} רישיונות}}",
+  "@licencesPackageCount": {
+    "placeholders": { "count": { "type": "num" } }
+  },
   "settingsAboutPrivacy": "פרטיות",
   "settingsAboutReport": "דיווח על תקלה",
   "settingsAboutReportHint": "פותח את מעקב התקלות של קטוקלאב ב-GitHub",

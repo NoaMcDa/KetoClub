@@ -9,6 +9,7 @@ import 'package:ketoclub/l10n/generated/app_localizations_en.dart';
 import 'package:ketoclub/l10n/generated/app_localizations_he.dart';
 import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/models/venue.dart';
+import 'package:ketoclub/screens/licences_screen.dart';
 import 'package:ketoclub/screens/settings_screen.dart';
 import 'package:ketoclub/screens/terms_screen.dart';
 import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
@@ -17,6 +18,8 @@ import 'package:ketoclub/services/storage/settings_store.dart';
 import 'package:ketoclub/state/locale_controller.dart';
 import 'package:ketoclub/state/settings_controller.dart';
 import 'package:ketoclub/state/theme_mode_controller.dart';
+import 'package:ketoclub/theme/app_theme.dart';
+import 'package:ketoclub/widgets/app_sheet.dart';
 import 'package:provider/provider.dart';
 
 import '../fakes/fake_app_info.dart';
@@ -104,9 +107,11 @@ Future<void> _pump(
   FakeExternalLinkOpener? externalLinkOpener,
   bool backendConfigured = false,
   List<String>? pushedRoutes,
+  ThemeData? theme,
 }) {
   return tester.pumpWidget(
     MaterialApp(
+      theme: theme,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       locale: locale,
@@ -843,6 +848,55 @@ void main() {
         });
       }
 
+      for (final dark in [false, true]) {
+        testWidgets('on a desktop the dialog is capped like the sheets and '
+            'edged apart from the page, ${dark ? 'dark' : 'light'} '
+            '(issue #611)', (tester) async {
+          // Arrange
+          tester.view.devicePixelRatio = 1;
+          tester.view.physicalSize = const Size(1440, 900);
+          addTearDown(tester.view.reset);
+          final repository = FakeMenuRepository();
+          await seedOneMenu(repository);
+          final controller = _controllerFor(
+            repository: repository,
+            history: await openedHistory(),
+          );
+          await _pump(
+            tester,
+            controller,
+            locale: const Locale('he'),
+            theme: dark ? AppTheme.dark() : AppTheme.light(),
+          );
+          await tester.pumpAndSettle();
+
+          // Act
+          final clearCache = find.text(_he.settingsClearCache);
+          await tester.ensureVisible(clearCache);
+          await tester.tap(clearCache);
+          await tester.pumpAndSettle();
+
+          // Assert: the surface is no wider than a sheet (it was about
+          // 1100 px), and drawn with an edge against the scrim.
+          final dialog = find.byType(AlertDialog);
+          expect(dialog, findsOneWidget);
+          final surfaceFinder = find
+              .descendant(of: dialog, matching: find.byType(Material))
+              .first;
+          expect(
+            tester.getSize(surfaceFinder).width,
+            lessThanOrEqualTo(kSheetMaxWidth),
+          );
+          final surface = tester.widget<Material>(surfaceFinder);
+          final shape = surface.shape! as RoundedRectangleBorder;
+          expect(shape.side.style, BorderStyle.solid);
+          expect(
+            shape.side.color,
+            Theme.of(tester.element(dialog)).dividerColor,
+          );
+        });
+      }
+
       testWidgets('Clear is disabled while the Recent list is empty '
           '(issue #596)', (tester) async {
         // Arrange
@@ -1041,10 +1095,13 @@ void main() {
       expect(find.textContaining('build'), findsNothing);
     });
 
-    testWidgets('licences row opens the licence page', (tester) async {
+    testWidgets('licences row opens the KetoClub licences page, not '
+        'the stock Flutter one (issue #611)', (tester) async {
       // Arrange
-      await _pump(tester, _controllerFor());
+      final pushed = <String>[];
+      await _pump(tester, _controllerFor(), pushedRoutes: pushed);
       await tester.pumpAndSettle();
+      pushed.clear();
 
       // Act
       await tester.ensureVisible(find.byKey(aboutLicencesKey));
@@ -1052,7 +1109,8 @@ void main() {
       await tester.pumpAndSettle();
 
       // Assert
-      expect(find.byType(LicensePage), findsOneWidget);
+      expect(pushed, [licencesRoutePath]);
+      expect(find.byType(LicensePage), findsNothing);
     });
 
     testWidgets('privacy row opens the on-device consent text with no '

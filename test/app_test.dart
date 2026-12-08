@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart'
     show
         AppBar,
+        LicensePage,
         MaterialApp,
         NavigationBar,
         TextDirection,
@@ -16,6 +17,7 @@ import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/scanned_menu.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/screens/drinks_guide_screen.dart' show drinksRoutePath;
+import 'package:ketoclub/screens/licences_screen.dart';
 import 'package:ketoclub/screens/menu_screen.dart';
 import 'package:ketoclub/screens/not_found_screen.dart';
 import 'package:ketoclub/screens/scan_screen.dart';
@@ -487,6 +489,13 @@ void main() {
       await tester.pumpAndSettle();
       expect(titles.last, documentTitle(_en.navSettings));
 
+      // Act / Assert: the licences page names itself (issue #611).
+      navigator.pushNamed(licencesRoutePath);
+      await tester.pumpAndSettle();
+      expect(titles.last, documentTitle(_en.settingsAboutLicences));
+      navigator.pop();
+      await tester.pumpAndSettle();
+
       // Act / Assert: a scan or paste no longer on this device is titled
       // after its source, never the bare app name (issues #595, #609).
       navigator.pushNamed('/venue/scan/abc123');
@@ -626,6 +635,51 @@ void main() {
       expect(find.text(name), findsOneWidget);
       expect(find.textContaining('${_en.sourcePasted} · '), findsOneWidget);
       expect(find.text(_en.sourcePasted), findsNothing);
+    });
+  });
+
+  group('/licences (issue #611)', () {
+    testWidgets('opens the themed licences page under the Settings tab', (
+      tester,
+    ) async {
+      // Arrange
+      await tester.pumpWidget(
+        KetoClubApp(dependencies: FakeAppDependencies().dependencies),
+      );
+      await tester.pumpAndSettle();
+
+      // Act
+      tester
+          .state<NavigatorState>(find.byType(Navigator).first)
+          .pushNamed(licencesRoutePath);
+      await tester.pumpAndSettle();
+
+      // Assert: the page, its tab, and the title the Settings entry uses.
+      expect(find.byType(LicencesScreen), findsOneWidget);
+      expect(find.byType(LicensePage), findsNothing);
+      final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
+      expect(bar.selectedIndex, AppShell.settingsIndex);
+      expect(
+        find.descendant(
+          of: find.byType(AppBar),
+          matching: find.text(_en.settingsAboutLicences),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a deep link to /licences opens it over Explore', (
+      tester,
+    ) async {
+      // Arrange
+      final dependencies = FakeAppDependencies().dependencies;
+
+      // Act
+      final routes = generateInitialRoutes(licencesRoutePath, dependencies);
+
+      // Assert
+      expect(routes, hasLength(2));
+      expect(routes.last.settings.name, licencesRoutePath);
     });
   });
 

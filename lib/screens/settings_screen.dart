@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/models/analysis.dart';
+import 'package:ketoclub/screens/licences_screen.dart';
 import 'package:ketoclub/screens/terms_screen.dart';
 import 'package:ketoclub/services/platform/app_info.dart';
 import 'package:ketoclub/services/platform/external_link_opener.dart';
@@ -201,11 +202,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   /// The "About" group (issue #258), last on the screen: the version and
-  /// build, the open-source licences (Flutter's own licence page, which
-  /// also lists the font licence `main.dart` registers), the terms of use
-  /// (issue #604, D42: what using the app accepts, which the first-launch
-  /// banner used to say), the privacy text — the consent section's own
-  /// copy, behind a collapsed disclosure — and a link to the issue tracker.
+  /// build, the open-source licences (KetoClub's own themed page, issue
+  /// #611, which also lists the font licence `main.dart` registers), the
+  /// terms of use (issue #604, D42: what using the app accepts, which the
+  /// first-launch banner used to say), the privacy text — the consent
+  /// section's own copy, behind a collapsed disclosure — and a link to the
+  /// issue tracker.
   Widget _aboutSection(
     BuildContext context,
     AppLocalizations l10n,
@@ -236,7 +238,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               leading: const Icon(Icons.description_outlined),
               title: Text(l10n.settingsAboutLicences),
               trailing: const Icon(Icons.chevron_right),
-              onTap: () => showLicensePage(context: context),
+              onTap: () => Navigator.pushNamed(context, licencesRoutePath),
             ),
             ListTile(
               key: aboutTermsKey,

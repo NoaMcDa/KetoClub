@@ -3,6 +3,7 @@ import 'package:ketoclub/theme/app_tokens.dart';
 import 'package:ketoclub/theme/app_typography.dart';
 import 'package:ketoclub/theme/loader_colors.dart';
 import 'package:ketoclub/theme/verdict_colors.dart';
+import 'package:ketoclub/widgets/app_sheet.dart' show kSheetMaxWidth;
 
 /// Builds the app's light and dark [ThemeData] from [AppTokens]
 /// (architecture.md §6.6). The only place either theme is assembled;
@@ -268,6 +269,20 @@ abstract final class AppTheme {
         backgroundColor: scaffoldBackground,
         modalBackgroundColor: scaffoldBackground,
         surfaceTintColor: Colors.transparent,
+      ),
+      // Every dialog is capped like the sheets (issue #611): on a desktop
+      // a dialog with one long line of text grew to the window's width.
+      // The hairline edge keeps it apart from the dimmed page behind it,
+      // whose colour the dark dialog is close to.
+      dialogTheme: DialogThemeData(
+        constraints: const BoxConstraints(
+          minWidth: 280,
+          maxWidth: kSheetMaxWidth,
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(28),
+          side: BorderSide(color: dividerColor),
+        ),
       ),
       dividerTheme: DividerThemeData(color: dividerColor),
       extensions: [
