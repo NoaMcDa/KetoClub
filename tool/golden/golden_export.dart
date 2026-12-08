@@ -435,6 +435,11 @@ Map<String, Object?> _vocabulary() {
         'caseSensitive': pastedPriceSuffix.isCaseSensitive,
         'unicode': pastedPriceSuffix.isUnicode,
       },
+      // The names a whole line heads a section with (issue #612), for the
+      // paste reader and the scan structurers.
+      'sectionNamesEn': sectionNamesEn,
+      'sectionNamesHe': sectionNamesHe,
+      'menuTitleWords': menuTitleWords,
     },
     'website': <String, Object?>{
       'websiteCategoryNameEn': websiteCategoryNameEn,
@@ -532,6 +537,9 @@ List<String> _allVocabularyWords() => <String>[
   ...noticeCategoryWordsHe,
   ...noticeLineWordsEn,
   ...noticeLineWordsHe,
+  ...sectionNamesEn,
+  ...sectionNamesHe,
+  ...menuTitleWords,
   ...plainDrinkWordsEn,
   ...plainDrinkWordsHe,
   ...drinkNameGuardWordsEn,

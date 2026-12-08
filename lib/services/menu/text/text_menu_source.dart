@@ -18,6 +18,8 @@ import 'package:ketoclub/utils/text_normaliser.dart';
 ///   each leaving a space, and the line's spaces are then collapsed (#600).
 ///   Only a tag's markup goes, and the text between two tags stays, except
 ///   inside `<script>…</script>` and `<style>…</style>`, which go whole.
+/// - A line starting with a Markdown heading marker (`#` to `######` and
+///   a space: `# ראשונות`) loses it and is "emphasised" (#612).
 /// - A line wrapped in `*…*`, `_…_` (WhatsApp bold or italic), `**…**` or
 ///   `__…__` (Markdown bold) loses the markers and is "emphasised";
 ///   `**…**` and then `*…*` inside a line lose their markers (#600).
@@ -34,11 +36,21 @@ import 'package:ketoclub/utils/text_normaliser.dart';
 /// Then each line is, in this order:
 ///
 /// - A section header when it ends in `:`, or is emphasised and unpriced.
+/// - A section header when it is unpriced and all of a section's name
+///   ([sectionNamesHe]: `מנות ראשונות`, `Starters`) or a menu's title
+///   (`תפריט פסח`, [menuTitleWords]), with or without prices in the
+///   paste (#612); unless it is a list item: a dash or a number before
+///   it, or symbols before it and a bullet before the next line too.
 /// - The previous dish's description continued (a wrapped line), straight
 ///   after a dish, when it starts with `(`; or with a dash, unless the
 ///   dish above was itself bulleted (then the dashes are a list); or with
 ///   a lowercase letter, unless the dish above did too (then the paste is
 ///   an all-lowercase list). A line with any other bullet never is.
+/// - In a priced paste (below), a header when it starts with symbols
+///   (`🥗 סלטים`), is unpriced, is shaped like a section's name, and the
+///   next line read is priced and has no bullet, in a paste whose
+///   symbol-started lines are unpriced more than twice as often as priced
+///   (#612): there the symbols mark its headings, not its dishes.
 /// - When the paste is priced (at least [_minPricedLines] priced lines,
 ///   and at least half as many as unpriced ones), an unpriced, unbulleted line
 ///   straight after a priced dish is that dish's description, unless it is
@@ -97,6 +109,7 @@ abstract final class TextMenuSource {
     }
     final pricedPaste =
         pricedCount >= _minPricedLines && pricedCount * 2 >= unpricedCount;
+    final symbolsHead = pricedPaste && _symbolsHead(read);
     final listsBare = pricedPaste && _listsBare(read);
     final describesOnOneLine = pricedPaste && _describesOnOneLine(read);
 
@@ -163,10 +176,25 @@ abstract final class TextMenuSource {
         startCategory(cleaned);
         continue;
       }
+      final mayHead = _mayHead(read, i);
+      if (mayHead && !line.priced && _isSectionName(cleaned)) {
+        startCategory(cleaned);
+        continue;
+      }
 
       final above = dishLine;
       if (canContinue && above != null && _continues(line, above)) {
         describe(cleaned);
+        continue;
+      }
+
+      if (symbolsHead &&
+          !line.priced &&
+          line.bullet == _Bullet.symbol &&
+          mayHead &&
+          _isHeaderShaped(cleaned) &&
+          _nextIsPriced(read, i)) {
+        startCategory(cleaned);
         continue;
       }
 
@@ -262,6 +290,8 @@ abstract final class TextMenuSource {
   static final RegExp _lowercase = RegExp(r'\p{Ll}', unicode: true);
   static final RegExp _latinCapital = RegExp('[A-Z]');
   static final RegExp _dashBullet = RegExp(r'^[-–—]+\s*');
+  static final RegExp _markdownHeading = RegExp(r'^#{1,6}\s+');
+  static const int _asterisk = 0x2A;
   static final RegExp _numberBullet = RegExp(r'^\d{1,2}[.)]\s+');
   static final RegExp _emphasis = RegExp(
     r'^(\*\*|__|[*_])([^*_\s](?:[^*_]*[^*_\s])?)\1$',
@@ -297,6 +327,11 @@ abstract final class TextMenuSource {
           .trim();
     }
     var emphasised = false;
+    final marker = _markdownHeading.firstMatch(text);
+    if (marker != null) {
+      text = text.substring(marker.end);
+      emphasised = true;
+    }
     final emphasis = _emphasis.firstMatch(text);
     if (emphasis != null) {
       text = emphasis.group(2)!;
@@ -321,8 +356,12 @@ abstract final class TextMenuSource {
         start += 1;
       }
       if (start > 0) {
+        // An asterisk marks a footnote or a list item, never a heading's
+        // own emoji (#612).
+        bullet = runes.take(start).contains(_asterisk)
+            ? _Bullet.other
+            : _Bullet.symbol;
         text = String.fromCharCodes(runes.skip(start)).trim();
-        bullet = _Bullet.other;
       }
     }
     final withoutSuffix = text.replaceFirst(pastedPriceSuffix, '').trim();
@@ -350,6 +389,7 @@ abstract final class TextMenuSource {
   static bool _continues(_Line line, _Line above) {
     switch (line.bullet) {
       case _Bullet.other:
+      case _Bullet.symbol:
         return false;
       case _Bullet.dash:
         return above.bullet == _Bullet.none;
@@ -441,6 +481,66 @@ abstract final class TextMenuSource {
     return only != null && !only.priced && !_whitespace.hasMatch(only.text);
   }
 
+  /// Whether [text], a line with no digit, is all of a section's name
+  /// ([sectionNamesHe], [sectionNamesEn]: `מנות ראשונות`, `Starters`) once
+  /// normalised, or a title of at most [pastedHeaderMaxWords] words whose
+  /// first or last word is one of [menuTitleWords] (`תפריט פסח`, `Kids
+  /// menu`) (#612).
+  static bool _isSectionName(String text) {
+    if (_digit.hasMatch(text)) return false;
+    final key = TextNormaliser.normalise(text);
+    if (key.isEmpty) return false;
+    if (_sectionNames.contains(key)) return true;
+    final words = key.split(' ');
+    return words.length <= pastedHeaderMaxWords &&
+        (_menuTitles.contains(words.first) || _menuTitles.contains(words.last));
+  }
+
+  /// [sectionNamesEn] and [sectionNamesHe], normalised.
+  static final Set<String> _sectionNames = <String>{
+    for (final name in <String>[...sectionNamesEn, ...sectionNamesHe])
+      TextNormaliser.normalise(name),
+  };
+
+  /// [menuTitleWords], normalised.
+  static final Set<String> _menuTitles = <String>{
+    for (final word in menuTitleWords) TextNormaliser.normalise(word),
+  };
+
+  /// Whether line [index] may be a section header (#612): it has no
+  /// bullet, or it starts with symbols (`🥗 סלטים`) and the next line read
+  /// has no bullet, so the symbols are the heading's own and not a list's.
+  /// A dash or a number always marks a list item.
+  static bool _mayHead(List<_Line?> read, int index) {
+    final line = read[index];
+    if (line == null) return false;
+    if (line.bullet == _Bullet.none) return true;
+    if (line.bullet != _Bullet.symbol) return false;
+    for (var i = index + 1; i < read.length; i++) {
+      final next = read[i];
+      if (next != null) return next.bullet == _Bullet.none;
+    }
+    return true;
+  }
+
+  /// Whether the lines [read] that start with symbols are unpriced more
+  /// than twice as often as priced (#612): then the symbols mark the
+  /// paste's headings (`🥗 סלטים`), where a paste that starts its dishes
+  /// with them (`🌱 Veggie Box 48`) leaves an unpriced one a dish.
+  static bool _symbolsHead(List<_Line?> read) {
+    var priced = 0;
+    var unpriced = 0;
+    for (final line in read) {
+      if (line == null || line.bullet != _Bullet.symbol) continue;
+      if (line.priced) {
+        priced += 1;
+      } else {
+        unpriced += 1;
+      }
+    }
+    return priced * 2 < unpriced;
+  }
+
   /// Whether the next line after [index] that was read is priced.
   static bool _nextIsPriced(List<_Line?> read, int index) {
     for (var i = index + 1; i < read.length; i++) {
@@ -485,8 +585,13 @@ enum _Bullet {
   /// A dash: a description under a plain dish, a list item under another.
   dash,
 
-  /// A number or a symbol: always a list item.
+  /// A number (`1.`, `2)`), or a run of symbols holding an asterisk
+  /// (`*`, `**`): always a list item.
   other,
+
+  /// A run of symbols (`•`, `▪️`, `🔸`, `#`): a list item, or a
+  /// heading's emoji when the next line has no bullet (#612).
+  symbol,
 }
 
 /// One pasted line after [TextMenuSource] cleaned it.

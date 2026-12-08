@@ -306,6 +306,42 @@ def test_a_photographed_hebrew_menu_with_a_name_and_description_a_dish() -> None
     ]
 
 
+def test_a_photographed_title_and_section_names_are_headings_not_dishes() -> None:
+    # #612: a photo whose title and headings are set no larger than its
+    # dish names, with its prices lost, read "תפריט פסח" and "מנות ראשונות"
+    # as dishes. A section's name or the menu's title is a heading at any
+    # size; the title heads nothing, as a section follows it.
+    lines = [
+        "תפריט פסח",
+        "מנות ראשונות",
+        "הלחם שלנו",
+        "צלחת חריפים, סלסת עגבניות",
+        "סלט קיסר",
+        "חסה, קרוטונים, פרמזן",
+        "עיקריות",
+        "סטייק אנטריקוט",
+        "חמאה, שום, רוזמרין",
+    ]
+    page = _ocr_page(
+        *(
+            _rtl(text, 940, 40 + 40 * row, size=30, line=row)
+            for row, text in enumerate(lines)
+        )
+    )
+
+    assert _named(read_dishes([page])) == [
+        ("מנות ראשונות", "הלחם שלנו", "צלחת חריפים, סלסת עגבניות"),
+        ("מנות ראשונות", "סלט קיסר", "חסה, קרוטונים, פרמזן"),
+        ("עיקריות", "סטייק אנטריקוט", "חמאה, שום, רוזמרין"),
+    ]
+    menu = structure([page], now=_NOW)
+    assert menu is not None
+    assert [category.name for category in menu.categories] == [
+        "מנות ראשונות",
+        "עיקריות",
+    ]
+
+
 def test_a_tilted_photograph_is_levelled() -> None:
     slope = 0.05
     words = []

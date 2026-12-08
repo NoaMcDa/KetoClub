@@ -34,7 +34,9 @@ module reads the layout instead of the text, in seven steps per page:
    priced line starts a dish; otherwise a bold or larger line after a plain
    one does (a PDF's fonts), and the first line is the name. The other
    lines are the description, joined. A heading is a short unpriced line
-   that ends with ``:``, is clearly larger than the dish names, or stands
+   that ends with ``:``, is a section's name or the menu's title
+   (:func:`app.keto.text_menu.is_section_name`: ``מנות ראשונות``,
+   ``תפריט פסח``; #612), is clearly larger than the dish names, or stands
    alone on a page whose dishes have prices.
 7. **Not dishes.** Phone numbers, addresses, web addresses, opening hours,
    VAT and allergen notes, page numbers, lines with no word, and a priced
@@ -59,7 +61,7 @@ from typing import Final
 
 from app.keto.fingerprint import scan_ref
 from app.keto.models import Dish, Menu, MenuCategory, VenueRef
-from app.keto.text_menu import dart_iso8601
+from app.keto.text_menu import dart_iso8601, is_section_name
 from app.keto.vocabulary import vocabulary
 from app.reading.words import (
     PageWords,
@@ -1058,6 +1060,11 @@ def _is_heading(
             or _shaped_like_name(following)
             or (stats.styled and following.bold_share >= 0.6)
         )
+    if is_section_name(text):
+        # A section's own name (``מנות ראשונות``) or the menu's title
+        # (``תפריט פסח``), whatever its size: a photograph's headings are
+        # often set no larger than its dish names (#612).
+        return True
     ratio = HEADING_SIZE_STYLED if stats.styled else HEADING_SIZE_OCR
     if stats.name_size > 0 and line.size >= ratio * stats.name_size:
         return True

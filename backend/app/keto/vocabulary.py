@@ -293,6 +293,9 @@ class PastedConstants:
 
     pasted_header_max_words: int
     pasted_price_suffix: RegexSource
+    section_names_en: tuple[str, ...]
+    section_names_he: tuple[str, ...]
+    menu_title_words: tuple[str, ...]
 
 
 @dataclass(frozen=True, slots=True)
@@ -649,6 +652,9 @@ def parse_vocabulary(raw: Any) -> Vocabulary:
                 case_sensitive=_bool(suffix["caseSensitive"], "caseSensitive"),
                 unicode=_bool(suffix["unicode"], "unicode"),
             ),
+            section_names_en=_strs(pasted["sectionNamesEn"], "sectionNamesEn"),
+            section_names_he=_strs(pasted["sectionNamesHe"], "sectionNamesHe"),
+            menu_title_words=_strs(pasted["menuTitleWords"], "menuTitleWords"),
         ),
         website=WebsiteConstants(
             website_category_name_en=_str(website["websiteCategoryNameEn"], "en"),

@@ -2230,6 +2230,422 @@
             {
               "description": "",
               "id": "p1",
+              "name": "סלמון בגריל",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted",
+          "name": "Pasted menu"
+        },
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p2",
+              "name": "פסטה קרבונרה",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted-1",
+          "name": "ראשונות"
+        },
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p3",
+              "name": "Steak",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p4",
+              "name": "Fries",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p5",
+              "name": "1 Burger",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted-2",
+          "name": "Mains"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "bc9ee6fc",
+        "source": "scan"
+      }
+    },
+    "text": "**סלמון בגריל** 78\n# ראשונות\n- פסטה קרבונרה 64\n## Mains\nSteak 98\n# Fries 20\n#1 Burger",
+    "uncategorisedName": "Pasted menu"
+  },
+  {
+    "menu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p1",
+              "name": "Grilled salmon",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p2",
+              "name": "Caesar salad, no croutons",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted-1",
+          "name": "Starters"
+        },
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p3",
+              "name": "Steak",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted-2",
+          "name": "Mains"
+        },
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p4",
+              "name": "Fries",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted-3",
+          "name": "Lunch menu"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "c3f5f5e3",
+        "source": "scan"
+      }
+    },
+    "text": "Starters\nGrilled salmon\nCaesar salad, no croutons\nMains\nSteak\nLunch menu\nFries",
+    "uncategorisedName": "Pasted menu"
+  },
+  {
+    "menu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p1",
+              "name": "חומוס",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted-2",
+          "name": "מנות ראשונות"
+        },
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p2",
+              "name": "קולה",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted-3",
+          "name": "שתייה קלה"
+        },
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p3",
+              "name": "עוגת גבינה",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p4",
+              "name": "סלט מנות ראשונות",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "עיקריות",
+              "id": "p5",
+              "name": "קינוח",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted-4",
+          "name": "קינוחים 🍰"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "6c5e78bf",
+        "source": "scan"
+      }
+    },
+    "text": "תפריט פסח\nמנות ראשונות\nחומוס\n‫שתייה קלה\nקולה\n🍰 קינוחים 🍰\nעוגת גבינה\nסלט מנות ראשונות\nקינוח\n- עיקריות",
+    "uncategorisedName": "Pasted menu"
+  },
+  {
+    "menu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p1",
+              "name": "סלט יווני",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p2",
+              "name": "סלט קיסר",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted-1",
+          "name": "סלטים"
+        },
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p3",
+              "name": "אנטריקוט",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p4",
+              "name": "פרגית",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted-2",
+          "name": "מהגריל"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "5f0cc032",
+        "source": "scan"
+      }
+    },
+    "text": "🥗 סלטים\nסלט יווני 42\nסלט קיסר 48\n🍖 מהגריל\nאנטריקוט 120\nפרגית 78",
+    "uncategorisedName": "Pasted menu"
+  },
+  {
+    "menu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p1",
+              "name": "סלט יווני",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p2",
+              "name": "חומוס",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p3",
+              "name": "סטייק",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p4",
+              "name": "פרגית",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p5",
+              "name": "Soup",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p6",
+              "name": "Caesar salad",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted",
+          "name": "Pasted menu"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "2d948818",
+        "source": "scan"
+      }
+    },
+    "text": "🔸 סלט יווני 42\n🔸 חומוס\n🔸 סטייק 120\n• פרגית 78\n• Soup\n1. Caesar salad 48",
+    "uncategorisedName": "Pasted menu"
+  },
+  {
+    "menu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p1",
+              "name": "סלט יווני",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p2",
+              "name": "סלט טבעוני",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p3",
+              "name": "מארז טבעוני",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p4",
+              "name": "סטייק",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p5",
+              "name": "כנפיים חריפות",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p6",
+              "name": "מגיע מפורק",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p7",
+              "name": "פרגית",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted",
+          "name": "Pasted menu"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "327ae9d9",
+        "source": "scan"
+      }
+    },
+    "text": "סלט יווני 42\n🌱 סלט טבעוני 46\n🌱 מארז טבעוני\nסטייק 120\n🌶 כנפיים חריפות 58\n*מגיע מפורק\nפרגית 78",
+    "uncategorisedName": "Pasted menu"
+  },
+  {
+    "menu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p1",
               "name": "Hummus",
               "options": [],
               "page": null,
@@ -2842,25 +3258,9 @@
               "price": 0.0
             },
             {
-              "description": "Mains",
+              "description": "",
               "id": "p2",
               "name": "Soup",
-              "options": [],
-              "page": null,
-              "price": 0.0
-            },
-            {
-              "description": "mains",
-              "id": "p3",
-              "name": "Steak",
-              "options": [],
-              "page": null,
-              "price": 0.0
-            },
-            {
-              "description": "",
-              "id": "p4",
-              "name": "Fish",
               "options": [],
               "page": null,
               "price": 0.0
@@ -2873,6 +3273,34 @@
           "dishes": [
             {
               "description": "",
+              "id": "p3",
+              "name": "Steak",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted-1",
+          "name": "Mains"
+        },
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p4",
+              "name": "Fish",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted-2",
+          "name": "mains"
+        },
+        {
+          "dishes": [
+            {
+              "description": "",
               "id": "p5",
               "name": "Tuna",
               "options": [],
@@ -2880,7 +3308,7 @@
               "price": 0.0
             }
           ],
-          "id": "pasted-1",
+          "id": "pasted-3",
           "name": "Salads"
         }
       ],
@@ -2888,7 +3316,7 @@
       "fetchedAt": "2026-01-01T00:00:00.000Z",
       "venueName": null,
       "venueRef": {
-        "platformId": "b2a15113",
+        "platformId": "7160d887",
         "source": "scan"
       }
     },

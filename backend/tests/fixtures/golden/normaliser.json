@@ -10093,6 +10093,240 @@
   },
   {
     "containsHebrew": false,
+    "in": "starters",
+    "isRemovalOptionValue": false,
+    "normalised": "starters"
+  },
+  {
+    "containsHebrew": false,
+    "in": "appetizers",
+    "isRemovalOptionValue": false,
+    "normalised": "appetizers"
+  },
+  {
+    "containsHebrew": false,
+    "in": "first courses",
+    "isRemovalOptionValue": false,
+    "normalised": "first courses"
+  },
+  {
+    "containsHebrew": false,
+    "in": "main courses",
+    "isRemovalOptionValue": false,
+    "normalised": "main courses"
+  },
+  {
+    "containsHebrew": false,
+    "in": "main dishes",
+    "isRemovalOptionValue": false,
+    "normalised": "main dishes"
+  },
+  {
+    "containsHebrew": false,
+    "in": "soups",
+    "isRemovalOptionValue": false,
+    "normalised": "soups"
+  },
+  {
+    "containsHebrew": false,
+    "in": "pizzas",
+    "isRemovalOptionValue": false,
+    "normalised": "pizzas"
+  },
+  {
+    "containsHebrew": false,
+    "in": "pastas",
+    "isRemovalOptionValue": false,
+    "normalised": "pastas"
+  },
+  {
+    "containsHebrew": false,
+    "in": "sweets",
+    "isRemovalOptionValue": false,
+    "normalised": "sweets"
+  },
+  {
+    "containsHebrew": false,
+    "in": "kids",
+    "isRemovalOptionValue": false,
+    "normalised": "kids"
+  },
+  {
+    "containsHebrew": false,
+    "in": "kids menu",
+    "isRemovalOptionValue": false,
+    "normalised": "kids menu"
+  },
+  {
+    "containsHebrew": true,
+    "in": "ראשונות",
+    "isRemovalOptionValue": false,
+    "normalised": "ראשונות"
+  },
+  {
+    "containsHebrew": true,
+    "in": "מנות ראשונות",
+    "isRemovalOptionValue": false,
+    "normalised": "מנות ראשונות"
+  },
+  {
+    "containsHebrew": true,
+    "in": "מנה ראשונה",
+    "isRemovalOptionValue": false,
+    "normalised": "מנה ראשונה"
+  },
+  {
+    "containsHebrew": true,
+    "in": "מנות עיקריות",
+    "isRemovalOptionValue": false,
+    "normalised": "מנות עיקריות"
+  },
+  {
+    "containsHebrew": true,
+    "in": "מנה עיקרית",
+    "isRemovalOptionValue": false,
+    "normalised": "מנה עיקרית"
+  },
+  {
+    "containsHebrew": true,
+    "in": "מנות פתיחה",
+    "isRemovalOptionValue": false,
+    "normalised": "מנות פתיחה"
+  },
+  {
+    "containsHebrew": true,
+    "in": "פתיחים",
+    "isRemovalOptionValue": false,
+    "normalised": "פתיחימ"
+  },
+  {
+    "containsHebrew": true,
+    "in": "מנות אחרונות",
+    "isRemovalOptionValue": false,
+    "normalised": "מנות אחרונות"
+  },
+  {
+    "containsHebrew": true,
+    "in": "מרקים",
+    "isRemovalOptionValue": false,
+    "normalised": "מרקימ"
+  },
+  {
+    "containsHebrew": true,
+    "in": "תוספות בצד",
+    "isRemovalOptionValue": false,
+    "normalised": "תוספות בצד"
+  },
+  {
+    "containsHebrew": true,
+    "in": "תוספות צד",
+    "isRemovalOptionValue": false,
+    "normalised": "תוספות צד"
+  },
+  {
+    "containsHebrew": true,
+    "in": "שתיה קלה",
+    "isRemovalOptionValue": false,
+    "normalised": "שתיה קלה"
+  },
+  {
+    "containsHebrew": true,
+    "in": "שתיה קרה",
+    "isRemovalOptionValue": false,
+    "normalised": "שתיה קרה"
+  },
+  {
+    "containsHebrew": true,
+    "in": "משקאות חמים",
+    "isRemovalOptionValue": false,
+    "normalised": "משקאות חמימ"
+  },
+  {
+    "containsHebrew": true,
+    "in": "משקאות קרים",
+    "isRemovalOptionValue": false,
+    "normalised": "משקאות קרימ"
+  },
+  {
+    "containsHebrew": true,
+    "in": "מיוחדים",
+    "isRemovalOptionValue": false,
+    "normalised": "מיוחדימ"
+  },
+  {
+    "containsHebrew": true,
+    "in": "המיוחדים שלנו",
+    "isRemovalOptionValue": false,
+    "normalised": "המיוחדימ שלנו"
+  },
+  {
+    "containsHebrew": true,
+    "in": "מנות ילדים",
+    "isRemovalOptionValue": false,
+    "normalised": "מנות ילדימ"
+  },
+  {
+    "containsHebrew": true,
+    "in": "ארוחות ילדים",
+    "isRemovalOptionValue": false,
+    "normalised": "ארוחות ילדימ"
+  },
+  {
+    "containsHebrew": true,
+    "in": "ילדים",
+    "isRemovalOptionValue": false,
+    "normalised": "ילדימ"
+  },
+  {
+    "containsHebrew": true,
+    "in": "עסקיות",
+    "isRemovalOptionValue": false,
+    "normalised": "עסקיות"
+  },
+  {
+    "containsHebrew": true,
+    "in": "ארוחות עסקיות",
+    "isRemovalOptionValue": false,
+    "normalised": "ארוחות עסקיות"
+  },
+  {
+    "containsHebrew": true,
+    "in": "ארוחות בוקר",
+    "isRemovalOptionValue": false,
+    "normalised": "ארוחות בוקר"
+  },
+  {
+    "containsHebrew": true,
+    "in": "דגים ופירות ים",
+    "isRemovalOptionValue": false,
+    "normalised": "דגימ ופירות ימ"
+  },
+  {
+    "containsHebrew": true,
+    "in": "בשרים",
+    "isRemovalOptionValue": false,
+    "normalised": "בשרימ"
+  },
+  {
+    "containsHebrew": true,
+    "in": "מתוקים",
+    "isRemovalOptionValue": false,
+    "normalised": "מתוקימ"
+  },
+  {
+    "containsHebrew": true,
+    "in": "תפריט",
+    "isRemovalOptionValue": false,
+    "normalised": "תפריט"
+  },
+  {
+    "containsHebrew": false,
+    "in": "menu",
+    "isRemovalOptionValue": false,
+    "normalised": "menu"
+  },
+  {
+    "containsHebrew": false,
     "in": "water",
     "isRemovalOptionValue": false,
     "normalised": "water"

@@ -3754,6 +3754,92 @@ void main() {
         expect(find.byType(ScannedPageHeader), findsNWidgets(3));
       });
 
+      testWidgets('a scan read from several pages with sections gets the '
+          'section chips, and each page heads its sections again '
+          '(issue #612)', (tester) async {
+        // Arrange: Starters on page 1, Mains running on to page 2.
+        final registry = ScannedPagesRegistry()..put(_scanRef, _threePages());
+        final controller = _controllerFor(
+          repository: FakeMenuRepository()
+            ..stub(
+              _scanRef,
+              MenuFetched(
+                menu: Menu(
+                  venueRef: _scanRef,
+                  currency: 'ILS',
+                  fetchedAt: DateTime.utc(2026, 12, 8),
+                  categories: [
+                    MenuCategory(
+                      id: 'scanned-1',
+                      name: 'Starters',
+                      dishes: [_pagedDish('Soup', 's1', 1)],
+                    ),
+                    MenuCategory(
+                      id: 'scanned-2',
+                      name: 'Mains',
+                      dishes: [
+                        _pagedDish('Ribeye', 'm1', 1),
+                        _pagedDish('Salmon', 'm2', 2),
+                      ],
+                    ),
+                  ],
+                ),
+                fromCache: true,
+              ),
+            ),
+        );
+
+        // Act
+        await _pump(tester, controller, ref: _scanRef, scannedPages: registry);
+        await tester.pumpAndSettle();
+
+        // Assert: both section chips, beside the page chips.
+        final chips = find.byType(CategoryChips);
+        expect(
+          find.descendant(of: chips, matching: find.text('Starters')),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: chips, matching: find.text('Mains')),
+          findsOneWidget,
+        );
+        expect(find.byType(ScannedPageChips), findsOneWidget);
+
+        // Assert: page 1 heads Starters then Mains; page 2 heads Mains
+        // again above its own dish.
+        List<double> headerTops(String name) {
+          final inChips = find
+              .descendant(of: chips, matching: find.text(name))
+              .evaluate()
+              .toSet();
+          return [
+            for (final element in find.text(name).evaluate())
+              if (!inChips.contains(element))
+                tester
+                    .getTopLeft(find.byElementPredicate((e) => e == element))
+                    .dy,
+          ]..sort();
+        }
+
+        final mains = headerTops('Mains');
+        expect(mains, hasLength(2));
+        expect(headerTops('Starters'), hasLength(1));
+        final pageOne = tester.getTopLeft(_pageHeader(1)).dy;
+        final pageTwo = tester.getTopLeft(_pageHeader(2)).dy;
+        final starters = headerTops('Starters').single;
+        final mainsOne = mains.first;
+        final mainsTwo = mains.last;
+        expect(pageOne, lessThan(starters));
+        expect(starters, lessThan(tester.getTopLeft(find.text('Soup')).dy));
+        expect(mainsOne, inExclusiveRange(starters, pageTwo));
+        expect(mainsTwo, greaterThan(pageTwo));
+        expect(
+          tester.getTopLeft(find.text('Salmon')).dy,
+          greaterThan(mainsTwo),
+        );
+        expect(tester.takeException(), isNull);
+      });
+
       testWidgets('a one-page scan shows no page header and no page chips', (
         tester,
       ) async {

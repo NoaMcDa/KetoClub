@@ -3112,7 +3112,12 @@ fallback when a platform blocks the browser (§6, §13); this builds it.
   the next dish at least as often as they trail such a line, which is otherwise
   a wrapped description's end), and an unpriced short line before a priced one is a
   header; a paste without prices reads as before. The Python twin (`app/keto/text_menu.py`) and
-  the `text_menu` goldens move with it.
+  the `text_menu` goldens move with it. Since #612 an unpriced line that is all
+  of a section's name or a menu's title (`sectionNamesHe`, `menuTitleWords`:
+  `מנות ראשונות`, `Starters`, `תפריט פסח`) is a header with or without prices,
+  `# ` marks a header, and an emoji before a short line heads a section where
+  the paste's emoji mostly start unpriced lines; the scan structurers read the
+  same names as headings.
 - **The reference.** A paste's `VenueRef` is `scan/<hex of
   TextNormaliser.menuFingerprint(menu)>`, eight digits, so the same dishes pasted
   again are the same cache entry (the price does not enter the fingerprint) and

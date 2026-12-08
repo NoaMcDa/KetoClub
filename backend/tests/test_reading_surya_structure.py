@@ -324,6 +324,24 @@ def test_a_list_of_names_without_prices_is_a_dish_each() -> None:
     ]
 
 
+def test_a_title_and_a_section_name_head_an_unpriced_page_unlabelled() -> None:
+    # #612: Surya called neither line a heading and the page has no prices,
+    # so "תפריט פסח" and "מנות ראשונות" were dishes. A section's name or the
+    # menu's title heads its dishes whatever the label; the title heads
+    # nothing, as a section follows it.
+    dishes = _read(
+        _block(["תפריט פסח"], 400, 20, 900),
+        _block(["מנות ראשונות"], 400, 80, 900),
+        _block(["הלחם שלנו", "צלחת חריפים, סלסת עגבניות"], 400, 140, 900),
+        _block(["Mains"], 400, 260, 900),
+        _block(["Ribeye", "Butter, garlic, rosemary"], 400, 320, 900),
+    )
+    assert dishes == [
+        ("מנות ראשונות", "הלחם שלנו", "צלחת חריפים, סלסת עגבניות"),
+        ("Mains", "Ribeye", "Butter, garlic, rosemary"),
+    ]
+
+
 def test_pictures_footers_junk_and_notes_are_not_dishes() -> None:
     dishes = _read(
         _block(["Bistro Example"], 100, 0, 700, label="pageheader"),
