@@ -352,7 +352,8 @@ ketoclub/
 │   │   │                                 # header, search, filter chips, venue cards
 │   │   ├── menu_screen.dart              # classified menu, filters (green / green+yellow / all)
 │   │   ├── waiter_card_sheet.dart        # full-screen high-contrast script + copy button
-│   │   ├── settings_screen.dart          # consent text (the net-carb limit and dietary toggles left in D37) — no key section (D12, D32)
+│   │   ├── settings_screen.dart          # consent switch and text (the net-carb limit and dietary toggles left in D37) — no key section (D12, D32)
+│   │   ├── terms_screen.dart             # Terms of use, from Settings → About: what using the app accepts, per build (D42)
 │   │   ├── scan_screen.dart              # Scan tab: paste, QR, photos/PDF (read by the backend, D33; "not available yet" with none, D32)
 │   │   └── saved_screen.dart             # Recent tab (was "Saved"): the visit history joined to the cache,
 │   │                                     # offline access, remove, rename a scan (#48, #251, #313, #315; D23)
@@ -2230,7 +2231,7 @@ languages. Collapsing reasons is a bug.
 | Reason | Where it arises | What the user sees | Way out |
 |---|---|---|---|
 | `MenuFetch.offline` | adapter, socket/DNS error — any exception sending or reading, a TLS handshake failure and a socket closed mid-body included, caught as `Exception` (#278); also a proxy 502/504 (Wolt unreachable or timed out through the backend, D11 — retry is the same way out either way) | "No connection. Showing the cached menu from {date}." (if any) | retry |
-| `MenuFetch.blockedByBrowser` | adapter, request refused by the browser (CORS, §13), only when no backend proxy is configured | "Not available in a browser" over "KetoClub opens {platform} menus only in its phone app, not in a web browser. …" (#575) | Scan tab, back |
+| `MenuFetch.blockedByBrowser` | adapter, request refused by the browser (CORS, §13), only when no backend proxy is configured | "Not available in a browser" over "KetoClub cannot open {platform} menus in a web browser. …", naming no phone app since D42 (#575, #604) | Scan tab, back |
 | `MenuFetch.notFound` | adapter, 404 (passed through unchanged by the proxy) | "Venue not found on {platform}. Check the link." | edit input |
 | `MenuFetch.platformChanged` | adapter, non-JSON / unexpected shape | "{platform} changed its menu format. Please report this." | report |
 | `MenuFetch.unsupportedSource` | repository | "KetoClub cannot read menus from this site yet." | paste text (Phase 4) |
@@ -2410,6 +2411,9 @@ menu store, venue search and prediction-log bullets are unchanged.
     involved. Settings' consent copy says, on every build, that the position
     goes "to Wolt" and is "not stored"; the web build already sent it through
     the backend under that wording, and D25 did not reword it (§17.7).
+    *(D39 removed this route: a phone asks Wolt itself and a browser asks for
+    no position. Since D42 the position sentences are on the terms page
+    only.)*
   - Kept by KetoClub's server, on a Keton server with `MONGODB_URI` set (D31,
     #535): **the prediction log**. For each dish Keton decides, the dish input
     (category, name, description, option labels and values), Keton's raw
@@ -2425,8 +2429,16 @@ menu store, venue search and prediction-log bullets are unchanged.
     counters (`GET /v1/admin/metrics`, #539) hold counts by closed-set names
     only, no dish and no id.
   - Nowhere else. There is no telemetry.
-- **Consent (D16, issue #167).** AI analysis is **on by default** on a
-  fresh install: `AppSettings.estimationConsentGiven` defaults to `true`.
+- **Consent (D16, issue #167; D42, issue #604).** Analysis is **on by
+  default** on a fresh install: `AppSettings.estimationConsentGiven`
+  defaults to `true`. **Since D42 the consent comes from the terms of
+  use:** using the app accepts them, nothing asks on first launch, and the
+  Terms of use page (`TermsScreen`, Settings → About) says, true per build,
+  what is sent, what is kept and where a position goes. The Settings switch
+  still turns analysis off, says so in a snack bar, and a stored `false`
+  still wins over the default. `ConsentDisclosureBanner`, `disclosureSeen`
+  and the location sentences under Settings' consent text are gone; the
+  rest of this paragraph, up to the D32 copy, is history.
   A one-off `ConsentDisclosureBanner` shown on Explore states in plain
   language what leaves the device — dish text to KetoClub's server, which
   analyses it itself or forwards it to Google's Gemini API, scanned pages and
@@ -2954,7 +2966,8 @@ backend's `POST /v1/scan` in front of the device's vision call, still with no
 rules fallback; see D25.)*
 
 **D16 — AI analysis is on by default.** *(2026-09-28; answers issue #167;
-amends §11.)* D2 makes the language model the primary classifier, but
+amends §11. D42 removed the banner: the consent now comes from the terms
+of use, and the default stays on.)* D2 makes the language model the primary classifier, but
 `AppSettings.estimationConsentGiven` defaulted to `false`, so a fresh
 install always saw rules-engine verdicts and the "why not AI" banner until
 the user hunted for the Settings switch. That defeated the point of D2 for
@@ -4491,6 +4504,8 @@ fallback to `/v1/chat`, and a phone's own key.
    `consentDisclosureShortOnDevice`: nothing is sent, and the rules run on the
    device. The `Direct` and `DirectViaBackend` variants and every Settings key
    string are gone; the scan disclosure is one string, `scanScreenDisclosure`.
+   *(D42 deleted the banner and its two strings; the terms page took them
+   over.)*
 9. **Flows.** `direct_gemini_analysis_flow_test.dart` and
    `menu_question_flow_test.dart` are deleted;
    `backend_fallback_flow_test.dart` lost its "with a key, Gemini directly"
@@ -5345,6 +5360,71 @@ erased by a later open with none.
 
 ---
 
+### D42 — No consent banner: using the app accepts the terms of use
+
+*(Amends D16, §11 and #592's banner and location sentences. The owner's
+answers on the Decision Desk, 2026-12-08, cards 58 to 60; issue #604,
+branch `claude/terms-604`. D41 is #601's.)*
+
+**Why.** The owner: "I want it to be added to terms and conditions. No
+more banners anymore." The first-launch banner on Explore was the only
+thing between a fresh install and its first analysis, and it pushed
+Explore's content down on every new phone and browser. The two location
+sentences under Settings' consent text named Wolt to a web user who has
+none (D39), and the browser messages pointed to a phone app that is not
+released.
+
+**What was decided.**
+
+1. **No banner.** `ConsentDisclosureBanner`, its five strings
+   (`consentDisclosureOk`, `…TurnOff`, `…Short`, `…ShortOnDevice`,
+   `…Details`), `AppSettings.disclosureSeen` (an older record's key is
+   ignored and dropped on the next save), `SettingsController`'s
+   `acknowledgeDisclosure` and `declineDisclosure`, and `SettingsSection`
+   (the banner's way into Settings) are deleted. `VenueSearchScreen` no
+   longer takes the settings store. No other banner replaces it.
+2. **A Terms of use page** (`lib/screens/terms_screen.dart`, route
+   `/terms`, under the Settings tab), opened from a "Terms of use" row in
+   Settings → About, by tap or by keyboard. It says that using the app
+   accepts the terms, then two sections, each paragraph chosen by the
+   build (`termsMenuParagraphs`, `termsLocationParagraphs`):
+   - *Menus.* With a backend: what the app sends KetoClub's server to
+     analyse a menu (dish text, scanned pages, or a website's address),
+     what the server keeps (D24, D31, D39), the install id (D12, D24), and
+     that the Settings switch stops every menu being sent to be analysed or
+     kept. Without one: every menu is analysed on the device and no dish
+     text leaves it.
+   - *Your position.* On a phone: the nearby search sends the position to
+     Wolt from the phone (D39), KetoClub does not store it, a chosen city or
+     street stays on the device, and a street search goes to KetoClub's
+     server and Photon, or Photon alone (D28). In a browser: nothing asks
+     for a position.
+   The English is a draft; the Hebrew is a draft for the owner's wording
+   page.
+3. **Consent comes from the terms.** `estimationConsentGiven` still
+   defaults to `true` (D16), now with no first-run prompt. The Settings
+   switch stays; turning it off says so in a snack bar ("Analysis by
+   KetoClub's server is off. Menus now stay on this device.", the
+   confirmation the banner's "Turn off" gave), and a stored `false` still
+   wins over the default.
+4. **No location sentences in Settings.** `settingsConsentLocationPhone`
+   and `settingsConsentLocationWeb` are deleted; Settings' consent
+   disclosure holds the consent text alone.
+5. **The browser messages name no phone app.** `fetchFailedBlockedByBrowser`
+   and `venueSearchFailedBlockedByBrowser` keep the Scan tab and the
+   restaurant's own website as the way out.
+
+**Cost.** A new user is told nothing about analysis unless they open
+Settings → About; an install that never opens it has accepted terms it has
+not read. The terms page is the third place that describes what leaves the
+device, beside Settings' consent text and the Scan tab's lines, and the
+three must be kept true together. Settings' consent text still says
+"Untick this to keep every menu on this device", which is loose on the web
+build, where a restaurant's website is fetched through the server's proxy
+(it keeps nothing); the terms page says it precisely.
+
+---
+
 ## 15. Testing strategy
 
 The pyramid, the coverage gate, and the CI wiring are defined in §18.4 and §18.5.
@@ -5672,7 +5752,10 @@ default the implementation follows until answered.
    phone with a backend URL reaches them only if someone runs a backend it can
    address, and otherwise falls back, after one failed round trip, to the
    device engines.
-7. **Does the consent copy still describe where a position goes?** Settings and
+7. **Does the consent copy still describe where a position goes?** *(Answered
+   by D39 and D42: a phone asks Wolt itself, a browser asks for no position,
+   and the terms page says so per build; Settings no longer carries a
+   position sentence. The rest of this item is history.)* Settings and
    the first-launch banner say a position "is sent to Wolt only when you search
    nearby, and is not stored". With a backend URL (web since D11, phones since
    D25) it goes to KetoClub's server first, which forwards it to Wolt and

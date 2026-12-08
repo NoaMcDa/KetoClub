@@ -13,6 +13,7 @@ import 'package:ketoclub/screens/not_found_screen.dart';
 import 'package:ketoclub/screens/saved_screen.dart';
 import 'package:ketoclub/screens/scan_screen.dart';
 import 'package:ketoclub/screens/settings_screen.dart';
+import 'package:ketoclub/screens/terms_screen.dart';
 import 'package:ketoclub/screens/venue_search_screen.dart';
 import 'package:ketoclub/services/venue/venue_ref_resolver.dart';
 import 'package:ketoclub/state/app_dependencies.dart';
@@ -27,7 +28,6 @@ import 'package:ketoclub/state/theme_mode_controller.dart';
 import 'package:ketoclub/state/venue_search_controller.dart';
 import 'package:ketoclub/theme/app_theme.dart';
 import 'package:ketoclub/utils/constants.dart';
-import 'package:ketoclub/utils/settings_section.dart';
 import 'package:ketoclub/utils/venue_route.dart';
 import 'package:ketoclub/widgets/app_shell.dart';
 import 'package:ketoclub/widgets/route_title.dart';
@@ -196,7 +196,6 @@ Route<void>? generateRoute(
         child: VenueSearchScreen(
           connectivity: dependencies.connectivity,
           locationService: dependencies.locationService,
-          settingsStore: dependencies.settingsStore,
           backendConfigured: dependencies.backendConfigured,
         ),
       ),
@@ -258,9 +257,21 @@ Route<void>? generateRoute(
             appInfo: dependencies.appInfo,
             externalLinkOpener: dependencies.externalLinkOpener,
             backendConfigured: dependencies.backendConfigured,
-            openConsent: settings.arguments == SettingsSection.consent,
           ),
         ),
+      ),
+    );
+  }
+
+  // Opened from Settings → About (issue #604, D42), so it sits under the
+  // Settings tab; Back returns to Settings, and a deep link to Explore.
+  if (name == termsRoutePath) {
+    return MaterialPageRoute<void>(
+      settings: settings,
+      builder: (context) => AppShell(
+        currentIndex: AppShell.settingsIndex,
+        pageTitle: AppLocalizations.of(context)!.termsTitle,
+        child: TermsScreen(backendConfigured: dependencies.backendConfigured),
       ),
     );
   }

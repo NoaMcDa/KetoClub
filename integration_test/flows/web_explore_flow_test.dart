@@ -2,8 +2,8 @@
 // #575): Explore in a web browser, which lists no restaurants. The user
 // lands on Explore, reads what works in a browser and reaches the Scan tab
 // from it; a Wolt or a 10bis link pasted there opens a titled page that
-// says those menus open in the phone app, with the Scan tab and the way
-// back as its actions.
+// says a browser cannot open those menus, naming no phone app (#604), with
+// the Scan tab and the way back as its actions.
 //
 // The venue search is the harness's fake told it cannot run here, as the
 // real Wolt search says in a browser. The menu repository is a real
@@ -114,7 +114,7 @@ void main() {
         'https://wolt.com/he/isr/tel-aviv/restaurant/some-venue',
       );
 
-      // Assert: titled, plain about the phone app, no retry.
+      // Assert: titled, plain about the browser, no retry.
       expect(find.text(_en.fetchFailedBlockedByBrowserTitle), findsOneWidget);
       expect(
         find.text(_en.fetchFailedBlockedByBrowser('Wolt')),

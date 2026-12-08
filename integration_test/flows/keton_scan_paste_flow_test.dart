@@ -21,7 +21,6 @@ import 'package:ketoclub/l10n/generated/app_localizations_en.dart';
 import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/venue.dart';
-import 'package:ketoclub/services/storage/settings_store.dart';
 import 'package:ketoclub/utils/constants.dart';
 import 'package:ketoclub/widgets/net_carbs_chip.dart';
 import 'package:ketoclub/widgets/status_badge.dart';
@@ -101,16 +100,13 @@ void main() {
       'estimate and nothing sent to Google',
       (tester) async {
         // Setup: a phone build with a backend whose classify route answers
-        // with Keton; the disclosure seen and AI analysis on (D16).
+        // with Keton; AI analysis on (D16, D42).
         _useTallSurface(tester);
         final network = FlowBackendNetwork(
           menu: _unusedWoltMenu,
           analysedDishes: _ketonDishes(),
         );
         final fakes = FakeAppDependencies();
-        await fakes.settingsStore.write(
-          const AppSettings(disclosureSeen: true),
-        );
         wireBackendBuild(fakes, network.client);
         await pumpApp(tester, fakes);
 

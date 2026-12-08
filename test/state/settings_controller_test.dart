@@ -67,12 +67,12 @@ void main() {
       expect(freshController.isBusy, isFalse);
     });
 
-    test('a fresh install (defaults) has consent on and the disclosure '
-        'unseen (D16, issue #167)', () {
-      // Act / Assert: no seeded settings, no load() — just the
-      // controller's initial state.
+    test('a fresh install (defaults) has consent on: using the app '
+        'accepts the terms (D16, D42, issue #604)', () async {
+      // Act / Assert: before and after reading a virgin store.
       expect(controller.consentGiven, isTrue);
-      expect(controller.disclosureSeen, isFalse);
+      await controller.load();
+      expect(controller.consentGiven, isTrue);
     });
 
     test('load populates consentGiven languageTag and filter', () async {
@@ -324,8 +324,8 @@ void main() {
 
     test('a setter changes only its own field, never reverting what was '
         'written since load (issue #287)', () async {
-      // Arrange: Settings loaded, then a venue opened and a filter chosen
-      // elsewhere, and the disclosure banner answered "Turn off".
+      // Arrange: Settings loaded, then a venue opened, a filter and a
+      // place chosen elsewhere, and consent withdrawn.
       await controller.load();
       const venue = VenueRef(source: MenuSource.wolt, platformId: 'v1');
       await settings.write(
@@ -333,7 +333,7 @@ void main() {
           lastVenue: venue,
           lastFilter: MenuFilter.greenOnly,
           estimationConsentGiven: false,
-          disclosureSeen: true,
+          discoveryPlaceId: 'haifa',
         ),
       );
 
@@ -346,87 +346,11 @@ void main() {
       expect(stored.lastVenue, venue);
       expect(stored.lastFilter, MenuFilter.greenOnly);
       expect(stored.estimationConsentGiven, isFalse);
-      expect(stored.disclosureSeen, isTrue);
+      expect(stored.discoveryPlaceId, 'haifa');
       expect(stored.themeMode, AppThemeMode.dark);
       expect(stored.filter, MenuFilter.redOnly);
       // The controller now holds what was saved.
       expect(controller.consentGiven, isFalse);
-    });
-
-    group('acknowledgeDisclosure / declineDisclosure (D16, issue #167)', () {
-      test('acknowledgeDisclosure persists disclosureSeen as true without '
-          'changing consentGiven', () async {
-        // Arrange: consent is at the D16 default of true.
-        expect(controller.consentGiven, isTrue);
-        expect(controller.disclosureSeen, isFalse);
-
-        // Act
-        await controller.acknowledgeDisclosure();
-
-        // Assert
-        expect(controller.disclosureSeen, isTrue);
-        expect(controller.consentGiven, isTrue);
-        final stored = await settings.read();
-        expect(stored.disclosureSeen, isTrue);
-        expect(stored.estimationConsentGiven, isTrue);
-      });
-
-      test(
-        'acknowledgeDisclosure leaves a previously-set false consent '
-        'as false — the banner is an acknowledgement, not a re-consent',
-        () async {
-          // Arrange
-          await controller.setConsent(given: false);
-
-          // Act
-          await controller.acknowledgeDisclosure();
-
-          // Assert
-          expect(controller.consentGiven, isFalse);
-          expect(controller.disclosureSeen, isTrue);
-        },
-      );
-
-      test('declineDisclosure sets consent to false AND disclosureSeen to '
-          'true in one write', () async {
-        // Arrange
-        expect(controller.consentGiven, isTrue);
-
-        // Act
-        await controller.declineDisclosure();
-
-        // Assert
-        expect(controller.consentGiven, isFalse);
-        expect(controller.disclosureSeen, isTrue);
-        final stored = await settings.read();
-        expect(stored.estimationConsentGiven, isFalse);
-        expect(stored.disclosureSeen, isTrue);
-        expect(settings.writeCallCount, equals(1));
-      });
-
-      test('acknowledgeDisclosure toggles isBusy true then false', () async {
-        // Arrange
-        final states = <bool>[];
-        controller.addListener(() => states.add(controller.isBusy));
-
-        // Act
-        await controller.acknowledgeDisclosure();
-
-        // Assert
-        expect(states, [true, false]);
-      });
-
-      test('declineDisclosure toggles isBusy true then false', () async {
-        // Arrange
-        final states = <bool>[];
-        controller.addListener(() => states.add(controller.isBusy));
-
-        // Act
-        await controller.declineDisclosure();
-
-        // Assert
-        expect(states, [true, false]);
-      });
     });
   });
 }

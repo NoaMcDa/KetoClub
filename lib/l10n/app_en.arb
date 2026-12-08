@@ -78,16 +78,59 @@
   "settingsConsentTitle": "What leaves this device",
   "settingsConsentBody": "Analysis by KetoClub's server is on by default: when you open or paste a menu, dish names, descriptions and option labels are sent to KetoClub's server, which analyses them itself. Pages you scan are sent there too. Nothing about you or your history is sent otherwise. There are no analytics. A menu you scan or paste, or one read from a restaurant's own website, is also stored on KetoClub's server with its analysis, name and city, with nothing that identifies you, so others can find it. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier. Untick this to keep every menu on this device.",
   "settingsConsentBodyOnDevice": "This build is not connected to KetoClub's server, so every menu is analysed on this device by KetoClub's own rules and no dish text leaves it. There are no analytics. Untick this to turn analysis off.",
-  "settingsConsentLocationPhone": "Your position is sent to Wolt only when you search nearby, and is not stored.",
-  "settingsConsentLocationWeb": "In a web browser your position is not sent anywhere.",
   "settingsConsentAccept": "Allow analysis",
-  "consentDisclosureOk": "OK",
-  "consentDisclosureTurnOff": "Turn off",
-  "consentDisclosureShort": "Menus you open, paste or scan are sent to KetoClub's server to be analysed, and may be kept there, with nothing that identifies you.",
-  "consentDisclosureShortOnDevice": "This build analyses every menu on this device, and no dish text leaves it.",
-  "consentDisclosureDetails": "Details",
-  "consentTurnedOff": "Menus now stay on this device. You can change this in Settings.",
-  "consentTurnedOffOnDevice": "Analysis is off. You can turn it back on in Settings.",
+  "consentTurnedOff": "Analysis by KetoClub's server is off. Menus now stay on this device.",
+  "@consentTurnedOff": {
+    "description": "Snack bar after the user unticks Allow analysis in Settings, on a build with KetoClub's server (issue #604)."
+  },
+  "consentTurnedOffOnDevice": "Analysis is off.",
+  "@consentTurnedOffOnDevice": {
+    "description": "Snack bar after the user unticks Allow analysis in Settings, on a build with no server (issue #604)."
+  },
+  "termsTitle": "Terms of use",
+  "@termsTitle": {
+    "description": "The Terms of use page's title and its row in Settings, About (architecture.md D42, issue #604). Every terms string is a draft; the Hebrew is a draft for the owner's wording page."
+  },
+  "termsIntro": "Using KetoClub means you accept these terms. They say where the menus you open go, and where your position goes.",
+  "termsMenusHeading": "Menus and their analysis",
+  "termsMenusServer": "Analysis by KetoClub's server is on from the start. To analyse a menu you open, paste or scan, the app sends KetoClub's server the menu's dish names, descriptions and option labels, the pages you scanned, or the address of the restaurant's website, and the server analyses the menu itself.",
+  "@termsMenusServer": {
+    "description": "Terms of use, a build with KetoClub's server (D25, D32, D42)."
+  },
+  "termsMenusKept": "A menu you scan or paste, or one read from a restaurant's own website, is also kept on KetoClub's server with its analysis, name and city, with nothing that identifies you, so others can find it. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier.",
+  "@termsMenusKept": {
+    "description": "Terms of use, a build with KetoClub's server: the shared menu store (D24, D39) and the prediction log (D31)."
+  },
+  "termsMenusInstallId": "The app also sends the server a random number made on this device, which the server uses only to limit how often one device can ask, and never keeps beside a menu. Apart from what these terms describe, nothing about you or your history is sent, and there are no analytics.",
+  "@termsMenusInstallId": {
+    "description": "Terms of use, a build with KetoClub's server: the install id is for rate limiting only (D12, D24)."
+  },
+  "termsMenusTurnOff": "You can turn analysis off in Settings, under {section}. Then no menu is sent to KetoClub's server to be analysed or kept, and pages you scan are not read; KetoClub's own rules judge menus on this device instead.",
+  "@termsMenusTurnOff": {
+    "description": "Terms of use, a build with KetoClub's server: what the consent switch does. {section} is the Settings section's name.",
+    "placeholders": { "section": { "type": "String" } }
+  },
+  "termsMenusOnDevice": "This version of KetoClub is not connected to KetoClub's server, so every menu is analysed on this device by KetoClub's own rules and no dish text leaves it. There are no analytics.",
+  "@termsMenusOnDevice": {
+    "description": "Terms of use, a build with no server (D32)."
+  },
+  "termsLocationHeading": "Your position",
+  "termsLocationPhone": "When you look for restaurants near you, the app sends your position to Wolt, which answers with the restaurants around it. KetoClub does not store your position. A city or street you choose instead is saved on this device only, and Wolt is asked about that place.",
+  "@termsLocationPhone": {
+    "description": "Terms of use, on a phone: the nearby search goes from the phone to Wolt (D17, D26, D39)."
+  },
+  "termsStreetSearchServer": "A street search sends what you type to KetoClub's server and to Photon, an OpenStreetMap search service.",
+  "@termsStreetSearchServer": {
+    "description": "Terms of use, on a phone with KetoClub's server (D28)."
+  },
+  "termsStreetSearchDirect": "A street search sends what you type to Photon, an OpenStreetMap search service.",
+  "@termsStreetSearchDirect": {
+    "description": "Terms of use, on a phone with no server (D28)."
+  },
+  "termsLocationWeb": "In a web browser the app never asks for your position, so it is sent nowhere.",
+  "@termsLocationWeb": {
+    "description": "Terms of use, in a web browser, which lists no restaurants (D39)."
+  },
   "settingsLanguage": "Language",
   "settingsLanguageSystem": "Match my device",
   "settingsLanguageEnglish": "English",
@@ -121,9 +164,9 @@
 
   "fetchFailedOffline": "No connection, so the menu could not be read.",
   "fetchFailedBlockedByBrowserTitle": "Not available in a browser",
-  "fetchFailedBlockedByBrowser": "KetoClub opens {platform} menus only in its phone app, not in a web browser. Paste or photograph the menu in the Scan tab instead, or open the restaurant's own website.",
+  "fetchFailedBlockedByBrowser": "KetoClub cannot open {platform} menus in a web browser. Paste or photograph the menu in the Scan tab instead, or open the restaurant's own website.",
   "@fetchFailedBlockedByBrowser": {
-    "description": "A Wolt or 10bis link opened in a web browser, which KetoClub does not read there (architecture.md D39, issue #575).",
+    "description": "A Wolt or 10bis link opened in a web browser, which KetoClub does not read there (architecture.md D39, issue #575). Names no phone app: none is released (issue #604).",
     "placeholders": { "platform": { "type": "String" } }
   },
   "fetchFailedNotFound": "No venue found on {platform}. Check the link.",
@@ -149,7 +192,10 @@
   "venueSearchFailedTimeout": "Wolt took too long to answer the search. Try again in a moment.",
   "venueSearchFailedRateLimited": "Too many searches in a row. Wait a minute, then try again.",
   "venueSearchFailedPlatformChanged": "Wolt changed how its restaurant search works, so KetoClub could not read the results. Please report this.",
-  "venueSearchFailedBlockedByBrowser": "A web browser cannot show the restaurant list. Use the KetoClub phone app, or paste a menu in the Scan tab.",
+  "venueSearchFailedBlockedByBrowser": "A web browser cannot show the restaurant list. Paste or photograph a menu in the Scan tab instead, or open a restaurant's own website.",
+  "@venueSearchFailedBlockedByBrowser": {
+    "description": "The restaurant list asked for in a web browser (D39). Names no phone app: none is released (issue #604)."
+  },
 
   "analysisNotConfigured": "Keton is not available on this build or server. Showing rule-based results.",
   "analysisOffline": "Offline. Showing rule-based results.",

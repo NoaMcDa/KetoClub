@@ -380,65 +380,101 @@ abstract class AppLocalizations {
   /// **'This build is not connected to KetoClub\'s server, so every menu is analysed on this device by KetoClub\'s own rules and no dish text leaves it. There are no analytics. Untick this to turn analysis off.'**
   String get settingsConsentBodyOnDevice;
 
-  /// No description provided for @settingsConsentLocationPhone.
-  ///
-  /// In en, this message translates to:
-  /// **'Your position is sent to Wolt only when you search nearby, and is not stored.'**
-  String get settingsConsentLocationPhone;
-
-  /// No description provided for @settingsConsentLocationWeb.
-  ///
-  /// In en, this message translates to:
-  /// **'In a web browser your position is not sent anywhere.'**
-  String get settingsConsentLocationWeb;
-
   /// No description provided for @settingsConsentAccept.
   ///
   /// In en, this message translates to:
   /// **'Allow analysis'**
   String get settingsConsentAccept;
 
-  /// No description provided for @consentDisclosureOk.
+  /// Snack bar after the user unticks Allow analysis in Settings, on a build with KetoClub's server (issue #604).
   ///
   /// In en, this message translates to:
-  /// **'OK'**
-  String get consentDisclosureOk;
-
-  /// No description provided for @consentDisclosureTurnOff.
-  ///
-  /// In en, this message translates to:
-  /// **'Turn off'**
-  String get consentDisclosureTurnOff;
-
-  /// No description provided for @consentDisclosureShort.
-  ///
-  /// In en, this message translates to:
-  /// **'Menus you open, paste or scan are sent to KetoClub\'s server to be analysed, and may be kept there, with nothing that identifies you.'**
-  String get consentDisclosureShort;
-
-  /// No description provided for @consentDisclosureShortOnDevice.
-  ///
-  /// In en, this message translates to:
-  /// **'This build analyses every menu on this device, and no dish text leaves it.'**
-  String get consentDisclosureShortOnDevice;
-
-  /// No description provided for @consentDisclosureDetails.
-  ///
-  /// In en, this message translates to:
-  /// **'Details'**
-  String get consentDisclosureDetails;
-
-  /// No description provided for @consentTurnedOff.
-  ///
-  /// In en, this message translates to:
-  /// **'Menus now stay on this device. You can change this in Settings.'**
+  /// **'Analysis by KetoClub\'s server is off. Menus now stay on this device.'**
   String get consentTurnedOff;
 
-  /// No description provided for @consentTurnedOffOnDevice.
+  /// Snack bar after the user unticks Allow analysis in Settings, on a build with no server (issue #604).
   ///
   /// In en, this message translates to:
-  /// **'Analysis is off. You can turn it back on in Settings.'**
+  /// **'Analysis is off.'**
   String get consentTurnedOffOnDevice;
+
+  /// The Terms of use page's title and its row in Settings, About (architecture.md D42, issue #604). Every terms string is a draft; the Hebrew is a draft for the owner's wording page.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms of use'**
+  String get termsTitle;
+
+  /// No description provided for @termsIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Using KetoClub means you accept these terms. They say where the menus you open go, and where your position goes.'**
+  String get termsIntro;
+
+  /// No description provided for @termsMenusHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Menus and their analysis'**
+  String get termsMenusHeading;
+
+  /// Terms of use, a build with KetoClub's server (D25, D32, D42).
+  ///
+  /// In en, this message translates to:
+  /// **'Analysis by KetoClub\'s server is on from the start. To analyse a menu you open, paste or scan, the app sends KetoClub\'s server the menu\'s dish names, descriptions and option labels, the pages you scanned, or the address of the restaurant\'s website, and the server analyses the menu itself.'**
+  String get termsMenusServer;
+
+  /// Terms of use, a build with KetoClub's server: the shared menu store (D24, D39) and the prediction log (D31).
+  ///
+  /// In en, this message translates to:
+  /// **'A menu you scan or paste, or one read from a restaurant\'s own website, is also kept on KetoClub\'s server with its analysis, name and city, with nothing that identifies you, so others can find it. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier.'**
+  String get termsMenusKept;
+
+  /// Terms of use, a build with KetoClub's server: the install id is for rate limiting only (D12, D24).
+  ///
+  /// In en, this message translates to:
+  /// **'The app also sends the server a random number made on this device, which the server uses only to limit how often one device can ask, and never keeps beside a menu. Apart from what these terms describe, nothing about you or your history is sent, and there are no analytics.'**
+  String get termsMenusInstallId;
+
+  /// Terms of use, a build with KetoClub's server: what the consent switch does. {section} is the Settings section's name.
+  ///
+  /// In en, this message translates to:
+  /// **'You can turn analysis off in Settings, under {section}. Then no menu is sent to KetoClub\'s server to be analysed or kept, and pages you scan are not read; KetoClub\'s own rules judge menus on this device instead.'**
+  String termsMenusTurnOff(String section);
+
+  /// Terms of use, a build with no server (D32).
+  ///
+  /// In en, this message translates to:
+  /// **'This version of KetoClub is not connected to KetoClub\'s server, so every menu is analysed on this device by KetoClub\'s own rules and no dish text leaves it. There are no analytics.'**
+  String get termsMenusOnDevice;
+
+  /// No description provided for @termsLocationHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Your position'**
+  String get termsLocationHeading;
+
+  /// Terms of use, on a phone: the nearby search goes from the phone to Wolt (D17, D26, D39).
+  ///
+  /// In en, this message translates to:
+  /// **'When you look for restaurants near you, the app sends your position to Wolt, which answers with the restaurants around it. KetoClub does not store your position. A city or street you choose instead is saved on this device only, and Wolt is asked about that place.'**
+  String get termsLocationPhone;
+
+  /// Terms of use, on a phone with KetoClub's server (D28).
+  ///
+  /// In en, this message translates to:
+  /// **'A street search sends what you type to KetoClub\'s server and to Photon, an OpenStreetMap search service.'**
+  String get termsStreetSearchServer;
+
+  /// Terms of use, on a phone with no server (D28).
+  ///
+  /// In en, this message translates to:
+  /// **'A street search sends what you type to Photon, an OpenStreetMap search service.'**
+  String get termsStreetSearchDirect;
+
+  /// Terms of use, in a web browser, which lists no restaurants (D39).
+  ///
+  /// In en, this message translates to:
+  /// **'In a web browser the app never asks for your position, so it is sent nowhere.'**
+  String get termsLocationWeb;
 
   /// No description provided for @settingsLanguage.
   ///
@@ -596,10 +632,10 @@ abstract class AppLocalizations {
   /// **'Not available in a browser'**
   String get fetchFailedBlockedByBrowserTitle;
 
-  /// A Wolt or 10bis link opened in a web browser, which KetoClub does not read there (architecture.md D39, issue #575).
+  /// A Wolt or 10bis link opened in a web browser, which KetoClub does not read there (architecture.md D39, issue #575). Names no phone app: none is released (issue #604).
   ///
   /// In en, this message translates to:
-  /// **'KetoClub opens {platform} menus only in its phone app, not in a web browser. Paste or photograph the menu in the Scan tab instead, or open the restaurant\'s own website.'**
+  /// **'KetoClub cannot open {platform} menus in a web browser. Paste or photograph the menu in the Scan tab instead, or open the restaurant\'s own website.'**
   String fetchFailedBlockedByBrowser(String platform);
 
   /// No description provided for @fetchFailedNotFound.
@@ -656,10 +692,10 @@ abstract class AppLocalizations {
   /// **'Wolt changed how its restaurant search works, so KetoClub could not read the results. Please report this.'**
   String get venueSearchFailedPlatformChanged;
 
-  /// No description provided for @venueSearchFailedBlockedByBrowser.
+  /// The restaurant list asked for in a web browser (D39). Names no phone app: none is released (issue #604).
   ///
   /// In en, this message translates to:
-  /// **'A web browser cannot show the restaurant list. Use the KetoClub phone app, or paste a menu in the Scan tab.'**
+  /// **'A web browser cannot show the restaurant list. Paste or photograph a menu in the Scan tab instead, or open a restaurant\'s own website.'**
   String get venueSearchFailedBlockedByBrowser;
 
   /// No description provided for @analysisNotConfigured.

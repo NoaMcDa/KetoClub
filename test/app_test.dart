@@ -19,6 +19,7 @@ import 'package:ketoclub/screens/menu_screen.dart';
 import 'package:ketoclub/screens/not_found_screen.dart';
 import 'package:ketoclub/screens/scan_screen.dart';
 import 'package:ketoclub/screens/settings_screen.dart';
+import 'package:ketoclub/screens/terms_screen.dart';
 import 'package:ketoclub/screens/venue_search_screen.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
 import 'package:ketoclub/state/app_dependencies.dart';
@@ -26,7 +27,6 @@ import 'package:ketoclub/state/scan_controller.dart';
 import 'package:ketoclub/state/settings_controller.dart';
 import 'package:ketoclub/state/venue_search_controller.dart';
 import 'package:ketoclub/utils/constants.dart';
-import 'package:ketoclub/utils/settings_section.dart';
 import 'package:ketoclub/utils/venue_route.dart';
 import 'package:ketoclub/widgets/app_shell.dart';
 import 'package:ketoclub/widgets/content_width.dart';
@@ -212,9 +212,9 @@ void main() {
       await tester.enterText(find.byType(TextField), 'sushi');
       await tester.testTextInput.receiveAction(TextInputAction.search);
       await tester.pumpAndSettle();
-      // The list is a sliver (issue #446), and on this 800x600 surface the
-      // first-launch banner leaves it just under the fold: built, in the
-      // scroll view's cache, but offstage to a finder.
+      // The list is a sliver (issue #446), and on this 800x600 surface it
+      // may sit just under the fold: built, in the scroll view's cache, but
+      // offstage to a finder.
       final sushiBar = find.text('Sushi Bar', skipOffstage: false);
       expect(sushiBar, findsOneWidget);
 
@@ -466,6 +466,14 @@ void main() {
       await tester.pumpAndSettle();
       expect(titles.last, documentTitle(_en.navSettings));
 
+      // Act / Assert: the terms page names itself (issue #604).
+      navigator.pushNamed(termsRoutePath);
+      await tester.pumpAndSettle();
+      expect(titles.last, documentTitle(_en.termsTitle));
+      navigator.pop();
+      await tester.pumpAndSettle();
+      expect(titles.last, documentTitle(_en.navSettings));
+
       // Act / Assert: a venue route is titled with the name the card passed.
       navigator.pushNamed(
         '/venue/wolt/inventa',
@@ -499,23 +507,47 @@ void main() {
     });
   });
 
-  testWidgets('/settings pushed with SettingsSection.consent opens at the '
-      'consent text, expanded (issue #592)', (tester) async {
-    // Arrange
-    await tester.pumpWidget(
-      KetoClubApp(dependencies: FakeAppDependencies().dependencies),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text(_en.settingsConsentBodyOnDevice), findsNothing);
+  group('/terms (issue #604)', () {
+    for (final backend in [false, true]) {
+      testWidgets('opens the terms page under the Settings tab, for a build '
+          '${backend ? 'with' : 'without'} a backend', (tester) async {
+        // Arrange
+        final fakes = FakeAppDependencies()..backendConfigured = backend;
+        await tester.pumpWidget(KetoClubApp(dependencies: fakes.dependencies));
+        await tester.pumpAndSettle();
 
-    // Act
-    tester
-        .state<NavigatorState>(find.byType(Navigator).first)
-        .pushNamed(settingsRoutePath, arguments: SettingsSection.consent);
-    await tester.pumpAndSettle();
+        // Act
+        tester
+            .state<NavigatorState>(find.byType(Navigator).first)
+            .pushNamed(termsRoutePath);
+        await tester.pumpAndSettle();
 
-    // Assert
-    expect(find.text(_en.settingsConsentBodyOnDevice), findsOneWidget);
+        // Assert: the page, its tab, and the text of this build.
+        expect(find.byType(TermsScreen), findsOneWidget);
+        final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
+        expect(bar.selectedIndex, AppShell.settingsIndex);
+        expect(
+          find.text(_en.termsMenusOnDevice),
+          backend ? findsNothing : findsOneWidget,
+        );
+        expect(
+          find.text(_en.termsMenusServer),
+          backend ? findsOneWidget : findsNothing,
+        );
+      });
+    }
+
+    testWidgets('a deep link to /terms opens it over Explore', (tester) async {
+      // Arrange
+      final dependencies = FakeAppDependencies().dependencies;
+
+      // Act
+      final routes = generateInitialRoutes(termsRoutePath, dependencies);
+
+      // Assert
+      expect(routes, hasLength(2));
+      expect(routes.last.settings.name, termsRoutePath);
+    });
   });
 
   group('desktop alignment (issue #593)', () {

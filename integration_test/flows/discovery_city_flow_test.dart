@@ -13,7 +13,6 @@ import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/location/location_service.dart';
 import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
-import 'package:ketoclub/services/storage/settings_store.dart';
 import 'package:ketoclub/services/venue/venue_search_service.dart';
 import 'package:ketoclub/services/venue/wolt/wolt_venue_mapper.dart';
 import 'package:ketoclub/widgets/venue_card.dart';
@@ -79,7 +78,6 @@ void main() {
         'names in the Recent tab', (tester) async {
       // Setup: one nearby venue whose menu is stubbed.
       final fakes = FakeAppDependencies();
-      await fakes.settingsStore.write(const AppSettings(disclosureSeen: true));
       fakes.locationService.result = const LocationFound(
         latitude: 32.1663,
         longitude: 34.8436,

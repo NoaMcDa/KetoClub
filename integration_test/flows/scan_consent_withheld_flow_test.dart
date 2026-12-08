@@ -71,10 +71,7 @@ void main() {
         final connectivity = _CountingConnectivity();
         wireScanServer(fakes, server, connectivity: connectivity);
         await fakes.settingsStore.write(
-          const AppSettings(
-            estimationConsentGiven: false,
-            disclosureSeen: true,
-          ),
+          const AppSettings(estimationConsentGiven: false),
         );
         fakes.pagePicker.images = [
           ScannedPage(mimeType: ScannedPage.png, bytes: whitePngBytes),

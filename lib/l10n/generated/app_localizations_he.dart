@@ -168,40 +168,64 @@ class AppLocalizationsHe extends AppLocalizations {
       'הגרסה הזאת לא מחוברת לשרת של קטוקלאב, ולכן כל תפריט מנותח על המכשיר הזה לפי הכללים של קטוקלאב, ושום טקסט של מנה לא יוצא ממנו. אין איסוף נתונים. בטלו את הסימון כדי לכבות את הניתוח.';
 
   @override
-  String get settingsConsentLocationPhone =>
-      'המיקום שלכם נשלח ל‑Wolt רק כשאתם מחפשים מסעדות בקרבתכם, ואינו נשמר.';
-
-  @override
-  String get settingsConsentLocationWeb =>
-      'בדפדפן המיקום שלכם לא נשלח לשום מקום.';
-
-  @override
   String get settingsConsentAccept => 'אפשר ניתוח';
 
   @override
-  String get consentDisclosureOk => 'אישור';
-
-  @override
-  String get consentDisclosureTurnOff => 'כבה';
-
-  @override
-  String get consentDisclosureShort =>
-      'תפריטים שאתם פותחים, מדביקים או סורקים נשלחים לשרת של קטוקלאב לניתוח, ועשויים להישמר שם, בלי שום פרט שמזהה אתכם.';
-
-  @override
-  String get consentDisclosureShortOnDevice =>
-      'בגרסה הזאת כל תפריט מנותח על המכשיר הזה, ושום טקסט של מנה לא יוצא ממנו.';
-
-  @override
-  String get consentDisclosureDetails => 'פרטים';
-
-  @override
   String get consentTurnedOff =>
-      'מעכשיו התפריטים נשארים במכשיר. אפשר לשנות זאת בהגדרות.';
+      'הניתוח בשרת של קטוקלאב כבוי. מעכשיו התפריטים נשארים במכשיר.';
 
   @override
-  String get consentTurnedOffOnDevice =>
-      'הניתוח כבוי. אפשר להפעיל אותו שוב בהגדרות.';
+  String get consentTurnedOffOnDevice => 'הניתוח כבוי.';
+
+  @override
+  String get termsTitle => 'תנאי שימוש';
+
+  @override
+  String get termsIntro =>
+      'השימוש בקטוקלאב הוא הסכמה לתנאים האלה. הם מסבירים לאן הולכים התפריטים שאתם פותחים, ולאן הולך המיקום שלכם.';
+
+  @override
+  String get termsMenusHeading => 'תפריטים והניתוח שלהם';
+
+  @override
+  String get termsMenusServer =>
+      'הניתוח בשרת של קטוקלאב פועל מההתחלה. כדי לנתח תפריט שאתם פותחים, מדביקים או סורקים, האפליקציה שולחת לשרת של קטוקלאב את שמות המנות, התיאורים ושמות התוספות שבתפריט, את העמודים שסרקתם, או את הכתובת של האתר של המסעדה, והשרת מנתח את התפריט בעצמו.';
+
+  @override
+  String get termsMenusKept =>
+      'תפריט שסרקתם או הדבקתם, או שנקרא מהאתר של מסעדה, נשמר גם בשרת של קטוקלאב עם הניתוח שלו, השם והעיר, בלי שום פרט שמזהה אתכם, כדי שאחרים יוכלו למצוא אותו. השרת עשוי גם לשמור את טקסט המנות ואת התוצאות שנתן, בלי שום פרט שמזהה אתכם, כדי למדוד ולשפר את המסווג שלו.';
+
+  @override
+  String get termsMenusInstallId =>
+      'האפליקציה שולחת לשרת גם מספר אקראי שנוצר במכשיר הזה. השרת משתמש בו רק כדי להגביל את מספר הבקשות ממכשיר אחד, ולעולם לא שומר אותו לצד תפריט. מלבד מה שמתואר בתנאים האלה, שום דבר עליכם או על ההיסטוריה שלכם לא נשלח, ואין איסוף נתונים.';
+
+  @override
+  String termsMenusTurnOff(String section) {
+    return 'אפשר לכבות את הניתוח בהגדרות, תחת $section. אז שום תפריט לא נשלח לשרת של קטוקלאב לניתוח או לשמירה, ועמודים שאתם סורקים לא נקראים; במקום זה, הכללים של קטוקלאב מנתחים את התפריטים על המכשיר הזה.';
+  }
+
+  @override
+  String get termsMenusOnDevice =>
+      'הגרסה הזאת של קטוקלאב לא מחוברת לשרת של קטוקלאב, ולכן כל תפריט מנותח על המכשיר הזה לפי הכללים של קטוקלאב, ושום טקסט של מנה לא יוצא ממנו. אין איסוף נתונים.';
+
+  @override
+  String get termsLocationHeading => 'המיקום שלכם';
+
+  @override
+  String get termsLocationPhone =>
+      'כשאתם מחפשים מסעדות בקרבתכם, האפליקציה שולחת את המיקום שלכם ל‑Wolt, שעונה עם המסעדות שסביבו. קטוקלאב לא שומר את המיקום שלכם. עיר או רחוב שאתם בוחרים במקומו נשמרים רק במכשיר הזה, ו‑Wolt נשאלת על המקום הזה.';
+
+  @override
+  String get termsStreetSearchServer =>
+      'חיפוש רחוב שולח את מה שהקלדתם לשרת של קטוקלאב ול‑Photon, שירות חיפוש של OpenStreetMap.';
+
+  @override
+  String get termsStreetSearchDirect =>
+      'חיפוש רחוב שולח את מה שהקלדתם ל‑Photon, שירות חיפוש של OpenStreetMap.';
+
+  @override
+  String get termsLocationWeb =>
+      'בדפדפן האפליקציה אף פעם לא מבקשת את המיקום שלכם, ולכן הוא לא נשלח לשום מקום.';
 
   @override
   String get settingsLanguage => 'שפה';
@@ -297,7 +321,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String fetchFailedBlockedByBrowser(String platform) {
-    return 'קטוקלאב פותח תפריטים מ‑$platform רק באפליקציה לטלפון, לא בדפדפן. במקום זה הדביקו או צלמו את התפריט בלשונית הסריקה, או פתחו את האתר של המסעדה.';
+    return 'קטוקלאב לא יכול לפתוח תפריטים מ‑$platform בדפדפן. במקום זה הדביקו או צלמו את התפריט בלשונית הסריקה, או פתחו את האתר של המסעדה.';
   }
 
   @override
@@ -341,7 +365,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get venueSearchFailedBlockedByBrowser =>
-      'דפדפן לא יכול להציג את רשימת המסעדות. השתמשו באפליקציית קטוקלאב בטלפון, או הדביקו תפריט בלשונית הסריקה.';
+      'דפדפן לא יכול להציג את רשימת המסעדות. במקום זה הדביקו או צלמו תפריט בלשונית הסריקה, או פתחו את האתר של מסעדה.';
 
   @override
   String get analysisNotConfigured =>

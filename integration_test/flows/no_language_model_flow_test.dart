@@ -18,7 +18,6 @@ import 'package:ketoclub/l10n/generated/app_localizations_en.dart';
 import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/screens/settings_screen.dart';
-import 'package:ketoclub/services/storage/settings_store.dart';
 import 'package:ketoclub/widgets/status_badge.dart';
 
 import 'flow_support.dart';
@@ -101,9 +100,6 @@ void main() {
         // Wolt and the backend classifies it with Keton (D39).
         final network = FlowBackendNetwork(menu: _menu);
         final fakes = FakeAppDependencies();
-        await fakes.settingsStore.write(
-          const AppSettings(disclosureSeen: true),
-        );
         wireBackendBuild(fakes, network.client);
         await pumpApp(tester, fakes);
 
@@ -140,9 +136,6 @@ void main() {
         // Setup
         final network = FlowBackendNetwork(menu: _menu);
         final fakes = FakeAppDependencies();
-        await fakes.settingsStore.write(
-          const AppSettings(disclosureSeen: true),
-        );
         wireBackendBuild(fakes, network.client);
         await pumpApp(tester, fakes);
 
@@ -157,9 +150,6 @@ void main() {
       (tester) async {
         // Setup: the flows' default build, which has no backend.
         final fakes = FakeAppDependencies();
-        await fakes.settingsStore.write(
-          const AppSettings(disclosureSeen: true),
-        );
         await pumpApp(tester, fakes);
 
         // Act & Assert

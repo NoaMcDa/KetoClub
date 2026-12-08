@@ -19,6 +19,7 @@ import 'package:ketoclub/theme/app_theme.dart';
 import 'package:ketoclub/utils/constants.dart';
 import 'package:ketoclub/utils/known_places.dart';
 import 'package:ketoclub/utils/venue_route.dart';
+import 'package:ketoclub/widgets/app_notice.dart';
 import 'package:ketoclub/widgets/content_width.dart';
 import 'package:ketoclub/widgets/failure_copy.dart';
 import 'package:ketoclub/widgets/keto_loader.dart';
@@ -60,7 +61,6 @@ Future<void> _pump(
   Connectivity? connectivity,
   ThemeData? theme,
   LocationService? locationService,
-  SettingsStore? settingsStore,
   bool autofocusSearch = false,
   bool backendConfigured = false,
 }) {
@@ -78,17 +78,6 @@ Future<void> _pump(
           backendConfigured: backendConfigured,
           connectivity: connectivity ?? FakeConnectivity(),
           locationService: locationService ?? FakeLocationService(),
-          // Fresh install (D16, issue #167) → the disclosure banner is
-          // visible on the first frame. Every existing test in this
-          // file wrote AI copy that assumed the banner absent; seed a
-          // "seen" store here so the banner hides itself and this
-          // file's older assertions keep passing. Individual tests for
-          // the banner override this with a virgin store.
-          settingsStore:
-              settingsStore ??
-              FakeSettingsStore(
-                initial: const AppSettings(disclosureSeen: true),
-              ),
         ),
         onGenerateRoute: (settings) {
           pushedNames.add(settings.name ?? '');
@@ -166,40 +155,27 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('with a backend the first-launch disclosure says dish '
-        "text goes to KetoClub's server (issue #331, D32)", (tester) async {
-      // Arrange: a fresh install, so the banner shows.
-      await _pump(
-        tester,
-        controller: controller,
-        pushedNames: pushedNames,
-        settingsStore: FakeSettingsStore(),
-        backendConfigured: true,
-      );
-      await tester.pumpAndSettle();
-      final l10n = _l10n(tester);
+    for (final backend in [true, false]) {
+      testWidgets('a fresh install shows no consent banner, '
+          '${backend ? 'with' : 'without'} a backend: using the app accepts '
+          'the terms (issue #604)', (tester) async {
+        // Arrange / Act: a virgin settings store.
+        await _pump(
+          tester,
+          controller: controller,
+          pushedNames: pushedNames,
+          backendConfigured: backend,
+        );
+        await tester.pumpAndSettle();
+        final l10n = _l10n(tester);
 
-      // Assert
-      expect(find.text(l10n.consentDisclosureShort), findsOneWidget);
-      expect(find.text(l10n.consentDisclosureShortOnDevice), findsNothing);
-    });
-
-    testWidgets('with no backend the first-launch disclosure says nothing '
-        'leaves the device (D32)', (tester) async {
-      // Arrange: a fresh install, so the banner shows.
-      await _pump(
-        tester,
-        controller: controller,
-        pushedNames: pushedNames,
-        settingsStore: FakeSettingsStore(),
-      );
-      await tester.pumpAndSettle();
-      final l10n = _l10n(tester);
-
-      // Assert
-      expect(find.text(l10n.consentDisclosureShortOnDevice), findsOneWidget);
-      expect(find.text(l10n.consentDisclosureShort), findsNothing);
-    });
+        // Assert: no banner, and nothing that asks about analysis.
+        expect(find.byType(AppNotice), findsNothing);
+        expect(find.text(l10n.settingsConsentTitle), findsNothing);
+        expect(find.text(l10n.settingsConsentAccept), findsNothing);
+        expect(find.byType(FilledButton), findsNothing);
+      });
+    }
 
     for (final entry in {
       'light': AppTheme.light(),

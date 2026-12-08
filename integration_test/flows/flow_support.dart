@@ -119,10 +119,10 @@ Future<void> tapAndSettle(WidgetTester tester, Finder finder) async {
 /// on screen — even cards the scroll view has already built. A flow calls
 /// this before it looks for a card, as a user scrolls down to the results.
 ///
-/// One card showing is not enough: with a one-sentence consent banner
-/// (issue #592) the first row's top edge can peek in at the bottom of an
-/// 800×600 window while the next row is still under the fold, so the list
-/// is brought up whenever any built card is off screen.
+/// One card showing is not enough: the first row's top edge can peek in
+/// at the bottom of an 800×600 window while the next row is still under
+/// the fold, so the list is brought up whenever any built card is off
+/// screen.
 Future<void> showVenueList(WidgetTester tester) async {
   final built = find.byType(VenueCard, skipOffstage: false).evaluate();
   final showing = find.byType(VenueCard).evaluate();

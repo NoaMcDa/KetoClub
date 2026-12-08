@@ -1,0 +1,145 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/material.dart';
+import 'package:ketoclub/l10n/generated/app_localizations.dart';
+import 'package:ketoclub/widgets/content_width.dart';
+
+/// The route path of the Terms of use page (architecture.md D42, issue
+/// #604), opened from Settings → About.
+const String termsRoutePath = '/terms';
+
+/// The Terms of use page (architecture.md D42, issue #604): what happens to
+/// the menus the user opens, pastes or scans, and where their position
+/// goes. Using the app accepts these terms, so analysis by KetoClub's
+/// server is on from the start with no first-run prompt; the Settings
+/// switch still turns it off.
+///
+/// It replaced the first-launch consent banner on Explore (D16) and the
+/// location sentences that sat under Settings' consent text (#592). Every
+/// paragraph is true of the build that shows it: [backendConfigured] picks
+/// the menus section ([termsMenuParagraphs]) and [runsInBrowser] the
+/// position section ([termsLocationParagraphs]).
+///
+/// A plain scrolling [Column]: the page is short, and a screen reader
+/// reaches every paragraph without the list building it first.
+class TermsScreen extends StatelessWidget {
+  /// Creates the page for a build with or without a KetoClub backend
+  /// ([backendConfigured]), on the web or a phone ([runsInBrowser]).
+  const new({
+    this.backendConfigured = false,
+    this.runsInBrowser = kIsWeb,
+    super.key,
+  });
+
+  /// Whether this build has a KetoClub backend (issue #330, D32): menus go
+  /// to its server to be analysed, or every menu stays on the device.
+  final bool backendConfigured;
+
+  /// Whether this is the web build, which never asks for a position and
+  /// lists no restaurants (D39); a test passes either value.
+  final bool runsInBrowser;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Scaffold(
+      appBar: ContentAppBar(appBar: AppBar(title: Text(l10n.termsTitle))),
+      body: ContentWidth(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _Paragraph(l10n.termsIntro),
+              _Heading(l10n.termsMenusHeading),
+              for (final paragraph in termsMenuParagraphs(
+                l10n,
+                backendConfigured: backendConfigured,
+              ))
+                _Paragraph(paragraph),
+              _Heading(l10n.termsLocationHeading),
+              for (final paragraph in termsLocationParagraphs(
+                l10n,
+                backendConfigured: backendConfigured,
+                runsInBrowser: runsInBrowser,
+              ))
+                _Paragraph(paragraph),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The menus section's paragraphs for a build (D42). With a backend: what
+/// is sent to KetoClub's server to be analysed (D25, D32), what it keeps
+/// (D24, D31, D39), the install id (D12, D24) and what turning analysis off
+/// in Settings does. Without one: every menu stays on the device.
+List<String> termsMenuParagraphs(
+  AppLocalizations l10n, {
+  required bool backendConfigured,
+}) => backendConfigured
+    ? [
+        l10n.termsMenusServer,
+        l10n.termsMenusKept,
+        l10n.termsMenusInstallId,
+        l10n.termsMenusTurnOff(l10n.settingsAiPrivacy),
+      ]
+    : [l10n.termsMenusOnDevice];
+
+/// The position section's paragraphs for a build (D42). On a phone: the
+/// nearby search asks Wolt from the phone itself (D17, D39), and a street
+/// search goes to KetoClub's server and Photon, or Photon alone (D28). In
+/// a browser nothing asks for a position and the picker is not offered
+/// (D39).
+List<String> termsLocationParagraphs(
+  AppLocalizations l10n, {
+  required bool backendConfigured,
+  required bool runsInBrowser,
+}) => runsInBrowser
+    ? [l10n.termsLocationWeb]
+    : [
+        l10n.termsLocationPhone,
+        if (backendConfigured)
+          l10n.termsStreetSearchServer
+        else
+          l10n.termsStreetSearchDirect,
+      ];
+
+/// A section heading, marked as one for a screen reader.
+class _Heading extends StatelessWidget {
+  const new(this.text);
+
+  /// The heading's text.
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(top: 20, bottom: 4),
+      child: Semantics(
+        header: true,
+        child: Text(text, style: Theme.of(context).textTheme.titleMedium),
+      ),
+    );
+  }
+}
+
+/// One paragraph of the terms.
+class _Paragraph extends StatelessWidget {
+  const new(this.text);
+
+  /// The paragraph's text.
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(top: 8),
+      child: Text(
+        text,
+        style: Theme.of(context).textTheme.bodyMedium?.copyWith(height: 1.45),
+      ),
+    );
+  }
+}

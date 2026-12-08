@@ -21,11 +21,12 @@ Map<String, String> _hebrew() {
 }
 
 /// Whether [key] is a message about a scan's pages: the Scan tab's, the
-/// scanned menu's, and the two consent texts that say pages are sent.
+/// scanned menu's, Settings' consent text and the terms page's menus
+/// section (issue #604), which say pages are sent.
 bool _aboutScannedPages(String key) =>
     key.startsWith('scan') ||
     key == 'settingsConsentBody' ||
-    key == 'consentDisclosureBody';
+    key.startsWith('termsMenus');
 
 /// "דף" and its plural and construct forms as a word of their own, with
 /// any one-letter prefixes (ה, ו, ל, מ, ב, ש). "מדפסת" is not one.

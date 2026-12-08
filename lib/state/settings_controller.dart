@@ -59,14 +59,6 @@ final class SettingsController extends ChangeNotifier {
   /// The appearance choice: system, light, or dark (issue #58).
   AppThemeMode get themeMode => _appSettings.themeMode;
 
-  /// Whether the first-launch AI-disclosure banner has already been
-  /// shown on this install (D16, issue #167). Persisted on
-  /// [AppSettings.disclosureSeen]; the banner itself reads the store
-  /// directly rather than through this controller, so this getter is a
-  /// convenience for tests and any future caller in a scope that
-  /// already holds a controller.
-  bool get disclosureSeen => _appSettings.disclosureSeen;
-
   /// How many menus the Recent tab lists (issue #61's Settings section,
   /// #488): the visit history, never the raw cache (D23). A count of
   /// entries, never a byte figure.
@@ -139,41 +131,11 @@ final class SettingsController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Records that the first-launch AI-disclosure banner has been
-  /// dismissed with "OK" (D16, issue #167). Leaves
-  /// [consentGiven] unchanged — the user acknowledged the disclosure
-  /// but did not refuse — and persists [disclosureSeen] as true so the
-  /// banner is never shown twice on the same install.
-  Future<void> acknowledgeDisclosure() =>
-      _update((latest) => latest.copyWith(disclosureSeen: true));
-
-  /// Records that the first-launch AI-disclosure banner has been
-  /// dismissed with "Turn off" (D16, issue #167): consent is set to
-  /// false in the same write as [disclosureSeen] is set to true, so the
-  /// router stops sending dish text and the banner is never shown
-  /// twice.
-  Future<void> declineDisclosure() => _update(
-    (latest) =>
-        latest.copyWith(estimationConsentGiven: false, disclosureSeen: true),
-  );
-
-  /// Applies [change] and persists it, marking [isBusy] around the write
-  /// exactly as every other setter here does.
-  Future<void> _update(AppSettings Function(AppSettings latest) change) async {
-    _isBusy = true;
-    notifyListeners();
-
-    await _change(change);
-
-    _isBusy = false;
-    notifyListeners();
-  }
-
   /// Applies [change] to the **latest stored** settings, not to the copy
   /// this controller read when Settings opened, and holds what was saved
   /// (issue #287): a field another screen wrote since — the last venue,
-  /// the last filter, the disclosure banner's choice — is never reverted
-  /// by a toggle here.
+  /// the last filter, the place chosen on Explore — is never reverted by
+  /// a toggle here.
   Future<void> _change(AppSettings Function(AppSettings latest) change) async {
     _appSettings = await _settings.update(change);
   }

@@ -391,34 +391,20 @@ void main() {
       expect(decoded!.estimationConsentGiven, isTrue);
     });
 
-    test('AppSettings.tryFrom round-trips disclosureSeen through toJson '
-        'and back (issue #167)', () {
-      // Arrange
-      const settings = AppSettings(disclosureSeen: true);
-
-      // Act
-      final json = settings.toJson();
-      final decoded = AppSettings.tryFrom(json);
-
-      // Assert
-      expect(json['disclosureSeen'], isTrue);
-      expect(decoded, equals(settings));
-    });
-
-    test('AppSettings.tryFrom reads a missing disclosureSeen key as false '
-        "(issue #167), so an install that predates D16 keeps 'not seen "
-        "yet' and sees the banner once", () {
+    test('AppSettings.tryFrom ignores the disclosureSeen key an older '
+        'build wrote, and toJson no longer writes it (D42, issue #604)', () {
       // Act
       final decoded = AppSettings.tryFrom(<String, Object?>{
         'languageTag': null,
         'filter': 'all',
-        'estimationConsentGiven': true,
+        'estimationConsentGiven': false,
         'lastVenue': null,
+        'disclosureSeen': true,
       });
 
-      // Assert
-      expect(decoded, isNotNull);
-      expect(decoded!.disclosureSeen, isFalse);
+      // Assert: the refusal stays; the banner's key is gone.
+      expect(decoded, equals(const AppSettings(estimationConsentGiven: false)));
+      expect(decoded!.toJson().containsKey('disclosureSeen'), isFalse);
     });
 
     test('AppSettings.tryFrom round-trips discoveryPlaceId through toJson '

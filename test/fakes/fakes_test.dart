@@ -239,14 +239,13 @@ void main() {
   });
 
   group('AppSettings', () {
-    test('defaults are all filter, consent on (D16, issue #167), no '
-        'venue, no language, system appearance, disclosure unseen', () {
+    test('defaults are all filter, consent on (D16, D42), no venue, no '
+        'language, system appearance', () {
       const settings = AppSettings();
 
       expect(settings.languageTag, isNull);
       expect(settings.filter, equals(MenuFilter.all));
       expect(settings.estimationConsentGiven, isTrue);
-      expect(settings.disclosureSeen, isFalse);
       expect(settings.lastVenue, isNull);
       expect(settings.themeMode, equals(AppThemeMode.system));
     });

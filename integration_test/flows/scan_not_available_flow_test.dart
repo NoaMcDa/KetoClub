@@ -21,7 +21,6 @@ import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/l10n/generated/app_localizations_en.dart';
 import 'package:ketoclub/models/scanned_menu.dart';
 import 'package:ketoclub/services/classifier/heuristic_menu_classifier.dart';
-import 'package:ketoclub/services/storage/settings_store.dart';
 import 'package:ketoclub/widgets/app_notice.dart';
 import 'package:ketoclub/widgets/dish_card.dart';
 import 'package:ketoclub/widgets/rules_reason_banner.dart';
@@ -72,9 +71,6 @@ void main() {
         _useTallSurface(tester);
         final requests = <http.Request>[];
         final fakes = FakeAppDependencies();
-        await fakes.settingsStore.write(
-          const AppSettings(disclosureSeen: true),
-        );
         fakes.classifierOverride = menuClassifierFor(
           backendBase: null,
           client: MockClient((request) async {

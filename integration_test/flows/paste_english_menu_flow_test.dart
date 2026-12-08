@@ -100,7 +100,6 @@ Future<FakeAppDependencies> _fakesWith(
     AppSettings(
       // Consent is on (the D16 default), so only the language stops the
       // English menu.
-      disclosureSeen: true,
       languageTag: languageTag,
     ),
   );
