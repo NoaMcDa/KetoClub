@@ -1115,6 +1115,17 @@ class AppLocalizationsEn extends AppLocalizations {
       'KetoClub finished checking every dish and updated the menu.';
 
   @override
+  String get menuImproveStoppedNotice =>
+      'KetoClub could not finish checking the rest of the dishes, so their verdicts come from the rules only.';
+
+  @override
+  String get provisionalBadge => 'Still checking';
+
+  @override
+  String get provisionalBadgeSemanticLabel =>
+      'Not final yet: KetoClub is still checking this dish';
+
+  @override
   String get scanScreenIntro =>
       'Photograph the pages of a menu, choose photos from your library, or choose a PDF. KetoClub reads the dishes off the pages and analyses them.';
 

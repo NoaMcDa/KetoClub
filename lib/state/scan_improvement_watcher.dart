@@ -48,7 +48,7 @@ typedef ImprovedScanHandler = Future<bool> Function(
 /// the menu screen shows one quiet line. A better reading is handed to the
 /// [ImprovedScanHandler] (the menu controller, which puts it in place);
 /// when that replaced the menu, [improved] turns true and the screen says
-/// so once. Any other end changes nothing but [improving].
+/// so once. Any other end turns [stopped] true and changes nothing else.
 ///
 /// One timer at a time, armed only after the last check answered, so
 /// checks never overlap. [dispose] cancels it: nothing outlives the
@@ -94,6 +94,15 @@ final class ScanImprovementWatcher extends ChangeNotifier {
 
   /// Whether the open menu was replaced by the better reading.
   bool get improved => _improved;
+
+  /// Whether the followed job ended without changing the open menu (issue
+  /// #578): it failed, kept the first answer, was forgotten by the server,
+  /// ran past [longestWait], answered what cannot be used, or its answer
+  /// was refused. False while it runs, after [improved], and when the
+  /// following stopped for want of consent (the job may still be followed
+  /// later).
+  bool get stopped => _stopped;
+  bool _stopped = false;
 
   /// What the followed job makes better: a scan's reading, or the
   /// verdicts of the dishes past the server's limit (D38). Null before
@@ -189,7 +198,7 @@ final class ScanImprovementWatcher extends ChangeNotifier {
             ScanImprovementCheckFailure.serverError,
       ):
         if (_expired(pending)) {
-          _finish(ref);
+          _finish(ref, improved: false);
         } else {
           _schedule(ref, pending, onImproved);
         }
@@ -200,7 +209,7 @@ final class ScanImprovementWatcher extends ChangeNotifier {
       case ScanImprovementKeptFirst():
       case ScanImprovementJobFailed():
       case ScanImprovementUnknown():
-        _finish(ref);
+        _finish(ref, improved: false);
       case ScanImprovementImproved(:final menu, :final analysis):
         if (pending.kind == ImprovementKind.pages) {
           // The pages were read once; they belong to the better reading
@@ -209,13 +218,15 @@ final class ScanImprovementWatcher extends ChangeNotifier {
         }
         final replaced = await onImproved(menu, analysis);
         if (_disposed) return;
-        _improved = replaced;
-        _finish(ref);
+        _finish(ref, improved: replaced);
     }
   }
 
-  /// Stops following the job for good: it is over, one way or another.
-  void _finish(VenueRef ref) {
+  /// Stops following the job for good: it is over, one way or another,
+  /// having replaced the open menu's answer when [improved].
+  void _finish(VenueRef ref, {required bool improved}) {
+    _improved = improved;
+    _stopped = !improved;
     _scannedPages.removeImprovement(ref);
     _stop();
   }

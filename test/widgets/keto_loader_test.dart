@@ -381,6 +381,127 @@ void main() {
     });
   });
 
+  group('KetoLoaderStrip once the wait is over (issue #578)', () {
+    const short = 'Still checking the rest…';
+    const long =
+        'Finished checking every dish of this long menu and updated '
+        'every verdict on it, so the counts above may have changed too.';
+
+    /// The strip's height saying [status], keeping room for [reserve], in
+    /// a column 360 wide at [scale].
+    Future<double> heightOf(
+      WidgetTester tester,
+      String status,
+      List<String> reserve, {
+      IconData? icon,
+      double scale = 1,
+      Locale locale = const Locale('en'),
+    }) async {
+      await _pump(
+        tester,
+        MediaQuery(
+          data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+          child: SizedBox(
+            width: 360,
+            child: KetoLoaderStrip(
+              status: status,
+              talk: false,
+              icon: icon,
+              reserve: reserve,
+            ),
+          ),
+        ),
+        reduceMotion: true,
+        locale: locale,
+      );
+      return tester.getSize(find.byType(KetoLoaderStrip)).height;
+    }
+
+    testWidgets('an icon stands where the orbit was', (tester) async {
+      await _pump(
+        tester,
+        const KetoLoaderStrip(
+          status: 'Done',
+          talk: false,
+          icon: Icons.check_circle_outline,
+        ),
+      );
+
+      expect(find.byType(KetoOrbit), findsNothing);
+      expect(
+        tester.getSize(
+          find
+              .ancestor(
+                of: find.byIcon(Icons.check_circle_outline),
+                matching: find.byType(SizedBox),
+              )
+              .first,
+        ),
+        const Size.square(KetoLoaderStrip.orbitSize),
+      );
+      // Nothing repeats once the wait is over.
+      await tester.pumpAndSettle();
+    });
+
+    for (final scale in <double>[1, 2]) {
+      testWidgets('keeps one height from its first text to its last, at '
+          'text scale $scale', (tester) async {
+        final waiting = await heightOf(tester, short, <String>[long]);
+        final over = await heightOf(tester, long, <String>[
+          short,
+        ], icon: Icons.check_circle_outline);
+        final alone = await heightOf(tester, short, const <String>[]);
+
+        expect(over, waiting);
+        // The room kept is the long text's, more than the short one needs.
+        expect(waiting, greaterThan(alone));
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('keeps one height in Hebrew, under a large text scale', (
+      tester,
+    ) async {
+      final he = <String>[
+        _he.menuImprovingLine,
+        _he.menuImprovedNotice,
+        _he.menuImproveStoppedNotice,
+      ];
+      final heights = <double>[
+        for (final (i, status) in he.indexed)
+          await heightOf(
+            tester,
+            status,
+            he,
+            icon: i == 0 ? null : Icons.info_outline,
+            scale: 1.6,
+            locale: const Locale('he'),
+          ),
+      ];
+
+      expect(heights.toSet(), hasLength(1));
+    });
+
+    testWidgets('is announced by the status it shows', (tester) async {
+      final handle = tester.ensureSemantics();
+
+      await _pump(
+        tester,
+        const KetoLoaderStrip(
+          status: 'Done',
+          talk: false,
+          icon: Icons.check_circle_outline,
+          reserve: <String>['Waiting'],
+        ),
+      );
+
+      expect(find.bySemanticsLabel('Done'), findsOneWidget);
+      expect(find.bySemanticsLabel('Waiting'), findsNothing);
+      expect(find.text('Waiting'), findsNothing);
+      handle.dispose();
+    });
+  });
+
   group('KitchenTalk (issue #451)', () {
     testWidgets('moves to the next line every kitchenTalkPeriod and comes '
         'round again', (tester) async {

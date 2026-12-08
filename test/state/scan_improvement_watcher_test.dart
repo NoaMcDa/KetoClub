@@ -235,6 +235,7 @@ void main() {
         expect(rig.handed, <Menu>[_betterMenu]);
         expect(rig.watcher.improving, isFalse);
         expect(rig.watcher.improved, isTrue);
+        expect(rig.watcher.stopped, isFalse);
         expect(rig.registry.get(_better), _pages);
         expect(rig.registry.get(_first), isNull);
         expect(rig.registry.improvementFor(_first), isNull);
@@ -261,6 +262,8 @@ void main() {
         expect(rig.handed, hasLength(1));
         expect(rig.watcher.improved, isFalse);
         expect(rig.watcher.improving, isFalse);
+        // Ended with the open menu unchanged (issue #578).
+        expect(rig.watcher.stopped, isTrue);
       });
     });
 
@@ -298,6 +301,7 @@ void main() {
           expect(rig.handed, isEmpty);
           expect(rig.watcher.improving, isFalse);
           expect(rig.watcher.improved, isFalse);
+          expect(rig.watcher.stopped, isTrue);
           expect(rig.registry.improvementFor(_first), isNull);
           expect(rig.registry.get(_first), _pages);
           expect(async.pendingTimers, isEmpty);
@@ -349,10 +353,12 @@ void main() {
 
         // Assert
         expect(rig.watcher.improving, isTrue);
+        expect(rig.watcher.stopped, isFalse);
         final asked = rig.client.asked.length;
         rig.pass(async, const Duration(seconds: 20));
         expect(rig.client.asked, hasLength(asked + 1));
         expect(rig.watcher.improving, isFalse);
+        expect(rig.watcher.stopped, isTrue);
         expect(rig.registry.improvementFor(_first), isNull);
         rig.pass(async, const Duration(minutes: 5));
         expect(rig.client.asked, hasLength(asked + 1));
@@ -453,6 +459,8 @@ void main() {
         // Assert
         expect(rig.client.asked, hasLength(1));
         expect(rig.watcher.improving, isFalse);
+        // Not ended: the job may be followed again with consent (#578).
+        expect(rig.watcher.stopped, isFalse);
         expect(async.pendingTimers, isEmpty);
       });
     });
@@ -563,6 +571,8 @@ void main() {
         expect(rig.handed, isEmpty);
         expect(rig.watcher.improving, isFalse);
         expect(rig.watcher.improved, isFalse);
+        expect(rig.watcher.stopped, isTrue);
+        expect(rig.watcher.judgesDishes, isTrue);
         expect(async.pendingTimers, isEmpty);
       });
     });

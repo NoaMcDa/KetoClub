@@ -1742,6 +1742,24 @@ abstract class AppLocalizations {
   /// **'KetoClub finished checking every dish and updated the menu.'**
   String get menuImprovedNotice;
 
+  /// No description provided for @menuImproveStoppedNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'KetoClub could not finish checking the rest of the dishes, so their verdicts come from the rules only.'**
+  String get menuImproveStoppedNotice;
+
+  /// No description provided for @provisionalBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Still checking'**
+  String get provisionalBadge;
+
+  /// No description provided for @provisionalBadgeSemanticLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Not final yet: KetoClub is still checking this dish'**
+  String get provisionalBadgeSemanticLabel;
+
   /// No description provided for @scanScreenIntro.
   ///
   /// In en, this message translates to:
