@@ -40,9 +40,12 @@ import 'package:ketoclub/utils/text_normaliser.dart';
 ///   a header: a short all-capitals Latin line (`MAINS`), or a line shaped
 ///   like a section's name (at most [pastedHeaderMaxWords] words, no digit,
 ///   no comma: `Salads`, `עיקריות`) whose next line is priced, when the
-///   dish above already has a description or the paste lists its dishes
-///   bare (more of its priced lines are followed straight by another
-///   priced line than by a description; #576). Anywhere else in a priced
+///   paste lists its dishes bare (more of its priced lines are followed
+///   straight by another priced line than by a description), or when the
+///   dish above already has a description and the paste's described
+///   dishes go straight on to the next dish at least as often as they
+///   trail a short line (otherwise such lines are the wrapped ends of
+///   descriptions, `ושמן זית`; #576). Anywhere else in a priced
 ///   paste, an unpriced short line (at most [pastedHeaderMaxWords] words,
 ///   no digits) whose next line is priced is a header (#479). A paste
 ///   without prices never reaches this rule.
@@ -90,6 +93,7 @@ abstract final class TextMenuSource {
     final pricedPaste =
         pricedCount >= _minPricedLines && pricedCount * 2 >= unpricedCount;
     final listsBare = pricedPaste && _listsBare(read);
+    final describesOnOneLine = pricedPaste && _describesOnOneLine(read);
 
     final categories = <MenuCategory>[];
     var categoryId = _uncategorisedId;
@@ -169,7 +173,8 @@ abstract final class TextMenuSource {
           final headsNext =
               _isHeaderShaped(cleaned) &&
               _nextIsPriced(read, i) &&
-              (listsBare || dishes.last.description.isNotEmpty);
+              (listsBare ||
+                  (describesOnOneLine && dishes.last.description.isNotEmpty));
           if ((short && _isCapitalsOnly(cleaned)) || headsNext) {
             startCategory(cleaned);
           } else {
@@ -367,6 +372,33 @@ abstract final class TextMenuSource {
       }
     }
     return bare > described;
+  }
+
+  /// Whether the paste's described dishes keep their descriptions to one
+  /// line (#576): a priced line, then an unpriced one, is followed by the
+  /// next priced line at least as often as by a line shaped like a
+  /// section's name ([_isHeaderShaped]) and then a priced one. When the
+  /// short line comes after most descriptions, it is their wrapped end
+  /// (`ושמן זית`), not a section's name; Hebrew has no lowercase to say so.
+  static bool _describesOnOneLine(List<_Line?> read) {
+    var straight = 0;
+    var trailing = 0;
+    for (var i = 0; i + 2 < read.length; i++) {
+      final line = read[i];
+      final description = read[i + 1];
+      final after = read[i + 2];
+      if (line == null || description == null || after == null) continue;
+      if (!line.priced || description.priced) continue;
+      if (after.priced) {
+        straight += 1;
+      } else if (i + 3 < read.length &&
+          (read[i + 3]?.priced ?? false) &&
+          after.bullet == _Bullet.none &&
+          _isHeaderShaped(after.text)) {
+        trailing += 1;
+      }
+    }
+    return straight >= trailing;
   }
 
   /// Whether [read] holds one line, one word long and unpriced (#580):

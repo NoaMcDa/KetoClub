@@ -1486,6 +1486,7 @@ const List<String> pastedTexts = <String>[
   _pastedHeadingAfterDescription,
   'חומוס 32\nעם פיתה\nסלט 28\nעגבניות ומלפפון\nשניצל 58\nעם צ׳יפס',
   _pastedNotHeadings,
+  _pastedWrappedDescriptions,
   'Hummus 32\nSoup 28\nMains\n\nSteak 120\nmains\nFish 90\n*Salads*\nTuna 40',
   // One word is not a menu (#580); a priced one, or two words, is.
   'hello',
@@ -1515,6 +1516,13 @@ const String _pastedHebrewSections =
 const String _pastedHeadingAfterDescription =
     'סלטים\nסלט יווני 48\nעגבניות, מלפפון ופטה\nסלט קיסר 52\n'
     'חסה, פרמזן וקרוטונים\nעיקריות\nסטייק 120\nאנטריקוט 300 גרם';
+
+/// Descriptions that each end on a short wrapped line right before the
+/// next priced dish: the wrapped ends stay descriptions (#576).
+const String _pastedWrappedDescriptions =
+    'סלט ירוק 42\nעגבניות, מלפפון, בצל סגול\nושמן זית\n'
+    'דג על הגריל 88\nלימון, עשבים שום קונפי\nופלפל\n'
+    'מרק 30\nירקות העונה ולחם';
 
 /// Lines after a priced dish that stay its description: a comma, a
 /// weight, and no priced dish after the line (#576).

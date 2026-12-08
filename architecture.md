@@ -3067,9 +3067,11 @@ fallback when a platform blocks the browser (§6, §13); this builds it.
   three priced lines and at least half as many as unpriced ones, an unpriced line
   under a priced dish is its description (a short all-capitals Latin line is a
   header; so, since #576, is a line of at most four words with no digit or comma
-  right before the next priced dish, when the dish above already has a
-  description or more of the paste's priced lines are followed by a priced line
-  than by a description), and an unpriced short line before a priced one is a
+  right before the next priced dish, when more of the paste's priced lines are
+  followed by a priced line than by a description, or when the dish above
+  already has a description and the paste's described dishes go straight on to
+  the next dish at least as often as they trail such a line, which is otherwise
+  a wrapped description's end), and an unpriced short line before a priced one is a
   header; a paste without prices reads as before. The Python twin (`app/keto/text_menu.py`) and
   the `text_menu` goldens move with it.
 - **The reference.** A paste's `VenueRef` is `scan/<hex of

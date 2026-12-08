@@ -2708,6 +2708,51 @@
         {
           "dishes": [
             {
+              "description": "עגבניות, מלפפון, בצל סגול ושמן זית",
+              "id": "p1",
+              "name": "סלט ירוק",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "לימון, עשבים שום קונפי ופלפל",
+              "id": "p2",
+              "name": "דג על הגריל",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "ירקות העונה ולחם",
+              "id": "p3",
+              "name": "מרק",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted",
+          "name": "Pasted menu"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "9a3685a7",
+        "source": "scan"
+      }
+    },
+    "text": "סלט ירוק 42\nעגבניות, מלפפון, בצל סגול\nושמן זית\nדג על הגריל 88\nלימון, עשבים שום קונפי\nופלפל\nמרק 30\nירקות העונה ולחם",
+    "uncategorisedName": "Pasted menu"
+  },
+  {
+    "menu": {
+      "categories": [
+        {
+          "dishes": [
+            {
               "description": "",
               "id": "p1",
               "name": "Hummus",

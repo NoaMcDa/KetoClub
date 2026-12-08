@@ -11,6 +11,13 @@ Menu _parse(String text) => TextMenuSource.parse(text, now: _now)!;
 
 List<String> _names(Menu menu) => [for (final d in menu.allDishes) d.name];
 
+/// A Hebrew paste whose descriptions each end on a short wrapped line
+/// right before the next priced dish (#576).
+const String _pastedWrappedDescriptions =
+    'סלט ירוק 42\nעגבניות, מלפפון, בצל סגול\nושמן זית\n'
+    'דג על הגריל 88\nלימון, עשבים שום קונפי\nופלפל\n'
+    'מרק 30\nירקות העונה ולחם';
+
 void main() {
   group('TextMenuSource.parse', () {
     test('turns one line per dish into dishes with no price or options', () {
@@ -597,6 +604,21 @@ void main() {
           'עגבניות, מלפפון ופטה',
           'חסה, פרמזן וקרוטונים',
           'אנטריקוט 300 גרם',
+        ]);
+      });
+
+      test('the wrapped end of every description stays a description', () {
+        // Act: each description runs onto a short last line, as a PDF's
+        // text layer wraps it; Hebrew has no lowercase to show the wrap.
+        final menu = _parse(_pastedWrappedDescriptions);
+
+        // Assert
+        expect(menu.categories, hasLength(1));
+        expect(_names(menu), ['סלט ירוק', 'דג על הגריל', 'מרק']);
+        expect(descriptions(menu), [
+          'עגבניות, מלפפון, בצל סגול ושמן זית',
+          'לימון, עשבים שום קונפי ופלפל',
+          'ירקות העונה ולחם',
         ]);
       });
 
