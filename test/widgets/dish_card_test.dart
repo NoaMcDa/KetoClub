@@ -1026,6 +1026,8 @@ void main() {
       DishRow ketonYellow({
         List<HiddenCarb> hiddenCarbs = const [binder, sugar],
         bool? unsure,
+        String why = 'מוגשת בתוך לחם',
+        Map<String, String>? whyByLanguage,
       }) => DishRow(
         dish: const Dish(
           id: 'dish_1',
@@ -1039,7 +1041,8 @@ void main() {
           dishId: 'dish_1',
           name: 'המבורגר בלחמנייה',
           verdict: DishVerdict.modifiable,
-          why: 'מוגשת בתוך לחם',
+          why: why,
+          whyByLanguage: whyByLanguage,
           modification: script,
           hiddenCarbs: hiddenCarbs,
           ruleCode: 'Y2',
@@ -1111,13 +1114,24 @@ void main() {
         );
 
         /// The card's widget types, its texts and its semantics, in order.
+        /// Both dishes carry a plain yellow's reason (the server's default
+        /// code, Y6), the one an unsure dish reads in place of its own
+        /// (issue #600), now that every yellow shows one (#618).
         Future<List<String>> render({bool? unsure}) async {
           // A fresh card each time, so no disclosure state carries over.
           await _pump(tester, const SizedBox.shrink());
           await _pump(
             tester,
             DishCard(
-              row: ketonYellow(hiddenCarbs: const [question], unsure: unsure),
+              row: ketonYellow(
+                hiddenCarbs: const [question],
+                unsure: unsure,
+                why: ketonWhyHe['Y6']!,
+                whyByLanguage: reasonsByLanguage(
+                  en: ketonWhyEn['Y6']!,
+                  he: ketonWhyHe['Y6']!,
+                ),
+              ),
               localeTag: 'en',
               onShowScript: (_) {},
             ),
@@ -1158,6 +1172,7 @@ void main() {
 
         // Assert
         expect(plain, contains('Text(${question.waiterQuestion})'));
+        expect(plain, contains('Text(${ketonWhyEn['Y6']})'));
         expect(unsure, plain);
       });
 
@@ -1194,8 +1209,9 @@ void main() {
     });
 
     // -------------------------------------------------------------------------
-    // The reason line (issue #548): a Keton yellow or red dish shows its
-    // `why`, which names the dish's word; other engines draw as before.
+    // The reason line (issues #548, #618): a yellow or red dish shows its
+    // reason in the app's language, Keton's naming the dish's word and the
+    // rule engine's its template sentence.
     // -------------------------------------------------------------------------
 
     group('the reason line (issue #548)', () {
@@ -1245,7 +1261,6 @@ void main() {
               row: reasonRow(verdict: verdict, why: why),
               localeTag: 'en',
               onShowScript: (_) {},
-              showReason: true,
             ),
           );
 
@@ -1315,7 +1330,6 @@ void main() {
               row: row,
               localeTag: locale.languageCode,
               onShowScript: (_) {},
-              showReason: true,
             ),
             locale: locale,
           );
@@ -1348,7 +1362,6 @@ void main() {
           row: row,
           localeTag: locale.languageCode,
           onShowScript: (_) {},
-          showReason: true,
         );
         await _pump(
           tester,
@@ -1384,7 +1397,6 @@ void main() {
               ),
               localeTag: locale.languageCode,
               onShowScript: (_) {},
-              showReason: true,
             ),
             locale: locale,
           );
@@ -1430,7 +1442,6 @@ void main() {
                 ),
                 localeTag: locale.languageCode,
                 onShowScript: (_) {},
-                showReason: true,
               ),
               locale: locale,
             );
@@ -1457,12 +1468,7 @@ void main() {
           // Act
           await _pump(
             tester,
-            DishCard(
-              row: row,
-              localeTag: 'en',
-              onShowScript: (_) {},
-              showReason: true,
-            ),
+            DishCard(row: row, localeTag: 'en', onShowScript: (_) {}),
           );
 
           // Assert
@@ -1471,25 +1477,48 @@ void main() {
         }
       });
 
-      testWidgets('a rules result is drawn as before, with no '
-          'reason line', (tester) async {
-        // Arrange: the same dishes, from an engine that is not Keton.
-        for (final verdict in [DishVerdict.nonKeto, DishVerdict.modifiable]) {
-          const why = 'Pasta is a high-carb base.';
-
-          // Act
-          await _pump(
-            tester,
-            DishCard(
-              row: reasonRow(verdict: verdict, why: why),
-              localeTag: 'en',
-              onShowScript: (_) {},
-            ),
+      testWidgets("the rule engine's yellow and red reasons show too, in "
+          "the app's language (issue #618)", (tester) async {
+        // Arrange: a Hebrew dish of each, with the rule engine's own
+        // sentences in both languages, `why` in the dish's.
+        final redEn = redWhyEn.replaceAll('{base}', 'ספגטי');
+        final redHe = redWhyHe.replaceAll('{base}', 'ספגטי');
+        for (final (verdict, en, he) in [
+          (DishVerdict.modifiable, yellowWhyEn, yellowWhyHe),
+          (DishVerdict.nonKeto, redEn, redHe),
+        ]) {
+          final row = reasonRow(
+            verdict: verdict,
+            why: he,
+            name: 'סלט קיסר',
+            whyByLanguage: reasonsByLanguage(en: en, he: he),
           );
+          for (final (locale, shown, hidden, direction) in [
+            (const Locale('en'), en, he, TextDirection.ltr),
+            (const Locale('he'), he, en, TextDirection.rtl),
+          ]) {
+            // Act
+            await _pump(
+              tester,
+              DishCard(
+                row: row,
+                localeTag: locale.languageCode,
+                onShowScript: (_) {},
+              ),
+              locale: locale,
+            );
 
-          // Assert
-          expect(find.byKey(reasonKey), findsNothing);
-          expect(find.text(why), findsNothing);
+            // Assert
+            final label = '$verdict in $locale';
+            expect(find.byKey(reasonKey), findsOneWidget, reason: label);
+            expect(find.text(shown), findsOneWidget, reason: label);
+            expect(find.text(hidden), findsNothing, reason: label);
+            expect(
+              tester.widget<Text>(find.byKey(reasonKey)).textDirection,
+              direction,
+              reason: label,
+            );
+          }
         }
       });
     });

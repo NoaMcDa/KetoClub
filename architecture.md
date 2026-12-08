@@ -1675,7 +1675,7 @@ the legend gives Keton its own verdict lines (`legendKeton*`, draft wording)
 and names it (`legendEngineModel`) in place of `legendNote` and
 `legendEngines`, which describe the prompt and Gemini, the rules banner shows nothing, and the dish card
 shows Keton's `why` as a reason line under the description (only for a Keton
-result; since D41 in the app's language, `whyIn`). A Keton dish has no carb chip and no carb row on the waiter card;
+result until #618, which shows the rule engine's too; since D41 in the app's language, `whyIn`). A Keton dish has no carb chip and no carb row on the waiter card;
 its kitchen questions come from its hidden carbs. *(D32: `answersQuestions`
 and the "Ask about this menu" action are deleted, so two predicates remain;
 `legendNote` and `legendEngines` were rewritten so neither names Gemini, and
@@ -5442,8 +5442,9 @@ with פירה" and "Built on פסטה, which is not keto". Adding
 fingerprint (#551, §6.4): every Keton analysis the server has cached misses
 once and is inferred again. An analysis already in a device's Hive cache
 has no map and shows its menu-language `why` until that menu is analysed
-again. A rules-only analysis still shows no reason line (D31); its dishes
-carry the map for when one does.
+again. A rules-only analysis showed no reason line (D31) until #618: since
+then a rules yellow or red dish shows its template sentence from the map
+too, so every yellow says why in either engine (#600).
 
 ---
 

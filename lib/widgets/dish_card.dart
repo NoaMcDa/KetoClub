@@ -19,8 +19,9 @@ import 'package:ketoclub/widgets/waiter_script_widget.dart';
 /// expands into its waiter script; the button to open the full-screen
 /// waiter card lives inside that expanded panel, beside Copy, not as a
 /// standing second action (issue #239). A [DishVerdict.nonKeto] row shows
-/// neither; a row whose
-/// [DishRow.analysis] is null shows no verdict claim and no script,
+/// neither. A yellow or red row shows its reason line in the app's
+/// language, whichever engine judged it ([_reasonOf], issue #618); a row
+/// whose [DishRow.analysis] is null shows no verdict claim and no script,
 /// because none has been made yet.
 class DishCard extends StatefulWidget {
   /// Creates a card for [row], formatting its price for [localeTag] and
@@ -34,7 +35,6 @@ class DishCard extends StatefulWidget {
     this.onEditNote,
     this.showPrice = true,
     this.unclassified = false,
-    this.showReason = false,
     this.provisional = false,
     super.key,
   });
@@ -71,17 +71,6 @@ class DishCard extends StatefulWidget {
   /// instead of no badge at all. False everywhere else, where a null
   /// analysis means the menu has not been analysed yet.
   final bool unclassified;
-
-  /// Whether a yellow or red dish shows its [AnalysedDish.why] as a reason
-  /// line under the description (issue #548). True only for a Keton
-  /// result ([ModelEngine]), whose `why` names the word of the dish that
-  /// explains the verdict ("Comes with mashed potato"); the results of the
-  /// other engines are drawn as before. An unsure dish never shows its own
-  /// `why`, which would mark it: it is drawn as a plain yellow, with a
-  /// plain yellow's reason (issue #600). The line is in the app's
-  /// language, not the menu's ([AnalysedDish.whyIn], issue #601), and
-  /// follows a change of language with no new analysis.
-  final bool showReason;
 
   /// Whether the verdict is not final yet (issue #578, architecture.md
   /// D38): the dish came after the server's limit, the first answer gave
@@ -132,9 +121,9 @@ class _DishCardState extends State<DishCard> {
         widget.note != null &&
         widget.note!.isNotEmpty;
     final showAddNote = widget.onEditNote != null && !hasNote;
-    final reason = widget.showReason && analysis != null
-        ? _reasonOf(analysis, Localizations.localeOf(context).languageCode)
-        : null;
+    final reason = analysis == null
+        ? null
+        : _reasonOf(analysis, Localizations.localeOf(context).languageCode);
     // The badge/name/description/price block, full width: the artboard's
     // photo tile is gone, since KetoClub shows no platform's photographs
     // (architecture.md D39). The note and script-disclosure rows follow.
@@ -315,8 +304,12 @@ class _DishCardState extends State<DishCard> {
 }
 
 /// The reason line of [analysis] for an app whose interface is in
-/// [languageCode] (issues #548, #600, #601): its trimmed reason in that
-/// language ([AnalysedDish.whyIn]) for a yellow or red dish, else null.
+/// [languageCode] (issues #548, #600, #601, #618): its trimmed reason in
+/// that language ([AnalysedDish.whyIn]) for a yellow or red dish, else
+/// null. Drawn under the description for both engines: Keton's names the
+/// dish's word ("Comes with mashed potato"), the rule engine's is its
+/// template sentence, and both are written in every interface language
+/// (D41), so a rules-mode yellow says why it needs a question too (#618).
 /// `inAppLanguage` is false only for a reason with no entry for that
 /// language (one cached before #601), which is in the dish's language.
 ///
