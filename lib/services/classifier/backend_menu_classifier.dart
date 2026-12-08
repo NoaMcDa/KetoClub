@@ -19,6 +19,7 @@ import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/models/failures.dart';
 import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/services/classifier/menu_classifier.dart';
+import 'package:ketoclub/services/classifier/scanned_menu_classifier.dart';
 import 'package:ketoclub/services/storage/install_id_store.dart';
 import 'package:ketoclub/utils/constants.dart';
 
@@ -143,6 +144,12 @@ Map<String, Object?> backendOptionsJson(ClassificationOptions options) =>
 /// for it (413) is [MenuAnalysisFailureReason.tooLarge]
 /// ([backendFailureReasonFrom], issue #471).
 ///
+/// **The second pass (D38).** When Keton judged only the first dishes of a
+/// long menu, the answer also names a background job judging the rest
+/// (`improvement`, `kind: "dishes"`); its id goes to
+/// [ClassificationOptions.onDishesJobQueued], and the analysis returned is
+/// the first answer, the rule engine's verdicts for those dishes in it.
+///
 /// **No credentials, and no consent check.** The request carries the
 /// anonymous install id as [backendInstallIdHeader] and never an
 /// `Authorization` header. Calling the route *is* the consent
@@ -222,11 +229,18 @@ final class BackendMenuClassifier implements MenuClassifier {
         reason: MenuAnalysisFailureReason.backendUnreachable,
       );
     }
-    return _read(response, menu);
+    return _read(response, menu, options);
   }
 
   /// The analysis [response] carries for [menu], or the failure it names.
-  static MenuAnalysis _read(http.Response response, Menu menu) {
+  /// A job judging the dishes past the server's limit, named beside an
+  /// analysis this client accepts (D38), is told to
+  /// [ClassificationOptions.onDishesJobQueued].
+  static MenuAnalysis _read(
+    http.Response response,
+    Menu menu,
+    ClassificationOptions options,
+  ) {
     final statusCode = response.statusCode;
     final decoded = decodeBackendBody(response);
     if (statusCode < 200 || statusCode >= 300) {
@@ -239,6 +253,12 @@ final class BackendMenuClassifier implements MenuClassifier {
       return const MenuAnalysisFailed(
         reason: MenuAnalysisFailureReason.badResponse,
       );
+    }
+    final ticket = decoded is Map<String, Object?>
+        ? ScanImprovementTicket.tryFrom(decoded['improvement'])
+        : null;
+    if (ticket != null && ticket.kind == ImprovementKind.dishes) {
+      options.onDishesJobQueued?.call(ticket.id);
     }
     return analysis;
   }

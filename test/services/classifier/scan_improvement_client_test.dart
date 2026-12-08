@@ -374,12 +374,16 @@ void main() {
       );
     });
 
-    test('a result whose menu is not a scan is badResponse', () async {
+    test('a platform menu judged again (D38) is a result too', () async {
+      // The second pass over a long menu's dishes answers on this route
+      // with the menu it judged, whatever its source; the menu controller
+      // checks it against the menu it shows.
       final menu = _menu(source: MenuSource.wolt);
-      await expectFailure(
-        _answering(_doneWith(menu, _analysisOf(menu))),
-        ScanImprovementCheckFailure.badResponse,
-      );
+      final analysis = _analysisOf(menu);
+
+      final status = await _answering(_doneWith(menu, analysis)).check(_jobId);
+
+      expect(status, ScanImprovementImproved(menu: menu, analysis: analysis));
     });
 
     test('a verdict naming a dish not on the menu is badResponse', () async {

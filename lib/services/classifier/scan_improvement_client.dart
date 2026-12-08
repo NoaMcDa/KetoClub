@@ -40,8 +40,8 @@ enum ScanImprovementCheckFailure {
   serverError,
 
   /// The server answered 200 with a body this client cannot read or
-  /// trust: an unknown state, or a finished reading whose menu is not a
-  /// scan or whose verdicts name dishes it does not have.
+  /// trust: an unknown state, or a finished job whose menu or analysis
+  /// cannot be read, or whose verdicts name dishes its menu does not have.
   badResponse,
 }
 
@@ -97,7 +97,9 @@ final class ScanImprovementImproved extends ScanImprovementStatus {
   const new({required this.menu, required this.analysis});
 
   /// The dishes the better reader transcribed, addressed to
-  /// [MenuSource.scan] by their own content fingerprint.
+  /// [MenuSource.scan] by their own content fingerprint; or, for a job
+  /// judging the dishes past the server's limit (D38), the same menu that
+  /// was classified, under its own reference.
   final Menu menu;
 
   /// The verdicts for [menu]'s dishes.
@@ -218,9 +220,12 @@ final class NoScanImprovementClient implements ScanImprovementClient {
 /// "pagesDone": n, "pagesTotal": n}`; a `done` answer also carries
 /// `keptFirst` and, when that is false, `result`, a menu and its analysis
 /// in the shape `POST /v1/scan` answers with. A result is checked as the
-/// scan classifier checks a read: its menu must be a [MenuSource.scan]
-/// one and every verdict must name one of its dishes, else the answer is
-/// [ScanImprovementCheckFailure.badResponse]. A 404 is
+/// scan classifier checks a read: every verdict must name one of its
+/// menu's dishes, else the answer is
+/// [ScanImprovementCheckFailure.badResponse]. Its menu may be of any
+/// source: the same route answers the job judging a long menu's dishes
+/// past the server's limit (D38), and the menu controller checks a result
+/// against the menu it shows before using it. A 404 is
 /// [ScanImprovementUnknown].
 @immutable
 final class BackendScanImprovementClient implements ScanImprovementClient {
@@ -341,7 +346,6 @@ final class BackendScanImprovementClient implements ScanImprovementClient {
     final menu = Menu.tryFrom(rawMenu);
     final analysis = MenuAnalysed.tryFrom(rawAnalysis);
     if (menu == null || analysis == null) return null;
-    if (menu.venueRef.source != MenuSource.scan) return null;
     final ids = <String>{for (final dish in menu.allDishes) dish.id};
     if (!analysis.dishes.every((dish) => ids.contains(dish.dishId))) {
       return null;

@@ -1128,6 +1128,13 @@ class AppLocalizationsHe extends AppLocalizations {
       'קטוקלאב קרא שוב את התמונות ועדכן את התפריט.';
 
   @override
+  String get menuImprovingLine => 'קטוקלאב עדיין בודק את שאר המנות…';
+
+  @override
+  String get menuImprovedNotice =>
+      'קטוקלאב סיים לבדוק את כל המנות ועדכן את התפריט.';
+
+  @override
   String get scanScreenIntro =>
       'צלמו את דפי התפריט, בחרו תמונות מהגלריה או בחרו קובץ PDF. קטוקלאב קורא את המנות מהדפים ומנתח אותן.';
 

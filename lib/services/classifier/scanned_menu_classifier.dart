@@ -81,38 +81,61 @@ final class ScannedMenuRead extends ScannedMenuResult {
   String toString() => 'ScannedMenuRead(${menu.venueRef.cacheKey})';
 }
 
-/// A better reading of a scan that KetoClub's server is making in the
-/// background (issue #568): the `improvement` field of the scan route's
-/// answer, `{"id": …, "state": "queued"}`.
+/// What a background job of KetoClub's server is making better (issue
+/// #568, architecture.md D36, D38), so the menu screen can say it plainly.
+enum ImprovementKind {
+  /// A slower, better reading of a scan's photographs (issue #568).
+  pages,
+
+  /// The dishes past the server's per-request limit, judged by Keton
+  /// after the answer went out (D38): their first verdicts are the rule
+  /// engine's.
+  dishes,
+}
+
+/// A background job KetoClub's server is running for the menu it answered
+/// (issue #568, D36, D38): the `improvement` field of an answer,
+/// `{"id": …, "state": "queued"}`, with `"kind": "dishes"` when the job
+/// judges the dishes past the per-request limit rather than reading a
+/// scan's pages again.
 ///
 /// [id] is opaque: it is only ever sent back to the server to ask how the
-/// reading is going. It names no dish and no page.
+/// job is going. It names no dish and no page.
 @immutable
 final class ScanImprovementTicket {
-  /// Creates a ticket for the job [id].
-  const new({required this.id});
+  /// Creates a ticket for the job [id], of [kind].
+  const new({required this.id, this.kind = ImprovementKind.pages});
 
   /// The ticket [raw] holds, or null when it holds none this app can
-  /// follow: not an object, or no non-empty string `id`. Never throws.
+  /// follow: not an object, or no non-empty string `id`. A `kind` other
+  /// than `dishes`, or none, is [ImprovementKind.pages]. Never throws.
   static ScanImprovementTicket? tryFrom(Object? raw) {
     if (raw is! Map<String, Object?>) return null;
     final id = raw['id'];
     if (id is! String || id.trim().isEmpty) return null;
-    return ScanImprovementTicket(id: id);
+    return ScanImprovementTicket(
+      id: id,
+      kind: raw['kind'] == 'dishes'
+          ? ImprovementKind.dishes
+          : ImprovementKind.pages,
+    );
   }
 
   /// The server's opaque name for the job.
   final String id;
 
+  /// What the job makes better.
+  final ImprovementKind kind;
+
   @override
   bool operator ==(Object other) =>
-      other is ScanImprovementTicket && other.id == id;
+      other is ScanImprovementTicket && other.id == id && other.kind == kind;
 
   @override
-  int get hashCode => id.hashCode;
+  int get hashCode => Object.hash(id, kind);
 
   @override
-  String toString() => 'ScanImprovementTicket($id)';
+  String toString() => 'ScanImprovementTicket($id, ${kind.name})';
 }
 
 /// The pages could not be read or classified, for [reason].

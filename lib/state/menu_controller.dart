@@ -178,6 +178,15 @@ final class MenuController extends ChangeNotifier {
 
   LoadPhase _phase = LoadPhase.idle;
   Menu? _menu;
+
+  /// The job KetoClub's server started to judge the open menu's dishes
+  /// past its per-request limit (architecture.md D38), as the answer shown
+  /// named it: by the classifier ([ClassificationOptions.onDishesJobQueued])
+  /// or with the fetch ([MenuFetched.dishesJob]). Null when none was
+  /// named, and again once [adoptImprovement] put its verdicts in place.
+  /// The menu screen hands it to the watcher that follows it.
+  String? get dishesJob => _dishesJob;
+  String? _dishesJob;
   MenuAnalysis? _analysis;
   MenuFetchFailureReason? _fetchFailure;
   int? _fetchStatusCode;
@@ -719,6 +728,7 @@ final class MenuController extends ChangeNotifier {
     _ref = ref;
     _phase = LoadPhase.fetching;
     _pageFilter = null;
+    _dishesJob = null;
     // A retry starts from a clean slate (issue #287): the last failure's
     // copy gives way to the loading state at once.
     _fetchFailure = null;
@@ -761,6 +771,7 @@ final class MenuController extends ChangeNotifier {
         :final fromCache,
         :final staleReason,
         analysis: final fetchedAnalysis,
+        :final dishesJob,
       ):
         _menu = fetchedMenu;
         _isFromCache = fromCache;
@@ -768,6 +779,9 @@ final class MenuController extends ChangeNotifier {
         _fetchFailure = null;
         _fetchStatusCode = null;
         _fetchPdfFailure = null;
+        // The analysis that came with the fetch may have left dishes past
+        // the server's limit to a background job (D38).
+        _dishesJob = dishesJob;
         // A successful open is remembered so the Explore screen can offer
         // to resume it (issue #55); a failed one is not.
         // Onto the latest stored settings, not the ones read before the
@@ -938,13 +952,23 @@ final class MenuController extends ChangeNotifier {
   }
 
   /// The venue the open menu belongs to: the one last passed to [open],
-  /// or the improved scan's once [adoptImprovedScan] has replaced it; null
+  /// or the improved scan's once [adoptImprovement] has replaced it; null
   /// before [open].
   VenueRef? get ref => _ref;
 
-  /// Replaces the open scanned menu with the server's better reading of
-  /// the same pages (issue #568): [menu] and its [analysis], which arrived
-  /// after the first reading was already on screen.
+  /// Puts a background job's better answer in place (issue #568, D36, D38):
+  /// [menu] and its [analysis], which arrived after the first answer was
+  /// already on screen.
+  ///
+  /// **The same menu (D38).** When [menu] is the open menu's own reference
+  /// (the job judged the dishes past the server's limit), only [analysis]
+  /// is taken, and only when every verdict in it names a dish of the menu
+  /// on screen: it is saved beside that menu, the visit's counts are
+  /// recorded again, and it is shown. The menu itself is not replaced.
+  ///
+  /// **A scan's better reading (issue #568).** Otherwise both must be
+  /// scans: the open one, and [menu], the server's better reading of the
+  /// same pages.
   ///
   /// The better reading has other dishes, so another reference (a scan is
   /// addressed by its content fingerprint, D23). It takes the first
@@ -959,15 +983,18 @@ final class MenuController extends ChangeNotifier {
   /// Then [menu] and [analysis] are shown in place of the first reading,
   /// with the same filter, and listeners are told once. Any load still in
   /// flight is superseded. Returns whether the menu was replaced: false
-  /// when the open menu is not a scan, [menu] is not one, or nothing is
-  /// open. Never throws.
-  Future<bool> adoptImprovedScan(Menu menu, MenuAnalysed analysis) async {
+  /// when nothing is open, when [menu] is another menu and the two are not
+  /// both scans, or when [analysis] names a dish the open menu does not
+  /// have. Never throws.
+  Future<bool> adoptImprovement(Menu menu, MenuAnalysed analysis) async {
     final oldRef = _ref;
+    final current = _menu;
     final newRef = menu.venueRef;
-    if (oldRef == null ||
-        _menu == null ||
-        oldRef.source != MenuSource.scan ||
-        newRef.source != MenuSource.scan) {
+    if (oldRef == null || current == null) return false;
+    if (newRef == oldRef) {
+      return await _adoptVerdicts(oldRef, current, analysis);
+    }
+    if (oldRef.source != MenuSource.scan || newRef.source != MenuSource.scan) {
       return false;
     }
     final generation = ++_generation;
@@ -1012,6 +1039,39 @@ final class MenuController extends ChangeNotifier {
     _dishNotes = notes;
     _pageFilter = null;
     // This replacement superseded whatever was loading; it ends the phase.
+    _phase = LoadPhase.idle;
+    notifyListeners();
+    return true;
+  }
+
+  /// [adoptImprovement] for the open menu itself (D38): [analysis] shown
+  /// for [menu], open at [ref], when every verdict names one of its
+  /// dishes; saved beside it and recorded in the visit history first.
+  Future<bool> _adoptVerdicts(
+    VenueRef ref,
+    Menu menu,
+    MenuAnalysed analysis,
+  ) async {
+    final ids = <String>{for (final dish in menu.allDishes) dish.id};
+    if (!analysis.dishes.every((dish) => ids.contains(dish.dishId))) {
+      return false;
+    }
+    final generation = ++_generation;
+    await _repository.saveAnalysis(ref, analysis);
+    final previous = await _history.read(ref);
+    final counts = VerdictCounts.of(menu, analysis);
+    await _history.recordVisit(
+      ref,
+      name: _historyName ?? previous?.name ?? menu.venueName,
+      city: _historyCity ?? previous?.city,
+      dishCount: listedDishCount(menu),
+      score: counts.score,
+      greenCount: counts.green,
+      yellowCount: counts.yellow,
+    );
+    if (!_isCurrent(generation)) return false;
+    _analysis = analysis;
+    _dishesJob = null;
     _phase = LoadPhase.idle;
     notifyListeners();
     return true;
@@ -1218,6 +1278,11 @@ final class MenuController extends ChangeNotifier {
       // while the load these options were built for is current (#287).
       onEngineStarted: (engine) {
         if (_isCurrent(generation)) _onEngineStarted(engine);
+      },
+      // The server is judging the dishes past its limit (D38): the screen
+      // follows the job once this load is done.
+      onDishesJobQueued: (jobId) {
+        if (_isCurrent(generation)) _dishesJob = jobId;
       },
     );
   }

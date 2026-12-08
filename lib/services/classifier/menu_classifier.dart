@@ -51,12 +51,14 @@ final class ClassificationOptions {
     this.dietaryConstraints = const <String>[],
     this.netCarbLimitGrams = defaultNetCarbLimitGrams,
     this.onEngineStarted,
+    this.onDishesJobQueued,
   });
 
   /// The options [settings] ask for: consent alone, with
-  /// [onEngineStarted] as given. The net-carb limit and the dietary
-  /// constraints stay at their defaults (a 6 g limit, none), since the
-  /// Settings that once set them were removed (owner's decision of
+  /// [onEngineStarted] and [onDishesJobQueued] as given. The net-carb
+  /// limit and the dietary constraints stay at their defaults (a 6 g
+  /// limit, none), since the Settings that once set them were removed
+  /// (owner's decision of
   /// 2026-12-07); the fields remain because the rule engine, its golden
   /// corpus and the backend's wire still carry them.
   ///
@@ -66,9 +68,11 @@ final class ClassificationOptions {
   factory fromSettings(
     AppSettings settings, {
     void Function(ClassifyingEngine engine)? onEngineStarted,
+    void Function(String jobId)? onDishesJobQueued,
   }) => ClassificationOptions(
     estimationConsentGiven: settings.estimationConsentGiven,
     onEngineStarted: onEngineStarted,
+    onDishesJobQueued: onDishesJobQueued,
   );
 
   /// Whether the user has allowed a menu's dish text to be sent to
@@ -127,6 +131,15 @@ final class ClassificationOptions {
   /// return, so it takes no part in [operator ==], [hashCode] or
   /// [toString]. Null when nobody is listening.
   final void Function(ClassifyingEngine engine)? onEngineStarted;
+
+  /// Called by the backend classifier when the server's answer named a
+  /// background job judging the dishes past its per-request limit
+  /// (architecture.md D38), with the job's opaque id, so the menu screen
+  /// can follow it and swap the better verdicts in.
+  ///
+  /// An observer too: no part in [operator ==], [hashCode] or
+  /// [toString]. Null when nobody is listening.
+  final void Function(String jobId)? onDishesJobQueued;
 
   /// The net-carb limit in grams (issue #57), always
   /// [defaultNetCarbLimitGrams] in the app since its setting was removed.

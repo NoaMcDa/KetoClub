@@ -8,6 +8,7 @@ import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/scanned_menu.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/classifier/scan_improvement_client.dart';
+import 'package:ketoclub/services/classifier/scanned_menu_classifier.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
 import 'package:ketoclub/state/scan_improvement_watcher.dart';
 import 'package:ketoclub/state/scanned_pages_registry.dart';
@@ -487,6 +488,96 @@ void main() {
 
         // Assert
         expect(rig.client.asked, isEmpty);
+      });
+    });
+  });
+
+  group('ScanImprovementWatcher and the second pass (D38)', () {
+    const wolt = VenueRef(source: MenuSource.wolt, platformId: 'long-menu');
+    final judged = Menu(
+      venueRef: wolt,
+      currency: 'ILS',
+      fetchedAt: _answeredAt,
+      categories: _betterMenu.categories,
+    );
+
+    /// Follows the dishes job 'job-9' of the wolt menu.
+    void watchDishes(_Rig rig, FakeAsync async) {
+      unawaited(
+        rig.watcher.watch(wolt, onImproved: rig.onImproved, dishesJob: 'job-9'),
+      );
+      async.flushMicrotasks();
+    }
+
+    test('follows the job the open named, and says it judges dishes', () {
+      fakeAsync((async) {
+        // Arrange
+        final rig = _Rig(<ScanImprovementStatus>[_queued]);
+
+        // Act
+        watchDishes(rig, async);
+        rig.pass(async, const Duration(seconds: 20));
+
+        // Assert
+        expect(rig.watcher.improving, isTrue);
+        expect(rig.watcher.judgesDishes, isTrue);
+        expect(rig.client.asked, <String>['job-9']);
+        expect(rig.registry.improvementFor(wolt)?.kind, ImprovementKind.dishes);
+        rig.watcher.dispose();
+      });
+    });
+
+    test('the judged menu is handed over; the scan pages stay put', () {
+      fakeAsync((async) {
+        // Arrange
+        final rig = _Rig(<ScanImprovementStatus>[
+          ScanImprovementImproved(menu: judged, analysis: _betterAnalysis),
+        ]);
+
+        // Act
+        watchDishes(rig, async);
+        rig.pass(async, const Duration(seconds: 20));
+
+        // Assert
+        expect(rig.handed, <Menu>[judged]);
+        expect(rig.watcher.improved, isTrue);
+        expect(rig.watcher.improving, isFalse);
+        expect(rig.registry.improvementFor(wolt), isNull);
+        // Another scan's pages were never touched.
+        expect(rig.registry.get(_first), isNotNull);
+      });
+    });
+
+    test('a failed job: nothing handed over, the rules verdicts stay', () {
+      fakeAsync((async) {
+        // Arrange
+        final rig = _Rig(<ScanImprovementStatus>[
+          const ScanImprovementJobFailed(),
+        ]);
+
+        // Act
+        watchDishes(rig, async);
+        rig.pass(async, const Duration(seconds: 20));
+
+        // Assert
+        expect(rig.handed, isEmpty);
+        expect(rig.watcher.improving, isFalse);
+        expect(rig.watcher.improved, isFalse);
+        expect(async.pendingTimers, isEmpty);
+      });
+    });
+
+    test('no job named and none kept: nothing followed', () {
+      fakeAsync((async) {
+        final rig = _Rig(<ScanImprovementStatus>[_queued]);
+
+        unawaited(rig.watcher.watch(wolt, onImproved: rig.onImproved));
+        async.flushMicrotasks();
+        rig.pass(async, const Duration(minutes: 1));
+
+        expect(rig.client.asked, isEmpty);
+        expect(rig.watcher.kind, isNull);
+        expect(rig.watcher.judgesDishes, isFalse);
       });
     });
   });

@@ -501,6 +501,8 @@
   "scannedMenuRetakeAction": "Take again",
   "scanImprovingLine": "KetoClub is reading your photos again, more closely…",
   "scanImprovedNotice": "KetoClub read your photos again and updated the menu.",
+  "menuImprovingLine": "KetoClub is still checking the rest of the dishes…",
+  "menuImprovedNotice": "KetoClub finished checking every dish and updated the menu.",
   "scanScreenIntro": "Photograph the pages of a menu, choose photos from your library, or choose a PDF. KetoClub reads the dishes off the pages and analyses them.",
   "scanScreenModePages": "Photos & PDF",
   "scanScreenModePaste": "Paste text",

@@ -148,18 +148,23 @@ final class CachedMenuRepository implements MenuRepository {
 
     final result = await adapter.fetch(ref);
     switch (result) {
-      case MenuFetched(menu: final fetched, :final analysis):
+      case MenuFetched(menu: final fetched, :final analysis, :final dishesJob):
         // An analysis the adapter made while reading the menu (a website
         // PDF, D19; the backend's complete result, D25) is the freshest
         // there is; otherwise the cached one is kept only if the dish text
         // did not change. It rides on the result too, so the caller knows
-        // it came with this fetch (issue #331).
+        // it came with this fetch (issue #331), with the job judging the
+        // rest of its dishes, if any (D38).
         await cache.write(
           analysis != null
               ? CachedMenu(menu: fetched, analysis: analysis)
               : _merge(previous: cached, fetched: fetched),
         );
-        return MenuFetched(menu: fetched, analysis: analysis);
+        return MenuFetched(
+          menu: fetched,
+          analysis: analysis,
+          dishesJob: dishesJob,
+        );
       case MenuFetchFailed(:final reason):
         if (cached != null) {
           return MenuFetched(

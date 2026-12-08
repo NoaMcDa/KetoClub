@@ -727,16 +727,47 @@ void main() {
       }
     });
 
-    test('a ticket is equal by id and named in toString', () {
+    test('a ticket is equal by id and kind and named in toString', () {
       const ticket = ScanImprovementTicket(id: 'job-1');
       expect(ticket, const ScanImprovementTicket(id: 'job-1'));
-      expect(ticket.hashCode, 'job-1'.hashCode);
-      expect(ticket.toString(), 'ScanImprovementTicket(job-1)');
+      expect(
+        ticket.hashCode,
+        const ScanImprovementTicket(id: 'job-1').hashCode,
+      );
+      expect(ticket.kind, ImprovementKind.pages);
+      expect(
+        ticket,
+        isNot(
+          const ScanImprovementTicket(
+            id: 'job-1',
+            kind: ImprovementKind.dishes,
+          ),
+        ),
+      );
+      expect(ticket.toString(), 'ScanImprovementTicket(job-1, pages)');
       final menu = _menuOf(1);
       final analysis = _analysisOf(menu);
       expect(
         ScannedMenuRead(menu: menu, analysis: analysis, improvement: ticket),
         isNot(ScannedMenuRead(menu: menu, analysis: analysis)),
+      );
+    });
+
+    test('a ticket of kind dishes is read as one (D38)', () {
+      expect(
+        ScanImprovementTicket.tryFrom(<String, Object?>{
+          'id': 'job-2',
+          'state': 'queued',
+          'kind': 'dishes',
+        }),
+        const ScanImprovementTicket(id: 'job-2', kind: ImprovementKind.dishes),
+      );
+      expect(
+        ScanImprovementTicket.tryFrom(<String, Object?>{
+          'id': 'job-3',
+          'kind': 'something new',
+        })?.kind,
+        ImprovementKind.pages,
       );
     });
   });

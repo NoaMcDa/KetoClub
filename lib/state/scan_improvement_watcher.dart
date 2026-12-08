@@ -5,6 +5,7 @@ import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/classifier/scan_improvement_client.dart';
+import 'package:ketoclub/services/classifier/scanned_menu_classifier.dart';
 import 'package:ketoclub/services/platform/clock.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
 import 'package:ketoclub/state/scanned_pages_registry.dart';
@@ -52,6 +53,11 @@ typedef ImprovedScanHandler = Future<bool> Function(
 /// One timer at a time, armed only after the last check answered, so
 /// checks never overlap. [dispose] cancels it: nothing outlives the
 /// screen. Never throws.
+///
+/// It follows the second pass over a long menu's dishes the same way
+/// (architecture.md D38): any menu, scanned or not, whose answer named a
+/// `dishes` job. [kind] tells the screen which line to show; the result
+/// is the same menu with Keton's verdicts for every dish.
 final class ScanImprovementWatcher extends ChangeNotifier {
   /// Creates a watcher asking `client`, following the jobs
   /// `scannedPages` holds, under the consent `settingsStore` reads and the
@@ -89,19 +95,47 @@ final class ScanImprovementWatcher extends ChangeNotifier {
   /// Whether the open menu was replaced by the better reading.
   bool get improved => _improved;
 
-  /// Starts following the better reading of [ref]'s scan, handing it to
-  /// [onImproved] when it is done.
+  /// What the followed job makes better: a scan's reading, or the
+  /// verdicts of the dishes past the server's limit (D38). Null before
+  /// [watch] found a job.
+  ImprovementKind? get kind => _kind;
+  ImprovementKind? _kind;
+
+  /// Whether the followed job judges the dishes past the server's limit
+  /// (D38) rather than reading a scan's pages again: the menu screen says
+  /// "checking the rest of the dishes", not "reading your photos".
+  bool get judgesDishes => _kind == ImprovementKind.dishes;
+
+  /// Starts following the better reading of [ref]'s scan, or the job
+  /// [dishesJob] judging [ref]'s dishes past the server's limit (D38),
+  /// handing the result to [onImproved] when it is done.
   ///
-  /// A no-op when the registry holds no job for [ref] (the scan's answer
-  /// named none, or the app restarted), when the user withholds consent,
-  /// when the job is older than [longestWait], and on a second call.
+  /// [dishesJob] is the id the open's answer named, if any; it is kept in
+  /// the registry, so reopening the menu in this session follows it again.
+  /// A no-op when the registry holds no job for [ref] and [dishesJob] is
+  /// null (the answer named none, or the app restarted), when the user
+  /// withholds consent, when the job is older than [longestWait], and on a
+  /// second call.
   Future<void> watch(
     VenueRef ref, {
     required ImprovedScanHandler onImproved,
+    String? dishesJob,
   }) async {
     if (_disposed || _watching) return;
+    if (dishesJob != null &&
+        _scannedPages.improvementFor(ref)?.id != dishesJob) {
+      _scannedPages.putImprovement(
+        ref,
+        PendingImprovement(
+          id: dishesJob,
+          since: _clock.now(),
+          kind: ImprovementKind.dishes,
+        ),
+      );
+    }
     final pending = _scannedPages.improvementFor(ref);
     if (pending == null) return;
+    _kind = pending.kind;
     _watching = true;
     if (_expired(pending)) {
       _scannedPages.removeImprovement(ref);
@@ -168,8 +202,11 @@ final class ScanImprovementWatcher extends ChangeNotifier {
       case ScanImprovementUnknown():
         _finish(ref);
       case ScanImprovementImproved(:final menu, :final analysis):
-        // The pages were read once; they belong to the better reading now.
-        _scannedPages.move(ref, menu.venueRef);
+        if (pending.kind == ImprovementKind.pages) {
+          // The pages were read once; they belong to the better reading
+          // now. A dishes job (D38) changed no reading: nothing moves.
+          _scannedPages.move(ref, menu.venueRef);
+        }
         final replaced = await onImproved(menu, analysis);
         if (_disposed) return;
         _improved = replaced;

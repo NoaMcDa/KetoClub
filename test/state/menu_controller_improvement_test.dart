@@ -64,7 +64,7 @@ MenuAnalysed _green(Menu menu) => MenuAnalysed(
 );
 
 void main() {
-  group('MenuController.adoptImprovedScan (issue #568)', () {
+  group('MenuController.adoptImprovement (issue #568)', () {
     late FakeMenuRepository repository;
     late FakeSettingsStore settings;
     late FakeVisitHistoryStore history;
@@ -101,7 +101,7 @@ void main() {
       controller.addListener(() => notified++);
 
       // Act
-      final replaced = await controller.adoptImprovedScan(
+      final replaced = await controller.adoptImprovement(
         betterMenu,
         _green(betterMenu),
       );
@@ -118,7 +118,7 @@ void main() {
 
     test('the cache holds the better reading only', () async {
       // Act
-      await controller.adoptImprovedScan(betterMenu, _green(betterMenu));
+      await controller.adoptImprovement(betterMenu, _green(betterMenu));
 
       // Assert
       expect(await repository.cached(_first), isNull);
@@ -129,7 +129,7 @@ void main() {
 
     test('the history lists the scan once, under the new reference', () async {
       // Act
-      await controller.adoptImprovedScan(betterMenu, _green(betterMenu));
+      await controller.adoptImprovement(betterMenu, _green(betterMenu));
 
       // Assert
       final entries = await history.entries();
@@ -144,7 +144,7 @@ void main() {
       await controller.renameVisit(name: 'Café Noam', city: 'Haifa');
 
       // Act
-      await controller.adoptImprovedScan(betterMenu, _green(betterMenu));
+      await controller.adoptImprovement(betterMenu, _green(betterMenu));
 
       // Assert
       final entry = (await history.entries()).single;
@@ -160,7 +160,7 @@ void main() {
       final uploads = store.uploads.length;
 
       // Act
-      await controller.adoptImprovedScan(betterMenu, _green(betterMenu));
+      await controller.adoptImprovement(betterMenu, _green(betterMenu));
 
       // Assert
       expect((await settings.read()).lastVenue, _better);
@@ -173,7 +173,7 @@ void main() {
       await settings.update((latest) => latest.copyWith(lastVenue: other));
 
       // Act
-      await controller.adoptImprovedScan(betterMenu, _green(betterMenu));
+      await controller.adoptImprovement(betterMenu, _green(betterMenu));
 
       // Assert
       expect((await settings.read()).lastVenue, other);
@@ -184,7 +184,7 @@ void main() {
       final same = _scan(_first, <String>['Stek', 'Salat']);
 
       // Act
-      final replaced = await controller.adoptImprovedScan(same, _green(same));
+      final replaced = await controller.adoptImprovement(same, _green(same));
 
       // Assert
       expect(replaced, isTrue);
@@ -200,7 +200,7 @@ void main() {
       );
 
       // Act
-      final replaced = await controller.adoptImprovedScan(wolt, _green(wolt));
+      final replaced = await controller.adoptImprovement(wolt, _green(wolt));
 
       // Assert
       expect(replaced, isFalse);
@@ -218,7 +218,7 @@ void main() {
       );
 
       // Act
-      final replaced = await fresh.adoptImprovedScan(
+      final replaced = await fresh.adoptImprovement(
         betterMenu,
         _green(betterMenu),
       );
@@ -242,7 +242,7 @@ void main() {
       await other.open(wolt);
 
       // Act
-      final replaced = await other.adoptImprovedScan(
+      final replaced = await other.adoptImprovement(
         betterMenu,
         _green(betterMenu),
       );
@@ -255,7 +255,7 @@ void main() {
 
     test('disposed meanwhile: the screen is not changed', () async {
       // Arrange
-      final pending = controller.adoptImprovedScan(
+      final pending = controller.adoptImprovement(
         betterMenu,
         _green(betterMenu),
       );
@@ -277,6 +277,17 @@ void main() {
       );
     });
 
+    test('a scan whose dishes were judged again keeps its reading', () async {
+      // The second pass (D38) answers the same scan, every dish judged.
+      final judged = _green(firstMenu);
+
+      final replaced = await controller.adoptImprovement(firstMenu, judged);
+
+      expect(replaced, isTrue);
+      expect(controller.ref, _first);
+      expect(controller.analysis, judged);
+    });
+
     test('a cached entry for the first reading was an analysed one', () async {
       // Guards the setup: the first reading is what the Scan tab stored.
       expect(
@@ -289,6 +300,113 @@ void main() {
       );
       expect((await settings.read()).lastVenue, _first);
       expect(const AppSettings().lastVenue, isNull);
+    });
+  });
+
+  group('MenuController and the second pass (D38)', () {
+    const wolt = VenueRef(source: MenuSource.wolt, platformId: 'long-menu');
+    final woltMenu = _scan(wolt, <String>['Steak', 'Pasta', 'Fish']);
+    late FakeMenuRepository repository;
+    late FakeMenuClassifier classifier;
+    late FakeVisitHistoryStore history;
+    late MenuController controller;
+
+    /// Keton's verdicts for the first dish, the rule engine's for the
+    /// rest: the first answer to a menu past the server's limit.
+    final firstAnswer = MenuAnalysed(
+      dishes: <AnalysedDish>[
+        for (final dish in woltMenu.allDishes)
+          AnalysedDish(
+            dishId: dish.id,
+            name: dish.name,
+            verdict: DishVerdict.nonKeto,
+            why: 'rules',
+          ),
+      ],
+      unclassified: const <String>[],
+      engine: const ModelEngine(model: 'keton', version: '0.4'),
+      analysedAt: _readAt,
+      schemaVersion: MenuAnalysed.currentSchemaVersion,
+    );
+
+    setUp(() {
+      repository = FakeMenuRepository()
+        ..stub(wolt, MenuFetched(menu: woltMenu));
+      classifier = FakeMenuClassifier()
+        ..respondWith(firstAnswer)
+        ..dishesJob = 'job-1';
+      history = FakeVisitHistoryStore(FakeClock(_readAt));
+      controller = MenuController(
+        repository,
+        classifier,
+        FakeSettingsStore(),
+        FakeNotesStore(),
+        history,
+      );
+    });
+
+    tearDown(() => controller.dispose());
+
+    test('the classifier names the open menu its job', () async {
+      await controller.open(wolt);
+
+      expect(controller.dishesJob, 'job-1');
+      expect(controller.analysis, firstAnswer);
+    });
+
+    test('the job named with the fetch is kept, nothing classified', () async {
+      repository.stub(
+        wolt,
+        MenuFetched(menu: woltMenu, analysis: firstAnswer, dishesJob: 'job-2'),
+      );
+
+      await controller.open(wolt);
+
+      expect(controller.dishesJob, 'job-2');
+      expect(classifier.calls, isEmpty);
+    });
+
+    test('a new open with no job forgets the last one', () async {
+      await controller.open(wolt);
+      classifier.dishesJob = null;
+
+      await controller.open(wolt);
+
+      expect(controller.dishesJob, isNull);
+    });
+
+    test('every dish judged: the verdicts swap in, the menu stays', () async {
+      await controller.open(wolt);
+      var notified = 0;
+      controller.addListener(() => notified++);
+      // The server's copy of the menu, as the status route answers it.
+      final serverCopy = _scan(wolt, <String>['Steak', 'Pasta', 'Fish']);
+      final judged = _green(woltMenu);
+
+      final replaced = await controller.adoptImprovement(serverCopy, judged);
+
+      expect(replaced, isTrue);
+      expect(controller.analysis, judged);
+      expect(identical(controller.menu, woltMenu), isTrue);
+      expect(controller.dishesJob, isNull);
+      expect(notified, 1);
+      expect(repository.savedAnalyses.last.analysis, judged);
+      final entry = (await history.entries()).single;
+      expect(entry.ref, wolt);
+      expect(entry.greenCount, 3);
+    });
+
+    test('verdicts naming a dish the menu lacks are refused', () async {
+      await controller.open(wolt);
+      final stranger = _scan(wolt, <String>['Steak', 'Pasta', 'Fish', 'Eggs']);
+
+      final replaced = await controller.adoptImprovement(
+        stranger,
+        _green(stranger),
+      );
+
+      expect(replaced, isFalse);
+      expect(controller.analysis, firstAnswer);
     });
   });
 }

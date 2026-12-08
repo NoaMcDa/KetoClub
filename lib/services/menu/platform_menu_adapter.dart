@@ -26,6 +26,7 @@ final class MenuFetched extends MenuFetchResult {
     this.fromCache = false,
     this.staleReason,
     this.analysis,
+    this.dishesJob,
   });
 
   /// The menu, fresh or cached.
@@ -50,16 +51,25 @@ final class MenuFetched extends MenuFetchResult {
   /// a cached menu included.
   final MenuAnalysed? analysis;
 
+  /// The opaque id of the background job KetoClub's server started to
+  /// judge the dishes past its per-request limit (architecture.md D38),
+  /// when [analysis] came with the fetch and left those dishes to the rule
+  /// engine; null otherwise. The menu screen follows it and swaps the
+  /// better verdicts in.
+  final String? dishesJob;
+
   @override
   bool operator ==(Object other) =>
       other is MenuFetched &&
       other.menu == menu &&
       other.fromCache == fromCache &&
       other.staleReason == staleReason &&
-      other.analysis == analysis;
+      other.analysis == analysis &&
+      other.dishesJob == dishesJob;
 
   @override
-  int get hashCode => Object.hash(menu, fromCache, staleReason, analysis);
+  int get hashCode =>
+      Object.hash(menu, fromCache, staleReason, analysis, dishesJob);
 
   @override
   String toString() =>
