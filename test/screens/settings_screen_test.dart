@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderParagraph;
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/l10n/generated/app_localizations_en.dart';
@@ -9,6 +10,7 @@ import 'package:ketoclub/l10n/generated/app_localizations_he.dart';
 import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/screens/settings_screen.dart';
+import 'package:ketoclub/screens/terms_screen.dart';
 import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
 import 'package:ketoclub/services/storage/menu_cache.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
@@ -89,7 +91,9 @@ SettingsController _controllerFor({
 /// `KetoClubApp` provides one above its `Navigator` in the real app. Does
 /// not itself wait for [SettingsController.load] to settle; callers that
 /// need loaded state call `tester.pumpAndSettle()` afterwards, exactly as
-/// the app's own post-frame load is expected to resolve.
+/// the app's own post-frame load is expected to resolve. A named route the
+/// screen pushes (the terms page, issue #604) is added to [pushedRoutes]
+/// and shown as a page holding its name.
 Future<void> _pump(
   WidgetTester tester,
   SettingsController controller, {
@@ -99,14 +103,20 @@ Future<void> _pump(
   FakeAppInfo? appInfo,
   FakeExternalLinkOpener? externalLinkOpener,
   bool backendConfigured = false,
-  bool openConsent = false,
-  bool runsInBrowser = false,
+  List<String>? pushedRoutes,
 }) {
   return tester.pumpWidget(
     MaterialApp(
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       locale: locale,
+      onGenerateRoute: (settings) {
+        pushedRoutes?.add(settings.name ?? '');
+        return MaterialPageRoute<void>(
+          settings: settings,
+          builder: (_) => Scaffold(body: Text('route ${settings.name}')),
+        );
+      },
       home: MultiProvider(
         providers: [
           ChangeNotifierProvider<SettingsController>.value(value: controller),
@@ -122,8 +132,6 @@ Future<void> _pump(
           appInfo: appInfo ?? FakeAppInfo(),
           externalLinkOpener: externalLinkOpener ?? FakeExternalLinkOpener(),
           backendConfigured: backendConfigured,
-          openConsent: openConsent,
-          runsInBrowser: runsInBrowser,
         ),
       ),
     ),
@@ -259,6 +267,59 @@ void main() {
         expect(stored.estimationConsentGiven, isFalse);
       },
     );
+
+    for (final backend in [true, false]) {
+      testWidgets('turning analysis off says what it did, '
+          '${backend ? 'with' : 'without'} a backend (issue #604)', (
+        tester,
+      ) async {
+        // Arrange
+        final controller = _controllerFor();
+        await _pump(tester, controller, backendConfigured: backend);
+        await tester.pumpAndSettle();
+        final accept = find.text(_en.settingsConsentAccept);
+        await tester.ensureVisible(accept);
+
+        // Act
+        await tester.tap(accept);
+        await tester.pump();
+        await tester.pump();
+
+        // Assert: the confirmation for this build, and only that one.
+        expect(
+          find.text(_en.consentTurnedOff),
+          backend ? findsOneWidget : findsNothing,
+        );
+        expect(
+          find.text(_en.consentTurnedOffOnDevice),
+          backend ? findsNothing : findsOneWidget,
+        );
+      });
+    }
+
+    testWidgets('turning analysis back on shows no confirmation', (
+      tester,
+    ) async {
+      // Arrange
+      final controller = _controllerFor(
+        settingsStore: FakeSettingsStore(
+          initial: const AppSettings(estimationConsentGiven: false),
+        ),
+      );
+      await _pump(tester, controller, backendConfigured: true);
+      await tester.pumpAndSettle();
+      final accept = find.text(_en.settingsConsentAccept);
+      await tester.ensureVisible(accept);
+
+      // Act
+      await tester.tap(accept);
+      await tester.pump();
+      await tester.pump();
+
+      // Assert
+      expect(controller.consentGiven, isTrue);
+      expect(find.byType(SnackBar), findsNothing);
+    });
 
     testWidgets(
       'an install that persisted a refusal keeps its refusal, and the '
@@ -868,8 +929,7 @@ void main() {
     test("the backend strings say KetoClub's server analyses dish text "
         'itself, name no model provider, and say nothing stored identifies '
         'the user', () {
-      // Arrange: every string a build with a backend can show, in both
-      // languages: Settings' and the first-launch banner's.
+      // Arrange: Settings' consent text, in both languages.
       final en = <String>[_en.settingsConsentBody];
       final he = <String>[_he.settingsConsentBody];
 
@@ -890,30 +950,19 @@ void main() {
         expect(body, contains('השרת עשוי גם לשמור את טקסט המנות'));
         expect(body, contains('בלי שום פרט שמזהה אתכם'));
       }
-      // The banner's one sentence (issue #592) says the same in short.
-      expect(_en.consentDisclosureShort, contains("KetoClub's server"));
-      expect(
-        _en.consentDisclosureShort,
-        contains('with nothing that identifies you'),
-      );
-      expect(_he.consentDisclosureShort, contains('לשרת של קטוקלאב'));
-      expect(_he.consentDisclosureShort, contains('בלי שום פרט שמזהה אתכם'));
     });
 
     test('the no-backend strings say no dish text leaves the device', () {
-      for (final body in <String>[
+      expect(
         _en.settingsConsentBodyOnDevice,
-        _en.consentDisclosureShortOnDevice,
-      ]) {
-        expect(body, contains('no dish text leaves it'));
-        expect(body, isNot(contains('Google')));
-      }
-      for (final body in <String>[
+        contains('no dish text leaves it'),
+      );
+      expect(
         _he.settingsConsentBodyOnDevice,
-        _he.consentDisclosureShortOnDevice,
-      ]) {
-        expect(body, contains('ושום טקסט של מנה לא יוצא ממנו'));
-        expect(body, isNot(contains('Google')));
+        contains('ושום טקסט של מנה לא יוצא ממנו'),
+      );
+      for (final l10n in <AppLocalizations>[_en, _he]) {
+        expect(l10n.settingsConsentBodyOnDevice, isNot(contains('Google')));
       }
     });
   });
@@ -1020,53 +1069,40 @@ void main() {
       expect(find.text(_en.settingsConsentBody), findsOneWidget);
     });
 
-    testWidgets("opened from the banner's Details, the consent text is "
-        'expanded on arrival (issue #592)', (tester) async {
-      // Act
-      await _pump(tester, _controllerFor(), openConsent: true);
-      await tester.pumpAndSettle();
-
-      // Assert
-      final body = find.text(_en.settingsConsentBodyOnDevice);
-      expect(body, findsOneWidget);
-      expect(tester.getRect(body).top, lessThan(600));
-    });
-
-    for (final (browser, sentence) in <(bool, String)>[
-      (true, _en.settingsConsentLocationWeb),
-      (false, _en.settingsConsentLocationPhone),
-    ]) {
-      testWidgets('the location sentence is true '
-          '${browser ? 'in a browser' : 'on a phone'} (issue #592)', (
-        tester,
-      ) async {
+    for (final backend in [false, true]) {
+      testWidgets('the expanded consent text holds no position sentence, '
+          '${backend ? 'with' : 'without'} a backend: where a position goes '
+          'is on the terms page (issue #604)', (tester) async {
         // Arrange
-        await _pump(tester, _controllerFor(), runsInBrowser: browser);
+        await _pump(tester, _controllerFor(), backendConfigured: backend);
         await tester.pumpAndSettle();
 
         // Act
         await _expandConsentDisclosure(tester);
 
-        // Assert: and it starts where the body starts, not centred.
-        expect(find.text(sentence), findsOneWidget);
-        final body = find.text(_en.settingsConsentBodyOnDevice);
-        expect(
-          tester.getTopLeft(find.text(sentence)).dx,
-          tester.getTopLeft(body).dx,
-        );
-        expect(
-          find.text(
-            browser
-                ? _en.settingsConsentLocationPhone
-                : _en.settingsConsentLocationWeb,
-          ),
-          findsNothing,
-        );
+        // Assert: the title and the body alone.
+        final texts = tester
+            .widgetList<Text>(
+              find.descendant(
+                of: find.byKey(consentDisclosureKey),
+                matching: find.byType(Text),
+              ),
+            )
+            .map((text) => text.data)
+            .toList();
+        expect(texts, [
+          _en.settingsConsentTitle,
+          if (backend)
+            _en.settingsConsentBody
+          else
+            _en.settingsConsentBodyOnDevice,
+        ]);
+        expect(find.text(_en.termsLocationPhone), findsNothing);
+        expect(find.text(_en.termsLocationWeb), findsNothing);
       });
     }
 
-    test('no consent body names the position any more: the location '
-        'sentence is its own (issue #592)', () {
+    test('no consent body names the position (issue #604)', () {
       for (final l10n in <AppLocalizations>[_en, _he]) {
         for (final body in <String>[
           l10n.settingsConsentBody,
@@ -1074,9 +1110,71 @@ void main() {
         ]) {
           expect(body, isNot(contains('Wolt')));
         }
-        expect(l10n.settingsConsentLocationPhone, contains('Wolt'));
-        expect(l10n.settingsConsentLocationWeb, isNot(contains('Wolt')));
       }
+    });
+
+    testWidgets('the terms row opens the terms page (issue #604)', (
+      tester,
+    ) async {
+      // Arrange
+      final pushed = <String>[];
+      await _pump(tester, _controllerFor(), pushedRoutes: pushed);
+      await tester.pumpAndSettle();
+      final row = find.byKey(aboutTermsKey);
+      await tester.ensureVisible(row);
+      expect(
+        find.descendant(of: row, matching: find.text(_en.termsTitle)),
+        findsOneWidget,
+      );
+
+      // Act
+      await tester.tap(row);
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(pushed, [termsRoutePath]);
+    });
+
+    testWidgets('the terms row is reached with Tab and opened with Enter '
+        '(issue #604)', (tester) async {
+      // Arrange
+      final pushed = <String>[];
+      await _pump(tester, _controllerFor(), pushedRoutes: pushed);
+      await tester.pumpAndSettle();
+      final rowFocus = Focus.of(
+        tester.element(
+          find.descendant(
+            of: find.byKey(aboutTermsKey),
+            matching: find.text(_en.termsTitle),
+          ),
+        ),
+      );
+
+      // Act: Tab through the screen until the row has the focus.
+      for (var i = 0; i < 40 && !rowFocus.hasPrimaryFocus; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+      }
+      expect(rowFocus.hasPrimaryFocus, isTrue);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(pushed, [termsRoutePath]);
+    });
+
+    testWidgets('the terms row sits between the licences and the privacy '
+        'rows (issue #604)', (tester) async {
+      // Arrange / Act
+      await _pump(tester, _controllerFor());
+      await tester.pumpAndSettle();
+
+      // Assert
+      final licences = _top(tester, find.byKey(aboutLicencesKey));
+      final terms = _top(tester, find.byKey(aboutTermsKey));
+      final privacy = _top(tester, find.byKey(aboutPrivacyKey));
+      expect(terms, greaterThan(licences));
+      expect(privacy, greaterThan(terms));
     });
 
     testWidgets('report row opens the issue tracker', (tester) async {

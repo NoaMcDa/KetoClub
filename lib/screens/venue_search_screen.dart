@@ -7,13 +7,11 @@ import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/screens/drinks_guide_screen.dart';
 import 'package:ketoclub/services/location/location_service.dart';
 import 'package:ketoclub/services/platform/connectivity.dart';
-import 'package:ketoclub/services/storage/settings_store.dart';
 import 'package:ketoclub/services/venue/venue_search_service.dart';
 import 'package:ketoclub/state/venue_search_controller.dart';
 import 'package:ketoclub/utils/constants.dart';
 import 'package:ketoclub/utils/venue_route.dart';
 import 'package:ketoclub/widgets/app_notice.dart';
-import 'package:ketoclub/widgets/consent_disclosure_banner.dart';
 import 'package:ketoclub/widgets/content_width.dart';
 import 'package:ketoclub/widgets/failure_copy.dart';
 import 'package:ketoclub/widgets/keto_loader.dart';
@@ -113,7 +111,6 @@ class VenueSearchScreen extends StatefulWidget {
   const new({
     required this.connectivity,
     required this.locationService,
-    required this.settingsStore,
     this.backendConfigured = false,
     this.autofocusSearch = false,
     super.key,
@@ -129,16 +126,11 @@ class VenueSearchScreen extends StatefulWidget {
   /// tests both pass one [LocationService] to both.
   final LocationService locationService;
 
-  /// Backs the first-launch AI-disclosure banner (D16, issue #167). The
-  /// banner reads `disclosureSeen` and either persists an acknowledgement
-  /// or turns AI off, then hides itself. Route-local, matching every
-  /// other service on this screen — `SettingsController` is not
-  /// provided here.
-  final SettingsStore settingsStore;
-
   /// Whether this build has a KetoClub backend (issues #330, #331), which
-  /// picks the disclosure banner's text: dish text goes to the server, or
-  /// nothing leaves the device (D32).
+  /// picks the location picker's caption for a street search: what was
+  /// typed goes to KetoClub's server and Photon, or to Photon alone (D28).
+  /// Explore shows no consent banner (D42, issue #604): using the app
+  /// accepts the terms in Settings → About.
   final bool backendConfigured;
 
   /// Whether the search field takes focus as soon as the screen opens.
@@ -349,7 +341,7 @@ class _VenueSearchScreenState extends State<VenueSearchScreen> {
     );
   }
 
-  /// Everything above the list: the banners, the header, the logo and
+  /// Everything above the list: the offline banner, the header, the logo and
   /// title, the Continue row, the search field, the drinks card and the
   /// chips. One box, built whole: it is a screenful at most.
   Widget _top(
@@ -367,10 +359,6 @@ class _VenueSearchScreenState extends State<VenueSearchScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         OfflineBanner(connectivity: widget.connectivity),
-        ConsentDisclosureBanner(
-          settingsStore: widget.settingsStore,
-          backendConfigured: widget.backendConfigured,
-        ),
         if (listsVenues) ...[
           _header(context, l10n, controller),
           const SizedBox(height: 12),

@@ -10,12 +10,12 @@ import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/models/failures.dart';
 import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/screens/settings_screen.dart';
+import 'package:ketoclub/screens/terms_screen.dart';
 import 'package:ketoclub/state/locale_controller.dart';
 import 'package:ketoclub/state/settings_controller.dart';
 import 'package:ketoclub/state/theme_mode_controller.dart';
 import 'package:ketoclub/theme/app_theme.dart';
 import 'package:ketoclub/widgets/category_chips.dart';
-import 'package:ketoclub/widgets/consent_disclosure_banner.dart';
 import 'package:ketoclub/widgets/engine_chip.dart';
 import 'package:ketoclub/widgets/restaurant_notices_row.dart';
 import 'package:provider/provider.dart';
@@ -420,45 +420,39 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  group('ConsentDisclosureBanner (issue #592)', () {
+  group('TermsScreen (issue #604)', () {
     for (final locale in const [Locale('en'), Locale('he')]) {
       for (final backend in [true, false]) {
-        testWidgets('at 390px its text takes three lines at most in '
-            '${locale.languageCode}, ${backend ? 'with' : 'without'} a '
-            'backend', (tester) async {
-          // Arrange
-          _setView(tester, 390);
-
-          // Act: inside Explore's 20px gutters.
-          await _pumpApp(
+        for (final browser in [true, false]) {
+          testWidgets('at 360px and 200% text it lays out in '
+              '${locale.languageCode}, ${backend ? 'with' : 'without'} a '
+              "backend, ${browser ? 'in a browser' : 'on a phone'}", (
             tester,
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: ConsentDisclosureBanner(
-                settingsStore: FakeSettingsStore(),
-                backendConfigured: backend,
-              ),
-            ),
-            locale: locale,
-          );
-          await tester.pumpAndSettle();
+          ) async {
+            // Arrange
+            _setView(tester, 360, scale: 2);
 
-          // Assert
-          final l10n = lookupAppLocalizations(locale);
-          final message = find.text(
-            backend
-                ? l10n.consentDisclosureShort
-                : l10n.consentDisclosureShortOnDevice,
-          );
-          final paragraph = tester.renderObject<RenderParagraph>(message);
-          final painter = TextPainter(
-            text: paragraph.text,
-            textDirection: paragraph.textDirection,
-            textScaler: paragraph.textScaler,
-          )..layout(maxWidth: paragraph.constraints.maxWidth);
-          addTearDown(painter.dispose);
-          expect(painter.computeLineMetrics().length, lessThanOrEqualTo(3));
-        });
+            // Act: the page scrolls, so its whole text is laid out.
+            await tester.pumpWidget(
+              MaterialApp(
+                theme: AppTheme.light(),
+                localizationsDelegates: AppLocalizations.localizationsDelegates,
+                supportedLocales: AppLocalizations.supportedLocales,
+                locale: locale,
+                home: TermsScreen(
+                  backendConfigured: backend,
+                  runsInBrowser: browser,
+                ),
+              ),
+            );
+            await tester.pumpAndSettle();
+
+            // Assert
+            expect(tester.takeException(), isNull);
+            final l10n = lookupAppLocalizations(locale);
+            expect(find.text(l10n.termsIntro), findsOneWidget);
+          });
+        }
       }
     }
   });

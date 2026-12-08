@@ -18,7 +18,6 @@ import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/l10n/generated/app_localizations_en.dart';
 import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/venue.dart';
-import 'package:ketoclub/services/storage/settings_store.dart';
 import 'package:ketoclub/widgets/rules_reason_banner.dart';
 import 'package:ketoclub/widgets/status_badge.dart';
 
@@ -62,11 +61,10 @@ final Menu _menu = Menu(
   ],
 );
 
-/// A phone build with an unreachable backend over [network], with the
-/// disclosure already seen and AI analysis on (the D16 default).
+/// A fresh phone build with an unreachable backend over [network], AI
+/// analysis on (the D16 default, D42).
 Future<void> _setUp(WidgetTester tester, FlowBackendNetwork network) async {
   final fakes = FakeAppDependencies();
-  await fakes.settingsStore.write(const AppSettings(disclosureSeen: true));
   wireBackendBuild(fakes, network.client);
   await pumpApp(tester, fakes);
 }

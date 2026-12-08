@@ -33,7 +33,8 @@ import 'package:ketoclub/utils/wolt_headers.dart';
 /// KetoClub's backend no longer fetches Wolt for anyone. In a browser
 /// ([runsInBrowser]) [fetch] therefore sends nothing and answers
 /// [MenuFetchFailureReason.blockedByBrowser] at once: the user's way out
-/// is the phone app, not a retry (architecture.md §10, §13).
+/// is the Scan tab or the restaurant's website, not a retry
+/// (architecture.md §10, §13).
 final class WoltMenuAdapter implements PlatformMenuAdapter {
   /// Creates an adapter that sends its requests through [client]. The
   /// parameter is named `client`, not `_client`, so it cannot be an

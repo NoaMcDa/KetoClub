@@ -53,6 +53,38 @@ void main() {
     }
   });
 
+  group('in a browser (issue #604)', () {
+    for (final locale in _locales) {
+      test('the copy names no phone app and keeps the Scan tab and the '
+          'website in ${locale.languageCode}', () {
+        // Arrange
+        final l10n = lookupAppLocalizations(locale);
+        final he = locale.languageCode == 'he';
+
+        // Act
+        final messages = [
+          fetchFailureMessage(
+            MenuFetchFailureReason.blockedByBrowser,
+            l10n,
+            platform: 'Wolt',
+          ),
+          venueSearchFailureMessage(
+            VenueSearchFailureReason.blockedByBrowser,
+            l10n,
+          ),
+        ];
+
+        // Assert: no released phone app to point to.
+        for (final message in messages) {
+          expect(message, isNot(contains(he ? 'אפליקציה' : 'phone app')));
+          expect(message, isNot(contains(he ? 'בטלפון' : 'phone')));
+          expect(message, contains(he ? 'בלשונית הסריקה' : 'Scan tab'));
+          expect(message, contains(he ? 'האתר של' : 'website'));
+        }
+      });
+    }
+  });
+
   group('a website PDF that could not be read (#284)', () {
     for (final locale in _locales) {
       test('gives every cause its own copy in ${locale.languageCode}', () {

@@ -1,4 +1,4 @@
-# KetoClub — handoff after Phase 1, the Phase 3 backend, Phase 2, Phase 4's scan core, Phase 8, D25, Keton (D31), No Gemini (D32), token-free scans (D33), nothing left for a language model (D34), PDF shrinking (D35), the photo reader decision (D36), two Settings groups out (D37) and Wolt and 10bis off the server (D39)
+# KetoClub — handoff after Phase 1, the Phase 3 backend, Phase 2, Phase 4's scan core, Phase 8, D25, Keton (D31), No Gemini (D32), token-free scans (D33), nothing left for a language model (D34), PDF shrinking (D35), the photo reader decision (D36), two Settings groups out (D37), Wolt and 10bis off the server (D39) and no consent banner (D42)
 
 Written at the end of the session that built Phase 1, updated at the close of
 issue #36 after a second wave of parallel work substantially extended it,
@@ -32,6 +32,28 @@ request.
 ---
 
 ## What shipped
+
+**D42 — No consent banner: using the app accepts the terms of use
+(2026-12-08, issue #604, branch `claude/terms-604`).** Read
+`architecture.md` D42. `ConsentDisclosureBanner`, `disclosureSeen`,
+`SettingsSection` and Settings' two location sentences are deleted.
+Settings → About has a "Terms of use" row opening `/terms`
+(`lib/screens/terms_screen.dart`), whose paragraphs are picked per build
+(backend or not, browser or phone) so each is true where it is shown.
+Analysis is on from a fresh install with no prompt; the Settings switch
+turns it off and says so in a snack bar. The browser messages no longer
+mention a phone app. The terms copy is a draft; the Hebrew is a draft for
+the owner's wording page. Keep the terms page, Settings' consent text and
+the Scan tab's lines true together.
+
+**#605 — Dishes still being checked are not counted (2026-12-08, branch
+`claude/terms-604`).** While a long menu's second pass runs (D38), a dish
+showing "Still checking" is in no tile, not in the keto score and under no
+verdict filter; the quiet line says how many ("still checking 40 dishes").
+They count once Keton's verdicts arrive or the job ends. The one rule is
+`MenuController.isStillChecking`, fed by `followSecondPass` from the menu
+screen's watcher. The "Showing" line under All counts food like the tiles
+and names drinks and extras apart (QA F7). See `architecture.md` D38.
 
 **D39 — Wolt and 10bis off the server, no quick score, no platform photos
 (2026-12-08).** Read `architecture.md` D39 and `docs/RESTAURANT_SOURCES.md`
@@ -257,13 +279,12 @@ fallback, it is history. In short:
   strings, the scan notices, Keton's `why`, named-word, hidden-carb source,
   waiter and choose-options lines. Still drafts: the legend, the scan "Read
   from your pages" copy and pages note. Consent and privacy text in two
-  variants, with a backend (`settingsConsentBody`, `consentDisclosureShort`:
-  KetoClub's server analyses dish text itself, no outside AI service) and
-  without (`settingsConsentBodyOnDevice`, `consentDisclosureShortOnDevice`:
-  nothing is sent); one scan disclosure, `scanScreenDisclosure`. Since #592
-  the banner is one sentence with a Details link, and the position sentence
-  is its own key per build (`settingsConsentLocationPhone`/`Web`): those
-  are drafts again, and the Settings bodies lost that sentence.
+  variants, with a backend (`settingsConsentBody`: KetoClub's server
+  analyses dish text itself, no outside AI service) and without
+  (`settingsConsentBodyOnDevice`: nothing is sent); one scan disclosure,
+  `scanScreenDisclosure`. Since D42 (#604) there is no banner and no
+  position sentence in Settings: the terms page (`terms*` strings, drafts)
+  holds both.
 - **Flows.** `direct_gemini_analysis_flow_test.dart` and
   `menu_question_flow_test.dart` are deleted; `backend_fallback_flow_test.dart`
   lost its "Gemini directly" case; `backend_classify_flow_test.dart`'s two
@@ -1149,7 +1170,9 @@ this is the short list.
   (Phase 2, issue #41/#42) records what a Discovery venue card may claim before
   its menu is opened — a score and counts only for venues already cached on the
   device, nothing fetched on load or scroll.
-- D39 (`architecture.md` §14) is the newest entry: the backend leaves Wolt and
+- D42 (`architecture.md` §14) is this branch's newest entry: no consent banner,
+  the consent comes from the terms of use (#604). D41 is #601's.
+- D39 (`architecture.md` §14): the backend leaves Wolt and
   10bis alone, the quick score and platform photos go
   (`docs/RESTAURANT_SOURCES.md`, direction B). D38: a long menu's dishes past
   `KETON_MAX_DISHES` get a background second pass. D37: the net-carb limit and dietary

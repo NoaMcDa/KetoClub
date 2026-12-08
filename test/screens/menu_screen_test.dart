@@ -2479,6 +2479,61 @@ void main() {
       expect(find.byType(DishCard), findsNWidgets(5));
     });
 
+    testWidgets('the Showing line counts dishes as the tiles do and names '
+        'the drinks apart (issue #605, QA F7)', (tester) async {
+      // Arrange: three food dishes and two drinks, all placed.
+      final steak = _dish('Steak', id: 'steak');
+      final pasta = _dish('Pasta', id: 'pasta');
+      final pizza = _dish('Pizza', id: 'pizza');
+      final cola = _dish('Coca-Cola', id: 'cola');
+      final beer = _dish('Beer', id: 'beer');
+      final menu = Menu(
+        venueRef: _ref,
+        currency: 'ILS',
+        fetchedAt: DateTime.utc(2026),
+        categories: <MenuCategory>[
+          MenuCategory(id: 'c1', name: 'Mains', dishes: [steak, pasta, pizza]),
+          MenuCategory(id: 'c2', name: 'Drinks', dishes: [cola, beer]),
+        ],
+      );
+      final repository = FakeMenuRepository()
+        ..stub(_ref, MenuFetched(menu: menu));
+      final classifier = FakeMenuClassifier()
+        ..respondWith(
+          MenuAnalysed(
+            dishes: [
+              _verdictFor(steak, DishVerdict.orderAsIs),
+              _verdictFor(pasta, DishVerdict.nonKeto),
+              _verdictFor(pizza, DishVerdict.nonKeto),
+              _verdictFor(cola, DishVerdict.nonKeto),
+              _verdictFor(beer, DishVerdict.orderAsIs),
+            ],
+            unclassified: const <String>[],
+            engine: const ModelEngine(model: 'keton', version: '0.4'),
+            analysedAt: DateTime.utc(2026),
+          ),
+        );
+      final controller = _controllerFor(
+        repository: repository,
+        classifier: classifier,
+      );
+      _useTallSurface(tester);
+
+      // Act
+      await _pump(tester, controller);
+      await tester.pumpAndSettle();
+
+      // Assert: the line's 3 dishes are the tiles' 1 + 0 + 2.
+      final tiles = tester.widget<VerdictCounterTiles>(
+        find.byType(VerdictCounterTiles),
+      );
+      expect(tiles.greenCount + tiles.yellowCount + tiles.redCount, 3);
+      expect(find.text(_en.menuShowingAllAndExtras(3, 2)), findsOneWidget);
+      expect(find.text(_en.menuShowingAll(5)), findsNothing);
+      expect(_en.menuShowingAllAndExtras(3, 2), contains('3 dishes'));
+      expect(_en.menuShowingAllAndExtras(1, 1), contains('1 drink or extra'));
+    });
+
     testWidgets(
       'tapping a yellow card opens the Waiter Card and the script text is '
       'present',

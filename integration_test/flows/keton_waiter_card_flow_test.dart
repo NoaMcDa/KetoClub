@@ -217,7 +217,7 @@ void main() {
       "a yellow dish's waiter card shows its script and kitchen question "
       'with no after line',
       (tester) async {
-        // Setup: a phone build with a backend, located, disclosure seen.
+        // Setup: a phone build with a backend, located.
         // The device reads the menu from Wolt and the backend classifies
         // it with Keton (D39).
         final network = FlowBackendNetwork(
@@ -226,9 +226,6 @@ void main() {
           analysedDishes: _ketonDishes(),
         );
         final fakes = FakeAppDependencies();
-        await fakes.settingsStore.write(
-          const AppSettings(disclosureSeen: true),
-        );
         fakes.locationService.result = const LocationFound(
           latitude: 32.0809,
           longitude: 34.7806,
@@ -320,9 +317,6 @@ void main() {
           analysedDishes: _pastaDishes(),
         );
         final fakes = FakeAppDependencies();
-        await fakes.settingsStore.write(
-          const AppSettings(disclosureSeen: true),
-        );
         fakes.locationService.result = const LocationFound(
           latitude: 32.0809,
           longitude: 34.7806,
@@ -368,7 +362,7 @@ void main() {
         );
         final fakes = FakeAppDependencies();
         await fakes.settingsStore.write(
-          const AppSettings(disclosureSeen: true, languageTag: 'en'),
+          const AppSettings(languageTag: 'en'),
         );
         fakes.locationService.result = const LocationFound(
           latitude: 32.0809,

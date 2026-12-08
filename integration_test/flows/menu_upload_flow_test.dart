@@ -12,7 +12,6 @@ import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/location/location_service.dart';
 import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
-import 'package:ketoclub/services/storage/settings_store.dart';
 import 'package:ketoclub/services/venue/venue_search_service.dart';
 import 'package:ketoclub/widgets/venue_card.dart';
 
@@ -62,7 +61,6 @@ void main() {
       // Setup: one nearby venue whose menu is stubbed. Consent to analysis
       // is on by default, which is what used to send the menu (D24).
       final fakes = FakeAppDependencies();
-      await fakes.settingsStore.write(const AppSettings(disclosureSeen: true));
       fakes.locationService.result = const LocationFound(
         latitude: 32.794,
         longitude: 34.9896,

@@ -5,9 +5,11 @@
 // classify route, and uploaded to nothing: a Wolt menu never goes to the
 // shared menu store (D39). The Recent tab then lists the visit. The server
 // answers with Keton (issues #527, #528; D32), which the app shows as
-// Keton's, and no request goes anywhere but the backend and Wolt. On first
-// launch the consent banner says what this build sends, and "Turn off"
-// keeps every menu and its analysis off the backend (issue #530).
+// Keton's, and no request goes anywhere but the backend and Wolt. A fresh
+// install asks nothing first: using the app accepts the terms, so its
+// first menu goes to the backend, and turning analysis off in Settings
+// keeps every later menu and its analysis off the backend (issues #530,
+// #604; D42).
 //
 // Everything from the HTTP client up is real and wired through `di.dart`'s
 // own selectors by `wireBackendBuild`; only the network is scripted, by
@@ -22,7 +24,7 @@ import 'package:ketoclub/l10n/generated/app_localizations_en.dart';
 import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/location/location_service.dart';
-import 'package:ketoclub/services/storage/settings_store.dart';
+import 'package:ketoclub/widgets/app_notice.dart';
 import 'package:ketoclub/widgets/keto_score_badge.dart';
 import 'package:ketoclub/widgets/rules_reason_banner.dart';
 import 'package:ketoclub/widgets/status_badge.dart';
@@ -68,14 +70,13 @@ final Menu _menu = Menu(
   ],
 );
 
-/// A phone build with a backend over [network], located, with the
-/// disclosure already seen and AI analysis on (the D16 default).
+/// A fresh phone build with a backend over [network], located, with
+/// analysis on (the D16 default, D42).
 Future<FakeAppDependencies> _setUp(
   WidgetTester tester,
   FlowBackendNetwork network,
 ) async {
   final fakes = FakeAppDependencies();
-  await fakes.settingsStore.write(const AppSettings(disclosureSeen: true));
   fakes.locationService.result = const LocationFound(
     latitude: 32.0809,
     longitude: 34.7806,
@@ -162,54 +163,59 @@ void main() {
       },
     );
 
-    testWidgets(
-      'on first launch the banner shows the with-a-backend text, and after '
-      'Turn off no menu or classify request reaches the backend '
-      '(issues #530, D32)',
-      (tester) async {
-        // Setup: a fresh install of a phone build with a backend, so the
-        // first-launch disclosure is still to be seen.
-        final network = FlowBackendNetwork(
-          menu: _menu,
-          venues: const <Venue>[_venue],
-        );
-        final fakes = FakeAppDependencies();
-        fakes.locationService.result = const LocationFound(
-          latitude: 32.0809,
-          longitude: 34.7806,
-          accuracyMetres: 20,
-        );
-        wireBackendBuild(fakes, network.client);
-        await pumpApp(tester, fakes);
+    testWidgets('a fresh install shows no banner and sends its first menu for '
+        'analysis unasked; after analysis is turned off in Settings, the '
+        'menu opened again reaches no backend route (issues #530, #604)', (
+      tester,
+    ) async {
+      // Setup: a fresh install of a phone build with a backend.
+      final network = FlowBackendNetwork(
+        menu: _menu,
+        venues: const <Venue>[_venue],
+      );
+      final fakes = await _setUp(tester, network);
 
-        // Assert: the banner says what a build with a backend sends, not
-        // the on-device text.
-        expect(find.text(_en.consentDisclosureShort), findsOneWidget);
-        expect(find.text(_en.consentDisclosureShortOnDevice), findsNothing);
+      // Assert: Explore asks nothing about analysis.
+      expect(find.byType(AppNotice), findsNothing);
+      expect(find.text(_en.settingsConsentTitle), findsNothing);
 
-        // Act: turn AI analysis off from the banner.
-        await tapAndSettle(tester, find.text(_en.consentDisclosureTurnOff));
+      // Act: locate, then open the card.
+      await _locate(tester);
+      await tapAndSettle(tester, _card);
 
-        // Assert: the banner is gone and consent is stored off.
-        expect(find.text(_en.consentDisclosureShort), findsNothing);
-        final stored = await fakes.settingsStore.read();
-        expect(stored.estimationConsentGiven, isFalse);
-        expect(stored.disclosureSeen, isTrue);
+      // Assert: the menu went to the backend's classify route once,
+      // with no prompt on the way.
+      expect(network.pathsTo(flowBackendHost), <String>['/v1/classify']);
+      expect(find.text('Keton'), findsOneWidget);
 
-        // Act: locate, then open the card.
-        await _locate(tester);
-        await tapAndSettle(tester, _card);
+      // Act: back to Explore, then untick analysis in Settings.
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tapAndSettle(tester, navDestination(_en.navSettings));
+      final accept = find.text(_en.settingsConsentAccept);
+      await tester.ensureVisible(accept);
+      await tapAndSettle(tester, accept);
 
-        // Assert: the menu opened, classified on the device by the rules,
-        // which say consent was withheld; the backend was never asked at
-        // all, and nothing else was asked.
-        expect(find.text(_dishName), findsOneWidget);
-        expect(find.byType(StatusBadge), findsOneWidget);
-        expect(find.text(_en.analysisConsentWithheld), findsOneWidget);
-        expect(network.pathsTo(flowBackendHost), isEmpty);
-        expect(network.strayHosts, isEmpty);
-        expect(fakes.menuStoreClient.uploads, isEmpty);
-      },
-    );
+      // Assert: stored off, and the switch says what it did.
+      final stored = await fakes.settingsStore.read();
+      expect(stored.estimationConsentGiven, isFalse);
+      expect(find.text(_en.consentTurnedOff), findsOneWidget);
+
+      // Act: back to Explore and open the same card again.
+      await tapAndSettle(tester, navDestination(_en.navExplore));
+      await tester.ensureVisible(_card);
+      await tester.pumpAndSettle();
+      await tapAndSettle(tester, _card);
+
+      // Assert: the cached Keton analysis is not reused without consent;
+      // the rules answer on the device and say so, and the backend was
+      // asked nothing more.
+      expect(find.text(_dishName), findsOneWidget);
+      expect(find.byType(StatusBadge), findsOneWidget);
+      expect(find.text(_en.analysisConsentWithheld), findsOneWidget);
+      expect(network.pathsTo(flowBackendHost), <String>['/v1/classify']);
+      expect(network.strayHosts, isEmpty);
+      expect(fakes.menuStoreClient.uploads, isEmpty);
+    });
   });
 }

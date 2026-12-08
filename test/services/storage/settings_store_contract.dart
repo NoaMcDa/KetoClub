@@ -34,7 +34,6 @@ void runSettingsStoreContract(String name, SettingsStore Function() build) {
         lastVenue: VenueRef(source: MenuSource.wolt, platformId: 'v1'),
         themeMode: AppThemeMode.dark,
         lastFilter: MenuFilter.yellowOnly,
-        disclosureSeen: true,
         discoveryPlaceId: 'haifa',
       );
 
@@ -146,13 +145,13 @@ void runSettingsStoreContract(String name, SettingsStore Function() build) {
 
       // Act: the snapshot's holder changes only its own field.
       final saved = await store.update(
-        (latest) => latest.copyWith(disclosureSeen: true),
+        (latest) => latest.copyWith(themeMode: AppThemeMode.dark),
       );
 
       // Assert: the withdrawal survives, and update answers what it saved.
       final result = await store.read();
       expect(result.estimationConsentGiven, isFalse);
-      expect(result.disclosureSeen, isTrue);
+      expect(result.themeMode, AppThemeMode.dark);
       expect(saved, equals(result));
     });
 

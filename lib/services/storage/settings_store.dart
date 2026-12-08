@@ -49,9 +49,8 @@ enum AppThemeMode {
 
 /// The user's on-device preferences (architecture.md §6.4): UI language,
 /// filter default, analysis consent, the last venue opened, the
-/// appearance (issue #58), the last-used filter (issue #55), whether the
-/// first-launch AI disclosure banner has been seen (D16, issue #167), and
-/// the place chosen to look around on the Discovery screen: a city (issue
+/// appearance (issue #58), the last-used filter (issue #55), and the
+/// place chosen to look around on the Discovery screen: a city (issue
 /// #443) or a street (issue #449).
 ///
 /// The net-carb limit (issue #57) and the three "Your keto rules" toggles
@@ -59,19 +58,20 @@ enum AppThemeMode {
 /// engine used the limit, and Keton ignores the toggles. Their keys
 /// (`netCarbLimitGrams`, `seedOilFree`, `dairyFree`, `carnivoreOnly`) may
 /// still be in a record an older build saved; [tryFrom] never reads them
-/// and [toJson] no longer writes them, so the next save drops them.
+/// and [toJson] no longer writes them, so the next save drops them. The
+/// same goes for `disclosureSeen`, which remembered the first-launch
+/// consent banner until the banner was removed (D42, issue #604).
 @immutable
 final class AppSettings {
   /// Creates settings. Every field defaults to the "nothing set yet"
   /// value a virgin store should read back.
   ///
-  /// [estimationConsentGiven] defaults to true (D16, issue #167): AI
-  /// analysis is on by default on a fresh install, and the
-  /// consent-disclosure banner (`lib/widgets/consent_disclosure_banner`)
-  /// shown once on Explore is what the user sees to acknowledge it. A
-  /// stored `false` still stays `false` —
-  /// [tryFrom]'s round-trip pins that migration behaviour so an install
-  /// that already refused before D16 keeps its refusal.
+  /// [estimationConsentGiven] defaults to true (D16, D42, issue #604):
+  /// using the app accepts the terms of use, so analysis is on from a
+  /// fresh install with no first-run prompt. A stored `false` still stays
+  /// `false` — [tryFrom]'s round-trip pins that, so an install that turned
+  /// analysis off, in Settings or with the banner an older build showed,
+  /// keeps its refusal.
   const new({
     this.languageTag,
     this.filter = MenuFilter.all,
@@ -79,7 +79,6 @@ final class AppSettings {
     this.lastVenue,
     this.themeMode = AppThemeMode.system,
     this.lastFilter,
-    this.disclosureSeen = false,
     this.discoveryPlaceId,
     this.discoveryStreet,
   });
@@ -110,8 +109,8 @@ final class AppSettings {
   /// the street, since a city is the older and the cheaper choice to
   /// restore (it is never looked up again).
   ///
-  /// The keys of the removed net-carb limit and dietary toggles are
-  /// ignored, whatever they hold.
+  /// The keys of the removed net-carb limit and dietary toggles, and of
+  /// the removed `disclosureSeen` (D42), are ignored, whatever they hold.
   static AppSettings? tryFrom(Map<String, Object?> json) {
     // Field by field (issue #281): one unreadable value falls back to its
     // own default and never resets the others.
@@ -146,7 +145,6 @@ final class AppSettings {
       lastFilter: rawLastFilter is String
           ? MenuFilter.tryParse(rawLastFilter)
           : null,
-      disclosureSeen: json['disclosureSeen'] == true,
       discoveryPlaceId: discoveryPlaceId,
       discoveryStreet: discoveryStreet,
     );
@@ -189,22 +187,6 @@ final class AppSettings {
   /// falling back to [filter] otherwise.
   final MenuFilter? lastFilter;
 
-  /// Whether the first-launch AI-analysis disclosure banner (D16, issue
-  /// #167) has already been shown and acknowledged.
-  ///
-  /// The banner appears on Explore only while this is false; either
-  /// button on the banner sets it to true, and the setting persists so
-  /// the banner is never shown twice on the same install. Independent
-  /// of [estimationConsentGiven]: dismissing the banner with "OK"
-  /// leaves consent as-is; dismissing it with "Turn off" also sets
-  /// consent to false. Missing or non-boolean values decode to false —
-  /// the "not seen yet" state — following the same "added later" rule
-  /// as [themeMode].
-  ///
-  /// The banner itself lives in
-  /// `lib/widgets/consent_disclosure_banner.dart`.
-  final bool disclosureSeen;
-
   /// The id of the place the user chose to look around on the Discovery
   /// screen instead of the device's own position (issue #443) — a
   /// `KnownPlace.id` from `utils/known_places.dart` — or null when none is
@@ -245,7 +227,6 @@ final class AppSettings {
     Object? lastVenue = _unset,
     AppThemeMode? themeMode,
     Object? lastFilter = _unset,
-    bool? disclosureSeen,
     Object? discoveryPlaceId = _unset,
     Object? discoveryStreet = _unset,
   }) => AppSettings(
@@ -262,7 +243,6 @@ final class AppSettings {
     lastFilter: identical(lastFilter, _unset)
         ? this.lastFilter
         : lastFilter as MenuFilter?,
-    disclosureSeen: disclosureSeen ?? this.disclosureSeen,
     discoveryPlaceId: identical(discoveryPlaceId, _unset)
         ? this.discoveryPlaceId
         : discoveryPlaceId as String?,
@@ -279,7 +259,6 @@ final class AppSettings {
     'lastVenue': lastVenue?.toJson(),
     'themeMode': themeMode.name,
     'lastFilter': lastFilter?.name,
-    'disclosureSeen': disclosureSeen,
     'discoveryPlaceId': discoveryPlaceId,
     'discoveryStreet': discoveryStreet?.toJson(),
   };
@@ -293,7 +272,6 @@ final class AppSettings {
       other.lastVenue == lastVenue &&
       other.themeMode == themeMode &&
       other.lastFilter == lastFilter &&
-      other.disclosureSeen == disclosureSeen &&
       other.discoveryPlaceId == discoveryPlaceId &&
       other.discoveryStreet == discoveryStreet;
 
@@ -305,7 +283,6 @@ final class AppSettings {
     lastVenue,
     themeMode,
     lastFilter,
-    disclosureSeen,
     discoveryPlaceId,
     discoveryStreet,
   );
@@ -315,7 +292,6 @@ final class AppSettings {
       'AppSettings(lang: $languageTag, filter: $filter, '
       'consent: $estimationConsentGiven, themeMode: $themeMode, '
       'lastFilter: $lastFilter, '
-      'disclosureSeen: $disclosureSeen, '
       'discoveryPlace: $discoveryPlaceId, '
       'discoveryStreet: ${discoveryStreet != null})';
 }

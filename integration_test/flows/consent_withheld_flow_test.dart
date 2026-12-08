@@ -6,11 +6,12 @@
 // stamped `consentWithheld`, and never ask the server — so no dish
 // text leaves the device.
 //
-// D16 (issue #167) flipped the default: consent is on for a fresh install,
-// and the disclosure banner on Explore is what the user acknowledges. This
+// D16 (issue #167) flipped the default: consent is on for a fresh install.
+// D42 (issue #604) removed the banner that announced it: using the app
+// accepts the terms of use (Settings → About), so nothing asks first. This
 // flow seeds `estimationConsentGiven: false` explicitly on the fake store,
 // so it exercises the same "no consent" path an install that already
-// refused reaches — no reliance on the pre-D16 default.
+// refused reaches — no reliance on the default.
 //
 // Like `offline_analysis_flow_test.dart`, this wires the real router over a
 // real `HeuristicMenuClassifier`, a faked server `MenuClassifier`, and a
@@ -136,9 +137,9 @@ Future<FakeAppDependencies> _fakesWith(
   );
   await fakes.settingsStore.write(
     // D16 flipped the AppSettings default to true; seed a stored false so
-    // this flow's journey starts from a refusal that predates D16, or
-    // from a fresh install that dismissed the banner with "Turn off".
-    const AppSettings(estimationConsentGiven: false, disclosureSeen: true),
+    // this flow's journey starts from a refusal: one that predates D16, or
+    // one made with the Settings switch or an older build's banner.
+    const AppSettings(estimationConsentGiven: false),
   );
   return fakes;
 }
@@ -194,15 +195,9 @@ void main() {
         final server = _FakeServerClassifier();
         final connectivity = _CountingConnectivity();
         final fakes = await _fakesWith(server, connectivity);
-        // Overwrite the seeded refusal with a fresh D16 install (consent
-        // on, disclosure already seen so the banner does not block
-        // Explore).
-        await fakes.settingsStore.write(
-          // estimationConsentGiven defaults to true (D16), so no need
-          // to pass it here — this test just needs the disclosure to
-          // be already seen so the banner does not sit on Explore.
-          const AppSettings(disclosureSeen: true),
-        );
+        // Overwrite the seeded refusal with a fresh install's defaults:
+        // consent on (D16, D42).
+        await fakes.settingsStore.write(const AppSettings());
         await pumpApp(tester, fakes);
 
         // Act: untick the consent checkbox in Settings.
@@ -211,11 +206,12 @@ void main() {
         await tester.ensureVisible(accept);
         await tapAndSettle(tester, accept);
 
-        // Sanity: the checkbox is now unticked.
+        // Sanity: the checkbox is now unticked, and says so (issue #604).
         final checkbox = tester.widget<CheckboxListTile>(
           find.byType(CheckboxListTile),
         );
         expect(checkbox.value, isFalse);
+        expect(find.text(_en.consentTurnedOffOnDevice), findsOneWidget);
 
         // Act: back to Explore, paste the Wolt link and open it.
         await tapAndSettle(tester, navDestination(_en.navExplore));
@@ -228,13 +224,12 @@ void main() {
     );
 
     testWidgets(
-      'a fresh install (D16, issue #167) shows the disclosure banner on '
-      'Explore once, and dismissing it with OK keeps consent on so the '
-      'next menu is classified through the server',
+      'a fresh install (D16, D42, issue #604) shows no banner on Explore, '
+      'and its first menu is classified through the server with no prompt',
       (tester) async {
-        // Setup: a fresh install — D16 default (consent on, disclosure
-        // not yet seen). No seeding on the settings store: the flow
-        // exercises exactly the first-launch state.
+        // Setup: a fresh install, consent on by default. No seeding on the
+        // settings store: the flow exercises exactly the first-launch
+        // state.
         final server = _FakeServerClassifier();
         final connectivity = _CountingConnectivity();
         final fakes = FakeAppDependencies();
@@ -246,22 +241,16 @@ void main() {
         );
         await pumpApp(tester, fakes);
 
-        // Assert: the disclosure is visible.
-        expect(find.text(_en.consentDisclosureOk), findsOneWidget);
-        expect(find.text(_en.consentDisclosureTurnOff), findsOneWidget);
-
-        // Act: tap OK.
-        await tapAndSettle(tester, find.text(_en.consentDisclosureOk));
-
-        // Assert: banner is gone.
-        expect(find.text(_en.consentDisclosureOk), findsNothing);
+        // Assert: nothing asks about analysis.
+        expect(find.text(_en.settingsConsentTitle), findsNothing);
+        expect(find.text(_en.settingsConsentAccept), findsNothing);
 
         // Act: paste the Wolt link and open it.
         await enterText(tester, _woltUrl);
         await tapAndSettle(tester, find.byTooltip(_en.venueSearchOpenLink));
 
-        // Assert: the server classifier WAS called (consent stayed on), so
-        // this flow is not withheld.
+        // Assert: the server classifier WAS called (consent is on by
+        // default), so this flow is not withheld.
         expect(server.calls, hasLength(1));
         expect(server.calls.single.venueRef, equals(_ref));
       },

@@ -110,6 +110,10 @@ final class FakeAppDependencies {
   /// script it with [FakePlaceSearchService.queueFound] and friends.
   final FakePlaceSearchService placeSearchService = FakePlaceSearchService();
 
+  /// Whether the app is built as one with a KetoClub backend, which picks
+  /// the consent text and the terms page's paragraphs (issue #604).
+  bool backendConfigured = false;
+
   /// The dependency set to hand to the app widget.
   AppDependencies get dependencies => AppDependencies(
     menuRepository: repository,
@@ -130,5 +134,6 @@ final class FakeAppDependencies {
     visitHistory: visitHistory,
     menuStoreClient: menuStoreClient,
     placeSearchService: placeSearchService,
+    backendConfigured: backendConfigured,
   );
 }

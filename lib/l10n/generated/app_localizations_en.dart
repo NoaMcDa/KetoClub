@@ -169,40 +169,64 @@ class AppLocalizationsEn extends AppLocalizations {
       'This build is not connected to KetoClub\'s server, so every menu is analysed on this device by KetoClub\'s own rules and no dish text leaves it. There are no analytics. Untick this to turn analysis off.';
 
   @override
-  String get settingsConsentLocationPhone =>
-      'Your position is sent to Wolt only when you search nearby, and is not stored.';
-
-  @override
-  String get settingsConsentLocationWeb =>
-      'In a web browser your position is not sent anywhere.';
-
-  @override
   String get settingsConsentAccept => 'Allow analysis';
 
   @override
-  String get consentDisclosureOk => 'OK';
-
-  @override
-  String get consentDisclosureTurnOff => 'Turn off';
-
-  @override
-  String get consentDisclosureShort =>
-      'Menus you open, paste or scan are sent to KetoClub\'s server to be analysed, and may be kept there, with nothing that identifies you.';
-
-  @override
-  String get consentDisclosureShortOnDevice =>
-      'This build analyses every menu on this device, and no dish text leaves it.';
-
-  @override
-  String get consentDisclosureDetails => 'Details';
-
-  @override
   String get consentTurnedOff =>
-      'Menus now stay on this device. You can change this in Settings.';
+      'Analysis by KetoClub\'s server is off. Menus now stay on this device.';
 
   @override
-  String get consentTurnedOffOnDevice =>
-      'Analysis is off. You can turn it back on in Settings.';
+  String get consentTurnedOffOnDevice => 'Analysis is off.';
+
+  @override
+  String get termsTitle => 'Terms of use';
+
+  @override
+  String get termsIntro =>
+      'Using KetoClub means you accept these terms. They say where the menus you open go, and where your position goes.';
+
+  @override
+  String get termsMenusHeading => 'Menus and their analysis';
+
+  @override
+  String get termsMenusServer =>
+      'Analysis by KetoClub\'s server is on from the start. To analyse a menu you open, paste or scan, the app sends KetoClub\'s server the menu\'s dish names, descriptions and option labels, the pages you scanned, or the address of the restaurant\'s website, and the server analyses the menu itself.';
+
+  @override
+  String get termsMenusKept =>
+      'A menu you scan or paste, or one read from a restaurant\'s own website, is also kept on KetoClub\'s server with its analysis, name and city, with nothing that identifies you, so others can find it. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier.';
+
+  @override
+  String get termsMenusInstallId =>
+      'The app also sends the server a random number made on this device, which the server uses only to limit how often one device can ask, and never keeps beside a menu. Apart from what these terms describe, nothing about you or your history is sent, and there are no analytics.';
+
+  @override
+  String termsMenusTurnOff(String section) {
+    return 'You can turn analysis off in Settings, under $section. Then no menu is sent to KetoClub\'s server to be analysed or kept, and pages you scan are not read; KetoClub\'s own rules judge menus on this device instead.';
+  }
+
+  @override
+  String get termsMenusOnDevice =>
+      'This version of KetoClub is not connected to KetoClub\'s server, so every menu is analysed on this device by KetoClub\'s own rules and no dish text leaves it. There are no analytics.';
+
+  @override
+  String get termsLocationHeading => 'Your position';
+
+  @override
+  String get termsLocationPhone =>
+      'When you look for restaurants near you, the app sends your position to Wolt, which answers with the restaurants around it. KetoClub does not store your position. A city or street you choose instead is saved on this device only, and Wolt is asked about that place.';
+
+  @override
+  String get termsStreetSearchServer =>
+      'A street search sends what you type to KetoClub\'s server and to Photon, an OpenStreetMap search service.';
+
+  @override
+  String get termsStreetSearchDirect =>
+      'A street search sends what you type to Photon, an OpenStreetMap search service.';
+
+  @override
+  String get termsLocationWeb =>
+      'In a web browser the app never asks for your position, so it is sent nowhere.';
 
   @override
   String get settingsLanguage => 'Language';
@@ -297,7 +321,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String fetchFailedBlockedByBrowser(String platform) {
-    return 'KetoClub opens $platform menus only in its phone app, not in a web browser. Paste or photograph the menu in the Scan tab instead, or open the restaurant\'s own website.';
+    return 'KetoClub cannot open $platform menus in a web browser. Paste or photograph the menu in the Scan tab instead, or open the restaurant\'s own website.';
   }
 
   @override
@@ -341,7 +365,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get venueSearchFailedBlockedByBrowser =>
-      'A web browser cannot show the restaurant list. Use the KetoClub phone app, or paste a menu in the Scan tab.';
+      'A web browser cannot show the restaurant list. Paste or photograph a menu in the Scan tab instead, or open a restaurant\'s own website.';
 
   @override
   String get analysisNotConfigured =>
@@ -845,6 +869,23 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String menuShowingAllAndExtras(num count, num extras) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Showing $count dishes',
+      one: 'Showing 1 dish',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      extras,
+      locale: localeName,
+      other: 'plus $extras drinks and extras',
+      one: 'plus 1 drink or extra',
+    );
+    return '$_temp0, $_temp1';
+  }
+
+  @override
   String get menuShowingGreen => 'Showing dishes you can order as-is';
 
   @override
@@ -1210,6 +1251,18 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get menuImprovingLine =>
       'KetoClub is still checking the rest of the dishes…';
+
+  @override
+  String menuImprovingCount(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'KetoClub is still checking $count dishes, so they are not in the counters or the score yet…',
+      one: 'KetoClub is still checking 1 dish, so it is not in the counters or the score yet…',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get menuImprovedNotice =>
