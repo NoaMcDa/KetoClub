@@ -97,6 +97,13 @@ void main() {
         expect(find.byType(DishCard), findsNothing);
         // The pages are kept, so allowing consent and retrying loses nothing.
         expect(find.text(_en.scanScreenPageCount(2, 6)), findsOneWidget);
+        // The notice offers Settings, and no retry, which would be refused
+        // the same way (#587).
+        expect(
+          find.widgetWithText(TextButton, _en.actionOpenSettings),
+          findsOneWidget,
+        );
+        expect(find.text(_en.actionRetry), findsNothing);
 
         // Act: follow the Settings link on the Scan tab.
         await tester.ensureVisible(_settingsLink);

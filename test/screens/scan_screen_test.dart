@@ -19,6 +19,7 @@ import 'package:ketoclub/services/platform/qr_scanner.dart';
 import 'package:ketoclub/services/platform/scan_budget.dart';
 import 'package:ketoclub/state/scan_controller.dart';
 import 'package:ketoclub/utils/constants.dart';
+import 'package:ketoclub/widgets/app_notice.dart';
 import 'package:ketoclub/widgets/scan_failure_copy.dart';
 import 'package:ketoclub/widgets/scanned_pages_sheet.dart';
 import 'package:provider/provider.dart';
@@ -138,6 +139,12 @@ final class _HeldPdfShrinker implements PdfShrinker {
 /// The button that analyses the collected pages.
 Finder _analysePages(AppLocalizations l10n) =>
     find.widgetWithText(FilledButton, l10n.scanScreenAnalysePages);
+
+/// The primary button when sending the same pages again can help (#587).
+Finder get _retry => find.widgetWithText(FilledButton, _en.actionRetry);
+
+/// The [AppNotice] saying [message] (issue #587).
+Finder _notice(String message) => find.widgetWithText(AppNotice, message);
 
 /// An action button, found by its label.
 ///
@@ -280,8 +287,8 @@ void main() {
       await tester.tap(_analyse(_en));
       await tester.pumpAndSettle();
 
-      // Assert
-      expect(find.text(_en.scanEmptyPaste), findsOneWidget);
+      // Assert: one notice, not bare red text (#587).
+      expect(_notice(_en.scanEmptyPaste), findsOneWidget);
       expect(pushed, isEmpty);
       expect(repository.storedMenus, isEmpty);
     });
@@ -433,7 +440,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Assert
-      expect(find.text(_en.scanPickCameraDenied), findsOneWidget);
+      expect(_notice(_en.scanPickCameraDenied), findsOneWidget);
       expect(controller.pages, isEmpty);
       expect(_enabled(tester, _action(_en.scanScreenActionTakePhoto)), isTrue);
 
@@ -801,8 +808,8 @@ void main() {
       expect(find.text(_en.menuProgressAnalysing), findsNothing);
     });
 
-    testWidgets('a failure shows its copy, keeps the pages and Retry '
-        'calls the classifier again', (tester) async {
+    testWidgets('a failure a retry can fix shows one notice, keeps the '
+        'pages and makes the one primary button Try again', (tester) async {
       // Arrange
       classifier.respondWith(
         const ScannedMenuFailed(reason: MenuAnalysisFailureReason.timeout),
@@ -817,27 +824,34 @@ void main() {
       await tester.tap(_analysePages(_en));
       await tester.pumpAndSettle();
 
-      // Assert
-      expect(find.text(_en.scanScreenFailureTimeout), findsOneWidget);
+      // Assert: an AppNotice, one filled button, and no second Retry.
+      expect(_notice(_en.scanScreenFailureTimeout), findsOneWidget);
       expect(find.text(_en.scanScreenPageLabel(1)), findsOneWidget);
       expect(pushed, isEmpty);
       expect(repository.storedMenus, isEmpty);
+      expect(_filled, findsOneWidget);
+      expect(_retry, findsOneWidget);
+      expect(
+        find.widgetWithText(OutlinedButton, _en.actionRetry),
+        findsNothing,
+      );
+      expect(_analysePages(_en), findsNothing);
 
       // Act: retry; the classifier now fails for another reason.
       classifier.respondWith(
         const ScannedMenuFailed(reason: MenuAnalysisFailureReason.offline),
       );
-      await tester.tap(find.widgetWithText(OutlinedButton, _en.actionRetry));
+      await tester.tap(_retry);
       await tester.pumpAndSettle();
 
       // Assert: called again with the same pages, copy replaced.
       expect(classifier.calls, hasLength(2));
       expect(classifier.calls.last.$1, classifier.calls.first.$1);
       expect(find.text(_en.scanScreenFailureTimeout), findsNothing);
-      expect(find.text(_en.scanScreenFailureOffline), findsOneWidget);
+      expect(_notice(_en.scanScreenFailureOffline), findsOneWidget);
     });
 
-    testWidgets('Retry that succeeds opens the scan', (tester) async {
+    testWidgets('Try again that succeeds opens the scan', (tester) async {
       // Arrange
       classifier.respondWith(
         const ScannedMenuFailed(reason: MenuAnalysisFailureReason.offline),
@@ -857,7 +871,7 @@ void main() {
       classifier.respondWith(read);
 
       // Act
-      await tester.tap(find.widgetWithText(OutlinedButton, _en.actionRetry));
+      await tester.tap(_retry);
       await tester.pumpAndSettle();
 
       // Assert
@@ -865,29 +879,223 @@ void main() {
       expect(find.text(_en.scanScreenFailureOffline), findsNothing);
     });
 
-    testWidgets('every failure reason has its own copy on screen', (
+    testWidgets('every failure reason shows its own notice, with one primary '
+        'button that retries only when a retry can help (#587)', (
       tester,
     ) async {
-      // Arrange
-      picker.queueTakePhoto([_jpeg(1)]);
-      await _pump(tester, controller, picker: picker);
-      await tester.tap(_action(_en.scanScreenActionTakePhoto));
-      await tester.pumpAndSettle();
-
-      // Act & Assert
       for (final reason in MenuAnalysisFailureReason.values) {
+        // Arrange: a fresh screen over a fresh scan of one page, failing
+        // for [reason]. The empty pump drops the last screen's route.
+        await tester.pumpWidget(const SizedBox());
+        final controller = _controller(
+          FakeMenuRepository(),
+          classifier: classifier,
+        );
+        addTearDown(controller.dispose);
         classifier.respondWith(ScannedMenuFailed(reason: reason));
+        await _pump(tester, controller, picker: picker);
+        controller.addPages([_jpeg(1)]);
+        await tester.pumpAndSettle();
+
+        // Act
         await tester.tap(_analysePages(_en));
         await tester.pumpAndSettle();
-        expect(
-          find.text(scanFailureMessage(reason, _en)),
-          findsOneWidget,
-          reason: '$reason',
-        );
+
+        // Assert
+        final message = scanFailureMessage(reason, _en, pageCount: 1);
+        expect(_notice(message), findsOneWidget, reason: '$reason');
+        expect(_filled, findsOneWidget, reason: '$reason');
+        final retries = switch (reason) {
+          MenuAnalysisFailureReason.offline ||
+          MenuAnalysisFailureReason.timeout ||
+          MenuAnalysisFailureReason.rateLimited ||
+          MenuAnalysisFailureReason.badResponse ||
+          MenuAnalysisFailureReason.unavailable ||
+          MenuAnalysisFailureReason.backendUnreachable => true,
+          MenuAnalysisFailureReason.notConfigured ||
+          MenuAnalysisFailureReason.noDishesFound ||
+          MenuAnalysisFailureReason.consentWithheld ||
+          MenuAnalysisFailureReason.tooLarge => false,
+        };
+        if (retries) {
+          expect(_enabled(tester, _retry), isTrue, reason: '$reason');
+        } else {
+          expect(find.text(_en.actionRetry), findsNothing, reason: '$reason');
+          expect(
+            _enabled(tester, _analysePages(_en)),
+            isFalse,
+            reason: '$reason',
+          );
+        }
       }
     });
 
-    testWidgets('pages too large to send show their own copy and no Retry', (
+    testWidgets('consent withheld offers Settings, and coming back lets the '
+        'pages be sent again', (tester) async {
+      // Arrange
+      classifier.respondWith(
+        const ScannedMenuFailed(
+          reason: MenuAnalysisFailureReason.consentWithheld,
+        ),
+      );
+      final pushed = <String>[];
+      await _pump(tester, controller, picker: picker, pushed: pushed);
+      controller.addPages([_jpeg(1)]);
+      await tester.pumpAndSettle();
+      await tester.tap(_analysePages(_en));
+      await tester.pumpAndSettle();
+
+      // Act
+      await tester.tap(find.widgetWithText(TextButton, _en.actionOpenSettings));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(pushed, ['/settings']);
+
+      // Act: back from Settings.
+      tester.state<NavigatorState>(find.byType(Navigator)).pop();
+      await tester.pumpAndSettle();
+
+      // Assert: the notice is gone and Analyse pages works again.
+      expect(find.text(_en.scanScreenFailureConsentWithheld), findsNothing);
+      expect(_enabled(tester, _analysePages(_en)), isTrue);
+    });
+
+    testWidgets('a server with no reader offers Paste text, which opens the '
+        'paste mode', (tester) async {
+      // Arrange
+      classifier.respondWith(
+        const ScannedMenuFailed(
+          reason: MenuAnalysisFailureReason.notConfigured,
+        ),
+      );
+      await _pump(tester, controller, picker: picker);
+      controller.addPages([_jpeg(1)]);
+      await tester.pumpAndSettle();
+      await tester.tap(_analysePages(_en));
+      await tester.pumpAndSettle();
+
+      // Act
+      // The notice's action, not the mode segment of the same name.
+      await tester.tap(
+        find.descendant(
+          of: find.byType(AppNotice),
+          matching: find.widgetWithText(TextButton, _en.scanScreenModePaste),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.byType(TextField), findsOneWidget);
+      expect(_analyse(_en), findsOneWidget);
+    });
+
+    testWidgets('no dish on the pages holds Analyse pages until a page '
+        'changes', (tester) async {
+      // Arrange
+      classifier.respondWith(
+        const ScannedMenuFailed(
+          reason: MenuAnalysisFailureReason.noDishesFound,
+        ),
+      );
+      await _pump(tester, controller, picker: picker);
+      controller.addPages([_jpeg(1), _jpeg(2)]);
+      await tester.pumpAndSettle();
+      await tester.tap(_analysePages(_en));
+      await tester.pumpAndSettle();
+      expect(_enabled(tester, _analysePages(_en)), isFalse);
+
+      // Act: a page is removed.
+      await tester.tap(find.byTooltip(_en.scanScreenRemovePage(2)));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.text(_en.scanScreenFailureNoDishesFound), findsNothing);
+      expect(_enabled(tester, _analysePages(_en)), isTrue);
+    });
+
+    testWidgets('a lone photo too small to read says so, and marks the page '
+        '(#588)', (tester) async {
+      // Arrange
+      classifier.respondWith(
+        const ScannedMenuFailed(
+          reason: MenuAnalysisFailureReason.noDishesFound,
+          problem: ScanReadProblem.tooSmall,
+          tooSmallPages: [1],
+        ),
+      );
+      await _pump(tester, controller, picker: picker);
+      controller.addPages([_jpeg(1)]);
+      await tester.pumpAndSettle();
+
+      // Act
+      await tester.tap(_analysePages(_en));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(_notice(_en.scanScreenFailureTooSmall(1)), findsOneWidget);
+      expect(find.text(_en.scanScreenFailureNoDishesFound), findsNothing);
+      expect(find.text(_en.scanScreenPageMarkTooSmall), findsOneWidget);
+    });
+
+    testWidgets('a scan with too small and unread pages marks each, and the '
+        'mark follows its page when it moves', (tester) async {
+      // Arrange
+      classifier.respondWith(
+        const ScannedMenuFailed(
+          reason: MenuAnalysisFailureReason.noDishesFound,
+          problem: ScanReadProblem.tooSmall,
+          tooSmallPages: [3],
+          unreadPages: [1],
+        ),
+      );
+      await _pump(tester, controller, picker: picker);
+      controller.addPages([_jpeg(1), _jpeg(2), _jpeg(3)]);
+      await tester.pumpAndSettle();
+      await tester.tap(_analysePages(_en));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(_notice(_en.scanScreenFailureTooSmall(3)), findsOneWidget);
+      expect(controller.markOf(0), ScanPageMark.unread);
+      expect(controller.markOf(1), isNull);
+      expect(controller.markOf(2), ScanPageMark.tooSmall);
+      expect(find.text(_en.scanScreenPageMarkUnread), findsOneWidget);
+      expect(find.text(_en.scanScreenPageMarkTooSmall), findsOneWidget);
+
+      // Act: page 3 moves up one place.
+      await tester.tap(find.byTooltip(_en.scanScreenMovePageMenu(3)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(_en.scanScreenMovePageUp));
+      await tester.pumpAndSettle();
+
+      // Assert: the failure is gone; the marks stay with their pages.
+      expect(find.text(_en.scanScreenFailureTooSmall(3)), findsNothing);
+      expect(controller.markOf(1), ScanPageMark.tooSmall);
+      expect(controller.markOf(2), isNull);
+    });
+
+    testWidgets('a blank page says no writing was found', (tester) async {
+      // Arrange
+      classifier.respondWith(
+        const ScannedMenuFailed(
+          reason: MenuAnalysisFailureReason.noDishesFound,
+          problem: ScanReadProblem.noText,
+        ),
+      );
+      await _pump(tester, controller, picker: picker);
+      controller.addPages([_jpeg(1)]);
+      await tester.pumpAndSettle();
+
+      // Act
+      await tester.tap(_analysePages(_en));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(_notice(_en.scanScreenFailureNoText(1)), findsOneWidget);
+    });
+
+    testWidgets('pages too large to send show their own notice and no Retry', (
       tester,
     ) async {
       // Arrange: one 1 MiB page, added under maxScanPageBytes but over the
@@ -913,11 +1121,9 @@ void main() {
       await tester.pumpAndSettle();
 
       // Assert
-      expect(find.text(_en.scanScreenFailurePagesTooLarge), findsOneWidget);
-      expect(
-        find.widgetWithText(OutlinedButton, _en.actionRetry),
-        findsNothing,
-      );
+      expect(_notice(_en.scanScreenFailurePagesTooLarge(1)), findsOneWidget);
+      expect(find.text(_en.actionRetry), findsNothing);
+      expect(_enabled(tester, _analysePages(_en)), isFalse);
       expect(classifier.calls, isEmpty);
       expect(find.text(_en.scanScreenPageLabel(1)), findsOneWidget);
 
@@ -926,17 +1132,19 @@ void main() {
       await tester.pumpAndSettle();
 
       // Assert
-      expect(find.text(_en.scanScreenFailurePagesTooLarge), findsNothing);
+      expect(find.text(_en.scanScreenFailurePagesTooLarge(1)), findsNothing);
     });
 
     test('the too-large copy differs from every failure copy', () {
       for (final l10n in [_en, _he]) {
-        for (final reason in MenuAnalysisFailureReason.values) {
-          expect(
-            scanFailureMessage(reason, l10n),
-            isNot(l10n.scanScreenFailurePagesTooLarge),
-            reason: '${l10n.localeName} $reason',
-          );
+        for (final count in [1, 2]) {
+          for (final reason in MenuAnalysisFailureReason.values) {
+            expect(
+              scanFailureMessage(reason, l10n, pageCount: count),
+              isNot(l10n.scanScreenFailurePagesTooLarge(count)),
+              reason: '${l10n.localeName} $reason $count',
+            );
+          }
         }
       }
     });
@@ -960,12 +1168,73 @@ void main() {
       await tester.pumpAndSettle();
 
       // Assert
-      expect(find.text(_en.scanScreenPhotosNotAvailable), findsOneWidget);
-      expect(
-        find.widgetWithText(OutlinedButton, _en.actionRetry),
-        findsNothing,
-      );
+      expect(_notice(_en.scanScreenPhotosNotAvailable), findsOneWidget);
+      expect(find.text(_en.actionRetry), findsNothing);
       expect(find.text(_en.scanScreenPageLabel(1)), findsOneWidget);
+    });
+
+    testWidgets('files that are not photos are named, beside the pages that '
+        'were added (#588)', (tester) async {
+      // Arrange
+      picker
+        ..queuePickImages([_jpeg(1)], skipped: 2)
+        ..queueFailure(PagePickerCall.pickPdf, PagePickFailureReason.notAPdf);
+      await _pump(tester, controller, picker: picker);
+
+      // Act
+      await tester.tap(_action(_en.scanScreenActionChoosePhotos));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(_notice(_en.scanPickSkipped(2)), findsOneWidget);
+      expect(controller.pages, hasLength(1));
+
+      // Act: a "PDF" that is not one.
+      await tester.tap(_action(_en.scanScreenActionChoosePdf));
+      await tester.pumpAndSettle();
+
+      // Assert: the earlier line is gone, the new one shown.
+      expect(find.text(_en.scanPickSkipped(2)), findsNothing);
+      expect(_notice(_en.scanPickNotAPdf), findsOneWidget);
+    });
+
+    testWidgets('Move up and Move down reorder the pages from a menu, and '
+        'are disabled at the ends (#589)', (tester) async {
+      // Arrange
+      final first = _jpeg(1);
+      final second = _jpeg(2);
+      await _pump(tester, controller, picker: picker);
+      controller.addPages([first, second]);
+      await tester.pumpAndSettle();
+
+      // Act: open page 1's menu.
+      await tester.tap(find.byTooltip(_en.scanScreenMovePageMenu(1)));
+      await tester.pumpAndSettle();
+
+      // Assert: Move up is disabled on the first page.
+      final up = tester.widget<PopupMenuItem<VoidCallback>>(
+        find.widgetWithText(
+          PopupMenuItem<VoidCallback>,
+          _en.scanScreenMovePageUp,
+        ),
+      );
+      expect(up.enabled, isFalse);
+
+      // Act
+      await tester.tap(find.text(_en.scanScreenMovePageDown));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(controller.pages, [second, first]);
+
+      // Act: the page now second moves back up.
+      await tester.tap(find.byTooltip(_en.scanScreenMovePageMenu(2)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(_en.scanScreenMovePageUp));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(controller.pages, [first, second]);
     });
 
     testWidgets('with no backend Photos & PDF says reading photographs is '

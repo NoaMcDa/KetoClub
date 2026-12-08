@@ -489,10 +489,10 @@
     "description": "A scan of several pages, some read from photos too small to read well (#565). pages is their numbers, already joined.",
     "placeholders": { "count": { "type": "int" }, "pages": { "type": "String" } }
   },
-  "scannedMenuPagesUnread": "{count, plural, =1{1 page could not be read, so its dishes are missing from this menu.} other{{count} pages could not be read, so their dishes are missing from this menu.}}",
+  "scannedMenuPagesUnread": "{count, plural, =1{Page {pages} could not be read, so its dishes are missing from this menu. Take it again.} other{Pages {pages} could not be read, so their dishes are missing from this menu. Take them again.}}",
   "@scannedMenuPagesUnread": {
-    "description": "Some pages of a scan gave no text at all (#565).",
-    "placeholders": { "count": { "type": "int" } }
+    "description": "Some pages of a scan gave no text at all (#565, #588). pages is their numbers, already joined.",
+    "placeholders": { "count": { "type": "int" }, "pages": { "type": "String" } }
   },
   "scannedMenuRetakeAction": "Take again",
   "scanImprovingLine": "KetoClub is reading your photos again, more closely…",
@@ -511,8 +511,9 @@
   "scanScreenActionChoosePhotos": "Choose photos",
   "scanScreenActionChoosePdf": "Choose a PDF",
   "scanScreenPagesHeading": "Pages",
-  "scanScreenPageCount": "{count} of {max} pages",
+  "scanScreenPageCount": "{count, plural, =1{1 page (up to {max})} other{{count} pages (up to {max})}}",
   "@scanScreenPageCount": {
+    "description": "How many pages the Scan tab holds, and the most it can hold (#587).",
     "placeholders": { "count": { "type": "int" }, "max": { "type": "int" } }
   },
   "scanScreenCapReached": "That is the most pages one scan can hold. Remove a page to add another.",
@@ -529,10 +530,19 @@
   "@scanScreenRemovePage": {
     "placeholders": { "number": { "type": "int" } }
   },
-  "scanScreenReorderPage": "Move page {number}. Drag to reorder",
+  "scanScreenReorderPage": "Drag to move page {number}",
   "@scanScreenReorderPage": {
     "placeholders": { "number": { "type": "int" } }
   },
+  "scanScreenMovePageMenu": "Move page {number} up or down",
+  "@scanScreenMovePageMenu": {
+    "description": "The button that opens Move up and Move down for one page, for keyboards and screen readers (#589).",
+    "placeholders": { "number": { "type": "int" } }
+  },
+  "scanScreenMovePageUp": "Move up",
+  "scanScreenMovePageDown": "Move down",
+  "scanScreenPageMarkTooSmall": "Too small to read. Take it again, closer to the menu.",
+  "scanScreenPageMarkUnread": "Nothing could be read from this page. Take it again.",
   "scanScreenPreviewPage": "Preview page {number}",
   "@scanScreenPreviewPage": {
     "placeholders": { "number": { "type": "int" } }
@@ -557,8 +567,26 @@
   "scanScreenFailureConsentWithheld": "Scanning sends the pages to KetoClub's server to be read. Allow analysis in Settings to scan a menu.",
   "scanScreenDisclosure": "The pages are sent to KetoClub's server to be read. The transcribed menu, its analysis, and the name and city you give it are also stored on KetoClub's server, anonymously.",
   "scanScreenPhotosNotAvailable": "Reading photographs and PDFs is not available yet. Paste the menu's text instead, or open its Wolt, 10bis or website link.",
-  "scanScreenFailurePagesTooLarge": "Your pages are too large to send together, even after shrinking them. Remove a page and try again.",
-  "scanScreenFailureTooLarge": "KetoClub's server says these pages are too large to send. Remove a page and try again.",
+  "scanScreenFailurePagesTooLarge": "{count, plural, =1{This page is too large to send, even after shrinking it. Choose a smaller photo or PDF.} other{Your pages are too large to send together, even after shrinking them. Remove a page and try again.}}",
+  "@scanScreenFailurePagesTooLarge": {
+    "description": "The pages do not fit one request even shrunk (#298); count is how many pages the scan holds (#587).",
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "scanScreenFailureTooLarge": "{count, plural, =1{KetoClub's server says this page is too large to send. Choose a smaller photo or PDF.} other{KetoClub's server says these pages are too large to send. Remove a page and try again.}}",
+  "@scanScreenFailureTooLarge": {
+    "description": "The server refused the scan as too large (413); count is how many pages the scan holds (#587).",
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "scanScreenFailureTooSmall": "{count, plural, =1{This photo is too small to read. Take it again, closer to the menu.} other{No dishes could be read: the marked pages are too small to read. Take them again, closer to the menu.}}",
+  "@scanScreenFailureTooSmall": {
+    "description": "No dish was read and a page was too small to read (#588); count is how many pages the scan holds.",
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "scanScreenFailureNoText": "{count, plural, =1{No writing was found on this page. Photograph the menu itself, or paste its text instead.} other{No writing was found on these pages. Photograph the menu itself, or paste its text instead.}}",
+  "@scanScreenFailureNoText": {
+    "description": "No dish was read and no page held writing: a blank page, a photo of the food (#588); count is how many pages the scan holds.",
+    "placeholders": { "count": { "type": "int" } }
+  },
   "scanScreenShrinkingPdf": "Making the PDF smaller to send…",
   "scanScreenPdfNotShrunk": "This PDF could not be made small enough to send, so it was not added. Try photographing its pages instead.",
   "scanScreenPdfPagesLeftOut": "{sent, plural, =1{This PDF has {total} pages. Only its first page will be read.} other{This PDF has {total} pages. Only its first {sent} pages will be read.}}",
@@ -612,6 +640,13 @@
   "scanPickCameraDenied": "KetoClub is not allowed to use the camera. Allow camera access in your device settings, then try again.",
   "scanPickLibraryDenied": "KetoClub is not allowed to open your photos or files. Allow access in your device settings, then try again.",
   "scanPickFailed": "The file could not be opened. Try again.",
+  "scanPickNotAnImage": "That file is not a photo, so it was not added. Choose a JPEG, PNG or WebP picture.",
+  "scanPickNotAPdf": "That file is not a PDF, so it was not added.",
+  "scanPickSkipped": "{count, plural, =1{One file is not a photo, so it was not added.} other{{count} files are not photos, so they were not added.}}",
+  "@scanPickSkipped": {
+    "description": "Some files picked were not photos and were left out; the others were added (#588).",
+    "placeholders": { "count": { "type": "int" } }
+  },
   "scanQrAction": "Scan QR code",
   "scanQrTitle": "Scan QR code",
   "scanQrInstruction": "Point the camera at the QR code on the table.",

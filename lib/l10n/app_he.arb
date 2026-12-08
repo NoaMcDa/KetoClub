@@ -66,9 +66,9 @@
 
   "settingsAiPrivacy": "ניתוח ופרטיות",
   "settingsConsentTitle": "מה יוצא מהמכשיר הזה",
-  "settingsConsentBody": "ניתוח בשרת של קטוקלאב פועל כברירת מחדל: כשאתם פותחים או מדביקים תפריט, שמות המנות, התיאורים ושמות התוספות נשלחים לשרת של קטוקלאב, שמנתח אותם בעצמו. גם דפים שאתם סורקים נשלחים אליו. שום דבר אחר עליכם או על ההיסטוריה שלכם לא נשלח. המיקום שלכם נשלח ל‑Wolt רק כשאתם מחפשים מסעדות בקרבתכם, ואינו נשמר. אין איסוף נתונים. תפריט שסרקתם או הדבקתם, או שנקרא מהאתר של מסעדה, נשמר גם בשרת של קטוקלאב עם הניתוח שלו, השם והעיר, בלי שום פרט שמזהה אתכם, כדי שאחרים יוכלו למצוא אותו. השרת עשוי גם לשמור את טקסט המנות ואת התוצאות שנתן, בלי שום פרט שמזהה אתכם, כדי למדוד ולשפר את המסווג שלו. בטלו את הסימון כדי להשאיר כל תפריט על המכשיר.",
+  "settingsConsentBody": "ניתוח בשרת של קטוקלאב פועל כברירת מחדל: כשאתם פותחים או מדביקים תפריט, שמות המנות, התיאורים ושמות התוספות נשלחים לשרת של קטוקלאב, שמנתח אותם בעצמו. גם עמודים שאתם סורקים נשלחים אליו. שום דבר אחר עליכם או על ההיסטוריה שלכם לא נשלח. המיקום שלכם נשלח ל‑Wolt רק כשאתם מחפשים מסעדות בקרבתכם, ואינו נשמר. אין איסוף נתונים. תפריט שסרקתם או הדבקתם, או שנקרא מהאתר של מסעדה, נשמר גם בשרת של קטוקלאב עם הניתוח שלו, השם והעיר, בלי שום פרט שמזהה אתכם, כדי שאחרים יוכלו למצוא אותו. השרת עשוי גם לשמור את טקסט המנות ואת התוצאות שנתן, בלי שום פרט שמזהה אתכם, כדי למדוד ולשפר את המסווג שלו. בטלו את הסימון כדי להשאיר כל תפריט על המכשיר.",
   "settingsConsentBodyOnDevice": "הגרסה הזאת לא מחוברת לשרת של קטוקלאב, ולכן כל תפריט מנותח על המכשיר הזה לפי הכללים של קטוקלאב, ושום טקסט של מנה לא יוצא ממנו. המיקום שלכם נשלח ל‑Wolt רק כשאתם מחפשים מסעדות בקרבתכם, ואינו נשמר. אין איסוף נתונים. בטלו את הסימון כדי לכבות את הניתוח.",
-  "consentDisclosureBody": "ניתוח בשרת של קטוקלאב פועל כברירת מחדל: כשאתם פותחים או מדביקים תפריט, שמות המנות, התיאורים ושמות התוספות נשלחים לשרת של קטוקלאב, שמנתח אותם בעצמו. גם דפים שאתם סורקים נשלחים אליו. שום דבר אחר עליכם או על ההיסטוריה שלכם לא נשלח. המיקום שלכם נשלח ל‑Wolt רק כשאתם מחפשים מסעדות בקרבתכם, ואינו נשמר. אין איסוף נתונים. תפריט שסרקתם או הדבקתם, או שנקרא מהאתר של מסעדה, נשמר גם בשרת של קטוקלאב עם הניתוח שלו, השם והעיר, בלי שום פרט שמזהה אתכם, כדי שאחרים יוכלו למצוא אותו. השרת עשוי גם לשמור את טקסט המנות ואת התוצאות שנתן, בלי שום פרט שמזהה אתכם, כדי למדוד ולשפר את המסווג שלו. הקישו על ”כבה“ כדי להשאיר כל תפריט על המכשיר.",
+  "consentDisclosureBody": "ניתוח בשרת של קטוקלאב פועל כברירת מחדל: כשאתם פותחים או מדביקים תפריט, שמות המנות, התיאורים ושמות התוספות נשלחים לשרת של קטוקלאב, שמנתח אותם בעצמו. גם עמודים שאתם סורקים נשלחים אליו. שום דבר אחר עליכם או על ההיסטוריה שלכם לא נשלח. המיקום שלכם נשלח ל‑Wolt רק כשאתם מחפשים מסעדות בקרבתכם, ואינו נשמר. אין איסוף נתונים. תפריט שסרקתם או הדבקתם, או שנקרא מהאתר של מסעדה, נשמר גם בשרת של קטוקלאב עם הניתוח שלו, השם והעיר, בלי שום פרט שמזהה אתכם, כדי שאחרים יוכלו למצוא אותו. השרת עשוי גם לשמור את טקסט המנות ואת התוצאות שנתן, בלי שום פרט שמזהה אתכם, כדי למדוד ולשפר את המסווג שלו. הקישו על ”כבה“ כדי להשאיר כל תפריט על המכשיר.",
   "consentDisclosureBodyOnDevice": "הגרסה הזאת לא מחוברת לשרת של קטוקלאב, ולכן כל תפריט מנותח על המכשיר הזה לפי הכללים של קטוקלאב, ושום טקסט של מנה לא יוצא ממנו. המיקום שלכם נשלח ל‑Wolt רק כשאתם מחפשים מסעדות בקרבתכם, ואינו נשמר. אין איסוף נתונים. הקישו על ”כבה“ כדי לכבות את הניתוח.",
   "settingsConsentAccept": "אפשר ניתוח",
   "consentDisclosureOk": "אישור",
@@ -457,9 +457,9 @@
   "@scannedMenuPagesTooSmall": {
     "placeholders": { "count": { "type": "int" }, "pages": { "type": "String" } }
   },
-  "scannedMenuPagesUnread": "{count, plural, =1{לא ניתן היה לקרוא עמוד אחד, ולכן המנות שבו חסרות בתפריט הזה.} other{לא ניתן היה לקרוא {count} עמודים, ולכן המנות שבהם חסרות בתפריט הזה.}}",
+  "scannedMenuPagesUnread": "{count, plural, =1{לא ניתן היה לקרוא את עמוד {pages}, ולכן המנות שבו חסרות בתפריט הזה. צלמו אותו שוב.} other{לא ניתן היה לקרוא את עמודים {pages}, ולכן המנות שבהם חסרות בתפריט הזה. צלמו אותם שוב.}}",
   "@scannedMenuPagesUnread": {
-    "placeholders": { "count": { "type": "int" } }
+    "placeholders": { "count": { "type": "int" }, "pages": { "type": "String" } }
   },
   "scannedMenuRetakeAction": "צילום מחדש",
   "scanImprovingLine": "קטוקלאב קורא שוב את התמונות, בעיון רב יותר…",
@@ -469,7 +469,7 @@
   "menuImproveStoppedNotice": "קטוקלאב לא הצליח לסיים לבדוק את שאר המנות, ולכן התוצאות שלהן מבוססות על הכללים בלבד.",
   "provisionalBadge": "עדיין בבדיקה",
   "provisionalBadgeSemanticLabel": "עדיין לא סופי: קטוקלאב עדיין בודק את המנה הזאת",
-  "scanScreenIntro": "צלמו את דפי התפריט, בחרו תמונות מהגלריה או בחרו קובץ PDF. קטוקלאב קורא את המנות מהדפים ומנתח אותן.",
+  "scanScreenIntro": "צלמו את עמודי התפריט, בחרו תמונות מהגלריה או בחרו קובץ PDF. קטוקלאב קורא את המנות מהעמודים ומנתח אותן.",
   "scanScreenModePages": "תמונות ו-PDF",
   "scanScreenModePaste": "הדבקת טקסט",
   "scanScreenModeQr": "קוד QR",
@@ -477,13 +477,13 @@
   "scanScreenActionTakePhoto": "צילום",
   "scanScreenActionChoosePhotos": "בחירת תמונות",
   "scanScreenActionChoosePdf": "בחירת PDF",
-  "scanScreenPagesHeading": "דפים",
-  "scanScreenPageCount": "{count} מתוך {max} דפים",
+  "scanScreenPagesHeading": "עמודים",
+  "scanScreenPageCount": "{count, plural, =1{עמוד אחד (עד {max})} other{{count} עמודים (עד {max})}}",
   "@scanScreenPageCount": {
     "placeholders": { "count": { "type": "int" }, "max": { "type": "int" } }
   },
-  "scanScreenCapReached": "זה המספר המרבי של דפים בסריקה אחת. הסירו דף כדי להוסיף אחר.",
-  "scanScreenPageLabel": "דף {number}",
+  "scanScreenCapReached": "זה המספר המרבי של עמודים בסריקה אחת. הסירו עמוד כדי להוסיף אחר.",
+  "scanScreenPageLabel": "עמוד {number}",
   "@scanScreenPageLabel": {
     "placeholders": { "number": { "type": "int" } }
   },
@@ -492,40 +492,62 @@
   "@scanScreenPageSizeKb": {
     "placeholders": { "kb": { "type": "int" } }
   },
-  "scanScreenRemovePage": "הסרת דף {number}",
+  "scanScreenRemovePage": "הסרת עמוד {number}",
   "@scanScreenRemovePage": {
     "placeholders": { "number": { "type": "int" } }
   },
-  "scanScreenReorderPage": "הזזת דף {number}. גררו כדי לסדר מחדש",
+  "scanScreenReorderPage": "גררו כדי להזיז את עמוד {number}",
   "@scanScreenReorderPage": {
     "placeholders": { "number": { "type": "int" } }
   },
-  "scanScreenPreviewPage": "תצוגה מקדימה של דף {number}",
+  "scanScreenMovePageMenu": "הזזת עמוד {number} למעלה או למטה",
+  "@scanScreenMovePageMenu": {
+    "placeholders": { "number": { "type": "int" } }
+  },
+  "scanScreenMovePageUp": "הזזה למעלה",
+  "scanScreenMovePageDown": "הזזה למטה",
+  "scanScreenPageMarkTooSmall": "קטן מכדי לקרוא אותו. צלמו אותו שוב, קרוב יותר לתפריט.",
+  "scanScreenPageMarkUnread": "לא ניתן היה לקרוא דבר מהעמוד הזה. צלמו אותו שוב.",
+  "scanScreenPreviewPage": "תצוגה מקדימה של עמוד {number}",
   "@scanScreenPreviewPage": {
     "placeholders": { "number": { "type": "int" } }
   },
-  "scanScreenTooManyPages": "סריקה אחת כוללת עד {max} דפים. הדפים שמעבר למגבלה לא נוספו.",
+  "scanScreenTooManyPages": "סריקה אחת כוללת עד {max} עמודים. העמודים שמעבר למגבלה לא נוספו.",
   "@scanScreenTooManyPages": {
     "placeholders": { "max": { "type": "int" } }
   },
-  "scanScreenPageTooLarge": "הדף גדול מ-{mb} MB ולכן לא נוסף. נסו תמונה קטנה יותר או PDF קטן יותר.",
+  "scanScreenPageTooLarge": "העמוד גדול מ-{mb} MB ולכן לא נוסף. נסו תמונה קטנה יותר או PDF קטן יותר.",
   "@scanScreenPageTooLarge": {
     "placeholders": { "mb": { "type": "int" } }
   },
-  "scanScreenAnalysePages": "נתחו את הדפים",
+  "scanScreenAnalysePages": "נתחו את העמודים",
   "scanScreenSettingsLink": "הגדרות",
-  "scanScreenFailureOffline": "נראה שאין חיבור לאינטרנט. הדפים נשמרו; התחברו ונסו שוב.",
-  "scanScreenFailureTimeout": "השרת של KetoClub לא סיים לקרוא את הדפים בזמן. הדפים נשמרו; נסו שוב.",
-  "scanScreenFailureRateLimited": "המכשיר הזה הגיע למגבלת הסריקות של KetoClub לעת עתה. הדפים נשמרו; נסו שוב מאוחר יותר.",
-  "scanScreenFailureBadResponse": "השרת של KetoClub החזיר תשובה שאי אפשר להשתמש בה. הדפים נשמרו; נסו שוב.",
-  "scanScreenFailureUnavailable": "השרת של KetoClub עמוס כרגע. הדפים נשמרו; נסו שוב בעוד דקה.",
-  "scanScreenFailureNoDishesFound": "לא ניתן היה לקרוא מנות מהדפים האלה. ודאו שהתמונות חדות ומוארות היטב, או הדביקו את הטקסט במקום.",
-  "scanScreenFailureBackendUnreachable": "לא ניתן להגיע לשרת של קטוקלאב. הדפים נשמרו; נסו שוב.",
-  "scanScreenFailureConsentWithheld": "סריקה שולחת את הדפים לשרת של קטוקלאב לקריאה. אפשרו ניתוח בהגדרות כדי לסרוק תפריט.",
-  "scanScreenDisclosure": "הדפים נשלחים לשרת של קטוקלאב לקריאה. התפריט שתומלל, הניתוח שלו, והשם והעיר שתתנו לו נשמרים גם בשרת של קטוקלאב, באופן אנונימי.",
+  "scanScreenFailureOffline": "נראה שאין חיבור לאינטרנט. העמודים נשמרו; התחברו ונסו שוב.",
+  "scanScreenFailureTimeout": "השרת של KetoClub לא סיים לקרוא את העמודים בזמן. העמודים נשמרו; נסו שוב.",
+  "scanScreenFailureRateLimited": "המכשיר הזה הגיע למגבלת הסריקות של KetoClub לעת עתה. העמודים נשמרו; נסו שוב מאוחר יותר.",
+  "scanScreenFailureBadResponse": "השרת של KetoClub החזיר תשובה שאי אפשר להשתמש בה. העמודים נשמרו; נסו שוב.",
+  "scanScreenFailureUnavailable": "השרת של KetoClub עמוס כרגע. העמודים נשמרו; נסו שוב בעוד דקה.",
+  "scanScreenFailureNoDishesFound": "לא ניתן היה לקרוא מנות מהעמודים האלה. ודאו שהתמונות חדות ומוארות היטב, או הדביקו את הטקסט במקום.",
+  "scanScreenFailureBackendUnreachable": "לא ניתן להגיע לשרת של קטוקלאב. העמודים נשמרו; נסו שוב.",
+  "scanScreenFailureConsentWithheld": "סריקה שולחת את העמודים לשרת של קטוקלאב לקריאה. אפשרו ניתוח בהגדרות כדי לסרוק תפריט.",
+  "scanScreenDisclosure": "העמודים נשלחים לשרת של קטוקלאב לקריאה. התפריט שתומלל, הניתוח שלו, והשם והעיר שתתנו לו נשמרים גם בשרת של קטוקלאב, באופן אנונימי.",
   "scanScreenPhotosNotAvailable": "קריאת תמונות וקובצי PDF עדיין אינה זמינה. הדביקו את טקסט התפריט במקום, או פתחו את הקישור שלו ב‑Wolt, ב‑10bis או באתר.",
-  "scanScreenFailurePagesTooLarge": "העמודים גדולים מכדי להישלח יחד, גם לאחר הקטנתם. הסירו עמוד ונסו שוב.",
-  "scanScreenFailureTooLarge": "השרת של KetoClub מסר שהעמודים גדולים מכדי להישלח. הסירו עמוד ונסו שוב.",
+  "scanScreenFailurePagesTooLarge": "{count, plural, =1{העמוד גדול מכדי להישלח, גם לאחר הקטנתו. בחרו תמונה או PDF קטנים יותר.} other{העמודים גדולים מכדי להישלח יחד, גם לאחר הקטנתם. הסירו עמוד ונסו שוב.}}",
+  "@scanScreenFailurePagesTooLarge": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "scanScreenFailureTooLarge": "{count, plural, =1{השרת של KetoClub מסר שהעמוד גדול מכדי להישלח. בחרו תמונה או PDF קטנים יותר.} other{השרת של KetoClub מסר שהעמודים גדולים מכדי להישלח. הסירו עמוד ונסו שוב.}}",
+  "@scanScreenFailureTooLarge": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "scanScreenFailureTooSmall": "{count, plural, =1{התמונה קטנה מכדי לקרוא אותה. צלמו אותה שוב, קרוב יותר לתפריט.} other{לא ניתן היה לקרוא מנות: העמודים המסומנים קטנים מכדי לקרוא אותם. צלמו אותם שוב, קרוב יותר לתפריט.}}",
+  "@scanScreenFailureTooSmall": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "scanScreenFailureNoText": "{count, plural, =1{לא נמצא כתב בעמוד הזה. צלמו את התפריט עצמו, או הדביקו את הטקסט שלו במקום.} other{לא נמצא כתב בעמודים האלה. צלמו את התפריט עצמו, או הדביקו את הטקסט שלו במקום.}}",
+  "@scanScreenFailureNoText": {
+    "placeholders": { "count": { "type": "int" } }
+  },
   "scanScreenShrinkingPdf": "מקטינים את ה־PDF לשליחה…",
   "scanScreenPdfNotShrunk": "לא ניתן היה להקטין את ה־PDF הזה מספיק כדי לשלוח אותו, ולכן הוא לא נוסף. נסו לצלם את העמודים שלו במקום.",
   "scanScreenPdfPagesLeftOut": "{sent, plural, =1{ב־PDF הזה יש {total} עמודים. רק העמוד הראשון שלו ייקרא.} other{ב־PDF הזה יש {total} עמודים. רק {sent} העמודים הראשונים שלו ייקראו.}}",
@@ -579,6 +601,12 @@
   "scanPickCameraDenied": "ל-KetoClub אין הרשאה להשתמש במצלמה. אפשרו גישה למצלמה בהגדרות המכשיר ונסו שוב.",
   "scanPickLibraryDenied": "ל-KetoClub אין הרשאה לפתוח את התמונות או הקבצים שלכם. אפשרו גישה בהגדרות המכשיר ונסו שוב.",
   "scanPickFailed": "לא ניתן היה לפתוח את הקובץ. נסו שוב.",
+  "scanPickNotAnImage": "הקובץ הזה אינו תמונה, ולכן הוא לא נוסף. בחרו תמונה מסוג JPEG, PNG או WebP.",
+  "scanPickNotAPdf": "הקובץ הזה אינו PDF, ולכן הוא לא נוסף.",
+  "scanPickSkipped": "{count, plural, =1{קובץ אחד אינו תמונה, ולכן הוא לא נוסף.} other{{count} קבצים אינם תמונות, ולכן הם לא נוספו.}}",
+  "@scanPickSkipped": {
+    "placeholders": { "count": { "type": "int" } }
+  },
   "scanQrAction": "סריקת קוד QR",
   "scanQrTitle": "סריקת קוד QR",
   "scanQrInstruction": "כוונו את המצלמה אל קוד ה-QR שעל השולחן.",

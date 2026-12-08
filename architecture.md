@@ -4575,7 +4575,9 @@ answer a scan now**: D15's "no rules fallback" held because a photograph
 gave it no text; the reader gives it text. Statuses: 200 with the menu and
 its analysis, even when only some pages could be read; 503 `notConfigured`
 when nothing was read and some page needed a Tesseract the server does not
-have; 422 `noDishesFound` when nothing read is a dish. A website whose menu
+have; 422 `noDishesFound` when nothing read is a dish, or, where the reading
+shows why (#588), 422 `tooSmall` (a page too small to read, with
+`tooSmallPages`) or 422 `noText` (no writing on any page). A website whose menu
 is only a PDF (`/v1/website-menu`) is read the same way, stamped with the
 website's ref and classified under `website`; a PDF over
 `VISION_MAX_IMAGE_BYTES` is 413, and one that cannot be read is 502 with the

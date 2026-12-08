@@ -95,7 +95,7 @@ class _PageTile extends StatefulWidget {
 
   final ScannedPage page;
 
-  /// The page's 1-based position, for its semantic label.
+  /// The page's 1-based position, for its caption and semantic label.
   final int number;
 
   /// Whether the sheet was opened at this page: it is outlined, and an
@@ -124,12 +124,35 @@ class _PageTileState extends State<_PageTile> {
     }
   }
 
+  /// The tile with its number under it (issue #589): the semantic label
+  /// already says it, so the caption is for the eye only.
   @override
   Widget build(BuildContext context) {
-    final number = widget.number;
+    final label = AppLocalizations.of(context)!
+        .scannedMenuPageLabel(widget.number);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _tile(context, label),
+        const SizedBox(height: 4),
+        ExcludeSemantics(
+          child: SizedBox(
+            width: _thumbnailWidth,
+            child: Text(
+              label,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.labelMedium,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// The thumbnail: an image that opens full screen, or a PDF tile.
+  Widget _tile(BuildContext context, String label) {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
-    final label = l10n.scannedMenuPageLabel(number);
     final border = BorderRadius.circular(8);
     final outline = widget.selected
         ? Border.all(color: theme.colorScheme.primary, width: 2)

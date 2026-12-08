@@ -21,7 +21,11 @@ this server:
 No page is 422 ``noDishesFound``. Pages that needed Tesseract when none is
 configured, and nothing else read, are 503 ``notConfigured`` (the app says
 reading photographs is not available yet, #557); pages read with no dish in
-them are 422 ``noDishesFound``.
+them are 422 ``noDishesFound``. :func:`scan` says more where the reading
+shows why (#588, :func:`no_dish_error`): 422 ``tooSmall`` when a page
+was too small to read, naming the pages, and 422 ``noText`` when every page
+was read and none held writing (a blank page, a photo of the food). A
+website's PDF (:func:`read_menu`) keeps ``noDishesFound``.
 
 The answer also names the pages whose photograph was too small to read
 well (:func:`app.reading.readable.too_small_pages`, #565): their fast
@@ -102,15 +106,21 @@ async def read_menu(
     bytes, in order), stamped ``now``. Raises 503 ``notConfigured`` when
     nothing was read because no Tesseract is configured, and 422
     ``noDishesFound`` when no dish was read."""
-    menu, _ = await _read_menu(pages, scan_reader, now=now)
+    menu, _ = await _read_menu(pages, scan_reader, now=now, explain=False)
     return menu
 
 
 async def _read_menu(
-    pages: Sequence[bytes], scan_reader: ScanReader, *, now: datetime
+    pages: Sequence[bytes],
+    scan_reader: ScanReader,
+    *,
+    now: datetime,
+    explain: bool,
 ) -> tuple[Menu, Reading]:
     """:func:`read_menu`, and the :class:`Reading` the menu was made from
-    (the pages Tesseract read, #567; their readability, #565)."""
+    (the pages Tesseract read, #567; their readability, #565). With
+    ``explain``, a reading with no dish raises :func:`no_dish_error`'s
+    answer rather than a bare ``noDishesFound``."""
     if not pages:
         raise BackendError(422, "noDishesFound")
     fetched_at = dart_now(now)
@@ -121,13 +131,24 @@ async def _read_menu(
 
     async with scan_reader.slots:
         reading, menu = await asyncio.to_thread(read)
-    dishes = 0 if menu is None else sum(len(c.dishes) for c in menu.categories)
-    if menu is None and reading.needs_ocr:
-        outcome = "notConfigured"
-    elif menu is None:
-        outcome = "noDishesFound"
-    else:
-        outcome = "menu"
+    if menu is None:
+        if reading.needs_ocr:
+            error = BackendError(503, "notConfigured")
+        elif explain:
+            error = no_dish_error(reading, len(pages))
+        else:
+            error = BackendError(422, "noDishesFound")
+        _log_read(pages, reading, dishes=0, outcome=error.reason)
+        raise error
+    dishes = sum(len(category.dishes) for category in menu.categories)
+    _log_read(pages, reading, dishes=dishes, outcome="menu")
+    return menu, reading
+
+
+def _log_read(
+    pages: Sequence[bytes], reading: Reading, *, dishes: int, outcome: str
+) -> None:
+    """One line of counts for a scan read: never a word or a page."""
     logger.info(
         "scan pages=%d read=%d needsOcr=%d unreadable=%d skipped=%d dishes=%d "
         "outcome=%s",
@@ -139,11 +160,33 @@ async def _read_menu(
         dishes,
         outcome,
     )
-    if menu is None:
-        if reading.needs_ocr:
-            raise BackendError(503, "notConfigured")
-        raise BackendError(422, "noDishesFound")
-    return menu, reading
+
+
+def no_dish_error(reading: Reading, count: int) -> BackendError:
+    """Why ``count`` scan pages read as ``reading`` gave no dish (#588), when
+    no page waited for a Tesseract the server does not have:
+
+    * 422 ``tooSmall`` when some page Tesseract read words from was too
+      small to read (:func:`app.reading.readable.too_small_pages`): the
+      photo should be taken again, closer. The body names those pages, and
+      the pages nothing was read from, as a 200 answer does.
+    * 422 ``noText`` when every page was read, none failed or was left out,
+      and none held writing: no word at all, or a picture big enough to
+      read on which Tesseract was sure of almost nothing (``no_text``).
+    * 422 ``noDishesFound`` otherwise: words were read but no dish was
+      found in them, or a page could not be read at all.
+    """
+    unread = unread_pages(reading.pages, count)
+    small = [page for page in too_small_pages(reading.pages) if page not in unread]
+    if small:
+        return BackendError(422, "tooSmall", too_small_pages=small, unread_pages=unread)
+    blank = all(
+        not page.words or page_readability(page) is Readability.NO_TEXT
+        for page in reading.pages
+    )
+    if reading.pages and blank and not reading.unreadable and not reading.skipped:
+        return BackendError(422, "noText")
+    return BackendError(422, "noDishesFound")
 
 
 async def scan(
@@ -159,7 +202,7 @@ async def scan(
     (``SCAN_MAX_PAGES``, ``SCAN_MAX_PAGE_BYTES``)."""
     moment = now or datetime.now(UTC)
     menu, reading = await _read_menu(
-        [page.content() for page in pages], scan_reader, now=moment
+        [page.content() for page in pages], scan_reader, now=moment, explain=True
     )
     result = await classify(menu, options, context, now=moment)
     if result is None:  # pragma: no cover - a read menu always has a dish

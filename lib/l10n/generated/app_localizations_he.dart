@@ -148,7 +148,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get settingsConsentBody =>
-      'ניתוח בשרת של קטוקלאב פועל כברירת מחדל: כשאתם פותחים או מדביקים תפריט, שמות המנות, התיאורים ושמות התוספות נשלחים לשרת של קטוקלאב, שמנתח אותם בעצמו. גם דפים שאתם סורקים נשלחים אליו. שום דבר אחר עליכם או על ההיסטוריה שלכם לא נשלח. המיקום שלכם נשלח ל‑Wolt רק כשאתם מחפשים מסעדות בקרבתכם, ואינו נשמר. אין איסוף נתונים. תפריט שסרקתם או הדבקתם, או שנקרא מהאתר של מסעדה, נשמר גם בשרת של קטוקלאב עם הניתוח שלו, השם והעיר, בלי שום פרט שמזהה אתכם, כדי שאחרים יוכלו למצוא אותו. השרת עשוי גם לשמור את טקסט המנות ואת התוצאות שנתן, בלי שום פרט שמזהה אתכם, כדי למדוד ולשפר את המסווג שלו. בטלו את הסימון כדי להשאיר כל תפריט על המכשיר.';
+      'ניתוח בשרת של קטוקלאב פועל כברירת מחדל: כשאתם פותחים או מדביקים תפריט, שמות המנות, התיאורים ושמות התוספות נשלחים לשרת של קטוקלאב, שמנתח אותם בעצמו. גם עמודים שאתם סורקים נשלחים אליו. שום דבר אחר עליכם או על ההיסטוריה שלכם לא נשלח. המיקום שלכם נשלח ל‑Wolt רק כשאתם מחפשים מסעדות בקרבתכם, ואינו נשמר. אין איסוף נתונים. תפריט שסרקתם או הדבקתם, או שנקרא מהאתר של מסעדה, נשמר גם בשרת של קטוקלאב עם הניתוח שלו, השם והעיר, בלי שום פרט שמזהה אתכם, כדי שאחרים יוכלו למצוא אותו. השרת עשוי גם לשמור את טקסט המנות ואת התוצאות שנתן, בלי שום פרט שמזהה אתכם, כדי למדוד ולשפר את המסווג שלו. בטלו את הסימון כדי להשאיר כל תפריט על המכשיר.';
 
   @override
   String get settingsConsentBodyOnDevice =>
@@ -156,7 +156,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get consentDisclosureBody =>
-      'ניתוח בשרת של קטוקלאב פועל כברירת מחדל: כשאתם פותחים או מדביקים תפריט, שמות המנות, התיאורים ושמות התוספות נשלחים לשרת של קטוקלאב, שמנתח אותם בעצמו. גם דפים שאתם סורקים נשלחים אליו. שום דבר אחר עליכם או על ההיסטוריה שלכם לא נשלח. המיקום שלכם נשלח ל‑Wolt רק כשאתם מחפשים מסעדות בקרבתכם, ואינו נשמר. אין איסוף נתונים. תפריט שסרקתם או הדבקתם, או שנקרא מהאתר של מסעדה, נשמר גם בשרת של קטוקלאב עם הניתוח שלו, השם והעיר, בלי שום פרט שמזהה אתכם, כדי שאחרים יוכלו למצוא אותו. השרת עשוי גם לשמור את טקסט המנות ואת התוצאות שנתן, בלי שום פרט שמזהה אתכם, כדי למדוד ולשפר את המסווג שלו. הקישו על ”כבה“ כדי להשאיר כל תפריט על המכשיר.';
+      'ניתוח בשרת של קטוקלאב פועל כברירת מחדל: כשאתם פותחים או מדביקים תפריט, שמות המנות, התיאורים ושמות התוספות נשלחים לשרת של קטוקלאב, שמנתח אותם בעצמו. גם עמודים שאתם סורקים נשלחים אליו. שום דבר אחר עליכם או על ההיסטוריה שלכם לא נשלח. המיקום שלכם נשלח ל‑Wolt רק כשאתם מחפשים מסעדות בקרבתכם, ואינו נשמר. אין איסוף נתונים. תפריט שסרקתם או הדבקתם, או שנקרא מהאתר של מסעדה, נשמר גם בשרת של קטוקלאב עם הניתוח שלו, השם והעיר, בלי שום פרט שמזהה אתכם, כדי שאחרים יוכלו למצוא אותו. השרת עשוי גם לשמור את טקסט המנות ואת התוצאות שנתן, בלי שום פרט שמזהה אתכם, כדי למדוד ולשפר את המסווג שלו. הקישו על ”כבה“ כדי להשאיר כל תפריט על המכשיר.';
 
   @override
   String get consentDisclosureBodyOnDevice =>
@@ -1112,13 +1112,14 @@ class AppLocalizationsHe extends AppLocalizations {
   }
 
   @override
-  String scannedMenuPagesUnread(int count) {
+  String scannedMenuPagesUnread(int count, String pages) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
       other:
-          'לא ניתן היה לקרוא $count עמודים, ולכן המנות שבהם חסרות בתפריט הזה.',
-      one: 'לא ניתן היה לקרוא עמוד אחד, ולכן המנות שבו חסרות בתפריט הזה.',
+          'לא ניתן היה לקרוא את עמודים $pages, ולכן המנות שבהם חסרות בתפריט הזה. צלמו אותם שוב.',
+      one:
+          'לא ניתן היה לקרוא את עמוד $pages, ולכן המנות שבו חסרות בתפריט הזה. צלמו אותו שוב.',
     );
     return '$_temp0';
   }
@@ -1153,7 +1154,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get scanScreenIntro =>
-      'צלמו את דפי התפריט, בחרו תמונות מהגלריה או בחרו קובץ PDF. קטוקלאב קורא את המנות מהדפים ומנתח אותן.';
+      'צלמו את עמודי התפריט, בחרו תמונות מהגלריה או בחרו קובץ PDF. קטוקלאב קורא את המנות מהעמודים ומנתח אותן.';
 
   @override
   String get scanScreenModePages => 'תמונות ו-PDF';
@@ -1178,20 +1179,26 @@ class AppLocalizationsHe extends AppLocalizations {
   String get scanScreenActionChoosePdf => 'בחירת PDF';
 
   @override
-  String get scanScreenPagesHeading => 'דפים';
+  String get scanScreenPagesHeading => 'עמודים';
 
   @override
   String scanScreenPageCount(int count, int max) {
-    return '$count מתוך $max דפים';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count עמודים (עד $max)',
+      one: 'עמוד אחד (עד $max)',
+    );
+    return '$_temp0';
   }
 
   @override
   String get scanScreenCapReached =>
-      'זה המספר המרבי של דפים בסריקה אחת. הסירו דף כדי להוסיף אחר.';
+      'זה המספר המרבי של עמודים בסריקה אחת. הסירו עמוד כדי להוסיף אחר.';
 
   @override
   String scanScreenPageLabel(int number) {
-    return 'דף $number';
+    return 'עמוד $number';
   }
 
   @override
@@ -1204,82 +1211,137 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String scanScreenRemovePage(int number) {
-    return 'הסרת דף $number';
+    return 'הסרת עמוד $number';
   }
 
   @override
   String scanScreenReorderPage(int number) {
-    return 'הזזת דף $number. גררו כדי לסדר מחדש';
+    return 'גררו כדי להזיז את עמוד $number';
   }
 
   @override
+  String scanScreenMovePageMenu(int number) {
+    return 'הזזת עמוד $number למעלה או למטה';
+  }
+
+  @override
+  String get scanScreenMovePageUp => 'הזזה למעלה';
+
+  @override
+  String get scanScreenMovePageDown => 'הזזה למטה';
+
+  @override
+  String get scanScreenPageMarkTooSmall =>
+      'קטן מכדי לקרוא אותו. צלמו אותו שוב, קרוב יותר לתפריט.';
+
+  @override
+  String get scanScreenPageMarkUnread =>
+      'לא ניתן היה לקרוא דבר מהעמוד הזה. צלמו אותו שוב.';
+
+  @override
   String scanScreenPreviewPage(int number) {
-    return 'תצוגה מקדימה של דף $number';
+    return 'תצוגה מקדימה של עמוד $number';
   }
 
   @override
   String scanScreenTooManyPages(int max) {
-    return 'סריקה אחת כוללת עד $max דפים. הדפים שמעבר למגבלה לא נוספו.';
+    return 'סריקה אחת כוללת עד $max עמודים. העמודים שמעבר למגבלה לא נוספו.';
   }
 
   @override
   String scanScreenPageTooLarge(int mb) {
-    return 'הדף גדול מ-$mb MB ולכן לא נוסף. נסו תמונה קטנה יותר או PDF קטן יותר.';
+    return 'העמוד גדול מ-$mb MB ולכן לא נוסף. נסו תמונה קטנה יותר או PDF קטן יותר.';
   }
 
   @override
-  String get scanScreenAnalysePages => 'נתחו את הדפים';
+  String get scanScreenAnalysePages => 'נתחו את העמודים';
 
   @override
   String get scanScreenSettingsLink => 'הגדרות';
 
   @override
   String get scanScreenFailureOffline =>
-      'נראה שאין חיבור לאינטרנט. הדפים נשמרו; התחברו ונסו שוב.';
+      'נראה שאין חיבור לאינטרנט. העמודים נשמרו; התחברו ונסו שוב.';
 
   @override
   String get scanScreenFailureTimeout =>
-      'השרת של KetoClub לא סיים לקרוא את הדפים בזמן. הדפים נשמרו; נסו שוב.';
+      'השרת של KetoClub לא סיים לקרוא את העמודים בזמן. העמודים נשמרו; נסו שוב.';
 
   @override
   String get scanScreenFailureRateLimited =>
-      'המכשיר הזה הגיע למגבלת הסריקות של KetoClub לעת עתה. הדפים נשמרו; נסו שוב מאוחר יותר.';
+      'המכשיר הזה הגיע למגבלת הסריקות של KetoClub לעת עתה. העמודים נשמרו; נסו שוב מאוחר יותר.';
 
   @override
   String get scanScreenFailureBadResponse =>
-      'השרת של KetoClub החזיר תשובה שאי אפשר להשתמש בה. הדפים נשמרו; נסו שוב.';
+      'השרת של KetoClub החזיר תשובה שאי אפשר להשתמש בה. העמודים נשמרו; נסו שוב.';
 
   @override
   String get scanScreenFailureUnavailable =>
-      'השרת של KetoClub עמוס כרגע. הדפים נשמרו; נסו שוב בעוד דקה.';
+      'השרת של KetoClub עמוס כרגע. העמודים נשמרו; נסו שוב בעוד דקה.';
 
   @override
   String get scanScreenFailureNoDishesFound =>
-      'לא ניתן היה לקרוא מנות מהדפים האלה. ודאו שהתמונות חדות ומוארות היטב, או הדביקו את הטקסט במקום.';
+      'לא ניתן היה לקרוא מנות מהעמודים האלה. ודאו שהתמונות חדות ומוארות היטב, או הדביקו את הטקסט במקום.';
 
   @override
   String get scanScreenFailureBackendUnreachable =>
-      'לא ניתן להגיע לשרת של קטוקלאב. הדפים נשמרו; נסו שוב.';
+      'לא ניתן להגיע לשרת של קטוקלאב. העמודים נשמרו; נסו שוב.';
 
   @override
   String get scanScreenFailureConsentWithheld =>
-      'סריקה שולחת את הדפים לשרת של קטוקלאב לקריאה. אפשרו ניתוח בהגדרות כדי לסרוק תפריט.';
+      'סריקה שולחת את העמודים לשרת של קטוקלאב לקריאה. אפשרו ניתוח בהגדרות כדי לסרוק תפריט.';
 
   @override
   String get scanScreenDisclosure =>
-      'הדפים נשלחים לשרת של קטוקלאב לקריאה. התפריט שתומלל, הניתוח שלו, והשם והעיר שתתנו לו נשמרים גם בשרת של קטוקלאב, באופן אנונימי.';
+      'העמודים נשלחים לשרת של קטוקלאב לקריאה. התפריט שתומלל, הניתוח שלו, והשם והעיר שתתנו לו נשמרים גם בשרת של קטוקלאב, באופן אנונימי.';
 
   @override
   String get scanScreenPhotosNotAvailable =>
       'קריאת תמונות וקובצי PDF עדיין אינה זמינה. הדביקו את טקסט התפריט במקום, או פתחו את הקישור שלו ב‑Wolt, ב‑10bis או באתר.';
 
   @override
-  String get scanScreenFailurePagesTooLarge =>
-      'העמודים גדולים מכדי להישלח יחד, גם לאחר הקטנתם. הסירו עמוד ונסו שוב.';
+  String scanScreenFailurePagesTooLarge(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'העמודים גדולים מכדי להישלח יחד, גם לאחר הקטנתם. הסירו עמוד ונסו שוב.',
+      one: 'העמוד גדול מכדי להישלח, גם לאחר הקטנתו. בחרו תמונה או PDF קטנים יותר.',
+    );
+    return '$_temp0';
+  }
 
   @override
-  String get scanScreenFailureTooLarge =>
-      'השרת של KetoClub מסר שהעמודים גדולים מכדי להישלח. הסירו עמוד ונסו שוב.';
+  String scanScreenFailureTooLarge(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'השרת של KetoClub מסר שהעמודים גדולים מכדי להישלח. הסירו עמוד ונסו שוב.',
+      one: 'השרת של KetoClub מסר שהעמוד גדול מכדי להישלח. בחרו תמונה או PDF קטנים יותר.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String scanScreenFailureTooSmall(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'לא ניתן היה לקרוא מנות: העמודים המסומנים קטנים מכדי לקרוא אותם. צלמו אותם שוב, קרוב יותר לתפריט.',
+      one: 'התמונה קטנה מכדי לקרוא אותה. צלמו אותה שוב, קרוב יותר לתפריט.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String scanScreenFailureNoText(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'לא נמצא כתב בעמודים האלה. צלמו את התפריט עצמו, או הדביקו את הטקסט שלו במקום.',
+      one: 'לא נמצא כתב בעמוד הזה. צלמו את התפריט עצמו, או הדביקו את הטקסט שלו במקום.',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get scanScreenShrinkingPdf => 'מקטינים את ה־PDF לשליחה…';
@@ -1404,6 +1466,24 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get scanPickFailed => 'לא ניתן היה לפתוח את הקובץ. נסו שוב.';
+
+  @override
+  String get scanPickNotAnImage =>
+      'הקובץ הזה אינו תמונה, ולכן הוא לא נוסף. בחרו תמונה מסוג JPEG, PNG או WebP.';
+
+  @override
+  String get scanPickNotAPdf => 'הקובץ הזה אינו PDF, ולכן הוא לא נוסף.';
+
+  @override
+  String scanPickSkipped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count קבצים אינם תמונות, ולכן הם לא נוספו.',
+      one: 'קובץ אחד אינו תמונה, ולכן הוא לא נוסף.',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get scanQrAction => 'סריקת קוד QR';

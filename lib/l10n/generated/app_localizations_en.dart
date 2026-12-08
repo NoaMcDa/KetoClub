@@ -1105,14 +1105,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String scannedMenuPagesUnread(int count) {
+  String scannedMenuPagesUnread(int count, String pages) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
       other:
-          '$count pages could not be read, so their dishes are missing from this menu.',
+          'Pages $pages could not be read, so their dishes are missing from this menu. Take them again.',
       one:
-          '1 page could not be read, so its dishes are missing from this menu.',
+          'Page $pages could not be read, so its dishes are missing from this menu. Take it again.',
     );
     return '$_temp0';
   }
@@ -1178,7 +1178,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String scanScreenPageCount(int count, int max) {
-    return '$count of $max pages';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pages (up to $max)',
+      one: '1 page (up to $max)',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1205,8 +1211,27 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String scanScreenReorderPage(int number) {
-    return 'Move page $number. Drag to reorder';
+    return 'Drag to move page $number';
   }
+
+  @override
+  String scanScreenMovePageMenu(int number) {
+    return 'Move page $number up or down';
+  }
+
+  @override
+  String get scanScreenMovePageUp => 'Move up';
+
+  @override
+  String get scanScreenMovePageDown => 'Move down';
+
+  @override
+  String get scanScreenPageMarkTooSmall =>
+      'Too small to read. Take it again, closer to the menu.';
+
+  @override
+  String get scanScreenPageMarkUnread =>
+      'Nothing could be read from this page. Take it again.';
 
   @override
   String scanScreenPreviewPage(int number) {
@@ -1270,12 +1295,49 @@ class AppLocalizationsEn extends AppLocalizations {
       'Reading photographs and PDFs is not available yet. Paste the menu\'s text instead, or open its Wolt, 10bis or website link.';
 
   @override
-  String get scanScreenFailurePagesTooLarge =>
-      'Your pages are too large to send together, even after shrinking them. Remove a page and try again.';
+  String scanScreenFailurePagesTooLarge(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Your pages are too large to send together, even after shrinking them. Remove a page and try again.',
+      one: 'This page is too large to send, even after shrinking it. Choose a smaller photo or PDF.',
+    );
+    return '$_temp0';
+  }
 
   @override
-  String get scanScreenFailureTooLarge =>
-      'KetoClub\'s server says these pages are too large to send. Remove a page and try again.';
+  String scanScreenFailureTooLarge(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'KetoClub\'s server says these pages are too large to send. Remove a page and try again.',
+      one: 'KetoClub\'s server says this page is too large to send. Choose a smaller photo or PDF.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String scanScreenFailureTooSmall(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'No dishes could be read: the marked pages are too small to read. Take them again, closer to the menu.',
+      one:
+          'This photo is too small to read. Take it again, closer to the menu.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String scanScreenFailureNoText(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'No writing was found on these pages. Photograph the menu itself, or paste its text instead.',
+      one: 'No writing was found on this page. Photograph the menu itself, or paste its text instead.',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get scanScreenShrinkingPdf => 'Making the PDF smaller to send…';
@@ -1401,6 +1463,24 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get scanPickFailed => 'The file could not be opened. Try again.';
+
+  @override
+  String get scanPickNotAnImage =>
+      'That file is not a photo, so it was not added. Choose a JPEG, PNG or WebP picture.';
+
+  @override
+  String get scanPickNotAPdf => 'That file is not a PDF, so it was not added.';
+
+  @override
+  String scanPickSkipped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count files are not photos, so they were not added.',
+      one: 'One file is not a photo, so it was not added.',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get scanQrAction => 'Scan QR code';

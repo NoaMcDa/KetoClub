@@ -58,7 +58,9 @@ import 'package:ketoclub/utils/constants.dart';
 /// was too small to read well (issue #565); they become
 /// [ScannedMenuRead.tooSmallPages]; and in `unreadPages`, the pages
 /// nothing was read from, which become [ScannedMenuRead.unreadPages].
-/// Older servers send neither field.
+/// Older servers send neither field. A scan with no dish may say why
+/// (issue #588): 422 `tooSmall` or `noText` become
+/// [MenuAnalysisFailureReason.noDishesFound] with a [ScanReadProblem].
 ///
 /// A read is checked before it is returned: its menu must be addressed
 /// to [MenuSource.scan] and every verdict must name a dish of that menu,
@@ -157,12 +159,38 @@ final class BackendScannedMenuClassifier implements ScannedMenuClassifier {
     final statusCode = response.statusCode;
     final decoded = decodeBackendBody(response);
     if (statusCode < 200 || statusCode >= 300) {
-      return ScannedMenuFailed(
-        reason: backendFailureReasonFrom(decoded, statusCode: statusCode),
-      );
+      return _noDishBecause(decoded, statusCode, pageCount) ??
+          ScannedMenuFailed(
+            reason: backendFailureReasonFrom(decoded, statusCode: statusCode),
+          );
     }
     return _readFrom(decoded, pageCount: pageCount) ??
         const ScannedMenuFailed(reason: MenuAnalysisFailureReason.badResponse);
+  }
+
+  /// The scan's own 422s (issue #588): `tooSmall`, naming the pages in
+  /// `tooSmallPages` and `unreadPages`, and `noText`. Each is
+  /// [MenuAnalysisFailureReason.noDishesFound] with its [ScanReadProblem],
+  /// so everything that reads only the reason reads it as before. Null for
+  /// any other answer, which [backendFailureReasonFrom] maps.
+  static ScannedMenuFailed? _noDishBecause(
+    Object? decoded,
+    int statusCode,
+    int pageCount,
+  ) {
+    if (statusCode != 422 || decoded is! Map<String, Object?>) return null;
+    final problem = switch (decoded['reason']) {
+      'tooSmall' => ScanReadProblem.tooSmall,
+      'noText' => ScanReadProblem.noText,
+      _ => null,
+    };
+    if (problem == null) return null;
+    return ScannedMenuFailed(
+      reason: MenuAnalysisFailureReason.noDishesFound,
+      problem: problem,
+      tooSmallPages: scanPagesFrom(decoded['tooSmallPages'], pageCount),
+      unreadPages: scanPagesFrom(decoded['unreadPages'], pageCount),
+    );
   }
 
   /// The [ScannedMenuRead] a success body holds, or null when it holds no

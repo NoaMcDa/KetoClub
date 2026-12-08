@@ -761,6 +761,173 @@ void main() {
       expect(controller.lastFailure, isNull);
     });
 
+    test('scanFailureRemedy offers a retry only where one can help '
+        '(issue #587)', () {
+      expect(
+        {
+          for (final reason in MenuAnalysisFailureReason.values)
+            reason: scanFailureRemedy(reason),
+        },
+        {
+          MenuAnalysisFailureReason.notConfigured: ScanFailureRemedy.pasteText,
+          MenuAnalysisFailureReason.offline: ScanFailureRemedy.retry,
+          MenuAnalysisFailureReason.timeout: ScanFailureRemedy.retry,
+          MenuAnalysisFailureReason.rateLimited: ScanFailureRemedy.retry,
+          MenuAnalysisFailureReason.badResponse: ScanFailureRemedy.retry,
+          MenuAnalysisFailureReason.noDishesFound: ScanFailureRemedy.otherPages,
+          MenuAnalysisFailureReason.backendUnreachable: ScanFailureRemedy.retry,
+          MenuAnalysisFailureReason.consentWithheld: ScanFailureRemedy.settings,
+          MenuAnalysisFailureReason.unavailable: ScanFailureRemedy.retry,
+          MenuAnalysisFailureReason.tooLarge: ScanFailureRemedy.otherPages,
+        },
+      );
+    });
+
+    for (final reason in MenuAnalysisFailureReason.values) {
+      test('after $reason the pages can be sent again only if a retry can '
+          'help, until they change (issue #587)', () async {
+        // Arrange
+        classifier.respondWith(ScannedMenuFailed(reason: reason));
+        controller.addPages(distinct(2));
+
+        // Act
+        await controller.analysePages();
+
+        // Assert
+        final retries = scanFailureRemedy(reason) == ScanFailureRemedy.retry;
+        expect(controller.lastFailureRemedy, scanFailureRemedy(reason));
+        expect(controller.canAnalysePages, retries);
+        controller.movePage(0, 1);
+        expect(controller.canAnalysePages, isTrue);
+      });
+    }
+
+    test(
+      'clearFailure lets the pages be sent again and keeps the marks',
+      () async {
+        // Arrange
+        classifier.respondWith(
+          const ScannedMenuFailed(
+            reason: MenuAnalysisFailureReason.noDishesFound,
+            problem: ScanReadProblem.tooSmall,
+            tooSmallPages: [1],
+          ),
+        );
+        controller.addPages(distinct(1));
+        await controller.analysePages();
+        expect(controller.canAnalysePages, isFalse);
+        var notified = 0;
+
+        // Act: the second call has nothing left to clear.
+        controller
+          ..addListener(() => notified++)
+          ..clearFailure()
+          ..clearFailure();
+
+        // Assert
+        expect(controller.lastFailure, isNull);
+        expect(controller.lastFailureProblem, isNull);
+        expect(controller.canAnalysePages, isTrue);
+        expect(controller.markOf(0), ScanPageMark.tooSmall);
+        expect(notified, 1);
+      },
+    );
+
+    test('a failure the server explained keeps its problem and marks the '
+        'pages it named (issue #588)', () async {
+      // Arrange
+      classifier.respondWith(
+        const ScannedMenuFailed(
+          reason: MenuAnalysisFailureReason.noDishesFound,
+          problem: ScanReadProblem.tooSmall,
+          tooSmallPages: [2, 9],
+          unreadPages: [3],
+        ),
+      );
+      controller.addPages(distinct(3));
+
+      // Act
+      await controller.analysePages();
+
+      // Assert: page 9 is not one of these, so it marks nothing.
+      expect(controller.lastFailure, MenuAnalysisFailureReason.noDishesFound);
+      expect(controller.lastFailureProblem, ScanReadProblem.tooSmall);
+      expect(
+        [for (var i = -1; i <= 3; i++) controller.markOf(i)],
+        [null, null, ScanPageMark.tooSmall, ScanPageMark.unread, null],
+      );
+    });
+
+    test("a read marks the pages it named, for the menu screen's Take "
+        'again (issue #588)', () async {
+      // Arrange
+      classifier.respondWith(
+        ScannedMenuRead(
+          menu: Menu(
+            venueRef: const VenueRef(source: MenuSource.scan, platformId: 'm'),
+            currency: 'ILS',
+            fetchedAt: _epoch,
+            categories: const <MenuCategory>[],
+          ),
+          analysis: MenuAnalysed(
+            dishes: const <AnalysedDish>[],
+            unclassified: const <String>[],
+            engine: const ModelEngine(model: 'keton', version: '0.4'),
+            analysedAt: _epoch,
+          ),
+          tooSmallPages: const <int>[1],
+          unreadPages: const <int>[2],
+        ),
+      );
+      controller.addPages(distinct(2));
+
+      // Act
+      await controller.analysePages();
+
+      // Assert
+      expect(controller.markOf(0), ScanPageMark.tooSmall);
+      expect(controller.markOf(1), ScanPageMark.unread);
+    });
+
+    test('a mark follows its page, goes with it, and every mark is cleared '
+        'by the next analysis (issue #588)', () async {
+      // Arrange
+      classifier.respondWith(
+        const ScannedMenuFailed(
+          reason: MenuAnalysisFailureReason.noDishesFound,
+          problem: ScanReadProblem.tooSmall,
+          tooSmallPages: [1],
+          unreadPages: [3],
+        ),
+      );
+      controller.addPages(distinct(3));
+      await controller.analysePages();
+
+      // Act: page 1 moves to the end, then the unread page is removed.
+      controller.movePage(0, 2);
+
+      // Assert
+      expect(controller.markOf(2), ScanPageMark.tooSmall);
+      expect(controller.markOf(1), ScanPageMark.unread);
+
+      // Act
+      controller.removePageAt(1);
+
+      // Assert
+      expect(controller.markOf(0), isNull);
+      expect(controller.markOf(1), ScanPageMark.tooSmall);
+
+      // Act: analysed again, the server names nothing.
+      classifier.respondWith(
+        const ScannedMenuFailed(reason: MenuAnalysisFailureReason.timeout),
+      );
+      await controller.analysePages();
+
+      // Assert
+      expect(controller.markOf(0), isNull);
+      expect(controller.markOf(1), isNull);
+    });
+
     test('does not notify after dispose when analysis finishes late', () async {
       // Arrange
       final gate = Completer<void>();
@@ -989,8 +1156,11 @@ void main() {
       expect(stuck.pagesTooLarge, isTrue);
       expect(stuck.lastFailure, isNull);
       expect(classifier.calls, isEmpty);
+      // Sending the same pages again cannot help (issue #587).
+      expect(stuck.canAnalysePages, isFalse);
       stuck.addPages([sized(4, seed: 9)]);
       expect(stuck.pagesTooLarge, isFalse);
+      expect(stuck.canAnalysePages, isTrue);
     });
 
     test('a call while a shrink is in flight does nothing', () async {

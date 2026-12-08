@@ -105,6 +105,8 @@ String pagePickFailureMessage(
   PagePickFailureReason.cameraDenied => l10n.scanPickCameraDenied,
   PagePickFailureReason.libraryDenied => l10n.scanPickLibraryDenied,
   PagePickFailureReason.failed => l10n.scanPickFailed,
+  PagePickFailureReason.notAnImage => l10n.scanPickNotAnImage,
+  PagePickFailureReason.notAPdf => l10n.scanPickNotAPdf,
 };
 
 /// The message for a menu-analysis failure (architecture.md §10).

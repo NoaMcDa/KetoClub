@@ -536,6 +536,84 @@ void main() {
       });
     }
 
+    test('422 tooSmall is noDishesFound with its problem and the pages it '
+        'names, within the scan (#588)', () async {
+      // Arrange: page 7 is no page of a two-page scan.
+      final classifier = _answering(
+        jsonEncode(<String, Object?>{
+          'reason': 'tooSmall',
+          'status_code': 422,
+          'tooSmallPages': <int>[2, 7],
+          'unreadPages': <int>[1],
+        }),
+        422,
+      );
+
+      // Act
+      final result = await _classify(classifier);
+
+      // Assert
+      expect(
+        result,
+        equals(
+          const ScannedMenuFailed(
+            reason: MenuAnalysisFailureReason.noDishesFound,
+            problem: ScanReadProblem.tooSmall,
+            tooSmallPages: <int>[2],
+            unreadPages: <int>[1],
+          ),
+        ),
+      );
+      expect(result.toString(), contains('tooSmall'));
+    });
+
+    test('422 noText is noDishesFound with its problem (#588)', () async {
+      // Arrange
+      final classifier = _answering(_errorBody('noText', 422), 422);
+
+      // Act
+      final result = await _classify(classifier);
+
+      // Assert
+      expect(
+        result,
+        equals(
+          const ScannedMenuFailed(
+            reason: MenuAnalysisFailureReason.noDishesFound,
+            problem: ScanReadProblem.noText,
+          ),
+        ),
+      );
+      expect(
+        result,
+        isNot(
+          equals(
+            const ScannedMenuFailed(
+              reason: MenuAnalysisFailureReason.noDishesFound,
+            ),
+          ),
+        ),
+      );
+    });
+
+    test('tooSmall on a status other than 422 is not a read problem', () async {
+      // Arrange
+      final classifier = _answering(_errorBody('tooSmall', 502), 502);
+
+      // Act
+      final result = await _classify(classifier);
+
+      // Assert
+      expect(
+        result,
+        equals(
+          const ScannedMenuFailed(
+            reason: MenuAnalysisFailureReason.backendUnreachable,
+          ),
+        ),
+      );
+    });
+
     final untrusted = <String, (String, int)>{
       'client-only backendUnreachable': (
         _errorBody('backendUnreachable', 502),

@@ -57,6 +57,35 @@ void main() {
       expect(find.text(_en.scannedMenuPagesNote), findsOneWidget);
     });
 
+    testWidgets('shows each page number under its thumbnail, once to a '
+        'screen reader (#589)', (tester) async {
+      // Arrange
+      final handle = tester.ensureSemantics();
+      final scan = ScannedMenu(
+        pages: <ScannedPage>[
+          ScannedPage(mimeType: ScannedPage.png, bytes: _pngBytes),
+          ScannedPage(mimeType: ScannedPage.png, bytes: _pngBytes),
+        ],
+      );
+
+      // Act
+      await _pump(tester, scan);
+      await tester.pumpAndSettle();
+
+      // Assert: a visible caption per page, below its thumbnail.
+      for (final number in [1, 2]) {
+        final caption = find.text(_en.scannedMenuPageLabel(number));
+        expect(caption, findsOneWidget);
+        expect(
+          tester.getTopLeft(caption).dy,
+          greaterThan(tester.getBottomLeft(find.byType(Image).at(0)).dy),
+        );
+      }
+      // The caption repeats the thumbnail's label, so it is not read twice.
+      expect(find.bySemanticsLabel('Page 1'), findsOneWidget);
+      handle.dispose();
+    });
+
     testWidgets('a tapped image page opens full screen and closes', (
       tester,
     ) async {
