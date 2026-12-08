@@ -242,9 +242,11 @@ const String shareYellowHeadingHe = 'עם שינויים:';
 // but writes no text; the server's `app.model.templates` picks these
 // templates for it. They are Dart literals for the reason the waiter
 // templates above are: a script follows the dish's language, not the UI
-// locale. Only the server reads them, through `vocabulary.json`'s `keton`
+// locale. The server reads them, through `vocabulary.json`'s `keton`
 // section (`tool/golden/golden_export.dart`), so this file stays the one
-// place the copy is written. The fact, flag and rule-code keys are those of
+// place the copy is written. The app reads only the `Y6` sentence of
+// [ketonWhyEn] and [ketonWhyHe]: an unsure dish's reason line (`DishCard`,
+// issue #600). The fact, flag and rule-code keys are those of
 // the training code (`ml/tags/derive.py`). Each map's order is the order its
 // lines are shown in, and the exporter keeps it.
 

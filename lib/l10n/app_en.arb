@@ -391,7 +391,7 @@
   },
   "legendFoodOnly":"The score and the counters cover food only. Drinks, sauces and extras are still judged and listed, but are not counted.",
   "waiterCardCopyButton": "Copy text",
-  "waiterCardCopied": "Copied ✓",
+  "waiterCardCopied": "Copied",
   "waiterCardDone": "Done",
 
   "dishCardAddNote": "Add a note",
@@ -435,6 +435,7 @@
   "scanPasteIntro": "Paste a menu from anywhere, one dish per line. KetoClub reads it the same way it reads a delivery menu.",
   "scanPasteLabel": "Menu text",
   "scanPasteHint": "Grilled salmon\nCaesar salad, no croutons\nPasta carbonara",
+  "scanPasteDisclosure": "When analysis by KetoClub's server is on, the text is sent to KetoClub's server to be analysed. The menu, its analysis, and the name and city you give it are also stored there, anonymously.",
   "scanAnalyse": "Analyse",
   "scanEmptyPaste": "KetoClub found no dishes in that text. Paste the menu with one dish per line.",
   "sourceScanned": "Pasted menu",

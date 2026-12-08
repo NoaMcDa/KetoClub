@@ -887,7 +887,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get waiterCardCopyButton => 'Copy text';
 
   @override
-  String get waiterCardCopied => 'Copied ✓';
+  String get waiterCardCopied => 'Copied';
 
   @override
   String get waiterCardDone => 'Done';
@@ -995,6 +995,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get scanPasteHint =>
       'Grilled salmon\nCaesar salad, no croutons\nPasta carbonara';
+
+  @override
+  String get scanPasteDisclosure =>
+      'When analysis by KetoClub\'s server is on, the text is sent to KetoClub\'s server to be analysed. The menu, its analysis, and the name and city you give it are also stored there, anonymously.';
 
   @override
   String get scanAnalyse => 'Analyse';

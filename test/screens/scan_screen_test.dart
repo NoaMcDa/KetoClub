@@ -1176,17 +1176,75 @@ void main() {
       expect(tester.widget<Text>(disclosure).style?.fontSize, small);
     });
 
-    testWidgets('the disclosure is about pages, so Paste text and QR code '
-        'do not show it', (tester) async {
+    testWidgets('the pages disclosure is about pages: Paste text says where '
+        'the text goes instead, and QR code says nothing', (tester) async {
       // Arrange
       await _pump(tester, controller, picker: picker);
 
-      // Act & Assert
-      for (final mode in [_en.scanScreenModePaste, _en.scanScreenModeQr]) {
-        await _selectMode(tester, mode);
-        expect(find.text(_en.scanScreenDisclosure), findsNothing);
-        expect(find.text(_en.scanScreenSettingsLink), findsNothing);
+      // Act
+      await _selectMode(tester, _en.scanScreenModePaste);
+
+      // Assert
+      expect(find.text(_en.scanScreenDisclosure), findsNothing);
+      expect(find.text(_en.scanPasteDisclosure), findsOneWidget);
+      expect(find.text(_en.scanScreenSettingsLink), findsOneWidget);
+
+      // Act
+      await _selectMode(tester, _en.scanScreenModeQr);
+
+      // Assert
+      expect(find.text(_en.scanScreenDisclosure), findsNothing);
+      expect(find.text(_en.scanPasteDisclosure), findsNothing);
+      expect(find.text(_en.scanScreenSettingsLink), findsNothing);
+    });
+
+    testWidgets("Paste text says the text goes to KetoClub's server, below "
+        'Analyse in small type, with a Settings link that opens /settings '
+        '(issue #600)', (tester) async {
+      // Arrange
+      final pushed = <String>[];
+      await _pump(tester, controller, picker: picker, pushed: pushed);
+      await _selectMode(tester, _en.scanScreenModePaste);
+
+      // Assert
+      final disclosure = find.text(_en.scanPasteDisclosure);
+      expect(
+        tester.getTopLeft(disclosure).dy,
+        greaterThan(tester.getBottomLeft(_analyse(_en)).dy),
+      );
+      final small = Theme.of(tester.element(disclosure))
+          .textTheme
+          .bodySmall!
+          .fontSize;
+      expect(tester.widget<Text>(disclosure).style?.fontSize, small);
+      for (final l10n in [_en, _he]) {
+        for (final word in ['google', 'gemini', ' ai ']) {
+          expect(l10n.scanPasteDisclosure.toLowerCase(), isNot(contains(word)));
+        }
       }
+      expect(_en.scanPasteDisclosure, contains("KetoClub's server"));
+
+      // Act
+      await tester.tap(
+        find.widgetWithText(TextButton, _en.scanScreenSettingsLink),
+      );
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(pushed, ['/settings']);
+    });
+
+    testWidgets('with no backend Paste text sends nothing, so it says '
+        'nothing about a server (issue #600)', (tester) async {
+      // Arrange
+      await _pump(tester, controller, picker: picker, backendConfigured: false);
+
+      // Act
+      await _selectMode(tester, _en.scanScreenModePaste);
+
+      // Assert
+      expect(find.text(_en.scanPasteDisclosure), findsNothing);
+      expect(find.text(_en.scanScreenSettingsLink), findsNothing);
     });
 
     testWidgets('the mode switch fits a 360px phone in both languages', (

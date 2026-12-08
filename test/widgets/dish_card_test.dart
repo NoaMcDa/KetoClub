@@ -7,6 +7,7 @@ import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/theme/app_theme.dart';
 import 'package:ketoclub/theme/verdict_colors.dart';
+import 'package:ketoclub/utils/constants.dart';
 import 'package:ketoclub/utils/price_format.dart';
 import 'package:ketoclub/widgets/dish_card.dart';
 import 'package:ketoclub/widgets/net_carbs_chip.dart';
@@ -830,7 +831,7 @@ void main() {
         expect(find.text('Possible hidden carbs'), findsNothing);
       });
 
-      testWidgets('a script that already asks a flag\'s question shows it '
+      testWidgets("a script that already asks a flag's question shows it "
           'once: the flag leaves the hidden-carb section (issue #584)', (
         tester,
       ) async {
@@ -1191,15 +1192,56 @@ void main() {
         }
       });
 
-      testWidgets('a green, an unsure or a blank-reason Keton dish shows '
-          'no reason line', (tester) async {
+      testWidgets("an unsure Keton dish reads a plain yellow's reason in "
+          'its own language, never its unsure why (issue #600)', (
+        tester,
+      ) async {
+        for (final (name, unsureWhy, shown, direction) in [
+          (
+            'Sparkling water',
+            ketonWhyEn[ketonUnsureKey]!,
+            'One detail to check with the kitchen',
+            TextDirection.ltr,
+          ),
+          (
+            'מים מוגזים',
+            ketonWhyHe[ketonUnsureKey]!,
+            'יש פרט לברר עם המטבח',
+            TextDirection.rtl,
+          ),
+        ]) {
+          // Act: the Hebrew UI, so the dish's language decides.
+          await _pump(
+            tester,
+            DishCard(
+              row: reasonRow(
+                verdict: DishVerdict.modifiable,
+                why: unsureWhy,
+                name: name,
+                unsure: true,
+              ),
+              localeTag: 'he',
+              onShowScript: (_) {},
+              showReason: true,
+            ),
+            locale: const Locale('he'),
+          );
+
+          // Assert
+          expect(find.text(shown), findsOneWidget, reason: name);
+          expect(find.text(unsureWhy), findsNothing, reason: name);
+          expect(
+            tester.widget<Text>(find.byKey(reasonKey)).textDirection,
+            direction,
+            reason: name,
+          );
+        }
+      });
+
+      testWidgets('a green or a blank-reason Keton dish shows no reason '
+          'line', (tester) async {
         for (final row in [
           reasonRow(verdict: DishVerdict.orderAsIs, why: 'Keto as served'),
-          reasonRow(
-            verdict: DishVerdict.modifiable,
-            why: 'Not sure this dish is keto',
-            unsure: true,
-          ),
           reasonRow(verdict: DishVerdict.nonKeto, why: '  '),
         ]) {
           // Act

@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/models/analysis.dart';
+import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/theme/app_theme.dart';
 import 'package:ketoclub/theme/verdict_colors.dart';
+import 'package:ketoclub/utils/classification_rules.dart';
+import 'package:ketoclub/utils/constants.dart';
 import 'package:ketoclub/utils/price_format.dart';
 import 'package:ketoclub/widgets/content_direction.dart';
 import 'package:ketoclub/widgets/focus_ring.dart';
@@ -74,8 +77,9 @@ class DishCard extends StatefulWidget {
   /// line under the description (issue #548). True only for a Keton
   /// result ([ModelEngine]), whose `why` names the word of the dish that
   /// explains the verdict ("Comes with mashed potato"); the results of the
-  /// other engines are drawn as before. An unsure dish never shows one:
-  /// its `why` would mark it, and it is drawn exactly as a plain yellow.
+  /// other engines are drawn as before. An unsure dish never shows its own
+  /// `why`, which would mark it: it is drawn as a plain yellow, with a
+  /// plain yellow's reason (issue #600).
   final bool showReason;
 
   @override
@@ -121,7 +125,7 @@ class _DishCardState extends State<DishCard> {
         widget.note!.isNotEmpty;
     final showAddNote = widget.onEditNote != null && !hasNote;
     final reason = widget.showReason && analysis != null
-        ? _reasonOf(analysis)
+        ? _reasonOf(dish, analysis)
         : null;
     // The badge/name/description/price block, full width: the artboard's
     // photo tile is gone, since KetoClub shows no platform's photographs
@@ -286,15 +290,33 @@ class _DishCardState extends State<DishCard> {
   }
 }
 
-/// The reason line of [analysis] (issue #548): its trimmed `why` for a
-/// yellow or red dish that is not unsure, else null.
-String? _reasonOf(AnalysedDish analysis) {
-  if (analysis.verdict == DishVerdict.orderAsIs || analysis.unsure == true) {
-    return null;
+/// The reason line of [analysis] for [dish] (issues #548, #600): its
+/// trimmed `why` for a yellow or red dish, else null.
+///
+/// An unsure dish is drawn as a plain yellow (the owner's decision of
+/// 2026-12-01), so it reads a plain yellow's reason, Keton's
+/// [_plainYellowWhyCode] sentence in the dish's own language
+/// ([ClassificationRules.isHebrewDish], the server's test too), rather
+/// than its `why`, which would mark it unsure: every yellow then says why
+/// it needs a question.
+String? _reasonOf(Dish dish, AnalysedDish analysis) {
+  if (analysis.verdict == DishVerdict.orderAsIs) return null;
+  if (analysis.unsure == true) {
+    final sentences = ClassificationRules.isHebrewDish(dish)
+        ? ketonWhyHe
+        : ketonWhyEn;
+    return sentences[_plainYellowWhyCode];
   }
   final why = analysis.why.trim();
   return why.isEmpty ? null : why;
 }
+
+/// The rule code whose sentence an unsure dish's reason line reads ("One
+/// detail to check with the kitchen"): the server's default for a yellow
+/// with no code of its own (`DEFAULT_WHY_CODE` in
+/// `backend/app/model/compose.py`), which matches an unsure dish's script,
+/// the fallback kitchen question.
+const String _plainYellowWhyCode = 'Y6';
 
 /// Returns [value] when it is neither null nor empty, else null.
 String? _nonBlank(String? value) =>

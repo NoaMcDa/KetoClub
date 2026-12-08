@@ -145,10 +145,13 @@ void main() {
       await tester.tap(find.text(_en.waiterCardCopyButton));
       await tester.pump();
 
-      // Assert: copied state shown inline, nothing on the messenger.
+      // Assert: copied state shown inline, nothing on the messenger, and
+      // one check mark, the icon's, not a second one in the text (#600).
       expect(find.text(_en.waiterCardCopied), findsOneWidget);
       expect(find.text(_en.waiterCardCopyButton), findsNothing);
       expect(find.byType(SnackBar), findsNothing);
+      expect(find.byIcon(Icons.check), findsOneWidget);
+      expect(find.textContaining('✓'), findsNothing);
 
       // Act: just short of two seconds, then past it.
       await tester.pump(const Duration(milliseconds: 1900));
@@ -158,6 +161,26 @@ void main() {
       // Assert: back to the plain label.
       expect(find.text(_en.waiterCardCopyButton), findsOneWidget);
       expect(find.text(_en.waiterCardCopied), findsNothing);
+    });
+
+    testWidgets('in Hebrew too the copied button shows one check mark, the '
+        "icon's (issue #600)", (tester) async {
+      // Arrange
+      await _pump(
+        tester,
+        const WaiterScriptWidget(script: 'בלי הלחם, בצלחת'),
+        locale: const Locale('he'),
+      );
+
+      // Act
+      await tester.tap(find.byIcon(Icons.copy));
+      await tester.pump();
+
+      // Assert
+      expect(find.text('הועתק'), findsOneWidget);
+      expect(find.byIcon(Icons.check), findsOneWidget);
+      expect(find.textContaining('✓'), findsNothing);
+      await tester.pump(const Duration(seconds: 3));
     });
 
     testWidgets('disposing while the copied state is showing leaves no '

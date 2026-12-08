@@ -1421,7 +1421,7 @@ abstract class AppLocalizations {
   /// No description provided for @waiterCardCopied.
   ///
   /// In en, this message translates to:
-  /// **'Copied ✓'**
+  /// **'Copied'**
   String get waiterCardCopied;
 
   /// No description provided for @waiterCardDone.
@@ -1591,6 +1591,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Grilled salmon\nCaesar salad, no croutons\nPasta carbonara'**
   String get scanPasteHint;
+
+  /// No description provided for @scanPasteDisclosure.
+  ///
+  /// In en, this message translates to:
+  /// **'When analysis by KetoClub\'s server is on, the text is sent to KetoClub\'s server to be analysed. The menu, its analysis, and the name and city you give it are also stored there, anonymously.'**
+  String get scanPasteDisclosure;
 
   /// No description provided for @scanAnalyse.
   ///

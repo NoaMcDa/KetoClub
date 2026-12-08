@@ -893,7 +893,7 @@ class AppLocalizationsHe extends AppLocalizations {
   String get waiterCardCopyButton => 'העתק טקסט';
 
   @override
-  String get waiterCardCopied => 'הועתק ✓';
+  String get waiterCardCopied => 'הועתק';
 
   @override
   String get waiterCardDone => 'סיום';
@@ -1001,6 +1001,10 @@ class AppLocalizationsHe extends AppLocalizations {
   @override
   String get scanPasteHint =>
       'סלמון על הגריל\nסלט קיסר, בלי קרוטונים\nפסטה קרבונרה';
+
+  @override
+  String get scanPasteDisclosure =>
+      'כשהניתוח בשרת של קטוקלאב פועל, הטקסט נשלח לשרת של קטוקלאב לניתוח. התפריט, הניתוח שלו, והשם והעיר שתתנו לו נשמרים שם גם, באופן אנונימי.';
 
   @override
   String get scanAnalyse => 'נתחו';
