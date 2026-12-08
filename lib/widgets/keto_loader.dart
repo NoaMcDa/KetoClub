@@ -3,7 +3,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
-import 'package:ketoclub/theme/app_theme.dart';
 import 'package:ketoclub/theme/loader_colors.dart';
 import 'package:ketoclub/widgets/keto_foods.dart';
 
@@ -25,7 +24,7 @@ bool loaderMotionReduced(BuildContext context) =>
 ///
 /// [size] is the side of the square it fills. From 30px up it draws the
 /// three foods; below that, three dots in the foods' colours, which is
-/// all that reads at that size (the quick-score button).
+/// all that reads at that size.
 ///
 /// With reduced motion ([loaderMotionReduced]) it holds still, the foods
 /// at twelve, four and eight o'clock, and schedules no frames. Decorative:
@@ -358,71 +357,5 @@ class _KitchenTalkState extends State<KitchenTalk> {
         ),
       ),
     );
-  }
-}
-
-/// How far a run of the quick score has got (issue #451): [done] of
-/// [total] restaurants scored, as a row of segments that fill in the
-/// accent colour, one per restaurant, so the progress is seen as well as
-/// read.
-///
-/// Past [maxSegments] restaurants the segments would be slivers, so it is
-/// one continuous bar instead. Decoration: the button above it already
-/// reads "Estimating {done} of {total}…". Nothing in it moves on its own;
-/// it changes only when [done] does.
-class EstimateProgress extends StatelessWidget {
-  /// Progress of [done] out of [total].
-  const new({required this.done, required this.total, super.key});
-
-  /// How many restaurants are scored so far.
-  final int done;
-
-  /// How many the run set out to score.
-  final int total;
-
-  /// The most restaurants shown one segment each.
-  static const int maxSegments = 24;
-
-  /// The bar's height.
-  static const double height = 6;
-
-  @override
-  Widget build(BuildContext context) {
-    final filled = Theme.of(context).colorScheme.primary;
-    final empty = NeutralSurfaces.of(context).surface2;
-    final radius = BorderRadius.circular(height / 2);
-    final Widget bar;
-    if (total <= 0) {
-      bar = const SizedBox(height: height);
-    } else if (total > maxSegments) {
-      bar = ClipRRect(
-        borderRadius: radius,
-        child: LinearProgressIndicator(
-          value: (done / total).clamp(0.0, 1.0),
-          minHeight: height,
-          color: filled,
-          backgroundColor: empty,
-        ),
-      );
-    } else {
-      bar = Row(
-        children: [
-          for (var i = 0; i < total; i++) ...[
-            if (i > 0) const SizedBox(width: 4),
-            Expanded(
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 300),
-                height: height,
-                decoration: BoxDecoration(
-                  color: i < done ? filled : empty,
-                  borderRadius: radius,
-                ),
-              ),
-            ),
-          ],
-        ],
-      );
-    }
-    return ExcludeSemantics(child: bar);
   }
 }

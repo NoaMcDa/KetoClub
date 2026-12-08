@@ -204,18 +204,6 @@ void main() {
       expect(_bySlug(venues, 'mashya').platformRating, equals(9.0));
     });
 
-    test('prefers the item image and has none when neither is given', () {
-      // Act
-      final venues = WoltVenueMapper.map(_restaurants())!;
-
-      // Assert
-      expect(
-        _bySlug(venues, 'vitrina-lilinblum').imageUrl,
-        equals('https://imageproxy.wolt.com/venue/vitrina-lilinblum.jpg'),
-      );
-      expect(_bySlug(venues, 'mashya').imageUrl, isNull);
-    });
-
     test('links each venue to its Wolt page', () {
       // Act
       final venues = WoltVenueMapper.map(_restaurants())!;
@@ -323,7 +311,6 @@ void main() {
       expect(venue.longitude, isNull);
       expect(venue.cuisineTags, isEmpty);
       expect(venue.isOnline, isNull);
-      expect(venue.imageUrl, isNull);
       expect(venue.shortDescription, isNull);
       expect(venue.platformRating, isNull);
       expect(venue.estimateMinutes, isNull);
@@ -405,7 +392,6 @@ void main() {
       expect(venue.latitude, isNull);
       expect(venue.cuisineTags, isEmpty);
       expect(venue.isOnline, isNull);
-      expect(venue.imageUrl, isNull);
       expect(venue.shortDescription, isNull);
       expect(venue.platformRating, isNull);
       expect(venue.estimateMinutes, isNull);
@@ -448,16 +434,18 @@ void main() {
       expect(venue.cuisineTags, orderedEquals(<String>['sushi', 'ramen']));
     });
 
-    test('falls back to the brand image when the item has none', () {
+    test('reads no image: a venue with a brand image maps as one without '
+        '(D38)', () {
       // Act
-      final venue = _single(<String, Object?>{
+      final withImage = _single(<String, Object?>{
         'slug': 's',
         'name': 'N',
         'brand_image': <String, Object?>{'url': 'https://example.test/b.png'},
       });
+      final without = _single(<String, Object?>{'slug': 's', 'name': 'N'});
 
       // Assert
-      expect(venue.imageUrl, equals('https://example.test/b.png'));
+      expect(withImage, equals(without));
     });
 
     test('rounds a fractional estimate and ignores a non-finite one', () {

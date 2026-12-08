@@ -76,14 +76,10 @@ const double _listCacheExtent = 1200;
 /// the chip row starts with the distance filter, "Any distance" or
 /// "Within N km".
 ///
-/// **Card numbers follow D13 as amended by D21**: a score and counts from
-/// an analysis cached on the device, or from the quick score — the rule
-/// engine over each menu, never Keton — which the controller runs on its
-/// own for the first `venueAutoEstimateLimit` cards of every result list,
-/// and on the user's tap ("Quick score the rest", issue #42) for the cards
-/// past that cap. Nothing is fetched on scroll. The *Keto 8+* chip is
-/// enabled once some card has numbers, and every number the quick score
-/// adds carries the rules engine's estimate marker.
+/// **Card numbers follow D13 as amended by D38**: a score and counts from
+/// an analysis cached on the device, for a menu the user opened. No menu
+/// is fetched for a card. The *Keto 8+* chip is enabled once some card has
+/// numbers, and rules-only numbers carry the rules engine's marker.
 ///
 /// A permanently denied permission (issue #40) also offers "Open Settings",
 /// which deep-links to the platform's own permission page through
@@ -99,7 +95,7 @@ const double _listCacheExtent = 1200;
 /// the screen. It was a [Column] of every card, on the assumption that a
 /// search answers a few dozen venues; a nearby search answers hundreds,
 /// and building, laying out and painting them all — again on every
-/// quick-score result, chip tap and keystroke — froze the page for
+/// chip tap and keystroke — froze the page for
 /// seconds. So a card far below the fold is not in the element tree: a
 /// test scrolls to it first, as on the menu screen.
 class VenueSearchScreen extends StatefulWidget {
@@ -640,13 +636,13 @@ class _VenueSearchScreenState extends State<VenueSearchScreen> {
 
   /// Everything below the chips, as slivers of the page's scroll view: one
   /// box for any state that is not the list ([_stateBox]), else the
-  /// quick-score row and the venue cards.
+  /// venue cards.
   ///
   /// The cards go in a [SliverVenueGrid], which builds only the rows on or
   /// near the screen (issue #446). A nearby search answers hundreds of
   /// venues; built all at once they froze the page for seconds, and again
-  /// on every quick-score result, chip tap and keystroke, since each of
-  /// those rebuilds this screen.
+  /// on every chip tap and keystroke, since each of those rebuilds this
+  /// screen.
   List<Widget> _body(
     BuildContext context,
     AppLocalizations l10n,
@@ -663,13 +659,6 @@ class _VenueSearchScreenState extends State<VenueSearchScreen> {
     final visible = controller.visibleResults;
     return [
       if (around != null) SliverToBoxAdapter(child: around),
-      if (controller.isEstimating || controller.hasVisibleToEstimate)
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.only(bottom: 16),
-            child: _estimateRow(context, l10n, controller),
-          ),
-        ),
       SliverVenueGrid(
         itemCount: visible.length,
         itemBuilder: (context, i, photoAspectRatio) => VenueCard(
@@ -802,52 +791,6 @@ class _VenueSearchScreenState extends State<VenueSearchScreen> {
           semanticLabel: appName,
         ),
       ),
-    );
-  }
-
-  /// The quick-score row (issue #42, D13, D21): the "Quick score the
-  /// rest" action for the cards past the automatic run's cap, and the line
-  /// saying what the quick score is — rules on this device, food only, not
-  /// Keton. While any run is in progress, automatic or tapped, the button
-  /// is disabled and reads "Estimating {done} of {total}…"; a static icon
-  /// rather than a spinner, so nothing animates forever.
-  Widget _estimateRow(
-    BuildContext context,
-    AppLocalizations l10n,
-    VenueSearchController controller,
-  ) {
-    final estimating = controller.isEstimating;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        OutlinedButton.icon(
-          onPressed: estimating
-              ? null
-              : () => unawaited(controller.estimateVisible()),
-          // While a run goes, the three foods circle as dots (issue #451).
-          icon: estimating ? const KetoOrbit(size: 22) : const Icon(Icons.rule),
-          label: Text(
-            estimating
-                ? l10n.discoveryEstimating(
-                    controller.estimatedCount,
-                    controller.estimateTotal,
-                  )
-                : l10n.discoveryEstimateList,
-          ),
-        ),
-        if (estimating) ...[
-          const SizedBox(height: 10),
-          EstimateProgress(
-            done: controller.estimatedCount,
-            total: controller.estimateTotal,
-          ),
-        ],
-        const SizedBox(height: 6),
-        Text(
-          l10n.discoveryEstimateHint,
-          style: Theme.of(context).textTheme.bodySmall,
-        ),
-      ],
     );
   }
 

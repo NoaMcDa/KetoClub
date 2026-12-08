@@ -25,19 +25,12 @@ import 'package:ketoclub/utils/constants.dart';
 /// keep obviously correct than a shared abstraction would be, and a URL
 /// change for one platform still touches exactly one file.
 ///
-/// **Web caveat:** `www.10bis.co.il` sends no CORS headers for foreign
-/// origins (`menu_api_research` §3.2, unverified — see the class doc on
-/// [TenBisMenuMapper]), so a request made from a browser is blocked
-/// before this class ever sees a response. The browser surfaces that
-/// block as the same [http.ClientException] a dead network would raise,
-/// so [fetch] reports it as [MenuFetchFailureReason.blockedByBrowser]
-/// rather than `offline` whenever it [runsInBrowser] and no [proxyBase]
-/// is configured. When [proxyBase] is set — the web build routes
-/// through KetoClub's own CORS-forwarding backend (`backend_plan.md`
-/// §4.1, issue #122) — that caveat no longer applies: the browser talks
-/// to KetoClub's own origin, which grants itself CORS, and a request
-/// failure there is reported as
-/// [MenuFetchFailureReason.backendUnreachable] instead.
+/// **Phones only (architecture.md D38).** `www.10bis.co.il` sends no CORS
+/// headers for foreign origins (`menu_api_research` §3.2, unverified — see
+/// the class doc on [TenBisMenuMapper]), so a browser could never read the
+/// answer, and KetoClub's backend no longer fetches 10bis for anyone. In a
+/// browser ([runsInBrowser]) [fetch] therefore sends nothing and answers
+/// [MenuFetchFailureReason.blockedByBrowser] at once.
 final class TenBisAdapter implements PlatformMenuAdapter {
   /// Creates an adapter that sends its requests through `client`. The
   /// parameter is named `client`, not `_client`, so it cannot be an
@@ -47,18 +40,10 @@ final class TenBisAdapter implements PlatformMenuAdapter {
   /// exercise both the browser and the native mapping of a failed
   /// request on one platform.
   ///
-  /// [proxyBase] is null by default, meaning every request goes straight
-  /// to 10bis exactly as before this parameter existed. When set,
-  /// [fetch] instead asks KetoClub's own backend at [proxyBase] to fetch
-  /// the menu on the client's behalf (`backend_plan.md` §3.3, §4.1,
-  /// issue #122), which is how the web build works around 10bis's
-  /// missing CORS headers.
-  ///
   /// [clock] stamps each fetched menu's `fetchedAt` (issue #284).
   new({
     required http.Client client,
     required Clock clock,
-    this.proxyBase,
     this.runsInBrowser = kIsWeb,
   })
     // The fields are private and the parameters are not, so `this._client`
@@ -80,17 +65,10 @@ final class TenBisAdapter implements PlatformMenuAdapter {
 
   final Clock _clock;
 
-  /// Whether requests go out through a browser. A browser forbids a page
-  /// from setting `User-Agent`, so the header is omitted there, and it
-  /// turns 10bis's missing CORS headers into a request failure that
-  /// [fetch] must not confuse with being offline (architecture.md §13).
+  /// Whether this build runs in a browser, where 10bis's missing CORS
+  /// headers block every request, so [fetch] sends none
+  /// (architecture.md §13, D38).
   final bool runsInBrowser;
-
-  /// KetoClub's own backend, when [fetch] should go through it rather
-  /// than straight to 10bis (`backend_plan.md` §3.3, §4.1, issue #122).
-  /// Null means direct to 10bis, the only behaviour this adapter had
-  /// before this field existed.
-  final Uri? proxyBase;
 
   @override
   MenuSource get source => MenuSource.tenbis;
@@ -100,25 +78,24 @@ final class TenBisAdapter implements PlatformMenuAdapter {
 
   @override
   Future<MenuFetchResult> fetch(VenueRef ref) async {
-    final proxyBase = this.proxyBase;
-    final uri = proxyBase != null
-        ? _proxyUri(proxyBase, ref.platformId)
-        : Uri.https(
-            'www.10bis.co.il',
-            '/NextApi/GetRestaurantMenu',
-            menuQuery(ref.platformId),
-          );
+    if (runsInBrowser) {
+      return const MenuFetchFailed(
+        reason: MenuFetchFailureReason.blockedByBrowser,
+      );
+    }
+    final uri = Uri.https(
+      'www.10bis.co.il',
+      '/NextApi/GetRestaurantMenu',
+      menuQuery(ref.platformId),
+    );
 
     http.Response response;
     try {
       response = await _client
           .get(
             uri,
-            headers: <String, String>{
-              // The backend sets its own User-Agent (`backend_plan.md`
-              // §3.3); a browser could not set one here regardless.
-              if (proxyBase == null && !runsInBrowser)
-                'User-Agent': browserUserAgent,
+            headers: const <String, String>{
+              'User-Agent': browserUserAgent,
               'Accept': 'application/json',
             },
           )
@@ -129,33 +106,10 @@ final class TenBisAdapter implements PlatformMenuAdapter {
       // http.ClientException, and what IOClient lets through unwrapped: a
       // TLS HandshakeException, a SocketException while the body is read
       // (issue #278). `services/` may not import dart:io to name them.
-      if (proxyBase != null) {
-        // KetoClub's own backend could not be reached at all — distinct
-        // from 10bis being unreachable, which the backend reports as a
-        // 502/504 status below, not an exception here.
-        return const MenuFetchFailed(
-          reason: MenuFetchFailureReason.backendUnreachable,
-        );
-      }
-      // A browser reports a CORS refusal exactly as it reports a dead
-      // network, and 10bis is assumed to refuse every foreign origin
-      // the same way Wolt does, so in a browser a client-side failure
-      // is the block, not the network (architecture.md §13).
-      return MenuFetchFailed(
-        reason: runsInBrowser
-            ? MenuFetchFailureReason.blockedByBrowser
-            : MenuFetchFailureReason.offline,
-      );
+      return const MenuFetchFailed(reason: MenuFetchFailureReason.offline);
     }
 
     final statusCode = response.statusCode;
-    if (proxyBase != null && (statusCode == 502 || statusCode == 504)) {
-      // The backend's own proxy-originated statuses for "10bis was
-      // unreachable" and "10bis timed out" (`backend_plan.md` §3.3,
-      // issue #122): both are the same "try again" story as a direct
-      // offline result.
-      return const MenuFetchFailed(reason: MenuFetchFailureReason.offline);
-    }
     if (statusCode == 404) {
       return const MenuFetchFailed(
         reason: MenuFetchFailureReason.notFound,
@@ -189,23 +143,11 @@ final class TenBisAdapter implements PlatformMenuAdapter {
   /// The query 10bis's menu endpoint is asked with for [restaurantId]:
   /// the parameters its own web app sends, in Hebrew (the menu's own
   /// language, which the waiter script is written in, §12) and for
-  /// delivery. The backend's proxy sends the same (#468).
+  /// delivery (#468).
   static Map<String, String> menuQuery(String restaurantId) => <String, String>{
     'culture': 'he-IL',
     'uiCulture': 'he',
     'restaurantId': restaurantId,
     'deliveryMethod': 'delivery',
   };
-
-  /// The proxied request URL for [platformId] under [base]
-  /// (`backend_plan.md` §3.3, issues #122, #468): `{base}/v1/proxy/
-  /// tenbis/restaurants/{platformId}/menu`, whether or not [base] itself
-  /// ends with a trailing slash. The backend builds 10bis's own query.
-  static Uri _proxyUri(Uri base, String platformId) {
-    final rendered = base.toString();
-    final trimmed = rendered.endsWith('/')
-        ? rendered.substring(0, rendered.length - 1)
-        : rendered;
-    return Uri.parse('$trimmed/v1/proxy/tenbis/restaurants/$platformId/menu');
-  }
 }

@@ -269,14 +269,14 @@ void main() {
       expect(find.textContaining('min'), findsNothing);
     });
 
-    testWidgets('shows PhotoTile, which falls back to the placeholder '
-        'gradient when there is no photo', (tester) async {
+    testWidgets('shows PhotoTile, the placeholder banner, and never an '
+        'image (D38)', (tester) async {
       // Act
       await _pump(tester, VenueCard(venue: _venue, onTap: () {}));
 
       // Assert
       expect(find.byType(PhotoTile), findsOneWidget);
-      expect(find.byIcon(Icons.image_outlined), findsOneWidget);
+      expect(find.byIcon(Icons.restaurant_outlined), findsOneWidget);
       expect(find.byType(Image), findsNothing);
     });
 

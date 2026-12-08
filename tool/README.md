@@ -72,13 +72,14 @@ trusting it: the point of the shrinker is that the reader reads the same.
 
 ## `visual_audit/` — render the web build and the artboards
 
-`stub_upstream.py` stands in for Wolt and 10bis with `test/fixtures/`,
 `shoot.py` drives the real web build in headless Chromium (Playwright) and
 screenshots every reachable screen at 390px, light and dark, English and
 Hebrew, and `render_artboards.py` (with `support.js`, a stand-in for the
 design canvas runtime) renders the `.design/` artboards at the same size.
 `docs/VISUAL_AUDIT.md` has the full recipe and what the first run found.
-None of it runs in CI.
+None of it runs in CI. The stub upstream that fed the backend Wolt and 10bis
+fixtures is gone with the backend's Wolt and 10bis routes (architecture.md
+D38), so the web build no longer renders a Wolt list or menu.
 
 ## `golden/` — the golden parity corpus (D25, issue #320)
 

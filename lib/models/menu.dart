@@ -38,7 +38,7 @@ final class DishOption {
   ///
   /// Returns null for any shape mismatch of `name` or `values` and never
   /// throws. `required` and `paid` are read tolerantly, as
-  /// `Dish.imageUrl` is: `required` is null unless it is a bool, `paid`
+  /// `Dish.page` is: `required` is null unless it is a bool, `paid`
   /// is null unless it is a list of bools as long as [values]. A wrong
   /// type never fails the entry, and an entry written before these
   /// fields existed reads with both null.
@@ -134,9 +134,8 @@ final class DishOption {
 @immutable
 final class Dish {
   /// Creates a dish. [description] should be `''`, never null, when the
-  /// platform did not supply one. [imageUrl] is null when the platform
-  /// supplied no photo, or one that could not be read — a missing or
-  /// malformed image must never fail the whole fetch. [page] is the
+  /// platform did not supply one. A dish carries no photo: KetoClub
+  /// shows no platform's photographs (architecture.md D38). [page] is the
   /// 1-based page of a scanned menu the dish is printed on, and null for
   /// every platform menu and whenever the page is unknown.
   const new({
@@ -145,26 +144,22 @@ final class Dish {
     required this.description,
     required this.price,
     required this.options,
-    this.imageUrl,
     this.page,
   });
 
   /// Reads a dish written by [toJson].
   ///
   /// Returns null for any shape mismatch — including a negative
-  /// [price] or a malformed option — and never throws. `imageUrl` is
-  /// read tolerantly: absent (as in every entry cached before this
-  /// field existed), null, non-String or empty all decode to a null
-  /// [imageUrl], never to a failure of the whole entry. `page` is read
-  /// the same way: absent, null, non-int or below 1 all decode to a null
-  /// [page].
+  /// [price] or a malformed option — and never throws. `page` is read
+  /// tolerantly: absent, null, non-int or below 1 all decode to a null
+  /// [page], never to a failure of the whole entry. An `imageUrl` key,
+  /// which entries cached before D38 hold, is ignored.
   static Dish? tryFrom(Map<String, Object?> json) {
     final id = json['id'];
     final name = json['name'];
     final rawDescription = json['description'];
     final rawPrice = json['price'];
     final rawOptions = json['options'];
-    final rawImageUrl = json['imageUrl'];
     final rawPage = json['page'];
     if (id is! String || id.isEmpty) return null;
     if (name is! String || name.isEmpty) return null;
@@ -185,9 +180,6 @@ final class Dish {
       description: description,
       price: rawPrice.toDouble(),
       options: options,
-      imageUrl: rawImageUrl is String && rawImageUrl.isNotEmpty
-          ? rawImageUrl
-          : null,
       page: rawPage is int && rawPage >= 1 ? rawPage : null,
     );
   }
@@ -211,12 +203,6 @@ final class Dish {
   /// Callers must not mutate the list passed to the constructor.
   final List<DishOption> options;
 
-  /// The dish photo's URL, when the platform supplied one. Null when
-  /// the source had none, or supplied a value that was not a non-empty
-  /// String — this field is not rendered anywhere yet
-  /// (architecture.md §17).
-  final String? imageUrl;
-
   /// The 1-based page of a scanned menu this dish is printed on. Null for
   /// a platform menu, and whenever the page is unknown or was not a
   /// positive integer.
@@ -229,7 +215,6 @@ final class Dish {
     'description': description,
     'price': price,
     'options': options.map((option) => option.toJson()).toList(),
-    'imageUrl': imageUrl,
     'page': page,
   };
 
@@ -241,7 +226,6 @@ final class Dish {
       other.description == description &&
       other.price == price &&
       _listEquals(other.options, options) &&
-      other.imageUrl == imageUrl &&
       other.page == page;
 
   @override
@@ -251,7 +235,6 @@ final class Dish {
     description,
     price,
     Object.hashAll(options),
-    imageUrl,
     page,
   );
 

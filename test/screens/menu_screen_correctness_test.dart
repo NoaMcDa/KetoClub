@@ -13,7 +13,6 @@ import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
 import 'package:ketoclub/services/menu/text/text_menu_source.dart';
 import 'package:ketoclub/state/menu_controller.dart';
 import 'package:ketoclub/utils/venue_route.dart';
-import 'package:ketoclub/widgets/dish_card.dart';
 import 'package:ketoclub/widgets/menu_search_field.dart';
 import 'package:ketoclub/widgets/skeletons.dart';
 import 'package:provider/provider.dart';
@@ -364,73 +363,6 @@ void main() {
       expect(repository.loadCalls, hasLength(2));
       fetch.complete();
       await tester.pumpAndSettle();
-    });
-  });
-
-  group('MenuScreen dish photos (issue #490)', () {
-    testWidgets('every card keeps its own photo after a filter and its '
-        'clearing', (tester) async {
-      // Arrange: three dishes, each with its own photo.
-      Dish pictured(String name, String id) => Dish(
-        id: id,
-        name: name,
-        description: '',
-        price: 10,
-        options: const <DishOption>[],
-        imageUrl: 'https://img.test/$id.jpg',
-      );
-      final cutlery = pictured('Cutlery', 'd1');
-      final bread = pictured('Garlic bread', 'd2');
-      final pizza = pictured('Pizza', 'd3');
-      final controller = _controller(
-        _menu([
-          MenuCategory(id: 'c1', name: 'All', dishes: [cutlery, bread, pizza]),
-        ]),
-        _analysis([
-          _placed(cutlery, DishVerdict.orderAsIs),
-          _placed(bread, DishVerdict.modifiable),
-          _placed(pizza, DishVerdict.nonKeto),
-        ]),
-      );
-      await _pump(tester, controller);
-      expect(find.byType(Image), findsNWidgets(3));
-
-      /// The photo [name]'s card shows.
-      Finder photoOf(String name) => find.descendant(
-        of: find.ancestor(of: find.text(name), matching: find.byType(DishCard)),
-        matching: find.byType(Image),
-      );
-      String urlOf(String name) =>
-          (tester.widget<Image>(photoOf(name)).image as NetworkImage).url;
-      final before = <String, State>{
-        for (final dish in [cutlery, bread, pizza])
-          dish.name: tester.state(photoOf(dish.name)),
-      };
-
-      // Act: only the yellow dish, in the first card's place.
-      await controller.setFilter(MenuFilter.yellowOnly);
-      await tester.pumpAndSettle();
-
-      // Assert: its photo, and the very image it already drew, moved with
-      // it; no card kept another dish's.
-      expect(urlOf('Garlic bread'), bread.imageUrl);
-      expect(
-        tester.state(photoOf('Garlic bread')),
-        same(before['Garlic bread']),
-      );
-
-      // Act: every dish again.
-      await controller.setFilter(MenuFilter.all);
-      await tester.pumpAndSettle();
-
-      // Assert
-      for (final dish in [cutlery, bread, pizza]) {
-        expect(urlOf(dish.name), dish.imageUrl);
-      }
-      expect(
-        tester.state(photoOf('Garlic bread')),
-        same(before['Garlic bread']),
-      );
     });
   });
 

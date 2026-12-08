@@ -10,14 +10,12 @@ Future<void> _pump(WidgetTester tester, Widget child) {
 
 void main() {
   group('PhotoTile', () {
-    testWidgets('build shows the placeholder gradient for a null URL, no '
-        'Image widget', (tester) async {
+    testWidgets('build always shows the placeholder gradient and never an '
+        'Image: KetoClub shows no platform photographs (D38)', (tester) async {
       // Act
-      await _pump(tester, const PhotoTile(imageUrl: null, size: 72));
+      await _pump(tester, const PhotoTile(size: 72));
 
-      // Assert: the placeholder gradient container is drawn, and no
-      // Image widget is ever built for a null URL — there is nothing to
-      // attempt.
+      // Assert
       expect(
         find.byKey(const ValueKey('photoTilePlaceholder')),
         findsOneWidget,
@@ -25,48 +23,16 @@ void main() {
       expect(find.byType(Image), findsNothing);
     });
 
-    testWidgets('build shows the placeholder gradient when the network request '
-        'fails (the flutter_test binding fails every request with a 400)', (
-      tester,
-    ) async {
+    testWidgets('build keeps its fixed size', (tester) async {
       // Act
       await _pump(
         tester,
-        const PhotoTile(imageUrl: 'https://images.wolt.com/dish.jpg', size: 72),
+        const Align(alignment: Alignment.topLeft, child: PhotoTile(size: 72)),
       );
-      await tester.pumpAndSettle();
 
       // Assert
-      expect(
-        find.byKey(const ValueKey('photoTilePlaceholder')),
-        findsOneWidget,
-      );
+      expect(tester.getSize(find.byType(PhotoTile)), const Size(72, 72));
     });
-
-    testWidgets(
-      'build keeps the same fixed size whether the URL is null or fails '
-      'to load, so an image arriving never shifts the layout',
-      (tester) async {
-        // Act: null URL.
-        await _pump(tester, const PhotoTile(imageUrl: null, size: 72));
-        final nullSize = tester.getSize(find.byType(PhotoTile));
-
-        // Act: a URL that fails to load.
-        await _pump(
-          tester,
-          const PhotoTile(
-            imageUrl: 'https://images.wolt.com/dish.jpg',
-            size: 72,
-          ),
-        );
-        await tester.pumpAndSettle();
-        final errorSize = tester.getSize(find.byType(PhotoTile));
-
-        // Assert
-        expect(nullSize, const Size(72, 72));
-        expect(errorSize, const Size(72, 72));
-      },
-    );
 
     testWidgets('a width of double.infinity fills the parent at [size] '
         'tall — the venue card banner, not a square', (tester) async {
@@ -79,9 +45,7 @@ void main() {
           child: SizedBox(
             width: 300,
             child: Stack(
-              children: [
-                PhotoTile(imageUrl: null, size: 118, width: double.infinity),
-              ],
+              children: [PhotoTile(size: 118, width: double.infinity)],
             ),
           ),
         ),
@@ -94,10 +58,8 @@ void main() {
       expect(size, const Size(300, 118));
     });
 
-    testWidgets('an infinite size fills a parent that fixes the height, '
-        "URL and all, as the grid card's AspectRatio does (issue #222)", (
-      tester,
-    ) async {
+    testWidgets('an infinite size fills a parent that fixes the height, as '
+        "the grid card's AspectRatio does (issue #222)", (tester) async {
       // Arrange
       await _pump(
         tester,
@@ -107,11 +69,7 @@ void main() {
             width: 300,
             child: AspectRatio(
               aspectRatio: 3 / 2,
-              child: PhotoTile(
-                imageUrl: 'https://images.wolt.com/venue.jpg',
-                size: double.infinity,
-                width: double.infinity,
-              ),
+              child: PhotoTile(size: double.infinity, width: double.infinity),
             ),
           ),
         ),
@@ -122,7 +80,6 @@ void main() {
 
       // Assert
       expect(size, const Size(300, 200));
-      expect(tester.widget<Image>(find.byType(Image)).height, isNull);
     });
   });
 }

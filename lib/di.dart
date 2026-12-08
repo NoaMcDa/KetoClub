@@ -46,8 +46,6 @@ import 'package:ketoclub/services/storage/menu_cache.dart';
 import 'package:ketoclub/services/storage/notes_store.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
 import 'package:ketoclub/services/storage/visit_history_store.dart';
-import 'package:ketoclub/services/venue/backend_venue_search_service.dart';
-import 'package:ketoclub/services/venue/venue_search_service.dart';
 import 'package:ketoclub/services/venue/wolt/wolt_venue_search_service.dart';
 import 'package:ketoclub/state/app_dependencies.dart';
 import 'package:ketoclub/state/scanned_pages_registry.dart';
@@ -71,14 +69,17 @@ const String _menuHistoryBoxName = 'menu_history';
 /// which is every build until issue #99 adds a Settings override.
 ///
 /// **D25 amends D17: every platform, phones included, asks the backend
-/// first when this is set** (issue #331). Menus arrive with their analysis
-/// from its complete-result routes ([menuAdaptersFor]), a menu the app
-/// already holds and a scan's pages are classified there
-/// ([menuClassifierFor], [scannedClassifierFor]) and venue search goes
-/// through it ([venueSearchFor]). Menus and venue search keep the engine
-/// the app used before D25 as their fallback — on a phone Wolt and 10bis
-/// themselves, on web the raw proxy routes ([menuProxyBase]) — so the
-/// backend stays an accelerator, never a dependency (D11).
+/// first when this is set** (issue #331). A restaurant website's menu
+/// arrives with its analysis from its complete-result route
+/// ([websiteMenuAdapterFor]), and a menu the app already holds and a
+/// scan's pages are classified there ([menuClassifierFor],
+/// [scannedClassifierFor]). The website menu keeps the device's own
+/// reader as its fallback, so the backend stays an accelerator, never a
+/// dependency (D11).
+///
+/// **The backend never fetches Wolt or 10bis (D38).** Their menus and
+/// Wolt's venue search are read by a phone itself, and a browser reads
+/// neither: both platforms refuse a browser's request.
 ///
 /// **The device's only engine is the rule engine (D32).** A menu the
 /// backend could not classify is classified by it; a scan the backend
@@ -114,16 +115,13 @@ Uri? backendBaseUrl(String configured) {
   return uri;
 }
 
-/// Whether the *direct* [WoltMenuAdapter], `TenBisAdapter` and
-/// `WoltVenueSearchService` should route through KetoClub's raw proxy
-/// routes instead of calling the platform directly, and at what address
-/// (`backend_plan.md` §3.3, §4.1, issue #122).
+/// Whether the device's own website reader ([websiteFetcherFor]) should
+/// fetch a restaurant's site through KetoClub's website route instead of
+/// directly, and at what address (`backend_plan.md` §3.3, §4.1, D19).
 ///
-/// Since D25 those are the fallbacks behind the backend's complete-result
-/// routes ([menuAdaptersFor], [venueSearchFor]) and, with no backend, the
-/// only adapters. Only a browser needs the raw proxy — native HTTP has no
-/// CORS problem to route around, so a phone's fallback reads the platform
-/// itself — and only when [configured] is a usable [backendBaseUrl].
+/// Only a browser needs it — native HTTP has no CORS problem to route
+/// around — and only when [configured] is a usable [backendBaseUrl].
+/// Wolt and 10bis are never proxied (D38).
 ///
 /// A pure, top-level function rather than a private helper so
 /// `di_test.dart` can cover every branch without a `--dart-define` of its
@@ -221,29 +219,6 @@ ScannedMenuClassifier scannedClassifierFor({
         connectivity: connectivity,
       );
 
-/// The venue search the Discovery screen uses (architecture.md D13, D25).
-///
-/// With a [backendBase] it is a [FallbackVenueSearchService] asking a
-/// [BackendVenueSearchService] there first and [direct] — the
-/// `WoltVenueSearchService` the app used before D25 — when the backend
-/// could not answer. Without one it is [direct] alone. Constructing it
-/// sends nothing.
-VenueSearchService venueSearchFor({
-  required Uri? backendBase,
-  required http.Client client,
-  required InstallIdStore installIdStore,
-  required VenueSearchService direct,
-}) => backendBase == null
-    ? direct
-    : FallbackVenueSearchService(
-        primary: BackendVenueSearchService(
-          client: client,
-          baseUrl: backendBase,
-          installIdStore: installIdStore,
-        ),
-        fallback: direct,
-      );
-
 /// The street search behind the location picker (issue #449, D28).
 ///
 /// With a [backendBase] it is a [FallbackPlaceSearchService] asking a
@@ -270,47 +245,44 @@ PlaceSearchService placeSearchFor({
         );
 }
 
-/// How long a [BackendMenuAdapter] waits for a menu and its analysis: the
-/// same two minutes as a classify call (`analysisRequestTimeout`'s value),
-/// since the server fetches, reads and classifies in that one request.
+/// How long a [BackendMenuAdapter] waits for a website's menu and its
+/// analysis: the same two minutes as a classify call
+/// (`analysisRequestTimeout`'s value), since the server fetches, reads and
+/// classifies in that one request.
 const Duration backendMenuTimeout = Duration(seconds: 120);
 
-/// The menu adapters the menu screen's repository reads through
-/// (architecture.md §6.1, D25), one per entry of [direct] and in its order.
+/// The adapter a restaurant website's menu is read through
+/// (architecture.md D19, D25).
 ///
-/// With a [backendBase] each is a [FallbackMenuAdapter] asking a
-/// [BackendMenuAdapter] for the same source first — the menu and its
-/// analysis in one request, under the options [readOptions] answers — and
-/// the [direct] adapter when the backend could not serve it. The backend
-/// is asked only while those options carry the user's analysis consent:
-/// its routes analyse what they read, so without it the device
-/// reads the menu its own way. Without a [backendBase] the answer is
-/// [direct] itself. Constructing any of them performs no I/O.
-List<PlatformMenuAdapter> menuAdaptersFor({
+/// With a [backendBase] it is a [FallbackMenuAdapter] asking a
+/// [BackendMenuAdapter] there first — the menu and its analysis in one
+/// request, under the options [readOptions] answers — and [direct], the
+/// device's own `WebsiteMenuAdapter`, when the backend could not serve it.
+/// The backend is asked only while those options carry the user's
+/// analysis consent: its route analyses what it reads, so without it the
+/// device reads the menu its own way. Without a [backendBase] the answer
+/// is [direct] itself. Constructing either performs no I/O.
+PlatformMenuAdapter websiteMenuAdapterFor({
   required Uri? backendBase,
   required http.Client client,
   required InstallIdStore installIdStore,
   required Future<ClassificationOptions> Function() readOptions,
-  required List<PlatformMenuAdapter> direct,
+  required PlatformMenuAdapter direct,
 }) {
   if (backendBase == null) return direct;
   Future<bool> consentGiven() async =>
       (await readOptions()).estimationConsentGiven;
-  return <PlatformMenuAdapter>[
-    for (final adapter in direct)
-      FallbackMenuAdapter(
-        primary: BackendMenuAdapter(
-          client: client,
-          baseUrl: backendBase,
-          installIdStore: installIdStore,
-          source: adapter.source,
-          readOptions: readOptions,
-          timeout: backendMenuTimeout,
-        ),
-        fallback: adapter,
-        usePrimary: consentGiven,
-      ),
-  ];
+  return FallbackMenuAdapter(
+    primary: BackendMenuAdapter(
+      client: client,
+      baseUrl: backendBase,
+      installIdStore: installIdStore,
+      readOptions: readOptions,
+      timeout: backendMenuTimeout,
+    ),
+    fallback: direct,
+    usePrimary: consentGiven,
+  );
 }
 
 /// The QR scanner behind the Scan tab's "Scan QR code" action (issue #182),
@@ -400,16 +372,21 @@ AppDependencies buildDependencies() {
     navigatorKey: navigatorKey,
   );
 
-  // The adapters the app reads a platform with itself: straight to the
-  // platform on a phone, through the raw proxy routes in a browser with a
-  // backend (D11). With a backend they are the fallbacks (D25).
-  final directAdapters = <PlatformMenuAdapter>[
-    WoltMenuAdapter(client: client, clock: clock, proxyBase: proxyBase),
-    TenBisAdapter(client: client, clock: clock, proxyBase: proxyBase),
-    // Any other restaurant URL (D19). A PDF menu is read by the scan
-    // path under the options the menu screen would build, so the
-    // analysis it caches is the one the screen reuses.
-    WebsiteMenuAdapter(
+  // Wolt and 10bis are read by a phone itself and by nothing else (D38):
+  // in a browser both adapters answer blockedByBrowser and send nothing.
+  final adapters = <PlatformMenuAdapter>[
+    WoltMenuAdapter(client: client, clock: clock),
+    TenBisAdapter(client: client, clock: clock),
+    // Any other restaurant URL (D19): through the backend first when there
+    // is one (D25). A PDF menu is read by the scan path under the options
+    // the menu screen would build, so the analysis it caches is the one
+    // the screen reuses.
+    websiteMenuAdapterFor(
+      backendBase: backendBase,
+      client: client,
+      installIdStore: installIdStore,
+      readOptions: readOptions,
+      direct: WebsiteMenuAdapter(
       fetcher: websiteFetcherFor(
         client: client,
         proxyBase: proxyBase,
@@ -419,13 +396,12 @@ AppDependencies buildDependencies() {
       scannedClassifier: scannedMenuClassifier,
       readOptions: readOptions,
       clock: clock,
-      // A website PDF over the scan upload limit is shrunk before it is
-      // sent (D35); pure Dart and const, nothing runs until one is.
-      scanBudget: _scanBudget,
+        // A website PDF over the scan upload limit is shrunk before it is
+        // sent (D35); pure Dart and const, nothing runs until one is.
+        scanBudget: _scanBudget,
+      ),
     ),
   ];
-  // One cache for both repositories below, so a menu the quick score read
-  // is the menu screen's too, and the reverse.
   final menuCache = HiveMenuCache(
     openBox: () async {
       await Hive.initFlutter();
@@ -437,30 +413,13 @@ AppDependencies buildDependencies() {
     },
   );
   final menuRepository = CachedMenuRepository(
-    adapters: menuAdaptersFor(
-      backendBase: backendBase,
-      client: client,
-      installIdStore: installIdStore,
-      readOptions: readOptions,
-      direct: directAdapters,
-    ),
+    adapters: adapters,
     cache: menuCache,
     clock: clock,
   );
-  // Discovery's quick score reads menus through the direct adapters only,
-  // so it never asks the backend to classify (D13, D21, D25). With no
-  // backend the two repositories are one.
-  final estimateMenuRepository = backendBase == null
-      ? menuRepository
-      : CachedMenuRepository(
-          adapters: directAdapters,
-          cache: menuCache,
-          clock: clock,
-        );
 
   return AppDependencies(
     menuRepository: menuRepository,
-    estimateMenuRepository: estimateMenuRepository,
     menuClassifier: menuClassifierFor(
       backendBase: backendBase,
       client: client,
@@ -468,11 +427,6 @@ AppDependencies buildDependencies() {
       heuristic: heuristic,
       connectivity: connectivity,
     ),
-    // The rule engine on its own, for the quick score — the automatic run
-    // when a result list arrives and the explicit "Quick score the rest"
-    // tap alike (issue #42, D13, D21): neither may reach the router or the
-    // backend.
-    estimateClassifier: heuristic,
     settingsStore: settingsStore,
     notesStore: PrefsNotesStore(load: SharedPreferences.getInstance),
     clock: clock,
@@ -491,19 +445,10 @@ AppDependencies buildDependencies() {
     // (its own doc comment) — this is also why `di.dart` needs no import
     // of `package:geolocator`.
     locationService: GeolocatorLocationService(),
-    // Through the backend first when there is one (D25); the direct Wolt
-    // search behind it follows the menu adapters' routing rule (issue
-    // #39). The constructors send nothing and draw no randomness.
-    venueSearchService: venueSearchFor(
-      backendBase: backendBase,
-      client: client,
-      installIdStore: installIdStore,
-      direct: WoltVenueSearchService(
-        client: client,
-        installIdStore: installIdStore,
-        proxyBase: proxyBase,
-      ),
-    ),
+    // Wolt's venue search, from a phone only (issue #39, D38): in a
+    // browser it sends nothing. The constructor sends nothing and draws no
+    // randomness.
+    venueSearchService: WoltVenueSearchService(client: client),
     scannedMenuClassifier: scannedMenuClassifier,
     // In memory only; the pages never reach Hive (issue #89).
     scannedPages: ScannedPagesRegistry(),

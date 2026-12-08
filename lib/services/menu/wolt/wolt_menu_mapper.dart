@@ -57,10 +57,8 @@ import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
 ///   (the real recording has two such references).
 /// - A missing or null `description` becomes `''`, never null. A missing
 ///   item `options` list is treated as no options.
-/// - `images[0].url` becomes [Dish.imageUrl] when it is a non-empty
-///   String, and null for anything else — no `images`, an empty list, a
-///   first entry that is not a map, or a `url` that is absent, the wrong
-///   type or empty. A bad photo is never grounds to fail the whole fetch.
+/// - `images` is never read: KetoClub shows no platform's photographs
+///   (architecture.md D38).
 /// - **Disabled items** (a non-null `disabled_info`, e.g. sold out today)
 ///   are kept. A dish's keto verdict does not depend on whether it can be
 ///   ordered this minute, and a menu that silently loses dishes between
@@ -262,18 +260,7 @@ abstract final class WoltMenuMapper {
       options: options,
       // A missing or malformed image is never a mapping failure; see
       // the class doc comment.
-      imageUrl: _tryReadImageUrl(raw['images']),
     );
-  }
-
-  /// The first entry of an item's `images` list's `url`, or null when
-  /// there is no usable one. Never fails the mapping.
-  static String? _tryReadImageUrl(Object? rawImages) {
-    if (rawImages is! List<Object?> || rawImages.isEmpty) return null;
-    final first = rawImages.first;
-    if (first is! Map<String, Object?>) return null;
-    final url = first['url'];
-    return url is String && url.isNotEmpty ? url : null;
   }
 
   /// Builds one `categories[]` entry into a [MenuCategory], resolving its

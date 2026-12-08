@@ -140,7 +140,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsConsentBody =>
-      'AI analysis is on by default: when you open or paste a menu, dish names, descriptions and option labels are sent to KetoClub\'s server, which analyses them itself. Pages you scan are sent there too. Nothing about you or your history is sent otherwise. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. The menu, its analysis, the venue name and city are also stored on KetoClub\'s server, with nothing that identifies you, so others can find them. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier. Untick this to keep every menu on this device.';
+      'AI analysis is on by default: when you open or paste a menu, dish names, descriptions and option labels are sent to KetoClub\'s server, which analyses them itself. Pages you scan are sent there too. Nothing about you or your history is sent otherwise. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. A menu you scan or paste, or one read from a restaurant\'s own website, is also stored on KetoClub\'s server with its analysis, name and city, with nothing that identifies you, so others can find it. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier. Untick this to keep every menu on this device.';
 
   @override
   String get settingsConsentBodyOnDevice =>
@@ -148,7 +148,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get consentDisclosureBody =>
-      'AI analysis is on by default: when you open or paste a menu, dish names, descriptions and option labels are sent to KetoClub\'s server, which analyses them itself. Pages you scan are sent there too. Nothing about you or your history is sent otherwise. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. The menu, its analysis, the venue name and city are also stored on KetoClub\'s server, with nothing that identifies you, so others can find them. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier. Tap Turn off to keep every menu on this device.';
+      'AI analysis is on by default: when you open or paste a menu, dish names, descriptions and option labels are sent to KetoClub\'s server, which analyses them itself. Pages you scan are sent there too. Nothing about you or your history is sent otherwise. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. A menu you scan or paste, or one read from a restaurant\'s own website, is also stored on KetoClub\'s server with its analysis, name and city, with nothing that identifies you, so others can find it. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier. Tap Turn off to keep every menu on this device.';
 
   @override
   String get consentDisclosureBodyOnDevice =>
@@ -297,11 +297,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get venueSearchFailedBlockedByBrowser =>
-      'A web browser cannot search Wolt directly. Use the KetoClub phone app, or paste a Wolt link instead.';
-
-  @override
-  String get venueSearchFailedBackendUnreachable =>
-      'KetoClub\'s server could not be reached, so the search could not run.';
+      'A web browser cannot show the restaurant list. Use the KetoClub phone app, or paste a menu in the Scan tab.';
 
   @override
   String get analysisNotConfigured =>
@@ -683,18 +679,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get discoveryNoChipResults =>
       'No restaurant in this list matches that filter.';
-
-  @override
-  String get discoveryEstimateList => 'Quick score the rest (on-device rules)';
-
-  @override
-  String get discoveryEstimateHint =>
-      'The first restaurants are scored automatically with on-device rules, for food only. Open a restaurant for its full analysis by Keton.';
-
-  @override
-  String discoveryEstimating(int done, int total) {
-    return 'Estimating $done of $total…';
-  }
 
   @override
   String get loadingTalkCarbs => 'Counting carbs…';

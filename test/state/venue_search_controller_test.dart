@@ -8,7 +8,6 @@ import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/place.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/location/location_service.dart';
-import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
 import 'package:ketoclub/services/place/place_search_service.dart';
 import 'package:ketoclub/services/storage/menu_cache.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
@@ -21,7 +20,6 @@ import 'package:ketoclub/utils/venue_route.dart';
 
 import '../fakes/fake_clock.dart';
 import '../fakes/fake_location_service.dart';
-import '../fakes/fake_menu_classifier.dart';
 import '../fakes/fake_menu_repository.dart';
 import '../fakes/fake_place_search_service.dart';
 import '../fakes/fake_settings_store.dart';
@@ -84,61 +82,29 @@ CachedMenu _analysed(
   );
 }
 
-/// A fetched menu for [ref] holding one dish, so a classifier has
-/// something to place.
-MenuFetched _fetchedWithOneDish(VenueRef ref) => MenuFetched(
-  menu: Menu(
-    venueRef: ref,
-    currency: 'ILS',
-    fetchedAt: DateTime.utc(2026),
-    categories: const <MenuCategory>[
-      MenuCategory(
-        id: 'mains',
-        name: 'Mains',
-        dishes: <Dish>[
-          Dish(
-            id: 'steak',
-            name: 'Steak',
-            description: '',
-            price: 80,
-            options: <DishOption>[],
-          ),
-        ],
-      ),
-    ],
-  ),
-);
-
 void main() {
   group('VenueSearchController', () {
     late FakeSettingsStore settings;
     late FakeMenuRepository repository;
     late FakeLocationService location;
     late FakeVenueSearchService search;
-    late FakeMenuClassifier estimator;
     late FakeVisitHistoryStore history;
     late VenueSearchController controller;
 
-    /// A controller with the automatic quick score (D21) off unless
-    /// [autoEstimateLimit] says otherwise, so every group but the one
-    /// about that run sees only the fetches it asks for.
-    VenueSearchController build({int autoEstimateLimit = 0}) =>
-        VenueSearchController(
-          settings,
-          repository,
-          locationService: location,
-          venueSearchService: search,
-          estimateClassifier: estimator,
-          autoEstimateLimit: autoEstimateLimit,
-          visitHistory: history,
-        );
+    /// A controller over the fakes.
+    VenueSearchController build() => VenueSearchController(
+      settings,
+      repository,
+      locationService: location,
+      venueSearchService: search,
+      visitHistory: history,
+    );
 
     setUp(() {
       settings = FakeSettingsStore();
       repository = FakeMenuRepository();
       location = FakeLocationService();
       search = FakeVenueSearchService();
-      estimator = FakeMenuClassifier();
       history = FakeVisitHistoryStore(FakeClock(DateTime.utc(2026)));
       controller = build();
     });
@@ -640,7 +606,6 @@ void main() {
                   repository,
                   locationService: location,
                   venueSearchService: search,
-                  estimateClassifier: estimator,
                   debounce: const Duration(seconds: 2),
                 )
                 // Act
@@ -1019,13 +984,9 @@ void main() {
         expect(controller.cardNumbers(empty), isNull);
       });
 
-      test('with the automatic quick score off, never fetch a menu or touch '
-          'a classifier', () async {
-        // Arrange: the controller holds the rule engine for the quick
-        // score (issue #42, D21); with the automatic run off, nothing but
-        // the explicit tap may reach it, and the repository is otherwise
-        // only ever read.
-        final classifier = estimator;
+      test('never fetch a menu, whatever the screen asks (D38)', () async {
+        // Arrange: the repository is only ever read for cards; the quick
+        // score that fetched menus for them is gone.
         repository.seedCache(_analysed(venue.ref, green: 3, yellow: 1, red: 1));
         search
           ..queueFound([venue, _venue('other')])
@@ -1046,586 +1007,6 @@ void main() {
         // Assert
         expect(repository.loadCalls, isEmpty);
         expect(repository.savedAnalyses, isEmpty);
-        expect(classifier.calls, isEmpty);
-      });
-    });
-
-    group('estimateVisible (issue #42, D13), the automatic run off', () {
-      /// [count] venues named `v0`, `v1`, …, each scripted to load a menu
-      /// with one dish, so the default [FakeMenuClassifier] answer places
-      /// one green dish and scores it 10.0.
-      List<Venue> venuesWithMenus(int count) {
-        final venues = [for (var i = 0; i < count; i++) _venue('v$i')];
-        for (final venue in venues) {
-          repository.stub(venue.ref, _fetchedWithOneDish(venue.ref));
-        }
-        return venues;
-      }
-
-      Future<void> list(List<Venue> venues) async {
-        search.queueFound(venues);
-        await controller.locate(language: 'en');
-      }
-
-      test('fetches every visible venue without numbers, at most '
-          'venueEstimateConcurrency at a time', () async {
-        // Arrange: seven venues, one already scored from the cache.
-        final venues = venuesWithMenus(7);
-        repository.seedCache(
-          _analysed(venues.first.ref, green: 1, yellow: 0, red: 0),
-        );
-        await list(venues);
-        final gate = Completer<void>();
-        repository.loadGate = gate.future;
-
-        // Act
-        final run = controller.estimateVisible();
-        await pumpEventQueue();
-
-        // Assert: only the bound is in flight, and progress says so.
-        expect(repository.loadCalls, hasLength(venueEstimateConcurrency));
-        expect(controller.isEstimating, isTrue);
-        expect(controller.estimatedCount, 0);
-        expect(controller.estimateTotal, 6);
-
-        // Act
-        gate.complete();
-        await run;
-
-        // Assert: all six loaded, never more than the bound at once, and
-        // the cached one not fetched at all.
-        expect(repository.maxConcurrentLoads, venueEstimateConcurrency);
-        expect(
-          repository.loadCalls.map((call) => call.ref),
-          unorderedEquals(venues.skip(1).map((venue) => venue.ref)),
-        );
-        expect(controller.isEstimating, isFalse);
-        expect(controller.estimatedCount, 0);
-        expect(controller.estimateTotal, 0);
-      });
-
-      test('classifies with the injected rule engine only, saves the '
-          'analysis and shows numbers marked as estimates', () async {
-        // Arrange
-        // AI consent given: the quick score still passes none on.
-        await settings.write(const AppSettings());
-        final venues = venuesWithMenus(2);
-        await list(venues);
-        expect(controller.hasVisibleToEstimate, isTrue);
-
-        // Act
-        await controller.estimateVisible();
-
-        // Assert: one rules classification per venue, under the default
-        // options (no limit or dietary rule is set any more) and with no
-        // AI consent passed on.
-        expect(estimator.calls, hasLength(2));
-        final options = estimator.calls.first.$2;
-        expect(options.netCarbLimitGrams, defaultNetCarbLimitGrams);
-        expect(options.dietaryConstraints, isEmpty);
-        expect(options.estimationConsentGiven, isFalse);
-        expect(
-          repository.savedAnalyses.map((saved) => saved.ref),
-          unorderedEquals(venues.map((venue) => venue.ref)),
-        );
-        for (final venue in venues) {
-          final numbers = controller.cardNumbers(venue);
-          expect(numbers?.score, 10.0);
-          expect(numbers?.green, 1);
-          expect(numbers?.engine, isA<RulesEngine>());
-        }
-        expect(controller.hasAnyNumbers, isTrue);
-        expect(controller.hasVisibleToEstimate, isFalse);
-      });
-
-      test('reports progress as each venue finishes', () async {
-        // Arrange
-        await list(venuesWithMenus(2));
-        final progress = <(int, int)>[];
-        controller.addListener(
-          () => progress.add((
-            controller.estimatedCount,
-            controller.estimateTotal,
-          )),
-        );
-
-        // Act
-        await controller.estimateVisible();
-
-        // Assert: started at 0 of 2, then 1 of 2, then done.
-        expect(progress.first, (0, 2));
-        expect(progress, contains((1, 2)));
-        expect(progress.last, (0, 0));
-      });
-
-      test('one venue failing does not stop the others', () async {
-        // Arrange: a fetch failure, and a menu the engine places nothing
-        // in (the fake repository's default empty menu).
-        final venues = venuesWithMenus(3);
-        final broken = _venue('broken');
-        final empty = _venue('empty');
-        repository.stub(
-          broken.ref,
-          const MenuFetchFailed(reason: MenuFetchFailureReason.offline),
-        );
-        await list([broken, ...venues, empty]);
-
-        // Act
-        await controller.estimateVisible();
-
-        // Assert
-        expect(repository.loadCalls, hasLength(5));
-        for (final venue in venues) {
-          expect(controller.cardNumbers(venue), isNotNull);
-        }
-        expect(controller.cardNumbers(broken), isNull);
-        expect(controller.cardNumbers(empty), isNull);
-        expect(controller.isEstimating, isFalse);
-      });
-
-      test('an analysis the engine could not produce is not saved', () async {
-        // Arrange
-        estimator.respondWith(
-          const MenuAnalysisFailed(
-            reason: MenuAnalysisFailureReason.noDishesFound,
-          ),
-        );
-        final venue = venuesWithMenus(1).single;
-        await list([venue]);
-
-        // Act
-        await controller.estimateVisible();
-
-        // Assert
-        expect(repository.savedAnalyses, isEmpty);
-        expect(controller.cardNumbers(venue), isNull);
-      });
-
-      test('a new query cancels it: no further load, and late results are '
-          'dropped', () async {
-        // Arrange
-        final venues = venuesWithMenus(6);
-        await list(venues);
-        final gate = Completer<void>();
-        repository.loadGate = gate.future;
-        final run = controller.estimateVisible();
-        await pumpEventQueue();
-        search.queueFound([_venue('sushi-bar')]);
-
-        // Act
-        controller.search('sushi', language: 'en', immediate: true);
-        gate.complete();
-        await run;
-        await pumpEventQueue();
-
-        // Assert
-        expect(repository.loadCalls, hasLength(venueEstimateConcurrency));
-        expect(estimator.calls, isEmpty);
-        expect(repository.savedAnalyses, isEmpty);
-        expect(controller.isEstimating, isFalse);
-        expect(controller.results.single.name, 'sushi-bar');
-        expect(controller.cardNumbers(venues.first), isNull);
-      });
-
-      test('a chip change cancels it too', () async {
-        // Arrange
-        await list(venuesWithMenus(6));
-        final gate = Completer<void>();
-        repository.loadGate = gate.future;
-        final run = controller.estimateVisible();
-        await pumpEventQueue();
-
-        // Act
-        controller.toggleChip(DiscoveryChip.openNow);
-        gate.complete();
-        await run;
-
-        // Assert
-        expect(repository.loadCalls, hasLength(venueEstimateConcurrency));
-        expect(estimator.calls, isEmpty);
-        expect(controller.isEstimating, isFalse);
-      });
-
-      test('a new location cancels it too', () async {
-        // Arrange
-        await list(venuesWithMenus(6));
-        final gate = Completer<void>();
-        repository.loadGate = gate.future;
-        final run = controller.estimateVisible();
-        await pumpEventQueue();
-
-        // Act
-        final located = controller.locate(language: 'en');
-        gate.complete();
-        await run;
-        await located;
-
-        // Assert
-        expect(repository.loadCalls, hasLength(venueEstimateConcurrency));
-        expect(estimator.calls, isEmpty);
-      });
-
-      test('a second tap while one runs starts nothing new', () async {
-        // Arrange
-        await list(venuesWithMenus(2));
-
-        // Act
-        final first = controller.estimateVisible();
-        final second = controller.estimateVisible();
-        await Future.wait([first, second]);
-
-        // Assert
-        expect(repository.loadCalls, hasLength(2));
-      });
-
-      test('does nothing with no list, or when every card has '
-          'numbers', () async {
-        // Act: no list yet.
-        await controller.estimateVisible();
-
-        // Assert
-        expect(repository.loadCalls, isEmpty);
-        expect(controller.hasVisibleToEstimate, isFalse);
-
-        // Arrange: a list whose only venue is already scored.
-        final venue = _venue('scored');
-        repository.seedCache(_analysed(venue.ref, green: 2, yellow: 0, red: 0));
-        await list([venue]);
-
-        // Act
-        await controller.estimateVisible();
-
-        // Assert
-        expect(repository.loadCalls, isEmpty);
-        expect(controller.isEstimating, isFalse);
-      });
-
-      test('estimated numbers survive clearing a search back to the nearby '
-          'list', () async {
-        // Arrange
-        final venue = venuesWithMenus(1).single;
-        await list([venue]);
-        await controller.estimateVisible();
-        search.queueFound([_venue('other')]);
-        controller.search('other', language: 'en', immediate: true);
-        await pumpEventQueue();
-
-        // Act
-        controller.clearSearch();
-
-        // Assert
-        expect(controller.results.single, venue);
-        expect(controller.cardNumbers(venue)?.engine, isA<RulesEngine>());
-      });
-    });
-
-    group('automatic quick score (D21)', () {
-      /// [count] venues named `v0`, `v1`, …, each scripted to load a
-      /// one-dish menu the default [FakeMenuClassifier] answer scores
-      /// 10.0, all taking orders so the *Open now* chip keeps them.
-      List<Venue> venuesWithMenus(int count) {
-        final venues = [
-          for (var i = 0; i < count; i++) _venue('v$i', isOnline: true),
-        ];
-        for (final venue in venues) {
-          repository.stub(venue.ref, _fetchedWithOneDish(venue.ref));
-        }
-        return venues;
-      }
-
-      /// Lets a run started by the controller itself finish.
-      Future<void> settle() async {
-        while (controller.isEstimating) {
-          await pumpEventQueue();
-        }
-      }
-
-      setUp(() {
-        controller.dispose();
-        controller = build(autoEstimateLimit: 4);
-      });
-
-      test('scores the first autoEstimateLimit venues on its own when a '
-          'list arrives, at most venueEstimateConcurrency at a time', () async {
-        // Arrange: seven venues, none scored.
-        final venues = venuesWithMenus(7);
-        search.queueFound(venues);
-        final gate = Completer<void>();
-        repository.loadGate = gate.future;
-
-        // Act: the list lands; nothing is tapped.
-        await controller.locate(language: 'en');
-        await pumpEventQueue();
-
-        // Assert: a run is going, bounded, over the cap's worth of venues.
-        expect(controller.isEstimating, isTrue);
-        expect(controller.estimateTotal, 4);
-        expect(repository.loadCalls, hasLength(venueEstimateConcurrency));
-
-        // Act
-        gate.complete();
-        await settle();
-
-        // Assert: the first four, in list order, scored and marked as
-        // estimates; the rest untouched and still on offer.
-        expect(repository.maxConcurrentLoads, venueEstimateConcurrency);
-        expect(
-          repository.loadCalls.map((call) => call.ref),
-          venues.take(4).map((venue) => venue.ref),
-        );
-        expect(estimator.calls, hasLength(4));
-        for (final venue in venues.take(4)) {
-          expect(controller.cardNumbers(venue)?.score, 10.0);
-          expect(controller.cardNumbers(venue)?.engine, isA<RulesEngine>());
-        }
-        for (final venue in venues.skip(4)) {
-          expect(controller.cardNumbers(venue), isNull);
-        }
-        expect(controller.hasVisibleToEstimate, isTrue);
-      });
-
-      test(
-        '"Quick score the rest" then covers the venues past the cap',
-        () async {
-          // Arrange
-          final venues = venuesWithMenus(7);
-          search.queueFound(venues);
-          await controller.locate(language: 'en');
-          await settle();
-
-          // Act
-          await controller.estimateVisible();
-
-          // Assert
-          expect(
-            repository.loadCalls.map((call) => call.ref),
-            venues.map((venue) => venue.ref),
-          );
-          for (final venue in venues) {
-            expect(controller.cardNumbers(venue), isNotNull);
-          }
-          expect(controller.hasVisibleToEstimate, isFalse);
-        },
-      );
-
-      test('a by-name result list starts it too', () async {
-        // Arrange
-        final venues = venuesWithMenus(2);
-        search.queueFound(venues);
-
-        // Act
-        controller.search('v', language: 'en', immediate: true);
-        await pumpEventQueue();
-        await settle();
-
-        // Assert
-        expect(repository.loadCalls, hasLength(2));
-        expect(controller.cardNumbers(venues.last)?.score, 10.0);
-      });
-
-      test('a venue already scored from the cache is not fetched', () async {
-        // Arrange
-        final venues = venuesWithMenus(3);
-        repository.seedCache(
-          _analysed(venues[1].ref, green: 1, yellow: 0, red: 0),
-        );
-        search.queueFound(venues);
-
-        // Act
-        await controller.locate(language: 'en');
-        await settle();
-
-        // Assert
-        expect(repository.loadCalls.map((call) => call.ref), [
-          venues[0].ref,
-          venues[2].ref,
-        ]);
-      });
-
-      test('a chip change scores only venues no run has fetched yet, and '
-          'a second toggle fetches nothing', () async {
-        // Arrange: six venues, the first four scored on arrival.
-        final venues = venuesWithMenus(6);
-        search.queueFound(venues);
-        await controller.locate(language: 'en');
-        await settle();
-        expect(repository.loadCalls, hasLength(4));
-
-        // Act: every venue is taking orders, so the chip shows all six.
-        controller.toggleChip(DiscoveryChip.openNow);
-        await settle();
-
-        // Assert: only the two the first run never reached.
-        expect(repository.loadCalls.skip(4).map((call) => call.ref), [
-          venues[4].ref,
-          venues[5].ref,
-        ]);
-
-        // Act
-        controller.toggleChip(DiscoveryChip.openNow);
-        await settle();
-        controller.toggleChip(DiscoveryChip.openNow);
-        await settle();
-
-        // Assert
-        expect(repository.loadCalls, hasLength(6));
-        expect(controller.hasVisibleToEstimate, isFalse);
-      });
-
-      test('a venue whose menu could not be read is not fetched again until '
-          'a new list arrives', () async {
-        // Arrange
-        final broken = _venue('broken', isOnline: true);
-        repository.stub(
-          broken.ref,
-          const MenuFetchFailed(reason: MenuFetchFailureReason.offline),
-        );
-        final venues = [broken, ...venuesWithMenus(2)];
-        search.queueFound(venues);
-        await controller.locate(language: 'en');
-        await settle();
-        expect(repository.loadCalls, hasLength(3));
-        expect(controller.cardNumbers(broken), isNull);
-
-        // Act: a chip change starts a run with nothing left to fetch.
-        controller.toggleChip(DiscoveryChip.openNow);
-        await settle();
-
-        // Assert: no card is on offer either, so no tap can repeat it.
-        expect(repository.loadCalls, hasLength(3));
-        expect(controller.hasVisibleToEstimate, isFalse);
-
-        // Act: a fresh list is a fresh start.
-        search.queueFound(venues);
-        await controller.locate(language: 'en');
-        await settle();
-
-        // Assert
-        expect(repository.loadCalls, hasLength(6));
-      });
-
-      test('clearing a search back to the nearby list fetches nothing: it '
-          'was scored when it arrived', () async {
-        // Arrange
-        final nearby = venuesWithMenus(1).single;
-        search.queueFound([nearby]);
-        await controller.locate(language: 'en');
-        await settle();
-        final other = _venue('other');
-        repository.stub(other.ref, _fetchedWithOneDish(other.ref));
-        search.queueFound([other]);
-        controller.search('other', language: 'en', immediate: true);
-        await pumpEventQueue();
-        await settle();
-        expect(repository.loadCalls, hasLength(2));
-
-        // Act
-        controller.clearSearch();
-        await pumpEventQueue();
-
-        // Assert
-        expect(repository.loadCalls, hasLength(2));
-        expect(controller.results.single, nearby);
-        expect(controller.cardNumbers(nearby)?.engine, isA<RulesEngine>());
-        expect(controller.hasVisibleToEstimate, isFalse);
-      });
-
-      test('a new query cancels a run in flight, and its venues are not '
-          'refetched by the next automatic run of the same list', () async {
-        // Arrange
-        final venues = venuesWithMenus(4);
-        search.queueFound(venues);
-        final gate = Completer<void>();
-        repository.loadGate = gate.future;
-        await controller.locate(language: 'en');
-        await pumpEventQueue();
-        expect(repository.loadCalls, hasLength(venueEstimateConcurrency));
-        search.queueFound([_venue('sushi-bar')]);
-
-        // Act
-        controller.search('sushi', language: 'en', immediate: true);
-        gate.complete();
-        await pumpEventQueue();
-        await settle();
-
-        // Assert: the three in flight were dropped, the fourth never
-        // started, and the new list's one venue was fetched instead.
-        expect(estimator.calls.map((call) => call.$1.venueRef), [
-          const VenueRef(source: MenuSource.wolt, platformId: 'sushi-bar'),
-        ]);
-        expect(repository.loadCalls, hasLength(venueEstimateConcurrency + 1));
-        expect(controller.cardNumbers(venues.first), isNull);
-      });
-
-      test('card numbers count food only: a drinks category is listed but '
-          'never scored (D21)', () async {
-        // Arrange: a steak and a cola; the fake engine marks both green.
-        final venue = _venue('bar', isOnline: true);
-        repository.stub(
-          venue.ref,
-          MenuFetched(
-            menu: Menu(
-              venueRef: venue.ref,
-              currency: 'ILS',
-              fetchedAt: DateTime.utc(2026),
-              categories: const <MenuCategory>[
-                MenuCategory(
-                  id: 'mains',
-                  name: 'Mains',
-                  dishes: <Dish>[
-                    Dish(
-                      id: 'steak',
-                      name: 'Steak',
-                      description: '',
-                      price: 80,
-                      options: <DishOption>[],
-                    ),
-                  ],
-                ),
-                MenuCategory(
-                  id: 'drinks',
-                  name: 'שתייה',
-                  dishes: <Dish>[
-                    Dish(
-                      id: 'cola',
-                      name: 'קולה',
-                      description: '',
-                      price: 12,
-                      options: <DishOption>[],
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        );
-        search.queueFound([venue]);
-
-        // Act
-        await controller.locate(language: 'en');
-        await settle();
-
-        // Assert
-        final numbers = controller.cardNumbers(venue);
-        expect(numbers?.score, 10.0);
-        expect(numbers?.green, 1);
-        expect(numbers?.yellow, 0);
-      });
-
-      test('a limit of 0 turns the automatic run off', () async {
-        // Arrange
-        controller.dispose();
-        controller = build();
-        final venues = venuesWithMenus(2);
-        search.queueFound(venues);
-
-        // Act
-        await controller.locate(language: 'en');
-        await pumpEventQueue();
-
-        // Assert
-        expect(repository.loadCalls, isEmpty);
-        expect(controller.hasVisibleToEstimate, isTrue);
       });
     });
 
@@ -2129,8 +1510,6 @@ void main() {
           repository,
           locationService: location,
           venueSearchService: search,
-          estimateClassifier: estimator,
-          autoEstimateLimit: 0,
           visitHistory: history,
           placeSearchService: places,
         );
@@ -2529,58 +1908,6 @@ void main() {
         // Assert
         expect(controller.position, isNull);
         expect(controller.visibleResults, [near, unplaced]);
-      });
-
-      test('cancels a running quick score, as a chip change does', () async {
-        // Arrange: a tapped quick score hangs on its first menus.
-        for (final venue in [near, walk, drive, far]) {
-          repository.stub(venue.ref, _fetchedWithOneDish(venue.ref));
-        }
-        await list();
-        final gate = Completer<void>();
-        repository.loadGate = gate.future;
-        final run = controller.estimateVisible();
-        await pumpEventQueue();
-        expect(controller.isEstimating, isTrue);
-
-        // Act
-        controller.setRadius(1);
-        gate.complete();
-        await run;
-
-        // Assert: the run stopped and its late answers were dropped.
-        expect(controller.isEstimating, isFalse);
-        expect(controller.cardNumbers(near), isNull);
-      });
-
-      test('the automatic quick score then covers what is in view, '
-          'fetching no venue twice (D21)', () async {
-        // Arrange: the automatic run covers the first two of the list.
-        controller.dispose();
-        controller = build(autoEstimateLimit: 2);
-        for (final venue in [near, walk, drive, far]) {
-          repository.stub(venue.ref, _fetchedWithOneDish(venue.ref));
-        }
-        await list();
-        while (controller.isEstimating) {
-          await pumpEventQueue();
-        }
-        expect(repository.loadCalls.map((c) => c.ref), [near.ref, walk.ref]);
-
-        // Act: widen to 5 km, which brings `drive` into the first cards
-        // without numbers.
-        controller.setRadius(5);
-        while (controller.isEstimating) {
-          await pumpEventQueue();
-        }
-
-        // Assert: only the venue no run had fetched was fetched.
-        expect(repository.loadCalls.map((c) => c.ref), [
-          near.ref,
-          walk.ref,
-          drive.ref,
-        ]);
-        expect(controller.cardNumbers(drive)?.score, 10.0);
       });
     });
 

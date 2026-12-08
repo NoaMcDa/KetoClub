@@ -9,7 +9,8 @@ import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
 /// The backend is an accelerator, never a dependency (D11): [primary] is
 /// normally a [BackendMenuAdapter], which answers with the menu and its
 /// analysis in one request, and [fallback] the adapter the app used before
-/// it — Wolt, 10bis or the website reader. [fetch]:
+/// it, the website reader (the backend reads no Wolt or 10bis menu,
+/// D38). [fetch]:
 ///
 /// 1. asks [primary] when it can handle the ref and [usePrimary] allows it
 ///    (a build with no backend URL has a primary that handles nothing, and
@@ -54,7 +55,7 @@ final class FallbackMenuAdapter implements PlatformMenuAdapter {
   /// the ref.
   ///
   /// `di.dart` passes the user's analysis consent (architecture.md
-  /// D25, §11): the backend's menu routes analyse the menu they read, and
+  /// D25, §11): the backend's website route analyses the menu it reads, and
   /// calling one is the consent, so without it the device reads the menu
   /// its own way and nothing is analysed off the device.
   final Future<bool> Function() usePrimary;

@@ -11,20 +11,14 @@ import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
 import 'package:ketoclub/services/menu/website/backend_website_fetcher.dart';
 import 'package:ketoclub/services/storage/install_id_store.dart';
 
-/// Reads a complete menu, and usually its analysis, from KetoClub's
-/// backend in one request (architecture.md D25, issue #327;
-/// `backend_plan.md` §3.3).
+/// Reads a restaurant website's complete menu, and usually its analysis,
+/// from KetoClub's backend in one request (architecture.md D19, D25,
+/// issue #327; `backend_plan.md` §3.3).
 ///
-/// One instance serves one [MenuSource]:
-///
-/// - [MenuSource.wolt] and [MenuSource.tenbis] are read with
-///   `GET {base}/v1/venue-menus/{source}/{platformId}?classify=true`, the
-///   options travelling as `netCarbLimitGrams` and one repeated
-///   `constraints` parameter per dietary constraint (repeated, never
-///   comma-joined, because a constraint contains commas).
-/// - [MenuSource.website] is read with `POST {base}/v1/website-menu`,
-///   `{url, options: {netCarbLimitGrams, dietaryConstraints}}`; the ref's
-///   `platformId` is the URL.
+/// It serves [MenuSource.website] only, with `POST {base}/v1/website-menu`,
+/// `{url, options: {netCarbLimitGrams, dietaryConstraints}}`; the ref's
+/// `platformId` is the URL. The backend reads no Wolt or 10bis menu
+/// (D38): a phone reads those itself.
 ///
 /// **The analysis is a hint, never trusted blindly.** It rides on
 /// [MenuFetched.analysis] only when it was made under the options
@@ -38,12 +32,12 @@ import 'package:ketoclub/services/storage/install_id_store.dart';
 ///
 /// **Failures are mapped for [shouldFallBack].** A request the backend
 /// could not serve — no answer, a timeout, or an answer outside the route
-/// contract (an older backend without the route, a 5xx with no `reason`,
-/// a rate limit on a venue route) — is
+/// contract (an older backend without the route, a 5xx with no `reason`)
+/// — is
 /// [MenuFetchFailureReason.backendUnreachable], so a `FallbackMenuAdapter`
 /// reads the menu the device's own way instead. Never throws.
 final class BackendMenuAdapter implements PlatformMenuAdapter {
-  /// Creates an adapter for [source] that asks [baseUrl] through [client].
+  /// Creates an adapter that asks [baseUrl] through [client].
   ///
   /// A null [baseUrl] means this build has no backend: [canHandle] is then
   /// false for every ref and [fetch] performs no I/O. [readOptions]
@@ -55,7 +49,6 @@ final class BackendMenuAdapter implements PlatformMenuAdapter {
     required http.Client client,
     required this.baseUrl,
     required InstallIdStore installIdStore,
-    required this.source,
     required Future<ClassificationOptions> Function() readOptions,
     this.timeout = const Duration(seconds: 25),
   })
@@ -80,18 +73,11 @@ final class BackendMenuAdapter implements PlatformMenuAdapter {
   final Duration timeout;
 
   @override
-  final MenuSource source;
+  MenuSource get source => MenuSource.website;
 
   final http.Client _client;
   final InstallIdStore _installIdStore;
   final Future<ClassificationOptions> Function() _readOptions;
-
-  /// The sources the backend serves complete menus for.
-  static const Set<MenuSource> _served = <MenuSource>{
-    MenuSource.wolt,
-    MenuSource.tenbis,
-    MenuSource.website,
-  };
 
   /// The website fetch route's reasons the website route passes through
   /// unchanged, read by [BackendWebsiteFetcher.reasonFor].
@@ -122,11 +108,12 @@ final class BackendMenuAdapter implements PlatformMenuAdapter {
   ///
   /// True for [MenuFetchFailureReason.backendUnreachable] — the backend
   /// did not serve the request, which says nothing about the platform —
-  /// and for [MenuFetchFailureReason.offline], which this adapter reports
-  /// only when the *server* could not reach Wolt or 10bis: a device on
-  /// another network (a phone in Israel, a backend host the platform
-  /// blocks) may still reach it. Every other reason is the platform's or
-  /// the site's own answer, which the device would only hear again.
+  /// for [MenuFetchFailureReason.backendRateLimited], this install's
+  /// budget on the server, and for [MenuFetchFailureReason.offline],
+  /// which this adapter reports only when the *server* could not reach the
+  /// site: a device on another network may still reach it. Every other
+  /// reason is the site's own answer, which the device would only hear
+  /// again.
   static bool shouldFallBack(MenuFetchFailureReason reason) =>
       reason == MenuFetchFailureReason.backendUnreachable ||
       reason == MenuFetchFailureReason.backendRateLimited ||
@@ -134,14 +121,13 @@ final class BackendMenuAdapter implements PlatformMenuAdapter {
 
   @override
   bool canHandle(VenueRef ref) =>
-      baseUrl != null && _served.contains(source) && ref.source == source;
+      baseUrl != null && ref.source == MenuSource.website;
 
   @override
   Future<MenuFetchResult> fetch(VenueRef ref) async {
     final baseUrl = this.baseUrl;
     if (baseUrl == null || !canHandle(ref)) return _unsupported;
-    final isWebsite = source == MenuSource.website;
-    if (isWebsite && !_isWebUrl(ref.platformId)) return _unsupported;
+    if (!_isWebUrl(ref.platformId)) return _unsupported;
 
     final options = await _readOptions();
     final headers = <String, String>{
@@ -150,26 +136,19 @@ final class BackendMenuAdapter implements PlatformMenuAdapter {
     };
     final http.Response response;
     try {
-      final Future<http.Response> request;
-      if (isWebsite) {
-        request = _client.post(
-          Uri.parse('${_trimmed(baseUrl)}/v1/website-menu'),
-          headers: <String, String>{
-            ...headers,
-            'Content-Type': 'application/json',
-          },
-          body: jsonEncode(<String, Object?>{
-            'url': ref.platformId,
-            'options': _optionsJson(options),
-          }),
-        );
-      } else {
-        request = _client.get(
-          venueMenuUri(baseUrl, ref, options),
-          headers: headers,
-        );
-      }
-      response = await request.timeout(timeout);
+      response = await _client
+          .post(
+            Uri.parse('${_trimmed(baseUrl)}/v1/website-menu'),
+            headers: <String, String>{
+              ...headers,
+              'Content-Type': 'application/json',
+            },
+            body: jsonEncode(<String, Object?>{
+              'url': ref.platformId,
+              'options': _optionsJson(options),
+            }),
+          )
+          .timeout(timeout);
     } on Exception {
       // http.ClientException, and what IOClient lets through unwrapped: a
       // TLS HandshakeException, a SocketException while the body is read
@@ -185,56 +164,13 @@ final class BackendMenuAdapter implements PlatformMenuAdapter {
           : null;
       final reason = rawReason is String ? rawReason : null;
       return MenuFetchFailed(
-        reason: isWebsite
-            ? websiteReasonFor(statusCode, reason)
-            : venueReasonFor(reason),
+        reason: websiteReasonFor(statusCode, reason),
         statusCode: statusCode,
-        pdfFailure: isWebsite ? websitePdfFailureFor(statusCode, reason) : null,
+        pdfFailure: websitePdfFailureFor(statusCode, reason),
       );
     }
     return _fetched(ref, decoded, options);
   }
-
-  /// The `GET` URL for [ref] under [base], asking for an analysis under
-  /// [options]: `{base}/v1/venue-menus/{source}/{platformId}` with the
-  /// platform id percent-encoded as one path segment, then `classify`,
-  /// `netCarbLimitGrams` and one `constraints` per dietary constraint.
-  static Uri venueMenuUri(
-    Uri base,
-    VenueRef ref,
-    ClassificationOptions options,
-  ) {
-    final path =
-        '${_trimmed(base)}/v1/venue-menus/${ref.source.name}/'
-        '${Uri.encodeComponent(ref.platformId)}';
-    return Uri.parse(path).replace(
-      queryParameters: <String, Object>{
-        'classify': 'true',
-        'netCarbLimitGrams': '${options.netCarbLimitGrams}',
-        if (options.dietaryConstraints.isNotEmpty)
-          'constraints': options.dietaryConstraints,
-      },
-    );
-  }
-
-  /// The [MenuFetchFailureReason] for a non-200 answer from the venue
-  /// route whose error body named [reason] (null when it named none).
-  ///
-  /// `notFound` (the platform's 404), `platformChanged` and
-  /// `notARestaurant` (a Wolt shop, issue #476) keep their names;
-  /// `offline` and `timeout` (the server could not reach the platform) are
-  /// [MenuFetchFailureReason.offline]. Anything else — a
-  /// rate limit, a refused header, a validation 422, a route this backend
-  /// does not have, an unknown name — means the backend did not serve the
-  /// request: [MenuFetchFailureReason.backendUnreachable].
-  static MenuFetchFailureReason venueReasonFor(String? reason) =>
-      switch (reason) {
-        'notFound' => MenuFetchFailureReason.notFound,
-        'platformChanged' => MenuFetchFailureReason.platformChanged,
-        'notARestaurant' => MenuFetchFailureReason.notARestaurant,
-        'offline' || 'timeout' => MenuFetchFailureReason.offline,
-        _ => MenuFetchFailureReason.backendUnreachable,
-      };
 
   /// The [MenuFetchFailureReason] for a non-200 [statusCode] from the
   /// website route whose error body named [reason] (null when none).

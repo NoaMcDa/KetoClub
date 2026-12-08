@@ -335,7 +335,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsConsentBody.
   ///
   /// In en, this message translates to:
-  /// **'AI analysis is on by default: when you open or paste a menu, dish names, descriptions and option labels are sent to KetoClub\'s server, which analyses them itself. Pages you scan are sent there too. Nothing about you or your history is sent otherwise. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. The menu, its analysis, the venue name and city are also stored on KetoClub\'s server, with nothing that identifies you, so others can find them. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier. Untick this to keep every menu on this device.'**
+  /// **'AI analysis is on by default: when you open or paste a menu, dish names, descriptions and option labels are sent to KetoClub\'s server, which analyses them itself. Pages you scan are sent there too. Nothing about you or your history is sent otherwise. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. A menu you scan or paste, or one read from a restaurant\'s own website, is also stored on KetoClub\'s server with its analysis, name and city, with nothing that identifies you, so others can find it. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier. Untick this to keep every menu on this device.'**
   String get settingsConsentBody;
 
   /// No description provided for @settingsConsentBodyOnDevice.
@@ -347,7 +347,7 @@ abstract class AppLocalizations {
   /// No description provided for @consentDisclosureBody.
   ///
   /// In en, this message translates to:
-  /// **'AI analysis is on by default: when you open or paste a menu, dish names, descriptions and option labels are sent to KetoClub\'s server, which analyses them itself. Pages you scan are sent there too. Nothing about you or your history is sent otherwise. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. The menu, its analysis, the venue name and city are also stored on KetoClub\'s server, with nothing that identifies you, so others can find them. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier. Tap Turn off to keep every menu on this device.'**
+  /// **'AI analysis is on by default: when you open or paste a menu, dish names, descriptions and option labels are sent to KetoClub\'s server, which analyses them itself. Pages you scan are sent there too. Nothing about you or your history is sent otherwise. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. A menu you scan or paste, or one read from a restaurant\'s own website, is also stored on KetoClub\'s server with its analysis, name and city, with nothing that identifies you, so others can find it. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier. Tap Turn off to keep every menu on this device.'**
   String get consentDisclosureBody;
 
   /// No description provided for @consentDisclosureBodyOnDevice.
@@ -587,14 +587,8 @@ abstract class AppLocalizations {
   /// No description provided for @venueSearchFailedBlockedByBrowser.
   ///
   /// In en, this message translates to:
-  /// **'A web browser cannot search Wolt directly. Use the KetoClub phone app, or paste a Wolt link instead.'**
+  /// **'A web browser cannot show the restaurant list. Use the KetoClub phone app, or paste a menu in the Scan tab.'**
   String get venueSearchFailedBlockedByBrowser;
-
-  /// No description provided for @venueSearchFailedBackendUnreachable.
-  ///
-  /// In en, this message translates to:
-  /// **'KetoClub\'s server could not be reached, so the search could not run.'**
-  String get venueSearchFailedBackendUnreachable;
 
   /// No description provided for @analysisNotConfigured.
   ///
@@ -1159,24 +1153,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No restaurant in this list matches that filter.'**
   String get discoveryNoChipResults;
-
-  /// No description provided for @discoveryEstimateList.
-  ///
-  /// In en, this message translates to:
-  /// **'Quick score the rest (on-device rules)'**
-  String get discoveryEstimateList;
-
-  /// No description provided for @discoveryEstimateHint.
-  ///
-  /// In en, this message translates to:
-  /// **'The first restaurants are scored automatically with on-device rules, for food only. Open a restaurant for its full analysis by Keton.'**
-  String get discoveryEstimateHint;
-
-  /// No description provided for @discoveryEstimating.
-  ///
-  /// In en, this message translates to:
-  /// **'Estimating {done} of {total}…'**
-  String discoveryEstimating(int done, int total);
 
   /// No description provided for @loadingTalkCarbs.
   ///

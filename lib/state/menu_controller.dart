@@ -858,7 +858,8 @@ final class MenuController extends ChangeNotifier {
     _historyName = name ?? previous?.name;
     _historyCity = city ?? previous?.city;
 
-    if (!_menuStore.isConfigured) return;
+    // A Wolt or 10bis menu never goes to the shared store (D38).
+    if (!_menuStore.isConfigured || !isStorableSource(ref.source)) return;
     final consentGiven = (await _settings.read()).estimationConsentGiven;
     if (!consentGiven || !_isCurrent(generation)) return;
     // Only an analysis that counts (a Keton one) is news: a rules

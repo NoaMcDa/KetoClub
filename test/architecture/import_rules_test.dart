@@ -209,17 +209,15 @@ const _boundaries = <_Boundary>[
     'services/menu/wolt/wolt_adapter.dart',
     'services/venue/wolt/wolt_venue_search_service.dart',
   }),
-  // The menu endpoint's path, direct and through the backend's proxy
-  // (issue #168): the menu adapter only.
+  // The menu endpoint's path (issue #168): the menu adapter only.
   _Boundary('/consumer-assortment/', {'services/menu/wolt/wolt_adapter.dart'}),
-  _Boundary('/v1/proxy/wolt/venues/', {'services/menu/wolt/wolt_adapter.dart'}),
+  // KetoClub's backend fetches nothing from Wolt or 10bis (architecture.md
+  // D38): no part of the app may name the raw proxy routes it once had.
+  _Boundary('/v1/proxy/', <String>{}),
   // Wolt's retired menu endpoint answers every anonymous caller with a
   // zero-byte body (#22, #168); nothing under lib/ may name its path.
   _Boundary('menu/data', <String>{}),
   _Boundary('/v1/pages/', {
-    'services/venue/wolt/wolt_venue_search_service.dart',
-  }),
-  _Boundary('/v1/proxy/wolt/pages/', {
     'services/venue/wolt/wolt_venue_search_service.dart',
   }),
   _Boundary('www.10bis.co.il', {
@@ -241,12 +239,13 @@ const _boundaries = <_Boundary>[
   }),
   // The thin client's complete-result routes (architecture.md D25, issue
   // #321), each pinned to the one Backend* service that calls it. The
-  // venue routes are named in full: a bare `/v1/venues/` is also a
-  // substring of Wolt's own `consumer-assortment/v1/venues/slug/` path in
-  // the Wolt menu adapter.
-  _Boundary('/v1/venue-menus', {
-    'services/menu/backend/backend_menu_adapter.dart',
-  }),
+  // backend's Wolt and 10bis routes are gone (D38): no part of the app may
+  // name them. The venue routes are named in full: a bare `/v1/venues/` is
+  // also a substring of Wolt's own `consumer-assortment/v1/venues/slug/`
+  // path in the Wolt menu adapter.
+  _Boundary('/v1/venue-menus', <String>{}),
+  _Boundary('/v1/venues/nearby', <String>{}),
+  _Boundary('/v1/venues/search', <String>{}),
   _Boundary('/v1/website-menu', {
     'services/menu/backend/backend_menu_adapter.dart',
   }),
@@ -261,12 +260,6 @@ const _boundaries = <_Boundary>[
   }),
   _Boundary('/v1/scan/improvements', {
     'services/classifier/scan_improvement_client.dart',
-  }),
-  _Boundary('/v1/venues/nearby', {
-    'services/venue/backend_venue_search_service.dart',
-  }),
-  _Boundary('/v1/venues/search', {
-    'services/venue/backend_venue_search_service.dart',
   }),
   // The location picker's street search (issue #449, D28): the backend's
   // route in its one client, and Photon, the geocoder called directly

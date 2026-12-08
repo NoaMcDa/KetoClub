@@ -12,8 +12,9 @@ import 'package:ketoclub/widgets/keto_score_badge.dart';
 import 'package:ketoclub/widgets/photo_tile.dart';
 
 /// One venue in the Discovery list (issue #40, `.design/Discovery.dc.html`):
-/// a photo tile, the name, the keto score, the platform's blurb, a
-/// "{cuisine} · {N} min" meta line and the green/yellow counts.
+/// a banner where the artboard has a photo (never a picture, D38), the
+/// name, the keto score, the platform's blurb, a "{cuisine} · {N} min"
+/// meta line and the green/yellow counts.
 ///
 /// **D13: the score and counts appear only when [numbers] is given** — an
 /// analysis already in the device cache — and never as a placeholder
@@ -101,16 +102,14 @@ class VenueCard extends StatelessWidget {
     final aspectRatio = photoAspectRatio;
     // The card's own clip rounds the photo's top corners.
     final photo = aspectRatio == null
-        ? PhotoTile(
-            imageUrl: venue.imageUrl,
+        ? const PhotoTile(
             size: photoHeight,
             width: double.infinity,
             borderRadius: BorderRadius.zero,
           )
         : AspectRatio(
             aspectRatio: aspectRatio,
-            child: PhotoTile(
-              imageUrl: venue.imageUrl,
+            child: const PhotoTile(
               size: double.infinity,
               width: double.infinity,
               borderRadius: BorderRadius.zero,

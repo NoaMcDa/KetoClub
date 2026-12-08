@@ -134,7 +134,6 @@ final class FakeAppDependencies {
   new()
     : repository = FlowFakeMenuRepository(),
       classifier = FlowFakeMenuClassifier(),
-      estimateClassifier = HeuristicMenuClassifier(clock: FlowFakeClock()),
       settingsStore = FlowFakeSettingsStore(),
       notesStore = FlowFakeNotesStore(),
       clock = FlowFakeClock(),
@@ -255,11 +254,6 @@ final class FakeAppDependencies {
   /// which shrinks nothing.
   ScanBudget? scanBudgetOverride;
 
-  /// When set, [dependencies] wires this as the quick score's repository
-  /// (D25, issue #331); otherwise the quick score shares the menu
-  /// screen's, as a build with no backend does. See [wireBackendBuild].
-  MenuRepository? estimateRepositoryOverride;
-
   /// When set, [dependencies] wires this in place of [venueSearchService]
   /// — for a flow that runs the real venue search chain over a scripted
   /// HTTP client (see [wireBackendBuild]).
@@ -271,19 +265,11 @@ final class FakeAppDependencies {
   /// as [wireScanServer] and [wireBackendBuild] do.
   bool backendConfigured = false;
 
-  /// The engine behind "Estimate this list" (issue #42, D13): the real
-  /// on-device rule engine over the same fixed time as [clock], exactly
-  /// as `di.dart` wires it, so a flow sees real rules verdicts while
-  /// [classifier] records that the router was never asked.
-  final HeuristicMenuClassifier estimateClassifier;
-
   /// The dependency set to hand to the app widget.
   AppDependencies get dependencies => AppDependencies(
     menuRepository: repositoryOverride ?? repository,
-    estimateMenuRepository: estimateRepositoryOverride,
     backendConfigured: backendConfigured,
     menuClassifier: classifierOverride ?? classifier,
-    estimateClassifier: estimateClassifier,
     settingsStore: settingsStore,
     notesStore: notesStore,
     clock: clock,
@@ -1263,14 +1249,15 @@ const String flowWoltHost = 'consumer-api.wolt.com';
 /// so [strayHosts] shows a request that should never have been made — to
 /// a language model's API, say, which no part of the app calls since D32.
 ///
-/// The backend answers the routes the thin client calls — `GET
-/// /v1/venues/nearby` with [venues], `GET /v1/venue-menus/wolt/{slug}` and
-/// `POST /v1/website-menu` with [menu] and a model analysis of it under the
+/// The backend answers the routes the thin client calls — `POST
+/// /v1/website-menu` with [menu] and a model analysis of it under the
 /// request's options, and `POST /v1/classify` with a model analysis of the
 /// posted menu — the way `backend_plan.md` §3.3 specifies them; anything
-/// else is a 404. Wolt answers [menu] as an assortment. [backendReachable]
-/// and [woltReachable] false make that host throw the `ClientException` an
-/// unreachable server produces.
+/// else, such as the Wolt routes it no longer has (architecture.md D38), is
+/// a 404. Wolt answers its nearby page with [venues] and every other path
+/// with [menu] as an assortment, since the device reads both itself (D38).
+/// [backendReachable] and [woltReachable] false make that host throw the
+/// `ClientException` an unreachable server produces.
 ///
 /// The backend's analyses carry [engine] — Keton unless told otherwise, as
 /// the server answers since D32 — and, when [analysedDishes] is given,
@@ -1279,7 +1266,7 @@ const String flowWoltHost = 'consumer-api.wolt.com';
 /// (issue #529).
 final class FlowBackendNetwork {
   /// Creates a network serving [menu] for every venue, and [venues] from
-  /// the nearby search.
+  /// Wolt's nearby page.
   new({
     required this.menu,
     this.venues = const <Venue>[],
@@ -1293,7 +1280,7 @@ final class FlowBackendNetwork {
   /// carry, so a menu read either way names the same dishes.
   final Menu menu;
 
-  /// What the backend's nearby search finds.
+  /// What Wolt's nearby page lists.
   final List<Venue> venues;
 
   /// Whether KetoClub's backend answers at all.
@@ -1352,6 +1339,9 @@ final class FlowBackendNetwork {
       if (!woltReachable) {
         throw http.ClientException('connection refused', request.url);
       }
+      if (request.url.path == '/v1/pages/restaurants') {
+        return _json(_nearbyPage());
+      }
       return _json(_assortment());
     }
     return http.Response('unexpected host', 599);
@@ -1359,24 +1349,6 @@ final class FlowBackendNetwork {
 
   http.Response _backend(http.Request request) {
     final path = request.url.path;
-    if (request.method == 'GET' && path == '/v1/venues/nearby') {
-      return _json(<String, Object?>{
-        'venues': [for (final venue in venues) venue.toJson()],
-      });
-    }
-    if (request.method == 'GET' && path.startsWith('/v1/venue-menus/wolt/')) {
-      final query = request.url.queryParametersAll;
-      final options = AnalysisOptionsSnapshot(
-        netCarbLimitGrams: int.parse(query['netCarbLimitGrams']!.single),
-        dietaryConstraints: query['constraints'] ?? const <String>[],
-      );
-      return _json(<String, Object?>{
-        'menu': menu.toJson(),
-        'analysis': _analysisOf(menu, options).toJson(),
-        'fromCache': false,
-        'fetchedAt': menu.fetchedAt.toIso8601String(),
-      });
-    }
     if (request.method == 'POST' && path == '/v1/classify') {
       final body = jsonDecode(request.body) as Map<String, Object?>;
       final posted = Menu.tryFrom(body['menu']! as Map<String, Object?>)!;
@@ -1426,6 +1398,25 @@ final class FlowBackendNetwork {
         options: options,
         schemaVersion: MenuAnalysed.currentSchemaVersion,
       );
+
+  /// [venues] in the shape of Wolt's nearby page, which
+  /// `WoltVenueMapper` reads.
+  Map<String, Object?> _nearbyPage() => <String, Object?>{
+    'sections': [
+      <String, Object?>{
+        'items': [
+          for (final venue in venues)
+            <String, Object?>{
+              'venue': <String, Object?>{
+                'slug': venue.ref.platformId,
+                'name': venue.name,
+                'city': ?venue.city,
+              },
+            },
+        ],
+      },
+    ],
+  };
 
   /// [menu] in Wolt's consumer-assortment shape.
   Map<String, Object?> _assortment() => <String, Object?>{
@@ -1504,13 +1495,12 @@ void expectModelEngineChip(AppLocalizations l10n, ModelEngine engine) {
 }
 
 /// Wires [fakes] the way `di.dart` wires a phone build compiled with
-/// [flowBackendUrl] (architecture.md D25, issue #331), over [client]: the
-/// same selectors, a real `CachedMenuRepository` over [menuAdaptersFor]
-/// and a second one over the direct Wolt and website adapters (the
-/// website's PDF read by [FakeAppDependencies.scannedClassifier]) for the
-/// quick score, sharing one [FlowMemoryMenuCache]; [menuClassifierFor],
-/// the backend's classify route in front of the real rule engine (D32);
-/// and [venueSearchFor] over the direct Wolt search.
+/// [flowBackendUrl] (architecture.md D25, D38; issue #331), over [client]:
+/// the same selectors, a real `CachedMenuRepository` over the direct Wolt
+/// adapter and [websiteMenuAdapterFor] (the website's PDF read by
+/// [FakeAppDependencies.scannedClassifier]); [menuClassifierFor], the
+/// backend's classify route in front of the real rule engine (D32); and
+/// the direct Wolt venue search. The backend never fetches Wolt (D38).
 void wireBackendBuild(FakeAppDependencies fakes, http.Client client) {
   final base = backendBaseUrl(flowBackendUrl);
   final installIds = FlowFakeInstallIdStore();
@@ -1520,44 +1510,36 @@ void wireBackendBuild(FakeAppDependencies fakes, http.Client client) {
   );
   Future<ClassificationOptions> readOptions() async =>
       ClassificationOptions.fromSettings(await fakes.settingsStore.read());
-  final direct = <PlatformMenuAdapter>[
-    WoltMenuAdapter(
-      clock: fakes.clock,
-      client: client,
-      proxyBase: proxyBase,
-      runsInBrowser: false,
-    ),
-    // A restaurant's own website (D19), read on the device only when the
-    // backend's `/v1/website-menu` cannot answer (issue #547).
-    WebsiteMenuAdapter(
-      fetcher: websiteFetcherFor(
-        client: client,
-        proxyBase: proxyBase,
-        installIdStore: installIds,
-        connectivity: fakes.connectivity,
-      ),
-      scannedClassifier: fakes.scannedClassifier,
-      readOptions: readOptions,
-      clock: fakes.clock,
-    ),
-  ];
-  final cache = FlowMemoryMenuCache();
   fakes
     ..backendConfigured = base != null
     ..repositoryOverride = CachedMenuRepository(
-      adapters: menuAdaptersFor(
-        backendBase: base,
-        client: client,
-        installIdStore: installIds,
-        readOptions: readOptions,
-        direct: direct,
-      ),
-      cache: cache,
-      clock: fakes.clock,
-    )
-    ..estimateRepositoryOverride = CachedMenuRepository(
-      adapters: direct,
-      cache: cache,
+      adapters: <PlatformMenuAdapter>[
+        WoltMenuAdapter(
+          clock: fakes.clock,
+          client: client,
+          runsInBrowser: false,
+        ),
+        websiteMenuAdapterFor(
+          backendBase: base,
+          client: client,
+          installIdStore: installIds,
+          readOptions: readOptions,
+          // A restaurant's own website (D19), read on the device only when
+          // the backend's `/v1/website-menu` cannot answer (issue #547).
+          direct: WebsiteMenuAdapter(
+            fetcher: websiteFetcherFor(
+              client: client,
+              proxyBase: proxyBase,
+              installIdStore: installIds,
+              connectivity: fakes.connectivity,
+            ),
+            scannedClassifier: fakes.scannedClassifier,
+            readOptions: readOptions,
+            clock: fakes.clock,
+          ),
+        ),
+      ],
+      cache: FlowMemoryMenuCache(),
       clock: fakes.clock,
     )
     ..classifierOverride = menuClassifierFor(
@@ -1567,15 +1549,8 @@ void wireBackendBuild(FakeAppDependencies fakes, http.Client client) {
       heuristic: HeuristicMenuClassifier(clock: fakes.clock),
       connectivity: fakes.connectivity,
     )
-    ..venueSearchOverride = venueSearchFor(
-      backendBase: base,
+    ..venueSearchOverride = WoltVenueSearchService(
       client: client,
-      installIdStore: installIds,
-      direct: WoltVenueSearchService(
-        client: client,
-        installIdStore: installIds,
-        proxyBase: proxyBase,
-        runsInBrowser: false,
-      ),
+      runsInBrowser: false,
     );
 }

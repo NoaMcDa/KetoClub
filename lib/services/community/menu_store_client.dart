@@ -37,6 +37,22 @@ abstract interface class MenuStoreClient {
   Future<MenuStoreResult> upload(MenuUpload upload);
 }
 
+/// Whether a menu from [source] may go to the shared menu store
+/// (architecture.md D38): a menu the user scanned or pasted, or read from
+/// a restaurant's own website, may; a Wolt or 10bis menu never does —
+/// both platforms' terms forbid keeping or passing on their content, and
+/// the backend refuses them too.
+///
+/// An exhaustive switch with no `default`, so a new source has to be
+/// placed on one side on purpose.
+bool isStorableSource(MenuSource source) => switch (source) {
+  MenuSource.wolt || MenuSource.tenbis => false,
+  MenuSource.tabit ||
+  MenuSource.ontopo ||
+  MenuSource.scan ||
+  MenuSource.website => true,
+};
+
 /// One menu to contribute to the shared menu store, with the analysis
 /// the device made of it when there is one.
 ///

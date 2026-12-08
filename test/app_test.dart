@@ -159,10 +159,8 @@ void main() {
       expect(app.themeMode, equals(ThemeMode.dark));
     });
 
-    testWidgets('listing Explore results scores them with the rule engine '
-        'alone, never the routing classifier (issue #42, D13, D21)', (
-      tester,
-    ) async {
+    testWidgets('listing Explore results fetches no menu and classifies '
+        'nothing (D38)', (tester) async {
       // Arrange: the real Explore route over faked services, so this
       // checks the wiring in generateRoute, not a controller built by
       // hand.
@@ -178,13 +176,11 @@ void main() {
       await tester.tap(find.byTooltip(_en.discoveryUseLocation));
       await tester.pumpAndSettle();
 
-      // Assert: the automatic quick score fetched the one venue and
-      // classified it with the estimate engine only; with every card
-      // attempted there is nothing left to offer the tap for.
-      expect(fakes.repository.loadCalls.single.ref, ref);
-      expect(fakes.estimateClassifier.calls, hasLength(1));
+      // Assert: the card is listed, and no menu was fetched or
+      // classified for it: the quick score is gone.
+      expect(find.text('Ember', skipOffstage: false), findsOneWidget);
+      expect(fakes.repository.loadCalls, isEmpty);
       expect(fakes.classifier.calls, isEmpty);
-      expect(find.text(_en.discoveryEstimateList), findsNothing);
     });
 
     testWidgets('the Explore controller, query and results survive a tab '
@@ -627,7 +623,6 @@ void main() {
       final dependencies = AppDependencies(
         menuRepository: base.menuRepository,
         menuClassifier: base.menuClassifier,
-        estimateClassifier: base.estimateClassifier,
         settingsStore: base.settingsStore,
         notesStore: base.notesStore,
         clock: base.clock,

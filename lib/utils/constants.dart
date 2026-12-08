@@ -56,19 +56,6 @@ const Duration venueSearchDebounce = Duration(milliseconds: 400);
 /// inclusive.
 const double ketoEightPlusThreshold = 8;
 
-/// How many menus the Discovery screen's quick score fetches at once
-/// (issue #42, D13, D21) — the automatic run that starts when a result
-/// list arrives and the explicit "Quick score the rest" tap alike. The
-/// bound keeps either from arriving at the platform as a burst.
-const int venueEstimateConcurrency = 3;
-
-/// How many visible venues the Discovery screen scores on its own with the
-/// rule engine when a result list arrives, or a chip change puts new
-/// venues in view (architecture.md D21). Venues past this cap wait for the
-/// explicit "Quick score the rest" tap. Never on scroll. `0` turns the
-/// automatic run off, which the tests of the explicit action use.
-const int venueAutoEstimateLimit = 12;
-
 /// The distances, in whole kilometres, the Discovery screen's distance
 /// chip offers (issue #443), nearest first. "Any distance" is the absence
 /// of one, so it is not in the list.

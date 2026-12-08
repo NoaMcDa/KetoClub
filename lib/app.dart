@@ -72,12 +72,11 @@ class _KetoClubAppState extends State<KetoClubApp> {
     final dependencies = widget.dependencies;
     _venueSearch = VenueSearchController(
       dependencies.settingsStore,
-      // The quick score reads through the device's own adapters, never the
-      // backend's classifying routes (issue #331).
-      dependencies.estimateMenuRepository,
+      // Card numbers are read from the device cache only, never fetched
+      // (D38).
+      dependencies.menuRepository,
       locationService: dependencies.locationService,
       venueSearchService: dependencies.venueSearchService,
-      estimateClassifier: dependencies.estimateClassifier,
       visitHistory: dependencies.visitHistory,
       placeSearchService: dependencies.placeSearchService,
     );

@@ -8,7 +8,6 @@
             {
               "description": "לחמנית חלה, חסה, עגבניה, גבינת גאודה וחמאה.",
               "id": "22610556",
-              "imageUrl": "https://d25t2285lxl5rf.cloudfront.net/images/dishes/26321533-b344-4fb8-80cd-6e80cea6eebd.jpg",
               "name": "פיקולי גאודה",
               "options": [
                 {
@@ -64,7 +63,6 @@
             {
               "description": "לחם כפרי צרפתי, ממרח איולי, פסטרמה הודו צועני, חסה לליק, מלפפון חמוץ",
               "id": "22610575",
-              "imageUrl": null,
               "name": "צרפתי פסטרמי הודו",
               "options": [
                 {
@@ -118,7 +116,6 @@
             {
               "description": "נתחי חזה עוף חם, זוקיני, בצל סגול, ארוגולה, פטרוזיליה, נענע, כוסברה, בצל ירוק בוינגרט שמן זית ולימון.",
               "id": "22610579",
-              "imageUrl": "https://d25t2285lxl5rf.cloudfront.net/images/dishes/511255ef-ee70-4cfe-9ec5-9de3d00b4ed9.jpg",
               "name": "סלט אטריות זוקיני עוף",
               "options": [
                 {
@@ -181,7 +178,6 @@
             {
               "description": "אטריות שעועית, גזר, עלי בזיליקום, עלי רוקט, עלי כוסברה, צ׳ילי,  ג׳ינג׳ר, קשיו קלוי, לימון, סויה וסילאן.",
               "id": "22610580",
-              "imageUrl": "https://d25t2285lxl5rf.cloudfront.net/images/dishes/f94b7b08-391f-4600-bedc-cbba43c23d94.jpg",
               "name": "סלט אטריות שעועית",
               "options": [
                 {
@@ -249,7 +245,6 @@
             {
               "description": "לחם קסטן, גאודה וחמאה. מוגש עם קוקוט רוטב הבית.\nניתן לקבל סלט ירקות במקום סלט קולסלאו",
               "id": "22610589",
-              "imageUrl": "https://d25t2285lxl5rf.cloudfront.net/images/dishes/417b32b0-470e-498a-85b5-a8b20b907ec9.jpg",
               "name": "טוסט ילדים",
               "options": [
                 {
@@ -315,7 +310,6 @@
             {
               "description": "לחם קסטן, גבינת מוצרלה, גבינת פרמז'ן, עגבניה, בזיליקום, פסטו עגבניות ופסטו בזיליקום.",
               "id": "22610590",
-              "imageUrl": "https://d25t2285lxl5rf.cloudfront.net/images/dishes/24174e43-131a-458a-aaec-a3b0d3680915.jpg",
               "name": "טוסט מוצרלה",
               "options": [
                 {
@@ -398,7 +392,6 @@
             {
               "description": "אטריות פטוצ׳יני על בסיס עגבניות, קרם פרש והרבה פרמז׳ן",
               "id": "22610592",
-              "imageUrl": "https://d25t2285lxl5rf.cloudfront.net/images/dishes/ff674227-78d0-4810-981b-1cf2ce60b751.jpg",
               "name": "פטוצ'יני רוזה",
               "options": [
                 {
@@ -446,7 +439,6 @@
             {
               "description": "אטריות פטוצ׳יני על בסיס עגבניות , שמן זית פרמז'ן ובזיליקום",
               "id": "22610593",
-              "imageUrl": "https://d25t2285lxl5rf.cloudfront.net/images/dishes/40371f58-30bc-46c9-820d-59e595dc708d.jpg",
               "name": "פטוצ'יני נפוליטנה",
               "options": [
                 {
@@ -500,7 +492,6 @@
             {
               "description": "מוצרלה, סלמי סרוולד ובצל ירוק",
               "id": "22610597",
-              "imageUrl": "https://d25t2285lxl5rf.cloudfront.net/images/dishes/f43a491b-066a-43b9-96e8-407ed9d0900c.jpg",
               "name": "פיצה NYC סטייל",
               "options": [
                 {
@@ -564,7 +555,6 @@
             {
               "description": "מוצרלה, עלי בזיליקום ושמן זית",
               "id": "22610598",
-              "imageUrl": "https://d25t2285lxl5rf.cloudfront.net/images/dishes/02a99193-1c32-405a-b092-f66c463a673d.jpg",
               "name": "פיצה מרגריטה",
               "options": [
                 {
@@ -634,7 +624,6 @@
             {
               "description": "מרק איטלקי עשיר בירקות.\nחלבי (מכיל חמאה)\nהמרק מגיע עם לחמניית דגנים אישית.",
               "id": "22610604",
-              "imageUrl": "https://d25t2285lxl5rf.cloudfront.net/images/dishes/fc02aada-aea5-43c7-aaed-296f727146fd.jpg",
               "name": "מרק מינסטרונה",
               "options": [
                 {
@@ -686,7 +675,6 @@
             {
               "description": "המרק מגיע עם לחמניית דגנים אישית.",
               "id": "22610605",
-              "imageUrl": "https://d25t2285lxl5rf.cloudfront.net/images/dishes/d13767ce-1807-4c4d-a441-9aa73d00715c.jpg",
               "name": "מרק עדשים",
               "options": [
                 {
@@ -744,7 +732,6 @@
             {
               "description": "לחמנית בריאות, נתח בריסקט עם בצל מקורמל, איולי צ׳יפוטלה פיקנטי, כרוב כבוש ומלפפון חמוץ. מוגש בתוספת תפו\"א אפויים בתנור, גוואקמולי, איולי סרירצ׳ה וממרח איולי צ׳יפוטלה פיקנטי.",
               "id": "22610606",
-              "imageUrl": "https://d25t2285lxl5rf.cloudfront.net/images/dishes/683f3bcc-d6a7-43ac-b36a-f4b892467d3d.jpg",
               "name": "ארוסטו בריסקט",
               "options": [
                 {
@@ -812,7 +799,6 @@
             {
               "description": "רצועות חזה עוף מתובל, איולי סרירצ׳ה, בצל מקורמל, עגבניה וחסה.  \nמגיע עם תוספת לבחירה, גוואקמולי ואיולי סרירצ׳ה",
               "id": "22610607",
-              "imageUrl": "https://d25t2285lxl5rf.cloudfront.net/images/dishes/0306e3d0-fbc3-4367-bcd6-2ad4ce3ab687.jpg",
               "name": "ארוסטו צ'יקן",
               "options": [
                 {
@@ -890,7 +876,6 @@
             {
               "description": "",
               "id": "22610609",
-              "imageUrl": "https://d25t2285lxl5rf.cloudfront.net/images/dishes/1a0eff96-6e31-4387-910d-2f42bcc5e794.jpg",
               "name": "רוטב קיסר",
               "options": [],
               "page": null,
@@ -899,7 +884,6 @@
             {
               "description": "",
               "id": "22610634",
-              "imageUrl": null,
               "name": "החצילים של חדווה",
               "options": [],
               "page": null,
@@ -914,7 +898,6 @@
             {
               "description": "",
               "id": "22610648",
-              "imageUrl": "https://d25t2285lxl5rf.cloudfront.net/images/dishes/e52b71b6-45c3-4657-8538-03c3d7ea4925.jpg",
               "name": "קרואסון שקדים",
               "options": [
                 {
@@ -942,7 +925,6 @@
             {
               "description": "",
               "id": "22610665",
-              "imageUrl": null,
               "name": "מארז רוגלך",
               "options": [],
               "page": null,
@@ -957,7 +939,6 @@
             {
               "description": "",
               "id": "22610669",
-              "imageUrl": "https://d25t2285lxl5rf.cloudfront.net/images/dishes/eedd3048-843d-47d8-a70d-072030aec31d.jpg",
               "name": "מארז עוגיות קראנץ'",
               "options": [],
               "page": null,
@@ -966,7 +947,6 @@
             {
               "description": "",
               "id": "22610668",
-              "imageUrl": null,
               "name": "מארז בראוניס שוקולד",
               "options": [],
               "page": null,
@@ -981,7 +961,6 @@
             {
               "description": "לחם מסובב עם זיתים והרבה גבינת אמנטל.",
               "id": "22610700",
-              "imageUrl": "https://d25t2285lxl5rf.cloudfront.net/images/dishes/11d413a9-89aa-478b-b110-285527cf781d.jpg",
               "name": "באגט סיציליאני",
               "options": [],
               "page": null,
@@ -990,7 +969,6 @@
             {
               "description": "רוטב עגבניות,עגבניות צלויות, מוצרלה ועלי בזיליקום",
               "id": "24391854",
-              "imageUrl": "https://d25t2285lxl5rf.cloudfront.net/images/dishes/c9de0a4a-dd68-4e44-864a-0540581c9b51.jpg",
               "name": "פוקצ׳ה מוצרלה",
               "options": [],
               "page": null,
@@ -1005,7 +983,6 @@
             {
               "description": "",
               "id": "22610702",
-              "imageUrl": "https://d25t2285lxl5rf.cloudfront.net/images/dishes/83451146-ffcf-4afe-ab82-9ff4a9f45921.jpg",
               "name": "בחושה תפוחים ושטרויזל",
               "options": [],
               "page": null,
@@ -1014,7 +991,6 @@
             {
               "description": "",
               "id": "22610703",
-              "imageUrl": "https://d25t2285lxl5rf.cloudfront.net/images/dishes/6ec4aeff-2c30-4868-99fa-8911ccbfd52f.jpg",
               "name": "בחושה טוסקנה",
               "options": [],
               "page": null,
@@ -1029,7 +1005,6 @@
             {
               "description": "",
               "id": "23395262",
-              "imageUrl": "https://d25t2285lxl5rf.cloudfront.net/images/dishes/e26e412f-5aaa-4e0c-9df8-321d46d62312.jpg",
               "name": "טירמיסו משפחתי",
               "options": [],
               "page": null,
@@ -1038,7 +1013,6 @@
             {
               "description": "",
               "id": "22610711",
-              "imageUrl": "https://d25t2285lxl5rf.cloudfront.net/images/dishes/001f4795-b656-4d0a-9b0f-6edae44962bd.jpg",
               "name": "עוגת יום הולדת",
               "options": [],
               "page": null,
@@ -1053,7 +1027,6 @@
             {
               "description": "",
               "id": "22610718",
-              "imageUrl": "https://d25t2285lxl5rf.cloudfront.net/images/dishes/e263f5af-8100-468e-ac71-2caaceb0ca3b.jpg",
               "name": "לחם בחוש",
               "options": [
                 {
@@ -1081,7 +1054,6 @@
             {
               "description": "",
               "id": "22610735",
-              "imageUrl": null,
               "name": "שש לחמניות פיקולי",
               "options": [],
               "page": null,
@@ -1096,7 +1068,6 @@
             {
               "description": "",
               "id": "22610736",
-              "imageUrl": "https://d25t2285lxl5rf.cloudfront.net/images/dishes/76fe1a3d-5006-406d-a969-23dc85a6fca6.jpg",
               "name": "עוגת גבינה פירורים ללא סוכר",
               "options": [],
               "page": null,
@@ -1105,7 +1076,6 @@
             {
               "description": "",
               "id": "22610737",
-              "imageUrl": "https://d25t2285lxl5rf.cloudfront.net/images/dishes/2acd8ee8-4a09-4bad-8045-5c0862666add.jpg",
               "name": "סופלה שוקולד",
               "options": [],
               "page": null,
@@ -1120,7 +1090,6 @@
             {
               "description": "",
               "id": "22610744",
-              "imageUrl": "https://d25t2285lxl5rf.cloudfront.net/images/dishes/f14d1867-1f5a-4cdc-8abd-07e1f4a3b752.jpg",
               "name": "פיצה",
               "options": [],
               "page": null,
@@ -1129,7 +1098,6 @@
             {
               "description": "מאפה יווני מסורתי עם תרד וגבינה",
               "id": "22610746",
-              "imageUrl": null,
               "name": "ספנקופיטה קפוא",
               "options": [],
               "page": null,
@@ -1144,7 +1112,6 @@
             {
               "description": "",
               "id": "22610762",
-              "imageUrl": "https://d25t2285lxl5rf.cloudfront.net/images/dishes/6c500000-0c57-4998-86f8-2834ac68031b.jpg",
               "name": "דיאט ספרייט",
               "options": [
                 {
@@ -1175,7 +1142,6 @@
             {
               "description": "",
               "id": "22610764",
-              "imageUrl": null,
               "name": "פיוז טי אפרסק",
               "options": [],
               "page": null,
@@ -1190,7 +1156,6 @@
             {
               "description": "",
               "id": "22610774",
-              "imageUrl": null,
               "name": "לה ג׳ויוזה פרוסקו | מבעבע | איטליה",
               "options": [],
               "page": null,
@@ -1199,7 +1164,6 @@
             {
               "description": "",
               "id": "22610775",
-              "imageUrl": null,
               "name": "פרימו V פרוסקו כשר | מבעבע | איטליה",
               "options": [],
               "page": null,
@@ -1214,7 +1178,6 @@
             {
               "description": "",
               "id": "22610796",
-              "imageUrl": "https://d25t2285lxl5rf.cloudfront.net/images/dishes/e94da569-9d2f-4289-847b-d199e0d8ae9f.jpg",
               "name": "מארז מבצע 110 קפסולות",
               "options": [],
               "page": null,
@@ -1223,7 +1186,6 @@
             {
               "description": "",
               "id": "22610793",
-              "imageUrl": null,
               "name": "אמריקנו פרדו | בקבוק",
               "options": [],
               "page": null,
@@ -4998,7 +4960,6 @@
             {
               "description": "Description of 7",
               "id": "7",
-              "imageUrl": null,
               "name": "Dish 7",
               "options": [],
               "page": null,
@@ -5007,7 +4968,6 @@
             {
               "description": "Description of 12.0",
               "id": "12.0",
-              "imageUrl": null,
               "name": "Dish 12.0",
               "options": [],
               "page": null,
@@ -5016,7 +4976,6 @@
             {
               "description": "Description of 12.5",
               "id": "12.5",
-              "imageUrl": null,
               "name": "Dish 12.5",
               "options": [],
               "page": null,
@@ -5025,7 +4984,6 @@
             {
               "description": "",
               "id": "a-1",
-              "imageUrl": null,
               "name": "Dish a-1",
               "options": [],
               "page": null,
@@ -5040,7 +4998,6 @@
             {
               "description": "Description of b-2",
               "id": "b-2",
-              "imageUrl": "https://example.invalid/b2.jpg",
               "name": "Dish b-2",
               "options": [
                 {
