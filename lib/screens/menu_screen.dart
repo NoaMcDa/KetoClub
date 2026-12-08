@@ -502,10 +502,11 @@ class _MenuScreenState extends State<MenuScreen> {
     );
   }
 
-  /// A failed fetch: [fetchFailureMessage] plus the action
+  /// A failed fetch: [fetchFailureMessage] plus the actions
   /// [failure] calls for — a [FetchFailureAction] retries the same fetch,
-  /// goes back to paste a different venue, or offers nothing at all,
-  /// depending on the reason (issue #68).
+  /// goes back to paste a different venue, and for a website or a
+  /// platform a browser cannot read also opens the Scan tab, depending on
+  /// the reason (issues #68, #575, #598).
   Widget _fetchFailureView(
     BuildContext context,
     AppLocalizations l10n,
@@ -525,6 +526,19 @@ class _MenuScreenState extends State<MenuScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            // A Wolt or 10bis link in a browser (issue #575) is a page of
+            // its own, not a hiccup, so it is titled.
+            if (failure == MenuFetchFailureReason.blockedByBrowser) ...[
+              Semantics(
+                header: true,
+                child: Text(
+                  l10n.fetchFailedBlockedByBrowserTitle,
+                  style: Theme.of(context).textTheme.titleMedium,
+                  textAlign: TextAlign.center,
+                ),
+              ),
+              const SizedBox(height: 8),
+            ],
             Text(message, textAlign: TextAlign.center),
             const SizedBox(height: 16),
             FetchFailureAction(
@@ -543,6 +557,8 @@ class _MenuScreenState extends State<MenuScreen> {
                 );
               },
               onBackToSearch: () => _backToSearch(context),
+              // Pasting or photographing the menu (issues #575, #598).
+              onOpenScan: () => _backToScan(context),
             ),
           ],
         ),
