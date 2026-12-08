@@ -264,8 +264,27 @@ class _MenuScreenState extends State<MenuScreen> {
   final Map<(String, int), GlobalKey> _categoryKeys =
       <(String, int), GlobalKey>{};
 
+  /// The watcher of the open menu's better answer and the controller it
+  /// tells whether the rest of the dishes are still being checked
+  /// ([_syncSecondPass], issue #605); null until the first frame, and
+  /// when no watcher is provided.
+  ScanImprovementWatcher? _secondPassWatcher;
+  MenuController? _secondPassController;
+
+  /// Tells the controller whether the job judging the dishes past the
+  /// server's limit is still followed (D38, issue #605), so the tiles and
+  /// the score leave out the verdicts it may change, and the dish cards
+  /// mark them, by one rule ([MenuController.checkingRest]).
+  void _syncSecondPass() {
+    final watcher = _secondPassWatcher;
+    _secondPassController?.followSecondPass(
+      following: watcher != null && watcher.improving && watcher.judgesDishes,
+    );
+  }
+
   @override
   void dispose() {
+    _secondPassWatcher?.removeListener(_syncSecondPass);
     _scrollController
       ..removeListener(_updateHeaderScrolledPast)
       ..dispose();
@@ -284,6 +303,8 @@ class _MenuScreenState extends State<MenuScreen> {
       if (!mounted) return;
       final controller = context.read<MenuController>();
       final watcher = context.read<ScanImprovementWatcher?>();
+      _secondPassController = controller;
+      _secondPassWatcher = watcher?..addListener(_syncSecondPass);
       unawaited(
         controller.open(widget.ref, hint: widget.hint).then((_) {
           // Once the first answer is on screen, follow the better one the
@@ -654,7 +675,7 @@ class _MenuScreenState extends State<MenuScreen> {
     final header = _header(context, l10n, controller);
     final sourceLine = _sourceLine(context, l10n, controller);
     final improvement = context.watch<ScanImprovementWatcher?>();
-    final improvementLine = _improvementLine(l10n, improvement);
+    final improvementLine = _improvementLine(l10n, improvement, controller);
 
     if (controller.totalDishCount == 0) {
       return _refreshable(
@@ -756,7 +777,7 @@ class _MenuScreenState extends State<MenuScreen> {
                 // What the list shows (issue #286): the rows the filter,
                 // the search and the page leave, and the unclassified
                 // section's cards below them.
-                visible: rows.length + controller.unclassifiedRows.length,
+                shown: <DishRow>[...rows, ...controller.unclassifiedRows],
               ),
               style: Theme.of(context).textTheme.labelMedium,
             )
@@ -778,12 +799,6 @@ class _MenuScreenState extends State<MenuScreen> {
         ),
       const SizedBox(height: 4),
     ];
-    // While Keton judges the dishes past the server's limit (D38), the
-    // verdicts the rules gave them are not final, and say so (#578).
-    final checkingRest =
-        (improvement?.improving ?? false) &&
-        (improvement?.judgesDishes ?? false) &&
-        controller.engine is ModelEngine;
     final notices = <Widget>[
       AnalysisProgressRow(phase: controller.phase),
       ?improvementLine,
@@ -831,23 +846,9 @@ class _MenuScreenState extends State<MenuScreen> {
       if (rows.isEmpty && uncounted.isEmpty)
         _noVisibleRows(l10n, controller)
       else
-        ..._dishRows(
-          context,
-          controller,
-          localeTag,
-          rows,
-          paging: paging,
-          checkingRest: checkingRest,
-        ),
+        ..._dishRows(context, controller, localeTag, rows, paging: paging),
       if (uncounted.isNotEmpty)
-        _uncountedSection(
-          context,
-          l10n,
-          controller,
-          localeTag,
-          uncounted,
-          checkingRest: checkingRest,
-        ),
+        _uncountedSection(context, l10n, controller, localeTag, uncounted),
       if (analysed && controller.unclassifiedRows.isNotEmpty)
         _unclassifiedSection(context, l10n, controller, localeTag),
     ];
@@ -1268,19 +1269,31 @@ class _MenuScreenState extends State<MenuScreen> {
   /// `default`: adding a [MenuFilter] value without updating this
   /// function is a compile error (architecture.md §10).
   ///
-  /// [visible] is how many dish cards the list shows (issue #286), not
-  /// how many the menu has: a search that hides dishes lowers it.
+  /// [shown] are the dish cards the list shows (issue #286), not the
+  /// menu's dishes: a search that hides dishes lowers their number. Its
+  /// "dishes" are the ones the tiles count, food (D21): drinks and extras
+  /// are named apart, so "Showing 17 dishes, plus 6 drinks and extras"
+  /// sits over tiles that add up to 17, not 23 (issue #605, QA F7).
   String _showingLabel(
     AppLocalizations l10n,
     MenuController controller, {
-    required int visible,
-  }) => switch (controller.filter) {
-    MenuFilter.greenOnly => l10n.menuShowingGreen,
-    MenuFilter.yellowOnly => l10n.menuShowingYellow,
-    MenuFilter.redOnly => l10n.menuShowingRed,
-    MenuFilter.greenAndYellow => l10n.menuShowingGreenAndYellow,
-    MenuFilter.all => l10n.menuShowingAll(visible),
-  };
+    required List<DishRow> shown,
+  }) {
+    final extras = shown
+        .where((row) => !controller.countsTowardTiles(row.dish))
+        .length;
+    final dishes = shown.length - extras;
+    return switch (controller.filter) {
+      MenuFilter.greenOnly => l10n.menuShowingGreen,
+      MenuFilter.yellowOnly => l10n.menuShowingYellow,
+      MenuFilter.redOnly => l10n.menuShowingRed,
+      MenuFilter.greenAndYellow => l10n.menuShowingGreenAndYellow,
+      MenuFilter.all =>
+        extras == 0
+            ? l10n.menuShowingAll(dishes)
+            : l10n.menuShowingAllAndExtras(dishes, extras),
+    };
+  }
 
   /// The verdict legend (issue #17): a toggle, and — once expanded — the
   /// three verdict definitions ([verdictDefinitionsFor]).
@@ -1405,13 +1418,24 @@ class _MenuScreenState extends State<MenuScreen> {
   /// keep the rules' verdicts. It keeps room for whichever text is the
   /// tallest, so the dishes under it never move when it changes. A better
   /// scan reading that did not come leaves no line, as before.
+  ///
+  /// While the dishes past the limit are judged, it says how many food
+  /// dishes are still being checked and so not in the tiles or the score
+  /// yet (issue #605, [MenuController.stillCheckingCount]), so the totals
+  /// do not look short.
   Widget? _improvementLine(
     AppLocalizations l10n,
     ScanImprovementWatcher? watcher,
+    MenuController controller,
   ) {
     if (watcher == null) return null;
     final dishes = watcher.judgesDishes;
-    final waiting = dishes ? l10n.menuImprovingLine : l10n.scanImprovingLine;
+    final checking = controller.stillCheckingCount;
+    final waiting = !dishes
+        ? l10n.scanImprovingLine
+        : checking > 0
+        ? l10n.menuImprovingCount(checking)
+        : l10n.menuImprovingLine;
     final done = dishes ? l10n.menuImprovedNotice : l10n.scanImprovedNotice;
     final stopped = dishes ? l10n.menuImproveStoppedNotice : null;
     final String status;
@@ -1431,7 +1455,18 @@ class _MenuScreenState extends State<MenuScreen> {
         status: status,
         talk: false,
         icon: icon,
-        reserve: <String>[waiting, done, ?stopped],
+        reserve: <String>[
+          waiting,
+          done,
+          ?stopped,
+          // The count goes when the verdicts arrive: room for it is kept
+          // whatever it reads, so nothing under the line moves (#605).
+          if (dishes) ...[
+            l10n.menuImprovingLine,
+            l10n.menuImprovingCount(1),
+            l10n.menuImprovingCount(controller.totalDishCount),
+          ],
+        ],
       ),
     );
   }
@@ -1618,16 +1653,14 @@ class _MenuScreenState extends State<MenuScreen> {
   /// matched to; [rows] are already in page order, unknown last. A page
   /// the page filter emptied has no rows, so no header either.
   ///
-  /// With [checkingRest] (issue #578, D38), a dish whose verdict Keton did
-  /// not give (no confidence: the rules judged it, past the server's limit)
-  /// is drawn as not final yet.
+  /// A dish still being checked (issue #578, D38,
+  /// [MenuController.isStillChecking]) is drawn as not final yet.
   List<Widget> _dishRows(
     BuildContext context,
     MenuController controller,
     String localeTag,
     List<DishRow> rows, {
     _Paging? paging,
-    bool checkingRest = false,
   }) {
     final widgets = <Widget>[];
     final perPage = <int?, int>{};
@@ -1664,30 +1697,21 @@ class _MenuScreenState extends State<MenuScreen> {
         widgets.add(_categoryHeader(context, row.category, occurrence));
       }
       first = false;
-      widgets.add(
-        _classifiedCard(
-          controller,
-          row,
-          localeTag,
-          keyed,
-          checkingRest: checkingRest,
-        ),
-      );
+      widgets.add(_classifiedCard(controller, row, localeTag, keyed));
     }
     return widgets;
   }
 
   /// [row]'s [DishCard] in the list, keyed by [_dishRowKey] from [keyed]:
-  /// the card of every dish the analysis placed, counted or not. With
-  /// [checkingRest] (issue #578, D38), a verdict Keton did not give yet is
-  /// marked provisional.
+  /// the card of every dish the analysis placed, counted or not. A verdict
+  /// still being checked (issue #578, D38,
+  /// [MenuController.isStillChecking]) is marked provisional.
   Widget _classifiedCard(
     MenuController controller,
     DishRow row,
     String localeTag,
-    Map<String, int> keyed, {
-    bool checkingRest = false,
-  }) {
+    Map<String, int> keyed,
+  ) {
     return Padding(
       key: _dishRowKey(row, keyed),
       padding: const EdgeInsets.only(bottom: 12),
@@ -1704,10 +1728,7 @@ class _MenuScreenState extends State<MenuScreen> {
         showPrice:
             widget.ref.source != MenuSource.scan &&
             widget.ref.source != MenuSource.website,
-        provisional:
-            checkingRest &&
-            row.analysis != null &&
-            row.analysis!.confidence == null,
+        provisional: controller.isStillChecking(row.analysis),
       ),
     );
   }
@@ -1721,9 +1742,8 @@ class _MenuScreenState extends State<MenuScreen> {
     AppLocalizations l10n,
     MenuController controller,
     String localeTag,
-    List<DishRow> rows, {
-    bool checkingRest = false,
-  }) {
+    List<DishRow> rows,
+  ) {
     final keyed = <String, int>{};
     return Padding(
       key: const ValueKey('menuUncountedSection'),
@@ -1739,13 +1759,7 @@ class _MenuScreenState extends State<MenuScreen> {
             ),
           ),
           for (final row in rows)
-            _classifiedCard(
-              controller,
-              row,
-              localeTag,
-              keyed,
-              checkingRest: checkingRest,
-            ),
+            _classifiedCard(controller, row, localeTag, keyed),
         ],
       ),
     );

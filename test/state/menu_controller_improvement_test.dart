@@ -1,11 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ketoclub/models/analysis.dart';
+import 'package:ketoclub/models/failures.dart';
 import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
 import 'package:ketoclub/services/storage/menu_cache.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
 import 'package:ketoclub/state/menu_controller.dart';
+import 'package:ketoclub/utils/verdict_counts.dart';
 
 import '../fakes/fake_clock.dart';
 import '../fakes/fake_menu_classifier.dart';
@@ -474,6 +476,152 @@ void main() {
       );
       expect(adopted.analysedAt, job.analysedAt);
       expect(repository.savedAnalyses.last.analysis, adopted);
+    });
+
+    group('a 140-dish menu while the 40 past the limit are checked '
+        '(issue #605)', () {
+      const long = VenueRef(source: MenuSource.scan, platformId: 'long605');
+      final menu = _scan(long, <String>[
+        for (var i = 0; i < 140; i++) 'מנה $i',
+      ]);
+      const turns = <DishVerdict>[
+        DishVerdict.orderAsIs,
+        DishVerdict.modifiable,
+        DishVerdict.nonKeto,
+      ];
+      AnalysedDish verdictOf(Dish dish, DishVerdict verdict, double? sure) =>
+          AnalysedDish(
+            dishId: dish.id,
+            name: dish.name,
+            verdict: verdict,
+            why: 'why',
+            modification: verdict == DishVerdict.modifiable ? 'swap' : null,
+            confidence: sure,
+          );
+      MenuAnalysed analysed(List<AnalysedDish> dishes) => MenuAnalysed(
+        dishes: dishes,
+        unclassified: const <String>[],
+        engine: const ModelEngine(model: 'keton', version: '0.4'),
+        analysedAt: _readAt,
+        schemaVersion: MenuAnalysed.currentSchemaVersion,
+      );
+      // Keton judged the first 100 in turn: 34 green, 33 yellow, 33 red.
+      // The rules gave the 40 past the server's limit a quick red each.
+      final first = analysed(<AnalysedDish>[
+        for (final (i, dish) in menu.allDishes.indexed)
+          if (i < 100)
+            verdictOf(dish, turns[i % 3], 0.8)
+          else
+            verdictOf(dish, DishVerdict.nonKeto, null),
+      ]);
+      // Keton's verdicts for the 40: every one green.
+      final judged = analysed(<AnalysedDish>[
+        for (final (i, dish) in menu.allDishes.indexed)
+          if (i < 100)
+            first.dishes[i]
+          else
+            verdictOf(dish, DishVerdict.orderAsIs, 0.9),
+      ]);
+      const firstHundred = VerdictCounts(
+        green: 34,
+        yellow: 33,
+        hiddenCarbYellow: 0,
+        red: 33,
+      );
+      const allOfThem = VerdictCounts(
+        green: 74,
+        yellow: 33,
+        hiddenCarbYellow: 0,
+        red: 33,
+      );
+
+      /// The counts and score [controller] shows.
+      (int, int, int, int, double?) shown() => (
+        controller.greenCount,
+        controller.yellowCount,
+        controller.redCount,
+        controller.stillCheckingCount,
+        controller.ketoScoreOutOfTen,
+      );
+
+      setUp(() async {
+        repository.stub(
+          long,
+          MenuFetched(menu: menu, analysis: first, dishesJob: 'job-605'),
+        );
+        await controller.open(long);
+      });
+
+      test('the tiles and the score count the first 100 until the swap, '
+          'then all 140', () async {
+        // Arrange and act: the screen's watcher follows the job, and says
+        // so twice, as a watcher may.
+        var notified = 0;
+        controller
+          ..addListener(() => notified++)
+          ..followSecondPass(following: true)
+          ..followSecondPass(following: true);
+
+        // Assert: the 40 quick verdicts are in no count, told once.
+        expect(notified, 1);
+        expect(controller.checkingRest, isTrue);
+        expect(shown(), (34, 33, 33, 40, firstHundred.score));
+        expect(controller.isStillChecking(first.dishes[0]), isFalse);
+        expect(controller.isStillChecking(first.dishes[100]), isTrue);
+        expect(controller.isStillChecking(null), isFalse);
+        // A tile lists exactly its count; every dish is listed under All.
+        await controller.setFilter(MenuFilter.redOnly);
+        expect(controller.visibleRows, hasLength(33));
+        expect(controller.uncountedRows, isEmpty);
+        await controller.setFilter(MenuFilter.all);
+        expect(controller.visibleRows, hasLength(140));
+
+        // Act: Keton's verdicts arrive.
+        final replaced = await controller.adoptImprovement(menu, judged);
+
+        // Assert: all 140 counted, before the watcher even says it is done.
+        expect(replaced, isTrue);
+        expect(shown(), (74, 33, 33, 0, allOfThem.score));
+        expect(controller.isStillChecking(judged.dishes[100]), isFalse);
+        await controller.setFilter(MenuFilter.greenOnly);
+        expect(controller.visibleRows, hasLength(74));
+        controller.followSecondPass(following: false);
+        expect(shown(), (74, 33, 33, 0, allOfThem.score));
+      });
+
+      test('a job that ends without an answer counts the quick verdicts '
+          'again', () async {
+        // Act: followed, then the job ended with no answer.
+        controller
+          ..followSecondPass(following: true)
+          ..followSecondPass(following: false);
+
+        // Assert
+        expect(controller.checkingRest, isFalse);
+        expect(controller.isStillChecking(first.dishes[100]), isFalse);
+        expect(shown(), (34, 33, 73, 0, VerdictCounts.of(menu, first).score));
+      });
+
+      test('a rules analysis is never still being checked', () async {
+        // Arrange: the same verdicts, from the rules.
+        final rules = MenuAnalysed(
+          dishes: first.dishes,
+          unclassified: const <String>[],
+          engine: const RulesEngine(reason: MenuAnalysisFailureReason.timeout),
+          analysedAt: _readAt,
+          schemaVersion: MenuAnalysed.currentSchemaVersion,
+        );
+        repository.stub(long, MenuFetched(menu: menu, analysis: rules));
+        await controller.open(long);
+
+        // Act
+        controller.followSecondPass(following: true);
+
+        // Assert
+        expect(controller.checkingRest, isFalse);
+        expect(controller.redCount, 73);
+        expect(controller.stillCheckingCount, 0);
+      });
     });
 
     test('verdicts naming a dish the menu lacks are refused', () async {

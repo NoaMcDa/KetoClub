@@ -5183,6 +5183,21 @@ those dishes with Keton in the background:
   place, at the same height. Any other end (failed, unknown, expired)
   keeps the first verdicts and the line says the rest could not be checked;
   consent withdrawn just ends the line.
+- **Not counted until checked (#605).** While the job is followed, a dish
+  still being checked (`MenuController.isStillChecking`: a verdict with no
+  Keton confidence, while `checkingRest`, which the menu screen sets from
+  the watcher through `followSecondPass`) is in no verdict tile, not in the
+  keto score (`VerdictCounts.of(…, leaveOutUnconfirmed: true)` counts it in
+  `stillChecking` instead) and listed under no verdict filter, so a tile
+  still lists exactly its count (#585); under "All" it is listed with its
+  pill. The line says how many food dishes that leaves out ("KetoClub is
+  still checking 40 dishes, so they are not in the counters or the score
+  yet…") and keeps room for every text it may show. When Keton's verdicts
+  arrive, or the job ends without them, those dishes count. The visit
+  history and the cache keep every verdict, as before, and are written
+  again at the swap. Under "All" the "Showing" line counts dishes as the
+  tiles do, food only (D21), and names drinks and extras apart ("Showing
+  17 dishes, plus 6 drinks and extras"; QA round 2, F7).
 - **On by default.** `KETON_BACKGROUND_TAIL=true`; false answers exactly as
   D31 did (no ticket, no job). Also `KETON_TAIL_MAX_QUEUE` (20),
   `KETON_TAIL_JOB_TIMEOUT_SECONDS` (1800), `KETON_TAIL_RESULT_TTL_SECONDS`
@@ -5199,6 +5214,9 @@ those dishes with Keton in the background:
 - A refresh or re-analysis started while a job is followed is not followed
   itself; the first job's result still replaces the verdicts if its dishes
   match.
+- While the rest is checked, a verdict filter hides the dishes still being
+  checked (#605): they are found under "All" until the swap. The Recent
+  tab's score for that visit still counts their quick verdicts until then.
 - The shared menu store (D24) keeps whatever analysis was uploaded first, the
   capped one included.
 - The status route keeps its `/scan/` name for both kinds.

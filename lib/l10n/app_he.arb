@@ -348,6 +348,10 @@
   "@menuShowingAll": {
     "placeholders": { "count": { "type": "num" } }
   },
+  "menuShowingAllAndExtras": "{count, plural, one{מוצגת מנה אחת} two{מוצגות שתי מנות} other{מוצגות {count} מנות}}, {extras, plural, one{ועוד משקה או תוספת אחת} two{ועוד שני משקאות ותוספות} other{ועוד {extras} משקאות ותוספות}}",
+  "@menuShowingAllAndExtras": {
+    "placeholders": { "count": { "type": "num" }, "extras": { "type": "num" } }
+  },
   "menuShowingGreen": "מוצגות מנות שאפשר להזמין כמו שהן",
   "menuShowingYellow": "מוצגות מנות שדורשות שינוי",
   "menuShowingRed": "מוצג מה כדאי לדלג עליו",
@@ -492,6 +496,10 @@
   "scanImprovingLine": "קטוקלאב קורא שוב את התמונות, בעיון רב יותר…",
   "scanImprovedNotice": "קטוקלאב קרא שוב את התמונות ועדכן את התפריט.",
   "menuImprovingLine": "קטוקלאב עדיין בודק את שאר המנות…",
+  "menuImprovingCount": "{count, plural, one{קטוקלאב עדיין בודק מנה אחת, ולכן היא עוד לא נספרת במונים ובציון…} two{קטוקלאב עדיין בודק שתי מנות, ולכן הן עוד לא נספרות במונים ובציון…} other{קטוקלאב עדיין בודק {count} מנות, ולכן הן עוד לא נספרות במונים ובציון…}}",
+  "@menuImprovingCount": {
+    "placeholders": { "count": { "type": "num" } }
+  },
   "menuImprovedNotice": "קטוקלאב סיים לבדוק את כל המנות ועדכן את התפריט.",
   "menuImproveStoppedNotice": "קטוקלאב לא הצליח לסיים לבדוק את שאר המנות, ולכן התוצאות שלהן מבוססות על הכללים בלבד.",
   "provisionalBadge": "עדיין בבדיקה",

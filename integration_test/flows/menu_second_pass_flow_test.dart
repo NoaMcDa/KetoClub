@@ -1,12 +1,13 @@
 // Flow test (FLOW_TEST_CONVENTIONS.md, architecture.md §18.4, D38): the
 // journey of a long menu whose dishes past the server's limit are judged
 // in a background second pass. The menu opens at once with the verdicts
-// the first answer carried, under one quiet line; the verdicts the rules
-// gave the dishes past the limit are marked as not final (#578). 20 s
-// later the status route answers with every dish judged: the marked
-// verdicts change in place, the dish Keton had already judged keeps its
-// verdict, the line says the menu was updated where it stood, nothing on
-// screen moves, and nothing more is asked.
+// the first answer carried, under one quiet line saying how many dishes
+// are still being checked; the verdicts the rules gave the dishes past
+// the limit are marked as not final (#578) and counted in no tile (#605).
+// 20 s later the status route answers with every dish judged: the marked
+// verdicts change in place and join the tiles, the dish Keton had already
+// judged keeps its verdict, the line says the menu was updated where it
+// stood, nothing on screen moves, and nothing more is asked.
 //
 // The repository answers the pasted venue with the menu, its first
 // analysis and the job id, as the backend adapter does; the status client
@@ -28,6 +29,7 @@ import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
 import 'package:ketoclub/widgets/dish_card.dart';
 import 'package:ketoclub/widgets/keto_loader.dart';
 import 'package:ketoclub/widgets/status_badge.dart';
+import 'package:ketoclub/widgets/verdict_counter_tiles.dart';
 
 import 'flow_support.dart';
 
@@ -165,6 +167,14 @@ DishVerdict _verdictOn(WidgetTester tester, String name) => tester
     )
     .verdict;
 
+/// The green, yellow and red counts the tiles show.
+(int, int, int) _tiles(WidgetTester tester) {
+  final tiles = tester.widget<VerdictCounterTiles>(
+    find.byType(VerdictCounterTiles),
+  );
+  return (tiles.greenCount, tiles.yellowCount, tiles.redCount);
+}
+
 /// Where each dish card starts, and how tall the line above them is: what
 /// a layout jump would change.
 List<double> _layout(WidgetTester tester) => <double>[
@@ -196,11 +206,12 @@ void main() {
       await _pumpFrames(tester);
 
       // Assert: the first verdicts at once, under the quiet line; the
-      // rules' verdict marked as not final, Keton's not.
+      // rules' verdict marked as not final and in no tile, Keton's not.
       expect(find.byType(DishCard), findsNWidgets(2));
       expect(find.text(_rulesReason), findsOneWidget);
       expect(find.text(_ketonReason), findsOneWidget);
-      expect(find.text(_en.menuImprovingLine), findsOneWidget);
+      expect(find.text(_en.menuImprovingCount(1)), findsOneWidget);
+      expect(_tiles(tester), (0, 1, 0));
       expect(find.text(_en.scanImprovingLine), findsNothing);
       expect(find.text(_en.menuImprovedNotice), findsNothing);
       expect(
@@ -222,7 +233,8 @@ void main() {
       // Assert: the marked verdict changed in place, the other kept; the
       // line says so where it stood, and nothing on screen moved.
       expect(client.asked, <String>[_jobId]);
-      expect(find.text(_en.menuImprovingLine), findsNothing);
+      expect(find.text(_en.menuImprovingCount(1)), findsNothing);
+      expect(_tiles(tester), (1, 1, 0));
       expect(find.text(_en.menuImprovedNotice), findsOneWidget);
       expect(find.byType(DishCard), findsNWidgets(2));
       expect(find.byType(ProvisionalBadge), findsNothing);

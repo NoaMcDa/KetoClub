@@ -12,10 +12,13 @@ import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
 import 'package:ketoclub/state/menu_controller.dart';
 import 'package:ketoclub/state/scan_improvement_watcher.dart';
 import 'package:ketoclub/state/scanned_pages_registry.dart';
+import 'package:ketoclub/utils/verdict_counts.dart';
 import 'package:ketoclub/widgets/app_notice.dart';
 import 'package:ketoclub/widgets/dish_card.dart';
 import 'package:ketoclub/widgets/keto_loader.dart';
+import 'package:ketoclub/widgets/keto_score_badge.dart';
 import 'package:ketoclub/widgets/status_badge.dart';
+import 'package:ketoclub/widgets/verdict_counter_tiles.dart';
 import 'package:provider/provider.dart';
 
 import '../fakes/fake_clock.dart';
@@ -377,8 +380,9 @@ void main() {
       // Act
       await rig.pump(tester);
 
-      // Assert: the line, and the mark on the rules' verdict only.
-      expect(_line(_en.menuImprovingLine), findsOneWidget);
+      // Assert: the line, counting the one dish still checked, and the
+      // mark on the rules' verdict only.
+      expect(_line(_en.menuImprovingCount(1)), findsOneWidget);
       expect(
         find.descendant(
           of: card('Garden bowl'),
@@ -401,7 +405,7 @@ void main() {
       // line saying so where it was, at the same height.
       expect(rig.client.asked, 2);
       expect(find.byType(ProvisionalBadge), findsNothing);
-      expect(_line(_en.menuImprovingLine), findsNothing);
+      expect(_line(_en.menuImprovingCount(1)), findsNothing);
       expect(_line(_en.menuImprovedNotice), findsOneWidget);
       expect(
         tester
@@ -460,6 +464,124 @@ void main() {
       expect(layout(tester), before);
     });
 
+    testWidgets('a 140-dish menu: the tiles and the score count the first '
+        '100 until Keton judges the rest, the line says 40 are still '
+        'checked, then all 140 count (issue #605)', (tester) async {
+      // Arrange: Keton judged the first 100 in turn (34 green, 33 yellow,
+      // 33 red); the rules gave the 40 past the limit a quick red each,
+      // and Keton's answer makes them green.
+      final long = _scan(_first, <String>[
+        for (var i = 0; i < 140; i++) 'מנה $i',
+      ]);
+      const turns = <DishVerdict>[
+        DishVerdict.orderAsIs,
+        DishVerdict.modifiable,
+        DishVerdict.nonKeto,
+      ];
+      AnalysedDish verdictOf(Dish dish, DishVerdict verdict, double? sure) =>
+          AnalysedDish(
+            dishId: dish.id,
+            name: dish.name,
+            verdict: verdict,
+            why: 'why',
+            modification: verdict == DishVerdict.modifiable ? 'swap' : null,
+            confidence: sure,
+          );
+      MenuAnalysed analysed(List<AnalysedDish> dishes) => MenuAnalysed(
+        dishes: dishes,
+        unclassified: const <String>[],
+        engine: keton,
+        analysedAt: _readAt,
+        schemaVersion: MenuAnalysed.currentSchemaVersion,
+      );
+      final quick = analysed(<AnalysedDish>[
+        for (final (i, dish) in long.allDishes.indexed)
+          if (i < 100)
+            verdictOf(dish, turns[i % 3], 0.8)
+          else
+            verdictOf(dish, DishVerdict.nonKeto, null),
+      ]);
+      final all = analysed(<AnalysedDish>[
+        for (final (i, dish) in long.allDishes.indexed)
+          if (i < 100)
+            quick.dishes[i]
+          else
+            verdictOf(dish, DishVerdict.orderAsIs, 0.9),
+      ]);
+      final rig = _Rig(
+        <ScanImprovementStatus>[
+          _running,
+          ScanImprovementImproved(menu: long, analysis: all),
+        ],
+        withJob: false,
+        fetched: MenuFetched(menu: long, analysis: quick, dishesJob: 'job-605'),
+      );
+      (int, int, int) tiles() {
+        final shown = tester.widget<VerdictCounterTiles>(
+          find.byType(VerdictCounterTiles),
+        );
+        return (shown.greenCount, shown.yellowCount, shown.redCount);
+      }
+
+      double? score() =>
+          tester.widget<KetoScoreBadge>(find.byType(KetoScoreBadge)).score;
+
+      // Act
+      await rig.pump(tester);
+
+      // Assert: the first 100 only, and the line saying why.
+      expect(tiles(), (34, 33, 33));
+      expect(
+        score(),
+        const VerdictCounts(
+          green: 34,
+          yellow: 33,
+          hiddenCarbYellow: 0,
+          red: 33,
+        ).score,
+      );
+      expect(_line(_en.menuImprovingCount(40)), findsOneWidget);
+
+      // Act: one check still running.
+      await tester.pump(const Duration(seconds: 20));
+      await tester.pump();
+
+      // Assert: nothing counted yet.
+      expect(tiles(), (34, 33, 33));
+
+      // Act: every dish judged.
+      await tester.pump(const Duration(seconds: 20));
+      await tester.pump();
+      await tester.pumpAndSettle();
+
+      // Assert: all 140 in the tiles and the score.
+      expect(tiles(), (74, 33, 33));
+      expect(score(), VerdictCounts.of(long, all).score);
+      expect(_line(_en.menuImprovedNotice), findsOneWidget);
+      expect(find.byType(ProvisionalBadge), findsNothing);
+    });
+
+    testWidgets('a job that ends without an answer counts the quick '
+        'verdicts again (issue #605)', (tester) async {
+      // Arrange
+      final rig = _Rig(
+        <ScanImprovementStatus>[const ScanImprovementJobFailed()],
+        withJob: false,
+        fetched: fetched,
+      );
+      await rig.pump(tester);
+      VerdictCounterTiles tiles() =>
+          tester.widget<VerdictCounterTiles>(find.byType(VerdictCounterTiles));
+      expect((tiles().greenCount, tiles().yellowCount), (0, 1));
+
+      // Act
+      await tester.pump(const Duration(seconds: 20));
+      await tester.pumpAndSettle();
+
+      // Assert: the rules' green counts now that nothing is checked.
+      expect((tiles().greenCount, tiles().yellowCount), (1, 1));
+    });
+
     testWidgets('in Hebrew, the mark reads as such', (tester) async {
       // Arrange
       final rig = _Rig(
@@ -472,7 +594,7 @@ void main() {
       await rig.pump(tester, locale: const Locale('he'));
 
       // Assert
-      expect(_line(_he.menuImprovingLine), findsOneWidget);
+      expect(_line(_he.menuImprovingCount(1)), findsOneWidget);
       expect(find.text(_he.provisionalBadge.toUpperCase()), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
     });

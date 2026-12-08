@@ -294,19 +294,53 @@ final class MenuController extends ChangeNotifier {
   /// failures — so this exists for a test to wait on, nothing else.
   Future<void> get lastUpload => _lastUpload;
 
+  /// Whether the server's second pass over the open menu's dishes past
+  /// its limit is being followed (architecture.md D38; issues #578, #605):
+  /// a Keton analysis is shown, and the screen said through
+  /// [followSecondPass] that the job judging the rest is still running.
+  ///
+  /// While true, a verdict Keton did not give yet ([isStillChecking]) is
+  /// drawn as not final, is in no verdict count and not in the keto score,
+  /// and is listed under no verdict filter; [stillCheckingCount] says how
+  /// many food dishes that leaves out.
+  bool get checkingRest => _checkingRest && engine is ModelEngine;
+  bool _checkingRest = false;
+
+  /// Tells this controller whether the job judging the open menu's dishes
+  /// past the server's limit is still being followed ([checkingRest]),
+  /// as the menu screen's watcher of that job knows it. Listeners are told
+  /// only when this changes.
+  void followSecondPass({required bool following}) {
+    if (_checkingRest == following) return;
+    _checkingRest = following;
+    notifyListeners();
+  }
+
+  /// Whether [verdict] is still being checked (issues #578, #605): while
+  /// [checkingRest], a verdict with no confidence is the quick one the
+  /// rules gave a dish past the server's limit, which Keton's may replace.
+  bool isStillChecking(AnalysedDish? verdict) =>
+      verdict != null && verdict.confidence == null && checkingRest;
+
+  /// How many food dishes are still being checked ([isStillChecking]) and
+  /// so left out of the verdict counts and the keto score until Keton's
+  /// verdicts arrive (issue #605); 0 when [checkingRest] is false.
+  int get stillCheckingCount => _counts.stillChecking;
+
   /// A rough "how keto-friendly is this menu" score out of 10, or null
   /// when [analysis] is not a [MenuAnalysed] — see `utils/keto_score.dart`
   /// for the formula and the judgement calls behind it, and
-  /// [VerdictCounts] for which dishes feed it (food only, D21). Never
-  /// render a fallback number in its place; a null here means "not
-  /// computable", not zero.
+  /// [VerdictCounts] for which dishes feed it (food only, D21; a dish
+  /// still being checked is left out, #605). Never render a fallback
+  /// number in its place; a null here means "not computable", not zero.
   double? get ketoScoreOutOfTen => _counts.score;
 
   /// How many *food* dishes in [analysis] were classified
   /// [DishVerdict.orderAsIs] (green); 0 when there is no [MenuAnalysed]
   /// result. A drink or an extra (D21, `dishKindOf`) is still listed under
   /// its verdict but never counted here; a notice line is neither counted
-  /// nor listed (issue #445, [restaurantNotices]).
+  /// nor listed (issue #445, [restaurantNotices]); a dish still being
+  /// checked is counted in [stillCheckingCount] instead (issue #605).
   int get greenCount => _counts.green;
 
   /// How many food dishes in [analysis] were classified
@@ -325,31 +359,41 @@ final class MenuController extends ChangeNotifier {
   int get redCount => _counts.red;
 
   /// The food-only verdict counts of [analysis] over [menu]
-  /// ([VerdictCounts.of], D21), computed once per (menu, analysis) pair
-  /// rather than per getter: the kind of every dish is a regex pass over
-  /// the whole menu, and a build reads four of these getters.
+  /// ([VerdictCounts.of], D21), leaving out the verdicts still being
+  /// checked while [checkingRest] (issue #605). Computed once per (menu,
+  /// analysis, [checkingRest]) rather than per getter: the kind of every
+  /// dish is a regex pass over the whole menu, and a build reads four of
+  /// these getters.
   VerdictCounts get _counts {
     final currentMenu = _menu;
     final currentAnalysis = _analysis;
     if (currentMenu == null || currentAnalysis is! MenuAnalysed) {
       return VerdictCounts.zero;
     }
+    final checking = checkingRest;
     final memo = _countsMemo;
     if (memo != null &&
         identical(memo.menu, currentMenu) &&
-        identical(memo.analysis, currentAnalysis)) {
+        identical(memo.analysis, currentAnalysis) &&
+        memo.checking == checking) {
       return memo.counts;
     }
-    final counts = VerdictCounts.of(currentMenu, currentAnalysis);
+    final counts = VerdictCounts.of(
+      currentMenu,
+      currentAnalysis,
+      leaveOutUnconfirmed: checking,
+    );
     _countsMemo = (
       menu: currentMenu,
       analysis: currentAnalysis,
+      checking: checking,
       counts: counts,
     );
     return counts;
   }
 
-  ({Menu menu, MenuAnalysed analysis, VerdictCounts counts})? _countsMemo;
+  ({Menu menu, MenuAnalysed analysis, bool checking, VerdictCounts counts})?
+  _countsMemo;
 
   /// The kind of every dish on [menu] ([dishKindsOf], D21), computed once
   /// per menu rather than per getter: it is a regex pass over the whole
@@ -375,6 +419,12 @@ final class MenuController extends ChangeNotifier {
   /// [VerdictCounts.of] applies, a dish of unknown kind counting as food.
   bool _isCounted(Dish dish) =>
       (_kinds[dish.id] ?? DishKind.food).countsTowardScore;
+
+  /// Whether [dish] is of a kind the verdict tiles and the keto score
+  /// count (D21): food, as opposed to a drink or an extra. The menu
+  /// screen's "Showing" line counts dishes by the same rule, so its number
+  /// and the tiles count the same thing (issue #605, QA F7).
+  bool countsTowardTiles(Dish dish) => _isCounted(dish);
 
   /// The restaurant's own notices on [menu], in menu order (issue #445):
   /// the lines whose kind is [DishKind.notice], such as an allergen note
@@ -510,6 +560,11 @@ final class MenuController extends ChangeNotifier {
   /// ([DishKindCounting.countsTowardScore]): the "Skip: 6" tile lists six
   /// cards. A drink or an extra of that verdict is in [uncountedRows]
   /// instead. [MenuFilter.all] keeps every dish, as before.
+  ///
+  /// **A dish still being checked is under no verdict filter (issue
+  /// #605).** While [checkingRest], a verdict Keton did not give yet is in
+  /// no tile ([isStillChecking]), so a verdict filter lists it neither
+  /// here nor in [uncountedRows]; [MenuFilter.all] lists it, marked.
   List<DishRow> get visibleRows => _rows(uncounted: false);
 
   /// The drinks and extras of the active verdict filter (issue #585): the
@@ -549,7 +604,8 @@ final class MenuController extends ChangeNotifier {
           // Listed once, in the unclassified section (issue #286).
           if (verdict == null && unclassified.contains(dish)) continue;
           if (!_matchesFilter(verdict)) continue;
-          if (_filter != MenuFilter.all && _isCounted(dish) == uncounted) {
+          if (_filter != MenuFilter.all &&
+              (_isCounted(dish) == uncounted || isStillChecking(verdict))) {
             continue;
           }
           if (!_matchesQuery(dish, normalisedQuery)) continue;

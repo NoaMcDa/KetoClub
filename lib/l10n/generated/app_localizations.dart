@@ -1418,6 +1418,12 @@ abstract class AppLocalizations {
   /// **'{count, plural, one{Showing 1 dish} other{Showing {count} dishes}}'**
   String menuShowingAll(num count);
 
+  /// Issue #605 (QA F7): the 'Showing' line when the list holds drinks or extras. {count} is the dishes the counters count (food); {extras} the drinks and extras, which they do not.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{Showing 1 dish} other{Showing {count} dishes}}, {extras, plural, one{plus 1 drink or extra} other{plus {extras} drinks and extras}}'**
+  String menuShowingAllAndExtras(num count, num extras);
+
   /// No description provided for @menuShowingGreen.
   ///
   /// In en, this message translates to:
@@ -1933,6 +1939,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'KetoClub is still checking the rest of the dishes…'**
   String get menuImprovingLine;
+
+  /// Issue #605: the quiet line while Keton judges the dishes past the server's limit (D38). {count} food dishes are still being checked and left out of the counters and the keto score until then.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{KetoClub is still checking 1 dish, so it is not in the counters or the score yet…} other{KetoClub is still checking {count} dishes, so they are not in the counters or the score yet…}}'**
+  String menuImprovingCount(num count);
 
   /// No description provided for @menuImprovedNotice.
   ///

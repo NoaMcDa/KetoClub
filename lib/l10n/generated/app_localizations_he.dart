@@ -869,6 +869,25 @@ class AppLocalizationsHe extends AppLocalizations {
   }
 
   @override
+  String menuShowingAllAndExtras(num count, num extras) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'מוצגות $count מנות',
+      two: 'מוצגות שתי מנות',
+      one: 'מוצגת מנה אחת',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      extras,
+      locale: localeName,
+      other: 'ועוד $extras משקאות ותוספות',
+      two: 'ועוד שני משקאות ותוספות',
+      one: 'ועוד משקה או תוספת אחת',
+    );
+    return '$_temp0, $_temp1';
+  }
+
+  @override
   String get menuShowingGreen => 'מוצגות מנות שאפשר להזמין כמו שהן';
 
   @override
@@ -1236,6 +1255,19 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get menuImprovingLine => 'קטוקלאב עדיין בודק את שאר המנות…';
+
+  @override
+  String menuImprovingCount(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'קטוקלאב עדיין בודק $count מנות, ולכן הן עוד לא נספרות במונים ובציון…',
+      two: 'קטוקלאב עדיין בודק שתי מנות, ולכן הן עוד לא נספרות במונים ובציון…',
+      one: 'קטוקלאב עדיין בודק מנה אחת, ולכן היא עוד לא נספרת במונים ובציון…',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get menuImprovedNotice =>

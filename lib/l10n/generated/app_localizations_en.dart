@@ -869,6 +869,23 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String menuShowingAllAndExtras(num count, num extras) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Showing $count dishes',
+      one: 'Showing 1 dish',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      extras,
+      locale: localeName,
+      other: 'plus $extras drinks and extras',
+      one: 'plus 1 drink or extra',
+    );
+    return '$_temp0, $_temp1';
+  }
+
+  @override
   String get menuShowingGreen => 'Showing dishes you can order as-is';
 
   @override
@@ -1234,6 +1251,18 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get menuImprovingLine =>
       'KetoClub is still checking the rest of the dishes…';
+
+  @override
+  String menuImprovingCount(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'KetoClub is still checking $count dishes, so they are not in the counters or the score yet…',
+      one: 'KetoClub is still checking 1 dish, so it is not in the counters or the score yet…',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get menuImprovedNotice =>

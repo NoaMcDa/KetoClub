@@ -46,6 +46,15 @@ mention a phone app. The terms copy is a draft; the Hebrew is a draft for
 the owner's wording page. Keep the terms page, Settings' consent text and
 the Scan tab's lines true together.
 
+**#605 — Dishes still being checked are not counted (2026-12-08, branch
+`claude/terms-604`).** While a long menu's second pass runs (D38), a dish
+showing "Still checking" is in no tile, not in the keto score and under no
+verdict filter; the quiet line says how many ("still checking 40 dishes").
+They count once Keton's verdicts arrive or the job ends. The one rule is
+`MenuController.isStillChecking`, fed by `followSecondPass` from the menu
+screen's watcher. The "Showing" line under All counts food like the tiles
+and names drinks and extras apart (QA F7). See `architecture.md` D38.
+
 **D39 — Wolt and 10bis off the server, no quick score, no platform photos
 (2026-12-08).** Read `architecture.md` D39 and `docs/RESTAURANT_SOURCES.md`
 §5 step 1. The backend's Wolt and 10bis proxy, discovery,

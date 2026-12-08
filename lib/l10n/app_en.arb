@@ -422,6 +422,11 @@
   "@menuShowingAll": {
     "placeholders": { "count": { "type": "num" } }
   },
+  "menuShowingAllAndExtras": "{count, plural, one{Showing 1 dish} other{Showing {count} dishes}}, {extras, plural, one{plus 1 drink or extra} other{plus {extras} drinks and extras}}",
+  "@menuShowingAllAndExtras": {
+    "description": "Issue #605 (QA F7): the 'Showing' line when the list holds drinks or extras. {count} is the dishes the counters count (food); {extras} the drinks and extras, which they do not.",
+    "placeholders": { "count": { "type": "num" }, "extras": { "type": "num" } }
+  },
   "menuShowingGreen": "Showing dishes you can order as-is",
   "menuShowingYellow": "Showing dishes that need a change",
   "menuShowingRed": "Showing what to skip",
@@ -588,6 +593,11 @@
   "scanImprovingLine": "KetoClub is reading your photos again, more closely…",
   "scanImprovedNotice": "KetoClub read your photos again and updated the menu.",
   "menuImprovingLine": "KetoClub is still checking the rest of the dishes…",
+  "menuImprovingCount": "{count, plural, one{KetoClub is still checking 1 dish, so it is not in the counters or the score yet…} other{KetoClub is still checking {count} dishes, so they are not in the counters or the score yet…}}",
+  "@menuImprovingCount": {
+    "description": "Issue #605: the quiet line while Keton judges the dishes past the server's limit (D38). {count} food dishes are still being checked and left out of the counters and the keto score until then.",
+    "placeholders": { "count": { "type": "num" } }
+  },
   "menuImprovedNotice": "KetoClub finished checking every dish and updated the menu.",
   "menuImproveStoppedNotice": "KetoClub could not finish checking the rest of the dishes, so their verdicts come from the rules only.",
   "provisionalBadge": "Still checking",
