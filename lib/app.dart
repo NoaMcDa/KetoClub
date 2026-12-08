@@ -73,7 +73,7 @@ class _KetoClubAppState extends State<KetoClubApp> {
     _venueSearch = VenueSearchController(
       dependencies.settingsStore,
       // Card numbers are read from the device cache only, never fetched
-      // (D38).
+      // (D39).
       dependencies.menuRepository,
       locationService: dependencies.locationService,
       venueSearchService: dependencies.venueSearchService,

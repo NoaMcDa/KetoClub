@@ -10,7 +10,7 @@ import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
 /// normally a [BackendMenuAdapter], which answers with the menu and its
 /// analysis in one request, and [fallback] the adapter the app used before
 /// it, the website reader (the backend reads no Wolt or 10bis menu,
-/// D38). [fetch]:
+/// D39). [fetch]:
 ///
 /// 1. asks [primary] when it can handle the ref and [usePrimary] allows it
 ///    (a build with no backend URL has a primary that handles nothing, and

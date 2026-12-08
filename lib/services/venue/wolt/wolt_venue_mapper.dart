@@ -37,7 +37,7 @@ import 'package:ketoclub/services/venue/venue_ref_resolver.dart';
 ///   `country` code is never read, and neither is [Venue.sourceUrl],
 ///   whose `/isr/tel-aviv/` is the same for every venue.
 /// - `image` and `brand_image` are never read: KetoClub shows no
-///   platform's photographs (architecture.md D38).
+///   platform's photographs (architecture.md D39).
 /// - `rating.score` (Wolt's 0–10 customer score, not a keto score)
 ///   becomes [Venue.platformRating]; `estimate` (minutes) becomes
 ///   [Venue.estimateMinutes], rounded.

@@ -13,7 +13,7 @@ categoriesList}}``) and is nested (``categoriesList`` -> ``dishList`` ->
 ``categoryID`` number is written as Dart's ``toString`` writes it (``12.0``
 stays ``"12.0"``); ``dishPrice`` is already in shekels. The payload names no
 currency (``ILS``) and no restaurant (``venue_name`` is ``None``);
-``dishImageUrl`` is never read (D38).
+``dishImageUrl`` is never read (D39).
 """
 
 import re

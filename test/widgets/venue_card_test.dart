@@ -270,7 +270,7 @@ void main() {
     });
 
     testWidgets('shows PhotoTile, the placeholder banner, and never an '
-        'image (D38)', (tester) async {
+        'image (D39)', (tester) async {
       // Act
       await _pump(tester, VenueCard(venue: _venue, onTap: () {}));
 

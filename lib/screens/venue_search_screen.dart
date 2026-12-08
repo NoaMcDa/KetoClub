@@ -76,7 +76,7 @@ const double _listCacheExtent = 1200;
 /// the chip row starts with the distance filter, "Any distance" or
 /// "Within N km".
 ///
-/// **Card numbers follow D13 as amended by D38**: a score and counts from
+/// **Card numbers follow D13 as amended by D39**: a score and counts from
 /// an analysis cached on the device, for a menu the user opened. No menu
 /// is fetched for a card. The *Keto 8+* chip is enabled once some card has
 /// numbers, and rules-only numbers carry the rules engine's marker.

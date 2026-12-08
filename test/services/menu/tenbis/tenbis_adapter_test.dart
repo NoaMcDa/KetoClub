@@ -247,7 +247,7 @@ void main() {
     });
 
     test('fetch in a browser answers blockedByBrowser and sends nothing '
-        '(D38)', () async {
+        '(D39)', () async {
       // Arrange
       var calls = 0;
       final adapter = TenBisAdapter(

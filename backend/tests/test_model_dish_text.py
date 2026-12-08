@@ -126,8 +126,8 @@ def test_the_fixture_covers_every_dish_of_every_golden_wolt_menu() -> None:
     assert [(s["source"], s["id"], s["reason"]) for s in _SKIPPED] == (_EXPECTED_SKIPS)
     for source, item_id, reason in _EXPECTED_SKIPS:
         assert f"{source}/{item_id} ({reason})" in _DOCUMENT["note"]
-    hamosad = [r for r in _ROWS if r["source"] == "wolt_hamosad_menu.json"]
-    assert len(hamosad) == 56
+    inventa = [r for r in _ROWS if r["source"] == "wolt_inventa_menu.json"]
+    assert len(inventa) == 56
     synthetic = [r for r in _ROWS if r["source"] == "synthetic_required_and_paid"]
     assert [r["id"] for r in synthetic] == ["i1", "i2", "i3", "i6", "i7"]
 
@@ -410,5 +410,5 @@ def test_the_wolt_chain_serves_the_training_text_byte_for_byte(
 def test_the_wolt_chain_covers_the_real_menu_and_the_new_facts() -> None:
     names = [entry["name"] for entry in _GOLDEN_WITH_MENU]
 
-    assert "wolt_hamosad_menu.json" in names
+    assert "wolt_inventa_menu.json" in names
     assert "synthetic_required_and_paid" in names

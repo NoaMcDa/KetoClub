@@ -29,7 +29,7 @@ final DateTime _analysedAt = DateTime.utc(2026, 10, 8, 12);
 
 /// A two-dish menu, the one most tests send.
 final Menu _menu = Menu(
-  venueRef: const VenueRef(source: MenuSource.wolt, platformId: 'hamosad'),
+  venueRef: const VenueRef(source: MenuSource.wolt, platformId: 'inventa'),
   currency: 'ILS',
   fetchedAt: DateTime.utc(2026, 10, 8),
   categories: const <MenuCategory>[
@@ -423,6 +423,74 @@ void main() {
         );
       });
     }
+  });
+
+  group('BackendMenuClassifier second pass (D38)', () {
+    /// Classifies [_menu] against a server answering [extra] beside a
+    /// Keton analysis, and answers the job ids the observer heard.
+    Future<(MenuAnalysis, List<String>)> heard(
+      Map<String, Object?> extra, {
+      int status = 200,
+    }) async {
+      final heard = <String>[];
+      final served = _analysisOf(_menu, options: _steered.snapshot);
+      final classifier = _answering(
+        jsonEncode(<String, Object?>{'analysis': served.toJson(), ...extra}),
+        status,
+      );
+      final options = ClassificationOptions(
+        estimationConsentGiven: true,
+        netCarbLimitGrams: 9,
+        dietaryConstraints: const <String>[dairyFreeConstraint],
+        onDishesJobQueued: heard.add,
+      );
+      final result = await classifier.classify(_menu, options: options);
+      return (result, heard);
+    }
+
+    test('a dishes job is told to the observer, the analysis returned '
+        'as it came', () async {
+      final (result, jobs) = await heard(<String, Object?>{
+        'improvement': <String, Object?>{
+          'id': 'job-7',
+          'state': 'queued',
+          'kind': 'dishes',
+        },
+      });
+
+      expect(result, _analysisOf(_menu, options: _steered.snapshot));
+      expect(jobs, <String>['job-7']);
+    });
+
+    test('no ticket, or one that is not a dishes job, tells nothing', () async {
+      final (_, none) = await heard(const <String, Object?>{});
+      final (_, pages) = await heard(<String, Object?>{
+        'improvement': <String, Object?>{'id': 'job-8', 'state': 'queued'},
+      });
+      final (_, broken) = await heard(<String, Object?>{
+        'improvement': <String, Object?>{'id': '', 'kind': 'dishes'},
+      });
+
+      expect(none, isEmpty);
+      expect(pages, isEmpty);
+      expect(broken, isEmpty);
+    });
+
+    test('an answer this client refuses tells nothing', () async {
+      final (result, jobs) = await heard(<String, Object?>{
+        'improvement': <String, Object?>{'id': 'job-9', 'kind': 'dishes'},
+      }, status: 503);
+
+      expect(result, isA<MenuAnalysisFailed>());
+      expect(jobs, isEmpty);
+    });
+
+    test('the observer takes no part in equality', () {
+      expect(
+        ClassificationOptions(onDishesJobQueued: (_) {}),
+        const ClassificationOptions(),
+      );
+    });
   });
 
   group('BackendMenuClassifier error bodies', () {

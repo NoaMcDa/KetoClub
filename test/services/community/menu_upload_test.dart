@@ -10,14 +10,14 @@ import 'package:ketoclub/services/community/menu_store_client.dart';
 import '../../fakes/fake_menu_store_client.dart';
 
 /// The venue every upload in this file belongs to.
-const VenueRef _ref = VenueRef(source: MenuSource.wolt, platformId: 'hamosad');
+const VenueRef _ref = VenueRef(source: MenuSource.wolt, platformId: 'inventa');
 
 /// A one-dish menu for [_ref].
 final Menu _menu = Menu(
   venueRef: _ref,
   currency: 'ILS',
   fetchedAt: DateTime.utc(2026, 10, 8),
-  venueName: 'HaMosad',
+  venueName: 'Inventa',
   categories: const <MenuCategory>[
     MenuCategory(
       id: 'mains',
@@ -55,7 +55,7 @@ final MenuAnalysed _analysis = MenuAnalysed(
 );
 
 void main() {
-  group('isStorableSource (D38)', () {
+  group('isStorableSource (D39)', () {
     test('is false for a Wolt or 10bis menu: never sent to the store', () {
       expect(isStorableSource(MenuSource.wolt), isFalse);
       expect(isStorableSource(MenuSource.tenbis), isFalse);
@@ -78,7 +78,7 @@ void main() {
       // Arrange
       final upload = MenuUpload(
         ref: _ref,
-        venueName: 'HaMosad',
+        venueName: 'Inventa',
         city: 'Tel Aviv',
         menu: _menu,
         analysis: _analysis,
@@ -89,8 +89,8 @@ void main() {
 
       // Assert
       expect(json['source'], equals('wolt'));
-      expect(json['platform_id'], equals('hamosad'));
-      expect(json['venue_name'], equals('HaMosad'));
+      expect(json['platform_id'], equals('inventa'));
+      expect(json['venue_name'], equals('Inventa'));
       expect(json['city'], equals('Tel Aviv'));
       expect(json['menu'], equals(_menu.toJson()));
     });

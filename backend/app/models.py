@@ -3,7 +3,7 @@
 ``stored_menus`` (#310) and ``analysis_cache`` (#333) are the tables so
 far; ``app.services.cache_purge`` drops a table an older server created and
 nothing reads now (``menu_cache``, the raw Wolt and 10bis replies the removed
-proxy routes kept, D38). Future issues declare more
+proxy routes kept, D39). Future issues declare more
 tables here against ``app.db.Base`` — ``venues`` and
 ``ratings``/``dish_feedback`` (#105, #106), ``submissions`` (#107) — so one
 ``Base.metadata.create_all`` call in the lifespan creates every table.
@@ -27,7 +27,7 @@ class StoredMenu(Base):
 
     Keyed by ``(source, platform_id)`` — where a menu came from
     (``"tabit"``, ``"ontopo"``, ``"scan"``, ``"website"``; never ``"wolt"``
-    or ``"tenbis"``, D38) and that platform's own id for it — so a row describes a
+    or ``"tenbis"``, D39) and that platform's own id for it — so a row describes a
     venue's menu, never who opened it. There is deliberately no install-id
     column: the id that ``POST /v1/menus`` requires keys the rate limiter
     only (D12, #164), and it never reaches this table or a log line beside

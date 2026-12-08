@@ -1253,9 +1253,9 @@ const String flowWoltHost = 'consumer-api.wolt.com';
 /// /v1/website-menu` with [menu] and a model analysis of it under the
 /// request's options, and `POST /v1/classify` with a model analysis of the
 /// posted menu — the way `backend_plan.md` §3.3 specifies them; anything
-/// else, such as the Wolt routes it no longer has (architecture.md D38), is
+/// else, such as the Wolt routes it no longer has (architecture.md D39), is
 /// a 404. Wolt answers its nearby page with [venues] and every other path
-/// with [menu] as an assortment, since the device reads both itself (D38).
+/// with [menu] as an assortment, since the device reads both itself (D39).
 /// [backendReachable] and [woltReachable] false make that host throw the
 /// `ClientException` an unreachable server produces.
 ///
@@ -1495,12 +1495,12 @@ void expectModelEngineChip(AppLocalizations l10n, ModelEngine engine) {
 }
 
 /// Wires [fakes] the way `di.dart` wires a phone build compiled with
-/// [flowBackendUrl] (architecture.md D25, D38; issue #331), over [client]:
+/// [flowBackendUrl] (architecture.md D25, D39; issue #331), over [client]:
 /// the same selectors, a real `CachedMenuRepository` over the direct Wolt
 /// adapter and [websiteMenuAdapterFor] (the website's PDF read by
 /// [FakeAppDependencies.scannedClassifier]); [menuClassifierFor], the
 /// backend's classify route in front of the real rule engine (D32); and
-/// the direct Wolt venue search. The backend never fetches Wolt (D38).
+/// the direct Wolt venue search. The backend never fetches Wolt (D39).
 void wireBackendBuild(FakeAppDependencies fakes, http.Client client) {
   final base = backendBaseUrl(flowBackendUrl);
   final installIds = FlowFakeInstallIdStore();

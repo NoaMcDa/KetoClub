@@ -169,7 +169,7 @@ def test_a_menu_upload_with_a_huge_integer_score_is_stored_without_one(
     response = client.post(
         "/v1/menus",
         content=(
-            '{"source": "website", "platform_id": "hamosad", "menu": {"categories":'
+            '{"source": "website", "platform_id": "inventa", "menu": {"categories":'
             ' [{"name": "Mains", "dishes": [{"name": "Steak"}]}]},'
             ' "analysis": {"score": -1' + "0" * 400 + "}}"
         ),

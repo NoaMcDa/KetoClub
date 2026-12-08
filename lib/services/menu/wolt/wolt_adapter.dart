@@ -28,7 +28,7 @@ import 'package:ketoclub/utils/wolt_headers.dart';
 /// — never an empty menu — so if this endpoint goes the same way, the
 /// user is told the platform changed rather than shown nothing.
 ///
-/// **Phones only (architecture.md D38).** Wolt does not send CORS headers
+/// **Phones only (architecture.md D39).** Wolt does not send CORS headers
 /// for foreign origins, so a browser could never read the answer, and
 /// KetoClub's backend no longer fetches Wolt for anyone. In a browser
 /// ([runsInBrowser]) [fetch] therefore sends nothing and answers
@@ -80,7 +80,7 @@ final class WoltMenuAdapter implements PlatformMenuAdapter {
 
   /// Whether this build runs in a browser, where Wolt's missing CORS
   /// headers block every request, so [fetch] sends none
-  /// (architecture.md §13, D38).
+  /// (architecture.md §13, D39).
   final bool runsInBrowser;
 
   /// The `x-wolt-web-clientid` value: a random UUID generated once per

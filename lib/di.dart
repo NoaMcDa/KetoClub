@@ -77,7 +77,7 @@ const String _menuHistoryBoxName = 'menu_history';
 /// reader as its fallback, so the backend stays an accelerator, never a
 /// dependency (D11).
 ///
-/// **The backend never fetches Wolt or 10bis (D38).** Their menus and
+/// **The backend never fetches Wolt or 10bis (D39).** Their menus and
 /// Wolt's venue search are read by a phone itself, and a browser reads
 /// neither: both platforms refuse a browser's request.
 ///
@@ -121,7 +121,7 @@ Uri? backendBaseUrl(String configured) {
 ///
 /// Only a browser needs it — native HTTP has no CORS problem to route
 /// around — and only when [configured] is a usable [backendBaseUrl].
-/// Wolt and 10bis are never proxied (D38).
+/// Wolt and 10bis are never proxied (D39).
 ///
 /// A pure, top-level function rather than a private helper so
 /// `di_test.dart` can cover every branch without a `--dart-define` of its
@@ -372,7 +372,7 @@ AppDependencies buildDependencies() {
     navigatorKey: navigatorKey,
   );
 
-  // Wolt and 10bis are read by a phone itself and by nothing else (D38):
+  // Wolt and 10bis are read by a phone itself and by nothing else (D39):
   // in a browser both adapters answer blockedByBrowser and send nothing.
   final adapters = <PlatformMenuAdapter>[
     WoltMenuAdapter(client: client, clock: clock),
@@ -445,7 +445,7 @@ AppDependencies buildDependencies() {
     // (its own doc comment) — this is also why `di.dart` needs no import
     // of `package:geolocator`.
     locationService: GeolocatorLocationService(),
-    // Wolt's venue search, from a phone only (issue #39, D38): in a
+    // Wolt's venue search, from a phone only (issue #39, D39): in a
     // browser it sends nothing. The constructor sends nothing and draws no
     // randomness.
     venueSearchService: WoltVenueSearchService(client: client),

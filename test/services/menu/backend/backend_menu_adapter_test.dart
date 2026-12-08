@@ -25,7 +25,7 @@ const String _installId = '0123456789abcdef0123456789abcdef';
 
 const VenueRef _woltRef = VenueRef(
   source: MenuSource.wolt,
-  platformId: 'hamosad',
+  platformId: 'inventa',
 );
 
 const VenueRef _tenbisRef = VenueRef(
@@ -43,7 +43,7 @@ Menu _menu(VenueRef ref) => Menu(
   venueRef: ref,
   currency: 'ILS',
   fetchedAt: DateTime.utc(2026, 10, 1, 12),
-  venueName: 'Hamosad',
+  venueName: 'Inventa',
   categories: const <MenuCategory>[
     MenuCategory(
       id: 'c1',
@@ -138,7 +138,7 @@ void main() {
   );
 
   group('canHandle', () {
-    test('is true for a website ref only: never Wolt or 10bis (D38)', () {
+    test('is true for a website ref only: never Wolt or 10bis (D39)', () {
       final adapter = _adapter(client: _echoClient(_websiteRef));
       expect(adapter.source, MenuSource.website);
       expect(adapter.canHandle(_websiteRef), isTrue);
@@ -259,7 +259,7 @@ void main() {
       expect(result, isA<MenuFetched>());
       final fetched = result as MenuFetched;
       expect(fetched.menu.venueRef, _websiteRef);
-      expect(fetched.menu.venueName, 'Hamosad');
+      expect(fetched.menu.venueName, 'Inventa');
       expect(fetched.menu.categories, _menu(serverRef).categories);
       expect(fetched.menu.fetchedAt, DateTime.utc(2026, 10, 1, 12));
       expect(fetched.fromCache, isFalse, reason: 'the server cache is fresh');
@@ -283,6 +283,40 @@ void main() {
       final result = await adapter.fetch(_websiteRef);
 
       expect((result as MenuFetched).analysis, analysis);
+    });
+
+    test('carries the dishes job named beside a kept analysis (D38)', () async {
+      final body = jsonDecode(
+        _okBody(_menu(_websiteRef), analysis: _analysis()),
+      ) as Map<String, Object?>;
+      String fetchWith(Map<String, Object?> improvement) =>
+          jsonEncode(<String, Object?>{...body, 'improvement': improvement});
+
+      final dishes = await _adapter(
+        client: _answering(
+          fetchWith(<String, Object?>{'id': 'job-4', 'kind': 'dishes'}),
+          200,
+        ),
+      ).fetch(_websiteRef);
+      final pages = await _adapter(
+        client: _answering(fetchWith(<String, Object?>{'id': 'job-5'}), 200),
+      ).fetch(_websiteRef);
+      final dropped = await _adapter(
+        client: _answering(
+          fetchWith(<String, Object?>{'id': 'job-6', 'kind': 'dishes'}),
+          200,
+        ),
+        // The analysis is dropped under other options, so is its job.
+        options: const ClassificationOptions(netCarbLimitGrams: 12),
+      ).fetch(_websiteRef);
+
+      expect((dishes as MenuFetched).dishesJob, 'job-4');
+      expect((pages as MenuFetched).dishesJob, isNull);
+      expect((dropped as MenuFetched).dishesJob, isNull);
+      expect(
+        dishes,
+        isNot(MenuFetched(menu: dishes.menu, analysis: dishes.analysis)),
+      );
     });
 
     test('accepts an analysis with no options under the defaults', () async {

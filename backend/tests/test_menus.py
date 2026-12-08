@@ -55,8 +55,8 @@ def menus_client() -> Iterator[TestClient]:
 def _body(**overrides: Any) -> dict[str, Any]:
     body: dict[str, Any] = {
         "source": "website",
-        "platform_id": "hamosad",
-        "venue_name": "Hamosad",
+        "platform_id": "inventa",
+        "venue_name": "Inventa",
         "city": "Tel Aviv",
         "menu": _MENU,
         "analysis": {"score": 80, "dishes": []},
@@ -117,7 +117,7 @@ def test_first_post_creates_a_row(menus_client: TestClient) -> None:
     rows = _rows(menus_client)
     assert len(rows) == 1
     assert rows[0]["source"] == "website"
-    assert rows[0]["platform_id"] == "hamosad"
+    assert rows[0]["platform_id"] == "inventa"
     assert rows[0]["dish_count"] == 2
     assert rows[0]["score"] == 80.0
     assert json.loads(rows[0]["menu_json"]) == _MENU
@@ -139,7 +139,7 @@ def test_second_post_refreshes_the_row(menus_client: TestClient, clock: _Clock) 
 
 
 def test_platform_id_is_stripped(menus_client: TestClient) -> None:
-    _post(menus_client, _body(platform_id="  hamosad  "))
+    _post(menus_client, _body(platform_id="  inventa  "))
     assert _post(menus_client).json()["submission_count"] == 2
 
 
@@ -150,7 +150,7 @@ def test_null_name_city_and_analysis_never_overwrite(
     _post(menus_client, _body(venue_name=None, city=None, analysis=None))
 
     row = _rows(menus_client)[0]
-    assert row["venue_name"] == "Hamosad"
+    assert row["venue_name"] == "Inventa"
     assert row["city"] == "Tel Aviv"
     assert json.loads(row["analysis_json"]) == {"score": 80, "dishes": []}
     assert row["score"] == 80.0
@@ -182,7 +182,7 @@ def test_omitted_optional_fields_are_null(menus_client: TestClient) -> None:
         _body(city="c" * 201),
         _body(menu="not an object"),
         _body(analysis=[1, 2]),
-        {"source": "website", "platform_id": "hamosad"},
+        {"source": "website", "platform_id": "inventa"},
     ],
 )
 def test_a_bad_body_is_422_and_stores_nothing(
@@ -308,7 +308,7 @@ def test_a_body_at_the_cap_is_accepted() -> None:
 def test_disabled_store_is_404() -> None:
     with _client(_settings(MENU_STORE_ENABLED=False)) as client:
         assert _post(client).status_code == 404
-        assert client.get("/v1/menus/website/hamosad").status_code == 404
+        assert client.get("/v1/menus/website/inventa").status_code == 404
 
 
 # --- GET ------------------------------------------------------------------------
@@ -319,13 +319,13 @@ def test_get_returns_the_stored_menu(menus_client: TestClient, clock: _Clock) ->
     clock.current += timedelta(hours=1)
     _post(menus_client, _body(venue_name=None))
 
-    response = menus_client.get("/v1/menus/website/hamosad")
+    response = menus_client.get("/v1/menus/website/inventa")
 
     assert response.status_code == 200
     assert response.json() == {
         "source": "website",
-        "platform_id": "hamosad",
-        "venue_name": "Hamosad",
+        "platform_id": "inventa",
+        "venue_name": "Inventa",
         "city": "Tel Aviv",
         "menu": _MENU,
         "analysis": {"score": 80, "dishes": []},
@@ -340,7 +340,7 @@ def test_get_returns_the_stored_menu(menus_client: TestClient, clock: _Clock) ->
 def test_get_a_menu_without_analysis(menus_client: TestClient) -> None:
     _post(menus_client, _body(source="website", analysis=None))
 
-    body = menus_client.get("/v1/menus/website/hamosad").json()
+    body = menus_client.get("/v1/menus/website/inventa").json()
 
     assert body["analysis"] is None
     assert body["score"] is None
@@ -362,7 +362,7 @@ def test_get_serves_an_analysis_of_a_current_engine(
     analysis = {"score": 80, "dishes": [], "engine": engine}
     _post(menus_client, _body(analysis=analysis))
 
-    body = menus_client.get("/v1/menus/website/hamosad").json()
+    body = menus_client.get("/v1/menus/website/inventa").json()
 
     assert body["analysis"] == analysis
     assert body["score"] == 80.0
@@ -385,7 +385,7 @@ def test_get_serves_no_analysis_for_an_engine_this_server_no_longer_has(
     analysis = {"score": 80, "dishes": [], "engine": engine}
     _post(menus_client, _body(analysis=analysis))
 
-    response = menus_client.get("/v1/menus/website/hamosad")
+    response = menus_client.get("/v1/menus/website/inventa")
 
     assert response.status_code == 200
     body = response.json()
@@ -412,20 +412,20 @@ def test_get_an_unknown_menu_is_404(menus_client: TestClient) -> None:
 
 
 def test_get_an_unknown_source_is_422(menus_client: TestClient) -> None:
-    assert menus_client.get("/v1/menus/deliveroo/hamosad").status_code == 422
+    assert menus_client.get("/v1/menus/deliveroo/inventa").status_code == 422
 
 
 @pytest.mark.parametrize("source", ["wolt", "tenbis"])
 def test_a_wolt_or_tenbis_menu_is_refused_and_never_stored(
     menus_client: TestClient, source: str
 ) -> None:
-    """The store holds scans and website menus only (D38)."""
+    """The store holds scans and website menus only (D39)."""
     response = _post(menus_client, _body(source=source))
 
     assert response.status_code == 422
     assert response.json()["detail"][0]["loc"] == ["body", "source"]
     assert _rows(menus_client) == []
-    assert menus_client.get(f"/v1/menus/{source}/hamosad").status_code == 422
+    assert menus_client.get(f"/v1/menus/{source}/inventa").status_code == 422
 
 
 def test_get_an_overlong_platform_id_is_422(menus_client: TestClient) -> None:
@@ -434,7 +434,7 @@ def test_get_an_overlong_platform_id_is_422(menus_client: TestClient) -> None:
 
 def test_get_with_authorization_is_400(menus_client: TestClient) -> None:
     response = menus_client.get(
-        "/v1/menus/website/hamosad", headers={"Authorization": "Bearer x"}
+        "/v1/menus/website/inventa", headers={"Authorization": "Bearer x"}
     )
     assert response.status_code == 400
 
@@ -451,7 +451,7 @@ def test_the_install_id_is_never_logged(caplog: pytest.LogCaptureFixture) -> Non
         _post(client)
         _post(client)  # rate limited
         _post(client, _body(source="nope"))
-        client.get("/v1/menus/website/hamosad")
+        client.get("/v1/menus/website/inventa")
 
     assert caplog.records
     for record in caplog.records:

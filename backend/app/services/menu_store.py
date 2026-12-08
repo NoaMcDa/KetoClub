@@ -6,7 +6,7 @@ it. The route requires an install id for rate limiting only and never passes
 it in (D12, #164), so no signature below has a parameter that could carry
 one.
 
-**No Wolt or 10bis menu is stored (architecture.md D38).** Those sources are
+**No Wolt or 10bis menu is stored (architecture.md D39).** Those sources are
 not :data:`app.schemas.MenuStoreSource` values, so an upload naming one is
 refused before it reaches here, and :func:`delete_platform_rows` removes any
 row an older server stored, once at startup.
@@ -234,7 +234,7 @@ def served_analysis(text: str | None) -> dict[str, Any] | None:
 
 
 RETIRED_SOURCES: Final[tuple[str, ...]] = ("wolt", "tenbis")
-"""Sources the store no longer keeps (architecture.md D38): Wolt's and
+"""Sources the store no longer keeps (architecture.md D39): Wolt's and
 10bis's terms forbid copying and storing their content."""
 
 

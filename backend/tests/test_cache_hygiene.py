@@ -1,6 +1,6 @@
 """Backend cache hygiene (#272): bounded in-memory maps, expired rows
 deleted, retired tables and stored Wolt and 10bis menus dropped at startup
-(D38), robots rules matched on normalised escapes. No network."""
+(D39), robots rules matched on normalised escapes. No network."""
 
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
@@ -217,14 +217,14 @@ def test_startup_drops_the_retired_chat_cache(tmp_path: Path) -> None:
     assert {"analysis_cache", "stored_menus"} <= tables
 
 
-# --- the raw Wolt and 10bis menu cache is dropped (D38) ----------------------------
+# --- the raw Wolt and 10bis menu cache is dropped (D39) ----------------------------
 
 _MENU_CACHE = (
     "CREATE TABLE menu_cache (source VARCHAR, slug VARCHAR, status_code INTEGER, "
     "content_type VARCHAR, body TEXT, fetched_at DATETIME, "
     "PRIMARY KEY (source, slug))"
 )
-"""``menu_cache`` as a server before D38 created it: raw Wolt and 10bis
+"""``menu_cache`` as a server before D39 created it: raw Wolt and 10bis
 replies kept by the removed proxy, discovery and venue routes."""
 
 
@@ -252,7 +252,7 @@ def test_startup_drops_the_raw_platform_menu_cache(tmp_path: Path) -> None:
     assert "menu_cache" not in tables
 
 
-# --- stored Wolt and 10bis menus are deleted (D38) ----------------------------------
+# --- stored Wolt and 10bis menus are deleted (D39) ----------------------------------
 
 
 def _stored(source: str, platform_id: str) -> StoredMenu:
@@ -276,8 +276,8 @@ def test_stored_wolt_and_tenbis_menus_are_deleted_and_nothing_else(
 ) -> None:
     with Session(engine) as session, session.begin():
         for source, platform_id in (
-            ("wolt", "hamosad"),
-            ("tenbis", "19156"),
+            ("wolt", "inventa"),
+            ("tenbis", "4242"),
             ("scan", "scan/abc"),
             ("website", "https://example.com/menu"),
         ):
@@ -296,7 +296,7 @@ def test_startup_deletes_stored_platform_menus(tmp_path: Path) -> None:
     old = build_engine(Settings(DATABASE_URL=url))
     Base.metadata.create_all(old)
     with Session(old) as session, session.begin():
-        session.add(_stored("wolt", "hamosad"))
+        session.add(_stored("wolt", "inventa"))
         session.add(_stored("scan", "scan/abc"))
     old.dispose()
 

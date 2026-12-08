@@ -126,8 +126,8 @@ final class _Inputs {
   });
 
   factory load() {
-    final woltRaw = _readJson('test/fixtures/wolt_hamosad_menu.json');
-    final tenBisRaw = _readJson('test/fixtures/tenbis_19156_menu.json');
+    final woltRaw = _readJson('test/fixtures/wolt_inventa_menu.json');
+    final tenBisRaw = _readJson('test/fixtures/tenbis_inventa_menu.json');
     return _Inputs(
       woltRaw: woltRaw,
       tenBisRaw: tenBisRaw,
@@ -155,8 +155,8 @@ final class _Inputs {
 
   /// Every menu the classifier-facing goldens run over, by name.
   Map<String, Menu> get menus => <String, Menu>{
-    'wolt_hamosad': wolt,
-    'tenbis_19156': tenBis,
+    'wolt_inventa': wolt,
+    'tenbis_inventa': tenBis,
     ...goldenHandBuiltMenus,
   };
 }
@@ -546,8 +546,8 @@ List<Object?> _normaliser() {
 
 List<Object?> _fingerprints(_Inputs inputs) {
   final menus = <String, Menu>{
-    'wolt_hamosad': inputs.wolt,
-    'tenbis_19156': inputs.tenBis,
+    'wolt_inventa': inputs.wolt,
+    'tenbis_inventa': inputs.tenBis,
     for (final (index, text) in <String>[
       'Grilled salmon\nCaesar salad\nPasta carbonara',
       'ראשונות:\nחומוס 32 ₪\nמרק היום\n\nעיקריות:\nסטייק 120',
@@ -837,7 +837,7 @@ Map<String, Object?> _websiteEntry(WebsiteCase page) {
 
 List<Object?> _woltMenus(_Inputs inputs) {
   final payloads = <String, Map<String, Object?>>{
-    'wolt_hamosad_menu.json': inputs.woltRaw,
+    'wolt_inventa_menu.json': inputs.woltRaw,
     'wolt_malformed_menu.json': _readJson(
       'test/fixtures/wolt_malformed_menu.json',
     ),
@@ -860,7 +860,7 @@ List<Object?> _woltMenus(_Inputs inputs) {
 
 List<Object?> _tenBisMenus(_Inputs inputs) {
   final payloads = <String, Map<String, Object?>>{
-    'tenbis_19156_menu.json': inputs.tenBisRaw,
+    'tenbis_inventa_menu.json': inputs.tenBisRaw,
     'tenbis_malformed_menu.json': _readJson(
       'test/fixtures/tenbis_malformed_menu.json',
     ),

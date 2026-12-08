@@ -43,7 +43,7 @@ are: ``"5"`` is not a number and ``true`` is not an int. The one deliberate
 difference is ``extra="forbid"``: a Dart ``tryFrom`` ignores unknown keys,
 but on this wire an unknown key means the two sides have drifted, and that
 should fail loudly here rather than be dropped. The one key accepted and
-dropped is ``Dish.imageUrl``, which app builds from before D38 still send.
+dropped is ``Dish.imageUrl``, which app builds from before D39 still send.
 
 Python names are snake_case; the camelCase JSON names come from the
 ``to_camel`` alias generator rather than a per-field ``alias=``, because a
@@ -206,8 +206,8 @@ class Dish(WireModel):
     read tolerantly, as Dart does: anything but an int of at least 1 reads
     as null. It is always written, null included.
 
-    A dish carries no photo (architecture.md D38). An ``imageUrl`` key, which
-    app builds from before D38 send, is accepted and dropped, as Dart's
+    A dish carries no photo (architecture.md D39). An ``imageUrl`` key, which
+    app builds from before D39 send, is accepted and dropped, as Dart's
     ``Dish.tryFrom`` ignores it; any other unknown key is still refused.
     """
 

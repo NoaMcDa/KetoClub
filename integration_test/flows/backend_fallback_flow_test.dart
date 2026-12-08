@@ -95,7 +95,7 @@ void main() {
         await _open(tester);
 
         // Assert: the menu came from Wolt itself, as it always does
-        // (D38); the backend was tried for the analysis only; nothing was
+        // (D39); the backend was tried for the analysis only; nothing was
         // sent anywhere else (D32).
         expect(network.pathsTo(flowBackendHost), <String>['/v1/classify']);
         expect(network.pathsTo(flowWoltHost), hasLength(1));

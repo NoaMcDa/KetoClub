@@ -11,7 +11,7 @@ The rows come from raw Wolt assortment payloads that are already in git or
 invented here:
 
 * every entry of ``tests/fixtures/golden/wolt_menu.json`` whose ``menu`` is
-  not null (the recorded ``wolt_hamosad_menu.json`` and the synthetic
+  not null (the invented ``wolt_inventa_menu.json`` and the synthetic
   payloads of ``tool/golden/golden_corpus.dart``);
 * :data:`INVENTED_MENU`, a payload of made-up dishes written by hand for the
   cases the committed payloads lack (blank values, an emptied group, paid

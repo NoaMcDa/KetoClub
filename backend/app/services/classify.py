@@ -33,7 +33,7 @@ import asyncio
 import logging
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
-from typing import Any, Final, Literal
+from typing import TYPE_CHECKING, Any, Final, Literal
 
 from fastapi import Request
 from sqlalchemy import Engine
@@ -55,6 +55,11 @@ from app.model.runtime_state import ModelReady, ModelState
 from app.services.metrics import Metrics
 from app.services.prediction_log import NULL_PREDICTION_LOG, PredictionSink
 from app.services.rate_limit import RateLimiter
+
+if TYPE_CHECKING:
+    # Keton's modules import numpy; a server that does not run Keton never
+    # imports them (#522).
+    from app.services.keton_classify import KetonTail
 
 logger = logging.getLogger("ketoclub.classify")
 
@@ -127,10 +132,16 @@ class Classified:
     ``cache`` is ``"hit"`` for an analysis-cache hit, ``"miss"`` for a
     fresh Keton analysis (now cached) and ``"bypass"`` for a rules answer,
     which is never cached: the route's ``X-KetoClub-Cache``.
+
+    ``tail`` is set only on a live Keton answer that left dishes past
+    ``KETON_MAX_DISHES`` to the rule engine, with ``KETON_BACKGROUND_TAIL``
+    on: the second pass the route queues (D38,
+    ``app.state.menu_improvements``).
     """
 
     analysis: MenuAnalysed
     cache: Literal["hit", "miss", "bypass"]
+    tail: "KetonTail | None" = None
 
 
 def dart_now(now: datetime | None = None) -> str:

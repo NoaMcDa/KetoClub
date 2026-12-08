@@ -25,7 +25,7 @@ import 'package:ketoclub/utils/constants.dart';
 /// keep obviously correct than a shared abstraction would be, and a URL
 /// change for one platform still touches exactly one file.
 ///
-/// **Phones only (architecture.md D38).** `www.10bis.co.il` sends no CORS
+/// **Phones only (architecture.md D39).** `www.10bis.co.il` sends no CORS
 /// headers for foreign origins (`menu_api_research` §3.2, unverified — see
 /// the class doc on [TenBisMenuMapper]), so a browser could never read the
 /// answer, and KetoClub's backend no longer fetches 10bis for anyone. In a
@@ -67,7 +67,7 @@ final class TenBisAdapter implements PlatformMenuAdapter {
 
   /// Whether this build runs in a browser, where 10bis's missing CORS
   /// headers block every request, so [fetch] sends none
-  /// (architecture.md §13, D38).
+  /// (architecture.md §13, D39).
   final bool runsInBrowser;
 
   @override

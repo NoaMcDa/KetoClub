@@ -6,8 +6,9 @@ import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
 /// Normalises a 10bis `NextApi/GetRestaurantMenu` payload into a [Menu]
 /// (architecture.md §6.1, §18.1, issues #45, #468).
 ///
-/// Written against a real recording,
-/// `test/fixtures/tenbis_19156_menu.json` (#468, closing #44). 10bis
+/// Written against a real recording (#468, closing #44), now replaced by
+/// an invented menu in the same shape,
+/// `test/fixtures/tenbis_inventa_menu.json`. 10bis
 /// retired `api/v1.0/Restaurants/{id}/Menu` (it answers 404 for every
 /// id), and the endpoint its own web app reads now wraps the menu in an
 /// envelope:
@@ -17,23 +18,23 @@ import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
 ///   "Errors": null,
 ///   "Success": true,
 ///   "Data": {
-///     "resId": 19156,
+///     "resId": 900001,
 ///     "categoriesList": [
 ///       {
-///         "categoryID": 987906,
-///         "categoryName": "כריכים ",
+///         "categoryID": 610001,
+///         "categoryName": "סנדוויצ'ים ",
 ///         "dishList": [
 ///           {
-///             "dishId": 22610556,
-///             "dishName": "פיקולי גאודה",
-///             "dishDescription": "לחמנית חלה, חסה, עגבניה...",
-///             "dishPrice": 29,
-///             "dishImageUrl": "https://...cloudfront.net/...",
+///             "dishId": 4100001,
+///             "dishName": "לחמניית גבינה צהובה",
+///             "dishDescription": "לחמניית בריוש, חסה...",
+///             "dishPrice": 32,
+///             "dishImageUrl": "https://example.invalid/...",
 ///             "choices": [
 ///               {
-///                 "textBeforeChoosing": "תוספת סלט?",
+///                 "textBeforeChoosing": "להוסיף סלט?",
 ///                 "isForced": false,
-///                 "subs": [{"name": "סלט מיסטה", "price": 15}]
+///                 "subs": [{"name": "סלט ירוק", "price": 17}]
 ///               }
 ///             ]
 ///           }
@@ -70,7 +71,7 @@ import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
 ///   options. A sub's `price`, `isForced` and `maxPicksAllowed` are not
 ///   part of [DishOption] and are read nowhere.
 /// - `dishImageUrl` is never read: KetoClub shows no platform's
-///   photographs (architecture.md D38).
+///   photographs (architecture.md D39).
 /// - A dish id already used by an earlier category is dropped from every
 ///   later category: first category wins, as in `WoltMenuMapper`
 ///   (architecture.md §9.4 rules 3, 7).

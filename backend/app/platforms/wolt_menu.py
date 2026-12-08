@@ -11,7 +11,7 @@ currency is ``ILS`` unless a non-empty top-level ``currency`` says otherwise;
 a category's ``item_ids`` come first, then its (recursive) subcategories'; an
 unknown ``item_id`` or ``option_id`` is skipped; the first category to claim
 a dish id keeps it; ``venueName`` is always null; ``images`` is never read
-(D38).
+(D39).
 
 Since #516 an option group also carries ``paid`` (per value, true when its
 ``price`` is a number above 0) and ``required`` (per dish, from the dish's own

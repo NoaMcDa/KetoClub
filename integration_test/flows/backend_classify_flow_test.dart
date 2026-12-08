@@ -1,9 +1,9 @@
 // Flow test (FLOW_TEST_CONVENTIONS.md, architecture.md §18.4, D25; issue
-// #331, D38): a phone built with a KetoClub backend reads Wolt's list and
+// #331, D39): a phone built with a KetoClub backend reads Wolt's list and
 // menus itself, and asks the backend only to classify. A Discovery card
 // opens a menu read straight from Wolt, classified once by the server's
 // classify route, and uploaded to nothing: a Wolt menu never goes to the
-// shared menu store (D38). The Recent tab then lists the visit. The server
+// shared menu store (D39). The Recent tab then lists the visit. The server
 // answers with Keton (issues #527, #528; D32), which the app shows as
 // Keton's, and no request goes anywhere but the backend and Wolt. On first
 // launch the consent banner says what this build sends, and "Turn off"
@@ -103,7 +103,7 @@ void main() {
       'a card opens a menu read from Wolt on the device and classified '
       'once by the backend with Keton: the Keton chip, no rules banner, '
       'nothing uploaded, and Recent lists the visit (issues #331, #527, '
-      'D38)',
+      'D39)',
       (tester) async {
         // Setup
         final network = FlowBackendNetwork(
@@ -144,7 +144,7 @@ void main() {
           findsNothing,
         );
 
-        // Assert: a Wolt menu is never uploaded to the shared store (D38).
+        // Assert: a Wolt menu is never uploaded to the shared store (D39).
         await tester.pumpAndSettle();
         expect(fakes.menuStoreClient.uploads, isEmpty);
 

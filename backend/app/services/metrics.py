@@ -152,6 +152,10 @@ ImprovementOutcome = Literal["queued", "queue_full", "finished", "failed", "kept
   ``SCAN_IMPROVE_JOB_TIMEOUT_SECONDS``).
 * ``kept_first``: a finished job kept the first reading (counted in
   ``finished`` too).
+
+A menu job (D38, ``menu_improvements``) is counted under the same names;
+its ``kept_first`` is a job that ended without judging the rest (Keton was
+gone, or the answer it was given no longer fit the menu).
 """
 
 IMPROVEMENT_OUTCOMES: Final[tuple[ImprovementOutcome, ...]] = get_args(
@@ -229,6 +233,9 @@ class Metrics:
         self._log_last_written_at: datetime | None = None
         # Scan improvement jobs (#567).
         self._improvements: dict[str, int] = dict.fromkeys(IMPROVEMENT_OUTCOMES, 0)
+        # Menu jobs: a Keton answer's dishes past KETON_MAX_DISHES, judged
+        # in the background (KETON_BACKGROUND_TAIL).
+        self._menu_improvements: dict[str, int] = dict.fromkeys(IMPROVEMENT_OUTCOMES, 0)
         self._page_buckets = dict.fromkeys(_PAGE_BUCKET_NAMES, 0)
         self._page_count = 0
         self._page_sum = 0.0
@@ -320,10 +327,13 @@ class Metrics:
             if at is not None:
                 self._log_last_written_at = at.astimezone(UTC)
 
-    def count_improvement(self, outcome: str) -> None:
-        """One scan improvement ended as ``outcome`` (#567)."""
-        if outcome in self._improvements:
-            self._improvements[outcome] += 1
+    def count_improvement(self, outcome: str, *, kind: str = "scan") -> None:
+        """One scan improvement ended as ``outcome`` (#567); with ``kind``
+        ``menu``, one menu job judging a Keton answer's dishes past
+        ``KETON_MAX_DISHES``, counted under ``menu_improvements``."""
+        family = self._menu_improvements if kind == "menu" else self._improvements
+        if outcome in family:
+            family[outcome] += 1
 
     def observe_improved_page(self, seconds: float) -> None:
         """One page an improvement job read, in ``seconds`` (#567)."""
@@ -364,6 +374,7 @@ class Metrics:
              "scan_improvements": {outcome: n,
                                    "page_seconds": {"buckets": {edge: n},
                                                     "count", "sum"}},
+             "menu_improvements": {outcome: n},
              "photo_reader": {"pages": {outcome: n}, "requests", "retries",
                               "loop_guard_lines_removed",
                               "loop_guard_lines_shortened",
@@ -412,5 +423,6 @@ class Metrics:
                     "sum": self._page_sum,
                 },
             },
+            "menu_improvements": dict(self._menu_improvements),
             "photo_reader": photo_reader,
         }

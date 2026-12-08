@@ -12,7 +12,7 @@ import 'package:ketoclub/widgets/keto_score_badge.dart';
 import 'package:ketoclub/widgets/photo_tile.dart';
 
 /// One venue in the Discovery list (issue #40, `.design/Discovery.dc.html`):
-/// a banner where the artboard has a photo (never a picture, D38), the
+/// a banner where the artboard has a photo (never a picture, D39), the
 /// name, the keto score, the platform's blurb, a "{cuisine} · {N} min"
 /// meta line and the green/yellow counts.
 ///

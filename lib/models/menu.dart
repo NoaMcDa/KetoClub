@@ -135,7 +135,7 @@ final class DishOption {
 final class Dish {
   /// Creates a dish. [description] should be `''`, never null, when the
   /// platform did not supply one. A dish carries no photo: KetoClub
-  /// shows no platform's photographs (architecture.md D38). [page] is the
+  /// shows no platform's photographs (architecture.md D39). [page] is the
   /// 1-based page of a scanned menu the dish is printed on, and null for
   /// every platform menu and whenever the page is unknown.
   const new({
@@ -153,7 +153,7 @@ final class Dish {
   /// [price] or a malformed option — and never throws. `page` is read
   /// tolerantly: absent, null, non-int or below 1 all decode to a null
   /// [page], never to a failure of the whole entry. An `imageUrl` key,
-  /// which entries cached before D38 hold, is ignored.
+  /// which entries cached before D39 hold, is ignored.
   static Dish? tryFrom(Map<String, Object?> json) {
     final id = json['id'];
     final name = json['name'];

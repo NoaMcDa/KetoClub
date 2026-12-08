@@ -212,7 +212,7 @@ const _boundaries = <_Boundary>[
   // The menu endpoint's path (issue #168): the menu adapter only.
   _Boundary('/consumer-assortment/', {'services/menu/wolt/wolt_adapter.dart'}),
   // KetoClub's backend fetches nothing from Wolt or 10bis (architecture.md
-  // D38): no part of the app may name the raw proxy routes it once had.
+  // D39): no part of the app may name the raw proxy routes it once had.
   _Boundary('/v1/proxy/', <String>{}),
   // Wolt's retired menu endpoint answers every anonymous caller with a
   // zero-byte body (#22, #168); nothing under lib/ may name its path.
@@ -239,7 +239,7 @@ const _boundaries = <_Boundary>[
   }),
   // The thin client's complete-result routes (architecture.md D25, issue
   // #321), each pinned to the one Backend* service that calls it. The
-  // backend's Wolt and 10bis routes are gone (D38): no part of the app may
+  // backend's Wolt and 10bis routes are gone (D39): no part of the app may
   // name them. The venue routes are named in full: a bare `/v1/venues/` is
   // also a substring of Wolt's own `consumer-assortment/v1/venues/slug/`
   // path in the Wolt menu adapter.

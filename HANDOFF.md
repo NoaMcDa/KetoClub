@@ -1,4 +1,4 @@
-# KetoClub — handoff after Phase 1, the Phase 3 backend, Phase 2, Phase 4's scan core, Phase 8, D25, Keton (D31), No Gemini (D32), token-free scans (D33), nothing left for a language model (D34), PDF shrinking (D35), the photo reader decision (D36), two Settings groups out (D37) and Wolt and 10bis off the server (D38)
+# KetoClub — handoff after Phase 1, the Phase 3 backend, Phase 2, Phase 4's scan core, Phase 8, D25, Keton (D31), No Gemini (D32), token-free scans (D33), nothing left for a language model (D34), PDF shrinking (D35), the photo reader decision (D36), two Settings groups out (D37) and Wolt and 10bis off the server (D39)
 
 Written at the end of the session that built Phase 1, updated at the close of
 issue #36 after a second wave of parallel work substantially extended it,
@@ -18,8 +18,8 @@ scans read on the server with no tokens (D33, #506, #507), and for the
 removal of what was left for a language model (D34, #557), for a PDF shrunk
 on the device (D35), and for the decision on a better photo reader (D36, #572),
 which is built and joined and off by default, and for the removal of two Settings
-groups (D37), and for direction B's removals from
-`docs/RESTAURANT_SOURCES.md` (D38, branch `claude/keton-sources`). The branch `claude/keton-epic` has been pushed and a draft pull
+groups (D37), for the background second pass over a long menu (D38), and for direction B's removals from
+`docs/RESTAURANT_SOURCES.md` (D39, branch `claude/keton-sources`). The branch `claude/keton-epic` has been pushed and a draft pull
 request, #573, opened on the owner's decision; it is not merged.
 It says what exists, what is deliberately unfinished, and which
 mistakes are already paid for so nobody pays for them twice.
@@ -33,8 +33,8 @@ request.
 
 ## What shipped
 
-**D38 — Wolt and 10bis off the server, no quick score, no platform photos
-(2026-12-08).** Read `architecture.md` D38 and `docs/RESTAURANT_SOURCES.md`
+**D39 — Wolt and 10bis off the server, no quick score, no platform photos
+(2026-12-08).** Read `architecture.md` D39 and `docs/RESTAURANT_SOURCES.md`
 §5 step 1. The backend's Wolt and 10bis proxy, discovery,
 `/v1/venue-menus` and `/v1/venues/*` routes, their services, settings, proxy
 cache table, tests and the `wolt_venues` golden are deleted; `stored_menus`
@@ -54,6 +54,23 @@ built), `/v1/classify` and its caches still seeing Wolt dish text, Keton's
 Wolt training data, the repository's history, users' own photos, and the
 lawyer's questions (§2.4). The two recorded menus are replaced on
 `claude/keton-fixtures`.
+
+**D38 — A long menu's dishes past `KETON_MAX_DISHES` are judged in a
+background second pass (2026-12-08, branch `claude/keton-over100`).** Read
+`architecture.md` D38. The capped answer is unchanged and carries an
+`improvement` ticket with `kind: "dishes"` on `/v1/classify`,
+`/v1/text-menu`, `/v1/scan`, `/v1/website-menu` and `/v1/venue-menus` (removed
+by D39). A
+`MenuImprovementQueue` (the generalised Surya queue in
+`backend/app/services/scan_improve.py`) judges the tail with Keton
+(`keton_classify.finish_tail`), taking the inference slot only when idle,
+writes the whole analysis to the analysis cache and answers on
+`GET /v1/scan/improvements/{id}`. The app follows the job with the
+`ScanImprovementWatcher` (a "still checking the rest of the dishes" line) and
+swaps the verdicts in through `MenuController.adoptImprovement`; a failed job
+keeps the rules verdicts. No install id is held with a job. On by default;
+`KETON_BACKGROUND_TAIL=false` answers as before. Not followed after an app
+restart; never run against a live server.
 
 **D37 — The net-carb limit and the dietary toggles leave Settings
 (2026-12-07).** Read `architecture.md` D37. Settings no longer has either
@@ -138,8 +155,8 @@ joined, off by default).** Read `architecture.md` D36 and `docs/OCR_PHOTO_BAKEOF
   an old `.env` with `GEMINI_*` starts; a typo in a live setting now warns
   instead of failing.
 - **Copy:** AI wording names KetoClub's server, Keton or the reader instead,
-  as drafts for #558, which also has to decide the "Allow AI analysis"
-  consent label (kept). The iOS camera and photo-library strings say photos
+  as drafts for #558, except the nine consent strings approved on 2026-12-08
+  ("AI analysis" became "analysis"; the label is "Allow analysis"). The iOS camera and photo-library strings say photos
   go to KetoClub's server. The scan no longer announces an `llm` engine.
 - **Tests:** `test/architecture/no_language_model_test.dart` replaces
   `engine_predicate_test.dart`; the golden corpus is 12 documents.
@@ -231,7 +248,10 @@ fallback, it is history. In short:
   `/v1/chat`, `googleapis.com`, `generativelanguage`, `x-goog-api-key`,
   `flutter_secure_storage` or case-insensitive `gemini` anywhere under `lib/`,
   ARB and generated l10n included.
-- **Copy, drafts for the owner (#558).** Consent and privacy text in two
+- **Copy (#558).** Approved by the owner on 2026-12-08: the nine consent
+  strings, the scan notices, Keton's `why`, named-word, hidden-carb source,
+  waiter and choose-options lines. Still drafts: the legend, the scan "Read
+  from your pages" copy and pages note. Consent and privacy text in two
   variants, with a backend (`settingsConsentBody`, `consentDisclosureBody`:
   KetoClub's server analyses dish text itself, no outside AI service) and
   without (`settingsConsentBodyOnDevice`, `consentDisclosureBodyOnDevice`:
@@ -311,9 +331,9 @@ is the operator's view and `docs/KETON_EVAL.md` the numbers. In short:
   Keton has never run on a phone, in a real browser, or anywhere but one
   desktop, where its budget was measured.
 - **Owner decisions still open:** whether pasted menus are logged and
-  whether the log's timestamp is rounded; the draft wording (consent copy,
-  Keton legend lines, the `why` and named-word sentences, "Choose:
-  {options}"); hosting. (Which sources join `KETON_SOURCES` by default was
+  whether the log's timestamp is rounded; the draft wording that is left (Keton
+  legend lines, the scan "Read from your pages" copy and pages note; the
+  rest was approved 2026-12-08); hosting. (Which sources join `KETON_SOURCES` by default was
   decided on #504, 2026-12-03: every source with a converter. Where the
   bundle is published was decided on 2026-12-02.)
 
@@ -714,7 +734,8 @@ on GitHub — tooling exists for several of them, it did not close any of them.
    consumer-assortment endpoint (`consumer-api.wolt.com/consumer-api/
    consumer-assortment/v1/venues/slug/{slug}/assortment`) with the web-client
    header set (`lib/utils/wolt_headers.dart`), and `WoltMenuMapper` reads its
-   shape. `test/fixtures/wolt_hamosad_menu.json` is a **real recording** of it
+   shape. `test/fixtures/wolt_inventa_menu.json` is an **invented menu in the shape
+   of a real recording** of it (the recording was replaced on 2026-12-08)
    (12 categories, 56 items), the fixture the mapper and shape tests run
    against; the synthetic `/v4` fixture is gone. What the recording could not
    settle: the payload names no currency (the mapper defaults to `ILS`), no
@@ -730,8 +751,9 @@ on GitHub — tooling exists for several of them, it did not close any of them.
    `consumer-api.wolt.com` nor `restaurant-api.wolt.com` is reachable from
    here. `phase2_discovery_research.md` §2.4 has the exact capture steps for
    whoever records them.
-4. **The 10bis fixture is real but trimmed** (#468, closing #44).
-   `tenbis_19156_menu.json` was recorded from `NextApi/GetRestaurantMenu`
+4. **The 10bis fixture is invented, in the shape of a trimmed recording** (#468, closing #44).
+   The recording from `NextApi/GetRestaurantMenu` (now replaced by the
+   invented `tenbis_inventa_menu.json` in the same shape, 2026-12-08) was taken
    (10bis retired `api/v1.0/Restaurants/{id}/Menu`; it answers 404 for
    every id) and keeps 38 of the venue's 247 dishes. No phone or running
    backend has fetched a live 10bis menu yet. `test/fixtures/README.md`
@@ -763,7 +785,7 @@ on GitHub — tooling exists for several of them, it did not close any of them.
    are proven against respx-mocked Wolt (and, before D32, Gemini), the Python port against the
    golden corpus and the Dart clients against fakes. Unobserved: a real
    website read through `/v1/website-menu` (the `/v1/venue-menus` route is
-   gone, D38), a real `/v1/classify` and `/v1/scan` round trip with the
+   gone, D39), a real `/v1/classify` and `/v1/scan` round trip with the
    shared prompt, a real website read, and a phone built with the define talking
    to a backend on a LAN address. `backend/README.md` step 5b has the curls. The
    `wolt_venues` and `tenbis_menu` goldens replay **synthetic** payloads (#38,
@@ -793,7 +815,7 @@ spacing values) is enforced by a test; pixel fidelity by no test at all.
   `platformChanged`, on the theory that a loud schema-drift signal beats a silently
   missing dish. If real payloads ship the occasional odd entry — a null price on a
   "call for price" item — this turns one bad dish into an unreadable menu. The one
-  real recording (`wolt_hamosad_menu.json`, #168) has no such entry — every item has
+  real recording (#168; now replaced by the invented `wolt_inventa_menu.json`) had no such entry — every item has
   an integer price, a string description and well-formed options — so the trade
   stands; the two joins stay lenient (an unknown `item_id` or `option_id` is
   skipped, and the recording does carry two dangling `option_id`s). The trade is
@@ -1082,16 +1104,16 @@ this is the short list.
   `jsonDecode` rejects NaN/Infinity, so Python uses `parse_constant`.
 - **A fallback chain falls through only when the backend could not answer
   (D25), and its `switch`es have no `default`.** Website menus:
-  `backendUnreachable`, `offline`. Venue search has no chain since D38.
+  `backendUnreachable`, `offline`. Venue search has no chain since D39.
   The classifier, scan and chat chains are gone (D32): a text menu's
   `/v1/classify` failure goes to the router's rule engine, a scan has no
   fallback. A new failure reason must be placed deliberately.
-- **Nothing fetches a menu to score a Discovery card (D38).** Card numbers
+- **Nothing fetches a menu to score a Discovery card (D39).** Card numbers
   come from `MenuRepository.cached` only. Do not bring a Wolt or 10bis route,
   proxy, upload or image URL back: `docs/RESTAURANT_SOURCES.md` §2.3.
 - **Each D25 route name is pinned to one client file** by the architecture test,
   and the removed ones (`/v1/proxy/`, `/v1/venue-menus`, `/v1/venues/nearby`,
-  `/v1/venues/search`) to none (D38). `/v1/text-menu` is not pinned: nothing
+  `/v1/venues/search`) to none (D39). `/v1/text-menu` is not pinned: nothing
   calls it.
 - **Never put the install id beside content (D24).** `/v1/menus` reads it for
   rate limiting and deletes it; `stored_menus` has no column for it and no log
@@ -1106,7 +1128,7 @@ this is the short list.
 
 ## Where the reasoning lives
 
-- `architecture.md` §14 — the decisions log, now D1 to D38, each
+- `architecture.md` §14 — the decisions log, now D1 to D39, each
   recording what was decided, why, and what it supersedes. The `(Phase 1)` markers throughout
   were added across both waves of that work. D10 was rewritten in place, not
   appended to: it first recorded that a connectivity pre-check was deliberately
@@ -1118,9 +1140,10 @@ this is the short list.
   (Phase 2, issue #41/#42) records what a Discovery venue card may claim before
   its menu is opened — a score and counts only for venues already cached on the
   device, nothing fetched on load or scroll.
-- D38 (`architecture.md` §14) is the newest entry: the backend leaves Wolt and
+- D39 (`architecture.md` §14) is the newest entry: the backend leaves Wolt and
   10bis alone, the quick score and platform photos go
-  (`docs/RESTAURANT_SOURCES.md`, direction B). D37: the net-carb limit and dietary
+  (`docs/RESTAURANT_SOURCES.md`, direction B). D38: a long menu's dishes past
+  `KETON_MAX_DISHES` get a background second pass. D37: the net-carb limit and dietary
   toggles left Settings. D36 is the photo reader decision (#572): built and joined,
   off by default. `docs/OCR_PHOTO_BAKEOFF.md` has the numbers.
 - D34 (`architecture.md` §14) is an earlier entry: what was left for a
@@ -1136,7 +1159,7 @@ this is the short list.
   prompt/parser code kept for parity, deleted by D34).
 - D31 (`architecture.md` §14): Keton on the backend. Its
   "What it accepts", "What it costs" and "Not built, and not decided" lists
-  are the honest summary (draft wording, no carb estimate, a 563 MB bundle,
+  are the honest summary (wording partly approved 2026-12-08, no carb estimate, a 563 MB bundle,
   a second store, nothing hosted). §17 items 8 to 14 are its open questions.
 - D25 (`architecture.md` §14): its "What it accepts" and
   "What it costs" lists are the honest summary of the risk (Wolt and a server's

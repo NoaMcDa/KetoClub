@@ -1,7 +1,7 @@
 // Flow test (FLOW_TEST_CONVENTIONS.md, architecture.md §18.4; issue #529):
 // a phone built with a KetoClub backend opens a Wolt menu it read itself
 // and the server classified with Keton, the trained dish classifier
-// (D38). Keton gives no net-carb estimate, so no dish shows a carb chip
+// (D39). Keton gives no net-carb estimate, so no dish shows a carb chip
 // and the waiter card has no "safe to order" line; a yellow dish's kitchen
 // question arrives as a hidden-carb entry and is shown with its script on
 // the waiter card.
@@ -166,7 +166,7 @@ void main() {
       (tester) async {
         // Setup: a phone build with a backend, located, disclosure seen.
         // The device reads the menu from Wolt and the backend classifies
-        // it with Keton (D38).
+        // it with Keton (D39).
         final network = FlowBackendNetwork(
           menu: _menu,
           venues: const <Venue>[_venue],

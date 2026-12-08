@@ -160,7 +160,7 @@ void main() {
     });
 
     testWidgets('listing Explore results fetches no menu and classifies '
-        'nothing (D38)', (tester) async {
+        'nothing (D39)', (tester) async {
       // Arrange: the real Explore route over faked services, so this
       // checks the wiring in generateRoute, not a controller built by
       // hand.
@@ -369,8 +369,8 @@ void main() {
       await tester.pumpAndSettle();
       final navigator =
           tester.state<NavigatorState>(find.byType(Navigator).first)..pushNamed(
-            '/venue/wolt/hamosad',
-            arguments: const VenueOpenHint(name: 'Hamosad'),
+            '/venue/wolt/inventa',
+            arguments: const VenueOpenHint(name: 'Inventa'),
           );
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip(_en.actionOpenSettings));
@@ -398,8 +398,8 @@ void main() {
       tester
           .state<NavigatorState>(find.byType(Navigator).first)
           .pushNamed(
-            '/venue/wolt/hamosad',
-            arguments: const VenueOpenHint(name: 'Hamosad'),
+            '/venue/wolt/inventa',
+            arguments: const VenueOpenHint(name: 'Inventa'),
           );
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip(_en.actionOpenSettings));
@@ -459,11 +459,11 @@ void main() {
 
       // Act / Assert: a venue route is titled with the name the card passed.
       navigator.pushNamed(
-        '/venue/wolt/hamosad',
-        arguments: const VenueOpenHint(name: 'Hamosad'),
+        '/venue/wolt/inventa',
+        arguments: const VenueOpenHint(name: 'Inventa'),
       );
       await tester.pumpAndSettle();
-      expect(titles.last, documentTitle('Hamosad'));
+      expect(titles.last, documentTitle('Inventa'));
       navigator.pop();
       await tester.pumpAndSettle();
       expect(titles.last, documentTitle(_en.navSettings));

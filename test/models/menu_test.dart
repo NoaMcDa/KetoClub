@@ -430,7 +430,7 @@ void main() {
       expect(result?.description, equals(''));
     });
 
-    test('tryFrom ignores an imageUrl key, which entries cached before D38 '
+    test('tryFrom ignores an imageUrl key, which entries cached before D39 '
         'hold, and toJson writes none', () {
       // Arrange
       final json = <String, Object?>{

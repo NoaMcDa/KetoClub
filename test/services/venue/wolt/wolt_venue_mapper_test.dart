@@ -435,7 +435,7 @@ void main() {
     });
 
     test('reads no image: a venue with a brand image maps as one without '
-        '(D38)', () {
+        '(D39)', () {
       // Act
       final withImage = _single(<String, Object?>{
         'slug': 's',

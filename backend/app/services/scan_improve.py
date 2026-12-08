@@ -32,6 +32,16 @@ word read from one, or a job id; a log line carries counts and a state.
 **Concurrency.** Every method of :class:`ImprovementQueue` runs on the
 event loop. The improver runs in a worker thread and reports progress
 through :class:`ImproveProgress`, whose counter it alone writes.
+
+**Menu jobs (the second pass, D38).** The same machinery, in a queue of
+its own (:class:`MenuImprovementQueue`, ``app.state.menu_improvements``),
+judges the dishes a live Keton answer left to the rule engine because they
+came after the first ``KETON_MAX_DISHES``
+(:class:`app.services.keton_classify.KetonTail`). A job holds that menu,
+the answer given and the dishes to judge, never an install id, and ends
+with the whole menu judged, written to the analysis cache. Its own queue so
+a menu job never waits hours behind a Surya job, and Surya's queue stays
+off when Surya is. Both share :class:`_JobQueue` and the status route.
 """
 
 import asyncio
@@ -42,7 +52,7 @@ import threading
 import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Final, Literal, Protocol
+from typing import TYPE_CHECKING, ClassVar, Final, Literal, Protocol
 
 from app.keto.models import AnalysisOptionsSnapshot, Menu, MenuAnalysed
 from app.keto.vocabulary import vocabulary
@@ -55,6 +65,7 @@ from app.services.scan import Scanned
 if TYPE_CHECKING:
     from app.config import Settings
     from app.reading.surya import SuryaReader
+    from app.services.keton_classify import KetonTail
     from app.services.surya_improver import BackgroundClassifier
 
 logger = logging.getLogger("ketoclub.scan_improve")
@@ -103,7 +114,9 @@ class ScanPageInput:
 class ImprovedScan:
     """The improver's reading: the menu, addressed ``scan/<fingerprint>``
     with every dish's ``page``, and its analysis, as the scan service builds
-    them (:class:`app.services.scan.Scanned` without the cache header)."""
+    them (:class:`app.services.scan.Scanned` without the cache header).
+    For a menu job (D38): the menu as it was classified, under its own ref,
+    and its analysis with every dish judged."""
 
     menu: Menu
     analysis: MenuAnalysed
@@ -230,7 +243,7 @@ def replaces_first(first: Menu, improved: Menu) -> bool:
 class JobStatus:
     """What ``GET /v1/scan/improvements/{id}`` answers. ``kept_first`` is
     set only when ``state`` is ``done``, and ``result`` only when it is
-    false."""
+    false. A menu job reads no page: both page counts are 0."""
 
     state: JobState
     pages_done: int
@@ -239,15 +252,24 @@ class JobStatus:
     result: ImprovedScan | None = None
 
 
+JobWork = Callable[[ImproveProgress], ImprovedScan | None]
+"""What a job runs, in a worker thread: its answer, or ``None`` when it
+could not do better. It may raise: the job then ends ``failed``."""
+
+
 @dataclass(slots=True)
 class _Job:
-    """One job. ``pages``, ``options`` and ``first`` are ``None`` once it
-    has ended; ``finished_at`` is set then (the clock's reading)."""
+    """One job. ``work`` and ``replaces`` hold its input (the pages and the
+    first reading, or a menu and the answer it was given) and are ``None``
+    once it has ended; ``finished_at`` is set then (the clock's reading).
+    ``units`` is what a log line counts: pages, or dishes to judge. ``key``
+    is a menu job's analysis cache key, which names no install."""
 
-    pages: tuple[ScanPageInput, ...] | None
-    options: AnalysisOptionsSnapshot | None
-    first: Menu | None
+    work: JobWork | None
+    replaces: Callable[[ImprovedScan], bool] | None
     pages_total: int
+    units: int
+    key: str | None = None
     state: JobState = "queued"
     progress: ImproveProgress | None = None
     kept_first: bool | None = None
@@ -257,18 +279,223 @@ class _Job:
     def end(self, state: JobState, now: float) -> None:
         """Ends the job as ``state`` and drops what it held."""
         self.state = state
-        self.pages = None
-        self.options = None
-        self.first = None
+        self.work = None
+        self.replaces = None
         self.finished_at = now
 
 
-class ImprovementQueue:
-    """The in-memory job queue and its workers (see the module docstring).
+class _JobQueue:
+    """The in-memory job queue and its workers (see the module docstring),
+    whatever its jobs run. ``enabled`` false: :meth:`_queue` always answers
+    ``None`` and no worker starts."""
 
-    ``improver`` ``None`` or ``enabled`` false: :meth:`submit` always answers
-    ``None`` and no worker starts.
-    """
+    _kind: ClassVar[Literal["scan", "menu"]] = "scan"
+    """The counters' family (``Metrics.count_improvement``)."""
+    _name: ClassVar[str] = "scan improvement"
+    """How a log line names a job."""
+    _unit: ClassVar[str] = "pages"
+    """What a log line counts."""
+
+    def __init__(
+        self,
+        metrics: Metrics,
+        *,
+        enabled: bool,
+        workers: int,
+        max_queue: int,
+        job_timeout_seconds: float,
+        keep_seconds: float,
+        clock: Callable[[], float],
+    ) -> None:
+        self._metrics = metrics
+        self._enabled = enabled
+        self._workers = workers
+        self._max_queue = max_queue
+        self._timeout = job_timeout_seconds
+        self._keep = keep_seconds
+        self._clock = clock
+        self._jobs: dict[str, _Job] = {}
+        # A queued or running job's id by its key, so the same menu opened
+        # twice while it is judged is one job.
+        self._pending: dict[str, str] = {}
+        self._waiting: asyncio.Queue[str] | None = None
+        self._tasks: list[asyncio.Task[None]] = []
+
+    @property
+    def enabled(self) -> bool:
+        """Whether a job may be queued."""
+        return self._enabled
+
+    def start(self) -> None:
+        """Starts the workers on the running loop (the app's lifespan)."""
+        if not self._enabled or self._tasks:
+            return
+        self._waiting = asyncio.Queue()
+        self._tasks = [asyncio.create_task(self._work()) for _ in range(self._workers)]
+
+    async def aclose(self) -> None:
+        """Stops the workers; a running job is asked to stop. Every job is
+        forgotten, as a restart forgets it."""
+        for job in self._jobs.values():
+            if job.progress is not None:
+                job.progress.request_stop()
+        for task in self._tasks:
+            task.cancel()
+        for task in self._tasks:
+            with contextlib.suppress(asyncio.CancelledError):
+                await task
+        self._tasks = []
+        self._jobs.clear()
+        self._pending.clear()
+
+    def _queue(
+        self,
+        work: JobWork,
+        replaces: Callable[[ImprovedScan], bool],
+        *,
+        pages_total: int,
+        units: int,
+        key: str | None = None,
+    ) -> str | None:
+        """Queues ``work`` and answers the job's id; ``None`` (and nothing
+        kept) when the queue is off or ``max_queue`` jobs already wait. A
+        ``key`` already queued or running answers that job's id."""
+        waiting = self._waiting
+        if not self._enabled or waiting is None:
+            return None
+        self._sweep()
+        if key is not None and (pending := self._pending.get(key)) is not None:
+            return pending
+        if waiting.qsize() >= self._max_queue:
+            self._metrics.count_improvement("queue_full", kind=self._kind)
+            logger.info("%s not queued: queue full", self._name)
+            return None
+        job_id = secrets.token_urlsafe(_ID_BYTES)
+        self._jobs[job_id] = _Job(
+            work=work, replaces=replaces, pages_total=pages_total, units=units, key=key
+        )
+        if key is not None:
+            self._pending[key] = job_id
+        waiting.put_nowait(job_id)
+        self._metrics.count_improvement("queued", kind=self._kind)
+        logger.info("%s queued %s=%d", self._name, self._unit, units)
+        return job_id
+
+    def status(self, job_id: str) -> JobStatus | None:
+        """Where the job ``job_id`` is, or ``None`` when no such job is
+        known (never queued, expired, or lost to a restart)."""
+        self._sweep()
+        job = self._jobs.get(job_id)
+        if job is None:
+            return None
+        done = job.progress.pages_done if job.progress is not None else 0
+        if job.state == "done":
+            done = job.pages_total
+        return JobStatus(
+            state=job.state,
+            pages_done=min(done, job.pages_total),
+            pages_total=job.pages_total,
+            kept_first=job.kept_first,
+            result=job.result,
+        )
+
+    def held_pages(self) -> int:
+        """How many jobs hold their input right now (queued or running):
+        page bytes for a scan, a menu for a menu job."""
+        return sum(1 for job in self._jobs.values() if job.work is not None)
+
+    def _sweep(self) -> None:
+        """Forgets every finished job older than ``keep_seconds``."""
+        now = self._clock()
+        expired = [
+            job_id
+            for job_id, job in self._jobs.items()
+            if job.finished_at is not None and now - job.finished_at >= self._keep
+        ]
+        for job_id in expired:
+            del self._jobs[job_id]
+
+    async def _work(self) -> None:
+        """One worker: takes the oldest waiting job, runs it, repeats."""
+        waiting = self._waiting
+        assert waiting is not None
+        while True:
+            job_id = await waiting.get()
+            job = self._jobs.get(job_id)
+            if job is not None and job.state == "queued":
+                await self._run(job)
+
+    async def _run(self, job: _Job) -> None:
+        """Runs ``job`` to its end; never raises but for cancellation."""
+        work, replaces = job.work, job.replaces
+        assert work is not None and replaces is not None
+        progress = ImproveProgress(self._clock)
+        job.progress = progress
+        job.state = "running"
+        started = time.monotonic()
+        reading = asyncio.ensure_future(asyncio.to_thread(work, progress))
+        del work
+        try:
+            improved = await asyncio.wait_for(asyncio.shield(reading), self._timeout)
+        except TimeoutError:
+            progress.request_stop()
+            # The thread cannot be killed: wait for it to give up, so no
+            # more than ``workers`` jobs ever run at once.
+            with contextlib.suppress(Exception):
+                await reading
+            self._fail(job, progress, "timeout")
+            return
+        except asyncio.CancelledError:
+            progress.request_stop()
+            raise
+        except Exception as error:  # noqa: BLE001 - any job failure fails the job
+            self._fail(job, progress, type(error).__name__)
+            return
+        for seconds in progress.page_seconds:
+            self._metrics.observe_improved_page(seconds)
+        if improved is None or not replaces(improved):
+            job.kept_first = True
+            self._metrics.count_improvement("kept_first", kind=self._kind)
+        else:
+            job.kept_first = False
+            job.result = improved
+        self._end(job, "done")
+        self._metrics.count_improvement("finished", kind=self._kind)
+        logger.info(
+            "%s done %s=%d keptFirst=%s seconds=%.1f",
+            self._name,
+            self._unit,
+            job.units,
+            job.kept_first,
+            time.monotonic() - started,
+        )
+
+    def _end(self, job: _Job, state: JobState) -> None:
+        """Ends ``job`` as ``state``; its key is free again."""
+        if job.key is not None:
+            self._pending.pop(job.key, None)
+        job.end(state, self._clock())
+
+    def _fail(self, job: _Job, progress: ImproveProgress, cause: str) -> None:
+        """Ends ``job`` as ``failed`` for ``cause`` (a class name, or
+        ``timeout``)."""
+        for seconds in progress.page_seconds:
+            self._metrics.observe_improved_page(seconds)
+        self._end(job, "failed")
+        self._metrics.count_improvement("failed", kind=self._kind)
+        logger.warning(
+            "%s failed %s=%d done=%d cause=%s",
+            self._name,
+            self._unit,
+            job.units,
+            progress.pages_done,
+            cause,
+        )
+
+
+class ImprovementQueue(_JobQueue):
+    """Scans read again (#567). ``improver`` ``None`` or ``enabled`` false:
+    :meth:`submit` always answers ``None`` and no worker starts."""
 
     def __init__(
         self,
@@ -282,17 +509,16 @@ class ImprovementQueue:
         keep_seconds: float = 86400.0,
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
+        super().__init__(
+            metrics,
+            enabled=enabled and improver is not None,
+            workers=workers,
+            max_queue=max_queue,
+            job_timeout_seconds=job_timeout_seconds,
+            keep_seconds=keep_seconds,
+            clock=clock,
+        )
         self._improver = improver
-        self._metrics = metrics
-        self._enabled = enabled and improver is not None
-        self._workers = workers
-        self._max_queue = max_queue
-        self._timeout = job_timeout_seconds
-        self._keep = keep_seconds
-        self._clock = clock
-        self._jobs: dict[str, _Job] = {}
-        self._waiting: asyncio.Queue[str] | None = None
-        self._tasks: list[asyncio.Task[None]] = []
 
     @classmethod
     def from_settings(
@@ -310,32 +536,6 @@ class ImprovementQueue:
             keep_seconds=settings.SCAN_IMPROVE_RESULT_TTL_SECONDS,
         )
 
-    @property
-    def enabled(self) -> bool:
-        """Whether a scan may be offered an improvement."""
-        return self._enabled
-
-    def start(self) -> None:
-        """Starts the workers on the running loop (the app's lifespan)."""
-        if not self._enabled or self._tasks:
-            return
-        self._waiting = asyncio.Queue()
-        self._tasks = [asyncio.create_task(self._work()) for _ in range(self._workers)]
-
-    async def aclose(self) -> None:
-        """Stops the workers; a running improver is asked to stop. Every
-        job is forgotten, as a restart forgets it."""
-        for job in self._jobs.values():
-            if job.progress is not None:
-                job.progress.request_stop()
-        for task in self._tasks:
-            task.cancel()
-        for task in self._tasks:
-            with contextlib.suppress(asyncio.CancelledError):
-                await task
-        self._tasks = []
-        self._jobs.clear()
-
     def submit(
         self,
         pages: Sequence[ScanPageInput],
@@ -348,27 +548,23 @@ class ImprovementQueue:
         be improved, or ``SCAN_IMPROVE_MAX_QUEUE`` jobs already wait.
         ``first`` is the first reading, kept only to compare against.
         """
-        waiting = self._waiting
-        if not self._enabled or waiting is None:
+        improver = self._improver
+        if not self._enabled or improver is None:
             return None
-        pages_total = sum(1 for page in pages if page.improve)
         if not any(page.to_read for page in pages):
             # Nothing to read again: every page is a text layer, or every
             # photograph failed the readability gate (#565).
             return None
-        self._sweep()
-        if waiting.qsize() >= self._max_queue:
-            self._metrics.count_improvement("queue_full")
-            logger.info("scan improvement not queued: queue full")
-            return None
-        job_id = secrets.token_urlsafe(_ID_BYTES)
-        self._jobs[job_id] = _Job(
-            pages=tuple(pages), options=options, first=first, pages_total=pages_total
-        )
-        waiting.put_nowait(job_id)
-        self._metrics.count_improvement("queued")
-        logger.info("scan improvement queued pages=%d", pages_total)
-        return job_id
+        held = tuple(pages)
+        pages_total = sum(1 for page in held if page.improve)
+
+        def work(progress: ImproveProgress) -> ImprovedScan | None:
+            return improver.improve(held, options, progress)
+
+        def replaces(improved: ImprovedScan) -> bool:
+            return replaces_first(first, improved.menu)
+
+        return self._queue(work, replaces, pages_total=pages_total, units=pages_total)
 
     def offer(
         self,
@@ -395,106 +591,83 @@ class ImprovementQueue:
         ]
         return self.submit(inputs, options, scanned.menu)
 
-    def status(self, job_id: str) -> JobStatus | None:
-        """Where the job ``job_id`` is, or ``None`` when no such job is
-        known (never queued, expired, or lost to a restart)."""
-        self._sweep()
-        job = self._jobs.get(job_id)
-        if job is None:
+
+class TailFinisher(Protocol):
+    """Judges a Keton answer's dishes past ``KETON_MAX_DISHES`` (D38):
+    :meth:`app.services.surya_improver.BackgroundClassifier.finish_tail`."""
+
+    def finish_tail(
+        self, tail: "KetonTail", progress: ImproveProgress
+    ) -> MenuAnalysed | None:
+        """The whole menu's analysis, or ``None`` when Keton could not
+        judge the rest (or ``progress`` asked to stop). Blocks: runs in a
+        worker thread."""
+        ...
+
+
+class MenuImprovementQueue(_JobQueue):
+    """Menu jobs: the second pass over a Keton answer's dishes past
+    ``KETON_MAX_DISHES`` (D38). On unless ``KETON_BACKGROUND_TAIL`` is
+    off; jobs are keyed by the analysis cache key, so a menu opened again
+    while it is judged is the same job."""
+
+    _kind = "menu"
+    _name = "menu improvement"
+    _unit = "dishes"
+
+    def __init__(
+        self,
+        finisher: TailFinisher,
+        metrics: Metrics,
+        *,
+        enabled: bool,
+        workers: int = 1,
+        max_queue: int = 20,
+        job_timeout_seconds: float = 1800.0,
+        keep_seconds: float = 3600.0,
+        clock: Callable[[], float] = time.monotonic,
+    ) -> None:
+        super().__init__(
+            metrics,
+            enabled=enabled,
+            workers=workers,
+            max_queue=max_queue,
+            job_timeout_seconds=job_timeout_seconds,
+            keep_seconds=keep_seconds,
+            clock=clock,
+        )
+        self._finisher = finisher
+
+    @classmethod
+    def from_settings(
+        cls, settings: "Settings", finisher: TailFinisher, metrics: Metrics
+    ) -> "MenuImprovementQueue":
+        """A queue bounded by ``settings``: on when ``KETON_BACKGROUND_TAIL``
+        is (the default) and ``CLASSIFIER_ENGINE`` is ``keton``."""
+        return cls(
+            finisher,
+            metrics,
+            enabled=settings.KETON_BACKGROUND_TAIL and settings.keton_selected,
+            max_queue=settings.KETON_TAIL_MAX_QUEUE,
+            job_timeout_seconds=settings.KETON_TAIL_JOB_TIMEOUT_SECONDS,
+            keep_seconds=settings.KETON_TAIL_RESULT_TTL_SECONDS,
+        )
+
+    def offer(self, tail: "KetonTail | None") -> str | None:
+        """Queues ``tail`` to be judged and answers the job's id; ``None``
+        when there is no tail, the queue is off or full."""
+        if tail is None:
             return None
-        done = job.progress.pages_done if job.progress is not None else 0
-        if job.state == "done":
-            done = job.pages_total
-        return JobStatus(
-            state=job.state,
-            pages_done=min(done, job.pages_total),
-            pages_total=job.pages_total,
-            kept_first=job.kept_first,
-            result=job.result,
-        )
+        finisher = self._finisher
 
-    def held_pages(self) -> int:
-        """How many jobs hold page bytes right now (queued or running)."""
-        return sum(1 for job in self._jobs.values() if job.pages is not None)
+        def work(progress: ImproveProgress) -> ImprovedScan | None:
+            analysis = finisher.finish_tail(tail, progress)
+            return None if analysis is None else ImprovedScan(tail.menu, analysis)
 
-    def _sweep(self) -> None:
-        """Forgets every finished job older than ``keep_seconds``."""
-        now = self._clock()
-        expired = [
-            job_id
-            for job_id, job in self._jobs.items()
-            if job.finished_at is not None and now - job.finished_at >= self._keep
-        ]
-        for job_id in expired:
-            del self._jobs[job_id]
-
-    async def _work(self) -> None:
-        """One worker: takes the oldest waiting job, runs it, repeats."""
-        waiting = self._waiting
-        assert waiting is not None
-        while True:
-            job_id = await waiting.get()
-            job = self._jobs.get(job_id)
-            if job is not None and job.state == "queued":
-                await self._run(job)
-
-    async def _run(self, job: _Job) -> None:
-        """Runs ``job`` to its end; never raises but for cancellation."""
-        improver = self._improver
-        pages, options, first = job.pages, job.options, job.first
-        assert improver is not None and pages is not None
-        assert options is not None and first is not None
-        progress = ImproveProgress(self._clock)
-        job.progress = progress
-        job.state = "running"
-        started = time.monotonic()
-        reading = asyncio.ensure_future(
-            asyncio.to_thread(improver.improve, pages, options, progress)
-        )
-        del pages, options
-        try:
-            improved = await asyncio.wait_for(asyncio.shield(reading), self._timeout)
-        except TimeoutError:
-            progress.request_stop()
-            # The thread cannot be killed: wait for it to give up, so no
-            # more than SCAN_IMPROVE_WORKERS improvers ever run at once.
-            with contextlib.suppress(Exception):
-                await reading
-            self._fail(job, progress, "timeout")
-            return
-        except asyncio.CancelledError:
-            progress.request_stop()
-            raise
-        except Exception as error:  # noqa: BLE001 - any improver failure fails the job
-            self._fail(job, progress, type(error).__name__)
-            return
-        for seconds in progress.page_seconds:
-            self._metrics.observe_improved_page(seconds)
-        if improved is None or not replaces_first(first, improved.menu):
-            job.kept_first = True
-            self._metrics.count_improvement("kept_first")
-        else:
-            job.kept_first = False
-            job.result = improved
-        job.end("done", self._clock())
-        self._metrics.count_improvement("finished")
-        logger.info(
-            "scan improvement done pages=%d keptFirst=%s seconds=%.1f",
-            job.pages_total,
-            job.kept_first,
-            time.monotonic() - started,
-        )
-
-    def _fail(self, job: _Job, progress: ImproveProgress, cause: str) -> None:
-        """Ends ``job`` as ``failed`` for ``cause`` (a class name, or
-        ``timeout``)."""
-        for seconds in progress.page_seconds:
-            self._metrics.observe_improved_page(seconds)
-        job.end("failed", self._clock())
-        self._metrics.count_improvement("failed")
-        logger.warning(
-            "scan improvement failed pages=%d done=%d cause=%s",
-            job.pages_total,
-            progress.pages_done,
-            cause,
+        return self._queue(
+            work,
+            lambda _improved: True,
+            pages_total=0,
+            units=len(tail.indexes),
+            key=tail.key,
         )

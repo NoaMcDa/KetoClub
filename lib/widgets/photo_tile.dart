@@ -6,7 +6,7 @@ import 'package:ketoclub/theme/app_tokens.dart';
 /// draws a photo (`.design/Discovery.dc.html`, issue #50), filled with the
 /// theme's placeholder gradient.
 ///
-/// **It never shows a picture (architecture.md D38).** KetoClub shows no
+/// **It never shows a picture (architecture.md D39).** KetoClub shows no
 /// platform's photographs — Wolt's and 10bis's terms reserve them — and no
 /// venue or dish carries a photo address any more, so there is nothing to
 /// load. The block stays because the card's pills (the green count, the

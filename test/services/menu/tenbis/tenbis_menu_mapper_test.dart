@@ -9,15 +9,16 @@ import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
 import 'package:ketoclub/services/menu/tenbis/tenbis_menu_mapper.dart';
 
 /// The ref every mapper test asks for.
-const VenueRef _ref = VenueRef(source: MenuSource.tenbis, platformId: '19156');
+const VenueRef _ref = VenueRef(source: MenuSource.tenbis, platformId: '900001');
 
 /// The fixed timestamp every mapper test stamps a menu with.
 final DateTime _fetchedAt = DateTime.utc(2026);
 
-/// The recorded, trimmed 10bis payload (see `test/fixtures/README.md`).
-Map<String, Object?> _recording() =>
-    jsonDecode(File('test/fixtures/tenbis_19156_menu.json').readAsStringSync())
-        as Map<String, Object?>;
+/// The invented 10bis payload in the live shape (see
+/// `test/fixtures/README.md`).
+Map<String, Object?> _recording() => jsonDecode(
+  File('test/fixtures/tenbis_inventa_menu.json').readAsStringSync(),
+) as Map<String, Object?>;
 
 /// A dish in the live shape, with [extra] merged over it.
 Map<String, Object?> _dish(
@@ -49,7 +50,7 @@ Map<String, Object?> _category(
 Map<String, Object?> _envelope(Object? categories) => <String, Object?>{
   'Errors': null,
   'Success': true,
-  'Data': <String, Object?>{'resId': 19156, 'categoriesList': categories},
+  'Data': <String, Object?>{'resId': 900001, 'categoriesList': categories},
   'ShoppingCartGuid': '00000000-0000-0000-0000-000000000000',
 };
 
@@ -64,8 +65,8 @@ void _expectFailure(Map<String, Object?> json, MenuFetchFailureReason reason) {
 }
 
 void main() {
-  group('TenBisMenuMapper on the recorded payload', () {
-    test('maps every category and dish of the recording', () {
+  group('TenBisMenuMapper on the invented payload', () {
+    test('maps every category and dish of the fixture', () {
       // Arrange
       final json = _recording();
 
@@ -90,29 +91,29 @@ void main() {
       final dish = first.dishes.first;
 
       // Assert
-      expect(first.id, equals('cat_987906'));
-      expect(first.name, equals('כריכים '));
-      expect(dish.id, equals('22610556'));
-      expect(dish.name, equals('פיקולי גאודה'));
+      expect(first.id, equals('cat_610001'));
+      expect(first.name, equals("סנדוויצ'ים "));
+      expect(dish.id, equals('4100001'));
+      expect(dish.name, equals('לחמניית גבינה צהובה'));
       expect(
         dish.description,
-        equals('לחמנית חלה, חסה, עגבניה, גבינת גאודה וחמאה.'),
+        equals('לחמניית בריוש, חסה, מלפפון, גבינה צהובה וחמאה.'),
       );
-      expect(dish.price, equals(29.0));
+      expect(dish.price, equals(32.0));
       expect(
         dish.options.map((option) => option.name),
         equals(<String>[
-          'לחם ללא גלוטן - כריכים',
-          'שתייה לבחירה',
-          'קינוח לבחירה',
-          'תוספת סלט?',
+          "לחם בלי גלוטן - סנדוויצ'ים",
+          'בחרו משקה',
+          'בחרו קינוח',
+          'להוסיף סלט?',
         ]),
       );
-      expect(dish.options.first.values, equals(<String>['לחמנייה ללא גלוטן']));
+      expect(dish.options.first.values, equals(<String>['לחמנייה בלי גלוטן']));
       expect(dish.options[1].values, hasLength(6));
     });
 
-    test('reads no dish photo: no dish carries an imageUrl (D38)', () {
+    test('reads no dish photo: no dish carries an imageUrl (D39)', () {
       // Act
       final dishes = _mapped(_recording()).allDishes;
 
@@ -128,10 +129,10 @@ void main() {
 
       // Act
       final dish = _mapped(json).allDishes
-          .firstWhere((dish) => dish.id == '22610744');
+          .firstWhere((dish) => dish.id == '4100031');
 
       // Assert
-      expect(dish.name, equals('פיצה'));
+      expect(dish.name, equals('פיצה קפואה'));
       expect(dish.options, isEmpty);
     });
   });

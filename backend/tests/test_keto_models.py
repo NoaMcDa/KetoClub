@@ -57,7 +57,7 @@ def _round_trip(model: type[BaseModel], text: str) -> str:
 # --- Dart-shaped samples -------------------------------------------------------
 
 _WOLT_MENU = (
-    '{"venueRef":{"source":"wolt","platformId":"hamosad"},"currency":"ILS",'
+    '{"venueRef":{"source":"wolt","platformId":"inventa"},"currency":"ILS",'
     '"fetchedAt":"2026-09-25T10:15:30.123Z","categories":['
     '{"id":"c1","name":"Steaks","dishes":['
     '{"id":"d1","name":"Entrecôte 300g","description":"With potato purée",'
@@ -69,7 +69,7 @@ _WOLT_MENU = (
     '{"id":"d2","name":"סלט ירוק","description":"","price":0.0,"options":[],'
     '"page":null}]},'
     '{"id":"c2","name":"Drinks","dishes":[]}],'
-    '"venueName":"HaMosad"}'
+    '"venueName":"Inventa"}'
 )
 
 _SCANNED_MENU = (
@@ -254,7 +254,7 @@ def test_an_integer_price_reads_as_a_double() -> None:
 def test_an_image_url_from_an_older_app_is_accepted_and_dropped(
     value: object,
 ) -> None:
-    """A dish carries no photo (D38); an older build's ``imageUrl`` is
+    """A dish carries no photo (D39); an older build's ``imageUrl`` is
     dropped, not refused, and never written back."""
     dish = Dish.model_validate(_dish(imageUrl=value))
     assert "imageUrl" not in to_json(dish)
@@ -588,7 +588,7 @@ def test_classify_bodies_carry_the_dart_shapes() -> None:
     request = ClassifyRequest.model_validate(
         {"menu": json.loads(_WOLT_MENU), "options": _OPTIONS}
     )
-    assert request.menu.venue_name == "HaMosad"
+    assert request.menu.venue_name == "Inventa"
     response = ClassifyResponse(
         analysis=MenuAnalysed.model_validate(json.loads(_MODEL_ANALYSIS))
     )

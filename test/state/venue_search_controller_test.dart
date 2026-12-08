@@ -984,7 +984,7 @@ void main() {
         expect(controller.cardNumbers(empty), isNull);
       });
 
-      test('never fetch a menu, whatever the screen asks (D38)', () async {
+      test('never fetch a menu, whatever the screen asks (D39)', () async {
         // Arrange: the repository is only ever read for cards; the quick
         // score that fetched menus for them is gone.
         repository.seedCache(_analysed(venue.ref, green: 3, yellow: 1, red: 1));

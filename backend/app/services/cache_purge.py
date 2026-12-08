@@ -26,7 +26,7 @@ RETIRED_TABLES: Final[tuple[str, ...]] = ("chat_cache", "menu_cache")
 """Tables an older server created and nothing reads now: ``chat_cache``,
 a completion cache of the removed ``/v1/chat`` route (#103, #557), and
 ``menu_cache``, the raw Wolt and 10bis menus and venue lists the removed
-proxy, discovery and venue routes kept (D38)."""
+proxy, discovery and venue routes kept (D39)."""
 
 
 def drop_retired_tables(engine: Engine) -> None:

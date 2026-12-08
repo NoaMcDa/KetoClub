@@ -140,7 +140,7 @@ void main() {
         expect(readsBefore(offline.name, scored.name), isTrue);
         expect(readsBefore(scored.name, plain.name), isTrue);
         // One score: the cached venue's, from a model. Nothing fetches a
-        // menu to score a card (D38), so the other two have no number.
+        // menu to score a card (D39), so the other two have no number.
         expect(find.text('10.0'), findsOneWidget);
         expect(find.byType(EngineChip), findsNothing);
 

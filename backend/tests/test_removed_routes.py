@@ -1,4 +1,4 @@
-"""The server fetches nothing from Wolt or 10bis (D38): every route that did
+"""The server fetches nothing from Wolt or 10bis (D39): every route that did
 answers 404 like any unknown path, and sends nothing upstream."""
 
 from collections.abc import Iterator
@@ -19,12 +19,12 @@ def upstream() -> Iterator[respx.MockRouter]:
 @pytest.mark.parametrize(
     ("method", "path"),
     [
-        ("GET", "/v1/proxy/wolt/venues/slug/hamosad/assortment"),
-        ("GET", "/v1/proxy/tenbis/restaurants/19156/menu"),
+        ("GET", "/v1/proxy/wolt/venues/slug/inventa/assortment"),
+        ("GET", "/v1/proxy/tenbis/restaurants/4242/menu"),
         ("GET", "/v1/proxy/wolt/pages/restaurants?lat=32.07&lon=34.77"),
         ("POST", "/v1/proxy/wolt/pages/search"),
-        ("GET", "/v1/venue-menus/wolt/hamosad"),
-        ("GET", "/v1/venue-menus/tenbis/19156"),
+        ("GET", "/v1/venue-menus/wolt/inventa"),
+        ("GET", "/v1/venue-menus/tenbis/4242"),
         ("GET", "/v1/venues/nearby?lat=32.07&lon=34.77"),
         ("POST", "/v1/venues/search"),
     ],

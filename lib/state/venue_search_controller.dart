@@ -39,7 +39,7 @@ enum DiscoveryPhase {
 /// default order, not a filter, so it has no chip (issue #231).
 enum DiscoveryChip {
   /// Only venues whose cached analysis — a menu opened on this device —
-  /// scores at least [ketoEightPlusThreshold] (D13, D38). Always shown, but
+  /// scores at least [ketoEightPlusThreshold] (D13, D39). Always shown, but
   /// enabled only while [VenueSearchController.hasAnyNumbers] holds. While
   /// it is on, venues without numbers are hidden.
   ketoEightPlus,
@@ -104,7 +104,7 @@ typedef VenueCardNumbers = ({
 /// there is a [position] to measure from, and it hides a venue with no
 /// coordinates, which cannot be shown to be within anything.
 ///
-/// **No menu is fetched for a card (D38, reversing D21).** A card's numbers
+/// **No menu is fetched for a card (D39, reversing D21).** A card's numbers
 /// come from [MenuRepository.cached] alone, read once per result set: a
 /// menu the user opened on this device. A venue nobody opened has none;
 /// nothing here ever calls [MenuRepository.load].
@@ -766,7 +766,7 @@ final class VenueSearchController extends ChangeNotifier {
   }
 
   /// The card numbers for [venues] as a list arrives, read from the
-  /// device cache only (D13, D38) — [MenuRepository.cached], never
+  /// device cache only (D13, D39) — [MenuRepository.cached], never
   /// [MenuRepository.load].
   Future<Map<VenueRef, VenueCardNumbers>> _readNumbers(
     List<Venue> venues,

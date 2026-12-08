@@ -9,7 +9,7 @@ import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
 import 'package:ketoclub/services/menu/wolt/wolt_menu_mapper.dart';
 
 /// The ref every mapper test asks for.
-const VenueRef _ref = VenueRef(source: MenuSource.wolt, platformId: 'hamosad');
+const VenueRef _ref = VenueRef(source: MenuSource.wolt, platformId: 'inventa');
 
 /// The fixed timestamp every mapper test stamps a menu with.
 final DateTime _fetchedAt = DateTime.utc(2026);
@@ -21,11 +21,11 @@ Map<String, Object?> _loadFixture(String fileName) {
   return decoded as Map<String, Object?>;
 }
 
-/// The real recorded consumer-assortment payload (issue #168; see
-/// `test/fixtures/README.md`).
-Map<String, Object?> _realFixture() => _loadFixture('wolt_hamosad_menu.json');
+/// The invented consumer-assortment payload in Wolt's real shape
+/// (issue #168; see `test/fixtures/README.md`).
+Map<String, Object?> _realFixture() => _loadFixture('wolt_inventa_menu.json');
 
-/// Maps the real fixture, which must succeed.
+/// Maps the Wolt-shaped fixture, which must succeed.
 Menu _realMenu() {
   final result = WoltMenuMapper.toMenu(
     _realFixture(),
@@ -138,7 +138,7 @@ void main() {
     });
   });
 
-  group('WoltMenuMapper against the real recording', () {
+  group('WoltMenuMapper against the Wolt-shaped fixture', () {
     test('toMenu succeeds and ignores the leading _fixture_note key', () {
       // Arrange
       final json = _realFixture();
@@ -196,18 +196,18 @@ void main() {
       expect(
         menu.categories.map((category) => category.id),
         equals(<String>[
-          '3b68fdc73e96b9d84dd8c2d6',
-          '44b70bed7f6cbca07b606ef8',
-          '805f2778173825e99c1d8581',
-          '87e053f00c8c79a2a34824f5',
-          '565f5876e7bbc7f42c9d6019',
-          '9dd5d3c61e43d307ff0a083b',
-          '89f6a573dd33050695effd49',
-          'da0d9fe5082a67a511611cfd',
-          '6d44bb01b5dfb5e75cf5e75d',
-          '7cb0b2040b3a96cc548198ea',
-          '7ff66a47178897e7267f7402',
-          'd48f602303b4539f5b923a25',
+          'e3703eda75c067e4d72972ec',
+          '4cba0d97ac660c06e411a0a7',
+          'f8f25579b5f705af4c5e9209',
+          '70217134a24f8923b7d9cdba',
+          '93e42fb25c6fa4b3aebb4786',
+          'd4ae4697872804ebcc6b5cab',
+          '0fd8c3a4c5f8aa2f4d9a8be3',
+          '666365fe5c484b29e616dc26',
+          'b79ee63b1dae5d365a8695a4',
+          '6601903bf8dbb9167a1d8f05',
+          'af462239f17690ac9b05737e',
+          '8dec9a715d5186989efdfa6b',
         ]),
       );
       expect(
@@ -231,7 +231,7 @@ void main() {
       final menu = _realMenu();
 
       // Assert
-      expect(_dish(menu, '038aaf7f3004f69283ee38b1').price, equals(77.0));
+      expect(_dish(menu, '695dcb28abe201885d28e382').price, equals(85.0));
     });
 
     test('toMenu keeps a zero price as 0.0', () {
@@ -239,10 +239,10 @@ void main() {
       final menu = _realMenu();
 
       // Assert
-      expect(_dish(menu, '6542410f5facbd8147a65286').price, equals(0.0));
+      expect(_dish(menu, '14d1daa2d1f0531b81b53d39').price, equals(0.0));
     });
 
-    test('toMenu reads no dish photo: no dish carries an imageUrl (D38)', () {
+    test('toMenu reads no dish photo: no dish carries an imageUrl (D39)', () {
       // Act
       final menu = _realMenu();
 
@@ -257,9 +257,9 @@ void main() {
       final menu = _realMenu();
 
       // Assert
-      final dish = _dish(menu, '038aaf7f3004f69283ee38b1');
-      expect(dish.name, equals('ארוחת צ׳יקן אמריקה'));
-      expect(dish.description, contains('קולסלואו'));
+      final dish = _dish(menu, '695dcb28abe201885d28e382');
+      expect(dish.name, equals('ארוחת עוף פריך דרומי'));
+      expect(dish.description, contains('כרוב סגול'));
     });
 
     test('toMenu resolves each item option through option_id into its '
@@ -268,14 +268,14 @@ void main() {
       final menu = _realMenu();
 
       // Assert
-      final dish = _dish(menu, '038aaf7f3004f69283ee38b1');
+      final dish = _dish(menu, '695dcb28abe201885d28e382');
       expect(dish.options, hasLength(5));
       expect(
         dish.options,
         contains(
           const DishOption(
             name: 'תוספת לבחירה',
-            values: <String>["צ'יפס ", 'צ׳יפס פרמז׳ן כמהין'],
+            values: <String>["צ'יפס ", 'צ׳יפס שום ופרמז׳ן'],
             required: true,
             paid: <bool>[false, true],
           ),
@@ -289,19 +289,19 @@ void main() {
       final menu = _realMenu();
 
       // Assert
-      final dish = _dish(menu, '61ecfdac853cef6ba4d5e3ef');
+      final dish = _dish(menu, '27902ed7c8e3dd0b9d2084f9');
       final names = dish.options.map((option) => option.name);
-      expect(names, contains('תוספות אפשריות - יוגשו בתוך המנה בלבד'));
-      expect(names, isNot(contains('תוספות על ההמבורגר')));
+      expect(names, contains('תוספות בתוך המנה בלבד'));
+      expect(names, isNot(contains('תוספות לבורגר')));
     });
 
     test('toMenu skips an option_id with no matching entry in options[]', () {
       // Act
       final menu = _realMenu();
 
-      // Assert: the recorded item lists five options, one of which points
+      // Assert: the item lists five options, one of which points
       // at a group absent from options[].
-      expect(_dish(menu, 'b14178df3e86843398570269').options, hasLength(4));
+      expect(_dish(menu, '25ce05bb274a0b3d933851c7').options, hasLength(4));
     });
   });
 

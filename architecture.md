@@ -42,14 +42,14 @@ Tesseract has answered at once (`docs/OCR_PHOTO_BAKEOFF.md`): the reader, loop
 guard, readability gate, positional structurer, job queue and the app's polling
 are built and joined into one pipeline, switched off by default
 (`SCAN_PHOTO_READER=tesseract`). **D37 removes the net-carb limit and the
-dietary toggles from Settings.** **D38 has the backend fetch nothing from
+dietary toggles from Settings.** **D39 has the backend fetch nothing from
 Wolt or 10bis, removes the quick score and shows no platform photograph**
 (`docs/RESTAURANT_SOURCES.md`, direction B's removals): a phone reads Wolt and
 10bis itself, the web build cannot read them at all. The `claude/keton-epic` branch has been pushed
 and a draft pull request (#573) opened, on the owner's decision.
 Where a sentence above or a section below describes a Gemini path, the
 prompt or parser, an `llm` result, the carb budget or a net-carb estimate,
-it is history and D32 to D38 are the current state.
+it is history and D32 to D39 are the current state.
 
 **Audience:** anyone about to write the first line of Dart for KetoClub, and anyone
 reviewing it.
@@ -375,7 +375,7 @@ ketoclub/
 │   │   ├── failure_copy.dart             # pure: failure reason → message; exhaustive, no default
 │   │   ├── venue_card.dart               # Discovery result card; numbers only per D13
 │   │   ├── category_chips.dart           # jump-to-category chips above a menu's dish list (#140)
-│   │   ├── photo_tile.dart               # the placeholder tile only: no platform photo is shown (#50, D38)
+│   │   ├── photo_tile.dart               # the placeholder tile only: no platform photo is shown (#50, D39)
 │   │   ├── offline_banner.dart           # persistent offline banner (issue #68)
 │   │   ├── fetch_failure_action.dart     # retry action for a failed fetch (#144)
 │   │   ├── analysis_progress_row.dart    # names the engine while a menu is analysed (#137), on a loader strip (D29)
@@ -531,16 +531,16 @@ ketoclub/
 └── backend/                              # D11 — Phase 3, optional at runtime
     ├── app/
     │   ├── main.py                       # app factory: CORS, lifespan, routers
-    │   ├── config.py                     # pydantic-settings (ANALYSIS_*, …; no WOLT_*/TENBIS_* since D38; D31:
+    │   ├── config.py                     # pydantic-settings (ANALYSIS_*, …; no WOLT_*/TENBIS_* since D39; D31:
     │   │                                 # CLASSIFIER_ENGINE, KETON_SOURCES, MODEL_*, KETON_RATE_LIMIT_*, MONGODB_*)
-    │   ├── models.py                     # analysis_cache (D25), stored_menus (D24; no install-id column; no wolt/tenbis rows, D38);
+    │   ├── models.py                     # analysis_cache (D25), stored_menus (D24; no install-id column; no wolt/tenbis rows, D39);
     │   │                                 # menu_cache and chat_cache are retired tables, dropped at startup
     │   ├── schemas.py                    # request/response models; the D25 bodies are camelCase
     │   ├── routers/                      # health, website, menus (D24); the D25 routes classify, text_menu,
-    │   │                                 # scan, website_menu (proxy, discovery, venue_menus, venues: gone, D38; chat: D32);
+    │   │                                 # scan, website_menu (proxy, discovery, venue_menus, venues: gone, D39; chat: D32);
     │   │                                 # D31: admin (GET /v1/admin/metrics, operator only, #539)
     │   ├── services/                     # rate_limit, menu_store (D24); D25: classify, scan, analysis_cache,
-    │   │                                 # website_fetch, request_body (wolt, tenbis, platform_menu: gone, D38);
+    │   │                                 # website_fetch, request_body (wolt, tenbis, platform_menu: gone, D39);
     │   │                                 # D31: keton_classify (cache, Keton, rules; #527), prediction_log
     │   │                                 # (MongoDB, optional, #535), metrics (in-memory counters, #539),
     │   │                                 # scan_improve (the background job queue, #567), surya_improver
@@ -608,7 +608,7 @@ literal.
   search (`services/venue/wolt/wolt_venue_search_service.dart`, its by-name
   POST); `consumer-api.wolt.com` only there and in
   `services/menu/wolt/wolt_adapter.dart`, whose consumer-assortment path
-  appears nowhere else, no `/v1/proxy/` route anywhere (D38), and
+  appears nowhere else, no `/v1/proxy/` route anywhere (D39), and
   the retired `menu/data` path nowhere at all (#168); `/v1/chat` nowhere
   (D32); `/v1/menus` only in
   `services/community/menu_store_client.dart` (D24); the D25 routes each in
@@ -616,7 +616,7 @@ literal.
   `services/menu/backend/backend_menu_adapter.dart`, `/v1/classify` in
   `services/classifier/backend_menu_classifier.dart`, `/v1/scan` in
   `services/classifier/backend_scanned_menu_classifier.dart`, and the removed
-  `/v1/venue-menus`, `/v1/venues/nearby` and `/v1/venues/search` nowhere (D38);
+  `/v1/venue-menus`, `/v1/venues/nearby` and `/v1/venues/search` nowhere (D39);
   `/v1/places/search` only in `services/place/backend_place_search_service.dart`
   and `photon.komoot.io` only in
   `services/place/photon/photon_place_search_service.dart` (D28);
@@ -653,7 +653,7 @@ Nothing else until a concrete need appears. In particular no code generation, no
 
 ### 6.1 Menu ingestion (platform adapters)
 
-*(D38: the backend no longer fetches Wolt or 10bis. A phone's Wolt and 10bis
+*(D39: the backend no longer fetches Wolt or 10bis. A phone's Wolt and 10bis
 adapters call the platforms directly; in a browser they answer
 `blockedByBrowser` and send nothing. `BackendMenuAdapter` serves website
 menus only. Where this section describes a proxy base or a backend menu
@@ -702,8 +702,10 @@ rules 3 and 7). An individually malformed `items[]` entry currently fails the wh
 fetch as `platformChanged`, on the grounds that a loud schema-drift signal beats a
 silently missing dish; if real payloads ship the occasional odd entry — a null price
 on a "call for price" item — that trade should be revisited against a real
-recording. *(#168)* The one real recording, `wolt_hamosad_menu.json`, has no such
-entry, so the trade stands.
+recording. *(#168)* The one real recording (#168) had no such
+entry, so the trade stands. It was replaced on 2026-12-08 by
+`wolt_inventa_menu.json`, an invented menu in the same shape (the recording
+stays in git history).
 
 *(#168)* Wolt's `/v4/venues/slug/{slug}/menu/data` endpoint began answering every
 anonymous caller with `200` and a zero-byte body (measured 2026-09-25 against two
@@ -1059,7 +1061,8 @@ value fails at startup), and one function decides the path for each menu,
   inferences run at once; a request that cannot start one within
   `KETON_DEADLINE_SECONDS` (45) is the rules stamped `timeout`, not cached.
   Keton reads a menu's first `KETON_MAX_DISHES` (100) dishes and the rule
-  engine the rest; the options are not in a Keton result's cache key, so a
+  engine the rest, and since D38 a background second pass judges the rest
+  with Keton afterwards (the answer names the job); the options are not in a Keton result's cache key, so a
   change of options alone reuses it (#552, `docs/KETON_BUDGET.md`).
 - `keton` with no bundle loaded (unset, or it failed to load), or with the
   source not listed: the rule engine stamped `notConfigured`, with no cache
@@ -1271,16 +1274,16 @@ step:
     suspected`), and a fallback kitchen question (`ketonFallbackQuestion{En,He}`)
     for a yellow with neither. These three were approved by the owner on
     2026-12-01. The `why` sentence per rule code and the unsure sentence
-    (`ketonWhy{En,He}`) and the hidden carbs' `source` names are a **draft**
-    the owner has not approved.
+    (`ketonWhy{En,He}`) and the hidden carbs' `source` names were drafts,
+    approved by the owner on 2026-12-08.
   - **The named keto option** (#525, `keto_choice.py`): for a mandatory carb
     choice (`required: true`, so Wolt only), a line naming the keto values
-    ("Choose: X, Y", `ketonChooseOptions{En,He}`, draft) replaces the generic
+    ("Choose: X, Y", `ketonChooseOptions{En,He}`, approved 2026-12-08) replaces the generic
     choice line when that is safe; anything uncertain keeps the generic line.
   - **The word bank** (#548, `word_bank.py` and `word_bank.json`): up to two
     words found in the dish's own text that agree with Keton's colour, rule
     code, facts and flags are named in the `why` ("Comes with mashed potato");
-    the sentences that name them are draft copy. A green or unsure dish never
+    the sentences that name them were approved on 2026-12-08. A green or unsure dish never
     gets a word, and a `why` that would pass 300 UTF-16 units keeps the bare
     template. The bank must hold every key of the rule vocabulary's carb,
     base and dough lists (`tools/word_bank_seed.py`, pinned by a test).
@@ -1444,7 +1447,7 @@ cache, one secret, and a list of the menus opened on this device (D23).
 
 ### 6.5 Location and venue search
 
-*(D38: venue search is the phone's direct Wolt search only; the backend's
+*(D39: venue search is the phone's direct Wolt search only; the backend's
 `/v1/venues/*` routes and `BackendVenueSearchService` are gone, a browser
 gets `blockedByBrowser`, and no card is scored unless its menu was opened.)*
 
@@ -2683,7 +2686,7 @@ stayed injected throughout both versions of this decision — cache freshness
 genuinely cannot be tested without it — and this reversal changes nothing
 about that.
 
-**D11 — A backend exists, as an accelerator.** *(Amends D1, D9 and D10. D38 removed its Wolt and 10bis proxy routes: the web build reads neither platform any more.)*
+**D11 — A backend exists, as an accelerator.** *(Amends D1, D9 and D10. D39 removed its Wolt and 10bis proxy routes: the web build reads neither platform any more.)*
 `backend/` is a small FastAPI service, run locally on `localhost:8000` (hosting
 beyond that is still open, §17). It ships three routes: `GET /v1/health`;
 `GET /v1/proxy/wolt/v4/venues/slug/{slug}/menu/data` — since #168
@@ -2768,7 +2771,7 @@ for that path; it still serves Gemini for scans and `/v1/chat`. It gains a
 third per-install bucket, `KETON_RATE_LIMIT_*`, and an optional second store,
 MongoDB, for the prediction log.)*
 
-**D13 — Venue cards show only numbers already computed.** *(D38 returned to this: no menu is fetched to score a card. Answers issue
+**D13 — Venue cards show only numbers already computed.** *(D39 returned to this: no menu is fetched to score a card. Answers issue
 #41; rescopes #42; extends §6.5's "Search nearby" to what a result card may
 show. The comparison behind it is `phase2_discovery_research.md` §7.)* The
 Discovery artboard (`.design/Discovery.dc.html`) shows a keto score and green/yellow counts on
@@ -3222,7 +3225,7 @@ Keep pin kept in a second Hive box. **What it costs:** more layout code paths
 ### D21 — The quick score runs on its own for the first cards, and scores count food only
 
 *(Reverses one bullet of D13; answers the owner's review of the Discovery
-screen on 2026-10-05. **D38 removed the quick score entirely**, automatic and
+screen on 2026-10-05. **D39 removed the quick score entirely**, automatic and
 tapped; decision 2, food-only counts, stands.)*
 
 **What changed.** D13 kept option A — fetch the visible venues' menus and
@@ -3481,7 +3484,7 @@ reading one.
 
 ### D24 — A shared menu store: opened menus, keyed by venue, on KetoClub's backend
 
-*(D38: the store keeps no Wolt or 10bis menu, and the app uploads none.)*
+*(D39: the store keeps no Wolt or 10bis menu, and the app uploads none.)*
 
 *(Amends §11, D1's and D8's "no server database" framing, D12 and D17.
 Issues #306, #309, #310, #311 and #312.)*
@@ -3598,7 +3601,7 @@ rules result still never is.)*
 
 ### D25 — The backend serves complete results on every platform; the device stays the fallback
 
-*(D38: `/v1/venue-menus` and `/v1/venues/*` are removed; the backend fetches nothing from Wolt or 10bis. `/v1/classify`, `/v1/scan`, `/v1/text-menu` and `/v1/website-menu` stay.)*
+*(D39: `/v1/venue-menus` and `/v1/venues/*` are removed; the backend fetches nothing from Wolt or 10bis. `/v1/classify`, `/v1/scan`, `/v1/text-menu` and `/v1/website-menu` stay.)*
 
 *(Amends D2, D11, D15, D17, D19 and D24. Issues #318 and #319 and their
 sub-issues #320–#335. Written after waves 0–4 landed on `claude/d25-wave-4`.)*
@@ -4245,7 +4248,7 @@ to ONNX and run on the server's CPU. The decisions:
    in `vocabulary.json`'s `keton` section, plus a named keto option for a
    mandatory carb choice and up to two words from a hand-written word bank
    (§6.3). The waiter lines, kitchen questions and fallback question are
-   approved; the rest is draft.
+   approved; the rest was approved on 2026-12-08.
 9. **What the user is told** (#530). The backend consent copy says that a
    text menu's dish text goes to KetoClub's server, which analyses it itself
    or forwards it to Gemini depending on how it is set up, that scans and
@@ -4279,10 +4282,11 @@ or not, on the device and on the server. It did not change the system prompt.
   Hebrew: it showed no red dish green, but only 3 of 30 truly green dishes
   green. Mixed-language accuracy is unmeasured (#534); only Wolt sends `required`
   and `paid`, so other sources read less than training did.
-- **Draft wording ships.** The `why` sentences, the named-word sentences, the
+- **Wording approved 2026-12-08.** The `why` sentences, the named-word sentences, the
   hidden-carb source names, "Choose: {options}" (`ketonChooseOptions*`), the
-  Keton legend lines (`legendKeton*`) and the consent copy are drafts the
-  owner has not approved.
+  Keton legend lines (`legendKeton*`) are drafts the owner has not approved.
+  The consent copy's nine strings were approved on 2026-12-08 ("AI analysis"
+  became "analysis"); the rest of #558's "Copy" is not on that list.
 - **An old app build cannot read the stamp.** A build from before #514 does
   not know `kind: "model"`; switch Keton on only when none is left.
 - **Unverified beyond one desktop.** Keton has been run only on one Windows
@@ -4293,7 +4297,8 @@ or not, on the device and on the server. It did not change the system prompt.
   concurrency figures), so the defaults are measured on that desktop, not on a
   host: `MODEL_BATCH_SIZE` 1, `MODEL_THREADS` 1, `MODEL_MAX_CONCURRENT_INFERENCES`
   1, `KETON_MAX_DISHES` 100, `KETON_DEADLINE_SECONDS` 45, and a Keton bucket of
-  3 a minute and 180 a day. The figures for one vCPU are that desktop pinned
+  3 a minute and 180 a day. (D38: `KETON_MAX_DISHES` now caps one request,
+  not the menu; the dishes past it are judged by a background second pass.) The figures for one vCPU are that desktop pinned
   to one logical processor and doubled, an estimate; nothing ran on a cloud
   host.
 
@@ -4736,7 +4741,8 @@ Gemini names is kept to do that. The cost: a misspelt live setting now warns
 and keeps its default instead of refusing to start. `.env.example` names no
 Gemini setting.
 
-**Copy (draft, for owner sign-off on #558).** Every string that said "AI",
+**Copy (draft for owner sign-off on #558; only the nine consent strings
+were approved, 2026-12-08).** Every string that said "AI",
 "the AI model" or "AI analysis" for a failure, a progress step or the scan
 reader now names what actually does the work: KetoClub's server, Keton or the
 server's reader. Examples: `analysisTimeout` is "KetoClub's server took too
@@ -4914,7 +4920,7 @@ everywhere. No hosted server has received a 24 MiB scan, and the website
 path's 32 MiB download has run against mocked sites only. `/v1/website/fetch`
 returns a PDF base64-encoded, so a PDF over about 24 MiB there would pass
 Cloud Run's 32 MiB response cap; only the device fallback reads that route.
-The new copy is a draft awaiting the owner's sign-off.
+The new copy is a draft awaiting the owner's sign-off, except the nine strings approved on 2026-12-08.
 
 
 ### D36 — Photos are read by Tesseract at once and by Surya in the background (decided; built and joined, off by default)
@@ -5081,9 +5087,85 @@ owner has not decided it. Where §6.2, D31 item 6, D34's "Kept" paragraph and
 the storage table in §6.4 speak of the limit and the toggles as settings, they
 are history.
 
+### D38 — Keton judges a long menu's remaining dishes in a background second pass
+
+*(Amends D31 and D36. The owner's decision of 2026-12-08; branch
+`claude/keton-over100`, off `claude/keton-epic`.)*
+
+**Context.** D31 has Keton read a menu's first `KETON_MAX_DISHES` (100) dishes
+and the rule engine the rest, so one request stays inside
+`KETON_DEADLINE_SECONDS` on one vCPU. About 17% of Wolt menus are longer
+(#552), and their tail kept rules verdicts for as long as the analysis stayed
+cached.
+
+**What was decided.** An answer that left dishes past the cap to the rule
+engine is still sent at once, unchanged, and the server then judges exactly
+those dishes with Keton in the background:
+
+- **One machinery, two queues.** D36's `ImprovementQueue` became a
+  `_JobQueue` base (job ids from `secrets.token_urlsafe`, the TTL sweep, the
+  worker loop, the metrics family, the job timeout) with two kinds:
+  `ImprovementQueue` (Surya's page reading, D36) and `MenuImprovementQueue`
+  (the second pass, `backend/app/services/scan_improve.py`). A menu job never
+  waits behind a Surya job. Jobs are deduplicated by the analysis cache key,
+  so two opens of one long menu share one job. A job holds the menu, the first
+  analysis, the tail's indexes and Keton inputs, and the cache key: **never an
+  install id**, and the job id never reaches a log line.
+- **The same wire.** The answer carries `improvement: {id, state: "queued",
+  kind: "dishes"}` (D36's ticket with a `kind`; a Surya ticket has none), on
+  `POST /v1/classify`, `/v1/text-menu`, `/v1/scan`, `/v1/website-menu` and
+  `/v1/venue-menus` (that route removed by D39). `/v1/scan` names the Surya job when there is one, else the
+  dishes job. `GET /v1/scan/improvements/{id}` answers both kinds; a menu job's
+  `pagesDone`/`pagesTotal` are 0/0, and its `result` is the same menu (same ref)
+  with every dish judged.
+- **How the tail is judged** (`keton_classify.finish_tail`). The dishes at
+  index ≥ `KETON_MAX_DISHES` whose verdict has no Keton confidence and whose
+  input is valid, `KETON_MAX_DISHES` at a time; each batch takes the inference
+  slot only through `slot_when_idle`, never by joining the queue, so a live
+  request never waits behind it. Each verdict replaces the rules one in the
+  first analysis (a dish Keton calls not a dish leaves the list; a food one
+  Keton cannot place goes to `unclassified`), the result is validated and
+  written to the analysis cache under the first answer's key. A cache hit
+  still holding a rules tail queues the job again, so a cached capped menu is
+  finished on its next open. If the bundle changed, inference fails or the
+  result does not validate, nothing is written and the job reads `failed`
+  (`keptFirst: true`). A Surya re-read (D36) that is itself over the cap
+  finishes its tail inline, being in the background already.
+- **The app.** `BackendMenuClassifier` tells
+  `ClassificationOptions.onDishesJobQueued` the id; `BackendMenuAdapter` puts
+  it on `MenuFetched.dishesJob`. `MenuController.dishesJob` hands it to the
+  `ScanImprovementWatcher`, which polls as for a scan (every 20 s, at most
+  30 min) and shows "KetoClub is still checking the rest of the dishes…"
+  instead of the scan line. A finished job goes to
+  `MenuController.adoptImprovement`: for the open menu's own ref it takes the
+  analysis only if every verdict names a dish on screen, saves it in the
+  cache, records the visit's counts again and shows a notice. Any other end
+  (failed, unknown, expired, consent withdrawn) keeps the first verdicts.
+- **On by default.** `KETON_BACKGROUND_TAIL=true`; false answers exactly as
+  D31 did (no ticket, no job). Also `KETON_TAIL_MAX_QUEUE` (20),
+  `KETON_TAIL_JOB_TIMEOUT_SECONDS` (1800), `KETON_TAIL_RESULT_TTL_SECONDS`
+  (3600). The queue runs only when Keton is the selected classifier.
+
+**What it costs.**
+
+- The app follows a job only while that menu screen is open in the session;
+  after a restart the registry is empty, so the device's cached capped
+  analysis stays until a refresh or the 24-hour cache expiry, when the server's
+  cache answers complete.
+- A menu job still waits 20 s for its first check, although it finishes in
+  seconds when the server is idle.
+- A refresh or re-analysis started while a job is followed is not followed
+  itself; the first job's result still replaces the verdicts if its dishes
+  match.
+- The shared menu store (D24) keeps whatever analysis was uploaded first, the
+  capped one included.
+- The status route keeps its `/scan/` name for both kinds.
+- Unverified beyond tests: no live server has run a second pass, and its CPU
+  cost on one vCPU beside live traffic is unmeasured.
+
 ---
 
-### D38 — The server leaves Wolt and 10bis alone, the quick score goes, and no platform photo is shown
+### D39 — The server leaves Wolt and 10bis alone, the quick score goes, and no platform photo is shown
 
 *(Amends D11, D13, D21, D24 and D25; reverses D21's first decision. The
 owner's decision of 2026-12-08: follow `docs/RESTAURANT_SOURCES.md`,
@@ -5157,7 +5239,7 @@ steps 2 to 5 and §6):
   wolt.com.
 
 **Cost.** Explore on the web shows no list, and cards on a phone show no
-score until opened. The pre-D38 behaviour in D11, D13, D21, D24 and D25,
+score until opened. The pre-D39 behaviour in D11, D13, D21, D24 and D25,
 and in §6.1 and §6.5, is history where it says otherwise.
 
 ---
@@ -5329,7 +5411,8 @@ and parser are deleted too.)*
    once said was required turned out not to block the code, only the
    pre-release confidence in it. #468 found that endpoint retired and moved
    the adapter, proxy and mapper to `NextApi/GetRestaurantMenu`, against a
-   real recording (`tenbis_19156_menu.json`).
+   real recording, replaced on 2026-12-08 by the invented
+   `tenbis_inventa_menu.json` in the same shape.
 9. ✅ **Location and nearby search** (#37/#151 `LocationService`, #123/#149
    the Wolt venue-search proxy, #39/#150 `WoltVenueSearchService`, #40/#154
    the Discovery screen, #147 D13). §17.2's "no Wolt venue-search endpoint is

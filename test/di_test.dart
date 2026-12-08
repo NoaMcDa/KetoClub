@@ -70,7 +70,7 @@ final class _UnreachableNetwork {
 
 /// A one-dish menu to classify.
 final Menu _menu = Menu(
-  venueRef: const VenueRef(source: MenuSource.wolt, platformId: 'hamosad'),
+  venueRef: const VenueRef(source: MenuSource.wolt, platformId: 'inventa'),
   currency: 'ILS',
   fetchedAt: DateTime.utc(2026),
   categories: const <MenuCategory>[
@@ -206,7 +206,7 @@ void main() {
     });
   });
 
-  group('buildDependencies venue search wiring (issue #39, D38)', () {
+  group('buildDependencies venue search wiring (issue #39, D39)', () {
     test('searches Wolt from the device itself, never the backend', () {
       // Act: the test VM is not web.
       final service =
@@ -398,7 +398,7 @@ void main() {
     });
   });
 
-  group('websiteMenuAdapterFor (D19, D25, D38)', () {
+  group('websiteMenuAdapterFor (D19, D25, D39)', () {
     const websiteRef = VenueRef(
       source: MenuSource.website,
       platformId: 'https://bistro.example/menu',

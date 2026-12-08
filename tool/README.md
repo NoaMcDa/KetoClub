@@ -7,11 +7,12 @@ The gate. See `CLAUDE.md` / `architecture.md` §18.5 — run
 
 ## `record_wolt_fixture.sh` — re-record the Wolt fixture (issue #22)
 
-`test/fixtures/wolt_hamosad_menu.json` is a real recording of Wolt's
-consumer-assortment endpoint, the one `WoltMenuAdapter` fetches (issue #168).
-This script re-records it, or records another venue, from any machine that
-can reach `consumer-api.wolt.com` — this repository's build environment
-cannot. It sends the web-client header set the recording needed and fails
+`test/fixtures/wolt_inventa_menu.json` is an invented menu in the shape of
+Wolt's consumer-assortment endpoint, the one `WoltMenuAdapter` fetches (issue
+#168); a real reply is never committed (`test/fixtures/README.md`). This
+script records a venue, to check the live shape, from any machine that can
+reach `consumer-api.wolt.com` — this repository's build environment cannot.
+Delete the recording once compared. It sends the web-client header set the recording needed and fails
 loudly on an empty body, the symptom that retired Wolt's older menu
 endpoint.
 
@@ -47,8 +48,8 @@ It cannot be run with `dart run`: everything it times imports
   flutter test test/tool/perf_menu_test.dart --reporter expanded
   ```
   One test prints the same table with the two checked-in fixtures
-  (`test/fixtures/wolt_hamosad_menu.json`,
-  `tenbis_19156_menu.json`) added as extra decode + map rows. These are
+  (`test/fixtures/wolt_inventa_menu.json`,
+  `tenbis_inventa_menu.json`) added as extra decode + map rows. These are
   unoptimised JIT timings on a desktop CPU. The test asserts no duration,
   so CI never fails on a slow runner.
 
@@ -79,7 +80,7 @@ design canvas runtime) renders the `.design/` artboards at the same size.
 `docs/VISUAL_AUDIT.md` has the full recipe and what the first run found.
 None of it runs in CI. The stub upstream that fed the backend Wolt and 10bis
 fixtures is gone with the backend's Wolt and 10bis routes (architecture.md
-D38), so the web build no longer renders a Wolt list or menu.
+D39), so the web build no longer renders a Wolt list or menu.
 
 ## `golden/` — the golden parity corpus (D25, issue #320)
 

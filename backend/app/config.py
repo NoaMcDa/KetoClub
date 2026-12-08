@@ -233,6 +233,28 @@ class Settings(BaseSettings):
     # processor here, 36.9 s on the 1-vCPU estimate (twice that), inside
     # the deadline; 83% of 728 Wolt menus have no more.
     KETON_MAX_DISHES: Annotated[int, Field(ge=1)] = 100
+    # The second pass (D38): a live answer that left dishes past
+    # KETON_MAX_DISHES to the rule engine also carries an improvement
+    # ticket, and a background job judges those dishes with Keton, writes
+    # the whole analysis to the analysis cache and answers it at
+    # GET /v1/scan/improvements/{id}. On by default, unlike most switches
+    # here, by the owner's decision of 2026-12-08: it costs only this
+    # server's CPU, and only when no live request wants Keton (it never
+    # queues for a slot, and holds one for at most KETON_MAX_DISHES
+    # dishes at a time). Off: every answer is exactly what it was before.
+    KETON_BACKGROUND_TAIL: bool = True
+    # The most menu jobs waiting. A capped answer past it carries no
+    # ticket and keeps its rules verdicts. Each holds one menu (a
+    # /v1/classify body is at most 768 KiB), so 20 hold at most 15 MiB.
+    KETON_TAIL_MAX_QUEUE: Annotated[int, Field(ge=0)] = 20
+    # The longest one menu job may run, waiting for idle slots included,
+    # in seconds; past it the job is failed. 1800: a 1000-dish menu is ten
+    # 100-dish inferences, about 6 minutes on the 1-vCPU estimate.
+    KETON_TAIL_JOB_TIMEOUT_SECONDS: Annotated[float, Field(gt=0)] = 1800
+    # How long a finished menu job's answer is kept, in seconds. The app
+    # follows a job for 30 minutes; the analysis cache keeps the result
+    # for ANALYSIS_CACHE_TTL_SECONDS whatever this says.
+    KETON_TAIL_RESULT_TTL_SECONDS: Annotated[int, Field(ge=1)] = 3600
 
     # --- Keton's prediction log (#535) -----------------------------------------
     # A MongoDB connection string. Empty → the log is off: pymongo is never
@@ -406,7 +428,7 @@ class Settings(BaseSettings):
     # --- Menu store (#310) -----------------------------------------------------
     # POST /v1/menus and GET /v1/menus/{source}/{platform_id}: an anonymous
     # shared store of opened menus, keyed by venue and never by install id;
-    # scanned, pasted and website menus only, never Wolt or 10bis (D38).
+    # scanned, pasted and website menus only, never Wolt or 10bis (D39).
     # When false the menus router is not mounted at all, so both routes
     # answer 404 like any unknown path.
     MENU_STORE_ENABLED: bool = True

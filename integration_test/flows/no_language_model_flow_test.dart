@@ -1,5 +1,5 @@
 // Flow test (FLOW_TEST_CONVENTIONS.md, architecture.md §18.4, D25, D32;
-// D38; issue #557): the app depends on no language model. A Wolt link opens
+// D39; issue #557): the app depends on no language model. A Wolt link opens
 // a menu the device reads from Wolt and Keton places on KetoClub's server,
 // and every request the app makes goes to that server or to Wolt: none to
 // a model's API, none to the removed `/v1/chat`, none carrying a key.
@@ -97,7 +97,7 @@ void main() {
       'goes anywhere but the backend and Wolt, to /v1/chat, or with a key',
       (tester) async {
         // Setup: a build with a backend: the device reads the menu from
-        // Wolt and the backend classifies it with Keton (D38).
+        // Wolt and the backend classifies it with Keton (D39).
         final network = FlowBackendNetwork(menu: _menu);
         final fakes = FakeAppDependencies();
         await fakes.settingsStore.write(

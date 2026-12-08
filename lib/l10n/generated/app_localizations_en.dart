@@ -133,29 +133,29 @@ class AppLocalizationsEn extends AppLocalizations {
   String get waiterCardTitle => 'Say this to the waiter';
 
   @override
-  String get settingsAiPrivacy => 'AI & privacy';
+  String get settingsAiPrivacy => 'Analysis & privacy';
 
   @override
   String get settingsConsentTitle => 'What leaves this device';
 
   @override
   String get settingsConsentBody =>
-      'AI analysis is on by default: when you open or paste a menu, dish names, descriptions and option labels are sent to KetoClub\'s server, which analyses them itself. Pages you scan are sent there too. Nothing about you or your history is sent otherwise. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. A menu you scan or paste, or one read from a restaurant\'s own website, is also stored on KetoClub\'s server with its analysis, name and city, with nothing that identifies you, so others can find it. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier. Untick this to keep every menu on this device.';
+      'Analysis by KetoClub\'s server is on by default: when you open or paste a menu, dish names, descriptions and option labels are sent to KetoClub\'s server, which analyses them itself. Pages you scan are sent there too. Nothing about you or your history is sent otherwise. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. A menu you scan or paste, or one read from a restaurant\'s own website, is also stored on KetoClub\'s server with its analysis, name and city, with nothing that identifies you, so others can find it. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier. Untick this to keep every menu on this device.';
 
   @override
   String get settingsConsentBodyOnDevice =>
-      'This build is not connected to KetoClub\'s server, so every menu is analysed on this device by KetoClub\'s own rules and no dish text leaves it. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. Untick this to turn AI analysis off.';
+      'This build is not connected to KetoClub\'s server, so every menu is analysed on this device by KetoClub\'s own rules and no dish text leaves it. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. Untick this to turn analysis off.';
 
   @override
   String get consentDisclosureBody =>
-      'AI analysis is on by default: when you open or paste a menu, dish names, descriptions and option labels are sent to KetoClub\'s server, which analyses them itself. Pages you scan are sent there too. Nothing about you or your history is sent otherwise. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. A menu you scan or paste, or one read from a restaurant\'s own website, is also stored on KetoClub\'s server with its analysis, name and city, with nothing that identifies you, so others can find it. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier. Tap Turn off to keep every menu on this device.';
+      'Analysis by KetoClub\'s server is on by default: when you open or paste a menu, dish names, descriptions and option labels are sent to KetoClub\'s server, which analyses them itself. Pages you scan are sent there too. Nothing about you or your history is sent otherwise. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. A menu you scan or paste, or one read from a restaurant\'s own website, is also stored on KetoClub\'s server with its analysis, name and city, with nothing that identifies you, so others can find it. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier. Tap Turn off to keep every menu on this device.';
 
   @override
   String get consentDisclosureBodyOnDevice =>
-      'This build is not connected to KetoClub\'s server, so every menu is analysed on this device by KetoClub\'s own rules and no dish text leaves it. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. Tap Turn off to turn AI analysis off.';
+      'This build is not connected to KetoClub\'s server, so every menu is analysed on this device by KetoClub\'s own rules and no dish text leaves it. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. Tap Turn off to turn analysis off.';
 
   @override
-  String get settingsConsentAccept => 'Allow AI analysis';
+  String get settingsConsentAccept => 'Allow analysis';
 
   @override
   String get consentDisclosureOk => 'OK';
@@ -337,7 +337,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get analysisConsentWithheld =>
-      'Allow AI analysis in Settings to analyse this menu. Showing rule-based results.';
+      'Allow analysis in Settings to analyse this menu. Showing rule-based results.';
 
   @override
   String get analysisTooLarge =>
@@ -1107,6 +1107,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'KetoClub read your photos again and updated the menu.';
 
   @override
+  String get menuImprovingLine =>
+      'KetoClub is still checking the rest of the dishes…';
+
+  @override
+  String get menuImprovedNotice =>
+      'KetoClub finished checking every dish and updated the menu.';
+
+  @override
   String get scanScreenIntro =>
       'Photograph the pages of a menu, choose photos from your library, or choose a PDF. KetoClub reads the dishes off the pages and analyses them.';
 
@@ -1218,7 +1226,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get scanScreenFailureConsentWithheld =>
-      'Scanning sends the pages to KetoClub\'s server to be read. Allow AI analysis in Settings to scan a menu.';
+      'Scanning sends the pages to KetoClub\'s server to be read. Allow analysis in Settings to scan a menu.';
 
   @override
   String get scanScreenDisclosure =>
@@ -1341,7 +1349,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get websitePdfWhyConsentWithheld =>
-      'Allow AI analysis in Settings to read it.';
+      'Allow analysis in Settings to read it.';
 
   @override
   String get websitePdfWhyTooLarge => 'It is too large for KetoClub\'s server.';

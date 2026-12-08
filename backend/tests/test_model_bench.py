@@ -154,7 +154,7 @@ def test_the_loop_warms_up_untimed_then_times_each_run() -> None:
 
 
 def test_the_committed_wolt_fixture_maps_to_56_valid_dishes() -> None:
-    menu = fixture_menu(_FIXTURE / "wolt_hamosad_menu.json")
+    menu = fixture_menu(_FIXTURE / "wolt_inventa_menu.json")
     assert len(dish_inputs(menu)) == 56
 
 
@@ -166,11 +166,11 @@ def test_a_file_the_mapper_refuses_is_an_error(tmp_path: Path) -> None:
 
 
 def test_the_bench_menus_are_60_150_and_the_fixture() -> None:
-    menus = bench_menus(_FIXTURE / "wolt_hamosad_menu.json")
+    menus = bench_menus(_FIXTURE / "wolt_inventa_menu.json")
     assert {k: len(m.all_dishes()) for k, m in menus.items()} == {
         "gen60": 60,
         "gen150": 150,
-        "hamosad56": 56,
+        "inventa56": 56,
     }
 
 
@@ -343,11 +343,11 @@ def test_a_measure_reports_the_load_the_menus_and_each_dish(tmp_path: Path) -> N
         max_length=64,
         runs=2,
         warmup=0,
-        fixture=_FIXTURE / "wolt_hamosad_menu.json",
+        fixture=_FIXTURE / "wolt_inventa_menu.json",
         per_dish=True,
     )
     assert result["cpus"] is None
-    assert set(result["menus"]) == {"gen60", "gen150", "hamosad56"}
+    assert set(result["menus"]) == {"gen60", "gen150", "inventa56"}
     assert result["per_dish"]["runs"] == 150
     after_load = result["memory_after_load"]
     assert result["rss_after_load"] == after_load["rss"]

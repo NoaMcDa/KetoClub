@@ -88,7 +88,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 > `FallbackChatClient`); consent is still checked first, Discovery's quick score
 > never asks the server (`estimateMenuRepository`), and the D24 upload is
 > skipped when the analysis came with the fetch. With no URL the app is exactly
-> the pre-D25 graph. D25 amends D2, D11, D15, D17, D19 and D24. *(D38 removed
+> the pre-D25 graph. D25 amends D2, D11, D15, D17, D19 and D24. *(D39 removed
 > `/v1/venue-menus`, `/v1/venues/*`, the quick score and
 > `FallbackVenueSearchService`.)*
 >
@@ -129,7 +129,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 > kitchen talk on Explore's first wait and the question sheet (`KetoLoader`),
 > and as a small strip on the menu's fetch and analysis (`KetoLoaderStrip`,
 > `AnalysisProgressRow`). Skeletons gain a light sweep (the quick score's
-> segmented progress went with it, D38). Reduced motion holds everything still, and a screen
+> segmented progress went with it, D39). Reduced motion holds everything still, and a screen
 > reader hears one status line.
 >
 > **D30 (#273, #274, #276, #469, #470, #472–#475) has the rule engine read a drink's
@@ -160,7 +160,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 > 92.1% green precision, 3 red dishes called green). **Keton has run only on
 > one desktop**: it is not hosted and its latency and memory were measured
 > there only (#532, `docs/KETON_BUDGET.md`; defaults batch 1, 1 thread, 1
-> slot, 100 dishes, a 45 s deadline, a bucket of 3 a minute and 180 a day).
+> slot, 100 dishes a request (the rest in a background pass, D38), a 45 s
+> deadline, a bucket of 3 a minute and 180 a day).
 > The bundle is pinned by `MODEL_BUNDLE_VERSION` and `MODEL_BUNDLE_SHA256` and
 > verified at startup (#520, `backend/app/model/bundle_pin.py`); the owner
 > chose a private Hugging Face repository `keton` for it (2026-12-02), but
@@ -225,8 +226,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 > analysis. A website PDF is one request, with no phone-key fallback. The
 > backend ignores unknown settings with a warning, so an old `.env` with
 > `GEMINI_*` still starts. AI wording in the copy now names KetoClub's
-> server, Keton or the reader (drafts for #558; the "Allow AI analysis"
-> consent label is kept pending #558).
+> server, Keton or the reader (drafts for #558, except the nine consent
+> strings the owner approved on 2026-12-08, where "AI analysis" became
+> "analysis": the consent label is now "Allow analysis").
 >
 > **D35 (#506; `claude/keton-scan-size`) shrinks a PDF menu over the upload
 > limit on the device and sends it.** A pure-Dart reader and rewriter
@@ -268,7 +270,17 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 > (dormant), so no golden moved; every caller classifies under the default
 > options, and an analysis cached under others is made again.
 >
-> **D38 (2026-12-08, `docs/RESTAURANT_SOURCES.md` direction B, its removals
+> **D38 (2026-12-08) judges a long menu's dishes past `KETON_MAX_DISHES` in a
+> background second pass.** The capped answer goes out at once with an
+> `improvement` ticket of `kind: "dishes"`; a `MenuImprovementQueue` (the
+> Surya queue's machinery, `scan_improve.py`) judges the tail with Keton in
+> idle slots only, fills the analysis cache and answers on
+> `GET /v1/scan/improvements/{id}`; the app polls it through the
+> `ScanImprovementWatcher` and swaps the verdicts in
+> (`MenuController.adoptImprovement`). No install id is held. On by default;
+> `KETON_BACKGROUND_TAIL=false` answers as before.
+>
+> **D39 (2026-12-08, `docs/RESTAURANT_SOURCES.md` direction B, its removals
 > first) stops the backend fetching or keeping Wolt and 10bis, removes the
 > quick score and shows no platform photograph.** The proxy, discovery,
 > `/v1/venue-menus` and `/v1/venues/*` routes are gone, and `stored_menus`
@@ -277,7 +289,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 > either platform and says so on Explore. A Discovery card shows numbers only
 > for a menu this device already opened. `Dish.imageUrl` and `Venue.imageUrl`
 > are gone; `PhotoTile` is a placeholder. "Paste a Wolt link", the phone's own
-> Wolt list and the open-data list are left for the owner (D38's last list).
+> Wolt list and the open-data list are left for the owner (D39's last list).
 >
 > **The branch `claude/keton-epic` has been pushed and a draft pull request,
 > #573, opened on the owner's decision.** It is not merged.
@@ -324,7 +336,7 @@ backend (`backend/`, D11) that is an accelerator, never a dependency — with no
   no backend the Scan tab's photos and PDFs say "not available yet". There
   are no menu questions any more.
 - **API Integration**: **Wolt and 10bis are read only by a phone, directly
-  (D17, D38).** The backend fetches nothing from either; the web build cannot
+  (D17, D39).** The backend fetches nothing from either; the web build cannot
   read them (neither sends CORS headers) and its adapters and venue search
   answer `blockedByBrowser` without a request. A build with the URL asks the
   backend first for a website menu (`/v1/website-menu`), a scan and an
@@ -332,7 +344,7 @@ backend (`backend/`, D11) that is an accelerator, never a dependency — with no
   reader, the rule engine; a scan to nothing, D32). No build calls Google or
   `/v1/chat` (D32). A website fetch uses the backend only with the
   AI-analysis consent. The shared menu store's upload, `POST /v1/menus`
-  (D24), never carries a Wolt or 10bis menu (D38) and is skipped when the
+  (D24), never carries a Wolt or 10bis menu (D39) and is skipped when the
   analysis came with the fetch. Tabit and Ontopo are not built.
 - **Local Storage**: Hive caches the normalised menu and its analysis for 24 hours;
   `shared_preferences` holds non-secret settings and, since D12, an anonymous
@@ -349,13 +361,13 @@ backend (`backend/`, D11) that is an accelerator, never a dependency — with no
 - **No client-side database**: menu analysis happens on the user's device; the
   device keeps the cache and a list of the menus opened on it (D23), which
   never leaves it. The backend, when configured, kept a Wolt-proxy cache
-  until D38 (it fetches nothing from Wolt or 10bis now), until D32 a shared completion cache for `/v1/chat` (D12,
+  until D39 (it fetches nothing from Wolt or 10bis now), until D32 a shared completion cache for `/v1/chat` (D12,
   issue #103), since D25 an analysis cache (one Keton analysis, before D32
   an LLM one, per menu digest, model, schema version and options, 7 days; a
   Keton row's model is `keton-<bundle version>+<copy fingerprint>` and its
   key holds no options, #551, #552) and, since D24, the shared menu store (`stored_menus`: menu,
   analysis without `options`, venue name and city, keyed by venue; scans, pastes and
-  website menus only since D38) — never a
+  website menus only since D39) — never a
   per-user record. Since D31 a Keton server may also keep a prediction log
   in MongoDB (`MONGODB_URI`, off when unset): per dish, the Keton dish
   input, Keton's output and verdict, the bundle version, the source and a
@@ -487,11 +499,11 @@ lib/
 │   │                          # venue_search_service
 │   │                          # (interface), wolt/ (WoltVenueSearchService + mapper, issue #39),
 │   ├── menu/                  # platform_menu_adapter, menu_repository, wolt/ and tenbis/
-│   │                          # (each split HTTP-adapter + pure mapper; phones only, D38),
+│   │                          # (each split HTTP-adapter + pure mapper; phones only, D39),
 │   │                          # text/ (TextMenuSource: pasted text to a Menu, pure, D18),
 │   │                          # website/ (a restaurant's own site: locator, fetchers, D19),
 │   │                          # backend/ (BackendMenuAdapter: a website menu + analysis in
-│   │                          # one request, /v1/website-menu, D25, D38) and
+│   │                          # one request, /v1/website-menu, D25, D39) and
 │   │                          # fallback_menu_adapter (backend first, direct adapter second, D25)
 │   └── classifier/            # menu_classifier, heuristic, router, backend_menu_classifier
 │                              # (/v1/classify), the scan path's siblings:
@@ -537,7 +549,7 @@ tool/                          # check.sh (the gate), coverage_gate.sh, gen_cove
 backend/                       # optional local FastAPI service (D11, D12, D25, D31) — see backend/README.md
 ├── app/                       # main.py, config.py, routers/ (health, website, menus — chat
 │   │                          # is gone since D32; proxy, discovery, venue_menus and venues
-│   │                          # since D38 — plus the D25 classify, text_menu, scan,
+│   │                          # since D39 — plus the D25 classify, text_menu, scan,
 │   │                          # website_menu; D31 admin: GET /v1/admin/metrics), services/
 │   │                          # (plus classify, scan, analysis_cache, ...; D31: keton_classify,
 │   │                          # prediction_log (MongoDB), metrics, model_bundle (the fetch
@@ -683,13 +695,13 @@ The long form is in `HANDOFF.md`; these are the ones that bite while writing cod
   the source of truth; the list is in the `backend/app/keto` docstrings.
 - **A fallback chain falls through only when the backend could not answer
   (D25).** Website menus: `backendUnreachable` and `offline`. Venue search
-  has no chain since D38. Since D32 there is no
+  has no chain since D39. Since D32 there is no
   classifier, scan or chat chain: a text menu's `/v1/classify` failure (any
   reason but `noDishesFound`) goes to the router's rule engine, stamped with
   that reason, and a scan has no fallback at all. A server-stamped
   `rules(reason)` is an answer and is not retried on the device. Put a new
   failure reason on one side deliberately: the switches have no `default`.
-- **Nothing fetches a menu to score a Discovery card (D38).** The quick
+- **Nothing fetches a menu to score a Discovery card (D39).** The quick
   score is gone; a card's numbers come from `MenuRepository.cached` only. Do
   not add a Wolt or 10bis route, proxy or upload back to the backend, and do
   not read a platform's image URL: `RESTAURANT_SOURCES.md` §2.3.
@@ -750,7 +762,8 @@ The long form is in `HANDOFF.md`; these are the ones that bite while writing cod
   `vocabulary.json`'s `keton` section, so a wording change is a Dart change
   plus the golden steps above (regenerate, copy `vocabulary.json` to
   `backend/app/keto/`, run `backend/check.sh`). Nothing on the device renders
-  them. The `why`, named-word and choose-options lines are drafts.
+  them. The `why`, named-word, hidden-carb source and choose-options lines were
+  approved by the owner on 2026-12-08 (their names still say draft).
 - **The word bank must hold every word of the rule vocabulary (#548).** Every
   key of `carbModifiers*`, `nonKetoBases*` and `doughBases*` must be in
   `backend/app/model/word_bank.json` with the facts it explains, written by
@@ -992,8 +1005,10 @@ up next.
   scored 54% on it), delivery mode (#542) and learning from use (#543). Keton
   on the device (#508) is research; Keton for scans shipped with D33 (#507).
   Owner decisions still open: whether pasted menus are logged and whether the
-  log's timestamp is rounded; the draft wording (the consent copy, the Keton
-  legend lines, the `why` and named-word sentences, "Choose: {options}");
+  log's timestamp is rounded; the draft wording that is left (the Keton
+  legend lines, the scan "Read from your pages" copy and pages note; the
+  consent copy, `why`, named-word and "Choose: {options}" lines were approved
+  on 2026-12-08);
   hosting.
 - **The better photo reader (D36, epic #561) is built and joined but off by
   default.** Turning it on waits on #562 (where it can run for free; no free
@@ -1029,22 +1044,28 @@ Built, but not confirmed end to end, and not to be reported as done:
   `DevicePagePicker` (over `image_picker` and `file_picker`) and the iOS camera and
   photo-library permission strings (English and Hebrew `InfoPlist.strings`, not
   yet registered in Xcode, see below) have never run on a phone or a simulator.
-- **The Wolt menu fixture is real** (`wolt_hamosad_menu.json`, recorded
-  2026-09-25 from the consumer-assortment endpoint the app now calls; issues
-  #22, #168), but only one venue was recorded and only from a laptop — this
-  environment still cannot reach `consumer-api.wolt.com`. It carries no
-  currency (the mapper defaults to `ILS`) and every `subcategories` list in it
-  is empty, so how the mapper flattens a populated one is inferred, not
-  observed. The app itself has not yet fetched a live assortment on a phone.
+- **The Wolt menu fixture is invented, in the real shape**
+  (`wolt_inventa_menu.json`; issues #22, #168). Since 2026-12-08 the public
+  repository holds no menu recorded from a real platform: the dishes, prices,
+  ids and image URLs (`example.invalid`) are made up, while the keys, nesting,
+  types, counts and joins are those of one real consumer-assortment reply
+  recorded from a laptop on 2026-09-25 (the recording stays in git history).
+  This environment still cannot reach `consumer-api.wolt.com`. The shape
+  carries no currency (the mapper defaults to `ILS`) and every
+  `subcategories` list in it is empty, so how the mapper flattens a populated
+  one is inferred, not observed. The app itself has not yet fetched a live
+  assortment on a phone.
 - **The Wolt discovery fixtures are still synthetic** (`wolt_pages_restaurants.json`,
   `wolt_pages_search.json`; issue #38). Neither `consumer-api.wolt.com` nor
   `restaurant-api.wolt.com` is reachable from this environment, so both were
   hand-built from third-party documentation rather than recorded
   (`test/fixtures/README.md`, `phase2_discovery_research.md` §2).
-- **The 10bis fixture is real but trimmed** (`tenbis_19156_menu.json`,
-  recorded 2026-11-13 from `NextApi/GetRestaurantMenu`, #468): one venue, 38
-  of its 247 dishes, from a laptop. No app build has fetched a live 10bis
-  menu on a phone or through a running backend yet.
+- **The 10bis fixture is invented, in the real shape**
+  (`tenbis_inventa_menu.json`, #468): 38 made-up dishes in the envelope and
+  structure of one real `NextApi/GetRestaurantMenu` reply recorded from a
+  laptop on 2026-11-13 and trimmed (the recording stays in git history). No
+  app build has fetched a live 10bis menu on a phone or through a running
+  backend yet.
 - **Website menus (#181, D19) have never read a real restaurant site.** The
   locator, page reader and both fetchers are tested against synthetic HTML
   (`test/fixtures/website/`) and mocked HTTP only; no browser has run the web
@@ -1177,7 +1198,7 @@ Built, but not confirmed end to end, and not to be reported as done:
    is Phase 3's remaining milestone (community database, reviews, submissions;
    `backend_plan.md` §5 milestone C, issues #105–#108) and the token-free
    scan reader's next steps (D33: photographs, the app's upload size, a scan
-   rate limit before hosting). §14 has the decisions log D1–D36, §17 the open
+   rate limit before hosting). §14 has the decisions log D1–D38, §17 the open
    questions with the default the code follows.
 3. The convention documents: `PR_CONVENTIONS.md`, `ISSUE_CONVENTIONS.md`,
    `MILESTONE_CONVENTIONS.md`, `UNIT_TEST_CONVENTIONS.md`, `FLOW_TEST_CONVENTIONS.md`.

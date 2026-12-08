@@ -28,7 +28,7 @@ enum VenueSearchFailureReason {
 
   /// The search would have run in a browser. Wolt's discovery endpoints
   /// only grant CORS to wolt.com itself, and KetoClub's backend does not
-  /// search Wolt (architecture.md D38), so no request is even attempted;
+  /// search Wolt (architecture.md D39), so no request is even attempted;
   /// the way out is the phone app.
   blockedByBrowser,
 }

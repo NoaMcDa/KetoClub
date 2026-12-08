@@ -18,7 +18,7 @@ import 'package:ketoclub/utils/wolt_headers.dart';
 /// venues is entirely [WoltVenueMapper]'s job, so a change to Wolt's JSON
 /// shape never touches this file.
 ///
-/// **Phones only (architecture.md D38).** A phone calls Wolt itself —
+/// **Phones only (architecture.md D39).** A phone calls Wolt itself —
 /// `GET consumer-api.wolt.com/v1/pages/restaurants?lat=&lon=` and
 /// `POST restaurant-api.wolt.com/v1/pages/search` — with the header set
 /// wolt.com itself sends (§2.2), including a browser `User-Agent`.

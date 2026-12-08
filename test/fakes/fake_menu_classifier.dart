@@ -37,6 +37,12 @@ class FakeMenuClassifier implements MenuClassifier {
   /// classifier that predates issue #65 behaved.
   List<ClassifyingEngine> announces = const <ClassifyingEngine>[];
 
+  /// When non-null, every [classify] call tells
+  /// [ClassificationOptions.onDishesJobQueued] this job id, as the backend
+  /// classifier does when the server judges a long menu's remaining
+  /// dishes in the background (architecture.md D38).
+  String? dishesJob;
+
   /// When non-null, every [classify] call waits for this future — after
   /// announcing [announces] — before it answers.
   Future<void>? gate;
@@ -70,6 +76,8 @@ class FakeMenuClassifier implements MenuClassifier {
     if (listener != null) announces.forEach(listener);
     final pending = gate;
     if (pending != null) await pending;
+    final job = dishesJob;
+    if (job != null) options.onDishesJobQueued?.call(job);
     final scripted = _scripted;
     if (scripted != null) return scripted;
     return MenuAnalysed(

@@ -22,7 +22,7 @@ import '../fakes/fake_visit_history_store.dart';
 const VenueRef _ref = VenueRef(source: MenuSource.wolt, platformId: 'v1');
 
 /// A venue whose menu may go to the shared menu store: a restaurant's own
-/// website. A Wolt or 10bis menu never does (architecture.md D38).
+/// website. A Wolt or 10bis menu never does (architecture.md D39).
 const VenueRef _storableRef = VenueRef(
   source: MenuSource.website,
   platformId: 'https://bistro.example/menu',

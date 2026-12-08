@@ -48,8 +48,8 @@ only when none of the dish's language is found (a Hebrew dish called
 "Caribbean pizza" names "פיצה" once, not "פיצה, pizza"). At most
 :data:`MAX_WORDS` labels are returned, in text order, with no duplicate.
 
-:func:`named_why` turns the words into the ``why`` (the sentences are draft
-copy from ``constants.dart``, :data:`app.model.templates.DRAFT_COPY`).
+:func:`named_why` turns the words into the ``why`` (the sentences are copy
+approved on 2026-12-08 from ``constants.dart``, :data:`app.model.templates.DRAFT_COPY`).
 
 The bank is read on the server only. It has no Dart twin and is not part of
 the golden corpus; changing it needs no golden regeneration. Pure: no I/O

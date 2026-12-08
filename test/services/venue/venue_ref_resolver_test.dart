@@ -418,13 +418,13 @@ void main() {
   });
 
   group('VenueRefResolver: links as people paste them (issue #477)', () {
-    const hamosad = VenueRef(source: MenuSource.wolt, platformId: 'hamosad');
-    const woltUrl = 'https://wolt.com/en/isr/tel-aviv/restaurant/hamosad';
+    const inventa = VenueRef(source: MenuSource.wolt, platformId: 'inventa');
+    const woltUrl = 'https://wolt.com/en/isr/tel-aviv/restaurant/inventa';
 
     for (final input in const [
       '$woltUrl Check it out',
-      '$woltUrl\nCheck out HaMosad on Wolt!',
-      'Check out HaMosad on Wolt! $woltUrl',
+      '$woltUrl\nCheck out Inventa on Wolt!',
+      'Check out Inventa on Wolt! $woltUrl',
       '$woltUrl.',
       '$woltUrl,',
       '($woltUrl)',
@@ -434,12 +434,12 @@ void main() {
       '\u200F$woltUrl',
       '\u200E$woltUrl\u200F',
       '\u200B$woltUrl',
-      'https://wolt.com/en/isr/tel-aviv/restaurant/Hamosad',
-      'wolt.com/en/isr/tel-aviv/restaurant/hamosad.',
+      'https://wolt.com/en/isr/tel-aviv/restaurant/Inventa',
+      'wolt.com/en/isr/tel-aviv/restaurant/inventa.',
     ]) {
       test('reads the Wolt slug out of ${input.replaceAll('\n', r'\n')}', () {
         // Act and assert
-        expect(VenueRefResolver.resolve(input), hamosad);
+        expect(VenueRefResolver.resolve(input), inventa);
         expect(VenueRefResolver.isExplicitLink(input), isTrue);
       });
     }

@@ -38,7 +38,7 @@ abstract interface class MenuStoreClient {
 }
 
 /// Whether a menu from [source] may go to the shared menu store
-/// (architecture.md D38): a menu the user scanned or pasted, or read from
+/// (architecture.md D39): a menu the user scanned or pasted, or read from
 /// a restaurant's own website, may; a Wolt or 10bis menu never does —
 /// both platforms' terms forbid keeping or passing on their content, and
 /// the backend refuses them too.

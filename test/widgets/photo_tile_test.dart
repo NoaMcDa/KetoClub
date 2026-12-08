@@ -11,7 +11,7 @@ Future<void> _pump(WidgetTester tester, Widget child) {
 void main() {
   group('PhotoTile', () {
     testWidgets('build always shows the placeholder gradient and never an '
-        'Image: KetoClub shows no platform photographs (D38)', (tester) async {
+        'Image: KetoClub shows no platform photographs (D39)', (tester) async {
       // Act
       await _pump(tester, const PhotoTile(size: 72));
 

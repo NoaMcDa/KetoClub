@@ -375,7 +375,7 @@ void main() {
     );
 
     testWidgets('build draws no photo tile and no image: KetoClub shows no '
-        'platform photographs (D38)', (tester) async {
+        'platform photographs (D39)', (tester) async {
       // Arrange
       final row = DishRow(dish: _dish(), category: 'Mains');
 

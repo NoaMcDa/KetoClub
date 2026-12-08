@@ -9,7 +9,7 @@ mapper line by line, quirks included:
 * ``wolt_menu`` mirrors ``WoltMenuMapper`` (``lib/services/menu/wolt/``);
 * ``tenbis_menu`` mirrors ``TenBisMenuMapper`` (``lib/services/menu/tenbis/``).
 
-No route uses them since D38: the server fetches no Wolt or 10bis menu. They
+No route uses them since D39: the server fetches no Wolt or 10bis menu. They
 stay because Keton's tooling (``tools/model_eval.py``, ``tools/model_bench.py``)
 maps Wolt payloads with them, and the dish-input parity tests prove that a
 menu a phone mapped and sent to ``/v1/classify`` is read as training read it.

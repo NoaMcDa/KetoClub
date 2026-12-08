@@ -9,8 +9,9 @@ import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
 /// Pure: no I/O, and [toMenu] never throws. The payload is three flat
 /// sibling collections — `categories`, `items`, `options` — joined by id
 /// rather than nested, so this mapper's job is the join and the unit
-/// conversions below. `test/fixtures/wolt_hamosad_menu.json` is a real
-/// recording of this shape. A change to Wolt's URL or headers belongs in
+/// conversions below. `test/fixtures/wolt_inventa_menu.json` is an
+/// invented menu in this shape, built from a real recording's structure.
+/// A change to Wolt's URL or headers belongs in
 /// `wolt_adapter.dart`, not here.
 ///
 /// Normalisation rules applied (architecture.md §6.1):
@@ -58,7 +59,7 @@ import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
 /// - A missing or null `description` becomes `''`, never null. A missing
 ///   item `options` list is treated as no options.
 /// - `images` is never read: KetoClub shows no platform's photographs
-///   (architecture.md D38).
+///   (architecture.md D39).
 /// - **Disabled items** (a non-null `disabled_info`, e.g. sold out today)
 ///   are kept. A dish's keto verdict does not depend on whether it can be
 ///   ordered this minute, and a menu that silently loses dishes between

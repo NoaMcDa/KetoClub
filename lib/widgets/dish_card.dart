@@ -125,7 +125,7 @@ class _DishCardState extends State<DishCard> {
         : null;
     // The badge/name/description/price block, full width: the artboard's
     // photo tile is gone, since KetoClub shows no platform's photographs
-    // (architecture.md D38). The note and script-disclosure rows follow.
+    // (architecture.md D39). The note and script-disclosure rows follow.
     final textColumn = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

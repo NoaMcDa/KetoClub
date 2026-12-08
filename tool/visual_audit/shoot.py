@@ -13,7 +13,7 @@ Environment:
   OUTDIR  where the PNGs go (default build/visual-audit/).
   CHROME  a Chromium binary, when Playwright's own is not installed.
 
-Since architecture.md D38 the web build reads no Wolt or 10bis menu or list
+Since architecture.md D39 the web build reads no Wolt or 10bis menu or list
 (the backend fetches neither), so Discovery shows its browser notice and no
 Wolt menu opens; the other screens render as before.
 
@@ -216,7 +216,7 @@ def run(browser, scheme, lang):
         ctx.close()
 
         ctx, page = new_page(browser, scheme, lang)
-        boot(page, "/venue/wolt/hamosad")
+        boot(page, "/venue/wolt/inventa")
         page.wait_for_timeout(2000)
         shot(page, f"menu_fixture_{tag}")
         scroll(page, 500)
