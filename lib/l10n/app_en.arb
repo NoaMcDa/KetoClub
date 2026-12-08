@@ -8,7 +8,16 @@
   "actionCopy": "Copy",
   "actionCopied": "Copied",
   "actionRefreshMenu": "Refresh menu",
-  "actionBackToSearch": "Back to search",
+  "actionBackToExplore": "Back to Explore",
+  "@actionBackToExplore": {
+    "description": "Returns to the Explore tab from a menu that could not be opened (issue #606). Names the tab, which has no search in a web browser."
+  },
+  "actionCopyLink": "Copy link",
+  "@actionCopyLink": {
+    "description": "Copies the link the user pasted, on the page saying a browser cannot open a Wolt or 10bis menu, so it can be opened elsewhere (issue #606)."
+  },
+  "linkCopied": "Link copied.",
+  "linkCopyFailed": "The link could not be copied here.",
   "actionOpenScan": "Paste or scan a menu",
   "@actionOpenScan": {
     "description": "Opens the Scan tab, where a menu is pasted, photographed or chosen as a PDF: the way out of a menu a browser or a website could not open (issues #574, #575, #598)."
@@ -541,6 +550,10 @@
     }
   },
   "fetchFailedScanNotSaved": "This menu is no longer saved on this device. Paste or scan it again to see it.",
+  "fetchFailedScanNotSavedTitle": "Menu no longer saved",
+  "@fetchFailedScanNotSavedTitle": {
+    "description": "The app bar and browser-tab title of the page for a pasted or scanned menu this device no longer keeps (issue #606)."
+  },
 
   "scannedMenuTitle": "Scanned menu",
   "scannedMenuReadFromPages": "Read from your pages",

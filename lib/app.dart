@@ -6,6 +6,7 @@ import 'dart:async';
 import 'package:flutter/material.dart' hide MenuController;
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
+import 'package:ketoclub/models/failures.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/screens/drinks_guide_screen.dart';
 import 'package:ketoclub/screens/menu_screen.dart';
@@ -30,6 +31,7 @@ import 'package:ketoclub/theme/app_theme.dart';
 import 'package:ketoclub/utils/constants.dart';
 import 'package:ketoclub/utils/venue_route.dart';
 import 'package:ketoclub/widgets/app_shell.dart';
+import 'package:ketoclub/widgets/failure_copy.dart';
 import 'package:ketoclub/widgets/route_title.dart';
 import 'package:provider/provider.dart';
 
@@ -422,17 +424,22 @@ String Function(AppLocalizations) _sourceTitle(
             ? l10n.scannedMenuTitle
             : l10n.sourceScanned,
       MenuSource.website => VenueRefResolver.websiteHost(ref) ?? ref.platformId,
-      MenuSource.wolt ||
-      MenuSource.tenbis ||
-      MenuSource.tabit ||
-      MenuSource.ontopo => ref.platformId,
+      // The name a link's slug spells, else the platform's: never a bare
+      // slug or a 10bis number (issue #606).
+      MenuSource.wolt => VenueRefResolver.nameFromLink(ref) ?? 'Wolt',
+      MenuSource.tenbis => '10bis',
+      MenuSource.tabit => 'Tabit',
+      MenuSource.ontopo => 'Ontopo',
     };
 
 /// Titles the venue route after the venue: the loaded menu's own name, else
 /// the name the opener passed, else the name the visit history remembers
 /// for it (issue #312), else what its source calls it (issue #595) — the
 /// same order the menu header names it in, so a pasted menu's tab reads
-/// "Pasted menu · KetoClub", never the bare app name.
+/// "Pasted menu · KetoClub", never the bare app name. A menu that could
+/// not open and left a page of its own (`fetchFailureTitle`: a Wolt link
+/// in a browser, a scan no longer saved) is titled after that page
+/// instead (issue #606).
 class _VenueTitle extends StatelessWidget {
   const new({
     required this.fallback,
@@ -446,13 +453,22 @@ class _VenueTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final name = context.select<MenuController, String?>(
       // The controller holds the opener's name once it opened (#457), so
       // a rename replaces it here too.
       (c) => c.venueName ?? (c.isOpened ? c.historyName : fallback),
     );
+    // A menu that could not open and left a page of its own is titled
+    // after that page (issue #606), never after a bare slug.
+    final failure = context.select<MenuController, MenuFetchFailureReason?>(
+      (c) => c.menu == null ? c.fetchFailure : null,
+    );
+    final failureTitle = failure == null
+        ? null
+        : fetchFailureTitle(failure, l10n);
     return RouteTitle(
-      page: name ?? sourceName(AppLocalizations.of(context)!),
+      page: failureTitle ?? name ?? sourceName(l10n),
       child: child,
     );
   }

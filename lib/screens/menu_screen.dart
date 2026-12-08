@@ -137,10 +137,10 @@ String _definitionTextFrom(String line) {
 /// architecture.md §6.6's "a failed analysis must not cost the user the
 /// menu".
 ///
-/// The app bar carries the Settings action, as every screen does: the
-/// analysis banners on this screen ("Allow AI analysis in Settings…")
-/// name Settings as the way out, so it must be reachable from here
-/// without first going back.
+/// The app bar carries the Settings action once a menu is on screen: the
+/// analysis notices on this screen may name Settings as the way out, so it
+/// must be reachable from here without first going back. A page that
+/// could not open the menu carries no actions at all (issue #606).
 class MenuScreen extends StatefulWidget {
   /// Creates a screen that loads and classifies the menu for [ref].
   const new({
@@ -385,18 +385,27 @@ class _MenuScreenState extends State<MenuScreen> {
 
   /// The menu's app bar: the venue name once the header has scrolled under
   /// it, the Settings action and the overflow.
+  ///
+  /// With no menu there are no actions (issue #606): a page that could
+  /// not open the menu has nothing to share or rename, and Settings
+  /// changes nothing about why it could not. A failure that is a page of
+  /// its own ([fetchFailureTitle]) is titled here instead.
   AppBar _appBar(
     BuildContext context,
     AppLocalizations l10n,
     MenuController controller, {
     required bool canShare,
   }) {
+    final failure = controller.fetchFailure;
+    final failureTitle = controller.menu == null && failure != null
+        ? fetchFailureTitle(failure, l10n)
+        : null;
     return AppBar(
       // The venue name, once the body header has scrolled under the bar
       // (issue #237); the theme's `scrolledUnderElevation: 0` still
       // keeps the bar flat over the list (audit G2).
       title: controller.menu == null
-          ? null
+          ? (failureTitle == null ? null : Text(failureTitle))
           : ValueListenableBuilder<bool>(
               valueListenable: _headerScrolledPast,
               builder: (context, scrolledPast, _) => scrolledPast
@@ -408,16 +417,17 @@ class _MenuScreenState extends State<MenuScreen> {
                   : const SizedBox.shrink(),
             ),
       actions: [
-        IconButton(
-          icon: const Icon(Icons.settings),
-          tooltip: l10n.actionOpenSettings,
-          onPressed: () => Navigator.pushNamed(context, '/settings'),
-        ),
+        if (controller.menu != null)
+          IconButton(
+            icon: const Icon(Icons.settings),
+            tooltip: l10n.actionOpenSettings,
+            onPressed: () => Navigator.pushNamed(context, '/settings'),
+          ),
         // The overflow holds "Share" (since the drinks guide moved to
         // Explore, issue #257) and, for a scanned menu, "Rename" (issue
         // #315), so with neither it is hidden rather than opening an
         // empty menu.
-        if (canShare || controller.canRename)
+        if (controller.menu != null && (canShare || controller.canRename))
           PopupMenuButton<_MenuOverflowAction>(
             tooltip: l10n.actionMoreMenuOptions,
             onSelected: (action) => switch (action) {
@@ -569,17 +579,23 @@ class _MenuScreenState extends State<MenuScreen> {
     );
   }
 
-  /// A failed fetch: [fetchFailureMessage] plus the actions
-  /// [failure] calls for — a [FetchFailureAction] retries the same fetch,
-  /// goes back to paste a different venue, and for a website or a
-  /// platform a browser cannot read also opens the Scan tab, depending on
-  /// the reason (issues #68, #575, #598).
+  /// A failed fetch: an icon, the restaurant's name when anything names
+  /// it, [fetchFailureMessage], and the actions [failure] calls for — a
+  /// [FetchFailureAction] retries the same fetch, goes back to Explore,
+  /// and for a website or a platform a browser cannot read also opens the
+  /// Scan tab, depending on the reason (issues #68, #575, #598, #606). A
+  /// Wolt or 10bis link in a browser also offers the link to copy, to open
+  /// it elsewhere (issue #606).
+  ///
+  /// The page's own title, for a failure that is a page of its own, sits in
+  /// the app bar ([_appBar]); the name here is a heading under it.
   Widget _fetchFailureView(
     BuildContext context,
     AppLocalizations l10n,
     MenuController controller,
     MenuFetchFailureReason failure,
   ) {
+    final theme = Theme.of(context);
     final message = fetchFailureMessage(
       failure,
       l10n,
@@ -587,20 +603,29 @@ class _MenuScreenState extends State<MenuScreen> {
       statusCode: controller.fetchStatusCode,
       pdfFailure: controller.fetchPdfFailure,
     );
+    final name = _failureName(controller);
+    final link = failure == MenuFetchFailureReason.blockedByBrowser
+        ? widget.hint?.link ??
+              VenueRefResolver.platformUrl(widget.ref)?.toString()
+        : null;
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            // A Wolt or 10bis link in a browser (issue #575) is a page of
-            // its own, not a hiccup, so it is titled.
-            if (failure == MenuFetchFailureReason.blockedByBrowser) ...[
+            Icon(
+              _failureIcon(failure),
+              size: 48,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+            const SizedBox(height: 16),
+            if (name != null) ...[
               Semantics(
                 header: true,
                 child: Text(
-                  l10n.fetchFailedBlockedByBrowserTitle,
-                  style: Theme.of(context).textTheme.titleMedium,
+                  name,
+                  style: theme.textTheme.titleLarge,
                   textAlign: TextAlign.center,
                 ),
               ),
@@ -623,14 +648,65 @@ class _MenuScreenState extends State<MenuScreen> {
                   ),
                 );
               },
-              onBackToSearch: () => _backToSearch(context),
+              onBackToExplore: () => _backToTab(context, '/'),
               // Pasting or photographing the menu (issues #575, #598), or a
               // scan no longer saved pasted or photographed again (#595).
               onOpenScan: () => _backToScan(context),
+              onCopyLink: link == null
+                  ? null
+                  : () => unawaited(_copyLink(link)),
             ),
           ],
         ),
       ),
+    );
+  }
+
+  /// The restaurant a failed fetch was for, as far as anything names it
+  /// (issue #606): the name the opener or the visit history knows, else
+  /// what the link says ([VenueRefResolver.nameFromLink]); null when
+  /// nothing does, as for a 10bis id or an unnamed scan.
+  String? _failureName(MenuController controller) =>
+      controller.venueName ??
+      (controller.isOpened ? controller.historyName : widget.hint?.name) ??
+      VenueRefResolver.nameFromLink(widget.ref);
+
+  /// The icon over a failed fetch's message (issue #606): what kind of
+  /// trouble it is, at a glance.
+  static IconData _failureIcon(MenuFetchFailureReason failure) =>
+      switch (failure) {
+        MenuFetchFailureReason.offline ||
+        MenuFetchFailureReason.backendUnreachable ||
+        MenuFetchFailureReason.websiteUnreachable => Icons.cloud_off,
+        MenuFetchFailureReason.backendUnavailable ||
+        MenuFetchFailureReason.backendRateLimited ||
+        MenuFetchFailureReason.websiteRateLimited => Icons.hourglass_empty,
+        MenuFetchFailureReason.blockedByBrowser => Icons.public_off,
+        MenuFetchFailureReason.scanNotSaved => Icons.history_toggle_off,
+        MenuFetchFailureReason.notFound ||
+        MenuFetchFailureReason.menuNotFound ||
+        MenuFetchFailureReason.notARestaurant => Icons.search_off,
+        MenuFetchFailureReason.disallowedByRobots => Icons.block,
+        MenuFetchFailureReason.platformChanged ||
+        MenuFetchFailureReason.unsupportedSource ||
+        MenuFetchFailureReason.jsOnlyPage ||
+        MenuFetchFailureReason.websiteTooLarge ||
+        MenuFetchFailureReason.websitePdfUnread => Icons.menu_book,
+      };
+
+  /// Puts [link] on the clipboard and says so, or says that it could not
+  /// (issue #606): a browser may refuse.
+  Future<void> _copyLink(String link) async {
+    final l10n = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.of(context);
+    var copied = true;
+    try {
+      await Clipboard.setData(ClipboardData(text: link));
+    } on Exception {
+      copied = false;
+    }
+    messenger.showSnackBar(
+      SnackBar(content: Text(copied ? l10n.linkCopied : l10n.linkCopyFailed)),
     );
   }
 
@@ -642,16 +718,19 @@ class _MenuScreenState extends State<MenuScreen> {
     unawaited(attempt());
   }
 
-  /// Returns to the venue search screen: pops this route when there is
-  /// one to pop back to (the normal case — this screen is always pushed
-  /// on top of it), or replaces this route with it when there is not
-  /// (this screen reached directly, e.g. a restored deep link).
-  void _backToSearch(BuildContext context) {
-    if (Navigator.canPop(context)) {
-      Navigator.pop(context);
-    } else {
-      Navigator.pushReplacementNamed(context, '/');
-    }
+  /// Returns to the tab at [path] (`/` for Explore, issue #606; `/scan`):
+  /// pops down to it when this menu was opened from it, so it is as the
+  /// user left it, or, when the menu was opened from anywhere else (another
+  /// tab, a deep link with nothing under it), opens it afresh as the only
+  /// route, as a tab tap does.
+  void _backToTab(BuildContext context, String path) {
+    final navigator = Navigator.of(context);
+    var found = false;
+    navigator.popUntil((route) {
+      found = found || route.settings.name == path;
+      return found || route.isFirst;
+    });
+    if (!found) navigator.pushNamedAndRemoveUntil(path, (_) => false);
   }
 
   /// A menu that was fetched, whether or not it was analysed
@@ -1004,16 +1083,8 @@ class _MenuScreenState extends State<MenuScreen> {
   /// Back to the Scan tab to photograph the pages again (issue #565): pops
   /// to the Scan tab this menu was opened from, which still holds the
   /// pages, or, when the menu was opened from anywhere else, opens the
-  /// Scan tab afresh.
-  void _backToScan(BuildContext context) {
-    final navigator = Navigator.of(context);
-    var found = false;
-    navigator.popUntil((route) {
-      found = found || route.settings.name == '/scan';
-      return found || route.isFirst;
-    });
-    if (!found) navigator.pushNamedAndRemoveUntil('/scan', (_) => false);
-  }
+  /// Scan tab afresh ([_backToTab]).
+  void _backToScan(BuildContext context) => _backToTab(context, '/scan');
 
   /// The pages this menu was read from, when it is a scan whose pages are
   /// still held in memory (issue #89); null for every other menu.

@@ -12,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ketoclub/app.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/l10n/generated/app_localizations_en.dart';
+import 'package:ketoclub/models/failures.dart';
 import 'package:ketoclub/models/scanned_menu.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/screens/drinks_guide_screen.dart' show drinksRoutePath;
@@ -21,6 +22,7 @@ import 'package:ketoclub/screens/scan_screen.dart';
 import 'package:ketoclub/screens/settings_screen.dart';
 import 'package:ketoclub/screens/terms_screen.dart';
 import 'package:ketoclub/screens/venue_search_screen.dart';
+import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
 import 'package:ketoclub/state/app_dependencies.dart';
 import 'package:ketoclub/state/scan_controller.dart';
@@ -504,6 +506,62 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(titles.last, documentTitle('cafe-noir.co.il'));
+    });
+
+    testWidgets('a page that could not show its menu is titled as the page '
+        'is, never by the link (issue #606)', (tester) async {
+      // Arrange
+      final titles = <String>[];
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+            if (call.method ==
+                'SystemChrome.setApplicationSwitcherDescription') {
+              final args = call.arguments as Map<Object?, Object?>;
+              titles.add(args['label']! as String);
+            }
+            return null;
+          });
+      addTearDown(
+        () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(SystemChannels.platform, null),
+      );
+      const blocked = VenueRef(
+        source: MenuSource.wolt,
+        platformId: 'some-venue',
+      );
+      const gone = VenueRef(source: MenuSource.scan, platformId: 'abc123');
+      final fakes = FakeAppDependencies();
+      fakes.repository
+        ..stub(
+          blocked,
+          const MenuFetchFailed(
+            reason: MenuFetchFailureReason.blockedByBrowser,
+          ),
+        )
+        ..stub(
+          gone,
+          const MenuFetchFailed(reason: MenuFetchFailureReason.scanNotSaved),
+        );
+      await tester.pumpWidget(KetoClubApp(dependencies: fakes.dependencies));
+      await tester.pumpAndSettle();
+      final navigator = tester.state<NavigatorState>(
+        find.byType(Navigator).first,
+      );
+
+      // Act / Assert: while it loads the tab reads the name the link
+      // spells, then the page's own title; never the slug.
+      expect(titles.last, documentTitle(_en.navExplore));
+      navigator.pushNamed(venueRoutePath(blocked));
+      await tester.pump();
+      expect(titles.last, documentTitle('Some Venue'));
+      await tester.pumpAndSettle();
+      expect(titles.last, documentTitle(_en.fetchFailedBlockedByBrowserTitle));
+      expect(titles, isNot(contains(documentTitle('some-venue'))));
+      navigator.pop();
+      await tester.pumpAndSettle();
+      navigator.pushNamed(venueRoutePath(gone));
+      await tester.pumpAndSettle();
+      expect(titles.last, documentTitle(_en.fetchFailedScanNotSavedTitle));
     });
   });
 

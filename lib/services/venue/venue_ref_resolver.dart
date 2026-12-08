@@ -285,6 +285,30 @@ abstract final class VenueRefResolver {
     return host.isEmpty ? null : host;
   }
 
+  /// The restaurant's name as far as the link that addressed [ref] tells
+  /// it (issue #606), for a page that could not open its menu: a Wolt
+  /// slug read as words (`taizu-tel-aviv` is "Taizu Tel Aviv"), a
+  /// website's host. Null when the link names no restaurant: a 10bis id is
+  /// a number, and a scan has no link.
+  static String? nameFromLink(VenueRef ref) => switch (ref.source) {
+    MenuSource.wolt => _slugAsWords(ref.platformId),
+    MenuSource.website => websiteHost(ref),
+    MenuSource.tenbis ||
+    MenuSource.tabit ||
+    MenuSource.ontopo ||
+    MenuSource.scan => null,
+  };
+
+  /// [slug]'s hyphen-separated words, each starting with a capital, or
+  /// null when it has none.
+  static String? _slugAsWords(String slug) {
+    final words = [
+      for (final word in slug.split('-'))
+        if (word.isNotEmpty) word[0].toUpperCase() + word.substring(1),
+    ];
+    return words.isEmpty ? null : words.join(' ');
+  }
+
   /// Resolves a `wolt.com` [uri]: null unless its path holds a
   /// `restaurant` (or, on some pages, `venue`, #283) segment followed by a
   /// non-empty slug, which is lower-cased.

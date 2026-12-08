@@ -140,11 +140,29 @@ abstract class AppLocalizations {
   /// **'Refresh menu'**
   String get actionRefreshMenu;
 
-  /// No description provided for @actionBackToSearch.
+  /// Returns to the Explore tab from a menu that could not be opened (issue #606). Names the tab, which has no search in a web browser.
   ///
   /// In en, this message translates to:
-  /// **'Back to search'**
-  String get actionBackToSearch;
+  /// **'Back to Explore'**
+  String get actionBackToExplore;
+
+  /// Copies the link the user pasted, on the page saying a browser cannot open a Wolt or 10bis menu, so it can be opened elsewhere (issue #606).
+  ///
+  /// In en, this message translates to:
+  /// **'Copy link'**
+  String get actionCopyLink;
+
+  /// No description provided for @linkCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Link copied.'**
+  String get linkCopied;
+
+  /// No description provided for @linkCopyFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The link could not be copied here.'**
+  String get linkCopyFailed;
 
   /// Opens the Scan tab, where a menu is pasted, photographed or chosen as a PDF: the way out of a menu a browser or a website could not open (issues #574, #575, #598).
   ///
@@ -1795,6 +1813,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This menu is no longer saved on this device. Paste or scan it again to see it.'**
   String get fetchFailedScanNotSaved;
+
+  /// The app bar and browser-tab title of the page for a pasted or scanned menu this device no longer keeps (issue #606).
+  ///
+  /// In en, this message translates to:
+  /// **'Menu no longer saved'**
+  String get fetchFailedScanNotSavedTitle;
 
   /// No description provided for @scannedMenuTitle.
   ///

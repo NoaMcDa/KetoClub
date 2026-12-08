@@ -2315,21 +2315,52 @@ void main() {
       });
 
       testWidgets('a pasted Wolt link opens its route, which explains '
-          'itself', (tester) async {
+          'itself, with the link along to copy (issue #606)', (tester) async {
         // Arrange
-        await _pump(tester, controller: controller, pushedNames: pushedNames);
+        final arguments = <Object?>[];
+        await _pump(
+          tester,
+          controller: controller,
+          pushedNames: pushedNames,
+          pushedArguments: arguments,
+        );
         await tester.pumpAndSettle();
+        const link = 'https://wolt.com/he/isr/herzliya/restaurant/some-venue';
 
         // Act
-        await tester.enterText(
-          find.byType(TextField),
-          'https://wolt.com/he/isr/tel-aviv/restaurant/some-venue',
-        );
+        await tester.enterText(find.byType(TextField), ' $link ');
         await tester.testTextInput.receiveAction(TextInputAction.go);
         await tester.pumpAndSettle();
 
         // Assert
         expect(pushedNames, <String>['/venue/wolt/some-venue']);
+        expect(arguments, <Object?>[const VenueOpenHint(link: link)]);
+      });
+
+      testWidgets("the field's open arrow sends the link along too", (
+        tester,
+      ) async {
+        // Arrange
+        final arguments = <Object?>[];
+        await _pump(
+          tester,
+          controller: controller,
+          pushedNames: pushedNames,
+          pushedArguments: arguments,
+        );
+        await tester.pumpAndSettle();
+
+        // Act
+        await _type(tester, 'wolt.com/he/isr/tel-aviv/restaurant/some-venue');
+        await tester.tap(find.byTooltip(_l10n(tester).venueSearchOpenLink));
+        await tester.pumpAndSettle();
+
+        // Assert: a link with no scheme reads as https, as it opens.
+        expect(arguments, <Object?>[
+          const VenueOpenHint(
+            link: 'https://wolt.com/he/isr/tel-aviv/restaurant/some-venue',
+          ),
+        ]);
       });
 
       testWidgets('under Hebrew the notice and the field read in Hebrew', (

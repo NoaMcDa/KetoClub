@@ -1,17 +1,20 @@
 // Flow test (FLOW_TEST_CONVENTIONS.md; architecture.md D39; issues #574,
-// #575): Explore in a web browser, which lists no restaurants. The user
-// lands on Explore, reads what works in a browser and reaches the Scan tab
-// from it; a Wolt or a 10bis link pasted there opens a titled page that
-// says a browser cannot open those menus, naming no phone app (#604), with
-// the Scan tab and the way back as its actions.
+// #575, #606): Explore in a web browser, which lists no restaurants. The
+// user lands on Explore, reads what works in a browser and reaches the
+// Scan tab from it; a Wolt or a 10bis link pasted there opens a
+// titled page that says a browser cannot open those menus, naming no phone
+// app (#604), names the restaurant when the link does, copies the link and
+// goes back to Explore.
 //
 // The venue search is the harness's fake told it cannot run here, as the
 // real Wolt search says in a browser. The menu repository is a real
 // `CachedMenuRepository` over the real Wolt and 10bis adapters built for a
 // browser, which answer `blockedByBrowser` and send nothing: the client
-// below fails the test if they ever do.
+// below fails the test if they ever do. The clipboard is the platform
+// channel's, answered here so the flow reads what was copied.
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -62,6 +65,25 @@ Future<void> _paste(WidgetTester tester, String link) async {
   await tester.pumpAndSettle();
 }
 
+/// Answers the platform's clipboard writes into the returned list until
+/// the test ends.
+List<String> _recordClipboard() {
+  final copied = <String>[];
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+      .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'Clipboard.setData') {
+          final data = call.arguments as Map<Object?, Object?>;
+          copied.add(data['text']! as String);
+        }
+        return null;
+      });
+  addTearDown(
+    () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(SystemChannels.platform, null),
+  );
+  return copied;
+}
+
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
@@ -102,37 +124,53 @@ void main() {
       expect(sent, isEmpty);
     });
 
-    testWidgets('a pasted Wolt link opens a titled page whose way out is the '
-        'Scan tab', (tester) async {
+    testWidgets('a pasted Wolt link opens a titled page naming the '
+        'restaurant, copies the link and goes back to Explore', (tester) async {
       // Setup
       final sent = <Uri>[];
+      final copied = _recordClipboard();
       await pumpApp(tester, _browser(sent));
+      const link = 'https://wolt.com/he/isr/tel-aviv/restaurant/some-venue';
 
       // Act
-      await _paste(
-        tester,
-        'https://wolt.com/he/isr/tel-aviv/restaurant/some-venue',
-      );
+      await _paste(tester, link);
 
-      // Assert: titled, plain about the browser, no retry.
-      expect(find.text(_en.fetchFailedBlockedByBrowserTitle), findsOneWidget);
+      // Assert: titled in the bar, the restaurant named from the link,
+      // plain about the browser, no retry and no Settings.
+      expect(
+        find.descendant(
+          of: find.byType(AppBar),
+          matching: find.text(_en.fetchFailedBlockedByBrowserTitle),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Some Venue'), findsOneWidget);
+      expect(find.text('some-venue'), findsNothing);
       expect(
         find.text(_en.fetchFailedBlockedByBrowser('Wolt')),
         findsOneWidget,
       );
       expect(find.text(_en.actionRetry), findsNothing);
-      expect(find.text(_en.actionBackToSearch), findsOneWidget);
+      expect(find.byTooltip(_en.actionOpenSettings), findsNothing);
 
       // Act
-      await _tapVisible(tester, find.text(_en.actionOpenScan));
+      await _tapVisible(tester, find.text(_en.actionCopyLink));
 
       // Assert
-      expect(find.text(_en.scanTitle), findsOneWidget);
+      expect(copied, <String>[link]);
+      expect(find.text(_en.linkCopied), findsOneWidget);
+
+      // Act
+      await _tapVisible(tester, find.text(_en.actionBackToExplore));
+
+      // Assert: Explore, as the user left it.
+      expect(find.text(_en.discoveryWebTitle), findsOneWidget);
+      expect(find.text(_en.fetchFailedBlockedByBrowserTitle), findsNothing);
       expect(sent, isEmpty);
     });
 
-    testWidgets('a pasted 10bis link opens the same page, and Back to '
-        'search returns to Explore', (tester) async {
+    testWidgets('a pasted 10bis link opens the same page, whose way out is '
+        'the Scan tab', (tester) async {
       // Setup
       final sent = <Uri>[];
       await pumpApp(tester, _browser(sent));
@@ -149,13 +187,13 @@ void main() {
         find.text(_en.fetchFailedBlockedByBrowser('10bis')),
         findsOneWidget,
       );
-      expect(find.text(_en.actionOpenScan), findsOneWidget);
+      expect(find.text(_en.actionBackToExplore), findsOneWidget);
 
       // Act
-      await _tapVisible(tester, find.text(_en.actionBackToSearch));
+      await _tapVisible(tester, find.text(_en.actionOpenScan));
 
       // Assert
-      expect(find.text(_en.discoveryWebTitle), findsOneWidget);
+      expect(find.text(_en.scanTitle), findsOneWidget);
       expect(sent, isEmpty);
     });
   });

@@ -8,7 +8,10 @@
   "actionCopy": "העתק",
   "actionCopied": "הועתק",
   "actionRefreshMenu": "רענן תפריט",
-  "actionBackToSearch": "חזרה לחיפוש",
+  "actionBackToExplore": "חזרה לגילוי",
+  "actionCopyLink": "העתקת הקישור",
+  "linkCopied": "הקישור הועתק.",
+  "linkCopyFailed": "לא ניתן היה להעתיק את הקישור כאן.",
   "actionOpenScan": "הדבקה או סריקה של תפריט",
   "offlineBannerMessage": "אין חיבור לאינטרנט.",
   "actionShareMenu": "שתף תפריט",
@@ -453,6 +456,7 @@
     }
   },
   "fetchFailedScanNotSaved": "התפריט הזה כבר לא שמור במכשיר הזה. הדביקו או סרקו אותו שוב כדי לראות אותו.",
+  "fetchFailedScanNotSavedTitle": "התפריט כבר לא שמור",
 
   "scannedMenuTitle": "תפריט סרוק",
   "scannedMenuReadFromPages": "נקרא מהעמודים שלכם",

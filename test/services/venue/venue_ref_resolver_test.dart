@@ -366,6 +366,57 @@ void main() {
     });
   });
 
+  group('VenueRefResolver.nameFromLink (issue #606)', () {
+    test("reads a Wolt slug's words, each capitalised", () {
+      for (final (slug, name) in [
+        ('some-venue', 'Some Venue'),
+        ('mezcal-tlv-2', 'Mezcal Tlv 2'),
+        ('hamosad', 'Hamosad'),
+        ('-a--b-', 'A B'),
+      ]) {
+        expect(
+          VenueRefResolver.nameFromLink(
+            VenueRef(source: MenuSource.wolt, platformId: slug),
+          ),
+          name,
+          reason: slug,
+        );
+      }
+    });
+
+    test('is null for a Wolt slug with no word', () {
+      expect(
+        VenueRefResolver.nameFromLink(
+          const VenueRef(source: MenuSource.wolt, platformId: '---'),
+        ),
+        isNull,
+      );
+    });
+
+    test("is a website's host", () {
+      expect(
+        VenueRefResolver.nameFromLink(
+          const VenueRef(
+            source: MenuSource.website,
+            platformId: 'https://cafe-noir.co.il/menu',
+          ),
+        ),
+        'cafe-noir.co.il',
+      );
+    });
+
+    test('is null where the link names nothing: a 10bis number, a scan', () {
+      for (final ref in const [
+        VenueRef(source: MenuSource.tenbis, platformId: '38716'),
+        VenueRef(source: MenuSource.tabit, platformId: 'abc'),
+        VenueRef(source: MenuSource.ontopo, platformId: 'abc'),
+        VenueRef(source: MenuSource.scan, platformId: '0badf00d'),
+      ]) {
+        expect(VenueRefResolver.nameFromLink(ref), isNull, reason: '$ref');
+      }
+    });
+  });
+
   group('VenueRefResolver.parseUrl (issue #182)', () {
     test('reads a scheme-qualified URL', () {
       expect(

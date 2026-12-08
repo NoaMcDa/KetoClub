@@ -120,6 +120,31 @@ void main() {
     });
   });
 
+  group('fetchFailureTitle (issue #606)', () {
+    for (final locale in _locales) {
+      test('titles the two failures that are pages of their own, and only '
+          'those, in ${locale.languageCode}', () {
+        // Arrange
+        final l10n = lookupAppLocalizations(locale);
+
+        // Act
+        final titled = <MenuFetchFailureReason, String>{
+          for (final reason in MenuFetchFailureReason.values)
+            reason: ?fetchFailureTitle(reason, l10n),
+        };
+
+        // Assert
+        expect(titled, <MenuFetchFailureReason, String>{
+          MenuFetchFailureReason.blockedByBrowser:
+              l10n.fetchFailedBlockedByBrowserTitle,
+          MenuFetchFailureReason.scanNotSaved:
+              l10n.fetchFailedScanNotSavedTitle,
+        });
+        expect(titled.values.toSet(), hasLength(2));
+      });
+    }
+  });
+
   group('in a browser (issue #604)', () {
     for (final locale in _locales) {
       test('the copy names no phone app and keeps the Scan tab and the '

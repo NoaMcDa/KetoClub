@@ -7,6 +7,7 @@ import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/screens/drinks_guide_screen.dart';
 import 'package:ketoclub/services/location/location_service.dart';
 import 'package:ketoclub/services/platform/connectivity.dart';
+import 'package:ketoclub/services/venue/venue_ref_resolver.dart';
 import 'package:ketoclub/services/venue/venue_search_service.dart';
 import 'package:ketoclub/state/venue_search_controller.dart';
 import 'package:ketoclub/utils/constants.dart';
@@ -248,6 +249,13 @@ class _VenueSearchScreenState extends State<VenueSearchScreen> {
     }
   }
 
+  /// Opens [ref], which the user pasted as [text]: the link rides along, so
+  /// a menu that cannot be opened here can offer it to copy (issue #606).
+  void _openPasted(VenueRef ref, String text) {
+    final link = VenueRefResolver.parseUrl(text)?.toString();
+    _openVenue(ref, hint: link == null ? null : VenueOpenHint(link: link));
+  }
+
   void _onSubmitted(String value) {
     final controller = context.read<VenueSearchController>();
     final resolved = controller.resolved;
@@ -255,14 +263,14 @@ class _VenueSearchScreenState extends State<VenueSearchScreen> {
       // A browser (issue #574): a link opens, a bare domain included; a
       // name has nothing to be searched in.
       if (controller.isExplicitLink && resolved != null) {
-        _openVenue(resolved);
+        _openPasted(resolved, value);
       } else if (value.trim().isNotEmpty) {
         setState(() => _notAWebsite = true);
       }
       return;
     }
     if (controller.isPaste && resolved != null) {
-      _openVenue(resolved);
+      _openPasted(resolved, value);
       return;
     }
     controller.search(value, language: _language, immediate: true);
@@ -410,7 +418,7 @@ class _VenueSearchScreenState extends State<VenueSearchScreen> {
                 ? IconButton(
                     icon: const Icon(Icons.arrow_forward),
                     tooltip: l10n.venueSearchOpenLink,
-                    onPressed: () => _openVenue(resolved),
+                    onPressed: () => _openPasted(resolved, _field.text),
                   )
                 : null,
           ),

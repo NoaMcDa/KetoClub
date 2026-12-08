@@ -31,7 +31,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get actionRefreshMenu => 'Refresh menu';
 
   @override
-  String get actionBackToSearch => 'Back to search';
+  String get actionBackToExplore => 'Back to Explore';
+
+  @override
+  String get actionCopyLink => 'Copy link';
+
+  @override
+  String get linkCopied => 'Link copied.';
+
+  @override
+  String get linkCopyFailed => 'The link could not be copied here.';
 
   @override
   String get actionOpenScan => 'Paste or scan a menu';
@@ -1133,6 +1142,9 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get fetchFailedScanNotSaved =>
       'This menu is no longer saved on this device. Paste or scan it again to see it.';
+
+  @override
+  String get fetchFailedScanNotSavedTitle => 'Menu no longer saved';
 
   @override
   String get scannedMenuTitle => 'Scanned menu';

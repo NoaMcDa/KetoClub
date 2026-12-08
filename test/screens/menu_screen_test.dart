@@ -353,32 +353,48 @@ Future<void> _pumpWhileClassifying(
 
 void main() {
   group('MenuScreen', () {
-    testWidgets(
-      'tapping the settings action pushes the settings route even after a '
-      'failed fetch',
-      (tester) async {
-        // Arrange: the failure whose copy names Settings as the way out
-        // must leave Settings reachable from this very screen.
+    testWidgets('a failed fetch leaves a page with no Settings action and '
+        'no overflow: neither has anything to act on (issue #606)', (
+      tester,
+    ) async {
+      for (final reason in MenuFetchFailureReason.values) {
+        // Arrange
+        final ref = VenueRef(source: MenuSource.scan, platformId: '$reason');
         final repository = FakeMenuRepository()
-          ..stub(
-            _ref,
-            const MenuFetchFailed(
-              reason: MenuFetchFailureReason.blockedByBrowser,
-            ),
-          );
+          ..stub(ref, MenuFetchFailed(reason: reason));
         final controller = _controllerFor(repository: repository);
-        final pushedNames = <String>[];
-        await _pumpWithRoutes(tester, controller, pushedNames);
-        await tester.pumpAndSettle();
 
         // Act
-        await tester.tap(find.byIcon(Icons.settings));
+        await _pump(tester, controller, ref: ref);
         await tester.pumpAndSettle();
 
         // Assert
-        expect(pushedNames, contains('/settings'));
-      },
-    );
+        expect(find.byIcon(Icons.settings), findsNothing, reason: '$reason');
+        expect(
+          find.byTooltip(_en.actionMoreMenuOptions),
+          findsNothing,
+          reason: '$reason',
+        );
+      }
+    });
+
+    testWidgets('tapping the settings action of a loaded menu pushes the '
+        'settings route', (tester) async {
+      // Arrange
+      final repository = FakeMenuRepository()
+        ..stub(_ref, MenuFetched(menu: _menuOf([_dish('Steak')])));
+      final controller = _controllerFor(repository: repository);
+      final pushedNames = <String>[];
+      await _pumpWithRoutes(tester, controller, pushedNames);
+      await tester.pumpAndSettle();
+
+      // Act
+      await tester.tap(find.byIcon(Icons.settings));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(pushedNames, contains('/settings'));
+    });
 
     for (final entry in {
       'light': AppTheme.light(),
@@ -1157,7 +1173,7 @@ void main() {
           MenuFetchFailureReason.backendRateLimited,
           MenuFetchFailureReason.websitePdfUnread,
         };
-        const backToSearch = <MenuFetchFailureReason>{
+        const backToExplore = <MenuFetchFailureReason>{
           MenuFetchFailureReason.notFound,
           MenuFetchFailureReason.platformChanged,
           MenuFetchFailureReason.unsupportedSource,
@@ -1197,40 +1213,47 @@ void main() {
               findsOneWidget,
               reason: '$reason should offer Retry',
             );
-            expect(find.text(_en.actionBackToSearch), findsNothing);
-          } else if (backToSearch.contains(reason)) {
+            expect(find.text(_en.actionBackToExplore), findsNothing);
+          } else if (backToExplore.contains(reason)) {
             expect(
-              find.text(_en.actionBackToSearch),
+              find.text(_en.actionBackToExplore),
               findsOneWidget,
-              reason: '$reason should offer Back to search',
+              reason: '$reason should offer Back to Explore',
             );
             expect(find.text(_en.actionRetry), findsNothing);
           } else if (reason == MenuFetchFailureReason.scanNotSaved) {
             // Pasted or photographed again, from the Scan tab (#595).
             expect(find.widgetWithText(FilledButton, _en.scanTitle), findsOne);
-            expect(find.text(_en.actionBackToSearch), findsNothing);
+            expect(find.text(_en.actionBackToExplore), findsNothing);
             expect(find.text(_en.actionRetry), findsNothing);
           } else {
-            // blockedByBrowser (issue #575): never a retry; the Scan tab
-            // and back to search.
+            // blockedByBrowser (issue #575): never a retry; the Scan tab,
+            // the link to copy and back to Explore (issue #606).
             expect(find.text(_en.actionRetry), findsNothing);
-            expect(find.text(_en.actionBackToSearch), findsOneWidget);
+            expect(find.text(_en.actionBackToExplore), findsOneWidget);
           }
           expect(
             find.text(_en.actionOpenScan),
             offersScan.contains(reason) ? findsOneWidget : findsNothing,
             reason: '$reason and the Scan tab',
           );
+          expect(
+            find.text(_en.actionCopyLink),
+            reason == MenuFetchFailureReason.blockedByBrowser
+                ? findsOneWidget
+                : findsNothing,
+            reason: '$reason and the link',
+          );
         }
       },
     );
 
-    for (final (source, id, platform) in [
-      (MenuSource.wolt, 'some-venue', 'Wolt'),
-      (MenuSource.tenbis, '38716', '10bis'),
+    for (final (source, id, platform, name) in [
+      (MenuSource.wolt, 'some-venue', 'Wolt', 'Some Venue'),
+      (MenuSource.tenbis, '38716', '10bis', null),
     ]) {
       testWidgets('a $platform link a browser cannot read is a titled page '
-          'whose way out is the Scan tab (issue #575)', (tester) async {
+          'whose way out is the Scan tab (issues #575, #606)', (tester) async {
         // Arrange
         final ref = VenueRef(source: source, platformId: id);
         final repository = FakeMenuRepository()
@@ -1268,13 +1291,24 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // Assert: a title, the copy naming the platform without blaming
-        // it, and no retry.
-        expect(find.text(_en.fetchFailedBlockedByBrowserTitle), findsOneWidget);
+        // Assert: the title in the app bar, the restaurant named when the
+        // link names it, the copy naming the platform without blaming it,
+        // no retry and no Settings.
+        expect(
+          find.descendant(
+            of: find.byType(AppBar),
+            matching: find.text(_en.fetchFailedBlockedByBrowserTitle),
+          ),
+          findsOneWidget,
+        );
+        expect(find.text(id), findsNothing);
+        if (name != null) expect(find.text(name), findsOneWidget);
         final message = _en.fetchFailedBlockedByBrowser(platform);
         expect(find.text(message), findsOneWidget);
         expect(message, isNot(contains('block')));
         expect(find.text(_en.actionRetry), findsNothing);
+        expect(find.byIcon(Icons.settings), findsNothing);
+        expect(find.byIcon(Icons.public_off), findsOneWidget);
 
         // Act
         await tester.tap(find.text(_en.actionOpenScan));
@@ -1284,6 +1318,206 @@ void main() {
         expect(pushedNames, contains('/scan'));
       });
     }
+
+    group('Copy link on the browser page (issue #606)', () {
+      /// The texts `Clipboard.setData` was handed, or null to let the
+      /// platform refuse every write.
+      List<String>? clipboard;
+
+      setUp(() {
+        clipboard = <String>[];
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+              if (call.method != 'Clipboard.setData') return null;
+              final copied = clipboard;
+              if (copied == null) {
+                throw PlatformException(code: 'clipboard-refused');
+              }
+              final data = call.arguments as Map<Object?, Object?>;
+              copied.add(data['text']! as String);
+              return null;
+            });
+      });
+
+      tearDown(() {
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(SystemChannels.platform, null);
+      });
+
+      /// Pumps the browser page for [ref], opened with [hint], and taps
+      /// Copy link.
+      Future<void> copy(
+        WidgetTester tester,
+        VenueRef ref, {
+        VenueOpenHint? hint,
+      }) async {
+        final repository = FakeMenuRepository()
+          ..stub(
+            ref,
+            const MenuFetchFailed(
+              reason: MenuFetchFailureReason.blockedByBrowser,
+            ),
+          );
+        await _pump(
+          tester,
+          _controllerFor(repository: repository),
+          ref: ref,
+          hint: hint,
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(_en.actionCopyLink));
+        await tester.pumpAndSettle();
+      }
+
+      testWidgets('copies the very link the user pasted, and says so', (
+        tester,
+      ) async {
+        // Arrange
+        const pasted = 'https://wolt.com/he/isr/herzliya/restaurant/some-venue';
+
+        // Act
+        await copy(
+          tester,
+          const VenueRef(source: MenuSource.wolt, platformId: 'some-venue'),
+          hint: const VenueOpenHint(link: pasted),
+        );
+
+        // Assert
+        expect(clipboard, <String>[pasted]);
+        expect(find.text(_en.linkCopied), findsOneWidget);
+      });
+
+      testWidgets("with no pasted link (a deep link) copies the venue's own "
+          'page', (tester) async {
+        // Arrange
+        const ref = VenueRef(source: MenuSource.tenbis, platformId: '38716');
+
+        // Act
+        await copy(tester, ref);
+
+        // Assert
+        expect(clipboard, <String>[
+          VenueRefResolver.platformUrl(ref).toString(),
+        ]);
+      });
+
+      testWidgets('says so when the browser refuses the copy', (tester) async {
+        // Arrange
+        clipboard = null;
+
+        // Act
+        await copy(
+          tester,
+          const VenueRef(source: MenuSource.wolt, platformId: 'some-venue'),
+        );
+
+        // Assert
+        expect(find.text(_en.linkCopyFailed), findsOneWidget);
+        expect(find.text(_en.linkCopied), findsNothing);
+      });
+    });
+
+    testWidgets('a scan no longer saved is a titled page with no slug, '
+        'Settings or overflow, in English and Hebrew (issue #606)', (
+      tester,
+    ) async {
+      for (final (locale, l10n) in <(Locale, AppLocalizations)>[
+        (const Locale('en'), _en),
+        (const Locale('he'), AppLocalizationsHe()),
+      ]) {
+        // Arrange
+        final repository = FakeMenuRepository()
+          ..stub(
+            _scanRef,
+            const MenuFetchFailed(reason: MenuFetchFailureReason.scanNotSaved),
+          );
+        // A fresh screen for each language, opening its own controller.
+        await tester.pumpWidget(const SizedBox.shrink());
+
+        // Act
+        await _pump(
+          tester,
+          _controllerFor(repository: repository),
+          ref: _scanRef,
+          locale: locale,
+        );
+        await tester.pumpAndSettle();
+
+        // Assert
+        expect(
+          find.descendant(
+            of: find.byType(AppBar),
+            matching: find.text(l10n.fetchFailedScanNotSavedTitle),
+          ),
+          findsOneWidget,
+          reason: locale.languageCode,
+        );
+        expect(find.text(l10n.fetchFailedScanNotSaved), findsOneWidget);
+        expect(find.text(_scanRef.platformId), findsNothing);
+        expect(find.byIcon(Icons.settings), findsNothing);
+        expect(find.byTooltip(l10n.actionMoreMenuOptions), findsNothing);
+      }
+    });
+
+    testWidgets('the Hebrew browser page names the restaurant, Explore and '
+        'the link (issue #606)', (tester) async {
+      // Arrange
+      final repository = FakeMenuRepository()
+        ..stub(
+          _ref,
+          const MenuFetchFailed(
+            reason: MenuFetchFailureReason.blockedByBrowser,
+          ),
+        );
+      final he = AppLocalizationsHe();
+
+      // Act
+      await _pump(
+        tester,
+        _controllerFor(repository: repository),
+        locale: const Locale('he'),
+      );
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.text(he.fetchFailedBlockedByBrowserTitle), findsOneWidget);
+      expect(find.text('V1'), findsOneWidget);
+      expect(find.text(he.actionBackToExplore), findsOneWidget);
+      expect(find.text(he.actionCopyLink), findsOneWidget);
+      expect(he.actionBackToExplore, isNot(contains('חיפוש')));
+    });
+
+    testWidgets('a website with no menu KetoClub can read is headed by the '
+        'site, and puts "Paste or scan a menu" first (issue #606)', (
+      tester,
+    ) async {
+      // Arrange
+      const ref = VenueRef(
+        source: MenuSource.website,
+        platformId: 'https://www.mezcal.co.il/',
+      );
+      final repository = FakeMenuRepository()
+        ..stub(
+          ref,
+          const MenuFetchFailed(reason: MenuFetchFailureReason.menuNotFound),
+        );
+
+      // Act
+      await _pump(tester, _controllerFor(repository: repository), ref: ref);
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.text('www.mezcal.co.il'), findsOneWidget);
+      expect(
+        find.widgetWithText(FilledButton, _en.actionOpenScan),
+        findsOneWidget,
+      );
+      expect(
+        find.widgetWithText(OutlinedButton, _en.actionBackToExplore),
+        findsOneWidget,
+      );
+      expect(find.byIcon(Icons.settings), findsNothing);
+    });
 
     testWidgets('under Hebrew the blocked page puts a hyphen between the '
         'prefix and the platform (issue #575)', (tester) async {
@@ -1340,12 +1574,12 @@ void main() {
     });
 
     testWidgets(
-      'tapping Back to search on notFound pops back to the previous route '
-      'when there is one (issue #68)',
+      'tapping Back to Explore on notFound pops down to Explore when the '
+      'menu was opened from it, past any route between (issues #68, #606)',
       (tester) async {
-        // Arrange: a MenuScreen pushed on top of a root route, matching
-        // how the real app always reaches it (app.dart's own route
-        // table) — MenuScreen never sits at the bottom of a stack.
+        // Arrange: a MenuScreen pushed over another route over Explore
+        // ("/", the home route), as a Recent row or the drinks guide
+        // could leave it.
         final repository = FakeMenuRepository()
           ..stub(
             _ref,
@@ -1361,34 +1595,43 @@ void main() {
             home: const Scaffold(body: Text('root')),
           ),
         );
-        rootKey.currentState!.push(
-          MaterialPageRoute<void>(
-            builder: (_) => ChangeNotifierProvider<MenuController>.value(
-              value: controller,
-              child: MenuScreen(
-                ref: _ref,
-                screenBrightness: FakeScreenBrightness(),
-                connectivity: FakeConnectivity(),
-                externalLinkOpener: FakeExternalLinkOpener(),
-                menuSharer: FakeMenuSharer(),
+        rootKey.currentState!
+          ..push(
+            MaterialPageRoute<void>(
+              settings: const RouteSettings(name: '/drinks'),
+              builder: (_) => const Scaffold(body: Text('between')),
+            ),
+          )
+          ..push(
+            MaterialPageRoute<void>(
+              builder: (_) => ChangeNotifierProvider<MenuController>.value(
+                value: controller,
+                child: MenuScreen(
+                  ref: _ref,
+                  screenBrightness: FakeScreenBrightness(),
+                  connectivity: FakeConnectivity(),
+                  externalLinkOpener: FakeExternalLinkOpener(),
+                  menuSharer: FakeMenuSharer(),
+                ),
               ),
             ),
-          ),
-        );
+          );
         await tester.pumpAndSettle();
 
         // Act
-        await tester.tap(find.text(_en.actionBackToSearch));
+        await tester.tap(find.text(_en.actionBackToExplore));
         await tester.pumpAndSettle();
 
-        // Assert: back on the root route, MenuScreen gone.
+        // Assert: back on the root route, MenuScreen and the route
+        // between gone.
         expect(find.text('root'), findsOneWidget);
+        expect(find.text('between', skipOffstage: false), findsNothing);
         expect(find.byType(MenuScreen), findsNothing);
       },
     );
 
     testWidgets(
-      'tapping Back to search on notFound navigates to "/" when MenuScreen '
+      'tapping Back to Explore on notFound navigates to "/" when MenuScreen '
       'has no previous route to pop back to (issue #68)',
       (tester) async {
         // Arrange
@@ -1404,7 +1647,7 @@ void main() {
         // recorded here. The app's own router (app.dart) has no `home`
         // either — every route, "/" included, goes through generateRoute.
         // onGenerateInitialRoutes makes MenuScreen the only route on the
-        // stack, so there is nothing for Back to search to pop back to.
+        // stack, so there is nothing for Back to Explore to pop back to.
         await tester.pumpWidget(
           MaterialApp(
             localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -1435,7 +1678,7 @@ void main() {
         await tester.pumpAndSettle();
 
         // Act
-        await tester.tap(find.text(_en.actionBackToSearch));
+        await tester.tap(find.text(_en.actionBackToExplore));
         await tester.pumpAndSettle();
 
         // Assert: "/" was generated, and it replaced this screen.

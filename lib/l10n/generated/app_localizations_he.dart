@@ -31,7 +31,16 @@ class AppLocalizationsHe extends AppLocalizations {
   String get actionRefreshMenu => 'רענן תפריט';
 
   @override
-  String get actionBackToSearch => 'חזרה לחיפוש';
+  String get actionBackToExplore => 'חזרה לגילוי';
+
+  @override
+  String get actionCopyLink => 'העתקת הקישור';
+
+  @override
+  String get linkCopied => 'הקישור הועתק.';
+
+  @override
+  String get linkCopyFailed => 'לא ניתן היה להעתיק את הקישור כאן.';
 
   @override
   String get actionOpenScan => 'הדבקה או סריקה של תפריט';
@@ -1138,6 +1147,9 @@ class AppLocalizationsHe extends AppLocalizations {
   @override
   String get fetchFailedScanNotSaved =>
       'התפריט הזה כבר לא שמור במכשיר הזה. הדביקו או סרקו אותו שוב כדי לראות אותו.';
+
+  @override
+  String get fetchFailedScanNotSavedTitle => 'התפריט כבר לא שמור';
 
   @override
   String get scannedMenuTitle => 'תפריט סרוק';
