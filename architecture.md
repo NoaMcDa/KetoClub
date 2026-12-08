@@ -1223,7 +1223,9 @@ class AnalysedDish {
   final String dishId;         // links back to Menu.dish
   final String name;           // exactly as printed on the menu
   final DishVerdict verdict;
-  final String why;            // never empty
+  final String why;            // never empty; in the menu's language
+  final Map<String, String>? whyByLanguage; // the same reason per UI language,
+                               // {"en": …, "he": …}; written only when set (D41)
   final String? modification;  // non-null iff verdict == modifiable
   final List<HiddenCarb> hiddenCarbs; // {source, certainty, waiterQuestion}; may be empty (#213)
   // Keton only (#514), null for every other engine, written only when set:
@@ -1242,6 +1244,11 @@ cost). `tryFrom` reads each tolerantly: a malformed value is null and the dish
 is kept. *(This block listed six fields until D31; `hiddenCarbs` had been on
 the class since #213. D34 deleted `netCarbsEstimate`, which only an LLM
 result set; a cached dish that still carries the key reads, the key ignored.)*
+
+*(D41, #601)* `whyByLanguage` follows the same rule: written right after
+`why` only when set, read tolerantly, no `schemaVersion` bump. Both engines
+set it on every dish, and the dish card shows `whyIn(<the app's language>)`,
+which falls back to `why` for a dish written before it existed.
 
 ### 6.3 Waiter script generation
 
@@ -1295,6 +1302,11 @@ step:
   there. A modifiable Keton dish always has a modification: its script lines
   joined by newlines, else its first waiter question, else the fallback
   question.
+- *(D41, #601)* **The `why` is the exception to the menu's language.** It is
+  read by the user, not the waiter, so both engines also write it in every
+  interface language (`whyByLanguage`, keyed by `reasonLanguages`) and the
+  dish card shows the app's. The script and the hidden carbs' texts stay in
+  the menu's language.
 
 The Waiter Card (`waiter_card_sheet.dart`) renders the script full-screen in large
 high-contrast type with a copy button, so the phone can be shown to the server.
@@ -1663,7 +1675,7 @@ the legend gives Keton its own verdict lines (`legendKeton*`, draft wording)
 and names it (`legendEngineModel`) in place of `legendNote` and
 `legendEngines`, which describe the prompt and Gemini, the rules banner shows nothing, and the dish card
 shows Keton's `why` as a reason line under the description (only for a Keton
-result). A Keton dish has no carb chip and no carb row on the waiter card;
+result; since D41 in the app's language, `whyIn`). A Keton dish has no carb chip and no carb row on the waiter card;
 its kitchen questions come from its hidden carbs. *(D32: `answersQuestions`
 and the "Ask about this menu" action are deleted, so two predicates remain;
 `legendNote` and `legendEngines` were rewritten so neither names Gemini, and
@@ -2502,6 +2514,15 @@ menu store, venue search and prediction-log bullets are unchanged.
   table (`carbModifierCounterpartsEn`/`He`), so the English `bbq` in
   "המבורגר BBQ" asks in Hebrew with `ברביקיו`'s sentence. A `{base}` label
   in the option-base sentence is still printed as the menu wrote it.
+- **A dish's reason follows the UI, not the menu (D41, #601).** The owner,
+  2026-12-08: "If the user chose to use the app in a certain language the
+  app will be presented in this language." The reason line (`why`) is read
+  by the user, so both engines write it in English and Hebrew
+  (`AnalysedDish.whyByLanguage`) and the dish card shows the one for the
+  app's locale (Settings' choice, or the device's). A word the reason names
+  (Keton's named word, the rule engine's red `{base}`) is quoted as the menu
+  wrote it: "Comes with פירה" in the English app. `why` itself stays in the
+  menu's language for older builds.
 - **Dish names are shown exactly as the platform prints them**, untranslated, so the
   user can point at the same line on the physical or in-app menu.
 - **Heuristic vocabulary is bilingual.** Every English trigger in `constants.dart`
@@ -5342,6 +5363,64 @@ ones is English. An older app reads the server's 422 as
 `backendUnreachable` and falls back to its rules. A Recent row recorded
 before this change keeps its old score, because a visit's score is never
 erased by a later open with none.
+
+### D41 — A dish's reason is written in every interface language; the app shows its own
+
+*(Amends §6.2, §6.3, §12 and D31. Issue #601; branch
+`claude/why-ui-language`. The owner, 2026-12-08: "If the user chose to use
+the app in a certain language the app will be presented in this language."
+If another branch also took D41, renumber this one at the merge.)*
+
+**Why.** §12 put every analysis text in the menu's language, because the
+waiter script is read aloud in that restaurant. The reason line ("why") is
+not: the user reads it, so a Hebrew menu in the English app showed a Hebrew
+sentence among English ones. The waiter line keeps the menu's language.
+
+**Two candidates.** (1) The server writes the reason in both languages;
+(2) the app sends its language with each request and the server writes one.
+(1) was chosen. A language change then needs no new request, so the reason
+follows Settings while the menu is open, offline included. (2) would put
+the UI language in the request and so in the analysis cache key (one
+inference per menu per language, or a key that ignores it and serves the
+wrong one), would make a cached analysis wrong the moment the language
+changes, and would need the same field on `/v1/classify`, `/v1/scan`,
+`/v1/text-menu`, `/v1/website-menu`, the second pass and the shared store.
+The cost of (1) is two sentences per dish on the wire and in the cache.
+
+**The shape.** `AnalysedDish.whyByLanguage`, a map from a language code to
+the reason (`{"en": …, "he": …}`), written right after `why` and only when
+set, read tolerantly (a malformed map is null and the dish is kept), so a
+dish written before it reads and writes back byte for byte: no
+`schemaVersion` bump (D22's and D34's costs). `why` is unchanged, in the
+menu's language, for older builds. The languages are `reasonLanguages` in
+`constants.dart`, exported to `vocabulary.json` as `reasonLanguages` and
+read by the port (`REASON_LANGUAGES`, `reasons_by_language` in
+`backend/app/keto/language.py`); a test pins them to the app's supported
+locales.
+
+- **The rule engine** (`HeuristicMenuClassifier`, `heuristic.py`) fills the
+  map from the green, yellow, dietary-rule and red templates it already
+  had; the golden `heuristic.json` pins the port.
+- **Keton** (`compose.py`) fills it from `ketonWhy{En,He}` and
+  `ketonNamedWhy{En,He}`, choosing the named words once, in the dish's own
+  language, and naming them in both sentences under the same 300-unit cap.
+- **The dish card** shows `whyIn(<the locale's language>)`, which falls back
+  to `why`; a reason in the app's language takes the app's direction, a
+  fallback `why` keeps its own (#548). An unsure dish reads the plain
+  yellow's sentence in the app's language, as before but no longer in
+  English alone.
+
+No sentence was added: both languages of every reason already existed.
+
+**Cost.** A word a reason names (Keton's named word, the rule engine's red
+`{base}`) is quoted as the menu wrote it, so the English app reads "Comes
+with פירה" and "Built on פסטה, which is not keto". Adding
+`reasonLanguages` changed `vocabulary.json`'s bytes and so the Keton copy
+fingerprint (#551, §6.4): every Keton analysis the server has cached misses
+once and is inferred again. An analysis already in a device's Hive cache
+has no map and shows its menu-language `why` until that menu is analysed
+again. A rules-only analysis still shows no reason line (D31); its dishes
+carry the map for when one does.
 
 ---
 
