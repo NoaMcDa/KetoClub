@@ -161,19 +161,19 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get settingsConsentBody =>
-      'ניתוח בשרת של קטוקלאב פועל כברירת מחדל: כשאתם פותחים או מדביקים תפריט, שמות המנות, התיאורים ושמות התוספות נשלחים לשרת של קטוקלאב, שמנתח אותם בעצמו. גם עמודים שאתם סורקים נשלחים אליו. שום דבר אחר עליכם או על ההיסטוריה שלכם לא נשלח. המיקום שלכם נשלח ל‑Wolt רק כשאתם מחפשים מסעדות בקרבתכם, ואינו נשמר. אין איסוף נתונים. תפריט שסרקתם או הדבקתם, או שנקרא מהאתר של מסעדה, נשמר גם בשרת של קטוקלאב עם הניתוח שלו, השם והעיר, בלי שום פרט שמזהה אתכם, כדי שאחרים יוכלו למצוא אותו. השרת עשוי גם לשמור את טקסט המנות ואת התוצאות שנתן, בלי שום פרט שמזהה אתכם, כדי למדוד ולשפר את המסווג שלו. בטלו את הסימון כדי להשאיר כל תפריט על המכשיר.';
+      'ניתוח בשרת של קטוקלאב פועל כברירת מחדל: כשאתם פותחים או מדביקים תפריט, שמות המנות, התיאורים ושמות התוספות נשלחים לשרת של קטוקלאב, שמנתח אותם בעצמו. גם עמודים שאתם סורקים נשלחים אליו. שום דבר אחר עליכם או על ההיסטוריה שלכם לא נשלח. אין איסוף נתונים. תפריט שסרקתם או הדבקתם, או שנקרא מהאתר של מסעדה, נשמר גם בשרת של קטוקלאב עם הניתוח שלו, השם והעיר, בלי שום פרט שמזהה אתכם, כדי שאחרים יוכלו למצוא אותו. השרת עשוי גם לשמור את טקסט המנות ואת התוצאות שנתן, בלי שום פרט שמזהה אתכם, כדי למדוד ולשפר את המסווג שלו. בטלו את הסימון כדי להשאיר כל תפריט על המכשיר.';
 
   @override
   String get settingsConsentBodyOnDevice =>
-      'הגרסה הזאת לא מחוברת לשרת של קטוקלאב, ולכן כל תפריט מנותח על המכשיר הזה לפי הכללים של קטוקלאב, ושום טקסט של מנה לא יוצא ממנו. המיקום שלכם נשלח ל‑Wolt רק כשאתם מחפשים מסעדות בקרבתכם, ואינו נשמר. אין איסוף נתונים. בטלו את הסימון כדי לכבות את הניתוח.';
+      'הגרסה הזאת לא מחוברת לשרת של קטוקלאב, ולכן כל תפריט מנותח על המכשיר הזה לפי הכללים של קטוקלאב, ושום טקסט של מנה לא יוצא ממנו. אין איסוף נתונים. בטלו את הסימון כדי לכבות את הניתוח.';
 
   @override
-  String get consentDisclosureBody =>
-      'ניתוח בשרת של קטוקלאב פועל כברירת מחדל: כשאתם פותחים או מדביקים תפריט, שמות המנות, התיאורים ושמות התוספות נשלחים לשרת של קטוקלאב, שמנתח אותם בעצמו. גם עמודים שאתם סורקים נשלחים אליו. שום דבר אחר עליכם או על ההיסטוריה שלכם לא נשלח. המיקום שלכם נשלח ל‑Wolt רק כשאתם מחפשים מסעדות בקרבתכם, ואינו נשמר. אין איסוף נתונים. תפריט שסרקתם או הדבקתם, או שנקרא מהאתר של מסעדה, נשמר גם בשרת של קטוקלאב עם הניתוח שלו, השם והעיר, בלי שום פרט שמזהה אתכם, כדי שאחרים יוכלו למצוא אותו. השרת עשוי גם לשמור את טקסט המנות ואת התוצאות שנתן, בלי שום פרט שמזהה אתכם, כדי למדוד ולשפר את המסווג שלו. הקישו על ”כבה“ כדי להשאיר כל תפריט על המכשיר.';
+  String get settingsConsentLocationPhone =>
+      'המיקום שלכם נשלח ל‑Wolt רק כשאתם מחפשים מסעדות בקרבתכם, ואינו נשמר.';
 
   @override
-  String get consentDisclosureBodyOnDevice =>
-      'הגרסה הזאת לא מחוברת לשרת של קטוקלאב, ולכן כל תפריט מנותח על המכשיר הזה לפי הכללים של קטוקלאב, ושום טקסט של מנה לא יוצא ממנו. המיקום שלכם נשלח ל‑Wolt רק כשאתם מחפשים מסעדות בקרבתכם, ואינו נשמר. אין איסוף נתונים. הקישו על ”כבה“ כדי לכבות את הניתוח.';
+  String get settingsConsentLocationWeb =>
+      'בדפדפן המיקום שלכם לא נשלח לשום מקום.';
 
   @override
   String get settingsConsentAccept => 'אפשר ניתוח';
@@ -183,6 +183,25 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get consentDisclosureTurnOff => 'כבה';
+
+  @override
+  String get consentDisclosureShort =>
+      'תפריטים שאתם פותחים, מדביקים או סורקים נשלחים לשרת של קטוקלאב לניתוח, ועשויים להישמר שם, בלי שום פרט שמזהה אתכם.';
+
+  @override
+  String get consentDisclosureShortOnDevice =>
+      'בגרסה הזאת כל תפריט מנותח על המכשיר הזה, ושום טקסט של מנה לא יוצא ממנו.';
+
+  @override
+  String get consentDisclosureDetails => 'פרטים';
+
+  @override
+  String get consentTurnedOff =>
+      'מעכשיו התפריטים נשארים במכשיר. אפשר לשנות זאת בהגדרות.';
+
+  @override
+  String get consentTurnedOffOnDevice =>
+      'הניתוח כבוי. אפשר להפעיל אותו שוב בהגדרות.';
 
   @override
   String get settingsLanguage => 'שפה';
@@ -200,7 +219,7 @@ class AppLocalizationsHe extends AppLocalizations {
   String get settingsAppearance => 'מראה';
 
   @override
-  String get settingsAppearanceSystem => 'לפי ערכת הנושא של המכשיר';
+  String get settingsAppearanceSystem => 'לפי המכשיר';
 
   @override
   String get settingsAppearanceLight => 'בהיר';
@@ -234,7 +253,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get settingsClearCacheConfirmBody =>
-      'פעולה זו תמחק את כל התפריטים השמורים במכשיר הזה ותנקה את רשימת האחרונים, כולל כל תפריט שאפשר לפתוח כרגע בלי אינטרנט. פתחו מסעדה שוב כדי לשמור אותה.';
+      'פעולה זו תמחק את כל התפריטים השמורים במכשיר הזה ותנקה את רשימת האחרונים. תפריט שהדבקתם או סרקתם לא ייפתח שוב: כדי לראות אותו, הדביקו או סרקו אותו מחדש.';
 
   @override
   String get settingsClearCacheConfirmAction => 'נקה';
@@ -401,11 +420,20 @@ class AppLocalizationsHe extends AppLocalizations {
   String get navSettings => 'הגדרות';
 
   @override
+  String get notFoundTitle => 'הדף לא נמצא';
+
+  @override
+  String get notFoundBody => 'אין דף בכתובת הזאת. ייתכן שהקישור ישן או שגוי.';
+
+  @override
+  String get notFoundAction => 'מעבר לגילוי';
+
+  @override
   String get savedPlaceholderTitle => 'תפריטים אחרונים';
 
   @override
   String get savedPlaceholderBody =>
-      'כל תפריט שאתם פותחים מופיע כאן עם הציון ומספרי המנות שלו, עד שתסירו אותו. תפריטים שנפתחו ביממה האחרונה זמינים גם ללא חיבור לאינטרנט.';
+      'כל תפריט שאתם פותחים מופיע כאן עם הציון ומספרי המנות שלו, עד שתסירו אותו. ליד כל אחד כתוב כמה זמן העותק שלו נשמר במכשיר.';
 
   @override
   String get savedLoading => 'טוען את התפריטים האחרונים שלך…';
@@ -476,6 +504,9 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get savedKept => 'נשמר, ללא תפוגה';
+
+  @override
+  String get savedScanKept => 'נשמר: לתפריט שהודבק או נסרק אין עותק אחר';
 
   @override
   String get savedKeep => 'שמור';
@@ -773,8 +804,8 @@ class AppLocalizationsHe extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count עם שינויים',
-      one: 'אחת עם שינויים',
+      other: '$count מנות עם שינויים',
+      one: 'מנה אחת עם שינויים',
     );
     return '$_temp0';
   }
@@ -1055,7 +1086,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get fetchFailedScanNotSaved =>
-      'התפריט שהודבק כבר לא שמור במכשיר הזה. הדביקו אותו שוב כדי לנתח אותו.';
+      'התפריט הזה כבר לא שמור במכשיר הזה. הדביקו או סרקו אותו שוב כדי לראות אותו.';
 
   @override
   String get scannedMenuTitle => 'תפריט סרוק';

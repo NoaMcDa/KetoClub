@@ -321,66 +321,21 @@ class _MenuScreenState extends State<MenuScreen> {
         shareMenu != null &&
         MenuShareText.hasContent(shareMenu, analysis);
     return Scaffold(
-      appBar: AppBar(
-        // The venue name, once the body header has scrolled under the bar
-        // (issue #237); the theme's `scrolledUnderElevation: 0` still
-        // keeps the bar flat over the list (audit G2).
-        title: controller.menu == null
-            ? null
-            : ValueListenableBuilder<bool>(
-                valueListenable: _headerScrolledPast,
-                builder: (context, scrolledPast, _) => scrolledPast
-                    ? Text(
-                        _displayName(controller, l10n),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      )
-                    : const SizedBox.shrink(),
-              ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.settings),
-            tooltip: l10n.actionOpenSettings,
-            onPressed: () => Navigator.pushNamed(context, '/settings'),
-          ),
-          // The overflow holds "Share" (since the drinks guide moved to
-          // Explore, issue #257) and, for a scanned menu, "Rename" (issue
-          // #315), so with neither it is hidden rather than opening an
-          // empty menu.
-          if (canShare || controller.canRename)
-            PopupMenuButton<_MenuOverflowAction>(
-              tooltip: l10n.actionMoreMenuOptions,
-              onSelected: (action) => switch (action) {
-                _MenuOverflowAction.share => unawaited(_shareMenu(controller)),
-                _MenuOverflowAction.rename => unawaited(
-                  _renameMenu(context, controller),
-                ),
-              },
-              itemBuilder: (context) => [
-                if (canShare)
-                  PopupMenuItem(
-                    value: _MenuOverflowAction.share,
-                    child: Text(l10n.actionShareMenu),
-                  ),
-                if (controller.canRename)
-                  PopupMenuItem(
-                    value: _MenuOverflowAction.rename,
-                    child: Text(l10n.menuRenameAction),
-                  ),
-              ],
-            ),
-        ],
+      // Over the column, not at the window's edges: on a desktop the Back
+      // button and the actions sat 1200px apart (issue #593).
+      appBar: ContentAppBar(
+        maxWidthFor: (width) =>
+            _columnWidth(twoPane: _isTwoPane(width, controller)),
+        appBar: _appBar(context, l10n, controller, canShare: canShare),
       ),
       // The window's width, not the capped column's, decides the layout:
       // the cap itself depends on it (issue #225).
       body: LayoutBuilder(
         builder: (context, constraints) {
-          final twoPane =
-              constraints.maxWidth >= menuTwoPaneMinWidth &&
-              controller.totalDishCount > 0;
+          final twoPane = _isTwoPane(constraints.maxWidth, controller);
           _syncTwoPane(twoPane);
           return ContentWidth(
-            maxWidth: twoPane ? menuTwoPaneMaxWidth : contentMaxWidth,
+            maxWidth: _columnWidth(twoPane: twoPane),
             child: Column(
               children: [
                 OfflineBanner(
@@ -395,6 +350,75 @@ class _MenuScreenState extends State<MenuScreen> {
           );
         },
       ),
+    );
+  }
+
+  /// Whether a window [width] wide lays a loaded menu out in two panes
+  /// (issue #225): the body and the app bar above it ask the same question.
+  static bool _isTwoPane(double width, MenuController controller) =>
+      width >= menuTwoPaneMinWidth && controller.totalDishCount > 0;
+
+  /// The column the body is capped at, and the app bar lined up with.
+  static double _columnWidth({required bool twoPane}) =>
+      twoPane ? menuTwoPaneMaxWidth : contentMaxWidth;
+
+  /// The menu's app bar: the venue name once the header has scrolled under
+  /// it, the Settings action and the overflow.
+  AppBar _appBar(
+    BuildContext context,
+    AppLocalizations l10n,
+    MenuController controller, {
+    required bool canShare,
+  }) {
+    return AppBar(
+      // The venue name, once the body header has scrolled under the bar
+      // (issue #237); the theme's `scrolledUnderElevation: 0` still
+      // keeps the bar flat over the list (audit G2).
+      title: controller.menu == null
+          ? null
+          : ValueListenableBuilder<bool>(
+              valueListenable: _headerScrolledPast,
+              builder: (context, scrolledPast, _) => scrolledPast
+                  ? Text(
+                      _displayName(controller, l10n),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    )
+                  : const SizedBox.shrink(),
+            ),
+      actions: [
+        IconButton(
+          icon: const Icon(Icons.settings),
+          tooltip: l10n.actionOpenSettings,
+          onPressed: () => Navigator.pushNamed(context, '/settings'),
+        ),
+        // The overflow holds "Share" (since the drinks guide moved to
+        // Explore, issue #257) and, for a scanned menu, "Rename" (issue
+        // #315), so with neither it is hidden rather than opening an
+        // empty menu.
+        if (canShare || controller.canRename)
+          PopupMenuButton<_MenuOverflowAction>(
+            tooltip: l10n.actionMoreMenuOptions,
+            onSelected: (action) => switch (action) {
+              _MenuOverflowAction.share => unawaited(_shareMenu(controller)),
+              _MenuOverflowAction.rename => unawaited(
+                _renameMenu(context, controller),
+              ),
+            },
+            itemBuilder: (context) => [
+              if (canShare)
+                PopupMenuItem(
+                  value: _MenuOverflowAction.share,
+                  child: Text(l10n.actionShareMenu),
+                ),
+              if (controller.canRename)
+                PopupMenuItem(
+                  value: _MenuOverflowAction.rename,
+                  child: Text(l10n.menuRenameAction),
+                ),
+            ],
+          ),
+      ],
     );
   }
 
@@ -579,7 +603,8 @@ class _MenuScreenState extends State<MenuScreen> {
                 );
               },
               onBackToSearch: () => _backToSearch(context),
-              // Pasting or photographing the menu (issues #575, #598).
+              // Pasting or photographing the menu (issues #575, #598), or a
+              // scan no longer saved pasted or photographed again (#595).
               onOpenScan: () => _backToScan(context),
             ),
           ],
@@ -785,8 +810,10 @@ class _MenuScreenState extends State<MenuScreen> {
     final chips = <Widget>[
       CategoryChips(
         // A paged scan is headed by page, not by category (issue #296),
-        // so there is no category heading for a chip to jump to.
-        categories: paging != null
+        // so there is no category heading for a chip to jump to; nor is a
+        // menu of one category, whose lone chip only repeated the title
+        // (issue #593).
+        categories: paging != null || controller.categoryCount < 2
             ? const <String>[]
             : controller.visibleCategories,
         onSelected: (category) => unawaited(_scrollToCategory(category)),
@@ -1030,11 +1057,16 @@ class _MenuScreenState extends State<MenuScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(
-          child: Text(
-            name,
-            style: AppTypography.displayStyle(
-              size: 28,
-              color: theme.colorScheme.onSurface,
+          // The screen's title: the app bar carries none until it scrolls
+          // under, so this is the heading a screen reader jumps to (#594).
+          child: Semantics(
+            header: true,
+            child: Text(
+              name,
+              style: AppTypography.displayStyle(
+                size: 28,
+                color: theme.colorScheme.onSurface,
+              ),
             ),
           ),
         ),
@@ -1607,10 +1639,13 @@ class _MenuScreenState extends State<MenuScreen> {
     String? lastCategory;
     int? lastPage;
     var first = true;
+    // A menu of one category (a paste with no headings) heads nothing: its
+    // one heading only repeated the title above it (issue #593).
+    final headed = controller.categoryCount > 1;
     // How many headers of each name are already in the list (issue #286):
     // a menu can repeat a heading ("Mains" twice), so each header gets a
     // key of its own.
-    final headed = <String, int>{};
+    final headers = <String, int>{};
     final keyed = <String, int>{};
     for (final row in rows) {
       if (paging != null) {
@@ -1619,9 +1654,9 @@ class _MenuScreenState extends State<MenuScreen> {
           lastPage = page;
           widgets.add(_pageHeader(paging, page, perPage[page] ?? 0));
         }
-      } else if (row.category != lastCategory) {
+      } else if (headed && row.category != lastCategory) {
         lastCategory = row.category;
-        final occurrence = headed.update(
+        final occurrence = headers.update(
           row.category,
           (n) => n + 1,
           ifAbsent: () => 0,

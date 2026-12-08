@@ -56,7 +56,6 @@ void main() {
       MenuFetchFailureReason.notFound,
       MenuFetchFailureReason.platformChanged,
       MenuFetchFailureReason.unsupportedSource,
-      MenuFetchFailureReason.scanNotSaved,
     ]) {
       testWidgets(
         'renders a Back to search button that calls onBackToSearch for '
@@ -85,6 +84,50 @@ void main() {
         },
       );
     }
+
+    testWidgets('renders a Scan a menu button that calls onOpenScan for '
+        'scanNotSaved (issue #595)', (tester) async {
+      // Arrange
+      var wentBack = false;
+      var openedScan = false;
+
+      // Act
+      await _pump(
+        tester,
+        FetchFailureAction(
+          reason: MenuFetchFailureReason.scanNotSaved,
+          onBackToSearch: () => wentBack = true,
+          onOpenScan: () => openedScan = true,
+        ),
+      );
+      await tester.tap(find.text(_en.scanTitle));
+      await tester.pump();
+
+      // Assert
+      expect(openedScan, isTrue);
+      expect(wentBack, isFalse);
+      expect(find.text(_en.actionBackToSearch), findsNothing);
+    });
+
+    testWidgets('scanNotSaved falls back to onBackToSearch with no Scan '
+        'action', (tester) async {
+      // Arrange
+      var wentBack = false;
+
+      // Act
+      await _pump(
+        tester,
+        FetchFailureAction(
+          reason: MenuFetchFailureReason.scanNotSaved,
+          onBackToSearch: () => wentBack = true,
+        ),
+      );
+      await tester.tap(find.text(_en.scanTitle));
+      await tester.pump();
+
+      // Assert
+      expect(wentBack, isTrue);
+    });
 
     testWidgets('blockedByBrowser offers the Scan tab first and back to '
         'search beside it, never a retry (issue #575)', (tester) async {

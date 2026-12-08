@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/models/analysis.dart';
@@ -10,6 +11,7 @@ import 'package:ketoclub/state/locale_controller.dart';
 import 'package:ketoclub/state/settings_controller.dart';
 import 'package:ketoclub/state/theme_mode_controller.dart';
 import 'package:ketoclub/theme/verdict_colors.dart';
+import 'package:ketoclub/utils/settings_section.dart';
 import 'package:ketoclub/widgets/content_width.dart';
 import 'package:provider/provider.dart';
 
@@ -42,6 +44,9 @@ const Key aboutPrivacyKey = Key('settingsAboutPrivacy');
 /// The About section's "Report a problem" row (issue #258).
 const Key aboutReportKey = Key('settingsAboutReport');
 
+/// The confirm button of the "Clear saved menus?" dialog (issue #596).
+const Key clearCacheConfirmKey = Key('settingsClearCacheConfirm');
+
 /// Where "Report a problem" sends the user: the repository's issue tracker.
 final Uri reportProblemUri = Uri.parse(
   'https://github.com/NoaMcDa/KetoClub/issues',
@@ -73,11 +78,15 @@ class SettingsScreen extends StatefulWidget {
   /// its "Report a problem" link outside the app. [backendConfigured] is
   /// true when the build has a KetoClub backend, which picks the consent
   /// text: dish text goes to the server, or nothing leaves the device
-  /// (issue #330, D32).
+  /// (issue #330, D32). [openConsent] opens the screen at the consent
+  /// text, expanded; [runsInBrowser] picks its location sentence (issue
+  /// #592).
   const new({
     required this.appInfo,
     required this.externalLinkOpener,
     this.backendConfigured = false,
+    this.openConsent = false,
+    this.runsInBrowser = kIsWeb,
     super.key,
   });
 
@@ -90,6 +99,16 @@ class SettingsScreen extends StatefulWidget {
   /// Whether this build has a KetoClub backend (issue #330), which picks
   /// the consent text (D32).
   final bool backendConfigured;
+
+  /// Whether the screen opens with the consent disclosure expanded and
+  /// scrolled into view: the first-launch banner's Details link (issue
+  /// #592, [SettingsSection.consent]).
+  final bool openConsent;
+
+  /// Whether this is the web build, whose position is sent nowhere: a
+  /// browser cannot search Wolt (D39). Picks the consent text's location
+  /// sentence (issue #592); a test passes either value.
+  final bool runsInBrowser;
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -105,6 +124,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
   /// The app version, null until [AppInfo.load] answers or when it cannot.
   AppVersion? _version;
 
+  /// Opens and closes the consent disclosure from outside its own tile:
+  /// About's Privacy row and the banner's Details link (issue #592).
+  final ExpansibleController _consentExpansion = ExpansibleController();
+
+  /// Marks the consent section, so it can be scrolled into view.
+  final GlobalKey _consentSectionKey = GlobalKey();
+
   @override
   void initState() {
     super.initState();
@@ -116,7 +142,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
       if (!mounted) return;
       unawaited(context.read<SettingsController>().load());
       unawaited(_loadVersion());
+      if (widget.openConsent) unawaited(_revealConsent(animate: false));
     });
+  }
+
+  @override
+  void dispose() {
+    _consentExpansion.dispose();
+    super.dispose();
+  }
+
+  /// Expands the consent disclosure and scrolls it to the top of the view
+  /// (issue #592): the one full privacy text, which About's Privacy row
+  /// and the banner's Details link both lead to rather than repeat.
+  Future<void> _revealConsent({bool animate = true}) async {
+    _consentExpansion.expand();
+    final section = _consentSectionKey.currentContext;
+    if (section == null) return;
+    await Scrollable.ensureVisible(
+      section,
+      duration: animate ? const Duration(milliseconds: 300) : Duration.zero,
+      curve: Curves.easeOut,
+    );
   }
 
   /// Reads the version after the first frame (issue #258), never from a
@@ -133,7 +180,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final controller = context.watch<SettingsController>();
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.settingsTitle)),
+      appBar: ContentAppBar(appBar: AppBar(title: Text(l10n.settingsTitle))),
       // A plain Column, not a lazy ListView: this screen is short and
       // every section must exist in the tree up front so a test (or a
       // screen reader) can find a control without first scrolling it
@@ -203,13 +250,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
               trailing: const Icon(Icons.chevron_right),
               onTap: () => showLicensePage(context: context),
             ),
-            ExpansionTile(
+            // Leads to the consent text rather than repeating it (issue
+            // #592): the same long text twice on one screen read as two.
+            ListTile(
               key: aboutPrivacyKey,
-              shape: const Border(),
-              collapsedShape: const Border(),
               leading: const Icon(Icons.privacy_tip_outlined),
               title: Text(l10n.settingsAboutPrivacy),
-              children: [_GroupNote(_consentBody(l10n))],
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => unawaited(_revealConsent()),
             ),
             ListTile(
               key: aboutReportKey,
@@ -232,6 +280,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ? l10n.settingsConsentBody
       : l10n.settingsConsentBodyOnDevice;
 
+  /// Where the user's position goes on this build (issue #592): to Wolt on
+  /// a phone's nearby search; nowhere in a browser, which cannot search
+  /// Wolt (D39).
+  String _locationSentence(AppLocalizations l10n) => widget.runsInBrowser
+      ? l10n.settingsConsentLocationWeb
+      : l10n.settingsConsentLocationPhone;
+
   /// Opens [reportProblemUri] outside the app; says so when the platform
   /// had no handler for it.
   Future<void> _openReport(BuildContext context, AppLocalizations l10n) async {
@@ -245,9 +300,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   /// The "AI & privacy" section's consent group (architecture.md §11, D16
   /// issue #167, issue #255): a "What leaves this device" disclosure,
-  /// collapsed by default, over the same body text the consent-disclosure
-  /// banner (`ConsentDisclosureBanner`) shows once on Explore, and below
-  /// it the "Allow AI analysis" checkbox, which is always visible —
+  /// collapsed by default, over the full text the consent-disclosure
+  /// banner (`ConsentDisclosureBanner`) sums up in one sentence on Explore
+  /// and links to (issue #592), then where the user's position goes on
+  /// this build; and below it the "Allow AI analysis" checkbox, which is
+  /// always visible —
   /// collapsing the explanation never hides the choice. The checkbox
   /// starts ticked on a fresh install — AI analysis is on by default
   /// (D16). Unticking it here sets consent to false and stops any dish
@@ -260,6 +317,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   ) {
     final busy = controller.isBusy;
     return Column(
+      key: _consentSectionKey,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _SectionLabel(l10n.settingsAiPrivacy),
@@ -269,13 +327,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
             // bottom divider lines would double the card's own edge.
             ExpansionTile(
               key: consentDisclosureKey,
+              controller: _consentExpansion,
+              initiallyExpanded: widget.openConsent,
+              // Start-aligned: the one-line location sentence was centred
+              // under the full-width body (issue #592).
+              expandedCrossAxisAlignment: CrossAxisAlignment.start,
+              expandedAlignment: AlignmentDirectional.centerStart,
               shape: const Border(),
               collapsedShape: const Border(),
               title: Text(
                 l10n.settingsConsentTitle,
                 style: Theme.of(context).textTheme.titleSmall,
               ),
-              children: [_GroupNote(_consentBody(l10n))],
+              children: [
+                _GroupNote(_consentBody(l10n)),
+                _GroupNote(_locationSentence(l10n)),
+              ],
             ),
             CheckboxListTile(
               controlAffinity: ListTileControlAffinity.leading,
@@ -407,24 +474,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _SectionLabel(l10n.settingsFilter),
-        // At phone width the four segments were forced into equal quarters
-        // and their labels broke mid-word ("Ever/ythin/g") — found by the
-        // visual audit. The artboard's chip-sized label and tighter
-        // padding let all four fit a 390px screen. There is no sideways
-        // scroll behind it (it hid the last segment, #482): a label too long
-        // for its share of the row scales down instead of wrapping.
+        // At phone width the four segments share the row in equal quarters.
+        // There is no sideways scroll behind it (it hid the last segment,
+        // #482), and a label too long for its quarter wraps onto a second
+        // line rather than shrinking (#583): every segment grows to the
+        // tallest one's height.
         SizedBox(
           width: double.infinity,
           child: SegmentedButton<MenuFilter>(
             showSelectedIcon: false,
-            style: SegmentedButton.styleFrom(
-              visualDensity: VisualDensity.compact,
-              padding: const EdgeInsets.symmetric(horizontal: 10),
-              textStyle: const TextStyle(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
+            style: _segmentStyle(context),
             segments: [
               ButtonSegment(
                 value: MenuFilter.greenOnly,
@@ -495,7 +554,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       style: TextButton.styleFrom(
                         foregroundColor: VerdictColors.of(context).red.ink,
                       ),
-                      onPressed: busy
+                      // Nothing to clear with an empty Recent list (#596).
+                      onPressed: busy || controller.recentMenuCount == 0
                           ? null
                           : () => unawaited(
                               _confirmAndClearCache(context, controller),
@@ -537,7 +597,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
             onPressed: () => Navigator.pop(dialogContext, false),
             child: Text(l10n.actionCancel),
           ),
+          // Destructive, so drawn in the error colour like the red "Clear"
+          // that opened this dialog, never the primary green (issue #596).
           FilledButton(
+            key: clearCacheConfirmKey,
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(dialogContext).colorScheme.error,
+              foregroundColor: Theme.of(dialogContext).colorScheme.onError,
+            ),
             onPressed: () => Navigator.pop(dialogContext, true),
             child: Text(l10n.settingsClearCacheConfirmAction),
           ),
@@ -564,10 +631,8 @@ typedef _ThreeWayOption<T> = ({T value, String label});
 /// A single-row segmented control for a short, mutually exclusive choice
 /// (issue #256, audit S6): the language and appearance sections, which were
 /// three-row radio lists. Styled like the Default filter's control
-/// (chip-sized labels, compact density) so the two read as one family, and
-/// wrapped in the same sideways scroll that is only the fallback for a
-/// narrower screen or a longer translation (the S3 lesson: forced into
-/// equal thirds, labels break mid-word).
+/// ([_segmentStyle]) so the two read as one family; a label too long for
+/// its third of the row wraps onto a second line (issue #583).
 ///
 /// [enabled] false (the screen is busy) removes [onChanged], which is how
 /// [SegmentedButton] disables itself. A `null` option value is a legitimate
@@ -599,14 +664,7 @@ class _ThreeWayControl<T> extends StatelessWidget {
       width: double.infinity,
       child: SegmentedButton<T>(
         showSelectedIcon: false,
-        style: SegmentedButton.styleFrom(
-          visualDensity: VisualDensity.compact,
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          textStyle: const TextStyle(
-            fontSize: 12.5,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
+        style: _segmentStyle(context),
         segments: [
           for (final option in options)
             ButtonSegment<T>(
@@ -623,12 +681,31 @@ class _ThreeWayControl<T> extends StatelessWidget {
   }
 }
 
-/// A segment's label: one line that scales down to the width its segment
-/// gets rather than wrapping inside a one-line button (#482).
-Widget _segmentLabel(String text) => FittedBox(
-  fit: BoxFit.scaleDown,
-  child: Text(text, maxLines: 1, softWrap: false),
+/// The smallest text a segment label is drawn at (issue #583): the size of
+/// the rows beside it, never scaled below.
+const double segmentLabelFontSize = 13;
+
+/// The one style of every segmented control on this screen: compact, with
+/// [segmentLabelFontSize] labels and padding tight enough that a two-word
+/// label wraps at a space, not mid-word, in a quarter of a 360px row.
+///
+/// The label style starts from the theme's `labelLarge`, so it keeps the
+/// app's face and its Hebrew fallback: a bare [TextStyle] here replaces the
+/// button's whole text style and drew the labels in the platform default.
+ButtonStyle _segmentStyle(BuildContext context) => SegmentedButton.styleFrom(
+  visualDensity: VisualDensity.compact,
+  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+  textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
+    fontSize: segmentLabelFontSize,
+    fontWeight: FontWeight.w600,
+    height: 1.2,
+  ),
 );
+
+/// A segment's label: centred, and wrapping onto a second line when it is
+/// too long for its segment. It used to scale down to fit one line (#482),
+/// which drew long Hebrew labels at about 8px (#583).
+Widget _segmentLabel(String text) => Text(text, textAlign: TextAlign.center);
 
 /// A section heading in the artboard's style (`.design/Settings.dc.html`):
 /// small, extra-bold, letter-spaced and muted, sitting just above its

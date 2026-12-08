@@ -162,19 +162,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsConsentBody =>
-      'Analysis by KetoClub\'s server is on by default: when you open or paste a menu, dish names, descriptions and option labels are sent to KetoClub\'s server, which analyses them itself. Pages you scan are sent there too. Nothing about you or your history is sent otherwise. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. A menu you scan or paste, or one read from a restaurant\'s own website, is also stored on KetoClub\'s server with its analysis, name and city, with nothing that identifies you, so others can find it. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier. Untick this to keep every menu on this device.';
+      'Analysis by KetoClub\'s server is on by default: when you open or paste a menu, dish names, descriptions and option labels are sent to KetoClub\'s server, which analyses them itself. Pages you scan are sent there too. Nothing about you or your history is sent otherwise. There are no analytics. A menu you scan or paste, or one read from a restaurant\'s own website, is also stored on KetoClub\'s server with its analysis, name and city, with nothing that identifies you, so others can find it. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier. Untick this to keep every menu on this device.';
 
   @override
   String get settingsConsentBodyOnDevice =>
-      'This build is not connected to KetoClub\'s server, so every menu is analysed on this device by KetoClub\'s own rules and no dish text leaves it. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. Untick this to turn analysis off.';
+      'This build is not connected to KetoClub\'s server, so every menu is analysed on this device by KetoClub\'s own rules and no dish text leaves it. There are no analytics. Untick this to turn analysis off.';
 
   @override
-  String get consentDisclosureBody =>
-      'Analysis by KetoClub\'s server is on by default: when you open or paste a menu, dish names, descriptions and option labels are sent to KetoClub\'s server, which analyses them itself. Pages you scan are sent there too. Nothing about you or your history is sent otherwise. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. A menu you scan or paste, or one read from a restaurant\'s own website, is also stored on KetoClub\'s server with its analysis, name and city, with nothing that identifies you, so others can find it. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier. Tap Turn off to keep every menu on this device.';
+  String get settingsConsentLocationPhone =>
+      'Your position is sent to Wolt only when you search nearby, and is not stored.';
 
   @override
-  String get consentDisclosureBodyOnDevice =>
-      'This build is not connected to KetoClub\'s server, so every menu is analysed on this device by KetoClub\'s own rules and no dish text leaves it. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. Tap Turn off to turn analysis off.';
+  String get settingsConsentLocationWeb =>
+      'In a web browser your position is not sent anywhere.';
 
   @override
   String get settingsConsentAccept => 'Allow analysis';
@@ -184,6 +184,25 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get consentDisclosureTurnOff => 'Turn off';
+
+  @override
+  String get consentDisclosureShort =>
+      'Menus you open, paste or scan are sent to KetoClub\'s server to be analysed, and may be kept there, with nothing that identifies you.';
+
+  @override
+  String get consentDisclosureShortOnDevice =>
+      'This build analyses every menu on this device, and no dish text leaves it.';
+
+  @override
+  String get consentDisclosureDetails => 'Details';
+
+  @override
+  String get consentTurnedOff =>
+      'Menus now stay on this device. You can change this in Settings.';
+
+  @override
+  String get consentTurnedOffOnDevice =>
+      'Analysis is off. You can turn it back on in Settings.';
 
   @override
   String get settingsLanguage => 'Language';
@@ -201,7 +220,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsAppearance => 'Appearance';
 
   @override
-  String get settingsAppearanceSystem => 'Follow device theme';
+  String get settingsAppearanceSystem => 'Match my device';
 
   @override
   String get settingsAppearanceLight => 'Light';
@@ -234,7 +253,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsClearCacheConfirmBody =>
-      'This removes every menu saved on this device and clears your Recent list, including any menu you can currently open offline. Open a venue again to save it.';
+      'This removes every menu saved on this device and clears your Recent list. A menu you pasted or scanned cannot be opened again: paste or scan it once more to see it.';
 
   @override
   String get settingsClearCacheConfirmAction => 'Clear';
@@ -401,11 +420,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navSettings => 'Settings';
 
   @override
+  String get notFoundTitle => 'Page not found';
+
+  @override
+  String get notFoundBody =>
+      'There is no page at this address. The link may be old or mistyped.';
+
+  @override
+  String get notFoundAction => 'Go to Explore';
+
+  @override
   String get savedPlaceholderTitle => 'Recent menus';
 
   @override
   String get savedPlaceholderBody =>
-      'Every menu you open is listed here with its score and counts until you remove it. Menus opened in the last day also work offline.';
+      'Every menu you open is listed here with its score and counts until you remove it. Each one says how long its copy stays on this device.';
 
   @override
   String get savedLoading => 'Loading your recent menus…';
@@ -472,6 +501,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get savedKept => 'Kept, no expiry';
+
+  @override
+  String get savedScanKept =>
+      'Kept: a pasted or scanned menu has no other copy';
 
   @override
   String get savedKeep => 'Keep';
@@ -1050,7 +1083,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get fetchFailedScanNotSaved =>
-      'This pasted menu is no longer saved on this device. Paste it again to analyse it.';
+      'This menu is no longer saved on this device. Paste or scan it again to see it.';
 
   @override
   String get scannedMenuTitle => 'Scanned menu';

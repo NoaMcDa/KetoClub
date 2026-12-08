@@ -296,9 +296,13 @@ void main() {
       await tester.pageBack();
       await tester.pumpAndSettle();
 
-      // Assert: Saved holds one pasted menu, not two.
+      // Assert: Saved holds one pasted menu, not two, titled by its first
+      // dishes (issue #591).
       await tapAndSettle(tester, navDestination(_en.navSaved));
-      expect(find.text(_en.sourceScanned), findsWidgets);
+      expect(
+        find.text('Herb butter steak, Sirloin with fries'),
+        findsOneWidget,
+      );
       expect(find.text(_en.savedEntryDishCount(2)), findsOneWidget);
       expect(find.textContaining('₪'), findsNothing);
     });

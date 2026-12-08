@@ -27,6 +27,47 @@ Future<void> _pump(
 
 void main() {
   group('VerdictCounterTiles', () {
+    for (final locale in ['en', 'he']) {
+      testWidgets('the three tiles are one height at 360 px in $locale, '
+          'whichever label wraps (issue #593)', (tester) async {
+        // Arrange
+        tester.view.physicalSize = const Size(360, 800);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+
+        // Act
+        await _pump(
+          tester,
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: VerdictCounterTiles(
+                greenCount: 1,
+                yellowCount: 3,
+                redCount: 2,
+                filter: MenuFilter.all,
+                onFilterChanged: (_) {},
+              ),
+            ),
+          ),
+          locale: Locale(locale),
+        );
+
+        // Assert
+        final tiles = find.descendant(
+          of: find.byType(VerdictCounterTiles),
+          matching: find.byType(InkWell),
+        );
+        expect(tiles, findsNWidgets(3));
+        final heights = <double>{
+          for (var i = 0; i < 3; i++) tester.getSize(tiles.at(i)).height,
+        };
+        expect(heights, hasLength(1), reason: '$heights');
+        expect(tester.takeException(), isNull);
+      });
+    }
+
     testWidgets('build shows each count and its label', (tester) async {
       // Arrange & Act
       await _pump(

@@ -2406,6 +2406,7 @@ void main() {
       expect(call.dishCount, 2);
       expect(call.greenCount, 1);
       expect(call.yellowCount, 1);
+      expect(call.redCount, 0);
       expect(call.score, controller.ketoScoreOutOfTen);
       expect(call.score, isNotNull);
       expect((await history.read(_storableRef))!.openCount, 1);
@@ -2432,6 +2433,7 @@ void main() {
       expect(call.dishCount, 1);
       expect(call.score, isNull);
       expect(call.greenCount, isNull);
+      expect(call.redCount, isNull);
       expect(call.yellowCount, isNull);
     });
 
@@ -2501,6 +2503,8 @@ void main() {
       await openOnce(
         hint: const VenueOpenHint(name: 'Vitrina', city: 'Tel Aviv'),
       );
+      // Past the window inside which a reopening is the same visit (#591).
+      historyClock.advance(sameVisitWindow);
 
       // Act
       final reopened = await openOnce();

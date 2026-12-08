@@ -9,21 +9,25 @@ import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/screens/drinks_guide_screen.dart';
 import 'package:ketoclub/screens/menu_screen.dart';
+import 'package:ketoclub/screens/not_found_screen.dart';
 import 'package:ketoclub/screens/saved_screen.dart';
 import 'package:ketoclub/screens/scan_screen.dart';
 import 'package:ketoclub/screens/settings_screen.dart';
 import 'package:ketoclub/screens/venue_search_screen.dart';
+import 'package:ketoclub/services/venue/venue_ref_resolver.dart';
 import 'package:ketoclub/state/app_dependencies.dart';
 import 'package:ketoclub/state/locale_controller.dart';
 import 'package:ketoclub/state/menu_controller.dart';
 import 'package:ketoclub/state/saved_controller.dart';
 import 'package:ketoclub/state/scan_controller.dart';
 import 'package:ketoclub/state/scan_improvement_watcher.dart';
+import 'package:ketoclub/state/scanned_pages_registry.dart';
 import 'package:ketoclub/state/settings_controller.dart';
 import 'package:ketoclub/state/theme_mode_controller.dart';
 import 'package:ketoclub/state/venue_search_controller.dart';
 import 'package:ketoclub/theme/app_theme.dart';
 import 'package:ketoclub/utils/constants.dart';
+import 'package:ketoclub/utils/settings_section.dart';
 import 'package:ketoclub/utils/venue_route.dart';
 import 'package:ketoclub/widgets/app_shell.dart';
 import 'package:ketoclub/widgets/route_title.dart';
@@ -135,6 +139,12 @@ class _KetoClubAppState extends State<KetoClubApp> {
           supportedLocales: AppLocalizations.supportedLocales,
           onGenerateRoute: (settings) =>
               generateRoute(settings, widget.dependencies),
+          // A web deep link opens on Explore with its own route above it,
+          // or a not-found page there when the path is not one of ours
+          // (issue #595), never Explore alone with no word of why.
+          onGenerateInitialRoutes: (initialRoute) =>
+              generateInitialRoutes(initialRoute, widget.dependencies),
+          onUnknownRoute: notFoundRoute,
         ),
       ),
     );
@@ -248,6 +258,7 @@ Route<void>? generateRoute(
             appInfo: dependencies.appInfo,
             externalLinkOpener: dependencies.externalLinkOpener,
             backendConfigured: dependencies.backendConfigured,
+            openConsent: settings.arguments == SettingsSection.consent,
           ),
         ),
       ),
@@ -298,6 +309,7 @@ Route<void>? generateRoute(
         ],
         child: _VenueTitle(
           fallback: hint?.name,
+          sourceName: _sourceTitle(ref, dependencies.scannedPages),
           child: MenuScreen(
             ref: ref,
             // A venue card or a Recent row passes the name and city it
@@ -318,6 +330,41 @@ Route<void>? generateRoute(
   return null;
 }
 
+/// The routes the app starts on for [initialRoute] (issue #595): Explore,
+/// and above it the route [generateRoute] builds for that path, or
+/// [notFoundRoute] when it builds none.
+///
+/// Flutter's default splits a deep link into every prefix of its path and
+/// drops the whole link, silently opening Explore, when the last prefix is
+/// not a route. This keeps Explore underneath, so Back still lands there,
+/// and says when an address leads nowhere. A query string the path alone
+/// would match (`/?utm_source=…`) is read as that path.
+List<Route<dynamic>> generateInitialRoutes(
+  String initialRoute,
+  AppDependencies dependencies,
+) {
+  final home = generateRoute(const RouteSettings(name: '/'), dependencies)!;
+  final path = Uri.tryParse(initialRoute)?.path ?? initialRoute;
+  if (path.isEmpty || path == '/') return <Route<dynamic>>[home];
+  final settings = RouteSettings(name: initialRoute);
+  final target =
+      generateRoute(settings, dependencies) ??
+      generateRoute(RouteSettings(name: path), dependencies) ??
+      notFoundRoute(settings);
+  return <Route<dynamic>>[home, target];
+}
+
+/// The page shown for an address that is no route of ours (issue #595): a
+/// tab-root page under Explore, saying so, with a way back to Explore.
+Route<void> notFoundRoute(RouteSettings settings) => MaterialPageRoute<void>(
+  settings: settings,
+  builder: (context) => AppShell(
+    currentIndex: AppShell.exploreIndex,
+    pageTitle: AppLocalizations.of(context)!.notFoundTitle,
+    child: const NotFoundScreen(),
+  ),
+);
+
 /// The Settings route path, pushed by the app bar action on every screen and
 /// by the Settings tab.
 const String settingsRoutePath = '/settings';
@@ -335,8 +382,8 @@ const String savedRoutePath = '/saved';
 ///
 /// Never throws (issue #461): a path that does not parse, or whose percent
 /// escapes are not valid UTF-8 (a website-menu link cut mid-character), is
-/// null like any other unknown path, so the app opens on Explore rather
-/// than failing to build its first route.
+/// null like any other unknown path, so the app opens on its not-found
+/// page (issue #595) rather than failing to build its first route.
 VenueRef? venueRefFromPath(String path) {
   final List<String> segments;
   try {
@@ -350,14 +397,40 @@ VenueRef? venueRefFromPath(String path) {
   return VenueRef(source: source, platformId: segments[2]);
 }
 
+/// What a menu with no name is called in its title (issue #595): a scan
+/// reads "Scanned menu" while its pages are held and "Pasted menu" after,
+/// a website its host, and any other menu its reference — the names the
+/// menu header falls back to.
+String Function(AppLocalizations) _sourceTitle(
+  VenueRef ref,
+  ScannedPagesRegistry scannedPages,
+) =>
+    (l10n) => switch (ref.source) {
+      MenuSource.scan =>
+        scannedPages.get(ref) != null
+            ? l10n.scannedMenuTitle
+            : l10n.sourceScanned,
+      MenuSource.website => VenueRefResolver.websiteHost(ref) ?? ref.platformId,
+      MenuSource.wolt ||
+      MenuSource.tenbis ||
+      MenuSource.tabit ||
+      MenuSource.ontopo => ref.platformId,
+    };
+
 /// Titles the venue route after the venue: the loaded menu's own name, else
 /// the name the opener passed, else the name the visit history remembers
-/// for it (issue #312), else just the app name (issue #226) — the same
-/// order the menu header names it in.
+/// for it (issue #312), else what its source calls it (issue #595) — the
+/// same order the menu header names it in, so a pasted menu's tab reads
+/// "Pasted menu · KetoClub", never the bare app name.
 class _VenueTitle extends StatelessWidget {
-  const new({required this.fallback, required this.child});
+  const new({
+    required this.fallback,
+    required this.sourceName,
+    required this.child,
+  });
 
   final String? fallback;
+  final String Function(AppLocalizations) sourceName;
   final Widget child;
 
   @override
@@ -367,6 +440,9 @@ class _VenueTitle extends StatelessWidget {
       // a rename replaces it here too.
       (c) => c.venueName ?? (c.isOpened ? c.historyName : fallback),
     );
-    return RouteTitle(page: name, child: child);
+    return RouteTitle(
+      page: name ?? sourceName(AppLocalizations.of(context)!),
+      child: child,
+    );
   }
 }

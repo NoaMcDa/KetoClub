@@ -41,6 +41,7 @@ final class VisitEntry {
     this.score,
     this.greenCount,
     this.yellowCount,
+    this.redCount,
   });
 
   /// Reads an entry written by [toJson].
@@ -69,12 +70,14 @@ final class VisitEntry {
     final score = json['score'];
     final green = json['greenCount'];
     final yellow = json['yellowCount'];
+    final red = json['redCount'];
     if (name != null && name is! String) return null;
     if (city != null && city is! String) return null;
     if (dishCount != null && dishCount is! int) return null;
     if (score != null && score is! num) return null;
     if (green != null && green is! int) return null;
     if (yellow != null && yellow is! int) return null;
+    if (red != null && red is! int) return null;
     return VisitEntry(
       ref: VenueRef(source: source, platformId: rawId),
       name: name as String?,
@@ -86,6 +89,7 @@ final class VisitEntry {
       score: (score as num?)?.toDouble(),
       greenCount: green as int?,
       yellowCount: yellow as int?,
+      redCount: red as int?,
     );
   }
 
@@ -123,6 +127,10 @@ final class VisitEntry {
   /// How many dishes the last analysis placed yellow, or null when unknown.
   final int? yellowCount;
 
+  /// How many dishes the last analysis placed red, or null when unknown,
+  /// as for an entry written before issue #591 recorded it.
+  final int? redCount;
+
   /// Writes a form [tryFrom] can read back. A null field is left out.
   Map<String, Object?> toJson() => <String, Object?>{
     'source': ref.source.name,
@@ -136,6 +144,7 @@ final class VisitEntry {
     'score': ?score,
     'greenCount': ?greenCount,
     'yellowCount': ?yellowCount,
+    'redCount': ?redCount,
   };
 
   @override
@@ -150,7 +159,8 @@ final class VisitEntry {
       other.dishCount == dishCount &&
       other.score == score &&
       other.greenCount == greenCount &&
-      other.yellowCount == yellowCount;
+      other.yellowCount == yellowCount &&
+      other.redCount == redCount;
 
   @override
   int get hashCode => Object.hash(
@@ -164,6 +174,7 @@ final class VisitEntry {
     score,
     greenCount,
     yellowCount,
+    redCount,
   );
 
   @override
@@ -195,10 +206,13 @@ abstract interface class VisitHistoryStore {
   ///
   /// The first visit creates an entry whose first and last opened times
   /// are both now, opened once. A later visit moves the last opened time to
-  /// now and counts one more opening, leaving the first opened time alone.
+  /// now and counts one more opening, leaving the first opened time alone;
+  /// within [sameVisitWindow] of the last opening it counts none (issue
+  /// #591), since a reload or the background second pass is not a visit.
   /// Each of [name], [city], [dishCount], [score], [greenCount] and
-  /// [yellowCount] replaces the recorded value when given and keeps it when
-  /// null: a null never erases what an earlier visit recorded.
+  /// [yellowCount] (and [redCount]) replaces the recorded value when given
+  /// and keeps it when null: a null never erases what an earlier visit
+  /// recorded.
   ///
   /// Never throws.
   Future<void> recordVisit(
@@ -209,6 +223,7 @@ abstract interface class VisitHistoryStore {
     double? score,
     int? greenCount,
     int? yellowCount,
+    int? redCount,
   });
 
   /// Replaces both the name and the city recorded for [ref] with [name] and
@@ -234,6 +249,23 @@ abstract interface class VisitHistoryStore {
   Future<void> clear();
 }
 
+/// How soon after a menu's last opening another still counts as the same
+/// visit (issue #591): a page reload, the background second pass that
+/// re-records a menu's verdicts and a rename all record again within it,
+/// and none of them is the user opening the menu a second time.
+const Duration sameVisitWindow = Duration(minutes: 30);
+
+/// The opening count after a visit at [now] to [existing], or 1 for a
+/// first visit: one more, unless the last opening is within
+/// [sameVisitWindow] of [now].
+int openCountAfter(VisitEntry? existing, DateTime now) {
+  if (existing == null) return 1;
+  final sinceLast = now.difference(existing.lastOpenedAt);
+  return sinceLast < sameVisitWindow
+      ? existing.openCount
+      : existing.openCount + 1;
+}
+
 /// [existing] updated by one more visit at [now] (see
 /// [VisitHistoryStore.recordVisit]), or a first visit when it is null.
 VisitEntry _visitAfterOpening(
@@ -246,17 +278,19 @@ VisitEntry _visitAfterOpening(
   double? score,
   int? greenCount,
   int? yellowCount,
+  int? redCount,
 }) => VisitEntry(
   ref: ref,
   name: name ?? existing?.name,
   city: city ?? existing?.city,
   firstOpenedAt: existing?.firstOpenedAt ?? now,
   lastOpenedAt: now,
-  openCount: existing == null ? 1 : existing.openCount + 1,
+  openCount: openCountAfter(existing, now),
   dishCount: dishCount ?? existing?.dishCount,
   score: score ?? existing?.score,
   greenCount: greenCount ?? existing?.greenCount,
   yellowCount: yellowCount ?? existing?.yellowCount,
+  redCount: redCount ?? existing?.redCount,
 );
 
 /// [existing] with its name and city replaced by [name] and [city] (see
@@ -276,6 +310,7 @@ VisitEntry _visitRenamed(
   score: existing.score,
   greenCount: existing.greenCount,
   yellowCount: existing.yellowCount,
+  redCount: existing.redCount,
 );
 
 /// A [VisitHistoryStore] in a Hive box of JSON strings, one per
@@ -402,6 +437,7 @@ final class HiveVisitHistoryStore implements VisitHistoryStore {
     double? score,
     int? greenCount,
     int? yellowCount,
+    int? redCount,
   }) async {
     final box = await _boxOrNull();
     if (box == null) return;
@@ -417,6 +453,7 @@ final class HiveVisitHistoryStore implements VisitHistoryStore {
         score: score,
         greenCount: greenCount,
         yellowCount: yellowCount,
+        redCount: redCount,
       ),
     );
   }
@@ -484,6 +521,7 @@ final class NoVisitHistoryStore implements VisitHistoryStore {
     double? score,
     int? greenCount,
     int? yellowCount,
+    int? redCount,
   }) async {}
 
   @override

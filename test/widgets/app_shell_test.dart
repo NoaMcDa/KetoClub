@@ -587,4 +587,84 @@ void main() {
       });
     }
   });
+
+  group('keyboard and screen reader (issue #594)', () {
+    /// Where primary focus sits: 'rail', 'page', or null.
+    String? focusRegion() {
+      final context = FocusManager.instance.primaryFocus?.context;
+      if (context == null) return null;
+      if (context.findAncestorWidgetOfExactType<NavigationRail>() != null) {
+        return 'rail';
+      }
+      if (context.findAncestorWidgetOfExactType<_Page>() != null) {
+        return 'page';
+      }
+      return null;
+    }
+
+    testWidgets('at 1440 px Tab visits every rail destination before the '
+        "page's first control, never between them", (tester) async {
+      // Arrange: a page whose buttons sit level with the rail's items, so
+      // reading order alone would interleave the two.
+      _setWidth(tester, 1440);
+      await tester.pumpWidget(
+        const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: AppShell(currentIndex: 0, child: _Page()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Act
+      final regions = <String?>[];
+      for (var i = 0; i < 7; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        regions.add(focusRegion());
+      }
+
+      // Assert: four destinations, then the page's three buttons.
+      expect(regions, <String>[
+        'rail',
+        'rail',
+        'rail',
+        'rail',
+        'page',
+        'page',
+        'page',
+      ]);
+    });
+
+    testWidgets('the bottom bar raises no tooltip: its labels are always '
+        'shown', (tester) async {
+      // Arrange
+      _setWidth(tester, 390);
+      await _pump(tester);
+      await tester.pumpAndSettle();
+
+      // Act: a long press is what raises a tooltip on a touch screen.
+      await tester.longPress(find.text(_en.navScan));
+      await tester.pump(const Duration(seconds: 1));
+
+      // Assert: the label under the icon, and no second copy floating over
+      // the page.
+      expect(find.text(_en.navScan), findsOneWidget);
+      await tester.pumpAndSettle();
+    });
+  });
+}
+
+/// A page of three buttons stacked from the top, level with the rail's
+/// destinations (issue #594).
+class _Page extends StatelessWidget {
+  const new();
+
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      for (final label in ['one', 'two', 'three'])
+        TextButton(onPressed: () {}, child: Text(label)),
+    ],
+  );
 }

@@ -177,16 +177,34 @@ class AppShell extends StatelessWidget {
   /// rotating, a browser resized), and with it the route's own
   /// controller: the Scan tab's photographed pages and pasted text, a
   /// half-typed key in Settings.
+  ///
+  /// The rail and the page are each a traversal group of their own, the
+  /// rail ordered first (issue #594): reading order alone interleaved the
+  /// rail's destinations with the page's controls row by row, so Tab
+  /// jumped between the window's edge and the content.
   Widget _scaffold(BuildContext context, AppLocalizations l10n) {
     return LayoutBuilder(
       builder: (context, constraints) {
         final wide = constraints.maxWidth >= railBreakpoint;
         return Scaffold(
-          body: Row(
-            children: [
-              if (wide) _rail(context, l10n),
-              Expanded(key: _bodyKey, child: child),
-            ],
+          body: FocusTraversalGroup(
+            policy: OrderedTraversalPolicy(),
+            child: Row(
+              children: [
+                if (wide)
+                  FocusTraversalOrder(
+                    order: const NumericFocusOrder(0),
+                    child: FocusTraversalGroup(child: _rail(context, l10n)),
+                  ),
+                Expanded(
+                  key: _bodyKey,
+                  child: FocusTraversalOrder(
+                    order: const NumericFocusOrder(1),
+                    child: FocusTraversalGroup(child: child),
+                  ),
+                ),
+              ],
+            ),
           ),
           bottomNavigationBar: wide ? null : _bar(context, l10n),
         );
@@ -199,6 +217,10 @@ class AppShell extends StatelessWidget {
   static const Key _bodyKey = ValueKey<String>('appShellBody');
 
   /// The bottom bar shown below [railBreakpoint].
+  ///
+  /// Its destinations carry no tooltip (issue #594): every label is always
+  /// shown under its icon, and on a touch screen the tooltip a tap raised
+  /// lingered over the page after the tab had switched.
   Widget _bar(BuildContext context, AppLocalizations l10n) {
     return NavigationBar(
       selectedIndex: currentIndex,
@@ -209,6 +231,7 @@ class AppShell extends StatelessWidget {
             icon: Icon(tab.icon),
             selectedIcon: Icon(tab.selectedIcon),
             label: tab.label,
+            tooltip: '',
           ),
       ],
     );

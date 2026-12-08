@@ -139,4 +139,142 @@ void main() {
       expect(const ContentWidth(child: SizedBox()).maxWidth, contentMaxWidth);
     });
   });
+
+  group('ContentAppBar (issue #593)', () {
+    /// Pushes a page over a home page, so the bar has a Back button, with
+    /// [bar] above a [ContentWidth] body of [column] logical pixels.
+    Future<void> pumpPage(
+      WidgetTester tester,
+      ContentAppBar bar, {
+      double column = contentMaxWidth,
+    }) async {
+      await tester.pumpWidget(const MaterialApp(home: SizedBox()));
+      tester
+          .state<NavigatorState>(find.byType(Navigator))
+          .push(
+            MaterialPageRoute<void>(
+              builder: (_) => Scaffold(
+                appBar: bar,
+                body: ContentWidth(
+                  maxWidth: column,
+                  child: const SizedBox(key: _childKey, height: 100),
+                ),
+              ),
+            ),
+          );
+      await tester.pumpAndSettle();
+    }
+
+    ContentAppBar bar() => ContentAppBar(
+      appBar: AppBar(
+        title: const Text('Title'),
+        actions: [
+          IconButton(
+            key: const ValueKey('action'),
+            icon: const Icon(Icons.settings),
+            onPressed: () {},
+          ),
+        ],
+      ),
+    );
+
+    testWidgets('at 1440 px Back, the title and the action sit over the '
+        'column, not at the window edges', (tester) async {
+      // Arrange
+      _useSurface(tester, 1440);
+
+      // Act
+      await pumpPage(tester, bar());
+
+      // Assert
+      final column = tester.getRect(find.byKey(_childKey));
+      expect(column.left, 380);
+      final back = tester.getRect(find.byType(BackButton));
+      final title = tester.getRect(find.text('Title'));
+      final action = tester.getRect(find.byKey(const ValueKey('action')));
+      expect(back.left, greaterThanOrEqualTo(column.left));
+      expect(back.left, lessThan(column.left + 16));
+      expect(title.left, greaterThan(back.right));
+      expect(action.right, lessThanOrEqualTo(column.right));
+      expect(action.right, greaterThan(column.right - 16));
+    });
+
+    testWidgets('maxWidthFor lines the bar up with a wider column', (
+      tester,
+    ) async {
+      // Arrange
+      _useSurface(tester, 1440);
+
+      // Act
+      await pumpPage(
+        tester,
+        ContentAppBar(
+          maxWidthFor: (width) => width >= 1080 ? 1200 : contentMaxWidth,
+          appBar: AppBar(title: const Text('Title')),
+        ),
+        column: 1200,
+      );
+
+      // Assert
+      final column = tester.getRect(find.byKey(_childKey));
+      expect(column.left, 120);
+      final back = tester.getRect(find.byType(BackButton));
+      expect(back.left, greaterThanOrEqualTo(column.left));
+      expect(back.left, lessThan(column.left + 16));
+    });
+
+    testWidgets('at phone width the bar is the plain AppBar, unchanged', (
+      tester,
+    ) async {
+      // Arrange
+      _useSurface(tester, 390);
+
+      // Act
+      await pumpPage(tester, bar());
+
+      // Assert
+      expect(tester.getRect(find.byType(BackButton)).left, lessThan(16));
+      expect(
+        tester.getRect(find.byKey(const ValueKey('action'))).right,
+        greaterThan(390 - 16),
+      );
+      expect(
+        find.descendant(
+          of: find.byType(ContentAppBar),
+          matching: find.byType(ColoredBox),
+        ),
+        findsNothing,
+      );
+    });
+
+    testWidgets('mirrors in a right-to-left layout: the title sits over '
+        "the column's right edge", (tester) async {
+      // Arrange
+      _useSurface(tester, 1440);
+
+      // Act
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Directionality(
+            textDirection: TextDirection.rtl,
+            child: Scaffold(
+              appBar: ContentAppBar(appBar: AppBar(title: const Text('T'))),
+              body: const ContentWidth(child: SizedBox(key: _childKey)),
+            ),
+          ),
+        ),
+      );
+
+      // Assert
+      final column = tester.getRect(find.byKey(_childKey));
+      final title = tester.getRect(find.text('T'));
+      expect(title.right, lessThanOrEqualTo(column.right));
+      expect(title.right, greaterThan(column.right - 24));
+    });
+
+    test('the bar is as tall as the AppBar it wraps', () {
+      final appBar = AppBar(title: const Text('Title'));
+      expect(ContentAppBar(appBar: appBar).preferredSize, appBar.preferredSize);
+    });
+  });
 }

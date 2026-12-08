@@ -21,6 +21,11 @@ import 'package:ketoclub/widgets/focus_ring.dart';
 /// each tile carries its own count as the loudest element, which a
 /// segmented control's shared label style cannot do, and the artboard
 /// shows independent tinted cards rather than one joined control.
+///
+/// The three are always one height (issue #593): at 360px "With changes"
+/// wraps onto a second line, and the middle tile stood taller than its
+/// neighbours. The row takes its tallest tile's height and stretches the
+/// other two to it.
 class VerdictCounterTiles extends StatelessWidget {
   /// Creates tiles for [greenCount], [yellowCount] and [redCount]. Which
   /// tile reads as active is derived from [filter]; a tap reports the
@@ -59,53 +64,56 @@ class VerdictCounterTiles extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final verdictColors = VerdictColors.of(context);
-    return Row(
-      children: [
-        Expanded(
-          child: _Tile(
-            count: greenCount,
-            label: l10n.tileGreenLabel,
-            icon: Icons.check_circle,
-            tone: verdictColors.green,
-            active: filter == MenuFilter.greenOnly,
-            onTap: () => onFilterChanged(
-              filter == MenuFilter.greenOnly
-                  ? MenuFilter.all
-                  : MenuFilter.greenOnly,
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: _Tile(
+              count: greenCount,
+              label: l10n.tileGreenLabel,
+              icon: Icons.check_circle,
+              tone: verdictColors.green,
+              active: filter == MenuFilter.greenOnly,
+              onTap: () => onFilterChanged(
+                filter == MenuFilter.greenOnly
+                    ? MenuFilter.all
+                    : MenuFilter.greenOnly,
+              ),
             ),
           ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: _Tile(
-            count: yellowCount,
-            label: l10n.tileYellowLabel,
-            icon: Icons.edit_note,
-            tone: verdictColors.amber,
-            active: filter == MenuFilter.yellowOnly,
-            onTap: () => onFilterChanged(
-              filter == MenuFilter.yellowOnly
-                  ? MenuFilter.all
-                  : MenuFilter.yellowOnly,
+          const SizedBox(width: 8),
+          Expanded(
+            child: _Tile(
+              count: yellowCount,
+              label: l10n.tileYellowLabel,
+              icon: Icons.edit_note,
+              tone: verdictColors.amber,
+              active: filter == MenuFilter.yellowOnly,
+              onTap: () => onFilterChanged(
+                filter == MenuFilter.yellowOnly
+                    ? MenuFilter.all
+                    : MenuFilter.yellowOnly,
+              ),
             ),
           ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: _Tile(
-            count: redCount,
-            label: l10n.tileRedLabel,
-            icon: Icons.cancel,
-            tone: verdictColors.red,
-            active: filter == MenuFilter.redOnly,
-            onTap: () => onFilterChanged(
-              filter == MenuFilter.redOnly
-                  ? MenuFilter.all
-                  : MenuFilter.redOnly,
+          const SizedBox(width: 8),
+          Expanded(
+            child: _Tile(
+              count: redCount,
+              label: l10n.tileRedLabel,
+              icon: Icons.cancel,
+              tone: verdictColors.red,
+              active: filter == MenuFilter.redOnly,
+              onTap: () => onFilterChanged(
+                filter == MenuFilter.redOnly
+                    ? MenuFilter.all
+                    : MenuFilter.redOnly,
+              ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

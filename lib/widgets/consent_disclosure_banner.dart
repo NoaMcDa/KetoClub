@@ -3,7 +3,13 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
+import 'package:ketoclub/utils/settings_section.dart';
 import 'package:ketoclub/widgets/app_notice.dart';
+
+/// The widest the banner grows, in logical pixels (issue #592): on a
+/// desktop window its text ran as one line a thousand pixels long; this
+/// keeps a line near seventy characters.
+const double consentBannerMaxWidth = 560;
 
 /// The first-launch AI-analysis disclosure banner (D16, issue #167),
 /// shown on Explore only while the [SettingsStore]'s
@@ -29,6 +35,13 @@ import 'package:ketoclub/widgets/app_notice.dart';
 /// Settings consent section makes (D32): with a backend, dish text goes to
 /// KetoClub's server, which analyses it itself; without one nothing leaves
 /// the device and the rules run on it.
+///
+/// The text is one short sentence, not the full disclosure (issue #592):
+/// at twelve lines on a phone the full text pushed the screen below the
+/// fold, and Settings already holds it. "Details" opens Settings at that
+/// text, expanded ([SettingsSection.consent]), over Explore, so Back
+/// returns here. "Turn off" says what it did in a snack bar whose action
+/// opens the same place.
 class ConsentDisclosureBanner extends StatefulWidget {
   /// Creates a banner over [settingsStore].
   const new({
@@ -74,10 +87,37 @@ class _ConsentDisclosureBannerState extends State<ConsentDisclosureBanner> {
   Future<void> _acknowledge() =>
       _persist((current) => current.copyWith(disclosureSeen: true));
 
-  Future<void> _turnOff() => _persist(
-    (current) =>
-        current.copyWith(estimationConsentGiven: false, disclosureSeen: true),
-  );
+  /// Turns consent off and says so (issue #592): the banner simply
+  /// vanished, and nothing told the user it had worked or where to undo it.
+  Future<void> _turnOff(AppLocalizations l10n) async {
+    if (_settings == null || _busy) return;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final navigator = Navigator.of(context);
+    await _persist(
+      (current) =>
+          current.copyWith(estimationConsentGiven: false, disclosureSeen: true),
+    );
+    messenger?.showSnackBar(
+      SnackBar(
+        content: Text(
+          widget.backendConfigured
+              ? l10n.consentTurnedOff
+              : l10n.consentTurnedOffOnDevice,
+        ),
+        action: SnackBarAction(
+          label: l10n.navSettings,
+          onPressed: () => unawaited(_openSettings(navigator)),
+        ),
+      ),
+    );
+  }
+
+  /// Opens Settings at the consent text, over the current route. The path
+  /// is `app.dart`'s `settingsRoutePath`, which this widget, below
+  /// `app.dart` in the layer order, cannot import; `AppShell` keeps the
+  /// same literal for the same reason.
+  Future<void> _openSettings(NavigatorState navigator) =>
+      navigator.pushNamed('/settings', arguments: SettingsSection.consent);
 
   /// Applies [mutation] to the **latest stored** settings, never to the
   /// snapshot this banner read on init (issue #287): consent turned off in
@@ -95,8 +135,8 @@ class _ConsentDisclosureBannerState extends State<ConsentDisclosureBanner> {
   }
 
   String _message(AppLocalizations l10n) => widget.backendConfigured
-      ? l10n.consentDisclosureBody
-      : l10n.consentDisclosureBodyOnDevice;
+      ? l10n.consentDisclosureShort
+      : l10n.consentDisclosureShortOnDevice;
 
   @override
   Widget build(BuildContext context) {
@@ -107,16 +147,26 @@ class _ConsentDisclosureBannerState extends State<ConsentDisclosureBanner> {
     final l10n = AppLocalizations.of(context)!;
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
-      child: AppNotice.decision(
-        title: l10n.settingsConsentTitle,
-        message: _message(l10n),
-        primary: AppNoticeAction(
-          label: l10n.consentDisclosureOk,
-          onPressed: _busy ? null : () => unawaited(_acknowledge()),
-        ),
-        secondary: AppNoticeAction(
-          label: l10n.consentDisclosureTurnOff,
-          onPressed: _busy ? null : () => unawaited(_turnOff()),
+      child: Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: consentBannerMaxWidth),
+          child: AppNotice.decision(
+            title: l10n.settingsConsentTitle,
+            message: _message(l10n),
+            primary: AppNoticeAction(
+              label: l10n.consentDisclosureOk,
+              onPressed: _busy ? null : () => unawaited(_acknowledge()),
+            ),
+            secondary: AppNoticeAction(
+              label: l10n.consentDisclosureTurnOff,
+              onPressed: _busy ? null : () => unawaited(_turnOff(l10n)),
+            ),
+            link: AppNoticeAction(
+              label: l10n.consentDisclosureDetails,
+              onPressed: () => unawaited(_openSettings(Navigator.of(context))),
+            ),
+          ),
         ),
       ),
     );

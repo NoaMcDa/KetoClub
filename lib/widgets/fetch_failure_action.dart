@@ -21,12 +21,14 @@ import 'package:ketoclub/models/failures.dart';
 ///   "Paste or scan a menu" (issue #598), since the site may stay down.
 /// - [MenuFetchFailureReason.notFound],
 ///   [MenuFetchFailureReason.platformChanged],
-///   [MenuFetchFailureReason.unsupportedSource],
-///   [MenuFetchFailureReason.scanNotSaved] and
+///   [MenuFetchFailureReason.unsupportedSource] and
 ///   [MenuFetchFailureReason.notARestaurant]: nothing about retrying the
 ///   identical request would help — the venue reference itself was the
-///   problem, or (for a scan) there is nothing to fetch again — so the
-///   action goes back to paste a different one.
+///   problem — so the action goes back to paste a different one.
+/// - [MenuFetchFailureReason.scanNotSaved]: there is nothing to fetch
+///   again, and the way back to the menu is to paste or photograph it
+///   once more, so the action opens the Scan tab (issue #595) through
+///   [onOpenScan], or [onBackToSearch] when no Scan action is given.
 /// - The website reasons that do not pass
 ///   ([MenuFetchFailureReason.menuNotFound],
 ///   [MenuFetchFailureReason.disallowedByRobots],
@@ -38,7 +40,9 @@ import 'package:ketoclub/models/failures.dart';
 ///   this platform will ever succeed. "Paste or scan a menu" first, the
 ///   way that works in a browser, then back to search (issue #575).
 ///
-/// "Paste or scan a menu" is offered only when [onOpenScan] is given.
+/// "Paste or scan a menu" is offered only when [onOpenScan] is given; for
+/// [MenuFetchFailureReason.scanNotSaved] its absence falls back to
+/// [onBackToSearch].
 ///
 /// An exhaustive switch with no `default`: adding a reason without adding
 /// its action here is a compile error, never a silently missing button
@@ -68,7 +72,8 @@ class FetchFailureAction extends StatelessWidget {
   final VoidCallback? onBackToSearch;
 
   /// Called by "Paste or scan a menu", which opens the Scan tab (issues
-  /// #575, #598). Null leaves that button out.
+  /// #575, #598), and by the Scan action of a scan no longer saved (issue
+  /// #595). Null leaves the former out and sends the latter back to search.
   final VoidCallback? onOpenScan;
 
   @override
@@ -98,8 +103,13 @@ class FetchFailureAction extends StatelessWidget {
       MenuFetchFailureReason.notFound ||
       MenuFetchFailureReason.platformChanged ||
       MenuFetchFailureReason.unsupportedSource ||
-      MenuFetchFailureReason.scanNotSaved ||
       MenuFetchFailureReason.notARestaurant => <Widget>[back],
+      MenuFetchFailureReason.scanNotSaved => <Widget>[
+        FilledButton(
+          onPressed: onOpenScan ?? onBackToSearch,
+          child: Text(l10n.scanTitle),
+        ),
+      ],
       MenuFetchFailureReason.menuNotFound ||
       MenuFetchFailureReason.disallowedByRobots ||
       MenuFetchFailureReason.jsOnlyPage ||

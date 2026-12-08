@@ -101,9 +101,11 @@ void main() {
         await tester.pumpAndSettle();
         await _openCard(tester);
 
-        // Assert: one more visit, the name and city kept.
+        // Assert: the same visit, since the clock has not moved past the
+        // window a reload or a second pass stays inside (issue #591); the
+        // name and city kept.
         final second = await fakes.visitHistory.read(_venue.ref);
-        expect(second!.openCount, 2);
+        expect(second!.openCount, 1);
         expect(second.name, _venue.name);
         expect(second.city, _venue.city);
 

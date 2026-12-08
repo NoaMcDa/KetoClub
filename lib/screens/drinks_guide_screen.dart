@@ -39,7 +39,7 @@ class DrinksGuideScreen extends StatelessWidget {
     final skip = isHebrew ? drinkGuideSkipHe : drinkGuideSkipEn;
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.drinksGuideTitle)),
+      appBar: ContentAppBar(appBar: AppBar(title: Text(l10n.drinksGuideTitle))),
       body: ContentWidth(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),

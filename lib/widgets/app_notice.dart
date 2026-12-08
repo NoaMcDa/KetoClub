@@ -50,12 +50,13 @@ final class AppNoticeAction {
 class AppNotice extends StatelessWidget {
   /// A surface card asking the user to decide: [title], [message] as its
   /// body, a [primary] filled button and, optionally, a [secondary]
-  /// outlined one.
+  /// outlined one and a [link] after them.
   const new decision({
     required String this.title,
     required this.message,
     required AppNoticeAction this.primary,
     this.secondary,
+    this.link,
     this.icon = Icons.info_outline,
     super.key,
   }) : kind = AppNoticeKind.decision,
@@ -71,7 +72,8 @@ class AppNotice extends StatelessWidget {
   }) : kind = AppNoticeKind.info,
        title = null,
        primary = null,
-       secondary = null;
+       secondary = null,
+       link = null;
 
   /// An amber-tinted line, [message] after [icon], drawn in
   /// [VerdictColors.amber]'s ink on its tint.
@@ -83,6 +85,7 @@ class AppNotice extends StatelessWidget {
        title = null,
        primary = null,
        secondary = null,
+       link = null,
        actions = const <AppNoticeAction>[];
 
   /// The width below which an [AppNoticeKind.info] notice moves its
@@ -111,6 +114,11 @@ class AppNotice extends StatelessWidget {
   /// kinds.
   final AppNoticeAction? secondary;
 
+  /// The decision card's optional text button after the other two, for
+  /// reading more rather than deciding (issue #592); null for the other
+  /// kinds.
+  final AppNoticeAction? link;
+
   /// An info notice's text actions; empty for the other kinds.
   final List<AppNoticeAction> actions;
 
@@ -126,6 +134,7 @@ class AppNotice extends StatelessWidget {
     final colorScheme = theme.colorScheme;
     final primaryAction = primary!;
     final secondaryAction = secondary;
+    final linkAction = link;
     return DecoratedBox(
       decoration: BoxDecoration(
         color: colorScheme.surface,
@@ -165,6 +174,11 @@ class AppNotice extends StatelessWidget {
                   OutlinedButton(
                     onPressed: secondaryAction.onPressed,
                     child: Text(secondaryAction.label),
+                  ),
+                if (linkAction != null)
+                  TextButton(
+                    onPressed: linkAction.onPressed,
+                    child: Text(linkAction.label),
                   ),
               ],
             ),

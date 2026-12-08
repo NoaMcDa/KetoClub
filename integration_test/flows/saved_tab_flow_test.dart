@@ -137,8 +137,15 @@ void main() {
         // card would (one green dish scores 10.0).
         expect(find.byType(KetoScoreBadge), findsOneWidget);
         expect(find.text('10.0'), findsOneWidget);
-        expect(find.text(_en.venueCardGreenCount(1)), findsOneWidget);
-        expect(find.text(_en.venueCardYellowCount(0)), findsOneWidget);
+        // The menu tiles' three counts, by their names (issue #591).
+        expect(
+          find.text(_en.tileSemanticLabel(_en.tileGreenLabel, 1)),
+          findsOneWidget,
+        );
+        expect(
+          find.text(_en.tileSemanticLabel(_en.tileYellowLabel, 0)),
+          findsOneWidget,
+        );
 
         // Act: tap it to reopen the same menu.
         await tapAndSettle(tester, find.text('Vitrina'));
@@ -200,14 +207,15 @@ void main() {
         expect(find.text(_en.savedExpiresHours(5)), findsOneWidget);
 
         // Act: keep it.
-        await tapAndSettle(tester, find.byTooltip(_en.savedKeep));
+        // A labelled button now, not a bare pin (issue #591).
+        await tapAndSettle(tester, find.text(_en.savedKeep));
 
         // Assert: the countdown is replaced by the kept note.
         expect(find.text(_en.savedKept), findsOneWidget);
         expect(find.text(_en.savedExpiresHours(5)), findsNothing);
 
         // Act: stop keeping it.
-        await tapAndSettle(tester, find.byTooltip(_en.savedUnkeep));
+        await tapAndSettle(tester, find.text(_en.savedUnkeep));
 
         // Assert: the countdown is back.
         expect(find.text(_en.savedKept), findsNothing);
@@ -264,7 +272,10 @@ void main() {
         expect(find.text('Vitrina'), findsOneWidget);
         expect(find.text(_en.savedNotOnDevice), findsOneWidget);
         expect(find.text('10.0'), findsOneWidget);
-        expect(find.text(_en.venueCardGreenCount(1)), findsOneWidget);
+        expect(
+          find.text(_en.tileSemanticLabel(_en.tileGreenLabel, 1)),
+          findsOneWidget,
+        );
 
         // Act: tap it.
         await tapAndSettle(tester, find.text('Vitrina'));

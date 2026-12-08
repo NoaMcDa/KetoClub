@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/l10n/generated/app_localizations_en.dart';
@@ -98,6 +99,8 @@ Future<void> _pump(
   FakeAppInfo? appInfo,
   FakeExternalLinkOpener? externalLinkOpener,
   bool backendConfigured = false,
+  bool openConsent = false,
+  bool runsInBrowser = false,
 }) {
   return tester.pumpWidget(
     MaterialApp(
@@ -119,6 +122,8 @@ Future<void> _pump(
           appInfo: appInfo ?? FakeAppInfo(),
           externalLinkOpener: externalLinkOpener ?? FakeExternalLinkOpener(),
           backendConfigured: backendConfigured,
+          openConsent: openConsent,
+          runsInBrowser: runsInBrowser,
         ),
       ),
     ),
@@ -516,7 +521,7 @@ void main() {
     });
 
     testWidgets(
-      'in Hebrew at 390px no label wraps or breaks mid-word (issue #256)',
+      'in Hebrew at 390px no label is scaled down (issues #256, #583)',
       (tester) async {
         // Arrange: a phone-sized, Hebrew screen, the longest labels.
         tester.view.physicalSize = const Size(390, 844);
@@ -529,10 +534,9 @@ void main() {
         await tester.pumpAndSettle();
 
         // Assert: the test font (Ahem) is far wider than a real one, so the
-        // fit itself is not assertable here; what is, is that the control
-        // never squeezes a label (no wrap, no mid-word break), because it
-        // sizes to its content and falls back to a sideways scroll.
-        // A single-line label is one line tall; a wrapped one is taller.
+        // fit itself is asserted with the bundled fonts in
+        // phone_width_layout_test.dart. What holds here is that a long
+        // label wraps rather than shrinking: nothing scales it down.
         for (final label in [
           _he.settingsLanguageSystem,
           _he.settingsLanguageEnglish,
@@ -540,8 +544,17 @@ void main() {
           _he.settingsAppearanceSystem,
           _he.settingsAppearanceLight,
           _he.settingsAppearanceDark,
+          _he.tileGreenLabel,
         ]) {
-          expect(tester.getSize(find.text(label)).height, lessThan(24));
+          final text = find.text(label).first;
+          expect(
+            find.ancestor(of: text, matching: find.byType(FittedBox)),
+            findsNothing,
+          );
+          expect(
+            tester.renderObject<RenderParagraph>(text).text.style!.fontSize,
+            greaterThanOrEqualTo(segmentLabelFontSize),
+          );
         }
       },
     );
@@ -698,6 +711,72 @@ void main() {
         expect(find.text(_en.settingsCacheCleared), findsOneWidget);
         expect(find.text(_en.settingsCacheSummary(0)), findsOneWidget);
       });
+
+      for (final (locale, strings) in [('en', _en), ('he', _he)]) {
+        testWidgets('the dialog names pasted and scanned menus and its '
+            'confirm is drawn in the error colour, in $locale (issue #596)', (
+          tester,
+        ) async {
+          // Arrange
+          final repository = FakeMenuRepository();
+          await seedOneMenu(repository);
+          final controller = _controllerFor(
+            repository: repository,
+            history: await openedHistory(),
+          );
+          await _pump(tester, controller, locale: Locale(locale));
+          await tester.pumpAndSettle();
+
+          // Act
+          final clearCache = find.text(strings.settingsClearCache);
+          await tester.ensureVisible(clearCache);
+          await tester.tap(clearCache);
+          await tester.pumpAndSettle();
+
+          // Assert: copy that covers pastes and scans, not "open a venue".
+          final body = strings.settingsClearCacheConfirmBody;
+          expect(find.text(body), findsOneWidget);
+          expect(
+            body,
+            locale == 'en' ? contains('pasted or scanned') : contains('סרקתם'),
+          );
+          final confirm = tester.widget<FilledButton>(
+            find.byKey(clearCacheConfirmKey),
+          );
+          final scheme = Theme.of(
+            tester.element(find.byKey(clearCacheConfirmKey)),
+          ).colorScheme;
+          expect(
+            confirm.style!.backgroundColor!.resolve(<WidgetState>{}),
+            scheme.error,
+          );
+          expect(
+            confirm.style!.foregroundColor!.resolve(<WidgetState>{}),
+            scheme.onError,
+          );
+        });
+      }
+
+      testWidgets('Clear is disabled while the Recent list is empty '
+          '(issue #596)', (tester) async {
+        // Arrange
+        final repository = FakeMenuRepository();
+        await _pump(tester, _controllerFor(repository: repository));
+        await tester.pumpAndSettle();
+
+        // Act
+        final clearCache = find.text(_en.settingsClearCache);
+        await tester.ensureVisible(clearCache);
+        await tester.tap(clearCache, warnIfMissed: false);
+        await tester.pumpAndSettle();
+
+        // Assert
+        final button = tester.widget<TextButton>(
+          find.ancestor(of: clearCache, matching: find.byType(TextButton)),
+        );
+        expect(button.onPressed, isNull);
+        expect(find.text(_en.settingsClearCacheConfirmTitle), findsNothing);
+      });
     });
 
     group('right-to-left (architecture.md §8.3)', () {
@@ -791,8 +870,8 @@ void main() {
         'the user', () {
       // Arrange: every string a build with a backend can show, in both
       // languages: Settings' and the first-launch banner's.
-      final en = <String>[_en.settingsConsentBody, _en.consentDisclosureBody];
-      final he = <String>[_he.settingsConsentBody, _he.consentDisclosureBody];
+      final en = <String>[_en.settingsConsentBody];
+      final he = <String>[_he.settingsConsentBody];
 
       // Assert
       for (final body in en) {
@@ -811,19 +890,27 @@ void main() {
         expect(body, contains('השרת עשוי גם לשמור את טקסט המנות'));
         expect(body, contains('בלי שום פרט שמזהה אתכם'));
       }
+      // The banner's one sentence (issue #592) says the same in short.
+      expect(_en.consentDisclosureShort, contains("KetoClub's server"));
+      expect(
+        _en.consentDisclosureShort,
+        contains('with nothing that identifies you'),
+      );
+      expect(_he.consentDisclosureShort, contains('לשרת של קטוקלאב'));
+      expect(_he.consentDisclosureShort, contains('בלי שום פרט שמזהה אתכם'));
     });
 
     test('the no-backend strings say no dish text leaves the device', () {
       for (final body in <String>[
         _en.settingsConsentBodyOnDevice,
-        _en.consentDisclosureBodyOnDevice,
+        _en.consentDisclosureShortOnDevice,
       ]) {
         expect(body, contains('no dish text leaves it'));
         expect(body, isNot(contains('Google')));
       }
       for (final body in <String>[
         _he.settingsConsentBodyOnDevice,
-        _he.consentDisclosureBodyOnDevice,
+        _he.consentDisclosureShortOnDevice,
       ]) {
         expect(body, contains('ושום טקסט של מנה לא יוצא ממנו'));
         expect(body, isNot(contains('Google')));
@@ -894,8 +981,8 @@ void main() {
       expect(find.byType(LicensePage), findsOneWidget);
     });
 
-    testWidgets('privacy row reveals the on-device consent text with no '
-        'backend', (tester) async {
+    testWidgets('privacy row opens the on-device consent text with no '
+        'backend, shown once and in view (issue #592)', (tester) async {
       // Arrange
       await _pump(tester, _controllerFor());
       await tester.pumpAndSettle();
@@ -906,11 +993,18 @@ void main() {
       await tester.tap(find.byKey(aboutPrivacyKey));
       await tester.pumpAndSettle();
 
-      // Assert
-      expect(find.text(_en.settingsConsentBodyOnDevice), findsOneWidget);
+      // Assert: the consent section's own text, not a second copy.
+      final body = find.text(_en.settingsConsentBodyOnDevice);
+      expect(body, findsOneWidget);
+      expect(
+        find.descendant(of: find.byKey(consentDisclosureKey), matching: body),
+        findsOneWidget,
+      );
+      expect(tester.getRect(body).top, greaterThanOrEqualTo(0));
+      expect(tester.getRect(body).top, lessThan(600));
     });
 
-    testWidgets('privacy row reveals the server text with a backend', (
+    testWidgets('privacy row opens the server text with a backend', (
       tester,
     ) async {
       // Arrange
@@ -924,6 +1018,65 @@ void main() {
 
       // Assert
       expect(find.text(_en.settingsConsentBody), findsOneWidget);
+    });
+
+    testWidgets("opened from the banner's Details, the consent text is "
+        'expanded on arrival (issue #592)', (tester) async {
+      // Act
+      await _pump(tester, _controllerFor(), openConsent: true);
+      await tester.pumpAndSettle();
+
+      // Assert
+      final body = find.text(_en.settingsConsentBodyOnDevice);
+      expect(body, findsOneWidget);
+      expect(tester.getRect(body).top, lessThan(600));
+    });
+
+    for (final (browser, sentence) in <(bool, String)>[
+      (true, _en.settingsConsentLocationWeb),
+      (false, _en.settingsConsentLocationPhone),
+    ]) {
+      testWidgets('the location sentence is true '
+          '${browser ? 'in a browser' : 'on a phone'} (issue #592)', (
+        tester,
+      ) async {
+        // Arrange
+        await _pump(tester, _controllerFor(), runsInBrowser: browser);
+        await tester.pumpAndSettle();
+
+        // Act
+        await _expandConsentDisclosure(tester);
+
+        // Assert: and it starts where the body starts, not centred.
+        expect(find.text(sentence), findsOneWidget);
+        final body = find.text(_en.settingsConsentBodyOnDevice);
+        expect(
+          tester.getTopLeft(find.text(sentence)).dx,
+          tester.getTopLeft(body).dx,
+        );
+        expect(
+          find.text(
+            browser
+                ? _en.settingsConsentLocationPhone
+                : _en.settingsConsentLocationWeb,
+          ),
+          findsNothing,
+        );
+      });
+    }
+
+    test('no consent body names the position any more: the location '
+        'sentence is its own (issue #592)', () {
+      for (final l10n in <AppLocalizations>[_en, _he]) {
+        for (final body in <String>[
+          l10n.settingsConsentBody,
+          l10n.settingsConsentBodyOnDevice,
+        ]) {
+          expect(body, isNot(contains('Wolt')));
+        }
+        expect(l10n.settingsConsentLocationPhone, contains('Wolt'));
+        expect(l10n.settingsConsentLocationWeb, isNot(contains('Wolt')));
+      }
     });
 
     testWidgets('report row opens the issue tracker', (tester) async {

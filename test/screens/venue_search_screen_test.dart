@@ -61,7 +61,7 @@ Future<void> _pump(
   ThemeData? theme,
   LocationService? locationService,
   SettingsStore? settingsStore,
-  bool? autofocusSearch,
+  bool autofocusSearch = false,
   bool backendConfigured = false,
 }) {
   _useTallSurface(tester);
@@ -180,8 +180,8 @@ void main() {
       final l10n = _l10n(tester);
 
       // Assert
-      expect(find.text(l10n.consentDisclosureBody), findsOneWidget);
-      expect(find.text(l10n.consentDisclosureBodyOnDevice), findsNothing);
+      expect(find.text(l10n.consentDisclosureShort), findsOneWidget);
+      expect(find.text(l10n.consentDisclosureShortOnDevice), findsNothing);
     });
 
     testWidgets('with no backend the first-launch disclosure says nothing '
@@ -197,8 +197,8 @@ void main() {
       final l10n = _l10n(tester);
 
       // Assert
-      expect(find.text(l10n.consentDisclosureBodyOnDevice), findsOneWidget);
-      expect(find.text(l10n.consentDisclosureBody), findsNothing);
+      expect(find.text(l10n.consentDisclosureShortOnDevice), findsOneWidget);
+      expect(find.text(l10n.consentDisclosureShort), findsNothing);
     });
 
     for (final entry in {
@@ -2143,6 +2143,24 @@ void main() {
       });
     });
 
+    testWidgets("the screen's title is a heading for a screen reader "
+        '(issue #594)', (tester) async {
+      // Arrange
+      final handle = tester.ensureSemantics();
+
+      // Act
+      await _pump(tester, controller: controller, pushedNames: pushedNames);
+      await tester.pump();
+
+      // Assert
+      final title = _l10n(tester).discoveryTitle;
+      expect(
+        tester.getSemantics(find.text(title)),
+        isSemantics(label: title, isHeader: true),
+      );
+      handle.dispose();
+    });
+
     group('search autofocus (issue #264)', () {
       /// Whether the pumped screen's search field holds primary focus.
       bool searchFocused(WidgetTester tester) => tester
@@ -2166,23 +2184,10 @@ void main() {
         expect(searchFocused(tester), isTrue);
       });
 
-      testWidgets('leaves focus alone when autofocusSearch is off, so a '
-          'phone shows no keyboard', (tester) async {
+      testWidgets('defaults to off, on the web build too (issue #594)', (
+        tester,
+      ) async {
         // Arrange & Act
-        await _pump(
-          tester,
-          controller: controller,
-          pushedNames: pushedNames,
-          autofocusSearch: false,
-        );
-        await tester.pump();
-
-        // Assert
-        expect(searchFocused(tester), isFalse);
-      });
-
-      testWidgets('defaults to off outside the web build', (tester) async {
-        // Arrange & Act: the flutter_tester VM is not `kIsWeb`.
         await _pump(tester, controller: controller, pushedNames: pushedNames);
         await tester.pump();
 
@@ -2274,7 +2279,6 @@ void main() {
           tester,
           controller: controller,
           pushedNames: pushedNames,
-          autofocusSearch: false,
         );
         await tester.pumpAndSettle();
 

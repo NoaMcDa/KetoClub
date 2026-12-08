@@ -1312,7 +1312,7 @@ no physical device has exercised it (`HANDOFF.md`).
 | `InstallIdStore` | `shared_preferences` | a random 32-hex-character anonymous install id (D12), generated on first use, never in a constructor | until the app's storage is cleared |
 | `MenuCache` | `hive` | `venueRef → {menu, analysis, fetchedAt, engine}`; the analysis also records the options it was made under (net-carb limit, dietary constraints; issue #57) | 24 h for the menu; analysis kept as long as the menu it was computed from, and reused by `MenuController` only for an unchanged menu, an AI or Keton result (`countsAsAnalysis`, D31), consent still given and matching options |
 | `SettingsStore` | `shared_preferences` | UI language, filter defaults, consent flag, last venue, appearance, net-carb limit (2–25 g, default 6), dietary toggles (seed-oil free, dairy-free, carnivore only; all off by default, a missing key reads as off) | until cleared |
-| `VisitHistoryStore` | `hive` (`menu_history` box) | one `VisitEntry` per `VenueRef` opened on this device (D23): the name and city it was shown under, first and last opened, open count, and the dish count, score and green/yellow counts it last had | until the row is removed or Settings clears saved menus |
+| `VisitHistoryStore` | `hive` (`menu_history` box) | one `VisitEntry` per `VenueRef` opened on this device (D23): the name and city it was shown under, first and last opened, open count (one per 30-minute visit, #591), and the dish count, score and green/yellow/red counts it last had | until the row is removed or Settings clears saved menus |
 
 The install id is unlinkable to a person (D8 stays true in spirit) and is sent
 only as `X-KetoClub-Install-Id` to KetoClub's own backend, for its per-install
@@ -2443,10 +2443,13 @@ menu store, venue search and prediction-log bullets are unchanged.
   **Since D32 the consent and privacy copy has two variants, keyed on whether
   the build has a backend** (`AppDependencies.backendConfigured`; drafts for
   the owner's sign-off, #558). With a backend, `settingsConsentBody` and
-  `consentDisclosureBody`: dish text goes to KetoClub's server, which analyses
-  it itself, and to no outside AI service. Without one,
-  `settingsConsentBodyOnDevice` and `consentDisclosureBodyOnDevice`: nothing is
-  sent, and the rules run on the device. The `Direct` and `DirectViaBackend`
+  the banner's one sentence `consentDisclosureShort` (#592): dish text goes to
+  KetoClub's server, which analyses it itself, and to no outside AI service.
+  Without one, `settingsConsentBodyOnDevice` and
+  `consentDisclosureShortOnDevice`: nothing is sent, and the rules run on the
+  device. Since #592 the banner links to Settings' full text ("Details"), and
+  the position sentence is its own, true per build
+  (`settingsConsentLocationPhone`, `settingsConsentLocationWeb`). The `Direct` and `DirectViaBackend`
   variants are deleted, and the scan disclosure is one string,
   `scanScreenDisclosure`. The rest of this bullet is history.
   Where the text goes depends on the build (D17, D25): on iOS and Android
@@ -3417,7 +3420,9 @@ decisions:
    (`services/storage/visit_history_store.dart`) holds one `VisitEntry` per
    `VenueRef`: the name and city the menu was shown under, when it was first
    and last opened, how often, and the dish count, keto score and green and
-   yellow counts it last had. `HiveVisitHistoryStore` keeps it in a third
+   yellow counts it last had (and, since #591, red; an opening within
+   `sameVisitWindow`, 30 minutes, of the last is the same visit, so a reload
+   or a second pass does not count again). `HiveVisitHistoryStore` keeps it in a third
    Hive box, `menu_history`, opened by a closure on first use like the
    cache's. An entry never expires. Every method never throws: a broken box
    reads as an empty history, so a bad history degrades the Recent list
@@ -4478,10 +4483,10 @@ fallback to `/v1/chat`, and a phone's own key.
    `lib/` — every file, ARB and generated l10n included.
 8. **Copy, drafts for the owner's sign-off (#558).** The consent and privacy
    text has two variants, keyed on whether the build has a backend. With one,
-   `settingsConsentBody` and `consentDisclosureBody`: dish text goes to
-   KetoClub's server, which analyses it itself, and to no outside AI service.
-   Without one, `settingsConsentBodyOnDevice` and
-   `consentDisclosureBodyOnDevice`: nothing is sent, and the rules run on the
+   `settingsConsentBody` and the banner's `consentDisclosureShort` (#592):
+   dish text goes to KetoClub's server, which analyses it itself, and to no
+   outside AI service. Without one, `settingsConsentBodyOnDevice` and
+   `consentDisclosureShortOnDevice`: nothing is sent, and the rules run on the
    device. The `Direct` and `DirectViaBackend` variants and every Settings key
    string are gone; the scan disclosure is one string, `scanScreenDisclosure`.
 9. **Flows.** `direct_gemini_analysis_flow_test.dart` and

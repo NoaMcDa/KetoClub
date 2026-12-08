@@ -1,7 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart'
-    show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
@@ -117,7 +115,7 @@ class VenueSearchScreen extends StatefulWidget {
     required this.locationService,
     required this.settingsStore,
     this.backendConfigured = false,
-    this.autofocusSearch,
+    this.autofocusSearch = false,
     super.key,
   });
 
@@ -143,13 +141,13 @@ class VenueSearchScreen extends StatefulWidget {
   /// nothing leaves the device (D32).
   final bool backendConfigured;
 
-  /// Whether the search field takes focus as soon as the screen opens
-  /// (issue #264). Null, the default, means the web build on a desktop
-  /// platform: search is the main path in a browser, where location is
-  /// often unavailable, while a phone, native or in a mobile browser, must
-  /// not have its keyboard pop up unasked. A test passes an explicit value
-  /// to exercise either branch without `kIsWeb`.
-  final bool? autofocusSearch;
+  /// Whether the search field takes focus as soon as the screen opens.
+  /// Off by default everywhere (issue #594): on the desktop web build it
+  /// used to take focus on every reload and every return to Explore
+  /// (issue #264), putting a caret in the field unasked, raising a phone
+  /// browser's keyboard over the screen, and sending a keyboard user's
+  /// first Tab past the navigation.
+  final bool autofocusSearch;
 
   @override
   State<VenueSearchScreen> createState() => _VenueSearchScreenState();
@@ -189,15 +187,6 @@ class _VenueSearchScreenState extends State<VenueSearchScreen> {
     _fieldFocus.dispose();
     super.dispose();
   }
-
-  /// Whether the search field autofocuses: [VenueSearchScreen.autofocusSearch]
-  /// when given, else web on a desktop platform (issue #264).
-  bool get _autofocusSearch =>
-      widget.autofocusSearch ??
-      (kIsWeb &&
-          defaultTargetPlatform != TargetPlatform.android &&
-          defaultTargetPlatform != TargetPlatform.iOS &&
-          defaultTargetPlatform != TargetPlatform.fuchsia);
 
   /// The UI language code every search is made in.
   String get _language => Localizations.localeOf(context).languageCode;
@@ -389,10 +378,14 @@ class _VenueSearchScreenState extends State<VenueSearchScreen> {
           const SizedBox(height: 8),
         _logoMark(),
         const SizedBox(height: 8),
-        // The artboard's 34px serif heading.
-        Text(
-          l10n.discoveryTitle,
-          style: textTheme.displaySmall?.copyWith(fontSize: 34, height: 1.08),
+        // The artboard's 34px serif heading; the screen's title, so a
+        // screen reader can jump to it (issue #594).
+        Semantics(
+          header: true,
+          child: Text(
+            l10n.discoveryTitle,
+            style: textTheme.displaySmall?.copyWith(fontSize: 34, height: 1.08),
+          ),
         ),
         if (lastVenue != null) ...[
           const SizedBox(height: 16),
@@ -403,7 +396,7 @@ class _VenueSearchScreenState extends State<VenueSearchScreen> {
         TextField(
           controller: _field,
           focusNode: _fieldFocus,
-          autofocus: _autofocusSearch,
+          autofocus: widget.autofocusSearch,
           textInputAction: listsVenues
               ? TextInputAction.search
               : TextInputAction.go,

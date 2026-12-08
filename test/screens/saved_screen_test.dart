@@ -33,6 +33,14 @@ const VenueRef _woltRef = VenueRef(
   platformId: 'vitrina-lilinblum',
 );
 
+/// A Recent row's count of one verdict, "{label}: {count}" (issue #591).
+String _count(String label, int count, [AppLocalizations? l10n]) =>
+    (l10n ?? _en).tileSemanticLabel(label, count);
+
+/// The labelled Keep toggle reading [label] (issue #591).
+Finder _keepButton(String label) =>
+    find.ancestor(of: find.text(label), matching: find.byType(TextButton));
+
 /// A minimal, valid [Menu] for [ref] fetched at [fetchedAt], with [dishes]
 /// dishes and [venueName].
 Menu _menuWith(
@@ -208,8 +216,8 @@ final class _ReplaceRecordingObserver extends NavigatorObserver {
 
 void main() {
   group('SavedScreen', () {
-    testWidgets('a pasted menu is titled and labelled Pasted menu, never by '
-        'its hash (issue #83)', (tester) async {
+    testWidgets('a pasted menu is titled by its first dishes and labelled '
+        'Pasted menu, never by its hash (issues #83, #591)', (tester) async {
       // Arrange
       const scanRef = VenueRef(source: MenuSource.scan, platformId: '0badf00d');
       final h = _Harness()
@@ -221,9 +229,63 @@ void main() {
       await tester.pumpAndSettle();
 
       // Assert: the title, and the "{platform} · {age}" line.
-      expect(find.text(_en.sourceScanned), findsOneWidget);
+      expect(find.text('Dish 0'), findsOneWidget);
       expect(find.textContaining('${_en.sourceScanned} · '), findsOneWidget);
       expect(find.text('0badf00d'), findsNothing);
+    });
+
+    testWidgets('two pasted menus read apart: each is titled by its first two '
+        'dishes, with an ellipsis when it has more (issue #591)', (
+      tester,
+    ) async {
+      // Arrange
+      const first = VenueRef(source: MenuSource.scan, platformId: 'aaaa');
+      const second = VenueRef(source: MenuSource.scan, platformId: 'bbbb');
+      final now = DateTime.now().toUtc();
+      final h = _Harness()
+        ..open(CachedMenu(menu: _menuWith(first, now, dishes: 3)))
+        ..open(
+          CachedMenu(
+            menu: Menu(
+              venueRef: second,
+              currency: 'ILS',
+              fetchedAt: now,
+              categories: const [
+                MenuCategory(
+                  id: 'c1',
+                  name: 'עיקריות',
+                  dishes: [
+                    Dish(
+                      id: 'a',
+                      name: 'סטייק אנטריקוט',
+                      description: '',
+                      price: 90,
+                      options: [],
+                    ),
+                    Dish(
+                      id: 'b',
+                      name: 'סלט יווני',
+                      description: '',
+                      price: 40,
+                      options: [],
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+
+      // Act
+      await _pump(tester, h.controller);
+      await tester.pumpAndSettle();
+
+      // Assert: the second reads right to left in the English UI.
+      expect(find.text('Dish 0, Dish 1…'), findsOneWidget);
+      final hebrew = find.text('סטייק אנטריקוט, סלט יווני');
+      expect(hebrew, findsOneWidget);
+      expect(tester.widget<Text>(hebrew).textDirection, TextDirection.rtl);
+      expect(find.text(_en.sourceScanned), findsNothing);
     });
 
     testWidgets('a menu opened a moment ago reads "Opened just now" in '
@@ -259,10 +321,11 @@ void main() {
       await _pump(tester, h.controller);
       await tester.pumpAndSettle();
 
-      // Assert
-      expect(find.text(_en.savedKept), findsOneWidget);
-      expect(find.byTooltip(_en.savedKeep), findsNothing);
-      expect(find.byTooltip(_en.savedUnkeep), findsNothing);
+      // Assert: and says why it is kept (issue #591).
+      expect(find.text(_en.savedScanKept), findsOneWidget);
+      expect(find.text(_en.savedKept), findsNothing);
+      expect(find.text(_en.savedKeep), findsNothing);
+      expect(find.text(_en.savedUnkeep), findsNothing);
     });
 
     for (final entry in {
@@ -454,11 +517,35 @@ void main() {
       await _pump(tester, controller);
       await tester.pumpAndSettle();
 
-      // Assert
+      // Assert: all three verdicts, as the menu's tiles name them (#591).
       expect(find.byType(KetoScoreBadge), findsOneWidget);
       expect(find.text('5.0'), findsOneWidget);
-      expect(find.text(_en.venueCardGreenCount(1)), findsOneWidget);
-      expect(find.text(_en.venueCardYellowCount(1)), findsOneWidget);
+      expect(find.text(_count(_en.tileGreenLabel, 1)), findsOneWidget);
+      expect(find.text(_count(_en.tileYellowLabel, 1)), findsOneWidget);
+      expect(find.text(_count(_en.tileRedLabel, 1)), findsOneWidget);
+    });
+
+    testWidgets('in Hebrew the three counts read as the tiles do, with no '
+        'bare number word (issue #591)', (tester) async {
+      // Arrange
+      final h = _Harness()
+        ..open(
+          CachedMenu(
+            menu: _menuWith(_woltRef, DateTime.now(), dishes: 3),
+            analysis: _mixedAnalysis(),
+          ),
+        );
+
+      // Act
+      await _pump(tester, h.controller, locale: const Locale('he'));
+      await tester.pumpAndSettle();
+
+      // Assert
+      final he = AppLocalizationsHe();
+      expect(find.text(_count(he.tileGreenLabel, 1, he)), findsOneWidget);
+      expect(find.text(_count(he.tileYellowLabel, 1, he)), findsOneWidget);
+      expect(find.text(_count(he.tileRedLabel, 1, he)), findsOneWidget);
+      expect(find.textContaining('אחת עם'), findsNothing);
     });
 
     testWidgets('shows no score for an entry that was never analysed', (
@@ -475,7 +562,7 @@ void main() {
 
       // Assert
       expect(find.byType(KetoScoreBadge), findsNothing);
-      expect(find.text(_en.venueCardYellowCount(0)), findsNothing);
+      expect(find.text(_count(_en.tileYellowLabel, 0)), findsNothing);
     });
 
     testWidgets('lists the most recently opened menu first, whenever it '
@@ -745,14 +832,11 @@ void main() {
         await tester.pumpAndSettle();
 
         // Assert
-        Icon iconIn(String tooltip) => tester.widget<Icon>(
-          find.descendant(
-            of: find.byTooltip(tooltip),
-            matching: find.byType(Icon),
-          ),
+        Icon iconIn(Finder button) => tester.widget<Icon>(
+          find.descendant(of: button, matching: find.byType(Icon)),
         );
-        expect(iconIn(_en.savedRemove).color, verdicts.red.ink);
-        expect(iconIn(_en.savedKeep).color, isNull);
+        expect(iconIn(find.byTooltip(_en.savedRemove)).color, verdicts.red.ink);
+        expect(iconIn(_keepButton(_en.savedKeep)).color, isNull);
       }
     });
 
@@ -774,7 +858,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Act: keep it.
-      await tester.tap(find.byTooltip(_en.savedKeep));
+      await tester.tap(_keepButton(_en.savedKeep));
       await tester.pumpAndSettle();
 
       // Assert
@@ -783,7 +867,7 @@ void main() {
       expect(h.repository.pinCalls.single, (ref: _woltRef, pinned: true));
 
       // Act: stop keeping it.
-      await tester.tap(find.byTooltip(_en.savedUnkeep));
+      await tester.tap(_keepButton(_en.savedUnkeep));
       await tester.pumpAndSettle();
 
       // Assert
@@ -820,10 +904,12 @@ void main() {
         expect(find.text(_en.savedNotOnDevice), findsOneWidget);
         expect(find.text(_en.savedEntryDishCount(12)), findsOneWidget);
         expect(find.text('5.0'), findsOneWidget);
-        expect(find.text(_en.venueCardGreenCount(4)), findsOneWidget);
-        expect(find.text(_en.venueCardYellowCount(2)), findsOneWidget);
+        expect(find.text(_count(_en.tileGreenLabel, 4)), findsOneWidget);
+        expect(find.text(_count(_en.tileYellowLabel, 2)), findsOneWidget);
+        // Recorded before #591: no red count, so none is shown.
+        expect(find.textContaining(_en.tileRedLabel), findsNothing);
         expect(find.byType(EngineChip), findsNothing);
-        expect(find.byTooltip(_en.savedKeep), findsNothing);
+        expect(find.text(_en.savedKeep), findsNothing);
         expect(find.byTooltip(_en.savedRemove), findsOneWidget);
 
         // Act
@@ -849,9 +935,10 @@ void main() {
         await _pump(tester, h.controller);
         await tester.pumpAndSettle();
 
-        // Assert
+        // Assert: the availability line's own Wrap only (#591), no counts.
         expect(find.text('Vitrina'), findsOneWidget);
-        expect(find.byType(Wrap), findsNothing);
+        expect(find.byType(Wrap), findsOneWidget);
+        expect(find.text(_en.savedEntryDishCount(0)), findsNothing);
         expect(find.byType(KetoScoreBadge), findsNothing);
       });
 
@@ -937,7 +1024,7 @@ void main() {
       // Assert
       expect(find.text(_en.savedKept), findsOneWidget);
       expect(find.text(_en.savedExpired), findsNothing);
-      expect(find.byTooltip(_en.savedUnkeep), findsOneWidget);
+      expect(_keepButton(_en.savedUnkeep), findsOneWidget);
     });
 
     testWidgets('the visit name wins over the cached menu name, which wins '

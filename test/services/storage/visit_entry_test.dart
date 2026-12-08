@@ -16,6 +16,7 @@ void main() {
     score: 7.5,
     greenCount: 4,
     yellowCount: 6,
+    redCount: 10,
   );
 
   VisitEntry bare() => VisitEntry(

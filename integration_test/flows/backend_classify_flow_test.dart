@@ -183,14 +183,14 @@ void main() {
 
         // Assert: the banner says what a build with a backend sends, not
         // the on-device text.
-        expect(find.text(_en.consentDisclosureBody), findsOneWidget);
-        expect(find.text(_en.consentDisclosureBodyOnDevice), findsNothing);
+        expect(find.text(_en.consentDisclosureShort), findsOneWidget);
+        expect(find.text(_en.consentDisclosureShortOnDevice), findsNothing);
 
         // Act: turn AI analysis off from the banner.
         await tapAndSettle(tester, find.text(_en.consentDisclosureTurnOff));
 
         // Assert: the banner is gone and consent is stored off.
-        expect(find.text(_en.consentDisclosureBody), findsNothing);
+        expect(find.text(_en.consentDisclosureShort), findsNothing);
         final stored = await fakes.settingsStore.read();
         expect(stored.estimationConsentGiven, isFalse);
         expect(stored.disclosureSeen, isTrue);

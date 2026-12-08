@@ -6,6 +6,8 @@ import 'package:ketoclub/l10n/generated/app_localizations_he.dart';
 import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
+import 'package:ketoclub/utils/settings_section.dart';
+import 'package:ketoclub/widgets/app_notice.dart';
 import 'package:ketoclub/widgets/consent_disclosure_banner.dart';
 
 import '../fakes/fake_settings_store.dart';
@@ -54,7 +56,7 @@ void main() {
 
       // Assert: a build with no backend, so the on-device text (D32).
       expect(find.text(_en.settingsConsentTitle), findsOneWidget);
-      expect(find.text(_en.consentDisclosureBodyOnDevice), findsOneWidget);
+      expect(find.text(_en.consentDisclosureShortOnDevice), findsOneWidget);
       expect(find.text(_en.consentDisclosureOk), findsOneWidget);
       expect(find.text(_en.consentDisclosureTurnOff), findsOneWidget);
     });
@@ -65,8 +67,8 @@ void main() {
     for (final locale in const <Locale>[Locale('en'), Locale('he')]) {
       final l10n = locale.languageCode == 'he' ? _he : _en;
       final bodies = <String, String>{
-        'a build with a backend': l10n.consentDisclosureBody,
-        'a build with no backend': l10n.consentDisclosureBodyOnDevice,
+        'a build with a backend': l10n.consentDisclosureShort,
+        'a build with no backend': l10n.consentDisclosureShortOnDevice,
       };
       for (final variant in bodies.keys) {
         testWidgets('$variant shows its own body in ${locale.languageCode}', (
@@ -91,33 +93,27 @@ void main() {
       }
     }
 
-    test('says the same as Settings on each build, but for how to turn it '
-        'off (issue #530)', () {
-      // Arrange: the sentence each surface ends on differs (a button here,
-      // a checkbox in Settings); everything before it is one text.
-      String head(String body) => body.substring(0, body.lastIndexOf('. ') + 1);
-      final pairs = <(String, String)>[
-        for (final l10n in <AppLocalizations>[_en, _he]) ...[
-          (l10n.consentDisclosureBody, l10n.settingsConsentBody),
+    test('is one short sentence, not the full text Settings holds '
+        '(issue #592)', () {
+      for (final l10n in <AppLocalizations>[_en, _he]) {
+        for (final (short, full) in <(String, String)>[
+          (l10n.consentDisclosureShort, l10n.settingsConsentBody),
           (
-            l10n.consentDisclosureBodyOnDevice,
+            l10n.consentDisclosureShortOnDevice,
             l10n.settingsConsentBodyOnDevice,
           ),
-        ],
-      ];
-
-      // Assert
-      for (final (banner, settings) in pairs) {
-        expect(head(banner), isNotEmpty);
-        expect(head(banner), head(settings));
+        ]) {
+          expect(short.length, lessThan(160), reason: short);
+          expect(short.length * 2, lessThan(full.length), reason: short);
+        }
       }
     });
 
     test('names no model provider in either language (D32)', () {
       for (final l10n in <AppLocalizations>[_en, _he]) {
         for (final body in <String>[
-          l10n.consentDisclosureBody,
-          l10n.consentDisclosureBodyOnDevice,
+          l10n.consentDisclosureShort,
+          l10n.consentDisclosureShortOnDevice,
           l10n.settingsConsentBody,
           l10n.settingsConsentBodyOnDevice,
         ]) {
@@ -214,5 +210,98 @@ void main() {
       expect(stored.estimationConsentGiven, isFalse);
       expect(find.text(_en.settingsConsentTitle), findsNothing);
     });
+
+    testWidgets('on a desktop window the banner keeps a readable measure '
+        '(issue #592)', (tester) async {
+      // Arrange
+      tester.view.physicalSize = const Size(1440, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      // Act
+      await _pump(tester, backendConfigured: true);
+      await tester.pumpAndSettle();
+
+      // Assert: capped, and against the start edge.
+      final card = tester.getRect(find.byType(AppNotice));
+      expect(card.width, consentBannerMaxWidth);
+      expect(card.left, 0);
+    });
+
+    testWidgets('Details opens Settings at the consent text, over the '
+        'current page (issue #592)', (tester) async {
+      // Arrange
+      final pushed = <RouteSettings>[];
+      await _pumpRouted(tester, pushed);
+      await tester.pumpAndSettle();
+
+      // Act
+      await tester.tap(find.text(_en.consentDisclosureDetails));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(pushed.single.name, '/settings');
+      expect(pushed.single.arguments, SettingsSection.consent);
+      expect(find.text('settings page'), findsOneWidget);
+    });
+
+    for (final backend in [true, false]) {
+      testWidgets('Turn off says what it did and offers Settings, '
+          '${backend ? 'with' : 'without'} a backend (issue #592)', (
+        tester,
+      ) async {
+        // Arrange
+        final pushed = <RouteSettings>[];
+        await _pumpRouted(tester, pushed, backendConfigured: backend);
+        await tester.pumpAndSettle();
+
+        // Act
+        await tester.tap(find.text(_en.consentDisclosureTurnOff));
+        await tester.pumpAndSettle();
+
+        // Assert: the banner has gone, and the snack bar says so.
+        expect(find.text(_en.settingsConsentTitle), findsNothing);
+        expect(
+          find.text(
+            backend ? _en.consentTurnedOff : _en.consentTurnedOffOnDevice,
+          ),
+          findsOneWidget,
+        );
+
+        // Act: its action opens Settings at the consent text.
+        await tester.tap(find.widgetWithText(SnackBarAction, _en.navSettings));
+        await tester.pumpAndSettle();
+
+        // Assert
+        expect(pushed.single.arguments, SettingsSection.consent);
+      });
+    }
   });
 }
+
+/// Pumps the banner as Explore shows it, in a [Scaffold] under a navigator
+/// whose `/settings` route is a stand-in page; every pushed route's
+/// settings are added to [pushed].
+Future<void> _pumpRouted(
+  WidgetTester tester,
+  List<RouteSettings> pushed, {
+  bool backendConfigured = false,
+}) => tester.pumpWidget(
+  MaterialApp(
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
+    home: Scaffold(
+      body: ConsentDisclosureBanner(
+        settingsStore: FakeSettingsStore(),
+        backendConfigured: backendConfigured,
+      ),
+    ),
+    onGenerateRoute: (settings) {
+      pushed.add(settings);
+      return MaterialPageRoute<void>(
+        settings: settings,
+        builder: (_) => const Scaffold(body: Text('settings page')),
+      );
+    },
+  ),
+);

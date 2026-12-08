@@ -258,7 +258,7 @@ class _ScanScreenState extends State<ScanScreen> {
         : _mode;
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.scanTitle)),
+      appBar: ContentAppBar(appBar: AppBar(title: Text(l10n.scanTitle))),
       body: ContentWidth(
         child: ListView(
           padding: const EdgeInsets.all(20),
