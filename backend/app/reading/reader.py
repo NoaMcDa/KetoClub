@@ -113,8 +113,10 @@ class PageReader:
                 continue
             if self.word_fix:
                 words = fix_words(words)
-            width = job.width or max((word.x1 for word in words), default=1.0)
-            height = job.height or max((word.y1 for word in words), default=1.0)
+            # A picture sent as it is is measured by its words; with no word
+            # it is 0 x 0, not measured (#614: never judged small for it).
+            width = job.width or max((word.x1 for word in words), default=0.0)
+            height = job.height or max((word.y1 for word in words), default=0.0)
             read.append(
                 PageWords(job.page, width, height, tuple(words), False, job.scale)
             )

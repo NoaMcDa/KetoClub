@@ -17,6 +17,7 @@ from app.reading.readable import (
     is_readable,
     page_readability,
     readability,
+    small_and_blank,
     too_small_pages,
 )
 from app.reading.tesseract import parse_tsv
@@ -174,6 +175,27 @@ def test_too_small_pages_names_each_scan_page_once_in_order() -> None:
 
     assert too_small_pages(pages) == [2, 3]
     assert too_small_pages([]) == []
+
+
+def test_a_small_photo_with_no_word_is_small_and_blank() -> None:
+    # #614: a lone 260 x 352 px photo of a grill menu gave Tesseract no
+    # word; scaled up 3.5 times before it was read, it is still small.
+    assert small_and_blank(PageWords(1, 910, 1232, (), False, 3.5))
+    assert small_and_blank(PageWords(1, 200, 271, (), False))
+
+
+@pytest.mark.parametrize(
+    "page",
+    [
+        PageWords(1, 1200, 1600, (), False),  # a blank page big enough to read
+        PageWords(1, 0, 0, (), False),  # a picture the reader did not measure
+        PageWords(1, 595, 842, (), True),  # a PDF's text layer
+        PageWords(1, 300, 400, tuple(_words(3, height=20, confidence=30)), False),
+    ],
+    ids=["big_blank", "not_measured", "text_layer", "has_words"],
+)
+def test_what_is_not_small_and_blank(page: PageWords) -> None:
+    assert not small_and_blank(page)
 
 
 def test_tesseracts_confidence_reaches_the_word() -> None:

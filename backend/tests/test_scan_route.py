@@ -84,6 +84,8 @@ _MENU_PDF = text_pdf(
 _SCANNED_PDF = text_pdf([[]])
 _PHOTO = _b64(png(300, 420))
 _PHOTO_TWO = _b64(png(300, 420, value=250))
+_BIG_PHOTO = _b64(png(700, 900))
+"""A photograph big enough to read (a short side of 600 px or more)."""
 _PAGE_ONE_TSV = tsv(
     [
         *ocr_line("Mains", 60, 40, 1, height=45),
@@ -323,23 +325,43 @@ def test_the_scan_answer_schema_keeps_its_fields(app_client: TestClient) -> None
 
 
 @pytest.mark.parametrize(
-    "failure",
-    [None, OSError("gone"), tsv([])],
-    ids=["tesseract_failed", "tesseract_not_started", "no_word_found"],
+    ("page_two", "failure"),
+    [
+        (_PHOTO_TWO, None),
+        (_PHOTO_TWO, OSError("gone")),
+        (_BIG_PHOTO, tsv([])),
+    ],
+    ids=["tesseract_failed", "tesseract_not_started", "no_word_on_a_big_photo"],
 )
 def test_a_page_nothing_was_read_from_is_named_unread(
-    app_client: TestClient, failure: str | BaseException | None
+    app_client: TestClient, page_two: str, failure: str | BaseException | None
 ) -> None:
     _use_reader(app_client, [_PAGE_ONE_TSV, failure])
 
-    response = _post(app_client)
+    response = _post(
+        app_client, pages=_pages(("image/png", _PHOTO), ("image/png", page_two))
+    )
 
     assert response.status_code == 200
     body = response.json()
     assert body["unreadPages"] == [2]
-    # A small page with no word is unread, never also too small.
+    # A page nothing was read from is never also too small.
     assert list(body) == ["menu", "analysis", "unreadPages"]
     assert _dishes(body) == [("Grilled salmon", "Lemon butter, green beans", 1)]
+
+
+def test_a_small_photo_nothing_was_read_from_is_too_small(
+    app_client: TestClient,
+) -> None:
+    # #614: page 2 is a 300 x 420 px photo that gave no word at all. At
+    # that size a menu cannot be read, so it is asked for again, closer,
+    # rather than named a page nothing could be read from.
+    _use_reader(app_client, [_PAGE_ONE_TSV, tsv([])])
+
+    body = _post(app_client).json()
+
+    assert body["tooSmallPages"] == [2]
+    assert list(body) == ["menu", "analysis", "tooSmallPages"]
 
 
 def test_a_page_past_the_ocr_cap_is_unread(app_client: TestClient) -> None:
@@ -410,14 +432,13 @@ def test_pages_with_no_dish_are_422(
 ) -> None:
     _use_reader(app_client, answers)
 
-    response = _post(app_client)
+    # Big enough to read: a small photo with no word is too small (#614).
+    response = _post(
+        app_client, pages=_pages(("image/png", _BIG_PHOTO), ("image/png", _BIG_PHOTO))
+    )
 
     assert response.status_code == 422
     assert response.json() == _NO_DISHES
-
-
-_BIG_PHOTO = _b64(png(700, 900))
-"""A photograph big enough to read (a short side of 600 px or more)."""
 
 
 def test_words_with_no_dish_in_them_are_422_no_dishes_found(
@@ -438,7 +459,7 @@ def test_words_with_no_dish_in_them_are_422_no_dishes_found(
 @pytest.mark.parametrize(
     ("pages", "answers"),
     [
-        ([_PHOTO, _PHOTO], [tsv([]), tsv([])]),
+        ([_BIG_PHOTO, _BIG_PHOTO], [tsv([]), tsv([])]),
         ([_BIG_PHOTO], [tsv([])]),
         (
             [_BIG_PHOTO],
@@ -485,6 +506,46 @@ def test_a_lone_photo_too_small_to_read_is_422_too_small(
         "tooSmallPages": [1],
     }
     assert "outcome=tooSmall" in caplog.text
+
+
+@pytest.mark.parametrize(
+    "size", [(260, 352), (200, 271)], ids=["small_photo", "tiny_photo"]
+)
+def test_a_lone_small_photo_with_no_word_is_422_too_small(
+    app_client: TestClient, size: tuple[int, int]
+) -> None:
+    # #614: a lone 260 px photo of a grill menu, and a tiny one, gave
+    # Tesseract no word. They were "No writing was found"; at that size it
+    # is the photo, not the page, so the app asks for it again, closer.
+    _use_reader(app_client, [tsv([])])
+
+    response = _post(app_client, pages=_pages(("image/png", _b64(png(*size)))))
+
+    assert response.json() == {
+        "reason": "tooSmall",
+        "status_code": 422,
+        "tooSmallPages": [1],
+    }
+
+
+def test_small_and_big_photos_with_no_word_name_each_its_own_way(
+    app_client: TestClient,
+) -> None:
+    # A tiny photo and a big blank page, as the round-2 QA's mixed scan
+    # without its readable page: the tiny one is too small, the big one
+    # unread.
+    _use_reader(app_client, [tsv([]), tsv([])])
+
+    response = _post(
+        app_client, pages=_pages(("image/png", _PHOTO), ("image/png", _BIG_PHOTO))
+    )
+
+    assert response.json() == {
+        "reason": "tooSmall",
+        "status_code": 422,
+        "tooSmallPages": [1],
+        "unreadPages": [2],
+    }
 
 
 def test_a_too_small_scan_names_its_unread_pages_too(
