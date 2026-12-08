@@ -2275,11 +2275,7 @@ void main() {
       testWidgets("\"Enter a restaurant's website\" puts the cursor in the "
           'field', (tester) async {
         // Arrange
-        await _pump(
-          tester,
-          controller: controller,
-          pushedNames: pushedNames,
-        );
+        await _pump(tester, controller: controller, pushedNames: pushedNames);
         await tester.pumpAndSettle();
 
         // Act
