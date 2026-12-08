@@ -2229,7 +2229,7 @@ languages. Collapsing reasons is a bug.
 | Reason | Where it arises | What the user sees | Way out |
 |---|---|---|---|
 | `MenuFetch.offline` | adapter, socket/DNS error — any exception sending or reading, a TLS handshake failure and a socket closed mid-body included, caught as `Exception` (#278); also a proxy 502/504 (Wolt unreachable or timed out through the backend, D11 — retry is the same way out either way) | "No connection. Showing the cached menu from {date}." (if any) | retry |
-| `MenuFetch.blockedByBrowser` | adapter, request refused by the browser (CORS, §13), only when no backend proxy is configured | "A web browser cannot read {platform} menus. Open this link in the KetoClub phone app." | phone app |
+| `MenuFetch.blockedByBrowser` | adapter, request refused by the browser (CORS, §13), only when no backend proxy is configured | "Not available in a browser" over "KetoClub opens {platform} menus only in its phone app, not in a web browser. …" (#575) | Scan tab, back |
 | `MenuFetch.notFound` | adapter, 404 (passed through unchanged by the proxy) | "Venue not found on {platform}. Check the link." | edit input |
 | `MenuFetch.platformChanged` | adapter, non-JSON / unexpected shape | "{platform} changed its menu format. Please report this." | report |
 | `MenuFetch.unsupportedSource` | repository | "KetoClub cannot read menus from this site yet." | paste text (Phase 4) |
@@ -3993,7 +3993,9 @@ mapped by one rule set, implemented twice and kept identical —
 `services/place/photon/photon_place_mapper.dart` on the device and the
 backend's own port: keep a feature only in `IL`, of type `house` or
 `street`, with two finite coordinates; name it `"<street> <number>,
-<city>"` (`street` for a house, `name` for a street; `city`, else
+<city>"` (`street` for a house, `name` for a street, either only when it
+has a letter; a house without one is named by its own `name` and no
+number, and dropped without that either, #599; `city`, else
 `district`); then skip a place when one already kept has the same label,
 or the same street and house number (trimmed, lower-cased; no number
 matches only no number) within 0.003° of latitude and of longitude —
@@ -5215,9 +5217,11 @@ branch (`claude/keton-fixtures`).
 - **On the web build**, Wolt and 10bis cannot be read at all: both refuse a
   browser (no CORS) and nothing forwards the request any more. The Wolt and
   10bis adapters and the Wolt venue search answer `blockedByBrowser` at
-  once and send nothing. Explore says: "A web browser cannot show the
-  restaurant list. Use the KetoClub phone app, or paste a menu in the Scan
-  tab." Scans, pastes and restaurant websites work as before.
+  once and send nothing. Explore shows no location, list or name search:
+  it says what works in a browser, with ways to the Scan tab and to a
+  restaurant's website, and its field takes a website address (#574). A
+  Wolt or 10bis link opens a titled page offering the Scan tab and Back
+  (#575). Scans, pastes and restaurant websites work as before.
 - **The consent text** says only a scanned, pasted or website menu is
   stored on KetoClub's server.
 
@@ -5226,7 +5230,8 @@ steps 2 to 5 and §6):
 
 - Whether "paste a Wolt link" stays on the phone (§6 Q1), and §5 step 4's
   cautious default of turning such a link into "Find on Wolt" plus a prompt
-  to scan or paste. The link field and its hints are unchanged.
+  to scan or paste. On the phone the link field and its hints are
+  unchanged.
 - The phone's own Wolt venue list, which step 2's open-data list (Overture
   Maps) would replace. Not built here.
 - `/v1/classify` still receives a Wolt menu's dish text from a phone, and

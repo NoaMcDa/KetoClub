@@ -41,8 +41,8 @@ cache table, tests and the `wolt_venues` golden are deleted; `stored_menus`
 keeps scans, pastes and website menus only, and old Wolt and 10bis rows are
 deleted at startup. In the app: a phone reads Wolt and 10bis directly and
 asks `/v1/classify` for the analysis; the web build answers
-`blockedByBrowser` for both platforms and Explore says to use the phone app
-or the Scan tab; Discovery fetches no menu for a card (the quick score,
+`blockedByBrowser` for both platforms and Explore says what works in a
+browser, with ways to the Scan tab and a restaurant website (#574); Discovery fetches no menu for a card (the quick score,
 `estimateMenuRepository`, `estimateClassifier`, "Quick score the rest" and
 `BackendVenueSearchService` are gone); `Dish.imageUrl` and `Venue.imageUrl`
 are gone and `PhotoTile` is a placeholder; Wolt and 10bis menus are never
