@@ -398,8 +398,8 @@ def test_without_tesseract_a_scan_answers_with_the_pages_it_could_read(
 
 @pytest.mark.parametrize(
     "answers",
-    [[tsv([]), tsv([])], [None, None], [OSError("gone"), OSError("gone")]],
-    ids=["nothing_read", "tesseract_failed", "tesseract_not_started"],
+    [[None, None], [OSError("gone"), OSError("gone")], [tsv([]), None]],
+    ids=["tesseract_failed", "tesseract_not_started", "one_blank_one_failed"],
 )
 def test_pages_with_no_dish_are_422(
     app_client: TestClient, answers: list[str | BaseException | None]
@@ -410,6 +410,95 @@ def test_pages_with_no_dish_are_422(
 
     assert response.status_code == 422
     assert response.json() == _NO_DISHES
+
+
+_BIG_PHOTO = _b64(png(700, 900))
+"""A photograph big enough to read (a short side of 600 px or more)."""
+
+
+def test_words_with_no_dish_in_them_are_422_no_dishes_found(
+    app_client: TestClient,
+) -> None:
+    # A big page read surely, but no line of it is a dish: neither too
+    # small nor blank, so the generic reason stands (#588).
+    _use_reader(
+        app_client, [tsv(ocr_line("Open daily from noon till late", 60, 40, 1))]
+    )
+
+    response = _post(app_client, pages=_pages(("image/png", _BIG_PHOTO)))
+
+    assert response.status_code == 422
+    assert response.json() == _NO_DISHES
+
+
+@pytest.mark.parametrize(
+    ("pages", "answers"),
+    [
+        ([_PHOTO, _PHOTO], [tsv([]), tsv([])]),
+        ([_BIG_PHOTO], [tsv([])]),
+        (
+            [_BIG_PHOTO],
+            [tsv([*ocr_line("--", 60, 40, 1), *ocr_line("**", 60, 120, 2)])],
+        ),
+    ],
+    ids=["two_blank_photos", "one_blank_photo", "a_photo_of_no_writing"],
+)
+def test_pages_with_no_writing_are_422_no_text(
+    app_client: TestClient,
+    pages: list[str],
+    answers: list[str | BaseException | None],
+) -> None:
+    # #588: a blank page, or a big photo with nothing written on it, is
+    # told apart from a page whose words held no dish.
+    _use_reader(app_client, answers)
+
+    response = _post(app_client, pages=_pages(*[("image/png", p) for p in pages]))
+
+    assert response.status_code == 422
+    assert response.json() == {"reason": "noText", "status_code": 422}
+
+
+def test_a_lone_photo_too_small_to_read_is_422_too_small(
+    app_client: TestClient, caplog: pytest.LogCaptureFixture
+) -> None:
+    # #588: a small photo (300 x 420 px) whose few words gave no dish. The
+    # app asks for it to be taken again, closer, rather than "no dishes".
+    caplog.set_level(logging.INFO)
+    unsure = tsv(
+        [
+            replace(word, confidence=30.0)
+            for word in [*ocr_line("--", 60, 40, 1), *ocr_line("**", 60, 120, 2)]
+        ]
+    )
+    _use_reader(app_client, [unsure])
+
+    response = _post(app_client, pages=_pages(("image/png", _PHOTO)))
+
+    assert response.status_code == 422
+    assert response.json() == {
+        "reason": "tooSmall",
+        "status_code": 422,
+        "tooSmallPages": [1],
+    }
+    assert "outcome=tooSmall" in caplog.text
+
+
+def test_a_too_small_scan_names_its_unread_pages_too(
+    app_client: TestClient,
+) -> None:
+    # Page 1 failed to read, page 2 was small with a symbol on it: the
+    # small page wins over the failure, since taking it again can help.
+    _use_reader(app_client, [None, tsv(ocr_line("--", 60, 40, 1))])
+
+    response = _post(app_client)
+
+    assert response.status_code == 422
+    assert response.json() == {
+        "reason": "tooSmall",
+        "status_code": 422,
+        "tooSmallPages": [2],
+        "unreadPages": [1],
+    }
 
 
 def test_bytes_that_are_no_page_are_422(app_client: TestClient) -> None:

@@ -28,6 +28,8 @@ from app.keto.models import Menu, to_json
 from app.keto.vocabulary import vocabulary
 from app.main import create_app
 from app.models import StoredMenu
+from app.reading.reader import PageReader
+from app.reading.tesseract import Tesseract
 from app.schemas import WebsiteMenuResponse
 from app.services import menu_store
 from app.website.ref import normalise_website_url, website_ref
@@ -40,7 +42,7 @@ from tests.analysis_support import (
     keton_settings,
     settings,
 )
-from tests.reading_support import TextLine, text_pdf
+from tests.reading_support import FakeTesseract, TextLine, text_pdf, tsv
 
 _PATH = "/v1/website-menu"
 _SITE = "https://cafe-noir.example"
@@ -530,6 +532,23 @@ def test_a_pdf_that_is_no_pdf_is_422_no_dishes(
     web.get(f"{_SITE}/menu.pdf").mock(return_value=_pdf())
 
     response = _post(app_client, url=f"{_SITE}/menu.pdf")
+
+    assert response.json() == {"reason": "noDishesFound", "status_code": 422}
+
+
+def test_a_scanned_pdf_with_no_writing_stays_422_no_dishes(
+    app_client: TestClient, web: respx.MockRouter
+) -> None:
+    # A scan's own 422s, tooSmall and noText (#588), are not a website's:
+    # its PDF with nothing read keeps the one reason the app knows here.
+    app: Any = app_client.app
+    app.state.page_reader = PageReader(
+        tesseract=Tesseract("tesseract"), runner=FakeTesseract([tsv([])])
+    )
+    web.get(_HOME).mock(return_value=_html(_page("pdf_link.html")))
+    web.get(_PDF_URL).mock(return_value=_pdf(text_pdf([[]])))
+
+    response = _post(app_client)
 
     assert response.json() == {"reason": "noDishesFound", "status_code": 422}
 

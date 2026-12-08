@@ -44,10 +44,20 @@ class HealthResponse(BaseModel):
 
 
 class ErrorResponse(BaseModel):
-    """Body of every error the backend itself originates."""
+    """Body of every error the backend itself originates: ``{reason,
+    status_code}``. A scan that gave no dish because a photo was too small
+    (``tooSmall``, #588) also names the pages, from 1, as ``tooSmallPages``
+    and ``unreadPages``, each written only when not empty, so every other
+    error keeps exactly its two keys."""
 
     reason: str
     status_code: int
+    too_small_pages: list[int] | None = Field(
+        default=None, serialization_alias="tooSmallPages"
+    )
+    unread_pages: list[int] | None = Field(
+        default=None, serialization_alias="unreadPages"
+    )
 
 
 ImageMimeType = Literal["image/jpeg", "image/png", "image/webp", "application/pdf"]

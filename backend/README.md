@@ -289,7 +289,9 @@ cache, Keton, then the rule engine.
 |---|---|
 | 200 | `{menu, analysis}`, also when only some pages could be read; `X-KetoClub-Cache` says where the analysis came from |
 | 503 `notConfigured` | no dish was read and some page needed Tesseract, which the server does not have (`TESSERACT_CMD` empty or naming nothing); the app says reading photographs is not available yet |
-| 422 `noDishesFound` | nothing read is a dish (a blank page, a page that is not a menu, bytes that are no picture) |
+| 422 `tooSmall` | no dish was read and some page was too small to read (#588); the body adds `tooSmallPages` and, when any, `unreadPages`, and the app asks for the photos to be taken again, closer |
+| 422 `noText` | no dish was read, every page was read, and none held writing: a blank page, a photo of no text (#588) |
+| 422 `noDishesFound` | nothing read is a dish (a page that is not a menu, a page that could not be read, bytes that are no picture) |
 
 At most `SCAN_MAX_CONCURRENT_READS` scans are read at once, in a worker
 thread; a second waits its turn. A photographed page costs about 3 s of one
