@@ -34,7 +34,10 @@ With ``SCAN_PHOTO_READER=surya`` and an improver configured, an answer whose
 pages Tesseract read also carries ``improvement: {id, state: "queued"}``:
 the same pages queued to be read again in the background (#567,
 ``app.services.scan_improve``), polled at ``GET /v1/scan/improvements/{id}``
-(``app.routers.scan_improvements``). The key is absent otherwise.
+(``app.routers.scan_improvements``). Without one, an analysis that left
+dishes past ``KETON_MAX_DISHES`` to the rule engine carries the second pass
+judging them, ``improvement: {id, state: "queued", kind: "dishes"}`` (D38).
+The key is absent otherwise.
 """
 
 from typing import Annotated, Any, Final
@@ -131,10 +134,20 @@ async def scan_menu(
     job_id = request.app.state.scan_improvements.offer(
         body.pages, result, body.options.snapshot()
     )
+    # One ticket per answer: a better reading of the pages is classified in
+    # the background and so judges every dish itself; without one, the
+    # second pass over dishes past KETON_MAX_DISHES (D38).
+    improvement = (
+        ScanImprovementTicket(id=job_id)
+        if job_id is not None
+        else ScanImprovementTicket.for_dishes(
+            request.app.state.menu_improvements.offer(result.tail)
+        )
+    )
     return ScanResponse(
         menu=result.menu,
         analysis=result.analysis,
         too_small_pages=list(result.too_small_pages) or None,
         unread_pages=list(result.unread_pages) or None,
-        improvement=None if job_id is None else ScanImprovementTicket(id=job_id),
+        improvement=improvement,
     )

@@ -1754,6 +1754,18 @@ abstract class AppLocalizations {
   /// **'KetoClub read your photos again and updated the menu.'**
   String get scanImprovedNotice;
 
+  /// No description provided for @menuImprovingLine.
+  ///
+  /// In en, this message translates to:
+  /// **'KetoClub is still checking the rest of the dishes…'**
+  String get menuImprovingLine;
+
+  /// No description provided for @menuImprovedNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'KetoClub finished checking every dish and updated the menu.'**
+  String get menuImprovedNotice;
+
   /// No description provided for @scanScreenIntro.
   ///
   /// In en, this message translates to:

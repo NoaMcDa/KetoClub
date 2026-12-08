@@ -284,13 +284,18 @@ class _MenuScreenState extends State<MenuScreen> {
       final watcher = context.read<ScanImprovementWatcher?>();
       unawaited(
         controller.open(widget.ref, hint: widget.hint).then((_) {
-          // Once the first reading is on screen, follow the better one the
-          // server may be making of a scan's pages (issue #568).
+          // Once the first answer is on screen, follow the better one the
+          // server may be making: a scan's pages read again (issue #568),
+          // or the dishes past its limit judged (D38).
           final ref = controller.ref;
           if (!mounted || watcher == null) return;
           if (ref == null || controller.menu == null) return;
           unawaited(
-            watcher.watch(ref, onImproved: controller.adoptImprovedScan),
+            watcher.watch(
+              ref,
+              onImproved: controller.adoptImprovement,
+              dishesJob: controller.dishesJob,
+            ),
           );
         }),
       );
@@ -710,12 +715,18 @@ class _MenuScreenState extends State<MenuScreen> {
     final improvement = context.watch<ScanImprovementWatcher?>();
     final notices = <Widget>[
       AnalysisProgressRow(phase: controller.phase),
-      // A better reading of the photos is being made (issue #568): one
-      // quiet line, no kitchen talk, gone when the reading arrives or not.
+      // A better reading of the photos is being made (issue #568), or the
+      // dishes past the server's limit are being judged (D38): one quiet
+      // line, no kitchen talk, gone when the answer arrives or not.
       if (improvement?.improving ?? false)
         Padding(
           padding: const EdgeInsets.only(bottom: 12),
-          child: KetoLoaderStrip(status: l10n.scanImprovingLine, talk: false),
+          child: KetoLoaderStrip(
+            status: (improvement?.judgesDishes ?? false)
+                ? l10n.menuImprovingLine
+                : l10n.scanImprovingLine,
+            talk: false,
+          ),
         ),
       ...banners,
       if (controller.engine != null) ...[
@@ -1315,11 +1326,15 @@ class _MenuScreenState extends State<MenuScreen> {
     MenuController controller,
   ) {
     final lines = <AppNotice>[];
-    // The better reading of the photos replaced the first one (issue #568).
-    if (context.watch<ScanImprovementWatcher?>()?.improved ?? false) {
+    // The better reading of the photos replaced the first one (issue #568),
+    // or every dish is judged now (D38).
+    final watcher = context.watch<ScanImprovementWatcher?>();
+    if (watcher?.improved ?? false) {
       lines.add(
         AppNotice.info(
-          message: l10n.scanImprovedNotice,
+          message: (watcher?.judgesDishes ?? false)
+              ? l10n.menuImprovedNotice
+              : l10n.scanImprovedNotice,
           icon: Icons.check_circle_outline,
         ),
       );

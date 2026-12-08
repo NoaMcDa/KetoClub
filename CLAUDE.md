@@ -158,7 +158,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 > 92.1% green precision, 3 red dishes called green). **Keton has run only on
 > one desktop**: it is not hosted and its latency and memory were measured
 > there only (#532, `docs/KETON_BUDGET.md`; defaults batch 1, 1 thread, 1
-> slot, 100 dishes, a 45 s deadline, a bucket of 3 a minute and 180 a day).
+> slot, 100 dishes a request (the rest in a background pass, D38), a 45 s
+> deadline, a bucket of 3 a minute and 180 a day).
 > The bundle is pinned by `MODEL_BUNDLE_VERSION` and `MODEL_BUNDLE_SHA256` and
 > verified at startup (#520, `backend/app/model/bundle_pin.py`); the owner
 > chose a private Hugging Face repository `keton` for it (2026-12-02), but
@@ -266,6 +267,16 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 > Settings.** The rule engine's side, `ClassificationOptions` and the wire stay
 > (dormant), so no golden moved; every caller classifies under the default
 > options, and an analysis cached under others is made again.
+>
+> **D38 (2026-12-08) judges a long menu's dishes past `KETON_MAX_DISHES` in a
+> background second pass.** The capped answer goes out at once with an
+> `improvement` ticket of `kind: "dishes"`; a `MenuImprovementQueue` (the
+> Surya queue's machinery, `scan_improve.py`) judges the tail with Keton in
+> idle slots only, fills the analysis cache and answers on
+> `GET /v1/scan/improvements/{id}`; the app polls it through the
+> `ScanImprovementWatcher` and swaps the verdicts in
+> (`MenuController.adoptImprovement`). No install id is held. On by default;
+> `KETON_BACKGROUND_TAIL=false` answers as before.
 >
 > **The branch `claude/keton-epic` has been pushed and a draft pull request,
 > #573, opened on the owner's decision.** It is not merged.
@@ -1178,7 +1189,7 @@ Built, but not confirmed end to end, and not to be reported as done:
    is Phase 3's remaining milestone (community database, reviews, submissions;
    `backend_plan.md` §5 milestone C, issues #105–#108) and the token-free
    scan reader's next steps (D33: photographs, the app's upload size, a scan
-   rate limit before hosting). §14 has the decisions log D1–D36, §17 the open
+   rate limit before hosting). §14 has the decisions log D1–D38, §17 the open
    questions with the default the code follows.
 3. The convention documents: `PR_CONVENTIONS.md`, `ISSUE_CONVENTIONS.md`,
    `MILESTONE_CONVENTIONS.md`, `UNIT_TEST_CONVENTIONS.md`, `FLOW_TEST_CONVENTIONS.md`.

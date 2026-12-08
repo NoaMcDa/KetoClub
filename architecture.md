@@ -1053,7 +1053,8 @@ value fails at startup), and one function decides the path for each menu,
   inferences run at once; a request that cannot start one within
   `KETON_DEADLINE_SECONDS` (45) is the rules stamped `timeout`, not cached.
   Keton reads a menu's first `KETON_MAX_DISHES` (100) dishes and the rule
-  engine the rest; the options are not in a Keton result's cache key, so a
+  engine the rest, and since D38 a background second pass judges the rest
+  with Keton afterwards (the answer names the job); the options are not in a Keton result's cache key, so a
   change of options alone reuses it (#552, `docs/KETON_BUDGET.md`).
 - `keton` with no bundle loaded (unset, or it failed to load), or with the
   source not listed: the rule engine stamped `notConfigured`, with no cache
@@ -4279,7 +4280,8 @@ or not, on the device and on the server. It did not change the system prompt.
   concurrency figures), so the defaults are measured on that desktop, not on a
   host: `MODEL_BATCH_SIZE` 1, `MODEL_THREADS` 1, `MODEL_MAX_CONCURRENT_INFERENCES`
   1, `KETON_MAX_DISHES` 100, `KETON_DEADLINE_SECONDS` 45, and a Keton bucket of
-  3 a minute and 180 a day. The figures for one vCPU are that desktop pinned
+  3 a minute and 180 a day. (D38: `KETON_MAX_DISHES` now caps one request,
+  not the menu; the dishes past it are judged by a background second pass.) The figures for one vCPU are that desktop pinned
   to one logical processor and doubled, an estimate; nothing ran on a cloud
   host.
 
@@ -5067,6 +5069,82 @@ removing it needs the goldens and the Python port changed together, and the
 owner has not decided it. Where §6.2, D31 item 6, D34's "Kept" paragraph and
 the storage table in §6.4 speak of the limit and the toggles as settings, they
 are history.
+
+### D38 — Keton judges a long menu's remaining dishes in a background second pass
+
+*(Amends D31 and D36. The owner's decision of 2026-12-08; branch
+`claude/keton-over100`, off `claude/keton-epic`.)*
+
+**Context.** D31 has Keton read a menu's first `KETON_MAX_DISHES` (100) dishes
+and the rule engine the rest, so one request stays inside
+`KETON_DEADLINE_SECONDS` on one vCPU. About 17% of Wolt menus are longer
+(#552), and their tail kept rules verdicts for as long as the analysis stayed
+cached.
+
+**What was decided.** An answer that left dishes past the cap to the rule
+engine is still sent at once, unchanged, and the server then judges exactly
+those dishes with Keton in the background:
+
+- **One machinery, two queues.** D36's `ImprovementQueue` became a
+  `_JobQueue` base (job ids from `secrets.token_urlsafe`, the TTL sweep, the
+  worker loop, the metrics family, the job timeout) with two kinds:
+  `ImprovementQueue` (Surya's page reading, D36) and `MenuImprovementQueue`
+  (the second pass, `backend/app/services/scan_improve.py`). A menu job never
+  waits behind a Surya job. Jobs are deduplicated by the analysis cache key,
+  so two opens of one long menu share one job. A job holds the menu, the first
+  analysis, the tail's indexes and Keton inputs, and the cache key: **never an
+  install id**, and the job id never reaches a log line.
+- **The same wire.** The answer carries `improvement: {id, state: "queued",
+  kind: "dishes"}` (D36's ticket with a `kind`; a Surya ticket has none), on
+  `POST /v1/classify`, `/v1/text-menu`, `/v1/scan`, `/v1/website-menu` and
+  `/v1/venue-menus`. `/v1/scan` names the Surya job when there is one, else the
+  dishes job. `GET /v1/scan/improvements/{id}` answers both kinds; a menu job's
+  `pagesDone`/`pagesTotal` are 0/0, and its `result` is the same menu (same ref)
+  with every dish judged.
+- **How the tail is judged** (`keton_classify.finish_tail`). The dishes at
+  index ≥ `KETON_MAX_DISHES` whose verdict has no Keton confidence and whose
+  input is valid, `KETON_MAX_DISHES` at a time; each batch takes the inference
+  slot only through `slot_when_idle`, never by joining the queue, so a live
+  request never waits behind it. Each verdict replaces the rules one in the
+  first analysis (a dish Keton calls not a dish leaves the list; a food one
+  Keton cannot place goes to `unclassified`), the result is validated and
+  written to the analysis cache under the first answer's key. A cache hit
+  still holding a rules tail queues the job again, so a cached capped menu is
+  finished on its next open. If the bundle changed, inference fails or the
+  result does not validate, nothing is written and the job reads `failed`
+  (`keptFirst: true`). A Surya re-read (D36) that is itself over the cap
+  finishes its tail inline, being in the background already.
+- **The app.** `BackendMenuClassifier` tells
+  `ClassificationOptions.onDishesJobQueued` the id; `BackendMenuAdapter` puts
+  it on `MenuFetched.dishesJob`. `MenuController.dishesJob` hands it to the
+  `ScanImprovementWatcher`, which polls as for a scan (every 20 s, at most
+  30 min) and shows "KetoClub is still checking the rest of the dishes…"
+  instead of the scan line. A finished job goes to
+  `MenuController.adoptImprovement`: for the open menu's own ref it takes the
+  analysis only if every verdict names a dish on screen, saves it in the
+  cache, records the visit's counts again and shows a notice. Any other end
+  (failed, unknown, expired, consent withdrawn) keeps the first verdicts.
+- **On by default.** `KETON_BACKGROUND_TAIL=true`; false answers exactly as
+  D31 did (no ticket, no job). Also `KETON_TAIL_MAX_QUEUE` (20),
+  `KETON_TAIL_JOB_TIMEOUT_SECONDS` (1800), `KETON_TAIL_RESULT_TTL_SECONDS`
+  (3600). The queue runs only when Keton is the selected classifier.
+
+**What it costs.**
+
+- The app follows a job only while that menu screen is open in the session;
+  after a restart the registry is empty, so the device's cached capped
+  analysis stays until a refresh or the 24-hour cache expiry, when the server's
+  cache answers complete.
+- A menu job still waits 20 s for its first check, although it finishes in
+  seconds when the server is idle.
+- A refresh or re-analysis started while a job is followed is not followed
+  itself; the first job's result still replaces the verdicts if its dishes
+  match.
+- The shared menu store (D24) keeps whatever analysis was uploaded first, the
+  capped one included.
+- The status route keeps its `/scan/` name for both kinds.
+- Unverified beyond tests: no live server has run a second pass, and its CPU
+  cost on one vCPU beside live traffic is unmeasured.
 
 ---
 

@@ -10,6 +10,13 @@ An id that is unknown, expired (``SCAN_IMPROVE_RESULT_TTL_SECONDS`` after
 the job ended) or lost to a restart is 404 ``notFound``: the app then keeps
 the first reading.
 
+The same route answers the second pass over a Keton answer's dishes past
+``KETON_MAX_DISHES`` (D38), whose ticket any analysing route may carry with
+``kind: "dishes"``: ``pagesDone`` and ``pagesTotal`` are then 0, and a
+``done`` job with ``keptFirst`` false carries the same menu with every dish
+judged; ``keptFirst`` true means it could not judge them, and the rules
+verdicts stand. Named for the scans it first served.
+
 The install id is required as on ``/v1/scan``, and spends only this
 route's own minute bucket (``SCAN_IMPROVE_STATUS_RATE_LIMIT_PER_MINUTE``,
 no daily cap; past it 429 ``rateLimited``); it never reaches the job store.
@@ -24,7 +31,7 @@ from app.schemas import ErrorResponse, ScanImprovementStatus, ScannedMenuRespons
 from app.services.auth import reject_authorization
 from app.services.install_id import require_install_id
 from app.services.rate_limit import RateLimiter
-from app.services.scan_improve import ImprovementQueue
+from app.services.scan_improve import ImprovementQueue, MenuImprovementQueue
 
 router = APIRouter()
 
@@ -44,8 +51,11 @@ async def scan_improvement(
     limiter: RateLimiter = request.app.state.scan_improve_limiter
     if not limiter.allow(install_id):
         raise BackendError(429, "rateLimited")
-    queue: ImprovementQueue = request.app.state.scan_improvements
-    status = queue.status(job_id)
+    scans: ImprovementQueue = request.app.state.scan_improvements
+    menus: MenuImprovementQueue = request.app.state.menu_improvements
+    # Both kinds of job answer here: ids are random, so one names at most
+    # one job in either queue.
+    status = scans.status(job_id) or menus.status(job_id)
     if status is None:
         raise BackendError(404, "notFound")
     result = status.result

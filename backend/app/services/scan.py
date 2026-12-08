@@ -40,7 +40,7 @@ import logging
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 from fastapi import Request
 
@@ -53,6 +53,9 @@ from app.reading.words import PageWords
 from app.schemas import ScanPage
 from app.services.classify import ClassifyContext, classify, dart_now
 
+if TYPE_CHECKING:
+    from app.services.keton_classify import KetonTail
+
 logger = logging.getLogger("ketoclub.scan")
 
 
@@ -63,7 +66,9 @@ class Scanned:
     Tesseract read words from: the pages a background job may read again
     (#567), each with the readability gate's answer (#565), worked out once
     from this reading's words so the job never reads a page twice to know
-    whether Surya may have it."""
+    whether Surya may have it. ``tail`` is the classification's second pass,
+    when it left dishes past ``KETON_MAX_DISHES`` to the rule engine
+    (D38)."""
 
     menu: Menu
     analysis: MenuAnalysed
@@ -72,6 +77,7 @@ class Scanned:
     unread_pages: tuple[int, ...] = ()
     ocr_pages: frozenset[int] = frozenset()
     readability: dict[int, Readability] = field(default_factory=dict)
+    tail: "KetonTail | None" = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -169,6 +175,7 @@ async def scan(
             page for page in too_small_pages(reading.pages) if page not in unread
         ),
         unread_pages=unread,
+        tail=result.tail,
     )
 
 

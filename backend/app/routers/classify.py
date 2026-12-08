@@ -14,6 +14,11 @@ not an error). An empty Keton bucket is the rule engine stamped
 a stamped rules result. A menu with no dish is 422 ``noDishesFound``, with
 nothing spent. This route never writes ``stored_menus``: the client's own
 upload rule covers a menu it already held (``backend_plan.md`` §3.3).
+
+A Keton answer whose dishes past ``KETON_MAX_DISHES`` took the rule engine's
+verdict also carries ``improvement: {id, state: "queued", kind: "dishes"}``
+when ``KETON_BACKGROUND_TAIL`` is on (D38): a background job judging those
+dishes, polled at ``GET /v1/scan/improvements/{id}``. Absent otherwise.
 """
 
 from typing import Annotated, Any
@@ -21,7 +26,12 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, Request, Response
 
 from app.errors import BackendError
-from app.schemas import ClassifyRequest, ClassifyResponse, ErrorResponse
+from app.schemas import (
+    ClassifyRequest,
+    ClassifyResponse,
+    ErrorResponse,
+    ScanImprovementTicket,
+)
 from app.services.auth import reject_authorization
 from app.services.classify import ClassifyContext, classify
 from app.services.install_id import require_install_id
@@ -67,4 +77,8 @@ async def classify_menu(
     if result is None:
         raise BackendError(422, "noDishesFound")
     response.headers["X-KetoClub-Cache"] = result.cache
-    return ClassifyResponse(analysis=result.analysis)
+    job_id = request.app.state.menu_improvements.offer(result.tail)
+    return ClassifyResponse(
+        analysis=result.analysis,
+        improvement=ScanImprovementTicket.for_dishes(job_id),
+    )

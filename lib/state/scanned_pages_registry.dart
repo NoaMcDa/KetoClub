@@ -1,27 +1,40 @@
 import 'package:flutter/foundation.dart';
 import 'package:ketoclub/models/scanned_menu.dart';
 import 'package:ketoclub/models/venue.dart';
+import 'package:ketoclub/services/classifier/scanned_menu_classifier.dart';
 
-/// A better reading of a scan the server is making (issue #568): the job
-/// [id] it named, and when the app heard of it, [since], from which the
-/// menu screen counts its longest wait.
+/// A better answer the server is making for an open menu: a better reading
+/// of a scan (issue #568), or Keton's verdicts for the dishes past its
+/// per-request limit (architecture.md D38). The job [id] it named, what it
+/// makes better ([kind]), and when the app heard of it, [since], from which
+/// the menu screen counts its longest wait.
 @immutable
 final class PendingImprovement {
   /// Creates a pending improvement of job [id], heard of at [since].
-  const new({required this.id, required this.since});
+  const new({
+    required this.id,
+    required this.since,
+    this.kind = ImprovementKind.pages,
+  });
 
   /// The server's opaque name for the job.
   final String id;
 
-  /// When the scan's answer named the job.
+  /// When the answer named the job.
   final DateTime since;
+
+  /// What the job makes better.
+  final ImprovementKind kind;
 
   @override
   bool operator ==(Object other) =>
-      other is PendingImprovement && other.id == id && other.since == since;
+      other is PendingImprovement &&
+      other.id == id &&
+      other.since == since &&
+      other.kind == kind;
 
   @override
-  int get hashCode => Object.hash(id, since);
+  int get hashCode => Object.hash(id, since, kind);
 
   @override
   String toString() => 'PendingImprovement($id)';
@@ -49,7 +62,10 @@ final class PendingImprovement {
 /// It also keeps, beside the pages, the better reading the server is
 /// making of a scan ([putImprovement], issue #568), so the menu screen can
 /// follow it while the menu is open. That too is memory only: after a
-/// restart the first reading simply stays.
+/// restart the first reading simply stays. The same map holds the job
+/// judging the dishes past the server's limit for any menu, scanned or
+/// not (D38), keyed by the menu's reference, so reopening the menu in the
+/// same session follows it again.
 final class ScannedPagesRegistry {
   /// Creates an empty registry holding at most [capacity] scans.
   new({this.capacity = defaultCapacity})

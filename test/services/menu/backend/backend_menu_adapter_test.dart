@@ -425,6 +425,40 @@ void main() {
       expect((result as MenuFetched).analysis, analysis);
     });
 
+    test('carries the dishes job named beside a kept analysis (D38)', () async {
+      final body = jsonDecode(
+        _okBody(_menu(_woltRef), analysis: _analysis()),
+      ) as Map<String, Object?>;
+      String fetchWith(Map<String, Object?> improvement) =>
+          jsonEncode(<String, Object?>{...body, 'improvement': improvement});
+
+      final dishes = await _adapter(
+        client: _answering(
+          fetchWith(<String, Object?>{'id': 'job-4', 'kind': 'dishes'}),
+          200,
+        ),
+      ).fetch(_woltRef);
+      final pages = await _adapter(
+        client: _answering(fetchWith(<String, Object?>{'id': 'job-5'}), 200),
+      ).fetch(_woltRef);
+      final dropped = await _adapter(
+        client: _answering(
+          fetchWith(<String, Object?>{'id': 'job-6', 'kind': 'dishes'}),
+          200,
+        ),
+        // The analysis is dropped under other options, so is its job.
+        options: const ClassificationOptions(netCarbLimitGrams: 12),
+      ).fetch(_woltRef);
+
+      expect((dishes as MenuFetched).dishesJob, 'job-4');
+      expect((pages as MenuFetched).dishesJob, isNull);
+      expect((dropped as MenuFetched).dishesJob, isNull);
+      expect(
+        dishes,
+        isNot(MenuFetched(menu: dishes.menu, analysis: dishes.analysis)),
+      );
+    });
+
     test('accepts an analysis with no options under the defaults', () async {
       final analysis = _analysis();
       final adapter = _adapter(

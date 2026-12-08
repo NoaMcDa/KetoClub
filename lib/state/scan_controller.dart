@@ -428,7 +428,11 @@ final class ScanController extends ChangeNotifier {
           if (improvement != null) {
             _pagesRegistry?.putImprovement(
               ref,
-              PendingImprovement(id: improvement.id, since: _clock.now()),
+              PendingImprovement(
+                id: improvement.id,
+                since: _clock.now(),
+                kind: improvement.kind,
+              ),
             );
           }
         case ScannedMenuFailed(:final reason):

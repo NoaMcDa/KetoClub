@@ -47,7 +47,12 @@ from app.errors import BackendError
 from app.keto.models import Menu, MenuAnalysed, VenueRef, counts_as_analysis, to_json
 from app.platforms.tenbis_menu import map_tenbis_menu, tenbis_menu_not_found
 from app.platforms.wolt_menu import is_shop_assortment, map_wolt_menu
-from app.schemas import ClassificationOptionsBody, ErrorResponse, VenueMenuResponse
+from app.schemas import (
+    ClassificationOptionsBody,
+    ErrorResponse,
+    ScanImprovementTicket,
+    VenueMenuResponse,
+)
 from app.services import menu_store
 from app.services.auth import reject_authorization
 from app.services.classify import ClassifyContext, classify, dart_now
@@ -240,6 +245,7 @@ async def read_venue_menu(
     menu = _mapped(upstream, ref, fetched_at)
 
     analysis: MenuAnalysed | None = None
+    job_id: str | None = None
     if classify_menu:
         result = await classify(
             menu,
@@ -249,6 +255,8 @@ async def read_venue_menu(
         if result is not None:
             analysis = result.analysis
             await _store(request, menu, analysis)
+            # The second pass over dishes past KETON_MAX_DISHES (D38).
+            job_id = request.app.state.menu_improvements.offer(result.tail)
     logger.info(
         "venue_menus source=%s cache=%s classified=%s",
         source,
@@ -260,4 +268,5 @@ async def read_venue_menu(
         analysis=analysis,
         from_cache=upstream.from_cache,
         fetched_at=fetched_at,
+        improvement=ScanImprovementTicket.for_dishes(job_id),
     )

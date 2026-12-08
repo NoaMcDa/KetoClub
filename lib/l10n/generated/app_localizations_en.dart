@@ -1123,6 +1123,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'KetoClub read your photos again and updated the menu.';
 
   @override
+  String get menuImprovingLine =>
+      'KetoClub is still checking the rest of the dishes…';
+
+  @override
+  String get menuImprovedNotice =>
+      'KetoClub finished checking every dish and updated the menu.';
+
+  @override
   String get scanScreenIntro =>
       'Photograph the pages of a menu, choose photos from your library, or choose a PDF. KetoClub reads the dishes off the pages and analyses them.';
 

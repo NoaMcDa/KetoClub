@@ -7,6 +7,7 @@ import 'package:ketoclub/models/failures.dart';
 import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/classifier/menu_classifier.dart';
+import 'package:ketoclub/services/classifier/scanned_menu_classifier.dart';
 import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
 import 'package:ketoclub/services/menu/website/backend_website_fetcher.dart';
 import 'package:ketoclub/services/storage/install_id_store.dart';
@@ -30,7 +31,10 @@ import 'package:ketoclub/services/storage/install_id_store.dart';
 /// [MenuFetched.analysis] only when it was made under the options
 /// `readOptions` answers now and at
 /// [MenuAnalysed.currentSchemaVersion]; otherwise it is dropped and the
-/// device classifies the menu as it would any other.
+/// device classifies the menu as it would any other. When it is kept and
+/// the answer names a job judging the dishes past the server's limit
+/// (`improvement`, `kind: "dishes"`, D38), the job's id rides on
+/// [MenuFetched.dishesJob].
 ///
 /// **No credentials.** The only identifying value sent is the anonymous
 /// install id, as `X-KetoClub-Install-Id`; never an `Authorization`
@@ -307,6 +311,8 @@ final class BackendMenuAdapter implements PlatformMenuAdapter {
     final analysis = rawAnalysis is Map<String, Object?>
         ? MenuAnalysed.tryFrom(rawAnalysis)
         : null;
+    final reusable = _reusable(analysis, options);
+    final ticket = ScanImprovementTicket.tryFrom(decoded['improvement']);
     return MenuFetched(
       menu: Menu(
         venueRef: ref,
@@ -315,7 +321,10 @@ final class BackendMenuAdapter implements PlatformMenuAdapter {
         categories: menu.categories,
         venueName: menu.venueName,
       ),
-      analysis: _reusable(analysis, options) ? analysis : null,
+      analysis: reusable ? analysis : null,
+      dishesJob: reusable && ticket?.kind == ImprovementKind.dishes
+          ? ticket?.id
+          : null,
     );
   }
 
