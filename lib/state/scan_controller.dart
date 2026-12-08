@@ -469,6 +469,19 @@ final class ScanController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Removes every page, with its mark and what its shrink left out, as
+  /// "Choose photos again" does once photos are picked to replace pages no
+  /// dish was read from (issue #614). Clears [lastFailure]. A no-op during
+  /// an analysis or a shrink, and with no page.
+  void clearPages() {
+    if (_analysing || _shrinkingPdf || _pages.isEmpty) return;
+    _pages.clear();
+    _losses.clear();
+    _marks.clear();
+    _clearOutcome();
+    notifyListeners();
+  }
+
   /// Forgets what the last analysis answered about the pages as they
   /// were: they have changed, so it may no longer hold.
   void _clearOutcome() {

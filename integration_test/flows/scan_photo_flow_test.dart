@@ -119,18 +119,14 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // Act: the same reorder without dragging (#589): page 2 up, then
-        // page 1 down, from each row's Move menu, ends where the drag did.
+        // Act: the same reorder without dragging (#589, #615): page 2 up,
+        // then page 1 down, with each row's Move buttons, ends where the
+        // drag did.
+        await tapAndSettle(tester, find.byTooltip(_en.scanScreenMovePageUp(2)));
         await tapAndSettle(
           tester,
-          find.byTooltip(_en.scanScreenMovePageMenu(2)),
+          find.byTooltip(_en.scanScreenMovePageDown(1)),
         );
-        await tapAndSettle(tester, find.text(_en.scanScreenMovePageUp));
-        await tapAndSettle(
-          tester,
-          find.byTooltip(_en.scanScreenMovePageMenu(1)),
-        );
-        await tapAndSettle(tester, find.text(_en.scanScreenMovePageDown));
 
         // Act: analyse the pages.
         await tapAndSettle(tester, _analysePages);

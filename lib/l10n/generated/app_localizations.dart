@@ -2054,23 +2054,29 @@ abstract class AppLocalizations {
   /// **'Drag to move page {number}'**
   String scanScreenReorderPage(int number);
 
-  /// The button that opens Move up and Move down for one page, for keyboards and screen readers (#589).
+  /// The name of the button that moves one page a place up, for keyboards and screen readers (#615).
   ///
   /// In en, this message translates to:
-  /// **'Move page {number} up or down'**
-  String scanScreenMovePageMenu(int number);
+  /// **'Move page {number} up'**
+  String scanScreenMovePageUp(int number);
 
-  /// No description provided for @scanScreenMovePageUp.
+  /// The name of the button that moves one page a place down, for keyboards and screen readers (#615).
   ///
   /// In en, this message translates to:
-  /// **'Move up'**
-  String get scanScreenMovePageUp;
+  /// **'Move page {number} down'**
+  String scanScreenMovePageDown(int number);
 
-  /// No description provided for @scanScreenMovePageDown.
+  /// On the notice when no dish was read from the pages (too small, blank): opens the photo picker, and the photos picked replace the pages (#614).
   ///
   /// In en, this message translates to:
-  /// **'Move down'**
-  String get scanScreenMovePageDown;
+  /// **'Choose photos again'**
+  String get scanScreenActionChooseAgain;
+
+  /// On the notice when no dish was read from the pages: switches the Scan tab to pasting the menu's text (#614).
+  ///
+  /// In en, this message translates to:
+  /// **'Paste text instead'**
+  String get scanScreenActionPasteInstead;
 
   /// No description provided for @scanScreenPageMarkTooSmall.
   ///

@@ -1314,15 +1314,20 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String scanScreenMovePageMenu(int number) {
-    return 'Move page $number up or down';
+  String scanScreenMovePageUp(int number) {
+    return 'Move page $number up';
   }
 
   @override
-  String get scanScreenMovePageUp => 'Move up';
+  String scanScreenMovePageDown(int number) {
+    return 'Move page $number down';
+  }
 
   @override
-  String get scanScreenMovePageDown => 'Move down';
+  String get scanScreenActionChooseAgain => 'Choose photos again';
+
+  @override
+  String get scanScreenActionPasteInstead => 'Paste text instead';
 
   @override
   String get scanScreenPageMarkTooSmall =>

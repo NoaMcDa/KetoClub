@@ -433,6 +433,27 @@ void main() {
       expect(controller.atPageCap, isFalse);
     });
 
+    test('clearPages removes every page and frees the cap (#614)', () {
+      // Arrange
+      var notified = 0;
+      controller
+        ..addPages(distinct(maxScanPages))
+        ..addListener(() => notified++)
+        // Act
+        ..clearPages();
+
+      // Assert
+      expect(controller.pages, isEmpty);
+      expect(controller.atPageCap, isFalse);
+      expect(notified, 1);
+
+      // Act: with no page there is nothing to clear, nor to notify.
+      controller.clearPages();
+
+      // Assert
+      expect(notified, 1);
+    });
+
     test('removePageAt ignores an index out of range', () {
       var notified = 0;
       controller

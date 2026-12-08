@@ -1,8 +1,8 @@
 import 'dart:async';
-import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/l10n/generated/app_localizations_en.dart';
@@ -173,6 +173,39 @@ Finder _scanQr(AppLocalizations l10n) => find.ancestor(
 
 /// Every primary (filled) button on screen.
 Finder get _filled => find.bySubtype<FilledButton>();
+
+/// The page row's Move button named [tooltip] (issue #615).
+IconButton _moveButton(WidgetTester tester, String tooltip) =>
+    tester.widget<IconButton>(
+      find.byWidgetPredicate((w) => w is IconButton && w.tooltip == tooltip),
+    );
+
+/// The [IconButton] holding the keyboard focus, or null.
+IconButton? _focusedIconButton() => FocusManager.instance.primaryFocus?.context
+    ?.findAncestorWidgetOfExactType<IconButton>();
+
+/// How many semantics nodes carry [text] in their label, value, hint or
+/// tooltip: what a screen reader reads out (issue #616).
+int _semanticsMentions(WidgetTester tester, String text) {
+  var count = 0;
+  bool visit(SemanticsNode node) {
+    final data = node.getSemanticsData();
+    if ([
+      data.label,
+      data.value,
+      data.hint,
+      data.tooltip,
+    ].any((part) => part.contains(text))) {
+      count++;
+    }
+    node.visitChildren(visit);
+    return true;
+  }
+
+  final owner = tester.binding.renderViews.single.owner!.semanticsOwner!;
+  visit(owner.rootSemanticsNode!);
+  return count;
+}
 
 /// Selects the mode segment labelled [label] (issue #247).
 Future<void> _selectMode(WidgetTester tester, String label) async {
@@ -1170,9 +1203,7 @@ void main() {
       expect(find.text(_en.scanScreenPageMarkTooSmall), findsOneWidget);
 
       // Act: page 3 moves up one place.
-      await tester.tap(find.byTooltip(_en.scanScreenMovePageMenu(3)));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(_en.scanScreenMovePageUp));
+      await tester.tap(find.byTooltip(_en.scanScreenMovePageUp(3)));
       await tester.pumpAndSettle();
 
       // Assert: the failure is gone; the marks stay with their pages.
@@ -1304,8 +1335,50 @@ void main() {
       expect(_notice(_en.scanPickNotAPdf), findsOneWidget);
     });
 
-    testWidgets('Move up and Move down reorder the pages from a menu, and '
-        'are disabled at the ends (#589)', (tester) async {
+    testWidgets('every row has a visible Move up and Move down button, the '
+        'impossible one disabled, and they reorder the pages (#589, #615)', (
+      tester,
+    ) async {
+      // Arrange
+      final first = _jpeg(1);
+      final second = _jpeg(2);
+      final third = _jpeg(3);
+      await _pump(tester, controller, picker: picker);
+      controller.addPages([first, second, third]);
+      await tester.pumpAndSettle();
+
+      // Assert: a named button each way on every row; Up is disabled on
+      // the first page and Down on the last.
+      for (final number in [1, 2, 3]) {
+        expect(
+          _moveButton(tester, _en.scanScreenMovePageUp(number)).onPressed,
+          number == 1 ? isNull : isNotNull,
+          reason: 'Move page $number up',
+        );
+        expect(
+          _moveButton(tester, _en.scanScreenMovePageDown(number)).onPressed,
+          number == 3 ? isNull : isNotNull,
+          reason: 'Move page $number down',
+        );
+      }
+
+      // Act
+      await tester.tap(find.byTooltip(_en.scanScreenMovePageDown(1)));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(controller.pages, [second, first, third]);
+
+      // Act: the last page moves up one place.
+      await tester.tap(find.byTooltip(_en.scanScreenMovePageUp(3)));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(controller.pages, [second, third, first]);
+    });
+
+    testWidgets('the Move buttons are reached with Tab and pressed with '
+        'Enter (#615)', (tester) async {
       // Arrange
       final first = _jpeg(1);
       final second = _jpeg(2);
@@ -1313,34 +1386,197 @@ void main() {
       controller.addPages([first, second]);
       await tester.pumpAndSettle();
 
-      // Act: open page 1's menu.
-      await tester.tap(find.byTooltip(_en.scanScreenMovePageMenu(1)));
+      // Act: Tab until page 1's Move down button has the focus.
+      final label = _en.scanScreenMovePageDown(1);
+      var reached = false;
+      for (var press = 0; press < 30 && !reached; press++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        reached = _focusedIconButton()?.tooltip == label;
+      }
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await tester.pumpAndSettle();
 
-      // Assert: Move up is disabled on the first page.
-      final up = tester.widget<PopupMenuItem<VoidCallback>>(
-        find.widgetWithText(
-          PopupMenuItem<VoidCallback>,
-          _en.scanScreenMovePageUp,
+      // Assert
+      expect(reached, isTrue);
+      expect(controller.pages, [second, first]);
+    });
+
+    testWidgets('a page mark sits under its row, beside no button', (
+      tester,
+    ) async {
+      // Arrange: the mark spans the row's width, not a squeezed column
+      // between the text and the four buttons.
+      classifier.respondWith(
+        const ScannedMenuFailed(
+          reason: MenuAnalysisFailureReason.noDishesFound,
+          problem: ScanReadProblem.tooSmall,
+          tooSmallPages: [1],
         ),
       );
-      expect(up.enabled, isFalse);
+      await _pump(tester, controller, picker: picker);
+      controller.addPages([_jpeg(1), _jpeg(2)]);
+      await tester.pumpAndSettle();
 
       // Act
-      await tester.tap(find.text(_en.scanScreenMovePageDown));
+      await tester.tap(_analysePages(_en));
       await tester.pumpAndSettle();
 
       // Assert
-      expect(controller.pages, [second, first]);
+      final mark = tester.getRect(find.text(_en.scanScreenPageMarkTooSmall));
+      final remove = tester.getRect(
+        find.byTooltip(_en.scanScreenRemovePage(1)),
+      );
+      expect(mark.top, greaterThanOrEqualTo(remove.bottom));
+    });
 
-      // Act: the page now second moves back up.
-      await tester.tap(find.byTooltip(_en.scanScreenMovePageMenu(2)));
+    for (final (name, problem, message) in <(String, ScanReadProblem?, String)>[
+      ('too small', ScanReadProblem.tooSmall, _en.scanScreenFailureTooSmall(1)),
+      ('blank', ScanReadProblem.noText, _en.scanScreenFailureNoText(1)),
+      ('no dish', null, _en.scanScreenFailureNoDishesFound),
+    ]) {
+      testWidgets('a $name page offers Choose photos again and Paste text '
+          'instead (#614)', (tester) async {
+        // Arrange
+        classifier.respondWith(
+          ScannedMenuFailed(
+            reason: MenuAnalysisFailureReason.noDishesFound,
+            problem: problem,
+            tooSmallPages: problem == ScanReadProblem.tooSmall
+                ? const [1]
+                : const [],
+          ),
+        );
+        await _pump(tester, controller, picker: picker);
+        controller.addPages([_jpeg(1)]);
+        await tester.pumpAndSettle();
+
+        // Act
+        await tester.tap(_analysePages(_en));
+        await tester.pumpAndSettle();
+
+        // Assert
+        final notice = _notice(message);
+        expect(notice, findsOneWidget);
+        for (final label in [
+          _en.scanScreenActionChooseAgain,
+          _en.scanScreenActionPasteInstead,
+        ]) {
+          expect(
+            find.descendant(
+              of: notice,
+              matching: find.widgetWithText(TextButton, label),
+            ),
+            findsOneWidget,
+            reason: label,
+          );
+        }
+        expect(_enabled(tester, _analysePages(_en)), isFalse);
+      });
+    }
+
+    testWidgets('Choose photos again puts the photos picked in place of the '
+        'pages, and a cancelled pick keeps them (#614)', (tester) async {
+      // Arrange
+      classifier.respondWith(
+        const ScannedMenuFailed(
+          reason: MenuAnalysisFailureReason.noDishesFound,
+          problem: ScanReadProblem.tooSmall,
+          tooSmallPages: [1, 2],
+        ),
+      );
+      final retaken = _jpeg(9);
+      await _pump(tester, controller, picker: picker);
+      controller.addPages([_jpeg(1), _jpeg(2)]);
       await tester.pumpAndSettle();
-      await tester.tap(find.text(_en.scanScreenMovePageUp));
+      await tester.tap(_analysePages(_en));
+      await tester.pumpAndSettle();
+      final chooseAgain = find.widgetWithText(
+        TextButton,
+        _en.scanScreenActionChooseAgain,
+      );
+
+      // Act: the picker is closed with nothing picked.
+      await tester.tap(chooseAgain);
+      await tester.pumpAndSettle();
+
+      // Assert: nothing changed.
+      expect(picker.calls, [PagePickerCall.pickImages]);
+      expect(controller.pages, hasLength(2));
+      expect(_notice(_en.scanScreenFailureTooSmall(2)), findsOneWidget);
+
+      // Act: a photo is picked this time.
+      picker.queuePickImages([retaken]);
+      await tester.tap(chooseAgain);
       await tester.pumpAndSettle();
 
       // Assert
-      expect(controller.pages, [first, second]);
+      expect(controller.pages, [retaken]);
+      expect(controller.markOf(0), isNull);
+      expect(find.text(_en.scanScreenFailureTooSmall(2)), findsNothing);
+      expect(_enabled(tester, _analysePages(_en)), isTrue);
+    });
+
+    testWidgets('Paste text instead opens Paste text (#614)', (tester) async {
+      // Arrange
+      classifier.respondWith(
+        const ScannedMenuFailed(
+          reason: MenuAnalysisFailureReason.noDishesFound,
+          problem: ScanReadProblem.noText,
+        ),
+      );
+      await _pump(tester, controller, picker: picker);
+      controller.addPages([_jpeg(1)]);
+      await tester.pumpAndSettle();
+      await tester.tap(_analysePages(_en));
+      await tester.pumpAndSettle();
+
+      // Act
+      await tester.tap(
+        find.widgetWithText(TextButton, _en.scanScreenActionPasteInstead),
+      );
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.byType(TextField), findsOneWidget);
+      expect(_analyse(_en), findsOneWidget);
+      expect(controller.pages, hasLength(1));
+    });
+
+    testWidgets('Hebrew names both actions of a too-small notice (#614)', (
+      tester,
+    ) async {
+      // Arrange
+      classifier.respondWith(
+        const ScannedMenuFailed(
+          reason: MenuAnalysisFailureReason.noDishesFound,
+          problem: ScanReadProblem.tooSmall,
+          tooSmallPages: [1],
+        ),
+      );
+      await _pump(
+        tester,
+        controller,
+        picker: picker,
+        locale: const Locale('he'),
+      );
+      controller.addPages([_jpeg(1)]);
+      await tester.pumpAndSettle();
+
+      // Act
+      await tester.tap(_analysePages(_he));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(_notice(_he.scanScreenFailureTooSmall(1)), findsOneWidget);
+      expect(
+        find.widgetWithText(TextButton, _he.scanScreenActionChooseAgain),
+        findsOneWidget,
+      );
+      expect(
+        find.widgetWithText(TextButton, _he.scanScreenActionPasteInstead),
+        findsOneWidget,
+      );
     });
 
     testWidgets('pages whose menu is in English say so, keep the pages and '
@@ -1775,6 +2011,32 @@ void main() {
       // Assert
       expect(find.text(_en.scanWebsiteInvalid), findsNothing);
     });
+
+    for (final (locale, l10n) in [
+      (const Locale('en'), _en),
+      (const Locale('he'), _he),
+    ]) {
+      testWidgets('the not-an-address error is read once by a screen reader, '
+          'and the field shows it as an error (#616, $locale)', (tester) async {
+        // Arrange
+        final semantics = tester.ensureSemantics();
+        await _pump(tester, controller, locale: locale);
+        await _selectMode(tester, l10n.scanScreenModeWebsite);
+
+        // Act
+        await tester.enterText(find.byType(TextField), 'pizza place');
+        await tester.tap(openMenu(l10n));
+        await tester.pumpAndSettle();
+
+        // Assert
+        expect(_semanticsMentions(tester, l10n.scanWebsiteInvalid), 1);
+        final decorator = tester.widget<InputDecorator>(
+          find.byType(InputDecorator),
+        );
+        expect(decorator.decoration.error, isNotNull);
+        semantics.dispose();
+      });
+    }
 
     testWidgets('a Wolt link opens its venue, as a paste on Explore does', (
       tester,
