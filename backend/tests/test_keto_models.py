@@ -1,7 +1,7 @@
 """Tests for ``app.keto.models`` and the D25 bodies in ``app.schemas`` (#321).
 
 The samples below are written the way Dart's ``jsonEncode`` writes the
-``toJson`` maps of ``lib/models/{menu,analysis,venue}.dart``: compact, every
+``toJson`` maps of ``lib/models/{menu,analysis}.dart``: compact, every
 key present, doubles with a fractional part (the Dart VM's ``5.0``), and
 non-ASCII left unescaped. ``_dart_encode`` is that encoding in Python, so
 "round-trips" here means the very bytes, not just equal values.
@@ -26,7 +26,6 @@ from app.keto.models import (
     MenuCategory,
     ModelEngine,
     RulesEngine,
-    Venue,
     VenueRef,
     to_json,
 )
@@ -37,9 +36,6 @@ from app.schemas import (
     ScannedMenuResponse,
     ScanRequest,
     TextMenuRequest,
-    VenueMenuResponse,
-    VenueSearchRequest,
-    VenuesResponse,
     WebsiteMenuRequest,
     WebsiteMenuResponse,
     known_dietary_constraints,
@@ -69,9 +65,9 @@ _WOLT_MENU = (
     '"values":["Potato purée","Green salad"],"required":true,'
     '"paid":[false,true]},'
     '{"name":"Doneness","values":[],"required":null,"paid":null}],'
-    '"imageUrl":"https://imageproxy.wolt.com/menu/d1.jpg","page":null},'
+    '"page":null},'
     '{"id":"d2","name":"סלט ירוק","description":"","price":0.0,"options":[],'
-    '"imageUrl":null,"page":null}]},'
+    '"page":null}]},'
     '{"id":"c2","name":"Drinks","dishes":[]}],'
     '"venueName":"Inventa"}'
 )
@@ -81,9 +77,9 @@ _SCANNED_MENU = (
     '"currency":"ILS","fetchedAt":"2026-10-08T09:00:00.000",'
     '"categories":[{"id":"scan-0","name":"עיקריות","dishes":['
     '{"id":"scan-0-0","name":"שניצל","description":"עם צ\'יפס",'
-    '"price":64.5,"options":[],"imageUrl":null,"page":1},'
+    '"price":64.5,"options":[],"page":1},'
     '{"id":"scan-0-1","name":"Caesar salad","description":"",'
-    '"price":52.0,"options":[],"imageUrl":null,"page":2}]}],'
+    '"price":52.0,"options":[],"page":2}]}],'
     '"venueName":null}'
 )
 
@@ -116,24 +112,6 @@ _RULES_ANALYSIS = (
     '"analysedAt":"2026-09-25T10:16:02.000Z","options":null,"schemaVersion":0}'
 )
 
-_FULL_VENUE = (
-    '{"ref":{"source":"wolt","platformId":"inventa"},"name":"Inventa",'
-    '"address":"Dizengoff 1","latitude":32.0853,"longitude":34.7818,'
-    '"sourceUrl":"https://wolt.com/en/isr/tel-aviv/restaurant/inventa",'
-    '"cuisineTags":["steak","grill"],"isOnline":true,'
-    '"imageUrl":"https://imageproxy.wolt.com/venue/inventa.jpg",'
-    '"shortDescription":"Grill house","platformRating":9.2,'
-    '"estimateMinutes":35,"city":"Tel Aviv"}'
-)
-
-_MINIMAL_VENUE = (
-    '{"ref":{"source":"tenbis","platformId":"12345"},"name":"בורגר",'
-    '"address":null,"latitude":null,"longitude":null,"sourceUrl":null,'
-    '"cuisineTags":[],"isOnline":null,"imageUrl":null,'
-    '"shortDescription":null,"platformRating":null,"estimateMinutes":null,'
-    '"city":null}'
-)
-
 
 @pytest.mark.parametrize(
     ("model", "text"),
@@ -142,10 +120,8 @@ _MINIMAL_VENUE = (
         (Menu, _SCANNED_MENU),
         (MenuAnalysed, _MODEL_ANALYSIS),
         (MenuAnalysed, _RULES_ANALYSIS),
-        (Venue, _FULL_VENUE),
-        (Venue, _MINIMAL_VENUE),
     ],
-    ids=["wolt-menu", "scanned-menu", "model", "rules", "venue", "minimal-venue"],
+    ids=["wolt-menu", "scanned-menu", "model", "rules"],
 )
 def test_dart_samples_round_trip_byte_for_byte(
     model: type[BaseModel], text: str
@@ -189,7 +165,7 @@ def test_models_built_by_python_name_write_the_dart_shape() -> None:
         '"categories":[{"id":"c","name":"Mains","dishes":[{"id":"d1",'
         '"name":"Steak","description":"","price":90.0,"options":'
         '[{"name":"Side","values":["Fries"],"required":null,"paid":null}],'
-        '"imageUrl":null,"page":null}]}],'
+        '"page":null}]}],'
         '"venueName":null}'
     )
 
@@ -224,23 +200,6 @@ def test_models_built_by_python_name_write_the_dart_shape() -> None:
         '{"netCarbLimitGrams":10,"dietaryConstraints":[]},"schemaVersion":1}'
     )
 
-    venue = Venue(ref=VenueRef(source="wolt", platform_id="x"), name="X")
-    assert list(to_json(venue)) == [
-        "ref",
-        "name",
-        "address",
-        "latitude",
-        "longitude",
-        "sourceUrl",
-        "cuisineTags",
-        "isOnline",
-        "imageUrl",
-        "shortDescription",
-        "platformRating",
-        "estimateMinutes",
-        "city",
-    ]
-
 
 # --- tolerant reads, as Dart's tryFrom ----------------------------------------
 
@@ -252,7 +211,6 @@ def _dish(**overrides: Any) -> dict[str, Any]:
         "description": "Grilled",
         "price": 10.0,
         "options": [],
-        "imageUrl": None,
         "page": None,
     }
     raw.update(overrides)
@@ -292,9 +250,15 @@ def test_an_integer_price_reads_as_a_double() -> None:
     )
 
 
-@pytest.mark.parametrize("value", [None, "", 7, ["x"]])
-def test_a_missing_or_malformed_image_url_reads_as_null(value: object) -> None:
-    assert Dish.model_validate(_dish(imageUrl=value)).image_url is None
+@pytest.mark.parametrize("value", [None, "", 7, "https://example.invalid/d.jpg"])
+def test_an_image_url_from_an_older_app_is_accepted_and_dropped(
+    value: object,
+) -> None:
+    """A dish carries no photo (D39); an older build's ``imageUrl`` is
+    dropped, not refused, and never written back."""
+    dish = Dish.model_validate(_dish(imageUrl=value))
+    assert "imageUrl" not in to_json(dish)
+    assert dish == Dish.model_validate(_dish())
 
 
 @pytest.mark.parametrize("value", [None, 0, -1, "2", 2.0, True])
@@ -304,10 +268,10 @@ def test_a_missing_or_malformed_page_reads_as_null(value: object) -> None:
 
 def test_absent_optional_keys_read_as_their_defaults() -> None:
     raw = _dish()
-    for key in ("description", "imageUrl", "page"):
+    for key in ("description", "page"):
         del raw[key]
     dish = Dish.model_validate(raw)
-    assert (dish.description, dish.image_url, dish.page) == ("", None, None)
+    assert (dish.description, dish.page) == ("", None)
     assert Dish.model_validate(_dish(description=None)).description == ""
 
     menu = json.loads(_WOLT_MENU)
@@ -395,18 +359,11 @@ def test_a_missing_or_non_int_schema_version_reads_as_zero(value: object) -> Non
     assert (analysis.schema_version, analysis.options) == (0, None)
 
 
-def test_absent_dietary_constraints_and_cuisine_tags_read_as_empty() -> None:
+def test_absent_dietary_constraints_read_as_empty() -> None:
     snapshot = AnalysisOptionsSnapshot.model_validate(
         {"netCarbLimitGrams": 6, "dietaryConstraints": None}
     )
     assert snapshot.dietary_constraints == []
-    venue = Venue.model_validate(
-        {"ref": {"source": "wolt", "platformId": "x"}, "name": "X", "cuisineTags": None}
-    )
-    assert venue.cuisine_tags == []
-    assert Venue.model_validate(
-        {"ref": {"source": "wolt", "platformId": "x"}, "name": "X", "latitude": 32}
-    ).latitude == pytest.approx(32.0)
 
 
 # --- rejections, as Dart's tryFrom returns null -------------------------------
@@ -444,14 +401,6 @@ def test_absent_dietary_constraints_and_cuisine_tags_read_as_empty() -> None:
         (MenuAnalysed, _analysis(options={"netCarbLimitGrams": 6.0})),
         (MenuAnalysed, _analysis(options={"netCarbLimitGrams": True})),
         (MenuAnalysed, _analysis(unclassified=[1])),
-        (Venue, {"ref": {"source": "wolt", "platformId": "x"}, "name": ""}),
-        (Venue, {"name": "X"}),
-        (Venue, {**json.loads(_FULL_VENUE), "latitude": "32.1"}),
-        (Venue, {**json.loads(_FULL_VENUE), "estimateMinutes": 35.0}),
-        (Venue, {**json.loads(_FULL_VENUE), "cuisineTags": "steak"}),
-        (Venue, {**json.loads(_FULL_VENUE), "cuisineTags": [1]}),
-        (Venue, {**json.loads(_FULL_VENUE), "isOnline": "yes"}),
-        (Venue, {**json.loads(_FULL_VENUE), "city": 7}),
     ],
 )
 def test_a_shape_dart_rejects_is_rejected(
@@ -502,21 +451,6 @@ _ANALYSIS_KEYS = {
     "options",
     "schemaVersion",
 }
-_VENUE_KEYS = {
-    "ref",
-    "name",
-    "address",
-    "latitude",
-    "longitude",
-    "sourceUrl",
-    "cuisineTags",
-    "isOnline",
-    "imageUrl",
-    "shortDescription",
-    "platformRating",
-    "estimateMinutes",
-    "city",
-}
 _NAMED_GOLDEN_FILES = ("fingerprint.json", "heuristic.json")
 """The files #321 names; any other golden file is replayed too when present."""
 
@@ -527,7 +461,7 @@ def _golden_files() -> list[str]:
 
 
 def _wire_objects(node: Any) -> list[tuple[type[BaseModel], dict[str, Any]]]:
-    """Every Dart ``Menu``/``MenuAnalysed``/``Venue`` JSON inside ``node``,
+    """Every Dart ``Menu``/``MenuAnalysed`` JSON inside ``node``,
     recognised by having exactly that model's key set."""
     found: list[tuple[type[BaseModel], dict[str, Any]]] = []
     if isinstance(node, dict):
@@ -536,8 +470,6 @@ def _wire_objects(node: Any) -> list[tuple[type[BaseModel], dict[str, Any]]]:
             return [(Menu, node)]
         if keys == _ANALYSIS_KEYS:
             return [(MenuAnalysed, node)]
-        if keys == _VENUE_KEYS:
-            return [(Venue, node)]
         for value in node.values():
             found.extend(_wire_objects(value))
     elif isinstance(node, list):
@@ -571,7 +503,7 @@ def _dart_reader_rejects(model: type[BaseModel], raw: dict[str, Any]) -> bool:
 
 
 @pytest.mark.parametrize("name", _golden_files())
-def test_every_golden_menu_analysis_and_venue_round_trips(name: str) -> None:
+def test_every_golden_menu_and_analysis_round_trips(name: str) -> None:
     """Every wire object in the golden corpus reads and writes back equal.
 
     The corpus is written with sorted keys (#320), so this compares sorted
@@ -589,7 +521,7 @@ def test_every_golden_menu_analysis_and_venue_round_trips(name: str) -> None:
         pytest.skip(f"{name} is not exported yet (golden corpus, #320)")
     objects = _wire_objects(json.loads(path.read_text(encoding="utf-8")))
     if not objects:
-        pytest.skip(f"{name} holds no Menu, MenuAnalysed or Venue JSON")
+        pytest.skip(f"{name} holds no Menu or MenuAnalysed JSON")
     for model, raw in objects:
         if _dart_reader_rejects(model, raw) or _has_lone_surrogate(raw):
             with pytest.raises(ValidationError):
@@ -663,21 +595,6 @@ def test_classify_bodies_carry_the_dart_shapes() -> None:
     assert _dart_encode(to_json(response)) == '{"analysis":' + _MODEL_ANALYSIS + "}"
 
 
-def test_venue_menu_response_shape() -> None:
-    response = VenueMenuResponse.model_validate(
-        {
-            "menu": json.loads(_WOLT_MENU),
-            "analysis": None,
-            "fromCache": True,
-            "fetchedAt": "2026-09-25T10:15:30.123Z",
-        }
-    )
-    assert list(to_json(response)) == ["menu", "analysis", "fromCache", "fetchedAt"]
-    assert to_json(response)["analysis"] is None
-    with pytest.raises(ValidationError):
-        VenueMenuResponse.model_validate({**to_json(response), "fetchedAt": "soon"})
-
-
 def test_scan_request_validates_its_pages() -> None:
     page = {"mimeType": "image/png", "data": _PNG}
     request = ScanRequest.model_validate({"pages": [page], "options": _OPTIONS})
@@ -724,39 +641,6 @@ def test_text_and_website_requests_are_bounded() -> None:
     ).url == ("https://example.com")
     with pytest.raises(ValidationError):
         WebsiteMenuRequest.model_validate({"url": "", "options": _OPTIONS})
-
-
-def test_venue_search_request() -> None:
-    request = VenueSearchRequest.model_validate({"query": "  sushi  "})
-    assert (request.query, request.lang, request.lat, request.lon) == (
-        "sushi",
-        "en",
-        None,
-        None,
-    )
-    located = VenueSearchRequest.model_validate(
-        {"query": "sushi", "lang": "he", "lat": 32, "lon": 34.78}
-    )
-    assert located.lat == pytest.approx(32.0)
-    for bad in (
-        {"query": "   "},
-        {"query": "x" * 101},
-        {"query": "sushi", "lang": "fr"},
-        {"query": "sushi", "lat": 32.0},
-        {"query": "sushi", "lat": 91.0, "lon": 34.0},
-        {"q": "sushi"},
-    ):
-        with pytest.raises(ValidationError):
-            VenueSearchRequest.model_validate(bad)
-
-
-def test_venues_response_writes_each_venue_in_the_dart_shape() -> None:
-    response = VenuesResponse.model_validate(
-        {"venues": [json.loads(_FULL_VENUE), json.loads(_MINIMAL_VENUE)]}
-    )
-    assert _dart_encode(to_json(response)) == (
-        '{"venues":[' + _FULL_VENUE + "," + _MINIMAL_VENUE + "]}"
-    )
 
 
 def test_hidden_carb_blank_check_follows_dart_trim() -> None:

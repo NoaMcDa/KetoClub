@@ -947,7 +947,6 @@ Dish menuDish(
   String description = '',
   double price = 40,
   List<DishOption> options = const <DishOption>[],
-  String? imageUrl,
   int? page,
 }) => Dish(
   id: id,
@@ -955,7 +954,6 @@ Dish menuDish(
   description: description,
   price: price,
   options: options,
-  imageUrl: imageUrl,
   page: page,
 );
 
@@ -993,7 +991,6 @@ final Menu goldenEnglishMenu = Menu(
             ),
             DishOption(name: 'Changes', values: <String>['No butter']),
           ],
-          imageUrl: 'https://example.invalid/entrecote.jpg',
         ),
         menuDish('e6', 'Grilled salmon', description: 'Lemon, dill'),
         menuDish('e7', 'Spaghetti carbonara', description: 'Cream, bacon'),
@@ -2134,157 +2131,6 @@ Map<String, Map<String, Object?>> tenBisSyntheticPayloads() =>
         },
       ]),
     };
-
-/// A Wolt discovery item for the synthetic venue payloads, with [venue]
-/// merged over a minimal valid venue.
-Map<String, Object?> woltVenueItem(
-  String slug, [
-  Map<String, Object?> venue = const <String, Object?>{},
-  Map<String, Object?> item = const <String, Object?>{},
-]) => <String, Object?>{
-  'venue': <String, Object?>{'slug': slug, 'name': 'Venue $slug', ...venue},
-  ...item,
-};
-
-/// Synthetic Wolt discovery payloads: rounding, ranges, fallbacks and
-/// the shapes the mapper skips.
-Map<String, Map<String, Object?>> woltVenueSyntheticPayloads() =>
-    <String, Map<String, Object?>>{
-      'synthetic_fields': <String, Object?>{
-        'sections': <Object?>[
-          'not a map',
-          <String, Object?>{'items': 'not a list'},
-          <String, Object?>{
-            'items': <Object?>[
-              woltVenueItem('a', <String, Object?>{
-                'estimate': 2.5,
-                'location': <Object?>[34.7, 32.1],
-                'rating': <String, Object?>{'score': 9},
-                'tags': <Object?>['sushi', '  ', 7, 'ramen'],
-                'online': 'yes',
-                'city': '  ',
-                'address': 'Dizengoff 1',
-                'short_description': '',
-                'brand_image': <String, Object?>{'url': 'https://b/a.jpg'},
-              }),
-              woltVenueItem(
-                'b',
-                <String, Object?>{
-                  'estimate': 3.5,
-                  'location': <Object?>[200, 32.1],
-                  'online': false,
-                  'city': 'Tel Aviv',
-                  'brand_image': <String, Object?>{'url': 'https://b/b.jpg'},
-                },
-                <String, Object?>{
-                  'image': <String, Object?>{'url': 'https://i/b.jpg'},
-                },
-              ),
-              woltVenueItem('c', <String, Object?>{
-                'estimate': -0.5,
-                'location': <Object?>[34.7],
-                'rating': <String, Object?>{'score': '9'},
-              }),
-              woltVenueItem('d', <String, Object?>{
-                'estimate': 20,
-                'location': <Object?>[34.7, -91],
-                'rating': 'nine',
-              }),
-              woltVenueItem('a', <String, Object?>{'name': 'Duplicate a'}),
-              woltVenueItem('e', <String, Object?>{'name': '   '}),
-              <String, Object?>{'venue': 'not a map'},
-              42,
-              woltVenueItem('קפה-תל-אביב', <String, Object?>{
-                'name': 'קפה תל אביב',
-                'location': <Object?>['34.7', 32],
-              }),
-            ],
-          },
-        ],
-      },
-      // Wolt's shops are not restaurants (issue #476): only a
-      // `restaurant` product line, or none at all, is kept.
-      'synthetic_product_lines': <String, Object?>{
-        'sections': <Object?>[
-          <String, Object?>{
-            'items': <Object?>[
-              woltVenueItem('kept-restaurant', <String, Object?>{
-                'product_line': 'restaurant',
-              }),
-              woltVenueItem('dropped-grocery', <String, Object?>{
-                'product_line': 'grocery',
-              }),
-              woltVenueItem('dropped-pets', <String, Object?>{
-                'product_line': 'pet_supply',
-              }),
-              woltVenueItem('dropped-blank', <String, Object?>{
-                'product_line': '',
-              }),
-              woltVenueItem('kept-not-a-string', <String, Object?>{
-                'product_line': 7,
-              }),
-              woltVenueItem('kept-none'),
-            ],
-          },
-        ],
-      },
-      // Live Wolt sends `city` as an empty string (issue #549): the city
-      // is the trimmed last comma-separated part of `address`, unless
-      // that part is empty or has an ASCII digit in it.
-      'synthetic_city_from_address': <String, Object?>{
-        'sections': <Object?>[
-          <String, Object?>{
-            'items': <Object?>[
-              woltVenueItem('city-from-address', <String, Object?>{
-                'city': '',
-                'address': 'הסדנאות 10, הרצליה',
-              }),
-              woltVenueItem('city-missing', <String, Object?>{
-                'address': 'Allenby 1, Tel Aviv,  Tel Aviv-Jaffa ',
-              }),
-              woltVenueItem('city-not-a-string', <String, Object?>{
-                'city': 7,
-                'address': 'Herzl 5,\u00a0חיפה\u3000',
-              }),
-              woltVenueItem('city-wins', <String, Object?>{
-                'city': 'Tel Aviv',
-                'address': 'הסדנאות 10, הרצליה',
-              }),
-              woltVenueItem('no-comma', <String, Object?>{
-                'city': '',
-                'address': 'סוקולוב 81 רמת השרון',
-              }),
-              woltVenueItem('empty-last-part', <String, Object?>{
-                'city': '',
-                'address': 'Herzl 5,   ',
-              }),
-              woltVenueItem('digit-in-last-part', <String, Object?>{
-                'city': '',
-                'address': 'הרצליה, הסדנאות 10',
-              }),
-              woltVenueItem('arabic-indic-digit', <String, Object?>{
-                'city': '',
-                'address': 'Herzl 5, \u0663',
-              }),
-              woltVenueItem('information-separator', <String, Object?>{
-                'city': '',
-                'address': 'Herzl 5, Haifa\u001c',
-              }),
-              woltVenueItem('blank-address', <String, Object?>{
-                'city': '',
-                'address': ' , ',
-              }),
-            ],
-          },
-        ],
-      },
-      'synthetic_no_sections': <String, Object?>{'sections': 'none'},
-      'synthetic_empty_sections': <String, Object?>{'sections': <Object?>[]},
-    };
-
-// ---------------------------------------------------------------------------
-// Website pages
-// ---------------------------------------------------------------------------
 
 /// One inline website case: its `name`, `html` and the page's `baseUrl`.
 typedef WebsiteCase = ({String name, String html, String baseUrl});

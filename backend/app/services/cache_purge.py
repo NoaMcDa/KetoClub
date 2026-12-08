@@ -1,8 +1,8 @@
 """Delete expired cache rows, so the database does not grow forever (#272).
 
 Every cache read treats a row past its TTL as a miss, and a write replaces
-only its own key, so a key never asked for again stayed in ``menu_cache``
-(menus and discovery lists) and ``analysis_cache`` for good.
+only its own key, so a key never asked for again stayed in
+``analysis_cache`` for good.
 ``purge_expired`` deletes them: ``create_app``'s lifespan runs it at
 startup and then every ``PURGE_INTERVAL_SECONDS``. ``stored_menus`` (D24)
 is a store, not a cache, and is never purged here.
@@ -18,13 +18,15 @@ from sqlalchemy import Engine, delete, text
 from sqlalchemy.orm import Session
 
 from app.config import Settings
-from app.models import AnalysisCache, MenuCache
+from app.models import AnalysisCache
 
 PURGE_INTERVAL_SECONDS: Final = 3600.0
 
-RETIRED_TABLES: Final[tuple[str, ...]] = ("chat_cache",)
+RETIRED_TABLES: Final[tuple[str, ...]] = ("chat_cache", "menu_cache")
 """Tables an older server created and nothing reads now: ``chat_cache``,
-a completion cache of the removed ``/v1/chat`` route (#103, #557)."""
+a completion cache of the removed ``/v1/chat`` route (#103, #557), and
+``menu_cache``, the raw Wolt and 10bis menus and venue lists the removed
+proxy, discovery and venue routes kept (D39)."""
 
 
 def drop_retired_tables(engine: Engine) -> None:
@@ -42,25 +44,13 @@ def drop_retired_tables(engine: Engine) -> None:
 def purge_expired(engine: Engine, settings: Settings, now: datetime) -> int:
     """Delete every row older than its table's TTL; return how many went.
 
-    ``menu_cache`` holds both menus and discovery lists, so its rows go only
-    after the longer of the two TTLs. Timestamps are naive UTC.
+    Timestamps are naive UTC.
     """
     moment = now.astimezone(UTC).replace(tzinfo=None) if now.tzinfo else now
-    menu_ttl = max(
-        settings.MENU_CACHE_TTL_SECONDS, settings.DISCOVERY_CACHE_TTL_SECONDS
+    statement = delete(AnalysisCache).where(
+        AnalysisCache.created_at
+        < moment - timedelta(seconds=settings.ANALYSIS_CACHE_TTL_SECONDS)
     )
-    statements = [
-        delete(MenuCache).where(
-            MenuCache.fetched_at < moment - timedelta(seconds=menu_ttl)
-        ),
-        delete(AnalysisCache).where(
-            AnalysisCache.created_at
-            < moment - timedelta(seconds=settings.ANALYSIS_CACHE_TTL_SECONDS)
-        ),
-    ]
-    removed = 0
     with Session(engine) as session, session.begin():
-        for statement in statements:
-            result = session.execute(statement)
-            removed += int(getattr(result, "rowcount", 0) or 0)
-    return removed
+        result = session.execute(statement)
+        return int(getattr(result, "rowcount", 0) or 0)

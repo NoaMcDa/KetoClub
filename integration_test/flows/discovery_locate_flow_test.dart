@@ -139,12 +139,10 @@ void main() {
 
         expect(readsBefore(offline.name, scored.name), isTrue);
         expect(readsBefore(scored.name, plain.name), isTrue);
-        // Two scores: the cached venue's, and the plain venue's from the
-        // automatic quick score (D21) — the fake estimate engine marks
-        // its one dish green — carrying the rules marker. The offline
-        // venue has no stubbed menu, so it gets no number.
-        expect(find.text('10.0'), findsNWidgets(2));
-        expect(find.byType(EngineChip), findsOneWidget);
+        // One score: the cached venue's, from a model. Nothing fetches a
+        // menu to score a card (D39), so the other two have no number.
+        expect(find.text('10.0'), findsOneWidget);
+        expect(find.byType(EngineChip), findsNothing);
 
         // Act: open the plain venue's card. It is the third card, below the
         // fold on the web-server surface: the Discovery list is a Column

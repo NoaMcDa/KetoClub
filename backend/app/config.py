@@ -373,28 +373,6 @@ class Settings(BaseSettings):
     # the served reader's own numbers before turning it on.
     SCAN_WORD_FIX: bool = False
 
-    # --- Proxy ----------------------------------------------------------------
-    # Wolt host of the by-name venue search POST (#123). The menu proxy
-    # (#95) called this host too until #168 moved it to the assortment
-    # endpoint on WOLT_CONSUMER_BASE_URL.
-    # Never taken from a request — hard-coded here so a misconfigured client
-    # cannot redirect the proxy to an arbitrary host.
-    WOLT_BASE_URL: str = "https://restaurant-api.wolt.com"
-    # Upstream 10bis host for the proxy route (#122).
-    # Never taken from a request, for the same reason as WOLT_BASE_URL.
-    TENBIS_BASE_URL: str = "https://www.10bis.co.il"
-    # Wolt's consumer host: the menu proxy's consumer-assortment endpoint
-    # (#168) and the "venues near a point" discovery page (#123). Never
-    # taken from a request, for the same reason as WOLT_BASE_URL.
-    WOLT_CONSUMER_BASE_URL: str = "https://consumer-api.wolt.com"
-    # Wolt's own web-client version string, sent as both `client-version`
-    # and `clientversionnumber` on menu and discovery requests (#123,
-    # #168). A bare discovery request without it is
-    # reported to answer 410 "update the app"
-    # (phase2_discovery_research.md §2.2); bump this when Wolt's web
-    # client moves on.
-    WOLT_CLIENT_VERSION: str = "1.16.125"
-
     # --- Website menus (D19, #181) --------------------------------------------
     # The User-Agent every POST /v1/website/fetch request sends: it names the
     # fetcher (robots.txt token ``ketoclubbot``) and a contact URL, so a site
@@ -433,8 +411,8 @@ class Settings(BaseSettings):
     # Photon (OpenStreetMap data, no key). When false the router is not
     # mounted at all, so the route answers 404 like any unknown path.
     PLACE_SEARCH_ENABLED: bool = True
-    # Photon host. Never taken from a request, for the same reason as
-    # WOLT_BASE_URL.
+    # Photon host. Never taken from a request, so a misconfigured client
+    # cannot point the server at an arbitrary host.
     GEOCODER_BASE_URL: str = "https://photon.komoot.io"
     # The User-Agent every geocoder request sends: it names the caller and a
     # contact URL, so Photon's operators can see who is calling. Their public
@@ -444,12 +422,13 @@ class Settings(BaseSettings):
         "KetoClub/1.0 (+https://github.com/NoaMcDa/KetoClub; place search)"
     )
     # Per-install-ID, minute-window-only limit on POST /v1/places/search; no
-    # daily cap, the discovery limiter's pattern.
+    # daily cap.
     PLACE_SEARCH_RATE_LIMIT_PER_MINUTE: int = 20
 
     # --- Menu store (#310) -----------------------------------------------------
     # POST /v1/menus and GET /v1/menus/{source}/{platform_id}: an anonymous
-    # shared store of opened menus, keyed by venue and never by install id.
+    # shared store of opened menus, keyed by venue and never by install id;
+    # scanned, pasted and website menus only, never Wolt or 10bis (D39).
     # When false the menus router is not mounted at all, so both routes
     # answer 404 like any unknown path.
     MENU_STORE_ENABLED: bool = True
@@ -481,12 +460,6 @@ class Settings(BaseSettings):
     ADMIN_TOKEN: str = ""
 
     # --- Cache TTLs -----------------------------------------------------------
-    # Raw Wolt body cache TTL seconds (proxy route, #95).
-    MENU_CACHE_TTL_SECONDS: int = 3600
-    # Discovery response cache TTL seconds (#123). Shorter than
-    # MENU_CACHE_TTL_SECONDS: a venue list (opens/closes, online state)
-    # changes far more often than a menu.
-    DISCOVERY_CACHE_TTL_SECONDS: int = 300
     # The D25 analysis cache (#333): one complete Keton analysis per menu
     # digest, bundle version and copy, and schema version (no options,
     # #552). A week: a menu's dish text rarely changes, and a changed one is
@@ -498,11 +471,6 @@ class Settings(BaseSettings):
     # POST /v1/menus (#310).
     RATE_LIMIT_PER_MINUTE: int = 5
     RATE_LIMIT_PER_DAY: int = 40
-    # Per-install-ID, minute-window-only limit on the two discovery routes
-    # (#123) — no daily cap. Wolt itself throttles a bursty caller
-    # (phase2_discovery_research.md §2.3), so this exists to protect the
-    # backend's own IP, not to ration a scarce upstream quota.
-    DISCOVERY_RATE_LIMIT_PER_MINUTE: int = 20
     # Per-install-ID limit on Keton analyses (#527): spent only when an
     # inference is about to run, never on an analysis-cache hit and never for
     # a rules-only result. An empty bucket is the rule engine stamped

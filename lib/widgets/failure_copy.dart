@@ -159,8 +159,6 @@ String venueSearchFailureMessage(
     l10n.venueSearchFailedPlatformChanged,
   VenueSearchFailureReason.blockedByBrowser =>
     l10n.venueSearchFailedBlockedByBrowser,
-  VenueSearchFailureReason.backendUnreachable =>
-    l10n.venueSearchFailedBackendUnreachable,
 };
 
 /// The message for a street-search failure in the location picker (issue

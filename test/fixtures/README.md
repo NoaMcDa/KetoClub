@@ -107,8 +107,8 @@ record a reply **outside the repository** and never commit it:
 curl -sS -A 'Mozilla/5.0' -H 'Accept: application/json'   'https://www.10bis.co.il/NextApi/GetRestaurantMenu?culture=he-IL&uiCulture=he&restaurantId={id}&deliveryMethod=delivery'   -o /tmp/tenbis_menu.json
 ```
 
-or through a local backend:
-`curl -sS localhost:8000/v1/proxy/tenbis/restaurants/{id}/menu`. Carry any
+The backend has no 10bis route to record through any more
+(`architecture.md` D39). Carry any
 change of shape into `tenbis_inventa_menu.json` with invented text, then
 regenerate the goldens (D25).
 

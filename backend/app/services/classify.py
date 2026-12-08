@@ -1,7 +1,7 @@
 """Server-side menu classification for the D25 routes (#333, #527, #557).
 
 :func:`classify` is the one path every D25 route that analyses a text menu
-takes — ``POST /v1/classify``, ``GET /v1/venue-menus/...``,
+takes — ``POST /v1/classify``,
 ``POST /v1/text-menu`` and ``POST /v1/website-menu``. Nothing here makes a
 network request. ``CLASSIFIER_ENGINE`` chooses the order (#527, #536):
 

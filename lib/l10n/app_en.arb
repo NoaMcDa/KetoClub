@@ -64,9 +64,9 @@
 
   "settingsAiPrivacy": "Analysis & privacy",
   "settingsConsentTitle": "What leaves this device",
-  "settingsConsentBody": "Analysis by KetoClub's server is on by default: when you open or paste a menu, dish names, descriptions and option labels are sent to KetoClub's server, which analyses them itself. Pages you scan are sent there too. Nothing about you or your history is sent otherwise. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. The menu, its analysis, the venue name and city are also stored on KetoClub's server, with nothing that identifies you, so others can find them. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier. Untick this to keep every menu on this device.",
+  "settingsConsentBody": "Analysis by KetoClub's server is on by default: when you open or paste a menu, dish names, descriptions and option labels are sent to KetoClub's server, which analyses them itself. Pages you scan are sent there too. Nothing about you or your history is sent otherwise. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. A menu you scan or paste, or one read from a restaurant's own website, is also stored on KetoClub's server with its analysis, name and city, with nothing that identifies you, so others can find it. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier. Untick this to keep every menu on this device.",
   "settingsConsentBodyOnDevice": "This build is not connected to KetoClub's server, so every menu is analysed on this device by KetoClub's own rules and no dish text leaves it. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. Untick this to turn analysis off.",
-  "consentDisclosureBody": "Analysis by KetoClub's server is on by default: when you open or paste a menu, dish names, descriptions and option labels are sent to KetoClub's server, which analyses them itself. Pages you scan are sent there too. Nothing about you or your history is sent otherwise. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. The menu, its analysis, the venue name and city are also stored on KetoClub's server, with nothing that identifies you, so others can find them. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier. Tap Turn off to keep every menu on this device.",
+  "consentDisclosureBody": "Analysis by KetoClub's server is on by default: when you open or paste a menu, dish names, descriptions and option labels are sent to KetoClub's server, which analyses them itself. Pages you scan are sent there too. Nothing about you or your history is sent otherwise. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. A menu you scan or paste, or one read from a restaurant's own website, is also stored on KetoClub's server with its analysis, name and city, with nothing that identifies you, so others can find it. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier. Tap Turn off to keep every menu on this device.",
   "consentDisclosureBodyOnDevice": "This build is not connected to KetoClub's server, so every menu is analysed on this device by KetoClub's own rules and no dish text leaves it. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. Tap Turn off to turn analysis off.",
   "settingsConsentAccept": "Allow analysis",
   "consentDisclosureOk": "OK",
@@ -130,8 +130,7 @@
   "venueSearchFailedTimeout": "Wolt took too long to answer the search. Try again in a moment.",
   "venueSearchFailedRateLimited": "Too many searches in a row. Wait a minute, then try again.",
   "venueSearchFailedPlatformChanged": "Wolt changed how its restaurant search works, so KetoClub could not read the results. Please report this.",
-  "venueSearchFailedBlockedByBrowser": "A web browser cannot search Wolt directly. Use the KetoClub phone app, or paste a Wolt link instead.",
-  "venueSearchFailedBackendUnreachable": "KetoClub's server could not be reached, so the search could not run.",
+  "venueSearchFailedBlockedByBrowser": "A web browser cannot show the restaurant list. Use the KetoClub phone app, or paste a menu in the Scan tab.",
 
   "analysisNotConfigured": "Keton is not available on this build or server. Showing rule-based results.",
   "analysisOffline": "Offline. Showing rule-based results.",
@@ -293,15 +292,6 @@
   "discoveryNoResultsBody": "Try a different name, or clear the search.",
   "discoveryClearSearch": "Clear search",
   "discoveryNoChipResults": "No restaurant in this list matches that filter.",
-  "discoveryEstimateList": "Quick score the rest (on-device rules)",
-  "discoveryEstimateHint": "The first restaurants are scored automatically with on-device rules, for food only. Open a restaurant for its full analysis by Keton.",
-  "discoveryEstimating": "Estimating {done} of {total}…",
-  "@discoveryEstimating": {
-    "placeholders": {
-      "done": { "type": "int" },
-      "total": { "type": "int" }
-    }
-  },
   "loadingTalkCarbs": "Counting carbs…",
   "loadingTalkSauces": "Checking the sauces…",
   "loadingTalkFries": "Swapping fries for salad…",

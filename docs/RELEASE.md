@@ -59,23 +59,13 @@ adapter or mapper, and carry any change of shape into the invented fixtures.
 
 - [ ] Wolt: `tool/record_wolt_fixture.sh <venue-slug>` directly against Wolt
       (it sends the web-client headers, redacts, writes the `_fixture_note`
-      and runs the shape test); compare, then delete the recording. Through
-      the proxy instead (needs the backend running, above):
-      ```bash
-      curl -sS localhost:8000/v1/proxy/wolt/venues/slug/<venue-slug>/assortment \
-        -o /tmp/wolt_assortment.json
-      ```
-      An empty body means Wolt moved the menu endpoint again (#168).
-- [ ] 10bis, through the proxy:
-      ```bash
-      curl -sS localhost:8000/v1/proxy/tenbis/restaurants/{restaurantId}/menu \
-        -o test/fixtures/tenbis_{id}_menu.json
-      ```
-      As of this writing the 10bis proxy route and `TenBisMenuMapper` are
-      merged, but `TenBisAdapter` is not registered in `di.dart` yet (#46).
-      Recording the fixture ahead of the adapter is still useful: it is
-      what the mapper's fixture test runs against once re-pointed at the
-      real file.
+      and runs the shape test); compare, then delete the recording. An
+      empty body means Wolt moved the menu endpoint again (#168). The
+      backend has no proxy route to record through any more
+      (architecture.md D39).
+- [ ] 10bis: record the menu directly, outside the repository;
+      `test/fixtures/README.md` has the curl. The backend has no proxy
+      route for it any more (architecture.md D39).
 - [ ] Both curls need a machine with a real network path to
       `consumer-api.wolt.com` and `www.10bis.co.il`; neither is reachable
       from this repository's sandbox or CI.
@@ -223,11 +213,9 @@ DevTools network panel; on a phone, use a real 4G connection with Wi-Fi off.
 Time from the tap that opens the menu to the frame where verdicts appear
 (the DevTools Performance view, or a screen recording, both work).
 
-- **Cold fetch**: Settings → "Clear saved menus", and restart the backend
-  so its Wolt proxy cache is empty, then open the menu.
-- **Proxy-cached fetch** (web only): "Clear saved menus" again but leave the
-  backend running, then reopen within the hour. The response carries
-  `X-KetoClub-Cache: hit`.
+- **Cold fetch**: Settings → "Clear saved menus", then open the menu. Since
+  architecture.md D39 the phone always reads Wolt itself; the backend has no
+  Wolt proxy or cache, and the web build reads no Wolt menu.
 - **Hive-cached open**: reopen the same menu within 24 hours without
   clearing anything. This is the one held to the 3 s budget. It measures
   a cached *analysis* only when `MenuController.open` reuses one (#57):
@@ -242,14 +230,10 @@ Time from the tap that opens the menu to the frame where verdicts appear
   same menu so the app asks again and the backend answers from its analysis
   cache (D25, 7 days). Same measurement.
 
-| Target | Cold fetch | Proxy-cached fetch | Hive-cached open | Keton analysis cold | Keton analysis server-cached |
-|---|---|---|---|---|---|
-| Web via local backend | | | | | |
-| iOS | | n/a unless via backend | | | |
-| Android | | n/a unless via backend | | | |
-
-iOS and Android fetch Wolt directly unless the build routes them through
-the backend, so the proxy-cached column only applies to them in that case.
+| Target | Cold fetch | Hive-cached open | Keton analysis cold | Keton analysis server-cached |
+|---|---|---|---|---|
+| iOS | | | | |
+| Android | | | | |
 
 *Historical note (not a Keton number):* the 2026-09-28 Gemini smoke test
 (#165), on a laptop through the local backend, took 33.5 s for a 20-dish

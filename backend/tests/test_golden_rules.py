@@ -63,7 +63,6 @@ def _dish(raw: dict[str, Any]) -> Dish:
             DishOption.model_construct(name=option["name"], values=option["values"])
             for option in raw["options"]
         ],
-        image_url=raw["imageUrl"],
         page=raw["page"],
     )
 

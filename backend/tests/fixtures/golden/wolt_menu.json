@@ -8,7 +8,6 @@
             {
               "description": "‫הקציצות שלנו נטחנות במקום בכל בוקר ומכילות בצל מטוגן, ולכן אי אפשר להכין אותן בלי בצל.  \n\nכל בורגר אצלנו נבנה כמו שהוא, ולכן חלק מהמנות מוגשות בלי שינויים.  \n\nכל הזמנה מגיעה עם שתי שקיות קטשופ ושתי שקיות מיונז, ואפשר להוסיף סט רטבים 💙 \n\nנשתדל לשמור על מידת העשייה שבחרתם, אך במשלוח זה לא תמיד אפשרי 🙏",
               "id": "14d1daa2d1f0531b81b53d39",
-              "imageUrl": "https://example.invalid/wolt/menu-images/inventa-01.jpeg",
               "name": "💙",
               "options": [],
               "page": null,
@@ -23,7 +22,6 @@
             {
               "description": "שתי קציצות סמאש דקות בלחמנייה עם עלי רוקט, מיונז, צ'דר מיושן, חמוצי הבית, בצל צלוי וריבת אננס צ'ילי 🌶️ חריפה",
               "id": "25ce05bb274a0b3d933851c7",
-              "imageUrl": "https://example.invalid/wolt/menu-images/inventa-53.com/assets/6a7dad0377cd4c8a68cc4f1e",
               "name": "סמאש כפול",
               "options": [
                 {
@@ -87,7 +85,6 @@
             {
               "description": "קציצת בקר בלחמנייה רכה עם איולי הבית, עלי רוקט, חמוצי הבית, צ'דר מיושן, בצל מקורמל ופריכית גבינה צלויה .\n\nבשר בקר טרי שנטחן במקום מדי יום, מתערובת נתחים של הבית, לקציצה עסיסית ומלאת טעם. \nמוגש עם תוספת ושתייה לבחירה",
               "id": "02eee90945242dca5c364da0",
-              "imageUrl": "https://example.invalid/wolt/menu-images/inventa-55.com/assets/6a7468eb284ac410bdde211b",
               "name": "צ׳יזבורגר אינבנטה,  תוספת ושתייה",
               "options": [
                 {
@@ -221,7 +218,6 @@
             {
               "description": "קציצת בקר 200 גר'  בלחמנייה רכה עם איולי הבית, חסה, חמוצי הבית, עגבנייה ובצל לבן\nמוגש עם תוספת ושתייה לבחירה \n\nבשר בקר טרי שנטחן במקום מדי יום, מתערובת נתחים של הבית, לקציצה עסיסית ומלאת טעם.",
               "id": "1b659421899a8c8643ec4bd7",
-              "imageUrl": "https://example.invalid/wolt/menu-images/inventa-03.jpeg",
               "name": "בורגר קלאסי, תוספת ושתייה",
               "options": [
                 {
@@ -381,7 +377,6 @@
             {
               "description": "קציצת בקר 200 גר' בלחמנייה רכה עם מיונז, עלי רוקט, עגבניות מיובשות, גבינת פטה ושמן זית בזיליקום שף יוצר : טל בדוי\nמוגש עם תוספת ושתייה לבחירה\n\nבשר בקר טרי שנטחן במקום מדי יום, מתערובת נתחים של הבית, לקציצה עסיסית ומלאת טעם.",
               "id": "a5b005cbeb3424f09dc5b23a",
-              "imageUrl": "https://example.invalid/wolt/menu-images/inventa-47.com/assets/6a2154213168d5b289126b27",
               "name": "בורגר ים תיכוני, תוספת ושתייה",
               "options": [
                 {
@@ -537,7 +532,6 @@
             {
               "description": "שף טל בדוי\nחזה עוף פריך בציפוי פירורי לחם ותירס בלחמנייה רכה עם מיונז חריף, כרוב סגול, רוטב באפלו וחמוצים של הבית \nמוגש עם תוספת ושתייה לבחירה",
               "id": "13477154de6f2477337b3180",
-              "imageUrl": "https://example.invalid/wolt/menu-images/inventa-13.jpg",
               "name": "עוף פריך דרומי, תוספת ושתייה",
               "options": [
                 {
@@ -655,7 +649,6 @@
             {
               "description": "8 נאגטס עוף זהובים | עם תוספת ושתייה לבחירה",
               "id": "b5fe3d983d7d6e79cab313a9",
-              "imageUrl": "https://example.invalid/wolt/menu-images/inventa-14.com/assets/6a7223c0e1134e6ea22186a4",
               "name": "נאגטס עוף, תוספת ושתייה",
               "options": [
                 {
@@ -709,7 +702,6 @@
             {
               "description": "‫קציצה צמחית מחלבון אפונה בלחמנייה רכה עם חסה, עגבנייה, בצל לבן, גבינה טבעונית | מוגש עם תוספת לבחירה",
               "id": "4e0b15277440ad9eb699caf0",
-              "imageUrl": "https://example.invalid/wolt/menu-images/inventa-51.com/assets/6a74697b1281a30feacdb728",
               "name": "צמחי, תוספת ושתייה",
               "options": [
                 {
@@ -809,7 +801,6 @@
             {
               "description": "שף רון ממציא\nקציצת בקר 200 גר' בלחמנייה רכה עם חסה, עגבנייה, איולי מעושן, ביצת עין, פסטרמה צלויה וטבעת בצל בבלילת בירה\nמוגש עם תוספת ושתייה לבחירה\n*ביצת עין עשויה במשלוחים\n\nבשר בקר טרי שנטחן במקום מדי יום, מתערובת נתחים של הבית, לקציצה עסיסית ומלאת טעם",
               "id": "0e34344945e07ff6fa01b52e",
-              "imageUrl": "https://example.invalid/wolt/menu-images/inventa-56.com/assets/6a7468e1284ac410bdde2117",
               "name": "המבורגר הנמל, תוספת ושתייה",
               "options": [
                 {
@@ -947,7 +938,6 @@
             {
               "description": "קציצת בקר בלחמנייה רכה עם איולי הבית, חסה, חמוצי הבית, עגבנייה ובצל לבן\n\nבשר בקר טרי שנטחן במקום מדי יום, מתערובת נתחים של הבית, לקציצה עסיסית ומלאת טעם.",
               "id": "c80694c14455974f1bc50f59",
-              "imageUrl": "https://example.invalid/wolt/menu-images/inventa-04.jpg",
               "name": "בורגר",
               "options": [
                 {
@@ -1071,7 +1061,6 @@
             {
               "description": "קציצת בקר בלחמנייה רכה עם איולי הבית, עלי רוקט, חמוצי הבית, צ'דר מיושן, בצל מקורמל ופריכית גבינה צלויה .\n\nבשר בקר טרי שנטחן במקום מדי יום, מתערובת נתחים של הבית, לקציצה עסיסית ומלאת טעם.",
               "id": "fba7df02859ebf85abbb87d4",
-              "imageUrl": "https://example.invalid/wolt/menu-images/inventa-54.com/assets/6a72010ce1134e6ea2218002",
               "name": "צ׳יזבורגר אינבנטה",
               "options": [
                 {
@@ -1191,7 +1180,6 @@
             {
               "description": "קציצת בקר עסיסית  בלחמנייה רכה עם מיונז, עלי רוקט, עגבניות מיובשות, גבינת פטה ושמן זית בזיליקום\nשף יוצר : טל בדוי\n\nבשר בקר טרי שנטחן במקום מדי יום, מתערובת נתחים של הבית, לקציצה עסיסית ומלאת טעם.",
               "id": "2f20538e188c44007fed123b",
-              "imageUrl": "https://example.invalid/wolt/menu-images/inventa-48.com/assets/6a21547e9205260330d031b4",
               "name": "בורגר ים תיכוני",
               "options": [
                 {
@@ -1293,7 +1281,6 @@
             {
               "description": "שף גיל פיקטיבי\nקציצת בקר עסיסית בלחמנייה רכה עם עלי רוקט, צ'דר מיושן, חמאת צ'ילי, איולי חלפיניו, פלפל כבוש וסלסת עגבניות\n\nבשר בקר טרי שנטחן במקום מדי יום, מתערובת נתחים של הבית, לקציצה עסיסית ומלאת טעם.",
               "id": "e04a8a77b98044f8cc0ca83f",
-              "imageUrl": "https://example.invalid/wolt/menu-images/inventa-23.jpeg",
               "name": "הבוער 🌶",
               "options": [
                 {
@@ -1405,7 +1392,6 @@
             {
               "description": "שף שי לדוגמה\nקציצת בקר בלחמנייה רכה עם עלי רוקט, איולי דובדבנים, גבינת עיזים וריבת בצל\n\nבשר בקר טרי שנטחן במקום מדי יום, מתערובת נתחים של הבית, לקציצה עסיסית ומלאת טעם.",
               "id": "38684e8015a000e0aef24d25",
-              "imageUrl": "https://example.invalid/wolt/menu-images/inventa-39.jpeg",
               "name": "הגן הקסום",
               "options": [
                 {
@@ -1507,7 +1493,6 @@
             {
               "description": "שף רון ממציא\nקציצת בקר עסיסית מושחת בחמאה, בלחמנייה רכה עם חסה, פטריות בשמנת, רוטב יין אדום וגבינת קממבר\n\nבשר בקר טרי שנטחן במקום מדי יום, מתערובת נתחים של הבית, לקציצה עסיסית ומלאת טעם.",
               "id": "d95110bf3a7429a8a03ab52b",
-              "imageUrl": "https://example.invalid/wolt/menu-images/inventa-24.jpeg",
               "name": "המבורגר השף",
               "options": [
                 {
@@ -1597,7 +1582,6 @@
             {
               "description": "שף רון ממציא\nקציצת בקר עסיסית בלחמנייה רכה עם חסה, עגבנייה, איולי מעושן, ביצת עין, פסטרמה צלויה וטבעת בצל בבלילת בירה\n*ביצת עין עשויה במשלוחים\n\nבשר בקר טרי שנטחן במקום מדי יום, מתערובת נתחים של הבית, לקציצה עסיסית ומלאת טעם.",
               "id": "52904fc37d02d0b61ee32127",
-              "imageUrl": "https://example.invalid/wolt/menu-images/inventa-16.jpeg",
               "name": "המבורגר הנמל",
               "options": [
                 {
@@ -1697,7 +1681,6 @@
             {
               "description": "‫קציצה צמחית מחלבון אפונה בלחמנייה רכה עם חסה, עגבנייה, בצל לבן, גבינה טבעונית ומיונז טבעוני \n*מכיל סויה",
               "id": "efdfc5d6f03bf66efb923ca1",
-              "imageUrl": "https://example.invalid/wolt/menu-images/inventa-20.jpeg",
               "name": "‫בורגר צמחי 🌱",
               "options": [
                 {
@@ -1797,7 +1780,6 @@
             {
               "description": "בורגר בקר 200 גר׳ בלחמנייה עם חסה, עגבנייה, בצל לבן, חמוצי הבית ורוטב אלף האיים\nמוגש עם תוספת לבורגר, תוספת ליד ושתייה לבחירה\n\nבשר בקר טרי שנטחן במקום מדי יום, מתערובת נתחים של הבית, לקציצה עסיסית ומלאת טעם.",
               "id": "fe6943bb0ebd7f6b0ce606a0",
-              "imageUrl": "https://example.invalid/wolt/menu-images/inventa-05.jpg",
               "name": "דיל בורגר",
               "options": [
                 {
@@ -1953,7 +1935,6 @@
             {
               "description": "קציצת בקר בלחמנייה רכה עם רוטב אלף האיים, חסה, חמוצי הבית, עגבנייה ובצל לבן\nמוגש עם תוספת לבחירה\n\nבשר בקר טרי שנטחן במקום מדי יום, מתערובת נתחים של הבית, לקציצה עסיסית ומלאת טעם.",
               "id": "b67405eac5eae69ceb8cbae0",
-              "imageUrl": "https://example.invalid/wolt/menu-images/inventa-06.jpeg",
               "name": "ארוחת בורגר קלאסי",
               "options": [
                 {
@@ -2089,7 +2070,6 @@
             {
               "description": "קציצת בקר בלחמנייה רכה עם איולי הבית, עלי רוקט, חמוצי הבית, צ'דר מיושן, בצל מקורמל ופריכית גבינה צלויה .\n\nבשר בקר טרי שנטחן במקום מדי יום, מתערובת נתחים של הבית, לקציצה עסיסית ומלאת טעם. \nמוגש עם תוספת לבחירה",
               "id": "554b6f6740b159826d426b0b",
-              "imageUrl": "https://example.invalid/wolt/menu-images/inventa-52.com/assets/6a72d7ba8dc9cf0931efa7cd",
               "name": "ארוחת צ׳יזבורגר אינבנטה",
               "options": [
                 {
@@ -2199,7 +2179,6 @@
             {
               "description": "קציצת בקר 200 גר' בלחמנייה רכה עם מיונז, עלי רוקט, עגבניות מיובשות, גבינת פטה ושמן זית בזיליקום\nמוגש עם תוספת לבחירה\nשף יוצר: טל בדוי\n\nבשר בקר טרי שנטחן במקום מדי יום, מתערובת נתחים של הבית, לקציצה עסיסית ומלאת טעם.",
               "id": "7429db6ef6648d40b1b28a12",
-              "imageUrl": "https://example.invalid/wolt/menu-images/inventa-49.com/assets/6a202aa7a78ccc1ab27f582b",
               "name": "ארוחת בורגר ים תיכוני",
               "options": [
                 {
@@ -2303,7 +2282,6 @@
             {
               "description": "שף גיל פיקטיבי קציצת בקר 200 גר' בלחמנייה רכה עם עלי רוקט, צ'דר מיושן, חמאת צ'ילי, איולי חלפיניו, פלפל כבוש וסלסת עגבניות \nמוגש עם תוספת לבחירה\n\nבשר בקר טרי שנטחן במקום מדי יום, מתערובת נתחים של הבית, לקציצה עסיסית ומלאת טעם.",
               "id": "b888422b239662f5fff2539a",
-              "imageUrl": "https://example.invalid/wolt/menu-images/inventa-26.jpeg",
               "name": "ארוחת ‫הבוער 🌶",
               "options": [
                 {
@@ -2427,7 +2405,6 @@
             {
               "description": "שף רון ממציא\nקציצת בקר 200 גר' בלחמנייה רכה עם חסה, עגבנייה, איולי מעושן, ביצת עין, פסטרמה צלויה וטבעת בצל בבלילת בירה\nמוגש עם תוספת לבחירה\n*ביצת עין עשויה במשלוחים\n\nבשר בקר טרי שנטחן במקום מדי יום, מתערובת נתחים של הבית, לקציצה עסיסית ומלאת טעם.",
               "id": "6aedf6af4206c5ac96cc27e9",
-              "imageUrl": "https://example.invalid/wolt/menu-images/inventa-22.jpeg",
               "name": "ארוחת המבורגר הנמל",
               "options": [
                 {
@@ -2539,7 +2516,6 @@
             {
               "description": "שף רון ממציא\nקציצת בקר 200 גר׳ מושחת בחמאה, בלחמנייה רכה עם חסה, פטריות בשמנת, רוטב יין אדום וגבינת קממבר\nמוגש עם תוספת לבחירה\n\nבשר בקר טרי שנטחן במקום מדי יום, מתערובת נתחים של הבית, לקציצה עסיסית ומלאת טעם.",
               "id": "4371998608840b4fc78c0c10",
-              "imageUrl": "https://example.invalid/wolt/menu-images/inventa-29.jpeg",
               "name": "ארוחת המבורגר השף",
               "options": [
                 {
@@ -2641,7 +2617,6 @@
             {
               "description": "שף שי לדוגמה\nקציצת בקר בלחמנייה רכה עם עלי רוקט, איולי דובדבנים, גבינת עיזים וריבת בצל\nמוגש עם תוספת לבחירה\n\nבשר בקר טרי שנטחן במקום מדי יום, מתערובת נתחים של הבית, לקציצה עסיסית ומלאת טעם.",
               "id": "cca2210ebc466fd33e991073",
-              "imageUrl": "https://example.invalid/wolt/menu-images/inventa-38.jpeg",
               "name": "‫ארוחת הגן הקסום",
               "options": [
                 {
@@ -2755,7 +2730,6 @@
             {
               "description": "שף שי לדוגמה\nעוף פריך בתיבול הבית בלחמנייה רכה עם חסה, בזיליקום, עגבנייה ואיולי שום\nמוגש עם תוספת לבחירה\nהמנה חלבית",
               "id": "f6b214161d633f58b259a674",
-              "imageUrl": "https://example.invalid/wolt/menu-images/inventa-32.jpeg",
               "name": "ארוחת העוף של השכונה",
               "options": [
                 {
@@ -2827,7 +2801,6 @@
             {
               "description": "שף טל בדוי\nחזה עוף פריך בציפוי פירורי לחם ותירס בלחמנייה רכה עם מיונז חריף, כרוב סגול, רוטב באפלו וחמוצים של הבית \nמוגש עם תוספת לבחירה",
               "id": "695dcb28abe201885d28e382",
-              "imageUrl": "https://example.invalid/wolt/menu-images/inventa-13.jpg",
               "name": "ארוחת עוף פריך דרומי",
               "options": [
                 {
@@ -2899,7 +2872,6 @@
             {
               "description": "‫קציצה צמחית מחלבון אפונה בלחמנייה רכה עם חסה, עגבנייה, בצל לבן, גבינה טבעונית ומיונז טבעוני\nמוגש עם תוספת לבחירה",
               "id": "27902ed7c8e3dd0b9d2084f9",
-              "imageUrl": "https://example.invalid/wolt/menu-images/inventa-17.jpeg",
               "name": "‫ארוחת בורגר צמחי 🌱",
               "options": [
                 {
@@ -3011,7 +2983,6 @@
             {
               "description": "שף טל בדוי\nחזה עוף פריך בציפוי פירורי לחם ותירס בלחמנייה רכה עם מיונז חריף, כרוב סגול, רוטב באפלו וחמוצים של הבית",
               "id": "915a8b404ad60de6c90a3af9",
-              "imageUrl": "https://example.invalid/wolt/menu-images/inventa-07.jpg",
               "name": "עוף פריך דרומי",
               "options": [
                 {
@@ -3061,7 +3032,6 @@
             {
               "description": "עוף פריך בתיבול הבית בלחמנייה רכה עם חסה, בזיליקום, עגבנייה ואיולי שום\nשף יוצר: שי לדוגמה\nהמנה חלבית",
               "id": "2a54babeeb4a65a91be3a175",
-              "imageUrl": "https://example.invalid/wolt/menu-images/inventa-31.jpeg",
               "name": "העוף של השכונה",
               "options": [
                 {
@@ -3127,7 +3097,6 @@
             {
               "description": "קציצת בקר 120 גר׳ עשויה היטב בלחמנייה רכה עם חסה, אלף האיים,  עגבנייה ומלפפון חמוץ\nמידת העשייה קבועה\n\nבשר בקר טרי שנטחן במקום מדי יום, מתערובת נתחים של הבית, לקציצה עסיסית ומלאת טעם.",
               "id": "36f6f14731b2144d7eee7aa8",
-              "imageUrl": "https://example.invalid/wolt/menu-images/inventa-40.com/assets/6aa14aef0425b3f7b350c6a4",
               "name": "‫בורגר קטן | WD",
               "options": [
                 {
@@ -3213,7 +3182,6 @@
             {
               "description": "קציצת בקר 120 גר׳ עשויה היטב בלחמנייה רכה עם חסה, אלף האיים, עגבנייה ומלפפון חמוץ\nמוגש עם תוספת לבחירה\nמידת העשייה קבועה\n\nבשר בקר טרי שנטחן במקום מדי יום, מתערובת נתחים של הבית, לקציצה עסיסית ומלאת טעם.",
               "id": "4d32a9bdee85329bca56a70d",
-              "imageUrl": "https://example.invalid/wolt/menu-images/inventa-41.com/assets/6aa14aa80372b822c436a855",
               "name": "‫ארוחת בורגר קטן | WD",
               "options": [
                 {
@@ -3317,7 +3285,6 @@
             {
               "description": "צ'יפס דק ופריך",
               "id": "c2817039411b8723e6cf0de9",
-              "imageUrl": "https://example.invalid/wolt/menu-images/inventa-09.jpeg",
               "name": "צ'יפס הבית",
               "options": [
                 {
@@ -3351,7 +3318,6 @@
             {
               "description": "פלחי תפוחי אדמה מטוגנים בתיבול פפריקה ומלח גס",
               "id": "2ca3f5417827831ebb9056a1",
-              "imageUrl": "https://example.invalid/wolt/menu-images/inventa-21.jpeg",
               "name": "פלחי תפוח אדמה",
               "options": [
                 {
@@ -3385,7 +3351,6 @@
             {
               "description": "צ'יפס פריך מוקפץ עם שום, פטרוזיליה ופרמז'ן",
               "id": "c6fdfa384189ca4d936fdf92",
-              "imageUrl": "https://example.invalid/wolt/menu-images/inventa-45.jpeg",
               "name": "צ'יפס שום ופרמז'ן",
               "options": [
                 {
@@ -3419,7 +3384,6 @@
             {
               "description": "כנפי עוף ברוטב באפלו חריף 🌶\nשף יוצר: טל בדוי",
               "id": "3cb5a436e5b3cef3cf1911ab",
-              "imageUrl": "https://example.invalid/wolt/menu-images/inventa-50.jpg",
               "name": "כנפיים חריפות | 10 יח' 🌶",
               "options": [],
               "page": null,
@@ -3428,7 +3392,6 @@
             {
               "description": "כנפי עוף פריכות ברוטב מתוק של הבית \nשף יוצר : שי לדוגמה",
               "id": "783e97b2a1995e9ed79125e4",
-              "imageUrl": "https://example.invalid/wolt/menu-images/inventa-44.jpeg",
               "name": "כנפי עוף | 10 יח׳",
               "options": [],
               "page": null,
@@ -3437,7 +3400,6 @@
             {
               "description": "נאגטס עוף של הבית",
               "id": "93ec256d4a0b971d66f461ff",
-              "imageUrl": "https://example.invalid/wolt/menu-images/inventa-46.jpeg",
               "name": "נאגטס קטן",
               "options": [
                 {
@@ -3477,7 +3439,6 @@
             {
               "description": "‫2 יח׳ קטשופ ו-2 יח׳ חרדל",
               "id": "ce5fce48acc37a4ea1782dd0",
-              "imageUrl": "https://example.invalid/wolt/menu-images/inventa-10.png",
               "name": "סט רטבים",
               "options": [],
               "page": null,
@@ -3486,7 +3447,6 @@
             {
               "description": "‫40 מ\"ל",
               "id": "c862292ea41bb033299badf5",
-              "imageUrl": "https://example.invalid/wolt/menu-images/inventa-33.jpeg",
               "name": "איולי עשבים (הירוק)",
               "options": [],
               "page": null,
@@ -3495,7 +3455,6 @@
             {
               "description": "‫40 מ\"ל",
               "id": "1c49d35b0315b51f55ac3f09",
-              "imageUrl": "https://example.invalid/wolt/menu-images/inventa-34.jpeg",
               "name": "רוטב ברביקיו מעושן",
               "options": [],
               "page": null,
@@ -3504,7 +3463,6 @@
             {
               "description": "‫40 מ\"ל",
               "id": "695608b03592ec74598f91ad",
-              "imageUrl": "https://example.invalid/wolt/menu-images/inventa-35.jpeg",
               "name": "איולי פלפל חריף",
               "options": [],
               "page": null,
@@ -3513,7 +3471,6 @@
             {
               "description": "‫40 מ\"ל",
               "id": "5d648ed03762a875a39a3d5e",
-              "imageUrl": "https://example.invalid/wolt/menu-images/inventa-37.jpeg",
               "name": "איולי שום קלוי",
               "options": [],
               "page": null,
@@ -3522,7 +3479,6 @@
             {
               "description": "‫40 מ\"ל",
               "id": "4a786552e4aad5f112c80bde",
-              "imageUrl": "https://example.invalid/wolt/menu-images/inventa-30.jpeg",
               "name": "חרדל דיז'ון",
               "options": [],
               "page": null,
@@ -3531,7 +3487,6 @@
             {
               "description": "40 מ\"ל",
               "id": "daa50d33b12ede61049e6686",
-              "imageUrl": "https://example.invalid/wolt/menu-images/inventa-36.jpeg",
               "name": "‫מיונז צמחי 🌱",
               "options": [],
               "page": null,
@@ -3546,7 +3501,6 @@
             {
               "description": "0,5",
               "id": "272d5f922bd87949f840729b",
-              "imageUrl": null,
               "name": "בירת לאגר בהירה",
               "options": [],
               "page": null,
@@ -3555,7 +3509,6 @@
             {
               "description": "0,5",
               "id": "91e20d05c7775d9d0c3adf03",
-              "imageUrl": null,
               "name": "בירת לימון קלה",
               "options": [],
               "page": null,
@@ -3570,7 +3523,6 @@
             {
               "description": "0,5",
               "id": "398a6068d5c3fa145fa2cba8",
-              "imageUrl": "https://example.invalid/wolt/menu-images/inventa-12.jpeg",
               "name": "קולה",
               "options": [],
               "page": null,
@@ -3579,7 +3531,6 @@
             {
               "description": "0,5",
               "id": "dad0bff234c79930b18c2b74",
-              "imageUrl": "https://example.invalid/wolt/menu-images/inventa-25.jpeg",
               "name": "קולה דיאט",
               "options": [],
               "page": null,
@@ -3588,7 +3539,6 @@
             {
               "description": "0,5",
               "id": "fe1a3f4d2ce969b04d811289",
-              "imageUrl": "https://example.invalid/wolt/menu-images/inventa-19.jpeg",
               "name": "סודה לימון",
               "options": [],
               "page": null,
@@ -3597,7 +3547,6 @@
             {
               "description": "0,5",
               "id": "de5df5b2349444b987432da1",
-              "imageUrl": "https://example.invalid/wolt/menu-images/inventa-27.jpeg",
               "name": "סודה לימון דיאט",
               "options": [],
               "page": null,
@@ -3606,7 +3555,6 @@
             {
               "description": "0,5",
               "id": "e5880b888aa0e7f5cc9d9f01",
-              "imageUrl": "https://example.invalid/wolt/menu-images/inventa-28.com/assets/68a6f75510ec70798b7701d7",
               "name": "מי מעיין",
               "options": [],
               "page": null,
@@ -3615,7 +3563,6 @@
             {
               "description": "0,3",
               "id": "e1c77c86f6be7d00e9b1b5e9",
-              "imageUrl": "https://example.invalid/wolt/menu-images/inventa-15.com/assets/68a6f76b10ec70798b7701db",
               "name": "מי סודה",
               "options": [],
               "page": null,
@@ -3624,7 +3571,6 @@
             {
               "description": "0,5",
               "id": "6e0a115e3946e6bc9edd8443",
-              "imageUrl": "https://example.invalid/wolt/menu-images/inventa-18.jpeg",
               "name": "בירה כהה",
               "options": [],
               "page": null,
@@ -3633,7 +3579,6 @@
             {
               "description": "0,5",
               "id": "f2acc7be07224c3287b0d4a6",
-              "imageUrl": "https://example.invalid/wolt/menu-images/inventa-43.jpeg",
               "name": "מיץ תפוזים - בקבוק זכוכית",
               "options": [],
               "page": null,
@@ -3642,7 +3587,6 @@
             {
               "description": "0,5",
               "id": "bc65bbaa632c6bf15c36a4ba",
-              "imageUrl": "https://example.invalid/wolt/menu-images/inventa-42.jpeg",
               "name": "מיץ ענבים - בקבוק זכוכית",
               "options": [],
               "page": null,
@@ -14608,7 +14552,6 @@
             {
               "description": "Description of i1",
               "id": "i1",
-              "imageUrl": "https://example.invalid/i1.jpg",
               "name": "Dish i1",
               "options": [
                 {
@@ -14630,7 +14573,6 @@
             {
               "description": "Description of i2",
               "id": "i2",
-              "imageUrl": null,
               "name": "Dish i2",
               "options": [
                 {
@@ -14676,7 +14618,6 @@
             {
               "description": "",
               "id": "i3",
-              "imageUrl": null,
               "name": "Dish i3",
               "options": [],
               "page": null,
@@ -14691,7 +14632,6 @@
             {
               "description": "Description of i4",
               "id": "i4",
-              "imageUrl": null,
               "name": "Dish i4",
               "options": [],
               "page": null,
@@ -14827,7 +14767,6 @@
             {
               "description": "Description of i1",
               "id": "i1",
-              "imageUrl": null,
               "name": "Dish i1",
               "options": [],
               "page": null,
@@ -14836,7 +14775,6 @@
             {
               "description": "Description of i2",
               "id": "i2",
-              "imageUrl": null,
               "name": "Dish i2",
               "options": [],
               "page": null,
@@ -14845,7 +14783,6 @@
             {
               "description": "Description of i3",
               "id": "i3",
-              "imageUrl": null,
               "name": "Dish i3",
               "options": [],
               "page": null,
@@ -14860,7 +14797,6 @@
             {
               "description": "Description of i4",
               "id": "i4",
-              "imageUrl": null,
               "name": "Dish i4",
               "options": [],
               "page": null,
@@ -15147,7 +15083,6 @@
             {
               "description": "Description of i1",
               "id": "i1",
-              "imageUrl": null,
               "name": "Dish i1",
               "options": [],
               "page": null,
@@ -15226,7 +15161,6 @@
             {
               "description": "Description of i1",
               "id": "i1",
-              "imageUrl": null,
               "name": "Dish i1",
               "options": [
                 {
@@ -15248,7 +15182,6 @@
             {
               "description": "Description of i2",
               "id": "i2",
-              "imageUrl": null,
               "name": "Dish i2",
               "options": [
                 {
@@ -15274,7 +15207,6 @@
             {
               "description": "Description of i3",
               "id": "i3",
-              "imageUrl": null,
               "name": "Dish i3",
               "options": [
                 {
@@ -15296,7 +15228,6 @@
             {
               "description": "Description of i4",
               "id": "i4",
-              "imageUrl": null,
               "name": "Dish i4",
               "options": [
                 {
@@ -15346,7 +15277,6 @@
             {
               "description": "Description of i5",
               "id": "i5",
-              "imageUrl": null,
               "name": "Dish i5",
               "options": [
                 {
@@ -15396,7 +15326,6 @@
             {
               "description": "Description of i6",
               "id": "i6",
-              "imageUrl": null,
               "name": "Dish i6",
               "options": [
                 {
@@ -15416,7 +15345,6 @@
             {
               "description": "Description of i7",
               "id": "i7",
-              "imageUrl": null,
               "name": "Dish i7",
               "options": [
                 {

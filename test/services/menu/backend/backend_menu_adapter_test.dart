@@ -82,13 +82,10 @@ MenuAnalysed _analysis({
 );
 
 /// A 200 body carrying [menu] and [analysis] (raw JSON when given).
-String _okBody(Menu menu, {Object? analysis, bool venueRoute = true}) =>
-    jsonEncode(<String, Object?>{
-      'menu': menu.toJson(),
-      'analysis': analysis is MenuAnalysed ? analysis.toJson() : analysis,
-      if (venueRoute) 'fromCache': true,
-      if (venueRoute) 'fetchedAt': menu.fetchedAt.toIso8601String(),
-    });
+String _okBody(Menu menu, {Object? analysis}) => jsonEncode(<String, Object?>{
+  'menu': menu.toJson(),
+  'analysis': analysis is MenuAnalysed ? analysis.toJson() : analysis,
+});
 
 /// An error body as the backend writes it.
 String _errorBody(String reason, int status) =>
@@ -96,7 +93,6 @@ String _errorBody(String reason, int status) =>
 
 BackendMenuAdapter _adapter({
   required http.Client client,
-  MenuSource source = MenuSource.wolt,
   Uri? baseUrl,
   bool noBase = false,
   FakeInstallIdStore? installIdStore,
@@ -106,7 +102,6 @@ BackendMenuAdapter _adapter({
   client: client,
   baseUrl: noBase ? null : (baseUrl ?? _base),
   installIdStore: installIdStore ?? FakeInstallIdStore(installId: _installId),
-  source: source,
   readOptions: () async => options,
   timeout: timeout,
 );
@@ -128,13 +123,6 @@ MockClient _answering(
 
 void main() {
   runPlatformMenuAdapterContract(
-    'BackendMenuAdapter (wolt)',
-    () => _adapter(client: _echoClient(_woltRef)),
-    refItHandles: _woltRef,
-    refItRejects: _tenbisRef,
-  );
-
-  runPlatformMenuAdapterContract(
     'BackendMenuAdapter (website)',
     () => _adapter(
       client: _echoClient(
@@ -144,35 +132,28 @@ void main() {
           platformId: 'https://example.co.il/menu/',
         ),
       ),
-      source: MenuSource.website,
     ),
     refItHandles: _websiteRef,
     refItRejects: _woltRef,
   );
 
   group('canHandle', () {
-    test('is true only for the configured source', () {
-      final adapter = _adapter(
-        client: _echoClient(_tenbisRef),
-        source: MenuSource.tenbis,
-      );
-      expect(adapter.source, MenuSource.tenbis);
-      expect(adapter.canHandle(_tenbisRef), isTrue);
+    test('is true for a website ref only: never Wolt or 10bis (D39)', () {
+      final adapter = _adapter(client: _echoClient(_websiteRef));
+      expect(adapter.source, MenuSource.website);
+      expect(adapter.canHandle(_websiteRef), isTrue);
       expect(adapter.canHandle(_woltRef), isFalse);
-      expect(adapter.canHandle(_websiteRef), isFalse);
+      expect(adapter.canHandle(_tenbisRef), isFalse);
     });
 
     test('is false for every ref when no backend is configured', () {
-      final adapter = _adapter(client: _echoClient(_woltRef), noBase: true);
-      expect(adapter.canHandle(_woltRef), isFalse);
+      final adapter = _adapter(client: _echoClient(_websiteRef), noBase: true);
+      expect(adapter.canHandle(_websiteRef), isFalse);
     });
 
-    test('is false for a source the backend serves no menu for', () {
+    test('is false for a scan ref', () {
       const scanRef = VenueRef(source: MenuSource.scan, platformId: 'ab12');
-      final adapter = _adapter(
-        client: _echoClient(scanRef),
-        source: MenuSource.scan,
-      );
+      final adapter = _adapter(client: _echoClient(scanRef));
       expect(adapter.canHandle(scanRef), isFalse);
     });
   });
@@ -187,7 +168,7 @@ void main() {
         installIdStore: store,
       );
 
-      final result = await adapter.fetch(_woltRef);
+      final result = await adapter.fetch(_websiteRef);
 
       expect(
         result,
@@ -212,10 +193,7 @@ void main() {
 
     test('a website ref that is not an http(s) URL is unsupported', () async {
       final requests = <http.Request>[];
-      final adapter = _adapter(
-        client: _answering('', 200, requests),
-        source: MenuSource.website,
-      );
+      final adapter = _adapter(client: _answering('', 200, requests));
 
       final result = await adapter.fetch(
         const VenueRef(
@@ -232,121 +210,6 @@ void main() {
     });
   });
 
-  group('venue route request', () {
-    test('GETs the venue route with classify and the default limit', () async {
-      final requests = <http.Request>[];
-      final adapter = _adapter(
-        client: _answering(_okBody(_menu(_woltRef)), 200, requests),
-      );
-
-      await adapter.fetch(_woltRef);
-
-      expect(requests, hasLength(1));
-      final request = requests.single;
-      expect(request.method, 'GET');
-      expect(
-        request.url.toString(),
-        'http://localhost:8000/v1/venue-menus/wolt/inventa'
-        '?classify=true&netCarbLimitGrams=$defaultNetCarbLimitGrams',
-      );
-      expect(request.url.queryParametersAll.containsKey('constraints'), false);
-    });
-
-    test('names tenbis by its wire name', () async {
-      final requests = <http.Request>[];
-      final adapter = _adapter(
-        client: _answering(_okBody(_menu(_tenbisRef)), 200, requests),
-        source: MenuSource.tenbis,
-      );
-
-      await adapter.fetch(_tenbisRef);
-
-      expect(requests.single.url.path, '/v1/venue-menus/tenbis/12345');
-    });
-
-    test('repeats constraints once per fragment, verbatim', () async {
-      final requests = <http.Request>[];
-      const options = ClassificationOptions(
-        netCarbLimitGrams: 12,
-        dietaryConstraints: <String>[
-          seedOilFreeConstraint,
-          dairyFreeConstraint,
-        ],
-      );
-      final adapter = _adapter(
-        client: _answering(_okBody(_menu(_woltRef)), 200, requests),
-        options: options,
-      );
-
-      await adapter.fetch(_woltRef);
-
-      final url = requests.single.url;
-      expect(url.queryParameters['classify'], 'true');
-      expect(url.queryParameters['netCarbLimitGrams'], '12');
-      expect(url.queryParametersAll['constraints'], <String>[
-        seedOilFreeConstraint,
-        dairyFreeConstraint,
-      ]);
-      expect(
-        'constraints='.allMatches(url.query),
-        hasLength(2),
-        reason: 'repeated, never comma-joined',
-      );
-    });
-
-    test('percent-encodes the platform id as one path segment', () {
-      final url = BackendMenuAdapter.venueMenuUri(
-        Uri.parse('http://host:8000/api/'),
-        const VenueRef(source: MenuSource.wolt, platformId: 'a b/c?d'),
-        const ClassificationOptions(),
-      );
-
-      expect(
-        url.toString(),
-        startsWith('http://host:8000/api/v1/venue-menus/wolt/a%20b%2Fc%3Fd?'),
-      );
-      expect(url.pathSegments.last, 'a b/c?d');
-    });
-
-    test('sends the install id and never an Authorization header', () async {
-      final requests = <http.Request>[];
-      final adapter = _adapter(
-        client: _answering(_okBody(_menu(_woltRef)), 200, requests),
-      );
-
-      await adapter.fetch(_woltRef);
-
-      final headers = requests.single.headers;
-      expect(headers[BackendMenuAdapter.installIdHeader], _installId);
-      expect(
-        headers.keys.map((key) => key.toLowerCase()),
-        isNot(contains('authorization')),
-      );
-    });
-
-    test('reads the options anew on every fetch', () async {
-      final requests = <http.Request>[];
-      var limit = 6;
-      final adapter = BackendMenuAdapter(
-        client: _answering(_okBody(_menu(_woltRef)), 200, requests),
-        baseUrl: _base,
-        installIdStore: FakeInstallIdStore(),
-        source: MenuSource.wolt,
-        readOptions: () async =>
-            ClassificationOptions(netCarbLimitGrams: limit),
-      );
-
-      await adapter.fetch(_woltRef);
-      limit = 20;
-      await adapter.fetch(_woltRef);
-
-      expect(
-        requests.map((r) => r.url.queryParameters['netCarbLimitGrams']),
-        <String>['6', '20'],
-      );
-    });
-  });
-
   group('website route request', () {
     test('POSTs the URL and the options as camelCase JSON', () async {
       final requests = <http.Request>[];
@@ -355,12 +218,7 @@ void main() {
         dietaryConstraints: <String>[carnivoreOnlyConstraint],
       );
       final adapter = _adapter(
-        client: _answering(
-          _okBody(_menu(_websiteRef), venueRoute: false),
-          200,
-          requests,
-        ),
-        source: MenuSource.website,
+        client: _answering(_okBody(_menu(_websiteRef)), 200, requests),
         baseUrl: Uri.parse('http://localhost:8000/'),
         options: options,
       );
@@ -393,8 +251,7 @@ void main() {
         platformId: 'https://example.co.il/menu/',
       );
       final adapter = _adapter(
-        client: _answering(_okBody(_menu(serverRef), venueRoute: false), 200),
-        source: MenuSource.website,
+        client: _answering(_okBody(_menu(serverRef)), 200),
       );
 
       final result = await adapter.fetch(_websiteRef);
@@ -416,18 +273,21 @@ void main() {
       );
       final analysis = _analysis(options: options.snapshot);
       final adapter = _adapter(
-        client: _answering(_okBody(_menu(_woltRef), analysis: analysis), 200),
+        client: _answering(
+          _okBody(_menu(_websiteRef), analysis: analysis),
+          200,
+        ),
         options: options,
       );
 
-      final result = await adapter.fetch(_woltRef);
+      final result = await adapter.fetch(_websiteRef);
 
       expect((result as MenuFetched).analysis, analysis);
     });
 
     test('carries the dishes job named beside a kept analysis (D38)', () async {
       final body = jsonDecode(
-        _okBody(_menu(_woltRef), analysis: _analysis()),
+        _okBody(_menu(_websiteRef), analysis: _analysis()),
       ) as Map<String, Object?>;
       String fetchWith(Map<String, Object?> improvement) =>
           jsonEncode(<String, Object?>{...body, 'improvement': improvement});
@@ -437,10 +297,10 @@ void main() {
           fetchWith(<String, Object?>{'id': 'job-4', 'kind': 'dishes'}),
           200,
         ),
-      ).fetch(_woltRef);
+      ).fetch(_websiteRef);
       final pages = await _adapter(
         client: _answering(fetchWith(<String, Object?>{'id': 'job-5'}), 200),
-      ).fetch(_woltRef);
+      ).fetch(_websiteRef);
       final dropped = await _adapter(
         client: _answering(
           fetchWith(<String, Object?>{'id': 'job-6', 'kind': 'dishes'}),
@@ -448,7 +308,7 @@ void main() {
         ),
         // The analysis is dropped under other options, so is its job.
         options: const ClassificationOptions(netCarbLimitGrams: 12),
-      ).fetch(_woltRef);
+      ).fetch(_websiteRef);
 
       expect((dishes as MenuFetched).dishesJob, 'job-4');
       expect((pages as MenuFetched).dishesJob, isNull);
@@ -462,10 +322,13 @@ void main() {
     test('accepts an analysis with no options under the defaults', () async {
       final analysis = _analysis();
       final adapter = _adapter(
-        client: _answering(_okBody(_menu(_woltRef), analysis: analysis), 200),
+        client: _answering(
+          _okBody(_menu(_websiteRef), analysis: analysis),
+          200,
+        ),
       );
 
-      final result = await adapter.fetch(_woltRef);
+      final result = await adapter.fetch(_websiteRef);
 
       expect((result as MenuFetched).analysis, analysis);
     });
@@ -480,10 +343,10 @@ void main() {
           'version': '0.4',
         };
       final adapter = _adapter(
-        client: _answering(_okBody(_menu(_woltRef), analysis: raw), 200),
+        client: _answering(_okBody(_menu(_websiteRef), analysis: raw), 200),
       );
 
-      final result = await adapter.fetch(_woltRef);
+      final result = await adapter.fetch(_websiteRef);
 
       final analysis = (result as MenuFetched).analysis;
       expect(analysis, isNotNull);
@@ -498,7 +361,7 @@ void main() {
       final adapter = _adapter(
         client: _answering(
           _okBody(
-            _menu(_woltRef),
+            _menu(_websiteRef),
             analysis: _analysis(
               options: const AnalysisOptionsSnapshot(netCarbLimitGrams: 6),
             ),
@@ -508,17 +371,17 @@ void main() {
         options: const ClassificationOptions(netCarbLimitGrams: 12),
       );
 
-      final result = await adapter.fetch(_woltRef);
+      final result = await adapter.fetch(_websiteRef);
 
       expect((result as MenuFetched).analysis, isNull);
-      expect(result.menu.venueRef, _woltRef);
+      expect(result.menu.venueRef, _websiteRef);
     });
 
     test('drops an analysis made under other constraints', () async {
       final adapter = _adapter(
         client: _answering(
           _okBody(
-            _menu(_woltRef),
+            _menu(_websiteRef),
             analysis: _analysis(
               options: const AnalysisOptionsSnapshot(netCarbLimitGrams: 6),
             ),
@@ -530,7 +393,7 @@ void main() {
         ),
       );
 
-      final result = await adapter.fetch(_woltRef);
+      final result = await adapter.fetch(_websiteRef);
 
       expect((result as MenuFetched).analysis, isNull);
     });
@@ -539,7 +402,7 @@ void main() {
       final adapter = _adapter(
         client: _answering(
           _okBody(
-            _menu(_woltRef),
+            _menu(_websiteRef),
             analysis: _analysis(
               options: const ClassificationOptions().snapshot,
               schemaVersion: MenuAnalysed.currentSchemaVersion + 1,
@@ -549,7 +412,7 @@ void main() {
         ),
       );
 
-      final result = await adapter.fetch(_woltRef);
+      final result = await adapter.fetch(_websiteRef);
 
       expect((result as MenuFetched).analysis, isNull);
     });
@@ -558,14 +421,14 @@ void main() {
       final adapter = _adapter(
         client: _answering(
           _okBody(
-            _menu(_woltRef),
+            _menu(_websiteRef),
             analysis: <String, Object?>{'dishes': 'nope'},
           ),
           200,
         ),
       );
 
-      final result = await adapter.fetch(_woltRef);
+      final result = await adapter.fetch(_websiteRef);
 
       expect(result, isA<MenuFetched>());
       expect((result as MenuFetched).analysis, isNull);
@@ -573,10 +436,10 @@ void main() {
 
     test('with a null analysis is the menu alone', () async {
       final adapter = _adapter(
-        client: _answering(_okBody(_menu(_woltRef)), 200),
+        client: _answering(_okBody(_menu(_websiteRef)), 200),
       );
 
-      final result = await adapter.fetch(_woltRef);
+      final result = await adapter.fetch(_websiteRef);
 
       expect((result as MenuFetched).analysis, isNull);
     });
@@ -593,7 +456,7 @@ void main() {
       );
 
       expect(
-        await adapter.fetch(_woltRef),
+        await adapter.fetch(_websiteRef),
         const MenuFetchFailed(
           reason: MenuFetchFailureReason.platformChanged,
           statusCode: 200,
@@ -605,7 +468,7 @@ void main() {
       final adapter = _adapter(client: _answering('<html>', 200));
 
       expect(
-        await adapter.fetch(_woltRef),
+        await adapter.fetch(_websiteRef),
         const MenuFetchFailed(
           reason: MenuFetchFailureReason.platformChanged,
           statusCode: 200,
@@ -621,7 +484,7 @@ void main() {
       );
 
       expect(
-        await adapter.fetch(_woltRef),
+        await adapter.fetch(_websiteRef),
         const MenuFetchFailed(
           reason: MenuFetchFailureReason.backendUnreachable,
         ),
@@ -634,7 +497,7 @@ void main() {
       );
 
       expect(
-        await adapter.fetch(_woltRef),
+        await adapter.fetch(_websiteRef),
         const MenuFetchFailed(
           reason: MenuFetchFailureReason.backendUnreachable,
         ),
@@ -649,101 +512,12 @@ void main() {
       );
 
       expect(
-        await adapter.fetch(_woltRef),
-        const MenuFetchFailed(
-          reason: MenuFetchFailureReason.backendUnreachable,
-        ),
-      );
-    });
-
-    test('a website ClientException is backendUnreachable', () async {
-      final adapter = _adapter(
-        client: MockClient((_) async => throw http.ClientException('down')),
-        source: MenuSource.website,
-      );
-
-      expect(
         await adapter.fetch(_websiteRef),
         const MenuFetchFailed(
           reason: MenuFetchFailureReason.backendUnreachable,
         ),
       );
     });
-
-    test(
-      'a website TLS handshake failure (#278) is backendUnreachable',
-      () async {
-        final adapter = _adapter(
-          client: MockClient((_) async => throw const FakeHandshakeException()),
-          source: MenuSource.website,
-        );
-
-        expect(
-          await adapter.fetch(_websiteRef),
-          const MenuFetchFailed(
-            reason: MenuFetchFailureReason.backendUnreachable,
-          ),
-        );
-      },
-    );
-  });
-
-  group('venue route errors', () {
-    final cases = <(int, String, MenuFetchFailureReason)>[
-      (404, _errorBody('notFound', 404), MenuFetchFailureReason.notFound),
-      (
-        502,
-        _errorBody('platformChanged', 502),
-        MenuFetchFailureReason.platformChanged,
-      ),
-      (
-        422,
-        _errorBody('notARestaurant', 422),
-        MenuFetchFailureReason.notARestaurant,
-      ),
-      (502, _errorBody('offline', 502), MenuFetchFailureReason.offline),
-      (504, _errorBody('timeout', 504), MenuFetchFailureReason.offline),
-      (
-        429,
-        _errorBody('rateLimited', 429),
-        MenuFetchFailureReason.backendUnreachable,
-      ),
-      (
-        400,
-        _errorBody('badResponse', 400),
-        MenuFetchFailureReason.backendUnreachable,
-      ),
-      (
-        422,
-        jsonEncode(<String, Object?>{
-          'detail': <Object?>[
-            <String, Object?>{'type': 'x', 'loc': <Object?>[], 'msg': 'm'},
-          ],
-        }),
-        MenuFetchFailureReason.backendUnreachable,
-      ),
-      (
-        404,
-        jsonEncode(<String, Object?>{'detail': 'Not Found'}),
-        MenuFetchFailureReason.backendUnreachable,
-      ),
-      (500, 'Internal Server Error', MenuFetchFailureReason.backendUnreachable),
-      (
-        502,
-        _errorBody('somethingNew', 502),
-        MenuFetchFailureReason.backendUnreachable,
-      ),
-    ];
-    for (final (status, body, reason) in cases) {
-      test('$status $body is $reason', () async {
-        final adapter = _adapter(client: _answering(body, status));
-
-        expect(
-          await adapter.fetch(_woltRef),
-          MenuFetchFailed(reason: reason, statusCode: status),
-        );
-      });
-    }
   });
 
   group('website route errors', () {
@@ -777,10 +551,7 @@ void main() {
         final body = wire == null
             ? jsonEncode(<String, Object?>{'detail': 'Not Found'})
             : _errorBody(wire, status);
-        final adapter = _adapter(
-          client: _answering(body, status),
-          source: MenuSource.website,
-        );
+        final adapter = _adapter(client: _answering(body, status));
 
         expect(
           await adapter.fetch(_websiteRef),
@@ -798,10 +569,7 @@ void main() {
     }
 
     test('a non-JSON error body is backendUnreachable', () async {
-      final adapter = _adapter(
-        client: _answering('Bad Gateway', 502),
-        source: MenuSource.website,
-      );
+      final adapter = _adapter(client: _answering('Bad Gateway', 502));
 
       expect(
         await adapter.fetch(_websiteRef),

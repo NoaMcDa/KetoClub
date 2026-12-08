@@ -641,15 +641,6 @@ void main() {
       expect(extraCategoryWordsEn, isNot(contains('sides')));
       expect(foodCategoryWordsHe, contains('תוספות'));
     });
-
-    test('the automatic quick score is on by default, within the fetch '
-        'bound', () {
-      expect(venueAutoEstimateLimit, greaterThan(0));
-      expect(
-        venueEstimateConcurrency,
-        lessThanOrEqualTo(venueAutoEstimateLimit),
-      );
-    });
   });
 
   group('Keton templates (#523)', () {

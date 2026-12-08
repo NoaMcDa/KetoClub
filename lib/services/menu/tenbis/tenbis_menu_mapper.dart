@@ -70,9 +70,8 @@ import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
 ///   objects each carrying a non-empty `name`. A missing `choices` is no
 ///   options. A sub's `price`, `isForced` and `maxPicksAllowed` are not
 ///   part of [DishOption] and are read nowhere.
-/// - `dishImageUrl` becomes [Dish.imageUrl] when it is a non-empty
-///   `String` (10bis sends `''` for a dish without a photo), and null
-///   otherwise.
+/// - `dishImageUrl` is never read: KetoClub shows no platform's
+///   photographs (architecture.md D39).
 /// - A dish id already used by an earlier category is dropped from every
 ///   later category: first category wins, as in `WoltMenuMapper`
 ///   (architecture.md §9.4 rules 3, 7).
@@ -193,7 +192,6 @@ abstract final class TenBisMenuMapper {
     final rawDescription = raw['dishDescription'];
     final rawPrice = raw['dishPrice'];
     final rawChoices = raw['choices'];
-    final rawImage = raw['dishImageUrl'];
     if (id == null) return null;
     if (name is! String || name.isEmpty) return null;
     if (rawDescription != null && rawDescription is! String) return null;
@@ -217,7 +215,6 @@ abstract final class TenBisMenuMapper {
       options: options,
       // A missing or empty image is never a mapping failure; see the
       // class doc comment.
-      imageUrl: rawImage is String && rawImage.isNotEmpty ? rawImage : null,
     );
   }
 

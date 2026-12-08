@@ -25,12 +25,11 @@ const String woltDefaultAppLanguage = 'en';
 ///
 /// [language] becomes `app-language`; [webClientId] becomes
 /// `x-wolt-web-clientid` and must never be KetoClub's install id, which is
-/// sent to KetoClub's backend and nowhere else (D12). A browser forbids a
-/// page from setting `User-Agent`, so pass [includeUserAgent] false there.
+/// sent to KetoClub's backend and nowhere else (D12). Only a phone sends
+/// these: a browser never asks Wolt (architecture.md D39).
 Map<String, String> woltWebHeaders({
   required String language,
   required String webClientId,
-  bool includeUserAgent = true,
 }) => <String, String>{
   'Accept': 'application/json',
   'platform': 'Web',
@@ -39,7 +38,7 @@ Map<String, String> woltWebHeaders({
   'app-language': language,
   'x-wolt-web-clientid': webClientId,
   'w-wolt-session-id': woltSessionIdNoConsent,
-  if (includeUserAgent) 'User-Agent': browserUserAgent,
+  'User-Agent': browserUserAgent,
 };
 
 /// A random (version 4) UUID drawn from [random], in the canonical

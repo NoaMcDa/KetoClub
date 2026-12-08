@@ -28,18 +28,12 @@ import 'package:ketoclub/utils/wolt_headers.dart';
 /// — never an empty menu — so if this endpoint goes the same way, the
 /// user is told the platform changed rather than shown nothing.
 ///
-/// **Web caveat:** Wolt does not send CORS headers for foreign origins,
-/// so a request made from a browser is blocked before this class ever
-/// sees a response. The browser surfaces that block as the same
-/// [http.ClientException] a dead network would raise, so [fetch] reports
-/// it as [MenuFetchFailureReason.blockedByBrowser] rather than `offline`
-/// whenever it [runsInBrowser] and no [proxyBase] is configured: the
-/// user's way out is the phone app, not a retry (architecture.md §10,
-/// §13). When [proxyBase] is set — the web build routes through
-/// KetoClub's own CORS-forwarding backend (`backend_plan.md` §4.1) — that
-/// caveat no longer applies: the browser talks to KetoClub's own origin,
-/// which grants itself CORS, and a request failure there is reported as
-/// [MenuFetchFailureReason.backendUnreachable] instead.
+/// **Phones only (architecture.md D39).** Wolt does not send CORS headers
+/// for foreign origins, so a browser could never read the answer, and
+/// KetoClub's backend no longer fetches Wolt for anyone. In a browser
+/// ([runsInBrowser]) [fetch] therefore sends nothing and answers
+/// [MenuFetchFailureReason.blockedByBrowser] at once: the user's way out
+/// is the phone app, not a retry (architecture.md §10, §13).
 final class WoltMenuAdapter implements PlatformMenuAdapter {
   /// Creates an adapter that sends its requests through [client]. The
   /// parameter is named `client`, not `_client`, so it cannot be an
@@ -48,12 +42,6 @@ final class WoltMenuAdapter implements PlatformMenuAdapter {
   /// [runsInBrowser] defaults to [kIsWeb] and exists so a test can
   /// exercise both the browser and the native mapping of a failed
   /// request on one platform.
-  ///
-  /// [proxyBase] is null by default, meaning every request goes straight
-  /// to Wolt. When set, [fetch] instead asks KetoClub's own backend at
-  /// [proxyBase] to fetch the menu on the client's behalf
-  /// (`backend_plan.md` §3.3, §4.1), which is how the web build works
-  /// around Wolt's missing CORS headers.
   ///
   /// [random] is the source of the per-instance web client id and
   /// defaults to [Random.secure]; nothing is drawn from it until the
@@ -64,7 +52,6 @@ final class WoltMenuAdapter implements PlatformMenuAdapter {
   new({
     required http.Client client,
     required Clock clock,
-    this.proxyBase,
     this.runsInBrowser = kIsWeb,
     Random? random,
   })
@@ -91,16 +78,10 @@ final class WoltMenuAdapter implements PlatformMenuAdapter {
 
   final Random? _random;
 
-  /// Whether requests go out through a browser. A browser forbids a page
-  /// from setting `User-Agent`, so the header is omitted there, and it
-  /// turns Wolt's missing CORS headers into a request failure that
-  /// [fetch] must not confuse with being offline (architecture.md §13).
+  /// Whether this build runs in a browser, where Wolt's missing CORS
+  /// headers block every request, so [fetch] sends none
+  /// (architecture.md §13, D39).
   final bool runsInBrowser;
-
-  /// KetoClub's own backend, when [fetch] should go through it rather
-  /// than straight to Wolt (`backend_plan.md` §3.3, §4.1). Null means
-  /// direct to Wolt.
-  final Uri? proxyBase;
 
   /// The `x-wolt-web-clientid` value: a random UUID generated once per
   /// adapter, the way wolt.com keeps one per browser. Deliberately not
@@ -115,34 +96,30 @@ final class WoltMenuAdapter implements PlatformMenuAdapter {
 
   @override
   Future<MenuFetchResult> fetch(VenueRef ref) async {
-    final proxyBase = this.proxyBase;
-    final uri = proxyBase != null
-        ? _proxyUri(proxyBase, ref.platformId)
-        : Uri(
-            scheme: 'https',
-            host: 'consumer-api.wolt.com',
-            // Segments, so a slug holding a decoded `/` or `?` (#283) is
-            // escaped rather than read as more path or a query.
-            pathSegments: <String>[
-              'consumer-api',
-              'consumer-assortment',
-              'v1',
-              'venues',
-              'slug',
-              ref.platformId,
-              'assortment',
-            ],
-          );
-    final headers = proxyBase != null
-        // The backend builds Wolt's headers itself (`backend_plan.md`
-        // §3.3) and must receive nothing it would have to strip.
-        ? const <String, String>{'Accept': 'application/json'}
-        : woltWebHeaders(
-            language: woltDefaultAppLanguage,
-            webClientId: _webClientId,
-            // A browser could not set a User-Agent regardless.
-            includeUserAgent: !runsInBrowser,
-          );
+    if (runsInBrowser) {
+      return const MenuFetchFailed(
+        reason: MenuFetchFailureReason.blockedByBrowser,
+      );
+    }
+    final uri = Uri(
+      scheme: 'https',
+      host: 'consumer-api.wolt.com',
+      // Segments, so a slug holding a decoded `/` or `?` (#283) is
+      // escaped rather than read as more path or a query.
+      pathSegments: <String>[
+        'consumer-api',
+        'consumer-assortment',
+        'v1',
+        'venues',
+        'slug',
+        ref.platformId,
+        'assortment',
+      ],
+    );
+    final headers = woltWebHeaders(
+      language: woltDefaultAppLanguage,
+      webClientId: _webClientId,
+    );
 
     http.Response response;
     try {
@@ -153,32 +130,10 @@ final class WoltMenuAdapter implements PlatformMenuAdapter {
       // http.ClientException, and what IOClient lets through unwrapped: a
       // TLS HandshakeException, a SocketException while the body is read
       // (issue #278). `services/` may not import dart:io to name them.
-      if (proxyBase != null) {
-        // KetoClub's own backend could not be reached at all — distinct
-        // from Wolt being unreachable, which the backend reports as a
-        // 502/504 status below, not an exception here.
-        return const MenuFetchFailed(
-          reason: MenuFetchFailureReason.backendUnreachable,
-        );
-      }
-      // A browser reports a CORS refusal exactly as it reports a dead
-      // network, and Wolt refuses every foreign origin, so in a browser a
-      // client-side failure is the block, not the network
-      // (architecture.md §13).
-      return MenuFetchFailed(
-        reason: runsInBrowser
-            ? MenuFetchFailureReason.blockedByBrowser
-            : MenuFetchFailureReason.offline,
-      );
+      return const MenuFetchFailed(reason: MenuFetchFailureReason.offline);
     }
 
     final statusCode = response.statusCode;
-    if (proxyBase != null && (statusCode == 502 || statusCode == 504)) {
-      // The backend's own proxy-originated statuses for "Wolt was
-      // unreachable" and "Wolt timed out" (`backend_plan.md` §3.3): both
-      // are the same "try again" story as a direct offline result.
-      return const MenuFetchFailed(reason: MenuFetchFailureReason.offline);
-    }
     if (statusCode == 404) {
       return const MenuFetchFailed(
         reason: MenuFetchFailureReason.notFound,
@@ -210,20 +165,5 @@ final class WoltMenuAdapter implements PlatformMenuAdapter {
     }
 
     return WoltMenuMapper.toMenu(decoded, ref: ref, fetchedAt: _clock.now());
-  }
-
-  /// The proxied request URL for [platformId] under [base]
-  /// (`backend_plan.md` §3.3): `{base}/v1/proxy/wolt/venues/slug/
-  /// {platformId}/assortment`, whether or not [base] itself ends with a
-  /// trailing slash.
-  static Uri _proxyUri(Uri base, String platformId) {
-    final rendered = base.toString();
-    final trimmed = rendered.endsWith('/')
-        ? rendered.substring(0, rendered.length - 1)
-        : rendered;
-    return Uri.parse(
-      '$trimmed/v1/proxy/wolt/venues/slug/'
-      '${Uri.encodeComponent(platformId)}/assortment',
-    );
   }
 }

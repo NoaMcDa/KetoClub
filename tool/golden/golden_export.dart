@@ -33,7 +33,6 @@ import 'package:ketoclub/services/menu/website/website_html.dart';
 import 'package:ketoclub/services/menu/website/website_menu_locator.dart';
 import 'package:ketoclub/services/menu/wolt/wolt_menu_mapper.dart';
 import 'package:ketoclub/services/platform/clock.dart';
-import 'package:ketoclub/services/venue/wolt/wolt_venue_mapper.dart';
 import 'package:ketoclub/utils/classification_rules.dart';
 import 'package:ketoclub/utils/constants.dart';
 import 'package:ketoclub/utils/dish_kind.dart';
@@ -58,7 +57,6 @@ const List<String> goldenFileNames = <String>[
   'website.json',
   'wolt_menu.json',
   'tenbis_menu.json',
-  'wolt_venues.json',
   'dish_kind.json',
   'score.json',
 ];
@@ -94,7 +92,6 @@ Future<Map<String, Object?>> buildGoldens() async {
     'website.json': _website(),
     'wolt_menu.json': _woltMenus(inputs),
     'tenbis_menu.json': _tenBisMenus(inputs),
-    'wolt_venues.json': _woltVenues(),
     'dish_kind.json': _dishKinds(inputs),
     'score.json': await _scores(inputs),
   };
@@ -224,25 +221,6 @@ Map<String, Object?> _match(RuleMatch match) => <String, Object?>{
   'isNonKeto': match.isNonKeto,
   'baseLabel': match.baseLabel,
   'instructions': match.instructions,
-};
-
-/// A [Venue] in the shape the backend's `Venue` model mirrors. Written
-/// here rather than read from `Venue.toJson`, which `lib/models/venue.dart`
-/// does not have yet.
-Map<String, Object?> _venue(Venue venue) => <String, Object?>{
-  'ref': venue.ref.toJson(),
-  'name': venue.name,
-  'address': venue.address,
-  'latitude': venue.latitude,
-  'longitude': venue.longitude,
-  'sourceUrl': venue.sourceUrl,
-  'cuisineTags': venue.cuisineTags,
-  'isOnline': venue.isOnline,
-  'imageUrl': venue.imageUrl,
-  'shortDescription': venue.shortDescription,
-  'platformRating': venue.platformRating,
-  'estimateMinutes': venue.estimateMinutes,
-  'city': venue.city,
 };
 
 /// A [VerdictCounts] with its derived score.
@@ -854,7 +832,7 @@ Map<String, Object?> _websiteEntry(WebsiteCase page) {
 }
 
 // ---------------------------------------------------------------------------
-// wolt_menu.json, tenbis_menu.json, wolt_venues.json
+// wolt_menu.json, tenbis_menu.json
 // ---------------------------------------------------------------------------
 
 List<Object?> _woltMenus(_Inputs inputs) {
@@ -903,24 +881,6 @@ List<Object?> _tenBisMenus(_Inputs inputs) {
           ),
         )?.toJson(),
         'notFound': TenBisMenuMapper.isNotFound(raw),
-      },
-  ];
-}
-
-List<Object?> _woltVenues() {
-  final payloads = <String, Map<String, Object?>>{
-    'wolt_pages_restaurants.json': _readJson(
-      'test/fixtures/wolt_pages_restaurants.json',
-    ),
-    'wolt_pages_search.json': _readJson('test/fixtures/wolt_pages_search.json'),
-    ...woltVenueSyntheticPayloads(),
-  };
-  return <Object?>[
-    for (final MapEntry(key: name, value: raw) in payloads.entries)
-      <String, Object?>{
-        'name': name,
-        'raw': raw,
-        'venues': WoltVenueMapper.map(raw)?.map(_venue).toList(),
       },
   ];
 }

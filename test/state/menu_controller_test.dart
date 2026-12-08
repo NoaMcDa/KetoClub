@@ -33,6 +33,13 @@ import '../fakes/fake_visit_history_store.dart';
 /// The venue every test opens, unless a test builds its own.
 const VenueRef _ref = VenueRef(source: MenuSource.wolt, platformId: 'v1');
 
+/// A venue whose menu may go to the shared menu store: a restaurant's own
+/// website. A Wolt or 10bis menu never does (architecture.md D39).
+const VenueRef _storableRef = VenueRef(
+  source: MenuSource.website,
+  platformId: 'https://bistro.example/menu',
+);
+
 /// A minimal, valid [Dish] named [name].
 Dish _dish(String name, {String id = 'd1'}) => Dish(
   id: id,
@@ -44,14 +51,15 @@ Dish _dish(String name, {String id = 'd1'}) => Dish(
 
 /// A minimal, valid [Menu] for [_ref], fetched at [fetchedAt], containing
 /// [dishes] under one category.
-Menu _menuOf(List<Dish> dishes, {DateTime? fetchedAt}) => Menu(
-  venueRef: _ref,
-  currency: 'ILS',
-  fetchedAt: fetchedAt ?? DateTime.utc(2026),
-  categories: <MenuCategory>[
-    MenuCategory(id: 'c1', name: 'Mains', dishes: dishes),
-  ],
-);
+Menu _menuOf(List<Dish> dishes, {DateTime? fetchedAt, VenueRef ref = _ref}) =>
+    Menu(
+      venueRef: ref,
+      currency: 'ILS',
+      fetchedAt: fetchedAt ?? DateTime.utc(2026),
+      categories: <MenuCategory>[
+        MenuCategory(id: 'c1', name: 'Mains', dishes: dishes),
+      ],
+    );
 
 /// A verdict for [dish] with [verdict], defaulting its explanation, and
 /// requiring [modification] only when [verdict] is
@@ -2229,22 +2237,22 @@ void main() {
       store,
     );
 
-    /// Opens [_ref] on a fresh controller, waits for its upload, and
+    /// Opens [_storableRef] on a fresh controller, waits for its upload, and
     /// returns the controller.
     Future<MenuController> openOnce({VenueOpenHint? hint}) async {
       final controller = newController();
-      await controller.open(_ref, hint: hint);
+      await controller.open(_storableRef, hint: hint);
       await controller.lastUpload;
       return controller;
     }
 
-    /// An entry for [_ref], last opened at [lastOpenedAt].
+    /// An entry for [_storableRef], last opened at [lastOpenedAt].
     VisitEntry visit({
       required DateTime lastOpenedAt,
       String? name,
       String? city,
     }) => VisitEntry(
-      ref: _ref,
+      ref: _storableRef,
       name: name,
       city: city,
       firstOpenedAt: DateTime.utc(2025),
@@ -2286,8 +2294,8 @@ void main() {
     test('a successful open records exactly one visit, with the dish '
         'count, the score and the verdict counts', () async {
       // Arrange
-      final menu = _menuOf([steak, salad]);
-      repository.stub(_ref, MenuFetched(menu: menu));
+      final menu = _menuOf([steak, salad], ref: _storableRef);
+      repository.stub(_storableRef, MenuFetched(menu: menu));
       classifier.respondWith(
         MenuAnalysed(
           dishes: [
@@ -2305,19 +2313,22 @@ void main() {
 
       // Assert
       final call = history.recordCalls.single;
-      expect(call.ref, _ref);
+      expect(call.ref, _storableRef);
       expect(call.dishCount, 2);
       expect(call.greenCount, 1);
       expect(call.yellowCount, 1);
       expect(call.score, controller.ketoScoreOutOfTen);
       expect(call.score, isNotNull);
-      expect((await history.read(_ref))!.openCount, 1);
+      expect((await history.read(_storableRef))!.openCount, 1);
     });
 
     test('a failed analysis records the visit with its dish count but no '
         'score or counts', () async {
       // Arrange
-      repository.stub(_ref, MenuFetched(menu: _menuOf([steak])));
+      repository.stub(
+        _storableRef,
+        MenuFetched(menu: _menuOf([steak], ref: _storableRef)),
+      );
       classifier.respondWith(
         const MenuAnalysisFailed(
           reason: MenuAnalysisFailureReason.noDishesFound,
@@ -2338,7 +2349,7 @@ void main() {
     test('a failed fetch records nothing and uploads nothing', () async {
       // Arrange
       repository.stub(
-        _ref,
+        _storableRef,
         const MenuFetchFailed(reason: MenuFetchFailureReason.notFound),
       );
 
@@ -2352,7 +2363,10 @@ void main() {
 
     test('refresh records nothing', () async {
       // Arrange
-      repository.stub(_ref, MenuFetched(menu: _menuOf([steak])));
+      repository.stub(
+        _storableRef,
+        MenuFetched(menu: _menuOf([steak], ref: _storableRef)),
+      );
       final controller = await openOnce();
 
       // Act
@@ -2366,7 +2380,7 @@ void main() {
         'from the hint', () async {
       // Arrange
       final named = Menu(
-        venueRef: _ref,
+        venueRef: _storableRef,
         venueName: 'Sunny Diner',
         currency: 'ILS',
         fetchedAt: DateTime.utc(2026),
@@ -2374,7 +2388,7 @@ void main() {
           MenuCategory(id: 'c1', name: 'Mains', dishes: [steak]),
         ],
       );
-      repository.stub(_ref, MenuFetched(menu: named));
+      repository.stub(_storableRef, MenuFetched(menu: named));
 
       // Act
       final controller = await openOnce(
@@ -2391,7 +2405,10 @@ void main() {
     test('with no name on the menu the hint names the visit, and a later '
         'hint-less open keeps that name', () async {
       // Arrange
-      repository.stub(_ref, MenuFetched(menu: _menuOf([steak])));
+      repository.stub(
+        _storableRef,
+        MenuFetched(menu: _menuOf([steak], ref: _storableRef)),
+      );
       await openOnce(
         hint: const VenueOpenHint(name: 'Vitrina', city: 'Tel Aviv'),
       );
@@ -2402,7 +2419,7 @@ void main() {
       // Assert
       expect(history.recordCalls.first.name, 'Vitrina');
       expect(history.recordCalls.last.name, isNull);
-      final entry = (await history.read(_ref))!;
+      final entry = (await history.read(_storableRef))!;
       expect(entry.name, 'Vitrina');
       expect(entry.city, 'Tel Aviv');
       expect(entry.openCount, 2);
@@ -2416,7 +2433,10 @@ void main() {
       history.seed(
         visit(lastOpenedAt: DateTime.utc(2026), name: 'Vitrina', city: 'Haifa'),
       );
-      repository.stub(_ref, MenuFetched(menu: _menuOf([steak])));
+      repository.stub(
+        _storableRef,
+        MenuFetched(menu: _menuOf([steak], ref: _storableRef)),
+      );
       final gate = Completer<void>();
       classifier.gate = gate.future;
       final controller = newController();
@@ -2424,7 +2444,7 @@ void main() {
       controller.addListener(() => seen.add(controller.historyName));
 
       // Act
-      final opening = controller.open(_ref);
+      final opening = controller.open(_storableRef);
       await pumpEventQueue();
 
       // Assert
@@ -2439,7 +2459,10 @@ void main() {
     test('a venue never opened before is uploaded, with the recorded name '
         'and city and no analysis for a rules result', () async {
       // Arrange: the fake classifier's default result is a rules one.
-      repository.stub(_ref, MenuFetched(menu: _menuOf([steak])));
+      repository.stub(
+        _storableRef,
+        MenuFetched(menu: _menuOf([steak], ref: _storableRef)),
+      );
 
       // Act
       await openOnce(
@@ -2448,17 +2471,20 @@ void main() {
 
       // Assert
       final upload = store.uploads.single;
-      expect(upload.ref, _ref);
+      expect(upload.ref, _storableRef);
       expect(upload.venueName, 'Vitrina');
       expect(upload.city, 'Tel Aviv');
-      expect(upload.menu, _menuOf([steak]));
+      expect(upload.menu, _menuOf([steak], ref: _storableRef));
       expect(upload.analysis, isNull);
       expect(upload.toJson()['analysis'], isNull);
     });
 
     test('a Keton analysis rides along without the user options', () async {
       // Arrange
-      repository.stub(_ref, MenuFetched(menu: _menuOf([steak])));
+      repository.stub(
+        _storableRef,
+        MenuFetched(menu: _menuOf([steak], ref: _storableRef)),
+      );
       classifier.derivedEngine = const ModelEngine(
         model: 'test-model',
         version: '0.4',
@@ -2480,7 +2506,10 @@ void main() {
         'uploaded, named from the history', () async {
       // Arrange
       history.seed(visit(lastOpenedAt: DateTime.utc(2026, 2), name: 'Vitrina'));
-      repository.stub(_ref, MenuFetched(menu: _menuOf([steak])));
+      repository.stub(
+        _storableRef,
+        MenuFetched(menu: _menuOf([steak], ref: _storableRef)),
+      );
       classifier.derivedEngine = const ModelEngine(
         model: 'test-model',
         version: '0.4',
@@ -2499,7 +2528,10 @@ void main() {
         'uploaded: a rules result is never reused', () async {
       // Arrange: the fake classifier's default result is a rules one.
       history.seed(visit(lastOpenedAt: DateTime.utc(2026, 2), name: 'Vitrina'));
-      repository.stub(_ref, MenuFetched(menu: _menuOf([steak])));
+      repository.stub(
+        _storableRef,
+        MenuFetched(menu: _menuOf([steak], ref: _storableRef)),
+      );
 
       // Act
       await openOnce();
@@ -2512,7 +2544,10 @@ void main() {
     test('a rules-analysed venue uploads once, on its first open, with no '
         'analysis, and not on the second', () async {
       // Arrange
-      repository.stub(_ref, MenuFetched(menu: _menuOf([steak])));
+      repository.stub(
+        _storableRef,
+        MenuFetched(menu: _menuOf([steak], ref: _storableRef)),
+      );
 
       // Act
       await openOnce();
@@ -2529,8 +2564,8 @@ void main() {
     test('a known venue reusing an analysis older than its last visit is '
         'not uploaded', () async {
       // Arrange
-      final menu = _menuOf([steak]);
-      repository.stub(_ref, MenuFetched(menu: menu));
+      final menu = _menuOf([steak], ref: _storableRef);
+      repository.stub(_storableRef, MenuFetched(menu: menu));
       seedReusable(menu, analysedAt: DateTime.utc(2026));
       history.seed(visit(lastOpenedAt: DateTime.utc(2026, 2)));
 
@@ -2546,8 +2581,8 @@ void main() {
     test('a known venue reusing an analysis newer than its last visit is '
         'uploaded with that analysis', () async {
       // Arrange
-      final menu = _menuOf([steak]);
-      repository.stub(_ref, MenuFetched(menu: menu));
+      final menu = _menuOf([steak], ref: _storableRef);
+      repository.stub(_storableRef, MenuFetched(menu: menu));
       seedReusable(menu, analysedAt: DateTime.utc(2026, 2));
       history.seed(visit(lastOpenedAt: DateTime.utc(2026)));
 
@@ -2559,11 +2594,34 @@ void main() {
       expect(store.uploads.single.analysis, controller.analysis);
     });
 
+    test('a Wolt or 10bis menu is never uploaded, though the visit is '
+        'recorded (D39)', () async {
+      // Arrange
+      const tenbis = VenueRef(source: MenuSource.tenbis, platformId: '4242');
+      repository
+        ..stub(_ref, MenuFetched(menu: _menuOf([steak])))
+        ..stub(tenbis, MenuFetched(menu: _menuOf([steak], ref: tenbis)));
+
+      // Act
+      for (final ref in [_ref, tenbis]) {
+        final controller = newController();
+        await controller.open(ref);
+        await controller.lastUpload;
+      }
+
+      // Assert
+      expect(store.uploads, isEmpty);
+      expect(history.recordCalls, hasLength(2));
+    });
+
     test('with AI-analysis consent off nothing is uploaded, though the '
         'visit is recorded', () async {
       // Arrange
       await settings.write(const AppSettings(estimationConsentGiven: false));
-      repository.stub(_ref, MenuFetched(menu: _menuOf([steak])));
+      repository.stub(
+        _storableRef,
+        MenuFetched(menu: _menuOf([steak], ref: _storableRef)),
+      );
 
       // Act
       await openOnce(hint: const VenueOpenHint(name: 'Vitrina'));
@@ -2576,7 +2634,10 @@ void main() {
     test('an unconfigured store is never asked to upload', () async {
       // Arrange
       store.isConfigured = false;
-      repository.stub(_ref, MenuFetched(menu: _menuOf([steak])));
+      repository.stub(
+        _storableRef,
+        MenuFetched(menu: _menuOf([steak], ref: _storableRef)),
+      );
 
       // Act
       await openOnce();
@@ -2606,11 +2667,11 @@ void main() {
       schemaVersion: MenuAnalysed.currentSchemaVersion,
     );
 
-    /// Stubs [_ref] to fetch [menu] with [analysis] riding on the fetch,
-    /// cached beside it as the real repository does.
+    /// Stubs [_storableRef] to fetch [menu] with [analysis] riding on the
+    /// fetch, cached beside it as the real repository does.
     void stubArrived(Menu menu, MenuAnalysed analysis) {
       repository
-        ..stub(_ref, MenuFetched(menu: menu, analysis: analysis))
+        ..stub(_storableRef, MenuFetched(menu: menu, analysis: analysis))
         ..seedCache(CachedMenu(menu: menu, analysis: analysis));
     }
 
@@ -2618,7 +2679,7 @@ void main() {
         'without classifying and is not uploaded: the backend stored it '
         '(issue #331)', () async {
       // Arrange
-      final menu = _menuOf([steak]);
+      final menu = _menuOf([steak], ref: _storableRef);
       final analysis = arrivedAnalysis(menu);
       stubArrived(menu, analysis);
 
@@ -2638,7 +2699,7 @@ void main() {
         'uploaded either (issue #331)', () async {
       // Arrange: the analysis is newer than the last visit.
       history.seed(visit(lastOpenedAt: DateTime.utc(2026)));
-      final menu = _menuOf([steak]);
+      final menu = _menuOf([steak], ref: _storableRef);
       stubArrived(
         menu,
         arrivedAnalysis(menu, analysedAt: DateTime.utc(2026, 2)),
@@ -2655,7 +2716,7 @@ void main() {
     test('a rules analysis that arrived with the fetch is shown at once, '
         'with no second model request and no upload (issue #483)', () async {
       // Arrange: the server's model timed out, so it answered with rules.
-      final menu = _menuOf([steak]);
+      final menu = _menuOf([steak], ref: _storableRef);
       final analysis = arrivedAnalysis(
         menu,
         engine: const RulesEngine(reason: MenuAnalysisFailureReason.timeout),
@@ -2674,7 +2735,7 @@ void main() {
     test('Retry on an arrived rules analysis still re-analyses '
         '(issue #483)', () async {
       // Arrange
-      final menu = _menuOf([steak]);
+      final menu = _menuOf([steak], ref: _storableRef);
       stubArrived(
         menu,
         arrivedAnalysis(
@@ -2697,7 +2758,10 @@ void main() {
       'a fetch with no analysis still classifies once (issue #483)',
       () async {
         // Arrange
-        repository.stub(_ref, MenuFetched(menu: _menuOf([steak])));
+        repository.stub(
+          _storableRef,
+          MenuFetched(menu: _menuOf([steak], ref: _storableRef)),
+        );
 
         // Act
         await openOnce();
@@ -2710,9 +2774,12 @@ void main() {
     test('a refresh whose refetch carried a reusable analysis shows it '
         'without classifying again (issue #331)', () async {
       // Arrange: opened once, then the menu changed upstream.
-      repository.stub(_ref, MenuFetched(menu: _menuOf([steak])));
+      repository.stub(
+        _storableRef,
+        MenuFetched(menu: _menuOf([steak], ref: _storableRef)),
+      );
       final controller = await openOnce();
-      final changed = _menuOf([steak, salad]);
+      final changed = _menuOf([steak, salad], ref: _storableRef);
       final analysis = arrivedAnalysis(changed);
       stubArrived(changed, analysis);
       final callsBefore = classifier.calls.length;
@@ -2728,9 +2795,12 @@ void main() {
     test('a refresh whose refetch carried a rules analysis shows it '
         'without classifying again (issue #483)', () async {
       // Arrange
-      repository.stub(_ref, MenuFetched(menu: _menuOf([steak])));
+      repository.stub(
+        _storableRef,
+        MenuFetched(menu: _menuOf([steak], ref: _storableRef)),
+      );
       final controller = await openOnce();
-      final changed = _menuOf([steak, salad]);
+      final changed = _menuOf([steak, salad], ref: _storableRef);
       stubArrived(
         changed,
         arrivedAnalysis(
@@ -2750,12 +2820,15 @@ void main() {
 
     test('lastUpload completes only once the upload has finished', () async {
       // Arrange
-      repository.stub(_ref, MenuFetched(menu: _menuOf([steak])));
+      repository.stub(
+        _storableRef,
+        MenuFetched(menu: _menuOf([steak], ref: _storableRef)),
+      );
       final gate = Completer<void>();
       store.gate = gate;
       final controller = newController();
       expect(controller.lastUpload, completes);
-      await controller.open(_ref);
+      await controller.open(_storableRef);
       var finished = false;
       unawaited(controller.lastUpload.then((_) => finished = true));
 
@@ -2989,6 +3062,9 @@ void main() {
     final steak = _dish('Steak');
     final menu = _menuOf([steak]);
 
+    /// [menu] read from a restaurant's website, which may be stored (D39).
+    final storableMenu = _menuOf([steak], ref: _storableRef);
+
     late FakeMenuRepository repository;
     late FakeMenuClassifier classifier;
     late FakeSettingsStore settings;
@@ -3029,7 +3105,9 @@ void main() {
     );
 
     setUp(() {
-      repository = FakeMenuRepository()..stub(_ref, MenuFetched(menu: menu));
+      repository = FakeMenuRepository()
+        ..stub(_ref, MenuFetched(menu: menu))
+        ..stub(_storableRef, MenuFetched(menu: storableMenu));
       classifier = FakeMenuClassifier();
       settings = FakeSettingsStore();
       history = FakeVisitHistoryStore(FakeClock(DateTime.utc(2026, 3)));
@@ -3130,7 +3208,7 @@ void main() {
         // Arrange
         history.seed(
           VisitEntry(
-            ref: _ref,
+            ref: _storableRef,
             firstOpenedAt: DateTime.utc(2025),
             lastOpenedAt: DateTime.utc(2026, 2),
             openCount: 1,
@@ -3140,7 +3218,7 @@ void main() {
         final controller = newController();
 
         // Act
-        await controller.open(_ref);
+        await controller.open(_storableRef);
         await controller.lastUpload;
 
         // Assert
@@ -3154,7 +3232,7 @@ void main() {
         // Arrange
         history.seed(
           VisitEntry(
-            ref: _ref,
+            ref: _storableRef,
             firstOpenedAt: DateTime.utc(2025),
             lastOpenedAt: DateTime.utc(2026),
             openCount: 1,
@@ -3162,14 +3240,17 @@ void main() {
         );
         repository.seedCache(
           CachedMenu(
-            menu: menu,
-            analysis: ketonAnalysis(menu, analysedAt: DateTime.utc(2026, 2)),
+            menu: storableMenu,
+            analysis: ketonAnalysis(
+              storableMenu,
+              analysedAt: DateTime.utc(2026, 2),
+            ),
           ),
         );
         final controller = newController();
 
         // Act
-        await controller.open(_ref);
+        await controller.open(_storableRef);
         await controller.lastUpload;
 
         // Assert

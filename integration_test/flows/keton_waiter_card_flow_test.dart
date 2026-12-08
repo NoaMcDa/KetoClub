@@ -1,9 +1,10 @@
 // Flow test (FLOW_TEST_CONVENTIONS.md, architecture.md §18.4; issue #529):
-// a phone built with a KetoClub backend opens a menu the server classified
-// with Keton, the trained dish classifier. Keton gives no net-carb
-// estimate, so no dish shows a carb chip and the waiter card has no "safe
-// to order" line; a yellow dish's kitchen question arrives as a hidden-carb
-// entry and is shown with its script on the waiter card.
+// a phone built with a KetoClub backend opens a Wolt menu it read itself
+// and the server classified with Keton, the trained dish classifier
+// (D39). Keton gives no net-carb estimate, so no dish shows a carb chip
+// and the waiter card has no "safe to order" line; a yellow dish's kitchen
+// question arrives as a hidden-carb entry and is shown with its script on
+// the waiter card.
 //
 // Everything from the HTTP client up is real and wired through `di.dart`'s
 // own selectors by `wireBackendBuild`; only the network is scripted, by
@@ -164,12 +165,11 @@ void main() {
       'with no after line',
       (tester) async {
         // Setup: a phone build with a backend, located, disclosure seen.
-        // Wolt does not answer this device, so the menu and its Keton
-        // analysis come from the backend in one request.
+        // The device reads the menu from Wolt and the backend classifies
+        // it with Keton (D39).
         final network = FlowBackendNetwork(
           menu: _menu,
           venues: const <Venue>[_venue],
-          woltReachable: false,
           analysedDishes: _ketonDishes(),
         );
         final fakes = FakeAppDependencies();
@@ -190,16 +190,8 @@ void main() {
         await tester.pumpAndSettle();
         await tapAndSettle(tester, _card);
 
-        // Assert: the backend served the menu with Keton's analysis and
-        // nothing else classified it.
-        expect(
-          network.pathsTo(flowBackendHost),
-          contains('/v1/venue-menus/wolt/keton-grill'),
-        );
-        expect(
-          network.pathsTo(flowBackendHost),
-          isNot(contains('/v1/classify')),
-        );
+        // Assert: the backend was asked only to classify the menu.
+        expect(network.pathsTo(flowBackendHost), <String>['/v1/classify']);
         expect(network.strayHosts, isEmpty);
 
         // Assert: both dishes are placed, and none shows a carb estimate.
@@ -272,7 +264,6 @@ void main() {
         final network = FlowBackendNetwork(
           menu: _pastaMenu,
           venues: const <Venue>[_pastaVenue],
-          woltReachable: false,
           analysedDishes: _pastaDishes(),
         );
         final fakes = FakeAppDependencies();

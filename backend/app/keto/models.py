@@ -4,7 +4,7 @@ Each class here is the Python twin of one Dart model in ``lib/models/``:
 ``menu.dart`` (``Menu``, ``MenuCategory``, ``Dish``, ``DishOption``),
 ``analysis.dart`` (``MenuAnalysed``, ``AnalysedDish``, ``HiddenCarb``,
 ``RulesEngine``/``ModelEngine``, ``AnalysisOptionsSnapshot``) and
-``venue.dart`` (``VenueRef``, ``Venue``). The contract is that
+``venue.dart`` (``VenueRef``). The contract is that
 ``to_json(Model.model_validate(x)) == x`` for every ``x`` a Dart ``toJson``
 wrote, down to key order and ``json.dumps`` bytes:
 
@@ -12,14 +12,13 @@ wrote, down to key order and ``json.dumps`` bytes:
   ``toJson`` map literal writes them, and pydantic dumps in declaration
   order. Reordering a field here is a wire change.
 * **No key is ever omitted.** Every Dart ``toJson`` in these files writes
-  every key, null or not (``Dish.imageUrl``/``page``, ``Menu.venueName``,
-  ``AnalysedDish.modification``, ``MenuAnalysed.options``, every optional
-  ``Venue`` field), so ``to_json``
+  every key, null or not (``Dish.page``, ``Menu.venueName``,
+  ``AnalysedDish.modification``, ``MenuAnalysed.options``), so ``to_json``
   never passes ``exclude_none``. The one named exception is the five
   optional Keton fields of ``AnalysedDish`` (#514), which both sides write
   only when set, after ``hiddenCarbs``; ``AnalysedDish`` drops them itself.
-* **Doubles stay doubles.** Dart fields typed ``double`` (``Dish.price``,
-  ``Venue.latitude``/``longitude``/``platformRating``) are ``float`` here:
+* **Doubles stay doubles.** Dart fields typed ``double`` (``Dish.price``)
+  are ``float`` here:
   an incoming ``5`` is read as ``5.0`` and written back as ``5.0``. That is
   what the Dart VM writes too (``jsonEncode(5.0)`` is ``"5.0"``); only a
   Dart web build writes ``5``, and both Dart readers accept either, since
@@ -28,8 +27,8 @@ wrote, down to key order and ``json.dumps`` bytes:
   byte; its value does. Nor does a non-zero double under ``1e-4`` in
   magnitude, or one of at least ``1e16``: Python's ``repr`` switches to an
   exponent there (``1e-05``) where Dart's ``toString`` does not
-  (``0.00001``), so the same value is spelled differently. No price,
-  coordinate or rating falls in that range.
+  (``0.00001``), so the same value is spelled differently. No price falls
+  in that range.
 * **Timestamps stay strings.** ``Menu.fetchedAt`` and
   ``MenuAnalysed.analysedAt`` are kept exactly as the Dart
   ``DateTime.toIso8601String()`` wrote them (checked to parse, never
@@ -37,19 +36,20 @@ wrote, down to key order and ``json.dumps`` bytes:
 
 Reading mirrors each Dart ``tryFrom``: the same fields are required, the
 same are non-empty, and the same few are read tolerantly (a missing or
-malformed ``Dish.imageUrl``/``page`` reads as null, a missing
+malformed ``Dish.page`` reads as null, a missing
 ``hiddenCarbs`` as empty with malformed entries dropped, a missing or
 non-int ``schemaVersion`` as 0). Types are strict, as Dart's ``is`` checks
 are: ``"5"`` is not a number and ``true`` is not an int. The one deliberate
 difference is ``extra="forbid"``: a Dart ``tryFrom`` ignores unknown keys,
 but on this wire an unknown key means the two sides have drifted, and that
-should fail loudly here rather than be dropped.
+should fail loudly here rather than be dropped. The one key accepted and
+dropped is ``Dish.imageUrl``, which app builds from before D39 still send.
 
 Python names are snake_case; the camelCase JSON names come from the
 ``to_camel`` alias generator rather than a per-field ``alias=``, because a
 type checker reads an explicit ``alias`` as the ``__init__`` keyword (PEP
-681) and would make ``Dish(imageUrl=...)`` the only spelling mypy accepts.
-Both ``Dish(image_url=...)`` and ``Dish.model_validate({"imageUrl": ...})``
+681) and would make ``Menu(venueName=...)`` the only spelling mypy accepts.
+Both ``Menu(venue_name=...)`` and ``Menu.model_validate({"venueName": ...})``
 work at runtime.
 """
 
@@ -200,12 +200,15 @@ class DishOption(WireModel):
 
 
 class Dish(WireModel):
-    """Dart ``Dish``: ``{id, name, description, price, options, imageUrl, page}``.
+    """Dart ``Dish``: ``{id, name, description, price, options, page}``.
 
-    ``description`` is ``""`` (never null) when absent or null. ``image_url``
-    and ``page`` are read tolerantly, as Dart does: anything but a non-empty
-    string, or an int of at least 1, reads as null. Both are always written,
-    null included.
+    ``description`` is ``""`` (never null) when absent or null. ``page`` is
+    read tolerantly, as Dart does: anything but an int of at least 1 reads
+    as null. It is always written, null included.
+
+    A dish carries no photo (architecture.md D39). An ``imageUrl`` key, which
+    app builds from before D39 send, is accepted and dropped, as Dart's
+    ``Dish.tryFrom`` ignores it; any other unknown key is still refused.
     """
 
     id: NonEmptyStr
@@ -213,7 +216,6 @@ class Dish(WireModel):
     description: str = ""
     price: Annotated[float, Field(ge=0)]
     options: list[DishOption]
-    image_url: str | None = None
     page: Annotated[int, Field(ge=1)] | None = None
 
     @field_validator("description", mode="before")
@@ -221,10 +223,12 @@ class Dish(WireModel):
     def _null_description_is_empty(cls, value: object) -> object:
         return "" if value is None else value
 
-    @field_validator("image_url", mode="before")
+    @model_validator(mode="before")
     @classmethod
-    def _tolerant_image_url(cls, value: object) -> object:
-        return value if isinstance(value, str) and value else None
+    def _drop_retired_image_url(cls, value: object) -> object:
+        if isinstance(value, dict) and "imageUrl" in value:
+            return {key: item for key, item in value.items() if key != "imageUrl"}
+        return value
 
     @field_validator("page", mode="before")
     @classmethod
@@ -486,37 +490,3 @@ class MenuAnalysed(WireModel):
     @classmethod
     def _tolerant_schema_version(cls, value: object) -> object:
         return value if _is_int(value) else 0
-
-
-# --- venue.dart ----------------------------------------------------------------
-
-
-class Venue(WireModel):
-    """Dart ``Venue``: ``{ref, name, address, latitude, longitude, sourceUrl,
-    cuisineTags, isOnline, imageUrl, shortDescription, platformRating,
-    estimateMinutes, city}``.
-
-    Only ``ref`` and a non-empty ``name`` are required. Every other field
-    may be absent or null (``cuisine_tags`` then reads as empty) and is
-    always written; a present value of the wrong type fails the whole venue,
-    as ``Venue.tryFrom`` does.
-    """
-
-    ref: VenueRef
-    name: NonEmptyStr
-    address: str | None = None
-    latitude: float | None = None
-    longitude: float | None = None
-    source_url: str | None = None
-    cuisine_tags: list[str] = Field(default_factory=list)
-    is_online: bool | None = None
-    image_url: str | None = None
-    short_description: str | None = None
-    platform_rating: float | None = None
-    estimate_minutes: StrictInt | None = None
-    city: str | None = None
-
-    @field_validator("cuisine_tags", mode="before")
-    @classmethod
-    def _null_tags_are_none(cls, value: object) -> object:
-        return [] if value is None else value

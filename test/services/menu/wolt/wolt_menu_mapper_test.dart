@@ -242,24 +242,14 @@ void main() {
       expect(_dish(menu, '14d1daa2d1f0531b81b53d39').price, equals(0.0));
     });
 
-    test('toMenu reads the dish photo from images[0].url', () {
+    test('toMenu reads no dish photo: no dish carries an imageUrl (D39)', () {
       // Act
       final menu = _realMenu();
 
       // Assert
-      expect(
-        _dish(menu, '695dcb28abe201885d28e382').imageUrl,
-        equals('https://example.invalid/wolt/menu-images/inventa-13.jpg'),
-      );
-    });
-
-    test('toMenu gives an item with an empty images list a null '
-        'imageUrl', () {
-      // Act
-      final menu = _realMenu();
-
-      // Assert
-      expect(_dish(menu, '272d5f922bd87949f840729b').imageUrl, isNull);
+      for (final dish in menu.allDishes) {
+        expect(dish.toJson().containsKey('imageUrl'), isFalse);
+      }
     });
 
     test('toMenu preserves Hebrew dish names and descriptions', () {
@@ -504,8 +494,8 @@ void main() {
       expect(menu.allDishes.single.id, equals('d1'));
     });
 
-    test('toMenu never fails on an unusable image and reads the rest of the '
-        'dish normally', () {
+    test('toMenu never reads images, whatever their shape, and reads the '
+        'rest of the dish normally', () {
       // Arrange
       final unusable = <Object?>[
         null,
@@ -537,7 +527,6 @@ void main() {
 
       // Assert
       expect(menu.allDishes, hasLength(unusable.length));
-      expect(menu.allDishes.map((dish) => dish.imageUrl), everyElement(isNull));
       expect(menu.allDishes.first.name, equals('Dish d0'));
     });
 

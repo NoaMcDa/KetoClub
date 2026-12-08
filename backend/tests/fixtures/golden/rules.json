@@ -1253,7 +1253,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "פיתה רגילה",
         "options": [],
         "page": null,
@@ -1277,7 +1276,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "המבורגר",
         "options": [
           {
@@ -1314,7 +1312,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "Caesar salad",
         "options": [
           {
@@ -1348,7 +1345,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "Grilled chicken",
         "options": [
           {
@@ -1384,7 +1380,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "המבורגר",
         "options": [
           {
@@ -1420,7 +1415,6 @@
       "dish": {
         "description": "שווארמה, חומוס, סלט",
         "id": "d",
-        "imageUrl": null,
         "name": "לאפה",
         "options": [],
         "page": null,
@@ -1447,7 +1441,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "Pita",
         "options": [
           {
@@ -1483,7 +1476,6 @@
       "dish": {
         "description": "לחמנייה מקמח מלא, אפויה",
         "id": "d",
-        "imageUrl": null,
         "name": "לחמניית מחמצת",
         "options": [],
         "page": null,
@@ -1507,7 +1499,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "Grilled chicken",
         "options": [
           {
@@ -1543,7 +1534,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "חזה עוף",
         "options": [
           {
@@ -1579,7 +1569,6 @@
       "dish": {
         "description": "Spaghetti bolognese",
         "id": "d",
-        "imageUrl": null,
         "name": "Special of the day",
         "options": [],
         "page": null,
@@ -1603,7 +1592,6 @@
       "dish": {
         "description": "with potato purée",
         "id": "d",
-        "imageUrl": null,
         "name": "Entrecôte",
         "options": [],
         "page": null,
@@ -1629,7 +1617,6 @@
       "dish": {
         "description": "Crispy, salted",
         "id": "d",
-        "imageUrl": null,
         "name": "Fries",
         "options": [],
         "page": null,
@@ -1653,7 +1640,6 @@
       "dish": {
         "description": "With cheddar and bacon",
         "id": "d",
-        "imageUrl": null,
         "name": "Fries",
         "options": [],
         "page": null,
@@ -1679,7 +1665,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "Fries",
         "options": [
           {
@@ -1712,7 +1697,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "Fries",
         "options": [
           {
@@ -1745,7 +1729,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "Steak",
         "options": [
           {
@@ -1783,7 +1766,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "Steak",
         "options": [
           {
@@ -1817,7 +1799,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "Steak",
         "options": [
           {
@@ -1852,7 +1833,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "סטייק",
         "options": [
           {
@@ -1889,7 +1869,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "Salad",
         "options": [
           {
@@ -1926,7 +1905,6 @@
       "dish": {
         "description": "with zucchini noodles",
         "id": "d",
-        "imageUrl": null,
         "name": "Pasta",
         "options": [],
         "page": null,
@@ -1950,7 +1928,6 @@
       "dish": {
         "description": "pesto, parmesan",
         "id": "d",
-        "imageUrl": null,
         "name": "Zucchini noodles",
         "options": [],
         "page": null,
@@ -1974,7 +1951,6 @@
       "dish": {
         "description": "on a brioche bun with fries",
         "id": "d",
-        "imageUrl": null,
         "name": "Burger",
         "options": [],
         "page": null,
@@ -2001,7 +1977,6 @@
       "dish": {
         "description": "no bun",
         "id": "d",
-        "imageUrl": null,
         "name": "Lettuce burger",
         "options": [],
         "page": null,
@@ -2027,7 +2002,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "Pizza",
         "options": [],
         "page": null,
@@ -2051,7 +2025,6 @@
       "dish": {
         "description": "Cauliflower crust",
         "id": "d",
-        "imageUrl": null,
         "name": "Pizza",
         "options": [
           {
@@ -2084,7 +2057,6 @@
       "dish": {
         "description": "עם גבינה צהובה",
         "id": "d",
-        "imageUrl": null,
         "name": "מגש צ'יפס",
         "options": [],
         "page": null,
@@ -2108,7 +2080,6 @@
       "dish": {
         "description": "טחינה",
         "id": "d",
-        "imageUrl": null,
         "name": "פיתה",
         "options": [],
         "page": null,
@@ -2134,7 +2105,6 @@
       "dish": {
         "description": "חמאה",
         "id": "d",
-        "imageUrl": null,
         "name": "פיתה",
         "options": [],
         "page": null,
@@ -2158,7 +2128,6 @@
       "dish": {
         "description": "Butter and olives",
         "id": "d",
-        "imageUrl": null,
         "name": "Bread basket",
         "options": [],
         "page": null,
@@ -2184,7 +2153,6 @@
       "dish": {
         "description": "Freshly baked",
         "id": "d",
-        "imageUrl": null,
         "name": "Bread",
         "options": [],
         "page": null,
@@ -2208,7 +2176,6 @@
       "dish": {
         "description": "Lemon, herbs",
         "id": "d",
-        "imageUrl": null,
         "name": "Grilled sea bream",
         "options": [],
         "page": null,
@@ -2232,7 +2199,6 @@
       "dish": {
         "description": "Fried in canola oil",
         "id": "d",
-        "imageUrl": null,
         "name": "Grilled sea bream",
         "options": [],
         "page": null,
@@ -2256,7 +2222,6 @@
       "dish": {
         "description": "פסטה ברוטב עגבניות",
         "id": "d",
-        "imageUrl": null,
         "name": "מנה ראשונה",
         "options": [],
         "page": null,
@@ -2280,7 +2245,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "Chicken wings",
         "options": [
           {
@@ -2319,7 +2283,6 @@
       "dish": {
         "description": "פרוסות חזה בקר, כדורי בייבי מוצרלה, גבינת פרמז'ן",
         "id": "d",
-        "imageUrl": null,
         "name": "‫בקרנה MIX משפחתית",
         "options": [
           {
@@ -2354,7 +2317,6 @@
       "dish": {
         "description": "קוביות עגבניות, בצל סגול, זיתי קלמטה וגבינה בולגרית",
         "id": "d",
-        "imageUrl": null,
         "name": "‫גריק MIX אישית",
         "options": [
           {
@@ -2387,7 +2349,6 @@
       "dish": {
         "description": "בחרו סוג בצק ותוספות",
         "id": "d",
-        "imageUrl": null,
         "name": "משפחתית בהרכבה",
         "options": [],
         "page": null,
@@ -2411,7 +2372,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "משפחתית יוונית",
         "options": [
           {
@@ -2445,7 +2405,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "משפחתית יוונית",
         "options": [
           {
@@ -2481,7 +2440,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "משפחתית יוונית",
         "options": [
           {
@@ -2517,7 +2475,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "משפחתית יוונית",
         "options": [
           {
@@ -2555,7 +2512,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "משפחתית יוונית",
         "options": [
           {
@@ -2589,7 +2545,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "סלט יווני",
         "options": [
           {
@@ -2623,7 +2578,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "Veggie mix",
         "options": [
           {
@@ -2656,7 +2610,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "Veggie mix",
         "options": [
           {
@@ -2692,7 +2645,6 @@
       "dish": {
         "description": "אצבעות בצק וגבינה 100% מוצרלה + דיפ עגבניות ושום",
         "id": "d",
-        "imageUrl": null,
         "name": "אצבעות מוצרלה",
         "options": [],
         "page": null,
@@ -2716,7 +2668,6 @@
       "dish": {
         "description": "ברוקולי, גבינות ושמנת",
         "id": "d",
-        "imageUrl": null,
         "name": "קיש ללא בצק",
         "options": [],
         "page": null,
@@ -2740,7 +2691,6 @@
       "dish": {
         "description": "קיש מבצק פריך, גבינות ורויאל",
         "id": "d",
-        "imageUrl": null,
         "name": "קיש ברוקולי",
         "options": [],
         "page": null,
@@ -2764,7 +2714,6 @@
       "dish": {
         "description": "עוגת שוקולד חמה",
         "id": "d",
-        "imageUrl": null,
         "name": "פונדנט שוקולד",
         "options": [],
         "page": null,
@@ -2788,7 +2737,6 @@
       "dish": {
         "description": "גלידת וניל משובחת",
         "id": "d",
-        "imageUrl": null,
         "name": "פיינט וניל - 500 מ״ל",
         "options": [],
         "page": null,
@@ -2812,7 +2760,6 @@
       "dish": {
         "description": "יחידות חצאי כנפיים מעולות ברוטב לבחירה",
         "id": "d",
-        "imageUrl": null,
         "name": "דומינו׳ס ווינגס",
         "options": [
           {
@@ -2846,7 +2793,6 @@
       "dish": {
         "description": "Tomato, basil",
         "id": "d",
-        "imageUrl": null,
         "name": "Pizza with cauliflower crust",
         "options": [],
         "page": null,
@@ -2870,7 +2816,6 @@
       "dish": {
         "description": "Thin pizza, basil",
         "id": "d",
-        "imageUrl": null,
         "name": "Keto margherita",
         "options": [],
         "page": null,
@@ -2894,7 +2839,6 @@
       "dish": {
         "description": "פיצה דקה, בזיליקום",
         "id": "d",
-        "imageUrl": null,
         "name": "מרגריטה קטו",
         "options": [],
         "page": null,
@@ -2918,7 +2862,6 @@
       "dish": {
         "description": "Classic pizza. Cauliflower crust",
         "id": "d",
-        "imageUrl": null,
         "name": "Margherita",
         "options": [],
         "page": null,
@@ -2942,7 +2885,6 @@
       "dish": {
         "description": "פיצה קלאסית. בסיס כרובית לפי בקשה",
         "id": "d",
-        "imageUrl": null,
         "name": "מרגריטה",
         "options": [],
         "page": null,
@@ -2966,7 +2908,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "Keto bowl",
         "options": [
           {
@@ -3000,7 +2941,6 @@
       "dish": {
         "description": "קריספי צ'יפס מוקפץ בשמן כמהין פלפל שחור ופרמז'ן",
         "id": "d",
-        "imageUrl": null,
         "name": "צ'יפס פרמז'ן כמהין",
         "options": [],
         "page": null,
@@ -3024,7 +2964,6 @@
       "dish": {
         "description": "Crispy fries, truffle oil and parmesan",
         "id": "d",
-        "imageUrl": null,
         "name": "Truffle parmesan fries",
         "options": [],
         "page": null,
@@ -3048,7 +2987,6 @@
       "dish": {
         "description": "Grilled chicken, garlic, parmesan",
         "id": "d",
-        "imageUrl": null,
         "name": "Pita",
         "options": [],
         "page": null,
@@ -3074,7 +3012,6 @@
       "dish": {
         "description": "פלפל קלוי ושום",
         "id": "d",
-        "imageUrl": null,
         "name": "פיתה",
         "options": [],
         "page": null,
@@ -3100,7 +3037,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "Hash browns",
         "options": [],
         "page": null,
@@ -3124,7 +3060,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "Onion rings",
         "options": [],
         "page": null,
@@ -3148,7 +3083,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "Naan",
         "options": [],
         "page": null,
@@ -3172,7 +3106,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "פיתות",
         "options": [],
         "page": null,
@@ -3196,7 +3129,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "טורטיות",
         "options": [],
         "page": null,
@@ -3220,7 +3152,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "עוגת שוקולד",
         "options": [],
         "page": null,
@@ -3244,7 +3175,6 @@
       "dish": {
         "description": "עגבניות ושמנת",
         "id": "d",
-        "imageUrl": null,
         "name": "רוזה",
         "options": [
           {
@@ -3277,7 +3207,6 @@
       "dish": {
         "description": "בקר טחון שבושל ביין אדום וירקות שורש, רוטב עגבניות",
         "id": "d",
-        "imageUrl": null,
         "name": "בולונז",
         "options": [
           {
@@ -3312,7 +3241,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "Bolognese",
         "options": [
           {
@@ -3345,7 +3273,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "Bolognese",
         "options": [
           {
@@ -3381,7 +3308,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "רוזה",
         "options": [
           {
@@ -3417,7 +3343,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "שניצל",
         "options": [
           {
@@ -3451,7 +3376,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "Steak",
         "options": [
           {
@@ -3486,7 +3410,6 @@
       "dish": {
         "description": "Basmati rice with herbs",
         "id": "d",
-        "imageUrl": null,
         "name": "Rice",
         "options": [],
         "page": null,
@@ -3510,7 +3433,6 @@
       "dish": {
         "description": "פירה עם חמאה ושמנת",
         "id": "d",
-        "imageUrl": null,
         "name": "פירה",
         "options": [],
         "page": null,
@@ -3534,7 +3456,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "Garlic bread",
         "options": [],
         "page": null,
@@ -3558,7 +3479,6 @@
       "dish": {
         "description": "Baguette with butter and garlic",
         "id": "d",
-        "imageUrl": null,
         "name": "Garlic bread",
         "options": [],
         "page": null,
@@ -3582,7 +3502,6 @@
       "dish": {
         "description": "Grilled chicken, vegetables",
         "id": "d",
-        "imageUrl": null,
         "name": "Rice bowl",
         "options": [],
         "page": null,
@@ -3608,7 +3527,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "Steak with rice",
         "options": [],
         "page": null,
@@ -3634,7 +3552,6 @@
       "dish": {
         "description": "שווארמה, חומוס וסלט",
         "id": "d",
-        "imageUrl": null,
         "name": "לאפה",
         "options": [],
         "page": null,
@@ -3661,7 +3578,6 @@
       "dish": {
         "description": "שמן זית וזעתר",
         "id": "d",
-        "imageUrl": null,
         "name": "פיתה",
         "options": [],
         "page": null,
@@ -3685,7 +3601,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "שמנת קשיו",
         "options": [
           {
@@ -3719,7 +3634,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "משפחתית עבה",
         "options": [
           {
@@ -3752,7 +3666,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "Tuna melt",
         "options": [
           {
@@ -3785,7 +3698,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "סטייק",
         "options": [
           {
@@ -3821,7 +3733,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "פיתה רגילה",
         "options": [],
         "page": null,
@@ -3845,7 +3756,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "לחמניה ללא גלוטן",
         "options": [],
         "page": null,
@@ -3869,7 +3779,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "לחמניית מחמצת",
         "options": [],
         "page": null,
@@ -3893,7 +3802,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "מגש צ'יפס",
         "options": [],
         "page": null,
@@ -3917,7 +3825,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "שקית צ'יפס",
         "options": [],
         "page": null,
@@ -3941,7 +3848,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "מנת אורז",
         "options": [],
         "page": null,
@@ -3965,7 +3871,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "לחם הבית",
         "options": [],
         "page": null,
@@ -3989,7 +3894,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "הפיתה הרגילה",
         "options": [],
         "page": null,
@@ -4013,7 +3917,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "ופיתה ורגילה",
         "options": [],
         "page": null,
@@ -4037,7 +3940,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "פירה תפוחי אדמה",
         "options": [],
         "page": null,
@@ -4061,7 +3963,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "אורז מלא",
         "options": [],
         "page": null,
@@ -4085,7 +3986,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "Plain pita",
         "options": [],
         "page": null,
@@ -4109,7 +4009,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "Sourdough bun",
         "options": [],
         "page": null,
@@ -4133,7 +4032,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "Portion of fries",
         "options": [],
         "page": null,
@@ -4157,7 +4055,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "French fries",
         "options": [],
         "page": null,
@@ -4181,7 +4078,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "Steamed jasmine rice",
         "options": [],
         "page": null,
@@ -4205,7 +4101,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "Large bag of chips",
         "options": [],
         "page": null,
@@ -4229,7 +4124,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "Sweet potato fries",
         "options": [],
         "page": null,
@@ -4253,7 +4147,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "Fries",
         "options": [],
         "page": null,
@@ -4277,7 +4170,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "Burger bun",
         "options": [],
         "page": null,
@@ -4303,7 +4195,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "Buns",
         "options": [],
         "page": null,
@@ -4327,7 +4218,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "תפו\"א",
         "options": [],
         "page": null,
@@ -4351,7 +4241,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "תפודים",
         "options": [],
         "page": null,
@@ -4375,7 +4264,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "שווארמה בפיתה",
         "options": [],
         "page": null,
@@ -4401,7 +4289,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "סלט טונה עם לחם",
         "options": [],
         "page": null,
@@ -4427,7 +4314,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "Chicken salad with pita on the side",
         "options": [],
         "page": null,
@@ -4453,7 +4339,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "Burger with fries",
         "options": [],
         "page": null,
@@ -4480,7 +4365,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "Burger",
         "options": [],
         "page": null,
@@ -4506,7 +4390,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "המבורגר",
         "options": [],
         "page": null,
@@ -4532,7 +4415,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "כריך",
         "options": [],
         "page": null,
@@ -4558,7 +4440,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "Toast",
         "options": [],
         "page": null,
@@ -4584,7 +4465,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "Grilled sea bream",
         "options": [],
         "page": null,
@@ -4608,7 +4488,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "Carrots",
         "options": [],
         "page": null,
@@ -4634,7 +4513,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "Honey",
         "options": [],
         "page": null,
@@ -4660,7 +4538,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "Vinaigrette",
         "options": [],
         "page": null,
@@ -4686,7 +4563,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "גזר",
         "options": [],
         "page": null,
@@ -4712,7 +4588,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "דבש",
         "options": [],
         "page": null,
@@ -4738,7 +4613,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "Large portion",
         "options": [],
         "page": null,
@@ -4762,7 +4636,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "",
         "options": [],
         "page": null,
@@ -4786,7 +4659,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "   ",
         "options": [],
         "page": null,
@@ -4810,7 +4682,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "Cauliflower rice",
         "options": [],
         "page": null,
@@ -4834,7 +4705,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "Kale chips",
         "options": [],
         "page": null,
@@ -4858,7 +4728,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "Pita and hummus",
         "options": [],
         "page": null,
@@ -4882,7 +4751,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "Fries 🍟",
         "options": [],
         "page": null,
@@ -4906,7 +4774,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "הפיתה",
         "options": [],
         "page": null,
@@ -4930,7 +4797,6 @@
       "dish": {
         "description": "",
         "id": "d",
-        "imageUrl": null,
         "name": "ההפיתה",
         "options": [],
         "page": null,

@@ -10,7 +10,8 @@ The payload is three flat sibling collections, ``categories``, ``items`` and
 currency is ``ILS`` unless a non-empty top-level ``currency`` says otherwise;
 a category's ``item_ids`` come first, then its (recursive) subcategories'; an
 unknown ``item_id`` or ``option_id`` is skipped; the first category to claim
-a dish id keeps it; ``venueName`` is always null.
+a dish id keeps it; ``venueName`` is always null; ``images`` is never read
+(D39).
 
 Since #516 an option group also carries ``paid`` (per value, true when its
 ``price`` is a number above 0) and ``required`` (per dish, from the dish's own
@@ -189,19 +190,7 @@ def _try_build_item(raw: object, option_groups: dict[str, DishOption]) -> Dish |
         description=raw_description if isinstance(raw_description, str) else "",
         price=raw_price / 100,
         options=options,
-        image_url=_try_read_image_url(raw.get("images")),
     )
-
-
-def _try_read_image_url(raw_images: object) -> str | None:
-    """The first image's ``url`` when it is a non-empty string, else null."""
-    if not isinstance(raw_images, list) or not raw_images:
-        return None
-    first: Any = raw_images[0]
-    if not isinstance(first, dict):
-        return None
-    url = first.get("url")
-    return url if isinstance(url, str) and url else None
 
 
 def _try_build_category(

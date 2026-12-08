@@ -9,7 +9,6 @@ import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/screens/drinks_guide_screen.dart';
 import 'package:ketoclub/screens/venue_search_screen.dart';
 import 'package:ketoclub/services/location/location_service.dart';
-import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
 import 'package:ketoclub/services/platform/connectivity.dart';
 import 'package:ketoclub/services/storage/menu_cache.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
@@ -21,7 +20,6 @@ import 'package:ketoclub/utils/constants.dart';
 import 'package:ketoclub/utils/known_places.dart';
 import 'package:ketoclub/utils/venue_route.dart';
 import 'package:ketoclub/widgets/content_width.dart';
-import 'package:ketoclub/widgets/engine_chip.dart';
 import 'package:ketoclub/widgets/failure_copy.dart';
 import 'package:ketoclub/widgets/keto_loader.dart';
 import 'package:ketoclub/widgets/location_picker_sheet.dart';
@@ -35,7 +33,6 @@ import 'package:provider/provider.dart';
 import '../fakes/fake_clock.dart';
 import '../fakes/fake_connectivity.dart';
 import '../fakes/fake_location_service.dart';
-import '../fakes/fake_menu_classifier.dart';
 import '../fakes/fake_menu_repository.dart';
 import '../fakes/fake_settings_store.dart';
 import '../fakes/fake_venue_search_service.dart';
@@ -134,56 +131,24 @@ Venue _venue(
   longitude: longitude,
 );
 
-/// A fetched menu for [ref] holding one dish, so the quick score has
-/// something to place (the default [FakeMenuClassifier] answer marks it
-/// green, scoring 10.0).
-MenuFetched _fetchedWithOneDish(VenueRef ref) => MenuFetched(
-  menu: Menu(
-    venueRef: ref,
-    currency: 'ILS',
-    fetchedAt: DateTime.utc(2026),
-    categories: const <MenuCategory>[
-      MenuCategory(
-        id: 'mains',
-        name: 'Mains',
-        dishes: <Dish>[
-          Dish(
-            id: 'steak',
-            name: 'Steak',
-            description: '',
-            price: 80,
-            options: <DishOption>[],
-          ),
-        ],
-      ),
-    ],
-  ),
-);
-
 void main() {
   group('VenueSearchScreen', () {
     late FakeSettingsStore settingsStore;
     late FakeMenuRepository repository;
     late FakeLocationService location;
     late FakeVenueSearchService search;
-    late FakeMenuClassifier estimator;
     late FakeVisitHistoryStore history;
     late VenueSearchController controller;
     late List<String> pushedNames;
 
-    /// A controller with the automatic quick score (D21) off unless
-    /// [autoEstimateLimit] says otherwise, so a test sees only the
-    /// fetches it asks for.
-    VenueSearchController buildController({int autoEstimateLimit = 0}) =>
-        VenueSearchController(
-          settingsStore,
-          repository,
-          locationService: location,
-          venueSearchService: search,
-          estimateClassifier: estimator,
-          autoEstimateLimit: autoEstimateLimit,
-          visitHistory: history,
-        );
+    /// A controller over the fakes.
+    VenueSearchController buildController() => VenueSearchController(
+      settingsStore,
+      repository,
+      locationService: location,
+      venueSearchService: search,
+      visitHistory: history,
+    );
 
     setUp(() {
       history = FakeVisitHistoryStore(FakeClock(DateTime.utc(2026)));
@@ -191,7 +156,6 @@ void main() {
       repository = FakeMenuRepository();
       location = FakeLocationService();
       search = FakeVenueSearchService();
-      estimator = FakeMenuClassifier();
       controller = buildController();
       pushedNames = <String>[];
     });
@@ -747,36 +711,6 @@ void main() {
 
       // Assert
       expect(find.text(_l10n(tester).discoveryAroundYou), findsOneWidget);
-    });
-
-    testWidgets('loading the list scores its first cards on its own with the '
-        'rule engine, marked as estimates, and scrolling fetches nothing '
-        '(D13, D21)', (tester) async {
-      // Arrange: three venues, a cap of two, each with a one-dish menu.
-      controller = buildController(autoEstimateLimit: 2);
-      final venues = [_venue('a'), _venue('b'), _venue('c')];
-      for (final venue in venues) {
-        repository.stub(venue.ref, _fetchedWithOneDish(venue.ref));
-      }
-      search.queueFound(venues);
-      await _pump(tester, controller: controller, pushedNames: pushedNames);
-
-      // Act
-      await locate(tester);
-      await tester.drag(find.byType(Scrollable).first, const Offset(0, -300));
-      await tester.pumpAndSettle();
-
-      // Assert: two cards scored with the rules marker, no AI, and the
-      // third on offer for "Quick score the rest".
-      expect(find.byType(VenueCard), findsNWidgets(3));
-      expect(find.text('10.0'), findsNWidgets(2));
-      expect(find.byType(EngineChip), findsNWidgets(2));
-      expect(
-        repository.loadCalls.map((call) => call.ref),
-        venues.take(2).map((venue) => venue.ref),
-      );
-      expect(estimator.calls, hasLength(2));
-      expect(find.text(_l10n(tester).discoveryEstimateList), findsOneWidget);
     });
 
     testWidgets('a denied location explains itself and "Type a name '
@@ -1512,166 +1446,6 @@ void main() {
       });
     });
 
-    group('Quick score the rest (issue #42), the automatic run off', () {
-      /// Scripts [venues] to load a one-dish menu each.
-      void stubMenus(List<Venue> venues) {
-        for (final venue in venues) {
-          repository.stub(
-            venue.ref,
-            MenuFetched(
-              menu: Menu(
-                venueRef: venue.ref,
-                currency: 'ILS',
-                fetchedAt: DateTime.utc(2026),
-                categories: const <MenuCategory>[
-                  MenuCategory(
-                    id: 'mains',
-                    name: 'Mains',
-                    dishes: <Dish>[
-                      Dish(
-                        id: 'steak',
-                        name: 'Steak',
-                        description: '',
-                        price: 80,
-                        options: <DishOption>[],
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          );
-        }
-      }
-
-      testWidgets('is offered, with its rules-not-AI copy, while a card has '
-          'no numbers, and fetches nothing until tapped', (tester) async {
-        // Arrange
-        search.queueFound([_venue('a'), _venue('b')]);
-        await _pump(tester, controller: controller, pushedNames: pushedNames);
-
-        // Act
-        await locate(tester);
-
-        // Assert
-        final l10n = _l10n(tester);
-        expect(find.text(l10n.discoveryEstimateList), findsOneWidget);
-        expect(find.text(l10n.discoveryEstimateHint), findsOneWidget);
-        expect(repository.loadCalls, isEmpty);
-        expect(estimator.calls, isEmpty);
-      });
-
-      testWidgets('tapping it shows progress with the button disabled, then '
-          'numbers marked as rules estimates', (tester) async {
-        // Arrange
-        final venues = [_venue('a'), _venue('b')];
-        stubMenus(venues);
-        search.queueFound(venues);
-        await _pump(tester, controller: controller, pushedNames: pushedNames);
-        await locate(tester);
-        final l10n = _l10n(tester);
-        final gate = Completer<void>();
-        repository.loadGate = gate.future;
-
-        // Act
-        await tester.tap(find.text(l10n.discoveryEstimateList));
-        await tester.pump();
-
-        // Assert: progress, and no second run can be started.
-        final progress = find.text(l10n.discoveryEstimating(0, 2));
-        expect(progress, findsOneWidget);
-        final button = tester.widget<ButtonStyleButton>(
-          find.ancestor(
-            of: progress,
-            matching: find.byWidgetPredicate((w) => w is ButtonStyleButton),
-          ),
-        );
-        expect(button.onPressed, isNull);
-        // The foods circle as dots in the button, and a segment per
-        // restaurant waits to fill (issue #451).
-        expect(
-          find.descendant(
-            of: find.byWidgetPredicate((w) => w is ButtonStyleButton),
-            matching: find.byType(KetoOrbit),
-          ),
-          findsOneWidget,
-        );
-        final bar = tester.widget<EstimateProgress>(
-          find.byType(EstimateProgress),
-        );
-        expect((bar.done, bar.total), (0, 2));
-
-        // Act
-        gate.complete();
-        await tester.pumpAndSettle();
-
-        // Assert: both cards scored, each with the rules marker, and the
-        // action gone now that no card lacks numbers.
-        expect(find.text('10.0'), findsNWidgets(2));
-        expect(find.byType(EngineChip), findsNWidgets(2));
-        expect(find.text(l10n.discoveryEstimateList), findsNothing);
-        expect(estimator.calls, hasLength(2));
-      });
-
-      testWidgets('is not offered when every card already has numbers', (
-        tester,
-      ) async {
-        // Arrange
-        final venue = _venue('scored');
-        repository.seedCache(
-          CachedMenu(
-            menu: Menu(
-              venueRef: venue.ref,
-              currency: 'ILS',
-              fetchedAt: DateTime.utc(2026),
-              categories: const <MenuCategory>[],
-            ),
-            analysis: MenuAnalysed(
-              dishes: const <AnalysedDish>[
-                AnalysedDish(
-                  dishId: '1',
-                  name: 'Steak',
-                  verdict: DishVerdict.orderAsIs,
-                  why: 'why',
-                ),
-              ],
-              unclassified: const <String>[],
-              engine: const ModelEngine(model: 'test-model', version: '0.4'),
-              analysedAt: DateTime.utc(2026),
-            ),
-          ),
-        );
-        search.queueFound([venue]);
-        await _pump(tester, controller: controller, pushedNames: pushedNames);
-
-        // Act
-        await locate(tester);
-
-        // Assert
-        expect(find.text(_l10n(tester).discoveryEstimateList), findsNothing);
-      });
-
-      testWidgets('under Hebrew the action reads in Hebrew', (tester) async {
-        // Arrange
-        search.queueFound([_venue('a')]);
-        await _pump(
-          tester,
-          controller: controller,
-          pushedNames: pushedNames,
-          locale: const Locale('he'),
-        );
-
-        // Act
-        await locate(tester);
-
-        // Assert
-        final l10n = _l10n(tester);
-        expect(l10n.localeName, 'he');
-        expect(find.text(l10n.discoveryEstimateList), findsOneWidget);
-        expect(find.text(l10n.discoveryEstimateHint), findsOneWidget);
-      });
-    });
-
     group('choose a location (issue #443)', () {
       final haifa = knownPlaceById('haifa')!;
 
@@ -2366,26 +2140,6 @@ void main() {
             .toList();
         expect(names.take(3), ['Venue v0', 'Venue v3', 'Venue v6']);
         expect(controller.visibleResults, hasLength(30));
-      });
-
-      testWidgets('a quick score landing while the list shows updates the '
-          'card on screen and builds no more cards', (tester) async {
-        // Arrange: the automatic run scores the first venue.
-        controller = buildController(autoEstimateLimit: 1);
-        final venues = [for (var i = 0; i < 200; i++) _venue('v$i')];
-        repository.stub(
-          venues.first.ref,
-          _fetchedWithOneDish(venues.first.ref),
-        );
-        search.queueFound(venues);
-        await _pump(tester, controller: controller, pushedNames: pushedNames);
-
-        // Act
-        await locate(tester);
-
-        // Assert
-        expect(find.text('10.0'), findsOneWidget);
-        expect(builtCards.evaluate().length, lessThan(40));
       });
     });
 

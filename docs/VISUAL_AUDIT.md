@@ -13,6 +13,12 @@ set.
 
 ## 1. How the screens were rendered
 
+> **Since architecture.md D39 this recipe no longer reaches Discovery's
+> cards or a Wolt menu.** The backend fetches nothing from Wolt or 10bis,
+> `tool/visual_audit/stub_upstream.py` was removed with those routes, and
+> the web build shows its browser notice in place of the list. The record
+> below is kept as it was taken.
+
 Wolt, 10bis and the model provider are all unreachable from the machine
 this ran on, so every upstream was replaced by the repository's own
 fixtures. Nothing in `lib/` or `backend/` knows it is being fed a stub.

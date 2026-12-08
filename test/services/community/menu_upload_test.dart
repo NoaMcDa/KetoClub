@@ -55,6 +55,24 @@ final MenuAnalysed _analysis = MenuAnalysed(
 );
 
 void main() {
+  group('isStorableSource (D39)', () {
+    test('is false for a Wolt or 10bis menu: never sent to the store', () {
+      expect(isStorableSource(MenuSource.wolt), isFalse);
+      expect(isStorableSource(MenuSource.tenbis), isFalse);
+    });
+
+    test('is true for a scan, a website, Tabit and Ontopo', () {
+      for (final source in <MenuSource>[
+        MenuSource.scan,
+        MenuSource.website,
+        MenuSource.tabit,
+        MenuSource.ontopo,
+      ]) {
+        expect(isStorableSource(source), isTrue, reason: source.name);
+      }
+    });
+  });
+
   group('MenuUpload.toJson', () {
     test('writes the venue reference, names and menu', () {
       // Arrange

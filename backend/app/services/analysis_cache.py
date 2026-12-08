@@ -11,7 +11,7 @@ an outage cannot pin the rules' verdicts for a week. A row that no longer
 validates as a ``MenuAnalysed`` (one an engine this server no longer has
 wrote, say) is read as a miss and ages out. Scans (images) never come here.
 
-The read/write shape is ``app.services.wolt``'s: sync functions over a
+The read/write shape: sync functions over a
 session obtained from ``app.db.get_session``, called from the async service
 through ``run_in_threadpool``. ``now`` is always passed in so tests move time
 without sleeping, and timestamps are stored naive UTC.
@@ -98,8 +98,8 @@ def cache_key(
 def _run_in_session[T](engine: Engine, fn: Callable[[Session], T]) -> T:
     """Run ``fn`` over one session obtained from ``get_session``.
 
-    Duplicated from ``app.services.wolt`` rather than shared, for the
-    reason given there: the services stay independent of one another.
+    Kept here rather than shared, so the services stay independent of one
+    another.
     """
     generator = get_session(engine)
     session = next(generator)

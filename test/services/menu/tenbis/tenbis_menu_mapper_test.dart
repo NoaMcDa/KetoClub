@@ -100,7 +100,6 @@ void main() {
         equals('לחמניית בריוש, חסה, מלפפון, גבינה צהובה וחמאה.'),
       );
       expect(dish.price, equals(32.0));
-      expect(dish.imageUrl, startsWith('https://'));
       expect(
         dish.options.map((option) => option.name),
         equals(<String>[
@@ -114,16 +113,14 @@ void main() {
       expect(dish.options[1].values, hasLength(6));
     });
 
-    test('reads an empty dishImageUrl as no photo', () {
-      // Arrange
-      final json = _recording();
-
+    test('reads no dish photo: no dish carries an imageUrl (D39)', () {
       // Act
-      final dish = _mapped(json).allDishes
-          .firstWhere((dish) => dish.id == '4100002');
+      final dishes = _mapped(_recording()).allDishes;
 
       // Assert
-      expect(dish.imageUrl, isNull);
+      for (final dish in dishes) {
+        expect(dish.toJson().containsKey('imageUrl'), isFalse);
+      }
     });
 
     test('reads an empty choices list as no options', () {

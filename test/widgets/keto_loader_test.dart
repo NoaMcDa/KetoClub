@@ -440,66 +440,6 @@ void main() {
     });
   });
 
-  group('EstimateProgress (issue #451)', () {
-    /// The segments' colours, in order.
-    List<Color?> segmentColors(WidgetTester tester) => [
-      for (final box in tester.widgetList<AnimatedContainer>(
-        find.byType(AnimatedContainer),
-      ))
-        (box.decoration! as BoxDecoration).color,
-    ];
-
-    testWidgets('one segment per restaurant, the scored ones filled', (
-      tester,
-    ) async {
-      // Act
-      await _pump(
-        tester,
-        const SizedBox(width: 300, child: EstimateProgress(done: 3, total: 12)),
-      );
-      await tester.pumpAndSettle();
-
-      // Assert
-      final colors = segmentColors(tester);
-      expect(colors, hasLength(12));
-      final accent = AppTheme.light().colorScheme.primary;
-      expect(colors.take(3), everyElement(accent));
-      expect(colors.skip(3), everyElement(isNot(accent)));
-    });
-
-    testWidgets('past maxSegments it is one bar at the right value', (
-      tester,
-    ) async {
-      // Act
-      await _pump(
-        tester,
-        const SizedBox(
-          width: 300,
-          child: EstimateProgress(done: 30, total: 120),
-        ),
-      );
-
-      // Assert
-      expect(find.byType(AnimatedContainer), findsNothing);
-      final bar = tester.widget<LinearProgressIndicator>(
-        find.byType(LinearProgressIndicator),
-      );
-      expect(bar.value, 0.25);
-    });
-
-    testWidgets('draws an empty bar for an empty run', (tester) async {
-      // Act
-      await _pump(
-        tester,
-        const SizedBox(width: 300, child: EstimateProgress(done: 0, total: 0)),
-      );
-
-      // Assert
-      expect(find.byType(AnimatedContainer), findsNothing);
-      expect(find.byType(LinearProgressIndicator), findsNothing);
-    });
-  });
-
   group('skeleton sweep (issue #451)', () {
     /// The sweep's band positions inside the first skeleton block.
     double bandX(WidgetTester tester) => tester

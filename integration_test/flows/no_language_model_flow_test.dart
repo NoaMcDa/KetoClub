@@ -1,10 +1,10 @@
 // Flow test (FLOW_TEST_CONVENTIONS.md, architecture.md §18.4, D25, D32;
-// issue #557): the app depends on no language model. A Wolt link opens a
-// menu Keton placed on KetoClub's server, and every request the app makes
-// goes to that server or to Wolt: none to a model's API, none to the
-// removed `/v1/chat`, none carrying a key. Settings has no key section, and
-// says what leaves the device in words that name no model provider, with a
-// backend and without one.
+// D39; issue #557): the app depends on no language model. A Wolt link opens
+// a menu the device reads from Wolt and Keton places on KetoClub's server,
+// and every request the app makes goes to that server or to Wolt: none to
+// a model's API, none to the removed `/v1/chat`, none carrying a key.
+// Settings has no key section, and says what leaves the device in words
+// that name no model provider, with a backend and without one.
 //
 // Everything from the HTTP client up is real and wired through `di.dart`'s
 // own selectors by `wireBackendBuild`; only the network is scripted, by
@@ -96,10 +96,9 @@ void main() {
       'a Wolt link opens a menu Keton placed on the server, and no request '
       'goes anywhere but the backend and Wolt, to /v1/chat, or with a key',
       (tester) async {
-        // Setup: a build with a backend; Wolt does not answer this device,
-        // so the menu and Keton's analysis come from the backend in one
-        // request.
-        final network = FlowBackendNetwork(menu: _menu, woltReachable: false);
+        // Setup: a build with a backend: the device reads the menu from
+        // Wolt and the backend classifies it with Keton (D39).
+        final network = FlowBackendNetwork(menu: _menu);
         final fakes = FakeAppDependencies();
         await fakes.settingsStore.write(
           const AppSettings(disclosureSeen: true),
@@ -117,12 +116,11 @@ void main() {
         expect(find.text('Keton'), findsOneWidget);
         expect(find.text(' 0.4'), findsOneWidget);
 
-        // Assert: the backend served it; nothing else was asked, nothing
+        // Assert: the backend classified it; nothing else was asked, nothing
         // went to the removed chat route, and no request carried a key or
         // credentials of any kind — only the anonymous install id.
-        expect(network.pathsTo(flowBackendHost), <String>[
-          '/v1/venue-menus/wolt/keton-kitchen',
-        ]);
+        expect(network.pathsTo(flowBackendHost), <String>['/v1/classify']);
+        expect(network.pathsTo(flowWoltHost), hasLength(1));
         expect(network.strayHosts, isEmpty);
         for (final request in network.requests) {
           expect(request.url.path, isNot('/v1/chat'));

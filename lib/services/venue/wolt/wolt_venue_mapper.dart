@@ -36,8 +36,8 @@ import 'package:ketoclub/services/venue/venue_ref_resolver.dart';
 ///   city is read from the end of `address` ([cityFromAddress]). The
 ///   `country` code is never read, and neither is [Venue.sourceUrl],
 ///   whose `/isr/tel-aviv/` is the same for every venue.
-/// - The item's own `image.url` becomes [Venue.imageUrl], falling back
-///   to the venue's `brand_image.url`.
+/// - `image` and `brand_image` are never read: KetoClub shows no
+///   platform's photographs (architecture.md D39).
 /// - `rating.score` (Wolt's 0–10 customer score, not a keto score)
 ///   becomes [Venue.platformRating]; `estimate` (minutes) becomes
 ///   [Venue.estimateMinutes], rounded.
@@ -122,7 +122,6 @@ abstract final class WoltVenueMapper {
       sourceUrl: VenueRefResolver.platformUrl(ref)?.toString(),
       cuisineTags: _readTags(raw['tags']),
       isOnline: online is bool ? online : null,
-      imageUrl: _imageUrl(item['image']) ?? _imageUrl(raw['brand_image']),
       shortDescription: _nonEmptyString(raw['short_description']),
       platformRating: _readRating(raw['rating']),
       estimateMinutes: estimate is num && estimate.isFinite
@@ -158,12 +157,6 @@ abstract final class WoltVenueMapper {
     final score = raw['score'];
     if (score is! num || !score.isFinite) return null;
     return score.toDouble();
-  }
-
-  /// The `url` of an image object, when it is a non-empty string.
-  static String? _imageUrl(Object? raw) {
-    if (raw is! Map<String, Object?>) return null;
-    return _nonEmptyString(raw['url']);
   }
 
   static String? _nonEmptyString(Object? raw) =>

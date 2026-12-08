@@ -43,7 +43,7 @@ def build_engine(settings: Settings) -> Engine:
 
     # Enable WAL journal mode for SQLite.  WAL lets reads proceed while a
     # write is in progress, which matters even with a single worker because the
-    # proxy and community routes may overlap.
+    # cache and menu-store routes may overlap.
     if settings.DATABASE_URL.startswith("sqlite"):
 
         @event.listens_for(engine, "connect")

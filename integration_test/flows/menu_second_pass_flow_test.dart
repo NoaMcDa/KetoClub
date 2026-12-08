@@ -26,13 +26,14 @@ import 'package:ketoclub/widgets/dish_card.dart';
 
 import 'flow_support.dart';
 
-/// The Wolt venue page the user pastes.
-const String _woltUrl = 'https://wolt.com/en/isr/haifa/restaurant/long-menu';
+/// The restaurant website the user pastes: a website menu comes back from
+/// the backend with its analysis and job, a Wolt menu no longer does (D39).
+const String _siteUrl = 'https://long-menu.example';
 
-/// The [VenueRef] [_woltUrl] resolves to.
+/// The [VenueRef] [_siteUrl] resolves to.
 const VenueRef _ref = VenueRef(
-  source: MenuSource.wolt,
-  platformId: 'long-menu',
+  source: MenuSource.website,
+  platformId: _siteUrl,
 );
 
 /// The job id the first answer named.
@@ -147,7 +148,7 @@ void main() {
       await pumpApp(tester, fakes);
 
       // Act: paste the link and open the venue.
-      await enterText(tester, _woltUrl);
+      await enterText(tester, _siteUrl);
       await tester.tap(find.byTooltip(_en.venueSearchOpenLink));
       await _pumpFrames(tester);
 

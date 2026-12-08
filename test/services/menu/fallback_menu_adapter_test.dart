@@ -62,7 +62,6 @@ void main() {
         client: MockClient((_) async => http.Response('', 500)),
         baseUrl: null,
         installIdStore: FakeInstallIdStore(),
-        source: MenuSource.wolt,
         readOptions: () async => const ClassificationOptions(),
       ),
       fallback: FakePlatformMenuAdapter(),
@@ -78,7 +77,6 @@ void main() {
         client: MockClient((_) async => throw http.ClientException('down')),
         baseUrl: Uri.parse('http://localhost:8000'),
         installIdStore: FakeInstallIdStore(),
-        source: MenuSource.wolt,
         readOptions: () async => const ClassificationOptions(),
       ),
       fallback: FakePlatformMenuAdapter(),
@@ -331,6 +329,7 @@ void main() {
 
     test('an unreachable backend falls back to the device adapter', () async {
       final requests = <http.Request>[];
+      final device = FakePlatformMenuAdapter(source: MenuSource.website);
       final wrapped = FallbackMenuAdapter(
         primary: BackendMenuAdapter(
           client: MockClient((request) async {
@@ -339,14 +338,18 @@ void main() {
           }),
           baseUrl: Uri.parse('http://localhost:8000'),
           installIdStore: FakeInstallIdStore(),
-          source: MenuSource.wolt,
           readOptions: () async => const ClassificationOptions(),
         ),
-        fallback: fallback,
+        fallback: device,
       );
-      fallback.queueFetched(_menu('device'));
+      device.queueFetched(_menu('device'));
 
-      final result = await wrapped.fetch(_woltRef);
+      final result = await wrapped.fetch(
+        const VenueRef(
+          source: MenuSource.website,
+          platformId: 'https://cafe.example/menu',
+        ),
+      );
 
       expect(requests, hasLength(1));
       expect((result as MenuFetched).menu.venueName, 'device');
@@ -372,7 +375,6 @@ void main() {
           ),
           baseUrl: Uri.parse('http://localhost:8000'),
           installIdStore: FakeInstallIdStore(),
-          source: MenuSource.website,
           readOptions: () async => const ClassificationOptions(),
         ),
         fallback: device,

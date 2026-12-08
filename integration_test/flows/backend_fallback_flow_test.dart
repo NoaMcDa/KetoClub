@@ -94,13 +94,10 @@ void main() {
         // Act
         await _open(tester);
 
-        // Assert: the backend was tried for the menu and for the
-        // analysis; the menu came from Wolt itself; nothing was sent
-        // anywhere else (D32).
-        expect(network.pathsTo(flowBackendHost), <String>[
-          '/v1/venue-menus/wolt/server-down-venue',
-          '/v1/classify',
-        ]);
+        // Assert: the menu came from Wolt itself, as it always does
+        // (D39); the backend was tried for the analysis only; nothing was
+        // sent anywhere else (D32).
+        expect(network.pathsTo(flowBackendHost), <String>['/v1/classify']);
         expect(network.pathsTo(flowWoltHost), hasLength(1));
         expect(network.strayHosts, isEmpty);
 

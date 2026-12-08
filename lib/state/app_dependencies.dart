@@ -71,15 +71,9 @@ class AppDependencies {
   /// [scanImprovementClient] defaults to [NoScanImprovementClient], which
   /// sends nothing; `di.dart` passes the backend's when a backend URL is
   /// set (issue #568).
-  ///
-  /// [estimateMenuRepository] defaults to [menuRepository], which is also
-  /// the no-backend build's real value; with a backend `di.dart` passes a
-  /// repository over the direct adapters sharing the same cache (issue
-  /// #331).
   const new({
     required this.menuRepository,
     required this.menuClassifier,
-    required this.estimateClassifier,
     required this.settingsStore,
     required this.notesStore,
     required this.clock,
@@ -102,28 +96,14 @@ class AppDependencies {
     this.backendConfigured = false,
     this.placeSearchService,
     this.scanImprovementClient = const NoScanImprovementClient(),
-    MenuRepository? estimateMenuRepository,
-  }) : estimateMenuRepository = estimateMenuRepository ?? menuRepository;
+  });
 
   /// Loads a venue's menu, cache first (architecture.md §6.1).
   final MenuRepository menuRepository;
 
-  /// Loads a venue's menu for Discovery's quick score (D13, D21): the
-  /// same cache as [menuRepository], but read through the device's own
-  /// adapters only, so a quick score never asks KetoClub's backend to
-  /// classify a menu (D25, issue #331).
-  final MenuRepository estimateMenuRepository;
-
   /// Classifies a whole menu in one call, KetoClub's backend first and the
   /// device's rules as the fallback (architecture.md §6.2, D32).
   final MenuClassifier menuClassifier;
-
-  /// The on-device rule engine alone, for the Discovery screen's explicit
-  /// "Estimate this list" action (issue #42, D13) — never the router and
-  /// never the backend, so estimating a list spends no server request.
-  /// `di.dart` hands it the same `HeuristicMenuClassifier` instance the
-  /// router falls back to.
-  final MenuClassifier estimateClassifier;
 
   /// Non-secret settings: language, default filter, consent, last venue.
   final SettingsStore settingsStore;

@@ -11,12 +11,10 @@ import 'package:ketoclub/models/venue.dart';
 /// reason has its own copy (`widgets/failure_copy.dart`), and collapsing
 /// two of them into one message is the bug architecture.md §10 names.
 enum VenueSearchFailureReason {
-  /// No network route to the platform: a socket or DNS error on a direct
-  /// call, or the backend's own `502` saying it could not reach Wolt.
+  /// No network route to the platform: a socket or DNS error.
   offline,
 
-  /// The platform took longer than the search's time budget to answer,
-  /// or the backend's own `504` saying Wolt timed out.
+  /// The platform took longer than the search's time budget to answer.
   timeout,
 
   /// The platform throttled the search (HTTP `429`). Wolt throttles
@@ -28,19 +26,11 @@ enum VenueSearchFailureReason {
   /// body that is not the page shape the mapper reads.
   platformChanged,
 
-  /// The search would have run in a browser with no backend configured.
-  /// Wolt's discovery endpoints only grant CORS to wolt.com itself, so
-  /// no request is even attempted; the way out is the phone app.
+  /// The search would have run in a browser. Wolt's discovery endpoints
+  /// only grant CORS to wolt.com itself, and KetoClub's backend does not
+  /// search Wolt (architecture.md D39), so no request is even attempted;
+  /// the way out is the phone app.
   blockedByBrowser,
-
-  /// A backend is configured and either could not be reached at all (a
-  /// socket or DNS error talking to KetoClub's own server), or answered a
-  /// status Wolt could not have originated — most often a `400` because
-  /// the discovery routes require an install id the client did not send
-  /// (`backend/app/routers/discovery.py`, `require_install_id`). Never a
-  /// status Wolt itself returned: the two Wolt "update the app" codes
-  /// (`410`, `430`) pass through as [platformChanged].
-  backendUnreachable,
 }
 
 /// The result of a venue search (`phase2_discovery_research.md` §5).

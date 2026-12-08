@@ -88,7 +88,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 > `FallbackChatClient`); consent is still checked first, Discovery's quick score
 > never asks the server (`estimateMenuRepository`), and the D24 upload is
 > skipped when the analysis came with the fetch. With no URL the app is exactly
-> the pre-D25 graph. D25 amends D2, D11, D15, D17, D19 and D24.
+> the pre-D25 graph. D25 amends D2, D11, D15, D17, D19 and D24. *(D39 removed
+> `/v1/venue-menus`, `/v1/venues/*`, the quick score and
+> `FallbackVenueSearchService`.)*
 >
 > **D26 (#443) lets Discovery look around a place the user chooses.** "Choose a
 > location" (the header, and the location-denied and -unavailable cards) opens
@@ -126,8 +128,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 > splash (`web/index.html`, inline SVG), with the status and a rotating line of
 > kitchen talk on Explore's first wait and the question sheet (`KetoLoader`),
 > and as a small strip on the menu's fetch and analysis (`KetoLoaderStrip`,
-> `AnalysisProgressRow`). Skeletons gain a light sweep; the quick score shows
-> its progress as segments. Reduced motion holds everything still, and a screen
+> `AnalysisProgressRow`). Skeletons gain a light sweep (the quick score's
+> segmented progress went with it, D39). Reduced motion holds everything still, and a screen
 > reader hears one status line.
 >
 > **D30 (#273, #274, #276, #469, #470, #472–#475) has the rule engine read a drink's
@@ -278,6 +280,17 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 > (`MenuController.adoptImprovement`). No install id is held. On by default;
 > `KETON_BACKGROUND_TAIL=false` answers as before.
 >
+> **D39 (2026-12-08, `docs/RESTAURANT_SOURCES.md` direction B, its removals
+> first) stops the backend fetching or keeping Wolt and 10bis, removes the
+> quick score and shows no platform photograph.** The proxy, discovery,
+> `/v1/venue-menus` and `/v1/venues/*` routes are gone, and `stored_menus`
+> keeps only scans, pastes and website menus. A phone reads Wolt and 10bis
+> itself and asks `/v1/classify` for the analysis; the web build cannot read
+> either platform and says so on Explore. A Discovery card shows numbers only
+> for a menu this device already opened. `Dish.imageUrl` and `Venue.imageUrl`
+> are gone; `PhotoTile` is a placeholder. "Paste a Wolt link", the phone's own
+> Wolt list and the open-data list are left for the owner (D39's last list).
+>
 > **The branch `claude/keton-epic` has been pushed and a draft pull request,
 > #573, opened on the owner's decision.** It is not merged.
 >
@@ -297,7 +310,7 @@ backend (`backend/`, D11) that is an accelerator, never a dependency — with no
   an on-device rule engine as the fallback** (`architecture.md` D2 as amended by
   D32). **No Gemini, anywhere, since D32.** With a backend URL every platform asks
   the backend (`/v1/classify`, or the analysis that arrives with the menu from
-  `/v1/venue-menus` and `/v1/website-menu`), which answers with Keton or its own
+  `/v1/website-menu`), which answers with Keton or its own
   rules. With no backend URL, `BackendMenuClassifier` answers `notConfigured`
   without I/O and the rule engine answers. When there is no backend, no consent,
   or no network, or the backend fails, the rule engine answers and the UI labels
@@ -322,20 +335,17 @@ backend (`backend/`, D11) that is an accelerator, never a dependency — with no
   server with no Tesseract answers photographs 503 `notConfigured`, and with
   no backend the Scan tab's photos and PDFs say "not available yet". There
   are no menu questions any more.
-- **API Integration**: With no backend URL, direct calls to restaurant platform
-  APIs from the client on iOS/Android (D17); the web build routes Wolt and 10bis
-  through the backend's raw proxy routes when configured (D11), because neither
-  platform's API sends CORS headers. **Since D25 a build with the URL asks the
-  backend's complete-result routes first on every platform, phones included** —
-  a menu and its analysis in one request, a scan, a website menu, venue search —
-  and uses the direct calls (phone) or raw proxy routes (web) as the fallback
-  (a menu's; an analysis falls back to the rule engine, a scan to nothing, D32).
-  No build calls Google or `/v1/chat` (D32). A
-  menu fetch uses the backend only with the AI-analysis consent. The shared menu
-  store's upload, `POST /v1/menus` (D24), is skipped when the analysis came with
-  the fetch. **Wolt and 10bis are implemented**; Tabit and Ontopo are not built.
-  The backend also proxies Wolt's discovery ("nearby"/"by name") endpoints for
-  the web build (`architecture.md` §16 step 9, D13).
+- **API Integration**: **Wolt and 10bis are read only by a phone, directly
+  (D17, D39).** The backend fetches nothing from either; the web build cannot
+  read them (neither sends CORS headers) and its adapters and venue search
+  answer `blockedByBrowser` without a request. A build with the URL asks the
+  backend first for a website menu (`/v1/website-menu`), a scan and an
+  analysis (`/v1/classify`), and falls back to the device (a website menu's
+  reader, the rule engine; a scan to nothing, D32). No build calls Google or
+  `/v1/chat` (D32). A website fetch uses the backend only with the
+  AI-analysis consent. The shared menu store's upload, `POST /v1/menus`
+  (D24), never carries a Wolt or 10bis menu (D39) and is skipped when the
+  analysis came with the fetch. Tabit and Ontopo are not built.
 - **Local Storage**: Hive caches the normalised menu and its analysis for 24 hours;
   `shared_preferences` holds non-secret settings and, since D12, an anonymous
   install id (`InstallIdStore`) sent to the backend only for rate limiting (since
@@ -350,13 +360,14 @@ backend (`backend/`, D11) that is an accelerator, never a dependency — with no
   it again.
 - **No client-side database**: menu analysis happens on the user's device; the
   device keeps the cache and a list of the menus opened on it (D23), which
-  never leaves it. The backend, when configured, keeps a short-lived
-  Wolt-proxy cache, until D32 a shared completion cache for `/v1/chat` (D12,
+  never leaves it. The backend, when configured, kept a Wolt-proxy cache
+  until D39 (it fetches nothing from Wolt or 10bis now), until D32 a shared completion cache for `/v1/chat` (D12,
   issue #103), since D25 an analysis cache (one Keton analysis, before D32
   an LLM one, per menu digest, model, schema version and options, 7 days; a
   Keton row's model is `keton-<bundle version>+<copy fingerprint>` and its
   key holds no options, #551, #552) and, since D24, the shared menu store (`stored_menus`: menu,
-  analysis without `options`, venue name and city, keyed by venue) — never a
+  analysis without `options`, venue name and city, keyed by venue; scans, pastes and
+  website menus only since D39) — never a
   per-user record. Since D31 a Keton server may also keep a prediction log
   in MongoDB (`MONGODB_URI`, off when unset): per dish, the Keton dish
   input, Keton's output and verdict, the bundle version, the source and a
@@ -487,14 +498,12 @@ lib/
 │   │                          # (a scanned QR payload → venue / unsupported / photograph, pure, #182),
 │   │                          # venue_search_service
 │   │                          # (interface), wolt/ (WoltVenueSearchService + mapper, issue #39),
-│   │                          # backend_venue_search_service (BackendVenueSearchService +
-│   │                          # FallbackVenueSearchService; /v1/venues/*, D25)
 │   ├── menu/                  # platform_menu_adapter, menu_repository, wolt/ and tenbis/
-│   │                          # (each split HTTP-adapter + pure mapper, proxyBase, D11),
+│   │                          # (each split HTTP-adapter + pure mapper; phones only, D39),
 │   │                          # text/ (TextMenuSource: pasted text to a Menu, pure, D18),
 │   │                          # website/ (a restaurant's own site: locator, fetchers, D19),
-│   │                          # backend/ (BackendMenuAdapter: menu + analysis in one request,
-│   │                          # /v1/venue-menus and /v1/website-menu, D25) and
+│   │                          # backend/ (BackendMenuAdapter: a website menu + analysis in
+│   │                          # one request, /v1/website-menu, D25, D39) and
 │   │                          # fallback_menu_adapter (backend first, direct adapter second, D25)
 │   └── classifier/            # menu_classifier, heuristic, router, backend_menu_classifier
 │                              # (/v1/classify), the scan path's siblings:
@@ -538,10 +547,10 @@ tool/                          # check.sh (the gate), coverage_gate.sh, gen_cove
                                 # corpus the Python port replays, D25)
 
 backend/                       # optional local FastAPI service (D11, D12, D25, D31) — see backend/README.md
-├── app/                       # main.py, config.py, routers/ (health, proxy, discovery, website,
-│   │                          # menus — chat, /v1/chat, is gone since D32 — plus the D25
-│   │                          # venue_menus, classify, text_menu, scan,
-│   │                          # website_menu, venues; D31 admin: GET /v1/admin/metrics), services/
+├── app/                       # main.py, config.py, routers/ (health, website, menus — chat
+│   │                          # is gone since D32; proxy, discovery, venue_menus and venues
+│   │                          # since D39 — plus the D25 classify, text_menu, scan,
+│   │                          # website_menu; D31 admin: GET /v1/admin/metrics), services/
 │   │                          # (plus classify, scan, analysis_cache, ...; D31: keton_classify,
 │   │                          # prediction_log (MongoDB), metrics, model_bundle (the fetch
 │   │                          # tool's logic; the server never calls it, #520))
@@ -659,9 +668,8 @@ The long form is in `HANDOFF.md`; these are the ones that bite while writing cod
 - **A scan's ref is its content fingerprint (D23); never key one on the
   clock.** The server's reader addresses a read menu `scan/<menuFingerprint hex>`,
   the paste scheme, so the same dishes are one entry. **And "in the cache" ≠
-  "visited":** Discovery's quick score writes cache entries for venues never
-  opened, so a visit is recorded only in `MenuController.open`, and the Recent
-  tab lists the history, not the cache.
+  "visited":** a visit is recorded only in `MenuController.open`, and the
+  Recent tab lists the history, not the cache.
 - **Never put the install id beside content (D24).** `/v1/menus` reads it for
   rate limiting and deletes it; `stored_menus` has no column for it and no log
   line carries it.
@@ -686,16 +694,17 @@ The long form is in `HANDOFF.md`; these are the ones that bite while writing cod
   half away from zero, and `Uri.toString()` escapes for website links. Dart is
   the source of truth; the list is in the `backend/app/keto` docstrings.
 - **A fallback chain falls through only when the backend could not answer
-  (D25).** Menus: `backendUnreachable` and `offline`; venue search:
-  `backendUnreachable`, `timeout`, `rateLimited`. Since D32 there is no
+  (D25).** Website menus: `backendUnreachable` and `offline`. Venue search
+  has no chain since D39. Since D32 there is no
   classifier, scan or chat chain: a text menu's `/v1/classify` failure (any
   reason but `noDishesFound`) goes to the router's rule engine, stamped with
   that reason, and a scan has no fallback at all. A server-stamped
   `rules(reason)` is an answer and is not retried on the device. Put a new
   failure reason on one side deliberately: the switches have no `default`.
-- **Quick score reads `estimateMenuRepository`, never `menuRepository`
-  (D25).** It is the same cache over the direct adapters; routing it through
-  the backend would classify every Discovery card on the server.
+- **Nothing fetches a menu to score a Discovery card (D39).** The quick
+  score is gone; a card's numbers come from `MenuRepository.cached` only. Do
+  not add a Wolt or 10bis route, proxy or upload back to the backend, and do
+  not read a platform's image URL: `RESTAURANT_SOURCES.md` §2.3.
 - **A `KnownPlace.id` is stored on the device (D26); never change or reuse
   one.** A chosen street (D28) is stored beside it as
   `AppSettings.discoveryStreet`; the two are never both set, so write them

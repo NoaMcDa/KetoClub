@@ -1,4 +1,4 @@
-# KetoClub — handoff after Phase 1, the Phase 3 backend, Phase 2, Phase 4's scan core, Phase 8, D25, Keton (D31), No Gemini (D32), token-free scans (D33), nothing left for a language model (D34), PDF shrinking (D35) and the photo reader decision (D36)
+# KetoClub — handoff after Phase 1, the Phase 3 backend, Phase 2, Phase 4's scan core, Phase 8, D25, Keton (D31), No Gemini (D32), token-free scans (D33), nothing left for a language model (D34), PDF shrinking (D35), the photo reader decision (D36), two Settings groups out (D37) and Wolt and 10bis off the server (D39)
 
 Written at the end of the session that built Phase 1, updated at the close of
 issue #36 after a second wave of parallel work substantially extended it,
@@ -18,7 +18,8 @@ scans read on the server with no tokens (D33, #506, #507), and for the
 removal of what was left for a language model (D34, #557), for a PDF shrunk
 on the device (D35), and for the decision on a better photo reader (D36, #572),
 which is built and joined and off by default, and for the removal of two Settings
-groups (D37), and for the background second pass over a long menu (D38). The branch `claude/keton-epic` has been pushed and a draft pull
+groups (D37), for the background second pass over a long menu (D38), and for direction B's removals from
+`docs/RESTAURANT_SOURCES.md` (D39, branch `claude/keton-sources`). The branch `claude/keton-epic` has been pushed and a draft pull
 request, #573, opened on the owner's decision; it is not merged.
 It says what exists, what is deliberately unfinished, and which
 mistakes are already paid for so nobody pays for them twice.
@@ -32,11 +33,34 @@ request.
 
 ## What shipped
 
+**D39 — Wolt and 10bis off the server, no quick score, no platform photos
+(2026-12-08).** Read `architecture.md` D39 and `docs/RESTAURANT_SOURCES.md`
+§5 step 1. The backend's Wolt and 10bis proxy, discovery,
+`/v1/venue-menus` and `/v1/venues/*` routes, their services, settings, proxy
+cache table, tests and the `wolt_venues` golden are deleted; `stored_menus`
+keeps scans, pastes and website menus only, and old Wolt and 10bis rows are
+deleted at startup. In the app: a phone reads Wolt and 10bis directly and
+asks `/v1/classify` for the analysis; the web build answers
+`blockedByBrowser` for both platforms and Explore says to use the phone app
+or the Scan tab; Discovery fetches no menu for a card (the quick score,
+`estimateMenuRepository`, `estimateClassifier`, "Quick score the rest" and
+`BackendVenueSearchService` are gone); `Dish.imageUrl` and `Venue.imageUrl`
+are gone and `PhotoTile` is a placeholder; Wolt and 10bis menus are never
+uploaded (`isStorableSource`). `tool/visual_audit/stub_upstream.py` went with
+the routes it fed. **Left for the owner:** whether "paste a Wolt link" stays
+(§6 Q1, and §5 step 4's "Find on Wolt" default), the phone's own Wolt list
+and the open-data list that would replace it (§5 step 2, Overture Maps; not
+built), `/v1/classify` and its caches still seeing Wolt dish text, Keton's
+Wolt training data, the repository's history, users' own photos, and the
+lawyer's questions (§2.4). The two recorded menus are replaced on
+`claude/keton-fixtures`.
+
 **D38 — A long menu's dishes past `KETON_MAX_DISHES` are judged in a
 background second pass (2026-12-08, branch `claude/keton-over100`).** Read
 `architecture.md` D38. The capped answer is unchanged and carries an
 `improvement` ticket with `kind: "dishes"` on `/v1/classify`,
-`/v1/text-menu`, `/v1/scan`, `/v1/website-menu` and `/v1/venue-menus`. A
+`/v1/text-menu`, `/v1/scan`, `/v1/website-menu` and `/v1/venue-menus` (removed
+by D39). A
 `MenuImprovementQueue` (the generalised Surya queue in
 `backend/app/services/scan_improve.py`) judges the tail with Keton
 (`keton_classify.finish_tail`), taking the inference slot only when idle,
@@ -760,9 +784,8 @@ on GitHub — tooling exists for several of them, it did not close any of them.
 8. **No D25 result has run against a live backend** (#318, #319). The routes
    are proven against respx-mocked Wolt (and, before D32, Gemini), the Python port against the
    golden corpus and the Dart clients against fakes. Unobserved: a real
-   `/v1/venue-menus` fetch (does Wolt answer a server's address as it answers a
-   phone's? a 403 or 429 would be 502 `platformChanged`, which does **not** fall
-   back to the phone), a real `/v1/classify` and `/v1/scan` round trip with the
+   website read through `/v1/website-menu` (the `/v1/venue-menus` route is
+   gone, D39), a real `/v1/classify` and `/v1/scan` round trip with the
    shared prompt, a real website read, and a phone built with the define talking
    to a backend on a LAN address. `backend/README.md` step 5b has the curls. The
    `wolt_venues` and `tenbis_menu` goldens replay **synthetic** payloads (#38,
@@ -1064,8 +1087,7 @@ this is the short list.
   fails on a retired LLM name under `lib/` and on "gemini" under
   `backend/app/` or `backend/tools/`.
 - **A scan's ref is its content fingerprint (D23); never key one on the
-  clock.** And "in the cache" is not "visited": Discovery's quick score writes
-  cache entries for venues never opened, so a visit is recorded only in
+  clock.** And "in the cache" is not "visited": a visit is recorded only in
   `MenuController.open`, and Recent lists the history, not the cache.
 - **Any change to the Dart vocabulary, normaliser, rules or the golden corpus
   needs `flutter test --dart-define=UPDATE_GOLDEN=true test/golden`, a copy of
@@ -1081,17 +1103,18 @@ this is the short list.
   website links. `normalise` is not idempotent (`Ÿ`→`ÿ`→`y`); keep it so.
   `jsonDecode` rejects NaN/Infinity, so Python uses `parse_constant`.
 - **A fallback chain falls through only when the backend could not answer
-  (D25), and its `switch`es have no `default`.** Menus: `backendUnreachable`,
-  `offline`. Venue search: `backendUnreachable`, `timeout`, `rateLimited`.
+  (D25), and its `switch`es have no `default`.** Website menus:
+  `backendUnreachable`, `offline`. Venue search has no chain since D39.
   The classifier, scan and chat chains are gone (D32): a text menu's
   `/v1/classify` failure goes to the router's rule engine, a scan has no
   fallback. A new failure reason must be placed deliberately.
-- **Quick score reads `estimateMenuRepository`, not `menuRepository` (D25).**
-  Pointing it at the backend-routed one classifies every Discovery card on the
-  server.
-- **Each D25 route name is pinned to one client file** by the architecture test
-  (`/v1/venues/nearby` is written in full because a bare `/v1/venues/` is a
-  substring of Wolt's own path). `/v1/text-menu` is not pinned: nothing calls it.
+- **Nothing fetches a menu to score a Discovery card (D39).** Card numbers
+  come from `MenuRepository.cached` only. Do not bring a Wolt or 10bis route,
+  proxy, upload or image URL back: `docs/RESTAURANT_SOURCES.md` §2.3.
+- **Each D25 route name is pinned to one client file** by the architecture test,
+  and the removed ones (`/v1/proxy/`, `/v1/venue-menus`, `/v1/venues/nearby`,
+  `/v1/venues/search`) to none (D39). `/v1/text-menu` is not pinned: nothing
+  calls it.
 - **Never put the install id beside content (D24).** `/v1/menus` reads it for
   rate limiting and deletes it; `stored_menus` has no column for it and no log
   line carries it.
@@ -1105,7 +1128,7 @@ this is the short list.
 
 ## Where the reasoning lives
 
-- `architecture.md` §14 — the decisions log, now D1 to D37, each
+- `architecture.md` §14 — the decisions log, now D1 to D39, each
   recording what was decided, why, and what it supersedes. The `(Phase 1)` markers throughout
   were added across both waves of that work. D10 was rewritten in place, not
   appended to: it first recorded that a connectivity pre-check was deliberately
@@ -1117,7 +1140,10 @@ this is the short list.
   (Phase 2, issue #41/#42) records what a Discovery venue card may claim before
   its menu is opened — a score and counts only for venues already cached on the
   device, nothing fetched on load or scroll.
-- D37 (`architecture.md` §14) is the newest entry: the net-carb limit and dietary
+- D39 (`architecture.md` §14) is the newest entry: the backend leaves Wolt and
+  10bis alone, the quick score and platform photos go
+  (`docs/RESTAURANT_SOURCES.md`, direction B). D38: a long menu's dishes past
+  `KETON_MAX_DISHES` get a background second pass. D37: the net-carb limit and dietary
   toggles left Settings. D36 is the photo reader decision (#572): built and joined,
   off by default. `docs/OCR_PHOTO_BAKEOFF.md` has the numbers.
 - D34 (`architecture.md` §14) is an earlier entry: what was left for a

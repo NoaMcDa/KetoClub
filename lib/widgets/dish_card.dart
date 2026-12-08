@@ -6,7 +6,6 @@ import 'package:ketoclub/theme/verdict_colors.dart';
 import 'package:ketoclub/utils/price_format.dart';
 import 'package:ketoclub/widgets/content_direction.dart';
 import 'package:ketoclub/widgets/focus_ring.dart';
-import 'package:ketoclub/widgets/photo_tile.dart';
 import 'package:ketoclub/widgets/status_badge.dart';
 import 'package:ketoclub/widgets/waiter_script_widget.dart';
 
@@ -124,9 +123,9 @@ class _DishCardState extends State<DishCard> {
     final reason = widget.showReason && analysis != null
         ? _reasonOf(analysis)
         : null;
-    // The badge/name/description/price block and the photo tile sit in one
-    // row, per the artboard's dish row (`.design/Main.dc.html`); the note
-    // and script-disclosure rows below stay full width, outside it.
+    // The badge/name/description/price block, full width: the artboard's
+    // photo tile is gone, since KetoClub shows no platform's photographs
+    // (architecture.md D39). The note and script-disclosure rows follow.
     final textColumn = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -217,14 +216,7 @@ class _DishCardState extends State<DishCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(child: textColumn),
-              const SizedBox(width: 12),
-              PhotoTile(imageUrl: dish.imageUrl, size: 72),
-            ],
-          ),
+          textColumn,
           if (hasNote) ...[
             const SizedBox(height: 8),
             _NoteRow(note: widget.note!, onTap: () => widget.onEditNote!(row)),

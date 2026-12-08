@@ -57,13 +57,12 @@ List<String> _semanticsOf(SemanticsNode node) {
   return out;
 }
 
-Dish _dish({String description = '', String? imageUrl}) => Dish(
+Dish _dish({String description = ''}) => Dish(
   id: 'dish_1',
   name: 'Grilled Salmon',
   description: description,
   price: 64,
   options: const [],
-  imageUrl: imageUrl,
 );
 
 void main() {
@@ -375,15 +374,10 @@ void main() {
       },
     );
 
-    testWidgets('build passes the dish image URL to PhotoTile (issue #50)', (
-      tester,
-    ) async {
+    testWidgets('build draws no photo tile and no image: KetoClub shows no '
+        'platform photographs (D39)', (tester) async {
       // Arrange
-      const imageUrl = 'https://images.wolt.com/salmon.jpg';
-      final row = DishRow(
-        dish: _dish(imageUrl: imageUrl),
-        category: 'Mains',
-      );
+      final row = DishRow(dish: _dish(), category: 'Mains');
 
       // Act
       await _pump(
@@ -392,28 +386,9 @@ void main() {
       );
 
       // Assert
-      final tile = tester.widget<PhotoTile>(find.byType(PhotoTile));
-      expect(tile.imageUrl, imageUrl);
+      expect(find.byType(PhotoTile), findsNothing);
+      expect(find.byType(Image), findsNothing);
     });
-
-    testWidgets(
-      'build passes a null image URL to PhotoTile when the dish has none '
-      '(issue #50)',
-      (tester) async {
-        // Arrange
-        final row = DishRow(dish: _dish(), category: 'Mains');
-
-        // Act
-        await _pump(
-          tester,
-          DishCard(row: row, localeTag: 'en', onShowScript: (_) {}),
-        );
-
-        // Assert
-        final tile = tester.widget<PhotoTile>(find.byType(PhotoTile));
-        expect(tile.imageUrl, isNull);
-      },
-    );
 
     testWidgets('build paints a green row on VerdictColors.green.tint, per the '
         'artboard verdictStyles table', (tester) async {

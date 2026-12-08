@@ -33,7 +33,7 @@ def engine() -> Iterator[Engine]:
 
 def _upsert(engine: Engine, **overrides: Any) -> tuple[bool, int]:
     fields: dict[str, Any] = {
-        "source": "wolt",
+        "source": "website",
         "platform_id": "inventa",
         "venue_name": "Inventa",
         "city": "Tel Aviv",
@@ -45,7 +45,7 @@ def _upsert(engine: Engine, **overrides: Any) -> tuple[bool, int]:
     return menu_store.upsert(engine, **fields)
 
 
-def _row(engine: Engine, source: str = "wolt", key: str = "inventa") -> StoredMenu:
+def _row(engine: Engine, source: str = "website", key: str = "inventa") -> StoredMenu:
     row = menu_store.get(engine, source, key)
     assert row is not None
     return row
@@ -130,8 +130,8 @@ def test_non_null_values_replace(engine: Engine) -> None:
 
 def test_keys_are_the_pair_not_the_id_alone(engine: Engine) -> None:
     _upsert(engine)
-    assert _upsert(engine, source="tenbis") == (True, 1)
-    assert menu_store.get(engine, "scan", "inventa") is None
+    assert _upsert(engine, source="scan") == (True, 1)
+    assert menu_store.get(engine, "tabit", "inventa") is None
 
 
 def test_an_aware_non_utc_now_is_stored_as_utc(engine: Engine) -> None:
@@ -164,7 +164,7 @@ def test_a_racing_first_insert_is_retried_as_an_update(
 def test_nan_is_refused(engine: Engine) -> None:
     with pytest.raises(ValueError):
         _upsert(engine, menu={"categories": [], "x": float("nan")})
-    assert menu_store.get(engine, "wolt", "inventa") is None
+    assert menu_store.get(engine, "website", "inventa") is None
 
 
 @pytest.mark.parametrize(

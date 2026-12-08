@@ -68,9 +68,8 @@ final class SettingsController extends ChangeNotifier {
   bool get disclosureSeen => _appSettings.disclosureSeen;
 
   /// How many menus the Recent tab lists (issue #61's Settings section,
-  /// #488): the visit history, never the raw cache, which also holds a
-  /// quick score for every venue Discovery showed and so counts menus
-  /// nobody opened (D21, D23). A count of entries, never a byte figure.
+  /// #488): the visit history, never the raw cache (D23). A count of
+  /// entries, never a byte figure.
   int get recentMenuCount => _recentMenuCount;
 
   /// Reads the [SettingsStore] and the cached-menu count, populating every

@@ -1,10 +1,9 @@
 // Flow test (FLOW_TEST_CONVENTIONS.md, architecture.md §18.4, D25; issue
-// #331): a phone built with a KetoClub backend asks it first. A Discovery
-// card opens a menu that arrives already classified by the server, in one
-// request, so the app classifies nothing itself and uploads nothing to the
-// shared menu store (the server stored it); the Recent tab then lists the
-// visit. A card the quick score already read opens from the shared cache
-// and is classified once, by the server's classify route. The server
+// #331, D39): a phone built with a KetoClub backend reads Wolt's list and
+// menus itself, and asks the backend only to classify. A Discovery card
+// opens a menu read straight from Wolt, classified once by the server's
+// classify route, and uploaded to nothing: a Wolt menu never goes to the
+// shared menu store (D39). The Recent tab then lists the visit. The server
 // answers with Keton (issues #527, #528; D32), which the app shows as
 // Keton's, and no request goes anywhere but the backend and Wolt. On first
 // launch the consent banner says what this build sends, and "Turn off"
@@ -35,7 +34,7 @@ import 'flow_support.dart';
 /// same way the app itself does.
 final AppLocalizations _en = AppLocalizationsEn();
 
-/// The one venue the backend's nearby search finds.
+/// The one venue Wolt's nearby page lists.
 const Venue _venue = Venue(
   ref: VenueRef(source: MenuSource.wolt, platformId: 'ember-vine'),
   name: 'Ember & Vine',
@@ -89,7 +88,7 @@ Future<FakeAppDependencies> _setUp(
 /// The card for [_venue].
 Finder get _card => find.widgetWithText(VenueCard, _venue.name);
 
-/// Locates, so the nearby list arrives and its quick score runs.
+/// Locates, so the nearby list arrives.
 Future<void> _locate(WidgetTester tester) async {
   await tapAndSettle(tester, find.byTooltip(_en.discoveryUseLocation));
   await tester.ensureVisible(_card);
@@ -101,16 +100,15 @@ void main() {
 
   group('Backend classify flow (D25)', () {
     testWidgets(
-      'a card opens a menu the backend analysed with Keton in the same '
-      'request: the Keton chip, no rules banner, nothing classified again or '
-      'uploaded, and Recent lists the visit (issues #331, #527)',
+      'a card opens a menu read from Wolt on the device and classified '
+      'once by the backend with Keton: the Keton chip, no rules banner, '
+      'nothing uploaded, and Recent lists the visit (issues #331, #527, '
+      'D39)',
       (tester) async {
-        // Setup: Wolt does not answer this device, so the quick score has
-        // nothing to read and the card's menu comes from the backend.
+        // Setup
         final network = FlowBackendNetwork(
           menu: _menu,
           venues: const <Venue>[_venue],
-          woltReachable: false,
         );
         final fakes = await _setUp(tester, network);
 
@@ -118,16 +116,16 @@ void main() {
         await _locate(tester);
         await tapAndSettle(tester, _card);
 
-        // Assert: the backend searched, then served the menu with its
-        // analysis — and was never asked to classify it afterwards.
-        expect(network.pathsTo(flowBackendHost), <String>[
-          '/v1/venues/nearby',
-          '/v1/venue-menus/wolt/ember-vine',
+        // Assert: Wolt listed the venue and served its menu to the
+        // device; the backend was asked once, to classify it.
+        const assortment =
+            '/consumer-api/consumer-assortment/v1/venues/slug/ember-vine/'
+            'assortment';
+        expect(network.pathsTo(flowWoltHost), <String>[
+          '/v1/pages/restaurants',
+          assortment,
         ]);
-        final menuRequest = network.requests.lastWhere(
-          (r) => r.url.path.startsWith('/v1/venue-menus/'),
-        );
-        expect(menuRequest.url.queryParameters['classify'], 'true');
+        expect(network.pathsTo(flowBackendHost), <String>['/v1/classify']);
         expect(network.strayHosts, isEmpty);
 
         // Assert: the dish carries a verdict, and the chip names Keton and
@@ -146,8 +144,8 @@ void main() {
           findsNothing,
         );
 
-        // Assert: the backend stored the menu itself, so the app did not
-        // upload it again.
+        // Assert: a Wolt menu is never uploaded to the shared store (D39).
+        await tester.pumpAndSettle();
         expect(fakes.menuStoreClient.uploads, isEmpty);
 
         // Act: back to Explore, then to Recent.
@@ -160,65 +158,6 @@ void main() {
         expect(find.text(_venue.name), findsOneWidget);
         expect(find.text(_en.savedEntryDishCount(1)), findsOneWidget);
         expect(find.byType(KetoScoreBadge), findsOneWidget);
-      },
-    );
-
-    testWidgets(
-      'a card the quick score read straight from Wolt opens from the cache, '
-      'is classified once by the backend with Keton, and is then uploaded '
-      '(issues #331, #528)',
-      (tester) async {
-        // Setup: Wolt answers, so the quick score reads the menu itself.
-        final network = FlowBackendNetwork(
-          menu: _menu,
-          venues: const <Venue>[_venue],
-        );
-        final fakes = await _setUp(tester, network);
-
-        // Act: locate; the quick score scores the card on the device.
-        await _locate(tester);
-
-        // Assert: the quick score went straight to Wolt and never asked
-        // the backend to classify (D13, D21).
-        expect(
-          find.descendant(of: _card, matching: find.byType(KetoScoreBadge)),
-          findsOneWidget,
-        );
-        expect(network.pathsTo(flowWoltHost), hasLength(1));
-        expect(network.pathsTo(flowBackendHost), <String>['/v1/venues/nearby']);
-
-        // Act: open the card.
-        await tapAndSettle(tester, _card);
-
-        // Assert: the menu came from the cache the quick score filled;
-        // the backend classified it once; Wolt was not asked again, and
-        // nothing else was asked at all.
-        expect(network.pathsTo(flowBackendHost), <String>[
-          '/v1/venues/nearby',
-          '/v1/classify',
-        ]);
-        expect(network.pathsTo(flowWoltHost), hasLength(1));
-        expect(network.strayHosts, isEmpty);
-
-        // Assert: the chip names Keton and its version from the stamp
-        // {"kind": "model", "model": "keton", "version": "0.4"}.
-        expect(find.text(_dishName), findsOneWidget);
-        expect(find.text('Keton'), findsOneWidget);
-        expect(find.text(' 0.4'), findsOneWidget);
-        expect(
-          find.descendant(
-            of: find.byType(RulesReasonBanner),
-            matching: find.byType(Text),
-          ),
-          findsNothing,
-        );
-
-        // Assert: the classify route stores nothing, so the device
-        // contributes the menu and Keton's analysis itself (D24).
-        await tester.pumpAndSettle();
-        final upload = fakes.menuStoreClient.uploads.single;
-        expect(upload.ref, _venue.ref);
-        expect(upload.analysis, isNotNull);
       },
     );
 
@@ -261,13 +200,12 @@ void main() {
         await tapAndSettle(tester, _card);
 
         // Assert: the menu opened, classified on the device by the rules,
-        // which say consent was withheld; the backend was asked only to
-        // search, never for the menu or its analysis, and nothing else was
-        // asked.
+        // which say consent was withheld; the backend was never asked at
+        // all, and nothing else was asked.
         expect(find.text(_dishName), findsOneWidget);
         expect(find.byType(StatusBadge), findsOneWidget);
         expect(find.text(_en.analysisConsentWithheld), findsOneWidget);
-        expect(network.pathsTo(flowBackendHost), <String>['/v1/venues/nearby']);
+        expect(network.pathsTo(flowBackendHost), isEmpty);
         expect(network.strayHosts, isEmpty);
         expect(fakes.menuStoreClient.uploads, isEmpty);
       },

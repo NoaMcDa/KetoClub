@@ -2279,7 +2279,6 @@
               {
                 "description": "‫הקציצות שלנו נטחנות במקום בכל בוקר ומכילות בצל מטוגן, ולכן אי אפשר להכין אותן בלי בצל.  \n\nכל בורגר אצלנו נבנה כמו שהוא, ולכן חלק מהמנות מוגשות בלי שינויים.  \n\nכל הזמנה מגיעה עם שתי שקיות קטשופ ושתי שקיות מיונז, ואפשר להוסיף סט רטבים 💙 \n\nנשתדל לשמור על מידת העשייה שבחרתם, אך במשלוח זה לא תמיד אפשרי 🙏",
                 "id": "14d1daa2d1f0531b81b53d39",
-                "imageUrl": "https://example.invalid/wolt/menu-images/inventa-01.jpeg",
                 "name": "💙",
                 "options": [],
                 "page": null,
@@ -2294,7 +2293,6 @@
               {
                 "description": "שתי קציצות סמאש דקות בלחמנייה עם עלי רוקט, מיונז, צ'דר מיושן, חמוצי הבית, בצל צלוי וריבת אננס צ'ילי 🌶️ חריפה",
                 "id": "25ce05bb274a0b3d933851c7",
-                "imageUrl": "https://example.invalid/wolt/menu-images/inventa-53.com/assets/6a7dad0377cd4c8a68cc4f1e",
                 "name": "סמאש כפול",
                 "options": [
                   {
@@ -2358,7 +2356,6 @@
               {
                 "description": "קציצת בקר בלחמנייה רכה עם איולי הבית, עלי רוקט, חמוצי הבית, צ'דר מיושן, בצל מקורמל ופריכית גבינה צלויה .\n\nבשר בקר טרי שנטחן במקום מדי יום, מתערובת נתחים של הבית, לקציצה עסיסית ומלאת טעם. \nמוגש עם תוספת ושתייה לבחירה",
                 "id": "02eee90945242dca5c364da0",
-                "imageUrl": "https://example.invalid/wolt/menu-images/inventa-55.com/assets/6a7468eb284ac410bdde211b",
                 "name": "צ׳יזבורגר אינבנטה,  תוספת ושתייה",
                 "options": [
                   {
@@ -2492,7 +2489,6 @@
               {
                 "description": "קציצת בקר 200 גר'  בלחמנייה רכה עם איולי הבית, חסה, חמוצי הבית, עגבנייה ובצל לבן\nמוגש עם תוספת ושתייה לבחירה \n\nבשר בקר טרי שנטחן במקום מדי יום, מתערובת נתחים של הבית, לקציצה עסיסית ומלאת טעם.",
                 "id": "1b659421899a8c8643ec4bd7",
-                "imageUrl": "https://example.invalid/wolt/menu-images/inventa-03.jpeg",
                 "name": "בורגר קלאסי, תוספת ושתייה",
                 "options": [
                   {
@@ -2652,7 +2648,6 @@
               {
                 "description": "קציצת בקר 200 גר' בלחמנייה רכה עם מיונז, עלי רוקט, עגבניות מיובשות, גבינת פטה ושמן זית בזיליקום שף יוצר : טל בדוי\nמוגש עם תוספת ושתייה לבחירה\n\nבשר בקר טרי שנטחן במקום מדי יום, מתערובת נתחים של הבית, לקציצה עסיסית ומלאת טעם.",
                 "id": "a5b005cbeb3424f09dc5b23a",
-                "imageUrl": "https://example.invalid/wolt/menu-images/inventa-47.com/assets/6a2154213168d5b289126b27",
                 "name": "בורגר ים תיכוני, תוספת ושתייה",
                 "options": [
                   {
@@ -2808,7 +2803,6 @@
               {
                 "description": "שף טל בדוי\nחזה עוף פריך בציפוי פירורי לחם ותירס בלחמנייה רכה עם מיונז חריף, כרוב סגול, רוטב באפלו וחמוצים של הבית \nמוגש עם תוספת ושתייה לבחירה",
                 "id": "13477154de6f2477337b3180",
-                "imageUrl": "https://example.invalid/wolt/menu-images/inventa-13.jpg",
                 "name": "עוף פריך דרומי, תוספת ושתייה",
                 "options": [
                   {
@@ -2926,7 +2920,6 @@
               {
                 "description": "8 נאגטס עוף זהובים | עם תוספת ושתייה לבחירה",
                 "id": "b5fe3d983d7d6e79cab313a9",
-                "imageUrl": "https://example.invalid/wolt/menu-images/inventa-14.com/assets/6a7223c0e1134e6ea22186a4",
                 "name": "נאגטס עוף, תוספת ושתייה",
                 "options": [
                   {
@@ -2980,7 +2973,6 @@
               {
                 "description": "‫קציצה צמחית מחלבון אפונה בלחמנייה רכה עם חסה, עגבנייה, בצל לבן, גבינה טבעונית | מוגש עם תוספת לבחירה",
                 "id": "4e0b15277440ad9eb699caf0",
-                "imageUrl": "https://example.invalid/wolt/menu-images/inventa-51.com/assets/6a74697b1281a30feacdb728",
                 "name": "צמחי, תוספת ושתייה",
                 "options": [
                   {
@@ -3080,7 +3072,6 @@
               {
                 "description": "שף רון ממציא\nקציצת בקר 200 גר' בלחמנייה רכה עם חסה, עגבנייה, איולי מעושן, ביצת עין, פסטרמה צלויה וטבעת בצל בבלילת בירה\nמוגש עם תוספת ושתייה לבחירה\n*ביצת עין עשויה במשלוחים\n\nבשר בקר טרי שנטחן במקום מדי יום, מתערובת נתחים של הבית, לקציצה עסיסית ומלאת טעם",
                 "id": "0e34344945e07ff6fa01b52e",
-                "imageUrl": "https://example.invalid/wolt/menu-images/inventa-56.com/assets/6a7468e1284ac410bdde2117",
                 "name": "המבורגר הנמל, תוספת ושתייה",
                 "options": [
                   {
@@ -3218,7 +3209,6 @@
               {
                 "description": "קציצת בקר בלחמנייה רכה עם איולי הבית, חסה, חמוצי הבית, עגבנייה ובצל לבן\n\nבשר בקר טרי שנטחן במקום מדי יום, מתערובת נתחים של הבית, לקציצה עסיסית ומלאת טעם.",
                 "id": "c80694c14455974f1bc50f59",
-                "imageUrl": "https://example.invalid/wolt/menu-images/inventa-04.jpg",
                 "name": "בורגר",
                 "options": [
                   {
@@ -3342,7 +3332,6 @@
               {
                 "description": "קציצת בקר בלחמנייה רכה עם איולי הבית, עלי רוקט, חמוצי הבית, צ'דר מיושן, בצל מקורמל ופריכית גבינה צלויה .\n\nבשר בקר טרי שנטחן במקום מדי יום, מתערובת נתחים של הבית, לקציצה עסיסית ומלאת טעם.",
                 "id": "fba7df02859ebf85abbb87d4",
-                "imageUrl": "https://example.invalid/wolt/menu-images/inventa-54.com/assets/6a72010ce1134e6ea2218002",
                 "name": "צ׳יזבורגר אינבנטה",
                 "options": [
                   {
@@ -3462,7 +3451,6 @@
               {
                 "description": "קציצת בקר עסיסית  בלחמנייה רכה עם מיונז, עלי רוקט, עגבניות מיובשות, גבינת פטה ושמן זית בזיליקום\nשף יוצר : טל בדוי\n\nבשר בקר טרי שנטחן במקום מדי יום, מתערובת נתחים של הבית, לקציצה עסיסית ומלאת טעם.",
                 "id": "2f20538e188c44007fed123b",
-                "imageUrl": "https://example.invalid/wolt/menu-images/inventa-48.com/assets/6a21547e9205260330d031b4",
                 "name": "בורגר ים תיכוני",
                 "options": [
                   {
@@ -3564,7 +3552,6 @@
               {
                 "description": "שף גיל פיקטיבי\nקציצת בקר עסיסית בלחמנייה רכה עם עלי רוקט, צ'דר מיושן, חמאת צ'ילי, איולי חלפיניו, פלפל כבוש וסלסת עגבניות\n\nבשר בקר טרי שנטחן במקום מדי יום, מתערובת נתחים של הבית, לקציצה עסיסית ומלאת טעם.",
                 "id": "e04a8a77b98044f8cc0ca83f",
-                "imageUrl": "https://example.invalid/wolt/menu-images/inventa-23.jpeg",
                 "name": "הבוער 🌶",
                 "options": [
                   {
@@ -3676,7 +3663,6 @@
               {
                 "description": "שף שי לדוגמה\nקציצת בקר בלחמנייה רכה עם עלי רוקט, איולי דובדבנים, גבינת עיזים וריבת בצל\n\nבשר בקר טרי שנטחן במקום מדי יום, מתערובת נתחים של הבית, לקציצה עסיסית ומלאת טעם.",
                 "id": "38684e8015a000e0aef24d25",
-                "imageUrl": "https://example.invalid/wolt/menu-images/inventa-39.jpeg",
                 "name": "הגן הקסום",
                 "options": [
                   {
@@ -3778,7 +3764,6 @@
               {
                 "description": "שף רון ממציא\nקציצת בקר עסיסית מושחת בחמאה, בלחמנייה רכה עם חסה, פטריות בשמנת, רוטב יין אדום וגבינת קממבר\n\nבשר בקר טרי שנטחן במקום מדי יום, מתערובת נתחים של הבית, לקציצה עסיסית ומלאת טעם.",
                 "id": "d95110bf3a7429a8a03ab52b",
-                "imageUrl": "https://example.invalid/wolt/menu-images/inventa-24.jpeg",
                 "name": "המבורגר השף",
                 "options": [
                   {
@@ -3868,7 +3853,6 @@
               {
                 "description": "שף רון ממציא\nקציצת בקר עסיסית בלחמנייה רכה עם חסה, עגבנייה, איולי מעושן, ביצת עין, פסטרמה צלויה וטבעת בצל בבלילת בירה\n*ביצת עין עשויה במשלוחים\n\nבשר בקר טרי שנטחן במקום מדי יום, מתערובת נתחים של הבית, לקציצה עסיסית ומלאת טעם.",
                 "id": "52904fc37d02d0b61ee32127",
-                "imageUrl": "https://example.invalid/wolt/menu-images/inventa-16.jpeg",
                 "name": "המבורגר הנמל",
                 "options": [
                   {
@@ -3968,7 +3952,6 @@
               {
                 "description": "‫קציצה צמחית מחלבון אפונה בלחמנייה רכה עם חסה, עגבנייה, בצל לבן, גבינה טבעונית ומיונז טבעוני \n*מכיל סויה",
                 "id": "efdfc5d6f03bf66efb923ca1",
-                "imageUrl": "https://example.invalid/wolt/menu-images/inventa-20.jpeg",
                 "name": "‫בורגר צמחי 🌱",
                 "options": [
                   {
@@ -4068,7 +4051,6 @@
               {
                 "description": "בורגר בקר 200 גר׳ בלחמנייה עם חסה, עגבנייה, בצל לבן, חמוצי הבית ורוטב אלף האיים\nמוגש עם תוספת לבורגר, תוספת ליד ושתייה לבחירה\n\nבשר בקר טרי שנטחן במקום מדי יום, מתערובת נתחים של הבית, לקציצה עסיסית ומלאת טעם.",
                 "id": "fe6943bb0ebd7f6b0ce606a0",
-                "imageUrl": "https://example.invalid/wolt/menu-images/inventa-05.jpg",
                 "name": "דיל בורגר",
                 "options": [
                   {
@@ -4224,7 +4206,6 @@
               {
                 "description": "קציצת בקר בלחמנייה רכה עם רוטב אלף האיים, חסה, חמוצי הבית, עגבנייה ובצל לבן\nמוגש עם תוספת לבחירה\n\nבשר בקר טרי שנטחן במקום מדי יום, מתערובת נתחים של הבית, לקציצה עסיסית ומלאת טעם.",
                 "id": "b67405eac5eae69ceb8cbae0",
-                "imageUrl": "https://example.invalid/wolt/menu-images/inventa-06.jpeg",
                 "name": "ארוחת בורגר קלאסי",
                 "options": [
                   {
@@ -4360,7 +4341,6 @@
               {
                 "description": "קציצת בקר בלחמנייה רכה עם איולי הבית, עלי רוקט, חמוצי הבית, צ'דר מיושן, בצל מקורמל ופריכית גבינה צלויה .\n\nבשר בקר טרי שנטחן במקום מדי יום, מתערובת נתחים של הבית, לקציצה עסיסית ומלאת טעם. \nמוגש עם תוספת לבחירה",
                 "id": "554b6f6740b159826d426b0b",
-                "imageUrl": "https://example.invalid/wolt/menu-images/inventa-52.com/assets/6a72d7ba8dc9cf0931efa7cd",
                 "name": "ארוחת צ׳יזבורגר אינבנטה",
                 "options": [
                   {
@@ -4470,7 +4450,6 @@
               {
                 "description": "קציצת בקר 200 גר' בלחמנייה רכה עם מיונז, עלי רוקט, עגבניות מיובשות, גבינת פטה ושמן זית בזיליקום\nמוגש עם תוספת לבחירה\nשף יוצר: טל בדוי\n\nבשר בקר טרי שנטחן במקום מדי יום, מתערובת נתחים של הבית, לקציצה עסיסית ומלאת טעם.",
                 "id": "7429db6ef6648d40b1b28a12",
-                "imageUrl": "https://example.invalid/wolt/menu-images/inventa-49.com/assets/6a202aa7a78ccc1ab27f582b",
                 "name": "ארוחת בורגר ים תיכוני",
                 "options": [
                   {
@@ -4574,7 +4553,6 @@
               {
                 "description": "שף גיל פיקטיבי קציצת בקר 200 גר' בלחמנייה רכה עם עלי רוקט, צ'דר מיושן, חמאת צ'ילי, איולי חלפיניו, פלפל כבוש וסלסת עגבניות \nמוגש עם תוספת לבחירה\n\nבשר בקר טרי שנטחן במקום מדי יום, מתערובת נתחים של הבית, לקציצה עסיסית ומלאת טעם.",
                 "id": "b888422b239662f5fff2539a",
-                "imageUrl": "https://example.invalid/wolt/menu-images/inventa-26.jpeg",
                 "name": "ארוחת ‫הבוער 🌶",
                 "options": [
                   {
@@ -4698,7 +4676,6 @@
               {
                 "description": "שף רון ממציא\nקציצת בקר 200 גר' בלחמנייה רכה עם חסה, עגבנייה, איולי מעושן, ביצת עין, פסטרמה צלויה וטבעת בצל בבלילת בירה\nמוגש עם תוספת לבחירה\n*ביצת עין עשויה במשלוחים\n\nבשר בקר טרי שנטחן במקום מדי יום, מתערובת נתחים של הבית, לקציצה עסיסית ומלאת טעם.",
                 "id": "6aedf6af4206c5ac96cc27e9",
-                "imageUrl": "https://example.invalid/wolt/menu-images/inventa-22.jpeg",
                 "name": "ארוחת המבורגר הנמל",
                 "options": [
                   {
@@ -4810,7 +4787,6 @@
               {
                 "description": "שף רון ממציא\nקציצת בקר 200 גר׳ מושחת בחמאה, בלחמנייה רכה עם חסה, פטריות בשמנת, רוטב יין אדום וגבינת קממבר\nמוגש עם תוספת לבחירה\n\nבשר בקר טרי שנטחן במקום מדי יום, מתערובת נתחים של הבית, לקציצה עסיסית ומלאת טעם.",
                 "id": "4371998608840b4fc78c0c10",
-                "imageUrl": "https://example.invalid/wolt/menu-images/inventa-29.jpeg",
                 "name": "ארוחת המבורגר השף",
                 "options": [
                   {
@@ -4912,7 +4888,6 @@
               {
                 "description": "שף שי לדוגמה\nקציצת בקר בלחמנייה רכה עם עלי רוקט, איולי דובדבנים, גבינת עיזים וריבת בצל\nמוגש עם תוספת לבחירה\n\nבשר בקר טרי שנטחן במקום מדי יום, מתערובת נתחים של הבית, לקציצה עסיסית ומלאת טעם.",
                 "id": "cca2210ebc466fd33e991073",
-                "imageUrl": "https://example.invalid/wolt/menu-images/inventa-38.jpeg",
                 "name": "‫ארוחת הגן הקסום",
                 "options": [
                   {
@@ -5026,7 +5001,6 @@
               {
                 "description": "שף שי לדוגמה\nעוף פריך בתיבול הבית בלחמנייה רכה עם חסה, בזיליקום, עגבנייה ואיולי שום\nמוגש עם תוספת לבחירה\nהמנה חלבית",
                 "id": "f6b214161d633f58b259a674",
-                "imageUrl": "https://example.invalid/wolt/menu-images/inventa-32.jpeg",
                 "name": "ארוחת העוף של השכונה",
                 "options": [
                   {
@@ -5098,7 +5072,6 @@
               {
                 "description": "שף טל בדוי\nחזה עוף פריך בציפוי פירורי לחם ותירס בלחמנייה רכה עם מיונז חריף, כרוב סגול, רוטב באפלו וחמוצים של הבית \nמוגש עם תוספת לבחירה",
                 "id": "695dcb28abe201885d28e382",
-                "imageUrl": "https://example.invalid/wolt/menu-images/inventa-13.jpg",
                 "name": "ארוחת עוף פריך דרומי",
                 "options": [
                   {
@@ -5170,7 +5143,6 @@
               {
                 "description": "‫קציצה צמחית מחלבון אפונה בלחמנייה רכה עם חסה, עגבנייה, בצל לבן, גבינה טבעונית ומיונז טבעוני\nמוגש עם תוספת לבחירה",
                 "id": "27902ed7c8e3dd0b9d2084f9",
-                "imageUrl": "https://example.invalid/wolt/menu-images/inventa-17.jpeg",
                 "name": "‫ארוחת בורגר צמחי 🌱",
                 "options": [
                   {
@@ -5282,7 +5254,6 @@
               {
                 "description": "שף טל בדוי\nחזה עוף פריך בציפוי פירורי לחם ותירס בלחמנייה רכה עם מיונז חריף, כרוב סגול, רוטב באפלו וחמוצים של הבית",
                 "id": "915a8b404ad60de6c90a3af9",
-                "imageUrl": "https://example.invalid/wolt/menu-images/inventa-07.jpg",
                 "name": "עוף פריך דרומי",
                 "options": [
                   {
@@ -5332,7 +5303,6 @@
               {
                 "description": "עוף פריך בתיבול הבית בלחמנייה רכה עם חסה, בזיליקום, עגבנייה ואיולי שום\nשף יוצר: שי לדוגמה\nהמנה חלבית",
                 "id": "2a54babeeb4a65a91be3a175",
-                "imageUrl": "https://example.invalid/wolt/menu-images/inventa-31.jpeg",
                 "name": "העוף של השכונה",
                 "options": [
                   {
@@ -5398,7 +5368,6 @@
               {
                 "description": "קציצת בקר 120 גר׳ עשויה היטב בלחמנייה רכה עם חסה, אלף האיים,  עגבנייה ומלפפון חמוץ\nמידת העשייה קבועה\n\nבשר בקר טרי שנטחן במקום מדי יום, מתערובת נתחים של הבית, לקציצה עסיסית ומלאת טעם.",
                 "id": "36f6f14731b2144d7eee7aa8",
-                "imageUrl": "https://example.invalid/wolt/menu-images/inventa-40.com/assets/6aa14aef0425b3f7b350c6a4",
                 "name": "‫בורגר קטן | WD",
                 "options": [
                   {
@@ -5484,7 +5453,6 @@
               {
                 "description": "קציצת בקר 120 גר׳ עשויה היטב בלחמנייה רכה עם חסה, אלף האיים, עגבנייה ומלפפון חמוץ\nמוגש עם תוספת לבחירה\nמידת העשייה קבועה\n\nבשר בקר טרי שנטחן במקום מדי יום, מתערובת נתחים של הבית, לקציצה עסיסית ומלאת טעם.",
                 "id": "4d32a9bdee85329bca56a70d",
-                "imageUrl": "https://example.invalid/wolt/menu-images/inventa-41.com/assets/6aa14aa80372b822c436a855",
                 "name": "‫ארוחת בורגר קטן | WD",
                 "options": [
                   {
@@ -5588,7 +5556,6 @@
               {
                 "description": "צ'יפס דק ופריך",
                 "id": "c2817039411b8723e6cf0de9",
-                "imageUrl": "https://example.invalid/wolt/menu-images/inventa-09.jpeg",
                 "name": "צ'יפס הבית",
                 "options": [
                   {
@@ -5622,7 +5589,6 @@
               {
                 "description": "פלחי תפוחי אדמה מטוגנים בתיבול פפריקה ומלח גס",
                 "id": "2ca3f5417827831ebb9056a1",
-                "imageUrl": "https://example.invalid/wolt/menu-images/inventa-21.jpeg",
                 "name": "פלחי תפוח אדמה",
                 "options": [
                   {
@@ -5656,7 +5622,6 @@
               {
                 "description": "צ'יפס פריך מוקפץ עם שום, פטרוזיליה ופרמז'ן",
                 "id": "c6fdfa384189ca4d936fdf92",
-                "imageUrl": "https://example.invalid/wolt/menu-images/inventa-45.jpeg",
                 "name": "צ'יפס שום ופרמז'ן",
                 "options": [
                   {
@@ -5690,7 +5655,6 @@
               {
                 "description": "כנפי עוף ברוטב באפלו חריף 🌶\nשף יוצר: טל בדוי",
                 "id": "3cb5a436e5b3cef3cf1911ab",
-                "imageUrl": "https://example.invalid/wolt/menu-images/inventa-50.jpg",
                 "name": "כנפיים חריפות | 10 יח' 🌶",
                 "options": [],
                 "page": null,
@@ -5699,7 +5663,6 @@
               {
                 "description": "כנפי עוף פריכות ברוטב מתוק של הבית \nשף יוצר : שי לדוגמה",
                 "id": "783e97b2a1995e9ed79125e4",
-                "imageUrl": "https://example.invalid/wolt/menu-images/inventa-44.jpeg",
                 "name": "כנפי עוף | 10 יח׳",
                 "options": [],
                 "page": null,
@@ -5708,7 +5671,6 @@
               {
                 "description": "נאגטס עוף של הבית",
                 "id": "93ec256d4a0b971d66f461ff",
-                "imageUrl": "https://example.invalid/wolt/menu-images/inventa-46.jpeg",
                 "name": "נאגטס קטן",
                 "options": [
                   {
@@ -5748,7 +5710,6 @@
               {
                 "description": "‫2 יח׳ קטשופ ו-2 יח׳ חרדל",
                 "id": "ce5fce48acc37a4ea1782dd0",
-                "imageUrl": "https://example.invalid/wolt/menu-images/inventa-10.png",
                 "name": "סט רטבים",
                 "options": [],
                 "page": null,
@@ -5757,7 +5718,6 @@
               {
                 "description": "‫40 מ\"ל",
                 "id": "c862292ea41bb033299badf5",
-                "imageUrl": "https://example.invalid/wolt/menu-images/inventa-33.jpeg",
                 "name": "איולי עשבים (הירוק)",
                 "options": [],
                 "page": null,
@@ -5766,7 +5726,6 @@
               {
                 "description": "‫40 מ\"ל",
                 "id": "1c49d35b0315b51f55ac3f09",
-                "imageUrl": "https://example.invalid/wolt/menu-images/inventa-34.jpeg",
                 "name": "רוטב ברביקיו מעושן",
                 "options": [],
                 "page": null,
@@ -5775,7 +5734,6 @@
               {
                 "description": "‫40 מ\"ל",
                 "id": "695608b03592ec74598f91ad",
-                "imageUrl": "https://example.invalid/wolt/menu-images/inventa-35.jpeg",
                 "name": "איולי פלפל חריף",
                 "options": [],
                 "page": null,
@@ -5784,7 +5742,6 @@
               {
                 "description": "‫40 מ\"ל",
                 "id": "5d648ed03762a875a39a3d5e",
-                "imageUrl": "https://example.invalid/wolt/menu-images/inventa-37.jpeg",
                 "name": "איולי שום קלוי",
                 "options": [],
                 "page": null,
@@ -5793,7 +5750,6 @@
               {
                 "description": "‫40 מ\"ל",
                 "id": "4a786552e4aad5f112c80bde",
-                "imageUrl": "https://example.invalid/wolt/menu-images/inventa-30.jpeg",
                 "name": "חרדל דיז'ון",
                 "options": [],
                 "page": null,
@@ -5802,7 +5758,6 @@
               {
                 "description": "40 מ\"ל",
                 "id": "daa50d33b12ede61049e6686",
-                "imageUrl": "https://example.invalid/wolt/menu-images/inventa-36.jpeg",
                 "name": "‫מיונז צמחי 🌱",
                 "options": [],
                 "page": null,
@@ -5817,7 +5772,6 @@
               {
                 "description": "0,5",
                 "id": "272d5f922bd87949f840729b",
-                "imageUrl": null,
                 "name": "בירת לאגר בהירה",
                 "options": [],
                 "page": null,
@@ -5826,7 +5780,6 @@
               {
                 "description": "0,5",
                 "id": "91e20d05c7775d9d0c3adf03",
-                "imageUrl": null,
                 "name": "בירת לימון קלה",
                 "options": [],
                 "page": null,
@@ -5841,7 +5794,6 @@
               {
                 "description": "0,5",
                 "id": "398a6068d5c3fa145fa2cba8",
-                "imageUrl": "https://example.invalid/wolt/menu-images/inventa-12.jpeg",
                 "name": "קולה",
                 "options": [],
                 "page": null,
@@ -5850,7 +5802,6 @@
               {
                 "description": "0,5",
                 "id": "dad0bff234c79930b18c2b74",
-                "imageUrl": "https://example.invalid/wolt/menu-images/inventa-25.jpeg",
                 "name": "קולה דיאט",
                 "options": [],
                 "page": null,
@@ -5859,7 +5810,6 @@
               {
                 "description": "0,5",
                 "id": "fe1a3f4d2ce969b04d811289",
-                "imageUrl": "https://example.invalid/wolt/menu-images/inventa-19.jpeg",
                 "name": "סודה לימון",
                 "options": [],
                 "page": null,
@@ -5868,7 +5818,6 @@
               {
                 "description": "0,5",
                 "id": "de5df5b2349444b987432da1",
-                "imageUrl": "https://example.invalid/wolt/menu-images/inventa-27.jpeg",
                 "name": "סודה לימון דיאט",
                 "options": [],
                 "page": null,
@@ -5877,7 +5826,6 @@
               {
                 "description": "0,5",
                 "id": "e5880b888aa0e7f5cc9d9f01",
-                "imageUrl": "https://example.invalid/wolt/menu-images/inventa-28.com/assets/68a6f75510ec70798b7701d7",
                 "name": "מי מעיין",
                 "options": [],
                 "page": null,
@@ -5886,7 +5834,6 @@
               {
                 "description": "0,3",
                 "id": "e1c77c86f6be7d00e9b1b5e9",
-                "imageUrl": "https://example.invalid/wolt/menu-images/inventa-15.com/assets/68a6f76b10ec70798b7701db",
                 "name": "מי סודה",
                 "options": [],
                 "page": null,
@@ -5895,7 +5842,6 @@
               {
                 "description": "0,5",
                 "id": "6e0a115e3946e6bc9edd8443",
-                "imageUrl": "https://example.invalid/wolt/menu-images/inventa-18.jpeg",
                 "name": "בירה כהה",
                 "options": [],
                 "page": null,
@@ -5904,7 +5850,6 @@
               {
                 "description": "0,5",
                 "id": "f2acc7be07224c3287b0d4a6",
-                "imageUrl": "https://example.invalid/wolt/menu-images/inventa-43.jpeg",
                 "name": "מיץ תפוזים - בקבוק זכוכית",
                 "options": [],
                 "page": null,
@@ -5913,7 +5858,6 @@
               {
                 "description": "0,5",
                 "id": "bc65bbaa632c6bf15c36a4ba",
-                "imageUrl": "https://example.invalid/wolt/menu-images/inventa-42.jpeg",
                 "name": "מיץ ענבים - בקבוק זכוכית",
                 "options": [],
                 "page": null,
@@ -6268,7 +6212,6 @@
               {
                 "description": "לחמניית בריוש, חסה, מלפפון, גבינה צהובה וחמאה.",
                 "id": "4100001",
-                "imageUrl": "https://example.invalid/tenbis/images/dishes/924703a8-ff35-5ab2-7c3c-d7847080ea74.jpg",
                 "name": "לחמניית גבינה צהובה",
                 "options": [
                   {
@@ -6324,7 +6267,6 @@
               {
                 "description": "באגט כפרי, ממרח חרדל, הודו מעושן, חסה, מלפפון חמוץ",
                 "id": "4100002",
-                "imageUrl": null,
                 "name": "באגט הודו מעושן",
                 "options": [
                   {
@@ -6378,7 +6320,6 @@
               {
                 "description": "רצועות חזה עוף צלוי, אטריות קישוא, בצל סגול, עלי רוקט, פטרוזיליה, נענע, בצל ירוק ברוטב שמן זית ולימון.",
                 "id": "4100003",
-                "imageUrl": "https://example.invalid/tenbis/images/dishes/fcf98b49-ceee-4a56-a064-44f599820cd6.jpg",
                 "name": "סלט קישואים ועוף",
                 "options": [
                   {
@@ -6441,7 +6382,6 @@
               {
                 "description": "אטריות אורז, גזר, עלי בזיליקום, עלי רוקט, כוסברה, צ׳ילי,  ג׳ינג׳ר, בוטנים קלויים, ליים, סויה וסילאן.",
                 "id": "4100004",
-                "imageUrl": "https://example.invalid/tenbis/images/dishes/67fbf3a5-5136-fe32-6013-b5b59511fae0.jpg",
                 "name": "סלט אטריות אורז",
                 "options": [
                   {
@@ -6509,7 +6449,6 @@
               {
                 "description": "לחם לבן, גבינה צהובה וחמאה. מוגש עם רוטב עגבניות קטן.\nאפשר לבקש סלט ירקות במקום סלט כרוב",
                 "id": "4100005",
-                "imageUrl": "https://example.invalid/tenbis/images/dishes/e9322c1c-49ea-de16-6792-938171abd159.jpg",
                 "name": "טוסט קטן",
                 "options": [
                   {
@@ -6575,7 +6514,6 @@
               {
                 "description": "לחם לבן, מוצרלה, פרמז'ן, עגבניה, בזיליקום, ממרח עגבניות מיובשות ופסטו.",
                 "id": "4100006",
-                "imageUrl": "https://example.invalid/tenbis/images/dishes/0c78a39f-7d50-05f4-90f7-1aadb9ae7c44.jpg",
                 "name": "טוסט עגבניות ומוצרלה",
                 "options": [
                   {
@@ -6658,7 +6596,6 @@
               {
                 "description": "פפרדלה ברוטב עגבניות ושמנת, עם הרבה פרמז׳ן",
                 "id": "4100007",
-                "imageUrl": "https://example.invalid/tenbis/images/dishes/58366fcd-b62a-4de9-3a48-3312d7608574.jpg",
                 "name": "פפרדלה רוזה",
                 "options": [
                   {
@@ -6706,7 +6643,6 @@
               {
                 "description": "ספגטי ברוטב עגבניות , שמן זית, פרמז'ן ובזיליקום",
                 "id": "4100008",
-                "imageUrl": "https://example.invalid/tenbis/images/dishes/5bc0b488-4d1f-8eb7-886a-39aaa905c33e.jpg",
                 "name": "ספגטי פומודורו",
                 "options": [
                   {
@@ -6760,7 +6696,6 @@
               {
                 "description": "מוצרלה, סלמי חריף ובצל סגול",
                 "id": "4100009",
-                "imageUrl": "https://example.invalid/tenbis/images/dishes/ea73619a-5aa9-c7fb-eeb4-be2dfb0809c2.jpg",
                 "name": "פיצה חריפה",
                 "options": [
                   {
@@ -6824,7 +6759,6 @@
               {
                 "description": "מוצרלה, עגבניות שרי ושמן זית",
                 "id": "4100010",
-                "imageUrl": "https://example.invalid/tenbis/images/dishes/9647d5c0-788f-5d82-9426-1502594a0f7e.jpg",
                 "name": "פיצה עגבניות",
                 "options": [
                   {
@@ -6894,7 +6828,6 @@
               {
                 "description": "מרק ירקות סמיך.\nחלבי (מכיל שמנת)\nמגיע עם לחמנייה קטנה.",
                 "id": "4100011",
-                "imageUrl": "https://example.invalid/tenbis/images/dishes/02b8b651-da73-e45c-c1d8-c04bcdf2a0d7.jpg",
                 "name": "מרק ירקות",
                 "options": [
                   {
@@ -6946,7 +6879,6 @@
               {
                 "description": "מגיע עם לחמנייה קטנה.",
                 "id": "4100012",
-                "imageUrl": "https://example.invalid/tenbis/images/dishes/064fa3cd-29a7-4db3-5431-df79dd32e83b.jpg",
                 "name": "מרק אפונה",
                 "options": [
                   {
@@ -7004,7 +6936,6 @@
               {
                 "description": "לחמניית כוסמין, צלי בקר עם בצל מטוגן, איולי חריף, כרוב חמוץ ומלפפון חמוץ. מוגש עם תפו\"א צלויים, אבוקדו, איולי צ׳ילי ואיולי חריף.",
                 "id": "4100013",
-                "imageUrl": "https://example.invalid/tenbis/images/dishes/daccabb0-e8b3-f20c-af27-a03102a2a81a.jpg",
                 "name": "צלי בקר בלחמנייה",
                 "options": [
                   {
@@ -7072,7 +7003,6 @@
               {
                 "description": "רצועות עוף בתיבול הבית, איולי צ׳ילי, בצל מטוגן, עגבניה וחסה.  \nמגיע עם תוספת לבחירה, אבוקדו ואיולי צ׳ילי",
                 "id": "4100014",
-                "imageUrl": "https://example.invalid/tenbis/images/dishes/dda30c70-d163-c1f3-8364-7342de965f13.jpg",
                 "name": "צלי עוף בלחמנייה",
                 "options": [
                   {
@@ -7150,7 +7080,6 @@
               {
                 "description": "",
                 "id": "4100015",
-                "imageUrl": "https://example.invalid/tenbis/images/dishes/63f8795c-5179-3ef0-123d-506cba586dd0.jpg",
                 "name": "רוטב יוגורט",
                 "options": [],
                 "page": null,
@@ -7159,7 +7088,6 @@
               {
                 "description": "",
                 "id": "4100016",
-                "imageUrl": null,
                 "name": "חצילים קלויים בטחינה",
                 "options": [],
                 "page": null,
@@ -7174,7 +7102,6 @@
               {
                 "description": "",
                 "id": "4100017",
-                "imageUrl": "https://example.invalid/tenbis/images/dishes/c58217bf-3d57-52c3-46c3-938887b66a2e.jpg",
                 "name": "קרואסון פיסטוק",
                 "options": [
                   {
@@ -7202,7 +7129,6 @@
               {
                 "description": "",
                 "id": "4100018",
-                "imageUrl": null,
                 "name": "מארז שבלולי קינמון",
                 "options": [],
                 "page": null,
@@ -7217,7 +7143,6 @@
               {
                 "description": "",
                 "id": "4100019",
-                "imageUrl": "https://example.invalid/tenbis/images/dishes/b781101a-f507-8971-b748-2387a5584d6d.jpg",
                 "name": "מארז עוגיות חמאה",
                 "options": [],
                 "page": null,
@@ -7226,7 +7151,6 @@
               {
                 "description": "",
                 "id": "4100020",
-                "imageUrl": null,
                 "name": "מארז ריבועי שוקולד",
                 "options": [],
                 "page": null,
@@ -7241,7 +7165,6 @@
               {
                 "description": "לחם קלוע עם זיתים ירוקים וגבינה צהובה.",
                 "id": "4100021",
-                "imageUrl": "https://example.invalid/tenbis/images/dishes/0eea2143-c892-4b56-72ce-b73d42ecbf75.jpg",
                 "name": "לחם זיתים",
                 "options": [],
                 "page": null,
@@ -7250,7 +7173,6 @@
               {
                 "description": "רוטב עגבניות,עגבניות שרי, מוצרלה ועלי אורגנו",
                 "id": "4100022",
-                "imageUrl": "https://example.invalid/tenbis/images/dishes/0e5c5669-95b9-cb6b-8a02-65378bd6f15b.jpg",
                 "name": "פוקאצ'ה עגבניות",
                 "options": [],
                 "page": null,
@@ -7265,7 +7187,6 @@
               {
                 "description": "",
                 "id": "4100023",
-                "imageUrl": "https://example.invalid/tenbis/images/dishes/4ee773ac-4219-ab1c-ee4e-317c796f932f.jpg",
                 "name": "עוגת שמרים תפוחים",
                 "options": [],
                 "page": null,
@@ -7274,7 +7195,6 @@
               {
                 "description": "",
                 "id": "4100024",
-                "imageUrl": "https://example.invalid/tenbis/images/dishes/dddc614a-96a4-59f1-2b7e-35b1c80d0238.jpg",
                 "name": "עוגת שמרים זיתים",
                 "options": [],
                 "page": null,
@@ -7289,7 +7209,6 @@
               {
                 "description": "",
                 "id": "4100025",
-                "imageUrl": "https://example.invalid/tenbis/images/dishes/8c29b43d-f0cd-e606-68c8-cf97146642af.jpg",
                 "name": "טירמיסו גדול",
                 "options": [],
                 "page": null,
@@ -7298,7 +7217,6 @@
               {
                 "description": "",
                 "id": "4100026",
-                "imageUrl": "https://example.invalid/tenbis/images/dishes/b803751d-d03f-0dd7-605e-bafddc81f012.jpg",
                 "name": "עוגת שכבות",
                 "options": [],
                 "page": null,
@@ -7313,7 +7231,6 @@
               {
                 "description": "",
                 "id": "4100027",
-                "imageUrl": "https://example.invalid/tenbis/images/dishes/c8b3f9cc-bb02-570b-d54e-070df40b051b.jpg",
                 "name": "לחם מחמצת",
                 "options": [
                   {
@@ -7341,7 +7258,6 @@
               {
                 "description": "",
                 "id": "4100028",
-                "imageUrl": null,
                 "name": "שש לחמניות קטנות",
                 "options": [],
                 "page": null,
@@ -7356,7 +7272,6 @@
               {
                 "description": "",
                 "id": "4100029",
-                "imageUrl": "https://example.invalid/tenbis/images/dishes/4b35ba92-1a07-fbf9-5a94-280914761195.jpg",
                 "name": "עוגת גבינה ללא סוכר",
                 "options": [],
                 "page": null,
@@ -7365,7 +7280,6 @@
               {
                 "description": "",
                 "id": "4100030",
-                "imageUrl": "https://example.invalid/tenbis/images/dishes/68981a6d-44d1-ab92-1424-946c40ac2d81.jpg",
                 "name": "פונדנט שוקולד",
                 "options": [],
                 "page": null,
@@ -7380,7 +7294,6 @@
               {
                 "description": "",
                 "id": "4100031",
-                "imageUrl": "https://example.invalid/tenbis/images/dishes/6503c1aa-eeaf-e220-9dca-612e4ae86b2f.jpg",
                 "name": "פיצה קפואה",
                 "options": [],
                 "page": null,
@@ -7389,7 +7302,6 @@
               {
                 "description": "מאפה בצק עלים עם תרד וגבינה",
                 "id": "4100032",
-                "imageUrl": null,
                 "name": "בורקס תרד קפוא",
                 "options": [],
                 "page": null,
@@ -7404,7 +7316,6 @@
               {
                 "description": "",
                 "id": "4100033",
-                "imageUrl": "https://example.invalid/tenbis/images/dishes/e5ce819f-d206-ce3c-3237-9d91ea3bb38b.jpg",
                 "name": "לימונדה דיאט",
                 "options": [
                   {
@@ -7435,7 +7346,6 @@
               {
                 "description": "",
                 "id": "4100034",
-                "imageUrl": null,
                 "name": "תה קר אפרסק",
                 "options": [],
                 "page": null,
@@ -7450,7 +7360,6 @@
               {
                 "description": "",
                 "id": "4100035",
-                "imageUrl": null,
                 "name": "ויניה דוגמה פרוסקו | מבעבע | איטליה",
                 "options": [],
                 "page": null,
@@ -7459,7 +7368,6 @@
               {
                 "description": "",
                 "id": "4100036",
-                "imageUrl": null,
                 "name": "קאווה הדוגמה כשר | מבעבע | ספרד",
                 "options": [],
                 "page": null,
@@ -7474,7 +7382,6 @@
               {
                 "description": "",
                 "id": "4100037",
-                "imageUrl": "https://example.invalid/tenbis/images/dishes/ef9ab8b9-6c77-f349-9425-0a1274e1efbb.jpg",
                 "name": "מארז 100 קפסולות קפה",
                 "options": [],
                 "page": null,
@@ -7483,7 +7390,6 @@
               {
                 "description": "",
                 "id": "4100038",
-                "imageUrl": null,
                 "name": "קפה קר | בקבוק",
                 "options": [],
                 "page": null,
@@ -7670,7 +7576,6 @@
               {
                 "description": "Romaine, croutons",
                 "id": "e1",
-                "imageUrl": null,
                 "name": "Caesar salad",
                 "options": [],
                 "page": null,
@@ -7679,7 +7584,6 @@
               {
                 "description": "Grilled, with honey",
                 "id": "e2",
-                "imageUrl": null,
                 "name": "Halloumi",
                 "options": [],
                 "page": null,
@@ -7688,7 +7592,6 @@
               {
                 "description": "Deep-fried, aioli",
                 "id": "e3",
-                "imageUrl": null,
                 "name": "Calamari",
                 "options": [],
                 "page": null,
@@ -7697,7 +7600,6 @@
               {
                 "description": "",
                 "id": "e4",
-                "imageUrl": null,
                 "name": "Bread basket",
                 "options": [],
                 "page": null,
@@ -7712,7 +7614,6 @@
               {
                 "description": "Served with butter-infused potato purée",
                 "id": "e5",
-                "imageUrl": "https://example.invalid/entrecote.jpg",
                 "name": "Entrecôte 300g",
                 "options": [
                   {
@@ -7740,7 +7641,6 @@
               {
                 "description": "Lemon, dill",
                 "id": "e6",
-                "imageUrl": null,
                 "name": "Grilled salmon",
                 "options": [],
                 "page": null,
@@ -7749,7 +7649,6 @@
               {
                 "description": "Cream, bacon",
                 "id": "e7",
-                "imageUrl": null,
                 "name": "Spaghetti carbonara",
                 "options": [],
                 "page": null,
@@ -7758,7 +7657,6 @@
               {
                 "description": "Brioche bun, cheddar, fries",
                 "id": "e8",
-                "imageUrl": null,
                 "name": "Beef burger",
                 "options": [
                   {
@@ -7777,7 +7675,6 @@
               {
                 "description": "Coconut cream",
                 "id": "e9",
-                "imageUrl": null,
                 "name": "Chicken curry",
                 "options": [],
                 "page": null,
@@ -7786,7 +7683,6 @@
               {
                 "description": "Black pepper",
                 "id": "e10",
-                "imageUrl": null,
                 "name": "Steak & eggs",
                 "options": [],
                 "page": null,
@@ -7801,7 +7697,6 @@
               {
                 "description": "",
                 "id": "e11",
-                "imageUrl": null,
                 "name": "French fries",
                 "options": [],
                 "page": null,
@@ -7810,7 +7705,6 @@
               {
                 "description": "",
                 "id": "e12",
-                "imageUrl": null,
                 "name": "BBQ sauce",
                 "options": [],
                 "page": null,
@@ -7825,7 +7719,6 @@
               {
                 "description": "",
                 "id": "e13",
-                "imageUrl": null,
                 "name": "Coca-Cola",
                 "options": [],
                 "page": null,
@@ -7834,7 +7727,6 @@
               {
                 "description": "",
                 "id": "e14",
-                "imageUrl": null,
                 "name": "Coke Zero",
                 "options": [],
                 "page": null,
@@ -7843,7 +7735,6 @@
               {
                 "description": "Whole milk",
                 "id": "e15",
-                "imageUrl": null,
                 "name": "Latte",
                 "options": [],
                 "page": null,
@@ -7852,7 +7743,6 @@
               {
                 "description": "",
                 "id": "e16",
-                "imageUrl": null,
                 "name": "Espresso",
                 "options": [],
                 "page": null,
@@ -7867,7 +7757,6 @@
               {
                 "description": "",
                 "id": "e17",
-                "imageUrl": null,
                 "name": "We close at 22:00",
                 "options": [],
                 "page": null,
@@ -8046,7 +7935,6 @@
               {
                 "description": "עגבניה, מלפפון, בצל",
                 "id": "h1",
-                "imageUrl": null,
                 "name": "סָלָט יְרָקוֹת",
                 "options": [],
                 "page": null,
@@ -8055,7 +7943,6 @@
               {
                 "description": "עם פיתה",
                 "id": "h2",
-                "imageUrl": null,
                 "name": "חומוס",
                 "options": [],
                 "page": null,
@@ -8064,7 +7951,6 @@
               {
                 "description": "",
                 "id": "h3",
-                "imageUrl": null,
                 "name": "פיתה רגילה",
                 "options": [],
                 "page": null,
@@ -8073,7 +7959,6 @@
               {
                 "description": "בחרדל־דבש",
                 "id": "h4",
-                "imageUrl": null,
                 "name": "סלק צלוי",
                 "options": [],
                 "page": null,
@@ -8088,7 +7973,6 @@
               {
                 "description": "בציפוי פירורי לחם, עם צ׳יפס",
                 "id": "h5",
-                "imageUrl": null,
                 "name": "שניצל",
                 "options": [],
                 "page": null,
@@ -8097,7 +7981,6 @@
               {
                 "description": "עם פירה תפו\"א",
                 "id": "h6",
-                "imageUrl": null,
                 "name": "אנטריקוט",
                 "options": [
                   {
@@ -8125,7 +8008,6 @@
               {
                 "description": "בלחמניית מחמצת, גבינה",
                 "id": "h7",
-                "imageUrl": null,
                 "name": "המבורגר",
                 "options": [],
                 "page": null,
@@ -8134,7 +8016,6 @@
               {
                 "description": "",
                 "id": "h8",
-                "imageUrl": null,
                 "name": "המבורגר עטוף בחסה",
                 "options": [],
                 "page": null,
@@ -8143,7 +8024,6 @@
               {
                 "description": "",
                 "id": "h9",
-                "imageUrl": null,
                 "name": "פסטה ברוטב שמנת",
                 "options": [],
                 "page": null,
@@ -8152,7 +8032,6 @@
               {
                 "description": "בשמן קנולה",
                 "id": "h10",
-                "imageUrl": null,
                 "name": "דג מטוגן",
                 "options": [],
                 "page": null,
@@ -8161,7 +8040,6 @@
               {
                 "description": "עם חמאת שום",
                 "id": "h11",
-                "imageUrl": null,
                 "name": "סלמון",
                 "options": [],
                 "page": null,
@@ -8176,7 +8054,6 @@
               {
                 "description": "",
                 "id": "h12",
-                "imageUrl": null,
                 "name": "קוקה קולה",
                 "options": [],
                 "page": null,
@@ -8185,7 +8062,6 @@
               {
                 "description": "",
                 "id": "h13",
-                "imageUrl": null,
                 "name": "קוקה קולה זירו",
                 "options": [],
                 "page": null,
@@ -8194,7 +8070,6 @@
               {
                 "description": "חלב שקדים",
                 "id": "h14",
-                "imageUrl": null,
                 "name": "הפוך גדול",
                 "options": [],
                 "page": null,
@@ -8209,7 +8084,6 @@
               {
                 "description": "",
                 "id": "h15",
-                "imageUrl": null,
                 "name": "טחינה",
                 "options": [],
                 "page": null,
@@ -8218,7 +8092,6 @@
               {
                 "description": "",
                 "id": "h16",
-                "imageUrl": null,
                 "name": "קטשופ",
                 "options": [],
                 "page": null,
@@ -8413,7 +8286,6 @@
               {
                 "description": "",
                 "id": "x1",
-                "imageUrl": null,
                 "name": "שימו לב: המטבח נסגר ב-22:00",
                 "options": [],
                 "page": null,
@@ -8428,7 +8300,6 @@
               {
                 "description": "",
                 "id": "x2",
-                "imageUrl": null,
                 "name": "קרואסון חמאה",
                 "options": [],
                 "page": 1,
@@ -8437,7 +8308,6 @@
               {
                 "description": "",
                 "id": "x3",
-                "imageUrl": null,
                 "name": "הפוך קר",
                 "options": [],
                 "page": 1,
@@ -8446,7 +8316,6 @@
               {
                 "description": "",
                 "id": "x4",
-                "imageUrl": null,
                 "name": "Iced latte",
                 "options": [],
                 "page": 1,
@@ -8455,7 +8324,6 @@
               {
                 "description": "",
                 "id": "x5",
-                "imageUrl": null,
                 "name": "Cinnamon danish",
                 "options": [],
                 "page": 2,
@@ -8470,7 +8338,6 @@
               {
                 "description": "עם צ׳יפס and coleslaw",
                 "id": "x6",
-                "imageUrl": null,
                 "name": "Beef Burger בלחמנייה",
                 "options": [],
                 "page": 2,
@@ -8479,7 +8346,6 @@
               {
                 "description": "",
                 "id": "x7",
-                "imageUrl": null,
                 "name": "פיצה pizza 4 גבינות",
                 "options": [],
                 "page": 2,
@@ -8488,7 +8354,6 @@
               {
                 "description": "אורז כרובית",
                 "id": "x8",
-                "imageUrl": null,
                 "name": "Cauliflower rice bowl",
                 "options": [],
                 "page": null,
@@ -8497,7 +8362,6 @@
               {
                 "description": "Tartare",
                 "id": "x9",
-                "imageUrl": null,
                 "name": "Beer-battered fish",
                 "options": [],
                 "page": null,
@@ -8506,7 +8370,6 @@
               {
                 "description": "Rosemary",
                 "id": "x10",
-                "imageUrl": null,
                 "name": "עוף ברוטב יין",
                 "options": [],
                 "page": null,
@@ -8515,7 +8378,6 @@
               {
                 "description": "",
                 "id": "x11",
-                "imageUrl": null,
                 "name": "Dear customers",
                 "options": [],
                 "page": null,
@@ -8524,7 +8386,6 @@
               {
                 "description": "",
                 "id": "x12",
-                "imageUrl": null,
                 "name": "𝐁𝐞𝐞𝐟 steak",
                 "options": [],
                 "page": null,
@@ -8533,7 +8394,6 @@
               {
                 "description": "listed twice",
                 "id": "x2",
-                "imageUrl": null,
                 "name": "קרואסון חמאה",
                 "options": [],
                 "page": null,
@@ -8542,7 +8402,6 @@
               {
                 "description": "",
                 "id": "x16",
-                "imageUrl": null,
                 "name": "Pasta Bolognese",
                 "options": [
                   {
@@ -8561,7 +8420,6 @@
               {
                 "description": "עם hash browns",
                 "id": "x17",
-                "imageUrl": null,
                 "name": "המבורגר BBQ",
                 "options": [],
                 "page": null,
@@ -8576,7 +8434,6 @@
               {
                 "description": "",
                 "id": "x13",
-                "imageUrl": null,
                 "name": "Goldstar",
                 "options": [],
                 "page": null,
@@ -8585,7 +8442,6 @@
               {
                 "description": "",
                 "id": "x14",
-                "imageUrl": null,
                 "name": "Diet coke",
                 "options": [],
                 "page": null,
@@ -8594,7 +8450,6 @@
               {
                 "description": "",
                 "id": "x15",
-                "imageUrl": null,
                 "name": "Cheeseburger",
                 "options": [],
                 "page": null,
@@ -8837,7 +8692,6 @@
               {
                 "description": "",
                 "id": "d1",
-                "imageUrl": null,
                 "name": "היינקן בקבוק 330 מ\"ל",
                 "options": [],
                 "page": null,
@@ -8846,7 +8700,6 @@
               {
                 "description": "",
                 "id": "d2",
-                "imageUrl": null,
                 "name": "פאולנר",
                 "options": [],
                 "page": null,
@@ -8855,7 +8708,6 @@
               {
                 "description": "",
                 "id": "d3",
-                "imageUrl": null,
                 "name": "הרצל- שש אחוז כפרה",
                 "options": [],
                 "page": null,
@@ -8864,7 +8716,6 @@
               {
                 "description": "",
                 "id": "d4",
-                "imageUrl": null,
                 "name": "יין אדום יבש",
                 "options": [],
                 "page": null,
@@ -8873,7 +8724,6 @@
               {
                 "description": "",
                 "id": "d5",
-                "imageUrl": null,
                 "name": "בירה זירו",
                 "options": [],
                 "page": null,
@@ -8888,7 +8738,6 @@
               {
                 "description": "",
                 "id": "d6",
-                "imageUrl": null,
                 "name": "תפוז",
                 "options": [],
                 "page": null,
@@ -8897,7 +8746,6 @@
               {
                 "description": "",
                 "id": "d7",
-                "imageUrl": null,
                 "name": "לימון נענע",
                 "options": [],
                 "page": null,
@@ -8906,7 +8754,6 @@
               {
                 "description": "",
                 "id": "d8",
-                "imageUrl": null,
                 "name": "מים מינרלים",
                 "options": [],
                 "page": null,
@@ -8921,7 +8768,6 @@
               {
                 "description": "",
                 "id": "d9",
-                "imageUrl": null,
                 "name": "פיוז טי אפרסק",
                 "options": [],
                 "page": null,
@@ -8930,7 +8776,6 @@
               {
                 "description": "",
                 "id": "d10",
-                "imageUrl": null,
                 "name": "טרופית",
                 "options": [],
                 "page": null,
@@ -8939,7 +8784,6 @@
               {
                 "description": "",
                 "id": "d11",
-                "imageUrl": null,
                 "name": "לימונדת הבית",
                 "options": [],
                 "page": null,
@@ -8948,7 +8792,6 @@
               {
                 "description": "",
                 "id": "d12",
-                "imageUrl": null,
                 "name": "מים בטעם ענבים",
                 "options": [],
                 "page": null,
@@ -8957,7 +8800,6 @@
               {
                 "description": "",
                 "id": "d13",
-                "imageUrl": null,
                 "name": "Diet coke",
                 "options": [],
                 "page": null,
@@ -8972,7 +8814,6 @@
               {
                 "description": "",
                 "id": "d14",
-                "imageUrl": null,
                 "name": "Blue Moon",
                 "options": [],
                 "page": null,
@@ -8981,7 +8822,6 @@
               {
                 "description": "",
                 "id": "d15",
-                "imageUrl": null,
                 "name": "Hazy IPA",
                 "options": [],
                 "page": null,
@@ -8990,7 +8830,6 @@
               {
                 "description": "",
                 "id": "d16",
-                "imageUrl": null,
                 "name": "Whisky",
                 "options": [],
                 "page": null,
@@ -9005,7 +8844,6 @@
               {
                 "description": "",
                 "id": "d17",
-                "imageUrl": null,
                 "name": "סטייק אנטריקוט",
                 "options": [],
                 "page": null,
@@ -9014,7 +8852,6 @@
               {
                 "description": "",
                 "id": "d18",
-                "imageUrl": null,
                 "name": "סכו\"ם חד\"פ",
                 "options": [],
                 "page": null,
@@ -9023,7 +8860,6 @@
               {
                 "description": "",
                 "id": "d19",
-                "imageUrl": null,
                 "name": "נר מספר 5",
                 "options": [],
                 "page": null,
@@ -9032,7 +8868,6 @@
               {
                 "description": "",
                 "id": "d20",
-                "imageUrl": null,
                 "name": "כרטיס ברכה",
                 "options": [],
                 "page": null,
@@ -9041,7 +8876,6 @@
               {
                 "description": "",
                 "id": "d21",
-                "imageUrl": null,
                 "name": "Cutlery",
                 "options": [],
                 "page": null,
@@ -9050,7 +8884,6 @@
               {
                 "description": "",
                 "id": "d22",
-                "imageUrl": null,
                 "name": "קציצות בטעם של ברכה",
                 "options": [],
                 "page": null,
@@ -9059,7 +8892,6 @@
               {
                 "description": "",
                 "id": "d23",
-                "imageUrl": null,
                 "name": "שמנת קשיו",
                 "options": [
                   {
@@ -9084,7 +8916,6 @@
               {
                 "description": "",
                 "id": "d24",
-                "imageUrl": null,
                 "name": "הערה חשובה! נשים בהיריון",
                 "options": [],
                 "page": null,
@@ -9186,7 +9017,6 @@
               {
                 "description": "",
                 "id": "dish-steak",
-                "imageUrl": null,
                 "name": "Grilled Steak",
                 "options": [],
                 "page": null,
@@ -9195,7 +9025,6 @@
               {
                 "description": "",
                 "id": "dish-salmon",
-                "imageUrl": null,
                 "name": "Grilled Salmon",
                 "options": [],
                 "page": null,
@@ -9204,7 +9033,6 @@
               {
                 "description": "",
                 "id": "dish-bread",
-                "imageUrl": null,
                 "name": "לחם הבית",
                 "options": [],
                 "page": null,
@@ -9213,7 +9041,6 @@
               {
                 "description": "",
                 "id": "dish-chips",
-                "imageUrl": null,
                 "name": "צ'יפס בטטה",
                 "options": [],
                 "page": null,
@@ -9222,7 +9049,6 @@
               {
                 "description": "",
                 "id": "dish-egg",
-                "imageUrl": null,
                 "name": "An Egg",
                 "options": [],
                 "page": null,
@@ -9319,7 +9145,6 @@
               {
                 "description": "",
                 "id": "dish-steak",
-                "imageUrl": null,
                 "name": "Grilled Steak",
                 "options": [],
                 "page": null,
@@ -9328,7 +9153,6 @@
               {
                 "description": "",
                 "id": "dish-salmon",
-                "imageUrl": null,
                 "name": "Grilled Salmon",
                 "options": [],
                 "page": null,
@@ -9337,7 +9161,6 @@
               {
                 "description": "",
                 "id": "dish-bread",
-                "imageUrl": null,
                 "name": "לחם הבית",
                 "options": [],
                 "page": null,
@@ -9346,7 +9169,6 @@
               {
                 "description": "",
                 "id": "dish-chips",
-                "imageUrl": null,
                 "name": "צ'יפס בטטה",
                 "options": [],
                 "page": null,
@@ -9355,7 +9177,6 @@
               {
                 "description": "",
                 "id": "dish-egg",
-                "imageUrl": null,
                 "name": "An Egg",
                 "options": [],
                 "page": null,
@@ -9422,7 +9243,6 @@
               {
                 "description": "",
                 "id": "dish-steak",
-                "imageUrl": null,
                 "name": "Grilled Steak",
                 "options": [],
                 "page": null,
@@ -9431,7 +9251,6 @@
               {
                 "description": "",
                 "id": "dish-salmon",
-                "imageUrl": null,
                 "name": "Grilled Salmon",
                 "options": [],
                 "page": null,
@@ -9440,7 +9259,6 @@
               {
                 "description": "",
                 "id": "dish-bread",
-                "imageUrl": null,
                 "name": "לחם הבית",
                 "options": [],
                 "page": null,
@@ -9449,7 +9267,6 @@
               {
                 "description": "",
                 "id": "dish-chips",
-                "imageUrl": null,
                 "name": "צ'יפס בטטה",
                 "options": [],
                 "page": null,
@@ -9458,7 +9275,6 @@
               {
                 "description": "",
                 "id": "dish-egg",
-                "imageUrl": null,
                 "name": "An Egg",
                 "options": [],
                 "page": null,
@@ -9519,7 +9335,6 @@
               {
                 "description": "",
                 "id": "dish-steak",
-                "imageUrl": null,
                 "name": "Grilled Steak",
                 "options": [],
                 "page": null,
@@ -9528,7 +9343,6 @@
               {
                 "description": "",
                 "id": "dish-salmon",
-                "imageUrl": null,
                 "name": "Grilled Salmon",
                 "options": [],
                 "page": null,
@@ -9537,7 +9351,6 @@
               {
                 "description": "",
                 "id": "dish-bread",
-                "imageUrl": null,
                 "name": "לחם הבית",
                 "options": [],
                 "page": null,
@@ -9546,7 +9359,6 @@
               {
                 "description": "",
                 "id": "dish-chips",
-                "imageUrl": null,
                 "name": "צ'יפס בטטה",
                 "options": [],
                 "page": null,
@@ -9555,7 +9367,6 @@
               {
                 "description": "",
                 "id": "dish-egg",
-                "imageUrl": null,
                 "name": "An Egg",
                 "options": [],
                 "page": null,
@@ -9631,7 +9442,6 @@
               {
                 "description": "",
                 "id": "dish-steak",
-                "imageUrl": null,
                 "name": "Grilled Steak",
                 "options": [],
                 "page": null,
@@ -9640,7 +9450,6 @@
               {
                 "description": "",
                 "id": "dish-salmon",
-                "imageUrl": null,
                 "name": "Grilled Salmon",
                 "options": [],
                 "page": null,
@@ -9649,7 +9458,6 @@
               {
                 "description": "",
                 "id": "dish-bread",
-                "imageUrl": null,
                 "name": "לחם הבית",
                 "options": [],
                 "page": null,
@@ -9658,7 +9466,6 @@
               {
                 "description": "",
                 "id": "dish-chips",
-                "imageUrl": null,
                 "name": "צ'יפס בטטה",
                 "options": [],
                 "page": null,
@@ -9667,7 +9474,6 @@
               {
                 "description": "",
                 "id": "dish-egg",
-                "imageUrl": null,
                 "name": "An Egg",
                 "options": [],
                 "page": null,
@@ -9728,7 +9534,6 @@
               {
                 "description": "",
                 "id": "dish-steak",
-                "imageUrl": null,
                 "name": "Grilled Steak",
                 "options": [],
                 "page": null,
@@ -9737,7 +9542,6 @@
               {
                 "description": "",
                 "id": "dish-salmon",
-                "imageUrl": null,
                 "name": "Grilled Salmon",
                 "options": [],
                 "page": null,
@@ -9746,7 +9550,6 @@
               {
                 "description": "",
                 "id": "dish-bread",
-                "imageUrl": null,
                 "name": "לחם הבית",
                 "options": [],
                 "page": null,
@@ -9755,7 +9558,6 @@
               {
                 "description": "",
                 "id": "dish-chips",
-                "imageUrl": null,
                 "name": "צ'יפס בטטה",
                 "options": [],
                 "page": null,
@@ -9764,7 +9566,6 @@
               {
                 "description": "",
                 "id": "dish-egg",
-                "imageUrl": null,
                 "name": "An Egg",
                 "options": [],
                 "page": null,
@@ -9855,7 +9656,6 @@
               {
                 "description": "",
                 "id": "dish-steak",
-                "imageUrl": null,
                 "name": "Grilled Steak",
                 "options": [],
                 "page": null,
@@ -9864,7 +9664,6 @@
               {
                 "description": "",
                 "id": "dish-salmon",
-                "imageUrl": null,
                 "name": "Grilled Salmon",
                 "options": [],
                 "page": null,
@@ -9873,7 +9672,6 @@
               {
                 "description": "",
                 "id": "dish-bread",
-                "imageUrl": null,
                 "name": "לחם הבית",
                 "options": [],
                 "page": null,
@@ -9882,7 +9680,6 @@
               {
                 "description": "",
                 "id": "dish-chips",
-                "imageUrl": null,
                 "name": "צ'יפס בטטה",
                 "options": [],
                 "page": null,
@@ -9891,7 +9688,6 @@
               {
                 "description": "",
                 "id": "dish-egg",
-                "imageUrl": null,
                 "name": "An Egg",
                 "options": [],
                 "page": null,
@@ -9945,7 +9741,6 @@
               {
                 "description": "",
                 "id": "dish-steak",
-                "imageUrl": null,
                 "name": "Grilled Steak",
                 "options": [],
                 "page": null,
@@ -9954,7 +9749,6 @@
               {
                 "description": "",
                 "id": "dish-salmon",
-                "imageUrl": null,
                 "name": "Grilled Salmon",
                 "options": [],
                 "page": null,
@@ -9963,7 +9757,6 @@
               {
                 "description": "",
                 "id": "dish-bread",
-                "imageUrl": null,
                 "name": "לחם הבית",
                 "options": [],
                 "page": null,
@@ -9972,7 +9765,6 @@
               {
                 "description": "",
                 "id": "dish-chips",
-                "imageUrl": null,
                 "name": "צ'יפס בטטה",
                 "options": [],
                 "page": null,
@@ -9981,7 +9773,6 @@
               {
                 "description": "",
                 "id": "dish-egg",
-                "imageUrl": null,
                 "name": "An Egg",
                 "options": [],
                 "page": null,
@@ -10096,7 +9887,6 @@
               {
                 "description": "עם צ׳יפס",
                 "id": "v1",
-                "imageUrl": null,
                 "name": "סטייק אנטריקוט",
                 "options": [],
                 "page": 1,
@@ -10105,7 +9895,6 @@
               {
                 "description": "",
                 "id": "v2",
-                "imageUrl": null,
                 "name": "סלט יווני",
                 "options": [],
                 "page": 1,
@@ -10120,7 +9909,6 @@
               {
                 "description": "",
                 "id": "v3",
-                "imageUrl": null,
                 "name": "פסטה ברוטב שמנת",
                 "options": [],
                 "page": 2,
@@ -10129,7 +9917,6 @@
               {
                 "description": "ירקות מוקפצים",
                 "id": "v4",
-                "imageUrl": null,
                 "name": "סלמון בגריל",
                 "options": [],
                 "page": 2,
@@ -10138,7 +9925,6 @@
               {
                 "description": "",
                 "id": "v5",
-                "imageUrl": null,
                 "name": "קולה זירו",
                 "options": [],
                 "page": 2,
@@ -10325,7 +10111,6 @@
               {
                 "description": "עגבניה, מלפפון, בצל",
                 "id": "h1",
-                "imageUrl": null,
                 "name": "סָלָט יְרָקוֹת",
                 "options": [],
                 "page": null,
@@ -10334,7 +10119,6 @@
               {
                 "description": "עם פיתה",
                 "id": "h2",
-                "imageUrl": null,
                 "name": "חומוס",
                 "options": [],
                 "page": null,
@@ -10343,7 +10127,6 @@
               {
                 "description": "",
                 "id": "h3",
-                "imageUrl": null,
                 "name": "פיתה רגילה",
                 "options": [],
                 "page": null,
@@ -10352,7 +10135,6 @@
               {
                 "description": "בחרדל־דבש",
                 "id": "h4",
-                "imageUrl": null,
                 "name": "סלק צלוי",
                 "options": [],
                 "page": null,
@@ -10367,7 +10149,6 @@
               {
                 "description": "בציפוי פירורי לחם, עם צ׳יפס",
                 "id": "h5",
-                "imageUrl": null,
                 "name": "שניצל",
                 "options": [],
                 "page": null,
@@ -10376,7 +10157,6 @@
               {
                 "description": "עם פירה תפו\"א",
                 "id": "h6",
-                "imageUrl": null,
                 "name": "אנטריקוט",
                 "options": [
                   {
@@ -10404,7 +10184,6 @@
               {
                 "description": "בלחמניית מחמצת, גבינה",
                 "id": "h7",
-                "imageUrl": null,
                 "name": "המבורגר",
                 "options": [],
                 "page": null,
@@ -10413,7 +10192,6 @@
               {
                 "description": "",
                 "id": "h8",
-                "imageUrl": null,
                 "name": "המבורגר עטוף בחסה",
                 "options": [],
                 "page": null,
@@ -10422,7 +10200,6 @@
               {
                 "description": "",
                 "id": "h9",
-                "imageUrl": null,
                 "name": "פסטה ברוטב שמנת",
                 "options": [],
                 "page": null,
@@ -10431,7 +10208,6 @@
               {
                 "description": "בשמן קנולה",
                 "id": "h10",
-                "imageUrl": null,
                 "name": "דג מטוגן",
                 "options": [],
                 "page": null,
@@ -10440,7 +10216,6 @@
               {
                 "description": "עם חמאת שום",
                 "id": "h11",
-                "imageUrl": null,
                 "name": "סלמון",
                 "options": [],
                 "page": null,
@@ -10455,7 +10230,6 @@
               {
                 "description": "",
                 "id": "h12",
-                "imageUrl": null,
                 "name": "קוקה קולה",
                 "options": [],
                 "page": null,
@@ -10464,7 +10238,6 @@
               {
                 "description": "",
                 "id": "h13",
-                "imageUrl": null,
                 "name": "קוקה קולה זירו",
                 "options": [],
                 "page": null,
@@ -10473,7 +10246,6 @@
               {
                 "description": "חלב שקדים",
                 "id": "h14",
-                "imageUrl": null,
                 "name": "הפוך גדול",
                 "options": [],
                 "page": null,
@@ -10488,7 +10260,6 @@
               {
                 "description": "",
                 "id": "h15",
-                "imageUrl": null,
                 "name": "טחינה",
                 "options": [],
                 "page": null,
@@ -10497,7 +10268,6 @@
               {
                 "description": "",
                 "id": "h16",
-                "imageUrl": null,
                 "name": "קטשופ",
                 "options": [],
                 "page": null,

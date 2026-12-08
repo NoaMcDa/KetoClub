@@ -1,8 +1,9 @@
 """SQLAlchemy ORM models.
 
-``menu_cache`` (#95), ``stored_menus`` (#310) and ``analysis_cache``
-(#333) are the tables so far; ``app.services.cache_purge`` drops a table an
-older server created and nothing reads now. Future issues declare more
+``stored_menus`` (#310) and ``analysis_cache`` (#333) are the tables so
+far; ``app.services.cache_purge`` drops a table an older server created and
+nothing reads now (``menu_cache``, the raw Wolt and 10bis replies the removed
+proxy routes kept, D39). Future issues declare more
 tables here against ``app.db.Base`` — ``venues`` and
 ``ratings``/``dish_feedback`` (#105, #106), ``submissions`` (#107) — so one
 ``Base.metadata.create_all`` call in the lifespan creates every table.
@@ -18,37 +19,15 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
 
-__all__ = ["AnalysisCache", "Base", "MenuCache", "StoredMenu"]
-
-
-class MenuCache(Base):
-    """A cached raw menu response, keyed by ``(source, slug)`` (#95, #122).
-
-    ``source`` distinguishes which proxy route wrote the row (``"wolt"``,
-    ``"tenbis"``) so a Wolt venue slug and a 10bis restaurant id that happen
-    to be the same string cannot collide — the primary key is the pair, not
-    ``slug`` alone. Only a 2xx upstream response is ever written here; a
-    failed fetch is never cached (``backend_plan.md`` §3.3). ``fetched_at``
-    is stored as a naive UTC timestamp — the proxy route treats a row older
-    than ``Settings.MENU_CACHE_TTL_SECONDS`` as a miss and replaces it.
-    """
-
-    __tablename__ = "menu_cache"
-
-    source: Mapped[str] = mapped_column(String, primary_key=True)
-    slug: Mapped[str] = mapped_column(String, primary_key=True)
-    status_code: Mapped[int] = mapped_column(Integer, nullable=False)
-    content_type: Mapped[str] = mapped_column(String, nullable=False)
-    body: Mapped[str] = mapped_column(Text, nullable=False)
-    fetched_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+__all__ = ["AnalysisCache", "Base", "StoredMenu"]
 
 
 class StoredMenu(Base):
     """One opened menu in the anonymous shared store (#310).
 
-    Keyed by ``(source, platform_id)`` — the platform a menu came from
-    (``"wolt"``, ``"tenbis"``, ``"tabit"``, ``"ontopo"``, ``"scan"``,
-    ``"website"``) and that platform's own id for it — so a row describes a
+    Keyed by ``(source, platform_id)`` — where a menu came from
+    (``"tabit"``, ``"ontopo"``, ``"scan"``, ``"website"``; never ``"wolt"``
+    or ``"tenbis"``, D39) and that platform's own id for it — so a row describes a
     venue's menu, never who opened it. There is deliberately no install-id
     column: the id that ``POST /v1/menus`` requires keys the rate limiter
     only (D12, #164), and it never reaches this table or a log line beside
@@ -61,7 +40,7 @@ class StoredMenu(Base):
     ``categories[*].dishes``; ``score`` is copied from a top-level numeric
     ``score`` in the analysis and is otherwise null — the backend computes
     neither verdicts nor scores. ``first_seen_at`` / ``last_seen_at`` are
-    naive UTC timestamps (the ``MenuCache.fetched_at`` convention) and
+    naive UTC timestamps and
     ``submission_count`` counts uploads, not distinct installs.
     """
 
@@ -92,8 +71,8 @@ class AnalysisCache(Base):
     written here, never a rules fallback; a row that no longer validates as
     a ``MenuAnalysed`` is a miss and ages out. ``analysis_json`` is the Dart
     ``MenuAnalysed`` JSON, options snapshot included: dish ids, verdicts and
-    their text, never an install id. ``created_at`` is a naive UTC timestamp, the
-    ``MenuCache.fetched_at`` convention: a row older than
+    their text, never an install id. ``created_at`` is a naive UTC timestamp: a
+    row older than
     ``Settings.ANALYSIS_CACHE_TTL_SECONDS`` is a miss and is replaced.
     """
 
