@@ -520,10 +520,19 @@ class _SavedEntryTile extends StatelessWidget {
 
   /// [title] in the direction its own words read (issue #591): a menu
   /// titled by its Hebrew dishes reads right to left in the English UI.
-  Widget _titleText(BuildContext context, String title) => Text(
-    title,
-    textDirection: contentDirection(title, Directionality.of(context)),
-  );
+  /// It keeps to the UI's side of the row, as the menu header does
+  /// (#609): an English menu's row has no score beside it (#610), and its
+  /// title would otherwise sit at the far side of a Hebrew row.
+  Widget _titleText(BuildContext context, String title) {
+    final ambient = Directionality.of(context);
+    return Text(
+      title,
+      textDirection: contentDirection(title, ambient),
+      textAlign: ambient == TextDirection.rtl
+          ? TextAlign.right
+          : TextAlign.left,
+    );
+  }
 
   /// The labelled Keep toggle (issue #591): "Keep" or "Stop keeping" in
   /// words beside the pin, which alone was an unlabelled icon. One button

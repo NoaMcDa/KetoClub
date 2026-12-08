@@ -443,6 +443,16 @@ void main() {
             findsNothing,
           );
           expect(find.byType(EngineChip), findsNothing);
+          // Its English title keeps to the start of the row, even in a
+          // Hebrew UI, with no score beside it.
+          final title = tester.widget<Text>(
+            find.text('Caesar salad, Ribeye steak…'),
+          );
+          expect(title.textDirection, TextDirection.ltr);
+          expect(
+            title.textAlign,
+            locale.languageCode == 'he' ? TextAlign.right : TextAlign.left,
+          );
         });
       }
 
