@@ -1,21 +1,27 @@
 # KetoClub backend
 
-A small FastAPI service that makes live Wolt menus work in the web build and,
-since D25, reads and classifies menus for every platform. Wolt's APIs
-send no CORS headers for foreign origins, so a browser refuses the request
-before it leaves; this service forwards it (`backend_plan.md` §1).
+A small FastAPI service that reads and classifies menus for every platform
+built with `KETOCLUB_BACKEND_URL`: a menu the app already holds, pasted text,
+photographed or PDF pages, and a restaurant's own website.
+
+**It fetches nothing from Wolt or 10bis** (`architecture.md` D38). The menu
+proxies, the venue-discovery proxies, `/v1/venue-menus` and `/v1/venues/*`
+are gone and answer 404, the `menu_cache` table that held their raw replies
+is dropped at startup, and the menu store holds only scanned, pasted and
+website menus: it refuses a `wolt` or `tenbis` upload with 422, and the rows
+an older server stored for those two sources are deleted at startup.
+`/v1/classify` still accepts a menu of any source a client sends.
 
 **The backend is an accelerator, never a dependency.** With no backend URL
 configured, the app behaves exactly as it does without one, including the
 web build's paste-a-link path.
 
 **It serves every platform built with `KETOCLUB_BACKEND_URL`** (`architecture.md`
-D25, which amends D17). The app asks it first for complete results — a menu
-and its analysis in one request, a website menu, venue search — and calls
-Wolt itself (a phone) or the raw proxy routes (web) only when this service
-cannot answer. A phone built with the define sends it the anonymous install
-id, dish text, scan pages and a search position. The raw proxy and
-website-fetch routes below still exist for those fallbacks.
+D25, which amends D17). The app asks it first for complete results — an
+analysis, a scan, a website menu — and uses its own engines only when this
+service cannot answer. A phone built with the define sends it the anonymous
+install id, dish text and scan pages. The website-fetch route below still
+exists for the web build's fallback.
 
 **Every analysis is made on this server and costs nothing to run.** A text
 menu is analysed by Keton, the trained dish classifier
@@ -29,26 +35,18 @@ Routes shipped so far:
 | Route | Issue | Install id? | Limiter? | What it does |
 |---|---|---|---|---|
 | `GET /v1/health` | #94 | no | no | `{status, version, model_configured, model_version}`; the last two are `true` and the card version only with `CLASSIFIER_ENGINE=keton` and a bundle loaded (#527), never a path |
-| `GET /v1/proxy/wolt/venues/slug/{slug}/assortment` | #95, #168 | no | no | The Wolt menu proxy for the web build, see below |
-| `GET /v1/proxy/tenbis/restaurants/{restaurantId}/menu` | #122, #468 | no | no | The 10bis menu proxy for the web build, see below |
-| `GET /v1/proxy/wolt/pages/restaurants` | #123 | **yes** | **yes** (`DISCOVERY_RATE_LIMIT_PER_MINUTE`) | Nearby-venue search for the web build, see below |
-| `POST /v1/proxy/wolt/pages/search` | #123 | **yes** | **yes** (`DISCOVERY_RATE_LIMIT_PER_MINUTE`) | By-name venue search for the web build, see below |
 | `POST /v1/website/fetch` | #181 | **yes** | **yes** (`WEBSITE_RATE_LIMIT_PER_MINUTE`, and per host) | One restaurant page or PDF for the web build, fetched politely (D19), see below |
 | `POST /v1/menus` | #310 | **yes** (rate limiting only) | **yes** (`RATE_LIMIT_*`) | Stores one opened menu in the anonymous shared store, see below |
 | `GET /v1/menus/{source}/{platform_id}` | #310 | no | no | Reads one stored menu back, see below |
 | `POST /v1/classify` | #333 | **yes** | **yes** (`KETON_RATE_LIMIT_*`, only for a Keton inference; empty → the rules stamped `rateLimited`) | A complete analysis of a menu the client holds (D25), see below |
-| `GET /v1/venue-menus/{source}/{platform_id}` | #333 | **yes** | **yes** (`KETON_RATE_LIMIT_*`, only for a Keton inference) | One Wolt or 10bis menu, mapped and optionally analysed (D25), see below |
 | `POST /v1/text-menu` | #333 | **yes** | **yes** (`KETON_RATE_LIMIT_*`, only for a Keton inference; empty → the rules stamped `rateLimited`) | A pasted menu, read and analysed (D18, D25), see below |
 | `POST /v1/scan` | #334, #506, #507 | **yes** | **yes** (`KETON_RATE_LIMIT_*`, only for a Keton inference; empty → the rules stamped `rateLimited`) | Menu pages read with no tokens (a PDF's text layer, else Tesseract) and analysed like a paste (D33), see below |
 | `POST /v1/website-menu` | #334 | **yes** | **yes** (`WEBSITE_*` for each fetch, `KETON_RATE_LIMIT_*` for a Keton inference) | A restaurant's site fetched, read and analysed (D19, D25), see below |
-| `GET /v1/venues/nearby` | #335 | **yes** | **yes** (`DISCOVERY_RATE_LIMIT_PER_MINUTE`, shared with the discovery proxies) | Wolt venues near a point, mapped to `Venue` JSON (D25), see below |
-| `POST /v1/venues/search` | #335 | **yes** | **yes** (`DISCOVERY_RATE_LIMIT_PER_MINUTE`) | Wolt venues by name, mapped to `Venue` JSON (D25), see below |
 | `POST /v1/places/search` | #449 | **yes** (rate limiting only) | **yes** (`PLACE_SEARCH_RATE_LIMIT_PER_MINUTE`) | A typed street geocoded through Photon into at most six places; nothing stored, see below |
 | `GET /v1/admin/metrics` | #539 | no (`Authorization: Bearer <ADMIN_TOKEN>`) | no | Operator only: the classification counters as JSON; 503 `notConfigured` with no `ADMIN_TOKEN`, 401 `unauthorized` without the right token, see below |
 
-Menu proxies are one fetch per user action and have no per-install
-identity; the two discovery routes, the website route, `POST /v1/menus`,
-all seven D25 routes and the street search require `X-KetoClub-Install-Id`
+The website route, `POST /v1/menus`, the four D25 routes and the street
+search require `X-KetoClub-Install-Id`
 and enforce a per-install limit (`/v1/scan` spends only Keton's bucket, so
 reading pages, and a rules answer, spend nothing). A missing or malformed
 install id is answered
@@ -66,131 +64,6 @@ table is dropped at startup (`app/services/cache_purge.py`,
 it is the rules stamped `rateLimited` on every route, never a 429. A setting
 an older release read, still in `.env`, is ignored at startup with one
 `ketoclub.config` warning naming it, never its value (see "Configuration").
-
-## The Wolt menu proxy
-
-`GET /v1/proxy/wolt/venues/slug/{slug}/assortment` forwards to
-`{WOLT_CONSUMER_BASE_URL}/consumer-api/consumer-assortment/v1/venues/slug/{slug}/assortment`
-— the endpoint wolt.com's own web app reads a menu from — and returns Wolt's
-status, body and `Content-Type` unchanged, 404 included — the Dart adapter's
-status mapping needs no change whether it talks to Wolt directly or through
-this proxy. The upstream host always comes from `WOLT_CONSUMER_BASE_URL` in
-config, never from the request.
-
-Until #168 this route was `GET /v1/proxy/wolt/v4/venues/slug/{slug}/menu/data`,
-forwarding to `{WOLT_BASE_URL}/v4/…/menu/data`. That upstream now answers every
-anonymous caller with `200` and a zero-byte body (measured 2026-09-25, with and
-without the web-client headers), so the old route was **removed**, not kept
-alongside: nothing calls it, and keeping it would only serve empty menus. Its
-cache rows were written under `source = "wolt"`; the new route writes
-`"wolt-assortment"`, so a cached empty `/v4` body can never be served.
-
-- `slug` is validated against `^[a-z0-9][a-z0-9-]{0,99}$`; anything else is
-  422 before any upstream call is made.
-- Upstream request headers are built from scratch — the same web-client
-  set the discovery routes send (`platform: Web`, `app-language: en`,
-  `client-version`/`clientversionnumber` from `WOLT_CLIENT_VERSION`, the
-  per-process `x-wolt-web-clientid`, `w-wolt-session-id`, `User-Agent`,
-  `Accept`) — and nothing from the inbound request (`Origin`, `Cookie`,
-  `Authorization`, the install id) is forwarded.
-- A connect failure is 502 (`{"reason": "offline", ...}`); an upstream
-  timeout is 504 (`{"reason": "timeout", ...}`).
-- 2xx responses with a non-empty body are cached per slug for
-  `MENU_CACHE_TTL_SECONDS`; the response carries `X-KetoClub-Cache: hit` or
-  `miss`. Failures, and an empty 2xx body (passed through, so the app reports
-  `platformChanged`), are never cached. This applies to the 10bis proxy too.
-
-The Wolt menu fixture the Dart tests run against,
-`test/fixtures/wolt_hamosad_menu.json`, is a real recording of this upstream
-(issue #168). This proxy can re-record it from a machine that can reach
-`consumer-api.wolt.com` (the sandbox this backend was built in cannot); add a
-`_fixture_note` first key by hand, or use `tool/record_wolt_fixture.sh`, which
-writes one:
-
-```bash
-curl -sS localhost:8000/v1/proxy/wolt/venues/slug/hamosad/assortment \
-  -o test/fixtures/wolt_hamosad_menu.json
-```
-
-## The 10bis menu proxy
-
-`GET /v1/proxy/tenbis/restaurants/{restaurantId}/menu` forwards to
-`{TENBIS_BASE_URL}/NextApi/GetRestaurantMenu?culture=he-IL&uiCulture=he&restaurantId={restaurantId}&deliveryMethod=delivery`
-(#468; the older `api/v1.0/Restaurants/{id}/Menu` answers 404 for every id) and returns
-10bis's status, body and `Content-Type` unchanged, 404 included — shaped
-like the Wolt proxy above (issue #122). The upstream host always
-comes from `TENBIS_BASE_URL` in config, never from the request.
-
-- `restaurantId` is validated against `^[0-9]{1,12}$`; anything else is 422
-  before any upstream call is made.
-- Upstream request headers are built from scratch (`User-Agent`, `Accept`)
-  — nothing from the inbound request is forwarded, the same rule as Wolt's.
-- A connect failure is 502 (`{"reason": "offline", ...}`); an upstream
-  timeout is 504 (`{"reason": "timeout", ...}`).
-- 2xx responses are cached per restaurant id for `MENU_CACHE_TTL_SECONDS`;
-  the response carries `X-KetoClub-Cache: hit` or `miss`. Failures are
-  never cached. The cache table is shared with the Wolt proxy but keyed by
-  `(source, id)`, so a Wolt slug and a 10bis id that happen to be the same
-  string never collide.
-
-The synthetic 10bis fixture used in `lib/` tests has never been recorded
-from a real restaurant (issue #44); this proxy can do that from a machine
-that can reach `www.10bis.co.il` (the sandbox this backend was built in
-cannot):
-
-```bash
-curl -sS localhost:8000/v1/proxy/tenbis/restaurants/{restaurantId}/menu \
-  -o test/fixtures/tenbis_{id}_menu.json
-```
-
-## The Wolt venue-discovery proxies
-
-`GET /v1/proxy/wolt/pages/restaurants?lat=&lon=&lang=` and
-`POST /v1/proxy/wolt/pages/search` are the two routes the Discovery screen
-uses on the web build (#123): Wolt's "pages" endpoints are unofficial,
-origin-locked to `https://wolt.com` and are reported to answer 410 without
-the full web-client header set
-(`phase2_discovery_research.md` §2.2, §2.3). Both are literal allow-list
-entries, forwarding only the parameters below — no wildcard passthrough.
-
-- `GET` forwards to `{WOLT_CONSUMER_BASE_URL}/v1/pages/restaurants?lat=&lon=`.
-  `lat` (`-90..90`) and `lon` (`-180..180`) are required floats; `lang` is
-  `en` or `he` (default `en`). Any value outside those bounds is 422 before
-  any upstream call is made.
-- `POST` takes `{"q", "lat", "lon", "lang"}` and forwards to
-  `{WOLT_BASE_URL}/v1/pages/search` as `{"q", "target": "venues", "lat",
-  "lon"}` — `target` is fixed here, never taken from the client. `q` is
-  trimmed and must be 1–80 characters after trimming; `lat`/`lon`/`lang`
-  share the `GET` route's bounds.
-- Upstream request headers are the Wolt web-client identity, built from
-  scratch every call (`platform: Web`, `client-version` and
-  `clientversionnumber` from `WOLT_CLIENT_VERSION`, `app-language` from
-  `lang`, a per-process `x-wolt-web-clientid` uuid4 generated once at
-  startup — never the KetoClub install id — `w-wolt-session-id:
-  no-analytics-consent`, `Accept`, `User-Agent`). Nothing from the inbound
-  request (`Origin`, `Cookie`, `Authorization`, the install id) is
-  forwarded, the same rule as the menu proxies.
-- Wolt's status, body and `Content-Type` come back unchanged, 410 included.
-  A connect failure is 502 (`{"reason": "offline", ...}`); an upstream
-  timeout is 504 (`{"reason": "timeout", ...}`).
-- 2xx responses are cached for `DISCOVERY_CACHE_TTL_SECONDS` (default 300 s,
-  shorter than the menu proxy's), keyed on the canonical query
-  (`{lat},{lon},{lang}` or `{q lowercased},{lat},{lon},{lang}`); the
-  response carries `X-KetoClub-Cache: hit|miss`. Failures are never cached.
-- Every request needs `X-KetoClub-Install-Id`, the same rule as the D25 routes;
-  missing or malformed is 400 `badResponse`. Each install is limited to
-  `DISCOVERY_RATE_LIMIT_PER_MINUTE` (default 20, no daily cap) across both
-  routes — a cache hit never spends the quota.
-
-```bash
-curl -sS 'localhost:8000/v1/proxy/wolt/pages/restaurants?lat=32.07&lon=34.77&lang=en' \
-  -H 'X-KetoClub-Install-Id: 0123456789abcdef0123456789abcdef'
-
-curl -sS localhost:8000/v1/proxy/wolt/pages/search \
-  -H 'Content-Type: application/json' \
-  -H 'X-KetoClub-Install-Id: 0123456789abcdef0123456789abcdef' \
-  -d '{"q": "vitrina", "lat": 32.07, "lon": 34.77, "lang": "en"}'
-```
 
 ## The website fetch route
 
@@ -293,11 +166,10 @@ curl -sS localhost:8000/v1/website/fetch \
 
 ## The D25 analysis routes (#333)
 
-`POST /v1/classify`, `GET /v1/venue-menus/{source}/{platform_id}`,
-`POST /v1/text-menu`, `POST /v1/scan` and `POST /v1/website-menu` answer with
-complete results: the Dart `Menu` and `MenuAnalysed` JSON (camelCase,
-`app.keto.models`), read by the ported mappers and website reader
-(`app/platforms/`, `app/website/`) and analysed on a server with
+`POST /v1/classify`, `POST /v1/text-menu`, `POST /v1/scan` and
+`POST /v1/website-menu` answer with complete results: the Dart `Menu` and
+`MenuAnalysed` JSON (camelCase, `app.keto.models`), read by the ported
+website reader (`app/website/`) and analysed on a server with
 `CLASSIFIER_ENGINE=keton` by Keton (`app/model/`, `architecture.md` D31), or
 by the ported rule engine (`app/keto/`). The ports are proven equal to the
 Dart code by the golden corpus; see "Keeping the port honest" below. `backend_plan.md` §3.3 is the contract; in short:
@@ -305,9 +177,7 @@ Dart code by the golden corpus; see "Keeping the port honest" below. `backend_pl
 - **Options** are `{netCarbLimitGrams: 1..50, dietaryConstraints: [...]}`,
   each constraint one of the three Dart dietary constraints
   (`seedOilFreeConstraint`, `dairyFreeConstraint`, `carnivoreOnlyConstraint`)
-  verbatim, at most once (422 otherwise). `/v1/venue-menus` takes them as
-  `netCarbLimitGrams` and one repeated `constraints` query parameter per
-  constraint.
+  verbatim, at most once (422 otherwise).
 - **The analysis** carries the request's options and `schemaVersion: 1`.
   Its engine is Keton's `{"kind": "model", "model": "keton", "version":
   "0.4"}` (#514), or the rule engine's `{"kind": "rules", "reason": …}`:
@@ -361,23 +231,15 @@ Dart code by the golden corpus; see "Keeping the port honest" below. `backend_pl
   `website`). An unsure green
   is a plain `modifiable` with the fallback kitchen question and
   `unsure: true` (`architecture.md` §6.2).
-- `/v1/venue-menus` reads the menu proxies' own `menu_cache` rows
-  (`X-KetoClub-Cache` reports that cache), maps the payload, and with
-  `classify=true` analyses it and upserts `stored_menus` (without the
-  analysis's `options`; a Keton analysis is stored, a rules one never
-  replaces it). Errors: 404 `notFound`, 502 `platformChanged`,
-  502 `offline`, 504 `timeout`. `/v1/classify` (body ≤
+- `/v1/classify` (body ≤
   `CLASSIFY_MAX_BODY_BYTES`, else 413 `payloadTooLarge`) and
   `/v1/text-menu` never write `stored_menus`; a menu or text with no dish is
   422 `noDishesFound`.
 - The install id keys Keton's bucket only: it is never stored, never
   logged on these routes, and never handed to the prediction log.
-- `/v1/scan` and `/v1/website-menu` are below; `/v1/venues/*` is under
-  "Complete venue search".
+- `/v1/scan` and `/v1/website-menu` are below.
 
 ```bash
-curl -sS 'localhost:8000/v1/venue-menus/wolt/hamosad?classify=true&netCarbLimitGrams=6' \
-  -H 'X-KetoClub-Install-Id: 0123456789abcdef0123456789abcdef'
 curl -sS localhost:8000/v1/text-menu \
   -H 'Content-Type: application/json' \
   -H 'X-KetoClub-Install-Id: 0123456789abcdef0123456789abcdef' \
@@ -601,18 +463,6 @@ is 422 `noDishesFound`. A page with priced text of its own beside the PDF
 link falls back to that text. A returned analysis is also upserted into `stored_menus`
 (without `options`) when the store is enabled; a store failure is logged and
 never fails the read. The URL travels in the body and no log line carries it.
-
-## Complete venue search (#335)
-
-`GET /v1/venues/nearby?lat&lon&lang` and `POST /v1/venues/search
-{query, lang, lat?, lon?}` fetch Wolt's discovery page through the same helpers,
-cache rows and bucket as the discovery proxies above, then map it with the
-port of the Dart `WoltVenueMapper` and answer `{venues: [Venue JSON]}` in
-Wolt's order (the client sorts nearest-first). A hit spends no quota.
-Errors: 429 `rateLimited`, 502 `offline`, 504 `timeout`, and 502
-`platformChanged` for any non-2xx upstream status (410 included), a body
-that is not JSON or a page the mapper cannot read. The install id and the
-position are used for limiting and the cache key only.
 
 ## Street search (#449)
 
@@ -1371,8 +1221,7 @@ reads headers. The reply is `Cache-Control: no-store`:
 ```
 
 - **What is counted.** Every answer of `app.services.classify.classify` (the
-  text routes: `/v1/classify`, `/v1/venue-menus`, `/v1/text-menu`,
-  `/v1/website-menu`): one menu by answer and source; each dish by the engine
+  text routes: `/v1/classify`, `/v1/text-menu`, `/v1/website-menu`): one menu by answer and source; each dish by the engine
   that gave its verdict (in a Keton analysis a dish without Keton's
   `confidence`, one whose input did not validate, counts as `rules`) and
   verdict; the `unclassified` names; a rules answer's reason. A fresh Keton
@@ -1427,8 +1276,8 @@ truncated (D12, #164).
 
 | Field | Type | Notes |
 |---|---|---|
-| `source` | `"wolt"`, `"tenbis"`, `"tabit"`, `"ontopo"`, `"scan"` or `"website"` | Anything else is 422 |
-| `platform_id` | string, 1–512 chars after trimming | The platform's own id for the menu (a Wolt slug, a 10bis restaurant id, …) |
+| `source` | `"scan"`, `"website"`, `"tabit"` or `"ontopo"` | Anything else is 422, `"wolt"` and `"tenbis"` included (D38) |
+| `platform_id` | string, 1–512 chars after trimming | The menu's own id (a scan's `scan/<fingerprint>`, a website's address, …) |
 | `venue_name`, `city` | string ≤ 200, or null | Optional |
 | `menu` | object | The client's normalised menu, stored as-is; `dish_count` counts `categories[*].dishes` (0 if the shape is off) |
 | `analysis` | object or null | Optional; a top-level numeric `score` in it becomes the row's `score`, which is otherwise null. The backend computes no verdicts and no score |
@@ -1463,10 +1312,10 @@ served as stored.
 curl -sS localhost:8000/v1/menus \
   -H 'Content-Type: application/json' \
   -H 'X-KetoClub-Install-Id: 0123456789abcdef0123456789abcdef' \
-  -d '{"source":"wolt","platform_id":"hamosad","venue_name":"Hamosad",
+  -d '{"source":"website","platform_id":"example.com/menu","venue_name":"Example",
        "menu":{"categories":[{"name":"Mains","dishes":[{"name":"Steak"}]}]}}'
 # {"created":true,"submission_count":1}
-curl -sS localhost:8000/v1/menus/wolt/hamosad
+curl -sS localhost:8000/v1/menus/website/example.com/menu
 ```
 
 ## Running locally
@@ -1486,9 +1335,8 @@ flutter run -d chrome --dart-define=KETOCLUB_BACKEND_URL=http://localhost:8000
 ```
 
 An iOS or Android build uses the define too since D25: it asks this service
-first for menus, analyses, scans and venue search, and falls back to calling
-Wolt itself and to the rule engine on the device when this service cannot
-answer. A phone must be able to reach the address, so use the machine's LAN
+first for analyses, scans and website menus, and falls back to the rule
+engine on the device when this service cannot answer. A phone must be able to reach the address, so use the machine's LAN
 address, not `localhost`:
 
 ```bash
@@ -1590,12 +1438,6 @@ the full list with defaults and descriptions.
 | `RATE_LIMIT_PER_MINUTE`, `RATE_LIMIT_PER_DAY` | `5`, `40` | Per install id on `POST /v1/menus`, in memory |
 | `MENU_STORE_ENABLED` | `true` | `false` → the menu store's router is not mounted and both `/v1/menus` routes answer 404 (#310) |
 | `MENU_STORE_MAX_BODY_BYTES` | `1048576` | Largest `POST /v1/menus` body (1 MiB); over it → 413 `payloadTooLarge` |
-| `WOLT_BASE_URL` | `https://restaurant-api.wolt.com` | Upstream host for the by-name discovery route (the menu proxy left it in #168); never taken from a request |
-| `TENBIS_BASE_URL` | `https://www.10bis.co.il` | Upstream host for the 10bis proxy; never taken from a request |
-| `WOLT_CONSUMER_BASE_URL` | `https://consumer-api.wolt.com` | Upstream host for the Wolt menu proxy (#168) and the nearby-venue discovery route; never taken from a request |
-| `WOLT_CLIENT_VERSION` | `1.16.125` | Wolt web-client version sent on menu and discovery requests |
-| `DISCOVERY_CACHE_TTL_SECONDS` | `300` | Discovery response cache TTL |
-| `DISCOVERY_RATE_LIMIT_PER_MINUTE` | `20` | Per install id, across both discovery routes; no daily cap |
 | `ANALYSIS_CACHE_TTL_SECONDS` | `604800` | The D25 analysis cache's TTL (7 days, #333) |
 | `CLASSIFY_MAX_BODY_BYTES` | `786432` | Largest `POST /v1/classify` body (768 KiB); over it → 413 `payloadTooLarge` |
 | `PLACE_SEARCH_ENABLED` | `true` | `false` → `POST /v1/places/search` is not mounted and answers 404 (#449) |
@@ -1635,8 +1477,8 @@ see "Keeping the port honest" above for regenerating them.
 
 ## Manual end-to-end check
 
-Every automated test above mocks Wolt, because it is not reachable from this
-repository's build environment, and runs Keton over a stand-in bundle. This is the one way to confirm the
+Every automated test above mocks the network and runs Keton over a
+stand-in bundle. This is the one way to confirm the
 whole path really works, from a machine that has a real network: linked from
 `README.md` and `HANDOFF.md` as *the* place this check lives, so it is written
 once.
@@ -1658,44 +1500,27 @@ once.
    `model_configured` must read `true` and `model_version` the card's
    version — if not, the bundle was not loaded (the `ketoclub.model` warning
    says why; check `.env` is in `backend/`, not the repository root).
-4. **Proxy check**, against a real Wolt venue slug:
-   ```bash
-   curl -sS localhost:8000/v1/proxy/wolt/venues/slug/hamosad/assortment \
-     -D - -o /dev/null
-   # HTTP/1.1 200 OK
-   # x-ketoclub-cache: miss
-   ```
-   Run it again: the second response carries `x-ketoclub-cache: hit`.
-5a. **Search for a venue on the web build**, against real Wolt discovery
-   endpoints: use the two curls in "The Wolt venue-discovery proxies" above,
-   or run the Flutter app and search by name or "near me" once #40 lands.
-   A real response carries a `sections` list of venues; run either curl
-   twice to see `x-ketoclub-cache` flip from `miss` to `hit`.
-5b. **The D25 routes, against real Wolt:**
+4. **The D25 routes:**
    ```bash
    ID=0123456789abcdef0123456789abcdef
-   curl -sS "localhost:8000/v1/venue-menus/wolt/hamosad?classify=true&netCarbLimitGrams=6" \
-     -H "X-KetoClub-Install-Id: $ID" | head -c 600
-   curl -sS "localhost:8000/v1/venues/nearby?lat=32.0853&lon=34.7818&lang=en" \
-     -H "X-KetoClub-Install-Id: $ID" | head -c 600
+   curl -sS localhost:8000/v1/text-menu \
+     -H 'Content-Type: application/json' -H "X-KetoClub-Install-Id: $ID" \
+     -d '{"text": "Steak\nPasta carbonara", "options": {"netCarbLimitGrams": 6, "dietaryConstraints": []}}' \
+     | head -c 600
    ```
-   The first returns `{menu, analysis, fromCache, fetchedAt}` with Keton's
-   `model` engine (a repeat is an analysis-cache hit: no inference, no
-   bucket);
-   the second `{venues: [...]}`. If Wolt answers this machine's address with a
-   403 or 429 these read 502 `platformChanged`, which the app does **not** fall
-   back from (`architecture.md` D25, "What it accepts"). `POST /v1/scan`
-   reads a PDF with a text layer with no further setup, and a photograph once
-   `TESSERACT_CMD` is set (see "Installing Tesseract").
+   The answer is `{menu, analysis}` with Keton's `model` engine (a repeat
+   is an analysis-cache hit: no inference, no bucket). `POST /v1/scan`
+   reads a PDF with a text layer with no further setup, and a photograph
+   once `TESSERACT_CMD` is set (see "Installing Tesseract").
 6. **The Flutter app, end to end:**
    ```bash
    flutter run -d chrome --dart-define=KETOCLUB_BACKEND_URL=http://localhost:8000
    ```
-   Paste a real Wolt venue link. The menu loads live (not from the checked-in
-   fixture) and is classified with the engine chip showing Keton — with no
-   key entered anywhere in the app, because there is none. Run the same on a phone with the machine's LAN address
-   (see "Running locally") to see the D25 path: the menu arrives already
-   classified, from one `/v1/venue-menus` request, and the Recent tab lists it.
+   Paste a menu's text, or a restaurant's own website address, on the Scan
+   tab. The menu is classified with the engine chip showing Keton — with no
+   key entered anywhere in the app, because there is none. Run the same on
+   a phone with the machine's LAN address (see "Running locally"), and the
+   Recent tab lists the menu.
 7. **The unreachable-backend path.** Stop the `uvicorn` process (Ctrl-C) and
    retry the same paste in the still-running Flutter app: the fetch fails with
    "KetoClub's server could not be reached, so the menu could not be read.",
@@ -1703,7 +1528,4 @@ once.
    `backendUnreachable` reason shown on the engine chip — never a bare "no
    internet" message, per `architecture.md` constraint 10.
 
-Nobody has run this checklist from inside this repository's build
-environment: `consumer-api.wolt.com` is unreachable through its egress proxy
-(`HANDOFF.md`, `architecture.md` §17 open question 1). It is written here,
-once, for whoever next has a network path to it.
+It is written here, once, for whoever next runs it.

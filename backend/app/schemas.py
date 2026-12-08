@@ -19,11 +19,9 @@ from app.keto.models import (
     AnalysisOptionsSnapshot,
     Menu,
     MenuAnalysed,
-    Venue,
     WireModel,
 )
 from app.keto.vocabulary import vocabulary
-from app.services.wolt import WoltLang
 
 
 class HealthResponse(BaseModel):
@@ -103,35 +101,9 @@ class WebsiteFetchResponse(BaseModel):
     final_url: str
 
 
-class DiscoverySearchRequest(BaseModel):
-    """Request body for ``POST /v1/proxy/wolt/pages/search`` (#123).
-
-    ``q`` is trimmed and bounded before it ever reaches Wolt. ``lat``/``lon``
-    share the ``GET /v1/proxy/wolt/pages/restaurants`` route's range and are
-    optional together: the app searches by name without a position when
-    location was denied (#37), and one without the other is rejected rather
-    than half-sent. Without them the search is made around a default centre
-    (#466), since Wolt finds nothing for a query with no position.
-    There is no ``target`` field: the route itself fixes it to ``"venues"``,
-    so a client cannot ask this backend to proxy a dish search instead.
-    """
-
-    q: Annotated[
-        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)
-    ]
-    lat: float | None = Field(default=None, ge=-90, le=90)
-    lon: float | None = Field(default=None, ge=-180, le=180)
-    lang: WoltLang = "en"
-
-    @model_validator(mode="after")
-    def _position_is_all_or_nothing(self) -> "DiscoverySearchRequest":
-        if (self.lat is None) != (self.lon is None):
-            raise ValueError("lat and lon must be given together or not at all")
-        return self
-
-
-MenuStoreSource = Literal["wolt", "tenbis", "tabit", "ontopo", "scan", "website"]
-"""Where a stored menu came from: the Dart ``MenuSource`` names (#310)."""
+MenuStoreSource = Literal["tabit", "ontopo", "scan", "website"]
+"""Where a stored menu came from: the Dart ``MenuSource`` names (#310),
+less ``wolt`` and ``tenbis``, whose menus are never stored (D38)."""
 
 MENU_STORE_SOURCES: Final[frozenset[str]] = frozenset(get_args(MenuStoreSource))
 
@@ -178,7 +150,7 @@ class MenuStoredResponse(BaseModel):
 class StoredMenuResponse(BaseModel):
     """Response body for ``GET /v1/menus/{source}/{platform_id}`` (#310).
 
-    Timestamps are UTC (stored naive, the ``MenuCache`` convention).
+    Timestamps are UTC (stored naive, as every table here stores them).
     """
 
     source: MenuStoreSource
@@ -197,11 +169,11 @@ class StoredMenuResponse(BaseModel):
 # --- D25: complete results (#321) ---------------------------------------------
 #
 # Every model below is camelCase on the wire (``WireModel``), unlike the
-# snake_case bodies above: they carry the Dart ``Menu``/``MenuAnalysed``/
-# ``Venue`` JSON (``app.keto.models``) and are read by the same Dart
-# ``tryFrom`` code, so one casing runs through each body. Routes are added by
-# #333 (classify, venue-menus, text-menu), #334 (scan, website-menu) and
-# #335 (venues); ``backend_plan.md`` §3.3 is the route contract.
+# snake_case bodies above: they carry the Dart ``Menu``/``MenuAnalysed``
+# JSON (``app.keto.models``) and are read by the same Dart ``tryFrom`` code,
+# so one casing runs through each body. Routes are added by #333 (classify,
+# text-menu) and #334 (scan, website-menu); ``backend_plan.md`` §3.3 is the
+# route contract.
 
 MAX_DIETARY_CONSTRAINTS: Final = 3
 """As many constraints as the app has "Your keto rules" toggles (#56)."""
@@ -269,29 +241,6 @@ class ClassificationOptionsBody(WireModel):
             net_carb_limit_grams=self.net_carb_limit_grams,
             dietary_constraints=list(self.dietary_constraints),
         )
-
-
-class VenueMenuResponse(WireModel):
-    """``GET /v1/venue-menus/{source}/{platform_id}``: one platform menu.
-
-    ``analysis`` is null when the request did not ask for one
-    (``classify=false``) or the menu has no dish to classify.
-    ``fromCache`` says whether the menu came from the server's platform
-    cache rather than a fresh upstream fetch, and ``fetchedAt`` (ISO-8601,
-    as Dart writes it) is when that upstream fetch happened: the same
-    instant as ``menu.fetchedAt``.
-    """
-
-    menu: Menu
-    analysis: MenuAnalysed | None
-    from_cache: bool
-    fetched_at: str
-
-    @field_validator("fetched_at")
-    @classmethod
-    def _fetched_at_is_iso(cls, value: str) -> str:
-        datetime.fromisoformat(value)
-        return value
 
 
 class ClassifyRequest(WireModel):
@@ -443,35 +392,6 @@ class WebsiteMenuResponse(WireModel):
 
     menu: Menu
     analysis: MenuAnalysed | None
-
-
-class VenueSearchRequest(WireModel):
-    """``POST /v1/venues/search``: venues by name, ``{query, lang, lat?,
-    lon?}``.
-
-    ``DiscoverySearchRequest``'s rules: ``query`` trimmed before its bounds
-    apply, and ``lat``/``lon`` given together or not at all.
-    """
-
-    query: Annotated[
-        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)
-    ]
-    lang: WoltLang = "en"
-    lat: float | None = Field(default=None, ge=-90, le=90)
-    lon: float | None = Field(default=None, ge=-180, le=180)
-
-    @model_validator(mode="after")
-    def _position_is_all_or_nothing(self) -> "VenueSearchRequest":
-        if (self.lat is None) != (self.lon is None):
-            raise ValueError("lat and lon must be given together or not at all")
-        return self
-
-
-class VenuesResponse(WireModel):
-    """A successful ``GET /v1/venues/nearby`` or ``POST /v1/venues/search``:
-    the venues in Wolt's order (the client sorts nearest-first)."""
-
-    venues: list[Venue]
 
 
 class PlaceSearchRequest(BaseModel):

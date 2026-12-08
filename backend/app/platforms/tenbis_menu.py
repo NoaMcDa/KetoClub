@@ -12,7 +12,8 @@ categoriesList}}``) and is nested (``categoriesList`` -> ``dishList`` ->
 ``categoryID``, or a slug of its name without one; a ``dishId`` or
 ``categoryID`` number is written as Dart's ``toString`` writes it (``12.0``
 stays ``"12.0"``); ``dishPrice`` is already in shekels. The payload names no
-currency (``ILS``) and no restaurant (``venue_name`` is ``None``).
+currency (``ILS``) and no restaurant (``venue_name`` is ``None``);
+``dishImageUrl`` is never read (D38).
 """
 
 import re
@@ -125,7 +126,6 @@ def _try_build_dish(raw: object) -> Dish | None:
     raw_description = raw.get("dishDescription")
     raw_price = raw.get("dishPrice")
     raw_options = raw.get("choices")
-    raw_image = raw.get("dishImageUrl")
     if dish_id is None:
         return None
     if not isinstance(name, str) or not name:
@@ -150,7 +150,6 @@ def _try_build_dish(raw: object) -> Dish | None:
         description=raw_description if isinstance(raw_description, str) else "",
         price=float(raw_price),
         options=options,
-        image_url=raw_image if isinstance(raw_image, str) and raw_image else None,
     )
 
 

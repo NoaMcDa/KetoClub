@@ -7,7 +7,7 @@ device. The mapping lives in ``app.services.places``.
 
 Nothing is stored and nothing is cached: the query, the labels and the
 coordinates never reach a log line or a table. The install id keys the
-per-install limiter only, as on the discovery routes. When
+per-install limiter only, which has no daily cap. When
 ``PLACE_SEARCH_ENABLED`` is false this router is not mounted (404).
 
 Errors are ``{reason, status_code}``: 429 ``rateLimited``; 502 ``offline``

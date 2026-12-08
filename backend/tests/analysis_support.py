@@ -55,7 +55,6 @@ def _plain_dish(dish_id: str, name: str) -> dict[str, Any]:
     return {
         "description": "",
         "id": dish_id,
-        "imageUrl": None,
         "name": name,
         "options": [],
         "page": None,

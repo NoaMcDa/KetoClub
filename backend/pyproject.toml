@@ -1,7 +1,7 @@
 [project]
 name = "ketoclub-backend"
 version = "0.1.0"
-description = "KetoClub backend — Wolt CORS proxy, hosted classification, community API"
+description = "KetoClub backend — menu classification, scans, website menus, menu store"
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.115.0",

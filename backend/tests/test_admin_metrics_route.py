@@ -27,7 +27,6 @@ from tests.analysis_support import (
     HEADERS,
     INSTALL_ID,
     client,
-    golden_entry,
     keton_settings,
     settings,
 )
@@ -40,10 +39,6 @@ _URI = "mongodb://keton-user:s3cret-password@mongo.example.invalid:27017/?tls=tr
 _AUTH = {"Authorization": f"Bearer {_TOKEN}"}
 _OPTIONS = {"netCarbLimitGrams": 6, "dietaryConstraints": []}
 _DISHES = ("Steak with fries", "Pasta carbonara")
-_WOLT_URL = (
-    "https://consumer-api.wolt.com/consumer-api/consumer-assortment/v1/venues/slug/"
-    "hamosad/assortment"
-)
 
 
 @pytest.fixture
@@ -233,25 +228,19 @@ def test_each_fallback_from_keton_is_counted(upstream: respx.MockRouter) -> None
     _assert_nothing_personal(body)
 
 
-def test_an_empty_keton_bucket_on_a_menu_fetch_is_a_rate_limited_fallback(
+def test_an_empty_keton_bucket_is_a_rate_limited_fallback(
     upstream: respx.MockRouter,
 ) -> None:
     upstream.route(host="generativelanguage.googleapis.com").respond(500)
-    raw = golden_entry("wolt_menu.json", "synthetic_options_and_labels")["raw"]
-    upstream.get(_WOLT_URL).respond(200, json=raw)
     with client(_keton_app(KETON_RATE_LIMIT_PER_MINUTE=0)) as test_client:
         _fake_keton(test_client, FakeRuntime())
-        response = test_client.get(
-            "/v1/venue-menus/wolt/hamosad",
-            params={"classify": "true"},
-            headers=HEADERS,
-        )
+        response = _classify(test_client, _menu())
         body = _metrics(test_client)
 
     assert response.json()["analysis"]["engine"]["reason"] == "rateLimited"
     assert _fallbacks(body) == {"rate_limited": 1}
     assert body["metrics"]["rules_reasons"]["rateLimited"] == 1
-    assert "hamosad" not in json.dumps(body)
+    assert "venue-secret-42" not in json.dumps(body)
 
 
 def test_a_scan_is_counted_under_scan_like_a_paste(

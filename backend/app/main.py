@@ -11,7 +11,6 @@ import asyncio
 import logging
 import socket
 import time
-import uuid
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
@@ -45,16 +44,12 @@ from app.reading.tesseract import configured as tesseract_configured
 from app.routers import (
     admin,
     classify,
-    discovery,
     health,
     menus,
     places,
-    proxy,
     scan,
     scan_improvements,
     text_menu,
-    venue_menus,
-    venues,
     website,
     website_menu,
 )
@@ -63,6 +58,7 @@ from app.services.cache_purge import (
     drop_retired_tables,
     purge_expired,
 )
+from app.services.menu_store import delete_platform_rows
 from app.services.metrics import Metrics
 from app.services.places import redact_geocoder_queries
 from app.services.prediction_log import prediction_log_for
@@ -74,9 +70,9 @@ from app.services.surya_server import surya_reader
 from app.services.trusted_host import AllowedHostsMiddleware
 from app.services.website_transport import shared_ssl_context, website_client
 
-# "No daily cap" (#123) expressed as a bound no real install could reach in
-# a day, so the discovery limiter's day window never binds.
-_DISCOVERY_NO_DAILY_CAP = 10**9
+# "No daily cap" expressed as a bound no real install could reach in a day,
+# so a minute-window-only limiter's day window never binds.
+_NO_DAILY_CAP = 10**9
 
 
 async def resolve_host_addresses(host: str) -> list[str]:
@@ -155,6 +151,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         Base.metadata.create_all(engine)
         # Tables an older server created and nothing reads now.
         drop_retired_tables(engine)
+        # Wolt and 10bis menus an older server stored (D38).
+        delete_platform_rows(engine)
         app.state.engine = engine
         app.state.http_client = httpx.AsyncClient(
             verify=shared_ssl_context(trust_env=True)
@@ -207,25 +205,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         lifespan=lifespan,
     )
     app.state.settings = resolved_settings
-    # One id per process, generated at startup and never persisted or
-    # reused: Wolt's web client sends a per-install uuid on every menu and
-    # discovery request (#123, #168, phase2_discovery_research.md §2.2),
-    # and it must never be the KetoClub install id — that one is sent only
-    # to this backend.
-    app.state.wolt_web_client_id = str(uuid.uuid4())
     # Built here rather than in the lifespan so a test can reach it before the
     # first request; in memory, so it resets whenever the process restarts.
     app.state.rate_limiter = RateLimiter(
         per_minute=resolved_settings.RATE_LIMIT_PER_MINUTE,
         per_day=resolved_settings.RATE_LIMIT_PER_DAY,
-    )
-    # The discovery routes' own bucket (#123): Wolt itself throttles a
-    # bursty caller (phase2_discovery_research.md §2.3), so this limiter
-    # protects the backend's own IP rather than rationing a scarce quota,
-    # and so it has no daily cap.
-    app.state.discovery_rate_limiter = RateLimiter(
-        per_minute=resolved_settings.DISCOVERY_RATE_LIMIT_PER_MINUTE,
-        per_day=_DISCOVERY_NO_DAILY_CAP,
     )
     # Keton's bucket (#527): spent only just before a Keton inference, never
     # on an analysis-cache hit, never for a rules-only result. An empty one
@@ -239,17 +223,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # is no open proxy. Minute windows only.
     app.state.website_host_limiter = RateLimiter(
         per_minute=resolved_settings.WEBSITE_HOST_RATE_LIMIT_PER_MINUTE,
-        per_day=_DISCOVERY_NO_DAILY_CAP,
+        per_day=_NO_DAILY_CAP,
     )
     app.state.website_install_limiter = RateLimiter(
         per_minute=resolved_settings.WEBSITE_RATE_LIMIT_PER_MINUTE,
-        per_day=_DISCOVERY_NO_DAILY_CAP,
+        per_day=_NO_DAILY_CAP,
     )
-    # The place search's own bucket (#449), minute window only like the
-    # discovery limiter's: it protects the public Photon instance's fair use.
+    # The place search's own bucket (#449), minute window only: it protects
+    # the public Photon instance's fair use.
     app.state.place_search_rate_limiter = RateLimiter(
         per_minute=resolved_settings.PLACE_SEARCH_RATE_LIMIT_PER_MINUTE,
-        per_day=_DISCOVERY_NO_DAILY_CAP,
+        per_day=_NO_DAILY_CAP,
     )
     # The classification counters (#539): in memory, labelled only with
     # closed-set names, reset whenever the process restarts; read through
@@ -290,7 +274,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # enough that the app's poll every 20 s is never refused.
     app.state.scan_improve_limiter = RateLimiter(
         per_minute=resolved_settings.SCAN_IMPROVE_STATUS_RATE_LIMIT_PER_MINUTE,
-        per_day=_DISCOVERY_NO_DAILY_CAP,
+        per_day=_NO_DAILY_CAP,
     )
     # Photon's URL carries the typed street; httpx's request line must not.
     redact_geocoder_queries(resolved_settings.GEOCODER_BASE_URL)
@@ -314,7 +298,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_headers=["Content-Type", "Accept", "X-KetoClub-Install-Id"],
         allow_credentials=False,
         # A browser hides every response header from JS unless it is listed
-        # here (issue #103): the menu proxies and the analysis routes answer
+        # here (issue #103): the analysis routes answer
         # X-KetoClub-Cache, and the client needs to read it.
         expose_headers=["X-KetoClub-Cache"],
     )
@@ -325,12 +309,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
 
     app.include_router(health.router, prefix="/v1")
-    app.include_router(proxy.router, prefix="/v1")
-    app.include_router(discovery.router, prefix="/v1")
-    app.include_router(venues.router, prefix="/v1")
     app.include_router(website.router, prefix="/v1")
     app.include_router(classify.router, prefix="/v1")
-    app.include_router(venue_menus.router, prefix="/v1")
     app.include_router(text_menu.router, prefix="/v1")
     app.include_router(scan.router, prefix="/v1")
     app.include_router(scan_improvements.router, prefix="/v1")

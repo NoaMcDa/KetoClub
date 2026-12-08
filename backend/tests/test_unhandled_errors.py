@@ -49,53 +49,6 @@ def _fetch(client: TestClient, url: str) -> httpx.Response:
     return client.post("/v1/website/fetch", json={"url": url}, headers=_HEADERS)
 
 
-# --- upstream transport errors -------------------------------------------------
-
-
-@pytest.mark.parametrize(
-    "error",
-    [
-        httpx.ReadError("reset"),
-        httpx.RemoteProtocolError("garbled"),
-        httpx.WriteError("broken pipe"),
-    ],
-)
-def test_a_wolt_menu_transport_error_is_offline(
-    client: TestClient, web: respx.MockRouter, error: httpx.TransportError
-) -> None:
-    web.get(
-        "https://consumer-api.wolt.com/consumer-api/consumer-assortment/v1/venues"
-        "/slug/hamosad/assortment"
-    ).mock(side_effect=error)
-
-    response = client.get(
-        "/v1/proxy/wolt/venues/slug/hamosad/assortment",
-        headers={"Origin": _ORIGIN},
-    )
-
-    assert response.status_code == 502
-    assert response.json()["reason"] == "offline"
-    assert response.headers["access-control-allow-origin"] == _ORIGIN
-
-
-def test_a_discovery_read_error_is_offline(
-    client: TestClient, web: respx.MockRouter
-) -> None:
-    web.get("https://consumer-api.wolt.com/v1/pages/restaurants").mock(
-        side_effect=httpx.ReadError("reset")
-    )
-
-    response = client.get(
-        "/v1/proxy/wolt/pages/restaurants",
-        params={"lat": 32.07, "lon": 34.77},
-        headers={**_HEADERS, "Origin": _ORIGIN},
-    )
-
-    assert response.status_code == 502
-    assert response.json()["reason"] == "offline"
-    assert response.headers["access-control-allow-origin"] == _ORIGIN
-
-
 # --- website URLs ----------------------------------------------------------------
 
 
@@ -216,7 +169,7 @@ def test_a_menu_upload_with_a_huge_integer_score_is_stored_without_one(
     response = client.post(
         "/v1/menus",
         content=(
-            '{"source": "wolt", "platform_id": "hamosad", "menu": {"categories":'
+            '{"source": "website", "platform_id": "hamosad", "menu": {"categories":'
             ' [{"name": "Mains", "dishes": [{"name": "Steak"}]}]},'
             ' "analysis": {"score": -1' + "0" * 400 + "}}"
         ),
