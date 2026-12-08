@@ -694,7 +694,8 @@ on GitHub — tooling exists for several of them, it did not close any of them.
    consumer-assortment endpoint (`consumer-api.wolt.com/consumer-api/
    consumer-assortment/v1/venues/slug/{slug}/assortment`) with the web-client
    header set (`lib/utils/wolt_headers.dart`), and `WoltMenuMapper` reads its
-   shape. `test/fixtures/wolt_hamosad_menu.json` is a **real recording** of it
+   shape. `test/fixtures/wolt_inventa_menu.json` is an **invented menu in the shape
+   of a real recording** of it (the recording was replaced on 2026-12-08)
    (12 categories, 56 items), the fixture the mapper and shape tests run
    against; the synthetic `/v4` fixture is gone. What the recording could not
    settle: the payload names no currency (the mapper defaults to `ILS`), no
@@ -711,7 +712,8 @@ on GitHub — tooling exists for several of them, it did not close any of them.
    here. `phase2_discovery_research.md` §2.4 has the exact capture steps for
    whoever records them.
 4. **The 10bis fixture is real but trimmed** (#468, closing #44).
-   `tenbis_19156_menu.json` was recorded from `NextApi/GetRestaurantMenu`
+   The recording from `NextApi/GetRestaurantMenu` (now replaced by the
+   invented `tenbis_inventa_menu.json` in the same shape, 2026-12-08) was taken
    (10bis retired `api/v1.0/Restaurants/{id}/Menu`; it answers 404 for
    every id) and keeps 38 of the venue's 247 dishes. No phone or running
    backend has fetched a live 10bis menu yet. `test/fixtures/README.md`
@@ -774,7 +776,7 @@ spacing values) is enforced by a test; pixel fidelity by no test at all.
   `platformChanged`, on the theory that a loud schema-drift signal beats a silently
   missing dish. If real payloads ship the occasional odd entry — a null price on a
   "call for price" item — this turns one bad dish into an unreadable menu. The one
-  real recording (`wolt_hamosad_menu.json`, #168) has no such entry — every item has
+  real recording (#168; now replaced by the invented `wolt_inventa_menu.json`) had no such entry — every item has
   an integer price, a string description and well-formed options — so the trade
   stands; the two joins stay lenient (an unknown `item_id` or `option_id` is
   skipped, and the recording does carry two dangling `option_id`s). The trade is

@@ -694,8 +694,10 @@ rules 3 and 7). An individually malformed `items[]` entry currently fails the wh
 fetch as `platformChanged`, on the grounds that a loud schema-drift signal beats a
 silently missing dish; if real payloads ship the occasional odd entry — a null price
 on a "call for price" item — that trade should be revisited against a real
-recording. *(#168)* The one real recording, `wolt_hamosad_menu.json`, has no such
-entry, so the trade stands.
+recording. *(#168)* The one real recording (#168) had no such
+entry, so the trade stands. It was replaced on 2026-12-08 by
+`wolt_inventa_menu.json`, an invented menu in the same shape (the recording
+stays in git history).
 
 *(#168)* Wolt's `/v4/venues/slug/{slug}/menu/data` endpoint began answering every
 anonymous caller with `200` and a zero-byte body (measured 2026-09-25 against two
@@ -5235,7 +5237,8 @@ and parser are deleted too.)*
    once said was required turned out not to block the code, only the
    pre-release confidence in it. #468 found that endpoint retired and moved
    the adapter, proxy and mapper to `NextApi/GetRestaurantMenu`, against a
-   real recording (`tenbis_19156_menu.json`).
+   real recording, replaced on 2026-12-08 by the invented
+   `tenbis_inventa_menu.json` in the same shape.
 9. ✅ **Location and nearby search** (#37/#151 `LocationService`, #123/#149
    the Wolt venue-search proxy, #39/#150 `WoltVenueSearchService`, #40/#154
    the Discovery screen, #147 D13). §17.2's "no Wolt venue-search endpoint is
