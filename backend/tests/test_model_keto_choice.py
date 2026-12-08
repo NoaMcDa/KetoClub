@@ -25,9 +25,9 @@ _GOLDEN = Path(__file__).parent / "fixtures" / "golden" / "wolt_menu.json"
 _MAX = vocabulary().caps.max_modification_length
 
 
-def _hamosad() -> Menu:
+def _inventa() -> Menu:
     entries: list[dict[str, Any]] = json.loads(_GOLDEN.read_text(encoding="utf-8"))
-    (entry,) = [e for e in entries if e.get("name") == "wolt_hamosad_menu.json"]
+    (entry,) = [e for e in entries if e.get("name") == "wolt_inventa_menu.json"]
     menu = map_wolt_menu(
         entry["raw"],
         ref=VenueRef.model_validate(entry["ref"]),
@@ -298,10 +298,10 @@ def test_an_english_dish_gets_the_english_line() -> None:
 
 
 def test_a_real_wolt_combo_keeps_the_generic_line() -> None:
-    """Every mandatory carb group of the Hamosad combos is all carbs, except
+    """Every mandatory carb group of the Inventa combos is all carbs, except
     the drink choice, whose "grapes" (a juice) the rule vocabulary calls
     green. The drink group is skipped, so nothing is named."""
-    menu = _hamosad()
+    menu = _inventa()
     combos = [d for d in menu.all_dishes() if any(o.required for o in d.options)]
     assert combos
     for dish in combos:
@@ -309,8 +309,8 @@ def test_a_real_wolt_combo_keeps_the_generic_line() -> None:
 
 
 def test_a_real_wolt_dish_with_a_keto_side_added_is_named() -> None:
-    menu = _hamosad()
-    (dish,) = [d for d in menu.all_dishes() if d.id == "61f01dab8a5a7858e6150890"]
+    menu = _inventa()
+    (dish,) = [d for d in menu.all_dishes() if d.id == "1b659421899a8c8643ec4bd7"]
     side = _side("צ'יפס", "סלט ירקות", name="תוספת לבחירה")
     dish = dish.model_copy(
         update={

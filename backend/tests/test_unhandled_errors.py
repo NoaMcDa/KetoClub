@@ -65,11 +65,11 @@ def test_a_wolt_menu_transport_error_is_offline(
 ) -> None:
     web.get(
         "https://consumer-api.wolt.com/consumer-api/consumer-assortment/v1/venues"
-        "/slug/hamosad/assortment"
+        "/slug/inventa/assortment"
     ).mock(side_effect=error)
 
     response = client.get(
-        "/v1/proxy/wolt/venues/slug/hamosad/assortment",
+        "/v1/proxy/wolt/venues/slug/inventa/assortment",
         headers={"Origin": _ORIGIN},
     )
 
@@ -216,7 +216,7 @@ def test_a_menu_upload_with_a_huge_integer_score_is_stored_without_one(
     response = client.post(
         "/v1/menus",
         content=(
-            '{"source": "wolt", "platform_id": "hamosad", "menu": {"categories":'
+            '{"source": "wolt", "platform_id": "inventa", "menu": {"categories":'
             ' [{"name": "Mains", "dishes": [{"name": "Steak"}]}]},'
             ' "analysis": {"score": -1' + "0" * 400 + "}}"
         ),

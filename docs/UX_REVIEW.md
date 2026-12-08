@@ -325,7 +325,7 @@ the source line and the keto-score badge. On a 1440px window this means:
   read Hebrew; on a blocked or slow network the whole UI renders as
   boxes. Noto Sans Hebrew is ~50 KB per weight.
 - **Fix — the browser tab title is always "KetoClub"**; `MaterialApp
-  .onGenerateTitle` per route ("Hamosad · KetoClub") helps with several
+  .onGenerateTitle` per route ("Inventa · KetoClub") helps with several
   tabs open and with history.
 - **Fix — back-button semantics on web.** A tab tap clears the whole
   stack (`app_shell.dart:80`), so the browser's Back after switching

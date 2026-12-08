@@ -42,7 +42,7 @@ _OPTIONS = {"netCarbLimitGrams": 6, "dietaryConstraints": []}
 _DISHES = ("Steak with fries", "Pasta carbonara")
 _WOLT_URL = (
     "https://consumer-api.wolt.com/consumer-api/consumer-assortment/v1/venues/slug/"
-    "hamosad/assortment"
+    "inventa/assortment"
 )
 
 
@@ -242,7 +242,7 @@ def test_an_empty_keton_bucket_on_a_menu_fetch_is_a_rate_limited_fallback(
     with client(_keton_app(KETON_RATE_LIMIT_PER_MINUTE=0)) as test_client:
         _fake_keton(test_client, FakeRuntime())
         response = test_client.get(
-            "/v1/venue-menus/wolt/hamosad",
+            "/v1/venue-menus/wolt/inventa",
             params={"classify": "true"},
             headers=HEADERS,
         )
@@ -251,7 +251,7 @@ def test_an_empty_keton_bucket_on_a_menu_fetch_is_a_rate_limited_fallback(
     assert response.json()["analysis"]["engine"]["reason"] == "rateLimited"
     assert _fallbacks(body) == {"rate_limited": 1}
     assert body["metrics"]["rules_reasons"]["rateLimited"] == 1
-    assert "hamosad" not in json.dumps(body)
+    assert "inventa" not in json.dumps(body)
 
 
 def test_a_scan_is_counted_under_scan_like_a_paste(

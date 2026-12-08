@@ -15,7 +15,7 @@ import 'platform_menu_adapter_contract.dart';
 
 const VenueRef _woltRef = VenueRef(
   source: MenuSource.wolt,
-  platformId: 'hamosad',
+  platformId: 'inventa',
 );
 
 const VenueRef _tenbisRef = VenueRef(

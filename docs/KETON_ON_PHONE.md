@@ -67,8 +67,10 @@ Each configuration is a fresh process, pinned (`--cores`, #508's addition to
 `model_bench.py`) to as many physical cores as it has intra-op threads, one
 logical CPU per core (0, 2, 4, 6), with one inter-op thread and batch 1. The
 menus are `model_bench`'s: `gen60` and `gen150`, generated in code from
-generic food words in the shape of 48,954 real Wolt dishes, and `hamosad56`,
-the committed Wolt fixture (`docs/KETON_BUDGET.md` has their token counts).
+generic food words in the shape of 48,954 real Wolt dishes, and `inventa56`,
+the committed Wolt fixture (figures measured on the real 56-dish recording
+it replaced on 2026-12-08, same structure, invented text;
+`docs/KETON_BUDGET.md` has their token counts).
 A menu's time is Keton's whole CPU path for it (convert, write the texts,
 tokenise, infer, decide, compose), the median of 3 runs with the range in
 brackets. "Per dish" is each of `gen150`'s 150 dishes classified alone
@@ -81,7 +83,7 @@ with numpy and the ONNX Runtime import).
 
 ### Main series (2026-12-03, 01:18 to 01:46)
 
-| Graph | Threads (pinned cores) | Load s | Per dish p50 / p95 / max ms | gen60 s | hamosad56 s | gen150 s | RSS after load MB | Peak RSS at load MB | RSS at end MB | Peak RSS MB | Peak private MB |
+| Graph | Threads (pinned cores) | Load s | Per dish p50 / p95 / max ms | gen60 s | inventa56 s | gen150 s | RSS after load MB | Peak RSS at load MB | RSS at end MB | Peak RSS MB | Peak private MB |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | uint8 | 1 (1) | 1.72 | 94 / 462 / 1,477 | 6.62 (6.62-6.65) | 14.34 (14.30-14.42) | 27.50 (27.47-27.50) | 312 | 530 | 386 | 530 | 1,015 |
 | fp32 | 1 (1) | 2.10 | 109 / 460 / 1,386 | 7.65 (7.62-7.74) | 15.16 (14.99-16.38) | 31.15 (30.90-31.32) | 713 | 1,106 | 791 | 1,106 | 1,743 |
@@ -91,7 +93,7 @@ with numpy and the ONNX Runtime import).
 | fp32 | 4 (4) | 2.23 | 49 / 190 / 630 | 3.46 (3.43-3.55) | 6.38 (6.28-7.03) | 13.42 (12.97-13.53) | 714 | 1,073 | 797 | 1,073 | 1,743 |
 
 uint8 time as a share of fp32's (medians): per dish 0.85 to 0.89, `gen60`
-0.81 to 0.87, `hamosad56` 0.86 to 0.95, `gen150` 0.80 to 0.88.
+0.81 to 0.87, `inventa56` 0.86 to 0.95, `gen150` 0.80 to 0.88.
 
 ### Repeat series (2026-12-02, 23:29 to 23:42, lighter load)
 
@@ -100,7 +102,7 @@ build of the tool, without the memory-after-load fields). The fp32 4-thread
 row of this series ran while other agents loaded the machine to 47 to 95%
 and is left out.
 
-| Graph | Threads | Per dish p50 / p95 ms | gen60 s | hamosad56 s | gen150 s | Peak RSS MB |
+| Graph | Threads | Per dish p50 / p95 ms | gen60 s | inventa56 s | gen150 s | Peak RSS MB |
 |---|---|---|---|---|---|---|
 | uint8 | 1 | 84 / 388 | 5.94 | 13.09 | 23.75 | 524 |
 | uint8 | 2 | 50 / 218 | 3.77 | 7.17 | 14.31 | 524 |
@@ -304,7 +306,7 @@ the desktop on the Android class (its float products scale with the vector
 ratio), so **on a phone uint8 should be clearly faster than fp32, unlike
 here**; by how much is exactly what this machine cannot show.
 
-| Phone class (estimate) | Graph, threads | Factor | Per dish p50 / p95 ms | gen60 s | hamosad56 s | gen150 s | Load s |
+| Phone class (estimate) | Graph, threads | Factor | Per dish p50 / p95 ms | gen60 s | inventa56 s | gen150 s | Load s |
 |---|---|---|---|---|---|---|---|
 | Mid-range Android (Snapdragon 7-series) | uint8, 4 threads | 1.0x to 3.0x | 42-125 / 179-538 | 2.8-8.4 | 5.8-17.5 | 10.8-32.3 | 2.1-6.4 |
 | iPhone (A15 to A17 Pro) | uint8, 2 threads | 0.5x to 1.5x | 28-83 / 115-344 | 2.0-5.9 | 3.9-11.8 | 7.5-22.6 | 0.8-2.5 |

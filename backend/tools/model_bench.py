@@ -38,7 +38,7 @@ the values per group and the words per value and label are drawn from the
 quantiles in :data:`SHAPE`, measured on 48,954 dishes of 728 Wolt menus
 (numbers only). The dishes reach Keton the way a served menu does: the Wolt
 converter (#516) and ``dish_text`` (#521). The same seed gives the same
-menu. The third menu is the committed ``test/fixtures/wolt_hamosad_menu.json``
+menu. The third menu is the committed ``test/fixtures/wolt_inventa_menu.json``
 (56 dishes) through ``map_wolt_menu``.
 
 **What a run times** is Keton's whole CPU path for a menu, as
@@ -353,7 +353,7 @@ def bench_menus(fixture: Path, extra: Sequence[Path] = ()) -> dict[str, Menu]:
     menus = {
         "gen60": generate_menu(60, seed=532),
         "gen150": generate_menu(150, seed=532),
-        "hamosad56": fixture_menu(fixture),
+        "inventa56": fixture_menu(fixture),
     }
     for i, path in enumerate(extra):
         menu = fixture_menu(path)
@@ -438,7 +438,7 @@ def memory_now() -> dict[str, int]:
 # --- the commands ---------------------------------------------------------------
 
 _DEFAULT_FIXTURE: Final = (
-    Path(__file__).resolve().parents[2] / "test" / "fixtures" / "wolt_hamosad_menu.json"
+    Path(__file__).resolve().parents[2] / "test" / "fixtures" / "wolt_inventa_menu.json"
 )
 
 

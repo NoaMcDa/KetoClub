@@ -1024,22 +1024,28 @@ Built, but not confirmed end to end, and not to be reported as done:
   `DevicePagePicker` (over `image_picker` and `file_picker`) and the iOS camera and
   photo-library permission strings (English and Hebrew `InfoPlist.strings`, not
   yet registered in Xcode, see below) have never run on a phone or a simulator.
-- **The Wolt menu fixture is real** (`wolt_hamosad_menu.json`, recorded
-  2026-09-25 from the consumer-assortment endpoint the app now calls; issues
-  #22, #168), but only one venue was recorded and only from a laptop — this
-  environment still cannot reach `consumer-api.wolt.com`. It carries no
-  currency (the mapper defaults to `ILS`) and every `subcategories` list in it
-  is empty, so how the mapper flattens a populated one is inferred, not
-  observed. The app itself has not yet fetched a live assortment on a phone.
+- **The Wolt menu fixture is invented, in the real shape**
+  (`wolt_inventa_menu.json`; issues #22, #168). Since 2026-12-08 the public
+  repository holds no menu recorded from a real platform: the dishes, prices,
+  ids and image URLs (`example.invalid`) are made up, while the keys, nesting,
+  types, counts and joins are those of one real consumer-assortment reply
+  recorded from a laptop on 2026-09-25 (the recording stays in git history).
+  This environment still cannot reach `consumer-api.wolt.com`. The shape
+  carries no currency (the mapper defaults to `ILS`) and every
+  `subcategories` list in it is empty, so how the mapper flattens a populated
+  one is inferred, not observed. The app itself has not yet fetched a live
+  assortment on a phone.
 - **The Wolt discovery fixtures are still synthetic** (`wolt_pages_restaurants.json`,
   `wolt_pages_search.json`; issue #38). Neither `consumer-api.wolt.com` nor
   `restaurant-api.wolt.com` is reachable from this environment, so both were
   hand-built from third-party documentation rather than recorded
   (`test/fixtures/README.md`, `phase2_discovery_research.md` §2).
-- **The 10bis fixture is real but trimmed** (`tenbis_19156_menu.json`,
-  recorded 2026-11-13 from `NextApi/GetRestaurantMenu`, #468): one venue, 38
-  of its 247 dishes, from a laptop. No app build has fetched a live 10bis
-  menu on a phone or through a running backend yet.
+- **The 10bis fixture is invented, in the real shape**
+  (`tenbis_inventa_menu.json`, #468): 38 made-up dishes in the envelope and
+  structure of one real `NextApi/GetRestaurantMenu` reply recorded from a
+  laptop on 2026-11-13 and trimmed (the recording stays in git history). No
+  app build has fetched a live 10bis menu on a phone or through a running
+  backend yet.
 - **Website menus (#181, D19) have never read a real restaurant site.** The
   locator, page reader and both fetchers are tested against synthetic HTML
   (`test/fixtures/website/`) and mocked HTTP only; no browser has run the web

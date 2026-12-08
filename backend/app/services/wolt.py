@@ -44,8 +44,8 @@ WOLT_TIMEOUT = httpx.Timeout(connect=5.0, read=15.0, write=15.0, pool=5.0)
 WoltLang = Literal["en", "he"]
 
 # The `app-language` the menu proxy sends: the menu route carries no
-# language, and the recorded assortment (test/fixtures/wolt_hamosad_menu.json)
-# came back in the venue's own language with this value regardless. Keep
+# language, and the real assortment recorded for #168 came back in the
+# venue's own language with this value regardless. Keep
 # identical to `woltDefaultAppLanguage` in `lib/utils/wolt_headers.dart`.
 WOLT_MENU_LANG: WoltLang = "en"
 

@@ -50,19 +50,20 @@ release runbook (`docs/MODEL_RELEASE.md`).
 
 ### Fixtures (#22, #44)
 
-The Wolt menu fixture (`wolt_hamosad_menu.json`) is a real recording of
-the consumer-assortment endpoint (#168); the 10bis one is synthetic until
-recorded from a real response. Re-record them when the upstream shape may
-have drifted, or at least once before a release that changes either
-adapter or mapper.
+The Wolt and 10bis menu fixtures (`wolt_inventa_menu.json`,
+`tenbis_inventa_menu.json`) are invented menus in the shape of real replies
+(the owner's decision of 2026-12-08, `test/fixtures/README.md`); a real reply
+is never committed. Check the upstream shape against a live venue when it
+may have drifted, or at least once before a release that changes either
+adapter or mapper, and carry any change of shape into the invented fixtures.
 
-- [ ] Wolt: `tool/record_wolt_fixture.sh hamosad` directly against Wolt (it
-      sends the web-client headers, redacts, writes the `_fixture_note` and
-      runs the shape test). Through the proxy instead (needs the backend
-      running, above), then add a `_fixture_note` by hand:
+- [ ] Wolt: `tool/record_wolt_fixture.sh <venue-slug>` directly against Wolt
+      (it sends the web-client headers, redacts, writes the `_fixture_note`
+      and runs the shape test); compare, then delete the recording. Through
+      the proxy instead (needs the backend running, above):
       ```bash
-      curl -sS localhost:8000/v1/proxy/wolt/venues/slug/hamosad/assortment \
-        -o test/fixtures/wolt_hamosad_menu.json
+      curl -sS localhost:8000/v1/proxy/wolt/venues/slug/<venue-slug>/assortment \
+        -o /tmp/wolt_assortment.json
       ```
       An empty body means Wolt moved the menu endpoint again (#168).
 - [ ] 10bis, through the proxy:
@@ -191,7 +192,7 @@ through.
 | Limitation | Detail |
 |---|---|
 | Discovery not built | No nearby venue search or geolocation. Paste-a-link is the only way in. Blocked on finding a Wolt venue-search endpoint (`architecture.md` §17.2) |
-| 10bis fixture is one trimmed venue | `test/fixtures/tenbis_19156_menu.json` is a real recording (#468) of 38 of one venue's 247 dishes; no build has fetched a live 10bis menu on a phone yet |
+| 10bis fixture is invented | `test/fixtures/tenbis_inventa_menu.json` is an invented 38-dish menu in the shape of a real reply (#468); no build has fetched a live 10bis menu on a phone yet |
 | Mobile without the backend define is rules-only | iOS and Android call Wolt directly for menus, but analysis beyond the rules goes through the backend (`/v1/classify`; Keton or the server's rules). With no `KETOCLUB_BACKEND_URL` set at build time, every platform, including phones, uses the on-device rule engine and shows "Rules" |
 | WCAG AA contrast failures | Fixed (issue #64, contrast half): the green status pill's own text on its green fill, light-mode `ink3` on `bg`, and dark-mode `ink3` on `bg` all now clear 4.5:1. Pinned by `test/theme/contrast_test.dart`; see `lib/theme/app_tokens.dart` |
 

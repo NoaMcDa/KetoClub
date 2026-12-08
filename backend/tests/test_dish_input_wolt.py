@@ -1,11 +1,11 @@
 """Wolt menus as Keton dish inputs (#516, part 3).
 
 Replays every mappable entry of ``fixtures/golden/wolt_menu.json`` through
-``map_wolt_menu`` and the Wolt converter. ``wolt_hamosad_menu.json`` is a
-real recording (#22, #168); the ``synthetic_*`` entries are hand-built
-payloads of ``tool/golden/golden_corpus.dart``, with no recorded
-counterpart. Wolt is the one source whose ``required`` and ``paid`` are
-filled, so they are checked against the mapper's ``DishOption`` here.
+``map_wolt_menu`` and the Wolt converter. ``wolt_inventa_menu.json`` is an
+invented menu in the shape of a real reply (#22, #168); the ``synthetic_*``
+entries are smaller hand-built payloads of ``tool/golden/golden_corpus.dart``.
+Wolt is the one source whose ``required`` and ``paid`` are filled, so they
+are checked against the mapper's ``DishOption`` here.
 """
 
 import json
@@ -26,7 +26,7 @@ _ENTRIES: list[dict[str, Any]] = [
     for entry in json.loads(_GOLDEN.read_text(encoding="utf-8"))
     if entry["menu"] is not None
 ]
-_REAL = "wolt_hamosad_menu.json"
+_REAL = "wolt_inventa_menu.json"
 
 
 def _map(entry: dict[str, Any]) -> Menu:

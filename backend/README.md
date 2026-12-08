@@ -101,15 +101,15 @@ cache rows were written under `source = "wolt"`; the new route writes
   `platformChanged`), are never cached. This applies to the 10bis proxy too.
 
 The Wolt menu fixture the Dart tests run against,
-`test/fixtures/wolt_hamosad_menu.json`, is a real recording of this upstream
-(issue #168). This proxy can re-record it from a machine that can reach
-`consumer-api.wolt.com` (the sandbox this backend was built in cannot); add a
-`_fixture_note` first key by hand, or use `tool/record_wolt_fixture.sh`, which
-writes one:
+`test/fixtures/wolt_inventa_menu.json`, is an invented menu in the shape of
+this upstream's reply (issue #168; `test/fixtures/README.md`). A real reply
+is never committed. To check the shape against a live venue, record one
+outside the repository from a machine that can reach `consumer-api.wolt.com`
+(the sandbox this backend was built in cannot):
 
 ```bash
-curl -sS localhost:8000/v1/proxy/wolt/venues/slug/hamosad/assortment \
-  -o test/fixtures/wolt_hamosad_menu.json
+curl -sS localhost:8000/v1/proxy/wolt/venues/slug/<venue-slug>/assortment \
+  -o /tmp/wolt_assortment.json
 ```
 
 ## The 10bis menu proxy
@@ -376,7 +376,7 @@ Dart code by the golden corpus; see "Keeping the port honest" below. `backend_pl
   "Complete venue search".
 
 ```bash
-curl -sS 'localhost:8000/v1/venue-menus/wolt/hamosad?classify=true&netCarbLimitGrams=6' \
+curl -sS 'localhost:8000/v1/venue-menus/wolt/inventa?classify=true&netCarbLimitGrams=6' \
   -H 'X-KetoClub-Install-Id: 0123456789abcdef0123456789abcdef'
 curl -sS localhost:8000/v1/text-menu \
   -H 'Content-Type: application/json' \
@@ -1055,10 +1055,11 @@ What a run times is Keton's whole CPU path for one menu (Wolt converter,
 `dish_text`, tokenising, the ONNX runs, `decide`, `compose_menu`); each row
 is a fresh process, then 2 warm-up and 20 timed runs per menu. `gen60` and
 `gen150` are Hebrew menus generated in code with the shape of 48,954 real
-Wolt dishes; `hamosad56` is `test/fixtures/wolt_hamosad_menu.json`. Seconds;
+Wolt dishes; `inventa56` is `test/fixtures/wolt_inventa_menu.json` (the
+figures below were measured on the real 56-dish Wolt recording that `wolt_inventa_menu.json` replaced on 2026-12-08 (same structure, invented text)). Seconds;
 memory in MiB (peak working set; peak private bytes in the full results).
 
-| Threads | Batch | Max len | Load | First request | gen60 p50 / p95 | gen150 p50 / p95 | hamosad56 p50 / p95 | Peak RSS |
+| Threads | Batch | Max len | Load | First request | gen60 p50 / p95 | gen150 p50 / p95 | inventa56 p50 / p95 | Peak RSS |
 |---|---|---|---|---|---|---|---|---|
 | **1** | **1** | **1024** | 1.99 | 6.10 | **5.94 / 5.98** | **23.72 / 23.78** | 12.52 / 12.60 | **1,066** |
 | 1 | 1 | 512 | 2.01 | 5.68 | 5.62 / 5.71 | 21.75 / 21.89 | 12.39 / 12.50 | 1,065 |
@@ -1463,10 +1464,10 @@ served as stored.
 curl -sS localhost:8000/v1/menus \
   -H 'Content-Type: application/json' \
   -H 'X-KetoClub-Install-Id: 0123456789abcdef0123456789abcdef' \
-  -d '{"source":"wolt","platform_id":"hamosad","venue_name":"Hamosad",
+  -d '{"source":"wolt","platform_id":"inventa","venue_name":"Inventa",
        "menu":{"categories":[{"name":"Mains","dishes":[{"name":"Steak"}]}]}}'
 # {"created":true,"submission_count":1}
-curl -sS localhost:8000/v1/menus/wolt/hamosad
+curl -sS localhost:8000/v1/menus/wolt/inventa
 ```
 
 ## Running locally
@@ -1660,7 +1661,7 @@ once.
    says why; check `.env` is in `backend/`, not the repository root).
 4. **Proxy check**, against a real Wolt venue slug:
    ```bash
-   curl -sS localhost:8000/v1/proxy/wolt/venues/slug/hamosad/assortment \
+   curl -sS localhost:8000/v1/proxy/wolt/venues/slug/inventa/assortment \
      -D - -o /dev/null
    # HTTP/1.1 200 OK
    # x-ketoclub-cache: miss
@@ -1674,7 +1675,7 @@ once.
 5b. **The D25 routes, against real Wolt:**
    ```bash
    ID=0123456789abcdef0123456789abcdef
-   curl -sS "localhost:8000/v1/venue-menus/wolt/hamosad?classify=true&netCarbLimitGrams=6" \
+   curl -sS "localhost:8000/v1/venue-menus/wolt/inventa?classify=true&netCarbLimitGrams=6" \
      -H "X-KetoClub-Install-Id: $ID" | head -c 600
    curl -sS "localhost:8000/v1/venues/nearby?lat=32.0853&lon=34.7818&lang=en" \
      -H "X-KetoClub-Install-Id: $ID" | head -c 600

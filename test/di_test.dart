@@ -73,7 +73,7 @@ final class _UnreachableNetwork {
 
 /// A one-dish menu to classify.
 final Menu _menu = Menu(
-  venueRef: const VenueRef(source: MenuSource.wolt, platformId: 'hamosad'),
+  venueRef: const VenueRef(source: MenuSource.wolt, platformId: 'inventa'),
   currency: 'ILS',
   fetchedAt: DateTime.utc(2026),
   categories: const <MenuCategory>[
@@ -558,7 +558,7 @@ void main() {
 
       // Assert: the backend was tried, then the device's own adapter.
       expect(network.targets, <String>[
-        'localhost/v1/venue-menus/wolt/hamosad',
+        'localhost/v1/venue-menus/wolt/inventa',
       ]);
       expect(wolt.fetchCalls, <VenueRef>[_menu.venueRef]);
       expect(result, isA<MenuFetchFailed>());

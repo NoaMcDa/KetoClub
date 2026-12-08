@@ -11,7 +11,7 @@ final RegExp _digitsOnly = RegExp(r'^[0-9]+$');
 /// accepted as a slug and offered as "Show the keto menu", which read as
 /// KetoClub having a menu for anything you type. Requiring a hyphen means
 /// the input has to look like a real slug (`vitrina-lilinblum`,
-/// `hamosad-food`), not an English word.
+/// `inventa-food`), not an English word.
 final RegExp _hyphenatedSlug = RegExp(r'^[a-z0-9][a-z0-9-]*-[a-z0-9-]*$');
 
 /// A bare domain with no path (`www.mycafe.co.il`, `my-cafe.co.il`):
@@ -144,7 +144,7 @@ abstract final class VenueRefResolver {
 
   /// The first `http`/`https` URL inside a longer text, up to the first
   /// whitespace (issue #477: a share message such as
-  /// `Check out HaMosad on Wolt! https://wolt.com/...`).
+  /// `Check out Inventa on Wolt! https://wolt.com/...`).
   static final RegExp _embeddedUrl = RegExp(
     r'https?://\S+',
     caseSensitive: false,
@@ -297,8 +297,8 @@ abstract final class VenueRefResolver {
     if (restaurantIndex == -1 || restaurantIndex + 1 >= segments.length) {
       return null;
     }
-    // Wolt's slugs are lower-case and its API is case-sensitive: `Hamosad`
-    // is a 404 where `hamosad` is a menu (issue #477).
+    // Wolt's slugs are lower-case and its API is case-sensitive: `Inventa`
+    // is a 404 where `inventa` is a menu (issue #477).
     final slug = segments[restaurantIndex + 1].toLowerCase();
     if (slug.isEmpty) return null;
     return VenueRef(source: MenuSource.wolt, platformId: slug);

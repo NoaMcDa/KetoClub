@@ -259,17 +259,17 @@ void main() {
   });
 
   group('Venue JSON', () {
-    const ref = VenueRef(source: MenuSource.wolt, platformId: 'hamosad');
+    const ref = VenueRef(source: MenuSource.wolt, platformId: 'inventa');
     const full = Venue(
       ref: ref,
-      name: 'HaMosad',
+      name: 'Inventa',
       address: 'Dizengoff 1',
       latitude: 32.0853,
       longitude: 34.7818,
-      sourceUrl: 'https://wolt.com/en/isr/tel-aviv/restaurant/hamosad',
+      sourceUrl: 'https://wolt.com/en/isr/tel-aviv/restaurant/inventa',
       cuisineTags: <String>['steak', 'grill'],
       isOnline: true,
-      imageUrl: 'https://imageproxy.wolt.com/venue/hamosad.jpg',
+      imageUrl: 'https://imageproxy.wolt.com/venue/inventa.jpg',
       shortDescription: 'Grill house',
       platformRating: 9.2,
       estimateMinutes: 35,
@@ -283,12 +283,12 @@ void main() {
       // _FULL_VENUE (architecture.md D25).
       // Each break inside a value with a space falls after that space.
       const expected =
-          '{"ref":{"source":"wolt","platformId":"hamosad"},"name":"HaMosad",'
+          '{"ref":{"source":"wolt","platformId":"inventa"},"name":"Inventa",'
           '"address":"Dizengoff '
           '1","latitude":32.0853,"longitude":34.7818,'
-          '"sourceUrl":"https://wolt.com/en/isr/tel-aviv/restaurant/hamosad",'
+          '"sourceUrl":"https://wolt.com/en/isr/tel-aviv/restaurant/inventa",'
           '"cuisineTags":["steak","grill"],"isOnline":true,'
-          '"imageUrl":"https://imageproxy.wolt.com/venue/hamosad.jpg",'
+          '"imageUrl":"https://imageproxy.wolt.com/venue/inventa.jpg",'
           '"shortDescription":"Grill '
           'house","platformRating":9.2,'
           '"estimateMinutes":35,"city":"Tel Aviv"}';

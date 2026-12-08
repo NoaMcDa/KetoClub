@@ -61,7 +61,7 @@ def _round_trip(model: type[BaseModel], text: str) -> str:
 # --- Dart-shaped samples -------------------------------------------------------
 
 _WOLT_MENU = (
-    '{"venueRef":{"source":"wolt","platformId":"hamosad"},"currency":"ILS",'
+    '{"venueRef":{"source":"wolt","platformId":"inventa"},"currency":"ILS",'
     '"fetchedAt":"2026-09-25T10:15:30.123Z","categories":['
     '{"id":"c1","name":"Steaks","dishes":['
     '{"id":"d1","name":"Entrecôte 300g","description":"With potato purée",'
@@ -73,7 +73,7 @@ _WOLT_MENU = (
     '{"id":"d2","name":"סלט ירוק","description":"","price":0.0,"options":[],'
     '"imageUrl":null,"page":null}]},'
     '{"id":"c2","name":"Drinks","dishes":[]}],'
-    '"venueName":"HaMosad"}'
+    '"venueName":"Inventa"}'
 )
 
 _SCANNED_MENU = (
@@ -117,11 +117,11 @@ _RULES_ANALYSIS = (
 )
 
 _FULL_VENUE = (
-    '{"ref":{"source":"wolt","platformId":"hamosad"},"name":"HaMosad",'
+    '{"ref":{"source":"wolt","platformId":"inventa"},"name":"Inventa",'
     '"address":"Dizengoff 1","latitude":32.0853,"longitude":34.7818,'
-    '"sourceUrl":"https://wolt.com/en/isr/tel-aviv/restaurant/hamosad",'
+    '"sourceUrl":"https://wolt.com/en/isr/tel-aviv/restaurant/inventa",'
     '"cuisineTags":["steak","grill"],"isOnline":true,'
-    '"imageUrl":"https://imageproxy.wolt.com/venue/hamosad.jpg",'
+    '"imageUrl":"https://imageproxy.wolt.com/venue/inventa.jpg",'
     '"shortDescription":"Grill house","platformRating":9.2,'
     '"estimateMinutes":35,"city":"Tel Aviv"}'
 )
@@ -656,7 +656,7 @@ def test_classify_bodies_carry_the_dart_shapes() -> None:
     request = ClassifyRequest.model_validate(
         {"menu": json.loads(_WOLT_MENU), "options": _OPTIONS}
     )
-    assert request.menu.venue_name == "HaMosad"
+    assert request.menu.venue_name == "Inventa"
     response = ClassifyResponse(
         analysis=MenuAnalysed.model_validate(json.loads(_MODEL_ANALYSIS))
     )

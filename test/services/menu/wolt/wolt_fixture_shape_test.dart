@@ -186,9 +186,9 @@ void main() {
     );
   }
 
-  test('the hamosad recording keeps its recorded size and joins', () {
+  test('the inventa fixture keeps its real-shape size and joins', () {
     // Arrange
-    final json = _decode(File('$_fixturesDir/wolt_hamosad_menu.json'));
+    final json = _decode(File('$_fixturesDir/wolt_inventa_menu.json'));
 
     // Act
     final categories = json['categories']! as List<Object?>;

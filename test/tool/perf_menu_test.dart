@@ -28,14 +28,14 @@ String _fixture(String fileName) =>
 /// The two well-formed platform fixtures, as the harness takes them.
 List<perf.PerfFixture> _fixtures() => <perf.PerfFixture>[
   perf.PerfFixture(
-    name: 'wolt_hamosad_menu.json',
+    name: 'wolt_inventa_menu.json',
     format: perf.PerfPayloadFormat.wolt,
-    json: _fixture('wolt_hamosad_menu.json'),
+    json: _fixture('wolt_inventa_menu.json'),
   ),
   perf.PerfFixture(
-    name: 'tenbis_19156_menu.json',
+    name: 'tenbis_inventa_menu.json',
     format: perf.PerfPayloadFormat.tenbis,
-    json: _fixture('tenbis_19156_menu.json'),
+    json: _fixture('tenbis_inventa_menu.json'),
   ),
 ];
 
@@ -147,8 +147,8 @@ void main() {
       expect(results.map((r) => r.label), [
         'decode + map (Wolt, synthetic)',
         'decode + map (10bis, synthetic)',
-        'decode + map (wolt_hamosad_menu.json)',
-        'decode + map (tenbis_19156_menu.json)',
+        'decode + map (wolt_inventa_menu.json)',
+        'decode + map (tenbis_inventa_menu.json)',
         'fingerprint',
         'rules engine',
       ]);

@@ -16,7 +16,7 @@ from app.services.wolt import (
     write_cached_menu,
 )
 
-SLUG = "hamosad"
+SLUG = "inventa"
 UPSTREAM_PATH = f"/consumer-api/consumer-assortment/v1/venues/slug/{SLUG}/assortment"
 PROXY_PATH = f"/v1/proxy/wolt/venues/slug/{SLUG}/assortment"
 

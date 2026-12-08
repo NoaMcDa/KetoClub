@@ -22,7 +22,7 @@ final Uri _base = Uri.parse('https://api.ketoclub.test');
 const String _installId = '0123456789abcdef0123456789abcdef';
 
 /// The venue every upload in this file belongs to.
-const VenueRef _ref = VenueRef(source: MenuSource.wolt, platformId: 'hamosad');
+const VenueRef _ref = VenueRef(source: MenuSource.wolt, platformId: 'inventa');
 
 /// A menu for [_ref] whose one dish has a [description].
 Menu _menu({String description = 'With fries'}) => Menu(
@@ -49,7 +49,7 @@ Menu _menu({String description = 'With fries'}) => Menu(
 /// An upload of a small menu, with an analysis carrying diet options.
 MenuUpload _upload() => MenuUpload(
   ref: _ref,
-  venueName: 'HaMosad',
+  venueName: 'Inventa',
   city: 'Tel Aviv',
   menu: _menu(),
   analysis: MenuAnalysed(

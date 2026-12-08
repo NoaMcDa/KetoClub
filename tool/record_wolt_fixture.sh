@@ -9,9 +9,9 @@
 #
 #   tool/record_wolt_fixture.sh <venue-slug>
 #
-# Example (the venue the checked-in fixture was recorded from):
-#
-#   tool/record_wolt_fixture.sh hamosad
+# The checked-in Wolt fixture is invented (test/fixtures/README.md); a
+# recording made with this script is for checking the live shape and is
+# never committed.
 #
 # Writes test/fixtures/wolt_{slug}_menu.json, pretty-printed, prefixed
 # with a `_fixture_note` object naming the venue, the recording time, the
@@ -52,7 +52,7 @@ readonly redact_key_pattern='token|secret|auth|session|apikey|api[_-]?key|passwo
 
 usage() {
   echo "Usage: tool/record_wolt_fixture.sh <venue-slug>" >&2
-  echo "Example: tool/record_wolt_fixture.sh hamosad" >&2
+  echo "Example: tool/record_wolt_fixture.sh some-venue-slug" >&2
 }
 
 if [ "$#" -ne 1 ] || [ -z "$1" ]; then

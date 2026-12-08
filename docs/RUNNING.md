@@ -229,7 +229,7 @@ talk to a backend — any platform, since D25.
 ### Web shell: path URLs, splash and tab titles (issue #226)
 
 The web build uses **path URLs**: a shared link reads
-`/venue/wolt/hamosad`, not `/#/venue/wolt/hamosad` (`usePathUrlStrategy()` in
+`/venue/wolt/inventa`, not `/#/venue/wolt/inventa` (`usePathUrlStrategy()` in
 `main.dart`, web only). That works only if the host answers **every unknown
 path with `index.html`** (a single-page-app fallback); otherwise a reload or a
 pasted deep link is a 404.
@@ -285,12 +285,13 @@ cd backend && uv run pytest
 ## 5. Things that need a real network path
 
 The CI runners and the cloud sandbox cannot reach `restaurant-api.wolt.com`,
-`consumer-api.wolt.com` or `www.10bis.co.il`, so every checked-in fixture
-but the Wolt menu one (`wolt_hamosad_menu.json`, recorded on a laptop for
-issue #168) is synthetic. From a normal machine:
+`consumer-api.wolt.com` or `www.10bis.co.il`, and every checked-in fixture
+is synthetic or invented: the Wolt and 10bis menus (`wolt_inventa_menu.json`,
+`tenbis_inventa_menu.json`) are invented menus in the shape of real replies,
+and a real reply is never committed. From a normal machine:
 
 ```bash
-tool/record_wolt_fixture.sh hamosad     # re-record the real Wolt menu fixture
+tool/record_wolt_fixture.sh <venue-slug>  # check the live shape; do not commit
 ```
 
 `phase2_discovery_research.md` §2.4 has the two discovery requests to record
