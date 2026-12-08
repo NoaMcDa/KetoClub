@@ -1005,11 +1005,16 @@ class _MenuScreenState extends State<MenuScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(
-          child: Text(
-            name,
-            style: AppTypography.displayStyle(
-              size: 28,
-              color: theme.colorScheme.onSurface,
+          // The screen's title: the app bar carries none until it scrolls
+          // under, so this is the heading a screen reader jumps to (#594).
+          child: Semantics(
+            header: true,
+            child: Text(
+              name,
+              style: AppTypography.displayStyle(
+                size: 28,
+                color: theme.colorScheme.onSurface,
+              ),
             ),
           ),
         ),

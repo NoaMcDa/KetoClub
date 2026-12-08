@@ -2,7 +2,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart' show FontLoader;
+import 'package:flutter/services.dart' show FontLoader, LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ketoclub/theme/app_theme.dart';
 import 'package:ketoclub/theme/app_tokens.dart';
@@ -267,6 +267,75 @@ void main() {
 
       // Assert
       expect(style.fontFamilyFallback, AppTypography.displayFallback);
+    });
+  });
+
+  group('icon button focus (issue #594)', () {
+    /// The outline drawn round the [IconButton] under test right now.
+    BorderSide sideOf(WidgetTester tester) {
+      final material = tester.widget<Material>(
+        find
+            .descendant(
+              of: find.byType(IconButton),
+              matching: find.byType(Material),
+            )
+            .first,
+      );
+      return (material.shape! as OutlinedBorder).side;
+    }
+
+    Future<void> pumpButton(WidgetTester tester, ThemeData theme) =>
+        tester.pumpWidget(
+          MaterialApp(
+            theme: theme,
+            home: Scaffold(
+              body: Center(
+                child: IconButton(
+                  icon: const Icon(Icons.share),
+                  onPressed: () {},
+                ),
+              ),
+            ),
+          ),
+        );
+
+    for (final (name, theme) in [
+      ('light', AppTheme.light()),
+      ('dark', AppTheme.dark()),
+    ]) {
+      testWidgets('in $name a keyboard focus draws a 2px accent ring', (
+        tester,
+      ) async {
+        // Arrange
+        await pumpButton(tester, theme);
+        expect(sideOf(tester), BorderSide.none);
+
+        // Act
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pumpAndSettle();
+
+        // Assert
+        expect(
+          sideOf(tester),
+          BorderSide(color: theme.colorScheme.primary, width: 2),
+        );
+      });
+    }
+
+    testWidgets('a focus a tap left behind draws no ring', (tester) async {
+      // Arrange
+      await pumpButton(tester, AppTheme.light());
+      final node = Focus.of(tester.element(find.byIcon(Icons.share)));
+
+      // Act: touch highlight mode, as after a tap.
+      await tester.tap(find.byType(IconButton));
+      node.requestFocus();
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(node.hasFocus, isTrue);
+      expect(FocusManager.instance.highlightMode, FocusHighlightMode.touch);
+      expect(sideOf(tester), BorderSide.none);
     });
   });
 }

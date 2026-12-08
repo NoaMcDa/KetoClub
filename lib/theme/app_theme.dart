@@ -202,6 +202,22 @@ abstract final class AppTheme {
         selectedIconTheme: IconThemeData(size: 22, color: accent),
         unselectedIconTheme: IconThemeData(size: 22, color: ink3),
       ),
+      // A keyboard user's focus on an icon button was Material's faint grey
+      // fill, easy to lose (issue #594): it is a 2px ring in the accent
+      // colour, shown, like `FocusRing`'s, only once a key has been pressed,
+      // so a tap never leaves one behind.
+      iconButtonTheme: IconButtonThemeData(
+        style: ButtonStyle(
+          side: WidgetStateBorderSide.resolveWith(
+            (states) =>
+                states.contains(WidgetState.focused) &&
+                    FocusManager.instance.highlightMode ==
+                        FocusHighlightMode.traditional
+                ? BorderSide(color: accent, width: 2)
+                : null,
+          ),
+        ),
+      ),
       chipTheme: ChipThemeData(
         shape: const StadiumBorder(),
         showCheckmark: false,

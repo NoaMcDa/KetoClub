@@ -626,6 +626,35 @@ void main() {
       expect(find.text(_ref.platformId), findsNothing);
     });
 
+    testWidgets("the venue's name is the screen's heading for a screen "
+        'reader, before anything scrolls (issue #594)', (tester) async {
+      // Arrange
+      final handle = tester.ensureSemantics();
+      final menu = Menu(
+        venueRef: _ref,
+        currency: 'ILS',
+        fetchedAt: DateTime.utc(2026),
+        categories: [
+          MenuCategory(id: 'c1', name: 'Mains', dishes: [_dish('Steak')]),
+        ],
+        venueName: 'Sunny Diner',
+      );
+      final controller = _controllerFor(
+        repository: FakeMenuRepository()..stub(_ref, MenuFetched(menu: menu)),
+      );
+
+      // Act
+      await _pump(tester, controller);
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(
+        tester.getSemantics(find.text('Sunny Diner')),
+        isSemantics(isHeader: true),
+      );
+      handle.dispose();
+    });
+
     testWidgets('the app bar names the venue once the header scrolls under '
         'it, and the score badge stays in the body (issue #237)', (
       tester,
