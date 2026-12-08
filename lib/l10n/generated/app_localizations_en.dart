@@ -179,7 +179,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsAppearance => 'Appearance';
 
   @override
-  String get settingsAppearanceSystem => 'Follow device theme';
+  String get settingsAppearanceSystem => 'Match my device';
 
   @override
   String get settingsAppearanceLight => 'Light';
@@ -212,7 +212,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsClearCacheConfirmBody =>
-      'This removes every menu saved on this device and clears your Recent list, including any menu you can currently open offline. Open a venue again to save it.';
+      'This removes every menu saved on this device and clears your Recent list. A menu you pasted or scanned cannot be opened again: paste or scan it once more to see it.';
 
   @override
   String get settingsClearCacheConfirmAction => 'Clear';

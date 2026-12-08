@@ -42,6 +42,9 @@ const Key aboutPrivacyKey = Key('settingsAboutPrivacy');
 /// The About section's "Report a problem" row (issue #258).
 const Key aboutReportKey = Key('settingsAboutReport');
 
+/// The confirm button of the "Clear saved menus?" dialog (issue #596).
+const Key clearCacheConfirmKey = Key('settingsClearCacheConfirm');
+
 /// Where "Report a problem" sends the user: the repository's issue tracker.
 final Uri reportProblemUri = Uri.parse(
   'https://github.com/NoaMcDa/KetoClub/issues',
@@ -407,24 +410,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _SectionLabel(l10n.settingsFilter),
-        // At phone width the four segments were forced into equal quarters
-        // and their labels broke mid-word ("Ever/ythin/g") — found by the
-        // visual audit. The artboard's chip-sized label and tighter
-        // padding let all four fit a 390px screen. There is no sideways
-        // scroll behind it (it hid the last segment, #482): a label too long
-        // for its share of the row scales down instead of wrapping.
+        // At phone width the four segments share the row in equal quarters.
+        // There is no sideways scroll behind it (it hid the last segment,
+        // #482), and a label too long for its quarter wraps onto a second
+        // line rather than shrinking (#583): every segment grows to the
+        // tallest one's height.
         SizedBox(
           width: double.infinity,
           child: SegmentedButton<MenuFilter>(
             showSelectedIcon: false,
-            style: SegmentedButton.styleFrom(
-              visualDensity: VisualDensity.compact,
-              padding: const EdgeInsets.symmetric(horizontal: 10),
-              textStyle: const TextStyle(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
+            style: _segmentStyle(context),
             segments: [
               ButtonSegment(
                 value: MenuFilter.greenOnly,
@@ -495,7 +490,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       style: TextButton.styleFrom(
                         foregroundColor: VerdictColors.of(context).red.ink,
                       ),
-                      onPressed: busy
+                      // Nothing to clear with an empty Recent list (#596).
+                      onPressed: busy || controller.recentMenuCount == 0
                           ? null
                           : () => unawaited(
                               _confirmAndClearCache(context, controller),
@@ -537,7 +533,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
             onPressed: () => Navigator.pop(dialogContext, false),
             child: Text(l10n.actionCancel),
           ),
+          // Destructive, so drawn in the error colour like the red "Clear"
+          // that opened this dialog, never the primary green (issue #596).
           FilledButton(
+            key: clearCacheConfirmKey,
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(dialogContext).colorScheme.error,
+              foregroundColor: Theme.of(dialogContext).colorScheme.onError,
+            ),
             onPressed: () => Navigator.pop(dialogContext, true),
             child: Text(l10n.settingsClearCacheConfirmAction),
           ),
@@ -564,10 +567,8 @@ typedef _ThreeWayOption<T> = ({T value, String label});
 /// A single-row segmented control for a short, mutually exclusive choice
 /// (issue #256, audit S6): the language and appearance sections, which were
 /// three-row radio lists. Styled like the Default filter's control
-/// (chip-sized labels, compact density) so the two read as one family, and
-/// wrapped in the same sideways scroll that is only the fallback for a
-/// narrower screen or a longer translation (the S3 lesson: forced into
-/// equal thirds, labels break mid-word).
+/// ([_segmentStyle]) so the two read as one family; a label too long for
+/// its third of the row wraps onto a second line (issue #583).
 ///
 /// [enabled] false (the screen is busy) removes [onChanged], which is how
 /// [SegmentedButton] disables itself. A `null` option value is a legitimate
@@ -599,14 +600,7 @@ class _ThreeWayControl<T> extends StatelessWidget {
       width: double.infinity,
       child: SegmentedButton<T>(
         showSelectedIcon: false,
-        style: SegmentedButton.styleFrom(
-          visualDensity: VisualDensity.compact,
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          textStyle: const TextStyle(
-            fontSize: 12.5,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
+        style: _segmentStyle(context),
         segments: [
           for (final option in options)
             ButtonSegment<T>(
@@ -623,12 +617,31 @@ class _ThreeWayControl<T> extends StatelessWidget {
   }
 }
 
-/// A segment's label: one line that scales down to the width its segment
-/// gets rather than wrapping inside a one-line button (#482).
-Widget _segmentLabel(String text) => FittedBox(
-  fit: BoxFit.scaleDown,
-  child: Text(text, maxLines: 1, softWrap: false),
+/// The smallest text a segment label is drawn at (issue #583): the size of
+/// the rows beside it, never scaled below.
+const double segmentLabelFontSize = 13;
+
+/// The one style of every segmented control on this screen: compact, with
+/// [segmentLabelFontSize] labels and padding tight enough that a two-word
+/// label wraps at a space, not mid-word, in a quarter of a 360px row.
+///
+/// The label style starts from the theme's `labelLarge`, so it keeps the
+/// app's face and its Hebrew fallback: a bare [TextStyle] here replaces the
+/// button's whole text style and drew the labels in the platform default.
+ButtonStyle _segmentStyle(BuildContext context) => SegmentedButton.styleFrom(
+  visualDensity: VisualDensity.compact,
+  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+  textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
+    fontSize: segmentLabelFontSize,
+    fontWeight: FontWeight.w600,
+    height: 1.2,
+  ),
 );
+
+/// A segment's label: centred, and wrapping onto a second line when it is
+/// too long for its segment. It used to scale down to fit one line (#482),
+/// which drew long Hebrew labels at about 8px (#583).
+Widget _segmentLabel(String text) => Text(text, textAlign: TextAlign.center);
 
 /// A section heading in the artboard's style (`.design/Settings.dc.html`):
 /// small, extra-bold, letter-spaced and muted, sitting just above its

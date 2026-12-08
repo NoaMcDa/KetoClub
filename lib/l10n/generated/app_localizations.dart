@@ -407,7 +407,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsAppearanceSystem.
   ///
   /// In en, this message translates to:
-  /// **'Follow device theme'**
+  /// **'Match my device'**
   String get settingsAppearanceSystem;
 
   /// No description provided for @settingsAppearanceLight.
@@ -455,7 +455,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsClearCacheConfirmBody.
   ///
   /// In en, this message translates to:
-  /// **'This removes every menu saved on this device and clears your Recent list, including any menu you can currently open offline. Open a venue again to save it.'**
+  /// **'This removes every menu saved on this device and clears your Recent list. A menu you pasted or scanned cannot be opened again: paste or scan it once more to see it.'**
   String get settingsClearCacheConfirmBody;
 
   /// No description provided for @settingsClearCacheConfirmAction.

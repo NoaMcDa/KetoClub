@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/services.dart' show FontLoader;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
@@ -77,6 +78,39 @@ Future<void> _pumpApp(
   ),
 );
 
+/// Pumps the real Settings screen in [locale] over fresh fakes and lets its
+/// load settle.
+Future<void> _pumpSettings(WidgetTester tester, Locale locale) async {
+  final controller = SettingsController(
+    FakeSettingsStore(),
+    FakeMenuRepository(),
+  );
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: AppTheme.light(),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      locale: locale,
+      home: MultiProvider(
+        providers: [
+          ChangeNotifierProvider<SettingsController>.value(value: controller),
+          ChangeNotifierProvider<LocaleController>.value(
+            value: LocaleController(FakeSettingsStore()),
+          ),
+          ChangeNotifierProvider<ThemeModeController>.value(
+            value: ThemeModeController(FakeSettingsStore()),
+          ),
+        ],
+        child: SettingsScreen(
+          appInfo: FakeAppInfo(),
+          externalLinkOpener: FakeExternalLinkOpener(),
+        ),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
 Dish _dish(String name, {String id = 'd1', String description = ''}) => Dish(
   id: id,
   name: name,
@@ -148,6 +182,72 @@ void main() {
               final rect = tester.getRect(find.byWidget(label.widget));
               expect(rect.left, greaterThanOrEqualTo(box.left - 0.01));
               expect(rect.right, lessThanOrEqualTo(box.right + 0.01));
+            }
+          }
+          expect(tester.takeException(), isNull);
+        });
+      }
+    }
+  });
+
+  group('Settings segment labels keep their size (issue #583)', () {
+    for (final locale in ['en', 'he']) {
+      for (final width in [360.0, 390.0]) {
+        testWidgets('no label is drawn below 13 px and none breaks '
+            'mid-word at $width px in $locale', (tester) async {
+          // Arrange
+          _setView(tester, width);
+          await _pumpSettings(tester, Locale(locale));
+
+          // Act
+          final buttons = find.byWidgetPredicate((w) => w is SegmentedButton);
+          expect(buttons, findsNWidgets(3));
+          for (var i = 0; i < 3; i++) {
+            final button = buttons.at(i);
+            await tester.ensureVisible(button);
+            await tester.pumpAndSettle();
+            final labels = find.descendant(
+              of: button,
+              matching: find.byType(RichText),
+            );
+            expect(labels, findsAtLeastNWidgets(3));
+
+            // Assert: nothing scales a label down, its text is at least
+            // 13 px, it takes at most two lines, and every word fits its
+            // segment on one line.
+            expect(
+              find.descendant(of: button, matching: find.byType(FittedBox)),
+              findsNothing,
+            );
+            for (final element in labels.evaluate()) {
+              final paragraph = element.renderObject! as RenderParagraph;
+              final style = paragraph.text.style!;
+              expect(style.fontSize, greaterThanOrEqualTo(13));
+              final text = paragraph.text.toPlainText();
+              final whole = TextPainter(
+                text: TextSpan(text: text, style: style),
+                textDirection: paragraph.textDirection,
+                textScaler: paragraph.textScaler,
+              )..layout(maxWidth: paragraph.constraints.maxWidth);
+              expect(
+                whole.computeLineMetrics().length,
+                lessThanOrEqualTo(2),
+                reason: '"$text" takes more than two lines',
+              );
+              whole.dispose();
+              for (final word in text.split(' ')) {
+                final painter = TextPainter(
+                  text: TextSpan(text: word, style: style),
+                  textDirection: paragraph.textDirection,
+                  textScaler: paragraph.textScaler,
+                )..layout();
+                expect(
+                  painter.width,
+                  lessThanOrEqualTo(paragraph.constraints.maxWidth + 0.01),
+                  reason: '"$word" of "$text" breaks mid-word',
+                );
+                painter.dispose();
+              }
             }
           }
           expect(tester.takeException(), isNull);

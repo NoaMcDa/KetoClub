@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/l10n/generated/app_localizations_en.dart';
@@ -516,7 +517,7 @@ void main() {
     });
 
     testWidgets(
-      'in Hebrew at 390px no label wraps or breaks mid-word (issue #256)',
+      'in Hebrew at 390px no label is scaled down (issues #256, #583)',
       (tester) async {
         // Arrange: a phone-sized, Hebrew screen, the longest labels.
         tester.view.physicalSize = const Size(390, 844);
@@ -529,10 +530,9 @@ void main() {
         await tester.pumpAndSettle();
 
         // Assert: the test font (Ahem) is far wider than a real one, so the
-        // fit itself is not assertable here; what is, is that the control
-        // never squeezes a label (no wrap, no mid-word break), because it
-        // sizes to its content and falls back to a sideways scroll.
-        // A single-line label is one line tall; a wrapped one is taller.
+        // fit itself is asserted with the bundled fonts in
+        // phone_width_layout_test.dart. What holds here is that a long
+        // label wraps rather than shrinking: nothing scales it down.
         for (final label in [
           _he.settingsLanguageSystem,
           _he.settingsLanguageEnglish,
@@ -540,8 +540,17 @@ void main() {
           _he.settingsAppearanceSystem,
           _he.settingsAppearanceLight,
           _he.settingsAppearanceDark,
+          _he.tileGreenLabel,
         ]) {
-          expect(tester.getSize(find.text(label)).height, lessThan(24));
+          final text = find.text(label).first;
+          expect(
+            find.ancestor(of: text, matching: find.byType(FittedBox)),
+            findsNothing,
+          );
+          expect(
+            tester.renderObject<RenderParagraph>(text).text.style!.fontSize,
+            greaterThanOrEqualTo(segmentLabelFontSize),
+          );
         }
       },
     );
@@ -697,6 +706,72 @@ void main() {
         expect(repository.clearCacheCallCount, equals(1));
         expect(find.text(_en.settingsCacheCleared), findsOneWidget);
         expect(find.text(_en.settingsCacheSummary(0)), findsOneWidget);
+      });
+
+      for (final (locale, strings) in [('en', _en), ('he', _he)]) {
+        testWidgets('the dialog names pasted and scanned menus and its '
+            'confirm is drawn in the error colour, in $locale (issue #596)', (
+          tester,
+        ) async {
+          // Arrange
+          final repository = FakeMenuRepository();
+          await seedOneMenu(repository);
+          final controller = _controllerFor(
+            repository: repository,
+            history: await openedHistory(),
+          );
+          await _pump(tester, controller, locale: Locale(locale));
+          await tester.pumpAndSettle();
+
+          // Act
+          final clearCache = find.text(strings.settingsClearCache);
+          await tester.ensureVisible(clearCache);
+          await tester.tap(clearCache);
+          await tester.pumpAndSettle();
+
+          // Assert: copy that covers pastes and scans, not "open a venue".
+          final body = strings.settingsClearCacheConfirmBody;
+          expect(find.text(body), findsOneWidget);
+          expect(
+            body,
+            locale == 'en' ? contains('pasted or scanned') : contains('סרקתם'),
+          );
+          final confirm = tester.widget<FilledButton>(
+            find.byKey(clearCacheConfirmKey),
+          );
+          final scheme = Theme.of(
+            tester.element(find.byKey(clearCacheConfirmKey)),
+          ).colorScheme;
+          expect(
+            confirm.style!.backgroundColor!.resolve(<WidgetState>{}),
+            scheme.error,
+          );
+          expect(
+            confirm.style!.foregroundColor!.resolve(<WidgetState>{}),
+            scheme.onError,
+          );
+        });
+      }
+
+      testWidgets('Clear is disabled while the Recent list is empty '
+          '(issue #596)', (tester) async {
+        // Arrange
+        final repository = FakeMenuRepository();
+        await _pump(tester, _controllerFor(repository: repository));
+        await tester.pumpAndSettle();
+
+        // Act
+        final clearCache = find.text(_en.settingsClearCache);
+        await tester.ensureVisible(clearCache);
+        await tester.tap(clearCache, warnIfMissed: false);
+        await tester.pumpAndSettle();
+
+        // Assert
+        final button = tester.widget<TextButton>(
+          find.ancestor(of: clearCache, matching: find.byType(TextButton)),
+        );
+        expect(button.onPressed, isNull);
+        expect(find.text(_en.settingsClearCacheConfirmTitle), findsNothing);
       });
     });
 

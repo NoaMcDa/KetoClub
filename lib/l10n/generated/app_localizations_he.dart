@@ -179,7 +179,7 @@ class AppLocalizationsHe extends AppLocalizations {
   String get settingsAppearance => 'מראה';
 
   @override
-  String get settingsAppearanceSystem => 'לפי ערכת הנושא של המכשיר';
+  String get settingsAppearanceSystem => 'לפי המכשיר';
 
   @override
   String get settingsAppearanceLight => 'בהיר';
@@ -213,7 +213,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get settingsClearCacheConfirmBody =>
-      'פעולה זו תמחק את כל התפריטים השמורים במכשיר הזה ותנקה את רשימת האחרונים, כולל כל תפריט שאפשר לפתוח כרגע בלי אינטרנט. פתחו מסעדה שוב כדי לשמור אותה.';
+      'פעולה זו תמחק את כל התפריטים השמורים במכשיר הזה ותנקה את רשימת האחרונים. תפריט שהדבקתם או סרקתם לא ייפתח שוב: כדי לראות אותו, הדביקו או סרקו אותו מחדש.';
 
   @override
   String get settingsClearCacheConfirmAction => 'נקה';
