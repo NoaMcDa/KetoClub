@@ -852,6 +852,8 @@ void main() {
           MenuAnalysisFailureReason.consentWithheld: ScanFailureRemedy.settings,
           MenuAnalysisFailureReason.unavailable: ScanFailureRemedy.retry,
           MenuAnalysisFailureReason.tooLarge: ScanFailureRemedy.otherPages,
+          MenuAnalysisFailureReason.unsupportedLanguage:
+              ScanFailureRemedy.otherPages,
         },
       );
     });
