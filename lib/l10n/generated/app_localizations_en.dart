@@ -1119,7 +1119,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get scanPasteOpenSite => 'Open this site\'s menu';
 
   @override
-  String get sourceScanned => 'Pasted menu';
+  String get sourceScanned => 'Scanned menu';
+
+  @override
+  String get sourcePasted => 'Pasted menu';
+
+  @override
+  String get sourceScanOrPaste => 'Scanned or pasted menu';
+
+  @override
+  String get sourceWebsite => 'Restaurant website';
 
   @override
   String sourceWithCity(String platform, String city) {
@@ -1129,9 +1138,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get fetchFailedScanNotSaved =>
       'This menu is no longer saved on this device. Paste or scan it again to see it.';
-
-  @override
-  String get scannedMenuTitle => 'Scanned menu';
 
   @override
   String get scannedMenuReadFromPages => 'Read from your pages';

@@ -12,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ketoclub/app.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/l10n/generated/app_localizations_en.dart';
+import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/scanned_menu.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/screens/drinks_guide_screen.dart' show drinksRoutePath;
@@ -21,6 +22,7 @@ import 'package:ketoclub/screens/scan_screen.dart';
 import 'package:ketoclub/screens/settings_screen.dart';
 import 'package:ketoclub/screens/terms_screen.dart';
 import 'package:ketoclub/screens/venue_search_screen.dart';
+import 'package:ketoclub/services/storage/menu_cache.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
 import 'package:ketoclub/state/app_dependencies.dart';
 import 'package:ketoclub/state/scan_controller.dart';
@@ -485,11 +487,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(titles.last, documentTitle(_en.navSettings));
 
-      // Act / Assert: a pasted menu with no name is titled after its
-      // source, never the bare app name (issue #595).
+      // Act / Assert: a scan or paste no longer on this device is titled
+      // after its source, never the bare app name (issues #595, #609).
       navigator.pushNamed('/venue/scan/abc123');
       await tester.pumpAndSettle();
-      expect(titles.last, documentTitle(_en.sourceScanned));
+      expect(titles.last, documentTitle(_en.sourceScanOrPaste));
       navigator.pop();
       await tester.pumpAndSettle();
 
@@ -547,6 +549,83 @@ void main() {
       // Assert
       expect(routes, hasLength(2));
       expect(routes.last.settings.name, termsRoutePath);
+    });
+  });
+
+  group('one name per menu (issue #609)', () {
+    testWidgets('an unnamed paste is titled by its first dishes, as the '
+        'Recent list names it', (tester) async {
+      // Arrange
+      final titles = <String>[];
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+            if (call.method ==
+                'SystemChrome.setApplicationSwitcherDescription') {
+              final args = call.arguments as Map<Object?, Object?>;
+              titles.add(args['label']! as String);
+            }
+            return null;
+          });
+      addTearDown(
+        () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(SystemChannels.platform, null),
+      );
+      const ref = VenueRef(source: MenuSource.scan, platformId: 'feed');
+      final fakes = FakeAppDependencies();
+      fakes.repository.seedCache(
+        CachedMenu(
+          menu: Menu(
+            venueRef: ref,
+            currency: 'ILS',
+            fetchedAt: DateTime.now().toUtc(),
+            categories: const [
+              MenuCategory(
+                id: 'c1',
+                name: 'תפריט שהודבק',
+                dishes: [
+                  Dish(
+                    id: 'a',
+                    name: 'סלט יווני',
+                    description: '',
+                    price: 0,
+                    options: [],
+                  ),
+                  Dish(
+                    id: 'b',
+                    name: 'חומוס',
+                    description: '',
+                    price: 0,
+                    options: [],
+                  ),
+                  Dish(
+                    id: 'c',
+                    name: 'שניצל',
+                    description: '',
+                    price: 0,
+                    options: [],
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      );
+      await tester.pumpWidget(KetoClubApp(dependencies: fakes.dependencies));
+      await tester.pumpAndSettle();
+
+      // Act
+      tester
+          .state<NavigatorState>(find.byType(Navigator).first)
+          .pushNamed(venueRoutePath(ref));
+      await tester.pumpAndSettle();
+
+      // Assert: the tab and the header say the same name, and the label
+      // under it names the source, not the name again.
+      const name = 'סלט יווני, חומוס…';
+      expect(titles.last, documentTitle(name));
+      expect(find.text(name), findsOneWidget);
+      expect(find.textContaining('${_en.sourcePasted} · '), findsOneWidget);
+      expect(find.text(_en.sourcePasted), findsNothing);
     });
   });
 

@@ -443,7 +443,10 @@
   "scanEmptyPaste": "קטוקלאב לא מצא מנות בטקסט הזה. הדביקו את התפריט עם מנה אחת בכל שורה.",
   "scanPasteLinkNotice": "זה קישור, לא טקסט של תפריט.",
   "scanPasteOpenSite": "פתחו את התפריט מהאתר",
-  "sourceScanned": "תפריט שהודבק",
+  "sourceScanned": "תפריט סרוק",
+  "sourcePasted": "תפריט שהודבק",
+  "sourceScanOrPaste": "תפריט שנסרק או הודבק",
+  "sourceWebsite": "אתר המסעדה",
   "sourceWithCity": "{platform} · {city}",
   "@sourceWithCity": {
     "placeholders": {
@@ -453,7 +456,6 @@
   },
   "fetchFailedScanNotSaved": "התפריט הזה כבר לא שמור במכשיר הזה. הדביקו או סרקו אותו שוב כדי לראות אותו.",
 
-  "scannedMenuTitle": "תפריט סרוק",
   "scannedMenuReadFromPages": "נקרא מהעמודים שלכם",
   "scannedMenuViewPages": "הצגת העמודים",
   "scannedMenuPagesTitle": "העמודים שלכם",

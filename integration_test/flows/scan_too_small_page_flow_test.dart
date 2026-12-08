@@ -253,7 +253,14 @@ void main() {
         // Assert: the unread page named, and page 1's dish.
         expect(find.text(_en.scannedMenuPagesUnread(1, '2')), findsOneWidget);
         expect(find.byType(DishCard), findsOneWidget);
-        expect(find.text('Grilled salmon'), findsOneWidget);
+        // In the card; the header is named by the one dish too (#609).
+        expect(
+          find.descendant(
+            of: find.byType(DishCard),
+            matching: find.text('Grilled salmon'),
+          ),
+          findsOneWidget,
+        );
 
         // Act: take it again.
         await tapAndSettle(tester, find.text(_en.scannedMenuRetakeAction));

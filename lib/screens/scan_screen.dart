@@ -216,7 +216,7 @@ class _ScanScreenState extends State<ScanScreen> {
 
   Future<void> _analysePaste() async {
     final ref = await context.read<ScanController>().submitPaste(
-      uncategorisedName: AppLocalizations.of(context)!.sourceScanned,
+      uncategorisedName: AppLocalizations.of(context)!.sourcePasted,
     );
     _open(ref);
   }

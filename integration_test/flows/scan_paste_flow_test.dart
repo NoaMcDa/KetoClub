@@ -172,7 +172,12 @@ void main() {
         expect(find.byType(StatusBadge), findsWidgets);
         expect(find.text('Herb butter steak'), findsOneWidget);
         expect(find.text('Sirloin with fries'), findsOneWidget);
-        expect(find.text(_en.sourceScanned), findsWidgets);
+        // Named by its first dishes, labelled a paste (issue #609).
+        expect(
+          find.text('Herb butter steak, Sirloin with fries'),
+          findsOneWidget,
+        );
+        expect(find.textContaining('${_en.sourcePasted} · '), findsOneWidget);
 
         // Assert: a scan's price never renders, and never reached the
         // classifier either.

@@ -8,6 +8,8 @@ import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/storage/storage_key.dart';
 import 'package:ketoclub/utils/dish_kind.dart';
+import 'package:ketoclub/utils/menu_language.dart';
+import 'package:ketoclub/utils/menu_name.dart';
 import 'package:ketoclub/utils/verdict_counts.dart';
 
 /// The reason whose `name` equals [wire], or null when none does.
@@ -137,6 +139,8 @@ final class CachedMenuEntry {
     this.yellowCount = 0,
     this.redCount = 0,
     this.firstDishNames = const <String>[],
+    this.scanOrigin = ScanOrigin.unknown,
+    this.language = MenuLanguage.unknown,
     this.pinned = false,
   });
 
@@ -144,6 +148,10 @@ final class CachedMenuEntry {
   /// count, engine, and — from a completed analysis that placed at least
   /// one dish — the keto score and verdict counts the Explore venue card
   /// shows for the same menu (`ketoScore`, architecture.md D13).
+  ///
+  /// Its first dish names, the origin of a scanned or pasted menu and the
+  /// language it is written in are read off the menu here, never stored
+  /// (issues #609, #610).
   ///
   /// [pinned] is whether the user asked to keep the entry past the cache
   /// window ([MenuCache.pin]); it is not part of [cached], which never
@@ -153,7 +161,11 @@ final class CachedMenuEntry {
   factory CachedMenuEntry.summarise(CachedMenu cached, {bool pinned = false}) {
     final analysis = cached.analysis;
     final menu = cached.menu;
-    final firstDishNames = _firstDishNames(menu);
+    final firstDishNames = firstDishNamesOf(menu);
+    final scanOrigin = menu.venueRef.source == MenuSource.scan
+        ? ScanOrigin.of(menu)
+        : ScanOrigin.unknown;
+    final language = menuLanguageOf(menu);
     if (analysis is! MenuAnalysed) {
       return CachedMenuEntry(
         ref: menu.venueRef,
@@ -162,6 +174,8 @@ final class CachedMenuEntry {
         dishCount: listedDishCount(menu),
         engine: null,
         firstDishNames: firstDishNames,
+        scanOrigin: scanOrigin,
+        language: language,
         pinned: pinned,
       );
     }
@@ -179,22 +193,10 @@ final class CachedMenuEntry {
       yellowCount: score == null ? 0 : counts.yellow,
       redCount: score == null ? 0 : counts.red,
       firstDishNames: firstDishNames,
+      scanOrigin: scanOrigin,
+      language: language,
       pinned: pinned,
     );
-  }
-
-  /// The names of [menu]'s first two dishes, trimmed, skipping blanks: what
-  /// a pasted or scanned menu, which no platform names, is called in the
-  /// Recent list (issue #591), so two of them read apart. Read from the
-  /// device's own cached copy, never stored anywhere else.
-  /// A restaurant's notice line is not a dish and is skipped (#445).
-  static List<String> _firstDishNames(Menu menu) {
-    final kinds = dishKindsOf(menu);
-    return <String>[
-      for (final dish in menu.allDishes)
-        if (kinds[dish.id] != DishKind.notice && dish.name.trim().isNotEmpty)
-          dish.name.trim(),
-    ].take(2).toList(growable: false);
   }
 
   /// Which venue, on which platform, this entry is for.
@@ -234,8 +236,17 @@ final class CachedMenuEntry {
 
   /// The names of the cached menu's first two dishes (issue #591): a
   /// pasted or scanned menu's title in the Recent list. Empty when it has
-  /// none.
+  /// none. Read from the device's own cached copy ([firstDishNamesOf]),
+  /// never stored anywhere else.
   final List<String> firstDishNames;
+
+  /// Whether a [MenuSource.scan] menu was photographed or pasted (issue
+  /// #609, [ScanOrigin.of]); [ScanOrigin.unknown] for every other source.
+  final ScanOrigin scanOrigin;
+
+  /// The language the cached menu is written in ([menuLanguageOf], D40):
+  /// a menu in one no engine answers yet has no verdicts (issue #610).
+  final MenuLanguage language;
 
   /// Whether the user asked to keep this entry past the cache window
   /// ([MenuCache.pin]), exempting it from expiry.
@@ -256,6 +267,8 @@ final class CachedMenuEntry {
     yellowCount: yellowCount,
     redCount: redCount,
     firstDishNames: firstDishNames,
+    scanOrigin: scanOrigin,
+    language: language,
     pinned: pinned,
   );
 
@@ -272,6 +285,8 @@ final class CachedMenuEntry {
       other.yellowCount == yellowCount &&
       other.redCount == redCount &&
       listEquals(other.firstDishNames, firstDishNames) &&
+      other.scanOrigin == scanOrigin &&
+      other.language == language &&
       other.pinned == pinned;
 
   @override
@@ -286,6 +301,8 @@ final class CachedMenuEntry {
     yellowCount,
     redCount,
     Object.hashAll(firstDishNames),
+    scanOrigin,
+    language,
     pinned,
   );
 

@@ -16,6 +16,7 @@ import 'package:ketoclub/services/storage/settings_store.dart';
 import 'package:ketoclub/services/storage/visit_history_store.dart';
 import 'package:ketoclub/utils/constants.dart';
 import 'package:ketoclub/utils/dish_kind.dart';
+import 'package:ketoclub/utils/menu_name.dart';
 import 'package:ketoclub/utils/text_normaliser.dart';
 import 'package:ketoclub/utils/venue_route.dart';
 import 'package:ketoclub/utils/verdict_counts.dart';
@@ -464,7 +465,19 @@ final class MenuController extends ChangeNotifier {
   int get totalDishCount {
     final currentMenu = _menu;
     if (currentMenu == null) return 0;
-    return listedDishCount(currentMenu);
+    // [listedDishCount]'s rule over the memoised kinds: a screen reads this
+    // on every notification, the menu's name included (issue #609).
+    return currentMenu.allDishes.where((dish) => !_isNotice(dish)).length;
+  }
+
+  /// The names of [menu]'s first dishes, notice lines left out
+  /// ([firstDishNamesOf]): what a pasted or scanned menu no one named is
+  /// called, as the Recent list calls it (issue #609). Empty before a menu
+  /// is loaded.
+  List<String> get firstDishNames {
+    final currentMenu = _menu;
+    if (currentMenu == null) return const <String>[];
+    return firstDishNamesOf(currentMenu, kinds: _kinds);
   }
 
   /// Which engine produced [analysis], or null before a [MenuAnalysed]

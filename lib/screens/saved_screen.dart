@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/models/venue.dart';
-import 'package:ketoclub/services/venue/venue_ref_resolver.dart';
 import 'package:ketoclub/state/saved_controller.dart';
 import 'package:ketoclub/theme/verdict_colors.dart';
 import 'package:ketoclub/utils/constants.dart';
@@ -13,61 +12,35 @@ import 'package:ketoclub/widgets/content_direction.dart';
 import 'package:ketoclub/widgets/content_width.dart';
 import 'package:ketoclub/widgets/engine_chip.dart';
 import 'package:ketoclub/widgets/keto_score_badge.dart';
+import 'package:ketoclub/widgets/menu_name_copy.dart';
 import 'package:ketoclub/widgets/rename_menu_dialog.dart';
 import 'package:ketoclub/widgets/skeletons.dart';
 import 'package:provider/provider.dart';
 
-/// The brand name shown for [ref]'s source (architecture.md §10) — the same
-/// literal names `menu_screen.dart`'s own `_platformName` uses. Kept as
-/// this file's own copy rather than a shared import: not an l10n key
-/// either, for the same reason as there — a platform's brand name does
-/// not translate (architecture.md §18.2's "each file stays
-/// self-contained").
-///
-/// A pasted menu has no brand, so it reads [AppLocalizations.sourceScanned].
-///
-/// A website reads its own host (architecture.md D19).
-String _platformName(VenueRef ref, AppLocalizations l10n) =>
-    switch (ref.source) {
-      MenuSource.wolt => 'Wolt',
-      MenuSource.tenbis => '10bis',
-      MenuSource.tabit => 'Tabit',
-      MenuSource.ontopo => 'Ontopo',
-      MenuSource.scan => l10n.sourceScanned,
-      MenuSource.website => VenueRefResolver.websiteHost(ref) ?? ref.platformId,
-    };
+/// The title a Recent row shows, by the one rule every screen names a menu
+/// by ([menuName], issue #609): the venue name its visit recorded, else its
+/// cached menu's own; else a pasted or scanned menu's first dishes (issue
+/// #591), a website's host, or the reference.
+String _entryTitle(RecentEntry entry, AppLocalizations l10n) => menuName(
+  entry.ref,
+  l10n,
+  name: entry.venueName,
+  firstDishNames: entry.firstDishNames,
+  dishCount: entry.dishCount,
+  origin: entry.scanOrigin,
+);
 
-/// The title a Recent row shows (issue #313): the venue name its visit
-/// recorded, else its cached menu's own, else its reference — except for
-/// a pasted or scanned menu, whose reference is a hash and which reads as
-/// its first dishes (issue #591: two of them both read "Pasted menu"), or
-/// as [AppLocalizations.sourceScanned] once nothing of it is cached; and a
-/// website, which reads as its host.
-String _entryTitle(RecentEntry entry, AppLocalizations l10n) =>
-    entry.venueName ??
-    switch (entry.ref.source) {
-      MenuSource.scan => _dishesTitle(entry) ?? _platformName(entry.ref, l10n),
-      MenuSource.website => _platformName(entry.ref, l10n),
-      _ => entry.ref.platformId,
-    };
-
-/// A menu no one named, called by its first dishes, with an ellipsis when
-/// it has more (issue #591); null when nothing of it is cached.
-String? _dishesTitle(RecentEntry entry) {
-  final names = entry.firstDishNames;
-  if (names.isEmpty) return null;
-  final more = (entry.dishCount ?? names.length) > names.length;
-  return '${names.join(', ')}${more ? '…' : ''}';
-}
-
-/// Where a Recent row's menu came from (issue #313): its platform, with
-/// the venue's city beside it when the visit recorded one.
-String _sourceLabel(RecentEntry entry, AppLocalizations l10n) {
-  final platform = _platformName(entry.ref, l10n);
-  final city = entry.city;
-  if (city == null || city.trim().isEmpty) return platform;
-  return l10n.sourceWithCity(platform, city);
-}
+/// Where a Recent row's menu came from (issues #313, #609): its source,
+/// with the venue's city beside it when the visit recorded one, and never
+/// the row's [title] again; null when that leaves nothing to say.
+String? _sourceLabel(RecentEntry entry, String title, AppLocalizations l10n) =>
+    menuSourceLabel(
+      entry.ref,
+      l10n,
+      title: title,
+      origin: entry.scanOrigin,
+      city: entry.city,
+    );
 
 /// Whether a Recent row's menu can be opened, and for how long it opens
 /// from this device (issue #313): kept, the cache countdown, expired, not
@@ -91,8 +64,8 @@ String _availabilityLabel(
 }
 
 /// The bucketed "time ago" phrase for [then] relative to [now] — this
-/// file's own copy of `menu_screen.dart`'s `_ageLabel`, kept local for the
-/// same self-containment reason as [_platformName].
+/// file's own copy of `menu_screen.dart`'s `_ageLabel`, kept local so each
+/// screen file stays self-contained (architecture.md §18.2).
 String _ageLabel(DateTime then, DateTime now, AppLocalizations l10n) {
   final elapsed = now.difference(then);
   if (elapsed.inMinutes < 1) return l10n.ageJustNow;
@@ -486,7 +459,13 @@ class _SavedEntryTile extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 const SizedBox(height: 4),
-                Text(l10n.menuSourceLine(_sourceLabel(entry, l10n), opened)),
+                Text(
+                  menuSourceLine(
+                    _sourceLabel(entry, title, l10n),
+                    opened,
+                    l10n,
+                  ),
+                ),
                 const SizedBox(height: 2),
                 // The pin sits beside the line it changes, with a word, not
                 // only an icon (issue #591).

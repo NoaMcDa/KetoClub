@@ -1772,11 +1772,29 @@ abstract class AppLocalizations {
   /// **'Open this site\'s menu'**
   String get scanPasteOpenSite;
 
-  /// No description provided for @sourceScanned.
+  /// What a menu read from photographed pages or a PDF is called: the label under its name, and its name when no dish is known (#609).
+  ///
+  /// In en, this message translates to:
+  /// **'Scanned menu'**
+  String get sourceScanned;
+
+  /// What a menu pasted as text is called: the label under its name, and its name when no dish is known (#609).
   ///
   /// In en, this message translates to:
   /// **'Pasted menu'**
-  String get sourceScanned;
+  String get sourcePasted;
+
+  /// A scanned or pasted menu when nothing on the device says which it was, such as one no longer saved here (#609).
+  ///
+  /// In en, this message translates to:
+  /// **'Scanned or pasted menu'**
+  String get sourceScanOrPaste;
+
+  /// The label under a website menu's name when that name is already the site's address (#609).
+  ///
+  /// In en, this message translates to:
+  /// **'Restaurant website'**
+  String get sourceWebsite;
 
   /// No description provided for @sourceWithCity.
   ///
@@ -1789,12 +1807,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This menu is no longer saved on this device. Paste or scan it again to see it.'**
   String get fetchFailedScanNotSaved;
-
-  /// No description provided for @scannedMenuTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Scanned menu'**
-  String get scannedMenuTitle;
 
   /// Under a scanned menu's header: the dishes were read from the user's own photographs or PDF, on KetoClub's server (D33, issue #506). Draft wording, to confirm with the owner (#558).
   ///

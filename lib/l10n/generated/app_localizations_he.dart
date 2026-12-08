@@ -1124,7 +1124,16 @@ class AppLocalizationsHe extends AppLocalizations {
   String get scanPasteOpenSite => 'פתחו את התפריט מהאתר';
 
   @override
-  String get sourceScanned => 'תפריט שהודבק';
+  String get sourceScanned => 'תפריט סרוק';
+
+  @override
+  String get sourcePasted => 'תפריט שהודבק';
+
+  @override
+  String get sourceScanOrPaste => 'תפריט שנסרק או הודבק';
+
+  @override
+  String get sourceWebsite => 'אתר המסעדה';
 
   @override
   String sourceWithCity(String platform, String city) {
@@ -1134,9 +1143,6 @@ class AppLocalizationsHe extends AppLocalizations {
   @override
   String get fetchFailedScanNotSaved =>
       'התפריט הזה כבר לא שמור במכשיר הזה. הדביקו או סרקו אותו שוב כדי לראות אותו.';
-
-  @override
-  String get scannedMenuTitle => 'תפריט סרוק';
 
   @override
   String get scannedMenuReadFromPages => 'נקרא מהעמודים שלכם';

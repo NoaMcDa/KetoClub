@@ -79,7 +79,14 @@ void main() {
 
         // Assert: the first reading at once, under the quiet line.
         expect(find.byType(DishCard), findsOneWidget);
-        expect(find.text(scannedReplyDishNames[0]), findsOneWidget);
+        // In the card; the header is named by the one dish too (#609).
+        expect(
+          find.descendant(
+            of: find.byType(DishCard),
+            matching: find.text(scannedReplyDishNames[0]),
+          ),
+          findsOneWidget,
+        );
         expect(find.text(_en.scanImprovingLine), findsOneWidget);
         expect(find.text(_en.scanImprovedNotice), findsNothing);
 

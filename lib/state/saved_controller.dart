@@ -6,6 +6,7 @@ import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/menu/menu_repository.dart';
 import 'package:ketoclub/services/storage/menu_cache.dart';
 import 'package:ketoclub/services/storage/visit_history_store.dart';
+import 'package:ketoclub/utils/menu_name.dart';
 
 /// One row of the Recent list (issue #313): a menu opened on this device
 /// ([visit], from the [VisitHistoryStore]) joined with its cached copy
@@ -72,6 +73,11 @@ final class RecentEntry {
   /// The cached copy's first dish names (issue #591), the title of a menu
   /// no platform names; empty when nothing is cached.
   List<String> get firstDishNames => cached?.firstDishNames ?? const <String>[];
+
+  /// Whether a scanned or pasted menu was photographed or pasted, as its
+  /// cached copy shows it (issue #609); [ScanOrigin.unknown] when nothing
+  /// is cached.
+  ScanOrigin get scanOrigin => cached?.scanOrigin ?? ScanOrigin.unknown;
 
   /// How many dishes the menu has: the cached copy's count, else the
   /// visit's snapshot; null when neither knows.

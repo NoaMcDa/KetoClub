@@ -5,7 +5,7 @@ import 'dart:async';
 // resolves without ambiguity.
 import 'package:flutter/material.dart' hide MenuController;
 import 'package:flutter/services.dart';
-import 'package:intl/intl.dart';
+import 'package:intl/intl.dart' hide TextDirection;
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/models/failures.dart';
@@ -24,6 +24,7 @@ import 'package:ketoclub/state/scanned_pages_registry.dart';
 import 'package:ketoclub/theme/app_typography.dart';
 import 'package:ketoclub/utils/constants.dart';
 import 'package:ketoclub/utils/dish_cap.dart';
+import 'package:ketoclub/utils/menu_name.dart' show ScanOrigin;
 import 'package:ketoclub/utils/menu_share_text.dart';
 import 'package:ketoclub/utils/text_normaliser.dart';
 import 'package:ketoclub/utils/venue_route.dart';
@@ -40,6 +41,7 @@ import 'package:ketoclub/widgets/fetch_failure_action.dart';
 import 'package:ketoclub/widgets/keto_loader.dart';
 import 'package:ketoclub/widgets/keto_score_badge.dart';
 import 'package:ketoclub/widgets/menu_filters_row.dart';
+import 'package:ketoclub/widgets/menu_name_copy.dart';
 import 'package:ketoclub/widgets/menu_search_field.dart';
 import 'package:ketoclub/widgets/note_editor_sheet.dart';
 import 'package:ketoclub/widgets/offline_banner.dart';
@@ -71,29 +73,6 @@ const double menuTwoPaneMaxWidth = 1200;
 /// failed refresh shows the line whatever the age.
 const Duration cachedNoticeMinAge = Duration(hours: 1);
 
-/// The brand name shown for [ref]'s source inside failure copy (architecture.md
-/// §10), e.g. "Wolt" in "Venue not found on Wolt. Check the link."
-///
-/// Not an l10n key: a platform's brand name is identical in every UI
-/// language KetoClub supports, so it is not translatable prose — the ARB
-/// files already embed the same names verbatim (e.g. `venueSearchHint`'s
-/// "Wolt") rather than parameterising them.
-///
-/// The one exception is a pasted menu, which has no brand and so reads
-/// [AppLocalizations.sourceScanned] ("Pasted menu").
-///
-/// A website has no brand either: it reads its own host (`cafe.co.il`,
-/// architecture.md D19), the source chip the research asks for.
-String _platformName(VenueRef ref, AppLocalizations l10n) =>
-    switch (ref.source) {
-      MenuSource.wolt => 'Wolt',
-      MenuSource.tenbis => '10bis',
-      MenuSource.tabit => 'Tabit',
-      MenuSource.ontopo => 'Ontopo',
-      MenuSource.scan => l10n.sourceScanned,
-      MenuSource.website => VenueRefResolver.websiteHost(ref) ?? ref.platformId,
-    };
-
 /// The bucketed "time ago" phrase for [fetchedAt] relative to [now]
 /// (issue #29's persistent source line): "just now" under a minute, then
 /// the coarsest whole unit that fits — minutes, then hours, then days —
@@ -122,6 +101,10 @@ String _definitionTextFrom(String line) {
   final dashIndex = line.indexOf('—');
   return dashIndex == -1 ? line.trim() : line.substring(dashIndex + 1).trim();
 }
+
+/// The menu header's title (issue #609): the one name the menu goes by,
+/// the same the tab, the app bar and the Recent list show.
+const Key menuHeaderTitleKey = ValueKey<String>('menuHeaderTitle');
 
 /// The classified menu screen: a header naming the venue and its keto
 /// score, the persistent "{platform} · {age}" source line, the three
@@ -583,7 +566,7 @@ class _MenuScreenState extends State<MenuScreen> {
     final message = fetchFailureMessage(
       failure,
       l10n,
-      platform: _platformName(widget.ref, l10n),
+      platform: _sourceName(l10n, controller),
       statusCode: controller.fetchStatusCode,
       pdfFailure: controller.fetchPdfFailure,
     );
@@ -959,23 +942,32 @@ class _MenuScreenState extends State<MenuScreen> {
     await controller.renameVisit(name: result.name, city: result.city);
   }
 
-  /// The name the header and the shared text give the venue: the menu's
-  /// own, the hint the opener passed, the name the visit history
-  /// remembers (issue #312), else the reference — except for a pasted
-  /// menu, whose reference is a hash and reads as "Pasted menu", and a
-  /// website, whose reference is a URL and reads as its host.
-  String _displayName(MenuController controller, AppLocalizations l10n) {
-    final fallback = switch (widget.ref.source) {
-      MenuSource.scan => _scanSourceName(l10n),
-      MenuSource.website => _platformName(widget.ref, l10n),
-      _ => widget.ref.platformId,
-    };
-    // Once open has run the controller holds the hint's name (#457), so
-    // a rename made here replaces it, clearing included.
-    return controller.venueName ??
-        (controller.isOpened ? controller.historyName : widget.hint?.name) ??
-        fallback;
-  }
+  /// The name the header, the app bar and the shared text give the menu,
+  /// by the one rule the tab title and the Recent list use too
+  /// ([openMenuName], issue #609): the menu's own, the hint the opener
+  /// passed, the name the visit history remembers (issue #312); else a
+  /// pasted or scanned menu's first dishes, a website's host, or the
+  /// reference. Once open has run the controller holds the hint's name
+  /// (#457), so a rename made here replaces it, clearing included.
+  String _displayName(MenuController controller, AppLocalizations l10n) =>
+      openMenuName(
+        controller,
+        widget.ref,
+        l10n,
+        hintName: widget.hint?.name,
+        pagesHeld: _scannedPages != null,
+      );
+
+  /// What this menu's source is called ([menuSourceName]): a platform's
+  /// brand, a website's host, or for a scanned or pasted menu the word for
+  /// how it came in (issue #609).
+  String _sourceName(AppLocalizations l10n, MenuController controller) =>
+      menuSourceName(widget.ref, l10n, origin: _origin(controller));
+
+  /// Whether this scanned or pasted menu was photographed or pasted
+  /// ([openMenuOrigin], issue #609).
+  ScanOrigin _origin(MenuController controller) =>
+      openMenuOrigin(controller, widget.ref, pagesHeld: _scannedPages != null);
 
   /// The reference this scan's notices are kept under: the controller's,
   /// which a better reading changes (issue #568), else the route's.
@@ -1025,20 +1017,6 @@ class _MenuScreenState extends State<MenuScreen> {
         )
       : null;
 
-  /// What a [MenuSource.scan] menu is called: "Scanned menu" while its
-  /// pages are held (issue #89), else "Pasted menu" — a scan from an
-  /// earlier run reads as a paste, since nothing but the pages tells the
-  /// two apart.
-  String _scanSourceName(AppLocalizations l10n) =>
-      _scannedPages != null ? l10n.scannedMenuTitle : l10n.sourceScanned;
-
-  /// The name the source line gives this menu's source: the platform's
-  /// brand, or for a scan [_scanSourceName].
-  String _sourceName(AppLocalizations l10n) =>
-      widget.ref.source == MenuSource.scan
-      ? _scanSourceName(l10n)
-      : _platformName(widget.ref, l10n);
-
   /// The venue name and keto score (issue #29's header row,
   /// `.design/Main.dc.html`).
   ///
@@ -1046,7 +1024,8 @@ class _MenuScreenState extends State<MenuScreen> {
   /// Wolt payload names the venue, so this is the normal case, not an
   /// edge case: the header falls back to [VenueRef.platformId] — the
   /// pasted slug or reference — rather than a placeholder like
-  /// "Restaurant", per `Menu.venueName`'s own doc comment.
+  /// "Restaurant", per `Menu.venueName`'s own doc comment. A pasted or
+  /// scanned menu no one named is called by its first dishes (#609).
   Widget _header(
     BuildContext context,
     AppLocalizations l10n,
@@ -1054,6 +1033,7 @@ class _MenuScreenState extends State<MenuScreen> {
   ) {
     final name = _displayName(controller, l10n);
     final theme = Theme.of(context);
+    final ambient = Directionality.of(context);
     final titleRow = Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1065,8 +1045,16 @@ class _MenuScreenState extends State<MenuScreen> {
           child: Semantics(
             header: true,
             container: true,
+            // A menu named by its Hebrew dishes reads right to left in the
+            // English UI, its ellipsis at its end (#609), but keeps to the
+            // UI's side of the row, as every other title does.
             child: Text(
               name,
+              key: menuHeaderTitleKey,
+              textDirection: contentDirection(name, ambient),
+              textAlign: ambient == TextDirection.rtl
+                  ? TextAlign.right
+                  : TextAlign.left,
               style: AppTypography.displayStyle(
                 size: 28,
                 color: theme.colorScheme.onSurface,
@@ -1155,13 +1143,18 @@ class _MenuScreenState extends State<MenuScreen> {
     if (fetchedAt == null) return null;
     final age = _ageLabel(fetchedAt, DateTime.now(), l10n);
     // The venue's city, when the opener or the visit history knows it
-    // (issue #312): "Wolt · Tel Aviv · 4 min ago".
+    // (issue #312): "Wolt · Tel Aviv · 4 min ago". Never the title again
+    // (issue #609): a website named by its host says "Restaurant website".
     final city = controller.isOpened
         ? controller.historyCity
         : widget.hint?.city;
-    final source = city == null
-        ? _sourceName(l10n)
-        : l10n.sourceWithCity(_sourceName(l10n), city);
+    final label = menuSourceLabel(
+      widget.ref,
+      l10n,
+      title: _displayName(controller, l10n),
+      origin: _origin(controller),
+      city: city,
+    );
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -1171,7 +1164,7 @@ class _MenuScreenState extends State<MenuScreen> {
         // second line before it ellipsises (issue #245).
         Flexible(
           child: Text(
-            l10n.menuSourceLine(source, age),
+            menuSourceLine(label, age, l10n),
             style: Theme.of(context).textTheme.bodySmall,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
@@ -1212,7 +1205,7 @@ class _MenuScreenState extends State<MenuScreen> {
   Widget? _openOnPlatformAction(AppLocalizations l10n) {
     final url = VenueRefResolver.platformUrl(widget.ref);
     if (url == null) return null;
-    final label = l10n.menuOpenOnPlatform(_platformName(widget.ref, l10n));
+    final label = l10n.menuOpenOnPlatform(menuSourceName(widget.ref, l10n));
     return IconButton(
       icon: const Icon(Icons.open_in_new, size: 18),
       tooltip: label,
@@ -1542,7 +1535,7 @@ class _MenuScreenState extends State<MenuScreen> {
           message: fetchFailureMessage(
             staleReason,
             l10n,
-            platform: _platformName(widget.ref, l10n),
+            platform: _sourceName(l10n, controller),
           ),
           icon: Icons.sync_problem,
         ),

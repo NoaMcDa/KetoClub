@@ -15,7 +15,6 @@ import 'package:ketoclub/screens/scan_screen.dart';
 import 'package:ketoclub/screens/settings_screen.dart';
 import 'package:ketoclub/screens/terms_screen.dart';
 import 'package:ketoclub/screens/venue_search_screen.dart';
-import 'package:ketoclub/services/venue/venue_ref_resolver.dart';
 import 'package:ketoclub/state/app_dependencies.dart';
 import 'package:ketoclub/state/locale_controller.dart';
 import 'package:ketoclub/state/menu_controller.dart';
@@ -30,6 +29,7 @@ import 'package:ketoclub/theme/app_theme.dart';
 import 'package:ketoclub/utils/constants.dart';
 import 'package:ketoclub/utils/venue_route.dart';
 import 'package:ketoclub/widgets/app_shell.dart';
+import 'package:ketoclub/widgets/menu_name_copy.dart';
 import 'package:ketoclub/widgets/route_title.dart';
 import 'package:provider/provider.dart';
 
@@ -319,8 +319,9 @@ Route<void>? generateRoute(
           ),
         ],
         child: _VenueTitle(
-          fallback: hint?.name,
-          sourceName: _sourceTitle(ref, dependencies.scannedPages),
+          ref: ref,
+          hintName: hint?.name,
+          scannedPages: dependencies.scannedPages,
           child: MenuScreen(
             ref: ref,
             // A venue card or a Recent row passes the name and city it
@@ -408,52 +409,47 @@ VenueRef? venueRefFromPath(String path) {
   return VenueRef(source: source, platformId: segments[2]);
 }
 
-/// What a menu with no name is called in its title (issue #595): a scan
-/// reads "Scanned menu" while its pages are held and "Pasted menu" after,
-/// a website its host, and any other menu its reference — the names the
-/// menu header falls back to.
-String Function(AppLocalizations) _sourceTitle(
-  VenueRef ref,
-  ScannedPagesRegistry scannedPages,
-) =>
-    (l10n) => switch (ref.source) {
-      MenuSource.scan =>
-        scannedPages.get(ref) != null
-            ? l10n.scannedMenuTitle
-            : l10n.sourceScanned,
-      MenuSource.website => VenueRefResolver.websiteHost(ref) ?? ref.platformId,
-      MenuSource.wolt ||
-      MenuSource.tenbis ||
-      MenuSource.tabit ||
-      MenuSource.ontopo => ref.platformId,
-    };
-
-/// Titles the venue route after the venue: the loaded menu's own name, else
-/// the name the opener passed, else the name the visit history remembers
-/// for it (issue #312), else what its source calls it (issue #595) — the
-/// same order the menu header names it in, so a pasted menu's tab reads
-/// "Pasted menu · KetoClub", never the bare app name.
+/// Titles the venue route after the menu, by the one rule the menu header
+/// names it by ([openMenuName], issues #312, #595, #609): the loaded
+/// menu's own name, else the name the opener passed, else the name the
+/// visit history remembers; else a pasted or scanned menu's first dishes,
+/// a website's host or a platform's reference — never the bare app name.
 class _VenueTitle extends StatelessWidget {
   const new({
-    required this.fallback,
-    required this.sourceName,
+    required this.ref,
+    required this.hintName,
+    required this.scannedPages,
     required this.child,
   });
 
-  final String? fallback;
-  final String Function(AppLocalizations) sourceName;
+  /// The menu the route opens.
+  final VenueRef ref;
+
+  /// The name the opener passed, or null on a deep link.
+  final String? hintName;
+
+  /// The scans whose pages are still in memory: a scan whose pages are
+  /// held is called a scan before its dishes load.
+  final ScannedPagesRegistry scannedPages;
+
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
-    final name = context.select<MenuController, String?>(
+    final l10n = AppLocalizations.of(context)!;
+    final name = context.select<MenuController, String>(
       // The controller holds the opener's name once it opened (#457), so
       // a rename replaces it here too.
-      (c) => c.venueName ?? (c.isOpened ? c.historyName : fallback),
+      (c) => openMenuName(
+        c,
+        ref,
+        l10n,
+        hintName: hintName,
+        pagesHeld:
+            ref.source == MenuSource.scan &&
+            scannedPages.get(c.ref ?? ref) != null,
+      ),
     );
-    return RouteTitle(
-      page: name ?? sourceName(AppLocalizations.of(context)!),
-      child: child,
-    );
+    return RouteTitle(page: name, child: child);
   }
 }

@@ -270,7 +270,7 @@ void main() {
         'Grilled salmon',
         'Caesar salad',
       ]);
-      expect(stored.categories.single.name, _en.sourceScanned);
+      expect(stored.categories.single.name, _en.sourcePasted);
     });
 
     testWidgets('a paste with no dish shows the empty-paste copy and stays', (
