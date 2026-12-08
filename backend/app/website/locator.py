@@ -10,7 +10,10 @@ The Python twin of ``WebsiteMenuLocator``. Pure: no I/O and nothing raises.
    names the menu, then a page only its link text names (#480), then any
    PDF, each group in page order. A page link must stay on the same site
    (``www.`` aside); a PDF may live elsewhere. A link back to the page itself
-   is skipped.
+   is skipped. So is a link to a delivery or reservation platform, in the
+   JSON-LD or on the page (:func:`is_platform_link`: Wolt, 10bis, Tabit,
+   Ontopo; #603): their terms forbid copying their menus, so such a link is
+   treated as absent and never fetched.
 3. Nothing: the caller reads the page itself with :func:`menu_text`.
 """
 
@@ -39,6 +42,7 @@ from app.website.html import (
     links,
 )
 from app.website.json_ld import categories_from, menu_url_from
+from app.website.platform_hosts import is_platform_link
 
 
 @dataclass(frozen=True)
@@ -93,7 +97,7 @@ def locate(html: str, page_url: DartUri) -> MenuLocation:
     best: MenuLinkFound | None = None
     best_score = 0
     for link in links(html, page_url):
-        if _same_page(link.uri, page_url):
+        if _same_page(link.uri, page_url) or is_platform_link(link.uri):
             continue
         is_pdf = _is_pdf(link.uri)
         address_named = _address_names_menu(link)

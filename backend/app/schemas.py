@@ -111,9 +111,10 @@ class WebsiteFetchResponse(BaseModel):
     final_url: str
 
 
-MenuStoreSource = Literal["tabit", "ontopo", "scan", "website"]
+MenuStoreSource = Literal["scan", "website"]
 """Where a stored menu came from: the Dart ``MenuSource`` names (#310),
-less ``wolt`` and ``tenbis``, whose menus are never stored (D39)."""
+less the platforms whose menus are never stored: ``wolt`` and ``tenbis``
+(D39), ``tabit`` and ``ontopo`` (#603)."""
 
 MENU_STORE_SOURCES: Final[frozenset[str]] = frozenset(get_args(MenuStoreSource))
 

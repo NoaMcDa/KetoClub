@@ -8,9 +8,12 @@ photographed or PDF pages, and a restaurant's own website.
 proxies, the venue-discovery proxies, `/v1/venue-menus` and `/v1/venues/*`
 are gone and answer 404, the `menu_cache` table that held their raw replies
 is dropped at startup, and the menu store holds only scanned, pasted and
-website menus: it refuses a `wolt` or `tenbis` upload with 422, and the rows
-an older server stored for those two sources are deleted at startup.
-`/v1/classify` still accepts a menu of any source a client sends.
+website menus: it refuses a `wolt`, `tenbis`, `tabit` or `ontopo` upload
+with 422 (#603 added the last two), and the rows an older server stored for
+those sources are deleted at startup. While it looks for a menu on a
+restaurant's website (`/v1/website-menu`), the reader skips a link to Wolt,
+10bis, Tabit or Ontopo as if the page did not have it, and never fetches it
+(#603). `/v1/classify` still accepts a menu of any source a client sends.
 
 **The backend is an accelerator, never a dependency.** With no backend URL
 configured, the app behaves exactly as it does without one, including the
@@ -1285,7 +1288,7 @@ truncated (D12, #164).
 
 | Field | Type | Notes |
 |---|---|---|
-| `source` | `"scan"`, `"website"`, `"tabit"` or `"ontopo"` | Anything else is 422, `"wolt"` and `"tenbis"` included (D39) |
+| `source` | `"scan"` or `"website"` | Anything else is 422, `"wolt"` and `"tenbis"` included (D39), and `"tabit"` and `"ontopo"` (#603) |
 | `platform_id` | string, 1–512 chars after trimming | The menu's own id (a scan's `scan/<fingerprint>`, a website's address, …) |
 | `venue_name`, `city` | string ≤ 200, or null | Optional |
 | `menu` | object | The client's normalised menu, stored as-is; `dish_count` counts `categories[*].dishes` (0 if the shape is off) |

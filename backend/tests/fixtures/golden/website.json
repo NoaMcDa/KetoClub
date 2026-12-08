@@ -1508,6 +1508,236 @@
   },
   {
     "anyCharacterReversed": null,
+    "baseUrl": "https://cafe-noir.example/",
+    "html": "<script type=\"application/ld+json\">{\"@type\": \"Restaurant\", \"hasMenu\": [\"https://wolt.com/he/isr/tel-aviv/restaurant/cafe-noir\", {\"url\": \"https://www.10bis.co.il/next/restaurants/menu/delivery/42\"}, \"/our-food\"]}</script><a href=\"/menu\">Menu</a>",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [
+      {
+        "@type": "Restaurant",
+        "hasMenu": [
+          "https://wolt.com/he/isr/tel-aviv/restaurant/cafe-noir",
+          {
+            "url": "https://www.10bis.co.il/next/restaurants/menu/delivery/42"
+          },
+          "/our-food"
+        ]
+      }
+    ],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": "https://cafe-noir.example/our-food",
+    "lines": [
+      "Menu"
+    ],
+    "links": [
+      {
+        "text": "Menu",
+        "uri": "https://cafe-noir.example/menu"
+      }
+    ],
+    "located": {
+      "isPdf": false,
+      "kind": "link",
+      "uri": "https://cafe-noir.example/our-food"
+    },
+    "menuText": null,
+    "name": "inline_platform_has_menu_is_skipped",
+    "reservesAi": false,
+    "textMenu": null
+  },
+  {
+    "anyCharacterReversed": null,
+    "baseUrl": "https://cafe-noir.example/",
+    "html": "<a href=\"https://WOLT.com./files/menu.pdf\">Menu</a><a href=\"https://w%6Flt.com/menu.pdf\">Menu</a><a href=\"https://cdn.wolt.com/cafe-noir/menu.pdf\">Menu</a><a href=\"https://wolt.app.link/cafe-noir.pdf\">Menu</a><a href=\"https://www.10bis.co.il/menus/menu.pdf\">תפריט</a><a href=\"https://pay.tabit.cloud/menu.pdf\">Menu</a><a href=\"https://tabitisrael.co.il/tabit-order/menu.pdf\">Menu</a><a href=\"https://www.tabitorder.co.il/menu.pdf\">Menu</a><a href=\"https://tabit.us/menu.pdf\">Menu</a><a href=\"https://ontopo.com/menu.pdf\">Menu</a><a href=\"https://ontopo.co.il/en/cafe-noir/menu.pdf\">Menu</a><a href=\"/docs/today.pdf\">Today</a>",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "Menu Menu Menu Menu תפריט Menu Menu Menu Menu Menu Menu Today"
+    ],
+    "links": [
+      {
+        "text": "Menu",
+        "uri": "https://wolt.com./files/menu.pdf"
+      },
+      {
+        "text": "Menu",
+        "uri": "https://wolt.com/menu.pdf"
+      },
+      {
+        "text": "Menu",
+        "uri": "https://cdn.wolt.com/cafe-noir/menu.pdf"
+      },
+      {
+        "text": "Menu",
+        "uri": "https://wolt.app.link/cafe-noir.pdf"
+      },
+      {
+        "text": "תפריט",
+        "uri": "https://www.10bis.co.il/menus/menu.pdf"
+      },
+      {
+        "text": "Menu",
+        "uri": "https://pay.tabit.cloud/menu.pdf"
+      },
+      {
+        "text": "Menu",
+        "uri": "https://tabitisrael.co.il/tabit-order/menu.pdf"
+      },
+      {
+        "text": "Menu",
+        "uri": "https://www.tabitorder.co.il/menu.pdf"
+      },
+      {
+        "text": "Menu",
+        "uri": "https://tabit.us/menu.pdf"
+      },
+      {
+        "text": "Menu",
+        "uri": "https://ontopo.com/menu.pdf"
+      },
+      {
+        "text": "Menu",
+        "uri": "https://ontopo.co.il/en/cafe-noir/menu.pdf"
+      },
+      {
+        "text": "Today",
+        "uri": "https://cafe-noir.example/docs/today.pdf"
+      }
+    ],
+    "located": {
+      "isPdf": true,
+      "kind": "link",
+      "uri": "https://cafe-noir.example/docs/today.pdf"
+    },
+    "menuText": null,
+    "name": "inline_platform_links_are_skipped",
+    "reservesAi": false,
+    "textMenu": null
+  },
+  {
+    "anyCharacterReversed": null,
+    "baseUrl": "https://cafe-noir.example/",
+    "html": "<script type=\"application/ld+json\">{\"hasMenu\": \"https://tabitisrael.co.il/tabit-order?siteName=cafe-noir\"}</script><a href=\"https://ontopo.co.il/en/cafe-noir/menu\">Menu</a><a href=\"https://wolt.com/menu.pdf\">Menu</a>",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [
+      {
+        "hasMenu": "https://tabitisrael.co.il/tabit-order?siteName=cafe-noir"
+      }
+    ],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "Menu Menu"
+    ],
+    "links": [
+      {
+        "text": "Menu",
+        "uri": "https://ontopo.co.il/en/cafe-noir/menu"
+      },
+      {
+        "text": "Menu",
+        "uri": "https://wolt.com/menu.pdf"
+      }
+    ],
+    "located": {
+      "kind": "none"
+    },
+    "menuText": null,
+    "name": "inline_platform_only_links_find_nothing",
+    "reservesAi": false,
+    "textMenu": null
+  },
+  {
+    "anyCharacterReversed": null,
+    "baseUrl": "https://ontopo.co.il/en/cafe-noir/",
+    "html": "<script type=\"application/ld+json\">{\"hasMenu\": \"menu\"}</script><a href=\"/en/cafe-noir/menu\">Menu</a><a href=\"menu.pdf\">תפריט</a>",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [
+      {
+        "hasMenu": "menu"
+      }
+    ],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "Menu תפריט"
+    ],
+    "links": [
+      {
+        "text": "Menu",
+        "uri": "https://ontopo.co.il/en/cafe-noir/menu"
+      },
+      {
+        "text": "תפריט",
+        "uri": "https://ontopo.co.il/en/cafe-noir/menu.pdf"
+      }
+    ],
+    "located": {
+      "kind": "none"
+    },
+    "menuText": null,
+    "name": "inline_page_on_a_platform_links_nowhere",
+    "reservesAi": false,
+    "textMenu": null
+  },
+  {
+    "anyCharacterReversed": null,
+    "baseUrl": "https://cafe-noir.example/",
+    "html": "<a href=\"https://notwolt.com/menu.pdf\">Menu</a><a href=\"/docs/today.pdf\">Today</a>",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "Menu Today"
+    ],
+    "links": [
+      {
+        "text": "Menu",
+        "uri": "https://notwolt.com/menu.pdf"
+      },
+      {
+        "text": "Today",
+        "uri": "https://cafe-noir.example/docs/today.pdf"
+      }
+    ],
+    "located": {
+      "isPdf": true,
+      "kind": "link",
+      "uri": "https://notwolt.com/menu.pdf"
+    },
+    "menuText": null,
+    "name": "inline_platform_lookalike_pdf_is_a_website",
+    "reservesAi": false,
+    "textMenu": null
+  },
+  {
+    "anyCharacterReversed": null,
+    "baseUrl": "https://cafe-noir.example/",
+    "html": "<script type=\"application/ld+json\">{\"hasMenu\": \"https://wolt.com.example/menu\"}</script>",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [
+      {
+        "hasMenu": "https://wolt.com.example/menu"
+      }
+    ],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": "https://wolt.com.example/menu",
+    "lines": [],
+    "links": [],
+    "located": {
+      "isPdf": false,
+      "kind": "link",
+      "uri": "https://wolt.com.example/menu"
+    },
+    "menuText": null,
+    "name": "inline_platform_lookalike_has_menu_is_a_website",
+    "reservesAi": false,
+    "textMenu": null
+  },
+  {
+    "anyCharacterReversed": null,
     "baseUrl": "https://cafe.example/he/",
     "html": "<a href=\"menu\">Menu</a><a href=\"/files/m.pdf#page=2\">PDF</a><a href=\"https://other.example/x?a=1&amp;b=2\">Other</a><a href=\"#top\">Top</a><a href=\"javascript:void(0)\">JS</a><a href=\"mailto:a@b.c\">Mail</a><a href=\" \">Blank</a><a class='x' href='../up/MENU.PDF'>Up</a><a href=//www.cafe.example/menu>Proto-relative</a><a>No href</a>",
     "isJavaScriptOnly": false,

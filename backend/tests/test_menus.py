@@ -415,16 +415,19 @@ def test_get_an_unknown_source_is_422(menus_client: TestClient) -> None:
     assert menus_client.get("/v1/menus/deliveroo/inventa").status_code == 422
 
 
-@pytest.mark.parametrize("source", ["wolt", "tenbis"])
-def test_a_wolt_or_tenbis_menu_is_refused_and_never_stored(
-    menus_client: TestClient, source: str
+@pytest.mark.parametrize("source", ["wolt", "tenbis", "tabit", "ontopo"])
+def test_a_platform_menu_is_refused_and_never_stored(
+    menus_client: TestClient, source: str, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """The store holds scans and website menus only (D39)."""
-    response = _post(menus_client, _body(source=source))
+    """The store holds scans and website menus only: Wolt and 10bis (D39),
+    Tabit and Ontopo (#603) are refused alike, with no log line."""
+    with caplog.at_level(logging.DEBUG, logger="ketoclub.menus"):
+        response = _post(menus_client, _body(source=source))
 
     assert response.status_code == 422
     assert response.json()["detail"][0]["loc"] == ["body", "source"]
     assert _rows(menus_client) == []
+    assert [r for r in caplog.records if r.name == "ketoclub.menus"] == []
     assert menus_client.get(f"/v1/menus/{source}/inventa").status_code == 422
 
 

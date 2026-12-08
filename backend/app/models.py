@@ -26,10 +26,10 @@ class StoredMenu(Base):
     """One opened menu in the anonymous shared store (#310).
 
     Keyed by ``(source, platform_id)`` — where a menu came from
-    (``"tabit"``, ``"ontopo"``, ``"scan"``, ``"website"``; never ``"wolt"``
-    or ``"tenbis"``, D39) and that platform's own id for it — so a row describes a
-    venue's menu, never who opened it. There is deliberately no install-id
-    column: the id that ``POST /v1/menus`` requires keys the rate limiter
+    (``"scan"``, ``"website"``; never ``"wolt"`` or ``"tenbis"``, D39, nor
+    ``"tabit"`` or ``"ontopo"``, #603) and its own id there — so a row
+    describes a venue's menu, never who opened it. There is deliberately no
+    install-id column: the id that ``POST /v1/menus`` requires keys the rate limiter
     only (D12, #164), and it never reaches this table or a log line beside
     its content.
 

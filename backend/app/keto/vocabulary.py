@@ -305,6 +305,8 @@ class WebsiteConstants:
     rating_max: int
     js_only_text_chars: int
     js_only_noscript_text_chars: int
+    platform_hosts: tuple[str, ...]
+    """The delivery and reservation platforms the reader never fetches (#603)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -656,6 +658,7 @@ def parse_vocabulary(raw: Any) -> Vocabulary:
             js_only_noscript_text_chars=_int(
                 website["jsOnlyNoscriptTextChars"], "jsOnlyNoscriptTextChars"
             ),
+            platform_hosts=_strs(website["platformHosts"], "platformHosts"),
         ),
         keto_score_weights=KetoScoreWeights(
             yellow=_float(weights["yellow"], "yellow"),

@@ -39,7 +39,10 @@ request.
 `/v1/venue-menus` and `/v1/venues/*` routes, their services, settings, proxy
 cache table, tests and the `wolt_venues` golden are deleted; `stored_menus`
 keeps scans, pastes and website menus only, and old Wolt and 10bis rows are
-deleted at startup. In the app: a phone reads Wolt and 10bis directly and
+deleted at startup (#603 added Tabit and Ontopo to both rules, and the
+website reader now skips a menu link to any of the four platforms as if
+absent: `lib/utils/platform_hosts.dart`, its Python twin and the golden
+`website.platformHosts`). In the app: a phone reads Wolt and 10bis directly and
 asks `/v1/classify` for the analysis; the web build answers
 `blockedByBrowser` for both platforms and Explore says what works in a
 browser, with ways to the Scan tab and a restaurant website (#574); Discovery fetches no menu for a card (the quick score,

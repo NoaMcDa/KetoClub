@@ -11,6 +11,7 @@ with no tokens (D33, #506): the PDFs here are built by hand
 
 import json
 import logging
+import re
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
@@ -449,6 +450,62 @@ def test_with_no_text_to_fall_back_on_the_links_failure_is_the_answer(
     response = _post(app_client)
 
     assert response.json() == {"reason": reason, "status_code": status}
+
+
+# --- delivery and reservation platforms are never fetched (#603) ---------------
+
+
+def _platform_links(host: str) -> str:
+    """A JSON-LD ``hasMenu``, a menu PDF and a menu page on ``host`` and its
+    subdomains. The links carry no text, so the page's own lines are those
+    of the markup after them."""
+    return (
+        '<script type="application/ld+json">{"@type": "Restaurant", '
+        f'"hasMenu": "https://{host}/cafe-noir/menu"}}</script>'
+        f'<a href="https://{host}/cafe-noir/menu.pdf"></a>'
+        f'<a href="https://www.{host}/menu/"></a>'
+        f'<a href="https://cdn.{host}/files/menu.pdf"></a>'
+    )
+
+
+def _platform_route(web: respx.MockRouter, host: str) -> respx.Route:
+    """Every request to ``host`` or a subdomain of it, answered with a menu
+    PDF so that following one would visibly change the answer."""
+    return web.route(host__regex=rf"(^|\.){re.escape(host)}$").mock(
+        return_value=_pdf(_MENU_PDF)
+    )
+
+
+@pytest.mark.parametrize("host", vocabulary().website.platform_hosts)
+def test_a_menu_link_to_a_platform_is_skipped_and_the_page_read(
+    app_client: TestClient, web: respx.MockRouter, host: str
+) -> None:
+    platform = _platform_route(web, host)
+    web.get(_HOME).mock(
+        return_value=_html(_platform_links(host) + _page("inline_currency_words"))
+    )
+
+    response = _post(app_client)
+
+    assert not platform.called
+    assert len(web.calls) == 2  # robots.txt and the page, nothing else
+    assert response.status_code == 200
+    entry = golden_entry("website.json", "inline_currency_words")
+    assert response.json()["menu"]["categories"] == entry["textMenu"]["categories"]
+
+
+@pytest.mark.parametrize("host", vocabulary().website.platform_hosts)
+def test_a_page_with_only_platform_links_has_no_menu(
+    app_client: TestClient, web: respx.MockRouter, host: str
+) -> None:
+    platform = _platform_route(web, host)
+    web.get(_HOME).mock(return_value=_html(_platform_links(host)))
+
+    response = _post(app_client)
+
+    assert not platform.called
+    assert len(web.calls) == 2
+    assert response.json() == {"reason": "menuNotFound", "status_code": 404}
 
 
 # --- PDF menus ----------------------------------------------------------------

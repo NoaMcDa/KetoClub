@@ -155,7 +155,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         Base.metadata.create_all(engine)
         # Tables an older server created and nothing reads now.
         drop_retired_tables(engine)
-        # Wolt and 10bis menus an older server stored (D39).
+        # Platform menus an older server stored (D39, #603).
         delete_platform_rows(engine)
         app.state.engine = engine
         app.state.http_client = httpx.AsyncClient(

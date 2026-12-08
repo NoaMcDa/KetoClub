@@ -6,10 +6,11 @@ it. The route requires an install id for rate limiting only and never passes
 it in (D12, #164), so no signature below has a parameter that could carry
 one.
 
-**No Wolt or 10bis menu is stored (architecture.md D39).** Those sources are
-not :data:`app.schemas.MenuStoreSource` values, so an upload naming one is
-refused before it reaches here, and :func:`delete_platform_rows` removes any
-row an older server stored, once at startup.
+**No Wolt, 10bis, Tabit or Ontopo menu is stored (architecture.md D39,
+#603).** Those sources are not :data:`app.schemas.MenuStoreSource` values, so
+an upload naming one is refused before it reaches here, and
+:func:`delete_platform_rows` removes any row an older server stored, once at
+startup.
 
 The read/write shape is ``app.services.analysis_cache``'s: sync functions
 over a session obtained from ``app.db.get_session``, called from the async
@@ -233,16 +234,18 @@ def served_analysis(text: str | None) -> dict[str, Any] | None:
     return analysis
 
 
-RETIRED_SOURCES: Final[tuple[str, ...]] = ("wolt", "tenbis")
-"""Sources the store no longer keeps (architecture.md D39): Wolt's and
-10bis's terms forbid copying and storing their content."""
+RETIRED_SOURCES: Final[tuple[str, ...]] = ("wolt", "tenbis", "tabit", "ontopo")
+"""Sources the store no longer keeps (architecture.md D39, #603): Wolt's,
+10bis's, Tabit's and Ontopo's terms forbid copying and storing their
+content."""
 
 
 def delete_platform_rows(engine: Engine) -> int:
     """Delete every stored menu whose source is in :data:`RETIRED_SOURCES`.
 
-    Runs once, at startup, so a database an older server filled with Wolt
-    and 10bis menus keeps none of them. Returns how many rows went.
+    Runs once, at startup, so a database an older server filled with Wolt,
+    10bis, Tabit or Ontopo menus keeps none of them. Returns how many rows
+    went.
     """
     with Session(engine) as session, session.begin():
         result = session.execute(

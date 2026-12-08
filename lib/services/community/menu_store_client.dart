@@ -38,19 +38,19 @@ abstract interface class MenuStoreClient {
 }
 
 /// Whether a menu from [source] may go to the shared menu store
-/// (architecture.md D39): a menu the user scanned or pasted, or read from
-/// a restaurant's own website, may; a Wolt or 10bis menu never does —
-/// both platforms' terms forbid keeping or passing on their content, and
-/// the backend refuses them too.
+/// (architecture.md D39; issue #603): a menu the user scanned or pasted,
+/// or read from a restaurant's own website, may; a Wolt, 10bis, Tabit or
+/// Ontopo menu never does — those platforms' terms forbid keeping or
+/// passing on their content, and the backend refuses them too.
 ///
 /// An exhaustive switch with no `default`, so a new source has to be
 /// placed on one side on purpose.
 bool isStorableSource(MenuSource source) => switch (source) {
-  MenuSource.wolt || MenuSource.tenbis => false,
+  MenuSource.wolt ||
+  MenuSource.tenbis ||
   MenuSource.tabit ||
-  MenuSource.ontopo ||
-  MenuSource.scan ||
-  MenuSource.website => true,
+  MenuSource.ontopo => false,
+  MenuSource.scan || MenuSource.website => true,
 };
 
 /// One menu to contribute to the shared menu store, with the analysis

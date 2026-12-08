@@ -2431,6 +2431,65 @@ const List<WebsiteCase> websiteInlineCases = <WebsiteCase>[
     html: '<a href="/menu/">Menu</a><a href="/menu?x=1">Menu again</a>',
     baseUrl: 'https://cafe-noir.example/menu',
   ),
+  // #603: a link to a delivery or reservation platform (Wolt, 10bis,
+  // Tabit, Ontopo, or a subdomain of one) is skipped as if absent, in the
+  // JSON-LD and on the page; a lookalike host is an ordinary website.
+  (
+    name: 'inline_platform_has_menu_is_skipped',
+    html:
+        '<script type="application/ld+json">{"@type": "Restaurant", '
+        '"hasMenu": ["https://wolt.com/he/isr/tel-aviv/restaurant/cafe-noir", '
+        '{"url": "https://www.10bis.co.il/next/restaurants/menu/delivery/42"}, '
+        '"/our-food"]}</script><a href="/menu">Menu</a>',
+    baseUrl: websiteHome,
+  ),
+  (
+    name: 'inline_platform_links_are_skipped',
+    html:
+        '<a href="https://WOLT.com./files/menu.pdf">Menu</a>'
+        '<a href="https://w%6Flt.com/menu.pdf">Menu</a>'
+        '<a href="https://cdn.wolt.com/cafe-noir/menu.pdf">Menu</a>'
+        '<a href="https://wolt.app.link/cafe-noir.pdf">Menu</a>'
+        '<a href="https://www.10bis.co.il/menus/menu.pdf">תפריט</a>'
+        '<a href="https://pay.tabit.cloud/menu.pdf">Menu</a>'
+        '<a href="https://tabitisrael.co.il/tabit-order/menu.pdf">Menu</a>'
+        '<a href="https://www.tabitorder.co.il/menu.pdf">Menu</a>'
+        '<a href="https://tabit.us/menu.pdf">Menu</a>'
+        '<a href="https://ontopo.com/menu.pdf">Menu</a>'
+        '<a href="https://ontopo.co.il/en/cafe-noir/menu.pdf">Menu</a>'
+        '<a href="/docs/today.pdf">Today</a>',
+    baseUrl: websiteHome,
+  ),
+  (
+    name: 'inline_platform_only_links_find_nothing',
+    html:
+        '<script type="application/ld+json">{"hasMenu": '
+        '"https://tabitisrael.co.il/tabit-order?siteName=cafe-noir"}'
+        '</script><a href="https://ontopo.co.il/en/cafe-noir/menu">Menu</a>'
+        '<a href="https://wolt.com/menu.pdf">Menu</a>',
+    baseUrl: websiteHome,
+  ),
+  (
+    name: 'inline_page_on_a_platform_links_nowhere',
+    html:
+        '<script type="application/ld+json">{"hasMenu": "menu"}</script>'
+        '<a href="/en/cafe-noir/menu">Menu</a><a href="menu.pdf">תפריט</a>',
+    baseUrl: 'https://ontopo.co.il/en/cafe-noir/',
+  ),
+  (
+    name: 'inline_platform_lookalike_pdf_is_a_website',
+    html:
+        '<a href="https://notwolt.com/menu.pdf">Menu</a>'
+        '<a href="/docs/today.pdf">Today</a>',
+    baseUrl: websiteHome,
+  ),
+  (
+    name: 'inline_platform_lookalike_has_menu_is_a_website',
+    html:
+        '<script type="application/ld+json">{"hasMenu": '
+        '"https://wolt.com.example/menu"}</script>',
+    baseUrl: websiteHome,
+  ),
   (
     name: 'inline_links_resolution',
     html:

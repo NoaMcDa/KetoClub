@@ -5625,6 +5625,17 @@
       "תפריט"
     ],
     "minPricedLines": 3,
+    "platformHosts": [
+      "wolt.com",
+      "wolt.app.link",
+      "10bis.co.il",
+      "tabit.cloud",
+      "tabitisrael.co.il",
+      "tabitorder.co.il",
+      "tabit.us",
+      "ontopo.com",
+      "ontopo.co.il"
+    ],
     "ratingMax": 5,
     "websiteCategoryNameEn": "Menu",
     "websiteCategoryNameHe": "תפריט"
