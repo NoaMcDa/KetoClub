@@ -1020,7 +1020,8 @@ void main() {
           MenuAnalysisFailureReason.notConfigured ||
           MenuAnalysisFailureReason.noDishesFound ||
           MenuAnalysisFailureReason.consentWithheld ||
-          MenuAnalysisFailureReason.tooLarge => false,
+          MenuAnalysisFailureReason.tooLarge ||
+          MenuAnalysisFailureReason.unsupportedLanguage => false,
         };
         if (retries) {
           expect(_enabled(tester, _retry), isTrue, reason: '$reason');
@@ -1340,6 +1341,32 @@ void main() {
 
       // Assert
       expect(controller.pages, [first, second]);
+    });
+
+    testWidgets('pages whose menu is in English say so, keep the pages and '
+        'offer no Retry (D40)', (tester) async {
+      // Arrange: the server's 422 unsupportedLanguage (#579).
+      classifier.respondWith(
+        const ScannedMenuFailed(
+          reason: MenuAnalysisFailureReason.unsupportedLanguage,
+        ),
+      );
+      picker.queueTakePhoto([_jpeg(1)]);
+      await _pump(tester, controller, picker: picker);
+      await tester.tap(_action(_en.scanScreenActionTakePhoto));
+      await tester.pumpAndSettle();
+
+      // Act
+      await tester.tap(_analysePages(_en));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(
+        find.text(_en.scanScreenFailureUnsupportedLanguage),
+        findsOneWidget,
+      );
+      expect(find.text(_en.actionRetry), findsNothing);
+      expect(find.text(_en.scanScreenPageLabel(1)), findsOneWidget);
     });
 
     testWidgets('with no backend Photos & PDF says reading photographs is '

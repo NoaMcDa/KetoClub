@@ -67,8 +67,12 @@ ScanFailureRemedy scanFailureRemedy(MenuAnalysisFailureReason reason) =>
       MenuAnalysisFailureReason.unavailable ||
       MenuAnalysisFailureReason.backendUnreachable => ScanFailureRemedy.retry,
       MenuAnalysisFailureReason.consentWithheld => ScanFailureRemedy.settings,
+      // Pages in a language no engine answers yet (D40): only other pages
+      // can change the answer.
       MenuAnalysisFailureReason.noDishesFound ||
-      MenuAnalysisFailureReason.tooLarge => ScanFailureRemedy.otherPages,
+      MenuAnalysisFailureReason.tooLarge ||
+      MenuAnalysisFailureReason.unsupportedLanguage =>
+        ScanFailureRemedy.otherPages,
       MenuAnalysisFailureReason.notConfigured => ScanFailureRemedy.pasteText,
     };
 

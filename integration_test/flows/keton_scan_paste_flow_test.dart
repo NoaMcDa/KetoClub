@@ -32,18 +32,19 @@ import 'flow_support.dart';
 /// same way the app itself does.
 final AppLocalizations _en = AppLocalizationsEn();
 
-/// The pasted menu: two dishes under one heading, each with a price.
+/// The pasted menu: two dishes under one heading, each with a price,
+/// in Hebrew, a language an engine answers (D40).
 const String _pasted =
-    'Mains:\n'
-    'Grilled Salmon 89 ₪\n'
-    'Beef Burger in a bun 72 ₪';
+    'עיקריות:\n'
+    'סלמון על הגריל 89 ₪\n'
+    'המבורגר בקר בלחמנייה 72 ₪';
 
 /// The first dish's name as `TextMenuSource` reads it: the line without
 /// its price.
-const String _salmonName = 'Grilled Salmon';
+const String _salmonName = 'סלמון על הגריל';
 
 /// The second dish's name as `TextMenuSource` reads it.
-const String _burgerName = 'Beef Burger in a bun';
+const String _burgerName = 'המבורגר בקר בלחמנייה';
 
 /// Keton's engine, as the server stamps it.
 const ModelEngine _keton = FlowBackendNetwork.ketonEngine;

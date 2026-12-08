@@ -4,7 +4,8 @@
 ///
 /// [buildGoldens] runs the real Dart code — the normaliser, the rule
 /// engine, the heuristic classifier, the pasted-menu reader, the platform
-/// mappers, the website locator, dish kinds and the keto score — over the
+/// mappers, the website locator, dish kinds, the keto score and a menu's
+/// language (D40) — over the
 /// inputs in `golden_corpus.dart`,
 /// the vocabulary in `constants.dart` and the fixtures in
 /// `test/fixtures/`, and returns one JSON document per file.
@@ -38,6 +39,7 @@ import 'package:ketoclub/utils/constants.dart';
 import 'package:ketoclub/utils/dish_kind.dart';
 import 'package:ketoclub/utils/hebrew_order.dart';
 import 'package:ketoclub/utils/keto_score.dart';
+import 'package:ketoclub/utils/menu_language.dart';
 import 'package:ketoclub/utils/text_normaliser.dart';
 import 'package:ketoclub/utils/verdict_counts.dart';
 
@@ -59,6 +61,7 @@ const List<String> goldenFileNames = <String>[
   'tenbis_menu.json',
   'dish_kind.json',
   'score.json',
+  'menu_language.json',
 ];
 
 /// [document] in the corpus's canonical form: two-space indentation, every
@@ -94,6 +97,7 @@ Future<Map<String, Object?>> buildGoldens() async {
     'tenbis_menu.json': _tenBisMenus(inputs),
     'dish_kind.json': _dishKinds(inputs),
     'score.json': await _scores(inputs),
+    'menu_language.json': _menuLanguages(inputs),
   };
 }
 
@@ -1022,5 +1026,39 @@ Future<Map<String, Object?>> _scores(_Inputs inputs) async {
           'counts': _counts(VerdictCounts.of(menu, analysis)),
         },
     ],
+  };
+}
+
+// ---------------------------------------------------------------------------
+// menu_language.json
+// ---------------------------------------------------------------------------
+
+/// `menuLanguageOf` (D40, issue #579) over every classifier-facing menu, the
+/// scanned menus and the language menus built around the threshold, with
+/// the tally behind each answer and the threshold itself.
+Map<String, Object?> _menuLanguages(_Inputs inputs) {
+  final menus = <String, Menu>{
+    ...inputs.menus,
+    ...goldenScannedMenus,
+    ...goldenLanguageMenus,
+  };
+  return <String, Object?>{
+    'englishShareThreshold': englishShareThreshold,
+    'menus': <Object?>[
+      for (final MapEntry(key: name, value: menu) in menus.entries)
+        _languageEntry(name, menu),
+    ],
+  };
+}
+
+Map<String, Object?> _languageEntry(String name, Menu menu) {
+  final tally = menuScriptTally(menu);
+  return <String, Object?>{
+    'name': name,
+    'menu': menu.toJson(),
+    'hebrew': tally.hebrew,
+    'latin': tally.latin,
+    'foodOnly': tally.foodOnly,
+    'language': menuLanguageOf(menu).name,
   };
 }

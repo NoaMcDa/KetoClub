@@ -58,7 +58,8 @@ final Menu _menu = Menu(
         Dish(
           id: 'item-1',
           name: _dishName,
-          description: 'With a lemon butter sauce',
+          // Hebrew, so the menu is in a language an engine answers (D40).
+          description: 'ברוטב חמאת לימון',
           price: 89,
           options: <DishOption>[],
         ),

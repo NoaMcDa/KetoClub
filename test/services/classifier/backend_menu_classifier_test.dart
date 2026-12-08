@@ -721,6 +721,7 @@ void main() {
           MenuAnalysisFailureReason.badResponse,
           MenuAnalysisFailureReason.unavailable,
           MenuAnalysisFailureReason.noDishesFound,
+          MenuAnalysisFailureReason.unsupportedLanguage,
         };
         expect(
           mapped,
@@ -739,6 +740,14 @@ void main() {
       expect(
         backendFailureReasonFrom(null, statusCode: 413),
         equals(MenuAnalysisFailureReason.tooLarge),
+      );
+      // A menu in a language no engine answers yet (D40) is the server's
+      // 422, an answer the fallback chain does not pass on.
+      expect(
+        backendFailureReasonFrom(<String, Object?>{
+          'reason': 'unsupportedLanguage',
+        }, statusCode: 422),
+        equals(MenuAnalysisFailureReason.unsupportedLanguage),
       );
       for (final status in <int>[400, 404]) {
         expect(

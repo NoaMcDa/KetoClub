@@ -224,7 +224,9 @@ fallback, it is history. In short:
   `RoutingMenuClassifier(BackendMenuClassifier, HeuristicMenuClassifier,
   Connectivity)` on every platform: consent, connectivity, `/v1/classify`
   (Keton or the server's rules), then the device's rule engine on any failure
-  but `noDishesFound`, stamped with the reason. With no backend URL the
+  but `noDishesFound` and `unsupportedLanguage` (D40: an English menu is
+  answered with a notice before anything is sent), stamped with the
+  reason. With no backend URL the
   backend classifier answers `notConfigured` without I/O.
 - **Scans.** `scannedClassifierFor`: with a backend,
   `RoutingScannedMenuClassifier` over `BackendScannedMenuClassifier`, no device
@@ -912,7 +914,8 @@ spacing values) is enforced by a test; pixel fidelity by no test at all.
 - **The D25 fallbacks do not cover every backend failure.** Menus fall through on
   `backendUnreachable` and `offline` only; a platform's own non-2xx reaches the
   user as `platformChanged`/`notFound`. Since D32 a text menu's analysis has no
-  device model to fall to: any `/v1/classify` failure but `noDishesFound` is the
+  device model to fall to: any `/v1/classify` failure but `noDishesFound` and
+  `unsupportedLanguage` (D40) is the
   rule engine stamped with that reason. After a dead backend the first call
   costs one failed round trip before the device engine starts, up to the 120 s
   menu timeout in the worst case.

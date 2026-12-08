@@ -1149,7 +1149,8 @@ const List<String> scannedReplyDishNames = <String>[
       Dish(
         id: 'v${i + 1}',
         name: scannedReplyDishNames[i],
-        description: '',
+        // Hebrew, so the scan is in a language an engine answers (D40).
+        description: 'מנה מהתפריט',
         price: 0,
         options: const <DishOption>[],
         page: switch (pages == null ? i + 1 : pages[i]) {

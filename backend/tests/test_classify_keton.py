@@ -48,6 +48,10 @@ from app.services.rate_limit import RateLimiter
 from tests.analysis_support import database_text
 from tests.keton_bundle import example_card
 
+# These menus are English and their subject is not the menu's language:
+# served as if an engine answered English (D40, ``conftest.english_served``).
+pytestmark = pytest.mark.usefixtures("english_served")
+
 _NOW = datetime(2026, 12, 1, 12, 0, 0, tzinfo=UTC)
 _OPTIONS = AnalysisOptionsSnapshot(net_carb_limit_grams=6, dietary_constraints=[])
 _INSTALL_ID = "0123456789abcdef0123456789abcdef"

@@ -33,6 +33,10 @@ from tests.analysis_support import (
     settings,
 )
 
+# These menus are English and their subject is not the menu's language:
+# served as if an engine answered English (D40, ``conftest.english_served``).
+pytestmark = pytest.mark.usefixtures("english_served")
+
 _OPTIONS = {"netCarbLimitGrams": 6, "dietaryConstraints": []}
 
 

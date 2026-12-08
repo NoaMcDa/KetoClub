@@ -44,7 +44,8 @@ Menu _menu(VenueRef ref, String name) => Menu(
         Dish(
           id: 'd1',
           name: name,
-          description: '',
+          // Hebrew, so the menu is in a language an engine answers (D40).
+          description: 'מנה מהתפריט',
           price: 10,
           options: const <DishOption>[],
         ),

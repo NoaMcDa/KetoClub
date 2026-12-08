@@ -42,6 +42,18 @@ def client(settings: Settings) -> Iterator[TestClient]:
         yield test_client
 
 
+@pytest.fixture
+def english_served(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Serve an English menu as a Hebrew one, as the server will once
+    Keton-en answers English (D40, #579): ``UNSERVED_LANGUAGES`` emptied.
+
+    Only for a test module whose synthetic menus are English (a PDF built
+    with a Latin-only font, a pasted golden) and whose subject is not the
+    menu's language. ``test_menu_language_routes.py`` pins the decision
+    itself and never uses this."""
+    monkeypatch.setattr("app.services.classify.UNSERVED_LANGUAGES", frozenset())
+
+
 @pytest.fixture(autouse=True)
 def _test_client_host(monkeypatch: pytest.MonkeyPatch) -> None:
     """Admit ``TestClient``'s ``Host: testserver`` (#271) on every app a test

@@ -44,7 +44,8 @@ const Venue _venue = Venue(
 const Dish _burger = Dish(
   id: 'item-burger',
   name: 'Beef Burger',
-  description: 'In a brioche bun, with lettuce and tomato',
+  // Hebrew, so the menu is in a language an engine answers (D40).
+  description: 'בלחמניית בריוש, עם חסה ועגבנייה',
   price: 72,
   options: <DishOption>[],
 );
@@ -53,7 +54,7 @@ const Dish _burger = Dish(
 const Dish _salmon = Dish(
   id: 'item-salmon',
   name: 'Grilled Salmon',
-  description: 'With a lemon butter sauce',
+  description: 'ברוטב חמאת לימון',
   price: 89,
   options: <DishOption>[],
 );
@@ -115,7 +116,8 @@ const Venue _pastaVenue = Venue(
 const Dish _penne = Dish(
   id: 'item-penne',
   name: 'Penne Arrabbiata',
-  description: 'Penne in a spicy tomato sauce',
+  // Hebrew, so the menu is in a language an engine answers (D40).
+  description: 'פנה ברוטב עגבניות חריף',
   price: 58,
   options: <DishOption>[],
 );

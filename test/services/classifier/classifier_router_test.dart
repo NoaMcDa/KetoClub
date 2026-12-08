@@ -11,6 +11,7 @@ import 'package:ketoclub/services/classifier/backend_menu_classifier.dart';
 import 'package:ketoclub/services/classifier/classifier_router.dart';
 import 'package:ketoclub/services/classifier/heuristic_menu_classifier.dart';
 import 'package:ketoclub/services/classifier/menu_classifier.dart';
+import 'package:ketoclub/utils/menu_language.dart';
 
 import '../../fakes/fake_clock.dart';
 import '../../fakes/fake_connectivity.dart';
@@ -101,6 +102,113 @@ void main() {
     ),
   );
 
+  group('the menu language decides the engine first (D40, #579)', () {
+    test('only English goes unserved today', () {
+      // Assert: Keton-en will take English out of this set.
+      expect(unservedMenuLanguages, <MenuLanguage>{MenuLanguage.en});
+    });
+
+    test('an English menu fails unsupportedLanguage, whatever the consent, '
+        'and no engine is asked', () async {
+      // Arrange
+      final server = FakeMenuClassifier();
+      final heuristic = FakeMenuClassifier();
+      final router = RoutingMenuClassifier(
+        server,
+        heuristic,
+        FakeConnectivity(),
+      );
+      final menu = _menuOf([
+        _dishNamed('dish-1', 'Grilled salmon'),
+        _dishNamed('dish-2', 'Caesar salad'),
+      ]);
+
+      // Act
+      final withConsent = await router.classify(
+        menu,
+        options: const ClassificationOptions(estimationConsentGiven: true),
+      );
+      final withoutConsent = await router.classify(menu);
+
+      // Assert
+      const expected = MenuAnalysisFailed(
+        reason: MenuAnalysisFailureReason.unsupportedLanguage,
+      );
+      expect(withConsent, expected);
+      expect(withoutConsent, expected);
+      expect(server.calls, isEmpty);
+      expect(heuristic.calls, isEmpty);
+    });
+
+    test('a Hebrew menu with English dish names goes to the server', () async {
+      // Arrange
+      final dishes = [
+        _dishNamed('dish-1', 'סלמון על הגריל'),
+        _dishNamed('dish-2', 'Caesar salad'),
+        _dishNamed('dish-3', 'שניצל'),
+      ];
+      final served = _ketonAnalysis(dishes);
+      final server = FakeMenuClassifier()..respondWith(served);
+      final router = RoutingMenuClassifier(
+        server,
+        FakeMenuClassifier(),
+        FakeConnectivity(),
+      );
+
+      // Act
+      final result = await router.classify(
+        _menuOf(dishes),
+        options: const ClassificationOptions(estimationConsentGiven: true),
+      );
+
+      // Assert
+      expect(result, served);
+      expect(server.calls, hasLength(1));
+    });
+
+    test('unservedLanguageFailure is null for a menu an engine answers', () {
+      // Arrange
+      final hebrew = _menuOf([_dishNamed('dish-1', 'חומוס')]);
+      final noLetters = _menuOf([_dishNamed('dish-1', '1/2')]);
+
+      // Act + Assert
+      expect(unservedLanguageFailure(hebrew), isNull);
+      expect(unservedLanguageFailure(noLetters), isNull);
+    });
+
+    test('a server that reads the menu as unsupported is not passed to the '
+        'rules', () async {
+      // Arrange: the server's port disagreed with the device (D40).
+      final server = FakeMenuClassifier()
+        ..respondWith(
+          const MenuAnalysisFailed(
+            reason: MenuAnalysisFailureReason.unsupportedLanguage,
+          ),
+        );
+      final heuristic = FakeMenuClassifier();
+      final router = RoutingMenuClassifier(
+        server,
+        heuristic,
+        FakeConnectivity(),
+      );
+
+      // Act
+      final result = await router.classify(
+        _menuOf([_dishNamed('dish-1', 'חומוס')]),
+        options: const ClassificationOptions(estimationConsentGiven: true),
+      );
+
+      // Assert
+      expect(
+        result,
+        const MenuAnalysisFailed(
+          reason: MenuAnalysisFailureReason.unsupportedLanguage,
+        ),
+      );
+      expect(heuristic.calls, isEmpty);
+    });
+  });
+
   group('RoutingMenuClassifier', () {
     test('classify given withheld consent returns the heuristic result '
         'stamped consentWithheld, and the server was never called', () async {
@@ -112,7 +220,7 @@ void main() {
         heuristic,
         FakeConnectivity(),
       );
-      final menu = _menuOf([_dishNamed('dish-1', 'Salmon')]);
+      final menu = _menuOf([_dishNamed('dish-1', 'סלמון')]);
 
       // Act
       final result = await router.classify(menu);
@@ -132,7 +240,7 @@ void main() {
     test('classify given consent, with the server succeeding, returns '
         "the server's result stamped ModelEngine", () async {
       // Arrange
-      final dishes = [_dishNamed('dish-1', 'Salmon')];
+      final dishes = [_dishNamed('dish-1', 'סלמון')];
       final served = _ketonAnalysis(dishes, model: 'served-model');
       final server = FakeMenuClassifier()..respondWith(served);
       final heuristic = FakeMenuClassifier();
@@ -165,7 +273,7 @@ void main() {
         for (final reason in _fallbackReasons) {
           test('for MenuAnalysisFailureReason.${reason.name}', () async {
             // Arrange
-            final dishes = [_dishNamed('dish-1', 'Salmon')];
+            final dishes = [_dishNamed('dish-1', 'סלמון')];
             final server = FakeMenuClassifier()
               ..respondWith(MenuAnalysisFailed(reason: reason));
             final heuristicResult = _heuristicAnalysis(dishes);
@@ -207,7 +315,7 @@ void main() {
         heuristic,
         FakeConnectivity(),
       );
-      final menu = _menuOf([_dishNamed('dish-1', 'Salmon')]);
+      final menu = _menuOf([_dishNamed('dish-1', 'סלמון')]);
       const options = ClassificationOptions(estimationConsentGiven: true);
 
       // Act
@@ -228,14 +336,14 @@ void main() {
     test('re-stamping keeps the heuristic result a copy, not a rebuild: '
         'unclassified names survive too', () async {
       // Arrange
-      final dishes = [_dishNamed('dish-1', 'Salmon')];
+      final dishes = [_dishNamed('dish-1', 'סלמון')];
       final server = FakeMenuClassifier()
         ..respondWith(
           const MenuAnalysisFailed(reason: MenuAnalysisFailureReason.offline),
         );
       final heuristicResult = MenuAnalysed(
         dishes: const <AnalysedDish>[],
-        unclassified: const ['Salmon'],
+        unclassified: const ['סלמון'],
         engine: const RulesEngine(
           reason: MenuAnalysisFailureReason.notConfigured,
         ),
@@ -255,7 +363,7 @@ void main() {
 
       // Assert
       final analysed = result as MenuAnalysed;
-      expect(analysed.unclassified, equals(const ['Salmon']));
+      expect(analysed.unclassified, equals(const ['סלמון']));
       expect(analysed.analysedAt, heuristicResult.analysedAt);
       expect(
         analysed.engine,
@@ -280,7 +388,7 @@ void main() {
           heuristic,
           FakeConnectivity(),
         );
-        final menu = _menuOf([_dishNamed('dish-1', 'Salmon')]);
+        final menu = _menuOf([_dishNamed('dish-1', 'סלמון')]);
 
         // Act
         final result = await router.classify(menu);
@@ -293,7 +401,7 @@ void main() {
     test('classify given the device reports offline returns the heuristic '
         'result stamped offline, and the server was never called', () async {
       // Arrange
-      final dishes = [_dishNamed('dish-1', 'Salmon')];
+      final dishes = [_dishNamed('dish-1', 'סלמון')];
       final server = FakeMenuClassifier();
       final heuristicResult = _heuristicAnalysis(dishes);
       final heuristic = FakeMenuClassifier()..respondWith(heuristicResult);
@@ -328,7 +436,7 @@ void main() {
         final heuristic = FakeMenuClassifier();
         final connectivity = FakeConnectivity(online: false);
         final router = RoutingMenuClassifier(server, heuristic, connectivity);
-        final menu = _menuOf([_dishNamed('dish-1', 'Salmon')]);
+        final menu = _menuOf([_dishNamed('dish-1', 'סלמון')]);
 
         // Act
         final result = await router.classify(menu);
@@ -350,7 +458,7 @@ void main() {
         'fails offline anyway still returns the heuristic result stamped '
         'offline: the pre-check is a hint, never a verdict', () async {
       // Arrange
-      final dishes = [_dishNamed('dish-1', 'Salmon')];
+      final dishes = [_dishNamed('dish-1', 'סלמון')];
       final server = FakeMenuClassifier()
         ..respondWith(
           const MenuAnalysisFailed(reason: MenuAnalysisFailureReason.offline),
@@ -376,12 +484,13 @@ void main() {
       );
     });
 
-    test('every reason is either a fallback reason above, noDishesFound, or '
-        "the router's own consentWithheld", () {
+    test('every reason is either a fallback reason above, noDishesFound, '
+        "unsupportedLanguage, or the router's own consentWithheld", () {
       // Arrange
       final covered = <MenuAnalysisFailureReason>{
         ..._fallbackReasons,
         MenuAnalysisFailureReason.noDishesFound,
+        MenuAnalysisFailureReason.unsupportedLanguage,
         MenuAnalysisFailureReason.consentWithheld,
       };
 
@@ -419,7 +528,7 @@ void main() {
         connectivity,
       );
       heard = <ClassifyingEngine>[];
-      menu = _menuOf([_dishNamed('dish-1', 'Salmon')]);
+      menu = _menuOf([_dishNamed('dish-1', 'סלמון')]);
     });
 
     test('classify with consent withheld announces only the rules', () async {
@@ -460,7 +569,7 @@ void main() {
             dishes: const <AnalysedDish>[
               AnalysedDish(
                 dishId: 'dish-1',
-                name: 'Salmon',
+                name: 'סלמון',
                 verdict: DishVerdict.orderAsIs,
                 why: 'Keton placed it.',
               ),
@@ -471,6 +580,10 @@ void main() {
           ).toJson(),
         }),
         200,
+        // The dish name is Hebrew, which Latin-1 cannot carry.
+        headers: const <String, String>{
+          'content-type': 'application/json; charset=utf-8',
+        },
       );
       final options = ClassificationOptions(
         estimationConsentGiven: true,

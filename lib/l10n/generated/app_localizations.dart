@@ -728,6 +728,12 @@ abstract class AppLocalizations {
   /// **'This menu is too large for KetoClub\'s server. Showing rule-based results.'**
   String get analysisTooLarge;
 
+  /// No description provided for @analysisUnsupportedLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'This menu is in English. KetoClub reads Hebrew menus only for now, so it shows no verdicts for this one.'**
+  String get analysisUnsupportedLanguage;
+
   /// No description provided for @pillSemanticLabel.
   ///
   /// In en, this message translates to:
@@ -2180,6 +2186,12 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{KetoClub\'s server says this page is too large to send. Choose a smaller photo or PDF.} other{KetoClub\'s server says these pages are too large to send. Remove a page and try again.}}'**
   String scanScreenFailureTooLarge(int count);
 
+  /// No description provided for @scanScreenFailureUnsupportedLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'This menu is in English. KetoClub reads Hebrew menus only for now.'**
+  String get scanScreenFailureUnsupportedLanguage;
+
   /// No dish was read and a page was too small to read (#588); count is how many pages the scan holds.
   ///
   /// In en, this message translates to:
@@ -2323,6 +2335,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'It is too large for KetoClub\'s server.'**
   String get websitePdfWhyTooLarge;
+
+  /// No description provided for @websitePdfWhyUnsupportedLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'It is in English, and KetoClub reads Hebrew menus only for now.'**
+  String get websitePdfWhyUnsupportedLanguage;
 
   /// No description provided for @fetchFailedBackendRateLimited.
   ///

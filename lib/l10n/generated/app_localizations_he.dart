@@ -388,6 +388,10 @@ class AppLocalizationsHe extends AppLocalizations {
       'התפריט הזה גדול מדי עבור השרת של KetoClub. מוצגות תוצאות על בסיס כללים.';
 
   @override
+  String get analysisUnsupportedLanguage =>
+      'התפריט הזה כתוב באנגלית. בינתיים KetoClub קורא רק תפריטים בעברית, ולכן לא מוצגות בו פסיקות.';
+
+  @override
   String pillSemanticLabel(String verdict) {
     return 'פסיקה: $verdict';
   }
@@ -1414,6 +1418,10 @@ class AppLocalizationsHe extends AppLocalizations {
   }
 
   @override
+  String get scanScreenFailureUnsupportedLanguage =>
+      'התפריט הזה כתוב באנגלית. בינתיים KetoClub קורא רק תפריטים בעברית.';
+
+  @override
   String scanScreenFailureTooSmall(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -1543,6 +1551,10 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get websitePdfWhyTooLarge => 'הוא גדול מדי עבור השרת של KetoClub.';
+
+  @override
+  String get websitePdfWhyUnsupportedLanguage =>
+      'הוא כתוב באנגלית, ובינתיים KetoClub קורא רק תפריטים בעברית.';
 
   @override
   String get fetchFailedBackendRateLimited =>

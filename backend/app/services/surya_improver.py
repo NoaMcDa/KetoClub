@@ -64,7 +64,12 @@ from app.reading.structure import ReadDish, to_menu
 from app.reading.surya import Outcome, SuryaReader
 from app.reading.surya_blocks import SuryaPage
 from app.reading.surya_structure import read_dishes
-from app.services.classify import ClassifyContext, classify, dart_now
+from app.services.classify import (
+    ClassifyContext,
+    UnsupportedLanguage,
+    classify,
+    dart_now,
+)
 from app.services.scan_improve import ImprovedScan, ImproveProgress, ScanPageInput
 
 if TYPE_CHECKING:
@@ -151,7 +156,12 @@ class BackgroundClassifier:
         self, menu: Menu, options: AnalysisOptionsSnapshot
     ) -> MenuAnalysed | None:
         context = ClassifyContext.background(self._state)
-        result = await classify(menu, options, context)
+        try:
+            result = await classify(menu, options, context)
+        except UnsupportedLanguage:
+            # A better reading in a language no engine answers (D40) is no
+            # better: the first reading stands.
+            return None
         return None if result is None else result.analysis
 
 

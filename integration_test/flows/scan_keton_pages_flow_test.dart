@@ -54,23 +54,25 @@ Dish _dish(String id, String name, String description, int page) => Dish(
 
 /// The menu the server read from the two pages: a heading on each page,
 /// two dishes under it, addressed by its fingerprint as the server's
-/// reader (and the app's own paste reader) addresses a scan.
+/// reader (and the app's own paste reader) addresses a scan. The
+/// descriptions are Hebrew, so the menu is in a language an engine answers
+/// (D40).
 Menu _readMenu() {
   final categories = <MenuCategory>[
     MenuCategory(
       id: 'scanned-1',
       name: 'Mains',
       dishes: [
-        _dish('v1', 'Grilled salmon', 'Lemon butter, green beans', 1),
-        _dish('v2', 'Smash burger', 'Brioche bun, fries', 1),
+        _dish('v1', 'Grilled salmon', 'חמאת לימון, שעועית ירוקה', 1),
+        _dish('v2', 'Smash burger', 'לחמניית בריוש, צ׳יפס', 1),
       ],
     ),
     MenuCategory(
       id: 'scanned-2',
       name: 'Pasta',
       dishes: [
-        _dish('v3', 'Lamb chops', 'Rosemary, garlic', 2),
-        _dish('v4', 'Spaghetti carbonara', 'Egg, pecorino, guanciale', 2),
+        _dish('v3', 'Lamb chops', 'רוזמרין, שום', 2),
+        _dish('v4', 'Spaghetti carbonara', 'ביצה, פקורינו, גואנצ׳לה', 2),
       ],
     ),
   ];

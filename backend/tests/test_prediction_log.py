@@ -62,6 +62,10 @@ from tests.analysis_support import (
 )
 from tests.test_classify_keton import FakeRuntime
 
+# These menus are English and their subject is not the menu's language:
+# served as if an engine answered English (D40, ``conftest.english_served``).
+pytestmark = pytest.mark.usefixtures("english_served")
+
 _NOW = datetime(2026, 12, 1, 12, 0, 0, tzinfo=UTC)
 _OPTIONS = AnalysisOptionsSnapshot(net_carb_limit_grams=6, dietary_constraints=[])
 _URI = "mongodb://keton-user:s3cret-password@mongo.example.invalid:27017/?tls=true"
@@ -1224,6 +1228,10 @@ from tests.keton_bundle import build_bundle
 
 bundle = build_bundle(Path(sys.argv[1]))
 menu = steak_and_salad_menu()
+# A Hebrew description each: a menu an engine answers (D40). This process
+# has no english_served fixture.
+for dish in menu["categories"][0]["dishes"]:
+    dish["description"] = "\\u05de\\u05e0\\u05d4"
 body = json.dumps({"menu": menu,
                    "options": {"netCarbLimitGrams": 6, "dietaryConstraints": []}})
 with TestClient(create_app(keton_settings(bundle))) as c:

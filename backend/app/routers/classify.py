@@ -12,8 +12,10 @@ analysis-cache hit of it, or the rule engine stamped with its reason (200,
 not an error). An empty Keton bucket is the rule engine stamped
 ``rateLimited``, never a 429 (#557): every text menu is answered by Keton or
 a stamped rules result. A menu with no dish is 422 ``noDishesFound``, with
-nothing spent. This route never writes ``stored_menus``: the client's own
-upload rule covers a menu it already held (``backend_plan.md`` §3.3).
+nothing spent, and so is a menu in a language no engine answers yet (D40,
+English) as 422 ``unsupportedLanguage``. This route never writes
+``stored_menus``: the client's own upload rule covers a menu it already
+held (``backend_plan.md`` §3.3).
 
 A Keton answer whose dishes past ``KETON_MAX_DISHES`` took the rule engine's
 verdict also carries ``improvement: {id, state: "queued", kind: "dishes"}``

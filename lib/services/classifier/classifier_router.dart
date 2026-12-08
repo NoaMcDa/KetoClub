@@ -8,6 +8,36 @@ import 'package:ketoclub/models/failures.dart';
 import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/services/classifier/menu_classifier.dart';
 import 'package:ketoclub/services/platform/connectivity.dart';
+import 'package:ketoclub/utils/menu_language.dart';
+
+/// The menu languages no engine answers yet (architecture.md D40, issue
+/// #579): the app's one record of which engine answers a menu by its
+/// language, read by [unservedLanguageFailure].
+///
+/// Keton 0.4 learned from Hebrew menus, and the owner decided on
+/// 2026-12-08 that English menus are not supported for now, so an English
+/// menu gets a notice instead of verdicts. [MenuLanguage.he] and
+/// [MenuLanguage.unknown] go to the engines as before. This is the seam
+/// Keton-en will plug into: once it answers on KetoClub's server, English
+/// leaves this set and an English menu takes the backend per request, like
+/// any other. The server's `UNSERVED_LANGUAGES` is the same set.
+const Set<MenuLanguage> unservedMenuLanguages = <MenuLanguage>{MenuLanguage.en};
+
+/// The answer for [menu] when it is written in a language no engine
+/// answers yet ([unservedMenuLanguages], [menuLanguageOf]): a
+/// [MenuAnalysisFailureReason.unsupportedLanguage] failure, which the menu
+/// screen shows as its notice with the dishes unjudged. Null when an engine
+/// answers [menu]'s language.
+///
+/// The router asks this before anything else, and the menu screen's
+/// controller asks it before showing a cached analysis or one that came
+/// with the menu, so no path shows verdicts for such a menu. Pure.
+MenuAnalysisFailed? unservedLanguageFailure(Menu menu) =>
+    unservedMenuLanguages.contains(menuLanguageOf(menu))
+    ? const MenuAnalysisFailed(
+        reason: MenuAnalysisFailureReason.unsupportedLanguage,
+      )
+    : null;
 
 /// Re-stamps [heuristicResult] with a [RulesEngine] tag naming [reason],
 /// the way the router shows "why" it fell back instead of using the
@@ -36,8 +66,12 @@ MenuAnalysis _toRulesResult(
 /// The remote engine is `BackendMenuClassifier`: KetoClub's server, which
 /// answers with Keton or its own rule engine (D32).
 ///
-/// Three rules, in order:
+/// Four rules, in order:
 ///
+/// 0. **The menu's language** (D40). A menu in a language no engine answers
+///    yet ([unservedLanguageFailure]: today English) is answered
+///    [MenuAnalysisFailureReason.unsupportedLanguage] with no engine run
+///    and nothing sent, whatever the consent.
 /// 1. **No consent.** When the user has not allowed analysis in
 ///    Settings, the heuristic answers, stamped
 ///    [MenuAnalysisFailureReason.consentWithheld]. Neither
@@ -84,6 +118,10 @@ final class RoutingMenuClassifier implements MenuClassifier {
     Menu menu, {
     ClassificationOptions options = const ClassificationOptions(),
   }) async {
+    // Rule 0 (D40): which engine answers a menu starts with its language.
+    final unserved = unservedLanguageFailure(menu);
+    if (unserved != null) return unserved;
+
     if (!options.estimationConsentGiven) {
       // Rule 1 (architecture.md §6.2, §11): the user has not allowed dish
       // text to leave the device, so the backend is never asked.
@@ -149,6 +187,10 @@ final class RoutingMenuClassifier implements MenuClassifier {
           failed.reason,
         );
       case MenuAnalysisFailureReason.noDishesFound:
+      // The server read the menu's language as one no engine answers yet
+      // (D40); rule 0 normally answers first, so the two disagreed. The
+      // rules are no answer for it either.
+      case MenuAnalysisFailureReason.unsupportedLanguage:
         // The server reports this when it saw dishes but placed none.
         // §10's table gives it a bare failure message with "try rules"
         // as a *manual* way out, so it is returned as-is rather than

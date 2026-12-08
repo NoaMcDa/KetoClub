@@ -36,6 +36,10 @@ from tests.analysis_support import (
 )
 from tests.keton_bundle import MAX_LENGTH, build_bundle, example_card
 
+# These menus are English and their subject is not the menu's language:
+# served as if an engine answered English (D40, ``conftest.english_served``).
+pytestmark = pytest.mark.usefixtures("english_served")
+
 _OPTIONS = {"netCarbLimitGrams": 6, "dietaryConstraints": []}
 _KETON = {"kind": "model", "model": "keton", "version": "0.4"}
 _NOT_CONFIGURED = {"kind": "rules", "reason": "notConfigured"}

@@ -26,6 +26,8 @@ shows why (#588, :func:`no_dish_error`): 422 ``tooSmall`` when a page
 was too small to read, naming the pages, and 422 ``noText`` when every page
 was read and none held writing (a blank page, a photo of the food). A
 website's PDF (:func:`read_menu`) keeps ``noDishesFound``.
+A menu read in a language no engine answers yet is :func:`classify`'s 422
+``unsupportedLanguage`` (D40).
 
 The answer also names the pages whose photograph was too small to read
 well (:func:`app.reading.readable.too_small_pages`, #565): their fast

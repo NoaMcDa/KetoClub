@@ -43,10 +43,10 @@ Finder get _analyseText => find.widgetWithText(FilledButton, _en.scanAnalyse);
 Finder get _retry => find.text(_en.actionRetry);
 
 /// The pasted menu: a dish the rule engine places as it is, and one it
-/// places with a change.
+/// places with a change, in Hebrew, a language an engine answers (D40).
 const String _pasted =
-    'Herb butter steak 42 ₪\n'
-    'Sirloin with fries 45 NIS';
+    'סטייק בחמאת עשבים 42 ₪\n'
+    'סינטה עם צ׳יפס 45 NIS';
 
 /// Gives the surface a phone-tall viewport, so a lazy `ListView` builds
 /// every card (CLAUDE.md's traps); reset when the test ends.
@@ -108,8 +108,8 @@ void main() {
         // Assert: the rule engine's verdicts, saying why no model was
         // asked, and no request of any kind left the device.
         expect(find.byType(DishCard), findsNWidgets(2));
-        expect(find.text('Herb butter steak'), findsOneWidget);
-        expect(find.text('Sirloin with fries'), findsOneWidget);
+        expect(find.text('סטייק בחמאת עשבים'), findsOneWidget);
+        expect(find.text('סינטה עם צ׳יפס'), findsOneWidget);
         expect(find.byType(RulesReasonBanner), findsOneWidget);
         expect(find.text(_en.analysisNotConfigured), findsOneWidget);
         expect(requests, isEmpty);

@@ -151,6 +151,7 @@
   "analysisBackendUnreachable": "לא ניתן היה להתחבר לשרת של קטוקלאב. מוצגות תוצאות על בסיס כללים.",
   "analysisConsentWithheld": "אשרו ניתוח בהגדרות כדי לנתח את התפריט הזה. מוצגות תוצאות על בסיס כללים.",
   "analysisTooLarge": "התפריט הזה גדול מדי עבור השרת של KetoClub. מוצגות תוצאות על בסיס כללים.",
+  "analysisUnsupportedLanguage": "התפריט הזה כתוב באנגלית. בינתיים KetoClub קורא רק תפריטים בעברית, ולכן לא מוצגות בו פסיקות.",
 
   "pillSemanticLabel": "פסיקה: {verdict}",
   "@pillSemanticLabel": {
@@ -563,6 +564,7 @@
     "placeholders": { "count": { "type": "int" } }
   },
   "scanScreenFailureTooLarge": "{count, plural, =1{השרת של KetoClub מסר שהעמוד גדול מכדי להישלח. בחרו תמונה או PDF קטנים יותר.} other{השרת של KetoClub מסר שהעמודים גדולים מכדי להישלח. הסירו עמוד ונסו שוב.}}",
+  "scanScreenFailureUnsupportedLanguage": "התפריט הזה כתוב באנגלית. בינתיים KetoClub קורא רק תפריטים בעברית.",
   "@scanScreenFailureTooLarge": {
     "placeholders": { "count": { "type": "int" } }
   },
@@ -623,6 +625,7 @@
   "websitePdfWhyBackendUnreachable": "השרת של KetoClub לא היה זמין. נסו שוב.",
   "websitePdfWhyConsentWithheld": "אפשרו ניתוח בהגדרות כדי לקרוא אותו.",
   "websitePdfWhyTooLarge": "הוא גדול מדי עבור השרת של KetoClub.",
+  "websitePdfWhyUnsupportedLanguage": "הוא כתוב באנגלית, ובינתיים KetoClub קורא רק תפריטים בעברית.",
   "fetchFailedBackendRateLimited": "השרת של KetoClub קיבל ממכשיר זה בקשות רבות בדקה האחרונה. חכו דקה ונסו שוב.",
   "scanPickCameraDenied": "ל-KetoClub אין הרשאה להשתמש במצלמה. אפשרו גישה למצלמה בהגדרות המכשיר ונסו שוב.",
   "scanPickLibraryDenied": "ל-KetoClub אין הרשאה לפתוח את התמונות או הקבצים שלכם. אפשרו גישה בהגדרות המכשיר ונסו שוב.",

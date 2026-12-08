@@ -41,11 +41,16 @@ const VenueRef _storableRef = VenueRef(
   platformId: 'https://bistro.example/menu',
 );
 
+/// The description every dish in this file carries: Hebrew, so each menu
+/// is in a language an engine answers (architecture.md D40) whatever its
+/// dish names, and the tests below are about what they say they are.
+const String _hebrewDescription = 'מנה מהתפריט';
+
 /// A minimal, valid [Dish] named [name].
 Dish _dish(String name, {String id = 'd1'}) => Dish(
   id: id,
   name: name,
-  description: '',
+  description: _hebrewDescription,
   price: 10,
   options: const <DishOption>[],
 );
@@ -2084,7 +2089,7 @@ void main() {
     Dish pagedDish(String name, String id, int? page) => Dish(
       id: id,
       name: name,
-      description: '',
+      description: _hebrewDescription,
       price: 0,
       options: const <DishOption>[],
       page: page,
@@ -3379,6 +3384,188 @@ void main() {
       });
     });
   });
+
+  group('MenuController and a menu no engine answers yet (D40, #579)', () {
+    /// A dish written in English only.
+    Dish english(String name, String id) => Dish(
+      id: id,
+      name: name,
+      description: '',
+      price: 10,
+      options: const <DishOption>[],
+    );
+
+    final englishMenu = _menuOf([
+      english('Grilled salmon', 'e1'),
+      english('Caesar salad', 'e2'),
+    ], ref: _storableRef);
+
+    const unsupported = MenuAnalysisFailed(
+      reason: MenuAnalysisFailureReason.unsupportedLanguage,
+    );
+
+    late FakeMenuRepository repository;
+    late FakeMenuClassifier server;
+    late FakeMenuClassifier rules;
+    late FakeSettingsStore settings;
+    late FakeVisitHistoryStore history;
+    late FakeMenuStoreClient store;
+
+    /// A controller over the real router, as the app wires it.
+    MenuController newController() => MenuController(
+      repository,
+      RoutingMenuClassifier(server, rules, FakeConnectivity()),
+      settings,
+      FakeNotesStore(),
+      history,
+      store,
+    );
+
+    /// A Keton analysis of [englishMenu], as an older build or server made
+    /// one before this decision.
+    MenuAnalysed olderKetonAnalysis() => MenuAnalysed(
+      dishes: [
+        for (final dish in englishMenu.allDishes)
+          _verdictFor(dish, DishVerdict.orderAsIs),
+      ],
+      unclassified: const <String>[],
+      engine: const ModelEngine(model: 'keton', version: '0.4'),
+      analysedAt: DateTime.utc(2026),
+      options: ClassificationOptions.fromSettings(const AppSettings()).snapshot,
+      schemaVersion: MenuAnalysed.currentSchemaVersion,
+    );
+
+    setUp(() {
+      repository = FakeMenuRepository();
+      server = FakeMenuClassifier();
+      rules = FakeMenuClassifier();
+      settings = FakeSettingsStore();
+      history = FakeVisitHistoryStore(FakeClock(DateTime.utc(2026, 3)));
+      store = FakeMenuStoreClient();
+    });
+
+    test('an English menu shows the notice, runs no engine and uploads '
+        'nothing', () async {
+      // Arrange
+      repository.stub(_storableRef, MenuFetched(menu: englishMenu));
+      final controller = newController();
+
+      // Act
+      await controller.open(_storableRef);
+      await controller.lastUpload;
+
+      // Assert
+      expect(controller.menu, englishMenu);
+      expect(controller.analysis, unsupported);
+      expect(controller.ketoScoreOutOfTen, isNull);
+      expect(server.calls, isEmpty);
+      expect(rules.calls, isEmpty);
+      expect(store.uploads, isEmpty);
+      expect((await history.read(_storableRef))?.score, isNull);
+    });
+
+    test('a cached analysis an older build made is never shown', () async {
+      // Arrange
+      repository
+        ..stub(_storableRef, MenuFetched(menu: englishMenu))
+        ..seedCache(
+          CachedMenu(menu: englishMenu, analysis: olderKetonAnalysis()),
+        );
+      final controller = newController();
+
+      // Act
+      await controller.open(_storableRef);
+
+      // Assert
+      expect(controller.analysis, unsupported);
+      expect(server.calls, isEmpty);
+    });
+
+    test('an analysis that came with the fetch is never shown', () async {
+      // Arrange: an older server answered the menu with verdicts.
+      repository.stub(
+        _storableRef,
+        MenuFetched(menu: englishMenu, analysis: olderKetonAnalysis()),
+      );
+      final controller = newController();
+
+      // Act
+      await controller.open(_storableRef);
+
+      // Assert
+      expect(controller.analysis, unsupported);
+    });
+
+    test('Retry and a refresh end the same way', () async {
+      // Arrange
+      repository.stub(_storableRef, MenuFetched(menu: englishMenu));
+      final controller = newController();
+      await controller.open(_storableRef);
+
+      // Act
+      await controller.reanalyse();
+      final afterRetry = controller.analysis;
+      await controller.refresh();
+
+      // Assert
+      expect(afterRetry, unsupported);
+      expect(controller.analysis, unsupported);
+      expect(server.calls, isEmpty);
+    });
+
+    test('a rename uploads nothing', () async {
+      // Arrange
+      repository.stub(_storableRef, MenuFetched(menu: englishMenu));
+      final controller = newController();
+      await controller.open(_storableRef);
+      await controller.lastUpload;
+
+      // Act
+      await controller.renameVisit(name: 'Café Noam', city: 'Haifa');
+      await controller.lastUpload;
+
+      // Assert
+      expect(store.uploads, isEmpty);
+    });
+
+    test("a second pass's verdicts are not adopted", () async {
+      // Arrange
+      repository.stub(_storableRef, MenuFetched(menu: englishMenu));
+      final controller = newController();
+      await controller.open(_storableRef);
+
+      // Act
+      final adopted = await controller.adoptImprovement(
+        englishMenu,
+        olderKetonAnalysis(),
+      );
+
+      // Assert
+      expect(adopted, isFalse);
+      expect(controller.analysis, unsupported);
+    });
+
+    test(
+      'a Hebrew menu with English dish names is analysed as before',
+      () async {
+        // Arrange
+        final mixed = _menuOf([
+          english('Caesar salad', 'e1'),
+          _dish('סלמון על הגריל', id: 'h1'),
+          _dish('שניצל', id: 'h2'),
+        ], ref: _storableRef);
+        repository.stub(_storableRef, MenuFetched(menu: mixed));
+        final controller = newController();
+
+        // Act
+        await controller.open(_storableRef);
+
+        // Assert: consent is on by default, so the server answers it.
+        expect(server.calls, hasLength(1));
+        expect(controller.analysis, isA<MenuAnalysed>());
+      },
+    );
+  });
 }
 
 /// A scan read from the user's pages at [readAt], as KetoClub's server
@@ -3390,7 +3577,7 @@ ScannedMenuRead _scannedRead(DateTime readAt) {
   Dish read(int index, String name) => Dish(
     id: '$scannedDishIdPrefix$index',
     name: name,
-    description: '',
+    description: _hebrewDescription,
     price: 0,
     options: const <DishOption>[],
   );

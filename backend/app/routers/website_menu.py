@@ -21,7 +21,10 @@ reader (``app.website.adapter``), in a worker thread under
 3. The menu, from a page or a PDF, is addressed to the site and analysed
    by ``app.services.classify.classify`` under source ``website``: an empty
    Keton bucket keeps the menu and answers the rules stamped
-   ``rateLimited``; a menu with no dish answers ``analysis: null``.
+   ``rateLimited``; a menu with no dish answers ``analysis: null``, and so
+   does a menu in a language no engine answers yet (D40: English), which
+   is also never stored. The app reads the language from the menu itself
+   and shows its notice.
 
 Since D33 (#506) a PDF is read with no tokens: its text layer, else
 Tesseract on its pixels. A PDF whose
@@ -73,7 +76,14 @@ from app.schemas import (
 )
 from app.services import menu_store
 from app.services.auth import reject_authorization
-from app.services.classify import ClassifyContext, classify, dart_now, scrubbed
+from app.services.classify import (
+    Classified,
+    ClassifyContext,
+    UnsupportedLanguage,
+    classify,
+    dart_now,
+    scrubbed,
+)
 from app.services.install_id import require_install_id
 from app.services.scan import ScanReader, read_menu
 from app.services.website_fetch import (
@@ -287,12 +297,17 @@ async def read_website_menu(
         found if isinstance(found, Menu) else found.to_menu(ref, now=context.now_text)
     )
     menu = _stamped(ref, read, context.now_text)
-    result = await classify(
-        menu,
-        options,
-        ClassifyContext.of(request, install_id),
-        now=now,
-    )
+    result: Classified | None
+    try:
+        result = await classify(
+            menu,
+            options,
+            ClassifyContext.of(request, install_id),
+            now=now,
+        )
+    except UnsupportedLanguage:
+        # The menu still goes back, unanalysed and unstored (D40).
+        result = None
     analysis = None if result is None else result.analysis
     response.headers["X-KetoClub-Cache"] = "bypass" if result is None else result.cache
     if analysis is not None:

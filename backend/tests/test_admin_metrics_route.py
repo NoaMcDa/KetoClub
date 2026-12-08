@@ -34,6 +34,10 @@ from tests.reading_support import TextLine, text_pdf
 from tests.test_classify_keton import FakeRuntime
 from tests.test_prediction_log import FakeStore, _wait_for
 
+# These menus are English and their subject is not the menu's language:
+# served as if an engine answered English (D40, ``conftest.english_served``).
+pytestmark = pytest.mark.usefixtures("english_served")
+
 _TOKEN = "an-operator-token-only-the-operator-knows"
 _URI = "mongodb://keton-user:s3cret-password@mongo.example.invalid:27017/?tls=true"
 _AUTH = {"Authorization": f"Bearer {_TOKEN}"}

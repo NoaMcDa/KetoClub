@@ -1249,6 +1249,137 @@ final Map<String, Menu> goldenHandBuiltMenus = <String, Menu>{
 };
 
 // ---------------------------------------------------------------------------
+// Menu languages (D40, issue #579)
+// ---------------------------------------------------------------------------
+
+/// A pasted menu of [categories], each a heading and its dishes as
+/// `(name, description, price)`; dish ids run `l1`, `l2`, … across the
+/// menu unless a dish repeats an earlier name, which reuses its id.
+Menu languageMenu(
+  String id,
+  List<(String, List<(String, String, double)>)> categories,
+) {
+  final ids = <String, String>{};
+  return Menu(
+    venueRef: VenueRef(source: MenuSource.scan, platformId: 'language-$id'),
+    currency: 'ILS',
+    fetchedAt: goldenNow,
+    categories: <MenuCategory>[
+      for (final (index, (heading, dishes)) in categories.indexed)
+        MenuCategory(
+          id: 'c${index + 1}',
+          name: heading,
+          dishes: <Dish>[
+            for (final (name, description, price) in dishes)
+              menuDish(
+                ids.putIfAbsent(name, () => 'l${ids.length + 1}'),
+                name,
+                description: description,
+                price: price,
+              ),
+          ],
+        ),
+    ],
+  );
+}
+
+/// Menus for `menuLanguageOf` at and around its threshold, by name.
+final Map<String, Menu> goldenLanguageMenus = <String, Menu>{
+  'hebrew_menu_english_names': languageMenu('hen', [
+    (
+      'עיקריות',
+      [
+        ('Caesar salad', 'חסה, פרמזן וקרוטונים', 52),
+        ('Burger', 'לחמנייה, צ׳יפס', 68),
+        ('Pad thai', '', 58),
+        ('Sashimi', '', 64),
+        ('שניצל', 'עם פירה', 62),
+      ],
+    ),
+  ]),
+  'english_majority': languageMenu('enm', [
+    (
+      'Mains',
+      [
+        ('Grilled entrecote', 'with butter and steamed broccoli', 120),
+        ('Spaghetti bolognese', '', 60),
+        ('Chicken schnitzel', 'with fries', 62),
+        ('שקשוקה', '', 48),
+        ('סלט ירוק', '', 40),
+      ],
+    ),
+  ]),
+  'tie_stays_hebrew': languageMenu('tie', [
+    (
+      'Menu',
+      [
+        ('Steak', '', 110),
+        ('Fish and chips', '', 70),
+        ('קבב', '', 60),
+        ('חומוס', '', 30),
+      ],
+    ),
+  ]),
+  'one_over_the_tie': languageMenu('one', [
+    (
+      'Menu',
+      [
+        ('Steak', '', 110),
+        ('Fish and chips', '', 70),
+        ('Omelette', '', 40),
+        ('קבב', '', 60),
+        ('חומוס', '', 30),
+      ],
+    ),
+  ]),
+  'hebrew_bar_english_drinks': languageMenu('bar', [
+    (
+      'קוקטיילים',
+      [('Negroni', '', 52), ('Aperol spritz', '', 48), ('Mojito', '', 46)],
+    ),
+    ('בירות', [('Heineken', '', 32), ('Stella Artois', '', 34)]),
+    ('אוכל', [('כנפיים', 'ברוטב חריף', 48), ('צ׳יפס', '', 28)]),
+  ]),
+  'english_drinks_only': languageMenu('drk', [
+    ('Drinks', [('Cola', '', 12), ('Lemonade', '', 14), ('Espresso', '', 10)]),
+  ]),
+  'latin_notice_hebrew_food': languageMenu('ntc', [
+    ('Dear customers', [('Dear customers, please note', '', 0)]),
+    ('עיקריות', [('אנטריקוט', '', 120), ('Steak frites', '', 98)]),
+  ]),
+  'no_letters': languageMenu('nol', [
+    ('Menu', [('1/2', '', 20), ('№ 5 — 300', '', 30)]),
+  ]),
+  'cyrillic': languageMenu('cyr', [
+    ('Меню', [('Борщ', 'со сметаной', 30), ('Пельмени', '', 40)]),
+  ]),
+  'accented_latin': languageMenu('acc', [
+    (
+      'Desserts',
+      [
+        ('Crème brûlée', '', 38),
+        ('Jalapeño poppers', '', 34),
+        ('עוגת גבינה', '', 36),
+      ],
+    ),
+  ]),
+  'hebrew_with_an_english_word': languageMenu('bbq', [
+    (
+      'Mains',
+      [('המבורגר BBQ', '', 68), ('Ribs', 'צלעות בגריל', 98), ('Wings', '', 48)],
+    ),
+  ]),
+  'drink_listed_first_counts_once': languageMenu('dup', [
+    ('Drinks', [('Iced tea', '', 14)]),
+    (
+      'Mains',
+      [('Iced tea', '', 14), ('Chicken wrap', '', 48), ('טוסט', '', 36)],
+    ),
+  ]),
+  'empty': languageMenu('emp', const []),
+};
+
+// ---------------------------------------------------------------------------
 // Dish kinds
 // ---------------------------------------------------------------------------
 

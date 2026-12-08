@@ -68,7 +68,8 @@ final class _UnreachableNetwork {
   ];
 }
 
-/// A one-dish menu to classify.
+/// A one-dish menu to classify, in Hebrew: a language an engine answers
+/// (D40).
 final Menu _menu = Menu(
   venueRef: const VenueRef(source: MenuSource.wolt, platformId: 'inventa'),
   currency: 'ILS',
@@ -80,7 +81,7 @@ final Menu _menu = Menu(
       dishes: <Dish>[
         Dish(
           id: 'd1',
-          name: 'Entrecote',
+          name: 'אנטריקוט',
           description: '',
           price: 98,
           options: <DishOption>[],
