@@ -454,6 +454,7 @@
     "placeholders": { "count": { "type": "int" }, "pages": { "type": "String" } }
   },
   "scannedMenuPagesUnread": "{count, plural, =1{לא ניתן היה לקרוא עמוד אחד, ולכן המנות שבו חסרות בתפריט הזה.} other{לא ניתן היה לקרוא {count} עמודים, ולכן המנות שבהם חסרות בתפריט הזה.}}",
+  "menuDishCapNotice": "קטוקלאב קורא עד {count} מנות מתפריט אחד, ולכן מנות שבאות אחרי האחרונה שמוצגת כאן לא נקראו.",
   "@scannedMenuPagesUnread": {
     "placeholders": { "count": { "type": "int" } }
   },

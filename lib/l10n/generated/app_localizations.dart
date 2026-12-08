@@ -1724,6 +1724,12 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 page could not be read, so its dishes are missing from this menu.} other{{count} pages could not be read, so their dishes are missing from this menu.}}'**
   String scannedMenuPagesUnread(int count);
 
+  /// A pasted, scanned or website menu that reached the dish limit (#581); count is the limit.
+  ///
+  /// In en, this message translates to:
+  /// **'KetoClub reads at most {count} dishes from one menu, so any dishes after the last one shown were not read.'**
+  String menuDishCapNotice(int count);
+
   /// No description provided for @scannedMenuRetakeAction.
   ///
   /// In en, this message translates to:

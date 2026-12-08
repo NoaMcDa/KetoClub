@@ -496,6 +496,11 @@
     "description": "Some pages of a scan gave no text at all (#565).",
     "placeholders": { "count": { "type": "int" } }
   },
+  "menuDishCapNotice": "KetoClub reads at most {count} dishes from one menu, so any dishes after the last one shown were not read.",
+  "@menuDishCapNotice": {
+    "description": "A pasted, scanned or website menu that reached the dish limit (#581); count is the limit.",
+    "placeholders": { "count": { "type": "int", "format": "decimalPattern" } }
+  },
   "scannedMenuRetakeAction": "Take again",
   "scanImprovingLine": "KetoClub is reading your photos again, more closely…",
   "scanImprovedNotice": "KetoClub read your photos again and updated the menu.",

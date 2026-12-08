@@ -1108,6 +1108,15 @@ class AppLocalizationsHe extends AppLocalizations {
   }
 
   @override
+  String menuDishCapNotice(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'קטוקלאב קורא עד $countString מנות מתפריט אחד, ולכן מנות שבאות אחרי האחרונה שמוצגת כאן לא נקראו.';
+  }
+
+  @override
   String get scannedMenuRetakeAction => 'צילום מחדש';
 
   @override

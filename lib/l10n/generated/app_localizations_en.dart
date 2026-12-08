@@ -1102,6 +1102,15 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String menuDishCapNotice(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'KetoClub reads at most $countString dishes from one menu, so any dishes after the last one shown were not read.';
+  }
+
+  @override
   String get scannedMenuRetakeAction => 'Take again';
 
   @override
