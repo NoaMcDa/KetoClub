@@ -11,6 +11,7 @@ typedef RecordedVisit = ({
   double? score,
   int? greenCount,
   int? yellowCount,
+  int? redCount,
 });
 
 /// A [VisitHistoryStore] backed by an in-memory map keyed by
@@ -58,6 +59,7 @@ final class FakeVisitHistoryStore implements VisitHistoryStore {
     double? score,
     int? greenCount,
     int? yellowCount,
+    int? redCount,
   }) async {
     recordCalls.add((
       ref: ref,
@@ -67,6 +69,7 @@ final class FakeVisitHistoryStore implements VisitHistoryStore {
       score: score,
       greenCount: greenCount,
       yellowCount: yellowCount,
+      redCount: redCount,
     ));
     final now = clock.now();
     final existing = _entries[ref.cacheKey];
@@ -76,11 +79,13 @@ final class FakeVisitHistoryStore implements VisitHistoryStore {
       city: city ?? existing?.city,
       firstOpenedAt: existing?.firstOpenedAt ?? now,
       lastOpenedAt: now,
-      openCount: (existing?.openCount ?? 0) + 1,
+      // The real stores' rule: within the window, the same visit (#591).
+      openCount: openCountAfter(existing, now),
       dishCount: dishCount ?? existing?.dishCount,
       score: score ?? existing?.score,
       greenCount: greenCount ?? existing?.greenCount,
       yellowCount: yellowCount ?? existing?.yellowCount,
+      redCount: redCount ?? existing?.redCount,
     );
   }
 
@@ -104,6 +109,7 @@ final class FakeVisitHistoryStore implements VisitHistoryStore {
       score: existing.score,
       greenCount: existing.greenCount,
       yellowCount: existing.yellowCount,
+      redCount: existing.redCount,
     );
   }
 

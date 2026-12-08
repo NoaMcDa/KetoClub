@@ -767,7 +767,7 @@ abstract class AppLocalizations {
   /// No description provided for @savedPlaceholderBody.
   ///
   /// In en, this message translates to:
-  /// **'Every menu you open is listed here with its score and counts until you remove it. Menus opened in the last day also work offline.'**
+  /// **'Every menu you open is listed here with its score and counts until you remove it. Each one says how long its copy stays on this device.'**
   String get savedPlaceholderBody;
 
   /// No description provided for @savedLoading.
@@ -829,6 +829,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Kept, no expiry'**
   String get savedKept;
+
+  /// No description provided for @savedScanKept.
+  ///
+  /// In en, this message translates to:
+  /// **'Kept: a pasted or scanned menu has no other copy'**
+  String get savedScanKept;
 
   /// No description provided for @savedKeep.
   ///

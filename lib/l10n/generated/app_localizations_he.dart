@@ -409,7 +409,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get savedPlaceholderBody =>
-      'כל תפריט שאתם פותחים מופיע כאן עם הציון ומספרי המנות שלו, עד שתסירו אותו. תפריטים שנפתחו ביממה האחרונה זמינים גם ללא חיבור לאינטרנט.';
+      'כל תפריט שאתם פותחים מופיע כאן עם הציון ומספרי המנות שלו, עד שתסירו אותו. ליד כל אחד כתוב כמה זמן העותק שלו נשמר במכשיר.';
 
   @override
   String get savedLoading => 'טוען את התפריטים האחרונים שלך…';
@@ -480,6 +480,9 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get savedKept => 'נשמר, ללא תפוגה';
+
+  @override
+  String get savedScanKept => 'נשמר: לתפריט שהודבק או נסרק אין עותק אחר';
 
   @override
   String get savedKeep => 'שמור';
@@ -767,8 +770,8 @@ class AppLocalizationsHe extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count עם שינויים',
-      one: 'אחת עם שינויים',
+      other: '$count מנות עם שינויים',
+      one: 'מנה אחת עם שינויים',
     );
     return '$_temp0';
   }

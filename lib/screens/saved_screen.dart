@@ -9,6 +9,7 @@ import 'package:ketoclub/state/saved_controller.dart';
 import 'package:ketoclub/theme/verdict_colors.dart';
 import 'package:ketoclub/utils/constants.dart';
 import 'package:ketoclub/utils/venue_route.dart';
+import 'package:ketoclub/widgets/content_direction.dart';
 import 'package:ketoclub/widgets/content_width.dart';
 import 'package:ketoclub/widgets/engine_chip.dart';
 import 'package:ketoclub/widgets/keto_score_badge.dart';
@@ -38,15 +39,26 @@ String _platformName(VenueRef ref, AppLocalizations l10n) =>
 
 /// The title a Recent row shows (issue #313): the venue name its visit
 /// recorded, else its cached menu's own, else its reference — except for
-/// a pasted menu, whose reference is a hash and reads as
-/// [AppLocalizations.sourceScanned], and a website, which reads as its
-/// host.
+/// a pasted or scanned menu, whose reference is a hash and which reads as
+/// its first dishes (issue #591: two of them both read "Pasted menu"), or
+/// as [AppLocalizations.sourceScanned] once nothing of it is cached; and a
+/// website, which reads as its host.
 String _entryTitle(RecentEntry entry, AppLocalizations l10n) =>
     entry.venueName ??
     switch (entry.ref.source) {
-      MenuSource.scan || MenuSource.website => _platformName(entry.ref, l10n),
+      MenuSource.scan => _dishesTitle(entry) ?? _platformName(entry.ref, l10n),
+      MenuSource.website => _platformName(entry.ref, l10n),
       _ => entry.ref.platformId,
     };
+
+/// A menu no one named, called by its first dishes, with an ellipsis when
+/// it has more (issue #591); null when nothing of it is cached.
+String? _dishesTitle(RecentEntry entry) {
+  final names = entry.firstDishNames;
+  if (names.isEmpty) return null;
+  final more = (entry.dishCount ?? names.length) > names.length;
+  return '${names.join(', ')}${more ? '…' : ''}';
+}
 
 /// Where a Recent row's menu came from (issue #313): its platform, with
 /// the venue's city beside it when the visit recorded one.
@@ -71,10 +83,10 @@ String _availabilityLabel(
     return entry.isGone ? l10n.savedScanGone : l10n.savedNotOnDevice;
   }
   // A scan or paste has no platform to ask again, so the cache never
-  // expires it and there is no countdown to show (#288).
-  if (cached.pinned || entry.ref.source == MenuSource.scan) {
-    return l10n.savedKept;
-  }
+  // expires it and there is no countdown to show (#288); the row says why
+  // (issue #591).
+  if (entry.ref.source == MenuSource.scan) return l10n.savedScanKept;
+  if (cached.pinned) return l10n.savedKept;
   return cacheExpiryLabel(cached.fetchedAt, now, l10n);
 }
 
@@ -402,15 +414,31 @@ class _SavedEntryTile extends StatelessWidget {
     final dishCount = entry.dishCount;
     final green = entry.greenCount;
     final yellow = entry.yellowCount;
+    final red = entry.redCount;
     final engine = entry.engine;
     final openCount = entry.visit.openCount;
+    final verdicts = VerdictColors.of(context);
+    // The menu's three tiles, by the same names (issue #591): the row
+    // showed only two, worded so "0 dishes as-is" read like a total.
     final counts = <Widget>[
       if (dishCount != null) Text(l10n.savedEntryDishCount(dishCount)),
-      if (score != null && green != null) Text(l10n.venueCardGreenCount(green)),
+      if (score != null && green != null)
+        _VerdictCount(
+          label: l10n.tileGreenLabel,
+          count: green,
+          tone: verdicts.green,
+        ),
       if (score != null && yellow != null)
-        Text(l10n.venueCardYellowCount(yellow)),
+        _VerdictCount(
+          label: l10n.tileYellowLabel,
+          count: yellow,
+          tone: verdicts.amber,
+        ),
+      if (score != null && red != null)
+        _VerdictCount(label: l10n.tileRedLabel, count: red, tone: verdicts.red),
       if (engine != null) EngineChip(engine: engine),
     ];
+    final pinnable = entry.isCached && entry.ref.source != MenuSource.scan;
 
     return Dismissible(
       key: ValueKey(entry.ref.cacheKey),
@@ -443,13 +471,13 @@ class _SavedEntryTile extends StatelessWidget {
             // A Wrap, not a Row: at a large text size the badge drops under
             // the title instead of overflowing beside it (#462).
             title: score == null
-                ? Text(title)
+                ? _titleText(context, title)
                 : Wrap(
                     crossAxisAlignment: WrapCrossAlignment.center,
                     spacing: 10,
                     runSpacing: 4,
                     children: [
-                      Text(title),
+                      _titleText(context, title),
                       KetoScoreBadge(score: score, inline: true),
                     ],
                   ),
@@ -460,7 +488,16 @@ class _SavedEntryTile extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(l10n.menuSourceLine(_sourceLabel(entry, l10n), opened)),
                 const SizedBox(height: 2),
-                Text(availability, style: theme.textTheme.bodySmall),
+                // The pin sits beside the line it changes, with a word, not
+                // only an icon (issue #591).
+                Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 4,
+                  children: [
+                    Text(availability, style: theme.textTheme.bodySmall),
+                    if (pinnable) _keepButton(l10n, title),
+                  ],
+                ),
                 if (openCount > 1) ...[
                   const SizedBox(height: 2),
                   Text(
@@ -479,55 +516,58 @@ class _SavedEntryTile extends StatelessWidget {
                 ],
               ],
             ),
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (entry.isCached && entry.ref.source != MenuSource.scan)
-                  Semantics(
-                    label: entry.isPinned
-                        ? l10n.savedUnkeepSemanticLabel(title)
-                        : l10n.savedKeepSemanticLabel(title),
-                    button: true,
-                    toggled: entry.isPinned,
-                    // The button's own tap is excluded with its children,
-                    // so the node carries it (issue #285).
-                    onTap: onTogglePin,
-                    excludeSemantics: true,
-                    child: IconButton(
-                      icon: Icon(
-                        entry.isPinned
-                            ? Icons.push_pin
-                            : Icons.push_pin_outlined,
-                      ),
-                      tooltip: entry.isPinned
-                          ? l10n.savedUnkeep
-                          : l10n.savedKeep,
-                      onPressed: onTogglePin,
-                    ),
-                  ),
-                Semantics(
-                  label: l10n.savedRemoveSemanticLabel(title),
-                  button: true,
-                  onTap: onRemove,
-                  excludeSemantics: true,
-                  child: IconButton(
-                    // The one destructive look, shared with Settings' "Clear"
-                    // (#254); the pin beside it stays neutral.
-                    icon: Icon(
-                      Icons.delete_outline,
-                      color: VerdictColors.of(context).red.ink,
-                    ),
-                    tooltip: l10n.savedRemove,
-                    onPressed: onRemove,
-                  ),
-                ),
-              ],
+            trailing: Semantics(
+              label: l10n.savedRemoveSemanticLabel(title),
+              button: true,
+              onTap: onRemove,
+              excludeSemantics: true,
+              child: IconButton(
+                // The one destructive look, shared with Settings' "Clear"
+                // (#254); the Keep button stays neutral.
+                icon: Icon(Icons.delete_outline, color: verdicts.red.ink),
+                tooltip: l10n.savedRemove,
+                onPressed: onRemove,
+              ),
             ),
           ),
         ),
       ),
     );
   }
+
+  /// [title] in the direction its own words read (issue #591): a menu
+  /// titled by its Hebrew dishes reads right to left in the English UI.
+  Widget _titleText(BuildContext context, String title) => Text(
+    title,
+    textDirection: contentDirection(title, Directionality.of(context)),
+  );
+
+  /// The labelled Keep toggle (issue #591): "Keep" or "Stop keeping" in
+  /// words beside the pin, which alone was an unlabelled icon. One button
+  /// to a screen reader, named for [title] and marked toggled (#285).
+  Widget _keepButton(AppLocalizations l10n, String title) => Semantics(
+    label: entry.isPinned
+        ? l10n.savedUnkeepSemanticLabel(title)
+        : l10n.savedKeepSemanticLabel(title),
+    button: true,
+    toggled: entry.isPinned,
+    // The button's own tap is excluded with its children, so the node
+    // carries it (issue #285).
+    onTap: onTogglePin,
+    excludeSemantics: true,
+    child: TextButton.icon(
+      onPressed: onTogglePin,
+      style: TextButton.styleFrom(
+        visualDensity: VisualDensity.compact,
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+      ),
+      icon: Icon(
+        entry.isPinned ? Icons.push_pin : Icons.push_pin_outlined,
+        size: 18,
+      ),
+      label: Text(entry.isPinned ? l10n.savedUnkeep : l10n.savedKeep),
+    ),
+  );
 
   /// [card] with the rename gestures when [onRename] is set (issue #315):
   /// a long-press, and a screen-reader action labelled for [title]. A
@@ -542,6 +582,40 @@ class _SavedEntryTile extends StatelessWidget {
             rename,
       },
       child: GestureDetector(onLongPress: rename, child: card),
+    );
+  }
+}
+
+/// One of a Recent row's three verdict counts (issue #591): a dot in the
+/// verdict's colour, then "{label}: {count}" under the menu tiles' own
+/// names, so it needs no plural and reads the same in both languages.
+class _VerdictCount extends StatelessWidget {
+  const new({required this.label, required this.count, required this.tone});
+
+  /// The verdict's name, as its tile on the menu screen shows it.
+  final String label;
+
+  /// How many dishes have this verdict.
+  final int count;
+
+  /// The verdict's colours; the dot is its ink.
+  final VerdictTone tone;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ExcludeSemantics(
+          child: DecoratedBox(
+            decoration: BoxDecoration(color: tone.ink, shape: BoxShape.circle),
+            child: const SizedBox.square(dimension: 8),
+          ),
+        ),
+        const SizedBox(width: 4),
+        Text(l10n.tileSemanticLabel(label, count)),
+      ],
     );
   }
 }

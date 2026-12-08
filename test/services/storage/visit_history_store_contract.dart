@@ -73,6 +73,29 @@ void runVisitHistoryStoreContract(
       expect(entry.lastOpenedAt, _start.add(const Duration(hours: 3)));
     });
 
+    test('a reopening within the window is the same visit: it counts no '
+        'new opening but moves the last-opened time (issue #591)', () async {
+      // Arrange: a reload, a moment before the window closes.
+      await store.recordVisit(_woltRef);
+      clock.advance(sameVisitWindow - const Duration(minutes: 1));
+
+      // Act
+      await store.recordVisit(_woltRef, redCount: 3);
+
+      // Assert
+      final entry = (await store.read(_woltRef))!;
+      expect(entry.openCount, 1);
+      expect(entry.lastOpenedAt, clock.now());
+      expect(entry.redCount, 3);
+
+      // Act: once the window has passed, it is a visit again.
+      clock.advance(sameVisitWindow);
+      await store.recordVisit(_woltRef);
+
+      // Assert
+      expect((await store.read(_woltRef))!.openCount, 2);
+    });
+
     test('a null never erases a recorded value', () async {
       // Arrange
       await store.recordVisit(

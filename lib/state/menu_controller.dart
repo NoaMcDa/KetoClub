@@ -876,6 +876,7 @@ final class MenuController extends ChangeNotifier {
       score: counts?.score,
       greenCount: counts?.green,
       yellowCount: counts?.yellow,
+      redCount: counts?.red,
     );
     // The store never lets a null erase a recorded value, so what it now
     // holds is what was written, else what it held before.
@@ -1023,6 +1024,7 @@ final class MenuController extends ChangeNotifier {
       score: counts.score,
       greenCount: counts.green,
       yellowCount: counts.yellow,
+      redCount: counts.red,
     );
     if (newRef != oldRef) {
       // Written before the first reading is forgotten, so an interruption
@@ -1079,6 +1081,7 @@ final class MenuController extends ChangeNotifier {
       score: counts.score,
       greenCount: counts.green,
       yellowCount: counts.yellow,
+      redCount: counts.red,
     );
     if (!_isCurrent(generation)) return false;
     _analysis = analysis;

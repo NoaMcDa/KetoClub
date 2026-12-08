@@ -409,7 +409,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get savedPlaceholderBody =>
-      'Every menu you open is listed here with its score and counts until you remove it. Menus opened in the last day also work offline.';
+      'Every menu you open is listed here with its score and counts until you remove it. Each one says how long its copy stays on this device.';
 
   @override
   String get savedLoading => 'Loading your recent menus…';
@@ -476,6 +476,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get savedKept => 'Kept, no expiry';
+
+  @override
+  String get savedScanKept =>
+      'Kept: a pasted or scanned menu has no other copy';
 
   @override
   String get savedKeep => 'Keep';

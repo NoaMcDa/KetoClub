@@ -82,7 +82,9 @@ class KetoScoreBadge extends StatelessWidget {
       // only; `toUpperCase()` is a no-op on the Hebrew string, which
       // has no case, so this stays correct in both languages.
       l10n.menuKetoScoreLabel.toUpperCase(),
-      style: labelStyle?.copyWith(fontSize: 9, letterSpacing: 0.8),
+      // 11px, not 9: at 9 the label was too small to read beside the
+      // number on a Recent row (issue #591).
+      style: labelStyle?.copyWith(fontSize: 11, letterSpacing: 0.6),
     );
 
     return Semantics(

@@ -169,7 +169,7 @@
   "notFoundBody": "אין דף בכתובת הזאת. ייתכן שהקישור ישן או שגוי.",
   "notFoundAction": "מעבר לגילוי",
   "savedPlaceholderTitle": "תפריטים אחרונים",
-  "savedPlaceholderBody": "כל תפריט שאתם פותחים מופיע כאן עם הציון ומספרי המנות שלו, עד שתסירו אותו. תפריטים שנפתחו ביממה האחרונה זמינים גם ללא חיבור לאינטרנט.",
+  "savedPlaceholderBody": "כל תפריט שאתם פותחים מופיע כאן עם הציון ומספרי המנות שלו, עד שתסירו אותו. ליד כל אחד כתוב כמה זמן העותק שלו נשמר במכשיר.",
   "savedLoading": "טוען את התפריטים האחרונים שלך…",
   "savedEntryDishCount": "{count, plural, one{מנה אחת} two{שתי מנות} other{{count} מנות}}",
   "@savedEntryDishCount": {
@@ -198,6 +198,7 @@
   },
   "savedExpired": "פג תוקף, יתרענן בפתיחה",
   "savedKept": "נשמר, ללא תפוגה",
+  "savedScanKept": "נשמר: לתפריט שהודבק או נסרק אין עותק אחר",
   "savedKeep": "שמור",
   "savedKeepSemanticLabel": "שמור את {venue} מעבר לתפוגה",
   "@savedKeepSemanticLabel": {
@@ -306,7 +307,7 @@
   "@venueCardGreenCount": {
     "placeholders": { "count": { "type": "num" } }
   },
-  "venueCardYellowCount": "{count, plural, one{אחת עם שינויים} other{{count} עם שינויים}}",
+  "venueCardYellowCount": "{count, plural, one{מנה אחת עם שינויים} other{{count} מנות עם שינויים}}",
   "@venueCardYellowCount": {
     "placeholders": { "count": { "type": "num" } }
   },

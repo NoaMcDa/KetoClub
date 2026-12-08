@@ -63,6 +63,16 @@ final class RecentEntry {
   int? get yellowCount =>
       cached?.score != null ? cached?.yellowCount : visit.yellowCount;
 
+  /// How many dishes were placed red, from the same source as [score];
+  /// null when that source has no count, as a visit recorded before issue
+  /// #591 has not.
+  int? get redCount =>
+      cached?.score != null ? cached?.redCount : visit.redCount;
+
+  /// The cached copy's first dish names (issue #591), the title of a menu
+  /// no platform names; empty when nothing is cached.
+  List<String> get firstDishNames => cached?.firstDishNames ?? const <String>[];
+
   /// How many dishes the menu has: the cached copy's count, else the
   /// visit's snapshot; null when neither knows.
   int? get dishCount => cached?.dishCount ?? visit.dishCount;
@@ -271,6 +281,7 @@ final class SavedController extends ChangeNotifier {
     score: visit.score,
     greenCount: visit.greenCount,
     yellowCount: visit.yellowCount,
+    redCount: visit.redCount,
   );
 
   /// [value] trimmed, or null when nothing is left of it.

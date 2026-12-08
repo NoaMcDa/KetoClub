@@ -657,6 +657,7 @@ final class FlowFakeVisitHistoryStore implements VisitHistoryStore {
     double? score,
     int? greenCount,
     int? yellowCount,
+    int? redCount,
   }) async {
     final now = FlowFakeClock().now();
     final existing = _entries[ref.cacheKey];
@@ -666,11 +667,13 @@ final class FlowFakeVisitHistoryStore implements VisitHistoryStore {
       city: city ?? existing?.city,
       firstOpenedAt: existing?.firstOpenedAt ?? now,
       lastOpenedAt: now,
-      openCount: (existing?.openCount ?? 0) + 1,
+      // The real stores' rule: within the window, the same visit (#591).
+      openCount: openCountAfter(existing, now),
       dishCount: dishCount ?? existing?.dishCount,
       score: score ?? existing?.score,
       greenCount: greenCount ?? existing?.greenCount,
       yellowCount: yellowCount ?? existing?.yellowCount,
+      redCount: redCount ?? existing?.redCount,
     );
   }
 
@@ -693,6 +696,7 @@ final class FlowFakeVisitHistoryStore implements VisitHistoryStore {
       score: existing.score,
       greenCount: existing.greenCount,
       yellowCount: existing.yellowCount,
+      redCount: existing.redCount,
     );
   }
 

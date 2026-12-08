@@ -135,6 +135,8 @@ final class CachedMenuEntry {
     this.score,
     this.greenCount = 0,
     this.yellowCount = 0,
+    this.redCount = 0,
+    this.firstDishNames = const <String>[],
     this.pinned = false,
   });
 
@@ -151,6 +153,7 @@ final class CachedMenuEntry {
   factory CachedMenuEntry.summarise(CachedMenu cached, {bool pinned = false}) {
     final analysis = cached.analysis;
     final menu = cached.menu;
+    final firstDishNames = _firstDishNames(menu);
     if (analysis is! MenuAnalysed) {
       return CachedMenuEntry(
         ref: menu.venueRef,
@@ -158,6 +161,7 @@ final class CachedMenuEntry {
         fetchedAt: menu.fetchedAt,
         dishCount: listedDishCount(menu),
         engine: null,
+        firstDishNames: firstDishNames,
         pinned: pinned,
       );
     }
@@ -173,8 +177,24 @@ final class CachedMenuEntry {
       score: score,
       greenCount: score == null ? 0 : counts.green,
       yellowCount: score == null ? 0 : counts.yellow,
+      redCount: score == null ? 0 : counts.red,
+      firstDishNames: firstDishNames,
       pinned: pinned,
     );
+  }
+
+  /// The names of [menu]'s first two dishes, trimmed, skipping blanks: what
+  /// a pasted or scanned menu, which no platform names, is called in the
+  /// Recent list (issue #591), so two of them read apart. Read from the
+  /// device's own cached copy, never stored anywhere else.
+  /// A restaurant's notice line is not a dish and is skipped (#445).
+  static List<String> _firstDishNames(Menu menu) {
+    final kinds = dishKindsOf(menu);
+    return <String>[
+      for (final dish in menu.allDishes)
+        if (kinds[dish.id] != DishKind.notice && dish.name.trim().isNotEmpty)
+          dish.name.trim(),
+    ].take(2).toList(growable: false);
   }
 
   /// Which venue, on which platform, this entry is for.
@@ -208,6 +228,15 @@ final class CachedMenuEntry {
   /// null.
   final int yellowCount;
 
+  /// How many dishes the cached analysis placed red; 0 when [score] is
+  /// null (issue #591).
+  final int redCount;
+
+  /// The names of the cached menu's first two dishes (issue #591): a
+  /// pasted or scanned menu's title in the Recent list. Empty when it has
+  /// none.
+  final List<String> firstDishNames;
+
   /// Whether the user asked to keep this entry past the cache window
   /// ([MenuCache.pin]), exempting it from expiry.
   final bool pinned;
@@ -225,6 +254,8 @@ final class CachedMenuEntry {
     score: score,
     greenCount: greenCount,
     yellowCount: yellowCount,
+    redCount: redCount,
+    firstDishNames: firstDishNames,
     pinned: pinned,
   );
 
@@ -239,6 +270,8 @@ final class CachedMenuEntry {
       other.score == score &&
       other.greenCount == greenCount &&
       other.yellowCount == yellowCount &&
+      other.redCount == redCount &&
+      listEquals(other.firstDishNames, firstDishNames) &&
       other.pinned == pinned;
 
   @override
@@ -251,6 +284,8 @@ final class CachedMenuEntry {
     score,
     greenCount,
     yellowCount,
+    redCount,
+    Object.hashAll(firstDishNames),
     pinned,
   );
 

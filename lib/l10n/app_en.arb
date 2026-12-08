@@ -177,7 +177,7 @@
   "notFoundBody": "There is no page at this address. The link may be old or mistyped.",
   "notFoundAction": "Go to Explore",
   "savedPlaceholderTitle": "Recent menus",
-  "savedPlaceholderBody": "Every menu you open is listed here with its score and counts until you remove it. Menus opened in the last day also work offline.",
+  "savedPlaceholderBody": "Every menu you open is listed here with its score and counts until you remove it. Each one says how long its copy stays on this device.",
   "savedLoading": "Loading your recent menus…",
   "savedEntryDishCount": "{count, plural, one{1 dish} other{{count} dishes}}",
   "@savedEntryDishCount": {
@@ -206,6 +206,7 @@
   },
   "savedExpired": "Expired, refreshes when opened",
   "savedKept": "Kept, no expiry",
+  "savedScanKept": "Kept: a pasted or scanned menu has no other copy",
   "savedKeep": "Keep",
   "savedKeepSemanticLabel": "Keep {venue} past its expiry",
   "@savedKeepSemanticLabel": {
