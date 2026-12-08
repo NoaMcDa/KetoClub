@@ -45,7 +45,8 @@ reason at its status (400 ``invalidUrl``, 403 ``disallowedByRobots`` /
 ``aiReserved`` (a ``<meta>`` opt-out too), 404 ``notFound``, 413
 ``tooLarge``, 415 ``unsupportedContent``, 422 ``jsOnlyPage``, 429
 ``siteRateLimited`` (the site's budget) / ``rateLimited`` (this install's),
-502 ``offline`` / ``upstreamStatus``, 504 ``timeout``),
+502 ``offline`` / ``upstreamStatus`` (no answer) / ``siteRefused`` (the
+site turned the reader away, #617), 504 ``timeout``),
 404 ``menuNotFound`` (no menu on the site or its one linked page), and, for
 a PDF that could not be read, 502 with the ``/v1/scan`` reason
 (``notConfigured``) or 422 ``noDishesFound``. The URL travels in the body

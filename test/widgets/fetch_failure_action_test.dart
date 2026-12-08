@@ -197,6 +197,7 @@ void main() {
       (MenuFetchFailureReason.websitePdfUnread, _en.actionRetry),
       (MenuFetchFailureReason.menuNotFound, _en.actionBackToSearch),
       (MenuFetchFailureReason.disallowedByRobots, _en.actionBackToSearch),
+      (MenuFetchFailureReason.websiteRefused, _en.actionBackToSearch),
       (MenuFetchFailureReason.jsOnlyPage, _en.actionBackToSearch),
       (MenuFetchFailureReason.websiteTooLarge, _en.actionBackToSearch),
     ]) {
@@ -225,6 +226,10 @@ void main() {
           findsOneWidget,
         );
         expect(scanned, isTrue);
+        // Try again only where asking again can help (issue #617).
+        if (first != _en.actionRetry) {
+          expect(find.text(_en.actionRetry), findsNothing);
+        }
       });
     }
 

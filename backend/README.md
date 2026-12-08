@@ -102,6 +102,7 @@ kept in step.
   | 429 | `siteRateLimited` | the per-host limit (the site's budget, shared by every install) |
   | 429 | `rateLimited` | the per-install limit |
   | 502 | `offline` | the site (or its `robots.txt`) could not be reached, answered 5xx on `robots.txt`, or its host did not resolve |
+  | 502 | `siteRefused` | the site turned the reader away (#617): 401, 403, 429 or 451, or a bot protection's challenge (`cf-mitigated: challenge`) on the page or in place of its `robots.txt`; asking again gets the same answer |
   | 502 | `upstreamStatus` | any other non-2xx from the site, or more than five redirects |
   | 504 | `timeout` | the site did not answer in time: one read over 15 s, the whole fetch (every hop and its `robots.txt`) over `WEBSITE_FETCH_DEADLINE_SECONDS`, or reading the page over `WEBSITE_PARSE_BUDGET_SECONDS` |
 

@@ -1491,7 +1491,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String websiteUnreachable(String site) {
-    return 'KetoClub could not read $site: the site did not answer, or turned the request away. Try again later, or paste or photograph the menu in the Scan tab.';
+    return 'KetoClub could not reach $site: the site did not answer. Check the address and try again later, or paste or photograph the menu in the Scan tab.';
+  }
+
+  @override
+  String websiteRefused(String site) {
+    return '$site turned KetoClub\'s request away, so its menu cannot be read from the site. Paste or photograph the menu in the Scan tab instead.';
   }
 
   @override

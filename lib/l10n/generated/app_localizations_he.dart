@@ -1492,7 +1492,12 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String websiteUnreachable(String site) {
-    return 'קטוקלאב לא הצליח לקרוא את $site: האתר לא ענה, או דחה את הבקשה. נסו שוב מאוחר יותר, או הדביקו או צלמו את התפריט בלשונית הסריקה.';
+    return 'קטוקלאב לא הצליח להגיע אל $site: האתר לא ענה. בדקו את הכתובת ונסו שוב מאוחר יותר, או הדביקו או צלמו את התפריט בלשונית הסריקה.';
+  }
+
+  @override
+  String websiteRefused(String site) {
+    return '$site דחה את הבקשה של קטוקלאב, ולכן אי אפשר לקרוא את התפריט מהאתר. במקום זה הדביקו או צלמו את התפריט בלשונית הסריקה.';
   }
 
   @override

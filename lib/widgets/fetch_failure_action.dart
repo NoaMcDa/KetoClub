@@ -32,6 +32,8 @@ import 'package:ketoclub/models/failures.dart';
 /// - The website reasons that do not pass
 ///   ([MenuFetchFailureReason.menuNotFound],
 ///   [MenuFetchFailureReason.disallowedByRobots],
+///   [MenuFetchFailureReason.websiteRefused] (issue #617: asking again
+///   gets the same refusal),
 ///   [MenuFetchFailureReason.jsOnlyPage],
 ///   [MenuFetchFailureReason.websiteTooLarge]): back to search, and beside
 ///   it "Paste or scan a menu" (issue #598): the menu is still there to be
@@ -112,6 +114,7 @@ class FetchFailureAction extends StatelessWidget {
       ],
       MenuFetchFailureReason.menuNotFound ||
       MenuFetchFailureReason.disallowedByRobots ||
+      MenuFetchFailureReason.websiteRefused ||
       MenuFetchFailureReason.jsOnlyPage ||
       MenuFetchFailureReason.websiteTooLarge => <Widget>[back, ?scan],
       // The way that works in a browser comes first, filled; back to

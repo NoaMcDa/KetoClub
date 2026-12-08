@@ -24,7 +24,14 @@ stays in ``app.services.website``.
   ``WEBSITE_ROBOTS_TTL_SECONDS`` and read streamed, at most
   ``WEBSITE_MAX_ROBOTS_BYTES`` of it (#269). A 4xx robots.txt means no rules;
   a 5xx or an unreachable one means the site is not fetched (RFC 9309
-  §2.3.1.4).
+  §2.3.1.4), and a bot protection's challenge in its place is the site
+  turning the reader away (``siteRefused``, #617).
+- **Two kinds of failed answer** (#617): a site that could not be reached
+  (no such host, a refused or broken connection: ``offline``; no answer in
+  time: ``timeout``; a 5xx or a redirect loop: ``upstreamStatus``), which
+  may pass, and a site that answered and turned the reader away (401,
+  403, 429 or 451, or a bot protection's challenge: ``siteRefused``),
+  which asking again does not change.
 - **The site's budget** (``website_host_limiter``), per hop, across installs.
 - **Logged out, named.** Nothing of the inbound request is forwarded; every
   fetch sends ``WEBSITE_USER_AGENT``.
@@ -82,6 +89,22 @@ _ACCEPT: Final = "text/html,application/xhtml+xml,application/pdf;q=0.9,*/*;q=0.
 _ACCEPT_ENCODING: Final = "gzip, deflate"
 
 HostResolver = Callable[[str], Awaitable[list[str]]]
+
+REFUSING_STATUSES: Final = frozenset({401, 403, 429, 451})
+"""Final statuses by which a site answered and turned the reader away
+(#617): it wants a login (401), forbids it (403, the usual answer of a
+firewall or bot protection to a named crawler), says it asked too often
+(429: one request from KetoClub is a reader it does not want, not a burst
+to wait out) or will not serve it (451). 502 ``siteRefused``: asking again
+gets the same answer, so the app offers no Try again. Any other non-2xx is
+``upstreamStatus``, a site that is failing, which may pass."""
+
+
+def is_bot_wall(response: httpx.Response) -> bool:
+    """Whether ``response`` is a bot protection's challenge rather than the
+    site's own answer, whatever its status (#617): Cloudflare marks one with
+    ``cf-mitigated: challenge``, on a 403 or a 503."""
+    return response.headers.get("cf-mitigated", "").strip().lower() == "challenge"
 
 
 @dataclass(frozen=True, slots=True)
@@ -243,6 +266,8 @@ async def _robots_for(request: Request, scheme: str, host: str) -> RobotsRules:
     if response is None:
         raise BackendError(504, "timeout")
     try:
+        if is_bot_wall(response):
+            raise BackendError(502, "siteRefused")
         if response.status_code >= 500:
             raise BackendError(502, "offline")
         if 200 <= response.status_code < 300:
@@ -336,6 +361,8 @@ async def _read_document(
     status = response.status_code
     if status in (404, 410):
         raise BackendError(404, "notFound")
+    if status in REFUSING_STATUSES or is_bot_wall(response):
+        raise BackendError(502, "siteRefused")
     if not 200 <= status < 300:
         raise BackendError(502, "upstreamStatus")
     headers = {key.lower(): value for key, value in response.headers.items()}

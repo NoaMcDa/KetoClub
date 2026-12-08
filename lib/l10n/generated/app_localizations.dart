@@ -2249,8 +2249,14 @@ abstract class AppLocalizations {
   /// No description provided for @websiteUnreachable.
   ///
   /// In en, this message translates to:
-  /// **'KetoClub could not read {site}: the site did not answer, or turned the request away. Try again later, or paste or photograph the menu in the Scan tab.'**
+  /// **'KetoClub could not reach {site}: the site did not answer. Check the address and try again later, or paste or photograph the menu in the Scan tab.'**
   String websiteUnreachable(String site);
+
+  /// A restaurant website answered and refused to be read: a 401, 403, 429 or 451, or a bot protection's challenge (issue #617). No Try again is offered: asking again gets the same answer.
+  ///
+  /// In en, this message translates to:
+  /// **'{site} turned KetoClub\'s request away, so its menu cannot be read from the site. Paste or photograph the menu in the Scan tab instead.'**
+  String websiteRefused(String site);
 
   /// No description provided for @websiteTooLarge.
   ///

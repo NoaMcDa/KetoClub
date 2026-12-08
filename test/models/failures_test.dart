@@ -17,6 +17,7 @@ void main() {
         'disallowedByRobots',
         'jsOnlyPage',
         'websiteUnreachable',
+        'websiteRefused',
         'websiteTooLarge',
         'websiteRateLimited',
         'backendRateLimited',

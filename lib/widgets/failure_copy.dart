@@ -52,6 +52,7 @@ String fetchFailureMessage(
   MenuFetchFailureReason.websiteUnreachable => l10n.websiteUnreachable(
     platform ?? '',
   ),
+  MenuFetchFailureReason.websiteRefused => l10n.websiteRefused(platform ?? ''),
   MenuFetchFailureReason.websiteTooLarge => l10n.websiteTooLarge(
     platform ?? '',
   ),
