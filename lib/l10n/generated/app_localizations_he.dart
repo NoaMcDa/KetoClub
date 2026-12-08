@@ -1119,6 +1119,17 @@ class AppLocalizationsHe extends AppLocalizations {
       'קטוקלאב סיים לבדוק את כל המנות ועדכן את התפריט.';
 
   @override
+  String get menuImproveStoppedNotice =>
+      'קטוקלאב לא הצליח לסיים לבדוק את שאר המנות, ולכן התוצאות שלהן מבוססות על הכללים בלבד.';
+
+  @override
+  String get provisionalBadge => 'עדיין בבדיקה';
+
+  @override
+  String get provisionalBadgeSemanticLabel =>
+      'עדיין לא סופי: קטוקלאב עדיין בודק את המנה הזאת';
+
+  @override
   String get scanScreenIntro =>
       'צלמו את דפי התפריט, בחרו תמונות מהגלריה או בחרו קובץ PDF. קטוקלאב קורא את המנות מהדפים ומנתח אותן.';
 

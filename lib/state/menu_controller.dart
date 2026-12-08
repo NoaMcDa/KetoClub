@@ -1045,18 +1045,25 @@ final class MenuController extends ChangeNotifier {
     return true;
   }
 
-  /// [adoptImprovement] for the open menu itself (D38): [analysis] shown
+  /// [adoptImprovement] for the open menu itself (D38): [judged] shown
   /// for [menu], open at [ref], when every verdict names one of its
   /// dishes; saved beside it and recorded in the visit history first.
+  ///
+  /// Merged dish by dish, by id (issue #578): a dish Keton had already
+  /// judged on screen keeps that verdict, and every other dish takes the
+  /// one [judged] gives its own id. So the dishes before the server's
+  /// limit never change under the user, whatever order or content the
+  /// job's answer has.
   Future<bool> _adoptVerdicts(
     VenueRef ref,
     Menu menu,
-    MenuAnalysed analysis,
+    MenuAnalysed judged,
   ) async {
     final ids = <String>{for (final dish in menu.allDishes) dish.id};
-    if (!analysis.dishes.every((dish) => ids.contains(dish.dishId))) {
+    if (!judged.dishes.every((dish) => ids.contains(dish.dishId))) {
       return false;
     }
+    final analysis = _keptKetonVerdicts(menu, _analysis, judged);
     final generation = ++_generation;
     await _repository.saveAnalysis(ref, analysis);
     final previous = await _history.read(ref);
@@ -1076,6 +1083,36 @@ final class MenuController extends ChangeNotifier {
     _phase = LoadPhase.idle;
     notifyListeners();
     return true;
+  }
+
+  /// [judged] with the verdict [shown] gave each dish Keton had judged (a
+  /// verdict with a confidence) in place of [judged]'s own, every verdict
+  /// in [menu]'s order and on its own dish id (issue #578). [judged]
+  /// itself when [shown] is not a Keton analysis or holds no Keton verdict.
+  static MenuAnalysed _keptKetonVerdicts(
+    Menu menu,
+    MenuAnalysis? shown,
+    MenuAnalysed judged,
+  ) {
+    if (shown is! MenuAnalysed || shown.engine is! ModelEngine) return judged;
+    final kept = <String, AnalysedDish>{
+      for (final dish in shown.dishes)
+        if (dish.confidence != null) dish.dishId: dish,
+    };
+    if (kept.isEmpty) return judged;
+    final fresh = <String, AnalysedDish>{
+      for (final dish in judged.dishes) dish.dishId: dish,
+    };
+    return MenuAnalysed(
+      dishes: <AnalysedDish>[
+        for (final dish in menu.allDishes) ?(kept[dish.id] ?? fresh[dish.id]),
+      ],
+      unclassified: judged.unclassified,
+      engine: judged.engine,
+      analysedAt: judged.analysedAt,
+      options: judged.options,
+      schemaVersion: judged.schemaVersion,
+    );
   }
 
   /// [value] trimmed, or null when nothing is left of it.

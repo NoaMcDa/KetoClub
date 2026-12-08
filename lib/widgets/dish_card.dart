@@ -34,6 +34,7 @@ class DishCard extends StatefulWidget {
     this.showPrice = true,
     this.unclassified = false,
     this.showReason = false,
+    this.provisional = false,
     super.key,
   });
 
@@ -77,6 +78,13 @@ class DishCard extends StatefulWidget {
   /// other engines are drawn as before. An unsure dish never shows one:
   /// its `why` would mark it, and it is drawn exactly as a plain yellow.
   final bool showReason;
+
+  /// Whether the verdict is not final yet (issue #578, architecture.md
+  /// D38): the dish came after the server's limit, the first answer gave
+  /// it the rules' verdict, and Keton is still judging it in the
+  /// background. The verdict is shown with a [ProvisionalBadge] beside it
+  /// until Keton's replaces it. Ignored while [row] has no verdict.
+  final bool provisional;
 
   @override
   State<DishCard> createState() => _DishCardState();
@@ -146,7 +154,20 @@ class _DishCardState extends State<DishCard> {
                   : WrapAlignment.end,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                if (analysis != null) StatusBadge(verdict: analysis.verdict),
+                if (analysis != null && widget.provisional)
+                  // One child of the outer Wrap, so the note icon stays at
+                  // the far end; wraps itself at a large text scale.
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      StatusBadge(verdict: analysis.verdict),
+                      const ProvisionalBadge(),
+                    ],
+                  )
+                else if (analysis != null)
+                  StatusBadge(verdict: analysis.verdict),
                 if (showAddNote)
                   _AddNoteButton(onPressed: () => widget.onEditNote!(row)),
               ],

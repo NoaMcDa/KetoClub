@@ -5136,11 +5136,15 @@ those dishes with Keton in the background:
   it on `MenuFetched.dishesJob`. `MenuController.dishesJob` hands it to the
   `ScanImprovementWatcher`, which polls as for a scan (every 20 s, at most
   30 min) and shows "KetoClub is still checking the rest of the dishes…"
-  instead of the scan line. A finished job goes to
+  instead of the scan line; while it runs, each verdict with no Keton
+  confidence carries a "Still checking" pill (#578). A finished job goes to
   `MenuController.adoptImprovement`: for the open menu's own ref it takes the
-  analysis only if every verdict names a dish on screen, saves it in the
-  cache, records the visit's counts again and shows a notice. Any other end
-  (failed, unknown, expired, consent withdrawn) keeps the first verdicts.
+  analysis only if every verdict names a dish on screen, merges it by dish
+  id (a dish Keton had already judged keeps the verdict shown, #578), saves
+  it in the cache, records the visit's counts again, and the line says so in
+  place, at the same height. Any other end (failed, unknown, expired)
+  keeps the first verdicts and the line says the rest could not be checked;
+  consent withdrawn just ends the line.
 - **On by default.** `KETON_BACKGROUND_TAIL=true`; false answers exactly as
   D31 did (no ticket, no job). Also `KETON_TAIL_MAX_QUEUE` (20),
   `KETON_TAIL_JOB_TIMEOUT_SECONDS` (1800), `KETON_TAIL_RESULT_TTL_SECONDS`

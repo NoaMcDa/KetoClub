@@ -111,6 +111,101 @@ void main() {
       expect(find.text('NOT CLASSIFIED'), findsOneWidget);
     });
 
+    group('a verdict not final yet (issue #578)', () {
+      final judged = DishRow(
+        dish: _dish(),
+        category: 'Mains',
+        analysis: const AnalysedDish(
+          dishId: 'dish_1',
+          name: 'Grilled Salmon',
+          verdict: DishVerdict.orderAsIs,
+          why: 'Fish and vegetables.',
+        ),
+      );
+
+      testWidgets('carries the Still checking pill beside its verdict', (
+        tester,
+      ) async {
+        final semantics = tester.ensureSemantics();
+
+        await _pump(
+          tester,
+          DishCard(
+            row: judged,
+            localeTag: 'en',
+            onShowScript: (_) {},
+            provisional: true,
+          ),
+        );
+
+        expect(find.byType(StatusBadge), findsOneWidget);
+        expect(find.byType(ProvisionalBadge), findsOneWidget);
+        expect(find.text('STILL CHECKING'), findsOneWidget);
+        expect(
+          find.bySemanticsLabel(
+            'Not final yet: KetoClub is still checking this dish',
+          ),
+          findsOneWidget,
+        );
+        // Beside the verdict, after it in reading order.
+        expect(
+          tester.getTopLeft(find.byType(ProvisionalBadge)).dx,
+          greaterThan(tester.getTopRight(find.byType(StatusBadge)).dx),
+        );
+        semantics.dispose();
+      });
+
+      testWidgets('a final verdict carries none', (tester) async {
+        await _pump(
+          tester,
+          DishCard(row: judged, localeTag: 'en', onShowScript: (_) {}),
+        );
+
+        expect(find.byType(StatusBadge), findsOneWidget);
+        expect(find.byType(ProvisionalBadge), findsNothing);
+      });
+
+      testWidgets('no verdict: no pill, whatever the flag says', (
+        tester,
+      ) async {
+        await _pump(
+          tester,
+          DishCard(
+            row: DishRow(dish: _dish(), category: 'Mains'),
+            localeTag: 'en',
+            onShowScript: (_) {},
+            provisional: true,
+          ),
+        );
+
+        expect(find.byType(ProvisionalBadge), findsNothing);
+      });
+
+      testWidgets('in Hebrew, the note icon still at the far end', (
+        tester,
+      ) async {
+        await _pump(
+          tester,
+          DishCard(
+            row: judged,
+            localeTag: 'he',
+            onShowScript: (_) {},
+            onEditNote: (_) {},
+            provisional: true,
+          ),
+          locale: const Locale('he'),
+        );
+
+        expect(find.text('עדיין בבדיקה'), findsOneWidget);
+        final note = tester.getTopLeft(find.byTooltip('הוסף הערה')).dx;
+        expect(
+          note,
+          lessThan(tester.getTopLeft(find.byType(ProvisionalBadge)).dx),
+        );
+        expect(tester.takeException(), isNull);
+      });
+    });
+
     testWidgets('build hides the price when showPrice is false', (
       tester,
     ) async {

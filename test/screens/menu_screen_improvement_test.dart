@@ -13,7 +13,9 @@ import 'package:ketoclub/state/menu_controller.dart';
 import 'package:ketoclub/state/scan_improvement_watcher.dart';
 import 'package:ketoclub/state/scanned_pages_registry.dart';
 import 'package:ketoclub/widgets/app_notice.dart';
+import 'package:ketoclub/widgets/dish_card.dart';
 import 'package:ketoclub/widgets/keto_loader.dart';
+import 'package:ketoclub/widgets/status_badge.dart';
 import 'package:provider/provider.dart';
 
 import '../fakes/fake_clock.dart';
@@ -101,11 +103,16 @@ const ScanImprovementStatus _running = ScanImprovementPending(
 
 /// Everything the screen is pumped over.
 final class _Rig {
-  new(List<ScanImprovementStatus> script, {bool withJob = true})
-    : client = _ScriptedClient(script) {
+  /// [fetched] is what opening [_first] answers: by default the first
+  /// reading, analysed, with no dishes job.
+  new(
+    List<ScanImprovementStatus> script, {
+    bool withJob = true,
+    MenuFetched? fetched,
+  }) : client = _ScriptedClient(script) {
     repository.stub(
       _first,
-      MenuFetched(menu: _firstMenu, analysis: _green(_firstMenu)),
+      fetched ?? MenuFetched(menu: _firstMenu, analysis: _green(_firstMenu)),
     );
     if (withJob) {
       registry.putImprovement(
@@ -236,10 +243,9 @@ void main() {
       expect(find.text('Grilled steak'), findsOneWidget);
       expect(find.text('Eggs'), findsOneWidget);
       expect(_line(_en.scanImprovingLine), findsNothing);
-      expect(
-        find.widgetWithText(AppNotice, _en.scanImprovedNotice),
-        findsOneWidget,
-      );
+      // Said where the line was (#578), not as a notice of its own.
+      expect(_line(_en.scanImprovedNotice), findsOneWidget);
+      expect(find.byType(AppNotice), findsNothing);
       expect((await rig.history.entries()).single.ref, _better);
       semantics.dispose();
     });
@@ -292,6 +298,181 @@ void main() {
 
       // Assert
       expect(_line(_he.scanImprovingLine), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    });
+  });
+
+  group('MenuScreen while the rest of a long menu is judged (#578, D38)', () {
+    // Two invented dishes: Keton judged the first in the live answer, the
+    // server's limit is pretended to fall before the second.
+    final menu = _scan(_first, <String>['Grilled steak plate', 'Garden bowl']);
+    const keton = ModelEngine(model: 'keton', version: '0.4');
+    final first = MenuAnalysed(
+      dishes: const <AnalysedDish>[
+        AnalysedDish(
+          dishId: 's0',
+          name: 'Grilled steak plate',
+          verdict: DishVerdict.modifiable,
+          why: 'Comes with fries',
+          modification: 'Ask for a salad instead of the fries.',
+          confidence: 0.8,
+        ),
+        AnalysedDish(
+          dishId: 's1',
+          name: 'Garden bowl',
+          verdict: DishVerdict.orderAsIs,
+          why: 'Vegetables.',
+        ),
+      ],
+      unclassified: const <String>[],
+      engine: keton,
+      analysedAt: _readAt,
+      schemaVersion: MenuAnalysed.currentSchemaVersion,
+    );
+    final judged = MenuAnalysed(
+      dishes: <AnalysedDish>[
+        first.dishes[0],
+        const AnalysedDish(
+          dishId: 's1',
+          name: 'Garden bowl',
+          verdict: DishVerdict.nonKeto,
+          why: 'Has rice',
+          confidence: 0.9,
+        ),
+      ],
+      unclassified: const <String>[],
+      engine: keton,
+      analysedAt: _readAt,
+      schemaVersion: MenuAnalysed.currentSchemaVersion,
+    );
+    final fetched = MenuFetched(
+      menu: menu,
+      analysis: first,
+      dishesJob: 'job-d',
+    );
+
+    /// The card of the dish named [name].
+    Finder card(String name) =>
+        find.ancestor(of: find.text(name), matching: find.byType(DishCard));
+
+    /// Where the first dish card starts, and how tall the line is.
+    (double, double) layout(WidgetTester tester) => (
+      tester.getTopLeft(card('Grilled steak plate')).dy,
+      tester.getSize(find.byType(KetoLoaderStrip)).height,
+    );
+
+    testWidgets('the rules verdicts are marked until Keton judges them, the '
+        'first verdicts stay, and nothing moves at the swap', (tester) async {
+      // Arrange
+      final rig = _Rig(
+        <ScanImprovementStatus>[
+          _running,
+          ScanImprovementImproved(menu: menu, analysis: judged),
+        ],
+        withJob: false,
+        fetched: fetched,
+      );
+
+      // Act
+      await rig.pump(tester);
+
+      // Assert: the line, and the mark on the rules' verdict only.
+      expect(_line(_en.menuImprovingLine), findsOneWidget);
+      expect(
+        find.descendant(
+          of: card('Garden bowl'),
+          matching: find.byType(ProvisionalBadge),
+        ),
+        findsOneWidget,
+      );
+      expect(find.byType(ProvisionalBadge), findsOneWidget);
+      final before = layout(tester);
+
+      // Act: one check still running, then every dish judged.
+      await tester.pump(const Duration(seconds: 20));
+      await tester.pump();
+      expect(find.byType(ProvisionalBadge), findsOneWidget);
+      await tester.pump(const Duration(seconds: 20));
+      await tester.pump();
+      await tester.pumpAndSettle();
+
+      // Assert: Keton's verdict in place, the first one kept, no mark, the
+      // line saying so where it was, at the same height.
+      expect(rig.client.asked, 2);
+      expect(find.byType(ProvisionalBadge), findsNothing);
+      expect(_line(_en.menuImprovingLine), findsNothing);
+      expect(_line(_en.menuImprovedNotice), findsOneWidget);
+      expect(
+        tester
+            .widget<StatusBadge>(
+              find.descendant(
+                of: card('Garden bowl'),
+                matching: find.byType(StatusBadge),
+              ),
+            )
+            .verdict,
+        DishVerdict.nonKeto,
+      );
+      expect(
+        tester
+            .widget<StatusBadge>(
+              find.descendant(
+                of: card('Grilled steak plate'),
+                matching: find.byType(StatusBadge),
+              ),
+            )
+            .verdict,
+        DishVerdict.modifiable,
+      );
+      expect(layout(tester), before);
+    });
+
+    testWidgets('a job that ends without an answer says so in the same '
+        'place, and the marks go', (tester) async {
+      // Arrange
+      final rig = _Rig(
+        <ScanImprovementStatus>[const ScanImprovementJobFailed()],
+        withJob: false,
+        fetched: fetched,
+      );
+      await rig.pump(tester);
+      final before = layout(tester);
+
+      // Act
+      await tester.pump(const Duration(seconds: 20));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(_line(_en.menuImproveStoppedNotice), findsOneWidget);
+      expect(find.byType(ProvisionalBadge), findsNothing);
+      expect(
+        tester
+            .widget<StatusBadge>(
+              find.descendant(
+                of: card('Garden bowl'),
+                matching: find.byType(StatusBadge),
+              ),
+            )
+            .verdict,
+        DishVerdict.orderAsIs,
+      );
+      expect(layout(tester), before);
+    });
+
+    testWidgets('in Hebrew, the mark reads as such', (tester) async {
+      // Arrange
+      final rig = _Rig(
+        <ScanImprovementStatus>[_running],
+        withJob: false,
+        fetched: fetched,
+      );
+
+      // Act
+      await rig.pump(tester, locale: const Locale('he'));
+
+      // Assert
+      expect(_line(_he.menuImprovingLine), findsOneWidget);
+      expect(find.text(_he.provisionalBadge.toUpperCase()), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
     });
   });

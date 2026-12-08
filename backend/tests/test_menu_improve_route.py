@@ -173,6 +173,66 @@ def test_the_text_menu_route_carries_the_ticket_too() -> None:
     assert response.json()["improvement"]["kind"] == "dishes"
 
 
+_LETTERS = "אבגדהוזחטיכלמנסעפצקרשת"
+
+
+def _hebrew_lines(count: int) -> list[str]:
+    """``count`` invented Hebrew dish names, each its own (a two-letter tag,
+    never a digit a price could be read from); every third a pasta and
+    every eleventh a napkin, which the fake runtime calls not a dish."""
+
+    def tag(i: int) -> str:
+        return _LETTERS[i // len(_LETTERS)] + _LETTERS[i % len(_LETTERS)]
+
+    def base(i: int) -> str:
+        if i % 11 == 5:
+            return "מפית"
+        return "פסטה ברוטב" if i % 3 == 0 else "סטייק על הגריל"
+
+    return [f"{base(i)} {tag(i)}" for i in range(count)]
+
+
+def _dishes_of(menu: dict[str, Any]) -> list[dict[str, Any]]:
+    return [dish for category in menu["categories"] for dish in category["dishes"]]
+
+
+def test_a_long_hebrew_paste_keeps_its_first_hundred_and_judges_each_tail_dish() -> (
+    None
+):
+    # Issue #578, end to end: 150 pasted Hebrew dishes, the server's real cap
+    # of 100. After the job, dishes 1-100 keep the first answer's verdicts
+    # exactly, and each tail verdict is on its own dish id.
+    with _app(FakeRuntime(), KETON_MAX_DISHES=100) as test_client:
+        first = test_client.post(
+            "/v1/text-menu",
+            json={"text": "\n".join(_hebrew_lines(150)), "options": _OPTIONS},
+            headers=HEADERS,
+        )
+        assert first.status_code == 200
+        body = first.json()
+        job_id = body["improvement"]["id"]
+        _until(lambda: _status(test_client, job_id)["state"] == "done")
+        done = _status(test_client, job_id)
+
+    dishes = _dishes_of(body["menu"])
+    assert len(dishes) == 150
+    assert _dishes_of(done["result"]["menu"]) == dishes
+    before = {dish["dishId"]: dish for dish in body["analysis"]["dishes"]}
+    after = {dish["dishId"]: dish for dish in done["result"]["analysis"]["dishes"]}
+    head = [dish["id"] for dish in dishes[:100]]
+    assert {i: after.get(i) for i in head} == {i: before.get(i) for i in head}
+    for dish in dishes[100:]:
+        judged = after.get(dish["id"])
+        if "מפית" in dish["name"]:
+            assert judged is None
+            continue
+        assert judged is not None
+        wanted = "nonKeto" if "פסטה" in dish["name"] else "modifiable"
+        assert (judged["name"], judged["verdict"]) == (dish["name"], wanted)
+        assert judged.get("confidence") is not None
+        assert before[dish["id"]].get("confidence") is None  # the rules' first
+
+
 def test_a_scan_past_the_cap_carries_the_ticket_with_no_better_reader() -> None:
     dishes = (
         ("Grilled salmon", "Lemon butter, green beans"),

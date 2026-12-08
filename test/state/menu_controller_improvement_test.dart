@@ -396,6 +396,85 @@ void main() {
       expect(entry.greenCount, 3);
     });
 
+    test('#578: 150 dishes, the first 100 keep their verdicts and each '
+        'tail verdict lands on its own dish', () async {
+      // Arrange: Keton judged the first 100 (a confidence each), the rules
+      // the 50 past the server's limit.
+      const long = VenueRef(source: MenuSource.scan, platformId: 'long');
+      final menu = _scan(long, <String>[
+        for (var i = 0; i < 150; i++) 'מנה $i',
+      ]);
+      final dishes = menu.allDishes;
+      const verdicts = DishVerdict.values;
+      AnalysedDish verdictOf(Dish dish, DishVerdict verdict, double? sure) =>
+          AnalysedDish(
+            dishId: dish.id,
+            name: dish.name,
+            verdict: verdict,
+            why: 'why',
+            modification: verdict == DishVerdict.modifiable ? 'swap' : null,
+            confidence: sure,
+          );
+      final first = MenuAnalysed(
+        dishes: <AnalysedDish>[
+          for (final (i, dish) in dishes.indexed)
+            if (i < 100)
+              verdictOf(dish, verdicts[i % 3], 0.8)
+            else
+              verdictOf(dish, DishVerdict.orderAsIs, null),
+        ],
+        unclassified: const <String>[],
+        engine: const ModelEngine(model: 'keton', version: '0.4'),
+        analysedAt: _readAt,
+        schemaVersion: MenuAnalysed.currentSchemaVersion,
+      );
+      repository.stub(long, MenuFetched(menu: menu, analysis: first));
+      await controller.open(long);
+      // The job's answer, in reverse order, with every head verdict
+      // different from the one on screen: what a merge by position would
+      // have made of it. The tail's verdict follows each dish's own index.
+      final job = MenuAnalysed(
+        dishes: <AnalysedDish>[
+          for (final (i, dish) in dishes.indexed.toList().reversed)
+            if (i < 100)
+              verdictOf(dish, verdicts[(i + 1) % 3], 0.99)
+            else
+              verdictOf(dish, verdicts[(i * 7) % 3], 0.9),
+        ],
+        unclassified: const <String>[],
+        engine: const ModelEngine(model: 'keton', version: '0.4'),
+        analysedAt: _readAt.add(const Duration(minutes: 1)),
+        schemaVersion: MenuAnalysed.currentSchemaVersion,
+      );
+
+      // Act
+      final replaced = await controller.adoptImprovement(menu, job);
+
+      // Assert
+      expect(replaced, isTrue);
+      final shown = <String, AnalysedDish?>{
+        for (final row in controller.visibleRows) row.dish.id: row.analysis,
+      };
+      for (final (i, dish) in dishes.indexed) {
+        final verdict = shown[dish.id];
+        expect(verdict?.dishId, dish.id);
+        expect(verdict?.name, dish.name);
+        if (i < 100) {
+          expect(verdict, first.dishes[i], reason: 'dish ${i + 1} kept');
+        } else {
+          expect(verdict?.verdict, verdicts[(i * 7) % 3], reason: dish.id);
+          expect(verdict?.confidence, 0.9);
+        }
+      }
+      final adopted = controller.analysis! as MenuAnalysed;
+      expect(
+        adopted.dishes.map((dish) => dish.dishId),
+        dishes.map((dish) => dish.id),
+      );
+      expect(adopted.analysedAt, job.analysedAt);
+      expect(repository.savedAnalyses.last.analysis, adopted);
+    });
+
     test('verdicts naming a dish the menu lacks are refused', () async {
       await controller.open(wolt);
       final stranger = _scan(wolt, <String>['Steak', 'Pasta', 'Fish', 'Eggs']);

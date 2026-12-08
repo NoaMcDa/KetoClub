@@ -590,6 +590,8 @@ class _MenuScreenState extends State<MenuScreen> {
     // an empty menu and for a failed analysis alike.
     final header = _header(context, l10n, controller);
     final sourceLine = _sourceLine(context, l10n, controller);
+    final improvement = context.watch<ScanImprovementWatcher?>();
+    final improvementLine = _improvementLine(l10n, improvement);
 
     if (controller.totalDishCount == 0) {
       return _refreshable(
@@ -602,6 +604,7 @@ class _MenuScreenState extends State<MenuScreen> {
             const SizedBox(height: 4),
             ?sourceLine,
             const SizedBox(height: 12),
+            ?improvementLine,
             ...banners,
             if (controller.restaurantNotices.isNotEmpty)
               RestaurantNoticesRow(
@@ -712,22 +715,15 @@ class _MenuScreenState extends State<MenuScreen> {
         ),
       const SizedBox(height: 4),
     ];
-    final improvement = context.watch<ScanImprovementWatcher?>();
+    // While Keton judges the dishes past the server's limit (D38), the
+    // verdicts the rules gave them are not final, and say so (#578).
+    final checkingRest =
+        (improvement?.improving ?? false) &&
+        (improvement?.judgesDishes ?? false) &&
+        controller.engine is ModelEngine;
     final notices = <Widget>[
       AnalysisProgressRow(phase: controller.phase),
-      // A better reading of the photos is being made (issue #568), or the
-      // dishes past the server's limit are being judged (D38): one quiet
-      // line, no kitchen talk, gone when the answer arrives or not.
-      if (improvement?.improving ?? false)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 12),
-          child: KetoLoaderStrip(
-            status: (improvement?.judgesDishes ?? false)
-                ? l10n.menuImprovingLine
-                : l10n.scanImprovingLine,
-            talk: false,
-          ),
-        ),
+      ?improvementLine,
       ...banners,
       if (controller.engine != null) ...[
         RulesReasonBanner(
@@ -766,7 +762,14 @@ class _MenuScreenState extends State<MenuScreen> {
       if (rows.isEmpty)
         _noVisibleRows(l10n, controller)
       else
-        ..._dishRows(context, controller, localeTag, rows, paging: paging),
+        ..._dishRows(
+          context,
+          controller,
+          localeTag,
+          rows,
+          paging: paging,
+          checkingRest: checkingRest,
+        ),
       if (analysed && controller.unclassifiedRows.isNotEmpty)
         _unclassifiedSection(context, l10n, controller, localeTag),
     ];
@@ -1295,6 +1298,47 @@ class _MenuScreenState extends State<MenuScreen> {
     );
   }
 
+  /// The line above the dishes while the server makes a better answer
+  /// (issue #568, D38), and what it says once that is over (#578), or
+  /// null when there is nothing to say.
+  ///
+  /// One quiet strip, no kitchen talk, while the job is followed. When the
+  /// better answer is in place, the same strip says so; when a job judging
+  /// the dishes past the server's limit ends without one, it says those
+  /// keep the rules' verdicts. It keeps room for whichever text is the
+  /// tallest, so the dishes under it never move when it changes. A better
+  /// scan reading that did not come leaves no line, as before.
+  Widget? _improvementLine(
+    AppLocalizations l10n,
+    ScanImprovementWatcher? watcher,
+  ) {
+    if (watcher == null) return null;
+    final dishes = watcher.judgesDishes;
+    final waiting = dishes ? l10n.menuImprovingLine : l10n.scanImprovingLine;
+    final done = dishes ? l10n.menuImprovedNotice : l10n.scanImprovedNotice;
+    final stopped = dishes ? l10n.menuImproveStoppedNotice : null;
+    final String status;
+    final IconData? icon;
+    if (watcher.improving) {
+      (status, icon) = (waiting, null);
+    } else if (watcher.improved) {
+      (status, icon) = (done, Icons.check_circle_outline);
+    } else if (watcher.stopped && stopped != null) {
+      (status, icon) = (stopped, Icons.info_outline);
+    } else {
+      return null;
+    }
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: KetoLoaderStrip(
+        status: status,
+        talk: false,
+        icon: icon,
+        reserve: <String>[waiting, done, ?stopped],
+      ),
+    );
+  }
+
   /// Lines shown above the menu: a failed analysis
   /// ([analysisFailureMessage]), then — independently, since either can
   /// occur without the other — a stale-cache note (`AppLocalizations
@@ -1326,19 +1370,8 @@ class _MenuScreenState extends State<MenuScreen> {
     MenuController controller,
   ) {
     final lines = <AppNotice>[];
-    // The better reading of the photos replaced the first one (issue #568),
-    // or every dish is judged now (D38).
-    final watcher = context.watch<ScanImprovementWatcher?>();
-    if (watcher?.improved ?? false) {
-      lines.add(
-        AppNotice.info(
-          message: (watcher?.judgesDishes ?? false)
-              ? l10n.menuImprovedNotice
-              : l10n.scanImprovedNotice,
-          icon: Icons.check_circle_outline,
-        ),
-      );
-    }
+    // That a better answer replaced the first one (issue #568, D38) is
+    // said where the line that waited for it was: _improvementLine (#578).
     final analysis = controller.analysis;
     if (analysis is MenuAnalysisFailed) {
       lines.add(
@@ -1464,12 +1497,17 @@ class _MenuScreenState extends State<MenuScreen> {
   /// rows instead, the unknown-page header heading the rows no page was
   /// matched to; [rows] are already in page order, unknown last. A page
   /// the page filter emptied has no rows, so no header either.
+  ///
+  /// With [checkingRest] (issue #578, D38), a dish whose verdict Keton did
+  /// not give (no confidence: the rules judged it, past the server's limit)
+  /// is drawn as not final yet.
   List<Widget> _dishRows(
     BuildContext context,
     MenuController controller,
     String localeTag,
     List<DishRow> rows, {
     _Paging? paging,
+    bool checkingRest = false,
   }) {
     final widgets = <Widget>[];
     final perPage = <int?, int>{};
@@ -1520,6 +1558,10 @@ class _MenuScreenState extends State<MenuScreen> {
             showPrice:
                 widget.ref.source != MenuSource.scan &&
                 widget.ref.source != MenuSource.website,
+            provisional:
+                checkingRest &&
+                row.analysis != null &&
+                row.analysis!.confidence == null,
           ),
         ),
       );

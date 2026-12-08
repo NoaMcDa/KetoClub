@@ -232,9 +232,21 @@ class KetoLoader extends StatelessWidget {
 /// [KitchenTalk] under it. The menu's fetch and its analysis use it.
 ///
 /// Announced as [KetoLoader] is: [status] once, nothing else.
+///
+/// A strip that stays where it is once the wait is over (issue #578) is
+/// given an [icon], drawn in place of the orbit, and says how the wait
+/// ended. [reserve] lists the other texts it may say, before or after: its
+/// status keeps room for the tallest of them, so changing from one to
+/// another never changes the strip's height, and nothing under it moves.
 class KetoLoaderStrip extends StatelessWidget {
   /// A strip saying [status].
-  const new({required this.status, this.talk = true, super.key});
+  const new({
+    required this.status,
+    this.talk = true,
+    this.icon,
+    this.reserve = const <String>[],
+    super.key,
+  });
 
   /// What is being waited for, in a few words: "Asking the AI…".
   final String status;
@@ -242,12 +254,25 @@ class KetoLoaderStrip extends StatelessWidget {
   /// Whether a line of kitchen talk runs under [status].
   final bool talk;
 
+  /// Null while waiting: the orbit goes round. Otherwise the wait is over,
+  /// and this icon stands still where the orbit was.
+  final IconData? icon;
+
+  /// The other texts this strip may show as its [status] (issue #578); the
+  /// status keeps room for the tallest of them at the strip's width.
+  final List<String> reserve;
+
   /// The side of the strip's orbit.
   static const double orbitSize = 44;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final icon = this.icon;
+    final statusStyle = theme.textTheme.titleSmall?.copyWith(
+      fontWeight: FontWeight.w700,
+    );
+    final statusText = Text(status, style: statusStyle);
     return Semantics(
       container: true,
       liveRegion: true,
@@ -259,19 +284,31 @@ class KetoLoaderStrip extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             child: Row(
               children: [
-                const KetoOrbit(size: orbitSize),
+                if (icon == null)
+                  const KetoOrbit(size: orbitSize)
+                else
+                  SizedBox.square(
+                    dimension: orbitSize,
+                    child: Icon(
+                      icon,
+                      size: 28,
+                      color: theme.colorScheme.primary,
+                    ),
+                  ),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(
-                        status,
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
+                      if (reserve.isEmpty)
+                        statusText
+                      else
+                        _ReservedHeight(
+                          texts: <String>[status, ...reserve],
+                          style: statusStyle,
+                          child: statusText,
                         ),
-                      ),
                       if (talk) ...[
                         const SizedBox(height: 3),
                         const KitchenTalk(),
@@ -284,6 +321,57 @@ class KetoLoaderStrip extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// [child], a status [Text] drawn in [style], given at least the height
+/// the tallest of [texts] takes in that style at the width it is offered
+/// (issue #578), and centred in it. Measured as [Text] lays itself out:
+/// the ambient [DefaultTextStyle], bold text, the text scale, the
+/// direction and the locale.
+class _ReservedHeight extends StatelessWidget {
+  const new({required this.texts, required this.style, required this.child});
+
+  final List<String> texts;
+  final TextStyle? style;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final defaults = DefaultTextStyle.of(context);
+    var effective = defaults.style.merge(style);
+    if (MediaQuery.boldTextOf(context)) {
+      effective = effective.merge(const TextStyle(fontWeight: FontWeight.bold));
+    }
+    final direction = Directionality.of(context);
+    final scaler = MediaQuery.textScalerOf(context);
+    final locale = Localizations.maybeLocaleOf(context);
+    final heightBehavior =
+        defaults.textHeightBehavior ??
+        DefaultTextHeightBehavior.maybeOf(context);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        var tallest = 0.0;
+        for (final text in texts) {
+          final painter = TextPainter(
+            text: TextSpan(text: text, style: effective),
+            textDirection: direction,
+            textScaler: scaler,
+            locale: locale,
+            textHeightBehavior: heightBehavior,
+          )..layout(maxWidth: constraints.maxWidth);
+          tallest = math.max(tallest, painter.height);
+          painter.dispose();
+        }
+        return ConstrainedBox(
+          constraints: BoxConstraints(minHeight: tallest),
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: child,
+          ),
+        );
+      },
     );
   }
 }
