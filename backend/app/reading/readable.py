@@ -126,6 +126,21 @@ def is_readable(page: PageWords) -> bool:
     return page_readability(page) is Readability.READABLE
 
 
+def small_and_blank(page: PageWords) -> bool:
+    """Whether ``page`` is a photograph on which Tesseract found no word at
+    all and whose short side, in its own pixels, is under
+    :data:`SMALL_PAGE_SIDE` (#614). Such a page is told it is too small to
+    read, not that it holds no writing: under 600 px a menu's letters are
+    too few pixels to read at all (the shrunk #505 copies failed from 430
+    px down), and a lone 260 px photo of a grill menu gave no word. A page
+    from a PDF's text layer, and a picture the reader could not measure
+    (0 x 0), are not."""
+    if page.styled or page.words or page.width <= 0 or page.height <= 0:
+        return False
+    factor = page.scale if page.scale > 0 else 1.0
+    return min(page.width, page.height) / factor < SMALL_PAGE_SIDE
+
+
 def too_small_pages(pages: Iterable[PageWords]) -> list[int]:
     """The scan page numbers, ascending and each once, of which some page
     read is ``too_small``."""

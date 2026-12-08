@@ -59,10 +59,19 @@ enum MenuFetchFailureReason {
   /// which KetoClub cannot read yet."
   jsOnlyPage,
 
-  /// The website itself could not be reached, timed out or answered with
-  /// a server error, while KetoClub's own backend (web) was fine (D19).
-  /// Shown as "{site} did not answer. Try again later."
+  /// The website itself could not be reached (no such host, a refused or
+  /// broken connection), timed out or answered with a server error, while
+  /// KetoClub's own backend (web) was fine (D19). It may pass, so the menu
+  /// screen offers Try again. Shown as "KetoClub could not reach {site}:
+  /// the site did not answer. Check the address and try again later, …".
   websiteUnreachable,
+
+  /// The website answered and turned the reader away (issue #617): a 401,
+  /// 403, 429 or 451, or a bot protection's challenge in place of the page
+  /// or its `robots.txt` (`siteRefused` on the wire). Asking again gets
+  /// the same answer, so no Try again is offered. Shown as "{site} turned
+  /// KetoClub's request away, …".
+  websiteRefused,
 
   /// The page or PDF is larger than KetoClub reads (D19). Shown as "The
   /// menu on {site} is too large for KetoClub to read."

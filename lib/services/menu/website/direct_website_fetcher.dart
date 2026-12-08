@@ -27,7 +27,9 @@ const String websiteUserAgent =
 /// request set it, public hosts on the default port only ([isPublicWebUrl],
 /// checked on every hop), `robots.txt` read once per site per session (up
 /// to [websiteMaxRobotsBytes]) and honoured (a 4xx means no rules; a 5xx
-/// or no answer means the page is not fetched), `X-Robots-Tag: noai` and
+/// or no answer means the page is not fetched), a site that turns the
+/// reader away ([refusingStatuses], [isBotWall]) told apart from one that
+/// did not answer (issue #617), `X-Robots-Tag: noai` and
 /// `tdm-reservation: 1` honoured, at most [maxRedirects] redirects each
 /// checked against the new site's `robots.txt`, and [websiteMaxHtmlBytes] /
 /// [websiteMaxPdfBytes] caps. One paste reads at most two pages, so no
@@ -76,6 +78,23 @@ final class DirectWebsiteFetcher implements WebsiteFetcher {
   final bool runsInBrowser;
 
   final Map<String, RobotsRules> _robots = <String, RobotsRules>{};
+
+  /// The final statuses by which a site answered and turned the reader
+  /// away (issue #617): a login wanted (401), forbidden (403, the usual
+  /// answer of a firewall or bot protection to a named reader), asked too
+  /// often (429: one request from KetoClub is a reader it does not want,
+  /// not a burst to wait out) or not served (451). They are
+  /// [MenuFetchFailureReason.websiteRefused], as the backend's
+  /// `REFUSING_STATUSES` are `siteRefused`; any other non-2xx but 404 and
+  /// 410 is [MenuFetchFailureReason.websiteUnreachable].
+  static const Set<int> refusingStatuses = <int>{401, 403, 429, 451};
+
+  /// Whether [headers] mark a bot protection's challenge rather than the
+  /// site's own answer, whatever its status (issue #617): Cloudflare's
+  /// `cf-mitigated: challenge`, on a 403 or a 503. As the backend's
+  /// `is_bot_wall`.
+  static bool isBotWall(Map<String, String> headers) =>
+      (headers['cf-mitigated'] ?? '').trim().toLowerCase() == 'challenge';
 
   @override
   Future<WebsiteFetchResult> fetch(Uri url) async {
@@ -171,6 +190,12 @@ final class DirectWebsiteFetcher implements WebsiteFetcher {
     } on Object {
       return _unreachable;
     }
+    if (isBotWall(response.headers)) {
+      return WebsiteFetchFailed(
+        reason: MenuFetchFailureReason.websiteRefused,
+        statusCode: response.statusCode,
+      );
+    }
     if (response.statusCode >= 500) {
       return WebsiteFetchFailed(
         reason: MenuFetchFailureReason.websiteUnreachable,
@@ -214,6 +239,13 @@ final class DirectWebsiteFetcher implements WebsiteFetcher {
       unawaited(response.stream.drain<void>().catchError((Object _) {}));
       return WebsiteFetchFailed(
         reason: MenuFetchFailureReason.notFound,
+        statusCode: status,
+      );
+    }
+    if (refusingStatuses.contains(status) || isBotWall(response.headers)) {
+      unawaited(response.stream.drain<void>().catchError((Object _) {}));
+      return WebsiteFetchFailed(
+        reason: MenuFetchFailureReason.websiteRefused,
         statusCode: status,
       );
     }

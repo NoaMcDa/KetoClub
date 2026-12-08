@@ -1165,10 +1165,13 @@ void main() {
           MenuFetchFailureReason.jsOnlyPage,
           MenuFetchFailureReason.websiteTooLarge,
           MenuFetchFailureReason.notARestaurant,
+          // Asking again gets the same refusal (#617).
+          MenuFetchFailureReason.websiteRefused,
         };
         // A website's menu can still be pasted or photographed (#598).
         const offersScan = <MenuFetchFailureReason>{
           MenuFetchFailureReason.websiteUnreachable,
+          MenuFetchFailureReason.websiteRefused,
           MenuFetchFailureReason.websiteRateLimited,
           MenuFetchFailureReason.websitePdfUnread,
           MenuFetchFailureReason.menuNotFound,

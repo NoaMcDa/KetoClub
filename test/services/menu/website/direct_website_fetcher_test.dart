@@ -294,9 +294,46 @@ void main() {
       });
 
       test('another error status is unreachable', () async {
-        final result = await _fetch(_site({'/': () => http.Response('', 500)}));
-        expect(_reason(result), MenuFetchFailureReason.websiteUnreachable);
-        expect((result as WebsiteFetchFailed).statusCode, 500);
+        for (final status in [500, 502, 503]) {
+          final result = await _fetch(
+            _site({'/': () => http.Response('', status)}),
+          );
+          expect(_reason(result), MenuFetchFailureReason.websiteUnreachable);
+          expect((result as WebsiteFetchFailed).statusCode, status);
+        }
+      });
+
+      test('a site that turns the reader away is refused (#617)', () async {
+        for (final status in [401, 403, 429, 451]) {
+          final result = await _fetch(
+            _site({'/': () => http.Response('', status)}),
+          );
+          expect(
+            _reason(result),
+            MenuFetchFailureReason.websiteRefused,
+            reason: 'HTTP $status',
+          );
+          expect((result as WebsiteFetchFailed).statusCode, status);
+        }
+      });
+
+      test('a bot wall is refused whatever its status (#617)', () async {
+        // Arrange
+        http.Response challenge() => http.Response(
+          '',
+          503,
+          headers: <String, String>{'cf-mitigated': 'challenge'},
+        );
+
+        // Act
+        final page = await _fetch(_site({'/': challenge}));
+        final robots = await _fetch(
+          _site({'/': () => _html(_page)}, robots: challenge),
+        );
+
+        // Assert
+        expect(_reason(page), MenuFetchFailureReason.websiteRefused);
+        expect(_reason(robots), MenuFetchFailureReason.websiteRefused);
       });
 
       test(

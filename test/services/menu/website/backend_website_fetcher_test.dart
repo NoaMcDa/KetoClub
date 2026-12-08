@@ -84,6 +84,7 @@ void main() {
         'offline': MenuFetchFailureReason.websiteUnreachable,
         'timeout': MenuFetchFailureReason.websiteUnreachable,
         'upstreamStatus': MenuFetchFailureReason.websiteUnreachable,
+        'siteRefused': MenuFetchFailureReason.websiteRefused,
         'siteRateLimited': MenuFetchFailureReason.websiteRateLimited,
         'rateLimited': MenuFetchFailureReason.backendRateLimited,
         'somethingNew': MenuFetchFailureReason.platformChanged,

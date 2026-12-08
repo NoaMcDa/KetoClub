@@ -96,6 +96,7 @@ final class BackendMenuAdapter implements PlatformMenuAdapter {
     'offline',
     'timeout',
     'upstreamStatus',
+    'siteRefused',
     'siteRateLimited',
     'rateLimited',
   };

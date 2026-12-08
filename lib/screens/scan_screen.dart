@@ -122,7 +122,14 @@ class _ScanScreenState extends State<ScanScreen> {
     super.dispose();
   }
 
-  Future<void> _pick(Future<PagePickResult> Function() source) async {
+  /// Collects pages from [source] and adds them after the pages held, or,
+  /// with [replace], in their place (issue #614: "Choose photos again"
+  /// after no dish was read from them). A cancelled or failed pick changes
+  /// nothing, so the pages are never lost to a picker closed by mistake.
+  Future<void> _pick(
+    Future<PagePickResult> Function() source, {
+    bool replace = false,
+  }) async {
     final controller = context.read<ScanController>();
     setState(() {
       _picking = true;
@@ -139,6 +146,7 @@ class _ScanScreenState extends State<ScanScreen> {
       switch (picked) {
         case PagesPicked(:final pages, skipped: final left):
           skipped = left;
+          if (replace && pages.isNotEmpty) controller.clearPages();
           rejection = await controller.addPickedPages(pages);
         case PagePickFailed(:final reason):
           pickFailure = reason;
@@ -157,15 +165,20 @@ class _ScanScreenState extends State<ScanScreen> {
     }
   }
 
-  /// The actions a scan failure's notice offers (issue #587): only one
+  /// The actions a scan failure's notice offers (issue #587): only those
   /// that can help. Allowing scanning in Settings, or pasting the text
   /// when this server reads no photographs; a retry is the primary button
-  /// itself, and pages that are the problem are changed with the pickers
-  /// and the rows' Remove buttons, right above.
+  /// itself. Pages no dish was read from (too small, blank, or words with
+  /// no dish in them) offer "Choose photos again", which replaces them,
+  /// and "Paste text instead" (issue #614), since Analyse pages stays
+  /// disabled until the pages change. Other pages that are the problem
+  /// (too large, a language no engine reads yet) are changed with the
+  /// pickers and the rows' Remove buttons, right above.
   List<AppNoticeAction> _failureActions(
     AppLocalizations l10n,
-    MenuAnalysisFailureReason failure,
-  ) => switch (scanFailureRemedy(failure)) {
+    MenuAnalysisFailureReason failure, {
+    required bool canAdd,
+  }) => switch (scanFailureRemedy(failure)) {
     ScanFailureRemedy.settings => [
       AppNoticeAction(
         label: l10n.actionOpenSettings,
@@ -178,6 +191,22 @@ class _ScanScreenState extends State<ScanScreen> {
         onPressed: () => setState(() => _mode = _ScanMode.paste),
       ),
     ],
+    ScanFailureRemedy.otherPages
+        when failure == MenuAnalysisFailureReason.noDishesFound =>
+      [
+        AppNoticeAction(
+          label: l10n.scanScreenActionChooseAgain,
+          onPressed: canAdd
+              ? () => unawaited(
+                  _pick(widget.pagePicker.pickImages, replace: true),
+                )
+              : null,
+        ),
+        AppNoticeAction(
+          label: l10n.scanScreenActionPasteInstead,
+          onPressed: () => setState(() => _mode = _ScanMode.paste),
+        ),
+      ],
     ScanFailureRemedy.retry ||
     ScanFailureRemedy.otherPages => const <AppNoticeAction>[],
   };
@@ -448,7 +477,7 @@ class _ScanScreenState extends State<ScanScreen> {
             problem: controller.lastFailureProblem,
             pageCount: pages.length,
           ),
-          actions: _failureActions(l10n, failure),
+          actions: _failureActions(l10n, failure, canAdd: canAdd),
         ),
         const SizedBox(height: 12),
       ],
@@ -584,8 +613,16 @@ class _ScanScreenState extends State<ScanScreen> {
           prefixIcon: const Icon(Icons.link),
           labelText: l10n.scanWebsiteLabel,
           hintText: l10n.scanWebsiteHint,
-          errorText: _websiteInvalid ? l10n.scanWebsiteInvalid : null,
-          errorMaxLines: 3,
+          // A widget, not `errorText` (issue #616): the framework gives an
+          // `errorText` to the field as its description and shows it again
+          // as a node of its own, so a screen reader read it twice. As a
+          // widget it is one node under the field, read out when it shows.
+          error: _websiteInvalid
+              ? Semantics(
+                  liveRegion: true,
+                  child: Text(l10n.scanWebsiteInvalid),
+                )
+              : null,
         ),
       ),
       const SizedBox(height: 16),
@@ -668,10 +705,11 @@ enum _ScanMode {
 }
 
 /// One collected page: a thumbnail (a PDF icon for a document), its label
-/// and size, why the last reading marked it (issue #588), a Move menu and
-/// a drag handle that reorder it (issues #250, #589), and a button that
-/// removes it. Tapping the thumbnail calls [onPreview]. [onRemove] is null
-/// while an analysis is reading the pages, and [reorderable] false.
+/// and size, Move up and Move down buttons and a drag handle that reorder
+/// it (issues #250, #589, #615), a button that removes it, and under the
+/// row why the last reading marked it (issue #588). Tapping the thumbnail
+/// calls [onPreview]. [onRemove] is null while an analysis is reading the
+/// pages, and [reorderable] false.
 class _PageRow extends StatelessWidget {
   const new({
     required this.page,
@@ -693,7 +731,7 @@ class _PageRow extends StatelessWidget {
   /// Why the last reading named this page, or null.
   final ScanPageMark? mark;
 
-  /// Whether the Move menu and the drag handle are shown: more than one
+  /// Whether the Move buttons and the drag handle are shown: more than one
   /// page and no analysis.
   final bool reorderable;
   final VoidCallback onPreview;
@@ -715,132 +753,144 @@ class _PageRow extends StatelessWidget {
     final number = index + 1;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Semantics(
-            // A node of its own, not folded into the reorderable row's.
-            container: true,
-            button: true,
-            label: l10n.scanScreenPreviewPage(number),
-            // The InkWell's tap is excluded with its children, so the node
-            // carries it (issue #285).
-            onTap: onPreview,
-            excludeSemantics: true,
-            child: InkWell(
-              borderRadius: BorderRadius.circular(6),
-              onTap: onPreview,
-              child: SizedBox.square(
-                dimension: _thumb,
-                child: page.isPdf
-                    ? Icon(
-                        Icons.picture_as_pdf_outlined,
-                        size: 32,
-                        color: theme.colorScheme.onSurfaceVariant,
-                      )
-                    : ClipRRect(
-                        borderRadius: BorderRadius.circular(6),
-                        child: Image.memory(
-                          page.bytes,
-                          fit: BoxFit.cover,
-                          cacheWidth: _thumb.toInt() * 2,
-                          gaplessPlayback: true,
-                          excludeFromSemantics: true,
-                          errorBuilder: (_, _, _) => Icon(
-                            Icons.image_outlined,
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ),
+          _row(context, l10n, theme, kb, number),
+          // Under the whole row, not beside the buttons, so the advice is
+          // not squeezed into a column a few words wide.
+          if (mark case final mark?)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(
+                start: _thumb + 12,
+                top: 2,
               ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  page.isPdf
-                      ? l10n.scanScreenPdfLabel
-                      : l10n.scanScreenPageLabel(number),
-                  style: theme.textTheme.bodyMedium,
-                ),
-                Text(
-                  l10n.scanScreenPageSizeKb(kb),
-                  style: theme.textTheme.bodySmall,
-                ),
-                if (mark case final mark?)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Icon(
-                          Icons.error_outline,
-                          size: 16,
-                          color: theme.colorScheme.error,
-                        ),
-                        const SizedBox(width: 4),
-                        Expanded(
-                          child: Text(
-                            switch (mark) {
-                              ScanPageMark.tooSmall =>
-                                l10n.scanScreenPageMarkTooSmall,
-                              ScanPageMark.unread =>
-                                l10n.scanScreenPageMarkUnread,
-                            },
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.error,
-                            ),
-                          ),
-                        ),
-                      ],
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    Icons.error_outline,
+                    size: 16,
+                    color: theme.colorScheme.error,
+                  ),
+                  const SizedBox(width: 4),
+                  Expanded(
+                    child: Text(
+                      switch (mark) {
+                        ScanPageMark.tooSmall =>
+                          l10n.scanScreenPageMarkTooSmall,
+                        ScanPageMark.unread => l10n.scanScreenPageMarkUnread,
+                      },
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.error,
+                      ),
                     ),
                   ),
-              ],
-            ),
-          ),
-          if (reorderable)
-            // The keyboard's and the screen reader's way to reorder (issue
-            // #589): dragging needs a pointer.
-            PopupMenuButton<VoidCallback>(
-              tooltip: l10n.scanScreenMovePageMenu(number),
-              icon: const Icon(Icons.swap_vert),
-              onSelected: (move) => move(),
-              itemBuilder: (_) => [
-                PopupMenuItem<VoidCallback>(
-                  value: onMoveUp,
-                  enabled: onMoveUp != null,
-                  child: Text(l10n.scanScreenMovePageUp),
-                ),
-                PopupMenuItem<VoidCallback>(
-                  value: onMoveDown,
-                  enabled: onMoveDown != null,
-                  child: Text(l10n.scanScreenMovePageDown),
-                ),
-              ],
-            ),
-          if (reorderable)
-            ReorderableDragStartListener(
-              index: index,
-              child: Tooltip(
-                message: l10n.scanScreenReorderPage(number),
-                child: SizedBox.square(
-                  dimension: 48,
-                  child: Icon(
-                    Icons.drag_handle,
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
+                ],
               ),
             ),
-          IconButton(
-            icon: const Icon(Icons.close),
-            tooltip: l10n.scanScreenRemovePage(number),
-            onPressed: onRemove,
-          ),
         ],
       ),
     );
   }
+
+  Widget _row(
+    BuildContext context,
+    AppLocalizations l10n,
+    ThemeData theme,
+    int kb,
+    int number,
+  ) => Row(
+    children: [
+      Semantics(
+        // A node of its own, not folded into the reorderable row's.
+        container: true,
+        button: true,
+        label: l10n.scanScreenPreviewPage(number),
+        // The InkWell's tap is excluded with its children, so the node
+        // carries it (issue #285).
+        onTap: onPreview,
+        excludeSemantics: true,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(6),
+          onTap: onPreview,
+          child: SizedBox.square(
+            dimension: _thumb,
+            child: page.isPdf
+                ? Icon(
+                    Icons.picture_as_pdf_outlined,
+                    size: 32,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  )
+                : ClipRRect(
+                    borderRadius: BorderRadius.circular(6),
+                    child: Image.memory(
+                      page.bytes,
+                      fit: BoxFit.cover,
+                      cacheWidth: _thumb.toInt() * 2,
+                      gaplessPlayback: true,
+                      excludeFromSemantics: true,
+                      errorBuilder: (_, _, _) => Icon(
+                        Icons.image_outlined,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+          ),
+        ),
+      ),
+      const SizedBox(width: 12),
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              page.isPdf
+                  ? l10n.scanScreenPdfLabel
+                  : l10n.scanScreenPageLabel(number),
+              style: theme.textTheme.bodyMedium,
+            ),
+            Text(
+              l10n.scanScreenPageSizeKb(kb),
+              style: theme.textTheme.bodySmall,
+            ),
+          ],
+        ),
+      ),
+      // The keyboard's and the screen reader's way to reorder (issues
+      // #589, #615): two buttons in the tab order, each named, the one
+      // that cannot move the page disabled. Dragging needs a pointer.
+      if (reorderable) ...[
+        IconButton(
+          icon: const Icon(Icons.arrow_upward),
+          tooltip: l10n.scanScreenMovePageUp(number),
+          onPressed: onMoveUp,
+        ),
+        IconButton(
+          icon: const Icon(Icons.arrow_downward),
+          tooltip: l10n.scanScreenMovePageDown(number),
+          onPressed: onMoveDown,
+        ),
+      ],
+      if (reorderable)
+        ReorderableDragStartListener(
+          index: index,
+          child: Tooltip(
+            message: l10n.scanScreenReorderPage(number),
+            child: SizedBox.square(
+              dimension: 48,
+              child: Icon(
+                Icons.drag_handle,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+        ),
+      IconButton(
+        icon: const Icon(Icons.close),
+        tooltip: l10n.scanScreenRemovePage(number),
+        onPressed: onRemove,
+      ),
+    ],
+  );
 }

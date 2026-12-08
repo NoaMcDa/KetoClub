@@ -643,13 +643,24 @@
   "@scanScreenReorderPage": {
     "placeholders": { "number": { "type": "int" } }
   },
-  "scanScreenMovePageMenu": "Move page {number} up or down",
-  "@scanScreenMovePageMenu": {
-    "description": "The button that opens Move up and Move down for one page, for keyboards and screen readers (#589).",
+  "scanScreenMovePageUp": "Move page {number} up",
+  "@scanScreenMovePageUp": {
+    "description": "The name of the button that moves one page a place up, for keyboards and screen readers (#615).",
     "placeholders": { "number": { "type": "int" } }
   },
-  "scanScreenMovePageUp": "Move up",
-  "scanScreenMovePageDown": "Move down",
+  "scanScreenMovePageDown": "Move page {number} down",
+  "@scanScreenMovePageDown": {
+    "description": "The name of the button that moves one page a place down, for keyboards and screen readers (#615).",
+    "placeholders": { "number": { "type": "int" } }
+  },
+  "scanScreenActionChooseAgain": "Choose photos again",
+  "@scanScreenActionChooseAgain": {
+    "description": "On the notice when no dish was read from the pages (too small, blank): opens the photo picker, and the photos picked replace the pages (#614)."
+  },
+  "scanScreenActionPasteInstead": "Paste text instead",
+  "@scanScreenActionPasteInstead": {
+    "description": "On the notice when no dish was read from the pages: switches the Scan tab to pasting the menu's text (#614)."
+  },
   "scanScreenPageMarkTooSmall": "Too small to read. Take it again, closer to the menu.",
   "scanScreenPageMarkUnread": "Nothing could be read from this page. Take it again.",
   "scanScreenPreviewPage": "Preview page {number}",
@@ -716,8 +727,13 @@
   "@websiteJsOnlyPage": {
     "placeholders": { "site": { "type": "String" } }
   },
-  "websiteUnreachable": "KetoClub could not read {site}: the site did not answer, or turned the request away. Try again later, or paste or photograph the menu in the Scan tab.",
+  "websiteUnreachable": "KetoClub could not reach {site}: the site did not answer. Check the address and try again later, or paste or photograph the menu in the Scan tab.",
   "@websiteUnreachable": {
+    "placeholders": { "site": { "type": "String" } }
+  },
+  "websiteRefused": "{site} turned KetoClub's request away, so its menu cannot be read from the site. Paste or photograph the menu in the Scan tab instead.",
+  "@websiteRefused": {
+    "description": "A restaurant website answered and refused to be read: a 401, 403, 429 or 451, or a bot protection's challenge (issue #617). No Try again is offered: asking again gets the same answer.",
     "placeholders": { "site": { "type": "String" } }
   },
   "websiteTooLarge": "The menu on {site} is too large for KetoClub to read.",

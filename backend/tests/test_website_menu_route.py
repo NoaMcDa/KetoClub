@@ -697,6 +697,7 @@ def test_json_ld_is_read_before_the_javascript_only_test(
         (httpx.Response(404), 404, "notFound"),
         (httpx.Response(410), 404, "notFound"),
         (httpx.Response(500), 502, "upstreamStatus"),
+        (httpx.Response(403), 502, "siteRefused"),
         (
             httpx.Response(
                 200, content=b"\x89PNG", headers={"content-type": "image/png"}
@@ -713,6 +714,7 @@ def test_json_ld_is_read_before_the_javascript_only_test(
         "not_found",
         "gone",
         "upstream_status",
+        "refused",
         "unsupported",
         "header_noai",
         "header_tdm",

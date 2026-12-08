@@ -31,11 +31,15 @@ A menu read in a language no engine answers yet is :func:`classify`'s 422
 
 The answer also names the pages whose photograph was too small to read
 well (:func:`app.reading.readable.too_small_pages`, #565): their fast
-reading stands, and the app asks for them to be taken again. It names too
-the pages nothing was read from (:func:`unread_pages`): Tesseract failed,
-timed out or found no word, the picture could not be decoded, none is
-configured, or the page was past the OCR cap. A page in ``unread_pages`` is
-never also in ``too_small_pages``.
+reading stands, and the app asks for them to be taken again. Among them
+are the photographs too small to give any word at all (#614,
+:func:`app.reading.readable.small_and_blank`): a lone 260 px photo of a
+menu is told it is too small, not that it holds no writing. It names too
+the other pages nothing was read from (:func:`unread_pages`): Tesseract
+failed, timed out or found no word on a big enough picture, the picture
+could not be decoded, none is configured, or the page was past the OCR
+cap. A page in ``unread_pages`` is never also in ``too_small_pages``
+(:func:`page_marks`).
 
 Pages are dropped: nothing here stores or logs them, nor any word read from
 them; the read is logged as counts only.
@@ -52,7 +56,12 @@ from fastapi import Request
 
 from app.errors import BackendError
 from app.keto.models import AnalysisOptionsSnapshot, Menu, MenuAnalysed
-from app.reading.readable import Readability, page_readability, too_small_pages
+from app.reading.readable import (
+    Readability,
+    page_readability,
+    small_and_blank,
+    too_small_pages,
+)
 from app.reading.reader import PageReader, Reading
 from app.reading.structure import structure
 from app.reading.words import PageWords
@@ -169,17 +178,18 @@ def no_dish_error(reading: Reading, count: int) -> BackendError:
     no page waited for a Tesseract the server does not have:
 
     * 422 ``tooSmall`` when some page Tesseract read words from was too
-      small to read (:func:`app.reading.readable.too_small_pages`): the
-      photo should be taken again, closer. The body names those pages, and
-      the pages nothing was read from, as a 200 answer does.
+      small to read (:func:`app.reading.readable.too_small_pages`), or a
+      photograph under 600 px gave no word at all (#614): the photo should
+      be taken again, closer. The body names those pages, and the pages
+      nothing was read from, as a 200 answer does (:func:`page_marks`).
     * 422 ``noText`` when every page was read, none failed or was left out,
-      and none held writing: no word at all, or a picture big enough to
-      read on which Tesseract was sure of almost nothing (``no_text``).
+      and none held writing: no word at all on a picture big enough to
+      read, or one on which Tesseract was sure of almost nothing
+      (``no_text``).
     * 422 ``noDishesFound`` otherwise: words were read but no dish was
       found in them, or a page could not be read at all.
     """
-    unread = unread_pages(reading.pages, count)
-    small = [page for page in too_small_pages(reading.pages) if page not in unread]
+    small, unread = page_marks(reading.pages, count)
     if small:
         return BackendError(422, "tooSmall", too_small_pages=small, unread_pages=unread)
     blank = all(
@@ -209,16 +219,14 @@ async def scan(
     result = await classify(menu, options, context, now=moment)
     if result is None:  # pragma: no cover - a read menu always has a dish
         raise BackendError(422, "noDishesFound")
-    unread = unread_pages(reading.pages, len(pages))
+    small, unread = page_marks(reading.pages, len(pages))
     return Scanned(
         menu=menu,
         analysis=result.analysis,
         cache=result.cache,
         ocr_pages=frozenset(page.page for page in reading.pages if not page.styled),
         readability=ocr_readability(reading.pages),
-        too_small_pages=tuple(
-            page for page in too_small_pages(reading.pages) if page not in unread
-        ),
+        too_small_pages=small,
         unread_pages=unread,
         tail=result.tail,
     )
@@ -241,6 +249,28 @@ def ocr_readability(read: Sequence[PageWords]) -> dict[int, Readability]:
         else Readability.NO_TEXT
         for number, found in answers.items()
     }
+
+
+def page_marks(
+    read: Sequence[PageWords], count: int
+) -> tuple[tuple[int, ...], tuple[int, ...]]:
+    """The scan pages, from 1 to ``count``, to take again, as ``(too
+    small, unread)``, each ascending and disjoint: too small, the pages
+    some reading of which was too small to read
+    (:func:`app.reading.readable.too_small_pages`) and those nothing was
+    read from because the photograph is small
+    (:func:`app.reading.readable.small_and_blank`, #614); unread, the other
+    pages nothing was read from (:func:`unread_pages`)."""
+    nothing_read = unread_pages(read, count)
+    small_blank = {
+        number
+        for number in nothing_read
+        if (readings := [page for page in read if page.page == number])
+        and all(small_and_blank(page) for page in readings)
+    }
+    unread = tuple(number for number in nothing_read if number not in small_blank)
+    small = {number for number in too_small_pages(read) if number not in nothing_read}
+    return tuple(sorted(small | small_blank)), unread
 
 
 def unread_pages(read: Sequence[PageWords], count: int) -> tuple[int, ...]:

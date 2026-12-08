@@ -535,6 +535,7 @@ void main() {
       (502, 'offline', MenuFetchFailureReason.websiteUnreachable),
       (504, 'timeout', MenuFetchFailureReason.websiteUnreachable),
       (502, 'upstreamStatus', MenuFetchFailureReason.websiteUnreachable),
+      (502, 'siteRefused', MenuFetchFailureReason.websiteRefused),
       (502, 'notConfigured', MenuFetchFailureReason.websitePdfUnread),
       (502, 'badResponse', MenuFetchFailureReason.backendUnreachable),
       (502, 'timeout', MenuFetchFailureReason.websiteUnreachable),

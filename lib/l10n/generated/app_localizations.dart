@@ -2102,23 +2102,29 @@ abstract class AppLocalizations {
   /// **'Drag to move page {number}'**
   String scanScreenReorderPage(int number);
 
-  /// The button that opens Move up and Move down for one page, for keyboards and screen readers (#589).
+  /// The name of the button that moves one page a place up, for keyboards and screen readers (#615).
   ///
   /// In en, this message translates to:
-  /// **'Move page {number} up or down'**
-  String scanScreenMovePageMenu(int number);
+  /// **'Move page {number} up'**
+  String scanScreenMovePageUp(int number);
 
-  /// No description provided for @scanScreenMovePageUp.
+  /// The name of the button that moves one page a place down, for keyboards and screen readers (#615).
   ///
   /// In en, this message translates to:
-  /// **'Move up'**
-  String get scanScreenMovePageUp;
+  /// **'Move page {number} down'**
+  String scanScreenMovePageDown(int number);
 
-  /// No description provided for @scanScreenMovePageDown.
+  /// On the notice when no dish was read from the pages (too small, blank): opens the photo picker, and the photos picked replace the pages (#614).
   ///
   /// In en, this message translates to:
-  /// **'Move down'**
-  String get scanScreenMovePageDown;
+  /// **'Choose photos again'**
+  String get scanScreenActionChooseAgain;
+
+  /// On the notice when no dish was read from the pages: switches the Scan tab to pasting the menu's text (#614).
+  ///
+  /// In en, this message translates to:
+  /// **'Paste text instead'**
+  String get scanScreenActionPasteInstead;
 
   /// No description provided for @scanScreenPageMarkTooSmall.
   ///
@@ -2297,8 +2303,14 @@ abstract class AppLocalizations {
   /// No description provided for @websiteUnreachable.
   ///
   /// In en, this message translates to:
-  /// **'KetoClub could not read {site}: the site did not answer, or turned the request away. Try again later, or paste or photograph the menu in the Scan tab.'**
+  /// **'KetoClub could not reach {site}: the site did not answer. Check the address and try again later, or paste or photograph the menu in the Scan tab.'**
   String websiteUnreachable(String site);
+
+  /// A restaurant website answered and refused to be read: a 401, 403, 429 or 451, or a bot protection's challenge (issue #617). No Try again is offered: asking again gets the same answer.
+  ///
+  /// In en, this message translates to:
+  /// **'{site} turned KetoClub\'s request away, so its menu cannot be read from the site. Paste or photograph the menu in the Scan tab instead.'**
+  String websiteRefused(String site);
 
   /// No description provided for @websiteTooLarge.
   ///

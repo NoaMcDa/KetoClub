@@ -107,7 +107,11 @@ final class BackendWebsiteFetcher implements WebsiteFetcher {
   /// (`siteRateLimited`) and this install's (`rateLimited`) are told
   /// apart (issue #284): the first is
   /// [MenuFetchFailureReason.websiteRateLimited], the second
-  /// [MenuFetchFailureReason.backendRateLimited].
+  /// [MenuFetchFailureReason.backendRateLimited]. So are a site that did
+  /// not answer (`offline`, `timeout`, `upstreamStatus`:
+  /// [MenuFetchFailureReason.websiteUnreachable]) and one that answered
+  /// and turned the reader away (`siteRefused`:
+  /// [MenuFetchFailureReason.websiteRefused], issue #617).
   static MenuFetchFailureReason reasonFor(Object? reason) => switch (reason) {
     'invalidUrl' => MenuFetchFailureReason.unsupportedSource,
     'disallowedByRobots' ||
@@ -119,6 +123,7 @@ final class BackendWebsiteFetcher implements WebsiteFetcher {
     'offline' ||
     'timeout' ||
     'upstreamStatus' => MenuFetchFailureReason.websiteUnreachable,
+    'siteRefused' => MenuFetchFailureReason.websiteRefused,
     'siteRateLimited' => MenuFetchFailureReason.websiteRateLimited,
     'rateLimited' => MenuFetchFailureReason.backendRateLimited,
     _ => MenuFetchFailureReason.platformChanged,

@@ -13,7 +13,7 @@ class AppLocalizationsHe extends AppLocalizations {
   String get settingsTitle => 'הגדרות';
 
   @override
-  String get actionRetry => 'נסה שוב';
+  String get actionRetry => 'נסו שוב';
 
   @override
   String get actionReport => 'דווח על זה';
@@ -331,7 +331,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String fetchFailedNotARestaurant(String platform) {
-    return 'המקום הזה מופיע ב$platform כחנות ולא כמסעדה, ולכן אין בו תפריט ש-KetoClub יכולה לקרוא.';
+    return 'המקום הזה מופיע ב$platform כחנות ולא כמסעדה, ולכן אין בו תפריט שקטוקלאב יכול לקרוא.';
   }
 
   @override
@@ -345,7 +345,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get fetchFailedBackendUnreachable =>
-      'השרת של KetoClub לא היה זמין, ולכן לא ניתן היה לקרוא את התפריט.';
+      'השרת של קטוקלאב לא היה זמין, ולכן לא ניתן היה לקרוא את התפריט.';
 
   @override
   String get venueSearchFailedOffline =>
@@ -376,28 +376,27 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get analysisTimeout =>
-      'השרת של KetoClub לא ענה בזמן. מוצגות תוצאות על בסיס כללים.';
+      'השרת של קטוקלאב לא ענה בזמן. מוצגות תוצאות על בסיס כללים.';
 
   @override
   String get analysisRateLimited =>
-      'המכשיר הזה הגיע למגבלת הניתוחים של KetoClub לעת עתה. מוצגות תוצאות על בסיס כללים.';
+      'המכשיר הזה הגיע למגבלת הניתוחים של קטוקלאב לעת עתה. מוצגות תוצאות על בסיס כללים.';
 
   @override
   String analysisBadResponse(String detail) {
-    return 'הניתוח של KetoClub נכשל ($detail). מוצגות תוצאות על בסיס כללים.';
+    return 'הניתוח של קטוקלאב נכשל ($detail). מוצגות תוצאות על בסיס כללים.';
   }
 
   @override
   String get analysisBadResponseNoDetail =>
-      'השרת של KetoClub החזיר תשובה שאי אפשר להשתמש בה. מוצגות תוצאות על בסיס כללים.';
+      'השרת של קטוקלאב החזיר תשובה שאי אפשר להשתמש בה. מוצגות תוצאות על בסיס כללים.';
 
   @override
   String get analysisUnavailable =>
-      'השרת של KetoClub עמוס כרגע. מוצגות תוצאות על בסיס כללים. נסו שוב בעוד דקה.';
+      'השרת של קטוקלאב עמוס כרגע. מוצגות תוצאות על בסיס כללים. נסו שוב בעוד דקה.';
 
   @override
-  String get analysisNoDishesFound =>
-      'KetoClub לא הצליחה לזהות מנות בתפריט הזה.';
+  String get analysisNoDishesFound => 'קטוקלאב לא הצליח לזהות מנות בתפריט הזה.';
 
   @override
   String get analysisBackendUnreachable =>
@@ -409,11 +408,11 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get analysisTooLarge =>
-      'התפריט הזה גדול מדי עבור השרת של KetoClub. מוצגות תוצאות על בסיס כללים.';
+      'התפריט הזה גדול מדי עבור השרת של קטוקלאב. מוצגות תוצאות על בסיס כללים.';
 
   @override
   String get analysisUnsupportedLanguage =>
-      'התפריט הזה כתוב באנגלית. בינתיים KetoClub קורא רק תפריטים בעברית, ולכן לא מוצגות בו פסיקות.';
+      'התפריט הזה כתוב באנגלית. בינתיים קטוקלאב קורא רק תפריטים בעברית, ולכן לא מוצגות בו פסיקות.';
 
   @override
   String pillSemanticLabel(String verdict) {
@@ -761,7 +760,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get discoveryOpenSettingsUnavailable =>
-      'לא ניתן לפתוח את ההגדרות מכאן. אפשרו מיקום ל-KetoClub בהגדרות הדפדפן או המכשיר, ונסו שוב.';
+      'לא ניתן לפתוח את ההגדרות מכאן. אפשרו מיקום לקטוקלאב בהגדרות הדפדפן או המכשיר, ונסו שוב.';
 
   @override
   String get discoveryNoResultsTitle => 'לא נמצאו מסעדות';
@@ -970,7 +969,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get legendEngines =>
-      'כללים: בדיקות מילות מפתח של KetoClub על טקסט המנה, בלי הערכת פחמימות.';
+      'כללים: בדיקות מילות מפתח של קטוקלאב על טקסט המנה, בלי הערכת פחמימות.';
 
   @override
   String get legendKetonOrderAsIs =>
@@ -1172,7 +1171,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get scannedPageUnknownExplain =>
-      'הקורא של KetoClub לא זיהה באיזה עמוד נמצאות המנות האלה.';
+      'הקורא של קטוקלאב לא זיהה באיזה עמוד נמצאות המנות האלה.';
 
   @override
   String scannedPageDishCount(int count) {
@@ -1358,7 +1357,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String scanScreenPageSizeKb(int kb) {
-    return '$kb KB';
+    return '⁦$kb KB⁩';
   }
 
   @override
@@ -1372,15 +1371,20 @@ class AppLocalizationsHe extends AppLocalizations {
   }
 
   @override
-  String scanScreenMovePageMenu(int number) {
-    return 'הזזת עמוד $number למעלה או למטה';
+  String scanScreenMovePageUp(int number) {
+    return 'הזזת עמוד $number למעלה';
   }
 
   @override
-  String get scanScreenMovePageUp => 'הזזה למעלה';
+  String scanScreenMovePageDown(int number) {
+    return 'הזזת עמוד $number למטה';
+  }
 
   @override
-  String get scanScreenMovePageDown => 'הזזה למטה';
+  String get scanScreenActionChooseAgain => 'בחירת תמונות מחדש';
+
+  @override
+  String get scanScreenActionPasteInstead => 'הדבקת טקסט במקום';
 
   @override
   String get scanScreenPageMarkTooSmall =>
@@ -1402,7 +1406,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String scanScreenPageTooLarge(int mb) {
-    return 'העמוד גדול מ-$mb MB ולכן לא נוסף. נסו תמונה קטנה יותר או PDF קטן יותר.';
+    return 'העמוד גדול מ-⁦$mb MB⁩ ולכן לא נוסף. נסו תמונה קטנה יותר או PDF קטן יותר.';
   }
 
   @override
@@ -1417,19 +1421,19 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get scanScreenFailureTimeout =>
-      'השרת של KetoClub לא סיים לקרוא את העמודים בזמן. העמודים נשמרו; נסו שוב.';
+      'השרת של קטוקלאב לא סיים לקרוא את העמודים בזמן. העמודים נשמרו; נסו שוב.';
 
   @override
   String get scanScreenFailureRateLimited =>
-      'המכשיר הזה הגיע למגבלת הסריקות של KetoClub לעת עתה. העמודים נשמרו; נסו שוב מאוחר יותר.';
+      'המכשיר הזה הגיע למגבלת הסריקות של קטוקלאב לעת עתה. העמודים נשמרו; נסו שוב מאוחר יותר.';
 
   @override
   String get scanScreenFailureBadResponse =>
-      'השרת של KetoClub החזיר תשובה שאי אפשר להשתמש בה. העמודים נשמרו; נסו שוב.';
+      'השרת של קטוקלאב החזיר תשובה שאי אפשר להשתמש בה. העמודים נשמרו; נסו שוב.';
 
   @override
   String get scanScreenFailureUnavailable =>
-      'השרת של KetoClub עמוס כרגע. העמודים נשמרו; נסו שוב בעוד דקה.';
+      'השרת של קטוקלאב עמוס כרגע. העמודים נשמרו; נסו שוב בעוד דקה.';
 
   @override
   String get scanScreenFailureNoDishesFound =>
@@ -1467,15 +1471,15 @@ class AppLocalizationsHe extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'השרת של KetoClub מסר שהעמודים גדולים מכדי להישלח. הסירו עמוד ונסו שוב.',
-      one: 'השרת של KetoClub מסר שהעמוד גדול מכדי להישלח. בחרו תמונה או PDF קטנים יותר.',
+      other: 'השרת של קטוקלאב מסר שהעמודים גדולים מכדי להישלח. הסירו עמוד ונסו שוב.',
+      one: 'השרת של קטוקלאב מסר שהעמוד גדול מכדי להישלח. בחרו תמונה או PDF קטנים יותר.',
     );
     return '$_temp0';
   }
 
   @override
   String get scanScreenFailureUnsupportedLanguage =>
-      'התפריט הזה כתוב באנגלית. בינתיים KetoClub קורא רק תפריטים בעברית.';
+      'התפריט הזה כתוב באנגלית. בינתיים קטוקלאב קורא רק תפריטים בעברית.';
 
   @override
   String scanScreenFailureTooSmall(int count) {
@@ -1533,22 +1537,27 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String websiteMenuNotFound(String site) {
-    return 'קטוקלאב לא מצאה ב־$site תפריט שאפשר לקרוא.';
+    return 'קטוקלאב לא מצא ב־$site תפריט שאפשר לקרוא.';
   }
 
   @override
   String websiteDisallowedByRobots(String site) {
-    return '$site מבקש מאפליקציות כמו קטוקלאב לא לקרוא את הדפים שלו, ולכן קטוקלאב לא קוראת אותו.';
+    return '$site מבקש מאפליקציות כמו קטוקלאב לא לקרוא את הדפים שלו, ולכן קטוקלאב לא קורא אותו.';
   }
 
   @override
   String websiteJsOnlyPage(String site) {
-    return '$site מציג את התפריט רק באמצעות JavaScript, שקטוקלאב עדיין לא יודעת לקרוא.';
+    return '$site מציג את התפריט רק באמצעות JavaScript, שקטוקלאב עדיין לא יודע לקרוא.';
   }
 
   @override
   String websiteUnreachable(String site) {
-    return 'קטוקלאב לא הצליח לקרוא את $site: האתר לא ענה, או דחה את הבקשה. נסו שוב מאוחר יותר, או הדביקו או צלמו את התפריט בלשונית הסריקה.';
+    return 'קטוקלאב לא הצליח להגיע אל $site: האתר לא ענה. בדקו את הכתובת ונסו שוב מאוחר יותר, או הדביקו או צלמו את התפריט בלשונית הסריקה.';
+  }
+
+  @override
+  String websiteRefused(String site) {
+    return '$site דחה את הבקשה של קטוקלאב, ולכן אי אפשר לקרוא את התפריט מהאתר. במקום זה הדביקו או צלמו את התפריט בלשונית הסריקה.';
   }
 
   @override
@@ -1558,17 +1567,17 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String websiteRateLimited(String site) {
-    return 'קטוקלאב קראה את $site לפני רגע. חכו דקה ונסו שוב.';
+    return 'קטוקלאב קרא את $site לפני רגע. חכו דקה ונסו שוב.';
   }
 
   @override
   String websitePdfUnread(String site) {
-    return 'התפריט ב־$site הוא קובץ PDF, שרק השרת של KetoClub יכול לקרוא, והוא לא נקרא כרגע. נסו שוב מאוחר יותר.';
+    return 'התפריט ב־$site הוא קובץ PDF, שרק השרת של קטוקלאב יכול לקרוא, והוא לא נקרא כרגע. נסו שוב מאוחר יותר.';
   }
 
   @override
   String websitePdfUnreadBecause(String site, String why) {
-    return 'התפריט ב־$site הוא קובץ PDF, שרק השרת של KetoClub יכול לקרוא. $why';
+    return 'התפריט ב־$site הוא קובץ PDF, שרק השרת של קטוקלאב יכול לקרוא. $why';
   }
 
   @override
@@ -1580,49 +1589,49 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get websitePdfWhyTimeout =>
-      'השרת של KetoClub לא סיים לקרוא אותו בזמן. נסו שוב.';
+      'השרת של קטוקלאב לא סיים לקרוא אותו בזמן. נסו שוב.';
 
   @override
   String get websitePdfWhyRateLimited =>
-      'המכשיר הזה הגיע למגבלה של KetoClub לעת עתה. נסו שוב מאוחר יותר.';
+      'המכשיר הזה הגיע למגבלה של קטוקלאב לעת עתה. נסו שוב מאוחר יותר.';
 
   @override
   String get websitePdfWhyBadResponse =>
-      'השרת של KetoClub החזיר תשובה שאי אפשר להשתמש בה. נסו שוב.';
+      'השרת של קטוקלאב החזיר תשובה שאי אפשר להשתמש בה. נסו שוב.';
 
   @override
   String get websitePdfWhyUnavailable =>
-      'השרת של KetoClub עמוס כרגע. נסו שוב בעוד דקה.';
+      'השרת של קטוקלאב עמוס כרגע. נסו שוב בעוד דקה.';
 
   @override
   String get websitePdfWhyNoDishesFound => 'לא ניתן היה לקרוא ממנו אף מנה.';
 
   @override
   String get websitePdfWhyBackendUnreachable =>
-      'השרת של KetoClub לא היה זמין. נסו שוב.';
+      'השרת של קטוקלאב לא היה זמין. נסו שוב.';
 
   @override
   String get websitePdfWhyConsentWithheld =>
       'אפשרו ניתוח בהגדרות כדי לקרוא אותו.';
 
   @override
-  String get websitePdfWhyTooLarge => 'הוא גדול מדי עבור השרת של KetoClub.';
+  String get websitePdfWhyTooLarge => 'הוא גדול מדי עבור השרת של קטוקלאב.';
 
   @override
   String get websitePdfWhyUnsupportedLanguage =>
-      'הוא כתוב באנגלית, ובינתיים KetoClub קורא רק תפריטים בעברית.';
+      'הוא כתוב באנגלית, ובינתיים קטוקלאב קורא רק תפריטים בעברית.';
 
   @override
   String get fetchFailedBackendRateLimited =>
-      'השרת של KetoClub קיבל ממכשיר זה בקשות רבות בדקה האחרונה. חכו דקה ונסו שוב.';
+      'השרת של קטוקלאב קיבל ממכשיר זה בקשות רבות בדקה האחרונה. חכו דקה ונסו שוב.';
 
   @override
   String get scanPickCameraDenied =>
-      'ל-KetoClub אין הרשאה להשתמש במצלמה. אפשרו גישה למצלמה בהגדרות המכשיר ונסו שוב.';
+      'לקטוקלאב אין הרשאה להשתמש במצלמה. אפשרו גישה למצלמה בהגדרות המכשיר ונסו שוב.';
 
   @override
   String get scanPickLibraryDenied =>
-      'ל-KetoClub אין הרשאה לפתוח את התמונות או הקבצים שלכם. אפשרו גישה בהגדרות המכשיר ונסו שוב.';
+      'לקטוקלאב אין הרשאה לפתוח את התמונות או הקבצים שלכם. אפשרו גישה בהגדרות המכשיר ונסו שוב.';
 
   @override
   String get scanPickFailed => 'לא ניתן היה לפתוח את הקובץ. נסו שוב.';
@@ -1656,7 +1665,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get scanQrCameraDenied =>
-      'קטוקלאב לא יכולה להשתמש במצלמה. אפשרו גישה למצלמה בהגדרות המכשיר, או הדביקו את קישור התפריט.';
+      'קטוקלאב לא יכול להשתמש במצלמה. אפשרו גישה למצלמה בהגדרות המכשיר, או הדביקו את קישור התפריט.';
 
   @override
   String get scanQrCameraUnavailable =>
@@ -1669,7 +1678,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get scanQrPhotographInstead =>
-      'קוד ה-QR הזה לא מוביל לתפריט שקטוקלאב יכולה לקרוא. צלמו את התפריט במקום.';
+      'קוד ה-QR הזה לא מוביל לתפריט שקטוקלאב יכול לקרוא. צלמו את התפריט במקום.';
 
   @override
   String get hiddenCarbsSectionLabel => 'פחמימות נסתרות אפשריות';

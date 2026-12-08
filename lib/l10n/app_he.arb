@@ -2,7 +2,7 @@
   "@@locale": "he",
 
   "settingsTitle": "הגדרות",
-  "actionRetry": "נסה שוב",
+  "actionRetry": "נסו שוב",
   "actionReport": "דווח על זה",
   "actionOpenSettings": "פתח הגדרות",
   "actionCopy": "העתק",
@@ -123,7 +123,7 @@
     "placeholders": { "platform": { "type": "String" } }
   },
   "fetchFailedNotFound": "לא נמצאה מסעדה ב{platform}. בדקו את הקישור.",
-  "fetchFailedNotARestaurant": "המקום הזה מופיע ב{platform} כחנות ולא כמסעדה, ולכן אין בו תפריט ש-KetoClub יכולה לקרוא.",
+  "fetchFailedNotARestaurant": "המקום הזה מופיע ב{platform} כחנות ולא כמסעדה, ולכן אין בו תפריט שקטוקלאב יכול לקרוא.",
   "@fetchFailedNotFound": {
     "placeholders": { "platform": { "type": "String" } }
   },
@@ -135,7 +135,7 @@
     }
   },
   "fetchFailedUnsupportedSource": "קטוקלאב לא יודע לקרוא תפריטים מהאתר הזה עדיין.",
-  "fetchFailedBackendUnreachable": "השרת של KetoClub לא היה זמין, ולכן לא ניתן היה לקרוא את התפריט.",
+  "fetchFailedBackendUnreachable": "השרת של קטוקלאב לא היה זמין, ולכן לא ניתן היה לקרוא את התפריט.",
 
   "venueSearchFailedOffline": "אין חיבור, ולכן קטוקלאב לא הצליח לחפש מסעדות.",
   "venueSearchFailedTimeout": "וולט לא ענתה לחיפוש בזמן. נסו שוב בעוד רגע.",
@@ -145,19 +145,19 @@
 
   "analysisNotConfigured": "Keton אינו זמין בגרסה הזו או בשרת. מוצגות תוצאות על בסיס כללים.",
   "analysisOffline": "לא מחוברים. מוצגות תוצאות על בסיס כללים.",
-  "analysisTimeout": "השרת של KetoClub לא ענה בזמן. מוצגות תוצאות על בסיס כללים.",
-  "analysisRateLimited": "המכשיר הזה הגיע למגבלת הניתוחים של KetoClub לעת עתה. מוצגות תוצאות על בסיס כללים.",
-  "analysisBadResponse": "הניתוח של KetoClub נכשל ({detail}). מוצגות תוצאות על בסיס כללים.",
+  "analysisTimeout": "השרת של קטוקלאב לא ענה בזמן. מוצגות תוצאות על בסיס כללים.",
+  "analysisRateLimited": "המכשיר הזה הגיע למגבלת הניתוחים של קטוקלאב לעת עתה. מוצגות תוצאות על בסיס כללים.",
+  "analysisBadResponse": "הניתוח של קטוקלאב נכשל ({detail}). מוצגות תוצאות על בסיס כללים.",
   "@analysisBadResponse": {
     "placeholders": { "detail": { "type": "String" } }
   },
-  "analysisBadResponseNoDetail": "השרת של KetoClub החזיר תשובה שאי אפשר להשתמש בה. מוצגות תוצאות על בסיס כללים.",
-  "analysisUnavailable": "השרת של KetoClub עמוס כרגע. מוצגות תוצאות על בסיס כללים. נסו שוב בעוד דקה.",
-  "analysisNoDishesFound": "KetoClub לא הצליחה לזהות מנות בתפריט הזה.",
+  "analysisBadResponseNoDetail": "השרת של קטוקלאב החזיר תשובה שאי אפשר להשתמש בה. מוצגות תוצאות על בסיס כללים.",
+  "analysisUnavailable": "השרת של קטוקלאב עמוס כרגע. מוצגות תוצאות על בסיס כללים. נסו שוב בעוד דקה.",
+  "analysisNoDishesFound": "קטוקלאב לא הצליח לזהות מנות בתפריט הזה.",
   "analysisBackendUnreachable": "לא ניתן היה להתחבר לשרת של קטוקלאב. מוצגות תוצאות על בסיס כללים.",
   "analysisConsentWithheld": "אשרו ניתוח בהגדרות כדי לנתח את התפריט הזה. מוצגות תוצאות על בסיס כללים.",
-  "analysisTooLarge": "התפריט הזה גדול מדי עבור השרת של KetoClub. מוצגות תוצאות על בסיס כללים.",
-  "analysisUnsupportedLanguage": "התפריט הזה כתוב באנגלית. בינתיים KetoClub קורא רק תפריטים בעברית, ולכן לא מוצגות בו פסיקות.",
+  "analysisTooLarge": "התפריט הזה גדול מדי עבור השרת של קטוקלאב. מוצגות תוצאות על בסיס כללים.",
+  "analysisUnsupportedLanguage": "התפריט הזה כתוב באנגלית. בינתיים קטוקלאב קורא רק תפריטים בעברית, ולכן לא מוצגות בו פסיקות.",
 
   "pillSemanticLabel": "פסיקה: {verdict}",
   "@pillSemanticLabel": {
@@ -292,7 +292,7 @@
   "discoveryTypeNameInstead": "הקלד שם במקום",
   "discoveryOpenSettings": "פתח הגדרות",
   "discoveryTurnOnLocation": "הפעל מיקום",
-  "discoveryOpenSettingsUnavailable": "לא ניתן לפתוח את ההגדרות מכאן. אפשרו מיקום ל-KetoClub בהגדרות הדפדפן או המכשיר, ונסו שוב.",
+  "discoveryOpenSettingsUnavailable": "לא ניתן לפתוח את ההגדרות מכאן. אפשרו מיקום לקטוקלאב בהגדרות הדפדפן או המכשיר, ונסו שוב.",
   "discoveryNoResultsTitle": "לא נמצאו מסעדות",
   "discoveryNoResultsBody": "נסו שם אחר, או נקו את החיפוש.",
   "discoveryClearSearch": "נקה חיפוש",
@@ -384,7 +384,7 @@
   "legendToggle": "מה משמעות הצבעים?",
   "legendHide": "הסתר את המקרא",
   "legendNote": "כך הכללים של קטוקלאב מגדירים כל תוצאה.",
-  "legendEngines": "כללים: בדיקות מילות מפתח של KetoClub על טקסט המנה, בלי הערכת פחמימות.",
+  "legendEngines": "כללים: בדיקות מילות מפתח של קטוקלאב על טקסט המנה, בלי הערכת פחמימות.",
   "legendKetonOrderAsIs": "שום דבר בטקסט המנה לא מצביע על פחמימות: להזמין כמו שהיא.",
   "legendKetonModifiable": "קיטוגנית אחרי שינוי או שאלה למטבח: לפעול לפי ההנחיה בכרטיס.",
   "legendKetonNonKeto": "בנויה על פחמימות ששום שינוי לא יתקן: לוותר.",
@@ -469,7 +469,7 @@
     "placeholders": { "number": { "type": "int" }, "total": { "type": "int" } }
   },
   "scannedPageUnknown": "עמוד לא ידוע",
-  "scannedPageUnknownExplain": "הקורא של KetoClub לא זיהה באיזה עמוד נמצאות המנות האלה.",
+  "scannedPageUnknownExplain": "הקורא של קטוקלאב לא זיהה באיזה עמוד נמצאות המנות האלה.",
   "scannedPageDishCount": "{count, plural, one{מנה אחת} two{שתי מנות} other{{count} מנות}}",
   "@scannedPageDishCount": {
     "placeholders": { "count": { "type": "int" } }
@@ -529,7 +529,7 @@
     "placeholders": { "number": { "type": "int" } }
   },
   "scanScreenPdfLabel": "מסמך PDF",
-  "scanScreenPageSizeKb": "{kb} KB",
+  "scanScreenPageSizeKb": "⁦{kb} KB⁩",
   "@scanScreenPageSizeKb": {
     "placeholders": { "kb": { "type": "int" } }
   },
@@ -541,12 +541,16 @@
   "@scanScreenReorderPage": {
     "placeholders": { "number": { "type": "int" } }
   },
-  "scanScreenMovePageMenu": "הזזת עמוד {number} למעלה או למטה",
-  "@scanScreenMovePageMenu": {
+  "scanScreenMovePageUp": "הזזת עמוד {number} למעלה",
+  "@scanScreenMovePageUp": {
     "placeholders": { "number": { "type": "int" } }
   },
-  "scanScreenMovePageUp": "הזזה למעלה",
-  "scanScreenMovePageDown": "הזזה למטה",
+  "scanScreenMovePageDown": "הזזת עמוד {number} למטה",
+  "@scanScreenMovePageDown": {
+    "placeholders": { "number": { "type": "int" } }
+  },
+  "scanScreenActionChooseAgain": "בחירת תמונות מחדש",
+  "scanScreenActionPasteInstead": "הדבקת טקסט במקום",
   "scanScreenPageMarkTooSmall": "קטן מכדי לקרוא אותו. צלמו אותו שוב, קרוב יותר לתפריט.",
   "scanScreenPageMarkUnread": "לא ניתן היה לקרוא דבר מהעמוד הזה. צלמו אותו שוב.",
   "scanScreenPreviewPage": "תצוגה מקדימה של עמוד {number}",
@@ -557,17 +561,17 @@
   "@scanScreenTooManyPages": {
     "placeholders": { "max": { "type": "int" } }
   },
-  "scanScreenPageTooLarge": "העמוד גדול מ-{mb} MB ולכן לא נוסף. נסו תמונה קטנה יותר או PDF קטן יותר.",
+  "scanScreenPageTooLarge": "העמוד גדול מ-⁦{mb} MB⁩ ולכן לא נוסף. נסו תמונה קטנה יותר או PDF קטן יותר.",
   "@scanScreenPageTooLarge": {
     "placeholders": { "mb": { "type": "int" } }
   },
   "scanScreenAnalysePages": "נתחו את העמודים",
   "scanScreenSettingsLink": "הגדרות",
   "scanScreenFailureOffline": "נראה שאין חיבור לאינטרנט. העמודים נשמרו; התחברו ונסו שוב.",
-  "scanScreenFailureTimeout": "השרת של KetoClub לא סיים לקרוא את העמודים בזמן. העמודים נשמרו; נסו שוב.",
-  "scanScreenFailureRateLimited": "המכשיר הזה הגיע למגבלת הסריקות של KetoClub לעת עתה. העמודים נשמרו; נסו שוב מאוחר יותר.",
-  "scanScreenFailureBadResponse": "השרת של KetoClub החזיר תשובה שאי אפשר להשתמש בה. העמודים נשמרו; נסו שוב.",
-  "scanScreenFailureUnavailable": "השרת של KetoClub עמוס כרגע. העמודים נשמרו; נסו שוב בעוד דקה.",
+  "scanScreenFailureTimeout": "השרת של קטוקלאב לא סיים לקרוא את העמודים בזמן. העמודים נשמרו; נסו שוב.",
+  "scanScreenFailureRateLimited": "המכשיר הזה הגיע למגבלת הסריקות של קטוקלאב לעת עתה. העמודים נשמרו; נסו שוב מאוחר יותר.",
+  "scanScreenFailureBadResponse": "השרת של קטוקלאב החזיר תשובה שאי אפשר להשתמש בה. העמודים נשמרו; נסו שוב.",
+  "scanScreenFailureUnavailable": "השרת של קטוקלאב עמוס כרגע. העמודים נשמרו; נסו שוב בעוד דקה.",
   "scanScreenFailureNoDishesFound": "לא ניתן היה לקרוא מנות מהעמודים האלה. ודאו שהתמונות חדות ומוארות היטב, או הדביקו את הטקסט במקום.",
   "scanScreenFailureBackendUnreachable": "לא ניתן להגיע לשרת של קטוקלאב. העמודים נשמרו; נסו שוב.",
   "scanScreenFailureConsentWithheld": "סריקה שולחת את העמודים לשרת של קטוקלאב לקריאה. אפשרו ניתוח בהגדרות כדי לסרוק תפריט.",
@@ -577,8 +581,8 @@
   "@scanScreenFailurePagesTooLarge": {
     "placeholders": { "count": { "type": "int" } }
   },
-  "scanScreenFailureTooLarge": "{count, plural, =1{השרת של KetoClub מסר שהעמוד גדול מכדי להישלח. בחרו תמונה או PDF קטנים יותר.} other{השרת של KetoClub מסר שהעמודים גדולים מכדי להישלח. הסירו עמוד ונסו שוב.}}",
-  "scanScreenFailureUnsupportedLanguage": "התפריט הזה כתוב באנגלית. בינתיים KetoClub קורא רק תפריטים בעברית.",
+  "scanScreenFailureTooLarge": "{count, plural, =1{השרת של קטוקלאב מסר שהעמוד גדול מכדי להישלח. בחרו תמונה או PDF קטנים יותר.} other{השרת של קטוקלאב מסר שהעמודים גדולים מכדי להישלח. הסירו עמוד ונסו שוב.}}",
+  "scanScreenFailureUnsupportedLanguage": "התפריט הזה כתוב באנגלית. בינתיים קטוקלאב קורא רק תפריטים בעברית.",
   "@scanScreenFailureTooLarge": {
     "placeholders": { "count": { "type": "int" } }
   },
@@ -597,52 +601,56 @@
   "scanScreenPdfPicturesNotRead": "{count, plural, =1{עמוד נוסף ב־PDF הזה הוא תמונה בלי טקסט. נקראים רק {max} עמודים כאלה בכל פעם, ולכן הוא לא ייקרא.} other{עוד {count} עמודים ב־PDF הזה הם תמונות בלי טקסט. נקראים רק {max} עמודים כאלה בכל פעם, ולכן הם לא ייקראו.}}",
   "@scanScreenPdfPicturesNotRead": { "placeholders": { "count": { "type": "int" }, "max": { "type": "int" } } },
 
-  "websiteMenuNotFound": "קטוקלאב לא מצאה ב־{site} תפריט שאפשר לקרוא.",
+  "websiteMenuNotFound": "קטוקלאב לא מצא ב־{site} תפריט שאפשר לקרוא.",
   "@websiteMenuNotFound": {
     "placeholders": { "site": { "type": "String" } }
   },
-  "websiteDisallowedByRobots": "{site} מבקש מאפליקציות כמו קטוקלאב לא לקרוא את הדפים שלו, ולכן קטוקלאב לא קוראת אותו.",
+  "websiteDisallowedByRobots": "{site} מבקש מאפליקציות כמו קטוקלאב לא לקרוא את הדפים שלו, ולכן קטוקלאב לא קורא אותו.",
   "@websiteDisallowedByRobots": {
     "placeholders": { "site": { "type": "String" } }
   },
-  "websiteJsOnlyPage": "{site} מציג את התפריט רק באמצעות JavaScript, שקטוקלאב עדיין לא יודעת לקרוא.",
+  "websiteJsOnlyPage": "{site} מציג את התפריט רק באמצעות JavaScript, שקטוקלאב עדיין לא יודע לקרוא.",
   "@websiteJsOnlyPage": {
     "placeholders": { "site": { "type": "String" } }
   },
-  "websiteUnreachable": "קטוקלאב לא הצליח לקרוא את {site}: האתר לא ענה, או דחה את הבקשה. נסו שוב מאוחר יותר, או הדביקו או צלמו את התפריט בלשונית הסריקה.",
+  "websiteUnreachable": "קטוקלאב לא הצליח להגיע אל {site}: האתר לא ענה. בדקו את הכתובת ונסו שוב מאוחר יותר, או הדביקו או צלמו את התפריט בלשונית הסריקה.",
   "@websiteUnreachable": {
+    "placeholders": { "site": { "type": "String" } }
+  },
+  "websiteRefused": "{site} דחה את הבקשה של קטוקלאב, ולכן אי אפשר לקרוא את התפריט מהאתר. במקום זה הדביקו או צלמו את התפריט בלשונית הסריקה.",
+  "@websiteRefused": {
     "placeholders": { "site": { "type": "String" } }
   },
   "websiteTooLarge": "התפריט ב־{site} גדול מדי בשביל קטוקלאב.",
   "@websiteTooLarge": {
     "placeholders": { "site": { "type": "String" } }
   },
-  "websiteRateLimited": "קטוקלאב קראה את {site} לפני רגע. חכו דקה ונסו שוב.",
+  "websiteRateLimited": "קטוקלאב קרא את {site} לפני רגע. חכו דקה ונסו שוב.",
   "@websiteRateLimited": {
     "placeholders": { "site": { "type": "String" } }
   },
-  "websitePdfUnread": "התפריט ב־{site} הוא קובץ PDF, שרק השרת של KetoClub יכול לקרוא, והוא לא נקרא כרגע. נסו שוב מאוחר יותר.",
+  "websitePdfUnread": "התפריט ב־{site} הוא קובץ PDF, שרק השרת של קטוקלאב יכול לקרוא, והוא לא נקרא כרגע. נסו שוב מאוחר יותר.",
   "@websitePdfUnread": {
     "placeholders": { "site": { "type": "String" } }
   },
-  "websitePdfUnreadBecause": "התפריט ב־{site} הוא קובץ PDF, שרק השרת של KetoClub יכול לקרוא. {why}",
+  "websitePdfUnreadBecause": "התפריט ב־{site} הוא קובץ PDF, שרק השרת של קטוקלאב יכול לקרוא. {why}",
   "@websitePdfUnreadBecause": {
     "placeholders": { "site": { "type": "String" }, "why": { "type": "String" } }
   },
   "websitePdfWhyNotConfigured": "קריאת קובצי PDF אינה זמינה בגרסה הזו או בשרת.",
   "websitePdfWhyOffline": "נראה שאין חיבור. התחברו ונסו שוב.",
-  "websitePdfWhyTimeout": "השרת של KetoClub לא סיים לקרוא אותו בזמן. נסו שוב.",
-  "websitePdfWhyRateLimited": "המכשיר הזה הגיע למגבלה של KetoClub לעת עתה. נסו שוב מאוחר יותר.",
-  "websitePdfWhyBadResponse": "השרת של KetoClub החזיר תשובה שאי אפשר להשתמש בה. נסו שוב.",
-  "websitePdfWhyUnavailable": "השרת של KetoClub עמוס כרגע. נסו שוב בעוד דקה.",
+  "websitePdfWhyTimeout": "השרת של קטוקלאב לא סיים לקרוא אותו בזמן. נסו שוב.",
+  "websitePdfWhyRateLimited": "המכשיר הזה הגיע למגבלה של קטוקלאב לעת עתה. נסו שוב מאוחר יותר.",
+  "websitePdfWhyBadResponse": "השרת של קטוקלאב החזיר תשובה שאי אפשר להשתמש בה. נסו שוב.",
+  "websitePdfWhyUnavailable": "השרת של קטוקלאב עמוס כרגע. נסו שוב בעוד דקה.",
   "websitePdfWhyNoDishesFound": "לא ניתן היה לקרוא ממנו אף מנה.",
-  "websitePdfWhyBackendUnreachable": "השרת של KetoClub לא היה זמין. נסו שוב.",
+  "websitePdfWhyBackendUnreachable": "השרת של קטוקלאב לא היה זמין. נסו שוב.",
   "websitePdfWhyConsentWithheld": "אפשרו ניתוח בהגדרות כדי לקרוא אותו.",
-  "websitePdfWhyTooLarge": "הוא גדול מדי עבור השרת של KetoClub.",
-  "websitePdfWhyUnsupportedLanguage": "הוא כתוב באנגלית, ובינתיים KetoClub קורא רק תפריטים בעברית.",
-  "fetchFailedBackendRateLimited": "השרת של KetoClub קיבל ממכשיר זה בקשות רבות בדקה האחרונה. חכו דקה ונסו שוב.",
-  "scanPickCameraDenied": "ל-KetoClub אין הרשאה להשתמש במצלמה. אפשרו גישה למצלמה בהגדרות המכשיר ונסו שוב.",
-  "scanPickLibraryDenied": "ל-KetoClub אין הרשאה לפתוח את התמונות או הקבצים שלכם. אפשרו גישה בהגדרות המכשיר ונסו שוב.",
+  "websitePdfWhyTooLarge": "הוא גדול מדי עבור השרת של קטוקלאב.",
+  "websitePdfWhyUnsupportedLanguage": "הוא כתוב באנגלית, ובינתיים קטוקלאב קורא רק תפריטים בעברית.",
+  "fetchFailedBackendRateLimited": "השרת של קטוקלאב קיבל ממכשיר זה בקשות רבות בדקה האחרונה. חכו דקה ונסו שוב.",
+  "scanPickCameraDenied": "לקטוקלאב אין הרשאה להשתמש במצלמה. אפשרו גישה למצלמה בהגדרות המכשיר ונסו שוב.",
+  "scanPickLibraryDenied": "לקטוקלאב אין הרשאה לפתוח את התמונות או הקבצים שלכם. אפשרו גישה בהגדרות המכשיר ונסו שוב.",
   "scanPickFailed": "לא ניתן היה לפתוח את הקובץ. נסו שוב.",
   "scanPickNotAnImage": "הקובץ הזה אינו תמונה, ולכן הוא לא נוסף. בחרו תמונה מסוג JPEG, PNG או WebP.",
   "scanPickNotAPdf": "הקובץ הזה אינו PDF, ולכן הוא לא נוסף.",
@@ -653,13 +661,13 @@
   "scanQrAction": "סריקת קוד QR",
   "scanQrTitle": "סריקת קוד QR",
   "scanQrInstruction": "כוונו את המצלמה אל קוד ה-QR שעל השולחן.",
-  "scanQrCameraDenied": "קטוקלאב לא יכולה להשתמש במצלמה. אפשרו גישה למצלמה בהגדרות המכשיר, או הדביקו את קישור התפריט.",
+  "scanQrCameraDenied": "קטוקלאב לא יכול להשתמש במצלמה. אפשרו גישה למצלמה בהגדרות המכשיר, או הדביקו את קישור התפריט.",
   "scanQrCameraUnavailable": "לא ניתן היה להפעיל את המצלמה. סגרו את המסך והדביקו את קישור התפריט.",
   "scanQrUnsupportedSource": "תפריטי {name} עדיין לא נתמכים. צלמו את התפריט במקום.",
   "@scanQrUnsupportedSource": {
     "placeholders": { "name": { "type": "String" } }
   },
-  "scanQrPhotographInstead": "קוד ה-QR הזה לא מוביל לתפריט שקטוקלאב יכולה לקרוא. צלמו את התפריט במקום.",
+  "scanQrPhotographInstead": "קוד ה-QR הזה לא מוביל לתפריט שקטוקלאב יכול לקרוא. צלמו את התפריט במקום.",
 
   "hiddenCarbsSectionLabel": "פחמימות נסתרות אפשריות",
   "hiddenCarbsCertaintySuspected": "חשד",
