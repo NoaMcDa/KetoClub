@@ -28,7 +28,9 @@ import 'package:ketoclub/utils/hebrew_order.dart';
 ///    with JavaScript is [MenuFetchFailureReason.jsOnlyPage].
 /// 2. [WebsiteMenuLocator.locate] finds the menu: JSON-LD markup becomes
 ///    the [Menu] directly; a menu link is fetched once (never a second
-///    hop); otherwise the page's own text is read.
+///    hop, and never one to Wolt, 10bis, Tabit or Ontopo, which the
+///    locator skips as absent, #603); otherwise the page's own text is
+///    read.
 /// 3. Page text goes through [WebsiteMenuLocator.menuText] into the
 ///    paste path's [TextMenuSource.parse] (D18), so a site's prices are
 ///    dropped exactly as a paste's are.

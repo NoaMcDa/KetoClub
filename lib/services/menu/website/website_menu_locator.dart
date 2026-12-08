@@ -3,6 +3,7 @@ import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/services/menu/website/json_ld_menu_mapper.dart';
 import 'package:ketoclub/services/menu/website/website_html.dart';
 import 'package:ketoclub/utils/constants.dart';
+import 'package:ketoclub/utils/platform_hosts.dart';
 
 /// Where [WebsiteMenuLocator.locate] found a page's menu (D19).
 @immutable
@@ -54,6 +55,10 @@ final class NoMenuLink extends MenuLocation {
 ///    #480), then any PDF, each group in page order. A page link must stay
 ///    on the same site (`www.` aside); a PDF may live elsewhere (menus are
 ///    often on a file host). A link back to the page itself is skipped.
+///    So is a link to a delivery or reservation platform, in the JSON-LD
+///    or on the page ([isPlatformLink]: Wolt, 10bis, Tabit, Ontopo; issue
+///    #603): their terms forbid copying their menus, so such a link is
+///    treated as absent and never fetched.
 /// 3. Nothing: the caller reads the page itself with [menuText].
 abstract final class WebsiteMenuLocator {
   /// Where [html], fetched from [pageUrl], keeps its menu.
@@ -70,7 +75,7 @@ abstract final class WebsiteMenuLocator {
     MenuLinkFound? best;
     var bestScore = 0;
     for (final link in WebsiteHtml.links(html, pageUrl)) {
-      if (_samePage(link.uri, pageUrl)) continue;
+      if (_samePage(link.uri, pageUrl) || isPlatformLink(link.uri)) continue;
       final isPdf = link.uri.path.toLowerCase().endsWith('.pdf');
       final addressNamed = _addressNamesMenu(link);
       final named = addressNamed || _textNamesMenu(link);

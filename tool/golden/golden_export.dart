@@ -40,6 +40,7 @@ import 'package:ketoclub/utils/dish_kind.dart';
 import 'package:ketoclub/utils/hebrew_order.dart';
 import 'package:ketoclub/utils/keto_score.dart';
 import 'package:ketoclub/utils/menu_language.dart';
+import 'package:ketoclub/utils/platform_hosts.dart';
 import 'package:ketoclub/utils/text_normaliser.dart';
 import 'package:ketoclub/utils/verdict_counts.dart';
 
@@ -439,6 +440,8 @@ Map<String, Object?> _vocabulary() {
       'ratingMax': WebsiteMenuLocator.ratingMax,
       'jsOnlyTextChars': WebsiteHtml.jsOnlyTextChars,
       'jsOnlyNoscriptTextChars': WebsiteHtml.jsOnlyNoscriptTextChars,
+      // The platforms the website reader never fetches (#603).
+      'platformHosts': platformHosts,
     },
     'ketoScoreWeights': <String, Object?>{
       // Private to `utils/keto_score.dart`; read back from the formula.

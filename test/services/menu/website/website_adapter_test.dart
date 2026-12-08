@@ -8,6 +8,8 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/models/failures.dart';
 import 'package:ketoclub/models/menu.dart';
@@ -16,12 +18,14 @@ import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/classifier/menu_classifier.dart';
 import 'package:ketoclub/services/classifier/scanned_menu_classifier.dart';
 import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
+import 'package:ketoclub/services/menu/website/direct_website_fetcher.dart';
 import 'package:ketoclub/services/menu/website/website_adapter.dart';
 import 'package:ketoclub/services/menu/website/website_fetcher.dart';
 import 'package:ketoclub/services/platform/image_downscaler.dart';
 import 'package:ketoclub/services/platform/pdf/pdf_shrinker.dart';
 import 'package:ketoclub/services/platform/scan_budget.dart';
 import 'package:ketoclub/utils/constants.dart';
+import 'package:ketoclub/utils/platform_hosts.dart';
 
 import '../../../fakes/fake_clock.dart';
 import '../../../fakes/fake_scanned_menu_classifier.dart';
@@ -446,6 +450,80 @@ void main() {
 
         expect(_reason(result), MenuFetchFailureReason.menuNotFound);
       });
+    });
+  });
+
+  group('WebsiteMenuAdapter never requests a platform page (#603)', () {
+    /// A JSON-LD `hasMenu`, a menu PDF, a menu page and a subdomain's PDF on
+    /// every platform host, then [after].
+    String platformLinks(String after) {
+      final html = StringBuffer();
+      for (final host in platformHosts) {
+        html
+          ..write('<script type="application/ld+json">')
+          ..write('{"hasMenu": "https://$host/cafe-noir/menu"}</script>')
+          ..write('<a href="https://$host/cafe-noir/menu.pdf">Menu</a>')
+          ..write('<a href="https://www.$host/menu/">תפריט</a>')
+          ..write('<a href="https://cdn.$host/files/menu.pdf">Menu</a>');
+      }
+      return (html..write(after)).toString();
+    }
+
+    /// The restaurant's site over a mocked HTTP client: the home page is
+    /// [html] and anything else (robots.txt) a 404. A platform host answers
+    /// a menu PDF, so following a link there would change the answer.
+    /// Every request is recorded in [seen].
+    WebsiteMenuAdapter overMockClient(String html, List<Uri> seen) {
+      final client = MockClient((request) async {
+        seen.add(request.url);
+        if (isPlatformLink(request.url)) {
+          return http.Response.bytes(
+            _pdfBytes,
+            200,
+            headers: <String, String>{'content-type': 'application/pdf'},
+          );
+        }
+        if (request.url != _home) return http.Response('', 404);
+        return http.Response.bytes(
+          utf8.encode(html),
+          200,
+          headers: <String, String>{'content-type': 'text/html; charset=utf-8'},
+        );
+      });
+      return WebsiteMenuAdapter(
+        fetcher: DirectWebsiteFetcher(client: client, runsInBrowser: false),
+        scannedClassifier: FakeScannedMenuClassifier(),
+        readOptions: () async => _options,
+        clock: FakeClock(_now),
+      );
+    }
+
+    final robots = Uri.parse('$_homeUrl/robots.txt');
+
+    test('a link to one is skipped and the page read instead', () async {
+      // Arrange
+      final seen = <Uri>[];
+      final adapter = overMockClient(
+        platformLinks('<p>Caesar salad 52</p><p>Steak 98</p><p>Salmon 88</p>'),
+        seen,
+      );
+
+      // Act
+      final result = await adapter.fetch(_ref);
+
+      // Assert: the page's own text, and only the restaurant's site asked.
+      expect(_dishNames(result), ['Caesar salad', 'Steak', 'Salmon']);
+      expect(seen, [robots, _home]);
+      expect(seen.where(isPlatformLink), isEmpty);
+    });
+
+    test('a page whose only menu links are on one has no menu', () async {
+      final seen = <Uri>[];
+
+      final result = await overMockClient(platformLinks(''), seen).fetch(_ref);
+
+      expect(_reason(result), MenuFetchFailureReason.menuNotFound);
+      expect(seen, [robots, _home]);
     });
   });
 

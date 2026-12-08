@@ -30,6 +30,7 @@ from app.website.adapter import (
 from app.website.html import DartUri, UriFormatError, decode_full
 from app.website.json_ld import categories_from, menu_url_from
 from app.website.locator import locate, location_to_json, menu_text
+from app.website.platform_hosts import is_platform_link
 
 _GOLDEN = Path(__file__).parent / "fixtures" / "golden" / "website.json"
 _ENTRIES: list[dict[str, Any]] = json.loads(_GOLDEN.read_text(encoding="utf-8"))
@@ -400,6 +401,53 @@ def test_a_failed_link_without_a_fallback_keeps_its_own_failure() -> None:
 def test_an_unparseable_final_url_is_the_callers_error() -> None:
     with pytest.raises(UriFormatError):
         read_page("<p>x</p>", "http://[bad", now=_GOLDEN_NOW)
+
+
+# --- delivery and reservation platforms (#603) ----------------------------------
+
+
+@pytest.mark.parametrize(
+    ("url", "platform"),
+    [
+        ("https://wolt.com/he/isr/tel-aviv/restaurant/x", True),
+        ("https://CDN.Wolt.com./m.pdf", True),
+        ("https://wolt.app.link/x", True),
+        ("https://www.10bis.co.il/next/restaurants/menu/delivery/1", True),
+        ("https://pay.tabit.cloud/x", True),
+        ("https://tabitisrael.co.il/tabit-order?siteName=x", True),
+        ("https://www.tabitorder.co.il/", True),
+        ("https://tabit.us/tabit-order?orgName=x", True),
+        ("https://ontopo.com/api/venue_search", True),
+        ("https://ontopo.co.il/en/x/menu", True),
+        ("https://notwolt.com/m.pdf", False),
+        ("https://wolt.com.example/menu", False),
+        ("https://10bis.co.il.example/", False),
+        ("https://cafe-noir.example/wolt.com/menu", False),
+    ],
+)
+def test_is_platform_link(url: str, platform: bool) -> None:
+    assert is_platform_link(DartUri.parse(url)) is platform
+
+
+def test_the_platform_hosts_are_the_four_platforms() -> None:
+    assert set(vocabulary().website.platform_hosts) == {
+        "wolt.com",
+        "wolt.app.link",
+        "10bis.co.il",
+        "tabit.cloud",
+        "tabitisrael.co.il",
+        "tabitorder.co.il",
+        "tabit.us",
+        "ontopo.com",
+        "ontopo.co.il",
+    }
+
+
+def test_a_page_whose_only_menu_link_is_on_a_platform_is_read_as_text() -> None:
+    page = '<a href="https://wolt.com/menu.pdf">Menu</a>' + _MENU_PAGE
+    reading = read_page(page, "https://c.example/", now=_GOLDEN_NOW)
+    assert isinstance(reading, Located)
+    assert _names(reading) == _PRICED_TEXT_NAMES
 
 
 # --- smaller pins ---------------------------------------------------------------

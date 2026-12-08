@@ -922,8 +922,8 @@ final class MenuController extends ChangeNotifier {
     _historyName = name ?? previous?.name;
     _historyCity = city ?? previous?.city;
 
-    // A Wolt or 10bis menu never goes to the shared store (D39), nor one in
-    // a language no engine answers yet (D40).
+    // A Wolt, 10bis, Tabit or Ontopo menu never goes to the shared store
+    // (D39, #603), nor one in a language no engine answers yet (D40).
     if (!_menuStore.isConfigured || !isStorableSource(ref.source)) return;
     if (unservedLanguageFailure(menu) != null) return;
     final consentGiven = (await _settings.read()).estimationConsentGiven;

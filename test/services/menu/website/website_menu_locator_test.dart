@@ -162,6 +162,82 @@ void main() {
     });
   });
 
+  group('WebsiteMenuLocator.locate skips the platforms (issue #603)', () {
+    test('a JSON-LD hasMenu on Wolt or 10bis is skipped for the next', () {
+      const html =
+          '<script type="application/ld+json">{"@type": "Restaurant", '
+          '"hasMenu": ["https://wolt.com/he/isr/tel-aviv/restaurant/x", '
+          '{"url": "https://www.10bis.co.il/next/restaurants/menu/'
+          'delivery/42"}, "/our-food"]}</script><a href="/menu">Menu</a>';
+
+      final location = WebsiteMenuLocator.locate(html, _home);
+
+      expect(
+        (location as MenuLinkFound).uri,
+        Uri.parse('https://cafe-noir.example/our-food'),
+      );
+    });
+
+    test('a menu PDF on any platform host loses to any other PDF', () {
+      final html = StringBuffer();
+      for (final host in <String>[
+        'WOLT.com.',
+        'cdn.wolt.com',
+        'wolt.app.link',
+        'www.10bis.co.il',
+        'pay.tabit.cloud',
+        'tabitisrael.co.il',
+        'www.tabitorder.co.il',
+        'tabit.us',
+        'ontopo.com',
+        'ontopo.co.il',
+      ]) {
+        html.write('<a href="https://$host/files/menu.pdf">Menu</a>');
+      }
+      html.write('<a href="/docs/today.pdf">Today</a>');
+
+      final location = WebsiteMenuLocator.locate(html.toString(), _home);
+
+      expect(
+        (location as MenuLinkFound).uri,
+        Uri.parse('https://cafe-noir.example/docs/today.pdf'),
+      );
+    });
+
+    test('a page with only platform links finds nothing', () {
+      const html =
+          '<script type="application/ld+json">{"hasMenu": '
+          '"https://tabitisrael.co.il/tabit-order?siteName=x"}</script>'
+          '<a href="https://ontopo.co.il/en/x/menu">Menu</a>'
+          '<a href="https://wolt.com/menu.pdf">Menu</a>';
+
+      expect(WebsiteMenuLocator.locate(html, _home), isA<NoMenuLink>());
+    });
+
+    test('a page on a platform follows none of its own links', () {
+      final location = WebsiteMenuLocator.locate(
+        '<script type="application/ld+json">{"hasMenu": "menu"}</script>'
+        '<a href="/en/x/menu">Menu</a><a href="menu.pdf">תפריט</a>',
+        Uri.parse('https://ontopo.co.il/en/x/'),
+      );
+
+      expect(location, isA<NoMenuLink>());
+    });
+
+    test('a lookalike host is an ordinary site', () {
+      final location = WebsiteMenuLocator.locate(
+        '<a href="https://notwolt.com/menu.pdf">Menu</a>'
+        '<a href="/docs/today.pdf">Today</a>',
+        _home,
+      );
+
+      expect(
+        (location as MenuLinkFound).uri,
+        Uri.parse('https://notwolt.com/menu.pdf'),
+      );
+    });
+  });
+
   group('WebsiteMenuLocator.menuText', () {
     test('reads a 100 KB run of marks or spaces in linear time', () {
       for (final run in const ['-', ':', '.', ' ', ' .', '-  ']) {
@@ -500,6 +576,25 @@ Soup'''
           <String, Object?>{'hasMenu': 7},
         ], _home),
         isNull,
+      );
+    });
+
+    test('a hasMenu or Menu url on a platform is skipped (#603)', () {
+      expect(
+        JsonLdMenuMapper.menuUrlFrom(<Object?>[
+          <String, Object?>{'hasMenu': 'https://ontopo.co.il/en/x/menu'},
+          <String, Object?>{'@type': 'Menu', 'url': 'https://tabit.us/m'},
+        ], _home),
+        isNull,
+      );
+      expect(
+        JsonLdMenuMapper.menuUrlFrom(<Object?>[
+          <String, Object?>{
+            'hasMenu': <String, Object?>{'@id': 'https://pay.tabit.cloud/m'},
+          },
+          <String, Object?>{'@type': 'Menu', 'url': '/food'},
+        ], _home),
+        Uri.parse('https://cafe-noir.example/food'),
       );
     });
   });

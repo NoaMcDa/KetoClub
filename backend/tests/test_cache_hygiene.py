@@ -252,7 +252,7 @@ def test_startup_drops_the_raw_platform_menu_cache(tmp_path: Path) -> None:
     assert "menu_cache" not in tables
 
 
-# --- stored Wolt and 10bis menus are deleted (D39) ----------------------------------
+# --- stored platform menus are deleted (D39, #603) ---------------------------------
 
 
 def _stored(source: str, platform_id: str) -> StoredMenu:
@@ -271,19 +271,21 @@ def _stored(source: str, platform_id: str) -> StoredMenu:
     )
 
 
-def test_stored_wolt_and_tenbis_menus_are_deleted_and_nothing_else(
+def test_stored_platform_menus_are_deleted_and_nothing_else(
     engine: Engine,
 ) -> None:
     with Session(engine) as session, session.begin():
         for source, platform_id in (
             ("wolt", "inventa"),
             ("tenbis", "4242"),
+            ("tabit", "site-1"),
+            ("ontopo", "15171493"),
             ("scan", "scan/abc"),
             ("website", "https://example.com/menu"),
         ):
             session.add(_stored(source, platform_id))
 
-    assert delete_platform_rows(engine) == 2
+    assert delete_platform_rows(engine) == 4
     assert delete_platform_rows(engine) == 0  # a second start finds none
 
     with Session(engine) as session:

@@ -7,7 +7,8 @@ calls :func:`read_page` on the page it fetched and acts on the answer:
 * :class:`Located`: the menu is in the page itself (JSON-LD markup, or the
   page's own priced text through :func:`app.keto.text_menu.parse`).
 * :class:`NeedsFetch`: the page links to a menu page. Fetch it once (never a
-  second hop) and read it with :func:`read_linked_page`.
+  second hop) and read it with :func:`read_linked_page`. A link to Wolt,
+  10bis, Tabit or Ontopo is never one: the locator skips it as absent (#603).
 * :class:`PdfLink`: the page links to a PDF. Fetch it and read it as a
   scan's pages (``app.services.scan.read_menu``, D33).
 * :class:`Failed`: nothing readable, and why.

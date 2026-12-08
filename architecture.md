@@ -5264,13 +5264,36 @@ steps 2 to 5 and §6):
   answered.
 - Keton was trained on Wolt menus (§6 Q5); the repository's history (§6
   Q6); users' own photographs (§6 Q7); the lawyer's questions (§2.4).
-- `tabit` and `ontopo` stay accepted by the store, since neither has an
+- ~~`tabit` and `ontopo` stay accepted by the store, since neither has an
   adapter; the website reader may still follow a restaurant's link to
-  wolt.com.
+  wolt.com.~~ Closed by #603, below.
 
 **Cost.** Explore on the web shows no list, and cards on a phone show no
 score until opened. The pre-D39 behaviour in D11, D13, D21, D24 and D25,
 and in §6.1 and §6.5, is history where it says otherwise.
+
+**Amended by #603** (the owner's approval on the Decision Desk, card 71,
+2026-12-08). Tabit and Ontopo are platforms under the same kind of terms, so
+D39's two remaining gaps are closed:
+
+- **The store refuses `tabit` and `ontopo` too.** `POST /v1/menus` accepts
+  `scan` and `website` only (`MenuStoreSource`); the other four sources are
+  the same 422 on `source`, with no log line, and `GET` of one is 422.
+  `RETIRED_SOURCES` names all four, so their rows go at startup. The app
+  never uploads them (`isStorableSource`).
+- **The website reader never requests a Wolt, 10bis, Tabit or Ontopo page
+  while it looks for a menu.** A JSON-LD `hasMenu` (or `Menu` `url`) and a
+  page link whose host is one of theirs or a subdomain of one is skipped as
+  if absent, so the next candidate, or the page's own text, is read. The
+  hosts are `platformHosts` (`lib/utils/platform_hosts.dart`), exported as
+  `website.platformHosts` in the golden `vocabulary.json`, which the Python
+  port (`backend/app/website/platform_hosts.py`) reads, and the golden
+  website corpus pins the skip on both sides (`inline_platform_*`).
+
+  Not covered: the fetchers still follow a redirect, so a restaurant's own
+  menu link that answers 3xx to a platform is fetched there; and a Tabit or
+  Ontopo URL the user pastes is read as a website, since neither has an
+  adapter.
 
 ### D40 — A menu's language picks the engine that answers it; English has none yet
 

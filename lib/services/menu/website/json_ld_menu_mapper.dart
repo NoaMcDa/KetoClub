@@ -1,5 +1,6 @@
 import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/utils/constants.dart';
+import 'package:ketoclub/utils/platform_hosts.dart';
 
 /// Reads schema.org menu markup out of a page's JSON-LD blocks
 /// (architecture.md D19; issue #181): `Menu` → `MenuSection` →
@@ -69,6 +70,10 @@ abstract final class JsonLdMenuMapper {
 
   /// The first menu page a `hasMenu` (or a `Menu`'s own `url`) points to,
   /// resolved against [base], or null when there is none.
+  ///
+  /// A URL on a delivery or reservation platform ([isPlatformLink]: Wolt,
+  /// 10bis, Tabit, Ontopo; issue #603) is skipped as if the markup did not
+  /// have it, so the next one is taken.
   static Uri? menuUrlFrom(List<Object?> blocks, Uri base) {
     for (final node in _allNodes(blocks)) {
       for (final target in _list(node['hasMenu'])) {
@@ -95,7 +100,8 @@ abstract final class JsonLdMenuMapper {
       return null;
     }
     final scheme = resolved.scheme;
-    return scheme == 'http' || scheme == 'https' ? resolved : null;
+    if (scheme != 'http' && scheme != 'https') return null;
+    return isPlatformLink(resolved) ? null : resolved;
   }
 
   /// Every JSON object anywhere in [blocks], `@graph` members included,
