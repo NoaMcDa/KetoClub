@@ -1215,7 +1215,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get scanWebsiteIntro =>
-      'הדביקו את הכתובת של האתר של המסעדה. קטוקלאב ימצא בו את התפריט, בדף או בקובץ PDF, ויקרא אותו.';
+      'הדביקו את הכתובת של האתר של המסעדה. קטוקלאב ימצא בו את התפריט, בעמוד באתר או בקובץ PDF, ויקרא אותו.';
 
   @override
   String get scanWebsiteLabel => 'כתובת האתר';

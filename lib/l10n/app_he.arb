@@ -486,7 +486,7 @@
   "scanScreenModeQr": "קוד QR",
   "scanScreenQrIntro": "סרקו את קוד ה-QR שעל השולחן כדי לפתוח את התפריט של המסעדה.",
   "scanScreenModeWebsite": "אתר",
-  "scanWebsiteIntro": "הדביקו את הכתובת של האתר של המסעדה. קטוקלאב ימצא בו את התפריט, בדף או בקובץ PDF, ויקרא אותו.",
+  "scanWebsiteIntro": "הדביקו את הכתובת של האתר של המסעדה. קטוקלאב ימצא בו את התפריט, בעמוד באתר או בקובץ PDF, ויקרא אותו.",
   "scanWebsiteLabel": "כתובת האתר",
   "scanWebsiteHint": "www.restaurant.co.il",
   "scanWebsiteOpen": "פתיחת התפריט",

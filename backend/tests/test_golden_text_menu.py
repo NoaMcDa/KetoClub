@@ -141,7 +141,8 @@ def _dish_names(text: str) -> list[str]:
     [
         ("**Bold steak** with <b>fries</b> ₪68", ["Bold steak with fries"]),
         ("<script>alert(1)</script> chicken wings", ["chicken wings"]),
-        ('<STYLE type="x">p { color: red }</Style > Soup', ["Soup"]),
+        # Priced: one unpriced word alone is no menu (#580).
+        ('<STYLE type="x">p { color: red }</Style > Soup 28', ["Soup"]),
         ('<span class="dish">Salmon</span>  &  <em>rice</em><br/>', ["Salmon & rice"]),
         ("Steak\n<br/>\n<p></p>\nSalmon", ["Steak", "Salmon"]),
         ("Tuna <5g carbs", ["Tuna <5g carbs"]),
