@@ -3221,10 +3221,11 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // Assert: the category heading, as before issue #296.
+        // Assert: no page heading, and no category heading either: one
+        // category heads nothing (issue #593).
         expect(find.byType(ScannedPageHeader), findsNothing);
         expect(find.byType(ScannedPageChips), findsNothing);
-        expect(find.text('Mains'), findsWidgets);
+        expect(find.text('Mains'), findsNothing);
         expect(find.byType(DishCard), findsNWidgets(2));
         expect(find.text(_en.scannedMenuPagesGone), findsNothing);
       });
@@ -3293,7 +3294,8 @@ void main() {
         expect(find.byType(ScannedPageHeader), findsNothing);
         expect(find.byType(ScannedPageChips), findsNothing);
         expect(find.text(_en.scannedMenuPagesGone), findsNothing);
-        expect(find.text('Mains'), findsWidgets);
+        // One category: neither a chip nor a heading (issue #593).
+        expect(find.text('Mains'), findsNothing);
         expect(find.byType(DishCard), findsNWidgets(4));
       });
 
@@ -4065,10 +4067,25 @@ void main() {
     testWidgets('Tab visits the tiles, then the Filters row, the category '
         'chips and the first dish, in that order, and Enter opens the '
         "dish's script", (tester) async {
-      // Arrange: one yellow dish, so its card has the amber disclosure.
+      // Arrange: one yellow dish, so its card has the amber disclosure, and
+      // a second category, so there is a chip row (issue #593).
       final yellow = _dish('Fries', id: 'yellow');
+      final salad = _dish('Side salad', id: 'salad');
       final repository = FakeMenuRepository()
-        ..stub(_ref, MenuFetched(menu: _menuOf([yellow])));
+        ..stub(
+          _ref,
+          MenuFetched(
+            menu: Menu(
+              venueRef: _ref,
+              currency: 'ILS',
+              fetchedAt: DateTime.utc(2026),
+              categories: <MenuCategory>[
+                MenuCategory(id: 'c1', name: 'Mains', dishes: [yellow]),
+                MenuCategory(id: 'c2', name: 'Sides', dishes: [salad]),
+              ],
+            ),
+          ),
+        );
       final classifier = FakeMenuClassifier()
         ..respondWith(
           MenuAnalysed(
@@ -4078,6 +4095,7 @@ void main() {
                 DishVerdict.modifiable,
                 modification: 'Swap the fries for a salad.',
               ),
+              _verdictFor(salad, DishVerdict.orderAsIs),
             ],
             unclassified: const <String>[],
             engine: const RulesEngine(
@@ -4371,12 +4389,14 @@ void main() {
       expect(find.text(noticeName), findsNothing);
       expect(find.text(noticeText), findsNothing);
       expect(find.text(noticeHeading), findsNothing);
+      // Mains is the one dish category: a notice's heading does not make a
+      // second one, so there is no chip row at all (issue #593).
       expect(
         find.descendant(
           of: find.byType(CategoryChips),
           matching: find.text('Mains'),
         ),
-        findsOneWidget,
+        findsNothing,
       );
       expect(find.text(_en.menuShowingAll(1)), findsOneWidget);
     });
@@ -4445,6 +4465,20 @@ void main() {
                 name: 'סטייק',
                 description: '',
                 price: 40,
+                options: <DishOption>[],
+              ),
+            ],
+          ),
+          // A second category, so the headings are drawn (issue #593).
+          MenuCategory(
+            id: 'c2',
+            name: 'שתייה',
+            dishes: [
+              Dish(
+                id: 'w',
+                name: 'מים',
+                description: '',
+                price: 8,
                 options: <DishOption>[],
               ),
             ],

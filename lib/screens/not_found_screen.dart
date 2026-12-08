@@ -18,7 +18,7 @@ class NotFoundScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.notFoundTitle)),
+      appBar: ContentAppBar(appBar: AppBar(title: Text(l10n.notFoundTitle))),
       body: ContentWidth(
         child: Padding(
           padding: const EdgeInsets.all(24),

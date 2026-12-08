@@ -572,6 +572,16 @@ final class MenuController extends ChangeNotifier {
     return ordered;
   }
 
+  /// How many categories the menu's dishes sit in, whatever the filter or
+  /// search leaves visible; 0 before a menu is loaded. A category holding
+  /// only notices is not counted (issue #445). A menu of one category
+  /// shows neither a chip row nor a heading (issue #593).
+  int get categoryCount {
+    final menu = _menu;
+    if (menu == null) return 0;
+    return <String>{for (final row in _allRows(menu)) row.category}.length;
+  }
+
   /// Every dish in [menu] as an unjudged row, in category order; a notice
   /// line is not a dish and has no row (issue #445).
   List<DishRow> _allRows(Menu menu) => <DishRow>[

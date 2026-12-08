@@ -169,7 +169,9 @@ class _SavedScreenState extends State<SavedScreen> {
     final controller = context.watch<SavedController>();
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.savedPlaceholderTitle)),
+      appBar: ContentAppBar(
+        appBar: AppBar(title: Text(l10n.savedPlaceholderTitle)),
+      ),
       body: ContentWidth(
         child: controller.isLoading
             ? _loadingList(l10n)

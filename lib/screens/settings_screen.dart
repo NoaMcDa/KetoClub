@@ -136,7 +136,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final controller = context.watch<SettingsController>();
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.settingsTitle)),
+      appBar: ContentAppBar(appBar: AppBar(title: Text(l10n.settingsTitle))),
       // A plain Column, not a lazy ListView: this screen is short and
       // every section must exist in the tree up front so a test (or a
       // screen reader) can find a control without first scrolling it

@@ -1,5 +1,11 @@
 import 'package:flutter/material.dart'
-    show MaterialApp, NavigationBar, TextDirection, TextField, ThemeMode;
+    show
+        AppBar,
+        MaterialApp,
+        NavigationBar,
+        TextDirection,
+        TextField,
+        ThemeMode;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -22,6 +28,7 @@ import 'package:ketoclub/state/venue_search_controller.dart';
 import 'package:ketoclub/utils/constants.dart';
 import 'package:ketoclub/utils/venue_route.dart';
 import 'package:ketoclub/widgets/app_shell.dart';
+import 'package:ketoclub/widgets/content_width.dart';
 import 'package:ketoclub/widgets/route_title.dart';
 import 'package:provider/provider.dart';
 
@@ -489,6 +496,50 @@ void main() {
       await tester.pumpAndSettle();
       expect(titles.last, documentTitle('cafe-noir.co.il'));
     });
+  });
+
+  group('desktop alignment (issue #593)', () {
+    for (final (path, title) in <(String, String)>[
+      (settingsRoutePath, _en.settingsTitle),
+      (savedRoutePath, _en.savedPlaceholderTitle),
+      (scanRoutePath, _en.scanTitle),
+    ]) {
+      testWidgets('at 1440 px the $path title sits over its column', (
+        tester,
+      ) async {
+        // Arrange
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = const Size(1440, 900);
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(
+          KetoClubApp(dependencies: FakeAppDependencies().dependencies),
+        );
+        await tester.pumpAndSettle();
+
+        // Act
+        tester
+            .state<NavigatorState>(find.byType(Navigator).first)
+            .pushReplacementNamed(path);
+        await tester.pumpAndSettle();
+
+        // Assert: the column is centred beside the rail, and the title
+        // starts within a few pixels of its left edge, not at x≈100.
+        final column = tester.getRect(
+          find
+              .descendant(
+                of: find.byType(ContentWidth),
+                matching: find.byType(ConstrainedBox),
+              )
+              .first,
+        );
+        expect(column.width, contentMaxWidth);
+        final heading = tester.getRect(
+          find.descendant(of: find.byType(AppBar), matching: find.text(title)),
+        );
+        expect(heading.left, greaterThanOrEqualTo(column.left));
+        expect(heading.left, lessThan(column.left + 24));
+      });
+    }
   });
 
   group('unknown addresses (issue #595)', () {
