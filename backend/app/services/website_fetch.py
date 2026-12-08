@@ -104,7 +104,8 @@ def is_bot_wall(response: httpx.Response) -> bool:
     """Whether ``response`` is a bot protection's challenge rather than the
     site's own answer, whatever its status (#617): Cloudflare marks one with
     ``cf-mitigated: challenge``, on a 403 or a 503."""
-    return response.headers.get("cf-mitigated", "").strip().lower() == "challenge"
+    mitigated: str = response.headers.get("cf-mitigated", "")
+    return mitigated.strip().lower() == "challenge"
 
 
 @dataclass(frozen=True, slots=True)
