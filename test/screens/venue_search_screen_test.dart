@@ -2190,5 +2190,191 @@ void main() {
         expect(searchFocused(tester), isFalse);
       });
     });
+
+    testWidgets("a browser's refusal offers no Try again, only the Scan tab "
+        '(issue #574)', (tester) async {
+      // Arrange
+      search.queueFailed(VenueSearchFailureReason.blockedByBrowser);
+      await _pump(tester, controller: controller, pushedNames: pushedNames);
+      final l10n = _l10n(tester);
+
+      // Act
+      await locate(tester);
+
+      // Assert
+      expect(find.text(l10n.actionRetry), findsNothing);
+      expect(find.byIcon(Icons.cloud_off), findsNothing);
+
+      // Act
+      await tester.tap(find.text(l10n.actionOpenScan));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(pushedNames, contains('/scan'));
+    });
+
+    group('in a browser, with no list (issue #574)', () {
+      setUp(() {
+        search = FakeVenueSearchService(isAvailable: false);
+        controller = buildController();
+      });
+
+      testWidgets('says what works instead, and promises no location, name '
+          'search or Wolt link', (tester) async {
+        // Arrange & Act
+        await _pump(tester, controller: controller, pushedNames: pushedNames);
+        await tester.pumpAndSettle();
+        final l10n = _l10n(tester);
+
+        // Assert: the notice, with its two ways in.
+        expect(find.text(l10n.discoveryWebTitle), findsOneWidget);
+        expect(find.text(l10n.discoveryWebBody), findsOneWidget);
+        expect(
+          find.widgetWithText(FilledButton, l10n.actionOpenScan),
+          findsOneWidget,
+        );
+        expect(find.text(l10n.discoveryWebEnterWebsite), findsOneWidget);
+
+        // Assert: nothing a browser cannot do.
+        expect(find.text(l10n.discoveryEmptyBody), findsNothing);
+        expect(find.text(l10n.discoveryLocationInvite), findsNothing);
+        expect(find.byTooltip(l10n.discoveryUseLocation), findsNothing);
+        expect(find.byTooltip(l10n.discoveryChooseLocation), findsNothing);
+        expect(find.text(l10n.actionRetry), findsNothing);
+        expect(find.text(l10n.venueSearchHint), findsNothing);
+        expect(find.text(l10n.venueSearchLabelWeb), findsOneWidget);
+        expect(find.text(l10n.venueSearchHintWeb), findsOneWidget);
+        expect(l10n.venueSearchHintWeb, isNot(contains('Wolt')));
+        expect(l10n.venueSearchInvalidWeb, isNot(contains('Wolt')));
+        expect(l10n.discoveryWebTitle, isNot(contains('Wolt')));
+
+        // The drinks guide is still there: it needs no list.
+        expect(find.text(l10n.discoveryDrinksGuideCard), findsOneWidget);
+      });
+
+      testWidgets('"Paste or scan a menu" switches to the Scan tab', (
+        tester,
+      ) async {
+        // Arrange
+        await _pump(tester, controller: controller, pushedNames: pushedNames);
+        await tester.pumpAndSettle();
+
+        // Act
+        await tester.tap(find.text(_l10n(tester).actionOpenScan));
+        await tester.pumpAndSettle();
+
+        // Assert
+        expect(pushedNames, <String>['/scan']);
+      });
+
+      testWidgets("\"Enter a restaurant's website\" puts the cursor in the "
+          'field', (tester) async {
+        // Arrange
+        await _pump(
+          tester,
+          controller: controller,
+          pushedNames: pushedNames,
+          autofocusSearch: false,
+        );
+        await tester.pumpAndSettle();
+
+        // Act
+        await tester.tap(find.text(_l10n(tester).discoveryWebEnterWebsite));
+        await tester.pump();
+
+        // Assert
+        final field = tester.widget<TextField>(find.byType(TextField));
+        expect(field.focusNode!.hasPrimaryFocus, isTrue);
+      });
+
+      testWidgets('a submitted website opens its menu, a bare domain too', (
+        tester,
+      ) async {
+        // Arrange
+        await _pump(tester, controller: controller, pushedNames: pushedNames);
+        await tester.pumpAndSettle();
+
+        // Act
+        await tester.enterText(find.byType(TextField), 'mezcal.co.il');
+        await tester.testTextInput.receiveAction(TextInputAction.go);
+        await tester.pumpAndSettle();
+
+        // Assert
+        expect(pushedNames, <String>[
+          venueRoutePath(
+            const VenueRef(
+              source: MenuSource.website,
+              platformId: 'https://mezcal.co.il',
+            ),
+          ),
+        ]);
+        expect(search.byNameCalls, isEmpty);
+      });
+
+      testWidgets('a submitted name searches nothing and says the field '
+          'wants a website, until the next keystroke', (tester) async {
+        // Arrange
+        await _pump(tester, controller: controller, pushedNames: pushedNames);
+        await tester.pumpAndSettle();
+        final l10n = _l10n(tester);
+
+        // Act
+        await tester.enterText(find.byType(TextField), 'pizza');
+        await tester.pump(venueSearchDebounce * 2);
+        expect(find.text(l10n.venueSearchInvalidWeb), findsNothing);
+        await tester.testTextInput.receiveAction(TextInputAction.go);
+        await tester.pumpAndSettle();
+
+        // Assert
+        expect(find.text(l10n.venueSearchInvalidWeb), findsOneWidget);
+        expect(search.byNameCalls, isEmpty);
+        expect(pushedNames, isEmpty);
+
+        // Act
+        await tester.enterText(find.byType(TextField), 'pizzas');
+        await tester.pump();
+
+        // Assert
+        expect(find.text(l10n.venueSearchInvalidWeb), findsNothing);
+      });
+
+      testWidgets('a pasted Wolt link opens its route, which explains '
+          'itself', (tester) async {
+        // Arrange
+        await _pump(tester, controller: controller, pushedNames: pushedNames);
+        await tester.pumpAndSettle();
+
+        // Act
+        await tester.enterText(
+          find.byType(TextField),
+          'https://wolt.com/he/isr/tel-aviv/restaurant/some-venue',
+        );
+        await tester.testTextInput.receiveAction(TextInputAction.go);
+        await tester.pumpAndSettle();
+
+        // Assert
+        expect(pushedNames, <String>['/venue/wolt/some-venue']);
+      });
+
+      testWidgets('under Hebrew the notice and the field read in Hebrew', (
+        tester,
+      ) async {
+        // Arrange & Act
+        await _pump(
+          tester,
+          controller: controller,
+          pushedNames: pushedNames,
+          locale: const Locale('he'),
+        );
+        await tester.pumpAndSettle();
+        final l10n = _l10n(tester);
+
+        // Assert
+        expect(l10n.localeName, 'he');
+        expect(find.text(l10n.discoveryWebTitle), findsOneWidget);
+        expect(find.text(l10n.venueSearchLabelWeb), findsOneWidget);
+        expect(l10n.discoveryWebBody, contains('מ‑Wolt'));
+      });
+    });
   });
 }

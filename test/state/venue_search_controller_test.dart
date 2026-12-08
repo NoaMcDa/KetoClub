@@ -1936,5 +1936,76 @@ void main() {
         expect(controller.distanceKmTo(_venue('b')), isNull);
       });
     });
+
+    group('in a browser, with no list (issue #574)', () {
+      setUp(() {
+        controller.dispose();
+        search = FakeVenueSearchService(isAvailable: false);
+        controller = build();
+      });
+
+      test('canListVenues follows the search service', () {
+        // Arrange
+        final phone = VenueSearchController(
+          settings,
+          repository,
+          locationService: location,
+          venueSearchService: FakeVenueSearchService(),
+        );
+        addTearDown(phone.dispose);
+
+        // Assert
+        expect(controller.canListVenues, isFalse);
+        expect(phone.canListVenues, isTrue);
+      });
+
+      test('a typed name is recorded and never searched, whether left or '
+          'submitted', () {
+        fakeAsync((async) {
+          // Act
+          controller.search('pizza', language: 'en');
+          async.elapse(venueSearchDebounce * 2);
+          controller.search('sushi bar', language: 'en', immediate: true);
+          async.flushMicrotasks();
+
+          // Assert
+          expect(controller.input, 'sushi bar');
+          expect(search.byNameCalls, isEmpty);
+          expect(controller.phase, DiscoveryPhase.idle);
+          expect(controller.failure, isNull);
+        });
+      });
+
+      test('a pasted website still resolves, to be opened', () {
+        // Act
+        controller.search('https://www.mezcal.co.il', language: 'en');
+
+        // Assert
+        expect(controller.resolved?.source, MenuSource.website);
+        expect(controller.isExplicitLink, isTrue);
+        expect(controller.isInvalid, isFalse);
+      });
+
+      test('load names the last venue but restores no saved place and '
+          'searches nothing', () async {
+        // Arrange
+        await settings.write(
+          const AppSettings(
+            discoveryPlaceId: 'haifa',
+            lastVenue: VenueRef(source: MenuSource.wolt, platformId: 'a-b'),
+          ),
+        );
+
+        // Act
+        await controller.load(language: 'he');
+
+        // Assert
+        expect(controller.lastVenue?.platformId, 'a-b');
+        expect(controller.chosenPlace, isNull);
+        expect(controller.position, isNull);
+        expect(search.nearbyCalls, isEmpty);
+        expect(controller.failure, isNull);
+      });
+    });
   });
 }

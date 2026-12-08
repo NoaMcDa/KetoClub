@@ -68,6 +68,10 @@ final class WoltVenueSearchService implements VenueSearchService {
   /// `phase2_discovery_research.md` §2.2).
   late final String _webClientId = woltWebClientId(_random ?? Random.secure());
 
+  /// False in a browser ([runsInBrowser]), where nothing is ever sent.
+  @override
+  bool get isAvailable => !runsInBrowser;
+
   @override
   Future<VenueSearchResult> nearby({
     required double latitude,

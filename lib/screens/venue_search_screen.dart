@@ -10,9 +10,11 @@ import 'package:ketoclub/screens/drinks_guide_screen.dart';
 import 'package:ketoclub/services/location/location_service.dart';
 import 'package:ketoclub/services/platform/connectivity.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
+import 'package:ketoclub/services/venue/venue_search_service.dart';
 import 'package:ketoclub/state/venue_search_controller.dart';
 import 'package:ketoclub/utils/constants.dart';
 import 'package:ketoclub/utils/venue_route.dart';
+import 'package:ketoclub/widgets/app_notice.dart';
 import 'package:ketoclub/widgets/consent_disclosure_banner.dart';
 import 'package:ketoclub/widgets/content_width.dart';
 import 'package:ketoclub/widgets/failure_copy.dart';
@@ -98,6 +100,14 @@ const double _listCacheExtent = 1200;
 /// chip tap and keystroke — froze the page for
 /// seconds. So a card far below the fold is not in the element tree: a
 /// test scrolls to it first, as on the menu screen.
+///
+/// **In a web browser there is no list (D39, issue #574).** While
+/// [VenueSearchController.canListVenues] is false the screen promises
+/// nothing a browser cannot do: no location header, picker or chips, and
+/// no name search. A notice under the title says what does work, with
+/// "Paste or scan a menu" (the Scan tab) and "Enter a restaurant's
+/// website" (the field), and the field takes a restaurant's website: a
+/// link opens, anything else says it is not a website address.
 class VenueSearchScreen extends StatefulWidget {
   /// Creates the Discovery screen, showing the persistent offline banner
   /// (issue #68) over [connectivity], and reaching the platform's own
@@ -148,6 +158,11 @@ class VenueSearchScreen extends StatefulWidget {
 class _VenueSearchScreenState extends State<VenueSearchScreen> {
   final TextEditingController _field = TextEditingController();
   final FocusNode _fieldFocus = FocusNode();
+
+  /// Whether the field was submitted, in a browser, with text that is not
+  /// a link (issue #574): there is no name search to run, so the field
+  /// says it wants a website address. Cleared by the next keystroke.
+  bool _notAWebsite = false;
 
   @override
   void initState() {
@@ -255,6 +270,16 @@ class _VenueSearchScreenState extends State<VenueSearchScreen> {
   void _onSubmitted(String value) {
     final controller = context.read<VenueSearchController>();
     final resolved = controller.resolved;
+    if (!controller.canListVenues) {
+      // A browser (issue #574): a link opens, a bare domain included; a
+      // name has nothing to be searched in.
+      if (controller.isExplicitLink && resolved != null) {
+        _openVenue(resolved);
+      } else if (value.trim().isNotEmpty) {
+        setState(() => _notAWebsite = true);
+      }
+      return;
+    }
     if (controller.isPaste && resolved != null) {
       _openVenue(resolved);
       return;
@@ -283,6 +308,22 @@ class _VenueSearchScreenState extends State<VenueSearchScreen> {
   void _clearSearch() {
     _field.clear();
     context.read<VenueSearchController>().clearSearch();
+  }
+
+  /// Switches to the Scan tab, where a menu is pasted, photographed or
+  /// chosen as a PDF (issue #574): the same replacement a tab tap makes
+  /// (`AppShell`), whose `/scan` route this repeats, since `app.dart`'s
+  /// route constants sit above this screen.
+  void _openScan() {
+    Navigator.of(context)
+        .pushNamedAndRemoveUntil<Object?>('/scan', (_) => false);
+  }
+
+  /// The field's error: in a browser, a link that names nothing or a
+  /// submitted name (issue #574); elsewhere, a link that names nothing.
+  String? _fieldError(AppLocalizations l10n, VenueSearchController c) {
+    if (c.canListVenues) return c.isInvalid ? l10n.venueSearchInvalid : null;
+    return c.isInvalid || _notAWebsite ? l10n.venueSearchInvalidWeb : null;
   }
 
   @override
@@ -330,6 +371,9 @@ class _VenueSearchScreenState extends State<VenueSearchScreen> {
     final resolved = controller.resolved;
     final lastVenue = controller.lastVenue;
     final textTheme = Theme.of(context).textTheme;
+    // A browser lists nothing (D39, issue #574): no location header, and
+    // the field takes a restaurant's website.
+    final listsVenues = controller.canListVenues;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -338,8 +382,11 @@ class _VenueSearchScreenState extends State<VenueSearchScreen> {
           settingsStore: widget.settingsStore,
           backendConfigured: widget.backendConfigured,
         ),
-        _header(context, l10n, controller),
-        const SizedBox(height: 12),
+        if (listsVenues) ...[
+          _header(context, l10n, controller),
+          const SizedBox(height: 12),
+        ] else
+          const SizedBox(height: 8),
         _logoMark(),
         const SizedBox(height: 8),
         // The artboard's 34px serif heading.
@@ -351,19 +398,30 @@ class _VenueSearchScreenState extends State<VenueSearchScreen> {
           const SizedBox(height: 16),
           _continueRow(context, l10n, lastVenue),
         ],
+        if (!listsVenues) ...[const SizedBox(height: 16), _browserNotice(l10n)],
         const SizedBox(height: 20),
         TextField(
           controller: _field,
           focusNode: _fieldFocus,
           autofocus: _autofocusSearch,
-          textInputAction: TextInputAction.search,
-          onChanged: (value) => controller.search(value, language: _language),
+          textInputAction: listsVenues
+              ? TextInputAction.search
+              : TextInputAction.go,
+          keyboardType: listsVenues ? TextInputType.text : TextInputType.url,
+          onChanged: (value) {
+            if (_notAWebsite) setState(() => _notAWebsite = false);
+            controller.search(value, language: _language);
+          },
           onSubmitted: _onSubmitted,
           decoration: InputDecoration(
-            prefixIcon: const Icon(Icons.search),
-            labelText: l10n.venueSearchLabel,
-            hintText: l10n.venueSearchHint,
-            errorText: controller.isInvalid ? l10n.venueSearchInvalid : null,
+            prefixIcon: Icon(listsVenues ? Icons.search : Icons.link),
+            labelText: listsVenues
+                ? l10n.venueSearchLabel
+                : l10n.venueSearchLabelWeb,
+            hintText: listsVenues
+                ? l10n.venueSearchHint
+                : l10n.venueSearchHintWeb,
+            errorText: _fieldError(l10n, controller),
             // The hint after the first sentence is the useful half; at
             // 390px one line cut it off (issue #481).
             errorMaxLines: 3,
@@ -391,6 +449,27 @@ class _VenueSearchScreenState extends State<VenueSearchScreen> {
           const SizedBox(height: 16),
         ],
       ],
+    );
+  }
+
+  /// What a browser can do instead of a restaurant list (issue #574): a
+  /// restaurant's own website, or a menu pasted, photographed or chosen as
+  /// a PDF. "Paste or scan a menu" opens the Scan tab; "Enter a
+  /// restaurant's website" puts the cursor in the field below. Nothing on
+  /// it can be retried, because nothing on it failed.
+  Widget _browserNotice(AppLocalizations l10n) {
+    return AppNotice.decision(
+      icon: Icons.public,
+      title: l10n.discoveryWebTitle,
+      message: l10n.discoveryWebBody,
+      primary: AppNoticeAction(
+        label: l10n.actionOpenScan,
+        onPressed: _openScan,
+      ),
+      secondary: AppNoticeAction(
+        label: l10n.discoveryWebEnterWebsite,
+        onPressed: _fieldFocus.requestFocus,
+      ),
     );
   }
 
@@ -648,6 +727,9 @@ class _VenueSearchScreenState extends State<VenueSearchScreen> {
     AppLocalizations l10n,
     VenueSearchController controller,
   ) {
+    // A browser has no list and no state of one: the notice above says
+    // what works instead (issue #574).
+    if (!controller.canListVenues) return const <Widget>[];
     final around = _nameSearchAround(context, l10n, controller);
     final box = _stateBox(context, l10n, controller);
     if (box != null) {
@@ -722,15 +804,24 @@ class _VenueSearchScreenState extends State<VenueSearchScreen> {
 
     final failure = controller.failure;
     if (failure != null) {
+      // A browser's refusal is no network fault and no retry clears it
+      // (issue #574): its way out is the Scan tab.
+      final inBrowser = failure == VenueSearchFailureReason.blockedByBrowser;
       return _message(
         context,
-        icon: Icons.cloud_off,
+        icon: inBrowser ? Icons.public : Icons.cloud_off,
         body: venueSearchFailureMessage(failure, l10n),
         actions: [
-          OutlinedButton(
-            onPressed: () => unawaited(controller.retry()),
-            child: Text(l10n.actionRetry),
-          ),
+          if (inBrowser)
+            OutlinedButton(
+              onPressed: _openScan,
+              child: Text(l10n.actionOpenScan),
+            )
+          else
+            OutlinedButton(
+              onPressed: () => unawaited(controller.retry()),
+              child: Text(l10n.actionRetry),
+            ),
         ],
       );
     }
