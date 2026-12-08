@@ -5492,6 +5492,10 @@
     "עשבי תיבול",
     "פירות"
   ],
+  "reasonLanguages": [
+    "en",
+    "he"
+  ],
   "scanned": {
     "scannedCategoryId": "scanned",
     "scannedCategoryNameEn": "Scanned menu",

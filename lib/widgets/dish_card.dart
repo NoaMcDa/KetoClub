@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/models/analysis.dart';
-import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/theme/app_theme.dart';
 import 'package:ketoclub/theme/verdict_colors.dart';
-import 'package:ketoclub/utils/classification_rules.dart';
 import 'package:ketoclub/utils/constants.dart';
 import 'package:ketoclub/utils/price_format.dart';
 import 'package:ketoclub/widgets/content_direction.dart';
@@ -80,7 +78,9 @@ class DishCard extends StatefulWidget {
   /// explains the verdict ("Comes with mashed potato"); the results of the
   /// other engines are drawn as before. An unsure dish never shows its own
   /// `why`, which would mark it: it is drawn as a plain yellow, with a
-  /// plain yellow's reason (issue #600).
+  /// plain yellow's reason (issue #600). The line is in the app's
+  /// language, not the menu's ([AnalysedDish.whyIn], issue #601), and
+  /// follows a change of language with no new analysis.
   final bool showReason;
 
   /// Whether the verdict is not final yet (issue #578, architecture.md
@@ -133,7 +133,7 @@ class _DishCardState extends State<DishCard> {
         widget.note!.isNotEmpty;
     final showAddNote = widget.onEditNote != null && !hasNote;
     final reason = widget.showReason && analysis != null
-        ? _reasonOf(dish, analysis)
+        ? _reasonOf(analysis, Localizations.localeOf(context).languageCode)
         : null;
     // The badge/name/description/price block, full width: the artboard's
     // photo tile is gone, since KetoClub shows no platform's photographs
@@ -206,15 +206,18 @@ class _DishCardState extends State<DishCard> {
             ),
           ),
         ],
-        // The reason, in the dish's own language and direction (#548).
+        // The reason, in the app's language and direction (#601); one
+        // cached before #601 is menu content, in the dish's (#548).
         if (reason != null) ...[
           const SizedBox(height: 6),
           SizedBox(
             width: double.infinity,
             child: Text(
-              reason,
+              reason.text,
               key: const ValueKey('dishCardReason'),
-              textDirection: contentDirection(reason, ambient),
+              textDirection: reason.inAppLanguage
+                  ? ambient
+                  : contentDirection(reason.text, ambient),
               style: theme.textTheme.bodySmall?.copyWith(
                 fontWeight: FontWeight.w600,
                 height: 1.35,
@@ -311,25 +314,37 @@ class _DishCardState extends State<DishCard> {
   }
 }
 
-/// The reason line of [analysis] for [dish] (issues #548, #600): its
-/// trimmed `why` for a yellow or red dish, else null.
+/// The reason line of [analysis] for an app whose interface is in
+/// [languageCode] (issues #548, #600, #601): its trimmed reason in that
+/// language ([AnalysedDish.whyIn]) for a yellow or red dish, else null.
+/// `inAppLanguage` is false only for a reason with no entry for that
+/// language (one cached before #601), which is in the dish's language.
 ///
 /// An unsure dish is drawn as a plain yellow (the owner's decision of
 /// 2026-12-01), so it reads a plain yellow's reason, Keton's
-/// [_plainYellowWhyCode] sentence in the dish's own language
-/// ([ClassificationRules.isHebrewDish], the server's test too), rather
-/// than its `why`, which would mark it unsure: every yellow then says why
-/// it needs a question.
-String? _reasonOf(Dish dish, AnalysedDish analysis) {
+/// [_plainYellowWhyCode] sentence in the app's language, rather than its
+/// `why`, which would mark it unsure: every yellow then says why it needs
+/// a question.
+({String text, bool inAppLanguage})? _reasonOf(
+  AnalysedDish analysis,
+  String languageCode,
+) {
   if (analysis.verdict == DishVerdict.orderAsIs) return null;
   if (analysis.unsure == true) {
-    final sentences = ClassificationRules.isHebrewDish(dish)
-        ? ketonWhyHe
-        : ketonWhyEn;
-    return sentences[_plainYellowWhyCode];
+    final plain = reasonsByLanguage(
+      en: ketonWhyEn[_plainYellowWhyCode]!,
+      he: ketonWhyHe[_plainYellowWhyCode]!,
+    )[languageCode];
+    return plain == null
+        ? (text: ketonWhyEn[_plainYellowWhyCode]!, inAppLanguage: false)
+        : (text: plain, inAppLanguage: true);
   }
-  final why = analysis.why.trim();
-  return why.isEmpty ? null : why;
+  final why = analysis.whyIn(languageCode).trim();
+  if (why.isEmpty) return null;
+  return (
+    text: why,
+    inAppLanguage: analysis.whyByLanguage?.containsKey(languageCode) ?? false,
+  );
 }
 
 /// The rule code whose sentence an unsure dish's reason line reads ("One

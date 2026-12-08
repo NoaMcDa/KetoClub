@@ -385,6 +385,9 @@ class Vocabulary:
     option_add_on_group_words_en: tuple[str, ...]
     option_add_on_group_words_he: tuple[str, ...]
     no_prefix_hebrew_triggers: tuple[str, ...]
+    reason_languages: tuple[str, ...]
+    """The interface languages every reason is written in, the keys of
+    ``AnalysedDish.why_by_language`` (``reasonLanguages``, #601, D41)."""
     hebrew_trigger_pattern_example: HebrewPatternExample
     latin_trigger_pattern_example: LatinPatternExample
     dish_kinds: DishKindWords
@@ -487,6 +490,7 @@ def parse_vocabulary(raw: Any) -> Vocabulary:
         option_add_on_group_words_en=strs("optionAddOnGroupWordsEn"),
         option_add_on_group_words_he=strs("optionAddOnGroupWordsHe"),
         no_prefix_hebrew_triggers=strs("noPrefixHebrewTriggers"),
+        reason_languages=strs("reasonLanguages"),
         hebrew_trigger_pattern_example=HebrewPatternExample(
             trigger=_str(he_example["trigger"], "trigger"),
             with_prefix=_str(he_example["withPrefix"], "withPrefix"),

@@ -784,6 +784,73 @@ def test_equality_includes_the_keton_fields() -> None:
         assert AnalysedDish.model_validate(absent) != changed, key
 
 
+# --- The reason in every interface language (#601) ---------------------------
+
+_REASONS_DISH = (
+    '{"dishId":"d8","name":"פסטה ברוטב","verdict":"nonKeto",'
+    '"why":"מבוססת על פסטה","whyByLanguage":{"en":"Based on פסטה",'
+    '"he":"מבוססת על פסטה"},"modification":null,"hiddenCarbs":[],'
+    '"ruleCode":"R1"}'
+)
+"""Pinned byte for byte in ``test/models/analysis_test.dart`` too: the map
+sits right after ``why``, in the order it was written."""
+
+
+def test_a_dish_with_its_reasons_round_trips_byte_for_byte() -> None:
+    assert _round_trip(AnalysedDish, _REASONS_DISH) == _REASONS_DISH
+    dish = AnalysedDish.model_validate_json(_REASONS_DISH)
+    assert dish.why_by_language == {"en": "Based on פסטה", "he": "מבוססת על פסטה"}
+
+
+def test_a_dish_built_in_python_writes_its_reasons_after_why() -> None:
+    dish = AnalysedDish(
+        dish_id="d8",
+        name="פסטה ברוטב",
+        verdict="nonKeto",
+        why="מבוססת על פסטה",
+        why_by_language={"en": "Based on פסטה", "he": "מבוססת על פסטה"},
+        rule_code="R1",
+    )
+    assert _dart_encode(to_json(dish)) == _REASONS_DISH
+
+
+def test_a_dish_without_reasons_per_language_writes_no_key() -> None:
+    dish = AnalysedDish.model_validate_json(_PLAIN_DISH)
+    assert dish.why_by_language is None
+    assert "whyByLanguage" not in to_json(dish)
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        {},
+        {"en": ""},
+        {"": "Based on pasta"},
+        {"en": 3},
+        {"en": None},
+        ["en", "Based on pasta"],
+        "Based on pasta",
+        None,
+    ],
+)
+def test_a_malformed_reason_map_reads_as_none_and_keeps_the_dish(
+    value: object,
+) -> None:
+    raw = {**json.loads(_REASONS_DISH), "whyByLanguage": value}
+    dish = AnalysedDish.model_validate(raw)
+    assert dish.why_by_language is None
+    assert "whyByLanguage" not in to_json(dish)
+    assert dish.why == "מבוססת על פסטה"
+
+
+def test_equality_includes_the_reasons_per_language() -> None:
+    base = json.loads(_REASONS_DISH)
+    other = {**base, "whyByLanguage": {"en": "Based on pasta", "he": "פסטה"}}
+    absent = {k: v for k, v in base.items() if k != "whyByLanguage"}
+    assert AnalysedDish.model_validate(base) != AnalysedDish.model_validate(other)
+    assert AnalysedDish.model_validate(base) != AnalysedDish.model_validate(absent)
+
+
 def test_the_response_bodies_carry_a_keton_analysis() -> None:
     analysis = _analysis(engine=_KETON_ENGINE, dishes=[json.loads(_KETON_DISH)])
     body = ClassifyResponse.model_validate({"analysis": analysis})

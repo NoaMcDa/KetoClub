@@ -17,7 +17,10 @@ names them too: ``app.services.keton_classify.cache_model`` appends
 :func:`copy_fingerprint`. When the owner approves or changes the wording, or
 the word bank grows, every cached Keton analysis misses rather than keep the
 old text for the cache's 7 days. The whole vocabulary is hashed on purpose:
-a rule vocabulary change can change a verdict inside a Keton analysis.
+a rule vocabulary change can change a verdict inside a Keton analysis, and
+a change to ``reasonLanguages`` (the languages every reason is written in,
+D41) changes the analysis's shape. Adding that key is what retired every
+analysis cached before #601, which has no ``whyByLanguage``.
 
 The files are hashed as bytes, as packaged: an edit that changes no word (a
 reformatted file) still makes a new fingerprint, which costs one fresh

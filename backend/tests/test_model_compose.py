@@ -411,6 +411,72 @@ def test_an_english_dish_is_composed_in_english() -> None:
     )
 
 
+# --- The reason in the app's language (#601) ----------------------------------------
+
+
+@pytest.mark.parametrize("dish", [_HE, _EN], ids=["hebrew dish", "english dish"])
+def test_the_reason_is_written_in_both_languages_and_the_script_in_one(
+    dish: Dish,
+) -> None:
+    found = compose_dish(
+        dish,
+        _decision(
+            "modifiable", "Y2", facts=("keto_core", "in_bread"), flags=("check_binder",)
+        ),
+    )
+    hebrew = dish is _HE
+
+    assert found is not None
+    assert found.why_by_language == {
+        "en": templates.DRAFT_COPY.why["Y2"].en,
+        "he": templates.DRAFT_COPY.why["Y2"].he,
+    }
+    assert list(found.why_by_language) == list(vocabulary().reason_languages)
+    assert found.why == found.why_by_language["he" if hebrew else "en"]
+    # The waiter lines stay in the dish's language, whatever the app's.
+    assert found.modification == templates.WAITER_LINES["in_bread"].pick(hebrew=hebrew)
+    assert found.hidden_carbs[0].waiter_question == (
+        templates.HIDDEN_CARB_QUESTIONS["check_binder"].pick(hebrew=hebrew)
+    )
+
+
+def test_a_named_word_is_named_as_the_menu_wrote_it_in_both_languages() -> None:
+    hebrew = Dish(
+        id="s", name="סטייק אנטריקוט", description="מוגש עם פירה", price=90, options=[]
+    )
+    english = Dish(id="p", name="Penne arrabbiata", price=60, options=[])
+
+    side = compose_dish(
+        hebrew, _decision("modifiable", "Y1", facts=("keto_core", "fixed_carb_side"))
+    )
+    pasta = compose_dish(english, _decision("nonKeto", "R1", facts=("carb_body",)))
+
+    assert side is not None and pasta is not None
+    assert side.why_by_language == {"en": "Comes with פירה", "he": "מגיעה עם פירה"}
+    assert side.why == "מגיעה עם פירה"
+    assert pasta.why_by_language == {"en": "Based on penne", "he": "מבוססת על penne"}
+    assert pasta.why == "Based on penne"
+
+
+def test_an_unsure_dish_has_the_unsure_sentence_in_both_languages() -> None:
+    unsure = compose_dish(_HE, _decision("orderAsIs", "G1", unsure=True))
+
+    assert unsure is not None
+    assert unsure.why_by_language == dict(
+        templates.DRAFT_COPY.why[templates.UNSURE].by_language()
+    )
+    assert unsure.modification == _FALLBACK_HE
+
+
+def test_the_reason_per_language_is_on_the_wire_after_why() -> None:
+    found = compose_dish(_HE, _decision("nonKeto", "R1", facts=("carb_body",)))
+
+    assert found is not None
+    keys = list(to_json(found))
+    assert keys[keys.index("why") + 1] == "whyByLanguage"
+    assert AnalysedDish.model_validate(to_json(found)) == found
+
+
 # --- The word that explains it (#548) -----------------------------------------------
 
 
