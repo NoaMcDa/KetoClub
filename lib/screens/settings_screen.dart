@@ -329,6 +329,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
               key: consentDisclosureKey,
               controller: _consentExpansion,
               initiallyExpanded: widget.openConsent,
+              // Start-aligned: the one-line location sentence was centred
+              // under the full-width body (issue #592).
+              expandedCrossAxisAlignment: CrossAxisAlignment.start,
+              expandedAlignment: AlignmentDirectional.centerStart,
               shape: const Border(),
               collapsedShape: const Border(),
               title: Text(

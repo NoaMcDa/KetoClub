@@ -1047,8 +1047,13 @@ void main() {
         // Act
         await _expandConsentDisclosure(tester);
 
-        // Assert
+        // Assert: and it starts where the body starts, not centred.
         expect(find.text(sentence), findsOneWidget);
+        final body = find.text(_en.settingsConsentBodyOnDevice);
+        expect(
+          tester.getTopLeft(find.text(sentence)).dx,
+          tester.getTopLeft(body).dx,
+        );
         expect(
           find.text(
             browser
