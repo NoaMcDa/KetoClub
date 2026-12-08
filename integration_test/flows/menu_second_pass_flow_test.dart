@@ -59,14 +59,15 @@ final Menu _menu = Menu(
         Dish(
           id: 'd1',
           name: 'Invented grill plate',
-          description: '',
+          // Hebrew, so the menu is in a language an engine answers (D40).
+          description: 'צלחת גריל',
           price: 60,
           options: <DishOption>[],
         ),
         Dish(
           id: 'd2',
           name: 'Invented garden bowl',
-          description: '',
+          description: 'קערת ירקות',
           price: 45,
           options: <DishOption>[],
         ),
