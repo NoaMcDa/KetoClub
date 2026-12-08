@@ -314,12 +314,12 @@ const String ketonFallbackQuestionEn =
 const String ketonFallbackQuestionHe =
     'לשאול את המטבח אם יש במנה פחמימות נסתרות';
 
-// --- DRAFT: not approved by the owner yet (#523's open point). -------------
+// --- Approved by the owner on 2026-12-08 (was a draft, #523's open point). -
 
 /// The `unsure` key of [ketonWhyEn] and [ketonWhyHe].
 const String ketonUnsureKey = 'unsure';
 
-/// **Draft, not approved.** Keton's `why` for each restaurant-mode rule
+/// **Approved 2026-12-08.** Keton's `why` for each restaurant-mode rule
 /// code that gives a verdict, plus [ketonUnsureKey], English.
 const Map<String, String> ketonWhyEn = <String, String>{
   'G1': 'Keto as served',
@@ -340,7 +340,7 @@ const Map<String, String> ketonWhyEn = <String, String>{
   ketonUnsureKey: 'Not sure this dish is keto',
 };
 
-/// **Draft, not approved.** Keton's `why` per rule code, Hebrew. Same keys
+/// **Approved 2026-12-08.** Keton's `why` per rule code, Hebrew. Same keys
 /// and order as [ketonWhyEn].
 const Map<String, String> ketonWhyHe = <String, String>{
   'G1': 'מנה קיטוגנית כמו שהיא',
@@ -361,7 +361,7 @@ const Map<String, String> ketonWhyHe = <String, String>{
   ketonUnsureKey: 'לא בטוח שהמנה קיטוגנית',
 };
 
-/// **Draft, not approved.** The hidden carb's `source` for each of Keton's
+/// **Approved 2026-12-08.** The hidden carb's `source` for each of Keton's
 /// check flags, English. Same keys and order as
 /// [ketonHiddenCarbQuestionsEn].
 const Map<String, String> ketonHiddenCarbSourcesEn = <String, String>{
@@ -370,7 +370,7 @@ const Map<String, String> ketonHiddenCarbSourcesEn = <String, String>{
   'check_sugar_or_starch': 'Sugar, starch or potato',
 };
 
-/// **Draft, not approved.** The hidden carb's `source` for each of Keton's
+/// **Approved 2026-12-08.** The hidden carb's `source` for each of Keton's
 /// check flags, Hebrew. Same keys and order as
 /// [ketonHiddenCarbQuestionsEn].
 const Map<String, String> ketonHiddenCarbSourcesHe = <String, String>{
@@ -379,7 +379,7 @@ const Map<String, String> ketonHiddenCarbSourcesHe = <String, String>{
   'check_sugar_or_starch': 'סוכר, עמילן או תפוח אדמה',
 };
 
-/// **Draft, not approved.** The sentence that names the word of a dish
+/// **Approved 2026-12-08.** The sentence that names the word of a dish
 /// that explains its verdict (issue #548), for each fact and check flag a
 /// word can explain, English. `{words}` is one or two words from the
 /// server's word bank, joined with ", ". One sentence per kind; a fact's
@@ -399,7 +399,7 @@ const Map<String, String> ketonNamedWhyEn = <String, String>{
   'check_sugar_or_starch': 'May have sugar or starch: {words}',
 };
 
-/// **Draft, not approved.** The naming sentence per fact and check flag,
+/// **Approved 2026-12-08.** The naming sentence per fact and check flag,
 /// Hebrew. Same keys and order as [ketonNamedWhyEn].
 const Map<String, String> ketonNamedWhyHe = <String, String>{
   'carb_body': 'מבוססת על {words}',
@@ -420,12 +420,12 @@ const Map<String, String> ketonNamedWhyHe = <String, String>{
 /// that the named values replace.
 const String ketonChooseOptionsPlaceholder = '{options}';
 
-/// **Draft, not approved.** The waiter line that names the keto values of
+/// **Approved 2026-12-08.** The waiter line that names the keto values of
 /// a mandatory choice (#525), in place of the generic `carb_choice` or
 /// `sweet_sauce_separable` line. The values are joined with `, `. English.
 const String ketonChooseOptionsEn = 'Choose: $ketonChooseOptionsPlaceholder';
 
-/// **Draft, not approved.** [ketonChooseOptionsEn], Hebrew.
+/// **Approved 2026-12-08.** [ketonChooseOptionsEn], Hebrew.
 const String ketonChooseOptionsHe = 'לבחור: $ketonChooseOptionsPlaceholder';
 
 // ---------------------------------------------------------------------------

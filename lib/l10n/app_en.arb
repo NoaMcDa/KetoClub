@@ -62,13 +62,13 @@
   },
   "waiterCardTitle": "Say this to the waiter",
 
-  "settingsAiPrivacy": "AI & privacy",
+  "settingsAiPrivacy": "Analysis & privacy",
   "settingsConsentTitle": "What leaves this device",
-  "settingsConsentBody": "AI analysis is on by default: when you open or paste a menu, dish names, descriptions and option labels are sent to KetoClub's server, which analyses them itself. Pages you scan are sent there too. Nothing about you or your history is sent otherwise. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. The menu, its analysis, the venue name and city are also stored on KetoClub's server, with nothing that identifies you, so others can find them. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier. Untick this to keep every menu on this device.",
-  "settingsConsentBodyOnDevice": "This build is not connected to KetoClub's server, so every menu is analysed on this device by KetoClub's own rules and no dish text leaves it. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. Untick this to turn AI analysis off.",
-  "consentDisclosureBody": "AI analysis is on by default: when you open or paste a menu, dish names, descriptions and option labels are sent to KetoClub's server, which analyses them itself. Pages you scan are sent there too. Nothing about you or your history is sent otherwise. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. The menu, its analysis, the venue name and city are also stored on KetoClub's server, with nothing that identifies you, so others can find them. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier. Tap Turn off to keep every menu on this device.",
-  "consentDisclosureBodyOnDevice": "This build is not connected to KetoClub's server, so every menu is analysed on this device by KetoClub's own rules and no dish text leaves it. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. Tap Turn off to turn AI analysis off.",
-  "settingsConsentAccept": "Allow AI analysis",
+  "settingsConsentBody": "Analysis by KetoClub's server is on by default: when you open or paste a menu, dish names, descriptions and option labels are sent to KetoClub's server, which analyses them itself. Pages you scan are sent there too. Nothing about you or your history is sent otherwise. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. The menu, its analysis, the venue name and city are also stored on KetoClub's server, with nothing that identifies you, so others can find them. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier. Untick this to keep every menu on this device.",
+  "settingsConsentBodyOnDevice": "This build is not connected to KetoClub's server, so every menu is analysed on this device by KetoClub's own rules and no dish text leaves it. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. Untick this to turn analysis off.",
+  "consentDisclosureBody": "Analysis by KetoClub's server is on by default: when you open or paste a menu, dish names, descriptions and option labels are sent to KetoClub's server, which analyses them itself. Pages you scan are sent there too. Nothing about you or your history is sent otherwise. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. The menu, its analysis, the venue name and city are also stored on KetoClub's server, with nothing that identifies you, so others can find them. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier. Tap Turn off to keep every menu on this device.",
+  "consentDisclosureBodyOnDevice": "This build is not connected to KetoClub's server, so every menu is analysed on this device by KetoClub's own rules and no dish text leaves it. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. Tap Turn off to turn analysis off.",
+  "settingsConsentAccept": "Allow analysis",
   "consentDisclosureOk": "OK",
   "consentDisclosureTurnOff": "Turn off",
   "settingsLanguage": "Language",
@@ -145,7 +145,7 @@
   "analysisUnavailable": "KetoClub's server is busy right now. Showing rule-based results. Try again in a minute.",
   "analysisNoDishesFound": "KetoClub could not identify any dishes on this menu.",
   "analysisBackendUnreachable": "KetoClub's server could not be reached. Showing rule-based results.",
-  "analysisConsentWithheld": "Allow AI analysis in Settings to analyse this menu. Showing rule-based results.",
+  "analysisConsentWithheld": "Allow analysis in Settings to analyse this menu. Showing rule-based results.",
   "analysisTooLarge": "This menu is too large for KetoClub's server. Showing rule-based results.",
 
   "pillSemanticLabel": "Verdict: {verdict}",
@@ -388,7 +388,7 @@
   "legendEngines": "Rules: KetoClub's own keyword checks on the dish text, with no carb estimate.",
   "legendKetonOrderAsIs": "Nothing in the dish text points to carbs: order it as printed.",
   "@legendKetonOrderAsIs": {
-    "description": "Legend definition of the order-as-is verdict for a menu KetoClub's own classifier (Keton) analysed (issue #528). Draft wording, to confirm with the owner."
+    "description": "Legend definition of the order-as-is verdict for a menu KetoClub's own classifier (Keton) analysed (issue #528). Wording approved by the owner on 2026-12-08."
   },
   "legendKetonModifiable": "Keto after a change or a question to the kitchen: follow the instruction on the card.",
   "legendKetonNonKeto": "Built on carbs that no change can fix: skip it.",
@@ -455,13 +455,13 @@
   "scannedMenuTitle": "Scanned menu",
   "scannedMenuReadFromPages": "Read from your pages",
   "@scannedMenuReadFromPages": {
-    "description": "Under a scanned menu's header: the dishes were read from the user's own photographs or PDF, on KetoClub's server (D33, issue #506). Draft wording, to confirm with the owner (#558)."
+    "description": "Under a scanned menu's header: the dishes were read from the user's own photographs or PDF, on KetoClub's server (D33, issue #506). Wording approved by the owner on 2026-12-08."
   },
   "scannedMenuViewPages": "View pages",
   "scannedMenuPagesTitle": "Your pages",
   "scannedMenuPagesNote": "Check the dish names against your pages: a word may have been misread.",
   "@scannedMenuPagesNote": {
-    "description": "The note in the sheet that shows a scan's pages: reading a photograph can get a word wrong (D33, issue #506). Draft wording, to confirm with the owner (#558)."
+    "description": "The note in the sheet that shows a scan's pages: reading a photograph can get a word wrong (D33, issue #506). Wording approved by the owner on 2026-12-08."
   },
   "scannedMenuPageLabel": "Page {number}",
   "@scannedMenuPageLabel": {
@@ -553,7 +553,7 @@
   "scanScreenFailureUnavailable": "KetoClub's server is busy right now. Your pages are kept; try again in a minute.",
   "scanScreenFailureNoDishesFound": "No dishes could be read from these pages. Check that the photos are sharp and well lit, or paste the text instead.",
   "scanScreenFailureBackendUnreachable": "KetoClub's server could not be reached. Your pages are kept; try again.",
-  "scanScreenFailureConsentWithheld": "Scanning sends the pages to KetoClub's server to be read. Allow AI analysis in Settings to scan a menu.",
+  "scanScreenFailureConsentWithheld": "Scanning sends the pages to KetoClub's server to be read. Allow analysis in Settings to scan a menu.",
   "scanScreenDisclosure": "The pages are sent to KetoClub's server to be read. The transcribed menu, its analysis, and the name and city you give it are also stored on KetoClub's server, anonymously.",
   "scanScreenPhotosNotAvailable": "Reading photographs and PDFs is not available yet. Paste the menu's text instead, or open its Wolt, 10bis or website link.",
   "scanScreenFailurePagesTooLarge": "Your pages are too large to send together, even after shrinking them. Remove a page and try again.",
@@ -605,7 +605,7 @@
   "websitePdfWhyUnavailable": "KetoClub's server is busy right now. Try again in a minute.",
   "websitePdfWhyNoDishesFound": "No dishes could be read from it.",
   "websitePdfWhyBackendUnreachable": "KetoClub's server could not be reached. Try again.",
-  "websitePdfWhyConsentWithheld": "Allow AI analysis in Settings to read it.",
+  "websitePdfWhyConsentWithheld": "Allow analysis in Settings to read it.",
   "websitePdfWhyTooLarge": "It is too large for KetoClub's server.",
   "fetchFailedBackendRateLimited": "KetoClub's server has had many requests from this device in the last minute. Wait a minute, then try again.",
   "scanPickCameraDenied": "KetoClub is not allowed to use the camera. Allow camera access in your device settings, then try again.",

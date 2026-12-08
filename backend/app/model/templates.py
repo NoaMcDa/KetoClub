@@ -34,7 +34,8 @@ the rule engine reads its vocabulary (D25). Its status:
 * :data:`DRAFT_COPY` (the ``why`` sentences, the hidden-carb ``source``
   names, since #548 the sentences that name a dish's word, and the
   choose-options line of #525, the vocabulary's ``keton.draft``) is a
-  **draft the owner has not approved**.
+  copy the owner approved on 2026-12-08 (it was a draft; the names keep
+  "draft" so the vocabulary's bytes do not change).
 
 :func:`keton_texts` is pure: no I/O, no clock, no network. The packaged
 vocabulary is read once, when this module is imported.
@@ -148,12 +149,12 @@ FALLBACK_QUESTION: Final = Bilingual(
 """The question for a yellow with no line and no flag, and for an unsure
 dish. Approved."""
 
-# DRAFT: not approved by the owner.
+# Approved by the owner on 2026-12-08 (the names still say draft).
 
 
 @dataclass(frozen=True)
 class DraftCopy:
-    """The copy the owner has not approved yet, kept in one place."""
+    """The copy the owner approved on 2026-12-08, kept in one place."""
 
     why: Mapping[str, Bilingual]
     """The ``why`` of each rule code in :data:`RULE_CODES`, plus
@@ -186,7 +187,7 @@ DRAFT_COPY: Final = DraftCopy(
     ),
 )
 """The draft ``why`` sentences, hidden-carb sources, naming sentences and
-choose-options line. **Not approved.**"""
+choose-options line. **Approved 2026-12-08.**"""
 
 CHOOSE_OPTIONS_PLACEHOLDER: Final = _KETON.draft.choose_options_placeholder
 """Where the named values go in ``DRAFT_COPY.choose_options``."""
