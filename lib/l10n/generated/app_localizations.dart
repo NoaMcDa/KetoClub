@@ -1706,11 +1706,11 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{Page {pages} was too small to read well, so some of its dishes may be missing or misread. Take it again, closer to the menu.} other{Pages {pages} were too small to read well, so some of their dishes may be missing or misread. Take them again, closer to the menu.}}'**
   String scannedMenuPagesTooSmall(int count, String pages);
 
-  /// Some pages of a scan gave no text at all (#565).
+  /// Some pages of a scan gave no text at all (#565, #588). pages is their numbers, already joined.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 page could not be read, so its dishes are missing from this menu.} other{{count} pages could not be read, so their dishes are missing from this menu.}}'**
-  String scannedMenuPagesUnread(int count);
+  /// **'{count, plural, =1{Page {pages} could not be read, so its dishes are missing from this menu. Take it again.} other{Pages {pages} could not be read, so their dishes are missing from this menu. Take them again.}}'**
+  String scannedMenuPagesUnread(int count, String pages);
 
   /// No description provided for @scannedMenuRetakeAction.
   ///
@@ -1796,10 +1796,10 @@ abstract class AppLocalizations {
   /// **'Pages'**
   String get scanScreenPagesHeading;
 
-  /// No description provided for @scanScreenPageCount.
+  /// How many pages the Scan tab holds, and the most it can hold (#587).
   ///
   /// In en, this message translates to:
-  /// **'{count} of {max} pages'**
+  /// **'{count, plural, =1{1 page (up to {max})} other{{count} pages (up to {max})}}'**
   String scanScreenPageCount(int count, int max);
 
   /// No description provided for @scanScreenCapReached.
@@ -1835,8 +1835,38 @@ abstract class AppLocalizations {
   /// No description provided for @scanScreenReorderPage.
   ///
   /// In en, this message translates to:
-  /// **'Move page {number}. Drag to reorder'**
+  /// **'Drag to move page {number}'**
   String scanScreenReorderPage(int number);
+
+  /// The button that opens Move up and Move down for one page, for keyboards and screen readers (#589).
+  ///
+  /// In en, this message translates to:
+  /// **'Move page {number} up or down'**
+  String scanScreenMovePageMenu(int number);
+
+  /// No description provided for @scanScreenMovePageUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Move up'**
+  String get scanScreenMovePageUp;
+
+  /// No description provided for @scanScreenMovePageDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Move down'**
+  String get scanScreenMovePageDown;
+
+  /// No description provided for @scanScreenPageMarkTooSmall.
+  ///
+  /// In en, this message translates to:
+  /// **'Too small to read. Take it again, closer to the menu.'**
+  String get scanScreenPageMarkTooSmall;
+
+  /// No description provided for @scanScreenPageMarkUnread.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing could be read from this page. Take it again.'**
+  String get scanScreenPageMarkUnread;
 
   /// No description provided for @scanScreenPreviewPage.
   ///
@@ -1928,17 +1958,29 @@ abstract class AppLocalizations {
   /// **'Reading photographs and PDFs is not available yet. Paste the menu\'s text instead, or open its Wolt, 10bis or website link.'**
   String get scanScreenPhotosNotAvailable;
 
-  /// No description provided for @scanScreenFailurePagesTooLarge.
+  /// The pages do not fit one request even shrunk (#298); count is how many pages the scan holds (#587).
   ///
   /// In en, this message translates to:
-  /// **'Your pages are too large to send together, even after shrinking them. Remove a page and try again.'**
-  String get scanScreenFailurePagesTooLarge;
+  /// **'{count, plural, =1{This page is too large to send, even after shrinking it. Choose a smaller photo or PDF.} other{Your pages are too large to send together, even after shrinking them. Remove a page and try again.}}'**
+  String scanScreenFailurePagesTooLarge(int count);
 
-  /// No description provided for @scanScreenFailureTooLarge.
+  /// The server refused the scan as too large (413); count is how many pages the scan holds (#587).
   ///
   /// In en, this message translates to:
-  /// **'KetoClub\'s server says these pages are too large to send. Remove a page and try again.'**
-  String get scanScreenFailureTooLarge;
+  /// **'{count, plural, =1{KetoClub\'s server says this page is too large to send. Choose a smaller photo or PDF.} other{KetoClub\'s server says these pages are too large to send. Remove a page and try again.}}'**
+  String scanScreenFailureTooLarge(int count);
+
+  /// No dish was read and a page was too small to read (#588); count is how many pages the scan holds.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{This photo is too small to read. Take it again, closer to the menu.} other{No dishes could be read: the marked pages are too small to read. Take them again, closer to the menu.}}'**
+  String scanScreenFailureTooSmall(int count);
+
+  /// No dish was read and no page held writing: a blank page, a photo of the food (#588); count is how many pages the scan holds.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{No writing was found on this page. Photograph the menu itself, or paste its text instead.} other{No writing was found on these pages. Photograph the menu itself, or paste its text instead.}}'**
+  String scanScreenFailureNoText(int count);
 
   /// No description provided for @scanScreenShrinkingPdf.
   ///
@@ -2095,6 +2137,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The file could not be opened. Try again.'**
   String get scanPickFailed;
+
+  /// No description provided for @scanPickNotAnImage.
+  ///
+  /// In en, this message translates to:
+  /// **'That file is not a photo, so it was not added. Choose a JPEG, PNG or WebP picture.'**
+  String get scanPickNotAnImage;
+
+  /// No description provided for @scanPickNotAPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'That file is not a PDF, so it was not added.'**
+  String get scanPickNotAPdf;
+
+  /// Some files picked were not photos and were left out; the others were added (#588).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{One file is not a photo, so it was not added.} other{{count} files are not photos, so they were not added.}}'**
+  String scanPickSkipped(int count);
 
   /// No description provided for @scanQrAction.
   ///

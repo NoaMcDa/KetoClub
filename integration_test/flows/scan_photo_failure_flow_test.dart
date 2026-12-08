@@ -28,8 +28,8 @@ final AppLocalizations _en = AppLocalizationsEn();
 Finder get _analysePages =>
     find.widgetWithText(FilledButton, _en.scanScreenAnalysePages);
 
-/// The Retry button the failure copy offers.
-Finder get _retry => find.widgetWithText(OutlinedButton, _en.actionRetry);
+/// The one primary button, once a retry can help (#587).
+Finder get _retry => find.widgetWithText(FilledButton, _en.actionRetry);
 
 /// Gives the surface a phone-tall viewport, so a lazy `ListView` builds
 /// every card (CLAUDE.md's traps); reset when the test ends.
@@ -82,7 +82,10 @@ void main() {
         expect(find.text(_en.scanScreenPageLabel(1)), findsOneWidget);
         expect(find.text(_en.scanScreenPageLabel(2)), findsOneWidget);
         expect(find.byType(DishCard), findsNothing);
+        // One primary button, now reading Try again (#587).
         expect(_retry, findsOneWidget);
+        expect(_analysePages, findsNothing);
+        expect(find.text(_en.actionRetry), findsOneWidget);
 
         // Act: Retry while the request still drops.
         await tapAndSettle(tester, _retry);

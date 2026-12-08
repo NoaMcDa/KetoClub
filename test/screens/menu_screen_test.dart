@@ -2026,8 +2026,8 @@ void main() {
       );
     });
 
-    testWidgets('the unclassified section Try again re-analyses without a '
-        'new fetch (issue #244)', (tester) async {
+    testWidgets('the unclassified section offers no Try again, which changed '
+        'nothing (issue #587)', (tester) async {
       // Arrange
       final green = _dish('Steak', id: 'green');
       final repository = FakeMenuRepository()
@@ -2047,23 +2047,25 @@ void main() {
         repository: repository,
         classifier: classifier,
       );
-      await _pump(tester, controller);
-      await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(
-        find.text(_en.actionRetry),
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
-      final loadCallsBefore = repository.loadCalls.length;
-      final classifyCallsBefore = classifier.calls.length;
+      _useTallSurface(tester);
 
       // Act
-      await tester.tap(find.text(_en.actionRetry));
+      await _pump(tester, controller);
       await tester.pumpAndSettle();
 
       // Assert
-      expect(repository.loadCalls.length, equals(loadCallsBefore));
-      expect(classifier.calls.length, greaterThan(classifyCallsBefore));
+      expect(find.text(_en.unclassifiedExplain), findsOneWidget);
+      final section = find.ancestor(
+        of: find.text(_en.unclassifiedExplain),
+        matching: find.byType(Column),
+      );
+      expect(
+        find.descendant(
+          of: section.first,
+          matching: find.widgetWithText(TextButton, _en.actionRetry),
+        ),
+        findsNothing,
+      );
     });
 
     testWidgets('switching the filter changes which cards are visible', (
@@ -2848,8 +2850,8 @@ void main() {
         expect(find.text(_en.scannedMenuPhotoTooSmall), findsOneWidget);
       });
 
-      testWidgets('pages nothing was read from are counted in one notice '
-          '(#565)', (tester) async {
+      testWidgets('pages nothing was read from are named in one notice with '
+          'a retake action (#565, #588)', (tester) async {
         // Arrange
         final registry = ScannedPagesRegistry()
           ..put(_scanRef, _threePages(), unreadPages: const <int>[2, 3]);
@@ -2864,9 +2866,37 @@ void main() {
         await tester.pumpAndSettle();
 
         // Assert
-        expect(find.text(_en.scannedMenuPagesUnread(2)), findsOneWidget);
-        expect(find.text(_en.scannedMenuRetakeAction), findsNothing);
+        expect(
+          find.text(_en.scannedMenuPagesUnread(2, '2, 3')),
+          findsOneWidget,
+        );
+        expect(find.text(_en.scannedMenuRetakeAction), findsOneWidget);
         expect(find.text('Grilled salmon'), findsOneWidget);
+      });
+
+      testWidgets('with pages both too small and unread, one retake action '
+          'serves both notices (#588)', (tester) async {
+        // Arrange
+        final registry = ScannedPagesRegistry()
+          ..put(
+            _scanRef,
+            _threePages(),
+            tooSmallPages: const <int>[1],
+            unreadPages: const <int>[3],
+          );
+
+        // Act
+        await _pump(
+          tester,
+          _scanController(),
+          ref: _scanRef,
+          scannedPages: registry,
+        );
+        await tester.pumpAndSettle();
+
+        // Assert
+        expect(find.text(_en.scannedMenuPagesUnread(1, '3')), findsOneWidget);
+        expect(find.text(_en.scannedMenuRetakeAction), findsOneWidget);
       });
 
       testWidgets('a scan with no page too small shows no retake notice', (
@@ -2886,7 +2916,10 @@ void main() {
 
         // Assert
         expect(find.text(_en.scannedMenuRetakeAction), findsNothing);
-        expect(find.text(_en.scannedMenuPagesUnread(1)), findsNothing);
+        expect(
+          find.byKey(const ValueKey<String>('scan-pages-unread')),
+          findsNothing,
+        );
       });
 
       for (final fromScanTab in <bool>[true, false]) {

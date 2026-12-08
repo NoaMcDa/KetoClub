@@ -1416,14 +1416,25 @@ class _MenuScreenState extends State<MenuScreen> {
       );
     }
     // Pages nothing was read from (issue #565): the menu would otherwise
-    // read as if it were the whole scan.
+    // read as if it were the whole scan. Named, and offered for taking
+    // again (issue #588), unless the notice above already offers it.
     final unread = _unreadPages;
     if (unread.isNotEmpty) {
       lines.add(
         AppNotice.info(
           key: const ValueKey<String>('scan-pages-unread'),
-          message: l10n.scannedMenuPagesUnread(unread.length),
+          message: l10n.scannedMenuPagesUnread(
+            unread.length,
+            _pageList(context, unread),
+          ),
           icon: Icons.report_gmailerrorred_outlined,
+          actions: <AppNoticeAction>[
+            if (tooSmall.isEmpty)
+              AppNoticeAction(
+                label: l10n.scannedMenuRetakeAction,
+                onPressed: () => _backToScan(context),
+              ),
+          ],
         ),
       );
     }
@@ -1645,10 +1656,11 @@ class _MenuScreenState extends State<MenuScreen> {
   }
 
   /// The unclassified section: a neutral heading naming the count, an
-  /// explanation, a "Try again" that re-analyses, and every dish as a
-  /// [DishCard] with the neutral "Not classified" badge (issue #244) —
-  /// never dropped, regardless of [MenuFilter] (architecture.md §6.6,
-  /// constraint 8).
+  /// explanation, and every dish as a [DishCard] with the neutral "Not
+  /// classified" badge (issue #244) — never dropped, regardless of
+  /// [MenuFilter] (architecture.md §6.6, constraint 8). No "Try again":
+  /// Keton and the rule engine answer the same dishes the same way, so
+  /// analysing them again changed nothing the user could see (issue #587).
   Widget _unclassifiedSection(
     BuildContext context,
     AppLocalizations l10n,
@@ -1668,14 +1680,7 @@ class _MenuScreenState extends State<MenuScreen> {
           ),
           const SizedBox(height: 4),
           Text(l10n.unclassifiedExplain),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: TextButton(
-              onPressed: () => _retry(controller.reanalyse),
-              child: Text(l10n.actionRetry),
-            ),
-          ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 8),
           for (final row in rows)
             Padding(
               key: _dishRowKey(row, keyed),

@@ -998,12 +998,18 @@ final class FlowScanServer {
   void enqueueUnreachable() =>
       _queue.add((_) => throw http.ClientException('connection refused'));
 
-  /// Queues an error body naming [reason], with [status], as the answer to
-  /// the next request.
-  void enqueueFailure(String reason, int status) => _queue.add(
+  /// Queues an error body naming [reason], with [status] and any [extra]
+  /// fields (a 422 `tooSmall`'s pages, #588), as the answer to the next
+  /// request.
+  void enqueueFailure(
+    String reason,
+    int status, {
+    Map<String, Object?> extra = const <String, Object?>{},
+  }) => _queue.add(
     (_) => _json(status, <String, Object?>{
       'reason': reason,
       'status_code': status,
+      ...extra,
     }),
   );
 

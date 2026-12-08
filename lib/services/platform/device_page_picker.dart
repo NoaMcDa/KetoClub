@@ -30,8 +30,12 @@ const int pickedImageQuality = 80;
 /// camera or the library ([isPermissionDenial]), and any other plugin
 /// error (an `Exception` or an `Error`) [PagePickFailureReason.failed]
 /// (issue #284). A picked
-/// file whose type is not one KetoClub sends on (JPEG, PNG, WebP, or a
-/// PDF for [pickPdf]) is dropped rather than sent to be read.
+/// file that is not one KetoClub sends on (JPEG, PNG, WebP, or a PDF for
+/// [pickPdf]) is never sent to be read, and never dropped in silence
+/// (issue #588): its bytes decide, so a text file named `.jpg` is no
+/// photograph. When nothing picked was one, the answer is
+/// [PagePickFailureReason.notAnImage] or [PagePickFailureReason.notAPdf];
+/// when some were, [PagesPicked.skipped] counts the others.
 ///
 /// The constructor performs no plugin I/O — `ImagePicker` is a plain
 /// object and the file picker is reached only when [pickPdf] runs — so
@@ -77,7 +81,7 @@ final class DevicePagePicker implements PagePicker {
         imageQuality: pickedImageQuality,
       );
       if (photo == null) return PagesPicked.none;
-      return PagesPicked(await _pagesFrom(<XFile>[photo]));
+      return await _pagesFrom(<XFile>[photo]);
     } on Object catch (error) {
       return _failed(error, PagePickFailureReason.cameraDenied);
     }
@@ -90,7 +94,7 @@ final class DevicePagePicker implements PagePicker {
         maxWidth: pickedImageMaxWidth.toDouble(),
         imageQuality: pickedImageQuality,
       );
-      return PagesPicked(await _pagesFrom(photos));
+      return await _pagesFrom(photos);
     } on Object catch (error) {
       return _failed(error, PagePickFailureReason.libraryDenied);
     }
@@ -101,11 +105,12 @@ final class DevicePagePicker implements PagePicker {
     try {
       final file = await _pdfPick();
       if (file == null) return PagesPicked.none;
-      final extension = (file.extension ?? _extensionOf(file.name))
-          ?.toLowerCase();
-      if (extension != 'pdf') return PagesPicked.none;
       final bytes = await file.readAsBytes();
-      if (bytes.isEmpty) return PagesPicked.none;
+      // The bytes decide, as the server's reader does: a file named
+      // `.pdf` that is not one is said to be so, never sent (#588).
+      if (!isPdf(bytes)) {
+        return const PagePickFailed(PagePickFailureReason.notAPdf);
+      }
       return PagesPicked(<ScannedPage>[
         ScannedPage(mimeType: ScannedPage.pdf, bytes: bytes),
       ]);
@@ -113,6 +118,26 @@ final class DevicePagePicker implements PagePicker {
       return _failed(error, PagePickFailureReason.libraryDenied);
     }
   }
+
+  /// Whether [bytes] begin as a PDF does: `%PDF-`, after any leading white
+  /// space, as KetoClub's server reads it.
+  static bool isPdf(Uint8List bytes) {
+    var start = 0;
+    while (start < bytes.length && _isSpace(bytes[start])) {
+      start++;
+    }
+    const magic = <int>[0x25, 0x50, 0x44, 0x46, 0x2D]; // %PDF-
+    if (bytes.length - start < magic.length) return false;
+    for (var i = 0; i < magic.length; i++) {
+      if (bytes[start + i] != magic[i]) return false;
+    }
+    return true;
+  }
+
+  /// Python's `bytes.lstrip()` white space: space, tab, newline, vertical
+  /// tab, form feed, carriage return.
+  static bool _isSpace(int byte) =>
+      byte == 0x20 || (byte >= 0x09 && byte <= 0x0D);
 
   /// [error] as a failure: [denied] when it is a refused permission, else
   /// [PagePickFailureReason.failed].
@@ -134,18 +159,26 @@ final class DevicePagePicker implements PagePicker {
     caseSensitive: false,
   );
 
-  /// Reads each of [files], keeping those whose type is an accepted image.
-  /// A file that cannot be read is skipped, not fatal to the others. Every
+  /// Reads each of [files], keeping those that are an accepted image. A
+  /// file that cannot be read is skipped, not fatal to the others. Every
   /// kept page passes through [_downscaler], which the real
   /// [JpegImageDownscaler] uses to shrink a photograph larger than
   /// [inlineImageByteTarget] below it, for a quicker upload.
-  Future<List<ScannedPage>> _pagesFrom(List<XFile> files) async {
+  ///
+  /// A file read but not an accepted image is counted in
+  /// [PagesPicked.skipped]; when no file is kept and one was such a file,
+  /// the answer is [PagePickFailureReason.notAnImage] (issue #588).
+  Future<PagePickResult> _pagesFrom(List<XFile> files) async {
     final pages = <ScannedPage>[];
+    var skipped = 0;
     for (final file in files) {
       try {
         final bytes = await file.readAsBytes();
         final mimeType = _imageMimeType(file, bytes);
-        if (mimeType == null || bytes.isEmpty) continue;
+        if (mimeType == null) {
+          skipped++;
+          continue;
+        }
         pages.add(
           await _downscaler.downscale(
             ScannedPage(mimeType: mimeType, bytes: bytes),
@@ -155,25 +188,32 @@ final class DevicePagePicker implements PagePicker {
         continue;
       }
     }
-    return pages;
+    if (pages.isEmpty && skipped > 0) {
+      return const PagePickFailed(PagePickFailureReason.notAnImage);
+    }
+    return PagesPicked(pages, skipped: skipped);
   }
 
   /// The accepted image type of [file], or null when it is none of them.
   ///
-  /// Trusts what the plugin declared, then the file name's extension, and
-  /// finally the first bytes: on Android the plugin's own re-encode can
-  /// leave a name with no extension and no declared type.
+  /// The bytes decide (issue #588): a file whose first bytes are no JPEG,
+  /// PNG or WebP is never one, whatever it is called, and its type is
+  /// the one its bytes show. A declared type or an extension that names
+  /// something else (a HEIC, a GIF) is not second-guessed by the bytes.
+  /// On Android the plugin's own re-encode can leave a name with no
+  /// extension and no declared type; the bytes alone decide then.
   static String? _imageMimeType(XFile file, Uint8List bytes) {
+    final sniffed = _sniff(bytes);
+    if (sniffed == null) return null;
     final declared = file.mimeType?.toLowerCase();
-    if (declared != null && _imageTypes.contains(declared)) return declared;
-    final byExtension =
-        _typeByExtension[_extensionOf(file.name)?.toLowerCase()];
-    if (byExtension != null) return byExtension;
-    // A declared type or an extension that names something else (a HEIC,
-    // a GIF) is not second-guessed by the bytes.
-    if (declared != null && declared.isNotEmpty) return null;
-    if (_extensionOf(file.name) != null) return null;
-    return _sniff(bytes);
+    if (declared != null && declared.isNotEmpty) {
+      return _imageTypes.contains(declared) ? sniffed : null;
+    }
+    final extension = _extensionOf(file.name)?.toLowerCase();
+    if (extension != null) {
+      return _typeByExtension.containsKey(extension) ? sniffed : null;
+    }
+    return sniffed;
   }
 
   static const Set<String> _imageTypes = <String>{

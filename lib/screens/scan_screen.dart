@@ -37,7 +37,11 @@ import 'package:provider/provider.dart';
 ///
 /// Pages are read on KetoClub's server only (D32), so one line under
 /// Analyse pages says they go there, with a link to Settings where that
-/// is controlled. A failed analysis keeps every page and offers Retry. A
+/// is controlled. A failed analysis keeps every page and says why in one
+/// [AppNotice] (issue #587); the primary button reads Try again only when
+/// sending the same pages again can help ([scanFailureRemedy]), the notice
+/// offers Settings when scanning is not allowed, and pages the server
+/// named too small or unread are marked on their rows (issue #588). A
 /// build with no backend has no reader at all, so "Photos & PDF" says
 /// reading photographs is not available yet instead of offering the
 /// pickers, and so does a server that answers `notConfigured` — the
@@ -95,6 +99,10 @@ class _ScanScreenState extends State<ScanScreen> {
   /// Why the last picker call collected nothing although it was not
   /// cancelled (issue #284), until the next pick.
   PagePickFailureReason? _pickFailure;
+
+  /// How many files the last pick left out because they were not photos
+  /// (issue #588), until the next pick.
+  int _skipped = 0;
   _ScanMode _mode = _ScanMode.pages;
 
   @override
@@ -109,14 +117,17 @@ class _ScanScreenState extends State<ScanScreen> {
       _picking = true;
       _rejection = null;
       _pickFailure = null;
+      _skipped = 0;
     });
     ScanPageRejection? rejection;
     PagePickFailureReason? pickFailure;
+    var skipped = 0;
     try {
       final picked = await source();
       if (!mounted) return;
       switch (picked) {
-        case PagesPicked(:final pages):
+        case PagesPicked(:final pages, skipped: final left):
+          skipped = left;
           rejection = await controller.addPickedPages(pages);
         case PagePickFailed(:final reason):
           pickFailure = reason;
@@ -129,9 +140,43 @@ class _ScanScreenState extends State<ScanScreen> {
           _picking = false;
           _rejection = rejection;
           _pickFailure = pickFailure;
+          _skipped = skipped;
         });
       }
     }
+  }
+
+  /// The actions a scan failure's notice offers (issue #587): only one
+  /// that can help. Allowing scanning in Settings, or pasting the text
+  /// when this server reads no photographs; a retry is the primary button
+  /// itself, and pages that are the problem are changed with the pickers
+  /// and the rows' Remove buttons, right above.
+  List<AppNoticeAction> _failureActions(
+    AppLocalizations l10n,
+    MenuAnalysisFailureReason failure,
+  ) => switch (scanFailureRemedy(failure)) {
+    ScanFailureRemedy.settings => [
+      AppNoticeAction(
+        label: l10n.actionOpenSettings,
+        onPressed: () => unawaited(_openSettingsForConsent()),
+      ),
+    ],
+    ScanFailureRemedy.pasteText => [
+      AppNoticeAction(
+        label: l10n.scanScreenModePaste,
+        onPressed: () => setState(() => _mode = _ScanMode.paste),
+      ),
+    ],
+    ScanFailureRemedy.retry ||
+    ScanFailureRemedy.otherPages => const <AppNoticeAction>[],
+  };
+
+  /// Opens Settings, where scanning is allowed, and on the way back lets
+  /// the pages be sent again: the consent may have changed there.
+  Future<void> _openSettingsForConsent() async {
+    final controller = context.read<ScanController>();
+    await Navigator.pushNamed(context, '/settings');
+    controller.clearFailure();
   }
 
   void _remove(int index) {
@@ -281,34 +326,24 @@ class _ScanScreenState extends State<ScanScreen> {
       ),
       if (_pickFailure case final pickFailure?) ...[
         const SizedBox(height: 12),
-        Semantics(
-          liveRegion: true,
-          child: Text(
-            pagePickFailureMessage(pickFailure, l10n),
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.error,
-            ),
-          ),
-        ),
+        _ScanNotice(message: pagePickFailureMessage(pickFailure, l10n)),
       ],
-      if (_rejection != null) ...[
+      if (_skipped > 0) ...[
         const SizedBox(height: 12),
-        Semantics(
-          liveRegion: true,
-          child: Text(
-            switch (_rejection!) {
-              ScanPageRejection.tooManyPages => l10n.scanScreenTooManyPages(
-                maxScanPages,
-              ),
-              ScanPageRejection.pageTooLarge => l10n.scanScreenPageTooLarge(
-                maxScanPageBytes ~/ (1024 * 1024),
-              ),
-              ScanPageRejection.pdfNotShrunk => l10n.scanScreenPdfNotShrunk,
-            },
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.error,
+        _ScanNotice(message: l10n.scanPickSkipped(_skipped)),
+      ],
+      if (_rejection case final rejection?) ...[
+        const SizedBox(height: 12),
+        _ScanNotice(
+          message: switch (rejection) {
+            ScanPageRejection.tooManyPages => l10n.scanScreenTooManyPages(
+              maxScanPages,
             ),
-          ),
+            ScanPageRejection.pageTooLarge => l10n.scanScreenPageTooLarge(
+              maxScanPageBytes ~/ (1024 * 1024),
+            ),
+            ScanPageRejection.pdfNotShrunk => l10n.scanScreenPdfNotShrunk,
+          },
         ),
       ],
       if (controller.shrinkingPdf) ...[
@@ -358,9 +393,14 @@ class _ScanScreenState extends State<ScanScreen> {
                 key: ObjectKey(pages[i]),
                 page: pages[i],
                 index: i,
+                mark: controller.markOf(i),
                 reorderable: !controller.analysing && pages.length > 1,
                 onPreview: () => _preview(pages, i),
                 onRemove: controller.analysing ? null : () => _remove(i),
+                onMoveUp: i > 0 ? () => controller.movePage(i, i - 1) : null,
+                onMoveDown: i < pages.length - 1
+                    ? () => controller.movePage(i, i + 1)
+                    : null,
               ),
           ],
         ),
@@ -369,52 +409,37 @@ class _ScanScreenState extends State<ScanScreen> {
       if (controller.analysing)
         const AnalysisProgressRow(phase: LoadPhase.classifying),
       if (failure != null && !controller.analysing) ...[
-        Semantics(
-          liveRegion: true,
-          child: Text(
-            scanFailureMessage(failure, l10n),
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.error,
-            ),
+        _ScanNotice(
+          message: scanFailureMessage(
+            failure,
+            l10n,
+            problem: controller.lastFailureProblem,
+            pageCount: pages.length,
           ),
+          actions: _failureActions(l10n, failure),
         ),
-        const SizedBox(height: 8),
-        // The server has no reader for these pages (no Tesseract, D33):
-        // sending them again would get the same answer, so there is no Retry.
-        if (failure != MenuAnalysisFailureReason.notConfigured) ...[
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: OutlinedButton(
-              onPressed: controller.canAnalysePages
-                  ? () => unawaited(_analysePages())
-                  : null,
-              child: Text(l10n.actionRetry),
-            ),
-          ),
-          const SizedBox(height: 8),
-        ],
+        const SizedBox(height: 12),
       ],
-      // Pages that even shrunk do not fit one request (issue #298): no
-      // Retry, since retrying sends the same pages; removing one is the fix.
+      // Pages that even shrunk do not fit one request (issue #298): sending
+      // them again sends the same pages, so only removing one helps.
       if (controller.pagesTooLarge && !controller.analysing) ...[
-        Semantics(
-          liveRegion: true,
-          child: Text(
-            l10n.scanScreenFailurePagesTooLarge,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.error,
-            ),
-          ),
-        ),
-        const SizedBox(height: 8),
+        _ScanNotice(message: l10n.scanScreenFailurePagesTooLarge(pages.length)),
+        const SizedBox(height: 12),
       ],
+      // The one primary action (issue #587): Try again when sending the
+      // same pages again can help, else Analyse pages, held disabled while
+      // the last answer stands for these pages.
       SizedBox(
         width: double.infinity,
         child: FilledButton(
           onPressed: controller.canAnalysePages
               ? () => unawaited(_analysePages())
               : null,
-          child: Text(l10n.scanScreenAnalysePages),
+          child: Text(
+            controller.lastFailureRemedy == ScanFailureRemedy.retry
+                ? l10n.actionRetry
+                : l10n.scanScreenAnalysePages,
+          ),
         ),
       ),
       const SizedBox(height: 12),
@@ -451,15 +476,7 @@ class _ScanScreenState extends State<ScanScreen> {
       ),
       if (controller.emptyPaste) ...[
         const SizedBox(height: 12),
-        Semantics(
-          liveRegion: true,
-          child: Text(
-            l10n.scanEmptyPaste,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.error,
-            ),
-          ),
-        ),
+        _ScanNotice(message: l10n.scanEmptyPaste),
       ],
       const SizedBox(height: 16),
       SizedBox(
@@ -507,6 +524,26 @@ class _ScanScreenState extends State<ScanScreen> {
   }
 }
 
+/// What went wrong on the Scan tab, as one [AppNotice] (issue #587): a
+/// pick, a page refused, a failed analysis, a paste with no dish. Read out
+/// when it appears.
+class _ScanNotice extends StatelessWidget {
+  const new({required this.message, this.actions = const <AppNoticeAction>[]});
+
+  final String message;
+  final List<AppNoticeAction> actions;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    liveRegion: true,
+    child: AppNotice.info(
+      message: message,
+      icon: Icons.error_outline,
+      actions: actions,
+    ),
+  );
+}
+
 /// The Scan tab's three ways in (issue #247), one primary action each.
 enum _ScanMode {
   /// Photograph pages, choose photos or choose a PDF, then analyse them.
@@ -520,16 +557,20 @@ enum _ScanMode {
 }
 
 /// One collected page: a thumbnail (a PDF icon for a document), its label
-/// and size, a drag handle that reorders it (issue #250), and a button that
+/// and size, why the last reading marked it (issue #588), a Move menu and
+/// a drag handle that reorder it (issues #250, #589), and a button that
 /// removes it. Tapping the thumbnail calls [onPreview]. [onRemove] is null
 /// while an analysis is reading the pages, and [reorderable] false.
 class _PageRow extends StatelessWidget {
   const new({
     required this.page,
     required this.index,
+    required this.mark,
     required this.reorderable,
     required this.onPreview,
     required this.onRemove,
+    required this.onMoveUp,
+    required this.onMoveDown,
     super.key,
   });
 
@@ -538,10 +579,20 @@ class _PageRow extends StatelessWidget {
   /// The row's 0-based position in the list; its label counts from 1.
   final int index;
 
-  /// Whether the drag handle is shown: more than one page and no analysis.
+  /// Why the last reading named this page, or null.
+  final ScanPageMark? mark;
+
+  /// Whether the Move menu and the drag handle are shown: more than one
+  /// page and no analysis.
   final bool reorderable;
   final VoidCallback onPreview;
   final VoidCallback? onRemove;
+
+  /// Moves the page one place up, or null on the first page.
+  final VoidCallback? onMoveUp;
+
+  /// Moves the page one place down, or null on the last page.
+  final VoidCallback? onMoveDown;
 
   static const double _thumb = 56;
 
@@ -607,9 +658,57 @@ class _PageRow extends StatelessWidget {
                   l10n.scanScreenPageSizeKb(kb),
                   style: theme.textTheme.bodySmall,
                 ),
+                if (mark case final mark?)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          Icons.error_outline,
+                          size: 16,
+                          color: theme.colorScheme.error,
+                        ),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: Text(
+                            switch (mark) {
+                              ScanPageMark.tooSmall =>
+                                l10n.scanScreenPageMarkTooSmall,
+                              ScanPageMark.unread =>
+                                l10n.scanScreenPageMarkUnread,
+                            },
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.error,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
               ],
             ),
           ),
+          if (reorderable)
+            // The keyboard's and the screen reader's way to reorder (issue
+            // #589): dragging needs a pointer.
+            PopupMenuButton<VoidCallback>(
+              tooltip: l10n.scanScreenMovePageMenu(number),
+              icon: const Icon(Icons.swap_vert),
+              onSelected: (move) => move(),
+              itemBuilder: (_) => [
+                PopupMenuItem<VoidCallback>(
+                  value: onMoveUp,
+                  enabled: onMoveUp != null,
+                  child: Text(l10n.scanScreenMovePageUp),
+                ),
+                PopupMenuItem<VoidCallback>(
+                  value: onMoveDown,
+                  enabled: onMoveDown != null,
+                  child: Text(l10n.scanScreenMovePageDown),
+                ),
+              ],
+            ),
           if (reorderable)
             ReorderableDragStartListener(
               index: index,

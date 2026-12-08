@@ -3,7 +3,10 @@
 // when the second photograph is too small to read well. The server still
 // answers the dishes of both pages, names page 2 in `tooSmallPages`, and the
 // menu screen says so with one action that takes the user back to the Scan
-// tab, where both pages are still waiting to be retaken.
+// tab, where both pages are still waiting to be retaken, the small one
+// marked (#588). A lone photo too small to give any dish is the server's
+// 422 `tooSmall`, which the Scan tab says in its own words; a page nothing
+// was read from is named, and taking it again marks it too.
 //
 // The real scan path runs — `di.dart`'s `scannedClassifierFor`, the router
 // and `BackendScannedMenuClassifier`; only `POST /v1/scan` at the far end is
@@ -144,15 +147,67 @@ void main() {
         // Act: take the page again.
         await tapAndSettle(tester, find.text(_en.scannedMenuRetakeAction));
 
-        // Assert: back on the Scan tab, both pages still there to retake.
+        // Assert: back on the Scan tab, both pages still there to retake,
+        // and page 2, the one to take again, marked (#588).
         expect(find.text(_en.scanScreenPageCount(2, 6)), findsOneWidget);
         expect(find.text(_en.scannedMenuPagesTooSmall(1, '2')), findsNothing);
+        expect(find.text(_en.scanScreenPageMarkTooSmall), findsOneWidget);
+        final mark = tester.getTopLeft(
+          find.text(_en.scanScreenPageMarkTooSmall),
+        );
+        expect(
+          mark.dy,
+          greaterThan(
+            tester.getTopLeft(find.text(_en.scanScreenPageLabel(2))).dy,
+          ),
+        );
       },
     );
 
     testWidgets(
-      'a page nothing was read from is counted, and the dishes of the '
-      'pages read are listed',
+      'a lone photo too small to read says so on the Scan tab and marks it '
+      '(#588)',
+      (tester) async {
+        // Setup: the server's 422 for a photo too small to read any dish.
+        _useTallSurface(tester);
+        final fakes = FakeAppDependencies();
+        final server = FlowScanServer()
+          ..enqueueFailure(
+            'tooSmall',
+            422,
+            extra: const <String, Object?>{
+              'tooSmallPages': <int>[1],
+            },
+          );
+        wireScanServer(fakes, server);
+        await pumpApp(tester, fakes);
+
+        // Act: photograph one page and analyse it.
+        await tapAndSettle(tester, navDestination(_en.navScan));
+        await tapAndSettle(tester, find.text(_en.scanScreenModePages));
+        fakes.pagePicker.photos = [
+          ScannedPage(mimeType: ScannedPage.png, bytes: whitePngBytes),
+        ];
+        await tapAndSettle(tester, find.text(_en.scanScreenActionTakePhoto));
+        await tapAndSettle(
+          tester,
+          find.widgetWithText(FilledButton, _en.scanScreenAnalysePages),
+        );
+
+        // Assert: the advice to take it again, not "no dishes", the page
+        // marked, and no menu opened.
+        expect(server.requests, hasLength(1));
+        expect(find.text(_en.scanScreenFailureTooSmall(1)), findsOneWidget);
+        expect(find.text(_en.scanScreenFailureNoDishesFound), findsNothing);
+        expect(find.text(_en.scanScreenPageMarkTooSmall), findsOneWidget);
+        expect(find.byType(DishCard), findsNothing);
+        expect(find.text(_en.actionRetry), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'a page nothing was read from is named, the dishes of the pages read '
+      'are listed, and Take again marks it on the Scan tab (#588)',
       (tester) async {
         // Setup: a server that read page 1 and nothing from page 2.
         _useTallSurface(tester);
@@ -195,11 +250,17 @@ void main() {
           find.widgetWithText(FilledButton, _en.scanScreenAnalysePages),
         );
 
-        // Assert: the count of unread pages, and page 1's dish.
-        expect(find.text(_en.scannedMenuPagesUnread(1)), findsOneWidget);
+        // Assert: the unread page named, and page 1's dish.
+        expect(find.text(_en.scannedMenuPagesUnread(1, '2')), findsOneWidget);
         expect(find.byType(DishCard), findsOneWidget);
         expect(find.text('Grilled salmon'), findsOneWidget);
-        expect(find.text(_en.scannedMenuRetakeAction), findsNothing);
+
+        // Act: take it again.
+        await tapAndSettle(tester, find.text(_en.scannedMenuRetakeAction));
+
+        // Assert: back on the Scan tab with page 2 marked.
+        expect(find.text(_en.scanScreenPageCount(2, 6)), findsOneWidget);
+        expect(find.text(_en.scanScreenPageMarkUnread), findsOneWidget);
       },
     );
   });

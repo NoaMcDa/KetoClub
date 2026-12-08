@@ -22,6 +22,7 @@ import 'package:ketoclub/l10n/generated/app_localizations_en.dart';
 import 'package:ketoclub/models/scanned_menu.dart';
 import 'package:ketoclub/services/classifier/heuristic_menu_classifier.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
+import 'package:ketoclub/widgets/app_notice.dart';
 import 'package:ketoclub/widgets/dish_card.dart';
 import 'package:ketoclub/widgets/rules_reason_banner.dart';
 
@@ -38,8 +39,8 @@ Finder get _analysePages =>
 /// The Analyse button of the paste mode.
 Finder get _analyseText => find.widgetWithText(FilledButton, _en.scanAnalyse);
 
-/// The Retry button the scan failure copy offers.
-Finder get _retry => find.widgetWithText(OutlinedButton, _en.actionRetry);
+/// Any Retry, of any button (#587).
+Finder get _retry => find.text(_en.actionRetry);
 
 /// The pasted menu: a dish the rule engine places as it is, and one it
 /// places with a change.
@@ -152,6 +153,18 @@ void main() {
         expect(find.text(_en.scanScreenPageCount(2, 6)), findsOneWidget);
         expect(find.byType(DishCard), findsNothing);
         expect(_retry, findsNothing);
+
+        // Act: the notice's own way out, pasting the text (#587).
+        await tapAndSettle(
+          tester,
+          find.descendant(
+            of: find.byType(AppNotice),
+            matching: find.text(_en.scanScreenModePaste),
+          ),
+        );
+
+        // Assert: the paste mode is open.
+        expect(_analyseText, findsOneWidget);
       },
     );
   });

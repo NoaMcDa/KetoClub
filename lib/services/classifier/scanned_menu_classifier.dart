@@ -138,26 +138,73 @@ final class ScanImprovementTicket {
   String toString() => 'ScanImprovementTicket($id, ${kind.name})';
 }
 
+/// Why the pages of a scan gave no dish, when KetoClub's server could tell
+/// (issue #588): a [ScannedMenuFailed] whose reason is
+/// [MenuAnalysisFailureReason.noDishesFound] may name one, so the Scan tab
+/// can say what to do rather than one sentence for every empty scan.
+enum ScanReadProblem {
+  /// A page was too small to read: take it again, closer to the menu. The
+  /// failure's [ScannedMenuFailed.tooSmallPages] names which.
+  tooSmall,
+
+  /// Every page was read and none held writing: a blank page, or a photo
+  /// of the food rather than the menu.
+  noText,
+}
+
 /// The pages could not be read or classified, for [reason].
 ///
 /// There is no rules fallback for a photograph — the rule engine needs
 /// text the pages do not have — so every failure reaches the caller.
 final class ScannedMenuFailed extends ScannedMenuResult {
-  /// Creates a failure for [reason].
-  const new({required this.reason});
+  /// Creates a failure for [reason]. A [MenuAnalysisFailureReason.
+  /// noDishesFound] may carry the server's [problem] and the pages it
+  /// names (issue #588); no other reason does.
+  const new({
+    required this.reason,
+    this.problem,
+    this.tooSmallPages = const <int>[],
+    this.unreadPages = const <int>[],
+  }) : assert(
+         problem == null || reason == MenuAnalysisFailureReason.noDishesFound,
+         'Only a scan with no dish has a read problem',
+       );
 
   /// Why the scan produced no menu.
   final MenuAnalysisFailureReason reason;
 
+  /// Why no dish was read, when the server said; null for every other
+  /// reason and for a scan the server could not explain.
+  final ScanReadProblem? problem;
+
+  /// The pages (numbered from 1, in the scan's order) too small to read,
+  /// when [problem] is [ScanReadProblem.tooSmall]; else empty.
+  final List<int> tooSmallPages;
+
+  /// The pages nothing was read from, named beside [tooSmallPages]; never
+  /// also in it. Empty for most failures.
+  final List<int> unreadPages;
+
   @override
   bool operator ==(Object other) =>
-      other is ScannedMenuFailed && other.reason == reason;
+      other is ScannedMenuFailed &&
+      other.reason == reason &&
+      other.problem == problem &&
+      listEquals(other.tooSmallPages, tooSmallPages) &&
+      listEquals(other.unreadPages, unreadPages);
 
   @override
-  int get hashCode => reason.hashCode;
+  int get hashCode => Object.hash(
+    reason,
+    problem,
+    Object.hashAll(tooSmallPages),
+    Object.hashAll(unreadPages),
+  );
 
   @override
-  String toString() => 'ScannedMenuFailed($reason)';
+  String toString() => problem == null
+      ? 'ScannedMenuFailed($reason)'
+      : 'ScannedMenuFailed($reason, $problem)';
 }
 
 /// Reads photographed or PDF menu pages and classifies the dishes on them
