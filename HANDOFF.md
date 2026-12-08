@@ -18,7 +18,7 @@ scans read on the server with no tokens (D33, #506, #507), and for the
 removal of what was left for a language model (D34, #557), for a PDF shrunk
 on the device (D35), and for the decision on a better photo reader (D36, #572),
 which is built and joined and off by default, and for the removal of two Settings
-groups (D37). The branch `claude/keton-epic` has been pushed and a draft pull
+groups (D37), and for the background second pass over a long menu (D38). The branch `claude/keton-epic` has been pushed and a draft pull
 request, #573, opened on the owner's decision; it is not merged.
 It says what exists, what is deliberately unfinished, and which
 mistakes are already paid for so nobody pays for them twice.
@@ -31,6 +31,22 @@ request.
 ---
 
 ## What shipped
+
+**D38 — A long menu's dishes past `KETON_MAX_DISHES` are judged in a
+background second pass (2026-12-08, branch `claude/keton-over100`).** Read
+`architecture.md` D38. The capped answer is unchanged and carries an
+`improvement` ticket with `kind: "dishes"` on `/v1/classify`,
+`/v1/text-menu`, `/v1/scan`, `/v1/website-menu` and `/v1/venue-menus`. A
+`MenuImprovementQueue` (the generalised Surya queue in
+`backend/app/services/scan_improve.py`) judges the tail with Keton
+(`keton_classify.finish_tail`), taking the inference slot only when idle,
+writes the whole analysis to the analysis cache and answers on
+`GET /v1/scan/improvements/{id}`. The app follows the job with the
+`ScanImprovementWatcher` (a "still checking the rest of the dishes" line) and
+swaps the verdicts in through `MenuController.adoptImprovement`; a failed job
+keeps the rules verdicts. No install id is held with a job. On by default;
+`KETON_BACKGROUND_TAIL=false` answers as before. Not followed after an app
+restart; never run against a live server.
 
 **D37 — The net-carb limit and the dietary toggles leave Settings
 (2026-12-07).** Read `architecture.md` D37. Settings no longer has either

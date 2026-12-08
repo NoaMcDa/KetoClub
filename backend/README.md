@@ -356,7 +356,12 @@ Dart code by the golden corpus; see "Keeping the port honest" below. `backend_pl
   `queue_timeout`; a running inference is never cut off).
   Only a menu's first `KETON_MAX_DISHES` dishes go to Keton; the rest take
   the rule engine's verdict inside the Keton analysis, as a dish whose input
-  did not validate does (#552). Since #507 the menu `/v1/scan` reads, and a
+  did not validate does (#552). With `KETON_BACKGROUND_TAIL` on (the
+  default) the answer then carries `improvement: {id, state: "queued",
+  kind: "dishes"}` and a background job judges those dishes with Keton,
+  taking the inference slot only when no request waits, writes the complete
+  analysis to the analysis cache and answers on
+  `GET /v1/scan/improvements/{id}` with the same menu (D38). Since #507 the menu `/v1/scan` reads, and a
   website's PDF menu, go to Keton like any other (sources `scan` and
   `website`). An unsure green
   is a plain `modifiable` with the fallback kitchen question and
@@ -1133,7 +1138,8 @@ on this machine. The settings it gives (reasons in full in
 - **`KETON_MAX_DISHES=100`.** Alone on one logical processor a 100-dish menu
   took at most 18.4 s (120: 19.8; 150: 25.2; 200: 30.7); twice that, the top
   of #532's cloud estimate, is 36.9 s. 83% of 728 Wolt menus have no more
-  dishes; past the cap goes 9% of all dishes, to the rule engine.
+  dishes; past the cap goes 9% of all dishes, to the rule engine first and
+  to Keton in the background second pass (D38).
 - **`KETON_DEADLINE_SECONDS=45`.** The deadline bounds the wait, not the
   answer: a menu that starts at the deadline still runs. So the latest
   answer is the menu fetch (at most 20 s) + 45 + one capped menu (36.9 s)
@@ -1566,6 +1572,10 @@ the full list with defaults and descriptions.
 | `MODEL_MAX_CONCURRENT_INFERENCES` | `1` | How many Keton inferences run at once across the server; further requests wait their turn, until `KETON_DEADLINE_SECONDS`. On one CPU a second slot answered no more menus a minute and delayed the first answer; on more cores raise `MODEL_THREADS` first (#552; "Keton's latency and memory budget") |
 | `KETON_DEADLINE_SECONDS` | `45` | At least 1. The latest a Keton inference may start, from the start of the request's Keton step. A request still waiting for a slot then answers 200 with the rule engine stamped `timeout`: not cached, counted as `queue_timeout`. A running inference is never interrupted, so the latest answer is this plus one menu's run: with the fetch and a 100-dish menu on the 1-vCPU estimate, about 102 s, under the app's 120 s (#552) |
 | `KETON_MAX_DISHES` | `100` | At least 1. The most dishes of one menu Keton reads: the first this many, in menu order; the rest take the rule engine's verdict inside the Keton analysis and are counted as `over_max_dishes`. A 100-dish menu runs about 37 s on the 1-vCPU estimate, inside the deadline; 83% of 728 Wolt menus have no more (#552) |
+| `KETON_BACKGROUND_TAIL` | `true` | The second pass (D38). On, a Keton answer that left dishes past `KETON_MAX_DISHES` to the rule engine carries an `improvement` ticket of `kind: "dishes"`, and a background job judges those dishes with Keton in idle inference slots, writes the whole analysis to the analysis cache under the first answer's key and answers on `GET /v1/scan/improvements/{id}`. A job holds no install id. Off, every route answers as before, with no ticket. Runs only when `CLASSIFIER_ENGINE=keton` |
+| `KETON_TAIL_MAX_QUEUE` | `20` | At least 0. Most second-pass jobs waiting at once; past it the answer carries no ticket and keeps its rules verdicts. Two opens of one menu share one job. Each job holds one menu, so 20 hold at most about 15 MiB |
+| `KETON_TAIL_JOB_TIMEOUT_SECONDS` | `1800` | The longest one second-pass job may run before it is counted `failed`; the first answer stays |
+| `KETON_TAIL_RESULT_TTL_SECONDS` | `3600` | How long a finished second-pass job's status is kept for the app to read; the cache keeps the analysis itself for its own TTL |
 | `KETON_RATE_LIMIT_PER_MINUTE`, `KETON_RATE_LIMIT_PER_DAY` | `3`, `180` | Per install id, Keton's own bucket: spent only just before a Keton inference, never on a cache hit or a rules result (#527). Empty → the rules stamped `rateLimited` on every route, never a 429 (#557). 3 a minute is what one 1-vCPU instance answers within the deadline; 180 a day is an hour of that, so one install cannot hold the one instance all day (#552) |
 | `MONGODB_URI` | unset | MongoDB connection string for Keton's prediction log (#535). Unset → the log is off and `pymongo` is never imported. A secret: never logged |
 | `MONGODB_DATABASE` | `ketoclub` | Database holding the `predictions` collection |
