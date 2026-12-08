@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/models/analysis.dart';
@@ -10,6 +11,7 @@ import 'package:ketoclub/state/locale_controller.dart';
 import 'package:ketoclub/state/settings_controller.dart';
 import 'package:ketoclub/state/theme_mode_controller.dart';
 import 'package:ketoclub/theme/verdict_colors.dart';
+import 'package:ketoclub/utils/settings_section.dart';
 import 'package:ketoclub/widgets/content_width.dart';
 import 'package:provider/provider.dart';
 
@@ -76,11 +78,15 @@ class SettingsScreen extends StatefulWidget {
   /// its "Report a problem" link outside the app. [backendConfigured] is
   /// true when the build has a KetoClub backend, which picks the consent
   /// text: dish text goes to the server, or nothing leaves the device
-  /// (issue #330, D32).
+  /// (issue #330, D32). [openConsent] opens the screen at the consent
+  /// text, expanded; [runsInBrowser] picks its location sentence (issue
+  /// #592).
   const new({
     required this.appInfo,
     required this.externalLinkOpener,
     this.backendConfigured = false,
+    this.openConsent = false,
+    this.runsInBrowser = kIsWeb,
     super.key,
   });
 
@@ -93,6 +99,16 @@ class SettingsScreen extends StatefulWidget {
   /// Whether this build has a KetoClub backend (issue #330), which picks
   /// the consent text (D32).
   final bool backendConfigured;
+
+  /// Whether the screen opens with the consent disclosure expanded and
+  /// scrolled into view: the first-launch banner's Details link (issue
+  /// #592, [SettingsSection.consent]).
+  final bool openConsent;
+
+  /// Whether this is the web build, whose position is sent nowhere: a
+  /// browser cannot search Wolt (D39). Picks the consent text's location
+  /// sentence (issue #592); a test passes either value.
+  final bool runsInBrowser;
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -108,6 +124,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
   /// The app version, null until [AppInfo.load] answers or when it cannot.
   AppVersion? _version;
 
+  /// Opens and closes the consent disclosure from outside its own tile:
+  /// About's Privacy row and the banner's Details link (issue #592).
+  final ExpansibleController _consentExpansion = ExpansibleController();
+
+  /// Marks the consent section, so it can be scrolled into view.
+  final GlobalKey _consentSectionKey = GlobalKey();
+
   @override
   void initState() {
     super.initState();
@@ -119,7 +142,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
       if (!mounted) return;
       unawaited(context.read<SettingsController>().load());
       unawaited(_loadVersion());
+      if (widget.openConsent) unawaited(_revealConsent(animate: false));
     });
+  }
+
+  @override
+  void dispose() {
+    _consentExpansion.dispose();
+    super.dispose();
+  }
+
+  /// Expands the consent disclosure and scrolls it to the top of the view
+  /// (issue #592): the one full privacy text, which About's Privacy row
+  /// and the banner's Details link both lead to rather than repeat.
+  Future<void> _revealConsent({bool animate = true}) async {
+    _consentExpansion.expand();
+    final section = _consentSectionKey.currentContext;
+    if (section == null) return;
+    await Scrollable.ensureVisible(
+      section,
+      duration: animate ? const Duration(milliseconds: 300) : Duration.zero,
+      curve: Curves.easeOut,
+    );
   }
 
   /// Reads the version after the first frame (issue #258), never from a
@@ -206,13 +250,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
               trailing: const Icon(Icons.chevron_right),
               onTap: () => showLicensePage(context: context),
             ),
-            ExpansionTile(
+            // Leads to the consent text rather than repeating it (issue
+            // #592): the same long text twice on one screen read as two.
+            ListTile(
               key: aboutPrivacyKey,
-              shape: const Border(),
-              collapsedShape: const Border(),
               leading: const Icon(Icons.privacy_tip_outlined),
               title: Text(l10n.settingsAboutPrivacy),
-              children: [_GroupNote(_consentBody(l10n))],
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => unawaited(_revealConsent()),
             ),
             ListTile(
               key: aboutReportKey,
@@ -235,6 +280,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ? l10n.settingsConsentBody
       : l10n.settingsConsentBodyOnDevice;
 
+  /// Where the user's position goes on this build (issue #592): to Wolt on
+  /// a phone's nearby search; nowhere in a browser, which cannot search
+  /// Wolt (D39).
+  String _locationSentence(AppLocalizations l10n) => widget.runsInBrowser
+      ? l10n.settingsConsentLocationWeb
+      : l10n.settingsConsentLocationPhone;
+
   /// Opens [reportProblemUri] outside the app; says so when the platform
   /// had no handler for it.
   Future<void> _openReport(BuildContext context, AppLocalizations l10n) async {
@@ -248,9 +300,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   /// The "AI & privacy" section's consent group (architecture.md §11, D16
   /// issue #167, issue #255): a "What leaves this device" disclosure,
-  /// collapsed by default, over the same body text the consent-disclosure
-  /// banner (`ConsentDisclosureBanner`) shows once on Explore, and below
-  /// it the "Allow AI analysis" checkbox, which is always visible —
+  /// collapsed by default, over the full text the consent-disclosure
+  /// banner (`ConsentDisclosureBanner`) sums up in one sentence on Explore
+  /// and links to (issue #592), then where the user's position goes on
+  /// this build; and below it the "Allow AI analysis" checkbox, which is
+  /// always visible —
   /// collapsing the explanation never hides the choice. The checkbox
   /// starts ticked on a fresh install — AI analysis is on by default
   /// (D16). Unticking it here sets consent to false and stops any dish
@@ -263,6 +317,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   ) {
     final busy = controller.isBusy;
     return Column(
+      key: _consentSectionKey,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _SectionLabel(l10n.settingsAiPrivacy),
@@ -272,13 +327,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
             // bottom divider lines would double the card's own edge.
             ExpansionTile(
               key: consentDisclosureKey,
+              controller: _consentExpansion,
+              initiallyExpanded: widget.openConsent,
               shape: const Border(),
               collapsedShape: const Border(),
               title: Text(
                 l10n.settingsConsentTitle,
                 style: Theme.of(context).textTheme.titleSmall,
               ),
-              children: [_GroupNote(_consentBody(l10n))],
+              children: [
+                _GroupNote(_consentBody(l10n)),
+                _GroupNote(_locationSentence(l10n)),
+              ],
             ),
             CheckboxListTile(
               controlAffinity: ListTileControlAffinity.leading,

@@ -27,6 +27,7 @@ import 'package:ketoclub/state/theme_mode_controller.dart';
 import 'package:ketoclub/state/venue_search_controller.dart';
 import 'package:ketoclub/theme/app_theme.dart';
 import 'package:ketoclub/utils/constants.dart';
+import 'package:ketoclub/utils/settings_section.dart';
 import 'package:ketoclub/utils/venue_route.dart';
 import 'package:ketoclub/widgets/app_shell.dart';
 import 'package:ketoclub/widgets/route_title.dart';
@@ -257,6 +258,7 @@ Route<void>? generateRoute(
             appInfo: dependencies.appInfo,
             externalLinkOpener: dependencies.externalLinkOpener,
             backendConfigured: dependencies.backendConfigured,
+            openConsent: settings.arguments == SettingsSection.consent,
           ),
         ),
       ),

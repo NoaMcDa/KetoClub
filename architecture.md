@@ -2443,10 +2443,13 @@ menu store, venue search and prediction-log bullets are unchanged.
   **Since D32 the consent and privacy copy has two variants, keyed on whether
   the build has a backend** (`AppDependencies.backendConfigured`; drafts for
   the owner's sign-off, #558). With a backend, `settingsConsentBody` and
-  `consentDisclosureBody`: dish text goes to KetoClub's server, which analyses
-  it itself, and to no outside AI service. Without one,
-  `settingsConsentBodyOnDevice` and `consentDisclosureBodyOnDevice`: nothing is
-  sent, and the rules run on the device. The `Direct` and `DirectViaBackend`
+  the banner's one sentence `consentDisclosureShort` (#592): dish text goes to
+  KetoClub's server, which analyses it itself, and to no outside AI service.
+  Without one, `settingsConsentBodyOnDevice` and
+  `consentDisclosureShortOnDevice`: nothing is sent, and the rules run on the
+  device. Since #592 the banner links to Settings' full text ("Details"), and
+  the position sentence is its own, true per build
+  (`settingsConsentLocationPhone`, `settingsConsentLocationWeb`). The `Direct` and `DirectViaBackend`
   variants are deleted, and the scan disclosure is one string,
   `scanScreenDisclosure`. The rest of this bullet is history.
   Where the text goes depends on the build (D17, D25): on iOS and Android
@@ -4464,10 +4467,10 @@ fallback to `/v1/chat`, and a phone's own key.
    `lib/` — every file, ARB and generated l10n included.
 8. **Copy, drafts for the owner's sign-off (#558).** The consent and privacy
    text has two variants, keyed on whether the build has a backend. With one,
-   `settingsConsentBody` and `consentDisclosureBody`: dish text goes to
-   KetoClub's server, which analyses it itself, and to no outside AI service.
-   Without one, `settingsConsentBodyOnDevice` and
-   `consentDisclosureBodyOnDevice`: nothing is sent, and the rules run on the
+   `settingsConsentBody` and the banner's `consentDisclosureShort` (#592):
+   dish text goes to KetoClub's server, which analyses it itself, and to no
+   outside AI service. Without one, `settingsConsentBodyOnDevice` and
+   `consentDisclosureShortOnDevice`: nothing is sent, and the rules run on the
    device. The `Direct` and `DirectViaBackend` variants and every Settings key
    string are gone; the scan disclosure is one string, `scanScreenDisclosure`.
 9. **Flows.** `direct_gemini_analysis_flow_test.dart` and

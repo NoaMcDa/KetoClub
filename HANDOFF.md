@@ -252,10 +252,13 @@ fallback, it is history. In short:
   strings, the scan notices, Keton's `why`, named-word, hidden-carb source,
   waiter and choose-options lines. Still drafts: the legend, the scan "Read
   from your pages" copy and pages note. Consent and privacy text in two
-  variants, with a backend (`settingsConsentBody`, `consentDisclosureBody`:
+  variants, with a backend (`settingsConsentBody`, `consentDisclosureShort`:
   KetoClub's server analyses dish text itself, no outside AI service) and
-  without (`settingsConsentBodyOnDevice`, `consentDisclosureBodyOnDevice`:
-  nothing is sent); one scan disclosure, `scanScreenDisclosure`.
+  without (`settingsConsentBodyOnDevice`, `consentDisclosureShortOnDevice`:
+  nothing is sent); one scan disclosure, `scanScreenDisclosure`. Since #592
+  the banner is one sentence with a Details link, and the position sentence
+  is its own key per build (`settingsConsentLocationPhone`/`Web`): those
+  are drafts again, and the Settings bodies lost that sentence.
 - **Flows.** `direct_gemini_analysis_flow_test.dart` and
   `menu_question_flow_test.dart` are deleted; `backend_fallback_flow_test.dart`
   lost its "Gemini directly" case; `backend_classify_flow_test.dart`'s two

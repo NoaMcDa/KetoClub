@@ -15,6 +15,7 @@ import 'package:ketoclub/state/settings_controller.dart';
 import 'package:ketoclub/state/theme_mode_controller.dart';
 import 'package:ketoclub/theme/app_theme.dart';
 import 'package:ketoclub/widgets/category_chips.dart';
+import 'package:ketoclub/widgets/consent_disclosure_banner.dart';
 import 'package:ketoclub/widgets/engine_chip.dart';
 import 'package:ketoclub/widgets/restaurant_notices_row.dart';
 import 'package:provider/provider.dart';
@@ -417,5 +418,48 @@ void main() {
       ),
     );
     expect(tester.takeException(), isNull);
+  });
+
+  group('ConsentDisclosureBanner (issue #592)', () {
+    for (final locale in const [Locale('en'), Locale('he')]) {
+      for (final backend in [true, false]) {
+        testWidgets('at 390px its text takes three lines at most in '
+            '${locale.languageCode}, ${backend ? 'with' : 'without'} a '
+            'backend', (tester) async {
+          // Arrange
+          _setView(tester, 390);
+
+          // Act: inside Explore's 20px gutters.
+          await _pumpApp(
+            tester,
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: ConsentDisclosureBanner(
+                settingsStore: FakeSettingsStore(),
+                backendConfigured: backend,
+              ),
+            ),
+            locale: locale,
+          );
+          await tester.pumpAndSettle();
+
+          // Assert
+          final l10n = lookupAppLocalizations(locale);
+          final message = find.text(
+            backend
+                ? l10n.consentDisclosureShort
+                : l10n.consentDisclosureShortOnDevice,
+          );
+          final paragraph = tester.renderObject<RenderParagraph>(message);
+          final painter = TextPainter(
+            text: paragraph.text,
+            textDirection: paragraph.textDirection,
+            textScaler: paragraph.textScaler,
+          )..layout(maxWidth: paragraph.constraints.maxWidth);
+          addTearDown(painter.dispose);
+          expect(painter.computeLineMetrics().length, lessThanOrEqualTo(3));
+        });
+      }
+    }
   });
 }

@@ -99,6 +99,8 @@ Future<void> _pump(
   FakeAppInfo? appInfo,
   FakeExternalLinkOpener? externalLinkOpener,
   bool backendConfigured = false,
+  bool openConsent = false,
+  bool runsInBrowser = false,
 }) {
   return tester.pumpWidget(
     MaterialApp(
@@ -120,6 +122,8 @@ Future<void> _pump(
           appInfo: appInfo ?? FakeAppInfo(),
           externalLinkOpener: externalLinkOpener ?? FakeExternalLinkOpener(),
           backendConfigured: backendConfigured,
+          openConsent: openConsent,
+          runsInBrowser: runsInBrowser,
         ),
       ),
     ),
@@ -866,8 +870,8 @@ void main() {
         'the user', () {
       // Arrange: every string a build with a backend can show, in both
       // languages: Settings' and the first-launch banner's.
-      final en = <String>[_en.settingsConsentBody, _en.consentDisclosureBody];
-      final he = <String>[_he.settingsConsentBody, _he.consentDisclosureBody];
+      final en = <String>[_en.settingsConsentBody];
+      final he = <String>[_he.settingsConsentBody];
 
       // Assert
       for (final body in en) {
@@ -886,19 +890,27 @@ void main() {
         expect(body, contains('השרת עשוי גם לשמור את טקסט המנות'));
         expect(body, contains('בלי שום פרט שמזהה אתכם'));
       }
+      // The banner's one sentence (issue #592) says the same in short.
+      expect(_en.consentDisclosureShort, contains("KetoClub's server"));
+      expect(
+        _en.consentDisclosureShort,
+        contains('with nothing that identifies you'),
+      );
+      expect(_he.consentDisclosureShort, contains('לשרת של קטוקלאב'));
+      expect(_he.consentDisclosureShort, contains('בלי שום פרט שמזהה אתכם'));
     });
 
     test('the no-backend strings say no dish text leaves the device', () {
       for (final body in <String>[
         _en.settingsConsentBodyOnDevice,
-        _en.consentDisclosureBodyOnDevice,
+        _en.consentDisclosureShortOnDevice,
       ]) {
         expect(body, contains('no dish text leaves it'));
         expect(body, isNot(contains('Google')));
       }
       for (final body in <String>[
         _he.settingsConsentBodyOnDevice,
-        _he.consentDisclosureBodyOnDevice,
+        _he.consentDisclosureShortOnDevice,
       ]) {
         expect(body, contains('ושום טקסט של מנה לא יוצא ממנו'));
         expect(body, isNot(contains('Google')));
@@ -969,8 +981,8 @@ void main() {
       expect(find.byType(LicensePage), findsOneWidget);
     });
 
-    testWidgets('privacy row reveals the on-device consent text with no '
-        'backend', (tester) async {
+    testWidgets('privacy row opens the on-device consent text with no '
+        'backend, shown once and in view (issue #592)', (tester) async {
       // Arrange
       await _pump(tester, _controllerFor());
       await tester.pumpAndSettle();
@@ -981,11 +993,18 @@ void main() {
       await tester.tap(find.byKey(aboutPrivacyKey));
       await tester.pumpAndSettle();
 
-      // Assert
-      expect(find.text(_en.settingsConsentBodyOnDevice), findsOneWidget);
+      // Assert: the consent section's own text, not a second copy.
+      final body = find.text(_en.settingsConsentBodyOnDevice);
+      expect(body, findsOneWidget);
+      expect(
+        find.descendant(of: find.byKey(consentDisclosureKey), matching: body),
+        findsOneWidget,
+      );
+      expect(tester.getRect(body).top, greaterThanOrEqualTo(0));
+      expect(tester.getRect(body).top, lessThan(600));
     });
 
-    testWidgets('privacy row reveals the server text with a backend', (
+    testWidgets('privacy row opens the server text with a backend', (
       tester,
     ) async {
       // Arrange
@@ -999,6 +1018,60 @@ void main() {
 
       // Assert
       expect(find.text(_en.settingsConsentBody), findsOneWidget);
+    });
+
+    testWidgets("opened from the banner's Details, the consent text is "
+        'expanded on arrival (issue #592)', (tester) async {
+      // Act
+      await _pump(tester, _controllerFor(), openConsent: true);
+      await tester.pumpAndSettle();
+
+      // Assert
+      final body = find.text(_en.settingsConsentBodyOnDevice);
+      expect(body, findsOneWidget);
+      expect(tester.getRect(body).top, lessThan(600));
+    });
+
+    for (final (browser, sentence) in <(bool, String)>[
+      (true, _en.settingsConsentLocationWeb),
+      (false, _en.settingsConsentLocationPhone),
+    ]) {
+      testWidgets('the location sentence is true '
+          '${browser ? 'in a browser' : 'on a phone'} (issue #592)', (
+        tester,
+      ) async {
+        // Arrange
+        await _pump(tester, _controllerFor(), runsInBrowser: browser);
+        await tester.pumpAndSettle();
+
+        // Act
+        await _expandConsentDisclosure(tester);
+
+        // Assert
+        expect(find.text(sentence), findsOneWidget);
+        expect(
+          find.text(
+            browser
+                ? _en.settingsConsentLocationPhone
+                : _en.settingsConsentLocationWeb,
+          ),
+          findsNothing,
+        );
+      });
+    }
+
+    test('no consent body names the position any more: the location '
+        'sentence is its own (issue #592)', () {
+      for (final l10n in <AppLocalizations>[_en, _he]) {
+        for (final body in <String>[
+          l10n.settingsConsentBody,
+          l10n.settingsConsentBodyOnDevice,
+        ]) {
+          expect(body, isNot(contains('Wolt')));
+        }
+        expect(l10n.settingsConsentLocationPhone, contains('Wolt'));
+        expect(l10n.settingsConsentLocationWeb, isNot(contains('Wolt')));
+      }
     });
 
     testWidgets('report row opens the issue tracker', (tester) async {

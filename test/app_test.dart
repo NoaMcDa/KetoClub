@@ -26,6 +26,7 @@ import 'package:ketoclub/state/scan_controller.dart';
 import 'package:ketoclub/state/settings_controller.dart';
 import 'package:ketoclub/state/venue_search_controller.dart';
 import 'package:ketoclub/utils/constants.dart';
+import 'package:ketoclub/utils/settings_section.dart';
 import 'package:ketoclub/utils/venue_route.dart';
 import 'package:ketoclub/widgets/app_shell.dart';
 import 'package:ketoclub/widgets/content_width.dart';
@@ -496,6 +497,25 @@ void main() {
       await tester.pumpAndSettle();
       expect(titles.last, documentTitle('cafe-noir.co.il'));
     });
+  });
+
+  testWidgets('/settings pushed with SettingsSection.consent opens at the '
+      'consent text, expanded (issue #592)', (tester) async {
+    // Arrange
+    await tester.pumpWidget(
+      KetoClubApp(dependencies: FakeAppDependencies().dependencies),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text(_en.settingsConsentBodyOnDevice), findsNothing);
+
+    // Act
+    tester
+        .state<NavigatorState>(find.byType(Navigator).first)
+        .pushNamed(settingsRoutePath, arguments: SettingsSection.consent);
+    await tester.pumpAndSettle();
+
+    // Assert
+    expect(find.text(_en.settingsConsentBodyOnDevice), findsOneWidget);
   });
 
   group('desktop alignment (issue #593)', () {

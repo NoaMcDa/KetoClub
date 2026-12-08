@@ -180,8 +180,8 @@ void main() {
       final l10n = _l10n(tester);
 
       // Assert
-      expect(find.text(l10n.consentDisclosureBody), findsOneWidget);
-      expect(find.text(l10n.consentDisclosureBodyOnDevice), findsNothing);
+      expect(find.text(l10n.consentDisclosureShort), findsOneWidget);
+      expect(find.text(l10n.consentDisclosureShortOnDevice), findsNothing);
     });
 
     testWidgets('with no backend the first-launch disclosure says nothing '
@@ -197,8 +197,8 @@ void main() {
       final l10n = _l10n(tester);
 
       // Assert
-      expect(find.text(l10n.consentDisclosureBodyOnDevice), findsOneWidget);
-      expect(find.text(l10n.consentDisclosureBody), findsNothing);
+      expect(find.text(l10n.consentDisclosureShortOnDevice), findsOneWidget);
+      expect(find.text(l10n.consentDisclosureShort), findsNothing);
     });
 
     for (final entry in {

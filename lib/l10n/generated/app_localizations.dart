@@ -335,26 +335,26 @@ abstract class AppLocalizations {
   /// No description provided for @settingsConsentBody.
   ///
   /// In en, this message translates to:
-  /// **'Analysis by KetoClub\'s server is on by default: when you open or paste a menu, dish names, descriptions and option labels are sent to KetoClub\'s server, which analyses them itself. Pages you scan are sent there too. Nothing about you or your history is sent otherwise. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. A menu you scan or paste, or one read from a restaurant\'s own website, is also stored on KetoClub\'s server with its analysis, name and city, with nothing that identifies you, so others can find it. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier. Untick this to keep every menu on this device.'**
+  /// **'Analysis by KetoClub\'s server is on by default: when you open or paste a menu, dish names, descriptions and option labels are sent to KetoClub\'s server, which analyses them itself. Pages you scan are sent there too. Nothing about you or your history is sent otherwise. There are no analytics. A menu you scan or paste, or one read from a restaurant\'s own website, is also stored on KetoClub\'s server with its analysis, name and city, with nothing that identifies you, so others can find it. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier. Untick this to keep every menu on this device.'**
   String get settingsConsentBody;
 
   /// No description provided for @settingsConsentBodyOnDevice.
   ///
   /// In en, this message translates to:
-  /// **'This build is not connected to KetoClub\'s server, so every menu is analysed on this device by KetoClub\'s own rules and no dish text leaves it. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. Untick this to turn analysis off.'**
+  /// **'This build is not connected to KetoClub\'s server, so every menu is analysed on this device by KetoClub\'s own rules and no dish text leaves it. There are no analytics. Untick this to turn analysis off.'**
   String get settingsConsentBodyOnDevice;
 
-  /// No description provided for @consentDisclosureBody.
+  /// No description provided for @settingsConsentLocationPhone.
   ///
   /// In en, this message translates to:
-  /// **'Analysis by KetoClub\'s server is on by default: when you open or paste a menu, dish names, descriptions and option labels are sent to KetoClub\'s server, which analyses them itself. Pages you scan are sent there too. Nothing about you or your history is sent otherwise. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. A menu you scan or paste, or one read from a restaurant\'s own website, is also stored on KetoClub\'s server with its analysis, name and city, with nothing that identifies you, so others can find it. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier. Tap Turn off to keep every menu on this device.'**
-  String get consentDisclosureBody;
+  /// **'Your position is sent to Wolt only when you search nearby, and is not stored.'**
+  String get settingsConsentLocationPhone;
 
-  /// No description provided for @consentDisclosureBodyOnDevice.
+  /// No description provided for @settingsConsentLocationWeb.
   ///
   /// In en, this message translates to:
-  /// **'This build is not connected to KetoClub\'s server, so every menu is analysed on this device by KetoClub\'s own rules and no dish text leaves it. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. Tap Turn off to turn analysis off.'**
-  String get consentDisclosureBodyOnDevice;
+  /// **'In a web browser your position is not sent anywhere.'**
+  String get settingsConsentLocationWeb;
 
   /// No description provided for @settingsConsentAccept.
   ///
@@ -373,6 +373,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Turn off'**
   String get consentDisclosureTurnOff;
+
+  /// No description provided for @consentDisclosureShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Menus you open, paste or scan are sent to KetoClub\'s server to be analysed, and may be kept there, with nothing that identifies you.'**
+  String get consentDisclosureShort;
+
+  /// No description provided for @consentDisclosureShortOnDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'This build analyses every menu on this device, and no dish text leaves it.'**
+  String get consentDisclosureShortOnDevice;
+
+  /// No description provided for @consentDisclosureDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get consentDisclosureDetails;
+
+  /// No description provided for @consentTurnedOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Menus now stay on this device. You can change this in Settings.'**
+  String get consentTurnedOff;
+
+  /// No description provided for @consentTurnedOffOnDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Analysis is off. You can turn it back on in Settings.'**
+  String get consentTurnedOffOnDevice;
 
   /// No description provided for @settingsLanguage.
   ///
