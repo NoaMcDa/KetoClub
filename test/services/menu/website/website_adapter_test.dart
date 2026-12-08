@@ -359,6 +359,38 @@ void main() {
 
         expect(_reason(result), MenuFetchFailureReason.menuNotFound);
       });
+
+      // #577: priced lines that are not a menu.
+      for (final name in <String>[
+        'not_a_menu_events_calendar.html',
+        'not_a_menu_reviews.html',
+        'not_a_menu_table_of_contents.html',
+      ]) {
+        test('$name is menuNotFound', () async {
+          final fetcher = _ScriptedFetcher()..page(_home, _fixture(name));
+
+          final result = await _adapter(fetcher).fetch(_ref);
+
+          expect(_reason(result), MenuFetchFailureReason.menuNotFound);
+        });
+      }
+
+      test('a news page whose "menu" link is an article is menuNotFound, '
+          'its headlines never read as dishes (#577)', () async {
+        final article = Uri.parse('$_homeUrl/articles/olive-oil-festival');
+        final fetcher = _ScriptedFetcher()
+          ..page(_home, _fixture('not_a_menu_news_headlines.html'))
+          ..page(
+            article,
+            '<h1>Olive oil festival</h1><p>Six dishes from 46 NIS a '
+            'dish, every weekend this month.</p>',
+          );
+
+        final result = await _adapter(fetcher).fetch(_ref);
+
+        expect(fetcher.calls, [_home, article]);
+        expect(_reason(result), MenuFetchFailureReason.menuNotFound);
+      });
     });
 
     group('refusals read from the page itself', () {

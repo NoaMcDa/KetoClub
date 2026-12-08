@@ -125,7 +125,11 @@ percent-encoded in `windows-1255` (`%FA%F4%F8%E9%E8`), which is not UTF-8;
 `pdf_link.html` links a menu PDF on a file host beside a wine-list PDF;
 `no_menu.html` has none of these; `menu_page_separate_prices.html` (Hebrew) and
 `menu_page_inline_prices.html` (English) are the two price layouts
-`WebsiteMenuLocator.menuText` reads. Replace or supplement them with real,
+`WebsiteMenuLocator.menuText` reads. The four `not_a_menu_*.html` pages (issue
+#577) are shaped like non-menu sites QA round 1 saw read as menus on
+2026-12-08 (an events calendar, a magazine's headlines, a review widget, a
+cookbook's table of contents), in invented text; each has priced lines and
+none is a menu. Replace or supplement them with real,
 redacted pages once a machine can fetch some, and record which sites they came
 from.
 

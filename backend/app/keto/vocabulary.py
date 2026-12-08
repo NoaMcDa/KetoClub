@@ -300,6 +300,9 @@ class WebsiteConstants:
     website_category_name_he: str
     menu_words: tuple[str, ...]
     min_priced_lines: int
+    dish_name_max_words: int
+    dish_description_max_chars: int
+    rating_max: int
     js_only_text_chars: int
     js_only_noscript_text_chars: int
 
@@ -640,6 +643,11 @@ def parse_vocabulary(raw: Any) -> Vocabulary:
             website_category_name_he=_str(website["websiteCategoryNameHe"], "he"),
             menu_words=_strs(website["menuWords"], "menuWords"),
             min_priced_lines=_int(website["minPricedLines"], "minPricedLines"),
+            dish_name_max_words=_int(website["dishNameMaxWords"], "dishNameMaxWords"),
+            dish_description_max_chars=_int(
+                website["dishDescriptionMaxChars"], "dishDescriptionMaxChars"
+            ),
+            rating_max=_int(website["ratingMax"], "ratingMax"),
             js_only_text_chars=_int(website["jsOnlyTextChars"], "jsOnlyTextChars"),
             js_only_noscript_text_chars=_int(
                 website["jsOnlyNoscriptTextChars"], "jsOnlyNoscriptTextChars"

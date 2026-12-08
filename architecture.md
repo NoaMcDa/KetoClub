@@ -2235,7 +2235,7 @@ languages. Collapsing reasons is a bug.
 | `MenuFetch.unsupportedSource` | repository | "KetoClub cannot read menus from this site yet." | paste text (Phase 4) |
 | `MenuFetch.backendUnreachable` | adapter, any exception reaching the backend itself (D11; #278); a non-JSON error page from a proxy in front of it (#284) | "KetoClub's server could not be reached, so the menu could not be read." | retry, or unset the backend define |
 | `MenuFetch.scanNotSaved` | repository, a `MenuSource.scan` ref whose cache entry is gone (D18) | "This pasted menu is no longer saved on this device. Paste it again to analyse it." | back, paste again |
-| `MenuFetch.menuNotFound` | website adapter: no JSON-LD menu, no menu link or PDF, and fewer than three priced lines; or the text read as reversed Hebrew (D19) | "KetoClub could not find a menu it can read on {site}." | back, paste another link |
+| `MenuFetch.menuNotFound` | website adapter: no JSON-LD menu, no menu link or PDF, and fewer than three priced dishes that are evidence of a menu (#577); or the text read as reversed Hebrew (D19) | "KetoClub could not find a menu it can read on {site}." | back, paste another link |
 | `MenuFetch.disallowedByRobots` | website fetch: `robots.txt` disallows KetoClub, or the page opts out of AI use (`noai`, `tdm-reservation`) (D19) | "{site} asks apps like KetoClub not to read its pages, so KetoClub does not." | back |
 | `MenuFetch.jsOnlyPage` | website fetch or adapter: the page renders only with JavaScript (D19) | "{site} only shows its menu with JavaScript, which KetoClub cannot read yet." | back, paste the menu text |
 | `MenuFetch.websiteUnreachable` | website fetch: the site timed out, failed or answered a non-404 error, or its `robots.txt` did (D19); on a phone, a failed request while `Connectivity` says the device is online — a domain that does not resolve reaches `package:http` as the same `ClientException` as no network, so the hint decides, and a connected user is told the site did not answer rather than that they are offline (#284) | "{site} did not answer. Try again later." | retry |
@@ -3127,7 +3127,10 @@ often appear on neither.
 - **Reading it.** Page text becomes `TextMenuSource` input (D18) through
   `WebsiteMenuLocator.menuText`, which reads only the stretch between the first
   and last priced line (so navigation and footers never become dishes), needs at
-  least three priced lines to call a page a menu, and handles both "price on its
+  least three priced dishes that are evidence of a menu to call a page one (#577:
+  a price that is not a year, a star rating or the next number of a count, unless
+  written with a currency; a name of a two-letter word, at most 12 words, no `!`
+  or `?`; a description of at most 300 characters; no name twice), and handles both "price on its
   own line" and "price at the end of the line" layouts. A **PDF goes to the
   vision path** (`ScannedMenuClassifier`, D15) as one `application/pdf` page —
   **never through a text layer**, which reverses most Hebrew PDFs. The
