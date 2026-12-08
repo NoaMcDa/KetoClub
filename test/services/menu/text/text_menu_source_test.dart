@@ -530,6 +530,58 @@ void main() {
       });
     });
 
+    group('markup (#600)', () {
+      test('Markdown bold leaves no asterisk, in a line or around it', () {
+        // Act
+        final menu = _parse(
+          '**Bold steak** with fries ₪68\n**סלטים**\nסלט יווני 48\n'
+          '__Mains__\nSteak 98',
+        );
+
+        // Assert
+        expect(
+          [for (final c in menu.categories) c.name],
+          ['Pasted menu', 'סלטים', 'Mains'],
+        );
+        expect(_names(menu), ['Bold steak with fries', 'סלט יווני', 'Steak']);
+      });
+
+      test('HTML tags go, and the text between them stays', () {
+        // Act
+        final menu = _parse(
+          'Steak with <b>fries</b> ₪68\n'
+          '<span class="dish">Salmon</span>  &  <em>rice</em><br/>\n'
+          'Tuna <5g carbs',
+        );
+
+        // Assert
+        expect(_names(menu), [
+          'Steak with fries',
+          'Salmon & rice',
+          'Tuna <5g carbs',
+        ]);
+      });
+
+      test('a script or style element goes whole, whatever its case', () {
+        // Act
+        final menu = _parse(
+          '<script>alert(1)</script> chicken wings\n'
+          '<STYLE type="x">p { color: red }</Style > Soup',
+        );
+
+        // Assert
+        expect(_names(menu), ['chicken wings', 'Soup']);
+      });
+
+      test('a line that was only markup is no dish', () {
+        // Act
+        final menu = _parse('Steak\n<br/>\n<p></p>\nSalmon');
+
+        // Assert
+        expect(_names(menu), ['Steak', 'Salmon']);
+      });
+    });
+
     test('reads a Hebrew menu the same way', () {
       // Act
       final menu = _parse(
