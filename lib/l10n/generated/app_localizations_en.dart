@@ -376,6 +376,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navSettings => 'Settings';
 
   @override
+  String get notFoundTitle => 'Page not found';
+
+  @override
+  String get notFoundBody =>
+      'There is no page at this address. The link may be old or mistyped.';
+
+  @override
+  String get notFoundAction => 'Go to Explore';
+
+  @override
   String get savedPlaceholderTitle => 'Recent menus';
 
   @override
@@ -995,7 +1005,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get fetchFailedScanNotSaved =>
-      'This pasted menu is no longer saved on this device. Paste it again to analyse it.';
+      'This menu is no longer saved on this device. Paste or scan it again to see it.';
 
   @override
   String get scannedMenuTitle => 'Scanned menu';

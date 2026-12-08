@@ -710,6 +710,24 @@ abstract class AppLocalizations {
   /// **'Settings'**
   String get navSettings;
 
+  /// No description provided for @notFoundTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Page not found'**
+  String get notFoundTitle;
+
+  /// No description provided for @notFoundBody.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no page at this address. The link may be old or mistyped.'**
+  String get notFoundBody;
+
+  /// No description provided for @notFoundAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to Explore'**
+  String get notFoundAction;
+
   /// No description provided for @savedPlaceholderTitle.
   ///
   /// In en, this message translates to:
@@ -1589,7 +1607,7 @@ abstract class AppLocalizations {
   /// No description provided for @fetchFailedScanNotSaved.
   ///
   /// In en, this message translates to:
-  /// **'This pasted menu is no longer saved on this device. Paste it again to analyse it.'**
+  /// **'This menu is no longer saved on this device. Paste or scan it again to see it.'**
   String get fetchFailedScanNotSaved;
 
   /// No description provided for @scannedMenuTitle.

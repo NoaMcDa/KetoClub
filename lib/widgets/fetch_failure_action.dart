@@ -18,15 +18,17 @@ import 'package:ketoclub/models/failures.dart';
 ///   have cleared by the time the user taps the button.
 /// - [MenuFetchFailureReason.notFound],
 ///   [MenuFetchFailureReason.platformChanged],
-///   [MenuFetchFailureReason.unsupportedSource],
-///   [MenuFetchFailureReason.scanNotSaved] and the website reasons that
-///   do not pass ([MenuFetchFailureReason.menuNotFound],
+///   [MenuFetchFailureReason.unsupportedSource] and the website reasons
+///   that do not pass ([MenuFetchFailureReason.menuNotFound],
 ///   [MenuFetchFailureReason.disallowedByRobots],
 ///   [MenuFetchFailureReason.jsOnlyPage],
 ///   [MenuFetchFailureReason.websiteTooLarge]): nothing about retrying
 ///   the identical request would help — the venue reference itself was
-///   the problem, or (for a scan) there is nothing to fetch again — so
-///   the action goes back to paste a different one.
+///   the problem — so the action goes back to paste a different one.
+/// - [MenuFetchFailureReason.scanNotSaved]: there is nothing to fetch
+///   again, and the way back to the menu is to paste or photograph it
+///   once more, so the action opens the Scan tab (issue #595) through
+///   [onOpenScan], or [onBackToSearch] when no Scan action is given.
 /// - [MenuFetchFailureReason.blockedByBrowser]: neither. No retry on this
 ///   platform will ever succeed, and `fetchFailureMessage`'s own copy
 ///   already names the way out (the phone app), so this widget renders
@@ -46,6 +48,7 @@ class FetchFailureAction extends StatelessWidget {
     required this.reason,
     this.onRetry,
     this.onBackToSearch,
+    this.onOpenScan,
     super.key,
   });
 
@@ -57,6 +60,10 @@ class FetchFailureAction extends StatelessWidget {
 
   /// Called when [reason]'s action is "back to search".
   final VoidCallback? onBackToSearch;
+
+  /// Called when [reason]'s action is "scan a menu" (issue #595); when
+  /// null, that action falls back to [onBackToSearch].
+  final VoidCallback? onOpenScan;
 
   @override
   Widget build(BuildContext context) {
@@ -74,7 +81,6 @@ class FetchFailureAction extends StatelessWidget {
       MenuFetchFailureReason.notFound ||
       MenuFetchFailureReason.platformChanged ||
       MenuFetchFailureReason.unsupportedSource ||
-      MenuFetchFailureReason.scanNotSaved ||
       MenuFetchFailureReason.menuNotFound ||
       MenuFetchFailureReason.disallowedByRobots ||
       MenuFetchFailureReason.jsOnlyPage ||
@@ -82,6 +88,10 @@ class FetchFailureAction extends StatelessWidget {
       MenuFetchFailureReason.notARestaurant => FilledButton(
         onPressed: onBackToSearch,
         child: Text(l10n.actionBackToSearch),
+      ),
+      MenuFetchFailureReason.scanNotSaved => FilledButton(
+        onPressed: onOpenScan ?? onBackToSearch,
+        child: Text(l10n.scanTitle),
       ),
       MenuFetchFailureReason.blockedByBrowser => const SizedBox.shrink(),
     };

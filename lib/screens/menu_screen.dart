@@ -543,6 +543,9 @@ class _MenuScreenState extends State<MenuScreen> {
                 );
               },
               onBackToSearch: () => _backToSearch(context),
+              // A scan no longer saved is pasted or photographed again
+              // (issue #595).
+              onOpenScan: () => _backToScan(context),
             ),
           ],
         ),

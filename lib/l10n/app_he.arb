@@ -160,6 +160,9 @@
   "navScan": "סריקה",
   "navSaved": "אחרונים",
   "navSettings": "הגדרות",
+  "notFoundTitle": "הדף לא נמצא",
+  "notFoundBody": "אין דף בכתובת הזאת. ייתכן שהקישור ישן או שגוי.",
+  "notFoundAction": "מעבר לגילוי",
   "savedPlaceholderTitle": "תפריטים אחרונים",
   "savedPlaceholderBody": "כל תפריט שאתם פותחים מופיע כאן עם הציון ומספרי המנות שלו, עד שתסירו אותו. תפריטים שנפתחו ביממה האחרונה זמינים גם ללא חיבור לאינטרנט.",
   "savedLoading": "טוען את התפריטים האחרונים שלך…",
@@ -415,7 +418,7 @@
       "city": { "type": "String" }
     }
   },
-  "fetchFailedScanNotSaved": "התפריט שהודבק כבר לא שמור במכשיר הזה. הדביקו אותו שוב כדי לנתח אותו.",
+  "fetchFailedScanNotSaved": "התפריט הזה כבר לא שמור במכשיר הזה. הדביקו או סרקו אותו שוב כדי לראות אותו.",
 
   "scannedMenuTitle": "תפריט סרוק",
   "scannedMenuReadFromPages": "נקרא מהעמודים שלכם",

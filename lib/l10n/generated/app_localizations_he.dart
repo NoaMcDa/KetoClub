@@ -377,6 +377,15 @@ class AppLocalizationsHe extends AppLocalizations {
   String get navSettings => 'הגדרות';
 
   @override
+  String get notFoundTitle => 'הדף לא נמצא';
+
+  @override
+  String get notFoundBody => 'אין דף בכתובת הזאת. ייתכן שהקישור ישן או שגוי.';
+
+  @override
+  String get notFoundAction => 'מעבר לגילוי';
+
+  @override
   String get savedPlaceholderTitle => 'תפריטים אחרונים';
 
   @override
@@ -1001,7 +1010,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get fetchFailedScanNotSaved =>
-      'התפריט שהודבק כבר לא שמור במכשיר הזה. הדביקו אותו שוב כדי לנתח אותו.';
+      'התפריט הזה כבר לא שמור במכשיר הזה. הדביקו או סרקו אותו שוב כדי לראות אותו.';
 
   @override
   String get scannedMenuTitle => 'תפריט סרוק';

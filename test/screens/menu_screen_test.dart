@@ -1057,7 +1057,6 @@ void main() {
           MenuFetchFailureReason.notFound,
           MenuFetchFailureReason.platformChanged,
           MenuFetchFailureReason.unsupportedSource,
-          MenuFetchFailureReason.scanNotSaved,
           MenuFetchFailureReason.menuNotFound,
           MenuFetchFailureReason.disallowedByRobots,
           MenuFetchFailureReason.jsOnlyPage,
@@ -1090,6 +1089,11 @@ void main() {
               findsOneWidget,
               reason: '$reason should offer Back to search',
             );
+            expect(find.text(_en.actionRetry), findsNothing);
+          } else if (reason == MenuFetchFailureReason.scanNotSaved) {
+            // Pasted or photographed again, from the Scan tab (#595).
+            expect(find.widgetWithText(FilledButton, _en.scanTitle), findsOne);
+            expect(find.text(_en.actionBackToSearch), findsNothing);
             expect(find.text(_en.actionRetry), findsNothing);
           } else {
             // blockedByBrowser: no action button at all, only the copy

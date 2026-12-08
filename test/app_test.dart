@@ -10,6 +10,7 @@ import 'package:ketoclub/models/scanned_menu.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/screens/drinks_guide_screen.dart' show drinksRoutePath;
 import 'package:ketoclub/screens/menu_screen.dart';
+import 'package:ketoclub/screens/not_found_screen.dart';
 import 'package:ketoclub/screens/scan_screen.dart';
 import 'package:ketoclub/screens/settings_screen.dart';
 import 'package:ketoclub/screens/venue_search_screen.dart';
@@ -467,6 +468,128 @@ void main() {
       navigator.pop();
       await tester.pumpAndSettle();
       expect(titles.last, documentTitle(_en.navSettings));
+
+      // Act / Assert: a pasted menu with no name is titled after its
+      // source, never the bare app name (issue #595).
+      navigator.pushNamed('/venue/scan/abc123');
+      await tester.pumpAndSettle();
+      expect(titles.last, documentTitle(_en.sourceScanned));
+      navigator.pop();
+      await tester.pumpAndSettle();
+
+      // Act / Assert: so is a website menu, after its host.
+      navigator.pushNamed(
+        venueRoutePath(
+          const VenueRef(
+            source: MenuSource.website,
+            platformId: 'https://cafe-noir.co.il/menu',
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(titles.last, documentTitle('cafe-noir.co.il'));
+    });
+  });
+
+  group('unknown addresses (issue #595)', () {
+    /// Starts the app as a browser would on [path].
+    Future<void> launchAt(WidgetTester tester, String path) async {
+      tester.binding.platformDispatcher.defaultRouteNameTestValue = path;
+      addTearDown(
+        tester.binding.platformDispatcher.clearDefaultRouteNameTestValue,
+      );
+      await tester.pumpWidget(
+        KetoClubApp(dependencies: FakeAppDependencies().dependencies),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    for (final path in ['/nonsense', '/venue/foo/bar', '/venue/wolt']) {
+      testWidgets('a link to $path opens the not-found page over Explore', (
+        tester,
+      ) async {
+        // Act
+        await launchAt(tester, path);
+
+        // Assert
+        expect(find.byType(NotFoundScreen), findsOneWidget);
+        expect(find.text(_en.notFoundTitle), findsOneWidget);
+        expect(find.text(_en.notFoundBody), findsOneWidget);
+        expect(find.byType(VenueSearchScreen), findsNothing);
+
+        // Act: its one action goes home.
+        await tester.tap(find.text(_en.notFoundAction));
+        await tester.pumpAndSettle();
+
+        // Assert
+        expect(find.byType(NotFoundScreen), findsNothing);
+        expect(find.byType(VenueSearchScreen), findsOneWidget);
+      });
+    }
+
+    testWidgets('Back from the not-found page lands on Explore', (
+      tester,
+    ) async {
+      // Arrange
+      await launchAt(tester, '/nonsense');
+
+      // Act
+      final handled = await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(handled, isTrue);
+      expect(find.byType(VenueSearchScreen), findsOneWidget);
+    });
+
+    testWidgets('a known deep link still opens its own route', (tester) async {
+      // Act
+      await launchAt(tester, settingsRoutePath);
+
+      // Assert
+      expect(find.byType(SettingsScreen), findsOneWidget);
+      expect(find.byType(NotFoundScreen), findsNothing);
+    });
+
+    testWidgets('a query string on the home page is still the home page', (
+      tester,
+    ) async {
+      // Act
+      await launchAt(tester, '/?utm_source=x');
+
+      // Assert
+      expect(find.byType(VenueSearchScreen), findsOneWidget);
+      expect(find.byType(NotFoundScreen), findsNothing);
+    });
+
+    testWidgets('pushing an unknown name in the app opens the not-found '
+        'page', (tester) async {
+      // Arrange
+      await launchAt(tester, '/');
+
+      // Act
+      tester
+          .state<NavigatorState>(find.byType(Navigator).first)
+          .pushNamed('/nope');
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.byType(NotFoundScreen), findsOneWidget);
+    });
+
+    test('generateInitialRoutes keeps Explore under every deep link', () {
+      // Arrange
+      final dependencies = FakeAppDependencies().dependencies;
+
+      // Act
+      final home = generateInitialRoutes('/', dependencies);
+      final menu = generateInitialRoutes('/venue/wolt/x', dependencies);
+      final unknown = generateInitialRoutes('/x/y', dependencies);
+
+      // Assert
+      expect(home.map((r) => r.settings.name), ['/']);
+      expect(menu.map((r) => r.settings.name), ['/', '/venue/wolt/x']);
+      expect(unknown.map((r) => r.settings.name), ['/', '/x/y']);
     });
   });
 
