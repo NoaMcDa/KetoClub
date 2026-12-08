@@ -361,9 +361,7 @@ void main() {
           analysedDishes: _steakDishes(),
         );
         final fakes = FakeAppDependencies();
-        await fakes.settingsStore.write(
-          const AppSettings(languageTag: 'en'),
-        );
+        await fakes.settingsStore.write(const AppSettings(languageTag: 'en'));
         fakes.locationService.result = const LocationFound(
           latitude: 32.0809,
           longitude: 34.7806,
