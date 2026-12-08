@@ -166,6 +166,11 @@
     "placeholders": { "version": { "type": "String" }, "build": { "type": "String" } }
   },
   "settingsAboutLicences": "Open-source licences",
+  "licencesPackageCount": "{count, plural, one{1 licence} other{{count} licences}}",
+  "@licencesPackageCount": {
+    "description": "Under a package's name on the open-source licences page: how many licences it has (#611).",
+    "placeholders": { "count": { "type": "num" } }
+  },
   "settingsAboutPrivacy": "Privacy",
   "settingsAboutReport": "Report a problem",
   "settingsAboutReportHint": "Opens KetoClub's issue tracker on GitHub",
@@ -260,6 +265,10 @@
   "savedEntryDishCount": "{count, plural, one{1 dish} other{{count} dishes}}",
   "@savedEntryDishCount": {
     "placeholders": { "count": { "type": "num" } }
+  },
+  "savedEntryNoVerdictsEnglish": "No verdicts: English menu",
+  "@savedEntryNoVerdictsEnglish": {
+    "description": "A Recent row's note for an English menu, which gets no verdicts for now (D40, #610)."
   },
   "savedRemove": "Remove",
   "savedRemoveSemanticLabel": "Remove {venue}",
@@ -553,7 +562,22 @@
   "@scanPasteOpenSite": {
     "description": "The Scan tab's paste button when the paste is a restaurant website's address (#580)."
   },
-  "sourceScanned": "Pasted menu",
+  "sourceScanned": "Scanned menu",
+  "@sourceScanned": {
+    "description": "What a menu read from photographed pages or a PDF is called: the label under its name, and its name when no dish is known (#609)."
+  },
+  "sourcePasted": "Pasted menu",
+  "@sourcePasted": {
+    "description": "What a menu pasted as text is called: the label under its name, and its name when no dish is known (#609)."
+  },
+  "sourceScanOrPaste": "Scanned or pasted menu",
+  "@sourceScanOrPaste": {
+    "description": "A scanned or pasted menu when nothing on the device says which it was, such as one no longer saved here (#609)."
+  },
+  "sourceWebsite": "Restaurant website",
+  "@sourceWebsite": {
+    "description": "The label under a website menu's name when that name is already the site's address (#609)."
+  },
   "sourceWithCity": "{platform} · {city}",
   "@sourceWithCity": {
     "placeholders": {
@@ -567,7 +591,6 @@
     "description": "The app bar and browser-tab title of the page for a pasted or scanned menu this device no longer keeps (issue #606)."
   },
 
-  "scannedMenuTitle": "Scanned menu",
   "scannedMenuReadFromPages": "Read from your pages",
   "@scannedMenuReadFromPages": {
     "description": "Under a scanned menu's header: the dishes were read from the user's own photographs or PDF, on KetoClub's server (D33, issue #506). Draft wording, to confirm with the owner (#558)."

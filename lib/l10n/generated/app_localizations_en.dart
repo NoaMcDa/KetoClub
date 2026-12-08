@@ -309,6 +309,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsAboutLicences => 'Open-source licences';
 
   @override
+  String licencesPackageCount(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count licences',
+      one: '1 licence',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get settingsAboutPrivacy => 'Privacy';
 
   @override
@@ -494,6 +505,9 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get savedEntryNoVerdictsEnglish => 'No verdicts: English menu';
 
   @override
   String get savedRemove => 'Remove';
@@ -1144,7 +1158,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get scanPasteOpenSite => 'Open this site\'s menu';
 
   @override
-  String get sourceScanned => 'Pasted menu';
+  String get sourceScanned => 'Scanned menu';
+
+  @override
+  String get sourcePasted => 'Pasted menu';
+
+  @override
+  String get sourceScanOrPaste => 'Scanned or pasted menu';
+
+  @override
+  String get sourceWebsite => 'Restaurant website';
 
   @override
   String sourceWithCity(String platform, String city) {
@@ -1157,9 +1180,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get fetchFailedScanNotSavedTitle => 'Menu no longer saved';
-
-  @override
-  String get scannedMenuTitle => 'Scanned menu';
 
   @override
   String get scannedMenuReadFromPages => 'Read from your pages';

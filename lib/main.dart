@@ -17,8 +17,8 @@ void main() {
 }
 
 /// Registers the bundled fonts' SIL OFL 1.1 licence text with
-/// [LicenseRegistry] so `showLicensePage` credits `Public Sans` and
-/// `Instrument Serif` (issue #9).
+/// [LicenseRegistry] so the licences page (`LicencesScreen`, #611) credits
+/// `Public Sans` and `Instrument Serif` (issue #9).
 ///
 /// [LicenseRegistry.addLicense] only stores the callback; the callback
 /// itself — and the [rootBundle] read inside it, which is plugin I/O — runs

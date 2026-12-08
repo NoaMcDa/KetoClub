@@ -87,9 +87,7 @@ void main() {
         expect(find.byType(AlertDialog), findsNothing);
         expect(find.text('Café Noam'), findsOneWidget);
         expect(
-          find.textContaining(
-            _en.sourceWithCity(_en.scannedMenuTitle, 'Haifa'),
-          ),
+          find.textContaining(_en.sourceWithCity(_en.sourceScanned, 'Haifa')),
           findsOneWidget,
         );
 
@@ -121,9 +119,7 @@ void main() {
         expect(find.byType(DishCard), findsNWidgets(2));
         expect(find.text('Café Noam'), findsOneWidget);
         expect(
-          find.textContaining(
-            _en.sourceWithCity(_en.scannedMenuTitle, 'Haifa'),
-          ),
+          find.textContaining(_en.sourceWithCity(_en.sourceScanned, 'Haifa')),
           findsOneWidget,
         );
         expect(fakes.menuStoreClient.uploads.last.venueName, 'Café Noam');

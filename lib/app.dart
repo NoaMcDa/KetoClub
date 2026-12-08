@@ -9,6 +9,7 @@ import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/models/failures.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/screens/drinks_guide_screen.dart';
+import 'package:ketoclub/screens/licences_screen.dart';
 import 'package:ketoclub/screens/menu_screen.dart';
 import 'package:ketoclub/screens/not_found_screen.dart';
 import 'package:ketoclub/screens/saved_screen.dart';
@@ -32,6 +33,7 @@ import 'package:ketoclub/utils/constants.dart';
 import 'package:ketoclub/utils/venue_route.dart';
 import 'package:ketoclub/widgets/app_shell.dart';
 import 'package:ketoclub/widgets/failure_copy.dart';
+import 'package:ketoclub/widgets/menu_name_copy.dart';
 import 'package:ketoclub/widgets/route_title.dart';
 import 'package:provider/provider.dart';
 
@@ -278,6 +280,19 @@ Route<void>? generateRoute(
     );
   }
 
+  // Opened from Settings → About (issue #611), under the Settings tab as
+  // the terms page is.
+  if (name == licencesRoutePath) {
+    return MaterialPageRoute<void>(
+      settings: settings,
+      builder: (context) => AppShell(
+        currentIndex: AppShell.settingsIndex,
+        pageTitle: AppLocalizations.of(context)!.settingsAboutLicences,
+        child: const LicencesScreen(),
+      ),
+    );
+  }
+
   if (name == drinksRoutePath) {
     return MaterialPageRoute<void>(
       settings: settings,
@@ -321,8 +336,9 @@ Route<void>? generateRoute(
           ),
         ],
         child: _VenueTitle(
-          fallback: hint?.name,
-          sourceName: _sourceTitle(ref, dependencies.scannedPages),
+          ref: ref,
+          hintName: hint?.name,
+          scannedPages: dependencies.scannedPages,
           child: MenuScreen(
             ref: ref,
             // A venue card or a Recent row passes the name and city it
@@ -410,54 +426,60 @@ VenueRef? venueRefFromPath(String path) {
   return VenueRef(source: source, platformId: segments[2]);
 }
 
-/// What a menu with no name is called in its title (issue #595): a scan
-/// reads "Scanned menu" while its pages are held and "Pasted menu" after,
-/// a website its host, and any other menu its reference — the names the
-/// menu header falls back to.
-String Function(AppLocalizations) _sourceTitle(
-  VenueRef ref,
-  ScannedPagesRegistry scannedPages,
-) =>
-    (l10n) => switch (ref.source) {
-      MenuSource.scan =>
-        scannedPages.get(ref) != null
-            ? l10n.scannedMenuTitle
-            : l10n.sourceScanned,
-      MenuSource.website => VenueRefResolver.websiteHost(ref) ?? ref.platformId,
-      // The name a link's slug spells, else the platform's: never a bare
-      // slug or a 10bis number (issue #606).
-      MenuSource.wolt => VenueRefResolver.nameFromLink(ref) ?? 'Wolt',
-      MenuSource.tenbis => '10bis',
-      MenuSource.tabit => 'Tabit',
-      MenuSource.ontopo => 'Ontopo',
-    };
-
-/// Titles the venue route after the venue: the loaded menu's own name, else
-/// the name the opener passed, else the name the visit history remembers
-/// for it (issue #312), else what its source calls it (issue #595) — the
-/// same order the menu header names it in, so a pasted menu's tab reads
-/// "Pasted menu · KetoClub", never the bare app name. A menu that could
-/// not open and left a page of its own (`fetchFailureTitle`: a Wolt link
-/// in a browser, a scan no longer saved) is titled after that page
-/// instead (issue #606).
+/// Titles the venue route after the menu, by the one rule the menu header
+/// names it by ([openMenuName], issues #312, #595, #609): the loaded
+/// menu's own name, else the name the opener passed, else the name the
+/// visit history remembers; else a pasted or scanned menu's first dishes,
+/// a website's host or a platform's reference — never the bare app name,
+/// and while a platform menu loads never a bare slug or a 10bis number
+/// (issue #606). A menu that could not open and left a page of its own
+/// (`fetchFailureTitle`: a Wolt link in a browser, a scan no longer
+/// saved) is titled after that page instead (issue #606).
 class _VenueTitle extends StatelessWidget {
   const new({
-    required this.fallback,
-    required this.sourceName,
+    required this.ref,
+    required this.hintName,
+    required this.scannedPages,
     required this.child,
   });
 
-  final String? fallback;
-  final String Function(AppLocalizations) sourceName;
+  /// The menu the route opens.
+  final VenueRef ref;
+
+  /// The name the opener passed, or null on a deep link.
+  final String? hintName;
+
+  /// The scans whose pages are still in memory: a scan whose pages are
+  /// held is called a scan before its dishes load.
+  final ScannedPagesRegistry scannedPages;
+
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final name = context.select<MenuController, String?>(
+    final name = context.select<MenuController, String>(
       // The controller holds the opener's name once it opened (#457), so
       // a rename replaces it here too.
-      (c) => c.venueName ?? (c.isOpened ? c.historyName : fallback),
+      (c) {
+        final named = openMenuName(
+          c,
+          ref,
+          l10n,
+          hintName: hintName,
+          pagesHeld:
+              ref.source == MenuSource.scan &&
+              scannedPages.get(c.ref ?? ref) != null,
+        );
+        // While a platform menu with no name yet loads, the tab reads what
+        // its link says, else the platform's brand: never a bare slug or a
+        // 10bis number (issue #606).
+        if (c.menu == null && named == ref.platformId) {
+          return VenueRefResolver.nameFromLink(ref) ??
+              menuSourceName(ref, l10n);
+        }
+        return named;
+      },
     );
     // A menu that could not open and left a page of its own is titled
     // after that page (issue #606), never after a bare slug.
@@ -467,9 +489,6 @@ class _VenueTitle extends StatelessWidget {
     final failureTitle = failure == null
         ? null
         : fetchFailureTitle(failure, l10n);
-    return RouteTitle(
-      page: failureTitle ?? name ?? sourceName(l10n),
-      child: child,
-    );
+    return RouteTitle(page: failureTitle ?? name, child: child);
   }
 }

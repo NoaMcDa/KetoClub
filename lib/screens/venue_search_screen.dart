@@ -1133,7 +1133,7 @@ class _VenueSearchScreenState extends State<VenueSearchScreen> {
     final name =
         controller.lastVenueName ??
         (lastVenue.source == MenuSource.scan
-            ? l10n.sourceScanned
+            ? l10n.sourceScanOrPaste
             : lastVenue.platformId);
     return Card(
       margin: EdgeInsets.zero,

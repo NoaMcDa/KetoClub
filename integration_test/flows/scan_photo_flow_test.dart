@@ -150,7 +150,12 @@ void main() {
         expect(find.text(scannedReplyDishNames[0]), findsOneWidget);
         expect(find.text(scannedReplyDishNames[1]), findsOneWidget);
         expect(find.text(_en.scannedMenuReadFromPages), findsOneWidget);
-        expect(find.textContaining(_en.scannedMenuTitle), findsWidgets);
+        // Named by its first dishes, labelled a scan (issue #609).
+        expect(
+          find.text('${scannedReplyDishNames[0]}, ${scannedReplyDishNames[1]}'),
+          findsOneWidget,
+        );
+        expect(find.textContaining('${_en.sourceScanned} · '), findsOneWidget);
 
         // Assert: a scan has no price, so no currency symbol anywhere.
         expect(find.textContaining('₪'), findsNothing);

@@ -42,12 +42,15 @@ Finder _keepButton(String label) =>
     find.ancestor(of: find.text(label), matching: find.byType(TextButton));
 
 /// A minimal, valid [Menu] for [ref] fetched at [fetchedAt], with [dishes]
-/// dishes and [venueName].
+/// dishes and [venueName]. The dishes are named "מנה 0", "מנה 1"...: a
+/// Hebrew menu, which gets verdicts (D40); [names], when given, names them
+/// instead, one dish each.
 Menu _menuWith(
   VenueRef ref,
   DateTime fetchedAt, {
   int dishes = 1,
   String? venueName,
+  List<String>? names,
 }) => Menu(
   venueRef: ref,
   currency: 'ILS',
@@ -58,10 +61,10 @@ Menu _menuWith(
       id: 'c1',
       name: 'Mains',
       dishes: [
-        for (var i = 0; i < dishes; i++)
+        for (var i = 0; i < (names?.length ?? dishes); i++)
           Dish(
             id: 'd$i',
-            name: 'Dish $i',
+            name: names?[i] ?? 'מנה $i',
             description: '',
             price: 10,
             options: const [],
@@ -229,9 +232,11 @@ void main() {
       await _pump(tester, controller);
       await tester.pumpAndSettle();
 
-      // Assert: the title, and the "{platform} · {age}" line.
-      expect(find.text('Dish 0'), findsOneWidget);
-      expect(find.textContaining('${_en.sourceScanned} · '), findsOneWidget);
+      // Assert: the title, and the "{platform} · {age}" line, which names
+      // a paste as one (issue #609).
+      expect(find.text('מנה 0'), findsOneWidget);
+      expect(find.textContaining('${_en.sourcePasted} · '), findsOneWidget);
+      expect(find.textContaining(_en.sourceScanned), findsNothing);
       expect(find.text('0badf00d'), findsNothing);
     });
 
@@ -282,11 +287,194 @@ void main() {
       await tester.pumpAndSettle();
 
       // Assert: the second reads right to left in the English UI.
-      expect(find.text('Dish 0, Dish 1…'), findsOneWidget);
+      expect(find.text('מנה 0, מנה 1…'), findsOneWidget);
       final hebrew = find.text('סטייק אנטריקוט, סלט יווני');
       expect(hebrew, findsOneWidget);
       expect(tester.widget<Text>(hebrew).textDirection, TextDirection.rtl);
-      expect(find.text(_en.sourceScanned), findsNothing);
+      expect(find.text(_en.sourcePasted), findsNothing);
+    });
+
+    testWidgets('a photographed scan is titled by its first dishes and '
+        'labelled Scanned menu, never Pasted menu (issue #609)', (
+      tester,
+    ) async {
+      // Arrange: the server reads every dish with its page (D22).
+      const scanRef = VenueRef(source: MenuSource.scan, platformId: 'cafe');
+      final h = _Harness()
+        ..open(
+          CachedMenu(
+            menu: Menu(
+              venueRef: scanRef,
+              currency: 'ILS',
+              fetchedAt: DateTime.now().toUtc(),
+              categories: const [
+                MenuCategory(
+                  id: 'c1',
+                  name: 'עיקריות',
+                  dishes: [
+                    Dish(
+                      id: 'a',
+                      name: 'כבד אווז',
+                      description: '',
+                      price: 0,
+                      options: [],
+                      page: 1,
+                    ),
+                    Dish(
+                      id: 'b',
+                      name: 'אומלט',
+                      description: '',
+                      price: 0,
+                      options: [],
+                      page: 1,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+
+      // Act
+      await _pump(tester, h.controller);
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.text('כבד אווז, אומלט'), findsOneWidget);
+      expect(find.textContaining('${_en.sourceScanned} · '), findsOneWidget);
+      expect(find.textContaining(_en.sourcePasted), findsNothing);
+    });
+
+    testWidgets('a website entry is titled by its host and labelled '
+        'Restaurant website, never its host twice (issue #609)', (
+      tester,
+    ) async {
+      // Arrange
+      const siteRef = VenueRef(
+        source: MenuSource.website,
+        platformId: 'https://www.zozobra.co.il/menu',
+      );
+      final h = _Harness()
+        ..open(CachedMenu(menu: _menuWith(siteRef, DateTime.now().toUtc())));
+
+      // Act
+      await _pump(tester, h.controller);
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.text('www.zozobra.co.il'), findsOneWidget);
+      expect(
+        find.text(
+          _en.menuSourceLine(_en.sourceWebsite, _en.savedOpenedJustNow),
+        ),
+        findsOneWidget,
+      );
+      expect(find.textContaining('www.zozobra.co.il ·'), findsNothing);
+    });
+
+    testWidgets('a named website entry keeps its host as the label '
+        '(issue #609)', (tester) async {
+      // Arrange
+      const siteRef = VenueRef(
+        source: MenuSource.website,
+        platformId: 'https://www.zozobra.co.il/menu',
+      );
+      final h = _Harness()
+        ..open(
+          CachedMenu(
+            menu: _menuWith(
+              siteRef,
+              DateTime.now().toUtc(),
+              venueName: 'Zozobra',
+            ),
+          ),
+        );
+
+      // Act
+      await _pump(tester, h.controller);
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.text('Zozobra'), findsOneWidget);
+      expect(
+        find.text(
+          _en.menuSourceLine('www.zozobra.co.il', _en.savedOpenedJustNow),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    group('an English menu (issue #610)', () {
+      /// An English menu cached with no analysis (D40), its visit recorded
+      /// with a score an older build gave it.
+      _Harness englishHarness() {
+        const ref = VenueRef(source: MenuSource.scan, platformId: 'eng');
+        return _Harness()
+          ..open(
+            CachedMenu(
+              menu: _menuWith(
+                ref,
+                DateTime.now().toUtc(),
+                names: const ['Caesar salad', 'Ribeye steak', 'Fries'],
+              ),
+            ),
+          )
+          ..visit(ref, dishCount: 3, score: 5, greenCount: 1, yellowCount: 1);
+      }
+
+      for (final (locale, l10n) in [
+        (const Locale('en'), _en),
+        (const Locale('he'), AppLocalizationsHe() as AppLocalizations),
+      ]) {
+        testWidgets('says why it shows no verdicts, with no score or '
+            'counts, in ${locale.languageCode}', (tester) async {
+          // Arrange
+          final h = englishHarness();
+
+          // Act
+          await _pump(tester, h.controller, locale: locale);
+          await tester.pumpAndSettle();
+
+          // Assert
+          expect(find.text(l10n.savedEntryDishCount(3)), findsOneWidget);
+          expect(find.text(l10n.savedEntryNoVerdictsEnglish), findsOneWidget);
+          expect(find.byType(KetoScoreBadge), findsNothing);
+          expect(
+            find.textContaining(l10n.tileSemanticLabel(l10n.tileGreenLabel, 1)),
+            findsNothing,
+          );
+          expect(find.byType(EngineChip), findsNothing);
+          // Its English title keeps to the start of the row, even in a
+          // Hebrew UI, with no score beside it.
+          final title = tester.widget<Text>(
+            find.text('Caesar salad, Ribeye steak…'),
+          );
+          expect(title.textDirection, TextDirection.ltr);
+          expect(
+            title.textAlign,
+            locale.languageCode == 'he' ? TextAlign.right : TextAlign.left,
+          );
+        });
+      }
+
+      testWidgets('a Hebrew menu has no such note', (tester) async {
+        // Arrange
+        final h = _Harness()
+          ..open(
+            CachedMenu(
+              menu: _menuWith(_woltRef, DateTime.now().toUtc(), dishes: 3),
+              analysis: _mixedAnalysis(),
+            ),
+          );
+
+        // Act
+        await _pump(tester, h.controller);
+        await tester.pumpAndSettle();
+
+        // Assert
+        expect(find.text(_en.savedEntryNoVerdictsEnglish), findsNothing);
+        expect(find.byType(KetoScoreBadge), findsOneWidget);
+      });
     });
 
     testWidgets('a menu opened a moment ago reads "Opened just now" in '
@@ -1001,7 +1189,7 @@ void main() {
         expect(find.byTooltip(_en.savedUnkeep), findsNothing);
 
         // Act: a tap on the row goes nowhere.
-        await tester.tap(find.text(_en.sourceScanned));
+        await tester.tap(find.text(_en.sourceScanOrPaste));
         await tester.pumpAndSettle();
 
         // Assert
@@ -1033,7 +1221,7 @@ void main() {
         // Assert
         expect(find.text(_en.savedScanGone), findsNothing);
         expect(
-          find.text(_en.savedRemovedMessage(_en.sourceScanned)),
+          find.text(_en.savedRemovedMessage(_en.sourceScanOrPaste)),
           findsOneWidget,
         );
       });
@@ -1250,7 +1438,7 @@ void main() {
       expect(find.text('Café Noam'), findsOneWidget);
       expect(find.text('Old name'), findsNothing);
       expect(
-        find.textContaining(_en.sourceWithCity(_en.sourceScanned, 'Haifa')),
+        find.textContaining(_en.sourceWithCity(_en.sourcePasted, 'Haifa')),
         findsOneWidget,
       );
       final stored = await h.history.read(scanRef);
@@ -1280,7 +1468,7 @@ void main() {
       expect(find.text(_en.savedScanGone), findsOneWidget);
 
       // Act
-      await tester.longPress(find.text(_en.sourceScanned));
+      await tester.longPress(find.text(_en.sourceScanOrPaste));
       await tester.pumpAndSettle();
       await tester.enterText(
         find.byKey(const ValueKey('menuRenameName')),

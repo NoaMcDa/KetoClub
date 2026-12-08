@@ -207,6 +207,62 @@ void main() {
       });
     });
 
+    group('a dish with no verdict (issue #610)', () {
+      for (final (locale, tooltip) in [
+        ('en', 'Add a note'),
+        ('he', 'הוסף הערה'),
+      ]) {
+        testWidgets('has no empty band above its name: the note icon sits '
+            'beside it, in $locale', (tester) async {
+          // Arrange: an English menu's dish, which Keton gives no verdict.
+          await _pump(
+            tester,
+            DishCard(
+              row: DishRow(dish: _dish(), category: 'Mains'),
+              localeTag: locale,
+              onShowScript: (_) {},
+              onEditNote: (_) {},
+            ),
+            locale: Locale(locale),
+          );
+
+          // Assert: the name starts the card, level with the note icon.
+          final name = tester.getRect(find.text('Grilled Salmon'));
+          final note = tester.getRect(find.byTooltip(tooltip));
+          expect(find.byType(StatusBadge), findsNothing);
+          expect(
+            find.byKey(const ValueKey('dishCardUnjudgedRow')),
+            findsOneWidget,
+          );
+          expect(name.top, lessThan(note.bottom));
+          expect(note.top, lessThan(name.bottom));
+          if (locale == 'he') {
+            expect(note.right, lessThanOrEqualTo(name.left));
+          } else {
+            expect(note.left, greaterThanOrEqualTo(name.right));
+          }
+          expect(tester.takeException(), isNull);
+        });
+      }
+
+      testWidgets('with no note action, the name alone starts the card', (
+        tester,
+      ) async {
+        await _pump(
+          tester,
+          DishCard(
+            row: DishRow(dish: _dish(), category: 'Mains'),
+            localeTag: 'en',
+            onShowScript: (_) {},
+          ),
+        );
+
+        expect(find.byKey(const ValueKey('dishCardUnjudgedRow')), findsNothing);
+        expect(find.byTooltip('Add a note'), findsNothing);
+        expect(find.text('Grilled Salmon'), findsOneWidget);
+      });
+    });
+
     testWidgets('build hides the price when showPrice is false', (
       tester,
     ) async {

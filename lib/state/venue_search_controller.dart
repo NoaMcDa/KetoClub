@@ -15,6 +15,7 @@ import 'package:ketoclub/services/venue/venue_search_service.dart';
 import 'package:ketoclub/utils/constants.dart';
 import 'package:ketoclub/utils/geo.dart';
 import 'package:ketoclub/utils/known_places.dart';
+import 'package:ketoclub/utils/menu_name.dart';
 import 'package:ketoclub/utils/venue_route.dart';
 import 'package:ketoclub/utils/verdict_counts.dart';
 
@@ -234,7 +235,9 @@ final class VenueSearchController extends ChangeNotifier {
   /// The name to show for [lastVenue] in the "Continue with…" row: the
   /// name the visit history holds for it, else the cached menu's own venue
   /// name when one is saved for it, else its website's host, else its
-  /// platform id. Null exactly when [lastVenue] is null.
+  /// platform id. A pasted or scanned menu no one named reads as its first
+  /// dishes, as every other screen names it (issue #609), and is null when
+  /// nothing of it is saved. Null when [lastVenue] is null.
   String? get lastVenueName => _lastVenueName;
 
   /// What is known about [lastVenue] to pass to its menu route (issue
@@ -642,14 +645,15 @@ final class VenueSearchController extends ChangeNotifier {
     _lastVenue = lastVenue;
     final known = lastVenue == null ? null : await _knownFor(lastVenue);
     _lastVenueHint = known;
-    // A pasted menu's id is a content hash: with no name it stays null so
-    // the screen says "Pasted menu" (#288).
+    // A pasted menu's id is a content hash: with no name it reads as its
+    // first dishes (#609), or stays null so the screen names its source
+    // (#288).
     _lastVenueName = lastVenue == null
         ? null
         : known?.name ??
               VenueRefResolver.websiteHost(lastVenue) ??
               (lastVenue.source == MenuSource.scan
-                  ? null
+                  ? await _dishesTitleFor(lastVenue)
                   : lastVenue.platformId);
     final restored = canListVenues ? _restoreChoice(settings) : null;
     _notify();
@@ -899,6 +903,18 @@ final class VenueSearchController extends ChangeNotifier {
     final trimmed = value.trim();
     if (trimmed.isEmpty) return false;
     return trimmed.contains('/') || _digitsOnly.hasMatch(trimmed);
+  }
+
+  /// The first dishes of [ref]'s saved menu ([dishesTitle], issue #609),
+  /// or null when nothing of it is saved on this device.
+  Future<String?> _dishesTitleFor(VenueRef ref) async {
+    final saved = await _repository.savedMenus();
+    for (final entry in saved) {
+      if (entry.ref == ref) {
+        return dishesTitle(entry.firstDishNames, dishCount: entry.dishCount);
+      }
+    }
+    return null;
   }
 
   /// What is known about [ref] (issue #312): the name and city its

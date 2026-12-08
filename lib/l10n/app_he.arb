@@ -114,6 +114,10 @@
   "settingsAboutVersion": "גרסה",
   "settingsAboutVersionValue": "{version} (בנייה {build})",
   "settingsAboutLicences": "רישיונות קוד פתוח",
+  "licencesPackageCount": "{count, plural, one{רישיון אחד} two{שני רישיונות} other{{count} רישיונות}}",
+  "@licencesPackageCount": {
+    "placeholders": { "count": { "type": "num" } }
+  },
   "settingsAboutPrivacy": "פרטיות",
   "settingsAboutReport": "דיווח על תקלה",
   "settingsAboutReportHint": "פותח את מעקב התקלות של קטוקלאב ב-GitHub",
@@ -194,6 +198,7 @@
   "@savedEntryDishCount": {
     "placeholders": { "count": { "type": "num" } }
   },
+  "savedEntryNoVerdictsEnglish": "אין פסיקות: תפריט באנגלית",
   "savedRemove": "הסר",
   "savedRemoveSemanticLabel": "הסר את {venue}",
   "@savedRemoveSemanticLabel": {
@@ -450,7 +455,10 @@
   "scanEmptyPaste": "קטוקלאב לא מצא מנות בטקסט הזה. הדביקו את התפריט עם מנה אחת בכל שורה.",
   "scanPasteLinkNotice": "זה קישור, לא טקסט של תפריט.",
   "scanPasteOpenSite": "פתחו את התפריט מהאתר",
-  "sourceScanned": "תפריט שהודבק",
+  "sourceScanned": "תפריט סרוק",
+  "sourcePasted": "תפריט שהודבק",
+  "sourceScanOrPaste": "תפריט שנסרק או הודבק",
+  "sourceWebsite": "אתר המסעדה",
   "sourceWithCity": "{platform} · {city}",
   "@sourceWithCity": {
     "placeholders": {
@@ -461,7 +469,6 @@
   "fetchFailedScanNotSaved": "התפריט הזה כבר לא שמור במכשיר הזה. הדביקו או סרקו אותו שוב כדי לראות אותו.",
   "fetchFailedScanNotSavedTitle": "התפריט כבר לא שמור",
 
-  "scannedMenuTitle": "תפריט סרוק",
   "scannedMenuReadFromPages": "נקרא מהעמודים שלכם",
   "scannedMenuViewPages": "הצגת העמודים",
   "scannedMenuPagesTitle": "העמודים שלכם",

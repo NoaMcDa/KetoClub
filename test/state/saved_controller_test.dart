@@ -5,6 +5,7 @@ import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/storage/menu_cache.dart';
 import 'package:ketoclub/services/storage/visit_history_store.dart';
 import 'package:ketoclub/state/saved_controller.dart';
+import 'package:ketoclub/utils/menu_name.dart';
 
 import '../fakes/fake_clock.dart';
 import '../fakes/fake_menu_repository.dart';
@@ -17,20 +18,27 @@ const VenueRef _tenbisRef = VenueRef(
 );
 
 /// A minimal, valid [Menu] for [ref] fetched at [fetchedAt], with one dish.
-Menu _menuWith(VenueRef ref, DateTime fetchedAt) => Menu(
-  venueRef: ref,
-  currency: 'ILS',
-  fetchedAt: fetchedAt,
-  categories: const <MenuCategory>[
-    MenuCategory(
-      id: 'c1',
-      name: 'Mains',
-      dishes: <Dish>[
-        Dish(id: 'd1', name: 'Steak', description: '', price: 40, options: []),
+Menu _menuWith(VenueRef ref, DateTime fetchedAt, {String dish = 'סטייק'}) =>
+    Menu(
+      venueRef: ref,
+      currency: 'ILS',
+      fetchedAt: fetchedAt,
+      categories: <MenuCategory>[
+        MenuCategory(
+          id: 'c1',
+          name: 'Mains',
+          dishes: <Dish>[
+            Dish(
+              id: 'd1',
+              name: dish,
+              description: '',
+              price: 40,
+              options: const [],
+            ),
+          ],
+        ),
       ],
-    ),
-  ],
-);
+    );
 
 /// A visit to [ref] last opened at [openedAt], with an optional snapshot.
 VisitEntry _visit(
@@ -143,7 +151,7 @@ void main() {
             dishes: const <AnalysedDish>[
               AnalysedDish(
                 dishId: 'd1',
-                name: 'Steak',
+                name: 'סטייק',
                 verdict: DishVerdict.orderAsIs,
                 why: 'No starch.',
               ),
@@ -207,6 +215,77 @@ void main() {
         expect(entry.yellowCount, 1);
       },
     );
+
+    group('an English menu (issue #610)', () {
+      test('is flagged and shows no score, counts or engine, even from an '
+          'older snapshot', () async {
+        // Arrange: no analysis (D40), but a visit an older build scored.
+        repository.seedCache(
+          CachedMenu(
+            menu: _menuWith(_woltRef, DateTime.utc(2026), dish: 'Ribeye steak'),
+          ),
+        );
+        history.seed(
+          _visit(
+            _woltRef,
+            DateTime.utc(2026),
+            dishCount: 1,
+            score: 5,
+            greenCount: 1,
+            yellowCount: 1,
+          ),
+        );
+
+        // Act
+        await controller.load();
+
+        // Assert
+        final entry = controller.entries.single;
+        expect(entry.inUnservedLanguage, isTrue);
+        expect(entry.dishCount, 1);
+        expect(entry.score, isNull);
+        expect(entry.greenCount, isNull);
+        expect(entry.yellowCount, isNull);
+        expect(entry.redCount, isNull);
+        expect(entry.engine, isNull);
+      });
+
+      test('a Hebrew menu is not flagged', () async {
+        // Arrange
+        seedOpened(_woltRef, DateTime.utc(2026));
+
+        // Act
+        await controller.load();
+
+        // Assert
+        expect(controller.entries.single.inUnservedLanguage, isFalse);
+      });
+
+      test('a gone menu is not flagged: its language is unknown', () async {
+        // Arrange
+        history.seed(_visit(_woltRef, DateTime.utc(2026), score: 5));
+
+        // Act
+        await controller.load();
+
+        // Assert
+        final entry = controller.entries.single;
+        expect(entry.inUnservedLanguage, isFalse);
+        expect(entry.score, 5.0);
+      });
+    });
+
+    test('a scan names its origin from the cached menu (issue #609)', () async {
+      // Arrange
+      const scanRef = VenueRef(source: MenuSource.scan, platformId: 'abc');
+      seedOpened(scanRef, DateTime.utc(2026));
+
+      // Act
+      await controller.load();
+
+      // Assert: no dish has a page, so it was pasted.
+      expect(controller.entries.single.scanOrigin, ScanOrigin.paste);
+    });
 
     test('score and counts are null when neither side has them', () async {
       // Arrange

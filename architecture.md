@@ -3127,8 +3127,8 @@ fallback when a platform blocks the browser (§6, §13); this builds it.
   The fingerprint is 32 bits, so two different pastes could in principle collide
   and share an entry; at a person's own paste volume that is accepted, and a
   collision would show as the other paste's dishes, never as an invented dish.
-  `venueName` is null, and the screens read "Pasted menu" (`sourceScanned`)
-  instead of the hash.
+  `venueName` is null, and the screens name it by its first dishes, labelled
+  "Pasted menu" (`sourcePasted`), instead of the hash (#609).
 - **The repository.** `MenuRepository` gains `store(Menu)`, which writes the menu
   under its own ref and keeps an analysis already cached for the same dish text.
   `CachedMenuRepository.load` answers a `scan` ref from the cache alone, served

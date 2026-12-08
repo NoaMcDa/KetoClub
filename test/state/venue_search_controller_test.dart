@@ -302,6 +302,74 @@ void main() {
         expect(controller.lastVenueName, equals('Vitrina'));
       });
 
+      test('load names an unnamed paste by its first dishes, as Recent '
+          'does, and passes no name on (issue #609)', () async {
+        // Arrange
+        const ref = VenueRef(source: MenuSource.scan, platformId: 'feed');
+        await settings.write(const AppSettings(lastVenue: ref));
+        repository.seedCache(
+          CachedMenu(
+            menu: Menu(
+              venueRef: ref,
+              currency: 'ILS',
+              fetchedAt: DateTime.utc(2026),
+              categories: const <MenuCategory>[
+                MenuCategory(
+                  id: 'c',
+                  name: 'Pasted menu',
+                  dishes: [
+                    Dish(
+                      id: 'a',
+                      name: 'סלט יווני',
+                      description: '',
+                      price: 0,
+                      options: [],
+                    ),
+                    Dish(
+                      id: 'b',
+                      name: 'חומוס',
+                      description: '',
+                      price: 0,
+                      options: [],
+                    ),
+                    Dish(
+                      id: 'c',
+                      name: 'שניצל',
+                      description: '',
+                      price: 0,
+                      options: [],
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+
+        // Act
+        await controller.load();
+
+        // Assert
+        expect(controller.lastVenueName, 'סלט יווני, חומוס…');
+        expect(controller.lastVenueHint, const VenueOpenHint());
+      });
+
+      test(
+        'load leaves a paste no longer saved unnamed (issue #609)',
+        () async {
+          // Arrange
+          const ref = VenueRef(source: MenuSource.scan, platformId: 'gone');
+          await settings.write(const AppSettings(lastVenue: ref));
+
+          // Act
+          await controller.load();
+
+          // Assert
+          expect(controller.lastVenue, ref);
+          expect(controller.lastVenueName, isNull);
+        },
+      );
+
       test('load falls back to the platform id when nothing is cached for '
           'it', () async {
         // Arrange

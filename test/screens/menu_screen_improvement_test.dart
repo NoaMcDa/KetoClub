@@ -194,6 +194,11 @@ final class _Rig {
 /// The quiet line's strip.
 Finder _line(String text) => find.widgetWithText(KetoLoaderStrip, text);
 
+/// [name] on a dish card: a one-dish scan's header is named by that dish
+/// too (issue #609).
+Finder _inCard(String name) =>
+    find.descendant(of: find.byType(DishCard), matching: find.text(name));
+
 void main() {
   group('MenuScreen while a better reading is made (issue #568)', () {
     testWidgets('no job: no line, nothing asked, as before', (tester) async {
@@ -206,7 +211,7 @@ void main() {
       await tester.pump(const Duration(minutes: 2));
 
       // Assert
-      expect(find.text('Stek grild'), findsOneWidget);
+      expect(_inCard('Stek grild'), findsOneWidget);
       expect(_line(_en.scanImprovingLine), findsNothing);
       expect(rig.client.asked, 0);
     });
@@ -227,7 +232,7 @@ void main() {
       await rig.pump(tester);
 
       // Assert: the first dishes and the line, read as one status.
-      expect(find.text('Stek grild'), findsOneWidget);
+      expect(_inCard('Stek grild'), findsOneWidget);
       expect(_line(_en.scanImprovingLine), findsOneWidget);
       expect(find.text(_en.loadingTalkCarbs), findsNothing);
       expect(find.bySemanticsLabel(_en.scanImprovingLine), findsOneWidget);
@@ -270,7 +275,7 @@ void main() {
 
       // Assert
       expect(_line(_en.scanImprovingLine), findsNothing);
-      expect(find.text('Stek grild'), findsOneWidget);
+      expect(_inCard('Stek grild'), findsOneWidget);
       expect(find.text(_en.scanImprovedNotice), findsNothing);
     });
 

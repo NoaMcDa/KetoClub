@@ -90,15 +90,20 @@ Dish _dish(String name, {String id = 'd1'}) => Dish(
 
 /// A minimal, valid [Menu] for [ref], containing [dishes] under one
 /// category.
-Menu _menuOf(List<Dish> dishes, {VenueRef ref = _ref, DateTime? fetchedAt}) =>
-    Menu(
-      venueRef: ref,
-      currency: 'ILS',
-      fetchedAt: fetchedAt ?? DateTime.utc(2026),
-      categories: <MenuCategory>[
-        MenuCategory(id: 'c1', name: 'Mains', dishes: dishes),
-      ],
-    );
+Menu _menuOf(
+  List<Dish> dishes, {
+  VenueRef ref = _ref,
+  DateTime? fetchedAt,
+  String? venueName,
+}) => Menu(
+  venueRef: ref,
+  currency: 'ILS',
+  fetchedAt: fetchedAt ?? DateTime.utc(2026),
+  venueName: venueName,
+  categories: <MenuCategory>[
+    MenuCategory(id: 'c1', name: 'Mains', dishes: dishes),
+  ],
+);
 
 /// A verdict for [dish] with [verdict], requiring [modification] only when
 /// [verdict] is [DishVerdict.modifiable].
@@ -191,6 +196,10 @@ MenuController _scanController() => _controllerFor(
       ),
     ),
 );
+
+/// The menu header's title (issue #609).
+String? _headerTitle(WidgetTester tester) =>
+    tester.widget<Text>(find.byKey(menuHeaderTitleKey)).data;
 
 /// A dish named [name] printed on scanned [page] (null: unknown page).
 Dish _pagedDish(String name, String id, int? page) => Dish(
@@ -1691,8 +1700,9 @@ void main() {
       },
     );
 
-    testWidgets('a scan menu shows no price, no refresh action and a '
-        'Pasted menu header instead of its hash (issue #83)', (tester) async {
+    testWidgets('a pasted menu shows no price and no refresh action, and is '
+        'named by its dishes, labelled Pasted menu, never by its hash '
+        '(issues #83, #609)', (tester) async {
       // Arrange
       const scanRef = VenueRef(source: MenuSource.scan, platformId: '0badf00d');
       final repository = FakeMenuRepository()
@@ -1709,10 +1719,12 @@ void main() {
       await _pump(tester, controller, ref: scanRef);
       await tester.pumpAndSettle();
 
-      // Assert
-      expect(find.text('Grilled salmon'), findsOneWidget);
+      // Assert: the dish names the menu; the source is a label under it.
+      expect(_headerTitle(tester), 'Grilled salmon');
       expect(find.textContaining('₪'), findsNothing);
-      expect(find.text(_en.sourceScanned), findsOneWidget);
+      expect(find.textContaining('${_en.sourcePasted} · '), findsOneWidget);
+      expect(find.text(_en.sourcePasted), findsNothing);
+      expect(find.textContaining(_en.sourceScanned), findsNothing);
       expect(find.text('0badf00d'), findsNothing);
       expect(find.byTooltip(_en.actionRefreshMenu), findsNothing);
     });
@@ -1737,11 +1749,15 @@ void main() {
       await _pump(tester, controller, ref: siteRef, externalLinkOpener: opener);
       await tester.pumpAndSettle();
 
-      // Assert: the header and the source line read the host, not the URL.
+      // Assert: the header reads the host, not the URL, and the source
+      // line under it says what the host is rather than repeating it
+      // (issue #609).
       expect(find.text('Grilled salmon'), findsOneWidget);
       expect(find.textContaining('₪'), findsNothing);
+      expect(_headerTitle(tester), 'cafe-noir.co.il');
       expect(find.text('cafe-noir.co.il'), findsOneWidget);
-      expect(find.textContaining('cafe-noir.co.il ·'), findsOneWidget);
+      expect(find.textContaining('${_en.sourceWebsite} · '), findsOneWidget);
+      expect(find.textContaining('cafe-noir.co.il ·'), findsNothing);
       expect(find.text('https://cafe-noir.co.il/menu'), findsNothing);
       expect(find.byTooltip(_en.actionRefreshMenu), findsOneWidget);
       await tester.tap(
@@ -1764,7 +1780,14 @@ void main() {
         final repository = FakeMenuRepository()
           ..stub(
             siteRef,
-            MenuFetched(menu: _menuOf([_dish('Grilled salmon')], ref: siteRef)),
+            MenuFetched(
+              // Named, so the source line reads the host (issue #609).
+              menu: _menuOf(
+                [_dish('Grilled salmon')],
+                ref: siteRef,
+                venueName: 'Café Hashalom',
+              ),
+            ),
           );
         final controller = _controllerFor(repository: repository);
 
@@ -1810,8 +1833,9 @@ void main() {
           name: 'Ontopo',
         ),
         (
+          // Nothing loaded says whether it was scanned or pasted (#609).
           ref: VenueRef(source: MenuSource.scan, platformId: 'e'),
-          name: 'Pasted menu',
+          name: 'Scanned or pasted menu',
         ),
         // A website names its own host (D19).
         (
@@ -3610,15 +3634,16 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // Assert
-        expect(find.text(_en.scannedMenuTitle), findsOneWidget);
+        // Assert: named by its dish, labelled a scan once (issue #609).
+        expect(_headerTitle(tester), 'Grilled salmon');
         expect(find.text(_en.scannedMenuReadFromPages), findsOneWidget);
         expect(find.text(_en.scannedMenuViewPages), findsOneWidget);
         expect(find.text(_en.sourceScanned), findsNothing);
         expect(
-          find.textContaining(_en.menuSourceLine(_en.scannedMenuTitle, '')),
+          find.textContaining(_en.menuSourceLine(_en.sourceScanned, '')),
           findsOneWidget,
         );
+        expect(find.textContaining(_en.sourcePasted), findsNothing);
         expect(find.text('19a3c0ffee0'), findsNothing);
         expect(find.textContaining('₪'), findsNothing);
       });
@@ -3644,7 +3669,14 @@ void main() {
           findsOneWidget,
         );
         expect(find.text(_en.scannedMenuRetakeAction), findsOneWidget);
-        expect(find.text('Grilled salmon'), findsOneWidget);
+        // The dish is still listed (the header is named by it too, #609).
+        expect(
+          find.descendant(
+            of: find.byType(DishCard),
+            matching: find.text('Grilled salmon'),
+          ),
+          findsOneWidget,
+        );
       });
 
       testWidgets('a one-page scan too small to read well speaks of the '
@@ -3691,7 +3723,14 @@ void main() {
           findsOneWidget,
         );
         expect(find.text(_en.scannedMenuRetakeAction), findsOneWidget);
-        expect(find.text('Grilled salmon'), findsOneWidget);
+        // The dish is still listed (the header is named by it too, #609).
+        expect(
+          find.descendant(
+            of: find.byType(DishCard),
+            matching: find.text('Grilled salmon'),
+          ),
+          findsOneWidget,
+        );
       });
 
       testWidgets('with pages both too small and unread, one retake action '
@@ -3920,9 +3959,64 @@ void main() {
         expect(tester.takeException(), isNull);
       });
 
-      testWidgets('a scan with no pages held keeps the Pasted menu header', (
-        tester,
-      ) async {
+      testWidgets('a scan whose pages are gone still reads as scanned, '
+          'from the page numbers its dishes keep (issue #609)', (tester) async {
+        // Act: no pages held, but the dishes remember their pages (D22).
+        await _pump(tester, _pagedScanController(), ref: _scanRef);
+        await tester.pumpAndSettle();
+
+        // Assert
+        expect(_headerTitle(tester), 'Grilled salmon, Caesar salad…');
+        expect(find.textContaining('${_en.sourceScanned} · '), findsOneWidget);
+        expect(find.textContaining(_en.sourcePasted), findsNothing);
+      });
+
+      testWidgets('the shared text names a paste as its header does '
+          '(issue #609)', (tester) async {
+        // Arrange
+        final steak = _dish('Steak', id: 'green');
+        final fries = _dish('Fries', id: 'yellow');
+        final menu = _menuOf([steak, fries], ref: _scanRef);
+        final analysis = MenuAnalysed(
+          dishes: [
+            _verdictFor(steak, DishVerdict.orderAsIs),
+            _verdictFor(fries, DishVerdict.nonKeto),
+          ],
+          unclassified: const <String>[],
+          engine: const RulesEngine(
+            reason: MenuAnalysisFailureReason.notConfigured,
+          ),
+          analysedAt: DateTime.utc(2026),
+        );
+        final controller = _controllerFor(
+          repository: FakeMenuRepository()
+            ..stub(_scanRef, MenuFetched(menu: menu, fromCache: true)),
+          classifier: FakeMenuClassifier()..respondWith(analysis),
+        );
+        final sharer = FakeMenuSharer();
+        await _pump(tester, controller, ref: _scanRef, menuSharer: sharer);
+        await tester.pumpAndSettle();
+
+        // Act
+        await tester.tap(find.byTooltip(_en.actionMoreMenuOptions));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(_en.actionShareMenu));
+        await tester.pumpAndSettle();
+
+        // Assert
+        expect(_headerTitle(tester), 'Steak, Fries');
+        expect(
+          sharer.shareCalls.single.text,
+          MenuShareText.build(
+            venueName: 'Steak, Fries',
+            menu: menu,
+            analysis: analysis,
+          ),
+        );
+      });
+
+      testWidgets('a scan with no pages held and no page numbers reads as '
+          'pasted (issue #609)', (tester) async {
         // Arrange: pages held for another scan only.
         final registry = ScannedPagesRegistry()
           ..put(
@@ -3940,7 +4034,7 @@ void main() {
         await tester.pumpAndSettle();
 
         // Assert
-        expect(find.text(_en.sourceScanned), findsOneWidget);
+        expect(find.textContaining('${_en.sourcePasted} · '), findsOneWidget);
         expect(find.text(_en.scannedMenuReadFromPages), findsNothing);
         expect(find.text(_en.scannedMenuViewPages), findsNothing);
       });
@@ -3980,11 +4074,15 @@ void main() {
         await tester.pumpAndSettle();
 
         // Assert
-        expect(find.text(_he.scannedMenuTitle), findsOneWidget);
+        expect(_headerTitle(tester), 'Grilled salmon');
+        expect(
+          find.textContaining(_he.menuSourceLine(_he.sourceScanned, '')),
+          findsOneWidget,
+        );
         expect(find.text(_he.scannedMenuReadFromPages), findsOneWidget);
         final context = tester.element(find.text(_he.scannedMenuReadFromPages));
         expect(Directionality.of(context), ui.TextDirection.rtl);
-        final title = tester.getCenter(find.text(_he.scannedMenuTitle));
+        final title = tester.getCenter(find.byKey(menuHeaderTitleKey));
         final score = tester.getCenter(find.byType(KetoScoreBadge));
         expect(score.dx, lessThan(title.dx));
 
@@ -5308,7 +5406,7 @@ void main() {
       expect(find.text('Café Noam'), findsOneWidget);
       expect(find.text('Old name'), findsNothing);
       expect(
-        find.textContaining(_en.sourceWithCity(_en.sourceScanned, 'Haifa')),
+        find.textContaining(_en.sourceWithCity(_en.sourcePasted, 'Haifa')),
         findsOneWidget,
       );
       final stored = await history.read(_scanRef);
@@ -5316,8 +5414,8 @@ void main() {
       expect(stored.city, 'Haifa');
     });
 
-    testWidgets('an empty name falls back to the Pasted menu title and an '
-        'empty city leaves the source line bare', (tester) async {
+    testWidgets('an empty name falls back to the dishes and an empty city '
+        'leaves the source line bare (issue #609)', (tester) async {
       // Arrange
       final history = namedHistory(name: 'Old name', city: 'Lod');
       await _pump(tester, scanControllerOver(history), ref: _scanRef);
@@ -5334,7 +5432,8 @@ void main() {
 
       // Assert
       expect(find.text('Old name'), findsNothing);
-      expect(find.text(_en.sourceScanned), findsWidgets);
+      expect(_headerTitle(tester), 'Grilled salmon');
+      expect(find.textContaining('${_en.sourcePasted} · '), findsOneWidget);
       expect(find.textContaining('Lod'), findsNothing);
       expect((await history.read(_scanRef))!.name, isNull);
       expect((await history.read(_scanRef))!.city, isNull);

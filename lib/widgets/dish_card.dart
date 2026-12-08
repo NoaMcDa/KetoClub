@@ -124,55 +124,15 @@ class _DishCardState extends State<DishCard> {
     final reason = analysis == null
         ? null
         : _reasonOf(analysis, Localizations.localeOf(context).languageCode);
-    // The badge/name/description/price block, full width: the artboard's
-    // photo tile is gone, since KetoClub shows no platform's photographs
-    // (architecture.md D39). The note and script-disclosure rows follow.
-    final textColumn = Column(
+    // The name/description/reason/price block. Sizes and the 6px rhythm
+    // are the artboard's dish row (`.design/Main.dc.html`): a 15px bold
+    // name, a 12.5px `--ink2` description at 1.45 line height, and a
+    // 13.5px bold price. The name and description are menu content, laid
+    // out in the menu's own direction rather than the UI's
+    // (contentDirection).
+    final details = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Sizes and the 6px rhythm are the artboard's dish row
-        // (`.design/Main.dc.html`): a 15px bold name, a 12.5px `--ink2`
-        // description at 1.45 line height, and a 13.5px bold price.
-        // The "add a note" icon sits at the corner of this header, opposite
-        // the badge, only while there is no note (issue #240); once a note
-        // exists the full-width note row below replaces it.
-        if (analysis != null || showAddNote) ...[
-          // A Wrap, not a Row: at a large text scale the badge and the
-          // 36px icon can outgrow one line together.
-          SizedBox(
-            width: double.infinity,
-            child: Wrap(
-              alignment: analysis != null
-                  ? WrapAlignment.spaceBetween
-                  : WrapAlignment.end,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                if (analysis != null && widget.provisional)
-                  // One child of the outer Wrap, so the note icon stays at
-                  // the far end; wraps itself at a large text scale.
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 4,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      StatusBadge(verdict: analysis.verdict),
-                      const ProvisionalBadge(),
-                    ],
-                  )
-                else if (analysis != null)
-                  StatusBadge(verdict: analysis.verdict),
-                if (showAddNote)
-                  _AddNoteButton(onPressed: () => widget.onEditNote!(row)),
-              ],
-            ),
-          ),
-          const SizedBox(height: 6),
-        ] else if (widget.unclassified) ...[
-          const UnclassifiedBadge(),
-          const SizedBox(height: 6),
-        ],
-        // The name and description are menu content, laid out in the
-        // menu's own direction rather than the UI's (contentDirection).
         SizedBox(
           width: double.infinity,
           child: Text(
@@ -228,6 +188,74 @@ class _DishCardState extends State<DishCard> {
         ],
       ],
     );
+    // The badge header over [details], full width: the artboard's photo
+    // tile is gone, since KetoClub shows no platform's photographs
+    // (architecture.md D39). The note and script-disclosure rows follow.
+    //
+    // The "add a note" icon sits at the corner of the header, opposite the
+    // badge, only while there is no note (issue #240); once a note exists
+    // the full-width note row below replaces it. With no badge (an English
+    // menu, D40, or one not analysed yet) there is no header: the icon sits
+    // beside the dish instead, so no empty band is left above the name
+    // (issue #610).
+    final Widget textColumn;
+    if (analysis != null) {
+      textColumn = Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // A Wrap, not a Row: at a large text scale the badge and the
+          // 36px icon can outgrow one line together.
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                if (widget.provisional)
+                  // One child of the outer Wrap, so the note icon stays at
+                  // the far end; wraps itself at a large text scale.
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      StatusBadge(verdict: analysis.verdict),
+                      const ProvisionalBadge(),
+                    ],
+                  )
+                else
+                  StatusBadge(verdict: analysis.verdict),
+                if (showAddNote)
+                  _AddNoteButton(onPressed: () => widget.onEditNote!(row)),
+              ],
+            ),
+          ),
+          const SizedBox(height: 6),
+          details,
+        ],
+      );
+    } else if (widget.unclassified) {
+      textColumn = Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const UnclassifiedBadge(),
+          const SizedBox(height: 6),
+          details,
+        ],
+      );
+    } else if (showAddNote) {
+      textColumn = Row(
+        key: const ValueKey('dishCardUnjudgedRow'),
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(child: details),
+          const SizedBox(width: 4),
+          _AddNoteButton(onPressed: () => widget.onEditNote!(row)),
+        ],
+      );
+    } else {
+      textColumn = details;
+    }
     final content = Padding(
       padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
       child: Column(

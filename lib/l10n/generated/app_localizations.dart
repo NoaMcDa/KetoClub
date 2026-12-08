@@ -614,6 +614,12 @@ abstract class AppLocalizations {
   /// **'Open-source licences'**
   String get settingsAboutLicences;
 
+  /// Under a package's name on the open-source licences page: how many licences it has (#611).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 licence} other{{count} licences}}'**
+  String licencesPackageCount(num count);
+
   /// No description provided for @settingsAboutPrivacy.
   ///
   /// In en, this message translates to:
@@ -895,6 +901,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, one{1 dish} other{{count} dishes}}'**
   String savedEntryDishCount(num count);
+
+  /// A Recent row's note for an English menu, which gets no verdicts for now (D40, #610).
+  ///
+  /// In en, this message translates to:
+  /// **'No verdicts: English menu'**
+  String get savedEntryNoVerdictsEnglish;
 
   /// No description provided for @savedRemove.
   ///
@@ -1814,11 +1826,29 @@ abstract class AppLocalizations {
   /// **'Open this site\'s menu'**
   String get scanPasteOpenSite;
 
-  /// No description provided for @sourceScanned.
+  /// What a menu read from photographed pages or a PDF is called: the label under its name, and its name when no dish is known (#609).
+  ///
+  /// In en, this message translates to:
+  /// **'Scanned menu'**
+  String get sourceScanned;
+
+  /// What a menu pasted as text is called: the label under its name, and its name when no dish is known (#609).
   ///
   /// In en, this message translates to:
   /// **'Pasted menu'**
-  String get sourceScanned;
+  String get sourcePasted;
+
+  /// A scanned or pasted menu when nothing on the device says which it was, such as one no longer saved here (#609).
+  ///
+  /// In en, this message translates to:
+  /// **'Scanned or pasted menu'**
+  String get sourceScanOrPaste;
+
+  /// The label under a website menu's name when that name is already the site's address (#609).
+  ///
+  /// In en, this message translates to:
+  /// **'Restaurant website'**
+  String get sourceWebsite;
 
   /// No description provided for @sourceWithCity.
   ///
@@ -1837,12 +1867,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Menu no longer saved'**
   String get fetchFailedScanNotSavedTitle;
-
-  /// No description provided for @scannedMenuTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Scanned menu'**
-  String get scannedMenuTitle;
 
   /// Under a scanned menu's header: the dishes were read from the user's own photographs or PDF, on KetoClub's server (D33, issue #506). Draft wording, to confirm with the owner (#558).
   ///

@@ -309,6 +309,18 @@ class AppLocalizationsHe extends AppLocalizations {
   String get settingsAboutLicences => 'רישיונות קוד פתוח';
 
   @override
+  String licencesPackageCount(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count רישיונות',
+      two: 'שני רישיונות',
+      one: 'רישיון אחד',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get settingsAboutPrivacy => 'פרטיות';
 
   @override
@@ -493,6 +505,9 @@ class AppLocalizationsHe extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get savedEntryNoVerdictsEnglish => 'אין פסיקות: תפריט באנגלית';
 
   @override
   String get savedRemove => 'הסר';
@@ -1148,7 +1163,16 @@ class AppLocalizationsHe extends AppLocalizations {
   String get scanPasteOpenSite => 'פתחו את התפריט מהאתר';
 
   @override
-  String get sourceScanned => 'תפריט שהודבק';
+  String get sourceScanned => 'תפריט סרוק';
+
+  @override
+  String get sourcePasted => 'תפריט שהודבק';
+
+  @override
+  String get sourceScanOrPaste => 'תפריט שנסרק או הודבק';
+
+  @override
+  String get sourceWebsite => 'אתר המסעדה';
 
   @override
   String sourceWithCity(String platform, String city) {
@@ -1161,9 +1185,6 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get fetchFailedScanNotSavedTitle => 'התפריט כבר לא שמור';
-
-  @override
-  String get scannedMenuTitle => 'תפריט סרוק';
 
   @override
   String get scannedMenuReadFromPages => 'נקרא מהעמודים שלכם';
