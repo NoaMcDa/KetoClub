@@ -98,6 +98,7 @@ String? fetchFailureTitle(
   MenuFetchFailureReason.backendUnavailable ||
   MenuFetchFailureReason.menuNotFound ||
   MenuFetchFailureReason.disallowedByRobots ||
+  MenuFetchFailureReason.websiteRefused ||
   MenuFetchFailureReason.jsOnlyPage ||
   MenuFetchFailureReason.websiteUnreachable ||
   MenuFetchFailureReason.websiteTooLarge ||

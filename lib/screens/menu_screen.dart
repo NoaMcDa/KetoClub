@@ -686,7 +686,8 @@ class _MenuScreenState extends State<MenuScreen> {
         MenuFetchFailureReason.notFound ||
         MenuFetchFailureReason.menuNotFound ||
         MenuFetchFailureReason.notARestaurant => Icons.search_off,
-        MenuFetchFailureReason.disallowedByRobots => Icons.block,
+        MenuFetchFailureReason.disallowedByRobots ||
+        MenuFetchFailureReason.websiteRefused => Icons.block,
         MenuFetchFailureReason.platformChanged ||
         MenuFetchFailureReason.unsupportedSource ||
         MenuFetchFailureReason.jsOnlyPage ||
