@@ -42,7 +42,9 @@ How one picture is read:
    page before it is returned.
 
 :func:`surya_menu` turns the pages into dishes through the paste parser
-(``app.keto.text_menu``, unchanged) until #569's structurer replaces it.
+(``app.keto.text_menu``, unchanged): the bake-off's baseline, which the
+served path does not call. The served path (``app.services.surya_improver``) uses
+#569's structurer by position instead.
 
 Synchronous, and :meth:`SuryaReader.read` never raises. No picture or line
 read is logged: the log carries counts and outcomes only.
@@ -210,7 +212,8 @@ class SuryaRead:
 class SuryaCounters:
     """Counts over every page read since the process started (#566's
     "the metrics count removed lines"): pages by outcome, requests,
-    retries, and lines the loop guard removed or shortened. Thread-safe:
+    retries, lines the loop guard removed or shortened, and pages the
+    readability gate kept from the reader (#565, counted by the improver). Thread-safe:
     the reader runs in worker threads. Numbers only, never text."""
 
     def __init__(self) -> None:
@@ -220,6 +223,7 @@ class SuryaCounters:
         self._retries = 0
         self._removed = 0
         self._shortened = 0
+        self._skipped: dict[str, int] = {"too_small": 0, "no_text": 0}
 
     def count(self, read: SuryaRead) -> None:
         """One page read."""
@@ -230,9 +234,17 @@ class SuryaCounters:
             self._removed += read.lines_removed
             self._shortened += read.lines_shortened
 
+    def count_skipped(self, readability: str) -> None:
+        """One page the readability gate (#565) kept from the reader:
+        ``too_small`` or ``no_text`` (any other answer is not counted)."""
+        with self._lock:
+            if readability in self._skipped:
+                self._skipped[readability] += 1
+
     def snapshot(self) -> dict[str, Any]:
         """``{"pages": {outcome: n}, "requests", "retries",
-        "loop_guard_lines_removed", "loop_guard_lines_shortened"}``."""
+        "loop_guard_lines_removed", "loop_guard_lines_shortened",
+        "skipped_too_small", "skipped_no_text"}``."""
         with self._lock:
             return {
                 "pages": dict(self._pages),
@@ -240,6 +252,8 @@ class SuryaCounters:
                 "retries": self._retries,
                 "loop_guard_lines_removed": self._removed,
                 "loop_guard_lines_shortened": self._shortened,
+                "skipped_too_small": self._skipped["too_small"],
+                "skipped_no_text": self._skipped["no_text"],
             }
 
 

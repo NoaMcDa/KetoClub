@@ -38,7 +38,7 @@ them; the read is logged as counts only.
 import asyncio
 import logging
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Literal
 
@@ -46,7 +46,7 @@ from fastapi import Request
 
 from app.errors import BackendError
 from app.keto.models import AnalysisOptionsSnapshot, Menu, MenuAnalysed
-from app.reading.readable import too_small_pages
+from app.reading.readable import Readability, page_readability, too_small_pages
 from app.reading.reader import PageReader, Reading
 from app.reading.structure import structure
 from app.reading.words import PageWords
@@ -61,7 +61,9 @@ class Scanned:
     """The menu read from the pages, its analysis, where the analysis came
     from (the route's ``X-KetoClub-Cache``), and the scan pages (1-based)
     Tesseract read words from: the pages a background job may read again
-    (#567)."""
+    (#567), each with the readability gate's answer (#565), worked out once
+    from this reading's words so the job never reads a page twice to know
+    whether Surya may have it."""
 
     menu: Menu
     analysis: MenuAnalysed
@@ -69,6 +71,7 @@ class Scanned:
     too_small_pages: tuple[int, ...] = ()
     unread_pages: tuple[int, ...] = ()
     ocr_pages: frozenset[int] = frozenset()
+    readability: dict[int, Readability] = field(default_factory=dict)
 
 
 @dataclass(frozen=True, slots=True)
@@ -161,11 +164,31 @@ async def scan(
         analysis=result.analysis,
         cache=result.cache,
         ocr_pages=frozenset(page.page for page in reading.pages if not page.styled),
+        readability=ocr_readability(reading.pages),
         too_small_pages=tuple(
             page for page in too_small_pages(reading.pages) if page not in unread
         ),
         unread_pages=unread,
     )
+
+
+def ocr_readability(read: Sequence[PageWords]) -> dict[int, Readability]:
+    """The readability gate's answer (#565) for each scan page Tesseract
+    read: ``readable`` only when every page read under that number is (a
+    scanned PDF gives several); else ``too_small`` when one of them is,
+    else ``no_text``. A page read from a text layer is not listed."""
+    answers: dict[int, list[Readability]] = {}
+    for page in read:
+        if not page.styled:
+            answers.setdefault(page.page, []).append(page_readability(page))
+    return {
+        number: Readability.READABLE
+        if all(answer is Readability.READABLE for answer in found)
+        else Readability.TOO_SMALL
+        if Readability.TOO_SMALL in found
+        else Readability.NO_TEXT
+        for number, found in answers.items()
+    }
 
 
 def unread_pages(read: Sequence[PageWords], count: int) -> tuple[int, ...]:

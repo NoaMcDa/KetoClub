@@ -68,11 +68,18 @@ queue running out (#552), ``badResponse`` a Keton failure."""
 @dataclass(frozen=True, slots=True)
 class ClassifyContext:
     """Everything :func:`classify` reads from the app, bundled once per
-    request. ``install_id`` keys ``keton_limiter`` and nothing else."""
+    request. ``install_id`` keys ``keton_limiter`` and nothing else.
+
+    ``install_id`` ``None`` is a background classification (a scan read
+    again, #561, :meth:`background`): no request is waiting on it and no
+    install asked for it, so it spends no bucket, and it takes a Keton slot
+    only when one is free and no request is waiting for one
+    (``app.services.keton_classify``), so it never delays a live request
+    by more than the one inference it may already be running."""
 
     settings: Settings
     engine: Engine
-    install_id: str
+    install_id: str | None
     keton: ModelState
     """The Keton bundle, loaded or not (#522)."""
     keton_limiter: RateLimiter
@@ -90,7 +97,17 @@ class ClassifyContext:
         """The context for one request: the app's settings and database,
         Keton's bundle, bucket, inference slots and prediction log, and the
         counters (#539)."""
-        state = request.app.state
+        return cls._from_state(request.app.state, install_id)
+
+    @classmethod
+    def background(cls, state: Any) -> "ClassifyContext":
+        """The context for a background classification (#561): the app's
+        ``state`` (``app.state``) with no install id. Built on the event
+        loop, after the lifespan has made the database and Keton's slots."""
+        return cls._from_state(state, None)
+
+    @classmethod
+    def _from_state(cls, state: Any, install_id: str | None) -> "ClassifyContext":
         return cls(
             settings=state.settings,
             engine=state.engine,

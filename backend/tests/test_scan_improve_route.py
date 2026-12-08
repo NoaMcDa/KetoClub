@@ -146,7 +146,18 @@ def test_with_the_default_setting_the_answer_is_as_before() -> None:
 
 
 def test_surya_with_no_improver_configured_adds_no_field() -> None:
-    with _client(None, SCAN_PHOTO_READER="surya") as test_client:
+    app_settings = settings(
+        SCAN_PHOTO_READER="surya", SURYA_SERVER_URL="http://127.0.0.1:8094"
+    )
+    app = create_app(settings=app_settings)
+    app.state.scan_improvements = ImprovementQueue.from_settings(
+        app_settings, None, app.state.metrics
+    )
+    app.state.page_reader = PageReader(
+        tesseract=Tesseract("tesseract"),
+        runner=FakeTesseract([_PAGE_ONE, _PAGE_TWO]),
+    )
+    with TestClient(app) as test_client:
         body = _scan(test_client)
     # Its pages are small photos, so #565 may add tooSmallPages.
     assert "improvement" not in body
