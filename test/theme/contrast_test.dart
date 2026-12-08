@@ -211,5 +211,18 @@ void main() {
       final ratio = _contrastRatio(AppTokens.darkInk3, background);
       expect(ratio, closeTo(5.08, 0.05));
     });
+
+    // QA round 2 (#619) thought the dark "Skip" pill looked faint by eye.
+    // Its 10px capitals are small text, so 4.5:1 is the bar; measured in
+    // a release web build's screenshot, it draws exactly these two tokens
+    // (#FF968A on #461D1A).
+    test('the Skip pill, red ink on its pill, measures 6.88:1 (issue '
+        '#619)', () {
+      expect(colors.red.pill, AppTokens.darkRedTint);
+      expect(colors.red.ink, AppTokens.darkRedInk);
+      final ratio = _contrastRatio(colors.red.ink, colors.red.pill);
+      expect(ratio, closeTo(6.88, 0.05));
+      expect(ratio, greaterThanOrEqualTo(_aaMinimum));
+    });
   });
 }

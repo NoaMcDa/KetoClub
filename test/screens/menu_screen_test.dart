@@ -657,6 +657,78 @@ void main() {
       handle.dispose();
     });
 
+    testWidgets("the venue's heading reads its name alone, the score is a "
+        'node of its own, and each category is a heading under it '
+        '(issue #619)', (tester) async {
+      // Arrange: two categories and a score.
+      final handle = tester.ensureSemantics();
+      final steak = _dish('Steak', id: 'steak');
+      final salad = _dish('Greek salad', id: 'salad');
+      final menu = Menu(
+        venueRef: _ref,
+        currency: 'ILS',
+        fetchedAt: DateTime.utc(2026),
+        categories: [
+          MenuCategory(id: 'c1', name: 'Starters', dishes: [salad]),
+          MenuCategory(id: 'c2', name: 'Mains', dishes: [steak]),
+        ],
+        venueName: 'Sunny Diner',
+      );
+      final controller = _controllerFor(
+        repository: FakeMenuRepository()..stub(_ref, MenuFetched(menu: menu)),
+        classifier: FakeMenuClassifier()
+          ..respondWith(
+            MenuAnalysed(
+              dishes: [
+                _verdictFor(salad, DishVerdict.orderAsIs),
+                _verdictFor(steak, DishVerdict.orderAsIs),
+              ],
+              unclassified: const <String>[],
+              engine: const ModelEngine(model: 'keton', version: '0.4'),
+              analysedAt: DateTime.utc(2026),
+            ),
+          ),
+      );
+
+      // Act
+      await _pump(tester, controller);
+      await tester.pumpAndSettle();
+
+      // Assert: the title, with no score in it.
+      final title = tester.getSemantics(find.text('Sunny Diner'));
+      expect(title, isSemantics(label: 'Sunny Diner', isHeader: true));
+      expect(title.childrenCount, 0);
+      final score = controller.ketoScoreOutOfTen!.toStringAsFixed(1);
+      expect(
+        tester.getSemantics(find.byType(KetoScoreBadge)),
+        isSemantics(
+          label: _en.menuKetoScoreSemanticLabel(score),
+          isHeader: false,
+        ),
+      );
+
+      // Assert: a category's name is drawn twice, as a jump chip and as
+      // the list's header; the header is an h3 of its own, the chip not.
+      for (final category in ['Starters', 'Mains']) {
+        final headings = [
+          for (var i = 0; i < find.text(category).evaluate().length; i++)
+            tester.getSemantics(find.text(category).at(i)),
+        ].where((node) => node.getSemanticsData().flagsCollection.isHeader);
+        expect(headings, hasLength(1), reason: category);
+        expect(
+          headings.single,
+          isSemantics(label: category, isHeader: true),
+          reason: category,
+        );
+        expect(
+          headings.single.getSemanticsData().headingLevel,
+          3,
+          reason: category,
+        );
+      }
+      handle.dispose();
+    });
+
     testWidgets('the app bar names the venue once the header scrolls under '
         'it, and the score badge stays in the body (issue #237)', (
       tester,

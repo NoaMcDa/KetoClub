@@ -204,6 +204,31 @@ void main() {
       },
     );
 
+    testWidgets('each group label is a heading of its own, one level under '
+        "the screen's title, for a screen reader (issue #619)", (tester) async {
+      // Arrange
+      final handle = tester.ensureSemantics();
+      final controller = _controllerFor();
+
+      // Act
+      await _pump(tester, controller);
+      await tester.pumpAndSettle();
+
+      // Assert: the label alone, so the web build draws it as an h3.
+      for (final label in [
+        _en.settingsLanguage,
+        _en.settingsAppearance,
+        _en.settingsFilter,
+        _en.settingsCacheSection,
+      ]) {
+        final node = tester.getSemantics(find.text(label));
+        expect(node, isSemantics(label: label, isHeader: true), reason: label);
+        expect(node.getSemanticsData().headingLevel, 3, reason: label);
+        expect(node.childrenCount, 0, reason: label);
+      }
+      handle.dispose();
+    });
+
     testWidgets('the drinks guide moved to Explore: Settings has no drinks '
         'row (issue #257)', (tester) async {
       // Arrange
