@@ -17,7 +17,7 @@ the removal of Gemini from the app and the backend (D32, #557), for
 scans read on the server with no tokens (D33, #506, #507), and for the
 removal of what was left for a language model (D34, #557), for a PDF shrunk
 on the device (D35), and for the decision on a better photo reader (D36, #572),
-whose parts are built but not joined, and for the removal of two Settings
+which is built and joined and off by default, and for the removal of two Settings
 groups (D37). The branch `claude/keton-epic` has been pushed and a draft pull
 request, #573, opened on the owner's decision; it is not merged.
 It says what exists, what is deliberately unfinished, and which
@@ -41,8 +41,8 @@ engine's dietary rules, the wire and the backend's options parsing are left in
 place on purpose (removing them needs the goldens and the Python port changed
 together; the owner has not decided). Two flow tests were deleted.
 
-**D36 — Photos get a background reader (#572, epic #561; decided; the parts
-are built, off by default and not joined).** Read `architecture.md` D36 and `docs/OCR_PHOTO_BAKEOFF.md`. In short:
+**D36 — Photos get a background reader (#572, epic #561; decided; built and
+joined, off by default).** Read `architecture.md` D36 and `docs/OCR_PHOTO_BAKEOFF.md`. In short:
 
 - **The decision.** On the owner's photos the served Tesseract reader agrees
   with a hand transcription on 41% of dishes; Surya 2.5 with small images
@@ -50,23 +50,32 @@ are built, off by default and not joined).** Read `architecture.md` D36 and `doc
   reads it again in the background and replaces the reading when better, a
   PDF's text layer stays as it is, and Qwen3.5-9B (Apache-2.0) is the fallback
   if the owner rules out Datalab's licence.
-- **Built (merged on the epic), off by default.** The Surya reader and the
-  loop guard (#564, #566: `SCAN_PHOTO_READER=surya`, default `tesseract`, plus
-  `SURYA_SERVER_URL`), the background job queue and
-  `GET /v1/scan/improvements/{id}` (#567), and the app polling and replacing
-  the first reading (#568, `ScanImprovementWatcher`).
-- **Not joined.** `configured_improver` in
-  `backend/app/services/scan_improve.py` returns `None` whatever the
-  settings say, so no scan carries a ticket and no scan is improved today.
-  The improver (Surya reader, loop guard, structuring, Keton, run
-  synchronously) is the integration step; the job id also appears in the
-  request log path and should be redacted there, and the loop guard's counts
-  are not in `/v1/admin/metrics`.
-- **Not built:** the readability gate (#565), Surya's blocks into dishes by
-  position (#569), the lexicon correction (#570), `tessdata_best` for the
-  instant reading (#571). **Open:** #562 first measures whether a free host
-  can read a page in a tolerable time (the only figure, 200 to 490 s a page, is
-  from 8 desktop cores); nothing has run against a hosted Surya.
+- **Built and joined, off by default** (`SCAN_PHOTO_READER=tesseract`;
+  `surya` plus `SURYA_SERVER_URL` turns it on). `configured_improver`
+  (`backend/app/services/scan_improve.py`) builds `SuryaImprover`
+  (`backend/app/services/surya_improver.py`): a readable photograph (the
+  gate's answer, #565, carried from the first reading's words) is read by
+  Surya (#564, loop-guarded #566, word-fixed with `SCAN_WORD_FIX` #570),
+  structured by position (#569), merged with the first reading's dishes of
+  every page not improved, and classified. The job queue and
+  `GET /v1/scan/improvements/{id}` are #567's; the app polls and replaces
+  the first reading (#568, `ScanImprovementWatcher`). `tessdata_best` is an
+  option, `tessdata_fast` stays the default (#571).
+- **Keton from the worker thread.** `BackgroundClassifier` runs `classify`
+  on the event loop (`run_coroutine_threadsafe`) under
+  `ClassifyContext.background`: no install id, so no bucket, and a Keton
+  slot only when one is free and no live request waits
+  (`keton_classify.slot_when_idle`). Do not give a job an install id, and do
+  not make the background path join the semaphore's queue: a live request
+  would then wait behind it. The job id is redacted from the request log and
+  uvicorn's access log; `/v1/admin/metrics` has a `photo_reader` block.
+- **Checked:** the whole path against a fake Surya server and a fake Keton
+  runtime (`backend/tests/test_scan_photo_pipeline.py`), and one real run on
+  the desktop GPU on two public #505 photos (first answer 4 to 6 s, improved
+  13 to 20 s, both kept the first reading). **Open:** #562 first measures
+  whether a free host can read a page in a tolerable time (the only figure,
+  200 to 490 s a page, is from 8 desktop cores); nothing has run against a
+  hosted Surya.
   `backend/tools/ocr_read.py` can run Surya by hand;
   `backend/tools/photo_bakeoff_tables.py` rebuilds the bake-off's tables (see
   `backend/README.md`, "Re-running the photo bake-off").
@@ -1088,8 +1097,8 @@ this is the short list.
   its menu is opened — a score and counts only for venues already cached on the
   device, nothing fetched on load or scroll.
 - D37 (`architecture.md` §14) is the newest entry: the net-carb limit and dietary
-  toggles left Settings. D36 is the photo reader decision (#572): its parts are
-  built and not joined. `docs/OCR_PHOTO_BAKEOFF.md` has the numbers.
+  toggles left Settings. D36 is the photo reader decision (#572): built and joined,
+  off by default. `docs/OCR_PHOTO_BAKEOFF.md` has the numbers.
 - D34 (`architecture.md` §14) is an earlier entry: what was left for a
   language model is deleted (#557). Its "Old data" and "What it costs"
   paragraphs say how old cache rows are handled.

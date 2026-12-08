@@ -242,20 +242,24 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 > 413 is its own `MenuAnalysisFailureReason.tooLarge`, never "could not be
 > reached". No phone or browser has shrunk a PDF yet.
 >
-> **D36 (#572, epic #561) decides a better photo reader; its parts are built
-> and not joined.** A bake-off of free readers on 23 of the owner's menu photos
+> **D36 (#572, epic #561) decides a better photo reader; it is built, joined
+> and switched off by default.** A bake-off of free readers on 23 of the owner's menu photos
 > (`docs/OCR_PHOTO_BAKEOFF.md`) chose Surya 2.5 with small images scaled up
 > as a background reader: Tesseract still answers a photo at once, and Surya
 > reads it again later and replaces the reading when it is better; a PDF's
 > text layer is unchanged; Qwen3.5-9B is the fallback if the owner rules out
-> Surya's licence (`docs/SURYA_LICENCE.md`: the cap is $5M, not $2M). **Built,
-> off by default** (`SCAN_PHOTO_READER=tesseract`): the Surya reader and the
-> loop guard (#564, #566), the background job and its status route
-> `GET /v1/scan/improvements/{id}` (#567) and the app's polling and
-> replacement (#568). **They are not joined**: `configured_improver` returns
-> `None`, so no scan is improved today. Still open or not merged: #562 (can a
-> free host read a page fast enough), #565 (readability gate), #569 (dishes by
-> position), #570, #571; and nothing has run against a hosted Surya.
+> Surya's licence (`docs/SURYA_LICENCE.md`: the cap is $5M, not $2M). **Built
+> and joined, off by default** (`SCAN_PHOTO_READER=tesseract`; with `surya`
+> and `SURYA_SERVER_URL`): a scan's readable photographs (the gate, #565) are
+> queued (#567), read by Surya (#564, loop-guarded #566, word-fixed with
+> `SCAN_WORD_FIX`, #570), turned into dishes by position (#569) beside the
+> first reading's dishes for every page not improved, classified by Keton on
+> the event loop with no install id (`app/services/surya_improver.py`), and
+> polled and replaced by the app (#568). One real run on a desktop GPU (two
+> public #505 photos) answered first in 4 to 6 s and improved in 13 to 20 s;
+> both kept the first reading. Still open: #562 (can a free host read a page
+> fast enough; the gate for turning it on) and #563 (the owner's answer on the
+> licence); nothing has run against a hosted Surya.
 >
 > **D37 (2026-12-07) removed the net-carb limit and the dietary toggles from
 > Settings.** The rule engine's side, `ClassificationOptions` and the wire stay
@@ -529,8 +533,9 @@ backend/                       # optional local FastAPI service (D11, D12, D25, 
 │   │                          # (plus classify, scan, analysis_cache, ...; D31: keton_classify,
 │   │                          # prediction_log (MongoDB), metrics, model_bundle (the fetch
 │   │                          # tool's logic; the server never calls it, #520))
-│   │                          # D36: scan_improve (the background job queue, #567; no improver
-│   │                          # joined yet), surya_server (HTTP to a Surya llama-server, #564)
+│   │                          # D36: scan_improve (the background job queue, #567),
+│   │                          # surya_improver (the improver and BackgroundClassifier, #561),
+│   │                          # surya_server (HTTP to a Surya llama-server, #564)
 │   ├── keto/                  # the Python port of the Dart menu logic (D25); vocabulary.json is a
 │   │                          # byte copy of the golden; imports no web, HTTP or database code
 │   ├── model/                 # Keton's serving code (D31), pure like keto/: dish_input (+ schema),
@@ -542,7 +547,8 @@ backend/                       # optional local FastAPI service (D11, D12, D25, 
 │   ├── reading/               # the scan reader (D33): words, structure (pure, synthetic-box
 │   │                          # tested), pdf (pypdfium2), images (JPEG/PNG wrapped as a PDF,
 │   │                          # Lanczos upscale), tesseract (subprocess, TSV), reader; D36 (off by
-│   │                          # default): surya, surya_blocks (#564), loop_guard (#566)
+│   │                          # default): surya, surya_blocks (#564), loop_guard (#566),
+│   │                          # readable (#565), surya_structure (#569), lexicon_fix (#570)
 │   └── website/               # website locator, JSON-LD and HTML reader (port, D25)
 ├── tools/                     # (vision_smoke.py, #88's Gemini check, deleted by D32); D31:
 │                              # model_eval, prediction_stats, word_bank_seed, word_bank_mine,
@@ -980,15 +986,10 @@ up next.
   log's timestamp is rounded; the draft wording (the consent copy, the Keton
   legend lines, the `why` and named-word sentences, "Choose: {options}");
   hosting.
-- **The better photo reader (D36, epic #561).** Built and off by default:
-  the Surya reader, the loop guard, the background job with its status route
-  and the app's replacement of the first reading (#564, #566, #567, #568).
-  **Not joined** (`configured_improver` returns `None`), so no scan is
-  improved. Not built or not merged: the readability gate (#565), Surya's
-  blocks read into dishes by position (#569), food-word lexicon correction
-  (#570), `tessdata_best` for the instant reading (#571), and #562 (where it
-  can run for free). Whether Surya's licence is acceptable is the owner's
-  open answer (#563).
+- **The better photo reader (D36, epic #561) is built and joined but off by
+  default.** Turning it on waits on #562 (where it can run for free; no free
+  host has been measured) and the owner's answer on Surya's licence (#563).
+  `tessdata_best` stays an option, not the default (#571).
 
 Nothing above is stubbed — the files simply do not exist, which keeps them out of
 the coverage denominator.
@@ -1138,14 +1139,17 @@ Built, but not confirmed end to end, and not to be reported as done:
   menus and is tested against them** (`classification_rules_labelled_words_test.dart`).
   It changes rule-engine verdicts for every user; no live menu has been read
   with it on a phone or in a browser.
-- **No Surya read has run on a host, and none has improved a scan (D36).**
-  The bake-off ran Surya by hand on one Windows desktop with a GPU, on 23
-  photos and one transcriber's truth; its CPU time (200 to 490 s a page) is
-  from 8 desktop cores. The reader's code ran once for real, on one public
-  #505 page through a local llama-server (17 s, 7 blocks). The job queue and
-  the app's replacement are evidenced by fakes and a faked backend, and are
-  not joined. Whether a free host reads a page fast enough is what #562 will
-  measure.
+- **No Surya read has run on a host, and none has replaced a first reading
+  outside the tests (D36).** The bake-off ran Surya by hand on one Windows
+  desktop with a GPU, on 23 photos and one transcriber's truth; its CPU time
+  (200 to 490 s a page) is from 8 desktop cores. The joined pipeline ran for
+  real once, on that desktop's GPU with the real Keton 0.4 bundle and
+  Tesseract, on two public #505 photo units: first answers in 6.0 s and
+  4.3 s, improved answers in 19.8 s and 13.4 s, and both kept the first
+  reading (it had more described dishes). The owner's photographs, where the
+  bake-off measured Surya's gain, were not posted. The app's replacement is
+  evidenced by fakes and a faked backend. Whether a free host reads a page
+  fast enough is what #562 will measure.
 - **No human has reviewed this code.**
 - The three colour pairs that failed WCAG AA contrast (green-on-green at
   4.08:1, light `ink3`-on-bg at 2.78:1, dark `ink3`-on-bg at 4.02:1) were
