@@ -8,6 +8,7 @@ import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/platform/page_picker.dart';
 import 'package:ketoclub/services/platform/pdf/pdf_shrinker.dart';
 import 'package:ketoclub/services/venue/qr_payload_router.dart';
+import 'package:ketoclub/services/venue/venue_ref_resolver.dart';
 import 'package:ketoclub/state/menu_controller.dart' show LoadPhase;
 import 'package:ketoclub/state/scan_controller.dart';
 import 'package:ketoclub/utils/constants.dart';
@@ -30,10 +31,12 @@ import 'package:provider/provider.dart';
 /// why and suggests photographing the menu.
 ///
 /// A `SegmentedButton` splits these into modes (issue #247): "Photos &
-/// PDF", "Paste text" and, where the build can scan, "QR code". Each mode
+/// PDF", "Paste text", "Website" (issue #598: a restaurant's own site, on
+/// every platform) and, where the build can scan, "QR code". Each mode
 /// shows its own inputs and exactly one `FilledButton`, so one primary
 /// action is on screen at a time. Switching modes loses nothing: the pages
-/// and the pasted text live in [ScanController].
+/// and the pasted text live in [ScanController], the website address in
+/// this screen's state.
 ///
 /// Pages are read on KetoClub's server only (D32), so one line under
 /// Analyse pages says they go there, with a link to Settings where that
@@ -93,6 +96,13 @@ String shrinkLossMessage(PdfShrinkReport report, AppLocalizations l10n) {
 
 class _ScanScreenState extends State<ScanScreen> {
   final TextEditingController _field = TextEditingController();
+
+  /// The "Website" mode's address (issue #598).
+  final TextEditingController _website = TextEditingController();
+
+  /// Whether the last "Open the menu" had no website address to open,
+  /// until the address is edited (issue #598).
+  bool _websiteInvalid = false;
   bool _picking = false;
   ScanPageRejection? _rejection;
 
@@ -108,6 +118,7 @@ class _ScanScreenState extends State<ScanScreen> {
   @override
   void dispose() {
     _field.dispose();
+    _website.dispose();
     super.dispose();
   }
 
@@ -221,6 +232,22 @@ class _ScanScreenState extends State<ScanScreen> {
     Navigator.pushNamed(context, venueRoutePath(ref));
   }
 
+  /// Opens the menu at the "Website" mode's address (issue #598), as
+  /// Explore opens a pasted link: a restaurant's own site, or a Wolt or
+  /// 10bis link, which the menu screen reads or explains. Anything that is
+  /// not a link says so and opens nothing.
+  void _openWebsite() {
+    final text = _website.text;
+    final ref = VenueRefResolver.isExplicitLink(text)
+        ? VenueRefResolver.resolve(text)
+        : null;
+    if (ref == null) {
+      setState(() => _websiteInvalid = true);
+      return;
+    }
+    _open(ref);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -251,6 +278,10 @@ class _ScanScreenState extends State<ScanScreen> {
                   value: _ScanMode.paste,
                   label: Text(l10n.scanScreenModePaste),
                 ),
+                ButtonSegment(
+                  value: _ScanMode.website,
+                  label: Text(l10n.scanScreenModeWebsite),
+                ),
                 if (controller.qrAvailable)
                   ButtonSegment(
                     value: _ScanMode.qr,
@@ -265,6 +296,7 @@ class _ScanScreenState extends State<ScanScreen> {
             ...switch (mode) {
               _ScanMode.pages => _pagesMode(l10n, controller),
               _ScanMode.paste => _pasteMode(l10n, controller),
+              _ScanMode.website => _websiteMode(l10n),
               _ScanMode.qr => _qrMode(l10n, controller),
             },
           ],
@@ -509,6 +541,42 @@ class _ScanScreenState extends State<ScanScreen> {
     ];
   }
 
+  /// "Website" (issue #598): what it does, the address field, and "Open
+  /// the menu". The menu screen reads the site and says what went wrong
+  /// if it could not.
+  List<Widget> _websiteMode(AppLocalizations l10n) {
+    final theme = Theme.of(context);
+    return [
+      Text(l10n.scanWebsiteIntro, style: theme.textTheme.bodyMedium),
+      const SizedBox(height: 16),
+      TextField(
+        controller: _website,
+        keyboardType: TextInputType.url,
+        textInputAction: TextInputAction.go,
+        autocorrect: false,
+        onChanged: (_) {
+          if (_websiteInvalid) setState(() => _websiteInvalid = false);
+        },
+        onSubmitted: (_) => _openWebsite(),
+        decoration: InputDecoration(
+          prefixIcon: const Icon(Icons.link),
+          labelText: l10n.scanWebsiteLabel,
+          hintText: l10n.scanWebsiteHint,
+          errorText: _websiteInvalid ? l10n.scanWebsiteInvalid : null,
+          errorMaxLines: 3,
+        ),
+      ),
+      const SizedBox(height: 16),
+      SizedBox(
+        width: double.infinity,
+        child: FilledButton(
+          onPressed: _openWebsite,
+          child: Text(l10n.scanWebsiteOpen),
+        ),
+      ),
+    ];
+  }
+
   /// "QR code" (only where the build has a camera scanner): what it does,
   /// "Scan QR code", and why the last code led nowhere, if it did.
   List<Widget> _qrMode(AppLocalizations l10n, ScanController controller) {
@@ -562,13 +630,16 @@ class _ScanNotice extends StatelessWidget {
   );
 }
 
-/// The Scan tab's three ways in (issue #247), one primary action each.
+/// The Scan tab's ways in (issues #247, #598), one primary action each.
 enum _ScanMode {
   /// Photograph pages, choose photos or choose a PDF, then analyse them.
   pages,
 
   /// Paste a menu's text.
   paste,
+
+  /// Open a restaurant's own website (issue #598).
+  website,
 
   /// Scan a table's QR code (only where the build has a camera scanner).
   qr,

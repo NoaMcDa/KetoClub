@@ -86,19 +86,135 @@ void main() {
       );
     }
 
-    testWidgets('renders nothing for blockedByBrowser', (tester) async {
+    testWidgets('blockedByBrowser offers the Scan tab first and back to '
+        'search beside it, never a retry (issue #575)', (tester) async {
+      // Arrange
+      var scanned = false;
+      var wentBack = false;
+      var retried = false;
+
       // Act
       await _pump(
         tester,
-        const FetchFailureAction(
+        FetchFailureAction(
           reason: MenuFetchFailureReason.blockedByBrowser,
+          onRetry: () => retried = true,
+          onBackToSearch: () => wentBack = true,
+          onOpenScan: () => scanned = true,
+        ),
+      );
+
+      // Assert: the filled button is the Scan tab's.
+      expect(find.text(_en.actionRetry), findsNothing);
+      expect(
+        find.widgetWithText(FilledButton, _en.actionOpenScan),
+        findsOneWidget,
+      );
+      expect(
+        find.widgetWithText(OutlinedButton, _en.actionBackToSearch),
+        findsOneWidget,
+      );
+
+      // Act
+      await tester.tap(find.text(_en.actionOpenScan));
+      await tester.tap(find.text(_en.actionBackToSearch));
+      await tester.pump();
+
+      // Assert
+      expect(scanned, isTrue);
+      expect(wentBack, isTrue);
+      expect(retried, isFalse);
+    });
+
+    testWidgets('blockedByBrowser with no Scan action still goes back to '
+        'search', (tester) async {
+      // Arrange
+      var wentBack = false;
+
+      // Act
+      await _pump(
+        tester,
+        FetchFailureAction(
+          reason: MenuFetchFailureReason.blockedByBrowser,
+          onBackToSearch: () => wentBack = true,
+        ),
+      );
+      await tester.tap(find.text(_en.actionBackToSearch));
+      await tester.pump();
+
+      // Assert
+      expect(wentBack, isTrue);
+      expect(find.text(_en.actionOpenScan), findsNothing);
+      expect(find.text(_en.actionRetry), findsNothing);
+    });
+
+    for (final (reason, first) in [
+      (MenuFetchFailureReason.websiteUnreachable, _en.actionRetry),
+      (MenuFetchFailureReason.websiteRateLimited, _en.actionRetry),
+      (MenuFetchFailureReason.websitePdfUnread, _en.actionRetry),
+      (MenuFetchFailureReason.menuNotFound, _en.actionBackToSearch),
+      (MenuFetchFailureReason.disallowedByRobots, _en.actionBackToSearch),
+      (MenuFetchFailureReason.jsOnlyPage, _en.actionBackToSearch),
+      (MenuFetchFailureReason.websiteTooLarge, _en.actionBackToSearch),
+    ]) {
+      testWidgets('a website failure ($reason) offers "$first" and the Scan '
+          'tab beside it (issue #598)', (tester) async {
+        // Arrange
+        var scanned = false;
+
+        // Act
+        await _pump(
+          tester,
+          FetchFailureAction(
+            reason: reason,
+            onRetry: () {},
+            onBackToSearch: () {},
+            onOpenScan: () => scanned = true,
+          ),
+        );
+        await tester.tap(find.text(_en.actionOpenScan));
+        await tester.pump();
+
+        // Assert
+        expect(find.widgetWithText(FilledButton, first), findsOneWidget);
+        expect(
+          find.widgetWithText(OutlinedButton, _en.actionOpenScan),
+          findsOneWidget,
+        );
+        expect(scanned, isTrue);
+      });
+    }
+
+    testWidgets('a failure that is not a website or the browser never '
+        'offers the Scan tab', (tester) async {
+      // Act
+      await _pump(
+        tester,
+        FetchFailureAction(
+          reason: MenuFetchFailureReason.notFound,
+          onBackToSearch: () {},
+          onOpenScan: () {},
         ),
       );
 
       // Assert
-      expect(find.text(_en.actionRetry), findsNothing);
-      expect(find.text(_en.actionBackToSearch), findsNothing);
-      expect(find.byType(FilledButton), findsNothing);
+      expect(find.text(_en.actionOpenScan), findsNothing);
+    });
+
+    testWidgets('a website failure with no Scan action shows its own action '
+        'alone', (tester) async {
+      // Act
+      await _pump(
+        tester,
+        FetchFailureAction(
+          reason: MenuFetchFailureReason.websiteUnreachable,
+          onRetry: () {},
+        ),
+      );
+
+      // Assert
+      expect(find.text(_en.actionRetry), findsOneWidget);
+      expect(find.text(_en.actionOpenScan), findsNothing);
     });
   });
 }

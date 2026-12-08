@@ -9,6 +9,7 @@
   "actionCopied": "הועתק",
   "actionRefreshMenu": "רענן תפריט",
   "actionBackToSearch": "חזרה לחיפוש",
+  "actionOpenScan": "הדבקה או סריקה של תפריט",
   "offlineBannerMessage": "אין חיבור לאינטרנט.",
   "actionShareMenu": "שתף תפריט",
   "menuShareCopied": "אי אפשר לשתף מכאן, ולכן סיכום התפריט הועתק. הדביקו אותו איפה שתרצו לשתף.",
@@ -17,8 +18,11 @@
   "actionCancel": "ביטול",
 
   "venueSearchLabel": "חיפוש מסעדה",
-  "venueSearchHint": "חפשו לפי שם, או הדביקו קישור מוולט",
-  "venueSearchInvalid": "קטוקלאב לא יודע לקרוא תפריט משם עדיין. הדביקו קישור למסעדה בוולט או את המזהה שלה.",
+  "venueSearchHint": "חפשו לפי שם, או הדביקו קישור מ‑Wolt או מאתר",
+  "venueSearchInvalid": "קטוקלאב לא יודע לקרוא תפריט משם עדיין. הדביקו קישור למסעדה ב‑Wolt או ב‑10bis, או את האתר של המסעדה.",
+  "venueSearchLabelWeb": "האתר של המסעדה",
+  "venueSearchHintWeb": "www.restaurant.co.il",
+  "venueSearchInvalidWeb": "זו לא כתובת של אתר. הדביקו כתובת כמו www.restaurant.co.il, או השתמשו בלשונית הסריקה.",
   "venueSearchOpenLink": "פתח קישור",
   "venueSearchContinueWith": "המשיכו עם {venue}",
   "@venueSearchContinueWith": {
@@ -102,7 +106,8 @@
   "settingsAboutLinkFailed": "לא ניתן היה לפתוח את הקישור.",
 
   "fetchFailedOffline": "אין חיבור, ולכן לא היה אפשר לקרוא את התפריט.",
-  "fetchFailedBlockedByBrowser": "דפדפן לא יכול לקרוא תפריטים מ{platform}: {platform} חוסמת בקשות מאתרים אחרים. פתחו את הקישור באפליקציית קטוקלאב בטלפון במקום.",
+  "fetchFailedBlockedByBrowserTitle": "לא זמין בדפדפן",
+  "fetchFailedBlockedByBrowser": "קטוקלאב פותח תפריטים מ‑{platform} רק באפליקציה לטלפון, לא בדפדפן. במקום זה הדביקו או צלמו את התפריט בלשונית הסריקה, או פתחו את האתר של המסעדה.",
   "@fetchFailedBlockedByBrowser": {
     "placeholders": { "platform": { "type": "String" } }
   },
@@ -222,7 +227,10 @@
 
   "discoveryTitle": "איפה לאכול",
   "discoveryEmptyTitle": "מצאו איפה לאכול",
-  "discoveryEmptyBody": "השתמשו במיקום שלכם או בחרו עיר כדי לראות מסעדות בסביבה, חפשו לפי שם, או הדביקו למעלה קישור מוולט כדי לפתוח את התפריט המסווג לפי קטו.",
+  "discoveryEmptyBody": "השתמשו במיקום שלכם או בחרו עיר כדי לראות מסעדות בסביבה, חפשו לפי שם, או הדביקו למעלה קישור מ‑Wolt או אתר של מסעדה כדי לפתוח את התפריט המסווג לפי קטו.",
+  "discoveryWebTitle": "מה עובד בדפדפן",
+  "discoveryWebBody": "בדפדפן אי אפשר להציג מסעדות בסביבה או לפתוח תפריטים מ‑Wolt ומ‑10bis. קטוקלאב יכול לקרוא את האתר של המסעדה, או תפריט שתדביקו, תצלמו או תעלו כקובץ PDF.",
+  "discoveryWebEnterWebsite": "הזנת אתר של מסעדה",
   "discoveryDrinksGuideCard": "מזמינים משקה? מדריך בר וקפה",
   "discoveryLookingAround": "מחפשים סביב",
   "discoveryNameSearchAround": "מחפשים סביב {place}. בחרו מיקום כדי לחפש במקום אחר.",
@@ -253,7 +261,7 @@
   "placeSearchFailedOffline": "אין חיבור, ולכן לא ניתן היה לחפש רחובות.",
   "placeSearchFailedTimeout": "חיפוש הרחובות לא ענה בזמן. נסו שוב בעוד רגע.",
   "placeSearchFailedRateLimited": "יותר מדי חיפושי רחובות ברצף. חכו דקה ונסו שוב.",
-  "placeSearchFailedBackendUnreachable": "השרת של קטוקלאב לא היה זמין, ולכן לא ניתן היה לחפש רחובות.",
+  "placeSearchFailedBackendUnreachable": "לא ניתן היה להגיע לחיפוש הרחובות. בדקו את החיבור ונסו שוב.",
   "placeSearchFailedProviderChanged": "שירות חיפוש הרחובות ענה בצורה שקטוקלאב לא הצליח לקרוא. אנא דווחו על זה.",
   "discoveryLocating": "מאתר את המיקום שלך…",
   "discoverySearching": "מחפש מסעדות…",
@@ -474,6 +482,12 @@
   "scanScreenModePaste": "הדבקת טקסט",
   "scanScreenModeQr": "קוד QR",
   "scanScreenQrIntro": "סרקו את קוד ה-QR שעל השולחן כדי לפתוח את התפריט של המסעדה.",
+  "scanScreenModeWebsite": "אתר",
+  "scanWebsiteIntro": "הדביקו את הכתובת של האתר של המסעדה. קטוקלאב ימצא בו את התפריט, בדף או בקובץ PDF, ויקרא אותו.",
+  "scanWebsiteLabel": "כתובת האתר",
+  "scanWebsiteHint": "www.restaurant.co.il",
+  "scanWebsiteOpen": "פתיחת התפריט",
+  "scanWebsiteInvalid": "זו לא כתובת של אתר. הדביקו כתובת כמו www.restaurant.co.il.",
   "scanScreenActionTakePhoto": "צילום",
   "scanScreenActionChoosePhotos": "בחירת תמונות",
   "scanScreenActionChoosePdf": "בחירת PDF",
@@ -531,7 +545,7 @@
   "scanScreenFailureBackendUnreachable": "לא ניתן להגיע לשרת של קטוקלאב. העמודים נשמרו; נסו שוב.",
   "scanScreenFailureConsentWithheld": "סריקה שולחת את העמודים לשרת של קטוקלאב לקריאה. אפשרו ניתוח בהגדרות כדי לסרוק תפריט.",
   "scanScreenDisclosure": "העמודים נשלחים לשרת של קטוקלאב לקריאה. התפריט שתומלל, הניתוח שלו, והשם והעיר שתתנו לו נשמרים גם בשרת של קטוקלאב, באופן אנונימי.",
-  "scanScreenPhotosNotAvailable": "קריאת תמונות וקובצי PDF עדיין אינה זמינה. הדביקו את טקסט התפריט במקום, או פתחו את הקישור שלו ב‑Wolt, ב‑10bis או באתר.",
+  "scanScreenPhotosNotAvailable": "קריאת תמונות וקובצי PDF עדיין אינה זמינה. הדביקו את טקסט התפריט במקום, או פתחו את האתר של המסעדה.",
   "scanScreenFailurePagesTooLarge": "{count, plural, =1{העמוד גדול מכדי להישלח, גם לאחר הקטנתו. בחרו תמונה או PDF קטנים יותר.} other{העמודים גדולים מכדי להישלח יחד, גם לאחר הקטנתם. הסירו עמוד ונסו שוב.}}",
   "@scanScreenFailurePagesTooLarge": {
     "placeholders": { "count": { "type": "int" } }
@@ -567,7 +581,7 @@
   "@websiteJsOnlyPage": {
     "placeholders": { "site": { "type": "String" } }
   },
-  "websiteUnreachable": "{site} לא ענה. נסו שוב מאוחר יותר.",
+  "websiteUnreachable": "קטוקלאב לא הצליח לקרוא את {site}: האתר לא ענה, או דחה את הבקשה. נסו שוב מאוחר יותר, או הדביקו או צלמו את התפריט בלשונית הסריקה.",
   "@websiteUnreachable": {
     "placeholders": { "site": { "type": "String" } }
   },
@@ -630,5 +644,4 @@
   "@drinksGuideCarbsSemanticLabel": {
     "placeholders": { "range": { "type": "String" } }
   }
-
 }

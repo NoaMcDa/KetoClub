@@ -279,6 +279,13 @@ final class VenueSearchController extends ChangeNotifier {
   /// this build has a place search service (issue #449).
   bool get canSearchStreets => _placeSearch != null;
 
+  /// Whether this build can list restaurants at all (issue #574): false in
+  /// a web browser, where the venue search sends nothing (D39). While it
+  /// is false, [search] records what was typed and never searches by name,
+  /// and [load] restores no saved place, so nothing on Explore ends in a
+  /// failure no retry could clear.
+  bool get canListVenues => _search.isAvailable;
+
   /// The distance filter (issue #443): only venues within this many
   /// kilometres of [position] are in [visibleResults]. Null, the default,
   /// is "any distance".
@@ -394,6 +401,10 @@ final class VenueSearchController extends ChangeNotifier {
   ///
   /// A blank [query] cancels any pending search and puts back the last
   /// nearby list, if there is one, without another request.
+  ///
+  /// Without [canListVenues] it only records [query] (issue #574): in a
+  /// browser the field takes a restaurant's website, which the screen
+  /// opens, and a name has nothing to be searched in.
   void search(
     String query, {
     required String language,
@@ -402,6 +413,7 @@ final class VenueSearchController extends ChangeNotifier {
     setInput(query);
     _debounceTimer?.cancel();
     _debounceTimer = null;
+    if (!canListVenues) return;
     if (_isPaste(query)) {
       // A paste wins: a name search still in flight must not land over
       // it.
@@ -622,7 +634,8 @@ final class VenueSearchController extends ChangeNotifier {
   /// [language], and only while the screen is still untouched — nothing
   /// typed, nothing searched, nothing in flight — it then lists the venues
   /// around that place, so a launch opens on the place the user chose.
-  /// Later calls never do either.
+  /// Later calls never do either, and none does without [canListVenues]
+  /// (issue #574): a browser has no list to restore.
   Future<void> load({String? language}) async {
     final settings = await _settings.read();
     final lastVenue = settings.lastVenue;
@@ -638,7 +651,7 @@ final class VenueSearchController extends ChangeNotifier {
               (lastVenue.source == MenuSource.scan
                   ? null
                   : lastVenue.platformId);
-    final restored = _restoreChoice(settings);
+    final restored = canListVenues ? _restoreChoice(settings) : null;
     _notify();
     if (restored == null || language == null) return;
     if (_phase != DiscoveryPhase.idle ||

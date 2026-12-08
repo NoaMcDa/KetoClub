@@ -27,8 +27,13 @@ typedef ByNameCall = ({
 /// Queued venues are returned exactly as given; a test that wants the
 /// nearest-first order the interface promises queues them in that order.
 class FakeVenueSearchService implements VenueSearchService {
-  /// Creates a fake that finds nothing until scripted.
-  new();
+  /// Creates a fake that finds nothing until scripted. [isAvailable]
+  /// false stands in for the web build, where no search can run (issue
+  /// #574).
+  new({this.isAvailable = true});
+
+  @override
+  final bool isAvailable;
 
   final List<VenueSearchResult> _queue = <VenueSearchResult>[];
 

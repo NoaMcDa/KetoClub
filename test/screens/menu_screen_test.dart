@@ -1065,6 +1065,17 @@ void main() {
           MenuFetchFailureReason.websiteTooLarge,
           MenuFetchFailureReason.notARestaurant,
         };
+        // A website's menu can still be pasted or photographed (#598).
+        const offersScan = <MenuFetchFailureReason>{
+          MenuFetchFailureReason.websiteUnreachable,
+          MenuFetchFailureReason.websiteRateLimited,
+          MenuFetchFailureReason.websitePdfUnread,
+          MenuFetchFailureReason.menuNotFound,
+          MenuFetchFailureReason.disallowedByRobots,
+          MenuFetchFailureReason.jsOnlyPage,
+          MenuFetchFailureReason.websiteTooLarge,
+          MenuFetchFailureReason.blockedByBrowser,
+        };
 
         for (final reason in MenuFetchFailureReason.values) {
           // Arrange
@@ -1093,14 +1104,133 @@ void main() {
             );
             expect(find.text(_en.actionRetry), findsNothing);
           } else {
-            // blockedByBrowser: no action button at all, only the copy
-            // naming the phone app.
+            // blockedByBrowser (issue #575): never a retry; the Scan tab
+            // and back to search.
             expect(find.text(_en.actionRetry), findsNothing);
-            expect(find.text(_en.actionBackToSearch), findsNothing);
+            expect(find.text(_en.actionBackToSearch), findsOneWidget);
           }
+          expect(
+            find.text(_en.actionOpenScan),
+            offersScan.contains(reason) ? findsOneWidget : findsNothing,
+            reason: '$reason and the Scan tab',
+          );
         }
       },
     );
+
+    for (final (source, id, platform) in [
+      (MenuSource.wolt, 'some-venue', 'Wolt'),
+      (MenuSource.tenbis, '38716', '10bis'),
+    ]) {
+      testWidgets('a $platform link a browser cannot read is a titled page '
+          'whose way out is the Scan tab (issue #575)', (tester) async {
+        // Arrange
+        final ref = VenueRef(source: source, platformId: id);
+        final repository = FakeMenuRepository()
+          ..stub(
+            ref,
+            const MenuFetchFailed(
+              reason: MenuFetchFailureReason.blockedByBrowser,
+            ),
+          );
+        final controller = _controllerFor(repository: repository);
+        final pushedNames = <String>[];
+        _useTallSurface(tester);
+        await tester.pumpWidget(
+          MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: ChangeNotifierProvider<MenuController>.value(
+              value: controller,
+              child: MenuScreen(
+                ref: ref,
+                screenBrightness: FakeScreenBrightness(),
+                connectivity: FakeConnectivity(),
+                externalLinkOpener: FakeExternalLinkOpener(),
+                menuSharer: FakeMenuSharer(),
+              ),
+            ),
+            onGenerateRoute: (settings) {
+              pushedNames.add(settings.name ?? '');
+              return MaterialPageRoute<void>(
+                builder: (_) => const SizedBox.shrink(),
+                settings: settings,
+              );
+            },
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Assert: a title, the copy naming the platform without blaming
+        // it, and no retry.
+        expect(find.text(_en.fetchFailedBlockedByBrowserTitle), findsOneWidget);
+        final message = _en.fetchFailedBlockedByBrowser(platform);
+        expect(find.text(message), findsOneWidget);
+        expect(message, isNot(contains('block')));
+        expect(find.text(_en.actionRetry), findsNothing);
+
+        // Act
+        await tester.tap(find.text(_en.actionOpenScan));
+        await tester.pumpAndSettle();
+
+        // Assert: the Scan tab replaces the stack, as a tab tap does.
+        expect(pushedNames, contains('/scan'));
+      });
+    }
+
+    testWidgets('under Hebrew the blocked page puts a hyphen between the '
+        'prefix and the platform (issue #575)', (tester) async {
+      // Arrange
+      final repository = FakeMenuRepository()
+        ..stub(
+          _ref,
+          const MenuFetchFailed(
+            reason: MenuFetchFailureReason.blockedByBrowser,
+          ),
+        );
+      final controller = _controllerFor(repository: repository);
+
+      // Act
+      await _pump(tester, controller, locale: const Locale('he'));
+      await tester.pumpAndSettle();
+
+      // Assert: "מ‑Wolt", never "מWolt".
+      final he = AppLocalizationsHe();
+      final message = he.fetchFailedBlockedByBrowser('Wolt');
+      expect(find.text(message), findsOneWidget);
+      expect(message, contains('מ‑Wolt'));
+      expect(message, isNot(contains('מWolt')));
+    });
+
+    testWidgets('a website that did not answer says the site could not be '
+        'read and offers Retry and the Scan tab (issue #598)', (tester) async {
+      // Arrange
+      const ref = VenueRef(
+        source: MenuSource.website,
+        platformId: 'https://www.mezcal.co.il/',
+      );
+      final repository = FakeMenuRepository()
+        ..stub(
+          ref,
+          const MenuFetchFailed(
+            reason: MenuFetchFailureReason.websiteUnreachable,
+            statusCode: 502,
+          ),
+        );
+      final controller = _controllerFor(repository: repository);
+
+      // Act
+      await _pump(tester, controller, ref: ref);
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(
+        find.text(_en.websiteUnreachable('www.mezcal.co.il')),
+        findsOneWidget,
+      );
+      expect(find.text(_en.actionRetry), findsOneWidget);
+      expect(find.text(_en.actionOpenScan), findsOneWidget);
+    });
 
     testWidgets(
       'tapping Back to search on notFound pops back to the previous route '

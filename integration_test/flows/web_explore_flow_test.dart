@@ -1,0 +1,162 @@
+// Flow test (FLOW_TEST_CONVENTIONS.md; architecture.md D39; issues #574,
+// #575): Explore in a web browser, which lists no restaurants. The user
+// lands on Explore, reads what works in a browser and reaches the Scan tab
+// from it; a Wolt or a 10bis link pasted there opens a titled page that
+// says those menus open in the phone app, with the Scan tab and the way
+// back as its actions.
+//
+// The venue search is the harness's fake told it cannot run here, as the
+// real Wolt search says in a browser. The menu repository is a real
+// `CachedMenuRepository` over the real Wolt and 10bis adapters built for a
+// browser, which answer `blockedByBrowser` and send nothing: the client
+// below fails the test if they ever do.
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:integration_test/integration_test.dart';
+import 'package:ketoclub/l10n/generated/app_localizations.dart';
+import 'package:ketoclub/l10n/generated/app_localizations_en.dart';
+import 'package:ketoclub/services/menu/menu_repository.dart';
+import 'package:ketoclub/services/menu/tenbis/tenbis_adapter.dart';
+import 'package:ketoclub/services/menu/wolt/wolt_adapter.dart';
+
+import 'flow_support.dart';
+
+/// The English strings this test reads expected copy from.
+final AppLocalizations _en = AppLocalizationsEn();
+
+/// Fakes wired as a browser: no venue search, and Wolt and 10bis adapters
+/// that refuse to send anything. [sent] collects any request that leaks.
+FakeAppDependencies _browser(List<Uri> sent) {
+  final client = MockClient((request) async {
+    sent.add(request.url);
+    return http.Response('', 500);
+  });
+  final fakes = FakeAppDependencies();
+  fakes.venueSearchService.isAvailable = false;
+  fakes.repositoryOverride = CachedMenuRepository(
+    adapters: [
+      WoltMenuAdapter(client: client, clock: fakes.clock, runsInBrowser: true),
+      TenBisAdapter(client: client, clock: fakes.clock, runsInBrowser: true),
+    ],
+    cache: FlowForgetfulMenuCache(),
+    clock: fakes.clock,
+  );
+  return fakes;
+}
+
+/// Scrolls [target] into view, clear of the bottom navigation on a short
+/// window, then taps it.
+Future<void> _tapVisible(WidgetTester tester, Finder target) async {
+  await tester.ensureVisible(target);
+  await tester.pumpAndSettle();
+  await tapAndSettle(tester, target);
+}
+
+/// Pastes [link] into Explore's field and submits it from the keyboard.
+Future<void> _paste(WidgetTester tester, String link) async {
+  await enterText(tester, link);
+  await tester.testTextInput.receiveAction(TextInputAction.go);
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+
+  group('Explore in a web browser', () {
+    testWidgets('lands on what works in a browser and reaches the Scan tab '
+        'from it', (tester) async {
+      // Setup
+      final sent = <Uri>[];
+      final fakes = _browser(sent);
+      await pumpApp(tester, fakes);
+
+      // Assert: the notice, and none of the list's promises.
+      expect(find.text(_en.discoveryWebTitle), findsOneWidget);
+      expect(find.text(_en.discoveryWebBody), findsOneWidget);
+      expect(find.text(_en.discoveryEmptyBody), findsNothing);
+      expect(find.byTooltip(_en.discoveryUseLocation), findsNothing);
+      expect(find.byTooltip(_en.discoveryChooseLocation), findsNothing);
+      expect(find.text(_en.venueSearchLabelWeb), findsOneWidget);
+
+      // Act: a name typed and submitted searches nothing.
+      await _paste(tester, 'pizza');
+
+      // Assert
+      expect(find.text(_en.venueSearchInvalidWeb), findsOneWidget);
+      expect(fakes.venueSearchService.byNameCalls, isEmpty);
+      expect(fakes.venueSearchService.nearbyCalls, isEmpty);
+
+      // Act: the notice's way to the Scan tab.
+      await _tapVisible(
+        tester,
+        find.widgetWithText(FilledButton, _en.actionOpenScan),
+      );
+
+      // Assert: the Scan tab, its paste mode one tap away.
+      expect(find.text(_en.scanTitle), findsOneWidget);
+      expect(find.text(_en.scanScreenModePaste), findsOneWidget);
+      expect(find.text(_en.scanScreenModeWebsite), findsOneWidget);
+      expect(sent, isEmpty);
+    });
+
+    testWidgets('a pasted Wolt link opens a titled page whose way out is the '
+        'Scan tab', (tester) async {
+      // Setup
+      final sent = <Uri>[];
+      await pumpApp(tester, _browser(sent));
+
+      // Act
+      await _paste(
+        tester,
+        'https://wolt.com/he/isr/tel-aviv/restaurant/some-venue',
+      );
+
+      // Assert: titled, plain about the phone app, no retry.
+      expect(find.text(_en.fetchFailedBlockedByBrowserTitle), findsOneWidget);
+      expect(
+        find.text(_en.fetchFailedBlockedByBrowser('Wolt')),
+        findsOneWidget,
+      );
+      expect(find.text(_en.actionRetry), findsNothing);
+      expect(find.text(_en.actionBackToSearch), findsOneWidget);
+
+      // Act
+      await _tapVisible(tester, find.text(_en.actionOpenScan));
+
+      // Assert
+      expect(find.text(_en.scanTitle), findsOneWidget);
+      expect(sent, isEmpty);
+    });
+
+    testWidgets('a pasted 10bis link opens the same page, and Back to '
+        'search returns to Explore', (tester) async {
+      // Setup
+      final sent = <Uri>[];
+      await pumpApp(tester, _browser(sent));
+
+      // Act
+      await _paste(
+        tester,
+        'https://www.10bis.co.il/next/restaurants/menu/delivery/38716/x',
+      );
+
+      // Assert
+      expect(find.text(_en.fetchFailedBlockedByBrowserTitle), findsOneWidget);
+      expect(
+        find.text(_en.fetchFailedBlockedByBrowser('10bis')),
+        findsOneWidget,
+      );
+      expect(find.text(_en.actionOpenScan), findsOneWidget);
+
+      // Act
+      await _tapVisible(tester, find.text(_en.actionBackToSearch));
+
+      // Assert
+      expect(find.text(_en.discoveryWebTitle), findsOneWidget);
+      expect(sent, isEmpty);
+    });
+  });
+}

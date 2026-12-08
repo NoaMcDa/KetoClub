@@ -11,8 +11,12 @@ implements the same mapping, so the rules here are exact:
   ``geometry.coordinates`` is ``[longitude, latitude]`` with two finite
   numbers;
 - the street is ``properties.street`` for a house and ``properties.name``
-  for a street (a blank one drops the feature); the house number is
-  ``properties.housenumber`` when non-blank, for a house only;
+  for a street, and it must hold a letter (OSM gives some streets only a
+  number, such as ``1240``, #599); a house on such a street, or on none, is
+  named by its own ``properties.name`` instead, with no house number, when
+  that holds a letter; any other feature without such a name is dropped;
+  the house number is ``properties.housenumber`` when non-blank, for a
+  house on a named street only;
 - the city is ``properties.city``, else ``properties.district``, else null;
 - the label is ``"<street> <housenumber>, <city>"`` with the missing parts
   left out;
@@ -157,10 +161,12 @@ def _map_feature(feature: Any) -> MappedPlace | None:
     longitude, latitude = position
 
     if kind == "house":
-        street = _text(properties.get("street"))
-        number = _text(properties.get("housenumber"))
+        named = _name(properties.get("street"))
+        # A house on a street with no name goes by its own name (#599).
+        street = named or _name(properties.get("name"))
+        number = _text(properties.get("housenumber")) if named else None
     else:
-        street = _text(properties.get("name"))
+        street = _name(properties.get("name"))
         number = None
     if street is None:
         return None
@@ -185,6 +191,19 @@ def _text(value: Any) -> str | None:
         return None
     trimmed = value.strip()
     return trimmed or None
+
+
+def _name(value: Any) -> str | None:
+    """``value`` as ``_text`` reads it when it holds a letter in any script,
+    else None: a bare number such as ``1240`` is not a name (#599).
+
+    ``str.isalpha`` is true for the characters of Unicode's L categories,
+    the set the Flutter app's ``\\p{L}`` matches.
+    """
+    text = _text(value)
+    if text is None or not any(ch.isalpha() for ch in text):
+        return None
+    return text
 
 
 def _coordinates(value: Any) -> tuple[float, float] | None:

@@ -728,6 +728,11 @@ final class FlowFakeMenuStoreClient implements MenuStoreClient {
 /// every query — mirrors `test/fakes`' `FakeVenueSearchService`,
 /// duplicated here for the reason this file's own top doc comment gives.
 final class FlowFakeVenueSearchService implements VenueSearchService {
+  /// Whether searches can run here; false stands in for the web build
+  /// (issue #574). True until a flow sets it.
+  @override
+  bool isAvailable = true;
+
   /// What every search answers; an empty list until a flow sets it.
   VenueSearchResult result = const VenuesFound(<Venue>[]);
 

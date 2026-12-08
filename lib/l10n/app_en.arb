@@ -9,6 +9,10 @@
   "actionCopied": "Copied",
   "actionRefreshMenu": "Refresh menu",
   "actionBackToSearch": "Back to search",
+  "actionOpenScan": "Paste or scan a menu",
+  "@actionOpenScan": {
+    "description": "Opens the Scan tab, where a menu is pasted, photographed or chosen as a PDF: the way out of a menu a browser or a website could not open (issues #574, #575, #598)."
+  },
   "offlineBannerMessage": "No internet connection.",
   "actionShareMenu": "Share menu",
   "menuShareCopied": "Sharing is not available here, so the menu summary was copied. Paste it wherever you want to share it.",
@@ -17,8 +21,14 @@
   "actionCancel": "Cancel",
 
   "venueSearchLabel": "Find a restaurant",
-  "venueSearchHint": "Search by name, or paste a Wolt link",
-  "venueSearchInvalid": "KetoClub cannot read a menu from that yet. Paste a Wolt restaurant link or its slug.",
+  "venueSearchHint": "Search by name, or paste a Wolt or website link",
+  "venueSearchInvalid": "KetoClub cannot read a menu from that yet. Paste a Wolt or 10bis restaurant link, or the restaurant's own website.",
+  "venueSearchLabelWeb": "Restaurant's website",
+  "@venueSearchLabelWeb": {
+    "description": "The Explore field's label in a web browser, where it opens a restaurant's own website and searches nothing (issue #574)."
+  },
+  "venueSearchHintWeb": "www.restaurant.co.il",
+  "venueSearchInvalidWeb": "That is not a website address. Paste one like www.restaurant.co.il, or use the Scan tab.",
   "venueSearchOpenLink": "Open link",
   "venueSearchContinueWith": "Continue with {venue}",
   "@venueSearchContinueWith": {
@@ -105,8 +115,10 @@
   "settingsAboutLinkFailed": "Could not open the link.",
 
   "fetchFailedOffline": "No connection, so the menu could not be read.",
-  "fetchFailedBlockedByBrowser": "A web browser cannot read {platform} menus: {platform} blocks requests from other websites. Open this link in the KetoClub phone app instead.",
+  "fetchFailedBlockedByBrowserTitle": "Not available in a browser",
+  "fetchFailedBlockedByBrowser": "KetoClub opens {platform} menus only in its phone app, not in a web browser. Paste or photograph the menu in the Scan tab instead, or open the restaurant's own website.",
   "@fetchFailedBlockedByBrowser": {
+    "description": "A Wolt or 10bis link opened in a web browser, which KetoClub does not read there (architecture.md D39, issue #575).",
     "placeholders": { "platform": { "type": "String" } }
   },
   "fetchFailedNotFound": "No venue found on {platform}. Check the link.",
@@ -230,7 +242,13 @@
 
   "discoveryTitle": "Where to eat",
   "discoveryEmptyTitle": "Find somewhere to eat",
-  "discoveryEmptyBody": "Use your location or choose a city to see restaurants nearby, search by name, or paste a Wolt link above to open its keto-classified menu.",
+  "discoveryEmptyBody": "Use your location or choose a city to see restaurants nearby, search by name, or paste a Wolt link or a restaurant's website above to open its keto-classified menu.",
+  "discoveryWebTitle": "What works in a browser",
+  "discoveryWebBody": "A web browser cannot list restaurants near you or open Wolt and 10bis menus. KetoClub can read a restaurant's own website, or a menu you paste, photograph or upload as a PDF.",
+  "@discoveryWebBody": {
+    "description": "Explore's notice in a web browser, which lists no restaurants (architecture.md D39, issue #574)."
+  },
+  "discoveryWebEnterWebsite": "Enter a restaurant's website",
   "discoveryDrinksGuideCard": "Ordering a drink? Bar and coffee guide",
   "discoveryLookingAround": "Looking around",
   "discoveryNameSearchAround": "Searching around {place}. Choose a location to search somewhere else.",
@@ -274,7 +292,10 @@
   "placeSearchFailedOffline": "No connection, so the street search could not run.",
   "placeSearchFailedTimeout": "The street search took too long to answer. Try again in a moment.",
   "placeSearchFailedRateLimited": "Too many street searches in a row. Wait a minute, then try again.",
-  "placeSearchFailedBackendUnreachable": "KetoClub's server could not be reached, so the street search could not run.",
+  "placeSearchFailedBackendUnreachable": "The street search could not be reached. Check your connection, then try again.",
+  "@placeSearchFailedBackendUnreachable": {
+    "description": "Neither KetoClub's server nor Photon, which a failed server falls back to, answered the street search (issue #599)."
+  },
   "placeSearchFailedProviderChanged": "The street search service answered in a way KetoClub could not read. Please report this.",
   "discoveryLocating": "Finding your location…",
   "discoverySearching": "Looking for restaurants…",
@@ -507,6 +528,15 @@
   "scanScreenModePaste": "Paste text",
   "scanScreenModeQr": "QR code",
   "scanScreenQrIntro": "Scan the QR code on your table to open the restaurant's menu.",
+  "scanScreenModeWebsite": "Website",
+  "@scanScreenModeWebsite": {
+    "description": "The Scan tab's mode that opens a restaurant's own website (issue #598)."
+  },
+  "scanWebsiteIntro": "Paste the address of a restaurant's own website. KetoClub finds the menu on it, as a page or a PDF, and reads it.",
+  "scanWebsiteLabel": "Website address",
+  "scanWebsiteHint": "www.restaurant.co.il",
+  "scanWebsiteOpen": "Open the menu",
+  "scanWebsiteInvalid": "That is not a website address. Paste one like www.restaurant.co.il.",
   "scanScreenActionTakePhoto": "Take a photo",
   "scanScreenActionChoosePhotos": "Choose photos",
   "scanScreenActionChoosePdf": "Choose a PDF",
@@ -566,7 +596,7 @@
   "scanScreenFailureBackendUnreachable": "KetoClub's server could not be reached. Your pages are kept; try again.",
   "scanScreenFailureConsentWithheld": "Scanning sends the pages to KetoClub's server to be read. Allow analysis in Settings to scan a menu.",
   "scanScreenDisclosure": "The pages are sent to KetoClub's server to be read. The transcribed menu, its analysis, and the name and city you give it are also stored on KetoClub's server, anonymously.",
-  "scanScreenPhotosNotAvailable": "Reading photographs and PDFs is not available yet. Paste the menu's text instead, or open its Wolt, 10bis or website link.",
+  "scanScreenPhotosNotAvailable": "Reading photographs and PDFs is not available yet. Paste the menu's text instead, or open the restaurant's own website.",
   "scanScreenFailurePagesTooLarge": "{count, plural, =1{This page is too large to send, even after shrinking it. Choose a smaller photo or PDF.} other{Your pages are too large to send together, even after shrinking them. Remove a page and try again.}}",
   "@scanScreenFailurePagesTooLarge": {
     "description": "The pages do not fit one request even shrunk (#298); count is how many pages the scan holds (#587).",
@@ -606,7 +636,7 @@
   "@websiteJsOnlyPage": {
     "placeholders": { "site": { "type": "String" } }
   },
-  "websiteUnreachable": "{site} did not answer. Try again later.",
+  "websiteUnreachable": "KetoClub could not read {site}: the site did not answer, or turned the request away. Try again later, or paste or photograph the menu in the Scan tab.",
   "@websiteUnreachable": {
     "placeholders": { "site": { "type": "String" } }
   },
@@ -670,5 +700,4 @@
   "@drinksGuideCarbsSemanticLabel": {
     "placeholders": { "range": { "type": "String" } }
   }
-
 }

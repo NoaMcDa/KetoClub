@@ -98,6 +98,13 @@ final class VenueSearchFailed extends VenueSearchResult {
 /// Nothing in this interface throws across its boundary: every failure is
 /// a [VenueSearchFailed].
 abstract interface class VenueSearchService {
+  /// Whether this service can search at all where the app runs (issue
+  /// #574). False in a web browser, where every search answers
+  /// [VenueSearchFailureReason.blockedByBrowser] without sending anything
+  /// (architecture.md D39), so the Discovery screen offers what a browser
+  /// can do instead of a search that cannot succeed.
+  bool get isAvailable;
+
   /// The venues around ([latitude], [longitude]), nearest first.
   ///
   /// [language] is the UI language code (`en`, `he`) the platform should
