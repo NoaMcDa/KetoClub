@@ -21,6 +21,13 @@ import '../fakes/fake_visit_history_store.dart';
 /// The venue most tests open.
 const VenueRef _ref = VenueRef(source: MenuSource.wolt, platformId: 'v1');
 
+/// A venue whose menu may go to the shared menu store: a restaurant's own
+/// website. A Wolt or 10bis menu never does (architecture.md D38).
+const VenueRef _storableRef = VenueRef(
+  source: MenuSource.website,
+  platformId: 'https://bistro.example/menu',
+);
+
 /// A second venue, opened over [_ref] to supersede its load.
 const VenueRef _other = VenueRef(source: MenuSource.wolt, platformId: 'v2');
 
@@ -290,7 +297,7 @@ void main() {
 
     setUp(() {
       repository = FakeMenuRepository()
-        ..stub(_ref, MenuFetched(menu: _menu(_ref, 'Steak')));
+        ..stub(_storableRef, MenuFetched(menu: _menu(_storableRef, 'Steak')));
       classifier = FakeMenuClassifier()..respondWith(_analysis('Steak', 'm1'));
       settings = FakeSettingsStore();
       store = FakeMenuStoreClient();
@@ -309,7 +316,7 @@ void main() {
       // Arrange: the analysis is held open while the user turns AI off.
       final engine = Completer<void>();
       classifier.gate = engine.future;
-      final opening = controller.open(_ref);
+      final opening = controller.open(_storableRef);
       await pumpEventQueue();
       expect(controller.phase.isClassifying, isTrue);
       await settings.write(
@@ -327,7 +334,7 @@ void main() {
 
     test('consent kept through the analysis still uploads', () async {
       // Act
-      await controller.open(_ref);
+      await controller.open(_storableRef);
       await controller.lastUpload;
 
       // Assert

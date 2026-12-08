@@ -229,14 +229,8 @@ final class Dish {
       other.page == page;
 
   @override
-  int get hashCode => Object.hash(
-    id,
-    name,
-    description,
-    price,
-    Object.hashAll(options),
-    page,
-  );
+  int get hashCode =>
+      Object.hash(id, name, description, price, Object.hashAll(options), page);
 
   @override
   String toString() =>

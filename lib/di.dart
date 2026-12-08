@@ -387,15 +387,15 @@ AppDependencies buildDependencies() {
       installIdStore: installIdStore,
       readOptions: readOptions,
       direct: WebsiteMenuAdapter(
-      fetcher: websiteFetcherFor(
-        client: client,
-        proxyBase: proxyBase,
-        installIdStore: installIdStore,
-        connectivity: connectivity,
-      ),
-      scannedClassifier: scannedMenuClassifier,
-      readOptions: readOptions,
-      clock: clock,
+        fetcher: websiteFetcherFor(
+          client: client,
+          proxyBase: proxyBase,
+          installIdStore: installIdStore,
+          connectivity: connectivity,
+        ),
+        scannedClassifier: scannedMenuClassifier,
+        readOptions: readOptions,
+        clock: clock,
         // A website PDF over the scan upload limit is shrunk before it is
         // sent (D35); pure Dart and const, nothing runs until one is.
         scanBudget: _scanBudget,
