@@ -11,7 +11,8 @@ import 'package:ketoclub/models/failures.dart';
 /// photographing the menu in the Scan tab:
 ///
 /// - [MenuFetchFailureReason.offline],
-///   [MenuFetchFailureReason.backendUnreachable] and
+///   [MenuFetchFailureReason.backendUnreachable],
+///   [MenuFetchFailureReason.backendUnavailable] and
 ///   [MenuFetchFailureReason.backendRateLimited]: retry. Each may already
 ///   have cleared by the time the user taps the button.
 /// - The website reasons that pass
@@ -96,6 +97,7 @@ class FetchFailureAction extends StatelessWidget {
     final buttons = switch (reason) {
       MenuFetchFailureReason.offline ||
       MenuFetchFailureReason.backendUnreachable ||
+      MenuFetchFailureReason.backendUnavailable ||
       MenuFetchFailureReason.backendRateLimited => <Widget>[retry],
       MenuFetchFailureReason.websiteUnreachable ||
       MenuFetchFailureReason.websiteRateLimited ||

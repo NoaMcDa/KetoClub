@@ -152,12 +152,16 @@ void main() {
       }
     });
 
-    test('a non-JSON error page from a proxy in front of the backend is '
-        'backendUnreachable, not platformChanged (#284)', () async {
+    test('a server error naming no reason of ours, from the backend or a '
+        'proxy in front of it, is backendUnavailable, not platformChanged '
+        '(#284, #608)', () async {
       for (final response in [
         http.Response('<html>502 Bad Gateway</html>', 502),
         http.Response('upstream connect error', 503),
         _json(<Object?>['x'], 504),
+        _json(<String, Object?>{}, 503),
+        _json(<String, Object?>{'detail': 'Internal Server Error'}, 500),
+        _json(<String, Object?>{'reason': 'somethingNew'}, 503),
       ]) {
         final result = await _fetch(MockClient((_) async => response));
         expect(
@@ -166,7 +170,7 @@ void main() {
               .having(
                 (failed) => failed.reason,
                 'reason',
-                MenuFetchFailureReason.backendUnreachable,
+                MenuFetchFailureReason.backendUnavailable,
               )
               .having(
                 (failed) => failed.statusCode,
@@ -176,6 +180,30 @@ void main() {
           reason: response.body,
         );
       }
+    });
+
+    test('a non-JSON page on any other error status is backendUnreachable '
+        '(#284)', () async {
+      final result = await _fetch(
+        MockClient((_) async => http.Response('Not Found', 404)),
+      );
+      expect(
+        (result as WebsiteFetchFailed).reason,
+        MenuFetchFailureReason.backendUnreachable,
+      );
+      expect(result.statusCode, 404);
+    });
+
+    test("a server error naming one of the route's reasons keeps it", () async {
+      final result = await _fetch(
+        MockClient(
+          (_) async => _json(<String, Object?>{'reason': 'offline'}, 502),
+        ),
+      );
+      expect(
+        (result as WebsiteFetchFailed).reason,
+        MenuFetchFailureReason.websiteUnreachable,
+      );
     });
   });
 }

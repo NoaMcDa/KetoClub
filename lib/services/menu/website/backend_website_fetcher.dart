@@ -80,26 +80,55 @@ final class BackendWebsiteFetcher implements WebsiteFetcher {
       return _offContract(response.statusCode);
     }
     if (response.statusCode != 200) {
+      final reason = decoded['reason'];
+      // A server error naming no reason of ours (`{}`, FastAPI's
+      // `{"detail": …}`) is the server, or a proxy, saying it cannot work
+      // now (issue #608), not a disagreement about the contract.
+      if (response.statusCode >= 500 && !wireReasons.contains(reason)) {
+        return _offContract(response.statusCode);
+      }
       return WebsiteFetchFailed(
-        reason: reasonFor(decoded['reason']),
+        reason: reasonFor(reason),
         statusCode: response.statusCode,
       );
     }
     return _document(decoded, url, response.statusCode);
   }
 
-  /// A body that is not the backend's JSON. On a 200 the backend and the
+  /// A body that is not the backend's answer. On a 200 the backend and the
   /// app disagree about the contract: [MenuFetchFailureReason.platformChanged].
-  /// On any other status it is not the backend's answer at all — a proxy
-  /// or load balancer in front of it, an HTML 502 page (issue #284) — so
+  /// On a server error (any 5xx) — a proxy or load balancer in front of
+  /// it, an HTML 502 page (issue #284), a 503 — the server answered but
+  /// cannot work now: [MenuFetchFailureReason.backendUnavailable] (issue
+  /// #608). On any other status it is not the backend's answer at all, so
   /// KetoClub's server could not be reached:
   /// [MenuFetchFailureReason.backendUnreachable].
   static WebsiteFetchFailed _offContract(int statusCode) => WebsiteFetchFailed(
-    reason: statusCode == 200
-        ? MenuFetchFailureReason.platformChanged
-        : MenuFetchFailureReason.backendUnreachable,
+    reason: switch (statusCode) {
+      200 => MenuFetchFailureReason.platformChanged,
+      >= 500 => MenuFetchFailureReason.backendUnavailable,
+      _ => MenuFetchFailureReason.backendUnreachable,
+    },
     statusCode: statusCode,
   );
+
+  /// Every failure `reason` the backend's fetch route names, which
+  /// [reasonFor] maps one by one. The website-menu route passes the same
+  /// names through (`BackendMenuAdapter.websiteReasonFor`).
+  static const Set<String> wireReasons = <String>{
+    'invalidUrl',
+    'disallowedByRobots',
+    'aiReserved',
+    'jsOnlyPage',
+    'tooLarge',
+    'unsupportedContent',
+    'notFound',
+    'offline',
+    'timeout',
+    'upstreamStatus',
+    'siteRateLimited',
+    'rateLimited',
+  };
 
   /// The [MenuFetchFailureReason] for a backend failure [reason]; an
   /// unknown one is [MenuFetchFailureReason.platformChanged], since the

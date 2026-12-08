@@ -187,6 +187,10 @@
   },
   "fetchFailedUnsupportedSource": "KetoClub cannot read menus from that site yet.",
   "fetchFailedBackendUnreachable": "KetoClub's server could not be reached, so the menu could not be read.",
+  "fetchFailedBackendUnavailable": "KetoClub's server is unavailable right now, so the menu could not be read. Try again in a minute.",
+  "@fetchFailedBackendUnavailable": {
+    "description": "KetoClub's server answered, but with a server error such as 503 (issue #608): kept apart from fetchFailedBackendUnreachable, where no answer came at all."
+  },
 
   "venueSearchFailedOffline": "No connection, so KetoClub could not search for restaurants.",
   "venueSearchFailedTimeout": "Wolt took too long to answer the search. Try again in a moment.",

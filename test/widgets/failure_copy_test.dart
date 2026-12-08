@@ -53,6 +53,73 @@ void main() {
     }
   });
 
+  group('a server that answered against one that did not (issue #608)', () {
+    for (final locale in _locales) {
+      test('reads differently, for a menu, a website PDF, an analysis and a '
+          'scan, in ${locale.languageCode}', () {
+        // Arrange
+        final l10n = lookupAppLocalizations(locale);
+
+        // Act & Assert: the server answered an error, or never answered.
+        expect(
+          fetchFailureMessage(MenuFetchFailureReason.backendUnavailable, l10n),
+          isNot(
+            fetchFailureMessage(
+              MenuFetchFailureReason.backendUnreachable,
+              l10n,
+            ),
+          ),
+        );
+        expect(
+          fetchFailureMessage(
+            MenuFetchFailureReason.websitePdfUnread,
+            l10n,
+            platform: 'cafe.example',
+            pdfFailure: MenuAnalysisFailureReason.unavailable,
+          ),
+          isNot(
+            fetchFailureMessage(
+              MenuFetchFailureReason.websitePdfUnread,
+              l10n,
+              platform: 'cafe.example',
+              pdfFailure: MenuAnalysisFailureReason.backendUnreachable,
+            ),
+          ),
+        );
+        expect(
+          analysisFailureMessage(MenuAnalysisFailureReason.unavailable, l10n),
+          isNot(
+            analysisFailureMessage(
+              MenuAnalysisFailureReason.backendUnreachable,
+              l10n,
+            ),
+          ),
+        );
+      });
+    }
+
+    test('the Hebrew "could not be reached" no longer says "unavailable"', () {
+      // Arrange
+      final he = lookupAppLocalizations(const Locale('he'));
+
+      // Act
+      final unreachable = [
+        fetchFailureMessage(MenuFetchFailureReason.backendUnreachable, he),
+        he.websitePdfWhyBackendUnreachable,
+      ];
+
+      // Assert: "זמין" (available) is the answered case's word only.
+      for (final message in unreachable) {
+        expect(message, isNot(contains('זמין')));
+        expect(message, contains('להתחבר'));
+      }
+      expect(
+        fetchFailureMessage(MenuFetchFailureReason.backendUnavailable, he),
+        contains('אינו זמין'),
+      );
+    });
+  });
+
   group('in a browser (issue #604)', () {
     for (final locale in _locales) {
       test('the copy names no phone app and keeps the Scan tab and the '

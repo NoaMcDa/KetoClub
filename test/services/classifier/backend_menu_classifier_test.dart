@@ -522,12 +522,42 @@ void main() {
       });
     }
 
-    final untrusted = <String, (String, int)>{
+    // A server error naming nothing this client trusts: the server answered
+    // that it cannot work now, which is not "could not be reached" (issue
+    // #608). The router answers it with the rules, as it does an
+    // unreachable server.
+    final serverErrors = <String, (String, int)>{
       'an unknown name': (_errorBody('somethingNew', 500), 500),
       'client-only backendUnreachable': (
         _errorBody('backendUnreachable', 502),
         502,
       ),
+      'a non-string reason': ('{"reason": 7, "status_code": 500}', 500),
+      'a non-JSON body': ('<html>Bad gateway</html>', 502),
+      'an empty 503': ('{}', 503),
+    };
+    for (final MapEntry(key: label, value: (body, status))
+        in serverErrors.entries) {
+      test('$label at $status is unavailable (issue #608)', () async {
+        // Arrange
+        final classifier = _answering(body, status);
+
+        // Act
+        final result = await classifier.classify(_menu);
+
+        // Assert
+        expect(
+          result,
+          equals(
+            const MenuAnalysisFailed(
+              reason: MenuAnalysisFailureReason.unavailable,
+            ),
+          ),
+        );
+      });
+    }
+
+    final untrusted = <String, (String, int)>{
       'client-only consentWithheld': (_errorBody('consentWithheld', 400), 400),
       'the retired apiKeyMissing': (_errorBody('apiKeyMissing', 400), 400),
       'the retired apiKeyRejected': (_errorBody('apiKeyRejected', 400), 400),
@@ -539,8 +569,7 @@ void main() {
         }),
         422,
       ),
-      'a non-string reason': ('{"reason": 7, "status_code": 500}', 500),
-      'a non-JSON body': ('<html>Bad gateway</html>', 502),
+      'a non-JSON 404': ('<html>Not Found</html>', 404),
       'a missing route (404 detail)': ('{"detail": "Not Found"}', 404),
       'a 404 naming a wire reason': (_errorBody('badResponse', 404), 404),
     };
@@ -723,20 +752,43 @@ void main() {
           MenuAnalysisFailureReason.noDishesFound,
           MenuAnalysisFailureReason.unsupportedLanguage,
         };
+        // A name it does not trust, at a server error, is the server
+        // saying it cannot work now (issue #608).
         expect(
           mapped,
           equals(
             wire.contains(reason)
                 ? reason
-                : MenuAnalysisFailureReason.backendUnreachable,
+                : MenuAnalysisFailureReason.unavailable,
           ),
           reason: reason.name,
         );
       }
-      expect(
-        backendFailureReasonFrom(null, statusCode: 502),
-        equals(MenuAnalysisFailureReason.backendUnreachable),
-      );
+      // The server answered an error with no reason it trusts (issue
+      // #608): unavailable, never "could not be reached".
+      for (final status in <int>[500, 502, 503, 504]) {
+        expect(
+          backendFailureReasonFrom(null, statusCode: status),
+          equals(MenuAnalysisFailureReason.unavailable),
+          reason: '$status',
+        );
+        expect(
+          backendFailureReasonFrom(<String, Object?>{}, statusCode: status),
+          equals(MenuAnalysisFailureReason.unavailable),
+          reason: '$status {}',
+        );
+      }
+      // Any other status naming no trusted reason did not serve the
+      // request at all (issue #471).
+      for (final status in <int>[401, 409, 422]) {
+        expect(
+          backendFailureReasonFrom(<String, Object?>{
+            'detail': 'x',
+          }, statusCode: status),
+          equals(MenuAnalysisFailureReason.backendUnreachable),
+          reason: '$status',
+        );
+      }
       expect(
         backendFailureReasonFrom(null, statusCode: 413),
         equals(MenuAnalysisFailureReason.tooLarge),

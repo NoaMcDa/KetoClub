@@ -936,7 +936,7 @@ spacing values) is enforced by a test; pixel fidelity by no test at all.
   cannot open ("No longer on this device"); it can only be removed. `refresh`
   does not re-snapshot the visit's numbers.
 - **The D25 fallbacks do not cover every backend failure.** Menus fall through on
-  `backendUnreachable` and `offline` only; a platform's own non-2xx reaches the
+  `backendUnreachable`, `backendUnavailable` (#608) and `offline` only; a platform's own non-2xx reaches the
   user as `platformChanged`/`notFound`. Since D32 a text menu's analysis has no
   device model to fall to: any `/v1/classify` failure but `noDishesFound` and
   `unsupportedLanguage` (D40) is the
@@ -1134,7 +1134,8 @@ this is the short list.
   `jsonDecode` rejects NaN/Infinity, so Python uses `parse_constant`.
 - **A fallback chain falls through only when the backend could not answer
   (D25), and its `switch`es have no `default`.** Website menus:
-  `backendUnreachable`, `offline`. Venue search has no chain since D39.
+  `backendUnreachable`, `backendUnavailable` (a 5xx naming no reason, #608),
+  `backendRateLimited`, `offline`. Venue search has no chain since D39.
   The classifier, scan and chat chains are gone (D32): a text menu's
   `/v1/classify` failure goes to the router's rule engine, a scan has no
   fallback. A new failure reason must be placed deliberately.

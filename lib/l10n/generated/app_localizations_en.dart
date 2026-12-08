@@ -348,6 +348,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'KetoClub\'s server could not be reached, so the menu could not be read.';
 
   @override
+  String get fetchFailedBackendUnavailable =>
+      'KetoClub\'s server is unavailable right now, so the menu could not be read. Try again in a minute.';
+
+  @override
   String get venueSearchFailedOffline =>
       'No connection, so KetoClub could not search for restaurants.';
 

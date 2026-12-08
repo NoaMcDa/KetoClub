@@ -25,6 +25,7 @@ void main() {
     for (final reason in [
       MenuFetchFailureReason.offline,
       MenuFetchFailureReason.backendUnreachable,
+      MenuFetchFailureReason.backendUnavailable,
     ]) {
       testWidgets('renders a Retry button that calls onRetry for $reason', (
         tester,

@@ -345,7 +345,11 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get fetchFailedBackendUnreachable =>
-      'השרת של KetoClub לא היה זמין, ולכן לא ניתן היה לקרוא את התפריט.';
+      'לא ניתן היה להתחבר לשרת של KetoClub, ולכן לא ניתן היה לקרוא את התפריט.';
+
+  @override
+  String get fetchFailedBackendUnavailable =>
+      'השרת של KetoClub אינו זמין כרגע, ולכן לא ניתן היה לקרוא את התפריט. נסו שוב בעוד דקה.';
 
   @override
   String get venueSearchFailedOffline =>
@@ -1599,7 +1603,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get websitePdfWhyBackendUnreachable =>
-      'השרת של KetoClub לא היה זמין. נסו שוב.';
+      'לא ניתן היה להתחבר לשרת של KetoClub. נסו שוב.';
 
   @override
   String get websitePdfWhyConsentWithheld =>

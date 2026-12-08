@@ -135,7 +135,8 @@
     }
   },
   "fetchFailedUnsupportedSource": "קטוקלאב לא יודע לקרוא תפריטים מהאתר הזה עדיין.",
-  "fetchFailedBackendUnreachable": "השרת של KetoClub לא היה זמין, ולכן לא ניתן היה לקרוא את התפריט.",
+  "fetchFailedBackendUnreachable": "לא ניתן היה להתחבר לשרת של KetoClub, ולכן לא ניתן היה לקרוא את התפריט.",
+  "fetchFailedBackendUnavailable": "השרת של KetoClub אינו זמין כרגע, ולכן לא ניתן היה לקרוא את התפריט. נסו שוב בעוד דקה.",
 
   "venueSearchFailedOffline": "אין חיבור, ולכן קטוקלאב לא הצליח לחפש מסעדות.",
   "venueSearchFailedTimeout": "וולט לא ענתה לחיפוש בזמן. נסו שוב בעוד רגע.",
@@ -636,7 +637,7 @@
   "websitePdfWhyBadResponse": "השרת של KetoClub החזיר תשובה שאי אפשר להשתמש בה. נסו שוב.",
   "websitePdfWhyUnavailable": "השרת של KetoClub עמוס כרגע. נסו שוב בעוד דקה.",
   "websitePdfWhyNoDishesFound": "לא ניתן היה לקרוא ממנו אף מנה.",
-  "websitePdfWhyBackendUnreachable": "השרת של KetoClub לא היה זמין. נסו שוב.",
+  "websitePdfWhyBackendUnreachable": "לא ניתן היה להתחבר לשרת של KetoClub. נסו שוב.",
   "websitePdfWhyConsentWithheld": "אפשרו ניתוח בהגדרות כדי לקרוא אותו.",
   "websitePdfWhyTooLarge": "הוא גדול מדי עבור השרת של KetoClub.",
   "websitePdfWhyUnsupportedLanguage": "הוא כתוב באנגלית, ובינתיים KetoClub קורא רק תפריטים בעברית.",

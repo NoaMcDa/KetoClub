@@ -1151,6 +1151,7 @@ void main() {
         const retryable = <MenuFetchFailureReason>{
           MenuFetchFailureReason.offline,
           MenuFetchFailureReason.backendUnreachable,
+          MenuFetchFailureReason.backendUnavailable,
           MenuFetchFailureReason.websiteUnreachable,
           MenuFetchFailureReason.websiteRateLimited,
           MenuFetchFailureReason.backendRateLimited,

@@ -92,28 +92,29 @@ const Set<int> _notServedStatuses = <int>{400, 404};
 /// [MenuAnalysisFailureReason.tooLarge] (D35). A 400 or 404
 /// ([_notServedStatuses]), and any other error body that names no reason
 /// this client trusts — a non-JSON body, FastAPI's `{"detail": …}`, an
-/// unknown name or a client-only one — is
-/// [MenuAnalysisFailureReason.backendUnreachable]:
-/// the backend did not answer this request, so a fallback chain tries the
-/// device's own engine, as menus and venue search do against the same
-/// server (issue #471). Nothing else from the body reaches the caller.
+/// unknown name or a client-only one — is the backend not serving this
+/// request (issue #471): a server error (any 5xx: a 503 from the server or
+/// a proxy in front of it) is [MenuAnalysisFailureReason.unavailable],
+/// since the server did answer (issue #608), and anything else
+/// [MenuAnalysisFailureReason.backendUnreachable]. The two are handled
+/// alike everywhere — the rules answer, and the user may retry — and only
+/// read differently. Nothing else from the body reaches the caller.
 MenuAnalysisFailureReason backendFailureReasonFrom(
   Object? decoded, {
   required int statusCode,
 }) {
   if (statusCode == 413) return MenuAnalysisFailureReason.tooLarge;
-  if (_notServedStatuses.contains(statusCode)) {
-    return MenuAnalysisFailureReason.backendUnreachable;
-  }
-  if (decoded is! Map<String, Object?>) {
-    return MenuAnalysisFailureReason.backendUnreachable;
-  }
+  final notServed = statusCode >= 500
+      ? MenuAnalysisFailureReason.unavailable
+      : MenuAnalysisFailureReason.backendUnreachable;
+  if (_notServedStatuses.contains(statusCode)) return notServed;
+  if (decoded is! Map<String, Object?>) return notServed;
   final name = decoded['reason'];
-  if (name is! String) return MenuAnalysisFailureReason.backendUnreachable;
+  if (name is! String) return notServed;
   for (final reason in _wireReasons) {
     if (reason.name == name) return reason;
   }
-  return MenuAnalysisFailureReason.backendUnreachable;
+  return notServed;
 }
 
 /// The `options` object of a D25 analysis request: `{netCarbLimitGrams,
@@ -142,7 +143,9 @@ Map<String, Object?> backendOptionsJson(ClassificationOptions options) =>
 /// a menu with no dish (422 `noDishesFound`) and refusals of the request
 /// itself arrive as errors; each is mapped by its `reason` name, and a
 /// request the backend did not serve (404, 400, or no reason named) is
-/// [MenuAnalysisFailureReason.backendUnreachable], and a request too large
+/// [MenuAnalysisFailureReason.backendUnreachable], or
+/// [MenuAnalysisFailureReason.unavailable] when it answered a server error
+/// (issue #608), and a request too large
 /// for it (413) is [MenuAnalysisFailureReason.tooLarge]
 /// ([backendFailureReasonFrom], issue #471).
 ///

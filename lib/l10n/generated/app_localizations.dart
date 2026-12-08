@@ -668,6 +668,12 @@ abstract class AppLocalizations {
   /// **'KetoClub\'s server could not be reached, so the menu could not be read.'**
   String get fetchFailedBackendUnreachable;
 
+  /// KetoClub's server answered, but with a server error such as 503 (issue #608): kept apart from fetchFailedBackendUnreachable, where no answer came at all.
+  ///
+  /// In en, this message translates to:
+  /// **'KetoClub\'s server is unavailable right now, so the menu could not be read. Try again in a minute.'**
+  String get fetchFailedBackendUnavailable;
+
   /// No description provided for @venueSearchFailedOffline.
   ///
   /// In en, this message translates to:

@@ -536,15 +536,18 @@ void main() {
       (504, 'timeout', MenuFetchFailureReason.websiteUnreachable),
       (502, 'upstreamStatus', MenuFetchFailureReason.websiteUnreachable),
       (502, 'notConfigured', MenuFetchFailureReason.websitePdfUnread),
-      (502, 'badResponse', MenuFetchFailureReason.backendUnreachable),
+      // A server error naming no reason of this route: the server answered
+      // that it cannot work now (issue #608).
+      (502, 'badResponse', MenuFetchFailureReason.backendUnavailable),
       (502, 'timeout', MenuFetchFailureReason.websiteUnreachable),
       (502, 'rateLimited', MenuFetchFailureReason.backendRateLimited),
       (422, 'noDishesFound', MenuFetchFailureReason.websitePdfUnread),
       (400, 'badResponse', MenuFetchFailureReason.backendUnreachable),
-      (502, 'somethingNew', MenuFetchFailureReason.backendUnreachable),
+      (502, 'somethingNew', MenuFetchFailureReason.backendUnavailable),
       (404, null, MenuFetchFailureReason.backendUnreachable),
       (422, null, MenuFetchFailureReason.backendUnreachable),
-      (500, null, MenuFetchFailureReason.backendUnreachable),
+      (500, null, MenuFetchFailureReason.backendUnavailable),
+      (503, null, MenuFetchFailureReason.backendUnavailable),
     ];
     for (final (status, wire, reason) in cases) {
       test('$status ${wire ?? '(no reason)'} is $reason', () async {
@@ -568,26 +571,53 @@ void main() {
       });
     }
 
-    test('a non-JSON error body is backendUnreachable', () async {
+    test("a non-JSON server error (a proxy's page) is backendUnavailable: "
+        'the server answered (issue #608)', () async {
       final adapter = _adapter(client: _answering('Bad Gateway', 502));
 
       expect(
         await adapter.fetch(_websiteRef),
         const MenuFetchFailed(
-          reason: MenuFetchFailureReason.backendUnreachable,
+          reason: MenuFetchFailureReason.backendUnavailable,
           statusCode: 502,
+        ),
+      );
+    });
+
+    test('an empty 503, as a server going down answers, is '
+        'backendUnavailable (issue #608)', () async {
+      final adapter = _adapter(client: _answering('{}', 503));
+
+      expect(
+        await adapter.fetch(_websiteRef),
+        const MenuFetchFailed(
+          reason: MenuFetchFailureReason.backendUnavailable,
+          statusCode: 503,
+        ),
+      );
+    });
+
+    test('a non-JSON 404 (no such route) is backendUnreachable', () async {
+      final adapter = _adapter(client: _answering('Not Found', 404));
+
+      expect(
+        await adapter.fetch(_websiteRef),
+        const MenuFetchFailed(
+          reason: MenuFetchFailureReason.backendUnreachable,
+          statusCode: 404,
         ),
       );
     });
   });
 
   group('shouldFallBack', () {
-    test('is true for backendUnreachable, backendRateLimited and offline '
-        'only', () {
+    test('is true for backendUnreachable, backendUnavailable, '
+        'backendRateLimited and offline only', () {
       for (final reason in MenuFetchFailureReason.values) {
         expect(
           BackendMenuAdapter.shouldFallBack(reason),
           reason == MenuFetchFailureReason.backendUnreachable ||
+              reason == MenuFetchFailureReason.backendUnavailable ||
               reason == MenuFetchFailureReason.backendRateLimited ||
               reason == MenuFetchFailureReason.offline,
           reason: reason.name,

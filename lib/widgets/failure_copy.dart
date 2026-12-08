@@ -41,6 +41,8 @@ String fetchFailureMessage(
   MenuFetchFailureReason.unsupportedSource => l10n.fetchFailedUnsupportedSource,
   MenuFetchFailureReason.backendUnreachable =>
     l10n.fetchFailedBackendUnreachable,
+  MenuFetchFailureReason.backendUnavailable =>
+    l10n.fetchFailedBackendUnavailable,
   MenuFetchFailureReason.scanNotSaved => l10n.fetchFailedScanNotSaved,
   MenuFetchFailureReason.menuNotFound => l10n.websiteMenuNotFound(
     platform ?? '',
