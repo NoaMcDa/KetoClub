@@ -2151,6 +2151,10 @@ const Map<String, String> websiteFixtureBases = <String, String>{
   'name_price_description_menu.html': websiteHome,
   'price_label_menu.html': websiteHome,
   'no_menu.html': websiteHome,
+  'not_a_menu_events_calendar.html': websiteHome,
+  'not_a_menu_news_headlines.html': websiteHome,
+  'not_a_menu_reviews.html': websiteHome,
+  'not_a_menu_table_of_contents.html': websiteHome,
   'pdf_link.html': websiteHome,
 };
 
@@ -2264,7 +2268,37 @@ const List<WebsiteCase> websiteInlineCases = <WebsiteCase>[
     name: 'inline_prices_separate_single_lines',
     html:
         '<p>Olives</p><p>12</p><p>12</p><p>Bread</p><p>- warm</p>'
-        '<p>15</p><p>:</p><p>9</p>',
+        '<p>15</p><p>:</p><p>9</p><p>Soup</p><p>30</p>',
+    baseUrl: websiteHome,
+  ),
+  // #577: each case is one evidence dish short of a menu, so dropping any
+  // one rule on either side reads it as one.
+  (
+    name: 'inline_evidence_years_ratings_and_counts',
+    html:
+        '<p>Opening night 2026</p><p>Rated 4.8</p><p>Step seven 7</p>'
+        '<p>Step eight 8</p><p>Gala dinner 2027</p><p>Steak 90</p>',
+    baseUrl: websiteHome,
+  ),
+  (
+    name: 'inline_evidence_names_and_descriptions',
+    html:
+        '<p>Book your table now! 50</p><p>Hungry? 60</p>'
+        '<p>A new opening in the old port brings the whole family a long '
+        'night of music 70</p><p>Steak 90</p><p>Aged on the bone for '
+        'thirty days, then grilled over oak and served with roasted '
+        'shallots, a green peppercorn sauce, hand-cut chips, a salad of '
+        'bitter leaves dressed with lemon and olive oil, and a little pot '
+        'of smoked butter, which our kitchen churns every morning from '
+        'the cream of a small dairy two valleys away</p><p>Salmon 80</p>'
+        '<p>Burger 60</p><p>Burger 65</p>',
+    baseUrl: websiteHome,
+  ),
+  (
+    name: 'inline_evidence_marked_prices_always_count',
+    html:
+        '<p>Espresso ₪4</p><p>Vintage port 1977 NIS</p><p>Soup ₪30</p>'
+        '<p>Salad price: 31</p>',
     baseUrl: websiteHome,
   ),
   (

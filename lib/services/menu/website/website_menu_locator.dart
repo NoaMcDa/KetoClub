@@ -88,8 +88,22 @@ abstract final class WebsiteMenuLocator {
   static const List<String> menuWords = <String>['menu', 'תפריט'];
 
   /// The fewest priced lines a page needs before its text is read as a
-  /// menu: a homepage with one "from 45" line is not one.
+  /// menu, and the fewest of the dishes it reads that must be evidence of
+  /// one (#577, [menuText]): a homepage with one "from 45" line is not one.
   static const int minPricedLines = 3;
+
+  /// The most words a dish's name may have and still count as evidence of
+  /// a menu (#577): a news headline or a review sentence is longer.
+  static const int dishNameMaxWords = 12;
+
+  /// The most characters a dish's description may have and still count as
+  /// evidence of a menu (#577): an article's teaser or a chapter's
+  /// introduction is prose, not a description.
+  static const int dishDescriptionMaxChars = 300;
+
+  /// The largest number written without a currency that reads as a star
+  /// rating or a step rather than a price (#577): a review's "4.8".
+  static const int ratingMax = 5;
 
   /// A line that is only a price: an optional `מחיר:`/`price:` label, an
   /// optional currency, the number, an optional currency (one source with
@@ -177,7 +191,8 @@ abstract final class WebsiteMenuLocator {
 
   /// The page's menu as lines `TextMenuSource.parse` reads — a header per
   /// `Name:` line, a dish per line, its description on a `- ` line after
-  /// it — or null when fewer than [minPricedLines] lines carry a price.
+  /// it — or null when fewer than [minPricedLines] of the dishes it reads
+  /// are evidence of a menu (#577; [_Evidence]).
   ///
   /// Prices are how a menu is told apart from the rest of a page, and
   /// only the stretch from the first priced line to the last is read, so
@@ -202,18 +217,25 @@ abstract final class WebsiteMenuLocator {
     for (final line in lines) {
       if (_priceOnly.hasMatch(line)) {
         priceOnly += 1;
-      } else if (_inlineDishName(line) != null) {
+      } else if (_inlineDish(line) != null) {
         inline += 1;
       }
     }
     if (priceOnly + inline < minPricedLines) return null;
-    final out = priceOnly < inline
+    final (out, evidence) = priceOnly < inline
         ? _fromInlinePrices(lines)
         : _priceFollowsName(lines)
         ? _fromNameThenPrice(lines)
         : _fromSeparatePrices(lines);
+    if (evidence.count < minPricedLines) return null;
     return out.isEmpty ? null : out.join('\n');
   }
+
+  /// The price-only lines of [lines], in page order.
+  static List<String> _pricesOnly(List<String> lines) => <String>[
+    for (final line in lines)
+      if (_priceOnly.hasMatch(line)) line,
+  ];
 
   /// The runs of lines between price-only lines: one more run than there
   /// are prices, the first before the first price, the last after the
@@ -256,9 +278,12 @@ abstract final class WebsiteMenuLocator {
   /// dish's description; a short line between that and the next name is
   /// a section header, and any longer one joins the description. Nothing
   /// after the last dish's description is read.
-  static List<String> _fromNameThenPrice(List<String> lines) {
+  static (List<String>, _Evidence) _fromNameThenPrice(List<String> lines) {
     final out = <String>[];
     final runs = _runsBetweenPrices(lines);
+    // The price between runs `i` and `i + 1` closes the name run `i` ends
+    // with.
+    final evidence = _Evidence(_pricesOnly(lines));
     String? name;
     for (var i = 0; i < runs.length; i++) {
       final run = runs[i];
@@ -282,54 +307,76 @@ abstract final class WebsiteMenuLocator {
         }
       }
       final current = name;
-      if (current != null) _emitDish(out, current, description);
+      if (current != null) {
+        _emitDish(out, current, description, evidence, i - 1);
+      }
       if (header != null) _emitHeader(out, header);
       name = next;
     }
-    return out;
+    return (out, evidence);
   }
 
-  static List<String> _fromSeparatePrices(List<String> lines) {
+  static (List<String>, _Evidence) _fromSeparatePrices(List<String> lines) {
     final out = <String>[];
+    final evidence = _Evidence(_pricesOnly(lines));
+    var price = -1;
     var pending = <String>[];
     for (final line in lines) {
       if (!_priceOnly.hasMatch(line)) {
         pending.add(line);
         continue;
       }
+      price += 1;
       final block = pending;
       pending = <String>[];
       if (block.isEmpty) continue;
       if (block.length == 1) {
-        _emitDish(out, block[0], const <String>[]);
+        _emitDish(out, block[0], const <String>[], evidence, price);
       } else {
         if (block.length >= 3) _emitHeader(out, block[block.length - 3]);
-        _emitDish(out, block[block.length - 2], <String>[block.last]);
+        _emitDish(
+          out,
+          block[block.length - 2],
+          <String>[block.last],
+          evidence,
+          price,
+        );
       }
     }
-    return out;
+    return (out, evidence);
   }
 
-  static List<String> _fromInlinePrices(List<String> lines) {
+  static (List<String>, _Evidence) _fromInlinePrices(List<String> lines) {
     final out = <String>[];
+    final dishes = <(String, String)?>[
+      for (final line in lines) _inlineDish(line),
+    ];
+    final evidence = _Evidence(<String>[
+      for (final dish in dishes)
+        if (dish != null) dish.$2,
+    ]);
     var between = <String>[];
     var description = <String>[];
     var haveDish = false;
     String? name;
+    var price = -1;
 
     void closeDish() {
       final current = name;
-      if (current != null) _emitDish(out, current, description);
+      if (current != null) {
+        _emitDish(out, current, description, evidence, price);
+      }
       name = null;
       description = <String>[];
     }
 
-    for (final line in lines) {
-      final dishName = _inlineDishName(line);
-      if (dishName == null) {
-        between.add(line);
+    for (var i = 0; i < lines.length; i++) {
+      final dish = dishes[i];
+      if (dish == null) {
+        between.add(lines[i]);
         continue;
       }
+      final dishName = dish.$1;
       if (!haveDish) {
         if (between.isNotEmpty && _looksLikeHeader(between.last)) {
           _emitHeader(out, between.last);
@@ -346,26 +393,28 @@ abstract final class WebsiteMenuLocator {
       }
       closeDish();
       name = dishName;
+      price += 1;
       haveDish = true;
       between = <String>[];
     }
     // Lines after the last priced dish are the page's footer (an address,
     // a phone number), never its description.
     closeDish();
-    return out;
+    return (out, evidence);
   }
 
-  /// The dish name in [line] when it ends in a price, else null. The name
-  /// must hold a letter and must not itself end in a digit or a dash, so
-  /// "Sunday–Thursday 12–23" and "Tel 03-5551234" are not dishes, and must
-  /// not read as a street address ("Tel Aviv, Dizengoff 99").
-  static String? _inlineDishName(String line) {
+  /// The dish name in [line] and the price it ends in, when it ends in
+  /// one, else null. The name must hold a letter and must not itself end
+  /// in a digit or a dash, so "Sunday–Thursday 12–23" and "Tel 03-5551234"
+  /// are not dishes, and must not read as a street address ("Tel Aviv,
+  /// Dizengoff 99").
+  static (String, String)? _inlineDish(String line) {
     final match = _trailingPriceIn(line);
     if (match == null) return null;
     final rest = line.substring(0, match.start).trim();
     if (!_letter.hasMatch(rest) || _endsInDigit.hasMatch(rest)) return null;
     if (_address.hasMatch(rest)) return null;
-    return rest;
+    return (rest, line.substring(match.start));
   }
 
   static bool _looksLikeHeader(String line) =>
@@ -376,7 +425,15 @@ abstract final class WebsiteMenuLocator {
     if (_letter.hasMatch(name)) out.add('$name:');
   }
 
-  static void _emitDish(List<String> out, String line, List<String> about) {
+  /// Writes the dish [line] and its description [about] to [out], and
+  /// hands it to [evidence] with the index of the [price] that closed it.
+  static void _emitDish(
+    List<String> out,
+    String line,
+    List<String> about,
+    _Evidence evidence,
+    int price,
+  ) {
     var name = _clean(line);
     if (name.endsWith(':')) name = name.substring(0, name.length - 1).trim();
     if (!_letter.hasMatch(name)) return;
@@ -388,6 +445,7 @@ abstract final class WebsiteMenuLocator {
     out.add(name);
     final text = about.map(_clean).where(_letter.hasMatch).join(' ');
     if (text.isNotEmpty) out.add('- $text');
+    evidence.add(name, text, price);
   }
 
   static String _clean(String line) =>
@@ -436,4 +494,73 @@ abstract final class WebsiteMenuLocator {
 
   static String _trimSlash(String path) =>
       path.endsWith('/') ? path.substring(0, path.length - 1) : path;
+}
+
+/// The dishes that show a page's text is a menu (#577; the Python port's
+/// `_Evidence`).
+///
+/// A page of news headlines, an events calendar, a review widget or a
+/// table of contents has numbers at the ends of its lines too, so a priced
+/// line alone is no proof. A dish read from the page counts when
+///
+/// - its price reads as one: written with a currency or a price label, or
+///   else more than [WebsiteMenuLocator.ratingMax] (a star rating, a step),
+///   not a year (1900 to 2099), and not exactly one more than the price
+///   before it (calendar days, chapter numbers);
+/// - its name reads as a dish's: a word of two letters, at most
+///   [WebsiteMenuLocator.dishNameMaxWords] words, and no `!` or `?` (a
+///   slogan, a call to action, a question);
+/// - its description is at most
+///   [WebsiteMenuLocator.dishDescriptionMaxChars] long (prose is not a
+///   dish's description);
+/// - and no dish counted before it has the same name.
+final class _Evidence {
+  /// Weighs the dishes closed by [prices], the price texts in page order.
+  new(List<String> prices) : _plausible = _plausibleAll(prices);
+
+  final List<bool> _plausible;
+  final Set<String> _names = <String>{};
+
+  static final RegExp _number = RegExp(r'\d{1,4}(?:[.,]\d{1,2})?');
+  static final RegExp _mark = RegExp(
+    'מחיר|price|$priceCurrencySource',
+    caseSensitive: false,
+  );
+  static final RegExp _sentenceMark = RegExp('[!?]');
+  static final RegExp _twoLetters = RegExp(r'\p{L}{2}', unicode: true);
+  static final RegExp _whitespace = RegExp(r'\s+');
+
+  /// How many dishes counted.
+  int get count => _names.length;
+
+  /// Counts the dish [name] read with the [price]-th price.
+  void add(String name, String description, int price) {
+    if (_plausible[price] && _readsAsDish(name, description)) {
+      _names.add(name);
+    }
+  }
+
+  /// Whether each of [prices], in page order, reads as a price.
+  static List<bool> _plausibleAll(List<String> prices) {
+    final plausible = <bool>[];
+    int? previous;
+    for (final price in prices) {
+      final number = _number.firstMatch(price)?.group(0) ?? '';
+      final value = double.tryParse(number.replaceAll(',', '.')) ?? 0;
+      final whole = int.tryParse(number);
+      final rating = value <= WebsiteMenuLocator.ratingMax;
+      final year =
+          whole != null && number.length == 4 && whole >= 1900 && whole < 2100;
+      final count = whole != null && previous != null && whole == previous + 1;
+      plausible.add(_mark.hasMatch(price) || !(rating || year || count));
+      previous = whole;
+    }
+    return plausible;
+  }
+
+  static bool _readsAsDish(String name, String description) =>
+      _twoLetters.hasMatch(name) &&
+      name.split(_whitespace).length <= WebsiteMenuLocator.dishNameMaxWords &&
+      !_sentenceMark.hasMatch(name) &&
+      description.length <= WebsiteMenuLocator.dishDescriptionMaxChars;
 }

@@ -5612,6 +5612,8 @@
     ]
   },
   "website": {
+    "dishDescriptionMaxChars": 300,
+    "dishNameMaxWords": 12,
     "jsOnlyNoscriptTextChars": 200,
     "jsOnlyTextChars": 50,
     "menuWords": [
@@ -5619,6 +5621,7 @@
       "תפריט"
     ],
     "minPricedLines": 3,
+    "ratingMax": 5,
     "websiteCategoryNameEn": "Menu",
     "websiteCategoryNameHe": "תפריט"
   }

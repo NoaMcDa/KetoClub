@@ -720,6 +720,200 @@
   {
     "anyCharacterReversed": null,
     "baseUrl": "https://cafe-noir.example/",
+    "html": "<!doctype html>\n<!-- Synthetic fixture (issue #577), shaped like a health portal's homepage\n     seen 2026-12-08: an events calendar whose weekday letters and day\n     numbers each sit in their own cell, event titles (shown twice, once\n     per layout) between the days, and no menu anywhere. -->\n<html lang=\"he\" dir=\"rtl\"><head><title>חיים בריאים</title></head>\n<body>\n<h1>חיים בריאים</h1>\n<div class=\"calendar\">\n  <div class=\"month\">ינואר 2027</div>\n  <div class=\"weekdays\"><div>א</div><div>ב</div><div>ג</div><div>ד</div><div>ה</div><div>ו</div><div>ש</div></div>\n  <div class=\"days\">\n    <div>1</div><div>2</div><div>3</div><div>4</div><div>5</div>\n    <div class=\"event\"><a>סדנת נשימה ורוגע</a><a>סדנת נשימה ורוגע</a></div>\n    <div>6</div><div>7</div><div>8</div>\n    <div class=\"event\"><a>הרצאה על שינה טובה</a><a>הרצאה על שינה טובה</a></div>\n    <div>9</div><div>10</div><div>11</div><div>12</div>\n    <div class=\"event\"><a>יום עיון בתזונה 13</a><a>יום עיון בתזונה 13</a></div>\n    <div>14</div><div>15</div><div>16</div>\n    <div class=\"event\"><a>טיול הליכה בכרמל</a><a>טיול הליכה בכרמל</a></div>\n    <div>17</div><div>18</div><div>19</div><div>20</div>\n    <div class=\"event\"><a>כנס פעילות גופנית</a><a>כנס פעילות גופנית</a></div>\n    <div>21</div><div>22</div><div>23</div><div>24</div><div>25</div>\n    <div>26</div><div>27</div><div>28</div><div>29</div><div>30</div>\n    <div>31</div>\n  </div>\n</div>\n<h2>כתבות אחרונות</h2>\n<p>איך לבנות שגרת בוקר בריאה בלי לוותר על השינה</p>\n<p>חמישה הרגלים קטנים שמשנים את היום</p>\n</body></html>\n",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "חיים בריאים",
+      "ינואר 2027",
+      "א",
+      "ב",
+      "ג",
+      "ד",
+      "ה",
+      "ו",
+      "ש",
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "סדנת נשימה ורוגע סדנת נשימה ורוגע",
+      "6",
+      "7",
+      "8",
+      "הרצאה על שינה טובה הרצאה על שינה טובה",
+      "9",
+      "10",
+      "11",
+      "12",
+      "יום עיון בתזונה 13 יום עיון בתזונה 13",
+      "14",
+      "15",
+      "16",
+      "טיול הליכה בכרמל טיול הליכה בכרמל",
+      "17",
+      "18",
+      "19",
+      "20",
+      "כנס פעילות גופנית כנס פעילות גופנית",
+      "21",
+      "22",
+      "23",
+      "24",
+      "25",
+      "26",
+      "27",
+      "28",
+      "29",
+      "30",
+      "31",
+      "כתבות אחרונות",
+      "איך לבנות שגרת בוקר בריאה בלי לוותר על השינה",
+      "חמישה הרגלים קטנים שמשנים את היום"
+    ],
+    "links": [],
+    "located": {
+      "kind": "none"
+    },
+    "menuText": null,
+    "name": "not_a_menu_events_calendar.html",
+    "reservesAi": false,
+    "textMenu": null
+  },
+  {
+    "anyCharacterReversed": null,
+    "baseUrl": "https://cafe-noir.example/",
+    "html": "<!doctype html>\n<!-- Synthetic fixture (issue #577), shaped like a lifestyle magazine's\n     homepage seen 2026-12-08: sections of headlines and teasers, a few\n     headlines ending in a price or a year, a teaser that names a\n     restaurant's \"תפריט\", and no menu. -->\n<html lang=\"he\" dir=\"rtl\"><head><title>מגזין העיר</title></head>\n<body>\n<h1>מגזין העיר</h1>\n<section><h2>אופנה</h2>\n  <article><h3>רשת מקומית משיקה קולקציית חורף: סוודרים, מעילים וצעיפים, 199 עד 449 שקלים</h3>\n    <p>הקולקציה כוללת סריגים עבים, מעילי צמר ארוכים וצעיפים בגווני אדמה, לנשים ולגברים, ותגיע לחנויות כבר בשבוע הבא.</p></article>\n  <article><h3>מבצע סוף העונה</h3>\n    <p>שלוש חנויות במרכז העיר מציעות הנחות של עד חמישים אחוז על פריטי הקיץ האחרונים, עד גמר המלאי.</p></article>\n  <article><h3>ראיון עם שתי מעצבות צעירות</h3>\n    <p>הן התחילו בסטודיו קטן בדירה, והיום הבגדים שלהן נמכרים בשלוש ערים. שוחחנו איתן על בדים, צבעים ועל הדרך.</p></article>\n</section>\n<section><h2>תרבות</h2>\n  <article><h3>הזמר המוכר יעלה ערב שירים חדש באולם העירוני עם הרכב של חמישה נגנים, בכרטיס של 120 שקלים</h3>\n    <p>הערב ישלב שירים מכל שנות הקריירה לצד שלושה שירים שטרם יצאו, והכרטיסים כבר נמכרים באתר האולם.</p></article>\n  <article><h3>תערוכה חדשה בגלריה</h3>\n    <p>צלמת צעירה מציגה סדרת עבודות על הים בחורף, בין סערה לשקט, עד סוף החודש הבא.</p></article>\n</section>\n<section><h2>אוכל</h2>\n  <article><h3>פסטיבל שמן זית בגליל: <a href=\"/articles/olive-oil-festival\">התפריט המיוחד של מסעדת הכרם</a></h3>\n    <p>שש מנות וששה זנים של שמן זית, מסלק צלוי ועד גלידת שמן זית, בכל סופי השבוע של החודש.</p></article>\n  <article><h3>מתכון לחורף: מרק עדשים כתומות</h3>\n    <p>מרק סמיך ומחמם שמוכן בחצי שעה, עם כמון, לימון ומעט שמן זית בסוף.</p></article>\n</section>\n<section><h2>קולנוע</h2>\n  <article><h3>סרט האנימציה האהוב מגיע לבתי הקולנוע באוגוסט 2027</h3></article>\n</section>\n</body></html>\n",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "מגזין העיר",
+      "אופנה",
+      "רשת מקומית משיקה קולקציית חורף: סוודרים, מעילים וצעיפים, 199 עד 449 שקלים",
+      "הקולקציה כוללת סריגים עבים, מעילי צמר ארוכים וצעיפים בגווני אדמה, לנשים ולגברים, ותגיע לחנויות כבר בשבוע הבא.",
+      "מבצע סוף העונה",
+      "שלוש חנויות במרכז העיר מציעות הנחות של עד חמישים אחוז על פריטי הקיץ האחרונים, עד גמר המלאי.",
+      "ראיון עם שתי מעצבות צעירות",
+      "הן התחילו בסטודיו קטן בדירה, והיום הבגדים שלהן נמכרים בשלוש ערים. שוחחנו איתן על בדים, צבעים ועל הדרך.",
+      "תרבות",
+      "הזמר המוכר יעלה ערב שירים חדש באולם העירוני עם הרכב של חמישה נגנים, בכרטיס של 120 שקלים",
+      "הערב ישלב שירים מכל שנות הקריירה לצד שלושה שירים שטרם יצאו, והכרטיסים כבר נמכרים באתר האולם.",
+      "תערוכה חדשה בגלריה",
+      "צלמת צעירה מציגה סדרת עבודות על הים בחורף, בין סערה לשקט, עד סוף החודש הבא.",
+      "אוכל",
+      "פסטיבל שמן זית בגליל: התפריט המיוחד של מסעדת הכרם",
+      "שש מנות וששה זנים של שמן זית, מסלק צלוי ועד גלידת שמן זית, בכל סופי השבוע של החודש.",
+      "מתכון לחורף: מרק עדשים כתומות",
+      "מרק סמיך ומחמם שמוכן בחצי שעה, עם כמון, לימון ומעט שמן זית בסוף.",
+      "קולנוע",
+      "סרט האנימציה האהוב מגיע לבתי הקולנוע באוגוסט 2027"
+    ],
+    "links": [
+      {
+        "text": "התפריט המיוחד של מסעדת הכרם",
+        "uri": "https://cafe-noir.example/articles/olive-oil-festival"
+      }
+    ],
+    "located": {
+      "isPdf": false,
+      "kind": "link",
+      "uri": "https://cafe-noir.example/articles/olive-oil-festival"
+    },
+    "menuText": null,
+    "name": "not_a_menu_news_headlines.html",
+    "reservesAi": false,
+    "textMenu": null
+  },
+  {
+    "anyCharacterReversed": null,
+    "baseUrl": "https://cafe-noir.example/",
+    "html": "<!doctype html>\n<!-- Synthetic fixture (issue #577), shaped like a magic-show company's\n     homepage seen 2026-12-08: a sign-up banner, a counter, a block of\n     review quotes each with its star rating, a season with its year, and\n     no menu. -->\n<html lang=\"he\" dir=\"rtl\"><head><title>הקוסם הנודד</title></head>\n<body>\n<section class=\"hero\">\n  <h1>חוג הקסמים לילדים – נפתחת שנה חדשה!</h1>\n  <p>ההרשמה לשנה הבאה פתוחה עכשיו</p>\n  <a class=\"button\">לפרטים והרשמה ←</a>\n  <div class=\"stat\">2</div>\n  <div class=\"stat-label\">סניפים בעיר</div>\n</section>\n<section class=\"reviews\">\n  <h2>הקהל מספר</h2>\n  <p>ביקורות אמיתיות מגוגל, משני הסניפים שלנו</p>\n  <blockquote>ערב מושלם, הילדים צחקו בלי הפסקה</blockquote>\n  <cite>מיכל · שכונת הפארק</cite>\n  <div class=\"rating\">4.8</div>\n  <blockquote>הקוסם הכי טוב שראינו, ממליצים בחום</blockquote>\n  <cite>יואב · מרכז העיר</cite>\n  <div class=\"rating\">5</div>\n  <blockquote>מופע מקצועי ומצחיק לכל הגילים</blockquote>\n  <cite>רונית · הגבעה</cite>\n  <div class=\"rating\">4.9</div>\n</section>\n<section class=\"season\">\n  <h2>מופע בגן הבוטני</h2>\n  <p>חוויה קסומה בין העצים, קיץ 2027</p>\n</section>\n</body></html>\n",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "חוג הקסמים לילדים – נפתחת שנה חדשה!",
+      "ההרשמה לשנה הבאה פתוחה עכשיו",
+      "לפרטים והרשמה ←",
+      "2",
+      "סניפים בעיר",
+      "הקהל מספר",
+      "ביקורות אמיתיות מגוגל, משני הסניפים שלנו",
+      "ערב מושלם, הילדים צחקו בלי הפסקה",
+      "מיכל · שכונת הפארק",
+      "4.8",
+      "הקוסם הכי טוב שראינו, ממליצים בחום",
+      "יואב · מרכז העיר",
+      "5",
+      "מופע מקצועי ומצחיק לכל הגילים",
+      "רונית · הגבעה",
+      "4.9",
+      "מופע בגן הבוטני",
+      "חוויה קסומה בין העצים, קיץ 2027"
+    ],
+    "links": [],
+    "located": {
+      "kind": "none"
+    },
+    "menuText": null,
+    "name": "not_a_menu_reviews.html",
+    "reservesAi": false,
+    "textMenu": null
+  },
+  {
+    "anyCharacterReversed": null,
+    "baseUrl": "https://cafe-noir.example/",
+    "html": "<!doctype html>\n<!-- Synthetic fixture (issue #577), shaped like a regional cookbook\n     site's homepage seen 2026-12-08: a table of contents whose chapters\n     are numbered \"פרק 1\", \"פרק 2\" ..., each with a title, an\n     introduction in prose and a recipe count, and no menu. -->\n<html lang=\"he\" dir=\"rtl\"><head><title>המטבח של סבתא</title></head>\n<body>\n<h1>המטבח של סבתא</h1>\n<h2>תוכן העניינים</h2>\n<ol class=\"chapters\">\n  <li><div class=\"num\">פרק 1</div><h3>כופתאות ובצקים</h3>\n    <p>הכופתאות הן לב המטבח הזה: בצק דק, מילוי עשיר וכלל אחד שכל ילד לומד מוקדם, אוכלים אותן בידיים ולא משאירים כלום בצלחת.</p>\n    <a>4 מתכונים ←</a></li>\n  <li><div class=\"num\">פרק 2</div><h3>מאפים לשבת</h3>\n    <p>כל מאפה מתחיל באותה שאלה פשוטה: כמה קמח, כמה מים וכמה סבלנות, והתשובה משתנה מבית לבית ומדור לדור.</p>\n    <a>4 מתכונים ←</a></li>\n  <li><div class=\"num\">פרק 3</div><h3>חצילים ואגוזים</h3>\n    <p>אם יש צמד אחד שמגדיר את המטבח, זה חציל ואגוז. האגוז אינו קישוט, הוא מסמיך ומחליף את השמנת לגמרי.</p>\n    <a>4 מתכונים ←</a></li>\n  <li><div class=\"num\">פרק 4</div><h3>סלטים ומטבלים</h3>\n    <p>שולחן חג מתחיל תמיד באותו אופן: הרבה צלחות קטנות שמגיעות יחד, לא כמנה ראשונה אלא כבסיס לכל הארוחה.</p>\n    <a>4 מתכונים ←</a></li>\n  <li><div class=\"num\">פרק 5</div><h3>מרקים</h3>\n    <p>המרקים נעים בין שני קצוות: מרק סמיך שהוא כמעט תבשיל, ומרק צלול וחמצמץ שנועד לפתוח את התיאבון.</p>\n    <a>4 מתכונים ←</a></li>\n  <li><div class=\"num\">פרק 6</div><h3>קינוחים</h3>\n    <p>המתוק כאן נשען על פירות, דבש ואגוזים, ולרוב הוא פחות מתוק ממה שמצפים, ובדיוק בגלל זה קל לאכול ממנו עוד.</p>\n    <a>4 מתכונים ←</a></li>\n</ol>\n</body></html>\n",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "המטבח של סבתא",
+      "תוכן העניינים",
+      "פרק 1",
+      "כופתאות ובצקים",
+      "הכופתאות הן לב המטבח הזה: בצק דק, מילוי עשיר וכלל אחד שכל ילד לומד מוקדם, אוכלים אותן בידיים ולא משאירים כלום בצלחת.",
+      "4 מתכונים ←",
+      "פרק 2",
+      "מאפים לשבת",
+      "כל מאפה מתחיל באותה שאלה פשוטה: כמה קמח, כמה מים וכמה סבלנות, והתשובה משתנה מבית לבית ומדור לדור.",
+      "4 מתכונים ←",
+      "פרק 3",
+      "חצילים ואגוזים",
+      "אם יש צמד אחד שמגדיר את המטבח, זה חציל ואגוז. האגוז אינו קישוט, הוא מסמיך ומחליף את השמנת לגמרי.",
+      "4 מתכונים ←",
+      "פרק 4",
+      "סלטים ומטבלים",
+      "שולחן חג מתחיל תמיד באותו אופן: הרבה צלחות קטנות שמגיעות יחד, לא כמנה ראשונה אלא כבסיס לכל הארוחה.",
+      "4 מתכונים ←",
+      "פרק 5",
+      "מרקים",
+      "המרקים נעים בין שני קצוות: מרק סמיך שהוא כמעט תבשיל, ומרק צלול וחמצמץ שנועד לפתוח את התיאבון.",
+      "4 מתכונים ←",
+      "פרק 6",
+      "קינוחים",
+      "המתוק כאן נשען על פירות, דבש ואגוזים, ולרוב הוא פחות מתוק ממה שמצפים, ובדיוק בגלל זה קל לאכול ממנו עוד.",
+      "4 מתכונים ←"
+    ],
+    "links": [],
+    "located": {
+      "kind": "none"
+    },
+    "menuText": null,
+    "name": "not_a_menu_table_of_contents.html",
+    "reservesAi": false,
+    "textMenu": null
+  },
+  {
+    "anyCharacterReversed": null,
+    "baseUrl": "https://cafe-noir.example/",
     "html": "<!doctype html>\n<!-- Synthetic fixture (issue #181): a homepage linking its menu as a PDF on a file host. -->\n<html lang=\"en\"><head><title>Cafe Noir</title></head>\n<body>\n<a href=\"/files/wine-list.pdf\">Wine list</a>\n<a href=\"/about\">About us</a>\n<a href=\"https://files.example-cdn.com/cafe-noir/Menu-2026.pdf?v=3\">Download our menu</a>\n<p>We are open every day.</p>\n</body></html>\n",
     "isJavaScriptOnly": false,
     "jsonLdBlocks": [],
@@ -1459,7 +1653,7 @@
   {
     "anyCharacterReversed": false,
     "baseUrl": "https://cafe-noir.example/",
-    "html": "<p>Olives</p><p>12</p><p>12</p><p>Bread</p><p>- warm</p><p>15</p><p>:</p><p>9</p>",
+    "html": "<p>Olives</p><p>12</p><p>12</p><p>Bread</p><p>- warm</p><p>15</p><p>:</p><p>9</p><p>Soup</p><p>30</p>",
     "isJavaScriptOnly": false,
     "jsonLdBlocks": [],
     "jsonLdCategories": null,
@@ -1472,13 +1666,15 @@
       "- warm",
       "15",
       ":",
-      "9"
+      "9",
+      "Soup",
+      "30"
     ],
     "links": [],
     "located": {
       "kind": "none"
     },
-    "menuText": "Olives\nBread\n- warm",
+    "menuText": "Olives\nBread\n- warm\nSoup",
     "name": "inline_prices_separate_single_lines",
     "reservesAi": false,
     "textMenu": {
@@ -1500,6 +1696,14 @@
               "options": [],
               "page": null,
               "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p3",
+              "name": "Soup",
+              "options": [],
+              "page": null,
+              "price": 0.0
             }
           ],
           "id": "pasted",
@@ -1510,7 +1714,130 @@
       "fetchedAt": "2026-01-01T00:00:00.000Z",
       "venueName": null,
       "venueRef": {
-        "platformId": "4baf08c4",
+        "platformId": "754590b9",
+        "source": "scan"
+      }
+    }
+  },
+  {
+    "anyCharacterReversed": null,
+    "baseUrl": "https://cafe-noir.example/",
+    "html": "<p>Opening night 2026</p><p>Rated 4.8</p><p>Step seven 7</p><p>Step eight 8</p><p>Gala dinner 2027</p><p>Steak 90</p>",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "Opening night 2026",
+      "Rated 4.8",
+      "Step seven 7",
+      "Step eight 8",
+      "Gala dinner 2027",
+      "Steak 90"
+    ],
+    "links": [],
+    "located": {
+      "kind": "none"
+    },
+    "menuText": null,
+    "name": "inline_evidence_years_ratings_and_counts",
+    "reservesAi": false,
+    "textMenu": null
+  },
+  {
+    "anyCharacterReversed": null,
+    "baseUrl": "https://cafe-noir.example/",
+    "html": "<p>Book your table now! 50</p><p>Hungry? 60</p><p>A new opening in the old port brings the whole family a long night of music 70</p><p>Steak 90</p><p>Aged on the bone for thirty days, then grilled over oak and served with roasted shallots, a green peppercorn sauce, hand-cut chips, a salad of bitter leaves dressed with lemon and olive oil, and a little pot of smoked butter, which our kitchen churns every morning from the cream of a small dairy two valleys away</p><p>Salmon 80</p><p>Burger 60</p><p>Burger 65</p>",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "Book your table now! 50",
+      "Hungry? 60",
+      "A new opening in the old port brings the whole family a long night of music 70",
+      "Steak 90",
+      "Aged on the bone for thirty days, then grilled over oak and served with roasted shallots, a green peppercorn sauce, hand-cut chips, a salad of bitter leaves dressed with lemon and olive oil, and a little pot of smoked butter, which our kitchen churns every morning from the cream of a small dairy two valleys away",
+      "Salmon 80",
+      "Burger 60",
+      "Burger 65"
+    ],
+    "links": [],
+    "located": {
+      "kind": "none"
+    },
+    "menuText": null,
+    "name": "inline_evidence_names_and_descriptions",
+    "reservesAi": false,
+    "textMenu": null
+  },
+  {
+    "anyCharacterReversed": false,
+    "baseUrl": "https://cafe-noir.example/",
+    "html": "<p>Espresso ₪4</p><p>Vintage port 1977 NIS</p><p>Soup ₪30</p><p>Salad price: 31</p>",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "Espresso ₪4",
+      "Vintage port 1977 NIS",
+      "Soup ₪30",
+      "Salad price: 31"
+    ],
+    "links": [],
+    "located": {
+      "kind": "none"
+    },
+    "menuText": "Espresso\nVintage port\nSoup\nSalad",
+    "name": "inline_evidence_marked_prices_always_count",
+    "reservesAi": false,
+    "textMenu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p1",
+              "name": "Espresso",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p2",
+              "name": "Vintage port",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p3",
+              "name": "Soup",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p4",
+              "name": "Salad",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted",
+          "name": "Menu"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "95512718",
         "source": "scan"
       }
     }
