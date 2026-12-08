@@ -479,6 +479,8 @@
   },
   "scannedMenuPdfPage": "מסמך PDF",
   "scannedMenuPagesClose": "סגירה",
+  "scannedMenuPreviousPage": "העמוד הקודם",
+  "scannedMenuNextPage": "העמוד הבא",
   "scannedPageHeader": "עמוד {number} מתוך {total}",
   "@scannedPageHeader": {
     "placeholders": { "number": { "type": "int" }, "total": { "type": "int" } }
@@ -564,9 +566,18 @@
   "@scanScreenMovePageDown": {
     "placeholders": { "number": { "type": "int" } }
   },
+  "scanScreenPageMoved": "עמוד {from} הוא עכשיו עמוד {to} מתוך {total}",
+  "@scanScreenPageMoved": {
+    "placeholders": {
+      "from": { "type": "int" },
+      "to": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
   "scanScreenActionChooseAgain": "בחירת תמונות מחדש",
   "scanScreenActionPasteInstead": "הדבקת טקסט במקום",
   "scanScreenPageMarkTooSmall": "קטן מכדי לקרוא אותו. צלמו אותו שוב, קרוב יותר לתפריט.",
+  "scanScreenPageMarkTooSmallShort": "קטן מכדי לקרוא אותו",
   "scanScreenPageMarkUnread": "לא ניתן היה לקרוא דבר מהעמוד הזה. צלמו אותו שוב.",
   "scanScreenPreviewPage": "תצוגה מקדימה של עמוד {number}",
   "@scanScreenPreviewPage": {

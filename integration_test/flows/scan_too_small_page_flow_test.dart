@@ -194,12 +194,13 @@ void main() {
           find.widgetWithText(FilledButton, _en.scanScreenAnalysePages),
         );
 
-        // Assert: the advice to take it again, not "no dishes", the page
-        // marked, and no menu opened.
+        // Assert: the advice to take it again, not "no dishes", said once
+        // (#627: the one page's row does not repeat the notice), and no
+        // menu opened.
         expect(server.requests, hasLength(1));
         expect(find.text(_en.scanScreenFailureTooSmall(1)), findsOneWidget);
         expect(find.text(_en.scanScreenFailureNoDishesFound), findsNothing);
-        expect(find.text(_en.scanScreenPageMarkTooSmall), findsOneWidget);
+        expect(find.text(_en.scanScreenPageMarkTooSmall), findsNothing);
         expect(find.byType(DishCard), findsNothing);
         expect(find.text(_en.actionRetry), findsNothing);
       },

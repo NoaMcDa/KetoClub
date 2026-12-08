@@ -1206,6 +1206,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get scannedMenuPagesClose => 'Close';
 
   @override
+  String get scannedMenuPreviousPage => 'Previous page';
+
+  @override
+  String get scannedMenuNextPage => 'Next page';
+
+  @override
   String scannedPageHeader(int number, int total) {
     return 'Page $number of $total';
   }
@@ -1425,6 +1431,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String scanScreenPageMoved(int from, int to, int total) {
+    return 'Page $from is now page $to of $total';
+  }
+
+  @override
   String get scanScreenActionChooseAgain => 'Choose photos again';
 
   @override
@@ -1433,6 +1444,9 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get scanScreenPageMarkTooSmall =>
       'Too small to read. Take it again, closer to the menu.';
+
+  @override
+  String get scanScreenPageMarkTooSmallShort => 'Too small to read';
 
   @override
   String get scanScreenPageMarkUnread =>
