@@ -1434,6 +1434,125 @@ void main() {
     });
   });
 
+  group('AnalysedDish.whyByLanguage (issue #601)', () {
+    // The same string is pinned in backend/tests/test_keto_models.py: the
+    // map sits right after `why`, in the order it was written.
+    const reasonsDishWire =
+        '{"dishId":"d8","name":"פסטה ברוטב","verdict":"nonKeto",'
+        '"why":"מבוססת על פסטה","whyByLanguage":{"en":"Based on פסטה",'
+        '"he":"מבוססת על פסטה"},"modification":null,"hiddenCarbs":[],'
+        '"ruleCode":"R1"}';
+    Map<String, Object?> decode(String wire) =>
+        jsonDecode(wire) as Map<String, Object?>;
+    const reasons = <String, String>{
+      'en': 'Based on פסטה',
+      'he': 'מבוססת על פסטה',
+    };
+
+    test('a dish with its reasons round-trips byte for byte', () {
+      // Act
+      final dish = AnalysedDish.tryFrom(decode(reasonsDishWire))!;
+
+      // Assert
+      expect(dish.whyByLanguage, equals(reasons));
+      expect(jsonEncode(dish.toJson()), equals(reasonsDishWire));
+    });
+
+    test('a dish built in Dart writes the shared bytes', () {
+      // Arrange
+      const dish = AnalysedDish(
+        dishId: 'd8',
+        name: 'פסטה ברוטב',
+        verdict: DishVerdict.nonKeto,
+        why: 'מבוססת על פסטה',
+        whyByLanguage: reasons,
+        ruleCode: 'R1',
+      );
+
+      // Act & Assert
+      expect(jsonEncode(dish.toJson()), equals(reasonsDishWire));
+    });
+
+    test('a dish without reasons per language writes no key', () {
+      // Arrange
+      const dish = AnalysedDish(
+        dishId: 'd1',
+        name: 'Steak',
+        verdict: DishVerdict.orderAsIs,
+        why: 'Plain protein',
+      );
+
+      // Act & Assert
+      expect(dish.toJson().containsKey('whyByLanguage'), isFalse);
+      expect(AnalysedDish.tryFrom(dish.toJson())!.whyByLanguage, isNull);
+    });
+
+    test('whyIn picks the app language, and falls back to why', () {
+      // Arrange
+      final dish = AnalysedDish.tryFrom(decode(reasonsDishWire))!;
+      final cached = AnalysedDish.tryFrom(
+        Map<String, Object?>.of(decode(reasonsDishWire))
+          ..remove('whyByLanguage'),
+      )!;
+
+      // Act & Assert
+      expect(dish.whyIn('en'), equals('Based on פסטה'));
+      expect(dish.whyIn('he'), equals('מבוססת על פסטה'));
+      expect(dish.whyIn('fr'), equals(dish.why));
+      expect(cached.whyIn('en'), equals('מבוססת על פסטה'));
+    });
+
+    test('a malformed map reads as null and keeps the dish', () {
+      for (final value in <Object?>[
+        <String, Object?>{},
+        <String, Object?>{'en': ''},
+        <String, Object?>{'': 'Based on pasta'},
+        <String, Object?>{'en': 3},
+        <String, Object?>{'en': null},
+        <Object?>['en', 'Based on pasta'],
+        'Based on pasta',
+        null,
+      ]) {
+        // Act
+        final dish = AnalysedDish.tryFrom(<String, Object?>{
+          ...decode(reasonsDishWire),
+          'whyByLanguage': value,
+        });
+
+        // Assert
+        expect(dish, isNotNull, reason: '$value');
+        expect(dish!.whyByLanguage, isNull, reason: '$value');
+        expect(dish.toJson().containsKey('whyByLanguage'), isFalse);
+      }
+    });
+
+    test('equality and hashCode include the map, in any key order', () {
+      // Arrange
+      final a = AnalysedDish.tryFrom(decode(reasonsDishWire))!;
+      final reordered = AnalysedDish.tryFrom(<String, Object?>{
+        ...decode(reasonsDishWire),
+        'whyByLanguage': <String, Object?>{
+          'he': 'מבוססת על פסטה',
+          'en': 'Based on פסטה',
+        },
+      })!;
+      final other = AnalysedDish.tryFrom(<String, Object?>{
+        ...decode(reasonsDishWire),
+        'whyByLanguage': <String, Object?>{'en': 'Based on pasta'},
+      })!;
+      final absent = AnalysedDish.tryFrom(
+        Map<String, Object?>.of(decode(reasonsDishWire))
+          ..remove('whyByLanguage'),
+      )!;
+
+      // Act & Assert
+      expect(reordered, equals(a));
+      expect(reordered.hashCode, equals(a.hashCode));
+      expect(other, isNot(equals(a)));
+      expect(absent, isNot(equals(a)));
+    });
+  });
+
   group('waiterScriptLines (issue #584)', () {
     test('splits on newlines, trims each line and drops blank ones', () {
       // Act & Assert

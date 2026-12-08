@@ -14,6 +14,12 @@ notice line is. A menu is ``en`` when its Latin-only dishes are more than
 ``ENGLISH_SHARE_THRESHOLD`` of the counted ones, ``unknown`` when none was
 counted, and ``he`` otherwise. A category heading is never read: a pasted
 menu's first heading is named in the UI's language.
+
+It also names the languages a dish's *reason* is written in (D41, #601):
+:func:`reasons_by_language`, the Dart ``reasonsByLanguage``. A reason
+follows the app's interface language, not the menu's, so both engines write
+it in every one of :data:`REASON_LANGUAGES` and the app shows the one it is
+displayed in; the waiter lines stay in the menu's language.
 """
 
 import re
@@ -23,6 +29,22 @@ from typing import Final, Literal
 from app.keto.dish_kind import DishKind, dish_kinds_of
 from app.keto.models import Dish, Menu
 from app.keto.normaliser import contains_hebrew
+from app.keto.vocabulary import vocabulary
+
+REASON_LANGUAGES: Final = vocabulary().reason_languages
+"""``reasonLanguages``: the interface languages every reason is written in,
+in the order both engines write them, from the golden vocabulary (``en``,
+``he``)."""
+
+
+def reasons_by_language(*, en: str, he: str) -> dict[str, str]:
+    """``reasonsByLanguage``: ``en`` and ``he``, one reason in each interface
+    language, keyed by :data:`REASON_LANGUAGES` in its order: an
+    ``AnalysedDish.why_by_language``. Raises :class:`KeyError` if the
+    vocabulary ever names a language with no text here."""
+    by_language = {"en": en, "he": he}
+    return {language: by_language[language] for language in REASON_LANGUAGES}
+
 
 MenuLanguage = Literal["he", "en", "unknown"]
 """The Dart ``MenuLanguage`` names."""

@@ -57,6 +57,13 @@ UTF-16 units, the ``why`` is the template sentence alone. A green (by
 Keton's own colour) or unsure dish never gets a word. The script and the
 hidden carbs do not change.
 
+**The reason in the app's language** (#601, D41). The ``why`` is written
+in the dish's language, and again in every interface language
+(``why_by_language``, keyed by :data:`app.keto.language.REASON_LANGUAGES`),
+each with the same named words as the menu wrote them and each held to the
+300-unit cap on its own. The app shows the reason in its own language; the
+script and the hidden carbs stay in the dish's, being read to the waiter.
+
 Per menu (:func:`compose_menu`): dishes in menu order, a ``notADish`` named
 in ``unclassified`` only when :func:`app.keto.dish_kind.dish_kinds_of` calls
 it food, the caller's options and ``analysed_at`` unchanged,
@@ -187,19 +194,23 @@ def compose_dish(dish: Dish, decision: Decision) -> AnalysedDish | None:
         flags=flags,
         unsure=decision.unsure,
     )
-    why = word_bank.named_why(
-        texts.why,
-        word_bank.named_words(
-            dish,
-            colour=decision.colour,
-            rule_code=why_code,
-            facts=facts,
-            flags=flags,
-            unsure=decision.unsure,
-        ),
+    words = word_bank.named_words(
+        dish,
+        colour=decision.colour,
         rule_code=why_code,
-        hebrew=texts.is_hebrew,
+        facts=facts,
+        flags=flags,
+        unsure=decision.unsure,
     )
+    # The reason in every interface language (#601), naming the same words
+    # as the menu wrote them; ``why`` is the dish's own language's.
+    why_by_language = {
+        language: word_bank.named_why(
+            template, words, rule_code=why_code, hebrew=language == "he"
+        )
+        for language, template in texts.why_by_language.items()
+    }
+    why = why_by_language["he" if texts.is_hebrew else "en"]
     hidden_carbs = (
         [
             HiddenCarb(
@@ -231,6 +242,7 @@ def compose_dish(dish: Dish, decision: Decision) -> AnalysedDish | None:
         name=dish.name,
         verdict=verdict,
         why=why,
+        why_by_language=why_by_language,
         modification=modification,
         hidden_carbs=hidden_carbs,
         rule_code=decision.rule_code,

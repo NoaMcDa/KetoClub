@@ -21,10 +21,13 @@ import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/screens/waiter_card_sheet.dart';
 import 'package:ketoclub/services/location/location_service.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
+import 'package:ketoclub/state/locale_controller.dart';
 import 'package:ketoclub/utils/constants.dart';
+import 'package:ketoclub/widgets/dish_card.dart';
 import 'package:ketoclub/widgets/net_carbs_chip.dart';
 import 'package:ketoclub/widgets/status_badge.dart';
 import 'package:ketoclub/widgets/venue_card.dart';
+import 'package:provider/provider.dart';
 
 import 'flow_support.dart';
 
@@ -154,6 +157,54 @@ List<AnalysedDish> _pastaDishes() => <AnalysedDish>[
     verdict: DishVerdict.orderAsIs,
     why: ketonWhyEn['G1']!,
     ruleCode: 'G1',
+  ),
+];
+
+/// The venue of the interface-language case (issue #601), apart from the
+/// others so no cache entry carries over.
+const Venue _steakVenue = Venue(
+  ref: VenueRef(source: MenuSource.wolt, platformId: 'keton-steak'),
+  name: 'Keton Steakhouse',
+  city: 'Tel Aviv',
+);
+
+/// A Hebrew steak served with a carb side: Keton places it yellow.
+const Dish _steak = Dish(
+  id: 'item-steak',
+  name: 'סטייק אנטריקוט',
+  description: 'מוגש עם פירה',
+  price: 98,
+  options: <DishOption>[],
+);
+
+/// The steak's reason in each interface language, as the server writes
+/// it: the `fixed_carb_side` sentence naming the menu's own word.
+final Map<String, String> _steakReasons = reasonsByLanguage(
+  en: ketonNamedWhyEn['fixed_carb_side']!.replaceAll('{words}', 'פירה'),
+  he: ketonNamedWhyHe['fixed_carb_side']!.replaceAll('{words}', 'פירה'),
+);
+
+/// [_steakVenue]'s menu.
+final Menu _steakMenu = Menu(
+  venueRef: _steakVenue.ref,
+  currency: 'ILS',
+  fetchedAt: FlowFakeClock().now(),
+  categories: const <MenuCategory>[
+    MenuCategory(id: 'c1', name: 'עיקריות', dishes: <Dish>[_steak]),
+  ],
+);
+
+/// Keton's verdict for the steak: its `why` and script in the menu's
+/// language (Hebrew), its reason in both.
+List<AnalysedDish> _steakDishes() => <AnalysedDish>[
+  AnalysedDish(
+    dishId: _steak.id,
+    name: _steak.name,
+    verdict: DishVerdict.modifiable,
+    why: _steakReasons['he']!,
+    whyByLanguage: _steakReasons,
+    modification: ketonWaiterLinesHe['fixed_carb_side'],
+    ruleCode: 'Y1',
   ),
 ];
 
@@ -298,6 +349,80 @@ void main() {
           find.byKey(const ValueKey('dishCardReason'), skipOffstage: false),
           findsOneWidget,
         );
+      },
+    );
+  });
+
+  group("Keton reason line in the app's language (issue #601)", () {
+    testWidgets(
+      'a Hebrew menu read in the English app shows its reason in English, '
+      'and in Hebrew once the app is, with no new analysis; the waiter '
+      'line stays Hebrew',
+      (tester) async {
+        // Setup: the same phone build, the app in English, with a Hebrew
+        // menu whose one dish Keton places yellow.
+        final network = FlowBackendNetwork(
+          menu: _steakMenu,
+          venues: const <Venue>[_steakVenue],
+          analysedDishes: _steakDishes(),
+        );
+        final fakes = FakeAppDependencies();
+        await fakes.settingsStore.write(
+          const AppSettings(disclosureSeen: true, languageTag: 'en'),
+        );
+        fakes.locationService.result = const LocationFound(
+          latitude: 32.0809,
+          longitude: 34.7806,
+          accuracyMetres: 20,
+        );
+        wireBackendBuild(fakes, network.client);
+        await pumpApp(tester, fakes);
+
+        // Act: locate, then open the venue.
+        final card = find.widgetWithText(VenueCard, _steakVenue.name);
+        await tapAndSettle(tester, find.byTooltip(_en.discoveryUseLocation));
+        await tester.ensureVisible(card);
+        await tester.pumpAndSettle();
+        await tapAndSettle(tester, card);
+
+        // Assert: the reason is in English, the app's language.
+        final reason = find.byKey(const ValueKey('dishCardReason'));
+        expect(_steakReasons['en'], 'Comes with פירה');
+        expect(find.text(_steakReasons['en']!), findsOneWidget);
+        expect(find.text(_steakReasons['he']!), findsNothing);
+        expect(tester.widget<Text>(reason).textDirection, TextDirection.ltr);
+
+        // Act: the waiter line, opened from the card, is the menu's.
+        await tapAndSettle(tester, find.text(_en.dishCardAskWaiter));
+
+        // Assert
+        expect(
+          find.descendant(
+            of: find.byType(DishCard),
+            matching: find.text(ketonWaiterLinesHe['fixed_carb_side']!),
+          ),
+          findsOneWidget,
+        );
+
+        // Act: the app switches to Hebrew while the menu is open, as
+        // Settings does once it has saved the choice.
+        Provider.of<LocaleController>(
+          tester.element(find.byType(DishCard)),
+          listen: false,
+        ).applyTag('he');
+        await tester.pumpAndSettle();
+
+        // Assert: the reason follows, the waiter line does not change,
+        // and the server was asked once, before the switch.
+        expect(find.text(_steakReasons['he']!), findsOneWidget);
+        expect(find.text(_steakReasons['en']!), findsNothing);
+        expect(tester.widget<Text>(reason).textDirection, TextDirection.rtl);
+        expect(
+          find.text(ketonWaiterLinesHe['fixed_carb_side']!),
+          findsOneWidget,
+        );
+        expect(network.pathsTo(flowBackendHost), <String>['/v1/classify']);
+        expect(network.strayHosts, isEmpty);
       },
     );
   });

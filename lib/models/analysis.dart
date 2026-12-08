@@ -32,6 +32,31 @@ List<String>? _tryStringList(Object? json) {
   return List<String>.unmodifiable(strings);
 }
 
+/// [json] as a map of non-empty strings by non-empty key, or null when it
+/// is not one or is empty (an `AnalysedDish.whyByLanguage`, issue #601):
+/// read tolerantly, like the Keton fields, so a malformed map never costs
+/// the dish.
+Map<String, String>? _tryReasonMap(Object? json) {
+  if (json is! Map<Object?, Object?> || json.isEmpty) return null;
+  final reasons = <String, String>{};
+  for (final MapEntry(:key, :value) in json.entries) {
+    if (key is! String || key.isEmpty) return null;
+    if (value is! String || value.isEmpty) return null;
+    reasons[key] = value;
+  }
+  return Map<String, String>.unmodifiable(reasons);
+}
+
+/// Whether [a] and [b] hold the same entries, either may be absent.
+bool _nullableMapEquals(Map<String, String>? a, Map<String, String>? b) {
+  if (a == null || b == null) return a == b;
+  if (a.length != b.length) return false;
+  for (final MapEntry(:key, :value) in a.entries) {
+    if (b[key] != value) return false;
+  }
+  return true;
+}
+
 /// The reason whose `name` equals [wire], or null when none does.
 ///
 /// Matches by string, never by ordinal, so reordering
@@ -229,6 +254,7 @@ final class AnalysedDish {
     required this.name,
     required this.verdict,
     required this.why,
+    this.whyByLanguage,
     this.modification,
     this.hiddenCarbs = const <HiddenCarb>[],
     this.ruleCode,
@@ -251,7 +277,9 @@ final class AnalysedDish {
   /// when absent, and a malformed value (an empty `ruleCode`, a list with
   /// a non-string entry, a `confidence` that is not a finite number from 0
   /// to 1, an `unsure` that is not a bool) also reads as null while the
-  /// dish is kept.
+  /// dish is kept. So is [whyByLanguage] (issue #601): absent, empty, or
+  /// holding a key or a value that is not a non-empty string, it reads as
+  /// null.
   static AnalysedDish? tryFrom(Map<String, Object?> json) {
     final dishId = json['dishId'];
     final name = json['name'];
@@ -289,6 +317,7 @@ final class AnalysedDish {
       name: name,
       verdict: verdict,
       why: why,
+      whyByLanguage: _tryReasonMap(json['whyByLanguage']),
       modification: modification,
       hiddenCarbs: hiddenCarbs,
       ruleCode: rawRuleCode is String && rawRuleCode.isNotEmpty
@@ -317,8 +346,31 @@ final class AnalysedDish {
   /// Whether the dish can be ordered as-is, modified, or skipped.
   final DishVerdict verdict;
 
-  /// A short explanation of the verdict. Never empty.
+  /// A short explanation of the verdict, in the menu's language (the
+  /// dish's, by `ClassificationRules.isHebrewDish`). Never empty.
+  ///
+  /// What a user reads is [whyIn] the app's language (issue #601); this is
+  /// the copy an older app build reads, and the one shown when
+  /// [whyByLanguage] is absent.
   final String why;
+
+  /// The same reason in each interface language, keyed by language code
+  /// (`reasonLanguages`: "en", "he"; issue #601, architecture.md D41), or
+  /// null for a verdict an engine wrote before it existed. Never empty
+  /// when set, and no entry is empty. Callers must not mutate the map
+  /// passed to the constructor.
+  ///
+  /// Both engines write every language for every dish, so the reason line
+  /// follows the app's language, and changing it while a menu is open
+  /// needs no new analysis. The waiter script ([modification]) has no
+  /// such map: it is read aloud in the restaurant, in the menu's language
+  /// (§12).
+  final Map<String, String>? whyByLanguage;
+
+  /// The reason for a user whose interface is in [languageCode] (issue
+  /// #601): [whyByLanguage]'s entry for it, or [why] when there is none,
+  /// as for an analysis cached before #601.
+  String whyIn(String languageCode) => whyByLanguage?[languageCode] ?? why;
 
   /// The waiter script: what to ask to remove and swap.
   ///
@@ -372,7 +424,8 @@ final class AnalysedDish {
 
   /// Writes a form [tryFrom] can read back.
   ///
-  /// Every key is always written except the five Keton fields, which are
+  /// Every key is always written except [whyByLanguage] (issue #601),
+  /// written only when set, right after `why`, and the five Keton fields,
   /// written only when set, after `hiddenCarbs`, in a fixed order (issue
   /// #514). So a dish without them writes exactly the bytes it did before
   /// they existed, and the goldens and caches keep their shape.
@@ -381,6 +434,7 @@ final class AnalysedDish {
     'name': name,
     'verdict': verdict.name,
     'why': why,
+    if (whyByLanguage != null) 'whyByLanguage': whyByLanguage,
     'modification': modification,
     'hiddenCarbs': hiddenCarbs.map((h) => h.toJson()).toList(),
     if (ruleCode != null) 'ruleCode': ruleCode,
@@ -397,6 +451,7 @@ final class AnalysedDish {
       other.name == name &&
       other.verdict == verdict &&
       other.why == why &&
+      _nullableMapEquals(other.whyByLanguage, whyByLanguage) &&
       other.modification == modification &&
       _listEquals(other.hiddenCarbs, hiddenCarbs) &&
       other.ruleCode == ruleCode &&
@@ -411,6 +466,11 @@ final class AnalysedDish {
     name,
     verdict,
     why,
+    whyByLanguage == null
+        ? null
+        : Object.hashAllUnordered(
+            whyByLanguage!.entries.map((e) => Object.hash(e.key, e.value)),
+          ),
     modification,
     Object.hashAll(hiddenCarbs),
     ruleCode,

@@ -86,7 +86,9 @@ final class HeuristicMenuClassifier implements MenuClassifier {
   /// follows, so a green dish a rule catches becomes yellow and a yellow
   /// one gains the extra ask. A dish yellow only because of a dietary rule
   /// gets [dietaryRuleWhyEn]/[dietaryRuleWhyHe], since the carb-component
-  /// `why` would not be true of it.
+  /// `why` would not be true of it. Every reason is written in both
+  /// languages ([AnalysedDish.whyByLanguage], issue #601); `why` is the
+  /// dish's own.
   AnalysedDish _analyse(
     Dish dish,
     ClassificationOptions options, {
@@ -99,7 +101,22 @@ final class HeuristicMenuClassifier implements MenuClassifier {
     // The script a waiter script is read in follows the dish's own
     // text, not the UI locale (architecture.md §12): a Hebrew menu
     // read by an English-UI user still gets a Hebrew script (issue #279).
+    // The reason is written in both languages and shown in the UI's
+    // (issue #601); `why` keeps the dish's.
     final isHebrew = ClassificationRules.isHebrewDish(dish);
+    AnalysedDish judged(
+      DishVerdict verdict, {
+      required String en,
+      required String he,
+      String? modification,
+    }) => AnalysedDish(
+      dishId: dish.id,
+      name: dish.name,
+      verdict: verdict,
+      why: isHebrew ? he : en,
+      whyByLanguage: reasonsByLanguage(en: en, he: he),
+      modification: modification,
+    );
     var match = ClassificationRules.matchDish(dish);
     // A brand or a fruit under a beer or juice heading is that drink
     // (issue #474): the heading names the base the dish text does not.
@@ -115,38 +132,38 @@ final class HeuristicMenuClassifier implements MenuClassifier {
     }
 
     if (match.isNonKeto) {
-      final template = isHebrew ? redWhyHe : redWhyEn;
-      return AnalysedDish(
-        dishId: dish.id,
-        name: dish.name,
-        verdict: DishVerdict.nonKeto,
-        why: template.replaceAll('{base}', match.baseLabel ?? ''),
+      // The base is named as the menu wrote it, in either language's
+      // sentence (§12), as the option-base waiter sentence names it.
+      final base = match.baseLabel ?? '';
+      return judged(
+        DishVerdict.nonKeto,
+        en: redWhyEn.replaceAll('{base}', base),
+        he: redWhyHe.replaceAll('{base}', base),
       );
     }
 
     final dietary = _dietarySentences(text, options, isHebrew: isHebrew);
     if (match.instructions.isNotEmpty || dietary.isNotEmpty) {
-      final String why;
-      if (match.instructions.isNotEmpty) {
-        why = isHebrew ? yellowWhyHe : yellowWhyEn;
-      } else {
-        why = isHebrew ? dietaryRuleWhyHe : dietaryRuleWhyEn;
-      }
-      return AnalysedDish(
-        dishId: dish.id,
-        name: dish.name,
-        verdict: DishVerdict.modifiable,
-        why: why,
-        modification: _joinInstructions([...match.instructions, ...dietary]),
-      );
+      final modification = _joinInstructions([
+        ...match.instructions,
+        ...dietary,
+      ]);
+      return match.instructions.isNotEmpty
+          ? judged(
+              DishVerdict.modifiable,
+              en: yellowWhyEn,
+              he: yellowWhyHe,
+              modification: modification,
+            )
+          : judged(
+              DishVerdict.modifiable,
+              en: dietaryRuleWhyEn,
+              he: dietaryRuleWhyHe,
+              modification: modification,
+            );
     }
 
-    return AnalysedDish(
-      dishId: dish.id,
-      name: dish.name,
-      verdict: DishVerdict.orderAsIs,
-      why: isHebrew ? greenWhyHe : greenWhyEn,
-    );
+    return judged(DishVerdict.orderAsIs, en: greenWhyEn, he: greenWhyHe);
   }
 
   /// The waiter sentence of every dietary rule [options] switches on

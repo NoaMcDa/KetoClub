@@ -1201,11 +1201,13 @@ void main() {
     group('the reason line (issue #548)', () {
       const reasonKey = ValueKey('dishCardReason');
 
-      /// A row of [verdict] whose `why` is [why], in [name]'s language.
+      /// A row of [verdict] whose `why` is [why], in [name]'s language, and
+      /// whose reason per interface language is [whyByLanguage].
       DishRow reasonRow({
         required DishVerdict verdict,
         required String why,
         String name = 'Penne arrabbiata',
+        Map<String, String>? whyByLanguage,
         bool? unsure,
       }) => DishRow(
         dish: Dish(
@@ -1221,6 +1223,7 @@ void main() {
           name: name,
           verdict: verdict,
           why: why,
+          whyByLanguage: whyByLanguage,
           modification: verdict == DishVerdict.modifiable
               ? 'Swap the side for a ketogenic option'
               : null,
@@ -1256,8 +1259,116 @@ void main() {
         }
       });
 
-      testWidgets('a Hebrew reason is drawn right to left, even in the '
-          'English UI', (tester) async {
+      testWidgets("the reason follows the app's language, not the menu's, "
+          'both ways (issue #601)', (tester) async {
+        // Arrange: a Hebrew dish and an English one, each with its reason
+        // in both languages and its `why` in its own.
+        final hebrewDish = reasonRow(
+          verdict: DishVerdict.modifiable,
+          why: 'מגיעה עם פירה',
+          name: 'סטייק אנטריקוט',
+          whyByLanguage: const {'en': 'Comes with פירה', 'he': 'מגיעה עם פירה'},
+        );
+        final englishDish = reasonRow(
+          verdict: DishVerdict.nonKeto,
+          why: 'Based on penne',
+          whyByLanguage: const {
+            'en': 'Based on penne',
+            'he': 'מבוססת על penne',
+          },
+        );
+
+        for (final (row, locale, shown, hidden, direction) in [
+          (
+            hebrewDish,
+            const Locale('en'),
+            'Comes with פירה',
+            'מגיעה עם פירה',
+            TextDirection.ltr,
+          ),
+          (
+            hebrewDish,
+            const Locale('he'),
+            'מגיעה עם פירה',
+            'Comes with פירה',
+            TextDirection.rtl,
+          ),
+          (
+            englishDish,
+            const Locale('he'),
+            'מבוססת על penne',
+            'Based on penne',
+            TextDirection.rtl,
+          ),
+          (
+            englishDish,
+            const Locale('en'),
+            'Based on penne',
+            'מבוססת על penne',
+            TextDirection.ltr,
+          ),
+        ]) {
+          // Act
+          await _pump(
+            tester,
+            DishCard(
+              row: row,
+              localeTag: locale.languageCode,
+              onShowScript: (_) {},
+              showReason: true,
+            ),
+            locale: locale,
+          );
+
+          // Assert: the app's language decides; the waiter script does not
+          // change with it.
+          final label = '${row.dish.name} in $locale';
+          expect(find.text(shown), findsOneWidget, reason: label);
+          expect(find.text(hidden), findsNothing, reason: label);
+          expect(
+            tester.widget<Text>(find.byKey(reasonKey)).textDirection,
+            direction,
+            reason: label,
+          );
+        }
+      });
+
+      testWidgets('changing the app language while the card is shown '
+          'changes its reason, with the same analysis (issue #601)', (
+        tester,
+      ) async {
+        // Arrange: one Hebrew dish's verdict, never analysed again.
+        final row = reasonRow(
+          verdict: DishVerdict.modifiable,
+          why: 'מגיעה עם פירה',
+          name: 'סטייק אנטריקוט',
+          whyByLanguage: const {'en': 'Comes with פירה', 'he': 'מגיעה עם פירה'},
+        );
+        Widget card(Locale locale) => DishCard(
+          row: row,
+          localeTag: locale.languageCode,
+          onShowScript: (_) {},
+          showReason: true,
+        );
+        await _pump(
+          tester,
+          card(const Locale('he')),
+          locale: const Locale('he'),
+        );
+        expect(find.text('מגיעה עם פירה'), findsOneWidget);
+
+        // Act: the user switches the app to English.
+        await _pump(tester, card(const Locale('en')));
+
+        // Assert
+        expect(find.text('Comes with פירה'), findsOneWidget);
+        expect(find.text('מגיעה עם פירה'), findsNothing);
+      });
+
+      testWidgets('a reason cached before issue #601, with none per '
+          'language, is shown as written, in its own direction', (
+        tester,
+      ) async {
         // Arrange
         const why = 'מגיעה עם פירה';
 
@@ -1278,7 +1389,7 @@ void main() {
             locale: locale,
           );
 
-          // Assert: the dish's language decides, not the app's (§12).
+          // Assert: there is no other text to show.
           expect(find.text(why), findsOneWidget);
           expect(
             tester.widget<Text>(find.byKey(reasonKey)).textDirection,
@@ -1288,48 +1399,52 @@ void main() {
       });
 
       testWidgets("an unsure Keton dish reads a plain yellow's reason in "
-          'its own language, never its unsure why (issue #600)', (
+          "the app's language, never its unsure why (issues #600, #601)", (
         tester,
       ) async {
-        for (final (name, unsureWhy, shown, direction) in [
-          (
-            'Sparkling water',
-            ketonWhyEn[ketonUnsureKey]!,
-            'One detail to check with the kitchen',
-            TextDirection.ltr,
-          ),
-          (
-            'מים מוגזים',
-            ketonWhyHe[ketonUnsureKey]!,
-            'יש פרט לברר עם המטבח',
-            TextDirection.rtl,
-          ),
+        for (final (name, unsureWhy) in [
+          ('Sparkling water', ketonWhyEn[ketonUnsureKey]!),
+          ('מים מוגזים', ketonWhyHe[ketonUnsureKey]!),
         ]) {
-          // Act: the Hebrew UI, so the dish's language decides.
-          await _pump(
-            tester,
-            DishCard(
-              row: reasonRow(
-                verdict: DishVerdict.modifiable,
-                why: unsureWhy,
-                name: name,
-                unsure: true,
-              ),
-              localeTag: 'he',
-              onShowScript: (_) {},
-              showReason: true,
+          for (final (locale, shown, direction) in [
+            (
+              const Locale('en'),
+              'One detail to check with the kitchen',
+              TextDirection.ltr,
             ),
-            locale: const Locale('he'),
-          );
+            (const Locale('he'), 'יש פרט לברר עם המטבח', TextDirection.rtl),
+          ]) {
+            // Act
+            await _pump(
+              tester,
+              DishCard(
+                row: reasonRow(
+                  verdict: DishVerdict.modifiable,
+                  why: unsureWhy,
+                  name: name,
+                  whyByLanguage: reasonsByLanguage(
+                    en: ketonWhyEn[ketonUnsureKey]!,
+                    he: ketonWhyHe[ketonUnsureKey]!,
+                  ),
+                  unsure: true,
+                ),
+                localeTag: locale.languageCode,
+                onShowScript: (_) {},
+                showReason: true,
+              ),
+              locale: locale,
+            );
 
-          // Assert
-          expect(find.text(shown), findsOneWidget, reason: name);
-          expect(find.text(unsureWhy), findsNothing, reason: name);
-          expect(
-            tester.widget<Text>(find.byKey(reasonKey)).textDirection,
-            direction,
-            reason: name,
-          );
+            // Assert
+            final label = '$name in $locale';
+            expect(find.text(shown), findsOneWidget, reason: label);
+            expect(find.text(unsureWhy), findsNothing, reason: label);
+            expect(
+              tester.widget<Text>(find.byKey(reasonKey)).textDirection,
+              direction,
+              reason: label,
+            );
+          }
         }
       });
 

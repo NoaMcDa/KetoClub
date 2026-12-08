@@ -178,6 +178,31 @@ const String carnivoreOnlyConstraint =
 // ---------------------------------------------------------------------------
 // Verdict explanation strings (`vocabulary_spec.md` "why strings")
 // ---------------------------------------------------------------------------
+//
+// A dish's reason (its `why`) is shown in the app's interface language,
+// not the menu's (issue #601, architecture.md D41): both engines write it
+// in every language of [reasonLanguages] (`AnalysedDish.whyByLanguage`).
+// The waiter sentences stay in the menu's language (§12).
+
+/// The interface languages a dish's reason is written in: the keys of
+/// `AnalysedDish.whyByLanguage`, in the order both engines write them
+/// (issue #601, architecture.md D41). They are the language codes of the
+/// app's two UI locales (a test pins them to `AppLocalizations`), and the
+/// server reads them through the golden vocabulary (D25).
+const List<String> reasonLanguages = <String>['en', 'he'];
+
+/// [en] and [he], one reason in each interface language, as an
+/// `AnalysedDish.whyByLanguage` map keyed by [reasonLanguages] (issue
+/// #601). The server's `reasons_by_language` builds the same map.
+Map<String, String> reasonsByLanguage({
+  required String en,
+  required String he,
+}) {
+  final byLanguage = <String, String>{'en': en, 'he': he};
+  return Map<String, String>.unmodifiable(<String, String>{
+    for (final language in reasonLanguages) language: byLanguage[language]!,
+  });
+}
 
 /// Shown for a `DishVerdict.orderAsIs` (green) dish, English.
 const String greenWhyEn =
@@ -242,7 +267,9 @@ const String shareYellowHeadingHe = 'עם שינויים:';
 // but writes no text; the server's `app.model.templates` picks these
 // templates for it. They are Dart literals for the reason the waiter
 // templates above are: a script follows the dish's language, not the UI
-// locale. The server reads them, through `vocabulary.json`'s `keton`
+// locale. The `why` sentences are written in both languages for every dish
+// instead, and shown in the UI's (issue #601, D41). The server reads them,
+// through `vocabulary.json`'s `keton`
 // section (`tool/golden/golden_export.dart`), so this file stays the one
 // place the copy is written. The app reads only the `Y6` sentence of
 // [ketonWhyEn] and [ketonWhyHe]: an unsure dish's reason line (`DishCard`,

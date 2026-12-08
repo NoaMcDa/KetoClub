@@ -9,7 +9,9 @@ one dish, from fixed bilingual templates.
   to a waiter in that restaurant. The dish is Hebrew when
   :func:`app.keto.rules.is_hebrew_dish` says so, the rule engine's own test
   (its name and description decide; its options only when both are empty,
-  issue #279).
+  issue #279). The ``why`` is the exception (#601, D41): it is read by the
+  user, so it is also given in every interface language
+  (:attr:`KetonTexts.why_by_language`) and the app shows its own.
 * **Script lines** follow :data:`SCRIPT_FACT_ORDER`, once each. The facts
   with no line (``keto_core``, ``carb_body``, ``coated``,
   ``sweet_or_starch_cooked_in``, ``keto_option_exists``) add nothing.
@@ -46,6 +48,7 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Final, NamedTuple
 
+from app.keto.language import reasons_by_language
 from app.keto.models import Dish
 from app.keto.rules import is_hebrew_dish
 from app.keto.vocabulary import vocabulary
@@ -62,6 +65,11 @@ class Bilingual(NamedTuple):
     def pick(self, *, hebrew: bool) -> str:
         """The text in the dish's language."""
         return self.he if hebrew else self.en
+
+    def by_language(self) -> dict[str, str]:
+        """The text in every interface language, keyed by language code
+        (:func:`app.keto.language.reasons_by_language`, #601)."""
+        return reasons_by_language(en=self.en, he=self.he)
 
 
 FACTS: Final[tuple[str, ...]] = (
@@ -216,12 +224,16 @@ class HiddenCarbText:
 
 @dataclass(frozen=True)
 class KetonTexts:
-    """The text of one dish, all in the dish's language."""
+    """The text of one dish, in the dish's language but for
+    :attr:`why_by_language`."""
 
     is_hebrew: bool
     """Whether the dish, and so every text here, is Hebrew."""
     why: str
     """The rule code's sentence, or the unsure sentence."""
+    why_by_language: Mapping[str, str]
+    """:attr:`why` in every interface language, keyed by language code
+    (#601): the user reads the reason in the app's language."""
     script_lines: tuple[str, ...]
     """The waiter lines of the dish's facts, in :data:`SCRIPT_FACT_ORDER`;
     empty when no fact has a line. Joined with ``\\n`` they are a
@@ -266,6 +278,7 @@ def keton_texts(
     return KetonTexts(
         is_hebrew=hebrew,
         why=DRAFT_COPY.why[why_key].pick(hebrew=hebrew),
+        why_by_language=MappingProxyType(DRAFT_COPY.why[why_key].by_language()),
         script_lines=tuple(
             WAITER_LINES[fact].pick(hebrew=hebrew)
             for fact in SCRIPT_FACT_ORDER

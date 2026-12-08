@@ -14,9 +14,10 @@ wrote, down to key order and ``json.dumps`` bytes:
 * **No key is ever omitted.** Every Dart ``toJson`` in these files writes
   every key, null or not (``Dish.page``, ``Menu.venueName``,
   ``AnalysedDish.modification``, ``MenuAnalysed.options``), so ``to_json``
-  never passes ``exclude_none``. The one named exception is the five
+  never passes ``exclude_none``. The named exceptions are the five
   optional Keton fields of ``AnalysedDish`` (#514), which both sides write
-  only when set, after ``hiddenCarbs``; ``AnalysedDish`` drops them itself.
+  only when set, after ``hiddenCarbs``, and its ``whyByLanguage`` (#601),
+  written only when set, after ``why``; ``AnalysedDish`` drops them itself.
 * **Doubles stay doubles.** Dart fields typed ``double`` (``Dish.price``)
   are ``float`` here:
   an incoming ``5`` is read as ``5.0`` and written back as ``5.0``. That is
@@ -295,11 +296,28 @@ class HiddenCarb(WireModel):
 
 
 _KETON_DISH_FIELDS: Final = ("rule_code", "facts", "flags", "confidence", "unsure")
-"""The five optional Keton fields of ``AnalysedDish`` (#514), in wire order.
+"""The five optional Keton fields of ``AnalysedDish`` (#514), in wire order."""
+
+_OPTIONAL_DISH_FIELDS: Final = ("why_by_language", *_KETON_DISH_FIELDS)
+"""The fields of ``AnalysedDish`` written only when set: ``why_by_language``
+(#601) and the five Keton fields.
 
 The named exception to "no key is ever omitted": each is written only when
 set, as Dart's ``toJson`` does, so a dish without them keeps the bytes it had
 before they existed (the goldens and every cached analysis)."""
+
+
+def _reason_map_or_none(value: object) -> dict[str, str] | None:
+    """``value`` when it is a non-empty map of non-empty strings by non-empty
+    key, else None (Dart ``_tryReasonMap``, #601)."""
+    if not isinstance(value, dict) or not value:
+        return None
+    for key, text in value.items():
+        if not isinstance(key, str) or not key:
+            return None
+        if not isinstance(text, str) or not text:
+            return None
+    return dict(value)
 
 
 def _string_list_or_none(value: object) -> list[str] | None:
@@ -311,9 +329,15 @@ def _string_list_or_none(value: object) -> list[str] | None:
 
 
 class AnalysedDish(WireModel):
-    """Dart ``AnalysedDish``: ``{dishId, name, verdict, why, modification,
-    hiddenCarbs}``, then the optional Keton fields
+    """Dart ``AnalysedDish``: ``{dishId, name, verdict, why, whyByLanguage,
+    modification, hiddenCarbs}``, then the optional Keton fields
     ``{ruleCode, facts, flags, confidence, unsure}`` (#514).
+
+    ``why`` is the reason in the menu's language. ``why_by_language`` (#601,
+    D41) is the same reason in each interface language, keyed by language
+    code (:data:`app.keto.language.REASON_LANGUAGES`); the app shows the one
+    it is displayed in. Both engines set it on every dish they write; it is
+    None on a dish written before #601.
 
     ``modification`` is a non-empty string exactly when ``verdict`` is
     ``modifiable`` and null otherwise, the invariant Dart's ``tryFrom``
@@ -324,13 +348,16 @@ class AnalysedDish(WireModel):
     value (an empty ``ruleCode``, a list with a non-string entry, a
     ``confidence`` that is not a finite number from 0 to 1, an ``unsure``
     that is not a bool) reads as None and the dish is kept. Each is left out
-    of ``to_json`` when None (``_KETON_DISH_FIELDS``).
+    of ``to_json`` when None (``_KETON_DISH_FIELDS``). ``why_by_language``
+    is read the same way: a value that is not a non-empty map of non-empty
+    strings reads as None, and it is left out when None.
     """
 
     dish_id: NonEmptyStr
     name: NonEmptyStr
     verdict: Verdict
     why: NonEmptyStr
+    why_by_language: dict[str, str] | None = None
     modification: str | None = None
     hidden_carbs: list[HiddenCarb] = Field(default_factory=list)
     rule_code: str | None = None
@@ -338,6 +365,11 @@ class AnalysedDish(WireModel):
     flags: list[str] | None = None
     confidence: float | None = None
     unsure: bool | None = None
+
+    @field_validator("why_by_language", mode="before")
+    @classmethod
+    def _tolerant_why_by_language(cls, value: object) -> object:
+        return _reason_map_or_none(value)
 
     @field_validator("rule_code", mode="before")
     @classmethod
@@ -364,11 +396,11 @@ class AnalysedDish(WireModel):
         return value if isinstance(value, bool) else None
 
     @model_serializer(mode="wrap")
-    def _omit_unset_keton_fields(
+    def _omit_unset_optional_fields(
         self, handler: SerializerFunctionWrapHandler
     ) -> dict[str, Any]:
         data: dict[str, Any] = handler(self)
-        for name in _KETON_DISH_FIELDS:
+        for name in _OPTIONAL_DISH_FIELDS:
             if getattr(self, name) is None:
                 data.pop(to_camel(name), None)
                 data.pop(name, None)

@@ -307,6 +307,11 @@ def test_a_keton_analysis_carries_the_stamp_options_and_schema(db: Engine) -> No
     assert [dish.rule_code for dish in analysis.dishes] == ["Y1", "R1"]
     assert len(runtime.calls) == 1
     assert MenuAnalysed.model_validate(to_json(analysis)) == analysis
+    # #601: every dish carries its reason in each interface language.
+    for dish in analysis.dishes:
+        assert dish.why_by_language is not None
+        assert list(dish.why_by_language) == ["en", "he"]
+        assert dish.why in dish.why_by_language.values()
 
 
 def test_two_option_sets_take_one_inference_and_each_answer_has_its_own(

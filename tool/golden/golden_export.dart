@@ -354,6 +354,9 @@ Map<String, Object?> _vocabulary() {
         'drinkHeadingGuards': true,
       },
     },
+    // The languages every reason is written in (issue #601, D41): the keys
+    // of `whyByLanguage`, built by both engines on both sides.
+    'reasonLanguages': reasonLanguages,
     'templates': <String, Object?>{
       'greenWhyEn': greenWhyEn,
       'greenWhyHe': greenWhyHe,

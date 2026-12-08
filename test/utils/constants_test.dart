@@ -1,7 +1,29 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/utils/constants.dart';
 
 void main() {
+  group('reason languages (issue #601)', () {
+    test("are the language codes of the app's UI locales", () {
+      // Assert: a reason exists in every language the app can be shown in.
+      expect(
+        reasonLanguages.toSet(),
+        AppLocalizations.supportedLocales.map((l) => l.languageCode).toSet(),
+      );
+      expect(reasonLanguages, <String>['en', 'he']);
+    });
+
+    test('reasonsByLanguage keys each text by its language, in order', () {
+      // Act
+      final reasons = reasonsByLanguage(en: 'English', he: 'עברית');
+
+      // Assert
+      expect(reasons, <String, String>{'en': 'English', 'he': 'עברית'});
+      expect(reasons.keys.toList(), reasonLanguages);
+      expect(() => reasons['en'] = 'x', throwsUnsupportedError);
+    });
+  });
+
   group('browserUserAgent', () {
     test('browserUserAgent looks like a real Chrome desktop UA', () {
       // Arrange, Act: browserUserAgent is a compile-time constant.
