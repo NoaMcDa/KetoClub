@@ -21,6 +21,7 @@ import 'package:ketoclub/screens/drinks_guide_screen.dart' show drinksRoutePath;
 import 'package:ketoclub/screens/licences_screen.dart';
 import 'package:ketoclub/screens/menu_screen.dart';
 import 'package:ketoclub/screens/not_found_screen.dart';
+import 'package:ketoclub/screens/saved_screen.dart';
 import 'package:ketoclub/screens/scan_screen.dart';
 import 'package:ketoclub/screens/settings_screen.dart';
 import 'package:ketoclub/screens/terms_screen.dart';
@@ -820,6 +821,37 @@ void main() {
         expect(find.byType(VenueSearchScreen), findsOneWidget);
       });
     }
+
+    testWidgets('a link to /recent opens the Recent tab, which lives at '
+        '/saved (issue #624)', (tester) async {
+      // Act
+      await launchAt(tester, recentRoutePath);
+
+      // Assert: the tab itself, under its own address, over Explore.
+      expect(find.byType(NotFoundScreen), findsNothing);
+      expect(find.byType(SavedScreen), findsOneWidget);
+      final route = ModalRoute.of(tester.element(find.byType(SavedScreen)))!;
+      expect(route.settings.name, savedRoutePath);
+      expect(route.isFirst, isFalse);
+    });
+
+    test(
+      'generateRoute answers /recent with the /saved route (issue #624)',
+      () {
+        // Arrange
+        final dependencies = FakeAppDependencies().dependencies;
+
+        // Act
+        final route = generateRoute(
+          const RouteSettings(name: recentRoutePath),
+          dependencies,
+        );
+
+        // Assert
+        expect(route, isNotNull);
+        expect(route!.settings.name, savedRoutePath);
+      },
+    );
 
     testWidgets('Back from the not-found page lands on Explore', (
       tester,

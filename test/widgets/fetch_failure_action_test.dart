@@ -4,6 +4,7 @@ import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/l10n/generated/app_localizations_en.dart';
 import 'package:ketoclub/l10n/generated/app_localizations_he.dart';
 import 'package:ketoclub/models/failures.dart';
+import 'package:ketoclub/utils/venue_route.dart';
 import 'package:ketoclub/widgets/fetch_failure_action.dart';
 
 /// The English strings this test reads expected copy from, computed the
@@ -12,6 +13,37 @@ final AppLocalizations _en = AppLocalizationsEn();
 
 /// The Hebrew strings, for the checks made in both languages.
 final AppLocalizations _he = AppLocalizationsHe();
+
+/// The reasons asking again can clear: the device, the server or the site
+/// may answer the next time.
+const _retryable = <MenuFetchFailureReason>[
+  MenuFetchFailureReason.offline,
+  MenuFetchFailureReason.backendUnreachable,
+  MenuFetchFailureReason.backendUnavailable,
+  MenuFetchFailureReason.backendRateLimited,
+  MenuFetchFailureReason.websiteUnreachable,
+  MenuFetchFailureReason.websiteRateLimited,
+  MenuFetchFailureReason.websitePdfUnread,
+];
+
+/// The reasons whose link itself was the problem.
+const _wrongLink = <MenuFetchFailureReason>[
+  MenuFetchFailureReason.notFound,
+  MenuFetchFailureReason.platformChanged,
+  MenuFetchFailureReason.unsupportedSource,
+  MenuFetchFailureReason.notARestaurant,
+];
+
+/// The reasons no retry clears, whose menu can still be pasted or
+/// photographed.
+const _scanFirst = <MenuFetchFailureReason>[
+  MenuFetchFailureReason.menuNotFound,
+  MenuFetchFailureReason.disallowedByRobots,
+  MenuFetchFailureReason.websiteRefused,
+  MenuFetchFailureReason.jsOnlyPage,
+  MenuFetchFailureReason.websiteTooLarge,
+  MenuFetchFailureReason.blockedByBrowser,
+];
 
 /// Pumps [child] inside a localised [MaterialApp], in [locale].
 Future<void> _pump(
@@ -29,101 +61,197 @@ Future<void> _pump(
   );
 }
 
+/// The labels of the buttons on screen, first to last.
+List<String> _labels(WidgetTester tester) => [
+  for (final text in tester.widgetList<Text>(
+    find.descendant(
+      of: find.byType(FetchFailureAction),
+      matching: find.byType(Text),
+    ),
+  ))
+    text.data!,
+];
+
 void main() {
   group('FetchFailureAction', () {
-    for (final reason in [
-      MenuFetchFailureReason.offline,
-      MenuFetchFailureReason.backendUnreachable,
-      MenuFetchFailureReason.backendUnavailable,
-      MenuFetchFailureReason.backendRateLimited,
-    ]) {
-      testWidgets('renders a Retry button that calls onRetry for $reason', (
-        tester,
-      ) async {
+    test('the three groups and scanNotSaved cover every reason once', () {
+      expect(<MenuFetchFailureReason>[
+        ..._retryable,
+        ..._wrongLink,
+        ..._scanFirst,
+        MenuFetchFailureReason.scanNotSaved,
+      ], unorderedEquals(MenuFetchFailureReason.values));
+    });
+
+    for (final reason in _retryable) {
+      testWidgets('$reason offers Try again first, then the Scan tab, the '
+          'link and the way back (issue #623)', (tester) async {
         // Arrange
-        var retried = false;
-        var wentBack = false;
+        final tapped = <String>[];
 
         // Act
         await _pump(
           tester,
           FetchFailureAction(
             reason: reason,
-            onRetry: () => retried = true,
-            onBackToExplore: () => wentBack = true,
+            onRetry: () => tapped.add('retry'),
+            onBack: () => tapped.add('back'),
+            onOpenScan: () => tapped.add('scan'),
+            onCopyLink: () => tapped.add('copy'),
           ),
         );
-        await tester.tap(find.text(_en.actionRetry));
+
+        // Assert: one filled action, the rest outlined beside it.
+        expect(_labels(tester), [
+          _en.actionRetry,
+          _en.actionOpenScan,
+          _en.actionCopyLink,
+          _en.actionBackToExplore,
+        ]);
+        expect(
+          find.widgetWithText(FilledButton, _en.actionRetry),
+          findsOneWidget,
+        );
+        expect(find.byType(FilledButton), findsOneWidget);
+        expect(
+          find.widgetWithText(OutlinedButton, _en.actionOpenScan),
+          findsOneWidget,
+        );
+        expect(
+          find.widgetWithText(OutlinedButton, _en.actionBackToExplore),
+          findsOneWidget,
+        );
+
+        // Act
+        for (final label in _labels(tester)) {
+          await tester.tap(find.text(label));
+        }
         await tester.pump();
 
         // Assert
-        expect(retried, isTrue);
-        expect(wentBack, isFalse);
-        expect(find.text(_en.actionBackToExplore), findsNothing);
+        expect(tapped, ['retry', 'scan', 'copy', 'back']);
       });
     }
 
-    for (final reason in [
-      MenuFetchFailureReason.notFound,
-      MenuFetchFailureReason.platformChanged,
-      MenuFetchFailureReason.unsupportedSource,
-      MenuFetchFailureReason.notARestaurant,
-    ]) {
-      testWidgets(
-        'renders a Back to Explore button that calls onBackToExplore for '
-        '$reason',
-        (tester) async {
-          // Arrange
-          var retried = false;
-          var wentBack = false;
+    for (final reason in _wrongLink) {
+      testWidgets('$reason offers the way back first, never a retry, with '
+          'the Scan tab and the link beside it (issue #623)', (tester) async {
+        // Arrange
+        final tapped = <String>[];
 
-          // Act
-          await _pump(
-            tester,
-            FetchFailureAction(
-              reason: reason,
-              onRetry: () => retried = true,
-              onBackToExplore: () => wentBack = true,
-            ),
-          );
-          await tester.tap(
-            find.widgetWithText(FilledButton, _en.actionBackToExplore),
-          );
-          await tester.pump();
+        // Act
+        await _pump(
+          tester,
+          FetchFailureAction(
+            reason: reason,
+            onRetry: () => tapped.add('retry'),
+            onBack: () => tapped.add('back'),
+            onOpenScan: () => tapped.add('scan'),
+            onCopyLink: () => tapped.add('copy'),
+          ),
+        );
 
-          // Assert
-          expect(wentBack, isTrue);
-          expect(retried, isFalse);
-          expect(find.text(_en.actionRetry), findsNothing);
-        },
-      );
+        // Assert
+        expect(_labels(tester), [
+          _en.actionBackToExplore,
+          _en.actionOpenScan,
+          _en.actionCopyLink,
+        ]);
+        expect(
+          find.widgetWithText(FilledButton, _en.actionBackToExplore),
+          findsOneWidget,
+        );
+        expect(find.byType(FilledButton), findsOneWidget);
+
+        // Act
+        for (final label in _labels(tester)) {
+          await tester.tap(find.text(label));
+        }
+        await tester.pump();
+
+        // Assert
+        expect(tapped, ['back', 'scan', 'copy']);
+      });
     }
 
-    testWidgets('renders a Scan a menu button that calls onOpenScan for '
-        'scanNotSaved (issue #595)', (tester) async {
+    for (final reason in _scanFirst) {
+      testWidgets('$reason offers "Paste or scan a menu" first, then the '
+          'link and the way back, never a retry (issues #575, #606, #617)', (
+        tester,
+      ) async {
+        // Arrange
+        final tapped = <String>[];
+
+        // Act
+        await _pump(
+          tester,
+          FetchFailureAction(
+            reason: reason,
+            onRetry: () => tapped.add('retry'),
+            onBack: () => tapped.add('back'),
+            onOpenScan: () => tapped.add('scan'),
+            onCopyLink: () => tapped.add('copy'),
+          ),
+        );
+
+        // Assert
+        expect(_labels(tester), [
+          _en.actionOpenScan,
+          _en.actionCopyLink,
+          _en.actionBackToExplore,
+        ]);
+        expect(
+          find.widgetWithText(FilledButton, _en.actionOpenScan),
+          findsOneWidget,
+        );
+        expect(find.byType(FilledButton), findsOneWidget);
+        expect(
+          find.widgetWithText(OutlinedButton, _en.actionBackToExplore),
+          findsOneWidget,
+        );
+
+        // Act
+        for (final label in _labels(tester)) {
+          await tester.tap(find.text(label));
+        }
+        await tester.pump();
+
+        // Assert
+        expect(tapped, ['scan', 'copy', 'back']);
+      });
+    }
+
+    testWidgets('scanNotSaved opens the Scan tab first, with the way back '
+        'beside it and no link (issues #595, #623)', (tester) async {
       // Arrange
-      var wentBack = false;
-      var openedScan = false;
+      final tapped = <String>[];
 
       // Act
       await _pump(
         tester,
         FetchFailureAction(
           reason: MenuFetchFailureReason.scanNotSaved,
-          onBackToExplore: () => wentBack = true,
-          onOpenScan: () => openedScan = true,
+          onRetry: () => tapped.add('retry'),
+          onBack: () => tapped.add('back'),
+          onOpenScan: () => tapped.add('scan'),
+          onCopyLink: () => tapped.add('copy'),
         ),
       );
+
+      // Assert
+      expect(_labels(tester), [_en.scanTitle, _en.actionBackToExplore]);
+      expect(find.widgetWithText(FilledButton, _en.scanTitle), findsOneWidget);
+
+      // Act
       await tester.tap(find.text(_en.scanTitle));
+      await tester.tap(find.text(_en.actionBackToExplore));
       await tester.pump();
 
       // Assert
-      expect(openedScan, isTrue);
-      expect(wentBack, isFalse);
-      expect(find.text(_en.actionBackToExplore), findsNothing);
+      expect(tapped, ['scan', 'back']);
     });
 
-    testWidgets('scanNotSaved falls back to onBackToExplore with no Scan '
+    testWidgets('scanNotSaved falls back to the way back with no Scan '
         'action', (tester) async {
       // Arrange
       var wentBack = false;
@@ -133,7 +261,7 @@ void main() {
         tester,
         FetchFailureAction(
           reason: MenuFetchFailureReason.scanNotSaved,
-          onBackToExplore: () => wentBack = true,
+          onBack: () => wentBack = true,
         ),
       );
       await tester.tap(find.text(_en.scanTitle));
@@ -141,99 +269,138 @@ void main() {
 
       // Assert
       expect(wentBack, isTrue);
+      expect(_labels(tester), [_en.scanTitle]);
     });
 
-    testWidgets('blockedByBrowser offers the Scan tab first, then Copy link '
-        'and Back to Explore, never a retry (issues #575, #606)', (
-      tester,
-    ) async {
-      // Arrange
-      var scanned = false;
-      var copied = false;
-      var wentBack = false;
-      var retried = false;
+    group('with nothing but its own action given', () {
+      testWidgets('a retryable reason shows Try again alone', (tester) async {
+        // Act
+        await _pump(
+          tester,
+          FetchFailureAction(
+            reason: MenuFetchFailureReason.websiteUnreachable,
+            onRetry: () {},
+          ),
+        );
 
-      // Act
-      await _pump(
+        // Assert
+        expect(_labels(tester), [_en.actionRetry]);
+        expect(find.byType(Wrap), findsNothing);
+      });
+
+      testWidgets('a reason no retry clears goes back alone, filled', (
         tester,
-        FetchFailureAction(
-          reason: MenuFetchFailureReason.blockedByBrowser,
-          onRetry: () => retried = true,
-          onBackToExplore: () => wentBack = true,
-          onOpenScan: () => scanned = true,
-          onCopyLink: () => copied = true,
-        ),
-      );
+      ) async {
+        for (final reason in [
+          MenuFetchFailureReason.menuNotFound,
+          MenuFetchFailureReason.blockedByBrowser,
+          MenuFetchFailureReason.notFound,
+        ]) {
+          // Act
+          await _pump(
+            tester,
+            FetchFailureAction(reason: reason, onBack: () {}),
+          );
 
-      // Assert: the filled button is the Scan tab's, in that order.
-      expect(find.text(_en.actionRetry), findsNothing);
-      expect(
-        find.widgetWithText(FilledButton, _en.actionOpenScan),
-        findsOneWidget,
-      );
-      expect(
-        find.widgetWithText(OutlinedButton, _en.actionCopyLink),
-        findsOneWidget,
-      );
-      expect(
-        find.widgetWithText(OutlinedButton, _en.actionBackToExplore),
-        findsOneWidget,
-      );
-      final wrap = tester.widget<Wrap>(find.byType(Wrap));
-      expect(wrap.children, hasLength(3));
-      expect(wrap.children.first, isA<FilledButton>());
+          // Assert
+          expect(_labels(tester), [_en.actionBackToExplore], reason: '$reason');
+          expect(
+            find.widgetWithText(FilledButton, _en.actionBackToExplore),
+            findsOneWidget,
+          );
+        }
+      });
 
-      // Act
-      await tester.tap(find.text(_en.actionOpenScan));
-      await tester.tap(find.text(_en.actionCopyLink));
-      await tester.tap(find.text(_en.actionBackToExplore));
-      await tester.pump();
+      testWidgets('no link to copy offers no Copy link', (tester) async {
+        for (final reason in MenuFetchFailureReason.values) {
+          // Act
+          await _pump(
+            tester,
+            FetchFailureAction(
+              reason: reason,
+              onRetry: () {},
+              onBack: () {},
+              onOpenScan: () {},
+            ),
+          );
 
-      // Assert
-      expect(scanned, isTrue);
-      expect(copied, isTrue);
-      expect(wentBack, isTrue);
-      expect(retried, isFalse);
+          // Assert
+          expect(
+            find.text(_en.actionCopyLink),
+            findsNothing,
+            reason: '$reason',
+          );
+        }
+      });
     });
 
-    testWidgets('blockedByBrowser with no link to copy offers no Copy link', (
-      tester,
-    ) async {
-      // Act
-      await _pump(
+    group('opened from the Scan tab (issue #623)', () {
+      for (final reason in MenuFetchFailureReason.values) {
+        testWidgets('$reason goes back to Scan and says so, with no second '
+            'button to the same tab', (tester) async {
+          // Arrange
+          var wentBack = 0;
+          var openedScan = 0;
+
+          // Act
+          await _pump(
+            tester,
+            FetchFailureAction(
+              reason: reason,
+              opener: VenueOpener.scan,
+              onRetry: () {},
+              onBack: () => wentBack++,
+              onOpenScan: () => openedScan++,
+              onCopyLink: () {},
+            ),
+          );
+
+          // Assert: Explore is named nowhere, and the Scan tab once.
+          final labels = _labels(tester);
+          expect(labels, isNot(contains(_en.actionBackToExplore)));
+          expect(labels, isNot(contains(_en.actionOpenScan)));
+          final toScan = reason == MenuFetchFailureReason.scanNotSaved
+              ? _en.scanTitle
+              : _en.actionBackToScan;
+          expect(labels.where((label) => label == toScan), hasLength(1));
+          expect(
+            labels.first,
+            _retryable.contains(reason) ? _en.actionRetry : toScan,
+          );
+
+          // Act
+          await tester.tap(find.text(toScan));
+          await tester.pump();
+
+          // Assert
+          expect(wentBack + openedScan, 1);
+        });
+      }
+
+      testWidgets('reads "חזרה לסריקה" in Hebrew, naming the tab', (
         tester,
-        FetchFailureAction(
-          reason: MenuFetchFailureReason.blockedByBrowser,
-          onBackToExplore: () {},
-          onOpenScan: () {},
-        ),
-      );
+      ) async {
+        // Act
+        await _pump(
+          tester,
+          FetchFailureAction(
+            reason: MenuFetchFailureReason.menuNotFound,
+            opener: VenueOpener.scan,
+            onBack: () {},
+            onOpenScan: () {},
+          ),
+          locale: const Locale('he'),
+        );
 
-      // Assert
-      expect(find.text(_en.actionCopyLink), findsNothing);
-      expect(find.text(_en.actionBackToExplore), findsOneWidget);
-    });
-
-    testWidgets('blockedByBrowser with no Scan action still goes back to '
-        'Explore', (tester) async {
-      // Arrange
-      var wentBack = false;
-
-      // Act
-      await _pump(
-        tester,
-        FetchFailureAction(
-          reason: MenuFetchFailureReason.blockedByBrowser,
-          onBackToExplore: () => wentBack = true,
-        ),
-      );
-      await tester.tap(find.text(_en.actionBackToExplore));
-      await tester.pump();
-
-      // Assert
-      expect(wentBack, isTrue);
-      expect(find.text(_en.actionOpenScan), findsNothing);
-      expect(find.text(_en.actionRetry), findsNothing);
+        // Assert
+        expect(
+          find.widgetWithText(FilledButton, _he.actionBackToScan),
+          findsOneWidget,
+        );
+        expect(find.text(_he.actionBackToExplore), findsNothing);
+        expect(_he.actionBackToScan, contains(_he.navScan));
+        expect(_en.actionBackToScan, contains(_en.navScan));
+      });
     });
 
     testWidgets('the Hebrew way back names Explore, not a search (issue '
@@ -243,7 +410,7 @@ void main() {
         tester,
         FetchFailureAction(
           reason: MenuFetchFailureReason.blockedByBrowser,
-          onBackToExplore: () {},
+          onBack: () {},
           onOpenScan: () {},
           onCopyLink: () {},
         ),
@@ -257,143 +424,26 @@ void main() {
       expect(_en.actionBackToExplore, contains(_en.navExplore));
     });
 
-    for (final reason in [
-      MenuFetchFailureReason.websiteUnreachable,
-      MenuFetchFailureReason.websiteRateLimited,
-      MenuFetchFailureReason.websitePdfUnread,
-    ]) {
-      testWidgets('a website failure that may pass ($reason) offers Retry '
-          'and the Scan tab beside it (issue #598)', (tester) async {
-        // Arrange
-        var scanned = false;
-
-        // Act
-        await _pump(
-          tester,
-          FetchFailureAction(
-            reason: reason,
-            onRetry: () {},
-            onBackToExplore: () {},
-            onOpenScan: () => scanned = true,
-          ),
-        );
-        await tester.tap(find.text(_en.actionOpenScan));
-        await tester.pump();
-
-        // Assert
-        expect(
-          find.widgetWithText(FilledButton, _en.actionRetry),
-          findsOneWidget,
-        );
-        expect(
-          find.widgetWithText(OutlinedButton, _en.actionOpenScan),
-          findsOneWidget,
-        );
-        expect(scanned, isTrue);
-      });
-    }
-
-    for (final reason in [
-      MenuFetchFailureReason.menuNotFound,
-      MenuFetchFailureReason.disallowedByRobots,
-      MenuFetchFailureReason.websiteRefused,
-      MenuFetchFailureReason.jsOnlyPage,
-      MenuFetchFailureReason.websiteTooLarge,
-    ]) {
-      testWidgets('a website failure that will not pass ($reason) offers '
-          '"Paste or scan a menu" first and Back to Explore beside it '
-          '(issue #606)', (tester) async {
-        // Arrange
-        var scanned = false;
-        var wentBack = false;
-
-        // Act
-        await _pump(
-          tester,
-          FetchFailureAction(
-            reason: reason,
-            onRetry: () {},
-            onBackToExplore: () => wentBack = true,
-            onOpenScan: () => scanned = true,
-          ),
-        );
-
-        // Assert
-        expect(
-          find.widgetWithText(FilledButton, _en.actionOpenScan),
-          findsOneWidget,
-        );
-        expect(
-          find.widgetWithText(OutlinedButton, _en.actionBackToExplore),
-          findsOneWidget,
-        );
-        final wrap = tester.widget<Wrap>(find.byType(Wrap));
-        expect(wrap.children.first, isA<FilledButton>());
-
-        // Act
-        await tester.tap(find.text(_en.actionOpenScan));
-        await tester.tap(find.text(_en.actionBackToExplore));
-        await tester.pump();
-
-        // Assert
-        expect(scanned, isTrue);
-        expect(wentBack, isTrue);
-        // Try again only where asking again can help (issue #617).
-        expect(find.text(_en.actionRetry), findsNothing);
-      });
-    }
-
-    testWidgets('a website failure that will not pass, with no Scan action, '
-        'goes back to Explore alone', (tester) async {
+    testWidgets('a server error offers the Scan tab and the way back in '
+        'Hebrew too (issue #623)', (tester) async {
       // Act
       await _pump(
         tester,
         FetchFailureAction(
-          reason: MenuFetchFailureReason.menuNotFound,
-          onBackToExplore: () {},
-        ),
-      );
-
-      // Assert
-      expect(
-        find.widgetWithText(FilledButton, _en.actionBackToExplore),
-        findsOneWidget,
-      );
-      expect(find.text(_en.actionOpenScan), findsNothing);
-    });
-
-    testWidgets('a failure that is not a website or the browser never '
-        'offers the Scan tab or a link', (tester) async {
-      // Act
-      await _pump(
-        tester,
-        FetchFailureAction(
-          reason: MenuFetchFailureReason.notFound,
-          onBackToExplore: () {},
-          onOpenScan: () {},
-          onCopyLink: () {},
-        ),
-      );
-
-      // Assert
-      expect(find.text(_en.actionOpenScan), findsNothing);
-      expect(find.text(_en.actionCopyLink), findsNothing);
-    });
-
-    testWidgets('a website failure with no Scan action shows its own action '
-        'alone', (tester) async {
-      // Act
-      await _pump(
-        tester,
-        FetchFailureAction(
-          reason: MenuFetchFailureReason.websiteUnreachable,
+          reason: MenuFetchFailureReason.backendUnavailable,
           onRetry: () {},
+          onBack: () {},
+          onOpenScan: () {},
         ),
+        locale: const Locale('he'),
       );
 
       // Assert
-      expect(find.text(_en.actionRetry), findsOneWidget);
-      expect(find.text(_en.actionOpenScan), findsNothing);
+      expect(_labels(tester), [
+        _he.actionRetry,
+        _he.actionOpenScan,
+        _he.actionBackToExplore,
+      ]);
     });
   });
 }

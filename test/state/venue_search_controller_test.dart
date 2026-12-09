@@ -354,6 +354,57 @@ void main() {
         expect(controller.lastVenueHint, const VenueOpenHint());
       });
 
+      test('load names a paste by its dishes without their ingredient '
+          'lists (issue #624)', () async {
+        // Arrange
+        const ref = VenueRef(source: MenuSource.scan, platformId: 'f00d');
+        await settings.write(const AppSettings(lastVenue: ref));
+        repository.seedCache(
+          CachedMenu(
+            menu: Menu(
+              venueRef: ref,
+              currency: 'ILS',
+              fetchedAt: DateTime.utc(2026),
+              categories: const <MenuCategory>[
+                MenuCategory(
+                  id: 'c',
+                  name: 'Pasted menu',
+                  dishes: [
+                    Dish(
+                      id: 'a',
+                      name: 'סלט יווני - עגבניות, מלפפון, פטה, זיתים',
+                      description: '',
+                      price: 0,
+                      options: [],
+                    ),
+                    Dish(
+                      id: 'b',
+                      name: 'חומוס עם פיתה, טחינה וחמוצים',
+                      description: '',
+                      price: 0,
+                      options: [],
+                    ),
+                    Dish(
+                      id: 'c',
+                      name: 'שניצל',
+                      description: '',
+                      price: 0,
+                      options: [],
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+
+        // Act
+        await controller.load();
+
+        // Assert
+        expect(controller.lastVenueName, 'סלט יווני, חומוס עם פיתה…');
+      });
+
       test(
         'load leaves a paste no longer saved unnamed (issue #609)',
         () async {

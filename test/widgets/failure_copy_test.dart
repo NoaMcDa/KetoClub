@@ -120,27 +120,98 @@ void main() {
     });
   });
 
-  group('fetchFailureTitle (issue #606)', () {
+  group('fetchFailureTitle (issues #606, #623)', () {
     for (final locale in _locales) {
-      test('titles the two failures that are pages of their own, and only '
-          'those, in ${locale.languageCode}', () {
+      test('titles every page that could not open a menu, each in its own '
+          'words, in ${locale.languageCode}', () {
         // Arrange
         final l10n = lookupAppLocalizations(locale);
 
         // Act
-        final titled = <MenuFetchFailureReason, String>{
+        final titles = [
           for (final reason in MenuFetchFailureReason.values)
-            reason: ?fetchFailureTitle(reason, l10n),
-        };
+            fetchFailureTitle(reason, l10n),
+        ];
+
+        // Assert: collapsing reasons is a bug (architecture.md §10).
+        expect(titles, everyElement(isNotEmpty));
+        expect(titles.toSet(), hasLength(titles.length));
+      });
+
+      test('keeps every title short enough for a phone app bar in '
+          '${locale.languageCode}', () {
+        // Arrange
+        final l10n = lookupAppLocalizations(locale);
+
+        // Act & Assert: the longest that fits beside the Back arrow at
+        // 390px is about 26 characters, and in the app bar's wider Hebrew
+        // face about 19.
+        final longest = locale.languageCode == 'he' ? 19 : 26;
+        for (final reason in MenuFetchFailureReason.values) {
+          expect(
+            fetchFailureTitle(reason, l10n).length,
+            lessThanOrEqualTo(longest),
+            reason: '$reason',
+          );
+        }
+      });
+
+      test('a title never repeats its message in ${locale.languageCode}', () {
+        // Arrange
+        final l10n = lookupAppLocalizations(locale);
+
+        // Act & Assert
+        for (final reason in MenuFetchFailureReason.values) {
+          expect(
+            fetchFailureTitle(reason, l10n),
+            isNot(
+              fetchFailureMessage(
+                reason,
+                l10n,
+                platform: 'Wolt',
+                statusCode: 502,
+              ),
+            ),
+            reason: '$reason',
+          );
+        }
+      });
+    }
+
+    test('the pages #606 titled keep their titles', () {
+      // Arrange
+      final en = lookupAppLocalizations(const Locale('en'));
+
+      // Act & Assert
+      expect(
+        fetchFailureTitle(MenuFetchFailureReason.blockedByBrowser, en),
+        en.fetchFailedBlockedByBrowserTitle,
+      );
+      expect(
+        fetchFailureTitle(MenuFetchFailureReason.scanNotSaved, en),
+        en.fetchFailedScanNotSavedTitle,
+      );
+    });
+  });
+
+  group('a site that could not be reached (issue #623)', () {
+    for (final locale in _locales) {
+      test('is not said to have "not answered": the address may name no '
+          'site at all, in ${locale.languageCode}', () {
+        // Arrange
+        final l10n = lookupAppLocalizations(locale);
+
+        // Act
+        final message = fetchFailureMessage(
+          MenuFetchFailureReason.websiteUnreachable,
+          l10n,
+          platform: 'no-such-site.co.il',
+        );
 
         // Assert
-        expect(titled, <MenuFetchFailureReason, String>{
-          MenuFetchFailureReason.blockedByBrowser:
-              l10n.fetchFailedBlockedByBrowserTitle,
-          MenuFetchFailureReason.scanNotSaved:
-              l10n.fetchFailedScanNotSavedTitle,
-        });
-        expect(titled.values.toSet(), hasLength(2));
+        expect(message, contains('no-such-site.co.il'));
+        expect(message, isNot(contains('did not answer')));
+        expect(message, isNot(contains('לא ענה')));
       });
     }
   });

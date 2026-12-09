@@ -1559,7 +1559,8 @@ Screens:
 
 **The bottom-navigation shell** *(issue #11, Phase 1)*, not in this document when
 the four screens above were written: `AppShell` wraps all four tab-root routes
-(Explore `/`, Scan `/scan`, Recent `/saved`, Settings `/settings`) with a
+(Explore `/`, Scan `/scan`, Recent `/saved` and its alias `/recent`, #624,
+Settings `/settings`) with a
 `NavigationBar`. It is purely presentational — it takes an already-built `child`
 and the `currentIndex` `app.dart`'s `generateRoute` supplies, and switches tabs
 by replacing the whole stack with the new tab root
@@ -2253,7 +2254,7 @@ languages. Collapsing reasons is a bug.
 | `MenuFetch.menuNotFound` | website adapter: no JSON-LD menu, no menu link or PDF, and fewer than three priced dishes that are evidence of a menu (#577); or the text read as reversed Hebrew (D19) | "KetoClub could not find a menu it can read on {site}." | back, paste another link |
 | `MenuFetch.disallowedByRobots` | website fetch: `robots.txt` disallows KetoClub, or the page opts out of AI use (`noai`, `tdm-reservation`) (D19) | "{site} asks apps like KetoClub not to read its pages, so KetoClub does not." | back |
 | `MenuFetch.jsOnlyPage` | website fetch or adapter: the page renders only with JavaScript (D19) | "{site} only shows its menu with JavaScript, which KetoClub cannot read yet." | back, paste the menu text |
-| `MenuFetch.websiteUnreachable` | website fetch: the site timed out, could not be reached, or answered a 5xx or another error that is neither a 404 nor a refusal, or its `robots.txt` did (D19); on a phone, a failed request while `Connectivity` says the device is online — a domain that does not resolve reaches `package:http` as the same `ClientException` as no network, so the hint decides, and a connected user is told the site did not answer rather than that they are offline (#284) | "KetoClub could not reach {site}: the site did not answer. Check the address and try again later, …" | retry |
+| `MenuFetch.websiteUnreachable` | website fetch: the site timed out, could not be reached, or answered a 5xx or another error that is neither a 404 nor a refusal, or its `robots.txt` did (D19); on a phone, a failed request while `Connectivity` says the device is online — a domain that does not resolve reaches `package:http` as the same `ClientException` as no network, so the hint decides, and a connected user is told the site could not be reached rather than that they are offline (#284) | "KetoClub could not reach {site}. Check the address and try again later, …": it no longer says the site "did not answer", since the address may name no site at all (#623) | retry |
 | `MenuFetch.websiteRefused` | website fetch: the site answered and turned the reader away — a 401, 403, 429 or 451, or a bot protection's challenge (`cf-mitigated: challenge`) on the page or in place of its `robots.txt`; `siteRefused` on the wire (#617) | "{site} turned KetoClub's request away, so its menu cannot be read from the site. …" | back |
 | `MenuFetch.websiteTooLarge` | website fetch: a page over 2 MiB or a PDF over 3 MiB (D19) | "The menu on {site} is too large for KetoClub to read." | back |
 | `MenuFetch.websiteRateLimited` | backend website route: the per-host limit, 429 `siteRateLimited` (D19; #284) | "KetoClub read {site} a moment ago. Wait a minute, then try again." | retry |
@@ -2273,6 +2274,20 @@ languages. Collapsing reasons is a bug.
 | `Analysis.noDishesFound` | parser | "The AI could not identify any dishes on this menu." | try rules |
 | `Analysis.tooLarge` | client: any 413 from the backend (`tooLarge` for a scan page over `SCAN_MAX_PAGE_BYTES`, `payloadTooLarge` for a body over the cap, or a proxy's own 413; D35). The server answered, so it is never `backendUnreachable`, and no fallback chain passes it on | menu: rules result + "This menu is too large for KetoClub's server. Showing rule-based results."; scan: "KetoClub's server says these pages are too large to send. Remove a page and try again." | remove a page (no Retry) |
 | `Analysis.unsupportedLanguage` | the router, before anything is sent, or the server's 422 `unsupportedLanguage`: the menu's language has no engine yet, today English (D40) | menu: no verdicts + "This menu is in English. KetoClub reads Hebrew menus only for now, so it shows no verdicts for this one."; scan: "This menu is in English. KetoClub reads Hebrew menus only for now." | none (no Retry, no rules fallback) |
+
+**Every `MenuFetch` page is the same page (#606, #623).** Whatever the reason,
+a menu that could not open has a title in the app bar and the browser tab
+(`fetchFailureTitle`, one per reason), the restaurant's name or the site's
+host as a heading, the sentence above, and the same ways out as far as each
+exists (`FetchFailureAction`): "Try again" where asking again can help,
+"Paste or scan a menu", "Copy link", and a way back named for the tab the
+menu was opened from — "Back to Explore", or "Back to Scan" from the Scan
+tab (`VenueOpenHint.opener`), where it also stands in for "Paste or scan a
+menu". The reason picks which comes first, filled; the "Way out" column
+names that one. "Copy link" copies the link the user pasted, else a
+website's own address, else in a browser the page's own address
+(`appLinkFor`): never an address built for a platform, since a Wolt address
+names a city no reference carries.
 
 **What D25 changes in this table.** No reason is added; where a reason can now
 arise changes. A backend-served menu or analysis that cannot be had falls to the
@@ -3128,7 +3143,9 @@ fallback when a platform blocks the browser (§6, §13); this builds it.
   and share an entry; at a person's own paste volume that is accepted, and a
   collision would show as the other paste's dishes, never as an invented dish.
   `venueName` is null, and the screens name it by its first dishes, labelled
-  "Pasted menu" (`sourcePasted`), instead of the hash (#609).
+  "Pasted menu" (`sourcePasted`), instead of the hash (#609): the dishes'
+  names only, without the ingredient list a line wrote after one
+  (`dishNameOnly`, #624).
 - **The repository.** `MenuRepository` gains `store(Menu)`, which writes the menu
   under its own ref and keeps an analysis already cached for the same dish text.
   `CachedMenuRepository.load` answers a `scan` ref from the cache alone, served

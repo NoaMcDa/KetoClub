@@ -84,6 +84,41 @@ void main() {
       expect(unisolated, isEmpty);
     });
 
+    test('the host of a website is isolated left to right in every Hebrew '
+        'sentence, with a word after it (issue #623)', () {
+      // Arrange: the host and the isolates around it, then what follows.
+      final host = RegExp(r'(.?)\{site\}(.?)( ?)(.?)');
+
+      // Act
+      final sentences = {
+        for (final MapEntry(:key, :value) in hebrew.entries)
+          if (value.contains('{site}')) key: value,
+      };
+
+      // Assert: the isolates keep the host's own letters, digits and dots
+      // in order whatever stands beside it. A colon or a full stop right
+      // after the host still belongs to the right-to-left line, which
+      // draws it on the host's left (":www.hamosad.co.il"), so a word
+      // follows the host instead.
+      expect(sentences, isNotEmpty);
+      for (final MapEntry(:key, :value) in sentences.entries) {
+        for (final match in host.allMatches(value)) {
+          expect(match.group(1), _lri, reason: key);
+          expect(match.group(2), _pdi, reason: key);
+          expect(match.group(3), ' ', reason: '$key: a space after the host');
+          expect(
+            match.group(4),
+            matches(RegExp(r'^\p{L}$', unicode: true)),
+            reason: '$key: a word after the host',
+          );
+        }
+      }
+      expect(
+        AppLocalizationsHe().websiteUnreachable('www.hamosad.co.il'),
+        contains('${_lri}www.hamosad.co.il$_pdi כרגע.'),
+      );
+    });
+
     test('a page of 53 KB reads "53 KB" whatever the line direction', () {
       final he = AppLocalizationsHe();
 

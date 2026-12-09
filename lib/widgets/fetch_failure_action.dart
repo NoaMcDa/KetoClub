@@ -1,56 +1,62 @@
 import 'package:flutter/material.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/models/failures.dart';
+import 'package:ketoclub/utils/venue_route.dart';
 
 /// The actions offered for a failed menu fetch, by
 /// [MenuFetchFailureReason] (issue #68).
 ///
 /// `fetchFailureMessage` (`widgets/failure_copy.dart`) already explains
-/// *why* the fetch failed; this widget is the *way out* — retrying the
-/// same fetch, going back to Explore, or pasting or photographing the menu
-/// in the Scan tab:
+/// *why* the fetch failed; this widget is the *way out*. Every page has
+/// the same four ways, as far as each exists (issue #623), and the reason
+/// picks which comes first, filled:
+///
+/// - **Try again**, only where asking again can help.
+/// - **"Paste or scan a menu"**, the Scan tab (issues #575, #598): a menu
+///   no link opens can still be pasted or photographed.
+/// - **"Copy link"**, where there is a link to copy (issue #606).
+/// - **The way back**, named for where it goes (issues #606, #623): "Back
+///   to Explore", or "Back to Scan" when the menu was opened from the
+///   Scan tab ([opener]). "Back to Scan" stands in for "Paste or scan a
+///   menu" too: both would open the same tab.
+///
+/// By reason:
 ///
 /// - [MenuFetchFailureReason.offline],
 ///   [MenuFetchFailureReason.backendUnreachable],
-///   [MenuFetchFailureReason.backendUnavailable] and
-///   [MenuFetchFailureReason.backendRateLimited]: retry. Each may already
-///   have cleared by the time the user taps the button.
-/// - The website reasons that pass
-///   ([MenuFetchFailureReason.websiteUnreachable],
+///   [MenuFetchFailureReason.backendUnavailable],
+///   [MenuFetchFailureReason.backendRateLimited] and the website reasons
+///   that pass ([MenuFetchFailureReason.websiteUnreachable],
 ///   [MenuFetchFailureReason.websiteRateLimited],
-///   [MenuFetchFailureReason.websitePdfUnread]): retry, and beside it
-///   "Paste or scan a menu" (issue #598), since the site may stay down.
+///   [MenuFetchFailureReason.websitePdfUnread]): retry first. Each may
+///   already have cleared by the time the user taps the button; the rest
+///   sit beside it, since the server or the site may stay down.
 /// - [MenuFetchFailureReason.notFound],
 ///   [MenuFetchFailureReason.platformChanged],
 ///   [MenuFetchFailureReason.unsupportedSource] and
 ///   [MenuFetchFailureReason.notARestaurant]: nothing about retrying the
 ///   identical request would help — the venue reference itself was the
-///   problem — so the action goes back to Explore, where another can be
+///   problem — so the way back comes first, to where another can be
 ///   pasted.
 /// - [MenuFetchFailureReason.scanNotSaved]: there is nothing to fetch
-///   again, and the way back to the menu is to paste or photograph it
-///   once more, so the action opens the Scan tab (issue #595) through
-///   [onOpenScan], or [onBackToExplore] when no Scan action is given.
+///   again and no link, and the way back to the menu is to paste or
+///   photograph it once more, so the first action opens the Scan tab
+///   (issue #595) through [onOpenScan], or [onBack] when no Scan action
+///   is given.
 /// - The website reasons that do not pass
 ///   ([MenuFetchFailureReason.menuNotFound],
 ///   [MenuFetchFailureReason.disallowedByRobots],
 ///   [MenuFetchFailureReason.websiteRefused] (issue #617: asking again
 ///   gets the same refusal),
 ///   [MenuFetchFailureReason.jsOnlyPage],
-///   [MenuFetchFailureReason.websiteTooLarge]): "Paste or scan a menu"
-///   first, since the menu is still there to be copied or photographed,
-///   then back to Explore (issues #598, #606).
-/// - [MenuFetchFailureReason.blockedByBrowser]: no retry, since none on
-///   this platform will ever succeed. "Paste or scan a menu" first, the
-///   way that works in a browser (issue #575), then "Copy link", to open
-///   the link elsewhere, and back to Explore (issue #606).
+///   [MenuFetchFailureReason.websiteTooLarge]) and
+///   [MenuFetchFailureReason.blockedByBrowser] (no retry on this platform
+///   will ever succeed, issue #575): "Paste or scan a menu" first, since
+///   the menu is still there to be copied or photographed.
 ///
-/// "Paste or scan a menu" is offered only when [onOpenScan] is given, and
-/// "Copy link" only when [onCopyLink] is; for
-/// [MenuFetchFailureReason.scanNotSaved] the absence of [onOpenScan] falls
-/// back to [onBackToExplore]. The back action always names Explore (issue
-/// #606): web Explore has no search, and the Scan tab's website mode
-/// opens this page too.
+/// "Paste or scan a menu" is offered only when [onOpenScan] is given,
+/// "Copy link" only when [onCopyLink] is, and a way back beside another
+/// action only when [onBack] is.
 ///
 /// An exhaustive switch with no `default`: adding a reason without adding
 /// its action here is a compile error, never a silently missing button
@@ -58,54 +64,53 @@ import 'package:ketoclub/models/failures.dart';
 /// `failure_copy.dart` already applies to copy).
 class FetchFailureAction extends StatelessWidget {
   /// Creates the actions for [reason]. [onRetry] is read only for a
-  /// reason whose action is "retry"; [onBackToExplore] only for one whose
-  /// action is "back to Explore"; [onOpenScan] only for one that offers
-  /// the Scan tab; [onCopyLink] only for
-  /// [MenuFetchFailureReason.blockedByBrowser] — passing the wrong one for
-  /// a given [reason] is harmless, since the button that would read it is
-  /// never built.
+  /// reason whose action is "retry" — passing it for another is harmless,
+  /// since the button that would read it is never built.
   const new({
     required this.reason,
     this.onRetry,
-    this.onBackToExplore,
+    this.onBack,
     this.onOpenScan,
     this.onCopyLink,
+    this.opener = VenueOpener.explore,
     super.key,
   });
 
   /// Why the fetch failed.
   final MenuFetchFailureReason reason;
 
-  /// Called when [reason]'s action is "retry".
+  /// Called by "Try again".
   final VoidCallback? onRetry;
 
-  /// Called when [reason]'s action is "back to Explore".
-  final VoidCallback? onBackToExplore;
+  /// Called by the way back, which [opener] names.
+  final VoidCallback? onBack;
 
   /// Called by "Paste or scan a menu", which opens the Scan tab (issues
   /// #575, #598), and by the Scan action of a scan no longer saved (issue
-  /// #595). Null leaves the former out and sends the latter back to
-  /// Explore.
+  /// #595). Null leaves the former out and sends the latter [onBack].
   final VoidCallback? onOpenScan;
 
-  /// Called by "Copy link" on the page saying a browser cannot open this
-  /// platform's menus (issue #606). Null leaves it out: there is no link
-  /// to copy.
+  /// Called by "Copy link" (issues #606, #623). Null leaves it out: there
+  /// is no link to copy.
   final VoidCallback? onCopyLink;
+
+  /// The tab [onBack] goes to (issue #623): the way back reads "Back to
+  /// Explore" or "Back to Scan" after it.
+  final VenueOpener opener;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final toScan = opener == VenueOpener.scan;
     final retry = FilledButton(
       onPressed: onRetry,
       child: Text(l10n.actionRetry),
     );
-    final scan = onOpenScan == null
+    // "Back to Scan" already opens the Scan tab.
+    final openScan = toScan ? null : onOpenScan;
+    final scan = openScan == null
         ? null
-        : OutlinedButton(
-            onPressed: onOpenScan,
-            child: Text(l10n.actionOpenScan),
-          );
+        : OutlinedButton(onPressed: openScan, child: Text(l10n.actionOpenScan));
     final copy = onCopyLink == null
         ? null
         : OutlinedButton.icon(
@@ -113,40 +118,55 @@ class FetchFailureAction extends StatelessWidget {
             icon: const Icon(Icons.content_copy, size: 18),
             label: Text(l10n.actionCopyLink),
           );
+    final backBeside = onBack == null ? null : _back(l10n, filled: false);
     final buttons = switch (reason) {
       MenuFetchFailureReason.offline ||
       MenuFetchFailureReason.backendUnreachable ||
       MenuFetchFailureReason.backendUnavailable ||
-      MenuFetchFailureReason.backendRateLimited => <Widget>[retry],
+      MenuFetchFailureReason.backendRateLimited ||
       MenuFetchFailureReason.websiteUnreachable ||
       MenuFetchFailureReason.websiteRateLimited ||
-      MenuFetchFailureReason.websitePdfUnread => <Widget>[retry, ?scan],
+      MenuFetchFailureReason.websitePdfUnread => <Widget>[
+        retry,
+        ?scan,
+        ?copy,
+        ?backBeside,
+      ],
       MenuFetchFailureReason.notFound ||
       MenuFetchFailureReason.platformChanged ||
       MenuFetchFailureReason.unsupportedSource ||
-      MenuFetchFailureReason.notARestaurant => <Widget>[_back(l10n)],
+      MenuFetchFailureReason.notARestaurant => <Widget>[
+        _back(l10n),
+        ?scan,
+        ?copy,
+      ],
       MenuFetchFailureReason.scanNotSaved => <Widget>[
         FilledButton(
-          onPressed: onOpenScan ?? onBackToExplore,
+          onPressed: onOpenScan ?? onBack,
           child: Text(l10n.scanTitle),
         ),
+        // Beside the Scan tab's own action, never a second one to it.
+        if (onOpenScan != null && !toScan) ?backBeside,
       ],
       // The menu is still there to be pasted or photographed, so that way
-      // comes first, filled, and the way back beside it (issue #606).
+      // comes first, filled; the link to open elsewhere and the way back
+      // beside it, outlined (issue #606).
       MenuFetchFailureReason.menuNotFound ||
       MenuFetchFailureReason.disallowedByRobots ||
       MenuFetchFailureReason.websiteRefused ||
       MenuFetchFailureReason.jsOnlyPage ||
-      MenuFetchFailureReason.websiteTooLarge =>
-        onOpenScan == null
-            ? <Widget>[_back(l10n)]
-            : <Widget>[_scanFirst(l10n), _back(l10n, filled: false)],
-      // The way that works in a browser comes first, filled; the link to
-      // open elsewhere and the way back beside it, outlined.
+      MenuFetchFailureReason.websiteTooLarge ||
       MenuFetchFailureReason.blockedByBrowser =>
-        onOpenScan == null
+        openScan == null
             ? <Widget>[_back(l10n), ?copy]
-            : <Widget>[_scanFirst(l10n), ?copy, _back(l10n, filled: false)],
+            : <Widget>[
+                FilledButton(
+                  onPressed: openScan,
+                  child: Text(l10n.actionOpenScan),
+                ),
+                ?copy,
+                _back(l10n, filled: false),
+              ],
     };
     if (buttons.length == 1) return buttons.single;
     return Wrap(
@@ -157,16 +177,16 @@ class FetchFailureAction extends StatelessWidget {
     );
   }
 
-  /// "Paste or scan a menu" as the page's main action.
-  Widget _scanFirst(AppLocalizations l10n) =>
-      FilledButton(onPressed: onOpenScan, child: Text(l10n.actionOpenScan));
-
-  /// "Back to Explore": the page's main action when [filled], else one
-  /// beside it.
+  /// The way back, named for the tab it goes to: the page's main action
+  /// when [filled], else one beside it.
   Widget _back(AppLocalizations l10n, {bool filled = true}) {
-    final label = Text(l10n.actionBackToExplore);
+    final label = Text(
+      opener == VenueOpener.scan
+          ? l10n.actionBackToScan
+          : l10n.actionBackToExplore,
+    );
     return filled
-        ? FilledButton(onPressed: onBackToExplore, child: label)
-        : OutlinedButton(onPressed: onBackToExplore, child: label);
+        ? FilledButton(onPressed: onBack, child: label)
+        : OutlinedButton(onPressed: onBack, child: label);
   }
 }

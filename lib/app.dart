@@ -230,9 +230,13 @@ Route<void>? generateRoute(
     );
   }
 
-  if (name == savedRoutePath) {
+  // `/recent` is the tab's name and so the address a person types (issue
+  // #624); the route it opens is `/saved`, which the browser then shows.
+  if (name == savedRoutePath || name == recentRoutePath) {
     return MaterialPageRoute<void>(
-      settings: settings,
+      settings: name == savedRoutePath
+          ? settings
+          : RouteSettings(name: savedRoutePath, arguments: settings.arguments),
       builder: (_) => AppShell(
         currentIndex: AppShell.savedIndex,
         child: ChangeNotifierProvider<SavedController>(
@@ -401,8 +405,12 @@ const String settingsRoutePath = '/settings';
 /// The Scan tab's route path (issue #11).
 const String scanRoutePath = '/scan';
 
-/// The Saved tab's route path (issue #11).
+/// The Saved tab's route path (issue #11): the tab now called Recent.
 const String savedRoutePath = '/saved';
+
+/// The address the Recent tab is also reached at (issue #624): the tab's
+/// name, where [savedRoutePath] keeps the name the tab had first.
+const String recentRoutePath = '/recent';
 
 /// Parses `/venue/{source}/{platformId}` into a [VenueRef], or null.
 ///
@@ -432,9 +440,8 @@ VenueRef? venueRefFromPath(String path) {
 /// visit history remembers; else a pasted or scanned menu's first dishes,
 /// a website's host or a platform's reference — never the bare app name,
 /// and while a platform menu loads never a bare slug or a 10bis number
-/// (issue #606). A menu that could not open and left a page of its own
-/// (`fetchFailureTitle`: a Wolt link in a browser, a scan no longer
-/// saved) is titled after that page instead (issue #606).
+/// (issue #606). A menu that could not open is titled by what went wrong
+/// instead (`fetchFailureTitle`, issues #606, #623), as its app bar is.
 class _VenueTitle extends StatelessWidget {
   const new({
     required this.ref,
@@ -481,8 +488,8 @@ class _VenueTitle extends StatelessWidget {
         return named;
       },
     );
-    // A menu that could not open and left a page of its own is titled
-    // after that page (issue #606), never after a bare slug.
+    // A menu that could not open is titled by what went wrong (issues
+    // #606, #623), never after a bare slug.
     final failure = context.select<MenuController, MenuFetchFailureReason?>(
       (c) => c.menu == null ? c.fetchFailure : null,
     );

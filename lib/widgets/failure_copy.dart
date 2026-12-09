@@ -75,37 +75,42 @@ String fetchFailureMessage(
   ),
 };
 
-/// The title of the page a menu-fetch failure leaves, when the failure is
-/// a page of its own rather than a hiccup (issue #606): a Wolt or 10bis
-/// link in a browser, which no retry will open, and a scan no longer
-/// saved, which nothing can fetch again. The menu screen's app bar and
-/// the browser tab carry it. Null for every other reason, whose page is
-/// still the venue's.
+/// The title of the page a menu-fetch failure leaves (issues #606, #623):
+/// what went wrong, in a few words. The menu screen's app bar and the
+/// browser tab carry it, over the restaurant's name or the site's host and
+/// [fetchFailureMessage]'s sentence.
 ///
-/// An exhaustive switch with no `default`, as [fetchFailureMessage].
-String? fetchFailureTitle(
+/// An exhaustive switch with no `default`, as [fetchFailureMessage], and
+/// one title per reason, as there.
+String fetchFailureTitle(
   MenuFetchFailureReason reason,
   AppLocalizations l10n,
 ) => switch (reason) {
+  MenuFetchFailureReason.offline => l10n.fetchFailedOfflineTitle,
   MenuFetchFailureReason.blockedByBrowser =>
     l10n.fetchFailedBlockedByBrowserTitle,
+  MenuFetchFailureReason.notFound => l10n.fetchFailedNotFoundTitle,
+  MenuFetchFailureReason.platformChanged =>
+    l10n.fetchFailedPlatformChangedTitle,
+  MenuFetchFailureReason.unsupportedSource =>
+    l10n.fetchFailedUnsupportedSourceTitle,
+  MenuFetchFailureReason.backendUnreachable =>
+    l10n.fetchFailedBackendUnreachableTitle,
+  MenuFetchFailureReason.backendUnavailable =>
+    l10n.fetchFailedBackendUnavailableTitle,
   MenuFetchFailureReason.scanNotSaved => l10n.fetchFailedScanNotSavedTitle,
-  MenuFetchFailureReason.offline ||
-  MenuFetchFailureReason.notFound ||
-  MenuFetchFailureReason.platformChanged ||
-  MenuFetchFailureReason.unsupportedSource ||
-  MenuFetchFailureReason.backendUnreachable ||
-  MenuFetchFailureReason.backendUnavailable ||
-  MenuFetchFailureReason.menuNotFound ||
-  MenuFetchFailureReason.disallowedByRobots ||
-  MenuFetchFailureReason.websiteRefused ||
-  MenuFetchFailureReason.jsOnlyPage ||
-  MenuFetchFailureReason.websiteUnreachable ||
-  MenuFetchFailureReason.websiteTooLarge ||
-  MenuFetchFailureReason.websiteRateLimited ||
-  MenuFetchFailureReason.backendRateLimited ||
-  MenuFetchFailureReason.websitePdfUnread ||
-  MenuFetchFailureReason.notARestaurant => null,
+  MenuFetchFailureReason.menuNotFound => l10n.websiteMenuNotFoundTitle,
+  MenuFetchFailureReason.disallowedByRobots =>
+    l10n.websiteDisallowedByRobotsTitle,
+  MenuFetchFailureReason.jsOnlyPage => l10n.websiteJsOnlyPageTitle,
+  MenuFetchFailureReason.websiteUnreachable => l10n.websiteUnreachableTitle,
+  MenuFetchFailureReason.websiteRefused => l10n.websiteRefusedTitle,
+  MenuFetchFailureReason.websiteTooLarge => l10n.websiteTooLargeTitle,
+  MenuFetchFailureReason.websiteRateLimited => l10n.websiteRateLimitedTitle,
+  MenuFetchFailureReason.backendRateLimited =>
+    l10n.fetchFailedBackendRateLimitedTitle,
+  MenuFetchFailureReason.websitePdfUnread => l10n.websitePdfUnreadTitle,
+  MenuFetchFailureReason.notARestaurant => l10n.fetchFailedNotARestaurantTitle,
 };
 
 /// Why a website's PDF menu could not be read, one sentence per

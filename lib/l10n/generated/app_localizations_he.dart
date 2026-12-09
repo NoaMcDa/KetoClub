@@ -34,6 +34,9 @@ class AppLocalizationsHe extends AppLocalizations {
   String get actionBackToExplore => 'חזרה לגילוי';
 
   @override
+  String get actionBackToScan => 'חזרה לסריקה';
+
+  @override
   String get actionCopyLink => 'העתקת הקישור';
 
   @override
@@ -1187,6 +1190,54 @@ class AppLocalizationsHe extends AppLocalizations {
   String get fetchFailedScanNotSavedTitle => 'התפריט כבר לא שמור';
 
   @override
+  String get fetchFailedOfflineTitle => 'אין חיבור';
+
+  @override
+  String get fetchFailedNotFoundTitle => 'המסעדה לא נמצאה';
+
+  @override
+  String get fetchFailedNotARestaurantTitle => 'לא מסעדה';
+
+  @override
+  String get fetchFailedPlatformChangedTitle => 'מבנה התפריט השתנה';
+
+  @override
+  String get fetchFailedUnsupportedSourceTitle => 'האתר עדיין לא נתמך';
+
+  @override
+  String get fetchFailedBackendUnreachableTitle => 'לא ניתן להתחבר לשרת';
+
+  @override
+  String get fetchFailedBackendUnavailableTitle => 'השרת אינו זמין';
+
+  @override
+  String get fetchFailedBackendRateLimitedTitle => 'יותר מדי בקשות';
+
+  @override
+  String get websiteMenuNotFoundTitle => 'לא נמצא תפריט';
+
+  @override
+  String get websiteDisallowedByRobotsTitle => 'האתר לא מתיר קריאה';
+
+  @override
+  String get websiteJsOnlyPageTitle => 'נדרש JavaScript';
+
+  @override
+  String get websiteUnreachableTitle => 'לא ניתן להגיע לאתר';
+
+  @override
+  String get websiteRefusedTitle => 'האתר דחה את הבקשה';
+
+  @override
+  String get websiteTooLargeTitle => 'התפריט גדול מדי';
+
+  @override
+  String get websiteRateLimitedTitle => 'האתר נקרא לפני רגע';
+
+  @override
+  String get websitePdfUnreadTitle => 'תפריט ה־PDF לא נקרא';
+
+  @override
   String get scannedMenuReadFromPages => 'נקרא מהעמודים שלכם';
 
   @override
@@ -1586,47 +1637,47 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String websiteMenuNotFound(String site) {
-    return 'קטוקלאב לא מצא ב־$site תפריט שאפשר לקרוא.';
+    return 'קטוקלאב לא מצא ב־⁦$site⁩ תפריט שאפשר לקרוא.';
   }
 
   @override
   String websiteDisallowedByRobots(String site) {
-    return '$site מבקש מאפליקציות כמו קטוקלאב לא לקרוא את הדפים שלו, ולכן קטוקלאב לא קורא אותו.';
+    return '⁦$site⁩ מבקש מאפליקציות כמו קטוקלאב לא לקרוא את הדפים שלו, ולכן קטוקלאב לא קורא אותו.';
   }
 
   @override
   String websiteJsOnlyPage(String site) {
-    return '$site מציג את התפריט רק באמצעות JavaScript, שקטוקלאב עדיין לא יודע לקרוא.';
+    return '⁦$site⁩ מציג את התפריט רק באמצעות JavaScript, שקטוקלאב עדיין לא יודע לקרוא.';
   }
 
   @override
   String websiteUnreachable(String site) {
-    return 'קטוקלאב לא הצליח להגיע אל $site: האתר לא ענה. בדקו את הכתובת ונסו שוב מאוחר יותר, או הדביקו או צלמו את התפריט בלשונית הסריקה.';
+    return 'קטוקלאב לא הצליח להגיע אל ⁦$site⁩ כרגע. בדקו את הכתובת ונסו שוב מאוחר יותר, או הדביקו או צלמו את התפריט בלשונית הסריקה.';
   }
 
   @override
   String websiteRefused(String site) {
-    return '$site דחה את הבקשה של קטוקלאב, ולכן אי אפשר לקרוא את התפריט מהאתר. במקום זה הדביקו או צלמו את התפריט בלשונית הסריקה.';
+    return '⁦$site⁩ דחה את הבקשה של קטוקלאב, ולכן אי אפשר לקרוא את התפריט מהאתר. במקום זה הדביקו או צלמו את התפריט בלשונית הסריקה.';
   }
 
   @override
   String websiteTooLarge(String site) {
-    return 'התפריט ב־$site גדול מדי בשביל קטוקלאב.';
+    return 'התפריט ב־⁦$site⁩ גדול מדי בשביל קטוקלאב.';
   }
 
   @override
   String websiteRateLimited(String site) {
-    return 'קטוקלאב קרא את $site לפני רגע. חכו דקה ונסו שוב.';
+    return 'קטוקלאב קרא את ⁦$site⁩ לפני רגע. חכו דקה ונסו שוב.';
   }
 
   @override
   String websitePdfUnread(String site) {
-    return 'התפריט ב־$site הוא קובץ PDF, שרק השרת של קטוקלאב יכול לקרוא, והוא לא נקרא כרגע. נסו שוב מאוחר יותר.';
+    return 'התפריט ב־⁦$site⁩ הוא קובץ PDF, שרק השרת של קטוקלאב יכול לקרוא, והוא לא נקרא כרגע. נסו שוב מאוחר יותר.';
   }
 
   @override
   String websitePdfUnreadBecause(String site, String why) {
-    return 'התפריט ב־$site הוא קובץ PDF, שרק השרת של קטוקלאב יכול לקרוא. $why';
+    return 'התפריט ב־⁦$site⁩ הוא קובץ PDF, שרק השרת של קטוקלאב יכול לקרוא. $why';
   }
 
   @override
