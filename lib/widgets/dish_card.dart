@@ -226,7 +226,10 @@ class _DishCardState extends State<DishCard> {
                 else
                   StatusBadge(verdict: analysis.verdict),
                 if (showAddNote)
-                  _AddNoteButton(onPressed: () => widget.onEditNote!(row)),
+                  _AddNoteButton(
+                    dishName: dish.name,
+                    onPressed: () => widget.onEditNote!(row),
+                  ),
               ],
             ),
           ),
@@ -250,7 +253,10 @@ class _DishCardState extends State<DishCard> {
         children: [
           Expanded(child: details),
           const SizedBox(width: 4),
-          _AddNoteButton(onPressed: () => widget.onEditNote!(row)),
+          _AddNoteButton(
+            dishName: dish.name,
+            onPressed: () => widget.onEditNote!(row),
+          ),
         ],
       );
     } else {
@@ -264,11 +270,16 @@ class _DishCardState extends State<DishCard> {
           textColumn,
           if (hasNote) ...[
             const SizedBox(height: 8),
-            _NoteRow(note: widget.note!, onTap: () => widget.onEditNote!(row)),
+            _NoteRow(
+              dishName: dish.name,
+              note: widget.note!,
+              onTap: () => widget.onEditNote!(row),
+            ),
           ],
           if (isModifiable && tone != null) ...[
             const SizedBox(height: 8),
             _ScriptDisclosure(
+              dishName: dish.name,
               expanded: _scriptExpanded,
               tone: tone,
               onTap: () => setState(() => _scriptExpanded = !_scriptExpanded),
@@ -419,9 +430,19 @@ Color _cardEdge(
 ///
 /// A [Semantics] wrapper marks it as a button and carries Flutter's own
 /// `expanded` flag, so a screen reader announces the disclosure state
-/// without a second, hand-written phrase for it.
+/// without a second, hand-written phrase for it. Its label names the dish
+/// (issue #625): every yellow card has this row, and "Ask your waiter"
+/// forty times over tells a screen reader user nothing about which.
 class _ScriptDisclosure extends StatelessWidget {
-  const new({required this.expanded, required this.tone, required this.onTap});
+  const new({
+    required this.dishName,
+    required this.expanded,
+    required this.tone,
+    required this.onTap,
+  });
+
+  /// The dish's name, spoken as part of the semantic label.
+  final String dishName;
 
   /// Whether the script panel below this row is currently shown.
   final bool expanded;
@@ -440,7 +461,9 @@ class _ScriptDisclosure extends StatelessWidget {
     return Semantics(
       button: true,
       expanded: expanded,
-      label: label,
+      label: expanded
+          ? l10n.dishCardHideScriptSemanticLabel(dishName)
+          : l10n.dishCardAskWaiterSemanticLabel(dishName),
       // excludeSemantics drops the InkWell's own tap action, so the
       // action is declared here too; without it a screen reader could
       // focus the row but never activate it.
@@ -605,9 +628,14 @@ class _HiddenCarbsRow extends StatelessWidget {
 
 /// The "add a note" affordance (issue #240): one small icon button, shown
 /// only while a dish has no note, so forty dishes do not each carry a muted
-/// text row. Its tooltip is visual; its icon carries the semantics label.
+/// text row. Its tooltip is visual and short; its icon carries the
+/// semantics label, which names the dish (issue #625) so a screen reader
+/// tells one card's button from the next.
 class _AddNoteButton extends StatelessWidget {
-  const new({required this.onPressed});
+  const new({required this.dishName, required this.onPressed});
+
+  /// The dish's name, spoken as part of the semantic label.
+  final String dishName;
 
   /// Called when the icon is tapped, to open the note editor.
   final VoidCallback onPressed;
@@ -624,7 +652,7 @@ class _AddNoteButton extends StatelessWidget {
         onPressed: onPressed,
         icon: Icon(
           Icons.note_add_outlined,
-          semanticLabel: l10n.dishCardAddNote,
+          semanticLabel: l10n.dishCardAddNoteSemanticLabel(dishName),
         ),
         iconSize: 18,
         color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -640,9 +668,12 @@ class _AddNoteButton extends StatelessWidget {
 /// before that, [_AddNoteButton] is the affordance. Neutral for every
 /// verdict — a note is the user's own annotation, not a verdict colour — so
 /// it reads from the theme's own on-surface-variant colour rather than a
-/// [VerdictTone].
+/// [VerdictTone]. Announced with the dish's name and the note (issue #625).
 class _NoteRow extends StatelessWidget {
-  const new({required this.note, required this.onTap});
+  const new({required this.dishName, required this.note, required this.onTap});
+
+  /// The dish's name, spoken as part of the semantic label.
+  final String dishName;
 
   /// The (non-empty) note to show.
   final String note;
@@ -657,7 +688,7 @@ class _NoteRow extends StatelessWidget {
     final color = theme.colorScheme.onSurfaceVariant;
     return Semantics(
       button: true,
-      label: l10n.dishCardEditNoteSemanticLabel(note),
+      label: l10n.dishCardEditNoteOfDishSemanticLabel(dishName, note),
       // The InkWell's tap is excluded with its children, so the node
       // carries it (issue #285).
       onTap: onTap,

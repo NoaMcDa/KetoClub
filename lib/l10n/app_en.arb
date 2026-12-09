@@ -238,6 +238,16 @@
 
   "dishCardAskWaiter": "Ask your waiter",
   "dishCardHideScript": "Hide the waiter script",
+  "dishCardAskWaiterSemanticLabel": "Ask your waiter about {dish}",
+  "@dishCardAskWaiterSemanticLabel": {
+    "description": "Screen-reader label of a dish card's closed waiter-script row: the dish's name tells one card's row from the next (issue #625).",
+    "placeholders": { "dish": { "type": "String" } }
+  },
+  "dishCardHideScriptSemanticLabel": "Hide the waiter script for {dish}",
+  "@dishCardHideScriptSemanticLabel": {
+    "description": "Screen-reader label of a dish card's open waiter-script row (issue #625).",
+    "placeholders": { "dish": { "type": "String" } }
+  },
   "dishCardScriptFallback": "Ask your waiter about a keto-friendly substitution.",
 
   "engineChipModelSemanticLabel": "{name} classifier, version {version}",
@@ -508,12 +518,29 @@
   "legendFoodOnly":"The score and the counters cover food only. Drinks, sauces and extras are still judged and listed, but are not counted.",
   "waiterCardCopyButton": "Copy text",
   "waiterCardCopied": "Copied",
+  "waiterCardCopyFailed": "The text could not be copied here.",
+  "@waiterCardCopyFailed": {
+    "description": "Shown under the Copy text button of a waiter script, on a dish card and in the Waiter Card, when the browser or the device refused the clipboard (issue #625)."
+  },
   "waiterCardDone": "Done",
 
   "dishCardAddNote": "Add a note",
+  "dishCardAddNoteSemanticLabel": "Add a note to {dish}",
+  "@dishCardAddNoteSemanticLabel": {
+    "description": "Screen-reader label of a dish card's add-a-note button (issue #625); the tooltip stays the short dishCardAddNote.",
+    "placeholders": { "dish": { "type": "String" } }
+  },
   "dishCardEditNoteSemanticLabel": "Edit your note: {note}",
   "@dishCardEditNoteSemanticLabel": {
     "placeholders": { "note": { "type": "String" } }
+  },
+  "dishCardEditNoteOfDishSemanticLabel": "Edit your note on {dish}: {note}",
+  "@dishCardEditNoteOfDishSemanticLabel": {
+    "description": "Screen-reader label of a dish card's note row, naming the dish (issue #625).",
+    "placeholders": {
+      "dish": { "type": "String" },
+      "note": { "type": "String" }
+    }
   },
   "noteEditorTitle": "Personal note",
   "noteEditorHint": "e.g. Waitstaff happily substituted cauliflower",

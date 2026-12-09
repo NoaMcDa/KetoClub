@@ -9,6 +9,7 @@ import 'dart:convert';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart' hide MenuController;
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
@@ -28,6 +29,7 @@ import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
 import 'package:ketoclub/services/platform/connectivity.dart';
 import 'package:ketoclub/services/platform/menu_sharer.dart';
 import 'package:ketoclub/services/platform/screen_brightness.dart';
+import 'package:ketoclub/services/storage/settings_store.dart';
 import 'package:ketoclub/services/storage/visit_history_store.dart';
 import 'package:ketoclub/services/venue/venue_ref_resolver.dart';
 import 'package:ketoclub/state/menu_controller.dart';
@@ -634,6 +636,177 @@ void main() {
           handle.dispose();
         });
       }
+    });
+
+    group('the header name on a phone (issue #625)', () {
+      /// A name made of a paste's first two dishes, as long as they come.
+      const derived =
+          'Grilled chicken breast with roasted seasonal vegetables and '
+          'tahini, Slow-cooked beef short rib with creamy polenta and '
+          'red wine sauce';
+
+      testWidgets('a long derived name holds to two lines and ends in an '
+          'ellipsis, where it would have taken four', (tester) async {
+        // Arrange: a 390px phone.
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        final repository = FakeMenuRepository()
+          ..stub(
+            _scanRef,
+            MenuFetched(
+              menu: _menuOf(
+                [_dish('Steak')],
+                ref: _scanRef,
+                venueName: derived,
+              ),
+              fromCache: true,
+            ),
+          );
+        final controller = _controllerFor(repository: repository);
+
+        // Act
+        await tester.pumpWidget(
+          MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: ChangeNotifierProvider<MenuController>.value(
+              value: controller,
+              child: MenuScreen(
+                ref: _scanRef,
+                screenBrightness: FakeScreenBrightness(),
+                connectivity: FakeConnectivity(),
+                externalLinkOpener: FakeExternalLinkOpener(),
+                menuSharer: FakeMenuSharer(),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Assert
+        final title = tester.widget<Text>(find.byKey(menuHeaderTitleKey));
+        expect(title.data, derived);
+        expect(title.maxLines, menuHeaderTitleMaxLines);
+        expect(title.overflow, TextOverflow.ellipsis);
+        final paragraph = tester.renderObject<RenderParagraph>(
+          find.descendant(
+            of: find.byKey(menuHeaderTitleKey),
+            matching: find.byType(RichText),
+          ),
+        );
+        final lineHeight = paragraph.getFullHeightForCaret(
+          const TextPosition(offset: 0),
+        );
+        expect(paragraph.didExceedMaxLines, isTrue);
+        expect(
+          paragraph.size.height,
+          lessThanOrEqualTo(lineHeight * menuHeaderTitleMaxLines + 1),
+        );
+        expect(menuHeaderTitleMaxLines, 2);
+      });
+
+      testWidgets('a short name is drawn whole, on one line', (tester) async {
+        // Arrange
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        final repository = FakeMenuRepository()
+          ..stub(
+            _ref,
+            MenuFetched(menu: _menuOf([_dish('Steak')], venueName: 'Hamosad')),
+          );
+        final controller = _controllerFor(repository: repository);
+
+        // Act
+        await tester.pumpWidget(
+          MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: ChangeNotifierProvider<MenuController>.value(
+              value: controller,
+              child: MenuScreen(
+                ref: _ref,
+                screenBrightness: FakeScreenBrightness(),
+                connectivity: FakeConnectivity(),
+                externalLinkOpener: FakeExternalLinkOpener(),
+                menuSharer: FakeMenuSharer(),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Assert
+        final paragraph = tester.renderObject<RenderParagraph>(
+          find.descendant(
+            of: find.byKey(menuHeaderTitleKey),
+            matching: find.byType(RichText),
+          ),
+        );
+        expect(paragraph.didExceedMaxLines, isFalse);
+        expect(
+          paragraph.size.height,
+          lessThan(
+            paragraph.getFullHeightForCaret(const TextPosition(offset: 0)) *
+                1.5,
+          ),
+        );
+      });
+    });
+
+    group('another menu opens unfiltered (issue #625)', () {
+      testWidgets('a filter left on the last menu is not applied to this '
+          'one: every dish shows, and the stored filter is cleared', (
+        tester,
+      ) async {
+        // Arrange: "With changes" was left on at another menu.
+        const other = VenueRef(source: MenuSource.wolt, platformId: 'other');
+        final salmon = _dish('Salmon');
+        final burger = _dish('Burger', id: 'd2');
+        final repository = FakeMenuRepository()
+          ..stub(_ref, MenuFetched(menu: _menuOf([salmon, burger])));
+        final classifier = FakeMenuClassifier()
+          ..respondWith(
+            MenuAnalysed(
+              dishes: [
+                _verdictFor(salmon, DishVerdict.orderAsIs),
+                _verdictFor(
+                  burger,
+                  DishVerdict.modifiable,
+                  modification: 'No bun.',
+                ),
+              ],
+              unclassified: const <String>[],
+              engine: const ModelEngine(model: 'Keton', version: '0.4'),
+              analysedAt: DateTime.utc(2026),
+            ),
+          );
+        final settings = FakeSettingsStore(
+          initial: const AppSettings(
+            lastVenue: other,
+            lastFilter: MenuFilter.yellowOnly,
+          ),
+        );
+        final controller = _controllerFor(
+          repository: repository,
+          classifier: classifier,
+          settings: settings,
+        );
+
+        // Act
+        await _pump(tester, controller);
+        await tester.pumpAndSettle();
+
+        // Assert
+        expect(controller.filter, const AppSettings().filter);
+        expect(controller.query, isEmpty);
+        expect(find.text('Salmon'), findsOneWidget);
+        expect(find.text('Burger'), findsOneWidget);
+        expect((await settings.read()).lastFilter, isNull);
+      });
     });
 
     testWidgets(

@@ -183,8 +183,10 @@ final class AppSettings {
   /// #55), or null before any has been chosen. Kept separate from
   /// [filter] — the *default* filter set on the Settings screen — so the
   /// two never fight: `MenuController.setFilter` writes this field, and
-  /// `MenuController.open` restores it over [filter] when it is set,
-  /// falling back to [filter] otherwise.
+  /// `MenuController.open` restores it over [filter] when it is set and
+  /// the menu opened is [lastVenue], the one it was chosen on, falling
+  /// back to [filter] otherwise; opening any other menu clears it (issue
+  /// #625).
   final MenuFilter? lastFilter;
 
   /// The id of the place the user chose to look around on the Discovery

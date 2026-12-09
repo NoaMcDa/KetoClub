@@ -629,13 +629,14 @@ void main() {
       expect(controller.filter, MenuFilter.greenOnly);
     });
 
-    test('open restores lastFilter over the default filter when set '
-        '(issue #55)', () async {
+    test('open restores lastFilter over the default filter when the menu '
+        'is the one last opened (issue #55)', () async {
       // Arrange
       settings = FakeSettingsStore(
         initial: const AppSettings(
           filter: MenuFilter.greenOnly,
           lastFilter: MenuFilter.redOnly,
+          lastVenue: _ref,
         ),
       );
       controller = MenuController(repository, classifier, settings, notes);
@@ -646,6 +647,128 @@ void main() {
 
       // Assert
       expect(controller.filter, MenuFilter.redOnly);
+      expect((await settings.read()).lastFilter, MenuFilter.redOnly);
+    });
+
+    group('another menu opens unfiltered (issue #625)', () {
+      /// A second venue, opened after [_ref].
+      const other = VenueRef(source: MenuSource.wolt, platformId: 'v2');
+
+      test('a filter chosen on one menu is not applied to the next, which '
+          'opens under the default and clears the stored one', () async {
+        // Arrange: "With changes" chosen on the first menu.
+        repository
+          ..stub(_ref, MenuFetched(menu: _menuOf([_dish('Steak')])))
+          ..stub(
+            other,
+            MenuFetched(menu: _menuOf([_dish('Salmon')], ref: other)),
+          );
+        await controller.open(_ref);
+        await controller.setFilter(MenuFilter.yellowOnly);
+        final next = MenuController(repository, classifier, settings, notes);
+        addTearDown(next.dispose);
+
+        // Act
+        await next.open(other);
+
+        // Assert
+        expect(next.filter, MenuFilter.all);
+        expect(next.visibleRows, hasLength(1));
+        final stored = await settings.read();
+        expect(stored.lastVenue, equals(other));
+        expect(stored.lastFilter, isNull);
+      });
+
+      test('going back to the first menu after another was opened finds '
+          'it unfiltered too', () async {
+        // Arrange
+        repository
+          ..stub(_ref, MenuFetched(menu: _menuOf([_dish('Steak')])))
+          ..stub(
+            other,
+            MenuFetched(menu: _menuOf([_dish('Salmon')], ref: other)),
+          );
+        await controller.open(_ref);
+        await controller.setFilter(MenuFilter.redOnly);
+        final next = MenuController(repository, classifier, settings, notes);
+        addTearDown(next.dispose);
+        await next.open(other);
+        final again = MenuController(repository, classifier, settings, notes);
+        addTearDown(again.dispose);
+
+        // Act
+        await again.open(_ref);
+
+        // Assert
+        expect(again.filter, MenuFilter.all);
+      });
+
+      test('another menu opens under the default filter from Settings, '
+          'not the last one chosen', () async {
+        // Arrange
+        settings = FakeSettingsStore(
+          initial: const AppSettings(
+            filter: MenuFilter.greenOnly,
+            lastFilter: MenuFilter.redOnly,
+            lastVenue: other,
+          ),
+        );
+        controller = MenuController(repository, classifier, settings, notes);
+        repository.stub(_ref, MenuFetched(menu: _menuOf([_dish('Steak')])));
+
+        // Act
+        await controller.open(_ref);
+
+        // Assert
+        expect(controller.filter, MenuFilter.greenOnly);
+      });
+
+      test('a menu that could not be fetched leaves the last menu and its '
+          'filter as they were', () async {
+        // Arrange
+        settings = FakeSettingsStore(
+          initial: const AppSettings(
+            lastFilter: MenuFilter.yellowOnly,
+            lastVenue: other,
+          ),
+        );
+        controller = MenuController(repository, classifier, settings, notes);
+        repository.stub(
+          _ref,
+          const MenuFetchFailed(reason: MenuFetchFailureReason.offline),
+        );
+
+        // Act
+        await controller.open(_ref);
+
+        // Assert
+        final stored = await settings.read();
+        expect(stored.lastVenue, equals(other));
+        expect(stored.lastFilter, MenuFilter.yellowOnly);
+      });
+
+      test('the same menu opened again keeps its search text, and '
+          'another menu starts with none', () async {
+        // Arrange
+        repository
+          ..stub(_ref, MenuFetched(menu: _menuOf([_dish('Steak')])))
+          ..stub(
+            other,
+            MenuFetched(menu: _menuOf([_dish('Salmon')], ref: other)),
+          );
+        await controller.open(_ref);
+        controller.setQuery('steak');
+
+        // Act: a retry of the same menu, then another menu.
+        await controller.open(_ref);
+        final kept = controller.query;
+        await controller.open(other);
+
+        // Assert
+        expect(kept, 'steak');
+        expect(controller.query, isEmpty);
+        expect(controller.visibleRows, hasLength(1));
+      });
     });
 
     test(

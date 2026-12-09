@@ -436,7 +436,7 @@ void main() {
     );
 
     testWidgets('the disclosure row and the full-screen action are announced '
-        'as buttons, the latter with the dish name (issue #239)', (
+        'as buttons, each with the dish name (issues #239, #625)', (
       tester,
     ) async {
       // Arrange
@@ -459,18 +459,28 @@ void main() {
 
       // Assert: the collapsed row exposes a tap action to a screen reader.
       expect(
-        tester.getSemantics(find.bySemanticsLabel('Ask your waiter')),
+        tester.getSemantics(
+          find.bySemanticsLabel('Ask your waiter about Grilled Salmon'),
+        ),
         matchesSemantics(
-          label: 'Ask your waiter',
+          label: 'Ask your waiter about Grilled Salmon',
           isButton: true,
           hasTapAction: true,
           hasExpandedState: true,
         ),
       );
+      // What is drawn stays short.
+      expect(find.text('Ask your waiter'), findsOneWidget);
 
       // Act
       await tester.tap(find.text('Ask your waiter'));
       await tester.pump();
+
+      // Assert: open, the row still names the dish.
+      expect(
+        find.bySemanticsLabel('Hide the waiter script for Grilled Salmon'),
+        findsOneWidget,
+      );
 
       // Assert: the full-screen action names the dish.
       expect(
@@ -780,9 +790,8 @@ void main() {
         expect(find.byIcon(Icons.note_add_outlined), findsNothing);
       });
 
-      testWidgets('build keeps the add and edit semantics labels', (
-        tester,
-      ) async {
+      testWidgets('the add and edit semantics labels name the dish, while '
+          'the tooltip stays short (issue #625)', (tester) async {
         // Arrange
         final row = DishRow(dish: _dish(), category: 'Mains');
 
@@ -798,7 +807,12 @@ void main() {
         );
 
         // Assert
-        expect(find.bySemanticsLabel('Add a note'), findsOneWidget);
+        expect(
+          find.bySemanticsLabel('Add a note to Grilled Salmon'),
+          findsOneWidget,
+        );
+        expect(find.bySemanticsLabel('Add a note'), findsNothing);
+        expect(find.byTooltip('Add a note'), findsOneWidget);
 
         // Act: a note exists.
         await _pump(
@@ -814,9 +828,131 @@ void main() {
 
         // Assert
         expect(
-          find.bySemanticsLabel('Edit your note: No cheese.'),
+          find.bySemanticsLabel('Edit your note on Grilled Salmon: No cheese.'),
           findsOneWidget,
         );
+      });
+
+      testWidgets('two cards on one screen have buttons a screen reader '
+          'can tell apart (issue #625)', (tester) async {
+        // Arrange
+        final handle = tester.ensureSemantics();
+        DishRow yellow(String id, String name) => DishRow(
+          dish: Dish(
+            id: id,
+            name: name,
+            description: '',
+            price: 40,
+            options: const <DishOption>[],
+          ),
+          category: 'Mains',
+          analysis: AnalysedDish(
+            dishId: id,
+            name: name,
+            verdict: DishVerdict.modifiable,
+            why: 'A side to swap.',
+            modification: 'No fries.',
+          ),
+        );
+
+        // Act
+        await _pump(
+          tester,
+          Column(
+            children: [
+              for (final row in [
+                yellow('a', 'Schnitzel'),
+                yellow('b', 'Kebab'),
+              ])
+                DishCard(
+                  row: row,
+                  localeTag: 'en',
+                  onShowScript: (_) {},
+                  onEditNote: (_) {},
+                ),
+            ],
+          ),
+        );
+
+        // Assert
+        for (final name in ['Schnitzel', 'Kebab']) {
+          expect(find.bySemanticsLabel('Add a note to $name'), findsOneWidget);
+          expect(
+            find.bySemanticsLabel('Ask your waiter about $name'),
+            findsOneWidget,
+          );
+        }
+        handle.dispose();
+      });
+
+      testWidgets('in Hebrew the labels name the dish too (issue #625)', (
+        tester,
+      ) async {
+        // Arrange
+        final handle = tester.ensureSemantics();
+        const dish = Dish(
+          id: 'd1',
+          name: 'שניצל',
+          description: '',
+          price: 40,
+          options: <DishOption>[],
+        );
+        const row = DishRow(
+          dish: dish,
+          category: 'עיקריות',
+          analysis: AnalysedDish(
+            dishId: 'd1',
+            name: 'שניצל',
+            verdict: DishVerdict.modifiable,
+            why: 'תוספת להחלפה.',
+            modification: 'בלי צ׳יפס.',
+          ),
+        );
+
+        // Act: no note yet.
+        await _pump(
+          tester,
+          DishCard(
+            row: row,
+            localeTag: 'he',
+            onShowScript: (_) {},
+            onEditNote: (_) {},
+          ),
+          locale: const Locale('he'),
+        );
+
+        // Assert
+        expect(find.bySemanticsLabel('הוסיפו הערה למנה שניצל'), findsOneWidget);
+        expect(
+          find.bySemanticsLabel('שאלו את המלצר על המנה שניצל'),
+          findsOneWidget,
+        );
+
+        // Act: a note exists, and the script is open.
+        await _pump(
+          tester,
+          DishCard(
+            row: row,
+            localeTag: 'he',
+            onShowScript: (_) {},
+            note: 'בלי חמאה',
+            onEditNote: (_) {},
+          ),
+          locale: const Locale('he'),
+        );
+        await tester.tap(find.text('שאלו את המלצר'));
+        await tester.pump();
+
+        // Assert
+        expect(
+          find.bySemanticsLabel('ערכו את ההערה שלכם למנה שניצל: בלי חמאה'),
+          findsOneWidget,
+        );
+        expect(
+          find.bySemanticsLabel('הסתירו את הטקסט למלצר של המנה שניצל'),
+          findsOneWidget,
+        );
+        handle.dispose();
       });
 
       testWidgets('tapping the add-note icon calls onEditNote with this row', (

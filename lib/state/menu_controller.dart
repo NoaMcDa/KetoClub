@@ -814,8 +814,12 @@ final class MenuController extends ChangeNotifier {
   /// it with that failure and runs no engine, so no verdict, score or
   /// waiter line is shown. Nor is it uploaded.
   ///
-  /// [filter] is reset from the user's stored default on every call, and
-  /// [pageFilter] to null.
+  /// [filter] is reset on every call (issues #55, #625): to the filter
+  /// last chosen on this menu when [ref] is the venue last opened
+  /// ([AppSettings.lastVenue] with [AppSettings.lastFilter]), and to the
+  /// user's stored default for any other menu, which then becomes the last
+  /// venue with no last filter. [pageFilter] is reset to null, and [query]
+  /// to empty when [ref] is not the menu this controller had open.
   ///
   /// **The visit history (issue #312).** Before fetching, the venue's
   /// history entry is read into [historyName] and [historyCity], and
@@ -855,6 +859,9 @@ final class MenuController extends ChangeNotifier {
     final generation = ++_generation;
     // A name the user gave this menu here outranks the opener's (#457).
     final openHint = _renamed ? null : hint;
+    // Another menu starts with no search text (issue #625); a retry of
+    // the same one keeps what the user typed.
+    if (ref != _ref) _query = '';
     _ref = ref;
     _phase = LoadPhase.fetching;
     _pageFilter = null;
@@ -873,7 +880,12 @@ final class MenuController extends ChangeNotifier {
     _openRef = ref;
     final appSettings = await _settings.read();
     if (!_isCurrent(generation)) return;
-    _filter = appSettings.lastFilter ?? appSettings.filter;
+    // The last filter belongs to the menu it was chosen on (issues #55,
+    // #625): it is restored when that menu is opened again, and any other
+    // menu opens under the default.
+    _filter = appSettings.lastVenue == ref
+        ? appSettings.lastFilter ?? appSettings.filter
+        : appSettings.filter;
     _dishNotes = await _notes.readAll(ref);
     final previous = await _history.read(ref);
     if (!_isCurrent(generation)) return;
@@ -916,7 +928,13 @@ final class MenuController extends ChangeNotifier {
         // to resume it (issue #55); a failed one is not.
         // Onto the latest stored settings, not the ones read before the
         // fetch, so a change made during a slow load survives (#287).
-        await _settings.update((latest) => latest.copyWith(lastVenue: ref));
+        // The last filter goes with the venue it was chosen on (#625).
+        await _settings.update(
+          (latest) => latest.copyWith(
+            lastVenue: ref,
+            lastFilter: latest.lastVenue == ref ? latest.lastFilter : null,
+          ),
+        );
 
         final options = _optionsFrom(appSettings);
         // An analysis that came with the fetch is this open's answer,
@@ -1534,8 +1552,9 @@ final class MenuController extends ChangeNotifier {
   }
 
   /// Changes [filter], persists it as [AppSettings.lastFilter] (issue
-  /// #55) so the next [open] restores it, and notifies listeners. Does
-  /// not refetch or reclassify.
+  /// #55) so the next [open] of this menu restores it (another menu opens
+  /// unfiltered, issue #625), and notifies listeners. Does not refetch or
+  /// reclassify.
   Future<void> setFilter(MenuFilter filter) async {
     _filter = filter;
     notifyListeners();
