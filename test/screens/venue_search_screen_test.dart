@@ -20,6 +20,7 @@ import 'package:ketoclub/utils/constants.dart';
 import 'package:ketoclub/utils/known_places.dart';
 import 'package:ketoclub/utils/venue_route.dart';
 import 'package:ketoclub/widgets/app_notice.dart';
+import 'package:ketoclub/widgets/content_direction.dart';
 import 'package:ketoclub/widgets/content_width.dart';
 import 'package:ketoclub/widgets/failure_copy.dart';
 import 'package:ketoclub/widgets/keto_loader.dart';
@@ -103,6 +104,11 @@ Future<void> _type(WidgetTester tester, String text) async {
 /// The localised strings of the pumped screen.
 AppLocalizations _l10n(WidgetTester tester) =>
     AppLocalizations.of(tester.element(find.byType(VenueSearchScreen)))!;
+
+/// The Continue row's text for [name] in the English interface: the name
+/// in an isolate of its own direction (issue #636).
+String _continueWith(AppLocalizations l10n, String name) =>
+    l10n.venueSearchContinueWith(isolateContent(name, TextDirection.ltr));
 
 /// A Wolt venue addressed by [slug].
 Venue _venue(
@@ -1162,13 +1168,10 @@ void main() {
         final l10n = _l10n(tester);
 
         // Assert: the row shows the cached venue name.
-        expect(
-          find.text(l10n.venueSearchContinueWith('Vitrina')),
-          findsOneWidget,
-        );
+        expect(find.text(_continueWith(l10n, 'Vitrina')), findsOneWidget);
 
         // Act: tap it.
-        await tester.tap(find.text(l10n.venueSearchContinueWith('Vitrina')));
+        await tester.tap(find.text(_continueWith(l10n, 'Vitrina')));
         await tester.pumpAndSettle();
 
         // Assert
@@ -1200,7 +1203,7 @@ void main() {
       final l10n = _l10n(tester);
 
       // Act
-      final row = find.text(l10n.venueSearchContinueWith(name));
+      final row = find.text(_continueWith(l10n, name));
       final title = tester.widget<Text>(row);
       final style = DefaultTextStyle.of(tester.element(row)).style;
 
@@ -1242,7 +1245,7 @@ void main() {
       final l10n = _l10n(tester);
 
       // Act
-      await tester.tap(find.text(l10n.venueSearchContinueWith('Vitrina')));
+      await tester.tap(find.text(_continueWith(l10n, 'Vitrina')));
       await tester.pumpAndSettle();
 
       // Assert
@@ -1269,11 +1272,104 @@ void main() {
       final l10n = _l10n(tester);
 
       // Act
-      await tester.tap(find.text(l10n.venueSearchContinueWith('vitrina')));
+      await tester.tap(find.text(_continueWith(l10n, 'vitrina')));
       await tester.pumpAndSettle();
 
       // Assert: the slug is shown, never recorded as the venue's name.
       expect(arguments.last, const VenueOpenHint());
+    });
+
+    testWidgets('the search field keeps the page direction where venues are '
+        'listed: it searches names too (issue #636)', (tester) async {
+      // Act
+      await _pump(
+        tester,
+        controller: controller,
+        pushedNames: pushedNames,
+        locale: const Locale('he'),
+      );
+      await tester.pumpAndSettle();
+
+      // Assert
+      final field = tester.widget<TextField>(find.byType(TextField));
+      expect(field.textDirection, isNull);
+      expect(field.decoration!.hintTextDirection, isNull);
+    });
+
+    testWidgets('the Continue row names the menu just left on the way back '
+        'to Explore (issue #636)', (tester) async {
+      // Arrange: menu A is the last one opened.
+      const first = VenueRef(source: MenuSource.wolt, platformId: 'vitrina');
+      const second = VenueRef(source: MenuSource.wolt, platformId: 'ember');
+      await settingsStore.write(const AppSettings(lastVenue: first));
+      await _pump(tester, controller: controller, pushedNames: pushedNames);
+      await tester.pumpAndSettle();
+      final l10n = _l10n(tester);
+
+      // Act: open A from the row; while it is open, B becomes the last menu
+      // (the menu screen saves it), then come back.
+      await tester.tap(find.text(_continueWith(l10n, 'vitrina')));
+      await tester.pumpAndSettle();
+      await settingsStore.write(const AppSettings(lastVenue: second));
+      tester.state<NavigatorState>(find.byType(Navigator)).pop();
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.text(_continueWith(l10n, 'ember')), findsOneWidget);
+      expect(find.text(_continueWith(l10n, 'vitrina')), findsNothing);
+    });
+
+    testWidgets('the Continue row appears on the way back from the first '
+        'menu opened (issue #636)', (tester) async {
+      // Arrange: nothing opened yet.
+      await _pump(tester, controller: controller, pushedNames: pushedNames);
+      await tester.pumpAndSettle();
+      expect(find.byIcon(Icons.history), findsNothing);
+
+      // Act: a link pasted into the field opens its menu, which saves
+      // itself as the last one; the user comes back.
+      await _type(tester, 'https://wolt.com/en/isr/tel-aviv/restaurant/x1');
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await tester.pumpAndSettle();
+      expect(pushedNames, ['/venue/wolt/x1']);
+      await settingsStore.write(
+        const AppSettings(
+          lastVenue: VenueRef(source: MenuSource.wolt, platformId: 'x1'),
+        ),
+      );
+      tester.state<NavigatorState>(find.byType(Navigator)).pop();
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.text(_continueWith(_l10n(tester), 'x1')), findsOneWidget);
+    });
+
+    testWidgets("a Hebrew menu's name stands in an isolate of its own in "
+        'the English row, so its closing dots stay at its end '
+        '(issue #636)', (tester) async {
+      // Arrange
+      const ref = VenueRef(source: MenuSource.scan, platformId: 'abc123');
+      const name = 'סלט יווני גדול, חומוס / מסבחה עם פיתה חמה…';
+      await settingsStore.write(const AppSettings(lastVenue: ref));
+      history.seed(
+        VisitEntry(
+          ref: ref,
+          name: name,
+          firstOpenedAt: DateTime.utc(2026),
+          lastOpenedAt: DateTime.utc(2026),
+          openCount: 1,
+        ),
+      );
+
+      // Act
+      await _pump(tester, controller: controller, pushedNames: pushedNames);
+      await tester.pumpAndSettle();
+
+      // Assert: right-to-left isolate, the name, pop directional isolate.
+      expect(
+        find.text(_l10n(tester).venueSearchContinueWith('\u2067$name\u2069')),
+        findsOneWidget,
+      );
     });
 
     testWidgets('tapping a card passes its name and city to the route '
@@ -2236,6 +2332,34 @@ void main() {
       setUp(() {
         search = FakeVenueSearchService(isAvailable: false);
         controller = buildController();
+      });
+
+      testWidgets('the address field reads left to right in the Hebrew '
+          'interface (issue #636)', (tester) async {
+        // Arrange & Act
+        await _pump(
+          tester,
+          controller: controller,
+          pushedNames: pushedNames,
+          locale: const Locale('he'),
+        );
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.byType(TextField),
+          'www.cafe-example.co.il',
+        );
+        await tester.pump();
+
+        // Assert: the text, its caret and the hint start at the left.
+        final field = tester.widget<TextField>(find.byType(TextField));
+        expect(field.textDirection, TextDirection.ltr);
+        expect(field.decoration!.hintTextDirection, TextDirection.ltr);
+        final editable = tester.widget<EditableText>(find.byType(EditableText));
+        expect(editable.textDirection, TextDirection.ltr);
+        expect(
+          Directionality.of(tester.element(find.byType(TextField))),
+          TextDirection.rtl,
+        );
       });
 
       testWidgets('says what works instead, and promises no location, name '

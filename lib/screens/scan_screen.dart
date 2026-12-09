@@ -696,6 +696,10 @@ class _ScanScreenState extends State<ScanScreen> {
         keyboardType: TextInputType.url,
         textInputAction: TextInputAction.go,
         autocorrect: false,
+        // An address reads left to right in either language (issue #636):
+        // in the Hebrew interface it was right-aligned, with the caret
+        // drawn before "www" while typing went on at the other end.
+        textDirection: TextDirection.ltr,
         onChanged: (_) {
           if (_websiteInvalid) setState(() => _websiteInvalid = false);
         },
@@ -704,6 +708,7 @@ class _ScanScreenState extends State<ScanScreen> {
           prefixIcon: const Icon(Icons.link),
           labelText: l10n.scanWebsiteLabel,
           hintText: l10n.scanWebsiteHint,
+          hintTextDirection: TextDirection.ltr,
           // A widget, not `errorText` (issue #616): the framework gives an
           // `errorText` to the field as its description and shows it again
           // as a node of its own, so a screen reader read it twice. As a

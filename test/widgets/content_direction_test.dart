@@ -50,4 +50,28 @@ void main() {
       expect(ltr, TextDirection.ltr);
     });
   });
+
+  group('isolateContent (issue #636)', () {
+    test('puts Hebrew text in a right-to-left isolate in an LTR UI', () {
+      // Act
+      final isolated = isolateContent('סלט ירקות…', TextDirection.ltr);
+
+      // Assert
+      expect(isolated, '\u2067סלט ירקות…\u2069');
+    });
+
+    test('puts English text in a left-to-right isolate in an RTL UI', () {
+      // Act
+      final isolated = isolateContent('Vitrina', TextDirection.rtl);
+
+      // Assert
+      expect(isolated, '\u2066Vitrina\u2069');
+    });
+
+    test('isolates text with no letters in the ambient direction', () {
+      // Assert
+      expect(isolateContent('42', TextDirection.rtl), '\u206742\u2069');
+      expect(isolateContent('42', TextDirection.ltr), '\u206642\u2069');
+    });
+  });
 }

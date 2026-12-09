@@ -4,6 +4,7 @@
 // is gone the "Continue with…" row still names the venue from the visit
 // history.
 
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
@@ -13,6 +14,7 @@ import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/location/location_service.dart';
 import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
 import 'package:ketoclub/services/venue/venue_search_service.dart';
+import 'package:ketoclub/widgets/content_direction.dart';
 import 'package:ketoclub/widgets/venue_card.dart';
 
 import 'flow_support.dart';
@@ -120,7 +122,11 @@ void main() {
         // Assert: the row still names the venue, from the history alone.
         expect(await fakes.repository.savedMenus(), isEmpty);
         expect(
-          find.text(_en.venueSearchContinueWith(_venue.name)),
+          find.text(
+            _en.venueSearchContinueWith(
+              isolateContent(_venue.name, TextDirection.ltr),
+            ),
+          ),
           findsOneWidget,
         );
       },

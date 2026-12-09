@@ -12,6 +12,7 @@ import 'package:ketoclub/services/venue/venue_search_service.dart';
 import 'package:ketoclub/state/venue_search_controller.dart';
 import 'package:ketoclub/utils/constants.dart';
 import 'package:ketoclub/utils/venue_route.dart';
+import 'package:ketoclub/widgets/content_direction.dart';
 import 'package:ketoclub/widgets/content_width.dart';
 import 'package:ketoclub/widgets/failure_copy.dart';
 import 'package:ketoclub/widgets/keto_loader.dart';
@@ -190,6 +191,11 @@ class _VenueSearchScreenState extends State<VenueSearchScreen> {
   /// the visit history can record them (issue #312): no documented menu
   /// payload names the venue, so without it the header falls back to the
   /// slug.
+  ///
+  /// On the way back, by the Back arrow, the browser's Back or "Back to
+  /// Explore", the numbers are refreshed and so is the Continue row (issue
+  /// #636): the menu just left is the one it should name, and it named
+  /// none, or the one before, until the tab was left and re-entered.
   void _openVenue(VenueRef ref, {VenueOpenHint? hint}) {
     final controller = context.read<VenueSearchController>();
     unawaited(
@@ -197,7 +203,10 @@ class _VenueSearchScreenState extends State<VenueSearchScreen> {
         context,
         venueRoutePath(ref),
         arguments: hint ?? const VenueOpenHint(),
-      ).then((_) => unawaited(controller.refreshNumbers())),
+      ).then((_) {
+        unawaited(controller.refreshNumbers());
+        unawaited(controller.load());
+      }),
     );
   }
 
@@ -378,6 +387,12 @@ class _VenueSearchScreenState extends State<VenueSearchScreen> {
           ? TextInputAction.search
           : TextInputAction.go,
       keyboardType: listsVenues ? TextInputType.text : TextInputType.url,
+      // In a browser the field holds only an address, which reads left to
+      // right in either language (issue #636): in the Hebrew interface it
+      // was right-aligned, with the caret drawn before "www" while typing
+      // went on at the other end. Where venues are listed it is a name
+      // search too, and a Hebrew name keeps the page's direction.
+      textDirection: listsVenues ? null : TextDirection.ltr,
       onChanged: (value) {
         if (_notAWebsite) setState(() => _notAWebsite = false);
         controller.search(value, language: _language);
@@ -389,6 +404,7 @@ class _VenueSearchScreenState extends State<VenueSearchScreen> {
             ? l10n.venueSearchLabel
             : l10n.venueSearchLabelWeb,
         hintText: listsVenues ? l10n.venueSearchHint : l10n.venueSearchHintWeb,
+        hintTextDirection: listsVenues ? null : TextDirection.ltr,
         errorText: _fieldError(l10n, controller),
         // The hint after the first sentence is the useful half; at
         // 390px one line cut it off (issue #481).
@@ -1151,8 +1167,13 @@ class _VenueSearchScreenState extends State<VenueSearchScreen> {
         leading: const Icon(Icons.history),
         // Two lines at most (issue #624): a long name ends in an ellipsis
         // rather than pushing the page down.
+        // The name in an isolate of its own direction (issue #636), so a
+        // Hebrew name's closing "…" stays at its end in an English
+        // sentence.
         title: Text(
-          l10n.venueSearchContinueWith(name),
+          l10n.venueSearchContinueWith(
+            isolateContent(name, Directionality.of(context)),
+          ),
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
         ),
