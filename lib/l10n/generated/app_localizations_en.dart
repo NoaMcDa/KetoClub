@@ -34,6 +34,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get actionBackToExplore => 'Back to Explore';
 
   @override
+  String get actionBackToScan => 'Back to Scan';
+
+  @override
   String get actionCopyLink => 'Copy link';
 
   @override
@@ -1182,6 +1185,54 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fetchFailedScanNotSavedTitle => 'Menu no longer saved';
 
   @override
+  String get fetchFailedOfflineTitle => 'No connection';
+
+  @override
+  String get fetchFailedNotFoundTitle => 'Restaurant not found';
+
+  @override
+  String get fetchFailedNotARestaurantTitle => 'Not a restaurant';
+
+  @override
+  String get fetchFailedPlatformChangedTitle => 'Menu format changed';
+
+  @override
+  String get fetchFailedUnsupportedSourceTitle => 'Site not supported yet';
+
+  @override
+  String get fetchFailedBackendUnreachableTitle => 'Could not reach the server';
+
+  @override
+  String get fetchFailedBackendUnavailableTitle => 'Server unavailable';
+
+  @override
+  String get fetchFailedBackendRateLimitedTitle => 'Too many requests';
+
+  @override
+  String get websiteMenuNotFoundTitle => 'No menu found';
+
+  @override
+  String get websiteDisallowedByRobotsTitle => 'Site asks not to be read';
+
+  @override
+  String get websiteJsOnlyPageTitle => 'Menu needs JavaScript';
+
+  @override
+  String get websiteUnreachableTitle => 'Could not reach the site';
+
+  @override
+  String get websiteRefusedTitle => 'Site turned KetoClub away';
+
+  @override
+  String get websiteTooLargeTitle => 'Menu too large';
+
+  @override
+  String get websiteRateLimitedTitle => 'Read a moment ago';
+
+  @override
+  String get websitePdfUnreadTitle => 'PDF menu not read';
+
+  @override
   String get scannedMenuReadFromPages => 'Read from your pages';
 
   @override
@@ -1597,7 +1648,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String websiteUnreachable(String site) {
-    return 'KetoClub could not reach $site: the site did not answer. Check the address and try again later, or paste or photograph the menu in the Scan tab.';
+    return 'KetoClub could not reach $site. Check the address and try again later, or paste or photograph the menu in the Scan tab.';
   }
 
   @override

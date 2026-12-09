@@ -1,7 +1,7 @@
-// Flow test (FLOW_TEST_CONVENTIONS.md; architecture.md D19; issue #598):
-// the Scan tab's Website mode. The user types a restaurant's address
-// there and its menu opens, classified; a site that does not answer says
-// the site could not be read, and its "Paste or scan a menu" returns to
+// Flow test (FLOW_TEST_CONVENTIONS.md; architecture.md D19; issues #598,
+// #623): the Scan tab's Website mode. The user types a restaurant's
+// address there and its menu opens, classified; a site that could not be
+// reached is a titled page saying so, and its "Back to Scan" returns to
 // the Scan tab with the address still typed.
 //
 // The menu repository is the harness's scripted fake, answering the
@@ -95,8 +95,8 @@ void main() {
       expect(find.text('cafe-noir.example'), findsWidgets);
     });
 
-    testWidgets('a site that does not answer says so and leads back to the '
-        'Scan tab, the address kept', (tester) async {
+    testWidgets('a site that could not be reached says so and leads back '
+        'to the Scan tab by name, the address kept', (tester) async {
       // Setup
       final fakes = FakeAppDependencies();
       fakes.repository.stub(
@@ -113,15 +113,26 @@ void main() {
       await tester.testTextInput.receiveAction(TextInputAction.go);
       await tester.pumpAndSettle();
 
-      // Assert: the site could not be read; retry or paste or scan.
+      // Assert: a titled page; retry, or back to the tab it came from,
+      // named once (issue #623), never to Explore.
+      expect(
+        find.descendant(
+          of: find.byType(AppBar),
+          matching: find.text(_en.websiteUnreachableTitle),
+        ),
+        findsOneWidget,
+      );
       expect(
         find.text(_en.websiteUnreachable('cafe-noir.example')),
         findsOneWidget,
       );
       expect(find.text(_en.actionRetry), findsOneWidget);
+      expect(find.text(_en.actionCopyLink), findsOneWidget);
+      expect(find.text(_en.actionBackToExplore), findsNothing);
+      expect(find.text(_en.actionOpenScan), findsNothing);
 
       // Act
-      await tapAndSettle(tester, find.text(_en.actionOpenScan));
+      await tapAndSettle(tester, find.text(_en.actionBackToScan));
 
       // Assert: back on the Scan tab's Website mode, the address there.
       expect(find.text(_en.scanTitle), findsOneWidget);

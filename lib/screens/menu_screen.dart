@@ -371,8 +371,8 @@ class _MenuScreenState extends State<MenuScreen> {
   ///
   /// With no menu there are no actions (issue #606): a page that could
   /// not open the menu has nothing to share or rename, and Settings
-  /// changes nothing about why it could not. A failure that is a page of
-  /// its own ([fetchFailureTitle]) is titled here instead.
+  /// changes nothing about why it could not. It is titled here instead,
+  /// by what went wrong ([fetchFailureTitle], issue #623).
   AppBar _appBar(
     BuildContext context,
     AppLocalizations l10n,
@@ -563,15 +563,14 @@ class _MenuScreenState extends State<MenuScreen> {
   }
 
   /// A failed fetch: an icon, the restaurant's name when anything names
-  /// it, [fetchFailureMessage], and the actions [failure] calls for — a
-  /// [FetchFailureAction] retries the same fetch, goes back to Explore,
-  /// and for a website or a platform a browser cannot read also opens the
-  /// Scan tab, depending on the reason (issues #68, #575, #598, #606). A
-  /// Wolt or 10bis link in a browser also offers the link to copy, to open
-  /// it elsewhere (issue #606).
+  /// it, [fetchFailureMessage], and the ways out [failure] calls for — a
+  /// [FetchFailureAction] retries the same fetch where that can help,
+  /// opens the Scan tab, offers the link to copy when there is one
+  /// ([_failureLink]) and goes back to the tab the menu was opened from,
+  /// Explore or Scan (issues #68, #575, #598, #606, #623).
   ///
-  /// The page's own title, for a failure that is a page of its own, sits in
-  /// the app bar ([_appBar]); the name here is a heading under it.
+  /// The page's title, what went wrong, sits in the app bar ([_appBar]);
+  /// the name here is a heading under it.
   Widget _fetchFailureView(
     BuildContext context,
     AppLocalizations l10n,
@@ -587,10 +586,8 @@ class _MenuScreenState extends State<MenuScreen> {
       pdfFailure: controller.fetchPdfFailure,
     );
     final name = _failureName(controller);
-    final link = failure == MenuFetchFailureReason.blockedByBrowser
-        ? widget.hint?.link ??
-              VenueRefResolver.platformUrl(widget.ref)?.toString()
-        : null;
+    final link = _failureLink();
+    final opener = widget.hint?.opener ?? VenueOpener.explore;
     return Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
@@ -618,6 +615,7 @@ class _MenuScreenState extends State<MenuScreen> {
             const SizedBox(height: 16),
             FetchFailureAction(
               reason: failure,
+              opener: opener,
               // The open clears the failure at once, so this view gives
               // way to the loading skeleton; the guard covers a second tap
               // landing before that frame (issue #287).
@@ -631,7 +629,12 @@ class _MenuScreenState extends State<MenuScreen> {
                   ),
                 );
               },
-              onBackToExplore: () => _backToTab(context, '/'),
+              // To the tab the menu was opened from, which the button
+              // names (issue #623).
+              onBack: () => switch (opener) {
+                VenueOpener.explore => _backToTab(context, '/'),
+                VenueOpener.scan => _backToScan(context),
+              },
               // Pasting or photographing the menu (issues #575, #598), or a
               // scan no longer saved pasted or photographed again (#595).
               onOpenScan: () => _backToScan(context),
@@ -653,6 +656,19 @@ class _MenuScreenState extends State<MenuScreen> {
       controller.venueName ??
       (controller.isOpened ? controller.historyName : widget.hint?.name) ??
       VenueRefResolver.nameFromLink(widget.ref);
+
+  /// The link a page that could not open the menu offers to copy (issues
+  /// #606, #623), to open it elsewhere: the one the user pasted; else a
+  /// website's own address, which is the reference itself; else, in a
+  /// browser, this page's own address ([appLinkFor]). Null when there is
+  /// none. Never an address built for a platform: a Wolt address names a
+  /// city, and a reference carries none.
+  String? _failureLink() =>
+      widget.hint?.link ??
+      (widget.ref.source == MenuSource.website
+          ? VenueRefResolver.platformUrl(widget.ref)?.toString()
+          : null) ??
+      appLinkFor(widget.ref, Uri.base);
 
   /// The icon over a failed fetch's message (issue #606): what kind of
   /// trouble it is, at a glance.
@@ -702,7 +718,8 @@ class _MenuScreenState extends State<MenuScreen> {
     unawaited(attempt());
   }
 
-  /// Returns to the tab at [path] (`/` for Explore, issue #606; `/scan`):
+  /// Returns to the tab at [path] (`/` for Explore, issue #606; `/scan`,
+  /// issues #598, #623):
   /// pops down to it when this menu was opened from it, so it is as the
   /// user left it, or, when the menu was opened from anywhere else (another
   /// tab, a deep link with nothing under it), opens it afresh as the only

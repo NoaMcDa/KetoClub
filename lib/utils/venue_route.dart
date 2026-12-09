@@ -9,6 +9,32 @@ import 'package:ketoclub/models/venue.dart';
 String venueRoutePath(VenueRef ref) =>
     '/venue/${ref.source.name}/${Uri.encodeComponent(ref.platformId)}';
 
+/// The app's own address for [ref]'s menu when the app runs at [base], or
+/// null when it has none: [base] is not a web address (a phone build), or
+/// [ref] is a pasted or scanned menu, which only the device that keeps it
+/// can open.
+///
+/// What a page that could not open a platform's menu offers to copy when
+/// no link was pasted (issue #623): a deep link carries the venue's
+/// reference alone, and a Wolt address built from it would name a city it
+/// was never given.
+String? appLinkFor(VenueRef ref, Uri base) {
+  if (ref.source == MenuSource.scan) return null;
+  if (!base.isScheme('http') && !base.isScheme('https')) return null;
+  return base.resolve(venueRoutePath(ref)).toString();
+}
+
+/// The tab a menu was opened from, which a page that could not open it
+/// goes back to, by name (issue #623).
+enum VenueOpener {
+  /// The Explore tab, and every opener that says nothing else: a venue
+  /// card, a pasted link, the Continue row, a deep link.
+  explore,
+
+  /// The Scan tab: its Website mode, a paste, a scan or a QR code.
+  scan,
+}
+
 /// What the screen that opens a venue already knows about it, passed as the
 /// venue route's `arguments` (issue #307): the name a venue card or a Recent
 /// row shows, and the venue's city when known. No documented menu payload
@@ -16,12 +42,19 @@ String venueRoutePath(VenueRef ref) =>
 /// slug. A deep link carries none.
 ///
 /// A link the user pasted rides along as [link] (issue #606), so a menu
-/// that cannot be opened here can offer the very link to copy.
+/// that cannot be opened here can offer the very link to copy, and the tab
+/// it was opened from as [opener] (issue #623), so that page can go back
+/// there and say so.
 @immutable
 final class VenueOpenHint {
-  /// Creates a hint naming the venue [name] in [city], opened from [link];
-  /// any of them may be null.
-  const new({this.name, this.city, this.link});
+  /// Creates a hint naming the venue [name] in [city], opened from [link]
+  /// on the [opener] tab; [name], [city] and [link] may each be null.
+  const new({
+    this.name,
+    this.city,
+    this.link,
+    this.opener = VenueOpener.explore,
+  });
 
   /// The venue's display name, or null when the opener does not know it.
   final String? name;
@@ -33,16 +66,23 @@ final class VenueOpenHint {
   /// opened from a pasted link.
   final String? link;
 
+  /// The tab the venue was opened from; [VenueOpener.explore] when the
+  /// opener says nothing else.
+  final VenueOpener opener;
+
   @override
   bool operator ==(Object other) =>
       other is VenueOpenHint &&
       other.name == name &&
       other.city == city &&
-      other.link == link;
+      other.link == link &&
+      other.opener == opener;
 
   @override
-  int get hashCode => Object.hash(name, city, link);
+  int get hashCode => Object.hash(name, city, link, opener);
 
   @override
-  String toString() => 'VenueOpenHint(name: $name, city: $city, link: $link)';
+  String toString() =>
+      'VenueOpenHint(name: $name, city: $city, link: $link, '
+      'opener: ${opener.name})';
 }

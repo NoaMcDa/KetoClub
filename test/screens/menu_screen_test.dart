@@ -1182,29 +1182,12 @@ void main() {
           MenuFetchFailureReason.backendRateLimited,
           MenuFetchFailureReason.websitePdfUnread,
         };
-        const backToExplore = <MenuFetchFailureReason>{
+        // Nothing about asking again would help: the way back first.
+        const backFirst = <MenuFetchFailureReason>{
           MenuFetchFailureReason.notFound,
           MenuFetchFailureReason.platformChanged,
           MenuFetchFailureReason.unsupportedSource,
-          MenuFetchFailureReason.menuNotFound,
-          MenuFetchFailureReason.disallowedByRobots,
-          MenuFetchFailureReason.jsOnlyPage,
-          MenuFetchFailureReason.websiteTooLarge,
           MenuFetchFailureReason.notARestaurant,
-          // Asking again gets the same refusal (#617).
-          MenuFetchFailureReason.websiteRefused,
-        };
-        // A website's menu can still be pasted or photographed (#598).
-        const offersScan = <MenuFetchFailureReason>{
-          MenuFetchFailureReason.websiteUnreachable,
-          MenuFetchFailureReason.websiteRefused,
-          MenuFetchFailureReason.websiteRateLimited,
-          MenuFetchFailureReason.websitePdfUnread,
-          MenuFetchFailureReason.menuNotFound,
-          MenuFetchFailureReason.disallowedByRobots,
-          MenuFetchFailureReason.jsOnlyPage,
-          MenuFetchFailureReason.websiteTooLarge,
-          MenuFetchFailureReason.blockedByBrowser,
         };
 
         for (final reason in MenuFetchFailureReason.values) {
@@ -1218,42 +1201,45 @@ void main() {
           await _pump(tester, controller, ref: ref);
           await tester.pumpAndSettle();
 
-          // Assert
-          if (retryable.contains(reason)) {
-            expect(
-              find.text(_en.actionRetry),
-              findsOneWidget,
-              reason: '$reason should offer Retry',
-            );
-            expect(find.text(_en.actionBackToExplore), findsNothing);
-          } else if (backToExplore.contains(reason)) {
-            expect(
-              find.text(_en.actionBackToExplore),
-              findsOneWidget,
-              reason: '$reason should offer Back to Explore',
-            );
-            expect(find.text(_en.actionRetry), findsNothing);
-          } else if (reason == MenuFetchFailureReason.scanNotSaved) {
-            // Pasted or photographed again, from the Scan tab (#595).
-            expect(find.widgetWithText(FilledButton, _en.scanTitle), findsOne);
-            expect(find.text(_en.actionBackToExplore), findsNothing);
-            expect(find.text(_en.actionRetry), findsNothing);
-          } else {
-            // blockedByBrowser (issue #575): never a retry; the Scan tab,
-            // the link to copy and back to Explore (issue #606).
-            expect(find.text(_en.actionRetry), findsNothing);
-            expect(find.text(_en.actionBackToExplore), findsOneWidget);
-          }
+          // Assert: one filled action, which the reason picks.
+          final filled = retryable.contains(reason)
+              ? _en.actionRetry
+              : backFirst.contains(reason)
+              ? _en.actionBackToExplore
+              : reason == MenuFetchFailureReason.scanNotSaved
+              // Pasted or photographed again, from the Scan tab (#595).
+              ? _en.scanTitle
+              // A menu still there to paste or photograph (#575, #606).
+              : _en.actionOpenScan;
           expect(
-            find.text(_en.actionOpenScan),
-            offersScan.contains(reason) ? findsOneWidget : findsNothing,
-            reason: '$reason and the Scan tab',
+            find.widgetWithText(FilledButton, filled),
+            findsOneWidget,
+            reason: '$reason should put "$filled" first',
+          );
+          expect(find.byType(FilledButton), findsOneWidget, reason: '$reason');
+          expect(
+            find.text(_en.actionRetry),
+            retryable.contains(reason) ? findsOneWidget : findsNothing,
+            reason: '$reason and Try again',
+          );
+          // Every page goes back to Explore and on to the Scan tab (#623);
+          // a scan no longer saved has its own Scan action.
+          expect(
+            find.text(_en.actionBackToExplore),
+            findsOneWidget,
+            reason: '$reason and the way back',
           );
           expect(
+            find.text(_en.actionOpenScan),
+            reason == MenuFetchFailureReason.scanNotSaved
+                ? findsNothing
+                : findsOneWidget,
+            reason: '$reason and the Scan tab',
+          );
+          // No link was pasted and a test has no web address of its own.
+          expect(
             find.text(_en.actionCopyLink),
-            reason == MenuFetchFailureReason.blockedByBrowser
-                ? findsOneWidget
-                : findsNothing,
+            findsNothing,
             reason: '$reason and the link',
           );
         }
@@ -1331,7 +1317,7 @@ void main() {
       });
     }
 
-    group('Copy link on the browser page (issue #606)', () {
+    group('Copy link on a page that could not open (issues #606, #623)', () {
       /// The texts `Clipboard.setData` was handed, or null to let the
       /// platform refuse every write.
       List<String>? clipboard;
@@ -1356,20 +1342,15 @@ void main() {
             .setMockMethodCallHandler(SystemChannels.platform, null);
       });
 
-      /// Pumps the browser page for [ref], opened with [hint], and taps
-      /// Copy link.
-      Future<void> copy(
+      /// Pumps the page [reason] leaves for [ref], opened with [hint].
+      Future<void> open(
         WidgetTester tester,
         VenueRef ref, {
         VenueOpenHint? hint,
+        MenuFetchFailureReason reason = MenuFetchFailureReason.blockedByBrowser,
       }) async {
         final repository = FakeMenuRepository()
-          ..stub(
-            ref,
-            const MenuFetchFailed(
-              reason: MenuFetchFailureReason.blockedByBrowser,
-            ),
-          );
+          ..stub(ref, MenuFetchFailed(reason: reason));
         await _pump(
           tester,
           _controllerFor(repository: repository),
@@ -1377,6 +1358,17 @@ void main() {
           hint: hint,
         );
         await tester.pumpAndSettle();
+      }
+
+      /// Pumps the page [reason] leaves for [ref], opened with [hint], and
+      /// taps Copy link.
+      Future<void> copy(
+        WidgetTester tester,
+        VenueRef ref, {
+        VenueOpenHint? hint,
+        MenuFetchFailureReason reason = MenuFetchFailureReason.blockedByBrowser,
+      }) async {
+        await open(tester, ref, hint: hint, reason: reason);
         await tester.tap(find.text(_en.actionCopyLink));
         await tester.pumpAndSettle();
       }
@@ -1399,18 +1391,73 @@ void main() {
         expect(find.text(_en.linkCopied), findsOneWidget);
       });
 
-      testWidgets("with no pasted link (a deep link) copies the venue's own "
-          'page', (tester) async {
+      testWidgets('a deep link to a Wolt or 10bis venue, with no pasted '
+          'link, offers no address built for it: a Wolt address names a '
+          'city the link never gave (issue #623)', (tester) async {
+        for (final ref in const [
+          VenueRef(source: MenuSource.wolt, platformId: 'hamosad'),
+          VenueRef(source: MenuSource.tenbis, platformId: '38716'),
+        ]) {
+          // Act: a test runs at no web address, so the page has no link
+          // of its own to offer either (`appLinkFor`).
+          await open(tester, ref);
+
+          // Assert
+          expect(find.text(_en.actionCopyLink), findsNothing, reason: '$ref');
+          expect(find.text(_en.actionBackToExplore), findsOneWidget);
+        }
+        expect(clipboard, isEmpty);
+      });
+
+      testWidgets("a website that could not be read copies the site's own "
+          'address, which is the link it was given (issue #623)', (
+        tester,
+      ) async {
         // Arrange
-        const ref = VenueRef(source: MenuSource.tenbis, platformId: '38716');
+        const ref = VenueRef(
+          source: MenuSource.website,
+          platformId: 'https://www.mezcal.co.il/menu',
+        );
 
         // Act
-        await copy(tester, ref);
+        await copy(
+          tester,
+          ref,
+          reason: MenuFetchFailureReason.websiteUnreachable,
+        );
 
         // Assert
-        expect(clipboard, <String>[
-          VenueRefResolver.platformUrl(ref).toString(),
-        ]);
+        expect(clipboard, <String>['https://www.mezcal.co.il/menu']);
+        expect(find.text(_en.linkCopied), findsOneWidget);
+      });
+
+      testWidgets('a server error on a pasted Wolt link still offers that '
+          'very link (issue #623)', (tester) async {
+        // Arrange
+        const pasted = 'https://wolt.com/he/isr/haifa/restaurant/some-venue';
+
+        // Act
+        await copy(
+          tester,
+          const VenueRef(source: MenuSource.wolt, platformId: 'some-venue'),
+          hint: const VenueOpenHint(link: pasted),
+          reason: MenuFetchFailureReason.backendUnavailable,
+        );
+
+        // Assert
+        expect(clipboard, <String>[pasted]);
+      });
+
+      testWidgets('a scan no longer saved has no link to copy', (tester) async {
+        // Act
+        await open(
+          tester,
+          _scanRef,
+          reason: MenuFetchFailureReason.scanNotSaved,
+        );
+
+        // Assert
+        expect(find.text(_en.actionCopyLink), findsNothing);
       });
 
       testWidgets('says so when the browser refuses the copy', (tester) async {
@@ -1421,6 +1468,9 @@ void main() {
         await copy(
           tester,
           const VenueRef(source: MenuSource.wolt, platformId: 'some-venue'),
+          hint: const VenueOpenHint(
+            link: 'https://wolt.com/en/isr/eilat/restaurant/some-venue',
+          ),
         );
 
         // Assert
@@ -1488,6 +1538,9 @@ void main() {
         tester,
         _controllerFor(repository: repository),
         locale: const Locale('he'),
+        hint: const VenueOpenHint(
+          link: 'https://wolt.com/he/isr/haifa/restaurant/v1',
+        ),
       );
       await tester.pumpAndSettle();
 
@@ -1583,6 +1636,183 @@ void main() {
       );
       expect(find.text(_en.actionRetry), findsOneWidget);
       expect(find.text(_en.actionOpenScan), findsOneWidget);
+    });
+
+    for (final (locale, l10n) in <(Locale, AppLocalizations)>[
+      (const Locale('en'), _en),
+      (const Locale('he'), AppLocalizationsHe()),
+    ]) {
+      for (final reason in const [
+        MenuFetchFailureReason.websiteUnreachable,
+        MenuFetchFailureReason.backendUnreachable,
+        MenuFetchFailureReason.backendUnavailable,
+        MenuFetchFailureReason.backendRateLimited,
+        MenuFetchFailureReason.offline,
+      ]) {
+        testWidgets('$reason is a titled page that names the site and offers '
+            'the Scan tab, the link and the way back beside Try again, in '
+            '${locale.languageCode} (issue #623)', (tester) async {
+          // Arrange
+          const ref = VenueRef(
+            source: MenuSource.website,
+            platformId: 'https://www.hamosad.co.il/',
+          );
+          final repository = FakeMenuRepository()
+            ..stub(ref, MenuFetchFailed(reason: reason, statusCode: 502));
+
+          // Act
+          await _pump(
+            tester,
+            _controllerFor(repository: repository),
+            ref: ref,
+            locale: locale,
+          );
+          await tester.pumpAndSettle();
+
+          // Assert: what went wrong in the app bar, the host as the
+          // heading, the sentence, and the four ways out.
+          expect(
+            find.descendant(
+              of: find.byType(AppBar),
+              matching: find.text(fetchFailureTitle(reason, l10n)),
+            ),
+            findsOneWidget,
+          );
+          expect(find.text('www.hamosad.co.il'), findsOneWidget);
+          expect(
+            find.text(
+              fetchFailureMessage(
+                reason,
+                l10n,
+                platform: 'www.hamosad.co.il',
+                statusCode: 502,
+              ),
+            ),
+            findsOneWidget,
+          );
+          expect(
+            find.widgetWithText(FilledButton, l10n.actionRetry),
+            findsOneWidget,
+          );
+          expect(
+            find.widgetWithText(OutlinedButton, l10n.actionOpenScan),
+            findsOneWidget,
+          );
+          expect(find.text(l10n.actionCopyLink), findsOneWidget);
+          expect(
+            find.widgetWithText(OutlinedButton, l10n.actionBackToExplore),
+            findsOneWidget,
+          );
+          expect(find.byIcon(Icons.settings), findsNothing);
+        });
+      }
+
+      testWidgets('a website failure opened from the Scan tab goes back to '
+          'the Scan tab as it was left, and says so, in '
+          '${locale.languageCode} (issue #623)', (tester) async {
+        // Arrange: the menu pushed over the Scan tab, as its Website mode
+        // pushes it.
+        const ref = VenueRef(
+          source: MenuSource.website,
+          platformId: 'https://www.nanuchka.co.il/',
+        );
+        final repository = FakeMenuRepository()
+          ..stub(
+            ref,
+            const MenuFetchFailed(reason: MenuFetchFailureReason.menuNotFound),
+          );
+        final controller = _controllerFor(repository: repository);
+        final generated = <String>[];
+        _useTallSurface(tester);
+        await tester.pumpWidget(
+          MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            locale: locale,
+            initialRoute: '/scan',
+            onGenerateInitialRoutes: (_) => [
+              MaterialPageRoute<void>(
+                settings: const RouteSettings(name: '/scan'),
+                builder: (_) => const Scaffold(body: Text('the scan tab')),
+              ),
+              MaterialPageRoute<void>(
+                builder: (_) => ChangeNotifierProvider<MenuController>.value(
+                  value: controller,
+                  child: MenuScreen(
+                    ref: ref,
+                    hint: const VenueOpenHint(opener: VenueOpener.scan),
+                    screenBrightness: FakeScreenBrightness(),
+                    connectivity: FakeConnectivity(),
+                    externalLinkOpener: FakeExternalLinkOpener(),
+                    menuSharer: FakeMenuSharer(),
+                  ),
+                ),
+              ),
+            ],
+            onGenerateRoute: (settings) {
+              generated.add(settings.name ?? '');
+              return MaterialPageRoute<void>(
+                builder: (_) => const SizedBox.shrink(),
+                settings: settings,
+              );
+            },
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Assert: one button to the Scan tab, named; Explore nowhere.
+        expect(
+          find.widgetWithText(FilledButton, l10n.actionBackToScan),
+          findsOneWidget,
+        );
+        expect(find.text(l10n.actionBackToExplore), findsNothing);
+        expect(find.text(l10n.actionOpenScan), findsNothing);
+
+        // Act
+        await tester.tap(find.text(l10n.actionBackToScan));
+        await tester.pumpAndSettle();
+
+        // Assert: popped to the tab under it, nothing built afresh.
+        expect(find.text('the scan tab'), findsOneWidget);
+        expect(find.byType(MenuScreen), findsNothing);
+        expect(generated, isEmpty);
+      });
+    }
+
+    testWidgets('a retryable failure opened from the Scan tab offers "Back '
+        'to Scan" beside Try again (issue #623)', (tester) async {
+      // Arrange
+      const ref = VenueRef(
+        source: MenuSource.website,
+        platformId: 'https://www.aroma.co.il/',
+      );
+      final repository = FakeMenuRepository()
+        ..stub(
+          ref,
+          const MenuFetchFailed(
+            reason: MenuFetchFailureReason.websiteUnreachable,
+          ),
+        );
+
+      // Act
+      await _pump(
+        tester,
+        _controllerFor(repository: repository),
+        ref: ref,
+        hint: const VenueOpenHint(opener: VenueOpener.scan),
+      );
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(
+        find.widgetWithText(FilledButton, _en.actionRetry),
+        findsOneWidget,
+      );
+      expect(
+        find.widgetWithText(OutlinedButton, _en.actionBackToScan),
+        findsOneWidget,
+      );
+      expect(find.text(_en.actionBackToExplore), findsNothing);
     });
 
     testWidgets(

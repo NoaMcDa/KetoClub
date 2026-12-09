@@ -432,9 +432,8 @@ VenueRef? venueRefFromPath(String path) {
 /// visit history remembers; else a pasted or scanned menu's first dishes,
 /// a website's host or a platform's reference — never the bare app name,
 /// and while a platform menu loads never a bare slug or a 10bis number
-/// (issue #606). A menu that could not open and left a page of its own
-/// (`fetchFailureTitle`: a Wolt link in a browser, a scan no longer
-/// saved) is titled after that page instead (issue #606).
+/// (issue #606). A menu that could not open is titled by what went wrong
+/// instead (`fetchFailureTitle`, issues #606, #623), as its app bar is.
 class _VenueTitle extends StatelessWidget {
   const new({
     required this.ref,
@@ -481,8 +480,8 @@ class _VenueTitle extends StatelessWidget {
         return named;
       },
     );
-    // A menu that could not open and left a page of its own is titled
-    // after that page (issue #606), never after a bare slug.
+    // A menu that could not open is titled by what went wrong (issues
+    // #606, #623), never after a bare slug.
     final failure = context.select<MenuController, MenuFetchFailureReason?>(
       (c) => c.menu == null ? c.fetchFailure : null,
     );

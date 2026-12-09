@@ -146,6 +146,12 @@ abstract class AppLocalizations {
   /// **'Back to Explore'**
   String get actionBackToExplore;
 
+  /// Returns to the Scan tab from a menu that could not be opened, when it was opened from there (issue #623). Stands in for actionBackToExplore and actionOpenScan.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to Scan'**
+  String get actionBackToScan;
+
   /// Copies the link the user pasted, on the page saying a browser cannot open a Wolt or 10bis menu, so it can be opened elsewhere (issue #606).
   ///
   /// In en, this message translates to:
@@ -1868,6 +1874,102 @@ abstract class AppLocalizations {
   /// **'Menu no longer saved'**
   String get fetchFailedScanNotSavedTitle;
 
+  /// No description provided for @fetchFailedOfflineTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection'**
+  String get fetchFailedOfflineTitle;
+
+  /// No description provided for @fetchFailedNotFoundTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Restaurant not found'**
+  String get fetchFailedNotFoundTitle;
+
+  /// No description provided for @fetchFailedNotARestaurantTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Not a restaurant'**
+  String get fetchFailedNotARestaurantTitle;
+
+  /// No description provided for @fetchFailedPlatformChangedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Menu format changed'**
+  String get fetchFailedPlatformChangedTitle;
+
+  /// No description provided for @fetchFailedUnsupportedSourceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Site not supported yet'**
+  String get fetchFailedUnsupportedSourceTitle;
+
+  /// No description provided for @fetchFailedBackendUnreachableTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not reach the server'**
+  String get fetchFailedBackendUnreachableTitle;
+
+  /// No description provided for @fetchFailedBackendUnavailableTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Server unavailable'**
+  String get fetchFailedBackendUnavailableTitle;
+
+  /// No description provided for @fetchFailedBackendRateLimitedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many requests'**
+  String get fetchFailedBackendRateLimitedTitle;
+
+  /// No description provided for @websiteMenuNotFoundTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No menu found'**
+  String get websiteMenuNotFoundTitle;
+
+  /// No description provided for @websiteDisallowedByRobotsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Site asks not to be read'**
+  String get websiteDisallowedByRobotsTitle;
+
+  /// No description provided for @websiteJsOnlyPageTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Menu needs JavaScript'**
+  String get websiteJsOnlyPageTitle;
+
+  /// No description provided for @websiteUnreachableTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not reach the site'**
+  String get websiteUnreachableTitle;
+
+  /// No description provided for @websiteRefusedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Site turned KetoClub away'**
+  String get websiteRefusedTitle;
+
+  /// No description provided for @websiteTooLargeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Menu too large'**
+  String get websiteTooLargeTitle;
+
+  /// No description provided for @websiteRateLimitedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Read a moment ago'**
+  String get websiteRateLimitedTitle;
+
+  /// The sixteen titles above, from fetchFailedOfflineTitle to this one: the app bar and browser-tab title of the page for a menu that could not be opened, one per reason (issue #623). Short: an app bar holds about 26 characters.
+  ///
+  /// In en, this message translates to:
+  /// **'PDF menu not read'**
+  String get websitePdfUnreadTitle;
+
   /// Under a scanned menu's header: the dishes were read from the user's own photographs or PDF, on KetoClub's server (D33, issue #506). Draft wording, to confirm with the owner (#558).
   ///
   /// In en, this message translates to:
@@ -2375,7 +2477,7 @@ abstract class AppLocalizations {
   /// No description provided for @websiteUnreachable.
   ///
   /// In en, this message translates to:
-  /// **'KetoClub could not reach {site}: the site did not answer. Check the address and try again later, or paste or photograph the menu in the Scan tab.'**
+  /// **'KetoClub could not reach {site}. Check the address and try again later, or paste or photograph the menu in the Scan tab.'**
   String websiteUnreachable(String site);
 
   /// A restaurant website answered and refused to be read: a 401, 403, 429 or 451, or a bot protection's challenge (issue #617). No Try again is offered: asking again gets the same answer.

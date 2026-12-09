@@ -256,9 +256,16 @@ class _ScanScreenState extends State<ScanScreen> {
     _open(venue.ref);
   }
 
-  void _open(VenueRef? ref) {
+  /// Opens [ref]'s menu, saying it was opened from this tab, so a page
+  /// that cannot open it comes back here and says so (issue #623). [link]
+  /// is the address the user typed, which that page offers to copy.
+  void _open(VenueRef? ref, {String? link}) {
     if (ref == null || !mounted) return;
-    Navigator.pushNamed(context, venueRoutePath(ref));
+    Navigator.pushNamed(
+      context,
+      venueRoutePath(ref),
+      arguments: VenueOpenHint(link: link, opener: VenueOpener.scan),
+    );
   }
 
   /// Opens the menu at the "Website" mode's address (issue #598), as
@@ -274,7 +281,7 @@ class _ScanScreenState extends State<ScanScreen> {
       setState(() => _websiteInvalid = true);
       return;
     }
-    _open(ref);
+    _open(ref, link: VenueRefResolver.parseUrl(text)?.toString());
   }
 
   @override

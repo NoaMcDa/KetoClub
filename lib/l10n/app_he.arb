@@ -9,6 +9,7 @@
   "actionCopied": "הועתק",
   "actionRefreshMenu": "רענן תפריט",
   "actionBackToExplore": "חזרה לגילוי",
+  "actionBackToScan": "חזרה לסריקה",
   "actionCopyLink": "העתקת הקישור",
   "linkCopied": "הקישור הועתק.",
   "linkCopyFailed": "לא ניתן היה להעתיק את הקישור כאן.",
@@ -468,6 +469,22 @@
   },
   "fetchFailedScanNotSaved": "התפריט הזה כבר לא שמור במכשיר הזה. הדביקו או סרקו אותו שוב כדי לראות אותו.",
   "fetchFailedScanNotSavedTitle": "התפריט כבר לא שמור",
+  "fetchFailedOfflineTitle": "אין חיבור",
+  "fetchFailedNotFoundTitle": "המסעדה לא נמצאה",
+  "fetchFailedNotARestaurantTitle": "לא מסעדה",
+  "fetchFailedPlatformChangedTitle": "מבנה התפריט השתנה",
+  "fetchFailedUnsupportedSourceTitle": "האתר עדיין לא נתמך",
+  "fetchFailedBackendUnreachableTitle": "לא ניתן להתחבר לשרת",
+  "fetchFailedBackendUnavailableTitle": "השרת אינו זמין",
+  "fetchFailedBackendRateLimitedTitle": "יותר מדי בקשות",
+  "websiteMenuNotFoundTitle": "לא נמצא תפריט",
+  "websiteDisallowedByRobotsTitle": "האתר מבקש שלא יקראו אותו",
+  "websiteJsOnlyPageTitle": "התפריט דורש JavaScript",
+  "websiteUnreachableTitle": "לא ניתן להגיע לאתר",
+  "websiteRefusedTitle": "האתר דחה את הבקשה",
+  "websiteTooLargeTitle": "התפריט גדול מדי",
+  "websiteRateLimitedTitle": "האתר נקרא לפני רגע",
+  "websitePdfUnreadTitle": "תפריט ה־PDF לא נקרא",
 
   "scannedMenuReadFromPages": "נקרא מהעמודים שלכם",
   "scannedMenuViewPages": "הצגת העמודים",
@@ -616,39 +633,39 @@
   "scanScreenPdfPicturesNotRead": "{count, plural, =1{עמוד נוסף ב־PDF הזה הוא תמונה בלי טקסט. נקראים רק {max} עמודים כאלה בכל פעם, ולכן הוא לא ייקרא.} other{עוד {count} עמודים ב־PDF הזה הם תמונות בלי טקסט. נקראים רק {max} עמודים כאלה בכל פעם, ולכן הם לא ייקראו.}}",
   "@scanScreenPdfPicturesNotRead": { "placeholders": { "count": { "type": "int" }, "max": { "type": "int" } } },
 
-  "websiteMenuNotFound": "קטוקלאב לא מצא ב־{site} תפריט שאפשר לקרוא.",
+  "websiteMenuNotFound": "קטוקלאב לא מצא ב־⁦{site}⁩ תפריט שאפשר לקרוא.",
   "@websiteMenuNotFound": {
     "placeholders": { "site": { "type": "String" } }
   },
-  "websiteDisallowedByRobots": "{site} מבקש מאפליקציות כמו קטוקלאב לא לקרוא את הדפים שלו, ולכן קטוקלאב לא קורא אותו.",
+  "websiteDisallowedByRobots": "⁦{site}⁩ מבקש מאפליקציות כמו קטוקלאב לא לקרוא את הדפים שלו, ולכן קטוקלאב לא קורא אותו.",
   "@websiteDisallowedByRobots": {
     "placeholders": { "site": { "type": "String" } }
   },
-  "websiteJsOnlyPage": "{site} מציג את התפריט רק באמצעות JavaScript, שקטוקלאב עדיין לא יודע לקרוא.",
+  "websiteJsOnlyPage": "⁦{site}⁩ מציג את התפריט רק באמצעות JavaScript, שקטוקלאב עדיין לא יודע לקרוא.",
   "@websiteJsOnlyPage": {
     "placeholders": { "site": { "type": "String" } }
   },
-  "websiteUnreachable": "קטוקלאב לא הצליח להגיע אל {site}: האתר לא ענה. בדקו את הכתובת ונסו שוב מאוחר יותר, או הדביקו או צלמו את התפריט בלשונית הסריקה.",
+  "websiteUnreachable": "קטוקלאב לא הצליח להגיע אל ⁦{site}⁩ כרגע. בדקו את הכתובת ונסו שוב מאוחר יותר, או הדביקו או צלמו את התפריט בלשונית הסריקה.",
   "@websiteUnreachable": {
     "placeholders": { "site": { "type": "String" } }
   },
-  "websiteRefused": "{site} דחה את הבקשה של קטוקלאב, ולכן אי אפשר לקרוא את התפריט מהאתר. במקום זה הדביקו או צלמו את התפריט בלשונית הסריקה.",
+  "websiteRefused": "⁦{site}⁩ דחה את הבקשה של קטוקלאב, ולכן אי אפשר לקרוא את התפריט מהאתר. במקום זה הדביקו או צלמו את התפריט בלשונית הסריקה.",
   "@websiteRefused": {
     "placeholders": { "site": { "type": "String" } }
   },
-  "websiteTooLarge": "התפריט ב־{site} גדול מדי בשביל קטוקלאב.",
+  "websiteTooLarge": "התפריט ב־⁦{site}⁩ גדול מדי בשביל קטוקלאב.",
   "@websiteTooLarge": {
     "placeholders": { "site": { "type": "String" } }
   },
-  "websiteRateLimited": "קטוקלאב קרא את {site} לפני רגע. חכו דקה ונסו שוב.",
+  "websiteRateLimited": "קטוקלאב קרא את ⁦{site}⁩ לפני רגע. חכו דקה ונסו שוב.",
   "@websiteRateLimited": {
     "placeholders": { "site": { "type": "String" } }
   },
-  "websitePdfUnread": "התפריט ב־{site} הוא קובץ PDF, שרק השרת של קטוקלאב יכול לקרוא, והוא לא נקרא כרגע. נסו שוב מאוחר יותר.",
+  "websitePdfUnread": "התפריט ב־⁦{site}⁩ הוא קובץ PDF, שרק השרת של קטוקלאב יכול לקרוא, והוא לא נקרא כרגע. נסו שוב מאוחר יותר.",
   "@websitePdfUnread": {
     "placeholders": { "site": { "type": "String" } }
   },
-  "websitePdfUnreadBecause": "התפריט ב־{site} הוא קובץ PDF, שרק השרת של קטוקלאב יכול לקרוא. {why}",
+  "websitePdfUnreadBecause": "התפריט ב־⁦{site}⁩ הוא קובץ PDF, שרק השרת של קטוקלאב יכול לקרוא. {why}",
   "@websitePdfUnreadBecause": {
     "placeholders": { "site": { "type": "String" }, "why": { "type": "String" } }
   },
