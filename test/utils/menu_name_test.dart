@@ -90,6 +90,49 @@ void main() {
     test('no names, no title', () {
       expect(dishesTitle(const <String>[], dishCount: 3), isNull);
     });
+
+    test('names the dishes without their ingredient lists (issue #624)', () {
+      expect(
+        dishesTitle([
+          'סלט יווני - עגבניות, מלפפון, פטה, זיתים',
+          'חומוס עם פיתה',
+        ], dishCount: 6),
+        'סלט יווני, חומוס עם פיתה…',
+      );
+    });
+  });
+
+  group('dishNameOnly (issue #624)', () {
+    for (final (line, name) in const [
+      ('סלט יווני - עגבניות, מלפפון, פטה, זיתים', 'סלט יווני'),
+      ('סלט יווני – עגבניות ומלפפון', 'סלט יווני'),
+      ('סלט יווני — עגבניות ומלפפון', 'סלט יווני'),
+      ('שקשוקה: ביצים, עגבניות, פלפלים', 'שקשוקה'),
+      ('המבורגר (200 גרם, עם צ׳יפס)', 'המבורגר'),
+      ('אנטריקוט, חמאת שום, ירקות צלויים', 'אנטריקוט'),
+      ('Greek salad | tomato, cucumber', 'Greek salad'),
+      ('Steak [300g]', 'Steak'),
+    ]) {
+      test('"$line" is "$name"', () {
+        expect(dishNameOnly(line), name);
+      });
+    }
+
+    test('a name with no list after it is kept whole, trimmed', () {
+      expect(dishNameOnly('  חומוס עם פיתה '), 'חומוס עם פיתה');
+      expect(dishNameOnly('Fish & chips'), 'Fish & chips');
+    });
+
+    test('a hyphen or a maqaf inside a word starts no list', () {
+      expect(dishNameOnly('קפה-מאפה'), 'קפה-מאפה');
+      expect(dishNameOnly('בית־קפה בוקר'), 'בית־קפה בוקר');
+      expect(dishNameOnly('T-bone steak'), 'T-bone steak');
+    });
+
+    test('a line that starts with the separator is kept whole', () {
+      expect(dishNameOnly('- סלט יווני'), '- סלט יווני');
+      expect(dishNameOnly('(חדש) סלט'), '(חדש) סלט');
+    });
   });
 
   group('ScanOrigin.of (issue #609)', () {

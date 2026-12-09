@@ -165,9 +165,15 @@ void main() {
       // Act
       await _tapVisible(tester, find.text(_en.actionBackToExplore));
 
-      // Assert: Explore, as the user left it.
+      // Assert: Explore, its field empty for the next address (issue
+      // #624).
       expect(find.text(_en.discoveryWebWebsiteTitle), findsOneWidget);
       expect(find.text(_en.fetchFailedBlockedByBrowserTitle), findsNothing);
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).controller!.text,
+        isEmpty,
+      );
+      expect(find.byTooltip(_en.venueSearchOpenLink), findsNothing);
       expect(sent, isEmpty);
     });
 

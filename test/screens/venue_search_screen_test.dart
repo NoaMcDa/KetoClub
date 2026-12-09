@@ -1176,6 +1176,44 @@ void main() {
       },
     );
 
+    testWidgets('the Continue row holds to two lines, however long the '
+        'name (issue #624)', (tester) async {
+      // Arrange
+      const ref = VenueRef(source: MenuSource.wolt, platformId: 'vitrina');
+      const name =
+          'A restaurant with a very long name that goes on and on, far '
+          'past what two lines of a phone can hold, and then some more, '
+          'and more again after that';
+      await settingsStore.write(const AppSettings(lastVenue: ref));
+      history.seed(
+        VisitEntry(
+          ref: ref,
+          name: name,
+          firstOpenedAt: DateTime.utc(2026),
+          lastOpenedAt: DateTime.utc(2026),
+          openCount: 1,
+        ),
+      );
+      await _pump(tester, controller: controller, pushedNames: pushedNames);
+      tester.view.physicalSize = const Size(390, 844);
+      await tester.pumpAndSettle();
+      final l10n = _l10n(tester);
+
+      // Act
+      final row = find.text(l10n.venueSearchContinueWith(name));
+      final title = tester.widget<Text>(row);
+      final style = DefaultTextStyle.of(tester.element(row)).style;
+
+      // Assert: two lines of the row's own text, cut with an ellipsis.
+      expect(title.maxLines, 2);
+      expect(title.overflow, TextOverflow.ellipsis);
+      expect(
+        tester.getSize(row).height,
+        lessThanOrEqualTo(2 * style.fontSize! * (style.height ?? 1.5) + 1),
+      );
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('the Continue row names the venue from the visit history '
         'and passes its name and city to the route (issue #312)', (
       tester,
@@ -2268,15 +2306,25 @@ void main() {
         expect(pushedNames, <String>['/scan']);
       });
 
-      for (final (label, size, sideBySide) in [
-        ('a desktop window', const Size(1440, 900), true),
-        ('a phone', const Size(390, 844), false),
+      for (final (label, size, locale, sideBySide) in [
+        ('a desktop window', const Size(1440, 900), 'en', true),
+        ('a phone', const Size(390, 844), 'en', false),
+        // From a 640px window, not from a 640px column (issue #624).
+        ('a 640px window', const Size(640, 900), 'en', true),
+        ('a 640px window in Hebrew', const Size(640, 900), 'he', true),
+        ('a 639px window', const Size(639, 900), 'en', false),
+        ('an 840px window in Hebrew', const Size(840, 900), 'he', true),
       ]) {
         testWidgets('on $label the two ways in sit '
             '${sideBySide ? 'side by side, of one height' : 'one above the '
-                      'other'} (issue #607)', (tester) async {
+                      'other'} (issues #607, #624)', (tester) async {
           // Arrange
-          await _pump(tester, controller: controller, pushedNames: pushedNames);
+          await _pump(
+            tester,
+            controller: controller,
+            pushedNames: pushedNames,
+            locale: Locale(locale),
+          );
           tester.view.physicalSize = size;
           await tester.pumpAndSettle();
           final l10n = _l10n(tester);
@@ -2292,12 +2340,18 @@ void main() {
           if (sideBySide) {
             expect(website.top, scan.top);
             expect(website.height, scan.height);
-            expect(website.right, lessThan(scan.left));
+            expect(website.width, scan.width);
+            // The website card comes first in reading order.
+            if (locale == 'he') {
+              expect(scan.right, lessThan(website.left));
+            } else {
+              expect(website.right, lessThan(scan.left));
+            }
             // The column is used: the two cards span most of it.
-            expect(
-              scan.right - website.left,
-              greaterThan(discoveryMaxWidth - 80),
-            );
+            final column = size.width < discoveryMaxWidth
+                ? size.width
+                : discoveryMaxWidth;
+            expect(website.width + scan.width, greaterThan(column - 80));
           } else {
             expect(website.bottom, lessThan(scan.top));
             expect(website.width, scan.width);
@@ -2328,6 +2382,69 @@ void main() {
           ),
         ]);
         expect(search.byNameCalls, isEmpty);
+      });
+
+      testWidgets('an opened address leaves the field empty, so the next '
+          'one typed is not appended to it (issue #624)', (tester) async {
+        // Arrange
+        await _pump(tester, controller: controller, pushedNames: pushedNames);
+        await tester.pumpAndSettle();
+        final l10n = _l10n(tester);
+
+        // Act: open a site, then come back from its page.
+        await tester.enterText(find.byType(TextField), 'www.nanuchka.co.il');
+        await tester.testTextInput.receiveAction(TextInputAction.go);
+        await tester.pumpAndSettle();
+        tester.state<NavigatorState>(find.byType(Navigator)).pop();
+        await tester.pumpAndSettle();
+
+        // Assert: nothing stale in the field or behind it, and no "Open
+        // link" for an address already opened.
+        final field = tester.widget<TextField>(find.byType(TextField));
+        expect(field.controller!.text, isEmpty);
+        expect(controller.input, isEmpty);
+        expect(controller.resolved, isNull);
+        expect(find.byTooltip(l10n.venueSearchOpenLink), findsNothing);
+        expect(find.text(l10n.venueSearchInvalidWeb), findsNothing);
+
+        // Act: the next address opens as typed.
+        await tester.enterText(find.byType(TextField), 'mezcal.co.il');
+        await tester.testTextInput.receiveAction(TextInputAction.go);
+        await tester.pumpAndSettle();
+
+        // Assert
+        expect(
+          pushedNames.last,
+          venueRoutePath(
+            const VenueRef(
+              source: MenuSource.website,
+              platformId: 'https://mezcal.co.il',
+            ),
+          ),
+        );
+      });
+
+      testWidgets("the field's open arrow empties the field too (issue "
+          '#624)', (tester) async {
+        // Arrange
+        await _pump(tester, controller: controller, pushedNames: pushedNames);
+        await tester.pumpAndSettle();
+
+        // Act
+        await _type(tester, 'www.nanuchka.co.il');
+        await tester.tap(find.byTooltip(_l10n(tester).venueSearchOpenLink));
+        await tester.pumpAndSettle();
+
+        // Assert: emptied under the page it opened.
+        expect(pushedNames, hasLength(1));
+        expect(controller.input, isEmpty);
+        expect(
+          tester
+              .widget<TextField>(find.byType(TextField, skipOffstage: false))
+              .controller!
+              .text,
+          isEmpty,
+        );
       });
 
       testWidgets('a submitted name searches nothing and says the field '

@@ -1559,7 +1559,8 @@ Screens:
 
 **The bottom-navigation shell** *(issue #11, Phase 1)*, not in this document when
 the four screens above were written: `AppShell` wraps all four tab-root routes
-(Explore `/`, Scan `/scan`, Recent `/saved`, Settings `/settings`) with a
+(Explore `/`, Scan `/scan`, Recent `/saved` and its alias `/recent`, #624,
+Settings `/settings`) with a
 `NavigationBar`. It is purely presentational — it takes an already-built `child`
 and the `currentIndex` `app.dart`'s `generateRoute` supplies, and switches tabs
 by replacing the whole stack with the new tab root
@@ -3142,7 +3143,9 @@ fallback when a platform blocks the browser (§6, §13); this builds it.
   and share an entry; at a person's own paste volume that is accepted, and a
   collision would show as the other paste's dishes, never as an invented dish.
   `venueName` is null, and the screens name it by its first dishes, labelled
-  "Pasted menu" (`sourcePasted`), instead of the hash (#609).
+  "Pasted menu" (`sourcePasted`), instead of the hash (#609): the dishes'
+  names only, without the ingredient list a line wrote after one
+  (`dishNameOnly`, #624).
 - **The repository.** `MenuRepository` gains `store(Menu)`, which writes the menu
   under its own ref and keeps an analysis already cached for the same dish text.
   `CachedMenuRepository.load` answers a `scan` ref from the cache alone, served

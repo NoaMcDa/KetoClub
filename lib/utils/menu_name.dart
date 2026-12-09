@@ -26,13 +26,33 @@ List<String> firstDishNamesOf(Menu menu, {Map<String, DishKind>? kinds}) {
   ].take(menuNameDishCount).toList(growable: false);
 }
 
+/// What starts a dish's ingredient list after its name, on the one line a
+/// pasted or scanned menu gives a dish: a dash with a space on either
+/// side, a colon, an opening bracket, a comma or a vertical bar. A hyphen
+/// or a maqaf inside a word ("קפה-מאפה", "בית־קפה") starts nothing.
+final RegExp _ingredientListStart = RegExp(r'\s[-–—־]\s|[:(\[,|]');
+
+/// [name] without the ingredient list a menu wrote after it (issue #624):
+/// "סלט יווני - עגבניות, מלפפון, פטה" is "סלט יווני". The whole of [name],
+/// trimmed, when nothing is left before the list.
+String dishNameOnly(String name) {
+  final start = _ingredientListStart.firstMatch(name)?.start;
+  if (start == null) return name.trim();
+  final only = name.substring(0, start).trim();
+  return only.isEmpty ? name.trim() : only;
+}
+
 /// A menu no one named, called by its first dishes [names], with an
 /// ellipsis when it lists more than those ([dishCount]); null when [names]
 /// is empty.
+///
+/// The dishes' names only, never their ingredient lists ([dishNameOnly],
+/// issue #624): a menu's name is read in a row, a title and a tab, and two
+/// ingredient lists made it three lines of commas.
 String? dishesTitle(List<String> names, {int? dishCount}) {
   if (names.isEmpty) return null;
   final more = (dishCount ?? names.length) > names.length;
-  return '${names.join(', ')}${more ? '…' : ''}';
+  return '${names.map(dishNameOnly).join(', ')}${more ? '…' : ''}';
 }
 
 /// Where a menu kept under `MenuSource.scan` came from: both a scan and a

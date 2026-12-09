@@ -251,9 +251,16 @@ class _VenueSearchScreenState extends State<VenueSearchScreen> {
 
   /// Opens [ref], which the user pasted as [text]: the link rides along, so
   /// a menu that cannot be opened here can offer it to copy (issue #606).
+  ///
+  /// In a browser the field is emptied as the link opens (issue #624): it
+  /// has been used, and left in place it met the user again on the way
+  /// back from a page that could not open it, where the next address
+  /// typed was appended to it. Where venues are listed the field is the
+  /// search, and keeps what was typed.
   void _openPasted(VenueRef ref, String text) {
     final link = VenueRefResolver.parseUrl(text)?.toString();
     _openVenue(ref, hint: link == null ? null : VenueOpenHint(link: link));
+    if (!context.read<VenueSearchController>().canListVenues) _clearSearch();
   }
 
   void _onSubmitted(String value) {
@@ -451,9 +458,10 @@ class _VenueSearchScreenState extends State<VenueSearchScreen> {
   /// the Scan tab ("Paste or scan a menu"). Nothing on it can be retried,
   /// because nothing on it failed.
   ///
-  /// The cards sit side by side, of one height, once the column is
-  /// [_waysSideBySideWidth] wide, so a desktop window is not a stack of
-  /// long thin bars (issue #607); one above the other below that.
+  /// The cards sit side by side, of one height, once the window is
+  /// [_waysSideBySideWidth] wide, so a tablet or desktop window is not a
+  /// stack of long thin bars (issues #607, #624); one above the other
+  /// below that.
   Widget _browserWays(
     BuildContext context,
     AppLocalizations l10n,
@@ -511,17 +519,19 @@ class _VenueSearchScreenState extends State<VenueSearchScreen> {
           ),
         ),
         const SizedBox(height: 16),
-        LayoutBuilder(
-          builder: (context, constraints) =>
-              cards(sideBySide: constraints.maxWidth >= _waysSideBySideWidth),
+        // The window's width, not the column's: the page's gutters, and
+        // the navigation rail of a wider window, are not part of the
+        // promise "side by side from 640" (issue #624).
+        cards(
+          sideBySide: MediaQuery.sizeOf(context).width >= _waysSideBySideWidth,
         ),
       ],
     );
   }
 
-  /// The narrowest column, in logical pixels, that sets the browser's two
-  /// ways in side by side (issue #607): each card then still has room for
-  /// the website field's label and hint.
+  /// The narrowest window, in logical pixels, that sets the browser's two
+  /// ways in side by side (issues #607, #624): each card, 292px of a 640px
+  /// window, then still has room for the website field's label and hint.
   static const double _waysSideBySideWidth = 640;
 
   /// One way into a menu in a browser (issue #607): [icon] and [title] as
@@ -1139,7 +1149,13 @@ class _VenueSearchScreenState extends State<VenueSearchScreen> {
       margin: EdgeInsets.zero,
       child: ListTile(
         leading: const Icon(Icons.history),
-        title: Text(l10n.venueSearchContinueWith(name)),
+        // Two lines at most (issue #624): a long name ends in an ellipsis
+        // rather than pushing the page down.
+        title: Text(
+          l10n.venueSearchContinueWith(name),
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+        ),
         onTap: () => _openVenue(lastVenue, hint: controller.lastVenueHint),
       ),
     );
