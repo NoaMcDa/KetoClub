@@ -116,7 +116,10 @@ void main() {
       );
 
       // Act
-      _screenReaderTap(tester, _en.dishCardEditNoteSemanticLabel('No butter'));
+      _screenReaderTap(
+        tester,
+        _en.dishCardEditNoteOfDishSemanticLabel('Steak', 'No butter'),
+      );
 
       // Assert
       expect(edited, row);

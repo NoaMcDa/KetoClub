@@ -106,6 +106,11 @@ String _definitionTextFrom(String line) {
 /// the same the tab, the app bar and the Recent list show.
 const Key menuHeaderTitleKey = ValueKey<String>('menuHeaderTitle');
 
+/// How many lines the menu header's title may take (issue #625): a name
+/// made of a pasted menu's first two dishes ran to four lines of the 28px
+/// title type on a phone. Past two it ends in an ellipsis.
+const int menuHeaderTitleMaxLines = 2;
+
 /// The classified menu screen: a header naming the venue and its keto
 /// score, the persistent "{platform} · {age}" source line, the three
 /// verdict counter tiles that double as the filter, a collapsed Filters
@@ -1137,9 +1142,16 @@ class _MenuScreenState extends State<MenuScreen> {
             // A menu named by its Hebrew dishes reads right to left in the
             // English UI, its ellipsis at its end (#609), but keeps to the
             // UI's side of the row, as every other title does.
+            //
+            // Two lines at most (issue #625): a name made of a paste's
+            // first dishes ran to four on a phone and pushed the tiles
+            // down. A screen reader still hears the whole name: the cap
+            // is on what is drawn.
             child: Text(
               name,
               key: menuHeaderTitleKey,
+              maxLines: menuHeaderTitleMaxLines,
+              overflow: TextOverflow.ellipsis,
               textDirection: contentDirection(name, ambient),
               textAlign: ambient == TextDirection.rtl
                   ? TextAlign.right

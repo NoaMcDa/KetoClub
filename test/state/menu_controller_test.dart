@@ -126,8 +126,9 @@ void main() {
         expect(controller.isLoading, isTrue);
         await future;
 
-        // Assert: fetching, then classifying, then done (issue #65).
-        expect(loadingDuringOpen, [true, true, false]);
+        // Assert: fetching, then classifying, then the answer while it is
+        // stored (issue #626), then done (issue #65).
+        expect(loadingDuringOpen, [true, true, true, false]);
         expect(controller.isLoading, isFalse);
         expect(controller.menu, equals(menu));
         expect(controller.analysis, equals(analysis));
@@ -628,13 +629,14 @@ void main() {
       expect(controller.filter, MenuFilter.greenOnly);
     });
 
-    test('open restores lastFilter over the default filter when set '
-        '(issue #55)', () async {
+    test('open restores lastFilter over the default filter when the menu '
+        'is the one last opened (issue #55)', () async {
       // Arrange
       settings = FakeSettingsStore(
         initial: const AppSettings(
           filter: MenuFilter.greenOnly,
           lastFilter: MenuFilter.redOnly,
+          lastVenue: _ref,
         ),
       );
       controller = MenuController(repository, classifier, settings, notes);
@@ -645,6 +647,128 @@ void main() {
 
       // Assert
       expect(controller.filter, MenuFilter.redOnly);
+      expect((await settings.read()).lastFilter, MenuFilter.redOnly);
+    });
+
+    group('another menu opens unfiltered (issue #625)', () {
+      /// A second venue, opened after [_ref].
+      const other = VenueRef(source: MenuSource.wolt, platformId: 'v2');
+
+      test('a filter chosen on one menu is not applied to the next, which '
+          'opens under the default and clears the stored one', () async {
+        // Arrange: "With changes" chosen on the first menu.
+        repository
+          ..stub(_ref, MenuFetched(menu: _menuOf([_dish('Steak')])))
+          ..stub(
+            other,
+            MenuFetched(menu: _menuOf([_dish('Salmon')], ref: other)),
+          );
+        await controller.open(_ref);
+        await controller.setFilter(MenuFilter.yellowOnly);
+        final next = MenuController(repository, classifier, settings, notes);
+        addTearDown(next.dispose);
+
+        // Act
+        await next.open(other);
+
+        // Assert
+        expect(next.filter, MenuFilter.all);
+        expect(next.visibleRows, hasLength(1));
+        final stored = await settings.read();
+        expect(stored.lastVenue, equals(other));
+        expect(stored.lastFilter, isNull);
+      });
+
+      test('going back to the first menu after another was opened finds '
+          'it unfiltered too', () async {
+        // Arrange
+        repository
+          ..stub(_ref, MenuFetched(menu: _menuOf([_dish('Steak')])))
+          ..stub(
+            other,
+            MenuFetched(menu: _menuOf([_dish('Salmon')], ref: other)),
+          );
+        await controller.open(_ref);
+        await controller.setFilter(MenuFilter.redOnly);
+        final next = MenuController(repository, classifier, settings, notes);
+        addTearDown(next.dispose);
+        await next.open(other);
+        final again = MenuController(repository, classifier, settings, notes);
+        addTearDown(again.dispose);
+
+        // Act
+        await again.open(_ref);
+
+        // Assert
+        expect(again.filter, MenuFilter.all);
+      });
+
+      test('another menu opens under the default filter from Settings, '
+          'not the last one chosen', () async {
+        // Arrange
+        settings = FakeSettingsStore(
+          initial: const AppSettings(
+            filter: MenuFilter.greenOnly,
+            lastFilter: MenuFilter.redOnly,
+            lastVenue: other,
+          ),
+        );
+        controller = MenuController(repository, classifier, settings, notes);
+        repository.stub(_ref, MenuFetched(menu: _menuOf([_dish('Steak')])));
+
+        // Act
+        await controller.open(_ref);
+
+        // Assert
+        expect(controller.filter, MenuFilter.greenOnly);
+      });
+
+      test('a menu that could not be fetched leaves the last menu and its '
+          'filter as they were', () async {
+        // Arrange
+        settings = FakeSettingsStore(
+          initial: const AppSettings(
+            lastFilter: MenuFilter.yellowOnly,
+            lastVenue: other,
+          ),
+        );
+        controller = MenuController(repository, classifier, settings, notes);
+        repository.stub(
+          _ref,
+          const MenuFetchFailed(reason: MenuFetchFailureReason.offline),
+        );
+
+        // Act
+        await controller.open(_ref);
+
+        // Assert
+        final stored = await settings.read();
+        expect(stored.lastVenue, equals(other));
+        expect(stored.lastFilter, MenuFilter.yellowOnly);
+      });
+
+      test('the same menu opened again keeps its search text, and '
+          'another menu starts with none', () async {
+        // Arrange
+        repository
+          ..stub(_ref, MenuFetched(menu: _menuOf([_dish('Steak')])))
+          ..stub(
+            other,
+            MenuFetched(menu: _menuOf([_dish('Salmon')], ref: other)),
+          );
+        await controller.open(_ref);
+        controller.setQuery('steak');
+
+        // Act: a retry of the same menu, then another menu.
+        await controller.open(_ref);
+        final kept = controller.query;
+        await controller.open(other);
+
+        // Assert
+        expect(kept, 'steak');
+        expect(controller.query, isEmpty);
+        expect(controller.visibleRows, hasLength(1));
+      });
     });
 
     test(
@@ -1154,6 +1278,7 @@ void main() {
         expect(phases, [
           LoadPhase.fetching,
           LoadPhase.classifying,
+          LoadPhase.settling,
           LoadPhase.idle,
         ]);
       });
@@ -1173,6 +1298,7 @@ void main() {
           LoadPhase.fetching,
           LoadPhase.classifying,
           LoadPhase.classifyingRules,
+          LoadPhase.settling,
           LoadPhase.idle,
         ]);
       });
@@ -1226,6 +1352,43 @@ void main() {
         expect(controller.analysis, isA<MenuAnalysed>());
       });
 
+      test('once the engine has answered no classifying phase is left '
+          'while the analysis is stored and the visit recorded: the answer '
+          'is told at once, under settling (issue #626)', () async {
+        // Arrange: storing the analysis is held open, as a slow disk
+        // would hold it.
+        final store = Completer<void>();
+        repository
+          ..saveAnalysisGate = store.future
+          ..stub(_ref, MenuFetched(menu: _menuOf([_dish('Steak')])));
+        classifier.announces = const [ClassifyingEngine.rules];
+        final seen = <(LoadPhase, bool)>[];
+        controller.addListener(
+          () => seen.add((controller.phase, controller.analysis != null)),
+        );
+
+        // Act
+        final opening = controller.open(_ref);
+        await pumpEventQueue();
+
+        // Assert: the analysis is on hand, the wait is over, and the load
+        // is still running.
+        expect(controller.analysis, isA<MenuAnalysed>());
+        expect(controller.phase, LoadPhase.settling);
+        expect(controller.phase.isClassifying, isFalse);
+        expect(controller.isLoading, isTrue);
+        // No listener ever saw an analysis under a classifying phase.
+        expect(
+          seen.where((entry) => entry.$1.isClassifying && entry.$2),
+          isEmpty,
+        );
+        expect(seen.last, (LoadPhase.settling, true));
+
+        store.complete();
+        await opening;
+        expect(controller.phase, LoadPhase.idle);
+      });
+
       test('open on a failed fetch never enters a classifying phase', () async {
         // Arrange
         repository.stub(
@@ -1274,6 +1437,7 @@ void main() {
           LoadPhase.fetching,
           LoadPhase.classifying,
           LoadPhase.classifyingRules,
+          LoadPhase.settling,
           LoadPhase.idle,
         ]);
       });
@@ -1384,8 +1548,8 @@ void main() {
         expect(repository.savedAnalyses, isEmpty);
       });
 
-      test('reanalyse toggles isLoading and notifies listeners exactly '
-          'twice', () async {
+      test('reanalyse toggles isLoading and notifies listeners three '
+          'times: classifying, the answer, done (issue #626)', () async {
         // Arrange
         repository.stub(_ref, MenuFetched(menu: _menuOf([_dish('Steak')])));
         await controller.open(_ref);
@@ -1402,8 +1566,8 @@ void main() {
         await future;
 
         // Assert
-        expect(notifyCount, 2);
-        expect(loadingDuringReanalyse, [true, false]);
+        expect(notifyCount, 3);
+        expect(loadingDuringReanalyse, [true, true, false]);
         expect(controller.isLoading, isFalse);
       });
     });
@@ -1897,6 +2061,28 @@ void main() {
       // Assert
       expect(classifier.calls, isEmpty);
       expect(controller.analysis, equals(legacy));
+    });
+
+    test('a reused analysis is told at once, under settling, before the '
+        'visit is recorded, and never under a classifying phase (issue '
+        '#626)', () async {
+      // Arrange
+      repository.seedCache(CachedMenu(menu: menu, analysis: ketonAnalysis()));
+      final seen = <(LoadPhase, bool)>[];
+      controller.addListener(
+        () => seen.add((controller.phase, controller.analysis != null)),
+      );
+
+      // Act
+      await controller.open(_ref);
+
+      // Assert
+      expect(classifier.calls, isEmpty);
+      expect(seen, [
+        (LoadPhase.fetching, false),
+        (LoadPhase.settling, true),
+        (LoadPhase.idle, true),
+      ]);
     });
 
     test('a cached entry whose analysis could not be read — one a '

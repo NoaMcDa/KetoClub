@@ -33,6 +33,11 @@ import 'package:ketoclub/utils/verdict_counts.dart';
 /// stays [classifying], and a fallback after it failed reads as
 /// [classifyingRules] — the controller never restates the router's rules
 /// to predict which engine will run.
+///
+/// A wait is over the moment its answer is on screen (issue #626): the
+/// classifying values end when the analysis arrives, not when it has been
+/// stored, so the "Applying the rules…" strip never stands beside the
+/// verdicts it was waiting for. [settling] covers what is left.
 enum LoadPhase {
   /// Nothing is loading: no call is in flight, or the last one finished.
   idle,
@@ -47,7 +52,14 @@ enum LoadPhase {
   /// The on-device rule engine is running — because it was the only one
   /// allowed, or because the request to KetoClub's server just failed and
   /// it is the fallback.
-  classifyingRules;
+  classifyingRules,
+
+  /// The answer is in and on screen: the analysis, or why there is none.
+  /// What is left is the controller's own bookkeeping, storing the
+  /// analysis and recording the visit, which is nothing to wait for, so no
+  /// loader is shown for it (issue #626). Still a load in flight: a
+  /// refresh or a retry is refused until it ends.
+  settling;
 
   /// Whether this is one of the two classifying phases.
   bool get isClassifying => this == classifying || this == classifyingRules;
@@ -802,8 +814,12 @@ final class MenuController extends ChangeNotifier {
   /// it with that failure and runs no engine, so no verdict, score or
   /// waiter line is shown. Nor is it uploaded.
   ///
-  /// [filter] is reset from the user's stored default on every call, and
-  /// [pageFilter] to null.
+  /// [filter] is reset on every call (issues #55, #625): to the filter
+  /// last chosen on this menu when [ref] is the venue last opened
+  /// ([AppSettings.lastVenue] with [AppSettings.lastFilter]), and to the
+  /// user's stored default for any other menu, which then becomes the last
+  /// venue with no last filter. [pageFilter] is reset to null, and [query]
+  /// to empty when [ref] is not the menu this controller had open.
   ///
   /// **The visit history (issue #312).** Before fetching, the venue's
   /// history entry is read into [historyName] and [historyCity], and
@@ -843,6 +859,9 @@ final class MenuController extends ChangeNotifier {
     final generation = ++_generation;
     // A name the user gave this menu here outranks the opener's (#457).
     final openHint = _renamed ? null : hint;
+    // Another menu starts with no search text (issue #625); a retry of
+    // the same one keeps what the user typed.
+    if (ref != _ref) _query = '';
     _ref = ref;
     _phase = LoadPhase.fetching;
     _pageFilter = null;
@@ -861,7 +880,12 @@ final class MenuController extends ChangeNotifier {
     _openRef = ref;
     final appSettings = await _settings.read();
     if (!_isCurrent(generation)) return;
-    _filter = appSettings.lastFilter ?? appSettings.filter;
+    // The last filter belongs to the menu it was chosen on (issues #55,
+    // #625): it is restored when that menu is opened again, and any other
+    // menu opens under the default.
+    _filter = appSettings.lastVenue == ref
+        ? appSettings.lastFilter ?? appSettings.filter
+        : appSettings.filter;
     _dishNotes = await _notes.readAll(ref);
     final previous = await _history.read(ref);
     if (!_isCurrent(generation)) return;
@@ -904,7 +928,13 @@ final class MenuController extends ChangeNotifier {
         // to resume it (issue #55); a failed one is not.
         // Onto the latest stored settings, not the ones read before the
         // fetch, so a change made during a slow load survives (#287).
-        await _settings.update((latest) => latest.copyWith(lastVenue: ref));
+        // The last filter goes with the venue it was chosen on (#625).
+        await _settings.update(
+          (latest) => latest.copyWith(
+            lastVenue: ref,
+            lastFilter: latest.lastVenue == ref ? latest.lastFilter : null,
+          ),
+        );
 
         final options = _optionsFrom(appSettings);
         // An analysis that came with the fetch is this open's answer,
@@ -921,6 +951,7 @@ final class MenuController extends ChangeNotifier {
         if (!_isCurrent(generation)) return;
         if (reusable != null) {
           _analysis = reusable;
+          _settle();
         } else {
           await _classify(ref, fetchedMenu, options);
         }
@@ -1344,7 +1375,10 @@ final class MenuController extends ChangeNotifier {
   /// Clears [analysis] first and notifies, so the screen shows [menu]
   /// unjudged under a progress row while the engine runs, rather than
   /// the previous analysis — which may describe other dish text — or
-  /// nothing at all.
+  /// nothing at all. Once the engine answers, [phase] leaves the
+  /// classifying values and listeners are told ([_settle], issue #626),
+  /// before the result is stored: the progress row goes as the answer
+  /// arrives.
   ///
   /// The classifier never throws by contract, but should anything below
   /// it break that, [phase] is put back to [LoadPhase.idle] on the way
@@ -1370,6 +1404,9 @@ final class MenuController extends ChangeNotifier {
         return;
       }
       _analysis = analysis;
+      // The wait is over (issue #626): the answer shows now, not once it
+      // has been stored.
+      _settle();
       if (analysis is MenuAnalysed) {
         await _repository.saveAnalysis(ref, analysis);
       }
@@ -1382,6 +1419,16 @@ final class MenuController extends ChangeNotifier {
         notifyListeners();
       }
     }
+  }
+
+  /// Ends the wait a loader stands for (issue #626): [analysis] is
+  /// settled, so [phase] moves to [LoadPhase.settling] and listeners are
+  /// told at once. The screen then shows the answer with no loader beside
+  /// it, while the caller stores it and records the visit; the caller ends
+  /// the load.
+  void _settle() {
+    _phase = LoadPhase.settling;
+    notifyListeners();
   }
 
   /// Moves [phase] to the classifying value naming [engine], notifying
@@ -1505,8 +1552,9 @@ final class MenuController extends ChangeNotifier {
   }
 
   /// Changes [filter], persists it as [AppSettings.lastFilter] (issue
-  /// #55) so the next [open] restores it, and notifies listeners. Does
-  /// not refetch or reclassify.
+  /// #55) so the next [open] of this menu restores it (another menu opens
+  /// unfiltered, issue #625), and notifies listeners. Does not refetch or
+  /// reclassify.
   Future<void> setFilter(MenuFilter filter) async {
     _filter = filter;
     notifyListeners();

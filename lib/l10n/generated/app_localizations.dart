@@ -824,6 +824,18 @@ abstract class AppLocalizations {
   /// **'Hide the waiter script'**
   String get dishCardHideScript;
 
+  /// Screen-reader label of a dish card's closed waiter-script row: the dish's name tells one card's row from the next (issue #625).
+  ///
+  /// In en, this message translates to:
+  /// **'Ask your waiter about {dish}'**
+  String dishCardAskWaiterSemanticLabel(String dish);
+
+  /// Screen-reader label of a dish card's open waiter-script row (issue #625).
+  ///
+  /// In en, this message translates to:
+  /// **'Hide the waiter script for {dish}'**
+  String dishCardHideScriptSemanticLabel(String dish);
+
   /// No description provided for @dishCardScriptFallback.
   ///
   /// In en, this message translates to:
@@ -1634,6 +1646,12 @@ abstract class AppLocalizations {
   /// **'Copied'**
   String get waiterCardCopied;
 
+  /// Shown under the Copy text button of a waiter script, on a dish card and in the Waiter Card, when the browser or the device refused the clipboard (issue #625).
+  ///
+  /// In en, this message translates to:
+  /// **'The text could not be copied here.'**
+  String get waiterCardCopyFailed;
+
   /// No description provided for @waiterCardDone.
   ///
   /// In en, this message translates to:
@@ -1646,11 +1664,23 @@ abstract class AppLocalizations {
   /// **'Add a note'**
   String get dishCardAddNote;
 
+  /// Screen-reader label of a dish card's add-a-note button (issue #625); the tooltip stays the short dishCardAddNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a note to {dish}'**
+  String dishCardAddNoteSemanticLabel(String dish);
+
   /// No description provided for @dishCardEditNoteSemanticLabel.
   ///
   /// In en, this message translates to:
   /// **'Edit your note: {note}'**
   String dishCardEditNoteSemanticLabel(String note);
+
+  /// Screen-reader label of a dish card's note row, naming the dish (issue #625).
+  ///
+  /// In en, this message translates to:
+  /// **'Edit your note on {dish}: {note}'**
+  String dishCardEditNoteOfDishSemanticLabel(String dish, String note);
 
   /// No description provided for @noteEditorTitle.
   ///

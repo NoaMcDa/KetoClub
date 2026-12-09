@@ -37,6 +37,12 @@ final class FakeMenuRepository implements MenuRepository {
   /// recorded in [loadCalls] — before it answers.
   Future<void>? loadGate;
 
+  /// When non-null, every [saveAnalysis] waits for this future before it
+  /// stores anything, as a slow disk would: a test can then look at the
+  /// controller between the engine's answer and the end of the load
+  /// (issue #626).
+  Future<void>? saveAnalysisGate;
+
   /// How many [load] calls are waiting on [loadGate] right now.
   int concurrentLoads = 0;
 
@@ -120,6 +126,8 @@ final class FakeMenuRepository implements MenuRepository {
 
   @override
   Future<void> saveAnalysis(VenueRef ref, MenuAnalysis analysis) async {
+    final gate = saveAnalysisGate;
+    if (gate != null) await gate;
     savedAnalyses.add((ref: ref, analysis: analysis));
     final entry = _cached[ref.cacheKey];
     if (entry != null) {

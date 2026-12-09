@@ -147,6 +147,50 @@ void main() {
       expect(find.text(script), findsOneWidget);
     });
 
+    for (final entry in const {
+      'en': ('Copy text', 'The text could not be copied here.'),
+      'he': ('העתק טקסט', 'לא ניתן היה להעתיק את הטקסט כאן.'),
+    }.entries) {
+      testWidgets('a clipboard that refuses is said inside the card, where '
+          'a snack bar would sit under it, and throws nothing '
+          '(${entry.key}, issue #625)', (tester) async {
+        // Arrange: the browser denies the clipboard.
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+              if (call.method == 'Clipboard.setData') {
+                throw PlatformException(code: 'copy_fail');
+              }
+              return null;
+            });
+        final (copy, failed) = entry.value;
+        await _pump(
+          tester,
+          WaiterCardSheet(
+            row: _row('Grilled Salmon', modification: 'No fries.'),
+          ),
+          locale: Locale(entry.key),
+        );
+        expect(find.text(failed), findsNothing);
+
+        // Act
+        await tester.tap(find.text(copy));
+        await tester.pump();
+
+        // Assert
+        expect(tester.takeException(), isNull);
+        expect(
+          find.descendant(
+            of: find.byType(WaiterCardSheet),
+            matching: find.text(failed),
+          ),
+          findsOneWidget,
+        );
+        expect(find.byType(SnackBar), findsNothing);
+        await tester.pump(const Duration(seconds: 5));
+        expect(find.text(failed), findsNothing);
+      });
+    }
+
     testWidgets('build shows no script section when the row has none', (
       tester,
     ) async {

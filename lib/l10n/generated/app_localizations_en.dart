@@ -454,6 +454,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dishCardHideScript => 'Hide the waiter script';
 
   @override
+  String dishCardAskWaiterSemanticLabel(String dish) {
+    return 'Ask your waiter about $dish';
+  }
+
+  @override
+  String dishCardHideScriptSemanticLabel(String dish) {
+    return 'Hide the waiter script for $dish';
+  }
+
+  @override
   String get dishCardScriptFallback =>
       'Ask your waiter about a keto-friendly substitution.';
 
@@ -1037,14 +1047,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get waiterCardCopied => 'Copied';
 
   @override
+  String get waiterCardCopyFailed => 'The text could not be copied here.';
+
+  @override
   String get waiterCardDone => 'Done';
 
   @override
   String get dishCardAddNote => 'Add a note';
 
   @override
+  String dishCardAddNoteSemanticLabel(String dish) {
+    return 'Add a note to $dish';
+  }
+
+  @override
   String dishCardEditNoteSemanticLabel(String note) {
     return 'Edit your note: $note';
+  }
+
+  @override
+  String dishCardEditNoteOfDishSemanticLabel(String dish, String note) {
+    return 'Edit your note on $dish: $note';
   }
 
   @override
