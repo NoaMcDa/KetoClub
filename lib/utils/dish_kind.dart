@@ -161,6 +161,18 @@ DishKind categoryKindOf(String categoryName) {
   return DishKind.food;
 }
 
+/// Whether [text], a line of a menu, speaks about the whole menu rather
+/// than naming something to order ([noticeLineWordsEn],
+/// [noticeLineWordsHe]: "Prices include VAT", "שירות 12% לא כלול", "יש
+/// להזמין מראש").
+///
+/// The one test [dishKindOf] and the paste reader share (issue #620):
+/// the reader asks it of every line before any other rule, so what it
+/// files as a notice is a notice on the menu screen too, and never the
+/// description of the dish above it or a heading.
+bool isNoticeLine(String text) =>
+    _noticeLines.matches(TextNormaliser.normalise(text));
+
 /// The kind of [dish] filed under the category named [category].
 ///
 /// The heading decides when it can ([categoryKindOf]); otherwise the dish
@@ -180,6 +192,7 @@ DishKind dishKindOf({required String category, required Dish dish}) {
   final fromHeading = categoryKindOf(category);
   if (fromHeading == DishKind.notice) return fromHeading;
   final name = TextNormaliser.normalise(dish.name);
+  // [isNoticeLine]'s test, on the name already normalised.
   if (dish.price == 0 && _noticeLines.matches(name)) return DishKind.notice;
   if (fromHeading != DishKind.food) return fromHeading;
   if (name.isEmpty) return DishKind.food;

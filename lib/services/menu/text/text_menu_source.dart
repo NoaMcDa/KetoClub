@@ -1,6 +1,7 @@
 import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/utils/constants.dart';
+import 'package:ketoclub/utils/dish_kind.dart';
 import 'package:ketoclub/utils/text_normaliser.dart';
 
 /// Turns pasted text into a [Menu] the existing classifiers read like any
@@ -18,8 +19,16 @@ import 'package:ketoclub/utils/text_normaliser.dart';
 ///   each leaving a space, and the line's spaces are then collapsed (#600).
 ///   Only a tag's markup goes, and the text between two tags stays, except
 ///   inside `<script>…</script>` and `<style>…</style>`, which go whole.
+/// - A line wrapped in a run of one mark ([headingWrapMarks]: `== דגים
+///   ==`, `--- תוספות ---`, `*** שתייה ***`, `~ קינוחים ~`) loses both
+///   runs and is "emphasised" (#621). Each run is at least
+///   [headingWrapMinRun] long, or one long for `=` and `~`; between
+///   them are at most [pastedHeaderMaxWords] words and no such mark, so a
+///   list item (`- dish`, `* dish`), a line with two bold words and a
+///   sentence between stars keep their own rules.
 /// - A line starting with a Markdown heading marker (`#` to `######` and
-///   a space: `# ראשונות`) loses it and is "emphasised" (#612).
+///   a space: `# ראשונות`) loses it, and a closing run of `#` (`# ראשונות
+///   #`), and is "emphasised" (#612).
 /// - A line wrapped in `*…*`, `_…_` (WhatsApp bold or italic), `**…**` or
 ///   `__…__` (Markdown bold) loses the markers and is "emphasised";
 ///   `**…**` and then `*…*` inside a line lose their markers (#600).
@@ -35,12 +44,26 @@ import 'package:ketoclub/utils/text_normaliser.dart';
 ///
 /// Then each line is, in this order:
 ///
-/// - A section header when it ends in `:`, or is emphasised and unpriced.
+/// - A section header when it ends in `:`.
+/// - A notice when it speaks about the whole menu ([isNoticeLine]:
+///   `מחירים כוללים מע"מ`, `שירות 12% לא כלול`, `יש להזמין מראש`; #620),
+///   wherever it stands: first, last, after a blank line or between two
+///   priced dishes. It is kept as a dish of the section it stands in,
+///   which `dishKindOf` then reads as a notice, so the menu screen lists
+///   it with the restaurant's notes. It is never a header or the
+///   description of the dish above it; a line after it may join it as it
+///   may join any dish; and the rules below that look ahead or count the
+///   paste's lines read the paste as if the line were not there.
+/// - A section header when it is emphasised and unpriced.
 /// - A section header when it is unpriced and all of a section's name
 ///   ([sectionNamesHe]: `מנות ראשונות`, `Starters`) or a menu's title
 ///   (`תפריט פסח`, [menuTitleWords]), with or without prices in the
 ///   paste (#612); unless it is a list item: a dash or a number before
-///   it, or symbols before it and a bullet before the next line too.
+///   it, or symbols before it and a bullet before the next line too. A
+///   plural name that is also a dish's ([sectionNamesByDishHe]: `סלטים`)
+///   is one only when the next line is a dish of it (`סלט יווני`); with
+///   a price of its own, or with no such line after it, it is a dish
+///   (#621).
 /// - The previous dish's description continued (a wrapped line), straight
 ///   after a dish, when it starts with `(`; or with a dash, unless the
 ///   dish above was itself bulleted (then the dashes are a list); or with
@@ -95,8 +118,14 @@ abstract final class TextMenuSource {
   }) {
     final lines = text.split(_lineBreak).map((line) => line.trim()).toList();
     final blankRuleOn = _hasAdjacentLines(lines);
-    final read = [for (final line in lines) _read(line)];
-    if (_isOneWord(read)) return null;
+    final all = [for (final line in lines) _read(line)];
+    if (_isOneWord(all)) return null;
+    // What the rules read (#620): a notice line is no dish, description or
+    // header, so the lines around it are read as if it were not there.
+    final read = <_Line?>[
+      for (final line in all)
+        if (line != null && line.notice) null else line,
+    ];
     var pricedCount = 0;
     var unpricedCount = 0;
     for (final line in read) {
@@ -161,7 +190,7 @@ abstract final class TextMenuSource {
       if (dishCount >= maxAnalysedDishes) break;
 
       // Nothing left, or nothing but punctuation: not a dish.
-      final line = read[i];
+      final line = all[i];
       if (line == null) continue;
       final cleaned = line.text;
 
@@ -172,12 +201,31 @@ abstract final class TextMenuSource {
           continue;
         }
       }
+      if (line.notice) {
+        // A dish of this section, which `dishKindOf` reads as a notice by
+        // the same test. A line may join it as it may join any dish.
+        dishCount += 1;
+        dishes.add(
+          Dish(
+            id: 'p$dishCount',
+            name: cleaned,
+            description: '',
+            price: 0,
+            options: const <DishOption>[],
+          ),
+        );
+        canContinue = true;
+        dishLine = line;
+        continue;
+      }
       if (line.emphasised && !line.priced) {
         startCategory(cleaned);
         continue;
       }
       final mayHead = _mayHead(read, i);
-      if (mayHead && !line.priced && _isSectionName(cleaned)) {
+      if (mayHead &&
+          !line.priced &&
+          (_isSectionName(cleaned) || _headsItsDishes(cleaned, read, i))) {
         startCategory(cleaned);
         continue;
       }
@@ -266,7 +314,7 @@ abstract final class TextMenuSource {
 
   /// The id of the category holding dishes that precede any header; each
   /// header's own category is this with `-N` appended.
-  static const String _uncategorisedId = 'pasted';
+  static const String _uncategorisedId = pastedCategoryId;
 
   /// The currency of a pasted menu: it carries none, and KetoClub only
   /// serves Israel, as `WoltMenuMapper` also assumes. No price is ever
@@ -291,6 +339,7 @@ abstract final class TextMenuSource {
   static final RegExp _latinCapital = RegExp('[A-Z]');
   static final RegExp _dashBullet = RegExp(r'^[-–—]+\s*');
   static final RegExp _markdownHeading = RegExp(r'^#{1,6}\s+');
+  static final RegExp _markdownClosing = RegExp(r'\s+#+$');
   static const int _asterisk = 0x2A;
   static final RegExp _numberBullet = RegExp(r'^\d{1,2}[.)]\s+');
   static final RegExp _emphasis = RegExp(
@@ -327,9 +376,14 @@ abstract final class TextMenuSource {
           .trim();
     }
     var emphasised = false;
+    final unwrapped = _unwrapped(text);
+    if (unwrapped != null) {
+      text = unwrapped;
+      emphasised = true;
+    }
     final marker = _markdownHeading.firstMatch(text);
     if (marker != null) {
-      text = text.substring(marker.end);
+      text = text.substring(marker.end).replaceFirst(_markdownClosing, '');
       emphasised = true;
     }
     final emphasis = _emphasis.firstMatch(text);
@@ -373,7 +427,41 @@ abstract final class TextMenuSource {
       priced: withoutSuffix != text.trim() || withoutPrefix != withoutSuffix,
       bullet: bullet,
       emphasised: emphasised,
+      notice: isNoticeLine(cleaned),
     );
+  }
+
+  /// [text] without the run of one mark it starts and ends with (`==
+  /// דגים ==`, `--- תוספות ---`, `*** שתייה ***`; #621), or null when it
+  /// is not wrapped: the mark is one of [headingWrapMarks], each run is at
+  /// least [headingWrapMinRun] long (one for [headingWrapSingleMarks]),
+  /// and what is between them holds a letter or a digit, not the mark, and
+  /// at most [pastedHeaderMaxWords] words: a sentence set between stars
+  /// (`*** שימו לב, המנה שונתה ***`) is a line of the menu, not a heading
+  /// over the dishes after it.
+  static String? _unwrapped(String text) {
+    if (text.isEmpty) return null;
+    final mark = text[0];
+    if (!headingWrapMarks.contains(mark)) return null;
+    var start = 0;
+    while (start < text.length && text[start] == mark) {
+      start += 1;
+    }
+    var end = text.length;
+    while (end > start && text[end - 1] == mark) {
+      end -= 1;
+    }
+    final minRun = headingWrapSingleMarks.contains(mark)
+        ? 1
+        : headingWrapMinRun;
+    if (start < minRun || text.length - end < minRun) return null;
+    final inner = text.substring(start, end).trim();
+    if (inner.contains(mark) ||
+        !_hasLetterOrDigit.hasMatch(inner) ||
+        inner.split(_whitespace).length > pastedHeaderMaxWords) {
+      return null;
+    }
+    return inner;
   }
 
   /// Whether [rune] is part of a leading bullet: not a letter, a number,
@@ -496,6 +584,27 @@ abstract final class TextMenuSource {
         (_menuTitles.contains(words.first) || _menuTitles.contains(words.last));
   }
 
+  /// Whether [text], unpriced line [index], is a plural section name that
+  /// is also a dish's ([sectionNamesByDishHe]: `סלטים`) and the next line
+  /// read is one of its dishes, holding the singular as a word (`סלט
+  /// יווני`; #621). With no line after it, it stands alone and is a dish.
+  static bool _headsItsDishes(String text, List<_Line?> read, int index) {
+    final singular = _sectionNamesByDish[TextNormaliser.normalise(text)];
+    if (singular == null) return false;
+    for (var i = index + 1; i < read.length; i++) {
+      final next = read[i];
+      if (next == null) continue;
+      return TextNormaliser.normalise(next.text).split(' ').contains(singular);
+    }
+    return false;
+  }
+
+  /// [sectionNamesByDishHe], both sides normalised.
+  static final Map<String, String> _sectionNamesByDish = <String, String>{
+    for (final MapEntry(:key, :value) in sectionNamesByDishHe.entries)
+      TextNormaliser.normalise(key): TextNormaliser.normalise(value),
+  };
+
   /// [sectionNamesEn] and [sectionNamesHe], normalised.
   static final Set<String> _sectionNames = <String>{
     for (final name in <String>[...sectionNamesEn, ...sectionNamesHe])
@@ -601,6 +710,7 @@ final class _Line {
     required this.priced,
     required this.bullet,
     required this.emphasised,
+    required this.notice,
   });
 
   /// The line with its sender prefix, HTML tags, bullet, emphasis and
@@ -613,6 +723,10 @@ final class _Line {
   /// How it started.
   final _Bullet bullet;
 
-  /// Whether it was wrapped in `*…*` or `_…_`.
+  /// Whether it was wrapped in `*…*`, `_…_` or a run of marks (`== …
+  /// ==`), or started with a Markdown heading marker.
   final bool emphasised;
+
+  /// Whether it speaks about the whole menu (`isNoticeLine`, #620).
+  final bool notice;
 }

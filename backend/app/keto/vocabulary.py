@@ -296,6 +296,12 @@ class PastedConstants:
     section_names_en: tuple[str, ...]
     section_names_he: tuple[str, ...]
     menu_title_words: tuple[str, ...]
+    section_names_by_dish_he: Mapping[str, str]
+    """A plural section name that is also a dish's name, with the singular
+    its dishes are called by (``sectionNamesByDishHe``, #621)."""
+    heading_wrap_marks: str
+    heading_wrap_single_marks: str
+    heading_wrap_min_run: int
 
 
 @dataclass(frozen=True, slots=True)
@@ -655,6 +661,14 @@ def parse_vocabulary(raw: Any) -> Vocabulary:
             section_names_en=_strs(pasted["sectionNamesEn"], "sectionNamesEn"),
             section_names_he=_strs(pasted["sectionNamesHe"], "sectionNamesHe"),
             menu_title_words=_strs(pasted["menuTitleWords"], "menuTitleWords"),
+            section_names_by_dish_he=_str_map(
+                pasted["sectionNamesByDishHe"], "sectionNamesByDishHe"
+            ),
+            heading_wrap_marks=_str(pasted["headingWrapMarks"], "headingWrapMarks"),
+            heading_wrap_single_marks=_str(
+                pasted["headingWrapSingleMarks"], "headingWrapSingleMarks"
+            ),
+            heading_wrap_min_run=_int(pasted["headingWrapMinRun"], "headingWrapMinRun"),
         ),
         website=WebsiteConstants(
             website_category_name_en=_str(website["websiteCategoryNameEn"], "en"),

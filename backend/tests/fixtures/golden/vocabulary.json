@@ -2374,7 +2374,19 @@
       "service charge",
       "service not included",
       "service is not included",
-      "gratuity"
+      "gratuity",
+      "tip not included",
+      "tips not included",
+      "reservation",
+      "reservations",
+      "book in advance",
+      "minimum order",
+      "not kosher",
+      "kosher certificate",
+      "kosher supervision",
+      "allergies",
+      "are marked",
+      "marked with"
     ],
     "noticeLineWordsHe": [
       "כל המנות",
@@ -2386,7 +2398,33 @@
       "שירות אינו כלול",
       "השירות אינו כלול",
       "שירות לא כלול",
-      "השירות לא כלול"
+      "השירות לא כלול",
+      "לא כלול",
+      "אינו כלול",
+      "לא כלולים",
+      "אינם כלולים",
+      "כולל שירות",
+      "כוללים שירות",
+      "תוספת שירות",
+      "להזמין מראש",
+      "בתיאום מראש",
+      "הזמנת מקומות",
+      "מינימום הזמנה",
+      "לא ניתן לבטל",
+      "אינה כשרה",
+      "לא כשרה",
+      "אינו כשר",
+      "המסעדה כשרה",
+      "המקום כשר",
+      "כשרות",
+      "אין מנות",
+      "אלרגיות",
+      "רגישויות",
+      "מסומנות",
+      "מסומנים",
+      "המסומנות",
+      "המסומנים",
+      "ט.ל.ח"
     ],
     "plainDrinkWordsEn": [
       "water",
@@ -5422,6 +5460,9 @@
     "בלי"
   ],
   "pasted": {
+    "headingWrapMarks": "=-–—*#_~",
+    "headingWrapMinRun": 2,
+    "headingWrapSingleMarks": "=~",
     "menuTitleWords": [
       "תפריט",
       "menu"
@@ -5431,6 +5472,10 @@
       "caseSensitive": false,
       "pattern": "(?:^|(?<!\\s)\\s+|(?<!\\s)(?<![-–—:.…|])\\s*[-–—:.…|]+\\s*)(?:(?:מחיר|price)\\s*:?\\s*)?(?:\\(\\s*)?(?:(?:₪|NIS|ILS|ש[\\x22״׳']?ח|שקלים|שקל|shekels?|shkalim|sheqalim)\\s*)?\\d+(?:[.,]\\d{1,2})?(?:[.,]-)?(?:\\s*/\\s*\\d+(?:[.,]\\d{1,2})?)*(?:\\s*(?:₪|NIS|ILS|ש[\\x22״׳']?ח|שקלים|שקל|shekels?|shkalim|sheqalim))?(?:\\s*\\))?\\s*$",
       "unicode": false
+    },
+    "sectionNamesByDishHe": {
+      "סלטים": "סלט",
+      "רטבים": "רוטב"
     },
     "sectionNamesEn": [
       "starters",
