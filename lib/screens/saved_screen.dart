@@ -466,19 +466,7 @@ class _SavedEntryTile extends StatelessWidget {
           child: ListTile(
             enabled: onTap != null,
             onTap: onTap,
-            // A Wrap, not a Row: at a large text size the badge drops under
-            // the title instead of overflowing beside it (#462).
-            title: score == null
-                ? _titleText(context, title)
-                : Wrap(
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: 10,
-                    runSpacing: 4,
-                    children: [
-                      _titleText(context, title),
-                      KetoScoreBadge(score: score, inline: true),
-                    ],
-                  ),
+            title: _title(context, title, score),
             subtitle: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
@@ -539,19 +527,40 @@ class _SavedEntryTile extends StatelessWidget {
     );
   }
 
-  /// [title] in the direction its own words read (issue #591): a menu
-  /// titled by its Hebrew dishes reads right to left in the English UI.
-  /// It keeps to the UI's side of the row, as the menu header does
-  /// (#609): an English menu's row has no score beside it (#610), and its
-  /// title would otherwise sit at the far side of a Hebrew row.
-  Widget _titleText(BuildContext context, String title) {
-    final ambient = Directionality.of(context);
-    return Text(
+  /// The row's name, with the keto [score] after it when there is one.
+  ///
+  /// [title] reads in the direction of its own words (issue #591) and
+  /// starts on that direction's side (issue #628): a menu named by its
+  /// Hebrew dishes begins at the right of an English row, so its ellipsis
+  /// is the name's tail, not a mark at the row's start, and the second
+  /// line of a long name is not left ragged on the reading side. The
+  /// score follows the name in the name's direction. With or without a
+  /// score the name spans the row, so every row places it by the one rule
+  /// (#610: an English menu's row has no score).
+  ///
+  /// A Wrap, not a Row: at a large text size the badge drops under the
+  /// name instead of overflowing beside it (#462).
+  Widget _title(BuildContext context, String title, double? score) {
+    final direction = contentDirection(title, Directionality.of(context));
+    final name = Text(
       title,
-      textDirection: contentDirection(title, ambient),
-      textAlign: ambient == TextDirection.rtl
-          ? TextAlign.right
-          : TextAlign.left,
+      textDirection: direction,
+      textAlign: TextAlign.start,
+    );
+    return SizedBox(
+      width: double.infinity,
+      child: score == null
+          ? name
+          : Wrap(
+              textDirection: direction,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 10,
+              runSpacing: 4,
+              children: [
+                name,
+                KetoScoreBadge(score: score, inline: true),
+              ],
+            ),
     );
   }
 

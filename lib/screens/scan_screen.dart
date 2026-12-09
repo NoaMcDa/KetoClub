@@ -1,10 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/models/failures.dart';
 import 'package:ketoclub/models/scanned_menu.dart';
 import 'package:ketoclub/models/venue.dart';
+import 'package:ketoclub/services/classifier/scanned_menu_classifier.dart';
 import 'package:ketoclub/services/platform/page_picker.dart';
 import 'package:ketoclub/services/platform/pdf/pdf_shrinker.dart';
 import 'package:ketoclub/services/venue/qr_payload_router.dart';
@@ -44,7 +46,10 @@ import 'package:provider/provider.dart';
 /// [AppNotice] (issue #587); the primary button reads Try again only when
 /// sending the same pages again can help ([scanFailureRemedy]), the notice
 /// offers Settings when scanning is not allowed, and pages the server
-/// named too small or unread are marked on their rows (issue #588). A
+/// named too small or unread are marked on their rows (issue #588), in
+/// words the notice does not say again (issue #627). A page moved by its
+/// Move up or Move down button keeps the focus on that page's button, and
+/// its new place is announced (issue #627). A
 /// build with no backend has no reader at all, so "Photos & PDF" says
 /// reading photographs is not available yet instead of offering the
 /// pickers, and so does a server that answers `notConfigured` — the
@@ -115,6 +120,10 @@ class _ScanScreenState extends State<ScanScreen> {
   int _skipped = 0;
   _ScanMode _mode = _ScanMode.pages;
 
+  /// The page a Move button just moved, and which of its two buttons takes
+  /// the focus in its new row (issue #627), until the frame that builds it.
+  ({ScannedPage page, _MoveButton button})? _moveFocus;
+
   @override
   void dispose() {
     _field.dispose();
@@ -169,10 +178,10 @@ class _ScanScreenState extends State<ScanScreen> {
   /// that can help. Allowing scanning in Settings, or pasting the text
   /// when this server reads no photographs; a retry is the primary button
   /// itself. Pages no dish was read from (too small, blank, or words with
-  /// no dish in them) offer "Choose photos again", which replaces them,
-  /// and "Paste text instead" (issue #614), since Analyse pages stays
-  /// disabled until the pages change. Other pages that are the problem
-  /// (too large, a language no engine reads yet) are changed with the
+  /// no dish in them) and pages in a language no engine reads yet (issue
+  /// #627) offer "Choose photos again", which replaces them, and "Paste
+  /// text instead" (issue #614), since Analyse pages stays disabled until
+  /// the pages change. Pages too large to send are changed with the
   /// pickers and the rows' Remove buttons, right above.
   List<AppNoticeAction> _failureActions(
     AppLocalizations l10n,
@@ -192,7 +201,8 @@ class _ScanScreenState extends State<ScanScreen> {
       ),
     ],
     ScanFailureRemedy.otherPages
-        when failure == MenuAnalysisFailureReason.noDishesFound =>
+        when failure == MenuAnalysisFailureReason.noDishesFound ||
+            failure == MenuAnalysisFailureReason.unsupportedLanguage =>
       [
         AppNoticeAction(
           label: l10n.scanScreenActionChooseAgain,
@@ -223,6 +233,66 @@ class _ScanScreenState extends State<ScanScreen> {
     context.read<ScanController>().removePageAt(index);
     if (_rejection != null) setState(() => _rejection = null);
   }
+
+  /// Moves the page at [from] to [to] for its Move up or Move down button
+  /// (issue #627). The list builds a moved row anew, which dropped the
+  /// keyboard's focus to the document, so the moved page's button is given
+  /// the focus in its new row: the one just pressed, or, where the page
+  /// reached an end and that button is disabled, the other one. The new
+  /// place is announced: nothing else tells a screen reader the press did
+  /// anything.
+  void _movePage(int from, int to) {
+    final controller = context.read<ScanController>();
+    final pages = controller.pages;
+    final page = pages[from];
+    // The focus is given up before the rows move and asked for again once
+    // they have: in a browser the moved row's elements are taken out of
+    // the page and put back, which drops the browser's own focus to the
+    // document, and the web engine focuses an element again only when it
+    // sees its node go from unfocused to focused. A button that kept the
+    // focus through the move would be left with a focus ring and no
+    // browser focus, which is what a screen reader follows.
+    FocusManager.instance.primaryFocus?.unfocus();
+    controller.movePage(from, to);
+    final _MoveButton button;
+    if (to < from) {
+      button = to > 0 ? _MoveButton.up : _MoveButton.down;
+    } else {
+      button = to < pages.length - 1 ? _MoveButton.down : _MoveButton.up;
+    }
+    setState(() => _moveFocus = (page: page, button: button));
+    // The request is for one build: a row built later for another reason
+    // must not take the focus.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _moveFocus = null);
+    unawaited(
+      SemanticsService.sendAnnouncement(
+        View.of(context),
+        AppLocalizations.of(context)!
+            .scanScreenPageMoved(from + 1, to + 1, pages.length),
+        Directionality.of(context),
+      ),
+    );
+  }
+
+  /// What the row of a page [mark]ed by the last reading says under it
+  /// (issue #588), or null for no line. While the notice under the list
+  /// says the pages are too small and what to do about it, a row does not
+  /// say it again (issue #627): one page's row says nothing, since the
+  /// notice is about that page, and among several a row only names the
+  /// problem, which is how the notice's "the marked pages" are found.
+  String? _markLine(
+    AppLocalizations l10n,
+    ScanPageMark? mark, {
+    required int pageCount,
+    required bool noticeSaysTooSmall,
+  }) => switch (mark) {
+    null => null,
+    ScanPageMark.tooSmall when !noticeSaysTooSmall =>
+      l10n.scanScreenPageMarkTooSmall,
+    ScanPageMark.tooSmall when pageCount == 1 => null,
+    ScanPageMark.tooSmall => l10n.scanScreenPageMarkTooSmallShort,
+    ScanPageMark.unread => l10n.scanScreenPageMarkUnread,
+  };
 
   /// Opens the pages collected so far in [ScannedPagesSheet], at [index].
   void _preview(List<ScannedPage> pages, int index) {
@@ -361,6 +431,11 @@ class _ScanScreenState extends State<ScanScreen> {
     final pages = controller.pages;
     final canAdd = !controller.atPageCap && !controller.analysing && !_picking;
     final failure = controller.lastFailure;
+    final noticeSaysTooSmall =
+        !controller.analysing &&
+        failure == MenuAnalysisFailureReason.noDishesFound &&
+        controller.lastFailureProblem == ScanReadProblem.tooSmall;
+    final moveFocus = _moveFocus;
     return [
       Text(l10n.scanScreenIntro, style: theme.textTheme.bodyMedium),
       const SizedBox(height: 16),
@@ -461,13 +536,22 @@ class _ScanScreenState extends State<ScanScreen> {
                 key: ObjectKey(pages[i]),
                 page: pages[i],
                 index: i,
-                mark: controller.markOf(i),
+                markLine: _markLine(
+                  l10n,
+                  controller.markOf(i),
+                  pageCount: pages.length,
+                  noticeSaysTooSmall: noticeSaysTooSmall,
+                ),
                 reorderable: !controller.analysing && pages.length > 1,
+                focusMove:
+                    moveFocus != null && identical(moveFocus.page, pages[i])
+                    ? moveFocus.button
+                    : null,
                 onPreview: () => _preview(pages, i),
                 onRemove: controller.analysing ? null : () => _remove(i),
-                onMoveUp: i > 0 ? () => controller.movePage(i, i - 1) : null,
+                onMoveUp: i > 0 ? () => _movePage(i, i - 1) : null,
                 onMoveDown: i < pages.length - 1
-                    ? () => controller.movePage(i, i + 1)
+                    ? () => _movePage(i, i + 1)
                     : null,
               ),
           ],
@@ -711,18 +795,31 @@ enum _ScanMode {
   qr,
 }
 
+/// One of a page row's two Move buttons (issue #627).
+enum _MoveButton {
+  /// Move up: one place earlier.
+  up,
+
+  /// Move down: one place later.
+  down,
+}
+
 /// One collected page: a thumbnail (a PDF icon for a document), its label
 /// and size, Move up and Move down buttons and a drag handle that reorder
 /// it (issues #250, #589, #615), a button that removes it, and under the
 /// row why the last reading marked it (issue #588). Tapping the thumbnail
 /// calls [onPreview]. [onRemove] is null while an analysis is reading the
 /// pages, and [reorderable] false.
-class _PageRow extends StatelessWidget {
+///
+/// Stateful to own the Move buttons' focus nodes: a row built with
+/// [focusMove] gives that button the focus (issue #627).
+class _PageRow extends StatefulWidget {
   const new({
     required this.page,
     required this.index,
-    required this.mark,
+    required this.markLine,
     required this.reorderable,
+    required this.focusMove,
     required this.onPreview,
     required this.onRemove,
     required this.onMoveUp,
@@ -735,12 +832,16 @@ class _PageRow extends StatelessWidget {
   /// The row's 0-based position in the list; its label counts from 1.
   final int index;
 
-  /// Why the last reading named this page, or null.
-  final ScanPageMark? mark;
+  /// What the last reading said about this page, or null for no line.
+  final String? markLine;
 
   /// Whether the Move buttons and the drag handle are shown: more than one
   /// page and no analysis.
   final bool reorderable;
+
+  /// The Move button that takes the focus once this row is built, when
+  /// the page was just moved here by one. Null otherwise.
+  final _MoveButton? focusMove;
   final VoidCallback onPreview;
   final VoidCallback? onRemove;
 
@@ -750,14 +851,57 @@ class _PageRow extends StatelessWidget {
   /// Moves the page one place down, or null on the last page.
   final VoidCallback? onMoveDown;
 
+  @override
+  State<_PageRow> createState() => _PageRowState();
+}
+
+class _PageRowState extends State<_PageRow> {
+  final FocusNode _upFocus = FocusNode(debugLabel: 'movePageUp');
+  final FocusNode _downFocus = FocusNode(debugLabel: 'movePageDown');
+
   static const double _thumb = 56;
+
+  ScannedPage get page => widget.page;
+
+  @override
+  void initState() {
+    super.initState();
+    _focusMoveButton();
+  }
+
+  @override
+  void didUpdateWidget(_PageRow oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Every build that names a button is a move's own build (the screen
+    // names one for a single frame), so it is asked for each time: the
+    // same button twice running is two requests, not none.
+    _focusMoveButton();
+  }
+
+  @override
+  void dispose() {
+    _upFocus.dispose();
+    _downFocus.dispose();
+    super.dispose();
+  }
+
+  /// Gives the button [_PageRow.focusMove] names the focus, after the
+  /// frame that attaches its node.
+  void _focusMoveButton() {
+    final button = widget.focusMove;
+    if (button == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      (button == _MoveButton.up ? _upFocus : _downFocus).requestFocus();
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final kb = (page.bytes.length / 1024).ceil();
-    final number = index + 1;
+    final number = widget.index + 1;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Column(
@@ -766,7 +910,7 @@ class _PageRow extends StatelessWidget {
           _row(context, l10n, theme, kb, number),
           // Under the whole row, not beside the buttons, so the advice is
           // not squeezed into a column a few words wide.
-          if (mark case final mark?)
+          if (widget.markLine case final markLine?)
             Padding(
               padding: const EdgeInsetsDirectional.only(
                 start: _thumb + 12,
@@ -783,11 +927,7 @@ class _PageRow extends StatelessWidget {
                   const SizedBox(width: 4),
                   Expanded(
                     child: Text(
-                      switch (mark) {
-                        ScanPageMark.tooSmall =>
-                          l10n.scanScreenPageMarkTooSmall,
-                        ScanPageMark.unread => l10n.scanScreenPageMarkUnread,
-                      },
+                      markLine,
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.error,
                       ),
@@ -816,11 +956,11 @@ class _PageRow extends StatelessWidget {
         label: l10n.scanScreenPreviewPage(number),
         // The InkWell's tap is excluded with its children, so the node
         // carries it (issue #285).
-        onTap: onPreview,
+        onTap: widget.onPreview,
         excludeSemantics: true,
         child: InkWell(
           borderRadius: BorderRadius.circular(6),
-          onTap: onPreview,
+          onTap: widget.onPreview,
           child: SizedBox.square(
             dimension: _thumb,
             child: page.isPdf
@@ -867,21 +1007,23 @@ class _PageRow extends StatelessWidget {
       // The keyboard's and the screen reader's way to reorder (issues
       // #589, #615): two buttons in the tab order, each named, the one
       // that cannot move the page disabled. Dragging needs a pointer.
-      if (reorderable) ...[
+      if (widget.reorderable) ...[
         IconButton(
+          focusNode: _upFocus,
           icon: const Icon(Icons.arrow_upward),
           tooltip: l10n.scanScreenMovePageUp(number),
-          onPressed: onMoveUp,
+          onPressed: widget.onMoveUp,
         ),
         IconButton(
+          focusNode: _downFocus,
           icon: const Icon(Icons.arrow_downward),
           tooltip: l10n.scanScreenMovePageDown(number),
-          onPressed: onMoveDown,
+          onPressed: widget.onMoveDown,
         ),
       ],
-      if (reorderable)
+      if (widget.reorderable)
         ReorderableDragStartListener(
-          index: index,
+          index: widget.index,
           child: Tooltip(
             message: l10n.scanScreenReorderPage(number),
             child: SizedBox.square(
@@ -896,7 +1038,7 @@ class _PageRow extends StatelessWidget {
       IconButton(
         icon: const Icon(Icons.close),
         tooltip: l10n.scanScreenRemovePage(number),
-        onPressed: onRemove,
+        onPressed: widget.onRemove,
       ),
     ],
   );

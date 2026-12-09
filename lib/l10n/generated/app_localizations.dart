@@ -974,10 +974,10 @@ abstract class AppLocalizations {
   /// **'Kept, no expiry'**
   String get savedKept;
 
-  /// No description provided for @savedScanKept.
+  /// On a pasted or scanned menu's row in Recent, in place of an expiry countdown: it is kept with no expiry because no platform holds another copy of it. Short enough for one line on a phone (#628).
   ///
   /// In en, this message translates to:
-  /// **'Kept: a pasted or scanned menu has no other copy'**
+  /// **'Kept: the only copy'**
   String get savedScanKept;
 
   /// No description provided for @savedKeep.
@@ -2042,6 +2042,18 @@ abstract class AppLocalizations {
   /// **'Close'**
   String get scannedMenuPagesClose;
 
+  /// The name of the button, in the full-screen view of one scanned page, that shows the page before it (#627).
+  ///
+  /// In en, this message translates to:
+  /// **'Previous page'**
+  String get scannedMenuPreviousPage;
+
+  /// The name of the button, in the full-screen view of one scanned page, that shows the page after it (#627).
+  ///
+  /// In en, this message translates to:
+  /// **'Next page'**
+  String get scannedMenuNextPage;
+
   /// No description provided for @scannedPageHeader.
   ///
   /// In en, this message translates to:
@@ -2318,13 +2330,19 @@ abstract class AppLocalizations {
   /// **'Move page {number} down'**
   String scanScreenMovePageDown(int number);
 
-  /// On the notice when no dish was read from the pages (too small, blank): opens the photo picker, and the photos picked replace the pages (#614).
+  /// Read out by a screen reader after a page was moved with its Move up or Move down button: where the page was and where it is now (#627). Never shown on screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Page {from} is now page {to} of {total}'**
+  String scanScreenPageMoved(int from, int to, int total);
+
+  /// On the notice when no dish was read from the pages (too small, blank) or the menu is in English (#627): opens the photo picker, and the photos picked replace the pages (#614).
   ///
   /// In en, this message translates to:
   /// **'Choose photos again'**
   String get scanScreenActionChooseAgain;
 
-  /// On the notice when no dish was read from the pages: switches the Scan tab to pasting the menu's text (#614).
+  /// On the notice when no dish was read from the pages, or the menu is in English (#627): switches the Scan tab to pasting the menu's text (#614).
   ///
   /// In en, this message translates to:
   /// **'Paste text instead'**
@@ -2335,6 +2353,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Too small to read. Take it again, closer to the menu.'**
   String get scanScreenPageMarkTooSmall;
+
+  /// Under one page's row, among several, while the notice below the list already says the marked pages are too small and to take them again: it only marks which page (#627).
+  ///
+  /// In en, this message translates to:
+  /// **'Too small to read'**
+  String get scanScreenPageMarkTooSmallShort;
 
   /// No description provided for @scanScreenPageMarkUnread.
   ///

@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/semantics.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/l10n/generated/app_localizations_en.dart';
@@ -203,6 +203,28 @@ Future<void> _pump(
     ),
   );
 }
+
+/// The rectangle, on screen, of the glyphs of the text [finder] finds: a
+/// text given its row's whole width is as wide as the row, wherever its
+/// words sit in it.
+Rect _inkOf(WidgetTester tester, Finder finder) {
+  final paragraph = tester.renderObject<RenderParagraph>(finder);
+  final boxes = paragraph.getBoxesForSelection(
+    TextSelection(
+      baseOffset: 0,
+      extentOffset: paragraph.text.toPlainText().length,
+    ),
+  );
+  final ink = boxes
+      .map((box) => box.toRect())
+      .reduce((a, b) => a.expandToInclude(b));
+  return ink.shift(paragraph.localToGlobal(Offset.zero));
+}
+
+/// The rectangle of the title row holding the name [title] finds (#628).
+Rect _titleRowOf(WidgetTester tester, Finder title) => tester.getRect(
+  find.ancestor(of: title, matching: find.byType(SizedBox)).first,
+);
 
 /// A [NavigatorObserver] recording the name of every route a
 /// [Navigator.pushReplacementNamed] call replaces the current one with
@@ -444,15 +466,16 @@ void main() {
             findsNothing,
           );
           expect(find.byType(EngineChip), findsNothing);
-          // Its English title keeps to the start of the row, even in a
-          // Hebrew UI, with no score beside it.
-          final title = tester.widget<Text>(
-            find.text('Caesar salad, Ribeye steak…'),
-          );
-          expect(title.textDirection, TextDirection.ltr);
+          // Its English title reads left to right and starts at the left
+          // of the row, in a Hebrew UI too (#628), with no score beside it.
+          final titleFinder = find.text('Caesar salad, Ribeye steak…');
           expect(
-            title.textAlign,
-            locale.languageCode == 'he' ? TextAlign.right : TextAlign.left,
+            tester.widget<Text>(titleFinder).textDirection,
+            TextDirection.ltr,
+          );
+          expect(
+            _inkOf(tester, titleFinder).left,
+            closeTo(_titleRowOf(tester, titleFinder).left, 1),
           );
         });
       }
@@ -515,6 +538,135 @@ void main() {
       expect(find.text(_en.savedKept), findsNothing);
       expect(find.text(_en.savedKeep), findsNothing);
       expect(find.text(_en.savedUnkeep), findsNothing);
+    });
+
+    for (final (locale, l10n) in [
+      (const Locale('en'), _en),
+      (const Locale('he'), AppLocalizationsHe() as AppLocalizations),
+    ]) {
+      testWidgets('why a paste is kept takes one line on a phone, in '
+          '${locale.languageCode} (issue #628)', (tester) async {
+        // Arrange
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = const Size(390, 844);
+        addTearDown(tester.view.reset);
+        const scanRef = VenueRef(source: MenuSource.scan, platformId: 'feed');
+        final h = _Harness()
+          ..open(CachedMenu(menu: _menuWith(scanRef, DateTime.now().toUtc())));
+
+        // Act
+        await _pump(tester, h.controller, locale: locale);
+        await tester.pumpAndSettle();
+
+        // Assert: as tall as it is on one line, however wide the row.
+        final kept = tester.renderObject<RenderParagraph>(
+          find.text(l10n.savedScanKept),
+        );
+        expect(kept.size.height, kept.getMaxIntrinsicHeight(double.infinity));
+        expect(l10n.savedScanKept.length, lessThan(24));
+      });
+    }
+
+    testWidgets('a Hebrew name in the English UI starts at the right of its '
+        'row, its score after it, and an English name at the left '
+        '(issue #628)', (tester) async {
+      // Arrange: two scored menus, one named in each language.
+      const hebrew = VenueRef(source: MenuSource.scan, platformId: 'aaaa');
+      const english = VenueRef(source: MenuSource.scan, platformId: 'bbbb');
+      final now = DateTime.now().toUtc();
+      final h = _Harness()
+        ..open(
+          CachedMenu(
+            menu: _menuWith(hebrew, now, dishes: 3),
+            analysis: _mixedAnalysis(),
+          ),
+        )
+        ..open(
+          CachedMenu(
+            menu: _menuWith(
+              english,
+              now,
+              names: const ['Steak', 'Eggs', 'Fries'],
+            ),
+            analysis: _mixedAnalysis(),
+          ),
+        );
+
+      // Act
+      await _pump(tester, h.controller);
+      await tester.pumpAndSettle();
+
+      // Assert: the Hebrew name reads right to left from the row's right
+      // edge, so its ellipsis is its tail; the score comes after it.
+      final hebrewTitle = find.text('מנה 0, מנה 1…');
+      expect(tester.widget<Text>(hebrewTitle).textDirection, TextDirection.rtl);
+      expect(
+        _inkOf(tester, hebrewTitle).right,
+        closeTo(_titleRowOf(tester, hebrewTitle).right, 1),
+      );
+      expect(
+        tester.getRect(find.byType(KetoScoreBadge)).right,
+        lessThan(_inkOf(tester, hebrewTitle).left),
+      );
+
+      // The English name (no score: an English menu has no verdicts)
+      // starts at the left; both title rows span the same width.
+      final englishTitle = find.text('Steak, Eggs…');
+      expect(
+        _inkOf(tester, englishTitle).left,
+        closeTo(_titleRowOf(tester, englishTitle).left, 1),
+      );
+      expect(
+        _titleRowOf(tester, englishTitle).width,
+        _titleRowOf(tester, hebrewTitle).width,
+      );
+    });
+
+    testWidgets('a long Hebrew name in the English UI wraps with every '
+        'line starting at the right (issue #628)', (tester) async {
+      // Arrange
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 844);
+      addTearDown(tester.view.reset);
+      const ref = VenueRef(source: MenuSource.scan, platformId: 'cccc');
+      final h = _Harness()
+        ..open(
+          CachedMenu(
+            menu: _menuWith(
+              ref,
+              DateTime.now().toUtc(),
+              names: const [
+                'כבד אווז עם בצל מקורמל ותפוחים',
+                'אומלט שלוש ביצים עם פטריות',
+                'סלט',
+              ],
+            ),
+          ),
+        );
+
+      // Act
+      await _pump(tester, h.controller);
+      await tester.pumpAndSettle();
+
+      // Assert: two lines or more, each starting at the row's right edge.
+      final paragraph = tester.renderObject<RenderParagraph>(
+        find.textContaining('כבד אווז'),
+      );
+      final boxes = paragraph.getBoxesForSelection(
+        TextSelection(
+          baseOffset: 0,
+          extentOffset: paragraph.text.toPlainText().length,
+        ),
+      );
+      final tops = {for (final box in boxes) box.top};
+      expect(tops.length, greaterThan(1));
+      for (final top in tops) {
+        final right = boxes
+            .where((box) => box.top == top)
+            .map((box) => box.right)
+            .reduce((a, b) => a > b ? a : b);
+        expect(right, closeTo(paragraph.size.width, 1), reason: 'line $top');
+      }
     });
 
     for (final entry in {

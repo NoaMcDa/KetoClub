@@ -917,6 +917,47 @@ void main() {
         expect(button.onPressed, isNull);
         expect(find.text(_en.settingsClearCacheConfirmTitle), findsNothing);
       });
+
+      for (final (locale, strings) in [('en', _en), ('he', _he)]) {
+        testWidgets('on a desktop Clear sits at the end of its row, not '
+            'mid-card, in $locale (issue #628)', (tester) async {
+          // Arrange
+          tester.view.devicePixelRatio = 1;
+          tester.view.physicalSize = const Size(1440, 900);
+          addTearDown(tester.view.reset);
+          final repository = FakeMenuRepository();
+          await seedOneMenu(repository);
+          final controller = _controllerFor(
+            repository: repository,
+            history: await openedHistory(),
+          );
+
+          // Act
+          await _pump(tester, controller, locale: Locale(locale));
+          await tester.pumpAndSettle();
+
+          // Assert: the button ends where the card's content does, a few
+          // pixels inside the card's end edge, on the end side for the
+          // direction.
+          final label = find.text(strings.settingsClearCache);
+          final button = tester.getRect(
+            find.ancestor(of: label, matching: find.byType(TextButton)),
+          );
+          final card = tester.getRect(
+            find.ancestor(of: label, matching: find.byType(Card)),
+          );
+          final summary = tester.getRect(
+            find.text(strings.settingsCacheSummary(1)),
+          );
+          if (locale == 'en') {
+            expect(card.right - button.right, inInclusiveRange(0, 12));
+            expect(button.left, greaterThan(summary.right));
+          } else {
+            expect(button.left - card.left, inInclusiveRange(0, 12));
+            expect(button.right, lessThan(summary.left));
+          }
+        });
+      }
     });
 
     group('right-to-left (architecture.md §8.3)', () {
@@ -1134,6 +1175,30 @@ void main() {
       );
       expect(tester.getRect(body).top, greaterThanOrEqualTo(0));
       expect(tester.getRect(body).top, lessThan(600));
+    });
+
+    testWidgets('only the rows that open a page have a chevron: the privacy '
+        "row's arrow points up the page, where its text opens (issue #628)", (
+      tester,
+    ) async {
+      // Arrange
+      await _pump(tester, _controllerFor());
+      await tester.pumpAndSettle();
+
+      /// The icons of the About row keyed [key].
+      Finder icon(Key key, IconData data) =>
+          find.descendant(of: find.byKey(key), matching: find.byIcon(data));
+
+      // Assert
+      expect(icon(aboutLicencesKey, Icons.chevron_right), findsOneWidget);
+      expect(icon(aboutTermsKey, Icons.chevron_right), findsOneWidget);
+      expect(icon(aboutPrivacyKey, Icons.chevron_right), findsNothing);
+      expect(icon(aboutPrivacyKey, Icons.arrow_upward), findsOneWidget);
+      // The consent text it opens is above the row.
+      expect(
+        tester.getTopLeft(find.byKey(consentDisclosureKey)).dy,
+        lessThan(tester.getTopLeft(find.byKey(aboutPrivacyKey)).dy),
+      );
     });
 
     testWidgets('privacy row opens the server text with a backend', (

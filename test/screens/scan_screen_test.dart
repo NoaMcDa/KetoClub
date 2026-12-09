@@ -1153,8 +1153,8 @@ void main() {
       expect(_enabled(tester, _analysePages(_en)), isTrue);
     });
 
-    testWidgets('a lone photo too small to read says so, and marks the page '
-        '(#588)', (tester) async {
+    testWidgets('a lone photo too small to read says so once: the notice, '
+        'and no line under the row (#588, #627)', (tester) async {
       // Arrange
       classifier.respondWith(
         const ScannedMenuFailed(
@@ -1171,9 +1171,69 @@ void main() {
       await tester.tap(_analysePages(_en));
       await tester.pumpAndSettle();
 
-      // Assert
+      // Assert: the page is marked, and the notice alone says so.
       expect(_notice(_en.scanScreenFailureTooSmall(1)), findsOneWidget);
       expect(find.text(_en.scanScreenFailureNoDishesFound), findsNothing);
+      expect(controller.markOf(0), ScanPageMark.tooSmall);
+      expect(find.text(_en.scanScreenPageMarkTooSmall), findsNothing);
+      expect(find.text(_en.scanScreenPageMarkTooSmallShort), findsNothing);
+      expect(find.textContaining('Take it again'), findsOneWidget);
+    });
+
+    testWidgets('Hebrew says a lone too-small photo once too (#627)', (
+      tester,
+    ) async {
+      // Arrange
+      classifier.respondWith(
+        const ScannedMenuFailed(
+          reason: MenuAnalysisFailureReason.noDishesFound,
+          problem: ScanReadProblem.tooSmall,
+          tooSmallPages: [1],
+        ),
+      );
+      await _pump(
+        tester,
+        controller,
+        picker: picker,
+        locale: const Locale('he'),
+      );
+      controller.addPages([_jpeg(1)]);
+      await tester.pumpAndSettle();
+
+      // Act
+      await tester.tap(_analysePages(_he));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(_notice(_he.scanScreenFailureTooSmall(1)), findsOneWidget);
+      expect(find.text(_he.scanScreenPageMarkTooSmall), findsNothing);
+      expect(find.text(_he.scanScreenPageMarkTooSmallShort), findsNothing);
+      expect(find.textContaining('שוב, קרוב יותר לתפריט'), findsOneWidget);
+    });
+
+    testWidgets('a page marked too small with no notice under the list '
+        'keeps its advice (#627)', (tester) async {
+      // Arrange
+      classifier.respondWith(
+        const ScannedMenuFailed(
+          reason: MenuAnalysisFailureReason.noDishesFound,
+          problem: ScanReadProblem.tooSmall,
+          tooSmallPages: [1],
+        ),
+      );
+      await _pump(tester, controller, picker: picker);
+      controller.addPages([_jpeg(1)]);
+      await tester.pumpAndSettle();
+      await tester.tap(_analysePages(_en));
+      await tester.pumpAndSettle();
+
+      // Act: the notice goes, the mark stays, as it does for a page the
+      // menu screen's "Take again" comes back to.
+      controller.clearFailure();
+      await tester.pumpAndSettle();
+
+      // Assert: nothing else says it, so the row says all of it.
+      expect(find.text(_en.scanScreenFailureTooSmall(1)), findsNothing);
       expect(find.text(_en.scanScreenPageMarkTooSmall), findsOneWidget);
     });
 
@@ -1200,16 +1260,21 @@ void main() {
       expect(controller.markOf(1), isNull);
       expect(controller.markOf(2), ScanPageMark.tooSmall);
       expect(find.text(_en.scanScreenPageMarkUnread), findsOneWidget);
-      expect(find.text(_en.scanScreenPageMarkTooSmall), findsOneWidget);
+      // The notice gives the advice; the row only says which page (#627).
+      expect(find.text(_en.scanScreenPageMarkTooSmallShort), findsOneWidget);
+      expect(find.text(_en.scanScreenPageMarkTooSmall), findsNothing);
 
       // Act: page 3 moves up one place.
       await tester.tap(find.byTooltip(_en.scanScreenMovePageUp(3)));
       await tester.pumpAndSettle();
 
-      // Assert: the failure is gone; the marks stay with their pages.
+      // Assert: the failure is gone; the marks stay with their pages, and
+      // the row now carries the advice the notice gave.
       expect(find.text(_en.scanScreenFailureTooSmall(3)), findsNothing);
       expect(controller.markOf(1), ScanPageMark.tooSmall);
       expect(controller.markOf(2), isNull);
+      expect(find.text(_en.scanScreenPageMarkTooSmall), findsOneWidget);
+      expect(find.text(_en.scanScreenPageMarkTooSmallShort), findsNothing);
     });
 
     testWidgets('a blank page says no writing was found', (tester) async {
@@ -1402,6 +1467,208 @@ void main() {
       expect(controller.pages, [second, first]);
     });
 
+    for (final (l10n, locale) in [
+      (_en, const Locale('en')),
+      (_he, const Locale('he')),
+    ]) {
+      testWidgets('after Enter on Move down the focus is on the moved '
+          "page's Move down button and its new place is announced, in "
+          '${locale.languageCode} (#627)', (tester) async {
+        // Arrange
+        final first = _jpeg(1);
+        final second = _jpeg(2);
+        final third = _jpeg(3);
+        await _pump(tester, controller, picker: picker, locale: locale);
+        controller.addPages([first, second, third]);
+        await tester.pumpAndSettle();
+        final label = l10n.scanScreenMovePageDown(1);
+        var reached = false;
+        for (var press = 0; press < 40 && !reached; press++) {
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          await tester.pump();
+          reached = _focusedIconButton()?.tooltip == label;
+        }
+        expect(reached, isTrue);
+        tester.takeAnnouncements();
+
+        // Act
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pumpAndSettle();
+
+        // Assert: page 1 is now page 2, and its Move down button, now
+        // named for page 2, holds the focus.
+        expect(controller.pages, [second, first, third]);
+        expect(_focusedIconButton()?.tooltip, l10n.scanScreenMovePageDown(2));
+        expect(
+          tester.takeAnnouncements(),
+          contains(
+            isAccessibilityAnnouncement(l10n.scanScreenPageMoved(1, 2, 3)),
+          ),
+        );
+
+        // Act: Enter again moves the same page on, to the last place.
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pumpAndSettle();
+
+        // Assert: Move down is disabled on the last page, so the page's
+        // Move up button holds the focus instead of nothing.
+        expect(controller.pages, [second, third, first]);
+        expect(_focusedIconButton()?.tooltip, l10n.scanScreenMovePageUp(3));
+        expect(
+          tester.takeAnnouncements(),
+          contains(
+            isAccessibilityAnnouncement(l10n.scanScreenPageMoved(2, 3, 3)),
+          ),
+        );
+      });
+    }
+
+    testWidgets('the same Move button pressed twice running keeps the focus '
+        'on the moved page both times (#627)', (tester) async {
+      // Arrange: four pages, so page 1 can go down twice before the end.
+      final pages = [_jpeg(1), _jpeg(2), _jpeg(3), _jpeg(4)];
+      await _pump(tester, controller, picker: picker);
+      controller.addPages(pages);
+      await tester.pumpAndSettle();
+      var reached = false;
+      for (var press = 0; press < 40 && !reached; press++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        reached =
+            _focusedIconButton()?.tooltip == _en.scanScreenMovePageDown(1);
+      }
+      expect(reached, isTrue);
+
+      // Act / Assert: down, down, then up, up, the same button each pair.
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(_focusedIconButton()?.tooltip, _en.scanScreenMovePageDown(2));
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(controller.pages, [pages[1], pages[2], pages[0], pages[3]]);
+      expect(_focusedIconButton()?.tooltip, _en.scanScreenMovePageDown(3));
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(_focusedIconButton()?.tooltip, _en.scanScreenMovePageUp(4));
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(_focusedIconButton()?.tooltip, _en.scanScreenMovePageUp(3));
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(controller.pages, [pages[1], pages[0], pages[2], pages[3]]);
+      expect(_focusedIconButton()?.tooltip, _en.scanScreenMovePageUp(2));
+    });
+
+    testWidgets('the focus is given up for the frame that moves the rows, '
+        'then taken by the moved button: a browser focuses an element '
+        'again only when its node goes from unfocused to focused (#627)', (
+      tester,
+    ) async {
+      // Arrange
+      final handle = tester.ensureSemantics();
+      await _pump(tester, controller, picker: picker);
+      controller.addPages([_jpeg(1), _jpeg(2), _jpeg(3)]);
+      await tester.pumpAndSettle();
+      var reached = false;
+      for (var press = 0; press < 40 && !reached; press++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        reached =
+            _focusedIconButton()?.tooltip == _en.scanScreenMovePageDown(1);
+      }
+      expect(reached, isTrue);
+
+      /// Whether the semantics tree holds a focused Move button.
+      bool aMoveButtonIsFocused() => find
+          .byWidgetPredicate(
+            (w) =>
+                w is IconButton &&
+                (w.tooltip?.startsWith('Move page') ?? false),
+          )
+          .evaluate()
+          .any(
+            (e) =>
+                tester
+                    .getSemantics(find.byWidget(e.widget))
+                    .flagsCollection
+                    .isFocused
+                    .toBoolOrNull() ??
+                false,
+          );
+      expect(aMoveButtonIsFocused(), isTrue);
+
+      // Act: the press, and the one frame that moves the rows.
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+
+      // Assert: no Move button is focused in that frame's semantics.
+      expect(aMoveButtonIsFocused(), isFalse);
+
+      // Act: the next frame.
+      await tester.pumpAndSettle();
+
+      // Assert: the moved page's button is.
+      expect(_focusedIconButton()?.tooltip, _en.scanScreenMovePageDown(2));
+      expect(aMoveButtonIsFocused(), isTrue);
+      handle.dispose();
+    });
+
+    testWidgets('after Move up the focus is on the moved page, and on its '
+        'Move down button once it is first (#627)', (tester) async {
+      // Arrange
+      final first = _jpeg(1);
+      final second = _jpeg(2);
+      final third = _jpeg(3);
+      await _pump(tester, controller, picker: picker);
+      controller.addPages([first, second, third]);
+      await tester.pumpAndSettle();
+
+      // Act
+      await tester.tap(find.byTooltip(_en.scanScreenMovePageUp(3)));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(controller.pages, [first, third, second]);
+      expect(_focusedIconButton()?.tooltip, _en.scanScreenMovePageUp(2));
+
+      // Act: up again, to the first place.
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(controller.pages, [third, first, second]);
+      expect(_focusedIconButton()?.tooltip, _en.scanScreenMovePageDown(1));
+      expect(
+        tester.takeAnnouncements(),
+        contains(isAccessibilityAnnouncement(_en.scanScreenPageMoved(2, 1, 3))),
+      );
+    });
+
+    testWidgets('a row built after a move does not take the focus (#627)', (
+      tester,
+    ) async {
+      // Arrange: a page moved, then the focus put elsewhere.
+      await _pump(tester, controller, picker: picker);
+      controller.addPages([_jpeg(1), _jpeg(2), _jpeg(3)]);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip(_en.scanScreenMovePageDown(1)));
+      await tester.pumpAndSettle();
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+
+      // Act: a page is removed, which builds the rows after it anew.
+      await tester.tap(find.byTooltip(_en.scanScreenRemovePage(1)));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(controller.pages, hasLength(2));
+      expect(_focusedIconButton(), isNull);
+    });
+
     testWidgets('a page mark sits under its row, beside no button', (
       tester,
     ) async {
@@ -1423,7 +1690,9 @@ void main() {
       await tester.pumpAndSettle();
 
       // Assert
-      final mark = tester.getRect(find.text(_en.scanScreenPageMarkTooSmall));
+      final mark = tester.getRect(
+        find.text(_en.scanScreenPageMarkTooSmallShort),
+      );
       final remove = tester.getRect(
         find.byTooltip(_en.scanScreenRemovePage(1)),
       );
@@ -1603,6 +1872,89 @@ void main() {
       );
       expect(find.text(_en.actionRetry), findsNothing);
       expect(find.text(_en.scanScreenPageLabel(1)), findsOneWidget);
+    });
+
+    for (final (l10n, locale) in [
+      (_en, const Locale('en')),
+      (_he, const Locale('he')),
+    ]) {
+      testWidgets('an English menu offers Choose photos again and Paste text '
+          'instead, in ${locale.languageCode} (#627)', (tester) async {
+        // Arrange
+        classifier.respondWith(
+          const ScannedMenuFailed(
+            reason: MenuAnalysisFailureReason.unsupportedLanguage,
+          ),
+        );
+        final retaken = _jpeg(9);
+        await _pump(tester, controller, picker: picker, locale: locale);
+        controller.addPages([_jpeg(1)]);
+        await tester.pumpAndSettle();
+
+        // Act
+        await tester.tap(_analysePages(l10n));
+        await tester.pumpAndSettle();
+
+        // Assert: both actions on the notice, which stays as it was.
+        final notice = _notice(l10n.scanScreenFailureUnsupportedLanguage);
+        expect(notice, findsOneWidget);
+        final chooseAgain = find.descendant(
+          of: notice,
+          matching: find.widgetWithText(
+            TextButton,
+            l10n.scanScreenActionChooseAgain,
+          ),
+        );
+        final pasteInstead = find.descendant(
+          of: notice,
+          matching: find.widgetWithText(
+            TextButton,
+            l10n.scanScreenActionPasteInstead,
+          ),
+        );
+        expect(chooseAgain, findsOneWidget);
+        expect(pasteInstead, findsOneWidget);
+        expect(_enabled(tester, _analysePages(l10n)), isFalse);
+
+        // Act: other photos are chosen.
+        picker.queuePickImages([retaken]);
+        await tester.tap(chooseAgain);
+        await tester.pumpAndSettle();
+
+        // Assert: they replace the page, and can be analysed.
+        expect(controller.pages, [retaken]);
+        expect(
+          find.text(l10n.scanScreenFailureUnsupportedLanguage),
+          findsNothing,
+        );
+        expect(_enabled(tester, _analysePages(l10n)), isTrue);
+      });
+    }
+
+    testWidgets("an English menu's Paste text instead opens Paste text "
+        '(#627)', (tester) async {
+      // Arrange
+      classifier.respondWith(
+        const ScannedMenuFailed(
+          reason: MenuAnalysisFailureReason.unsupportedLanguage,
+        ),
+      );
+      await _pump(tester, controller, picker: picker);
+      controller.addPages([_jpeg(1)]);
+      await tester.pumpAndSettle();
+      await tester.tap(_analysePages(_en));
+      await tester.pumpAndSettle();
+
+      // Act
+      await tester.tap(
+        find.widgetWithText(TextButton, _en.scanScreenActionPasteInstead),
+      );
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.byType(TextField), findsOneWidget);
+      expect(_analyse(_en), findsOneWidget);
+      expect(controller.pages, hasLength(1));
     });
 
     testWidgets('with no backend Photos & PDF says reading photographs is '

@@ -578,7 +578,7 @@ class AppLocalizationsHe extends AppLocalizations {
   String get savedKept => 'נשמר, ללא תפוגה';
 
   @override
-  String get savedScanKept => 'נשמר: לתפריט שהודבק או נסרק אין עותק אחר';
+  String get savedScanKept => 'נשמר: העותק היחיד';
 
   @override
   String get savedKeep => 'שמור';
@@ -1285,6 +1285,12 @@ class AppLocalizationsHe extends AppLocalizations {
   String get scannedMenuPagesClose => 'סגירה';
 
   @override
+  String get scannedMenuPreviousPage => 'העמוד הקודם';
+
+  @override
+  String get scannedMenuNextPage => 'העמוד הבא';
+
+  @override
   String scannedPageHeader(int number, int total) {
     return 'עמוד $number מתוך $total';
   }
@@ -1504,6 +1510,11 @@ class AppLocalizationsHe extends AppLocalizations {
   }
 
   @override
+  String scanScreenPageMoved(int from, int to, int total) {
+    return 'עמוד $from הוא עכשיו עמוד $to מתוך $total';
+  }
+
+  @override
   String get scanScreenActionChooseAgain => 'בחירת תמונות מחדש';
 
   @override
@@ -1512,6 +1523,9 @@ class AppLocalizationsHe extends AppLocalizations {
   @override
   String get scanScreenPageMarkTooSmall =>
       'קטן מכדי לקרוא אותו. צלמו אותו שוב, קרוב יותר לתפריט.';
+
+  @override
+  String get scanScreenPageMarkTooSmallShort => 'קטן מכדי לקרוא אותו';
 
   @override
   String get scanScreenPageMarkUnread =>

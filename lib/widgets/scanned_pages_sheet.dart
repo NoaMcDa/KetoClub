@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/models/scanned_menu.dart';
 
@@ -15,7 +16,9 @@ const double _thumbnailHeight = 128;
 ///
 /// The transcription's honest source: KetoClub's server read these pages,
 /// and the user can check the dish names against them. An image page
-/// opens full screen, zoomable, on a tap; a PDF page is a labelled tile,
+/// opens full screen, zoomable, on a tap, titled "Page N of M" with
+/// buttons and keys that step to the page before and after it (issue
+/// #627); a PDF page is a labelled tile,
 /// since rendering a PDF would need a plugin this app does not carry.
 /// Shown by
 /// the menu screen's "View pages" action as a dismissible bottom sheet.
@@ -75,8 +78,8 @@ class ScannedPagesSheet extends StatelessWidget {
               children: [
                 for (var i = 0; i < scan.pages.length; i++)
                   _PageTile(
-                    page: scan.pages[i],
-                    number: i + 1,
+                    pages: scan.pages,
+                    index: i,
                     selected: i == initialPage,
                   ),
               ],
@@ -88,15 +91,31 @@ class ScannedPagesSheet extends StatelessWidget {
   }
 }
 
+/// The image of [page], or a broken-image icon when its bytes do not
+/// decode: a page must never throw the sheet away.
+Widget _pageImage(ScannedPage page, {required BoxFit fit}) => Image.memory(
+  page.bytes,
+  fit: fit,
+  gaplessPlayback: true,
+  errorBuilder: (context, _, _) => Center(
+    child: Icon(
+      Icons.broken_image_outlined,
+      color: Theme.of(context).colorScheme.onSurfaceVariant,
+    ),
+  ),
+);
+
 /// One page of [ScannedPagesSheet]: an image thumbnail that opens full
 /// screen, or a PDF tile.
 class _PageTile extends StatefulWidget {
-  const new({required this.page, required this.number, required this.selected});
+  const new({required this.pages, required this.index, required this.selected});
 
-  final ScannedPage page;
+  /// Every page of the scan, in order: the full-screen view steps through
+  /// them.
+  final List<ScannedPage> pages;
 
-  /// The page's 1-based position, for its caption and semantic label.
-  final int number;
+  /// This tile's 0-based position in [pages].
+  final int index;
 
   /// Whether the sheet was opened at this page: it is outlined, and an
   /// image page opens full screen once the sheet is on screen.
@@ -107,19 +126,14 @@ class _PageTile extends StatefulWidget {
 }
 
 class _PageTileState extends State<_PageTile> {
-  ScannedPage get page => widget.page;
+  ScannedPage get page => widget.pages[widget.index];
 
   @override
   void initState() {
     super.initState();
     if (widget.selected && !page.isPdf) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) {
-          _openFullScreen(
-            context,
-            AppLocalizations.of(context)!.scannedMenuPageLabel(widget.number),
-          );
-        }
+        if (mounted) _openFullScreen(context);
       });
     }
   }
@@ -129,7 +143,7 @@ class _PageTileState extends State<_PageTile> {
   @override
   Widget build(BuildContext context) {
     final label = AppLocalizations.of(context)!
-        .scannedMenuPageLabel(widget.number);
+        .scannedMenuPageLabel(widget.index + 1);
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -194,7 +208,7 @@ class _PageTileState extends State<_PageTile> {
       selected: widget.selected,
       child: InkWell(
         borderRadius: border,
-        onTap: () => _openFullScreen(context, label),
+        onTap: () => _openFullScreen(context),
         child: Container(
           decoration: BoxDecoration(borderRadius: border, border: outline),
           child: ClipRRect(
@@ -202,7 +216,7 @@ class _PageTileState extends State<_PageTile> {
             child: SizedBox(
               width: _thumbnailWidth,
               height: _thumbnailHeight,
-              child: _image(fit: BoxFit.cover),
+              child: _pageImage(page, fit: BoxFit.cover),
             ),
           ),
         ),
@@ -210,53 +224,171 @@ class _PageTileState extends State<_PageTile> {
     );
   }
 
-  /// The page's image, or a broken-image icon when its bytes do not
-  /// decode — a thumbnail must never throw the sheet away.
-  Widget _image({required BoxFit fit}) => Image.memory(
-    page.bytes,
-    fit: fit,
-    gaplessPlayback: true,
-    errorBuilder: (context, _, _) => Center(
-      child: Icon(
-        Icons.broken_image_outlined,
-        color: Theme.of(context).colorScheme.onSurfaceVariant,
-      ),
-    ),
-  );
-
-  /// Shows the page at full size, pinch-zoomable, until dismissed.
-  void _openFullScreen(BuildContext context, String label) {
-    final closeLabel = AppLocalizations.of(context)!.scannedMenuPagesClose;
+  /// Shows this page at full size, with the scan's other pages a step
+  /// away, until dismissed.
+  void _openFullScreen(BuildContext context) {
     unawaited(
       showDialog<void>(
         context: context,
-        builder: (dialogContext) => Dialog.fullscreen(
-          child: Stack(
-            children: [
-              Positioned.fill(
-                child: Semantics(
-                  label: label,
-                  image: true,
-                  child: InteractiveViewer(
-                    maxScale: 5,
-                    child: Center(child: _image(fit: BoxFit.contain)),
+        builder: (_) =>
+            _PagePreview(pages: widget.pages, initialIndex: widget.index),
+      ),
+    );
+  }
+}
+
+/// One page of a scan at full size, pinch-zoomable (issue #627): titled
+/// "Page N of M", so the page is known after the pages were reordered,
+/// with a Previous and a Next button at its sides when the scan has more
+/// than one page.
+///
+/// The arrow keys step too, the way the pages run (in Hebrew the next
+/// page is to the left), and so do Page Up and Page Down; Escape closes
+/// it, as it closes any dialog. The title is a live region, so a screen
+/// reader hears the new page's number after a step. A PDF page, which
+/// this app cannot draw, is shown as its labelled tile.
+class _PagePreview extends StatefulWidget {
+  const new({required this.pages, required this.initialIndex});
+
+  /// The scan's pages, in order.
+  final List<ScannedPage> pages;
+
+  /// The 0-based index of the page shown first.
+  final int initialIndex;
+
+  @override
+  State<_PagePreview> createState() => _PagePreviewState();
+}
+
+class _PagePreviewState extends State<_PagePreview> {
+  late int _index = widget.initialIndex;
+
+  /// Shows the page [by] places on, when there is one.
+  void _step(int by) {
+    final next = _index + by;
+    if (next < 0 || next >= widget.pages.length) return;
+    setState(() => _index = next);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final total = widget.pages.length;
+    final page = widget.pages[_index];
+    // The pages run in the reading direction: the next one is to the
+    // left in Hebrew.
+    final forward = Directionality.of(context) == TextDirection.rtl ? -1 : 1;
+    return CallbackShortcuts(
+      bindings: <ShortcutActivator, VoidCallback>{
+        const SingleActivator(LogicalKeyboardKey.arrowRight): () =>
+            _step(forward),
+        const SingleActivator(LogicalKeyboardKey.arrowLeft): () =>
+            _step(-forward),
+        const SingleActivator(LogicalKeyboardKey.pageDown): () => _step(1),
+        const SingleActivator(LogicalKeyboardKey.pageUp): () => _step(-1),
+      },
+      child: Focus(
+        autofocus: true,
+        child: Dialog.fullscreen(
+          child: SafeArea(
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsetsDirectional.fromSTEB(20, 8, 8, 8),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Semantics(
+                          header: true,
+                          liveRegion: true,
+                          child: Text(
+                            l10n.scannedPageHeader(_index + 1, total),
+                            style: theme.textTheme.titleMedium,
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.close),
+                        tooltip: l10n.scannedMenuPagesClose,
+                        onPressed: () => Navigator.of(context).pop(),
+                      ),
+                    ],
                   ),
                 ),
-              ),
-              PositionedDirectional(
-                top: 8,
-                end: 8,
-                child: SafeArea(
-                  child: IconButton.filledTonal(
-                    icon: const Icon(Icons.close),
-                    tooltip: closeLabel,
-                    onPressed: () => Navigator.of(dialogContext).pop(),
+                Expanded(
+                  child: Stack(
+                    children: [
+                      Positioned.fill(child: _page(context, l10n, page)),
+                      if (total > 1) ...[
+                        PositionedDirectional(
+                          start: 8,
+                          top: 0,
+                          bottom: 0,
+                          child: Center(
+                            child: IconButton.filledTonal(
+                              icon: const Icon(Icons.chevron_left),
+                              tooltip: l10n.scannedMenuPreviousPage,
+                              onPressed: _index > 0 ? () => _step(-1) : null,
+                            ),
+                          ),
+                        ),
+                        PositionedDirectional(
+                          end: 8,
+                          top: 0,
+                          bottom: 0,
+                          child: Center(
+                            child: IconButton.filledTonal(
+                              icon: const Icon(Icons.chevron_right),
+                              tooltip: l10n.scannedMenuNextPage,
+                              onPressed: _index < total - 1
+                                  ? () => _step(1)
+                                  : null,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
+      ),
+    );
+  }
+
+  /// The page itself: its image, zoomable, or a PDF's labelled tile.
+  Widget _page(BuildContext context, AppLocalizations l10n, ScannedPage page) {
+    final label = l10n.scannedMenuPageLabel(_index + 1);
+    if (page.isPdf) {
+      final theme = Theme.of(context);
+      return Semantics(
+        label: label,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.picture_as_pdf_outlined,
+              size: 48,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+            const SizedBox(height: 8),
+            Text(l10n.scannedMenuPdfPage, style: theme.textTheme.bodyMedium),
+          ],
+        ),
+      );
+    }
+    return Semantics(
+      label: label,
+      image: true,
+      child: InteractiveViewer(
+        // A new viewer per page, so a zoomed page does not leave the next
+        // one zoomed.
+        key: ValueKey<int>(_index),
+        maxScale: 5,
+        child: Center(child: _pageImage(page, fit: BoxFit.contain)),
       ),
     );
   }

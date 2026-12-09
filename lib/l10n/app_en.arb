@@ -307,7 +307,10 @@
   },
   "savedExpired": "Expired, refreshes when opened",
   "savedKept": "Kept, no expiry",
-  "savedScanKept": "Kept: a pasted or scanned menu has no other copy",
+  "savedScanKept": "Kept: the only copy",
+  "@savedScanKept": {
+    "description": "On a pasted or scanned menu's row in Recent, in place of an expiry countdown: it is kept with no expiry because no platform holds another copy of it. Short enough for one line on a phone (#628)."
+  },
   "savedKeep": "Keep",
   "savedKeepSemanticLabel": "Keep {venue} past its expiry",
   "@savedKeepSemanticLabel": {
@@ -657,6 +660,14 @@
   },
   "scannedMenuPdfPage": "PDF document",
   "scannedMenuPagesClose": "Close",
+  "scannedMenuPreviousPage": "Previous page",
+  "@scannedMenuPreviousPage": {
+    "description": "The name of the button, in the full-screen view of one scanned page, that shows the page before it (#627)."
+  },
+  "scannedMenuNextPage": "Next page",
+  "@scannedMenuNextPage": {
+    "description": "The name of the button, in the full-screen view of one scanned page, that shows the page after it (#627)."
+  },
   "scannedPageHeader": "Page {number} of {total}",
   "@scannedPageHeader": {
     "placeholders": { "number": { "type": "int" }, "total": { "type": "int" } }
@@ -755,15 +766,28 @@
     "description": "The name of the button that moves one page a place down, for keyboards and screen readers (#615).",
     "placeholders": { "number": { "type": "int" } }
   },
+  "scanScreenPageMoved": "Page {from} is now page {to} of {total}",
+  "@scanScreenPageMoved": {
+    "description": "Read out by a screen reader after a page was moved with its Move up or Move down button: where the page was and where it is now (#627). Never shown on screen.",
+    "placeholders": {
+      "from": { "type": "int" },
+      "to": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
   "scanScreenActionChooseAgain": "Choose photos again",
   "@scanScreenActionChooseAgain": {
-    "description": "On the notice when no dish was read from the pages (too small, blank): opens the photo picker, and the photos picked replace the pages (#614)."
+    "description": "On the notice when no dish was read from the pages (too small, blank) or the menu is in English (#627): opens the photo picker, and the photos picked replace the pages (#614)."
   },
   "scanScreenActionPasteInstead": "Paste text instead",
   "@scanScreenActionPasteInstead": {
-    "description": "On the notice when no dish was read from the pages: switches the Scan tab to pasting the menu's text (#614)."
+    "description": "On the notice when no dish was read from the pages, or the menu is in English (#627): switches the Scan tab to pasting the menu's text (#614)."
   },
   "scanScreenPageMarkTooSmall": "Too small to read. Take it again, closer to the menu.",
+  "scanScreenPageMarkTooSmallShort": "Too small to read",
+  "@scanScreenPageMarkTooSmallShort": {
+    "description": "Under one page's row, among several, while the notice below the list already says the marked pages are too small and to take them again: it only marks which page (#627)."
+  },
   "scanScreenPageMarkUnread": "Nothing could be read from this page. Take it again.",
   "scanScreenPreviewPage": "Preview page {number}",
   "@scanScreenPreviewPage": {
