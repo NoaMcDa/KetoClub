@@ -1709,6 +1709,98 @@ void main() {
         // Assert: only the category with a matching row remains.
         expect(controller.visibleCategories, ['Mains']);
       });
+
+      for (final (kind, id) in <(String, String)>[
+        ('pasted', pastedCategoryId),
+        ('scanned', scannedCategoryId),
+      ]) {
+        test('the dishes before the first heading of a $kind menu sit '
+            'under no chip (issue #622)', () async {
+          // Arrange: the placeholder category, then a real section.
+          const ref = VenueRef(source: MenuSource.scan, platformId: 'abc');
+          final menu = Menu(
+            venueRef: ref,
+            currency: 'ILS',
+            fetchedAt: DateTime.utc(2026),
+            categories: [
+              MenuCategory(
+                id: id,
+                name: 'Placeholder',
+                dishes: [_dish('Soup', id: 'soup')],
+              ),
+              MenuCategory(
+                id: '$id-1',
+                name: 'Mains',
+                dishes: [_dish('Steak', id: 'steak')],
+              ),
+            ],
+          );
+          repository.stub(ref, MenuFetched(menu: menu));
+
+          // Act
+          await controller.open(ref);
+
+          // Assert: no chip for it, but its dish is listed and the
+          // sections after it are still headed.
+          expect(controller.unheadedCategory, 'Placeholder');
+          expect(controller.visibleCategories, ['Mains']);
+          expect(controller.categoryCount, 2);
+          expect(
+            [for (final row in controller.visibleRows) row.dish.name],
+            ['Soup', 'Steak'],
+          );
+        });
+      }
+
+      test('a platform menu, and a paste that opens with a heading, have '
+          'no unheaded category (issue #622)', () async {
+        // Arrange: a Wolt category that happens to use the paste's id.
+        final wolt = Menu(
+          venueRef: _ref,
+          currency: 'ILS',
+          fetchedAt: DateTime.utc(2026),
+          categories: [
+            MenuCategory(
+              id: pastedCategoryId,
+              name: 'Mains',
+              dishes: [_dish('Steak', id: 'steak')],
+            ),
+            MenuCategory(
+              id: 'c2',
+              name: 'Sides',
+              dishes: [_dish('Salad', id: 'salad')],
+            ),
+          ],
+        );
+        repository.stub(_ref, MenuFetched(menu: wolt));
+        await controller.open(_ref);
+
+        // Assert
+        expect(controller.unheadedCategory, isNull);
+        expect(controller.visibleCategories, ['Mains', 'Sides']);
+
+        // Arrange: a paste whose first line is a heading.
+        const ref = VenueRef(source: MenuSource.scan, platformId: 'abc');
+        final paste = Menu(
+          venueRef: ref,
+          currency: 'ILS',
+          fetchedAt: DateTime.utc(2026),
+          categories: [
+            MenuCategory(
+              id: '$pastedCategoryId-1',
+              name: 'Mains',
+              dishes: [_dish('Steak', id: 'steak')],
+            ),
+          ],
+        );
+        repository.stub(ref, MenuFetched(menu: paste));
+
+        // Act
+        await controller.open(ref);
+
+        // Assert
+        expect(controller.unheadedCategory, isNull);
+      });
     });
   });
 

@@ -143,13 +143,13 @@ void main() {
         expect(pages[1].bytes, orderedEquals(whitePngBytes));
 
         // Assert: the menu screen shows the transcribed dishes, the
-        // scanned source and the line saying it was read from the pages.
+        // scanned source and the way back to the pages.
         expect(find.byType(VerdictCounterTiles), findsOneWidget);
         expect(find.byType(EngineChip), findsOneWidget);
         expect(find.byType(DishCard), findsNWidgets(2));
         expect(find.text(scannedReplyDishNames[0]), findsOneWidget);
         expect(find.text(scannedReplyDishNames[1]), findsOneWidget);
-        expect(find.text(_en.scannedMenuReadFromPages), findsOneWidget);
+        expect(find.text(_en.scannedMenuViewPages), findsOneWidget);
         // Named by its first dishes, labelled a scan (issue #609).
         expect(
           find.text('${scannedReplyDishNames[0]}, ${scannedReplyDishNames[1]}'),

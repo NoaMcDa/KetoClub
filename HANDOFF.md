@@ -205,7 +205,8 @@ joined, off by default).** Read `architecture.md` D36 and `docs/OCR_PHOTO_BAKEOF
   website whose menu is only a PDF is read the same way, under `website`.
   Scans are counted in the admin metrics under `scan`.
 - **The app** changed only its copy and tests: the scan line says "Read from
-  your pages" (`scannedMenuReadFromPages`, replacing the "read by AI" key)
+  your pages" (`scannedMenuReadFromPages`, replacing the "read by AI" key;
+  the line is no longer shown since #622, the key is left unused)
   and the pages note asks to check names for misread words, both drafts for
   #558; `FlowScanServer.enqueueMenu` answers a read menu, and
   `scan_keton_pages_flow_test.dart` is new.

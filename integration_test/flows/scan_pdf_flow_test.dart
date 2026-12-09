@@ -72,11 +72,11 @@ void main() {
         expect(pages.single.bytes, orderedEquals(pdfBytes));
 
         // Assert: the menu screen shows the transcribed dishes and the
-        // honest source line, with no price.
+        // way back to the pages, with no price.
         expect(find.byType(DishCard), findsNWidgets(2));
         expect(find.text(scannedReplyDishNames[0]), findsOneWidget);
         expect(find.text(scannedReplyDishNames[1]), findsOneWidget);
-        expect(find.text(_en.scannedMenuReadFromPages), findsOneWidget);
+        expect(find.text(_en.scannedMenuViewPages), findsOneWidget);
         expect(find.textContaining('₪'), findsNothing);
 
         // Act: open the pages the menu was read from.

@@ -1208,8 +1208,9 @@ scan; if consent is later withdrawn the reuse check fails and the text router
 runs the heuristic over the transcription, which is correct by construction.
 The registry holds the last few scans' pages in memory only — never Hive,
 never JSON, never a log — so while it has a scan's pages the menu header
-says "Read from your pages" and offers "View pages" (a bottom sheet of
-thumbnails; a PDF shows as a labelled tile), letting the user check the
+offers "View pages" (a bottom sheet of thumbnails; a PDF shows as a labelled
+tile; since #622 with no "Read from your pages" line of its own, which
+repeated the source line above it), letting the user check the
 transcription against the photograph. After a restart the pages are gone and
 the menu reads as a pasted one.
 
@@ -3119,7 +3120,19 @@ fallback when a platform blocks the browser (§6, §13); this builds it.
   `מנות ראשונות`, `Starters`, `תפריט פסח`) is a header with or without prices,
   `# ` marks a header, and an emoji before a short line heads a section where
   the paste's emoji mostly start unpriced lines; the scan structurers read the
-  same names as headings.
+  same names as headings. Since #620 a notice line (`noticeLineWordsHe/En`:
+  VAT, service, booking, kashrut, allergens, a marking legend) is read before
+  the description, header and blank-line rules: it is a dish of its own that
+  `dishKindOf` calls a notice, wherever it stands, and it is left out of the
+  counts those rules read. Since #621 a name between two runs of one mark
+  (`headingWrapMarks`: `== דגים ==`, `--- תוספות ---`, `*** שתייה ***`, at
+  most four words) is a header without them, in a paste and in both scan
+  structurers, and a plural section name (`sectionNamesByDishHe`: `סלטים`)
+  heads its section when the next line holds its singular. Since #622 the
+  dishes before the first heading of a paste or a scan have no section header
+  and no chip (`MenuController.unheadedCategory`), and a scan line set as a
+  heading that names no section (marks inside, a fragment of two scripts, a
+  lone Latin word on a Hebrew page) is dropped (`heading_name`).
 - **The reference.** A paste's `VenueRef` is `scan/<hex of
   TextNormaliser.menuFingerprint(menu)>`, eight digits, so the same dishes pasted
   again are the same cache entry (the price does not enter the fingerprint) and
@@ -4651,7 +4664,7 @@ skipped, dishes.
 **The app.** The contract did not change, so neither did the chain:
 `BackendScannedMenuClassifier` already accepted any engine in a 200. The menu
 screen's line under a scan reads "Read from your pages" (`scannedMenuReadFromPages`,
-"נקרא מהעמודים שלכם") in place of "read by AI", and the pages note asks the
+"נקרא מהעמודים שלכם"; no longer shown since #622) in place of "read by AI", and the pages note asks the
 user to check dish names for misread words; both are drafts for the copy
 review (#558). A new flow, `scan_keton_pages_flow_test.dart`, photographs two
 pages over a scripted server and sees four dishes under two page headers

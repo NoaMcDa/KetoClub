@@ -664,13 +664,41 @@ final class MenuController extends ChangeNotifier {
   /// menu order (issue #51's category jump) — the same order
   /// [visibleRows] itself already walks categories in, so this needs no
   /// filter logic of its own beyond reading that result.
+  ///
+  /// [unheadedCategory] is left out (issue #622): the dishes before a
+  /// pasted or scanned menu's first heading sit under no section, so no
+  /// chip names one.
   List<String> get visibleCategories {
+    final unheaded = unheadedCategory;
     final seen = <String>{};
     final ordered = <String>[];
     for (final row in visibleRows) {
+      if (row.category == unheaded) continue;
       if (seen.add(row.category)) ordered.add(row.category);
     }
     return ordered;
+  }
+
+  /// The name of the category a pasted or scanned menu files the dishes
+  /// before its first heading under ([pastedCategoryId],
+  /// [scannedCategoryId]), or null when [menu] has none: every platform
+  /// and website menu, and a paste that opens with a heading.
+  ///
+  /// That name is a placeholder ("Pasted menu", "תפריט סרוק") which only
+  /// repeats the source label under the menu's name, so the menu screen
+  /// draws no heading over those dishes and no chip for them (issue
+  /// #622). The category still counts in [categoryCount]: the sections
+  /// after it are headed.
+  String? get unheadedCategory {
+    final currentMenu = _menu;
+    if (currentMenu == null) return null;
+    if (currentMenu.venueRef.source != MenuSource.scan) return null;
+    for (final category in currentMenu.categories) {
+      if (category.id == pastedCategoryId || category.id == scannedCategoryId) {
+        return category.name;
+      }
+    }
+    return null;
   }
 
   /// How many categories the menu's dishes sit in, whatever the filter or

@@ -190,7 +190,7 @@ void main() {
         expect(find.byType(ScannedPageHeader), findsNWidgets(2));
         expect(find.text(_en.scannedPageHeader(1, 2)), findsOneWidget);
         expect(find.text(_en.scannedPageHeader(2, 2)), findsOneWidget);
-        expect(find.text(_en.scannedMenuReadFromPages), findsOneWidget);
+        expect(find.text(_en.scannedMenuViewPages), findsOneWidget);
         expect(find.textContaining('₪'), findsNothing);
 
         // Assert: Keton's verdicts, and its chip with the version stamped,
