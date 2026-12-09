@@ -938,10 +938,10 @@ abstract class AppLocalizations {
   /// **'Remove {venue}'**
   String savedRemoveSemanticLabel(String venue);
 
-  /// No description provided for @savedRemovedMessage.
+  /// The bar after a Recent row is removed. The name sits between U+2068 and U+2069 (a first-strong isolate) and nothing follows it: a name cut with an ellipsis, or one in the other language, keeps its own direction, and no full stop lands beside its first word (issue #639).
   ///
   /// In en, this message translates to:
-  /// **'Removed {venue}.'**
+  /// **'Removed: ⁨{venue}⁩'**
   String savedRemovedMessage(String venue);
 
   /// No description provided for @savedExpiresMinutes.

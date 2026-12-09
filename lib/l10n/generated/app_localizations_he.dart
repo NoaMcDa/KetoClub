@@ -532,7 +532,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String savedRemovedMessage(String venue) {
-    return '$venue הוסרה.';
+    return 'התפריט הוסר: ⁨$venue⁩';
   }
 
   @override
@@ -1026,15 +1026,14 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get legendKetonOrderAsIs =>
-      'שום דבר בטקסט המנה לא מצביע על פחמימות: להזמין כמו שהיא.';
+      'שום דבר בטקסט לא מצביע על פחמימות: להזמין כמו שהוא.';
 
   @override
   String get legendKetonModifiable =>
       'קיטוגנית אחרי שינוי או שאלה למטבח: לפעול לפי ההנחיה בכרטיס.';
 
   @override
-  String get legendKetonNonKeto =>
-      'בנויה על פחמימות ששום שינוי לא יתקן: לוותר.';
+  String get legendKetonNonKeto => 'בנויה על פחמימות ששום שינוי לא יתקן: לדלג.';
 
   @override
   String legendEngineModel(String name) {
@@ -1834,7 +1833,7 @@ class AppLocalizationsHe extends AppLocalizations {
       'טווחי פחמימות נטו טיפוסיים למנה סטנדרטית. כל הנתונים הם הערכות — הערכים האמיתיים משתנים לפי מותג, גודל ומתכון.';
 
   @override
-  String get drinksGuideSectionOrderAsIs => 'להזמין כמו שזה';
+  String get drinksGuideSectionOrderAsIs => 'להזמין כמו שהוא';
 
   @override
   String get drinksGuideSectionSwap => 'לבקש החלפה';
