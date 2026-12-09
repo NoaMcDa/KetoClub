@@ -1217,10 +1217,10 @@ class AppLocalizationsHe extends AppLocalizations {
   String get websiteMenuNotFoundTitle => 'לא נמצא תפריט';
 
   @override
-  String get websiteDisallowedByRobotsTitle => 'האתר מבקש שלא יקראו אותו';
+  String get websiteDisallowedByRobotsTitle => 'האתר לא מתיר קריאה';
 
   @override
-  String get websiteJsOnlyPageTitle => 'התפריט דורש JavaScript';
+  String get websiteJsOnlyPageTitle => 'נדרש JavaScript';
 
   @override
   String get websiteUnreachableTitle => 'לא ניתן להגיע לאתר';

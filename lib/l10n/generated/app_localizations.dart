@@ -1964,7 +1964,7 @@ abstract class AppLocalizations {
   /// **'Read a moment ago'**
   String get websiteRateLimitedTitle;
 
-  /// The sixteen titles above, from fetchFailedOfflineTitle to this one: the app bar and browser-tab title of the page for a menu that could not be opened, one per reason (issue #623). Short: an app bar holds about 26 characters.
+  /// The sixteen titles above, from fetchFailedOfflineTitle to this one: the app bar and browser-tab title of the page for a menu that could not be opened, one per reason (issue #623). Short: at 390px the app bar holds about 26 English characters and, in its wider Hebrew face, about 19.
   ///
   /// In en, this message translates to:
   /// **'PDF menu not read'**

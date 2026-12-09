@@ -144,11 +144,13 @@ void main() {
         final l10n = lookupAppLocalizations(locale);
 
         // Act & Assert: the longest that fits beside the Back arrow at
-        // 390px is about 26 characters.
+        // 390px is about 26 characters, and in the app bar's wider Hebrew
+        // face about 19.
+        final longest = locale.languageCode == 'he' ? 19 : 26;
         for (final reason in MenuFetchFailureReason.values) {
           expect(
             fetchFailureTitle(reason, l10n).length,
-            lessThanOrEqualTo(26),
+            lessThanOrEqualTo(longest),
             reason: '$reason',
           );
         }
