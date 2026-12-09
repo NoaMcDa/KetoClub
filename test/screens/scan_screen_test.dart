@@ -1523,6 +1523,100 @@ void main() {
       });
     }
 
+    testWidgets('the same Move button pressed twice running keeps the focus '
+        'on the moved page both times (#627)', (tester) async {
+      // Arrange: four pages, so page 1 can go down twice before the end.
+      final pages = [_jpeg(1), _jpeg(2), _jpeg(3), _jpeg(4)];
+      await _pump(tester, controller, picker: picker);
+      controller.addPages(pages);
+      await tester.pumpAndSettle();
+      var reached = false;
+      for (var press = 0; press < 40 && !reached; press++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        reached =
+            _focusedIconButton()?.tooltip == _en.scanScreenMovePageDown(1);
+      }
+      expect(reached, isTrue);
+
+      // Act / Assert: down, down, then up, up, the same button each pair.
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(_focusedIconButton()?.tooltip, _en.scanScreenMovePageDown(2));
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(controller.pages, [pages[1], pages[2], pages[0], pages[3]]);
+      expect(_focusedIconButton()?.tooltip, _en.scanScreenMovePageDown(3));
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(_focusedIconButton()?.tooltip, _en.scanScreenMovePageUp(4));
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(_focusedIconButton()?.tooltip, _en.scanScreenMovePageUp(3));
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(controller.pages, [pages[1], pages[0], pages[2], pages[3]]);
+      expect(_focusedIconButton()?.tooltip, _en.scanScreenMovePageUp(2));
+    });
+
+    testWidgets('the focus is given up for the frame that moves the rows, '
+        'then taken by the moved button: a browser focuses an element '
+        'again only when its node goes from unfocused to focused (#627)', (
+      tester,
+    ) async {
+      // Arrange
+      final handle = tester.ensureSemantics();
+      await _pump(tester, controller, picker: picker);
+      controller.addPages([_jpeg(1), _jpeg(2), _jpeg(3)]);
+      await tester.pumpAndSettle();
+      var reached = false;
+      for (var press = 0; press < 40 && !reached; press++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        reached =
+            _focusedIconButton()?.tooltip == _en.scanScreenMovePageDown(1);
+      }
+      expect(reached, isTrue);
+
+      /// Whether the semantics tree holds a focused Move button.
+      bool aMoveButtonIsFocused() => find
+          .byWidgetPredicate(
+            (w) =>
+                w is IconButton &&
+                (w.tooltip?.startsWith('Move page') ?? false),
+          )
+          .evaluate()
+          .any(
+            (e) =>
+                tester
+                    .getSemantics(find.byWidget(e.widget))
+                    .flagsCollection
+                    .isFocused
+                    .toBoolOrNull() ??
+                false,
+          );
+      expect(aMoveButtonIsFocused(), isTrue);
+
+      // Act: the press, and the one frame that moves the rows.
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+
+      // Assert: no Move button is focused in that frame's semantics.
+      expect(aMoveButtonIsFocused(), isFalse);
+
+      // Act: the next frame.
+      await tester.pumpAndSettle();
+
+      // Assert: the moved page's button is.
+      expect(_focusedIconButton()?.tooltip, _en.scanScreenMovePageDown(2));
+      expect(aMoveButtonIsFocused(), isTrue);
+      handle.dispose();
+    });
+
     testWidgets('after Move up the focus is on the moved page, and on its '
         'Move down button once it is first (#627)', (tester) async {
       // Arrange

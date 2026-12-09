@@ -245,6 +245,14 @@ class _ScanScreenState extends State<ScanScreen> {
     final controller = context.read<ScanController>();
     final pages = controller.pages;
     final page = pages[from];
+    // The focus is given up before the rows move and asked for again once
+    // they have: in a browser the moved row's elements are taken out of
+    // the page and put back, which drops the browser's own focus to the
+    // document, and the web engine focuses an element again only when it
+    // sees its node go from unfocused to focused. A button that kept the
+    // focus through the move would be left with a focus ring and no
+    // browser focus, which is what a screen reader follows.
+    FocusManager.instance.primaryFocus?.unfocus();
     controller.movePage(from, to);
     final _MoveButton button;
     if (to < from) {
@@ -857,7 +865,10 @@ class _PageRowState extends State<_PageRow> {
   @override
   void didUpdateWidget(_PageRow oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.focusMove != oldWidget.focusMove) _focusMoveButton();
+    // Every build that names a button is a move's own build (the screen
+    // names one for a single frame), so it is asked for each time: the
+    // same button twice running is two requests, not none.
+    _focusMoveButton();
   }
 
   @override
