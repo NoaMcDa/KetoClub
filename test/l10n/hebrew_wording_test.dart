@@ -9,6 +9,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ketoclub/l10n/generated/app_localizations_en.dart';
 import 'package:ketoclub/l10n/generated/app_localizations_he.dart';
 
 /// The Hebrew messages, by key.
@@ -124,6 +125,59 @@ void main() {
 
       expect(he.scanScreenPageSizeKb(53), '${_lri}53 KB$_pdi');
       expect(he.scanScreenPageTooLarge(10), contains('${_lri}10 MB$_pdi'));
+    });
+  });
+
+  group('one name per verdict (issue #639)', () {
+    test('the first verdict is "להזמין כמו שהוא" on the tile, the badge, '
+        'the legend and the drinks guide', () {
+      // Arrange
+      final he = AppLocalizationsHe();
+      final name = he.verdictOrderAsIs;
+
+      // Assert
+      expect(name, 'להזמין כמו שהוא');
+      expect(he.tileGreenLabel, name);
+      expect(he.drinksGuideSectionOrderAsIs, name);
+      // The legend's sentence ends in the name itself, and names no
+      // feminine dish (מנה) that the masculine "שהוא" would contradict.
+      expect(he.legendKetonOrderAsIs, endsWith(' $name.'));
+      expect(he.legendKetonOrderAsIs, isNot(contains('המנה')));
+    });
+
+    test('the last verdict is "לדלג" on the tile, the badge, the legend and '
+        'the drinks guide', () {
+      final he = AppLocalizationsHe();
+      final name = he.verdictNonKeto;
+
+      expect(he.tileRedLabel, name);
+      expect(he.drinksGuideSectionSkip, name);
+      expect(he.legendKetonNonKeto, endsWith(' $name.'));
+    });
+
+    test('no Hebrew string spells "order as it is" another way', () {
+      // Arrange: "להזמין כמו ש" followed by anything but "הוא", or the
+      // plural "הן" where a sentence counts dishes (מנות ... כמו שהן).
+      final otherSpelling = RegExp(
+        r'להזמין כמו ש(?!(?:הוא|הן)(?!\p{L}))',
+        unicode: true,
+      );
+
+      // Assert: the pattern finds the old spellings, and passes the name.
+      expect('להזמין כמו שהיא.'.contains(otherSpelling), isTrue);
+      expect('להזמין כמו שזה'.contains(otherSpelling), isTrue);
+      expect('להזמין כמו שהוא.'.contains(otherSpelling), isFalse);
+      expect('מנות שאפשר להזמין כמו שהן'.contains(otherSpelling), isFalse);
+      expect(_offenders(_hebrew(), otherSpelling), isEmpty);
+    });
+
+    test('the English drinks guide heads its sections with the verdict '
+        'names', () {
+      final en = AppLocalizationsEn();
+
+      expect(en.tileGreenLabel, en.verdictOrderAsIs);
+      expect(en.drinksGuideSectionOrderAsIs, en.verdictOrderAsIs.toUpperCase());
+      expect(en.drinksGuideSectionSkip, en.verdictNonKeto.toUpperCase());
     });
   });
 }

@@ -213,7 +213,7 @@
   "@savedRemoveSemanticLabel": {
     "placeholders": { "venue": { "type": "String" } }
   },
-  "savedRemovedMessage": "{venue} הוסרה.",
+  "savedRemovedMessage": "התפריט הוסר: \u2068{venue}\u2069",
   "@savedRemovedMessage": {
     "placeholders": { "venue": { "type": "String" } }
   },
@@ -406,9 +406,9 @@
   "legendHide": "הסתר את המקרא",
   "legendNote": "כך הכללים של קטוקלאב מגדירים כל תוצאה.",
   "legendEngines": "כללים: בדיקות מילות מפתח של קטוקלאב על טקסט המנה, בלי הערכת פחמימות.",
-  "legendKetonOrderAsIs": "שום דבר בטקסט המנה לא מצביע על פחמימות: להזמין כמו שהיא.",
+  "legendKetonOrderAsIs": "שום דבר בטקסט לא מצביע על פחמימות: להזמין כמו שהוא.",
   "legendKetonModifiable": "קיטוגנית אחרי שינוי או שאלה למטבח: לפעול לפי ההנחיה בכרטיס.",
-  "legendKetonNonKeto": "בנויה על פחמימות ששום שינוי לא יתקן: לוותר.",
+  "legendKetonNonKeto": "בנויה על פחמימות ששום שינוי לא יתקן: לדלג.",
   "legendEngineModel": "{name}: המסווג של קטוקלאב. הוא קורא את הטקסט של כל מנה בשרת של קטוקלאב ואינו נותן הערכת פחמימות.",
   "@legendEngineModel": {
     "placeholders": { "name": { "type": "String" } }
@@ -480,7 +480,7 @@
   "sourcePasted": "תפריט שהודבק",
   "sourceScanOrPaste": "תפריט שנסרק או הודבק",
   "sourceWebsite": "אתר המסעדה",
-  "sourceWithCity": "{platform} · {city}",
+  "sourceWithCity": "{platform} · \u2068{city}\u2069",
   "@sourceWithCity": {
     "placeholders": {
       "platform": { "type": "String" },
@@ -737,7 +737,7 @@
   "hiddenCarbsCertaintyLikely": "סביר",
   "drinksGuideTitle": "מדריך שתייה",
   "drinksGuideDisclaimer": "טווחי פחמימות נטו טיפוסיים למנה סטנדרטית. כל הנתונים הם הערכות — הערכים האמיתיים משתנים לפי מותג, גודל ומתכון.",
-  "drinksGuideSectionOrderAsIs": "להזמין כמו שזה",
+  "drinksGuideSectionOrderAsIs": "להזמין כמו שהוא",
   "drinksGuideSectionSwap": "לבקש החלפה",
   "drinksGuideSectionSkip": "לדלג",
   "drinksGuideCarbsSemanticLabel": "הערכת פחמימות נטו, לא מאומתת: {range}",

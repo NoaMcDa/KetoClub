@@ -532,7 +532,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String savedRemovedMessage(String venue) {
-    return 'Removed $venue.';
+    return 'Removed: ⁨$venue⁩';
   }
 
   @override
@@ -1196,7 +1196,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String sourceWithCity(String platform, String city) {
-    return '$platform · $city';
+    return '$platform · ⁨$city⁩';
   }
 
   @override

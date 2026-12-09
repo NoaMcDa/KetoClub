@@ -397,11 +397,7 @@ class _MenuScreenState extends State<MenuScreen> {
           : ValueListenableBuilder<bool>(
               valueListenable: _headerScrolledPast,
               builder: (context, scrolledPast, _) => scrolledPast
-                  ? Text(
-                      _displayName(controller, l10n),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    )
+                  ? _appBarName(context, _displayName(controller, l10n))
                   : const SizedBox.shrink(),
             ),
       actions: [
@@ -440,6 +436,18 @@ class _MenuScreenState extends State<MenuScreen> {
       ],
     );
   }
+
+  /// The menu's [name] in the app bar, on one line (issue #237).
+  ///
+  /// Laid out in the name's own direction, as the body header's is (issue
+  /// #638): a Hebrew name in the English UI is cut after the last word
+  /// shown, with the dots there, not before its first word.
+  static Widget _appBarName(BuildContext context, String name) => Text(
+    name,
+    maxLines: 1,
+    overflow: TextOverflow.ellipsis,
+    textDirection: contentDirection(name, Directionality.of(context)),
+  );
 
   /// Records whether the body is laid out in two panes (issue #225) and,
   /// when that just changed, re-derives [_headerScrolledPast] after the
@@ -953,22 +961,30 @@ class _MenuScreenState extends State<MenuScreen> {
       ),
     );
     if (!twoPane) return dishList;
+    // Each pane is one focus traversal group (issue #638): Tab walks the
+    // whole side pane, then the dishes. In one group the reading order
+    // sorted both panes' controls together by their height on screen, so
+    // the ring jumped from the tiles to the first dish and back to Filters.
+    // The side pane is the row's first child, so it comes first in either
+    // direction.
     return Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SizedBox(
           width: _sidePaneWidth,
-          // Scrolls on its own when an open Filters row or a short window
-          // makes the pane taller than the screen; not the primary scroll
-          // view, which is the dish list's.
-          child: ListView(
-            primary: false,
-            padding: const EdgeInsets.fromLTRB(20, _listTopPadding, 20, 24),
-            children: [...top, ...chips],
+          child: FocusTraversalGroup(
+            // Scrolls on its own when an open Filters row or a short
+            // window makes the pane taller than the screen; not the
+            // primary scroll view, which is the dish list's.
+            child: ListView(
+              primary: false,
+              padding: const EdgeInsets.fromLTRB(20, _listTopPadding, 20, 24),
+              children: [...top, ...chips],
+            ),
           ),
         ),
         const VerticalDivider(width: 1),
-        Expanded(child: dishList),
+        Expanded(child: FocusTraversalGroup(child: dishList)),
       ],
     );
   }

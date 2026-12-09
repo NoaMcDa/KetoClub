@@ -16,6 +16,7 @@ import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/venue/venue_ref_resolver.dart';
 import 'package:ketoclub/state/menu_controller.dart';
+import 'package:ketoclub/utils/direction_isolate.dart';
 import 'package:ketoclub/utils/menu_name.dart';
 
 /// The name [ref]'s menu goes by (issue #609): [name] when it has a
@@ -76,6 +77,11 @@ String scanSourceName(ScanOrigin origin, AppLocalizations l10n) =>
 /// never [title] again. A website whose name is its host is labelled
 /// "Restaurant website"; any other source named as its title is left out,
 /// leaving the city alone, or null when there is no city either.
+///
+/// The city is direction-isolated (issue #638), by `sourceWithCity`'s own
+/// marks or, alone, by [directionIsolated]: it is the one part of the
+/// line that may be in the other language, and a Hebrew city in an
+/// English line otherwise pulls the age's number to its far side.
 String? menuSourceLabel(
   VenueRef ref,
   AppLocalizations l10n, {
@@ -88,7 +94,9 @@ String? menuSourceLabel(
     source = ref.source == MenuSource.website ? l10n.sourceWebsite : null;
   }
   if (city == null || city.trim().isEmpty) return source;
-  return source == null ? city : l10n.sourceWithCity(source, city);
+  return source == null
+      ? directionIsolated(city)
+      : l10n.sourceWithCity(source, city);
 }
 
 /// A menu's line under its name: [label] (from [menuSourceLabel]) and
