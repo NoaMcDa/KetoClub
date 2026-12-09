@@ -480,7 +480,7 @@
   "sourcePasted": "תפריט שהודבק",
   "sourceScanOrPaste": "תפריט שנסרק או הודבק",
   "sourceWebsite": "אתר המסעדה",
-  "sourceWithCity": "{platform} · {city}",
+  "sourceWithCity": "{platform} · \u2068{city}\u2069",
   "@sourceWithCity": {
     "placeholders": {
       "platform": { "type": "String" },

@@ -612,8 +612,9 @@
   "@sourceWebsite": {
     "description": "The label under a website menu's name when that name is already the site's address (#609)."
   },
-  "sourceWithCity": "{platform} · {city}",
+  "sourceWithCity": "{platform} · \u2068{city}\u2069",
   "@sourceWithCity": {
+    "description": "A menu's source with the venue's city beside it. The city sits between U+2068 and U+2069 (a first-strong isolate), so a Hebrew city in an English line, or a Latin one in a Hebrew line, does not reorder the age that follows it (issue #638).",
     "placeholders": {
       "platform": { "type": "String" },
       "city": { "type": "String" }
