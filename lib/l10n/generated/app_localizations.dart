@@ -956,10 +956,10 @@ abstract class AppLocalizations {
   /// **'Kept, no expiry'**
   String get savedKept;
 
-  /// No description provided for @savedScanKept.
+  /// On a pasted or scanned menu's row in Recent, in place of an expiry countdown: it is kept with no expiry because no platform holds another copy of it. Short enough for one line on a phone (#628).
   ///
   /// In en, this message translates to:
-  /// **'Kept: a pasted or scanned menu has no other copy'**
+  /// **'Kept: the only copy'**
   String get savedScanKept;
 
   /// No description provided for @savedKeep.

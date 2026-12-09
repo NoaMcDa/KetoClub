@@ -368,6 +368,11 @@ Route<void>? generateRoute(
 /// not a route. This keeps Explore underneath, so Back still lands there,
 /// and says when an address leads nowhere. A query string the path alone
 /// would match (`/?utm_source=…`) is read as that path.
+///
+/// A tab's own address ([isTabRootPath]) opens that tab alone, exactly as
+/// a tap on the navigation bar leaves it (issue #628): with Explore under
+/// it the tab's title row grew a Back arrow it does not have otherwise.
+/// Back from it still lands on Explore, which `AppShell` sees to (#262).
 List<Route<dynamic>> generateInitialRoutes(
   String initialRoute,
   AppDependencies dependencies,
@@ -380,8 +385,17 @@ List<Route<dynamic>> generateInitialRoutes(
       generateRoute(settings, dependencies) ??
       generateRoute(RouteSettings(name: path), dependencies) ??
       notFoundRoute(settings);
+  if (isTabRootPath(path)) return <Route<dynamic>>[target];
   return <Route<dynamic>>[home, target];
 }
+
+/// Whether [path] is the address of a tab other than Explore: the Scan,
+/// Recent or Settings tab's root (issue #628). Opened by its address, such
+/// a tab is the only route, as it is when chosen from the navigation bar.
+bool isTabRootPath(String path) =>
+    path == scanRoutePath ||
+    path == savedRoutePath ||
+    path == settingsRoutePath;
 
 /// The page shown for an address that is no route of ours (issue #595): a
 /// tab-root page under Explore, saying so, with a way back to Explore.

@@ -222,7 +222,7 @@
   },
   "savedExpired": "פג תוקף, יתרענן בפתיחה",
   "savedKept": "נשמר, ללא תפוגה",
-  "savedScanKept": "נשמר: לתפריט שהודבק או נסרק אין עותק אחר",
+  "savedScanKept": "נשמר: העותק היחיד",
   "savedKeep": "שמור",
   "savedKeepSemanticLabel": "שמור את {venue} מעבר לתפוגה",
   "@savedKeepSemanticLabel": {

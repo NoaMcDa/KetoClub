@@ -80,6 +80,110 @@ void main() {
     });
   });
 
+  group("a scanned menu's name (issue #628)", () {
+    test('is made of the first lines that hold words, not the first lines '
+        'read', () {
+      // Arrange: what a reader makes of a page's top: a lone word, a
+      // tagline, a column heading, a misread line, then the dishes.
+      final menu = _mains([
+        _dish('a', 'שלום', page: 1),
+        _dish('b', 'פיצה. פסטה', page: 1),
+        _dish('c', 'קטן / גדול', page: 1),
+        _dish('d', 'סלט ירוק XQ עם ו', page: 1),
+        _dish('e', 'מרק עדשים.', page: 1),
+        _dish('f', '2 ביצים קשות', page: 1),
+        _dish('g', 'שניצל בפיתה', page: 2),
+      ]);
+
+      // Act / Assert: the marks at a line's ends are no part of the name.
+      expect(firstDishNamesOf(menu), ['מרק עדשים', '2 ביצים קשות']);
+    });
+
+    test('falls back on the first other lines when too few hold words', () {
+      // Arrange
+      final menu = _mains([
+        _dish('a', 'שלום', page: 1),
+        _dish('b', '***', page: 1),
+        _dish('c', 'קטן / גדול', page: 1),
+        _dish('d', 'מרק עדשים', page: 1),
+      ]);
+
+      // Act / Assert: the line that holds words first, then the first
+      // other line that is left with anything.
+      expect(firstDishNamesOf(menu), ['מרק עדשים', 'שלום']);
+    });
+
+    test('a pasted menu keeps its first two dishes, single words and all', () {
+      // Arrange: no dish carries a page.
+      final menu = _mains([
+        _dish('a', 'שקשוקה'),
+        _dish('b', 'חומוס.'),
+        _dish('c', 'סלט ירקות'),
+      ]);
+
+      // Act / Assert
+      expect(firstDishNamesOf(menu), ['שקשוקה', 'חומוס.']);
+    });
+
+    test('still skips a notice line of a scan', () {
+      // Arrange
+      final menu = _mains([
+        _dish('a', 'מרק עדשים', page: 1),
+        _dish('b', 'סלט ירקות', page: 1),
+        _dish('c', 'שניצל בפיתה', page: 1),
+      ]);
+
+      // Act
+      final names = firstDishNamesOf(
+        menu,
+        kinds: const {
+          'a': DishKind.notice,
+          'b': DishKind.food,
+          'c': DishKind.food,
+        },
+      );
+
+      // Assert
+      expect(names, ['סלט ירקות', 'שניצל בפיתה']);
+    });
+  });
+
+  group('holdsWords (issue #628)', () {
+    test('two or more words of one script hold words', () {
+      for (final line in [
+        'מרק עדשים',
+        "צ'יפס ביתי",
+        'סלט חצי-חצי',
+        'Grilled salmon',
+        'סלט ירוק...',
+        '2 ביצים קשות',
+        '"עוף בגריל"',
+        'שניצל בפיתה 52',
+      ]) {
+        expect(holdsWords(line), isTrue, reason: line);
+      }
+    });
+
+    test('fragments, headings and misread lines do not', () {
+      for (final line in [
+        '',
+        '   ',
+        '***',
+        '₪ 71',
+        'שלום',
+        'Menu',
+        'פיצה. פסטה',
+        'קטן / גדול',
+        'סלט ירוק XQ',
+        'סלט ירוק ו',
+        'עוף 300 גרם',
+        'סלט, עגבניות',
+      ]) {
+        expect(holdsWords(line), isFalse, reason: line);
+      }
+    });
+  });
+
   group('dishesTitle (issue #609)', () {
     test('joins the names, with an ellipsis only when there are more', () {
       expect(dishesTitle(['A', 'B'], dishCount: 2), 'A, B');

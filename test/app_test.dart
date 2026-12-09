@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart'
     show
         AppBar,
+        BackButton,
         LicensePage,
         MaterialApp,
         NavigationBar,
@@ -21,6 +22,7 @@ import 'package:ketoclub/screens/drinks_guide_screen.dart' show drinksRoutePath;
 import 'package:ketoclub/screens/licences_screen.dart';
 import 'package:ketoclub/screens/menu_screen.dart';
 import 'package:ketoclub/screens/not_found_screen.dart';
+import 'package:ketoclub/screens/saved_screen.dart';
 import 'package:ketoclub/screens/scan_screen.dart';
 import 'package:ketoclub/screens/settings_screen.dart';
 import 'package:ketoclub/screens/terms_screen.dart';
@@ -871,7 +873,7 @@ void main() {
       expect(find.byType(NotFoundScreen), findsOneWidget);
     });
 
-    test('generateInitialRoutes keeps Explore under every deep link', () {
+    test('generateInitialRoutes keeps Explore under a deep link to a page', () {
       // Arrange
       final dependencies = FakeAppDependencies().dependencies;
 
@@ -879,11 +881,78 @@ void main() {
       final home = generateInitialRoutes('/', dependencies);
       final menu = generateInitialRoutes('/venue/wolt/x', dependencies);
       final unknown = generateInitialRoutes('/x/y', dependencies);
+      final terms = generateInitialRoutes(termsRoutePath, dependencies);
 
       // Assert
       expect(home.map((r) => r.settings.name), ['/']);
       expect(menu.map((r) => r.settings.name), ['/', '/venue/wolt/x']);
       expect(unknown.map((r) => r.settings.name), ['/', '/x/y']);
+      expect(terms.map((r) => r.settings.name), ['/', termsRoutePath]);
+    });
+
+    test("generateInitialRoutes opens a tab's own address as that tab "
+        'alone (#628)', () {
+      // Arrange
+      final dependencies = FakeAppDependencies().dependencies;
+
+      for (final path in [scanRoutePath, savedRoutePath, settingsRoutePath]) {
+        // Act
+        final routes = generateInitialRoutes(path, dependencies);
+        final withQuery = generateInitialRoutes('$path?x=1', dependencies);
+
+        // Assert
+        expect(isTabRootPath(path), isTrue, reason: path);
+        expect(routes.map((r) => r.settings.name), [path], reason: path);
+        expect(withQuery, hasLength(1), reason: '$path?x=1');
+      }
+      expect(isTabRootPath('/'), isFalse);
+      expect(isTabRootPath(termsRoutePath), isFalse);
+      expect(isTabRootPath('/venue/wolt/x'), isFalse);
+    });
+
+    for (final (path, screen, index) in <(String, Type, int)>[
+      (scanRoutePath, ScanScreen, AppShell.scanIndex),
+      (savedRoutePath, SavedScreen, AppShell.savedIndex),
+      (settingsRoutePath, SettingsScreen, AppShell.settingsIndex),
+    ]) {
+      testWidgets('$path opened by its address has no Back arrow, as from '
+          'the navigation bar, and Back lands on Explore (#628)', (
+        tester,
+      ) async {
+        // Act: as a browser does on that address, or on a reload there.
+        await launchAt(tester, path);
+
+        // Assert: the tab, selected, with nothing to go back to in its
+        // title row.
+        expect(find.byType(screen), findsOneWidget);
+        expect(find.byType(BackButton), findsNothing);
+        expect(find.byTooltip('Back'), findsNothing);
+        final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
+        expect(bar.selectedIndex, index);
+        final navigator = tester.state<NavigatorState>(
+          find.byType(Navigator).first,
+        );
+        expect(navigator.canPop(), isFalse);
+
+        // Act: the browser's Back.
+        final handled = await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+
+        // Assert: Explore, not out of the app.
+        expect(handled, isTrue);
+        expect(find.byType(VenueSearchScreen), findsOneWidget);
+        expect(find.byType(screen), findsNothing);
+      });
+    }
+
+    testWidgets('a deep link to a page under a tab keeps its Back arrow '
+        '(#628)', (tester) async {
+      // Act
+      await launchAt(tester, termsRoutePath);
+
+      // Assert: the terms page is no tab root: Back goes to Explore.
+      expect(find.byType(TermsScreen), findsOneWidget);
+      expect(find.byType(BackButton), findsOneWidget);
     });
   });
 

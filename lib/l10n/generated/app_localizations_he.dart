@@ -565,7 +565,7 @@ class AppLocalizationsHe extends AppLocalizations {
   String get savedKept => 'נשמר, ללא תפוגה';
 
   @override
-  String get savedScanKept => 'נשמר: לתפריט שהודבק או נסרק אין עותק אחר';
+  String get savedScanKept => 'נשמר: העותק היחיד';
 
   @override
   String get savedKeep => 'שמור';

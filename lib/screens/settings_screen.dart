@@ -249,11 +249,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
             // Leads to the consent text rather than repeating it (issue
             // #592): the same long text twice on one screen read as two.
+            // Its arrow points up the page, where that text opens (issue
+            // #628): a chevron is the mark of the rows that open a page.
             ListTile(
               key: aboutPrivacyKey,
               leading: const Icon(Icons.privacy_tip_outlined),
               title: Text(l10n.settingsAboutPrivacy),
-              trailing: const Icon(Icons.chevron_right),
+              trailing: const Icon(Icons.arrow_upward),
               onTap: () => unawaited(_revealConsent()),
             ),
             ListTile(
@@ -556,19 +558,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                   // The artboard's "Clear" is a quiet `--red-ink` text
                   // action at the row's end, not a filled button: it is
-                  // destructive, and the dialog behind it asks first.
+                  // destructive, and the dialog behind it asks first. It
+                  // has half the row to fit a long label in, and sits at
+                  // the end of that half (issue #628): on a wide card it
+                  // was left at the half's start, mid-card.
                   Flexible(
-                    child: TextButton(
-                      style: TextButton.styleFrom(
-                        foregroundColor: VerdictColors.of(context).red.ink,
+                    child: Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: TextButton(
+                        style: TextButton.styleFrom(
+                          foregroundColor: VerdictColors.of(context).red.ink,
+                        ),
+                        // Nothing to clear with an empty Recent list (#596).
+                        onPressed: busy || controller.recentMenuCount == 0
+                            ? null
+                            : () => unawaited(
+                                _confirmAndClearCache(context, controller),
+                              ),
+                        child: Text(l10n.settingsClearCache),
                       ),
-                      // Nothing to clear with an empty Recent list (#596).
-                      onPressed: busy || controller.recentMenuCount == 0
-                          ? null
-                          : () => unawaited(
-                              _confirmAndClearCache(context, controller),
-                            ),
-                      child: Text(l10n.settingsClearCache),
                     ),
                   ),
                 ],

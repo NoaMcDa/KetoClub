@@ -562,8 +562,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get savedKept => 'Kept, no expiry';
 
   @override
-  String get savedScanKept =>
-      'Kept: a pasted or scanned menu has no other copy';
+  String get savedScanKept => 'Kept: the only copy';
 
   @override
   String get savedKeep => 'Keep';
