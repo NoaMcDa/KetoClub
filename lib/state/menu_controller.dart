@@ -33,6 +33,11 @@ import 'package:ketoclub/utils/verdict_counts.dart';
 /// stays [classifying], and a fallback after it failed reads as
 /// [classifyingRules] — the controller never restates the router's rules
 /// to predict which engine will run.
+///
+/// A wait is over the moment its answer is on screen (issue #626): the
+/// classifying values end when the analysis arrives, not when it has been
+/// stored, so the "Applying the rules…" strip never stands beside the
+/// verdicts it was waiting for. [settling] covers what is left.
 enum LoadPhase {
   /// Nothing is loading: no call is in flight, or the last one finished.
   idle,
@@ -47,7 +52,14 @@ enum LoadPhase {
   /// The on-device rule engine is running — because it was the only one
   /// allowed, or because the request to KetoClub's server just failed and
   /// it is the fallback.
-  classifyingRules;
+  classifyingRules,
+
+  /// The answer is in and on screen: the analysis, or why there is none.
+  /// What is left is the controller's own bookkeeping, storing the
+  /// analysis and recording the visit, which is nothing to wait for, so no
+  /// loader is shown for it (issue #626). Still a load in flight: a
+  /// refresh or a retry is refused until it ends.
+  settling;
 
   /// Whether this is one of the two classifying phases.
   bool get isClassifying => this == classifying || this == classifyingRules;
@@ -921,6 +933,7 @@ final class MenuController extends ChangeNotifier {
         if (!_isCurrent(generation)) return;
         if (reusable != null) {
           _analysis = reusable;
+          _settle();
         } else {
           await _classify(ref, fetchedMenu, options);
         }
@@ -1344,7 +1357,10 @@ final class MenuController extends ChangeNotifier {
   /// Clears [analysis] first and notifies, so the screen shows [menu]
   /// unjudged under a progress row while the engine runs, rather than
   /// the previous analysis — which may describe other dish text — or
-  /// nothing at all.
+  /// nothing at all. Once the engine answers, [phase] leaves the
+  /// classifying values and listeners are told ([_settle], issue #626),
+  /// before the result is stored: the progress row goes as the answer
+  /// arrives.
   ///
   /// The classifier never throws by contract, but should anything below
   /// it break that, [phase] is put back to [LoadPhase.idle] on the way
@@ -1370,6 +1386,9 @@ final class MenuController extends ChangeNotifier {
         return;
       }
       _analysis = analysis;
+      // The wait is over (issue #626): the answer shows now, not once it
+      // has been stored.
+      _settle();
       if (analysis is MenuAnalysed) {
         await _repository.saveAnalysis(ref, analysis);
       }
@@ -1382,6 +1401,16 @@ final class MenuController extends ChangeNotifier {
         notifyListeners();
       }
     }
+  }
+
+  /// Ends the wait a loader stands for (issue #626): [analysis] is
+  /// settled, so [phase] moves to [LoadPhase.settling] and listeners are
+  /// told at once. The screen then shows the answer with no loader beside
+  /// it, while the caller stores it and records the visit; the caller ends
+  /// the load.
+  void _settle() {
+    _phase = LoadPhase.settling;
+    notifyListeners();
   }
 
   /// Moves [phase] to the classifying value naming [engine], notifying

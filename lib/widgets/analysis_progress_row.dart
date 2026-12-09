@@ -13,10 +13,11 @@ import 'package:ketoclub/widgets/keto_loader.dart';
 /// wait goes on.
 ///
 /// Renders nothing outside [LoadPhase.isClassifying]: fetching has its
-/// own loader on the menu screen, and an idle screen has nothing to wait
-/// for. The label is a live region, so a screen reader hears the change
-/// when a request to KetoClub's server falls back to the rules; the
-/// kitchen talk is never announced.
+/// own loader on the menu screen, an idle screen has nothing to wait for,
+/// and once the answer is on screen ([LoadPhase.settling]) the wait is
+/// over (issue #626). The label is a live region, so a screen reader
+/// hears the change when a request to KetoClub's server falls back to the
+/// rules; the kitchen talk is never announced.
 class AnalysisProgressRow extends StatelessWidget {
   /// Creates a row describing [phase].
   const new({required this.phase, super.key});
@@ -36,7 +37,7 @@ class AnalysisProgressRow extends StatelessWidget {
 }
 
 String? _labelFor(LoadPhase phase, AppLocalizations l10n) => switch (phase) {
-  LoadPhase.idle || LoadPhase.fetching => null,
+  LoadPhase.idle || LoadPhase.fetching || LoadPhase.settling => null,
   LoadPhase.classifying => l10n.menuProgressAnalysing,
   LoadPhase.classifyingRules => l10n.menuProgressApplyingRules,
 };

@@ -32,7 +32,12 @@ Future<void> _pump(
 
 void main() {
   group('AnalysisProgressRow', () {
-    for (final phase in [LoadPhase.idle, LoadPhase.fetching]) {
+    // Settling: the answer is on screen, so the wait is over (issue #626).
+    for (final phase in [
+      LoadPhase.idle,
+      LoadPhase.fetching,
+      LoadPhase.settling,
+    ]) {
       testWidgets('build renders nothing for ${phase.name}', (tester) async {
         // Arrange
         await _pump(tester, AnalysisProgressRow(phase: phase));
@@ -42,6 +47,37 @@ void main() {
         expect(find.byType(Text), findsNothing);
       });
     }
+
+    testWidgets('a row that was waiting leaves nothing behind once the '
+        'answer is in: no orbit, no status and no semantics label (issue '
+        '#626)', (tester) async {
+      // Arrange: the rules are running. A loader never settles, so single
+      // frames are pumped while it shows.
+      final handle = tester.ensureSemantics();
+      await _pump(
+        tester,
+        const AnalysisProgressRow(phase: LoadPhase.classifyingRules),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(
+        find.bySemanticsLabel(_en.menuProgressApplyingRules),
+        findsOneWidget,
+      );
+
+      // Act: the answer arrives.
+      await _pump(tester, const AnalysisProgressRow(phase: LoadPhase.settling));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.byType(KetoLoaderStrip), findsNothing);
+      expect(find.byType(KetoOrbit), findsNothing);
+      expect(find.text(_en.menuProgressApplyingRules), findsNothing);
+      expect(
+        find.bySemanticsLabel(_en.menuProgressApplyingRules),
+        findsNothing,
+      );
+      handle.dispose();
+    });
 
     final expectedCopy = <LoadPhase, String>{
       LoadPhase.classifying: _en.menuProgressAnalysing,

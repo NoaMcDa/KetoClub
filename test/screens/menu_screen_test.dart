@@ -42,6 +42,7 @@ import 'package:ketoclub/widgets/content_width.dart';
 import 'package:ketoclub/widgets/dish_card.dart';
 import 'package:ketoclub/widgets/engine_chip.dart';
 import 'package:ketoclub/widgets/failure_copy.dart';
+import 'package:ketoclub/widgets/fetch_failure_action.dart';
 import 'package:ketoclub/widgets/keto_loader.dart';
 import 'package:ketoclub/widgets/keto_score_badge.dart';
 import 'package:ketoclub/widgets/menu_filters_row.dart';
@@ -523,6 +524,116 @@ void main() {
         gate.complete();
         await tester.pumpAndSettle();
       });
+    });
+
+    group('a finished wait leaves the screen (issue #626)', () {
+      for (final locale in const [Locale('en'), Locale('he')]) {
+        final l10n = locale.languageCode == 'he' ? _he : _en;
+
+        testWidgets('the rules strip is gone, by sight and by semantics, as '
+            'soon as the result is on screen, even while the analysis is '
+            'still being stored ($locale)', (tester) async {
+          // Arrange: KetoClub's server could not be reached, so the rules
+          // answer; the cache write that follows is held open, as a slow
+          // disk would hold it.
+          final handle = tester.ensureSemantics();
+          final classifierGate = Completer<void>();
+          final saveGate = Completer<void>();
+          final repository = FakeMenuRepository()
+            ..stub(_ref, MenuFetched(menu: _menuOf([_dish('Steak')])))
+            ..saveAnalysisGate = saveGate.future;
+          final classifier = FakeMenuClassifier()
+            ..announces = const [ClassifyingEngine.rules]
+            ..gate = classifierGate.future
+            ..derivedEngine = const RulesEngine(
+              reason: MenuAnalysisFailureReason.backendUnreachable,
+            );
+          final controller = _controllerFor(
+            repository: repository,
+            classifier: classifier,
+          );
+          await _pump(tester, controller, locale: locale);
+          // Single frames: a loader never settles.
+          await tester.pump();
+          await tester.pump();
+          expect(find.byType(KetoLoaderStrip), findsOneWidget);
+          expect(
+            find.bySemanticsLabel(l10n.menuProgressApplyingRules),
+            findsOneWidget,
+          );
+
+          // Act: the rules answer; the write is still open.
+          classifierGate.complete();
+          await tester.pump();
+          await tester.pump();
+
+          // Assert: the result and its notice, and no wait beside them.
+          expect(controller.phase, LoadPhase.settling);
+          expect(controller.isLoading, isTrue);
+          expect(find.byType(RulesReasonBanner), findsOneWidget);
+          expect(find.byType(DishCard), findsOneWidget);
+          expect(find.byType(KetoLoaderStrip), findsNothing);
+          expect(find.byType(KetoOrbit), findsNothing);
+          expect(find.byType(KitchenTalk), findsNothing);
+          expect(find.text(l10n.menuProgressApplyingRules), findsNothing);
+          expect(
+            find.bySemanticsLabel(l10n.menuProgressApplyingRules),
+            findsNothing,
+          );
+          expect(
+            find.bySemanticsLabel(l10n.menuProgressAnalysing),
+            findsNothing,
+          );
+
+          // Act: the write ends.
+          saveGate.complete();
+          await tester.pumpAndSettle();
+
+          // Assert
+          expect(controller.phase, LoadPhase.idle);
+          expect(find.byType(KetoLoaderStrip), findsNothing);
+          expect(find.byType(RulesReasonBanner), findsOneWidget);
+          handle.dispose();
+        });
+
+        testWidgets('a failed fetch leaves no "Reading the menu" beside the '
+            'failure, by sight or by semantics ($locale)', (tester) async {
+          // Arrange: the fetch is held open, so the loader is on screen.
+          final handle = tester.ensureSemantics();
+          final loadGate = Completer<void>();
+          final repository = FakeMenuRepository()
+            ..stub(
+              _ref,
+              const MenuFetchFailed(
+                reason: MenuFetchFailureReason.backendUnreachable,
+              ),
+            )
+            ..loadGate = loadGate.future;
+          final controller = _controllerFor(repository: repository);
+          await _pump(tester, controller, locale: locale);
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 300));
+          expect(find.byType(KetoLoaderStrip), findsOneWidget);
+          expect(find.bySemanticsLabel(l10n.menuLoading), findsOneWidget);
+
+          // Act: the fetch fails.
+          loadGate.complete();
+          await tester.pump();
+          await tester.pump();
+
+          // Assert: the failure page alone, in the very next frame.
+          expect(controller.fetchFailure, isNotNull);
+          expect(find.byType(FetchFailureAction), findsOneWidget);
+          expect(find.byType(KetoLoaderStrip), findsNothing);
+          expect(find.byType(KetoOrbit), findsNothing);
+          expect(find.byType(DishCardSkeleton), findsNothing);
+          expect(find.text(l10n.menuLoading), findsNothing);
+          expect(find.bySemanticsLabel(l10n.menuLoading), findsNothing);
+          await tester.pumpAndSettle();
+          expect(find.bySemanticsLabel(l10n.menuLoading), findsNothing);
+          handle.dispose();
+        });
+      }
     });
 
     testWidgets(
