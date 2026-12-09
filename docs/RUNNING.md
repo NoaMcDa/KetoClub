@@ -239,6 +239,14 @@ pasted deep link is a 404.
   `/index.html`, Netlify/Cloudflare Pages a `/* /index.html 200` rule. The
   `<base href>` must match the path the app is served from
   (`--base-href /sub/` for a sub-path). Hosting itself is issue #109.
+- **A website menu's address holds the site's own address** (issue #635):
+  the address bar shows `/venue/website/https://cafe.co.il/menu?lang=he`,
+  so the fallback must also cover a path whose last segment has a dot
+  (`/venue/website/https://example.com`); a server that merges the double
+  slash is forgiven (the app reads `https:/` too). A server that answers a dotted last segment as a missing
+  file (as the round's test server does) gives its own 404 for a site
+  address that ends in its host; rewrite every `/venue/...` path to
+  `index.html` before looking for a file.
 
 Two more web-only touches, checked by hand because no test drives a browser:
 
