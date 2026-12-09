@@ -36,6 +36,9 @@ final class FakeVisitHistoryStore implements VisitHistoryStore {
   /// Every ref passed to [remove], in call order.
   final List<VenueRef> removedRefs = <VenueRef>[];
 
+  /// Every entry passed to [restore], in call order.
+  final List<VisitEntry> restoredEntries = <VisitEntry>[];
+
   /// How many times [clear] has been called.
   int clearCallCount = 0;
 
@@ -117,6 +120,12 @@ final class FakeVisitHistoryStore implements VisitHistoryStore {
   Future<void> remove(VenueRef ref) async {
     removedRefs.add(ref);
     _entries.remove(ref.cacheKey);
+  }
+
+  @override
+  Future<void> restore(VisitEntry entry) async {
+    restoredEntries.add(entry);
+    _entries[entry.ref.cacheKey] = entry;
   }
 
   @override

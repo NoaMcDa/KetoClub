@@ -1054,9 +1054,49 @@ void main() {
       semantics.dispose();
     });
 
-    testWidgets('removing via the trailing action hides the row, shows an '
-        'undo SnackBar, and undo restores it without touching the '
-        'repository', (tester) async {
+    testWidgets('removing via the trailing action deletes the menu at '
+        'once, offers Undo, and Undo writes it back to both stores '
+        '(issue #640)', (tester) async {
+      // Arrange
+      final h = _Harness()
+        ..open(
+          CachedMenu(
+            menu: _menuWith(_woltRef, DateTime.now(), venueName: 'Vitrina'),
+          ),
+        );
+      await h.repository.pin(_woltRef);
+      final controller = h.controller;
+      await _pump(tester, controller);
+      await tester.pumpAndSettle();
+
+      // Act: remove. Two pumps: the first applies the rebuild and starts
+      // the SnackBar's enter animation, the second lets it finish.
+      await tester.tap(find.byTooltip(_en.savedRemove));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      // Assert: gone from the screen and from both stores already, so a
+      // reload now would not list it; Undo offered.
+      expect(find.text('Vitrina'), findsNothing);
+      expect(await h.history.read(_woltRef), isNull);
+      expect(await h.repository.cached(_woltRef), isNull);
+      expect(find.text(_en.savedRemovedMessage('Vitrina')), findsOneWidget);
+      expect(find.text(_en.savedUndo), findsOneWidget);
+
+      // Act: undo.
+      await tester.tap(find.text(_en.savedUndo));
+      await tester.pumpAndSettle();
+
+      // Assert: back on screen and in both stores, still kept.
+      expect(find.text('Vitrina'), findsOneWidget);
+      expect(await h.history.read(_woltRef), isNotNull);
+      expect(await h.repository.cached(_woltRef), isNotNull);
+      expect(h.repository.restoreCalls.single.pinned, isTrue);
+      expect(find.text(_en.savedUnkeep), findsOneWidget);
+    });
+
+    testWidgets('the undo SnackBar runs out after four seconds and the '
+        'removal stands, with nothing put back (issue #640)', (tester) async {
       // Arrange
       final h = _Harness()
         ..open(
@@ -1068,60 +1108,101 @@ void main() {
       await _pump(tester, controller);
       await tester.pumpAndSettle();
 
-      // Act: remove. Two pumps: the first applies the synchronous
-      // hide() rebuild and starts the SnackBar's enter animation, the
-      // second lets that animation finish so its text is on screen.
+      // Act: the SnackBar's timer starts once its entrance completes; the
+      // screen passes `persist: false`, or a bar with an action would
+      // never time out.
       await tester.tap(find.byTooltip(_en.savedRemove));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 3));
+
+      // Assert: still offered just before the four seconds are up.
+      expect(find.text(_en.savedUndo), findsOneWidget);
+
+      // Act
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.text(_en.savedUndo), findsNothing);
+      expect(h.repository.removedRefs, [_woltRef]);
+      expect(h.history.removedRefs, [_woltRef]);
+      expect(h.repository.restoreCalls, isEmpty);
+      expect(h.history.restoredEntries, isEmpty);
+    });
+
+    testWidgets('a second removal replaces the first bar at once, and its '
+        'Undo puts back only its own menu (issue #640)', (tester) async {
+      // Arrange
+      const otherRef = VenueRef(source: MenuSource.wolt, platformId: 'other');
+      final now = DateTime.now();
+      final h = _Harness()
+        ..open(CachedMenu(menu: _menuWith(_woltRef, now, venueName: 'Vitrina')))
+        ..open(
+          CachedMenu(
+            menu: _menuWith(
+              otherRef,
+              now.subtract(const Duration(minutes: 5)),
+              venueName: 'Other',
+            ),
+          ),
+        );
+      final controller = h.controller;
+      await _pump(tester, controller);
+      await tester.pumpAndSettle();
+
+      // Act: remove the first row, then the next one a moment later.
+      await tester.tap(find.byTooltip(_en.savedRemove).first);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.byTooltip(_en.savedRemove).first);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
-      // Assert: hidden immediately, undo offered.
-      expect(find.text('Vitrina'), findsNothing);
-      expect(find.text(_en.savedRemovedMessage('Vitrina')), findsOneWidget);
+      // Assert: the second bar is up now, not four seconds from now.
+      expect(find.text(_en.savedRemovedMessage('Other')), findsOneWidget);
+      expect(find.text(_en.savedRemovedMessage('Vitrina')), findsNothing);
       expect(find.text(_en.savedUndo), findsOneWidget);
 
-      // Act: undo.
+      // Act
       await tester.tap(find.text(_en.savedUndo));
       await tester.pumpAndSettle();
 
-      // Assert: restored, and neither store was ever asked to delete.
-      expect(find.text('Vitrina'), findsOneWidget);
-      expect(h.repository.removedRefs, isEmpty);
-      expect(h.history.removedRefs, isEmpty);
+      // Assert
+      expect(find.text('Other'), findsOneWidget);
+      expect(find.text('Vitrina'), findsNothing);
+      expect(await h.history.read(otherRef), isNotNull);
+      expect(await h.history.read(_woltRef), isNull);
     });
 
-    testWidgets(
-      'letting the undo SnackBar close without tapping undo deletes from '
-      'the repository',
-      (tester) async {
-        // Arrange
-        final h = _Harness()
-          ..open(
-            CachedMenu(
-              menu: _menuWith(_woltRef, DateTime.now(), venueName: 'Vitrina'),
-            ),
-          );
-        final controller = h.controller;
-        await _pump(tester, controller);
-        await tester.pumpAndSettle();
+    testWidgets('leaving the Recent tab takes the undo bar with it: no Undo '
+        'is left that does nothing (issue #640)', (tester) async {
+      // Arrange
+      final h = _Harness()
+        ..open(
+          CachedMenu(
+            menu: _menuWith(_woltRef, DateTime.now(), venueName: 'Vitrina'),
+          ),
+        );
+      final controller = h.controller;
+      await _pump(tester, controller);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip(_en.savedRemove));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text(_en.savedUndo), findsOneWidget);
 
-        // Act
-        await tester.tap(find.byTooltip(_en.savedRemove));
-        // The SnackBar's auto-dismiss timer starts only once its entrance
-        // animation completes, so settle that first, then advance the fake
-        // clock past the timer, then settle the exit animation so `closed`
-        // completes and the removal is committed. The screen passes
-        // `persist: false`, because a SnackBar with an action would
-        // otherwise never time out.
-        await tester.pumpAndSettle();
-        await tester.pump(const Duration(seconds: 5));
-        await tester.pumpAndSettle();
+      // Act: switch tabs the way AppShell does.
+      Navigator.of(tester.element(find.byType(SavedScreen)))
+          .pushReplacementNamed('/settings');
+      await tester.pumpAndSettle();
 
-        // Assert
-        expect(h.repository.removedRefs, [_woltRef]);
-        expect(h.history.removedRefs, [_woltRef]);
-      },
-    );
+      // Assert: the next tab shows no bar, and the removal stands.
+      expect(find.text('pushed:/settings'), findsOneWidget);
+      expect(find.text(_en.savedUndo), findsNothing);
+      expect(find.text(_en.savedRemovedMessage('Vitrina')), findsNothing);
+      expect(await h.history.read(_woltRef), isNull);
+      expect(h.repository.restoreCalls, isEmpty);
+    });
 
     testWidgets('an empty list shown after removing the only entry reads '
         'as the empty state', (tester) async {

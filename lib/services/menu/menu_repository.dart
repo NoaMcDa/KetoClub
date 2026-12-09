@@ -77,6 +77,12 @@ abstract interface class MenuRepository {
   /// [ref]. Never throws.
   Future<void> remove(VenueRef ref);
 
+  /// Puts [entry] back in the cache exactly as it was (its menu, with the
+  /// time it was fetched, and its analysis), kept past the cache window
+  /// when [pinned]: the undo of [remove] (issue #640). Replaces whatever
+  /// is cached for the same ref. Never throws.
+  Future<void> restore(CachedMenu entry, {bool pinned = false});
+
   /// Keeps or stops keeping [ref]'s cached menu past the cache window
   /// ([MenuCache.pin]). A pinned menu is served from the cache without a
   /// refetch until [load] is called with `forceRefresh`. A no-op when
@@ -214,6 +220,12 @@ final class CachedMenuRepository implements MenuRepository {
 
   @override
   Future<void> remove(VenueRef ref) => cache.remove(ref);
+
+  @override
+  Future<void> restore(CachedMenu entry, {bool pinned = false}) async {
+    await cache.write(entry);
+    await cache.pin(entry.menu.venueRef, pinned: pinned);
+  }
 
   @override
   Future<void> pin(VenueRef ref, {bool pinned = true}) =>

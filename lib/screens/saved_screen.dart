@@ -132,9 +132,22 @@ class SavedScreen extends StatefulWidget {
 class _SavedScreenState extends State<SavedScreen> {
   Timer? _tick;
 
+  /// This screen's own messenger (issue #640): the "Removed … Undo" bar
+  /// belongs to the Recent list, so it is shown here and goes when the tab
+  /// is left. Shown by the app's messenger it stayed up over the next tab,
+  /// where its Undo had nothing left to act on.
+  final GlobalKey<ScaffoldMessengerState> _messengerKey =
+      GlobalKey<ScaffoldMessengerState>();
+
+  /// Lets go of the removal whose Undo is on offer, if any: called when
+  /// its bar closes, and when this screen goes with the bar still up,
+  /// which closes the bar without a word (issue #640).
+  VoidCallback? _forgetOffered;
+
   @override
   void dispose() {
     _tick?.cancel();
+    _forgetOffered?.call();
     super.dispose();
   }
 
@@ -161,16 +174,19 @@ class _SavedScreenState extends State<SavedScreen> {
     final l10n = AppLocalizations.of(context)!;
     final controller = context.watch<SavedController>();
 
-    return Scaffold(
-      appBar: ContentAppBar(
-        appBar: AppBar(title: Text(l10n.savedPlaceholderTitle)),
-      ),
-      body: ContentWidth(
-        child: controller.isLoading
-            ? _loadingList(l10n)
-            : controller.entries.isEmpty
-            ? _emptyState(context, l10n)
-            : _list(context, l10n, controller),
+    return ScaffoldMessenger(
+      key: _messengerKey,
+      child: Scaffold(
+        appBar: ContentAppBar(
+          appBar: AppBar(title: Text(l10n.savedPlaceholderTitle)),
+        ),
+        body: ContentWidth(
+          child: controller.isLoading
+              ? _loadingList(l10n)
+              : controller.entries.isEmpty
+              ? _emptyState(context, l10n)
+              : _list(context, l10n, controller),
+        ),
       ),
     );
   }
@@ -309,45 +325,50 @@ class _SavedScreenState extends State<SavedScreen> {
     await controller.rename(entry.ref, name: result.name, city: result.city);
   }
 
-  /// Takes [entry] out of the visible list through [SavedController.hide]
-  /// and offers an undo `SnackBar`. Undone within the `SnackBar`'s
-  /// lifetime, [SavedController.restore] puts it back and nothing is ever
-  /// deleted from storage; left to run out, [SavedController.commitRemoval]
-  /// deletes it — from the history and the cache — once the `SnackBar`
-  /// closes.
+  /// Removes [entry] through [SavedController.remove], which deletes it
+  /// from the history and the cache at once (issue #640), and offers an
+  /// undo `SnackBar`. Undone within the `SnackBar`'s lifetime,
+  /// [SavedController.restore] writes it back as it was; once the
+  /// `SnackBar` closes, [SavedController.forget] lets go of the copy kept
+  /// for that undo.
+  ///
+  /// The bar replaces one still showing for an earlier removal, so the
+  /// latest removal's Undo is offered at once instead of waiting its turn
+  /// behind it. And it is shown by this screen's own messenger
+  /// ([_messengerKey]), so it leaves with the Recent tab.
   void _removeWithUndo(
     BuildContext context,
     SavedController controller,
     RecentEntry entry,
   ) {
-    final removed = controller.hide(entry.ref);
-    if (removed == null) return;
+    final removal = controller.remove(entry.ref);
+    if (removal == null) return;
+    final messenger = _messengerKey.currentState;
+    if (messenger == null) {
+      controller.forget(removal);
+      return;
+    }
     final l10n = AppLocalizations.of(context)!;
-    final title = _entryTitle(removed, l10n);
-    var undone = false;
+    final title = _entryTitle(removal.entry, l10n);
 
+    messenger.removeCurrentSnackBar();
+    _forgetOffered = () => controller.forget(removal);
     unawaited(
-      ScaffoldMessenger.of(context)
+      messenger
           .showSnackBar(
             SnackBar(
               content: Text(l10n.savedRemovedMessage(title)),
               // A SnackBar with an action persists by default in this SDK,
-              // which would leave the undo window open forever; the
-              // removal must commit once the default duration runs out.
+              // which would leave the undo on offer forever.
               persist: false,
               action: SnackBarAction(
                 label: l10n.savedUndo,
-                onPressed: () {
-                  undone = true;
-                  controller.restore(removed);
-                },
+                onPressed: () => unawaited(controller.restore(removal)),
               ),
             ),
           )
           .closed
-          .then((_) {
-            if (!undone) unawaited(controller.commitRemoval(removed.ref));
-          }),
+          .then((_) => controller.forget(removal)),
     );
   }
 }

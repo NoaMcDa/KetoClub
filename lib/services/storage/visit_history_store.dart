@@ -243,6 +243,13 @@ abstract interface class VisitHistoryStore {
   /// Never throws.
   Future<void> remove(VenueRef ref);
 
+  /// Puts [entry] back exactly as it is, its times, opening count and
+  /// numbers untouched, replacing any entry for the same ref: the undo of
+  /// [remove] (issue #640).
+  ///
+  /// Never throws.
+  Future<void> restore(VisitEntry entry);
+
   /// Removes every entry.
   ///
   /// Never throws.
@@ -485,6 +492,13 @@ final class HiveVisitHistoryStore implements VisitHistoryStore {
   }
 
   @override
+  Future<void> restore(VisitEntry entry) async {
+    final box = await _boxOrNull();
+    if (box == null) return;
+    await _put(box, entry);
+  }
+
+  @override
   Future<void> clear() async {
     final box = await _boxOrNull();
     if (box == null) return;
@@ -533,6 +547,9 @@ final class NoVisitHistoryStore implements VisitHistoryStore {
 
   @override
   Future<void> remove(VenueRef ref) async {}
+
+  @override
+  Future<void> restore(VisitEntry entry) async {}
 
   @override
   Future<void> clear() async {}
