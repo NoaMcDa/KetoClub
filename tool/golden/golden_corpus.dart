@@ -1510,6 +1510,21 @@ const List<String> dishKindNoticeNames = <String>[
   'All dishes are served with bread',
   'Service charge 10%',
   'ארוחה במחירים מיוחדים',
+  // Issue #620: a service charge, booking, kashrut, allergies and a
+  // marking legend, and the dishes the phrases must leave alone.
+  'שירות 12% לא כלול',
+  'יש להזמין מראש לקבוצות מעל 8 סועדים',
+  'המסעדה אינה כשרה',
+  'אין מנות ללא גלוטן',
+  'מנות צמחוניות מסומנות בעלה ירוק',
+  'מינימום הזמנה 350 ש"ח',
+  'Tips not included',
+  'Reservations for groups of eight or more',
+  'Vegan dishes are marked with a leaf',
+  'פיתות מיני (בהזמנה מראש)',
+  'פסטה ללא גלוטן',
+  'עוגת גבינה כשרה לפסח',
+  'ארוחה עסקית (לא כולל שתייה)',
 ];
 
 // ---------------------------------------------------------------------------
@@ -1648,6 +1663,18 @@ const List<String> pastedTexts = <String>[
   _pastedNotHeadings,
   _pastedWrappedDescriptions,
   'Hummus 32\nSoup 28\nMains\n\nSteak 120\nmains\nFish 90\n*Salads*\nTuna 40',
+  // A notice line wherever it stands (#620), headings wrapped in marks
+  // and a plural section name before its dishes (#621).
+  _pastedNoticeBetweenDishes,
+  'מחירים כוללים מע"מ\nסלמון בגריל 78\nסלט יווני 42\nשניצל 60',
+  'סלמון בגריל 78\nסלט יווני 42\n\nמחירים כוללים מע"מ\n\nשניצל 60',
+  _pastedNoticeWordings,
+  _pastedNoticesAndHeadings,
+  'מחירים כוללים מע"מ',
+  _pastedWrappedHeadings,
+  _pastedWrappedNotHeadings,
+  _pastedPluralSection,
+  _pastedPluralDish,
   // One word is not a menu (#580); a priced one, or two words, is.
   'hello',
   'https://example.com',
@@ -1657,6 +1684,55 @@ const List<String> pastedTexts = <String>[
   'Steak 89',
   'Grilled salmon',
 ];
+
+/// Two notice lines between priced dishes (#620; the QA round's paste):
+/// neither joins the dish above, and the last dish stays in its section.
+const String _pastedNoticeBetweenDishes =
+    'סלמון בגריל 78\nסלט יווני 42\nמחירים כוללים מע"מ\n'
+    'המסעדה אינה כשרה\nשניצל 60';
+
+/// The notice wordings of #620 between priced dishes, with an asterisk
+/// and a bold one, and a wrapped line that still joins the dish above the
+/// notice's neighbour.
+const String _pastedNoticeWordings =
+    'סטייק 120\nשירות 12% לא כלול\n* מנות צמחוניות מסומנות בעלה ירוק\n'
+    'יש להזמין מראש לקבוצות מעל 8 סועדים\nשניצל 60\nאין מנות ללא גלוטן\n'
+    'דג 90\n(עם לימון)\n*המחירים כוללים מע"מ*\nמרק 30\n'
+    'Soup 28\nTips not included\nSalad 30';
+
+/// Notice lines beside headings (#620): a notice between a heading and
+/// its first priced dish leaves the heading a heading, a notice ends a
+/// section without starting one, and a line that ends in a colon still
+/// heads what follows.
+const String _pastedNoticesAndHeadings =
+    'מהגריל\nכל המנות מוגשות עם צ׳יפס\nסטייק 120\nקבב 68\n'
+    'מחירים כוללים מע"מ\nקינוחים\nעוגה 38\nשימו לב:\nהמטבח נסגר ב-22:00';
+
+/// Headings wrapped in runs of one mark, and a Markdown heading with a
+/// closing run (#621; the QA round's paste).
+const String _pastedWrappedHeadings =
+    '== דגים ==\nדג סלמון בתנור\nפילה דג מוסר\n--- תוספות ---\nאורז לבן\n'
+    '*** שתייה ***\nמים מינרלים\n~ קינוחים ~\nמוס שוקולד\n'
+    '### סלטים ###\nסלט ירוק\n# Mains #\nSteak\n__ Sides __\nFries\n'
+    '—— Drinks ——\nCola\n= Soups =\nMinestrone';
+
+/// Lines the wrapped-heading rule leaves alone (#621): list items, a
+/// lone dash on each side, two bold words, a priced wrapped line, the
+/// mark inside the name and a rule of marks.
+const String _pastedWrappedNotHeadings =
+    '- Steak\n* Salmon\n- Soup -\n**Hot** wings **new**\n== Burger 64 ==\n'
+    '-- Fish - fresh --\n==========\n-- Tuna';
+
+/// A bare plural section name before its dishes heads them, with prices
+/// in the paste and without (#621; the QA round's paste).
+const String _pastedPluralSection =
+    'סלטים\nסלט יווני\nסלט קפרזה\nמנות ראשונות\nחומוס\nרטבים\n'
+    'רוטב שום\nקינוחים\nעוגת שוקולד';
+
+/// The same names as dishes (#621): among a grill's sides, with a price
+/// of their own, and as the last line.
+const String _pastedPluralDish =
+    'תוספות\nצ׳יפס\nסלטים\nחומוס\nסלטים 25\nסלט יווני 42\nרטבים';
 
 /// A title-case English paste whose second heading follows a priced dish
 /// (#576; the QA round's paste).

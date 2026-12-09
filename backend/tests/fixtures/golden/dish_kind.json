@@ -7185,7 +7185,20 @@
         "free-13": "notice",
         "free-14": "notice",
         "free-15": "food",
+        "free-16": "notice",
+        "free-17": "notice",
+        "free-18": "notice",
+        "free-19": "notice",
         "free-2": "notice",
+        "free-20": "notice",
+        "free-21": "notice",
+        "free-22": "notice",
+        "free-23": "notice",
+        "free-24": "notice",
+        "free-25": "food",
+        "free-26": "food",
+        "free-27": "food",
+        "free-28": "food",
         "free-3": "notice",
         "free-4": "notice",
         "free-5": "notice",
@@ -7317,6 +7330,110 @@
                 "options": [],
                 "page": null,
                 "price": 0.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "free-16",
+                "name": "שירות 12% לא כלול",
+                "options": [],
+                "page": null,
+                "price": 0.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "free-17",
+                "name": "יש להזמין מראש לקבוצות מעל 8 סועדים",
+                "options": [],
+                "page": null,
+                "price": 0.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "free-18",
+                "name": "המסעדה אינה כשרה",
+                "options": [],
+                "page": null,
+                "price": 0.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "free-19",
+                "name": "אין מנות ללא גלוטן",
+                "options": [],
+                "page": null,
+                "price": 0.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "free-20",
+                "name": "מנות צמחוניות מסומנות בעלה ירוק",
+                "options": [],
+                "page": null,
+                "price": 0.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "free-21",
+                "name": "מינימום הזמנה 350 ש\"ח",
+                "options": [],
+                "page": null,
+                "price": 0.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "free-22",
+                "name": "Tips not included",
+                "options": [],
+                "page": null,
+                "price": 0.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "free-23",
+                "name": "Reservations for groups of eight or more",
+                "options": [],
+                "page": null,
+                "price": 0.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "free-24",
+                "name": "Vegan dishes are marked with a leaf",
+                "options": [],
+                "page": null,
+                "price": 0.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "free-25",
+                "name": "פיתות מיני (בהזמנה מראש)",
+                "options": [],
+                "page": null,
+                "price": 0.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "free-26",
+                "name": "פסטה ללא גלוטן",
+                "options": [],
+                "page": null,
+                "price": 0.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "free-27",
+                "name": "עוגת גבינה כשרה לפסח",
+                "options": [],
+                "page": null,
+                "price": 0.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "free-28",
+                "name": "ארוחה עסקית (לא כולל שתייה)",
+                "options": [],
+                "page": null,
+                "price": 0.0
               }
             ],
             "id": "free",
@@ -7342,7 +7459,20 @@
         "priced-13": "food",
         "priced-14": "food",
         "priced-15": "food",
+        "priced-16": "food",
+        "priced-17": "food",
+        "priced-18": "food",
+        "priced-19": "food",
         "priced-2": "food",
+        "priced-20": "food",
+        "priced-21": "food",
+        "priced-22": "food",
+        "priced-23": "food",
+        "priced-24": "food",
+        "priced-25": "food",
+        "priced-26": "food",
+        "priced-27": "food",
+        "priced-28": "food",
         "priced-3": "food",
         "priced-4": "food",
         "priced-5": "food",
@@ -7474,6 +7604,110 @@
                 "options": [],
                 "page": null,
                 "price": 40.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "priced-16",
+                "name": "שירות 12% לא כלול",
+                "options": [],
+                "page": null,
+                "price": 40.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "priced-17",
+                "name": "יש להזמין מראש לקבוצות מעל 8 סועדים",
+                "options": [],
+                "page": null,
+                "price": 40.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "priced-18",
+                "name": "המסעדה אינה כשרה",
+                "options": [],
+                "page": null,
+                "price": 40.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "priced-19",
+                "name": "אין מנות ללא גלוטן",
+                "options": [],
+                "page": null,
+                "price": 40.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "priced-20",
+                "name": "מנות צמחוניות מסומנות בעלה ירוק",
+                "options": [],
+                "page": null,
+                "price": 40.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "priced-21",
+                "name": "מינימום הזמנה 350 ש\"ח",
+                "options": [],
+                "page": null,
+                "price": 40.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "priced-22",
+                "name": "Tips not included",
+                "options": [],
+                "page": null,
+                "price": 40.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "priced-23",
+                "name": "Reservations for groups of eight or more",
+                "options": [],
+                "page": null,
+                "price": 40.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "priced-24",
+                "name": "Vegan dishes are marked with a leaf",
+                "options": [],
+                "page": null,
+                "price": 40.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "priced-25",
+                "name": "פיתות מיני (בהזמנה מראש)",
+                "options": [],
+                "page": null,
+                "price": 40.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "priced-26",
+                "name": "פסטה ללא גלוטן",
+                "options": [],
+                "page": null,
+                "price": 40.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "priced-27",
+                "name": "עוגת גבינה כשרה לפסח",
+                "options": [],
+                "page": null,
+                "price": 40.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "priced-28",
+                "name": "ארוחה עסקית (לא כולל שתייה)",
+                "options": [],
+                "page": null,
+                "price": 40.0
               }
             ],
             "id": "priced",
@@ -7499,7 +7733,20 @@
         "drinks0-13": "notice",
         "drinks0-14": "notice",
         "drinks0-15": "drink",
+        "drinks0-16": "notice",
+        "drinks0-17": "notice",
+        "drinks0-18": "notice",
+        "drinks0-19": "notice",
         "drinks0-2": "drink",
+        "drinks0-20": "notice",
+        "drinks0-21": "notice",
+        "drinks0-22": "notice",
+        "drinks0-23": "notice",
+        "drinks0-24": "notice",
+        "drinks0-25": "drink",
+        "drinks0-26": "drink",
+        "drinks0-27": "drink",
+        "drinks0-28": "drink",
         "drinks0-3": "drink",
         "drinks0-4": "drink",
         "drinks0-5": "drink",
@@ -7628,6 +7875,110 @@
                 "description": "served with a glass of wine and a cola",
                 "id": "drinks0-15",
                 "name": "ארוחה במחירים מיוחדים",
+                "options": [],
+                "page": null,
+                "price": 0.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "drinks0-16",
+                "name": "שירות 12% לא כלול",
+                "options": [],
+                "page": null,
+                "price": 0.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "drinks0-17",
+                "name": "יש להזמין מראש לקבוצות מעל 8 סועדים",
+                "options": [],
+                "page": null,
+                "price": 0.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "drinks0-18",
+                "name": "המסעדה אינה כשרה",
+                "options": [],
+                "page": null,
+                "price": 0.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "drinks0-19",
+                "name": "אין מנות ללא גלוטן",
+                "options": [],
+                "page": null,
+                "price": 0.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "drinks0-20",
+                "name": "מנות צמחוניות מסומנות בעלה ירוק",
+                "options": [],
+                "page": null,
+                "price": 0.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "drinks0-21",
+                "name": "מינימום הזמנה 350 ש\"ח",
+                "options": [],
+                "page": null,
+                "price": 0.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "drinks0-22",
+                "name": "Tips not included",
+                "options": [],
+                "page": null,
+                "price": 0.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "drinks0-23",
+                "name": "Reservations for groups of eight or more",
+                "options": [],
+                "page": null,
+                "price": 0.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "drinks0-24",
+                "name": "Vegan dishes are marked with a leaf",
+                "options": [],
+                "page": null,
+                "price": 0.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "drinks0-25",
+                "name": "פיתות מיני (בהזמנה מראש)",
+                "options": [],
+                "page": null,
+                "price": 0.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "drinks0-26",
+                "name": "פסטה ללא גלוטן",
+                "options": [],
+                "page": null,
+                "price": 0.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "drinks0-27",
+                "name": "עוגת גבינה כשרה לפסח",
+                "options": [],
+                "page": null,
+                "price": 0.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "drinks0-28",
+                "name": "ארוחה עסקית (לא כולל שתייה)",
                 "options": [],
                 "page": null,
                 "price": 0.0

@@ -1177,32 +1177,25 @@ class _MenuScreenState extends State<MenuScreen> {
     );
   }
 
-  /// The scanned menu's honest source line (issue #89): the dishes were
-  /// read from the user's own pages (D33), with "View pages" beside it so
-  /// the transcription can be checked against them.
+  /// "View pages" under a scanned menu's name (issue #89), so the
+  /// transcription can be checked against the user's own pages (D33).
+  ///
+  /// It carries no source text of its own (issue #622): the source line
+  /// below already says "Scanned menu" and when, and a second line saying
+  /// the dishes were read from the pages said the same thing twice.
   Widget _scannedSourceRow(
     BuildContext context,
     AppLocalizations l10n,
     ScannedMenu pages,
   ) {
-    final theme = Theme.of(context);
-    return Wrap(
-      crossAxisAlignment: WrapCrossAlignment.center,
-      spacing: 4,
-      children: [
-        Icon(
-          Icons.document_scanner_outlined,
-          size: 14,
-          color: theme.colorScheme.onSurfaceVariant,
-        ),
-        Text(l10n.scannedMenuReadFromPages, style: theme.textTheme.bodySmall),
-        TextButton.icon(
-          icon: const Icon(Icons.photo_library_outlined, size: 16),
-          label: Text(l10n.scannedMenuViewPages),
-          style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
-          onPressed: () => unawaited(_openScannedPages(pages)),
-        ),
-      ],
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: TextButton.icon(
+        icon: const Icon(Icons.photo_library_outlined, size: 16),
+        label: Text(l10n.scannedMenuViewPages),
+        style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+        onPressed: () => unawaited(_openScannedPages(pages)),
+      ),
     );
   }
 
@@ -1777,6 +1770,10 @@ class _MenuScreenState extends State<MenuScreen> {
     // A menu of one category (a paste with no headings) heads nothing: its
     // one heading only repeated the title above it (issue #593).
     final headed = controller.categoryCount > 1;
+    // Nor do the dishes before a paste's or a scan's first heading: their
+    // category's name is a placeholder that repeats the source label
+    // (issue #622).
+    final unheaded = controller.unheadedCategory;
     // How many headers of each name are already in the list (issue #286):
     // a menu can repeat a heading ("Mains" twice), so each header gets a
     // key of its own.
@@ -1794,12 +1791,14 @@ class _MenuScreenState extends State<MenuScreen> {
       }
       if (headed && row.category != lastCategory) {
         lastCategory = row.category;
-        final occurrence = headers.update(
-          row.category,
-          (n) => n + 1,
-          ifAbsent: () => 0,
-        );
-        widgets.add(_categoryHeader(context, row.category, occurrence));
+        if (row.category != unheaded) {
+          final occurrence = headers.update(
+            row.category,
+            (n) => n + 1,
+            ifAbsent: () => 0,
+          );
+          widgets.add(_categoryHeader(context, row.category, occurrence));
+        }
       }
       first = false;
       widgets.add(_classifiedCard(controller, row, localeTag, keyed));

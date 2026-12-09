@@ -61,7 +61,7 @@ from typing import Final
 
 from app.keto.fingerprint import scan_ref
 from app.keto.models import Dish, Menu, MenuCategory, VenueRef
-from app.keto.text_menu import dart_iso8601, is_section_name
+from app.keto.text_menu import dart_iso8601, is_section_name, unwrap_heading
 from app.keto.vocabulary import vocabulary
 from app.reading.words import (
     PageWords,
@@ -904,6 +904,9 @@ def is_junk(text: str) -> bool:
     stripped = text.strip()
     if not stripped:
         return True
+    # A heading between marks (``*** שתייה ***``, #621) is judged by its
+    # name: the marks would outnumber the letters.
+    stripped = unwrap_heading(_SPACES.sub(" ", stripped)) or stripped
     if all(
         is_currency_token(token) or is_separator_token(token)
         for token in stripped.split()
@@ -929,6 +932,90 @@ def clean_name(text: str) -> str:
 
 def _word_count(text: str) -> int:
     return sum(1 for token in text.split() if any(char.isalpha() for char in token))
+
+
+_HEADING_NOISE: Final = re.compile(r"[*=_~#|\\<>^{}\[\]@]|[.,;:!?…][ ]?[.,;:!?…]")
+"""What a section's name never holds: a mark of decoration inside it, or
+two punctuation marks in a row."""
+
+_HEADING_TRAILING: Final = ".…!"
+
+BILINGUAL_LATIN_LETTERS: Final = 4
+"""A Latin word beside Hebrew ones in a heading on a Hebrew page is the
+heading's translation (``פיצות PIZZA``) at this many letters or more;
+shorter, it is what the reader made of a mark or a picture (``oO``)."""
+
+LATIN_HEADING_LETTERS: Final = 5
+"""A lone Latin word on a Hebrew page is a heading the menu printed
+(``RAMEN``, ``CHIRASHI``) when it is in capitals and has this many letters
+or more; lower-case or shorter (``ranch``, ``oe``, ``LATE``), it is what the
+reader made of something else."""
+
+REAL_WORD_LETTERS: Final = 3
+"""A heading holds a word of at least this many letters, unless it is a
+section's own name. Of the 1,511 distinct headings of the #602 pastes, five
+do not."""
+
+
+def is_wrapped_heading(text: str) -> bool:
+    """Whether ``text`` is a name between two runs of one mark (``== דגים
+    ==``, ``--- תוספות ---``, ``*** שתייה ***``), by the paste parser's own
+    rule (#621)."""
+    return unwrap_heading(_SPACES.sub(" ", text).strip()) is not None
+
+
+def heading_name(text: str, primary: Script) -> str | None:
+    """The section name the heading line ``text`` carries, or ``None`` when
+    it names no section (#621, #622).
+
+    A name between two runs of one mark is read without them. A section's
+    own name (:func:`~app.keto.text_menu.is_section_name`) is always one.
+    Any other line is no heading when it holds a mark of decoration or two
+    punctuation marks in a row (``דוו.. יהסצא.``), unless what stands before
+    the mark is a section's name (``תוספות *** לאחר הזמנת עיקרית`` heads
+    ``תוספות``); when a word of it mixes Hebrew and Latin letters; when no
+    word of it has :data:`REAL_WORD_LETTERS` letters (``זו ו``, ``וו``);
+    and, on a Hebrew page, when it is a lone Latin word
+    (``ranch``) that is not in capitals with
+    :data:`LATIN_HEADING_LETTERS` letters or more (``RAMEN``). A Latin word
+    shorter than :data:`BILINGUAL_LATIN_LETTERS` letters beside Hebrew ones
+    is left out when the Hebrew words are a section's name (``שתיה ann``
+    heads ``שתיה``), and the line is no heading when they are not.
+    """
+    collapsed = _SPACES.sub(" ", text).strip()
+    name = clean_name(unwrap_heading(collapsed) or collapsed)
+    if not name:
+        return None
+    if is_section_name(name):
+        return name
+    name = name.rstrip(_HEADING_TRAILING).rstrip()
+    noise = _HEADING_NOISE.search(name)
+    if noise is not None:
+        head = clean_name(name[: noise.start()])
+        return head if head and is_section_name(head) else None
+    words = [token for token in name.split() if any(c.isalpha() for c in token)]
+    if not words:
+        return None
+    counts = [letter_counts(word) for word in words]
+    if any(hebrew and latin for hebrew, latin in counts):
+        return None
+    if max(sum(1 for char in word if char.isalpha()) for word in words) < (
+        REAL_WORD_LETTERS
+    ):
+        return None
+    if primary == "he":
+        hebrew_words = [word for word, (he, _) in zip(words, counts, strict=True) if he]
+        latin_words = [word for word, (_, la) in zip(words, counts, strict=True) if la]
+        if not hebrew_words and len(latin_words) == 1:
+            word = latin_words[0]
+            printed = word.isupper() and letter_counts(word)[1] >= LATIN_HEADING_LETTERS
+            return name if printed else None
+        if hebrew_words and any(
+            letter_counts(word)[1] < BILINGUAL_LATIN_LETTERS for word in latin_words
+        ):
+            hebrew = " ".join(hebrew_words)
+            return hebrew if is_section_name(hebrew) else None
+    return name
 
 
 # --- lines to dishes ---------------------------------------------------------------
@@ -1050,6 +1137,8 @@ def _is_heading(
     if line.priced:
         return False
     text = line.text.strip()
+    if is_wrapped_heading(text):
+        return True  # ``== דגים ==``: a heading wherever it stands (#621)
     words = _word_count(text)
     if words == 0 or words > HEADING_MAX_WORDS:
         return False
@@ -1165,7 +1254,7 @@ class _Reader:
             if _is_heading(line, paragraph, stats, following):
                 self._finish(draft, page, stats)
                 draft = None
-                self._heading(line)
+                self._heading(line, stats)
                 previous = None
                 continue
             if draft is None:
@@ -1211,8 +1300,11 @@ class _Reader:
             previous = line
         self._finish(draft, page, stats)
 
-    def _heading(self, line: _Line) -> None:
-        name = clean_name(line.text)
+    def _heading(self, line: _Line, stats: _PageStats) -> None:
+        # A line set as a heading that names no section (marks, a fragment
+        # of two scripts, a lone Latin word on a Hebrew page) is dropped:
+        # it is no dish either (#622).
+        name = heading_name(line.text, stats.primary)
         if name:
             self.category = name
             self.pending_description = None

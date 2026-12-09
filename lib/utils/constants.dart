@@ -2003,6 +2003,14 @@ const List<String> noticeCategoryWordsHe = <String>[
 /// [noticeCategoryWordsEn], they decide before the heading does, so such a
 /// line closing a drinks section is still a notice. None was seen in a
 /// dish's name or a heading in the #602 pastes (269 menus).
+///
+/// The paste reader asks the same list first of all (`isNoticeLine`,
+/// #620), so such a line is a notice wherever it stands in a paste and
+/// never the description of the dish above it or a heading. That is why
+/// the list keeps to phrases about the whole menu: a note about one dish
+/// (`may contain nuts`, `ללא גלוטן`, `בהזמנה מראש`) belongs to that dish
+/// and is left out. Besides prices and VAT it covers a service charge,
+/// booking, kashrut, allergies and a marking legend.
 const List<String> noticeLineWordsEn = <String>[
   'all dishes',
   'all prices',
@@ -2013,10 +2021,26 @@ const List<String> noticeLineWordsEn = <String>[
   'service not included',
   'service is not included',
   'gratuity',
+  // Issue #620: tips, booking, kashrut, allergies, a marking legend.
+  'tip not included',
+  'tips not included',
+  'reservation',
+  'reservations',
+  'book in advance',
+  'minimum order',
+  'not kosher',
+  'kosher certificate',
+  'kosher supervision',
+  'allergies',
+  'are marked',
+  'marked with',
 ];
 
 /// [noticeLineWordsEn] in Hebrew: `המחירים כוללים מע"מ`, `כל המנות מוגשות
-/// עם סלט` (#613).
+/// עם סלט` (#613), `שירות 12% לא כלול`, `יש להזמין מראש`, `המסעדה אינה
+/// כשרה`, `אין מנות ללא גלוטן`, `מנות צמחוניות מסומנות בעלה` (#620). The
+/// only lines of the #602 pastes the #620 phrases match are notices a
+/// restaurant listed among its dishes (`מינימום הזמנה 350 ש"ח`).
 const List<String> noticeLineWordsHe = <String>[
   'כל המנות',
   'כל המחירים',
@@ -2028,6 +2052,37 @@ const List<String> noticeLineWordsHe = <String>[
   'השירות אינו כלול',
   'שירות לא כלול',
   'השירות לא כלול',
+  // Issue #620: a service charge or tip in other words.
+  'לא כלול',
+  'אינו כלול',
+  'לא כלולים',
+  'אינם כלולים',
+  'כולל שירות',
+  'כוללים שירות',
+  'תוספת שירות',
+  // Booking and orders.
+  'להזמין מראש',
+  'בתיאום מראש',
+  'הזמנת מקומות',
+  'מינימום הזמנה',
+  'לא ניתן לבטל',
+  // Kashrut: of the place, never of a dish (`כשר לפסח`).
+  'אינה כשרה',
+  'לא כשרה',
+  'אינו כשר',
+  'המסעדה כשרה',
+  'המקום כשר',
+  'כשרות',
+  // Allergies and what the menu does not offer.
+  'אין מנות',
+  'אלרגיות',
+  'רגישויות',
+  // A marking legend, and the small print.
+  'מסומנות',
+  'מסומנים',
+  'המסומנות',
+  'המסומנים',
+  'ט.ל.ח',
 ];
 
 /// The drink keys of [carbModifiersEn] — yellow drinks with a swap script
@@ -3723,6 +3778,12 @@ final RegExp pastedChatPrefix = RegExp(
   r'[^:\[\]]{1,60}?:\s*',
 );
 
+/// The id of the category a pasted menu files the dishes before its
+/// first heading under (`TextMenuSource`); each heading's own category is
+/// this with `-N` appended. Its name is a placeholder the caller chooses,
+/// so the menu screen heads those dishes with nothing (#622).
+const String pastedCategoryId = 'pasted';
+
 /// The most words a line may have and still be read as a section header
 /// when it is followed by a blank line (`TextMenuSource`).
 const int pastedHeaderMaxWords = 4;
@@ -3820,6 +3881,34 @@ const List<String> sectionNamesEn = <String>[
   'kids',
   'kids menu',
 ];
+
+/// Plural section names that are also a dish's whole name, each with the
+/// singular its dishes are called by (#621): `סלטים` is a grill's salads
+/// course as often as a heading, so [sectionNamesHe] leaves it out. An
+/// unpriced line that is all of one of these heads a section only when
+/// the next line is a dish of it, one whose words hold the singular
+/// (`סלטים`, then `סלט יווני`). In the #602 pastes (269 menus) the line
+/// after such a dish never does, and the line after such a heading does
+/// in 474 of 606 cases (`סלטים`) and 42 of 222 (`רטבים`).
+const Map<String, String> sectionNamesByDishHe = <String, String>{
+  'סלטים': 'סלט',
+  'רטבים': 'רוטב',
+};
+
+/// The marks a pasted or scanned heading is wrapped in (#621): `== דגים
+/// ==`, `--- תוספות ---`, `*** שתייה ***`. A line that starts and ends
+/// with a run of one of these, at least [headingWrapMinRun] long on each
+/// side, is a heading and loses both runs.
+const String headingWrapMarks = '=-–—*#_~';
+
+/// The marks of [headingWrapMarks] one of which on each side is enough
+/// (`= דגים =`, `~ קינוחים ~`): a lone dash or asterisk starts a list
+/// item, and a lone `#` or `_` has rules of its own.
+const String headingWrapSingleMarks = '=~';
+
+/// How long a run of a [headingWrapMarks] mark must be on each side of a
+/// wrapped heading, unless the mark is one of [headingWrapSingleMarks].
+const int headingWrapMinRun = 2;
 
 /// The words a menu's title starts or ends with (`תפריט פסח`, `Menu`,
 /// `Kids menu`): an unpriced line of at most [pastedHeaderMaxWords] words

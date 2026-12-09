@@ -10032,6 +10032,78 @@
     "normalised": "gratuity"
   },
   {
+    "containsHebrew": false,
+    "in": "tip not included",
+    "isRemovalOptionValue": false,
+    "normalised": "tip not included"
+  },
+  {
+    "containsHebrew": false,
+    "in": "tips not included",
+    "isRemovalOptionValue": false,
+    "normalised": "tips not included"
+  },
+  {
+    "containsHebrew": false,
+    "in": "reservation",
+    "isRemovalOptionValue": false,
+    "normalised": "reservation"
+  },
+  {
+    "containsHebrew": false,
+    "in": "reservations",
+    "isRemovalOptionValue": false,
+    "normalised": "reservations"
+  },
+  {
+    "containsHebrew": false,
+    "in": "book in advance",
+    "isRemovalOptionValue": false,
+    "normalised": "book in advance"
+  },
+  {
+    "containsHebrew": false,
+    "in": "minimum order",
+    "isRemovalOptionValue": false,
+    "normalised": "minimum order"
+  },
+  {
+    "containsHebrew": false,
+    "in": "not kosher",
+    "isRemovalOptionValue": false,
+    "normalised": "not kosher"
+  },
+  {
+    "containsHebrew": false,
+    "in": "kosher certificate",
+    "isRemovalOptionValue": false,
+    "normalised": "kosher certificate"
+  },
+  {
+    "containsHebrew": false,
+    "in": "kosher supervision",
+    "isRemovalOptionValue": false,
+    "normalised": "kosher supervision"
+  },
+  {
+    "containsHebrew": false,
+    "in": "allergies",
+    "isRemovalOptionValue": false,
+    "normalised": "allergies"
+  },
+  {
+    "containsHebrew": false,
+    "in": "are marked",
+    "isRemovalOptionValue": false,
+    "normalised": "are marked"
+  },
+  {
+    "containsHebrew": false,
+    "in": "marked with",
+    "isRemovalOptionValue": false,
+    "normalised": "marked with"
+  },
+  {
     "containsHebrew": true,
     "in": "כל המנות",
     "isRemovalOptionValue": false,
@@ -10090,6 +10162,162 @@
     "in": "השירות לא כלול",
     "isRemovalOptionValue": false,
     "normalised": "השירות לא כלול"
+  },
+  {
+    "containsHebrew": true,
+    "in": "לא כלול",
+    "isRemovalOptionValue": false,
+    "normalised": "לא כלול"
+  },
+  {
+    "containsHebrew": true,
+    "in": "אינו כלול",
+    "isRemovalOptionValue": false,
+    "normalised": "אינו כלול"
+  },
+  {
+    "containsHebrew": true,
+    "in": "לא כלולים",
+    "isRemovalOptionValue": false,
+    "normalised": "לא כלולימ"
+  },
+  {
+    "containsHebrew": true,
+    "in": "אינם כלולים",
+    "isRemovalOptionValue": false,
+    "normalised": "אינמ כלולימ"
+  },
+  {
+    "containsHebrew": true,
+    "in": "כולל שירות",
+    "isRemovalOptionValue": false,
+    "normalised": "כולל שירות"
+  },
+  {
+    "containsHebrew": true,
+    "in": "כוללים שירות",
+    "isRemovalOptionValue": false,
+    "normalised": "כוללימ שירות"
+  },
+  {
+    "containsHebrew": true,
+    "in": "תוספת שירות",
+    "isRemovalOptionValue": false,
+    "normalised": "תוספת שירות"
+  },
+  {
+    "containsHebrew": true,
+    "in": "להזמין מראש",
+    "isRemovalOptionValue": false,
+    "normalised": "להזמינ מראש"
+  },
+  {
+    "containsHebrew": true,
+    "in": "בתיאום מראש",
+    "isRemovalOptionValue": false,
+    "normalised": "בתיאומ מראש"
+  },
+  {
+    "containsHebrew": true,
+    "in": "הזמנת מקומות",
+    "isRemovalOptionValue": false,
+    "normalised": "הזמנת מקומות"
+  },
+  {
+    "containsHebrew": true,
+    "in": "מינימום הזמנה",
+    "isRemovalOptionValue": false,
+    "normalised": "מינימומ הזמנה"
+  },
+  {
+    "containsHebrew": true,
+    "in": "לא ניתן לבטל",
+    "isRemovalOptionValue": false,
+    "normalised": "לא ניתנ לבטל"
+  },
+  {
+    "containsHebrew": true,
+    "in": "אינה כשרה",
+    "isRemovalOptionValue": false,
+    "normalised": "אינה כשרה"
+  },
+  {
+    "containsHebrew": true,
+    "in": "לא כשרה",
+    "isRemovalOptionValue": false,
+    "normalised": "לא כשרה"
+  },
+  {
+    "containsHebrew": true,
+    "in": "אינו כשר",
+    "isRemovalOptionValue": false,
+    "normalised": "אינו כשר"
+  },
+  {
+    "containsHebrew": true,
+    "in": "המסעדה כשרה",
+    "isRemovalOptionValue": false,
+    "normalised": "המסעדה כשרה"
+  },
+  {
+    "containsHebrew": true,
+    "in": "המקום כשר",
+    "isRemovalOptionValue": false,
+    "normalised": "המקומ כשר"
+  },
+  {
+    "containsHebrew": true,
+    "in": "כשרות",
+    "isRemovalOptionValue": false,
+    "normalised": "כשרות"
+  },
+  {
+    "containsHebrew": true,
+    "in": "אין מנות",
+    "isRemovalOptionValue": false,
+    "normalised": "אינ מנות"
+  },
+  {
+    "containsHebrew": true,
+    "in": "אלרגיות",
+    "isRemovalOptionValue": false,
+    "normalised": "אלרגיות"
+  },
+  {
+    "containsHebrew": true,
+    "in": "רגישויות",
+    "isRemovalOptionValue": false,
+    "normalised": "רגישויות"
+  },
+  {
+    "containsHebrew": true,
+    "in": "מסומנות",
+    "isRemovalOptionValue": false,
+    "normalised": "מסומנות"
+  },
+  {
+    "containsHebrew": true,
+    "in": "מסומנים",
+    "isRemovalOptionValue": false,
+    "normalised": "מסומנימ"
+  },
+  {
+    "containsHebrew": true,
+    "in": "המסומנות",
+    "isRemovalOptionValue": false,
+    "normalised": "המסומנות"
+  },
+  {
+    "containsHebrew": true,
+    "in": "המסומנים",
+    "isRemovalOptionValue": false,
+    "normalised": "המסומנימ"
+  },
+  {
+    "containsHebrew": true,
+    "in": "ט.ל.ח",
+    "isRemovalOptionValue": false,
+    "normalised": "ט ל ח"
   },
   {
     "containsHebrew": false,

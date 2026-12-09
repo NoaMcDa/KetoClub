@@ -440,6 +440,12 @@ Map<String, Object?> _vocabulary() {
       'sectionNamesEn': sectionNamesEn,
       'sectionNamesHe': sectionNamesHe,
       'menuTitleWords': menuTitleWords,
+      // A plural name that heads a section only before one of its dishes,
+      // and the marks a heading is wrapped in (issue #621).
+      'sectionNamesByDishHe': sectionNamesByDishHe,
+      'headingWrapMarks': headingWrapMarks,
+      'headingWrapSingleMarks': headingWrapSingleMarks,
+      'headingWrapMinRun': headingWrapMinRun,
     },
     'website': <String, Object?>{
       'websiteCategoryNameEn': websiteCategoryNameEn,
@@ -540,6 +546,8 @@ List<String> _allVocabularyWords() => <String>[
   ...sectionNamesEn,
   ...sectionNamesHe,
   ...menuTitleWords,
+  ...sectionNamesByDishHe.keys,
+  ...sectionNamesByDishHe.values,
   ...plainDrinkWordsEn,
   ...plainDrinkWordsHe,
   ...drinkNameGuardWordsEn,

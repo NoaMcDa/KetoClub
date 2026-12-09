@@ -342,6 +342,69 @@ def test_a_title_and_a_section_name_head_an_unpriced_page_unlabelled() -> None:
     ]
 
 
+def test_a_heading_between_marks_is_a_heading_without_them() -> None:
+    # #621: a heading wrapped in marks heads its dishes wherever it stands
+    # in its block, and with a block to itself. A list item ("- סודה") is
+    # still a dish.
+    dishes = _read(
+        _block(
+            [
+                "== דגים ==",
+                "סלמון בגריל 78",
+                "דניס שלם 96",
+                "--- תוספות ---",
+                "אורז לבן 18",
+                "ירקות בגריל 22",
+            ],
+            400,
+            20,
+            900,
+        ),
+        _block(["*** שתייה ***"], 400, 300, 900),
+        _block(["מים מינרליים 12", "- סודה 12"], 400, 360, 900),
+        _block(["__ קינוחים __"], 400, 480, 900),
+        _block(["מלבי 28", "סורבה 26"], 400, 540, 900),
+    )
+    assert dishes == [
+        ("דגים", "סלמון בגריל", ""),
+        ("דגים", "דניס שלם", ""),
+        ("תוספות", "אורז לבן", ""),
+        ("תוספות", "ירקות בגריל", ""),
+        ("שתייה", "מים מינרליים", ""),
+        ("שתייה", "סודה", ""),
+        ("קינוחים", "מלבי", ""),
+        ("קינוחים", "סורבה", ""),
+    ]
+
+
+def test_a_block_that_stands_as_a_heading_and_names_no_section_heads_nothing() -> None:
+    # #622: on a priced page a line with a block to itself is a heading, so
+    # misread text ("ranch", "דוו.. יהסצא.") became a section and a chip
+    # each. It is dropped; where a section's name stands before the marks
+    # ("תוספות *** ..."), that name heads the section.
+    dishes = _read(
+        _block(["ראשונות"], 400, 20, 900),
+        _block(["סלט ירוק 42", "חומוס 28", "טחינה 24"], 400, 80, 900),
+        _block(["ranch"], 400, 220, 900),
+        _block(["כבד קצוץ 36", "חציל בטחינה 32"], 400, 280, 900),
+        _block(["דוו.. יהסצא."], 400, 380, 900),
+        _block(["מרק עוף 34", "מרק עדשים 30"], 400, 440, 900),
+        _block(["תוספות *** לאחר הזמנת עיקרית"], 400, 540, 900),
+        _block(["אורז לבן 18", "ירקות בגריל 22"], 400, 600, 900),
+    )
+    assert dishes == [
+        ("ראשונות", "סלט ירוק", ""),
+        ("ראשונות", "חומוס", ""),
+        ("ראשונות", "טחינה", ""),
+        ("ראשונות", "כבד קצוץ", ""),
+        ("ראשונות", "חציל בטחינה", ""),
+        ("ראשונות", "מרק עוף", ""),
+        ("ראשונות", "מרק עדשים", ""),
+        ("תוספות", "אורז לבן", ""),
+        ("תוספות", "ירקות בגריל", ""),
+    ]
+
+
 def test_pictures_footers_junk_and_notes_are_not_dishes() -> None:
     dishes = _read(
         _block(["Bistro Example"], 100, 0, 700, label="pageheader"),

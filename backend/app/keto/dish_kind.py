@@ -167,6 +167,14 @@ def category_kind_of(category_name: str) -> DishKind:
     return DishKind.FOOD
 
 
+def is_notice_line(text: str) -> bool:
+    """Dart ``isNoticeLine`` (#620): whether ``text``, a line of a menu,
+    speaks about the whole menu rather than naming something to order
+    (``noticeLineWords``: ``Prices include VAT``, ``שירות 12% לא כלול``).
+    The one test :func:`dish_kind_of` and the paste reader share."""
+    return _lists().notice_lines.matches(normalise(text))
+
+
 def dish_kind_of(*, category: str, dish: Dish) -> DishKind:
     """Dart ``dishKindOf``: the heading decides when it can; otherwise the
     dish *name* (never the description): a notice word at a price of zero is

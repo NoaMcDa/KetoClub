@@ -54,7 +54,9 @@ from app.reading.structure import (
     ReadDish,
     clean_description,
     clean_name,
+    heading_name,
     is_junk,
+    is_wrapped_heading,
     to_menu,
 )
 from app.reading.surya_blocks import SuryaBlock, SuryaPage
@@ -286,6 +288,9 @@ class _Line:
     x1: float
     y1: float
     alt: list[str] = field(default_factory=list)
+    wrapped: bool = False
+    """The line is a name between two runs of one mark (``== דגים ==``): a
+    heading wherever it stands (#621)."""
 
     @property
     def lone_price(self) -> bool:
@@ -421,6 +426,14 @@ def _block_of(block: SuryaBlock, order: int, primary: Script) -> _Block | None:
         y0 = block.y0 + index * step
         if is_tag_line(text):
             continue
+        if is_wrapped_heading(text) and not is_junk(text):
+            # Before ``_spaced``, which reads a run of ``_`` as a leader.
+            lines.append(
+                _Line(
+                    text, None, order, block.x0, y0, block.x1, y0 + step, wrapped=True
+                )
+            )
+            continue
         rest, price = split_price(_spaced(text))
         if rest and is_junk(rest):
             continue  # a phone number, an address, a note: not even its price
@@ -550,6 +563,8 @@ class _Segment:
     heading_label: bool
     list_like: bool = False
     """The block is a list of one-line dishes between prices."""
+    wrapped_heading: bool = False
+    """The run is one line, a heading between marks (#621)."""
 
 
 def prices_name_lines(lines: Sequence[_Line]) -> bool:
@@ -633,16 +648,45 @@ def _runs_by_price(lines: Sequence[_Line]) -> list[tuple[list[_Line], bool]]:
 def segments(block: _Block) -> list[_Segment]:
     """``block``'s lines as runs, each one dish or the rest of one: cut
     before each priced name when the block prints its prices with the names
-    (:func:`prices_name_lines`), else after each price."""
+    (:func:`prices_name_lines`), else after each price. A heading between
+    marks (#621) is a run of its own, and the lines on either side of it
+    are cut as if each were a block."""
+    heading = block.label in HEADING_LABELS
+    result: list[_Segment] = []
+    part: list[_Line] = []
+    for line in block.lines:
+        if not line.wrapped:
+            part.append(line)
+            continue
+        result.extend(_part_segments(part, heading))
+        part = []
+        result.append(
+            _Segment(
+                lines=[line],
+                priced=False,
+                first_in_block=True,
+                whole_block=False,
+                heading_label=heading,
+                wrapped_heading=True,
+            )
+        )
+    result.extend(_part_segments(part, heading))
+    return result
+
+
+def _part_segments(part: Sequence[_Line], heading: bool) -> list[_Segment]:
+    """The runs of ``part``, a block's lines or those between two headings
+    wrapped in marks."""
+    if not part:
+        return []
     list_like = False
-    if prices_name_lines(block.lines):
-        runs = _runs_by_name(block.lines)
+    if prices_name_lines(part):
+        runs = _runs_by_name(part)
     else:
-        runs = _runs_by_price(block.lines)
+        runs = _runs_by_price(part)
         texts = [lines for lines, _ in runs if lines]
         single = sum(1 for lines in texts if len(lines) == 1)
         list_like = len(texts) >= 3 and single >= 0.7 * len(texts)
-    heading = block.label in HEADING_LABELS
     result: list[_Segment] = []
     for index, (lines, priced) in enumerate(runs):
         result.append(
@@ -690,6 +734,10 @@ class _Reader:
         return name_shaped(line.text) or name_split(line.text) is not None
 
     def read(self, segment: _Segment) -> None:
+        if segment.wrapped_heading:
+            self._finish()
+            self._head(segment.lines[0].text)
+            return
         lines = segment.lines
         draft = self.draft
         # Lines before the run's first name describe the dish read just
@@ -828,7 +876,7 @@ class _Reader:
                 or is_section_name(name)
             )
         ):
-            self.category = name
+            self._head(draft.name)
             return
         if self.priced_page and not draft.priced and _words(name) > SENTENCE_WORDS:
             return  # a sentence on a priced page: a note, not a dish
@@ -841,6 +889,14 @@ class _Reader:
                 page=self.page,
             )
         )
+
+    def _head(self, text: str) -> None:
+        # A line that stands as a heading and names no section (marks, a
+        # fragment of two scripts, a lone Latin word on a Hebrew page) is
+        # dropped: it is no dish either (#622).
+        name = heading_name(text, self.primary)
+        if name:
+            self.category = name
 
     def end_page(self) -> None:
         self._finish()

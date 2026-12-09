@@ -109,7 +109,7 @@ void main() {
         expect(find.byType(DishCard), findsNWidgets(2));
         expect(find.text(scannedReplyDishNames[0]), findsOneWidget);
         expect(find.text(scannedReplyDishNames[1]), findsOneWidget);
-        expect(find.text(_en.scannedMenuReadFromPages), findsOneWidget);
+        expect(find.text(_en.scannedMenuViewPages), findsOneWidget);
       },
     );
   });

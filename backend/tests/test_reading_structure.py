@@ -11,6 +11,7 @@ from app.keto.vocabulary import vocabulary
 from app.reading.structure import (
     ReadDish,
     deskew,
+    heading_name,
     is_junk,
     primary_script,
     read_dishes,
@@ -18,7 +19,7 @@ from app.reading.structure import (
     structure,
     to_menu,
 )
-from app.reading.words import PageWords, Word
+from app.reading.words import PageWords, Script, Word
 
 _NOW = "2026-12-03T10:00:00.000Z"
 
@@ -340,6 +341,128 @@ def test_a_photographed_title_and_section_names_are_headings_not_dishes() -> Non
         "מנות ראשונות",
         "עיקריות",
     ]
+
+
+def test_a_heading_between_marks_is_a_heading_without_them() -> None:
+    # #621: "*** שתייה ***" was dropped (more marks than letters) and the
+    # others kept their marks. A list item ("- סודה") is still a dish.
+    lines = [
+        "== דגים ==",
+        "סלמון בגריל 78",
+        "דניס שלם 96",
+        "--- תוספות ---",
+        "אורז לבן 18",
+        "ירקות בגריל 22",
+        "*** שתייה ***",
+        "מים מינרליים 12",
+        "- סודה 12",
+    ]
+    page = _ocr_page(
+        *(
+            _rtl(text, 940, 40 + 40 * row, size=30, line=row)
+            for row, text in enumerate(lines)
+        )
+    )
+
+    assert _named(read_dishes([page])) == [
+        ("דגים", "סלמון בגריל", ""),
+        ("דגים", "דניס שלם", ""),
+        ("תוספות", "אורז לבן", ""),
+        ("תוספות", "ירקות בגריל", ""),
+        ("שתייה", "מים מינרליים", ""),
+        ("שתייה", "סודה", ""),
+    ]
+
+
+def test_a_line_set_as_a_heading_that_names_no_section_heads_nothing() -> None:
+    # #622: on a photograph, misread text set larger than the dish names
+    # ("ranch", "דוו.. יהסצא.", "oO ווינגס") became a section and a chip
+    # each. It is dropped; where a section's name stands before the marks
+    # ("תוספות *** ..."), that name heads the section.
+    rows = [
+        ("ראשונות", True),
+        ("סלט ירוק 42", False),
+        ("חומוס 28", False),
+        ("טחינה 24", False),
+        ("ranch", True),
+        ("כבד קצוץ 36", False),
+        ("חציל בטחינה 32", False),
+        ("דוו.. יהסצא.", True),
+        ("מרק עוף 34", False),
+        ("מרק עדשים 30", False),
+        ("תוספות *** לאחר הזמנת עיקרית", True),
+        ("אורז לבן 18", False),
+        ("ירקות בגריל 22", False),
+        ("oO ווינגס", True),
+        ("צ'יפס 22", False),
+        ("פירה 20", False),
+    ]
+    words = []
+    top = 40.0
+    for row, (text, heading) in enumerate(rows):
+        size = 48 if heading else 30
+        words.append(_rtl(text, 940, top, size=size, line=row))
+        top += size + 14
+    page = _ocr_page(*words)
+
+    dishes = _named(read_dishes([page]))
+
+    assert [category for category, _, _ in dishes] == ["ראשונות"] * 7 + ["תוספות"] * 4
+    assert [name for _, name, _ in dishes] == [
+        "סלט ירוק",
+        "חומוס",
+        "טחינה",
+        "כבד קצוץ",
+        "חציל בטחינה",
+        "מרק עוף",
+        "מרק עדשים",
+        "אורז לבן",
+        "ירקות בגריל",
+        "צ'יפס",
+        "פירה",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("text", "primary", "expected"),
+    [
+        # between marks (#621)
+        ("== דגים ==", "he", "דגים"),
+        ("--- תוספות ---", "he", "תוספות"),
+        ("*** שתייה ***", "he", "שתייה"),
+        ("~ Desserts ~", "la", "Desserts"),
+        # ordinary headings stay as they are
+        ("מנות ראשונות", "he", "מנות ראשונות"),
+        ("מהגריל שלנו:", "he", "מהגריל שלנו"),
+        ("יין אדום / לבן", "he", "יין אדום / לבן"),
+        ("Happy Hour", "he", "Happy Hour"),
+        ("פיצות PIZZA", "he", "פיצות PIZZA"),
+        ("קינוחים Desserts", "he", "קינוחים Desserts"),
+        ("Mains", "he", "Mains"),
+        ("ranch", "la", "ranch"),
+        # marks inside, or two punctuation marks in a row (#622)
+        ("דוו.. יהסצא.", "he", None),
+        ("תוספות *** לאחר הזמנת עיקרית", "he", "תוספות"),
+        ("מבצע *** רק היום", "he", None),
+        # a fragment of two scripts, or no real word
+        ("סלtים", "he", None),
+        ("oO ווינגס", "he", None),
+        ("זו ו", "he", None),
+        ("וו", "he", None),
+        ("שתיה ann", "he", "שתיה"),
+        # a lone Latin word in a Hebrew menu, unless the menu printed it:
+        # capitals, five letters or more
+        ("ranch", "he", None),
+        ("oe", "he", None),
+        ("LATE", "he", None),
+        ("RAMEN", "he", "RAMEN"),
+        ("JALAPENO-LIME", "he", "JALAPENO-LIME"),
+    ],
+)
+def test_the_section_name_a_heading_line_carries(
+    text: str, primary: Script, expected: str | None
+) -> None:
+    assert heading_name(text, primary) == expected
 
 
 def test_a_tilted_photograph_is_levelled() -> None:

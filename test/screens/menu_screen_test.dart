@@ -4148,9 +4148,10 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // Assert: named by its dish, labelled a scan once (issue #609).
+        // Assert: named by its dish, labelled a scan once (issue #609),
+        // by the source line alone (issue #622).
         expect(_headerTitle(tester), 'Grilled salmon');
-        expect(find.text(_en.scannedMenuReadFromPages), findsOneWidget);
+        expect(find.text(_en.scannedMenuReadFromPages), findsNothing);
         expect(find.text(_en.scannedMenuViewPages), findsOneWidget);
         expect(find.text(_en.sourceScanned), findsNothing);
         expect(
@@ -4593,8 +4594,8 @@ void main() {
           find.textContaining(_he.menuSourceLine(_he.sourceScanned, '')),
           findsOneWidget,
         );
-        expect(find.text(_he.scannedMenuReadFromPages), findsOneWidget);
-        final context = tester.element(find.text(_he.scannedMenuReadFromPages));
+        expect(find.text(_he.scannedMenuReadFromPages), findsNothing);
+        final context = tester.element(find.text(_he.scannedMenuViewPages));
         expect(Directionality.of(context), ui.TextDirection.rtl);
         final title = tester.getCenter(find.byKey(menuHeaderTitleKey));
         final score = tester.getCenter(find.byType(KetoScoreBadge));
@@ -4825,6 +4826,65 @@ void main() {
         );
         expect(tester.takeException(), isNull);
       });
+
+      for (final (kind, id, name) in <(String, String, String)>[
+        ('a paste', pastedCategoryId, 'Pasted menu'),
+        ('a scan', scannedCategoryId, scannedCategoryNameEn),
+      ]) {
+        testWidgets('the dishes before the first heading of $kind have no '
+            'header and no chip (issue #622)', (tester) async {
+          // Arrange: one dish before any heading, then two sections.
+          final controller = _controllerFor(
+            repository: FakeMenuRepository()
+              ..stub(
+                _scanRef,
+                MenuFetched(
+                  menu: Menu(
+                    venueRef: _scanRef,
+                    currency: 'ILS',
+                    fetchedAt: DateTime.utc(2026, 12, 8),
+                    categories: [
+                      MenuCategory(id: id, name: name, dishes: [_dish('Soup')]),
+                      MenuCategory(
+                        id: '$id-1',
+                        name: 'Mains',
+                        dishes: [_dish('Ribeye', id: 'm1')],
+                      ),
+                      MenuCategory(
+                        id: '$id-2',
+                        name: 'Desserts',
+                        dishes: [_dish('Sorbet', id: 's1')],
+                      ),
+                    ],
+                  ),
+                  fromCache: true,
+                ),
+              ),
+          );
+
+          // Act
+          await _pump(tester, controller, ref: _scanRef);
+          await tester.pumpAndSettle();
+
+          // Assert: the placeholder's name is nowhere: no chip, no header.
+          expect(find.text(name), findsNothing);
+          final chips = find.byType(CategoryChips);
+          for (final section in <String>['Mains', 'Desserts']) {
+            expect(
+              find.descendant(of: chips, matching: find.text(section)),
+              findsOneWidget,
+            );
+            // The chip and the header over the section's dishes.
+            expect(find.text(section), findsNWidgets(2));
+          }
+          // Its dish is still listed, first.
+          expect(
+            tester.getTopLeft(find.text('Soup')).dy,
+            lessThan(tester.getTopLeft(find.text('Ribeye')).dy),
+          );
+          expect(tester.takeException(), isNull);
+        });
+      }
 
       testWidgets('a one-page scan shows no page header and no page chips', (
         tester,
