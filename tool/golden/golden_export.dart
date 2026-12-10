@@ -435,6 +435,12 @@ Map<String, Object?> _vocabulary() {
         'caseSensitive': pastedPriceSuffix.isCaseSensitive,
         'unicode': pastedPriceSuffix.isUnicode,
       },
+      // A price in a line's middle, before the dish's description (R5).
+      'pastedInlinePrice': <String, Object?>{
+        'pattern': pastedInlinePrice.pattern,
+        'caseSensitive': pastedInlinePrice.isCaseSensitive,
+        'unicode': pastedInlinePrice.isUnicode,
+      },
       // The names a whole line heads a section with (issue #612), for the
       // paste reader and the scan structurers.
       'sectionNamesEn': sectionNamesEn,

@@ -3683,7 +3683,7 @@
             {
               "description": "",
               "id": "p6",
-              "name": "המטבח נסגר ב-22",
+              "name": "המטבח נסגר ב-22:00",
               "options": [],
               "page": null,
               "price": 0.0
@@ -3697,7 +3697,7 @@
       "fetchedAt": "2026-01-01T00:00:00.000Z",
       "venueName": null,
       "venueRef": {
-        "platformId": "b290195c",
+        "platformId": "f1a99b34",
         "source": "scan"
       }
     },
@@ -4603,6 +4603,266 @@
       }
     },
     "text": "סטייק אנטריקוט על הגריל 120\nברוכים הבאים למסעדת הגפן\nטלפון להזמנות 03-5551234\nשף המסעדה: דני כהן\nעקבו אחרינו באינסטגרם\n052-123-4567\nסלט השף 48\nWelcome drink 20",
+    "uncategorisedName": "Pasted menu"
+  },
+  {
+    "menu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p1",
+              "name": "ברוכים הבאים למסעדת הגפן",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p2",
+              "name": "רחוב הרצל 12, תל אביב",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p3",
+              "name": "פתוח א'-ה' 12:00-23:00",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p4",
+              "name": "סטייק אנטריקוט על הגריל",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "מוגשת עד השעה 12:00",
+              "id": "p5",
+              "name": "שקשוקה",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p6",
+              "name": "פתוח מ-12:00 עד 23:00",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p7",
+              "name": "רח' דיזנגוף 50",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p8",
+              "name": "א'-ה' 12:00-23:00, ו' 09:00-15:00",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p9",
+              "name": "שעות פתיחה: א'-ה' 12:00-23:00",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p10",
+              "name": "Sun-Thu 12:00-23:00",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p11",
+              "name": "12 Herzl Street",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p12",
+              "name": "עסקית צהריים 12:00-17:00",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted",
+          "name": "Pasted menu"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "9208fe78",
+        "source": "scan"
+      }
+    },
+    "text": "ברוכים הבאים למסעדת הגפן\nרחוב הרצל 12, תל אביב\nפתוח א'-ה' 12:00-23:00\nסטייק אנטריקוט על הגריל 130\nשקשוקה 52\nמוגשת עד השעה 12:00\nפתוח מ-12:00 עד 23:00\nרח' דיזנגוף 50\nא'-ה' 12:00-23:00, ו' 09:00-15:00\nשעות פתיחה: א'-ה' 12:00-23:00\nSun-Thu 12:00-23:00\n12 Herzl Street\nעסקית צהריים 12:00-17:00 79",
+    "uncategorisedName": "Pasted menu"
+  },
+  {
+    "menu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p1",
+              "name": "סלט יווני",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "כולל צ'יפס",
+              "id": "p2",
+              "name": "המבורגר",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "מוגש עם פירה",
+              "id": "p3",
+              "name": "שניצל",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "(עם טחינה) אנטריקוט 300 גרם על הגריל ויסקי 12 שנה פיצה 30 ס\"מ משפחתית",
+              "id": "p4",
+              "name": "קבב",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "with fries Dish number 999 x",
+              "id": "p5",
+              "name": "Burger",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted",
+          "name": "Pasted menu"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "0bab67be",
+        "source": "scan"
+      }
+    },
+    "text": "סלט יווני 42  ש\"ח\nהמבורגר 68  כולל צ'יפס\nשניצל 60 ₪ - מוגש עם פירה\nקבב 58 (עם טחינה)\nאנטריקוט 300 גרם על הגריל\nויסקי 12 שנה\nפיצה 30 ס\"מ משפחתית\nBurger 64 with fries\nDish number 999 x",
+    "uncategorisedName": "Pasted menu"
+  },
+  {
+    "menu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "מוגש עם אורז ולימון",
+              "id": "p1",
+              "name": "סלמון בגריל",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p2",
+              "name": "סלט ירוק",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "מוגש עם קרוטונים",
+              "id": "p3",
+              "name": "סלט קיסר",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted",
+          "name": "Pasted menu"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "6208543f",
+        "source": "scan"
+      }
+    },
+    "text": "- סלמון בגריל 78\n- מוגש עם אורז ולימון\n- סלט ירוק 30\n* סלט קיסר 44\n* מוגש עם קרוטונים",
+    "uncategorisedName": "Pasted menu"
+  },
+  {
+    "menu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "ניתן להחליף בטונה בתוספת",
+              "id": "p1",
+              "name": "טוסט",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "ניתן להזמין את המנה כצמחונית",
+              "id": "p2",
+              "name": "סלט",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted",
+          "name": "Pasted menu"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "00f8a7d8",
+        "source": "scan"
+      }
+    },
+    "text": "טוסט 48\nניתן להחליף בטונה בתוספת\nסלט 42\nניתן להזמין את המנה כצמחונית",
     "uncategorisedName": "Pasted menu"
   },
   {

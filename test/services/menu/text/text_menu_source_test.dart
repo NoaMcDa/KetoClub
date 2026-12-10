@@ -1164,6 +1164,162 @@ void main() {
       });
     });
 
+    group('QA round 5', () {
+      /// The names of the lines `dishKindOf` reads as notices.
+      List<String> notices(Menu menu) {
+        final kinds = dishKindsOf(menu);
+        return [
+          for (final dish in menu.allDishes)
+            if (kinds[dish.id] == DishKind.notice) dish.name,
+        ];
+      }
+
+      /// The names of the lines `dishKindOf` reads as anything but notices.
+      List<String> orderable(Menu menu) {
+        final kinds = dishKindsOf(menu);
+        return [
+          for (final dish in menu.allDishes)
+            if (kinds[dish.id] != DishKind.notice) dish.name,
+        ];
+      }
+
+      test('hours and address lines are notices, digits and all (T1)', () {
+        // Act
+        final menu = _parse(
+          'ברוכים הבאים למסעדת הגפן\nטלפון להזמנות 03-5551234\n'
+          "רחוב הרצל 12, תל אביב\nפתוח א'-ה' 12:00-23:00\n"
+          'סטייק אנטריקוט על הגריל 130\nסלט השף 48\nפסטה ברוטב עגבניות 55',
+        );
+
+        // Assert
+        expect(orderable(menu), [
+          'סטייק אנטריקוט על הגריל',
+          'סלט השף',
+          'פסטה ברוטב עגבניות',
+        ]);
+        expect(
+          notices(menu),
+          containsAll(['רחוב הרצל 12, תל אביב', "פתוח א'-ה' 12:00-23:00"]),
+        );
+      });
+
+      test('every shape of opening hours is a notice (T1)', () {
+        // Act
+        final menu = _parse(
+          "סטייק 120\nפתוח מ-12:00 עד 23:00\nרח' דיזנגוף 50\n"
+          "א'-ה' 12:00-23:00, ו' 09:00-15:00\nשעות פתיחה: א'-ה' 12:00-23:00\n"
+          'Open daily 12:00-23:00\nSun-Thu 12:00-23:00\n12 Herzl Street\n'
+          'סלט 42\nשניצל 60',
+        );
+
+        // Assert
+        expect(orderable(menu), ['סטייק', 'סלט', 'שניצל']);
+        expect(notices(menu), [
+          'פתוח מ-12:00 עד 23:00',
+          "רח' דיזנגוף 50",
+          "א'-ה' 12:00-23:00, ו' 09:00-15:00",
+          "שעות פתיחה: א'-ה' 12:00-23:00",
+          'Open daily 12:00-23:00',
+          'Sun-Thu 12:00-23:00',
+          '12 Herzl Street',
+        ]);
+      });
+
+      test('a time is no price, and a serving time describes its dish '
+          '(T1)', () {
+        // Act
+        final menu = _parse(
+          'שקשוקה 52\nמוגשת עד השעה 12:00\nעסקית צהריים 12:00-17:00 79\n'
+          'סלט 42',
+        );
+
+        // Assert
+        expect(_names(menu), ['שקשוקה', 'עסקית צהריים 12:00-17:00', 'סלט']);
+        expect(menu.allDishes.first.description, 'מוגשת עד השעה 12:00');
+        expect(notices(menu), isEmpty);
+      });
+
+      test('words after a price are the description (T4)', () {
+        // Act
+        final menu = _parse(
+          "סלט יווני 42\nהמבורגר 68 כולל צ'יפס\n"
+          'שניצל 60 ₪ - מוגש עם פירה\nסטייק 130\nקבב 58  עם טחינה',
+        );
+
+        // Assert
+        expect(_names(menu), ['סלט יווני', 'המבורגר', 'שניצל', 'סטייק', 'קבב']);
+        expect(
+          [for (final d in menu.allDishes) d.description],
+          ['', "כולל צ'יפס", 'מוגש עם פירה', '', 'עם טחינה'],
+        );
+      });
+
+      test('after a line priced in ש"ח the next dish is its own (T4)', () {
+        // Act
+        final menu = _parse(
+          'סלט יווני 42  ש"ח\nהמבורגר 68  כולל צ\'יפס\nשניצל 60  ₪\n'
+          'סטייק 300 גרם 120',
+        );
+
+        // Assert
+        expect(_names(menu), [
+          'סלט יווני',
+          'המבורגר',
+          'שניצל',
+          'סטייק 300 גרם',
+        ]);
+        expect(menu.allDishes.first.description, isEmpty);
+        expect(menu.allDishes.elementAt(1).description, "כולל צ'יפס");
+      });
+
+      test('a quantity in the middle of a line is no price (T4)', () {
+        // Act
+        final menu = _parse(
+          'אנטריקוט 300 גרם על הגריל\nויסקי 12 שנה\nפיצה 30 ס"מ משפחתית\n'
+          'Vitamin B12 shake\nמגש 24 יחידות סושי\nקפה 2 כוסות',
+        );
+
+        // Assert
+        expect(_names(menu), [
+          'אנטריקוט 300 גרם על הגריל',
+          'ויסקי 12 שנה',
+          'פיצה 30 ס"מ משפחתית',
+          'Vitamin B12 shake',
+          'מגש 24 יחידות סושי',
+          'קפה 2 כוסות',
+        ]);
+      });
+
+      test('a dash-bulleted serving line describes the dash-bulleted dish '
+          '(T6)', () {
+        // Act
+        final menu = _parse(
+          '- סלמון בגריל 78\n- מוגש עם אורז ולימון\n- סלט ירוק 30\n'
+          '* סלט קיסר 44\n* מוגש עם קרוטונים',
+        );
+
+        // Assert
+        expect(_names(menu), ['סלמון בגריל', 'סלט ירוק', 'סלט קיסר']);
+        expect(menu.allDishes.first.description, 'מוגש עם אורז ולימון');
+        expect(menu.allDishes.last.description, 'מוגש עם קרוטונים');
+      });
+
+      test('what may be asked of a dish is a note, or the description of '
+          'the dish above it (T7)', () {
+        // Act
+        final above = _parse('טוסט 48\nניתן להחליף בטונה בתוספת\nסלט 42');
+        final alone = _parse(
+          'פסטה ברוטב שמנת\nניתן להזמין את המנה כצמחונית או כטבעונית\n'
+          'ניתן להחליף בטונה בתוספת',
+        );
+
+        // Assert
+        expect(_names(above), ['טוסט', 'סלט']);
+        expect(above.allDishes.first.description, 'ניתן להחליף בטונה בתוספת');
+        expect(orderable(alone), ['פסטה ברוטב שמנת']);
+      });
+    });
+
     group('headings wrapped in marks (#621)', () {
       List<String> categoryNames(Menu menu) => [
         for (final category in menu.categories) category.name,

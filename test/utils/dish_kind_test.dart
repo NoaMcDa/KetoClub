@@ -438,4 +438,45 @@ void main() {
       expect(kind, DishKind.notice);
     });
   });
+
+  group('opening hours and a street address (R5)', () {
+    test('are notices without the words that label them', () {
+      // Assert
+      for (final line in [
+        "פתוח א'-ה' 12:00-23:00",
+        'פתוח מ-12:00 עד 23:00',
+        "א'-ה' 12:00-23:00, ו' 09:00-15:00",
+        "ו' 09:00-15:00",
+        '12:00-23:00',
+        'Open daily 12:00-23:00',
+        'Sun-Thu 12:00-23:00',
+        'רחוב הרצל 12, תל אביב',
+        "רח' דיזנגוף 50",
+        'שדרות רוטשילד 3',
+        '12 Herzl Street',
+        'ניתן להחליף בטונה בתוספת',
+        'ניתן להזמין את המנה כצמחונית',
+      ]) {
+        expect(isNoticeLine(line), isTrue, reason: line);
+        expect(holdsVenueDetails(line) || line.startsWith('ניתן'), isTrue);
+      }
+    });
+
+    test('leave a dish that holds a time, a day or a street alone', () {
+      // Assert
+      for (final line in [
+        'כריך פתוח',
+        'סנדוויץ׳ פתוח עם סלמון',
+        'עסקית צהריים 12:00-17:00',
+        'מוגשת עד השעה 12:00',
+        'Sun-dried tomato salad',
+        'Saturday special',
+        'אוכל רחוב',
+        'ג׳חנון',
+        'Route 66 burger',
+      ]) {
+        expect(isNoticeLine(line), isFalse, reason: line);
+      }
+    });
+  });
 }

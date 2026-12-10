@@ -293,6 +293,8 @@ class PastedConstants:
 
     pasted_header_max_words: int
     pasted_price_suffix: RegexSource
+    pasted_inline_price: RegexSource
+    """A price in a line's middle (``pastedInlinePrice``, R5)."""
     section_names_en: tuple[str, ...]
     section_names_he: tuple[str, ...]
     menu_title_words: tuple[str, ...]
@@ -435,6 +437,7 @@ def parse_vocabulary(raw: Any) -> Vocabulary:
     scanned = _obj(root["scanned"], "scanned")
     pasted = _obj(root["pasted"], "pasted")
     suffix = _obj(pasted["pastedPriceSuffix"], "pastedPriceSuffix")
+    inline = _obj(pasted["pastedInlinePrice"], "pastedInlinePrice")
     website = _obj(root["website"], "website")
     weights = _obj(root["ketoScoreWeights"], "ketoScoreWeights")
     he_example = _obj(root["hebrewTriggerPatternExample"], "hebrewExample")
@@ -660,6 +663,11 @@ def parse_vocabulary(raw: Any) -> Vocabulary:
                 pattern=_str(suffix["pattern"], "pattern"),
                 case_sensitive=_bool(suffix["caseSensitive"], "caseSensitive"),
                 unicode=_bool(suffix["unicode"], "unicode"),
+            ),
+            pasted_inline_price=RegexSource(
+                pattern=_str(inline["pattern"], "pattern"),
+                case_sensitive=_bool(inline["caseSensitive"], "caseSensitive"),
+                unicode=_bool(inline["unicode"], "unicode"),
             ),
             section_names_en=_strs(pasted["sectionNamesEn"], "sectionNamesEn"),
             section_names_he=_strs(pasted["sectionNamesHe"], "sectionNamesHe"),

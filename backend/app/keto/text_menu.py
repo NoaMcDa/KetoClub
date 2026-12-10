@@ -80,7 +80,11 @@ from typing import Final
 import regex
 
 from app.keto.dart_text import dart_trim, from_utf16_units, utf16_units
-from app.keto.dish_kind import holds_phone_number, is_notice_line
+from app.keto.dish_kind import (
+    holds_phone_number,
+    holds_venue_details,
+    is_notice_line,
+)
 from app.keto.fingerprint import scan_ref
 from app.keto.models import Dish, Menu, MenuCategory, VenueRef
 from app.keto.normaliser import normalise
@@ -285,13 +289,38 @@ CURRENCY_SOURCE: Final = (
 PRICE_SUFFIX_SOURCE: Final = (
     rf"(?:^|(?<!{WS}){WS}+|(?<!{WS})(?<![-–—:.…|]){WS}*[-–—:.…|]+{WS}*)"
     rf"(?:(?:מחיר|price){WS}*:?{WS}*)?(?:\({WS}*)?"
-    rf"(?:{CURRENCY_SOURCE}{WS}*)?[0-9]+(?:[.,][0-9]{{1,2}})?(?:[.,]-)?"
+    rf"(?:{CURRENCY_SOURCE}{WS}*)?(?<![0-9]:)[0-9]+(?:[.,][0-9]{{1,2}})?(?:[.,]-)?"
     rf"(?:{WS}*/{WS}*[0-9]+(?:[.,][0-9]{{1,2}})?)*(?:{WS}*{CURRENCY_SOURCE})?"
     rf"(?:{WS}*\))?{WS}*\Z"
 )
-"""``pastedPriceSuffix`` with Dart's ``\\s``, ``\\d`` and ``$`` spelled out."""
+"""``pastedPriceSuffix`` with Dart's ``\\s``, ``\\d`` and ``$`` spelled out.
+A number straight after a digit and a ``:`` is a clock time's minutes, not
+a price (R5)."""
 
 _PRICE_SUFFIX: Final = re.compile(PRICE_SUFFIX_SOURCE, re.IGNORECASE | re.ASCII)
+
+QUANTITY_UNIT_SOURCE: Final = (
+    "g|gr|grams?|kg|ml|cl|oz|cm|inch|pcs|pieces|people|persons?|years?|yo|"
+    "months?|weeks?|days?|hours?|minutes?|min|"
+    'ג|גר|גרם|גרמים|יח|יחידה|יחידות|מ"ל|מ״ל|ק"ג|ק״ג|ס"מ|ס״מ|ליטר|שנה|שנים|'
+    "אחוז|%|מנות|סועדים|איש|חודש|חודשים|שבוע|שבועות|יום|ימים|שעה|שעות|דקה|"
+    "דקות"
+)
+"""``pastedQuantityUnitSource``, verbatim (R5)."""
+
+INLINE_PRICE_SOURCE: Final = (
+    rf"(?<={NOT_WS}){WS}+(?:{CURRENCY_SOURCE}{WS}*)?"
+    rf"[0-9]{{2,3}}(?:[.,][0-9]{{1,2}})?(?![0-9.,/])"
+    rf"(?:{WS}*{CURRENCY_SOURCE})?(?:{WS}*[-–—:|]+{WS}*|{WS}+)"
+    rf"(?!(?:{QUANTITY_UNIT_SOURCE})(?:{WS}|[.,)\x27"
+    '"'
+    rf"״׳]|\Z))(?={NOT_WS})"
+)
+"""``pastedInlinePrice`` (R5) with Dart's ``\\s``, ``\\S``, ``\\d`` and
+``$`` spelled out: a price in a line's middle, before the dish's
+description."""
+
+_INLINE_PRICE: Final = re.compile(INLINE_PRICE_SOURCE, re.IGNORECASE | re.ASCII)
 _PRICE_PREFIX: Final = re.compile(
     rf"^(?:{CURRENCY_SOURCE}{WS}*[0-9]+(?:[.,][0-9]{{1,2}})?"
     rf"|[0-9]{{2,}}(?:[.,][0-9]{{1,2}})?(?:{WS}*{CURRENCY_SOURCE})?)"
@@ -431,6 +460,21 @@ def _split_notice(text: str) -> tuple[str, str] | None:
         if not has_letter(name) or is_notice_line(name):
             continue
         if rest and is_notice_line(rest):
+            return name, rest
+    return None
+
+
+def _split_inline_price(text: str) -> tuple[str, str] | None:
+    """Dart ``_splitInlinePrice`` (R5): a line with no price at either end,
+    split at a price in its middle into the dish's name and the words after
+    it, or ``None``. The words must start with two letters or ``(``."""
+    for price in _INLINE_PRICE.finditer(text):
+        name = dart_trim(text[: price.start()])
+        rest = dart_trim(text[price.end() :])
+        describes = rest.startswith("(") or (
+            len(rest) >= 2 and _is_letter(rest[0]) and _is_letter(rest[1])
+        )
+        if has_letter(name) and describes:
             return name, rest
     return None
 
@@ -629,7 +673,6 @@ def parse(
             and above is not None
             and above.priced
             and not line.priced
-            and line.bullet == _BULLET_NONE
             and _starts_serving(cleaned)
         ):
             describe(line.whole)
@@ -780,6 +823,16 @@ def _read(raw: str) -> _Line | None:
             # own emoji (#612).
             bullet = _BULLET_OTHER if "*" in text[:start] else _BULLET_SYMBOL
             text = dart_trim(text[start:])
+    if holds_venue_details(text):
+        # When the restaurant is open, or where it is (R5): a notice, and
+        # its last digits are no price.
+        return _Line(
+            text=dart_trim(text),
+            priced=False,
+            bullet=bullet,
+            emphasised=emphasised,
+            notice=True,
+        )
     without_suffix = dart_trim(_PRICE_SUFFIX.sub("", text, count=1))
     without_prefix = _PRICE_PREFIX.sub("", without_suffix, count=1)
     cleaned = dart_trim(_SIZED_PRICE.sub("", without_prefix))
@@ -787,9 +840,16 @@ def _read(raw: str) -> _Line | None:
         return None
     priced = without_suffix != dart_trim(text) or without_prefix != without_suffix
     notice = is_notice_line(cleaned)
+    # A price in the middle of a line (R5): the words after it are the
+    # dish's description.
+    inline = None if priced or notice else _split_inline_price(cleaned)
+    if inline is not None:
+        priced = True
     # A line with a price of its own is a dish (#629): a notice it carries
     # after its name becomes its description.
-    split = _split_notice(cleaned) if notice and priced else None
+    split = inline
+    if split is None and notice and priced:
+        split = _split_notice(cleaned)
     return _Line(
         text=cleaned if split is None else split[0],
         priced=priced,

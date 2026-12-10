@@ -2469,7 +2469,11 @@
       "ברוכים הבאים",
       "ברוכות הבאות",
       "בתיאבון",
-      "בתאבון"
+      "בתאבון",
+      "ניתן להזמין",
+      "ניתן להחליף",
+      "אפשר להזמין",
+      "אפשר להחליף"
     ],
     "plainDrinkWordsEn": [
       "water",
@@ -5513,9 +5517,14 @@
       "menu"
     ],
     "pastedHeaderMaxWords": 4,
+    "pastedInlinePrice": {
+      "caseSensitive": false,
+      "pattern": "(?<=\\S)\\s+(?:(?:₪|NIS|ILS|ש[\\x22״׳']?ח|שקלים|שקל|shekels?|shkalim|sheqalim)\\s*)?\\d{2,3}(?:[.,]\\d{1,2})?(?![\\d.,/])(?:\\s*(?:₪|NIS|ILS|ש[\\x22״׳']?ח|שקלים|שקל|shekels?|shkalim|sheqalim))?(?:\\s*[-–—:|]+\\s*|\\s+)(?!(?:g|gr|grams?|kg|ml|cl|oz|cm|inch|pcs|pieces|people|persons?|years?|yo|months?|weeks?|days?|hours?|minutes?|min|ג|גר|גרם|גרמים|יח|יחידה|יחידות|מ\"ל|מ״ל|ק\"ג|ק״ג|ס\"מ|ס״מ|ליטר|שנה|שנים|אחוז|%|מנות|סועדים|איש|חודש|חודשים|שבוע|שבועות|יום|ימים|שעה|שעות|דקה|דקות)(?:\\s|[.,)\\x27\"״׳]|$))(?=\\S)",
+      "unicode": false
+    },
     "pastedPriceSuffix": {
       "caseSensitive": false,
-      "pattern": "(?:^|(?<!\\s)\\s+|(?<!\\s)(?<![-–—:.…|])\\s*[-–—:.…|]+\\s*)(?:(?:מחיר|price)\\s*:?\\s*)?(?:\\(\\s*)?(?:(?:₪|NIS|ILS|ש[\\x22״׳']?ח|שקלים|שקל|shekels?|shkalim|sheqalim)\\s*)?\\d+(?:[.,]\\d{1,2})?(?:[.,]-)?(?:\\s*/\\s*\\d+(?:[.,]\\d{1,2})?)*(?:\\s*(?:₪|NIS|ILS|ש[\\x22״׳']?ח|שקלים|שקל|shekels?|shkalim|sheqalim))?(?:\\s*\\))?\\s*$",
+      "pattern": "(?:^|(?<!\\s)\\s+|(?<!\\s)(?<![-–—:.…|])\\s*[-–—:.…|]+\\s*)(?:(?:מחיר|price)\\s*:?\\s*)?(?:\\(\\s*)?(?:(?:₪|NIS|ILS|ש[\\x22״׳']?ח|שקלים|שקל|shekels?|shkalim|sheqalim)\\s*)?(?<!\\d:)\\d+(?:[.,]\\d{1,2})?(?:[.,]-)?(?:\\s*/\\s*\\d+(?:[.,]\\d{1,2})?)*(?:\\s*(?:₪|NIS|ILS|ש[\\x22״׳']?ח|שקלים|שקל|shekels?|shkalim|sheqalim))?(?:\\s*\\))?\\s*$",
       "unicode": false
     },
     "sectionNamesByDishHe": {
@@ -5612,7 +5621,11 @@
       "מוגשות",
       "בליווי",
       "served",
-      "comes with"
+      "comes with",
+      "ניתן להזמין",
+      "ניתן להחליף",
+      "אפשר להזמין",
+      "אפשר להחליף"
     ]
   },
   "plantTriggersEn": [
