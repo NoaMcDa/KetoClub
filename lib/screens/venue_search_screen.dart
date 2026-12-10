@@ -22,6 +22,7 @@ import 'package:ketoclub/widgets/offline_banner.dart';
 import 'package:ketoclub/widgets/skeletons.dart';
 import 'package:ketoclub/widgets/venue_card.dart';
 import 'package:ketoclub/widgets/venue_grid.dart';
+import 'package:ketoclub/widgets/website_keyboard.dart';
 import 'package:provider/provider.dart';
 
 /// The launcher icon the logo mark shows (declared in `pubspec.yaml`).
@@ -387,7 +388,9 @@ class _VenueSearchScreenState extends State<VenueSearchScreen> {
       textInputAction: listsVenues
           ? TextInputAction.search
           : TextInputAction.go,
-      keyboardType: listsVenues ? TextInputType.text : TextInputType.url,
+      keyboardType: listsVenues ? TextInputType.text : websiteKeyboardType(),
+      // An address is not a word to correct, nor to capitalise.
+      autocorrect: listsVenues,
       // In a browser the field holds only an address, which reads left to
       // right in either language (issue #636): in the Hebrew interface it
       // was right-aligned, with the caret drawn before "www" while typing

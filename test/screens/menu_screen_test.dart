@@ -39,6 +39,7 @@ import 'package:ketoclub/utils/constants.dart';
 import 'package:ketoclub/utils/menu_share_text.dart';
 import 'package:ketoclub/utils/venue_route.dart';
 import 'package:ketoclub/widgets/analysis_progress_row.dart';
+import 'package:ketoclub/widgets/app_notice.dart';
 import 'package:ketoclub/widgets/category_chips.dart';
 import 'package:ketoclub/widgets/content_width.dart';
 import 'package:ketoclub/widgets/dish_card.dart';
@@ -2619,6 +2620,35 @@ void main() {
         // Assert
         expect(find.byType(OfflineBanner), findsOneWidget);
         expect(find.text(_en.offlineBannerMessage), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'the offline banner is inset from a phone screen edges (R5 T19)',
+      (tester) async {
+        // Arrange
+        final repository = FakeMenuRepository()
+          ..stub(_ref, MenuFetched(menu: _menuOf([_dish('Steak')])));
+        final controller = _controllerFor(repository: repository);
+
+        // Act: a 390px phone, set after _pump's own tall surface.
+        await _pump(
+          tester,
+          controller,
+          connectivity: FakeConnectivity(online: false),
+        );
+        tester.view.physicalSize = const Size(390, 844);
+        await tester.pumpAndSettle();
+
+        // Assert
+        final banner = tester.getRect(
+          find.descendant(
+            of: find.byType(OfflineBanner),
+            matching: find.byType(AppNotice),
+          ),
+        );
+        expect(banner.left, 20);
+        expect(banner.right, 370);
       },
     );
 

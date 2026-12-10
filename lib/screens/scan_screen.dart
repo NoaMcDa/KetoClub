@@ -23,6 +23,7 @@ import 'package:ketoclub/widgets/failure_copy.dart';
 import 'package:ketoclub/widgets/focus_ring.dart';
 import 'package:ketoclub/widgets/scan_failure_copy.dart';
 import 'package:ketoclub/widgets/scanned_pages_sheet.dart';
+import 'package:ketoclub/widgets/website_keyboard.dart';
 import 'package:provider/provider.dart';
 
 /// The Scan tab (architecture.md §6.6, D15, D18; issues #11, #82, #83):
@@ -696,7 +697,7 @@ class _ScanScreenState extends State<ScanScreen> {
       const SizedBox(height: 16),
       TextField(
         controller: _website,
-        keyboardType: TextInputType.url,
+        keyboardType: websiteKeyboardType(),
         textInputAction: TextInputAction.go,
         autocorrect: false,
         // An address reads left to right in either language (issue #636):

@@ -468,6 +468,30 @@ void main() {
     });
   });
 
+  group('VenueRefResolver: a host in Hebrew letters (R5 T8)', () {
+    test('is stored in its ASCII form and shown in its letters', () {
+      final ref = VenueRefResolver.resolve('https://קפה.co.il/תפריט/');
+      expect(ref, isNotNull);
+      expect(
+        ref!.platformId,
+        'https://xn--8db5ai.co.il/%D7%AA%D7%A4%D7%A8%D7%99%D7%98',
+      );
+      expect(VenueRefResolver.websiteHost(ref), 'קפה.co.il');
+      expect(VenueRefResolver.nameFromLink(ref), 'קפה.co.il');
+    });
+
+    test('without a scheme too', () {
+      expect(
+        VenueRefResolver.resolve('קפה.co.il/menu')?.platformId,
+        'https://xn--8db5ai.co.il/menu',
+      );
+    });
+
+    test('an escape that names no host character is refused', () {
+      expect(VenueRefResolver.resolve('https://a%2Fb.co.il/'), isNull);
+    });
+  });
+
   group('VenueRefResolver: links as people paste them (issue #477)', () {
     const inventa = VenueRef(source: MenuSource.wolt, platformId: 'inventa');
     const woltUrl = 'https://wolt.com/en/isr/tel-aviv/restaurant/inventa';

@@ -37,6 +37,30 @@ void main() {
       expect(direction, TextDirection.rtl);
     });
 
+    test('reads Arabic text right to left in an LTR UI (R5 T17)', () {
+      expect(
+        contentDirection('سلطة يونانية', TextDirection.ltr),
+        TextDirection.rtl,
+      );
+      expect(
+        contentDirection('Salad سلطة', TextDirection.ltr),
+        TextDirection.rtl,
+      );
+    });
+
+    test('reads Russian and Greek text left to right in an RTL UI '
+        '(R5 T17)', () {
+      expect(contentDirection('Цезарь', TextDirection.rtl), TextDirection.ltr);
+      expect(
+        contentDirection('Χωριάτικη σαλάτα', TextDirection.rtl),
+        TextDirection.ltr,
+      );
+      expect(
+        isolateContent('Цезарь…', TextDirection.rtl),
+        '\u2066Цезарь…\u2069',
+      );
+    });
+
     test('keeps the ambient direction for text with no letters', () {
       // Arrange
       const text = '300 · 42';

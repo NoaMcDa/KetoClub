@@ -1,4 +1,5 @@
 import 'package:ketoclub/models/venue.dart';
+import 'package:ketoclub/utils/idna_host.dart';
 import 'package:ketoclub/utils/public_web_address.dart';
 
 /// Bare tokens made only of ASCII digits: how a pasted 10bis restaurant
@@ -254,11 +255,15 @@ abstract final class VenueRefResolver {
   ///
   /// Lower-cases the scheme and host, drops the fragment, a default port
   /// and one trailing `/`, and keeps the path and query as given, so the
-  /// same page pasted twice is the same cache entry.
+  /// same page pasted twice is the same cache entry. A host with letters
+  /// outside ASCII (`קפה.co.il`) is stored in its ASCII form
+  /// (`xn--8db5ai.co.il`, [asciiHost]), the one a request can be sent to,
+  /// not percent-encoded as `Uri` leaves it (R5 T8).
   static String? normaliseWebsiteUrl(Uri uri) {
     final scheme = uri.scheme.toLowerCase();
     if (scheme != 'http' && scheme != 'https') return null;
-    final host = uri.host.toLowerCase();
+    final host = asciiHost(uri.host.toLowerCase());
+    if (host == null) return null;
     if (!host.contains('.') || host.startsWith('.') || host.endsWith('.')) {
       return null;
     }
@@ -278,11 +283,13 @@ abstract final class VenueRefResolver {
   }
 
   /// The host of a website [ref] (`cafe.co.il`), which the screens show in
-  /// place of a platform's brand (D19), or null for any other source.
+  /// place of a platform's brand (D19), or null for any other source. A
+  /// host stored in its ASCII form is shown in its letters
+  /// (`xn--8db5ai.co.il` is `קפה.co.il`, [unicodeHost]).
   static String? websiteHost(VenueRef ref) {
     if (ref.source != MenuSource.website) return null;
     final host = Uri.tryParse(ref.platformId)?.host ?? '';
-    return host.isEmpty ? null : host;
+    return host.isEmpty ? null : unicodeHost(host);
   }
 
   /// The restaurant's name as far as the link that addressed [ref] tells

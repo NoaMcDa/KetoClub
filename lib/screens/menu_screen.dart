@@ -365,6 +365,9 @@ class _MenuScreenState extends State<MenuScreen> {
                 OfflineBanner(
                   connectivity: widget.connectivity,
                   recheckToken: _recheckToken,
+                  // The column has no side padding of its own; inset as
+                  // the menu's content is (R5 T19).
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
                 ),
                 Expanded(
                   child: _body(context, l10n, controller, twoPane: twoPane),
