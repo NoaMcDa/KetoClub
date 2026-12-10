@@ -2317,5 +2317,79 @@
         "source": "scan"
       }
     }
+  },
+  {
+    "anyCharacterReversed": false,
+    "baseUrl": "https://cafe-noir.example/",
+    "html": "<p>סניפים</p><p>שירות לקוחות</p><p>0</p><p>חיפוש</p><p>₪0.00</p><p>ארוחות</p><p>ארוחה ראשונה |</p><p>89</p><p>ביצים לבחירה, סלט טרי ולחם הבית.</p><p>| ארוחה שנייה</p><p>75</p><p>שקשוקה חריפה, טחינה, סלט ולחם הבית.</p><p>ארוחה קלה ·</p><p>65</p><p>טוסט עם גבינה, סלט קטן וקפה.</p>",
+    "isJavaScriptOnly": false,
+    "jsonLdBlocks": [],
+    "jsonLdCategories": null,
+    "jsonLdMenuUrl": null,
+    "lines": [
+      "סניפים",
+      "שירות לקוחות",
+      "0",
+      "חיפוש",
+      "₪0.00",
+      "ארוחות",
+      "ארוחה ראשונה |",
+      "89",
+      "ביצים לבחירה, סלט טרי ולחם הבית.",
+      "| ארוחה שנייה",
+      "75",
+      "שקשוקה חריפה, טחינה, סלט ולחם הבית.",
+      "ארוחה קלה ·",
+      "65",
+      "טוסט עם גבינה, סלט קטן וקפה."
+    ],
+    "links": [],
+    "located": {
+      "kind": "none"
+    },
+    "menuText": "ארוחות:\nארוחה ראשונה\n- ביצים לבחירה, סלט טרי ולחם הבית.\nארוחה שנייה\n- שקשוקה חריפה, טחינה, סלט ולחם הבית.\nארוחה קלה\n- טוסט עם גבינה, סלט קטן וקפה.",
+    "name": "inline_counter_and_separators",
+    "reservesAi": false,
+    "textMenu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "ביצים לבחירה, סלט טרי ולחם הבית.",
+              "id": "p1",
+              "name": "ארוחה ראשונה",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "שקשוקה חריפה, טחינה, סלט ולחם הבית.",
+              "id": "p2",
+              "name": "ארוחה שנייה",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "טוסט עם גבינה, סלט קטן וקפה.",
+              "id": "p3",
+              "name": "ארוחה קלה",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted-1",
+          "name": "ארוחות"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "52d7e66f",
+        "source": "scan"
+      }
+    }
   }
 ]

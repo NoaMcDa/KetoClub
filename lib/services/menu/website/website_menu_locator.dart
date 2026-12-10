@@ -215,7 +215,7 @@ abstract final class WebsiteMenuLocator {
   static String? menuText(String html) {
     final lines = <String>[
       for (final line in WebsiteHtml.lines(html))
-        if (!_dietaryTag.hasMatch(line)) line,
+        if (!_dietaryTag.hasMatch(line) && !_isCounter(line)) line,
     ];
     var priceOnly = 0;
     var inline = 0;
@@ -235,6 +235,14 @@ abstract final class WebsiteMenuLocator {
     if (evidence.count < minPricedLines) return null;
     return out.isEmpty ? null : out.join('\n');
   }
+
+  /// Whether [line] is a price-only line that reads zero: a cart's or
+  /// basket's count (`0`, `₪0.00`; #634). No menu sells a dish for
+  /// nothing, and such a count above the menu would start the stretch
+  /// read at the site's navigation.
+  static bool _isCounter(String line) =>
+      _priceOnly.hasMatch(line) && !_nonZeroDigit.hasMatch(line);
+  static final RegExp _nonZeroDigit = RegExp('[1-9]');
 
   /// The price-only lines of [lines], in page order.
   static List<String> _pricesOnly(List<String> lines) => <String>[
@@ -439,7 +447,7 @@ abstract final class WebsiteMenuLocator {
     _Evidence evidence,
     int price,
   ) {
-    var name = _clean(line);
+    var name = _withoutEdgeSeparators(_clean(line));
     if (name.endsWith(':')) name = name.substring(0, name.length - 1).trim();
     if (!_letter.hasMatch(name)) return;
     // TextMenuSource reads a line starting in lower case as the previous
@@ -451,6 +459,27 @@ abstract final class WebsiteMenuLocator {
     final text = about.map(_clean).where(_letter.hasMatch).join(' ');
     if (text.isNotEmpty) out.add('- $text');
     evidence.add(name, text, price);
+  }
+
+  static const String _edgeSeparators = r'|·•/\-–—';
+
+  /// [name] without separators at its ends (`בוקר קל |`, #634).
+  static String _withoutEdgeSeparators(String name) {
+    var result = name;
+    while (result.isNotEmpty &&
+        (_edgeSeparators.contains(result[0]) ||
+            _edgeSeparators.contains(result[result.length - 1]))) {
+      var start = 0;
+      var end = result.length;
+      while (start < end && _edgeSeparators.contains(result[start])) {
+        start += 1;
+      }
+      while (end > start && _edgeSeparators.contains(result[end - 1])) {
+        end -= 1;
+      }
+      result = result.substring(start, end).trim();
+    }
+    return result;
   }
 
   static String _clean(String line) =>

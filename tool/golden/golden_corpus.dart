@@ -2731,4 +2731,15 @@ const List<WebsiteCase> websiteInlineCases = <WebsiteCase>[
         '<li>Burger 60</li></ul></main>',
     baseUrl: websiteHome,
   ),
+  (
+    // A cart's 0 above the menu, and a separator after each name (#634).
+    name: 'inline_counter_and_separators',
+    html:
+        '<p>סניפים</p><p>שירות לקוחות</p><p>0</p><p>חיפוש</p><p>₪0.00</p>'
+        '<p>ארוחות</p><p>ארוחה ראשונה |</p><p>89</p>'
+        '<p>ביצים לבחירה, סלט טרי ולחם הבית.</p><p>| ארוחה שנייה</p>'
+        '<p>75</p><p>שקשוקה חריפה, טחינה, סלט ולחם הבית.</p>'
+        '<p>ארוחה קלה ·</p><p>65</p><p>טוסט עם גבינה, סלט קטן וקפה.</p>',
+    baseUrl: websiteHome,
+  ),
 ];
