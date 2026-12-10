@@ -82,8 +82,7 @@ def _ascii_host(host: str) -> str | None:
     labels: list[str] = []
     for label in decoded.split("."):
         if any(
-            ord(char) < 0x80 and not _ASCII_HOST_CHAR.fullmatch(char)
-            for char in label
+            ord(char) < 0x80 and not _ASCII_HOST_CHAR.fullmatch(char) for char in label
         ):
             return None
         if label.isascii():
