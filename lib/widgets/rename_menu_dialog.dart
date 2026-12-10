@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
+import 'package:ketoclub/widgets/app_sheet.dart';
 
 /// What the user typed into the rename dialog (issue #315): the raw text of
 /// both fields, untrimmed. Empty text means "no name" or "no city"; the
@@ -19,6 +20,7 @@ Future<MenuRename?> showRenameMenuDialog(
   required String? initialCity,
 }) => showDialog<MenuRename>(
   context: context,
+  traversalEdgeBehavior: kModalTraversalEdgeBehavior,
   builder: (context) =>
       RenameMenuDialog(initialName: initialName, initialCity: initialCity),
 );
