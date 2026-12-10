@@ -121,7 +121,8 @@ class FetchFailureAction extends StatelessWidget {
         MenuAnalysisFailureReason.noDishesFound ||
         MenuAnalysisFailureReason.consentWithheld ||
         MenuAnalysisFailureReason.tooLarge ||
-        MenuAnalysisFailureReason.unsupportedLanguage => false,
+        MenuAnalysisFailureReason.unsupportedLanguage ||
+        MenuAnalysisFailureReason.otherLanguage => false,
       };
 
   /// The tab [onBack] goes to (issue #623): the way back reads "Back to

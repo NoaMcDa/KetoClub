@@ -271,6 +271,13 @@ void main() {
         isTrue,
       );
       expect(FetchFailureAction.pdfRetryMayHelp(null), isTrue);
+      expect(
+        FetchFailureAction.pdfRetryMayHelp(
+          MenuAnalysisFailureReason.otherLanguage,
+        ),
+        isFalse,
+        reason: 'a PDF not in Hebrew reads the same on a second try (#632)',
+      );
     });
 
     testWidgets('scanNotSaved opens the Scan tab first, with the way back '
