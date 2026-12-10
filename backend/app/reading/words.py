@@ -115,8 +115,9 @@ def without_bidi_marks(text: str) -> str:
 
 # --- prices -------------------------------------------------------------------
 
-CURRENCY: Final = r"(?:₪|NIS|ILS|ש[\"״׳'’]?ח|שקלים|שקל|shekels?)"
-"""A currency sign or word a menu prints beside a price."""
+CURRENCY: Final = r"(?:₪|NIS|ILS|ש(?:׳׳|''|[\"״׳'’])?ח|שקלים|שקל|shekels?)"
+"""A currency sign or word a menu prints beside a price (``ש׳׳ח`` with
+two gereshes too, a PDF's spelling of ``ש״ח``; #633)."""
 
 _NUMBER: Final = r"[0-9]{1,4}(?:[.,][0-9]{1,2})?"
 _ONE_PRICE: Final = rf"(?:{CURRENCY}\.?)?{_NUMBER}(?:[.,]-)?(?:{CURRENCY}\.?)?"

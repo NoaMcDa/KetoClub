@@ -159,6 +159,15 @@ _SPACES: Final = re.compile(r"\s+")
 _LEADING_SEPARATORS: Final = re.compile(r"^([/|\\]+)(.+)$")
 _TRAILING_SEPARATORS: Final = re.compile(r"^(.+?)([/|\\]+)$")
 
+_STATEMENT: Final = re.compile(
+    r"עשוי(?:ה|ות|ים)?\s+להכיל|העשויים\s+להכיל|להמחשה\s+בלבד"
+    r"|may contain|for illustration",
+    re.IGNORECASE,
+)
+"""A menu's allergy or legal statement (``המנות בתפריט עשויות להכיל
+חלב...``, ``התמונות להמחשה בלבד``): a dish whose name says so is a note and
+is dropped with its wrapped lines (#633)."""
+
 _JUNK_PATTERNS: Final = tuple(
     re.compile(source, re.IGNORECASE)
     for source in (
@@ -176,6 +185,8 @@ _JUNK_PATTERNS: Final = tuple(
         # page furniture
         r"^(?:עמוד|page)\s*\d+$",
         r"^(?:בתיאבון|bon app[ée]tit|enjoy)!?$",
+        # an icon legend: "מנה טבעונית מנה צמחונית" (#633)
+        r"^(?:מנה\s+(?:טבעונית|צמחונית|פיקנטית|חריפה)\s*)+$",
     )
 )
 
@@ -269,13 +280,29 @@ def _is_ltr_strong(word: Word) -> bool:
     return latin > 0 or any(char.isdigit() for char in word.text)
 
 
-def reading_order(words: Sequence[Word], rtl: bool) -> list[Word]:
+_MIRRORED: Final = str.maketrans("()[]{}", ")(][}{")
+"""The paired brackets a right-to-left run draws mirrored (#634)."""
+
+
+def _mirrored(word: Word) -> Word:
+    """``word`` with its brackets turned the other way, when it has any."""
+    text = word.text.translate(_MIRRORED)
+    return word if text == word.text else _with_text(word, text)
+
+
+def reading_order(words: Sequence[Word], rtl: bool, mirror: bool = False) -> list[Word]:
     """``words`` of one row in logical order.
 
     Left to right for a Latin row. For a right-to-left row the words are
     taken right to left, and each run of Latin words and numbers (with the
     punctuation between them) is put back left to right, as the Unicode
     bidi algorithm reads them inside Hebrew text.
+
+    ``mirror`` is for a PDF's text layer, which gives each bracket as the
+    shape drawn: a right-to-left run draws ``(`` as ``)``, so its words'
+    brackets are turned back (``)חיטה(`` reads ``(חיטה)``, #634). A run of
+    Latin words and numbers keeps its own. OCR gives brackets as read, so
+    its words are never mirrored.
     """
     visual = sorted(words, key=lambda word: (word.x0, word.x1))
     if not rtl:
@@ -285,7 +312,7 @@ def reading_order(words: Sequence[Word], rtl: bool) -> list[Word]:
     index = 0
     while index < len(flipped):
         if not _is_ltr_strong(flipped[index]):
-            ordered.append(flipped[index])
+            ordered.append(_mirrored(flipped[index]) if mirror else flipped[index])
             index += 1
             continue
         end = index
@@ -402,9 +429,10 @@ def _clean_words(words: Iterable[Word]) -> list[Word]:
     return cleaned
 
 
-def segments(words: Sequence[Word]) -> list[_Seg]:
+def segments(words: Sequence[Word], mirror: bool = False) -> list[_Seg]:
     """``words`` grouped into segments: words level with each other and at
-    most :data:`SEGMENT_GAP` heights apart, each segment in reading order."""
+    most :data:`SEGMENT_GAP` heights apart, each segment in reading order
+    (``mirror``: a PDF's, see :func:`reading_order`)."""
     items = sorted(_clean_words(words), key=lambda word: (word.y0, word.x0))
     parent = list(range(len(items)))
 
@@ -433,7 +461,7 @@ def segments(words: Sequence[Word]) -> list[_Seg]:
     result: list[_Seg] = []
     for group in groups.values():
         rtl = script_of(" ".join(word.text for word in group)) == "he"
-        ordered = reading_order(group, rtl)
+        ordered = reading_order(group, rtl, mirror)
         x0, y0, x1, y1 = _box(ordered)
         result.append(_Seg(ordered, x0, y0, x1, y1))
     return sorted(result, key=lambda seg: (seg.y0, seg.x0))
@@ -460,7 +488,17 @@ def _strip_price_edges(
     """``words`` without a price at their logical end (``... 65 ₪``,
     ``... ₪ 65``) and without currency words at either end, the price, and
     the price's word when it is a bare number (which may yet prove a
-    quantity, see :func:`restore_quantities`)."""
+    quantity, see :func:`restore_quantities`). A count of pieces after the
+    price (``OTORO CRISPY RICE 56 2p``, #633) stays with the name."""
+    if (
+        len(words) >= 3
+        and _PIECE_COUNT.match(words[-1].text)
+        and is_price_token(words[-2].text)
+    ):
+        rest, price, _ = _strip_price_edges(words[:-1])
+        if price is not None:
+            return [*rest, words[-1]], price, []
+        return list(words), None, []
     end = len(words)
     taken: list[Word] = []
     while end > 0:
@@ -494,6 +532,26 @@ def _price_is_a_quantity(words: Sequence[Word], index: int) -> bool:
     """Whether the number at ``index`` is a weight or count: a unit
     follows it."""
     return index + 1 < len(words) and is_unit_token(words[index + 1].text)
+
+
+_PIECE_COUNT: Final = re.compile(r"^\d{1,2}(?:p|pc|pcs)\.?$", re.IGNORECASE)
+"""A count of pieces printed after a price: ``2p``, ``4pc``."""
+
+_YEAR: Final = re.compile(r"^(?:19|20)\d\d$")
+
+
+def _holds_price(line: "_Line") -> bool:
+    """Whether a price stands among ``line``'s words, wherever it was left
+    (``OTORO CRISPY RICE 56 2p``): a price token that is no weight or count
+    (no unit follows it) and no year. Such a line is never a heading
+    (#633)."""
+    words = line.words
+    return any(
+        is_price_token(word.text)
+        and not _price_is_a_quantity(words, index)
+        and not _YEAR.match(word.text.strip())
+        for index, word in enumerate(words)
+    )
 
 
 def _settle_segment(seg: _Seg, primary: Script) -> _Seg | None:
@@ -1041,6 +1099,9 @@ class _PageStats:
     primary: Script
     priced_page: bool
     name_size: float
+    colon_names: bool = False
+    """Whether the page prints its dish names ``Name:`` (#633): then a
+    colon marks a dish's name, not a heading."""
 
 
 def _name_like(line: _Line, body_size: float, styled: bool) -> bool | None:
@@ -1134,14 +1195,18 @@ def _is_heading(
     """Whether ``line`` is a section heading (step 6). A short line ending
     in ``:`` is one when a dish follows it (a priced line, a name), and a
     dish named ``Name:`` when an unpriced description does."""
-    if line.priced:
-        return False
+    if line.priced or _holds_price(line):
+        return False  # a price is a dish's, wherever it stands (#633)
     text = line.text.strip()
     if is_wrapped_heading(text):
         return True  # ``== דגים ==``: a heading wherever it stands (#621)
     words = _word_count(text)
     if words == 0 or words > HEADING_MAX_WORDS:
         return False
+    if text.endswith(":") and stats.colon_names:
+        # On a page whose dish names end in ``:``, only a section's own
+        # name is a heading (#633).
+        return is_section_name(clean_name(text))
     if text.endswith(":"):
         return (
             following is None
@@ -1154,10 +1219,21 @@ def _is_heading(
         # (``תפריט פסח``), whatever its size: a photograph's headings are
         # often set no larger than its dish names (#612).
         return True
+    if stats.colon_names and not stats.styled:
+        # A photographed page that prints its names ``Name:``: a name whose
+        # colon was not read is set no differently, and OCR heights are too
+        # rough to tell it from a heading (#633).
+        return False
     ratio = HEADING_SIZE_STYLED if stats.styled else HEADING_SIZE_OCR
     if stats.name_size > 0 and line.size >= ratio * stats.name_size:
         return True
     return stats.priced_page and len(paragraph) == 1
+
+
+def _is_colon_name(line: _Line) -> bool:
+    """Whether ``line`` is a short line ending in ``:`` (``Name:``)."""
+    text = line.text.strip()
+    return text.endswith(":") and 0 < _word_count(text) <= HEADING_MAX_WORDS
 
 
 def _split_bold_prefix(line: _Line) -> tuple[str, str] | None:
@@ -1263,7 +1339,11 @@ class _Reader:
                 continue
             name_like = _name_like(line, body_size, stats.styled)
             starts = False
-            if line.priced and not names_lead and (draft.priced or priced_lines >= 2):
+            if stats.colon_names and _is_colon_name(line):
+                # ``Name:`` on a page that prints its names so: a new dish
+                # (#633), and the line after it is its description.
+                starts = True
+            elif line.priced and not names_lead and (draft.priced or priced_lines >= 2):
                 # On a photograph a price can land one line low: a
                 # description under a name that has no price yet keeps it.
                 starts = not (
@@ -1283,6 +1363,7 @@ class _Reader:
             elif (
                 name_like is None
                 and previous is not None
+                and not (stats.colon_names and _is_colon_name(previous))
                 and _shaped_like_name(line)
                 and (bool(draft.description) or _shaped_like_name(previous))
                 and not _is_full(previous, width)
@@ -1347,6 +1428,8 @@ class _Reader:
         name = clean_name(_join_lines(draft.name))
         if not name or is_junk(name):
             return
+        if _STATEMENT.search(name):
+            return  # the menu's allergy or legal statement, no dish (#633)
         description = _join_lines(draft.description) or _join_lines(
             draft.other_description
         )
@@ -1418,7 +1501,11 @@ def primary_script(pages: Sequence[PageWords]) -> Script:
 
 def page_lines(page: PageWords, primary: Script) -> list[list[_Line]]:
     """One page's blocks, each as its lines, in reading order (steps 1-5)."""
-    raw = segments(page.words if page.styled else deskew(page.words))
+    raw = (
+        segments(page.words, mirror=True)
+        if page.styled
+        else segments(deskew(page.words))
+    )
     settled = [seg for seg in (_settle_segment(seg, primary) for seg in raw) if seg]
     joined = join_prices(settled, page.width, primary)
     paired = pair_translations(joined, page.width, primary)
@@ -1440,12 +1527,102 @@ def _page_stats(
         line for line in lines if line.lone_price
     ]
     priced_page = len(priced) >= 3 and len(priced) * 4 >= len(text_lines)
+    name_size = _name_size([line.size for line in text_lines], styled)
+    described = _described_name_size(blocks, name_size, styled)
     return _PageStats(
         styled=styled,
         primary=primary,
         priced_page=priced_page,
-        name_size=_name_size([line.size for line in text_lines], styled),
+        name_size=described or name_size,
+        colon_names=_colon_names(text_lines),
     )
+
+
+COLON_NAMES_MIN: Final = 3
+"""A page prints its dish names ``Name:`` when at least this many short
+lines end in ``:``, and they are at least :data:`COLON_NAMES_SHARE` of its
+name-shaped lines (the short last line of a wrapped description is
+name-shaped too, so the share is under half)."""
+
+COLON_NAMES_SHARE: Final = 0.4
+
+
+def _colon_names(lines: Sequence[_Line]) -> bool:
+    """Whether most name lines of the page end in ``:`` (#633): ``טרטר
+    דגים:`` over its description, again and again down the page."""
+    colons = sum(1 for line in lines if _is_colon_name(line))
+    names = sum(1 for line in lines if _is_colon_name(line) or _shaped_like_name(line))
+    return colons >= COLON_NAMES_MIN and colons >= COLON_NAMES_SHARE * names
+
+
+DESCRIBED_NAMES_MIN: Final = 3
+"""A page sets its dish names larger than their descriptions when at least
+this many would-be headings are each followed by a description alone."""
+
+
+def _reads_as_description(line: _Line) -> bool:
+    text = line.text.strip()
+    return (
+        _word_count(text) > NAME_WORDS
+        or "," in text
+        or "،" in text
+        or text.endswith(".")
+    )
+
+
+def _described_name_size(
+    blocks: Sequence[Sequence[_Line]], name_size: float, styled: bool
+) -> float | None:
+    """The size of a page's dish names when it sets them larger than their
+    descriptions (cafecafe, #633), else ``None``.
+
+    A would-be heading by size (a short unpriced line at least the heading
+    ratio larger than ``name_size``, not a section's own name) is
+    *described* when the lines after it, up to the next such line, are
+    unpriced, none set bold, and the first reads as a description (more
+    than :data:`NAME_WORDS` words, a comma or a full stop). When at least
+    :data:`DESCRIBED_NAMES_MIN` are, and they are at least half the would-be
+    headings, they are dish names: their usual size is the names' size, and
+    only a line clearly larger than that is a heading.
+    """
+    if name_size <= 0:
+        return None
+    ratio = HEADING_SIZE_STYLED if styled else HEADING_SIZE_OCR
+
+    def candidate(line: _Line) -> bool:
+        if line.lone_price or line.priced or _holds_price(line):
+            return False
+        text = line.text.strip()
+        words = _word_count(text)
+        return (
+            0 < words <= HEADING_MAX_WORDS
+            and line.size >= ratio * name_size
+            and not is_section_name(text)
+        )
+
+    candidates = 0
+    described: list[float] = []
+    for block in blocks:
+        lines = [line for line in block if line.lone_price or not is_junk(line.text)]
+        for index, line in enumerate(lines):
+            if not candidate(line):
+                continue
+            candidates += 1
+            run: list[_Line] = []
+            for following in lines[index + 1 :]:
+                if candidate(following):
+                    break
+                run.append(following)
+            if (
+                run
+                and _reads_as_description(run[0])
+                and not any(other.priced for other in run)
+                and not (styled and any(other.bold_share >= 0.6 for other in run))
+            ):
+                described.append(line.size)
+    if len(described) < DESCRIBED_NAMES_MIN or len(described) * 2 < candidates:
+        return None
+    return statistics.median(described)
 
 
 def _name_size(sizes: Sequence[float], styled: bool) -> float:
