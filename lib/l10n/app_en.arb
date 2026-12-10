@@ -234,6 +234,7 @@
   "analysisConsentWithheld": "Allow analysis in Settings to analyse this menu. Showing rule-based results.",
   "analysisTooLarge": "This menu is too large for KetoClub's server. Showing rule-based results.",
   "analysisUnsupportedLanguage": "This menu is in English. KetoClub reads Hebrew menus only for now, so it shows no verdicts for this one.",
+  "analysisOtherLanguage": "This menu is not in Hebrew. KetoClub reads Hebrew menus only for now, so it shows no verdicts for this one.",
 
   "pillSemanticLabel": "Verdict: {verdict}",
   "@pillSemanticLabel": {
@@ -820,6 +821,7 @@
   },
   "scanScreenFailureTooLarge": "{count, plural, =1{KetoClub's server says this page is too large to send. Choose a smaller photo or PDF.} other{KetoClub's server says these pages are too large to send. Remove a page and try again.}}",
   "scanScreenFailureUnsupportedLanguage": "This menu is in English. KetoClub reads Hebrew menus only for now.",
+  "scanScreenFailureOtherLanguage": "This menu is not in Hebrew. KetoClub reads Hebrew menus only for now.",
   "@scanScreenFailureTooLarge": {
     "description": "The server refused the scan as too large (413); count is how many pages the scan holds (#587).",
     "placeholders": { "count": { "type": "int" } }
@@ -889,6 +891,7 @@
   "websitePdfWhyConsentWithheld": "Allow analysis in Settings to read it.",
   "websitePdfWhyTooLarge": "It is too large for KetoClub's server.",
   "websitePdfWhyUnsupportedLanguage": "It is in English, and KetoClub reads Hebrew menus only for now.",
+  "websitePdfWhyOtherLanguage": "It is not in Hebrew, and KetoClub reads Hebrew menus only for now.",
   "fetchFailedBackendRateLimited": "KetoClub's server has had many requests from this device in the last minute. Wait a minute, then try again.",
   "scanPickCameraDenied": "KetoClub is not allowed to use the camera. Allow camera access in your device settings, then try again.",
   "scanPickLibraryDenied": "KetoClub is not allowed to open your photos or files. Allow access in your device settings, then try again.",

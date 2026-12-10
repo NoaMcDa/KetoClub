@@ -443,6 +443,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'This menu is in English. KetoClub reads Hebrew menus only for now, so it shows no verdicts for this one.';
 
   @override
+  String get analysisOtherLanguage =>
+      'This menu is not in Hebrew. KetoClub reads Hebrew menus only for now, so it shows no verdicts for this one.';
+
+  @override
   String pillSemanticLabel(String verdict) {
     return 'Verdict: $verdict';
   }
@@ -1613,6 +1617,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'This menu is in English. KetoClub reads Hebrew menus only for now.';
 
   @override
+  String get scanScreenFailureOtherLanguage =>
+      'This menu is not in Hebrew. KetoClub reads Hebrew menus only for now.';
+
+  @override
   String scanScreenFailureTooSmall(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -1753,6 +1761,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get websitePdfWhyUnsupportedLanguage =>
       'It is in English, and KetoClub reads Hebrew menus only for now.';
+
+  @override
+  String get websitePdfWhyOtherLanguage =>
+      'It is not in Hebrew, and KetoClub reads Hebrew menus only for now.';
 
   @override
   String get fetchFailedBackendRateLimited =>

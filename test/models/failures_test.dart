@@ -49,6 +49,7 @@ void main() {
         'unavailable',
         'tooLarge',
         'unsupportedLanguage',
+        'otherLanguage',
       ];
 
       // Act

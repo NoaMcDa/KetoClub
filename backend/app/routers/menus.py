@@ -12,7 +12,8 @@ size is checked (``Content-Length`` first, then the bytes actually read)
 before anything parses it: over ``MENU_STORE_MAX_BODY_BYTES`` is a 413
 ``payloadTooLarge``. A body that does not validate is FastAPI's usual 422
 and spends no quota. So is a menu in a language no engine answers yet
-(D40: English): 422 ``unsupportedLanguage``, nothing stored. A ``menu`` that
+(D40: English): 422 ``unsupportedLanguage`` (``otherLanguage`` in neither
+Hebrew nor English, #632), nothing stored. A ``menu`` that
 does not read as a ``Menu`` cannot be judged and is stored as before.
 ``create_app`` mounts this router only when ``MENU_STORE_ENABLED`` is true;
 otherwise both routes are a plain 404.
@@ -28,7 +29,7 @@ from pydantic import ValidationError
 from starlette.concurrency import run_in_threadpool
 
 from app.errors import BackendError
-from app.keto.language import menu_language
+from app.keto.language import MenuLanguage, menu_language
 from app.keto.models import Menu
 from app.schemas import (
     MENU_STORE_MAX_PLATFORM_ID,
@@ -102,15 +103,16 @@ def _parse(raw: bytes) -> MenuUploadRequest:
         ) from None
 
 
-def _unserved_language(raw_menu: dict[str, Any]) -> bool:
-    """Whether ``raw_menu`` reads as a ``Menu`` in a language no engine
-    answers yet (D40), which the app never uploads. A menu that does not
-    read as one is not judged."""
+def _unserved_language(raw_menu: dict[str, Any]) -> MenuLanguage | None:
+    """The language of ``raw_menu`` when it reads as a ``Menu`` in a language
+    no engine answers yet (D40, #632), which the app never uploads; else
+    None. A menu that does not read as one is not judged."""
     try:
         menu = Menu.model_validate(raw_menu)
     except ValidationError:
-        return False
-    return not serves_language(menu_language(menu))
+        return None
+    language = menu_language(menu)
+    return None if serves_language(language) else language
 
 
 @router.post(
@@ -136,9 +138,10 @@ async def store_menu(
     settings = request.app.state.settings
     raw = await _read_capped_body(request, settings.MENU_STORE_MAX_BODY_BYTES)
     body = _parse(raw)
-    if _unserved_language(body.menu):
+    unserved = _unserved_language(body.menu)
+    if unserved is not None:
         logger.info("menus store source=%s refused=unsupportedLanguage", body.source)
-        raise UnsupportedLanguage()
+        raise UnsupportedLanguage(unserved)
 
     limiter: RateLimiter = request.app.state.rate_limiter
     if not limiter.allow(install_id):

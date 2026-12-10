@@ -1092,6 +1092,7 @@ Map<String, Object?> _languageEntry(String name, Menu menu) {
     'menu': menu.toJson(),
     'hebrew': tally.hebrew,
     'latin': tally.latin,
+    'otherScript': tally.otherScript,
     'foodOnly': tally.foodOnly,
     'language': menuLanguageOf(menu).name,
   };

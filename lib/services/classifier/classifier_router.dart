@@ -16,28 +16,37 @@ import 'package:ketoclub/utils/menu_language.dart';
 ///
 /// Keton 0.4 learned from Hebrew menus, and the owner decided on
 /// 2026-12-08 that English menus are not supported for now, so an English
-/// menu gets a notice instead of verdicts. [MenuLanguage.he] and
+/// menu gets a notice instead of verdicts; so does a menu in any other
+/// language, [MenuLanguage.other] (issue #632). [MenuLanguage.he] and
 /// [MenuLanguage.unknown] go to the engines as before. This is the seam
 /// Keton-en will plug into: once it answers on KetoClub's server, English
 /// leaves this set and an English menu takes the backend per request, like
 /// any other. The server's `UNSERVED_LANGUAGES` is the same set.
-const Set<MenuLanguage> unservedMenuLanguages = <MenuLanguage>{MenuLanguage.en};
+const Set<MenuLanguage> unservedMenuLanguages = <MenuLanguage>{
+  MenuLanguage.en,
+  MenuLanguage.other,
+};
 
 /// The answer for [menu] when it is written in a language no engine
 /// answers yet ([unservedMenuLanguages], [menuLanguageOf]): a
-/// [MenuAnalysisFailureReason.unsupportedLanguage] failure, which the menu
-/// screen shows as its notice with the dishes unjudged. Null when an engine
-/// answers [menu]'s language.
+/// [MenuAnalysisFailureReason.unsupportedLanguage] failure for an English
+/// menu and a [MenuAnalysisFailureReason.otherLanguage] one for a menu in
+/// another language (issue #632), which the menu screen shows as its
+/// notice with the dishes unjudged. Null when an engine answers [menu]'s
+/// language.
 ///
 /// The router asks this before anything else, and the menu screen's
 /// controller asks it before showing a cached analysis or one that came
 /// with the menu, so no path shows verdicts for such a menu. Pure.
-MenuAnalysisFailed? unservedLanguageFailure(Menu menu) =>
-    unservedMenuLanguages.contains(menuLanguageOf(menu))
-    ? const MenuAnalysisFailed(
-        reason: MenuAnalysisFailureReason.unsupportedLanguage,
-      )
-    : null;
+MenuAnalysisFailed? unservedLanguageFailure(Menu menu) {
+  final language = menuLanguageOf(menu);
+  if (!unservedMenuLanguages.contains(language)) return null;
+  return MenuAnalysisFailed(
+    reason: language == MenuLanguage.en
+        ? MenuAnalysisFailureReason.unsupportedLanguage
+        : MenuAnalysisFailureReason.otherLanguage,
+  );
+}
 
 /// Re-stamps [heuristicResult] with a [RulesEngine] tag naming [reason],
 /// the way the router shows "why" it fell back instead of using the
@@ -191,6 +200,7 @@ final class RoutingMenuClassifier implements MenuClassifier {
       // (D40); rule 0 normally answers first, so the two disagreed. The
       // rules are no answer for it either.
       case MenuAnalysisFailureReason.unsupportedLanguage:
+      case MenuAnalysisFailureReason.otherLanguage:
         // The server reports this when it saw dishes but placed none.
         // §10's table gives it a bare failure message with "try rules"
         // as a *manual* way out, so it is returned as-is rather than

@@ -1353,6 +1353,19 @@ final Map<String, Menu> goldenLanguageMenus = <String, Menu>{
   'cyrillic': languageMenu('cyr', [
     ('Меню', [('Борщ', 'со сметаной', 30), ('Пельмени', '', 40)]),
   ]),
+  'arabic': languageMenu('arb', [
+    ('أطباق رئيسية', [('سلطة يونانية', '', 42), ('سلمون مشوي', '', 78)]),
+  ]),
+  'cyrillic_with_latin_names': languageMenu('cyl', [
+    (
+      'Меню',
+      [('Шницель', '', 60), ('Борщ', 'со сметаной', 44), ('Pasta', '', 62)],
+    ),
+  ]),
+  'hebrew_tie_with_cyrillic': languageMenu('hcy', [
+    ('עיקריות', [('שניצל', '', 60), ('סלט יווני', '', 42), ('Борщ', '', 30)]),
+    ('Супы', [('Пельмени', '', 40)]),
+  ]),
   'accented_latin': languageMenu('acc', [
     (
       'Desserts',

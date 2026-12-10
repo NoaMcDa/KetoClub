@@ -25,7 +25,8 @@ happens (no cache read, no bucket, no Keton run), under either order.
 it (``app.keto.language.menu_language``, pinned to the app's
 ``menuLanguageOf`` by the golden ``menu_language.json``) before anything
 else: a language no engine answers yet (:data:`UNSERVED_LANGUAGES`, today
-``en``) raises :class:`UnsupportedLanguage`, a 422 ``unsupportedLanguage``,
+``en`` and ``other``) raises :class:`UnsupportedLanguage`, a 422
+``unsupportedLanguage`` (``otherLanguage`` for ``other``, #632),
 with nothing spent and nothing cached, logged or counted, whatever
 ``CLASSIFIER_ENGINE`` says. Every other menu takes the order above.
 
@@ -156,11 +157,15 @@ class Classified:
 
 class UnsupportedLanguage(BackendError):
     """A menu in a language no engine answers yet (D40, #579): 422
-    ``unsupportedLanguage``. A route lets it through as its answer, except
+    ``unsupportedLanguage`` for English, ``otherLanguage`` for a menu in
+    neither Hebrew nor English (#632), so the app's notice names English
+    only for an English menu. A route lets it through as its answer, except
     ``POST /v1/website-menu``, which answers the menu with no analysis."""
 
-    def __init__(self) -> None:
-        super().__init__(422, "unsupportedLanguage")
+    def __init__(self, language: MenuLanguage = "en") -> None:
+        super().__init__(
+            422, "otherLanguage" if language == "other" else "unsupportedLanguage"
+        )
 
 
 def dart_now(now: datetime | None = None) -> str:
@@ -246,15 +251,16 @@ async def _classify(
         return None
     moment = now or datetime.now(UTC)
     bundle_loaded = isinstance(context.keton, ModelReady)
+    language = menu_language(menu)
     plan = engine_plan(
         context.settings,
         menu.venue_ref.source,
-        language=menu_language(menu),
+        language=language,
         bundle_loaded=bundle_loaded,
     )
     if plan == "unsupported":
         logger.info("classify engine=none reason=unsupportedLanguage")
-        raise UnsupportedLanguage()
+        raise UnsupportedLanguage(language)
     if plan == "keton":
         # Imported here, not at the top: Keton's modules import numpy, and a
         # server that does not run Keton never imports them (#522).
@@ -276,10 +282,11 @@ EnginePlan = Literal["unsupported", "off", "keton", "rules"]
 """Which path :func:`classify` takes for one menu (#536, #557, D40): see
 :func:`engine_plan`."""
 
-UNSERVED_LANGUAGES: Final[frozenset[MenuLanguage]] = frozenset({"en"})
+UNSERVED_LANGUAGES: Final[frozenset[MenuLanguage]] = frozenset({"en", "other"})
 """The menu languages no engine answers yet (D40, #579). Keton 0.4 learned
 from Hebrew menus, and the owner decided on 2026-12-08 that English menus
-are not supported for now, so an ``en`` menu gets the ``unsupported`` plan.
+are not supported for now, so an ``en`` menu gets the ``unsupported`` plan;
+so does an ``other`` one, Russian or Arabic (#632).
 ``he`` and ``unknown`` (no letter to go by) take the engines as before.
 This is the seam Keton-en will plug into: :func:`engine_plan` will send an
 ``en`` menu to it, per request, instead of answering ``unsupported``."""

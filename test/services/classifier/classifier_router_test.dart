@@ -103,9 +103,81 @@ void main() {
   );
 
   group('the menu language decides the engine first (D40, #579)', () {
-    test('only English goes unserved today', () {
+    test('only English and the other languages go unserved today', () {
       // Assert: Keton-en will take English out of this set.
-      expect(unservedMenuLanguages, <MenuLanguage>{MenuLanguage.en});
+      expect(unservedMenuLanguages, <MenuLanguage>{
+        MenuLanguage.en,
+        MenuLanguage.other,
+      });
+    });
+
+    test('a Russian or an Arabic menu fails otherLanguage and no engine is '
+        'asked (#632)', () async {
+      // Arrange
+      final server = FakeMenuClassifier();
+      final heuristic = FakeMenuClassifier();
+      final router = RoutingMenuClassifier(
+        server,
+        heuristic,
+        FakeConnectivity(),
+      );
+      final russian = _menuOf([
+        _dishNamed('dish-1', 'Греческий салат'),
+        _dishNamed('dish-2', 'Шницель'),
+      ]);
+      final arabic = _menuOf([
+        _dishNamed('dish-1', 'سلطة يونانية'),
+        _dishNamed('dish-2', 'سلمون مشوي'),
+      ]);
+
+      // Act
+      final results = [
+        for (final menu in [russian, arabic])
+          await router.classify(
+            menu,
+            options: const ClassificationOptions(estimationConsentGiven: true),
+          ),
+      ];
+
+      // Assert
+      const expected = MenuAnalysisFailed(
+        reason: MenuAnalysisFailureReason.otherLanguage,
+      );
+      expect(results, [expected, expected]);
+      expect(server.calls, isEmpty);
+      expect(heuristic.calls, isEmpty);
+    });
+
+    test('a server that reads the menu as another language is not passed to '
+        'the rules', () async {
+      // Arrange
+      final server = FakeMenuClassifier()
+        ..respondWith(
+          const MenuAnalysisFailed(
+            reason: MenuAnalysisFailureReason.otherLanguage,
+          ),
+        );
+      final heuristic = FakeMenuClassifier();
+      final router = RoutingMenuClassifier(
+        server,
+        heuristic,
+        FakeConnectivity(),
+      );
+
+      // Act
+      final result = await router.classify(
+        _menuOf([_dishNamed('dish-1', 'חומוס')]),
+        options: const ClassificationOptions(estimationConsentGiven: true),
+      );
+
+      // Assert
+      expect(
+        result,
+        const MenuAnalysisFailed(
+          reason: MenuAnalysisFailureReason.otherLanguage,
+        ),
+      );
+      expect(heuristic.calls, isEmpty);
     });
 
     test('an English menu fails unsupportedLanguage, whatever the consent, '
@@ -485,12 +557,14 @@ void main() {
     });
 
     test('every reason is either a fallback reason above, noDishesFound, '
-        "unsupportedLanguage, or the router's own consentWithheld", () {
+        "unsupportedLanguage, otherLanguage, or the router's own "
+        'consentWithheld', () {
       // Arrange
       final covered = <MenuAnalysisFailureReason>{
         ..._fallbackReasons,
         MenuAnalysisFailureReason.noDishesFound,
         MenuAnalysisFailureReason.unsupportedLanguage,
+        MenuAnalysisFailureReason.otherLanguage,
         MenuAnalysisFailureReason.consentWithheld,
       };
 

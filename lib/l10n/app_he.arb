@@ -167,6 +167,7 @@
   "analysisConsentWithheld": "אשרו ניתוח בהגדרות כדי לנתח את התפריט הזה. מוצגות תוצאות על בסיס כללים.",
   "analysisTooLarge": "התפריט הזה גדול מדי עבור השרת של קטוקלאב. מוצגות תוצאות על בסיס כללים.",
   "analysisUnsupportedLanguage": "התפריט הזה כתוב באנגלית. בינתיים קטוקלאב קורא רק תפריטים בעברית, ולכן לא מוצגות בו פסיקות.",
+  "analysisOtherLanguage": "התפריט הזה לא כתוב בעברית. בינתיים קטוקלאב קורא רק תפריטים בעברית, ולכן לא מוצגות בו פסיקות.",
 
   "pillSemanticLabel": "פסיקה: {verdict}",
   "@pillSemanticLabel": {
@@ -646,6 +647,7 @@
   },
   "scanScreenFailureTooLarge": "{count, plural, =1{השרת של קטוקלאב מסר שהעמוד גדול מכדי להישלח. בחרו תמונה או PDF קטנים יותר.} other{השרת של קטוקלאב מסר שהעמודים גדולים מכדי להישלח. הסירו עמוד ונסו שוב.}}",
   "scanScreenFailureUnsupportedLanguage": "התפריט הזה כתוב באנגלית. בינתיים קטוקלאב קורא רק תפריטים בעברית.",
+  "scanScreenFailureOtherLanguage": "התפריט הזה לא כתוב בעברית. בינתיים קטוקלאב קורא רק תפריטים בעברית.",
   "@scanScreenFailureTooLarge": {
     "placeholders": { "count": { "type": "int" } }
   },
@@ -711,6 +713,7 @@
   "websitePdfWhyConsentWithheld": "אפשרו ניתוח בהגדרות כדי לקרוא אותו.",
   "websitePdfWhyTooLarge": "הוא גדול מדי עבור השרת של קטוקלאב.",
   "websitePdfWhyUnsupportedLanguage": "הוא כתוב באנגלית, ובינתיים קטוקלאב קורא רק תפריטים בעברית.",
+  "websitePdfWhyOtherLanguage": "הוא לא כתוב בעברית, ובינתיים קטוקלאב קורא רק תפריטים בעברית.",
   "fetchFailedBackendRateLimited": "השרת של קטוקלאב קיבל ממכשיר זה בקשות רבות בדקה האחרונה. חכו דקה ונסו שוב.",
   "scanPickCameraDenied": "לקטוקלאב אין הרשאה להשתמש במצלמה. אפשרו גישה למצלמה בהגדרות המכשיר ונסו שוב.",
   "scanPickLibraryDenied": "לקטוקלאב אין הרשאה לפתוח את התמונות או הקבצים שלכם. אפשרו גישה בהגדרות המכשיר ונסו שוב.",

@@ -1,6 +1,7 @@
 """A menu in a language no engine answers yet, on every route (D40, #579).
 
-Today that is English: ``/v1/classify``, ``/v1/text-menu`` and
+Today that is English, and since #632 any language but Hebrew (422
+``otherLanguage``): ``/v1/classify``, ``/v1/text-menu`` and
 ``/v1/scan`` answer 422 ``unsupportedLanguage`` with nothing spent, cached
 or stored; ``/v1/website-menu`` answers the menu with no analysis and stores
 nothing; ``POST /v1/menus`` refuses it. A Hebrew menu that names some dishes
@@ -31,6 +32,7 @@ from tests.reading_support import FakeTesseract, TextLine, text_pdf
 
 _OPTIONS = {"netCarbLimitGrams": 6, "dietaryConstraints": []}
 _UNSUPPORTED = {"reason": "unsupportedLanguage", "status_code": 422}
+_OTHER = {"reason": "otherLanguage", "status_code": 422}
 _SITE = "https://cafe-noir.example"
 _PUBLIC = "93.184.216.34"
 
@@ -70,6 +72,9 @@ def _menu(*names: str, source: str = "wolt") -> dict[str, Any]:
 
 _ENGLISH = _menu("Grilled salmon", "Caesar salad", "Ribeye steak")
 _HEBREW_WITH_ENGLISH_NAMES = _menu("סלמון על הגריל", "Caesar salad", "שניצל")
+_RUSSIAN = _menu("Греческий салат", "Лосось на гриле", "Шницель")
+_ARABIC = _menu("سلطة يونانية", "سلمون مشوي", "شنيتسل")
+_HEBREW_WITH_RUSSIAN_NAMES = _menu("סלמון על הגריל", "Шницель", "שניצל")
 
 
 def _rows(test_client: TestClient, table: type[StoredMenu | AnalysisCache]) -> int:
@@ -107,6 +112,26 @@ def test_classify_refuses_an_english_menu_with_nothing_spent(
     assert _rows(keton_client, AnalysisCache) == 0
 
 
+@pytest.mark.parametrize("menu", [_RUSSIAN, _ARABIC], ids=["russian", "arabic"])
+def test_classify_refuses_a_menu_in_another_language_without_naming_english(
+    keton_client: TestClient, menu: dict[str, Any]
+) -> None:
+    """#632: whatever its script, a menu with (almost) no Hebrew is unserved."""
+    response = _classify(keton_client, menu)
+
+    assert response.status_code == 422
+    assert response.json() == _OTHER
+    assert _rows(keton_client, AnalysisCache) == 0
+
+
+def test_classify_serves_a_hebrew_menu_with_a_russian_name(
+    keton_client: TestClient,
+) -> None:
+    response = _classify(keton_client, _HEBREW_WITH_RUSSIAN_NAMES)
+
+    assert response.status_code == 200
+
+
 def test_classify_serves_a_hebrew_menu_with_english_names(
     keton_client: TestClient,
 ) -> None:
@@ -130,6 +155,16 @@ def test_text_menu_refuses_pasted_english(keton_client: TestClient) -> None:
 
     assert response.status_code == 422
     assert response.json() == _UNSUPPORTED
+    assert _rows(keton_client, AnalysisCache) == 0
+
+
+def test_text_menu_refuses_pasted_russian(keton_client: TestClient) -> None:
+    response = _paste(
+        keton_client, "Греческий салат 42\nЛосось на гриле 78\nШницель 60"
+    )
+
+    assert response.status_code == 422
+    assert response.json() == _OTHER
     assert _rows(keton_client, AnalysisCache) == 0
 
 
@@ -248,6 +283,14 @@ def test_the_store_refuses_an_english_menu(keton_client: TestClient) -> None:
 
     assert response.status_code == 422
     assert response.json() == _UNSUPPORTED
+    assert _rows(keton_client, StoredMenu) == 0
+
+
+def test_the_store_refuses_a_russian_menu(keton_client: TestClient) -> None:
+    response = _store(keton_client, _RUSSIAN)
+
+    assert response.status_code == 422
+    assert response.json() == _OTHER
     assert _rows(keton_client, StoredMenu) == 0
 
 

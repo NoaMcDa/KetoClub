@@ -1054,7 +1054,8 @@ void main() {
           MenuAnalysisFailureReason.noDishesFound ||
           MenuAnalysisFailureReason.consentWithheld ||
           MenuAnalysisFailureReason.tooLarge ||
-          MenuAnalysisFailureReason.unsupportedLanguage => false,
+          MenuAnalysisFailureReason.unsupportedLanguage ||
+          MenuAnalysisFailureReason.otherLanguage => false,
         };
         if (retries) {
           expect(_enabled(tester, _retry), isTrue, reason: '$reason');

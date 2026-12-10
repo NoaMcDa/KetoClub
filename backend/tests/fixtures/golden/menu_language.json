@@ -3610,7 +3610,8 @@
           "source": "wolt"
         }
       },
-      "name": "wolt_inventa"
+      "name": "wolt_inventa",
+      "otherScript": 0
     },
     {
       "foodOnly": true,
@@ -4820,7 +4821,8 @@
           "source": "tenbis"
         }
       },
-      "name": "tenbis_inventa"
+      "name": "tenbis_inventa",
+      "otherScript": 0
     },
     {
       "foodOnly": true,
@@ -5033,7 +5035,8 @@
           "source": "wolt"
         }
       },
-      "name": "english"
+      "name": "english",
+      "otherScript": 0
     },
     {
       "foodOnly": true,
@@ -5222,7 +5225,8 @@
           "source": "tenbis"
         }
       },
-      "name": "hebrew"
+      "name": "hebrew",
+      "otherScript": 0
     },
     {
       "foodOnly": true,
@@ -5418,7 +5422,8 @@
           "source": "scan"
         }
       },
-      "name": "mixed"
+      "name": "mixed",
+      "otherScript": 0
     },
     {
       "foodOnly": true,
@@ -5674,7 +5679,8 @@
           "source": "wolt"
         }
       },
-      "name": "drinks"
+      "name": "drinks",
+      "otherScript": 0
     },
     {
       "foodOnly": true,
@@ -5744,7 +5750,8 @@
           "source": "scan"
         }
       },
-      "name": "scanned_hebrew_pages"
+      "name": "scanned_hebrew_pages",
+      "otherScript": 0
     },
     {
       "foodOnly": true,
@@ -5814,7 +5821,8 @@
           "source": "scan"
         }
       },
-      "name": "scanned_hebrew_no_pages"
+      "name": "scanned_hebrew_no_pages",
+      "otherScript": 0
     },
     {
       "foodOnly": true,
@@ -5862,7 +5870,8 @@
           "source": "scan"
         }
       },
-      "name": "scanned_english_one_page"
+      "name": "scanned_english_one_page",
+      "otherScript": 0
     },
     {
       "foodOnly": true,
@@ -5926,7 +5935,8 @@
           "source": "scan"
         }
       },
-      "name": "hebrew_menu_english_names"
+      "name": "hebrew_menu_english_names",
+      "otherScript": 0
     },
     {
       "foodOnly": true,
@@ -5990,7 +6000,8 @@
           "source": "scan"
         }
       },
-      "name": "english_majority"
+      "name": "english_majority",
+      "otherScript": 0
     },
     {
       "foodOnly": true,
@@ -6046,7 +6057,8 @@
           "source": "scan"
         }
       },
-      "name": "tie_stays_hebrew"
+      "name": "tie_stays_hebrew",
+      "otherScript": 0
     },
     {
       "foodOnly": true,
@@ -6110,7 +6122,8 @@
           "source": "scan"
         }
       },
-      "name": "one_over_the_tie"
+      "name": "one_over_the_tie",
+      "otherScript": 0
     },
     {
       "foodOnly": true,
@@ -6202,7 +6215,8 @@
           "source": "scan"
         }
       },
-      "name": "hebrew_bar_english_drinks"
+      "name": "hebrew_bar_english_drinks",
+      "otherScript": 0
     },
     {
       "foodOnly": false,
@@ -6250,7 +6264,8 @@
           "source": "scan"
         }
       },
-      "name": "english_drinks_only"
+      "name": "english_drinks_only",
+      "otherScript": 0
     },
     {
       "foodOnly": true,
@@ -6304,7 +6319,8 @@
           "source": "scan"
         }
       },
-      "name": "latin_notice_hebrew_food"
+      "name": "latin_notice_hebrew_food",
+      "otherScript": 0
     },
     {
       "foodOnly": false,
@@ -6344,12 +6360,13 @@
           "source": "scan"
         }
       },
-      "name": "no_letters"
+      "name": "no_letters",
+      "otherScript": 0
     },
     {
-      "foodOnly": false,
+      "foodOnly": true,
       "hebrew": 0,
-      "language": "unknown",
+      "language": "other",
       "latin": 0,
       "menu": {
         "categories": [
@@ -6384,7 +6401,161 @@
           "source": "scan"
         }
       },
-      "name": "cyrillic"
+      "name": "cyrillic",
+      "otherScript": 2
+    },
+    {
+      "foodOnly": true,
+      "hebrew": 0,
+      "language": "other",
+      "latin": 0,
+      "menu": {
+        "categories": [
+          {
+            "dishes": [
+              {
+                "description": "",
+                "id": "l1",
+                "name": "سلطة يونانية",
+                "options": [],
+                "page": null,
+                "price": 42.0
+              },
+              {
+                "description": "",
+                "id": "l2",
+                "name": "سلمون مشوي",
+                "options": [],
+                "page": null,
+                "price": 78.0
+              }
+            ],
+            "id": "c1",
+            "name": "أطباق رئيسية"
+          }
+        ],
+        "currency": "ILS",
+        "fetchedAt": "2026-01-01T00:00:00.000Z",
+        "venueName": null,
+        "venueRef": {
+          "platformId": "language-arb",
+          "source": "scan"
+        }
+      },
+      "name": "arabic",
+      "otherScript": 2
+    },
+    {
+      "foodOnly": true,
+      "hebrew": 0,
+      "language": "other",
+      "latin": 1,
+      "menu": {
+        "categories": [
+          {
+            "dishes": [
+              {
+                "description": "",
+                "id": "l1",
+                "name": "Шницель",
+                "options": [],
+                "page": null,
+                "price": 60.0
+              },
+              {
+                "description": "со сметаной",
+                "id": "l2",
+                "name": "Борщ",
+                "options": [],
+                "page": null,
+                "price": 44.0
+              },
+              {
+                "description": "",
+                "id": "l3",
+                "name": "Pasta",
+                "options": [],
+                "page": null,
+                "price": 62.0
+              }
+            ],
+            "id": "c1",
+            "name": "Меню"
+          }
+        ],
+        "currency": "ILS",
+        "fetchedAt": "2026-01-01T00:00:00.000Z",
+        "venueName": null,
+        "venueRef": {
+          "platformId": "language-cyl",
+          "source": "scan"
+        }
+      },
+      "name": "cyrillic_with_latin_names",
+      "otherScript": 2
+    },
+    {
+      "foodOnly": true,
+      "hebrew": 2,
+      "language": "he",
+      "latin": 0,
+      "menu": {
+        "categories": [
+          {
+            "dishes": [
+              {
+                "description": "",
+                "id": "l1",
+                "name": "שניצל",
+                "options": [],
+                "page": null,
+                "price": 60.0
+              },
+              {
+                "description": "",
+                "id": "l2",
+                "name": "סלט יווני",
+                "options": [],
+                "page": null,
+                "price": 42.0
+              },
+              {
+                "description": "",
+                "id": "l3",
+                "name": "Борщ",
+                "options": [],
+                "page": null,
+                "price": 30.0
+              }
+            ],
+            "id": "c1",
+            "name": "עיקריות"
+          },
+          {
+            "dishes": [
+              {
+                "description": "",
+                "id": "l4",
+                "name": "Пельмени",
+                "options": [],
+                "page": null,
+                "price": 40.0
+              }
+            ],
+            "id": "c2",
+            "name": "Супы"
+          }
+        ],
+        "currency": "ILS",
+        "fetchedAt": "2026-01-01T00:00:00.000Z",
+        "venueName": null,
+        "venueRef": {
+          "platformId": "language-hcy",
+          "source": "scan"
+        }
+      },
+      "name": "hebrew_tie_with_cyrillic",
+      "otherScript": 2
     },
     {
       "foodOnly": true,
@@ -6432,7 +6603,8 @@
           "source": "scan"
         }
       },
-      "name": "accented_latin"
+      "name": "accented_latin",
+      "otherScript": 0
     },
     {
       "foodOnly": true,
@@ -6480,7 +6652,8 @@
           "source": "scan"
         }
       },
-      "name": "hebrew_with_an_english_word"
+      "name": "hebrew_with_an_english_word",
+      "otherScript": 0
     },
     {
       "foodOnly": true,
@@ -6542,7 +6715,8 @@
           "source": "scan"
         }
       },
-      "name": "drink_listed_first_counts_once"
+      "name": "drink_listed_first_counts_once",
+      "otherScript": 0
     },
     {
       "foodOnly": false,
@@ -6559,7 +6733,8 @@
           "source": "scan"
         }
       },
-      "name": "empty"
+      "name": "empty",
+      "otherScript": 0
     }
   ]
 }
