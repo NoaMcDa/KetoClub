@@ -155,7 +155,7 @@ class _KetoClubAppState extends State<KetoClubApp> {
   }
 }
 
-/// Builds the route for [settings] over [dependencies], or null when the path
+/// Builds the route for [requested] over [dependencies], or null when the path
 /// is not one of ours.
 ///
 /// Routes are parsed from the path rather than passed as arguments so that a
@@ -182,13 +182,22 @@ class _KetoClubAppState extends State<KetoClubApp> {
 /// children and break the direct deep link `generateRoute`'s own tests
 /// assert.
 ///
+/// The address is read as [canonicalRoutePath] writes it (issue #635): one
+/// trailing slash and the capitals of a page's own address are forgiven,
+/// and `/index.html` is Explore. A route carries the address the app
+/// writes, not the one it was asked for, so the browser shows that one.
+///
 /// Public and separately tested, because a silently unmatched route would
 /// present as a blank screen.
 Route<void>? generateRoute(
-  RouteSettings settings,
+  RouteSettings requested,
   AppDependencies dependencies,
 ) {
-  final name = settings.name ?? '/';
+  final asked = requested.name ?? '/';
+  final name = canonicalRoutePath(asked);
+  final settings = name == asked
+      ? requested
+      : RouteSettings(name: name, arguments: requested.arguments);
 
   if (name == '/' || name.isEmpty) {
     return MaterialPageRoute<void>(
@@ -314,8 +323,15 @@ Route<void>? generateRoute(
     // deep link.
     final arguments = settings.arguments;
     final hint = arguments is VenueOpenHint ? arguments : null;
+    // Named as [venueRoutePath] writes it, whatever form the address came
+    // in (issue #635): a website's address read back from the browser is
+    // unescaped, and announced to the browser under that name it would be
+    // decoded a second time, which a query string does not survive.
+    final written = venueRoutePath(ref);
     return MaterialPageRoute<void>(
-      settings: settings,
+      settings: written == name
+          ? settings
+          : RouteSettings(name: written, arguments: arguments),
       builder: (context) => MultiProvider(
         providers: [
           ChangeNotifierProvider<MenuController>(
@@ -377,17 +393,23 @@ Route<void>? generateRoute(
 /// a tap on the navigation bar leaves it (issue #628): with Explore under
 /// it the tab's title row grew a Back arrow it does not have otherwise.
 /// Back from it still lands on Explore, which `AppShell` sees to (#262).
+///
+/// The path is read as [canonicalRoutePath] writes it (issue #635), so
+/// `/recent/`, `/RECENT` and `/index.html` open what `/recent` and `/` do.
 List<Route<dynamic>> generateInitialRoutes(
   String initialRoute,
   AppDependencies dependencies,
 ) {
   final home = generateRoute(const RouteSettings(name: '/'), dependencies)!;
-  final path = Uri.tryParse(initialRoute)?.path ?? initialRoute;
+  final asked = Uri.tryParse(initialRoute)?.path ?? initialRoute;
+  final path = canonicalRoutePath(asked);
   if (path.isEmpty || path == '/') return <Route<dynamic>>[home];
   final settings = RouteSettings(name: initialRoute);
   final target =
       generateRoute(settings, dependencies) ??
-      generateRoute(RouteSettings(name: path), dependencies) ??
+      // The path as it was asked for: [generateRoute] reads it loosely
+      // itself, and read loosely twice `/recent//` would be a tab.
+      generateRoute(RouteSettings(name: asked), dependencies) ??
       notFoundRoute(settings);
   if (isTabRootPath(path)) return <Route<dynamic>>[target];
   return <Route<dynamic>>[home, target];
@@ -428,26 +450,113 @@ const String savedRoutePath = '/saved';
 /// name, where [savedRoutePath] keeps the name the tab had first.
 const String recentRoutePath = '/recent';
 
+/// The pages whose address is fixed: Explore, the tabs and the pages under
+/// them. [canonicalRoutePath] forgives capitals in exactly these.
+const Set<String> _fixedRoutePaths = <String>{
+  '/',
+  scanRoutePath,
+  savedRoutePath,
+  recentRoutePath,
+  settingsRoutePath,
+  termsRoutePath,
+  licencesRoutePath,
+  drinksRoutePath,
+};
+
+/// [path] as the app writes it (issue #635): one trailing slash dropped,
+/// which browsers and people add; a fixed page's address in lower case,
+/// whatever case it was typed in; and `/index.html`, the file a web server
+/// serves the app from, as Explore's `/`. Any other path is returned as it
+/// is but for the slash: a venue's reference is case-sensitive.
+String canonicalRoutePath(String path) {
+  final trimmed = path.length > 1 && path.endsWith('/')
+      ? path.substring(0, path.length - 1)
+      : path;
+  final lower = trimmed.toLowerCase();
+  if (lower == '/index.html') return '/';
+  return _fixedRoutePaths.contains(lower) ? lower : trimmed;
+}
+
+/// Where a website menu's route begins; everything after it is the site's
+/// address.
+const String _websiteRoutePrefix = '/venue/website/';
+
+/// A site's address standing unescaped in a route, as a browser's address
+/// bar holds it: `https://` or `http://`, or either with one slash, which
+/// is what a web server that merges slashes leaves of the two.
+final RegExp _unescapedAddress = RegExp('^(https?):/+', caseSensitive: false);
+
+/// A `%` that begins no percent escape, which `Uri.decodeComponent` would
+/// throw on.
+final RegExp _brokenEscape = RegExp('%(?![0-9A-Fa-f]{2})');
+
 /// Parses `/venue/{source}/{platformId}` into a [VenueRef], or null.
 ///
 /// Matched by string against [MenuSource] names, never by ordinal, so
 /// reordering the enum cannot silently re-point a saved link.
+///
+/// **A website's menu (issue #635).** Its reference is the site's address,
+/// which `venueRoutePath` writes as one percent-encoded segment. Flutter's
+/// web engine decodes a route's name before it writes the browser's
+/// address, so the address bar holds `/venue/website/https://cafe.co.il/
+/// menu?lang=he`, and a reload, a bookmark or a shared link hands exactly
+/// that back: more than three segments, with the site's query string as
+/// the page's own. So everything after `/venue/website/` is read as the
+/// site's address, in either form: unescaped, as the browser holds it
+/// (taken as it stands, query string included, and never decoded again),
+/// or as the one encoded segment the app writes. Either way the address is
+/// then put in the form the app stores (`VenueRefResolver
+/// .normaliseWebsiteUrl`), so one page is one menu however it was reached;
+/// text that is no website address is kept as it is, and the menu screen
+/// says the site cannot be read.
+///
+/// One trailing slash is forgiven on any other venue path.
 ///
 /// Never throws (issue #461): a path that does not parse, or whose percent
 /// escapes are not valid UTF-8 (a website-menu link cut mid-character), is
 /// null like any other unknown path, so the app opens on its not-found
 /// page (issue #595) rather than failing to build its first route.
 VenueRef? venueRefFromPath(String path) {
+  if (path.startsWith(_websiteRoutePrefix)) {
+    final address = _websiteAddressFrom(
+      path.substring(_websiteRoutePrefix.length),
+    );
+    return address == null
+        ? null
+        : VenueRef(source: MenuSource.website, platformId: address);
+  }
   final List<String> segments;
   try {
-    segments = Uri.parse(path).pathSegments;
+    segments = Uri.parse(path).pathSegments.toList();
   } on FormatException {
     return null;
   }
+  if (segments.length == 4 && segments.last.isEmpty) segments.removeLast();
   if (segments.length != 3 || segments.first != 'venue') return null;
   final source = MenuSource.tryParse(segments[1]);
   if (source == null || segments[2].isEmpty) return null;
   return VenueRef(source: source, platformId: segments[2]);
+}
+
+/// The site's address in [rest], what follows `/venue/website/` in a
+/// route, or null when there is none (see [venueRefFromPath]).
+String? _websiteAddressFrom(String rest) {
+  final String address;
+  final scheme = _unescapedAddress.firstMatch(rest);
+  if (scheme != null) {
+    address = '${scheme.group(1)}://${rest.substring(scheme.end)}';
+  } else {
+    if (_brokenEscape.hasMatch(rest)) return null;
+    try {
+      address = Uri.decodeComponent(rest);
+    } on FormatException {
+      return null;
+    }
+  }
+  if (address.isEmpty) return null;
+  final uri = Uri.tryParse(address);
+  final stored = uri == null ? null : VenueRefResolver.normaliseWebsiteUrl(uri);
+  return stored ?? address;
 }
 
 /// Titles the venue route after the menu, by the one rule the menu header

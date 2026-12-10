@@ -73,6 +73,9 @@ String fetchFailureMessage(
   MenuFetchFailureReason.notARestaurant => l10n.fetchFailedNotARestaurant(
     platform ?? '',
   ),
+  MenuFetchFailureReason.websitePageNotFound => l10n.websitePageNotFound(
+    platform ?? '',
+  ),
 };
 
 /// The title of the page a menu-fetch failure leaves (issues #606, #623):
@@ -111,6 +114,7 @@ String fetchFailureTitle(
     l10n.fetchFailedBackendRateLimitedTitle,
   MenuFetchFailureReason.websitePdfUnread => l10n.websitePdfUnreadTitle,
   MenuFetchFailureReason.notARestaurant => l10n.fetchFailedNotARestaurantTitle,
+  MenuFetchFailureReason.websitePageNotFound => l10n.websitePageNotFoundTitle,
 };
 
 /// Why a website's PDF menu could not be read, one sentence per

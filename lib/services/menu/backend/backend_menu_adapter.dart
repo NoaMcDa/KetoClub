@@ -10,6 +10,7 @@ import 'package:ketoclub/services/classifier/menu_classifier.dart';
 import 'package:ketoclub/services/classifier/scanned_menu_classifier.dart';
 import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
 import 'package:ketoclub/services/menu/website/backend_website_fetcher.dart';
+import 'package:ketoclub/services/platform/connectivity.dart';
 import 'package:ketoclub/services/storage/install_id_store.dart';
 
 /// Reads a restaurant website's complete menu, and usually its analysis,
@@ -41,6 +42,16 @@ import 'package:ketoclub/services/storage/install_id_store.dart';
 /// no reason (a 5xx, issue #608) is
 /// [MenuFetchFailureReason.backendUnavailable]; for both a
 /// `FallbackMenuAdapter` reads the menu the device's own way instead.
+///
+/// **No answer on a device that looks offline is
+/// [MenuFetchFailureReason.offline] (issue #637).** With the browser
+/// offline the page said KetoClub's server could not be reached, under a
+/// banner saying there was no connection: two causes on one page. So a
+/// request that got no answer asks the [Connectivity] hint, and reports
+/// `offline` only when the device looks offline. `offline` stays on the
+/// fall-through side of [shouldFallBack], as `backendUnreachable` is
+/// (D25): the device's own reader is still asked, and with no network it
+/// fails too, so this adapter's `offline` is what the page shows.
 /// Never throws.
 final class BackendMenuAdapter implements PlatformMenuAdapter {
   /// Creates an adapter that asks [baseUrl] through [client].
@@ -50,13 +61,17 @@ final class BackendMenuAdapter implements PlatformMenuAdapter {
   /// supplies the options to classify under — the ones the menu screen
   /// builds from Settings, so the analysis returned is one it reuses.
   /// [timeout] bounds the single request; exceeding it is
-  /// [MenuFetchFailureReason.backendUnreachable].
+  /// [MenuFetchFailureReason.backendUnreachable]. [connectivity], asked
+  /// only after a request got no answer, tells a device that looks
+  /// offline from a server that is down (see the class doc); with none,
+  /// no answer is always `backendUnreachable`.
   new({
     required http.Client client,
     required this.baseUrl,
     required InstallIdStore installIdStore,
     required Future<ClassificationOptions> Function() readOptions,
     this.timeout = const Duration(seconds: 25),
+    Connectivity? connectivity,
   })
     // Private fields, public parameter names.
     // ignore: prefer_initializing_formals
@@ -66,7 +81,10 @@ final class BackendMenuAdapter implements PlatformMenuAdapter {
        _installIdStore = installIdStore,
        // Same reason: a private field, a public parameter name.
        // ignore: prefer_initializing_formals
-       _readOptions = readOptions;
+       _readOptions = readOptions,
+       // Same reason: a private field, a public parameter name.
+       // ignore: prefer_initializing_formals
+       _connectivity = connectivity;
 
   /// The header carrying the anonymous install id (`backend_plan.md`
   /// §3.4).
@@ -84,6 +102,7 @@ final class BackendMenuAdapter implements PlatformMenuAdapter {
   final http.Client _client;
   final InstallIdStore _installIdStore;
   final Future<ClassificationOptions> Function() _readOptions;
+  final Connectivity? _connectivity;
 
   /// The page reader's reasons the website route answers with a 502 when
   /// it could not read a PDF menu (D33): `notConfigured`, a PDF with no
@@ -101,8 +120,10 @@ final class BackendMenuAdapter implements PlatformMenuAdapter {
   /// the two apart for the user, not for this chain) —
   /// for [MenuFetchFailureReason.backendRateLimited], this install's
   /// budget on the server, and for [MenuFetchFailureReason.offline],
-  /// which this adapter reports only when the *server* could not reach the
-  /// site: a device on another network may still reach it. Every other
+  /// which this adapter reports when the *server* could not reach the
+  /// site, where a device on another network may still reach it, and when
+  /// no answer came to a device that looks offline (issue #637), where
+  /// the device's own reader, asked anyway, fails the same way. Every other
   /// reason is the site's own answer, which the device would only hear
   /// again.
   static bool shouldFallBack(MenuFetchFailureReason reason) =>
@@ -145,7 +166,9 @@ final class BackendMenuAdapter implements PlatformMenuAdapter {
       // http.ClientException, and what IOClient lets through unwrapped: a
       // TLS HandshakeException, a SocketException while the body is read
       // (issue #278). `services/` may not import dart:io to name them.
-      return _unreachable;
+      // A device that looks offline is told so (issue #637).
+      final online = await _connectivity?.isOnline() ?? true;
+      return online ? _unreachable : _offline;
     }
 
     final decoded = _decode(response);
@@ -301,6 +324,10 @@ final class BackendMenuAdapter implements PlatformMenuAdapter {
 
   static const MenuFetchFailed _unreachable = MenuFetchFailed(
     reason: MenuFetchFailureReason.backendUnreachable,
+  );
+
+  static const MenuFetchFailed _offline = MenuFetchFailed(
+    reason: MenuFetchFailureReason.offline,
   );
 
   static const MenuFetchFailed _unsupported = MenuFetchFailed(

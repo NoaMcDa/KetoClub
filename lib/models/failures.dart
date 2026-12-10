@@ -117,6 +117,14 @@ enum MenuFetchFailureReason {
   /// "{platform} lists this place as a shop, not a restaurant, so there is
   /// no menu for KetoClub to read."
   notARestaurant,
+
+  /// A restaurant website's page answered 404 or 410: the address names no
+  /// page there (issue #637). Kept apart from [notFound], whose copy names
+  /// a venue missing from a platform, and from [menuNotFound], where the
+  /// page was read and held no menu. Asking again gets the same answer, so
+  /// the page offers "Paste or scan a menu" first. Shown as "Page not found
+  /// on {site}. Check the address."
+  websitePageNotFound,
 }
 
 /// Why menu analysis could not be produced, or fell back to the rules

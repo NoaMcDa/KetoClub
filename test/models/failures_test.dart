@@ -24,6 +24,7 @@ void main() {
         'backendRateLimited',
         'websitePdfUnread',
         'notARestaurant',
+        'websitePageNotFound',
       ];
 
       // Act

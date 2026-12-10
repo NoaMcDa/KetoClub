@@ -640,6 +640,7 @@
   "fetchFailedBackendUnavailableTitle": "Server unavailable",
   "fetchFailedBackendRateLimitedTitle": "Too many requests",
   "websiteMenuNotFoundTitle": "No menu found",
+  "websitePageNotFoundTitle": "Page not found",
   "websiteDisallowedByRobotsTitle": "Site asks not to be read",
   "websiteJsOnlyPageTitle": "Menu needs JavaScript",
   "websiteUnreachableTitle": "Could not reach the site",
@@ -850,6 +851,10 @@
 
   "websiteMenuNotFound": "KetoClub could not find a menu it can read on {site}.",
   "@websiteMenuNotFound": {
+    "placeholders": { "site": { "type": "String" } }
+  },
+  "websitePageNotFound": "Page not found on {site}. Check the address.",
+  "@websitePageNotFound": {
     "placeholders": { "site": { "type": "String" } }
   },
   "websiteDisallowedByRobots": "{site} asks apps like KetoClub not to read its pages, so KetoClub does not.",

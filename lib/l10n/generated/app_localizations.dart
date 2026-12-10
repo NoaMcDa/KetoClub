@@ -1964,6 +1964,12 @@ abstract class AppLocalizations {
   /// **'No menu found'**
   String get websiteMenuNotFoundTitle;
 
+  /// No description provided for @websitePageNotFoundTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Page not found'**
+  String get websitePageNotFoundTitle;
+
   /// No description provided for @websiteDisallowedByRobotsTitle.
   ///
   /// In en, this message translates to:
@@ -2521,6 +2527,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'KetoClub could not find a menu it can read on {site}.'**
   String websiteMenuNotFound(String site);
+
+  /// No description provided for @websitePageNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Page not found on {site}. Check the address.'**
+  String websitePageNotFound(String site);
 
   /// No description provided for @websiteDisallowedByRobots.
   ///

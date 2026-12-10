@@ -2640,6 +2640,50 @@ void main() {
       },
     );
 
+    testWidgets('Try again shows the loader for at least '
+        'fetchRetryMinimumWait, however soon the same failure returns '
+        '(issue #637)', (tester) async {
+      // Arrange: a server that refuses at once, every time.
+      final repository = FakeMenuRepository()
+        ..stub(
+          _ref,
+          const MenuFetchFailed(
+            reason: MenuFetchFailureReason.backendUnreachable,
+          ),
+        );
+      final controller = _controllerFor(repository: repository);
+      await _pump(tester, controller);
+      await tester.pumpAndSettle();
+      final calls = repository.loadCalls.length;
+
+      // Act: one frame after the tap, the failure is already back.
+      await tester.tap(find.text(_en.actionRetry));
+      await tester.pump();
+      await tester.pump();
+
+      // Assert: the loader, not the page, and the fetch was made.
+      expect(repository.loadCalls.length, calls + 1);
+      expect(controller.fetchFailure, isNotNull);
+      expect(find.byType(KetoLoaderStrip), findsOneWidget);
+      expect(find.text(_en.actionRetry), findsNothing);
+
+      // Act: a tap's worth short of the wait.
+      await tester.pump(
+        fetchRetryMinimumWait - const Duration(milliseconds: 50),
+      );
+
+      // Assert
+      expect(find.byType(KetoLoaderStrip), findsOneWidget);
+
+      // Act: the wait out.
+      await tester.pump(const Duration(milliseconds: 60));
+      await tester.pumpAndSettle();
+
+      // Assert: the same page again.
+      expect(find.byType(KetoLoaderStrip), findsNothing);
+      expect(find.text(_en.actionRetry), findsOneWidget);
+    });
+
     testWidgets('the offline banner clears once a retry finds the device back '
         'online (issue #68)', (tester) async {
       // Arrange: offline at first, so the fetch fails and the banner

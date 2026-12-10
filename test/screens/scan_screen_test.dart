@@ -2302,6 +2302,32 @@ void main() {
       }
     });
 
+    testWidgets('the address field reads left to right in the Hebrew '
+        'interface, and the paste box keeps the page direction '
+        '(issue #636)', (tester) async {
+      // Arrange
+      await _pump(tester, controller, locale: const Locale('he'));
+
+      // Act
+      await _selectMode(tester, _he.scanScreenModeWebsite);
+      final field = tester.widget<TextField>(find.byType(TextField));
+
+      // Assert: the caret and the hint start at the left.
+      expect(field.textDirection, TextDirection.ltr);
+      expect(field.decoration!.hintTextDirection, TextDirection.ltr);
+      final editable = tester.widget<EditableText>(find.byType(EditableText));
+      expect(editable.textDirection, TextDirection.ltr);
+
+      // Act: the paste box, which holds Hebrew menus.
+      await _selectMode(tester, _he.scanScreenModePaste);
+
+      // Assert
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).textDirection,
+        isNull,
+      );
+    });
+
     testWidgets("a restaurant's address opens its website menu", (
       tester,
     ) async {

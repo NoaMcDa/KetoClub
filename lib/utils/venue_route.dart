@@ -6,6 +6,16 @@ import 'package:ketoclub/models/venue.dart';
 /// D19) stays one path segment. `app.dart`'s `venueRefFromPath` reads it
 /// back; a slug, a numeric id or a scan's hex id is unchanged by the
 /// encoding.
+///
+/// **In a browser the address bar shows it decoded once** (issue #635):
+/// Flutter's web engine runs `Uri.decodeComponent` over a route's name
+/// before it writes the address, so a website's menu stands at
+/// `/venue/website/https://cafe.co.il/menu?lang=he`. That is why the id is
+/// encoded here and never written unescaped: decoded once, the encoded
+/// form gives the site's address back character for character, where an
+/// unescaped one would have the escapes of its own query string decoded.
+/// `venueRefFromPath` reads both forms, and `generateRoute` names the
+/// route with this one whichever it was given.
 String venueRoutePath(VenueRef ref) =>
     '/venue/${ref.source.name}/${Uri.encodeComponent(ref.platformId)}';
 

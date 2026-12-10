@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:ketoclub/models/failures.dart';
 import 'package:ketoclub/services/menu/website/website_fetcher.dart';
+import 'package:ketoclub/services/platform/connectivity.dart';
 import 'package:ketoclub/services/storage/install_id_store.dart';
 import 'package:ketoclub/utils/constants.dart';
 
@@ -20,20 +21,31 @@ import 'package:ketoclub/utils/constants.dart';
 /// request. Never throws.
 final class BackendWebsiteFetcher implements WebsiteFetcher {
   /// Creates a fetcher posting to [proxyBase] through [client].
+  ///
+  /// [connectivity] is asked only after a request got no answer (issue
+  /// #637): a device that looks offline is told
+  /// [MenuFetchFailureReason.offline], not that KetoClub's server could not
+  /// be reached; with none, or online, it is
+  /// [MenuFetchFailureReason.backendUnreachable] as before.
   new({
     required http.Client client,
     required this.proxyBase,
     required InstallIdStore installIdStore,
+    Connectivity? connectivity,
   })
     // Private fields, public parameter names.
     // ignore: prefer_initializing_formals
     : _client = client,
        // Same reason: a private field, a public parameter name.
        // ignore: prefer_initializing_formals
-       _installIdStore = installIdStore;
+       _installIdStore = installIdStore,
+       // Same reason: a private field, a public parameter name.
+       // ignore: prefer_initializing_formals
+       _connectivity = connectivity;
 
   final http.Client _client;
   final InstallIdStore _installIdStore;
+  final Connectivity? _connectivity;
 
   /// KetoClub's backend.
   final Uri proxyBase;
@@ -65,8 +77,12 @@ final class BackendWebsiteFetcher implements WebsiteFetcher {
       // http.ClientException, and what IOClient lets through unwrapped: a
       // TLS HandshakeException, a SocketException while the body is read
       // (issue #278). `services/` may not import dart:io to name them.
-      return const WebsiteFetchFailed(
-        reason: MenuFetchFailureReason.backendUnreachable,
+      // A device that looks offline is told so (issue #637).
+      final online = await _connectivity?.isOnline() ?? true;
+      return WebsiteFetchFailed(
+        reason: online
+            ? MenuFetchFailureReason.backendUnreachable
+            : MenuFetchFailureReason.offline,
       );
     }
 
@@ -149,7 +165,8 @@ final class BackendWebsiteFetcher implements WebsiteFetcher {
     'jsOnlyPage' => MenuFetchFailureReason.jsOnlyPage,
     'tooLarge' => MenuFetchFailureReason.websiteTooLarge,
     'unsupportedContent' => MenuFetchFailureReason.menuNotFound,
-    'notFound' => MenuFetchFailureReason.notFound,
+    // The site's own 404 (issue #637): a page, not a venue on a platform.
+    'notFound' => MenuFetchFailureReason.websitePageNotFound,
     'offline' ||
     'timeout' ||
     'upstreamStatus' => MenuFetchFailureReason.websiteUnreachable,

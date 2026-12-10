@@ -1258,6 +1258,9 @@ class AppLocalizationsHe extends AppLocalizations {
   String get websiteMenuNotFoundTitle => 'לא נמצא תפריט';
 
   @override
+  String get websitePageNotFoundTitle => 'הדף לא נמצא';
+
+  @override
   String get websiteDisallowedByRobotsTitle => 'האתר לא מתיר קריאה';
 
   @override
@@ -1693,6 +1696,11 @@ class AppLocalizationsHe extends AppLocalizations {
   @override
   String websiteMenuNotFound(String site) {
     return 'קטוקלאב לא מצא ב־⁦$site⁩ תפריט שאפשר לקרוא.';
+  }
+
+  @override
+  String websitePageNotFound(String site) {
+    return 'ב־⁦$site⁩ אין דף בכתובת הזו. בדקו את הכתובת.';
   }
 
   @override

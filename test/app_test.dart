@@ -30,6 +30,7 @@ import 'package:ketoclub/screens/venue_search_screen.dart';
 import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
 import 'package:ketoclub/services/storage/menu_cache.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
+import 'package:ketoclub/services/venue/venue_ref_resolver.dart';
 import 'package:ketoclub/state/app_dependencies.dart';
 import 'package:ketoclub/state/scan_controller.dart';
 import 'package:ketoclub/state/settings_controller.dart';
@@ -45,6 +46,29 @@ import 'fakes/fake_app_dependencies.dart';
 
 /// The English strings this file reads expected copy from.
 final AppLocalizations _en = AppLocalizationsEn();
+
+/// What a reload hands the app once it has announced [routeName] to a
+/// browser (issue #635).
+///
+/// Flutter's web engine writes the address with the expression below
+/// (`routeInformationUpdated` in its `window.dart`, copied here): the
+/// route's name, decoded once. A reload then starts the app at that
+/// address's path and query string; a fragment is the page's own and is
+/// not handed back.
+String _browserAddress(String routeName) {
+  final uri = Uri.parse(routeName);
+  final written = Uri.decodeComponent(
+    Uri(
+      path: uri.path.isEmpty ? '/' : uri.path,
+      queryParameters: uri.queryParametersAll.isEmpty
+          ? null
+          : uri.queryParametersAll,
+      fragment: uri.fragment.isEmpty ? null : uri.fragment,
+    ).toString(),
+  );
+  final fragment = written.indexOf('#');
+  return fragment == -1 ? written : written.substring(0, fragment);
+}
 
 void main() {
   group('KetoClubApp', () {
@@ -1063,6 +1087,284 @@ void main() {
         venueRefFromPath('/venue/website/https%3A%2F%2Fcafe.co.il%2F%D7'),
         isNull,
       );
+      expect(
+        venueRefFromPath('/venue/website/https%3A%2F%2Fcafe.co.il%2'),
+        isNull,
+      );
+      expect(venueRefFromPath('/venue/website/caf%'), isNull);
+    });
+
+    test('forgives one trailing slash on a venue path (issue #635)', () {
+      // Assert
+      expect(
+        venueRefFromPath('/venue/wolt/hamosad/'),
+        const VenueRef(source: MenuSource.wolt, platformId: 'hamosad'),
+      );
+      expect(venueRefFromPath('/venue/wolt/hamosad//'), isNull);
+      expect(venueRefFromPath('/venue/wolt/a/b'), isNull);
+    });
+  });
+
+  group("a website menu's address (issue #635)", () {
+    /// The site addresses a person might paste: a path, a query string,
+    /// escapes inside one, a fragment, a port, Hebrew letters, a bare host.
+    const sites = <String>[
+      'https://cafe-example.co.il/menu',
+      'https://cafe-example.co.il/menu?lang=he&table=4',
+      'https://cafe-example.co.il/menu?q=a%26b%3Dc&next=%2Fhome%3Fx',
+      'https://cafe-example.co.il/menu#lunch',
+      'https://cafe-example.co.il:443/menu/',
+      'http://cafe-example.co.il:80/menu?lang=he',
+      'https://cafe-example.co.il/תפריט/צהריים?שם=ערב',
+      'https://cafe-example.co.il/a%2Fb/50%25-off',
+      'https://cafe-example.co.il',
+      'https://WWW.Cafe-Example.co.il/Menu.pdf',
+    ];
+
+    for (final site in sites) {
+      test('$site is read back from the route the app writes and from the '
+          'address the browser shows', () {
+        // Arrange: the reference Explore's field makes of it.
+        final ref = VenueRefResolver.resolve(site)!;
+        expect(ref.source, MenuSource.website);
+
+        // Act
+        final written = venueRoutePath(ref);
+        final shown = _browserAddress(written);
+
+        // Assert: both forms name the same menu, and the browser's is the
+        // site's address unescaped, which is why it has to be read whole.
+        expect(venueRefFromPath(written), ref, reason: written);
+        expect(venueRefFromPath(shown), ref, reason: shown);
+        expect(shown, '/venue/website/${ref.platformId}');
+      });
+    }
+
+    test('the address in the browser keeps the path and the query string of '
+        'the site', () {
+      // Act
+      final shown = _browserAddress(
+        venueRoutePath(
+          const VenueRef(
+            source: MenuSource.website,
+            platformId: 'https://cafe-example.co.il/menu?lang=he&q=a%26b',
+          ),
+        ),
+      );
+
+      // Assert
+      expect(
+        shown,
+        '/venue/website/https://cafe-example.co.il/menu?lang=he&q=a%26b',
+      );
+      expect(
+        venueRefFromPath(shown)?.platformId,
+        'https://cafe-example.co.il/menu?lang=he&q=a%26b',
+      );
+    });
+
+    test('an address typed by hand is stored as Explore stores it', () {
+      // Assert: a trailing slash, capitals in the host, a default port and
+      // a fragment name the same page.
+      for (final typed in <String>[
+        '/venue/website/https://cafe-example.co.il/menu/',
+        '/venue/website/https://Cafe-Example.co.il/menu',
+        '/venue/website/HTTPS://cafe-example.co.il:443/menu#top',
+        // What a web server that merges slashes leaves of `https://`.
+        '/venue/website/https:/cafe-example.co.il/menu',
+      ]) {
+        expect(
+          venueRefFromPath(typed)?.platformId,
+          'https://cafe-example.co.il/menu',
+          reason: typed,
+        );
+      }
+    });
+
+    test('text that is no website address is kept, so the menu screen can '
+        'say the site cannot be read', () {
+      // Assert
+      expect(
+        venueRefFromPath('/venue/website/not-a-site'),
+        const VenueRef(source: MenuSource.website, platformId: 'not-a-site'),
+      );
+      expect(
+        venueRefFromPath('/venue/website/https://localhost/menu')?.platformId,
+        'https://localhost/menu',
+      );
+      expect(venueRefFromPath('/venue/website/'), isNull);
+      expect(venueRefFromPath('/venue/website'), isNull);
+    });
+
+    test('generateRoute names the route as the app writes it, whichever '
+        'form it was asked in', () {
+      // Arrange
+      final dependencies = FakeAppDependencies().dependencies;
+      const ref = VenueRef(
+        source: MenuSource.website,
+        platformId: 'https://cafe-example.co.il/menu?q=a%26b',
+      );
+      final written = venueRoutePath(ref);
+      const hint = VenueOpenHint(name: 'Cafe');
+
+      // Act
+      final fromApp = generateRoute(
+        RouteSettings(name: written, arguments: hint),
+        dependencies,
+      );
+      final fromBrowser = generateRoute(
+        RouteSettings(name: _browserAddress(written), arguments: hint),
+        dependencies,
+      );
+
+      // Assert: announced under this name, the browser shows the same
+      // address again; under the unescaped one it would decode `%26`.
+      expect(fromApp!.settings.name, written);
+      expect(fromBrowser!.settings.name, written);
+      expect(fromBrowser.settings.arguments, hint);
+      expect(
+        _browserAddress(fromBrowser.settings.name!),
+        isNot(contains('&b')),
+      );
+    });
+
+    testWidgets('a reload at the address the browser shows opens the same '
+        'menu over Explore', (tester) async {
+      // Arrange: a site whose menu the repository knows.
+      const ref = VenueRef(
+        source: MenuSource.website,
+        platformId: 'https://cafe-example.co.il/menu?lang=he',
+      );
+      final fakes = FakeAppDependencies();
+      fakes.repository.stub(
+        ref,
+        const MenuFetchFailed(reason: MenuFetchFailureReason.menuNotFound),
+      );
+      tester.binding.platformDispatcher.defaultRouteNameTestValue =
+          '/venue/website/https://cafe-example.co.il/menu?lang=he';
+      addTearDown(
+        tester.binding.platformDispatcher.clearDefaultRouteNameTestValue,
+      );
+
+      // Act
+      await tester.pumpWidget(KetoClubApp(dependencies: fakes.dependencies));
+      await tester.pumpAndSettle();
+
+      // Assert: the menu screen for that site, not the not-found page, and
+      // Explore under it.
+      expect(find.byType(NotFoundScreen), findsNothing);
+      final screen = tester.widget<MenuScreen>(find.byType(MenuScreen));
+      expect(screen.ref, ref);
+      expect(find.text(_en.websiteMenuNotFoundTitle), findsWidgets);
+      final route = ModalRoute.of(tester.element(find.byType(MenuScreen)))!;
+      expect(route.settings.name, venueRoutePath(ref));
+      expect(route.isFirst, isFalse);
+    });
+  });
+
+  group('addresses typed loosely (issue #635)', () {
+    test('canonicalRoutePath drops one trailing slash and the capitals of a '
+        "page's own address", () {
+      // Assert
+      expect(canonicalRoutePath('/'), '/');
+      expect(canonicalRoutePath(''), '');
+      expect(canonicalRoutePath('/recent/'), recentRoutePath);
+      expect(canonicalRoutePath('/RECENT'), recentRoutePath);
+      expect(canonicalRoutePath('/Settings/'), settingsRoutePath);
+      expect(canonicalRoutePath('/SCAN'), scanRoutePath);
+      expect(canonicalRoutePath('/Saved'), savedRoutePath);
+      expect(canonicalRoutePath('/Terms/'), termsRoutePath);
+      expect(canonicalRoutePath('/DRINKS'), drinksRoutePath);
+      expect(canonicalRoutePath('/index.html'), '/');
+      expect(canonicalRoutePath('/INDEX.HTML'), '/');
+      // One slash only, and nothing else is touched: a venue's reference
+      // is case-sensitive.
+      expect(canonicalRoutePath('/recent//'), '/recent/');
+      expect(canonicalRoutePath('/venue/scan/AbC/'), '/venue/scan/AbC');
+      expect(canonicalRoutePath('/Nonsense'), '/Nonsense');
+    });
+
+    test('generateInitialRoutes opens a tab typed with a slash or in '
+        'capitals as that tab alone', () {
+      // Arrange
+      final dependencies = FakeAppDependencies().dependencies;
+
+      for (final (typed, path) in <(String, String)>[
+        ('/recent/', savedRoutePath),
+        ('/RECENT', savedRoutePath),
+        ('/Saved/', savedRoutePath),
+        ('/settings/', settingsRoutePath),
+        ('/SETTINGS', settingsRoutePath),
+        ('/scan/', scanRoutePath),
+        ('/SCAN', scanRoutePath),
+        ('/scan/?x=1', scanRoutePath),
+      ]) {
+        // Act
+        final routes = generateInitialRoutes(typed, dependencies);
+
+        // Assert
+        expect(routes.map((r) => r.settings.name), [path], reason: typed);
+      }
+    });
+
+    test('generateInitialRoutes opens /index.html as Explore alone, and a '
+        'page typed loosely over Explore', () {
+      // Arrange
+      final dependencies = FakeAppDependencies().dependencies;
+
+      // Act
+      final index = generateInitialRoutes('/index.html', dependencies);
+      final terms = generateInitialRoutes('/Terms/', dependencies);
+      final menu = generateInitialRoutes('/venue/wolt/x/', dependencies);
+      final twice = generateInitialRoutes('/recent//', dependencies);
+
+      // Assert
+      expect(index.map((r) => r.settings.name), ['/']);
+      expect(terms.map((r) => r.settings.name), ['/', termsRoutePath]);
+      expect(menu.map((r) => r.settings.name), ['/', '/venue/wolt/x']);
+      expect(twice.map((r) => r.settings.name), ['/', '/recent//']);
+    });
+
+    /// Starts the app as a browser would on [path].
+    Future<void> launchAt(WidgetTester tester, String path) async {
+      tester.binding.platformDispatcher.defaultRouteNameTestValue = path;
+      addTearDown(
+        tester.binding.platformDispatcher.clearDefaultRouteNameTestValue,
+      );
+      await tester.pumpWidget(
+        KetoClubApp(dependencies: FakeAppDependencies().dependencies),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    for (final (path, screen) in <(String, Type)>[
+      ('/recent/', SavedScreen),
+      ('/RECENT', SavedScreen),
+      ('/settings/', SettingsScreen),
+      ('/Scan', ScanScreen),
+      ('/index.html', VenueSearchScreen),
+    ]) {
+      testWidgets('$path opens its page, not the not-found page', (
+        tester,
+      ) async {
+        // Act
+        await launchAt(tester, path);
+
+        // Assert: the page, alone, with nothing to go back to.
+        expect(find.byType(NotFoundScreen), findsNothing);
+        expect(find.byType(screen), findsOneWidget);
+        expect(find.byType(BackButton), findsNothing);
+      });
+    }
+
+    testWidgets('an address with two trailing slashes is still not found', (
+      tester,
+    ) async {
+      // Act
+      await launchAt(tester, '/recent//');
+
+      // Assert
+      expect(find.byType(NotFoundScreen), findsOneWidget);
     });
   });
 

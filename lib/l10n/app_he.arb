@@ -502,6 +502,7 @@
   "fetchFailedBackendUnavailableTitle": "השרת אינו זמין",
   "fetchFailedBackendRateLimitedTitle": "יותר מדי בקשות",
   "websiteMenuNotFoundTitle": "לא נמצא תפריט",
+  "websitePageNotFoundTitle": "הדף לא נמצא",
   "websiteDisallowedByRobotsTitle": "האתר לא מתיר קריאה",
   "websiteJsOnlyPageTitle": "נדרש JavaScript",
   "websiteUnreachableTitle": "לא ניתן להגיע לאתר",
@@ -670,6 +671,10 @@
 
   "websiteMenuNotFound": "קטוקלאב לא מצא ב־⁦{site}⁩ תפריט שאפשר לקרוא.",
   "@websiteMenuNotFound": {
+    "placeholders": { "site": { "type": "String" } }
+  },
+  "websitePageNotFound": "ב־⁦{site}⁩ אין דף בכתובת הזו. בדקו את הכתובת.",
+  "@websitePageNotFound": {
     "placeholders": { "site": { "type": "String" } }
   },
   "websiteDisallowedByRobots": "⁦{site}⁩ מבקש מאפליקציות כמו קטוקלאב לא לקרוא את הדפים שלו, ולכן קטוקלאב לא קורא אותו.",
