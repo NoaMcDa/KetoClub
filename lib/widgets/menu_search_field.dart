@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 
 /// How long after Clear the web build asks for the field's focus again,
@@ -34,7 +35,12 @@ const Duration _webRefocusGap = Duration(milliseconds: 50);
 class MenuSearchField extends StatefulWidget {
   /// Creates a search field showing [query] that reports every change,
   /// including the clear button's tap, through [onChanged].
-  const new({required this.onChanged, this.query = '', super.key});
+  const new({
+    required this.onChanged,
+    this.query = '',
+    this.refocusAfterClear,
+    super.key,
+  });
 
   /// The search text the field shows: `MenuController.query`.
   final String query;
@@ -43,6 +49,12 @@ class MenuSearchField extends StatefulWidget {
   /// `''` when the clear button is tapped, even if the field already read
   /// `''` (idempotent, so a caller need not special-case it).
   final ValueChanged<String> onChanged;
+
+  /// Whether Clear gives the focus up and takes it back once the browser
+  /// has moved its own (see `_clear`). Null, as the app passes it, for
+  /// the web build while the browser's semantics tree is on, the one
+  /// place that needs it; tests pass it outright.
+  final bool? refocusAfterClear;
 
   @override
   State<MenuSearchField> createState() => _MenuSearchFieldState();
@@ -89,19 +101,31 @@ class _MenuSearchFieldState extends State<MenuSearchField> {
   /// On the web that is not enough after a mouse press with the browser's
   /// semantics tree on: the app's focus is in the field, but the browser
   /// moves its own focus out of the text box a few milliseconds after
-  /// giving it back (seen in Chrome, about 60 ms after the click), and
+  /// giving it back (seen in Chrome, about 60 ms after the click: the
+  /// engine's late blur of the text connection the clear button's focus
+  /// closed, which hands the focus to the Flutter view), and
   /// asking again changes nothing while the app thinks the field is
   /// focused. So the field gives the focus up and takes it back once that
   /// has passed ([_webRefocusDelay]). A phone needs none of it: there it
   /// would close and reopen the keyboard.
+  ///
+  /// That second request throws away whatever is typed while it runs, so
+  /// it is made only where it is needed (R5 T10): never without the
+  /// semantics tree, where the browser keeps its focus in the text box,
+  /// and not once anything typed has landed in the field, which says the
+  /// text box has the browser's focus.
   void _clear() {
     _controller.clear();
     widget.onChanged('');
     _focus.requestFocus();
-    if (!kIsWeb) return;
+    final refocus =
+        widget.refocusAfterClear ??
+        (kIsWeb && SemanticsBinding.instance.semanticsEnabled);
+    if (!refocus) return;
     _refocus?.cancel();
     _refocus = Timer(_webRefocusDelay, () {
       if (!mounted || !_focus.hasPrimaryFocus) return;
+      if (_controller.text.isNotEmpty) return;
       _focus.unfocus();
       _refocus = Timer(_webRefocusGap, () {
         if (mounted) _focus.requestFocus();
