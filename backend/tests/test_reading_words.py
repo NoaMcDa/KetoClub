@@ -12,6 +12,7 @@ from app.reading.words import (
     is_separator_token,
     is_unit_token,
     letter_counts,
+    other_letter_count,
     script_of,
     without_bidi_marks,
 )
@@ -34,6 +35,20 @@ def test_the_script_of_a_text(text: str, script: str) -> None:
 
 def test_letters_are_counted_by_script() -> None:
     assert letter_counts("סלט Caesar 12") == (3, 6)
+
+
+@pytest.mark.parametrize(
+    ("text", "count"),
+    [
+        ("Борщ 45", 4),
+        ("سلطة", 4),
+        ("סלט Caesar 12 Борщ", 4),
+        ("סלט Caesar × ÷ 12", 0),
+        ("", 0),
+    ],
+)
+def test_other_letters_are_neither_hebrew_nor_latin(text: str, count: int) -> None:
+    assert other_letter_count(text) == count
     assert has_hebrew("Caesar סלט")
     assert not has_hebrew("Caesar 12")
 

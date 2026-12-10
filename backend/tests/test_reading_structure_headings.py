@@ -7,7 +7,12 @@ PDF that sets each dish name larger than its description; and brackets
 reversed in a Hebrew PDF's text.
 """
 
-from app.reading.structure import read_dishes, reading_order
+from app.reading.structure import (
+    glue_brackets,
+    read_dishes,
+    reading_order,
+    split_number_brackets,
+)
 from app.reading.words import Word
 from tests.test_reading_structure import _ltr, _named, _ocr_page, _pdf_page, _rtl
 
@@ -45,6 +50,93 @@ def test_a_pdf_heading_reads_its_brackets_the_right_way() -> None:
     categories = {dish.category for dish in read_dishes([page])}
 
     assert categories == {"משקאות קלים (בבקבוקים אישיים)"}
+
+
+def _priced_pdf_page(*name: Word) -> list[Word]:
+    """A PDF page's words: the dish ``name`` (bold, its top at 100), priced
+    48 on the left, and a plain second dish under it."""
+    return [
+        *name,
+        *_ltr("48", 70, 100),
+        *_rtl("שניצל", 520, 130, bold=True),
+        *_ltr("52", 70, 130),
+    ]
+
+
+def _w(text: str, x0: float, x1: float) -> Word:
+    return Word(text, x0, 100, x1, 110, 10, True)
+
+
+def test_a_pdf_that_gives_brackets_as_meant_is_not_mirrored() -> None:
+    # R5 T20 (giraffe.co.il): this PDF's text layer gives "(" and ")" as
+    # the characters meant, not the shapes drawn, so mirroring them reversed
+    # "גיוזה (2/4 יח׳)" to "גיוזה ) 2/4 יח׳(".
+    page = _pdf_page(
+        _priced_pdf_page(
+            _w("גיוזה", 490, 520),
+            _w("(", 486, 490),
+            _w("2/4", 470, 486),
+            _w("יח׳)", 450, 467),
+        )
+    )
+
+    assert read_dishes([page])[0].name == "גיוזה (2/4 יח׳)"
+
+
+def test_a_pdf_bracket_drawn_apart_is_joined_to_its_word() -> None:
+    # R5 T20 (a browser's print to PDF): the opening bracket is its own
+    # word, a hair from the word it opens, so it read "( עם פטה)".
+    page = _pdf_page(
+        _priced_pdf_page(
+            _w("סלט", 500, 520),
+            _w("יווני", 475, 497),
+            _w(")", 466, 469),
+            _w("עם", 450, 465.5),
+            _w("פטה(", 425, 447),
+        )
+    )
+
+    assert read_dishes([page])[0].name == "סלט יווני (עם פטה)"
+
+
+def test_a_pdf_number_glued_to_a_drawn_bracket_is_read_inside_it() -> None:
+    # The shapes drawn: "2/4)" is the number with the opening bracket on
+    # its right, "יח׳(" the word with the closing one.
+    page = _pdf_page(
+        _priced_pdf_page(
+            _w("גיוזה", 490, 520),
+            _w("2/4)", 467, 487),
+            _w("יח׳(", 447, 464),
+        )
+    )
+
+    assert read_dishes([page])[0].name == "גיוזה (2/4 יח׳)"
+
+
+def test_a_bracket_that_pairs_with_nothing_is_not_joined() -> None:
+    # A reversed closing bracket must not swallow the price after it.
+    words = [_w("dry", 0, 15), _w("(", 15, 18), _w("28", 18, 28)]
+
+    assert [word.text for word in glue_brackets(words)] == ["dry", "(", "28"]
+
+
+def test_a_bracket_a_space_away_is_not_joined() -> None:
+    words = [_w("(", 0, 3), _w("still", 6, 30), _w(")", 33, 36)]
+
+    assert [word.text for word in glue_brackets(words)] == ["(", "still", ")"]
+
+
+def test_only_a_number_with_one_bracket_of_a_pair_is_split() -> None:
+    assert [w.text for w in split_number_brackets(_w("2/4)", 0, 40))] == [
+        "2/4",
+        ")",
+    ]
+    assert [w.text for w in split_number_brackets(_w("(300", 0, 40))] == [
+        "(",
+        "300",
+    ]
+    for whole in ("(45)", "(spicy", "חיטה)", "))", "48"):
+        assert split_number_brackets(_w(whole, 0, 40)) == [_w(whole, 0, 40)]
 
 
 def test_a_photograph_keeps_its_brackets_as_read() -> None:

@@ -190,7 +190,8 @@ final class BackendMenuAdapter implements PlatformMenuAdapter {
   /// The [MenuFetchFailureReason] for a non-200 [statusCode] from the
   /// website route whose error body named [reason] (null when none).
   ///
-  /// `menuNotFound` keeps its name and `noDishesFound` is
+  /// `menuNotFound` keeps its name and `noDishesFound` and
+  /// `otherLanguage` (a PDF in another script, R5 T5) are
   /// [MenuFetchFailureReason.websitePdfUnread]; a 502 `notConfigured` is a
   /// PDF the server's reader could not read, also
   /// [MenuFetchFailureReason.websitePdfUnread], which the device does not
@@ -214,6 +215,7 @@ final class BackendMenuAdapter implements PlatformMenuAdapter {
   ) {
     if (reason == 'menuNotFound') return MenuFetchFailureReason.menuNotFound;
     if (reason == 'noDishesFound' ||
+        reason == 'otherLanguage' ||
         (statusCode == 502 && _pdfUnreadReasons.contains(reason))) {
       return MenuFetchFailureReason.websitePdfUnread;
     }
@@ -238,9 +240,12 @@ final class BackendMenuAdapter implements PlatformMenuAdapter {
         MenuFetchFailureReason.websitePdfUnread) {
       return null;
     }
-    return reason == 'noDishesFound'
-        ? MenuAnalysisFailureReason.noDishesFound
-        : MenuAnalysisFailureReason.notConfigured;
+    return switch (reason) {
+      'noDishesFound' => MenuAnalysisFailureReason.noDishesFound,
+      // A PDF written in another script, Russian or Arabic (R5 T5).
+      'otherLanguage' => MenuAnalysisFailureReason.otherLanguage,
+      _ => MenuAnalysisFailureReason.notConfigured,
+    };
   }
 
   /// A 200 body [decoded] as a [MenuFetched] for [ref], or

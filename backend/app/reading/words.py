@@ -101,6 +101,18 @@ def letter_counts(text: str) -> tuple[int, int]:
     return len(_HEBREW_LETTER.findall(text)), len(_LATIN_LETTER.findall(text))
 
 
+def other_letter_count(text: str) -> int:
+    """How many letters of ``text`` are neither Hebrew nor Latin: Cyrillic,
+    Arabic, Greek (#632, R5 T5)."""
+    return sum(
+        1
+        for char in text
+        if char.isalpha()
+        and _HEBREW_LETTER.match(char) is None
+        and _LATIN_LETTER.match(char) is None
+    )
+
+
 def has_hebrew(text: str) -> bool:
     """Whether ``text`` holds a Hebrew letter."""
     return _HEBREW_LETTER.search(text) is not None

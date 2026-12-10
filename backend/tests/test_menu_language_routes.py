@@ -26,6 +26,8 @@ from app.keto.models import AnalysisOptionsSnapshot, Menu
 from app.main import create_app
 from app.models import AnalysisCache, StoredMenu
 from app.reading.reader import PageReader
+from app.reading.words import PageWords, Word
+from app.services.scan import in_other_script
 from app.services.scan_improve import ImproveProgress
 from tests.analysis_support import HEADERS, client, keton_settings
 from tests.reading_support import FakeTesseract, TextLine, text_pdf
@@ -48,6 +50,37 @@ _ENGLISH_PDF = text_pdf(
             TextLine("Chimichurri, roasted vegetables", 72, 166),
         ]
     ]
+)
+
+_CYRILLIC = "АБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдежзийклмнопрстуфхцчшщъыьэюя"
+_ARABIC_LETTERS = "ابتثجحخدذرزسشصضطظعغفقكلمنهوية"
+
+_RUSSIAN_PDF = text_pdf(
+    [
+        [
+            TextLine("Горячее", 72, 60, size=18, bold=True),
+            TextLine("Лосось на гриле", 72, 100, bold=True),
+            TextLine("68", 480, 100),
+            TextLine("Сливочное масло, зелёная фасоль", 72, 116),
+            TextLine("Стейк рибай", 72, 150, bold=True),
+            TextLine("112", 480, 150),
+        ]
+    ],
+    alphabet=_CYRILLIC + "ё",
+)
+"""A Russian menu with a text layer: the structurer reads none of its
+words (R5 T5)."""
+
+_ARABIC_PDF = text_pdf(
+    [
+        [
+            TextLine("سلمون مشوي", 72, 100, bold=True),
+            TextLine("68", 480, 100),
+            TextLine("سلطة يونانية مع جبنة", 72, 150, bold=True),
+            TextLine("42", 480, 150),
+        ]
+    ],
+    alphabet=_ARABIC_LETTERS,
 )
 
 
@@ -200,6 +233,44 @@ def test_scan_refuses_english_pages_with_nothing_spent_or_queued(
     assert _rows(keton_client, StoredMenu) == 0
 
 
+@pytest.mark.parametrize("pdf", [_RUSSIAN_PDF, _ARABIC_PDF], ids=["russian", "arabic"])
+def test_scan_names_a_pdf_in_another_script_other_language(
+    keton_client: TestClient, pdf: bytes
+) -> None:
+    # R5 T5: its words are no Hebrew or Latin dish, so it used to be 422
+    # noDishesFound, and the app blamed the photographs.
+    response = _scan(keton_client, pdf)
+
+    assert response.status_code == 422
+    assert response.json() == _OTHER
+    assert _rows(keton_client, AnalysisCache) == 0
+
+
+def _page(*texts: str) -> PageWords:
+    words = tuple(
+        Word(text, 10.0, 20.0 * row, 90.0, 20.0 * row + 12, 12.0)
+        for row, text in enumerate(texts)
+    )
+    return PageWords(page=1, width=600, height=800, words=words, styled=True)
+
+
+@pytest.mark.parametrize(
+    ("texts", "other"),
+    [
+        (("Лосось", "на", "гриле", "68"), True),
+        (("سلمون", "مشوي", "سلطة"), True),
+        (("Борщ", "45"), False),  # too few letters to name a language
+        (("סלמון על הגריל", "Шницель"), False),  # mostly Hebrew
+        (("Grilled salmon", "Шницель"), False),
+        ((), False),
+    ],
+)
+def test_pages_are_in_another_script_when_most_letters_are(
+    texts: tuple[str, ...], other: bool
+) -> None:
+    assert in_other_script([_page(*texts)]) is other
+
+
 def test_a_better_reading_in_english_is_no_better(keton_client: TestClient) -> None:
     """The scan improver's classifier answers nothing for it, so the first
     reading stands (#568)."""
@@ -258,6 +329,34 @@ def test_website_menu_answers_an_english_menu_unanalysed_and_unstored(
     assert response.headers["X-KetoClub-Cache"] == "bypass"
     assert stored == 0
     assert cached == 0
+
+
+def test_website_menu_names_a_russian_pdf_other_language(
+    keton_bundle: Path, web: respx.MockRouter
+) -> None:
+    web.get(f"{_SITE}/menu.pdf").mock(
+        return_value=httpx.Response(
+            200, content=_RUSSIAN_PDF, headers={"content-type": "application/pdf"}
+        )
+    )
+    app = create_app(
+        settings=keton_settings(keton_bundle, KETON_SOURCES="wolt,website")
+    )
+
+    async def resolve(host: str) -> list[str]:
+        return [_PUBLIC]
+
+    app.state.resolve_host = resolve
+    app.state.website_clock = lambda: 1000.0
+    with TestClient(app) as test_client:
+        response = test_client.post(
+            "/v1/website-menu",
+            json={"url": f"{_SITE}/menu.pdf", "options": _OPTIONS},
+            headers=HEADERS,
+        )
+
+    assert response.status_code == 422
+    assert response.json() == _OTHER
 
 
 # --- POST /v1/menus -------------------------------------------------------

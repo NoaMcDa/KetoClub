@@ -149,6 +149,11 @@ SENTENCE_WORDS: Final = 7
 """An unpriced line of more words than this, on a priced page, is a sentence,
 not a dish name."""
 
+BRACKET_GAP: Final = 0.12
+"""A PDF's bracket drawn apart from its word is joined to it when the gap
+between them is under this many heights (R5 T20): a browser's PDF leaves
+about 0.06 there, while a space the menu printed is 0.2 or more."""
+
 _SPLIT_SEPARATORS: Final = frozenset({"/", "//", "///", "|", "||", "\\"})
 """The separators a line's parts are split at: two languages, or a price."""
 
@@ -331,6 +336,122 @@ def reading_order(words: Sequence[Word], rtl: bool, mirror: bool = False) -> lis
     return ordered
 
 
+_OPENING: Final = "([{"
+_CLOSING: Final = ")]}"
+_EDGE_BRACKETS: Final = re.compile(r"^([()\[\]{}]*)(.*?)([()\[\]{}]*)$", re.DOTALL)
+
+
+def bracket_errors(words: Iterable[Word]) -> int:
+    """How many brackets of ``words``, read in order, are not paired: a
+    closing one with nothing open, and an opening one never closed. Which
+    bracket closes which is not checked: a menu does not nest them."""
+    depth = errors = 0
+    for word in words:
+        for char in word.text:
+            if char in _OPENING:
+                depth += 1
+            elif char in _CLOSING:
+                if depth:
+                    depth -= 1
+                else:
+                    errors += 1
+    return errors + depth
+
+
+def _unbalanced(text: str) -> bool:
+    return text.count("(") != text.count(")") or text.count("[") != text.count("]")
+
+
+def split_number_brackets(word: Word) -> list[Word]:
+    """A PDF's number glued to one bracket of a pair (``2/4)``, ``(300``)
+    split into the number and the bracket, each with its share of the box
+    (R5 T20). Inside right-to-left text such a bracket belongs to the
+    Hebrew around it, not to the number's left-to-right run, so it must be
+    ordered (and mirrored) on its own. A word with a letter, with no digit
+    or with its brackets paired (``(45)``) comes back whole. The word's
+    text is in drawn order, left to right (:func:`app.reading.pdf`)."""
+    text = word.text
+    hebrew, latin = letter_counts(text)
+    if hebrew or latin or not any(char.isdigit() for char in text):
+        return [word]
+    if not _unbalanced(text):
+        return [word]
+    match = _EDGE_BRACKETS.match(text)
+    if match is None:  # pragma: no cover - the pattern matches any text
+        return [word]
+    lead, core, trail = match.groups()
+    if not core or not (lead or trail):
+        return [word]
+    share = (word.x1 - word.x0) / len(text)
+    pieces: list[Word] = []
+    x = word.x0
+    for piece in (lead, core, trail):
+        if piece:
+            right = x + share * len(piece)
+            pieces.append(
+                Word(piece, x, word.y0, right, word.y1, word.size, word.bold, word.line)
+            )
+            x = right
+    return pieces
+
+
+def glue_brackets(words: Sequence[Word]) -> list[Word]:
+    """``words`` (in reading order) with each lone bracket joined to the
+    word it encloses: an opening one to the word after it when a closing
+    one follows, a closing one to the word before it when an opening one
+    came before (R5 T20). A PDF that draws a bracket apart from its word (a
+    browser's print to PDF) otherwise reads ``( עם פטה)``. A bracket that
+    pairs with nothing is left apart: it may be a reversed one, and must
+    not swallow a price (``(spicy ( 28``)."""
+    texts = [word.text for word in words]
+    glued: list[Word] = []
+    for index, word in enumerate(words):
+        if glued and _touching(glued[-1], word):
+            opens = _is_lone(glued[-1], _OPENING) and _closes_later(texts[index:])
+            closes = _is_lone(word, _CLOSING) and _opened_before(texts[:index])
+            if opens or closes:
+                glued[-1] = _joined(glued[-1], word)
+                continue
+        glued.append(word)
+    return glued
+
+
+def _closes_later(texts: Sequence[str]) -> bool:
+    return any(char in _CLOSING for text in texts for char in text)
+
+
+def _opened_before(texts: Sequence[str]) -> bool:
+    return any(char in _OPENING for text in texts for char in text)
+
+
+def _is_lone(word: Word, brackets: str) -> bool:
+    return len(word.text) == 1 and word.text in brackets
+
+
+def _touching(a: Word, b: Word) -> bool:
+    """Whether ``a`` and ``b`` are close enough to be one word with a
+    bracket: under :data:`BRACKET_GAP` heights apart, and neither a
+    separator (``/``), which keeps its own word."""
+    if is_separator_token(a.text) or is_separator_token(b.text):
+        return False
+    gap = max(b.x0 - a.x1, a.x0 - b.x1)
+    return gap <= BRACKET_GAP * min(a.height, b.height)
+
+
+def _joined(first: Word, second: Word) -> Word:
+    """``first`` and ``second`` as one word, their texts run together."""
+    return Word(
+        first.text + second.text,
+        min(first.x0, second.x0),
+        min(first.y0, second.y0),
+        max(first.x1, second.x1),
+        max(first.y1, second.y1),
+        max(first.size, second.size),
+        first.bold if first.bold == second.bold else None,
+        first.line,
+    )
+
+
 def _split_word(word: Word) -> list[Word]:
     """``word`` with separators glued to it cut off: ``///76`` is ``///``
     and ``76``, ``57/`` is ``57`` and ``/``. The pieces share the box."""
@@ -431,8 +552,13 @@ def _clean_words(words: Iterable[Word]) -> list[Word]:
 
 def segments(words: Sequence[Word], mirror: bool = False) -> list[_Seg]:
     """``words`` grouped into segments: words level with each other and at
-    most :data:`SEGMENT_GAP` heights apart, each segment in reading order
-    (``mirror``: a PDF's, see :func:`reading_order`)."""
+    most :data:`SEGMENT_GAP` heights apart, each segment in reading order.
+
+    ``mirror`` is for a PDF's text layer (see :func:`reading_order`): its
+    right-to-left brackets are turned back when the page gives them as the
+    shapes drawn (:func:`_draws_mirrored`), a number's lone bracket is
+    ordered on its own (:func:`split_number_brackets`) and a bracket drawn
+    apart from its word is joined to it (:func:`glue_brackets`; R5 T20)."""
     items = sorted(_clean_words(words), key=lambda word: (word.y0, word.x0))
     parent = list(range(len(items)))
 
@@ -458,13 +584,36 @@ def segments(words: Sequence[Word], mirror: bool = False) -> list[_Seg]:
     groups: dict[int, list[Word]] = {}
     for index, word in enumerate(items):
         groups.setdefault(find(index), []).append(word)
-    result: list[_Seg] = []
+    rows_read: list[tuple[list[Word], bool]] = []
     for group in groups.values():
         rtl = script_of(" ".join(word.text for word in group)) == "he"
-        ordered = reading_order(group, rtl, mirror)
+        if mirror and rtl:
+            group = [piece for word in group for piece in split_number_brackets(word)]
+        rows_read.append((group, rtl))
+    drawn = mirror and _draws_mirrored(rows_read)
+    result: list[_Seg] = []
+    for group, rtl in rows_read:
+        ordered = reading_order(group, rtl, drawn)
+        if mirror:
+            ordered = glue_brackets(ordered)
         x0, y0, x1, y1 = _box(ordered)
         result.append(_Seg(ordered, x0, y0, x1, y1))
     return sorted(result, key=lambda seg: (seg.y0, seg.x0))
+
+
+def _draws_mirrored(rows_read: Sequence[tuple[list[Word], bool]]) -> bool:
+    """Whether a PDF page's text layer gives its right-to-left brackets as
+    the shapes drawn (``)חיטה(``, #634) rather than as the characters
+    meant (``(2/4 יח׳)``, R5 T20): PDFs differ, but one page is made one
+    way. The reading whose brackets pair up better wins; on a tie (no
+    bracket at all) the shapes drawn, as before."""
+    drawn = stored = 0
+    for group, rtl in rows_read:
+        if not rtl:
+            continue
+        drawn += bracket_errors(reading_order(group, rtl, mirror=True))
+        stored += bracket_errors(reading_order(group, rtl, mirror=False))
+    return drawn <= stored
 
 
 # --- prices and languages inside a segment ---------------------------------------

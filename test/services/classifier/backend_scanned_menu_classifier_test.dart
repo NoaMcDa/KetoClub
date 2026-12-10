@@ -518,6 +518,14 @@ void main() {
       ('badResponse', 502, MenuAnalysisFailureReason.badResponse),
       ('unavailable', 503, MenuAnalysisFailureReason.unavailable),
       ('noDishesFound', 422, MenuAnalysisFailureReason.noDishesFound),
+      // Pages in English, or in another script such as a Russian PDF
+      // (D40, #632, R5 T5): the notice, not "check the photos".
+      (
+        'unsupportedLanguage',
+        422,
+        MenuAnalysisFailureReason.unsupportedLanguage,
+      ),
+      ('otherLanguage', 422, MenuAnalysisFailureReason.otherLanguage),
       // A 413 is the server's answer, never "could not be reached" (D35).
       ('tooLarge', 413, MenuAnalysisFailureReason.tooLarge),
       ('payloadTooLarge', 413, MenuAnalysisFailureReason.tooLarge),

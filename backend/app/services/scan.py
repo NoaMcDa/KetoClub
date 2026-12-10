@@ -27,7 +27,10 @@ was too small to read, naming the pages, and 422 ``noText`` when every page
 was read and none held writing (a blank page, a photo of the food). A
 website's PDF (:func:`read_menu`) keeps ``noDishesFound``.
 A menu read in a language no engine answers yet is :func:`classify`'s 422
-``unsupportedLanguage`` (D40).
+``unsupportedLanguage`` (D40). Pages that gave no dish because their
+words are in another script (a Russian or Arabic PDF: the structurer reads
+only Hebrew and Latin words) are 422 ``otherLanguage`` (#632, R5 T5), on
+this route and a website's PDF alike (:func:`in_other_script`).
 
 The answer also names the pages whose photograph was too small to read
 well (:func:`app.reading.readable.too_small_pages`, #565): their fast
@@ -64,9 +67,14 @@ from app.reading.readable import (
 )
 from app.reading.reader import PageReader, Reading
 from app.reading.structure import structure
-from app.reading.words import PageWords
+from app.reading.words import PageWords, letter_counts, other_letter_count
 from app.schemas import ScanPage
-from app.services.classify import ClassifyContext, classify, dart_now
+from app.services.classify import (
+    ClassifyContext,
+    UnsupportedLanguage,
+    classify,
+    dart_now,
+)
 
 if TYPE_CHECKING:
     from app.services.keton_classify import KetonTail
@@ -116,7 +124,8 @@ async def read_menu(
     """The scan ``Menu`` ``pages`` show (each a JPEG, PNG, WebP or PDF's
     bytes, in order), stamped ``now``. Raises 503 ``notConfigured`` when
     nothing was read because no Tesseract is configured, and 422
-    ``noDishesFound`` when no dish was read."""
+    ``noDishesFound`` when no dish was read, or ``otherLanguage`` when the
+    pages are written in another script (:func:`in_other_script`)."""
     menu, _ = await _read_menu(pages, scan_reader, now=now, explain=False)
     return menu
 
@@ -145,6 +154,8 @@ async def _read_menu(
     if menu is None:
         if reading.needs_ocr:
             error = BackendError(503, "notConfigured")
+        elif in_other_script(reading.pages):
+            error = UnsupportedLanguage("other")
         elif explain:
             error = no_dish_error(reading, len(pages))
         else:
@@ -171,6 +182,28 @@ def _log_read(
         dishes,
         outcome,
     )
+
+
+MIN_OTHER_LETTERS = 10
+"""Pages are in another script only when they hold at least this many of
+its letters: a stray symbol PDFium reads as a letter is not a language."""
+
+
+def in_other_script(read: Sequence[PageWords]) -> bool:
+    """Whether the words of ``read`` are written mostly in a script that is
+    neither Hebrew nor Latin (Cyrillic, Arabic): its letters at least
+    :data:`MIN_OTHER_LETTERS` and more than the Hebrew and Latin ones
+    together (#632, R5 T5). The structurer keeps only Hebrew and Latin
+    words, so such pages give no dish, and the app should say the menu is
+    not in Hebrew, not blame the photographs."""
+    hebrew = latin = other = 0
+    for page in read:
+        for word in page.words:
+            he, la = letter_counts(word.text)
+            hebrew += he
+            latin += la
+            other += other_letter_count(word.text)
+    return other >= MIN_OTHER_LETTERS and other > hebrew + latin
 
 
 def no_dish_error(reading: Reading, count: int) -> BackendError:

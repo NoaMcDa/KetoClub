@@ -586,6 +586,8 @@ void main() {
       (502, 'timeout', MenuFetchFailureReason.websiteUnreachable),
       (502, 'rateLimited', MenuFetchFailureReason.backendRateLimited),
       (422, 'noDishesFound', MenuFetchFailureReason.websitePdfUnread),
+      // A PDF written in another script, Russian or Arabic (R5 T5).
+      (422, 'otherLanguage', MenuFetchFailureReason.websitePdfUnread),
       (400, 'badResponse', MenuFetchFailureReason.backendUnreachable),
       (502, 'somethingNew', MenuFetchFailureReason.backendUnavailable),
       (404, null, MenuFetchFailureReason.backendUnreachable),
@@ -608,6 +610,7 @@ void main() {
             pdfFailure: switch (wire) {
               _ when reason != MenuFetchFailureReason.websitePdfUnread => null,
               'noDishesFound' => MenuAnalysisFailureReason.noDishesFound,
+              'otherLanguage' => MenuAnalysisFailureReason.otherLanguage,
               _ => MenuAnalysisFailureReason.notConfigured,
             },
           ),
