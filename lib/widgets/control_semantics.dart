@@ -94,6 +94,20 @@ class _ControlSemanticsState extends State<ControlSemantics> {
   bool _focused = false;
 
   @override
+  void initState() {
+    super.initState();
+    // A control built around a node that already has the focus (one
+    // focus node handed from one widget to another, as the dish card's
+    // note control is) hears no focus change, so the first frame reads
+    // where the focus is.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _listener.hasFocus != _focused) {
+        setState(() => _focused = _listener.hasFocus);
+      }
+    });
+  }
+
+  @override
   void dispose() {
     _listener.dispose();
     super.dispose();

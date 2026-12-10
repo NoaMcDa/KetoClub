@@ -1,5 +1,16 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
+
+/// How long after Clear the web build asks for the field's focus again,
+/// past the browser moving its own focus away; see `_clear`.
+const Duration _webRefocusDelay = Duration(milliseconds: 200);
+
+/// How long the field stays unfocused in that second request: long
+/// enough for the browser to let go of the text box first.
+const Duration _webRefocusGap = Duration(milliseconds: 50);
 
 /// The search field at the top of the loaded menu (issue #51): narrows
 /// `MenuController.visibleRows` by a dish's name and description as the
@@ -55,8 +66,12 @@ class _MenuSearchFieldState extends State<MenuSearchField> {
     );
   }
 
+  /// The web's second request for the focus after Clear; see [_clear].
+  Timer? _refocus;
+
   @override
   void dispose() {
+    _refocus?.cancel();
     _focus.dispose();
     _controller.dispose();
     super.dispose();
@@ -70,10 +85,28 @@ class _MenuSearchFieldState extends State<MenuSearchField> {
   /// and the field looked focused but took no typing. Asking for the
   /// focus outright opens the field for typing again, which is also what
   /// someone who has just emptied a search wants next.
+  ///
+  /// On the web that is not enough after a mouse press with the browser's
+  /// semantics tree on: the app's focus is in the field, but the browser
+  /// moves its own focus out of the text box a few milliseconds after
+  /// giving it back (seen in Chrome, about 60 ms after the click), and
+  /// asking again changes nothing while the app thinks the field is
+  /// focused. So the field gives the focus up and takes it back once that
+  /// has passed ([_webRefocusDelay]). A phone needs none of it: there it
+  /// would close and reopen the keyboard.
   void _clear() {
     _controller.clear();
     widget.onChanged('');
     _focus.requestFocus();
+    if (!kIsWeb) return;
+    _refocus?.cancel();
+    _refocus = Timer(_webRefocusDelay, () {
+      if (!mounted || !_focus.hasPrimaryFocus) return;
+      _focus.unfocus();
+      _refocus = Timer(_webRefocusGap, () {
+        if (mounted) _focus.requestFocus();
+      });
+    });
   }
 
   @override

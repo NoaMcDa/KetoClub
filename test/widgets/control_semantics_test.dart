@@ -43,8 +43,8 @@ bool _focused(String label) =>
     _node(label).flagsCollection.isFocused.toBoolOrNull() ?? false;
 
 /// An invented dish with a swap, a note and a description.
-DishRow _row() => DishRow(
-  dish: const Dish(
+DishRow _row() => const DishRow(
+  dish: Dish(
     id: 'd1',
     name: 'Invented Fish',
     description: 'with a side',
@@ -52,7 +52,7 @@ DishRow _row() => DishRow(
     options: <DishOption>[],
   ),
   category: 'Mains',
-  analysis: const AnalysedDish(
+  analysis: AnalysedDish(
     dishId: 'd1',
     name: 'Invented Fish',
     verdict: DishVerdict.modifiable,
@@ -168,7 +168,6 @@ void main() {
             ),
             MenuFiltersRow(
               expanded: false,
-              activeCount: 0,
               onToggle: () {},
               child: const SizedBox.shrink(),
             ),
