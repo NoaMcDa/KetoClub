@@ -25,8 +25,11 @@ class TextLine:
     bold: bool = False
 
 
-def _escaped(text: str) -> bytes:
-    raw = text.encode("latin-1")
+def _escaped(text: str, alphabet: str = "") -> bytes:
+    raw = bytes(
+        _FIRST_CODE + alphabet.index(char) if char in alphabet else ord(char)
+        for char in text
+    )
     return raw.replace(b"\\", b"\\\\").replace(b"(", b"\\(").replace(b")", b"\\)")
 
 
@@ -34,33 +37,50 @@ def _stream(data: bytes) -> bytes:
     return b"<< /Length %d >>\nstream\n" % len(data) + data + b"\nendstream"
 
 
-def _content(lines: Sequence[TextLine]) -> bytes:
+_FIRST_CODE = 0xA0
+"""The first byte an ``alphabet`` letter is drawn with."""
+
+
+def _encoding(alphabet: str) -> bytes:
+    if not alphabet:
+        return b"/WinAnsiEncoding"
+    names = b" ".join(b"/uni%04X" % ord(char) for char in alphabet)
+    return (
+        b"<< /Type /Encoding /BaseEncoding /WinAnsiEncoding "
+        b"/Differences [%d %s] >>" % (_FIRST_CODE, names)
+    )
+
+
+def _content(lines: Sequence[TextLine], alphabet: str = "") -> bytes:
     parts = []
     for line in lines:
         font = b"/F2" if line.bold else b"/F1"
         baseline = PAGE_HEIGHT - line.top - line.size
         parts.append(
             b"BT %s %g Tf %g %g Td (%s) Tj ET\n"
-            % (font, line.size, line.x, baseline, _escaped(line.text))
+            % (font, line.size, line.x, baseline, _escaped(line.text, alphabet))
         )
     return b"".join(parts)
 
 
-def text_pdf(pages: Sequence[Sequence[TextLine]]) -> bytes:
+def text_pdf(pages: Sequence[Sequence[TextLine]], alphabet: str = "") -> bytes:
     """A PDF whose pages carry ``pages``' lines as real text (a text layer
     PDFium reads). A page with no line is drawn with a box only, so it has
-    no text: a scanned page."""
+    no text: a scanned page. ``alphabet`` names letters beyond Latin-1
+    (Cyrillic, Arabic, at most 96) the lines use: the fonts map them by
+    glyph name, so PDFium reads them back as those letters."""
+    encoding = _encoding(alphabet)
     objects: list[bytes] = [
         b"<< /Type /Catalog /Pages 2 0 R >>",
         b"",  # the page tree, filled in below
         b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica "
-        b"/Encoding /WinAnsiEncoding >>",
+        b"/Encoding %s >>" % encoding,
         b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold "
-        b"/Encoding /WinAnsiEncoding >>",
+        b"/Encoding %s >>" % encoding,
     ]
     kids: list[int] = []
     for lines in pages:
-        content = _content(lines) if lines else b"0.5 g 72 72 200 300 re f\n"
+        content = _content(lines, alphabet) if lines else b"0.5 g 72 72 200 300 re f\n"
         objects.append(_stream(content))
         content_id = len(objects)
         objects.append(

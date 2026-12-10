@@ -49,7 +49,8 @@ reason at its status (400 ``invalidUrl``, 403 ``disallowedByRobots`` /
 site turned the reader away, #617), 504 ``timeout``),
 404 ``menuNotFound`` (no menu on the site or its one linked page), and, for
 a PDF that could not be read, 502 with the ``/v1/scan`` reason
-(``notConfigured``) or 422 ``noDishesFound``. The URL travels in the body
+(``notConfigured``) or 422 ``noDishesFound``, or 422 ``otherLanguage``
+for a PDF written in another script (Russian, Arabic). The URL travels in the body
 and no log line carries it, nor the install id.
 """
 
@@ -112,6 +113,10 @@ logger = logging.getLogger("ketoclub.website_menu")
 _CURRENCY: Final = "ILS"
 """``WebsiteMenuAdapter._currency``: a site's prices are never read."""
 
+_PDF_422_REASONS: Final = frozenset({"noDishesFound", "otherLanguage"})
+"""A PDF's read failures that stay 422: the PDF itself holds no menu the
+engines answer (#632, R5 T5); every other is the reader's 502."""
+
 _READING_STATUS: Final[dict[str, int]] = {
     "jsOnlyPage": 422,
     "menuNotFound": 404,
@@ -152,7 +157,8 @@ class _Context:
     async def read_pdf(self, document: WebsiteDocument) -> Menu:
         """``WebsiteMenuAdapter._readPdf``: the PDF read by the scan path's
         reader (D33), not yet addressed or analysed. A read failure is 502
-        with its reason (``noDishesFound`` stays 422). Any PDF the fetch
+        with its reason (``noDishesFound`` and ``otherLanguage``, a PDF in
+        another script, stay 422; #632, R5 T5). Any PDF the fetch
         downloaded (up to ``WEBSITE_MAX_PDF_BYTES``) is read, within the
         reader's own page caps: it is read here, not uploaded, so the scan
         page cap does not apply (D35)."""
@@ -161,7 +167,7 @@ class _Context:
                 [document.content], ScanReader.of(self.request), now=self.now
             )
         except BackendError as error:
-            if error.reason == "noDishesFound":
+            if error.reason in _PDF_422_REASONS:
                 raise
             raise BackendError(502, error.reason) from None
 
