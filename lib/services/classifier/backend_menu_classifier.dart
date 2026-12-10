@@ -49,6 +49,8 @@ const Set<MenuAnalysisFailureReason> _wireReasons = <MenuAnalysisFailureReason>{
   MenuAnalysisFailureReason.tooLarge,
   // A menu in a language no engine answers yet (D40): 422.
   MenuAnalysisFailureReason.unsupportedLanguage,
+  // A menu in neither Hebrew nor English (issue #632): 422.
+  MenuAnalysisFailureReason.otherLanguage,
 };
 
 /// The route [path] (which starts with `/`) under [base], whether or not

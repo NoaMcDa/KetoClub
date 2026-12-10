@@ -806,6 +806,12 @@ abstract class AppLocalizations {
   /// **'This menu is in English. KetoClub reads Hebrew menus only for now, so it shows no verdicts for this one.'**
   String get analysisUnsupportedLanguage;
 
+  /// No description provided for @analysisOtherLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'This menu is not in Hebrew. KetoClub reads Hebrew menus only for now, so it shows no verdicts for this one.'**
+  String get analysisOtherLanguage;
+
   /// No description provided for @pillSemanticLabel.
   ///
   /// In en, this message translates to:
@@ -2486,6 +2492,12 @@ abstract class AppLocalizations {
   /// **'This menu is in English. KetoClub reads Hebrew menus only for now.'**
   String get scanScreenFailureUnsupportedLanguage;
 
+  /// No description provided for @scanScreenFailureOtherLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'This menu is not in Hebrew. KetoClub reads Hebrew menus only for now.'**
+  String get scanScreenFailureOtherLanguage;
+
   /// No dish was read and a page was too small to read (#588); count is how many pages the scan holds.
   ///
   /// In en, this message translates to:
@@ -2647,6 +2659,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'It is in English, and KetoClub reads Hebrew menus only for now.'**
   String get websitePdfWhyUnsupportedLanguage;
+
+  /// No description provided for @websitePdfWhyOtherLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'It is not in Hebrew, and KetoClub reads Hebrew menus only for now.'**
+  String get websitePdfWhyOtherLanguage;
 
   /// No description provided for @fetchFailedBackendRateLimited.
   ///

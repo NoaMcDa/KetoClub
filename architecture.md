@@ -2277,7 +2277,7 @@ languages. Collapsing reasons is a bug.
 | `Analysis.unavailable` | client: Google answered 500, 502 or 503 ("the model is overloaded") — on a phone directly, on the server as `503 {"reason": "unavailable"}` from `/v1/chat` and `/v1/scan`, or a `rules(unavailable)` analysis from `/v1/classify` and `/v1/venue-menus` (#485); and any 5xx from `/v1/classify` or `/v1/scan` naming no wire reason, such as an empty 503 (#608). An answer from the backend, so no fallback chain passes it on | rules result + "The AI service is busy right now. Showing rule-based results. Try again in a minute." | retry |
 | `Analysis.noDishesFound` | parser | "The AI could not identify any dishes on this menu." | try rules |
 | `Analysis.tooLarge` | client: any 413 from the backend (`tooLarge` for a scan page over `SCAN_MAX_PAGE_BYTES`, `payloadTooLarge` for a body over the cap, or a proxy's own 413; D35). The server answered, so it is never `backendUnreachable`, and no fallback chain passes it on | menu: rules result + "This menu is too large for KetoClub's server. Showing rule-based results."; scan: "KetoClub's server says these pages are too large to send. Remove a page and try again." | remove a page (no Retry) |
-| `Analysis.unsupportedLanguage` | the router, before anything is sent, or the server's 422 `unsupportedLanguage`: the menu's language has no engine yet, today English (D40) | menu: no verdicts + "This menu is in English. KetoClub reads Hebrew menus only for now, so it shows no verdicts for this one."; scan: "This menu is in English. KetoClub reads Hebrew menus only for now." | none (no Retry, no rules fallback) |
+| `Analysis.unsupportedLanguage` | the router, before anything is sent, or the server's 422 `unsupportedLanguage`: the menu's language has no engine yet, today English (D40) | menu: no verdicts + "This menu is in English. KetoClub reads Hebrew menus only for now, so it shows no verdicts for this one."; scan: "This menu is in English. KetoClub reads Hebrew menus only for now." `Analysis.otherLanguage` (#632, 422 `otherLanguage`) is the same for a menu in neither Hebrew nor English, its copy "This menu is not in Hebrew. …" | none (no Retry, no rules fallback) |
 
 **Every `MenuFetch` page is the same page (#606, #623).** Whatever the reason,
 a menu that could not open has a title in the app bar and the browser tab
@@ -5422,15 +5422,19 @@ the golden `menu_language.json`: `menuLanguageOf` in
    English stays Hebrew. With no such food dish, every dish is counted.
 3. The menu is `en` when its Latin dishes are more than
    `englishShareThreshold` (0.5; `ENGLISH_SHARE_THRESHOLD`) of the counted
-   ones, so a tie is `he`. `unknown` when nothing is counted (no dish, or
-   only digits or another script, Cyrillic say); it is served as Hebrew is.
+   ones, so a tie is `he`. `other` (#632) when the dishes with no Hebrew
+   letter, in Latin or any other script (Cyrillic, Arabic), are more than
+   half and the Latin ones alone are not. `unknown` when nothing is counted
+   (no dish, or only digits and symbols); it is served as Hebrew is.
 
 **The engine choice.** One place on each side says which engine answers a
 language: `engine_plan` in `backend/app/services/classify.py` (with
-`UNSERVED_LANGUAGES = {"en"}`) and `unservedLanguageFailure` in
+`UNSERVED_LANGUAGES = {"en", "other"}`) and `unservedLanguageFailure` in
 `lib/services/classifier/classifier_router.dart` (with
-`unservedMenuLanguages = {MenuLanguage.en}`). Today `he` and `unknown` go
-to Keton 0.4 (or the rules, as before) and `en` to no engine. **This seam
+`unservedMenuLanguages = {MenuLanguage.en, MenuLanguage.other}`). Today
+`he` and `unknown` go to Keton 0.4 (or the rules, as before) and `en` and
+`other` to no engine; `other` has its own reason, `otherLanguage` (422
+`otherLanguage`), whose copy says "not in Hebrew" rather than "English". **This seam
 is where Keton-en will route per request:** once it is served, `en` leaves
 the two sets and `engine_plan` sends an English menu to it, with nothing
 else changed.

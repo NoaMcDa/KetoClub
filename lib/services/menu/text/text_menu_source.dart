@@ -11,8 +11,14 @@ import 'package:ketoclub/utils/text_normaliser.dart';
 /// input (D5), so a pasted menu needs no engine of its own; it only needs
 /// to become dishes. Each line is first cleaned:
 ///
+/// - Direction marks (U+200E, U+200F, U+202A to U+202E, U+2066 to U+2069)
+///   are removed, and a line holding two priced dishes side by side, two
+///   spaces or a tab apart (`סלמון בגריל 78    סלט יווני 42`, as a
+///   two-column page copies), is split into two (#630).
 /// - Lines are trimmed and blank ones dropped, though a blank line is
 ///   remembered, because it can end a section header.
+/// - A line holding a phone number ([holdsPhoneNumber]) is a notice, its
+///   digits kept (#631).
 /// - A WhatsApp sender prefix (`[12/11/2026, 14:02] Dana: `,
 ///   [pastedChatPrefix]) is removed (#479).
 /// - HTML tags (`<b>`, `</b>`, `<br/>`, `<span class="x">`) are removed,
@@ -40,7 +46,10 @@ import 'package:ketoclub/utils/text_normaliser.dart';
 ///   ([pastedPricePrefix]: `45 Pasta`, `₪38 Omelette`) and a size's one
 ///   ([pastedSizedPrice]). A line that was only a price disappears. Prices
 ///   never reach a dish, so none can reach a prompt or a card. A line that
-///   lost a price is "priced".
+///   lost a price is "priced". A priced line that holds a notice's words
+///   after its name (`כתף טלה בתנור - יש להזמין מראש 320`) is a dish, the
+///   notice its description (#629); only a priced line that is nothing but
+///   a notice (`מינימום הזמנה 350 ש"ח`) stays one.
 ///
 /// Then each line is, in this order:
 ///
@@ -48,7 +57,9 @@ import 'package:ketoclub/utils/text_normaliser.dart';
 /// - A notice when it speaks about the whole menu ([isNoticeLine]:
 ///   `מחירים כוללים מע"מ`, `שירות 12% לא כלול`, `יש להזמין מראש`; #620),
 ///   wherever it stands: first, last, after a blank line or between two
-///   priced dishes. It is kept as a dish of the section it stands in,
+///   priced dishes; unless it is a serving sentence ([servingLineWords]:
+///   `מוגש עם אורז. לא כלול בעסקית`) straight under a priced dish, which it
+///   describes (#629). It is kept as a dish of the section it stands in,
 ///   which `dishKindOf` then reads as a notice, so the menu screen lists
 ///   it with the restaurant's notes. It is never a header or the
 ///   description of the dish above it; a line after it may join it as it
@@ -64,11 +75,15 @@ import 'package:ketoclub/utils/text_normaliser.dart';
 ///   is one only when the next line is a dish of it (`סלט יווני`); with
 ///   a price of its own, or with no such line after it, it is a dish
 ///   (#621).
+/// - The previous dish's description, straight after a priced dish, when
+///   it is unpriced, unbulleted and starts with one of [servingLineWords]
+///   (#629).
 /// - The previous dish's description continued (a wrapped line), straight
-///   after a dish, when it starts with `(`; or with a dash, unless the
-///   dish above was itself bulleted (then the dashes are a list); or with
-///   a lowercase letter, unless the dish above did too (then the paste is
-///   an all-lowercase list). A line with any other bullet never is.
+///   after a dish, when it is unpriced (#630) and starts with `(`; or
+///   with a dash, unless the dish above was itself bulleted (then the
+///   dashes are a list); or with a lowercase letter, unless the dish above
+///   did too (then the paste is an all-lowercase list). A line with any
+///   other bullet never is.
 /// - In a priced paste (below), a header when it starts with symbols
 ///   (`🥗 סלטים`), is unpriced, is shaped like a section's name, and the
 ///   next line read is priced and has no bullet, in a paste whose
@@ -99,7 +114,12 @@ import 'package:ketoclub/utils/text_normaliser.dart';
 /// - Every other line is a dish: `price: 0`, no options, id `p1..pN` in
 ///   line order. At most [maxAnalysedDishes] dishes are kept.
 ///
-/// The result is `null` when no dish survived, and when the text holds
+/// A section header loses the runs of symbols it starts and ends with
+/// (`★ בשרים ★`, `מרקים ==`), and a line wrapped in a mixed run of marks
+/// (`-= ילדים =-`) is emphasised like one wrapped in one mark (#630).
+///
+/// The result is `null` when no dish survived, when every dish is a
+/// notice (#630), and when the text holds
 /// one word and nothing else, with no price (`hello`, a pasted link): a
 /// single word is not a menu (#580). Its [VenueRef] is
 /// `scan/<hex of TextNormaliser.menuFingerprint>`, so pasting the same
@@ -116,10 +136,27 @@ abstract final class TextMenuSource {
     required DateTime now,
     String uncategorisedName = 'Pasted menu',
   }) {
-    final lines = text.split(_lineBreak).map((line) => line.trim()).toList();
+    final lines = <String>[
+      for (final raw in text.split(_lineBreak))
+        ..._columns(raw.replaceAll(_directionMarks, '').trim()),
+    ];
     final blankRuleOn = _hasAdjacentLines(lines);
     final all = [for (final line in lines) _read(line)];
     if (_isOneWord(all)) return null;
+    // A serving sentence straight under a priced dish describes it, even
+    // with a notice's words in it (#629): `מוגש עם אורז. לא כלול בעסקית`.
+    for (var i = 1; i < all.length; i++) {
+      final line = all[i];
+      final above = all[i - 1];
+      if (line != null &&
+          line.notice &&
+          above != null &&
+          above.priced &&
+          !above.notice &&
+          _startsServing(line.text)) {
+        all[i] = line.asDish();
+      }
+    }
     // What the rules read (#620): a notice line is no dish, description or
     // header, so the lines around it are read as if it were not there.
     final read = <_Line?>[
@@ -148,6 +185,9 @@ abstract final class TextMenuSource {
     var dishes = <Dish>[];
     var headerCount = 0;
     var dishCount = 0;
+    // The dishes that are not notices: with none, the paste holds no dish
+    // (#630).
+    var orderable = 0;
     // Whether the previous kept line was a dish, so a wrapped line has
     // something to join: cleared by a blank line and by a header.
     var canContinue = false;
@@ -163,7 +203,7 @@ abstract final class TextMenuSource {
       }
       headerCount += 1;
       categoryId = '$_uncategorisedId-$headerCount';
-      categoryName = name;
+      categoryName = _headingName(name);
       canContinue = false;
     }
 
@@ -209,7 +249,7 @@ abstract final class TextMenuSource {
           Dish(
             id: 'p$dishCount',
             name: cleaned,
-            description: '',
+            description: line.note,
             price: 0,
             options: const <DishOption>[],
           ),
@@ -231,8 +271,17 @@ abstract final class TextMenuSource {
       }
 
       final above = dishLine;
+      if (canContinue &&
+          above != null &&
+          above.priced &&
+          !line.priced &&
+          line.bullet == _Bullet.none &&
+          _startsServing(cleaned)) {
+        describe(line.whole);
+        continue;
+      }
       if (canContinue && above != null && _continues(line, above)) {
-        describe(cleaned);
+        describe(line.whole);
         continue;
       }
 
@@ -275,11 +324,12 @@ abstract final class TextMenuSource {
       }
 
       dishCount += 1;
+      orderable += 1;
       dishes.add(
         Dish(
           id: 'p$dishCount',
           name: cleaned,
-          description: '',
+          description: line.note,
           price: 0,
           options: const <DishOption>[],
         ),
@@ -292,7 +342,7 @@ abstract final class TextMenuSource {
         MenuCategory(id: categoryId, name: categoryName, dishes: dishes),
       );
     }
-    if (categories.isEmpty) return null;
+    if (categories.isEmpty || orderable == 0) return null;
 
     final provisional = Menu(
       venueRef: const VenueRef(source: MenuSource.scan, platformId: 'pending'),
@@ -375,8 +425,19 @@ abstract final class TextMenuSource {
           .replaceAll(_whitespace, ' ')
           .trim();
     }
+    if (holdsPhoneNumber(text)) {
+      // A way to reach the restaurant (#631): a notice, and its last
+      // digits are no price.
+      return _Line(
+        text: text,
+        priced: false,
+        bullet: _Bullet.none,
+        emphasised: false,
+        notice: true,
+      );
+    }
     var emphasised = false;
-    final unwrapped = _unwrapped(text);
+    final unwrapped = _unwrapped(text) ?? _unwrappedMixed(text);
     if (unwrapped != null) {
       text = unwrapped;
       emphasised = true;
@@ -422,13 +483,170 @@ abstract final class TextMenuSource {
     final withoutPrefix = withoutSuffix.replaceFirst(pastedPricePrefix, '');
     final cleaned = withoutPrefix.replaceAll(pastedSizedPrice, '').trim();
     if (!_hasLetterOrDigit.hasMatch(cleaned)) return null;
+    final priced =
+        withoutSuffix != text.trim() || withoutPrefix != withoutSuffix;
+    final notice = isNoticeLine(cleaned);
+    // A line with a price of its own is a dish (#629): a notice it carries
+    // after its name becomes its description. Only a priced line that is
+    // nothing but a notice (`מינימום הזמנה 350 ש"ח`) stays one.
+    final split = notice && priced ? _splitNotice(cleaned) : null;
     return _Line(
-      text: cleaned,
-      priced: withoutSuffix != text.trim() || withoutPrefix != withoutSuffix,
+      text: split?.$1 ?? cleaned,
+      priced: priced,
       bullet: bullet,
       emphasised: emphasised,
-      notice: isNoticeLine(cleaned),
+      notice: notice && split == null,
+      note: split?.$2 ?? '',
     );
+  }
+
+  /// Where a clause may start inside a dish line: ` - `, ` – `, ` — `, a
+  /// comma, an opening bracket or a full stop and a space.
+  static final RegExp _clauseStart = RegExp(r' [-–—] |, ?| ?\(|\. ');
+
+  /// [text], a priced line that holds a notice's words, split into the
+  /// dish's name and the notice after it (#629): `כתף טלה בתנור - יש להזמין
+  /// מראש` is (`כתף טלה בתנור`, `יש להזמין מראש`), `עוגת יום הולדת (יש
+  /// להזמין מראש)` keeps its brackets on the notice. The last clause start
+  /// whose name is no notice and whose rest is one; null when there is
+  /// none, so the line is nothing but a notice.
+  static (String, String)? _splitNotice(String text) {
+    final starts = _clauseStart.allMatches(text).toList().reversed;
+    for (final start in starts) {
+      final name = text.substring(0, start.start).trim();
+      var rest = text.substring(start.start).trim();
+      if (!rest.startsWith('(')) {
+        rest = rest.replaceFirst(_clauseMarks, '');
+      }
+      if (!_letter.hasMatch(name) || isNoticeLine(name)) continue;
+      if (rest.isNotEmpty && isNoticeLine(rest)) return (name, rest);
+    }
+    return null;
+  }
+
+  /// The marks a clause after a dish's name starts with.
+  static final RegExp _clauseMarks = RegExp(r'^[-–—,.\s]+');
+
+  /// A letter of any script.
+  static final RegExp _letter = RegExp(r'\p{L}', unicode: true);
+
+  /// The invisible marks that set a line's direction (#630): U+200E,
+  /// U+200F, U+202A to U+202E and U+2066 to U+2069, as WhatsApp, Word and
+  /// web pages leave them. Removed before a line is read, so a price
+  /// before one is still at the end of its line.
+  static final RegExp _directionMarks = RegExp(
+    r'[\u200E\u200F\u202A-\u202E\u2066-\u2069]',
+  );
+
+  /// The gap between two columns of a line (#630): a tab, or two spaces
+  /// or more.
+  static final RegExp _columnGap = RegExp('[ \t]*(?:\t| {2})[ \t]*');
+
+  /// [line] split into the dishes it holds side by side (#630), as a
+  /// two-column PDF or page copies them: `סלמון בגריל 78    סלט יווני 42`.
+  /// A split is made only at a [_columnGap] with a priced dish on each
+  /// side, so a dish whose name holds a number stays whole.
+  static List<String> _columns(String line) {
+    final parts = <String>[];
+    var rest = line;
+    while (true) {
+      RegExpMatch? cut;
+      for (final gap in _columnGap.allMatches(rest)) {
+        final left = rest.substring(0, gap.start);
+        final right = rest.substring(gap.end);
+        if (_isPricedDish(left) && _isPricedDish(right)) {
+          cut = gap;
+          break;
+        }
+      }
+      if (cut == null) break;
+      parts.add(rest.substring(0, cut.start));
+      rest = rest.substring(cut.end);
+    }
+    parts.add(rest);
+    return parts;
+  }
+
+  /// Whether [text] ends in a price ([pastedPriceSuffix]) and holds a
+  /// letter before it.
+  static bool _isPricedDish(String text) {
+    final price = pastedPriceSuffix.firstMatch(text);
+    return price != null && _letter.hasMatch(text.substring(0, price.start));
+  }
+
+  /// Whether [text] starts with one of [servingLineWords] (#629): `מוגש
+  /// עם אורז`, `Served with fries`.
+  static bool _startsServing(String text) {
+    final key = TextNormaliser.normalise(text);
+    return _servingWords.any((word) => key == word || key.startsWith('$word '));
+  }
+
+  /// [servingLineWords], normalised.
+  static final List<String> _servingWords = <String>[
+    for (final word in servingLineWords) TextNormaliser.normalise(word),
+  ];
+
+  /// What a heading may end with that is part of it: a closing bracket or
+  /// quote.
+  static const String _headingClosers = ')]}"\'״׳”’»';
+
+  /// [name], a line read as a heading, without the runs of symbols it
+  /// starts and ends with (#630): `בשרים ★` is `בשרים`, `מרקים ==` is
+  /// `מרקים`. A closing bracket or quote stays; a name with nothing left
+  /// is kept whole.
+  static String _headingName(String name) {
+    final runes = name.runes.toList();
+    var start = 0;
+    while (start < runes.length && _isBulletRune(runes[start])) {
+      start += 1;
+    }
+    var end = runes.length;
+    while (end > start && _isTrailingMark(runes[end - 1])) {
+      end -= 1;
+    }
+    final trimmed = String.fromCharCodes(runes.sublist(start, end)).trim();
+    return _hasLetterOrDigit.hasMatch(trimmed) ? trimmed : name;
+  }
+
+  /// Whether [rune] may end a heading's run of symbols: not a letter, a
+  /// number, whitespace or one of [_headingClosers].
+  static bool _isTrailingMark(int rune) {
+    final char = String.fromCharCode(rune);
+    return !_hasLetterOrDigit.hasMatch(char) &&
+        !_space.hasMatch(char) &&
+        !_headingClosers.contains(char);
+  }
+
+  /// [text] without the mixed runs of [headingWrapMarks] it starts and
+  /// ends with (`-= ילדים =-`, `=-= קינוחים =-=`; #630), or null: each run
+  /// holds two marks or more, both runs use the same marks, at least two
+  /// different ones, and what is between them holds a letter or a digit,
+  /// none of those marks, and at most [pastedHeaderMaxWords] words. A run
+  /// of one mark is [_unwrapped]'s.
+  static String? _unwrappedMixed(String text) {
+    var start = 0;
+    while (start < text.length && headingWrapMarks.contains(text[start])) {
+      start += 1;
+    }
+    var end = text.length;
+    while (end > start && headingWrapMarks.contains(text[end - 1])) {
+      end -= 1;
+    }
+    if (start < 2 || text.length - end < 2) return null;
+    final leading = text.substring(0, start).split('').toSet();
+    final trailing = text.substring(end).split('').toSet();
+    if (leading.length < 2 ||
+        leading.length != trailing.length ||
+        !leading.containsAll(trailing)) {
+      return null;
+    }
+    final inner = text.substring(start, end).trim();
+    if (inner.split('').any(leading.contains) ||
+        !_hasLetterOrDigit.hasMatch(inner) ||
+        inner.split(_whitespace).length > pastedHeaderMaxWords) {
+      return null;
+    }
+    return inner;
   }
 
   /// [text] without the run of one mark it starts and ends with (`==
@@ -475,6 +693,8 @@ abstract final class TextMenuSource {
 
   /// Whether [line] reads as the wrapped tail of the dish [above] made.
   static bool _continues(_Line line, _Line above) {
+    // A line with a price of its own is a dish (#630).
+    if (line.priced) return false;
     switch (line.bullet) {
       case _Bullet.other:
       case _Bullet.symbol:
@@ -711,11 +931,30 @@ final class _Line {
     required this.bullet,
     required this.emphasised,
     required this.notice,
+    this.note = '',
   });
 
   /// The line with its sender prefix, HTML tags, bullet, emphasis and
-  /// price removed.
+  /// price removed, and without [note].
   final String text;
+
+  /// The notice a priced dish line carries after its name (#629): `יש
+  /// להזמין מראש` of `כתף טלה בתנור - יש להזמין מראש 320`, which becomes
+  /// the dish's description; empty for every other line.
+  final String note;
+
+  /// [text] and [note] together, as the line read.
+  String get whole => note.isEmpty ? text : '$text $note';
+
+  /// This line read as a dish line, not a notice (#629).
+  _Line asDish() => _Line(
+    text: text,
+    priced: priced,
+    bullet: bullet,
+    emphasised: emphasised,
+    notice: false,
+    note: note,
+  );
 
   /// Whether a price was stripped from it.
   final bool priced;

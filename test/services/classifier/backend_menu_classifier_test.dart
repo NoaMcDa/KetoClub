@@ -751,6 +751,7 @@ void main() {
           MenuAnalysisFailureReason.unavailable,
           MenuAnalysisFailureReason.noDishesFound,
           MenuAnalysisFailureReason.unsupportedLanguage,
+          MenuAnalysisFailureReason.otherLanguage,
         };
         // A name it does not trust, at a server error, is the server
         // saying it cannot work now (issue #608).
@@ -800,6 +801,13 @@ void main() {
           'reason': 'unsupportedLanguage',
         }, statusCode: 422),
         equals(MenuAnalysisFailureReason.unsupportedLanguage),
+      );
+      // Neither Hebrew nor English (#632): its own 422, its own copy.
+      expect(
+        backendFailureReasonFrom(<String, Object?>{
+          'reason': 'otherLanguage',
+        }, statusCode: 422),
+        equals(MenuAnalysisFailureReason.otherLanguage),
       );
       for (final status in <int>[400, 404]) {
         expect(

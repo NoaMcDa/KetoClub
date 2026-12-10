@@ -378,6 +378,21 @@ void main() {
         expect(busy, isNot(l10n.analysisBadResponseNoDetail));
       });
     }
+
+    test('a menu in another language is not called English, and an '
+        'English one still is (#632)', () {
+      // Arrange
+      final en = lookupAppLocalizations(const Locale('en'));
+      final he = lookupAppLocalizations(const Locale('he'));
+      const other = MenuAnalysisFailureReason.otherLanguage;
+      const english = MenuAnalysisFailureReason.unsupportedLanguage;
+
+      // Act + Assert
+      expect(analysisFailureMessage(other, en), isNot(contains('English')));
+      expect(analysisFailureMessage(other, he), isNot(contains('אנגלית')));
+      expect(analysisFailureMessage(english, en), contains('English'));
+      expect(analysisFailureMessage(english, he), contains('אנגלית'));
+    });
   });
 
   group('venueSearchFailureMessage (issue #39)', () {

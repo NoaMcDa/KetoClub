@@ -7,13 +7,15 @@ language: which engine answers each one is decided in one place,
 
 Each dish id is counted once, with the kind its first listing gives it
 (:func:`app.keto.dish_kind.dish_kinds_of`); a notice line is never counted,
-nor a dish with no Hebrew or Latin letter in its name or description. Only
+nor a dish with no letter in its name or description. Only
 food dishes are counted when any food dish has a letter (a Hebrew bar menu
 lists its cocktails by their English names); with none, every dish but a
 notice line is. A menu is ``en`` when its Latin-only dishes are more than
-``ENGLISH_SHARE_THRESHOLD`` of the counted ones, ``unknown`` when none was
-counted, and ``he`` otherwise. A category heading is never read: a pasted
-menu's first heading is named in the UI's language.
+``ENGLISH_SHARE_THRESHOLD`` of the counted ones, ``other`` when its dishes
+with no Hebrew letter (Latin and any other script, issue #632) are,
+``unknown`` when none was counted, and ``he`` otherwise. A category
+heading is never read: a pasted menu's first heading is named in the UI's
+language.
 
 It also names the languages a dish's *reason* is written in (D41, #601):
 :func:`reasons_by_language`, the Dart ``reasonsByLanguage``. A reason
@@ -25,6 +27,8 @@ displayed in; the waiter lines stay in the menu's language.
 import re
 from dataclasses import dataclass
 from typing import Final, Literal
+
+import regex
 
 from app.keto.dish_kind import DishKind, dish_kinds_of
 from app.keto.models import Dish, Menu
@@ -46,7 +50,7 @@ def reasons_by_language(*, en: str, he: str) -> dict[str, str]:
     return {language: by_language[language] for language in REASON_LANGUAGES}
 
 
-MenuLanguage = Literal["he", "en", "unknown"]
+MenuLanguage = Literal["he", "en", "unknown", "other"]
 """The Dart ``MenuLanguage`` names."""
 
 ENGLISH_SHARE_THRESHOLD: Final = 0.5
@@ -58,7 +62,10 @@ _LATIN_LETTER: Final = re.compile("[A-Za-zÀ-ÖØ-öø-ɏ]")
 """``_latinLetter``: ASCII, Latin-1 Supplement without × and ÷, and Latin
 Extended-A and -B."""
 
-_Script = Literal["hebrew", "latin", "none"]
+_LETTER: Final = regex.compile(r"\p{L}")
+"""``_letter``: a letter of any script (Cyrillic, Arabic, Greek)."""
+
+_Script = Literal["hebrew", "latin", "other", "none"]
 
 
 def _script_of(dish: Dish) -> _Script:
@@ -67,32 +74,39 @@ def _script_of(dish: Dish) -> _Script:
         return "hebrew"
     if _LATIN_LETTER.search(text):
         return "latin"
+    if _LETTER.search(text):
+        return "other"
     return "none"
 
 
 @dataclass(frozen=True, slots=True)
 class MenuScriptTally:
-    """``MenuScriptTally``: the Hebrew and Latin dishes counted, and whether
-    only food dishes were."""
+    """``MenuScriptTally``: the Hebrew, Latin and other-script dishes
+    counted, and whether only food dishes were."""
 
     hebrew: int
     latin: int
     food_only: bool
+    other_script: int = 0
 
     @property
     def language(self) -> MenuLanguage:
         """``MenuScriptTally.language``."""
-        counted = self.hebrew + self.latin
+        counted = self.hebrew + self.latin + self.other_script
         if counted == 0:
             return "unknown"
-        return "en" if self.latin > ENGLISH_SHARE_THRESHOLD * counted else "he"
+        share = ENGLISH_SHARE_THRESHOLD * counted
+        if self.latin > share:
+            return "en"
+        return "other" if self.latin + self.other_script > share else "he"
 
 
 def menu_script_tally(menu: Menu) -> MenuScriptTally:
     """``menuScriptTally``: ``menu``'s dishes counted by script."""
     kinds = dish_kinds_of(menu)
     seen: set[str] = set()
-    food_hebrew = food_latin = all_hebrew = all_latin = 0
+    food_hebrew = food_latin = food_other = 0
+    all_hebrew = all_latin = all_other = 0
     for dish in menu.all_dishes():
         if dish.id in seen:
             continue
@@ -109,9 +123,20 @@ def menu_script_tally(menu: Menu) -> MenuScriptTally:
             all_latin += 1
             if kind is DishKind.FOOD:
                 food_latin += 1
-    if food_hebrew + food_latin > 0:
-        return MenuScriptTally(hebrew=food_hebrew, latin=food_latin, food_only=True)
-    return MenuScriptTally(hebrew=all_hebrew, latin=all_latin, food_only=False)
+        elif script == "other":
+            all_other += 1
+            if kind is DishKind.FOOD:
+                food_other += 1
+    if food_hebrew + food_latin + food_other > 0:
+        return MenuScriptTally(
+            hebrew=food_hebrew,
+            latin=food_latin,
+            food_only=True,
+            other_script=food_other,
+        )
+    return MenuScriptTally(
+        hebrew=all_hebrew, latin=all_latin, food_only=False, other_script=all_other
+    )
 
 
 def menu_language(menu: Menu) -> MenuLanguage:

@@ -14,7 +14,8 @@ import 'package:ketoclub/services/classifier/scanned_menu_classifier.dart';
 /// not available yet (D32): a build with no backend has no reader at all,
 /// and a KetoClub server with no Tesseract answers it to photographs (D33,
 /// #506). The Scan tab offers no Retry for it, nor for
-/// [MenuAnalysisFailureReason.unsupportedLanguage] (D40): the same pages
+/// [MenuAnalysisFailureReason.unsupportedLanguage] (D40) or
+/// [MenuAnalysisFailureReason.otherLanguage] (issue #632): the same pages
 /// are in the same language the next time.
 ///
 /// A [MenuAnalysisFailureReason.noDishesFound] the server explained
@@ -52,4 +53,6 @@ String scanFailureMessage(
   ),
   MenuAnalysisFailureReason.unsupportedLanguage =>
     l10n.scanScreenFailureUnsupportedLanguage,
+  MenuAnalysisFailureReason.otherLanguage =>
+    l10n.scanScreenFailureOtherLanguage,
 };

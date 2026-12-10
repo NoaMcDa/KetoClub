@@ -171,8 +171,21 @@ def is_notice_line(text: str) -> bool:
     """Dart ``isNoticeLine`` (#620): whether ``text``, a line of a menu,
     speaks about the whole menu rather than naming something to order
     (``noticeLineWords``: ``Prices include VAT``, ``שירות 12% לא כלול``).
-    The one test :func:`dish_kind_of` and the paste reader share."""
-    return _lists().notice_lines.matches(normalise(text))
+    The one test :func:`dish_kind_of` and the paste reader share. A line
+    holding a phone number is one too (#631)."""
+    return holds_phone_number(text) or _lists().notice_lines.matches(normalise(text))
+
+
+_PHONE_NUMBER = re.compile(
+    r"(?<![0-9])(?:\+972[- ]?|0)[0-9]{1,2}[- ]?[0-9]{3}[- ]?[0-9]{4}(?![0-9])"
+)
+"""Dart ``_phoneNumber``: an Israeli phone number (#631)."""
+
+
+def holds_phone_number(text: str) -> bool:
+    """Dart ``holdsPhoneNumber`` (#631): whether ``text`` holds a phone
+    number, which no dish's name does."""
+    return _PHONE_NUMBER.search(text) is not None
 
 
 def dish_kind_of(*, category: str, dish: Dish) -> DishKind:
@@ -187,7 +200,9 @@ def dish_kind_of(*, category: str, dish: Dish) -> DishKind:
         return from_heading
     name = normalise(dish.name)
     lists = _lists()
-    if dish.price == 0 and lists.notice_lines.matches(name):
+    if dish.price == 0 and (
+        lists.notice_lines.matches(name) or holds_phone_number(dish.name)
+    ):
         return DishKind.NOTICE
     if from_heading is not DishKind.FOOD:
         return from_heading

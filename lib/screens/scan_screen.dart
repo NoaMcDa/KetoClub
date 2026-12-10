@@ -203,7 +203,8 @@ class _ScanScreenState extends State<ScanScreen> {
     ],
     ScanFailureRemedy.otherPages
         when failure == MenuAnalysisFailureReason.noDishesFound ||
-            failure == MenuAnalysisFailureReason.unsupportedLanguage =>
+            failure == MenuAnalysisFailureReason.unsupportedLanguage ||
+            failure == MenuAnalysisFailureReason.otherLanguage =>
       [
         AppNoticeAction(
           label: l10n.scanScreenActionChooseAgain,

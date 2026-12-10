@@ -875,6 +875,7 @@ void main() {
           MenuAnalysisFailureReason.tooLarge: ScanFailureRemedy.otherPages,
           MenuAnalysisFailureReason.unsupportedLanguage:
               ScanFailureRemedy.otherPages,
+          MenuAnalysisFailureReason.otherLanguage: ScanFailureRemedy.otherPages,
         },
       );
     });

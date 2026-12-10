@@ -1,6 +1,7 @@
 """``app.keto.language`` replays the golden ``menu_language.json`` (D40, #579).
 
-Each entry records ``menuScriptTally`` (the Hebrew and Latin dishes counted,
+Each entry records ``menuScriptTally`` (the Hebrew, Latin and other-script
+dishes counted,
 and whether only food was) and ``menuLanguageOf`` for one menu; the document
 also records the Dart ``englishShareThreshold``.
 """
@@ -30,21 +31,37 @@ def test_the_threshold_is_the_dart_one() -> None:
 
 @pytest.mark.parametrize("entry", _MENUS, ids=[entry["name"] for entry in _MENUS])
 def test_every_golden_menu_has_the_dart_language(entry: dict[str, Any]) -> None:
-    assert set(entry) == {"name", "menu", "hebrew", "latin", "foodOnly", "language"}
+    assert set(entry) == {
+        "name",
+        "menu",
+        "hebrew",
+        "latin",
+        "otherScript",
+        "foodOnly",
+        "language",
+    }
     menu = Menu.model_validate(entry["menu"])
     assert menu_script_tally(menu) == MenuScriptTally(
-        hebrew=entry["hebrew"], latin=entry["latin"], food_only=entry["foodOnly"]
+        hebrew=entry["hebrew"],
+        latin=entry["latin"],
+        food_only=entry["foodOnly"],
+        other_script=entry["otherScript"],
     )
     assert menu_language(menu) == entry["language"]
 
 
 def test_every_language_and_both_counts_are_exercised() -> None:
-    assert {entry["language"] for entry in _MENUS} == {"he", "en", "unknown"}
+    assert {entry["language"] for entry in _MENUS} == {"he", "en", "unknown", "other"}
     assert {entry["foodOnly"] for entry in _MENUS} == {True, False}
     # The threshold itself: a tie stays Hebrew, one more Latin dish is not.
     by_name = {entry["name"]: entry for entry in _MENUS}
     assert by_name["tie_stays_hebrew"]["language"] == "he"
     assert by_name["one_over_the_tie"]["language"] == "en"
+    # #632: any script but Hebrew is unserved; a half-Hebrew menu is served.
+    assert by_name["cyrillic"]["language"] == "other"
+    assert by_name["arabic"]["language"] == "other"
+    assert by_name["cyrillic_with_latin_names"]["language"] == "other"
+    assert by_name["hebrew_tie_with_cyrillic"]["language"] == "he"
 
 
 def _menu(*names: str) -> Menu:

@@ -29,7 +29,8 @@ needed Tesseract when the server has none, with nothing else read, are 503
 reading shows why (#588), 422 ``tooSmall`` (a photo too small to read; the
 body adds ``tooSmallPages`` and, when any, ``unreadPages``) or 422
 ``noText`` (no writing on any page). Pages whose menu is in a language no
-engine answers yet (D40, English) are 422 ``unsupportedLanguage``, with no
+engine answers yet (D40, English) are 422 ``unsupportedLanguage``
+(``otherLanguage`` in neither Hebrew nor English, #632), with no
 improvement job queued. Nothing is sent
 anywhere (Keton spends this install's Keton bucket, as for a paste), and
 the pages are never stored. This route never

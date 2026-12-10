@@ -443,6 +443,10 @@ class AppLocalizationsHe extends AppLocalizations {
       'התפריט הזה כתוב באנגלית. בינתיים קטוקלאב קורא רק תפריטים בעברית, ולכן לא מוצגות בו פסיקות.';
 
   @override
+  String get analysisOtherLanguage =>
+      'התפריט הזה לא כתוב בעברית. בינתיים קטוקלאב קורא רק תפריטים בעברית, ולכן לא מוצגות בו פסיקות.';
+
+  @override
   String pillSemanticLabel(String verdict) {
     return 'פסיקה: $verdict';
   }
@@ -1640,6 +1644,10 @@ class AppLocalizationsHe extends AppLocalizations {
       'התפריט הזה כתוב באנגלית. בינתיים קטוקלאב קורא רק תפריטים בעברית.';
 
   @override
+  String get scanScreenFailureOtherLanguage =>
+      'התפריט הזה לא כתוב בעברית. בינתיים קטוקלאב קורא רק תפריטים בעברית.';
+
+  @override
   String scanScreenFailureTooSmall(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -1783,6 +1791,10 @@ class AppLocalizationsHe extends AppLocalizations {
   @override
   String get websitePdfWhyUnsupportedLanguage =>
       'הוא כתוב באנגלית, ובינתיים קטוקלאב קורא רק תפריטים בעברית.';
+
+  @override
+  String get websitePdfWhyOtherLanguage =>
+      'הוא לא כתוב בעברית, ובינתיים קטוקלאב קורא רק תפריטים בעברית.';
 
   @override
   String get fetchFailedBackendRateLimited =>

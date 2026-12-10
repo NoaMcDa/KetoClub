@@ -446,6 +446,8 @@ Map<String, Object?> _vocabulary() {
       'headingWrapMarks': headingWrapMarks,
       'headingWrapSingleMarks': headingWrapSingleMarks,
       'headingWrapMinRun': headingWrapMinRun,
+      // The words a line about how a dish is served starts with (#629).
+      'servingLineWords': servingLineWords,
     },
     'website': <String, Object?>{
       'websiteCategoryNameEn': websiteCategoryNameEn,
@@ -1092,6 +1094,7 @@ Map<String, Object?> _languageEntry(String name, Menu menu) {
     'menu': menu.toJson(),
     'hebrew': tally.hebrew,
     'latin': tally.latin,
+    'otherScript': tally.otherScript,
     'foodOnly': tally.foodOnly,
     'language': menuLanguageOf(menu).name,
   };

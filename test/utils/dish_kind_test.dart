@@ -389,4 +389,53 @@ void main() {
       expect(listedDishCount(menu), 1);
     });
   });
+
+  group('a line about how to reach the restaurant (#631)', () {
+    test('a phone number, the chef, a greeting and a social network are '
+        'notices', () {
+      // Assert
+      for (final line in [
+        'טלפון להזמנות 03-5551234',
+        '052-123-4567',
+        '+972 52 1234567',
+        'שף המסעדה: דני כהן',
+        'ברוכים הבאים למסעדת הגפן',
+        'עקבו אחרינו באינסטגרם',
+        'Follow us on Instagram',
+      ]) {
+        expect(isNoticeLine(line), isTrue, reason: line);
+      }
+    });
+
+    test("the chef's dish, a welcome drink and a weight are not", () {
+      // Assert
+      for (final line in [
+        'סלט השף',
+        'מנת השף',
+        'Welcome drink',
+        'סטייק 300 גרם',
+        'מגש 12 יחידות',
+      ]) {
+        expect(isNoticeLine(line), isFalse, reason: line);
+      }
+    });
+
+    test('a phone number at a price of zero is a notice under any '
+        'heading', () {
+      // Act
+      final kind = dishKindOf(
+        category: 'משקאות',
+        dish: const Dish(
+          id: 'd',
+          name: '03-5551234',
+          description: '',
+          price: 0,
+          options: <DishOption>[],
+        ),
+      );
+
+      // Assert
+      expect(kind, DishKind.notice);
+    });
+  });
 }

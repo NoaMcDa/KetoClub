@@ -203,4 +203,12 @@ enum MenuAnalysisFailureReason {
   /// in English. KetoClub reads Hebrew menus only for now, so it shows no
   /// verdicts." and the menu unjudged.
   unsupportedLanguage,
+
+  /// The menu is written in a language other than Hebrew and English
+  /// (issue #632): most of its dishes hold letters, none of them Hebrew,
+  /// and not most of them Latin (`MenuLanguage.other`: Russian, Arabic).
+  /// Treated as [unsupportedLanguage] in every way but its copy, which
+  /// does not say "English": decided on the device, and by KetoClub's
+  /// server as 422 `otherLanguage`.
+  otherLanguage,
 }

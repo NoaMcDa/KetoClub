@@ -71,8 +71,8 @@ ScanFailureRemedy scanFailureRemedy(MenuAnalysisFailureReason reason) =>
       // can change the answer.
       MenuAnalysisFailureReason.noDishesFound ||
       MenuAnalysisFailureReason.tooLarge ||
-      MenuAnalysisFailureReason.unsupportedLanguage =>
-        ScanFailureRemedy.otherPages,
+      MenuAnalysisFailureReason.unsupportedLanguage ||
+      MenuAnalysisFailureReason.otherLanguage => ScanFailureRemedy.otherPages,
       MenuAnalysisFailureReason.notConfigured => ScanFailureRemedy.pasteText,
     };
 

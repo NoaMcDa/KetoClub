@@ -137,6 +137,7 @@ String _websitePdfWhy(
   MenuAnalysisFailureReason.tooLarge => l10n.websitePdfWhyTooLarge,
   MenuAnalysisFailureReason.unsupportedLanguage =>
     l10n.websitePdfWhyUnsupportedLanguage,
+  MenuAnalysisFailureReason.otherLanguage => l10n.websitePdfWhyOtherLanguage,
 };
 
 /// The message for a page picker that collected nothing although the
@@ -188,6 +189,7 @@ String analysisFailureMessage(
   MenuAnalysisFailureReason.tooLarge => l10n.analysisTooLarge,
   MenuAnalysisFailureReason.unsupportedLanguage =>
     l10n.analysisUnsupportedLanguage,
+  MenuAnalysisFailureReason.otherLanguage => l10n.analysisOtherLanguage,
 };
 
 /// The message for a venue-search failure (`phase2_discovery_research.md`

@@ -99,6 +99,7 @@ class RulesReasonBanner extends StatelessWidget {
         MenuAnalysisFailureReason.tooLarge => false,
         // The menu is in the same language the next time (D40).
         MenuAnalysisFailureReason.unsupportedLanguage => false,
+        MenuAnalysisFailureReason.otherLanguage => false,
       };
 
   /// Whether [reason] is one the user fixes in Settings, and so offers the
@@ -118,6 +119,7 @@ class RulesReasonBanner extends StatelessWidget {
         MenuAnalysisFailureReason.noDishesFound => false,
         MenuAnalysisFailureReason.tooLarge => false,
         MenuAnalysisFailureReason.unsupportedLanguage => false,
+        MenuAnalysisFailureReason.otherLanguage => false,
       };
 
   /// The "Open Settings" action shown only for the reasons

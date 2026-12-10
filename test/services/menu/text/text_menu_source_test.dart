@@ -130,7 +130,9 @@ void main() {
           expect('${dish.name} ${dish.description}', isNot(contains('₪')));
           expect(dish.name, isNot(matches(r'\d')));
         }
-        expect(menu.allDishes.first.description, 'with fries');
+        // A line with a price of its own is a dish, lowercase or not
+        // (#630).
+        expect(_names(menu), ['Steak', 'with fries', 'Salmon']);
       });
     });
 
@@ -787,11 +789,7 @@ void main() {
         );
 
         // Assert
-        expect(categoryNames(menu), [
-          'מנות ראשונות',
-          'שתייה קלה',
-          'קינוחים 🍰',
-        ]);
+        expect(categoryNames(menu), ['מנות ראשונות', 'שתייה קלה', 'קינוחים']);
         expect(_names(menu), ['חומוס', 'מרק עדשים', 'קולה', 'עוגת גבינה']);
       });
 
@@ -991,12 +989,178 @@ void main() {
         expect(menu.categoryNameOf('p2'), 'מהגריל');
       });
 
-      test('a notice alone is still a menu of one notice', () {
+      test('a paste of nothing but notices holds no dish (#630)', () {
         // Act
-        final menu = _parse('מחירים כוללים מע"מ');
+        final menu = TextMenuSource.parse(
+          'מחירים כוללים מע"מ\nשירות לא כלול\nהמסעדה אינה כשרה',
+          now: _now,
+        );
 
         // Assert
-        expect(notices(menu), ['מחירים כוללים מע"מ']);
+        expect(menu, isNull);
+      });
+
+      test('a priced dish that carries a booking note is a dish, the note '
+          'its description (#629)', () {
+        // Act: the QA paste.
+        final menu = _parse(
+          'כתף טלה בתנור - יש להזמין מראש 320\n'
+          'מגש פירות ים לזוג, בתיאום מראש 290\nסלמון בגריל 78\n'
+          'עסקית צהריים 79\nכוללת מנה ראשונה ועיקרית, שתייה לא כלולה\n'
+          'המבורגר 68\nתוספת צ׳יפס אינה כלולה במחיר\n'
+          'עוגת יום הולדת (יש להזמין מראש) 180',
+        );
+
+        // Assert
+        expect(notices(menu), [
+          'כוללת מנה ראשונה ועיקרית, שתייה לא כלולה',
+          'תוספת צ׳יפס אינה כלולה במחיר',
+        ]);
+        final dishes = {
+          for (final dish in menu.allDishes) dish.name: dish.description,
+        };
+        expect(dishes['כתף טלה בתנור'], 'יש להזמין מראש');
+        expect(dishes['מגש פירות ים לזוג'], 'בתיאום מראש');
+        expect(dishes['עוגת יום הולדת'], '(יש להזמין מראש)');
+        expect(dishes, hasLength(8));
+      });
+
+      test('a priced line that is nothing but a notice stays a notice', () {
+        // Act
+        final menu = _parse('מינימום הזמנה 350 ש"ח\nסטייק 120\nקבב 68');
+
+        // Assert
+        expect(notices(menu), ['מינימום הזמנה']);
+      });
+
+      test('a serving sentence under a priced dish is its description, '
+          'notice words and all (#629)', () {
+        // Act
+        final menu = _parse(
+          'סלמון בגריל 78\nמוגש עם אורז וסלט. לא כלול בעסקית',
+        );
+
+        // Assert
+        expect(notices(menu), isEmpty);
+        expect(_names(menu), ['סלמון בגריל']);
+        expect(
+          menu.allDishes.single.description,
+          'מוגש עם אורז וסלט. לא כלול בעסקית',
+        );
+      });
+
+      test('phone, chef, greeting and social lines are notices (#631)', () {
+        // Act
+        final menu = _parse(
+          'סטייק אנטריקוט על הגריל 120\nברוכים הבאים למסעדת הגפן\n'
+          'טלפון להזמנות 03-5551234\nשף המסעדה: דני כהן\n'
+          'עקבו אחרינו באינסטגרם\n052-1234567\nסלט יווני 42\nשניצל 60',
+        );
+
+        // Assert
+        expect(notices(menu), [
+          'ברוכים הבאים למסעדת הגפן',
+          'טלפון להזמנות 03-5551234',
+          'שף המסעדה: דני כהן',
+          'עקבו אחרינו באינסטגרם',
+          '052-1234567',
+        ]);
+        expect(
+          _names(menu),
+          containsAllInOrder(['סטייק אנטריקוט על הגריל', 'סלט יווני', 'שניצל']),
+        );
+      });
+
+      test("the chef's dish and a welcome drink stay dishes (#631)", () {
+        // Act
+        final menu = _parse(
+          'סלט השף 48\nמנת השף 98\nWelcome drink 20\nChef salad 44',
+        );
+
+        // Assert
+        expect(notices(menu), isEmpty);
+      });
+    });
+
+    group('the shapes of #630', () {
+      List<String> categoryNames(Menu menu) => [
+        for (final category in menu.categories) category.name,
+      ];
+
+      test('a dash line with a price of its own is a dish', () {
+        // Act
+        final menu = _parse(
+          '~~~ דגים ~~~\nסלמון בגריל 78\n- סלט ירוק 30\n* סלט קיסר 44',
+        );
+
+        // Assert
+        expect(_names(menu), ['סלמון בגריל', 'סלט ירוק', 'סלט קיסר']);
+        expect(menu.allDishes.first.description, isEmpty);
+      });
+
+      test('a dash line with no price still describes the dish above', () {
+        // Act
+        final menu = _parse('סלמון בגריל 78\n- עם סלט ירוק\nשניצל 60');
+
+        // Assert
+        expect(_names(menu), ['סלמון בגריל', 'שניצל']);
+        expect(menu.allDishes.first.description, 'עם סלט ירוק');
+      });
+
+      test('two dishes on one line, as two columns copy, are two', () {
+        // Act
+        final menu = _parse(
+          'סלמון בגריל 78    סלט יווני 42\n'
+          'שניצל 60\tסטייק אנטרקוט 120\nפסטה 55    מרק עוף 34',
+        );
+
+        // Assert
+        expect(_names(menu), [
+          'סלמון בגריל',
+          'סלט יווני',
+          'שניצל',
+          'סטייק אנטרקוט',
+          'פסטה',
+          'מרק עוף',
+        ]);
+      });
+
+      test('a dish whose name holds a number is not split', () {
+        // Act
+        final menu = _parse('פיצה 4 גבינות  58\nסטייק 300 גרם  120\nקבב 68');
+
+        // Assert
+        expect(_names(menu), ['פיצה 4 גבינות', 'סטייק 300 גרם', 'קבב']);
+      });
+
+      test('direction marks are removed before a line is read', () {
+        // Act
+        final menu = _parse(
+          'סלט יווני 42\u200E\n\u202Bשניצל 60\u202C\n\u2067קבב 68\u2069',
+        );
+
+        // Assert
+        expect(_names(menu), ['סלט יווני', 'שניצל', 'קבב']);
+      });
+
+      test('headings lose the marks around them, a mixed run included', () {
+        // Act
+        final menu = _parse(
+          '★ בשרים ★\nאנטרקוט 130\n_סלטים_\nסלט יווני 42\n'
+          '-= ילדים =-\nשניצלונים 45\nמרקים ==\nמרק עוף 34',
+        );
+
+        // Assert
+        expect(categoryNames(menu), ['בשרים', 'סלטים', 'ילדים', 'מרקים']);
+        expect(_names(menu), ['אנטרקוט', 'סלט יווני', 'שניצלונים', 'מרק עוף']);
+      });
+
+      test('a heading keeps a closing bracket', () {
+        // Act
+        final menu = _parse('סלטים (טבעוני):\nסלט ירוק 30\nסלט יווני 42');
+
+        // Assert
+        expect(categoryNames(menu), ['סלטים (טבעוני)']);
       });
     });
 

@@ -9,7 +9,8 @@ any device is one cache entry there and one analysis-cache entry here.
 
 Text with no dish in it is 422 ``noDishesFound`` with nothing spent, and a
 menu in a language no engine answers yet (D40, English) is 422
-``unsupportedLanguage``, likewise. The
+``unsupportedLanguage`` (``otherLanguage`` in neither Hebrew nor English,
+#632), likewise. The
 analysis is ``app.services.classify.classify``'s: Keton's or the rule
 engine's, stamped with its reason; an empty Keton bucket is the rule engine
 stamped ``rateLimited``, never a 429 (#557). This route never writes

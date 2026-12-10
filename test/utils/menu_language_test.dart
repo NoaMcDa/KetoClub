@@ -105,14 +105,75 @@ void main() {
       expect(language, MenuLanguage.en);
     });
 
-    test('a menu with no Hebrew or Latin letter is unknown', () {
+    test('a menu with no letter at all is unknown', () {
       // Act
-      final digits = menuLanguageOf(_menu(<Dish>[_dish('a', '1/2')]));
-      final cyrillic = menuLanguageOf(_menu(<Dish>[_dish('a', 'Борщ')]));
+      final digits = menuLanguageOf(
+        _menu(<Dish>[_dish('a', '1/2'), _dish('b', '№ 5 — 300')]),
+      );
 
       // Assert
       expect(digits, MenuLanguage.unknown);
-      expect(cyrillic, MenuLanguage.unknown);
+    });
+  });
+
+  group('another language (#632)', () {
+    test('a Russian or an Arabic menu is other', () {
+      // Act
+      final russian = menuLanguageOf(
+        _menu(<Dish>[_dish('a', 'Борщ'), _dish('b', 'Шницель')]),
+      );
+      final arabic = menuLanguageOf(
+        _menu(<Dish>[_dish('a', 'سلطة يونانية'), _dish('b', 'سلمون مشوي')]),
+      );
+
+      // Assert
+      expect(russian, MenuLanguage.other);
+      expect(arabic, MenuLanguage.other);
+    });
+
+    test('Latin and another script together, with no Hebrew, is other', () {
+      // Act
+      final tally = menuScriptTally(
+        _menu(<Dish>[
+          _dish('a', 'Шницель'),
+          _dish('b', 'Борщ'),
+          _dish('c', 'Caesar'),
+        ]),
+      );
+
+      // Assert
+      expect(tally.otherScript, 2);
+      expect(tally.latin, 1);
+      expect(tally.language, MenuLanguage.other);
+    });
+
+    test('a Latin majority stays English, whatever else it holds', () {
+      // Act
+      final language = menuLanguageOf(
+        _menu(<Dish>[
+          _dish('a', 'Steak'),
+          _dish('b', 'Burger'),
+          _dish('c', 'Борщ'),
+        ]),
+      );
+
+      // Assert
+      expect(language, MenuLanguage.en);
+    });
+
+    test('a half-Hebrew menu stays Hebrew', () {
+      // Act
+      final language = menuLanguageOf(
+        _menu(<Dish>[
+          _dish('a', 'שניצל'),
+          _dish('b', 'סלט יווני'),
+          _dish('c', 'Борщ'),
+          _dish('d', 'Пельмени'),
+        ]),
+      );
+
+      // Assert
+      expect(language, MenuLanguage.he);
     });
 
     test('an empty menu is unknown', () {

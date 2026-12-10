@@ -10104,6 +10104,108 @@
     "normalised": "marked with"
   },
   {
+    "containsHebrew": false,
+    "in": "phone",
+    "isRemovalOptionValue": false,
+    "normalised": "phone"
+  },
+  {
+    "containsHebrew": false,
+    "in": "call us",
+    "isRemovalOptionValue": false,
+    "normalised": "call us"
+  },
+  {
+    "containsHebrew": false,
+    "in": "whatsapp",
+    "isRemovalOptionValue": false,
+    "normalised": "whatsapp"
+  },
+  {
+    "containsHebrew": false,
+    "in": "address",
+    "isRemovalOptionValue": false,
+    "normalised": "address"
+  },
+  {
+    "containsHebrew": false,
+    "in": "opening hours",
+    "isRemovalOptionValue": false,
+    "normalised": "opening hours"
+  },
+  {
+    "containsHebrew": false,
+    "in": "open daily",
+    "isRemovalOptionValue": false,
+    "normalised": "open daily"
+  },
+  {
+    "containsHebrew": false,
+    "in": "follow us",
+    "isRemovalOptionValue": false,
+    "normalised": "follow us"
+  },
+  {
+    "containsHebrew": false,
+    "in": "instagram",
+    "isRemovalOptionValue": false,
+    "normalised": "instagram"
+  },
+  {
+    "containsHebrew": false,
+    "in": "facebook",
+    "isRemovalOptionValue": false,
+    "normalised": "facebook"
+  },
+  {
+    "containsHebrew": false,
+    "in": "tiktok",
+    "isRemovalOptionValue": false,
+    "normalised": "tiktok"
+  },
+  {
+    "containsHebrew": false,
+    "in": "website",
+    "isRemovalOptionValue": false,
+    "normalised": "website"
+  },
+  {
+    "containsHebrew": false,
+    "in": "www",
+    "isRemovalOptionValue": false,
+    "normalised": "www"
+  },
+  {
+    "containsHebrew": false,
+    "in": "head chef",
+    "isRemovalOptionValue": false,
+    "normalised": "head chef"
+  },
+  {
+    "containsHebrew": false,
+    "in": "executive chef",
+    "isRemovalOptionValue": false,
+    "normalised": "executive chef"
+  },
+  {
+    "containsHebrew": false,
+    "in": "our chef",
+    "isRemovalOptionValue": false,
+    "normalised": "our chef"
+  },
+  {
+    "containsHebrew": false,
+    "in": "welcome to",
+    "isRemovalOptionValue": false,
+    "normalised": "welcome to"
+  },
+  {
+    "containsHebrew": false,
+    "in": "enjoy your meal",
+    "isRemovalOptionValue": false,
+    "normalised": "enjoy your meal"
+  },
+  {
     "containsHebrew": true,
     "in": "כל המנות",
     "isRemovalOptionValue": false,
@@ -10318,6 +10420,168 @@
     "in": "ט.ל.ח",
     "isRemovalOptionValue": false,
     "normalised": "ט ל ח"
+  },
+  {
+    "containsHebrew": true,
+    "in": "לא כלולה",
+    "isRemovalOptionValue": false,
+    "normalised": "לא כלולה"
+  },
+  {
+    "containsHebrew": true,
+    "in": "אינה כלולה",
+    "isRemovalOptionValue": false,
+    "normalised": "אינה כלולה"
+  },
+  {
+    "containsHebrew": true,
+    "in": "לא כלולות",
+    "isRemovalOptionValue": false,
+    "normalised": "לא כלולות"
+  },
+  {
+    "containsHebrew": true,
+    "in": "אינן כלולות",
+    "isRemovalOptionValue": false,
+    "normalised": "איננ כלולות"
+  },
+  {
+    "containsHebrew": true,
+    "in": "טלפון",
+    "isRemovalOptionValue": false,
+    "normalised": "טלפונ"
+  },
+  {
+    "containsHebrew": true,
+    "in": "וואטסאפ",
+    "isRemovalOptionValue": false,
+    "normalised": "וואטסאפ"
+  },
+  {
+    "containsHebrew": true,
+    "in": "ווטסאפ",
+    "isRemovalOptionValue": false,
+    "normalised": "ווטסאפ"
+  },
+  {
+    "containsHebrew": true,
+    "in": "כתובת",
+    "isRemovalOptionValue": false,
+    "normalised": "כתובת"
+  },
+  {
+    "containsHebrew": true,
+    "in": "כתובתנו",
+    "isRemovalOptionValue": false,
+    "normalised": "כתובתנו"
+  },
+  {
+    "containsHebrew": true,
+    "in": "שעות פתיחה",
+    "isRemovalOptionValue": false,
+    "normalised": "שעות פתיחה"
+  },
+  {
+    "containsHebrew": true,
+    "in": "שעות הפתיחה",
+    "isRemovalOptionValue": false,
+    "normalised": "שעות הפתיחה"
+  },
+  {
+    "containsHebrew": true,
+    "in": "שעות פעילות",
+    "isRemovalOptionValue": false,
+    "normalised": "שעות פעילות"
+  },
+  {
+    "containsHebrew": true,
+    "in": "שעות הפעילות",
+    "isRemovalOptionValue": false,
+    "normalised": "שעות הפעילות"
+  },
+  {
+    "containsHebrew": true,
+    "in": "עקבו אחרינו",
+    "isRemovalOptionValue": false,
+    "normalised": "עקבו אחרינו"
+  },
+  {
+    "containsHebrew": true,
+    "in": "אינסטגרם",
+    "isRemovalOptionValue": false,
+    "normalised": "אינסטגרמ"
+  },
+  {
+    "containsHebrew": true,
+    "in": "פייסבוק",
+    "isRemovalOptionValue": false,
+    "normalised": "פייסבוק"
+  },
+  {
+    "containsHebrew": true,
+    "in": "טיקטוק",
+    "isRemovalOptionValue": false,
+    "normalised": "טיקטוק"
+  },
+  {
+    "containsHebrew": true,
+    "in": "אתר",
+    "isRemovalOptionValue": false,
+    "normalised": "אתר"
+  },
+  {
+    "containsHebrew": true,
+    "in": "האתר",
+    "isRemovalOptionValue": false,
+    "normalised": "האתר"
+  },
+  {
+    "containsHebrew": true,
+    "in": "שף המסעדה",
+    "isRemovalOptionValue": false,
+    "normalised": "שפ המסעדה"
+  },
+  {
+    "containsHebrew": true,
+    "in": "השף שלנו",
+    "isRemovalOptionValue": false,
+    "normalised": "השפ שלנו"
+  },
+  {
+    "containsHebrew": true,
+    "in": "שף ראשי",
+    "isRemovalOptionValue": false,
+    "normalised": "שפ ראשי"
+  },
+  {
+    "containsHebrew": true,
+    "in": "בניצוח השף",
+    "isRemovalOptionValue": false,
+    "normalised": "בניצוח השפ"
+  },
+  {
+    "containsHebrew": true,
+    "in": "ברוכים הבאים",
+    "isRemovalOptionValue": false,
+    "normalised": "ברוכימ הבאימ"
+  },
+  {
+    "containsHebrew": true,
+    "in": "ברוכות הבאות",
+    "isRemovalOptionValue": false,
+    "normalised": "ברוכות הבאות"
+  },
+  {
+    "containsHebrew": true,
+    "in": "בתיאבון",
+    "isRemovalOptionValue": false,
+    "normalised": "בתיאבונ"
+  },
+  {
+    "containsHebrew": true,
+    "in": "בתאבון",
+    "isRemovalOptionValue": false,
+    "normalised": "בתאבונ"
   },
   {
     "containsHebrew": false,

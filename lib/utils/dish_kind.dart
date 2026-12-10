@@ -171,7 +171,20 @@ DishKind categoryKindOf(String categoryName) {
 /// files as a notice is a notice on the menu screen too, and never the
 /// description of the dish above it or a heading.
 bool isNoticeLine(String text) =>
+    holdsPhoneNumber(text) ||
     _noticeLines.matches(TextNormaliser.normalise(text));
+
+/// An Israeli phone number (#631): `03-5551234`, `052-123-4567`, `+972 52
+/// 1234567`. A dish's name never holds one; a pasted line about how to
+/// reach the restaurant does.
+final RegExp _phoneNumber = RegExp(
+  r'(?<![0-9])(?:\+972[- ]?|0)[0-9]{1,2}[- ]?[0-9]{3}[- ]?[0-9]{4}(?![0-9])',
+);
+
+/// Whether [text] holds a phone number ([_phoneNumber], #631): such a line
+/// is a notice ([isNoticeLine]), and the paste reader keeps its digits
+/// rather than read the last ones as a price.
+bool holdsPhoneNumber(String text) => _phoneNumber.hasMatch(text);
 
 /// The kind of [dish] filed under the category named [category].
 ///
@@ -193,7 +206,10 @@ DishKind dishKindOf({required String category, required Dish dish}) {
   if (fromHeading == DishKind.notice) return fromHeading;
   final name = TextNormaliser.normalise(dish.name);
   // [isNoticeLine]'s test, on the name already normalised.
-  if (dish.price == 0 && _noticeLines.matches(name)) return DishKind.notice;
+  if (dish.price == 0 &&
+      (_noticeLines.matches(name) || holdsPhoneNumber(dish.name))) {
+    return DishKind.notice;
+  }
   if (fromHeading != DishKind.food) return fromHeading;
   if (name.isEmpty) return DishKind.food;
   if (dish.price == 0 && _noticeWords.matches(name)) return DishKind.notice;
