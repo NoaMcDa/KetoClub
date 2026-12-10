@@ -106,6 +106,12 @@ final class RecentEntry {
   /// visit's snapshot; null when neither knows.
   int? get dishCount => cached?.dishCount ?? visit.dishCount;
 
+  /// How many of [dishCount] are food (D21), the number the menu screen's
+  /// "Showing" line and tiles count (issue #641): the cached copy's, read
+  /// off the menu; null when nothing is cached, since the visit records
+  /// only the listed count.
+  int? get foodCount => cached?.foodCount;
+
   /// The engine behind the cached analysis, or null when nothing cached
   /// carries a completed one, and for a menu [inUnservedLanguage]. The
   /// visit snapshot records no engine.

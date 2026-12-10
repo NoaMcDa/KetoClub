@@ -207,6 +207,10 @@
   "@savedEntryDishCount": {
     "placeholders": { "count": { "type": "num" } }
   },
+  "savedEntryDishCountAndExtras": "{count, plural, one{מנה אחת} two{שתי מנות} other{{count} מנות}}, {extras, plural, one{ועוד משקה או תוספת אחת} two{ועוד שני משקאות ותוספות} other{ועוד {extras} משקאות ותוספות}}",
+  "@savedEntryDishCountAndExtras": {
+    "placeholders": { "count": { "type": "num" }, "extras": { "type": "num" } }
+  },
   "savedEntryNoVerdictsEnglish": "אין פסיקות: תפריט באנגלית",
   "savedRemove": "הסר",
   "savedRemoveSemanticLabel": "הסר את {venue}",

@@ -520,6 +520,25 @@ class AppLocalizationsHe extends AppLocalizations {
   }
 
   @override
+  String savedEntryDishCountAndExtras(num count, num extras) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count מנות',
+      two: 'שתי מנות',
+      one: 'מנה אחת',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      extras,
+      locale: localeName,
+      other: 'ועוד $extras משקאות ותוספות',
+      two: 'ועוד שני משקאות ותוספות',
+      one: 'ועוד משקה או תוספת אחת',
+    );
+    return '$_temp0, $_temp1';
+  }
+
+  @override
   String get savedEntryNoVerdictsEnglish => 'אין פסיקות: תפריט באנגלית';
 
   @override

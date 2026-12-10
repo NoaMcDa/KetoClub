@@ -406,9 +406,10 @@ class _SavedEntryTile extends StatelessWidget {
   /// Called on a swipe-to-dismiss or a tap on the trailing remove button.
   final VoidCallback onRemove;
 
-  /// Called on a long-press on the row, or by the screen reader's
-  /// "Rename" action, to name [entry]'s scanned menu (issue #315); null
-  /// for a menu a platform names, which has neither.
+  /// Called by the row's Rename button (issue #641), a
+  /// long-press on the row, or the screen reader's "Rename" action, to
+  /// name [entry]'s scanned menu (issue #315); null for a menu a platform
+  /// names, which has none of them.
   final VoidCallback? onRename;
 
   /// Called on a tap on the pin toggle, to keep [entry] past its expiry
@@ -427,6 +428,7 @@ class _SavedEntryTile extends StatelessWidget {
     final availability = _availabilityLabel(entry, now, l10n);
     final score = entry.score;
     final dishCount = entry.dishCount;
+    final foodCount = entry.foodCount;
     final green = entry.greenCount;
     final yellow = entry.yellowCount;
     final red = entry.redCount;
@@ -436,7 +438,7 @@ class _SavedEntryTile extends StatelessWidget {
     // The menu's three tiles, by the same names (issue #591): the row
     // showed only two, worded so "0 dishes as-is" read like a total.
     final counts = <Widget>[
-      if (dishCount != null) Text(l10n.savedEntryDishCount(dishCount)),
+      if (dishCount != null) Text(_dishCountLabel(l10n, dishCount, foodCount)),
       // An English menu has no verdicts for now (D40): the row says why
       // it shows no score or counts (issue #610).
       if (entry.inUnservedLanguage)
@@ -484,6 +486,9 @@ class _SavedEntryTile extends StatelessWidget {
         title,
         Card(
           margin: EdgeInsets.zero,
+          // The tile's hover and focus highlight follows the card's rounded
+          // corners instead of a square past them (issue #641).
+          clipBehavior: Clip.antiAlias,
           child: ListTile(
             enabled: onTap != null,
             onTap: onTap,
@@ -509,6 +514,10 @@ class _SavedEntryTile extends StatelessWidget {
                   children: [
                     Text(availability, style: theme.textTheme.bodySmall),
                     if (pinnable) _keepButton(l10n, title),
+                    // Only a scan is renamed, and a scan has no Keep
+                    // button: the one slot holds either (issue #641).
+                    if (onRename case final rename?)
+                      _renameButton(l10n, title, rename),
                   ],
                 ),
                 if (openCount > 1) ...[
@@ -548,40 +557,38 @@ class _SavedEntryTile extends StatelessWidget {
     );
   }
 
-  /// The row's name, with the keto [score] after it when there is one.
+  /// The row's name, with the keto [score] at the end of the row when
+  /// there is one.
   ///
   /// [title] reads in the direction of its own words (issue #591) and
   /// starts on that direction's side (issue #628): a menu named by its
   /// Hebrew dishes begins at the right of an English row, so its ellipsis
-  /// is the name's tail, not a mark at the row's start, and the second
-  /// line of a long name is not left ragged on the reading side. The
-  /// score follows the name in the name's direction. With or without a
-  /// score the name spans the row, so every row places it by the one rule
-  /// (#610: an English menu's row has no score).
+  /// is the name's tail, not a mark at the row's start. It holds to two
+  /// lines with an ellipsis, as the menu header does (issue #641).
   ///
-  /// A Wrap, not a Row: at a large text size the badge drops under the
-  /// name instead of overflowing beside it (#462).
+  /// The score keeps one place whatever the name's direction (issue
+  /// #641): at the end of the row in the interface's direction, the right
+  /// of an English row and the left of a Hebrew one. It no longer follows
+  /// the name, which put it first, or at the far edge, when the name read
+  /// the other way. With or without a score the name spans what is left
+  /// of the row, so every row places it by the one rule (#610: an English
+  /// menu's row has no score).
   Widget _title(BuildContext context, String title, double? score) {
     final direction = contentDirection(title, Directionality.of(context));
     final name = Text(
       title,
       textDirection: direction,
       textAlign: TextAlign.start,
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
     );
-    return SizedBox(
-      width: double.infinity,
-      child: score == null
-          ? name
-          : Wrap(
-              textDirection: direction,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 10,
-              runSpacing: 4,
-              children: [
-                name,
-                KetoScoreBadge(score: score, inline: true),
-              ],
-            ),
+    if (score == null) return SizedBox(width: double.infinity, child: name);
+    return Row(
+      children: [
+        Expanded(child: name),
+        const SizedBox(width: 10),
+        KetoScoreBadge(score: score, inline: true),
+      ],
     );
   }
 
@@ -612,10 +619,36 @@ class _SavedEntryTile extends StatelessWidget {
     ),
   );
 
+  /// The visible, labelled Rename action (issue #641), on the line that
+  /// says how the menu is kept, as Keep is: a mouse and the keyboard reach
+  /// it, where the long-press and the screen-reader action of [_renamable]
+  /// were the only ways in and neither shows. One button to a screen
+  /// reader, named for [title].
+  Widget _renameButton(
+    AppLocalizations l10n,
+    String title,
+    VoidCallback rename,
+  ) => Semantics(
+    label: l10n.savedRenameSemanticLabel(title),
+    button: true,
+    onTap: rename,
+    excludeSemantics: true,
+    child: TextButton.icon(
+      onPressed: rename,
+      style: TextButton.styleFrom(
+        visualDensity: VisualDensity.compact,
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+      ),
+      icon: const Icon(Icons.edit_outlined, size: 18),
+      label: Text(l10n.savedRename),
+    ),
+  );
+
   /// [card] with the rename gestures when [onRename] is set (issue #315):
-  /// a long-press, and a screen-reader action labelled for [title]. A
-  /// [GestureDetector] rather than the tile's own `onLongPress`, which a
-  /// disabled tile (a gone scan) ignores.
+  /// a long-press, and a screen-reader action labelled for [title], beside
+  /// the visible [_renameButton] (issue #641). A [GestureDetector] rather
+  /// than the tile's own `onLongPress`, which a disabled tile (a gone scan)
+  /// ignores.
   Widget _renamable(AppLocalizations l10n, String title, Widget card) {
     final rename = onRename;
     if (rename == null) return card;
@@ -627,6 +660,20 @@ class _SavedEntryTile extends StatelessWidget {
       child: GestureDetector(onLongPress: rename, child: card),
     );
   }
+}
+
+/// A Recent row's dish count in the words of the menu's "Showing" line
+/// (issue #641): the food dishes the counts beside it cover ([foodCount],
+/// D21), and the drinks and extras apart, so "41 dishes, plus 2 drinks and
+/// extras" where the row said "43 dishes" over counts adding up to 41.
+/// [dishCount] alone when the food count is not known (the menu is no
+/// longer cached, and the visit recorded only the listed count).
+String _dishCountLabel(AppLocalizations l10n, int dishCount, int? foodCount) {
+  if (foodCount == null) return l10n.savedEntryDishCount(dishCount);
+  final extras = dishCount - foodCount;
+  return extras > 0
+      ? l10n.savedEntryDishCountAndExtras(foodCount, extras)
+      : l10n.savedEntryDishCount(foodCount);
 }
 
 /// Why a Recent row shows no verdicts (issue #610): an info mark, then
