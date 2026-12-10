@@ -6,12 +6,15 @@ is named, what its model card must hold, the gate a candidate must pass, how
 it is published and pinned, how to go back, and who approves. App builds are
 in `docs/RELEASE.md`.
 
-**Nothing here has been run end to end.** No bundle has been released, none
-has been uploaded, and there is no hosted backend (#109, `docs/RELEASE.md`
-§3): every step is written for a backend run locally from `backend/`. A step
-marked **not yet exercised** has never been run by anyone; treat its
-commands as the design, and correct this page the first time one of them
-disagrees with reality.
+**The runbook has been run end to end once, for `keton-0.5.1`, on
+2026-12-10** (section 7 and `docs/KETON_0_5_1.md`): the gate filled in and
+signed off, the bundle published and fetched back, the pin moved, the
+version confirmed on `/v1/health`, and a rollback rehearsed. Every step ran
+against a backend started locally from `backend/` on one desktop: there is
+still no hosted backend (#109, `docs/RELEASE.md` §3). A step marked **not
+yet exercised** has never been run by anyone; treat its commands as the
+design, and correct this page the first time one of them disagrees with
+reality.
 
 Only the fp32 bundle exists and only fp32 is served (the loader refuses any
 other `precision`). An int8 graph is being measured for a possible on-phone
@@ -21,7 +24,8 @@ check.
 ## 1. Naming and versions
 
 - A bundle is named `keton-<version>`, where `<version>` is the card's
-  `version`. The first is `keton-0.4`.
+  `version`. The first is `keton-0.4`; the one serving now is
+  `keton-0.5.1` (section 7).
 - The same version is in three places, and they must agree: the card's
   `version`, the engine stamp the server writes on every Keton analysis
   (`{"kind": "model", "model": "keton", "version": "<version>"}`, #514), and
@@ -74,7 +78,8 @@ card. From the repository root, with the candidate's card at `<card>`:
 python -c "import json,sys; ex=json.load(open('ml/tags/fixtures/model_card_example.json',encoding='utf-8')); c=json.load(open(sys.argv[1],encoding='utf-8')); m=sorted(set(ex)-set(c)); print('missing:', m or 'none')" <card>
 ```
 
-`missing: none` is a pass. **Not yet exercised** on a real card.
+`missing: none` is a pass. Run on the `keton-0.5.1` card on 2026-12-09 and
+again on the fetched card on 2026-12-10: `missing: none`.
 
 ## 3. The gate
 
@@ -135,6 +140,48 @@ serving bundle's numbers are the ones recorded at its own release.
 | 6 | Text format | The card's `text_format_version` equals `TEXT_FORMAT_VERSION` in `backend/app/model/dish_text.py`, or a new text builder (#521) is released in the same change. The server refuses the bundle otherwise (#551); this row catches it before release | | | |
 | 7 | Card fields | Section 2's check prints `missing: none` | | | |
 | 8 | Approved dishes | The check above prints `0 in train` | | | |
+| 9 | A red dish shown green | On every labelled set no bundle trains on, and on all of them together, the candidate does not show significantly more red dishes green than the serving bundle: an exact one-sided sign test on the dishes where the two differ, p ≥ 0.05 (below) | of red | of red | |
+
+**The interval rule of rows 4 and 5 is confirmed.** "The candidate passes
+when its 95% Wilson interval overlaps the serving bundle's or lies above
+it" was the issue's reading of "intervals on test" (#538); the owner
+confirmed it as written on 2026-12-10, with the `keton-0.5.1` gate table.
+
+**Row 9, a red dish shown green** (added for `keton-0.5.1`). Keton 0.5
+passed rows 1 to 8 and still showed 8 sugary drinks green on the 10bis
+sample where 0.4 showed 1 (`docs/KETON_0_5_ENGLISH.md`). No row could see
+it: row 3 counts on gold, which has no drink, and an interval on the 2,644
+test dishes does not move when a handful more red dishes turn green.
+
+- **The measure.** For one bundle and one labelled set: the number of dishes
+  labelled red (`nonKeto`) that the served path shows green (`orderAsIs`),
+  counted per dish. "Shown" is the verdict the app receives (dish text, the
+  ONNX runtime, `decide`, the guards, `compose_menu`). An unsure dish is
+  shown yellow, and a dish set aside as not a dish is not shown, so neither
+  counts.
+- **The sets.** Every set whose labels exist and that no bundle trains on.
+  For `keton-0.5.1`: the Hebrew test split (2,644 dishes, 1,459 red), #504's
+  10bis and website samples (100 each; 60 and 35 red), #550's English 100
+  (45 red) and the 468 held-out plain drinks labelled for 0.5.1 (295 red):
+  3,412 dishes, **1,894 of them red**. Gold stays in row 3.
+- **The comparison.** Both bundles are scored on the same dishes. *New* are
+  the red dishes the candidate shows green and the serving bundle does not;
+  *fixed* are the reverse. The row fails when `new` is larger than chance
+  allows: p = P(X ≥ new) for X ~ Binomial(new + fixed, ½), p < 0.05, on any
+  one set or on all sets together. With nothing fixed, 5 new dishes fail
+  and 4 pass.
+- **Every new dish is listed by id** with the filled-in table, with its
+  item type, so the sign-off reads them even when the row passes.
+- **How it is produced.** `gate_row_measure.py` writes each bundle's
+  verdict per dish and `gate_row_compare.py` the counts and p. Both are
+  under `ml/tags_051/scripts/` on the owner's machine, with their output in
+  `ml/tags_051/gate/`; they are not in git, and they print ids and numbers,
+  never dish text.
+- **The threshold** is the one the 0.5.1 round proposed
+  (`ml/tags_051/GATE_ROW.md`) and the one applied in the table the owner
+  signed off on 2026-12-10. "Not one more than the serving bundle" was
+  weighed and not taken: which two or three test dishes a model gets wrong
+  moves between any two trainings.
 
 Rows 7 and 8 have no serving-bundle number; write "n/a". Row 6 is also
 enforced by the server since #551: the runtime (`_RuntimeCard` in
@@ -151,21 +198,26 @@ absolute checks apply: row 1 (parity), row 3 (no red dish called green on
 gold), and rows 6 to 8. Rows 2, 4 and 5 are recorded, not compared, and
 its numbers become the baseline the next candidate is compared with. They
 are recorded in `docs/KETON_EVAL.md` ("The served rule: first measurement
-on test"), which is where the reference numbers come from.
+on test"), which is where the reference numbers come from. Row 9 did not
+exist then; 0.4's counts for it were measured when 0.5.1 was scored.
 
-The interval rule of rows 4 and 5 ("overlaps or lies above") is the
-issue's reading of "intervals on test" and is still to be confirmed by the
-owner (#538). The latency budget is not a gate row; to see that a
-candidate stays inside it, rerun `tests/test_model_budget.py` with
-`KETON_BUDGET_BUNDLE` set and compare with `docs/KETON_BUDGET.md`.
+The latency budget is not a gate row; to see that a candidate stays inside
+it, rerun `tests/test_model_budget.py` with `KETON_BUDGET_BUNDLE` set and
+compare with `docs/KETON_BUDGET.md`. The test fails only past three times
+the recorded median, so on a busy machine also time the serving bundle in
+the same run and compare the two (as was done for `keton-0.5.1`,
+`docs/KETON_0_5_1.md`, "Latency").
 
 For `keton-0.4` the inputs exist as measurements, not as a release:
 `model_eval.py` printed `PASS` on dev, test and gold (#533,
 `docs/KETON_EVAL.md`), and on 2026-12-02 its card had all three parity
 flags `true`, text format `1`, no field missing against the example, a
 `training.data_sha256` equal to its data file's, and 0 approved dishes in
-that file's training rows. The gate as a whole, filled in and signed, is
-**not yet exercised**.
+that file's training rows.
+
+**The gate was first filled in and signed for `keton-0.5.1`**: all nine
+rows passed against `keton-0.4` on 2026-12-09, and the owner signed the
+table off on 2026-12-10. The filled-in table is in `docs/KETON_0_5_1.md`.
 
 ## 4. Publish and pin
 
@@ -179,7 +231,11 @@ upload commands are in that section; they are not repeated here.
 
 1. **Publish** (once per version, by a person holding a write token): upload
    the three files and tag them `keton-<version>`, as that section says.
-   **Not yet exercised.**
+   Done twice: `keton-0.4` on 2026-12-08 and `keton-0.5.1` on 2026-12-10.
+   The second upload replaced the files at the head of `main`; the
+   `keton-0.4` tag still serves the 0.4 files. Tag the commit the upload
+   returned rather than "the head of `main`" when anything else may be
+   pushed in between (`huggingface-cli tag ... --revision <commit>`).
 2. **Record** on the release issue: the address
    `https://huggingface.co/<account>/keton/resolve/keton-<version>`, the
    sha256 of `model_card.json` (`sha256sum model_card.json`) and the size
@@ -197,13 +253,16 @@ upload commands are in that section; they are not repeated here.
    | `CLASSIFIER_ENGINE` | `keton` |
    | `KETON_SOURCES` | the sources Keton answers (default `wolt,tenbis,scan,website`, every source with a converter, #504) |
 
-   One folder per version (`bundle/keton-0.4`, `bundle/keton-0.5`, ...)
+   One folder per version (`bundle/keton-0.4`, `bundle/keton-0.5.1`, ...)
    keeps the previous bundle on disk, so a rollback needs no download.
 4. **Fetch** the bundle into place: from `backend/`,
    `uv run python tools/fetch_model_bundle.py`. Exit 0 (`ready`) is the only
    pass; the other exit statuses (1 to 6) and what each means are in the
-   table in `backend/README.md`, "Pinning and fetching the bundle". The
-   fetch against the real repository is **not yet exercised**.
+   table in `backend/README.md`, "Pinning and fetching the bundle". Run
+   against the real repository on 2026-12-10 for `keton-0.5.1`: it
+   downloaded the three files (598 MB) into `bundle/keton-0.5.1`, they hash
+   to the card's digests and to the files the export wrote, and a second run
+   answers `ready: the pinned bundle is already in place`.
 5. **Restart** the server. The settings are read once (`get_settings` is
    cached, `backend/app/config.py`), so a changed pin or switch takes
    effect only on restart; `uvicorn --reload` reloads on code changes, not
@@ -226,9 +285,13 @@ upload commands are in that section; they are not repeated here.
    `GET /v1/admin/metrics` also reports `bundle_version` (#539).
 
 What has run: the pin check has verified the real `keton-0.4` bundle on
-one laptop (#520), and the tests drive the fetch tool and the startup check
-against a stand-in bundle and a mocked host. Against a published bundle,
-steps 3 to 6 are **not yet exercised**.
+one laptop (#520), the tests drive the fetch tool and the startup check
+against a stand-in bundle and a mocked host, and on 2026-12-10 steps 1 to 6
+ran for `keton-0.5.1` against the published bundle, with the settings given
+as environment variables to a backend started locally on a port of its own
+(section 7). A hosted backend, and a pin written in a `backend/.env` that
+someone else's server reads, are **not yet exercised**: there is no such
+server.
 
 ## 5. Rollback
 
@@ -242,8 +305,8 @@ bring the previous bundle back afterwards.
    `"model_configured":false,"model_version":null`, and every text menu is
    answered by the rule engine stamped `notConfigured`, with no cache read
    and no bucket spent. This step needs no download and is the first thing
-   to do whenever a released bundle is in doubt. **Not yet exercised** on a
-   served bundle.
+   to do whenever a released bundle is in doubt. Rehearsed on 2026-12-10
+   (section 7).
 2. **Point the pin back at the previous bundle.** Set
    `MODEL_BUNDLE_VERSION` and `MODEL_BUNDLE_SHA256` to the previous card's
    version and checksum (recorded on its release issue), and
@@ -254,7 +317,9 @@ bring the previous bundle back afterwards.
    previous bundle has been downloaded and verified. Set
    `CLASSIFIER_ENGINE=keton` again only when the previous bundle should
    serve, and restart. An old tag keeps its files after a newer version is
-   uploaded, so nothing is deleted to roll back. **Not yet exercised.**
+   uploaded, so nothing is deleted to roll back. Rehearsed on 2026-12-10
+   with the 0.4 folder already on disk (section 7); a rollback that has to
+   download the previous tag is **not yet exercised**.
 3. **Confirm the version** on `/v1/health`, as in section 4, step 6:
    `"model_version"` is the previous version (or `null` while the kill switch
    is on).
@@ -322,3 +387,64 @@ A rollback needs no prior approval: anyone running the server may use the
 kill switch at once, and then tells the owner on the release issue. Going
 back to the previous bundle (section 5, step 2) re-pins a bundle the owner
 already approved. Clearing `stored_menus` rows waits for the owner.
+
+For `keton-0.5.1` the owner gave the sign-off on her decision page on
+2026-12-10 (00:42, Israel time): switch from Keton 0.4 to Keton 0.5.1, and
+keep the interval rule of rows 4 and 5 as written. It is recorded in
+`architecture.md` D43; recording it on #538 is left to the owner (the
+release wrote nothing to GitHub).
+
+## 7. Released bundles
+
+| Version | Published | Tag | `MODEL_BUNDLE_SHA256` (sha256 of `model_card.json`) | `model.onnx` | Status |
+|---|---|---|---|---|---|
+| 0.4 | 2026-12-08 | `keton-0.4` | `5902f90009a254696caa1892c3af237ff5acd897383ac20318839dbd57ec3558` | 563,156,934 bytes | The previous bundle: the rollback target, kept on disk as `bundle/keton-0.4` |
+| 0.5.1 | 2026-12-10 | `keton-0.5.1` | `c4d2655581b2bd19a6d7be3ddd2a5d850c0412437585e7ba662171b93111ed8f` | 563,156,934 bytes, sha256 `db06c6b6232a9442d245812d1669b8e339c08f5d24e8274a4e45800215cd4f18` | **Serving** since 2026-12-10 |
+
+Both are in the owner's private Hugging Face repository `keton`, at
+`https://huggingface.co/<account>/keton/resolve/keton-<version>`. The two
+bundles share one `tokenizer.json` (sha256 `becd1e4f…27bcf`). Keton 0.5
+(`docs/KETON_0_5_ENGLISH.md`) was never published or pinned.
+
+**The 0.5.1 release, 2026-12-10**, on one Windows desktop, against a backend
+started from `backend/` on port 8107 with a sqlite file of its own:
+
+1. Gate: nine rows passed on 2026-12-09 (`docs/KETON_0_5_1.md`); signed off
+   as above. Before publishing, the card check printed `missing: none` and
+   the server's own pin check (`verify_bundle`) accepted the folder.
+2. Publish: the three files uploaded with the commit message `keton-0.5.1`
+   and that commit tagged `keton-0.5.1`; the tag resolves to it (repository
+   commit `9c604b45`), and `keton-0.4` still resolves to the 0.4 commit
+   (`83ada8d0`) with the 0.4 card (`5902f900…3558`). The repository was
+   checked to be private after the upload.
+3. Fetch: the fetch tool downloaded the tag into `bundle/keton-0.5.1` and
+   answered `ready` (section 4, step 4).
+4. Pin, restart, confirm: `/v1/health` answered
+   `"model_configured":true,"model_version":"0.5.1"`, and an invented
+   11-dish Hebrew menu (four headings; not kept) sent to
+   `POST /v1/text-menu` came back stamped
+   `{"kind":"model","model":"keton","version":"0.5.1"}`, cache `miss`, in
+   1.4 s (3 green, 4 yellow, 4 red; the same request again: cache `hit`,
+   0.5 s).
+5. **Rollback, rehearsed** on the same port, each step a restart:
+
+   | Step | Settings | `/v1/health` | The same menu |
+   |---|---|---|---|
+   | The kill switch | `CLASSIFIER_ENGINE=off` | `"model_configured":false,"model_version":null` | rules, `notConfigured`, cache `bypass` |
+   | Back to 0.4 | path, version and checksum of 0.4, `keton` | `"model_version":"0.4"` | Keton 0.4, cache `miss` (the 0.5.1 row was not served) |
+   | Forward again | path, version and checksum of 0.5.1 | `"model_version":"0.5.1"` | Keton 0.5.1, cache `hit` (its own row of step 4) |
+
+   From start to "startup complete": 4.0 s with the switch off, 7.6 s for
+   0.4, 8.4 s for 0.5.1 (the pin check hashes the 563 MB graph first). The
+   fetch tool was not needed: both folders were on disk. The rules answer of
+   the kill-switch step differed from Keton's on the same menu (3 green,
+   3 yellow, 5 red), as it should.
+6. Latency: `tests/test_model_budget.py` passed with each bundle, and the
+   two timed side by side in one process (60 dishes, 10 runs each,
+   alternated) had medians of 11.50 s (0.4) and 11.00 s (0.5.1) with the
+   machine about 84% busy with other work (`docs/KETON_0_5_1.md`,
+   "Latency").
+
+Not done by this release: nothing was deployed, because nothing is hosted;
+`stored_menus` rows and prediction-log records written under 0.4 stay as
+they are (section 5, step 4).
