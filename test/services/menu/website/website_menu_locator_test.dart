@@ -430,6 +430,53 @@ Soup'''
     });
   });
 
+  group('WebsiteMenuLocator.menuText reads only the menu (#634)', () {
+    const menu =
+        '<p>מגוון ארוחות</p>'
+        '<p>ארוחה ראשונה |</p><p>89</p><p>ביצים לבחירה, סלט טרי ולחם הבית.</p>'
+        '<p>| ארוחה שנייה</p><p>75</p><p>שקשוקה חריפה, טחינה, סלט ולחם הבית.</p>'
+        '<p>ארוחה קלה ·</p><p>65</p><p>טוסט עם גבינה, סלט קטן וקפה.</p>'
+        '<p>ארוחה מתוקה /</p><p>32</p><p>יוגורט כבשים, גרנולה, פירות העונה ודבש.</p>';
+
+    test('a zero count above the menu does not start it', () {
+      // Arrange: the site's navigation, each link list closed by a
+      // cart's or a search's count of 0.
+      const html =
+          '<header><p>הסיפור שלנו</p><p>סניפים</p><p>שירות לקוחות</p>'
+          '<p>0</p><p>ניקוי</p><p>נמצאו תוצאות</p><p>לכל התוצאות</p>'
+          '<p>₪0.00</p></header><main>$menu</main>';
+
+      // Act
+      final text = WebsiteMenuLocator.menuText(html);
+
+      // Assert
+      expect(text, isNot(contains('סניפים')));
+      expect(text, isNot(contains('שירות לקוחות')));
+      expect(text, startsWith('מגוון ארוחות:'));
+    });
+
+    test('a dish name loses a separator at either end', () {
+      // Act
+      final text = WebsiteMenuLocator.menuText('<main>$menu</main>');
+
+      // Assert
+      expect(
+        text,
+        '''
+מגוון ארוחות:
+ארוחה ראשונה
+- ביצים לבחירה, סלט טרי ולחם הבית.
+ארוחה שנייה
+- שקשוקה חריפה, טחינה, סלט ולחם הבית.
+ארוחה קלה
+- טוסט עם גבינה, סלט קטן וקפה.
+ארוחה מתוקה
+- יוגורט כבשים, גרנולה, פירות העונה ודבש.'''
+            .trim(),
+      );
+    });
+  });
+
   group('WebsiteMenuLocator.menuText needs evidence of a menu (#577)', () {
     for (final name in <String>[
       'not_a_menu_events_calendar.html',

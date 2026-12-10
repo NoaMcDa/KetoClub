@@ -193,7 +193,11 @@ def menu_text(html: str) -> str | None:
     dish, which is a header. Nothing after the last priced dish is read. The
     prices themselves are dropped, as a paste's are.
     """
-    page_lines = [line for line in lines(html) if not _DIETARY_TAG.search(line)]
+    page_lines = [
+        line
+        for line in lines(html)
+        if not _DIETARY_TAG.search(line) and not _is_counter(line)
+    ]
     price_only = 0
     inline = 0
     for line in page_lines:
@@ -256,6 +260,16 @@ class _Evidence:
         """Counts the dish ``name`` read with the ``price``-th price."""
         if self._plausible[price] and _reads_as_dish(name, description):
             self._names.add(name)
+
+
+def _is_counter(line: str) -> bool:
+    """Dart ``_isCounter``: a price-only line that reads zero (a cart's or
+    basket's count, ``0``, ``₪0.00``; #634). No menu sells a dish for
+    nothing, and such a count above the menu would start the stretch read
+    at the site's navigation."""
+    return _PRICE_ONLY.search(line) is not None and not any(
+        char in "123456789" for char in line
+    )
 
 
 def _plausible_prices(prices: list[str]) -> list[bool]:
@@ -471,7 +485,7 @@ def _emit_dish(
 ) -> None:
     """Writes the dish ``line`` and its description ``about`` to ``out``, and
     hands it to ``evidence`` with the index of the price that closed it."""
-    name = _clean(line)
+    name = _without_edge_separators(_clean(line))
     if name.endswith(":"):
         name = dart_trim(name[:-1])
     if not has_letter(name):
@@ -485,6 +499,17 @@ def _emit_dish(
     if text:
         out.append(f"- {text}")
     evidence.add(name, text, price)
+
+
+_EDGE_SEPARATORS: Final = "|·•/\\-–—"
+
+
+def _without_edge_separators(name: str) -> str:
+    """Dart ``_withoutEdgeSeparators``: ``name`` without separators at its
+    ends (``בוקר קל |``, #634), in linear time."""
+    while name and (name[0] in _EDGE_SEPARATORS or name[-1] in _EDGE_SEPARATORS):
+        name = dart_trim(name.strip(_EDGE_SEPARATORS))
+    return name
 
 
 def _clean(line: str) -> str:
