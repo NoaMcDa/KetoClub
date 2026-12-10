@@ -922,5 +922,10 @@
   "drinksGuideCarbsSemanticLabel": "Estimated net carbs, not confirmed: {range}",
   "@drinksGuideCarbsSemanticLabel": {
     "placeholders": { "range": { "type": "String" } }
+  },
+  "drinksGuideCopySemanticLabel": "Copy text for {drink}",
+  "@drinksGuideCopySemanticLabel": {
+    "description": "What a screen reader says for a drink's Copy button in the drinks guide, naming the drink (issue #642).",
+    "placeholders": { "drink": { "type": "String" } }
   }
 }

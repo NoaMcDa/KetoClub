@@ -6,6 +6,7 @@ import 'package:ketoclub/theme/verdict_colors.dart';
 import 'package:ketoclub/utils/constants.dart';
 import 'package:ketoclub/utils/price_format.dart';
 import 'package:ketoclub/widgets/content_direction.dart';
+import 'package:ketoclub/widgets/control_semantics.dart';
 import 'package:ketoclub/widgets/focus_ring.dart';
 import 'package:ketoclub/widgets/status_badge.dart';
 import 'package:ketoclub/widgets/waiter_script_widget.dart';
@@ -90,6 +91,21 @@ class _DishCardState extends State<DishCard> {
   /// dish itself, only about this card, the same way `menu_screen.dart`
   /// keeps its own red-group disclosure outside `MenuController`.
   bool _scriptExpanded = false;
+
+  /// The keyboard focus of the note control, whichever of its two shapes
+  /// is on the card (issue #643): the small "add a note" icon while there
+  /// is no note, the note's own row once there is one. Saving a first
+  /// note swaps one for the other while the note sheet closes, and a
+  /// focus that lived in the icon alone went with it, so the next Tab
+  /// started again from the top of the page. One node, handed to
+  /// whichever is drawn, keeps the focus on "this dish's note".
+  final FocusNode _noteFocus = FocusNode(debugLabel: 'DishCard note');
+
+  @override
+  void dispose() {
+    _noteFocus.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -228,6 +244,7 @@ class _DishCardState extends State<DishCard> {
                 if (showAddNote)
                   _AddNoteButton(
                     dishName: dish.name,
+                    focusNode: _noteFocus,
                     onPressed: () => widget.onEditNote!(row),
                   ),
               ],
@@ -255,6 +272,7 @@ class _DishCardState extends State<DishCard> {
           const SizedBox(width: 4),
           _AddNoteButton(
             dishName: dish.name,
+            focusNode: _noteFocus,
             onPressed: () => widget.onEditNote!(row),
           ),
         ],
@@ -273,6 +291,7 @@ class _DishCardState extends State<DishCard> {
             _NoteRow(
               dishName: dish.name,
               note: widget.note!,
+              focusNode: _noteFocus,
               onTap: () => widget.onEditNote!(row),
             ),
           ],
@@ -458,17 +477,15 @@ class _ScriptDisclosure extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final label = expanded ? l10n.dishCardHideScript : l10n.dishCardAskWaiter;
-    return Semantics(
-      button: true,
+    return ControlSemantics(
       expanded: expanded,
       label: expanded
           ? l10n.dishCardHideScriptSemanticLabel(dishName)
           : l10n.dishCardAskWaiterSemanticLabel(dishName),
-      // excludeSemantics drops the InkWell's own tap action, so the
+      // The InkWell's own tap action is hidden with its semantics, so the
       // action is declared here too; without it a screen reader could
       // focus the row but never activate it.
       onTap: onTap,
-      excludeSemantics: true,
       child: FocusRing(
         borderRadius: BorderRadius.circular(11),
         color: tone.rail,
@@ -529,11 +546,9 @@ class _FullScreenAction extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return Semantics(
-      button: true,
+    return ControlSemantics(
       label: l10n.dishCardFullScreenSemanticLabel(dishName),
       onTap: onPressed,
-      excludeSemantics: true,
       child: OutlinedButton.icon(
         onPressed: onPressed,
         icon: const Icon(Icons.fullscreen),
@@ -632,10 +647,17 @@ class _HiddenCarbsRow extends StatelessWidget {
 /// semantics label, which names the dish (issue #625) so a screen reader
 /// tells one card's button from the next.
 class _AddNoteButton extends StatelessWidget {
-  const new({required this.dishName, required this.onPressed});
+  const new({
+    required this.dishName,
+    required this.focusNode,
+    required this.onPressed,
+  });
 
   /// The dish's name, spoken as part of the semantic label.
   final String dishName;
+
+  /// The card's focus node for its note control.
+  final FocusNode focusNode;
 
   /// Called when the icon is tapped, to open the note editor.
   final VoidCallback onPressed;
@@ -649,6 +671,7 @@ class _AddNoteButton extends StatelessWidget {
       message: l10n.dishCardAddNote,
       excludeFromSemantics: true,
       child: IconButton(
+        focusNode: focusNode,
         onPressed: onPressed,
         icon: Icon(
           Icons.note_add_outlined,
@@ -670,13 +693,21 @@ class _AddNoteButton extends StatelessWidget {
 /// it reads from the theme's own on-surface-variant colour rather than a
 /// [VerdictTone]. Announced with the dish's name and the note (issue #625).
 class _NoteRow extends StatelessWidget {
-  const new({required this.dishName, required this.note, required this.onTap});
+  const new({
+    required this.dishName,
+    required this.note,
+    required this.focusNode,
+    required this.onTap,
+  });
 
   /// The dish's name, spoken as part of the semantic label.
   final String dishName;
 
   /// The (non-empty) note to show.
   final String note;
+
+  /// The card's focus node for its note control.
+  final FocusNode focusNode;
 
   /// Called when the row is tapped, to open the note editor.
   final VoidCallback onTap;
@@ -686,14 +717,13 @@ class _NoteRow extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final color = theme.colorScheme.onSurfaceVariant;
-    return Semantics(
-      button: true,
+    return ControlSemantics(
       label: l10n.dishCardEditNoteOfDishSemanticLabel(dishName, note),
       // The InkWell's tap is excluded with its children, so the node
       // carries it (issue #285).
       onTap: onTap,
-      excludeSemantics: true,
       child: InkWell(
+        focusNode: focusNode,
         onTap: onTap,
         borderRadius: BorderRadius.circular(8),
         child: Padding(

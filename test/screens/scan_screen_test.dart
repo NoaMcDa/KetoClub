@@ -20,6 +20,7 @@ import 'package:ketoclub/services/platform/scan_budget.dart';
 import 'package:ketoclub/state/scan_controller.dart';
 import 'package:ketoclub/utils/constants.dart';
 import 'package:ketoclub/widgets/app_notice.dart';
+import 'package:ketoclub/widgets/control_semantics.dart';
 import 'package:ketoclub/widgets/scan_failure_copy.dart';
 import 'package:ketoclub/widgets/scanned_pages_sheet.dart';
 import 'package:provider/provider.dart';
@@ -30,6 +31,7 @@ import '../fakes/fake_page_picker.dart';
 import '../fakes/fake_qr_scanner.dart';
 import '../fakes/fake_scanned_menu_classifier.dart';
 import '../fakes/fake_settings_store.dart';
+import '../fakes/focus_ring_probe.dart';
 
 /// The English strings a test can read expected copy from.
 final AppLocalizations _en = AppLocalizationsEn();
@@ -618,9 +620,8 @@ void main() {
       expect(find.byIcon(Icons.drag_handle), findsNothing);
     });
 
-    testWidgets('tapping a thumbnail opens the pages sheet at that page', (
-      tester,
-    ) async {
+    testWidgets('tapping a thumbnail opens that page alone, and one Close '
+        'ends it (issue #642)', (tester) async {
       // Arrange
       picker.queuePickImages([_jpeg(1), _jpeg(2)]);
       await _pump(tester, controller, picker: picker);
@@ -631,12 +632,84 @@ void main() {
       await tester.tap(find.byType(Image).at(1));
       await tester.pumpAndSettle();
 
-      // Assert
-      final sheet = tester.widget<ScannedPagesSheet>(
-        find.byType(ScannedPagesSheet),
+      // Assert: the page full screen, with no "Your pages" sheet, whose
+      // line about checking dish names means nothing before a read.
+      expect(find.text(_en.scannedPageHeader(2, 2)), findsOneWidget);
+      expect(find.byType(ScannedPagesSheet), findsNothing);
+      expect(find.text(_en.scannedMenuPagesNote), findsNothing);
+
+      // Act: one Close.
+      await tester.tap(find.byTooltip(_en.scannedMenuPagesClose));
+      await tester.pumpAndSettle();
+
+      // Assert: back on the Scan tab.
+      expect(find.text(_en.scannedPageHeader(2, 2)), findsNothing);
+      expect(find.byTooltip(_en.scannedMenuPagesClose), findsNothing);
+      expect(find.byType(Image), findsNWidgets(2));
+    });
+
+    testWidgets('a thumbnail shows the focus ring, is the focused node, and '
+        'gets the focus back when its preview closes (issue #642)', (
+      tester,
+    ) async {
+      // Arrange
+      final handle = tester.ensureSemantics();
+      picker.queuePickImages([_jpeg(1), _jpeg(2)]);
+      await _pump(tester, controller, picker: picker);
+      await tester.tap(_action(_en.scanScreenActionChoosePhotos));
+      await tester.pumpAndSettle();
+      final label = _en.scanScreenPreviewPage(2);
+      final thumbnail = find.byWidgetPredicate(
+        (w) => w is ControlSemantics && w.label == label,
       );
-      expect(sheet.initialPage, 1);
-      expect(sheet.scan.pages, [_jpeg(1), _jpeg(2)]);
+
+      /// Whether the thumbnail's node says it has the focus.
+      bool nodeFocused() =>
+          find.semantics
+              .byLabel(label)
+              .evaluate()
+              .single
+              .getSemanticsData()
+              .flagsCollection
+              .isFocused
+              .toBoolOrNull() ??
+          false;
+
+      // Act: Tab until the keyboard focus is in the second thumbnail.
+      var reached = false;
+      for (var press = 0; press < 40 && !reached; press++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        reached =
+            FocusManager.instance.primaryFocus?.context
+                ?.findAncestorWidgetOfExactType<ControlSemantics>()
+                ?.label ==
+            label;
+      }
+      expect(reached, isTrue);
+
+      // Assert: the ring shows, and the node says it is focused.
+      expect(focusRingShown(tester, thumbnail), isTrue);
+      expect(nodeFocused(), isTrue);
+
+      // Act: open the preview, then Escape.
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(find.text(_en.scannedPageHeader(2, 2)), findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+
+      // Assert: the preview is gone and the focus is on the thumbnail.
+      expect(find.text(_en.scannedPageHeader(2, 2)), findsNothing);
+      expect(
+        FocusManager.instance.primaryFocus?.context
+            ?.findAncestorWidgetOfExactType<ControlSemantics>()
+            ?.label,
+        label,
+      );
+      expect(focusRingShown(tester, thumbnail), isTrue);
+      expect(nodeFocused(), isTrue);
+      handle.dispose();
     });
 
     testWidgets('a screen reader can open a page preview: the thumbnail '
@@ -659,13 +732,8 @@ void main() {
       tester.semantics.tap(preview);
       await tester.pumpAndSettle();
 
-      // Assert
-      expect(
-        tester
-            .widget<ScannedPagesSheet>(find.byType(ScannedPagesSheet))
-            .initialPage,
-        1,
-      );
+      // Assert: that page, full screen (issue #642).
+      expect(find.text(_en.scannedPageHeader(2, 2)), findsOneWidget);
       semantics.dispose();
     });
 

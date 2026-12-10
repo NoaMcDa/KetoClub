@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/models/scanned_menu.dart';
+import 'package:ketoclub/widgets/app_sheet.dart';
+import 'package:ketoclub/widgets/focus_ring.dart';
 
 /// The width of one page thumbnail in [ScannedPagesSheet].
 const double _thumbnailWidth = 96;
@@ -23,9 +25,14 @@ const double _thumbnailHeight = 128;
 /// Shown by
 /// the menu screen's "View pages" action as a dismissible bottom sheet.
 ///
-/// With [initialPage] the sheet opens at that page (issue #250): the page's
-/// tile is outlined and an image page is already open full screen, which
-/// is what tapping a thumbnail in the Scan tab's page list asks for.
+/// With [initialPage] the sheet opens at that page (issue #250), which is
+/// what tapping a page header on a scanned menu asks for: an image page is
+/// already open full screen, and closing that view closes the sheet with
+/// it (issue #642), so one Close ends what one tap began. A PDF page has
+/// no full-screen view: its tile is outlined and the sheet stays.
+///
+/// [showScannedPagePreview] shows a page full screen with no sheet under
+/// it, for the Scan tab's page list, where nothing has been read yet.
 class ScannedPagesSheet extends StatelessWidget {
   /// Creates a sheet showing [scan]'s pages in order, opened at
   /// [initialPage] when given.
@@ -91,6 +98,21 @@ class ScannedPagesSheet extends StatelessWidget {
   }
 }
 
+/// Shows the page at [initialIndex] of [pages] at full size, with the
+/// other pages a step away, until it is dismissed.
+///
+/// A dialog of its own: closing it returns to whatever opened it, and the
+/// keyboard focus to the control that did.
+Future<void> showScannedPagePreview({
+  required BuildContext context,
+  required List<ScannedPage> pages,
+  required int initialIndex,
+}) => showDialog<void>(
+  context: context,
+  traversalEdgeBehavior: kModalTraversalEdgeBehavior,
+  builder: (_) => _PagePreview(pages: pages, initialIndex: initialIndex),
+);
+
 /// The image of [page], or a broken-image icon when its bytes do not
 /// decode: a page must never throw the sheet away.
 Widget _pageImage(ScannedPage page, {required BoxFit fit}) => Image.memory(
@@ -133,9 +155,22 @@ class _PageTileState extends State<_PageTile> {
     super.initState();
     if (widget.selected && !page.isPdf) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _openFullScreen(context);
+        if (mounted) unawaited(_openAsAsked());
       });
     }
+  }
+
+  /// Shows the page the sheet was opened at and, when that view closes,
+  /// closes the sheet with it (issue #642): the sheet was only what
+  /// carried the page, and left behind it needed a second Close.
+  ///
+  /// Only a sheet shown as a modal is closed, and only while it is the
+  /// route on top: one built into a page is left alone.
+  Future<void> _openAsAsked() async {
+    await _openFullScreen(context);
+    if (!mounted) return;
+    final route = ModalRoute.of(context);
+    if (route is PopupRoute && route.isCurrent) route.navigator?.pop();
   }
 
   /// The tile with its number under it (issue #589): the semantic label
@@ -206,17 +241,21 @@ class _PageTileState extends State<_PageTile> {
       label: label,
       button: true,
       selected: widget.selected,
-      child: InkWell(
+      // Over a photo the InkWell's own focus tint cannot be seen (#642).
+      child: FocusRing(
         borderRadius: border,
-        onTap: () => _openFullScreen(context),
-        child: Container(
-          decoration: BoxDecoration(borderRadius: border, border: outline),
-          child: ClipRRect(
-            borderRadius: border,
-            child: SizedBox(
-              width: _thumbnailWidth,
-              height: _thumbnailHeight,
-              child: _pageImage(page, fit: BoxFit.cover),
+        child: InkWell(
+          borderRadius: border,
+          onTap: () => unawaited(_openFullScreen(context)),
+          child: Container(
+            decoration: BoxDecoration(borderRadius: border, border: outline),
+            child: ClipRRect(
+              borderRadius: border,
+              child: SizedBox(
+                width: _thumbnailWidth,
+                height: _thumbnailHeight,
+                child: _pageImage(page, fit: BoxFit.cover),
+              ),
             ),
           ),
         ),
@@ -226,15 +265,11 @@ class _PageTileState extends State<_PageTile> {
 
   /// Shows this page at full size, with the scan's other pages a step
   /// away, until dismissed.
-  void _openFullScreen(BuildContext context) {
-    unawaited(
-      showDialog<void>(
-        context: context,
-        builder: (_) =>
-            _PagePreview(pages: widget.pages, initialIndex: widget.index),
-      ),
-    );
-  }
+  Future<void> _openFullScreen(BuildContext context) => showScannedPagePreview(
+    context: context,
+    pages: widget.pages,
+    initialIndex: widget.index,
+  );
 }
 
 /// One page of a scan at full size, pinch-zoomable (issue #627): titled

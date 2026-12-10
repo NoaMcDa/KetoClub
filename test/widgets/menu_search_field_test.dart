@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/l10n/generated/app_localizations_en.dart';
@@ -110,6 +111,59 @@ void main() {
 
       // Assert
       expect(field().text, '');
+    });
+
+    testWidgets('is one text field to a screen reader, named once '
+        '(issue #642)', (tester) async {
+      // Arrange
+      final handle = tester.ensureSemantics();
+      await _pump(tester, MenuSearchField(onChanged: (_) {}));
+
+      // Assert: one text-field node, labelled once, the hint not read.
+      final fields = find.semantics.byPredicate(
+        (node) => node.getSemanticsData().flagsCollection.isTextField,
+      );
+      expect(fields, findsOne);
+      expect(
+        fields.evaluate().single.getSemanticsData().label,
+        _en.menuSearchSemanticLabel,
+      );
+      expect(find.text(_en.menuSearchHint), findsOneWidget);
+      handle.dispose();
+    });
+
+    testWidgets('after a screen reader presses Clear, the field has the '
+        'focus and takes typing (issue #642)', (tester) async {
+      // Arrange
+      final handle = tester.ensureSemantics();
+      final reported = <String>[];
+      await _pump(tester, MenuSearchField(onChanged: reported.add));
+      await tester.enterText(find.byType(TextField), 'zzz');
+      await tester.pump();
+
+      // Act: the clear button, as a screen reader presses it.
+      tester.semantics.tap(
+        find.semantics.byPredicate(
+          (node) => node.getSemanticsData().tooltip == _en.menuSearchClear,
+        ),
+      );
+      await tester.pump();
+
+      // Assert: the field has the focus and an open input connection.
+      final editable = tester.state<EditableTextState>(
+        find.byType(EditableText),
+      );
+      expect(editable.widget.focusNode.hasPrimaryFocus, isTrue);
+      expect(tester.testTextInput.hasAnyClients, isTrue);
+
+      // Act: type, with no tap on the field first.
+      tester.testTextInput.enterText('fish');
+      await tester.pump();
+
+      // Assert
+      expect(reported.last, 'fish');
+      expect(find.semantics.byAction(SemanticsAction.setText), findsOne);
+      handle.dispose();
     });
   });
 }

@@ -1843,4 +1843,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String drinksGuideCarbsSemanticLabel(String range) {
     return 'Estimated net carbs, not confirmed: $range';
   }
+
+  @override
+  String drinksGuideCopySemanticLabel(String drink) {
+    return 'Copy text for $drink';
+  }
 }

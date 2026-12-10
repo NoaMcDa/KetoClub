@@ -1846,4 +1846,9 @@ class AppLocalizationsHe extends AppLocalizations {
   String drinksGuideCarbsSemanticLabel(String range) {
     return 'הערכת פחמימות נטו, לא מאומתת: $range';
   }
+
+  @override
+  String drinksGuideCopySemanticLabel(String drink) {
+    return 'העתיקו את הטקסט עבור $drink';
+  }
 }

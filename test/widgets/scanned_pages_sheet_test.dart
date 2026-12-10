@@ -7,6 +7,7 @@ import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/l10n/generated/app_localizations_en.dart';
 import 'package:ketoclub/l10n/generated/app_localizations_he.dart';
 import 'package:ketoclub/models/scanned_menu.dart';
+import 'package:ketoclub/widgets/app_sheet.dart';
 import 'package:ketoclub/widgets/scanned_pages_sheet.dart';
 
 /// The English strings the sheet renders.
@@ -36,6 +37,42 @@ Future<void> _pump(
       body: ScannedPagesSheet(scan: scan, initialPage: initialPage),
     ),
   ),
+);
+
+/// Pumps a button that opens a sheet over [scan] as a modal, the way the
+/// menu screen's page header and "View pages" do, and taps it.
+Future<void> _openModal(
+  WidgetTester tester,
+  ScannedMenu scan, {
+  int? initialPage,
+}) async {
+  await tester.pumpWidget(
+    MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      locale: const Locale('en'),
+      home: Scaffold(
+        body: Builder(
+          builder: (context) => TextButton(
+            onPressed: () => showKetoClubSheet<void>(
+              context: context,
+              builder: (_) =>
+                  ScannedPagesSheet(scan: scan, initialPage: initialPage),
+            ),
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.tap(find.text('open'));
+  await tester.pumpAndSettle();
+}
+
+/// The preview's Close button.
+Finder _previewClose() => find.descendant(
+  of: find.byType(Dialog),
+  matching: find.byTooltip(_en.scannedMenuPagesClose),
 );
 
 void main() {
@@ -146,6 +183,52 @@ void main() {
 
       // Assert
       expect(find.byType(InteractiveViewer), findsOneWidget);
+    });
+
+    testWidgets('opened at a page as a modal, one Close ends the preview '
+        'and the sheet that carried it (issue #642)', (tester) async {
+      // Arrange
+      final scan = ScannedMenu(
+        pages: <ScannedPage>[
+          ScannedPage(mimeType: ScannedPage.png, bytes: _pngBytes),
+          ScannedPage(mimeType: ScannedPage.png, bytes: _pngBytes),
+        ],
+      );
+      await _openModal(tester, scan, initialPage: 1);
+      expect(find.text(_en.scannedPageHeader(2, 2)), findsOneWidget);
+
+      // Act
+      await tester.tap(_previewClose());
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.byType(InteractiveViewer), findsNothing);
+      expect(find.byType(ScannedPagesSheet), findsNothing);
+      expect(find.text('open'), findsOneWidget);
+    });
+
+    testWidgets('opened with no page as a modal ("View pages"), closing a '
+        'preview leaves the sheet open, as before (issue #642)', (
+      tester,
+    ) async {
+      // Arrange
+      final scan = ScannedMenu(
+        pages: <ScannedPage>[
+          ScannedPage(mimeType: ScannedPage.png, bytes: _pngBytes),
+        ],
+      );
+      await _openModal(tester, scan);
+      await tester.tap(find.byType(Image));
+      await tester.pumpAndSettle();
+      expect(find.byType(InteractiveViewer), findsOneWidget);
+
+      // Act
+      await tester.tap(_previewClose());
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.byType(InteractiveViewer), findsNothing);
+      expect(find.byType(ScannedPagesSheet), findsOneWidget);
     });
 
     testWidgets('initialPage on a PDF page opens no full-screen view', (

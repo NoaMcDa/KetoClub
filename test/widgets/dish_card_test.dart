@@ -467,6 +467,9 @@ void main() {
           isButton: true,
           hasTapAction: true,
           hasExpandedState: true,
+          // The node takes the keyboard focus too (issue #642).
+          isFocusable: true,
+          hasFocusAction: true,
         ),
       );
       // What is drawn stays short.
@@ -1757,6 +1760,53 @@ void main() {
 
       // Assert
       expect(find.text(script), findsNothing);
+    });
+
+    testWidgets('the focus stays on the note control when a first note '
+        'turns the add icon into the note row (issue #643)', (tester) async {
+      // Arrange: a card with no note, its add icon focused by keyboard.
+      final row = DishRow(dish: _dish(), category: 'Mains');
+      Widget card(String? note) => DishCard(
+        key: const ValueKey('card'),
+        row: row,
+        localeTag: 'en',
+        onShowScript: (_) {},
+        note: note,
+        onEditNote: (_) {},
+      );
+      await _pump(tester, card(null));
+      var reached = false;
+      for (var press = 0; press < 10 && !reached; press++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        reached =
+            FocusManager.instance.primaryFocus?.context
+                ?.findAncestorWidgetOfExactType<IconButton>() !=
+            null;
+      }
+      expect(reached, isTrue);
+      final focus = FocusManager.instance.primaryFocus!;
+
+      // Act: the note is saved, and the card draws the note row.
+      await _pump(tester, card('An invented note'));
+      await tester.pump();
+
+      // Assert: the same focus, now in the note row.
+      expect(find.text('An invented note'), findsOneWidget);
+      expect(focus.hasPrimaryFocus, isTrue);
+      expect(
+        focus.context!.findAncestorWidgetOfExactType<InkWell>(),
+        isNotNull,
+      );
+      expect(
+        find.ancestor(
+          of: find.text('An invented note'),
+          matching: find.byWidgetPredicate(
+            (w) => w is InkWell && w.focusNode == focus,
+          ),
+        ),
+        findsOneWidget,
+      );
     });
   });
 }

@@ -15,6 +15,11 @@ import 'package:ketoclub/l10n/generated/app_localizations.dart';
 /// elsewhere, say — so a rebuild while the user types (every keystroke
 /// sets the query, which rebuilds the screen) never resets the text or
 /// moves the cursor.
+///
+/// It is one text field to a screen reader (issue #642), named by
+/// `menuSearchSemanticLabel`. The label is laid over the field without
+/// calling it a second text field, and the hint is drawn for the eye only:
+/// announced as well, the empty field would say "Search dishes" twice.
 class MenuSearchField extends StatefulWidget {
   /// Creates a search field showing [query] that reports every change,
   /// including the clear button's tap, through [onChanged].
@@ -37,6 +42,9 @@ class _MenuSearchFieldState extends State<MenuSearchField> {
     text: widget.query,
   );
 
+  /// The field's own focus, so the clear button can hand it back.
+  final FocusNode _focus = FocusNode(debugLabel: 'MenuSearchField');
+
   @override
   void didUpdateWidget(MenuSearchField oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -49,27 +57,49 @@ class _MenuSearchFieldState extends State<MenuSearchField> {
 
   @override
   void dispose() {
+    _focus.dispose();
     _controller.dispose();
     super.dispose();
   }
 
+  /// Empties the field and puts the keyboard focus in it (issue #642).
+  ///
+  /// The clear button leaves the screen with the text it clears. When it
+  /// held the focus, as it does once a screen reader or a browser's own
+  /// focus has moved to it, the focus fell back to the field by default
+  /// and the field looked focused but took no typing. Asking for the
+  /// focus outright opens the field for typing again, which is also what
+  /// someone who has just emptied a search wants next.
   void _clear() {
     _controller.clear();
     widget.onChanged('');
+    _focus.requestFocus();
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    // A label and nothing else: `textField: true` here made this a second
+    // text field around the real one.
     return Semantics(
-      textField: true,
       label: l10n.menuSearchSemanticLabel,
       child: TextField(
         controller: _controller,
+        focusNode: _focus,
         onChanged: widget.onChanged,
         decoration: InputDecoration(
           isDense: true,
-          hintText: l10n.menuSearchHint,
+          // `hint` rather than `hintText`, so it can be kept out of the
+          // semantics tree; the style is the one `hintText` would get.
+          hint: ExcludeSemantics(
+            child: Text(
+              l10n.menuSearchHint,
+              style: theme.textTheme.bodyLarge?.merge(
+                theme.inputDecorationTheme.hintStyle,
+              ),
+            ),
+          ),
           prefixIcon: const Icon(Icons.search),
           // A ValueListenableBuilder over the controller itself — rather
           // than a manual listener plus setState — so the clear button
