@@ -5,6 +5,7 @@ import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/widgets/focus_ring.dart';
 import 'package:ketoclub/widgets/verdict_counter_tiles.dart';
+import 'package:ketoclub/widgets/word_wrap_label.dart';
 
 import '../fakes/focus_ring_probe.dart';
 
@@ -85,7 +86,7 @@ void main() {
       expect(find.text('9'), findsOneWidget);
       expect(find.text('5'), findsOneWidget);
       expect(find.text('24'), findsOneWidget);
-      expect(find.text('ORDER AS-IS'), findsOneWidget);
+      expect(find.text(hyphensJoined('ORDER AS-IS')), findsOneWidget);
       expect(find.text('WITH CHANGES'), findsOneWidget);
       expect(find.text('SKIP'), findsOneWidget);
     });
@@ -276,7 +277,9 @@ void main() {
           ),
         );
         expect(
-          tester.getSemantics(find.text('ORDER AS-IS')).getSemanticsData(),
+          tester
+              .getSemantics(find.text(hyphensJoined('ORDER AS-IS')))
+              .getSemanticsData(),
           matchesSemantics(
             label: 'Order as-is: 1',
             hint: 'Double tap to filter',
@@ -315,13 +318,15 @@ void main() {
       );
 
       // Act
-      await tester.tap(find.text('ORDER AS-IS'));
+      await tester.tap(find.text(hyphensJoined('ORDER AS-IS')));
       await tester.pump();
 
       // Assert
       expect(reported, isEmpty);
       expect(
-        tester.getSemantics(find.text('ORDER AS-IS')).getSemanticsData(),
+        tester
+            .getSemantics(find.text(hyphensJoined('ORDER AS-IS')))
+            .getSemanticsData(),
         matchesSemantics(
           label: 'Order as-is: 0',
           isButton: true,
@@ -371,7 +376,7 @@ void main() {
       );
 
       // Act
-      await tester.tap(find.text('ORDER AS-IS'));
+      await tester.tap(find.text(hyphensJoined('ORDER AS-IS')));
       await tester.pump();
 
       // Assert

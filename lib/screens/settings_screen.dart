@@ -14,6 +14,7 @@ import 'package:ketoclub/state/theme_mode_controller.dart';
 import 'package:ketoclub/theme/verdict_colors.dart';
 import 'package:ketoclub/widgets/app_sheet.dart';
 import 'package:ketoclub/widgets/content_width.dart';
+import 'package:ketoclub/widgets/word_wrap_label.dart';
 import 'package:provider/provider.dart';
 
 /// Scopes a test's finder to the language section's segmented control, so
@@ -722,8 +723,12 @@ ButtonStyle _segmentStyle(BuildContext context) => SegmentedButton.styleFrom(
 
 /// A segment's label: centred, and wrapping onto a second line when it is
 /// too long for its segment. It used to scale down to fit one line (#482),
-/// which drew long Hebrew labels at about 8px (#583).
-Widget _segmentLabel(String text) => Text(text, textAlign: TextAlign.center);
+/// which drew long Hebrew labels at about 8px (#583). It wraps only
+/// between words (R5 T16): at a large text size a word wider than its
+/// segment broke in the middle ("להזמי / ן"), and now the label is drawn
+/// just small enough for that word instead.
+Widget _segmentLabel(String text) =>
+    WordWrapLabel(text, textAlign: TextAlign.center);
 
 /// A section heading in the artboard's style (`.design/Settings.dc.html`):
 /// small, extra-bold, letter-spaced and muted, sitting just above its

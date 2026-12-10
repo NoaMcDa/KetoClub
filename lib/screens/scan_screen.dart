@@ -23,6 +23,7 @@ import 'package:ketoclub/widgets/failure_copy.dart';
 import 'package:ketoclub/widgets/focus_ring.dart';
 import 'package:ketoclub/widgets/scan_failure_copy.dart';
 import 'package:ketoclub/widgets/scanned_pages_sheet.dart';
+import 'package:ketoclub/widgets/word_wrap_label.dart';
 import 'package:provider/provider.dart';
 
 /// The Scan tab (architecture.md §6.6, D15, D18; issues #11, #82, #83):
@@ -378,23 +379,25 @@ class _ScanScreenState extends State<ScanScreen> {
               style: SegmentedButton.styleFrom(
                 padding: const EdgeInsets.symmetric(horizontal: 8),
               ),
+              // Each label wraps only between words, and is drawn smaller
+              // when one word is wider than its segment (R5 T16).
               segments: [
                 ButtonSegment(
                   value: _ScanMode.pages,
-                  label: Text(l10n.scanScreenModePages),
+                  label: _modeLabel(l10n.scanScreenModePages),
                 ),
                 ButtonSegment(
                   value: _ScanMode.paste,
-                  label: Text(l10n.scanScreenModePaste),
+                  label: _modeLabel(l10n.scanScreenModePaste),
                 ),
                 ButtonSegment(
                   value: _ScanMode.website,
-                  label: Text(l10n.scanScreenModeWebsite),
+                  label: _modeLabel(l10n.scanScreenModeWebsite),
                 ),
                 if (controller.qrAvailable)
                   ButtonSegment(
                     value: _ScanMode.qr,
-                    label: Text(l10n.scanScreenModeQr),
+                    label: _modeLabel(l10n.scanScreenModeQr),
                   ),
               ],
               selected: <_ScanMode>{mode},
@@ -423,6 +426,12 @@ class _ScanScreenState extends State<ScanScreen> {
       message: l10n.scanScreenPhotosNotAvailable,
     ),
   ];
+
+  /// A mode's label in the row of modes: centred, wrapping only between
+  /// words, and drawn smaller when one word is wider than its segment,
+  /// rather than broken inside it or run into the rounded edge (R5 T16).
+  static Widget _modeLabel(String text) =>
+      WordWrapLabel(text, textAlign: TextAlign.center);
 
   /// "Photos & PDF": the three pickers, the pages collected, the analysis'
   /// progress or failure, Analyse pages, and under it the line saying

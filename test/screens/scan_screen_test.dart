@@ -23,6 +23,7 @@ import 'package:ketoclub/widgets/app_notice.dart';
 import 'package:ketoclub/widgets/control_semantics.dart';
 import 'package:ketoclub/widgets/scan_failure_copy.dart';
 import 'package:ketoclub/widgets/scanned_pages_sheet.dart';
+import 'package:ketoclub/widgets/word_wrap_label.dart';
 import 'package:provider/provider.dart';
 
 import '../fakes/fake_clock.dart';
@@ -211,7 +212,7 @@ int _semanticsMentions(WidgetTester tester, String text) {
 
 /// Selects the mode segment labelled [label] (issue #247).
 Future<void> _selectMode(WidgetTester tester, String label) async {
-  await tester.tap(find.text(label));
+  await tester.tap(find.text(hyphensJoined(label)));
   await tester.pumpAndSettle();
 }
 
@@ -2327,7 +2328,7 @@ void main() {
       await _selectMode(tester, _he.scanScreenModeQr);
 
       // Assert
-      expect(find.text(_he.scanScreenModePages), findsOneWidget);
+      expect(find.text(hyphensJoined(_he.scanScreenModePages)), findsOneWidget);
       expect(find.text(_he.scanScreenModePaste), findsOneWidget);
       expect(find.text(_he.scanScreenQrIntro), findsOneWidget);
       expect(_scanQr(_he), findsOneWidget);

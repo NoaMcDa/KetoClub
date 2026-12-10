@@ -4,6 +4,7 @@ import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/theme/verdict_colors.dart';
 import 'package:ketoclub/widgets/control_semantics.dart';
 import 'package:ketoclub/widgets/focus_ring.dart';
+import 'package:ketoclub/widgets/word_wrap_label.dart';
 
 /// The three verdict counters that double as the menu filter (issue #29):
 /// *"The three counters under the venue name are the filter — tap one"*
@@ -242,7 +243,9 @@ class _Tile extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 3),
-                  Text(
+                  // Wraps between words only, never after the hyphen of
+                  // "AS-IS" or inside a word (R5 T16).
+                  WordWrapLabel(
                     label.toUpperCase(),
                     style: theme.textTheme.labelSmall?.copyWith(
                       fontSize: 9.5,
