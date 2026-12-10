@@ -1,4 +1,4 @@
-# KetoClub — handoff after Phase 1, the Phase 3 backend, Phase 2, Phase 4's scan core, Phase 8, D25, Keton (D31), No Gemini (D32), token-free scans (D33), nothing left for a language model (D34), PDF shrinking (D35), the photo reader decision (D36), two Settings groups out (D37), Wolt and 10bis off the server (D39) and no consent banner (D42)
+# KetoClub — handoff after Phase 1, the Phase 3 backend, Phase 2, Phase 4's scan core, Phase 8, D25, Keton (D31), No Gemini (D32), token-free scans (D33), nothing left for a language model (D34), PDF shrinking (D35), the photo reader decision (D36), two Settings groups out (D37), Wolt and 10bis off the server (D39), no consent banner (D42) and Keton 0.5.1 serving (D43)
 
 Written at the end of the session that built Phase 1, updated at the close of
 issue #36 after a second wave of parallel work substantially extended it,
@@ -32,6 +32,21 @@ request.
 ---
 
 ## What shipped
+
+**D43 — Keton 0.5.1 replaces Keton 0.4 (2026-12-10, #538, branch
+`claude/keton-051-switch`).** Read `architecture.md` D43 and
+`docs/KETON_0_5_1.md`. The owner signed off the nine-row gate (all pass
+against 0.4; row 9, red dishes shown green, is new) and confirmed the
+interval rule. The bundle is in the private Hugging Face repository
+`keton` under the tag `keton-0.5.1`; every configured pin is
+`MODEL_BUNDLE_VERSION=0.5.1`,
+`MODEL_BUNDLE_SHA256=c4d2655581b2bd19a6d7be3ddd2a5d850c0412437585e7ba662171b93111ed8f`
+(`backend/.env.example`, `docs/RUNNING.md`, the owner's
+`ml/ui_test/run_backend*.sh`). `keton-0.4` stays on disk and under its tag
+as the rollback (`docs/MODEL_RELEASE.md` §5, rehearsed, §7). No code
+changed: the app's chip reads the version from the stamp. Known weak
+spots: a restaurant website's green drinks (0 of 10 shown green) and one
+gold dish labelled yellow shown green.
 
 **D42 — No consent banner: using the app accepts the terms of use
 (2026-12-08, issue #604, branch `claude/terms-604`).** Read
@@ -304,14 +319,16 @@ fallback, it is history. In short:
 `claude/keton-epic`).** Read `architecture.md` D31 first; `backend/README.md`
 is the operator's view and `docs/KETON_EVAL.md` the numbers. In short:
 
-- **What it is.** Keton 0.4 is a dish classifier trained on labelled Israeli
+- **What it is.** Keton (0.5.1 since D43; 0.4 is described here) is a dish
+  classifier trained on labelled Israeli
   Wolt menus (`ml/tags/`, #513), exported to one fp32 ONNX graph with a model
   card (`ml/tags/export_onnx.py`, #515; run `tags_v2_tags_r1/seed_2026`,
   exported 2026-12-01, parity passed with 0 decision changes on 512 dev
   dishes). The bundle (`model.onnx` 563 MB, `tokenizer.json`,
   `model_card.json`) is **not in git**. The owner chose a private Hugging Face
-  repository `keton`, one tag per version, on 2026-12-02 (#520); **nothing has
-  been uploaded**, and `backend/bundle/` is git-ignored.
+  repository `keton`, one tag per version, on 2026-12-02 (#520);
+  `keton-0.4` was uploaded on 2026-12-08 and `keton-0.5.1` on 2026-12-10
+  (D43), and `backend/bundle/` is git-ignored.
 - **Where it runs.** On the backend only (`backend/app/model/`). With
   `CLASSIFIER_ENGINE=keton` and `MODEL_BUNDLE_PATH` set, the server's order
   for a text menu is the analysis cache, Keton, the rule engine
@@ -332,7 +349,7 @@ is the operator's view and `docs/KETON_EVAL.md` the numbers. In short:
   (#523), a named keto option (#525) and a word bank (#548).
 - **In the app.** The stamp is `ModelEngine` (#514); the UI asks three
   engine predicates instead of testing types (#518). The chip reads "Keton
-  0.4" and the legend has Keton lines (#528); the dish card shows Keton's
+  <version>" ("Keton 0.5.1" since D43) and the legend has Keton lines (#528); the dish card shows Keton's
   reason line, with no carb chip and no carb budget (#529, #548; D34 deleted
   both for every engine); the dietary
   toggles are not applied (#526; D37 removed them from Settings); the "Ask about this menu" action is hidden
@@ -351,11 +368,10 @@ is the operator's view and `docs/KETON_EVAL.md` the numbers. In short:
   `backend/app/model/bundle_pin.py`, `tools/fetch_model_bundle.py`), the
   measured budget and chosen defaults (#532, #552: `docs/KETON_BUDGET.md`),
   the hosting fit on paper (#537: `docs/KETON_HOSTING_FIT.md`), the release
-  runbook (#538: `docs/MODEL_RELEASE.md`, which says nothing in it has been
-  run) and the int8 measuring tool (#508: `tools/model_int8.py`,
+  runbook (#538: `docs/MODEL_RELEASE.md`, run end to end for 0.5.1, D43)
+  and the int8 measuring tool (#508: `tools/model_int8.py`,
   `docs/KETON_ON_PHONE.md`; no phone was used).
-- **Not built:** the upload of the bundle (nothing is in the Hugging Face
-  repository), #540 (no Dockerfile), #534 (mixed-language measurement; English
+- **Not built:** #540 (no Dockerfile), #534 (mixed-language measurement; English
   is measured, 0.4 scored 54%, `docs/KETON_ENGLISH_EVAL.md`), #542, #543.
   Nothing is hosted, no real MongoDB has been used, no container has run, and
   Keton has never run on a phone, in a real browser, or anywhere but one
@@ -1172,7 +1188,8 @@ this is the short list.
   (Phase 2, issue #41/#42) records what a Discovery venue card may claim before
   its menu is opened — a score and counts only for venues already cached on the
   device, nothing fetched on load or scroll.
-- D42 (`architecture.md` §14) is this branch's newest entry: no consent banner,
+- D43 (`architecture.md` §14) is the newest entry: Keton 0.5.1 serves, 0.4
+  is the rollback (#538). D42: no consent banner,
   the consent comes from the terms of use (#604). D41 is #601's.
 - D39 (`architecture.md` §14): the backend leaves Wolt and
   10bis alone, the quick score and platform photos go

@@ -518,6 +518,7 @@ ketoclub/
 ├── docs/KETON_BUDGET.md                  # Keton's measured latency, memory and chosen defaults (#532, #552)
 ├── docs/KETON_HOSTING_FIT.md             # which free tiers fit Keton, on paper (#537)
 ├── docs/MODEL_RELEASE.md                 # how a bundle is released, pinned and rolled back (#538)
+├── docs/KETON_0_5_1.md                   # the serving bundle: gate, drinks, weaknesses, latency (#538, D43)
 ├── docs/KETON_ON_PHONE.md                # the int8 desktop simulation of a phone (#508)
 ├── docs/OCR_RESEARCH.md                  # the free Hebrew readers measured (#505, D33)
 ├── docs/OCR_PHOTO_BAKEOFF.md             # the photo reader bake-off and its recommendation (#572, D36)
@@ -4433,12 +4434,15 @@ or not, on the device and on the server. It did not change the system prompt.
   (`backend/app/services/model_bundle.py`) downloads a pinned bundle, with
   seven exit statuses. Evidenced by tests over a stand-in bundle and a mocked
   HTTP client, and by hashing the real 563 MB graph (1.1 to 1.2 s) on the
-  desktop; **it has never downloaded from a real repository.**
+  desktop; **it has never downloaded from a real repository.** *(D43: it
+  fetched `keton-0.5.1` from the real repository on 2026-12-10, `ready`.)*
 - **The publishing decision (#520).** The owner decided on 2026-12-02: a
   private Hugging Face model repository named `keton`, the three files at its
   root, one git tag `keton-<version>` per version, never moved. **The upload
   has not been done**; the repository's address and the bundle's checksum are
   not recorded anywhere yet (`backend/README.md`, "Publishing a bundle").
+  *(Since done: `keton-0.4` on 2026-12-08 and `keton-0.5.1` on 2026-12-10;
+  addresses and checksums in `docs/MODEL_RELEASE.md` §7, D43.)*
 - **The measured budget (#532).** `docs/KETON_BUDGET.md`: on the desktop, 60
   dishes p95 about 6 s generated and 10.4 s from a real Wolt menu, 150 dishes
   p95 23.8 s and 17.8 s, a peak of about 1.1 GiB resident for the whole server
@@ -4453,6 +4457,7 @@ or not, on the device and on the server. It did not change the system prompt.
   says how a bundle is named, what its card must hold, the gate, publishing,
   pinning, rollback and who approves. It says itself that nothing in it has
   been run end to end: no bundle has been released and none uploaded.
+  *(D43: run end to end for `keton-0.5.1` on 2026-12-10, locally.)*
 - **The quantisation tool, measuring only (#508).** `tools/model_int8.py` and
   `docs/KETON_ON_PHONE.md`: a desktop simulation of phone limits. The int8
   graph is not served and not published, and no phone was used.
@@ -5584,6 +5589,63 @@ three must be kept true together. Settings' consent text still says
 "Untick this to keep every menu on this device", which is loose on the web
 build, where a restaurant's website is fetched through the server's proxy
 (it keeps nothing); the terms page says it precisely.
+
+---
+
+### D43 — Keton 0.5.1 replaces Keton 0.4 as the serving bundle
+
+*(Amends D31's "nothing has been uploaded" and "the release runbook, not
+yet exercised", and D40's numbers for the bundle that serves. The owner's
+decision page, 2026-12-10 00:42; issue #538, branch
+`claude/keton-051-switch`.)*
+
+**Why.** Keton 0.4 showed most keto-safe plain drinks yellow or red (69 of
+170 held-out green drinks shown green), and Keton 0.5, trained with English
+twins, fixed that at the cost of sugary drinks shown green (79 of 295 red
+held-out drinks). Keton 0.5.1 is 0.5's data plus 4,246 labelled plain
+drinks under the owner's drink rulings, and on the same held-out drinks
+shows 155 of 170 green ones green and 5 of 295 red ones green
+(`docs/KETON_0_5_1.md`).
+
+**What was decided.**
+
+1. **Serve `keton-0.5.1`** (run `tags_v2_tags_051/seed_2026`, chosen on dev
+   by a rule written before training). Its pin is
+   `MODEL_BUNDLE_VERSION=0.5.1`,
+   `MODEL_BUNDLE_SHA256=c4d2655581b2bd19a6d7be3ddd2a5d850c0412437585e7ba662171b93111ed8f`,
+   the bundle in the owner's private Hugging Face repository `keton` under
+   the tag `keton-0.5.1`. The owner's sign-off of the filled-in gate table
+   is this decision.
+2. **Keton 0.4 is the rollback**, kept on disk (`backend/bundle/keton-0.4`)
+   and under its tag; its pin is `0.4` and `5902f900…3558`. Nothing written
+   under 0.4 (analysis cache rows, `stored_menus`, prediction-log records)
+   is rewritten: the cache key carries the version, so 0.4's rows are
+   simply no longer read while 0.5.1 serves.
+3. **The gate's interval rule is confirmed as written**: rows 4 and 5 pass
+   when the candidate's 95% Wilson interval overlaps the serving bundle's or
+   lies above it. #538's open point is closed.
+4. **The gate has a ninth row**, a red dish shown green, on every labelled
+   set no bundle trains on: an exact one-sided sign test on the dishes where
+   the two bundles differ, failing at p < 0.05 (`docs/MODEL_RELEASE.md` §3).
+   0.5.1: 20 → 7 of 1,894 red, 4 new and 17 fixed, p = 0.9993.
+
+**What ran.** The runbook end to end for the first time
+(`docs/MODEL_RELEASE.md` §7): published and tagged, fetched back by
+`tools/fetch_model_bundle.py` (`ready`, three digests equal to the card's),
+a local backend on its own port answering `/v1/health` with
+`"model_version":"0.5.1"` and an invented Hebrew menu stamped Keton 0.5.1,
+the kill switch, a rollback to 0.4 and forward again, and the latency
+budget timed for both bundles side by side. The app needed no change: its
+chip reads the version from the stamp. There is still no hosted backend
+(#109), so "serving" means every configured pin in this repository and on
+the owner's machine.
+
+**Cost.** One more gold dish shown green that is labelled yellow (17
+shown green, 16 right; 0.4: 16 of 16); four red dishes newly shown green
+(three held-out drinks, one Hebrew test dish), outweighed in row 9 by 17
+fixed; a restaurant website's green drinks are still none shown green (0
+of 10); every menu analysed by 0.4 is analysed again on its next request,
+since its cache rows carry 0.4's version.
 
 ---
 

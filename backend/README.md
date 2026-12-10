@@ -848,7 +848,7 @@ requested.
 | Host | A **private** Hugging Face model repository named `keton` under the owner's account. Not public, not a GitHub release |
 | Licence | None chosen. It matters only if the repository is made public later, and must be decided before that |
 | Layout | The three files `model.onnx`, `tokenizer.json`, `model_card.json` at the repository root, as three files, not an archive |
-| Versions | One git tag per version, named `keton-<version>` after the card (the first `keton-0.4`). A tag is never moved or reused |
+| Versions | One git tag per version, named `keton-<version>` after the card (the first `keton-0.4`; `keton-0.5.1` serves since 2026-12-10, D43, and 0.4 is its rollback; checksums in `docs/MODEL_RELEASE.md` section 7). A tag is never moved or reused |
 | Checksum | `MODEL_BUNDLE_SHA256` is the sha256 of `model_card.json`, which records the digests of the other two, so it covers all three files |
 | Address | `MODEL_BUNDLE_URL=https://huggingface.co/<account>/keton/resolve/keton-<version>`; the helper fetches `<url>/<file>` |
 | Access | `MODEL_BUNDLE_TOKEN`, a read token for the repository |
@@ -1416,7 +1416,7 @@ the full list with defaults and descriptions.
 | Variable | Default | Meaning |
 |---|---|---|
 | `MODEL_BUNDLE_PATH` | unset | A local folder holding the Keton bundle (`model.onnx`, `tokenizer.json`, `model_card.json`). Unset → nothing is loaded and `onnxruntime` is never imported; a bundle that fails to load is logged once and is `notConfigured` (#522) |
-| `MODEL_BUNDLE_VERSION` | unset | The pinned card `version` (e.g. `0.4`); the bundle is `keton-<version>`. Set with `MODEL_BUNDLE_SHA256`; both unset → no pin and nothing is hashed (#520) |
+| `MODEL_BUNDLE_VERSION` | unset | The pinned card `version` (e.g. `0.5.1`, the serving bundle); the bundle is `keton-<version>`. Set with `MODEL_BUNDLE_SHA256`; both unset → no pin and nothing is hashed (#520) |
 | `MODEL_BUNDLE_SHA256` | unset | The sha256 of the bundle's `model_card.json`, which records the other two members' digests. Set → the bundle is verified at startup before it loads, off the event loop; a mismatch is logged once without a path and is `notConfigured` (#520) |
 | `MODEL_BUNDLE_URL` | unset | The https address `tools/fetch_model_bundle.py` fetches the three files under (`<url>/<file>`). No default; never read by the server; refused without the pin or without https. The bundle's address is `https://huggingface.co/<account>/keton/resolve/keton-<version>` (a private repository, one tag per version); rollback points it at the previous tag (#520) |
 | `MODEL_BUNDLE_TOKEN` | unset | A Hugging Face read token for the private bundle repository. Read only by `tools/fetch_model_bundle.py`, never by the server. Sent as `Authorization: Bearer <token>` only to the origin of `MODEL_BUNDLE_URL`, never across a redirect to another host; never logged, printed or in a repr. Unset → no header is sent, and the private repository answers 401 or 404 (#520) |

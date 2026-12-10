@@ -136,8 +136,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 > heading and skip upsell option groups.** See `architecture.md` D30.
 >
 > **D31 (epic #511, `claude/keton-epic`) lets the backend answer a text menu
-> with Keton**, KetoClub's own trained dish classifier (version 0.4, an
-> encoder exported to an fp32 ONNX graph and run on the server's CPU,
+> with Keton**, KetoClub's own trained dish classifier (version 0.5.1 since
+> D43, 0.4 before it, an encoder exported to an fp32 ONNX graph and run on the server's CPU,
 > `backend/app/model/`). With `CLASSIFIER_ENGINE=keton` and a bundle at
 > `MODEL_BUNDLE_PATH`, the server's order for a text menu is the analysis
 > cache, Keton, then the rule engine, and **nothing on that path calls
@@ -152,22 +152,27 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 > (#544–#547); the reasons and waiter lines are templates in
 > `constants.dart` (#523), a named keto option (#525) and a word bank
 > (#548). The result is stamped `ModelEngine` (`{kind: "model", model:
-> "keton", version: "0.4"}`) and shows a "Keton 0.4" chip; the dietary
+> "keton", version: "0.5.1"}`) and shows a "Keton 0.5.1" chip; the dietary
 > toggles (since removed from Settings, D37) were not applied to it, it has no carb estimate (so no carb
 > budget), and the "Ask about this menu" action is hidden for it. An optional
 > MongoDB prediction log (`MONGODB_URI`, #535) keeps each prediction with no
-> install id. Scored offline in `docs/KETON_EVAL.md` (test: 89.8% accuracy,
-> 92.1% green precision, 3 red dishes called green). **Keton has run only on
+> install id. Scored offline in `docs/KETON_EVAL.md` for 0.4 (test: 89.8%
+> accuracy, 92.1% green precision, 3 red dishes called green) and in
+> `docs/KETON_0_5_1.md` for 0.5.1 (90.9%, 92.3%, 2). **Keton has run only on
 > one desktop**: it is not hosted and its latency and memory were measured
 > there only (#532, `docs/KETON_BUDGET.md`; defaults batch 1, 1 thread, 1
 > slot, 100 dishes a request (the rest in a background pass, D38), a 45 s
 > deadline, a bucket of 3 a minute and 180 a day).
 > The bundle is pinned by `MODEL_BUNDLE_VERSION` and `MODEL_BUNDLE_SHA256` and
 > verified at startup (#520, `backend/app/model/bundle_pin.py`); the owner
-> chose a private Hugging Face repository `keton` for it (2026-12-02), but
-> **nothing has been uploaded**, and the release runbook
-> (`docs/MODEL_RELEASE.md`, #538) and the hosting fit (`docs/KETON_HOSTING_FIT.md`,
-> #537, on paper) have never been exercised. The same run widened the rule
+> chose a private Hugging Face repository `keton` for it (2026-12-02).
+> **D43 (#538, 2026-12-10): Keton 0.5.1 serves**, published and tagged
+> `keton-0.5.1` there beside `keton-0.4` (the rollback, kept on disk), pinned
+> `MODEL_BUNDLE_VERSION=0.5.1` and `MODEL_BUNDLE_SHA256=c4d26555…11ed8f`; the
+> release runbook (`docs/MODEL_RELEASE.md`) ran end to end for it on one
+> desktop, with a nine-row gate (row 9: red dishes shown green) and the
+> interval rule confirmed. The hosting fit (`docs/KETON_HOSTING_FIT.md`,
+> #537, on paper) has never been exercised. The same run widened the rule
 > vocabulary by 154 triggers (#525), which changes rule-engine verdicts for
 > everyone.
 >
@@ -998,9 +1003,8 @@ up next.
   not hidden; it would need an engine that costs nothing to run.
 - **Keton's delivery (D31).** Built since #541: the pin and its startup
   check (#520), the measured budget (#532), the hosting fit on paper (#537),
-  the runbook (#538) and the int8 measuring tool (#508). **Not built:** the
-  upload of the bundle to the private Hugging Face repository the owner chose
-  (nothing has been uploaded), a backend image that fetches the bundle (#540;
+  the runbook (#538, run end to end for 0.5.1, D43) and the int8 measuring
+  tool (#508). **Not built:** a backend image that fetches the bundle (#540;
   there is no Dockerfile at all, #171), the mixed-language measurement
   (#534; English was measured by #550, `docs/KETON_ENGLISH_EVAL.md`, and 0.4
   scored 54% on it), delivery mode (#542) and learning from use (#543). Keton
@@ -1174,7 +1178,8 @@ Built, but not confirmed end to end, and not to be reported as done:
   outside the tests (D36).** The bake-off ran Surya by hand on one Windows
   desktop with a GPU, on 23 photos and one transcriber's truth; its CPU time
   (200 to 490 s a page) is from 8 desktop cores. The joined pipeline ran for
-  real once, on that desktop's GPU with the real Keton 0.4 bundle and
+  real once, on that desktop's GPU with the real Keton 0.4 bundle (0.5.1
+  serves since D43) and
   Tesseract, on two public #505 photo units: first answers in 6.0 s and
   4.3 s, improved answers in 19.8 s and 13.4 s, and both kept the first
   reading (it had more described dishes). The owner's photographs, where the
@@ -1199,7 +1204,7 @@ Built, but not confirmed end to end, and not to be reported as done:
    is Phase 3's remaining milestone (community database, reviews, submissions;
    `backend_plan.md` §5 milestone C, issues #105–#108) and the token-free
    scan reader's next steps (D33: photographs, the app's upload size, a scan
-   rate limit before hosting). §14 has the decisions log D1–D38, §17 the open
+   rate limit before hosting). §14 has the decisions log D1–D43, §17 the open
    questions with the default the code follows.
 3. The convention documents: `PR_CONVENTIONS.md`, `ISSUE_CONVENTIONS.md`,
    `MILESTONE_CONVENTIONS.md`, `UNIT_TEST_CONVENTIONS.md`, `FLOW_TEST_CONVENTIONS.md`.

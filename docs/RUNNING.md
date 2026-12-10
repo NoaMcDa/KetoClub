@@ -120,15 +120,15 @@ search.
 
 Keton is the backend's own dish classifier. It is **optional and off by
 default**; without it the backend answers text menus with the rule engine.
-Nothing here has been run against a hosted backend, and **the bundle has not
-been uploaded yet** (the owner chose a private Hugging Face repository named
-`keton`, one tag per version; `backend/README.md`, "Publishing a bundle"). So
-today you need a bundle folder you already have. There is no Gemini key to set
+Nothing here has been run against a hosted backend. The bundles are
+published in the owner's private Hugging Face repository `keton`, one tag per
+version (`backend/README.md`, "Publishing a bundle"); **the one serving is
+`keton-0.5.1`** since 2026-12-10, and `keton-0.4` is the rollback
+(`docs/MODEL_RELEASE.md`, section 7, has both checksums). There is no Gemini key to set
 or to leave empty: since D32 no code reads one.
 
 1. **Get the bundle.** Either use a folder that already holds `model.onnx`,
-   `tokenizer.json` and `model_card.json`, or, once one is published, fetch
-   it with a Hugging Face read token (the commands and the exit statuses are
+   `tokenizer.json` and `model_card.json`, or fetch it with a Hugging Face read token (the commands and the exit statuses are
    in `backend/README.md`, "Pinning and fetching the bundle"):
 
    ```bash
@@ -140,23 +140,27 @@ or to leave empty: since D32 no code reads one.
 2. **Set the pin and switch it on**, in `backend/.env`:
 
    ```bash
-   MODEL_BUNDLE_PATH=bundle/keton-0.4          # the folder from step 1
-   MODEL_BUNDLE_VERSION=0.4                    # the card's version
-   MODEL_BUNDLE_SHA256=<sha256 of model_card.json>
+   MODEL_BUNDLE_URL=https://huggingface.co/<account>/keton/resolve/keton-0.5.1
+   MODEL_BUNDLE_PATH=bundle/keton-0.5.1        # the folder from step 1
+   MODEL_BUNDLE_VERSION=0.5.1                  # the card's version
+   MODEL_BUNDLE_SHA256=c4d2655581b2bd19a6d7be3ddd2a5d850c0412437585e7ba662171b93111ed8f
    CLASSIFIER_ENGINE=keton
    KETON_SOURCES=wolt,tenbis,scan,website      # the default; list fewer to narrow it
    ```
 
    `sha256sum model_card.json` gives the digest. A bundle that does not match
    the pin is not loaded: the server still starts and answers with the rule
-   engine. Leaving both pin settings empty loads the bundle unchecked.
+   engine. Leaving both pin settings empty loads the bundle unchecked. To go
+   back to the previous bundle, pin `keton-0.4` (version `0.4`, checksum
+   `5902f90009a254696caa1892c3af237ff5acd897383ac20318839dbd57ec3558`) and
+   restart (`docs/MODEL_RELEASE.md`, section 5).
 
 3. **Start it and check `/v1/health`:**
 
    ```bash
    uv run uvicorn app.main:app --reload --port 8000
    curl http://localhost:8000/v1/health
-   # {"status":"ok",...,"model_configured":true,"model_version":"0.4"}
+   # {"status":"ok",...,"model_configured":true,"model_version":"0.5.1"}
    ```
 
    `model_configured: false` means no bundle is loaded; the server log has one
@@ -168,7 +172,7 @@ or to leave empty: since D32 no code reads one.
    flutter run -d chrome --dart-define=KETOCLUB_BACKEND_URL=http://localhost:8000
    ```
 
-   A menu analysed by Keton shows a "Keton 0.4" chip; one answered by the
+   A menu analysed by Keton shows a "Keton 0.5.1" chip; one answered by the
    rules shows "rules". The defaults (one thread, one slot, 100 dishes at most
    per menu, a 45 s deadline) were measured on one desktop
    (`docs/KETON_BUDGET.md`); the model's release process is
