@@ -171,6 +171,15 @@ def _assert_round_trips(body: dict[str, Any]) -> None:
             "https://cafe-noir.example/%D7%AA%D7%A4%D7%A8%D7%99%D7%98",
         ),
         ("https://8.8.8.8/", "https://8.8.8.8"),
+        # R5 T8: a host in Hebrew letters is stored in its ASCII form.
+        (
+            "https://קפה.co.il/תפריט/",
+            "https://xn--8db5ai.co.il/%D7%AA%D7%A4%D7%A8%D7%99%D7%98",
+        ),
+        ("https://CAFÉ.example/", "https://xn--caf-dma.example"),
+        ("https://קפה-נואר.co.il", "https://xn----0hckf8cvauo.co.il"),
+        ("https://a%2Fb.co.il/", None),
+        ("https://%FF.co.il/", None),
         ("ftp://cafe-noir.example/", None),
         ("https://localhost/", None),
         ("https://cafe.local/", None),
