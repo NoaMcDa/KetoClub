@@ -238,7 +238,8 @@ final class DirectWebsiteFetcher implements WebsiteFetcher {
     if (status == 404 || status == 410) {
       unawaited(response.stream.drain<void>().catchError((Object _) {}));
       return WebsiteFetchFailed(
-        reason: MenuFetchFailureReason.notFound,
+        // The site's own 404 (issue #637): a page, not a venue.
+        reason: MenuFetchFailureReason.websitePageNotFound,
         statusCode: status,
       );
     }

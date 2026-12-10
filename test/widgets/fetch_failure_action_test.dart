@@ -42,6 +42,7 @@ const _scanFirst = <MenuFetchFailureReason>[
   MenuFetchFailureReason.websiteRefused,
   MenuFetchFailureReason.jsOnlyPage,
   MenuFetchFailureReason.websiteTooLarge,
+  MenuFetchFailureReason.websitePageNotFound,
   MenuFetchFailureReason.blockedByBrowser,
 ];
 
@@ -220,6 +221,57 @@ void main() {
         expect(tapped, ['scan', 'copy', 'back']);
       });
     }
+
+    for (final cause in MenuAnalysisFailureReason.values) {
+      final passes = FetchFailureAction.pdfRetryMayHelp(cause);
+      testWidgets('a PDF that could not be read for $cause offers '
+          '${passes ? 'Try again' : '"Paste or scan a menu"'} first '
+          '(issue #637)', (tester) async {
+        // Act
+        await _pump(
+          tester,
+          FetchFailureAction(
+            reason: MenuFetchFailureReason.websitePdfUnread,
+            pdfFailure: cause,
+            onRetry: () {},
+            onBack: () {},
+            onOpenScan: () {},
+          ),
+        );
+
+        // Assert
+        final first = passes ? _en.actionRetry : _en.actionOpenScan;
+        expect(_labels(tester).first, first);
+        expect(find.widgetWithText(FilledButton, first), findsOneWidget);
+        expect(find.byType(FilledButton), findsOneWidget);
+        expect(
+          find.text(_en.actionRetry),
+          passes ? findsOneWidget : findsNothing,
+        );
+      });
+    }
+
+    test('a PDF with no dishes, or one no reader on this server reads, is '
+        'not worth asking again; a timeout or an unknown cause is (#637)', () {
+      // Assert
+      expect(
+        FetchFailureAction.pdfRetryMayHelp(
+          MenuAnalysisFailureReason.noDishesFound,
+        ),
+        isFalse,
+      );
+      expect(
+        FetchFailureAction.pdfRetryMayHelp(
+          MenuAnalysisFailureReason.notConfigured,
+        ),
+        isFalse,
+      );
+      expect(
+        FetchFailureAction.pdfRetryMayHelp(MenuAnalysisFailureReason.timeout),
+        isTrue,
+      );
+      expect(FetchFailureAction.pdfRetryMayHelp(null), isTrue);
+    });
 
     testWidgets('scanNotSaved opens the Scan tab first, with the way back '
         'beside it and no link (issues #595, #623)', (tester) async {

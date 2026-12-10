@@ -150,6 +150,7 @@ WebsiteFetcher websiteFetcherFor({
         client: client,
         proxyBase: proxyBase,
         installIdStore: installIdStore,
+        connectivity: connectivity,
       )
     : DirectWebsiteFetcher(client: client, connectivity: connectivity);
 
@@ -261,13 +262,15 @@ const Duration backendMenuTimeout = Duration(seconds: 120);
 /// The backend is asked only while those options carry the user's
 /// analysis consent: its route analyses what it reads, so without it the
 /// device reads the menu its own way. Without a [backendBase] the answer
-/// is [direct] itself. Constructing either performs no I/O.
+/// is [direct] itself. [connectivity] lets the backend adapter tell a
+/// device that looks offline from a server that is down (issue #637). Constructing either performs no I/O.
 PlatformMenuAdapter websiteMenuAdapterFor({
   required Uri? backendBase,
   required http.Client client,
   required InstallIdStore installIdStore,
   required Future<ClassificationOptions> Function() readOptions,
   required PlatformMenuAdapter direct,
+  Connectivity? connectivity,
 }) {
   if (backendBase == null) return direct;
   Future<bool> consentGiven() async =>
@@ -279,6 +282,7 @@ PlatformMenuAdapter websiteMenuAdapterFor({
       installIdStore: installIdStore,
       readOptions: readOptions,
       timeout: backendMenuTimeout,
+      connectivity: connectivity,
     ),
     fallback: direct,
     usePrimary: consentGiven,
@@ -386,6 +390,7 @@ AppDependencies buildDependencies() {
       client: client,
       installIdStore: installIdStore,
       readOptions: readOptions,
+      connectivity: connectivity,
       direct: WebsiteMenuAdapter(
         fetcher: websiteFetcherFor(
           client: client,

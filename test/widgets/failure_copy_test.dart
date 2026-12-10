@@ -178,6 +178,34 @@ void main() {
       });
     }
 
+    test("a website's 404 has its own words, the host isolated in Hebrew "
+        '(issue #637)', () {
+      // Arrange
+      final en = lookupAppLocalizations(const Locale('en'));
+      final he = lookupAppLocalizations(const Locale('he'));
+      const reason = MenuFetchFailureReason.websitePageNotFound;
+      const host = 'www.iana.org';
+
+      // Act
+      final english = fetchFailureMessage(reason, en, platform: host);
+      final hebrew = fetchFailureMessage(reason, he, platform: host);
+
+      // Assert
+      expect(english, 'Page not found on www.iana.org. Check the address.');
+      expect(fetchFailureTitle(reason, en), 'Page not found');
+      expect(
+        english,
+        isNot(
+          fetchFailureMessage(
+            MenuFetchFailureReason.notFound,
+            en,
+            platform: host,
+          ),
+        ),
+      );
+      expect(hebrew, contains('\u05be\u2066$host\u2069'));
+    });
+
     test('the pages #606 titled keep their titles', () {
       // Arrange
       final en = lookupAppLocalizations(const Locale('en'));

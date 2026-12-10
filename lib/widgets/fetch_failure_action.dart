@@ -27,8 +27,9 @@ import 'package:ketoclub/utils/venue_route.dart';
 ///   [MenuFetchFailureReason.backendUnavailable],
 ///   [MenuFetchFailureReason.backendRateLimited] and the website reasons
 ///   that pass ([MenuFetchFailureReason.websiteUnreachable],
-///   [MenuFetchFailureReason.websiteRateLimited],
-///   [MenuFetchFailureReason.websitePdfUnread]): retry first. Each may
+///   [MenuFetchFailureReason.websiteRateLimited], and
+///   [MenuFetchFailureReason.websitePdfUnread] when [pdfFailure] is a
+///   cause that passes, or unknown): retry first. Each may
 ///   already have cleared by the time the user taps the button; the rest
 ///   sit beside it, since the server or the site may stay down.
 /// - [MenuFetchFailureReason.notFound],
@@ -49,7 +50,12 @@ import 'package:ketoclub/utils/venue_route.dart';
 ///   [MenuFetchFailureReason.websiteRefused] (issue #617: asking again
 ///   gets the same refusal),
 ///   [MenuFetchFailureReason.jsOnlyPage],
-///   [MenuFetchFailureReason.websiteTooLarge]) and
+///   [MenuFetchFailureReason.websiteTooLarge],
+///   [MenuFetchFailureReason.websitePageNotFound] (issue #637), and
+///   [MenuFetchFailureReason.websitePdfUnread] when [pdfFailure] says
+///   asking again gets the same answer: no dishes in the PDF, no reader
+///   on this server, too large, a language KetoClub does not read, or no
+///   consent (issue #637)) and
 ///   [MenuFetchFailureReason.blockedByBrowser] (no retry on this platform
 ///   will ever succeed, issue #575): "Paste or scan a menu" first, since
 ///   the menu is still there to be copied or photographed.
@@ -72,6 +78,7 @@ class FetchFailureAction extends StatelessWidget {
     this.onBack,
     this.onOpenScan,
     this.onCopyLink,
+    this.pdfFailure,
     this.opener = VenueOpener.explore,
     super.key,
   });
@@ -93,6 +100,29 @@ class FetchFailureAction extends StatelessWidget {
   /// Called by "Copy link" (issues #606, #623). Null leaves it out: there
   /// is no link to copy.
   final VoidCallback? onCopyLink;
+
+  /// Why a website's PDF menu could not be read, when [reason] is
+  /// [MenuFetchFailureReason.websitePdfUnread] and the cause is known
+  /// (issue #637): it decides whether Try again comes first.
+  final MenuAnalysisFailureReason? pdfFailure;
+
+  /// Whether asking again may get another answer for a PDF that could not
+  /// be read for [cause] (issue #637); an unknown cause may pass.
+  static bool pdfRetryMayHelp(MenuAnalysisFailureReason? cause) =>
+      switch (cause) {
+        null ||
+        MenuAnalysisFailureReason.offline ||
+        MenuAnalysisFailureReason.timeout ||
+        MenuAnalysisFailureReason.rateLimited ||
+        MenuAnalysisFailureReason.badResponse ||
+        MenuAnalysisFailureReason.unavailable ||
+        MenuAnalysisFailureReason.backendUnreachable => true,
+        MenuAnalysisFailureReason.notConfigured ||
+        MenuAnalysisFailureReason.noDishesFound ||
+        MenuAnalysisFailureReason.consentWithheld ||
+        MenuAnalysisFailureReason.tooLarge ||
+        MenuAnalysisFailureReason.unsupportedLanguage => false,
+      };
 
   /// The tab [onBack] goes to (issue #623): the way back reads "Back to
   /// Explore" or "Back to Scan" after it.
@@ -119,7 +149,18 @@ class FetchFailureAction extends StatelessWidget {
             label: Text(l10n.actionCopyLink),
           );
     final backBeside = onBack == null ? null : _back(l10n, filled: false);
+    final scanFirst = openScan == null
+        ? <Widget>[_back(l10n), ?copy]
+        : <Widget>[
+            FilledButton(onPressed: openScan, child: Text(l10n.actionOpenScan)),
+            ?copy,
+            _back(l10n, filled: false),
+          ];
     final buttons = switch (reason) {
+      // A PDF asking again cannot help with (issue #637).
+      MenuFetchFailureReason.websitePdfUnread
+          when !pdfRetryMayHelp(pdfFailure) =>
+        scanFirst,
       MenuFetchFailureReason.offline ||
       MenuFetchFailureReason.backendUnreachable ||
       MenuFetchFailureReason.backendUnavailable ||
@@ -156,17 +197,8 @@ class FetchFailureAction extends StatelessWidget {
       MenuFetchFailureReason.websiteRefused ||
       MenuFetchFailureReason.jsOnlyPage ||
       MenuFetchFailureReason.websiteTooLarge ||
-      MenuFetchFailureReason.blockedByBrowser =>
-        openScan == null
-            ? <Widget>[_back(l10n), ?copy]
-            : <Widget>[
-                FilledButton(
-                  onPressed: openScan,
-                  child: Text(l10n.actionOpenScan),
-                ),
-                ?copy,
-                _back(l10n, filled: false),
-              ],
+      MenuFetchFailureReason.websitePageNotFound ||
+      MenuFetchFailureReason.blockedByBrowser => scanFirst,
     };
     if (buttons.length == 1) return buttons.single;
     return Wrap(

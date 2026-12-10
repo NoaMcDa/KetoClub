@@ -11,8 +11,10 @@ import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/classifier/menu_classifier.dart';
 import 'package:ketoclub/services/menu/backend/backend_menu_adapter.dart';
 import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
+import 'package:ketoclub/services/platform/connectivity.dart';
 import 'package:ketoclub/utils/constants.dart';
 
+import '../../../fakes/fake_connectivity.dart';
 import '../../../fakes/fake_install_id_store.dart';
 import '../../../fakes/fake_transport_exceptions.dart';
 import '../platform_menu_adapter_contract.dart';
@@ -98,12 +100,14 @@ BackendMenuAdapter _adapter({
   FakeInstallIdStore? installIdStore,
   ClassificationOptions options = const ClassificationOptions(),
   Duration timeout = const Duration(seconds: 25),
+  Connectivity? connectivity,
 }) => BackendMenuAdapter(
   client: client,
   baseUrl: noBase ? null : (baseUrl ?? _base),
   installIdStore: installIdStore ?? FakeInstallIdStore(installId: _installId),
   readOptions: () async => options,
   timeout: timeout,
+  connectivity: connectivity,
 );
 
 /// A client that answers every request with a valid menu for the ref the
@@ -478,6 +482,45 @@ void main() {
   });
 
   group('no answer', () {
+    test('no answer on a device that looks offline is offline, and still '
+        'falls back to the device (issue #637)', () async {
+      // Arrange
+      final adapter = _adapter(
+        client: MockClient((_) async => throw http.ClientException('down')),
+        connectivity: FakeConnectivity(online: false),
+      );
+
+      // Act
+      final result = await adapter.fetch(_websiteRef);
+
+      // Assert
+      expect(
+        result,
+        const MenuFetchFailed(reason: MenuFetchFailureReason.offline),
+      );
+      expect(
+        BackendMenuAdapter.shouldFallBack(MenuFetchFailureReason.offline),
+        isTrue,
+      );
+    });
+
+    test('no answer on a device that looks online is backendUnreachable '
+        '(issue #637)', () async {
+      // Arrange
+      final adapter = _adapter(
+        client: MockClient((_) async => throw http.ClientException('down')),
+        connectivity: FakeConnectivity(),
+      );
+
+      // Act / Assert
+      expect(
+        await adapter.fetch(_websiteRef),
+        const MenuFetchFailed(
+          reason: MenuFetchFailureReason.backendUnreachable,
+        ),
+      );
+    });
+
     test('a ClientException is backendUnreachable', () async {
       final adapter = _adapter(
         client: MockClient((_) async => throw http.ClientException('down')),
@@ -525,7 +568,7 @@ void main() {
       (429, 'siteRateLimited', MenuFetchFailureReason.websiteRateLimited),
       (429, 'rateLimited', MenuFetchFailureReason.backendRateLimited),
       (404, 'menuNotFound', MenuFetchFailureReason.menuNotFound),
-      (404, 'notFound', MenuFetchFailureReason.notFound),
+      (404, 'notFound', MenuFetchFailureReason.websitePageNotFound),
       (403, 'disallowedByRobots', MenuFetchFailureReason.disallowedByRobots),
       (403, 'aiReserved', MenuFetchFailureReason.disallowedByRobots),
       (422, 'jsOnlyPage', MenuFetchFailureReason.jsOnlyPage),

@@ -7,7 +7,9 @@ import 'package:http/testing.dart';
 import 'package:ketoclub/models/failures.dart';
 import 'package:ketoclub/services/menu/website/backend_website_fetcher.dart';
 import 'package:ketoclub/services/menu/website/website_fetcher.dart';
+import 'package:ketoclub/services/platform/connectivity.dart';
 
+import '../../../fakes/fake_connectivity.dart';
 import '../../../fakes/fake_install_id_store.dart';
 import '../../../fakes/fake_transport_exceptions.dart';
 
@@ -22,10 +24,12 @@ http.Response _json(Object body, int status) => http.Response.bytes(
 Future<WebsiteFetchResult> _fetch(
   http.Client client, {
   String base = 'http://localhost:8000/',
+  Connectivity? connectivity,
 }) => BackendWebsiteFetcher(
   client: client,
   proxyBase: Uri.parse(base),
   installIdStore: FakeInstallIdStore(installId: 'a' * 32),
+  connectivity: connectivity,
 ).fetch(_page);
 
 void main() {
@@ -80,7 +84,7 @@ void main() {
         'jsOnlyPage': MenuFetchFailureReason.jsOnlyPage,
         'tooLarge': MenuFetchFailureReason.websiteTooLarge,
         'unsupportedContent': MenuFetchFailureReason.menuNotFound,
-        'notFound': MenuFetchFailureReason.notFound,
+        'notFound': MenuFetchFailureReason.websitePageNotFound,
         'offline': MenuFetchFailureReason.websiteUnreachable,
         'timeout': MenuFetchFailureReason.websiteUnreachable,
         'upstreamStatus': MenuFetchFailureReason.websiteUnreachable,
@@ -115,6 +119,31 @@ void main() {
         MenuFetchFailureReason.backendUnreachable,
       );
     });
+
+    test(
+      'no answer on a device that looks offline is offline (#637)',
+      () async {
+        // Act
+        final offline = await _fetch(
+          MockClient((_) async => throw http.ClientException('refused')),
+          connectivity: FakeConnectivity(online: false),
+        );
+        final online = await _fetch(
+          MockClient((_) async => throw http.ClientException('refused')),
+          connectivity: FakeConnectivity(),
+        );
+
+        // Assert
+        expect(
+          (offline as WebsiteFetchFailed).reason,
+          MenuFetchFailureReason.offline,
+        );
+        expect(
+          (online as WebsiteFetchFailed).reason,
+          MenuFetchFailureReason.backendUnreachable,
+        );
+      },
+    );
 
     test('a TLS handshake failure is backendUnreachable (#278)', () async {
       final result = await _fetch(

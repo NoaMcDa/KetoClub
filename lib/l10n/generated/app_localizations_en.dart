@@ -1234,6 +1234,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get websiteMenuNotFoundTitle => 'No menu found';
 
   @override
+  String get websitePageNotFoundTitle => 'Page not found';
+
+  @override
   String get websiteDisallowedByRobotsTitle => 'Site asks not to be read';
 
   @override
@@ -1670,6 +1673,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String websiteMenuNotFound(String site) {
     return 'KetoClub could not find a menu it can read on $site.';
+  }
+
+  @override
+  String websitePageNotFound(String site) {
+    return 'Page not found on $site. Check the address.';
   }
 
   @override

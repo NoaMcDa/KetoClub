@@ -281,17 +281,20 @@ void main() {
     });
 
     group('status and transport', () {
-      test('404 and 410 are notFound with the status', () async {
-        for (final status in [404, 410]) {
-          final result = await _fetch(
-            _site({'/': () => http.Response('', status)}),
-          );
-          expect(result, isA<WebsiteFetchFailed>());
-          final failed = result as WebsiteFetchFailed;
-          expect(failed.reason, MenuFetchFailureReason.notFound);
-          expect(failed.statusCode, status);
-        }
-      });
+      test(
+        '404 and 410 are websitePageNotFound with the status (#637)',
+        () async {
+          for (final status in [404, 410]) {
+            final result = await _fetch(
+              _site({'/': () => http.Response('', status)}),
+            );
+            expect(result, isA<WebsiteFetchFailed>());
+            final failed = result as WebsiteFetchFailed;
+            expect(failed.reason, MenuFetchFailureReason.websitePageNotFound);
+            expect(failed.statusCode, status);
+          }
+        },
+      );
 
       test('another error status is unreachable', () async {
         for (final status in [500, 502, 503]) {

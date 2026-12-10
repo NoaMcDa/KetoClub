@@ -73,6 +73,11 @@ const double menuTwoPaneMaxWidth = 1200;
 /// failed refresh shows the line whatever the age.
 const Duration cachedNoticeMinAge = Duration(hours: 1);
 
+/// How long Try again on a page that could not open the menu shows the
+/// loader at least (issue #637), so a failure that returns at once still
+/// reads as a fresh attempt.
+const Duration fetchRetryMinimumWait = Duration(milliseconds: 500);
+
 /// The bucketed "time ago" phrase for [fetchedAt] relative to [now]
 /// (issue #29's persistent source line): "just now" under a minute, then
 /// the coarsest whole unit that fits — minutes, then hours, then days —
@@ -222,6 +227,15 @@ class _MenuScreenState extends State<MenuScreen> {
   /// tell that banner a retry just happened.
   int _recheckToken = 0;
 
+  /// Whether the fetch-failure page's Try again is still holding the
+  /// loader up (issue #637): a failure that comes back at once left the
+  /// page identical a frame later, so the button looked dead. Set for
+  /// [fetchRetryMinimumWait] by [_holdRetry].
+  bool _retryHeld = false;
+
+  /// Ends [_retryHeld]; cancelled when the screen goes.
+  Timer? _retryHold;
+
   /// Scrolls the loaded-menu list for [_scrollToCategory] (issue #51).
   final ScrollController _scrollController = ScrollController();
 
@@ -272,6 +286,7 @@ class _MenuScreenState extends State<MenuScreen> {
 
   @override
   void dispose() {
+    _retryHold?.cancel();
     _secondPassWatcher?.removeListener(_syncSecondPass);
     _scrollController
       ..removeListener(_updateHeaderScrolledPast)
@@ -385,7 +400,8 @@ class _MenuScreenState extends State<MenuScreen> {
     required bool canShare,
   }) {
     final failure = controller.fetchFailure;
-    final failureTitle = controller.menu == null && failure != null
+    final failureTitle =
+        controller.menu == null && failure != null && !_retryHeld
         ? fetchFailureTitle(failure, l10n)
         : null;
     return AppBar(
@@ -529,7 +545,7 @@ class _MenuScreenState extends State<MenuScreen> {
     final menu = controller.menu;
     if (menu == null) {
       final failure = controller.fetchFailure;
-      if (failure == null) return _fetchingSkeleton(l10n);
+      if (failure == null || _retryHeld) return _fetchingSkeleton(l10n);
       return _fetchFailureView(context, l10n, controller, failure);
     }
     return _loadedView(context, l10n, controller, menu, twoPane: twoPane);
@@ -620,12 +636,14 @@ class _MenuScreenState extends State<MenuScreen> {
             const SizedBox(height: 16),
             FetchFailureAction(
               reason: failure,
+              pdfFailure: controller.fetchPdfFailure,
               opener: opener,
               // The open clears the failure at once, so this view gives
               // way to the loading skeleton; the guard covers a second tap
               // landing before that frame (issue #287).
               onRetry: () {
-                if (controller.isLoading) return;
+                if (controller.isLoading || _retryHeld) return;
+                _holdRetry();
                 _retry(
                   () => controller.open(
                     widget.ref,
@@ -689,6 +707,7 @@ class _MenuScreenState extends State<MenuScreen> {
         MenuFetchFailureReason.scanNotSaved => Icons.history_toggle_off,
         MenuFetchFailureReason.notFound ||
         MenuFetchFailureReason.menuNotFound ||
+        MenuFetchFailureReason.websitePageNotFound ||
         MenuFetchFailureReason.notARestaurant => Icons.search_off,
         MenuFetchFailureReason.disallowedByRobots ||
         MenuFetchFailureReason.websiteRefused => Icons.block,
@@ -713,6 +732,17 @@ class _MenuScreenState extends State<MenuScreen> {
     messenger.showSnackBar(
       SnackBar(content: Text(copied ? l10n.linkCopied : l10n.linkCopyFailed)),
     );
+  }
+
+  /// Shows the loader for at least [fetchRetryMinimumWait] after Try
+  /// again on the fetch-failure page (issue #637), however soon the same
+  /// failure comes back, so the tap visibly did something.
+  void _holdRetry() {
+    _retryHold?.cancel();
+    setState(() => _retryHeld = true);
+    _retryHold = Timer(fetchRetryMinimumWait, () {
+      if (mounted) setState(() => _retryHeld = false);
+    });
   }
 
   /// Bumps [_recheckToken] — so the [OfflineBanner] above re-checks
