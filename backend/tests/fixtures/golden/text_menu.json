@@ -315,7 +315,7 @@
         {
           "dishes": [
             {
-              "description": "with fries",
+              "description": "",
               "id": "p1",
               "name": "Steak",
               "options": [],
@@ -325,6 +325,14 @@
             {
               "description": "",
               "id": "p2",
+              "name": "with fries",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p3",
               "name": "Salmon",
               "options": [],
               "page": null,
@@ -339,7 +347,7 @@
       "fetchedAt": "2026-01-01T00:00:00.000Z",
       "venueName": null,
       "venueRef": {
-        "platformId": "b0b5d966",
+        "platformId": "eead2c46",
         "source": "scan"
       }
     },
@@ -2419,7 +2427,7 @@
             }
           ],
           "id": "pasted-4",
-          "name": "קינוחים 🍰"
+          "name": "קינוחים"
         }
       ],
       "currency": "ILS",
@@ -2695,7 +2703,7 @@
         {
           "dishes": [
             {
-              "description": "Fries",
+              "description": "",
               "id": "p1",
               "name": "Burger",
               "options": [],
@@ -2705,7 +2713,7 @@
             {
               "description": "",
               "id": "p2",
-              "name": "Soup",
+              "name": "Fries",
               "options": [],
               "page": null,
               "price": 0.0
@@ -2713,6 +2721,14 @@
             {
               "description": "",
               "id": "p3",
+              "name": "Soup",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p4",
               "name": "Salad",
               "options": [],
               "page": null,
@@ -2726,7 +2742,7 @@
           "dishes": [
             {
               "description": "",
-              "id": "p4",
+              "id": "p5",
               "name": "Cola",
               "options": [],
               "page": null,
@@ -2741,7 +2757,7 @@
       "fetchedAt": "2026-01-01T00:00:00.000Z",
       "venueName": null,
       "venueRef": {
-        "platformId": "bffdf9ec",
+        "platformId": "6857548c",
         "source": "scan"
       }
     },
@@ -3689,31 +3705,7 @@
     "uncategorisedName": "Pasted menu"
   },
   {
-    "menu": {
-      "categories": [
-        {
-          "dishes": [
-            {
-              "description": "",
-              "id": "p1",
-              "name": "מחירים כוללים מע\"מ",
-              "options": [],
-              "page": null,
-              "price": 0.0
-            }
-          ],
-          "id": "pasted",
-          "name": "Pasted menu"
-        }
-      ],
-      "currency": "ILS",
-      "fetchedAt": "2026-01-01T00:00:00.000Z",
-      "venueName": null,
-      "venueRef": {
-        "platformId": "b0d69513",
-        "source": "scan"
-      }
-    },
+    "menu": null,
     "text": "מחירים כוללים מע\"מ",
     "uncategorisedName": "Pasted menu"
   },
@@ -4073,6 +4065,544 @@
       }
     },
     "text": "תוספות\nצ׳יפס\nסלטים\nחומוס\nסלטים 25\nסלט יווני 42\nרטבים",
+    "uncategorisedName": "Pasted menu"
+  },
+  {
+    "menu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "יש להזמין מראש",
+              "id": "p1",
+              "name": "כתף טלה בתנור",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "בתיאום מראש",
+              "id": "p2",
+              "name": "מגש פירות ים לזוג",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p3",
+              "name": "סלמון בגריל",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p4",
+              "name": "עסקית צהריים",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p5",
+              "name": "כוללת מנה ראשונה ועיקרית, שתייה לא כלולה",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p6",
+              "name": "המבורגר",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p7",
+              "name": "תוספת צ׳יפס אינה כלולה במחיר",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "(יש להזמין מראש)",
+              "id": "p8",
+              "name": "עוגת יום הולדת",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted",
+          "name": "Pasted menu"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "93af9aee",
+        "source": "scan"
+      }
+    },
+    "text": "כתף טלה בתנור - יש להזמין מראש 320\nמגש פירות ים לזוג, בתיאום מראש 290\nסלמון בגריל 78\nעסקית צהריים 79\nכוללת מנה ראשונה ועיקרית, שתייה לא כלולה\nהמבורגר 68\nתוספת צ׳יפס אינה כלולה במחיר\nעוגת יום הולדת (יש להזמין מראש) 180",
+    "uncategorisedName": "Pasted menu"
+  },
+  {
+    "menu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "מוגש עם אורז וסלט. לא כלול בעסקית",
+              "id": "p1",
+              "name": "סלמון בגריל",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted",
+          "name": "Pasted menu"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "df757eb0",
+        "source": "scan"
+      }
+    },
+    "text": "סלמון בגריל 78\nמוגש עם אורז וסלט. לא כלול בעסקית",
+    "uncategorisedName": "Pasted menu"
+  },
+  {
+    "menu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p1",
+              "name": "מינימום הזמנה",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p2",
+              "name": "סטייק",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p3",
+              "name": "קבב",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted",
+          "name": "Pasted menu"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "4eabf8cd",
+        "source": "scan"
+      }
+    },
+    "text": "מינימום הזמנה 350 ש\"ח\nסטייק 120\nקבב 68",
+    "uncategorisedName": "Pasted menu"
+  },
+  {
+    "menu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p1",
+              "name": "סלמון בגריל",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p2",
+              "name": "סלט ירוק",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p3",
+              "name": "סלט קיסר",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted-1",
+          "name": "דגים"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "4c733189",
+        "source": "scan"
+      }
+    },
+    "text": "~~~ דגים ~~~\nסלמון בגריל 78\n- סלט ירוק 30\n* סלט קיסר 44",
+    "uncategorisedName": "Pasted menu"
+  },
+  {
+    "menu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p1",
+              "name": "סלמון בגריל",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p2",
+              "name": "סלט יווני",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p3",
+              "name": "שניצל",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p4",
+              "name": "סטייק אנטרקוט",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p5",
+              "name": "פיצה 4 גבינות",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p6",
+              "name": "סטייק 300 גרם",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted",
+          "name": "Pasted menu"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "2e19aa7f",
+        "source": "scan"
+      }
+    },
+    "text": "סלמון בגריל 78    סלט יווני 42\nשניצל 60\tסטייק אנטרקוט 120\nפיצה 4 גבינות  58\nסטייק 300 גרם  120",
+    "uncategorisedName": "Pasted menu"
+  },
+  {
+    "menu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p1",
+              "name": "סלט יווני",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p2",
+              "name": "שניצל",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p3",
+              "name": "קבב",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted",
+          "name": "Pasted menu"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "aa6b137d",
+        "source": "scan"
+      }
+    },
+    "text": "סלט יווני 42‎\n‫שניצל 60‬\n⁧קבב 68⁩",
+    "uncategorisedName": "Pasted menu"
+  },
+  {
+    "menu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p1",
+              "name": "אנטרקוט",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted-1",
+          "name": "בשרים"
+        },
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p2",
+              "name": "סלט יווני",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted-2",
+          "name": "סלטים"
+        },
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p3",
+              "name": "שניצלונים",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted-3",
+          "name": "ילדים"
+        },
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p4",
+              "name": "מרק עוף",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted-4",
+          "name": "מרקים"
+        },
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p5",
+              "name": "סלט ירוק",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted-5",
+          "name": "סלטים (טבעוני)"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "3ec24276",
+        "source": "scan"
+      }
+    },
+    "text": "★ בשרים ★\nאנטרקוט 130\n_סלטים_\nסלט יווני 42\n-= ילדים =-\nשניצלונים 45\nמרקים ==\nמרק עוף 34\nסלטים (טבעוני):\nסלט ירוק 30",
+    "uncategorisedName": "Pasted menu"
+  },
+  {
+    "menu": null,
+    "text": "מחירים כוללים מע\"מ\nשירות לא כלול\nהמסעדה אינה כשרה",
+    "uncategorisedName": "Pasted menu"
+  },
+  {
+    "menu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "melon, pineapple",
+              "id": "p1",
+              "name": "cool melon",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p2",
+              "name": "cool lemon berry",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p3",
+              "name": "(lemon, mint)",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted",
+          "name": "Pasted menu"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "2b998ecb",
+        "source": "scan"
+      }
+    },
+    "text": "cool melon 23\nmelon, pineapple\ncool lemon berry 23\n(lemon, mint) 5",
+    "uncategorisedName": "Pasted menu"
+  },
+  {
+    "menu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p1",
+              "name": "סטייק אנטריקוט על הגריל",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p2",
+              "name": "ברוכים הבאים למסעדת הגפן",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p3",
+              "name": "טלפון להזמנות 03-5551234",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p4",
+              "name": "שף המסעדה: דני כהן",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p5",
+              "name": "עקבו אחרינו באינסטגרם",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p6",
+              "name": "052-123-4567",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p7",
+              "name": "סלט השף",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p8",
+              "name": "Welcome drink",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted",
+          "name": "Pasted menu"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "906043a1",
+        "source": "scan"
+      }
+    },
+    "text": "סטייק אנטריקוט על הגריל 120\nברוכים הבאים למסעדת הגפן\nטלפון להזמנות 03-5551234\nשף המסעדה: דני כהן\nעקבו אחרינו באינסטגרם\n052-123-4567\nסלט השף 48\nWelcome drink 20",
     "uncategorisedName": "Pasted menu"
   },
   {

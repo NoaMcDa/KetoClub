@@ -446,6 +446,8 @@ Map<String, Object?> _vocabulary() {
       'headingWrapMarks': headingWrapMarks,
       'headingWrapSingleMarks': headingWrapSingleMarks,
       'headingWrapMinRun': headingWrapMinRun,
+      // The words a line about how a dish is served starts with (#629).
+      'servingLineWords': servingLineWords,
     },
     'website': <String, Object?>{
       'websiteCategoryNameEn': websiteCategoryNameEn,

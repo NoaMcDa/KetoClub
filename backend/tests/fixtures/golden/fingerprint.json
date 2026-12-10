@@ -5019,13 +5019,13 @@
     ]
   },
   {
-    "hex": "b0b5d966",
+    "hex": "eead2c46",
     "menu": {
       "categories": [
         {
           "dishes": [
             {
-              "description": "with fries",
+              "description": "",
               "id": "p1",
               "name": "Steak",
               "options": [],
@@ -5035,6 +5035,14 @@
             {
               "description": "",
               "id": "p2",
+              "name": "with fries",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p3",
               "name": "Salmon",
               "options": [],
               "page": null,
@@ -5049,13 +5057,14 @@
       "fetchedAt": "2026-01-01T00:00:00.000Z",
       "venueName": null,
       "venueRef": {
-        "platformId": "b0b5d966",
+        "platformId": "eead2c46",
         "source": "scan"
       }
     },
     "name": "pasted_3",
     "searchTexts": [
-      "steak with fries",
+      "steak",
+      "with fries",
       "salmon"
     ]
   },

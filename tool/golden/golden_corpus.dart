@@ -1688,6 +1688,20 @@ const List<String> pastedTexts = <String>[
   _pastedWrappedNotHeadings,
   _pastedPluralSection,
   _pastedPluralDish,
+  // A priced dish that carries a notice, and a serving sentence (#629).
+  _pastedRound4Case1,
+  'סלמון בגריל 78\nמוגש עם אורז וסלט. לא כלול בעסקית',
+  'מינימום הזמנה 350 ש"ח\nסטייק 120\nקבב 68',
+  // A priced dash line, two columns, direction marks, decorated headings
+  // and nothing but notices (#630).
+  '~~~ דגים ~~~\nסלמון בגריל 78\n- סלט ירוק 30\n* סלט קיסר 44',
+  _pastedRound4Case2,
+  'סלט יווני 42\u200E\n\u202Bשניצל 60\u202C\n\u2067קבב 68\u2069',
+  _pastedRound4Case3,
+  'מחירים כוללים מע"מ\nשירות לא כלול\nהמסעדה אינה כשרה',
+  'cool melon 23\nmelon, pineapple\ncool lemon berry 23\n(lemon, mint) 5',
+  // Phone, chef, greeting and social lines (#631).
+  _pastedRound4Case4,
   // One word is not a menu (#580); a priced one, or two words, is.
   'hello',
   'https://example.com',
@@ -1728,6 +1742,30 @@ const String _pastedWrappedHeadings =
     '*** שתייה ***\nמים מינרלים\n~ קינוחים ~\nמוס שוקולד\n'
     '### סלטים ###\nסלט ירוק\n# Mains #\nSteak\n__ Sides __\nFries\n'
     '—— Drinks ——\nCola\n= Soups =\nMinestrone';
+
+/// A QA round 4 paste (#629, #630, #631).
+const String _pastedRound4Case1 =
+    'כתף טלה בתנור - יש להזמין מראש 320\n'
+    'מגש פירות ים לזוג, בתיאום מראש 290\nסלמון בגריל 78\n'
+    'עסקית צהריים 79\nכוללת מנה ראשונה ועיקרית, שתייה לא כלולה\n'
+    'המבורגר 68\nתוספת צ׳יפס אינה כלולה במחיר\n'
+    'עוגת יום הולדת (יש להזמין מראש) 180';
+
+/// A QA round 4 paste (#629, #630, #631).
+const String _pastedRound4Case2 =
+    'סלמון בגריל 78    סלט יווני 42\nשניצל 60\tסטייק אנטרקוט 120\n'
+    'פיצה 4 גבינות  58\nסטייק 300 גרם  120';
+
+/// A QA round 4 paste (#629, #630, #631).
+const String _pastedRound4Case3 =
+    '★ בשרים ★\nאנטרקוט 130\n_סלטים_\nסלט יווני 42\n-= ילדים =-\n'
+    'שניצלונים 45\nמרקים ==\nמרק עוף 34\nסלטים (טבעוני):\nסלט ירוק 30';
+
+/// A QA round 4 paste (#629, #630, #631).
+const String _pastedRound4Case4 =
+    'סטייק אנטריקוט על הגריל 120\nברוכים הבאים למסעדת הגפן\n'
+    'טלפון להזמנות 03-5551234\nשף המסעדה: דני כהן\n'
+    'עקבו אחרינו באינסטגרם\n052-123-4567\nסלט השף 48\nWelcome drink 20';
 
 /// Lines the wrapped-heading rule leaves alone (#621): list items, a
 /// lone dash on each side, two bold words, a priced wrapped line, the

@@ -302,6 +302,9 @@ class PastedConstants:
     heading_wrap_marks: str
     heading_wrap_single_marks: str
     heading_wrap_min_run: int
+    serving_line_words: tuple[str, ...]
+    """The words a line about how a dish is served starts with
+    (``servingLineWords``, #629)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -669,6 +672,7 @@ def parse_vocabulary(raw: Any) -> Vocabulary:
                 pasted["headingWrapSingleMarks"], "headingWrapSingleMarks"
             ),
             heading_wrap_min_run=_int(pasted["headingWrapMinRun"], "headingWrapMinRun"),
+            serving_line_words=_strs(pasted["servingLineWords"], "servingLineWords"),
         ),
         website=WebsiteConstants(
             website_category_name_en=_str(website["websiteCategoryNameEn"], "en"),

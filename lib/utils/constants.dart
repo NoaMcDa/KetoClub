@@ -2034,6 +2034,26 @@ const List<String> noticeLineWordsEn = <String>[
   'allergies',
   'are marked',
   'marked with',
+  // Issue #631: how to reach the restaurant, its hours, its chef and its
+  // greeting. Never `chef` or `welcome` alone: `Chef's salad`, `Welcome
+  // drink` are dishes.
+  'phone',
+  'call us',
+  'whatsapp',
+  'address',
+  'opening hours',
+  'open daily',
+  'follow us',
+  'instagram',
+  'facebook',
+  'tiktok',
+  'website',
+  'www',
+  'head chef',
+  'executive chef',
+  'our chef',
+  'welcome to',
+  'enjoy your meal',
 ];
 
 /// [noticeLineWordsEn] in Hebrew: `המחירים כוללים מע"מ`, `כל המנות מוגשות
@@ -2083,6 +2103,37 @@ const List<String> noticeLineWordsHe = <String>[
   'המסומנות',
   'המסומנים',
   'ט.ל.ח',
+  // Issue #629: the feminine and plural of `לא כלול`.
+  'לא כלולה',
+  'אינה כלולה',
+  'לא כלולות',
+  'אינן כלולות',
+  // Issue #631: how to reach the restaurant, its hours, its chef and its
+  // greeting. Never `שף` alone: `סלט השף` and `מנת השף` are dishes.
+  'טלפון',
+  'וואטסאפ',
+  'ווטסאפ',
+  'כתובת',
+  'כתובתנו',
+  'שעות פתיחה',
+  'שעות הפתיחה',
+  'שעות פעילות',
+  'שעות הפעילות',
+  'עקבו אחרינו',
+  'אינסטגרם',
+  'פייסבוק',
+  'טיקטוק',
+  'אתר',
+  'האתר',
+  'www',
+  'שף המסעדה',
+  'השף שלנו',
+  'שף ראשי',
+  'בניצוח השף',
+  'ברוכים הבאים',
+  'ברוכות הבאות',
+  'בתיאבון',
+  'בתאבון',
 ];
 
 /// The drink keys of [carbModifiersEn] — yellow drinks with a swap script
@@ -3787,6 +3838,20 @@ const String pastedCategoryId = 'pasted';
 /// The most words a line may have and still be read as a section header
 /// when it is followed by a blank line (`TextMenuSource`).
 const int pastedHeaderMaxWords = 4;
+
+/// The words a pasted line about how a dish is served starts with (#629):
+/// `מוגש עם אורז וסלט`, `Served with fries`. Straight after a priced dish
+/// such a line is that dish's description, in a paste of any shape, even
+/// when it also holds a notice's words (`לא כלול בעסקית`).
+const List<String> servingLineWords = <String>[
+  'מוגש',
+  'מוגשת',
+  'מוגשים',
+  'מוגשות',
+  'בליווי',
+  'served',
+  'comes with',
+];
 
 /// Section names a pasted or scanned line may be, all of it, Hebrew: an
 /// unpriced line that is one of these, once normalised, is a heading
