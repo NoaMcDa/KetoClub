@@ -724,6 +724,19 @@ The long form is in `HANDOFF.md`; these are the ones that bite while writing cod
   orbit and the skeleton sweep repeat forever. Pump single frames while a wait
   is held open, release it, then settle. And the food shapes live twice, in
   `widgets/keto_foods.dart` and `web/index.html`: change both.
+- **A control given a hand-written label needs `ControlSemantics`, not a bare
+  `Semantics(excludeSemantics: true)` (#642).** Excluding the children hides
+  the `InkWell`'s `Focus` with them, so the node is not focusable: on the web
+  it gets no `tabindex` and the screen reader stays on the row or control
+  before it while Enter acts on this one. `widgets/control_semantics.dart`
+  puts the focus back; pass `onTap` too, since the tap is hidden as well.
+- **Open every modal sheet with `showKetoClubSheet` (`widgets/app_sheet.dart`),
+  never `showModalBottomSheet` (#224, #643).** It caps the width at 560px,
+  is scroll-controlled, and wraps the content in a closed-loop focus scope,
+  so Tab goes round the sheet instead of leaving the app on the web (where
+  Escape then stops working). `showDialog` takes
+  `traversalEdgeBehavior: kModalTraversalEdgeBehavior` for the same reason.
+  No test enforces either.
 - **CI drives the flows in four shards, one compile each (#453).** A flow file
   must be `integration_test/flows/*_flow_test.dart` for `tool/flow_shard.sh` to
   pick it up, and must leave nothing behind: the flows of a shard share one app

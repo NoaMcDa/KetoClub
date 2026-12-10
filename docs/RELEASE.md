@@ -219,10 +219,13 @@ Time from the tap that opens the menu to the frame where verdicts appear
 - **Hive-cached open**: reopen the same menu within 24 hours without
   clearing anything. This is the one held to the 3 s budget. It measures
   a cached *analysis* only when `MenuController.open` reuses one (#57):
-  the cached result must come from Keton, consent must still be on, the
-  dish text must be unchanged and the net-carb limit must be the same. A
-  rules result is never reused, so with consent off this open runs the
-  rule engine again. Note the engine chip next to the number.
+  the cached result must come from Keton, the dish text must be unchanged
+  and the net-carb limit and dietary rules must be the same. Consent is not
+  part of the check (#641): with consent off, a stored Keton result is
+  still shown, since showing it sends nothing, and only a new request is
+  withheld. A rules result is never reused, so a menu whose stored result
+  is rules runs the rule engine again. Note the engine chip next to the
+  number.
 - **Keton analysis cold**: a menu the backend's analysis cache has not seen,
   on a server with `CLASSIFIER_ENGINE=keton`. Time how long "Analysing the
   menu…" stays on screen.
