@@ -11,6 +11,7 @@ import 'package:ketoclub/utils/constants.dart';
 import 'package:ketoclub/utils/venue_route.dart';
 import 'package:ketoclub/widgets/content_direction.dart';
 import 'package:ketoclub/widgets/content_width.dart';
+import 'package:ketoclub/widgets/control_semantics.dart';
 import 'package:ketoclub/widgets/engine_chip.dart';
 import 'package:ketoclub/widgets/keto_score_badge.dart';
 import 'package:ketoclub/widgets/menu_name_copy.dart';
@@ -489,66 +490,71 @@ class _SavedEntryTile extends StatelessWidget {
           // The tile's hover and focus highlight follows the card's rounded
           // corners instead of a square past them (issue #641).
           clipBehavior: Clip.antiAlias,
-          child: ListTile(
-            enabled: onTap != null,
-            onTap: onTap,
-            title: _title(context, title, score),
-            subtitle: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const SizedBox(height: 4),
-                Text(
-                  menuSourceLine(
-                    _sourceLabel(entry, title, l10n),
-                    opened,
-                    l10n,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                // The pin sits beside the line it changes, with a word, not
-                // only an icon (issue #591).
-                Wrap(
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: 4,
-                  children: [
-                    Text(availability, style: theme.textTheme.bodySmall),
-                    if (pinnable) _keepButton(l10n, title),
-                    // Only a scan is renamed, and a scan has no Keep
-                    // button: the one slot holds either (issue #641).
-                    if (onRename case final rename?)
-                      _renameButton(l10n, title, rename),
-                  ],
-                ),
-                if (openCount > 1) ...[
-                  const SizedBox(height: 2),
-                  Text(
-                    l10n.savedOpenCount(openCount),
-                    style: theme.textTheme.bodySmall,
-                  ),
-                ],
-                if (counts.isNotEmpty) ...[
+          child: _RowFocusTint(
+            builder: (focusNode, focusColor) => ListTile(
+              focusNode: focusNode,
+              focusColor: focusColor,
+              enabled: onTap != null,
+              onTap: onTap,
+              title: _title(context, title, score),
+              subtitle: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
                   const SizedBox(height: 4),
+                  Text(
+                    menuSourceLine(
+                      _sourceLabel(entry, title, l10n),
+                      opened,
+                      l10n,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  // The pin sits beside the line it changes, with a word, not
+                  // only an icon (issue #591).
                   Wrap(
                     crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: 8,
-                    runSpacing: 4,
-                    children: counts,
+                    spacing: 4,
+                    children: [
+                      Text(availability, style: theme.textTheme.bodySmall),
+                      if (pinnable) _keepButton(l10n, title),
+                      // Only a scan is renamed, and a scan has no Keep
+                      // button: the one slot holds either (issue #641).
+                      if (onRename case final rename?)
+                        _renameButton(l10n, title, rename),
+                    ],
                   ),
+                  if (openCount > 1) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      l10n.savedOpenCount(openCount),
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  ],
+                  if (counts.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 8,
+                      runSpacing: 4,
+                      children: counts,
+                    ),
+                  ],
                 ],
-              ],
-            ),
-            trailing: Semantics(
-              label: l10n.savedRemoveSemanticLabel(title),
-              button: true,
-              onTap: onRemove,
-              excludeSemantics: true,
-              child: IconButton(
-                // The one destructive look, shared with Settings' "Clear"
-                // (#254); the Keep button stays neutral.
-                icon: Icon(Icons.delete_outline, color: verdicts.red.ink),
-                tooltip: l10n.savedRemove,
-                onPressed: onRemove,
+              ),
+              // One node that also takes the focus with the button (R5
+              // T9, as #642 did elsewhere): a screen reader stays on the
+              // row no longer while Enter would remove it.
+              trailing: ControlSemantics(
+                label: l10n.savedRemoveSemanticLabel(title),
+                onTap: onRemove,
+                child: IconButton(
+                  // The one destructive look, shared with Settings' "Clear"
+                  // (#254); the Keep button stays neutral.
+                  icon: Icon(Icons.delete_outline, color: verdicts.red.ink),
+                  tooltip: l10n.savedRemove,
+                  onPressed: onRemove,
+                ),
               ),
             ),
           ),
@@ -573,38 +579,76 @@ class _SavedEntryTile extends StatelessWidget {
   /// the other way. With or without a score the name spans what is left
   /// of the row, so every row places it by the one rule (#610: an English
   /// menu's row has no score).
+  ///
+  /// On a phone (a title narrower than [_scoreBesideNameWidth]) the score
+  /// goes under the name instead, at the start of the row in the
+  /// interface's direction, so the name keeps the whole line (R5 T14): the
+  /// badge beside it left the name less than half of it. A web address
+  /// breaks only after a dot, never inside a word.
   Widget _title(BuildContext context, String title, double? score) {
     final direction = contentDirection(title, Directionality.of(context));
+    final shown = _breakableAddress(title);
     final name = Text(
-      title,
+      shown,
+      // A screen reader reads the address without the break marks.
+      semanticsLabel: shown == title ? null : title,
       textDirection: direction,
       textAlign: TextAlign.start,
       maxLines: 2,
       overflow: TextOverflow.ellipsis,
     );
     if (score == null) return SizedBox(width: double.infinity, child: name);
-    return Row(
-      children: [
-        Expanded(child: name),
-        const SizedBox(width: 10),
-        KetoScoreBadge(score: score, inline: true),
-      ],
+    final badge = KetoScoreBadge(score: score, inline: true);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < _scoreBesideNameWidth) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(width: double.infinity, child: name),
+              const SizedBox(height: 4),
+              badge,
+            ],
+          );
+        }
+        return Row(
+          children: [
+            Expanded(child: name),
+            const SizedBox(width: 10),
+            badge,
+          ],
+        );
+      },
     );
   }
+
+  /// The narrowest title line that holds the score beside the name (R5
+  /// T14); a phone's is narrower, about 190 to 260 logical pixels.
+  static const double _scoreBesideNameWidth = 340;
+
+  /// [title] with a zero-width space after each dot when it is one word
+  /// with a dot in it, a web address, so a line breaks between its parts
+  /// rather than inside one (R5 T14); any other title unchanged.
+  static String _breakableAddress(String title) =>
+      _addressPattern.hasMatch(title)
+      ? title.replaceAll('.', '.\u200B')
+      : title;
+
+  /// One word with a dot inside it, as a web address is.
+  static final RegExp _addressPattern = RegExp(r'^\S+\.\S+$');
 
   /// The labelled Keep toggle (issue #591): "Keep" or "Stop keeping" in
   /// words beside the pin, which alone was an unlabelled icon. One button
   /// to a screen reader, named for [title] and marked toggled (#285).
-  Widget _keepButton(AppLocalizations l10n, String title) => Semantics(
+  Widget _keepButton(AppLocalizations l10n, String title) => ControlSemantics(
     label: entry.isPinned
         ? l10n.savedUnkeepSemanticLabel(title)
         : l10n.savedKeepSemanticLabel(title),
-    button: true,
     toggled: entry.isPinned,
     // The button's own tap is excluded with its children, so the node
-    // carries it (issue #285).
+    // carries it (issue #285), and its focus too (R5 T9).
     onTap: onTogglePin,
-    excludeSemantics: true,
     child: TextButton.icon(
       onPressed: onTogglePin,
       style: TextButton.styleFrom(
@@ -628,11 +672,9 @@ class _SavedEntryTile extends StatelessWidget {
     AppLocalizations l10n,
     String title,
     VoidCallback rename,
-  ) => Semantics(
+  ) => ControlSemantics(
     label: l10n.savedRenameSemanticLabel(title),
-    button: true,
     onTap: rename,
-    excludeSemantics: true,
     child: TextButton.icon(
       onPressed: rename,
       style: TextButton.styleFrom(
@@ -674,6 +716,56 @@ String _dishCountLabel(AppLocalizations l10n, int dishCount, int? foodCount) {
   return extras > 0
       ? l10n.savedEntryDishCountAndExtras(foodCount, extras)
       : l10n.savedEntryDishCount(foodCount);
+}
+
+/// Gives a Recent row's tile its focus tint only while the row itself has
+/// the focus (R5 T9): a tile's ink lights up for focus anywhere inside it,
+/// so with the ring on Rename, Keep or Remove the whole card was tinted
+/// too, and two things looked focused.
+class _RowFocusTint extends StatefulWidget {
+  const new({required this.builder});
+
+  /// Builds the tile with [FocusNode] as its focus node and the focus
+  /// colour to use: null (the theme's) or transparent.
+  final Widget Function(FocusNode focusNode, Color? focusColor) builder;
+
+  @override
+  State<_RowFocusTint> createState() => _RowFocusTintState();
+}
+
+class _RowFocusTintState extends State<_RowFocusTint> {
+  final FocusNode _node = FocusNode(debugLabel: 'Recent row');
+
+  bool _ownFocus = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _node.addListener(_changed);
+  }
+
+  void _changed() {
+    if (_node.hasPrimaryFocus != _ownFocus) {
+      setState(() => _ownFocus = _node.hasPrimaryFocus);
+    }
+  }
+
+  @override
+  void dispose() {
+    _node
+      ..removeListener(_changed)
+      ..dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(
+    _node,
+    // No tint: any colour with nothing of it showing.
+    _ownFocus
+        ? null
+        : Theme.of(context).colorScheme.primary.withValues(alpha: 0),
+  );
 }
 
 /// Why a Recent row shows no verdicts (issue #610): an info mark, then
@@ -730,7 +822,8 @@ class _VerdictCount extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 4),
-        Text(l10n.tileSemanticLabel(label, count)),
+        // Wraps rather than overflowing a narrow phone's row.
+        Flexible(child: Text(l10n.tileSemanticLabel(label, count))),
       ],
     );
   }

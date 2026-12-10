@@ -15,6 +15,7 @@ import 'package:ketoclub/utils/venue_route.dart';
 import 'package:ketoclub/widgets/content_direction.dart';
 import 'package:ketoclub/widgets/content_width.dart';
 import 'package:ketoclub/widgets/failure_copy.dart';
+import 'package:ketoclub/widgets/focus_ring.dart';
 import 'package:ketoclub/widgets/keto_loader.dart';
 import 'package:ketoclub/widgets/location_picker_sheet.dart';
 import 'package:ketoclub/widgets/offline_banner.dart';
@@ -602,13 +603,26 @@ class _VenueSearchScreenState extends State<VenueSearchScreen> {
   /// A card under the search field linking to the offline drinks guide
   /// (`/drinks`, issues #216, #257).
   Widget _drinksGuideCard(BuildContext context, AppLocalizations l10n) {
-    return Card(
-      margin: EdgeInsets.zero,
-      child: ListTile(
+    return _linkCard(
+      ListTile(
         leading: const Icon(Icons.local_bar),
         title: Text(l10n.discoveryDrinksGuideCard),
         trailing: const Icon(Icons.chevron_right),
         onTap: () => Navigator.pushNamed(context, drinksRoutePath),
+      ),
+    );
+  }
+
+  /// [tile] on a card that shows focus as the app does (R5 T18): the
+  /// focus ring, and a hover and focus tint clipped to the card's rounded
+  /// corners rather than a square past them.
+  Widget _linkCard(Widget tile) {
+    return FocusRing(
+      borderRadius: BorderRadius.circular(15),
+      child: Card(
+        margin: EdgeInsets.zero,
+        clipBehavior: Clip.antiAlias,
+        child: tile,
       ),
     );
   }
@@ -1161,9 +1175,8 @@ class _VenueSearchScreenState extends State<VenueSearchScreen> {
         (lastVenue.source == MenuSource.scan
             ? l10n.sourceScanOrPaste
             : lastVenue.platformId);
-    return Card(
-      margin: EdgeInsets.zero,
-      child: ListTile(
+    return _linkCard(
+      ListTile(
         leading: const Icon(Icons.history),
         // Two lines at most (issue #624): a long name ends in an ellipsis
         // rather than pushing the page down.

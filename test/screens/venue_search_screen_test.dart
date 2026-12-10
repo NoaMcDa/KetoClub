@@ -23,6 +23,7 @@ import 'package:ketoclub/widgets/app_notice.dart';
 import 'package:ketoclub/widgets/content_direction.dart';
 import 'package:ketoclub/widgets/content_width.dart';
 import 'package:ketoclub/widgets/failure_copy.dart';
+import 'package:ketoclub/widgets/focus_ring.dart';
 import 'package:ketoclub/widgets/keto_loader.dart';
 import 'package:ketoclub/widgets/location_picker_sheet.dart';
 import 'package:ketoclub/widgets/offline_banner.dart';
@@ -1178,6 +1179,32 @@ void main() {
         expect(pushedNames, contains('/venue/wolt/vitrina'));
       },
     );
+
+    testWidgets('the Continue row and the drinks card show the focus ring '
+        'and clip their tint to the rounded card (R5 T18)', (tester) async {
+      // Arrange
+      const ref = VenueRef(source: MenuSource.wolt, platformId: 'vitrina');
+      await settingsStore.write(const AppSettings(lastVenue: ref));
+      await _pump(tester, controller: controller, pushedNames: pushedNames);
+      await tester.pumpAndSettle();
+      final l10n = _l10n(tester);
+
+      for (final text in [
+        _continueWith(l10n, 'vitrina'),
+        l10n.discoveryDrinksGuideCard,
+      ]) {
+        // Assert: the card clips, inside a focus ring.
+        final card = find.ancestor(
+          of: find.text(text),
+          matching: find.byType(Card),
+        );
+        expect(tester.widget<Card>(card).clipBehavior, Clip.antiAlias);
+        expect(
+          find.ancestor(of: card, matching: find.byType(FocusRing)),
+          findsOneWidget,
+        );
+      }
+    });
 
     testWidgets('the Continue row holds to two lines, however long the '
         'name (issue #624)', (tester) async {

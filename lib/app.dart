@@ -252,6 +252,7 @@ Route<void>? generateRoute(
           create: (_) => SavedController(
             dependencies.menuRepository,
             dependencies.visitHistory,
+            dependencies.settingsStore,
           ),
           child: const SavedScreen(),
         ),

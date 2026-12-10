@@ -3,12 +3,14 @@ import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/storage/menu_cache.dart';
+import 'package:ketoclub/services/storage/settings_store.dart';
 import 'package:ketoclub/services/storage/visit_history_store.dart';
 import 'package:ketoclub/state/saved_controller.dart';
 import 'package:ketoclub/utils/menu_name.dart';
 
 import '../fakes/fake_clock.dart';
 import '../fakes/fake_menu_repository.dart';
+import '../fakes/fake_settings_store.dart';
 import '../fakes/fake_visit_history_store.dart';
 
 const VenueRef _woltRef = VenueRef(source: MenuSource.wolt, platformId: 'a');
@@ -387,6 +389,70 @@ void main() {
         expect(removal?.entry.ref, _woltRef);
         expect(controller.entries, isEmpty);
         expect(notified, 1);
+      });
+
+      group("Explore's last venue (R5 T3)", () {
+        late FakeSettingsStore settings;
+
+        setUp(() {
+          settings = FakeSettingsStore(
+            initial: const AppSettings(lastVenue: _woltRef),
+          );
+          controller = SavedController(repository, history, settings);
+        });
+
+        test('removing the last venue clears it, and Undo writes it '
+            'back', () async {
+          // Arrange
+          seedOpened(_woltRef, DateTime.utc(2026));
+          await controller.load();
+
+          // Act
+          final removal = controller.remove(_woltRef)!;
+          await controller.written;
+
+          // Assert
+          expect((await settings.read()).lastVenue, isNull);
+
+          // Act: undo.
+          await controller.restore(removal);
+
+          // Assert
+          expect((await settings.read()).lastVenue, _woltRef);
+        });
+
+        test('removing another menu leaves the last venue alone', () async {
+          // Arrange
+          seedOpened(_woltRef, DateTime.utc(2026));
+          seedOpened(_tenbisRef, DateTime.utc(2026, 1, 2));
+          await controller.load();
+
+          // Act
+          final removal = controller.remove(_tenbisRef)!;
+          await controller.written;
+          await controller.restore(removal);
+
+          // Assert
+          expect((await settings.read()).lastVenue, _woltRef);
+        });
+
+        test('an Undo after another menu was opened keeps that one as the '
+            'last venue', () async {
+          // Arrange
+          seedOpened(_woltRef, DateTime.utc(2026));
+          await controller.load();
+          final removal = controller.remove(_woltRef)!;
+          await controller.written;
+          await settings.update(
+            (latest) => latest.copyWith(lastVenue: _tenbisRef),
+          );
+
+          // Act
+          await controller.restore(removal);
+
+          // Assert
+          expect((await settings.read()).lastVenue, _tenbisRef);
+        });
       });
 
       test('remove deletes the visit and the cached menu straight away, '

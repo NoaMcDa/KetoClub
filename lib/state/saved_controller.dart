@@ -6,6 +6,7 @@ import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/classifier/classifier_router.dart';
 import 'package:ketoclub/services/menu/menu_repository.dart';
 import 'package:ketoclub/services/storage/menu_cache.dart';
+import 'package:ketoclub/services/storage/settings_store.dart';
 import 'package:ketoclub/services/storage/visit_history_store.dart';
 import 'package:ketoclub/utils/menu_name.dart';
 
@@ -163,6 +164,10 @@ final class RecentRemoval {
   /// Whether this removal was forgotten, so a copy the delete reads late
   /// is not kept.
   bool _forgotten = false;
+
+  /// Whether the removed menu was [AppSettings.lastVenue], which the
+  /// removal cleared (R5 T3), so the undo writes it back.
+  bool _wasLastVenue = false;
 }
 
 /// Screen state for the Recent tab (architecture.md §6.6; issues #48,
@@ -193,13 +198,23 @@ final class SavedController extends ChangeNotifier {
   /// Creates a controller that lists the menus in [_history] beside their
   /// cached copies in [_repository]. The optional [VisitHistoryStore]
   /// defaults to [NoVisitHistoryStore], which remembers nothing, so the
-  /// list is then always empty (issue #307).
-  new(this._repository, [this._history = const NoVisitHistoryStore()]);
+  /// list is then always empty (issue #307). With [_settings], removing
+  /// the menu that is [AppSettings.lastVenue] clears it too (R5 T3), as
+  /// Settings' "Clear saved menus" does, so Explore's "Continue with…" row
+  /// does not bring a removed menu back; an undo writes it back.
+  new(
+    this._repository, [
+    this._history = const NoVisitHistoryStore(),
+    this._settings,
+  ]);
 
   final MenuRepository _repository;
 
   /// The menus opened on this device (issue #307): what [entries] lists.
   final VisitHistoryStore _history;
+
+  /// Where [AppSettings.lastVenue] is kept; null to leave it alone.
+  final SettingsStore? _settings;
 
   bool _isLoading = false;
   List<RecentEntry> _entries = const <RecentEntry>[];
@@ -393,6 +408,11 @@ final class SavedController extends ChangeNotifier {
   Future<void> _delete(RecentRemoval removal) async {
     final entry = removal.entry;
     await _history.remove(entry.ref);
+    await _settings?.update((latest) {
+      if (latest.lastVenue != entry.ref) return latest;
+      removal._wasLastVenue = true;
+      return latest.copyWith(lastVenue: null);
+    });
     final copy = entry.isCached ? await _repository.cached(entry.ref) : null;
     if (!removal._forgotten) removal._copy = copy;
     await _repository.remove(entry.ref);
@@ -410,6 +430,14 @@ final class SavedController extends ChangeNotifier {
       return;
     }
     await _history.restore(entry.visit);
+    if (removal._wasLastVenue) {
+      // Only into an empty slot: a menu opened since is the last one now.
+      await _settings?.update(
+        (latest) => latest.lastVenue == null
+            ? latest.copyWith(lastVenue: entry.ref)
+            : latest,
+      );
+    }
     if (copy != null) {
       await _repository.restore(copy, pinned: entry.isPinned);
     }

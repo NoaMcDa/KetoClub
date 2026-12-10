@@ -384,8 +384,9 @@ void main() {
       await _pump(tester, h.controller);
       await tester.pumpAndSettle();
 
-      // Assert
-      expect(find.text('www.zozobra.co.il'), findsOneWidget);
+      // Assert: shown with break marks after its dots (R5 T14), read
+      // without them.
+      expect(find.text('www.\u200Bzozobra.\u200Bco.\u200Bil'), findsOneWidget);
       expect(
         find.text(
           _en.menuSourceLine(_en.sourceWebsite, _en.savedOpenedJustNow),
@@ -628,6 +629,94 @@ void main() {
         }
       });
     }
+
+    for (final width in [320.0, 390.0]) {
+      testWidgets('on a ${width.toInt()} px phone the score sits under the '
+          'name, which keeps the whole line (R5 T14)', (tester) async {
+        // Arrange
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = Size(width, 844);
+        addTearDown(tester.view.reset);
+        const ref = VenueRef(source: MenuSource.scan, platformId: 'eeee');
+        final h = _Harness()
+          ..open(
+            CachedMenu(
+              menu: _menuWith(ref, DateTime.now().toUtc(), dishes: 3),
+              analysis: _mixedAnalysis(),
+            ),
+          );
+
+        // Act
+        await _pump(tester, h.controller);
+        await tester.pumpAndSettle();
+
+        // Assert: the badge is below the name, and the name spans the
+        // row's text column, wider than the badge left it before.
+        final title = find.text('מנה 0, מנה 1…');
+        final name = tester.getRect(title);
+        final badge = tester.getRect(find.byType(KetoScoreBadge));
+        expect(badge.top, greaterThanOrEqualTo(name.bottom));
+        expect(name.width, greaterThan(width / 2));
+      });
+    }
+
+    testWidgets('a web address breaks only after a dot and is read without '
+        'break marks (R5 T14)', (tester) async {
+      // Arrange
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(320, 844);
+      addTearDown(tester.view.reset);
+      final semantics = tester.ensureSemantics();
+      const siteRef = VenueRef(
+        source: MenuSource.website,
+        platformId: 'https://www.zozo.example.co.il/menu',
+      );
+      final h = _Harness()
+        ..open(
+          CachedMenu(
+            menu: _menuWith(siteRef, DateTime.now().toUtc(), dishes: 3),
+            analysis: _mixedAnalysis(),
+          ),
+        );
+
+      // Act
+      await _pump(tester, h.controller);
+      await tester.pumpAndSettle();
+
+      // Assert: every line but the last ends just after a dot.
+      final title = find.textContaining('zozo.\u200Bexample');
+      final paragraph = tester.renderObject<RenderParagraph>(
+        find.descendant(of: title, matching: find.byType(RichText)),
+      );
+      final text = paragraph.text.toPlainText();
+      // Each character's line, by the top of its box; a character the
+      // ellipsis cut off, or a zero-width mark, has none.
+      double? top(int at) => paragraph
+          .getBoxesForSelection(
+            TextSelection(baseOffset: at, extentOffset: at + 1),
+          )
+          .firstOrNull
+          ?.top;
+      var breaks = 0;
+      double? line;
+      for (var at = 0; at < text.length; at++) {
+        if (text[at] == '\u200B') continue;
+        final here = top(at);
+        if (here == null) break;
+        if (line != null && here != line) {
+          breaks++;
+          final before = text.substring(0, at).replaceAll('\u200B', '');
+          expect(before, endsWith('.'));
+        }
+        line = here;
+      }
+      expect(breaks, greaterThan(0));
+      expect(
+        find.bySemanticsLabel(RegExp(r'www\.zozo\.example\.co\.il')),
+        findsWidgets,
+      );
+      semantics.dispose();
+    });
 
     testWidgets('a long name holds to two lines with an ellipsis on a phone '
         '(issue #641)', (tester) async {
@@ -1784,6 +1873,60 @@ void main() {
 
       // Assert
       expect(find.text(_en.menuRenameTitle), findsOneWidget);
+    });
+
+    testWidgets('Rename and Remove take the screen-reader focus with the '
+        'keyboard focus, and only the focused one is tinted (R5 T9)', (
+      tester,
+    ) async {
+      // Arrange
+      final semantics = tester.ensureSemantics();
+      final h = _Harness()
+        ..open(
+          CachedMenu(menu: _menuWith(scanRef, DateTime.now().toUtc())),
+          name: 'Old name',
+        );
+      await _pump(tester, h.controller);
+      await tester.pumpAndSettle();
+      SemanticsData node(String label) =>
+          find.semantics.byLabel(label).evaluate().single.getSemanticsData();
+      bool focused(String label) =>
+          node(label).flagsCollection.isFocused.toBoolOrNull() ?? false;
+      final rename = _en.savedRenameSemanticLabel('Old name');
+      final remove = _en.savedRemoveSemanticLabel('Old name');
+      Color? rowTint() =>
+          tester.widget<ListTile>(find.byType(ListTile)).focusColor;
+      for (final label in [rename, remove]) {
+        expect(
+          node(label).flagsCollection.isFocused.toBoolOrNull(),
+          isNotNull,
+          reason: '$label can take the focus',
+        );
+      }
+
+      // Act: Tab onto the row, then onto Rename, then onto Remove.
+      final seen = <String>[];
+      for (var step = 0; step < 12; step++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        if (focused(rename)) {
+          seen.add('rename');
+          expect(focused(remove), isFalse);
+          expect(rowTint()?.a, 0);
+        } else if (focused(remove)) {
+          seen.add('remove');
+          expect(rowTint()?.a, 0);
+          break;
+        } else if (FocusManager.instance.primaryFocus?.debugLabel ==
+            'Recent row') {
+          seen.add('row');
+          expect(rowTint(), isNull);
+        }
+      }
+
+      // Assert
+      expect(seen, ['row', 'rename', 'remove']);
+      semantics.dispose();
     });
 
     testWidgets('a platform row shows no Rename button (issue #641)', (
