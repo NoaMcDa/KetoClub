@@ -59,6 +59,7 @@ import 'package:ketoclub/widgets/scanned_page_header.dart';
 import 'package:ketoclub/widgets/scanned_pages_sheet.dart';
 import 'package:ketoclub/widgets/skeletons.dart';
 import 'package:ketoclub/widgets/verdict_counter_tiles.dart';
+import 'package:ketoclub/widgets/word_wrap_label.dart';
 import 'package:provider/provider.dart';
 
 import '../fakes/fake_clock.dart';
@@ -3255,7 +3256,7 @@ void main() {
       await tester.tap(
         find.descendant(
           of: find.byType(VerdictCounterTiles),
-          matching: find.text(_en.tileGreenLabel.toUpperCase()),
+          matching: find.text(hyphensJoined(_en.tileGreenLabel.toUpperCase())),
         ),
       );
       await tester.pumpAndSettle();
@@ -5740,7 +5741,9 @@ void main() {
           await tester.tap(
             find.descendant(
               of: find.byType(VerdictCounterTiles),
-              matching: find.text(_en.tileGreenLabel.toUpperCase()),
+              matching: find.text(
+                hyphensJoined(_en.tileGreenLabel.toUpperCase()),
+              ),
             ),
           );
           await tester.pumpAndSettle();

@@ -5,6 +5,7 @@ import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/screens/waiter_card_sheet.dart';
+import 'package:ketoclub/widgets/app_sheet.dart';
 import 'package:ketoclub/widgets/waiter_script_widget.dart';
 
 import '../fakes/fake_screen_brightness.dart';
@@ -109,6 +110,43 @@ void main() {
 
       // Assert
       expect(find.byType(WaiterCardSheet), findsNothing);
+    });
+
+    testWidgets('opening the card puts the keyboard focus on its Close '
+        'button (R5 T13)', (tester) async {
+      // Arrange
+      final row = _row('Grilled Salmon', modification: 'Ask for a swap.');
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                onPressed: () => showKetoClubSheet<void>(
+                  context: context,
+                  showDragHandle: true,
+                  builder: (_) => WaiterCardSheet(row: row),
+                ),
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      // Act
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+
+      // Assert: the focus is inside the card, on its first control, so a
+      // screen reader announces it and Tab goes on from there.
+      final close = find.widgetWithIcon(IconButton, Icons.close);
+      final focused = FocusManager.instance.primaryFocus!.context!;
+      expect(
+        find.ancestor(of: find.byWidget(focused.widget), matching: close),
+        findsOneWidget,
+      );
     });
 
     testWidgets('Done stays on screen when the content is taller than the '

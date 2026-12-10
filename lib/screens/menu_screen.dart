@@ -40,6 +40,7 @@ import 'package:ketoclub/widgets/failure_copy.dart';
 import 'package:ketoclub/widgets/fetch_failure_action.dart';
 import 'package:ketoclub/widgets/keto_loader.dart';
 import 'package:ketoclub/widgets/keto_score_badge.dart';
+import 'package:ketoclub/widgets/keyboard_menu_focus.dart';
 import 'package:ketoclub/widgets/menu_filters_row.dart';
 import 'package:ketoclub/widgets/menu_name_copy.dart';
 import 'package:ketoclub/widgets/menu_search_field.dart';
@@ -430,27 +431,37 @@ class _MenuScreenState extends State<MenuScreen> {
         // Explore, issue #257) and, for a scanned menu, "Rename" (issue
         // #315), so with neither it is hidden rather than opening an
         // empty menu.
+        //
+        // Opened from the keyboard, its first item takes the focus (R5
+        // T13), so a screen reader announces it and the arrow keys move.
         if (controller.menu != null && (canShare || controller.canRename))
-          PopupMenuButton<_MenuOverflowAction>(
-            tooltip: l10n.actionMoreMenuOptions,
-            onSelected: (action) => switch (action) {
-              _MenuOverflowAction.share => unawaited(_shareMenu(controller)),
-              _MenuOverflowAction.rename => unawaited(
-                _renameMenu(context, controller),
-              ),
-            },
-            itemBuilder: (context) => [
-              if (canShare)
-                PopupMenuItem(
-                  value: _MenuOverflowAction.share,
-                  child: Text(l10n.actionShareMenu),
+          KeyboardMenuFocus(
+            builder: (context, focusFirst) =>
+                PopupMenuButton<_MenuOverflowAction>(
+                  tooltip: l10n.actionMoreMenuOptions,
+                  onSelected: (action) => switch (action) {
+                    _MenuOverflowAction.share => unawaited(
+                      _shareMenu(controller),
+                    ),
+                    _MenuOverflowAction.rename => unawaited(
+                      _renameMenu(context, controller),
+                    ),
+                  },
+                  itemBuilder: (context) => [
+                    if (canShare)
+                      PopupMenuItem(
+                        value: _MenuOverflowAction.share,
+                        child: focusFirst(Text(l10n.actionShareMenu)),
+                      ),
+                    if (controller.canRename)
+                      PopupMenuItem(
+                        value: _MenuOverflowAction.rename,
+                        child: canShare
+                            ? Text(l10n.menuRenameAction)
+                            : focusFirst(Text(l10n.menuRenameAction)),
+                      ),
+                  ],
                 ),
-              if (controller.canRename)
-                PopupMenuItem(
-                  value: _MenuOverflowAction.rename,
-                  child: Text(l10n.menuRenameAction),
-                ),
-            ],
           ),
       ],
     );

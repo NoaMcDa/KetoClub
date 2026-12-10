@@ -478,6 +478,10 @@ class _ScriptDisclosure extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final label = expanded ? l10n.dishCardHideScript : l10n.dishCardAskWaiter;
     return ControlSemantics(
+      // Always a node of its own (R5 T12): in a list, with no note row
+      // beside it, it was folded into the card's node, so a screen reader
+      // read the whole card as this one button.
+      container: true,
       expanded: expanded,
       label: expanded
           ? l10n.dishCardHideScriptSemanticLabel(dishName)
@@ -718,6 +722,8 @@ class _NoteRow extends StatelessWidget {
     final theme = Theme.of(context);
     final color = theme.colorScheme.onSurfaceVariant;
     return ControlSemantics(
+      // A node of its own, as the script disclosure is (R5 T12).
+      container: true,
       label: l10n.dishCardEditNoteOfDishSemanticLabel(dishName, note),
       // The InkWell's tap is excluded with its children, so the node
       // carries it (issue #285).

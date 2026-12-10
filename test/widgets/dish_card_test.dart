@@ -837,6 +837,75 @@ void main() {
         );
       });
 
+      testWidgets('"Ask your waiter" is a node of its own, with a note or '
+          'without one (R5 T12)', (tester) async {
+        // Arrange
+        final handle = tester.ensureSemantics();
+        final row = DishRow(
+          dish: _dish(description: 'With fries.'),
+          category: 'Mains',
+          analysis: const AnalysedDish(
+            dishId: 'dish_1',
+            name: 'Grilled Salmon',
+            verdict: DishVerdict.modifiable,
+            why: 'A side to swap.',
+            modification: 'No fries.',
+          ),
+        );
+        List<SemanticsNode> askNodes() {
+          final found = <SemanticsNode>[];
+          bool visit(SemanticsNode node) {
+            if (node.label.contains('Ask your waiter about')) found.add(node);
+            node.visitChildren(visit);
+            return true;
+          }
+
+          var root = tester.getSemantics(find.byType(DishCard));
+          while (root.parent != null) {
+            root = root.parent!;
+          }
+          visit(root);
+          return found;
+        }
+
+        for (final note in [null, 'No cheese.']) {
+          // Act
+          await _pump(
+            tester,
+            // In a list, as the menu screen shows it.
+            ListView(
+              children: [
+                DishCard(
+                  row: row,
+                  localeTag: 'en',
+                  onShowScript: (_) {},
+                  note: note,
+                  onEditNote: (_) {},
+                ),
+              ],
+            ),
+          );
+
+          // Assert: one node, named by the row alone and only as tall as
+          // the row the focus ring is drawn on, not the whole card.
+          final nodes = askNodes();
+          expect(nodes, hasLength(1), reason: 'note: $note');
+          expect(
+            nodes.single.label,
+            'Ask your waiter about Grilled Salmon',
+            reason: 'note: $note',
+          );
+          final rowBox = tester.getRect(
+            find.ancestor(
+              of: find.text('Ask your waiter'),
+              matching: find.byType(InkWell),
+            ),
+          );
+          expect(nodes.single.rect.height, rowBox.height, reason: '$note');
+        }
+        handle.dispose();
+      });
+
       testWidgets('two cards on one screen have buttons a screen reader '
           'can tell apart (issue #625)', (tester) async {
         // Arrange

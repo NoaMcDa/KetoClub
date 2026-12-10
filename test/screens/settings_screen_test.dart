@@ -20,6 +20,7 @@ import 'package:ketoclub/state/settings_controller.dart';
 import 'package:ketoclub/state/theme_mode_controller.dart';
 import 'package:ketoclub/theme/app_theme.dart';
 import 'package:ketoclub/widgets/app_sheet.dart';
+import 'package:ketoclub/widgets/word_wrap_label.dart';
 import 'package:provider/provider.dart';
 
 import '../fakes/fake_app_info.dart';
@@ -637,7 +638,7 @@ void main() {
           _he.settingsAppearanceDark,
           _he.tileGreenLabel,
         ]) {
-          final text = find.text(label).first;
+          final text = find.text(hyphensJoined(label)).first;
           expect(
             find.ancestor(of: text, matching: find.byType(FittedBox)),
             findsNothing,
@@ -668,7 +669,7 @@ void main() {
         await tester.pumpAndSettle();
 
         // Act
-        final segment = find.text(testCase.label);
+        final segment = find.text(hyphensJoined(testCase.label));
         await tester.ensureVisible(segment);
         await tester.tap(segment);
         await tester.pumpAndSettle();
