@@ -17,6 +17,8 @@ import pytest
 
 from app.keto.models import to_json
 from app.keto.text_menu import (
+    INLINE_PRICE_SOURCE,
+    NOT_WS,
     PRICE_SUFFIX_SOURCE,
     WS,
     dart_iso8601,
@@ -83,6 +85,52 @@ def test_price_suffix_source_is_the_vocabulary_pattern_spelled_for_python() -> N
     spelled = dart.replace(r"\s", WS).replace(r"\d", "[0-9]").removesuffix("$") + r"\Z"
     assert spelled == PRICE_SUFFIX_SOURCE
     re.compile(PRICE_SUFFIX_SOURCE)
+
+
+def test_inline_price_source_is_the_vocabulary_pattern_spelled_for_python() -> None:
+    # R5: a price in a line's middle, before the dish's description.
+    dart = vocabulary().pasted.pasted_inline_price.pattern
+    spelled = (
+        dart.replace(r"[\d.,/]", "[0-9.,/]")
+        .replace(r"\s", WS)
+        .replace(r"\S", NOT_WS)
+        .replace(r"\d", "[0-9]")
+        .replace("|$)", r"|\Z)")
+    )
+    assert spelled == INLINE_PRICE_SOURCE
+    re.compile(INLINE_PRICE_SOURCE)
+
+
+@pytest.mark.parametrize(
+    ("text", "names", "descriptions"),
+    [
+        # R5 T1: hours and an address are notices, a time is no price.
+        (
+            "רחוב הרצל 12, תל אביב\nפתוח א'-ה' 12:00-23:00\nשקשוקה 52\n"
+            "מוגשת עד השעה 12:00\nסלט 42",
+            ["רחוב הרצל 12, תל אביב", "פתוח א'-ה' 12:00-23:00", "שקשוקה", "סלט"],
+            ["", "", "מוגשת עד השעה 12:00", ""],
+        ),
+        # R5 T4: words after a price are the description.
+        (
+            "סלט יווני 42  ש\"ח\nהמבורגר 68  כולל צ'יפס\nשניצל 60 ₪ - מוגש עם פירה",
+            ["סלט יווני", "המבורגר", "שניצל"],
+            ["", "כולל צ'יפס", "מוגש עם פירה"],
+        ),
+        # R5 T6: a dashed serving line describes the dashed dish.
+        (
+            "- סלמון בגריל 78\n- מוגש עם אורז ולימון\n- סלט ירוק 30",
+            ["סלמון בגריל", "סלט ירוק"],
+            ["מוגש עם אורז ולימון", ""],
+        ),
+    ],
+)
+def test_round_five_lines(text: str, names: list[str], descriptions: list[str]) -> None:
+    menu = parse(text, now=_GOLDEN_NOW)
+    assert menu is not None
+    dishes = [dish for category in menu.categories for dish in category.dishes]
+    assert [dish.name for dish in dishes] == names
+    assert [dish.description for dish in dishes] == descriptions
 
 
 @pytest.mark.parametrize(

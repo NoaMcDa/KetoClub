@@ -7199,7 +7199,15 @@
         "free-26": "food",
         "free-27": "food",
         "free-28": "food",
+        "free-29": "notice",
         "free-3": "notice",
+        "free-30": "notice",
+        "free-31": "notice",
+        "free-32": "notice",
+        "free-33": "notice",
+        "free-34": "food",
+        "free-35": "food",
+        "free-36": "food",
         "free-4": "notice",
         "free-5": "notice",
         "free-6": "notice",
@@ -7434,6 +7442,70 @@
                 "options": [],
                 "page": null,
                 "price": 0.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "free-29",
+                "name": "פתוח א'-ה' 12:00-23:00",
+                "options": [],
+                "page": null,
+                "price": 0.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "free-30",
+                "name": "רחוב הרצל 12, תל אביב",
+                "options": [],
+                "page": null,
+                "price": 0.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "free-31",
+                "name": "12 Herzl Street",
+                "options": [],
+                "page": null,
+                "price": 0.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "free-32",
+                "name": "Sun-Thu 12:00-23:00",
+                "options": [],
+                "page": null,
+                "price": 0.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "free-33",
+                "name": "ניתן להחליף בטונה בתוספת",
+                "options": [],
+                "page": null,
+                "price": 0.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "free-34",
+                "name": "כריך פתוח",
+                "options": [],
+                "page": null,
+                "price": 0.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "free-35",
+                "name": "עסקית צהריים 12:00-17:00",
+                "options": [],
+                "page": null,
+                "price": 0.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "free-36",
+                "name": "Sun-dried tomato salad",
+                "options": [],
+                "page": null,
+                "price": 0.0
               }
             ],
             "id": "free",
@@ -7473,7 +7545,15 @@
         "priced-26": "food",
         "priced-27": "food",
         "priced-28": "food",
+        "priced-29": "food",
         "priced-3": "food",
+        "priced-30": "food",
+        "priced-31": "food",
+        "priced-32": "food",
+        "priced-33": "food",
+        "priced-34": "food",
+        "priced-35": "food",
+        "priced-36": "food",
         "priced-4": "food",
         "priced-5": "food",
         "priced-6": "food",
@@ -7708,6 +7788,70 @@
                 "options": [],
                 "page": null,
                 "price": 40.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "priced-29",
+                "name": "פתוח א'-ה' 12:00-23:00",
+                "options": [],
+                "page": null,
+                "price": 40.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "priced-30",
+                "name": "רחוב הרצל 12, תל אביב",
+                "options": [],
+                "page": null,
+                "price": 40.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "priced-31",
+                "name": "12 Herzl Street",
+                "options": [],
+                "page": null,
+                "price": 40.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "priced-32",
+                "name": "Sun-Thu 12:00-23:00",
+                "options": [],
+                "page": null,
+                "price": 40.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "priced-33",
+                "name": "ניתן להחליף בטונה בתוספת",
+                "options": [],
+                "page": null,
+                "price": 40.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "priced-34",
+                "name": "כריך פתוח",
+                "options": [],
+                "page": null,
+                "price": 40.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "priced-35",
+                "name": "עסקית צהריים 12:00-17:00",
+                "options": [],
+                "page": null,
+                "price": 40.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "priced-36",
+                "name": "Sun-dried tomato salad",
+                "options": [],
+                "page": null,
+                "price": 40.0
               }
             ],
             "id": "priced",
@@ -7747,7 +7891,15 @@
         "drinks0-26": "drink",
         "drinks0-27": "drink",
         "drinks0-28": "drink",
+        "drinks0-29": "notice",
         "drinks0-3": "drink",
+        "drinks0-30": "notice",
+        "drinks0-31": "notice",
+        "drinks0-32": "notice",
+        "drinks0-33": "notice",
+        "drinks0-34": "drink",
+        "drinks0-35": "drink",
+        "drinks0-36": "drink",
         "drinks0-4": "drink",
         "drinks0-5": "drink",
         "drinks0-6": "drink",
@@ -7979,6 +8131,70 @@
                 "description": "served with a glass of wine and a cola",
                 "id": "drinks0-28",
                 "name": "ארוחה עסקית (לא כולל שתייה)",
+                "options": [],
+                "page": null,
+                "price": 0.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "drinks0-29",
+                "name": "פתוח א'-ה' 12:00-23:00",
+                "options": [],
+                "page": null,
+                "price": 0.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "drinks0-30",
+                "name": "רחוב הרצל 12, תל אביב",
+                "options": [],
+                "page": null,
+                "price": 0.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "drinks0-31",
+                "name": "12 Herzl Street",
+                "options": [],
+                "page": null,
+                "price": 0.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "drinks0-32",
+                "name": "Sun-Thu 12:00-23:00",
+                "options": [],
+                "page": null,
+                "price": 0.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "drinks0-33",
+                "name": "ניתן להחליף בטונה בתוספת",
+                "options": [],
+                "page": null,
+                "price": 0.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "drinks0-34",
+                "name": "כריך פתוח",
+                "options": [],
+                "page": null,
+                "price": 0.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "drinks0-35",
+                "name": "עסקית צהריים 12:00-17:00",
+                "options": [],
+                "page": null,
+                "price": 0.0
+              },
+              {
+                "description": "served with a glass of wine and a cola",
+                "id": "drinks0-36",
+                "name": "Sun-dried tomato salad",
                 "options": [],
                 "page": null,
                 "price": 0.0

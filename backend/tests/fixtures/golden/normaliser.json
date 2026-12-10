@@ -10584,6 +10584,30 @@
     "normalised": "בתאבונ"
   },
   {
+    "containsHebrew": true,
+    "in": "ניתן להזמין",
+    "isRemovalOptionValue": false,
+    "normalised": "ניתנ להזמינ"
+  },
+  {
+    "containsHebrew": true,
+    "in": "ניתן להחליף",
+    "isRemovalOptionValue": false,
+    "normalised": "ניתנ להחליפ"
+  },
+  {
+    "containsHebrew": true,
+    "in": "אפשר להזמין",
+    "isRemovalOptionValue": false,
+    "normalised": "אפשר להזמינ"
+  },
+  {
+    "containsHebrew": true,
+    "in": "אפשר להחליף",
+    "isRemovalOptionValue": false,
+    "normalised": "אפשר להחליפ"
+  },
+  {
     "containsHebrew": false,
     "in": "starters",
     "isRemovalOptionValue": false,

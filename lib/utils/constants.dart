@@ -2134,6 +2134,13 @@ const List<String> noticeLineWordsHe = <String>[
   'ברוכות הבאות',
   'בתיאבון',
   'בתאבון',
+  // R5: what may be asked of a dish, printed on a line of its own (`ניתן
+  // להזמין את המנה כצמחונית`, `ניתן להחליף בטונה בתוספת`). Straight under
+  // a priced dish it is that dish's description ([servingLineWords]).
+  'ניתן להזמין',
+  'ניתן להחליף',
+  'אפשר להזמין',
+  'אפשר להחליף',
 ];
 
 /// The drink keys of [carbModifiersEn] — yellow drinks with a swap script
@@ -3774,6 +3781,10 @@ const String priceCurrencySource =
 /// separator or the start of the line, so a digit inside a word (`B12`)
 /// is left alone. Matched case-insensitively.
 ///
+/// A number straight after a digit and a `:` is a clock time's minutes,
+/// not a price (R5): `פתוח א'-ה' 12:00-23:00` and `מוגשת עד השעה 12:00`
+/// keep their `:00`.
+///
 /// A separator starts only where a run of whitespace or marks starts
 /// (the lookbehinds), so a long run is scanned once, not once per
 /// character: the pattern stays linear on a pasted line of 2 MB of
@@ -3782,7 +3793,7 @@ final RegExp pastedPriceSuffix = RegExp(
   r'(?:^|(?<!\s)\s+|(?<!\s)(?<![-–—:.…|])\s*[-–—:.…|]+\s*)'
   r'(?:(?:מחיר|price)\s*:?\s*)?(?:\(\s*)?'
   '(?:$priceCurrencySource'
-  r'\s*)?\d+(?:[.,]\d{1,2})?(?:[.,]-)?(?:\s*/\s*\d+(?:[.,]\d{1,2})?)*(?:\s*'
+  r'\s*)?(?<!\d:)\d+(?:[.,]\d{1,2})?(?:[.,]-)?(?:\s*/\s*\d+(?:[.,]\d{1,2})?)*(?:\s*'
   '$priceCurrencySource'
   r')?(?:\s*\))?\s*$',
   caseSensitive: false,
@@ -3804,6 +3815,36 @@ final RegExp pastedPricePrefix = RegExp(
   r'(?=\S)',
   caseSensitive: false,
 );
+
+/// A price in the middle of a pasted line, with the dish's description
+/// after it (R5): `המבורגר 68 כולל צ'יפס`, `שניצל 60 ₪ - מוגש עם פירה`.
+/// `TextMenuSource` asks it only of a line with no price at either end,
+/// and splits there only when a letter stands before it and a letter or
+/// an opening bracket starts what follows. Two or three digits, after
+/// whitespace, with an optional currency on either side, then a
+/// separator (a run of `-`, an en or em dash, `:` or `|`) or whitespace.
+/// A number followed by a unit ([pastedQuantityUnitSource]: `300 גרם`,
+/// `12 שנה`, `30 ס"מ`) is a quantity, not a price, and stays.
+final RegExp pastedInlinePrice = RegExp(
+  r'(?<=\S)\s+(?:'
+  '$priceCurrencySource'
+  r'\s*)?\d{2,3}(?:[.,]\d{1,2})?(?![\d.,/])(?:\s*'
+  '$priceCurrencySource'
+  r')?(?:\s*[-–—:|]+\s*|\s+)'
+  '(?!(?:$pastedQuantityUnitSource)'
+  r'(?:\s|[.,)\x27"״׳]|$))(?=\S)',
+  caseSensitive: false,
+);
+
+/// The units a number before them measures, so that the number is no
+/// price ([pastedInlinePrice]): a weight, a volume, a size, a count, an
+/// age, a length of time or a share.
+const String pastedQuantityUnitSource =
+    'g|gr|grams?|kg|ml|cl|oz|cm|inch|pcs|pieces|people|persons?|years?|yo|'
+    'months?|weeks?|days?|hours?|minutes?|min|'
+    'ג|גר|גרם|גרמים|יח|יחידה|יחידות|מ"ל|מ״ל|ק"ג|ק״ג|ס"מ|ס״מ|ליטר|שנה|שנים|'
+    'אחוז|%|מנות|סועדים|איש|חודש|חודשים|שבוע|שבועות|יום|ימים|שעה|שעות|דקה|'
+    'דקות';
 
 /// A size's price inside a pasted line, before a `/` and the next size
 /// (`Salad small 38 / large 52`): stripped after [pastedPriceSuffix]
@@ -3851,6 +3892,11 @@ const List<String> servingLineWords = <String>[
   'בליווי',
   'served',
   'comes with',
+  // R5: what may be asked of the dish above ([noticeLineWordsHe]).
+  'ניתן להזמין',
+  'ניתן להחליף',
+  'אפשר להזמין',
+  'אפשר להחליף',
 ];
 
 /// Section names a pasted or scanned line may be, all of it, Hebrew: an

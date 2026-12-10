@@ -45,7 +45,13 @@ import 'package:ketoclub/utils/text_normaliser.dart';
 ///   `45 ₪`, `48 ש"ח`, `(128)`, `........ 48`, `48/56`), a leading one
 ///   ([pastedPricePrefix]: `45 Pasta`, `₪38 Omelette`) and a size's one
 ///   ([pastedSizedPrice]). A line that was only a price disappears. Prices
-///   never reach a dish, so none can reach a prompt or a card. A line that
+///   never reach a dish, so none can reach a prompt or a card. A clock time
+///   (`23:00`) is no price. Before that, a line of opening hours or a
+///   street address ([holdsVenueDetails]: `פתוח א'-ה' 12:00-23:00`, `רחוב
+///   הרצל 12, תל אביב`) is a notice, its digits kept (R5). A line with no
+///   price at either end but one in its middle ([pastedInlinePrice]:
+///   `המבורגר 68 כולל צ'יפס`) is priced too, and the words after its price
+///   are the dish's description (R5). A line that
 ///   lost a price is "priced". A priced line that holds a notice's words
 ///   after its name (`כתף טלה בתנור - יש להזמין מראש 320`) is a dish, the
 ///   notice its description (#629); only a priced line that is nothing but
@@ -76,8 +82,8 @@ import 'package:ketoclub/utils/text_normaliser.dart';
 ///   a price of its own, or with no such line after it, it is a dish
 ///   (#621).
 /// - The previous dish's description, straight after a priced dish, when
-///   it is unpriced, unbulleted and starts with one of [servingLineWords]
-///   (#629).
+///   it is unpriced and starts with one of [servingLineWords], whatever
+///   its bullet (#629; R5: `- מוגש עם אורז` under `- סלמון בגריל 78`).
 /// - The previous dish's description continued (a wrapped line), straight
 ///   after a dish, when it is unpriced (#630) and starts with `(`; or
 ///   with a dash, unless the dish above was itself bulleted (then the
@@ -275,7 +281,6 @@ abstract final class TextMenuSource {
           above != null &&
           above.priced &&
           !line.priced &&
-          line.bullet == _Bullet.none &&
           _startsServing(cleaned)) {
         describe(line.whole);
         continue;
@@ -479,17 +484,31 @@ abstract final class TextMenuSource {
         text = String.fromCharCodes(runes.skip(start)).trim();
       }
     }
+    if (holdsVenueDetails(text)) {
+      // When the restaurant is open, or where it is (R5): a notice, and
+      // its last digits are no price.
+      return _Line(
+        text: text.trim(),
+        priced: false,
+        bullet: bullet,
+        emphasised: emphasised,
+        notice: true,
+      );
+    }
     final withoutSuffix = text.replaceFirst(pastedPriceSuffix, '').trim();
     final withoutPrefix = withoutSuffix.replaceFirst(pastedPricePrefix, '');
     final cleaned = withoutPrefix.replaceAll(pastedSizedPrice, '').trim();
     if (!_hasLetterOrDigit.hasMatch(cleaned)) return null;
-    final priced =
-        withoutSuffix != text.trim() || withoutPrefix != withoutSuffix;
+    var priced = withoutSuffix != text.trim() || withoutPrefix != withoutSuffix;
     final notice = isNoticeLine(cleaned);
+    // A price in the middle of a line (R5): the words after it are the
+    // dish's description, `המבורגר 68 כולל צ'יפס`.
+    final inline = priced || notice ? null : _splitInlinePrice(cleaned);
+    if (inline != null) priced = true;
     // A line with a price of its own is a dish (#629): a notice it carries
     // after its name becomes its description. Only a priced line that is
     // nothing but a notice (`מינימום הזמנה 350 ש"ח`) stays one.
-    final split = notice && priced ? _splitNotice(cleaned) : null;
+    final split = inline ?? (notice && priced ? _splitNotice(cleaned) : null);
     return _Line(
       text: split?.$1 ?? cleaned,
       priced: priced,
@@ -499,6 +518,26 @@ abstract final class TextMenuSource {
       note: split?.$2 ?? '',
     );
   }
+
+  /// [text], a line with no price at either end, split at a price in its
+  /// middle ([pastedInlinePrice], R5) into the dish's name and the words
+  /// after the price: `המבורגר 68 כולל צ'יפס` is (`המבורגר`, `כולל
+  /// צ'יפס`). The first such price with a letter before it and a word or
+  /// an opening bracket after it ([_describes]); null when there is none.
+  static (String, String)? _splitInlinePrice(String text) {
+    for (final price in pastedInlinePrice.allMatches(text)) {
+      final name = text.substring(0, price.start).trim();
+      final rest = text.substring(price.end).trim();
+      if (_letter.hasMatch(name) && _describes.hasMatch(rest)) {
+        return (name, rest);
+      }
+    }
+    return null;
+  }
+
+  /// What the words after a price in a line's middle start with: two
+  /// letters, a word and not a lone mark (`x`), or an opening bracket.
+  static final RegExp _describes = RegExp(r'^(?:\p{L}{2}|\()', unicode: true);
 
   /// Where a clause may start inside a dish line: ` - `, ` – `, ` — `, a
   /// comma, an opening bracket or a full stop and a space.
@@ -940,7 +979,8 @@ final class _Line {
 
   /// The notice a priced dish line carries after its name (#629): `יש
   /// להזמין מראש` of `כתף טלה בתנור - יש להזמין מראש 320`, which becomes
-  /// the dish's description; empty for every other line.
+  /// the dish's description, or the words after a price in a line's middle
+  /// (R5: `כולל צ'יפס`); empty for every other line.
   final String note;
 
   /// [text] and [note] together, as the line read.

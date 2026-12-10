@@ -1538,6 +1538,16 @@ const List<String> dishKindNoticeNames = <String>[
   'פסטה ללא גלוטן',
   'עוגת גבינה כשרה לפסח',
   'ארוחה עסקית (לא כולל שתייה)',
+  // QA round 5: hours, an address and what may be asked of a dish, and
+  // the dishes beside them.
+  "פתוח א'-ה' 12:00-23:00",
+  'רחוב הרצל 12, תל אביב',
+  '12 Herzl Street',
+  'Sun-Thu 12:00-23:00',
+  'ניתן להחליף בטונה בתוספת',
+  'כריך פתוח',
+  'עסקית צהריים 12:00-17:00',
+  'Sun-dried tomato salad',
 ];
 
 // ---------------------------------------------------------------------------
@@ -1702,6 +1712,12 @@ const List<String> pastedTexts = <String>[
   'cool melon 23\nmelon, pineapple\ncool lemon berry 23\n(lemon, mint) 5',
   // Phone, chef, greeting and social lines (#631).
   _pastedRound4Case4,
+  // Hours and an address, a price in a line's middle, a dashed serving
+  // line and what may be asked of a dish (QA round 5).
+  _pastedRound5Venue,
+  _pastedRound5Inline,
+  _pastedRound5DashServing,
+  _pastedRound5AskOfDish,
   // One word is not a menu (#580); a priced one, or two words, is.
   'hello',
   'https://example.com',
@@ -1742,6 +1758,32 @@ const String _pastedWrappedHeadings =
     '*** שתייה ***\nמים מינרלים\n~ קינוחים ~\nמוס שוקולד\n'
     '### סלטים ###\nסלט ירוק\n# Mains #\nSteak\n__ Sides __\nFries\n'
     '—— Drinks ——\nCola\n= Soups =\nMinestrone';
+
+/// Hours, an address and a serving time among dishes (QA round 5).
+const String _pastedRound5Venue =
+    "ברוכים הבאים למסעדת הגפן\nרחוב הרצל 12, תל אביב\nפתוח א'-ה' 12:00-23:00\n"
+    'סטייק אנטריקוט על הגריל 130\nשקשוקה 52\nמוגשת עד השעה 12:00\n'
+    "פתוח מ-12:00 עד 23:00\nרח' דיזנגוף 50\n"
+    "א'-ה' 12:00-23:00, ו' 09:00-15:00\nשעות פתיחה: א'-ה' 12:00-23:00\n"
+    'Sun-Thu 12:00-23:00\n12 Herzl Street\nעסקית צהריים 12:00-17:00 79';
+
+/// Words after a price in a line's middle, and quantities that stay
+/// (QA round 5).
+const String _pastedRound5Inline =
+    "סלט יווני 42  ש\"ח\nהמבורגר 68  כולל צ'יפס\n"
+    'שניצל 60 ₪ - מוגש עם פירה\nקבב 58 (עם טחינה)\n'
+    'אנטריקוט 300 גרם על הגריל\nויסקי 12 שנה\nפיצה 30 ס"מ משפחתית\n'
+    'Burger 64 with fries\nDish number 999 x';
+
+/// Serving lines bulleted like the dishes above them (QA round 5).
+const String _pastedRound5DashServing =
+    '- סלמון בגריל 78\n- מוגש עם אורז ולימון\n- סלט ירוק 30\n'
+    '* סלט קיסר 44\n* מוגש עם קרוטונים';
+
+/// What may be asked of a dish, under it and on its own (QA round 5).
+const String _pastedRound5AskOfDish =
+    'טוסט 48\nניתן להחליף בטונה בתוספת\nסלט 42\n'
+    'ניתן להזמין את המנה כצמחונית';
 
 /// A QA round 4 paste (#629, #630, #631).
 const String _pastedRound4Case1 =
