@@ -84,7 +84,7 @@ dev_dependencies:
   # (architecture.md §18.4).
   mockito: ^5.8.1
   # Lint set used by analysis_options.yaml (architecture.md §18.3).
-  very_good_analysis: ^11.0.0
+  very_good_analysis: ^11.1.0
 
 flutter:
   # Required by `flutter gen-l10n` (architecture.md §12); the generated output
