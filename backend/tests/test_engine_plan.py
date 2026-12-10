@@ -92,9 +92,10 @@ def test_a_menu_with_no_letters_takes_the_engines_as_hebrew_does(
         ) == engine_plan(settings, "scan", language="he", bundle_loaded=bundle_loaded)
 
 
-def test_only_english_is_unserved_today() -> None:
-    # The seam Keton-en will plug into: today en is the notice (#579).
-    assert frozenset({"en"}) == UNSERVED_LANGUAGES
+def test_only_english_and_other_languages_are_unserved_today() -> None:
+    # The seam Keton-en will plug into: today en is the notice (#579), and
+    # so is a menu in neither Hebrew nor English (#632).
+    assert frozenset({"en", "other"}) == UNSERVED_LANGUAGES
 
 
 # --- KETON_SOURCES ------------------------------------------------------------
