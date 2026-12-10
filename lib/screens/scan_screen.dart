@@ -17,9 +17,10 @@ import 'package:ketoclub/utils/constants.dart';
 import 'package:ketoclub/utils/venue_route.dart';
 import 'package:ketoclub/widgets/analysis_progress_row.dart';
 import 'package:ketoclub/widgets/app_notice.dart';
-import 'package:ketoclub/widgets/app_sheet.dart';
 import 'package:ketoclub/widgets/content_width.dart';
+import 'package:ketoclub/widgets/control_semantics.dart';
 import 'package:ketoclub/widgets/failure_copy.dart';
+import 'package:ketoclub/widgets/focus_ring.dart';
 import 'package:ketoclub/widgets/scan_failure_copy.dart';
 import 'package:ketoclub/widgets/scanned_pages_sheet.dart';
 import 'package:provider/provider.dart';
@@ -294,16 +295,17 @@ class _ScanScreenState extends State<ScanScreen> {
     ScanPageMark.unread => l10n.scanScreenPageMarkUnread,
   };
 
-  /// Opens the pages collected so far in [ScannedPagesSheet], at [index].
+  /// Shows the page at [index] of the pages collected so far at full
+  /// size, alone (issue #642): one Close ends it, and the keyboard focus
+  /// goes back to the thumbnail that opened it. The "Your pages" sheet is
+  /// for a menu that was read from them; before that its line about
+  /// checking the dish names means nothing.
   void _preview(List<ScannedPage> pages, int index) {
     unawaited(
-      showKetoClubSheet<void>(
+      showScannedPagePreview(
         context: context,
-        showDragHandle: true,
-        builder: (_) => ScannedPagesSheet(
-          scan: ScannedMenu(pages: pages),
-          initialPage: index,
-        ),
+        pages: pages,
+        initialIndex: index,
       ),
     );
   }
@@ -954,40 +956,42 @@ class _PageRowState extends State<_PageRow> {
     int number,
   ) => Row(
     children: [
-      Semantics(
+      ControlSemantics(
         // A node of its own, not folded into the reorderable row's.
         container: true,
-        button: true,
         label: l10n.scanScreenPreviewPage(number),
         // The InkWell's tap is excluded with its children, so the node
-        // carries it (issue #285).
+        // carries it (issue #285), and its keyboard focus (issue #642).
         onTap: widget.onPreview,
-        excludeSemantics: true,
-        child: InkWell(
+        // Over a photo the InkWell's own focus tint cannot be seen.
+        child: FocusRing(
           borderRadius: BorderRadius.circular(6),
-          onTap: widget.onPreview,
-          child: SizedBox.square(
-            dimension: _thumb,
-            child: page.isPdf
-                ? Icon(
-                    Icons.picture_as_pdf_outlined,
-                    size: 32,
-                    color: theme.colorScheme.onSurfaceVariant,
-                  )
-                : ClipRRect(
-                    borderRadius: BorderRadius.circular(6),
-                    child: Image.memory(
-                      page.bytes,
-                      fit: BoxFit.cover,
-                      cacheWidth: _thumb.toInt() * 2,
-                      gaplessPlayback: true,
-                      excludeFromSemantics: true,
-                      errorBuilder: (_, _, _) => Icon(
-                        Icons.image_outlined,
-                        color: theme.colorScheme.onSurfaceVariant,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(6),
+            onTap: widget.onPreview,
+            child: SizedBox.square(
+              dimension: _thumb,
+              child: page.isPdf
+                  ? Icon(
+                      Icons.picture_as_pdf_outlined,
+                      size: 32,
+                      color: theme.colorScheme.onSurfaceVariant,
+                    )
+                  : ClipRRect(
+                      borderRadius: BorderRadius.circular(6),
+                      child: Image.memory(
+                        page.bytes,
+                        fit: BoxFit.cover,
+                        cacheWidth: _thumb.toInt() * 2,
+                        gaplessPlayback: true,
+                        excludeFromSemantics: true,
+                        errorBuilder: (_, _, _) => Icon(
+                          Icons.image_outlined,
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
                       ),
                     ),
-                  ),
+            ),
           ),
         ),
       ),

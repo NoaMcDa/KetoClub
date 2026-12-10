@@ -178,6 +178,9 @@ void main() {
           hasExpandedState: true,
           isExpanded: true,
           hasTapAction: true,
+          // The node takes the keyboard focus too (issue #642).
+          isFocusable: true,
+          hasFocusAction: true,
         ),
       );
       handle.dispose();

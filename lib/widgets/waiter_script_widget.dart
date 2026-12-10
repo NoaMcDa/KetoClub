@@ -28,6 +28,7 @@ class WaiterScriptWidget extends StatefulWidget {
     this.onCopied,
     this.trailingAction,
     this.prominent = false,
+    this.copySemanticLabel,
     super.key,
   });
 
@@ -47,6 +48,13 @@ class WaiterScriptWidget extends StatefulWidget {
   /// rather than the dish card's inline size (`.design/Main.dc.html`:
   /// 13px text at a 1.55 line height).
   final bool prominent;
+
+  /// What a screen reader says for the Copy button, in place of its
+  /// "Copy text", where several scripts share a screen and each button
+  /// must say whose script it copies (issue #642): the drinks guide's
+  /// rows. Null keeps the button's own text. Once pressed the button says
+  /// "Copied" either way.
+  final String? copySemanticLabel;
 
   @override
   State<WaiterScriptWidget> createState() => _WaiterScriptWidgetState();
@@ -164,6 +172,7 @@ class _WaiterScriptWidgetState extends State<WaiterScriptWidget> {
               icon: Icon(copied ? Icons.check : Icons.copy),
               label: Text(
                 copied ? l10n.waiterCardCopied : l10n.waiterCardCopyButton,
+                semanticsLabel: copied ? null : widget.copySemanticLabel,
               ),
             ),
           ],

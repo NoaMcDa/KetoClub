@@ -12,6 +12,7 @@ import 'package:ketoclub/state/locale_controller.dart';
 import 'package:ketoclub/state/settings_controller.dart';
 import 'package:ketoclub/state/theme_mode_controller.dart';
 import 'package:ketoclub/theme/verdict_colors.dart';
+import 'package:ketoclub/widgets/app_sheet.dart';
 import 'package:ketoclub/widgets/content_width.dart';
 import 'package:provider/provider.dart';
 
@@ -605,6 +606,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final l10n = AppLocalizations.of(context)!;
     final confirmed = await showDialog<bool>(
       context: context,
+      traversalEdgeBehavior: kModalTraversalEdgeBehavior,
       builder: (dialogContext) => AlertDialog(
         title: Text(l10n.settingsClearCacheConfirmTitle),
         content: Text(l10n.settingsClearCacheConfirmBody),

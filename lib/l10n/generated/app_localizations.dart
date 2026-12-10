@@ -2785,6 +2785,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Estimated net carbs, not confirmed: {range}'**
   String drinksGuideCarbsSemanticLabel(String range);
+
+  /// What a screen reader says for a drink's Copy button in the drinks guide, naming the drink (issue #642).
+  ///
+  /// In en, this message translates to:
+  /// **'Copy text for {drink}'**
+  String drinksGuideCopySemanticLabel(String drink);
 }
 
 class _AppLocalizationsDelegate

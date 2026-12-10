@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/theme/verdict_colors.dart';
+import 'package:ketoclub/widgets/control_semantics.dart';
 import 'package:ketoclub/widgets/focus_ring.dart';
 
 /// The three verdict counters that double as the menu filter (issue #29):
@@ -172,8 +173,7 @@ class _Tile extends StatelessWidget {
     final labelColor = active ? tone.ink : mutedLabel;
     final tap = _enabled ? onTap : null;
 
-    return Semantics(
-      button: true,
+    return ControlSemantics(
       enabled: _enabled,
       selected: active,
       label: l10n.tileSemanticLabel(label, count),
@@ -182,14 +182,14 @@ class _Tile extends StatelessWidget {
           : active
           ? l10n.tileSemanticHintClear
           : l10n.tileSemanticHintFilter,
-      // `excludeSemantics: true` (below) hides this tile's own children
-      // from the semantics tree, including the `tap` action `InkWell`
-      // would otherwise have contributed on its own — without wiring
-      // `onTap` here directly, this node's `button`/`hint` would promise
-      // a screen-reader user something to double-tap that in fact carries
-      // no action, a real gap this pass's own semantics test caught.
+      // The tile's own children are hidden from the semantics tree,
+      // including the `tap` action `InkWell` would otherwise have
+      // contributed on its own — without wiring `onTap` here directly,
+      // this node's `button`/`hint` would promise a screen-reader user
+      // something to double-tap that in fact carries no action, a real gap
+      // this pass's own semantics test caught. The node takes the tile's
+      // keyboard focus the same way (issue #642).
       onTap: tap,
-      excludeSemantics: true,
       // The ring is drawn for a keyboard user's focus only (issue #264);
       // the InkWell itself takes the Tab stop and Enter/Space activation,
       // and a disabled tile takes neither.

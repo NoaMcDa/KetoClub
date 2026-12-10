@@ -244,7 +244,11 @@ class _DrinkRow extends StatelessWidget {
           ),
           if (script != null) ...[
             const SizedBox(height: 10),
-            WaiterScriptWidget(script: script),
+            WaiterScriptWidget(
+              script: script,
+              // Five rows each have a Copy button: each names its drink.
+              copySemanticLabel: l10n.drinksGuideCopySemanticLabel(entry.name),
+            ),
           ],
         ],
       ),

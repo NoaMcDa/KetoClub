@@ -162,6 +162,40 @@ void main() {
       expect(find.byType(NetCarbsChip), findsWidgets);
     });
 
+    for (final (locale, l10n, swaps) in [
+      (const Locale('en'), _en, drinkGuideAskForSwapEn),
+      (const Locale('he'), _he, drinkGuideAskForSwapHe),
+    ]) {
+      testWidgets('each Copy button names its drink '
+          '(${locale.languageCode}, issue #642)', (tester) async {
+        // Arrange
+        final handle = tester.ensureSemantics();
+        await _pump(tester, locale: locale);
+        await tester.pumpAndSettle();
+        final withScript = swaps.where((d) => d.swapScript != null).toList();
+        expect(withScript.length, greaterThan(1));
+
+        // Assert: one button per drink, each with its own name, and none
+        // left as the bare "Copy text".
+        for (final drink in withScript) {
+          await tester.scrollUntilVisible(
+            find.text(drink.name),
+            200,
+            scrollable: find.byType(Scrollable).first,
+          );
+          expect(
+            find.semantics.byLabel(
+              l10n.drinksGuideCopySemanticLabel(drink.name),
+            ),
+            findsOne,
+            reason: drink.name,
+          );
+        }
+        expect(find.semantics.byLabel(l10n.waiterCardCopyButton), findsNothing);
+        handle.dispose();
+      });
+    }
+
     testWidgets('the chip is announced as an estimate in English', (
       tester,
     ) async {

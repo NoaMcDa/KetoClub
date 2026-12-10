@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
+import 'package:ketoclub/widgets/control_semantics.dart';
 import 'package:ketoclub/widgets/focus_ring.dart';
 
 /// The menu screen's collapsible "Filters" row (issue #234): one compact
@@ -54,15 +55,13 @@ class MenuFiltersRow extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Semantics(
-          button: true,
+        ControlSemantics(
           expanded: expanded,
           label: label,
           // The InkWell's own tap action is excluded with its children,
           // so the node carries the tap itself — a screen reader can open
-          // the row, not just hear it.
+          // the row, not just hear it — and its keyboard focus (#642).
           onTap: onToggle,
-          excludeSemantics: true,
           child: FocusRing(
             borderRadius: BorderRadius.circular(8),
             child: InkWell(

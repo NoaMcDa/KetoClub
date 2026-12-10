@@ -270,6 +270,9 @@ void main() {
             hasSelectedState: true,
             isSelected: true,
             hasTapAction: true,
+            // The node takes the keyboard focus too (issue #642).
+            isFocusable: true,
+            hasFocusAction: true,
           ),
         );
         expect(
@@ -284,6 +287,9 @@ void main() {
             // what lets a screen reader say "not selected" for this tile.
             hasSelectedState: true,
             hasTapAction: true,
+            // The node takes the keyboard focus too (issue #642).
+            isFocusable: true,
+            hasFocusAction: true,
           ),
         );
         handle.dispose();

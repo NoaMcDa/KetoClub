@@ -6,6 +6,7 @@ import 'package:ketoclub/state/venue_search_controller.dart';
 import 'package:ketoclub/theme/app_typography.dart';
 import 'package:ketoclub/theme/verdict_colors.dart';
 import 'package:ketoclub/utils/geo.dart';
+import 'package:ketoclub/widgets/control_semantics.dart';
 import 'package:ketoclub/widgets/engine_chip.dart';
 import 'package:ketoclub/widgets/focus_ring.dart';
 import 'package:ketoclub/widgets/keto_score_badge.dart';
@@ -118,12 +119,10 @@ class VenueCard extends StatelessWidget {
 
     // One node for the whole card: its children are excluded, so the tap
     // is re-exposed here or a screen reader could not open the venue.
-    return Semantics(
+    return ControlSemantics(
       container: true,
-      button: true,
       label: _semanticLabel(l10n),
       onTap: onTap,
-      excludeSemantics: true,
       child: FocusRing(
         borderRadius: BorderRadius.circular(15),
         child: Card(

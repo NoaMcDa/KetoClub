@@ -752,5 +752,9 @@
   "drinksGuideCarbsSemanticLabel": "הערכת פחמימות נטו, לא מאומתת: {range}",
   "@drinksGuideCarbsSemanticLabel": {
     "placeholders": { "range": { "type": "String" } }
+  },
+  "drinksGuideCopySemanticLabel": "העתיקו את הטקסט עבור {drink}",
+  "@drinksGuideCopySemanticLabel": {
+    "placeholders": { "drink": { "type": "String" } }
   }
 }
