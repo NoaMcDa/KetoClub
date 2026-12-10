@@ -404,11 +404,13 @@ works with neither. It calls no language model and needs no model key (D32,
 D34).**
 
 **Keton** is the backend's optional dish classifier: a model KetoClub trained
-itself on labelled Israeli Wolt menus (version 0.4), run on the server's CPU.
+itself on labelled Israeli Wolt menus (version 0.5.1 since 2026-12-10;
+0.4 is the rollback), run on the server's CPU.
 It is off by default (`CLASSIFIER_ENGINE=off`); with it off, or with no model
 bundle, the backend answers with the rule engine, and the app with no backend
 at all uses the rule engine on the device. Keton has run only on one
-developer machine, has not been hosted, and its bundle is not published yet.
+developer machine and has not been hosted; its bundles are published to a
+private Hugging Face repository (`docs/MODEL_RELEASE.md`).
 See `backend/README.md` for how to run it, `docs/RUNNING.md` ("Run the
 backend with Keton") and `architecture.md` D31.
 
