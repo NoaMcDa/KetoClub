@@ -89,6 +89,11 @@ class _WaiterCardSheetState extends State<WaiterCardSheet> {
                   ),
                 ),
                 IconButton(
+                  // The card takes the keyboard focus as it opens (R5
+                  // T13), on its first control, so a screen reader
+                  // announces it and Tab goes on from there; it opened
+                  // with the focus nowhere.
+                  autofocus: true,
                   tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
                   color: theme.textTheme.bodySmall?.color,
                   icon: const Icon(Icons.close),
