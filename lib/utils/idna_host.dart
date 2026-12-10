@@ -20,6 +20,10 @@ const String _acePrefix = 'xn--';
 /// The characters an ASCII label may hold once decoded.
 final RegExp _asciiHostChar = RegExp(r'^[a-z0-9._-]$');
 
+/// A `%` not followed by two hex digits, which `Uri.decodeComponent`
+/// refuses with an error rather than an exception.
+final RegExp _badEscape = RegExp('%(?![0-9A-Fa-f]{2})');
+
 /// [host], as `Uri.host` gives it (lower-cased ASCII, any other letter
 /// percent-encoded), in its ASCII form: each label holding a non-ASCII
 /// letter becomes `xn--` and its Punycode, lower-cased first. A host
@@ -28,12 +32,11 @@ final RegExp _asciiHostChar = RegExp(r'^[a-z0-9._-]$');
 /// space).
 String? asciiHost(String host) {
   if (!host.contains('%')) return host;
+  if (_badEscape.hasMatch(host)) return null;
   final String decoded;
   try {
     decoded = Uri.decodeComponent(host).toLowerCase();
   } on FormatException {
-    return null;
-  } on ArgumentError {
     return null;
   }
   final labels = <String>[];
