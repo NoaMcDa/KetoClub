@@ -669,7 +669,7 @@
   "@websiteMenuNotFound": {
     "placeholders": { "site": { "type": "String" } }
   },
-  "websitePageNotFound": "הדף לא נמצא ב־⁦{site}⁩. בדקו את הכתובת.",
+  "websitePageNotFound": "ב־⁦{site}⁩ אין דף בכתובת הזו. בדקו את הכתובת.",
   "@websitePageNotFound": {
     "placeholders": { "site": { "type": "String" } }
   },

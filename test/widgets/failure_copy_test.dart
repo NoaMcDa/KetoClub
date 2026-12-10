@@ -203,7 +203,7 @@ void main() {
           ),
         ),
       );
-      expect(hebrew, contains('\u05be\u2066$host\u2069'));
+      expect(hebrew, contains('\u05be\u2066$host\u2069 '));
     });
 
     test('the pages #606 titled keep their titles', () {

@@ -1682,7 +1682,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String websitePageNotFound(String site) {
-    return 'הדף לא נמצא ב־⁦$site⁩. בדקו את הכתובת.';
+    return 'ב־⁦$site⁩ אין דף בכתובת הזו. בדקו את הכתובת.';
   }
 
   @override
