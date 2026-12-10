@@ -1204,8 +1204,9 @@ then `repository.store(menu)` and `saveAnalysis(ref, analysis)`, puts the
 pages in `ScannedPagesRegistry` (`state/`, on `AppDependencies.scannedPages`)
 and opens `/venue/scan/{id}`. `MenuController.open` reuses that analysis
 through the existing fingerprint-and-options check and never re-classifies a
-scan; if consent is later withdrawn the reuse check fails and the text router
-runs the heuristic over the transcription, which is correct by construction.
+scan; if consent is later withdrawn the stored analysis is still shown, since
+showing it sends nothing (#641), and only a scan with no stored analysis goes
+to the text router, which runs the heuristic over the transcription.
 The registry holds the last few scans' pages in memory only — never Hive,
 never JSON, never a log — so while it has a scan's pages the menu header
 offers "View pages" (a bottom sheet of thumbnails; a PDF shows as a labelled

@@ -520,6 +520,23 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String savedEntryDishCountAndExtras(num count, num extras) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dishes',
+      one: '1 dish',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      extras,
+      locale: localeName,
+      other: 'plus $extras drinks and extras',
+      one: 'plus 1 drink or extra',
+    );
+    return '$_temp0, $_temp1';
+  }
+
+  @override
   String get savedEntryNoVerdictsEnglish => 'No verdicts: English menu';
 
   @override

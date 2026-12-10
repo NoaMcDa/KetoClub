@@ -370,98 +370,342 @@ void main() {
       expect(bare.entries, isEmpty);
     });
 
-    test('hide removes the matching entry and returns it', () async {
-      // Arrange
-      seedOpened(_woltRef, DateTime.utc(2026));
-      await controller.load();
+    group('remove and its undo (issue #640)', () {
+      const scanRef = VenueRef(source: MenuSource.scan, platformId: 'beef');
 
-      // Act
-      final removed = controller.hide(_woltRef);
+      test('remove takes the row out at once and returns it', () async {
+        // Arrange
+        seedOpened(_woltRef, DateTime.utc(2026));
+        await controller.load();
+        var notified = 0;
+        controller.addListener(() => notified++);
 
-      // Assert
-      expect(removed?.ref, _woltRef);
-      expect(controller.entries, isEmpty);
-    });
+        // Act: read before any write has had a turn.
+        final removal = controller.remove(_woltRef);
 
-    test('hide touches neither the history nor the repository', () async {
-      // Arrange
-      seedOpened(_woltRef, DateTime.utc(2026));
-      await controller.load();
+        // Assert
+        expect(removal?.entry.ref, _woltRef);
+        expect(controller.entries, isEmpty);
+        expect(notified, 1);
+      });
 
-      // Act
-      controller.hide(_woltRef);
+      test('remove deletes the visit and the cached menu straight away, '
+          'with nothing else asked of it', () async {
+        // Arrange
+        seedOpened(_woltRef, DateTime.utc(2026));
+        await controller.load();
 
-      // Assert
-      expect(repository.removedRefs, isEmpty);
-      expect(history.removedRefs, isEmpty);
-    });
+        // Act: no undo window is waited out and nothing commits it.
+        controller.remove(_woltRef);
+        await controller.written;
 
-    test('hide returns null and changes nothing for an absent ref', () async {
-      // Arrange
-      seedOpened(_woltRef, DateTime.utc(2026));
-      await controller.load();
+        // Assert: a controller made afresh, as after a reload, lists
+        // nothing.
+        expect(history.removedRefs, [_woltRef]);
+        expect(repository.removedRefs, [_woltRef]);
+        expect(await history.read(_woltRef), isNull);
+        expect(await repository.cached(_woltRef), isNull);
+        final reloaded = SavedController(repository, history);
+        await reloaded.load();
+        expect(reloaded.entries, isEmpty);
+      });
 
-      // Act
-      final removed = controller.hide(_tenbisRef);
-
-      // Assert
-      expect(removed, isNull);
-      expect(controller.entries, hasLength(1));
-    });
-
-    test(
-      'restore puts a hidden entry back, keeping most-recent-first order',
-      () async {
+      test('the history has the menu gone before any timer or frame: only '
+          'microtasks stand between the tap and the delete', () async {
         // Arrange
         seedOpened(_woltRef, DateTime.utc(2026));
         seedOpened(_tenbisRef, DateTime.utc(2026, 1, 2));
         await controller.load();
-        final removed = controller.hide(_tenbisRef)!;
 
         // Act
-        controller.restore(removed);
+        controller.remove(_woltRef);
+        for (var turn = 0; turn < 10; turn++) {
+          await Future<void>.microtask(() {});
+        }
+
+        // Assert: what Settings counts (the history's entries) is right.
+        expect((await history.entries()).map((e) => e.ref), [_tenbisRef]);
+      });
+
+      test('remove returns null and changes nothing for an absent '
+          'ref', () async {
+        // Arrange
+        seedOpened(_woltRef, DateTime.utc(2026));
+        await controller.load();
+
+        // Act
+        final removal = controller.remove(_tenbisRef);
+        await controller.written;
+
+        // Assert
+        expect(removal, isNull);
+        expect(controller.entries, hasLength(1));
+        expect(history.removedRefs, isEmpty);
+        expect(repository.removedRefs, isEmpty);
+      });
+
+      test('restore puts the row back at once, keeping most-recent-first '
+          'order', () async {
+        // Arrange
+        seedOpened(_woltRef, DateTime.utc(2026));
+        seedOpened(_tenbisRef, DateTime.utc(2026, 1, 2));
+        await controller.load();
+        final removal = controller.remove(_tenbisRef)!;
+
+        // Act: read before the writes have run.
+        final restored = controller.restore(removal);
 
         // Assert
         expect(controller.entries.map((e) => e.ref).toList(), [
           _tenbisRef,
           _woltRef,
         ]);
-      },
-    );
+        await restored;
+      });
 
-    test('commitRemoval removes from the history and the repository, once '
-        'each', () async {
-      // Arrange
-      seedOpened(_woltRef, DateTime.utc(2026));
-      await controller.load();
-      controller.hide(_woltRef);
+      test('restore writes the visit, the cached menu, its analysis and '
+          'its Keep pin back as they were', () async {
+        // Arrange: a kept, analysed menu opened three times under a name.
+        final analysis = MenuAnalysed(
+          dishes: const <AnalysedDish>[
+            AnalysedDish(
+              dishId: 'd1',
+              name: 'סטייק',
+              verdict: DishVerdict.orderAsIs,
+              why: 'בשר.',
+            ),
+          ],
+          unclassified: const <String>[],
+          engine: const ModelEngine(model: 'served-model', version: '0.4'),
+          analysedAt: DateTime.utc(2026),
+        );
+        final cached = CachedMenu(
+          menu: _menuWith(_woltRef, DateTime.utc(2026)),
+          analysis: analysis,
+        );
+        repository.seedCache(cached);
+        final visit = VisitEntry(
+          ref: _woltRef,
+          name: 'Vitrina',
+          city: 'Tel Aviv',
+          firstOpenedAt: DateTime.utc(2025, 12),
+          lastOpenedAt: DateTime.utc(2026),
+          openCount: 3,
+          dishCount: 1,
+          score: 10,
+          greenCount: 1,
+          yellowCount: 0,
+          redCount: 0,
+        );
+        history.seed(visit);
+        await repository.pin(_woltRef);
+        await controller.load();
+        final before = controller.entries.single;
+        expect(before.isPinned, isTrue);
 
-      // Act
-      await controller.commitRemoval(_woltRef);
+        // Act
+        final removal = controller.remove(_woltRef)!;
+        await controller.written;
+        expect(await repository.cached(_woltRef), isNull);
+        await controller.restore(removal);
 
-      // Assert
-      expect(repository.removedRefs, [_woltRef]);
-      expect(history.removedRefs, [_woltRef]);
-      expect(await history.read(_woltRef), isNull);
-      await controller.load();
-      expect(controller.entries, isEmpty);
-    });
+        // Assert: both stores hold what they held, and a fresh read lists
+        // the very same row.
+        expect(await history.read(_woltRef), visit);
+        expect(await repository.cached(_woltRef), cached);
+        expect(repository.restoreCalls.single, (entry: cached, pinned: true));
+        final reloaded = SavedController(repository, history);
+        await reloaded.load();
+        expect(reloaded.entries.single, before);
+        expect(reloaded.entries.single.isPinned, isTrue);
+      });
 
-    test('hide then restore removes nothing from either store', () async {
-      // Arrange: a caller that restores never calls commitRemoval at all —
-      // this asserts both stores are untouched by hide/restore alone.
-      seedOpened(_woltRef, DateTime.utc(2026));
-      await controller.load();
-      final removed = controller.hide(_woltRef)!;
+      test('an Undo pressed before the delete has been written still '
+          'leaves the menu in both stores', () async {
+        // Arrange
+        seedOpened(_woltRef, DateTime.utc(2026));
+        await controller.load();
 
-      // Act
-      controller.restore(removed);
+        // Act: both asked for in the same turn; the writes run in order.
+        final removal = controller.remove(_woltRef)!;
+        await controller.restore(removal);
 
-      // Assert
-      expect(repository.removedRefs, isEmpty);
-      expect(history.removedRefs, isEmpty);
-      expect(await repository.cached(_woltRef), isNotNull);
-      expect(await history.read(_woltRef), isNotNull);
+        // Assert
+        expect(history.removedRefs, [_woltRef]);
+        expect(await history.read(_woltRef), isNotNull);
+        expect(await repository.cached(_woltRef), isNotNull);
+        expect(controller.entries.single.ref, _woltRef);
+      });
+
+      test('a row with no cached copy is restored to the history '
+          'alone', () async {
+        // Arrange
+        history.seed(_visit(_woltRef, DateTime.utc(2026), dishCount: 4));
+        await controller.load();
+
+        // Act
+        final removal = controller.remove(_woltRef)!;
+        await controller.restore(removal);
+
+        // Assert
+        expect((await history.read(_woltRef))!.dishCount, 4);
+        expect(repository.restoreCalls, isEmpty);
+      });
+
+      test('a scan, the only copy of its menu, comes back while its undo '
+          'is offered', () async {
+        // Arrange
+        seedOpened(scanRef, DateTime.utc(2026));
+        await controller.load();
+
+        // Act
+        final removal = controller.remove(scanRef)!;
+        await controller.written;
+        await controller.restore(removal);
+
+        // Assert
+        expect(await repository.cached(scanRef), isNotNull);
+        expect(controller.entries.single.isGone, isFalse);
+      });
+
+      test('once forgotten, a removal cannot be undone and its copy is '
+          'gone', () async {
+        // Arrange
+        seedOpened(scanRef, DateTime.utc(2026));
+        await controller.load();
+        final removal = controller.remove(scanRef)!;
+        await controller.written;
+
+        // Act: the undo is no longer offered; a late Undo changes nothing.
+        controller.forget(removal);
+        await controller.restore(removal);
+
+        // Assert
+        expect(controller.entries, isEmpty);
+        expect(await history.read(scanRef), isNull);
+        expect(await repository.cached(scanRef), isNull);
+        expect(history.restoredEntries, isEmpty);
+        expect(repository.restoreCalls, isEmpty);
+      });
+
+      test('forgetting a removal before its delete was written keeps no '
+          'copy', () async {
+        // Arrange
+        seedOpened(scanRef, DateTime.utc(2026));
+        await controller.load();
+
+        // Act
+        final removal = controller.remove(scanRef)!;
+        controller.forget(removal);
+        await controller.written;
+        await controller.restore(removal);
+
+        // Assert
+        expect(await repository.cached(scanRef), isNull);
+        expect(repository.restoreCalls, isEmpty);
+      });
+
+      test('a removal is undone once: a second Undo, and a forget after '
+          'the Undo, change nothing', () async {
+        // Arrange
+        seedOpened(_woltRef, DateTime.utc(2026));
+        await controller.load();
+        final removal = controller.remove(_woltRef)!;
+
+        // Act: Undo, then the bar closes (forget) before the write-back
+        // has run, then a stray second Undo.
+        final restored = controller.restore(removal);
+        controller.forget(removal);
+        await restored;
+        await controller.restore(removal);
+
+        // Assert: the cached menu was written back exactly once.
+        expect(repository.restoreCalls, hasLength(1));
+        expect(history.restoredEntries, hasLength(1));
+        expect(controller.entries.single.ref, _woltRef);
+      });
+
+      test('removing the same menu again after an Undo is its own removal: '
+          'forgetting the first does not settle the second', () async {
+        // Arrange
+        seedOpened(_woltRef, DateTime.utc(2026));
+        await controller.load();
+        final first = controller.remove(_woltRef)!;
+        await controller.restore(first);
+
+        // Act: removed again while the first bar is still closing.
+        final second = controller.remove(_woltRef)!;
+        controller.forget(first);
+        await controller.restore(second);
+
+        // Assert
+        expect(await history.read(_woltRef), isNotNull);
+        expect(await repository.cached(_woltRef), isNotNull);
+        expect(controller.entries.single.ref, _woltRef);
+      });
+
+      test('two removals are each written, and each has its own '
+          'undo', () async {
+        // Arrange
+        seedOpened(_woltRef, DateTime.utc(2026));
+        seedOpened(_tenbisRef, DateTime.utc(2026, 1, 2));
+        await controller.load();
+
+        // Act
+        final first = controller.remove(_woltRef)!;
+        final second = controller.remove(_tenbisRef)!;
+        controller.forget(first);
+        await controller.restore(second);
+
+        // Assert
+        expect(history.removedRefs, [_woltRef, _tenbisRef]);
+        expect(await history.read(_woltRef), isNull);
+        expect(await history.read(_tenbisRef), isNotNull);
+        expect(controller.entries.single.ref, _tenbisRef);
+      });
+
+      test('an Undo for a menu opened again since keeps the newer visit '
+          'and shows it', () async {
+        // Arrange
+        final clock = FakeClock(DateTime.utc(2026, 2));
+        history = FakeVisitHistoryStore(clock);
+        controller = SavedController(repository, history);
+        seedOpened(_woltRef, DateTime.utc(2026));
+        await controller.load();
+        final removal = controller.remove(_woltRef)!;
+        await controller.written;
+        // Opened again some other way: a new visit and a new cached menu.
+        repository.seedCache(
+          CachedMenu(menu: _menuWith(_woltRef, DateTime.utc(2026, 2))),
+        );
+        await history.recordVisit(_woltRef, dishCount: 1);
+
+        // Act
+        await controller.restore(removal);
+
+        // Assert: nothing written over the newer visit; one row, the new.
+        expect(history.restoredEntries, isEmpty);
+        expect(repository.restoreCalls, isEmpty);
+        expect(
+          controller.entries.single.visit.lastOpenedAt,
+          DateTime.utc(2026, 2),
+        );
+      });
+
+      test('a load asked for while a removal is being written does not '
+          'list the removed row again', () async {
+        // Arrange
+        seedOpened(_woltRef, DateTime.utc(2026));
+        seedOpened(_tenbisRef, DateTime.utc(2026, 1, 2));
+        await controller.load();
+
+        // Act
+        controller.remove(_woltRef);
+        await controller.load(showLoading: false);
+
+        // Assert
+        expect(controller.entries.map((e) => e.ref), [_tenbisRef]);
+      });
     });
 
     test('setPinned flips the row at once and tells the repository', () async {
@@ -606,14 +850,12 @@ void main() {
 
   group('SavedController after the Recent route closes (issue #287)', () {
     late FakeMenuRepository repository;
-    late FakeClock clock;
     late FakeVisitHistoryStore history;
     late SavedController controller;
 
     setUp(() async {
       repository = FakeMenuRepository();
-      clock = FakeClock(DateTime.utc(2026));
-      history = FakeVisitHistoryStore(clock);
+      history = FakeVisitHistoryStore(FakeClock(DateTime.utc(2026)));
       repository.seedCache(
         CachedMenu(menu: _menuWith(_woltRef, DateTime.utc(2026))),
       );
@@ -622,66 +864,51 @@ void main() {
       await controller.load();
     });
 
-    test('Undo after dispose does nothing and notifies no one', () async {
-      // Arrange: removed, then the route closes before Undo is tapped.
-      final removed = controller.hide(_woltRef)!;
-      controller.dispose();
-      await pumpEventQueue();
+    test('a removal made just before the route closes is still written '
+        '(issue #640)', () async {
+      // Arrange / Act: removed, and the route closes in the same turn.
+      controller
+        ..remove(_woltRef)
+        ..dispose();
+      await controller.written;
 
-      // Act
-      controller.restore(removed);
-
-      // Assert: no throw from a disposed notifier, and the removal the
-      // dispose committed stands.
+      // Assert: each store was asked once.
       expect(repository.removedRefs, [_woltRef]);
       expect(history.removedRefs, [_woltRef]);
+      expect(await history.read(_woltRef), isNull);
     });
 
-    test('a removal pending at dispose is committed once, and a later '
-        'commitRemoval is a no-op', () async {
-      // Arrange
-      expect(controller.hide(_woltRef), isNotNull);
-
-      // Act: the route closes, then the SnackBar runs out.
-      controller.dispose();
-      await pumpEventQueue();
-      await controller.commitRemoval(_woltRef);
-
-      // Assert
-      expect(repository.removedRefs, [_woltRef]);
-      expect(history.removedRefs, [_woltRef]);
-    });
-
-    test(
-      'commitRemoval keeps a menu opened again after it was hidden',
-      () async {
-        // Arrange: removed, then the venue reopened before the SnackBar
-        // closed, which recorded a newer visit and cached the menu afresh.
-        controller.hide(_woltRef);
-        clock.advance(const Duration(minutes: 1));
-        await history.recordVisit(_woltRef, dishCount: 1);
-
-        // Act
-        await controller.commitRemoval(_woltRef);
-
-        // Assert
-        expect(repository.removedRefs, isEmpty);
-        expect(history.removedRefs, isEmpty);
-        expect(await repository.cached(_woltRef), isNotNull);
-      },
-    );
-
-    test('commitRemoval after an Undo deletes nothing', () async {
-      // Arrange
-      final removed = controller.hide(_woltRef)!;
-      controller.restore(removed);
+    test('Undo after dispose still puts the menu back, and notifies no '
+        'one (issue #640)', () async {
+      // Arrange: removed, then the route closes before Undo is pressed.
+      final removal = controller.remove(_woltRef)!;
+      var notified = 0;
+      controller
+        ..addListener(() => notified++)
+        ..dispose();
 
       // Act
-      await controller.commitRemoval(_woltRef);
+      await controller.restore(removal);
+
+      // Assert: no throw from a disposed notifier, and never an Undo that
+      // does nothing.
+      expect(notified, 0);
+      expect(await history.read(_woltRef), isNotNull);
+      expect(await repository.cached(_woltRef), isNotNull);
+    });
+
+    test('a load that resumes after dispose notifies no one', () async {
+      // Arrange
+      var notified = 0;
+      controller.addListener(() => notified++);
+      final loading = controller.load(showLoading: false);
+
+      // Act
+      controller.dispose();
+      await loading;
 
       // Assert
-      expect(repository.removedRefs, isEmpty);
-      expect(controller.entries.single.ref, _woltRef);
+      expect(notified, 0);
     });
   });
 }

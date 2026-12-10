@@ -106,6 +106,12 @@ final class RecentEntry {
   /// visit's snapshot; null when neither knows.
   int? get dishCount => cached?.dishCount ?? visit.dishCount;
 
+  /// How many of [dishCount] are food (D21), the number the menu screen's
+  /// "Showing" line and tiles count (issue #641): the cached copy's, read
+  /// off the menu; null when nothing is cached, since the visit records
+  /// only the listed count.
+  int? get foodCount => cached?.foodCount;
+
   /// The engine behind the cached analysis, or null when nothing cached
   /// carries a completed one, and for a menu [inUnservedLanguage]. The
   /// visit snapshot records no engine.
@@ -133,6 +139,32 @@ final class RecentEntry {
   String toString() => 'RecentEntry(${ref.cacheKey}, cached: $isCached)';
 }
 
+/// One removal from the Recent list that [SavedController.restore] can
+/// still undo (issue #640): the row as it was, and, held in memory only,
+/// the cached menu the removal deleted.
+///
+/// Handed out by [SavedController.remove] and compared by identity, so an
+/// undo or a [SavedController.forget] for one removal never settles a
+/// later removal of the same menu.
+final class RecentRemoval {
+  new _(this.entry);
+
+  /// The row that was removed, as the list showed it.
+  final RecentEntry entry;
+
+  /// The cached menu and analysis the removal deleted; null when nothing
+  /// was cached, before the delete has read it, and once [_settled].
+  CachedMenu? _copy;
+
+  /// Whether this removal was undone or forgotten: it can be undone once,
+  /// and not after its undo is no longer offered.
+  bool _settled = false;
+
+  /// Whether this removal was forgotten, so a copy the delete reads late
+  /// is not kept.
+  bool _forgotten = false;
+}
+
 /// Screen state for the Recent tab (architecture.md §6.6; issues #48,
 /// #313).
 ///
@@ -141,20 +173,19 @@ final class RecentEntry {
 /// there still is one. A cached menu with no visit is not listed: the
 /// history, not the cache, is what the user opened.
 ///
-/// Removal is two-phase so the screen can offer an undo without this
-/// class ever having to reconstruct a deleted entry: [hide] takes an entry
-/// out of [entries] immediately, and [restore] puts it back — both purely
-/// in memory, touching no storage — while [commitRemoval] is the one call
-/// that actually deletes, from the history and the cache, made once a
-/// caller decides the undo window has passed.
+/// **Removal is written at once (issue #640).** [remove] takes the row out
+/// of [entries] and deletes its visit and its cached copy straight away,
+/// so a page reloaded or closed a moment later does not bring the menu
+/// back, and Settings counts what is left. What was deleted is held in
+/// memory in the [RecentRemoval] that [remove] returns: [restore], the
+/// undo, writes the visit, the cached menu and its Keep pin back as they
+/// were, and [forget] drops the held copy once the undo is no longer
+/// offered. A scanned or pasted menu, which no platform can serve again,
+/// can therefore be put back for exactly as long as the undo is on screen.
 ///
-/// The undo window can outlive this controller (issue #287): the undo
-/// `SnackBar` belongs to the app's messenger, not to the Recent route. So a
-/// removal still pending when the controller is disposed is committed
-/// then, and [restore] and [commitRemoval] do nothing afterwards. And
-/// [commitRemoval] never deletes a menu that was opened again after it was
-/// hidden: the user went back to it, so its fresh visit and cached copy
-/// stay.
+/// Removals and undos reach storage one after another, in the order they
+/// were asked for ([written]), so an undo pressed while its delete is
+/// still being written runs after it.
 ///
 /// Never throws — [MenuRepository] and [VisitHistoryStore] already return
 /// values instead of throwing, or promise not to (architecture.md §18.1).
@@ -173,23 +204,18 @@ final class SavedController extends ChangeNotifier {
   bool _isLoading = false;
   List<RecentEntry> _entries = const <RecentEntry>[];
 
-  /// The entries [hide] took out that neither [restore] nor
-  /// [commitRemoval] has settled yet, by cache key (issue #287).
-  final Map<String, RecentEntry> _pending = <String, RecentEntry>{};
+  /// The removals and undos asked for so far, as one chain of writes: each
+  /// starts when the one before it has reached storage (issue #640).
+  Future<void> _writes = Future<void>.value();
 
   /// Whether [dispose] has run (issue #287).
   bool _disposed = false;
 
-  /// Commits every removal still pending — its undo can no longer reach
-  /// this controller — then stops notifying (issue #287).
+  /// Stops notifying (issue #287). Nothing is left to write: a removal is
+  /// deleted when it is made (issue #640).
   @override
   void dispose() {
     _disposed = true;
-    final pending = List<RecentEntry>.of(_pending.values);
-    _pending.clear();
-    for (final entry in pending) {
-      unawaited(_remove(entry));
-    }
     super.dispose();
   }
 
@@ -204,7 +230,16 @@ final class SavedController extends ChangeNotifier {
   /// Whether [load] is currently reading the history and the cache.
   bool get isLoading => _isLoading;
 
-  /// Every listed menu not currently [hide]den, most recently opened
+  /// Completes once every [remove] and [restore] asked for so far has
+  /// reached storage (issue #640).
+  Future<void> get written => _writes;
+
+  /// Runs [write] after every write asked for before it, and returns the
+  /// future that completes when it has run.
+  Future<void> _enqueue(Future<void> Function() write) =>
+      _writes = _writes.then((_) => write());
+
+  /// Every listed menu, a [remove]d one left out, most recently opened
   /// ([VisitEntry.lastOpenedAt]) first.
   List<RecentEntry> get entries => List.unmodifiable(_entries);
 
@@ -212,13 +247,21 @@ final class SavedController extends ChangeNotifier {
   /// one [RecentEntry] per visit, most recently opened first.
   ///
   /// With [showLoading] false the list stays on screen while it is re-read,
-  /// for a refresh after a menu was opened over it (#288).
+  /// for a refresh after a menu was opened over it (#288). A removal still
+  /// being written is waited for first, so the row it took out is not read
+  /// back (issue #640).
   Future<void> load({bool showLoading = true}) async {
     if (showLoading) {
       _isLoading = true;
       notifyListeners();
     }
 
+    await _writes;
+    await _read();
+  }
+
+  /// Reads both stores into [entries] and tells listeners.
+  Future<void> _read() async {
     final visits = await _history.entries();
     final saved = await _repository.savedMenus();
     final cachedByKey = <String, CachedMenuEntry>{
@@ -233,29 +276,53 @@ final class SavedController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Takes the entry for [ref] out of [entries] without deleting it from
-  /// storage, and returns it so a caller can offer an undo — see the
+  /// Removes the menu [ref] from the Recent list (issue #640): its row
+  /// leaves [entries] at once, and its visit and cached copy are deleted
+  /// straight away ([written] completes when they are). Returns the
+  /// removal, for [restore] to undo and [forget] to let go of — see the
   /// class doc. Returns null, and changes nothing, when [ref] is not
-  /// currently listed.
-  RecentEntry? hide(VenueRef ref) {
+  /// currently listed. Never throws.
+  RecentRemoval? remove(VenueRef ref) {
     final index = _entries.indexWhere((entry) => entry.ref == ref);
     if (index == -1) return null;
-    final removed = _entries[index];
+    final removal = RecentRemoval._(_entries[index]);
     _entries = List<RecentEntry>.of(_entries)..removeAt(index);
-    _pending[ref.cacheKey] = removed;
     notifyListeners();
-    return removed;
+    unawaited(_enqueue(() => _delete(removal)));
+    return removal;
   }
 
-  /// Puts [entry] — previously taken out by [hide] — back into [entries],
-  /// keeping the most-recently-opened-first order. The undo path for
-  /// [hide]. A no-op once this controller is disposed, when the removal
-  /// has already been committed (issue #287).
-  void restore(RecentEntry entry) {
-    if (_disposed) return;
-    _pending.remove(entry.ref.cacheKey);
-    _entries = _sorted([..._entries, entry]);
-    notifyListeners();
+  /// Undoes [removal] (issue #640): its row is back in [entries] at once,
+  /// in most-recently-opened-first order, and its visit, its cached menu
+  /// and its Keep pin are written back as they were. Completes when they
+  /// are.
+  ///
+  /// Does nothing for a removal already undone or [forget]ten. A menu
+  /// opened again since it was removed keeps that newer visit and menu,
+  /// and nothing is written over them. After [dispose] the stores are
+  /// still written; only listeners are not told. Never throws.
+  Future<void> restore(RecentRemoval removal) {
+    if (removal._settled) return Future<void>.value();
+    removal._settled = true;
+    final ref = removal.entry.ref;
+    if (!_entries.any((entry) => entry.ref == ref)) {
+      _entries = _sorted([..._entries, removal.entry]);
+      notifyListeners();
+    }
+    return _enqueue(() => _putBack(removal));
+  }
+
+  /// Lets go of [removal] once its undo is no longer offered (issue #640):
+  /// the cached menu it held in memory is dropped, and a later [restore]
+  /// of it does nothing. The removal itself was written when it was made.
+  /// Does nothing for a removal already undone, whose copy [restore] is
+  /// still to write back.
+  void forget(RecentRemoval removal) {
+    if (removal._settled) return;
+    removal
+      .._settled = true
+      .._forgotten = true
+      .._copy = null;
   }
 
   /// Keeps or stops keeping [ref]'s cached menu past the cache window
@@ -320,33 +387,32 @@ final class SavedController extends ChangeNotifier {
     return trimmed == null || trimmed.isEmpty ? null : trimmed;
   }
 
-  /// Forgets [ref]'s menu: its entry in the visit history and its cached
-  /// copy, each removed once. Called once an undo window has passed with
-  /// no [restore] for it. Never throws.
-  ///
-  /// A no-op once this controller is disposed, which already committed
-  /// every pending removal, and for a [ref] no [hide] is pending for
-  /// (issue #287). And when the menu was opened again after [hide] took
-  /// it out, nothing is deleted: that visit and the menu it cached are
-  /// the user's again.
-  Future<void> commitRemoval(VenueRef ref) async {
-    if (_disposed) return;
-    final entry = _pending.remove(ref.cacheKey);
-    if (entry == null) return;
-    await _remove(entry);
+  /// Deletes [removal]'s visit and cached copy, keeping the cached menu in
+  /// [removal] for an undo unless it was [forget]ten meanwhile. The visit
+  /// goes first: it is what the Recent list and Settings' count read.
+  Future<void> _delete(RecentRemoval removal) async {
+    final entry = removal.entry;
+    await _history.remove(entry.ref);
+    final copy = entry.isCached ? await _repository.cached(entry.ref) : null;
+    if (!removal._forgotten) removal._copy = copy;
+    await _repository.remove(entry.ref);
   }
 
-  /// Deletes [entry]'s visit and cached copy, unless its menu has been
-  /// opened since [entry] was read (issue #287).
-  Future<void> _remove(RecentEntry entry) async {
-    final ref = entry.ref;
-    final current = await _history.read(ref);
-    if (current != null &&
-        current.lastOpenedAt.isAfter(entry.visit.lastOpenedAt)) {
+  /// Writes [removal]'s visit, cached menu and Keep pin back, unless its
+  /// menu was opened again since: then the stores hold a newer visit, which
+  /// stays, and the list is read again to show it.
+  Future<void> _putBack(RecentRemoval removal) async {
+    final entry = removal.entry;
+    final copy = removal._copy;
+    removal._copy = null;
+    if (await _history.read(entry.ref) != null) {
+      await _read();
       return;
     }
-    await _history.remove(ref);
-    await _repository.remove(ref);
+    await _history.restore(entry.visit);
+    if (copy != null) {
+      await _repository.restore(copy, pinned: entry.isPinned);
+    }
   }
 
   /// [source] sorted by [VisitEntry.lastOpenedAt], most recent first.

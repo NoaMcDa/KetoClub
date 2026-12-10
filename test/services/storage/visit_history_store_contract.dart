@@ -209,6 +209,24 @@ void runVisitHistoryStoreContract(
       await expectLater(store.remove(_woltRef), completes);
     });
 
+    test('restore puts a removed entry back exactly as it was '
+        '(issue #640)', () async {
+      // Arrange: opened twice, then removed a day later.
+      await store.recordVisit(_woltRef, name: 'Vitrina', dishCount: 3);
+      clock.advance(const Duration(days: 2));
+      await store.recordVisit(_woltRef);
+      final before = (await store.read(_woltRef))!;
+      await store.remove(_woltRef);
+      clock.advance(const Duration(days: 1));
+
+      // Act
+      await store.restore(before);
+
+      // Assert: no time stamped and no opening counted.
+      expect(await store.read(_woltRef), before);
+      expect(await store.entries(), <VisitEntry>[before]);
+    });
+
     test('clear removes every entry', () async {
       // Arrange
       await store.recordVisit(_woltRef);

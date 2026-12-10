@@ -441,6 +441,17 @@ final class FlowFakeMenuRepository implements MenuRepository {
   }
 
   @override
+  Future<void> restore(CachedMenu entry, {bool pinned = false}) async {
+    final key = entry.menu.venueRef.cacheKey;
+    _cached[key] = entry;
+    if (pinned) {
+      _pins.add(key);
+    } else {
+      _pins.remove(key);
+    }
+  }
+
+  @override
   Future<void> pin(VenueRef ref, {bool pinned = true}) async {
     if (!pinned) {
       _pins.remove(ref.cacheKey);
@@ -709,6 +720,11 @@ final class FlowFakeVisitHistoryStore implements VisitHistoryStore {
   @override
   Future<void> remove(VenueRef ref) async {
     _entries.remove(ref.cacheKey);
+  }
+
+  @override
+  Future<void> restore(VisitEntry entry) async {
+    _entries[entry.ref.cacheKey] = entry;
   }
 
   @override

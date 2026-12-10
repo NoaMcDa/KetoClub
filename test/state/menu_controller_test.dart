@@ -2084,23 +2084,22 @@ void main() {
       expect(classifier.calls, hasLength(2));
     });
 
-    test(
-      'a cached Keton result is not reused once consent is withdrawn',
-      () async {
-        // Arrange
-        await controller.open(_ref);
-        // D16 (issue #167) flipped AppSettings's default to true; state
-        // the withdrawal explicitly rather than relying on the default.
-        await settings.write(const AppSettings(estimationConsentGiven: false));
+    test('a cached Keton result is still shown once consent is withdrawn, '
+        'and nothing is classified for it (issue #641)', () async {
+      // Arrange
+      await controller.open(_ref);
+      final first = controller.analysis;
+      // D16 (issue #167) flipped AppSettings's default to true; state the
+      // withdrawal explicitly rather than relying on the default.
+      await settings.write(const AppSettings(estimationConsentGiven: false));
 
-        // Act
-        await controller.open(_ref);
+      // Act
+      await controller.open(_ref);
 
-        // Assert
-        expect(classifier.calls, hasLength(2));
-        expect(classifier.calls.last.$2.estimationConsentGiven, isFalse);
-      },
-    );
+      // Assert: the stored result, and no second classify call.
+      expect(classifier.calls, hasLength(1));
+      expect(controller.analysis, equals(first));
+    });
   });
 
   group('MenuController reuse checks against the cached entry', () {
@@ -2306,9 +2305,38 @@ void main() {
       expect(controller.analysis, read.analysis);
     });
 
-    test('once consent is withdrawn, the text router judges the '
-        'transcription with the rule engine, never the model', () async {
+    test('once consent is withdrawn, the stored vision analysis is still '
+        'shown and nothing is sent (issue #641)', () async {
       // Arrange
+      await settings.write(const AppSettings(estimationConsentGiven: false));
+      final server = FakeMenuClassifier();
+      final controller = MenuController(
+        repository,
+        RoutingMenuClassifier(
+          server,
+          HeuristicMenuClassifier(clock: FakeClock(DateTime.utc(2026))),
+          FakeConnectivity(),
+        ),
+        settings,
+        FakeNotesStore(),
+      );
+
+      // Act
+      await controller.open(read.menu.venueRef);
+
+      // Assert
+      expect(server.calls, isEmpty);
+      expect(controller.analysis, read.analysis);
+    });
+
+    test('with consent withdrawn and no stored analysis, the text router '
+        'judges the transcription with the rule engine, never the '
+        'model', () async {
+      // Arrange: the transcription is kept, its analysis is not.
+      await repository.saveAnalysis(
+        read.menu.venueRef,
+        const MenuAnalysisFailed(reason: MenuAnalysisFailureReason.timeout),
+      );
       await settings.write(const AppSettings(estimationConsentGiven: false));
       final server = FakeMenuClassifier();
       final controller = MenuController(
@@ -3542,19 +3570,20 @@ void main() {
         },
       );
 
-      test('a cached Keton analysis is not reused once consent is '
-          'withdrawn', () async {
+      test('a cached Keton analysis is reused once consent is withdrawn: '
+          'it is already on the device (issue #641)', () async {
         // Arrange
-        repository.seedCache(
-          CachedMenu(menu: menu, analysis: ketonAnalysis(menu)),
-        );
+        final cached = ketonAnalysis(menu);
+        repository.seedCache(CachedMenu(menu: menu, analysis: cached));
         await settings.write(const AppSettings(estimationConsentGiven: false));
+        final controller = newController();
 
         // Act
-        await newController().open(_ref);
+        await controller.open(_ref);
 
         // Assert
-        expect(classifier.calls, hasLength(1));
+        expect(classifier.calls, isEmpty);
+        expect(controller.analysis, cached);
       });
 
       test('a cached Keton analysis from an older schema version is '

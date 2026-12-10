@@ -920,6 +920,12 @@ abstract class AppLocalizations {
   /// **'{count, plural, one{1 dish} other{{count} dishes}}'**
   String savedEntryDishCount(num count);
 
+  /// Issue #641: a Recent row's dish count when its menu lists drinks or extras, in the words of the menu's 'Showing' line. {count} is the food dishes the counts beside it cover; {extras} the drinks and extras.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 dish} other{{count} dishes}}, {extras, plural, one{plus 1 drink or extra} other{plus {extras} drinks and extras}}'**
+  String savedEntryDishCountAndExtras(num count, num extras);
+
   /// A Recent row's note for an English menu, which gets no verdicts for now (D40, #610).
   ///
   /// In en, this message translates to:

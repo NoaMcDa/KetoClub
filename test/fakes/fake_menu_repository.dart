@@ -64,6 +64,10 @@ final class FakeMenuRepository implements MenuRepository {
   /// Every [VenueRef] passed to [remove], in order.
   final List<VenueRef> removedRefs = <VenueRef>[];
 
+  /// Every `(entry, pinned)` pair [restore] was called with, in order.
+  final List<({CachedMenu entry, bool pinned})> restoreCalls =
+      <({CachedMenu entry, bool pinned})>[];
+
   /// When non-null, [savedMenus] waits for this future before it answers
   /// — the same shape `FakeMenuClassifier.gate` uses, so a test can look
   /// at the screen while `SavedController.load` is still in flight
@@ -173,5 +177,17 @@ final class FakeMenuRepository implements MenuRepository {
     removedRefs.add(ref);
     _cached.remove(ref.cacheKey);
     _pins.remove(ref.cacheKey);
+  }
+
+  @override
+  Future<void> restore(CachedMenu entry, {bool pinned = false}) async {
+    restoreCalls.add((entry: entry, pinned: pinned));
+    final key = entry.menu.venueRef.cacheKey;
+    _cached[key] = entry;
+    if (pinned) {
+      _pins.add(key);
+    } else {
+      _pins.remove(key);
+    }
   }
 }

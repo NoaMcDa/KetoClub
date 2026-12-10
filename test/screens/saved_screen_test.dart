@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/l10n/generated/app_localizations_en.dart';
@@ -567,28 +568,86 @@ void main() {
       });
     }
 
-    testWidgets('a Hebrew name in the English UI starts at the right of its '
-        'row, its score after it, and an English name at the left '
-        '(issue #628)', (tester) async {
-      // Arrange: two scored menus, one named in each language.
-      const hebrew = VenueRef(source: MenuSource.scan, platformId: 'aaaa');
-      const english = VenueRef(source: MenuSource.scan, platformId: 'bbbb');
-      final now = DateTime.now().toUtc();
+    for (final (locale, rtl) in [
+      (const Locale('en'), false),
+      (const Locale('he'), true),
+    ]) {
+      testWidgets('a Hebrew name starts at its own right edge and the score '
+          'keeps the end of the row in ${locale.languageCode}, whatever the '
+          "name's direction (issues #628, #641)", (tester) async {
+        // Arrange: two menus, one named in each language; only the Hebrew
+        // one is scored (an English menu has no verdicts).
+        const hebrew = VenueRef(source: MenuSource.scan, platformId: 'aaaa');
+        const english = VenueRef(source: MenuSource.scan, platformId: 'bbbb');
+        final now = DateTime.now().toUtc();
+        final h = _Harness()
+          ..open(
+            CachedMenu(
+              menu: _menuWith(hebrew, now, dishes: 3),
+              analysis: _mixedAnalysis(),
+            ),
+          )
+          ..open(
+            CachedMenu(
+              menu: _menuWith(
+                english,
+                now,
+                names: const ['Steak', 'Eggs', 'Fries'],
+              ),
+              analysis: _mixedAnalysis(),
+            ),
+          );
+
+        // Act
+        await _pump(tester, h.controller, locale: locale);
+        await tester.pumpAndSettle();
+
+        // Assert: the Hebrew name reads right to left from its own right
+        // edge, so its ellipsis is its tail.
+        final hebrewTitle = find.text('מנה 0, מנה 1…');
+        final hebrewInk = _inkOf(tester, hebrewTitle);
+        expect(
+          tester.widget<Text>(hebrewTitle).textDirection,
+          TextDirection.rtl,
+        );
+        expect(hebrewInk.right, closeTo(tester.getRect(hebrewTitle).right, 1));
+        // The English name starts at its left edge.
+        final englishTitle = find.text('Steak, Eggs…');
+        final englishRow = _titleRowOf(tester, englishTitle);
+        expect(_inkOf(tester, englishTitle).left, closeTo(englishRow.left, 1));
+        // The score sits at the end of the row in the interface's
+        // direction: the right of an English row, the left of a Hebrew
+        // one, where a title with no score ends.
+        final badge = tester.getRect(find.byType(KetoScoreBadge));
+        if (rtl) {
+          expect(badge.left, closeTo(englishRow.left, 1));
+          expect(badge.right, lessThan(hebrewInk.left));
+        } else {
+          expect(badge.right, closeTo(englishRow.right, 1));
+          expect(badge.left, greaterThan(hebrewInk.right));
+        }
+      });
+    }
+
+    testWidgets('a long name holds to two lines with an ellipsis on a phone '
+        '(issue #641)', (tester) async {
+      // Arrange
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 844);
+      addTearDown(tester.view.reset);
+      const ref = VenueRef(source: MenuSource.scan, platformId: 'dddd');
       final h = _Harness()
         ..open(
           CachedMenu(
-            menu: _menuWith(hebrew, now, dishes: 3),
-            analysis: _mixedAnalysis(),
-          ),
-        )
-        ..open(
-          CachedMenu(
             menu: _menuWith(
-              english,
-              now,
-              names: const ['Steak', 'Eggs', 'Fries'],
+              ref,
+              DateTime.now().toUtc(),
+              names: const [
+                'Slow roasted lamb shoulder with garlic and root vegetables',
+                'Grilled sea bass fillet with lemon butter, capers and greens',
+                'Salad',
+              ],
             ),
-            analysis: _mixedAnalysis(),
           ),
         );
 
@@ -596,30 +655,13 @@ void main() {
       await _pump(tester, h.controller);
       await tester.pumpAndSettle();
 
-      // Assert: the Hebrew name reads right to left from the row's right
-      // edge, so its ellipsis is its tail; the score comes after it.
-      final hebrewTitle = find.text('מנה 0, מנה 1…');
-      expect(tester.widget<Text>(hebrewTitle).textDirection, TextDirection.rtl);
-      expect(
-        _inkOf(tester, hebrewTitle).right,
-        closeTo(_titleRowOf(tester, hebrewTitle).right, 1),
-      );
-      expect(
-        tester.getRect(find.byType(KetoScoreBadge)).right,
-        lessThan(_inkOf(tester, hebrewTitle).left),
-      );
-
-      // The English name (no score: an English menu has no verdicts)
-      // starts at the left; both title rows span the same width.
-      final englishTitle = find.text('Steak, Eggs…');
-      expect(
-        _inkOf(tester, englishTitle).left,
-        closeTo(_titleRowOf(tester, englishTitle).left, 1),
-      );
-      expect(
-        _titleRowOf(tester, englishTitle).width,
-        _titleRowOf(tester, hebrewTitle).width,
-      );
+      // Assert
+      final title = find.textContaining('Slow roasted lamb');
+      final text = tester.widget<Text>(title);
+      expect(text.maxLines, 2);
+      expect(text.overflow, TextOverflow.ellipsis);
+      final paragraph = tester.renderObject<RenderParagraph>(title);
+      expect(paragraph.didExceedMaxLines, isTrue);
     });
 
     testWidgets('a long Hebrew name in the English UI wraps with every '
@@ -1054,9 +1096,49 @@ void main() {
       semantics.dispose();
     });
 
-    testWidgets('removing via the trailing action hides the row, shows an '
-        'undo SnackBar, and undo restores it without touching the '
-        'repository', (tester) async {
+    testWidgets('removing via the trailing action deletes the menu at '
+        'once, offers Undo, and Undo writes it back to both stores '
+        '(issue #640)', (tester) async {
+      // Arrange
+      final h = _Harness()
+        ..open(
+          CachedMenu(
+            menu: _menuWith(_woltRef, DateTime.now(), venueName: 'Vitrina'),
+          ),
+        );
+      await h.repository.pin(_woltRef);
+      final controller = h.controller;
+      await _pump(tester, controller);
+      await tester.pumpAndSettle();
+
+      // Act: remove. Two pumps: the first applies the rebuild and starts
+      // the SnackBar's enter animation, the second lets it finish.
+      await tester.tap(find.byTooltip(_en.savedRemove));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      // Assert: gone from the screen and from both stores already, so a
+      // reload now would not list it; Undo offered.
+      expect(find.text('Vitrina'), findsNothing);
+      expect(await h.history.read(_woltRef), isNull);
+      expect(await h.repository.cached(_woltRef), isNull);
+      expect(find.text(_en.savedRemovedMessage('Vitrina')), findsOneWidget);
+      expect(find.text(_en.savedUndo), findsOneWidget);
+
+      // Act: undo.
+      await tester.tap(find.text(_en.savedUndo));
+      await tester.pumpAndSettle();
+
+      // Assert: back on screen and in both stores, still kept.
+      expect(find.text('Vitrina'), findsOneWidget);
+      expect(await h.history.read(_woltRef), isNotNull);
+      expect(await h.repository.cached(_woltRef), isNotNull);
+      expect(h.repository.restoreCalls.single.pinned, isTrue);
+      expect(find.text(_en.savedUnkeep), findsOneWidget);
+    });
+
+    testWidgets('the undo SnackBar runs out after four seconds and the '
+        'removal stands, with nothing put back (issue #640)', (tester) async {
       // Arrange
       final h = _Harness()
         ..open(
@@ -1068,60 +1150,101 @@ void main() {
       await _pump(tester, controller);
       await tester.pumpAndSettle();
 
-      // Act: remove. Two pumps: the first applies the synchronous
-      // hide() rebuild and starts the SnackBar's enter animation, the
-      // second lets that animation finish so its text is on screen.
+      // Act: the SnackBar's timer starts once its entrance completes; the
+      // screen passes `persist: false`, or a bar with an action would
+      // never time out.
       await tester.tap(find.byTooltip(_en.savedRemove));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 3));
+
+      // Assert: still offered just before the four seconds are up.
+      expect(find.text(_en.savedUndo), findsOneWidget);
+
+      // Act
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.text(_en.savedUndo), findsNothing);
+      expect(h.repository.removedRefs, [_woltRef]);
+      expect(h.history.removedRefs, [_woltRef]);
+      expect(h.repository.restoreCalls, isEmpty);
+      expect(h.history.restoredEntries, isEmpty);
+    });
+
+    testWidgets('a second removal replaces the first bar at once, and its '
+        'Undo puts back only its own menu (issue #640)', (tester) async {
+      // Arrange
+      const otherRef = VenueRef(source: MenuSource.wolt, platformId: 'other');
+      final now = DateTime.now();
+      final h = _Harness()
+        ..open(CachedMenu(menu: _menuWith(_woltRef, now, venueName: 'Vitrina')))
+        ..open(
+          CachedMenu(
+            menu: _menuWith(
+              otherRef,
+              now.subtract(const Duration(minutes: 5)),
+              venueName: 'Other',
+            ),
+          ),
+        );
+      final controller = h.controller;
+      await _pump(tester, controller);
+      await tester.pumpAndSettle();
+
+      // Act: remove the first row, then the next one a moment later.
+      await tester.tap(find.byTooltip(_en.savedRemove).first);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.byTooltip(_en.savedRemove).first);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
-      // Assert: hidden immediately, undo offered.
-      expect(find.text('Vitrina'), findsNothing);
-      expect(find.text(_en.savedRemovedMessage('Vitrina')), findsOneWidget);
+      // Assert: the second bar is up now, not four seconds from now.
+      expect(find.text(_en.savedRemovedMessage('Other')), findsOneWidget);
+      expect(find.text(_en.savedRemovedMessage('Vitrina')), findsNothing);
       expect(find.text(_en.savedUndo), findsOneWidget);
 
-      // Act: undo.
+      // Act
       await tester.tap(find.text(_en.savedUndo));
       await tester.pumpAndSettle();
 
-      // Assert: restored, and neither store was ever asked to delete.
-      expect(find.text('Vitrina'), findsOneWidget);
-      expect(h.repository.removedRefs, isEmpty);
-      expect(h.history.removedRefs, isEmpty);
+      // Assert
+      expect(find.text('Other'), findsOneWidget);
+      expect(find.text('Vitrina'), findsNothing);
+      expect(await h.history.read(otherRef), isNotNull);
+      expect(await h.history.read(_woltRef), isNull);
     });
 
-    testWidgets(
-      'letting the undo SnackBar close without tapping undo deletes from '
-      'the repository',
-      (tester) async {
-        // Arrange
-        final h = _Harness()
-          ..open(
-            CachedMenu(
-              menu: _menuWith(_woltRef, DateTime.now(), venueName: 'Vitrina'),
-            ),
-          );
-        final controller = h.controller;
-        await _pump(tester, controller);
-        await tester.pumpAndSettle();
+    testWidgets('leaving the Recent tab takes the undo bar with it: no Undo '
+        'is left that does nothing (issue #640)', (tester) async {
+      // Arrange
+      final h = _Harness()
+        ..open(
+          CachedMenu(
+            menu: _menuWith(_woltRef, DateTime.now(), venueName: 'Vitrina'),
+          ),
+        );
+      final controller = h.controller;
+      await _pump(tester, controller);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip(_en.savedRemove));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text(_en.savedUndo), findsOneWidget);
 
-        // Act
-        await tester.tap(find.byTooltip(_en.savedRemove));
-        // The SnackBar's auto-dismiss timer starts only once its entrance
-        // animation completes, so settle that first, then advance the fake
-        // clock past the timer, then settle the exit animation so `closed`
-        // completes and the removal is committed. The screen passes
-        // `persist: false`, because a SnackBar with an action would
-        // otherwise never time out.
-        await tester.pumpAndSettle();
-        await tester.pump(const Duration(seconds: 5));
-        await tester.pumpAndSettle();
+      // Act: switch tabs the way AppShell does.
+      Navigator.of(tester.element(find.byType(SavedScreen)))
+          .pushReplacementNamed('/settings');
+      await tester.pumpAndSettle();
 
-        // Assert
-        expect(h.repository.removedRefs, [_woltRef]);
-        expect(h.history.removedRefs, [_woltRef]);
-      },
-    );
+      // Assert: the next tab shows no bar, and the removal stands.
+      expect(find.text('pushed:/settings'), findsOneWidget);
+      expect(find.text(_en.savedUndo), findsNothing);
+      expect(find.text(_en.savedRemovedMessage('Vitrina')), findsNothing);
+      expect(await h.history.read(_woltRef), isNull);
+      expect(h.repository.restoreCalls, isEmpty);
+    });
 
     testWidgets('an empty list shown after removing the only entry reads '
         'as the empty state', (tester) async {
@@ -1249,6 +1372,86 @@ void main() {
       // Assert
       expect(find.text(_en.savedKept), findsNothing);
       expect(find.text(_en.savedExpiresHours(5)), findsOneWidget);
+    });
+
+    testWidgets("the row's ink is clipped to the card's rounded corners "
+        '(issue #641)', (tester) async {
+      // Arrange
+      final h = _Harness()
+        ..open(
+          CachedMenu(
+            menu: _menuWith(_woltRef, DateTime.now(), venueName: 'Vitrina'),
+          ),
+        );
+
+      // Act
+      await _pump(tester, h.controller);
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(
+        tester.widget<Card>(find.byType(Card)).clipBehavior,
+        Clip.antiAlias,
+      );
+    });
+
+    testWidgets("the row counts the food dishes the menu's header counts, "
+        'and its drinks and extras apart (issue #641)', (tester) async {
+      // Arrange: two dishes and a drink.
+      final h = _Harness()
+        ..open(
+          CachedMenu(
+            menu: Menu(
+              venueRef: _woltRef,
+              currency: 'ILS',
+              fetchedAt: DateTime.now(),
+              venueName: 'Vitrina',
+              categories: const [
+                MenuCategory(
+                  id: 'c1',
+                  name: 'עיקריות',
+                  dishes: [
+                    Dish(
+                      id: 'd1',
+                      name: 'סטייק',
+                      description: '',
+                      price: 90,
+                      options: [],
+                    ),
+                    Dish(
+                      id: 'd2',
+                      name: 'שניצל',
+                      description: '',
+                      price: 60,
+                      options: [],
+                    ),
+                  ],
+                ),
+                MenuCategory(
+                  id: 'c2',
+                  name: 'שתייה',
+                  dishes: [
+                    Dish(
+                      id: 'd3',
+                      name: 'קולה',
+                      description: '',
+                      price: 12,
+                      options: [],
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+
+      // Act
+      await _pump(tester, h.controller);
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.text(_en.savedEntryDishCountAndExtras(2, 1)), findsOneWidget);
+      expect(find.text(_en.savedEntryDishCount(3)), findsNothing);
     });
 
     group('a row the cache no longer holds (issue #313)', () {
@@ -1545,6 +1748,62 @@ void main() {
       visit(root);
       return labels;
     }
+
+    testWidgets('a scan row shows a Rename button the keyboard reaches, '
+        'which opens the dialog (issue #641)', (tester) async {
+      // Arrange
+      final h = _Harness()
+        ..open(
+          CachedMenu(menu: _menuWith(scanRef, DateTime.now().toUtc())),
+          name: 'Old name',
+        );
+      await _pump(tester, h.controller);
+      await tester.pumpAndSettle();
+      final button = find.ancestor(
+        of: find.text(_en.savedRename),
+        matching: find.byType(TextButton),
+      );
+      expect(button, findsOneWidget);
+
+      // Act: Tab until the button has focus, then press Enter.
+      var reached = false;
+      for (var step = 0; step < 10 && !reached; step++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        final focused = FocusManager.instance.primaryFocus?.context;
+        reached =
+            focused != null &&
+            find
+                .descendant(of: button, matching: find.byWidget(focused.widget))
+                .evaluate()
+                .isNotEmpty;
+      }
+      expect(reached, isTrue);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.text(_en.menuRenameTitle), findsOneWidget);
+    });
+
+    testWidgets('a platform row shows no Rename button (issue #641)', (
+      tester,
+    ) async {
+      // Arrange
+      final h = _Harness()
+        ..open(
+          CachedMenu(
+            menu: _menuWith(_woltRef, DateTime.now(), venueName: 'Vitrina'),
+          ),
+        );
+
+      // Act
+      await _pump(tester, h.controller);
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.text(_en.savedRename), findsNothing);
+    });
 
     testWidgets('a long-press on a scan row opens the dialog, prefilled; '
         'saving renames the row and the store', (tester) async {

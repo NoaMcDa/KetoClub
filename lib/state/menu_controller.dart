@@ -820,11 +820,13 @@ final class MenuController extends ChangeNotifier {
   /// classifier call — only when all of these hold (issue #57):
   ///
   /// - it is a [MenuAnalysed] that counts as an analysis
-  ///   ([AnalysisEngine.countsAsAnalysis]: a Keton result), and the user
-  ///   still consents to analysis. A rules result is never reused:
-  ///   re-running the heuristic is free, and whatever kept KetoClub's
-  ///   server from answering last time (no consent, offline, a timeout) may
-  ///   have passed, so a fresh open deserves a fresh try;
+  ///   ([AnalysisEngine.countsAsAnalysis]: a Keton result). A rules result
+  ///   is never reused: re-running the heuristic is free, and whatever
+  ///   kept KetoClub's server from answering last time (no consent,
+  ///   offline, a timeout) may have passed, so a fresh open deserves a
+  ///   fresh try. A Keton result is reused whether or not the user still
+  ///   consents to analysis (issue #641): it is already on this device, so
+  ///   showing it sends nothing, and consent withholds only new requests;
   /// - the cached menu's dish text fingerprints the same as the fetched
   ///   menu's ([TextNormaliser.menuFingerprint]), so it describes these
   ///   dishes; and
@@ -1564,7 +1566,9 @@ final class MenuController extends ChangeNotifier {
     final analysis = cached.analysis;
     if (analysis is! MenuAnalysed) return null;
     if (!anyEngine && !analysis.engine.countsAsAnalysis) return null;
-    if (!options.estimationConsentGiven) return null;
+    // Consent is not asked here (issue #641): a stored analysis is shown
+    // without sending anything, and withdrawn consent withholds only new
+    // requests.
     if (TextNormaliser.menuFingerprint(cached.menu) !=
         TextNormaliser.menuFingerprint(fetched)) {
       return null;

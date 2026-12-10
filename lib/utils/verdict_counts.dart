@@ -10,6 +10,17 @@ import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/utils/dish_kind.dart';
 import 'package:ketoclub/utils/keto_score.dart';
 
+/// How many of the dishes [menu] lists are food (D21): [listedDishCount]
+/// with the drinks and extras left out too, so the number the menu
+/// screen's "Showing" line and its tiles count, a dish of unknown kind
+/// counting as food (issue #641). Computed, never stored.
+int foodDishCount(Menu menu) {
+  final kinds = dishKindsOf(menu);
+  return menu.allDishes
+      .where((dish) => (kinds[dish.id] ?? DishKind.food).countsTowardScore)
+      .length;
+}
+
 /// How many of a menu's *food* dishes an analysis placed in each verdict
 /// (D21): a drink, an extra or a notice line is still classified and
 /// listed, but counts here for nothing. A dish the menu does not hold is

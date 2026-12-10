@@ -134,6 +134,7 @@ final class CachedMenuEntry {
     required this.fetchedAt,
     required this.dishCount,
     required this.engine,
+    this.foodCount,
     this.score,
     this.greenCount = 0,
     this.yellowCount = 0,
@@ -172,6 +173,7 @@ final class CachedMenuEntry {
         venueName: menu.venueName,
         fetchedAt: menu.fetchedAt,
         dishCount: listedDishCount(menu),
+        foodCount: foodDishCount(menu),
         engine: null,
         firstDishNames: firstDishNames,
         scanOrigin: scanOrigin,
@@ -187,6 +189,7 @@ final class CachedMenuEntry {
       venueName: menu.venueName,
       fetchedAt: menu.fetchedAt,
       dishCount: listedDishCount(menu),
+      foodCount: foodDishCount(menu),
       engine: analysis.engine,
       score: score,
       greenCount: score == null ? 0 : counts.green,
@@ -212,6 +215,11 @@ final class CachedMenuEntry {
 
   /// How many dishes the cached menu has, across every category.
   final int dishCount;
+
+  /// How many of those dishes are food ([foodDishCount], D21): the number
+  /// the menu screen's "Showing" line and tiles count, which leaves out
+  /// drinks and extras (issue #641). Null when not summarised from a menu.
+  final int? foodCount;
 
   /// Which engine produced the cached analysis, or null when the entry
   /// has none, or has only a failed one.
@@ -261,6 +269,7 @@ final class CachedMenuEntry {
     venueName: venueName,
     fetchedAt: fetchedAt,
     dishCount: dishCount,
+    foodCount: foodCount,
     engine: engine,
     score: score,
     greenCount: greenCount,
@@ -279,6 +288,7 @@ final class CachedMenuEntry {
       other.venueName == venueName &&
       other.fetchedAt == fetchedAt &&
       other.dishCount == dishCount &&
+      other.foodCount == foodCount &&
       other.engine == engine &&
       other.score == score &&
       other.greenCount == greenCount &&
@@ -295,6 +305,7 @@ final class CachedMenuEntry {
     venueName,
     fetchedAt,
     dishCount,
+    foodCount,
     engine,
     score,
     greenCount,
