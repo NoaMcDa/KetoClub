@@ -4745,6 +4745,37 @@ outside the eval tool.
 Surya read beside this Tesseract one; it is built and joined, and off by
 default.)*
 
+*(QA round 4, #633 and #634, branch `claude/fix-r4-r`: the structurer read
+dish names as headings and gave a Hebrew PDF's brackets backwards, so
+`structure.py` changed (Python only, the reader has no Dart side; tests in
+`test_reading_structure_headings.py`).*
+
+- *A line holding a price wherever it stands (`OTORO CRISPY RICE 56 2p`;
+  not a weight, a count or a year) is never a heading, and a count of
+  pieces after a price (`2p`, `4pc`) stays with the name.*
+- *A page that prints its dish names `Name:` (`colon_names`: at least
+  `COLON_NAMES_MIN`, 3, short lines ending in `:`, and at least
+  `COLON_NAMES_SHARE`, 40%, of its name-shaped lines) reads a colon as a
+  dish's name: only a section's own name is a heading, the line after
+  `Name:` is its description, and on such a photographed page size alone
+  makes no heading.*
+- *When at least `DESCRIBED_NAMES_MIN` (3) would-be headings by size, and at
+  least half of them, are each followed by a description alone (unpriced,
+  not bold), they are the dish names: their size becomes the names' size,
+  and only a clearly larger line is a heading.*
+- *A dish whose name is an allergy or legal statement (`עשויות להכיל`,
+  `להמחשה בלבד`, `may contain`) and an icon legend line (`מנה טבעונית מנה
+  צמחונית`) are dropped; `ש׳׳ח` with two gereshes reads as a currency word.*
+- *A PDF text layer's right-to-left run has its brackets mirrored back
+  (`)חיטה(` reads `(חיטה)`); a Latin run keeps its own, and OCR words,
+  already in reading order, are never mirrored.*
+
+*The same branch changed the website reader (D19), in Dart and the Python
+port together with one golden case added (`inline_counter_and_separators`):
+a price-only line that reads zero (a cart's `0`) is a counter and is
+dropped, so it no longer starts the menu at the site's navigation, and a
+dish name loses a separator at either end (`בוקר קל |`).)*
+
 ### D34 — Nothing left for a language model
 
 *(Amends D2, D6, D10, D11, D12, D15, D17, D19, D25 and D32. Issue #557, part
