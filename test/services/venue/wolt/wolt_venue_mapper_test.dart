@@ -101,6 +101,8 @@ void main() {
           'mashya',
           'ghost-kitchen-tlv',
           'port-said',
+          'hasadnaot-grill',
+          'sokolov-salads',
         ]),
       );
     });
@@ -176,9 +178,22 @@ void main() {
       // Act
       final venues = WoltVenueMapper.map(_restaurants())!;
 
-      // Assert
-      expect(venues, isNotEmpty);
-      expect(venues.map((v) => v.city), everyElement(equals('Tel Aviv')));
+      // Assert: Wolt's own city wins where it is given; the two venues
+      // shaped as live Wolt sends them (an empty city, issue #549) take
+      // it from the address, or have none when the address has no comma.
+      expect(
+        venues.map((v) => v.city),
+        orderedEquals(<String?>[
+          'Tel Aviv',
+          'Tel Aviv',
+          'Tel Aviv',
+          'Tel Aviv',
+          'Tel Aviv',
+          'Tel Aviv',
+          'הרצליה',
+          null,
+        ]),
+      );
     });
 
     test('reads an integer rating score as a double', () {
@@ -187,18 +202,6 @@ void main() {
 
       // Assert
       expect(_bySlug(venues, 'mashya').platformRating, equals(9.0));
-    });
-
-    test('prefers the item image and has none when neither is given', () {
-      // Act
-      final venues = WoltVenueMapper.map(_restaurants())!;
-
-      // Assert
-      expect(
-        _bySlug(venues, 'vitrina-lilinblum').imageUrl,
-        equals('https://imageproxy.wolt.com/venue/vitrina-lilinblum.jpg'),
-      );
-      expect(_bySlug(venues, 'mashya').imageUrl, isNull);
     });
 
     test('links each venue to its Wolt page', () {
@@ -308,7 +311,6 @@ void main() {
       expect(venue.longitude, isNull);
       expect(venue.cuisineTags, isEmpty);
       expect(venue.isOnline, isNull);
-      expect(venue.imageUrl, isNull);
       expect(venue.shortDescription, isNull);
       expect(venue.platformRating, isNull);
       expect(venue.estimateMinutes, isNull);
@@ -326,6 +328,35 @@ void main() {
           'city': city,
         });
         expect(venue.city, isNull, reason: 'city: $city');
+      }
+    });
+
+    test('a non-empty city from Wolt wins over the address', () {
+      // Act
+      final venue = _single(<String, Object?>{
+        'slug': 's',
+        'name': 'N',
+        'city': 'Tel Aviv',
+        'address': 'הסדנאות 10, הרצליה',
+      });
+
+      // Assert
+      expect(venue.city, equals('Tel Aviv'));
+    });
+
+    test('an empty, blank, missing or non-string city is read from the '
+        'address (issue #549)', () {
+      for (final city in <Object?>[null, '', '   ', 7]) {
+        // Act
+        final venue = _single(<String, Object?>{
+          'slug': 's',
+          'name': 'N',
+          'city': ?city,
+          'address': 'הסדנאות 10, הרצליה',
+        });
+
+        // Assert
+        expect(venue.city, equals('הרצליה'), reason: 'city: $city');
       }
     });
 
@@ -361,7 +392,6 @@ void main() {
       expect(venue.latitude, isNull);
       expect(venue.cuisineTags, isEmpty);
       expect(venue.isOnline, isNull);
-      expect(venue.imageUrl, isNull);
       expect(venue.shortDescription, isNull);
       expect(venue.platformRating, isNull);
       expect(venue.estimateMinutes, isNull);
@@ -404,16 +434,18 @@ void main() {
       expect(venue.cuisineTags, orderedEquals(<String>['sushi', 'ramen']));
     });
 
-    test('falls back to the brand image when the item has none', () {
+    test('reads no image: a venue with a brand image maps as one without '
+        '(D39)', () {
       // Act
-      final venue = _single(<String, Object?>{
+      final withImage = _single(<String, Object?>{
         'slug': 's',
         'name': 'N',
         'brand_image': <String, Object?>{'url': 'https://example.test/b.png'},
       });
+      final without = _single(<String, Object?>{'slug': 's', 'name': 'N'});
 
       // Assert
-      expect(venue.imageUrl, equals('https://example.test/b.png'));
+      expect(withImage, equals(without));
     });
 
     test('rounds a fractional estimate and ignores a non-finite one', () {
@@ -434,6 +466,58 @@ void main() {
       expect(rounded.estimateMinutes, equals(25));
       expect(infinite.estimateMinutes, isNull);
       expect(infinite.platformRating, isNull);
+    });
+  });
+
+  group('WoltVenueMapper.cityFromAddress (issue #549)', () {
+    test('is the trimmed text after the last comma', () {
+      // Act & Assert
+      expect(
+        WoltVenueMapper.cityFromAddress('הסדנאות 10, הרצליה'),
+        equals('הרצליה'),
+      );
+      expect(
+        WoltVenueMapper.cityFromAddress(
+          'Allenby 1, Tel Aviv,  Tel Aviv-Jaffa ',
+        ),
+        equals('Tel Aviv-Jaffa'),
+      );
+      // A no-break space and an ideographic space trim as Dart trims.
+      expect(
+        WoltVenueMapper.cityFromAddress('דרך השלום 3,\u00a0תל אביב\u3000'),
+        equals('תל אביב'),
+      );
+    });
+
+    test('is null with no address or no comma', () {
+      // Act & Assert
+      expect(WoltVenueMapper.cityFromAddress(null), isNull);
+      expect(WoltVenueMapper.cityFromAddress('סוקולוב 81 רמת השרון'), isNull);
+    });
+
+    test('is null when the last part is empty', () {
+      // Act & Assert
+      for (final address in <String>['Herzl 5,', 'Herzl 5,   ', ',']) {
+        expect(
+          WoltVenueMapper.cityFromAddress(address),
+          isNull,
+          reason: address,
+        );
+      }
+    });
+
+    test('is null when the last part has an ASCII digit in it', () {
+      // Act & Assert
+      expect(WoltVenueMapper.cityFromAddress('הרצליה, הסדנאות 10'), isNull);
+      expect(WoltVenueMapper.cityFromAddress('Herzl, 4610001'), isNull);
+    });
+
+    test('keeps a last part whose only digits are not ASCII', () {
+      // Act & Assert: Dart's `\d` is ASCII only, and so is the rule.
+      expect(
+        WoltVenueMapper.cityFromAddress('Herzl 5, \u0663'),
+        equals('\u0663'),
+      );
     });
   });
 }

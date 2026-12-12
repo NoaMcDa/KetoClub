@@ -1,53 +1,70 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/models/menu.dart';
-import 'package:ketoclub/state/carb_budget_controller.dart';
 import 'package:ketoclub/theme/app_theme.dart';
 import 'package:ketoclub/theme/verdict_colors.dart';
+import 'package:ketoclub/utils/constants.dart';
 import 'package:ketoclub/utils/price_format.dart';
+import 'package:ketoclub/widgets/app_sheet.dart';
 import 'package:ketoclub/widgets/dish_card.dart';
+import 'package:ketoclub/widgets/net_carbs_chip.dart';
 import 'package:ketoclub/widgets/photo_tile.dart';
 import 'package:ketoclub/widgets/status_badge.dart';
 import 'package:ketoclub/widgets/waiter_script_widget.dart';
-import 'package:provider/provider.dart';
 
 import '../fakes/focus_ring_probe.dart';
 
 /// Pumps [child] inside a localised [MaterialApp] and a [Scaffold], the
 /// shape every widget test in `test/widgets/` uses. [theme] defaults to
 /// null, the bare-[MaterialApp] shape most of this file's tests use.
-/// [carbBudget] defaults to a fresh controller with no budget set.
 Future<void> _pump(
   WidgetTester tester,
   Widget child, {
   Locale locale = const Locale('en'),
   ThemeData? theme,
-  CarbBudgetController? carbBudget,
 }) {
   return tester.pumpWidget(
-    ChangeNotifierProvider<CarbBudgetController>.value(
-      value: carbBudget ?? CarbBudgetController(),
-      child: MaterialApp(
-        theme: theme,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        locale: locale,
-        home: Scaffold(body: child),
-      ),
+    MaterialApp(
+      theme: theme,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      locale: locale,
+      home: Scaffold(body: child),
     ),
   );
 }
 
-Dish _dish({String description = '', String? imageUrl}) => Dish(
+/// [node] and every node below it, each as its label, value, hint,
+/// flags and actions, in tree order: what a screen reader would announce.
+List<String> _semanticsOf(SemanticsNode node) {
+  final data = node.getSemanticsData();
+  final out = <String>[
+    [
+      data.label,
+      data.value,
+      data.hint,
+      data.tooltip,
+      data.flagsCollection,
+      data.actions,
+    ].join('|'),
+  ];
+  node.visitChildren((child) {
+    out.addAll(_semanticsOf(child));
+    return true;
+  });
+  return out;
+}
+
+Dish _dish({String description = ''}) => Dish(
   id: 'dish_1',
   name: 'Grilled Salmon',
   description: description,
   price: 64,
   options: const [],
-  imageUrl: imageUrl,
 );
 
 void main() {
@@ -94,6 +111,157 @@ void main() {
       // Assert
       expect(find.byType(UnclassifiedBadge), findsOneWidget);
       expect(find.text('NOT CLASSIFIED'), findsOneWidget);
+    });
+
+    group('a verdict not final yet (issue #578)', () {
+      final judged = DishRow(
+        dish: _dish(),
+        category: 'Mains',
+        analysis: const AnalysedDish(
+          dishId: 'dish_1',
+          name: 'Grilled Salmon',
+          verdict: DishVerdict.orderAsIs,
+          why: 'Fish and vegetables.',
+        ),
+      );
+
+      testWidgets('carries the Still checking pill beside its verdict', (
+        tester,
+      ) async {
+        final semantics = tester.ensureSemantics();
+
+        await _pump(
+          tester,
+          DishCard(
+            row: judged,
+            localeTag: 'en',
+            onShowScript: (_) {},
+            provisional: true,
+          ),
+        );
+
+        expect(find.byType(StatusBadge), findsOneWidget);
+        expect(find.byType(ProvisionalBadge), findsOneWidget);
+        expect(find.text('STILL CHECKING'), findsOneWidget);
+        expect(
+          find.bySemanticsLabel(
+            'Not final yet: KetoClub is still checking this dish',
+          ),
+          findsOneWidget,
+        );
+        // Beside the verdict, after it in reading order.
+        expect(
+          tester.getTopLeft(find.byType(ProvisionalBadge)).dx,
+          greaterThan(tester.getTopRight(find.byType(StatusBadge)).dx),
+        );
+        semantics.dispose();
+      });
+
+      testWidgets('a final verdict carries none', (tester) async {
+        await _pump(
+          tester,
+          DishCard(row: judged, localeTag: 'en', onShowScript: (_) {}),
+        );
+
+        expect(find.byType(StatusBadge), findsOneWidget);
+        expect(find.byType(ProvisionalBadge), findsNothing);
+      });
+
+      testWidgets('no verdict: no pill, whatever the flag says', (
+        tester,
+      ) async {
+        await _pump(
+          tester,
+          DishCard(
+            row: DishRow(dish: _dish(), category: 'Mains'),
+            localeTag: 'en',
+            onShowScript: (_) {},
+            provisional: true,
+          ),
+        );
+
+        expect(find.byType(ProvisionalBadge), findsNothing);
+      });
+
+      testWidgets('in Hebrew, the note icon still at the far end', (
+        tester,
+      ) async {
+        await _pump(
+          tester,
+          DishCard(
+            row: judged,
+            localeTag: 'he',
+            onShowScript: (_) {},
+            onEditNote: (_) {},
+            provisional: true,
+          ),
+          locale: const Locale('he'),
+        );
+
+        expect(find.text('עדיין בבדיקה'), findsOneWidget);
+        final note = tester.getTopLeft(find.byTooltip('הוסף הערה')).dx;
+        expect(
+          note,
+          lessThan(tester.getTopLeft(find.byType(ProvisionalBadge)).dx),
+        );
+        expect(tester.takeException(), isNull);
+      });
+    });
+
+    group('a dish with no verdict (issue #610)', () {
+      for (final (locale, tooltip) in [
+        ('en', 'Add a note'),
+        ('he', 'הוסף הערה'),
+      ]) {
+        testWidgets('has no empty band above its name: the note icon sits '
+            'beside it, in $locale', (tester) async {
+          // Arrange: an English menu's dish, which Keton gives no verdict.
+          await _pump(
+            tester,
+            DishCard(
+              row: DishRow(dish: _dish(), category: 'Mains'),
+              localeTag: locale,
+              onShowScript: (_) {},
+              onEditNote: (_) {},
+            ),
+            locale: Locale(locale),
+          );
+
+          // Assert: the name starts the card, level with the note icon.
+          final name = tester.getRect(find.text('Grilled Salmon'));
+          final note = tester.getRect(find.byTooltip(tooltip));
+          expect(find.byType(StatusBadge), findsNothing);
+          expect(
+            find.byKey(const ValueKey('dishCardUnjudgedRow')),
+            findsOneWidget,
+          );
+          expect(name.top, lessThan(note.bottom));
+          expect(note.top, lessThan(name.bottom));
+          if (locale == 'he') {
+            expect(note.right, lessThanOrEqualTo(name.left));
+          } else {
+            expect(note.left, greaterThanOrEqualTo(name.right));
+          }
+          expect(tester.takeException(), isNull);
+        });
+      }
+
+      testWidgets('with no note action, the name alone starts the card', (
+        tester,
+      ) async {
+        await _pump(
+          tester,
+          DishCard(
+            row: DishRow(dish: _dish(), category: 'Mains'),
+            localeTag: 'en',
+            onShowScript: (_) {},
+          ),
+        );
+
+        expect(find.byKey(const ValueKey('dishCardUnjudgedRow')), findsNothing);
+        expect(find.byTooltip('Add a note'), findsNothing);
+        expect(find.text('Grilled Salmon'), findsOneWidget);
+      });
     });
 
     testWidgets('build hides the price when showPrice is false', (
@@ -269,7 +437,7 @@ void main() {
     );
 
     testWidgets('the disclosure row and the full-screen action are announced '
-        'as buttons, the latter with the dish name (issue #239)', (
+        'as buttons, each with the dish name (issues #239, #625)', (
       tester,
     ) async {
       // Arrange
@@ -292,18 +460,31 @@ void main() {
 
       // Assert: the collapsed row exposes a tap action to a screen reader.
       expect(
-        tester.getSemantics(find.bySemanticsLabel('Ask your waiter')),
+        tester.getSemantics(
+          find.bySemanticsLabel('Ask your waiter about Grilled Salmon'),
+        ),
         matchesSemantics(
-          label: 'Ask your waiter',
+          label: 'Ask your waiter about Grilled Salmon',
           isButton: true,
           hasTapAction: true,
           hasExpandedState: true,
+          // The node takes the keyboard focus too (issue #642).
+          isFocusable: true,
+          hasFocusAction: true,
         ),
       );
+      // What is drawn stays short.
+      expect(find.text('Ask your waiter'), findsOneWidget);
 
       // Act
       await tester.tap(find.text('Ask your waiter'));
       await tester.pump();
+
+      // Assert: open, the row still names the dish.
+      expect(
+        find.bySemanticsLabel('Hide the waiter script for Grilled Salmon'),
+        findsOneWidget,
+      );
 
       // Assert: the full-screen action names the dish.
       expect(
@@ -359,15 +540,10 @@ void main() {
       },
     );
 
-    testWidgets('build passes the dish image URL to PhotoTile (issue #50)', (
-      tester,
-    ) async {
+    testWidgets('build draws no photo tile and no image: KetoClub shows no '
+        'platform photographs (D39)', (tester) async {
       // Arrange
-      const imageUrl = 'https://images.wolt.com/salmon.jpg';
-      final row = DishRow(
-        dish: _dish(imageUrl: imageUrl),
-        category: 'Mains',
-      );
+      final row = DishRow(dish: _dish(), category: 'Mains');
 
       // Act
       await _pump(
@@ -376,120 +552,9 @@ void main() {
       );
 
       // Assert
-      final tile = tester.widget<PhotoTile>(find.byType(PhotoTile));
-      expect(tile.imageUrl, imageUrl);
+      expect(find.byType(PhotoTile), findsNothing);
+      expect(find.byType(Image), findsNothing);
     });
-
-    testWidgets(
-      'build passes a null image URL to PhotoTile when the dish has none '
-      '(issue #50)',
-      (tester) async {
-        // Arrange
-        final row = DishRow(dish: _dish(), category: 'Mains');
-
-        // Act
-        await _pump(
-          tester,
-          DishCard(row: row, localeTag: 'en', onShowScript: (_) {}),
-        );
-
-        // Assert
-        final tile = tester.widget<PhotoTile>(find.byType(PhotoTile));
-        expect(tile.imageUrl, isNull);
-      },
-    );
-
-    testWidgets('build hides the net-carb chip when netCarbsEstimate is null', (
-      tester,
-    ) async {
-      // Arrange
-      final row = DishRow(
-        dish: _dish(),
-        category: 'Mains',
-        analysis: const AnalysedDish(
-          dishId: 'dish_1',
-          name: 'Grilled Salmon',
-          verdict: DishVerdict.orderAsIs,
-          why: 'Plain grilled protein.',
-        ),
-      );
-
-      // Act
-      await _pump(
-        tester,
-        DishCard(row: row, localeTag: 'en', onShowScript: (_) {}),
-      );
-
-      // Assert: architecture.md §17.4 — no netCarbsEstimate, no chip.
-      expect(find.textContaining('net carbs'), findsNothing);
-    });
-
-    testWidgets(
-      'build shows the net-carb chip as an estimate, never a bare number, '
-      'when netCarbsEstimate is set',
-      (tester) async {
-        // Arrange
-        final row = DishRow(
-          dish: _dish(),
-          category: 'Mains',
-          analysis: const AnalysedDish(
-            dishId: 'dish_1',
-            name: 'Grilled Salmon',
-            verdict: DishVerdict.orderAsIs,
-            why: 'Plain grilled protein.',
-            netCarbsEstimate: 6.4,
-          ),
-        );
-
-        // Act
-        await _pump(
-          tester,
-          DishCard(row: row, localeTag: 'en', onShowScript: (_) {}),
-        );
-
-        // Assert: rounded, and framed as an estimate (issue #30 reversing
-        // architecture.md §17.4).
-        expect(find.text('~6g net carbs (estimate)'), findsOneWidget);
-        expect(
-          find.bySemanticsLabel('Estimated net carbs, not confirmed: 6 grams'),
-          findsOneWidget,
-        );
-      },
-    );
-
-    testWidgets(
-      'net-carb chip shows the "leaves N g" suffix when a budget is set '
-      '(issue #215)',
-      (tester) async {
-        // Arrange: a 5 g dish with a 20 g budget → leaves 15 g.
-        final budget = CarbBudgetController()..setBudget(20);
-        addTearDown(budget.dispose);
-        final row = DishRow(
-          dish: _dish(),
-          category: 'Mains',
-          analysis: const AnalysedDish(
-            dishId: 'dish_1',
-            name: 'Grilled Salmon',
-            verdict: DishVerdict.orderAsIs,
-            why: 'Plain grilled protein.',
-            netCarbsEstimate: 5,
-          ),
-        );
-
-        // Act
-        await _pump(
-          tester,
-          DishCard(row: row, localeTag: 'en', onShowScript: (_) {}),
-          carbBudget: budget,
-        );
-
-        // Assert: the chip text includes both the estimate and the suffix.
-        expect(
-          find.text('~5g net carbs (estimate) · leaves 15g'),
-          findsOneWidget,
-        );
-      },
-    );
 
     testWidgets('build paints a green row on VerdictColors.green.tint, per the '
         'artboard verdictStyles table', (tester) async {
@@ -594,29 +659,25 @@ void main() {
             modification:
                 'Replace the mashed potatoes with a green salad.\n'
                 'Ask for the sauce on the side.',
-            netCarbsEstimate: 6.4,
           ),
         );
 
         // Act
         await tester.pumpWidget(
-          ChangeNotifierProvider<CarbBudgetController>.value(
-            value: CarbBudgetController(),
-            child: MaterialApp(
-              localizationsDelegates: AppLocalizations.localizationsDelegates,
-              supportedLocales: AppLocalizations.supportedLocales,
-              home: Scaffold(
-                body: Builder(
-                  builder: (context) => MediaQuery(
-                    data: MediaQuery.of(context)
-                        .copyWith(textScaler: const TextScaler.linear(2)),
-                    child: SingleChildScrollView(
-                      child: DishCard(
-                        row: row,
-                        localeTag: 'en',
-                        onShowScript: (_) {},
-                        onEditNote: (_) {},
-                      ),
+          MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(
+              body: Builder(
+                builder: (context) => MediaQuery(
+                  data: MediaQuery.of(context)
+                      .copyWith(textScaler: const TextScaler.linear(2)),
+                  child: SingleChildScrollView(
+                    child: DishCard(
+                      row: row,
+                      localeTag: 'en',
+                      onShowScript: (_) {},
+                      onEditNote: (_) {},
                     ),
                   ),
                 ),
@@ -733,9 +794,8 @@ void main() {
         expect(find.byIcon(Icons.note_add_outlined), findsNothing);
       });
 
-      testWidgets('build keeps the add and edit semantics labels', (
-        tester,
-      ) async {
+      testWidgets('the add and edit semantics labels name the dish, while '
+          'the tooltip stays short (issue #625)', (tester) async {
         // Arrange
         final row = DishRow(dish: _dish(), category: 'Mains');
 
@@ -751,7 +811,12 @@ void main() {
         );
 
         // Assert
-        expect(find.bySemanticsLabel('Add a note'), findsOneWidget);
+        expect(
+          find.bySemanticsLabel('Add a note to Grilled Salmon'),
+          findsOneWidget,
+        );
+        expect(find.bySemanticsLabel('Add a note'), findsNothing);
+        expect(find.byTooltip('Add a note'), findsOneWidget);
 
         // Act: a note exists.
         await _pump(
@@ -767,9 +832,200 @@ void main() {
 
         // Assert
         expect(
-          find.bySemanticsLabel('Edit your note: No cheese.'),
+          find.bySemanticsLabel('Edit your note on Grilled Salmon: No cheese.'),
           findsOneWidget,
         );
+      });
+
+      testWidgets('"Ask your waiter" is a node of its own, with a note or '
+          'without one (R5 T12)', (tester) async {
+        // Arrange
+        final handle = tester.ensureSemantics();
+        final row = DishRow(
+          dish: _dish(description: 'With fries.'),
+          category: 'Mains',
+          analysis: const AnalysedDish(
+            dishId: 'dish_1',
+            name: 'Grilled Salmon',
+            verdict: DishVerdict.modifiable,
+            why: 'A side to swap.',
+            modification: 'No fries.',
+          ),
+        );
+        List<SemanticsNode> askNodes() {
+          final found = <SemanticsNode>[];
+          bool visit(SemanticsNode node) {
+            if (node.label.contains('Ask your waiter about')) found.add(node);
+            node.visitChildren(visit);
+            return true;
+          }
+
+          var root = tester.getSemantics(find.byType(DishCard));
+          while (root.parent != null) {
+            root = root.parent!;
+          }
+          visit(root);
+          return found;
+        }
+
+        for (final note in [null, 'No cheese.']) {
+          // Act
+          await _pump(
+            tester,
+            // In a list, as the menu screen shows it.
+            ListView(
+              children: [
+                DishCard(
+                  row: row,
+                  localeTag: 'en',
+                  onShowScript: (_) {},
+                  note: note,
+                  onEditNote: (_) {},
+                ),
+              ],
+            ),
+          );
+
+          // Assert: one node, named by the row alone and only as tall as
+          // the row the focus ring is drawn on, not the whole card.
+          final nodes = askNodes();
+          expect(nodes, hasLength(1), reason: 'note: $note');
+          expect(
+            nodes.single.label,
+            'Ask your waiter about Grilled Salmon',
+            reason: 'note: $note',
+          );
+          final rowBox = tester.getRect(
+            find.ancestor(
+              of: find.text('Ask your waiter'),
+              matching: find.byType(InkWell),
+            ),
+          );
+          expect(nodes.single.rect.height, rowBox.height, reason: '$note');
+        }
+        handle.dispose();
+      });
+
+      testWidgets('two cards on one screen have buttons a screen reader '
+          'can tell apart (issue #625)', (tester) async {
+        // Arrange
+        final handle = tester.ensureSemantics();
+        DishRow yellow(String id, String name) => DishRow(
+          dish: Dish(
+            id: id,
+            name: name,
+            description: '',
+            price: 40,
+            options: const <DishOption>[],
+          ),
+          category: 'Mains',
+          analysis: AnalysedDish(
+            dishId: id,
+            name: name,
+            verdict: DishVerdict.modifiable,
+            why: 'A side to swap.',
+            modification: 'No fries.',
+          ),
+        );
+
+        // Act
+        await _pump(
+          tester,
+          Column(
+            children: [
+              for (final row in [
+                yellow('a', 'Schnitzel'),
+                yellow('b', 'Kebab'),
+              ])
+                DishCard(
+                  row: row,
+                  localeTag: 'en',
+                  onShowScript: (_) {},
+                  onEditNote: (_) {},
+                ),
+            ],
+          ),
+        );
+
+        // Assert
+        for (final name in ['Schnitzel', 'Kebab']) {
+          expect(find.bySemanticsLabel('Add a note to $name'), findsOneWidget);
+          expect(
+            find.bySemanticsLabel('Ask your waiter about $name'),
+            findsOneWidget,
+          );
+        }
+        handle.dispose();
+      });
+
+      testWidgets('in Hebrew the labels name the dish too (issue #625)', (
+        tester,
+      ) async {
+        // Arrange
+        final handle = tester.ensureSemantics();
+        const dish = Dish(
+          id: 'd1',
+          name: 'שניצל',
+          description: '',
+          price: 40,
+          options: <DishOption>[],
+        );
+        const row = DishRow(
+          dish: dish,
+          category: 'עיקריות',
+          analysis: AnalysedDish(
+            dishId: 'd1',
+            name: 'שניצל',
+            verdict: DishVerdict.modifiable,
+            why: 'תוספת להחלפה.',
+            modification: 'בלי צ׳יפס.',
+          ),
+        );
+
+        // Act: no note yet.
+        await _pump(
+          tester,
+          DishCard(
+            row: row,
+            localeTag: 'he',
+            onShowScript: (_) {},
+            onEditNote: (_) {},
+          ),
+          locale: const Locale('he'),
+        );
+
+        // Assert
+        expect(find.bySemanticsLabel('הוסיפו הערה למנה שניצל'), findsOneWidget);
+        expect(
+          find.bySemanticsLabel('שאלו את המלצר על המנה שניצל'),
+          findsOneWidget,
+        );
+
+        // Act: a note exists, and the script is open.
+        await _pump(
+          tester,
+          DishCard(
+            row: row,
+            localeTag: 'he',
+            onShowScript: (_) {},
+            note: 'בלי חמאה',
+            onEditNote: (_) {},
+          ),
+          locale: const Locale('he'),
+        );
+        await tester.tap(find.text('שאלו את המלצר'));
+        await tester.pump();
+
+        // Assert
+        expect(
+          find.bySemanticsLabel('ערכו את ההערה שלכם למנה שניצל: בלי חמאה'),
+          findsOneWidget,
+        );
+        expect(
+          find.bySemanticsLabel('הסתירו את הטקסט למלצר של המנה שניצל'),
+          findsOneWidget,
+        );
+        handle.dispose();
       });
 
       testWidgets('tapping the add-note icon calls onEditNote with this row', (
@@ -935,6 +1191,58 @@ void main() {
         expect(find.text('Possible hidden carbs'), findsNothing);
       });
 
+      testWidgets("a script that already asks a flag's question shows it "
+          'once: the flag leaves the hidden-carb section (issue #584)', (
+        tester,
+      ) async {
+        // Arrange: Keton's composer makes the first question the whole
+        // script of a yellow with no other line.
+        const sugar = HiddenCarb(
+          source: 'Sugar, starch or potato',
+          certainty: HiddenCarbCertainty.suspected,
+          waiterQuestion: 'Ask whether it has sugar, starch or potato',
+        );
+        for (final (flags, sectionShown) in [
+          (const [sugar], false),
+          (const [sugar, flag], true),
+        ]) {
+          final row = DishRow(
+            dish: _dish(),
+            category: 'Mains',
+            analysis: AnalysedDish(
+              dishId: 'dish_1',
+              name: 'Grilled Salmon',
+              verdict: DishVerdict.modifiable,
+              why: 'One detail to check with the kitchen',
+              modification: sugar.waiterQuestion,
+              hiddenCarbs: flags,
+            ),
+          );
+          // A fresh card each time, so no disclosure state carries over.
+          await _pump(tester, const SizedBox.shrink());
+          await _pump(
+            tester,
+            DishCard(row: row, localeTag: 'en', onShowScript: (_) {}),
+          );
+
+          // Act
+          await tester.tap(find.text('Ask your waiter'));
+          await tester.pump();
+
+          // Assert
+          expect(find.text(sugar.waiterQuestion), findsOneWidget);
+          expect(find.text(sugar.source), findsNothing);
+          expect(
+            find.text('Possible hidden carbs'),
+            sectionShown ? findsOneWidget : findsNothing,
+          );
+          expect(
+            find.text(flag.waiterQuestion),
+            sectionShown ? findsOneWidget : findsNothing,
+          );
+        }
+      });
+
       testWidgets('hidden-carb section is not shown for a red dish', (
         tester,
       ) async {
@@ -957,6 +1265,526 @@ void main() {
 
         // Assert
         expect(find.text('Possible hidden carbs'), findsNothing);
+      });
+    });
+
+    // -------------------------------------------------------------------------
+    // A Keton result (issue #529): no estimate, kitchen questions as
+    // hidden-carb entries, and `unsure` drawn as a plain yellow.
+    // -------------------------------------------------------------------------
+
+    group('a Keton result (issue #529)', () {
+      const script = 'בלי הלחם, בצלחת';
+      const binder = HiddenCarb(
+        source: 'חומר מקשר בבשר',
+        certainty: HiddenCarbCertainty.suspected,
+        waiterQuestion: 'לשאול אם יש פירורי לחם או עמילן בבשר',
+      );
+      const sugar = HiddenCarb(
+        source: 'סוכר, עמילן או תפוח אדמה',
+        certainty: HiddenCarbCertainty.suspected,
+        waiterQuestion: 'לשאול אם יש סוכר, עמילן או תפוח אדמה',
+      );
+
+      /// A Hebrew yellow dish as Keton sends it: a script, [hiddenCarbs],
+      /// no estimate, and [unsure].
+      DishRow ketonYellow({
+        List<HiddenCarb> hiddenCarbs = const [binder, sugar],
+        bool? unsure,
+        String why = 'מוגשת בתוך לחם',
+        Map<String, String>? whyByLanguage,
+      }) => DishRow(
+        dish: const Dish(
+          id: 'dish_1',
+          name: 'המבורגר בלחמנייה',
+          description: 'קציצת בקר, חסה ועגבנייה',
+          price: 64,
+          options: [],
+        ),
+        category: 'עיקריות',
+        analysis: AnalysedDish(
+          dishId: 'dish_1',
+          name: 'המבורגר בלחמנייה',
+          verdict: DishVerdict.modifiable,
+          why: why,
+          whyByLanguage: whyByLanguage,
+          modification: script,
+          hiddenCarbs: hiddenCarbs,
+          ruleCode: 'Y2',
+          unsure: unsure,
+        ),
+      );
+
+      testWidgets('a yellow dish shows its script and both kitchen '
+          'questions, right to left, in the Hebrew UI', (tester) async {
+        // Arrange
+        await _pump(
+          tester,
+          DishCard(row: ketonYellow(), localeTag: 'he', onShowScript: (_) {}),
+          locale: const Locale('he'),
+        );
+
+        // Act
+        await tester.tap(find.text('שאלו את המלצר'));
+        await tester.pump();
+
+        // Assert
+        expect(find.text(script), findsOneWidget);
+        expect(find.text('פחמימות נסתרות אפשריות'), findsOneWidget);
+        for (final flag in [binder, sugar]) {
+          expect(find.text(flag.source), findsOneWidget);
+          expect(find.text(flag.waiterQuestion), findsOneWidget);
+          final question = tester.element(find.text(flag.waiterQuestion));
+          expect(Directionality.of(question), TextDirection.rtl);
+          expect(
+            tester.widget<Text>(find.text(flag.waiterQuestion)).textDirection,
+            TextDirection.rtl,
+          );
+        }
+      });
+
+      testWidgets('a Hebrew menu read in the English UI still lays its '
+          'script, sources and questions out right to left', (tester) async {
+        // Arrange
+        await _pump(
+          tester,
+          DishCard(row: ketonYellow(), localeTag: 'en', onShowScript: (_) {}),
+        );
+
+        // Act
+        await tester.tap(find.text('Ask your waiter'));
+        await tester.pump();
+
+        // Assert: the menu's language decides, not the app's (§12).
+        final scriptContext = tester.element(find.text(script));
+        expect(Directionality.of(scriptContext), TextDirection.rtl);
+        for (final flag in [binder, sugar]) {
+          for (final text in [flag.source, flag.waiterQuestion]) {
+            expect(
+              tester.widget<Text>(find.text(text)).textDirection,
+              TextDirection.rtl,
+              reason: text,
+            );
+          }
+        }
+      });
+
+      testWidgets('an unsure dish is drawn and announced exactly like the '
+          'same dish without unsure, collapsed and expanded', (tester) async {
+        final semantics = tester.ensureSemantics();
+        const question = HiddenCarb(
+          source: 'Hidden carbs',
+          certainty: HiddenCarbCertainty.suspected,
+          waiterQuestion: 'Ask the kitchen whether the dish has hidden carbs',
+        );
+
+        /// The card's widget types, its texts and its semantics, in order.
+        /// Both dishes carry a plain yellow's reason (the server's default
+        /// code, Y6), the one an unsure dish reads in place of its own
+        /// (issue #600), now that every yellow shows one (#618).
+        Future<List<String>> render({bool? unsure}) async {
+          // A fresh card each time, so no disclosure state carries over.
+          await _pump(tester, const SizedBox.shrink());
+          await _pump(
+            tester,
+            DishCard(
+              row: ketonYellow(
+                hiddenCarbs: const [question],
+                unsure: unsure,
+                why: ketonWhyHe['Y6']!,
+                whyByLanguage: reasonsByLanguage(
+                  en: ketonWhyEn['Y6']!,
+                  he: ketonWhyHe['Y6']!,
+                ),
+              ),
+              localeTag: 'en',
+              onShowScript: (_) {},
+            ),
+          );
+          final shown = <String>[];
+          void record() {
+            shown
+              ..addAll(
+                find
+                    .descendant(
+                      of: find.byType(DishCard),
+                      matching: find.byWidgetPredicate((_) => true),
+                    )
+                    .evaluate()
+                    .map((element) {
+                      final widget = element.widget;
+                      return widget is Text
+                          ? 'Text(${widget.data})'
+                          : '${widget.runtimeType}';
+                    }),
+              )
+              ..addAll(
+                _semanticsOf(tester.getSemantics(find.byType(Scaffold))),
+              );
+          }
+
+          record();
+          await tester.tap(find.text('Ask your waiter'));
+          await tester.pumpAndSettle();
+          record();
+          return shown;
+        }
+
+        // Act
+        final plain = await render();
+        final unsure = await render(unsure: true);
+        semantics.dispose();
+
+        // Assert
+        expect(plain, contains('Text(${question.waiterQuestion})'));
+        expect(plain, contains('Text(${ketonWhyEn['Y6']})'));
+        expect(unsure, plain);
+      });
+
+      testWidgets('a dish shows no net-carb chip and leaves no gap, with or '
+          'without a price', (tester) async {
+        for (final showPrice in [true, false]) {
+          await _pump(
+            tester,
+            DishCard(
+              row: ketonYellow(),
+              localeTag: 'he',
+              onShowScript: (_) {},
+              showPrice: showPrice,
+            ),
+          );
+
+          // Assert: no chip, and no empty row left where it would sit.
+          expect(find.byType(NetCarbsChip), findsNothing);
+          expect(
+            find.descendant(
+              of: find.byType(DishCard),
+              matching: find.byWidgetPredicate(
+                (widget) => widget is Wrap && widget.children.isEmpty,
+              ),
+            ),
+            findsNothing,
+          );
+          expect(
+            find.text(formatPrice(64, localeTag: 'he')),
+            showPrice ? findsOneWidget : findsNothing,
+          );
+        }
+      });
+    });
+
+    // -------------------------------------------------------------------------
+    // The reason line (issues #548, #618): a yellow or red dish shows its
+    // reason in the app's language, Keton's naming the dish's word and the
+    // rule engine's its template sentence.
+    // -------------------------------------------------------------------------
+
+    group('the reason line (issue #548)', () {
+      const reasonKey = ValueKey('dishCardReason');
+
+      /// A row of [verdict] whose `why` is [why], in [name]'s language, and
+      /// whose reason per interface language is [whyByLanguage].
+      DishRow reasonRow({
+        required DishVerdict verdict,
+        required String why,
+        String name = 'Penne arrabbiata',
+        Map<String, String>? whyByLanguage,
+        bool? unsure,
+      }) => DishRow(
+        dish: Dish(
+          id: 'dish_1',
+          name: name,
+          description: '',
+          price: 58,
+          options: const [],
+        ),
+        category: 'Mains',
+        analysis: AnalysedDish(
+          dishId: 'dish_1',
+          name: name,
+          verdict: verdict,
+          why: why,
+          whyByLanguage: whyByLanguage,
+          modification: verdict == DishVerdict.modifiable
+              ? 'Swap the side for a ketogenic option'
+              : null,
+          unsure: unsure,
+        ),
+      );
+
+      testWidgets('a Keton red and yellow dish show their reason', (
+        tester,
+      ) async {
+        for (final (verdict, why) in [
+          (DishVerdict.nonKeto, 'Based on penne'),
+          (DishVerdict.modifiable, 'Comes with mashed potato'),
+        ]) {
+          // Act
+          await _pump(
+            tester,
+            DishCard(
+              row: reasonRow(verdict: verdict, why: why),
+              localeTag: 'en',
+              onShowScript: (_) {},
+            ),
+          );
+
+          // Assert
+          expect(find.byKey(reasonKey), findsOneWidget);
+          expect(find.text(why), findsOneWidget);
+          expect(
+            tester.widget<Text>(find.byKey(reasonKey)).textDirection,
+            TextDirection.ltr,
+          );
+        }
+      });
+
+      testWidgets("the reason follows the app's language, not the menu's, "
+          'both ways (issue #601)', (tester) async {
+        // Arrange: a Hebrew dish and an English one, each with its reason
+        // in both languages and its `why` in its own.
+        final hebrewDish = reasonRow(
+          verdict: DishVerdict.modifiable,
+          why: 'מגיעה עם פירה',
+          name: 'סטייק אנטריקוט',
+          whyByLanguage: const {'en': 'Comes with פירה', 'he': 'מגיעה עם פירה'},
+        );
+        final englishDish = reasonRow(
+          verdict: DishVerdict.nonKeto,
+          why: 'Based on penne',
+          whyByLanguage: const {
+            'en': 'Based on penne',
+            'he': 'מבוססת על penne',
+          },
+        );
+
+        for (final (row, locale, shown, hidden, direction) in [
+          (
+            hebrewDish,
+            const Locale('en'),
+            'Comes with פירה',
+            'מגיעה עם פירה',
+            TextDirection.ltr,
+          ),
+          (
+            hebrewDish,
+            const Locale('he'),
+            'מגיעה עם פירה',
+            'Comes with פירה',
+            TextDirection.rtl,
+          ),
+          (
+            englishDish,
+            const Locale('he'),
+            'מבוססת על penne',
+            'Based on penne',
+            TextDirection.rtl,
+          ),
+          (
+            englishDish,
+            const Locale('en'),
+            'Based on penne',
+            'מבוססת על penne',
+            TextDirection.ltr,
+          ),
+        ]) {
+          // Act
+          await _pump(
+            tester,
+            DishCard(
+              row: row,
+              localeTag: locale.languageCode,
+              onShowScript: (_) {},
+            ),
+            locale: locale,
+          );
+
+          // Assert: the app's language decides; the waiter script does not
+          // change with it.
+          final label = '${row.dish.name} in $locale';
+          expect(find.text(shown), findsOneWidget, reason: label);
+          expect(find.text(hidden), findsNothing, reason: label);
+          expect(
+            tester.widget<Text>(find.byKey(reasonKey)).textDirection,
+            direction,
+            reason: label,
+          );
+        }
+      });
+
+      testWidgets('changing the app language while the card is shown '
+          'changes its reason, with the same analysis (issue #601)', (
+        tester,
+      ) async {
+        // Arrange: one Hebrew dish's verdict, never analysed again.
+        final row = reasonRow(
+          verdict: DishVerdict.modifiable,
+          why: 'מגיעה עם פירה',
+          name: 'סטייק אנטריקוט',
+          whyByLanguage: const {'en': 'Comes with פירה', 'he': 'מגיעה עם פירה'},
+        );
+        Widget card(Locale locale) => DishCard(
+          row: row,
+          localeTag: locale.languageCode,
+          onShowScript: (_) {},
+        );
+        await _pump(
+          tester,
+          card(const Locale('he')),
+          locale: const Locale('he'),
+        );
+        expect(find.text('מגיעה עם פירה'), findsOneWidget);
+
+        // Act: the user switches the app to English.
+        await _pump(tester, card(const Locale('en')));
+
+        // Assert
+        expect(find.text('Comes with פירה'), findsOneWidget);
+        expect(find.text('מגיעה עם פירה'), findsNothing);
+      });
+
+      testWidgets('a reason cached before issue #601, with none per '
+          'language, is shown as written, in its own direction', (
+        tester,
+      ) async {
+        // Arrange
+        const why = 'מגיעה עם פירה';
+
+        for (final locale in const [Locale('en'), Locale('he')]) {
+          // Act
+          await _pump(
+            tester,
+            DishCard(
+              row: reasonRow(
+                verdict: DishVerdict.modifiable,
+                why: why,
+                name: 'סטייק אנטריקוט',
+              ),
+              localeTag: locale.languageCode,
+              onShowScript: (_) {},
+            ),
+            locale: locale,
+          );
+
+          // Assert: there is no other text to show.
+          expect(find.text(why), findsOneWidget);
+          expect(
+            tester.widget<Text>(find.byKey(reasonKey)).textDirection,
+            TextDirection.rtl,
+          );
+        }
+      });
+
+      testWidgets("an unsure Keton dish reads a plain yellow's reason in "
+          "the app's language, never its unsure why (issues #600, #601)", (
+        tester,
+      ) async {
+        for (final (name, unsureWhy) in [
+          ('Sparkling water', ketonWhyEn[ketonUnsureKey]!),
+          ('מים מוגזים', ketonWhyHe[ketonUnsureKey]!),
+        ]) {
+          for (final (locale, shown, direction) in [
+            (
+              const Locale('en'),
+              'One detail to check with the kitchen',
+              TextDirection.ltr,
+            ),
+            (const Locale('he'), 'יש פרט לברר עם המטבח', TextDirection.rtl),
+          ]) {
+            // Act
+            await _pump(
+              tester,
+              DishCard(
+                row: reasonRow(
+                  verdict: DishVerdict.modifiable,
+                  why: unsureWhy,
+                  name: name,
+                  whyByLanguage: reasonsByLanguage(
+                    en: ketonWhyEn[ketonUnsureKey]!,
+                    he: ketonWhyHe[ketonUnsureKey]!,
+                  ),
+                  unsure: true,
+                ),
+                localeTag: locale.languageCode,
+                onShowScript: (_) {},
+              ),
+              locale: locale,
+            );
+
+            // Assert
+            final label = '$name in $locale';
+            expect(find.text(shown), findsOneWidget, reason: label);
+            expect(find.text(unsureWhy), findsNothing, reason: label);
+            expect(
+              tester.widget<Text>(find.byKey(reasonKey)).textDirection,
+              direction,
+              reason: label,
+            );
+          }
+        }
+      });
+
+      testWidgets('a green or a blank-reason Keton dish shows no reason '
+          'line', (tester) async {
+        for (final row in [
+          reasonRow(verdict: DishVerdict.orderAsIs, why: 'Keto as served'),
+          reasonRow(verdict: DishVerdict.nonKeto, why: '  '),
+        ]) {
+          // Act
+          await _pump(
+            tester,
+            DishCard(row: row, localeTag: 'en', onShowScript: (_) {}),
+          );
+
+          // Assert
+          expect(find.byKey(reasonKey), findsNothing);
+          expect(find.text(row.analysis!.why), findsNothing);
+        }
+      });
+
+      testWidgets("the rule engine's yellow and red reasons show too, in "
+          "the app's language (issue #618)", (tester) async {
+        // Arrange: a Hebrew dish of each, with the rule engine's own
+        // sentences in both languages, `why` in the dish's.
+        final redEn = redWhyEn.replaceAll('{base}', 'ספגטי');
+        final redHe = redWhyHe.replaceAll('{base}', 'ספגטי');
+        for (final (verdict, en, he) in [
+          (DishVerdict.modifiable, yellowWhyEn, yellowWhyHe),
+          (DishVerdict.nonKeto, redEn, redHe),
+        ]) {
+          final row = reasonRow(
+            verdict: verdict,
+            why: he,
+            name: 'סלט קיסר',
+            whyByLanguage: reasonsByLanguage(en: en, he: he),
+          );
+          for (final (locale, shown, hidden, direction) in [
+            (const Locale('en'), en, he, TextDirection.ltr),
+            (const Locale('he'), he, en, TextDirection.rtl),
+          ]) {
+            // Act
+            await _pump(
+              tester,
+              DishCard(
+                row: row,
+                localeTag: locale.languageCode,
+                onShowScript: (_) {},
+              ),
+              locale: locale,
+            );
+
+            // Assert
+            final label = '$verdict in $locale';
+            expect(find.byKey(reasonKey), findsOneWidget, reason: label);
+            expect(find.text(shown), findsOneWidget, reason: label);
+            expect(find.text(hidden), findsNothing, reason: label);
+            expect(
+              tester.widget<Text>(find.byKey(reasonKey)).textDirection,
+              direction,
+              reason: label,
+            );
+          }
+        }
       });
     });
 
@@ -1002,6 +1830,93 @@ void main() {
 
       // Assert
       expect(find.text(script), findsNothing);
+    });
+
+    testWidgets('after Save in the note sheet the focus is on the note '
+        'row that replaced the add icon (issue #643)', (tester) async {
+      // Arrange: a card with no note whose add icon opens a sheet; Save
+      // stores the note while the sheet closes, as the menu screen does.
+      final handle = tester.ensureSemantics();
+      final row = DishRow(dish: _dish(), category: 'Mains');
+      String? note;
+      await _pump(
+        tester,
+        StatefulBuilder(
+          builder: (context, setState) => DishCard(
+            row: row,
+            localeTag: 'en',
+            onShowScript: (_) {},
+            note: note,
+            onEditNote: (_) => showKetoClubSheet<void>(
+              context: context,
+              builder: (sheetContext) => FilledButton(
+                // The store answers after the sheet has closed.
+                onPressed: () {
+                  Navigator.pop(sheetContext);
+                  Future<void>.delayed(
+                    const Duration(seconds: 1),
+                    () => setState(() => note = 'An invented note'),
+                  );
+                },
+                child: const Text('Save'),
+              ),
+            ),
+          ),
+        ),
+      );
+      var reached = false;
+      for (var press = 0; press < 10 && !reached; press++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        reached =
+            FocusManager.instance.primaryFocus?.context
+                ?.findAncestorWidgetOfExactType<IconButton>() !=
+            null;
+      }
+      expect(reached, isTrue);
+
+      // Act: Enter opens the sheet; Tab to Save, Enter.
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(find.text('Save'), findsOneWidget);
+      if (FocusManager.instance.primaryFocus?.context
+              ?.findAncestorWidgetOfExactType<FilledButton>() ==
+          null) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+      }
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump();
+
+      // Assert: the sheet is gone and the focus is in the note row.
+      expect(find.text('Save'), findsNothing);
+      expect(find.text('An invented note'), findsOneWidget);
+      final focused = FocusManager.instance.primaryFocus!;
+      expect(
+        find.ancestor(
+          of: find.text('An invented note'),
+          matching: find.byWidgetPredicate(
+            (w) => w is InkWell && w.focusNode == focused,
+          ),
+        ),
+        findsOneWidget,
+      );
+      // And the note row's one node says so, as the browser's focus
+      // follows it (issue #642).
+      expect(
+        find.semantics
+            .byLabel('Edit your note on Grilled Salmon: An invented note')
+            .evaluate()
+            .single
+            .getSemanticsData()
+            .flagsCollection
+            .isFocused
+            .toBoolOrNull(),
+        isTrue,
+      );
+      handle.dispose();
     });
   });
 }

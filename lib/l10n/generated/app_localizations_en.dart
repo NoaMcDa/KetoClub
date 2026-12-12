@@ -31,13 +31,36 @@ class AppLocalizationsEn extends AppLocalizations {
   String get actionRefreshMenu => 'Refresh menu';
 
   @override
-  String get actionBackToSearch => 'Back to search';
+  String get actionBackToExplore => 'Back to Explore';
+
+  @override
+  String get actionBackToScan => 'Back to Scan';
+
+  @override
+  String get actionCopyLink => 'Copy link';
+
+  @override
+  String get linkCopied => 'Link copied.';
+
+  @override
+  String get linkCopyFailed => 'The link could not be copied here.';
+
+  @override
+  String get actionOpenScan => 'Paste or scan a menu';
 
   @override
   String get offlineBannerMessage => 'No internet connection.';
 
   @override
   String get actionShareMenu => 'Share menu';
+
+  @override
+  String get menuShareCopied =>
+      'Sharing is not available here, so the menu summary was copied. Paste it wherever you want to share it.';
+
+  @override
+  String get menuShareFailed =>
+      'The menu summary could not be shared or copied here.';
 
   @override
   String get actionMoreMenuOptions => 'More options';
@@ -49,11 +72,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get venueSearchLabel => 'Find a restaurant';
 
   @override
-  String get venueSearchHint => 'Search by name, or paste a Wolt link';
+  String get venueSearchHint =>
+      'Search by name, or paste a Wolt or website link';
 
   @override
   String get venueSearchInvalid =>
-      'KetoClub cannot read a menu from that yet. Paste a Wolt restaurant link or its slug.';
+      'KetoClub cannot read a menu from that yet. Paste a Wolt or 10bis restaurant link, or the restaurant\'s own website.';
+
+  @override
+  String get venueSearchLabelWeb => 'Restaurant\'s website';
+
+  @override
+  String get venueSearchHintWeb => 'www.restaurant.co.il';
+
+  @override
+  String get venueSearchInvalidWeb =>
+      'That is not a website address. Paste one like www.restaurant.co.il, or use the Scan tab.';
 
   @override
   String get venueSearchOpenLink => 'Open link';
@@ -71,9 +105,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get menuProgressAnalysing => 'Analysing the menu…';
-
-  @override
-  String get menuProgressAskingAi => 'Asking the AI…';
 
   @override
   String get menuProgressApplyingRules => 'Applying the rules…';
@@ -105,13 +136,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get unclassifiedBadge => 'Not classified';
 
   @override
-  String get engineChipAi => 'AI';
-
-  @override
   String get engineChipRules => 'Rules';
 
   @override
-  String get rulesNotVerifiedHint => 'Rule-based result, not AI-verified.';
+  String get rulesNotVerifiedHint => 'Rule-based result, not checked by Keton.';
 
   @override
   String cachedFrom(String date) {
@@ -139,70 +167,78 @@ class AppLocalizationsEn extends AppLocalizations {
   String get waiterCardTitle => 'Say this to the waiter';
 
   @override
-  String get settingsAiPrivacy => 'AI & privacy';
+  String get settingsAiPrivacy => 'Analysis & privacy';
 
   @override
   String get settingsConsentTitle => 'What leaves this device';
 
   @override
   String get settingsConsentBody =>
-      'AI analysis is on by default: when you open or paste a menu, dish names, descriptions and option labels — and any questions you type about a menu — are sent to KetoClub\'s server, which forwards them to Google\'s Gemini API for analysis. Nothing about you or your history is sent otherwise. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. The menu, its analysis, the venue name and city are also stored on KetoClub\'s server, with nothing that identifies you, so others can find them. Untick this to keep every menu on this device.';
+      'Analysis by KetoClub\'s server is on by default: when you open or paste a menu, dish names, descriptions and option labels are sent to KetoClub\'s server, which analyses them itself. Pages you scan are sent there too. Nothing about you or your history is sent otherwise. There are no analytics. A menu you scan or paste, or one read from a restaurant\'s own website, is also stored on KetoClub\'s server with its analysis, name and city, with nothing that identifies you, so others can find it. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier. Untick this to keep every menu on this device.';
 
   @override
-  String get consentDisclosureBody =>
-      'AI analysis is on by default: when you open or paste a menu, dish names, descriptions and option labels — and any questions you type about a menu — are sent to KetoClub\'s server, which forwards them to Google\'s Gemini API for analysis. Nothing about you or your history is sent otherwise. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. The menu, its analysis, the venue name and city are also stored on KetoClub\'s server, with nothing that identifies you, so others can find them. Tap Turn off to keep every menu on this device.';
+  String get settingsConsentBodyOnDevice =>
+      'This build is not connected to KetoClub\'s server, so every menu is analysed on this device by KetoClub\'s own rules and no dish text leaves it. There are no analytics. Untick this to turn analysis off.';
 
   @override
-  String get settingsConsentAccept => 'Allow AI analysis';
+  String get settingsConsentAccept => 'Allow analysis';
 
   @override
-  String get consentDisclosureOk => 'OK';
+  String get consentTurnedOff =>
+      'Analysis by KetoClub\'s server is off. Menus now stay on this device.';
 
   @override
-  String get consentDisclosureTurnOff => 'Turn off';
+  String get consentTurnedOffOnDevice => 'Analysis is off.';
 
   @override
-  String get settingsConsentBodyDirect =>
-      'AI analysis is on by default: when you open or paste a menu, dish names, descriptions and option labels — and any questions you type about a menu — are sent straight from this device to Google\'s Gemini API, using your own API key. Nothing about you or your history is sent otherwise. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. The menu, its analysis, the venue name and city are also stored on KetoClub\'s server, with nothing that identifies you, so others can find them. Untick this to keep every menu on this device.';
+  String get termsTitle => 'Terms of use';
 
   @override
-  String get consentDisclosureBodyDirect =>
-      'AI analysis is on by default: when you open or paste a menu, dish names, descriptions and option labels — and any questions you type about a menu — are sent straight from this device to Google\'s Gemini API, using your own API key. Nothing about you or your history is sent otherwise. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. The menu, its analysis, the venue name and city are also stored on KetoClub\'s server, with nothing that identifies you, so others can find them. Tap Turn off to keep every menu on this device.';
+  String get termsIntro =>
+      'Using KetoClub means you accept these terms. They say where the menus you open go, and where your position goes.';
 
   @override
-  String get settingsConsentBodyDirectViaBackend =>
-      'AI analysis is on by default: when you open or paste a menu, dish names, descriptions and option labels — and any questions you type about a menu — are sent from this device to KetoClub\'s server, which forwards them to Google\'s Gemini API for analysis. Your own API key is used only if the server cannot be reached. Nothing about you or your history is sent otherwise. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. The menu, its analysis, the venue name and city are also stored on KetoClub\'s server, with nothing that identifies you, so others can find them. Untick this to keep every menu on this device.';
+  String get termsMenusHeading => 'Menus and their analysis';
 
   @override
-  String get consentDisclosureBodyDirectViaBackend =>
-      'AI analysis is on by default: when you open or paste a menu, dish names, descriptions and option labels — and any questions you type about a menu — are sent from this device to KetoClub\'s server, which forwards them to Google\'s Gemini API for analysis. Your own API key is used only if the server cannot be reached. Nothing about you or your history is sent otherwise. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. The menu, its analysis, the venue name and city are also stored on KetoClub\'s server, with nothing that identifies you, so others can find them. Tap Turn off to keep every menu on this device.';
+  String get termsMenusServer =>
+      'Analysis by KetoClub\'s server is on from the start. To analyse a menu you open, paste or scan, the app sends KetoClub\'s server the menu\'s dish names, descriptions and option labels, the pages you scanned, or the address of the restaurant\'s website, and the server analyses the menu itself.';
 
   @override
-  String get settingsKeySection => 'Gemini API key';
+  String get termsMenusKept =>
+      'When you name the restaurant a menu you scanned, pasted or read from its website came from, and choose to share it with everyone, the menu is kept on KetoClub\'s server with its analysis and the restaurant\'s name, address and place on the map, with nothing that identifies you, so others can find it. A menu you do not share stays on this device. To find the restaurant, the app sends the name you type to Photon, an OpenStreetMap search, only when you tap search. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier.';
 
   @override
-  String get settingsKeyBody =>
-      'On this phone, AI analysis calls Google\'s Gemini API directly with your own key. You can create one for free in Google AI Studio. It is kept in this device\'s secure storage and sent only to Google.';
+  String get termsMenusInstallId =>
+      'The app also sends the server a random number made on this device, which the server uses only to limit how often one device can ask, and never keeps beside a menu. Apart from what these terms describe, nothing about you or your history is sent, and there are no analytics.';
 
   @override
-  String get settingsKeyBodyViaBackend =>
-      'On this phone, AI analysis goes to KetoClub\'s server first. Your own key is used only if the server cannot be reached: then this device calls Google\'s Gemini API directly with it. You can create one for free in Google AI Studio. It is kept in this device\'s secure storage and sent only to Google.';
+  String termsMenusTurnOff(String section) {
+    return 'You can turn analysis off in Settings, under $section. Then no menu is sent to KetoClub\'s server to be analysed or kept, and pages you scan are not read; KetoClub\'s own rules judge menus on this device instead.';
+  }
 
   @override
-  String get settingsKeyHint => 'Paste your Gemini API key';
+  String get termsMenusOnDevice =>
+      'This version of KetoClub is not connected to KetoClub\'s server, so every menu is analysed on this device by KetoClub\'s own rules and no dish text leaves it. There are no analytics.';
 
   @override
-  String get settingsKeySave => 'Save key';
+  String get termsLocationHeading => 'Your position';
 
   @override
-  String get settingsKeyPresent => 'A key is saved on this device.';
+  String get termsLocationPhone =>
+      'When you look for restaurants near you, the app sends your position to Wolt, which answers with the restaurants around it. KetoClub does not store your position. A city or street you choose instead is saved on this device only, and Wolt is asked about that place.';
 
   @override
-  String get settingsKeyAbsent =>
-      'No key saved. KetoClub will use on-device rules.';
+  String get termsStreetSearchServer =>
+      'A street search sends what you type to KetoClub\'s server and to Photon, an OpenStreetMap search service.';
 
   @override
-  String get settingsKeyDelete => 'Remove key';
+  String get termsStreetSearchDirect =>
+      'A street search sends what you type to Photon, an OpenStreetMap search service.';
+
+  @override
+  String get termsLocationWeb =>
+      'In a web browser the app never asks for your position, so it is sent nowhere.';
 
   @override
   String get settingsLanguage => 'Language';
@@ -220,59 +256,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsAppearance => 'Appearance';
 
   @override
-  String get settingsAppearanceSystem => 'Follow device theme';
+  String get settingsAppearanceSystem => 'Match my device';
 
   @override
   String get settingsAppearanceLight => 'Light';
 
   @override
   String get settingsAppearanceDark => 'Dark';
-
-  @override
-  String get settingsNetCarbLimit => 'Net carb limit';
-
-  @override
-  String get settingsNetCarbLimitBody =>
-      'Dishes above this are never green. Changing it re-analyses the next menu you open.';
-
-  @override
-  String settingsNetCarbLimitValue(int grams) {
-    return '$grams g';
-  }
-
-  @override
-  String get settingsNetCarbLimitDecrease => 'Lower the net carb limit';
-
-  @override
-  String get settingsNetCarbLimitIncrease => 'Raise the net carb limit';
-
-  @override
-  String get settingsKetoRules => 'Your keto rules';
-
-  @override
-  String get settingsKetoRulesBody =>
-      'Each rule you turn on applies from the next menu you open.';
-
-  @override
-  String get settingsSeedOilFree => 'Strict seed-oil free';
-
-  @override
-  String get settingsSeedOilFreeHint =>
-      'Flags canola, sunflower and soybean oil in fried dishes.';
-
-  @override
-  String get settingsDairyFree => 'Dairy-free keto';
-
-  @override
-  String get settingsDairyFreeHint =>
-      'Treats cream, butter and cheese as a modification.';
-
-  @override
-  String get settingsCarnivoreOnly => 'Carnivore only';
-
-  @override
-  String get settingsCarnivoreOnlyHint =>
-      'Greens only meat, fish, eggs — vegetables become yellow.';
 
   @override
   String get settingsFilter => 'Default filter';
@@ -299,13 +289,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsClearCacheConfirmBody =>
-      'This removes every menu saved on this device and clears your Recent list, including any menu you can currently open offline. Open a venue again to save it.';
+      'This removes every menu saved on this device and clears your Recent list and My places: the restaurants you liked and the dishes you marked. A menu you pasted or scanned cannot be opened again: paste or scan it once more to see it.';
 
   @override
   String get settingsClearCacheConfirmAction => 'Clear';
 
   @override
-  String get settingsCacheCleared => 'Saved menus and Recent list cleared.';
+  String get settingsCacheCleared =>
+      'Saved menus, Recent list and My places cleared.';
 
   @override
   String get settingsAboutSection => 'About';
@@ -320,6 +311,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsAboutLicences => 'Open-source licences';
+
+  @override
+  String licencesPackageCount(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count licences',
+      one: '1 licence',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get settingsAboutPrivacy => 'Privacy';
@@ -339,8 +341,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'No connection, so the menu could not be read.';
 
   @override
+  String get fetchFailedBlockedByBrowserTitle => 'Not available in a browser';
+
+  @override
   String fetchFailedBlockedByBrowser(String platform) {
-    return 'A web browser cannot read $platform menus: $platform blocks requests from other websites. Open this link in the KetoClub phone app instead.';
+    return 'KetoClub cannot open $platform menus in a web browser. Paste or photograph the menu in the Scan tab instead, or open the restaurant\'s own website.';
   }
 
   @override
@@ -367,6 +372,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'KetoClub\'s server could not be reached, so the menu could not be read.';
 
   @override
+  String get fetchFailedBackendUnavailable =>
+      'KetoClub\'s server is unavailable right now, so the menu could not be read. Try again in a minute.';
+
+  @override
   String get venueSearchFailedOffline =>
       'No connection, so KetoClub could not search for restaurants.';
 
@@ -384,43 +393,39 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get venueSearchFailedBlockedByBrowser =>
-      'A web browser cannot search Wolt directly. Use the KetoClub phone app, or paste a Wolt link instead.';
-
-  @override
-  String get venueSearchFailedBackendUnreachable =>
-      'KetoClub\'s server could not be reached, so the search could not run.';
+      'A web browser cannot show the restaurant list. Paste or photograph a menu in the Scan tab instead, or open a restaurant\'s own website.';
 
   @override
   String get analysisNotConfigured =>
-      'AI analysis is not available on this build or server. Showing rule-based results.';
+      'Keton is not available on this build or server. Showing rule-based results.';
 
   @override
   String get analysisOffline => 'Offline. Showing rule-based results.';
 
   @override
   String get analysisTimeout =>
-      'The AI model was too slow. Showing rule-based results.';
+      'KetoClub\'s server took too long to answer. Showing rule-based results.';
 
   @override
   String get analysisRateLimited =>
-      'The daily AI limit is used up. Showing rule-based results.';
+      'This device has reached KetoClub\'s analysis limit for now. Showing rule-based results.';
 
   @override
   String analysisBadResponse(String detail) {
-    return 'AI analysis failed ($detail). Showing rule-based results.';
+    return 'KetoClub\'s analysis failed ($detail). Showing rule-based results.';
   }
 
   @override
   String get analysisBadResponseNoDetail =>
-      'The AI model gave an unusable answer. Showing rule-based results.';
+      'KetoClub\'s server gave an unusable answer. Showing rule-based results.';
 
   @override
   String get analysisUnavailable =>
-      'The AI service is busy right now. Showing rule-based results. Try again in a minute.';
+      'KetoClub\'s server is busy right now. Showing rule-based results. Try again in a minute.';
 
   @override
   String get analysisNoDishesFound =>
-      'The AI could not identify any dishes on this menu.';
+      'KetoClub could not identify any dishes on this menu.';
 
   @override
   String get analysisBackendUnreachable =>
@@ -428,15 +433,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get analysisConsentWithheld =>
-      'Allow AI analysis in Settings to analyse this menu. Showing rule-based results.';
+      'Allow analysis in Settings to analyse this menu. Showing rule-based results.';
 
   @override
-  String get analysisApiKeyMissing =>
-      'Add your Gemini API key in Settings to analyse this menu. Showing rule-based results.';
+  String get analysisTooLarge =>
+      'This menu is too large for KetoClub\'s server. Showing rule-based results.';
 
   @override
-  String get analysisApiKeyRejected =>
-      'Gemini rejected your API key. Check it in Settings. Showing rule-based results.';
+  String get analysisUnsupportedLanguage =>
+      'This menu is in English. KetoClub reads Hebrew menus only for now, so it shows no verdicts for this one.';
+
+  @override
+  String get analysisOtherLanguage =>
+      'This menu is not in Hebrew. KetoClub reads Hebrew menus only for now, so it shows no verdicts for this one.';
 
   @override
   String pillSemanticLabel(String verdict) {
@@ -450,52 +459,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dishCardHideScript => 'Hide the waiter script';
 
   @override
+  String dishCardAskWaiterSemanticLabel(String dish) {
+    return 'Ask your waiter about $dish';
+  }
+
+  @override
+  String dishCardHideScriptSemanticLabel(String dish) {
+    return 'Hide the waiter script for $dish';
+  }
+
+  @override
   String get dishCardScriptFallback =>
       'Ask your waiter about a keto-friendly substitution.';
 
   @override
-  String netCarbsChipLabel(String grams) {
-    return '~${grams}g net carbs (estimate)';
+  String engineChipModelSemanticLabel(String name, String version) {
+    return '$name classifier, version $version';
   }
-
-  @override
-  String netCarbsChipSemanticLabel(String grams) {
-    return 'Estimated net carbs, not confirmed: $grams grams';
-  }
-
-  @override
-  String engineChipAiSemanticLabel(String model) {
-    return 'AI engine, model $model';
-  }
-
-  @override
-  String engineChipRulesSemanticLabel(String reason) {
-    return 'Rules engine, not AI-verified: $reason';
-  }
-
-  @override
-  String get engineChipReasonNotConfigured => 'not configured';
-
-  @override
-  String get engineChipReasonOffline => 'offline';
-
-  @override
-  String get engineChipReasonTimeout => 'timeout';
-
-  @override
-  String get engineChipReasonRateLimited => 'rate limited';
-
-  @override
-  String get engineChipReasonBadResponse => 'AI error';
-
-  @override
-  String get engineChipReasonNoDishesFound => 'no dishes found';
-
-  @override
-  String get engineChipReasonBackendUnreachable => 'server unreachable';
-
-  @override
-  String get engineChipReasonConsentWithheld => 'AI not allowed';
 
   @override
   String get navExplore => 'Explore';
@@ -504,17 +484,202 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navScan => 'Scan';
 
   @override
-  String get navSaved => 'Recent';
+  String get navSaved => 'My places';
 
   @override
   String get navSettings => 'Settings';
 
   @override
-  String get savedPlaceholderTitle => 'Recent menus';
+  String get notFoundTitle => 'Page not found';
+
+  @override
+  String get notFoundBody =>
+      'There is no page at this address. The link may be old or mistyped.';
+
+  @override
+  String get notFoundAction => 'Go to Explore';
 
   @override
   String get savedPlaceholderBody =>
-      'Every menu you open is listed here with its score and counts until you remove it. Menus opened in the last day also work offline.';
+      'Every menu you open is listed here with its score and counts until you remove it. Each one says how long its copy stays on this device.';
+
+  @override
+  String get savedPlaceholderBodyWeb =>
+      'Every menu you paste, scan or read from a restaurant\'s website is listed here with its score and counts until you remove it. Each one says how long its copy stays on this device.';
+
+  @override
+  String get myPlacesTitle => 'My places';
+
+  @override
+  String get myPlacesIntro =>
+      'Restaurants you liked and what worked for you there. Kept on this device.';
+
+  @override
+  String get myPlacesChipLiked => 'Liked';
+
+  @override
+  String get myPlacesChipDishes => 'Dishes that worked';
+
+  @override
+  String get myPlacesChipRecent => 'Recent';
+
+  @override
+  String myPlacesLikedHeading(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Liked, $count places',
+      one: 'Liked, 1 place',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get myPlacesLikedEmpty =>
+      'No liked places yet. Tap the heart on a menu to keep the restaurant here.';
+
+  @override
+  String myPlacesVisits(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count visits',
+      one: '1 visit',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String myPlacesUsualLine(String dish) {
+    return 'Usual: $dish';
+  }
+
+  @override
+  String myPlacesWorkedLine(String dish) {
+    return 'Worked: $dish';
+  }
+
+  @override
+  String myPlacesWorkedHeading(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dishes worked',
+      one: '1 dish worked',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get myPlacesDishesEmpty =>
+      'No dishes yet. After you eat, tap the thumbs on a dish in its menu to say how it went.';
+
+  @override
+  String get myPlacesDidNotWorkHeading => 'Did not work';
+
+  @override
+  String myPlacesSaidToWaiter(String line) {
+    return 'You said: $line';
+  }
+
+  @override
+  String myPlacesNoteLine(String note) {
+    return 'Note: $note';
+  }
+
+  @override
+  String get myPlacesUnknownPlace => 'A menu you opened';
+
+  @override
+  String get myPlacesLikeAction => 'Like this restaurant';
+
+  @override
+  String get myPlacesUnlikeAction => 'Stop liking this restaurant';
+
+  @override
+  String myPlacesLastTimeHeading(String date) {
+    return 'Last time, $date';
+  }
+
+  @override
+  String myPlacesLastTimeWorked(String dish) {
+    return '$dish. It worked.';
+  }
+
+  @override
+  String get myPlacesShowUsualCard => 'Show my usual order as a waiter card';
+
+  @override
+  String get myPlacesShowWorkedCard => 'Show it as a waiter card';
+
+  @override
+  String get myPlacesFeedbackAction => 'How did it go?';
+
+  @override
+  String myPlacesFeedbackSemanticLabel(String dish) {
+    return 'Say how $dish went';
+  }
+
+  @override
+  String get myPlacesDishWorked => 'Worked for you';
+
+  @override
+  String get myPlacesDishDidNotWork => 'Did not work for you';
+
+  @override
+  String get myPlacesDishUsual => 'Your usual order here';
+
+  @override
+  String myPlacesOutcomeSemanticLabel(String status, String dish) {
+    return '$status: $dish. Change what you said';
+  }
+
+  @override
+  String myPlacesFeedbackTitle(String dish) {
+    return 'How was $dish?';
+  }
+
+  @override
+  String get myPlacesFeedbackPrivacy => 'Your answer stays on this device.';
+
+  @override
+  String get myPlacesFeedbackWorked => 'It worked';
+
+  @override
+  String get myPlacesFeedbackDidNotWork => 'It did not';
+
+  @override
+  String get myPlacesFeedbackWaiterLabel => 'What you said to the waiter';
+
+  @override
+  String get myPlacesFeedbackNoteLabel => 'A note for yourself (optional)';
+
+  @override
+  String get myPlacesFeedbackNoteHint => 'For example: the sauce had sugar.';
+
+  @override
+  String get myPlacesFeedbackUsual => 'Save as my usual order here';
+
+  @override
+  String get myPlacesFeedbackUsualHint =>
+      'Shown as a ready waiter card next time';
+
+  @override
+  String get myPlacesFeedbackSave => 'Save';
+
+  @override
+  String get myPlacesFeedbackClear => 'Forget my answer';
+
+  @override
+  String myPlacesSettingsSummary(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count places in My places',
+      one: '1 place in My places',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get savedLoading => 'Loading your recent menus…';
@@ -531,6 +696,26 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String savedEntryDishCountAndExtras(num count, num extras) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dishes',
+      one: '1 dish',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      extras,
+      locale: localeName,
+      other: 'plus $extras drinks and extras',
+      one: 'plus 1 drink or extra',
+    );
+    return '$_temp0, $_temp1';
+  }
+
+  @override
+  String get savedEntryNoVerdictsEnglish => 'No verdicts: English menu';
+
+  @override
   String get savedRemove => 'Remove';
 
   @override
@@ -540,7 +725,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String savedRemovedMessage(String venue) {
-    return 'Removed $venue.';
+    return 'Removed: ⁨$venue⁩';
   }
 
   @override
@@ -581,6 +766,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get savedKept => 'Kept, no expiry';
+
+  @override
+  String get savedScanKept => 'Kept: the only copy';
 
   @override
   String get savedKeep => 'Keep';
@@ -642,7 +830,25 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get discoveryEmptyBody =>
-      'Use your location or choose a city to see restaurants nearby, search by name, or paste a Wolt link above to open its keto-classified menu.';
+      'Use your location or choose a city to see restaurants nearby, search by name, or paste a Wolt link or a restaurant\'s website above to open its keto-classified menu.';
+
+  @override
+  String get discoveryWebBody =>
+      'A web browser cannot list restaurants near you or open Wolt and 10bis menus. Here KetoClub reads a menu in two ways.';
+
+  @override
+  String get discoveryWebWebsiteTitle => 'From the restaurant\'s website';
+
+  @override
+  String get discoveryWebWebsiteBody =>
+      'Enter its address and KetoClub looks for the menu there.';
+
+  @override
+  String get discoveryWebScanTitle => 'From the menu itself';
+
+  @override
+  String get discoveryWebScanBody =>
+      'Paste its text, photograph its pages or upload a PDF in the Scan tab.';
 
   @override
   String get discoveryDrinksGuideCard =>
@@ -744,11 +950,190 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get placeSearchFailedBackendUnreachable =>
-      'KetoClub\'s server could not be reached, so the street search could not run.';
+      'The street search could not be reached. Check your connection, then try again.';
 
   @override
   String get placeSearchFailedProviderChanged =>
       'The street search service answered in a way KetoClub could not read. Please report this.';
+
+  @override
+  String get namePlaceTitle => 'Which restaurant is this?';
+
+  @override
+  String get namePlaceCardBody =>
+      'Pick its exact place to put this menu on KetoClub\'s map, for everyone to find.';
+
+  @override
+  String get namePlaceCardAction => 'Name the restaurant';
+
+  @override
+  String namePlaceCardShared(String place) {
+    return 'On the map as $place.';
+  }
+
+  @override
+  String namePlaceCardKept(String place) {
+    return 'Named $place. This menu stays on this device.';
+  }
+
+  @override
+  String get namePlaceCardChange => 'Change';
+
+  @override
+  String namePlaceIntro(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Pick the exact place so the menu lands on the right spot on the map. Your menu has $count dishes.',
+      one: 'Pick the exact place so the menu lands on the right spot on the map. Your menu has 1 dish.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get namePlaceNameLabel => 'Restaurant name';
+
+  @override
+  String namePlaceSearchAction(String query) {
+    return 'Search places for “$query”';
+  }
+
+  @override
+  String get namePlaceSearchCaption =>
+      'Sends what you typed to Photon, an OpenStreetMap search service.';
+
+  @override
+  String get namePlaceSearching => 'Searching places…';
+
+  @override
+  String get namePlaceResultsHeading => 'Places that match';
+
+  @override
+  String namePlaceNoMatch(String query) {
+    return 'No place found for “$query”. Check the spelling, or add it by hand.';
+  }
+
+  @override
+  String get namePlaceAttribution => 'Places from OpenStreetMap';
+
+  @override
+  String get namePlaceSearchFailedOffline =>
+      'No connection, so the place search could not run.';
+
+  @override
+  String get namePlaceSearchFailedTimeout =>
+      'The place search took too long to answer. Try again in a moment.';
+
+  @override
+  String get namePlaceSearchFailedRateLimited =>
+      'Too many place searches in a row. Wait a minute, then try again.';
+
+  @override
+  String get namePlaceSearchFailedBackendUnreachable =>
+      'The place search could not be reached. Check your connection, then try again.';
+
+  @override
+  String get namePlaceSearchFailedProviderChanged =>
+      'The place search service answered in a way KetoClub could not read. Please report this.';
+
+  @override
+  String get namePlaceAddByHand =>
+      'It is not in the list. Add the place by hand';
+
+  @override
+  String get namePlaceByHandHeading => 'Add the place by hand';
+
+  @override
+  String get namePlaceByHandStreetLabel => 'Street and number';
+
+  @override
+  String get namePlaceBackToList => 'Back to the list of places';
+
+  @override
+  String get namePlaceCheckingMap => 'Checking the map…';
+
+  @override
+  String namePlaceOnMapNote(String date) {
+    return 'This restaurant is already on the map with a menu from $date. Yours will replace it.';
+  }
+
+  @override
+  String get namePlaceShareLabel =>
+      'Share this menu with everyone. Without this it stays only in your Recent list.';
+
+  @override
+  String get namePlaceShareUnavailable =>
+      'Menus in this language are not shared yet, so this one stays on this device.';
+
+  @override
+  String get namePlaceSubmitShare => 'Put it on the map';
+
+  @override
+  String get namePlaceSubmitKeep => 'Save the name';
+
+  @override
+  String get namePlaceShareFailedNotConfigured =>
+      'The name is saved. This app has no KetoClub server set up, so the menu was not shared.';
+
+  @override
+  String get namePlaceShareFailedTooLarge =>
+      'The name is saved. The menu is too large to share.';
+
+  @override
+  String get namePlaceShareFailedTimeout =>
+      'The name is saved. KetoClub\'s server took too long to answer. Try again in a moment.';
+
+  @override
+  String get namePlaceShareFailedBackendUnreachable =>
+      'The name is saved. KetoClub\'s server could not be reached. Check your connection, then try again.';
+
+  @override
+  String get namePlaceShareFailedRateLimited =>
+      'The name is saved. Too many menus shared in a row. Wait a minute, then try again.';
+
+  @override
+  String get namePlaceShareFailedRejected =>
+      'The name is saved. KetoClub\'s server did not accept this menu.';
+
+  @override
+  String get namePlaceShareFailedBadResponse =>
+      'The name is saved. KetoClub\'s server answered in a way the app could not read. Please report this.';
+
+  @override
+  String namePlaceDoneShared(String name) {
+    return '$name is on the map.';
+  }
+
+  @override
+  String namePlaceDoneReplaced(String name) {
+    return '$name is on the map, with your menu in place of the last one.';
+  }
+
+  @override
+  String namePlaceDoneKeptNotShared(String name) {
+    return 'Named $name. The menu stays on this device.';
+  }
+
+  @override
+  String namePlaceDoneKeptConsentOff(String name) {
+    return 'Named $name. Analysis by KetoClub\'s server is off in Settings, so the menu stays on this device.';
+  }
+
+  @override
+  String namePlaceDoneKeptLanguage(String name) {
+    return 'Named $name. Menus in this language are not shared yet, so the menu stays on this device.';
+  }
+
+  @override
+  String namePlaceDoneKeptOutsideMap(String name) {
+    return 'Named $name. Only places in Israel go on the map, so the menu stays on this device.';
+  }
+
+  @override
+  String namePlaceDoneKeptNoStore(String name) {
+    return 'Named $name. This app has no map to share with, so the menu stays on this device.';
+  }
 
   @override
   String get discoveryLocating => 'Finding your location…';
@@ -813,18 +1198,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get discoveryNoChipResults =>
       'No restaurant in this list matches that filter.';
-
-  @override
-  String get discoveryEstimateList => 'Quick score the rest (on-device rules)';
-
-  @override
-  String get discoveryEstimateHint =>
-      'The first restaurants are scored automatically with on-device rules, for food only. Open a restaurant for the full AI analysis.';
-
-  @override
-  String discoveryEstimating(int done, int total) {
-    return 'Estimating $done of $total…';
-  }
 
   @override
   String get loadingTalkCarbs => 'Counting carbs…';
@@ -919,6 +1292,23 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String menuShowingAllAndExtras(num count, num extras) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Showing $count dishes',
+      one: 'Showing 1 dish',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      extras,
+      locale: localeName,
+      other: 'plus $extras drinks and extras',
+      one: 'plus 1 drink or extra',
+    );
+    return '$_temp0, $_temp1';
+  }
+
+  @override
   String get menuShowingGreen => 'Showing dishes you can order as-is';
 
   @override
@@ -994,40 +1384,61 @@ class AppLocalizationsEn extends AppLocalizations {
   String get legendHide => 'Hide the legend';
 
   @override
-  String get legendNote => 'The same rules KetoClub sends to the AI model.';
+  String get legendNote => 'How KetoClub\'s rules define each verdict.';
 
   @override
   String get legendEngines =>
-      'Rules: KetoClub\'s own keyword checks on the dish text, with no carb estimate. AI: Gemini reads the whole menu and estimates net carbs.';
+      'Rules: KetoClub\'s own keyword checks on the dish text, with no carb estimate.';
+
+  @override
+  String get legendKetonOrderAsIs =>
+      'Nothing in the dish text points to carbs: order it as printed.';
+
+  @override
+  String get legendKetonModifiable =>
+      'Keto after a change or a question to the kitchen: follow the instruction on the card.';
+
+  @override
+  String get legendKetonNonKeto =>
+      'Built on carbs that no change can fix: skip it.';
+
+  @override
+  String legendEngineModel(String name) {
+    return '$name: KetoClub\'s own classifier. It reads each dish\'s text on KetoClub\'s server and gives no carb estimate.';
+  }
 
   @override
   String get legendFoodOnly =>
       'The score and the counters cover food only. Drinks, sauces and extras are still judged and listed, but are not counted.';
 
   @override
-  String get legendBudget =>
-      'Carb budget: after an AI analysis, a Filters field lets you set a net-carb budget for the meal. Rule-based results have no carb estimates, so it is not offered.';
-
-  @override
   String get waiterCardCopyButton => 'Copy text';
 
   @override
-  String get waiterCardCopied => 'Copied ✓';
+  String get waiterCardCopied => 'Copied';
+
+  @override
+  String get waiterCardCopyFailed => 'The text could not be copied here.';
 
   @override
   String get waiterCardDone => 'Done';
 
   @override
-  String waiterCardAfterText(String grams) {
-    return 'With these changes, about ${grams}g net carbs (estimate) — safe to order.';
-  }
+  String get dishCardAddNote => 'Add a note';
 
   @override
-  String get dishCardAddNote => 'Add a note';
+  String dishCardAddNoteSemanticLabel(String dish) {
+    return 'Add a note to $dish';
+  }
 
   @override
   String dishCardEditNoteSemanticLabel(String note) {
     return 'Edit your note: $note';
+  }
+
+  @override
+  String dishCardEditNoteOfDishSemanticLabel(String dish, String note) {
+    return 'Edit your note on $dish: $note';
   }
 
   @override
@@ -1080,6 +1491,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get menuNoResults => 'No dishes match your search.';
 
   @override
+  String get menuNoResultsInGroup => 'No dishes in this group.';
+
+  @override
+  String get menuNoResultsAllUnread =>
+      'KetoClub could not place any dish on this menu. They are all listed below.';
+
+  @override
+  String get menuUncountedHeading => 'Drinks and extras, not in the count';
+
+  @override
   String get menuClearFilter => 'Clear filter';
 
   @override
@@ -1117,6 +1538,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Grilled salmon\nCaesar salad, no croutons\nPasta carbonara';
 
   @override
+  String get scanPasteDisclosure =>
+      'When analysis by KetoClub\'s server is on, the text is sent to KetoClub\'s server to be analysed. The menu, its analysis, and the name and city you give it are also stored there, anonymously.';
+
+  @override
   String get scanAnalyse => 'Analyse';
 
   @override
@@ -1124,22 +1549,88 @@ class AppLocalizationsEn extends AppLocalizations {
       'KetoClub found no dishes in that text. Paste the menu with one dish per line.';
 
   @override
-  String get sourceScanned => 'Pasted menu';
+  String get scanPasteLinkNotice => 'This is a link, not the text of a menu.';
+
+  @override
+  String get scanPasteOpenSite => 'Open this site\'s menu';
+
+  @override
+  String get sourceScanned => 'Scanned menu';
+
+  @override
+  String get sourcePasted => 'Pasted menu';
+
+  @override
+  String get sourceScanOrPaste => 'Scanned or pasted menu';
+
+  @override
+  String get sourceWebsite => 'Restaurant website';
 
   @override
   String sourceWithCity(String platform, String city) {
-    return '$platform · $city';
+    return '$platform · ⁨$city⁩';
   }
 
   @override
   String get fetchFailedScanNotSaved =>
-      'This pasted menu is no longer saved on this device. Paste it again to analyse it.';
+      'This menu is no longer saved on this device. Paste or scan it again to see it.';
 
   @override
-  String get scannedMenuTitle => 'Scanned menu';
+  String get fetchFailedScanNotSavedTitle => 'Menu no longer saved';
 
   @override
-  String get scannedMenuReadByAi => 'Read by AI from your pages';
+  String get fetchFailedOfflineTitle => 'No connection';
+
+  @override
+  String get fetchFailedNotFoundTitle => 'Restaurant not found';
+
+  @override
+  String get fetchFailedNotARestaurantTitle => 'Not a restaurant';
+
+  @override
+  String get fetchFailedPlatformChangedTitle => 'Menu format changed';
+
+  @override
+  String get fetchFailedUnsupportedSourceTitle => 'Site not supported yet';
+
+  @override
+  String get fetchFailedBackendUnreachableTitle => 'Could not reach the server';
+
+  @override
+  String get fetchFailedBackendUnavailableTitle => 'Server unavailable';
+
+  @override
+  String get fetchFailedBackendRateLimitedTitle => 'Too many requests';
+
+  @override
+  String get websiteMenuNotFoundTitle => 'No menu found';
+
+  @override
+  String get websitePageNotFoundTitle => 'Page not found';
+
+  @override
+  String get websiteDisallowedByRobotsTitle => 'Site asks not to be read';
+
+  @override
+  String get websiteJsOnlyPageTitle => 'Menu needs JavaScript';
+
+  @override
+  String get websiteUnreachableTitle => 'Could not reach the site';
+
+  @override
+  String get websiteRefusedTitle => 'Site turned KetoClub away';
+
+  @override
+  String get websiteTooLargeTitle => 'Menu too large';
+
+  @override
+  String get websiteRateLimitedTitle => 'Read a moment ago';
+
+  @override
+  String get websitePdfUnreadTitle => 'PDF menu not read';
+
+  @override
+  String get scannedMenuReadFromPages => 'Read from your pages';
 
   @override
   String get scannedMenuViewPages => 'View pages';
@@ -1149,7 +1640,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get scannedMenuPagesNote =>
-      'Check the dish names against your pages: the AI may misread a word.';
+      'Check the dish names against your pages: a word may have been misread.';
 
   @override
   String scannedMenuPageLabel(int number) {
@@ -1163,6 +1654,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get scannedMenuPagesClose => 'Close';
 
   @override
+  String get scannedMenuPreviousPage => 'Previous page';
+
+  @override
+  String get scannedMenuNextPage => 'Next page';
+
+  @override
   String scannedPageHeader(int number, int total) {
     return 'Page $number of $total';
   }
@@ -1172,7 +1669,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get scannedPageUnknownExplain =>
-      'The AI did not say which page these dishes are on.';
+      'KetoClub\'s reader could not tell which page these dishes are on.';
 
   @override
   String scannedPageDishCount(int count) {
@@ -1204,6 +1701,87 @@ class AppLocalizationsEn extends AppLocalizations {
   String get scannedPagesReadFromPage => 'Read from this page';
 
   @override
+  String get scannedMenuPhotoTooSmall =>
+      'This photo was too small to read well, so some dishes may be missing or misread. Take it again, closer to the menu.';
+
+  @override
+  String scannedMenuPagesTooSmall(int count, String pages) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Pages $pages were too small to read well, so some of their dishes may be missing or misread. Take them again, closer to the menu.',
+      one:
+          'Page $pages was too small to read well, so some of its dishes may be missing or misread. Take it again, closer to the menu.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String scannedMenuPagesUnread(int count, String pages) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Pages $pages could not be read, so their dishes are missing from this menu. Take them again.',
+      one:
+          'Page $pages could not be read, so its dishes are missing from this menu. Take it again.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String menuDishCapNotice(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'KetoClub reads at most $countString dishes from one menu, so any dishes after the last one shown were not read.';
+  }
+
+  @override
+  String get scannedMenuRetakeAction => 'Take again';
+
+  @override
+  String get scanImprovingLine =>
+      'KetoClub is reading your photos again, more closely…';
+
+  @override
+  String get scanImprovedNotice =>
+      'KetoClub read your photos again and updated the menu.';
+
+  @override
+  String get menuImprovingLine =>
+      'KetoClub is still checking the rest of the dishes…';
+
+  @override
+  String menuImprovingCount(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'KetoClub is still checking $count dishes, so they are not in the counters or the score yet…',
+      one: 'KetoClub is still checking 1 dish, so it is not in the counters or the score yet…',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get menuImprovedNotice =>
+      'KetoClub finished checking every dish and updated the menu.';
+
+  @override
+  String get menuImproveStoppedNotice =>
+      'KetoClub could not finish checking the rest of the dishes, so their verdicts come from the rules only.';
+
+  @override
+  String get provisionalBadge => 'Still checking';
+
+  @override
+  String get provisionalBadgeSemanticLabel =>
+      'Not final yet: KetoClub is still checking this dish';
+
+  @override
   String get scanScreenIntro =>
       'Photograph the pages of a menu, choose photos from your library, or choose a PDF. KetoClub reads the dishes off the pages and analyses them.';
 
@@ -1221,6 +1799,26 @@ class AppLocalizationsEn extends AppLocalizations {
       'Scan the QR code on your table to open the restaurant\'s menu.';
 
   @override
+  String get scanScreenModeWebsite => 'Website';
+
+  @override
+  String get scanWebsiteIntro =>
+      'Paste the address of a restaurant\'s own website. KetoClub finds the menu on it, as a page or a PDF, and reads it.';
+
+  @override
+  String get scanWebsiteLabel => 'Website address';
+
+  @override
+  String get scanWebsiteHint => 'www.restaurant.co.il';
+
+  @override
+  String get scanWebsiteOpen => 'Open the menu';
+
+  @override
+  String get scanWebsiteInvalid =>
+      'That is not a website address. Paste one like www.restaurant.co.il.';
+
+  @override
   String get scanScreenActionTakePhoto => 'Take a photo';
 
   @override
@@ -1234,7 +1832,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String scanScreenPageCount(int count, int max) {
-    return '$count of $max pages';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pages (up to $max)',
+      one: '1 page (up to $max)',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1261,8 +1865,40 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String scanScreenReorderPage(int number) {
-    return 'Move page $number. Drag to reorder';
+    return 'Drag to move page $number';
   }
+
+  @override
+  String scanScreenMovePageUp(int number) {
+    return 'Move page $number up';
+  }
+
+  @override
+  String scanScreenMovePageDown(int number) {
+    return 'Move page $number down';
+  }
+
+  @override
+  String scanScreenPageMoved(int from, int to, int total) {
+    return 'Page $from is now page $to of $total';
+  }
+
+  @override
+  String get scanScreenActionChooseAgain => 'Choose photos again';
+
+  @override
+  String get scanScreenActionPasteInstead => 'Paste text instead';
+
+  @override
+  String get scanScreenPageMarkTooSmall =>
+      'Too small to read. Take it again, closer to the menu.';
+
+  @override
+  String get scanScreenPageMarkTooSmallShort => 'Too small to read';
+
+  @override
+  String get scanScreenPageMarkUnread =>
+      'Nothing could be read from this page. Take it again.';
 
   @override
   String scanScreenPreviewPage(int number) {
@@ -1283,31 +1919,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get scanScreenAnalysePages => 'Analyse pages';
 
   @override
-  String get scanScreenDisclosureWeb =>
-      'The pages are sent to KetoClub\'s server, which forwards them to Google\'s Gemini API to be read. The transcribed menu, its analysis, and the name and city you give it are also stored on KetoClub\'s server, anonymously.';
-
-  @override
-  String get scanScreenDisclosureDirect =>
-      'The pages are sent straight from this device to Google\'s Gemini API, using your own API key. The transcribed menu, its analysis, and the name and city you give it are also stored on KetoClub\'s server, anonymously.';
-
-  @override
-  String get scanScreenDisclosureDirectViaBackend =>
-      'The pages are sent from this device to KetoClub\'s server, which forwards them to Google\'s Gemini API to be read. Your own API key is used only if the server cannot be reached. The transcribed menu, its analysis, and the name and city you give it are also stored on KetoClub\'s server, anonymously.';
-
-  @override
   String get scanScreenSettingsLink => 'Settings';
-
-  @override
-  String get scanScreenFailureNotConfigured =>
-      'Scanning is not available on this build.';
-
-  @override
-  String get scanScreenFailureNeedsServer =>
-      'Scanning needs KetoClub\'s server, and this build is not connected to one. Pasting the menu text still works.';
-
-  @override
-  String get scanScreenFailureServerNotConfigured =>
-      'KetoClub\'s server is not set up to read menu pages yet. Pasting the menu text still works.';
 
   @override
   String get scanScreenFailureOffline =>
@@ -1315,19 +1927,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get scanScreenFailureTimeout =>
-      'The AI model was too slow. Your pages are kept; try again.';
+      'KetoClub\'s server took too long to read your pages. Your pages are kept; try again.';
 
   @override
   String get scanScreenFailureRateLimited =>
-      'The daily AI limit is used up. Your pages are kept; try again later.';
+      'This device has reached KetoClub\'s scanning limit for now. Your pages are kept; try again later.';
 
   @override
   String get scanScreenFailureBadResponse =>
-      'The AI model gave an unusable answer. Your pages are kept; try again.';
+      'KetoClub\'s server gave an unusable answer. Your pages are kept; try again.';
 
   @override
   String get scanScreenFailureUnavailable =>
-      'The AI service is busy right now. Your pages are kept; try again in a minute.';
+      'KetoClub\'s server is busy right now. Your pages are kept; try again in a minute.';
 
   @override
   String get scanScreenFailureNoDishesFound =>
@@ -1339,23 +1951,109 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get scanScreenFailureConsentWithheld =>
-      'Scanning sends the pages to Google\'s Gemini API to be read. Allow AI analysis in Settings to scan a menu.';
+      'Scanning sends the pages to KetoClub\'s server to be read. Allow analysis in Settings to scan a menu.';
 
   @override
-  String get scanScreenFailureApiKeyMissing =>
-      'Add your Gemini API key in Settings to scan a menu.';
+  String get scanScreenDisclosure =>
+      'The pages are sent to KetoClub\'s server to be read. The transcribed menu, its analysis, and the name and city you give it are also stored on KetoClub\'s server, anonymously.';
 
   @override
-  String get scanScreenFailurePagesTooLarge =>
-      'Your pages are too large to send together, even after shrinking them. Remove a page and try again.';
+  String get scanScreenPhotosNotAvailable =>
+      'Reading photographs and PDFs is not available yet. Paste the menu\'s text instead, or open the restaurant\'s own website.';
 
   @override
-  String get scanScreenFailureApiKeyRejected =>
-      'Gemini rejected your API key. Check it in Settings, then try again.';
+  String scanScreenFailurePagesTooLarge(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Your pages are too large to send together, even after shrinking them. Remove a page and try again.',
+      one: 'This page is too large to send, even after shrinking it. Choose a smaller photo or PDF.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String scanScreenFailureTooLarge(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'KetoClub\'s server says these pages are too large to send. Remove a page and try again.',
+      one: 'KetoClub\'s server says this page is too large to send. Choose a smaller photo or PDF.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get scanScreenFailureUnsupportedLanguage =>
+      'This menu is in English. KetoClub reads Hebrew menus only for now.';
+
+  @override
+  String get scanScreenFailureOtherLanguage =>
+      'This menu is not in Hebrew. KetoClub reads Hebrew menus only for now.';
+
+  @override
+  String scanScreenFailureTooSmall(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'No dishes could be read: the marked pages are too small to read. Take them again, closer to the menu.',
+      one:
+          'This photo is too small to read. Take it again, closer to the menu.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String scanScreenFailureNoText(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'No writing was found on these pages. Photograph the menu itself, or paste its text instead.',
+      one: 'No writing was found on this page. Photograph the menu itself, or paste its text instead.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get scanScreenShrinkingPdf => 'Making the PDF smaller to send…';
+
+  @override
+  String get scanScreenPdfNotShrunk =>
+      'This PDF could not be made small enough to send, so it was not added. Try photographing its pages instead.';
+
+  @override
+  String scanScreenPdfPagesLeftOut(int sent, int total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      sent,
+      locale: localeName,
+      other:
+          'This PDF has $total pages. Only its first $sent pages will be read.',
+      one: 'This PDF has $total pages. Only its first page will be read.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String scanScreenPdfPicturesNotRead(int count, int max) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count more pages of this PDF are pictures with no text. Only $max such pages are read at a time, so they will not be read.',
+      one:
+          'One more page of this PDF is a picture with no text. Only $max such pages are read at a time, so it will not be read.',
+    );
+    return '$_temp0';
+  }
 
   @override
   String websiteMenuNotFound(String site) {
     return 'KetoClub could not find a menu it can read on $site.';
+  }
+
+  @override
+  String websitePageNotFound(String site) {
+    return 'Page not found on $site. Check the address.';
   }
 
   @override
@@ -1370,7 +2068,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String websiteUnreachable(String site) {
-    return '$site did not answer. Try again later.';
+    return 'KetoClub could not reach $site. Check the address and try again later, or paste or photograph the menu in the Scan tab.';
+  }
+
+  @override
+  String websiteRefused(String site) {
+    return '$site turned KetoClub\'s request away, so its menu cannot be read from the site. Paste or photograph the menu in the Scan tab instead.';
   }
 
   @override
@@ -1385,36 +2088,37 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String websitePdfUnread(String site) {
-    return 'The menu on $site is a PDF, which only AI analysis can read, and it could not be read now. Check AI analysis in Settings, then try again.';
+    return 'The menu on $site is a PDF, which only KetoClub\'s server can read, and it could not be read now. Try again later.';
   }
 
   @override
   String websitePdfUnreadBecause(String site, String why) {
-    return 'The menu on $site is a PDF, which only AI analysis can read. $why';
+    return 'The menu on $site is a PDF, which only KetoClub\'s server can read. $why';
   }
 
   @override
   String get websitePdfWhyNotConfigured =>
-      'AI analysis is not available on this build or server.';
+      'Reading PDFs is not available on this build or server.';
 
   @override
   String get websitePdfWhyOffline =>
       'You look offline. Reconnect, then try again.';
 
   @override
-  String get websitePdfWhyTimeout => 'The AI model was too slow. Try again.';
+  String get websitePdfWhyTimeout =>
+      'KetoClub\'s server took too long to read it. Try again.';
 
   @override
   String get websitePdfWhyRateLimited =>
-      'The daily AI limit is used up. Try again later.';
+      'This device has reached KetoClub\'s limit for now. Try again later.';
 
   @override
   String get websitePdfWhyBadResponse =>
-      'The AI model gave an unusable answer. Try again.';
+      'KetoClub\'s server gave an unusable answer. Try again.';
 
   @override
   String get websitePdfWhyUnavailable =>
-      'The AI service is busy right now. Try again in a minute.';
+      'KetoClub\'s server is busy right now. Try again in a minute.';
 
   @override
   String get websitePdfWhyNoDishesFound => 'No dishes could be read from it.';
@@ -1425,15 +2129,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get websitePdfWhyConsentWithheld =>
-      'Allow AI analysis in Settings to read it.';
+      'Allow analysis in Settings to read it.';
 
   @override
-  String get websitePdfWhyApiKeyMissing =>
-      'Add your Gemini API key in Settings to read it.';
+  String get websitePdfWhyTooLarge => 'It is too large for KetoClub\'s server.';
 
   @override
-  String get websitePdfWhyApiKeyRejected =>
-      'Gemini rejected your API key. Check it in Settings.';
+  String get websitePdfWhyUnsupportedLanguage =>
+      'It is in English, and KetoClub reads Hebrew menus only for now.';
+
+  @override
+  String get websitePdfWhyOtherLanguage =>
+      'It is not in Hebrew, and KetoClub reads Hebrew menus only for now.';
 
   @override
   String get fetchFailedBackendRateLimited =>
@@ -1449,6 +2156,24 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get scanPickFailed => 'The file could not be opened. Try again.';
+
+  @override
+  String get scanPickNotAnImage =>
+      'That file is not a photo, so it was not added. Choose a JPEG, PNG or WebP picture.';
+
+  @override
+  String get scanPickNotAPdf => 'That file is not a PDF, so it was not added.';
+
+  @override
+  String scanPickSkipped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count files are not photos, so they were not added.',
+      one: 'One file is not a photo, so it was not added.',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get scanQrAction => 'Scan QR code';
@@ -1476,20 +2201,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get scanQrPhotographInstead =>
       'This QR code does not lead to a menu KetoClub can read. Photograph the menu instead.';
-
-  @override
-  String get carbBudgetFieldLabel => 'Budget for tonight (g)';
-
-  @override
-  String get carbBudgetFieldHint => 'e.g. 20';
-
-  @override
-  String get carbBudgetFieldClear => 'Clear budget';
-
-  @override
-  String netCarbsChipLeavesSuffix(int grams) {
-    return ' · leaves ${grams}g';
-  }
 
   @override
   String get hiddenCarbsSectionLabel => 'Possible hidden carbs';
@@ -1522,60 +2233,252 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get actionAskAboutMenu => 'Ask about this menu';
+  String drinksGuideCopySemanticLabel(String drink) {
+    return 'Copy text for $drink';
+  }
 
   @override
-  String get menuQuestionSheetTitle => 'Ask about this menu';
+  String get mapNavLabel => 'Map';
 
   @override
-  String get menuQuestionSheetHint => 'e.g. Which dishes are dairy-free?';
+  String get mapSearchHint => 'Search a restaurant by name';
 
   @override
-  String get menuQuestionSheetAsk => 'Ask';
+  String get mapSearchClear => 'Clear the search';
 
   @override
-  String get menuQuestionSheetLoading => 'Asking…';
+  String get mapFiltersButton => 'Filters';
 
   @override
-  String get menuQuestionSheetAskAnother => 'Ask another question';
+  String mapFiltersButtonCount(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Filters, $count on',
+      one: 'Filters, 1 on',
+    );
+    return '$_temp0';
+  }
 
   @override
-  String get menuQuestionFailedNotConfigured =>
-      'AI is not available on this build, so the question could not be answered.';
+  String get mapShowList => 'List';
 
   @override
-  String get menuQuestionFailedOffline =>
-      'You look offline. Reconnect and try asking again.';
+  String get mapShowMap => 'Map';
 
   @override
-  String get menuQuestionFailedTimeout =>
-      'The AI model was too slow. Try asking again.';
+  String get mapCentreOnMe => 'Centre on my location';
 
   @override
-  String get menuQuestionFailedRateLimited =>
-      'The daily AI limit is used up. Try again later.';
+  String get mapLocationDenied =>
+      'KetoClub cannot use your location. Choose a location instead.';
 
   @override
-  String get menuQuestionFailedBadResponse =>
-      'The AI gave an unusable answer. Try asking in a different way.';
+  String get mapLocationUnavailable =>
+      'Your location could not be found. Choose a location instead.';
 
   @override
-  String get menuQuestionFailedUnavailable =>
-      'The AI service is busy right now. Try asking again in a minute.';
+  String mapAround(String place) {
+    return 'Around $place';
+  }
 
   @override
-  String get menuQuestionFailedBackendUnreachable =>
-      'KetoClub\'s server could not be reached. Try asking again.';
+  String mapPinSemantic(String name, String score) {
+    return '$name, keto score $score';
+  }
 
   @override
-  String get menuQuestionFailedConsentWithheld =>
-      'Allow AI analysis in Settings to ask questions about a menu.';
+  String mapPinNoScoreSemantic(String name) {
+    return '$name, no keto score yet';
+  }
 
   @override
-  String get menuQuestionFailedApiKeyMissing =>
-      'Add your Gemini API key in Settings to ask questions about a menu.';
+  String get mapPinSelectedHint => 'Selected';
 
   @override
-  String get menuQuestionFailedApiKeyRejected =>
-      'Gemini rejected your API key. Check it in Settings, then try asking again.';
+  String get mapUnnamedRestaurant => 'Unnamed restaurant';
+
+  @override
+  String get mapNoScore => 'No keto score yet';
+
+  @override
+  String get mapOpenMenu => 'Open the menu';
+
+  @override
+  String get mapAboutPlace => 'About this place';
+
+  @override
+  String get mapCloseCard => 'Close';
+
+  @override
+  String get mapSourceScan => 'Photographed or pasted';
+
+  @override
+  String get mapSourceWebsite => 'From the restaurant\'s website';
+
+  @override
+  String get mapLoading => 'Finding restaurants…';
+
+  @override
+  String get mapNoBackendTitle => 'No restaurants on the map yet';
+
+  @override
+  String get mapNoBackendBody =>
+      'Restaurants appear here when diners add their menus. Meanwhile, scan or paste a menu to check its dishes.';
+
+  @override
+  String get mapScanAction => 'Scan a menu';
+
+  @override
+  String get mapEmptyArea =>
+      'No restaurants here yet. Scan a menu to add the first.';
+
+  @override
+  String get mapNoMatches =>
+      'No restaurant here matches your search and filters.';
+
+  @override
+  String get mapResetFilters => 'Reset filters';
+
+  @override
+  String mapTruncated(num count) {
+    return '$count restaurants shown here. Zoom in to see the rest.';
+  }
+
+  @override
+  String get mapFailureNotConfigured =>
+      'This version of the app has no restaurant map.';
+
+  @override
+  String get mapFailureTimeout =>
+      'The map\'s restaurants took too long to arrive.';
+
+  @override
+  String get mapFailureUnreachable =>
+      'KetoClub\'s server could not be reached, so the map has no restaurants.';
+
+  @override
+  String get mapFailureRateLimited =>
+      'The map was moved many times in a row. Wait a moment, then try again.';
+
+  @override
+  String get mapFailureNotFound => 'This restaurant is no longer on the map.';
+
+  @override
+  String get mapFailureBadResponse =>
+      'KetoClub\'s server sent something the app cannot read.';
+
+  @override
+  String get mapExploreLink => 'Search Wolt and 10bis nearby';
+
+  @override
+  String get mapFiltersTitle => 'Filter the map';
+
+  @override
+  String get mapFiltersClose => 'Close';
+
+  @override
+  String get mapFiltersScoreHeading => 'Keto score';
+
+  @override
+  String get mapFiltersAny => 'Any';
+
+  @override
+  String mapFiltersScoreAtLeast(int score) {
+    return '$score+';
+  }
+
+  @override
+  String mapFiltersScoreSemantic(int score) {
+    return 'Keto score $score or more';
+  }
+
+  @override
+  String get mapFiltersDistanceHeading => 'Distance';
+
+  @override
+  String mapFiltersDistanceKm(int km) {
+    return '$km km';
+  }
+
+  @override
+  String get mapFiltersDistanceNeedsPlace =>
+      'Choose a location or centre the map on yours to filter by distance.';
+
+  @override
+  String get mapFiltersShowOnlyHeading => 'Show only';
+
+  @override
+  String get mapFiltersOrderAsIs => 'Has dishes to order as-is';
+
+  @override
+  String get mapFiltersOrderAsIsCaption => 'At least one dish needs no changes';
+
+  @override
+  String get mapFiltersSourceHeading => 'Added from';
+
+  @override
+  String get mapFiltersSourceAny => 'Anywhere';
+
+  @override
+  String get mapFiltersReset => 'Reset';
+
+  @override
+  String mapFiltersApply(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Show $count restaurants',
+      one: 'Show 1 restaurant',
+      zero: 'No restaurants match',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mapChipScore(int score) {
+    return 'Score $score+';
+  }
+
+  @override
+  String mapChipRemove(String name) {
+    return 'Remove the filter $name';
+  }
+
+  @override
+  String get mapRestaurantTitle => 'Restaurant';
+
+  @override
+  String get mapRestaurantLoading => 'Loading the restaurant…';
+
+  @override
+  String get mapRestaurantScoreCaption => 'Keto score, from the menu';
+
+  @override
+  String get mapRestaurantNoAnalysis =>
+      'This menu has no verdicts yet. Open it to check its dishes.';
+
+  @override
+  String mapRestaurantOpenFullMenu(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Open the full menu ($count dishes)',
+      one: 'Open the full menu (1 dish)',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mapRestaurantUpdated(String date) {
+    return 'Menu added or updated on $date';
+  }
+
+  @override
+  String get mapRestaurantCountsHeading => 'Dishes on this menu';
+
+  @override
+  String mapOpenMenuFailed(String reason) {
+    return 'The menu could not be opened. $reason';
+  }
 }

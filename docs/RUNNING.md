@@ -23,23 +23,16 @@ backend) are in `docs/RUNNING_IOS.md`.
 ## 1. The app on its own (no backend)
 
 With no `KETOCLUB_BACKEND_URL` the backend plays no part on any platform:
-iOS and Android call Wolt and Google's Gemini API themselves (D17) and the web
-build can reach neither. (With a backend configured, every platform asks it
-first and falls back to what this table says, D25: see §2 and §3.) What each
-platform can reach with no backend:
+iOS and Android call Wolt and 10bis themselves (D17) and the web build can
+reach neither. **Gemini is no longer used anywhere (D32)**: there is no API key
+to create or paste, and Settings has no key section. (With a backend
+configured, every platform asks it first and falls back to what this table
+says, D25: see §2 and §3.) What each platform can reach with no backend:
 
-| Platform | Menus (Wolt, 10bis) | Nearby / by-name search | AI analysis | Scan tab (camera, photos, PDF, QR codes) |
+| Platform | Menus (Wolt, 10bis) | Nearby / by-name search | Analysis | Scan tab (camera, photos, PDF, QR codes) |
 |---|---|---|---|---|
-| iOS, Android | direct calls to the platform | direct calls to Wolt | **yes, with your own Gemini key** — see below; without one, rules engine only (labelled "rules") | camera and photo library through the OS pickers (the camera and photo-library permission prompts appear on first use), PDFs through the file picker; pages go straight to Gemini with your key, so **needs the key** ("Add your Gemini API key in Settings"). "Scan QR code" uses the same camera permission to read a table's QR code: a Wolt, 10bis or restaurant-site link opens that menu (a site or PDF menu is read as in §1 of the website notes), a Tabit code says it is not supported yet, and an Instagram, Linktree or non-link code suggests photographing the menu |
-| Web (Chrome) | **blocked by CORS** — paste-a-link shows the "open in the phone app" message | blocked by CORS | no | the browser's file chooser (a phone browser offers its camera); pages go through the backend, so **needs the backend** (§2, §3) — without it the screen says scanning needs the server, and pasting text still works. No "Scan QR code" button on web: paste the link on Explore instead |
-
-**AI analysis on a phone (D17).** Create a free API key in
-[Google AI Studio](https://aistudio.google.com/apikey), then in the app open
-**Settings**, paste it under **Gemini API key** and tap **Save key**; AI
-analysis itself is on by default (D16), so nothing else needs ticking. The key is kept in the Keychain (iOS) or Keystore
-(Android) and sent only to Google, as the `x-goog-api-key` header. Without a
-key, a menu shows rule-based verdicts with "Add your Gemini API key in
-Settings" and a shortcut there.
+| iOS, Android | direct calls to the platform | direct calls to Wolt | the on-device rules engine (labelled "rules") | **Photos & PDF** says "Reading photographs and PDFs is not available yet…" (D32: the device has no reader; a backend reads them, D33, §2). Pasting text works. "Scan QR code" uses the camera permission to read a table's QR code: a Wolt, 10bis or restaurant-site link opens that menu (a site whose menu is only a PDF says "Reading PDF menus is not available yet."), a Tabit code says it is not supported yet, and an Instagram, Linktree or non-link code suggests photographing the menu |
+| Web (Chrome) | **blocked by CORS** — paste-a-link shows "Not available in a browser", with the Scan tab and the restaurant's website as the way out | blocked by CORS | the on-device rules engine | **Photos & PDF** says it is not available yet, as on a phone; pasting text still works. No "Scan QR code" button on web: paste the link on Explore instead |
 
 ```bash
 git clone https://github.com/NoaMcDa/KetoClub.git
@@ -53,41 +46,56 @@ flutter run -d <device-id>  # phone or simulator; `flutter devices` lists ids
 
 ## 2. The backend
 
-The backend gives the web build live menus and search (it forwards the
-requests Wolt and 10bis refuse from a browser) and AI analysis, because it
-holds the Gemini key server-side, so the browser never holds one (D12). Since
-D25 it also **serves complete results to every platform built with its URL**,
-phones included: a menu and its analysis in one request (`/v1/venue-menus`),
-a pasted or fetched website menu (`/v1/website-menu`), a scan (`/v1/scan`), an
-analysis of a menu the app already holds (`/v1/classify`) and venue search
-(`/v1/venues/…`). A phone asks it first and uses Wolt and its own Gemini key
-only when the backend cannot answer, so a phone with a backend needs no key
-of its own while the backend is up.
+The backend serves every platform built with its URL, phones included: a
+pasted or fetched website menu (`/v1/website-menu`), a scan (`/v1/scan`) and
+an analysis of a menu the app already holds (`/v1/classify`). **Since D39 it
+fetches nothing from Wolt or 10bis**: a phone reads both platforms itself,
+and the web build cannot show a Wolt or 10bis list or menu at all (a browser
+is refused by both, and nothing forwards the request any more).
+
+**Since D32 the backend calls no Gemini and needs no Gemini key.** A text menu
+is analysed by Keton or by the server's own rules engine: with
+`CLASSIFIER_ENGINE=off` (the default) every text menu gets the rules engine,
+and Keton runs only with `CLASSIFIER_ENGINE=keton` and a model bundle;
+`backend/README.md` has the setup.
+
+**Since D33 the backend reads scans with no tokens** (#506, #507). A PDF whose
+pages carry text is read with no further setup. Photographs, and PDFs that
+are only scanned pictures, need Tesseract 5 with its Hebrew and English
+models, installed on the backend's machine and named in `.env`:
+
+```bash
+# Windows: the UB Mannheim installer, Hebrew ticked; then in backend/.env
+TESSERACT_CMD=C:\Program Files\Tesseract-OCR\tesseract.exe
+# Debian or Ubuntu
+sudo apt install tesseract-ocr tesseract-ocr-heb   # then TESSERACT_CMD=tesseract
+# macOS
+brew install tesseract tesseract-lang              # then TESSERACT_CMD=tesseract
+```
+
+With `TESSERACT_CMD` empty (the default) a scan of photographs answers 503
+`notConfigured`, which the app shows as "Reading photographs and PDFs is not
+available yet…". `backend/README.md` ("`POST /v1/scan`", "Installing
+Tesseract") has the details and a check.
 
 ```bash
 cd backend
-cp .env.example .env         # then set GEMINI_API_KEY=... (Google AI Studio key)
+cp .env.example .env         # every variable has a safe default; see backend/README.md
 uv sync                      # creates .venv from uv.lock
 uv run uvicorn app.main:app --reload --port 8000
 ```
 
-Check it: `curl http://localhost:8000/v1/health` → `{"status":"ok","version":…,
-"llm_configured":true}` (`false` means `GEMINI_API_KEY` is unset; the app then
-falls back to the rules engine and says so).
+Check it: `curl http://localhost:8000/v1/health` → `{"status":"ok",…}`; with
+Keton on, `model_configured` is `true` and `model_version` names the bundle
+(`backend/README.md` lists every field).
 
-Everything else in `.env` has a safe default. Four variables govern the D25
-routes (`backend/README.md` and `.env.example` have the full text):
-
-| Variable | Default | What it sets |
-|---|---|---|
-| `ANALYSIS_CACHE_TTL_SECONDS` | `604800` (7 days) | how long a complete language-model analysis is reused for the same dish text, model and options |
-| `ANALYSIS_RATE_LIMIT_PER_MINUTE` | `10` | per install id, Gemini calls made for the D25 routes (a cache hit or a rules-only answer is free) |
-| `ANALYSIS_RATE_LIMIT_PER_DAY` | `60` | the same, per day |
-| `CLASSIFY_MAX_BODY_BYTES` | `786432` (768 KiB) | largest `POST /v1/classify` body; larger is refused with 413 |
+Everything in `.env` has a safe default; `backend/README.md` and
+`.env.example` have the full list, including the variables that govern the
+D25 routes and Keton.
 
 `DATABASE_URL` defaults to a
 local SQLite file (`backend/ketoclub.db`, gitignored) holding the
-menu/search/completion/analysis caches and, since #310, the `stored_menus` table: the
+menu, search and analysis caches and, since #310, the `stored_menus` table: the
 anonymous shared store of opened menus behind `POST /v1/menus`, keyed by
 venue and never by install id. Two variables govern it:
 `MENU_STORE_ENABLED` (default `true`; `false` unmounts the routes, which then
@@ -108,6 +116,68 @@ without the route answers 404, and the app then asks Photon directly, so
 an older backend or one with the route switched off still gets street
 search.
 
+### Run the backend with Keton
+
+Keton is the backend's own dish classifier. It is **optional and off by
+default**; without it the backend answers text menus with the rule engine.
+Nothing here has been run against a hosted backend. The bundles are
+published in the owner's private Hugging Face repository `keton`, one tag per
+version (`backend/README.md`, "Publishing a bundle"); **the one serving is
+`keton-0.5.1`** since 2026-12-10, and `keton-0.4` is the rollback
+(`docs/MODEL_RELEASE.md`, section 7, has both checksums). There is no Gemini key to set
+or to leave empty: since D32 no code reads one.
+
+1. **Get the bundle.** Either use a folder that already holds `model.onnx`,
+   `tokenizer.json` and `model_card.json`, or fetch it with a Hugging Face read token (the commands and the exit statuses are
+   in `backend/README.md`, "Pinning and fetching the bundle"):
+
+   ```bash
+   cd backend
+   # in .env: MODEL_BUNDLE_URL, MODEL_BUNDLE_TOKEN and the pin below
+   uv run python tools/fetch_model_bundle.py    # prints one line, exit 0 = ready
+   ```
+
+2. **Set the pin and switch it on**, in `backend/.env`:
+
+   ```bash
+   MODEL_BUNDLE_URL=https://huggingface.co/<account>/keton/resolve/keton-0.5.1
+   MODEL_BUNDLE_PATH=bundle/keton-0.5.1        # the folder from step 1
+   MODEL_BUNDLE_VERSION=0.5.1                  # the card's version
+   MODEL_BUNDLE_SHA256=c4d2655581b2bd19a6d7be3ddd2a5d850c0412437585e7ba662171b93111ed8f
+   CLASSIFIER_ENGINE=keton
+   KETON_SOURCES=wolt,tenbis,scan,website      # the default; list fewer to narrow it
+   ```
+
+   `sha256sum model_card.json` gives the digest. A bundle that does not match
+   the pin is not loaded: the server still starts and answers with the rule
+   engine. Leaving both pin settings empty loads the bundle unchecked. To go
+   back to the previous bundle, pin `keton-0.4` (version `0.4`, checksum
+   `5902f90009a254696caa1892c3af237ff5acd897383ac20318839dbd57ec3558`) and
+   restart (`docs/MODEL_RELEASE.md`, section 5).
+
+3. **Start it and check `/v1/health`:**
+
+   ```bash
+   uv run uvicorn app.main:app --reload --port 8000
+   curl http://localhost:8000/v1/health
+   # {"status":"ok",...,"model_configured":true,"model_version":"0.5.1"}
+   ```
+
+   `model_configured: false` means no bundle is loaded; the server log has one
+   `ketoclub.model` line with the reason, never a path.
+
+4. **Run the app against it**, as in section 3:
+
+   ```bash
+   flutter run -d chrome --dart-define=KETOCLUB_BACKEND_URL=http://localhost:8000
+   ```
+
+   A menu analysed by Keton shows a "Keton 0.5.1" chip; one answered by the
+   rules shows "rules". The defaults (one thread, one slot, 100 dishes at most
+   per menu, a 45 s deadline) were measured on one desktop
+   (`docs/KETON_BUDGET.md`); the model's release process is
+   `docs/MODEL_RELEASE.md`.
+
 ## 3. The app talking to the backend
 
 The backend URL is compiled in with a `--dart-define`; there is no in-app
@@ -126,22 +196,23 @@ flutter run -d <device-id> --dart-define=KETOCLUB_BACKEND_URL=http://<lan-ip>:80
 ```
 
 On a phone with the define, dish text, scan pages and venue-search positions
-go to the backend first; the Gemini key field in Settings stays and says the
-key is used only if the server cannot be reached. An iOS device on a plain
-`http://` LAN address needs the ATS exception in `docs/RUNNING_IOS.md`.
-Nothing is sent to the analysis routes without the AI-analysis consent
-(Settings, on by default): without it the app reads and classifies on the
-device exactly as it does with no backend.
+go to the backend first. An iOS device on a plain `http://` LAN address needs
+the ATS exception in `docs/RUNNING_IOS.md`. Nothing is sent to the analysis
+routes without the AI-analysis consent (Settings, on by default): without it
+the app reads and classifies on the device exactly as it does with no
+backend. If the backend cannot analyse a text menu, the device's rules engine
+answers and the banner says why; a scan has no such fallback on the device
+(the backend reads it and, since D33, its own rules engine can answer it).
 
 Then in the app: **AI analysis is on by default** on a fresh install (D16,
 issue #167). On first launch a one-off disclosure banner on the Discovery
-tab tells you what leaves the device (dish text to KetoClub's backend, on
-to Google Gemini) with two buttons: **OK** acknowledges without changing
-anything, **Turn off** switches AI analysis off in the same tap. Either
-button dismisses the banner permanently. You can flip the toggle any time
-in **Settings → What leaves this device**; a stored refusal always wins
-over the default, so an install that has already turned it off keeps it
-off. The web Settings screen has no key field: the key is the backend's.
+tab tells you what leaves the device (with a backend: dish text to
+KetoClub's server, which analyses it itself; with none: nothing) with two
+buttons: **OK** acknowledges without changing anything, **Turn off** switches
+AI analysis off in the same tap. Either button dismisses the banner
+permanently. You can flip the toggle any time in **Settings → What leaves this
+device**; a stored refusal always wins over the default, so an install that
+has already turned it off keeps it off. No platform has a key field (D32).
 
 Paste a Wolt link on the Discovery tab or tap the location button to
 search nearby.
@@ -160,7 +231,7 @@ talk to a backend — any platform, since D25.
 ### Web shell: path URLs, splash and tab titles (issue #226)
 
 The web build uses **path URLs**: a shared link reads
-`/venue/wolt/hamosad`, not `/#/venue/wolt/hamosad` (`usePathUrlStrategy()` in
+`/venue/wolt/inventa`, not `/#/venue/wolt/inventa` (`usePathUrlStrategy()` in
 `main.dart`, web only). That works only if the host answers **every unknown
 path with `index.html`** (a single-page-app fallback); otherwise a reload or a
 pasted deep link is a 404.
@@ -172,6 +243,14 @@ pasted deep link is a 404.
   `/index.html`, Netlify/Cloudflare Pages a `/* /index.html 200` rule. The
   `<base href>` must match the path the app is served from
   (`--base-href /sub/` for a sub-path). Hosting itself is issue #109.
+- **A website menu's address holds the site's own address** (issue #635):
+  the address bar shows `/venue/website/https://cafe.co.il/menu?lang=he`,
+  so the fallback must also cover a path whose last segment has a dot
+  (`/venue/website/https://example.com`); a server that merges the double
+  slash is forgiven (the app reads `https:/` too). A server that answers a dotted last segment as a missing
+  file (as the round's test server does) gives its own 404 for a site
+  address that ends in its host; rewrite every `/venue/...` path to
+  `index.html` before looking for a file.
 
 Two more web-only touches, checked by hand because no test drives a browser:
 
@@ -216,12 +295,13 @@ cd backend && uv run pytest
 ## 5. Things that need a real network path
 
 The CI runners and the cloud sandbox cannot reach `restaurant-api.wolt.com`,
-`consumer-api.wolt.com` or `www.10bis.co.il`, so every checked-in fixture
-but the Wolt menu one (`wolt_hamosad_menu.json`, recorded on a laptop for
-issue #168) is synthetic. From a normal machine:
+`consumer-api.wolt.com` or `www.10bis.co.il`, and every checked-in fixture
+is synthetic or invented: the Wolt and 10bis menus (`wolt_inventa_menu.json`,
+`tenbis_inventa_menu.json`) are invented menus in the shape of real replies,
+and a real reply is never committed. From a normal machine:
 
 ```bash
-tool/record_wolt_fixture.sh hamosad     # re-record the real Wolt menu fixture
+tool/record_wolt_fixture.sh <venue-slug>  # check the live shape; do not commit
 ```
 
 `phase2_discovery_research.md` §2.4 has the two discovery requests to record
@@ -232,17 +312,12 @@ for issue #38, and `backend/README.md` the 10bis curl for issue #44.
 | Symptom | Cause | Fix |
 |---|---|---|
 | Web: "A web browser cannot read Wolt menus" | no backend configured | run §2 and add the `--dart-define` (§3) |
-| Web: "AI analysis is not available on this build or server" | no backend URL compiled in, or `GEMINI_API_KEY` unset | §3 / `.env` |
-| Phone: "Add your Gemini API key in Settings" | no key saved | §1, "AI analysis on a phone" |
-| Phone: "Gemini rejected your API key" | the saved key is wrong, revoked, or not enabled for the Gemini API | paste a fresh key from Google AI Studio |
-| "Showing rule-based results" after a wait | web: backend unreachable or Gemini timed out; phone: Gemini timed out, or (with a backend) the backend and then your key both failed | web or phone with a backend: `curl /v1/health` |
-| Phone with a backend: menus load but "AI" never shows, or the Wolt menu says Wolt changed its format | the backend answered but Wolt refused its address (502 `platformChanged` does not fall back to the phone), or its analysis bucket (10/min, 60/day) is empty and you have no key | read the backend log; `backend/README.md` step 5b |
+| "Keton is not available on this build or server" | no backend URL compiled in, or a backend with `CLASSIFIER_ENGINE=off` or no Keton bundle; the rules engine answers | expected without Keton; `backend/README.md` for Keton |
+| "Showing rule-based results" after a wait | the backend was unreachable, timed out or was rate-limited, so the device's rules engine answered | `curl /v1/health`; read the backend log |
+| Phone with a backend: the Wolt menu says Wolt changed its format | the backend answered but Wolt refused its address (502 `platformChanged` does not fall back to the phone) | read the backend log; `backend/README.md` step 5b |
 | Nearby search says "blocked by browser" | web without a backend | §3 |
-| Scan tab (web): "Scanning needs KetoClub's server" | no backend URL compiled in | §2 and §3; pasting the menu text works without it |
-| Scan tab (phone): "Add your Gemini API key in Settings" | no key saved; pages go straight to Gemini | §1, "AI analysis on a phone" |
+| Scan tab: "Reading photographs and PDFs is not available yet…" | no backend URL compiled in (the device has no reader, D32), or a backend with no `TESSERACT_CMD` sent a photograph (D33) | run §2 with Tesseract and add the `--dart-define` (§3); or paste the menu text |
+| Website link: "The menu on {site} is a PDF, which only KetoClub's server can read…" | the site's menu is only a PDF, and either the build has no backend or the server could not read it (a PDF with no text layer on a server with no Tesseract; D33, D34) | add a backend (§2, §3) with Tesseract, or paste the menu text |
+| A scanned menu misses dishes or lists odd lines | the server read the page with Tesseract, which misreads dense posters, wall boards and small print (D33) | photograph one column at a time, straight on; or paste the text |
 | `flutter analyze` fails on an info | intended — CI runs `--fatal-infos` | fix the lint |
 | Location button does nothing on web | browser Geolocation needs `https://` or `localhost` | use `localhost`, not a LAN IP, for the web build |
-| Backend terminal shows `gemini upstream_status=404` | `GEMINI_MODEL` is not served for this key or API version (#179) | list what the key can use: `curl -sS https://generativelanguage.googleapis.com/v1beta/models -H "x-goog-api-key: $GEMINI_API_KEY"`, then set `GEMINI_MODEL` in `backend/.env` |
-| Backend terminal shows `gemini reply unusable reason=finish_reason=MAX_TOKENS` | the reply hit `GEMINI_MAX_OUTPUT_TOKENS` before the menu's verdicts were complete (#188); the `output_tokens` on that line is where it stopped | check `backend/.env` against `.env.example` (65536), restart the backend |
-| Backend terminal shows `gemini upstream error_status=UNAVAILABLE error_code=503` | Google's model is overloaded for that request; the app falls back to the rule engine | retry; set `GEMINI_LOG_UPSTREAM_ERRORS=true` in `backend/.env` to see Google's message, and read the `gemini request … user_lines=` line to see how big the menu was |
-| "AI analysis failed" on a very large menu | the `user_prompt` cap was 60,000 characters, raised to 400,000 (#188) | update to a build with the raised cap; a menu still past 400,000 characters needs #188's batching |

@@ -4,10 +4,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/models/failures.dart';
 import 'package:ketoclub/models/menu.dart';
+import 'package:ketoclub/models/place.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/classifier/menu_classifier.dart';
 import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
-import 'package:ketoclub/state/carb_budget_controller.dart';
+import 'package:ketoclub/services/storage/visit_history_store.dart';
 import 'package:ketoclub/state/menu_controller.dart';
 import 'package:ketoclub/utils/venue_route.dart';
 
@@ -21,6 +22,13 @@ import '../fakes/fake_visit_history_store.dart';
 
 /// The venue most tests open.
 const VenueRef _ref = VenueRef(source: MenuSource.wolt, platformId: 'v1');
+
+/// A venue whose menu may go to the shared menu store: a restaurant's own
+/// website. A Wolt or 10bis menu never does (architecture.md D39).
+const VenueRef _storableRef = VenueRef(
+  source: MenuSource.website,
+  platformId: 'https://bistro.example/menu',
+);
 
 /// A second venue, opened over [_ref] to supersede its load.
 const VenueRef _other = VenueRef(source: MenuSource.wolt, platformId: 'v2');
@@ -38,7 +46,8 @@ Menu _menu(VenueRef ref, String name) => Menu(
         Dish(
           id: 'd1',
           name: name,
-          description: '',
+          // Hebrew, so the menu is in a language an engine answers (D40).
+          description: 'מנה מהתפריט',
           price: 10,
           options: const <DishOption>[],
         ),
@@ -59,7 +68,7 @@ MenuAnalysed _analysis(String name, String model) => MenuAnalysed(
     ),
   ],
   unclassified: const <String>[],
-  engine: LlmEngine(model: model),
+  engine: ModelEngine(model: model, version: '0.4'),
   analysedAt: DateTime.utc(2026),
 );
 
@@ -83,8 +92,6 @@ void main() {
         classifier,
         settings,
         FakeNotesStore(),
-        CarbBudgetController(),
-        null,
         history,
       );
     });
@@ -181,7 +188,10 @@ void main() {
       await openingFirst;
 
       // Assert
-      expect(controller.engine, const LlmEngine(model: 'newer'));
+      expect(
+        controller.engine,
+        const ModelEngine(model: 'newer', version: '0.4'),
+      );
       expect(
         repository.savedAnalyses.map((saved) => saved.analysis),
         <MenuAnalysis>[_analysis('Steak', 'newer')],
@@ -290,18 +300,34 @@ void main() {
 
     setUp(() {
       repository = FakeMenuRepository()
-        ..stub(_ref, MenuFetched(menu: _menu(_ref, 'Steak')));
+        ..stub(_storableRef, MenuFetched(menu: _menu(_storableRef, 'Steak')));
       classifier = FakeMenuClassifier()..respondWith(_analysis('Steak', 'm1'));
       settings = FakeSettingsStore();
       store = FakeMenuStoreClient();
+      // A menu the user put on the map (issue #651): the only kind that
+      // uploads on open.
+      final history = FakeVisitHistoryStore(FakeClock(DateTime.utc(2026)))
+        ..seed(
+          VisitEntry(
+            ref: _storableRef,
+            firstOpenedAt: DateTime.utc(2025),
+            lastOpenedAt: DateTime.utc(2025),
+            openCount: 1,
+            place: const RestaurantPlace(
+              id: 'osm:node/42',
+              name: 'Vitrina',
+              latitude: 32.06,
+              longitude: 34.77,
+            ),
+            placeShared: true,
+          ),
+        );
       controller = MenuController(
         repository,
         classifier,
         settings,
         FakeNotesStore(),
-        CarbBudgetController(),
-        null,
-        FakeVisitHistoryStore(FakeClock(DateTime.utc(2026))),
+        history,
         store,
       );
     });
@@ -311,7 +337,7 @@ void main() {
       // Arrange: the analysis is held open while the user turns AI off.
       final engine = Completer<void>();
       classifier.gate = engine.future;
-      final opening = controller.open(_ref);
+      final opening = controller.open(_storableRef);
       await pumpEventQueue();
       expect(controller.phase.isClassifying, isTrue);
       await settings.write(
@@ -329,7 +355,7 @@ void main() {
 
     test('consent kept through the analysis still uploads', () async {
       // Act
-      await controller.open(_ref);
+      await controller.open(_storableRef);
       await controller.lastUpload;
 
       // Assert
@@ -350,8 +376,6 @@ void main() {
         FakeMenuClassifier()..respondWith(_analysis('X', 'm1')),
         FakeSettingsStore(),
         FakeNotesStore(),
-        CarbBudgetController(),
-        null,
         history,
       );
     });

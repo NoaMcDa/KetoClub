@@ -30,7 +30,7 @@ const String _tenBisUrl =
 const VenueRef _ref = VenueRef(source: MenuSource.tenbis, platformId: '654321');
 
 /// A payload in the live `NextApi/GetRestaurantMenu` envelope, shaped
-/// like `test/fixtures/tenbis_19156_menu.json` (#468) and trimmed to the
+/// like `test/fixtures/tenbis_inventa_menu.json` (#468) and trimmed to the
 /// two dishes this test asserts on. Run through the real
 /// [TenBisMenuMapper] below rather than built as a `Menu` by hand, so
 /// this flow exercises the mapper too, not just the screen.
@@ -97,7 +97,7 @@ void main() {
       expect(mapped, isA<MenuFetched>(), reason: 'fixture shape drifted');
       final fakes = FakeAppDependencies();
       fakes.repository.stub(_ref, mapped);
-      await pumpApp(tester, fakes);
+      await pumpAppOnExplore(tester, fakes);
 
       // Act: paste the 10bis URL and open it.
       await enterText(tester, _tenBisUrl);

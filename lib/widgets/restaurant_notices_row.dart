@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/widgets/content_direction.dart';
+import 'package:ketoclub/widgets/control_semantics.dart';
 import 'package:ketoclub/widgets/focus_ring.dart';
 
 /// The menu screen's one quiet place for the restaurant's own notices
@@ -46,14 +47,12 @@ class RestaurantNoticesRow extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Semantics(
-          button: true,
+        ControlSemantics(
           expanded: expanded,
           label: label,
           // The InkWell's own tap action is excluded with its children,
           // so the node carries the tap itself, as `MenuFiltersRow` does.
           onTap: onToggle,
-          excludeSemantics: true,
           child: FocusRing(
             borderRadius: BorderRadius.circular(8),
             child: InkWell(

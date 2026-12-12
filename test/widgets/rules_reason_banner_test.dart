@@ -37,20 +37,30 @@ Future<void> _pump(
 
 void main() {
   group('RulesReasonBanner', () {
-    testWidgets('renders nothing for an LlmEngine result', (tester) async {
+    testWidgets('renders nothing for a Keton (ModelEngine) result '
+        '(issue #528)', (tester) async {
       // Arrange
       final pushedNames = <String>[];
 
       // Act
       await _pump(
         tester,
-        const RulesReasonBanner(engine: LlmEngine(model: 'test/model')),
+        RulesReasonBanner(
+          engine: const ModelEngine(model: 'keton', version: '0.4'),
+          onRetry: () {},
+        ),
         pushedNames,
       );
 
-      // Assert: no banner surface, no message text from either enum's
-      // copy could plausibly appear.
-      expect(find.byType(RulesReasonBanner), findsOneWidget);
+      // Assert: an empty box, no message and no action, even with a
+      // Retry callback supplied.
+      expect(
+        find.descendant(
+          of: find.byType(RulesReasonBanner),
+          matching: find.byType(Text),
+        ),
+        findsNothing,
+      );
       for (final reason in MenuAnalysisFailureReason.values) {
         expect(find.text(analysisFailureMessage(reason, _en)), findsNothing);
       }
@@ -80,12 +90,10 @@ void main() {
       );
     }
 
-    // The reasons the user fixes in Settings: consent, and the Gemini key
-    // used on iOS and Android (architecture.md D17).
+    // The reason the user fixes in Settings: consent (the key reasons
+    // went with the key, D32).
     const fixableInSettings = <MenuAnalysisFailureReason>{
       MenuAnalysisFailureReason.consentWithheld,
-      MenuAnalysisFailureReason.apiKeyMissing,
-      MenuAnalysisFailureReason.apiKeyRejected,
     };
 
     for (final reason in fixableInSettings) {

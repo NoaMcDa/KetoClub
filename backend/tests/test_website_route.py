@@ -257,6 +257,22 @@ def test_a_failing_robots_txt_refuses_to_fetch(
     assert not page.called
 
 
+def test_a_bot_wall_in_place_of_robots_txt_is_a_refusal(
+    site_client: TestClient, web: respx.MockRouter
+) -> None:
+    # #617: a 503 that is Cloudflare's challenge, not a failing server.
+    web.get(_ROBOTS).mock(
+        return_value=httpx.Response(503, headers={"cf-mitigated": "challenge"})
+    )
+    page = web.get(_HOME).mock(return_value=_html())
+
+    response = _post(site_client)
+
+    assert response.status_code == 502
+    assert _reason(response) == "siteRefused"
+    assert not page.called
+
+
 def test_an_unreachable_robots_txt_is_offline_or_timeout(
     site_client: TestClient, web: respx.MockRouter
 ) -> None:
@@ -502,7 +518,17 @@ def test_a_resolver_error_is_offline(settings: Settings) -> None:
         (httpx.Response(404), 404, "notFound"),
         (httpx.Response(410), 404, "notFound"),
         (httpx.Response(500), 502, "upstreamStatus"),
-        (httpx.Response(403), 502, "upstreamStatus"),
+        (httpx.Response(503), 502, "upstreamStatus"),
+        # #617: a site that answered and turned the reader away.
+        (httpx.Response(401), 502, "siteRefused"),
+        (httpx.Response(403), 502, "siteRefused"),
+        (httpx.Response(429), 502, "siteRefused"),
+        (httpx.Response(451), 502, "siteRefused"),
+        (
+            httpx.Response(503, headers={"cf-mitigated": "challenge"}),
+            502,
+            "siteRefused",
+        ),
         (
             httpx.Response(
                 200, content=b"\x89PNG", headers={"content-type": "image/png"}

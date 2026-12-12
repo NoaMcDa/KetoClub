@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ketoclub/models/place.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/storage/visit_history_store.dart';
 
@@ -11,6 +12,16 @@ const VenueRef _woltRef = VenueRef(source: MenuSource.wolt, platformId: 'x');
 const VenueRef _tenbisRef = VenueRef(
   source: MenuSource.tenbis,
   platformId: 'x',
+);
+
+/// A restaurant a menu can be named after (issue #651).
+const RestaurantPlace _place = RestaurantPlace(
+  id: 'osm:node/42',
+  name: 'Vitrina',
+  address: 'Herzl 10, Tel Aviv',
+  city: 'Tel Aviv',
+  latitude: 32.0625,
+  longitude: 34.7698,
 );
 
 /// The time every suite's clock starts at.
@@ -71,6 +82,29 @@ void runVisitHistoryStoreContract(
       expect(entry.openCount, 2);
       expect(entry.firstOpenedAt, _start);
       expect(entry.lastOpenedAt, _start.add(const Duration(hours: 3)));
+    });
+
+    test('a reopening within the window is the same visit: it counts no '
+        'new opening but moves the last-opened time (issue #591)', () async {
+      // Arrange: a reload, a moment before the window closes.
+      await store.recordVisit(_woltRef);
+      clock.advance(sameVisitWindow - const Duration(minutes: 1));
+
+      // Act
+      await store.recordVisit(_woltRef, redCount: 3);
+
+      // Assert
+      final entry = (await store.read(_woltRef))!;
+      expect(entry.openCount, 1);
+      expect(entry.lastOpenedAt, clock.now());
+      expect(entry.redCount, 3);
+
+      // Act: once the window has passed, it is a visit again.
+      clock.advance(sameVisitWindow);
+      await store.recordVisit(_woltRef);
+
+      // Assert
+      expect((await store.read(_woltRef))!.openCount, 2);
     });
 
     test('a null never erases a recorded value', () async {
@@ -159,6 +193,56 @@ void runVisitHistoryStoreContract(
       expect(entry.city, isNull);
     });
 
+    test('setPlace names the entry after the place and keeps it, shared '
+        'or not (issue #651)', () async {
+      // Arrange
+      await store.recordVisit(_woltRef, name: 'Old', city: 'Haifa');
+
+      // Act
+      await store.setPlace(_woltRef, _place, shared: true);
+
+      // Assert
+      final entry = (await store.read(_woltRef))!;
+      expect(entry.place, _place);
+      expect(entry.placeShared, isTrue);
+      expect(entry.name, 'Vitrina');
+      expect(entry.city, 'Tel Aviv');
+      expect(entry.openCount, 1);
+    });
+
+    test('setPlace keeps the city when the place names none, and a later '
+        'visit or rename keeps the place', () async {
+      // Arrange
+      await store.recordVisit(_woltRef, name: 'Old', city: 'Haifa');
+      const noCity = RestaurantPlace(
+        id: 'hand:32.00000,34.80000:0000abcd',
+        name: 'Corner',
+        latitude: 32,
+        longitude: 34.8,
+      );
+
+      // Act
+      await store.setPlace(_woltRef, noCity, shared: false);
+      clock.advance(const Duration(hours: 1));
+      await store.recordVisit(_woltRef, dishCount: 3);
+      await store.rename(_woltRef, name: 'Mine', city: null);
+
+      // Assert
+      final entry = (await store.read(_woltRef))!;
+      expect(entry.place, noCity);
+      expect(entry.placeShared, isFalse);
+      expect(entry.name, 'Mine');
+      expect(entry.dishCount, 3);
+    });
+
+    test('setPlace of a ref with no entry creates none', () async {
+      // Act
+      await store.setPlace(_woltRef, _place, shared: true);
+
+      // Assert
+      expect(await store.read(_woltRef), isNull);
+    });
+
     test('rename of a ref with no entry creates none', () async {
       // Act
       await store.rename(_woltRef, name: 'New', city: 'Tel Aviv');
@@ -184,6 +268,24 @@ void runVisitHistoryStoreContract(
 
     test('remove of a ref with no entry completes', () async {
       await expectLater(store.remove(_woltRef), completes);
+    });
+
+    test('restore puts a removed entry back exactly as it was '
+        '(issue #640)', () async {
+      // Arrange: opened twice, then removed a day later.
+      await store.recordVisit(_woltRef, name: 'Vitrina', dishCount: 3);
+      clock.advance(const Duration(days: 2));
+      await store.recordVisit(_woltRef);
+      final before = (await store.read(_woltRef))!;
+      await store.remove(_woltRef);
+      clock.advance(const Duration(days: 1));
+
+      // Act
+      await store.restore(before);
+
+      // Assert: no time stamped and no opening counted.
+      expect(await store.read(_woltRef), before);
+      expect(await store.entries(), <VisitEntry>[before]);
     });
 
     test('clear removes every entry', () async {

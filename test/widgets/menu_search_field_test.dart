@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/l10n/generated/app_localizations_en.dart';
@@ -110,6 +111,135 @@ void main() {
 
       // Assert
       expect(field().text, '');
+    });
+
+    testWidgets('is one text field to a screen reader, named once '
+        '(issue #642)', (tester) async {
+      // Arrange
+      final handle = tester.ensureSemantics();
+      await _pump(tester, MenuSearchField(onChanged: (_) {}));
+
+      // Assert: one text-field node, labelled once, the hint not read.
+      final fields = find.semantics.byPredicate(
+        (node) => node.getSemanticsData().flagsCollection.isTextField,
+      );
+      expect(fields, findsOne);
+      expect(
+        fields.evaluate().single.getSemanticsData().label,
+        _en.menuSearchSemanticLabel,
+      );
+      expect(find.text(_en.menuSearchHint), findsOneWidget);
+      handle.dispose();
+    });
+
+    testWidgets('after a screen reader presses Clear, the field has the '
+        'focus and takes typing (issue #642)', (tester) async {
+      // Arrange
+      final handle = tester.ensureSemantics();
+      final reported = <String>[];
+      await _pump(tester, MenuSearchField(onChanged: reported.add));
+      await tester.enterText(find.byType(TextField), 'zzz');
+      await tester.pump();
+
+      // Act: the clear button, as a screen reader presses it.
+      tester.semantics.tap(
+        find.semantics.byPredicate(
+          (node) => node.getSemanticsData().tooltip == _en.menuSearchClear,
+        ),
+      );
+      await tester.pump();
+
+      // Assert: the field has the focus and an open input connection.
+      final editable = tester.state<EditableTextState>(
+        find.byType(EditableText),
+      );
+      expect(editable.widget.focusNode.hasPrimaryFocus, isTrue);
+      expect(tester.testTextInput.hasAnyClients, isTrue);
+
+      // Act: type, with no tap on the field first.
+      tester.testTextInput.enterText('fish');
+      await tester.pump();
+
+      // Assert
+      expect(reported.last, 'fish');
+      expect(find.semantics.byAction(SemanticsAction.setText), findsOne);
+      handle.dispose();
+    });
+
+    group("the web's second focus request after Clear (R5 T10)", () {
+      /// Types `zzz`, presses Clear, and records every focus change of
+      /// the field from then on.
+      Future<List<bool>> clearAndWatch(
+        WidgetTester tester, {
+        bool? refocusAfterClear,
+      }) async {
+        await _pump(
+          tester,
+          MenuSearchField(
+            onChanged: (_) {},
+            refocusAfterClear: refocusAfterClear,
+          ),
+        );
+        await tester.enterText(find.byType(TextField), 'zzz');
+        await tester.pump();
+        await tester.tap(find.byTooltip(_en.menuSearchClear));
+        await tester.pump();
+        final focus = tester
+            .state<EditableTextState>(find.byType(EditableText))
+            .widget
+            .focusNode;
+        expect(focus.hasPrimaryFocus, isTrue);
+        final changes = <bool>[];
+        focus.addListener(() => changes.add(focus.hasPrimaryFocus));
+        return changes;
+      }
+
+      testWidgets('what is typed straight after Clear is kept, and the '
+          'focus never leaves the field', (tester) async {
+        // Arrange
+        final changes = await clearAndWatch(tester, refocusAfterClear: true);
+
+        // Act: typing starts 100 ms after Clear and goes on past the
+        // moment the second request would have run.
+        await tester.pump(const Duration(milliseconds: 100));
+        tester.testTextInput.enterText('ס');
+        await tester.pump(const Duration(milliseconds: 120));
+        tester.testTextInput.enterText('סל');
+        await tester.pump(const Duration(milliseconds: 60));
+        tester.testTextInput.enterText('סלט');
+        await tester.pump(const Duration(milliseconds: 300));
+
+        // Assert
+        expect(find.text('סלט'), findsOneWidget);
+        expect(changes.where((focused) => !focused), isEmpty);
+      });
+
+      testWidgets('with nothing typed, the field gives the focus up and '
+          'takes it back', (tester) async {
+        // Arrange
+        final changes = await clearAndWatch(tester, refocusAfterClear: true);
+
+        // Act
+        await tester.pump(const Duration(milliseconds: 210));
+        await tester.pump(const Duration(milliseconds: 60));
+
+        // Assert
+        expect(changes, contains(false));
+        expect(changes.last, isTrue);
+      });
+
+      testWidgets('is not made off the web or without a semantics tree', (
+        tester,
+      ) async {
+        // Arrange
+        final changes = await clearAndWatch(tester);
+
+        // Act
+        await tester.pump(const Duration(milliseconds: 400));
+
+        // Assert
+        expect(changes, isEmpty);
+      });
     });
   });
 }

@@ -4,12 +4,10 @@ import 'package:flutter/foundation.dart';
 import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/models/failures.dart';
 import 'package:ketoclub/models/menu.dart';
-import 'package:ketoclub/models/menu_question.dart';
+import 'package:ketoclub/models/place.dart';
 import 'package:ketoclub/models/venue.dart';
+import 'package:ketoclub/services/classifier/classifier_router.dart';
 import 'package:ketoclub/services/classifier/menu_classifier.dart';
-import 'package:ketoclub/services/classifier/menu_question_answerer.dart';
-import 'package:ketoclub/services/classifier/menu_question_prompt.dart';
-import 'package:ketoclub/services/classifier/menu_response_parser.dart';
 import 'package:ketoclub/services/community/menu_store_client.dart';
 import 'package:ketoclub/services/menu/menu_repository.dart';
 import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
@@ -17,45 +15,31 @@ import 'package:ketoclub/services/storage/menu_cache.dart';
 import 'package:ketoclub/services/storage/notes_store.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
 import 'package:ketoclub/services/storage/visit_history_store.dart';
-import 'package:ketoclub/state/carb_budget_controller.dart';
+import 'package:ketoclub/state/name_place_controller.dart';
 import 'package:ketoclub/utils/constants.dart';
 import 'package:ketoclub/utils/dish_kind.dart';
+import 'package:ketoclub/utils/menu_name.dart';
 import 'package:ketoclub/utils/text_normaliser.dart';
 import 'package:ketoclub/utils/venue_route.dart';
 import 'package:ketoclub/utils/verdict_counts.dart';
-
-/// The state of a user-initiated menu question (architecture.md §9.5;
-/// issue #214).
-///
-/// Transitions: idle → loading → answered or failed; dismissed (any
-/// terminal state) → idle via [MenuController.dismissQuestion].
-enum QuestionState {
-  /// No question has been asked, or the last one was dismissed.
-  idle,
-
-  /// A question is in flight; the sheet shows a spinner.
-  loading,
-
-  /// The model answered; the sheet shows the answer text and dish chips.
-  answered,
-
-  /// The model or transport failed; the sheet shows distinct failure copy.
-  failed,
-}
 
 /// Which step of loading a menu [MenuController] is in (issue #65), so the
 /// menu screen can say what it is waiting for rather than show a bare
 /// spinner.
 ///
-/// The three classifying values come from the engines themselves, never
+/// The two classifying values come from the engines themselves, never
 /// from a guess in the controller: the controller enters [classifying]
-/// when it calls the classifier, and moves to [classifyingLlm] or
-/// [classifyingRules] only when an engine announces itself through
-/// [ClassificationOptions.onEngineStarted]. A fallback after a failed AI
-/// call therefore reads as [classifyingLlm] then [classifyingRules], and
-/// the brief connectivity pre-check before the AI is tried stays
-/// [classifying] — the controller never restates the router's rules to
-/// predict which engine will run.
+/// when it calls the classifier, and moves to [classifyingRules] only when
+/// the rule engine announces itself through
+/// [ClassificationOptions.onEngineStarted]. A request to KetoClub's server
+/// stays [classifying], and a fallback after it failed reads as
+/// [classifyingRules] — the controller never restates the router's rules
+/// to predict which engine will run.
+///
+/// A wait is over the moment its answer is on screen (issue #626): the
+/// classifying values end when the analysis arrives, not when it has been
+/// stored, so the "Applying the rules…" strip never stands beside the
+/// verdicts it was waiting for. [settling] covers what is left.
 enum LoadPhase {
   /// Nothing is loading: no call is in flight, or the last one finished.
   idle,
@@ -63,20 +47,24 @@ enum LoadPhase {
   /// The menu itself is being fetched (or read from cache).
   fetching,
 
-  /// The classifier has been called, but no engine has announced itself
-  /// yet.
+  /// The classifier has been called, but the rule engine has not
+  /// announced itself: KetoClub's server may be answering.
   classifying,
 
-  /// The AI engine is running.
-  classifyingLlm,
-
   /// The on-device rule engine is running — because it was the only one
-  /// allowed, or because the AI call just failed and it is the fallback.
-  classifyingRules;
+  /// allowed, or because the request to KetoClub's server just failed and
+  /// it is the fallback.
+  classifyingRules,
 
-  /// Whether this is one of the three classifying phases.
-  bool get isClassifying =>
-      this == classifying || this == classifyingLlm || this == classifyingRules;
+  /// The answer is in and on screen: the analysis, or why there is none.
+  /// What is left is the controller's own bookkeeping, storing the
+  /// analysis and recording the visit, which is nothing to wait for, so no
+  /// loader is shown for it (issue #626). Still a load in flight: a
+  /// refresh or a retry is refused until it ends.
+  settling;
+
+  /// Whether this is one of the two classifying phases.
+  bool get isClassifying => this == classifying || this == classifyingRules;
 }
 
 /// Screen state for the classified menu screen (architecture.md §6.6).
@@ -88,13 +76,13 @@ enum LoadPhase {
 ///
 /// **Options change invalidates the cached analysis (issue #57).** Every
 /// [open] builds [ClassificationOptions] from the user's settings —
-/// consent, the net-carb limit and the dietary toggles — and reuses the
-/// analysis cached beside the menu only when that analysis answered the
-/// same question: see [open] for the full rule. The comparison is
+/// consent, with the net-carb limit and dietary constraints at their
+/// defaults since those settings were removed — and reuses the analysis
+/// cached beside the menu only when that analysis answered the same
+/// question: see [open] for the full rule. The comparison is
 /// [ClassificationOptions.matches] against the [MenuAnalysed.options] every
-/// classifier records, so issue #56's dietary toggles, which reach
-/// [ClassificationOptions.dietaryConstraints] through [_optionsFrom],
-/// invalidate exactly as a changed limit does. This controller owns the
+/// classifier records, so an analysis an older build cached under another
+/// limit or a dietary toggle is made again. This controller owns the
 /// rule, not the repository: [MenuRepository.load] only decides whether
 /// the *menu* is fresh, and only this controller knows the options the
 /// user holds now.
@@ -106,21 +94,16 @@ enum LoadPhase {
 final class MenuController extends ChangeNotifier {
   /// Creates a controller that loads menus through a [MenuRepository],
   /// classifies them through a [MenuClassifier], reads the user's default
-  /// filter and AI-estimation consent from a [SettingsStore] on every
+  /// filter and analysis consent from a [SettingsStore] on every
   /// [open], and reads and writes the open venue's personal dish notes
   /// through a [NotesStore] (issue #52).
   ///
-  /// The five services are positional and private. Private, because a widget
+  /// The four services are positional and private. Private, because a widget
   /// reaches a service only through a controller's own API (architecture.md
   /// §5) and public fields would hand it a way around this class; positional,
   /// because a private field cannot be a named initializing formal in Dart and
   /// the alternative was suppressing a lint on every field. The types are
   /// distinct, so a misordered call does not compile.
-  ///
-  /// The optional [MenuQuestionAnswerer] defaults to null: callers that never
-  /// use the question feature — tests and the scan path — need not construct
-  /// one. When null, [isQuestionAvailable] returns false and [askQuestion]
-  /// is a no-op.
   ///
   /// The optional [VisitHistoryStore] defaults to [NoVisitHistoryStore],
   /// which remembers nothing; the app passes the device's own (issue #307).
@@ -137,21 +120,15 @@ final class MenuController extends ChangeNotifier {
     this._repository,
     this._classifier,
     this._settings,
-    this._notes,
-    this._carbBudget, [
-    this._answerer,
+    this._notes, [
     this._history = const NoVisitHistoryStore(),
     this._menuStore = const NoMenuStoreClient(),
-  ]) {
-    _carbBudget.addListener(_onBudgetChange);
-  }
+  ]);
 
   final MenuRepository _repository;
   final MenuClassifier _classifier;
   final SettingsStore _settings;
   final NotesStore _notes;
-  final CarbBudgetController _carbBudget;
-  final MenuQuestionAnswerer? _answerer;
 
   /// The menus opened on this device (issue #307): [open] reads the
   /// venue's entry for [historyName] and [historyCity], and records every
@@ -170,6 +147,12 @@ final class MenuController extends ChangeNotifier {
   /// [historyCity].
   String? _historyCity;
 
+  /// The restaurant the user picked for the open menu; see [place].
+  RestaurantPlace? _place;
+
+  /// Whether the user shared the open menu at [_place]; see [placeShared].
+  bool _placeShared = false;
+
   /// The upload [open] last started, or an already-complete future when
   /// none has been; see [lastUpload].
   Future<void> _lastUpload = Future<void>.value();
@@ -179,7 +162,6 @@ final class MenuController extends ChangeNotifier {
     _disposed = true;
     // Retires whatever load is in flight: its results land on nothing.
     _generation++;
-    _carbBudget.removeListener(_onBudgetChange);
     super.dispose();
   }
 
@@ -216,12 +198,17 @@ final class MenuController extends ChangeNotifier {
   /// and the opener's [VenueOpenHint] no longer outranks them.
   bool _renamed = false;
 
-  /// Called when the budget changes; re-filters the visible rows by
-  /// notifying listeners. Never re-classifies.
-  void _onBudgetChange() => notifyListeners();
-
   LoadPhase _phase = LoadPhase.idle;
   Menu? _menu;
+
+  /// The job KetoClub's server started to judge the open menu's dishes
+  /// past its per-request limit (architecture.md D38), as the answer shown
+  /// named it: by the classifier ([ClassificationOptions.onDishesJobQueued])
+  /// or with the fetch ([MenuFetched.dishesJob]). Null when none was
+  /// named, and again once [adoptImprovement] put its verdicts in place.
+  /// The menu screen hands it to the watcher that follows it.
+  String? get dishesJob => _dishesJob;
+  String? _dishesJob;
   MenuAnalysis? _analysis;
   MenuFetchFailureReason? _fetchFailure;
   int? _fetchStatusCode;
@@ -233,36 +220,6 @@ final class MenuController extends ChangeNotifier {
   int? _pageFilter;
   VenueRef? _openRef;
   Map<String, String> _dishNotes = const <String, String>{};
-
-  // Question state (architecture.md §9.5; issue #214). None of these fields
-  // is ever persisted, logged, or sent to the cache — see D8.
-  QuestionState _questionState = QuestionState.idle;
-  MenuQuestionAnswered? _questionAnswer;
-  MenuQuestionFailureReason? _questionFailure;
-
-  /// Whether a question is currently in flight.
-  bool get isQuestionLoading => _questionState == QuestionState.loading;
-
-  /// The current question state.
-  QuestionState get questionState => _questionState;
-
-  /// The last successful answer, or null when [questionState] is not
-  /// [QuestionState.answered].
-  MenuQuestionAnswered? get questionAnswer => _questionAnswer;
-
-  /// The reason the last question failed, or null when [questionState] is not
-  /// [QuestionState.failed].
-  MenuQuestionFailureReason? get questionFailure => _questionFailure;
-
-  /// Whether the app-bar action that opens the question sheet is available.
-  ///
-  /// True only when an LLM analysis succeeded, the question answerer is
-  /// wired in, and the analysis did not itself fail — mirrors the condition
-  /// under which [askQuestion] can do real work.
-  bool get isQuestionAvailable {
-    final a = _analysis;
-    return _answerer != null && a is MenuAnalysed && a.engine is LlmEngine;
-  }
 
   /// The venue [open] most recently loaded, or null before the first
   /// call — [refresh] has nothing to refetch until then.
@@ -345,6 +302,37 @@ final class MenuController extends ChangeNotifier {
   /// read and refreshed exactly as [historyName]; null when none is known.
   String? get historyCity => _historyCity;
 
+  /// The restaurant the user picked for the open menu with [namePlace]
+  /// (issue #651), as the visit history remembers it; null when none was
+  /// picked, and before [open] has read the history.
+  RestaurantPlace? get place => _place;
+
+  /// Whether the user shared the open menu with everyone at [place]
+  /// (issue #651); false without a [place].
+  bool get placeShared => _place != null && _placeShared;
+
+  /// Whether the open menu can be named after its restaurant (issue #651):
+  /// a menu is loaded, it came from a scan, a paste or a website
+  /// ([isStorableSource]), and this build has a menu store, which is the
+  /// map the step puts it on.
+  bool get canNamePlace {
+    final ref = _ref;
+    return _menu != null &&
+        ref != null &&
+        isStorableSource(ref.source) &&
+        _menuStore.isConfigured;
+  }
+
+  /// Whether the open menu could be shared once named (issue #651): it can
+  /// be named ([canNamePlace]) and is in a language an engine answers
+  /// (D40); a menu in any other language is never stored.
+  bool get canSharePlace {
+    final menu = _menu;
+    return canNamePlace &&
+        menu != null &&
+        unservedLanguageFailure(menu) == null;
+  }
+
   /// Whether [open] has been called (issue #457). Until then a screen
   /// names the venue from its opener's hint; from then on [historyName]
   /// and [historyCity] already carry that hint, which outranks the visit
@@ -358,19 +346,53 @@ final class MenuController extends ChangeNotifier {
   /// failures — so this exists for a test to wait on, nothing else.
   Future<void> get lastUpload => _lastUpload;
 
+  /// Whether the server's second pass over the open menu's dishes past
+  /// its limit is being followed (architecture.md D38; issues #578, #605):
+  /// a Keton analysis is shown, and the screen said through
+  /// [followSecondPass] that the job judging the rest is still running.
+  ///
+  /// While true, a verdict Keton did not give yet ([isStillChecking]) is
+  /// drawn as not final, is in no verdict count and not in the keto score,
+  /// and is listed under no verdict filter; [stillCheckingCount] says how
+  /// many food dishes that leaves out.
+  bool get checkingRest => _checkingRest && engine is ModelEngine;
+  bool _checkingRest = false;
+
+  /// Tells this controller whether the job judging the open menu's dishes
+  /// past the server's limit is still being followed ([checkingRest]),
+  /// as the menu screen's watcher of that job knows it. Listeners are told
+  /// only when this changes.
+  void followSecondPass({required bool following}) {
+    if (_checkingRest == following) return;
+    _checkingRest = following;
+    notifyListeners();
+  }
+
+  /// Whether [verdict] is still being checked (issues #578, #605): while
+  /// [checkingRest], a verdict with no confidence is the quick one the
+  /// rules gave a dish past the server's limit, which Keton's may replace.
+  bool isStillChecking(AnalysedDish? verdict) =>
+      verdict != null && verdict.confidence == null && checkingRest;
+
+  /// How many food dishes are still being checked ([isStillChecking]) and
+  /// so left out of the verdict counts and the keto score until Keton's
+  /// verdicts arrive (issue #605); 0 when [checkingRest] is false.
+  int get stillCheckingCount => _counts.stillChecking;
+
   /// A rough "how keto-friendly is this menu" score out of 10, or null
   /// when [analysis] is not a [MenuAnalysed] — see `utils/keto_score.dart`
   /// for the formula and the judgement calls behind it, and
-  /// [VerdictCounts] for which dishes feed it (food only, D21). Never
-  /// render a fallback number in its place; a null here means "not
-  /// computable", not zero.
+  /// [VerdictCounts] for which dishes feed it (food only, D21; a dish
+  /// still being checked is left out, #605). Never render a fallback
+  /// number in its place; a null here means "not computable", not zero.
   double? get ketoScoreOutOfTen => _counts.score;
 
   /// How many *food* dishes in [analysis] were classified
   /// [DishVerdict.orderAsIs] (green); 0 when there is no [MenuAnalysed]
   /// result. A drink or an extra (D21, `dishKindOf`) is still listed under
   /// its verdict but never counted here; a notice line is neither counted
-  /// nor listed (issue #445, [restaurantNotices]).
+  /// nor listed (issue #445, [restaurantNotices]); a dish still being
+  /// checked is counted in [stillCheckingCount] instead (issue #605).
   int get greenCount => _counts.green;
 
   /// How many food dishes in [analysis] were classified
@@ -389,31 +411,41 @@ final class MenuController extends ChangeNotifier {
   int get redCount => _counts.red;
 
   /// The food-only verdict counts of [analysis] over [menu]
-  /// ([VerdictCounts.of], D21), computed once per (menu, analysis) pair
-  /// rather than per getter: the kind of every dish is a regex pass over
-  /// the whole menu, and a build reads four of these getters.
+  /// ([VerdictCounts.of], D21), leaving out the verdicts still being
+  /// checked while [checkingRest] (issue #605). Computed once per (menu,
+  /// analysis, [checkingRest]) rather than per getter: the kind of every
+  /// dish is a regex pass over the whole menu, and a build reads four of
+  /// these getters.
   VerdictCounts get _counts {
     final currentMenu = _menu;
     final currentAnalysis = _analysis;
     if (currentMenu == null || currentAnalysis is! MenuAnalysed) {
       return VerdictCounts.zero;
     }
+    final checking = checkingRest;
     final memo = _countsMemo;
     if (memo != null &&
         identical(memo.menu, currentMenu) &&
-        identical(memo.analysis, currentAnalysis)) {
+        identical(memo.analysis, currentAnalysis) &&
+        memo.checking == checking) {
       return memo.counts;
     }
-    final counts = VerdictCounts.of(currentMenu, currentAnalysis);
+    final counts = VerdictCounts.of(
+      currentMenu,
+      currentAnalysis,
+      leaveOutUnconfirmed: checking,
+    );
     _countsMemo = (
       menu: currentMenu,
       analysis: currentAnalysis,
+      checking: checking,
       counts: counts,
     );
     return counts;
   }
 
-  ({Menu menu, MenuAnalysed analysis, VerdictCounts counts})? _countsMemo;
+  ({Menu menu, MenuAnalysed analysis, bool checking, VerdictCounts counts})?
+  _countsMemo;
 
   /// The kind of every dish on [menu] ([dishKindsOf], D21), computed once
   /// per menu rather than per getter: it is a regex pass over the whole
@@ -434,6 +466,17 @@ final class MenuController extends ChangeNotifier {
   /// Whether [dish] is a notice to the customer printed as a menu line
   /// ([DishKind.notice]) rather than something to order.
   bool _isNotice(Dish dish) => _kinds[dish.id] == DishKind.notice;
+
+  /// Whether the verdict tiles count [dish] (D21): the rule
+  /// [VerdictCounts.of] applies, a dish of unknown kind counting as food.
+  bool _isCounted(Dish dish) =>
+      (_kinds[dish.id] ?? DishKind.food).countsTowardScore;
+
+  /// Whether [dish] is of a kind the verdict tiles and the keto score
+  /// count (D21): food, as opposed to a drink or an extra. The menu
+  /// screen's "Showing" line counts dishes by the same rule, so its number
+  /// and the tiles count the same thing (issue #605, QA F7).
+  bool countsTowardTiles(Dish dish) => _isCounted(dish);
 
   /// The restaurant's own notices on [menu], in menu order (issue #445):
   /// the lines whose kind is [DishKind.notice], such as an allergen note
@@ -473,17 +516,19 @@ final class MenuController extends ChangeNotifier {
   int get totalDishCount {
     final currentMenu = _menu;
     if (currentMenu == null) return 0;
-    return listedDishCount(currentMenu);
+    // [listedDishCount]'s rule over the memoised kinds: a screen reads this
+    // on every notification, the menu's name included (issue #609).
+    return currentMenu.allDishes.where((dish) => !_isNotice(dish)).length;
   }
 
-  /// The net-carb limit in grams [analysis] was produced under (issue #57),
-  /// for the legend's green definition; [defaultNetCarbLimitGrams] when
-  /// there is no [MenuAnalysed] result or it recorded no options.
-  int get netCarbLimitGrams {
-    final currentAnalysis = _analysis;
-    if (currentAnalysis is! MenuAnalysed) return defaultNetCarbLimitGrams;
-    return currentAnalysis.options?.netCarbLimitGrams ??
-        defaultNetCarbLimitGrams;
+  /// The names of [menu]'s first dishes, notice lines left out
+  /// ([firstDishNamesOf]): what a pasted or scanned menu no one named is
+  /// called, as the Recent list calls it (issue #609). Empty before a menu
+  /// is loaded.
+  List<String> get firstDishNames {
+    final currentMenu = _menu;
+    if (currentMenu == null) return const <String>[];
+    return firstDishNamesOf(currentMenu, kinds: _kinds);
   }
 
   /// Which engine produced [analysis], or null before a [MenuAnalysed]
@@ -492,14 +537,6 @@ final class MenuController extends ChangeNotifier {
     final currentAnalysis = _analysis;
     return currentAnalysis is MenuAnalysed ? currentAnalysis.engine : null;
   }
-
-  /// Whether the carb budget can meaningfully filter the current analysis.
-  ///
-  /// True only when [analysis] is a [MenuAnalysed] produced by the LLM
-  /// engine — the rule engine never sets [AnalysedDish.netCarbsEstimate],
-  /// so a budget would silently pass every dish and mislead the user.
-  bool get isBudgetAvailable =>
-      _analysis is MenuAnalysed && engine is LlmEngine;
 
   /// Which verdicts [visibleRows] keeps.
   MenuFilter get filter => _filter;
@@ -580,7 +617,35 @@ final class MenuController extends ChangeNotifier {
   ///
   /// **A notice line is never a row (issue #445)**, analysed or not and
   /// whatever the filter: it is in [restaurantNotices] instead.
-  List<DishRow> get visibleRows {
+  ///
+  /// **Under a verdict filter, only what the tiles count (issue #585).**
+  /// The tiles count food only ([VerdictCounts.of], D21), so a verdict
+  /// filter keeps only the dishes whose kind counts, by the same rule
+  /// ([DishKindCounting.countsTowardScore]): the "Skip: 6" tile lists six
+  /// cards. A drink or an extra of that verdict is in [uncountedRows]
+  /// instead. [MenuFilter.all] keeps every dish, as before.
+  ///
+  /// **A dish still being checked is under no verdict filter (issue
+  /// #605).** While [checkingRest], a verdict Keton did not give yet is in
+  /// no tile ([isStillChecking]), so a verdict filter lists it neither
+  /// here nor in [uncountedRows]; [MenuFilter.all] lists it, marked.
+  List<DishRow> get visibleRows => _rows(uncounted: false);
+
+  /// The drinks and extras of the active verdict filter (issue #585): the
+  /// dishes [visibleRows] leaves out because the tiles do not count them
+  /// (D21), in the same order and under the same [query] and
+  /// [pageFilter]. Empty under [MenuFilter.all], where [visibleRows] holds
+  /// them, and when there is no [MenuAnalysed] result.
+  List<DishRow> get uncountedRows {
+    if (_filter == MenuFilter.all || analysis is! MenuAnalysed) {
+      return const <DishRow>[];
+    }
+    return _rows(uncounted: true);
+  }
+
+  /// [visibleRows] (when [uncounted] is false) or [uncountedRows] (when it
+  /// is true, only ever under a verdict filter); see their docs.
+  List<DishRow> _rows({required bool uncounted}) {
     final currentMenu = _menu;
     if (currentMenu == null) return const <DishRow>[];
     final normalisedQuery = TextNormaliser.normalise(_query);
@@ -603,8 +668,11 @@ final class MenuController extends ChangeNotifier {
           // Listed once, in the unclassified section (issue #286).
           if (verdict == null && unclassified.contains(dish)) continue;
           if (!_matchesFilter(verdict)) continue;
+          if (_filter != MenuFilter.all &&
+              (_isCounted(dish) == uncounted || isStillChecking(verdict))) {
+            continue;
+          }
           if (!_matchesQuery(dish, normalisedQuery)) continue;
-          if (!_matchesBudget(verdict)) continue;
           rows.add(
             DishRow(dish: dish, category: category.name, analysis: verdict),
           );
@@ -647,13 +715,51 @@ final class MenuController extends ChangeNotifier {
   /// menu order (issue #51's category jump) — the same order
   /// [visibleRows] itself already walks categories in, so this needs no
   /// filter logic of its own beyond reading that result.
+  ///
+  /// [unheadedCategory] is left out (issue #622): the dishes before a
+  /// pasted or scanned menu's first heading sit under no section, so no
+  /// chip names one.
   List<String> get visibleCategories {
+    final unheaded = unheadedCategory;
     final seen = <String>{};
     final ordered = <String>[];
     for (final row in visibleRows) {
+      if (row.category == unheaded) continue;
       if (seen.add(row.category)) ordered.add(row.category);
     }
     return ordered;
+  }
+
+  /// The name of the category a pasted or scanned menu files the dishes
+  /// before its first heading under ([pastedCategoryId],
+  /// [scannedCategoryId]), or null when [menu] has none: every platform
+  /// and website menu, and a paste that opens with a heading.
+  ///
+  /// That name is a placeholder ("Pasted menu", "תפריט סרוק") which only
+  /// repeats the source label under the menu's name, so the menu screen
+  /// draws no heading over those dishes and no chip for them (issue
+  /// #622). The category still counts in [categoryCount]: the sections
+  /// after it are headed.
+  String? get unheadedCategory {
+    final currentMenu = _menu;
+    if (currentMenu == null) return null;
+    if (currentMenu.venueRef.source != MenuSource.scan) return null;
+    for (final category in currentMenu.categories) {
+      if (category.id == pastedCategoryId || category.id == scannedCategoryId) {
+        return category.name;
+      }
+    }
+    return null;
+  }
+
+  /// How many categories the menu's dishes sit in, whatever the filter or
+  /// search leaves visible; 0 before a menu is loaded. A category holding
+  /// only notices is not counted (issue #445). A menu of one category
+  /// shows neither a chip row nor a heading (issue #593).
+  int get categoryCount {
+    final menu = _menu;
+    if (menu == null) return 0;
+    return <String>{for (final row in _allRows(menu)) row.category}.length;
   }
 
   /// Every dish in [menu] as an unjudged row, in category order; a notice
@@ -693,8 +799,8 @@ final class MenuController extends ChangeNotifier {
   ///
   /// Each name is matched, in menu order, to a dish of that name the list
   /// has not already used, so two dishes sharing a name stay two rows. A
-  /// name the menu does not contain (the model can name a dish by what it
-  /// read) still gets a row, a bare one built from the name alone: an
+  /// name the menu does not contain (a classifier can name a dish by what
+  /// it read) still gets a row, a bare one built from the name alone: an
   /// unclassified dish is never dropped (architecture.md §6.6, constraint
   /// 8). Every row has a null [DishRow.analysis].
   ///
@@ -752,11 +858,14 @@ final class MenuController extends ChangeNotifier {
   /// fetch, the analysis cached for [ref] is reused — spending no
   /// classifier call — only when all of these hold (issue #57):
   ///
-  /// - it is a [MenuAnalysed] from the LLM engine ([LlmEngine]), and the
-  ///   user still consents to AI analysis. A rules result is never reused:
-  ///   re-running the heuristic is free, and whatever made the LLM
-  ///   unavailable last time (no consent, offline, a timeout) may have
-  ///   passed, so a fresh open deserves a fresh try;
+  /// - it is a [MenuAnalysed] that counts as an analysis
+  ///   ([AnalysisEngine.countsAsAnalysis]: a Keton result). A rules result
+  ///   is never reused: re-running the heuristic is free, and whatever
+  ///   kept KetoClub's server from answering last time (no consent,
+  ///   offline, a timeout) may have passed, so a fresh open deserves a
+  ///   fresh try. A Keton result is reused whether or not the user still
+  ///   consents to analysis (issue #641): it is already on this device, so
+  ///   showing it sends nothing, and consent withholds only new requests;
   /// - the cached menu's dish text fingerprints the same as the fetched
   ///   menu's ([TextNormaliser.menuFingerprint]), so it describes these
   ///   dishes; and
@@ -767,8 +876,19 @@ final class MenuController extends ChangeNotifier {
   ///
   /// Otherwise the classifier runs, and a successful [MenuAnalysed] is
   /// persisted through the repository for the next open to reuse.
-  /// [filter] is reset from the user's stored default on every call, and
-  /// [pageFilter] to null.
+  ///
+  /// **A menu in a language no engine answers yet (D40)** — today English,
+  /// [unservedLanguageFailure] — never reuses a cached analysis or one that
+  /// came with the fetch: it goes to the classifier, whose router answers
+  /// it with that failure and runs no engine, so no verdict, score or
+  /// waiter line is shown. Nor is it uploaded.
+  ///
+  /// [filter] is reset on every call (issues #55, #625): to the filter
+  /// last chosen on this menu when [ref] is the venue last opened
+  /// ([AppSettings.lastVenue] with [AppSettings.lastFilter]), and to the
+  /// user's stored default for any other menu, which then becomes the last
+  /// venue with no last filter. [pageFilter] is reset to null, and [query]
+  /// to empty when [ref] is not the menu this controller had open.
   ///
   /// **The visit history (issue #312).** Before fetching, the venue's
   /// history entry is read into [historyName] and [historyCity], and
@@ -781,20 +901,22 @@ final class MenuController extends ChangeNotifier {
   /// records nothing, and neither does [refresh].
   ///
   /// **The shared menu store (issue #312, D24).** Right after recording,
-  /// and only when the user consents to AI analysis and the store is
+  /// and only when the user consents to analysis and the store is
   /// configured, the menu is uploaded in the background when it is news to
   /// the store from this device: the venue was never opened here before, or
-  /// a language-model analysis ([LlmEngine]) was made in this open, or the
-  /// cached language-model analysis is newer than the previous visit (a
+  /// an analysis that counts ([AnalysisEngine.countsAsAnalysis]: a Keton
+  /// one) was made in this open, or the cached analysis that counts
+  /// is newer than the previous visit (a
   /// background fetch or a scan saved it since). A rules analysis is never
   /// news after the first visit, since it is never reused and would upload
   /// on every open: a menu only the rules judged uploads once, on its first
-  /// visit, without an analysis. An analysis rides along only when the
-  /// language model made it. [lastUpload] completes when that upload does;
+  /// visit, without an analysis. An analysis rides along only when it
+  /// counts (a Keton one). [lastUpload] completes when that upload
+  /// does;
   /// its result is never shown. **Except** when the analysis arrived with
   /// the fetch ([MenuFetched.analysis], KetoClub's backend answering with
   /// the menu and its analysis, D25): the backend already stored both, so
-  /// nothing is uploaded unless a language-model analysis was made on this
+  /// nothing is uploaded unless an analysis that counts was made on this
   /// device in this open after all (issue #331).
   ///
   /// Never throws.
@@ -806,9 +928,13 @@ final class MenuController extends ChangeNotifier {
     final generation = ++_generation;
     // A name the user gave this menu here outranks the opener's (#457).
     final openHint = _renamed ? null : hint;
+    // Another menu starts with no search text (issue #625); a retry of
+    // the same one keeps what the user typed.
+    if (ref != _ref) _query = '';
     _ref = ref;
     _phase = LoadPhase.fetching;
     _pageFilter = null;
+    _dishesJob = null;
     // A retry starts from a clean slate (issue #287): the last failure's
     // copy gives way to the loading state at once.
     _fetchFailure = null;
@@ -823,7 +949,12 @@ final class MenuController extends ChangeNotifier {
     _openRef = ref;
     final appSettings = await _settings.read();
     if (!_isCurrent(generation)) return;
-    _filter = appSettings.lastFilter ?? appSettings.filter;
+    // The last filter belongs to the menu it was chosen on (issues #55,
+    // #625): it is restored when that menu is opened again, and any other
+    // menu opens under the default.
+    _filter = appSettings.lastVenue == ref
+        ? appSettings.lastFilter ?? appSettings.filter
+        : appSettings.filter;
     _dishNotes = await _notes.readAll(ref);
     final previous = await _history.read(ref);
     if (!_isCurrent(generation)) return;
@@ -835,6 +966,10 @@ final class MenuController extends ChangeNotifier {
     final knownCity = _renamed
         ? _historyCity
         : openHint?.city ?? previous?.city;
+    // The place the user picked for this menu (issue #651) lives in its
+    // visit, never on the menu, so the ref stays the content's (D23).
+    _place = previous?.place;
+    _placeShared = previous?.placeShared ?? false;
     if (knownName != _historyName || knownCity != _historyCity) {
       _historyName = knownName;
       _historyCity = knownCity;
@@ -851,6 +986,7 @@ final class MenuController extends ChangeNotifier {
         :final fromCache,
         :final staleReason,
         analysis: final fetchedAnalysis,
+        :final dishesJob,
       ):
         _menu = fetchedMenu;
         _isFromCache = fromCache;
@@ -858,17 +994,26 @@ final class MenuController extends ChangeNotifier {
         _fetchFailure = null;
         _fetchStatusCode = null;
         _fetchPdfFailure = null;
+        // The analysis that came with the fetch may have left dishes past
+        // the server's limit to a background job (D38).
+        _dishesJob = dishesJob;
         // A successful open is remembered so the Explore screen can offer
         // to resume it (issue #55); a failed one is not.
         // Onto the latest stored settings, not the ones read before the
         // fetch, so a change made during a slow load survives (#287).
-        await _settings.update((latest) => latest.copyWith(lastVenue: ref));
+        // The last filter goes with the venue it was chosen on (#625).
+        await _settings.update(
+          (latest) => latest.copyWith(
+            lastVenue: ref,
+            lastFilter: latest.lastVenue == ref ? latest.lastFilter : null,
+          ),
+        );
 
         final options = _optionsFrom(appSettings);
         // An analysis that came with the fetch is this open's answer,
         // whatever engine made it: a server-side rules(reason) is shown at
-        // once with its reason and Retry, never asked of Gemini a second
-        // time (issue #483, D25). Only without one is the cache consulted.
+        // once with its reason and Retry, never classified a second time
+        // (issue #483, D25). Only without one is the cache consulted.
         final reusable =
             _arrivedReusable(fetchedAnalysis, fetchedMenu, options) ??
             _reusableAnalysis(
@@ -879,6 +1024,7 @@ final class MenuController extends ChangeNotifier {
         if (!_isCurrent(generation)) return;
         if (reusable != null) {
           _analysis = reusable;
+          _settle();
         } else {
           await _classify(ref, fetchedMenu, options);
         }
@@ -942,46 +1088,133 @@ final class MenuController extends ChangeNotifier {
       score: counts?.score,
       greenCount: counts?.green,
       yellowCount: counts?.yellow,
+      redCount: counts?.red,
     );
     // The store never lets a null erase a recorded value, so what it now
     // holds is what was written, else what it held before.
     _historyName = name ?? previous?.name;
     _historyCity = city ?? previous?.city;
 
-    if (!_menuStore.isConfigured) return;
+    // A Wolt, 10bis, Tabit or Ontopo menu never goes to the shared store
+    // (D39, #603), nor one in a language no engine answers yet (D40), nor
+    // one the user has not put on the map at a place (#651).
+    if (!_menuStore.isConfigured || !isStorableSource(ref.source)) return;
+    if (unservedLanguageFailure(menu) != null) return;
+    final place = _place;
+    if (place == null || !_placeShared || !place.canGoOnMap) return;
     final consentGiven = (await _settings.read()).estimationConsentGiven;
     if (!consentGiven || !_isCurrent(generation)) return;
-    // Only a language-model analysis is news: a rules result is never
-    // reused, so counting it would upload on every open.
-    final llm = analysis is MenuAnalysed && analysis.engine is LlmEngine
+    // Only an analysis that counts (a Keton one) is news: a rules
+    // result is never reused, so counting it would upload on every open.
+    final counted = analysis is MenuAnalysed && analysis.engine.countsAsAnalysis
         ? analysis
         : null;
-    final fresh = llm != null && classified;
+    final fresh = counted != null && classified;
     final newer =
-        llm != null &&
+        counted != null &&
         previous != null &&
-        llm.analysedAt.isAfter(previous.lastOpenedAt);
+        counted.analysedAt.isAfter(previous.lastOpenedAt);
     // The backend that answered with the menu and its analysis stored
-    // both (D24, D25); only a model analysis made here since is news.
+    // both (D24, D25); only an analysis that counts made here since is
+    // news.
     if (analysedByFetch && !fresh) return;
-    if (previous != null && !fresh && !newer) return;
-    _startUpload(ref, menu, llm);
+    if (!fresh && !newer) return;
+    _startUpload(_placeUpload(ref, menu, place, counted));
   }
 
-  /// Sends [menu] and [analysis] (null when the language model made none)
-  /// to the shared menu store under [historyName] and [historyCity], in
-  /// the background; [lastUpload] tracks it.
-  void _startUpload(VenueRef ref, Menu menu, MenuAnalysed? analysis) {
-    final upload = MenuUpload(
-      ref: ref,
-      venueName: _historyName,
-      city: _historyCity,
-      menu: menu,
-      analysis: analysis,
-    );
+  /// The upload of [menu] at [place], the restaurant the user picked
+  /// (issue #651), named after it, with [analysis] (null when none that
+  /// counts was made).
+  static MenuUpload _placeUpload(
+    VenueRef ref,
+    Menu menu,
+    RestaurantPlace place,
+    MenuAnalysed? analysis,
+  ) => MenuUpload(
+    ref: ref,
+    venueName: place.name,
+    city: place.city,
+    menu: menu,
+    analysis: analysis,
+    place: place,
+  );
+
+  /// Sends [upload] to the shared menu store in the background;
+  /// [lastUpload] tracks it.
+  void _startUpload(MenuUpload upload) {
     final pending = _menuStore.upload(upload).then((_) {});
     _lastUpload = pending;
     unawaited(pending);
+  }
+
+  /// The open menu's analysis when it counts (a Keton one), else null:
+  /// the only analysis that ever travels with an upload.
+  MenuAnalysed? get _countedAnalysis {
+    final analysis = _analysis;
+    return analysis is MenuAnalysed && analysis.engine.countsAsAnalysis
+        ? analysis
+        : null;
+  }
+
+  /// Names the open menu after the restaurant [place] the user picked
+  /// (issue #651) and, when [share], puts it on KetoClub's map.
+  ///
+  /// The place, and whether it is shared, are kept in the menu's visit
+  /// ([VisitHistoryStore.setPlace]), which names the visit after the
+  /// place; [historyName], [historyCity], [place] and [placeShared] follow
+  /// and listeners are told. The menu's reference is untouched (D23).
+  ///
+  /// It is shared only when [share] is ticked, this build has a menu
+  /// store, the place lies on the map ([RestaurantPlace.canGoOnMap]), the
+  /// menu is in a language an engine answers (D40) and the user's analysis
+  /// consent is on (D24, D42); otherwise the answer is a
+  /// [PlaceNamedOnDevice] naming the first of those that failed. A shared
+  /// menu is uploaded at once, keyed by the place, with the analysis only
+  /// when it counts, and the answer is the store's: [PlaceNamedAndShared]
+  /// or [PlaceShareFailed]. From then on [open] sends it again whenever
+  /// it has a newer analysis that counts. Never throws.
+  Future<PlaceNamingOutcome> namePlace(
+    RestaurantPlace place, {
+    required bool share,
+  }) async {
+    final ref = _ref;
+    final menu = _menu;
+    if (ref == null || menu == null) {
+      return const PlaceNamedOnDevice(PlaceKeptReason.notShared);
+    }
+    final consentGiven = (await _settings.read()).estimationConsentGiven;
+    final kept = !share
+        ? PlaceKeptReason.notShared
+        : !_menuStore.isConfigured || !isStorableSource(ref.source)
+        ? PlaceKeptReason.noStore
+        : unservedLanguageFailure(menu) != null
+        ? PlaceKeptReason.languageNotServed
+        : !place.canGoOnMap
+        ? PlaceKeptReason.outsideMap
+        : !consentGiven
+        ? PlaceKeptReason.consentOff
+        : null;
+    await _history.setPlace(ref, place, shared: kept == null);
+    // Superseded or disposed meanwhile: the history holds the place, and
+    // the upload below still goes; only this screen's state is not moved.
+    if (ref == _ref && !_disposed) {
+      _place = place;
+      _placeShared = kept == null;
+      _historyName = place.name;
+      _historyCity = place.city ?? _historyCity;
+      _renamed = true;
+      notifyListeners();
+    }
+    if (kept != null) return PlaceNamedOnDevice(kept);
+
+    final pending = _menuStore.upload(
+      _placeUpload(ref, menu, place, _countedAnalysis),
+    );
+    _lastUpload = pending.then((_) {});
+    return switch (await pending) {
+      MenuStored(:final created) => PlaceNamedAndShared(created: created),
+      MenuStoreFailed(:final reason) => PlaceShareFailed(reason),
+    };
   }
 
   /// Whether the open menu is a scanned one, whose name and city the user
@@ -993,11 +1226,11 @@ final class MenuController extends ChangeNotifier {
   /// trimmed and an empty one becomes null, which clears it.
   ///
   /// Writes the visit history, updates [historyName] and [historyCity],
-  /// and tells listeners. Then, when the user consents to AI analysis,
-  /// the menu store is configured and a menu is loaded, uploads the menu
-  /// again under the new name and city ([lastUpload] tracks it), with the
-  /// analysis only when the language model made it. A no-op before
-  /// [open].
+  /// and tells listeners. A no-op before [open].
+  ///
+  /// The name and city are this device's own label for the menu: nothing
+  /// is uploaded (issue #651). What the map shows is the restaurant the
+  /// user picked with [namePlace], under that place's own name.
   Future<void> renameVisit({
     required String? name,
     required String? city,
@@ -1011,18 +1244,183 @@ final class MenuController extends ChangeNotifier {
     _historyCity = cleanCity;
     _renamed = true;
     notifyListeners();
+  }
 
-    final menu = _menu;
-    if (menu == null || !_menuStore.isConfigured) return;
-    final appSettings = await _settings.read();
-    if (!appSettings.estimationConsentGiven) return;
-    final analysis = _analysis;
-    _startUpload(
+  /// The venue the open menu belongs to: the one last passed to [open],
+  /// or the improved scan's once [adoptImprovement] has replaced it; null
+  /// before [open].
+  VenueRef? get ref => _ref;
+
+  /// Puts a background job's better answer in place (issue #568, D36, D38):
+  /// [menu] and its [analysis], which arrived after the first answer was
+  /// already on screen.
+  ///
+  /// **The same menu (D38).** When [menu] is the open menu's own reference
+  /// (the job judged the dishes past the server's limit), only [analysis]
+  /// is taken, and only when every verdict in it names a dish of the menu
+  /// on screen: it is saved beside that menu, the visit's counts are
+  /// recorded again, and it is shown. The menu itself is not replaced.
+  ///
+  /// **A scan's better reading (issue #568).** Otherwise both must be
+  /// scans: the open one, and [menu], the server's better reading of the
+  /// same pages.
+  ///
+  /// The better reading has other dishes, so another reference (a scan is
+  /// addressed by its content fingerprint, D23). It takes the first
+  /// reading's place everywhere, so the Recent tab lists the scan once:
+  /// the menu and its analysis are stored under the new reference, the
+  /// visit history records it under the name and city the first one had
+  /// (the user's own, when they renamed it), and only then are the first
+  /// reading's cache and history entries removed. The last venue moves
+  /// with it when it was this scan. Nothing is uploaded: the server
+  /// already holds what it read.
+  ///
+  /// Then [menu] and [analysis] are shown in place of the first reading,
+  /// with the same filter, and listeners are told once. Any load still in
+  /// flight is superseded. Returns whether the menu was replaced: false
+  /// when nothing is open, when [menu] is another menu and the two are not
+  /// both scans, or when [analysis] names a dish the open menu does not
+  /// have. Never throws.
+  Future<bool> adoptImprovement(Menu menu, MenuAnalysed analysis) async {
+    final oldRef = _ref;
+    final current = _menu;
+    final newRef = menu.venueRef;
+    if (oldRef == null || current == null) return false;
+    // No verdicts for a menu in a language no engine answers yet (D40).
+    if (unservedLanguageFailure(menu) != null) return false;
+    if (newRef == oldRef) {
+      return await _adoptVerdicts(oldRef, current, analysis);
+    }
+    if (oldRef.source != MenuSource.scan || newRef.source != MenuSource.scan) {
+      return false;
+    }
+    final generation = ++_generation;
+    final previous = await _history.read(oldRef);
+    final name = _historyName ?? previous?.name ?? menu.venueName;
+    final city = _historyCity ?? previous?.city;
+    await _repository.store(menu);
+    await _repository.saveAnalysis(newRef, analysis);
+    final counts = VerdictCounts.of(menu, analysis);
+    await _history.recordVisit(
+      newRef,
+      name: name,
+      city: city,
+      dishCount: listedDishCount(menu),
+      score: counts.score,
+      greenCount: counts.green,
+      yellowCount: counts.yellow,
+      redCount: counts.red,
+    );
+    // The restaurant the user picked goes with the menu (issue #651).
+    final place = _place ?? previous?.place;
+    if (place != null) {
+      await _history.setPlace(
+        newRef,
+        place,
+        shared: _place != null ? _placeShared : previous?.placeShared ?? false,
+      );
+      // Naming a place renames the visit; the name it had stays.
+      await _history.rename(newRef, name: name, city: city);
+    }
+    if (newRef != oldRef) {
+      // Written before the first reading is forgotten, so an interruption
+      // leaves the scan listed twice rather than not at all.
+      await _history.remove(oldRef);
+      await _repository.remove(oldRef);
+    }
+    await _settings.update(
+      (latest) => latest.lastVenue == oldRef
+          ? latest.copyWith(lastVenue: newRef)
+          : latest,
+    );
+    final notes = await _notes.readAll(newRef);
+    // Disposed, or a later load started meanwhile: the stores already hold
+    // the better reading, and the screen is no longer this one's to change.
+    if (!_isCurrent(generation)) return false;
+    _ref = newRef;
+    _openRef = newRef;
+    _menu = menu;
+    _analysis = analysis;
+    _isFromCache = false;
+    _staleReason = null;
+    _historyName = name;
+    _historyCity = city;
+    _dishNotes = notes;
+    _pageFilter = null;
+    // This replacement superseded whatever was loading; it ends the phase.
+    _phase = LoadPhase.idle;
+    notifyListeners();
+    return true;
+  }
+
+  /// [adoptImprovement] for the open menu itself (D38): [judged] shown
+  /// for [menu], open at [ref], when every verdict names one of its
+  /// dishes; saved beside it and recorded in the visit history first.
+  ///
+  /// Merged dish by dish, by id (issue #578): a dish Keton had already
+  /// judged on screen keeps that verdict, and every other dish takes the
+  /// one [judged] gives its own id. So the dishes before the server's
+  /// limit never change under the user, whatever order or content the
+  /// job's answer has.
+  Future<bool> _adoptVerdicts(
+    VenueRef ref,
+    Menu menu,
+    MenuAnalysed judged,
+  ) async {
+    final ids = <String>{for (final dish in menu.allDishes) dish.id};
+    if (!judged.dishes.every((dish) => ids.contains(dish.dishId))) {
+      return false;
+    }
+    final analysis = _keptKetonVerdicts(menu, _analysis, judged);
+    final generation = ++_generation;
+    await _repository.saveAnalysis(ref, analysis);
+    final previous = await _history.read(ref);
+    final counts = VerdictCounts.of(menu, analysis);
+    await _history.recordVisit(
       ref,
-      menu,
-      analysis is MenuAnalysed && analysis.engine is LlmEngine
-          ? analysis
-          : null,
+      name: _historyName ?? previous?.name ?? menu.venueName,
+      city: _historyCity ?? previous?.city,
+      dishCount: listedDishCount(menu),
+      score: counts.score,
+      greenCount: counts.green,
+      yellowCount: counts.yellow,
+      redCount: counts.red,
+    );
+    if (!_isCurrent(generation)) return false;
+    _analysis = analysis;
+    _dishesJob = null;
+    _phase = LoadPhase.idle;
+    notifyListeners();
+    return true;
+  }
+
+  /// [judged] with the verdict [shown] gave each dish Keton had judged (a
+  /// verdict with a confidence) in place of [judged]'s own, every verdict
+  /// in [menu]'s order and on its own dish id (issue #578). [judged]
+  /// itself when [shown] is not a Keton analysis or holds no Keton verdict.
+  static MenuAnalysed _keptKetonVerdicts(
+    Menu menu,
+    MenuAnalysis? shown,
+    MenuAnalysed judged,
+  ) {
+    if (shown is! MenuAnalysed || shown.engine is! ModelEngine) return judged;
+    final kept = <String, AnalysedDish>{
+      for (final dish in shown.dishes)
+        if (dish.confidence != null) dish.dishId: dish,
+    };
+    if (kept.isEmpty) return judged;
+    final fresh = <String, AnalysedDish>{
+      for (final dish in judged.dishes) dish.dishId: dish,
+    };
+    return MenuAnalysed(
+      dishes: <AnalysedDish>[
+        for (final dish in menu.allDishes) ?(kept[dish.id] ?? fresh[dish.id]),
+      ],
+      unclassified: judged.unclassified,
+      engine: judged.engine,
+      analysedAt: judged.analysedAt,
+      options: judged.options,
+      schemaVersion: judged.schemaVersion,
     );
   }
 
@@ -1128,7 +1526,10 @@ final class MenuController extends ChangeNotifier {
   /// Clears [analysis] first and notifies, so the screen shows [menu]
   /// unjudged under a progress row while the engine runs, rather than
   /// the previous analysis — which may describe other dish text — or
-  /// nothing at all.
+  /// nothing at all. Once the engine answers, [phase] leaves the
+  /// classifying values and listeners are told ([_settle], issue #626),
+  /// before the result is stored: the progress row goes as the answer
+  /// arrives.
   ///
   /// The classifier never throws by contract, but should anything below
   /// it break that, [phase] is put back to [LoadPhase.idle] on the way
@@ -1154,6 +1555,9 @@ final class MenuController extends ChangeNotifier {
         return;
       }
       _analysis = analysis;
+      // The wait is over (issue #626): the answer shows now, not once it
+      // has been stored.
+      _settle();
       if (analysis is MenuAnalysed) {
         await _repository.saveAnalysis(ref, analysis);
       }
@@ -1168,6 +1572,16 @@ final class MenuController extends ChangeNotifier {
     }
   }
 
+  /// Ends the wait a loader stands for (issue #626): [analysis] is
+  /// settled, so [phase] moves to [LoadPhase.settling] and listeners are
+  /// told at once. The screen then shows the answer with no loader beside
+  /// it, while the caller stores it and records the visit; the caller ends
+  /// the load.
+  void _settle() {
+    _phase = LoadPhase.settling;
+    notifyListeners();
+  }
+
   /// Moves [phase] to the classifying value naming [engine], notifying
   /// only when that changes it.
   ///
@@ -1177,7 +1591,6 @@ final class MenuController extends ChangeNotifier {
   void _onEngineStarted(ClassifyingEngine engine) {
     if (!_phase.isClassifying) return;
     final next = switch (engine) {
-      ClassifyingEngine.llm => LoadPhase.classifyingLlm,
       ClassifyingEngine.rules => LoadPhase.classifyingRules,
     };
     if (next == _phase) return;
@@ -1216,10 +1629,8 @@ final class MenuController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// The [ClassificationOptions] [settings] ask for: consent, the
-  /// net-carb limit (issue #57), and the dietary constraints the three
-  /// "Your keto rules" toggles switch on (issue #56), in the fixed order
-  /// [ClassificationOptions.dietaryConstraintsFor] gives them.
+  /// The [ClassificationOptions] [settings] ask for: consent, with the
+  /// rest at its defaults ([ClassificationOptions.fromSettings]).
   ClassificationOptions _optionsFrom(AppSettings settings) {
     final generation = _generation;
     return ClassificationOptions.fromSettings(
@@ -1231,6 +1642,11 @@ final class MenuController extends ChangeNotifier {
       onEngineStarted: (engine) {
         if (_isCurrent(generation)) _onEngineStarted(engine);
       },
+      // The server is judging the dishes past its limit (D38): the screen
+      // follows the job once this load is done.
+      onDishesJobQueued: (jobId) {
+        if (_isCurrent(generation)) _dishesJob = jobId;
+      },
     );
   }
 
@@ -1238,7 +1654,7 @@ final class MenuController extends ChangeNotifier {
   /// [_reusableAnalysis] would reuse it had it been cached — except that
   /// its engine does not matter: a rules result the server stamped with
   /// its reason is an answer too, and classifying again would ask the
-  /// model a second time for the same menu (issue #483). Else null.
+  /// server a second time for the same menu (issue #483). Else null.
   static MenuAnalysed? _arrivedReusable(
     MenuAnalysed? analysis,
     Menu menu,
@@ -1256,7 +1672,7 @@ final class MenuController extends ChangeNotifier {
   /// [options] instead of classifying again, or null when it must
   /// classify. See [open] for the three conditions.
   ///
-  /// [anyEngine] lifts the "made by the model" condition, for an analysis
+  /// [anyEngine] lifts the "counts as an analysis" condition, for one
   /// that arrived with this very fetch ([_arrivedReusable]).
   static MenuAnalysed? _reusableAnalysis(
     CachedMenu? cached,
@@ -1265,10 +1681,15 @@ final class MenuController extends ChangeNotifier {
     bool anyEngine = false,
   }) {
     if (cached == null) return null;
+    // Verdicts an older build kept for a menu in a language no engine
+    // answers yet are never shown (D40).
+    if (unservedLanguageFailure(fetched) != null) return null;
     final analysis = cached.analysis;
     if (analysis is! MenuAnalysed) return null;
-    if (!anyEngine && analysis.engine is! LlmEngine) return null;
-    if (!options.estimationConsentGiven) return null;
+    if (!anyEngine && !analysis.engine.countsAsAnalysis) return null;
+    // Consent is not asked here (issue #641): a stored analysis is shown
+    // without sending anything, and withdrawn consent withholds only new
+    // requests.
     if (TextNormaliser.menuFingerprint(cached.menu) !=
         TextNormaliser.menuFingerprint(fetched)) {
       return null;
@@ -1277,80 +1698,16 @@ final class MenuController extends ChangeNotifier {
     // Issue #213: a cached result from a previous schema version may have
     // stale green verdicts that the new parser would demote. Re-analyse
     // rather than show a potentially wrong green.
-    if (analysis.schemaVersion != MenuResponseParser.schemaVersion) {
+    if (analysis.schemaVersion != MenuAnalysed.currentSchemaVersion) {
       return null;
     }
     return analysis;
   }
 
-  /// Sends [question] to the LLM, grounded in the current [analysis].
-  ///
-  /// Guards: no-ops when [_answerer] is null, when [analysis] is not a
-  /// [MenuAnalysed] with an [LlmEngine], when [question] is blank after
-  /// trimming, or when a question is already in flight. With the
-  /// AI-analysis consent withdrawn since the menu was analysed, nothing is
-  /// sent and the ask fails as [MenuAnalysisFailureReason.consentWithheld]
-  /// (issue #279). The question is
-  /// never persisted, never logged, and never stored in the Hive cache or
-  /// [SettingsStore] (architecture.md D8; issue #214).
-  ///
-  /// Transitions [questionState]: idle/answered/failed → loading → answered
-  /// or failed.
-  Future<void> askQuestion(String question) async {
-    final answerer = _answerer;
-    if (answerer == null) return;
-    final menu = _menu;
-    final analysis = _analysis;
-    if (menu == null || analysis is! MenuAnalysed) return;
-    if (analysis.engine is! LlmEngine) return;
-    if (_questionState == QuestionState.loading) return;
-    final trimmed = question.trim();
-    if (trimmed.isEmpty) return;
-    if (trimmed.length > menuQuestionMaxLength) return;
-
-    _questionState = QuestionState.loading;
-    _questionAnswer = null;
-    _questionFailure = null;
-    notifyListeners();
-
-    // Consent is read at every ask, not taken from when the menu was
-    // analysed: withdrawn in Settings since, nothing is sent (issue #279).
-    final settings = await _settings.read();
-    if (!settings.estimationConsentGiven) {
-      _questionState = QuestionState.failed;
-      _questionFailure = MenuAnalysisFailureReason.consentWithheld;
-      notifyListeners();
-      return;
-    }
-
-    // The question is in the user prompt only, never logged or persisted.
-    final result = await answerer.ask(menu, analysis, trimmed);
-    switch (result) {
-      case MenuQuestionAnswered():
-        _questionState = QuestionState.answered;
-        _questionAnswer = result;
-        _questionFailure = null;
-      case MenuQuestionFailed():
-        _questionState = QuestionState.failed;
-        _questionAnswer = null;
-        _questionFailure = result.reason;
-    }
-    notifyListeners();
-  }
-
-  /// Resets the question sheet to idle, discarding any previous answer or
-  /// failure. A no-op when already idle.
-  void dismissQuestion() {
-    if (_questionState == QuestionState.idle) return;
-    _questionState = QuestionState.idle;
-    _questionAnswer = null;
-    _questionFailure = null;
-    notifyListeners();
-  }
-
   /// Changes [filter], persists it as [AppSettings.lastFilter] (issue
-  /// #55) so the next [open] restores it, and notifies listeners. Does
-  /// not refetch or reclassify.
+  /// #55) so the next [open] of this menu restores it (another menu opens
+  /// unfiltered, issue #625), and notifies listeners. Does not refetch or
+  /// reclassify.
   Future<void> setFilter(MenuFilter filter) async {
     _filter = filter;
     notifyListeners();
@@ -1418,24 +1775,6 @@ final class MenuController extends ChangeNotifier {
       return const <String, AnalysedDish>{};
     }
     return {for (final dish in currentAnalysis.dishes) dish.dishId: dish};
-  }
-
-  /// Whether [verdict] passes the current carb budget, if one is set.
-  ///
-  /// Null budget → always true (no budget active).
-  /// Null verdict → always true (no analysis yet, so never hide).
-  /// Null [AnalysedDish.netCarbsEstimate] → always true (estimate-less
-  /// dishes are never filtered out: the budget only trims dishes the LLM
-  /// estimated, and silently hiding estimate-less dishes would misrepresent
-  /// the menu).
-  /// Otherwise passes when the estimate is ≤ the budget (inclusive).
-  bool _matchesBudget(AnalysedDish? verdict) {
-    final budget = _carbBudget.budgetGrams;
-    if (budget == null) return true;
-    if (verdict == null) return true;
-    final estimate = verdict.netCarbsEstimate;
-    if (estimate == null) return true;
-    return estimate <= budget;
   }
 
   /// Whether [verdict] belongs in [visibleRows] under the current

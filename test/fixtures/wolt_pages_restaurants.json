@@ -412,6 +412,72 @@
               "blurhash": "j2UeTQ1bJ3DaYWq"
             }
           }
+        },
+        {
+          "title": "גריל הסדנאות",
+          "template": "venue-large",
+          "track_id": "venue-hasadnaot-grill",
+          "link": {
+            "target": "hasadnaot0001",
+            "type": "venue-id"
+          },
+          "venue": {
+            "id": "hasadnaot0001",
+            "slug": "hasadnaot-grill",
+            "name": "גריל הסדנאות",
+            "country": "ISR",
+            "city": "",
+            "currency": "ILS",
+            "delivers": true,
+            "price_range": 2,
+            "product_line": "restaurant",
+            "badges": [],
+            "promotions": [],
+            "address": "הסדנאות 10, הרצליה",
+            "location": [
+              34.8436,
+              32.1663
+            ],
+            "tags": [
+              "grill"
+            ],
+            "online": true,
+            "estimate": 35,
+            "estimate_range": "30-40"
+          }
+        },
+        {
+          "title": "סלטי סוקולוב",
+          "template": "venue-large",
+          "track_id": "venue-sokolov-salads",
+          "link": {
+            "target": "sokolov0001",
+            "type": "venue-id"
+          },
+          "venue": {
+            "id": "sokolov0001",
+            "slug": "sokolov-salads",
+            "name": "סלטי סוקולוב",
+            "country": "ISR",
+            "city": "",
+            "currency": "ILS",
+            "delivers": true,
+            "price_range": 2,
+            "product_line": "restaurant",
+            "badges": [],
+            "promotions": [],
+            "address": "סוקולוב 81 רמת השרון",
+            "location": [
+              34.8394,
+              32.1461
+            ],
+            "tags": [
+              "salad"
+            ],
+            "online": true,
+            "estimate": 35,
+            "estimate_range": "30-40"
+          }
         }
       ]
     }

@@ -162,6 +162,82 @@ void main() {
     });
   });
 
+  group('WebsiteMenuLocator.locate skips the platforms (issue #603)', () {
+    test('a JSON-LD hasMenu on Wolt or 10bis is skipped for the next', () {
+      const html =
+          '<script type="application/ld+json">{"@type": "Restaurant", '
+          '"hasMenu": ["https://wolt.com/he/isr/tel-aviv/restaurant/x", '
+          '{"url": "https://www.10bis.co.il/next/restaurants/menu/'
+          'delivery/42"}, "/our-food"]}</script><a href="/menu">Menu</a>';
+
+      final location = WebsiteMenuLocator.locate(html, _home);
+
+      expect(
+        (location as MenuLinkFound).uri,
+        Uri.parse('https://cafe-noir.example/our-food'),
+      );
+    });
+
+    test('a menu PDF on any platform host loses to any other PDF', () {
+      final html = StringBuffer();
+      for (final host in <String>[
+        'WOLT.com.',
+        'cdn.wolt.com',
+        'wolt.app.link',
+        'www.10bis.co.il',
+        'pay.tabit.cloud',
+        'tabitisrael.co.il',
+        'www.tabitorder.co.il',
+        'tabit.us',
+        'ontopo.com',
+        'ontopo.co.il',
+      ]) {
+        html.write('<a href="https://$host/files/menu.pdf">Menu</a>');
+      }
+      html.write('<a href="/docs/today.pdf">Today</a>');
+
+      final location = WebsiteMenuLocator.locate(html.toString(), _home);
+
+      expect(
+        (location as MenuLinkFound).uri,
+        Uri.parse('https://cafe-noir.example/docs/today.pdf'),
+      );
+    });
+
+    test('a page with only platform links finds nothing', () {
+      const html =
+          '<script type="application/ld+json">{"hasMenu": '
+          '"https://tabitisrael.co.il/tabit-order?siteName=x"}</script>'
+          '<a href="https://ontopo.co.il/en/x/menu">Menu</a>'
+          '<a href="https://wolt.com/menu.pdf">Menu</a>';
+
+      expect(WebsiteMenuLocator.locate(html, _home), isA<NoMenuLink>());
+    });
+
+    test('a page on a platform follows none of its own links', () {
+      final location = WebsiteMenuLocator.locate(
+        '<script type="application/ld+json">{"hasMenu": "menu"}</script>'
+        '<a href="/en/x/menu">Menu</a><a href="menu.pdf">תפריט</a>',
+        Uri.parse('https://ontopo.co.il/en/x/'),
+      );
+
+      expect(location, isA<NoMenuLink>());
+    });
+
+    test('a lookalike host is an ordinary site', () {
+      final location = WebsiteMenuLocator.locate(
+        '<a href="https://notwolt.com/menu.pdf">Menu</a>'
+        '<a href="/docs/today.pdf">Today</a>',
+        _home,
+      );
+
+      expect(
+        (location as MenuLinkFound).uri,
+        Uri.parse('https://notwolt.com/menu.pdf'),
+      );
+    });
+  });
+
   group('WebsiteMenuLocator.menuText', () {
     test('reads a 100 KB run of marks or spaces in linear time', () {
       for (final run in const ['-', ':', '.', ' ', ' .', '-  ']) {
@@ -340,16 +416,159 @@ Tiramisu'''
     test('separate: a single-line block is a dish with no description', () {
       const html =
           '<p>Olives</p><p>12</p><p>12</p><p>Bread</p><p>- warm</p>'
-          '<p>15</p><p>:</p><p>9</p>';
+          '<p>15</p><p>:</p><p>9</p><p>Soup</p><p>30</p>';
 
       expect(
         WebsiteMenuLocator.menuText(html),
         '''
 Olives
 Bread
-- warm'''
+- warm
+Soup'''
             .trim(),
       );
+    });
+  });
+
+  group('WebsiteMenuLocator.menuText reads only the menu (#634)', () {
+    const menu =
+        '<p>מגוון ארוחות</p>'
+        '<p>ארוחה ראשונה |</p><p>89</p><p>ביצים לבחירה, סלט טרי ולחם הבית.</p>'
+        '<p>| ארוחה שנייה</p><p>75</p><p>שקשוקה חריפה, טחינה, סלט ולחם הבית.</p>'
+        '<p>ארוחה קלה ·</p><p>65</p><p>טוסט עם גבינה, סלט קטן וקפה.</p>'
+        '<p>ארוחה מתוקה /</p><p>32</p><p>יוגורט כבשים, גרנולה, פירות העונה ודבש.</p>';
+
+    test('a zero count above the menu does not start it', () {
+      // Arrange: the site's navigation, each link list closed by a
+      // cart's or a search's count of 0.
+      const html =
+          '<header><p>הסיפור שלנו</p><p>סניפים</p><p>שירות לקוחות</p>'
+          '<p>0</p><p>ניקוי</p><p>נמצאו תוצאות</p><p>לכל התוצאות</p>'
+          '<p>₪0.00</p></header><main>$menu</main>';
+
+      // Act
+      final text = WebsiteMenuLocator.menuText(html);
+
+      // Assert
+      expect(text, isNot(contains('סניפים')));
+      expect(text, isNot(contains('שירות לקוחות')));
+      expect(text, startsWith('מגוון ארוחות:'));
+    });
+
+    test('a dish name loses a separator at either end', () {
+      // Act
+      final text = WebsiteMenuLocator.menuText('<main>$menu</main>');
+
+      // Assert
+      expect(
+        text,
+        '''
+מגוון ארוחות:
+ארוחה ראשונה
+- ביצים לבחירה, סלט טרי ולחם הבית.
+ארוחה שנייה
+- שקשוקה חריפה, טחינה, סלט ולחם הבית.
+ארוחה קלה
+- טוסט עם גבינה, סלט קטן וקפה.
+ארוחה מתוקה
+- יוגורט כבשים, גרנולה, פירות העונה ודבש.'''
+            .trim(),
+      );
+    });
+  });
+
+  group('WebsiteMenuLocator.menuText needs evidence of a menu (#577)', () {
+    for (final name in <String>[
+      'not_a_menu_events_calendar.html',
+      'not_a_menu_news_headlines.html',
+      'not_a_menu_reviews.html',
+      'not_a_menu_table_of_contents.html',
+    ]) {
+      test('$name has priced lines but is not a menu', () {
+        expect(WebsiteMenuLocator.menuText(_fixture(name)), isNull);
+      });
+    }
+
+    test('every real menu fixture still reads', () {
+      for (final name in <String>[
+        'menu_page_inline_prices.html',
+        'menu_page_separate_prices.html',
+        'name_price_description_menu.html',
+        'price_label_menu.html',
+      ]) {
+        expect(WebsiteMenuLocator.menuText(_fixture(name)), isNotNull);
+      }
+    });
+
+    /// Two priced dishes that are evidence of a menu, then [extra].
+    String? withTwoDishes(String extra) =>
+        WebsiteMenuLocator.menuText('<p>Steak 90</p><p>Salmon 80</p>$extra');
+
+    test('a third dish makes a menu of two', () {
+      expect(withTwoDishes('<p>Burger 60</p>'), isNotNull);
+      expect(withTwoDishes(''), isNull);
+    });
+
+    test('a year, a rating or a count is not a price', () {
+      expect(withTwoDishes('<p>Opening night 2026</p>'), isNull);
+      expect(withTwoDishes('<p>Opening night 1900</p>'), isNull);
+      expect(withTwoDishes('<p>Rated 4.8</p>'), isNull);
+      expect(withTwoDishes('<p>Extra egg 5</p>'), isNull);
+      // 80 then 81: a count.
+      expect(withTwoDishes('<p>Burger 81</p>'), isNull);
+      // Neither a year nor a rating, nor one more than 80.
+      expect(withTwoDishes('<p>Cellar 2100</p>'), isNotNull);
+      expect(withTwoDishes('<p>Cellar 1899</p>'), isNotNull);
+      expect(withTwoDishes('<p>Extra egg 5.5</p>'), isNotNull);
+      expect(withTwoDishes('<p>Burger 80.5</p>'), isNotNull);
+      expect(withTwoDishes('<p>Burger 82</p>'), isNotNull);
+    });
+
+    test('a price written with a currency or a label always counts', () {
+      expect(withTwoDishes('<p>Espresso ₪4</p>'), isNotNull);
+      expect(withTwoDishes('<p>Port 1977 NIS</p>'), isNotNull);
+      expect(withTwoDishes('<p>Burger price: 81</p>'), isNotNull);
+    });
+
+    test('a count runs through prices on their own lines too', () {
+      const days =
+          '<p>Yoga</p><p>14</p><p>Pilates</p><p>15</p><p>Running</p><p>16</p>'
+          '<p>Swimming</p><p>17</p>';
+      expect(WebsiteMenuLocator.menuText(days), isNull);
+      expect(
+        WebsiteMenuLocator.menuText(days.replaceFirst('15', '25')),
+        isNotNull,
+      );
+    });
+
+    test('a dish name needs a two-letter word, and no ! or ?', () {
+      expect(withTwoDishes('<p>ו 60</p>'), isNull);
+      expect(withTwoDishes('<p>Book now! 60</p>'), isNull);
+      expect(withTwoDishes('<p>Hungry? 60</p>'), isNull);
+      expect(withTwoDishes('<p>Ox 60</p>'), isNotNull);
+    });
+
+    test('a name of more than twelve words is not a dish', () {
+      final twelve = List<String>.filled(12, 'word').join(' ');
+      expect(withTwoDishes('<p>$twelve 60</p>'), isNotNull);
+      expect(withTwoDishes('<p>$twelve more 60</p>'), isNull);
+    });
+
+    test('a description over 300 characters is not a dish', () {
+      // Sixty words, 300 characters: Burger's description, not a header.
+      final fits = '${'abcd ' * 59}abcde';
+      expect(fits.length, WebsiteMenuLocator.dishDescriptionMaxChars);
+      String? burgerAbout(String about) => WebsiteMenuLocator.menuText(
+        '<p>Steak 90</p><p>Burger 60</p><p>$about</p><p>Fries 20</p>',
+      );
+
+      expect(burgerAbout(fits), contains('Burger\n- abcd'));
+      expect(burgerAbout('${fits}f'), isNull);
+    });
+
+    test('a name counts once', () {
+      expect(withTwoDishes('<p>Salmon 60</p>'), isNull);
+      expect(withTwoDishes('<p>Salmon 60</p><p>Tuna 70</p>'), isNotNull);
     });
   });
 
@@ -404,6 +623,25 @@ Bread
           <String, Object?>{'hasMenu': 7},
         ], _home),
         isNull,
+      );
+    });
+
+    test('a hasMenu or Menu url on a platform is skipped (#603)', () {
+      expect(
+        JsonLdMenuMapper.menuUrlFrom(<Object?>[
+          <String, Object?>{'hasMenu': 'https://ontopo.co.il/en/x/menu'},
+          <String, Object?>{'@type': 'Menu', 'url': 'https://tabit.us/m'},
+        ], _home),
+        isNull,
+      );
+      expect(
+        JsonLdMenuMapper.menuUrlFrom(<Object?>[
+          <String, Object?>{
+            'hasMenu': <String, Object?>{'@id': 'https://pay.tabit.cloud/m'},
+          },
+          <String, Object?>{'@type': 'Menu', 'url': '/food'},
+        ], _home),
+        Uri.parse('https://cafe-noir.example/food'),
       );
     });
   });

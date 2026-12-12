@@ -6,19 +6,12 @@ import 'package:http/http.dart' as http;
 import 'package:ketoclub/services/classifier/backend_menu_classifier.dart';
 import 'package:ketoclub/services/classifier/backend_scanned_menu_classifier.dart';
 import 'package:ketoclub/services/classifier/classifier_router.dart';
-import 'package:ketoclub/services/classifier/fallback_classifiers.dart';
 import 'package:ketoclub/services/classifier/heuristic_menu_classifier.dart';
-import 'package:ketoclub/services/classifier/llm_menu_classifier.dart';
-import 'package:ketoclub/services/classifier/llm_menu_question_answerer.dart';
 import 'package:ketoclub/services/classifier/menu_classifier.dart';
+import 'package:ketoclub/services/classifier/scan_improvement_client.dart';
 import 'package:ketoclub/services/classifier/scanned_classifier_router.dart';
 import 'package:ketoclub/services/classifier/scanned_menu_classifier.dart';
-import 'package:ketoclub/services/classifier/vision_menu_classifier.dart';
 import 'package:ketoclub/services/community/menu_store_client.dart';
-import 'package:ketoclub/services/llm/backend_chat_client.dart';
-import 'package:ketoclub/services/llm/fallback_chat_client.dart';
-import 'package:ketoclub/services/llm/gemini_chat_client.dart';
-import 'package:ketoclub/services/llm/llm_chat_client.dart';
 import 'package:ketoclub/services/location/geolocator_location_service.dart';
 import 'package:ketoclub/services/menu/backend/backend_menu_adapter.dart';
 import 'package:ketoclub/services/menu/fallback_menu_adapter.dart';
@@ -33,6 +26,7 @@ import 'package:ketoclub/services/menu/wolt/wolt_adapter.dart';
 import 'package:ketoclub/services/place/backend_place_search_service.dart';
 import 'package:ketoclub/services/place/fallback_place_search_service.dart';
 import 'package:ketoclub/services/place/photon/photon_place_search_service.dart';
+import 'package:ketoclub/services/place/photon/photon_restaurant_search_service.dart';
 import 'package:ketoclub/services/place/place_search_service.dart';
 import 'package:ketoclub/services/platform/app_info.dart';
 import 'package:ketoclub/services/platform/app_logger.dart';
@@ -42,20 +36,23 @@ import 'package:ketoclub/services/platform/device_page_picker.dart';
 import 'package:ketoclub/services/platform/external_link_opener.dart';
 import 'package:ketoclub/services/platform/image_downscaler.dart';
 import 'package:ketoclub/services/platform/menu_sharer.dart';
+import 'package:ketoclub/services/platform/pdf/isolate_pdf_shrinker.dart';
+import 'package:ketoclub/services/platform/pdf/pdf_picture_codec.dart';
+import 'package:ketoclub/services/platform/pdf/pdf_shrinker.dart';
 import 'package:ketoclub/services/platform/qr_scanner.dart';
 import 'package:ketoclub/services/platform/scan_budget.dart';
 import 'package:ketoclub/services/platform/screen_brightness.dart';
-import 'package:ketoclub/services/storage/api_key_store.dart';
+import 'package:ketoclub/services/restaurant/backend_restaurant_map_service.dart';
 import 'package:ketoclub/services/storage/install_id_store.dart';
 import 'package:ketoclub/services/storage/menu_cache.dart';
+import 'package:ketoclub/services/storage/my_places_store.dart';
 import 'package:ketoclub/services/storage/notes_store.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
 import 'package:ketoclub/services/storage/visit_history_store.dart';
-import 'package:ketoclub/services/venue/backend_venue_search_service.dart';
-import 'package:ketoclub/services/venue/venue_search_service.dart';
 import 'package:ketoclub/services/venue/wolt/wolt_venue_search_service.dart';
 import 'package:ketoclub/state/app_dependencies.dart';
 import 'package:ketoclub/state/scanned_pages_registry.dart';
+import 'package:ketoclub/utils/map_tiles.dart';
 import 'package:ketoclub/widgets/mobile_qr_scanner.dart';
 import 'package:screen_brightness/screen_brightness.dart' as plugin;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -71,21 +68,32 @@ const String _menuCachePinsBoxName = 'menu_cache_pins';
 /// (issue #307): one entry per menu opened on this device.
 const String _menuHistoryBoxName = 'menu_history';
 
+/// The name of the Hive box holding My places (issue #655): the liked
+/// restaurants, the dishes that worked or did not, the usual orders.
+const String _myPlacesBoxName = 'my_places';
+
 /// KetoClub's own backend, read at build time (`backend_plan.md` §4.1).
 /// Empty when the app was built with no `--dart-define=KETOCLUB_BACKEND_URL=…`,
 /// which is every build until issue #99 adds a Settings override.
 ///
 /// **D25 amends D17: every platform, phones included, asks the backend
-/// first when this is set** (issue #331). Menus arrive with their analysis
-/// from its complete-result routes ([menuAdaptersFor]), a menu the app
-/// already holds and a scan's pages are classified there
-/// ([llmClassifierFor], [scannedClassifierFor]), venue search goes through
-/// it ([venueSearchFor]) and so do menu questions ([chatClientFor]). Each
-/// keeps the engine the app used before D25 as its fallback — on a phone
-/// Wolt, 10bis and the user's own Gemini key; on web the raw proxy routes
-/// ([menuProxyBase]) and the backend's chat route — so the backend stays an
-/// accelerator, never a dependency (D11). With no address every selector
-/// answers exactly the graph the app had before D25.
+/// first when this is set** (issue #331). A restaurant website's menu
+/// arrives with its analysis from its complete-result route
+/// ([websiteMenuAdapterFor]), and a menu the app already holds and a
+/// scan's pages are classified there ([menuClassifierFor],
+/// [scannedClassifierFor]). The website menu keeps the device's own
+/// reader as its fallback, so the backend stays an accelerator, never a
+/// dependency (D11).
+///
+/// **The backend never fetches Wolt or 10bis (D39).** Their menus and
+/// Wolt's venue search are read by a phone itself, and a browser reads
+/// neither: both platforms refuse a browser's request.
+///
+/// **The device's only engine is the rule engine (D32).** A menu the
+/// backend could not classify is classified by it; a scan the backend
+/// could not read is not read at all. With no address
+/// every text menu is the rule engine's and scanning says it is not
+/// available yet.
 ///
 /// The shared menu store (D24) uses the same address on every platform
 /// through [BackendMenuStoreClient]; with none configured that client
@@ -95,13 +103,28 @@ const String _configuredBackendUrl = String.fromEnvironment(
   'KETOCLUB_BACKEND_URL',
 );
 
+/// The map's tile URL template (issue #653), with `{z}`, `{x}` and `{y}`:
+/// `--dart-define=KETOCLUB_MAP_TILE_URL=…`. Empty means OpenStreetMap's own
+/// tiles ([defaultMapTileUrl]), whose usage policy then applies.
+const String _configuredMapTileUrl = String.fromEnvironment(
+  'KETOCLUB_MAP_TILE_URL',
+);
+
+/// The credit the tile provider requires, drawn on the map:
+/// `--dart-define=KETOCLUB_MAP_ATTRIBUTION=…`. Empty means OpenStreetMap's
+/// credit for its own tiles, or the provider's host for any other.
+const String _configuredMapAttribution = String.fromEnvironment(
+  'KETOCLUB_MAP_ATTRIBUTION',
+);
+
 /// KetoClub's backend address parsed from [configured], or null when there
 /// is none (`backend_plan.md` §4.1).
 ///
 /// Only an absolute `http` or `https` URI with a host is accepted; a blank,
 /// malformed or non-http(s) value is treated the same as "not configured"
 /// rather than risking a request to a nonsense address. A null result is
-/// what makes [BackendChatClient] answer `notConfigured` without any I/O.
+/// what makes [BackendMenuClassifier] answer `notConfigured` without any
+/// I/O.
 ///
 /// A pure, top-level function rather than a private helper so
 /// `di_test.dart` can cover every branch without a `--dart-define` of its
@@ -114,16 +137,13 @@ Uri? backendBaseUrl(String configured) {
   return uri;
 }
 
-/// Whether the *direct* [WoltMenuAdapter], `TenBisAdapter` and
-/// `WoltVenueSearchService` should route through KetoClub's raw proxy
-/// routes instead of calling the platform directly, and at what address
-/// (`backend_plan.md` §3.3, §4.1, issue #122).
+/// Whether the device's own website reader ([websiteFetcherFor]) should
+/// fetch a restaurant's site through KetoClub's website route instead of
+/// directly, and at what address (`backend_plan.md` §3.3, §4.1, D19).
 ///
-/// Since D25 those are the fallbacks behind the backend's complete-result
-/// routes ([menuAdaptersFor], [venueSearchFor]) and, with no backend, the
-/// only adapters. Only a browser needs the raw proxy — native HTTP has no
-/// CORS problem to route around, so a phone's fallback reads the platform
-/// itself — and only when [configured] is a usable [backendBaseUrl].
+/// Only a browser needs it — native HTTP has no CORS problem to route
+/// around — and only when [configured] is a usable [backendBaseUrl].
+/// Wolt and 10bis are never proxied (D39).
 ///
 /// A pure, top-level function rather than a private helper so
 /// `di_test.dart` can cover every branch without a `--dart-define` of its
@@ -152,153 +172,74 @@ WebsiteFetcher websiteFetcherFor({
         client: client,
         proxyBase: proxyBase,
         installIdStore: installIdStore,
+        connectivity: connectivity,
       )
     : DirectWebsiteFetcher(client: client, connectivity: connectivity);
 
-/// Where the user's own Gemini API key is kept, or null when this build
-/// has none (architecture.md D17).
-///
-/// Off the web — iOS and Android — the app calls Gemini directly with a
-/// key the user pastes into Settings, kept in the platform's secure
-/// storage. In a browser the backend holds the key (D12), so there is no
-/// store, and so no key field in Settings. Constructing the store touches
-/// no platform channel.
-///
-/// A pure, top-level function rather than a private helper so
-/// `di_test.dart` can cover both branches, as with [menuProxyBase].
-ApiKeyStore? apiKeyStoreFor({required bool runsInBrowser}) =>
-    runsInBrowser ? null : const SecureApiKeyStore();
+/// What keeps every scanned page, and a website's PDF, under the scan
+/// upload limit (architecture.md D35): photographs re-encoded, PDFs
+/// rewritten in pure Dart to keep what the server's reader reads, off the
+/// UI thread where the platform has one to spare.
+const ScanBudget _scanBudget = ScanBudget(
+  downscaler: JpegImageDownscaler(),
+  pdfShrinker: IsolatePdfShrinker(
+    RewritingPdfShrinker(codec: ImagePdfPictureCodec()),
+  ),
+);
 
-/// The chat client the device's own model engines send through: the
-/// `LlmMenuClassifier` and `VisionMenuClassifier` that the backend's
-/// classifiers fall back to, and that are the only engines with no backend
-/// (architecture.md §9, D12, D17, D25).
+/// The menu screen's classifier (architecture.md §6.2, D25, D32): a
+/// `RoutingMenuClassifier` with a [BackendMenuClassifier] for [backendBase]
+/// in its remote slot and [heuristic] as its fallback, pre-checking
+/// [connectivity].
 ///
-/// With an [apiKeyStore] — iOS and Android, see [apiKeyStoreFor] — it is
-/// a [GeminiChatClient] calling Google directly with the user's key, and
-/// [backendBase] is ignored: the backend was already asked first, by the
-/// classifier in front of this engine. Without one — the web build — it is
-/// a [BackendChatClient] posting to [backendBase], which answers
-/// `notConfigured` without I/O when that is null. Keying the choice on
-/// the store, not on the platform again, is what keeps "the key field
-/// Settings shows" and "the client that reads the key" from disagreeing.
-LlmChatClient deviceChatClientFor({
-  required http.Client client,
-  required ApiKeyStore? apiKeyStore,
+/// The router asks for consent and connectivity before anything leaves
+/// the device, then sends the menu to the backend's classify route,
+/// which answers with Keton or its own rule engine; any failure but
+/// `noDishesFound` falls back to [heuristic], stamped with the reason.
+/// With no [backendBase] the backend classifier answers `notConfigured`
+/// without I/O, so every menu is the rule engine's. Constructing it
+/// performs no I/O.
+MenuClassifier menuClassifierFor({
   required Uri? backendBase,
-  required InstallIdStore installIdStore,
-}) => apiKeyStore != null
-    ? GeminiChatClient(client: client, apiKeyStore: apiKeyStore)
-    : BackendChatClient(
-        client: client,
-        baseUrl: backendBase,
-        installIdStore: installIdStore,
-      );
-
-/// The chat client a caller with nothing in front of it sends through —
-/// the menu question answerer (architecture.md §9.5, D25).
-///
-/// It prefers KetoClub's backend when one is configured, and the phone's
-/// own Gemini key is the fallback: on a phone with both, a
-/// [FallbackChatClient] over a [BackendChatClient] and the
-/// [deviceChatClientFor] client. Everywhere else it is the
-/// [deviceChatClientFor] client itself: the web build already goes
-/// through the backend, and a phone with no backend calls Google
-/// directly (D17).
-LlmChatClient chatClientFor({
   required http.Client client,
-  required ApiKeyStore? apiKeyStore,
-  required Uri? backendBase,
   required InstallIdStore installIdStore,
-}) {
-  final device = deviceChatClientFor(
+  required MenuClassifier heuristic,
+  required Connectivity connectivity,
+}) => RoutingMenuClassifier(
+  BackendMenuClassifier(
     client: client,
-    apiKeyStore: apiKeyStore,
-    backendBase: backendBase,
+    baseUrl: backendBase,
     installIdStore: installIdStore,
-  );
-  if (apiKeyStore == null || backendBase == null) return device;
-  return FallbackChatClient(
-    primary: BackendChatClient(
-      client: client,
-      baseUrl: backendBase,
-      installIdStore: installIdStore,
-    ),
-    fallback: device,
-  );
-}
+  ),
+  heuristic,
+  connectivity,
+);
 
-/// The engine in the language-model slot of the menu screen's
-/// `RoutingMenuClassifier` (architecture.md §6.2, D25).
+/// The Scan tab's reader of photographed and PDF pages (architecture.md
+/// D15, D25, D32), also used for a website's PDF menu (D19).
 ///
-/// With a [backendBase] it is a [FallbackMenuClassifier] asking a
-/// [BackendMenuClassifier] there first and [device] — the
-/// `LlmMenuClassifier` the app used before D25 — when the backend could
-/// not answer. Without one it is [device] alone. Either way it sits behind
-/// the router, which checks consent and connectivity before anything
-/// leaves the device. Constructing it performs no I/O.
-MenuClassifier llmClassifierFor({
-  required Uri? backendBase,
-  required http.Client client,
-  required InstallIdStore installIdStore,
-  required MenuClassifier device,
-}) => backendBase == null
-    ? device
-    : FallbackMenuClassifier(
-        primary: BackendMenuClassifier(
-          client: client,
-          baseUrl: backendBase,
-          installIdStore: installIdStore,
-        ),
-        fallback: device,
-      );
-
-/// The engine in the vision slot of the Scan tab's
-/// `RoutingScannedMenuClassifier` (architecture.md D15, D25).
-///
-/// With a [backendBase] it is a [FallbackScannedMenuClassifier] asking a
-/// [BackendScannedMenuClassifier] there first and [device] — the
-/// `VisionMenuClassifier` the app used before D25 — when the backend could
-/// not answer. Without one it is [device] alone. Either way it sits behind
-/// the router, which checks consent and connectivity before a page leaves
-/// the device. Constructing it performs no I/O.
+/// With a [backendBase] it is a `RoutingScannedMenuClassifier` — consent,
+/// then [connectivity] — in front of a [BackendScannedMenuClassifier]
+/// there: the backend's scan route, which answers 503 `notConfigured`
+/// until the server has a reader that needs no tokens (#506, #507).
+/// Nothing on the device reads a page, so there is no fallback. Without
+/// one it is an [UnavailableScannedMenuClassifier], which answers
+/// `notConfigured` without I/O, and the Scan tab says reading photographs
+/// is not available yet. Constructing either performs no I/O.
 ScannedMenuClassifier scannedClassifierFor({
   required Uri? backendBase,
   required http.Client client,
   required InstallIdStore installIdStore,
-  required ScannedMenuClassifier device,
+  required Connectivity connectivity,
 }) => backendBase == null
-    ? device
-    : FallbackScannedMenuClassifier(
-        primary: BackendScannedMenuClassifier(
+    ? const UnavailableScannedMenuClassifier()
+    : RoutingScannedMenuClassifier(
+        reader: BackendScannedMenuClassifier(
           client: client,
           baseUrl: backendBase,
           installIdStore: installIdStore,
         ),
-        fallback: device,
-      );
-
-/// The venue search the Discovery screen uses (architecture.md D13, D25).
-///
-/// With a [backendBase] it is a [FallbackVenueSearchService] asking a
-/// [BackendVenueSearchService] there first and [direct] — the
-/// `WoltVenueSearchService` the app used before D25 — when the backend
-/// could not answer. Without one it is [direct] alone. Constructing it
-/// sends nothing.
-VenueSearchService venueSearchFor({
-  required Uri? backendBase,
-  required http.Client client,
-  required InstallIdStore installIdStore,
-  required VenueSearchService direct,
-}) => backendBase == null
-    ? direct
-    : FallbackVenueSearchService(
-        primary: BackendVenueSearchService(
-          client: client,
-          baseUrl: backendBase,
-          installIdStore: installIdStore,
-        ),
-        fallback: direct,
+        connectivity: connectivity,
       );
 
 /// The street search behind the location picker (issue #449, D28).
@@ -327,50 +268,47 @@ PlaceSearchService placeSearchFor({
         );
 }
 
-/// How long a [BackendMenuAdapter] waits for a menu and its analysis.
-///
-/// A cold analysis of a 20-dish menu was measured at 33.5 s through the
-/// backend (architecture.md §17.1, #165), and the backend's own Gemini
-/// call may take up to 110 s, so the fetch is given the same two minutes
-/// as a direct model call (`llmRequestTimeout`'s value).
+/// How long a [BackendMenuAdapter] waits for a website's menu and its
+/// analysis: the same two minutes as a classify call
+/// (`analysisRequestTimeout`'s value), since the server fetches, reads and
+/// classifies in that one request.
 const Duration backendMenuTimeout = Duration(seconds: 120);
 
-/// The menu adapters the menu screen's repository reads through
-/// (architecture.md §6.1, D25), one per entry of [direct] and in its order.
+/// The adapter a restaurant website's menu is read through
+/// (architecture.md D19, D25).
 ///
-/// With a [backendBase] each is a [FallbackMenuAdapter] asking a
-/// [BackendMenuAdapter] for the same source first — the menu and its
-/// analysis in one request, under the options [readOptions] answers — and
-/// the [direct] adapter when the backend could not serve it. The backend
-/// is asked only while those options carry the user's AI-analysis
-/// consent: its routes analyse what they read, so without it the device
-/// reads the menu its own way. Without a [backendBase] the answer is
-/// [direct] itself. Constructing any of them performs no I/O.
-List<PlatformMenuAdapter> menuAdaptersFor({
+/// With a [backendBase] it is a [FallbackMenuAdapter] asking a
+/// [BackendMenuAdapter] there first — the menu and its analysis in one
+/// request, under the options [readOptions] answers — and [direct], the
+/// device's own `WebsiteMenuAdapter`, when the backend could not serve it.
+/// The backend is asked only while those options carry the user's
+/// analysis consent: its route analyses what it reads, so without it the
+/// device reads the menu its own way. Without a [backendBase] the answer
+/// is [direct] itself. [connectivity] lets the backend adapter tell a
+/// device that looks offline from a server that is down (issue #637). Constructing either performs no I/O.
+PlatformMenuAdapter websiteMenuAdapterFor({
   required Uri? backendBase,
   required http.Client client,
   required InstallIdStore installIdStore,
   required Future<ClassificationOptions> Function() readOptions,
-  required List<PlatformMenuAdapter> direct,
+  required PlatformMenuAdapter direct,
+  Connectivity? connectivity,
 }) {
   if (backendBase == null) return direct;
   Future<bool> consentGiven() async =>
       (await readOptions()).estimationConsentGiven;
-  return <PlatformMenuAdapter>[
-    for (final adapter in direct)
-      FallbackMenuAdapter(
-        primary: BackendMenuAdapter(
-          client: client,
-          baseUrl: backendBase,
-          installIdStore: installIdStore,
-          source: adapter.source,
-          readOptions: readOptions,
-          timeout: backendMenuTimeout,
-        ),
-        fallback: adapter,
-        usePrimary: consentGiven,
-      ),
-  ];
+  return FallbackMenuAdapter(
+    primary: BackendMenuAdapter(
+      client: client,
+      baseUrl: backendBase,
+      installIdStore: installIdStore,
+      readOptions: readOptions,
+      timeout: backendMenuTimeout,
+      connectivity: connectivity,
+    ),
+    fallback: direct,
+    usePrimary: consentGiven,
+  );
 }
 
 /// The QR scanner behind the Scan tab's "Scan QR code" action (issue #182),
@@ -421,58 +359,23 @@ AppDependencies buildDependencies() {
   // graph the app had before D25.
   final backendBase = backendBaseUrl(_configuredBackendUrl);
 
-  // iOS and Android: the user's own Gemini key, read by the direct
-  // client and written by Settings (architecture.md D17). Web: null.
-  final apiKeyStore = apiKeyStoreFor(runsInBrowser: kIsWeb);
-
   const logger = DeveloperLogAppLogger();
   const heuristic = HeuristicMenuClassifier(clock: clock);
-  // One chat client for the device's own engines that reach the model:
-  // the text classifier and the scan path's vision classifier (issue
-  // #89). With a backend they are the fallback behind its classifiers;
-  // without one, the engines themselves. Each is one request per call
-  // (D6).
-  final deviceChatClient = deviceChatClientFor(
-    client: client,
-    apiKeyStore: apiKeyStore,
-    backendBase: backendBase,
-    installIdStore: installIdStore,
-  );
-  final llm = llmClassifierFor(
-    backendBase: backendBase,
-    client: client,
-    installIdStore: installIdStore,
-    device: LlmMenuClassifier(deviceChatClient, clock),
-  );
-  // The question answerer (architecture.md D6, §9.5): one request per
-  // explicit user question, never automatic, through the backend first
-  // when there is one.
-  final menuQuestionAnswerer = LlmMenuQuestionAnswerer(
-    chatClientFor(
-      client: client,
-      apiKeyStore: apiKeyStore,
-      backendBase: backendBase,
-      installIdStore: installIdStore,
-    ),
-  );
   final settingsStore = PrefsSettingsStore(load: SharedPreferences.getInstance);
   // The options the menu screen builds from Settings, read on use: the
   // backend's menu routes and a website's PDF read classify under them, so
   // the analysis either caches is one the menu screen reuses.
   Future<ClassificationOptions> readOptions() async =>
       ClassificationOptions.fromSettings(await settingsStore.read());
-  // The scan path (issue #89, D15): consent and the connectivity
-  // pre-check in front of the vision engine — the backend's first when
-  // there is one (D25). No rules fallback: a photograph has no text for
-  // the rule engine. Constructing any of it does no I/O. A website's PDF
-  // menu is read through it too (D19).
-  final scannedMenuClassifier = RoutingScannedMenuClassifier(
-    vision: scannedClassifierFor(
-      backendBase: backendBase,
-      client: client,
-      installIdStore: installIdStore,
-      device: VisionMenuClassifier(client: deviceChatClient, clock: clock),
-    ),
+  // The scan path (issue #89, D15, D32): the backend's reader behind
+  // consent and the connectivity pre-check, or nothing at all without a
+  // backend. No rules fallback: a photograph has no text for the rule
+  // engine. Constructing any of it does no I/O. A website's PDF menu is
+  // read through it too (D19).
+  final scannedMenuClassifier = scannedClassifierFor(
+    backendBase: backendBase,
+    client: client,
+    installIdStore: installIdStore,
     connectivity: connectivity,
   );
   final proxyBase = menuProxyBase(
@@ -495,29 +398,37 @@ AppDependencies buildDependencies() {
     navigatorKey: navigatorKey,
   );
 
-  // The adapters the app reads a platform with itself: straight to the
-  // platform on a phone, through the raw proxy routes in a browser with a
-  // backend (D11). With a backend they are the fallbacks (D25).
-  final directAdapters = <PlatformMenuAdapter>[
-    WoltMenuAdapter(client: client, clock: clock, proxyBase: proxyBase),
-    TenBisAdapter(client: client, clock: clock, proxyBase: proxyBase),
-    // Any other restaurant URL (D19). A PDF menu is read by the vision
-    // path under the options the menu screen would build, so the
-    // analysis it caches is the one the screen reuses.
-    WebsiteMenuAdapter(
-      fetcher: websiteFetcherFor(
-        client: client,
-        proxyBase: proxyBase,
-        installIdStore: installIdStore,
-        connectivity: connectivity,
-      ),
-      scannedClassifier: scannedMenuClassifier,
+  // Wolt and 10bis are read by a phone itself and by nothing else (D39):
+  // in a browser both adapters answer blockedByBrowser and send nothing.
+  final adapters = <PlatformMenuAdapter>[
+    WoltMenuAdapter(client: client, clock: clock),
+    TenBisAdapter(client: client, clock: clock),
+    // Any other restaurant URL (D19): through the backend first when there
+    // is one (D25). A PDF menu is read by the scan path under the options
+    // the menu screen would build, so the analysis it caches is the one
+    // the screen reuses.
+    websiteMenuAdapterFor(
+      backendBase: backendBase,
+      client: client,
+      installIdStore: installIdStore,
       readOptions: readOptions,
-      clock: clock,
+      connectivity: connectivity,
+      direct: WebsiteMenuAdapter(
+        fetcher: websiteFetcherFor(
+          client: client,
+          proxyBase: proxyBase,
+          installIdStore: installIdStore,
+          connectivity: connectivity,
+        ),
+        scannedClassifier: scannedMenuClassifier,
+        readOptions: readOptions,
+        clock: clock,
+        // A website PDF over the scan upload limit is shrunk before it is
+        // sent (D35); pure Dart and const, nothing runs until one is.
+        scanBudget: _scanBudget,
+      ),
     ),
   ];
-  // One cache for both repositories below, so a menu the quick score read
-  // is the menu screen's too, and the reverse.
   final menuCache = HiveMenuCache(
     openBox: () async {
       await Hive.initFlutter();
@@ -529,37 +440,20 @@ AppDependencies buildDependencies() {
     },
   );
   final menuRepository = CachedMenuRepository(
-    adapters: menuAdaptersFor(
-      backendBase: backendBase,
-      client: client,
-      installIdStore: installIdStore,
-      readOptions: readOptions,
-      direct: directAdapters,
-    ),
+    adapters: adapters,
     cache: menuCache,
     clock: clock,
   );
-  // Discovery's quick score reads menus through the direct adapters only,
-  // so it never asks the backend to classify (D13, D21, D25). With no
-  // backend the two repositories are one.
-  final estimateMenuRepository = backendBase == null
-      ? menuRepository
-      : CachedMenuRepository(
-          adapters: directAdapters,
-          cache: menuCache,
-          clock: clock,
-        );
 
   return AppDependencies(
     menuRepository: menuRepository,
-    estimateMenuRepository: estimateMenuRepository,
-    menuClassifier: RoutingMenuClassifier(llm, heuristic, connectivity),
-    // The rule engine on its own, for the quick score — the automatic run
-    // when a result list arrives and the explicit "Quick score the rest"
-    // tap alike (issue #42, D13, D21): neither may reach the router or the
-    // language model.
-    estimateClassifier: heuristic,
-    menuQuestionAnswerer: menuQuestionAnswerer,
+    menuClassifier: menuClassifierFor(
+      backendBase: backendBase,
+      client: client,
+      installIdStore: installIdStore,
+      heuristic: heuristic,
+      connectivity: connectivity,
+    ),
     settingsStore: settingsStore,
     notesStore: PrefsNotesStore(load: SharedPreferences.getInstance),
     clock: clock,
@@ -578,20 +472,10 @@ AppDependencies buildDependencies() {
     // (its own doc comment) — this is also why `di.dart` needs no import
     // of `package:geolocator`.
     locationService: GeolocatorLocationService(),
-    // Through the backend first when there is one (D25); the direct Wolt
-    // search behind it follows the menu adapters' routing rule (issue
-    // #39). The constructors send nothing and draw no randomness.
-    venueSearchService: venueSearchFor(
-      backendBase: backendBase,
-      client: client,
-      installIdStore: installIdStore,
-      direct: WoltVenueSearchService(
-        client: client,
-        installIdStore: installIdStore,
-        proxyBase: proxyBase,
-      ),
-    ),
-    apiKeyStore: apiKeyStore,
+    // Wolt's venue search, from a phone only (issue #39, D39): in a
+    // browser it sends nothing. The constructor sends nothing and draws no
+    // randomness.
+    venueSearchService: WoltVenueSearchService(client: client),
     scannedMenuClassifier: scannedMenuClassifier,
     // In memory only; the pages never reach Hive (issue #89).
     scannedPages: ScannedPagesRegistry(),
@@ -600,9 +484,9 @@ AppDependencies buildDependencies() {
     pagePicker: DevicePagePicker(),
     // Opens no camera until a scan is asked for (issue #182).
     qrScanner: qrScanner,
-    // Pure Dart and const: decodes nothing until a scan is over budget
-    // (issue #298).
-    scanBudget: const ScanBudget(downscaler: JpegImageDownscaler()),
+    // Pure Dart and const: decodes nothing until a page is over the
+    // per-page limit (D35).
+    scanBudget: _scanBudget,
     navigatorKey: navigatorKey,
     // Opened on first use, like the menu cache's boxes; the history never
     // leaves the device through this store (issue #307, D8).
@@ -615,7 +499,7 @@ AppDependencies buildDependencies() {
     ),
     // On every platform, phones included (D24 amending D17; see
     // [_configuredBackendUrl]): the menu store is the backend's alone.
-    // Sends only with the user's AI-analysis consent (MenuController.open),
+    // Sends only with the user's analysis consent (MenuController.open),
     // never a personal setting, and nothing at all when no backend is
     // configured. The constructor reads no install id and sends nothing.
     menuStoreClient: BackendMenuStoreClient(
@@ -633,6 +517,42 @@ AppDependencies buildDependencies() {
       backendBase: backendBase,
       client: client,
       installIdStore: installIdStore,
+    ),
+    // Sends only on the "Which restaurant is this?" step's explicit search
+    // (issue #651, the D28 rule); Photon straight from the device, on every
+    // platform. The constructor sends nothing.
+    restaurantSearchService: PhotonRestaurantSearchService(client: client),
+    // Follows a scan's better reading on the server (issue #568); the
+    // constructor reads no install id and sends nothing.
+    scanImprovementClient: backendBase == null
+        ? const NoScanImprovementClient()
+        : BackendScanImprovementClient(
+            client: client,
+            baseUrl: backendBase,
+            installIdStore: installIdStore,
+          ),
+    // Opened on first use, like the visit history; it never leaves the
+    // device (issue #655).
+    myPlaces: HiveMyPlacesStore(
+      openBox: () async {
+        await Hive.initFlutter();
+        return await Hive.openBox<String>(_myPlacesBoxName);
+      },
+    ),
+    // The map's restaurants (issue #653): the backend's stored menus with
+    // coordinates; with no backend URL it answers `notConfigured` with no
+    // I/O. The constructor reads no install id and sends nothing.
+    restaurantMapService: BackendRestaurantMapService(
+      client: client,
+      baseUrl: backendBase,
+      installIdStore: installIdStore,
+    ),
+    // The map's background (issue #653): OpenStreetMap's tiles unless the
+    // build names another provider. Nothing is fetched until the map is
+    // drawn.
+    mapTiles: MapTileSource.fromDefines(
+      url: _configuredMapTileUrl,
+      attribution: _configuredMapAttribution,
     ),
   );
 }

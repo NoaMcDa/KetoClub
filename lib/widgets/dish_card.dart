@@ -1,30 +1,28 @@
 import 'package:flutter/material.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/models/analysis.dart';
-import 'package:ketoclub/state/carb_budget_controller.dart';
 import 'package:ketoclub/theme/app_theme.dart';
 import 'package:ketoclub/theme/verdict_colors.dart';
+import 'package:ketoclub/utils/constants.dart';
 import 'package:ketoclub/utils/price_format.dart';
 import 'package:ketoclub/widgets/content_direction.dart';
+import 'package:ketoclub/widgets/control_semantics.dart';
 import 'package:ketoclub/widgets/focus_ring.dart';
-import 'package:ketoclub/widgets/net_carbs_chip.dart';
-import 'package:ketoclub/widgets/photo_tile.dart';
 import 'package:ketoclub/widgets/status_badge.dart';
 import 'package:ketoclub/widgets/waiter_script_widget.dart';
-import 'package:provider/provider.dart';
 
 /// One menu row: the dish, its price, and its verdict once analysed
 /// (architecture.md §6.6), styled per verdict from the artboard's
 /// `verdictStyles` table (`.design/Main.dc.html` around line 178) — a
-/// coloured left rail, a tinted card, and a net-carb chip that is always
-/// framed as an estimate.
+/// coloured left rail and a tinted card.
 ///
 /// A [DishVerdict.modifiable] row shows one tappable amber summary that
 /// expands into its waiter script; the button to open the full-screen
 /// waiter card lives inside that expanded panel, beside Copy, not as a
 /// standing second action (issue #239). A [DishVerdict.nonKeto] row shows
-/// neither; a row whose
-/// [DishRow.analysis] is null shows no verdict claim and no script,
+/// neither. A yellow or red row shows its reason line in the app's
+/// language, whichever engine judged it ([_reasonOf], issue #618); a row
+/// whose [DishRow.analysis] is null shows no verdict claim and no script,
 /// because none has been made yet.
 class DishCard extends StatefulWidget {
   /// Creates a card for [row], formatting its price for [localeTag] and
@@ -38,6 +36,10 @@ class DishCard extends StatefulWidget {
     this.onEditNote,
     this.showPrice = true,
     this.unclassified = false,
+    this.provisional = false,
+    this.worked,
+    this.isUsual = false,
+    this.onFeedback,
     super.key,
   });
 
@@ -74,6 +76,26 @@ class DishCard extends StatefulWidget {
   /// analysis means the menu has not been analysed yet.
   final bool unclassified;
 
+  /// Whether the verdict is not final yet (issue #578, architecture.md
+  /// D38): the dish came after the server's limit, the first answer gave
+  /// it the rules' verdict, and Keton is still judging it in the
+  /// background. The verdict is shown with a [ProvisionalBadge] beside it
+  /// until Keton's replaces it. Ignored while [row] has no verdict.
+  final bool provisional;
+
+  /// Whether the dish worked for the person here (issue #655): true,
+  /// false, or null when they have not said. Kept on the device only, by
+  /// `PlaceMemoryController`.
+  final bool? worked;
+
+  /// Whether the dish is the person's usual order here (issue #655).
+  final bool isUsual;
+
+  /// Called with [row] to open "How was the dish?" (issue #655). Null
+  /// hides the action, as every call site before it did. Offered on a
+  /// green or yellow dish, and on any dish the person already marked.
+  final ValueChanged<DishRow>? onFeedback;
+
   @override
   State<DishCard> createState() => _DishCardState();
 }
@@ -85,6 +107,21 @@ class _DishCardState extends State<DishCard> {
   /// dish itself, only about this card, the same way `menu_screen.dart`
   /// keeps its own red-group disclosure outside `MenuController`.
   bool _scriptExpanded = false;
+
+  /// The keyboard focus of the note control, whichever of its two shapes
+  /// is on the card (issue #643): the small "add a note" icon while there
+  /// is no note, the note's own row once there is one. Saving a first
+  /// note swaps one for the other while the note sheet closes, and a
+  /// focus that lived in the icon alone went with it, so the next Tab
+  /// started again from the top of the page. One node, handed to
+  /// whichever is drawn, keeps the focus on "this dish's note".
+  final FocusNode _noteFocus = FocusNode(debugLabel: 'DishCard note');
+
+  @override
+  void dispose() {
+    _noteFocus.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -100,17 +137,12 @@ class _DishCardState extends State<DishCard> {
     final isModifiable = verdict == DishVerdict.modifiable;
     // AnalysedDish's own doc comment guarantees `modification` is set
     // exactly when `verdict` is modifiable, and `tryFrom` enforces that on
-    // every value that came from the cache or the LLM parser — but the
+    // every value that came from the cache or the server — but the
     // plain const constructor does not enforce it, so this fallback keeps
     // this card's own promise (a modifiable dish always carries script
     // text) even from a value that reached it some other way.
     final scriptText = isModifiable
         ? (_nonBlank(analysis?.modification) ?? l10n.dishCardScriptFallback)
-        : null;
-    final netCarbs = analysis?.netCarbsEstimate;
-    final budget = context.watch<CarbBudgetController>().budgetGrams;
-    final leavesGrams = (budget != null && netCarbs != null)
-        ? budget - netCarbs.round()
         : null;
     final neutralSurfaces = NeutralSurfaces.of(context);
     final ambient = Directionality.of(context);
@@ -121,42 +153,26 @@ class _DishCardState extends State<DishCard> {
         widget.note != null &&
         widget.note!.isNotEmpty;
     final showAddNote = widget.onEditNote != null && !hasNote;
-    // The badge/name/description/price block and the photo tile sit in one
-    // row, per the artboard's dish row (`.design/Main.dc.html`); the note
-    // and script-disclosure rows below stay full width, outside it.
-    final textColumn = Column(
+    final onFeedback = widget.onFeedback;
+    final worked = widget.worked;
+    // A small action in the header while nothing is said; once it is, the
+    // outcome row below replaces it, as the note row replaces its icon.
+    final showFeedbackAction =
+        onFeedback != null &&
+        worked == null &&
+        (verdict == DishVerdict.orderAsIs || verdict == DishVerdict.modifiable);
+    final reason = analysis == null
+        ? null
+        : _reasonOf(analysis, Localizations.localeOf(context).languageCode);
+    // The name/description/reason/price block. Sizes and the 6px rhythm
+    // are the artboard's dish row (`.design/Main.dc.html`): a 15px bold
+    // name, a 12.5px `--ink2` description at 1.45 line height, and a
+    // 13.5px bold price. The name and description are menu content, laid
+    // out in the menu's own direction rather than the UI's
+    // (contentDirection).
+    final details = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Sizes and the 6px rhythm are the artboard's dish row
-        // (`.design/Main.dc.html`): a 15px bold name, a 12.5px `--ink2`
-        // description at 1.45 line height, and a 13.5px bold price.
-        // The "add a note" icon sits at the corner of this header, opposite
-        // the badge, only while there is no note (issue #240); once a note
-        // exists the full-width note row below replaces it.
-        if (analysis != null || showAddNote) ...[
-          // A Wrap, not a Row: at a large text scale the badge and the
-          // 36px icon can outgrow one line together.
-          SizedBox(
-            width: double.infinity,
-            child: Wrap(
-              alignment: analysis != null
-                  ? WrapAlignment.spaceBetween
-                  : WrapAlignment.end,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                if (analysis != null) StatusBadge(verdict: analysis.verdict),
-                if (showAddNote)
-                  _AddNoteButton(onPressed: () => widget.onEditNote!(row)),
-              ],
-            ),
-          ),
-          const SizedBox(height: 6),
-        ] else if (widget.unclassified) ...[
-          const UnclassifiedBadge(),
-          const SizedBox(height: 6),
-        ],
-        // The name and description are menu content, laid out in the
-        // menu's own direction rather than the UI's (contentDirection).
         SizedBox(
           width: double.infinity,
           child: Text(
@@ -179,57 +195,154 @@ class _DishCardState extends State<DishCard> {
             ),
           ),
         ],
-        const SizedBox(height: 7),
-        // A Wrap, not a Row: at a large text scale the price and the
-        // net-carb chip can outgrow one line together (architecture.md
-        // §8.3's large-text pass) — wrapping the chip to its own line
-        // reads better than a RenderFlex overflow.
-        Wrap(
-          spacing: 9,
-          runSpacing: 4,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            if (widget.showPrice)
-              Text(
-                formatPrice(dish.price, localeTag: widget.localeTag),
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w700,
-                ),
+        // The reason, in the app's language and direction (#601); one
+        // cached before #601 is menu content, in the dish's (#548).
+        if (reason != null) ...[
+          const SizedBox(height: 6),
+          SizedBox(
+            width: double.infinity,
+            child: Text(
+              reason.text,
+              key: const ValueKey('dishCardReason'),
+              textDirection: reason.inAppLanguage
+                  ? ambient
+                  : contentDirection(reason.text, ambient),
+              style: theme.textTheme.bodySmall?.copyWith(
+                fontWeight: FontWeight.w600,
+                height: 1.35,
               ),
-            if (netCarbs != null && tone != null && verdict != null)
-              NetCarbsChip(
-                label: _netCarbsLabel(l10n, netCarbs, leavesGrams),
-                semanticLabel: l10n.netCarbsChipSemanticLabel(
-                  netCarbs.round().toString(),
-                ),
-                tone: tone,
-                background: netCarbsChipBackground(theme, verdict, tone),
-              ),
-          ],
-        ),
+            ),
+          ),
+        ],
+        // No price (a pasted or scanned menu, issue #529): no row, and
+        // no gap where it would be.
+        if (widget.showPrice) ...[
+          const SizedBox(height: 7),
+          Text(
+            formatPrice(dish.price, localeTag: widget.localeTag),
+            style: theme.textTheme.bodyMedium?.copyWith(
+              fontSize: 13.5,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
       ],
     );
+    // The badge header over [details], full width: the artboard's photo
+    // tile is gone, since KetoClub shows no platform's photographs
+    // (architecture.md D39). The note and script-disclosure rows follow.
+    //
+    // The "add a note" icon sits at the corner of the header, opposite the
+    // badge, only while there is no note (issue #240); once a note exists
+    // the full-width note row below replaces it. With no badge (an English
+    // menu, D40, or one not analysed yet) there is no header: the icon sits
+    // beside the dish instead, so no empty band is left above the name
+    // (issue #610).
+    final Widget textColumn;
+    if (analysis != null) {
+      textColumn = Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // A Wrap, not a Row: at a large text scale the badge and the
+          // 36px icon can outgrow one line together.
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                if (widget.provisional)
+                  // One child of the outer Wrap, so the note icon stays at
+                  // the far end; wraps itself at a large text scale.
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      StatusBadge(verdict: analysis.verdict),
+                      const ProvisionalBadge(),
+                    ],
+                  )
+                else
+                  StatusBadge(verdict: analysis.verdict),
+                if (showAddNote || showFeedbackAction)
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (showFeedbackAction)
+                        _FeedbackButton(
+                          dishName: dish.name,
+                          onPressed: () => onFeedback(row),
+                        ),
+                      if (showAddNote)
+                        _AddNoteButton(
+                          dishName: dish.name,
+                          focusNode: _noteFocus,
+                          onPressed: () => widget.onEditNote!(row),
+                        ),
+                    ],
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 6),
+          details,
+        ],
+      );
+    } else if (widget.unclassified) {
+      textColumn = Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const UnclassifiedBadge(),
+          const SizedBox(height: 6),
+          details,
+        ],
+      );
+    } else if (showAddNote) {
+      textColumn = Row(
+        key: const ValueKey('dishCardUnjudgedRow'),
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(child: details),
+          const SizedBox(width: 4),
+          _AddNoteButton(
+            dishName: dish.name,
+            focusNode: _noteFocus,
+            onPressed: () => widget.onEditNote!(row),
+          ),
+        ],
+      );
+    } else {
+      textColumn = details;
+    }
     final content = Padding(
       padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(child: textColumn),
-              const SizedBox(width: 12),
-              PhotoTile(imageUrl: dish.imageUrl, size: 72),
-            ],
-          ),
+          textColumn,
+          if (onFeedback != null && worked != null) ...[
+            const SizedBox(height: 8),
+            _OutcomeRow(
+              dishName: dish.name,
+              worked: worked,
+              isUsual: widget.isUsual,
+              onTap: () => onFeedback(row),
+            ),
+          ],
           if (hasNote) ...[
             const SizedBox(height: 8),
-            _NoteRow(note: widget.note!, onTap: () => widget.onEditNote!(row)),
+            _NoteRow(
+              dishName: dish.name,
+              note: widget.note!,
+              focusNode: _noteFocus,
+              onTap: () => widget.onEditNote!(row),
+            ),
           ],
           if (isModifiable && tone != null) ...[
             const SizedBox(height: 8),
             _ScriptDisclosure(
+              dishName: dish.name,
               expanded: _scriptExpanded,
               tone: tone,
               onTap: () => setState(() => _scriptExpanded = !_scriptExpanded),
@@ -243,9 +356,12 @@ class _DishCardState extends State<DishCard> {
                   onPressed: () => widget.onShowScript(row),
                 ),
               ),
-              if (analysis!.hiddenCarbs.isNotEmpty) ...[
+              // Only the flags the script does not already ask about
+              // (issue #584), so no sentence shows twice.
+              if (analysis!.hiddenCarbsBeyondScript case final flags
+                  when flags.isNotEmpty) ...[
                 const SizedBox(height: 8),
-                _HiddenCarbsRow(hiddenCarbs: analysis.hiddenCarbs, tone: tone),
+                _HiddenCarbsRow(hiddenCarbs: flags, tone: tone),
               ],
             ],
           ],
@@ -289,6 +405,50 @@ class _DishCardState extends State<DishCard> {
   }
 }
 
+/// The reason line of [analysis] for an app whose interface is in
+/// [languageCode] (issues #548, #600, #601, #618): its trimmed reason in
+/// that language ([AnalysedDish.whyIn]) for a yellow or red dish, else
+/// null. Drawn under the description for both engines: Keton's names the
+/// dish's word ("Comes with mashed potato"), the rule engine's is its
+/// template sentence, and both are written in every interface language
+/// (D41), so a rules-mode yellow says why it needs a question too (#618).
+/// `inAppLanguage` is false only for a reason with no entry for that
+/// language (one cached before #601), which is in the dish's language.
+///
+/// An unsure dish is drawn as a plain yellow (the owner's decision of
+/// 2026-12-01), so it reads a plain yellow's reason, Keton's
+/// [_plainYellowWhyCode] sentence in the app's language, rather than its
+/// `why`, which would mark it unsure: every yellow then says why it needs
+/// a question.
+({String text, bool inAppLanguage})? _reasonOf(
+  AnalysedDish analysis,
+  String languageCode,
+) {
+  if (analysis.verdict == DishVerdict.orderAsIs) return null;
+  if (analysis.unsure == true) {
+    final plain = reasonsByLanguage(
+      en: ketonWhyEn[_plainYellowWhyCode]!,
+      he: ketonWhyHe[_plainYellowWhyCode]!,
+    )[languageCode];
+    return plain == null
+        ? (text: ketonWhyEn[_plainYellowWhyCode]!, inAppLanguage: false)
+        : (text: plain, inAppLanguage: true);
+  }
+  final why = analysis.whyIn(languageCode).trim();
+  if (why.isEmpty) return null;
+  return (
+    text: why,
+    inAppLanguage: analysis.whyByLanguage?.containsKey(languageCode) ?? false,
+  );
+}
+
+/// The rule code whose sentence an unsure dish's reason line reads ("One
+/// detail to check with the kitchen"): the server's default for a yellow
+/// with no code of its own (`DEFAULT_WHY_CODE` in
+/// `backend/app/model/compose.py`), which matches an unsure dish's script,
+/// the fallback kitchen question.
+const String _plainYellowWhyCode = 'Y6';
+
 /// Returns [value] when it is neither null nor empty, else null.
 String? _nonBlank(String? value) =>
     (value == null || value.isEmpty) ? null : value;
@@ -329,27 +489,23 @@ Color _cardEdge(
   DishVerdict.nonKeto => neutralSurfaces.line2,
 };
 
-/// The net-carb chip's visible text: "~3g net carbs (estimate)", with a
-/// " · leaves 5g" suffix when a budget is active ([leavesGrams] non-null).
-String _netCarbsLabel(
-  AppLocalizations l10n,
-  double estimate,
-  int? leavesGrams,
-) {
-  final grams = estimate.round().toString();
-  final label = l10n.netCarbsChipLabel(grams);
-  return leavesGrams == null
-      ? label
-      : '$label${l10n.netCarbsChipLeavesSuffix(leavesGrams)}';
-}
-
 /// The tappable amber summary row that expands into the waiter script.
 ///
 /// A [Semantics] wrapper marks it as a button and carries Flutter's own
 /// `expanded` flag, so a screen reader announces the disclosure state
-/// without a second, hand-written phrase for it.
+/// without a second, hand-written phrase for it. Its label names the dish
+/// (issue #625): every yellow card has this row, and "Ask your waiter"
+/// forty times over tells a screen reader user nothing about which.
 class _ScriptDisclosure extends StatelessWidget {
-  const new({required this.expanded, required this.tone, required this.onTap});
+  const new({
+    required this.dishName,
+    required this.expanded,
+    required this.tone,
+    required this.onTap,
+  });
+
+  /// The dish's name, spoken as part of the semantic label.
+  final String dishName;
 
   /// Whether the script panel below this row is currently shown.
   final bool expanded;
@@ -365,15 +521,19 @@ class _ScriptDisclosure extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final label = expanded ? l10n.dishCardHideScript : l10n.dishCardAskWaiter;
-    return Semantics(
-      button: true,
+    return ControlSemantics(
+      // Always a node of its own (R5 T12): in a list, with no note row
+      // beside it, it was folded into the card's node, so a screen reader
+      // read the whole card as this one button.
+      container: true,
       expanded: expanded,
-      label: label,
-      // excludeSemantics drops the InkWell's own tap action, so the
+      label: expanded
+          ? l10n.dishCardHideScriptSemanticLabel(dishName)
+          : l10n.dishCardAskWaiterSemanticLabel(dishName),
+      // The InkWell's own tap action is hidden with its semantics, so the
       // action is declared here too; without it a screen reader could
       // focus the row but never activate it.
       onTap: onTap,
-      excludeSemantics: true,
       child: FocusRing(
         borderRadius: BorderRadius.circular(11),
         color: tone.rail,
@@ -434,11 +594,9 @@ class _FullScreenAction extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return Semantics(
-      button: true,
+    return ControlSemantics(
       label: l10n.dishCardFullScreenSemanticLabel(dishName),
       onTap: onPressed,
-      excludeSemantics: true,
       child: OutlinedButton.icon(
         onPressed: onPressed,
         icon: const Icon(Icons.fullscreen),
@@ -461,7 +619,8 @@ class _HiddenCarbsRow extends StatelessWidget {
   /// dish, styled with [tone].
   const new({required this.hiddenCarbs, required this.tone});
 
-  /// The non-empty list of hidden-carb flags from [AnalysedDish.hiddenCarbs].
+  /// The non-empty list of hidden-carb flags the script does not already
+  /// ask about ([AnalysedDish.hiddenCarbsBeyondScript]).
   final List<HiddenCarb> hiddenCarbs;
 
   /// The amber tone of the enclosing [DishCard].
@@ -501,6 +660,7 @@ class _HiddenCarbsRow extends StatelessWidget {
                     children: [
                       Text(
                         flag.source,
+                        textDirection: contentDirection(flag.source, ambient),
                         style: theme.textTheme.bodySmall?.copyWith(
                           fontWeight: FontWeight.w700,
                           color: tone.ink,
@@ -531,9 +691,21 @@ class _HiddenCarbsRow extends StatelessWidget {
 
 /// The "add a note" affordance (issue #240): one small icon button, shown
 /// only while a dish has no note, so forty dishes do not each carry a muted
-/// text row. Its tooltip is visual; its icon carries the semantics label.
+/// text row. Its tooltip is visual and short; its icon carries the
+/// semantics label, which names the dish (issue #625) so a screen reader
+/// tells one card's button from the next.
 class _AddNoteButton extends StatelessWidget {
-  const new({required this.onPressed});
+  const new({
+    required this.dishName,
+    required this.focusNode,
+    required this.onPressed,
+  });
+
+  /// The dish's name, spoken as part of the semantic label.
+  final String dishName;
+
+  /// The card's focus node for its note control.
+  final FocusNode focusNode;
 
   /// Called when the icon is tapped, to open the note editor.
   final VoidCallback onPressed;
@@ -547,10 +719,11 @@ class _AddNoteButton extends StatelessWidget {
       message: l10n.dishCardAddNote,
       excludeFromSemantics: true,
       child: IconButton(
+        focusNode: focusNode,
         onPressed: onPressed,
         icon: Icon(
           Icons.note_add_outlined,
-          semanticLabel: l10n.dishCardAddNote,
+          semanticLabel: l10n.dishCardAddNoteSemanticLabel(dishName),
         ),
         iconSize: 18,
         color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -566,12 +739,23 @@ class _AddNoteButton extends StatelessWidget {
 /// before that, [_AddNoteButton] is the affordance. Neutral for every
 /// verdict — a note is the user's own annotation, not a verdict colour — so
 /// it reads from the theme's own on-surface-variant colour rather than a
-/// [VerdictTone].
+/// [VerdictTone]. Announced with the dish's name and the note (issue #625).
 class _NoteRow extends StatelessWidget {
-  const new({required this.note, required this.onTap});
+  const new({
+    required this.dishName,
+    required this.note,
+    required this.focusNode,
+    required this.onTap,
+  });
+
+  /// The dish's name, spoken as part of the semantic label.
+  final String dishName;
 
   /// The (non-empty) note to show.
   final String note;
+
+  /// The card's focus node for its note control.
+  final FocusNode focusNode;
 
   /// Called when the row is tapped, to open the note editor.
   final VoidCallback onTap;
@@ -581,14 +765,15 @@ class _NoteRow extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final color = theme.colorScheme.onSurfaceVariant;
-    return Semantics(
-      button: true,
-      label: l10n.dishCardEditNoteSemanticLabel(note),
+    return ControlSemantics(
+      // A node of its own, as the script disclosure is (R5 T12).
+      container: true,
+      label: l10n.dishCardEditNoteOfDishSemanticLabel(dishName, note),
       // The InkWell's tap is excluded with its children, so the node
       // carries it (issue #285).
       onTap: onTap,
-      excludeSemantics: true,
       child: InkWell(
+        focusNode: focusNode,
         onTap: onTap,
         borderRadius: BorderRadius.circular(8),
         child: Padding(
@@ -603,6 +788,107 @@ class _NoteRow extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.bodySmall?.copyWith(color: color),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The "How did it go?" action in a dish card's header (issue #655): a
+/// small thumbs mark, offered while the person has not said how the dish
+/// went. Announced with the dish's name.
+class _FeedbackButton extends StatelessWidget {
+  const new({required this.dishName, required this.onPressed});
+
+  /// The dish's name, spoken as part of the semantic label.
+  final String dishName;
+
+  /// Opens the feedback sheet.
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Tooltip(
+      message: l10n.myPlacesFeedbackAction,
+      excludeFromSemantics: true,
+      child: IconButton(
+        onPressed: onPressed,
+        icon: Icon(
+          Icons.thumbs_up_down_outlined,
+          semanticLabel: l10n.myPlacesFeedbackSemanticLabel(dishName),
+        ),
+        iconSize: 18,
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
+        padding: EdgeInsets.zero,
+        constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+      ),
+    );
+  }
+}
+
+/// What the person said about a dish (issue #655): "Worked for you",
+/// "Your usual order here" or "Did not work for you", in the verdict
+/// colours. Tapping it opens the sheet again to change the answer.
+class _OutcomeRow extends StatelessWidget {
+  const new({
+    required this.dishName,
+    required this.worked,
+    required this.isUsual,
+    required this.onTap,
+  });
+
+  /// The dish's name, spoken as part of the semantic label.
+  final String dishName;
+
+  /// Whether the dish worked.
+  final bool worked;
+
+  /// Whether it is the usual order here.
+  final bool isUsual;
+
+  /// Opens the feedback sheet.
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final verdicts = VerdictColors.of(context);
+    final color = worked ? verdicts.green.ink : verdicts.red.ink;
+    final status = !worked
+        ? l10n.myPlacesDishDidNotWork
+        : isUsual
+        ? l10n.myPlacesDishUsual
+        : l10n.myPlacesDishWorked;
+    return ControlSemantics(
+      container: true,
+      label: l10n.myPlacesOutcomeSemanticLabel(status, dishName),
+      onTap: onTap,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(8),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Row(
+            children: [
+              Icon(
+                worked ? Icons.check_circle_outline : Icons.cancel_outlined,
+                size: 15,
+                color: color,
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  status,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: color,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
             ],

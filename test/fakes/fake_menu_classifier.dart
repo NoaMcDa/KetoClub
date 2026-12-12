@@ -2,7 +2,6 @@ import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/models/failures.dart';
 import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/services/classifier/menu_classifier.dart';
-import 'package:ketoclub/services/classifier/menu_response_parser.dart';
 
 /// A scripted [MenuClassifier] for tests.
 ///
@@ -38,13 +37,19 @@ class FakeMenuClassifier implements MenuClassifier {
   /// classifier that predates issue #65 behaved.
   List<ClassifyingEngine> announces = const <ClassifyingEngine>[];
 
+  /// When non-null, every [classify] call tells
+  /// [ClassificationOptions.onDishesJobQueued] this job id, as the backend
+  /// classifier does when the server judges a long menu's remaining
+  /// dishes in the background (architecture.md D38).
+  String? dishesJob;
+
   /// When non-null, every [classify] call waits for this future — after
   /// announcing [announces] — before it answers.
   Future<void>? gate;
 
   /// The engine a default-derived result is stamped with. A
-  /// [RulesEngine] unless a test needs an LLM-shaped result — the only
-  /// kind `MenuController` ever reuses from the cache (issue #57).
+  /// [RulesEngine] unless a test needs a Keton result — the only kind
+  /// `MenuController` ever reuses from the cache (issue #57).
   AnalysisEngine derivedEngine = const RulesEngine(
     reason: MenuAnalysisFailureReason.notConfigured,
   );
@@ -71,6 +76,8 @@ class FakeMenuClassifier implements MenuClassifier {
     if (listener != null) announces.forEach(listener);
     final pending = gate;
     if (pending != null) await pending;
+    final job = dishesJob;
+    if (job != null) options.onDishesJobQueued?.call(job);
     final scripted = _scripted;
     if (scripted != null) return scripted;
     return MenuAnalysed(
@@ -87,7 +94,7 @@ class FakeMenuClassifier implements MenuClassifier {
       engine: derivedEngine,
       analysedAt: DateTime.utc(2026),
       options: options.snapshot,
-      schemaVersion: MenuResponseParser.schemaVersion,
+      schemaVersion: MenuAnalysed.currentSchemaVersion,
     );
   }
 }

@@ -1,11 +1,12 @@
 import 'package:flutter/widgets.dart';
 import 'package:ketoclub/services/classifier/menu_classifier.dart';
-import 'package:ketoclub/services/classifier/menu_question_answerer.dart';
+import 'package:ketoclub/services/classifier/scan_improvement_client.dart';
 import 'package:ketoclub/services/classifier/scanned_menu_classifier.dart';
 import 'package:ketoclub/services/community/menu_store_client.dart';
 import 'package:ketoclub/services/location/location_service.dart';
 import 'package:ketoclub/services/menu/menu_repository.dart';
 import 'package:ketoclub/services/place/place_search_service.dart';
+import 'package:ketoclub/services/place/restaurant_search_service.dart';
 import 'package:ketoclub/services/platform/app_info.dart';
 import 'package:ketoclub/services/platform/app_logger.dart';
 import 'package:ketoclub/services/platform/clock.dart';
@@ -17,12 +18,14 @@ import 'package:ketoclub/services/platform/page_picker.dart';
 import 'package:ketoclub/services/platform/qr_scanner.dart';
 import 'package:ketoclub/services/platform/scan_budget.dart';
 import 'package:ketoclub/services/platform/screen_brightness.dart';
-import 'package:ketoclub/services/storage/api_key_store.dart';
+import 'package:ketoclub/services/restaurant/restaurant_map_service.dart';
+import 'package:ketoclub/services/storage/my_places_store.dart';
 import 'package:ketoclub/services/storage/notes_store.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
 import 'package:ketoclub/services/storage/visit_history_store.dart';
 import 'package:ketoclub/services/venue/venue_search_service.dart';
 import 'package:ketoclub/state/scanned_pages_registry.dart';
+import 'package:ketoclub/utils/map_tiles.dart';
 
 /// The set of service interfaces the app is built on (architecture.md §18.1).
 ///
@@ -37,8 +40,7 @@ class AppDependencies {
   /// being required: it was added after every existing call site — every
   /// flow test's fake dependency set among them — was already written, and
   /// a caller with nothing to say about brightness should not have to say
-  /// so. [apiKeyStore] defaults to null for the same reason, and because
-  /// null is also the web build's real value.
+  /// so.
   ///
   /// [scannedMenuClassifier] and [pagePicker] default for the same reason:
   /// they were added after those call sites, and a test that never scans
@@ -56,10 +58,6 @@ class AppDependencies {
   /// shrinks nothing and so does no decode; `di.dart` passes one over the
   /// real JPEG downscaler (issue #298).
   ///
-  /// [menuQuestionAnswerer] defaults to null: a caller that never uses the
-  /// question feature need not construct one, and `MenuController` hides the
-  /// action when it is absent.
-  ///
   /// [visitHistory] defaults to [NoVisitHistoryStore], which remembers
   /// nothing and does no I/O; `di.dart` passes the Hive-backed one (issue
   /// #307).
@@ -70,18 +68,28 @@ class AppDependencies {
   /// [placeSearchService] defaults to null, which offers no street search
   /// in the location picker; `di.dart` always passes one (issue #449).
   ///
+  /// [restaurantSearchService] defaults to null, which offers no "Which
+  /// restaurant is this?" step; `di.dart` always passes one (issue #651).
+  ///
   /// [backendConfigured] defaults to false, which is also the no-backend
   /// build's real value; `di.dart` passes whether a backend URL is set
   /// (issue #330).
   ///
-  /// [estimateMenuRepository] defaults to [menuRepository], which is also
-  /// the no-backend build's real value; with a backend `di.dart` passes a
-  /// repository over the direct adapters sharing the same cache (issue
-  /// #331).
+  /// [scanImprovementClient] defaults to [NoScanImprovementClient], which
+  /// sends nothing; `di.dart` passes the backend's when a backend URL is
+  /// set (issue #568).
+  ///
+  /// [myPlaces] defaults to [NoMyPlacesStore], which keeps nothing and
+  /// does no I/O; `di.dart` passes the Hive-backed one (issue #655).
+  ///
+  /// [restaurantMapService] defaults to [NoRestaurantMapService], which
+  /// answers `notConfigured` with no I/O, and [mapTiles] to null, which
+  /// draws the map with no background tiles and so fetches none; `di.dart`
+  /// passes the backend's service and the build's tile source (issue
+  /// #653).
   const new({
     required this.menuRepository,
     required this.menuClassifier,
-    required this.estimateClassifier,
     required this.settingsStore,
     required this.notesStore,
     required this.clock,
@@ -94,39 +102,28 @@ class AppDependencies {
     required this.scannedPages,
     this.screenBrightness = const NoOpScreenBrightness(),
     this.appInfo = const NoAppInfo(),
-    this.apiKeyStore,
     this.scannedMenuClassifier = const UnavailableScannedMenuClassifier(),
     this.pagePicker = const NoPagePicker(),
     this.qrScanner = const NoQrScanner(),
     this.scanBudget = const ScanBudget(downscaler: NoImageDownscaler()),
     this.navigatorKey,
-    this.menuQuestionAnswerer,
     this.visitHistory = const NoVisitHistoryStore(),
     this.menuStoreClient = const NoMenuStoreClient(),
     this.backendConfigured = false,
     this.placeSearchService,
-    MenuRepository? estimateMenuRepository,
-  }) : estimateMenuRepository = estimateMenuRepository ?? menuRepository;
+    this.restaurantSearchService,
+    this.scanImprovementClient = const NoScanImprovementClient(),
+    this.myPlaces = const NoMyPlacesStore(),
+    this.restaurantMapService = const NoRestaurantMapService(),
+    this.mapTiles,
+  });
 
   /// Loads a venue's menu, cache first (architecture.md §6.1).
   final MenuRepository menuRepository;
 
-  /// Loads a venue's menu for Discovery's quick score (D13, D21): the
-  /// same cache as [menuRepository], but read through the device's own
-  /// adapters only, so a quick score never asks KetoClub's backend to
-  /// classify a menu (D25, issue #331).
-  final MenuRepository estimateMenuRepository;
-
-  /// Classifies a whole menu in one call, LLM first and rules as the
-  /// fallback (architecture.md §6.2).
+  /// Classifies a whole menu in one call, KetoClub's backend first and the
+  /// device's rules as the fallback (architecture.md §6.2, D32).
   final MenuClassifier menuClassifier;
-
-  /// The on-device rule engine alone, for the Discovery screen's explicit
-  /// "Estimate this list" action (issue #42, D13) — never the router and
-  /// never the language model, so estimating a list spends no AI request.
-  /// `di.dart` hands it the same `HeuristicMenuClassifier` instance the
-  /// router falls back to.
-  final MenuClassifier estimateClassifier;
 
   /// Non-secret settings: language, default filter, consent, last venue.
   final SettingsStore settingsStore;
@@ -175,16 +172,10 @@ class AppDependencies {
   /// fanned out over venues.
   final VenueSearchService venueSearchService;
 
-  /// The user's own Gemini API key, on iOS and Android only
-  /// (architecture.md D17): there the app calls Gemini directly, and
-  /// Settings shows a key field over this store. Null on web, which
-  /// reaches Gemini through KetoClub's backend (D12) and so has no key and
-  /// no key field. The classifier's chat client holds the same instance.
-  final ApiKeyStore? apiKeyStore;
-
   /// Reads photographed or PDF menu pages and classifies them in one
-  /// request (architecture.md §6.2, D15; issue #89). A sibling of
-  /// [menuClassifier], because a scan has no `Menu` until it is read.
+  /// request (architecture.md §6.2, D15; issue #89), on KetoClub's backend
+  /// only (D32). A sibling of [menuClassifier], because a scan has no
+  /// `Menu` until it is read.
   final ScannedMenuClassifier scannedMenuClassifier;
 
   /// Collects menu pages from the camera, the photo library or a PDF for
@@ -196,8 +187,8 @@ class AppDependencies {
   /// already works.
   final QrScanner qrScanner;
 
-  /// Fits a scan's pages into one vision request before the Scan tab
-  /// sends them (issue #298).
+  /// Keeps every page the Scan tab sends under the per-page upload limit,
+  /// shrinking a PDF menu over it (D35).
   final ScanBudget scanBudget;
 
   /// The app's root navigator, when a service has to push a page of its own
@@ -213,25 +204,20 @@ class AppDependencies {
   /// default would be a different registry for each caller.
   final ScannedPagesRegistry scannedPages;
 
-  /// Answers one free-text question about a menu that has already been
-  /// analysed (architecture.md §9.5; issue #214). Null when the question
-  /// feature is not wired — `MenuController` hides the action in that case.
-  final MenuQuestionAnswerer? menuQuestionAnswerer;
-
   /// The menus opened on this device, for the Recent list (issue #307,
   /// architecture.md D8): a list kept on the device, like pins and notes,
   /// that never leaves it through this store.
   final VisitHistoryStore visitHistory;
 
-  /// Contributes each newly seen menu, and its AI analysis, to KetoClub's
-  /// shared menu store on the backend (issue #312, D24), with the user's
-  /// AI-analysis consent. Sends no personal setting: see `MenuUpload`.
+  /// Contributes each newly seen menu, and its Keton analysis, to
+  /// KetoClub's shared menu store on the backend (issue #312, D24), with
+  /// the user's analysis consent. Sends no personal setting: see `MenuUpload`.
   final MenuStoreClient menuStoreClient;
 
   /// Whether this build has a KetoClub backend (a build-time backend URL).
-  /// On a phone it means menu text and scan pages go to the server first,
-  /// with the user's own Gemini key used only if the server cannot be
-  /// reached (issue #330); the consent and scan disclosures follow it.
+  /// With one, menu text and scan pages go to the server; without one,
+  /// nothing is sent for analysis, the rule engine answers and scanning is
+  /// not available (D32). The consent and scan disclosures follow it.
   final bool backendConfigured;
 
   /// Turns what the user typed in the location picker into streets (issue
@@ -239,4 +225,26 @@ class AppDependencies {
   /// first and Photon directly as the fallback with a backend URL, Photon
   /// alone without one. Null offers cities only.
   final PlaceSearchService? placeSearchService;
+
+  /// Turns a restaurant's name into places that serve food (issue #651),
+  /// only on the "Which restaurant is this?" step's explicit search: Photon,
+  /// straight from the device. Null offers no step.
+  final RestaurantSearchService? restaurantSearchService;
+
+  /// Asks KetoClub's backend how the better reading of a scan is going
+  /// (issue #568), for the menu screen while a scanned menu is open.
+  final ScanImprovementClient scanImprovementClient;
+
+  /// The restaurants the person liked, the dishes that worked or did not
+  /// work for them and their usual orders (issue #655). On the device
+  /// only: see [MyPlacesStore]'s library doc.
+  final MyPlacesStore myPlaces;
+
+  /// The restaurants on the map (issue #653): the menus KetoClub's backend
+  /// keeps with coordinates, read with their stored score and counts.
+  final RestaurantMapService restaurantMapService;
+
+  /// Where the map's background tiles come from (issue #653), or null for
+  /// none.
+  final MapTileSource? mapTiles;
 }

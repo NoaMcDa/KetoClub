@@ -1,7 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart'
-    show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
@@ -9,19 +7,22 @@ import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/screens/drinks_guide_screen.dart';
 import 'package:ketoclub/services/location/location_service.dart';
 import 'package:ketoclub/services/platform/connectivity.dart';
-import 'package:ketoclub/services/storage/settings_store.dart';
+import 'package:ketoclub/services/venue/venue_ref_resolver.dart';
+import 'package:ketoclub/services/venue/venue_search_service.dart';
 import 'package:ketoclub/state/venue_search_controller.dart';
 import 'package:ketoclub/utils/constants.dart';
 import 'package:ketoclub/utils/venue_route.dart';
-import 'package:ketoclub/widgets/consent_disclosure_banner.dart';
+import 'package:ketoclub/widgets/content_direction.dart';
 import 'package:ketoclub/widgets/content_width.dart';
 import 'package:ketoclub/widgets/failure_copy.dart';
+import 'package:ketoclub/widgets/focus_ring.dart';
 import 'package:ketoclub/widgets/keto_loader.dart';
 import 'package:ketoclub/widgets/location_picker_sheet.dart';
 import 'package:ketoclub/widgets/offline_banner.dart';
 import 'package:ketoclub/widgets/skeletons.dart';
 import 'package:ketoclub/widgets/venue_card.dart';
 import 'package:ketoclub/widgets/venue_grid.dart';
+import 'package:ketoclub/widgets/website_keyboard.dart';
 import 'package:provider/provider.dart';
 
 /// The launcher icon the logo mark shows (declared in `pubspec.yaml`).
@@ -76,22 +77,21 @@ const double _listCacheExtent = 1200;
 /// the chip row starts with the distance filter, "Any distance" or
 /// "Within N km".
 ///
-/// **Card numbers follow D13 as amended by D21**: a score and counts from
-/// an analysis cached on the device, or from the quick score — the rule
-/// engine over each menu, never the AI — which the controller runs on its
-/// own for the first `venueAutoEstimateLimit` cards of every result list,
-/// and on the user's tap ("Quick score the rest", issue #42) for the cards
-/// past that cap. Nothing is fetched on scroll. The *Keto 8+* chip is
-/// enabled once some card has numbers, and every number the quick score
-/// adds carries the rules engine's estimate marker.
+/// **Card numbers follow D13 as amended by D39**: a score and counts from
+/// an analysis cached on the device, for a menu the user opened. No menu
+/// is fetched for a card. The *Keto 8+* chip is enabled once some card has
+/// numbers, and rules-only numbers carry the rules engine's marker.
 ///
 /// A permanently denied permission (issue #40) also offers "Open Settings",
 /// which deep-links to the platform's own permission page through
 /// [LocationService.openSettings]; a location service that is off offers
 /// "Turn on location", the same call with `servicesOff: true`.
 ///
-/// This screen is a tab root under `AppShell` (`widgets/app_shell.dart`),
-/// which supplies the bottom navigation.
+/// This screen sits under `AppShell` (`widgets/app_shell.dart`), which
+/// supplies the bottom navigation. It was the first tab until the
+/// restaurant map took that place (issue #653); it is now a page under the
+/// Map tab at [exploreRoutePath], linked from the map's List view and its
+/// empty states.
 ///
 /// **The venue list is lazy (issue #446).** The page is one
 /// [CustomScrollView]: the header, field and chips in a box sliver, then
@@ -99,9 +99,18 @@ const double _listCacheExtent = 1200;
 /// the screen. It was a [Column] of every card, on the assumption that a
 /// search answers a few dozen venues; a nearby search answers hundreds,
 /// and building, laying out and painting them all — again on every
-/// quick-score result, chip tap and keystroke — froze the page for
+/// chip tap and keystroke — froze the page for
 /// seconds. So a card far below the fold is not in the element tree: a
 /// test scrolls to it first, as on the menu screen.
+///
+/// **In a web browser there is no list (D39, issue #574).** While
+/// [VenueSearchController.canListVenues] is false the screen promises
+/// nothing a browser cannot do: no location header, picker or chips, and
+/// no name search. A line under the title says so, and two cards give the
+/// ways that do work, one control each (issue #607): a restaurant's
+/// website, whose field takes a link (anything else says it is not a
+/// website address), and "Paste or scan a menu" (the Scan tab). A wide
+/// window sets them side by side.
 class VenueSearchScreen extends StatefulWidget {
   /// Creates the Discovery screen, showing the persistent offline banner
   /// (issue #68) over [connectivity], and reaching the platform's own
@@ -109,10 +118,8 @@ class VenueSearchScreen extends StatefulWidget {
   const new({
     required this.connectivity,
     required this.locationService,
-    required this.settingsStore,
-    this.directToGoogle = false,
     this.backendConfigured = false,
-    this.autofocusSearch,
+    this.autofocusSearch = false,
     super.key,
   });
 
@@ -126,30 +133,20 @@ class VenueSearchScreen extends StatefulWidget {
   /// tests both pass one [LocationService] to both.
   final LocationService locationService;
 
-  /// Backs the first-launch AI-disclosure banner (D16, issue #167). The
-  /// banner reads `disclosureSeen` and either persists an acknowledgement
-  /// or turns AI off, then hides itself. Route-local, matching every
-  /// other service on this screen — `SettingsController` is not
-  /// provided here.
-  final SettingsStore settingsStore;
-
-  /// Whether AI analysis sends dish text straight to Google from this
-  /// device (iOS and Android, D17), so the disclosure banner says so
-  /// rather than naming KetoClub's server (web, D12).
-  final bool directToGoogle;
-
-  /// Whether this build has a KetoClub backend (issues #330, #331): on a
-  /// phone the disclosure banner then says dish text goes to the server
-  /// first, with the user's own key only as the fallback.
+  /// Whether this build has a KetoClub backend (issues #330, #331), which
+  /// picks the location picker's caption for a street search: what was
+  /// typed goes to KetoClub's server and Photon, or to Photon alone (D28).
+  /// Explore shows no consent banner (D42, issue #604): using the app
+  /// accepts the terms in Settings → About.
   final bool backendConfigured;
 
-  /// Whether the search field takes focus as soon as the screen opens
-  /// (issue #264). Null, the default, means the web build on a desktop
-  /// platform: search is the main path in a browser, where location is
-  /// often unavailable, while a phone, native or in a mobile browser, must
-  /// not have its keyboard pop up unasked. A test passes an explicit value
-  /// to exercise either branch without `kIsWeb`.
-  final bool? autofocusSearch;
+  /// Whether the search field takes focus as soon as the screen opens.
+  /// Off by default everywhere (issue #594): on the desktop web build it
+  /// used to take focus on every reload and every return to Explore
+  /// (issue #264), putting a caret in the field unasked, raising a phone
+  /// browser's keyboard over the screen, and sending a keyboard user's
+  /// first Tab past the navigation.
+  final bool autofocusSearch;
 
   @override
   State<VenueSearchScreen> createState() => _VenueSearchScreenState();
@@ -158,6 +155,11 @@ class VenueSearchScreen extends StatefulWidget {
 class _VenueSearchScreenState extends State<VenueSearchScreen> {
   final TextEditingController _field = TextEditingController();
   final FocusNode _fieldFocus = FocusNode();
+
+  /// Whether the field was submitted, in a browser, with text that is not
+  /// a link (issue #574): there is no name search to run, so the field
+  /// says it wants a website address. Cleared by the next keystroke.
+  bool _notAWebsite = false;
 
   @override
   void initState() {
@@ -185,15 +187,6 @@ class _VenueSearchScreenState extends State<VenueSearchScreen> {
     super.dispose();
   }
 
-  /// Whether the search field autofocuses: [VenueSearchScreen.autofocusSearch]
-  /// when given, else web on a desktop platform (issue #264).
-  bool get _autofocusSearch =>
-      widget.autofocusSearch ??
-      (kIsWeb &&
-          defaultTargetPlatform != TargetPlatform.android &&
-          defaultTargetPlatform != TargetPlatform.iOS &&
-          defaultTargetPlatform != TargetPlatform.fuchsia);
-
   /// The UI language code every search is made in.
   String get _language => Localizations.localeOf(context).languageCode;
 
@@ -203,6 +196,11 @@ class _VenueSearchScreenState extends State<VenueSearchScreen> {
   /// the visit history can record them (issue #312): no documented menu
   /// payload names the venue, so without it the header falls back to the
   /// slug.
+  ///
+  /// On the way back, by the Back arrow, the browser's Back or "Back to
+  /// Explore", the numbers are refreshed and so is the Continue row (issue
+  /// #636): the menu just left is the one it should name, and it named
+  /// none, or the one before, until the tab was left and re-entered.
   void _openVenue(VenueRef ref, {VenueOpenHint? hint}) {
     final controller = context.read<VenueSearchController>();
     unawaited(
@@ -210,7 +208,10 @@ class _VenueSearchScreenState extends State<VenueSearchScreen> {
         context,
         venueRoutePath(ref),
         arguments: hint ?? const VenueOpenHint(),
-      ).then((_) => unawaited(controller.refreshNumbers())),
+      ).then((_) {
+        unawaited(controller.refreshNumbers());
+        unawaited(controller.load());
+      }),
     );
   }
 
@@ -262,11 +263,35 @@ class _VenueSearchScreenState extends State<VenueSearchScreen> {
     }
   }
 
+  /// Opens [ref], which the user pasted as [text]: the link rides along, so
+  /// a menu that cannot be opened here can offer it to copy (issue #606).
+  ///
+  /// In a browser the field is emptied as the link opens (issue #624): it
+  /// has been used, and left in place it met the user again on the way
+  /// back from a page that could not open it, where the next address
+  /// typed was appended to it. Where venues are listed the field is the
+  /// search, and keeps what was typed.
+  void _openPasted(VenueRef ref, String text) {
+    final link = VenueRefResolver.parseUrl(text)?.toString();
+    _openVenue(ref, hint: link == null ? null : VenueOpenHint(link: link));
+    if (!context.read<VenueSearchController>().canListVenues) _clearSearch();
+  }
+
   void _onSubmitted(String value) {
     final controller = context.read<VenueSearchController>();
     final resolved = controller.resolved;
+    if (!controller.canListVenues) {
+      // A browser (issue #574): a link opens, a bare domain included; a
+      // name has nothing to be searched in.
+      if (controller.isExplicitLink && resolved != null) {
+        _openPasted(resolved, value);
+      } else if (value.trim().isNotEmpty) {
+        setState(() => _notAWebsite = true);
+      }
+      return;
+    }
     if (controller.isPaste && resolved != null) {
-      _openVenue(resolved);
+      _openPasted(resolved, value);
       return;
     }
     controller.search(value, language: _language, immediate: true);
@@ -293,6 +318,22 @@ class _VenueSearchScreenState extends State<VenueSearchScreen> {
   void _clearSearch() {
     _field.clear();
     context.read<VenueSearchController>().clearSearch();
+  }
+
+  /// Switches to the Scan tab, where a menu is pasted, photographed or
+  /// chosen as a PDF (issue #574): the same replacement a tab tap makes
+  /// (`AppShell`), whose `/scan` route this repeats, since `app.dart`'s
+  /// route constants sit above this screen.
+  void _openScan() {
+    Navigator.of(context)
+        .pushNamedAndRemoveUntil<Object?>('/scan', (_) => false);
+  }
+
+  /// The field's error: in a browser, a link that names nothing or a
+  /// submitted name (issue #574); elsewhere, a link that names nothing.
+  String? _fieldError(AppLocalizations l10n, VenueSearchController c) {
+    if (c.canListVenues) return c.isInvalid ? l10n.venueSearchInvalid : null;
+    return c.isInvalid || _notAWebsite ? l10n.venueSearchInvalidWeb : null;
   }
 
   @override
@@ -329,7 +370,7 @@ class _VenueSearchScreenState extends State<VenueSearchScreen> {
     );
   }
 
-  /// Everything above the list: the banners, the header, the logo and
+  /// Everything above the list: the offline banner, the header, the logo and
   /// title, the Continue row, the search field, the drinks card and the
   /// chips. One box, built whole: it is a screenful at most.
   Widget _top(
@@ -340,53 +381,81 @@ class _VenueSearchScreenState extends State<VenueSearchScreen> {
     final resolved = controller.resolved;
     final lastVenue = controller.lastVenue;
     final textTheme = Theme.of(context).textTheme;
+    // A browser lists nothing (D39, issue #574): no location header, and
+    // the field takes a restaurant's website.
+    final listsVenues = controller.canListVenues;
+    final field = TextField(
+      controller: _field,
+      focusNode: _fieldFocus,
+      autofocus: widget.autofocusSearch,
+      textInputAction: listsVenues
+          ? TextInputAction.search
+          : TextInputAction.go,
+      keyboardType: listsVenues ? TextInputType.text : websiteKeyboardType(),
+      // An address is not a word to correct, nor to capitalise.
+      autocorrect: listsVenues,
+      // In a browser the field holds only an address, which reads left to
+      // right in either language (issue #636): in the Hebrew interface it
+      // was right-aligned, with the caret drawn before "www" while typing
+      // went on at the other end. Where venues are listed it is a name
+      // search too, and a Hebrew name keeps the page's direction.
+      textDirection: listsVenues ? null : TextDirection.ltr,
+      onChanged: (value) {
+        if (_notAWebsite) setState(() => _notAWebsite = false);
+        controller.search(value, language: _language);
+      },
+      onSubmitted: _onSubmitted,
+      decoration: InputDecoration(
+        prefixIcon: Icon(listsVenues ? Icons.search : Icons.link),
+        labelText: listsVenues
+            ? l10n.venueSearchLabel
+            : l10n.venueSearchLabelWeb,
+        hintText: listsVenues ? l10n.venueSearchHint : l10n.venueSearchHintWeb,
+        hintTextDirection: listsVenues ? null : TextDirection.ltr,
+        errorText: _fieldError(l10n, controller),
+        // The hint after the first sentence is the useful half; at
+        // 390px one line cut it off (issue #481).
+        errorMaxLines: 3,
+        suffixIcon: controller.isExplicitLink && resolved != null
+            ? IconButton(
+                icon: const Icon(Icons.arrow_forward),
+                tooltip: l10n.venueSearchOpenLink,
+                onPressed: () => _openPasted(resolved, _field.text),
+              )
+            : null,
+      ),
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         OfflineBanner(connectivity: widget.connectivity),
-        ConsentDisclosureBanner(
-          settingsStore: widget.settingsStore,
-          directToGoogle: widget.directToGoogle,
-          backendConfigured: widget.backendConfigured,
-        ),
-        _header(context, l10n, controller),
-        const SizedBox(height: 12),
+        if (listsVenues) ...[
+          _header(context, l10n, controller),
+          const SizedBox(height: 12),
+        ] else
+          const SizedBox(height: 8),
         _logoMark(),
         const SizedBox(height: 8),
-        // The artboard's 34px serif heading.
-        Text(
-          l10n.discoveryTitle,
-          style: textTheme.displaySmall?.copyWith(fontSize: 34, height: 1.08),
+        // The artboard's 34px serif heading; the screen's title, so a
+        // screen reader can jump to it (issue #594).
+        Semantics(
+          header: true,
+          child: Text(
+            l10n.discoveryTitle,
+            style: textTheme.displaySmall?.copyWith(fontSize: 34, height: 1.08),
+          ),
         ),
         if (lastVenue != null) ...[
           const SizedBox(height: 16),
           _continueRow(context, l10n, lastVenue),
         ],
-        const SizedBox(height: 20),
-        TextField(
-          controller: _field,
-          focusNode: _fieldFocus,
-          autofocus: _autofocusSearch,
-          textInputAction: TextInputAction.search,
-          onChanged: (value) => controller.search(value, language: _language),
-          onSubmitted: _onSubmitted,
-          decoration: InputDecoration(
-            prefixIcon: const Icon(Icons.search),
-            labelText: l10n.venueSearchLabel,
-            hintText: l10n.venueSearchHint,
-            errorText: controller.isInvalid ? l10n.venueSearchInvalid : null,
-            // The hint after the first sentence is the useful half; at
-            // 390px one line cut it off (issue #481).
-            errorMaxLines: 3,
-            suffixIcon: controller.isExplicitLink && resolved != null
-                ? IconButton(
-                    icon: const Icon(Icons.arrow_forward),
-                    tooltip: l10n.venueSearchOpenLink,
-                    onPressed: () => _openVenue(resolved),
-                  )
-                : null,
-          ),
-        ),
+        if (listsVenues) ...[
+          const SizedBox(height: 20),
+          field,
+        ] else ...[
+          const SizedBox(height: 16),
+          _browserWays(context, l10n, field),
+        ],
         // Found before a menu is open (issue #257); hidden while a locate
         // or search is loading so it never sits between the field and the
         // skeletons.
@@ -405,16 +474,161 @@ class _VenueSearchScreenState extends State<VenueSearchScreen> {
     );
   }
 
+  /// What a browser can do instead of a restaurant list (issues #574,
+  /// #607): a line saying what it cannot, then one card per way in, each
+  /// with its one control — a restaurant's own website, read from [field]
+  /// in its card, and a menu pasted, photographed or chosen as a PDF, in
+  /// the Scan tab ("Paste or scan a menu"). Nothing on it can be retried,
+  /// because nothing on it failed.
+  ///
+  /// The cards sit side by side, of one height, once the window is
+  /// [_waysSideBySideWidth] wide, so a tablet or desktop window is not a
+  /// stack of long thin bars (issues #607, #624); one above the other
+  /// below that.
+  Widget _browserWays(
+    BuildContext context,
+    AppLocalizations l10n,
+    Widget field,
+  ) {
+    final theme = Theme.of(context);
+    Widget cards({required bool sideBySide}) {
+      final website = _wayCard(
+        context,
+        icon: Icons.language,
+        title: l10n.discoveryWebWebsiteTitle,
+        body: l10n.discoveryWebWebsiteBody,
+        action: field,
+        fill: sideBySide,
+      );
+      final scan = _wayCard(
+        context,
+        icon: Icons.document_scanner_outlined,
+        title: l10n.discoveryWebScanTitle,
+        body: l10n.discoveryWebScanBody,
+        action: Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: FilledButton(
+            onPressed: _openScan,
+            child: Text(l10n.actionOpenScan),
+          ),
+        ),
+        fill: sideBySide,
+      );
+      if (!sideBySide) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [website, const SizedBox(height: 12), scan],
+        );
+      }
+      return IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(child: website),
+            const SizedBox(width: 16),
+            Expanded(child: scan),
+          ],
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          l10n.discoveryWebBody,
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 16),
+        // The window's width, not the column's: the page's gutters, and
+        // the navigation rail of a wider window, are not part of the
+        // promise "side by side from 640" (issue #624).
+        cards(
+          sideBySide: MediaQuery.sizeOf(context).width >= _waysSideBySideWidth,
+        ),
+      ],
+    );
+  }
+
+  /// The narrowest window, in logical pixels, that sets the browser's two
+  /// ways in side by side (issues #607, #624): each card, 292px of a 640px
+  /// window, then still has room for the website field's label and hint.
+  static const double _waysSideBySideWidth = 640;
+
+  /// One way into a menu in a browser (issue #607): [icon] and [title] as
+  /// the card's heading, [body] under it, and [action], its one control,
+  /// at the bottom. [fill] pushes [action] to the bottom of a card
+  /// stretched to its neighbour's height.
+  Widget _wayCard(
+    BuildContext context, {
+    required IconData icon,
+    required String title,
+    required String body,
+    required Widget action,
+    required bool fill,
+  }) {
+    final theme = Theme.of(context);
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+                Icon(icon, size: 20, color: theme.colorScheme.primary),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Semantics(
+                    header: true,
+                    child: Text(title, style: theme.textTheme.titleMedium),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(
+              body,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 12),
+            if (fill) const Spacer(),
+            action,
+          ],
+        ),
+      ),
+    );
+  }
+
   /// A card under the search field linking to the offline drinks guide
   /// (`/drinks`, issues #216, #257).
   Widget _drinksGuideCard(BuildContext context, AppLocalizations l10n) {
-    return Card(
-      margin: EdgeInsets.zero,
-      child: ListTile(
+    return _linkCard(
+      ListTile(
         leading: const Icon(Icons.local_bar),
         title: Text(l10n.discoveryDrinksGuideCard),
         trailing: const Icon(Icons.chevron_right),
         onTap: () => Navigator.pushNamed(context, drinksRoutePath),
+      ),
+    );
+  }
+
+  /// [tile] on a card that shows focus as the app does (R5 T18): the
+  /// focus ring, and a hover and focus tint clipped to the card's rounded
+  /// corners rather than a square past them.
+  Widget _linkCard(Widget tile) {
+    return FocusRing(
+      borderRadius: BorderRadius.circular(15),
+      child: Card(
+        margin: EdgeInsets.zero,
+        clipBehavior: Clip.antiAlias,
+        child: tile,
       ),
     );
   }
@@ -647,18 +861,21 @@ class _VenueSearchScreenState extends State<VenueSearchScreen> {
 
   /// Everything below the chips, as slivers of the page's scroll view: one
   /// box for any state that is not the list ([_stateBox]), else the
-  /// quick-score row and the venue cards.
+  /// venue cards.
   ///
   /// The cards go in a [SliverVenueGrid], which builds only the rows on or
   /// near the screen (issue #446). A nearby search answers hundreds of
   /// venues; built all at once they froze the page for seconds, and again
-  /// on every quick-score result, chip tap and keystroke, since each of
-  /// those rebuilds this screen.
+  /// on every chip tap and keystroke, since each of those rebuilds this
+  /// screen.
   List<Widget> _body(
     BuildContext context,
     AppLocalizations l10n,
     VenueSearchController controller,
   ) {
+    // A browser has no list and no state of one: the notice above says
+    // what works instead (issue #574).
+    if (!controller.canListVenues) return const <Widget>[];
     final around = _nameSearchAround(context, l10n, controller);
     final box = _stateBox(context, l10n, controller);
     if (box != null) {
@@ -670,13 +887,6 @@ class _VenueSearchScreenState extends State<VenueSearchScreen> {
     final visible = controller.visibleResults;
     return [
       if (around != null) SliverToBoxAdapter(child: around),
-      if (controller.isEstimating || controller.hasVisibleToEstimate)
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.only(bottom: 16),
-            child: _estimateRow(context, l10n, controller),
-          ),
-        ),
       SliverVenueGrid(
         itemCount: visible.length,
         itemBuilder: (context, i, photoAspectRatio) => VenueCard(
@@ -740,15 +950,24 @@ class _VenueSearchScreenState extends State<VenueSearchScreen> {
 
     final failure = controller.failure;
     if (failure != null) {
+      // A browser's refusal is no network fault and no retry clears it
+      // (issue #574): its way out is the Scan tab.
+      final inBrowser = failure == VenueSearchFailureReason.blockedByBrowser;
       return _message(
         context,
-        icon: Icons.cloud_off,
+        icon: inBrowser ? Icons.public : Icons.cloud_off,
         body: venueSearchFailureMessage(failure, l10n),
         actions: [
-          OutlinedButton(
-            onPressed: () => unawaited(controller.retry()),
-            child: Text(l10n.actionRetry),
-          ),
+          if (inBrowser)
+            OutlinedButton(
+              onPressed: _openScan,
+              child: Text(l10n.actionOpenScan),
+            )
+          else
+            OutlinedButton(
+              onPressed: () => unawaited(controller.retry()),
+              child: Text(l10n.actionRetry),
+            ),
         ],
       );
     }
@@ -809,52 +1028,6 @@ class _VenueSearchScreenState extends State<VenueSearchScreen> {
           semanticLabel: appName,
         ),
       ),
-    );
-  }
-
-  /// The quick-score row (issue #42, D13, D21): the "Quick score the
-  /// rest" action for the cards past the automatic run's cap, and the line
-  /// saying what the quick score is — rules on this device, food only, not
-  /// the AI. While any run is in progress, automatic or tapped, the button
-  /// is disabled and reads "Estimating {done} of {total}…"; a static icon
-  /// rather than a spinner, so nothing animates forever.
-  Widget _estimateRow(
-    BuildContext context,
-    AppLocalizations l10n,
-    VenueSearchController controller,
-  ) {
-    final estimating = controller.isEstimating;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        OutlinedButton.icon(
-          onPressed: estimating
-              ? null
-              : () => unawaited(controller.estimateVisible()),
-          // While a run goes, the three foods circle as dots (issue #451).
-          icon: estimating ? const KetoOrbit(size: 22) : const Icon(Icons.rule),
-          label: Text(
-            estimating
-                ? l10n.discoveryEstimating(
-                    controller.estimatedCount,
-                    controller.estimateTotal,
-                  )
-                : l10n.discoveryEstimateList,
-          ),
-        ),
-        if (estimating) ...[
-          const SizedBox(height: 10),
-          EstimateProgress(
-            done: controller.estimatedCount,
-            total: controller.estimateTotal,
-          ),
-        ],
-        const SizedBox(height: 6),
-        Text(
-          l10n.discoveryEstimateHint,
-          style: Theme.of(context).textTheme.bodySmall,
-        ),
-      ],
     );
   }
 
@@ -1006,13 +1179,23 @@ class _VenueSearchScreenState extends State<VenueSearchScreen> {
     final name =
         controller.lastVenueName ??
         (lastVenue.source == MenuSource.scan
-            ? l10n.sourceScanned
+            ? l10n.sourceScanOrPaste
             : lastVenue.platformId);
-    return Card(
-      margin: EdgeInsets.zero,
-      child: ListTile(
+    return _linkCard(
+      ListTile(
         leading: const Icon(Icons.history),
-        title: Text(l10n.venueSearchContinueWith(name)),
+        // Two lines at most (issue #624): a long name ends in an ellipsis
+        // rather than pushing the page down.
+        // The name in an isolate of its own direction (issue #636), so a
+        // Hebrew name's closing "…" stays at its end in an English
+        // sentence.
+        title: Text(
+          l10n.venueSearchContinueWith(
+            isolateContent(name, Directionality.of(context)),
+          ),
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+        ),
         onTap: () => _openVenue(lastVenue, hint: controller.lastVenueHint),
       ),
     );

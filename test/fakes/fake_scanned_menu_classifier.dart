@@ -46,7 +46,10 @@ final class FakeScannedMenuClassifier implements ScannedMenuClassifier {
   Future<void>? gate;
 
   /// The engine a default-derived analysis is stamped with.
-  AnalysisEngine derivedEngine = const LlmEngine(model: 'fake/vision');
+  AnalysisEngine derivedEngine = const ModelEngine(
+    model: 'keton',
+    version: '0.4',
+  );
 
   /// Every scan and options this fake was asked to classify, in call
   /// order.

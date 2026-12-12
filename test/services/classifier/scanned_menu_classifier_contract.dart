@@ -41,7 +41,7 @@ ScannedMenu _scanOf(int count) => ScannedMenu(
 const ClassificationOptions _steered = ClassificationOptions(
   estimationConsentGiven: true,
   netCarbLimitGrams: 9,
-  dietaryConstraints: <String>[dairyFreePromptFragment],
+  dietaryConstraints: <String>[dairyFreeConstraint],
 );
 
 /// Asserts the [ScannedMenuClassifier] contract against what [build]

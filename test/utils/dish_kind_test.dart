@@ -18,15 +18,15 @@ Dish _dish(String name, {double price = 40}) => Dish(
 
 void main() {
   group('categoryKindOf', () {
-    test('reads the headings of a real Wolt menu', () {
-      // Arrange: the headings of wolt_hamosad_menu.json, as recorded.
+    test('reads the headings of a Wolt-shaped menu', () {
+      // Arrange: the headings of wolt_inventa_menu.json.
       final expected = <String, DishKind>{
         '\u202Bלקוחות יקרים': DishKind.notice,
-        'ספיישל סמאשבורגר 🌟': DishKind.food,
-        '\u202Bהדילים של המוסד  🍔 +  🍟 + 🥤': DishKind.food,
-        '\u202Bהמבורגר שף 🍔': DishKind.food,
-        'ארוחות של המוסד 🍔 + 🍟': DishKind.food,
-        'סנדוויצ׳ים': DishKind.food,
+        'ספיישל הבית 🌟': DishKind.food,
+        '\u202Bהדילים של אינבנטה  🍔 +  🍟 + 🥤': DishKind.food,
+        '\u202Bבורגרים מיוחדים 🍔': DishKind.food,
+        'ארוחות של אינבנטה 🍔 + 🍟': DishKind.food,
+        'כריכים חמים': DishKind.food,
         'נשנושים': DishKind.food,
         'רטבים': DishKind.extra,
         'בירות': DishKind.drink,
@@ -223,6 +223,47 @@ void main() {
       );
     });
 
+    test('a line about the whole menu is a notice at a price of zero, '
+        'under any heading (issue #613)', () {
+      // Arrange: the QA paste closes its drinks section with both lines.
+      const lines = <String>[
+        'כל המנות מוגשות עם סלט טרי ופיתה',
+        'מחירים כוללים מע"מ',
+        'המחירים אינם כוללים דמי שירות',
+        'All dishes are served with bread',
+        'Prices include VAT',
+        'Service charge 10%',
+      ];
+
+      // Act / Assert
+      for (final name in lines) {
+        for (final heading in ['שתייה:', 'Mains', 'Pasted menu']) {
+          expect(
+            dishKindOf(category: heading, dish: _dish(name, price: 0)),
+            DishKind.notice,
+            reason: '$name under $heading',
+          );
+        }
+        expect(
+          dishKindOf(category: 'Mains', dish: _dish(name)),
+          DishKind.food,
+          reason: '$name, priced',
+        );
+      }
+      expect(
+        dishKindOf(category: 'שתייה', dish: _dish('קולה', price: 0)),
+        DishKind.drink,
+      );
+      // No prefix before a phrase: a set meal "at special prices" is food.
+      expect(
+        dishKindOf(
+          category: 'Mains',
+          dish: _dish('ארוחה במחירים מיוחדים', price: 0),
+        ),
+        DishKind.food,
+      );
+    });
+
     test('an allergen-information line is a notice under any heading', () {
       expect(
         dishKindOf(
@@ -271,14 +312,14 @@ void main() {
   });
 
   group('dishKindsOf', () {
-    test('kinds every dish of the real Wolt menu by its heading', () {
+    test('kinds every dish of the Wolt fixture by its heading', () {
       // Arrange
       final json = jsonDecode(
-        File('test/fixtures/wolt_hamosad_menu.json').readAsStringSync(),
+        File('test/fixtures/wolt_inventa_menu.json').readAsStringSync(),
       ) as Map<String, Object?>;
       final menu = (WoltMenuMapper.toMenu(
         json,
-        ref: const VenueRef(source: MenuSource.wolt, platformId: 'hamosad'),
+        ref: const VenueRef(source: MenuSource.wolt, platformId: 'inventa'),
         fetchedAt: DateTime.utc(2026),
       ) as MenuFetched).menu;
 
@@ -346,6 +387,96 @@ void main() {
       // Act & Assert
       expect(menu.allDishes.length, 2);
       expect(listedDishCount(menu), 1);
+    });
+  });
+
+  group('a line about how to reach the restaurant (#631)', () {
+    test('a phone number, the chef, a greeting and a social network are '
+        'notices', () {
+      // Assert
+      for (final line in [
+        'טלפון להזמנות 03-5551234',
+        '052-123-4567',
+        '+972 52 1234567',
+        'שף המסעדה: דני כהן',
+        'ברוכים הבאים למסעדת הגפן',
+        'עקבו אחרינו באינסטגרם',
+        'Follow us on Instagram',
+      ]) {
+        expect(isNoticeLine(line), isTrue, reason: line);
+      }
+    });
+
+    test("the chef's dish, a welcome drink and a weight are not", () {
+      // Assert
+      for (final line in [
+        'סלט השף',
+        'מנת השף',
+        'Welcome drink',
+        'סטייק 300 גרם',
+        'מגש 12 יחידות',
+      ]) {
+        expect(isNoticeLine(line), isFalse, reason: line);
+      }
+    });
+
+    test('a phone number at a price of zero is a notice under any '
+        'heading', () {
+      // Act
+      final kind = dishKindOf(
+        category: 'משקאות',
+        dish: const Dish(
+          id: 'd',
+          name: '03-5551234',
+          description: '',
+          price: 0,
+          options: <DishOption>[],
+        ),
+      );
+
+      // Assert
+      expect(kind, DishKind.notice);
+    });
+  });
+
+  group('opening hours and a street address (R5)', () {
+    test('are notices without the words that label them', () {
+      // Assert
+      for (final line in [
+        "פתוח א'-ה' 12:00-23:00",
+        'פתוח מ-12:00 עד 23:00',
+        "א'-ה' 12:00-23:00, ו' 09:00-15:00",
+        "ו' 09:00-15:00",
+        '12:00-23:00',
+        'Open daily 12:00-23:00',
+        'Sun-Thu 12:00-23:00',
+        'רחוב הרצל 12, תל אביב',
+        "רח' דיזנגוף 50",
+        'שדרות רוטשילד 3',
+        '12 Herzl Street',
+        'ניתן להחליף בטונה בתוספת',
+        'ניתן להזמין את המנה כצמחונית',
+      ]) {
+        expect(isNoticeLine(line), isTrue, reason: line);
+        expect(holdsVenueDetails(line) || line.startsWith('ניתן'), isTrue);
+      }
+    });
+
+    test('leave a dish that holds a time, a day or a street alone', () {
+      // Assert
+      for (final line in [
+        'כריך פתוח',
+        'סנדוויץ׳ פתוח עם סלמון',
+        'עסקית צהריים 12:00-17:00',
+        'מוגשת עד השעה 12:00',
+        'Sun-dried tomato salad',
+        'Saturday special',
+        'אוכל רחוב',
+        'ג׳חנון',
+        'Route 66 burger',
+      ]) {
+        expect(isNoticeLine(line), isFalse, reason: line);
+      }
     });
   });
 }

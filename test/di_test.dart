@@ -11,14 +11,10 @@ import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/scanned_menu.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/classifier/classifier_router.dart';
-import 'package:ketoclub/services/classifier/fallback_classifiers.dart';
-import 'package:ketoclub/services/classifier/heuristic_menu_classifier.dart';
 import 'package:ketoclub/services/classifier/menu_classifier.dart';
 import 'package:ketoclub/services/classifier/scanned_classifier_router.dart';
+import 'package:ketoclub/services/classifier/scanned_menu_classifier.dart';
 import 'package:ketoclub/services/community/menu_store_client.dart';
-import 'package:ketoclub/services/llm/backend_chat_client.dart';
-import 'package:ketoclub/services/llm/fallback_chat_client.dart';
-import 'package:ketoclub/services/llm/gemini_chat_client.dart';
 import 'package:ketoclub/services/location/geolocator_location_service.dart';
 import 'package:ketoclub/services/menu/backend/backend_menu_adapter.dart';
 import 'package:ketoclub/services/menu/fallback_menu_adapter.dart';
@@ -39,21 +35,17 @@ import 'package:ketoclub/services/platform/menu_sharer.dart';
 import 'package:ketoclub/services/platform/qr_scanner.dart';
 import 'package:ketoclub/services/platform/scan_budget.dart';
 import 'package:ketoclub/services/platform/screen_brightness.dart';
-import 'package:ketoclub/services/storage/api_key_store.dart';
 import 'package:ketoclub/services/storage/notes_store.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
 import 'package:ketoclub/services/storage/visit_history_store.dart';
-import 'package:ketoclub/services/venue/backend_venue_search_service.dart';
 import 'package:ketoclub/services/venue/wolt/wolt_venue_search_service.dart';
 import 'package:ketoclub/state/scanned_pages_registry.dart';
 import 'package:ketoclub/widgets/mobile_qr_scanner.dart';
 
-import 'fakes/fake_api_key_store.dart';
+import 'fakes/fake_connectivity.dart';
 import 'fakes/fake_install_id_store.dart';
 import 'fakes/fake_menu_classifier.dart';
 import 'fakes/fake_platform_menu_adapter.dart';
-import 'fakes/fake_scanned_menu_classifier.dart';
-import 'fakes/fake_venue_search_service.dart';
 
 /// The backend address every "with a URL" case configures.
 final Uri _base = Uri.parse('http://localhost:8000');
@@ -76,9 +68,10 @@ final class _UnreachableNetwork {
   ];
 }
 
-/// A one-dish menu to classify.
+/// A one-dish menu to classify, in Hebrew: a language an engine answers
+/// (D40).
 final Menu _menu = Menu(
-  venueRef: const VenueRef(source: MenuSource.wolt, platformId: 'hamosad'),
+  venueRef: const VenueRef(source: MenuSource.wolt, platformId: 'inventa'),
   currency: 'ILS',
   fetchedAt: DateTime.utc(2026),
   categories: const <MenuCategory>[
@@ -88,7 +81,7 @@ final Menu _menu = Menu(
       dishes: <Dish>[
         Dish(
           id: 'd1',
-          name: 'Entrecote',
+          name: 'אנטריקוט',
           description: '',
           price: 98,
           options: <DishOption>[],
@@ -107,8 +100,6 @@ void main() {
       // Assert
       expect(dependencies.menuRepository, isA<CachedMenuRepository>());
       expect(dependencies.menuClassifier, isA<RoutingMenuClassifier>());
-      // "Estimate this list" gets the rule engine alone (issue #42, D13).
-      expect(dependencies.estimateClassifier, isA<HeuristicMenuClassifier>());
       expect(dependencies.clock, isA<SystemClock>());
       expect(dependencies.logger, isA<DeveloperLogAppLogger>());
       expect(dependencies.settingsStore, isA<PrefsSettingsStore>());
@@ -124,14 +115,11 @@ void main() {
       expect(dependencies.venueSearchService, isA<WoltVenueSearchService>());
       // No backend URL in a test run: Photon alone (issue #449).
       expect(dependencies.placeSearchService, isA<PhotonPlaceSearchService>());
-      // The test VM is not web, so the phone path: a key store for the
-      // user's own Gemini key (architecture.md D17).
-      expect(dependencies.apiKeyStore, isA<SecureApiKeyStore>());
-      // The scan path (issue #89): consent and connectivity in front of
-      // the vision engine, and the in-memory pages registry.
+      // The scan path (issue #89, D32): with no backend nothing reads a
+      // page, so the Scan tab says it is not available yet.
       expect(
         dependencies.scannedMenuClassifier,
-        isA<RoutingScannedMenuClassifier>(),
+        isA<UnavailableScannedMenuClassifier>(),
       );
       expect(dependencies.scannedPages, isA<ScannedPagesRegistry>());
       // The device page picker (issue #82).
@@ -150,16 +138,8 @@ void main() {
       final menuStore = dependencies.menuStoreClient as BackendMenuStoreClient;
       expect(menuStore.baseUrl, isNull);
       expect(menuStore.isConfigured, isFalse);
-      // No backend URL: nothing goes to a backend first (issue #331), and
-      // the quick score shares the menu screen's repository.
+      // No backend URL: nothing goes to a backend first (issue #331).
       expect(dependencies.backendConfigured, isFalse);
-      expect(
-        identical(
-          dependencies.estimateMenuRepository,
-          dependencies.menuRepository,
-        ),
-        isTrue,
-      );
     });
 
     test('performs no plugin I/O while building the graph', () {
@@ -227,14 +207,13 @@ void main() {
     });
   });
 
-  group('buildDependencies venue search wiring (issue #39)', () {
-    test('routes venue search straight to Wolt outside a browser', () {
-      // Act: the test VM is not web, so menuProxyBase answers null.
+  group('buildDependencies venue search wiring (issue #39, D39)', () {
+    test('searches Wolt from the device itself, never the backend', () {
+      // Act: the test VM is not web.
       final service =
           buildDependencies().venueSearchService as WoltVenueSearchService;
 
       // Assert
-      expect(service.proxyBase, isNull);
       expect(service.runsInBrowser, isFalse);
     });
   });
@@ -270,176 +249,62 @@ void main() {
     });
   });
 
-  group('apiKeyStoreFor (architecture.md D17)', () {
-    test('returns a secure store outside a browser', () {
-      // Act
-      final store = apiKeyStoreFor(runsInBrowser: false);
+  group('menuClassifierFor (architecture.md D32)', () {
+    const consent = ClassificationOptions(estimationConsentGiven: true);
 
-      // Assert
-      expect(store, isA<SecureApiKeyStore>());
-    });
-
-    test('returns null in a browser: the backend holds the key', () {
-      // Act
-      final store = apiKeyStoreFor(runsInBrowser: true);
-
-      // Assert
-      expect(store, isNull);
-    });
-  });
-
-  group('deviceChatClientFor (architecture.md D17, D25)', () {
-    test(
-      'with a key store calls Gemini directly, ignoring a configured '
-      'backend: the backend was already asked by the classifier in front',
-      () {
-        // Act
-        final client = deviceChatClientFor(
-          client: http.Client(),
-          apiKeyStore: FakeApiKeyStore(),
-          backendBase: _base,
-          installIdStore: FakeInstallIdStore(),
-        );
-
-        // Assert
-        expect(client, isA<GeminiChatClient>());
-      },
-    );
-
-    test('with no key store goes through the backend', () {
-      // Act
-      final client = deviceChatClientFor(
-        client: http.Client(),
-        apiKeyStore: null,
-        backendBase: _base,
-        installIdStore: FakeInstallIdStore(),
-      );
-
-      // Assert
-      expect(client, isA<BackendChatClient>());
-      expect((client as BackendChatClient).baseUrl, _base);
-    });
-
-    test('with no key store and no backend is a backend client that '
-        'answers notConfigured', () {
-      // Act
-      final client = deviceChatClientFor(
-        client: http.Client(),
-        apiKeyStore: null,
-        backendBase: null,
-        installIdStore: FakeInstallIdStore(),
-      );
-
-      // Assert
-      expect((client as BackendChatClient).baseUrl, isNull);
-    });
-  });
-
-  group('chatClientFor (architecture.md D17, D25)', () {
-    test('a phone with a backend asks the backend first and its own key '
-        'second', () async {
+    test('with no backend sends nothing: every menu is the rule '
+        "engine's, stamped notConfigured", () async {
       // Arrange
       final network = _UnreachableNetwork();
+      final heuristic = FakeMenuClassifier();
 
       // Act
-      final client = chatClientFor(
+      final classifier = menuClassifierFor(
+        backendBase: null,
         client: network.client,
-        apiKeyStore: FakeApiKeyStore(seed: 'AIza-test'),
-        backendBase: _base,
         installIdStore: FakeInstallIdStore(),
+        heuristic: heuristic,
+        connectivity: FakeConnectivity(),
       );
-      await client.complete(systemPrompt: 's', userPrompt: 'u');
-
-      // Assert: the backend, unreachable, then Google with the key.
-      expect(client, isA<FallbackChatClient>());
-      expect(network.requests.map((r) => r.url.host), <String>[
-        'localhost',
-        'generativelanguage.googleapis.com',
-      ]);
-    });
-
-    test('a phone with no backend calls Gemini directly (D17)', () {
-      // Act
-      final client = chatClientFor(
-        client: http.Client(),
-        apiKeyStore: FakeApiKeyStore(),
-        backendBase: null,
-        installIdStore: FakeInstallIdStore(),
-      );
+      final result = await classifier.classify(_menu, options: consent);
 
       // Assert
-      expect(client, isA<GeminiChatClient>());
-    });
-
-    test('a browser with a backend goes through it', () {
-      // Act
-      final client = chatClientFor(
-        client: http.Client(),
-        apiKeyStore: null,
-        backendBase: _base,
-        installIdStore: FakeInstallIdStore(),
+      expect(classifier, isA<RoutingMenuClassifier>());
+      expect(network.requests, isEmpty);
+      expect(heuristic.calls, hasLength(1));
+      expect(
+        (result as MenuAnalysed).engine,
+        const RulesEngine(reason: MenuAnalysisFailureReason.notConfigured),
       );
-
-      // Assert
-      expect((client as BackendChatClient).baseUrl, _base);
     });
 
-    test('a browser with no backend is a backend client that answers '
-        'notConfigured', () {
-      // Act
-      final client = chatClientFor(
-        client: http.Client(),
-        apiKeyStore: null,
-        backendBase: null,
-        installIdStore: FakeInstallIdStore(),
-      );
-
-      // Assert
-      expect((client as BackendChatClient).baseUrl, isNull);
-    });
-  });
-
-  group('llmClassifierFor (D25)', () {
-    test('with no backend is the device engine itself', () {
-      // Arrange
-      final device = FakeMenuClassifier();
-
-      // Act
-      final classifier = llmClassifierFor(
-        backendBase: null,
-        client: http.Client(),
-        installIdStore: FakeInstallIdStore(),
-        device: device,
-      );
-
-      // Assert
-      expect(identical(classifier, device), isTrue);
-    });
-
-    test('with a backend asks its classify route first, then the device '
+    test('with a backend asks its classify route only, then the rule '
         'engine when it cannot be reached', () async {
       // Arrange
       final network = _UnreachableNetwork();
-      final device = FakeMenuClassifier();
+      final heuristic = FakeMenuClassifier();
 
       // Act
-      final classifier = llmClassifierFor(
+      final classifier = menuClassifierFor(
         backendBase: _base,
         client: network.client,
         installIdStore: FakeInstallIdStore(),
-        device: device,
+        heuristic: heuristic,
+        connectivity: FakeConnectivity(),
       );
-      final result = await classifier.classify(_menu);
+      final result = await classifier.classify(_menu, options: consent);
 
-      // Assert
-      expect(classifier, isA<FallbackMenuClassifier>());
+      // Assert: one request, to KetoClub's server; none to any model host.
       expect(network.targets, <String>['localhost/v1/classify']);
-      expect(device.calls, hasLength(1));
-      expect(result, isA<MenuAnalysed>());
+      expect(heuristic.calls, hasLength(1));
+      expect(
+        (result as MenuAnalysed).engine,
+        const RulesEngine(reason: MenuAnalysisFailureReason.backendUnreachable),
+      );
     });
   });
 
-  group('scannedClassifierFor (D15, D25)', () {
+  group('scannedClassifierFor (D15, D32)', () {
     final scan = ScannedMenu(
       pages: <ScannedPage>[
         ScannedPage(
@@ -448,82 +313,55 @@ void main() {
         ),
       ],
     );
+    const consent = ClassificationOptions(estimationConsentGiven: true);
 
-    test('with no backend is the device engine itself', () {
+    test('with no backend reads nothing and answers notConfigured', () async {
       // Arrange
-      final device = FakeScannedMenuClassifier();
+      final network = _UnreachableNetwork();
 
       // Act
       final classifier = scannedClassifierFor(
         backendBase: null,
-        client: http.Client(),
+        client: network.client,
         installIdStore: FakeInstallIdStore(),
-        device: device,
+        connectivity: FakeConnectivity(),
       );
+      final result = await classifier.classify(scan, options: consent);
 
       // Assert
-      expect(identical(classifier, device), isTrue);
+      expect(classifier, isA<UnavailableScannedMenuClassifier>());
+      expect(network.requests, isEmpty);
+      expect(
+        result,
+        const ScannedMenuFailed(
+          reason: MenuAnalysisFailureReason.notConfigured,
+        ),
+      );
     });
 
-    test('with a backend asks its scan route first, then the device engine '
-        'when it cannot be reached', () async {
+    test('with a backend asks its scan route only, with no device '
+        'fallback', () async {
       // Arrange
       final network = _UnreachableNetwork();
-      final device = FakeScannedMenuClassifier();
 
       // Act
       final classifier = scannedClassifierFor(
         backendBase: _base,
         client: network.client,
         installIdStore: FakeInstallIdStore(),
-        device: device,
+        connectivity: FakeConnectivity(),
       );
-      await classifier.classify(
-        scan,
-        options: const ClassificationOptions(estimationConsentGiven: true),
-      );
+      final result = await classifier.classify(scan, options: consent);
 
       // Assert
-      expect(classifier, isA<FallbackScannedMenuClassifier>());
+      expect(classifier, isA<RoutingScannedMenuClassifier>());
       expect(network.targets, <String>['localhost/v1/scan']);
-      expect(device.calls, hasLength(1));
-    });
-  });
-
-  group('venueSearchFor (D13, D25)', () {
-    test('with no backend is the direct search itself', () {
-      // Arrange
-      final direct = FakeVenueSearchService();
-
-      // Act
-      final service = venueSearchFor(
-        backendBase: null,
-        client: http.Client(),
-        installIdStore: FakeInstallIdStore(),
-        direct: direct,
+      expect(
+        result,
+        const ScannedMenuFailed(
+          reason: MenuAnalysisFailureReason.backendUnreachable,
+        ),
       );
-
-      // Assert
-      expect(identical(service, direct), isTrue);
-    });
-
-    test('with a backend asks it first and the direct search second', () {
-      // Arrange
-      final direct = FakeVenueSearchService();
-
-      // Act
-      final service = venueSearchFor(
-        backendBase: _base,
-        client: http.Client(),
-        installIdStore: FakeInstallIdStore(),
-        direct: direct,
-      );
-
-      // Assert
-      final fallback = service as FallbackVenueSearchService;
-      final primary = fallback.primary as BackendVenueSearchService;
-      expect(primary.baseUrl, _base);
-      expect(identical(fallback.fallback, direct), isTrue);
     });
   });
 
@@ -561,20 +399,20 @@ void main() {
     });
   });
 
-  group('menuAdaptersFor (D25)', () {
-    late List<PlatformMenuAdapter> direct;
+  group('websiteMenuAdapterFor (D19, D25, D39)', () {
+    const websiteRef = VenueRef(
+      source: MenuSource.website,
+      platformId: 'https://bistro.example/menu',
+    );
+    late FakePlatformMenuAdapter direct;
 
     setUp(() {
-      direct = <PlatformMenuAdapter>[
-        FakePlatformMenuAdapter(),
-        FakePlatformMenuAdapter(source: MenuSource.tenbis),
-        FakePlatformMenuAdapter(source: MenuSource.website),
-      ];
+      direct = FakePlatformMenuAdapter(source: MenuSource.website);
     });
 
-    test('with no backend are the direct adapters themselves', () {
+    test('with no backend is the direct adapter itself', () {
       // Act
-      final adapters = menuAdaptersFor(
+      final adapter = websiteMenuAdapterFor(
         backendBase: null,
         client: http.Client(),
         installIdStore: FakeInstallIdStore(),
@@ -583,13 +421,13 @@ void main() {
       );
 
       // Assert
-      expect(identical(adapters, direct), isTrue);
+      expect(identical(adapter, direct), isTrue);
     });
 
-    test('with a backend put a backend adapter for the same source in '
-        'front of each direct one, in order, with the long timeout', () {
+    test('with a backend puts the website route in front of the direct '
+        'adapter, with the long timeout', () {
       // Act
-      final adapters = menuAdaptersFor(
+      final adapter = websiteMenuAdapterFor(
         backendBase: _base,
         client: http.Client(),
         installIdStore: FakeInstallIdStore(),
@@ -598,23 +436,20 @@ void main() {
       );
 
       // Assert
-      expect(adapters, hasLength(3));
-      for (var i = 0; i < 3; i++) {
-        final chain = adapters[i] as FallbackMenuAdapter;
-        final primary = chain.primary as BackendMenuAdapter;
-        expect(identical(chain.fallback, direct[i]), isTrue);
-        expect(primary.source, direct[i].source);
-        expect(primary.baseUrl, _base);
-        expect(primary.timeout, backendMenuTimeout);
-      }
-      // Longer than the backend's own 110 s Gemini timeout.
+      final chain = adapter as FallbackMenuAdapter;
+      final primary = chain.primary as BackendMenuAdapter;
+      expect(identical(chain.fallback, direct), isTrue);
+      expect(primary.source, MenuSource.website);
+      expect(primary.baseUrl, _base);
+      expect(primary.timeout, backendMenuTimeout);
+      // Longer than the backend's own 110 s analysis timeout.
       expect(backendMenuTimeout, greaterThan(const Duration(seconds: 110)));
     });
 
     test('the backend is asked only with the AI-analysis consent', () async {
       // Arrange
       var consent = false;
-      final adapters = menuAdaptersFor(
+      final adapter = websiteMenuAdapterFor(
         backendBase: _base,
         client: http.Client(),
         installIdStore: FakeInstallIdStore(),
@@ -622,7 +457,7 @@ void main() {
             ClassificationOptions(estimationConsentGiven: consent),
         direct: direct,
       );
-      final chain = adapters.first as FallbackMenuAdapter;
+      final chain = adapter as FallbackMenuAdapter;
 
       // Act & Assert
       expect(await chain.usePrimary(), isFalse);
@@ -633,46 +468,42 @@ void main() {
     test('without consent a fetch never reaches the backend', () async {
       // Arrange
       final network = _UnreachableNetwork();
-      final wolt = FakePlatformMenuAdapter();
-      final adapters = menuAdaptersFor(
+      final adapter = websiteMenuAdapterFor(
         backendBase: _base,
         client: network.client,
         installIdStore: FakeInstallIdStore(),
         readOptions: () async => const ClassificationOptions(),
-        direct: <PlatformMenuAdapter>[wolt],
+        direct: direct,
       );
 
       // Act
-      await adapters.single.fetch(_menu.venueRef);
+      await adapter.fetch(websiteRef);
 
       // Assert
       expect(network.requests, isEmpty);
-      expect(wolt.fetchCalls, <VenueRef>[_menu.venueRef]);
+      expect(direct.fetchCalls, <VenueRef>[websiteRef]);
     });
 
     test('with consent an unreachable backend falls back to the direct '
         'adapter', () async {
       // Arrange
       final network = _UnreachableNetwork();
-      final wolt = FakePlatformMenuAdapter()
-        ..queueFailed(MenuFetchFailureReason.notFound);
-      final adapters = menuAdaptersFor(
+      direct.queueFailed(MenuFetchFailureReason.menuNotFound);
+      final adapter = websiteMenuAdapterFor(
         backendBase: _base,
         client: network.client,
         installIdStore: FakeInstallIdStore(),
         readOptions: () async =>
             const ClassificationOptions(estimationConsentGiven: true),
-        direct: <PlatformMenuAdapter>[wolt],
+        direct: direct,
       );
 
       // Act
-      final result = await adapters.single.fetch(_menu.venueRef);
+      final result = await adapter.fetch(websiteRef);
 
-      // Assert: the backend was tried, then the device's own adapter.
-      expect(network.targets, <String>[
-        'localhost/v1/venue-menus/wolt/hamosad',
-      ]);
-      expect(wolt.fetchCalls, <VenueRef>[_menu.venueRef]);
+      // Assert: the backend was tried, then the device's own reader.
+      expect(network.targets, <String>['localhost/v1/website-menu']);
+      expect(direct.fetchCalls, <VenueRef>[websiteRef]);
       expect(result, isA<MenuFetchFailed>());
     });
   });

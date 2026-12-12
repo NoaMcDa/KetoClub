@@ -10,21 +10,53 @@ Each line is first cleaned:
 * Lines are trimmed (Dart ``trim``) and blank ones dropped, though a blank
   line is remembered, because it can end a section header.
 * A WhatsApp sender prefix (``[12/11/2026, 14:02] Dana: ``) is removed (#479).
-* A line wrapped in ``*…*`` or ``_…_`` loses the markers and is emphasised;
-  ``*…*`` inside a line loses its markers.
+* HTML tags are removed, each leaving a space, and the line's spaces are
+  then collapsed; ``<script>…</script>`` and ``<style>…</style>`` go whole
+  (#600).
+* A line wrapped in a run of one mark (``== דגים ==``, ``--- תוספות ---``,
+  ``*** שתייה ***``, ``~ קינוחים ~``) loses both runs and is emphasised
+  (#621): each run at least two long, or one for ``=`` and ``~``, with at
+  most ``pastedHeaderMaxWords`` words and no such mark between them
+  (:func:`unwrap_heading`).
+* A Markdown heading marker (``#`` to ``######`` and a space) is removed,
+  with a closing run of ``#``, and the line is emphasised (#612).
+* A line wrapped in ``*…*``, ``_…_``, ``**…**`` or ``__…__`` loses the
+  markers and is emphasised; ``**…**`` and then ``*…*`` inside a line lose
+  their markers (#600).
 * A leading bullet is removed and remembered: a dash, a number (``1.``,
   ``2)``) or any run of symbols (#282).
 * A price is stripped: a trailing one, a leading one and a size's one; a line
   that was only a price disappears, and a line that lost a price is priced.
 
-Then each line is a section header (ends in ``:``, or emphasised and
-unpriced); a wrapped line of the dish above (``(``; a dash unless that dish
+Then each line is a section header when it ends in ``:``; a notice when it
+speaks about the whole menu (:func:`app.keto.dish_kind.is_notice_line`,
+#620), wherever it stands: kept as a dish of its section, which
+``dish_kind_of`` reads as a notice, never a header or a description (a
+line after it may join it as it may join any dish), and the rules below
+that look ahead or count lines read the paste as if the line were not
+there; a section header (emphasised and
+unpriced, or unpriced and all of a section's name or a menu's title, by
+:func:`is_section_name`, unless a dash or a number marks it a list item
+or symbols start it and the next line has a bullet too, #612; a plural
+name that is also a dish's, ``סלטים``, only when the next line is a dish
+of it, ``סלט יווני``, #621); a wrapped
+line of the dish above (``(``; a dash unless that dish
 was bulleted; a lowercase start unless that dish's name has one); in a priced
-paste, an unpriced unbulleted line after a priced dish is its description (a short
-all-capitals Latin line is a header) and an unpriced short line before a
-priced one is a header; a short line standing alone between blank lines is a
-header (off when no two non-blank lines are adjacent); and every other line is
-a dish: ``price 0``, no options, id ``p1..pN``.
+paste, an unpriced line started by symbols, shaped like a section's name,
+whose next line is priced and unbulleted is a header (``🥗 סלטים``, #612)
+when the paste's symbol-started lines are unpriced more than twice as
+often as priced; a run of symbols holding ``*`` is always a list item;
+an unpriced unbulleted line after a priced dish is its description,
+unless it is a header: a short all-capitals Latin line, or a line shaped like
+a section's name (short, no digit, no comma) before a priced one, when the
+paste lists its dishes bare, or when the dish above already has a description
+and the paste's described dishes go straight on to the next dish at least as
+often as they trail a short line (#576); elsewhere in a priced paste an
+unpriced short line before a priced one is a header; a short line standing
+alone between blank lines is a header (off when no two non-blank lines are
+adjacent); and every other line is a dish:
+``price 0``, no options, id ``p1..pN``. Text that is one unpriced word and
+nothing else (``hello``, a pasted link) is no menu (#580).
 
 The Dart regexes are **non-unicode** ones, so this module spells their
 semantics out instead of leaning on Python's defaults: ``\\d`` is ASCII only,
@@ -40,15 +72,22 @@ example the Egyptian Hieroglyphs Extended-A letters) are not letters there.
 
 import re
 from bisect import bisect_right
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
+from functools import cache
 from typing import Final
 
 import regex
 
 from app.keto.dart_text import dart_trim, from_utf16_units, utf16_units
+from app.keto.dish_kind import (
+    holds_phone_number,
+    holds_venue_details,
+    is_notice_line,
+)
 from app.keto.fingerprint import scan_ref
 from app.keto.models import Dish, Menu, MenuCategory, VenueRef
+from app.keto.normaliser import normalise
 from app.keto.vocabulary import vocabulary
 
 # --- Dart regexp / Unicode semantics, shared with ``app.website`` -------------
@@ -250,13 +289,38 @@ CURRENCY_SOURCE: Final = (
 PRICE_SUFFIX_SOURCE: Final = (
     rf"(?:^|(?<!{WS}){WS}+|(?<!{WS})(?<![-–—:.…|]){WS}*[-–—:.…|]+{WS}*)"
     rf"(?:(?:מחיר|price){WS}*:?{WS}*)?(?:\({WS}*)?"
-    rf"(?:{CURRENCY_SOURCE}{WS}*)?[0-9]+(?:[.,][0-9]{{1,2}})?(?:[.,]-)?"
+    rf"(?:{CURRENCY_SOURCE}{WS}*)?(?<![0-9]:)[0-9]+(?:[.,][0-9]{{1,2}})?(?:[.,]-)?"
     rf"(?:{WS}*/{WS}*[0-9]+(?:[.,][0-9]{{1,2}})?)*(?:{WS}*{CURRENCY_SOURCE})?"
     rf"(?:{WS}*\))?{WS}*\Z"
 )
-"""``pastedPriceSuffix`` with Dart's ``\\s``, ``\\d`` and ``$`` spelled out."""
+"""``pastedPriceSuffix`` with Dart's ``\\s``, ``\\d`` and ``$`` spelled out.
+A number straight after a digit and a ``:`` is a clock time's minutes, not
+a price (R5)."""
 
 _PRICE_SUFFIX: Final = re.compile(PRICE_SUFFIX_SOURCE, re.IGNORECASE | re.ASCII)
+
+QUANTITY_UNIT_SOURCE: Final = (
+    "g|gr|grams?|kg|ml|cl|oz|cm|inch|pcs|pieces|people|persons?|years?|yo|"
+    "months?|weeks?|days?|hours?|minutes?|min|"
+    'ג|גר|גרם|גרמים|יח|יחידה|יחידות|מ"ל|מ״ל|ק"ג|ק״ג|ס"מ|ס״מ|ליטר|שנה|שנים|'
+    "אחוז|%|מנות|סועדים|איש|חודש|חודשים|שבוע|שבועות|יום|ימים|שעה|שעות|דקה|"
+    "דקות"
+)
+"""``pastedQuantityUnitSource``, verbatim (R5)."""
+
+INLINE_PRICE_SOURCE: Final = (
+    rf"(?<={NOT_WS}){WS}+(?:{CURRENCY_SOURCE}{WS}*)?"
+    rf"[0-9]{{2,3}}(?:[.,][0-9]{{1,2}})?(?![0-9.,/])"
+    rf"(?:{WS}*{CURRENCY_SOURCE})?(?:{WS}*[-–—:|]+{WS}*|{WS}+)"
+    rf"(?!(?:{QUANTITY_UNIT_SOURCE})(?:{WS}|[.,)\x27"
+    '"'
+    rf"״׳]|\Z))(?={NOT_WS})"
+)
+"""``pastedInlinePrice`` (R5) with Dart's ``\\s``, ``\\S``, ``\\d`` and
+``$`` spelled out: a price in a line's middle, before the dish's
+description."""
+
+_INLINE_PRICE: Final = re.compile(INLINE_PRICE_SOURCE, re.IGNORECASE | re.ASCII)
 _PRICE_PREFIX: Final = re.compile(
     rf"^(?:{CURRENCY_SOURCE}{WS}*[0-9]+(?:[.,][0-9]{{1,2}})?"
     rf"|[0-9]{{2,}}(?:[.,][0-9]{{1,2}})?(?:{WS}*{CURRENCY_SOURCE})?)"
@@ -286,24 +350,182 @@ _LATIN_CAPITAL: Final = re.compile("[A-Z]")
 _DASH_BULLET: Final = re.compile(f"^[-–—]+{WS}*")
 _NUMBER_BULLET: Final = re.compile(f"^[0-9]{{1,2}}[.)]{WS}+")
 _EMPHASIS: Final = re.compile(
-    rf"^([*_])([^*_{WS_CLASS}](?:[^*_]*[^*_{WS_CLASS}])?)\1\Z"
+    rf"^(\*\*|__|[*_])([^*_{WS_CLASS}](?:[^*_]*[^*_{WS_CLASS}])?)\1\Z"
+)
+_INNER_DOUBLE_BOLD: Final = re.compile(
+    rf"\*\*([^*{WS_CLASS}](?:[^*]*[^*{WS_CLASS}])?)\*\*"
 )
 _INNER_BOLD: Final = re.compile(rf"\*([^*{WS_CLASS}](?:[^*]*[^*{WS_CLASS}])?)\*")
+_HTML_TAG: Final = re.compile(rf"</?[A-Za-z][A-Za-z0-9]*(?:{WS}[^<>]*|/)?>")
+_HTML_CODE: Final = re.compile(
+    rf"<(script|style)(?:{WS}[^<>]*)?>"
+    rf"(?:[^<]|<(?!/?(?:script|style)))*</\1{WS}*>",
+    re.IGNORECASE | re.ASCII,
+)
+"""Dart's ``caseSensitive: false`` folds ASCII letters only, hence
+``re.ASCII`` (the pattern spells ``\\s`` out, so the flag changes nothing
+else). The body may not hold another script or style tag, so each opening
+tag's search stops at the next one: linear time on any line."""
 _NOT_BULLETS: Final = "([\"'״׳“”„‘’«₪"
+_MARKDOWN_HEADING: Final = re.compile(f"^#{{1,6}}{WS}+")
+"""Dart ``_markdownHeading``: ``#`` to ``######`` and a space (#612)."""
+_MARKDOWN_CLOSING: Final = re.compile(rf"{WS}+#+\Z")
+"""Dart ``_markdownClosing``: the closing run of a ``# heading #``."""
 
 _BULLET_NONE: Final = 0
 _BULLET_DASH: Final = 1
 _BULLET_OTHER: Final = 2
+_BULLET_SYMBOL: Final = 3
 
 
 @dataclass(frozen=True, slots=True)
 class _Line:
-    """One pasted line after cleaning (Dart ``_Line``)."""
+    """One pasted line after cleaning (Dart ``_Line``). ``note`` is the
+    notice a priced dish line carries after its name (#629), which becomes
+    the dish's description."""
 
     text: str
     priced: bool
     bullet: int
     emphasised: bool
+    notice: bool
+    note: str = ""
+
+    @property
+    def whole(self) -> str:
+        """Dart ``whole``: ``text`` and ``note`` together."""
+        return f"{self.text} {self.note}" if self.note else self.text
+
+
+_DIRECTION_MARKS: Final = re.compile("[\u200e\u200f\u202a-\u202e\u2066-\u2069]")
+"""Dart ``_directionMarks`` (#630): the invisible marks that set a line's
+direction, removed before a line is read."""
+_COLUMN_GAP: Final = re.compile("[ \t]*(?:\t| {2})[ \t]*")
+"""Dart ``_columnGap`` (#630): a tab, or two spaces or more."""
+_CLAUSE_START: Final = re.compile(" [-–—] |, ?| ?\\(|\\. ")
+"""Dart ``_clauseStart`` (#629)."""
+_CLAUSE_MARKS: Final = re.compile(f"^[-–—,.{WS_CLASS}]+")
+"""Dart ``_clauseMarks``."""
+_HEADING_CLOSERS: Final = ")]}\"'״׳”’»"
+"""Dart ``_headingClosers`` (#630)."""
+
+
+def _columns(line: str) -> list[str]:
+    """Dart ``_columns`` (#630): ``line`` split into the priced dishes it
+    holds side by side."""
+    parts: list[str] = []
+    rest = line
+    while True:
+        cut = None
+        for gap in _COLUMN_GAP.finditer(rest):
+            if _is_priced_dish(rest[: gap.start()]) and _is_priced_dish(
+                rest[gap.end() :]
+            ):
+                cut = gap
+                break
+        if cut is None:
+            break
+        parts.append(rest[: cut.start()])
+        rest = rest[cut.end() :]
+    parts.append(rest)
+    return parts
+
+
+def _is_priced_dish(text: str) -> bool:
+    """Dart ``_isPricedDish``: ``text`` ends in a price, with a letter
+    before it."""
+    price = _PRICE_SUFFIX.search(text)
+    return price is not None and has_letter(text[: price.start()])
+
+
+def _starts_serving(text: str) -> bool:
+    """Dart ``_startsServing`` (#629)."""
+    key = normalise(text)
+    return any(key == word or key.startswith(f"{word} ") for word in _serving_words())
+
+
+@cache
+def _serving_words() -> tuple[str, ...]:
+    return tuple(normalise(word) for word in vocabulary().pasted.serving_line_words)
+
+
+def _split_notice(text: str) -> tuple[str, str] | None:
+    """Dart ``_splitNotice`` (#629): a priced line holding a notice's words,
+    split into the dish's name and the notice after it, or ``None``."""
+    for start in reversed(list(_CLAUSE_START.finditer(text))):
+        name = dart_trim(text[: start.start()])
+        rest = dart_trim(text[start.start() :])
+        if not rest.startswith("("):
+            rest = _CLAUSE_MARKS.sub("", rest, count=1)
+        if not has_letter(name) or is_notice_line(name):
+            continue
+        if rest and is_notice_line(rest):
+            return name, rest
+    return None
+
+
+def _split_inline_price(text: str) -> tuple[str, str] | None:
+    """Dart ``_splitInlinePrice`` (R5): a line with no price at either end,
+    split at a price in its middle into the dish's name and the words after
+    it, or ``None``. The words must start with two letters or ``(``."""
+    for price in _INLINE_PRICE.finditer(text):
+        name = dart_trim(text[: price.start()])
+        rest = dart_trim(text[price.end() :])
+        describes = rest.startswith("(") or (
+            len(rest) >= 2 and _is_letter(rest[0]) and _is_letter(rest[1])
+        )
+        if has_letter(name) and describes:
+            return name, rest
+    return None
+
+
+def _heading_name(name: str) -> str:
+    """Dart ``_headingName`` (#630): a heading without the runs of symbols
+    it starts and ends with; whole when nothing would be left."""
+    start = 0
+    while start < len(name) and _is_bullet_char(name[start]):
+        start += 1
+    end = len(name)
+    while end > start and _is_trailing_mark(name[end - 1]):
+        end -= 1
+    trimmed = dart_trim(name[start:end])
+    return trimmed if has_letter_or_digit(trimmed) else name
+
+
+def _is_trailing_mark(char: str) -> bool:
+    """Dart ``_isTrailingMark``."""
+    return (
+        not has_letter_or_digit(char)
+        and _SPACE.fullmatch(char) is None
+        and char not in _HEADING_CLOSERS
+    )
+
+
+def _unwrap_mixed(text: str) -> str | None:
+    """Dart ``_unwrappedMixed`` (#630): ``text`` without the mixed runs of
+    wrap marks it starts and ends with (``-= ילדים =-``), or ``None``."""
+    pasted = vocabulary().pasted
+    marks = pasted.heading_wrap_marks
+    start = 0
+    while start < len(text) and text[start] in marks:
+        start += 1
+    end = len(text)
+    while end > start and text[end - 1] in marks:
+        end -= 1
+    if start < 2 or len(text) - end < 2:
+        return None
+    leading = set(text[:start])
+    trailing = set(text[end:])
+    if len(leading) < 2 or leading != trailing:
+        return None
+    inner = dart_trim(text[start:end])
+    if (
+        any(char in leading for char in inner)
+        or not has_letter_or_digit(inner)
+        or len(_WHITESPACE.split(inner)) > pasted.pasted_header_max_words
+    ):
+        return None
+    return inner
 
 
 def parse(
@@ -323,9 +545,32 @@ def parse(
     """
     fetched_at = now if isinstance(now, str) else dart_iso8601(now)
     max_dishes = vocabulary().caps.max_analysed_dishes
-    lines = [dart_trim(line) for line in _LINE_BREAK.split(scrub_lone_surrogates(text))]
+    lines = [
+        column
+        for raw in _LINE_BREAK.split(scrub_lone_surrogates(text))
+        for column in _columns(dart_trim(_DIRECTION_MARKS.sub("", raw)))
+    ]
     blank_rule_on = _has_adjacent_lines(lines)
-    read = [_read(line) for line in lines]
+    every = [_read(line) for line in lines]
+    if _is_one_word(every):
+        return None
+    # A serving sentence straight under a priced dish describes it, even
+    # with a notice's words in it (#629).
+    for index in range(1, len(every)):
+        line = every[index]
+        above = every[index - 1]
+        if (
+            line is not None
+            and line.notice
+            and above is not None
+            and above.priced
+            and not above.notice
+            and _starts_serving(line.text)
+        ):
+            every[index] = replace(line, notice=False)
+    # What the rules read (#620): a notice line is no dish, description or
+    # header, so the lines around it are read as if it were not there.
+    read = [None if line is not None and line.notice else line for line in every]
     priced_count = sum(1 for line in read if line is not None and line.priced)
     unpriced_count = sum(
         1
@@ -335,6 +580,9 @@ def parse(
     priced_paste = (
         priced_count >= _MIN_PRICED_LINES and priced_count * 2 >= unpriced_count
     )
+    symbols_head = priced_paste and _symbols_head(read)
+    lists_bare = priced_paste and _lists_bare(read)
+    describes_on_one_line = priced_paste and _describes_on_one_line(read)
     max_words = vocabulary().pasted.pasted_header_max_words
 
     categories: list[MenuCategory] = []
@@ -343,6 +591,8 @@ def parse(
     dishes: list[Dish] = []
     header_count = 0
     dish_count = 0
+    # The dishes that are not notices: with none, no dish (#630).
+    orderable = 0
     can_continue = False
     dish_line: _Line | None = None
 
@@ -355,7 +605,7 @@ def parse(
             dishes = []
         header_count += 1
         category_id = f"{_UNCATEGORISED_ID}-{header_count}"
-        category_name = name
+        category_name = _heading_name(name)
         can_continue = False
 
     def describe(part: str) -> None:
@@ -379,7 +629,7 @@ def parse(
         if dish_count >= max_dishes:
             break
 
-        line = read[index]
+        line = every[index]
         if line is None:
             continue
         cleaned = line.text
@@ -389,13 +639,57 @@ def parse(
             if name:
                 start_category(name)
                 continue
+        if line.notice:
+            # A dish of this section, which ``dish_kind_of`` reads as a
+            # notice by the same test. A line may join it as any dish.
+            dish_count += 1
+            dishes.append(
+                Dish(
+                    id=f"p{dish_count}",
+                    name=cleaned,
+                    description=line.note,
+                    price=0.0,
+                    options=[],
+                )
+            )
+            can_continue = True
+            dish_line = line
+            continue
         if line.emphasised and not line.priced:
+            start_category(cleaned)
+            continue
+        may_head = _may_head(read, index)
+        if (
+            may_head
+            and not line.priced
+            and (is_section_name(cleaned) or _heads_its_dishes(cleaned, read, index))
+        ):
             start_category(cleaned)
             continue
 
         above = dish_line
+        if (
+            can_continue
+            and above is not None
+            and above.priced
+            and not line.priced
+            and _starts_serving(cleaned)
+        ):
+            describe(line.whole)
+            continue
         if can_continue and above is not None and _continues(line, above):
-            describe(cleaned)
+            describe(line.whole)
+            continue
+
+        if (
+            symbols_head
+            and not line.priced
+            and line.bullet == _BULLET_SYMBOL
+            and may_head
+            and _is_header_shaped(cleaned)
+            and _next_is_priced(read, index)
+        ):
+            start_category(cleaned)
             continue
 
         if priced_paste and not line.priced and line.bullet == _BULLET_NONE:
@@ -404,7 +698,15 @@ def parse(
                 and len(_WHITESPACE.split(cleaned)) <= max_words
             )
             if can_continue and above is not None and above.priced:
-                if short and _is_capitals_only(cleaned):
+                heads_next = (
+                    _is_header_shaped(cleaned)
+                    and _next_is_priced(read, index)
+                    and (
+                        lists_bare
+                        or (describes_on_one_line and bool(dishes[-1].description))
+                    )
+                )
+                if (short and _is_capitals_only(cleaned)) or heads_next:
                     start_category(cleaned)
                 else:
                     describe(cleaned)
@@ -418,9 +720,14 @@ def parse(
             continue
 
         dish_count += 1
+        orderable += 1
         dishes.append(
             Dish(
-                id=f"p{dish_count}", name=cleaned, description="", price=0.0, options=[]
+                id=f"p{dish_count}",
+                name=cleaned,
+                description=line.note,
+                price=0.0,
+                options=[],
             )
         )
         can_continue = True
@@ -430,7 +737,7 @@ def parse(
         categories.append(
             MenuCategory(id=category_id, name=category_name, dishes=dishes)
         )
-    if not categories:
+    if not categories or orderable == 0:
         return None
 
     provisional = Menu(
@@ -472,11 +779,31 @@ def _read(raw: str) -> _Line | None:
     """``raw``, a trimmed line, cleaned (Dart ``_read``), or ``None`` when
     nothing but punctuation is left of it."""
     text = _CHAT_PREFIX.sub("", raw, count=1)
+    if _HTML_TAG.search(text) is not None:
+        text = _HTML_CODE.sub(" ", text)
+        text = _HTML_TAG.sub(" ", text)
+        text = dart_trim(_WHITESPACE.sub(" ", text))
+    if holds_phone_number(text):
+        # A way to reach the restaurant (#631): a notice, digits and all.
+        return _Line(
+            text=text, priced=False, bullet=_BULLET_NONE, emphasised=False, notice=True
+        )
     emphasised = False
+    unwrapped = unwrap_heading(text)
+    if unwrapped is None:
+        unwrapped = _unwrap_mixed(text)
+    if unwrapped is not None:
+        text = unwrapped
+        emphasised = True
+    marker = _MARKDOWN_HEADING.match(text)
+    if marker is not None:
+        text = _MARKDOWN_CLOSING.sub("", text[marker.end() :], count=1)
+        emphasised = True
     emphasis = _EMPHASIS.search(text)
     if emphasis is not None:
         text = emphasis.group(2)
         emphasised = True
+    text = _INNER_DOUBLE_BOLD.sub(lambda match: match.group(1), text)
     text = _INNER_BOLD.sub(lambda match: match.group(1), text)
     bullet = _BULLET_NONE
     dash = _DASH_BULLET.match(text)
@@ -492,19 +819,82 @@ def _read(raw: str) -> _Line | None:
         while start < len(text) and _is_bullet_char(text[start]):
             start += 1
         if start > 0:
+            # An asterisk marks a footnote or a list item, never a heading's
+            # own emoji (#612).
+            bullet = _BULLET_OTHER if "*" in text[:start] else _BULLET_SYMBOL
             text = dart_trim(text[start:])
-            bullet = _BULLET_OTHER
+    if holds_venue_details(text):
+        # When the restaurant is open, or where it is (R5): a notice, and
+        # its last digits are no price.
+        return _Line(
+            text=dart_trim(text),
+            priced=False,
+            bullet=bullet,
+            emphasised=emphasised,
+            notice=True,
+        )
     without_suffix = dart_trim(_PRICE_SUFFIX.sub("", text, count=1))
     without_prefix = _PRICE_PREFIX.sub("", without_suffix, count=1)
     cleaned = dart_trim(_SIZED_PRICE.sub("", without_prefix))
     if not has_letter_or_digit(cleaned):
         return None
+    priced = without_suffix != dart_trim(text) or without_prefix != without_suffix
+    notice = is_notice_line(cleaned)
+    # A price in the middle of a line (R5): the words after it are the
+    # dish's description.
+    inline = None if priced or notice else _split_inline_price(cleaned)
+    if inline is not None:
+        priced = True
+    # A line with a price of its own is a dish (#629): a notice it carries
+    # after its name becomes its description.
+    split = inline
+    if split is None and notice and priced:
+        split = _split_notice(cleaned)
     return _Line(
-        text=cleaned,
-        priced=without_suffix != dart_trim(text) or without_prefix != without_suffix,
+        text=cleaned if split is None else split[0],
+        priced=priced,
         bullet=bullet,
         emphasised=emphasised,
+        notice=notice and split is None,
+        note="" if split is None else split[1],
     )
+
+
+def unwrap_heading(text: str) -> str | None:
+    """Dart ``_unwrapped`` (#621): ``text``, a trimmed line, without the
+    run of one mark it starts and ends with (``== דגים ==``, ``--- תוספות
+    ---``, ``*** שתייה ***``), or ``None`` when it is not wrapped: the mark
+    is one of ``headingWrapMarks``, each run is at least
+    ``headingWrapMinRun`` long (one for ``headingWrapSingleMarks``), and
+    what is between them holds a letter or a digit, not the mark, and at
+    most ``pastedHeaderMaxWords`` words (a sentence between stars is a line
+    of the menu, not a heading). The scan structurers read their wrapped
+    headings by it too."""
+    if not text:
+        return None
+    pasted = vocabulary().pasted
+    mark = text[0]
+    if mark not in pasted.heading_wrap_marks:
+        return None
+    start = 0
+    while start < len(text) and text[start] == mark:
+        start += 1
+    end = len(text)
+    while end > start and text[end - 1] == mark:
+        end -= 1
+    min_run = (
+        1 if mark in pasted.heading_wrap_single_marks else pasted.heading_wrap_min_run
+    )
+    if start < min_run or len(text) - end < min_run:
+        return None
+    inner = dart_trim(text[start:end])
+    if (
+        mark in inner
+        or not has_letter_or_digit(inner)
+        or len(_WHITESPACE.split(inner)) > pasted.pasted_header_max_words
+    ):
+        return None
+    return inner
 
 
 def _is_bullet_char(char: str) -> bool:
@@ -517,8 +907,9 @@ def _is_bullet_char(char: str) -> bool:
 
 
 def _continues(line: _Line, above: _Line) -> bool:
-    """Whether ``line`` reads as the wrapped tail of the dish ``above`` made."""
-    if line.bullet == _BULLET_OTHER:
+    """Whether ``line`` reads as the wrapped tail of the dish ``above`` made.
+    A line with a price of its own never does (#630)."""
+    if line.priced or line.bullet in (_BULLET_OTHER, _BULLET_SYMBOL):
         return False
     if line.bullet == _BULLET_DASH:
         return above.bullet == _BULLET_NONE
@@ -532,6 +923,161 @@ def _is_capitals_only(text: str) -> bool:
     return _LATIN_CAPITAL.search(text) is not None and not any(
         _is_lowercase(char) for char in text
     )
+
+
+def _is_header_shaped(text: str) -> bool:
+    """Whether ``text`` could name a section (#576): at most
+    ``pastedHeaderMaxWords`` words, no digit and no comma."""
+    max_words = vocabulary().pasted.pasted_header_max_words
+    return (
+        _DIGIT.search(text) is None
+        and "," not in text
+        and len(_WHITESPACE.split(text)) <= max_words
+    )
+
+
+def _lists_bare(read: list[_Line | None]) -> bool:
+    """Whether more priced lines are followed straight by another priced line
+    than by a description: a wrapped line, or an unpriced, unbulleted line
+    that is not header-shaped (nor a ``:`` or emphasised header; #576)."""
+    bare = 0
+    described = 0
+    for line, follower in zip(read, read[1:], strict=False):
+        if line is None or follower is None or not line.priced:
+            continue
+        if follower.priced:
+            bare += 1
+        elif _continues(follower, line) or (
+            follower.bullet == _BULLET_NONE
+            and not follower.emphasised
+            and not follower.text.endswith(":")
+            and not _is_header_shaped(follower.text)
+        ):
+            described += 1
+    return bare > described
+
+
+def _describes_on_one_line(read: list[_Line | None]) -> bool:
+    """Whether a priced line, then an unpriced one, is followed by the next
+    priced line at least as often as by a header-shaped line and then a
+    priced one (#576); otherwise those short lines are the wrapped ends of
+    descriptions, which Hebrew has no lowercase to mark."""
+    straight = 0
+    trailing = 0
+    for index in range(len(read) - 2):
+        line, description, after = read[index], read[index + 1], read[index + 2]
+        if line is None or description is None or after is None:
+            continue
+        if not line.priced or description.priced:
+            continue
+        if after.priced:
+            straight += 1
+        elif (
+            index + 3 < len(read)
+            and (following := read[index + 3]) is not None
+            and following.priced
+            and after.bullet == _BULLET_NONE
+            and _is_header_shaped(after.text)
+        ):
+            trailing += 1
+    return straight >= trailing
+
+
+def _is_one_word(read: list[_Line | None]) -> bool:
+    """Whether ``read`` holds one line, one word long and unpriced (#580)."""
+    kept = [line for line in read if line is not None]
+    return (
+        len(kept) == 1
+        and not kept[0].priced
+        and _WHITESPACE.search(kept[0].text) is None
+    )
+
+
+@cache
+def _section_names() -> tuple[frozenset[str], frozenset[str]]:
+    """The normalised ``sectionNamesEn``/``He`` and ``menuTitleWords``."""
+    pasted = vocabulary().pasted
+    return (
+        frozenset(
+            normalise(name)
+            for name in (*pasted.section_names_en, *pasted.section_names_he)
+        ),
+        frozenset(normalise(word) for word in pasted.menu_title_words),
+    )
+
+
+def is_section_name(text: str) -> bool:
+    """Dart ``TextMenuSource._isSectionName`` (#612): whether ``text``, a
+    line with no digit, is all of a section's name (``sectionNamesHe``:
+    ``מנות ראשונות``, ``Starters``) once normalised, or a title of at most
+    ``pastedHeaderMaxWords`` words whose first or last word is one of
+    ``menuTitleWords`` (``תפריט פסח``, ``Kids menu``). The scan
+    structurers read their headings by it too."""
+    if _DIGIT.search(text) is not None:
+        return False
+    key = normalise(text)
+    if not key:
+        return False
+    names, titles = _section_names()
+    if key in names:
+        return True
+    words = key.split(" ")
+    max_words = vocabulary().pasted.pasted_header_max_words
+    return len(words) <= max_words and (words[0] in titles or words[-1] in titles)
+
+
+@cache
+def _section_names_by_dish() -> dict[str, str]:
+    """The normalised ``sectionNamesByDishHe``."""
+    names = vocabulary().pasted.section_names_by_dish_he
+    return {normalise(name): normalise(dish) for name, dish in names.items()}
+
+
+def _heads_its_dishes(text: str, read: list[_Line | None], index: int) -> bool:
+    """Dart ``_headsItsDishes`` (#621): whether ``text``, unpriced line
+    ``index``, is a plural section name that is also a dish's (``סלטים``)
+    and the next line read is one of its dishes, holding the singular as a
+    word (``סלט יווני``). With no line after it, it is a dish."""
+    singular = _section_names_by_dish().get(normalise(text))
+    if singular is None:
+        return False
+    for later in read[index + 1 :]:
+        if later is not None:
+            return singular in normalise(later.text).split(" ")
+    return False
+
+
+def _may_head(read: list[_Line | None], index: int) -> bool:
+    """Dart ``_mayHead`` (#612): whether line ``index`` may be a section
+    header: it has no bullet, or it starts with symbols and the next line
+    read has no bullet. A dash or a number always marks a list item."""
+    line = read[index]
+    if line is None:
+        return False
+    if line.bullet == _BULLET_NONE:
+        return True
+    if line.bullet != _BULLET_SYMBOL:
+        return False
+    for later in read[index + 1 :]:
+        if later is not None:
+            return later.bullet == _BULLET_NONE
+    return True
+
+
+def _symbols_head(read: list[_Line | None]) -> bool:
+    """Dart ``_symbolsHead`` (#612): whether the lines that start with
+    symbols are unpriced more than twice as often as priced, so the
+    symbols mark the paste's headings, not its dishes."""
+    priced = 0
+    unpriced = 0
+    for line in read:
+        if line is None or line.bullet != _BULLET_SYMBOL:
+            continue
+        if line.priced:
+            priced += 1
+        else:
+            unpriced += 1
+    return priced * 2 < unpriced
 
 
 def _next_is_priced(read: list[_Line | None], index: int) -> bool:

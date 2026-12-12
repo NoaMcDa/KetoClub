@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/utils/text_normaliser.dart';
 import 'package:ketoclub/widgets/content_direction.dart';
+import 'package:ketoclub/widgets/control_semantics.dart';
 import 'package:ketoclub/widgets/focus_ring.dart';
 
 /// The horizontal row of category chips above the dish list (issue #51):
@@ -48,14 +49,12 @@ class CategoryChips extends StatelessWidget {
     // on the screen — a widget test can still find it by type alone.
     final chips = [
       for (final category in categories)
-        Semantics(
-          button: true,
+        ControlSemantics(
           label: l10n.categoryChipSemanticLabel(category),
-          // excludeSemantics drops the chip's own tap action, so the node
-          // carries it (issue #285): otherwise a screen reader announces a
-          // button that a double-tap cannot press.
+          // The chip's own tap action is hidden with its semantics, so the
+          // node carries it (issue #285): otherwise a screen reader
+          // announces a button that a double-tap cannot press.
           onTap: () => onSelected(category),
-          excludeSemantics: true,
           child: FocusRing(
             borderRadius: BorderRadius.circular(8),
             child: ActionChip(

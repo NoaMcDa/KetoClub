@@ -8,6 +8,8 @@ import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/storage/storage_key.dart';
 import 'package:ketoclub/utils/dish_kind.dart';
+import 'package:ketoclub/utils/menu_language.dart';
+import 'package:ketoclub/utils/menu_name.dart';
 import 'package:ketoclub/utils/verdict_counts.dart';
 
 /// The reason whose `name` equals [wire], or null when none does.
@@ -75,18 +77,20 @@ final class CachedMenu {
 
   /// Reads an entry written by [toJson].
   ///
-  /// Returns null for any shape mismatch, including a malformed [menu] or
-  /// [analysis], and never throws.
+  /// Returns null when [menu] is missing or malformed, and never throws.
+  /// An analysis this build cannot read — malformed, or stamped by an
+  /// engine or with a failure reason it no longer has — is stale: the entry
+  /// keeps its menu with no analysis, so the menu (a pasted or scanned
+  /// menu's only copy) still opens and is analysed again.
   static CachedMenu? tryFrom(Map<String, Object?> json) {
     final rawMenu = json['menu'];
     final rawAnalysis = json['analysis'];
     if (rawMenu is! Map<String, Object?>) return null;
     final menu = Menu.tryFrom(rawMenu);
     if (menu == null) return null;
-    if (rawAnalysis == null) return CachedMenu(menu: menu);
-    if (rawAnalysis is! Map<String, Object?>) return null;
-    final analysis = _analysisFrom(rawAnalysis);
-    if (analysis == null) return null;
+    final analysis = rawAnalysis is Map<String, Object?>
+        ? _analysisFrom(rawAnalysis)
+        : null;
     return CachedMenu(menu: menu, analysis: analysis);
   }
 
@@ -130,9 +134,14 @@ final class CachedMenuEntry {
     required this.fetchedAt,
     required this.dishCount,
     required this.engine,
+    this.foodCount,
     this.score,
     this.greenCount = 0,
     this.yellowCount = 0,
+    this.redCount = 0,
+    this.firstDishNames = const <String>[],
+    this.scanOrigin = ScanOrigin.unknown,
+    this.language = MenuLanguage.unknown,
     this.pinned = false,
   });
 
@@ -140,6 +149,10 @@ final class CachedMenuEntry {
   /// count, engine, and — from a completed analysis that placed at least
   /// one dish — the keto score and verdict counts the Explore venue card
   /// shows for the same menu (`ketoScore`, architecture.md D13).
+  ///
+  /// Its first dish names, the origin of a scanned or pasted menu and the
+  /// language it is written in are read off the menu here, never stored
+  /// (issues #609, #610).
   ///
   /// [pinned] is whether the user asked to keep the entry past the cache
   /// window ([MenuCache.pin]); it is not part of [cached], which never
@@ -149,13 +162,22 @@ final class CachedMenuEntry {
   factory CachedMenuEntry.summarise(CachedMenu cached, {bool pinned = false}) {
     final analysis = cached.analysis;
     final menu = cached.menu;
+    final firstDishNames = firstDishNamesOf(menu);
+    final scanOrigin = menu.venueRef.source == MenuSource.scan
+        ? ScanOrigin.of(menu)
+        : ScanOrigin.unknown;
+    final language = menuLanguageOf(menu);
     if (analysis is! MenuAnalysed) {
       return CachedMenuEntry(
         ref: menu.venueRef,
         venueName: menu.venueName,
         fetchedAt: menu.fetchedAt,
         dishCount: listedDishCount(menu),
+        foodCount: foodDishCount(menu),
         engine: null,
+        firstDishNames: firstDishNames,
+        scanOrigin: scanOrigin,
+        language: language,
         pinned: pinned,
       );
     }
@@ -167,10 +189,15 @@ final class CachedMenuEntry {
       venueName: menu.venueName,
       fetchedAt: menu.fetchedAt,
       dishCount: listedDishCount(menu),
+      foodCount: foodDishCount(menu),
       engine: analysis.engine,
       score: score,
       greenCount: score == null ? 0 : counts.green,
       yellowCount: score == null ? 0 : counts.yellow,
+      redCount: score == null ? 0 : counts.red,
+      firstDishNames: firstDishNames,
+      scanOrigin: scanOrigin,
+      language: language,
       pinned: pinned,
     );
   }
@@ -189,6 +216,11 @@ final class CachedMenuEntry {
   /// How many dishes the cached menu has, across every category.
   final int dishCount;
 
+  /// How many of those dishes are food ([foodDishCount], D21): the number
+  /// the menu screen's "Showing" line and tiles count, which leaves out
+  /// drinks and extras (issue #641). Null when not summarised from a menu.
+  final int? foodCount;
+
   /// Which engine produced the cached analysis, or null when the entry
   /// has none, or has only a failed one.
   final AnalysisEngine? engine;
@@ -206,6 +238,24 @@ final class CachedMenuEntry {
   /// null.
   final int yellowCount;
 
+  /// How many dishes the cached analysis placed red; 0 when [score] is
+  /// null (issue #591).
+  final int redCount;
+
+  /// The names of the cached menu's first two dishes (issue #591): a
+  /// pasted or scanned menu's title in the Recent list. Empty when it has
+  /// none. Read from the device's own cached copy ([firstDishNamesOf]),
+  /// never stored anywhere else.
+  final List<String> firstDishNames;
+
+  /// Whether a [MenuSource.scan] menu was photographed or pasted (issue
+  /// #609, [ScanOrigin.of]); [ScanOrigin.unknown] for every other source.
+  final ScanOrigin scanOrigin;
+
+  /// The language the cached menu is written in ([menuLanguageOf], D40):
+  /// a menu in one no engine answers yet has no verdicts (issue #610).
+  final MenuLanguage language;
+
   /// Whether the user asked to keep this entry past the cache window
   /// ([MenuCache.pin]), exempting it from expiry.
   final bool pinned;
@@ -219,10 +269,15 @@ final class CachedMenuEntry {
     venueName: venueName,
     fetchedAt: fetchedAt,
     dishCount: dishCount,
+    foodCount: foodCount,
     engine: engine,
     score: score,
     greenCount: greenCount,
     yellowCount: yellowCount,
+    redCount: redCount,
+    firstDishNames: firstDishNames,
+    scanOrigin: scanOrigin,
+    language: language,
     pinned: pinned,
   );
 
@@ -233,10 +288,15 @@ final class CachedMenuEntry {
       other.venueName == venueName &&
       other.fetchedAt == fetchedAt &&
       other.dishCount == dishCount &&
+      other.foodCount == foodCount &&
       other.engine == engine &&
       other.score == score &&
       other.greenCount == greenCount &&
       other.yellowCount == yellowCount &&
+      other.redCount == redCount &&
+      listEquals(other.firstDishNames, firstDishNames) &&
+      other.scanOrigin == scanOrigin &&
+      other.language == language &&
       other.pinned == pinned;
 
   @override
@@ -245,10 +305,15 @@ final class CachedMenuEntry {
     venueName,
     fetchedAt,
     dishCount,
+    foodCount,
     engine,
     score,
     greenCount,
     yellowCount,
+    redCount,
+    Object.hashAll(firstDishNames),
+    scanOrigin,
+    language,
     pinned,
   );
 

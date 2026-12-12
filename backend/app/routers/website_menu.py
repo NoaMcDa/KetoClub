@@ -10,18 +10,28 @@ the AI opt-out headers, size caps, the install and per-site budgets: the
 reader (``app.website.adapter``), in a worker thread under
 ``WEBSITE_PARSE_BUDGET_SECONDS`` (#268):
 
-1. The pasted page is fetched. A PDF goes to the vision path
-   (``app.services.scan.scan``) as one ``application/pdf`` page.
+1. The pasted page is fetched. A PDF is read by the scan path's reader
+   (``app.services.scan.read_menu``, D33) as one page.
 2. An HTML page is read by ``read_page``: JSON-LD markup or the page's own
    priced text is the menu; a menu link is fetched once (never a second
-   hop) and read by ``read_linked_page``, or sent to the vision path when it
-   is a PDF. When the link yields nothing, the page's own text is the last
-   resort and the link's failure the answer only when there is none
+   hop) and read by ``read_linked_page``, or by the scan path's reader when
+   it is a PDF. When the link yields nothing, the page's own text is the
+   last resort and the link's failure the answer only when there is none
    (``finish_after_link``).
-3. A text menu is analysed by ``app.services.classify.classify``: an empty
-   analysis bucket keeps the menu and answers the rules stamped
-   ``rateLimited`` (this route also fetched a menu); a menu with no dish
-   answers ``analysis: null``. A PDF's analysis is the scan's own.
+3. The menu, from a page or a PDF, is addressed to the site and analysed
+   by ``app.services.classify.classify`` under source ``website``: an empty
+   Keton bucket keeps the menu and answers the rules stamped
+   ``rateLimited``; a menu with no dish answers ``analysis: null``, and so
+   does a menu in a language no engine answers yet (D40: English), which
+   is also never stored. The app reads the language from the menu itself
+   and shows its notice.
+
+Since D33 (#506) a PDF is read with no tokens: its text layer, else
+Tesseract on its pixels. A PDF whose
+pages need Tesseract when the server has none answers 502
+``notConfigured``. Any PDF the fetch downloads (up to
+``WEBSITE_MAX_PDF_BYTES``, 32 MiB) is read, within the reader's page caps
+(D35); one over that cap is the fetch's 413 ``tooLarge``.
 
 The menu is addressed ``website/<normalised url>``, the ref the app gives
 the same paste (``app.website.ref``). A returned analysis is also written to
@@ -35,15 +45,15 @@ reason at its status (400 ``invalidUrl``, 403 ``disallowedByRobots`` /
 ``aiReserved`` (a ``<meta>`` opt-out too), 404 ``notFound``, 413
 ``tooLarge``, 415 ``unsupportedContent``, 422 ``jsOnlyPage``, 429
 ``siteRateLimited`` (the site's budget) / ``rateLimited`` (this install's),
-502 ``offline`` / ``upstreamStatus``, 504 ``timeout``),
+502 ``offline`` / ``upstreamStatus`` (no answer) / ``siteRefused`` (the
+site turned the reader away, #617), 504 ``timeout``),
 404 ``menuNotFound`` (no menu on the site or its one linked page), and, for
 a PDF that could not be read, 502 with the ``/v1/scan`` reason
-(``notConfigured``, ``offline``, ``timeout``, ``rateLimited``,
-``badResponse``) or 422 ``noDishesFound``. The URL travels in the body and
-no log line carries it, nor the install id.
+(``notConfigured``) or 422 ``noDishesFound``, or 422 ``otherLanguage``
+for a PDF written in another script (Russian, Arabic). The URL travels in the body
+and no log line carries it, nor the install id.
 """
 
-import base64
 import logging
 from datetime import UTC, datetime
 from typing import Annotated, Any, Final
@@ -54,23 +64,30 @@ from starlette.concurrency import run_in_threadpool
 from app.errors import BackendError
 from app.keto.models import (
     AnalysisOptionsSnapshot,
-    LlmEngine,
     Menu,
     MenuAnalysed,
     VenueRef,
+    counts_as_analysis,
 )
 from app.keto.models import to_json as model_to_json
 from app.schemas import (
     ErrorResponse,
-    ScanPage,
+    ScanImprovementTicket,
     WebsiteMenuRequest,
     WebsiteMenuResponse,
 )
 from app.services import menu_store
 from app.services.auth import reject_authorization
-from app.services.classify import ClassifyContext, classify, dart_now, scrubbed
+from app.services.classify import (
+    Classified,
+    ClassifyContext,
+    UnsupportedLanguage,
+    classify,
+    dart_now,
+    scrubbed,
+)
 from app.services.install_id import require_install_id
-from app.services.scan import Scanned, scan
+from app.services.scan import ScanReader, read_menu
 from app.services.website_fetch import (
     WebsiteDocument,
     fetch_document,
@@ -95,6 +112,10 @@ logger = logging.getLogger("ketoclub.website_menu")
 
 _CURRENCY: Final = "ILS"
 """``WebsiteMenuAdapter._currency``: a site's prices are never read."""
+
+_PDF_422_REASONS: Final = frozenset({"noDishesFound", "otherLanguage"})
+"""A PDF's read failures that stay 422: the PDF itself holds no menu the
+engines answer (#632, R5 T5); every other is the reader's 502."""
 
 _READING_STATUS: Final[dict[str, int]] = {
     "jsOnlyPage": 422,
@@ -133,33 +154,27 @@ class _Context:
             self.request, url, self.install_id, judge_page=False
         )
 
-    async def read_pdf(self, document: WebsiteDocument) -> Scanned:
-        """``WebsiteMenuAdapter._readPdf``: the PDF through the scan path. A
-        scan failure is 502 with its reason (``noDishesFound`` stays 422); a
-        PDF the vision request cannot carry is 413 ``tooLarge``."""
-        settings = self.request.app.state.settings
-        if len(document.content) > settings.VISION_MAX_IMAGE_BYTES:
-            raise BackendError(413, "tooLarge")
-        page = ScanPage(
-            mime_type="application/pdf",
-            data=base64.b64encode(document.content).decode("ascii"),
-        )
+    async def read_pdf(self, document: WebsiteDocument) -> Menu:
+        """``WebsiteMenuAdapter._readPdf``: the PDF read by the scan path's
+        reader (D33), not yet addressed or analysed. A read failure is 502
+        with its reason (``noDishesFound`` and ``otherLanguage``, a PDF in
+        another script, stay 422; #632, R5 T5). Any PDF the fetch
+        downloaded (up to ``WEBSITE_MAX_PDF_BYTES``) is read, within the
+        reader's own page caps: it is read here, not uploaded, so the scan
+        page cap does not apply (D35)."""
         try:
-            return await scan(
-                [page],
-                self.options,
-                ClassifyContext.of(self.request, self.install_id),
-                now=self.now,
+            return await read_menu(
+                [document.content], ScanReader.of(self.request), now=self.now
             )
         except BackendError as error:
-            if error.reason == "noDishesFound":
+            if error.reason in _PDF_422_REASONS:
                 raise
             raise BackendError(502, error.reason) from None
 
 
-async def _follow(context: _Context, url: DartUri) -> Located | Scanned:
+async def _follow(context: _Context, url: DartUri) -> Located | Menu:
     """``WebsiteMenuAdapter._followLink``: the one hop a menu link is worth.
-    A PDF goes to the vision path; a page is read for JSON-LD or text but
+    A PDF goes to the scan path; a page is read for JSON-LD or text but
     never followed further. Raises the hop's own error."""
     document = await context.fetch(url.remove_fragment().to_string())
     if document.kind == "pdf":
@@ -174,7 +189,7 @@ async def _follow(context: _Context, url: DartUri) -> Located | Scanned:
     return linked
 
 
-async def _read(context: _Context, document: WebsiteDocument) -> Located | Scanned:
+async def _read(context: _Context, document: WebsiteDocument) -> Located | Menu:
     """``WebsiteMenuAdapter.fetch`` once the pasted page is in hand."""
     if document.kind == "pdf":
         return await context.read_pdf(document)
@@ -192,7 +207,7 @@ async def _read(context: _Context, document: WebsiteDocument) -> Located | Scann
 
 async def _after_link(
     context: _Context, pending: NeedsFetch | PdfLink
-) -> Located | Scanned:
+) -> Located | Menu:
     try:
         return await _follow(context, pending.url)
     except BackendError as error:
@@ -231,11 +246,11 @@ async def _store(request: Request, menu: Menu, analysis: MenuAnalysed) -> None:
     """
     if not request.app.state.settings.MENU_STORE_ENABLED:
         return
-    # Only a model analysis is stored, as the app's own upload rule says
-    # (D24): a rules result refreshes the menu but never replaces a stored
-    # model analysis.
+    # Only an analysis that counts (Keton's) is stored, as the app's own rule
+    # says (D24): a rules result refreshes the menu but never replaces a
+    # stored analysis.
     shared: dict[str, Any] | None = None
-    if isinstance(analysis.engine, LlmEngine):
+    if counts_as_analysis(analysis.engine):
         shared = model_to_json(analysis)
         shared.pop("options", None)
     try:
@@ -285,29 +300,36 @@ async def read_website_menu(
         logger.info("website_menu outcome=%s", error.reason)
         raise
 
-    analysis: MenuAnalysed | None
-    if isinstance(found, Scanned):
-        menu = _stamped(ref, found.menu, context.now_text)
-        analysis = found.analysis
-        response.headers["X-KetoClub-Cache"] = "bypass"
-    else:
-        menu = _stamped(ref, found.to_menu(ref, now=context.now_text), context.now_text)
+    read = (
+        found if isinstance(found, Menu) else found.to_menu(ref, now=context.now_text)
+    )
+    menu = _stamped(ref, read, context.now_text)
+    result: Classified | None
+    try:
         result = await classify(
             menu,
             options,
             ClassifyContext.of(request, install_id),
-            when_rate_limited="rules",
             now=now,
         )
-        analysis = None if result is None else result.analysis
-        response.headers["X-KetoClub-Cache"] = (
-            "bypass" if result is None else result.cache
-        )
+    except UnsupportedLanguage:
+        # The menu still goes back, unanalysed and unstored (D40).
+        result = None
+    analysis = None if result is None else result.analysis
+    response.headers["X-KetoClub-Cache"] = "bypass" if result is None else result.cache
     if analysis is not None:
         await _store(request, menu, analysis)
     logger.info(
         "website_menu outcome=menu source=%s classified=%s",
-        "pdf" if isinstance(found, Scanned) else "page",
+        "pdf" if isinstance(found, Menu) else "page",
         analysis is not None,
     )
-    return WebsiteMenuResponse(menu=menu, analysis=analysis)
+    # The second pass over dishes past KETON_MAX_DISHES (D38).
+    job_id = request.app.state.menu_improvements.offer(
+        None if result is None else result.tail
+    )
+    return WebsiteMenuResponse(
+        menu=menu,
+        analysis=analysis,
+        improvement=ScanImprovementTicket.for_dishes(job_id),
+    )

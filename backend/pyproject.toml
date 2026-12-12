@@ -1,7 +1,7 @@
 [project]
 name = "ketoclub-backend"
 version = "0.1.0"
-description = "KetoClub backend — Wolt CORS proxy, hosted classification, community API"
+description = "KetoClub backend — menu classification, scans, website menus, menu store"
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.115.0",
@@ -10,6 +10,11 @@ dependencies = [
     "sqlalchemy>=2.0.0",
     "pydantic-settings>=2.4.0",
     "regex>=2026.9.29",
+    "numpy>=2.5.5",
+    "onnxruntime>=1.32.0",
+    "tokenizers>=0.23.3",
+    "pymongo>=4.20.2",
+    "pypdfium2>=5.15.2",
 ]
 
 [dependency-groups]
@@ -21,6 +26,8 @@ dev = [
     "ruff>=0.6.0",
     "mypy>=1.11.0",
     "types-regex>=2026.9.29.20261005",
+    "onnx>=1.23.2",
+    "psutil>=7.2.2",
 ]
 
 [build-system]
@@ -54,6 +61,26 @@ strict = true
 implicit_reexport = false
 warn_return_any = true
 warn_unused_configs = true
+
+# onnxruntime ships no type information; only app/model/runtime.py imports
+# it, inside the loader, and types what it calls with Protocols (#522);
+# tools/model_int8.py imports onnxruntime.quantization inside quantise (#508).
+[[tool.mypy.overrides]]
+module = ["onnxruntime", "onnxruntime.*"]
+ignore_missing_imports = true
+
+# psutil (a dev dependency, #532) ships no type information; only
+# tools/model_bench.py imports it, inside memory_now.
+[[tool.mypy.overrides]]
+module = ["psutil"]
+ignore_missing_imports = true
+
+# pypdfium2 (#506) ships no type information; app/reading/pdf.py and
+# tools/ocr_eval.py import it, and read what they call through numpy or plain
+# values.
+[[tool.mypy.overrides]]
+module = ["pypdfium2", "pypdfium2.*"]
+ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

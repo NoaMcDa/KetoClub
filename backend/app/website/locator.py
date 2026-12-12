@@ -10,7 +10,10 @@ The Python twin of ``WebsiteMenuLocator``. Pure: no I/O and nothing raises.
    names the menu, then a page only its link text names (#480), then any
    PDF, each group in page order. A page link must stay on the same site
    (``www.`` aside); a PDF may live elsewhere. A link back to the page itself
-   is skipped.
+   is skipped. So is a link to a delivery or reservation platform, in the
+   JSON-LD or on the page (:func:`is_platform_link`: Wolt, 10bis, Tabit,
+   Ontopo; #603): their terms forbid copying their menus, so such a link is
+   treated as absent and never fetched.
 3. Nothing: the caller reads the page itself with :func:`menu_text`.
 """
 
@@ -18,7 +21,7 @@ import re
 from dataclasses import dataclass
 from typing import Final
 
-from app.keto.dart_text import dart_lower, dart_trim
+from app.keto.dart_text import dart_lower, dart_trim, utf16_len
 from app.keto.models import MenuCategory, to_json
 from app.keto.text_menu import (
     CURRENCY_SOURCE,
@@ -39,6 +42,7 @@ from app.website.html import (
     links,
 )
 from app.website.json_ld import categories_from, menu_url_from
+from app.website.platform_hosts import is_platform_link
 
 
 @dataclass(frozen=True)
@@ -93,7 +97,7 @@ def locate(html: str, page_url: DartUri) -> MenuLocation:
     best: MenuLinkFound | None = None
     best_score = 0
     for link in links(html, page_url):
-        if _same_page(link.uri, page_url):
+        if _same_page(link.uri, page_url) or is_platform_link(link.uri):
             continue
         is_pdf = _is_pdf(link.uri)
         address_named = _address_names_menu(link)
@@ -175,7 +179,8 @@ _ESCAPE: Final = re.compile("%([0-9A-Fa-f]{2})")
 def menu_text(html: str) -> str | None:
     """The page's menu as lines ``text_menu.parse`` reads (a header per
     ``Name:`` line, a dish per line, its description on a ``- `` line after
-    it), or ``None`` when fewer than ``minPricedLines`` lines carry a price.
+    it), or ``None`` when fewer than ``minPricedLines`` of the dishes it reads
+    are evidence of a menu (#577; :class:`_Evidence`).
 
     Prices are how a menu is told apart from the rest of a page, and only the
     stretch from the first priced line to the last is read, so navigation
@@ -188,23 +193,121 @@ def menu_text(html: str) -> str | None:
     dish, which is a header. Nothing after the last priced dish is read. The
     prices themselves are dropped, as a paste's are.
     """
-    page_lines = [line for line in lines(html) if not _DIETARY_TAG.search(line)]
+    page_lines = [
+        line
+        for line in lines(html)
+        if not _DIETARY_TAG.search(line) and not _is_counter(line)
+    ]
     price_only = 0
     inline = 0
     for line in page_lines:
         if _PRICE_ONLY.search(line):
             price_only += 1
-        elif _inline_dish_name(line) is not None:
+        elif _inline_dish(line) is not None:
             inline += 1
-    if price_only + inline < vocabulary().website.min_priced_lines:
+    min_dishes = vocabulary().website.min_priced_lines
+    if price_only + inline < min_dishes:
         return None
     if price_only < inline:
-        out = _from_inline_prices(page_lines)
+        out, evidence = _from_inline_prices(page_lines)
     elif _price_follows_name(page_lines):
-        out = _from_name_then_price(page_lines)
+        out, evidence = _from_name_then_price(page_lines)
     else:
-        out = _from_separate_prices(page_lines)
+        out, evidence = _from_separate_prices(page_lines)
+    if evidence.count < min_dishes:
+        return None
     return "\n".join(out) if out else None
+
+
+_PRICE_NUMBER: Final = re.compile(r"[0-9]{1,4}(?:[.,][0-9]{1,2})?")
+_PRICE_MARK: Final = re.compile(
+    rf"מחיר|price|{CURRENCY_SOURCE}", re.IGNORECASE | re.ASCII
+)
+_SENTENCE_MARK: Final = re.compile("[!?]")
+_YEARS: Final = range(1900, 2100)
+
+
+class _Evidence:
+    """The dishes that show a page's text is a menu (#577): Dart's
+    ``_Evidence``.
+
+    A page of news headlines, an events calendar, a review widget or a
+    table of contents has numbers at the ends of its lines too, so a priced
+    line alone is no proof. A dish read from the page counts when
+
+    * its price reads as one: written with a currency or a price label, or
+      else more than ``ratingMax`` (a star rating, a step), not a year (1900
+      to 2099), and not exactly one more than the price before it (calendar
+      days, chapter numbers);
+    * its name reads as a dish's: a word of two letters, at most
+      ``dishNameMaxWords`` words, and no ``!`` or ``?`` (a slogan, a call to
+      action, a question);
+    * its description is at most ``dishDescriptionMaxChars`` long (prose is
+      not a dish's description);
+    * and no dish counted before it has the same name.
+    """
+
+    def __init__(self, prices: list[str]) -> None:
+        self._plausible = _plausible_prices(prices)
+        self._names: set[str] = set()
+
+    @property
+    def count(self) -> int:
+        """How many dishes counted."""
+        return len(self._names)
+
+    def add(self, name: str, description: str, price: int) -> None:
+        """Counts the dish ``name`` read with the ``price``-th price."""
+        if self._plausible[price] and _reads_as_dish(name, description):
+            self._names.add(name)
+
+
+def _is_counter(line: str) -> bool:
+    """Dart ``_isCounter``: a price-only line that reads zero (a cart's or
+    basket's count, ``0``, ``₪0.00``; #634). No menu sells a dish for
+    nothing, and such a count above the menu would start the stretch read
+    at the site's navigation."""
+    return _PRICE_ONLY.search(line) is not None and not any(
+        char in "123456789" for char in line
+    )
+
+
+def _plausible_prices(prices: list[str]) -> list[bool]:
+    """Whether each of ``prices``, in page order, reads as a price."""
+    rating_max = vocabulary().website.rating_max
+    plausible: list[bool] = []
+    previous: int | None = None
+    for price in prices:
+        found = _PRICE_NUMBER.search(price)
+        number = found.group(0) if found is not None else ""
+        value = float(number.replace(",", ".")) if number else 0.0
+        whole = int(number) if number.isdigit() else None
+        rating = value <= rating_max
+        year = whole is not None and len(number) == 4 and whole in _YEARS
+        count = whole is not None and previous is not None and whole == previous + 1
+        plausible.append(
+            _PRICE_MARK.search(price) is not None or not (rating or year or count)
+        )
+        previous = whole
+    return plausible
+
+
+def _reads_as_dish(name: str, description: str) -> bool:
+    website = vocabulary().website
+    return (
+        _has_two_letters(name)
+        and len(_WHITESPACE.split(name)) <= website.dish_name_max_words
+        and _SENTENCE_MARK.search(name) is None
+        and utf16_len(description) <= website.dish_description_max_chars
+    )
+
+
+def _has_two_letters(text: str) -> bool:
+    """``RegExp(r'\\p{L}{2}', unicode: true).hasMatch(text)``."""
+    return any(
+        has_letter(first) and has_letter(second)
+        for first, second in zip(text, text[1:], strict=False)
+    )
 
 
 def _runs_between_prices(page_lines: list[str]) -> list[list[str]]:
@@ -236,10 +339,13 @@ def _price_follows_name(page_lines: list[str]) -> bool:
     return after > before
 
 
-def _from_name_then_price(page_lines: list[str]) -> list[str]:
+def _from_name_then_price(page_lines: list[str]) -> tuple[list[str], _Evidence]:
     """Dart ``_fromNameThenPrice``."""
     out: list[str] = []
     runs = _runs_between_prices(page_lines)
+    # The price between runs ``i`` and ``i + 1`` closes the name run ``i``
+    # ends with.
+    evidence = _Evidence([line for line in page_lines if _PRICE_ONLY.search(line)])
     name: str | None = None
     for index, run in enumerate(runs):
         is_last = index == len(runs) - 1
@@ -259,51 +365,57 @@ def _from_name_then_price(page_lines: list[str]) -> list[str]:
             else:
                 description.extend(between)
         if name is not None:
-            _emit_dish(out, name, description)
+            _emit_dish(out, name, description, evidence, index - 1)
         if header is not None:
             _emit_header(out, header)
         name = following
-    return out
+    return out, evidence
 
 
-def _from_separate_prices(page_lines: list[str]) -> list[str]:
+def _from_separate_prices(page_lines: list[str]) -> tuple[list[str], _Evidence]:
     out: list[str] = []
+    evidence = _Evidence([line for line in page_lines if _PRICE_ONLY.search(line)])
+    price = -1
     pending: list[str] = []
     for line in page_lines:
         if not _PRICE_ONLY.search(line):
             pending.append(line)
             continue
+        price += 1
         block, pending = pending, []
         if not block:
             continue
         if len(block) == 1:
-            _emit_dish(out, block[0], [])
+            _emit_dish(out, block[0], [], evidence, price)
         else:
             if len(block) >= 3:
                 _emit_header(out, block[-3])
-            _emit_dish(out, block[-2], [block[-1]])
-    return out
+            _emit_dish(out, block[-2], [block[-1]], evidence, price)
+    return out, evidence
 
 
-def _from_inline_prices(page_lines: list[str]) -> list[str]:
+def _from_inline_prices(page_lines: list[str]) -> tuple[list[str], _Evidence]:
     out: list[str] = []
+    dishes = [_inline_dish(line) for line in page_lines]
+    evidence = _Evidence([dish[1] for dish in dishes if dish is not None])
     between: list[str] = []
     description: list[str] = []
     have_dish = False
     name: str | None = None
+    price = -1
 
     def close_dish() -> None:
         nonlocal name, description
         if name is not None:
-            _emit_dish(out, name, description)
+            _emit_dish(out, name, description, evidence, price)
         name = None
         description = []
 
-    for line in page_lines:
-        dish_name = _inline_dish_name(line)
-        if dish_name is None:
+    for line, dish in zip(page_lines, dishes, strict=True):
+        if dish is None:
             between.append(line)
             continue
+        dish_name = dish[0]
         if not have_dish:
             if between and _looks_like_header(between[-1]):
                 _emit_header(out, between[-1])
@@ -318,17 +430,19 @@ def _from_inline_prices(page_lines: list[str]) -> list[str]:
             description.extend(between)
         close_dish()
         name = dish_name
+        price += 1
         have_dish = True
         between = []
     # Lines after the last priced dish are the page's footer, never its
     # description.
     close_dish()
-    return out
+    return out, evidence
 
 
-def _inline_dish_name(line: str) -> str | None:
-    """The dish name in ``line`` when it ends in a price, else ``None``. The
-    name must hold a letter and must not itself end in a digit or a dash."""
+def _inline_dish(line: str) -> tuple[str, str] | None:
+    """The dish name in ``line`` and the price it ends in, when it ends in
+    one, else ``None``. The name must hold a letter and must not itself end
+    in a digit or a dash."""
     match = _trailing_price(line)
     if match is None:
         return None
@@ -337,7 +451,7 @@ def _inline_dish_name(line: str) -> str | None:
         return None
     if _ADDRESS.search(rest):
         return None
-    return rest
+    return rest, line[match.start() :]
 
 
 def _trailing_price(line: str) -> re.Match[str] | None:
@@ -366,8 +480,12 @@ def _emit_header(out: list[str], line: str) -> None:
         out.append(f"{name}:")
 
 
-def _emit_dish(out: list[str], line: str, about: list[str]) -> None:
-    name = _clean(line)
+def _emit_dish(
+    out: list[str], line: str, about: list[str], evidence: _Evidence, price: int
+) -> None:
+    """Writes the dish ``line`` and its description ``about`` to ``out``, and
+    hands it to ``evidence`` with the index of the price that closed it."""
+    name = _without_edge_separators(_clean(line))
     if name.endswith(":"):
         name = dart_trim(name[:-1])
     if not has_letter(name):
@@ -380,6 +498,18 @@ def _emit_dish(out: list[str], line: str, about: list[str]) -> None:
     text = " ".join(cleaned for cleaned in map(_clean, about) if has_letter(cleaned))
     if text:
         out.append(f"- {text}")
+    evidence.add(name, text, price)
+
+
+_EDGE_SEPARATORS: Final = "|·•/\\-–—"
+
+
+def _without_edge_separators(name: str) -> str:
+    """Dart ``_withoutEdgeSeparators``: ``name`` without separators at its
+    ends (``בוקר קל |``, #634), in linear time."""
+    while name and (name[0] in _EDGE_SEPARATORS or name[-1] in _EDGE_SEPARATORS):
+        name = dart_trim(name.strip(_EDGE_SEPARATORS))
+    return name
 
 
 def _clean(line: str) -> str:

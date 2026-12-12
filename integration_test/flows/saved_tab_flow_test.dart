@@ -39,6 +39,11 @@ final AppLocalizations _en = AppLocalizationsEn();
 /// ago the fixed flow clock was, so a test matches the prefix only.
 String get _openedPrefix => _en.savedOpenedAgo('\u0000').split('\u0000').first;
 
+/// The one dish of every menu here: Hebrew, a language the engines answer,
+/// since an English menu gets no verdicts and its Recent row no score
+/// (D40, issue #610).
+const String _steak = 'סטייק בחמאת עשבים';
+
 /// A named, single-dish menu for [_ref], fetched at [fetchedAt].
 Menu _vitrinaMenu(DateTime fetchedAt) => Menu(
   venueRef: _ref,
@@ -52,7 +57,7 @@ Menu _vitrinaMenu(DateTime fetchedAt) => Menu(
       dishes: [
         Dish(
           id: 'green',
-          name: 'Herb Butter Steak',
+          name: _steak,
           description: '',
           price: 42,
           options: <DishOption>[],
@@ -83,7 +88,7 @@ void main() {
               dishes: [
                 Dish(
                   id: 'green',
-                  name: 'Herb Butter Steak',
+                  name: _steak,
                   description: '',
                   price: 42,
                   options: <DishOption>[],
@@ -96,7 +101,7 @@ void main() {
           dishes: const [
             AnalysedDish(
               dishId: 'green',
-              name: 'Herb Butter Steak',
+              name: _steak,
               verdict: DishVerdict.orderAsIs,
               why: 'Protein and butter, no starch.',
             ),
@@ -110,14 +115,14 @@ void main() {
         final fakes = FakeAppDependencies();
         fakes.repository.stub(_ref, MenuFetched(menu: fixtureMenu));
         fakes.classifier.respondWith(analysis);
-        await pumpApp(tester, fakes);
+        await pumpAppOnExplore(tester, fakes);
 
         // Act: paste the link and open the venue.
         await enterText(tester, _woltUrl);
         await tapAndSettle(tester, find.byTooltip(_en.venueSearchOpenLink));
 
         // Assert: the menu opened.
-        expect(find.text('Herb Butter Steak'), findsOneWidget);
+        expect(find.text(_steak), findsOneWidget);
 
         // Act: back to Explore (the venue route is pushed on top of the
         // Explore tab's own route, not a tab root itself, so a plain pop
@@ -137,15 +142,22 @@ void main() {
         // card would (one green dish scores 10.0).
         expect(find.byType(KetoScoreBadge), findsOneWidget);
         expect(find.text('10.0'), findsOneWidget);
-        expect(find.text(_en.venueCardGreenCount(1)), findsOneWidget);
-        expect(find.text(_en.venueCardYellowCount(0)), findsOneWidget);
+        // The menu tiles' three counts, by their names (issue #591).
+        expect(
+          find.text(_en.tileSemanticLabel(_en.tileGreenLabel, 1)),
+          findsOneWidget,
+        );
+        expect(
+          find.text(_en.tileSemanticLabel(_en.tileYellowLabel, 0)),
+          findsOneWidget,
+        );
 
         // Act: tap it to reopen the same menu.
         await tapAndSettle(tester, find.text('Vitrina'));
 
         // Assert: the same dish is shown again — served from cache, the
         // way it would be offline too.
-        expect(find.text('Herb Butter Steak'), findsOneWidget);
+        expect(find.text(_steak), findsOneWidget);
       },
     );
 
@@ -165,7 +177,7 @@ void main() {
               dishes: [
                 Dish(
                   id: 'green',
-                  name: 'Herb Butter Steak',
+                  name: _steak,
                   description: '',
                   price: 42,
                   options: <DishOption>[],
@@ -187,7 +199,7 @@ void main() {
             openCount: 1,
           ),
         );
-        await pumpApp(tester, fakes);
+        await pumpAppOnExplore(tester, fakes);
 
         // Act: open the venue, come back, and visit Recent.
         await enterText(tester, _woltUrl);
@@ -200,14 +212,15 @@ void main() {
         expect(find.text(_en.savedExpiresHours(5)), findsOneWidget);
 
         // Act: keep it.
-        await tapAndSettle(tester, find.byTooltip(_en.savedKeep));
+        // A labelled button now, not a bare pin (issue #591).
+        await tapAndSettle(tester, find.text(_en.savedKeep));
 
         // Assert: the countdown is replaced by the kept note.
         expect(find.text(_en.savedKept), findsOneWidget);
         expect(find.text(_en.savedExpiresHours(5)), findsNothing);
 
         // Act: stop keeping it.
-        await tapAndSettle(tester, find.byTooltip(_en.savedUnkeep));
+        await tapAndSettle(tester, find.text(_en.savedUnkeep));
 
         // Assert: the countdown is back.
         expect(find.text(_en.savedKept), findsNothing);
@@ -239,7 +252,7 @@ void main() {
             yellowCount: 0,
           ),
         );
-        await pumpApp(tester, fakes);
+        await pumpAppOnExplore(tester, fakes);
 
         // Act: visit Recent.
         await tapAndSettle(tester, navDestination(_en.navSaved));
@@ -256,7 +269,7 @@ void main() {
         // Act: the cached copy goes (expired and swept, or cleared), and
         // the user comes back to Recent.
         await fakes.repository.clearCache();
-        await tapAndSettle(tester, navDestination(_en.navExplore));
+        await backToExplore(tester);
         await tapAndSettle(tester, navDestination(_en.navSaved));
 
         // Assert: still listed from the history, with its last score, and
@@ -264,18 +277,21 @@ void main() {
         expect(find.text('Vitrina'), findsOneWidget);
         expect(find.text(_en.savedNotOnDevice), findsOneWidget);
         expect(find.text('10.0'), findsOneWidget);
-        expect(find.text(_en.venueCardGreenCount(1)), findsOneWidget);
+        expect(
+          find.text(_en.tileSemanticLabel(_en.tileGreenLabel, 1)),
+          findsOneWidget,
+        );
 
         // Act: tap it.
         await tapAndSettle(tester, find.text('Vitrina'));
 
         // Assert: the menu loads again from the platform.
-        expect(find.text('Herb Butter Steak'), findsOneWidget);
+        expect(find.text(_steak), findsOneWidget);
 
         // Act: back, and round to Recent again.
         await tester.pageBack();
         await tester.pumpAndSettle();
-        await tapAndSettle(tester, navDestination(_en.navExplore));
+        await backToExplore(tester);
         await tapAndSettle(tester, navDestination(_en.navSaved));
 
         // Assert: the load cached it again, so it is on this device once

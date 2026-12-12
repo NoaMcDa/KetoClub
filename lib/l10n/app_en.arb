@@ -8,15 +8,40 @@
   "actionCopy": "Copy",
   "actionCopied": "Copied",
   "actionRefreshMenu": "Refresh menu",
-  "actionBackToSearch": "Back to search",
+  "actionBackToExplore": "Back to Explore",
+  "@actionBackToExplore": {
+    "description": "Returns to the Explore tab from a menu that could not be opened (issue #606). Names the tab, which has no search in a web browser."
+  },
+  "actionBackToScan": "Back to Scan",
+  "@actionBackToScan": {
+    "description": "Returns to the Scan tab from a menu that could not be opened, when it was opened from there (issue #623). Stands in for actionBackToExplore and actionOpenScan."
+  },
+  "actionCopyLink": "Copy link",
+  "@actionCopyLink": {
+    "description": "Copies the link the user pasted, on the page saying a browser cannot open a Wolt or 10bis menu, so it can be opened elsewhere (issue #606)."
+  },
+  "linkCopied": "Link copied.",
+  "linkCopyFailed": "The link could not be copied here.",
+  "actionOpenScan": "Paste or scan a menu",
+  "@actionOpenScan": {
+    "description": "Opens the Scan tab, where a menu is pasted, photographed or chosen as a PDF: the way out of a menu a browser or a website could not open (issues #574, #575, #598)."
+  },
   "offlineBannerMessage": "No internet connection.",
   "actionShareMenu": "Share menu",
+  "menuShareCopied": "Sharing is not available here, so the menu summary was copied. Paste it wherever you want to share it.",
+  "menuShareFailed": "The menu summary could not be shared or copied here.",
   "actionMoreMenuOptions": "More options",
   "actionCancel": "Cancel",
 
   "venueSearchLabel": "Find a restaurant",
-  "venueSearchHint": "Search by name, or paste a Wolt link",
-  "venueSearchInvalid": "KetoClub cannot read a menu from that yet. Paste a Wolt restaurant link or its slug.",
+  "venueSearchHint": "Search by name, or paste a Wolt or website link",
+  "venueSearchInvalid": "KetoClub cannot read a menu from that yet. Paste a Wolt or 10bis restaurant link, or the restaurant's own website.",
+  "venueSearchLabelWeb": "Restaurant's website",
+  "@venueSearchLabelWeb": {
+    "description": "The Explore field's label in a web browser, where it opens a restaurant's own website and searches nothing (issue #574)."
+  },
+  "venueSearchHintWeb": "www.restaurant.co.il",
+  "venueSearchInvalidWeb": "That is not a website address. Paste one like www.restaurant.co.il, or use the Scan tab.",
   "venueSearchOpenLink": "Open link",
   "venueSearchContinueWith": "Continue with {venue}",
   "@venueSearchContinueWith": {
@@ -26,7 +51,6 @@
   "menuLoading": "Reading the menu…",
   "menuEmpty": "This menu has no dishes.",
   "menuProgressAnalysing": "Analysing the menu…",
-  "menuProgressAskingAi": "Asking the AI…",
   "menuProgressApplyingRules": "Applying the rules…",
   "filterGreenOnly": "Order as-is only",
   "filterGreenAndYellow": "As-is and with changes",
@@ -41,9 +65,8 @@
   },
   "unclassifiedExplain": "KetoClub saw these dishes but could not place them. Read them yourself before ordering.",
   "unclassifiedBadge": "Not classified",
-  "engineChipAi": "AI",
   "engineChipRules": "Rules",
-  "rulesNotVerifiedHint": "Rule-based result, not AI-verified.",
+  "rulesNotVerifiedHint": "Rule-based result, not checked by Keton.",
   "cachedFrom": "Showing the menu saved on {date}.",
   "@cachedFrom": {
     "placeholders": { "date": { "type": "String" } }
@@ -64,49 +87,71 @@
   },
   "waiterCardTitle": "Say this to the waiter",
 
-  "settingsAiPrivacy": "AI & privacy",
+  "settingsAiPrivacy": "Analysis & privacy",
   "settingsConsentTitle": "What leaves this device",
-  "settingsConsentBody": "AI analysis is on by default: when you open or paste a menu, dish names, descriptions and option labels — and any questions you type about a menu — are sent to KetoClub's server, which forwards them to Google's Gemini API for analysis. Nothing about you or your history is sent otherwise. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. The menu, its analysis, the venue name and city are also stored on KetoClub's server, with nothing that identifies you, so others can find them. Untick this to keep every menu on this device.",
-  "consentDisclosureBody": "AI analysis is on by default: when you open or paste a menu, dish names, descriptions and option labels — and any questions you type about a menu — are sent to KetoClub's server, which forwards them to Google's Gemini API for analysis. Nothing about you or your history is sent otherwise. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. The menu, its analysis, the venue name and city are also stored on KetoClub's server, with nothing that identifies you, so others can find them. Tap Turn off to keep every menu on this device.",
-  "settingsConsentAccept": "Allow AI analysis",
-  "consentDisclosureOk": "OK",
-  "consentDisclosureTurnOff": "Turn off",
-  "settingsConsentBodyDirect": "AI analysis is on by default: when you open or paste a menu, dish names, descriptions and option labels — and any questions you type about a menu — are sent straight from this device to Google's Gemini API, using your own API key. Nothing about you or your history is sent otherwise. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. The menu, its analysis, the venue name and city are also stored on KetoClub's server, with nothing that identifies you, so others can find them. Untick this to keep every menu on this device.",
-  "consentDisclosureBodyDirect": "AI analysis is on by default: when you open or paste a menu, dish names, descriptions and option labels — and any questions you type about a menu — are sent straight from this device to Google's Gemini API, using your own API key. Nothing about you or your history is sent otherwise. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. The menu, its analysis, the venue name and city are also stored on KetoClub's server, with nothing that identifies you, so others can find them. Tap Turn off to keep every menu on this device.",
-  "settingsConsentBodyDirectViaBackend": "AI analysis is on by default: when you open or paste a menu, dish names, descriptions and option labels — and any questions you type about a menu — are sent from this device to KetoClub's server, which forwards them to Google's Gemini API for analysis. Your own API key is used only if the server cannot be reached. Nothing about you or your history is sent otherwise. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. The menu, its analysis, the venue name and city are also stored on KetoClub's server, with nothing that identifies you, so others can find them. Untick this to keep every menu on this device.",
-  "consentDisclosureBodyDirectViaBackend": "AI analysis is on by default: when you open or paste a menu, dish names, descriptions and option labels — and any questions you type about a menu — are sent from this device to KetoClub's server, which forwards them to Google's Gemini API for analysis. Your own API key is used only if the server cannot be reached. Nothing about you or your history is sent otherwise. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. The menu, its analysis, the venue name and city are also stored on KetoClub's server, with nothing that identifies you, so others can find them. Tap Turn off to keep every menu on this device.",
-  "settingsKeySection": "Gemini API key",
-  "settingsKeyBody": "On this phone, AI analysis calls Google's Gemini API directly with your own key. You can create one for free in Google AI Studio. It is kept in this device's secure storage and sent only to Google.",
-  "settingsKeyBodyViaBackend": "On this phone, AI analysis goes to KetoClub's server first. Your own key is used only if the server cannot be reached: then this device calls Google's Gemini API directly with it. You can create one for free in Google AI Studio. It is kept in this device's secure storage and sent only to Google.",
-  "settingsKeyHint": "Paste your Gemini API key",
-  "settingsKeySave": "Save key",
-  "settingsKeyPresent": "A key is saved on this device.",
-  "settingsKeyAbsent": "No key saved. KetoClub will use on-device rules.",
-  "settingsKeyDelete": "Remove key",
+  "settingsConsentBody": "Analysis by KetoClub's server is on by default: when you open or paste a menu, dish names, descriptions and option labels are sent to KetoClub's server, which analyses them itself. Pages you scan are sent there too. Nothing about you or your history is sent otherwise. There are no analytics. A menu you scan or paste, or one read from a restaurant's own website, is also stored on KetoClub's server with its analysis, name and city, with nothing that identifies you, so others can find it. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier. Untick this to keep every menu on this device.",
+  "settingsConsentBodyOnDevice": "This build is not connected to KetoClub's server, so every menu is analysed on this device by KetoClub's own rules and no dish text leaves it. There are no analytics. Untick this to turn analysis off.",
+  "settingsConsentAccept": "Allow analysis",
+  "consentTurnedOff": "Analysis by KetoClub's server is off. Menus now stay on this device.",
+  "@consentTurnedOff": {
+    "description": "Snack bar after the user unticks Allow analysis in Settings, on a build with KetoClub's server (issue #604)."
+  },
+  "consentTurnedOffOnDevice": "Analysis is off.",
+  "@consentTurnedOffOnDevice": {
+    "description": "Snack bar after the user unticks Allow analysis in Settings, on a build with no server (issue #604)."
+  },
+  "termsTitle": "Terms of use",
+  "@termsTitle": {
+    "description": "The Terms of use page's title and its row in Settings, About (architecture.md D42, issue #604). Every terms string is a draft; the Hebrew is a draft for the owner's wording page."
+  },
+  "termsIntro": "Using KetoClub means you accept these terms. They say where the menus you open go, and where your position goes.",
+  "termsMenusHeading": "Menus and their analysis",
+  "termsMenusServer": "Analysis by KetoClub's server is on from the start. To analyse a menu you open, paste or scan, the app sends KetoClub's server the menu's dish names, descriptions and option labels, the pages you scanned, or the address of the restaurant's website, and the server analyses the menu itself.",
+  "@termsMenusServer": {
+    "description": "Terms of use, a build with KetoClub's server (D25, D32, D42)."
+  },
+  "termsMenusKept": "When you name the restaurant a menu you scanned, pasted or read from its website came from, and choose to share it with everyone, the menu is kept on KetoClub's server with its analysis and the restaurant's name, address and place on the map, with nothing that identifies you, so others can find it. A menu you do not share stays on this device. To find the restaurant, the app sends the name you type to Photon, an OpenStreetMap search, only when you tap search. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier.",
+  "@termsMenusKept": {
+    "description": "Terms of use, a build with KetoClub's server: the shared menu store (D24, D39, D46: only a menu whose restaurant was named and shared), the restaurant search (issue #651) and the prediction log (D31)."
+  },
+  "termsMenusInstallId": "The app also sends the server a random number made on this device, which the server uses only to limit how often one device can ask, and never keeps beside a menu. Apart from what these terms describe, nothing about you or your history is sent, and there are no analytics.",
+  "@termsMenusInstallId": {
+    "description": "Terms of use, a build with KetoClub's server: the install id is for rate limiting only (D12, D24)."
+  },
+  "termsMenusTurnOff": "You can turn analysis off in Settings, under {section}. Then no menu is sent to KetoClub's server to be analysed or kept, and pages you scan are not read; KetoClub's own rules judge menus on this device instead.",
+  "@termsMenusTurnOff": {
+    "description": "Terms of use, a build with KetoClub's server: what the consent switch does. {section} is the Settings section's name.",
+    "placeholders": { "section": { "type": "String" } }
+  },
+  "termsMenusOnDevice": "This version of KetoClub is not connected to KetoClub's server, so every menu is analysed on this device by KetoClub's own rules and no dish text leaves it. There are no analytics.",
+  "@termsMenusOnDevice": {
+    "description": "Terms of use, a build with no server (D32)."
+  },
+  "termsLocationHeading": "Your position",
+  "termsLocationPhone": "When you look for restaurants near you, the app sends your position to Wolt, which answers with the restaurants around it. KetoClub does not store your position. A city or street you choose instead is saved on this device only, and Wolt is asked about that place.",
+  "@termsLocationPhone": {
+    "description": "Terms of use, on a phone: the nearby search goes from the phone to Wolt (D17, D26, D39)."
+  },
+  "termsStreetSearchServer": "A street search sends what you type to KetoClub's server and to Photon, an OpenStreetMap search service.",
+  "@termsStreetSearchServer": {
+    "description": "Terms of use, on a phone with KetoClub's server (D28)."
+  },
+  "termsStreetSearchDirect": "A street search sends what you type to Photon, an OpenStreetMap search service.",
+  "@termsStreetSearchDirect": {
+    "description": "Terms of use, on a phone with no server (D28)."
+  },
+  "termsLocationWeb": "In a web browser the app never asks for your position, so it is sent nowhere.",
+  "@termsLocationWeb": {
+    "description": "Terms of use, in a web browser, which lists no restaurants (D39)."
+  },
   "settingsLanguage": "Language",
   "settingsLanguageSystem": "Match my device",
   "settingsLanguageEnglish": "English",
   "settingsLanguageHebrew": "Hebrew",
   "settingsAppearance": "Appearance",
-  "settingsAppearanceSystem": "Follow device theme",
+  "settingsAppearanceSystem": "Match my device",
   "settingsAppearanceLight": "Light",
   "settingsAppearanceDark": "Dark",
-  "settingsNetCarbLimit": "Net carb limit",
-  "settingsNetCarbLimitBody": "Dishes above this are never green. Changing it re-analyses the next menu you open.",
-  "settingsNetCarbLimitValue": "{grams} g",
-  "@settingsNetCarbLimitValue": {
-    "placeholders": { "grams": { "type": "int" } }
-  },
-  "settingsNetCarbLimitDecrease": "Lower the net carb limit",
-  "settingsNetCarbLimitIncrease": "Raise the net carb limit",
-  "settingsKetoRules": "Your keto rules",
-  "settingsKetoRulesBody": "Each rule you turn on applies from the next menu you open.",
-  "settingsSeedOilFree": "Strict seed-oil free",
-  "settingsSeedOilFreeHint": "Flags canola, sunflower and soybean oil in fried dishes.",
-  "settingsDairyFree": "Dairy-free keto",
-  "settingsDairyFreeHint": "Treats cream, butter and cheese as a modification.",
-  "settingsCarnivoreOnly": "Carnivore only",
-  "settingsCarnivoreOnlyHint": "Greens only meat, fish, eggs — vegetables become yellow.",
   "settingsFilter": "Default filter",
   "settingsCacheSection": "Recent menus",
   "settingsCacheSummary": "{count, plural, one{1 menu in your Recent list} other{{count} menus in your Recent list}}",
@@ -115,9 +160,9 @@
   },
   "settingsClearCache": "Clear saved menus",
   "settingsClearCacheConfirmTitle": "Clear saved menus?",
-  "settingsClearCacheConfirmBody": "This removes every menu saved on this device and clears your Recent list, including any menu you can currently open offline. Open a venue again to save it.",
+  "settingsClearCacheConfirmBody": "This removes every menu saved on this device and clears your Recent list and My places: the restaurants you liked and the dishes you marked. A menu you pasted or scanned cannot be opened again: paste or scan it once more to see it.",
   "settingsClearCacheConfirmAction": "Clear",
-  "settingsCacheCleared": "Saved menus and Recent list cleared.",
+  "settingsCacheCleared": "Saved menus, Recent list and My places cleared.",
   "settingsAboutSection": "About",
   "settingsAboutVersion": "Version",
   "settingsAboutVersionValue": "{version} (build {build})",
@@ -125,14 +170,21 @@
     "placeholders": { "version": { "type": "String" }, "build": { "type": "String" } }
   },
   "settingsAboutLicences": "Open-source licences",
+  "licencesPackageCount": "{count, plural, one{1 licence} other{{count} licences}}",
+  "@licencesPackageCount": {
+    "description": "Under a package's name on the open-source licences page: how many licences it has (#611).",
+    "placeholders": { "count": { "type": "num" } }
+  },
   "settingsAboutPrivacy": "Privacy",
   "settingsAboutReport": "Report a problem",
   "settingsAboutReportHint": "Opens KetoClub's issue tracker on GitHub",
   "settingsAboutLinkFailed": "Could not open the link.",
 
   "fetchFailedOffline": "No connection, so the menu could not be read.",
-  "fetchFailedBlockedByBrowser": "A web browser cannot read {platform} menus: {platform} blocks requests from other websites. Open this link in the KetoClub phone app instead.",
+  "fetchFailedBlockedByBrowserTitle": "Not available in a browser",
+  "fetchFailedBlockedByBrowser": "KetoClub cannot open {platform} menus in a web browser. Paste or photograph the menu in the Scan tab instead, or open the restaurant's own website.",
   "@fetchFailedBlockedByBrowser": {
+    "description": "A Wolt or 10bis link opened in a web browser, which KetoClub does not read there (architecture.md D39, issue #575). Names no phone app: none is released (issue #604).",
     "placeholders": { "platform": { "type": "String" } }
   },
   "fetchFailedNotFound": "No venue found on {platform}. Check the link.",
@@ -153,29 +205,36 @@
   },
   "fetchFailedUnsupportedSource": "KetoClub cannot read menus from that site yet.",
   "fetchFailedBackendUnreachable": "KetoClub's server could not be reached, so the menu could not be read.",
+  "fetchFailedBackendUnavailable": "KetoClub's server is unavailable right now, so the menu could not be read. Try again in a minute.",
+  "@fetchFailedBackendUnavailable": {
+    "description": "KetoClub's server answered, but with a server error such as 503 (issue #608): kept apart from fetchFailedBackendUnreachable, where no answer came at all."
+  },
 
   "venueSearchFailedOffline": "No connection, so KetoClub could not search for restaurants.",
   "venueSearchFailedTimeout": "Wolt took too long to answer the search. Try again in a moment.",
   "venueSearchFailedRateLimited": "Too many searches in a row. Wait a minute, then try again.",
   "venueSearchFailedPlatformChanged": "Wolt changed how its restaurant search works, so KetoClub could not read the results. Please report this.",
-  "venueSearchFailedBlockedByBrowser": "A web browser cannot search Wolt directly. Use the KetoClub phone app, or paste a Wolt link instead.",
-  "venueSearchFailedBackendUnreachable": "KetoClub's server could not be reached, so the search could not run.",
+  "venueSearchFailedBlockedByBrowser": "A web browser cannot show the restaurant list. Paste or photograph a menu in the Scan tab instead, or open a restaurant's own website.",
+  "@venueSearchFailedBlockedByBrowser": {
+    "description": "The restaurant list asked for in a web browser (D39). Names no phone app: none is released (issue #604)."
+  },
 
-  "analysisNotConfigured": "AI analysis is not available on this build or server. Showing rule-based results.",
+  "analysisNotConfigured": "Keton is not available on this build or server. Showing rule-based results.",
   "analysisOffline": "Offline. Showing rule-based results.",
-  "analysisTimeout": "The AI model was too slow. Showing rule-based results.",
-  "analysisRateLimited": "The daily AI limit is used up. Showing rule-based results.",
-  "analysisBadResponse": "AI analysis failed ({detail}). Showing rule-based results.",
+  "analysisTimeout": "KetoClub's server took too long to answer. Showing rule-based results.",
+  "analysisRateLimited": "This device has reached KetoClub's analysis limit for now. Showing rule-based results.",
+  "analysisBadResponse": "KetoClub's analysis failed ({detail}). Showing rule-based results.",
   "@analysisBadResponse": {
     "placeholders": { "detail": { "type": "String" } }
   },
-  "analysisBadResponseNoDetail": "The AI model gave an unusable answer. Showing rule-based results.",
-  "analysisUnavailable": "The AI service is busy right now. Showing rule-based results. Try again in a minute.",
-  "analysisNoDishesFound": "The AI could not identify any dishes on this menu.",
+  "analysisBadResponseNoDetail": "KetoClub's server gave an unusable answer. Showing rule-based results.",
+  "analysisUnavailable": "KetoClub's server is busy right now. Showing rule-based results. Try again in a minute.",
+  "analysisNoDishesFound": "KetoClub could not identify any dishes on this menu.",
   "analysisBackendUnreachable": "KetoClub's server could not be reached. Showing rule-based results.",
-  "analysisConsentWithheld": "Allow AI analysis in Settings to analyse this menu. Showing rule-based results.",
-  "analysisApiKeyMissing": "Add your Gemini API key in Settings to analyse this menu. Showing rule-based results.",
-  "analysisApiKeyRejected": "Gemini rejected your API key. Check it in Settings. Showing rule-based results.",
+  "analysisConsentWithheld": "Allow analysis in Settings to analyse this menu. Showing rule-based results.",
+  "analysisTooLarge": "This menu is too large for KetoClub's server. Showing rule-based results.",
+  "analysisUnsupportedLanguage": "This menu is in English. KetoClub reads Hebrew menus only for now, so it shows no verdicts for this one.",
+  "analysisOtherLanguage": "This menu is not in Hebrew. KetoClub reads Hebrew menus only for now, so it shows no verdicts for this one.",
 
   "pillSemanticLabel": "Verdict: {verdict}",
   "@pillSemanticLabel": {
@@ -184,51 +243,142 @@
 
   "dishCardAskWaiter": "Ask your waiter",
   "dishCardHideScript": "Hide the waiter script",
+  "dishCardAskWaiterSemanticLabel": "Ask your waiter about {dish}",
+  "@dishCardAskWaiterSemanticLabel": {
+    "description": "Screen-reader label of a dish card's closed waiter-script row: the dish's name tells one card's row from the next (issue #625).",
+    "placeholders": { "dish": { "type": "String" } }
+  },
+  "dishCardHideScriptSemanticLabel": "Hide the waiter script for {dish}",
+  "@dishCardHideScriptSemanticLabel": {
+    "description": "Screen-reader label of a dish card's open waiter-script row (issue #625).",
+    "placeholders": { "dish": { "type": "String" } }
+  },
   "dishCardScriptFallback": "Ask your waiter about a keto-friendly substitution.",
 
-  "netCarbsChipLabel": "~{grams}g net carbs (estimate)",
-  "@netCarbsChipLabel": {
-    "placeholders": { "grams": { "type": "String" } }
+  "engineChipModelSemanticLabel": "{name} classifier, version {version}",
+  "@engineChipModelSemanticLabel": {
+    "description": "Screen-reader label of the engine chip for a result from KetoClub's own classifier (issue #528). The name and version come from the result's stamp, e.g. Keton and 0.4.",
+    "placeholders": {
+      "name": { "type": "String" },
+      "version": { "type": "String" }
+    }
   },
-  "netCarbsChipSemanticLabel": "Estimated net carbs, not confirmed: {grams} grams",
-  "@netCarbsChipSemanticLabel": {
-    "placeholders": { "grams": { "type": "String" } }
-  },
-
-  "engineChipAiSemanticLabel": "AI engine, model {model}",
-  "@engineChipAiSemanticLabel": {
-    "placeholders": { "model": { "type": "String" } }
-  },
-  "engineChipRulesSemanticLabel": "Rules engine, not AI-verified: {reason}",
-  "@engineChipRulesSemanticLabel": {
-    "placeholders": { "reason": { "type": "String" } }
-  },
-  "engineChipReasonNotConfigured": "not configured",
-  "engineChipReasonOffline": "offline",
-  "engineChipReasonTimeout": "timeout",
-  "engineChipReasonRateLimited": "rate limited",
-  "engineChipReasonBadResponse": "AI error",
-  "engineChipReasonNoDishesFound": "no dishes found",
-  "engineChipReasonBackendUnreachable": "server unreachable",
-  "engineChipReasonConsentWithheld": "AI not allowed",
   "navExplore": "Explore",
   "navScan": "Scan",
-  "navSaved": "Recent",
+  "navSaved": "My places",
   "navSettings": "Settings",
-  "savedPlaceholderTitle": "Recent menus",
-  "savedPlaceholderBody": "Every menu you open is listed here with its score and counts until you remove it. Menus opened in the last day also work offline.",
+  "notFoundTitle": "Page not found",
+  "notFoundBody": "There is no page at this address. The link may be old or mistyped.",
+  "notFoundAction": "Go to Explore",
+  "savedPlaceholderBody": "Every menu you open is listed here with its score and counts until you remove it. Each one says how long its copy stays on this device.",
+  "savedPlaceholderBodyWeb": "Every menu you paste, scan or read from a restaurant's website is listed here with its score and counts until you remove it. Each one says how long its copy stays on this device.",
+  "@savedPlaceholderBodyWeb": {
+    "description": "The empty Recent tab in a web browser, where menus come from pastes, scans and websites, not a restaurant list (issue #607)."
+  },
+  "myPlacesTitle": "My places",
+  "@myPlacesTitle": {
+    "description": "The My places tab's title (issue #655): the tab that was Recent."
+  },
+  "myPlacesIntro": "Restaurants you liked and what worked for you there. Kept on this device.",
+  "myPlacesChipLiked": "Liked",
+  "myPlacesChipDishes": "Dishes that worked",
+  "myPlacesChipRecent": "Recent",
+  "myPlacesLikedHeading": "{count, plural, one{Liked, 1 place} other{Liked, {count} places}}",
+  "@myPlacesLikedHeading": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "myPlacesLikedEmpty": "No liked places yet. Tap the heart on a menu to keep the restaurant here.",
+  "myPlacesVisits": "{count, plural, one{1 visit} other{{count} visits}}",
+  "@myPlacesVisits": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "myPlacesUsualLine": "Usual: {dish}",
+  "@myPlacesUsualLine": {
+    "placeholders": { "dish": { "type": "String" } }
+  },
+  "myPlacesWorkedLine": "Worked: {dish}",
+  "@myPlacesWorkedLine": {
+    "placeholders": { "dish": { "type": "String" } }
+  },
+  "myPlacesWorkedHeading": "{count, plural, one{1 dish worked} other{{count} dishes worked}}",
+  "@myPlacesWorkedHeading": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "myPlacesDishesEmpty": "No dishes yet. After you eat, tap the thumbs on a dish in its menu to say how it went.",
+  "myPlacesDidNotWorkHeading": "Did not work",
+  "myPlacesSaidToWaiter": "You said: {line}",
+  "@myPlacesSaidToWaiter": {
+    "placeholders": { "line": { "type": "String" } }
+  },
+  "myPlacesNoteLine": "Note: {note}",
+  "@myPlacesNoteLine": {
+    "placeholders": { "note": { "type": "String" } }
+  },
+  "myPlacesUnknownPlace": "A menu you opened",
+  "myPlacesLikeAction": "Like this restaurant",
+  "myPlacesUnlikeAction": "Stop liking this restaurant",
+  "myPlacesLastTimeHeading": "Last time, {date}",
+  "@myPlacesLastTimeHeading": {
+    "placeholders": { "date": { "type": "String" } }
+  },
+  "myPlacesLastTimeWorked": "{dish}. It worked.",
+  "@myPlacesLastTimeWorked": {
+    "placeholders": { "dish": { "type": "String" } }
+  },
+  "myPlacesShowUsualCard": "Show my usual order as a waiter card",
+  "myPlacesShowWorkedCard": "Show it as a waiter card",
+  "myPlacesFeedbackAction": "How did it go?",
+  "myPlacesFeedbackSemanticLabel": "Say how {dish} went",
+  "@myPlacesFeedbackSemanticLabel": {
+    "placeholders": { "dish": { "type": "String" } }
+  },
+  "myPlacesDishWorked": "Worked for you",
+  "myPlacesDishDidNotWork": "Did not work for you",
+  "myPlacesDishUsual": "Your usual order here",
+  "myPlacesOutcomeSemanticLabel": "{status}: {dish}. Change what you said",
+  "@myPlacesOutcomeSemanticLabel": {
+    "placeholders": { "status": { "type": "String" }, "dish": { "type": "String" } }
+  },
+  "myPlacesFeedbackTitle": "How was {dish}?",
+  "@myPlacesFeedbackTitle": {
+    "placeholders": { "dish": { "type": "String" } }
+  },
+  "myPlacesFeedbackPrivacy": "Your answer stays on this device.",
+  "myPlacesFeedbackWorked": "It worked",
+  "myPlacesFeedbackDidNotWork": "It did not",
+  "myPlacesFeedbackWaiterLabel": "What you said to the waiter",
+  "myPlacesFeedbackNoteLabel": "A note for yourself (optional)",
+  "myPlacesFeedbackNoteHint": "For example: the sauce had sugar.",
+  "myPlacesFeedbackUsual": "Save as my usual order here",
+  "myPlacesFeedbackUsualHint": "Shown as a ready waiter card next time",
+  "myPlacesFeedbackSave": "Save",
+  "myPlacesFeedbackClear": "Forget my answer",
+  "myPlacesSettingsSummary": "{count, plural, one{1 place in My places} other{{count} places in My places}}",
+  "@myPlacesSettingsSummary": {
+    "placeholders": { "count": { "type": "int" } }
+  },
   "savedLoading": "Loading your recent menus…",
   "savedEntryDishCount": "{count, plural, one{1 dish} other{{count} dishes}}",
   "@savedEntryDishCount": {
     "placeholders": { "count": { "type": "num" } }
+  },
+  "savedEntryDishCountAndExtras": "{count, plural, one{1 dish} other{{count} dishes}}, {extras, plural, one{plus 1 drink or extra} other{plus {extras} drinks and extras}}",
+  "@savedEntryDishCountAndExtras": {
+    "description": "Issue #641: a Recent row's dish count when its menu lists drinks or extras, in the words of the menu's 'Showing' line. {count} is the food dishes the counts beside it cover; {extras} the drinks and extras.",
+    "placeholders": { "count": { "type": "num" }, "extras": { "type": "num" } }
+  },
+  "savedEntryNoVerdictsEnglish": "No verdicts: English menu",
+  "@savedEntryNoVerdictsEnglish": {
+    "description": "A Recent row's note for an English menu, which gets no verdicts for now (D40, #610)."
   },
   "savedRemove": "Remove",
   "savedRemoveSemanticLabel": "Remove {venue}",
   "@savedRemoveSemanticLabel": {
     "placeholders": { "venue": { "type": "String" } }
   },
-  "savedRemovedMessage": "Removed {venue}.",
+  "savedRemovedMessage": "Removed: \u2068{venue}\u2069",
   "@savedRemovedMessage": {
+    "description": "The bar after a Recent row is removed. The name sits between U+2068 and U+2069 (a first-strong isolate) and nothing follows it: a name cut with an ellipsis, or one in the other language, keeps its own direction, and no full stop lands beside its first word (issue #639).",
     "placeholders": { "venue": { "type": "String" } }
   },
   "savedExpiresMinutes": "{count, plural, one{Expires in 1 minute} other{Expires in {count} minutes}}",
@@ -245,6 +395,10 @@
   },
   "savedExpired": "Expired, refreshes when opened",
   "savedKept": "Kept, no expiry",
+  "savedScanKept": "Kept: the only copy",
+  "@savedScanKept": {
+    "description": "On a pasted or scanned menu's row in Recent, in place of an expiry countdown: it is kept with no expiry because no platform holds another copy of it. Short enough for one line on a phone (#628)."
+  },
   "savedKeep": "Keep",
   "savedKeepSemanticLabel": "Keep {venue} past its expiry",
   "@savedKeepSemanticLabel": {
@@ -275,7 +429,21 @@
 
   "discoveryTitle": "Where to eat",
   "discoveryEmptyTitle": "Find somewhere to eat",
-  "discoveryEmptyBody": "Use your location or choose a city to see restaurants nearby, search by name, or paste a Wolt link above to open its keto-classified menu.",
+  "discoveryEmptyBody": "Use your location or choose a city to see restaurants nearby, search by name, or paste a Wolt link or a restaurant's website above to open its keto-classified menu.",
+  "discoveryWebBody": "A web browser cannot list restaurants near you or open Wolt and 10bis menus. Here KetoClub reads a menu in two ways.",
+  "@discoveryWebBody": {
+    "description": "Explore's opening line in a web browser, which lists no restaurants (architecture.md D39, issues #574, #607), above the two ways in."
+  },
+  "discoveryWebWebsiteTitle": "From the restaurant's website",
+  "@discoveryWebWebsiteTitle": {
+    "description": "Web Explore: the heading of the card holding the website field (issue #607)."
+  },
+  "discoveryWebWebsiteBody": "Enter its address and KetoClub looks for the menu there.",
+  "discoveryWebScanTitle": "From the menu itself",
+  "@discoveryWebScanTitle": {
+    "description": "Web Explore: the heading of the card leading to the Scan tab (issue #607)."
+  },
+  "discoveryWebScanBody": "Paste its text, photograph its pages or upload a PDF in the Scan tab.",
   "discoveryDrinksGuideCard": "Ordering a drink? Bar and coffee guide",
   "discoveryLookingAround": "Looking around",
   "discoveryNameSearchAround": "Searching around {place}. Choose a location to search somewhere else.",
@@ -319,8 +487,98 @@
   "placeSearchFailedOffline": "No connection, so the street search could not run.",
   "placeSearchFailedTimeout": "The street search took too long to answer. Try again in a moment.",
   "placeSearchFailedRateLimited": "Too many street searches in a row. Wait a minute, then try again.",
-  "placeSearchFailedBackendUnreachable": "KetoClub's server could not be reached, so the street search could not run.",
+  "placeSearchFailedBackendUnreachable": "The street search could not be reached. Check your connection, then try again.",
+  "@placeSearchFailedBackendUnreachable": {
+    "description": "Neither KetoClub's server nor Photon, which a failed server falls back to, answered the street search (issue #599)."
+  },
   "placeSearchFailedProviderChanged": "The street search service answered in a way KetoClub could not read. Please report this.",
+  "namePlaceTitle": "Which restaurant is this?",
+  "@namePlaceTitle": {
+    "description": "Heading of the step that names a scanned, pasted or website menu's restaurant, and of the menu screen's card that opens it (issue #651)."
+  },
+  "namePlaceCardBody": "Pick its exact place to put this menu on KetoClub's map, for everyone to find.",
+  "namePlaceCardAction": "Name the restaurant",
+  "namePlaceCardShared": "On the map as {place}.",
+  "@namePlaceCardShared": {
+    "description": "The menu screen's card once the menu is on the map: the place's name and address (issue #651).",
+    "placeholders": { "place": { "type": "String" } }
+  },
+  "namePlaceCardKept": "Named {place}. This menu stays on this device.",
+  "@namePlaceCardKept": {
+    "placeholders": { "place": { "type": "String" } }
+  },
+  "namePlaceCardChange": "Change",
+  "namePlaceIntro": "{count, plural, one{Pick the exact place so the menu lands on the right spot on the map. Your menu has 1 dish.} other{Pick the exact place so the menu lands on the right spot on the map. Your menu has {count} dishes.}}",
+  "@namePlaceIntro": {
+    "placeholders": { "count": { "type": "num" } }
+  },
+  "namePlaceNameLabel": "Restaurant name",
+  "namePlaceSearchAction": "Search places for “{query}”",
+  "@namePlaceSearchAction": {
+    "description": "The explicit action that sends the typed name to the place search; nothing is sent while typing (issue #651, D28).",
+    "placeholders": { "query": { "type": "String" } }
+  },
+  "namePlaceSearchCaption": "Sends what you typed to Photon, an OpenStreetMap search service.",
+  "namePlaceSearching": "Searching places…",
+  "namePlaceResultsHeading": "Places that match",
+  "namePlaceNoMatch": "No place found for “{query}”. Check the spelling, or add it by hand.",
+  "@namePlaceNoMatch": {
+    "placeholders": { "query": { "type": "String" } }
+  },
+  "namePlaceAttribution": "Places from OpenStreetMap",
+  "namePlaceSearchFailedOffline": "No connection, so the place search could not run.",
+  "namePlaceSearchFailedTimeout": "The place search took too long to answer. Try again in a moment.",
+  "namePlaceSearchFailedRateLimited": "Too many place searches in a row. Wait a minute, then try again.",
+  "namePlaceSearchFailedBackendUnreachable": "The place search could not be reached. Check your connection, then try again.",
+  "namePlaceSearchFailedProviderChanged": "The place search service answered in a way KetoClub could not read. Please report this.",
+  "namePlaceAddByHand": "It is not in the list. Add the place by hand",
+  "namePlaceByHandHeading": "Add the place by hand",
+  "namePlaceByHandStreetLabel": "Street and number",
+  "namePlaceBackToList": "Back to the list of places",
+  "namePlaceCheckingMap": "Checking the map…",
+  "namePlaceOnMapNote": "This restaurant is already on the map with a menu from {date}. Yours will replace it.",
+  "@namePlaceOnMapNote": {
+    "placeholders": { "date": { "type": "String" } }
+  },
+  "namePlaceShareLabel": "Share this menu with everyone. Without this it stays only in your Recent list.",
+  "namePlaceShareUnavailable": "Menus in this language are not shared yet, so this one stays on this device.",
+  "namePlaceSubmitShare": "Put it on the map",
+  "namePlaceSubmitKeep": "Save the name",
+  "namePlaceShareFailedNotConfigured": "The name is saved. This app has no KetoClub server set up, so the menu was not shared.",
+  "namePlaceShareFailedTooLarge": "The name is saved. The menu is too large to share.",
+  "namePlaceShareFailedTimeout": "The name is saved. KetoClub's server took too long to answer. Try again in a moment.",
+  "namePlaceShareFailedBackendUnreachable": "The name is saved. KetoClub's server could not be reached. Check your connection, then try again.",
+  "namePlaceShareFailedRateLimited": "The name is saved. Too many menus shared in a row. Wait a minute, then try again.",
+  "namePlaceShareFailedRejected": "The name is saved. KetoClub's server did not accept this menu.",
+  "namePlaceShareFailedBadResponse": "The name is saved. KetoClub's server answered in a way the app could not read. Please report this.",
+  "namePlaceDoneShared": "{name} is on the map.",
+  "@namePlaceDoneShared": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "namePlaceDoneReplaced": "{name} is on the map, with your menu in place of the last one.",
+  "@namePlaceDoneReplaced": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "namePlaceDoneKeptNotShared": "Named {name}. The menu stays on this device.",
+  "@namePlaceDoneKeptNotShared": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "namePlaceDoneKeptConsentOff": "Named {name}. Analysis by KetoClub's server is off in Settings, so the menu stays on this device.",
+  "@namePlaceDoneKeptConsentOff": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "namePlaceDoneKeptLanguage": "Named {name}. Menus in this language are not shared yet, so the menu stays on this device.",
+  "@namePlaceDoneKeptLanguage": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "namePlaceDoneKeptOutsideMap": "Named {name}. Only places in Israel go on the map, so the menu stays on this device.",
+  "@namePlaceDoneKeptOutsideMap": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "namePlaceDoneKeptNoStore": "Named {name}. This app has no map to share with, so the menu stays on this device.",
+  "@namePlaceDoneKeptNoStore": {
+    "placeholders": { "name": { "type": "String" } }
+  },
   "discoveryLocating": "Finding your location…",
   "discoverySearching": "Looking for restaurants…",
   "discoveryLocationDeniedTitle": "Location is off for KetoClub",
@@ -339,15 +597,6 @@
   "discoveryNoResultsBody": "Try a different name, or clear the search.",
   "discoveryClearSearch": "Clear search",
   "discoveryNoChipResults": "No restaurant in this list matches that filter.",
-  "discoveryEstimateList": "Quick score the rest (on-device rules)",
-  "discoveryEstimateHint": "The first restaurants are scored automatically with on-device rules, for food only. Open a restaurant for the full AI analysis.",
-  "discoveryEstimating": "Estimating {done} of {total}…",
-  "@discoveryEstimating": {
-    "placeholders": {
-      "done": { "type": "int" },
-      "total": { "type": "int" }
-    }
-  },
   "loadingTalkCarbs": "Counting carbs…",
   "loadingTalkSauces": "Checking the sauces…",
   "loadingTalkFries": "Swapping fries for salad…",
@@ -399,6 +648,11 @@
   "@menuShowingAll": {
     "placeholders": { "count": { "type": "num" } }
   },
+  "menuShowingAllAndExtras": "{count, plural, one{Showing 1 dish} other{Showing {count} dishes}}, {extras, plural, one{plus 1 drink or extra} other{plus {extras} drinks and extras}}",
+  "@menuShowingAllAndExtras": {
+    "description": "Issue #605 (QA F7): the 'Showing' line when the list holds drinks or extras. {count} is the dishes the counters count (food); {extras} the drinks and extras, which they do not.",
+    "placeholders": { "count": { "type": "num" }, "extras": { "type": "num" } }
+  },
   "menuShowingGreen": "Showing dishes you can order as-is",
   "menuShowingYellow": "Showing dishes that need a change",
   "menuShowingRed": "Showing what to skip",
@@ -430,22 +684,45 @@
   },
   "legendToggle": "What do the colours mean?",
   "legendHide": "Hide the legend",
-  "legendNote": "The same rules KetoClub sends to the AI model.",
-  "legendEngines": "Rules: KetoClub's own keyword checks on the dish text, with no carb estimate. AI: Gemini reads the whole menu and estimates net carbs.",
-  "legendFoodOnly": "The score and the counters cover food only. Drinks, sauces and extras are still judged and listed, but are not counted.",
-  "legendBudget": "Carb budget: after an AI analysis, a Filters field lets you set a net-carb budget for the meal. Rule-based results have no carb estimates, so it is not offered.",
-  "waiterCardCopyButton": "Copy text",
-  "waiterCardCopied": "Copied ✓",
-  "waiterCardDone": "Done",
-  "waiterCardAfterText": "With these changes, about {grams}g net carbs (estimate) — safe to order.",
-  "@waiterCardAfterText": {
-    "placeholders": { "grams": { "type": "String" } }
+  "legendNote": "How KetoClub's rules define each verdict.",
+  "legendEngines": "Rules: KetoClub's own keyword checks on the dish text, with no carb estimate.",
+  "legendKetonOrderAsIs": "Nothing in the dish text points to carbs: order it as printed.",
+  "@legendKetonOrderAsIs": {
+    "description": "Legend definition of the order-as-is verdict for a menu KetoClub's own classifier (Keton) analysed (issue #528). Draft wording, to confirm with the owner."
   },
+  "legendKetonModifiable": "Keto after a change or a question to the kitchen: follow the instruction on the card.",
+  "legendKetonNonKeto": "Built on carbs that no change can fix: skip it.",
+  "legendEngineModel": "{name}: KetoClub's own classifier. It reads each dish's text on KetoClub's server and gives no carb estimate.",
+  "@legendEngineModel": {
+    "description": "Legend line naming KetoClub's own classifier for a Keton result, in place of legendEngines (issue #528). {name} is the classifier's name from the result's stamp, e.g. Keton.",
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "legendFoodOnly":"The score and the counters cover food only. Drinks, sauces and extras are still judged and listed, but are not counted.",
+  "waiterCardCopyButton": "Copy text",
+  "waiterCardCopied": "Copied",
+  "waiterCardCopyFailed": "The text could not be copied here.",
+  "@waiterCardCopyFailed": {
+    "description": "Shown under the Copy text button of a waiter script, on a dish card and in the Waiter Card, when the browser or the device refused the clipboard (issue #625)."
+  },
+  "waiterCardDone": "Done",
 
   "dishCardAddNote": "Add a note",
+  "dishCardAddNoteSemanticLabel": "Add a note to {dish}",
+  "@dishCardAddNoteSemanticLabel": {
+    "description": "Screen-reader label of a dish card's add-a-note button (issue #625); the tooltip stays the short dishCardAddNote.",
+    "placeholders": { "dish": { "type": "String" } }
+  },
   "dishCardEditNoteSemanticLabel": "Edit your note: {note}",
   "@dishCardEditNoteSemanticLabel": {
     "placeholders": { "note": { "type": "String" } }
+  },
+  "dishCardEditNoteOfDishSemanticLabel": "Edit your note on {dish}: {note}",
+  "@dishCardEditNoteOfDishSemanticLabel": {
+    "description": "Screen-reader label of a dish card's note row, naming the dish (issue #625).",
+    "placeholders": {
+      "dish": { "type": "String" },
+      "note": { "type": "String" }
+    }
   },
   "noteEditorTitle": "Personal note",
   "noteEditorHint": "e.g. Waitstaff happily substituted cauliflower",
@@ -465,6 +742,9 @@
   "menuSearchSemanticLabel": "Search dishes by name or description",
   "menuSearchClear": "Clear search",
   "menuNoResults": "No dishes match your search.",
+  "menuNoResultsInGroup": "No dishes in this group.",
+  "menuNoResultsAllUnread": "KetoClub could not place any dish on this menu. They are all listed below.",
+  "menuUncountedHeading": "Drinks and extras, not in the count",
   "menuClearFilter": "Clear filter",
   "menuRenameAction": "Rename",
   "menuRenameTitle": "Name this menu",
@@ -480,35 +760,97 @@
   "scanPasteIntro": "Paste a menu from anywhere, one dish per line. KetoClub reads it the same way it reads a delivery menu.",
   "scanPasteLabel": "Menu text",
   "scanPasteHint": "Grilled salmon\nCaesar salad, no croutons\nPasta carbonara",
+  "scanPasteDisclosure": "When analysis by KetoClub's server is on, the text is sent to KetoClub's server to be analysed. The menu, its analysis, and the name and city you give it are also stored there, anonymously.",
   "scanAnalyse": "Analyse",
   "scanEmptyPaste": "KetoClub found no dishes in that text. Paste the menu with one dish per line.",
-  "sourceScanned": "Pasted menu",
-  "sourceWithCity": "{platform} · {city}",
+  "scanPasteLinkNotice": "This is a link, not the text of a menu.",
+  "@scanPasteLinkNotice": {
+    "description": "Under the Scan tab's paste field when the paste is one web address (#580)."
+  },
+  "scanPasteOpenSite": "Open this site's menu",
+  "@scanPasteOpenSite": {
+    "description": "The Scan tab's paste button when the paste is a restaurant website's address (#580)."
+  },
+  "sourceScanned": "Scanned menu",
+  "@sourceScanned": {
+    "description": "What a menu read from photographed pages or a PDF is called: the label under its name, and its name when no dish is known (#609)."
+  },
+  "sourcePasted": "Pasted menu",
+  "@sourcePasted": {
+    "description": "What a menu pasted as text is called: the label under its name, and its name when no dish is known (#609)."
+  },
+  "sourceScanOrPaste": "Scanned or pasted menu",
+  "@sourceScanOrPaste": {
+    "description": "A scanned or pasted menu when nothing on the device says which it was, such as one no longer saved here (#609)."
+  },
+  "sourceWebsite": "Restaurant website",
+  "@sourceWebsite": {
+    "description": "The label under a website menu's name when that name is already the site's address (#609)."
+  },
+  "sourceWithCity": "{platform} · \u2068{city}\u2069",
   "@sourceWithCity": {
+    "description": "A menu's source with the venue's city beside it. The city sits between U+2068 and U+2069 (a first-strong isolate), so a Hebrew city in an English line, or a Latin one in a Hebrew line, does not reorder the age that follows it (issue #638).",
     "placeholders": {
       "platform": { "type": "String" },
       "city": { "type": "String" }
     }
   },
-  "fetchFailedScanNotSaved": "This pasted menu is no longer saved on this device. Paste it again to analyse it.",
+  "fetchFailedScanNotSaved": "This menu is no longer saved on this device. Paste or scan it again to see it.",
+  "fetchFailedScanNotSavedTitle": "Menu no longer saved",
+  "@fetchFailedScanNotSavedTitle": {
+    "description": "The app bar and browser-tab title of the page for a pasted or scanned menu this device no longer keeps (issue #606)."
+  },
+  "fetchFailedOfflineTitle": "No connection",
+  "fetchFailedNotFoundTitle": "Restaurant not found",
+  "fetchFailedNotARestaurantTitle": "Not a restaurant",
+  "fetchFailedPlatformChangedTitle": "Menu format changed",
+  "fetchFailedUnsupportedSourceTitle": "Site not supported yet",
+  "fetchFailedBackendUnreachableTitle": "Could not reach the server",
+  "fetchFailedBackendUnavailableTitle": "Server unavailable",
+  "fetchFailedBackendRateLimitedTitle": "Too many requests",
+  "websiteMenuNotFoundTitle": "No menu found",
+  "websitePageNotFoundTitle": "Page not found",
+  "websiteDisallowedByRobotsTitle": "Site asks not to be read",
+  "websiteJsOnlyPageTitle": "Menu needs JavaScript",
+  "websiteUnreachableTitle": "Could not reach the site",
+  "websiteRefusedTitle": "Site turned KetoClub away",
+  "websiteTooLargeTitle": "Menu too large",
+  "websiteRateLimitedTitle": "Read a moment ago",
+  "websitePdfUnreadTitle": "PDF menu not read",
+  "@websitePdfUnreadTitle": {
+    "description": "The sixteen titles above, from fetchFailedOfflineTitle to this one: the app bar and browser-tab title of the page for a menu that could not be opened, one per reason (issue #623). Short: at 390px the app bar holds about 26 English characters and, in its wider Hebrew face, about 19."
+  },
 
-  "scannedMenuTitle": "Scanned menu",
-  "scannedMenuReadByAi": "Read by AI from your pages",
+  "scannedMenuReadFromPages": "Read from your pages",
+  "@scannedMenuReadFromPages": {
+    "description": "Under a scanned menu's header: the dishes were read from the user's own photographs or PDF, on KetoClub's server (D33, issue #506). Draft wording, to confirm with the owner (#558)."
+  },
   "scannedMenuViewPages": "View pages",
   "scannedMenuPagesTitle": "Your pages",
-  "scannedMenuPagesNote": "Check the dish names against your pages: the AI may misread a word.",
+  "scannedMenuPagesNote": "Check the dish names against your pages: a word may have been misread.",
+  "@scannedMenuPagesNote": {
+    "description": "The note in the sheet that shows a scan's pages: reading a photograph can get a word wrong (D33, issue #506). Draft wording, to confirm with the owner (#558)."
+  },
   "scannedMenuPageLabel": "Page {number}",
   "@scannedMenuPageLabel": {
     "placeholders": { "number": { "type": "int" } }
   },
   "scannedMenuPdfPage": "PDF document",
   "scannedMenuPagesClose": "Close",
+  "scannedMenuPreviousPage": "Previous page",
+  "@scannedMenuPreviousPage": {
+    "description": "The name of the button, in the full-screen view of one scanned page, that shows the page before it (#627)."
+  },
+  "scannedMenuNextPage": "Next page",
+  "@scannedMenuNextPage": {
+    "description": "The name of the button, in the full-screen view of one scanned page, that shows the page after it (#627)."
+  },
   "scannedPageHeader": "Page {number} of {total}",
   "@scannedPageHeader": {
     "placeholders": { "number": { "type": "int" }, "total": { "type": "int" } }
   },
   "scannedPageUnknown": "Page unknown",
-  "scannedPageUnknownExplain": "The AI did not say which page these dishes are on.",
+  "scannedPageUnknownExplain": "KetoClub's reader could not tell which page these dishes are on.",
   "scannedPageDishCount": "{count, plural, =1{1 dish} other{{count} dishes}}",
   "@scannedPageDishCount": {
     "placeholders": { "count": { "type": "int" } }
@@ -521,17 +863,56 @@
   },
   "scannedMenuPagesGone": "The photographs of this scan are no longer on this device, so its pages are listed by number only.",
   "scannedPagesReadFromPage": "Read from this page",
+  "scannedMenuPhotoTooSmall": "This photo was too small to read well, so some dishes may be missing or misread. Take it again, closer to the menu.",
+  "scannedMenuPagesTooSmall": "{count, plural, =1{Page {pages} was too small to read well, so some of its dishes may be missing or misread. Take it again, closer to the menu.} other{Pages {pages} were too small to read well, so some of their dishes may be missing or misread. Take them again, closer to the menu.}}",
+  "@scannedMenuPagesTooSmall": {
+    "description": "A scan of several pages, some read from photos too small to read well (#565). pages is their numbers, already joined.",
+    "placeholders": { "count": { "type": "int" }, "pages": { "type": "String" } }
+  },
+  "scannedMenuPagesUnread": "{count, plural, =1{Page {pages} could not be read, so its dishes are missing from this menu. Take it again.} other{Pages {pages} could not be read, so their dishes are missing from this menu. Take them again.}}",
+  "@scannedMenuPagesUnread": {
+    "description": "Some pages of a scan gave no text at all (#565, #588). pages is their numbers, already joined.",
+    "placeholders": { "count": { "type": "int" }, "pages": { "type": "String" } }
+  },
+  "menuDishCapNotice": "KetoClub reads at most {count} dishes from one menu, so any dishes after the last one shown were not read.",
+  "@menuDishCapNotice": {
+    "description": "A pasted, scanned or website menu that reached the dish limit (#581); count is the limit.",
+    "placeholders": { "count": { "type": "int", "format": "decimalPattern" } }
+  },
+  "scannedMenuRetakeAction": "Take again",
+  "scanImprovingLine": "KetoClub is reading your photos again, more closely…",
+  "scanImprovedNotice": "KetoClub read your photos again and updated the menu.",
+  "menuImprovingLine": "KetoClub is still checking the rest of the dishes…",
+  "menuImprovingCount": "{count, plural, one{KetoClub is still checking 1 dish, so it is not in the counters or the score yet…} other{KetoClub is still checking {count} dishes, so they are not in the counters or the score yet…}}",
+  "@menuImprovingCount": {
+    "description": "Issue #605: the quiet line while Keton judges the dishes past the server's limit (D38). {count} food dishes are still being checked and left out of the counters and the keto score until then.",
+    "placeholders": { "count": { "type": "num" } }
+  },
+  "menuImprovedNotice": "KetoClub finished checking every dish and updated the menu.",
+  "menuImproveStoppedNotice": "KetoClub could not finish checking the rest of the dishes, so their verdicts come from the rules only.",
+  "provisionalBadge": "Still checking",
+  "provisionalBadgeSemanticLabel": "Not final yet: KetoClub is still checking this dish",
   "scanScreenIntro": "Photograph the pages of a menu, choose photos from your library, or choose a PDF. KetoClub reads the dishes off the pages and analyses them.",
   "scanScreenModePages": "Photos & PDF",
   "scanScreenModePaste": "Paste text",
   "scanScreenModeQr": "QR code",
   "scanScreenQrIntro": "Scan the QR code on your table to open the restaurant's menu.",
+  "scanScreenModeWebsite": "Website",
+  "@scanScreenModeWebsite": {
+    "description": "The Scan tab's mode that opens a restaurant's own website (issue #598)."
+  },
+  "scanWebsiteIntro": "Paste the address of a restaurant's own website. KetoClub finds the menu on it, as a page or a PDF, and reads it.",
+  "scanWebsiteLabel": "Website address",
+  "scanWebsiteHint": "www.restaurant.co.il",
+  "scanWebsiteOpen": "Open the menu",
+  "scanWebsiteInvalid": "That is not a website address. Paste one like www.restaurant.co.il.",
   "scanScreenActionTakePhoto": "Take a photo",
   "scanScreenActionChoosePhotos": "Choose photos",
   "scanScreenActionChoosePdf": "Choose a PDF",
   "scanScreenPagesHeading": "Pages",
-  "scanScreenPageCount": "{count} of {max} pages",
+  "scanScreenPageCount": "{count, plural, =1{1 page (up to {max})} other{{count} pages (up to {max})}}",
   "@scanScreenPageCount": {
+    "description": "How many pages the Scan tab holds, and the most it can hold (#587).",
     "placeholders": { "count": { "type": "int" }, "max": { "type": "int" } }
   },
   "scanScreenCapReached": "That is the most pages one scan can hold. Remove a page to add another.",
@@ -548,10 +929,43 @@
   "@scanScreenRemovePage": {
     "placeholders": { "number": { "type": "int" } }
   },
-  "scanScreenReorderPage": "Move page {number}. Drag to reorder",
+  "scanScreenReorderPage": "Drag to move page {number}",
   "@scanScreenReorderPage": {
     "placeholders": { "number": { "type": "int" } }
   },
+  "scanScreenMovePageUp": "Move page {number} up",
+  "@scanScreenMovePageUp": {
+    "description": "The name of the button that moves one page a place up, for keyboards and screen readers (#615).",
+    "placeholders": { "number": { "type": "int" } }
+  },
+  "scanScreenMovePageDown": "Move page {number} down",
+  "@scanScreenMovePageDown": {
+    "description": "The name of the button that moves one page a place down, for keyboards and screen readers (#615).",
+    "placeholders": { "number": { "type": "int" } }
+  },
+  "scanScreenPageMoved": "Page {from} is now page {to} of {total}",
+  "@scanScreenPageMoved": {
+    "description": "Read out by a screen reader after a page was moved with its Move up or Move down button: where the page was and where it is now (#627). Never shown on screen.",
+    "placeholders": {
+      "from": { "type": "int" },
+      "to": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "scanScreenActionChooseAgain": "Choose photos again",
+  "@scanScreenActionChooseAgain": {
+    "description": "On the notice when no dish was read from the pages (too small, blank) or the menu is in English (#627): opens the photo picker, and the photos picked replace the pages (#614)."
+  },
+  "scanScreenActionPasteInstead": "Paste text instead",
+  "@scanScreenActionPasteInstead": {
+    "description": "On the notice when no dish was read from the pages, or the menu is in English (#627): switches the Scan tab to pasting the menu's text (#614)."
+  },
+  "scanScreenPageMarkTooSmall": "Too small to read. Take it again, closer to the menu.",
+  "scanScreenPageMarkTooSmallShort": "Too small to read",
+  "@scanScreenPageMarkTooSmallShort": {
+    "description": "Under one page's row, among several, while the notice below the list already says the marked pages are too small and to take them again: it only marks which page (#627)."
+  },
+  "scanScreenPageMarkUnread": "Nothing could be read from this page. Take it again.",
   "scanScreenPreviewPage": "Preview page {number}",
   "@scanScreenPreviewPage": {
     "placeholders": { "number": { "type": "int" } }
@@ -565,27 +979,52 @@
     "placeholders": { "mb": { "type": "int" } }
   },
   "scanScreenAnalysePages": "Analyse pages",
-  "scanScreenDisclosureWeb": "The pages are sent to KetoClub's server, which forwards them to Google's Gemini API to be read. The transcribed menu, its analysis, and the name and city you give it are also stored on KetoClub's server, anonymously.",
-  "scanScreenDisclosureDirect": "The pages are sent straight from this device to Google's Gemini API, using your own API key. The transcribed menu, its analysis, and the name and city you give it are also stored on KetoClub's server, anonymously.",
-  "scanScreenDisclosureDirectViaBackend": "The pages are sent from this device to KetoClub's server, which forwards them to Google's Gemini API to be read. Your own API key is used only if the server cannot be reached. The transcribed menu, its analysis, and the name and city you give it are also stored on KetoClub's server, anonymously.",
   "scanScreenSettingsLink": "Settings",
-  "scanScreenFailureNotConfigured": "Scanning is not available on this build.",
-  "scanScreenFailureNeedsServer": "Scanning needs KetoClub's server, and this build is not connected to one. Pasting the menu text still works.",
-  "scanScreenFailureServerNotConfigured": "KetoClub's server is not set up to read menu pages yet. Pasting the menu text still works.",
   "scanScreenFailureOffline": "You look offline. Your pages are kept; reconnect and try again.",
-  "scanScreenFailureTimeout": "The AI model was too slow. Your pages are kept; try again.",
-  "scanScreenFailureRateLimited": "The daily AI limit is used up. Your pages are kept; try again later.",
-  "scanScreenFailureBadResponse": "The AI model gave an unusable answer. Your pages are kept; try again.",
-  "scanScreenFailureUnavailable": "The AI service is busy right now. Your pages are kept; try again in a minute.",
+  "scanScreenFailureTimeout": "KetoClub's server took too long to read your pages. Your pages are kept; try again.",
+  "scanScreenFailureRateLimited": "This device has reached KetoClub's scanning limit for now. Your pages are kept; try again later.",
+  "scanScreenFailureBadResponse": "KetoClub's server gave an unusable answer. Your pages are kept; try again.",
+  "scanScreenFailureUnavailable": "KetoClub's server is busy right now. Your pages are kept; try again in a minute.",
   "scanScreenFailureNoDishesFound": "No dishes could be read from these pages. Check that the photos are sharp and well lit, or paste the text instead.",
   "scanScreenFailureBackendUnreachable": "KetoClub's server could not be reached. Your pages are kept; try again.",
-  "scanScreenFailureConsentWithheld": "Scanning sends the pages to Google's Gemini API to be read. Allow AI analysis in Settings to scan a menu.",
-  "scanScreenFailureApiKeyMissing": "Add your Gemini API key in Settings to scan a menu.",
-  "scanScreenFailurePagesTooLarge": "Your pages are too large to send together, even after shrinking them. Remove a page and try again.",
-  "scanScreenFailureApiKeyRejected": "Gemini rejected your API key. Check it in Settings, then try again.",
+  "scanScreenFailureConsentWithheld": "Scanning sends the pages to KetoClub's server to be read. Allow analysis in Settings to scan a menu.",
+  "scanScreenDisclosure": "The pages are sent to KetoClub's server to be read. The transcribed menu, its analysis, and the name and city you give it are also stored on KetoClub's server, anonymously.",
+  "scanScreenPhotosNotAvailable": "Reading photographs and PDFs is not available yet. Paste the menu's text instead, or open the restaurant's own website.",
+  "scanScreenFailurePagesTooLarge": "{count, plural, =1{This page is too large to send, even after shrinking it. Choose a smaller photo or PDF.} other{Your pages are too large to send together, even after shrinking them. Remove a page and try again.}}",
+  "@scanScreenFailurePagesTooLarge": {
+    "description": "The pages do not fit one request even shrunk (#298); count is how many pages the scan holds (#587).",
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "scanScreenFailureTooLarge": "{count, plural, =1{KetoClub's server says this page is too large to send. Choose a smaller photo or PDF.} other{KetoClub's server says these pages are too large to send. Remove a page and try again.}}",
+  "scanScreenFailureUnsupportedLanguage": "This menu is in English. KetoClub reads Hebrew menus only for now.",
+  "scanScreenFailureOtherLanguage": "This menu is not in Hebrew. KetoClub reads Hebrew menus only for now.",
+  "@scanScreenFailureTooLarge": {
+    "description": "The server refused the scan as too large (413); count is how many pages the scan holds (#587).",
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "scanScreenFailureTooSmall": "{count, plural, =1{This photo is too small to read. Take it again, closer to the menu.} other{No dishes could be read: the marked pages are too small to read. Take them again, closer to the menu.}}",
+  "@scanScreenFailureTooSmall": {
+    "description": "No dish was read and a page was too small to read (#588); count is how many pages the scan holds.",
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "scanScreenFailureNoText": "{count, plural, =1{No writing was found on this page. Photograph the menu itself, or paste its text instead.} other{No writing was found on these pages. Photograph the menu itself, or paste its text instead.}}",
+  "@scanScreenFailureNoText": {
+    "description": "No dish was read and no page held writing: a blank page, a photo of the food (#588); count is how many pages the scan holds.",
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "scanScreenShrinkingPdf": "Making the PDF smaller to send…",
+  "scanScreenPdfNotShrunk": "This PDF could not be made small enough to send, so it was not added. Try photographing its pages instead.",
+  "scanScreenPdfPagesLeftOut": "{sent, plural, =1{This PDF has {total} pages. Only its first page will be read.} other{This PDF has {total} pages. Only its first {sent} pages will be read.}}",
+  "@scanScreenPdfPagesLeftOut": { "placeholders": { "sent": { "type": "int" }, "total": { "type": "int" } } },
+  "scanScreenPdfPicturesNotRead": "{count, plural, =1{One more page of this PDF is a picture with no text. Only {max} such pages are read at a time, so it will not be read.} other{{count} more pages of this PDF are pictures with no text. Only {max} such pages are read at a time, so they will not be read.}}",
+  "@scanScreenPdfPicturesNotRead": { "placeholders": { "count": { "type": "int" }, "max": { "type": "int" } } },
 
   "websiteMenuNotFound": "KetoClub could not find a menu it can read on {site}.",
   "@websiteMenuNotFound": {
+    "placeholders": { "site": { "type": "String" } }
+  },
+  "websitePageNotFound": "Page not found on {site}. Check the address.",
+  "@websitePageNotFound": {
     "placeholders": { "site": { "type": "String" } }
   },
   "websiteDisallowedByRobots": "{site} asks apps like KetoClub not to read its pages, so KetoClub does not.",
@@ -596,8 +1035,13 @@
   "@websiteJsOnlyPage": {
     "placeholders": { "site": { "type": "String" } }
   },
-  "websiteUnreachable": "{site} did not answer. Try again later.",
+  "websiteUnreachable": "KetoClub could not reach {site}. Check the address and try again later, or paste or photograph the menu in the Scan tab.",
   "@websiteUnreachable": {
+    "placeholders": { "site": { "type": "String" } }
+  },
+  "websiteRefused": "{site} turned KetoClub's request away, so its menu cannot be read from the site. Paste or photograph the menu in the Scan tab instead.",
+  "@websiteRefused": {
+    "description": "A restaurant website answered and refused to be read: a 401, 403, 429 or 451, or a bot protection's challenge (issue #617). No Try again is offered: asking again gets the same answer.",
     "placeholders": { "site": { "type": "String" } }
   },
   "websiteTooLarge": "The menu on {site} is too large for KetoClub to read.",
@@ -608,29 +1052,37 @@
   "@websiteRateLimited": {
     "placeholders": { "site": { "type": "String" } }
   },
-  "websitePdfUnread": "The menu on {site} is a PDF, which only AI analysis can read, and it could not be read now. Check AI analysis in Settings, then try again.",
+  "websitePdfUnread": "The menu on {site} is a PDF, which only KetoClub's server can read, and it could not be read now. Try again later.",
   "@websitePdfUnread": {
     "placeholders": { "site": { "type": "String" } }
   },
-  "websitePdfUnreadBecause": "The menu on {site} is a PDF, which only AI analysis can read. {why}",
+  "websitePdfUnreadBecause": "The menu on {site} is a PDF, which only KetoClub's server can read. {why}",
   "@websitePdfUnreadBecause": {
     "placeholders": { "site": { "type": "String" }, "why": { "type": "String" } }
   },
-  "websitePdfWhyNotConfigured": "AI analysis is not available on this build or server.",
+  "websitePdfWhyNotConfigured": "Reading PDFs is not available on this build or server.",
   "websitePdfWhyOffline": "You look offline. Reconnect, then try again.",
-  "websitePdfWhyTimeout": "The AI model was too slow. Try again.",
-  "websitePdfWhyRateLimited": "The daily AI limit is used up. Try again later.",
-  "websitePdfWhyBadResponse": "The AI model gave an unusable answer. Try again.",
-  "websitePdfWhyUnavailable": "The AI service is busy right now. Try again in a minute.",
+  "websitePdfWhyTimeout": "KetoClub's server took too long to read it. Try again.",
+  "websitePdfWhyRateLimited": "This device has reached KetoClub's limit for now. Try again later.",
+  "websitePdfWhyBadResponse": "KetoClub's server gave an unusable answer. Try again.",
+  "websitePdfWhyUnavailable": "KetoClub's server is busy right now. Try again in a minute.",
   "websitePdfWhyNoDishesFound": "No dishes could be read from it.",
   "websitePdfWhyBackendUnreachable": "KetoClub's server could not be reached. Try again.",
-  "websitePdfWhyConsentWithheld": "Allow AI analysis in Settings to read it.",
-  "websitePdfWhyApiKeyMissing": "Add your Gemini API key in Settings to read it.",
-  "websitePdfWhyApiKeyRejected": "Gemini rejected your API key. Check it in Settings.",
+  "websitePdfWhyConsentWithheld": "Allow analysis in Settings to read it.",
+  "websitePdfWhyTooLarge": "It is too large for KetoClub's server.",
+  "websitePdfWhyUnsupportedLanguage": "It is in English, and KetoClub reads Hebrew menus only for now.",
+  "websitePdfWhyOtherLanguage": "It is not in Hebrew, and KetoClub reads Hebrew menus only for now.",
   "fetchFailedBackendRateLimited": "KetoClub's server has had many requests from this device in the last minute. Wait a minute, then try again.",
   "scanPickCameraDenied": "KetoClub is not allowed to use the camera. Allow camera access in your device settings, then try again.",
   "scanPickLibraryDenied": "KetoClub is not allowed to open your photos or files. Allow access in your device settings, then try again.",
   "scanPickFailed": "The file could not be opened. Try again.",
+  "scanPickNotAnImage": "That file is not a photo, so it was not added. Choose a JPEG, PNG or WebP picture.",
+  "scanPickNotAPdf": "That file is not a PDF, so it was not added.",
+  "scanPickSkipped": "{count, plural, =1{One file is not a photo, so it was not added.} other{{count} files are not photos, so they were not added.}}",
+  "@scanPickSkipped": {
+    "description": "Some files picked were not photos and were left out; the others were added (#588).",
+    "placeholders": { "count": { "type": "int" } }
+  },
   "scanQrAction": "Scan QR code",
   "scanQrTitle": "Scan QR code",
   "scanQrInstruction": "Point the camera at the QR code on the table.",
@@ -642,13 +1094,6 @@
   },
   "scanQrPhotographInstead": "This QR code does not lead to a menu KetoClub can read. Photograph the menu instead.",
 
-  "carbBudgetFieldLabel": "Budget for tonight (g)",
-  "carbBudgetFieldHint": "e.g. 20",
-  "carbBudgetFieldClear": "Clear budget",
-  "netCarbsChipLeavesSuffix": " · leaves {grams}g",
-  "@netCarbsChipLeavesSuffix": {
-    "placeholders": { "grams": { "type": "int" } }
-  },
   "hiddenCarbsSectionLabel": "Possible hidden carbs",
   "hiddenCarbsCertaintySuspected": "Suspected",
   "hiddenCarbsCertaintyLikely": "Likely",
@@ -661,21 +1106,87 @@
   "@drinksGuideCarbsSemanticLabel": {
     "placeholders": { "range": { "type": "String" } }
   },
-  "actionAskAboutMenu": "Ask about this menu",
-  "menuQuestionSheetTitle": "Ask about this menu",
-  "menuQuestionSheetHint": "e.g. Which dishes are dairy-free?",
-  "menuQuestionSheetAsk": "Ask",
-  "menuQuestionSheetLoading": "Asking…",
-  "menuQuestionSheetAskAnother": "Ask another question",
+  "drinksGuideCopySemanticLabel": "Copy text for {drink}",
+  "@drinksGuideCopySemanticLabel": {
+    "description": "What a screen reader says for a drink's Copy button in the drinks guide, naming the drink (issue #642).",
+    "placeholders": { "drink": { "type": "String" } }
+  },
 
-  "menuQuestionFailedNotConfigured": "AI is not available on this build, so the question could not be answered.",
-  "menuQuestionFailedOffline": "You look offline. Reconnect and try asking again.",
-  "menuQuestionFailedTimeout": "The AI model was too slow. Try asking again.",
-  "menuQuestionFailedRateLimited": "The daily AI limit is used up. Try again later.",
-  "menuQuestionFailedBadResponse": "The AI gave an unusable answer. Try asking in a different way.",
-  "menuQuestionFailedUnavailable": "The AI service is busy right now. Try asking again in a minute.",
-  "menuQuestionFailedBackendUnreachable": "KetoClub's server could not be reached. Try asking again.",
-  "menuQuestionFailedConsentWithheld": "Allow AI analysis in Settings to ask questions about a menu.",
-  "menuQuestionFailedApiKeyMissing": "Add your Gemini API key in Settings to ask questions about a menu.",
-  "menuQuestionFailedApiKeyRejected": "Gemini rejected your API key. Check it in Settings, then try asking again."
+  "mapNavLabel": "Map",
+  "@mapNavLabel": {"description": "The first tab's label: the restaurant map (issue #653)."},
+  "mapSearchHint": "Search a restaurant by name",
+  "mapSearchClear": "Clear the search",
+  "mapFiltersButton": "Filters",
+  "mapFiltersButtonCount": "{count, plural, one{Filters, 1 on} other{Filters, {count} on}}",
+  "@mapFiltersButtonCount": {"placeholders": {"count": {"type": "num"}}},
+  "mapShowList": "List",
+  "mapShowMap": "Map",
+  "mapCentreOnMe": "Centre on my location",
+  "mapLocationDenied": "KetoClub cannot use your location. Choose a location instead.",
+  "mapLocationUnavailable": "Your location could not be found. Choose a location instead.",
+  "mapAround": "Around {place}",
+  "@mapAround": {"placeholders": {"place": {"type": "String"}}},
+  "mapPinSemantic": "{name}, keto score {score}",
+  "@mapPinSemantic": {"placeholders": {"name": {"type": "String"}, "score": {"type": "String"}}},
+  "mapPinNoScoreSemantic": "{name}, no keto score yet",
+  "@mapPinNoScoreSemantic": {"placeholders": {"name": {"type": "String"}}},
+  "mapPinSelectedHint": "Selected",
+  "mapUnnamedRestaurant": "Unnamed restaurant",
+  "mapNoScore": "No keto score yet",
+  "mapOpenMenu": "Open the menu",
+  "mapAboutPlace": "About this place",
+  "mapCloseCard": "Close",
+  "mapSourceScan": "Photographed or pasted",
+  "mapSourceWebsite": "From the restaurant's website",
+  "mapLoading": "Finding restaurants…",
+  "mapNoBackendTitle": "No restaurants on the map yet",
+  "mapNoBackendBody": "Restaurants appear here when diners add their menus. Meanwhile, scan or paste a menu to check its dishes.",
+  "mapScanAction": "Scan a menu",
+  "mapEmptyArea": "No restaurants here yet. Scan a menu to add the first.",
+  "mapNoMatches": "No restaurant here matches your search and filters.",
+  "mapResetFilters": "Reset filters",
+  "mapTruncated": "{count} restaurants shown here. Zoom in to see the rest.",
+  "@mapTruncated": {"placeholders": {"count": {"type": "num"}}},
+  "mapFailureNotConfigured": "This version of the app has no restaurant map.",
+  "mapFailureTimeout": "The map's restaurants took too long to arrive.",
+  "mapFailureUnreachable": "KetoClub's server could not be reached, so the map has no restaurants.",
+  "mapFailureRateLimited": "The map was moved many times in a row. Wait a moment, then try again.",
+  "mapFailureNotFound": "This restaurant is no longer on the map.",
+  "mapFailureBadResponse": "KetoClub's server sent something the app cannot read.",
+  "mapExploreLink": "Search Wolt and 10bis nearby",
+  "mapFiltersTitle": "Filter the map",
+  "mapFiltersClose": "Close",
+  "mapFiltersScoreHeading": "Keto score",
+  "mapFiltersAny": "Any",
+  "mapFiltersScoreAtLeast": "{score}+",
+  "@mapFiltersScoreAtLeast": {"placeholders": {"score": {"type": "int"}}},
+  "mapFiltersScoreSemantic": "Keto score {score} or more",
+  "@mapFiltersScoreSemantic": {"placeholders": {"score": {"type": "int"}}},
+  "mapFiltersDistanceHeading": "Distance",
+  "mapFiltersDistanceKm": "{km} km",
+  "@mapFiltersDistanceKm": {"placeholders": {"km": {"type": "int"}}},
+  "mapFiltersDistanceNeedsPlace": "Choose a location or centre the map on yours to filter by distance.",
+  "mapFiltersShowOnlyHeading": "Show only",
+  "mapFiltersOrderAsIs": "Has dishes to order as-is",
+  "mapFiltersOrderAsIsCaption": "At least one dish needs no changes",
+  "mapFiltersSourceHeading": "Added from",
+  "mapFiltersSourceAny": "Anywhere",
+  "mapFiltersReset": "Reset",
+  "mapFiltersApply": "{count, plural, =0{No restaurants match} one{Show 1 restaurant} other{Show {count} restaurants}}",
+  "@mapFiltersApply": {"placeholders": {"count": {"type": "num"}}},
+  "mapChipScore": "Score {score}+",
+  "@mapChipScore": {"placeholders": {"score": {"type": "int"}}},
+  "mapChipRemove": "Remove the filter {name}",
+  "@mapChipRemove": {"placeholders": {"name": {"type": "String"}}},
+  "mapRestaurantTitle": "Restaurant",
+  "mapRestaurantLoading": "Loading the restaurant…",
+  "mapRestaurantScoreCaption": "Keto score, from the menu",
+  "mapRestaurantNoAnalysis": "This menu has no verdicts yet. Open it to check its dishes.",
+  "mapRestaurantOpenFullMenu": "{count, plural, one{Open the full menu (1 dish)} other{Open the full menu ({count} dishes)}}",
+  "@mapRestaurantOpenFullMenu": {"placeholders": {"count": {"type": "num"}}},
+  "mapRestaurantUpdated": "Menu added or updated on {date}",
+  "@mapRestaurantUpdated": {"placeholders": {"date": {"type": "String"}}},
+  "mapRestaurantCountsHeading": "Dishes on this menu",
+  "mapOpenMenuFailed": "The menu could not be opened. {reason}",
+  "@mapOpenMenuFailed": {"placeholders": {"reason": {"type": "String"}}}
 }

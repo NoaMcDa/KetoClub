@@ -1,4 +1,5 @@
 import 'package:ketoclub/models/venue.dart';
+import 'package:ketoclub/utils/idna_host.dart';
 import 'package:ketoclub/utils/public_web_address.dart';
 
 /// Bare tokens made only of ASCII digits: how a pasted 10bis restaurant
@@ -11,7 +12,7 @@ final RegExp _digitsOnly = RegExp(r'^[0-9]+$');
 /// accepted as a slug and offered as "Show the keto menu", which read as
 /// KetoClub having a menu for anything you type. Requiring a hyphen means
 /// the input has to look like a real slug (`vitrina-lilinblum`,
-/// `hamosad-food`), not an English word.
+/// `inventa-food`), not an English word.
 final RegExp _hyphenatedSlug = RegExp(r'^[a-z0-9][a-z0-9-]*-[a-z0-9-]*$');
 
 /// A bare domain with no path (`www.mycafe.co.il`, `my-cafe.co.il`):
@@ -144,7 +145,7 @@ abstract final class VenueRefResolver {
 
   /// The first `http`/`https` URL inside a longer text, up to the first
   /// whitespace (issue #477: a share message such as
-  /// `Check out HaMosad on Wolt! https://wolt.com/...`).
+  /// `Check out Inventa on Wolt! https://wolt.com/...`).
   static final RegExp _embeddedUrl = RegExp(
     r'https?://\S+',
     caseSensitive: false,
@@ -254,11 +255,15 @@ abstract final class VenueRefResolver {
   ///
   /// Lower-cases the scheme and host, drops the fragment, a default port
   /// and one trailing `/`, and keeps the path and query as given, so the
-  /// same page pasted twice is the same cache entry.
+  /// same page pasted twice is the same cache entry. A host with letters
+  /// outside ASCII (`קפה.co.il`) is stored in its ASCII form
+  /// (`xn--8db5ai.co.il`, [asciiHost]), the one a request can be sent to,
+  /// not percent-encoded as `Uri` leaves it (R5 T8).
   static String? normaliseWebsiteUrl(Uri uri) {
     final scheme = uri.scheme.toLowerCase();
     if (scheme != 'http' && scheme != 'https') return null;
-    final host = uri.host.toLowerCase();
+    final host = asciiHost(uri.host.toLowerCase());
+    if (host == null) return null;
     if (!host.contains('.') || host.startsWith('.') || host.endsWith('.')) {
       return null;
     }
@@ -278,11 +283,37 @@ abstract final class VenueRefResolver {
   }
 
   /// The host of a website [ref] (`cafe.co.il`), which the screens show in
-  /// place of a platform's brand (D19), or null for any other source.
+  /// place of a platform's brand (D19), or null for any other source. A
+  /// host stored in its ASCII form is shown in its letters
+  /// (`xn--8db5ai.co.il` is `קפה.co.il`, [unicodeHost]).
   static String? websiteHost(VenueRef ref) {
     if (ref.source != MenuSource.website) return null;
     final host = Uri.tryParse(ref.platformId)?.host ?? '';
-    return host.isEmpty ? null : host;
+    return host.isEmpty ? null : unicodeHost(host);
+  }
+
+  /// The restaurant's name as far as the link that addressed [ref] tells
+  /// it (issue #606), for a page that could not open its menu: a Wolt
+  /// slug read as words (`taizu-tel-aviv` is "Taizu Tel Aviv"), a
+  /// website's host. Null when the link names no restaurant: a 10bis id is
+  /// a number, and a scan has no link.
+  static String? nameFromLink(VenueRef ref) => switch (ref.source) {
+    MenuSource.wolt => _slugAsWords(ref.platformId),
+    MenuSource.website => websiteHost(ref),
+    MenuSource.tenbis ||
+    MenuSource.tabit ||
+    MenuSource.ontopo ||
+    MenuSource.scan => null,
+  };
+
+  /// [slug]'s hyphen-separated words, each starting with a capital, or
+  /// null when it has none.
+  static String? _slugAsWords(String slug) {
+    final words = [
+      for (final word in slug.split('-'))
+        if (word.isNotEmpty) word[0].toUpperCase() + word.substring(1),
+    ];
+    return words.isEmpty ? null : words.join(' ');
   }
 
   /// Resolves a `wolt.com` [uri]: null unless its path holds a
@@ -297,8 +328,8 @@ abstract final class VenueRefResolver {
     if (restaurantIndex == -1 || restaurantIndex + 1 >= segments.length) {
       return null;
     }
-    // Wolt's slugs are lower-case and its API is case-sensitive: `Hamosad`
-    // is a 404 where `hamosad` is a menu (issue #477).
+    // Wolt's slugs are lower-case and its API is case-sensitive: `Inventa`
+    // is a 404 where `inventa` is a menu (issue #477).
     final slug = segments[restaurantIndex + 1].toLowerCase();
     if (slug.isEmpty) return null;
     return VenueRef(source: MenuSource.wolt, platformId: slug);

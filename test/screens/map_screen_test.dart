@@ -1,0 +1,495 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:ketoclub/l10n/generated/app_localizations.dart';
+import 'package:ketoclub/models/menu.dart';
+import 'package:ketoclub/models/restaurant.dart';
+import 'package:ketoclub/models/venue.dart';
+import 'package:ketoclub/screens/map_screen.dart';
+import 'package:ketoclub/services/location/location_service.dart';
+import 'package:ketoclub/services/restaurant/restaurant_map_service.dart';
+import 'package:ketoclub/state/restaurant_map_controller.dart';
+import 'package:ketoclub/theme/app_theme.dart';
+import 'package:ketoclub/utils/map_filters.dart';
+import 'package:ketoclub/utils/restaurant_route.dart';
+import 'package:ketoclub/utils/venue_route.dart';
+import 'package:ketoclub/widgets/map_filters_sheet.dart';
+import 'package:ketoclub/widgets/map_pin.dart';
+import 'package:ketoclub/widgets/restaurant_card.dart';
+import 'package:provider/provider.dart';
+
+import '../fakes/fake_location_service.dart';
+import '../fakes/fake_menu_repository.dart';
+import '../fakes/fake_restaurant_map_service.dart';
+import '../fakes/fake_settings_store.dart';
+
+final AppLocalizations _en = lookupAppLocalizations(const Locale('en'));
+final AppLocalizations _he = lookupAppLocalizations(const Locale('he'));
+
+/// Three restaurants far enough apart that their pins never overlap in
+/// the map's first view of the whole country: Tel Aviv, Haifa and
+/// Jerusalem.
+List<Restaurant> _restaurants() => <Restaurant>[
+  sampleRestaurant('grill', name: 'Example grill', score: 8.6),
+  sampleRestaurant(
+    'pasta',
+    name: 'Pasta place',
+    score: 3.4,
+    green: 0,
+    city: 'Haifa',
+    latitude: 32.8,
+    longitude: 35,
+  ),
+  sampleRestaurant(
+    'sushi',
+    name: 'Sushi bar',
+    score: 6.4,
+    city: 'Jerusalem',
+    latitude: 31.77,
+    longitude: 35.21,
+    source: MenuSource.website,
+  ),
+];
+
+/// Everything one pumped map screen uses.
+final class _Harness {
+  new({required this.service, this.location});
+
+  final FakeRestaurantMapService service;
+  final FakeLocationService? location;
+  final FakeMenuRepository repository = FakeMenuRepository();
+  final List<String> pushed = <String>[];
+  final List<Object?> arguments = <Object?>[];
+  late final RestaurantMapController controller = RestaurantMapController(
+    service,
+    FakeSettingsStore(),
+    location ?? FakeLocationService(),
+    repository,
+    debounce: Duration.zero,
+  );
+}
+
+/// Pumps a [MapScreen] over a real controller and [service], recording
+/// every pushed route.
+Future<_Harness> _pump(
+  WidgetTester tester, {
+  FakeRestaurantMapService? service,
+  FakeLocationService? location,
+  Locale locale = const Locale('en'),
+  Size size = const Size(420, 900),
+}) async {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+  final harness = _Harness(
+    service: service ?? FakeRestaurantMapService(restaurants: _restaurants()),
+    location: location,
+  );
+  addTearDown(harness.controller.dispose);
+  await tester.pumpWidget(
+    ChangeNotifierProvider<RestaurantMapController>.value(
+      value: harness.controller,
+      child: MaterialApp(
+        theme: AppTheme.light(),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        locale: locale,
+        home: const MapScreen(tiles: null),
+        onGenerateRoute: (settings) {
+          harness.pushed.add(settings.name ?? '');
+          harness.arguments.add(settings.arguments);
+          return MaterialPageRoute<void>(
+            settings: settings,
+            builder: (_) => Scaffold(body: Text('page ${settings.name}')),
+          );
+        },
+      ),
+    ),
+  );
+  // The first frame reports the area; the read answers after it.
+  await _settle(tester);
+  return harness;
+}
+
+/// Lets the map report its area and the read answer: a few frames, each
+/// a millisecond apart, never `pumpAndSettle` (a loader may be showing).
+Future<void> _settle(WidgetTester tester) async {
+  for (var frame = 0; frame < 4; frame++) {
+    await tester.pump(const Duration(milliseconds: 1));
+  }
+}
+
+Finder _pin(String text) =>
+    find.descendant(of: find.byType(MapPin), matching: find.text(text));
+
+void main() {
+  group('MapScreen (issue #653)', () {
+    testWidgets('with no backend says so, and offers a scan and Explore', (
+      tester,
+    ) async {
+      // Arrange
+      final harness = await _pump(
+        tester,
+        service: FakeRestaurantMapService(isConfigured: false),
+      );
+
+      // Assert
+      expect(find.text(_en.mapNoBackendTitle), findsOneWidget);
+      expect(find.byType(MapPin), findsNothing);
+      expect(harness.service.areaCalls, isEmpty);
+
+      // Act
+      await tester.tap(find.text(_en.mapScanAction));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(harness.pushed, contains('/scan'));
+    });
+
+    testWidgets('the no-backend card links to Explore', (tester) async {
+      // Arrange
+      final harness = await _pump(
+        tester,
+        service: FakeRestaurantMapService(isConfigured: false),
+      );
+
+      // Act
+      await tester.tap(find.text(_en.mapExploreLink));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(harness.pushed, [exploreRoutePath]);
+    });
+
+    testWidgets('shows a pin per restaurant, with its score', (tester) async {
+      // Arrange
+      final harness = await _pump(tester);
+
+      // Assert
+      expect(harness.service.areaCalls, hasLength(1));
+      expect(find.byType(MapPin), findsNWidgets(3));
+      expect(_pin('8.6'), findsOneWidget);
+      expect(_pin('3.4'), findsOneWidget);
+      expect(_pin('6.4'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel(_en.mapPinSemantic('Example grill', '8.6')),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a tapped pin shows its card, and close hides it', (
+      tester,
+    ) async {
+      // Arrange
+      await _pump(tester);
+
+      // Act
+      await tester.tap(_pin('8.6'));
+      await tester.pump();
+
+      // Assert
+      expect(find.byType(RestaurantCard), findsOneWidget);
+      expect(find.text('Example grill'), findsOneWidget);
+      expect(find.text(_en.mapOpenMenu), findsOneWidget);
+      expect(find.text('6'), findsWidgets);
+
+      // Act
+      await tester.tap(find.byTooltip(_en.mapCloseCard));
+      await tester.pump();
+
+      // Assert
+      expect(find.byType(RestaurantCard), findsNothing);
+    });
+
+    testWidgets('Open the menu keeps the stored menu and opens it', (
+      tester,
+    ) async {
+      // Arrange
+      final harness = await _pump(tester);
+      final grill = harness.service.restaurants.first;
+      harness.service.details[grill.ref] = RestaurantDetail(
+        restaurant: grill,
+        menu: Menu(
+          venueRef: grill.ref,
+          currency: 'ILS',
+          fetchedAt: DateTime.utc(2026, 12),
+          categories: const <MenuCategory>[],
+        ),
+        analysis: null,
+      );
+      await tester.tap(_pin('8.6'));
+      await tester.pump();
+
+      // Act
+      await tester.tap(find.text(_en.mapOpenMenu));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(harness.pushed, [venueRoutePath(grill.ref)]);
+      expect(await harness.repository.cached(grill.ref), isNotNull);
+    });
+
+    testWidgets('a menu that cannot be read says why', (tester) async {
+      // Arrange
+      await _pump(tester);
+      await tester.tap(_pin('8.6'));
+      await tester.pump();
+
+      // Act
+      await tester.tap(find.text(_en.mapOpenMenu));
+      await tester.pump();
+      await tester.pump();
+
+      // Assert
+      expect(
+        find.text(_en.mapOpenMenuFailed(_en.mapFailureNotFound)),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('About this place opens the restaurant page', (tester) async {
+      // Arrange
+      final harness = await _pump(tester);
+      await tester.tap(_pin('8.6'));
+      await tester.pump();
+
+      // Act
+      await tester.tap(find.text(_en.mapAboutPlace));
+      await tester.pumpAndSettle();
+
+      // Assert
+      final grill = harness.service.restaurants.first;
+      expect(harness.pushed, [restaurantRoutePath(grill.ref)]);
+      expect(harness.arguments.single, grill);
+    });
+
+    testWidgets('List shows the same restaurants, and Map goes back', (
+      tester,
+    ) async {
+      // Arrange
+      await _pump(tester, size: const Size(420, 2000));
+
+      // Act
+      await tester.tap(find.text(_en.mapShowList));
+      await tester.pump();
+
+      // Assert
+      expect(find.byType(MapPin), findsNothing);
+      expect(find.byType(RestaurantCard), findsNWidgets(3));
+      expect(find.text('Pasta place'), findsOneWidget);
+      expect(find.text(_en.mapExploreLink), findsOneWidget);
+
+      // Act
+      await tester.tap(find.text(_en.mapShowMap));
+      await tester.pump();
+      await tester.pump();
+
+      // Assert
+      expect(find.byType(MapPin), findsNWidgets(3));
+    });
+
+    testWidgets('the search narrows the pins by name', (tester) async {
+      // Arrange
+      await _pump(tester);
+
+      // Act
+      await tester.enterText(find.byType(TextField), 'sushi');
+      await tester.pump();
+
+      // Assert
+      expect(find.byType(MapPin), findsOneWidget);
+      expect(_pin('6.4'), findsOneWidget);
+
+      // Act
+      await tester.tap(find.byTooltip(_en.mapSearchClear));
+      await tester.pump();
+
+      // Assert
+      expect(find.byType(MapPin), findsNWidgets(3));
+    });
+
+    testWidgets('a failed read says why, and Try again reads again', (
+      tester,
+    ) async {
+      // Arrange
+      final service = FakeRestaurantMapService(restaurants: _restaurants())
+        ..queueArea(
+          const RestaurantMapFailed(
+            RestaurantMapFailureReason.backendUnreachable,
+          ),
+        );
+      await _pump(tester, service: service);
+
+      // Assert
+      expect(find.text(_en.mapFailureUnreachable), findsOneWidget);
+
+      // Act
+      await tester.tap(find.text(_en.actionRetry));
+      await tester.pump();
+      await tester.pump();
+
+      // Assert
+      expect(find.text(_en.mapFailureUnreachable), findsNothing);
+      expect(find.byType(MapPin), findsNWidgets(3));
+    });
+
+    testWidgets('an empty area invites the first scan', (tester) async {
+      // Arrange
+      await _pump(tester, service: FakeRestaurantMapService());
+
+      // Assert
+      expect(find.text(_en.mapEmptyArea), findsOneWidget);
+    });
+
+    testWidgets('a refused location says so', (tester) async {
+      // Arrange
+      await _pump(
+        tester,
+        location: FakeLocationService(
+          result: const LocationDenied(permanently: false),
+        ),
+      );
+
+      // Act
+      await tester.tap(find.byTooltip(_en.mapCentreOnMe));
+      await tester.pump();
+      await tester.pump();
+
+      // Assert
+      expect(find.text(_en.mapLocationDenied), findsOneWidget);
+    });
+  });
+
+  group('MapScreen filters (issue #654)', () {
+    testWidgets('a score floor from the sheet hides lower pins, and its '
+        'chip removes it', (tester) async {
+      // Arrange
+      await _pump(tester);
+
+      // Act
+      await tester.tap(find.text(_en.mapFiltersButton));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.byType(MapFiltersSheet), findsOneWidget);
+      expect(find.text(_en.mapFiltersApply(3)), findsOneWidget);
+      expect(find.text(_en.mapFiltersDistanceNeedsPlace), findsOneWidget);
+
+      // Act
+      await tester.tap(find.bySemanticsLabel(_en.mapFiltersScoreSemantic(7)));
+      await tester.pump();
+
+      // Assert: the button counts what the draft would show.
+      expect(find.text(_en.mapFiltersApply(1)), findsOneWidget);
+
+      // Act
+      await tester.tap(find.text(_en.mapFiltersApply(1)));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.byType(MapPin), findsOneWidget);
+      expect(find.text(_en.mapChipScore(7)), findsOneWidget);
+      expect(find.text(_en.mapFiltersButtonCount(1)), findsOneWidget);
+
+      // Act: the chip row scrolls sideways on a phone.
+      final remove = find.byTooltip(_en.mapChipRemove(_en.mapChipScore(7)));
+      await tester.ensureVisible(remove);
+      await tester.pumpAndSettle();
+      await tester.tap(remove);
+      await tester.pump();
+
+      // Assert
+      expect(find.byType(MapPin), findsNWidgets(3));
+      expect(find.text(_en.mapChipScore(7)), findsNothing);
+    });
+
+    testWidgets('order-as-is and a source combine', (tester) async {
+      // Arrange
+      await _pump(tester);
+      await tester.tap(find.text(_en.mapFiltersButton));
+      await tester.pumpAndSettle();
+
+      // Act
+      await tester.tap(find.text(_en.mapFiltersOrderAsIs));
+      await tester.pump();
+      await tester.tap(find.text(_en.mapSourceWebsite));
+      await tester.pump();
+      await tester.tap(find.text(_en.mapFiltersApply(1)));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.byType(MapPin), findsOneWidget);
+      expect(_pin('6.4'), findsOneWidget);
+      expect(find.text(_en.mapFiltersButtonCount(2)), findsOneWidget);
+    });
+
+    testWidgets('filters that hide everything offer a reset', (tester) async {
+      // Arrange
+      final harness = await _pump(tester);
+      harness.controller.setFilters(
+        const MapFilters(minScore: 8, source: MenuSource.website),
+      );
+      await tester.pump();
+
+      // Assert
+      expect(find.text(_en.mapNoMatches), findsOneWidget);
+
+      // Act
+      await tester.tap(find.text(_en.mapResetFilters));
+      await tester.pump();
+
+      // Assert
+      expect(find.byType(MapPin), findsNWidgets(3));
+    });
+
+    testWidgets('Reset in the sheet clears the draft', (tester) async {
+      // Arrange
+      final harness = await _pump(tester);
+      harness.controller.setFilters(const MapFilters(minScore: 8));
+      await tester.pump();
+      await tester.tap(find.text(_en.mapFiltersButtonCount(1)));
+      await tester.pumpAndSettle();
+
+      // Act
+      await tester.tap(find.text(_en.mapFiltersReset));
+      await tester.pump();
+      await tester.tap(find.text(_en.mapFiltersApply(3)));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(harness.controller.filters, MapFilters.none);
+    });
+  });
+
+  group('MapScreen layout', () {
+    testWidgets('in Hebrew the page reads right to left, the map does not', (
+      tester,
+    ) async {
+      // Arrange
+      await _pump(tester, locale: const Locale('he'));
+
+      // Assert
+      expect(find.text(_he.mapFiltersButton), findsOneWidget);
+      expect(find.byType(MapPin), findsNWidgets(3));
+      final searchDirection = Directionality.of(
+        tester.element(find.byType(TextField)),
+      );
+      expect(searchDirection, TextDirection.rtl);
+      final pinDirection = Directionality.of(
+        tester.element(find.byType(MapPin).first),
+      );
+      expect(pinDirection, TextDirection.rtl);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a wide window keeps the list beside the map', (tester) async {
+      // Arrange
+      await _pump(tester, size: const Size(1280, 2000));
+
+      // Assert
+      expect(find.byType(MapPin), findsNWidgets(3));
+      expect(find.byType(RestaurantCard), findsNWidgets(3));
+      expect(find.text(_en.mapShowList), findsNothing);
+    });
+  });
+}

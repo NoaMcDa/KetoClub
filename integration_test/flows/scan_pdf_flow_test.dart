@@ -1,8 +1,10 @@
 // Flow test (FLOW_TEST_CONVENTIONS.md, architecture.md §6.2, §18.4; issue
-// #84, D15): the journey of choosing one PDF menu on the Scan tab. The real
-// vision path runs over a faked chat client, which must receive exactly one
-// `application/pdf` part; the menu's page sheet shows a PDF tile, never a
-// thumbnail, since a PDF is not rendered.
+// #84, D15, D32): the journey of choosing one PDF menu on the Scan tab. The
+// real scan path runs over a scripted `POST /v1/scan` (`FlowScanServer`),
+// which must receive exactly one `application/pdf` page; the menu's page
+// sheet shows a PDF tile, never a thumbnail, since a PDF is not rendered.
+// The reply is scripted (FlowScanServer), standing in the server's reader
+// (D33, #506).
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,8 +12,6 @@ import 'package:integration_test/integration_test.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/l10n/generated/app_localizations_en.dart';
 import 'package:ketoclub/models/scanned_menu.dart';
-import 'package:ketoclub/services/classifier/menu_analysis_prompt.dart';
-import 'package:ketoclub/services/llm/llm_chat_client.dart';
 import 'package:ketoclub/widgets/dish_card.dart';
 import 'package:ketoclub/widgets/scanned_pages_sheet.dart';
 
@@ -41,12 +41,11 @@ void main() {
     testWidgets(
       'one chosen PDF is sent as one application/pdf part and read as a menu',
       (tester) async {
-        // Setup: the real vision path over a faked chat client.
+        // Setup: the real scan path over a server that can read the PDF.
         _useTallSurface(tester);
         final fakes = FakeAppDependencies();
-        final client = FlowFakeLlmChatClient()
-          ..enqueueReply(validScannedReply(2));
-        fakes.scannedClassifierOverride = realScannedClassifier(fakes, client);
+        final server = FlowScanServer()..enqueueRead(2);
+        wireScanServer(fakes, server);
         fakes.pagePicker.pdf = [
           ScannedPage(mimeType: ScannedPage.pdf, bytes: pdfBytes),
         ];
@@ -65,24 +64,19 @@ void main() {
         // Act: analyse it.
         await tapAndSettle(tester, _analysePages);
 
-        // Assert: exactly one request with exactly one PDF part.
-        expect(client.calls, hasLength(1));
-        final call = client.calls.single;
-        expect(call.images, hasLength(1));
-        expect(call.images.single.mimeType, ChatImagePart.pdf);
-        expect(call.images.single.bytes, orderedEquals(pdfBytes));
-        expect(
-          call.systemPrompt,
-          contains(MenuAnalysisPrompt.visionPreamble(1)),
-        );
-        expect(call.schemaName, MenuAnalysisPrompt.schemaName);
+        // Assert: exactly one request with exactly one PDF page.
+        expect(server.requests, hasLength(1));
+        final pages = server.requests.single.pages;
+        expect(pages, hasLength(1));
+        expect(pages.single.mimeType, ScannedPage.pdf);
+        expect(pages.single.bytes, orderedEquals(pdfBytes));
 
         // Assert: the menu screen shows the transcribed dishes and the
-        // honest source line, with no price.
+        // way back to the pages, with no price.
         expect(find.byType(DishCard), findsNWidgets(2));
         expect(find.text(scannedReplyDishNames[0]), findsOneWidget);
         expect(find.text(scannedReplyDishNames[1]), findsOneWidget);
-        expect(find.text(_en.scannedMenuReadByAi), findsOneWidget);
+        expect(find.text(_en.scannedMenuViewPages), findsOneWidget);
         expect(find.textContaining('₪'), findsNothing);
 
         // Act: open the pages the menu was read from.

@@ -246,34 +246,29 @@ void main() {
       );
     });
 
-    test(
-      'fetch maps a ClientException to blockedByBrowser in a browser',
-      () async {
-        // Arrange: a browser reports a CORS block the same way it reports a
-        // dead network (architecture.md §13), so the adapter must tell them
-        // apart by where it runs, never by the exception.
-        final adapter = TenBisAdapter(
-          clock: _clock,
-          client: MockClient((request) async {
-            throw http.ClientException('Failed to fetch', request.url);
-          }),
-          runsInBrowser: true,
-        );
+    test('fetch in a browser answers blockedByBrowser and sends nothing '
+        '(D39)', () async {
+      // Arrange
+      var calls = 0;
+      final adapter = TenBisAdapter(
+        clock: _clock,
+        client: MockClient((request) async {
+          calls++;
+          return http.Response(_emptyMenuBody, 200);
+        }),
+        runsInBrowser: true,
+      );
 
-        // Act
-        final result = await adapter.fetch(_refItHandles);
+      // Act
+      final result = await adapter.fetch(_refItHandles);
 
-        // Assert
-        expect(
-          result,
-          equals(
-            const MenuFetchFailed(
-              reason: MenuFetchFailureReason.blockedByBrowser,
-            ),
-          ),
-        );
-      },
-    );
+      // Assert
+      expect(
+        result,
+        const MenuFetchFailed(reason: MenuFetchFailureReason.blockedByBrowser),
+      );
+      expect(calls, 0);
+    });
 
     test('fetch stamps the menu with the injected clock (#284)', () async {
       // Arrange
@@ -298,54 +293,22 @@ void main() {
     ]) {
       test('fetch maps $label to a failure, never a throw (#278)', () async {
         // Arrange: IOClient lets these through unwrapped.
-        TenBisAdapter adapter({Uri? proxyBase}) => TenBisAdapter(
+        final adapter = TenBisAdapter(
           clock: _clock,
           client: MockClient((request) async => throw error),
-          proxyBase: proxyBase,
           runsInBrowser: false,
         );
 
         // Act
-        final direct = await adapter().fetch(_refItHandles);
-        final proxied = await adapter(
-          proxyBase: Uri.parse('http://localhost:8000'),
-        ).fetch(_refItHandles);
+        final direct = await adapter.fetch(_refItHandles);
 
         // Assert
         expect(
           direct,
           const MenuFetchFailed(reason: MenuFetchFailureReason.offline),
         );
-        expect(
-          proxied,
-          const MenuFetchFailed(
-            reason: MenuFetchFailureReason.backendUnreachable,
-          ),
-        );
       });
     }
-
-    test('fetch omits the User-Agent header in a browser', () async {
-      // Arrange: a page may not set User-Agent; a browser drops it with a
-      // console warning, so the adapter does not send it there.
-      Map<String, String>? capturedHeaders;
-      final adapter = TenBisAdapter(
-        clock: _clock,
-        client: MockClient((request) async {
-          capturedHeaders = request.headers;
-          return http.Response(_emptyMenuBody, 200);
-        }),
-        runsInBrowser: true,
-      );
-
-      // Act
-      await adapter.fetch(_refItHandles);
-
-      // Assert
-      expect(capturedHeaders, isNotNull);
-      expect(capturedHeaders!.containsKey('User-Agent'), isFalse);
-      expect(capturedHeaders!['Accept'], equals('application/json'));
-    });
 
     test('fetch maps a TimeoutException to offline', () async {
       // Arrange
@@ -358,191 +321,6 @@ void main() {
 
       // Act
       final result = await adapter.fetch(_refItHandles);
-
-      // Assert
-      expect(
-        result,
-        equals(const MenuFetchFailed(reason: MenuFetchFailureReason.offline)),
-      );
-    });
-  });
-
-  group('TenBisAdapter with a proxy base', () {
-    /// The proxied ref used throughout this group.
-    const ref = VenueRef(source: MenuSource.tenbis, platformId: '654321');
-
-    /// The proxy request URL a base with no trailing slash should produce.
-    final expectedProxyUri = Uri.parse(
-      'http://localhost:8000/v1/proxy/tenbis/restaurants/654321/menu',
-    );
-
-    runPlatformMenuAdapterContract(
-      'TenBisAdapter (proxy)',
-      () => TenBisAdapter(
-        clock: _clock,
-        client: MockClient((request) async {
-          return http.Response(_emptyMenuBody, 200);
-        }),
-        proxyBase: Uri.parse('http://localhost:8000'),
-      ),
-      refItHandles: _refItHandles,
-      refItRejects: _refItRejects,
-    );
-
-    test('fetch sends the exact proxy URL for a base with no trailing '
-        'slash', () async {
-      // Arrange
-      Uri? capturedUri;
-      final adapter = TenBisAdapter(
-        clock: _clock,
-        client: MockClient((request) async {
-          capturedUri = request.url;
-          return http.Response(_emptyMenuBody, 200);
-        }),
-        proxyBase: Uri.parse('http://localhost:8000'),
-      );
-
-      // Act
-      await adapter.fetch(ref);
-
-      // Assert
-      expect(capturedUri, equals(expectedProxyUri));
-    });
-
-    test('fetch sends the exact proxy URL for a base with a trailing '
-        'slash', () async {
-      // Arrange
-      Uri? capturedUri;
-      final adapter = TenBisAdapter(
-        clock: _clock,
-        client: MockClient((request) async {
-          capturedUri = request.url;
-          return http.Response(_emptyMenuBody, 200);
-        }),
-        proxyBase: Uri.parse('http://localhost:8000/'),
-      );
-
-      // Act
-      await adapter.fetch(ref);
-
-      // Assert
-      expect(capturedUri, equals(expectedProxyUri));
-    });
-
-    test('fetch sends no User-Agent header with a proxy configured', () async {
-      // Arrange
-      Map<String, String>? capturedHeaders;
-      final adapter = TenBisAdapter(
-        clock: _clock,
-        client: MockClient((request) async {
-          capturedHeaders = request.headers;
-          return http.Response(_emptyMenuBody, 200);
-        }),
-        proxyBase: Uri.parse('http://localhost:8000'),
-        runsInBrowser: false,
-      );
-
-      // Act
-      await adapter.fetch(ref);
-
-      // Assert: the backend sets its own User-Agent
-      // (`backend_plan.md` §3.3).
-      expect(capturedHeaders, isNotNull);
-      expect(capturedHeaders!.containsKey('User-Agent'), isFalse);
-      expect(capturedHeaders!['Accept'], equals('application/json'));
-    });
-
-    test(
-      'fetch maps a ClientException to backendUnreachable in a browser',
-      () async {
-        // Arrange
-        final adapter = TenBisAdapter(
-          clock: _clock,
-          client: MockClient((request) async {
-            throw http.ClientException('Failed to fetch', request.url);
-          }),
-          proxyBase: Uri.parse('http://localhost:8000'),
-          runsInBrowser: true,
-        );
-
-        // Act
-        final result = await adapter.fetch(ref);
-
-        // Assert: distinct from blockedByBrowser — the browser now talks to
-        // KetoClub's own origin, which grants itself CORS.
-        expect(
-          result,
-          equals(
-            const MenuFetchFailed(
-              reason: MenuFetchFailureReason.backendUnreachable,
-            ),
-          ),
-        );
-      },
-    );
-
-    test(
-      'fetch maps a ClientException to backendUnreachable outside a browser',
-      () async {
-        // Arrange
-        final adapter = TenBisAdapter(
-          clock: _clock,
-          client: MockClient((request) async {
-            throw http.ClientException('Connection failed', request.url);
-          }),
-          proxyBase: Uri.parse('http://localhost:8000'),
-          runsInBrowser: false,
-        );
-
-        // Act
-        final result = await adapter.fetch(ref);
-
-        // Assert
-        expect(
-          result,
-          equals(
-            const MenuFetchFailed(
-              reason: MenuFetchFailureReason.backendUnreachable,
-            ),
-          ),
-        );
-      },
-    );
-
-    test('fetch maps a proxy 502 to offline', () async {
-      // Arrange: the backend's own "10bis unreachable" status
-      // (`backend_plan.md` §3.3, issue #122).
-      final adapter = TenBisAdapter(
-        clock: _clock,
-        client: MockClient((request) async {
-          return http.Response('{"reason":"offline"}', 502);
-        }),
-        proxyBase: Uri.parse('http://localhost:8000'),
-      );
-
-      // Act
-      final result = await adapter.fetch(ref);
-
-      // Assert
-      expect(
-        result,
-        equals(const MenuFetchFailed(reason: MenuFetchFailureReason.offline)),
-      );
-    });
-
-    test('fetch maps a proxy 504 to offline', () async {
-      // Arrange: the backend's own "10bis timed out" status
-      // (`backend_plan.md` §3.3, issue #122).
-      final adapter = TenBisAdapter(
-        clock: _clock,
-        client: MockClient((request) async {
-          return http.Response('{"reason":"timeout"}', 504);
-        }),
-        proxyBase: Uri.parse('http://localhost:8000'),
-      );
-
-      // Act
-      final result = await adapter.fetch(ref);
 
       // Assert
       expect(

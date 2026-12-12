@@ -28,11 +28,16 @@ import 'package:ketoclub/services/venue/venue_ref_resolver.dart';
 /// - `location` is GeoJSON order, `[longitude, latitude]`: index 1 is the
 ///   latitude. Anything but two in-range numbers leaves both null.
 /// - `tags` become [Venue.cuisineTags] (non-empty strings only, order
-///   kept); `online` becomes [Venue.isOnline]; `short_description`,
-///   `address` and `city` (Wolt's display name, e.g. `Tel Aviv`; the
-///   `country` code is not read) are copied when non-empty strings.
-/// - The item's own `image.url` becomes [Venue.imageUrl], falling back
-///   to the venue's `brand_image.url`.
+///   kept); `online` becomes [Venue.isOnline]; `short_description` and
+///   `address` are copied when non-empty strings.
+/// - [Venue.city] is Wolt's `city` when that is a non-empty string, as
+///   the synthetic fixtures send it (`Tel Aviv`). Live Wolt sends `city`
+///   as an empty string for every venue (issue #549), so otherwise the
+///   city is read from the end of `address` ([cityFromAddress]). The
+///   `country` code is never read, and neither is [Venue.sourceUrl],
+///   whose `/isr/tel-aviv/` is the same for every venue.
+/// - `image` and `brand_image` are never read: KetoClub shows no
+///   platform's photographs (architecture.md D39).
 /// - `rating.score` (Wolt's 0–10 customer score, not a keto score)
 ///   becomes [Venue.platformRating]; `estimate` (minutes) becomes
 ///   [Venue.estimateMinutes], rounded.
@@ -48,6 +53,23 @@ abstract final class WoltVenueMapper {
   /// The `product_line` of a Wolt venue that serves a menu; every other
   /// value is a shop (issue #476).
   static const String restaurantProductLine = 'restaurant';
+
+  /// The city at the end of a Wolt [address] (`"הסדנאות 10, הרצליה"`
+  /// gives `הרצליה`): the trimmed text after its last comma, or null
+  /// when [address] is null, has no comma, or that text is empty or has
+  /// an ASCII digit in it (`"Herzl 5, 3"`, a street number on the wrong
+  /// side of the comma, is no city). Issue #549.
+  static String? cityFromAddress(String? address) {
+    if (address == null) return null;
+    final comma = address.lastIndexOf(',');
+    if (comma < 0) return null;
+    final last = address.substring(comma + 1).trim();
+    if (last.isEmpty || _digit.hasMatch(last)) return null;
+    return last;
+  }
+
+  /// An ASCII digit, all that Dart's `\d` matches (`٣` is not one).
+  static final RegExp _digit = RegExp(r'\d');
 
   /// The venues in [json], in page order and deduplicated by slug, or
   /// null when [json] has no `sections` list. Never throws.
@@ -89,17 +111,17 @@ abstract final class WoltVenueMapper {
     final position = _readPosition(raw['location']);
     final estimate = raw['estimate'];
     final online = raw['online'];
+    final address = _nonEmptyString(raw['address']);
     return Venue(
       ref: ref,
       name: name,
-      address: _nonEmptyString(raw['address']),
-      city: _nonEmptyString(raw['city']),
+      address: address,
+      city: _nonEmptyString(raw['city']) ?? cityFromAddress(address),
       latitude: position?.latitude,
       longitude: position?.longitude,
       sourceUrl: VenueRefResolver.platformUrl(ref)?.toString(),
       cuisineTags: _readTags(raw['tags']),
       isOnline: online is bool ? online : null,
-      imageUrl: _imageUrl(item['image']) ?? _imageUrl(raw['brand_image']),
       shortDescription: _nonEmptyString(raw['short_description']),
       platformRating: _readRating(raw['rating']),
       estimateMinutes: estimate is num && estimate.isFinite
@@ -135,12 +157,6 @@ abstract final class WoltVenueMapper {
     final score = raw['score'];
     if (score is! num || !score.isFinite) return null;
     return score.toDouble();
-  }
-
-  /// The `url` of an image object, when it is a non-empty string.
-  static String? _imageUrl(Object? raw) {
-    if (raw is! Map<String, Object?>) return null;
-    return _nonEmptyString(raw['url']);
   }
 
   static String? _nonEmptyString(Object? raw) =>

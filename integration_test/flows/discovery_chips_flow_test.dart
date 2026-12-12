@@ -45,7 +45,7 @@ CachedMenu _scored(Venue venue) => CachedMenu(
       ),
     ],
     unclassified: const <String>[],
-    engine: const LlmEngine(model: 'test-model'),
+    engine: const ModelEngine(model: 'test-model', version: '0.4'),
     analysedAt: DateTime.utc(2026),
   ),
 );
@@ -83,7 +83,7 @@ void main() {
       fakes.repository
         ..seedCache(_scored(scoredOpen))
         ..seedCache(_scored(scoredClosed));
-      await pumpApp(tester, fakes);
+      await pumpAppOnExplore(tester, fakes);
 
       // Act
       await tapAndSettle(tester, find.byTooltip(_en.discoveryUseLocation));
@@ -129,7 +129,7 @@ void main() {
         accuracyMetres: 20,
       );
       fakes.venueSearchService.result = VenuesFound([_venue('plain')]);
-      await pumpApp(tester, fakes);
+      await pumpAppOnExplore(tester, fakes);
 
       // Act
       await tapAndSettle(tester, find.byTooltip(_en.discoveryUseLocation));

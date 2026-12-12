@@ -1,22 +1,27 @@
 """Backend cache hygiene (#272): bounded in-memory maps, expired rows
-deleted, no empty discovery body cached, robots rules matched on
-normalised escapes. respx only; no network."""
+deleted, retired tables and stored Wolt and 10bis menus dropped at startup
+(D39), robots rules matched on normalised escapes. No network."""
 
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
-import httpx
 import pytest
-import respx
 from fastapi.testclient import TestClient
-from sqlalchemy import Engine, func, select
+from sqlalchemy import Engine, func, inspect, select, text
 from sqlalchemy.orm import Session
 
 from app.config import Settings
 from app.db import build_engine
-from app.models import AnalysisCache, Base, ChatCache, MenuCache
+from app.main import create_app
+from app.models import AnalysisCache, Base, StoredMenu
 from app.services import rate_limit, website_fetch
-from app.services.cache_purge import purge_expired
+from app.services.cache_purge import (
+    RETIRED_TABLES,
+    drop_retired_tables,
+    purge_expired,
+)
+from app.services.menu_store import delete_platform_rows
 from app.services.rate_limit import RateLimiter
 from app.services.website import RobotsRules, normalise_escapes, parse_robots
 
@@ -157,66 +162,150 @@ def test_expired_rows_are_deleted_and_fresh_ones_kept(engine: Engine) -> None:
     with Session(engine) as session, session.begin():
         for stamp, suffix in ((old, "old"), (_NOW, "new")):
             session.add(
-                ChatCache(
-                    key=f"chat-{suffix}",
-                    content="{}",
-                    model="m",
-                    created_at=stamp,
-                )
-            )
-            session.add(
                 AnalysisCache(
                     key=f"analysis-{suffix}", analysis_json="{}", created_at=stamp
-                )
-            )
-            session.add(
-                MenuCache(
-                    source="wolt",
-                    slug=f"menu-{suffix}",
-                    status_code=200,
-                    content_type="application/json",
-                    body="{}",
-                    fetched_at=stamp,
                 )
             )
 
     removed = purge_expired(engine, settings, _NOW.replace(tzinfo=UTC))
 
-    assert removed == 3
-    assert _count(engine, ChatCache) == 1
+    assert removed == 1
     assert _count(engine, AnalysisCache) == 1
-    assert _count(engine, MenuCache) == 1
 
 
-# --- discovery never caches an empty body --------------------------------------------
+# --- Gemini's completion cache is dropped (#557) -----------------------------------
+
+_CHAT_CACHE = (
+    "CREATE TABLE chat_cache (key VARCHAR(64) PRIMARY KEY, content TEXT, "
+    "model VARCHAR(128), created_at DATETIME)"
+)
+"""``chat_cache`` as a server before #557 created it."""
 
 
-@pytest.fixture
-def wolt() -> Iterator[respx.MockRouter]:
-    with respx.mock(assert_all_called=False) as router:
-        yield router
+def _tables(engine: Engine) -> set[str]:
+    return set(inspect(engine).get_table_names())
 
 
-def test_an_empty_discovery_body_is_not_cached(
-    client: TestClient, wolt: respx.MockRouter
+def test_the_retired_chat_cache_is_dropped_and_nothing_else(engine: Engine) -> None:
+    with engine.begin() as connection:
+        connection.execute(text(_CHAT_CACHE))
+        connection.execute(
+            text("INSERT INTO chat_cache VALUES ('k', '{}', 'm', '2026-01-01')")
+        )
+    before = _tables(engine)
+    assert "chat_cache" in before
+
+    drop_retired_tables(engine)
+    drop_retired_tables(engine)  # a second start finds nothing to drop
+
+    assert _tables(engine) == before - {"chat_cache"}
+
+
+def test_startup_drops_the_retired_chat_cache(tmp_path: Path) -> None:
+    url = f"sqlite:///{(tmp_path / 'ketoclub.db').as_posix()}"
+    old = build_engine(Settings(DATABASE_URL=url))
+    with old.begin() as connection:
+        connection.execute(text(_CHAT_CACHE))
+    old.dispose()
+
+    with TestClient(create_app(settings=Settings(DATABASE_URL=url))) as client:
+        assert client.get("/v1/health").status_code == 200
+        engine = client.app.state.engine  # type: ignore[attr-defined]
+        tables = _tables(engine)
+
+    assert "chat_cache" not in tables
+    assert {"analysis_cache", "stored_menus"} <= tables
+
+
+# --- the raw Wolt and 10bis menu cache is dropped (D39) ----------------------------
+
+_MENU_CACHE = (
+    "CREATE TABLE menu_cache (source VARCHAR, slug VARCHAR, status_code INTEGER, "
+    "content_type VARCHAR, body TEXT, fetched_at DATETIME, "
+    "PRIMARY KEY (source, slug))"
+)
+"""``menu_cache`` as a server before D39 created it: raw Wolt and 10bis
+replies kept by the removed proxy, discovery and venue routes."""
+
+
+def test_menu_cache_is_a_retired_table() -> None:
+    assert "menu_cache" in RETIRED_TABLES
+
+
+def test_startup_drops_the_raw_platform_menu_cache(tmp_path: Path) -> None:
+    url = f"sqlite:///{(tmp_path / 'ketoclub.db').as_posix()}"
+    old = build_engine(Settings(DATABASE_URL=url))
+    with old.begin() as connection:
+        connection.execute(text(_MENU_CACHE))
+        connection.execute(
+            text(
+                "INSERT INTO menu_cache VALUES "
+                "('wolt', 'x', 200, 'application/json', '{}', '2026-01-01')"
+            )
+        )
+    old.dispose()
+
+    with TestClient(create_app(settings=Settings(DATABASE_URL=url))) as client:
+        assert client.get("/v1/health").status_code == 200
+        tables = _tables(client.app.state.engine)  # type: ignore[attr-defined]
+
+    assert "menu_cache" not in tables
+
+
+# --- stored platform menus are deleted (D39, #603) ---------------------------------
+
+
+def _stored(source: str, platform_id: str) -> StoredMenu:
+    return StoredMenu(
+        source=source,
+        platform_id=platform_id,
+        venue_name=None,
+        city=None,
+        menu_json="{}",
+        analysis_json=None,
+        dish_count=0,
+        score=None,
+        first_seen_at=_NOW,
+        last_seen_at=_NOW,
+        submission_count=1,
+    )
+
+
+def test_stored_platform_menus_are_deleted_and_nothing_else(
+    engine: Engine,
 ) -> None:
-    route = wolt.get("https://consumer-api.wolt.com/v1/pages/restaurants").mock(
-        side_effect=[
-            httpx.Response(200, content=b""),
-            httpx.Response(200, json={"sections": []}),
-        ]
-    )
-    headers = {"X-KetoClub-Install-Id": "0123456789abcdef0123456789abcdef"}
-    params = {"lat": 32.07, "lon": 34.77}
+    with Session(engine) as session, session.begin():
+        for source, platform_id in (
+            ("wolt", "inventa"),
+            ("tenbis", "4242"),
+            ("tabit", "site-1"),
+            ("ontopo", "15171493"),
+            ("scan", "scan/abc"),
+            ("website", "https://example.com/menu"),
+        ):
+            session.add(_stored(source, platform_id))
 
-    first = client.get(
-        "/v1/proxy/wolt/pages/restaurants", params=params, headers=headers
-    )
-    second = client.get(
-        "/v1/proxy/wolt/pages/restaurants", params=params, headers=headers
-    )
+    assert delete_platform_rows(engine) == 4
+    assert delete_platform_rows(engine) == 0  # a second start finds none
 
-    assert first.headers["X-KetoClub-Cache"] == "miss"
-    assert second.headers["X-KetoClub-Cache"] == "miss"
-    assert second.json() == {"sections": []}
-    assert route.call_count == 2
+    with Session(engine) as session:
+        left = set(session.scalars(select(StoredMenu.source)))
+    assert left == {"scan", "website"}
+
+
+def test_startup_deletes_stored_platform_menus(tmp_path: Path) -> None:
+    url = f"sqlite:///{(tmp_path / 'ketoclub.db').as_posix()}"
+    old = build_engine(Settings(DATABASE_URL=url))
+    Base.metadata.create_all(old)
+    with Session(old) as session, session.begin():
+        session.add(_stored("wolt", "inventa"))
+        session.add(_stored("scan", "scan/abc"))
+    old.dispose()
+
+    with TestClient(create_app(settings=Settings(DATABASE_URL=url))) as client:
+        assert client.get("/v1/health").status_code == 200
+        engine = client.app.state.engine  # type: ignore[attr-defined]
+        with Session(engine) as session:
+            left = set(session.scalars(select(StoredMenu.source)))
+
+    assert left == {"scan"}

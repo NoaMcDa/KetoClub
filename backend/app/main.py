@@ -11,7 +11,6 @@ import asyncio
 import logging
 import socket
 import time
-import uuid
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
@@ -25,7 +24,7 @@ from starlette.concurrency import run_in_threadpool
 
 from app import __version__
 from app.config import Settings, get_settings
-from app.db import build_engine
+from app.db import add_missing_columns, build_engine
 from app.errors import (
     BackendError,
     UnhandledErrorMiddleware,
@@ -33,33 +32,52 @@ from app.errors import (
     handle_validation_error,
 )
 from app.logs import configure_logging
+from app.model.runtime_state import (
+    KETON_OFF,
+    NO_BUNDLE,
+    ModelNotConfigured,
+    ModelState,
+)
 from app.models import Base
+from app.reading.reader import PageReader
+from app.reading.tesseract import configured as tesseract_configured
 from app.routers import (
-    chat,
+    admin,
     classify,
-    discovery,
     health,
     menus,
     places,
-    proxy,
+    restaurants,
     scan,
+    scan_improvements,
     text_menu,
-    venue_menus,
-    venues,
     website,
     website_menu,
 )
-from app.services.cache_purge import PURGE_INTERVAL_SECONDS, purge_expired
+from app.services.cache_purge import (
+    PURGE_INTERVAL_SECONDS,
+    drop_retired_tables,
+    purge_expired,
+)
+from app.services.menu_store import delete_platform_rows, refresh_counts
+from app.services.metrics import Metrics
 from app.services.places import redact_geocoder_queries
+from app.services.prediction_log import prediction_log_for
 from app.services.rate_limit import RateLimiter
 from app.services.request_logging import RequestLoggingMiddleware
-from app.services.single_flight import KeyedLocks
+from app.services.scan_improve import (
+    ImprovementQueue,
+    MenuImprovementQueue,
+    configured_improver,
+)
+from app.services.surya_improver import BackgroundClassifier
+from app.services.surya_server import surya_reader
 from app.services.trusted_host import AllowedHostsMiddleware
 from app.services.website_transport import shared_ssl_context, website_client
 
-# "No daily cap" (#123) expressed as a bound no real install could reach in
-# a day, so the discovery limiter's day window never binds.
-_DISCOVERY_NO_DAILY_CAP = 10**9
+# "No daily cap" expressed as a bound no real install could reach in a day,
+# so a minute-window-only limiter's day window never binds.
+_NO_DAILY_CAP = 10**9
 
 
 async def resolve_host_addresses(host: str) -> list[str]:
@@ -82,6 +100,46 @@ async def _purge_periodically(engine: Engine, settings: Settings) -> None:
             logging.getLogger("ketoclub.cache").warning("cache purge failed")
 
 
+def _load_keton(settings: Settings) -> ModelState:
+    """The Keton bundle at ``MODEL_BUNDLE_PATH``, loaded once (#522).
+
+    Unset: :data:`NO_BUNDLE`, and the runtime module (with numpy, ONNX
+    Runtime and the tokenizer) is never imported. ``CLASSIFIER_ENGINE=off``
+    is the kill switch (#536): :data:`KETON_OFF`, nothing is loaded or
+    imported even with a path set. A bundle that fails to load logs one line
+    with the reason and is ``notConfigured``.
+
+    With ``MODEL_BUNDLE_SHA256`` or ``MODEL_BUNDLE_VERSION`` set (#520) the
+    bundle is checked against that pin before anything is loaded; a bundle
+    that does not match is ``notConfigured`` like any other load failure.
+    With neither set nothing is hashed. Blocks (hashing a 563 MB graph and
+    loading it): the lifespan runs it in a worker thread.
+    """
+    if not settings.MODEL_BUNDLE_PATH:
+        return NO_BUNDLE
+    if not settings.keton_selected:
+        return KETON_OFF
+    from app.model.bundle_pin import bundle_pin
+    from app.model.runtime import open_bundle
+
+    state = open_bundle(
+        settings.MODEL_BUNDLE_PATH,
+        batch_size=settings.MODEL_BATCH_SIZE,
+        threads=settings.MODEL_THREADS,
+        pin=bundle_pin(settings.MODEL_BUNDLE_SHA256, settings.MODEL_BUNDLE_VERSION),
+    )
+    logger = logging.getLogger("ketoclub.model")
+    if isinstance(state, ModelNotConfigured):
+        logger.warning("keton bundle not loaded: %s", state.reason)
+    else:
+        logger.info(
+            "keton bundle loaded: %s %s",
+            state.runtime.name,
+            state.runtime.version,
+        )
+    return state
+
+
 def create_app(settings: Settings | None = None) -> FastAPI:
     """Build a configured ``FastAPI`` app.
 
@@ -96,6 +154,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         engine = build_engine(resolved_settings)
         Base.metadata.create_all(engine)
+        # Columns a model gained after an older server made its table (#652).
+        add_missing_columns(engine, Base.metadata)
+        # Tables an older server created and nothing reads now.
+        drop_retired_tables(engine)
+        # Platform menus an older server stored (D39, #603).
+        delete_platform_rows(engine)
+        # The stored menus' food-only counts, for rows written before #652
+        # or under older keto code.
+        refresh_counts(engine)
         app.state.engine = engine
         app.state.http_client = httpx.AsyncClient(
             verify=shared_ssl_context(trust_env=True)
@@ -107,12 +174,40 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             lambda host: app.state.resolve_host(host),
             app.state.website_network_backend,
         )
+        # Off the event loop (#520): a pinned bundle is hashed before it loads.
+        app.state.keton = await asyncio.to_thread(_load_keton, resolved_settings)
+        # How many Keton inferences run at once (#527). Built inside the
+        # lifespan so it belongs to the event loop that serves the requests.
+        app.state.keton_slots = asyncio.Semaphore(
+            resolved_settings.MODEL_MAX_CONCURRENT_INFERENCES
+        )
+        # How many scans are read at once (D33, #506), on the same loop.
+        app.state.scan_slots = asyncio.Semaphore(
+            resolved_settings.SCAN_MAX_CONCURRENT_READS
+        )
+        # Keton's prediction log (#535): MongoDB when MONGODB_URI is set and
+        # Keton is on, else a null log. Building it opens and imports nothing;
+        # the client is opened on the log's own thread at the first write.
+        # It counts its writes in the app's counters (#553), the ones
+        # ClassifyContext.metrics carries.
+        app.state.prediction_log = prediction_log_for(
+            resolved_settings, app.state.metrics
+        )
         purge_expired(engine, resolved_settings, datetime.now(UTC))
         purger = asyncio.create_task(_purge_periodically(engine, resolved_settings))
+        # A scan read again is classified on this loop (#561), then the
+        # scan improvement workers start (#567); none when off.
+        app.state.background_classifier.bind(asyncio.get_running_loop())
+        app.state.scan_improvements.start()
+        # The second pass over dishes past KETON_MAX_DISHES (D38).
+        app.state.menu_improvements.start()
         try:
             yield
         finally:
+            await app.state.menu_improvements.aclose()
+            await app.state.scan_improvements.aclose()
             purger.cancel()
+            await app.state.prediction_log.aclose()
             await app.state.website_http_client.aclose()
             await app.state.http_client.aclose()
             engine.dispose()
@@ -123,56 +218,91 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         lifespan=lifespan,
     )
     app.state.settings = resolved_settings
-    # One id per process, generated at startup and never persisted or
-    # reused: Wolt's web client sends a per-install uuid on every menu and
-    # discovery request (#123, #168, phase2_discovery_research.md §2.2),
-    # and it must never be the KetoClub install id — that one is sent only
-    # to this backend.
-    app.state.wolt_web_client_id = str(uuid.uuid4())
     # Built here rather than in the lifespan so a test can reach it before the
     # first request; in memory, so it resets whenever the process restarts.
     app.state.rate_limiter = RateLimiter(
         per_minute=resolved_settings.RATE_LIMIT_PER_MINUTE,
         per_day=resolved_settings.RATE_LIMIT_PER_DAY,
     )
-    # The discovery routes' own bucket (#123): Wolt itself throttles a
-    # bursty caller (phase2_discovery_research.md §2.3), so this limiter
-    # protects the backend's own IP rather than rationing a scarce quota,
-    # and so it has no daily cap.
-    app.state.discovery_rate_limiter = RateLimiter(
-        per_minute=resolved_settings.DISCOVERY_RATE_LIMIT_PER_MINUTE,
-        per_day=_DISCOVERY_NO_DAILY_CAP,
+    # Keton's bucket (#527): spent only just before a Keton inference, never
+    # on an analysis-cache hit, never for a rules-only result. An empty one
+    # is the rule engine stamped rateLimited on every route (#557).
+    app.state.keton_rate_limiter = RateLimiter(
+        per_minute=resolved_settings.KETON_RATE_LIMIT_PER_MINUTE,
+        per_day=resolved_settings.KETON_RATE_LIMIT_PER_DAY,
     )
     # The website route's limits (D19): per site across every install, so
     # KetoClub never hammers one restaurant, and per install, so the route
     # is no open proxy. Minute windows only.
-    # The D25 analysis bucket (#333): spent only when a Gemini call is about
-    # to be made by /v1/classify, /v1/venue-menus, /v1/text-menu, /v1/scan
-    # (always: images are never cached) or /v1/website-menu — never
-    # on an analysis-cache hit, never for a rules-only result.
-    app.state.analysis_rate_limiter = RateLimiter(
-        per_minute=resolved_settings.ANALYSIS_RATE_LIMIT_PER_MINUTE,
-        per_day=resolved_settings.ANALYSIS_RATE_LIMIT_PER_DAY,
-    )
     app.state.website_host_limiter = RateLimiter(
         per_minute=resolved_settings.WEBSITE_HOST_RATE_LIMIT_PER_MINUTE,
-        per_day=_DISCOVERY_NO_DAILY_CAP,
+        per_day=_NO_DAILY_CAP,
     )
     app.state.website_install_limiter = RateLimiter(
         per_minute=resolved_settings.WEBSITE_RATE_LIMIT_PER_MINUTE,
-        per_day=_DISCOVERY_NO_DAILY_CAP,
+        per_day=_NO_DAILY_CAP,
     )
-    # The place search's own bucket (#449), minute window only like the
-    # discovery limiter's: it protects the public Photon instance's fair use.
+    # The place search's own bucket (#449), minute window only: it protects
+    # the public Photon instance's fair use.
     app.state.place_search_rate_limiter = RateLimiter(
         per_minute=resolved_settings.PLACE_SEARCH_RATE_LIMIT_PER_MINUTE,
-        per_day=_DISCOVERY_NO_DAILY_CAP,
+        per_day=_NO_DAILY_CAP,
+    )
+    # The map's area and restaurant reads (#652), minute window only.
+    app.state.restaurants_rate_limiter = RateLimiter(
+        per_minute=resolved_settings.RESTAURANTS_RATE_LIMIT_PER_MINUTE,
+        per_day=_NO_DAILY_CAP,
+    )
+    # The classification counters (#539): in memory, labelled only with
+    # closed-set names, reset whenever the process restarts; read through
+    # GET /v1/admin/metrics.
+    app.state.metrics = Metrics()
+    # The scan reader (D33, #506): a PDF's text layer, else Tesseract when
+    # TESSERACT_CMD names one. Built here so a test can swap it (a fake
+    # Tesseract runner) before the first request; it starts nothing.
+    tesseract = tesseract_configured(
+        resolved_settings.TESSERACT_CMD,
+        resolved_settings.TESSDATA_DIR,
+        resolved_settings.OCR_PAGE_TIMEOUT_SECONDS,
+    )
+    app.state.page_reader = PageReader(
+        tesseract=tesseract, word_fix=resolved_settings.SCAN_WORD_FIX
+    )
+    # The second photo reader (#564): None unless SCAN_PHOTO_READER=surya.
+    # /v1/scan never waits for it: only the background job (#561) calls it.
+    # It starts nothing and sends nothing until a page is read.
+    app.state.surya_reader = surya_reader(resolved_settings, tesseract)
+    if app.state.surya_reader is not None:
+        app.state.metrics.attach_photo_reader(app.state.surya_reader.counters.snapshot)
+    # Classifies a scan read again, on the loop the lifespan binds (#561).
+    app.state.background_classifier = BackgroundClassifier(app.state)
+    # Scans read again in the background (#561, #567): inert unless
+    # SCAN_PHOTO_READER is surya, when the improver is Surya's. Built here
+    # so a test can swap it (a fake improver) before the lifespan starts it.
+    app.state.scan_improvements = ImprovementQueue.from_settings(
+        resolved_settings,
+        configured_improver(
+            resolved_settings,
+            app.state.surya_reader,
+            app.state.background_classifier,
+        ),
+        app.state.metrics,
+    )
+    # The dishes a live Keton answer left past KETON_MAX_DISHES, judged in
+    # the background (D38): on unless KETON_BACKGROUND_TAIL is off or Keton
+    # is. Built here so a test can swap it before the lifespan starts it.
+    app.state.menu_improvements = MenuImprovementQueue.from_settings(
+        resolved_settings, app.state.background_classifier, app.state.metrics
+    )
+    # Polls of GET /v1/scan/improvements/{id}: a minute window only, roomy
+    # enough that the app's poll every 20 s is never refused.
+    app.state.scan_improve_limiter = RateLimiter(
+        per_minute=resolved_settings.SCAN_IMPROVE_STATUS_RATE_LIMIT_PER_MINUTE,
+        per_day=_NO_DAILY_CAP,
     )
     # Photon's URL carries the typed street; httpx's request line must not.
     redact_geocoder_queries(resolved_settings.GEOCODER_BASE_URL)
     app.state.robots_cache = {}
-    # Concurrent identical /v1/chat cache misses share one call (#272).
-    app.state.chat_flights = KeyedLocks()
     app.state.website_clock = time.monotonic
     app.state.resolve_host = resolve_host_addresses
     # The network under the website client; None is the real one. Tests set
@@ -192,7 +322,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_headers=["Content-Type", "Accept", "X-KetoClub-Install-Id"],
         allow_credentials=False,
         # A browser hides every response header from JS unless it is listed
-        # here (issue #103): both /v1/chat and the Wolt proxy answer
+        # here (issue #103): the analysis routes answer
         # X-KetoClub-Cache, and the client needs to read it.
         expose_headers=["X-KetoClub-Cache"],
     )
@@ -203,16 +333,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
 
     app.include_router(health.router, prefix="/v1")
-    app.include_router(chat.router, prefix="/v1")
-    app.include_router(proxy.router, prefix="/v1")
-    app.include_router(discovery.router, prefix="/v1")
-    app.include_router(venues.router, prefix="/v1")
     app.include_router(website.router, prefix="/v1")
     app.include_router(classify.router, prefix="/v1")
-    app.include_router(venue_menus.router, prefix="/v1")
     app.include_router(text_menu.router, prefix="/v1")
     app.include_router(scan.router, prefix="/v1")
+    app.include_router(scan_improvements.router, prefix="/v1")
     app.include_router(website_menu.router, prefix="/v1")
+    # Operator-only (#539): 503 until ADMIN_TOKEN is set, then a bearer token.
+    app.include_router(admin.router, prefix="/v1")
     # The place search (#449) is opt-out too: disabled, it is a plain 404.
     if resolved_settings.PLACE_SEARCH_ENABLED:
         app.include_router(places.router, prefix="/v1")
@@ -220,6 +348,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # all, so its paths are an ordinary 404.
     if resolved_settings.MENU_STORE_ENABLED:
         app.include_router(menus.router, prefix="/v1")
+    # The map's read side of the store (#652), opt-out like the store.
+    if resolved_settings.RESTAURANTS_ENABLED:
+        app.include_router(restaurants.router, prefix="/v1")
 
     return app
 

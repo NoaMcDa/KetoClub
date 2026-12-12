@@ -366,6 +366,57 @@ void main() {
     });
   });
 
+  group('VenueRefResolver.nameFromLink (issue #606)', () {
+    test("reads a Wolt slug's words, each capitalised", () {
+      for (final (slug, name) in [
+        ('some-venue', 'Some Venue'),
+        ('mezcal-tlv-2', 'Mezcal Tlv 2'),
+        ('hamosad', 'Hamosad'),
+        ('-a--b-', 'A B'),
+      ]) {
+        expect(
+          VenueRefResolver.nameFromLink(
+            VenueRef(source: MenuSource.wolt, platformId: slug),
+          ),
+          name,
+          reason: slug,
+        );
+      }
+    });
+
+    test('is null for a Wolt slug with no word', () {
+      expect(
+        VenueRefResolver.nameFromLink(
+          const VenueRef(source: MenuSource.wolt, platformId: '---'),
+        ),
+        isNull,
+      );
+    });
+
+    test("is a website's host", () {
+      expect(
+        VenueRefResolver.nameFromLink(
+          const VenueRef(
+            source: MenuSource.website,
+            platformId: 'https://cafe-noir.co.il/menu',
+          ),
+        ),
+        'cafe-noir.co.il',
+      );
+    });
+
+    test('is null where the link names nothing: a 10bis number, a scan', () {
+      for (final ref in const [
+        VenueRef(source: MenuSource.tenbis, platformId: '38716'),
+        VenueRef(source: MenuSource.tabit, platformId: 'abc'),
+        VenueRef(source: MenuSource.ontopo, platformId: 'abc'),
+        VenueRef(source: MenuSource.scan, platformId: '0badf00d'),
+      ]) {
+        expect(VenueRefResolver.nameFromLink(ref), isNull, reason: '$ref');
+      }
+    });
+  });
+
   group('VenueRefResolver.parseUrl (issue #182)', () {
     test('reads a scheme-qualified URL', () {
       expect(
@@ -417,14 +468,38 @@ void main() {
     });
   });
 
+  group('VenueRefResolver: a host in Hebrew letters (R5 T8)', () {
+    test('is stored in its ASCII form and shown in its letters', () {
+      final ref = VenueRefResolver.resolve('https://קפה.co.il/תפריט/');
+      expect(ref, isNotNull);
+      expect(
+        ref!.platformId,
+        'https://xn--8db5ai.co.il/%D7%AA%D7%A4%D7%A8%D7%99%D7%98',
+      );
+      expect(VenueRefResolver.websiteHost(ref), 'קפה.co.il');
+      expect(VenueRefResolver.nameFromLink(ref), 'קפה.co.il');
+    });
+
+    test('without a scheme too', () {
+      expect(
+        VenueRefResolver.resolve('קפה.co.il/menu')?.platformId,
+        'https://xn--8db5ai.co.il/menu',
+      );
+    });
+
+    test('an escape that names no host character is refused', () {
+      expect(VenueRefResolver.resolve('https://a%2Fb.co.il/'), isNull);
+    });
+  });
+
   group('VenueRefResolver: links as people paste them (issue #477)', () {
-    const hamosad = VenueRef(source: MenuSource.wolt, platformId: 'hamosad');
-    const woltUrl = 'https://wolt.com/en/isr/tel-aviv/restaurant/hamosad';
+    const inventa = VenueRef(source: MenuSource.wolt, platformId: 'inventa');
+    const woltUrl = 'https://wolt.com/en/isr/tel-aviv/restaurant/inventa';
 
     for (final input in const [
       '$woltUrl Check it out',
-      '$woltUrl\nCheck out HaMosad on Wolt!',
-      'Check out HaMosad on Wolt! $woltUrl',
+      '$woltUrl\nCheck out Inventa on Wolt!',
+      'Check out Inventa on Wolt! $woltUrl',
       '$woltUrl.',
       '$woltUrl,',
       '($woltUrl)',
@@ -434,12 +509,12 @@ void main() {
       '\u200F$woltUrl',
       '\u200E$woltUrl\u200F',
       '\u200B$woltUrl',
-      'https://wolt.com/en/isr/tel-aviv/restaurant/Hamosad',
-      'wolt.com/en/isr/tel-aviv/restaurant/hamosad.',
+      'https://wolt.com/en/isr/tel-aviv/restaurant/Inventa',
+      'wolt.com/en/isr/tel-aviv/restaurant/inventa.',
     ]) {
       test('reads the Wolt slug out of ${input.replaceAll('\n', r'\n')}', () {
         // Act and assert
-        expect(VenueRefResolver.resolve(input), hamosad);
+        expect(VenueRefResolver.resolve(input), inventa);
         expect(VenueRefResolver.isExplicitLink(input), isTrue);
       });
     }

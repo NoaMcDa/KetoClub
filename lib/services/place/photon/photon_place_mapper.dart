@@ -16,10 +16,15 @@ import 'package:ketoclub/services/place/place_search_service.dart';
 ///    `geometry.coordinates` is exactly `[longitude, latitude]`, two
 ///    finite numbers.
 /// 2. The street is `properties.street` for a `house` and
-///    `properties.name` for a `street`; a missing or blank one drops the
-///    feature. The house number is `properties.housenumber` when it is a
-///    non-blank string, for a `house` only. The city is `properties.city`,
-///    else `properties.district`, else none.
+///    `properties.name` for a `street`, and it must hold a letter: OSM
+///    gives some streets only a number (`"1240"`), which names nothing a
+///    person would recognise (issue #599). A `house` on such a street, or
+///    on none, is named by its own `properties.name` instead, with no
+///    house number, when that holds a letter ("Dizengoff Center"); any
+///    other feature with no such name is dropped. The house number is
+///    `properties.housenumber` when it is a non-blank string, for a
+///    `house` on a named street only. The city is `properties.city`, else
+///    `properties.district`, else none.
 /// 3. The label is `"<street> <number>, <city>"`, leaving out the number
 ///    and the `, <city>` part when absent, trimmed.
 ///
@@ -76,9 +81,13 @@ abstract final class PhotonPlaceMapper {
     if (!longitude.isFinite || !latitude.isFinite) return null;
 
     final isHouse = type == 'house';
-    final street = _text(properties[isHouse ? 'street' : 'name']);
+    final named = _name(properties[isHouse ? 'street' : 'name']);
+    // A house on a street with no name goes by its own name (issue #599).
+    final street = named ?? (isHouse ? _name(properties['name']) : null);
     if (street == null) return null;
-    final number = isHouse ? _text(properties['housenumber']) : null;
+    final number = isHouse && named != null
+        ? _text(properties['housenumber'])
+        : null;
     final city = _text(properties['city']) ?? _text(properties['district']);
 
     final head = number == null ? street : '$street $number';
@@ -101,6 +110,17 @@ abstract final class PhotonPlaceMapper {
     final trimmed = value.trim();
     return trimmed.isEmpty ? null : trimmed;
   }
+
+  /// [value] as [_text] reads it when it holds a letter, in any script,
+  /// else null: a bare number such as `1240` is not a name (issue #599).
+  static String? _name(Object? value) {
+    final text = _text(value);
+    return text != null && _letter.hasMatch(text) ? text : null;
+  }
+
+  /// Any letter, in any script (`\p{L}`); the backend's port asks
+  /// `str.isalpha` of each character, the same set.
+  static final RegExp _letter = RegExp(r'\p{L}', unicode: true);
 }
 
 /// A mapped place with the street and house number it was built from,

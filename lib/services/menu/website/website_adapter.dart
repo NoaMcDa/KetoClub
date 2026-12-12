@@ -10,6 +10,8 @@ import 'package:ketoclub/services/menu/website/website_fetcher.dart';
 import 'package:ketoclub/services/menu/website/website_html.dart';
 import 'package:ketoclub/services/menu/website/website_menu_locator.dart';
 import 'package:ketoclub/services/platform/clock.dart';
+import 'package:ketoclub/services/platform/image_downscaler.dart';
+import 'package:ketoclub/services/platform/scan_budget.dart';
 import 'package:ketoclub/utils/constants.dart';
 import 'package:ketoclub/utils/hebrew_order.dart';
 
@@ -20,21 +22,25 @@ import 'package:ketoclub/utils/hebrew_order.dart';
 /// [fetch] reads the pasted page through the [WebsiteFetcher] (the backend
 /// on web, the site itself on a phone), then:
 ///
-/// 1. A page that opts out of AI use in its `<meta>` tags is
+/// 1. A page that opts out of AI and text-and-data mining in its `<meta>`
+///    tags is
 ///    [MenuFetchFailureReason.disallowedByRobots]; one that renders only
 ///    with JavaScript is [MenuFetchFailureReason.jsOnlyPage].
 /// 2. [WebsiteMenuLocator.locate] finds the menu: JSON-LD markup becomes
 ///    the [Menu] directly; a menu link is fetched once (never a second
-///    hop); otherwise the page's own text is read.
+///    hop, and never one to Wolt, 10bis, Tabit or Ontopo, which the
+///    locator skips as absent, #603); otherwise the page's own text is
+///    read.
 /// 3. Page text goes through [WebsiteMenuLocator.menuText] into the
 ///    paste path's [TextMenuSource.parse] (D18), so a site's prices are
 ///    dropped exactly as a paste's are.
-/// 4. A PDF goes to the vision path as one `application/pdf` page — never
-///    through a text layer, which reverses most Hebrew PDFs
-///    (`docs/menu_sources_research.md` §3.2). The transcription and its
+/// 4. A PDF goes to the scanned-menu classifier — KetoClub's server's page
+///    reader (D33) — as one `application/pdf` page. The read and its
 ///    analysis come back from the same one request (D6), and the analysis
 ///    rides on [MenuFetched.analysis] so the repository caches it and the
-///    menu screen does not ask the model twice.
+///    menu screen does not classify it twice. A PDF over the scan upload
+///    limit is first shrunk on the device by [scanBudget] (D35); one that
+///    cannot be is [MenuFetchFailureReason.websiteTooLarge].
 ///
 /// Any text read from a page is rejected as
 /// [MenuFetchFailureReason.menuNotFound] when [looksCharacterReversed]
@@ -44,11 +50,14 @@ final class WebsiteMenuAdapter implements PlatformMenuAdapter {
   /// Creates the adapter. [readOptions] supplies the classification
   /// options a PDF is read under — the same ones the menu screen builds
   /// from Settings, so the cached analysis is reused rather than redone.
+  /// [scanBudget] shrinks a PDF over the scan upload limit before it is
+  /// sent (D35); its default shrinks nothing.
   new({
     required WebsiteFetcher fetcher,
     required ScannedMenuClassifier scannedClassifier,
     required Future<ClassificationOptions> Function() readOptions,
     required Clock clock,
+    this.scanBudget = const ScanBudget(downscaler: NoImageDownscaler()),
   })
     // Private fields, public parameter names.
     // ignore: prefer_initializing_formals
@@ -62,6 +71,9 @@ final class WebsiteMenuAdapter implements PlatformMenuAdapter {
        // Same reason: a private field, a public parameter name.
        // ignore: prefer_initializing_formals
        _clock = clock;
+
+  /// Keeps a PDF under the scan upload limit before it is sent (D35).
+  final ScanBudget scanBudget;
 
   final WebsiteFetcher _fetcher;
   final ScannedMenuClassifier _scannedClassifier;
@@ -120,7 +132,7 @@ final class WebsiteMenuAdapter implements PlatformMenuAdapter {
         const MenuFetchFailed(reason: MenuFetchFailureReason.menuNotFound);
   }
 
-  /// The one hop a menu link is worth: a PDF goes to vision, a page is
+  /// The one hop a menu link is worth: a PDF goes to the reader, a page is
   /// read for JSON-LD or text but never followed further.
   Future<MenuFetchResult> _followLink(VenueRef ref, Uri uri) async {
     switch (await _fetcher.fetch(uri)) {
@@ -178,11 +190,19 @@ final class WebsiteMenuAdapter implements PlatformMenuAdapter {
   }
 
   Future<MenuFetchResult> _readPdf(VenueRef ref, WebsitePdf pdf) async {
-    final scan = ScannedMenu(
-      pages: <ScannedPage>[
-        ScannedPage(mimeType: ScannedPage.pdf, bytes: pdf.bytes),
-      ],
+    final fit = await scanBudget.fitPage(
+      ScannedPage(mimeType: ScannedPage.pdf, bytes: pdf.bytes),
     );
+    final ScannedPage page;
+    switch (fit) {
+      case PageFitted(page: final fitted):
+        page = fitted;
+      case PageNotFitted():
+        return const MenuFetchFailed(
+          reason: MenuFetchFailureReason.websiteTooLarge,
+        );
+    }
+    final scan = ScannedMenu(pages: <ScannedPage>[page]);
     final result = await _scannedClassifier.classify(
       scan,
       options: await _readOptions(),

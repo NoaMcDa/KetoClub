@@ -7,13 +7,21 @@ Dart ``MenuAnalysed`` the client's ``BackendMenuClassifier`` reads with
 ``CLASSIFY_MAX_BODY_BYTES`` (768 KiB) is 413 ``payloadTooLarge`` before any
 parsing.
 
-The analysis is ``app.services.classify.classify``'s: an analysis-cache hit
-is free, a Gemini failure is the rules stamped with its reason (200, not an
-error), and only an empty analysis bucket is an error, 429 ``rateLimited``:
-the analysis is this route's only product, so the client falls back on
-device instead. A menu with no dish is 422 ``noDishesFound``, with nothing
-spent. This route never writes ``stored_menus``: the client's own upload
-rule covers a menu it already held (``backend_plan.md`` §3.3).
+The analysis is ``app.services.classify.classify``'s: Keton's, an
+analysis-cache hit of it, or the rule engine stamped with its reason (200,
+not an error). An empty Keton bucket is the rule engine stamped
+``rateLimited``, never a 429 (#557): every text menu is answered by Keton or
+a stamped rules result. A menu with no dish is 422 ``noDishesFound``, with
+nothing spent, and so is a menu in a language no engine answers yet (D40,
+English) as 422 ``unsupportedLanguage`` (``otherLanguage`` in neither
+Hebrew nor English, #632). This route never writes
+``stored_menus``: the client's own upload rule covers a menu it already
+held (``backend_plan.md`` §3.3).
+
+A Keton answer whose dishes past ``KETON_MAX_DISHES`` took the rule engine's
+verdict also carries ``improvement: {id, state: "queued", kind: "dishes"}``
+when ``KETON_BACKGROUND_TAIL`` is on (D38): a background job judging those
+dishes, polled at ``GET /v1/scan/improvements/{id}``. Absent otherwise.
 """
 
 from typing import Annotated, Any
@@ -21,7 +29,12 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, Request, Response
 
 from app.errors import BackendError
-from app.schemas import ClassifyRequest, ClassifyResponse, ErrorResponse
+from app.schemas import (
+    ClassifyRequest,
+    ClassifyResponse,
+    ErrorResponse,
+    ScanImprovementTicket,
+)
 from app.services.auth import reject_authorization
 from app.services.classify import ClassifyContext, classify
 from app.services.install_id import require_install_id
@@ -46,7 +59,7 @@ _OPENAPI: dict[str, Any] = {
     "/classify",
     response_model=ClassifyResponse,
     dependencies=[Depends(reject_authorization)],
-    responses={status: {"model": ErrorResponse} for status in (400, 413, 422, 429)},
+    responses={status: {"model": ErrorResponse} for status in (400, 413, 422)},
     openapi_extra=_OPENAPI,
 )
 async def classify_menu(
@@ -63,9 +76,12 @@ async def classify_menu(
         body.menu,
         body.options.snapshot(),
         ClassifyContext.of(request, install_id),
-        when_rate_limited="refuse",
     )
     if result is None:
         raise BackendError(422, "noDishesFound")
     response.headers["X-KetoClub-Cache"] = result.cache
-    return ClassifyResponse(analysis=result.analysis)
+    job_id = request.app.state.menu_improvements.offer(result.tail)
+    return ClassifyResponse(
+        analysis=result.analysis,
+        improvement=ScanImprovementTicket.for_dishes(job_id),
+    )

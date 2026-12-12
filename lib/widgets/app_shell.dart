@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/widgets/route_title.dart';
 
-/// The navigation shell around the four tab-root routes: Explore, Scan,
-/// Saved and Settings (architecture.md §6.6; issue #11).
+/// The navigation shell around the four tab-root routes: Map, Scan,
+/// Saved and Settings (architecture.md §6.6; issues #11, #653). The Map
+/// tab took the first place from Explore (issue #653); Explore is a page
+/// under it now (`/explore`).
 ///
 /// Below [railBreakpoint] logical pixels of width it is a bottom
 /// [NavigationBar]; at [railBreakpoint] and wider — Material 3's medium
@@ -28,20 +30,20 @@ import 'package:ketoclub/widgets/route_title.dart';
 /// observer, since the index is simply passed in by whichever route built
 /// this shell.
 ///
-/// Back from a tab other than Explore — the browser's Back button, Android's
-/// system back — returns to Explore rather than leaving the app (issue
+/// Back from a tab other than the Map — the browser's Back button, Android's
+/// system back — returns to the Map rather than leaving the app (issue
 /// #262). A `Navigator` without a `Router` tells Flutter web to keep a
 /// single browser-history entry, so the browser's Back is simply a pop of
 /// this navigator; a lone tab root has nothing beneath it to pop to, so
-/// the shell catches that pop (`_backToExplore`) and switches to Explore
-/// instead. Back from Explore still leaves the app. A shell pushed over
+/// the shell catches that pop (`_backToMap`) and switches to the Map
+/// instead. Back from the Map still leaves the app. A shell pushed over
 /// another route (Settings over a menu) pops normally, back to that route.
 ///
 /// This is deliberately not an `IndexedStack`: the other routes in
 /// `generateRoute` build a fresh controller on purpose (so two visits to a
 /// screen start clean), and an `IndexedStack` would have to own `/settings`
 /// as one of its children, breaking the direct deep link `test/app_test.dart`
-/// asserts. Explore keeps its query, results and chip across a tab switch
+/// asserts. The Map and Explore keep their state across a tab switch
 /// anyway, because its `VenueSearchController` lives as long as the app
 /// rather than the route (issue #233) — see `generateRoute`'s doc comment in
 /// `app.dart`.
@@ -54,8 +56,8 @@ class AppShell extends StatelessWidget {
     super.key,
   });
 
-  /// The Explore tab's index — `/`, wrapping `VenueSearchScreen`.
-  static const int exploreIndex = 0;
+  /// The Map tab's index — `/`, wrapping `MapScreen` (issue #653).
+  static const int mapIndex = 0;
 
   /// The Scan tab's index — `/scan`, wrapping `ScanScreen`.
   static const int scanIndex = 1;
@@ -87,14 +89,14 @@ class AppShell extends StatelessWidget {
 
   /// Which of the four tabs is active.
   ///
-  /// One of [exploreIndex], [scanIndex], [savedIndex] or [settingsIndex].
+  /// One of [mapIndex], [scanIndex], [savedIndex] or [settingsIndex].
   final int currentIndex;
 
   /// The tab-root screen this shell wraps.
   final Widget child;
 
   /// The browser-tab title's page name, when it should not be the active
-  /// tab's label (the drinks guide, which lives under Explore; issues #226,
+  /// tab's label (Explore and the drinks guide, under the Map; issues #226,
   /// #257).
   final String? pageTitle;
 
@@ -103,7 +105,7 @@ class AppShell extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     return RouteTitle(
       page: pageTitle ?? _tabs(l10n)[currentIndex].label,
-      child: _backToExplore(context, _scaffold(context, l10n)),
+      child: _backToMap(context, _scaffold(context, l10n)),
     );
   }
 
@@ -115,9 +117,9 @@ class AppShell extends StatelessWidget {
     AppLocalizations l10n,
   ) => [
     (
-      icon: Icons.explore_outlined,
-      selectedIcon: Icons.explore,
-      label: l10n.navExplore,
+      icon: Icons.map_outlined,
+      selectedIcon: Icons.map,
+      label: l10n.mapNavLabel,
     ),
     (
       icon: Icons.document_scanner_outlined,
@@ -149,17 +151,17 @@ class AppShell extends StatelessWidget {
     Navigator.of(context).pushNamedAndRemoveUntil(_routes[index], (_) => false);
   }
 
-  /// Wraps [scaffold] so that Back from a lone tab root other than Explore
-  /// switches to Explore instead of leaving the app (issue #262; see the
-  /// class doc). Explore itself, and any shell with a route beneath it to
+  /// Wraps [scaffold] so that Back from a lone tab root other than the Map
+  /// switches to the Map instead of leaving the app (issue #262; see the
+  /// class doc). The Map itself, and any shell with a route beneath it to
   /// pop back to, pop as usual — which also keeps the iOS back-swipe working
   /// for Settings pushed over a menu.
-  Widget _backToExplore(BuildContext context, Widget scaffold) {
-    if (currentIndex == exploreIndex) return scaffold;
+  Widget _backToMap(BuildContext context, Widget scaffold) {
+    if (currentIndex == mapIndex) return scaffold;
     return PopScope<Object?>(
       canPop: ModalRoute.canPopOf(context) ?? true,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _selectTab(context, exploreIndex);
+        if (!didPop) _selectTab(context, mapIndex);
       },
       child: scaffold,
     );
@@ -177,16 +179,34 @@ class AppShell extends StatelessWidget {
   /// rotating, a browser resized), and with it the route's own
   /// controller: the Scan tab's photographed pages and pasted text, a
   /// half-typed key in Settings.
+  ///
+  /// The rail and the page are each a traversal group of their own, the
+  /// rail ordered first (issue #594): reading order alone interleaved the
+  /// rail's destinations with the page's controls row by row, so Tab
+  /// jumped between the window's edge and the content.
   Widget _scaffold(BuildContext context, AppLocalizations l10n) {
     return LayoutBuilder(
       builder: (context, constraints) {
         final wide = constraints.maxWidth >= railBreakpoint;
         return Scaffold(
-          body: Row(
-            children: [
-              if (wide) _rail(context, l10n),
-              Expanded(key: _bodyKey, child: child),
-            ],
+          body: FocusTraversalGroup(
+            policy: OrderedTraversalPolicy(),
+            child: Row(
+              children: [
+                if (wide)
+                  FocusTraversalOrder(
+                    order: const NumericFocusOrder(0),
+                    child: FocusTraversalGroup(child: _rail(context, l10n)),
+                  ),
+                Expanded(
+                  key: _bodyKey,
+                  child: FocusTraversalOrder(
+                    order: const NumericFocusOrder(1),
+                    child: FocusTraversalGroup(child: child),
+                  ),
+                ),
+              ],
+            ),
           ),
           bottomNavigationBar: wide ? null : _bar(context, l10n),
         );
@@ -199,6 +219,10 @@ class AppShell extends StatelessWidget {
   static const Key _bodyKey = ValueKey<String>('appShellBody');
 
   /// The bottom bar shown below [railBreakpoint].
+  ///
+  /// Its destinations carry no tooltip (issue #594): every label is always
+  /// shown under its icon, and on a touch screen the tooltip a tap raised
+  /// lingered over the page after the tab had switched.
   Widget _bar(BuildContext context, AppLocalizations l10n) {
     return NavigationBar(
       selectedIndex: currentIndex,
@@ -209,6 +233,7 @@ class AppShell extends StatelessWidget {
             icon: Icon(tab.icon),
             selectedIcon: Icon(tab.selectedIcon),
             label: tab.label,
+            tooltip: '',
           ),
       ],
     );

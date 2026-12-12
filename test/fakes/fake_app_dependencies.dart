@@ -10,10 +10,13 @@ import 'fake_menu_classifier.dart';
 import 'fake_menu_repository.dart';
 import 'fake_menu_sharer.dart';
 import 'fake_menu_store_client.dart';
+import 'fake_my_places_store.dart';
 import 'fake_notes_store.dart';
 import 'fake_page_picker.dart';
 import 'fake_place_search_service.dart';
 import 'fake_qr_scanner.dart';
+import 'fake_restaurant_map_service.dart';
+import 'fake_restaurant_search_service.dart';
 import 'fake_scanned_menu_classifier.dart';
 import 'fake_settings_store.dart';
 import 'fake_venue_search_service.dart';
@@ -30,7 +33,6 @@ final class FakeAppDependencies {
   new({DateTime? startedAt})
     : repository = FakeMenuRepository(),
       classifier = FakeMenuClassifier(),
-      estimateClassifier = FakeMenuClassifier(),
       settingsStore = FakeSettingsStore(),
       notesStore = FakeNotesStore(),
       clock = FakeClock(startedAt ?? DateTime.utc(2026)),
@@ -50,11 +52,6 @@ final class FakeAppDependencies {
 
   /// The faked classifier.
   final FakeMenuClassifier classifier;
-
-  /// The faked rule engine behind "Estimate this list" (issue #42): a
-  /// separate instance from [classifier], so a test can assert the
-  /// explicit action never reached the router.
-  final FakeMenuClassifier estimateClassifier;
 
   /// The faked settings store.
   final FakeSettingsStore settingsStore;
@@ -116,11 +113,29 @@ final class FakeAppDependencies {
   /// script it with [FakePlaceSearchService.queueFound] and friends.
   final FakePlaceSearchService placeSearchService = FakePlaceSearchService();
 
+  /// The faked restaurant search behind "Which restaurant is this?" (issue
+  /// #651); script it with [FakeRestaurantSearchService.queueFound].
+  final FakeRestaurantSearchService restaurantSearchService =
+      FakeRestaurantSearchService();
+
+  /// The faked My places store (issue #655); seed it with
+  /// [FakeMyPlacesStore.seed].
+  final FakeMyPlacesStore myPlaces = FakeMyPlacesStore();
+
+  /// The restaurants on the map (issue #653); unconfigured by default, as
+  /// in a build with no backend.
+  FakeRestaurantMapService restaurantMapService = FakeRestaurantMapService(
+    isConfigured: false,
+  );
+
+  /// Whether the app is built as one with a KetoClub backend, which picks
+  /// the consent text and the terms page's paragraphs (issue #604).
+  bool backendConfigured = false;
+
   /// The dependency set to hand to the app widget.
   AppDependencies get dependencies => AppDependencies(
     menuRepository: repository,
     menuClassifier: classifier,
-    estimateClassifier: estimateClassifier,
     settingsStore: settingsStore,
     notesStore: notesStore,
     clock: clock,
@@ -137,5 +152,9 @@ final class FakeAppDependencies {
     visitHistory: visitHistory,
     menuStoreClient: menuStoreClient,
     placeSearchService: placeSearchService,
+    restaurantSearchService: restaurantSearchService,
+    backendConfigured: backendConfigured,
+    myPlaces: myPlaces,
+    restaurantMapService: restaurantMapService,
   );
 }

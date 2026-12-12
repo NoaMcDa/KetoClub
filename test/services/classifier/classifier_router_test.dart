@@ -1,17 +1,21 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/models/failures.dart';
 import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/venue.dart';
+import 'package:ketoclub/services/classifier/backend_menu_classifier.dart';
 import 'package:ketoclub/services/classifier/classifier_router.dart';
 import 'package:ketoclub/services/classifier/heuristic_menu_classifier.dart';
-import 'package:ketoclub/services/classifier/llm_menu_classifier.dart';
 import 'package:ketoclub/services/classifier/menu_classifier.dart';
-import 'package:ketoclub/services/llm/llm_chat_client.dart';
+import 'package:ketoclub/utils/menu_language.dart';
 
 import '../../fakes/fake_clock.dart';
 import '../../fakes/fake_connectivity.dart';
-import '../../fakes/fake_llm_chat_client.dart';
+import '../../fakes/fake_install_id_store.dart';
 import '../../fakes/fake_menu_classifier.dart';
 import 'menu_classifier_contract.dart';
 
@@ -35,8 +39,8 @@ Menu _menuOf(List<Dish> dishes) => Menu(
 );
 
 /// A trivially-valid completed analysis over [dishes], stamped
-/// [LlmEngine] with [model].
-MenuAnalysed _llmAnalysis(List<Dish> dishes, {String model = 'llm-model'}) =>
+/// [ModelEngine] with [model].
+MenuAnalysed _ketonAnalysis(List<Dish> dishes, {String model = 'keton'}) =>
     MenuAnalysed(
       dishes: [
         for (final dish in dishes)
@@ -44,11 +48,11 @@ MenuAnalysed _llmAnalysis(List<Dish> dishes, {String model = 'llm-model'}) =>
             dishId: dish.id,
             name: dish.name,
             verdict: DishVerdict.orderAsIs,
-            why: 'LLM verdict for a router test.',
+            why: 'Keton verdict for a router test.',
           ),
       ],
       unclassified: const <String>[],
-      engine: LlmEngine(model: model),
+      engine: ModelEngine(model: model, version: '0.4'),
       analysedAt: DateTime.utc(2026),
     );
 
@@ -74,8 +78,8 @@ MenuAnalysed _heuristicAnalysis(
 );
 
 /// The reasons the router falls back to the heuristic for and re-stamps
-/// with the exact same reason it received from the LLM (architecture.md
-/// §6.2, §10).
+/// with the exact same reason it received from the backend
+/// (architecture.md §6.2, §10).
 const List<MenuAnalysisFailureReason> _fallbackReasons =
     <MenuAnalysisFailureReason>[
       MenuAnalysisFailureReason.offline,
@@ -83,13 +87,9 @@ const List<MenuAnalysisFailureReason> _fallbackReasons =
       MenuAnalysisFailureReason.rateLimited,
       MenuAnalysisFailureReason.badResponse,
       MenuAnalysisFailureReason.unavailable,
+      MenuAnalysisFailureReason.tooLarge,
       MenuAnalysisFailureReason.backendUnreachable,
       MenuAnalysisFailureReason.notConfigured,
-      // The direct Gemini client's own reasons (architecture.md D17): the
-      // user fixes them in Settings, and meanwhile the rules engine
-      // answers, saying why.
-      MenuAnalysisFailureReason.apiKeyMissing,
-      MenuAnalysisFailureReason.apiKeyRejected,
     ];
 
 void main() {
@@ -102,20 +102,203 @@ void main() {
     ),
   );
 
+  group('the menu language decides the engine first (D40, #579)', () {
+    test('only English and the other languages go unserved today', () {
+      // Assert: Keton-en will take English out of this set.
+      expect(unservedMenuLanguages, <MenuLanguage>{
+        MenuLanguage.en,
+        MenuLanguage.other,
+      });
+    });
+
+    test('a Russian or an Arabic menu fails otherLanguage and no engine is '
+        'asked (#632)', () async {
+      // Arrange
+      final server = FakeMenuClassifier();
+      final heuristic = FakeMenuClassifier();
+      final router = RoutingMenuClassifier(
+        server,
+        heuristic,
+        FakeConnectivity(),
+      );
+      final russian = _menuOf([
+        _dishNamed('dish-1', 'Греческий салат'),
+        _dishNamed('dish-2', 'Шницель'),
+      ]);
+      final arabic = _menuOf([
+        _dishNamed('dish-1', 'سلطة يونانية'),
+        _dishNamed('dish-2', 'سلمون مشوي'),
+      ]);
+
+      // Act
+      final results = [
+        for (final menu in [russian, arabic])
+          await router.classify(
+            menu,
+            options: const ClassificationOptions(estimationConsentGiven: true),
+          ),
+      ];
+
+      // Assert
+      const expected = MenuAnalysisFailed(
+        reason: MenuAnalysisFailureReason.otherLanguage,
+      );
+      expect(results, [expected, expected]);
+      expect(server.calls, isEmpty);
+      expect(heuristic.calls, isEmpty);
+    });
+
+    test('a server that reads the menu as another language is not passed to '
+        'the rules', () async {
+      // Arrange
+      final server = FakeMenuClassifier()
+        ..respondWith(
+          const MenuAnalysisFailed(
+            reason: MenuAnalysisFailureReason.otherLanguage,
+          ),
+        );
+      final heuristic = FakeMenuClassifier();
+      final router = RoutingMenuClassifier(
+        server,
+        heuristic,
+        FakeConnectivity(),
+      );
+
+      // Act
+      final result = await router.classify(
+        _menuOf([_dishNamed('dish-1', 'חומוס')]),
+        options: const ClassificationOptions(estimationConsentGiven: true),
+      );
+
+      // Assert
+      expect(
+        result,
+        const MenuAnalysisFailed(
+          reason: MenuAnalysisFailureReason.otherLanguage,
+        ),
+      );
+      expect(heuristic.calls, isEmpty);
+    });
+
+    test('an English menu fails unsupportedLanguage, whatever the consent, '
+        'and no engine is asked', () async {
+      // Arrange
+      final server = FakeMenuClassifier();
+      final heuristic = FakeMenuClassifier();
+      final router = RoutingMenuClassifier(
+        server,
+        heuristic,
+        FakeConnectivity(),
+      );
+      final menu = _menuOf([
+        _dishNamed('dish-1', 'Grilled salmon'),
+        _dishNamed('dish-2', 'Caesar salad'),
+      ]);
+
+      // Act
+      final withConsent = await router.classify(
+        menu,
+        options: const ClassificationOptions(estimationConsentGiven: true),
+      );
+      final withoutConsent = await router.classify(menu);
+
+      // Assert
+      const expected = MenuAnalysisFailed(
+        reason: MenuAnalysisFailureReason.unsupportedLanguage,
+      );
+      expect(withConsent, expected);
+      expect(withoutConsent, expected);
+      expect(server.calls, isEmpty);
+      expect(heuristic.calls, isEmpty);
+    });
+
+    test('a Hebrew menu with English dish names goes to the server', () async {
+      // Arrange
+      final dishes = [
+        _dishNamed('dish-1', 'סלמון על הגריל'),
+        _dishNamed('dish-2', 'Caesar salad'),
+        _dishNamed('dish-3', 'שניצל'),
+      ];
+      final served = _ketonAnalysis(dishes);
+      final server = FakeMenuClassifier()..respondWith(served);
+      final router = RoutingMenuClassifier(
+        server,
+        FakeMenuClassifier(),
+        FakeConnectivity(),
+      );
+
+      // Act
+      final result = await router.classify(
+        _menuOf(dishes),
+        options: const ClassificationOptions(estimationConsentGiven: true),
+      );
+
+      // Assert
+      expect(result, served);
+      expect(server.calls, hasLength(1));
+    });
+
+    test('unservedLanguageFailure is null for a menu an engine answers', () {
+      // Arrange
+      final hebrew = _menuOf([_dishNamed('dish-1', 'חומוס')]);
+      final noLetters = _menuOf([_dishNamed('dish-1', '1/2')]);
+
+      // Act + Assert
+      expect(unservedLanguageFailure(hebrew), isNull);
+      expect(unservedLanguageFailure(noLetters), isNull);
+    });
+
+    test('a server that reads the menu as unsupported is not passed to the '
+        'rules', () async {
+      // Arrange: the server's port disagreed with the device (D40).
+      final server = FakeMenuClassifier()
+        ..respondWith(
+          const MenuAnalysisFailed(
+            reason: MenuAnalysisFailureReason.unsupportedLanguage,
+          ),
+        );
+      final heuristic = FakeMenuClassifier();
+      final router = RoutingMenuClassifier(
+        server,
+        heuristic,
+        FakeConnectivity(),
+      );
+
+      // Act
+      final result = await router.classify(
+        _menuOf([_dishNamed('dish-1', 'חומוס')]),
+        options: const ClassificationOptions(estimationConsentGiven: true),
+      );
+
+      // Assert
+      expect(
+        result,
+        const MenuAnalysisFailed(
+          reason: MenuAnalysisFailureReason.unsupportedLanguage,
+        ),
+      );
+      expect(heuristic.calls, isEmpty);
+    });
+  });
+
   group('RoutingMenuClassifier', () {
     test('classify given withheld consent returns the heuristic result '
-        'stamped consentWithheld, and the LLM was never called', () async {
+        'stamped consentWithheld, and the server was never called', () async {
       // Arrange
-      final llm = FakeMenuClassifier();
+      final server = FakeMenuClassifier();
       final heuristic = FakeMenuClassifier();
-      final router = RoutingMenuClassifier(llm, heuristic, FakeConnectivity());
-      final menu = _menuOf([_dishNamed('dish-1', 'Salmon')]);
+      final router = RoutingMenuClassifier(
+        server,
+        heuristic,
+        FakeConnectivity(),
+      );
+      final menu = _menuOf([_dishNamed('dish-1', 'סלמון')]);
 
       // Act
       final result = await router.classify(menu);
 
       // Assert
-      expect(llm.calls, isEmpty);
+      expect(server.calls, isEmpty);
       expect(heuristic.calls, hasLength(1));
       final analysed = result as MenuAnalysed;
       expect(
@@ -126,14 +309,18 @@ void main() {
       );
     });
 
-    test('classify given consent, with the LLM succeeding, returns '
-        "the LLM's result stamped LlmEngine", () async {
+    test('classify given consent, with the server succeeding, returns '
+        "the server's result stamped ModelEngine", () async {
       // Arrange
-      final dishes = [_dishNamed('dish-1', 'Salmon')];
-      final llmResult = _llmAnalysis(dishes, model: 'served-model');
-      final llm = FakeMenuClassifier()..respondWith(llmResult);
+      final dishes = [_dishNamed('dish-1', 'סלמון')];
+      final served = _ketonAnalysis(dishes, model: 'served-model');
+      final server = FakeMenuClassifier()..respondWith(served);
       final heuristic = FakeMenuClassifier();
-      final router = RoutingMenuClassifier(llm, heuristic, FakeConnectivity());
+      final router = RoutingMenuClassifier(
+        server,
+        heuristic,
+        FakeConnectivity(),
+      );
       final menu = _menuOf(dishes);
       const options = ClassificationOptions(estimationConsentGiven: true);
 
@@ -142,54 +329,65 @@ void main() {
 
       // Assert
       expect(heuristic.calls, isEmpty);
-      expect(llm.calls, hasLength(1));
-      expect(result, equals(llmResult));
+      expect(server.calls, hasLength(1));
+      expect(result, equals(served));
       final analysed = result as MenuAnalysed;
-      expect(analysed.engine, equals(const LlmEngine(model: 'served-model')));
+      expect(
+        analysed.engine,
+        equals(const ModelEngine(model: 'served-model', version: '0.4')),
+      );
     });
 
-    group('classify given the LLM fails, falls back to the heuristic stamped '
-        'with the same reason', () {
-      for (final reason in _fallbackReasons) {
-        test('for MenuAnalysisFailureReason.${reason.name}', () async {
-          // Arrange
-          final dishes = [_dishNamed('dish-1', 'Salmon')];
-          final llm = FakeMenuClassifier()
-            ..respondWith(MenuAnalysisFailed(reason: reason));
-          final heuristicResult = _heuristicAnalysis(dishes);
-          final heuristic = FakeMenuClassifier()..respondWith(heuristicResult);
-          final router = RoutingMenuClassifier(
-            llm,
-            heuristic,
-            FakeConnectivity(),
-          );
-          final menu = _menuOf(dishes);
-          const options = ClassificationOptions(estimationConsentGiven: true);
+    group(
+      'classify given the server fails, falls back to the heuristic stamped '
+      'with the same reason',
+      () {
+        for (final reason in _fallbackReasons) {
+          test('for MenuAnalysisFailureReason.${reason.name}', () async {
+            // Arrange
+            final dishes = [_dishNamed('dish-1', 'סלמון')];
+            final server = FakeMenuClassifier()
+              ..respondWith(MenuAnalysisFailed(reason: reason));
+            final heuristicResult = _heuristicAnalysis(dishes);
+            final heuristic = FakeMenuClassifier()
+              ..respondWith(heuristicResult);
+            final router = RoutingMenuClassifier(
+              server,
+              heuristic,
+              FakeConnectivity(),
+            );
+            final menu = _menuOf(dishes);
+            const options = ClassificationOptions(estimationConsentGiven: true);
 
-          // Act
-          final result = await router.classify(menu, options: options);
+            // Act
+            final result = await router.classify(menu, options: options);
 
-          // Assert
-          expect(heuristic.calls, hasLength(1));
-          final analysed = result as MenuAnalysed;
-          expect(analysed.dishes, equals(heuristicResult.dishes));
-          expect(analysed.engine, equals(RulesEngine(reason: reason)));
-        });
-      }
-    });
+            // Assert
+            expect(heuristic.calls, hasLength(1));
+            final analysed = result as MenuAnalysed;
+            expect(analysed.dishes, equals(heuristicResult.dishes));
+            expect(analysed.engine, equals(RulesEngine(reason: reason)));
+          });
+        }
+      },
+    );
 
-    test('classify given the LLM fails with noDishesFound returns the '
+    test('classify given the server fails with noDishesFound returns the '
         'failure unchanged, and the heuristic was never called', () async {
       // Arrange
-      final llm = FakeMenuClassifier()
+      final server = FakeMenuClassifier()
         ..respondWith(
           const MenuAnalysisFailed(
             reason: MenuAnalysisFailureReason.noDishesFound,
           ),
         );
       final heuristic = FakeMenuClassifier();
-      final router = RoutingMenuClassifier(llm, heuristic, FakeConnectivity());
-      final menu = _menuOf([_dishNamed('dish-1', 'Salmon')]);
+      final router = RoutingMenuClassifier(
+        server,
+        heuristic,
+        FakeConnectivity(),
+      );
+      final menu = _menuOf([_dishNamed('dish-1', 'סלמון')]);
       const options = ClassificationOptions(estimationConsentGiven: true);
 
       // Act
@@ -210,21 +408,25 @@ void main() {
     test('re-stamping keeps the heuristic result a copy, not a rebuild: '
         'unclassified names survive too', () async {
       // Arrange
-      final dishes = [_dishNamed('dish-1', 'Salmon')];
-      final llm = FakeMenuClassifier()
+      final dishes = [_dishNamed('dish-1', 'סלמון')];
+      final server = FakeMenuClassifier()
         ..respondWith(
           const MenuAnalysisFailed(reason: MenuAnalysisFailureReason.offline),
         );
       final heuristicResult = MenuAnalysed(
         dishes: const <AnalysedDish>[],
-        unclassified: const ['Salmon'],
+        unclassified: const ['סלמון'],
         engine: const RulesEngine(
           reason: MenuAnalysisFailureReason.notConfigured,
         ),
         analysedAt: DateTime.utc(2026),
       );
       final heuristic = FakeMenuClassifier()..respondWith(heuristicResult);
-      final router = RoutingMenuClassifier(llm, heuristic, FakeConnectivity());
+      final router = RoutingMenuClassifier(
+        server,
+        heuristic,
+        FakeConnectivity(),
+      );
       final menu = _menuOf(dishes);
       const options = ClassificationOptions(estimationConsentGiven: true);
 
@@ -233,7 +435,7 @@ void main() {
 
       // Assert
       final analysed = result as MenuAnalysed;
-      expect(analysed.unclassified, equals(const ['Salmon']));
+      expect(analysed.unclassified, equals(const ['סלמון']));
       expect(analysed.analysedAt, heuristicResult.analysedAt);
       expect(
         analysed.engine,
@@ -248,17 +450,17 @@ void main() {
         // Arrange: `HeuristicMenuClassifier` never returns
         // `MenuAnalysisFailed`, but the router degrades rather than
         // crashing on a bad cast if a `MenuClassifier` ever did.
-        final llm = FakeMenuClassifier();
+        final server = FakeMenuClassifier();
         const heuristicFailure = MenuAnalysisFailed(
           reason: MenuAnalysisFailureReason.noDishesFound,
         );
         final heuristic = FakeMenuClassifier()..respondWith(heuristicFailure);
         final router = RoutingMenuClassifier(
-          llm,
+          server,
           heuristic,
           FakeConnectivity(),
         );
-        final menu = _menuOf([_dishNamed('dish-1', 'Salmon')]);
+        final menu = _menuOf([_dishNamed('dish-1', 'סלמון')]);
 
         // Act
         final result = await router.classify(menu);
@@ -269,14 +471,14 @@ void main() {
     );
 
     test('classify given the device reports offline returns the heuristic '
-        'result stamped offline, and the LLM was never called', () async {
+        'result stamped offline, and the server was never called', () async {
       // Arrange
-      final dishes = [_dishNamed('dish-1', 'Salmon')];
-      final llm = FakeMenuClassifier();
+      final dishes = [_dishNamed('dish-1', 'סלמון')];
+      final server = FakeMenuClassifier();
       final heuristicResult = _heuristicAnalysis(dishes);
       final heuristic = FakeMenuClassifier()..respondWith(heuristicResult);
       final connectivity = FakeConnectivity(online: false);
-      final router = RoutingMenuClassifier(llm, heuristic, connectivity);
+      final router = RoutingMenuClassifier(server, heuristic, connectivity);
       final menu = _menuOf(dishes);
       const options = ClassificationOptions(estimationConsentGiven: true);
 
@@ -284,7 +486,7 @@ void main() {
       final result = await router.classify(menu, options: options);
 
       // Assert
-      expect(llm.calls, isEmpty);
+      expect(server.calls, isEmpty);
       expect(heuristic.calls, hasLength(1));
       final analysed = result as MenuAnalysed;
       expect(analysed.dishes, equals(heuristicResult.dishes));
@@ -302,11 +504,11 @@ void main() {
         // `offline` rather than `consentWithheld` would mean rule 2 ran
         // first — that is the only way to tell the two rules apart from
         // the outside.
-        final llm = FakeMenuClassifier();
+        final server = FakeMenuClassifier();
         final heuristic = FakeMenuClassifier();
         final connectivity = FakeConnectivity(online: false);
-        final router = RoutingMenuClassifier(llm, heuristic, connectivity);
-        final menu = _menuOf([_dishNamed('dish-1', 'Salmon')]);
+        final router = RoutingMenuClassifier(server, heuristic, connectivity);
+        final menu = _menuOf([_dishNamed('dish-1', 'סלמון')]);
 
         // Act
         final result = await router.classify(menu);
@@ -324,28 +526,28 @@ void main() {
       },
     );
 
-    test('classify given the device reports online but the LLM call then '
+    test('classify given the device reports online but the server call then '
         'fails offline anyway still returns the heuristic result stamped '
         'offline: the pre-check is a hint, never a verdict', () async {
       // Arrange
-      final dishes = [_dishNamed('dish-1', 'Salmon')];
-      final llm = FakeMenuClassifier()
+      final dishes = [_dishNamed('dish-1', 'סלמון')];
+      final server = FakeMenuClassifier()
         ..respondWith(
           const MenuAnalysisFailed(reason: MenuAnalysisFailureReason.offline),
         );
       final heuristicResult = _heuristicAnalysis(dishes);
       final heuristic = FakeMenuClassifier()..respondWith(heuristicResult);
       final connectivity = FakeConnectivity();
-      final router = RoutingMenuClassifier(llm, heuristic, connectivity);
+      final router = RoutingMenuClassifier(server, heuristic, connectivity);
       final menu = _menuOf(dishes);
       const options = ClassificationOptions(estimationConsentGiven: true);
 
       // Act
       final result = await router.classify(menu, options: options);
 
-      // Assert: the LLM was tried (the pre-check said online), it failed,
+      // Assert: the server was tried (the pre-check said online), it failed,
       // and the result is indistinguishable from the pre-check path above.
-      expect(llm.calls, hasLength(1));
+      expect(server.calls, hasLength(1));
       expect(heuristic.calls, hasLength(1));
       final analysed = result as MenuAnalysed;
       expect(
@@ -354,12 +556,15 @@ void main() {
       );
     });
 
-    test('every reason is either a fallback reason above, noDishesFound, or '
-        "the router's own consentWithheld", () {
+    test('every reason is either a fallback reason above, noDishesFound, '
+        "unsupportedLanguage, otherLanguage, or the router's own "
+        'consentWithheld', () {
       // Arrange
       final covered = <MenuAnalysisFailureReason>{
         ..._fallbackReasons,
         MenuAnalysisFailureReason.noDishesFound,
+        MenuAnalysisFailureReason.unsupportedLanguage,
+        MenuAnalysisFailureReason.otherLanguage,
         MenuAnalysisFailureReason.consentWithheld,
       };
 
@@ -368,26 +573,36 @@ void main() {
     });
   });
 
-  group('RoutingMenuClassifier engine announcements (issue #65)', () {
-    late FakeLlmChatClient client;
+  group('RoutingMenuClassifier engine announcements (issues #65, #528)', () {
+    late List<http.Request> requests;
+    late Future<http.Response> Function(http.Request request) server;
     late FakeConnectivity connectivity;
     late RoutingMenuClassifier router;
     late List<ClassifyingEngine> heard;
     late Menu menu;
 
     setUp(() {
-      // The real engines, not fakes: each announces itself, and these
-      // tests pin that the router's choice reaches a listener that way.
-      client = FakeLlmChatClient();
+      // The real engines, not fakes: each announces itself (or, for the
+      // backend, deliberately does not), and these tests pin that the
+      // router's choice reaches a listener that way.
+      requests = <http.Request>[];
+      server = (_) async => throw http.ClientException('no server');
       connectivity = FakeConnectivity();
       final clock = FakeClock(DateTime.utc(2026));
       router = RoutingMenuClassifier(
-        LlmMenuClassifier(client, clock),
+        BackendMenuClassifier(
+          client: MockClient((request) {
+            requests.add(request);
+            return server(request);
+          }),
+          baseUrl: Uri.parse('https://api.ketoclub.test'),
+          installIdStore: FakeInstallIdStore(),
+        ),
         HeuristicMenuClassifier(clock: clock),
         connectivity,
       );
       heard = <ClassifyingEngine>[];
-      menu = _menuOf([_dishNamed('dish-1', 'Salmon')]);
+      menu = _menuOf([_dishNamed('dish-1', 'סלמון')]);
     });
 
     test('classify with consent withheld announces only the rules', () async {
@@ -399,11 +614,11 @@ void main() {
 
       // Assert
       expect(heard, equals([ClassifyingEngine.rules]));
-      expect(client.requests, isEmpty);
+      expect(requests, isEmpty);
     });
 
     test('classify with consent while offline announces only the rules — '
-        'the pre-check skips the AI before it starts', () async {
+        'the pre-check skips the backend before it starts', () async {
       // Arrange
       connectivity.online = false;
       final options = ClassificationOptions(
@@ -416,32 +631,34 @@ void main() {
 
       // Assert
       expect(heard, equals([ClassifyingEngine.rules]));
-      expect(client.requests, isEmpty);
+      expect(requests, isEmpty);
     });
 
-    test('classify with consent and a successful AI call announces only '
-        'the AI', () async {
-      // Arrange: an empty dishes array is a reply the parser accepts.
-      client.fallback = const ChatCompleted(
-        content: '{"dishes": []}',
-        model: 'served-model',
+    test('classify with consent and a backend answer announces nothing: '
+        "only the reply's stamp says which engine placed the dishes", () async {
+      // Arrange: the server answers with Keton's stamp.
+      server = (_) async => http.Response(
+        jsonEncode(<String, Object?>{
+          'analysis': MenuAnalysed(
+            dishes: const <AnalysedDish>[
+              AnalysedDish(
+                dishId: 'dish-1',
+                name: 'סלמון',
+                verdict: DishVerdict.orderAsIs,
+                why: 'Keton placed it.',
+              ),
+            ],
+            unclassified: const <String>[],
+            engine: const ModelEngine(model: 'keton', version: '0.4'),
+            analysedAt: DateTime.utc(2026),
+          ).toJson(),
+        }),
+        200,
+        // The dish name is Hebrew, which Latin-1 cannot carry.
+        headers: const <String, String>{
+          'content-type': 'application/json; charset=utf-8',
+        },
       );
-      final options = ClassificationOptions(
-        estimationConsentGiven: true,
-        onEngineStarted: heard.add,
-      );
-
-      // Act
-      await router.classify(menu, options: options);
-
-      // Assert
-      expect(heard, equals([ClassifyingEngine.llm]));
-    });
-
-    test('classify with consent and a failed AI call announces the AI and '
-        'then the rules it fell back to', () async {
-      // Arrange
-      client.fallback = const ChatFailed(reason: ChatFailureReason.timeout);
       final options = ClassificationOptions(
         estimationConsentGiven: true,
         onEngineStarted: heard.add,
@@ -451,10 +668,35 @@ void main() {
       final result = await router.classify(menu, options: options);
 
       // Assert
-      expect(heard, equals([ClassifyingEngine.llm, ClassifyingEngine.rules]));
+      expect(requests, hasLength(1));
+      expect(heard, isEmpty);
       expect(
         (result as MenuAnalysed).engine,
-        equals(const RulesEngine(reason: MenuAnalysisFailureReason.timeout)),
+        equals(const ModelEngine(model: 'keton', version: '0.4')),
+      );
+    });
+
+    test('classify with consent and an unreachable backend announces only '
+        'the rules it fell back to', () async {
+      // Arrange: [server] throws, as an unreachable server does.
+      final options = ClassificationOptions(
+        estimationConsentGiven: true,
+        onEngineStarted: heard.add,
+      );
+
+      // Act
+      final result = await router.classify(menu, options: options);
+
+      // Assert
+      expect(requests, hasLength(1));
+      expect(heard, equals([ClassifyingEngine.rules]));
+      expect(
+        (result as MenuAnalysed).engine,
+        equals(
+          const RulesEngine(
+            reason: MenuAnalysisFailureReason.backendUnreachable,
+          ),
+        ),
       );
     });
   });

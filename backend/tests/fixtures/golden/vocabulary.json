@@ -1,18 +1,17 @@
 {
   "caps": {
+    "analysisSchemaVersion": 1,
     "defaultNetCarbLimitGrams": 6,
     "maxAnalysedDishes": 1000,
-    "maxHiddenCarbsPerDish": 3,
     "maxModificationLength": 300,
     "maxNetCarbLimitGrams": 25,
     "maxScanPageBytes": 3145728,
     "maxScanPages": 6,
     "maxWhyLength": 300,
-    "minNetCarbLimitGrams": 2,
-    "minOverlapWordLength": 3,
-    "parserSchemaVersion": 1
+    "minNetCarbLimitGrams": 2
   },
   "carbModifierCounterpartsEn": {
+    "amba": "עמבה",
     "baguette": "באגט",
     "balsamic glaze": "זיגוג בלסמי",
     "barbecue": "ברביקיו",
@@ -22,7 +21,9 @@
     "beet": "סלק",
     "beetroot": "סלק",
     "beets": "סלק",
+    "black beans": "שעועית שחורה",
     "bread": "לחם",
+    "buckwheat": "כוסמת",
     "bulgur": "בורגול",
     "bun": "לחמנייה",
     "buns": "לחמנייה",
@@ -32,17 +33,21 @@
     "candied nuts": "צנוברים מסוכרים",
     "candied pine nuts": "צנוברים מסוכרים",
     "cappuccino": "קפוצ'ינו",
+    "caramelised": "מקורמל",
+    "caramelized": "מקורמל",
     "carrot": "גזר",
     "carrots": "גזר",
     "cheeseburger": "המבורגר",
     "chips": "צ'יפס",
     "chocolate drizzle": "רוטב שוקולד",
     "chocolate sauce": "רוטב שוקולד",
+    "chutney": "צ'אטני",
     "corn": "תירס",
     "cranberries": "חמוציות",
     "cranberry sauce": "רוטב חמוציות",
     "crispy onion": "בצל מטוגן",
     "croutons": "קרוטונים",
+    "crumble": "קראמבל",
     "date honey": "דבש תמרים",
     "dates": "תמרים",
     "flatbread": "לחם",
@@ -50,6 +55,9 @@
     "flavoured syrup": "סירופ",
     "frappe": "קפה קר",
     "fries": "צ'יפס",
+    "fruit": "פירות",
+    "gochujang": "גוצ'וג'אנג",
+    "granola": "גרנולה",
     "hamburger": "המבורגר",
     "hash brown": "האש בראון",
     "hash browns": "האש בראון",
@@ -59,6 +67,7 @@
     "hummus": "חומוס",
     "iced coffee": "קפה קר",
     "iced latte": "הפוך קר",
+    "jam": "ריבה",
     "ketchup": "קטשופ",
     "laffa": "לאפה",
     "latte": "לאטה",
@@ -70,8 +79,11 @@
     "naan": "נאן",
     "onion ring": "טבעות בצל",
     "onion rings": "טבעות בצל",
+    "oyster sauce": "רוטב צדפות",
+    "peanut sauce": "רוטב בוטנים",
     "peas": "אפונה",
     "pita": "פיתה",
+    "plum sauce": "שזיפים",
     "port reduction": "רוטב יין פורט",
     "port sauce": "רוטב יין פורט",
     "port wine glaze": "רוטב יין פורט",
@@ -82,13 +94,18 @@
     "potatoes": "תפוחי אדמה",
     "puree": "פירה",
     "quinoa": "קינואה",
+    "red beans": "שעועית אדומה",
     "rice": "אורז",
     "sandwich": "כריך",
     "sandwiches": "כריך",
+    "satay": "סאטה",
     "silan": "סילן",
+    "sweet and sour": "חמוץ מתוק",
     "sweet chili": "צ'ילי מתוק",
     "sweet potato": "בטטה",
     "sweet potatoes": "בטטה",
+    "sweet sauce": "מתקתק",
+    "sweet sour": "חמוץ מתוק",
     "sweet tahini": "טחינה מתוקה",
     "syrup": "סירופ",
     "tamarind": "תמרינד",
@@ -100,30 +117,48 @@
     "tonic water": "טוניק",
     "tortilla": "טורטייה",
     "vinaigrette": "ויניגרט",
+    "white beans": "שעועית לבנה",
     "wrap": "ראפ"
   },
   "carbModifierCounterpartsHe": {
+    "אגס": "fruit",
+    "אגסים": "fruit",
     "אורז": "rice",
     "אורז יסמין": "rice",
     "אורז מלא": "rice",
+    "אינג'רה": "flatbread",
     "אלף האיים": "thousand island",
+    "אננס": "fruit",
     "אפונה": "peas",
     "באגט": "baguette",
     "בבקיו": "bbq",
+    "בגט": "baguette",
+    "בגטים": "baguette",
     "בורגול": "bulgur",
     "בורגר": "burger",
     "בטטה": "sweet potato",
     "בטטות": "sweet potato",
+    "בלסמי מצומצם": "balsamic glaze",
+    "בננה": "fruit",
     "בצל מטוגן": "crispy onion",
+    "בצל קריספי": "crispy onion",
     "ברביקיו": "bbq",
+    "ברבקיו": "bbq",
+    "ג'בטה": "bread",
+    "גוצ'וג'אנג": "gochujang",
+    "גוצ'וג'נג": "gochujang",
     "גזר": "carrots",
     "גזר גמדי": "carrots",
     "גזרים": "carrots",
+    "גלייז": "sweet sauce",
+    "גרנולה": "granola",
     "גרעיני תירס": "corn",
     "דבש": "honey",
     "דבש תמרים": "date honey",
+    "דובדבן": "fruit",
     "האש בראון": "hash browns",
     "הויסין": "hoisin",
+    "הום פרייז": "fries",
     "המבורגר": "burger",
     "הפוך": "latte",
     "הפוך קר": "iced latte",
@@ -131,11 +166,14 @@
     "זיגוג בלסמי": "balsamic glaze",
     "זיגוג דבש": "honey",
     "חומוס": "hummus",
+    "חמאת בוטנים": "peanut sauce",
+    "חמוץ מתוק": "sweet and sour",
     "חמוציות": "cranberries",
     "חרדל דבש": "honey",
     "טבעות בצל": "onion rings",
     "טוניק": "tonic",
     "טוסט": "toast",
+    "טוסטונים": "toast",
     "טוסטים": "toast",
     "טורטיה": "tortilla",
     "טורטיות": "tortilla",
@@ -143,20 +181,35 @@
     "טחינה מתוקה": "sweet tahini",
     "טריאקי": "teriyaki",
     "טריקי": "teriyaki",
+    "כוסמת": "buckwheat",
     "כריך": "sandwich",
     "כריכים": "sandwich",
     "לאטה": "latte",
     "לאפה": "laffa",
+    "לאפות": "laffa",
+    "לחוח": "flatbread",
     "לחם": "toast",
     "לחמניה": "burger",
     "לחמניות": "burger",
     "לחמנייה": "burger",
     "לחמניית": "burger",
     "לחמנית": "burger",
+    "ליצ'י": "fruit",
+    "מוזלי": "granola",
     "מחית תפו\"א": "mashed potatoes",
     "מחית תפוחי אדמה": "mashed potatoes",
     "מייפל": "maple",
+    "מירין": "teriyaki",
+    "מנגו": "fruit",
+    "מסבחה": "hummus",
+    "מקורמל": "caramelized",
+    "מקורמלים": "caramelized",
+    "מתקתק": "sweet sauce",
+    "מתקתקה": "sweet sauce",
     "נאן": "naan",
+    "סאטה": "satay",
+    "סוכר": "syrup",
+    "סילאן": "silan",
     "סילן": "silan",
     "סירופ": "syrup",
     "סלק": "beetroot",
@@ -166,34 +219,65 @@
     "סנדוויץ'": "sandwich",
     "סנדוויצ'ים": "sandwich",
     "עדשים": "lentils",
+    "עמבה": "amba",
+    "פוטטו": "potatoes",
+    "פוטטוס": "potatoes",
+    "פומלה": "fruit",
     "פירה": "puree",
     "פירה תפו\"א": "mashed potatoes",
     "פירה תפוחי אדמה": "mashed potatoes",
+    "פירות": "fruit",
     "פיתה": "pita",
     "פיתות": "pita",
+    "פסיפלורה": "fruit",
+    "פפאיה": "fruit",
+    "פרי עונתי": "fruit",
+    "פרייז": "fries",
+    "פרנה": "flatbread",
+    "פרעצל": "bun",
+    "צ'אטני": "chutney",
     "צ'יזבורגר": "burger",
     "צ'ילי מתוק": "sweet chili",
     "צ'יפס": "fries",
+    "צימוקים": "fruit",
     "צנוברים מסוכרים": "candied nuts",
     "קטשופ": "ketchup",
     "קינואה": "quinoa",
     "קפה קר": "iced coffee",
     "קפוצ'ינו": "cappuccino",
+    "קראמבל": "crumble",
     "קרוטונים": "croutons",
+    "קריספי שאלוט": "crispy onion",
     "קריספס": "chips",
+    "קרם בלסמי": "balsamic glaze",
+    "קרמבל": "crumble",
+    "קרקר": "bread",
+    "קרקרים": "bread",
     "ראפ": "wrap",
     "רדוקציית יין פורט": "port wine sauce",
     "רדוקציית פורט": "port wine sauce",
+    "רוטב בוטנים": "peanut sauce",
     "רוטב ברביקיו": "bbq",
     "רוטב הבית": "house dressing",
     "רוטב חמוציות": "cranberry sauce",
     "רוטב יין פורט": "port wine sauce",
     "רוטב פורט": "port wine sauce",
+    "רוטב צדפות": "oyster sauce",
     "רוטב שוקולד": "chocolate sauce",
+    "ריבה": "jam",
+    "ריבת": "jam",
+    "רייס": "rice",
+    "שאלוט קריספי": "crispy onion",
+    "שזיפים": "plum sauce",
+    "שעועית אדומה": "red beans",
+    "שעועית לבנה": "white beans",
+    "שעועית שחורה": "black beans",
     "תירס": "corn",
     "תירס גמדי": "corn",
+    "תמר": "dates",
     "תמרים": "dates",
     "תמרינד": "tamarind",
+    "תמרינדי": "tamarind",
     "תפו\"א": "potatoes",
     "תפוד": "potatoes",
     "תפודים": "potatoes",
@@ -518,6 +602,86 @@
     [
       "chocolate drizzle",
       "Please leave out the chocolate sauce; it is sweetened."
+    ],
+    [
+      "amba",
+      "Please leave out the amba; it has sugar in it."
+    ],
+    [
+      "plum sauce",
+      "Please leave out the plum sauce; it is high in sugar."
+    ],
+    [
+      "sweet and sour",
+      "Please leave out the sweet and sour sauce; it contains sugar."
+    ],
+    [
+      "sweet sour",
+      "Please leave out the sweet and sour sauce; it contains sugar."
+    ],
+    [
+      "gochujang",
+      "Please leave out the gochujang sauce; it contains sugar."
+    ],
+    [
+      "satay",
+      "Please leave out the satay sauce; it contains sugar."
+    ],
+    [
+      "peanut sauce",
+      "Please leave out the peanut sauce; it contains sugar."
+    ],
+    [
+      "jam",
+      "Please leave out the jam; it is mostly sugar."
+    ],
+    [
+      "caramelized",
+      "Please leave out the caramelised part; it is cooked with sugar."
+    ],
+    [
+      "caramelised",
+      "Please leave out the caramelised part; it is cooked with sugar."
+    ],
+    [
+      "oyster sauce",
+      "Please leave out the oyster sauce; it contains sugar."
+    ],
+    [
+      "sweet sauce",
+      "Please leave out the sweet sauce, or bring it on the side."
+    ],
+    [
+      "chutney",
+      "Please leave out the chutney; most are sweetened."
+    ],
+    [
+      "fruit",
+      "Please leave out the fruit."
+    ],
+    [
+      "granola",
+      "Please leave out the granola."
+    ],
+    [
+      "crumble",
+      "Please leave out the crumble."
+    ],
+    [
+      "white beans",
+      "Please leave out the beans and add steamed vegetables instead."
+    ],
+    [
+      "black beans",
+      "Please leave out the beans and add steamed vegetables instead."
+    ],
+    [
+      "red beans",
+      "Please leave out the beans and add steamed vegetables instead."
+    ],
+    [
+      "buckwheat",
+      "Please leave out the buckwheat and add double vegetables instead."
     ],
     [
       "latte",
@@ -910,6 +1074,270 @@
       "אפשר בבקשה בלי רוטב השוקולד? יש בו סוכר."
     ],
     [
+      "הום פרייז",
+      "אפשר בבקשה להחליף את ההום פרייז בסלט ירוק או בביצת עין?"
+    ],
+    [
+      "פרייז",
+      "אפשר בבקשה להחליף את ההום פרייז בסלט ירוק או בביצת עין?"
+    ],
+    [
+      "פוטטוס",
+      "אפשר בבקשה להחליף את הפוטטוס בסלט ירוק או בירקות מאודים?"
+    ],
+    [
+      "פוטטו",
+      "אפשר בבקשה להחליף את הפוטטוס בסלט ירוק או בירקות מאודים?"
+    ],
+    [
+      "בגט",
+      "אפשר בבקשה את המילוי בצלחת, בלי הבאגט?"
+    ],
+    [
+      "בגטים",
+      "אפשר בבקשה את המילוי בצלחת, בלי הבאגט?"
+    ],
+    [
+      "ג'בטה",
+      "אפשר בבקשה את המילוי בצלחת, בלי הג'בטה?"
+    ],
+    [
+      "פרנה",
+      "אפשר בבקשה לקבל את זה בצלחת, בלי הפרנה?"
+    ],
+    [
+      "פרעצל",
+      "אפשר בבקשה בלי לחמניית הפרעצל?"
+    ],
+    [
+      "לחוח",
+      "אפשר בבקשה בלי הלחוח?"
+    ],
+    [
+      "לאפות",
+      "אפשר בבקשה לקבל את זה בצלחת, בלי הלאפה?"
+    ],
+    [
+      "אינג'רה",
+      "אפשר בבקשה בלי האינג'רה?"
+    ],
+    [
+      "טוסטונים",
+      "אפשר בבקשה בלי הטוסטונים?"
+    ],
+    [
+      "קרקרים",
+      "אפשר בבקשה בלי הקרקרים?"
+    ],
+    [
+      "קרקר",
+      "אפשר בבקשה בלי הקרקרים?"
+    ],
+    [
+      "שעועית לבנה",
+      "אפשר בבקשה בלי השעועית, ועם ירקות מאודים במקום?"
+    ],
+    [
+      "שעועית שחורה",
+      "אפשר בבקשה בלי השעועית, ועם ירקות מאודים במקום?"
+    ],
+    [
+      "שעועית אדומה",
+      "אפשר בבקשה בלי השעועית, ועם ירקות מאודים במקום?"
+    ],
+    [
+      "כוסמת",
+      "אפשר בבקשה בלי הכוסמת, ועם כפול ירקות במקום?"
+    ],
+    [
+      "רייס",
+      "אפשר בבקשה בלי האורז, ועם כפול ירקות או סלט במקום?"
+    ],
+    [
+      "מסבחה",
+      "אפשר בבקשה בלי המסבחה, ועם טחינה או סלט ירוק במקום?"
+    ],
+    [
+      "עמבה",
+      "אפשר בבקשה בלי העמבה? יש בה סוכר."
+    ],
+    [
+      "שזיפים",
+      "אפשר בבקשה בלי רוטב השזיפים? יש בו הרבה סוכר."
+    ],
+    [
+      "חמוץ מתוק",
+      "אפשר בבקשה בלי הרוטב החמוץ־מתוק? יש בו סוכר."
+    ],
+    [
+      "סילאן",
+      "אפשר בבקשה בלי הסילן? הוא סוכר כמעט לגמרי."
+    ],
+    [
+      "גוצ'וג'אנג",
+      "אפשר בבקשה בלי רוטב הגוצ'וג'אנג? יש בו סוכר."
+    ],
+    [
+      "גוצ'וג'נג",
+      "אפשר בבקשה בלי רוטב הגוצ'וג'אנג? יש בו סוכר."
+    ],
+    [
+      "סאטה",
+      "אפשר בבקשה בלי רוטב הסאטה? יש בו סוכר."
+    ],
+    [
+      "חמאת בוטנים",
+      "אפשר בבקשה בלי חמאת הבוטנים?"
+    ],
+    [
+      "רוטב בוטנים",
+      "אפשר בבקשה בלי רוטב הבוטנים? יש בו סוכר."
+    ],
+    [
+      "מירין",
+      "אפשר בבקשה בלי המירין? יש בו סוכר."
+    ],
+    [
+      "בלסמי מצומצם",
+      "אפשר בבקשה בלי הבלסמי המצומצם? הוא מצומצם עם סוכר."
+    ],
+    [
+      "קרם בלסמי",
+      "אפשר בבקשה בלי קרם הבלסמי? הוא מצומצם עם סוכר."
+    ],
+    [
+      "ריבת",
+      "אפשר בבקשה בלי הריבה? היא כמעט כולה סוכר."
+    ],
+    [
+      "ריבה",
+      "אפשר בבקשה בלי הריבה? היא כמעט כולה סוכר."
+    ],
+    [
+      "מקורמל",
+      "אפשר בבקשה בלי המרכיב המקורמל? הוא מבושל עם סוכר."
+    ],
+    [
+      "מקורמלים",
+      "אפשר בבקשה בלי המרכיב המקורמל? הוא מבושל עם סוכר."
+    ],
+    [
+      "רוטב צדפות",
+      "אפשר בבקשה בלי רוטב הצדפות? יש בו סוכר."
+    ],
+    [
+      "תמרינדי",
+      "אפשר בבקשה בלי רוטב התמרינד? יש בו סוכר."
+    ],
+    [
+      "מתקתק",
+      "אפשר בבקשה בלי הרוטב המתקתק, או רוטב בצד?"
+    ],
+    [
+      "מתקתקה",
+      "אפשר בבקשה בלי הרוטב המתקתק, או רוטב בצד?"
+    ],
+    [
+      "גלייז",
+      "אפשר בבקשה בלי הגלייז? יש בו סוכר."
+    ],
+    [
+      "קריספי שאלוט",
+      "אפשר בבקשה בלי השאלוט הקריספי? הוא מקומח."
+    ],
+    [
+      "שאלוט קריספי",
+      "אפשר בבקשה בלי השאלוט הקריספי? הוא מקומח."
+    ],
+    [
+      "בצל קריספי",
+      "אפשר בבקשה בלי הבצל המטוגן? הוא מקומח."
+    ],
+    [
+      "צ'אטני",
+      "אפשר בבקשה בלי הצ'אטני? לרוב יש בו סוכר."
+    ],
+    [
+      "סוכר",
+      "אפשר בבקשה בלי סוכר?"
+    ],
+    [
+      "ברבקיו",
+      "אפשר בבקשה בלי זיגוג הברביקיו? יש בו הרבה סוכר."
+    ],
+    [
+      "גרנולה",
+      "אפשר בבקשה בלי הגרנולה?"
+    ],
+    [
+      "מוזלי",
+      "אפשר בבקשה בלי הגרנולה?"
+    ],
+    [
+      "קראמבל",
+      "אפשר בבקשה בלי הקראמבל?"
+    ],
+    [
+      "קרמבל",
+      "אפשר בבקשה בלי הקראמבל?"
+    ],
+    [
+      "מנגו",
+      "אפשר בבקשה בלי הפרי?"
+    ],
+    [
+      "אננס",
+      "אפשר בבקשה בלי הפרי?"
+    ],
+    [
+      "בננה",
+      "אפשר בבקשה בלי הפרי?"
+    ],
+    [
+      "פפאיה",
+      "אפשר בבקשה בלי הפרי?"
+    ],
+    [
+      "פסיפלורה",
+      "אפשר בבקשה בלי הפרי?"
+    ],
+    [
+      "ליצ'י",
+      "אפשר בבקשה בלי הפרי?"
+    ],
+    [
+      "פירות",
+      "אפשר בבקשה בלי הפרי?"
+    ],
+    [
+      "פרי עונתי",
+      "אפשר בבקשה בלי הפרי?"
+    ],
+    [
+      "אגס",
+      "אפשר בבקשה בלי הפרי?"
+    ],
+    [
+      "אגסים",
+      "אפשר בבקשה בלי הפרי?"
+    ],
+    [
+      "דובדבן",
+      "אפשר בבקשה בלי הפרי?"
+    ],
+    [
+      "צימוקים",
+      "אפשר בבקשה בלי הפרי?"
+    ],
+    [
+      "פומלה",
+      "אפשר בבקשה בלי הפרי?"
+    ],
+    [
+      "תמר",
+      "אפשר בבקשה בלי התמרים?"
+    ],
+    [
       "מייפל",
       "אפשר בבקשה בלי סירופ המייפל?"
     ],
@@ -953,6 +1381,8 @@
   "carbOnlyBaseLabels": {
     "buns": "bun",
     "burger bun": "bun",
+    "בגטים": "בגט",
+    "לאפות": "לאפה",
     "לחמניית": "לחמנייה",
     "לחמנית": "לחמנייה",
     "מחית תפו\"א": "מחית תפוחי אדמה",
@@ -986,7 +1416,15 @@
     "טורטייה",
     "טורטיה",
     "טורטיות",
-    "נאן"
+    "נאן",
+    "בגט",
+    "בגטים",
+    "ג'בטה",
+    "פרנה",
+    "פרעצל",
+    "לחוח",
+    "לאפות",
+    "אינג'רה"
   ],
   "carbOnlyEligibleTriggers": [
     "fries",
@@ -1056,7 +1494,29 @@
     "טורטיות",
     "האש בראון",
     "טבעות בצל",
-    "נאן"
+    "נאן",
+    "white beans",
+    "black beans",
+    "red beans",
+    "buckwheat",
+    "הום פרייז",
+    "פרייז",
+    "פוטטוס",
+    "פוטטו",
+    "שעועית לבנה",
+    "שעועית שחורה",
+    "שעועית אדומה",
+    "כוסמת",
+    "רייס",
+    "מסבחה",
+    "בגט",
+    "בגטים",
+    "ג'בטה",
+    "פרנה",
+    "פרעצל",
+    "לחוח",
+    "לאפות",
+    "אינג'רה"
   ],
   "carbOnlyQualifiersEn": [
     "a",
@@ -1509,6 +1969,11 @@
     "קפיר",
     "צזיקי"
   ],
+  "dietary": {
+    "carnivoreOnlyConstraint": "Carnivore only: the user eats only animal foods (meat, fish, seafood, eggs and animal fats). A dish that includes any vegetable, salad, fruit, legume, herb garnish or other plant is modifiable, with a modification asking for only the meat, fish or eggs, with no plants, unless it is already nonKeto.",
+    "dairyFreeConstraint": "Dairy-free keto: the user eats no dairy. A dish containing cheese, cream, butter, milk or yogurt is modifiable, with a modification asking for it without the dairy component, unless it is already nonKeto.",
+    "seedOilFreeConstraint": "Strict seed-oil free: the user avoids industrial seed oils (canola, rapeseed, soybean, sunflower, corn, cottonseed and generic vegetable oil). A dish that is fried, deep-fried or cooked in one of them is modifiable, with a modification asking for it to be cooked in olive oil, butter or tallow instead, unless it is already nonKeto."
+  },
   "dishKinds": {
     "drinkCategoryWordsEn": [
       "drinks",
@@ -1647,6 +2112,7 @@
       "peroni",
       "becks",
       "blue moon",
+      "shake",
       "latte",
       "iced latte",
       "cappuccino",
@@ -1714,6 +2180,14 @@
       "פרוני",
       "בקס",
       "בלו מון",
+      "סבן אפ",
+      "פפסי",
+      "פנטה",
+      "נסטי",
+      "מאלטי",
+      "שייק",
+      "שוקו",
+      "גזוז",
       "הפוך",
       "הפוך קר",
       "לאטה",
@@ -1857,6 +2331,7 @@
       "extraNames": false,
       "foodCategories": true,
       "notice": false,
+      "noticeLines": false,
       "plainDrinkNames": true
     },
     "noticeCategoryWordsEn": [
@@ -1889,6 +2364,116 @@
       "לתשומת לבכם",
       "לתשומת ליבכם",
       "אלרגנים"
+    ],
+    "noticeLineWordsEn": [
+      "all dishes",
+      "all prices",
+      "prices include",
+      "prices are",
+      "vat",
+      "service charge",
+      "service not included",
+      "service is not included",
+      "gratuity",
+      "tip not included",
+      "tips not included",
+      "reservation",
+      "reservations",
+      "book in advance",
+      "minimum order",
+      "not kosher",
+      "kosher certificate",
+      "kosher supervision",
+      "allergies",
+      "are marked",
+      "marked with",
+      "phone",
+      "call us",
+      "whatsapp",
+      "address",
+      "opening hours",
+      "open daily",
+      "follow us",
+      "instagram",
+      "facebook",
+      "tiktok",
+      "website",
+      "www",
+      "head chef",
+      "executive chef",
+      "our chef",
+      "welcome to",
+      "enjoy your meal"
+    ],
+    "noticeLineWordsHe": [
+      "כל המנות",
+      "כל המחירים",
+      "המחירים",
+      "מחירים",
+      "מע\"מ",
+      "דמי שירות",
+      "שירות אינו כלול",
+      "השירות אינו כלול",
+      "שירות לא כלול",
+      "השירות לא כלול",
+      "לא כלול",
+      "אינו כלול",
+      "לא כלולים",
+      "אינם כלולים",
+      "כולל שירות",
+      "כוללים שירות",
+      "תוספת שירות",
+      "להזמין מראש",
+      "בתיאום מראש",
+      "הזמנת מקומות",
+      "מינימום הזמנה",
+      "לא ניתן לבטל",
+      "אינה כשרה",
+      "לא כשרה",
+      "אינו כשר",
+      "המסעדה כשרה",
+      "המקום כשר",
+      "כשרות",
+      "אין מנות",
+      "אלרגיות",
+      "רגישויות",
+      "מסומנות",
+      "מסומנים",
+      "המסומנות",
+      "המסומנים",
+      "ט.ל.ח",
+      "לא כלולה",
+      "אינה כלולה",
+      "לא כלולות",
+      "אינן כלולות",
+      "טלפון",
+      "וואטסאפ",
+      "ווטסאפ",
+      "כתובת",
+      "כתובתנו",
+      "שעות פתיחה",
+      "שעות הפתיחה",
+      "שעות פעילות",
+      "שעות הפעילות",
+      "עקבו אחרינו",
+      "אינסטגרם",
+      "פייסבוק",
+      "טיקטוק",
+      "אתר",
+      "האתר",
+      "www",
+      "שף המסעדה",
+      "השף שלנו",
+      "שף ראשי",
+      "בניצוח השף",
+      "ברוכים הבאים",
+      "ברוכות הבאות",
+      "בתיאבון",
+      "בתאבון",
+      "ניתן להזמין",
+      "ניתן להחליף",
+      "אפשר להזמין",
+      "אפשר להחליף"
     ],
     "plainDrinkWordsEn": [
       "water",
@@ -2203,6 +2788,15 @@
         "light",
         "keto",
         "dark"
+      ]
+    },
+    "chutney": {
+      "after": [],
+      "before": [
+        "mint",
+        "coriander",
+        "cilantro",
+        "coconut"
       ]
     },
     "coke": {
@@ -2747,6 +3341,26 @@
         "קטו"
       ]
     },
+    "באן": {
+      "after": [
+        "בורגר",
+        "המבורגר",
+        "לחמניית",
+        "בלחמניית",
+        "לחמנית",
+        "בלחמנית",
+        "באן"
+      ],
+      "before": [
+        "בורגר",
+        "המבורגר",
+        "לחמניית",
+        "בלחמניית",
+        "לחמנית",
+        "בלחמנית",
+        "באן"
+      ]
+    },
     "בורגר": {
       "after": [
         "חסה",
@@ -2847,6 +3461,28 @@
         "במרינדת"
       ]
     },
+    "בציפוי": {
+      "after": [
+        "פיסטוק",
+        "פיסטוקים",
+        "שומשום",
+        "אגוזים",
+        "שקדים",
+        "פרמזן",
+        "בייקון",
+        "טונה"
+      ],
+      "before": [
+        "פיסטוק",
+        "פיסטוקים",
+        "שומשום",
+        "אגוזים",
+        "שקדים",
+        "פרמזן",
+        "בייקון",
+        "טונה"
+      ]
+    },
     "בצק": {
       "after": [
         "כרובית",
@@ -2899,6 +3535,14 @@
         "קטו",
         "ענן",
         "שקדים"
+      ]
+    },
+    "לוטוס": {
+      "after": [
+        "שורש"
+      ],
+      "before": [
+        "שורש"
       ]
     },
     "לחם": {
@@ -3087,6 +3731,72 @@
         "במרינדת"
       ]
     },
+    "מצופה": {
+      "after": [
+        "פיסטוק",
+        "פיסטוקים",
+        "שומשום",
+        "אגוזים",
+        "שקדים",
+        "פרמזן",
+        "בייקון",
+        "טונה"
+      ],
+      "before": [
+        "פיסטוק",
+        "פיסטוקים",
+        "שומשום",
+        "אגוזים",
+        "שקדים",
+        "פרמזן",
+        "בייקון",
+        "טונה"
+      ]
+    },
+    "מצופות": {
+      "after": [
+        "פיסטוק",
+        "פיסטוקים",
+        "שומשום",
+        "אגוזים",
+        "שקדים",
+        "פרמזן",
+        "בייקון",
+        "טונה"
+      ],
+      "before": [
+        "פיסטוק",
+        "פיסטוקים",
+        "שומשום",
+        "אגוזים",
+        "שקדים",
+        "פרמזן",
+        "בייקון",
+        "טונה"
+      ]
+    },
+    "מצופים": {
+      "after": [
+        "פיסטוק",
+        "פיסטוקים",
+        "שומשום",
+        "אגוזים",
+        "שקדים",
+        "פרמזן",
+        "בייקון",
+        "טונה"
+      ],
+      "before": [
+        "פיסטוק",
+        "פיסטוקים",
+        "שומשום",
+        "אגוזים",
+        "שקדים",
+        "פרמזן",
+        "בייקון",
+        "טונה"
+      ]
+    },
     "נודלס": {
       "after": [
         "קישואים",
@@ -3103,6 +3813,54 @@
         "קונגאק",
         "שיראטקי",
         "קטו"
+      ]
+    },
+    "נסטי": {
+      "after": [
+        "זירו",
+        "דיאט",
+        "ללא סוכר",
+        "ללא סוכרים"
+      ],
+      "before": [
+        "זירו",
+        "דיאט",
+        "ללא סוכר",
+        "ללא סוכרים"
+      ]
+    },
+    "סבן אפ": {
+      "after": [
+        "זירו",
+        "דיאט",
+        "ללא סוכר",
+        "ללא סוכרים"
+      ],
+      "before": [
+        "זירו",
+        "דיאט",
+        "ללא סוכר",
+        "ללא סוכרים"
+      ]
+    },
+    "סוכר": {
+      "after": [
+        "ללא",
+        "בלי",
+        "נטול",
+        "דל",
+        "מופחת",
+        "אפס",
+        "זירו"
+      ],
+      "before": [
+        "ללא",
+        "בלי",
+        "נטול",
+        "דל",
+        "מופחת",
+        "אפס",
+        "זירו"
       ]
     },
     "סושי": {
@@ -3185,6 +3943,34 @@
         "דלת פחמימות"
       ]
     },
+    "פירות": {
+      "after": [
+        "ים",
+        "הים",
+        "ללא",
+        "בלי"
+      ],
+      "before": [
+        "ים",
+        "הים",
+        "ללא",
+        "בלי"
+      ]
+    },
+    "פנטה": {
+      "after": [
+        "זירו",
+        "דיאט",
+        "ללא סוכר",
+        "ללא סוכרים"
+      ],
+      "before": [
+        "זירו",
+        "דיאט",
+        "ללא סוכר",
+        "ללא סוכרים"
+      ]
+    },
     "פסטה": {
       "after": [
         "קישואים",
@@ -3239,6 +4025,22 @@
         "קטו"
       ]
     },
+    "פפסי": {
+      "after": [
+        "זירו",
+        "דיאט",
+        "ללא סוכר",
+        "ללא סוכרים",
+        "מקס"
+      ],
+      "before": [
+        "זירו",
+        "דיאט",
+        "ללא סוכר",
+        "ללא סוכרים",
+        "מקס"
+      ]
+    },
     "פריגת": {
       "after": [
         "זירו",
@@ -3251,6 +4053,18 @@
         "דיאט",
         "ללא סוכר",
         "ללא סוכרים"
+      ]
+    },
+    "צ'אטני": {
+      "after": [
+        "נענע",
+        "כוסברה",
+        "קוקוס"
+      ],
+      "before": [
+        "נענע",
+        "כוסברה",
+        "קוקוס"
       ]
     },
     "צ'יזבורגר": {
@@ -3307,6 +4121,14 @@
         "דיאט",
         "ללא סוכר",
         "ללא סוכרים"
+      ]
+    },
+    "קיש": {
+      "after": [
+        "ללא בצק"
+      ],
+      "before": [
+        "ללא בצק"
       ]
     },
     "ריזוטו": {
@@ -3656,6 +4478,364 @@
       "דלת פחמימות"
     ]
   },
+  "keton": {
+    "draft": {
+      "chooseOptionsEn": "Choose: {options}",
+      "chooseOptionsHe": "לבחור: {options}",
+      "chooseOptionsPlaceholder": "{options}",
+      "hiddenCarbSourcesEn": [
+        [
+          "check_binder",
+          "Binder in the meat"
+        ],
+        [
+          "check_coating",
+          "Flour or batter coating"
+        ],
+        [
+          "check_sugar_or_starch",
+          "Sugar, starch or potato"
+        ]
+      ],
+      "hiddenCarbSourcesHe": [
+        [
+          "check_binder",
+          "חומר מקשר בבשר"
+        ],
+        [
+          "check_coating",
+          "ציפוי של קמח או בלילה"
+        ],
+        [
+          "check_sugar_or_starch",
+          "סוכר, עמילן או תפוח אדמה"
+        ]
+      ],
+      "namedWhyEn": [
+        [
+          "carb_body",
+          "Based on {words}"
+        ],
+        [
+          "coated",
+          "Breaded or battered: {words}"
+        ],
+        [
+          "sweet_or_starch_cooked_in",
+          "Cooked with {words}"
+        ],
+        [
+          "in_bread",
+          "Served in {words}"
+        ],
+        [
+          "fixed_carb_side",
+          "Comes with {words}"
+        ],
+        [
+          "carb_choice",
+          "The choices include {words}"
+        ],
+        [
+          "carb_base_or_topping",
+          "Has {words} as a base or topping"
+        ],
+        [
+          "sweet_sauce_separable",
+          "The sauce is sweet: {words}"
+        ],
+        [
+          "adjustable_drink",
+          "A drink with milk or syrup: {words}"
+        ],
+        [
+          "check_binder",
+          "May have breadcrumbs or starch: {words}"
+        ],
+        [
+          "check_coating",
+          "May be coated in flour or batter: {words}"
+        ],
+        [
+          "check_sugar_or_starch",
+          "May have sugar or starch: {words}"
+        ]
+      ],
+      "namedWhyHe": [
+        [
+          "carb_body",
+          "מבוססת על {words}"
+        ],
+        [
+          "coated",
+          "מצופה בפירורים או בבלילה: {words}"
+        ],
+        [
+          "sweet_or_starch_cooked_in",
+          "מבושלת עם {words}"
+        ],
+        [
+          "in_bread",
+          "מוגשת בתוך {words}"
+        ],
+        [
+          "fixed_carb_side",
+          "מגיעה עם {words}"
+        ],
+        [
+          "carb_choice",
+          "בין האפשרויות: {words}"
+        ],
+        [
+          "carb_base_or_topping",
+          "יש {words} כמצע או כתוספת מעל"
+        ],
+        [
+          "sweet_sauce_separable",
+          "הרוטב מתוק: {words}"
+        ],
+        [
+          "adjustable_drink",
+          "משקה עם חלב או סירופ: {words}"
+        ],
+        [
+          "check_binder",
+          "ייתכן שיש פירורי לחם או עמילן: {words}"
+        ],
+        [
+          "check_coating",
+          "ייתכן שיש ציפוי קמח או בלילה: {words}"
+        ],
+        [
+          "check_sugar_or_starch",
+          "ייתכן שיש סוכר או עמילן: {words}"
+        ]
+      ],
+      "unsureKey": "unsure",
+      "whyEn": [
+        [
+          "G1",
+          "Keto as served"
+        ],
+        [
+          "G2",
+          "A keto dip"
+        ],
+        [
+          "G3",
+          "A drink without sugar"
+        ],
+        [
+          "Y1",
+          "Comes with a carb side"
+        ],
+        [
+          "Y2",
+          "Served in bread"
+        ],
+        [
+          "Y3",
+          "Has a base, a topping or a sweet sauce that can be left off"
+        ],
+        [
+          "Y4",
+          "A drink that can be adjusted"
+        ],
+        [
+          "Y5",
+          "Not enough information about the dish"
+        ],
+        [
+          "Y6",
+          "One detail to check with the kitchen"
+        ],
+        [
+          "R1",
+          "The dish itself is a carb"
+        ],
+        [
+          "R2",
+          "Has a carb coating"
+        ],
+        [
+          "R3",
+          "Cooked with sugar or starch"
+        ],
+        [
+          "R4",
+          "In bread, with no keto core"
+        ],
+        [
+          "R5",
+          "A carb dip"
+        ],
+        [
+          "R6",
+          "A combo with no keto core"
+        ],
+        [
+          "unsure",
+          "Not sure this dish is keto"
+        ]
+      ],
+      "whyHe": [
+        [
+          "G1",
+          "מנה קיטוגנית כמו שהיא"
+        ],
+        [
+          "G2",
+          "מטבל קיטוגני"
+        ],
+        [
+          "G3",
+          "משקה בלי סוכר"
+        ],
+        [
+          "Y1",
+          "מגיעה עם תוספת פחמימתית"
+        ],
+        [
+          "Y2",
+          "מוגשת בתוך לחם"
+        ],
+        [
+          "Y3",
+          "יש מצע, תוספת מעל או רוטב מתוק שאפשר להוריד"
+        ],
+        [
+          "Y4",
+          "משקה שאפשר להתאים"
+        ],
+        [
+          "Y5",
+          "חסר מידע על המנה"
+        ],
+        [
+          "Y6",
+          "יש פרט לברר עם המטבח"
+        ],
+        [
+          "R1",
+          "המנה עצמה פחמימה"
+        ],
+        [
+          "R2",
+          "מצופה בציפוי פחמימתי"
+        ],
+        [
+          "R3",
+          "מבושלת עם סוכר או עמילן"
+        ],
+        [
+          "R4",
+          "בתוך לחם, בלי עיקר קיטוגני"
+        ],
+        [
+          "R5",
+          "מטבל פחמימתי"
+        ],
+        [
+          "R6",
+          "ארוחה משולבת בלי עיקר קיטוגני"
+        ],
+        [
+          "unsure",
+          "לא בטוח שהמנה קיטוגנית"
+        ]
+      ]
+    },
+    "fallbackQuestionEn": "Ask the kitchen whether the dish has hidden carbs",
+    "fallbackQuestionHe": "לשאול את המטבח אם יש במנה פחמימות נסתרות",
+    "hiddenCarbQuestionsEn": [
+      [
+        "check_binder",
+        "Ask whether the meat has breadcrumbs or starch"
+      ],
+      [
+        "check_coating",
+        "Check that it is fried without flour or batter"
+      ],
+      [
+        "check_sugar_or_starch",
+        "Ask whether it has sugar, starch or potato"
+      ]
+    ],
+    "hiddenCarbQuestionsHe": [
+      [
+        "check_binder",
+        "לשאול אם יש פירורי לחם או עמילן בבשר"
+      ],
+      [
+        "check_coating",
+        "לוודא שהטיגון בלי קמח או בלילה"
+      ],
+      [
+        "check_sugar_or_starch",
+        "לשאול אם יש סוכר, עמילן או תפוח אדמה"
+      ]
+    ],
+    "waiterLinesEn": [
+      [
+        "in_bread",
+        "Without the bread, on a plate"
+      ],
+      [
+        "fixed_carb_side",
+        "Swap the side for a ketogenic option"
+      ],
+      [
+        "carb_choice",
+        "Choose the option without carbs"
+      ],
+      [
+        "carb_base_or_topping",
+        "Without the base / without the topping"
+      ],
+      [
+        "sweet_sauce_separable",
+        "Without the sweet sauce, or sauce on the side"
+      ],
+      [
+        "adjustable_drink",
+        "With cream or unsweetened almond milk, no sugar"
+      ],
+      [
+        "missing_info",
+        "Ask what the dish contains"
+      ]
+    ],
+    "waiterLinesHe": [
+      [
+        "in_bread",
+        "בלי הלחם, בצלחת"
+      ],
+      [
+        "fixed_carb_side",
+        "להחליף את התוספת באופציה קיטוגנית"
+      ],
+      [
+        "carb_choice",
+        "לבחור את האפשרות בלי פחמימה"
+      ],
+      [
+        "carb_base_or_topping",
+        "בלי המצע / בלי התוספת מעל"
+      ],
+      [
+        "sweet_sauce_separable",
+        "בלי הרוטב המתוק, או רוטב בצד"
+      ],
+      [
+        "adjustable_drink",
+        "עם שמנת או חלב שקדים לא ממותק, בלי סוכר"
+      ],
+      [
+        "missing_info",
+        "לברר מה המנה מכילה"
+      ]
+    ]
+  },
   "latinTriggerPatternExample": {
     "caseSensitive": false,
     "pattern": "\\bsweet potato\\b",
@@ -3689,12 +4869,14 @@
     "uramaki": "sushi rice"
   },
   "nonKetoBaseLabelsHe": {
+    "אגאדשי": "אגדאשי",
     "אורמאקי": "אורז סושי",
     "אינסייד אאוט": "אורז סושי",
     "אינסייד אווט": "אורז סושי",
     "בבלילה": "בלילה",
     "בבלילת": "בלילה",
     "בחלבה": "חלבה",
+    "בציפוי": "ציפוי",
     "גביעי": "גביע",
     "גביעים": "גביע",
     "גלידות": "גלידה",
@@ -3707,6 +4889,9 @@
     "טמאקי": "אורז סושי",
     "לימונדת": "לימונדה",
     "מאקי": "אורז סושי",
+    "מצופה": "ציפוי",
+    "מצופות": "ציפוי",
+    "מצופים": "ציפוי",
     "ניגירי": "אורז סושי",
     "סושי": "אורז סושי",
     "ספאגטי": "ספגטי",
@@ -3717,13 +4902,16 @@
     "פיצות": "פיצה",
     "פיש אנד צ'יפס": "דג מצופה",
     "פיש נ' צ'יפס": "דג מצופה",
+    "פנקו": "פאנקו",
+    "פנקייקס": "פנקייק",
     "פסטת": "פסטה",
     "קליפורניה רול": "אורז סושי",
     "רול": "אורז סושי",
     "רולים": "אורז סושי",
     "רולס": "אורז סושי",
     "רזוטו": "ריזוטו",
-    "רמן": "ראמן"
+    "רמן": "ראמן",
+    "שניצלוני": "שניצלונים"
   },
   "nonKetoBasesEn": [
     "fish and chips",
@@ -3862,6 +5050,9 @@
     "rugelach",
     "muffin",
     "scone",
+    "acai",
+    "fried rice",
+    "onigiri",
     "dough",
     "cola",
     "coke",
@@ -3896,7 +5087,8 @@
     "weihenstephan",
     "peroni",
     "becks",
-    "blue moon"
+    "blue moon",
+    "shake"
   ],
   "nonKetoBasesHe": [
     "פסטה",
@@ -4105,6 +5297,62 @@
     "רול",
     "רולים",
     "רולס",
+    "פלאפל",
+    "סיגר",
+    "באן",
+    "נאמס",
+    "מפרום",
+    "עלי גפן",
+    "קרפלך",
+    "פסטל",
+    "חינקלי",
+    "דים סאם",
+    "פפרדלה",
+    "קיש",
+    "פנקייקס",
+    "מרק שעועית",
+    "תבשיל שעועית",
+    "מרק תירס",
+    "מרק בטטה",
+    "מרק אפונה",
+    "מרק דלעת",
+    "מרק כתום",
+    "בורשט",
+    "פרייד רייס",
+    "אוניגירי",
+    "טוקבוקי",
+    "ביבימבאפ",
+    "שניצלונים",
+    "שניצלוני",
+    "סטריפס",
+    "טנדרס",
+    "זינגר",
+    "פנקו",
+    "פקורה",
+    "אגדאשי",
+    "אגאדשי",
+    "כדורי פירה",
+    "קורנפלקס",
+    "פופקורן",
+    "בציפוי",
+    "מצופה",
+    "מצופות",
+    "מצופים",
+    "טפיוקה",
+    "קרמל",
+    "מוצ'י",
+    "מרנג",
+    "צ'ורוס",
+    "לוטוס",
+    "אוראו",
+    "כנאפה",
+    "בקלוואה",
+    "שיבולת שועל",
+    "ריבת חלב",
+    "פודינג",
+    "אסאי",
+    "סום טאם",
+    "צ'ירשי",
     "בצק",
     "קולה",
     "קוקה קולה",
@@ -4137,7 +5385,15 @@
     "ויינשטפן",
     "פרוני",
     "בקס",
-    "בלו מון"
+    "בלו מון",
+    "סבן אפ",
+    "פפסי",
+    "פנטה",
+    "נסטי",
+    "מאלטי",
+    "שייק",
+    "שוקו",
+    "גזוז"
   ],
   "nonKetoDrinkBasesEn": [
     "cola",
@@ -4173,7 +5429,8 @@
     "weihenstephan",
     "peroni",
     "becks",
-    "blue moon"
+    "blue moon",
+    "shake"
   ],
   "nonKetoDrinkBasesHe": [
     "קולה",
@@ -4207,7 +5464,15 @@
     "ויינשטפן",
     "פרוני",
     "בקס",
-    "בלו מון"
+    "בלו מון",
+    "סבן אפ",
+    "פפסי",
+    "פנטה",
+    "נסטי",
+    "מאלטי",
+    "שייק",
+    "שוקו",
+    "גזוז"
   ],
   "optionAddOnGroupWordsEn": [
     "add a drink",
@@ -4244,12 +5509,124 @@
     "בלי"
   ],
   "pasted": {
+    "headingWrapMarks": "=-–—*#_~",
+    "headingWrapMinRun": 2,
+    "headingWrapSingleMarks": "=~",
+    "menuTitleWords": [
+      "תפריט",
+      "menu"
+    ],
     "pastedHeaderMaxWords": 4,
+    "pastedInlinePrice": {
+      "caseSensitive": false,
+      "pattern": "(?<=\\S)\\s+(?:(?:₪|NIS|ILS|ש[\\x22״׳']?ח|שקלים|שקל|shekels?|shkalim|sheqalim)\\s*)?\\d{2,3}(?:[.,]\\d{1,2})?(?![\\d.,/])(?:\\s*(?:₪|NIS|ILS|ש[\\x22״׳']?ח|שקלים|שקל|shekels?|shkalim|sheqalim))?(?:\\s*[-–—:|]+\\s*|\\s+)(?!(?:g|gr|grams?|kg|ml|cl|oz|cm|inch|pcs|pieces|people|persons?|years?|yo|months?|weeks?|days?|hours?|minutes?|min|ג|גר|גרם|גרמים|יח|יחידה|יחידות|מ\"ל|מ״ל|ק\"ג|ק״ג|ס\"מ|ס״מ|ליטר|שנה|שנים|אחוז|%|מנות|סועדים|איש|חודש|חודשים|שבוע|שבועות|יום|ימים|שעה|שעות|דקה|דקות)(?:\\s|[.,)\\x27\"״׳]|$))(?=\\S)",
+      "unicode": false
+    },
     "pastedPriceSuffix": {
       "caseSensitive": false,
-      "pattern": "(?:^|(?<!\\s)\\s+|(?<!\\s)(?<![-–—:.…|])\\s*[-–—:.…|]+\\s*)(?:(?:מחיר|price)\\s*:?\\s*)?(?:\\(\\s*)?(?:(?:₪|NIS|ILS|ש[\\x22״׳']?ח|שקלים|שקל|shekels?|shkalim|sheqalim)\\s*)?\\d+(?:[.,]\\d{1,2})?(?:[.,]-)?(?:\\s*/\\s*\\d+(?:[.,]\\d{1,2})?)*(?:\\s*(?:₪|NIS|ILS|ש[\\x22״׳']?ח|שקלים|שקל|shekels?|shkalim|sheqalim))?(?:\\s*\\))?\\s*$",
+      "pattern": "(?:^|(?<!\\s)\\s+|(?<!\\s)(?<![-–—:.…|])\\s*[-–—:.…|]+\\s*)(?:(?:מחיר|price)\\s*:?\\s*)?(?:\\(\\s*)?(?:(?:₪|NIS|ILS|ש[\\x22״׳']?ח|שקלים|שקל|shekels?|shkalim|sheqalim)\\s*)?(?<!\\d:)\\d+(?:[.,]\\d{1,2})?(?:[.,]-)?(?:\\s*/\\s*\\d+(?:[.,]\\d{1,2})?)*(?:\\s*(?:₪|NIS|ILS|ש[\\x22״׳']?ח|שקלים|שקל|shekels?|shkalim|sheqalim))?(?:\\s*\\))?\\s*$",
       "unicode": false
-    }
+    },
+    "sectionNamesByDishHe": {
+      "סלטים": "סלט",
+      "רטבים": "רוטב"
+    },
+    "sectionNamesEn": [
+      "starters",
+      "appetizers",
+      "first courses",
+      "mains",
+      "main courses",
+      "main dishes",
+      "desserts",
+      "salads",
+      "soups",
+      "sides",
+      "side dishes",
+      "extras",
+      "sauces",
+      "drinks",
+      "beverages",
+      "soft drinks",
+      "hot drinks",
+      "cold drinks",
+      "cocktails",
+      "wines",
+      "beers",
+      "sandwiches",
+      "burgers",
+      "pizzas",
+      "pastas",
+      "specials",
+      "snacks",
+      "sweets",
+      "kids",
+      "kids menu"
+    ],
+    "sectionNamesHe": [
+      "ראשונות",
+      "מנות ראשונות",
+      "מנה ראשונה",
+      "עיקריות",
+      "מנות עיקריות",
+      "מנה עיקרית",
+      "מנות פתיחה",
+      "פתיחים",
+      "קינוחים",
+      "מנות אחרונות",
+      "מרקים",
+      "תוספות",
+      "תוספות בצד",
+      "תוספות צד",
+      "שתייה",
+      "שתיה",
+      "שתייה קלה",
+      "שתיה קלה",
+      "שתייה קרה",
+      "שתיה קרה",
+      "משקאות",
+      "משקאות חמים",
+      "משקאות קרים",
+      "אלכוהול",
+      "בירות",
+      "יינות",
+      "קוקטיילים",
+      "כריכים",
+      "סנדוויצ'ים",
+      "טוסטים",
+      "פסטות",
+      "פיצות",
+      "המבורגרים",
+      "מאפים",
+      "נשנושים",
+      "ספיישלים",
+      "מיוחדים",
+      "המיוחדים שלנו",
+      "מנות ילדים",
+      "ארוחות ילדים",
+      "ילדים",
+      "עסקיות",
+      "ארוחות עסקיות",
+      "ארוחות בוקר",
+      "דגים",
+      "דגים ופירות ים",
+      "בשרים",
+      "מתוקים",
+      "גלידות"
+    ],
+    "servingLineWords": [
+      "מוגש",
+      "מוגשת",
+      "מוגשים",
+      "מוגשות",
+      "בליווי",
+      "served",
+      "comes with",
+      "ניתן להזמין",
+      "ניתן להחליף",
+      "אפשר להזמין",
+      "אפשר להחליף"
+    ]
   },
   "plantTriggersEn": [
     "salad",
@@ -4338,41 +5715,10 @@
     "עשבי תיבול",
     "פירות"
   ],
-  "prompt": {
-    "carnivoreOnlyPromptFragment": "Carnivore only: the user eats only animal foods (meat, fish, seafood, eggs and animal fats). A dish that includes any vegetable, salad, fruit, legume, herb garnish or other plant is modifiable, with a modification asking for only the meat, fish or eggs, with no plants, unless it is already nonKeto.",
-    "dairyFreePromptFragment": "Dairy-free keto: the user eats no dairy. A dish containing cheese, cream, butter, milk or yogurt is modifiable, with a modification asking for it without the dairy component, unless it is already nonKeto.",
-    "dietaryConstraintsPreamble": "The user has these additional dietary constraints. A dish that violates one is not orderAsIs even if it otherwise would be — mark it modifiable or nonKeto, whichever fits:",
-    "netCarbLimitPlaceholder": "{limit}",
-    "outputRules": "Every \"modifiable\" dish must carry a non-empty \"modification\" naming the exact component to remove and the exact substitute to ask for. A dish with no compliant path is \"nonKeto\" and must not carry a \"modification\".\nRespond with JSON matching the supplied schema and nothing else: no markdown fence, no heading, no commentary before or after the JSON object.",
-    "promptKetoRulesTemplate": "Net carbs of {limit}g or less per dish make it green (orderAsIs).\nStarchy sides, root vegetables, sugary sauces and glazes, breading, and bread that only carries the dish (a bun, pita, toast) make an otherwise-compliant dish yellow (modifiable): name the exact component to remove and the exact substitute to ask for.\nPasta, pizza, rice bowls, noodles, breaded or battered proteins, and pastry make a dish red (nonKeto), even with modifications, and get no modification text.\nDrinks: cola, sprite, juice, lemonade, beer, sweet wine, and liqueur are red; iced coffee, latte, cappuccino, and tonic are yellow (ask for black coffee, unsweetened almond milk, or soda water instead); zero-sugar or diet versions of soda or beer, plain water, black coffee, espresso, tea, dry wine, and spirits are green.\nWrite \"why\" and \"modification\" in the language the menu is written in, each under 300 characters. Return only dishes present in the input, using their given id and exact printed name.\nHidden carbs: breading crumbs, sweet marinades, house dressings, thickeners and glazes often contain sugar, honey, flour or cornstarch even when the dish name reads clean. For each dish, list any such suspected or confirmed hidden carb under \"hidden_carbs\" as {source, certainty (\"suspected\" or \"likely\"), waiter_question} — the question to ask the waiter, in the menu's language, under 300 characters. Use an empty array when none apply.",
-    "promptVerdictDefinitionsTemplate": "orderAsIs — net carbohydrates {limit}g or less, a healthy fat-and-protein base, and no starchy side, sugary sauce, or flour coating: order it exactly as printed.\nmodifiable — the core protein, fish, egg, or salad is keto-compliant, but the dish arrives with a starchy side (fries, mash, rice, bread), a root vegetable (carrot, beet, corn), or a sugary sauce or glaze (teriyaki, honey, barbecue): order it with the stated substitution or removal.\nnonKeto — the dish is built on a high-carbohydrate foundation no substitution can fix, such as pasta, pizza crust, a rice bowl, noodles, a breaded or battered protein, or a pastry or dessert base: skip it.",
-    "rolePreamble": "You are the keto-diet menu analyst for KetoClub. Classify every dish in the user message into exactly one of three verdicts.",
-    "schemaName": "menu_analysis",
-    "seedOilFreePromptFragment": "Strict seed-oil free: the user avoids industrial seed oils (canola, rapeseed, soybean, sunflower, corn, cottonseed and generic vegetable oil). A dish that is fried, deep-fried or cooked in one of them is modifiable, with a modification asking for it to be cooked in olive oil, butter or tallow instead, unless it is already nonKeto."
-  },
-  "provenance": {
-    "nameOverlapDenominator": 5,
-    "nameOverlapNumerator": 3,
-    "nameStopWords": [
-      "and",
-      "choice",
-      "for",
-      "from",
-      "our",
-      "plus",
-      "served",
-      "the",
-      "with",
-      "without",
-      "your",
-      "בלי",
-      "בתוספת",
-      "לבחירה",
-      "ללא",
-      "מוגש",
-      "מוגשת"
-    ]
-  },
+  "reasonLanguages": [
+    "en",
+    "he"
+  ],
   "scanned": {
     "scannedCategoryId": "scanned",
     "scannedCategoryNameEn": "Scanned menu",
@@ -4493,6 +5839,8 @@
     ]
   },
   "website": {
+    "dishDescriptionMaxChars": 300,
+    "dishNameMaxWords": 12,
     "jsOnlyNoscriptTextChars": 200,
     "jsOnlyTextChars": 50,
     "menuWords": [
@@ -4500,6 +5848,18 @@
       "תפריט"
     ],
     "minPricedLines": 3,
+    "platformHosts": [
+      "wolt.com",
+      "wolt.app.link",
+      "10bis.co.il",
+      "tabit.cloud",
+      "tabitisrael.co.il",
+      "tabitorder.co.il",
+      "tabit.us",
+      "ontopo.com",
+      "ontopo.co.il"
+    ],
+    "ratingMax": 5,
     "websiteCategoryNameEn": "Menu",
     "websiteCategoryNameHe": "תפריט"
   }

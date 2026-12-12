@@ -6,7 +6,7 @@ import 'package:flutter/services.dart'
 import 'package:ketoclub/utils/constants.dart';
 
 /// The browser-tab (and task-switcher) title for a page called [page]:
-/// `"Hamosad · KetoClub"`, or just the app name when [page] is null or blank
+/// `"Inventa · KetoClub"`, or just the app name when [page] is null or blank
 /// (issue #226).
 ///
 /// Pure, so the format is tested without a widget tree. The separator is a

@@ -106,7 +106,7 @@ void main() {
           ),
         );
         fakes.classifier.respondWith(_analysisFor(_cachedDish));
-        await pumpApp(tester, fakes);
+        await pumpAppOnExplore(tester, fakes);
 
         // Act: paste the link and open the venue.
         await enterText(tester, _woltUrl);

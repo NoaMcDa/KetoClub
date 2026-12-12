@@ -630,7 +630,7 @@ void main() {
     });
 
     test('a removal option value does not add its sentence', () {
-      // Arrange: the real hamosad burger — the only "אלף האיים" is the
+      // Arrange: a Wolt-shaped burger — the only "אלף האיים" is the
       // option to leave it off.
       final burger = dish(
         name: 'המבורגר',
@@ -868,7 +868,7 @@ void main() {
       // Act
       final en = ClassificationRules.match('Burger');
       final he = ClassificationRules.match('המבורגר');
-      final cheese = ClassificationRules.match("צ'יזבורגר המוסד");
+      final cheese = ClassificationRules.match("צ'יזבורגר אינבנטה");
       // Assert
       expect(en.instructions, equals([carbModifiersEn['burger']]));
       expect(he.instructions, equals([carbModifiersHe['המבורגר']]));

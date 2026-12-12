@@ -221,8 +221,23 @@ void main() {
         expect(_reason(result), MenuFetchFailureReason.websiteTooLarge);
       });
 
-      test('a PDF over the page cap is too large', () async {
+      test('a PDF over the scan page cap is downloaded, to be shrunk '
+          '(D35)', () async {
         final big = Uint8List(maxScanPageBytes + 1)..setAll(0, _pdf);
+        final result = await _fetch(
+          _site({
+            '/': () => http.Response.bytes(
+              big,
+              200,
+              headers: {'content-type': 'application/pdf'},
+            ),
+          }),
+        );
+        expect((result as WebsitePdf).bytes, hasLength(big.length));
+      });
+
+      test('a PDF over the download cap is too large', () async {
+        final big = Uint8List(websiteMaxPdfBytes + 1)..setAll(0, _pdf);
         final result = await _fetch(
           _site({
             '/': () => http.Response.bytes(
@@ -266,22 +281,62 @@ void main() {
     });
 
     group('status and transport', () {
-      test('404 and 410 are notFound with the status', () async {
-        for (final status in [404, 410]) {
+      test(
+        '404 and 410 are websitePageNotFound with the status (#637)',
+        () async {
+          for (final status in [404, 410]) {
+            final result = await _fetch(
+              _site({'/': () => http.Response('', status)}),
+            );
+            expect(result, isA<WebsiteFetchFailed>());
+            final failed = result as WebsiteFetchFailed;
+            expect(failed.reason, MenuFetchFailureReason.websitePageNotFound);
+            expect(failed.statusCode, status);
+          }
+        },
+      );
+
+      test('another error status is unreachable', () async {
+        for (final status in [500, 502, 503]) {
           final result = await _fetch(
             _site({'/': () => http.Response('', status)}),
           );
-          expect(result, isA<WebsiteFetchFailed>());
-          final failed = result as WebsiteFetchFailed;
-          expect(failed.reason, MenuFetchFailureReason.notFound);
-          expect(failed.statusCode, status);
+          expect(_reason(result), MenuFetchFailureReason.websiteUnreachable);
+          expect((result as WebsiteFetchFailed).statusCode, status);
         }
       });
 
-      test('another error status is unreachable', () async {
-        final result = await _fetch(_site({'/': () => http.Response('', 500)}));
-        expect(_reason(result), MenuFetchFailureReason.websiteUnreachable);
-        expect((result as WebsiteFetchFailed).statusCode, 500);
+      test('a site that turns the reader away is refused (#617)', () async {
+        for (final status in [401, 403, 429, 451]) {
+          final result = await _fetch(
+            _site({'/': () => http.Response('', status)}),
+          );
+          expect(
+            _reason(result),
+            MenuFetchFailureReason.websiteRefused,
+            reason: 'HTTP $status',
+          );
+          expect((result as WebsiteFetchFailed).statusCode, status);
+        }
+      });
+
+      test('a bot wall is refused whatever its status (#617)', () async {
+        // Arrange
+        http.Response challenge() => http.Response(
+          '',
+          503,
+          headers: <String, String>{'cf-mitigated': 'challenge'},
+        );
+
+        // Act
+        final page = await _fetch(_site({'/': challenge}));
+        final robots = await _fetch(
+          _site({'/': () => _html(_page)}, robots: challenge),
+        );
+
+        // Assert
+        expect(_reason(page), MenuFetchFailureReason.websiteRefused);
+        expect(_reason(robots), MenuFetchFailureReason.websiteRefused);
       });
 
       test(

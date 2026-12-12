@@ -12,10 +12,10 @@ combos:  comma list like light_en,dark_he; default all four.
 Environment:
   OUTDIR  where the PNGs go (default build/visual-audit/).
   CHROME  a Chromium binary, when Playwright's own is not installed.
-  INJECT  "1" adds the X-KetoClub-Install-Id header to the discovery
-          proxy calls — only for a build older than the fix that made the
-          app send it (before it, every nearby/by-name search through the
-          backend answered 400).
+
+Since architecture.md D39 the web build reads no Wolt or 10bis menu or list
+(the backend fetches neither), so Discovery shows its browser notice and no
+Wolt menu opens; the other screens render as before.
 
 Flutter web draws to a canvas, so the driver clicks the semantics
 placeholder to get an accessibility tree it can read, then taps by the
@@ -38,7 +38,6 @@ COMBOS = (
     if len(sys.argv) > 3
     else ["light_en", "dark_en", "light_he", "dark_he"]
 )
-INJECT = os.environ.get("INJECT") == "1"
 CHROME = os.environ.get("CHROME")
 
 # Labels the driver taps by, per UI language (lib/l10n/app_*.arb).
@@ -84,12 +83,6 @@ def _gstatic(route):
     )
 
 
-def _inject(route):
-    headers = dict(route.request.headers)
-    headers["x-ketoclub-install-id"] = "0123456789abcdef0123456789abcdef"
-    route.continue_(headers=headers)
-
-
 def new_page(browser, scheme, lang, geo=True):
     ctx = browser.new_context(
         viewport={"width": 390, "height": 844},
@@ -102,8 +95,6 @@ def new_page(browser, scheme, lang, geo=True):
     )
     page = ctx.new_page()
     page.route("https://fonts.gstatic.com/**", _gstatic)
-    if INJECT:
-        page.route("**/v1/proxy/wolt/pages/**", _inject)
     return ctx, page
 
 
@@ -225,7 +216,7 @@ def run(browser, scheme, lang):
         ctx.close()
 
         ctx, page = new_page(browser, scheme, lang)
-        boot(page, "/venue/wolt/hamosad")
+        boot(page, "/venue/wolt/inventa")
         page.wait_for_timeout(2000)
         shot(page, f"menu_fixture_{tag}")
         scroll(page, 500)

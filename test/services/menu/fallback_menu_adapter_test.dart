@@ -15,7 +15,7 @@ import 'platform_menu_adapter_contract.dart';
 
 const VenueRef _woltRef = VenueRef(
   source: MenuSource.wolt,
-  platformId: 'hamosad',
+  platformId: 'inventa',
 );
 
 const VenueRef _tenbisRef = VenueRef(
@@ -62,7 +62,6 @@ void main() {
         client: MockClient((_) async => http.Response('', 500)),
         baseUrl: null,
         installIdStore: FakeInstallIdStore(),
-        source: MenuSource.wolt,
         readOptions: () async => const ClassificationOptions(),
       ),
       fallback: FakePlatformMenuAdapter(),
@@ -78,7 +77,6 @@ void main() {
         client: MockClient((_) async => throw http.ClientException('down')),
         baseUrl: Uri.parse('http://localhost:8000'),
         installIdStore: FakeInstallIdStore(),
-        source: MenuSource.wolt,
         readOptions: () async => const ClassificationOptions(),
       ),
       fallback: FakePlatformMenuAdapter(),
@@ -331,6 +329,7 @@ void main() {
 
     test('an unreachable backend falls back to the device adapter', () async {
       final requests = <http.Request>[];
+      final device = FakePlatformMenuAdapter(source: MenuSource.website);
       final wrapped = FallbackMenuAdapter(
         primary: BackendMenuAdapter(
           client: MockClient((request) async {
@@ -339,14 +338,18 @@ void main() {
           }),
           baseUrl: Uri.parse('http://localhost:8000'),
           installIdStore: FakeInstallIdStore(),
-          source: MenuSource.wolt,
           readOptions: () async => const ClassificationOptions(),
         ),
-        fallback: fallback,
+        fallback: device,
       );
-      fallback.queueFetched(_menu('device'));
+      device.queueFetched(_menu('device'));
 
-      final result = await wrapped.fetch(_woltRef);
+      final result = await wrapped.fetch(
+        const VenueRef(
+          source: MenuSource.website,
+          platformId: 'https://cafe.example/menu',
+        ),
+      );
 
       expect(requests, hasLength(1));
       expect((result as MenuFetched).menu.venueName, 'device');
@@ -372,53 +375,15 @@ void main() {
           ),
           baseUrl: Uri.parse('http://localhost:8000'),
           installIdStore: FakeInstallIdStore(),
-          source: MenuSource.website,
           readOptions: () async => const ClassificationOptions(),
         ),
         fallback: device,
       );
 
-      for (final reason in <String>[
-        'notConfigured',
-        'timeout',
-        'rateLimited',
-      ]) {
-        test('a 502 $reason is read again by the device', () async {
-          // Arrange
-          final device = FakePlatformMenuAdapter(source: MenuSource.website)
-            ..queueFetched(_menu('device'));
-
-          // Act
-          final result = await overServer(reason, device).fetch(websiteRef);
-
-          // Assert
-          expect((result as MenuFetched).menu.venueName, 'device');
-          expect(device.fetchCalls, <VenueRef>[websiteRef]);
-        });
-      }
-
-      test('a 502 badResponse is the server reading it, not retried', () async {
+      test('a 502 notConfigured is the server saying it cannot read the '
+          'PDF, told at once and not retried on the device (D34)', () async {
         // Arrange
         final device = FakePlatformMenuAdapter(source: MenuSource.website);
-
-        // Act
-        final result = await overServer(
-          'badResponse',
-          device,
-        ).fetch(websiteRef);
-
-        // Assert
-        expect(
-          (result as MenuFetchFailed).reason,
-          MenuFetchFailureReason.websitePdfUnread,
-        );
-        expect(device.fetchCalls, isEmpty);
-      });
-
-      test('when the device cannot read it either, says so', () async {
-        // Arrange
-        final device = FakePlatformMenuAdapter(source: MenuSource.website)
-          ..queueFailed(MenuFetchFailureReason.websitePdfUnread);
 
         // Act
         final result = await overServer(
@@ -431,8 +396,11 @@ void main() {
           result,
           const MenuFetchFailed(
             reason: MenuFetchFailureReason.websitePdfUnread,
+            statusCode: 502,
+            pdfFailure: MenuAnalysisFailureReason.notConfigured,
           ),
         );
+        expect(device.fetchCalls, isEmpty);
       });
     });
   });

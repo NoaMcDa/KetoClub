@@ -56,103 +56,46 @@ const Duration venueSearchDebounce = Duration(milliseconds: 400);
 /// inclusive.
 const double ketoEightPlusThreshold = 8;
 
-/// How many menus the Discovery screen's quick score fetches at once
-/// (issue #42, D13, D21) — the automatic run that starts when a result
-/// list arrives and the explicit "Quick score the rest" tap alike. The
-/// bound keeps either from arriving at the platform as a burst.
-const int venueEstimateConcurrency = 3;
-
-/// How many visible venues the Discovery screen scores on its own with the
-/// rule engine when a result list arrives, or a chip change puts new
-/// venues in view (architecture.md D21). Venues past this cap wait for the
-/// explicit "Quick score the rest" tap. Never on scroll. `0` turns the
-/// automatic run off, which the tests of the explicit action use.
-const int venueAutoEstimateLimit = 12;
-
 /// The distances, in whole kilometres, the Discovery screen's distance
 /// chip offers (issue #443), nearest first. "Any distance" is the absence
 /// of one, so it is not in the list.
 const List<int> discoveryRadiusOptionsKm = <int>[1, 2, 5, 10];
 
 // ---------------------------------------------------------------------------
-// Cache and LLM request tuning (architecture.md §6.4, §9.3, §9.4)
+// Cache and request tuning (architecture.md §6.4)
 // ---------------------------------------------------------------------------
 
 /// How long a cached menu is considered fresh before it is refetched
 /// (architecture.md §6.4, §17.5).
 const Duration menuCacheTtl = Duration(hours: 24);
 
-/// Per-request timeout for the LLM classifier (architecture.md §9.3). A
-/// slow model is not an offline device, so this maps to `timeout`, never
-/// to `offline`.
-const Duration llmRequestTimeout = Duration(seconds: 120);
+/// How long the app waits for KetoClub's server to analyse a menu, or to
+/// read and analyse scanned pages, where a scan may need Tesseract at about
+/// 2 s a page (D33). A slow server is not an offline device, so running
+/// out maps to `timeout`, never to `offline`.
+const Duration analysisRequestTimeout = Duration(seconds: 120);
 
-/// The parser rejects a response naming more than this many dishes as
-/// `badResponse` (architecture.md §9.4 rule 6).
+/// The most dishes a pasted or website menu keeps (`TextMenuSource`,
+/// `JsonLdMenuMapper`); the backend's readers keep the same number,
+/// through the golden vocabulary (D25).
 ///
-/// A sanity bound against a runaway reply, not a menu size: it was 150,
-/// which real Israeli Wolt venues exceed (a supermarket lists many
-/// hundreds), so a correct reply to a large menu was thrown away as
-/// malformed (issue #188). The prompt side's own bound is the backend's
-/// `user_prompt` limit; this only has to sit above any menu that fits it.
+/// A sanity bound, not a menu size: real Israeli Wolt venues list many
+/// hundreds of dishes (a supermarket), so it sits well above any real menu
+/// (issue #188).
 const int maxAnalysedDishes = 1000;
 
-/// `why` is truncated at this many characters, never rejected for length
-/// alone (architecture.md §9.4 rule 6, §9.1).
+/// The longest `why`, in UTF-16 code units, Keton's composer writes for
+/// one dish (`MAX_WHY_UNITS` in `backend/app/model/word_bank.py`, pinned
+/// to this value through the golden vocabulary, D25).
 const int maxWhyLength = 300;
 
-/// `modification` is truncated at this many characters, never rejected
-/// for length alone (architecture.md §9.4 rule 6, §9.1).
+/// The longest waiter instruction, in UTF-16 code units, Keton's composer
+/// writes for one dish (`backend/app/model/keto_choice.py`, which reads it
+/// from the golden vocabulary, D25).
 const int maxModificationLength = 300;
 
-/// The minimum word length counted when the parser matches an
-/// LLM-returned dish name to a source dish name by word overlap
-/// (architecture.md §9.4 rule 3).
-const int minOverlapWordLength = 3;
-
-/// Words the parser ignores when it matches an LLM-returned dish name to a
-/// source dish name by word overlap (architecture.md §9.4 rule 3, issue
-/// #277): joining words and menu filler that say nothing about which dish
-/// is meant, so "Chef special with fries" never matches a dish because
-/// both say "with". Already normalised (`TextNormaliser.normalise`) and
-/// at least [minOverlapWordLength] letters long; shorter words never
-/// count anyway. Exported to the golden vocabulary, so the Python twin
-/// reads this very list.
-const Set<String> nameStopWords = <String>{
-  'and',
-  'the',
-  'with',
-  'without',
-  'for',
-  'from',
-  'our',
-  'your',
-  'served',
-  'plus',
-  'choice',
-  'ללא',
-  'בלי',
-  'בתוספת',
-  'מוגש',
-  'מוגשת',
-  'לבחירה',
-};
-
-/// The name-overlap match (architecture.md §9.4 rule 3, issue #277)
-/// needs the shared content words to be at least
-/// [nameOverlapNumerator]/[nameOverlapDenominator] of all the content
-/// words the two names hold between them (Jaccard). "Grilled Chicken"
-/// and "Chicken Schnitzel" share one word of three (1/3): different
-/// dishes. "Ribeye Steak, grilled" and "Grilled Ribeye Steak" share all
-/// three: the same dish, reworded.
-const int nameOverlapNumerator = 3;
-
-/// The denominator of the name-overlap threshold; see
-/// [nameOverlapNumerator].
-const int nameOverlapDenominator = 5;
-
 // ---------------------------------------------------------------------------
-// LLM prompt text (architecture.md §9.1)
+// Net-carb limit and verdict definitions (issue #57)
 // ---------------------------------------------------------------------------
 
 /// The net-carb limit, in grams, a dish must not exceed to be green
@@ -160,104 +103,72 @@ const int nameOverlapDenominator = 5;
 /// README.md lines 64-69's traffic-light table sets it at 6 g.
 const int defaultNetCarbLimitGrams = 6;
 
-/// The lowest net-carb limit the Settings stepper offers (issue #57). A
-/// stored value below it is clamped up to it on decode.
+/// The lowest net-carb limit the Settings stepper offered (issue #57),
+/// removed with that stepper; kept because the golden vocabulary (D25)
+/// exports it.
 const int minNetCarbLimitGrams = 2;
 
-/// The highest net-carb limit the Settings stepper offers (issue #57). A
-/// stored value above it is clamped down to it on decode.
+/// The highest net-carb limit the Settings stepper offered (issue #57);
+/// see [minNetCarbLimitGrams].
 const int maxNetCarbLimitGrams = 25;
 
-/// The placeholder [promptVerdictDefinitionsTemplate] and
-/// [promptKetoRulesTemplate] carry where the net-carb limit goes, replaced
-/// by [promptVerdictDefinitionsFor] and [promptKetoRulesFor].
+/// The placeholder [verdictDefinitionsTemplate] carries where the
+/// net-carb limit goes, replaced by [verdictDefinitionsFor].
 const String netCarbLimitPlaceholder = '{limit}';
 
-/// The three verdicts and their definitions, in the model-facing English
-/// the system prompt sends verbatim (architecture.md §9.1) — so the model
-/// and the UI legend describe the same three verdicts the same way.
-/// Sourced from README.md lines 64-69 (the Traffic-Light Classification
-/// table).
+/// The three verdicts and their definitions, as the menu screen's legend
+/// shows them for a rules result. Sourced from README.md lines 64-69 (the
+/// Traffic-Light Classification table).
 ///
 /// A template: the green definition's net-carb figure is
-/// [netCarbLimitPlaceholder], filled by [promptVerdictDefinitionsFor] with
-/// the user's limit (issue #57), so the prompt and the legend share one
-/// text rather than forking it per limit. One line per verdict, in
-/// `DishVerdict` order; the menu screen's legend splits on that.
-const String promptVerdictDefinitionsTemplate = '''
+/// [netCarbLimitPlaceholder], filled by [verdictDefinitionsFor] with the
+/// user's limit (issue #57). One line per verdict, in `DishVerdict` order;
+/// the legend splits on that.
+const String verdictDefinitionsTemplate = '''
 orderAsIs — net carbohydrates {limit}g or less, a healthy fat-and-protein base, and no starchy side, sugary sauce, or flour coating: order it exactly as printed.
 modifiable — the core protein, fish, egg, or salad is keto-compliant, but the dish arrives with a starchy side (fries, mash, rice, bread), a root vegetable (carrot, beet, corn), or a sugary sauce or glaze (teriyaki, honey, barbecue): order it with the stated substitution or removal.
 nonKeto — the dish is built on a high-carbohydrate foundation no substitution can fix, such as pasta, pizza crust, a rice bowl, noodles, a breaded or battered protein, or a pastry or dessert base: skip it.''';
 
-/// The keto rules the system prompt states alongside the verdict
-/// definitions (architecture.md §9.1): net-carb threshold, what makes a
-/// dish yellow, and what makes a dish red, plus the output rules the
-/// parser (architecture.md §9.4) depends on.
-///
-/// A template, like [promptVerdictDefinitionsTemplate]: the threshold is
-/// [netCarbLimitPlaceholder], filled by [promptKetoRulesFor].
-const String promptKetoRulesTemplate = '''
-Net carbs of {limit}g or less per dish make it green (orderAsIs).
-Starchy sides, root vegetables, sugary sauces and glazes, breading, and bread that only carries the dish (a bun, pita, toast) make an otherwise-compliant dish yellow (modifiable): name the exact component to remove and the exact substitute to ask for.
-Pasta, pizza, rice bowls, noodles, breaded or battered proteins, and pastry make a dish red (nonKeto), even with modifications, and get no modification text.
-Drinks: cola, sprite, juice, lemonade, beer, sweet wine, and liqueur are red; iced coffee, latte, cappuccino, and tonic are yellow (ask for black coffee, unsweetened almond milk, or soda water instead); zero-sugar or diet versions of soda or beer, plain water, black coffee, espresso, tea, dry wine, and spirits are green.
-Write "why" and "modification" in the language the menu is written in, each under 300 characters. Return only dishes present in the input, using their given id and exact printed name.
-Hidden carbs: breading crumbs, sweet marinades, house dressings, thickeners and glazes often contain sugar, honey, flour or cornstarch even when the dish name reads clean. For each dish, list any such suspected or confirmed hidden carb under "hidden_carbs" as {source, certainty ("suspected" or "likely"), waiter_question} — the question to ask the waiter, in the menu's language, under 300 characters. Use an empty array when none apply.''';
-
-/// [promptVerdictDefinitionsTemplate] with [netCarbLimitGrams] in place of
-/// [netCarbLimitPlaceholder] — the text both the system prompt and the
-/// menu screen's legend show (issue #57).
-String promptVerdictDefinitionsFor(int netCarbLimitGrams) =>
-    promptVerdictDefinitionsTemplate.replaceAll(
+/// [verdictDefinitionsTemplate] with [netCarbLimitGrams] in place of
+/// [netCarbLimitPlaceholder]: the text the menu screen's legend shows
+/// (issue #57).
+String verdictDefinitionsFor(int netCarbLimitGrams) =>
+    verdictDefinitionsTemplate.replaceAll(
       netCarbLimitPlaceholder,
       '$netCarbLimitGrams',
     );
 
-/// [promptKetoRulesTemplate] with [netCarbLimitGrams] in place of
-/// [netCarbLimitPlaceholder] (issue #57).
-String promptKetoRulesFor(int netCarbLimitGrams) => promptKetoRulesTemplate
-    .replaceAll(netCarbLimitPlaceholder, '$netCarbLimitGrams');
-
-/// [grams] clamped to [minNetCarbLimitGrams]..[maxNetCarbLimitGrams], the
-/// range the Settings stepper offers (issue #57).
-int clampNetCarbLimitGrams(int grams) =>
-    grams.clamp(minNetCarbLimitGrams, maxNetCarbLimitGrams);
-
 // ---------------------------------------------------------------------------
-// Dietary rule toggles — prompt fragments (issue #56, architecture.md §9.1)
+// Dietary rule toggles (issue #56)
 // ---------------------------------------------------------------------------
 
-/// The dietary constraint the "Strict seed-oil free" toggle appends to the
-/// system prompt (issue #56), as one line under the prompt's dietary
-/// constraints section.
+/// The dietary constraint the "Strict seed-oil free" toggle records.
 ///
-/// Model-facing English, like every other prompt text here: the prompt
-/// already tells the model to write `why` and `modification` in the
-/// menu's language, so this instruction is bilingual-agnostic. It is also
-/// the value recorded in `ClassificationOptions.dietaryConstraints` and in
-/// a cached analysis's options snapshot, so editing it re-analyses every
-/// menu cached under the old wording — which is the point: a changed
-/// instruction may change a verdict.
-const String seedOilFreePromptFragment =
+/// It is the toggle's identity, not copy the user reads: the value in
+/// `ClassificationOptions.dietaryConstraints`, sent to KetoClub's server
+/// with a menu, recorded in a cached analysis's options snapshot, and
+/// looked for by the rule engine on the device and on the server (D25,
+/// through the golden vocabulary). Editing it re-analyses every menu
+/// cached under the old text and stops an older app build's toggle from
+/// matching, so it is kept word for word.
+const String seedOilFreeConstraint =
     'Strict seed-oil free: the user avoids industrial seed oils (canola, '
     'rapeseed, soybean, sunflower, corn, cottonseed and generic vegetable '
     'oil). A dish that is fried, deep-fried or cooked in one of them is '
     'modifiable, with a modification asking for it to be cooked in olive '
     'oil, butter or tallow instead, unless it is already nonKeto.';
 
-/// The dietary constraint the "Dairy-free keto" toggle appends to the
-/// system prompt (issue #56). See [seedOilFreePromptFragment] for why it
-/// is English and why editing it re-analyses cached menus.
-const String dairyFreePromptFragment =
+/// The dietary constraint the "Dairy-free keto" toggle records. See
+/// [seedOilFreeConstraint] for why it is kept word for word.
+const String dairyFreeConstraint =
     'Dairy-free keto: the user eats no dairy. A dish containing cheese, '
     'cream, butter, milk or yogurt is modifiable, with a modification '
     'asking for it without the dairy component, unless it is already '
     'nonKeto.';
 
-/// The dietary constraint the "Carnivore only" toggle appends to the
-/// system prompt (issue #56). See [seedOilFreePromptFragment] for why it
-/// is English and why editing it re-analyses cached menus.
-const String carnivoreOnlyPromptFragment =
+/// The dietary constraint the "Carnivore only" toggle records. See
+/// [seedOilFreeConstraint] for why it is kept word for word.
+const String carnivoreOnlyConstraint =
     'Carnivore only: the user eats only animal foods (meat, fish, seafood, '
     'eggs and animal fats). A dish that includes any vegetable, salad, '
     'fruit, legume, herb garnish or other plant is modifiable, with a '
@@ -267,6 +178,31 @@ const String carnivoreOnlyPromptFragment =
 // ---------------------------------------------------------------------------
 // Verdict explanation strings (`vocabulary_spec.md` "why strings")
 // ---------------------------------------------------------------------------
+//
+// A dish's reason (its `why`) is shown in the app's interface language,
+// not the menu's (issue #601, architecture.md D41): both engines write it
+// in every language of [reasonLanguages] (`AnalysedDish.whyByLanguage`).
+// The waiter sentences stay in the menu's language (§12).
+
+/// The interface languages a dish's reason is written in: the keys of
+/// `AnalysedDish.whyByLanguage`, in the order both engines write them
+/// (issue #601, architecture.md D41). They are the language codes of the
+/// app's two UI locales (a test pins them to `AppLocalizations`), and the
+/// server reads them through the golden vocabulary (D25).
+const List<String> reasonLanguages = <String>['en', 'he'];
+
+/// [en] and [he], one reason in each interface language, as an
+/// `AnalysedDish.whyByLanguage` map keyed by [reasonLanguages] (issue
+/// #601). The server's `reasons_by_language` builds the same map.
+Map<String, String> reasonsByLanguage({
+  required String en,
+  required String he,
+}) {
+  final byLanguage = <String, String>{'en': en, 'he': he};
+  return Map<String, String>.unmodifiable(<String, String>{
+    for (final language in reasonLanguages) language: byLanguage[language]!,
+  });
+}
 
 /// Shown for a `DishVerdict.orderAsIs` (green) dish, English.
 const String greenWhyEn =
@@ -324,6 +260,191 @@ const String shareYellowHeadingEn = 'With changes:';
 const String shareYellowHeadingHe = 'עם שינויים:';
 
 // ---------------------------------------------------------------------------
+// Keton's reasons and waiter lines (issue #523)
+// ---------------------------------------------------------------------------
+//
+// Keton, the trained dish classifier, predicts facts, flags and a rule code
+// but writes no text; the server's `app.model.templates` picks these
+// templates for it. They are Dart literals for the reason the waiter
+// templates above are: a script follows the dish's language, not the UI
+// locale. The `why` sentences are written in both languages for every dish
+// instead, and shown in the UI's (issue #601, D41). The server reads them,
+// through `vocabulary.json`'s `keton`
+// section (`tool/golden/golden_export.dart`), so this file stays the one
+// place the copy is written. The app reads only the `Y6` sentence of
+// [ketonWhyEn] and [ketonWhyHe]: an unsure dish's reason line (`DishCard`,
+// issue #600). The fact, flag and rule-code keys are those of
+// the training code (`ml/tags/derive.py`). Each map's order is the order its
+// lines are shown in, and the exporter keeps it.
+
+// --- Approved by the owner (2026-12-01): change only with the owner. -------
+
+/// Keton's waiter line for each fact that has one, English, in the order
+/// a script lists them. The `adjustable_drink` line is treated as
+/// approved, to confirm (#523).
+const Map<String, String> ketonWaiterLinesEn = <String, String>{
+  'in_bread': 'Without the bread, on a plate',
+  'fixed_carb_side': 'Swap the side for a ketogenic option',
+  'carb_choice': 'Choose the option without carbs',
+  'carb_base_or_topping': 'Without the base / without the topping',
+  'sweet_sauce_separable': 'Without the sweet sauce, or sauce on the side',
+  'adjustable_drink': 'With cream or unsweetened almond milk, no sugar',
+  'missing_info': 'Ask what the dish contains',
+};
+
+/// Keton's waiter line for each fact that has one, Hebrew. Same keys and
+/// order as [ketonWaiterLinesEn].
+const Map<String, String> ketonWaiterLinesHe = <String, String>{
+  'in_bread': 'בלי הלחם, בצלחת',
+  'fixed_carb_side': 'להחליף את התוספת באופציה קיטוגנית',
+  'carb_choice': 'לבחור את האפשרות בלי פחמימה',
+  'carb_base_or_topping': 'בלי המצע / בלי התוספת מעל',
+  'sweet_sauce_separable': 'בלי הרוטב המתוק, או רוטב בצד',
+  'adjustable_drink': 'עם שמנת או חלב שקדים לא ממותק, בלי סוכר',
+  'missing_info': 'לברר מה המנה מכילה',
+};
+
+/// The hidden carb's waiter question for each of Keton's check flags,
+/// English, in the order a dish lists its hidden carbs.
+const Map<String, String> ketonHiddenCarbQuestionsEn = <String, String>{
+  'check_binder': 'Ask whether the meat has breadcrumbs or starch',
+  'check_coating': 'Check that it is fried without flour or batter',
+  'check_sugar_or_starch': 'Ask whether it has sugar, starch or potato',
+};
+
+/// The hidden carb's waiter question for each of Keton's check flags,
+/// Hebrew. Same keys and order as [ketonHiddenCarbQuestionsEn].
+const Map<String, String> ketonHiddenCarbQuestionsHe = <String, String>{
+  'check_binder': 'לשאול אם יש פירורי לחם או עמילן בבשר',
+  'check_coating': 'לוודא שהטיגון בלי קמח או בלילה',
+  'check_sugar_or_starch': 'לשאול אם יש סוכר, עמילן או תפוח אדמה',
+};
+
+/// Keton's question for a yellow dish with no waiter line and no flag, and
+/// for an unsure dish, English.
+const String ketonFallbackQuestionEn =
+    'Ask the kitchen whether the dish has hidden carbs';
+
+/// Keton's question for a yellow dish with no waiter line and no flag, and
+/// for an unsure dish, Hebrew.
+const String ketonFallbackQuestionHe =
+    'לשאול את המטבח אם יש במנה פחמימות נסתרות';
+
+// --- Approved by the owner on 2026-12-08 (was a draft, #523's open point). -
+
+/// The `unsure` key of [ketonWhyEn] and [ketonWhyHe].
+const String ketonUnsureKey = 'unsure';
+
+/// **Approved 2026-12-08.** Keton's `why` for each restaurant-mode rule
+/// code that gives a verdict, plus [ketonUnsureKey], English.
+const Map<String, String> ketonWhyEn = <String, String>{
+  'G1': 'Keto as served',
+  'G2': 'A keto dip',
+  'G3': 'A drink without sugar',
+  'Y1': 'Comes with a carb side',
+  'Y2': 'Served in bread',
+  'Y3': 'Has a base, a topping or a sweet sauce that can be left off',
+  'Y4': 'A drink that can be adjusted',
+  'Y5': 'Not enough information about the dish',
+  'Y6': 'One detail to check with the kitchen',
+  'R1': 'The dish itself is a carb',
+  'R2': 'Has a carb coating',
+  'R3': 'Cooked with sugar or starch',
+  'R4': 'In bread, with no keto core',
+  'R5': 'A carb dip',
+  'R6': 'A combo with no keto core',
+  ketonUnsureKey: 'Not sure this dish is keto',
+};
+
+/// **Approved 2026-12-08.** Keton's `why` per rule code, Hebrew. Same keys
+/// and order as [ketonWhyEn].
+const Map<String, String> ketonWhyHe = <String, String>{
+  'G1': 'מנה קיטוגנית כמו שהיא',
+  'G2': 'מטבל קיטוגני',
+  'G3': 'משקה בלי סוכר',
+  'Y1': 'מגיעה עם תוספת פחמימתית',
+  'Y2': 'מוגשת בתוך לחם',
+  'Y3': 'יש מצע, תוספת מעל או רוטב מתוק שאפשר להוריד',
+  'Y4': 'משקה שאפשר להתאים',
+  'Y5': 'חסר מידע על המנה',
+  'Y6': 'יש פרט לברר עם המטבח',
+  'R1': 'המנה עצמה פחמימה',
+  'R2': 'מצופה בציפוי פחמימתי',
+  'R3': 'מבושלת עם סוכר או עמילן',
+  'R4': 'בתוך לחם, בלי עיקר קיטוגני',
+  'R5': 'מטבל פחמימתי',
+  'R6': 'ארוחה משולבת בלי עיקר קיטוגני',
+  ketonUnsureKey: 'לא בטוח שהמנה קיטוגנית',
+};
+
+/// **Approved 2026-12-08.** The hidden carb's `source` for each of Keton's
+/// check flags, English. Same keys and order as
+/// [ketonHiddenCarbQuestionsEn].
+const Map<String, String> ketonHiddenCarbSourcesEn = <String, String>{
+  'check_binder': 'Binder in the meat',
+  'check_coating': 'Flour or batter coating',
+  'check_sugar_or_starch': 'Sugar, starch or potato',
+};
+
+/// **Approved 2026-12-08.** The hidden carb's `source` for each of Keton's
+/// check flags, Hebrew. Same keys and order as
+/// [ketonHiddenCarbQuestionsEn].
+const Map<String, String> ketonHiddenCarbSourcesHe = <String, String>{
+  'check_binder': 'חומר מקשר בבשר',
+  'check_coating': 'ציפוי של קמח או בלילה',
+  'check_sugar_or_starch': 'סוכר, עמילן או תפוח אדמה',
+};
+
+/// **Approved 2026-12-08.** The sentence that names the word of a dish
+/// that explains its verdict (issue #548), for each fact and check flag a
+/// word can explain, English. `{words}` is one or two words from the
+/// server's word bank, joined with ", ". One sentence per kind; a fact's
+/// sentence asserts, a flag's sentence only raises the question.
+const Map<String, String> ketonNamedWhyEn = <String, String>{
+  'carb_body': 'Based on {words}',
+  'coated': 'Breaded or battered: {words}',
+  'sweet_or_starch_cooked_in': 'Cooked with {words}',
+  'in_bread': 'Served in {words}',
+  'fixed_carb_side': 'Comes with {words}',
+  'carb_choice': 'The choices include {words}',
+  'carb_base_or_topping': 'Has {words} as a base or topping',
+  'sweet_sauce_separable': 'The sauce is sweet: {words}',
+  'adjustable_drink': 'A drink with milk or syrup: {words}',
+  'check_binder': 'May have breadcrumbs or starch: {words}',
+  'check_coating': 'May be coated in flour or batter: {words}',
+  'check_sugar_or_starch': 'May have sugar or starch: {words}',
+};
+
+/// **Approved 2026-12-08.** The naming sentence per fact and check flag,
+/// Hebrew. Same keys and order as [ketonNamedWhyEn].
+const Map<String, String> ketonNamedWhyHe = <String, String>{
+  'carb_body': 'מבוססת על {words}',
+  'coated': 'מצופה בפירורים או בבלילה: {words}',
+  'sweet_or_starch_cooked_in': 'מבושלת עם {words}',
+  'in_bread': 'מוגשת בתוך {words}',
+  'fixed_carb_side': 'מגיעה עם {words}',
+  'carb_choice': 'בין האפשרויות: {words}',
+  'carb_base_or_topping': 'יש {words} כמצע או כתוספת מעל',
+  'sweet_sauce_separable': 'הרוטב מתוק: {words}',
+  'adjustable_drink': 'משקה עם חלב או סירופ: {words}',
+  'check_binder': 'ייתכן שיש פירורי לחם או עמילן: {words}',
+  'check_coating': 'ייתכן שיש ציפוי קמח או בלילה: {words}',
+  'check_sugar_or_starch': 'ייתכן שיש סוכר או עמילן: {words}',
+};
+
+/// The placeholder of [ketonChooseOptionsEn] and [ketonChooseOptionsHe]
+/// that the named values replace.
+const String ketonChooseOptionsPlaceholder = '{options}';
+
+/// **Approved 2026-12-08.** The waiter line that names the keto values of
+/// a mandatory choice (#525), in place of the generic `carb_choice` or
+/// `sweet_sauce_separable` line. The values are joined with `, `. English.
+const String ketonChooseOptionsEn = 'Choose: $ketonChooseOptionsPlaceholder';
+
+/// **Approved 2026-12-08.** [ketonChooseOptionsEn], Hebrew.
+const String ketonChooseOptionsHe = 'לבחור: $ketonChooseOptionsPlaceholder';
+
+// ---------------------------------------------------------------------------
 // Guard and suppression relation shapes (`vocabulary_spec.md`)
 // ---------------------------------------------------------------------------
 
@@ -351,6 +472,12 @@ const String _sPortSauce =
     'Please leave out the port wine sauce; it reduces to sugar.';
 const String _sChocolateSauce =
     'Please leave out the chocolate sauce; it is sweetened.';
+const String _sSweetSour =
+    'Please leave out the sweet and sour sauce; it contains sugar.';
+const String _sCaramelised =
+    'Please leave out the caramelised part; it is cooked with sugar.';
+const String _sBeans =
+    'Please leave out the beans and add steamed vegetables instead.';
 
 /// Carb-modifier triggers (waiter-script templates) in English, from
 /// README's 13 verbatim, plus the false-green-gap additions, the D-V3
@@ -503,6 +630,36 @@ const Map<String, String> carbModifiersEn = <String, String>{
   'chocolate sauce': _sChocolateSauce,
   'chocolate drizzle': _sChocolateSauce,
 
+  // Issue #525: the English twins the Hebrew words added from the
+  // labelled menus need as counterparts ([carbModifierCounterpartsHe]).
+  // The labelled menus are Hebrew, so these have next to no dishes of
+  // their own behind them; each is a sauce, a legume, a grain or a
+  // topping the owner's labelling rules name. `chutney` is guarded
+  // against the mint, coriander and coconut ones, which are not sweet.
+  'amba': 'Please leave out the amba; it has sugar in it.',
+  'plum sauce': 'Please leave out the plum sauce; it is high in sugar.',
+  'sweet and sour': _sSweetSour,
+  // "sweet & sour" once the normaliser drops the ampersand.
+  'sweet sour': _sSweetSour,
+  'gochujang': 'Please leave out the gochujang sauce; it contains sugar.',
+  'satay': 'Please leave out the satay sauce; it contains sugar.',
+  'peanut sauce': 'Please leave out the peanut sauce; it contains sugar.',
+  'jam': 'Please leave out the jam; it is mostly sugar.',
+  'caramelized': _sCaramelised,
+  'caramelised': _sCaramelised,
+  'oyster sauce': 'Please leave out the oyster sauce; it contains sugar.',
+  'sweet sauce': 'Please leave out the sweet sauce, or bring it on the side.',
+  'chutney': 'Please leave out the chutney; most are sweetened.',
+  'fruit': 'Please leave out the fruit.',
+  'granola': 'Please leave out the granola.',
+  'crumble': 'Please leave out the crumble.',
+  'white beans': _sBeans,
+  'black beans': _sBeans,
+  'red beans': _sBeans,
+  'buckwheat':
+      'Please leave out the buckwheat and add double vegetables '
+      'instead.',
+
   // Drink triggers — yellow with a swap script (#216). Latte/cappuccino:
   // the dairy rule (dairyTriggersEn `milk`/`cream`) fires separately when
   // dairy-free is on, so the swap sentence here names non-dairy options only.
@@ -570,6 +727,27 @@ const String _sToastHe = 'אפשר בבקשה בלי הלחם, ועם סלט א�
 const String _sTortiyaHe = 'אפשר בבקשה לקבל את המנה בקערה, בלי הטורטייה?';
 const String _sPitaHe = 'אפשר בבקשה לקבל את זה בצלחת, בלי הפיתה?';
 const String _sPortSauceHe = 'אפשר בבקשה בלי רוטב הפורט? הוא מצטמצם לסוכר.';
+const String _sLaffaHe = 'אפשר בבקשה לקבל את זה בצלחת, בלי הלאפה?';
+const String _sBaguetteHe = 'אפשר בבקשה את המילוי בצלחת, בלי הבאגט?';
+const String _sSilanHe = 'אפשר בבקשה בלי הסילן? הוא סוכר כמעט לגמרי.';
+const String _sDatesHe = 'אפשר בבקשה בלי התמרים?';
+const String _sFriedOnionHe = 'אפשר בבקשה בלי הבצל המטוגן? הוא מקומח.';
+const String _sTamarindHe = 'אפשר בבקשה בלי רוטב התמרינד? יש בו סוכר.';
+const String _sHomeFriesHe =
+    'אפשר בבקשה להחליף את ההום פרייז בסלט ירוק או בביצת עין?';
+const String _sPotatoesHe =
+    'אפשר בבקשה להחליף את הפוטטוס בסלט ירוק או בירקות מאודים?';
+const String _sCrackersHe = 'אפשר בבקשה בלי הקרקרים?';
+const String _sBeansHe = 'אפשר בבקשה בלי השעועית, ועם ירקות מאודים במקום?';
+const String _sGochujangHe = "אפשר בבקשה בלי רוטב הגוצ'וג'אנג? יש בו סוכר.";
+const String _sJamHe = 'אפשר בבקשה בלי הריבה? היא כמעט כולה סוכר.';
+const String _sCaramelisedHe =
+    'אפשר בבקשה בלי המרכיב המקורמל? הוא מבושל עם סוכר.';
+const String _sSweetishHe = 'אפשר בבקשה בלי הרוטב המתקתק, או רוטב בצד?';
+const String _sCrispyShallotHe = 'אפשר בבקשה בלי השאלוט הקריספי? הוא מקומח.';
+const String _sGranolaHe = 'אפשר בבקשה בלי הגרנולה?';
+const String _sCrumbleHe = 'אפשר בבקשה בלי הקראמבל?';
+const String _sFruitHe = 'אפשר בבקשה בלי הפרי?';
 
 /// Carb-modifier triggers (waiter-script templates) in Hebrew
 /// (`vocabulary_spec.md` "carbModifiers — Hebrew"). The
@@ -643,18 +821,18 @@ const Map<String, String> carbModifiersHe = <String, String>{
   // Issue #274: the plural, which the strict right boundary keeps `פיתה`
   // from finding.
   'פיתות': _sPitaHe,
-  'לאפה': 'אפשר בבקשה לקבל את זה בצלחת, בלי הלאפה?',
+  'לאפה': _sLaffaHe,
   'טורטייה': _sTortiyaHe,
   'טורטיה': _sTortiyaHe,
   'טורטיות': _sTortiyaHe,
-  'באגט': 'אפשר בבקשה את המילוי בצלחת, בלי הבאגט?',
+  'באגט': _sBaguetteHe,
 
   // D-V4 additions.
   'חומוס': 'אפשר בבקשה בלי החומוס, ועם טחינה או סלט ירוק במקום?',
   'בורגול': 'אפשר בבקשה בלי הבורגול, ועם כפול ירקות במקום?',
   'קינואה': 'אפשר בבקשה בלי הקינואה, ועם עלים ירוקים במקום?',
   'עדשים': 'אפשר בבקשה בלי העדשים, ועם ירקות מאודים במקום?',
-  'סילן': 'אפשר בבקשה בלי הסילן? הוא סוכר כמעט לגמרי.',
+  'סילן': _sSilanHe,
   // Suppresses bare "דבש" — see triggerSuppresses below.
   'דבש תמרים': 'אפשר בבקשה בלי דבש התמרים? הוא סוכר כמעט לגמרי.',
   'טחינה מתוקה': 'אפשר בבקשה טחינה רגילה במקום הטחינה המתוקה?',
@@ -663,13 +841,13 @@ const Map<String, String> carbModifiersHe = <String, String>{
   'קרוטונים': 'אפשר בבקשה סלט בלי קרוטונים?',
   'צנוברים מסוכרים': 'אפשר בבקשה בלי הפיצוחים המסוכרים?',
   'חמוציות': 'אפשר בבקשה בלי החמוציות המיובשות?',
-  'תמרים': 'אפשר בבקשה בלי התמרים?',
+  'תמרים': _sDatesHe,
   'אלף האיים': 'אפשר בבקשה שמן זית ולימון בצד במקום רוטב אלף האיים?',
   'רוטב הבית': 'אפשר בבקשה שמן זית ולימון בצד במקום רוטב הבית?',
   'ויניגרט': 'אפשר בבקשה שמן זית ולימון בצד במקום הוויניגרט?',
   'אפונה': 'אפשר בבקשה בלי האפונה?',
-  'בצל מטוגן': 'אפשר בבקשה בלי הבצל המטוגן? הוא מקומח.',
-  'תמרינד': 'אפשר בבקשה בלי רוטב התמרינד? יש בו סוכר.',
+  'בצל מטוגן': _sFriedOnionHe,
+  'תמרינד': _sTamarindHe,
   'הויסין': 'אפשר בבקשה בלי רוטב ההויסין? יש בו סוכר.',
 
   // Issue #274, mirroring the English additions: removable sides and
@@ -686,6 +864,99 @@ const Map<String, String> carbModifiersHe = <String, String>{
   'רדוקציית יין פורט': _sPortSauceHe,
   // Issue #469, mirroring `chocolate sauce`.
   'רוטב שוקולד': 'אפשר בבקשה בלי רוטב השוקולד? יש בו סוכר.',
+
+  // Issue #525: words found green on labelled menus (21,000 dishes whose
+  // labels call nearly every dish holding one a carb), most of them as an
+  // option the diner is asked to choose. Each was checked one at a time
+  // for how many verdicts it changes and which way.
+  //
+  // Potato sides, transliterated. `פרייז` covers "קרינקל פרייז"; the two
+  // share a sentence, so a dish that fires both asks once.
+  'הום פרייז': _sHomeFriesHe,
+  'פרייז': _sHomeFriesHe,
+  'פוטטוס': _sPotatoesHe,
+  'פוטטו': _sPotatoesHe,
+  // Breads. `בגט` is the commoner spelling of `באגט`, which the strict
+  // pattern never finds inside it.
+  'בגט': _sBaguetteHe,
+  'בגטים': _sBaguetteHe,
+  "ג'בטה": "אפשר בבקשה את המילוי בצלחת, בלי הג'בטה?",
+  'פרנה': 'אפשר בבקשה לקבל את זה בצלחת, בלי הפרנה?',
+  'פרעצל': 'אפשר בבקשה בלי לחמניית הפרעצל?',
+  'לחוח': 'אפשר בבקשה בלי הלחוח?',
+  'לאפות': _sLaffaHe,
+  "אינג'רה": "אפשר בבקשה בלי האינג'רה?",
+  'טוסטונים': 'אפשר בבקשה בלי הטוסטונים?',
+  'קרקרים': _sCrackersHe,
+  'קרקר': _sCrackersHe,
+  // Legumes and grains as a side. Bare `שעועית` is not here: on its own
+  // it is as often green beans (`שעועית ירוקה`), which are keto.
+  'שעועית לבנה': _sBeansHe,
+  'שעועית שחורה': _sBeansHe,
+  'שעועית אדומה': _sBeansHe,
+  'כוסמת': 'אפשר בבקשה בלי הכוסמת, ועם כפול ירקות במקום?',
+  'רייס': _sOrez,
+  'מסבחה': 'אפשר בבקשה בלי המסבחה, ועם טחינה או סלט ירוק במקום?',
+  // Sweet sauces and spreads. `עמבה` is the owner's rule Y8 ("some
+  // sugar"), and the labellers left it out of the keto choice 67 times
+  // and named it 4 times; it is yellow, never the carb-only red.
+  'עמבה': 'אפשר בבקשה בלי העמבה? יש בה סוכר.',
+  'שזיפים': 'אפשר בבקשה בלי רוטב השזיפים? יש בו הרבה סוכר.',
+  'חמוץ מתוק': 'אפשר בבקשה בלי הרוטב החמוץ־מתוק? יש בו סוכר.',
+  'סילאן': _sSilanHe,
+  "גוצ'וג'אנג": _sGochujangHe,
+  "גוצ'וג'נג": _sGochujangHe,
+  'סאטה': 'אפשר בבקשה בלי רוטב הסאטה? יש בו סוכר.',
+  'חמאת בוטנים': 'אפשר בבקשה בלי חמאת הבוטנים?',
+  'רוטב בוטנים': 'אפשר בבקשה בלי רוטב הבוטנים? יש בו סוכר.',
+  'מירין': 'אפשר בבקשה בלי המירין? יש בו סוכר.',
+  'בלסמי מצומצם': 'אפשר בבקשה בלי הבלסמי המצומצם? הוא מצומצם עם סוכר.',
+  'קרם בלסמי': 'אפשר בבקשה בלי קרם הבלסמי? הוא מצומצם עם סוכר.',
+  'ריבת': _sJamHe,
+  'ריבה': _sJamHe,
+  'מקורמל': _sCaramelisedHe,
+  'מקורמלים': _sCaramelisedHe,
+  'רוטב צדפות': 'אפשר בבקשה בלי רוטב הצדפות? יש בו סוכר.',
+  'תמרינדי': _sTamarindHe,
+  'מתקתק': _sSweetishHe,
+  'מתקתקה': _sSweetishHe,
+  'גלייז': 'אפשר בבקשה בלי הגלייז? יש בו סוכר.',
+  'קריספי שאלוט': _sCrispyShallotHe,
+  'שאלוט קריספי': _sCrispyShallotHe,
+  'בצל קריספי': _sFriedOnionHe,
+  // Guarded against the mint, coriander and coconut ones, which the
+  // owner's rules call green (see [ketoQualifierGuardsHe]).
+  "צ'אטני": "אפשר בבקשה בלי הצ'אטני? לרוב יש בו סוכר.",
+  // Guarded against "ללא סוכר" and its kin.
+  'סוכר': 'אפשר בבקשה בלי סוכר?',
+  // A spelling of `ברביקיו`.
+  'ברבקיו': _sBarbecueHe,
+  // Toppings.
+  'גרנולה': _sGranolaHe,
+  'מוזלי': _sGranolaHe,
+  'קראמבל': _sCrumbleHe,
+  'קרמבל': _sCrumbleHe,
+  // Fruit, as a topping, a side or a sauce. One sentence for all of
+  // them. The berries are left out (a plain portion is labelled keto),
+  // and so are the fruits that are nearly always a drink flavour in an
+  // option list (grape, peach, orange, apple). Bare `פרי` is left out:
+  // with a particle in front it is `כפרי` ("rustic"). `פירות` is guarded
+  // against `פירות ים` (seafood).
+  'מנגו': _sFruitHe,
+  'אננס': _sFruitHe,
+  'בננה': _sFruitHe,
+  'פפאיה': _sFruitHe,
+  'פסיפלורה': _sFruitHe,
+  "ליצ'י": _sFruitHe,
+  'פירות': _sFruitHe,
+  'פרי עונתי': _sFruitHe,
+  'אגס': _sFruitHe,
+  'אגסים': _sFruitHe,
+  'דובדבן': _sFruitHe,
+  'צימוקים': _sFruitHe,
+  'פומלה': _sFruitHe,
+  // The singular of `תמרים`.
+  'תמר': _sDatesHe,
 
   // #12 audit additions (agent 1D): `maple` and `balsamic glaze` had no
   // Hebrew counterpart at all, the exact silent-vocabulary-gap failure
@@ -812,6 +1083,26 @@ const Map<String, String> carbModifierCounterpartsEn = <String, String>{
   'port wine glaze': 'רוטב יין פורט',
   'chocolate sauce': 'רוטב שוקולד',
   'chocolate drizzle': 'רוטב שוקולד',
+  'amba': 'עמבה',
+  'plum sauce': 'שזיפים',
+  'sweet and sour': 'חמוץ מתוק',
+  'sweet sour': 'חמוץ מתוק',
+  'gochujang': "גוצ'וג'אנג",
+  'satay': 'סאטה',
+  'peanut sauce': 'רוטב בוטנים',
+  'jam': 'ריבה',
+  'caramelized': 'מקורמל',
+  'caramelised': 'מקורמל',
+  'oyster sauce': 'רוטב צדפות',
+  'sweet sauce': 'מתקתק',
+  'chutney': "צ'אטני",
+  'fruit': 'פירות',
+  'granola': 'גרנולה',
+  'crumble': 'קראמבל',
+  'white beans': 'שעועית לבנה',
+  'black beans': 'שעועית שחורה',
+  'red beans': 'שעועית אדומה',
+  'buckwheat': 'כוסמת',
   'latte': 'לאטה',
   'iced latte': 'הפוך קר',
   'cappuccino': "קפוצ'ינו",
@@ -915,6 +1206,72 @@ const Map<String, String> carbModifierCounterpartsHe = <String, String>{
   'רדוקציית פורט': 'port wine sauce',
   'רדוקציית יין פורט': 'port wine sauce',
   'רוטב שוקולד': 'chocolate sauce',
+  'הום פרייז': 'fries',
+  'פרייז': 'fries',
+  'פוטטוס': 'potatoes',
+  'פוטטו': 'potatoes',
+  'בגט': 'baguette',
+  'בגטים': 'baguette',
+  "ג'בטה": 'bread',
+  'פרנה': 'flatbread',
+  'פרעצל': 'bun',
+  'לחוח': 'flatbread',
+  'לאפות': 'laffa',
+  "אינג'רה": 'flatbread',
+  'טוסטונים': 'toast',
+  'קרקרים': 'bread',
+  'קרקר': 'bread',
+  'שעועית לבנה': 'white beans',
+  'שעועית שחורה': 'black beans',
+  'שעועית אדומה': 'red beans',
+  'כוסמת': 'buckwheat',
+  'רייס': 'rice',
+  'מסבחה': 'hummus',
+  'עמבה': 'amba',
+  'שזיפים': 'plum sauce',
+  'חמוץ מתוק': 'sweet and sour',
+  'סילאן': 'silan',
+  "גוצ'וג'אנג": 'gochujang',
+  "גוצ'וג'נג": 'gochujang',
+  'סאטה': 'satay',
+  'חמאת בוטנים': 'peanut sauce',
+  'רוטב בוטנים': 'peanut sauce',
+  'מירין': 'teriyaki',
+  'בלסמי מצומצם': 'balsamic glaze',
+  'קרם בלסמי': 'balsamic glaze',
+  'ריבת': 'jam',
+  'ריבה': 'jam',
+  'מקורמל': 'caramelized',
+  'מקורמלים': 'caramelized',
+  'רוטב צדפות': 'oyster sauce',
+  'תמרינדי': 'tamarind',
+  'מתקתק': 'sweet sauce',
+  'מתקתקה': 'sweet sauce',
+  'גלייז': 'sweet sauce',
+  'קריספי שאלוט': 'crispy onion',
+  'שאלוט קריספי': 'crispy onion',
+  'בצל קריספי': 'crispy onion',
+  "צ'אטני": 'chutney',
+  'סוכר': 'syrup',
+  'ברבקיו': 'bbq',
+  'גרנולה': 'granola',
+  'מוזלי': 'granola',
+  'קראמבל': 'crumble',
+  'קרמבל': 'crumble',
+  'מנגו': 'fruit',
+  'אננס': 'fruit',
+  'בננה': 'fruit',
+  'פפאיה': 'fruit',
+  'פסיפלורה': 'fruit',
+  "ליצ'י": 'fruit',
+  'פירות': 'fruit',
+  'פרי עונתי': 'fruit',
+  'אגס': 'fruit',
+  'אגסים': 'fruit',
+  'דובדבן': 'fruit',
+  'צימוקים': 'fruit',
+  'פומלה': 'fruit',
+  'תמר': 'dates',
   'מייפל': 'maple',
   'זיגוג בלסמי': 'balsamic glaze',
   'ראפ': 'wrap',
@@ -977,6 +1334,9 @@ const List<String> nonKetoDrinkBasesEn = <String>[
   'peroni',
   'becks',
   'blue moon',
+  // Issue #525: `milkshake` is a base of its own; a "vanilla shake" or a
+  // "protein shake" was green on labelled menus.
+  'shake',
 ];
 
 /// Dough, English: a dish built on dough — a pizza, a calzone, dough
@@ -1093,7 +1453,7 @@ const List<String> nonKetoBasesEn = <String>[
   // Issue #274: compounds the plural rule cannot reach, and dishes that
   // had no trigger at all. `taco` is red with `burrito` and `taco shell`
   // rather than a D-V3 carrier; `sushi` and its forms are rice dishes
-  // (the prompt's "rice bowl"), guarded against `sushi grade`; `french
+  // (the legend's "rice bowl"), guarded against `sushi grade`; `french
   // toast` is a soaked, fried bread, not bread that carries a dish, so
   // it beats the yellow `toast`; `fried chicken` is guarded against
   // pan-, stir- and air-fried chicken, which carry no breading; `crispy
@@ -1130,6 +1490,11 @@ const List<String> nonKetoBasesEn = <String>[
   // [ketoQualifierGuardsEn]); `pastry` also covers `pastry cream` and
   // `pastry base`, both of which are red anyway.
   'danish', 'pastry', 'pastries', 'rugelach', 'muffin', 'scone',
+
+  // Issue #525: the three English names that were green on labelled
+  // menus (the Hebrew list has the rest; English dishes are too few in
+  // the labelled data to test more). The owner's rules name all three.
+  'acai', 'fried rice', 'onigiri',
 
   // Dough itself: see [doughBasesEn].
   ...doughBasesEn,
@@ -1173,6 +1538,14 @@ const List<String> nonKetoDrinkBasesHe = <String>[
   'מים בטעם', // flavoured water
   'גולדסטאר', 'היינקן', 'קרלסברג', 'טובורג', 'קורונה', 'סטלה ארטואה',
   'גינס', 'פאולנר', 'ויינשטפן', 'פרוני', 'בקס', 'בלו מון',
+  // Issue #525: soft drinks by brand that an option list offered beside
+  // the zero ones and no labeller ever named as the keto drink; `פנטה`
+  // is a spelling of `פאנטה`. Zero and diet are rescued by the guards.
+  'סבן אפ', 'פפסי', 'פנטה', 'נסטי',
+  'מאלטי', // a malt beer
+  // Sweet drinks that are not a brand: a shake that is not written
+  // `מילקשייק`, chocolate milk, a syrup soda.
+  'שייק', 'שוקו', 'גזוז',
 ];
 
 // ---------------------------------------------------------------------------
@@ -1301,6 +1674,35 @@ const List<String> nonKetoBasesHe = <String>[
   'אינסייד אווט', 'קליפורניה רול',
   'ספרינג רול', 'רול קינמון', 'קינמון רול', 'אגרול',
   'רול', 'רולים', 'רולס',
+  // Issue #525: dishes and coatings found green on labelled menus, each
+  // one a carb in nearly every labelled dish that holds it.
+  //
+  // Legumes, grains and dough as the dish. `פלאפל` is red in any form
+  // (the owner's rule R8), as `קובה` is, though that also reddens a
+  // platter that only comes with a few balls. `באן` is the steamed bun
+  // (the plural form of `באו` on menus), guarded where it is a burger's
+  // bun, which is the yellow `בורגר`.
+  'פלאפל', 'סיגר', 'באן', 'נאמס', 'מפרום', 'עלי גפן', 'קרפלך', 'פסטל',
+  'חינקלי', 'דים סאם', 'פפרדלה', 'קיש', 'פנקייקס',
+  'מרק שעועית', 'תבשיל שעועית',
+  // Soups whose base is a starch (the owner's rule R9). `מרק כתום` is
+  // the orange soup: pumpkin, sweet potato or carrot.
+  'מרק תירס', 'מרק בטטה', 'מרק אפונה', 'מרק דלעת', 'מרק כתום', 'בורשט',
+  // Rice dishes that are not written `אורז`.
+  'פרייד רייס', 'אוניגירי', 'טוקבוקי', 'ביבימבאפ',
+  // Coatings. `שניצלונים` and `שניצלוני` are forms the strict pattern
+  // keeps `שניצל` from finding; `פנקו` is a spelling of `פאנקו`.
+  // `בציפוי` and `מצופה` name a coating outright, and are guarded where
+  // the coating is nuts, seeds, cheese or bacon.
+  'שניצלונים', 'שניצלוני', 'סטריפס', 'טנדרס', 'זינגר', 'פנקו', 'פקורה',
+  'אגדאשי', 'אגאדשי', 'כדורי פירה', 'קורנפלקס', 'פופקורן',
+  'בציפוי', 'מצופה', 'מצופות', 'מצופים',
+  // Sweets, fruit bowls and a pumpkin dip. `לוטוס` is the biscuit,
+  // guarded against the root; `כנאפה` and `בקלוואה` are spellings of
+  // `קנאפה` and `בקלאווה`.
+  'טפיוקה', 'קרמל', "מוצ'י", 'מרנג', "צ'ורוס", 'לוטוס', 'אוראו', 'כנאפה',
+  'בקלוואה', 'שיבולת שועל', 'ריבת חלב', 'פודינג', 'אסאי',
+  'סום טאם', "צ'ירשי",
   // Dough itself: see [doughBasesHe]. After `בצק עלים` in this list, so
   // that longer trigger keeps its own label where both start together.
   ...doughBasesHe,
@@ -1593,6 +1995,154 @@ const List<String> noticeCategoryWordsHe = <String>[
   'אלרגנים',
 ];
 
+/// Words of a line that speaks about the whole menu rather than naming
+/// something to order, English (#613): `Prices include VAT`, `All dishes
+/// are served with bread`. Read from a dish *name* only, never a heading
+/// (a section called `All dishes` lists dishes), and only at a price of
+/// zero, as a pasted or scanned line always is. Unlike
+/// [noticeCategoryWordsEn], they decide before the heading does, so such a
+/// line closing a drinks section is still a notice. None was seen in a
+/// dish's name or a heading in the #602 pastes (269 menus).
+///
+/// The paste reader asks the same list first of all (`isNoticeLine`,
+/// #620), so such a line is a notice wherever it stands in a paste and
+/// never the description of the dish above it or a heading. That is why
+/// the list keeps to phrases about the whole menu: a note about one dish
+/// (`may contain nuts`, `ללא גלוטן`, `בהזמנה מראש`) belongs to that dish
+/// and is left out. Besides prices and VAT it covers a service charge,
+/// booking, kashrut, allergies and a marking legend.
+const List<String> noticeLineWordsEn = <String>[
+  'all dishes',
+  'all prices',
+  'prices include',
+  'prices are',
+  'vat',
+  'service charge',
+  'service not included',
+  'service is not included',
+  'gratuity',
+  // Issue #620: tips, booking, kashrut, allergies, a marking legend.
+  'tip not included',
+  'tips not included',
+  'reservation',
+  'reservations',
+  'book in advance',
+  'minimum order',
+  'not kosher',
+  'kosher certificate',
+  'kosher supervision',
+  'allergies',
+  'are marked',
+  'marked with',
+  // Issue #631: how to reach the restaurant, its hours, its chef and its
+  // greeting. Never `chef` or `welcome` alone: `Chef's salad`, `Welcome
+  // drink` are dishes.
+  'phone',
+  'call us',
+  'whatsapp',
+  'address',
+  'opening hours',
+  'open daily',
+  'follow us',
+  'instagram',
+  'facebook',
+  'tiktok',
+  'website',
+  'www',
+  'head chef',
+  'executive chef',
+  'our chef',
+  'welcome to',
+  'enjoy your meal',
+];
+
+/// [noticeLineWordsEn] in Hebrew: `המחירים כוללים מע"מ`, `כל המנות מוגשות
+/// עם סלט` (#613), `שירות 12% לא כלול`, `יש להזמין מראש`, `המסעדה אינה
+/// כשרה`, `אין מנות ללא גלוטן`, `מנות צמחוניות מסומנות בעלה` (#620). The
+/// only lines of the #602 pastes the #620 phrases match are notices a
+/// restaurant listed among its dishes (`מינימום הזמנה 350 ש"ח`).
+const List<String> noticeLineWordsHe = <String>[
+  'כל המנות',
+  'כל המחירים',
+  'המחירים',
+  'מחירים',
+  'מע"מ',
+  'דמי שירות',
+  'שירות אינו כלול',
+  'השירות אינו כלול',
+  'שירות לא כלול',
+  'השירות לא כלול',
+  // Issue #620: a service charge or tip in other words.
+  'לא כלול',
+  'אינו כלול',
+  'לא כלולים',
+  'אינם כלולים',
+  'כולל שירות',
+  'כוללים שירות',
+  'תוספת שירות',
+  // Booking and orders.
+  'להזמין מראש',
+  'בתיאום מראש',
+  'הזמנת מקומות',
+  'מינימום הזמנה',
+  'לא ניתן לבטל',
+  // Kashrut: of the place, never of a dish (`כשר לפסח`).
+  'אינה כשרה',
+  'לא כשרה',
+  'אינו כשר',
+  'המסעדה כשרה',
+  'המקום כשר',
+  'כשרות',
+  // Allergies and what the menu does not offer.
+  'אין מנות',
+  'אלרגיות',
+  'רגישויות',
+  // A marking legend, and the small print.
+  'מסומנות',
+  'מסומנים',
+  'המסומנות',
+  'המסומנים',
+  'ט.ל.ח',
+  // Issue #629: the feminine and plural of `לא כלול`.
+  'לא כלולה',
+  'אינה כלולה',
+  'לא כלולות',
+  'אינן כלולות',
+  // Issue #631: how to reach the restaurant, its hours, its chef and its
+  // greeting. Never `שף` alone: `סלט השף` and `מנת השף` are dishes.
+  'טלפון',
+  'וואטסאפ',
+  'ווטסאפ',
+  'כתובת',
+  'כתובתנו',
+  'שעות פתיחה',
+  'שעות הפתיחה',
+  'שעות פעילות',
+  'שעות הפעילות',
+  'עקבו אחרינו',
+  'אינסטגרם',
+  'פייסבוק',
+  'טיקטוק',
+  'אתר',
+  'האתר',
+  'www',
+  'שף המסעדה',
+  'השף שלנו',
+  'שף ראשי',
+  'בניצוח השף',
+  'ברוכים הבאים',
+  'ברוכות הבאות',
+  'בתיאבון',
+  'בתאבון',
+  // R5: what may be asked of a dish, printed on a line of its own (`ניתן
+  // להזמין את המנה כצמחונית`, `ניתן להחליף בטונה בתוספת`). Straight under
+  // a priced dish it is that dish's description ([servingLineWords]).
+  'ניתן להזמין',
+  'ניתן להחליף',
+  'אפשר להזמין',
+  'אפשר להחליף',
+];
+
 /// The drink keys of [carbModifiersEn] — yellow drinks with a swap script
 /// (#216) — as a list `utils/dish_kind.dart` can read. Every entry must
 /// be a key of [carbModifiersEn]; a test pins it. `syrup` is left out:
@@ -1819,6 +2369,11 @@ const Set<String> carbOnlyEligibleTriggers = <String>{
   'לחמנית', 'באגט', 'טורטייה', 'טורטיה',
   // Issue #274, mirroring the English additions.
   'פיתות', 'טורטיות', 'האש בראון', 'טבעות בצל', 'נאן',
+  // Issue #525: the sides and breads added from the labelled menus.
+  'white beans', 'black beans', 'red beans', 'buckwheat',
+  'הום פרייז', 'פרייז', 'פוטטוס', 'פוטטו', 'שעועית לבנה', 'שעועית שחורה',
+  'שעועית אדומה', 'כוסמת', 'רייס', 'מסבחה',
+  'בגט', 'בגטים', "ג'בטה", 'פרנה', 'פרעצל', 'לחוח', 'לאפות', "אינג'רה",
 };
 
 /// The breads of [carbOnlyEligibleTriggers] (issue #276): a bread named
@@ -1854,6 +2409,15 @@ const Set<String> carbOnlyBreadTriggers = <String>{
   'טורטיה',
   'טורטיות',
   'נאן',
+  // Issue #525.
+  'בגט',
+  'בגטים',
+  "ג'בטה",
+  'פרנה',
+  'פרעצל',
+  'לחוח',
+  'לאפות',
+  "אינג'רה",
 };
 
 /// Display labels for a carb-only red's `{base}` (issue #191), for the
@@ -1870,6 +2434,9 @@ const Map<String, String> carbOnlyBaseLabels = <String, String>{
   'פירה תפו"א': 'פירה תפוחי אדמה',
   'buns': 'bun',
   'burger bun': 'bun',
+  // Issue #525: plurals read as the bread itself.
+  'בגטים': 'בגט',
+  'לאפות': 'לאפה',
 };
 
 /// Protein and filling words, English, that mark a bread-named dish as
@@ -2190,6 +2757,16 @@ const Map<String, String> nonKetoBaseLabelsHe = <String, String>{
   'חלות': 'חלה',
   'גביעים': 'גביע',
   'גביעי': 'גביע',
+  // Issue #525: a coating is what `why` names; the other forms read as
+  // the dish.
+  'בציפוי': 'ציפוי',
+  'מצופה': 'ציפוי',
+  'מצופות': 'ציפוי',
+  'מצופים': 'ציפוי',
+  'שניצלוני': 'שניצלונים',
+  'אגאדשי': 'אגדאשי',
+  'פנקו': 'פאנקו',
+  'פנקייקס': 'פנקייק',
 };
 
 // ---------------------------------------------------------------------------
@@ -2310,6 +2887,8 @@ const Map<String, GuardWords> ketoQualifierGuardsEn = <String, GuardWords>{
     before: ['salmon', 'liver', 'chicken', 'duck', 'fish', 'tuna', 'avocado'],
     after: [],
   ),
+  // Issue #525: a mint, coriander or coconut chutney is not sweet.
+  'chutney': (before: ['mint', 'coriander', 'cilantro', 'coconut'], after: []),
 };
 
 /// The keto-substitute words before `noodle` and `pasta` (issue #273):
@@ -2490,6 +3069,30 @@ final GuardWords _heDrinkGuard = _heGuard(const [
   'ללא סוכרים',
 ]);
 
+/// See [ketoQualifierGuardsHe] — `פפסי`: [_heDrinkGuard]'s words, and
+/// "פפסי מקס", which is the zero one (issue #525).
+final GuardWords _hePepsiGuard = _heGuard(const [
+  'זירו',
+  'דיאט',
+  'ללא סוכר',
+  'ללא סוכרים',
+  'מקס',
+]);
+
+/// See [ketoQualifierGuardsHe] — `בציפוי` and `מצופה` (issue #525): a
+/// crust of nuts, seeds, cheese or bacon, or a roll wrapped in fish, is
+/// not flour or crumbs.
+final GuardWords _heKetoCoatingGuard = _heGuard(const [
+  'פיסטוק',
+  'פיסטוקים',
+  'שומשום',
+  'אגוזים',
+  'שקדים',
+  'פרמזן',
+  'בייקון',
+  'טונה',
+]);
+
 /// Dressing words beside `מיץ` (issue #273): juice in a dressing or a
 /// marinade is a seasoning.
 const List<String> _heDressingWords = <String>[
@@ -2615,6 +3218,36 @@ final Map<String, GuardWords> ketoQualifierGuardsHe = <String, GuardWords>{
     'אבוקדו',
     'חצילים',
   ]),
+
+  // Issue #525. A burger in a steamed bun is a burger (yellow), and "באן
+  // באן" is the bang bang sauce.
+  'באן': _heGuard(const [
+    'בורגר',
+    'המבורגר',
+    'לחמניית',
+    'בלחמניית',
+    'לחמנית',
+    'בלחמנית',
+    'באן',
+  ]),
+  // A crustless quiche ("קיש ללא בצק") has no pastry.
+  'קיש': _heGuard(const ['ללא בצק']),
+  // Lotus root is a vegetable, not the biscuit.
+  'לוטוס': _heGuard(const ['שורש']),
+  'בציפוי': _heKetoCoatingGuard,
+  'מצופה': _heKetoCoatingGuard,
+  'מצופות': _heKetoCoatingGuard,
+  'מצופים': _heKetoCoatingGuard,
+  // Seafood (`פירות ים`), and a plate that says it comes without fruit.
+  'פירות': _heGuard(const ['ים', 'הים', 'ללא', 'בלי']),
+  // "ללא סוכר", "דל סוכר", "זירו סוכר".
+  'סוכר': _heGuard(const ['ללא', 'בלי', 'נטול', 'דל', 'מופחת', 'אפס', 'זירו']),
+  // The chutneys the owner's rules call green.
+  "צ'אטני": _heGuard(const ['נענע', 'כוסברה', 'קוקוס']),
+  'סבן אפ': _heDrinkGuard,
+  'פפסי': _hePepsiGuard,
+  'פנטה': _heDrinkGuard,
+  'נסטי': _heDrinkGuard,
 };
 
 // ---------------------------------------------------------------------------
@@ -2788,8 +3421,10 @@ const Map<String, List<String>> triggerSuppresses = <String, List<String>>{
 // Dietary rule toggles — rules-engine vocabulary (issue #56)
 // ---------------------------------------------------------------------------
 //
-// Each toggle in Settings ("Your keto rules") adds one rule to the
-// heuristic engine, active only while that toggle is on. A rule never
+// Each toggle that Settings ("Your keto rules") offered until 2026-12-07
+// adds one rule to the heuristic engine, active only while that toggle is
+// on. The app no longer turns any on; the rules stay for the golden
+// corpus (D25). A rule never
 // turns a red dish into anything else; it turns a green dish yellow, and
 // adds its sentence to a yellow one's script, whenever one of its
 // triggers survives its guards. The triggers compile exactly like the
@@ -2976,7 +3611,7 @@ final Map<String, GuardWords> dairyGuardsHe = <String, GuardWords>{
 /// Plant triggers, English (issue #56): any vegetable, salad, fruit,
 /// legume, herb or other plant a carnivore does not eat. Spices are
 /// deliberately absent (`pepper` alone is almost always black pepper),
-/// and so is `olive oil`: fats are the prompt's call, not the rules'.
+/// and so is `olive oil`: a cooking fat is not the plant this rule means.
 const List<String> plantTriggersEn = <String>[
   'salad',
   'salads',
@@ -3146,6 +3781,10 @@ const String priceCurrencySource =
 /// separator or the start of the line, so a digit inside a word (`B12`)
 /// is left alone. Matched case-insensitively.
 ///
+/// A number straight after a digit and a `:` is a clock time's minutes,
+/// not a price (R5): `פתוח א'-ה' 12:00-23:00` and `מוגשת עד השעה 12:00`
+/// keep their `:00`.
+///
 /// A separator starts only where a run of whitespace or marks starts
 /// (the lookbehinds), so a long run is scanned once, not once per
 /// character: the pattern stays linear on a pasted line of 2 MB of
@@ -3154,7 +3793,7 @@ final RegExp pastedPriceSuffix = RegExp(
   r'(?:^|(?<!\s)\s+|(?<!\s)(?<![-–—:.…|])\s*[-–—:.…|]+\s*)'
   r'(?:(?:מחיר|price)\s*:?\s*)?(?:\(\s*)?'
   '(?:$priceCurrencySource'
-  r'\s*)?\d+(?:[.,]\d{1,2})?(?:[.,]-)?(?:\s*/\s*\d+(?:[.,]\d{1,2})?)*(?:\s*'
+  r'\s*)?(?<!\d:)\d+(?:[.,]\d{1,2})?(?:[.,]-)?(?:\s*/\s*\d+(?:[.,]\d{1,2})?)*(?:\s*'
   '$priceCurrencySource'
   r')?(?:\s*\))?\s*$',
   caseSensitive: false,
@@ -3177,6 +3816,36 @@ final RegExp pastedPricePrefix = RegExp(
   caseSensitive: false,
 );
 
+/// A price in the middle of a pasted line, with the dish's description
+/// after it (R5): `המבורגר 68 כולל צ'יפס`, `שניצל 60 ₪ - מוגש עם פירה`.
+/// `TextMenuSource` asks it only of a line with no price at either end,
+/// and splits there only when a letter stands before it and a letter or
+/// an opening bracket starts what follows. Two or three digits, after
+/// whitespace, with an optional currency on either side, then a
+/// separator (a run of `-`, an en or em dash, `:` or `|`) or whitespace.
+/// A number followed by a unit ([pastedQuantityUnitSource]: `300 גרם`,
+/// `12 שנה`, `30 ס"מ`) is a quantity, not a price, and stays.
+final RegExp pastedInlinePrice = RegExp(
+  r'(?<=\S)\s+(?:'
+  '$priceCurrencySource'
+  r'\s*)?\d{2,3}(?:[.,]\d{1,2})?(?![\d.,/])(?:\s*'
+  '$priceCurrencySource'
+  r')?(?:\s*[-–—:|]+\s*|\s+)'
+  '(?!(?:$pastedQuantityUnitSource)'
+  r'(?:\s|[.,)\x27"״׳]|$))(?=\S)',
+  caseSensitive: false,
+);
+
+/// The units a number before them measures, so that the number is no
+/// price ([pastedInlinePrice]): a weight, a volume, a size, a count, an
+/// age, a length of time or a share.
+const String pastedQuantityUnitSource =
+    'g|gr|grams?|kg|ml|cl|oz|cm|inch|pcs|pieces|people|persons?|years?|yo|'
+    'months?|weeks?|days?|hours?|minutes?|min|'
+    'ג|גר|גרם|גרמים|יח|יחידה|יחידות|מ"ל|מ״ל|ק"ג|ק״ג|ס"מ|ס״מ|ליטר|שנה|שנים|'
+    'אחוז|%|מנות|סועדים|איש|חודש|חודשים|שבוע|שבועות|יום|ימים|שעה|שעות|דקה|'
+    'דקות';
+
 /// A size's price inside a pasted line, before a `/` and the next size
 /// (`Salad small 38 / large 52`): stripped after [pastedPriceSuffix]
 /// takes the last one (#282). At least two digits, so `4 / 8 slices`
@@ -3192,7 +3861,7 @@ final RegExp pastedSizedPrice = RegExp(
 /// `[12/11/2026, 14:02] Dana: ` (iOS) or `12/11/2026, 14:02 - Dana: `
 /// (Android), with optional seconds, `AM`/`PM` and leading direction
 /// marks. Removed, so neither the time nor the sender's name reaches a
-/// dish or the prompt.
+/// dish's text.
 final RegExp pastedChatPrefix = RegExp(
   r'^[\u200E\u200F]*(?:\[\d{1,4}[./-]\d{1,2}[./-]\d{1,4},?\s+\d{1,2}:\d{2}'
   r'(?::\d{2})?(?:\s*[AaPp]\.?[Mm]\.?)?\]\s*'
@@ -3201,47 +3870,238 @@ final RegExp pastedChatPrefix = RegExp(
   r'[^:\[\]]{1,60}?:\s*',
 );
 
+/// The id of the category a pasted menu files the dishes before its
+/// first heading under (`TextMenuSource`); each heading's own category is
+/// this with `-N` appended. Its name is a placeholder the caller chooses,
+/// so the menu screen heads those dishes with nothing (#622).
+const String pastedCategoryId = 'pasted';
+
 /// The most words a line may have and still be read as a section header
 /// when it is followed by a blank line (`TextMenuSource`).
 const int pastedHeaderMaxWords = 4;
+
+/// The words a pasted line about how a dish is served starts with (#629):
+/// `מוגש עם אורז וסלט`, `Served with fries`. Straight after a priced dish
+/// such a line is that dish's description, in a paste of any shape, even
+/// when it also holds a notice's words (`לא כלול בעסקית`).
+const List<String> servingLineWords = <String>[
+  'מוגש',
+  'מוגשת',
+  'מוגשים',
+  'מוגשות',
+  'בליווי',
+  'served',
+  'comes with',
+  // R5: what may be asked of the dish above ([noticeLineWordsHe]).
+  'ניתן להזמין',
+  'ניתן להחליף',
+  'אפשר להזמין',
+  'אפשר להחליף',
+];
+
+/// Section names a pasted or scanned line may be, all of it, Hebrew: an
+/// unpriced line that is one of these, once normalised, is a heading
+/// wherever it stands, in a paste with prices or without (#612). Only
+/// names no real dish was seen to carry: five plural names the #602
+/// pastes (269 menus) also hold as a dish's whole name, `סלטים` among
+/// them (a grill's salads course), are left out, as is every singular
+/// (`סלט`, `קינוח`, `בירה`), which names a dish as often as a section.
+const List<String> sectionNamesHe = <String>[
+  'ראשונות',
+  'מנות ראשונות',
+  'מנה ראשונה',
+  'עיקריות',
+  'מנות עיקריות',
+  'מנה עיקרית',
+  'מנות פתיחה',
+  'פתיחים',
+  'קינוחים',
+  'מנות אחרונות',
+  'מרקים',
+  'תוספות',
+  'תוספות בצד',
+  'תוספות צד',
+  'שתייה',
+  'שתיה',
+  'שתייה קלה',
+  'שתיה קלה',
+  'שתייה קרה',
+  'שתיה קרה',
+  'משקאות',
+  'משקאות חמים',
+  'משקאות קרים',
+  'אלכוהול',
+  'בירות',
+  'יינות',
+  'קוקטיילים',
+  'כריכים',
+  "סנדוויצ'ים",
+  'טוסטים',
+  'פסטות',
+  'פיצות',
+  'המבורגרים',
+  'מאפים',
+  'נשנושים',
+  'ספיישלים',
+  'מיוחדים',
+  'המיוחדים שלנו',
+  'מנות ילדים',
+  'ארוחות ילדים',
+  'ילדים',
+  'עסקיות',
+  'ארוחות עסקיות',
+  'ארוחות בוקר',
+  'דגים',
+  'דגים ופירות ים',
+  'בשרים',
+  'מתוקים',
+  'גלידות',
+];
+
+/// [sectionNamesHe] in English (#612): `Starters` and `Mains` head a
+/// paste with no prices too.
+const List<String> sectionNamesEn = <String>[
+  'starters',
+  'appetizers',
+  'first courses',
+  'mains',
+  'main courses',
+  'main dishes',
+  'desserts',
+  'salads',
+  'soups',
+  'sides',
+  'side dishes',
+  'extras',
+  'sauces',
+  'drinks',
+  'beverages',
+  'soft drinks',
+  'hot drinks',
+  'cold drinks',
+  'cocktails',
+  'wines',
+  'beers',
+  'sandwiches',
+  'burgers',
+  'pizzas',
+  'pastas',
+  'specials',
+  'snacks',
+  'sweets',
+  'kids',
+  'kids menu',
+];
+
+/// Plural section names that are also a dish's whole name, each with the
+/// singular its dishes are called by (#621): `סלטים` is a grill's salads
+/// course as often as a heading, so [sectionNamesHe] leaves it out. An
+/// unpriced line that is all of one of these heads a section only when
+/// the next line is a dish of it, one whose words hold the singular
+/// (`סלטים`, then `סלט יווני`). In the #602 pastes (269 menus) the line
+/// after such a dish never does, and the line after such a heading does
+/// in 474 of 606 cases (`סלטים`) and 42 of 222 (`רטבים`).
+const Map<String, String> sectionNamesByDishHe = <String, String>{
+  'סלטים': 'סלט',
+  'רטבים': 'רוטב',
+};
+
+/// The marks a pasted or scanned heading is wrapped in (#621): `== דגים
+/// ==`, `--- תוספות ---`, `*** שתייה ***`. A line that starts and ends
+/// with a run of one of these, at least [headingWrapMinRun] long on each
+/// side, is a heading and loses both runs.
+const String headingWrapMarks = '=-–—*#_~';
+
+/// The marks of [headingWrapMarks] one of which on each side is enough
+/// (`= דגים =`, `~ קינוחים ~`): a lone dash or asterisk starts a list
+/// item, and a lone `#` or `_` has rules of its own.
+const String headingWrapSingleMarks = '=~';
+
+/// How long a run of a [headingWrapMarks] mark must be on each side of a
+/// wrapped heading, unless the mark is one of [headingWrapSingleMarks].
+const int headingWrapMinRun = 2;
+
+/// The words a menu's title starts or ends with (`תפריט פסח`, `Menu`,
+/// `Kids menu`): an unpriced line of at most [pastedHeaderMaxWords] words
+/// with no digit whose first or last word is one of these is a heading,
+/// in a paste and on a scanned page (#612). It heads nothing when the
+/// next heading follows it straight away, so a printed title is dropped.
+const List<String> menuTitleWords = <String>['תפריט', 'menu'];
 
 // ---------------------------------------------------------------------------
 // Scanned menus (architecture.md D15; issues #82, #89)
 // ---------------------------------------------------------------------------
 
-/// The most pages one scan may hold, all sent in one vision request (D6).
+/// The most pages one scan may hold, all sent in one request to the
+/// server's scan route (D6).
 ///
 /// The image picker's own `limit` is unreliable on Android, so the Scan
 /// controller enforces this in Dart (issue #82). KetoClub's backend
-/// enforces the same bound as `VISION_MAX_IMAGES` (issue #170); keep the
-/// two equal, or a scan the app accepts is refused by the server.
+/// enforces the same bound as `SCAN_MAX_PAGES` (once `VISION_MAX_IMAGES`);
+/// `backend/tests/test_scan_limits.py` pins the two equal, or a scan the
+/// app accepts would be refused by the server.
 const int maxScanPages = 6;
 
-/// The most bytes one scanned page may hold: 3 MiB.
+/// The most bytes one scanned page may hold when it is sent: 3 MiB
+/// (architecture.md D35).
 ///
-/// Enforced by the Scan controller (issue #82), and by KetoClub's backend
-/// as `VISION_MAX_IMAGE_BYTES`, measured on the decoded bytes (issue
-/// #170); keep the two equal.
+/// Chosen for hosting: six pages of 3 MiB, base64-encoded in one JSON
+/// body, are 24 MiB, under the 32 MiB a Cloud Run request may carry; 4 MiB
+/// would not be. A page is never refused for passing it: a photograph is
+/// already about 300 KB once picked, and a PDF over it is shrunk on the
+/// device (`ScanBudget`, `RewritingPdfShrinker`) before it is added. The
+/// backend enforces the same bound as `SCAN_MAX_PAGE_BYTES` (once
+/// `VISION_MAX_IMAGE_BYTES`), on the decoded bytes, answering 413 past it;
+/// `backend/tests/test_scan_limits.py` pins the two equal.
 const int maxScanPageBytes = 3 * 1024 * 1024;
 
-/// The id of the one category a scanned menu's transcription holds
-/// (`MenuResponseParser.parseScanned`; issue #89). The reply schema asks
-/// for no structure beyond a dish list, so every dish is filed under it.
+/// The most pages of one PDF the server's reader reads (its
+/// `MAX_PDF_PAGES`, D33): a shrunk PDF leaves the rest out.
+const int scanPdfMaxPages = 30;
+
+/// The most pages with no text layer the server's reader reads in one
+/// request, with Tesseract (its `MAX_OCR_PAGES`, D33): a shrunk PDF sends
+/// further such pages without their pictures.
+const int scanMaxPicturePages = 6;
+
+/// The letters a PDF page's text layer needs for the server's reader to
+/// read the page from it rather than from its pixels (its
+/// `MIN_TEXT_LETTERS`, D33). The shrinker counts glyphs against it.
+const int scanTextPageMinLetters = 20;
+
+/// The (long edge in pixels, JPEG quality) steps the PDF shrinker re-encodes
+/// a picture page's pictures with, in order, until the PDF fits
+/// [maxScanPageBytes] (D35). The first is about the 300 dpi the reader
+/// renders an A5 page at; the last is still above the 1280 px a picked
+/// photograph is sent at, which costs the reader nothing (D33).
+const List<(int, int)> pdfPictureLadder = <(int, int)>[
+  (2000, 75),
+  (1600, 70),
+  (1400, 60),
+];
+
+/// Pictures in a PDF smaller than this (48 KiB) are never re-encoded:
+/// they cannot be what makes the file too large.
+const int pdfPictureMinRecodeBytes = 48 * 1024;
+
+/// The id of a scanned menu's category: the server's page reader (D33)
+/// files the dishes before a page's first heading under it, and numbers
+/// the rest `scanned-1`, `scanned-2`… It reads this, and the names and
+/// prefix below, from the golden vocabulary (D25).
 const String scannedCategoryId = 'scanned';
 
-/// The name of [scannedCategoryId]'s category when the transcription is
-/// not Hebrew. Like the waiter-script templates it is in the menu's
+/// The name of [scannedCategoryId]'s category when the menu read is not
+/// Hebrew. Like the waiter-script templates it is in the menu's
 /// language, not the UI's (architecture.md §12): it heads the dishes as
 /// the menu printed them, the way a platform's own category name does.
 const String scannedCategoryNameEn = 'Scanned menu';
 
-/// The name of [scannedCategoryId]'s category when any transcribed dish
-/// name is Hebrew; see [scannedCategoryNameEn].
+/// The name of [scannedCategoryId]'s category when any dish name read is
+/// Hebrew; see [scannedCategoryNameEn].
 const String scannedCategoryNameHe = 'תפריט סרוק';
 
-/// The prefix of a transcribed dish's id: the first dish is `v1`, then
-/// `v2`, …, in the reply's order — the ids the vision preamble asks the
-/// model for, assigned by the parser rather than trusted from it.
+/// The prefix of a scanned dish's id: the first dish read is `v1`, then
+/// `v2`, …, in reading order, assigned by the server's page reader.
 const String scannedDishIdPrefix = 'v';
 
 /// The page filter value meaning "dishes whose page is unknown" on a
@@ -3250,7 +4110,7 @@ const String scannedDishIdPrefix = 'v';
 const int scanPageUnknown = 0;
 
 /// The currency a scanned menu is stored with. A photograph's prices are
-/// not read (every transcribed dish has price 0 and none is shown), and
+/// not kept (every scanned dish has price 0 and none is shown), and
 /// KetoClub only serves Israeli venues, so this is only ever stored.
 const String scannedMenuCurrency = 'ILS';
 
@@ -3259,9 +4119,16 @@ const String scannedMenuCurrency = 'ILS';
 // ---------------------------------------------------------------------------
 
 /// The largest HTML page a website fetch reads: 2 MiB. A PDF is capped at
-/// [maxScanPageBytes] instead, since it goes on to the vision path as one
-/// page. The backend's `WEBSITE_MAX_HTML_BYTES` is the same number.
+/// [websiteMaxPdfBytes] instead. The backend's `WEBSITE_MAX_HTML_BYTES` is
+/// the same number.
 const int websiteMaxHtmlBytes = 2 * 1024 * 1024;
+
+/// The largest PDF menu a website fetch downloads: 32 MiB (architecture.md
+/// D35). Nothing is uploaded at this size: the server reads a website's
+/// PDF itself, within its reader's page caps, and a phone that reads one
+/// shrinks it to [maxScanPageBytes] before it is sent to be read. The
+/// backend's `WEBSITE_MAX_PDF_BYTES` is the same number.
+const int websiteMaxPdfBytes = 32 * 1024 * 1024;
 
 /// The most of a site's `robots.txt` a phone reads: 512 KiB, the backend's
 /// `WEBSITE_MAX_ROBOTS_BYTES`. A longer file is not refused: its first

@@ -7,31 +7,29 @@ import 'package:ketoclub/models/failures.dart';
 import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/classifier/menu_classifier.dart';
-import 'package:ketoclub/services/classifier/menu_response_parser.dart';
+import 'package:ketoclub/services/classifier/scanned_menu_classifier.dart';
 import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
 import 'package:ketoclub/services/menu/website/backend_website_fetcher.dart';
+import 'package:ketoclub/services/platform/connectivity.dart';
 import 'package:ketoclub/services/storage/install_id_store.dart';
 
-/// Reads a complete menu, and usually its analysis, from KetoClub's
-/// backend in one request (architecture.md D25, issue #327;
-/// `backend_plan.md` §3.3).
+/// Reads a restaurant website's complete menu, and usually its analysis,
+/// from KetoClub's backend in one request (architecture.md D19, D25,
+/// issue #327; `backend_plan.md` §3.3).
 ///
-/// One instance serves one [MenuSource]:
-///
-/// - [MenuSource.wolt] and [MenuSource.tenbis] are read with
-///   `GET {base}/v1/venue-menus/{source}/{platformId}?classify=true`, the
-///   options travelling as `netCarbLimitGrams` and one repeated
-///   `constraints` parameter per dietary prompt fragment (repeated, never
-///   comma-joined, because a fragment contains commas).
-/// - [MenuSource.website] is read with `POST {base}/v1/website-menu`,
-///   `{url, options: {netCarbLimitGrams, dietaryConstraints}}`; the ref's
-///   `platformId` is the URL.
+/// It serves [MenuSource.website] only, with `POST {base}/v1/website-menu`,
+/// `{url, options: {netCarbLimitGrams, dietaryConstraints}}`; the ref's
+/// `platformId` is the URL. The backend reads no Wolt or 10bis menu
+/// (D39): a phone reads those itself.
 ///
 /// **The analysis is a hint, never trusted blindly.** It rides on
 /// [MenuFetched.analysis] only when it was made under the options
-/// `readOptions` answers now and at the current
-/// [MenuResponseParser.schemaVersion]; otherwise it is dropped and the
-/// device classifies the menu as it would any other.
+/// `readOptions` answers now and at
+/// [MenuAnalysed.currentSchemaVersion]; otherwise it is dropped and the
+/// device classifies the menu as it would any other. When it is kept and
+/// the answer names a job judging the dishes past the server's limit
+/// (`improvement`, `kind: "dishes"`, D38), the job's id rides on
+/// [MenuFetched.dishesJob].
 ///
 /// **No credentials.** The only identifying value sent is the anonymous
 /// install id, as `X-KetoClub-Install-Id`; never an `Authorization`
@@ -39,26 +37,41 @@ import 'package:ketoclub/services/storage/install_id_store.dart';
 ///
 /// **Failures are mapped for [shouldFallBack].** A request the backend
 /// could not serve — no answer, a timeout, or an answer outside the route
-/// contract (an older backend without the route, a 5xx with no `reason`,
-/// a rate limit on a venue route) — is
-/// [MenuFetchFailureReason.backendUnreachable], so a `FallbackMenuAdapter`
-/// reads the menu the device's own way instead. Never throws.
+/// contract (an older backend without the route) — is
+/// [MenuFetchFailureReason.backendUnreachable], and a server error naming
+/// no reason (a 5xx, issue #608) is
+/// [MenuFetchFailureReason.backendUnavailable]; for both a
+/// `FallbackMenuAdapter` reads the menu the device's own way instead.
+///
+/// **No answer on a device that looks offline is
+/// [MenuFetchFailureReason.offline] (issue #637).** With the browser
+/// offline the page said KetoClub's server could not be reached, under a
+/// banner saying there was no connection: two causes on one page. So a
+/// request that got no answer asks the [Connectivity] hint, and reports
+/// `offline` only when the device looks offline. `offline` stays on the
+/// fall-through side of [shouldFallBack], as `backendUnreachable` is
+/// (D25): the device's own reader is still asked, and with no network it
+/// fails too, so this adapter's `offline` is what the page shows.
+/// Never throws.
 final class BackendMenuAdapter implements PlatformMenuAdapter {
-  /// Creates an adapter for [source] that asks [baseUrl] through [client].
+  /// Creates an adapter that asks [baseUrl] through [client].
   ///
   /// A null [baseUrl] means this build has no backend: [canHandle] is then
   /// false for every ref and [fetch] performs no I/O. [readOptions]
   /// supplies the options to classify under — the ones the menu screen
   /// builds from Settings, so the analysis returned is one it reuses.
   /// [timeout] bounds the single request; exceeding it is
-  /// [MenuFetchFailureReason.backendUnreachable].
+  /// [MenuFetchFailureReason.backendUnreachable]. [connectivity], asked
+  /// only after a request got no answer, tells a device that looks
+  /// offline from a server that is down (see the class doc); with none,
+  /// no answer is always `backendUnreachable`.
   new({
     required http.Client client,
     required this.baseUrl,
     required InstallIdStore installIdStore,
-    required this.source,
     required Future<ClassificationOptions> Function() readOptions,
     this.timeout = const Duration(seconds: 25),
+    Connectivity? connectivity,
   })
     // Private fields, public parameter names.
     // ignore: prefer_initializing_formals
@@ -68,7 +81,10 @@ final class BackendMenuAdapter implements PlatformMenuAdapter {
        _installIdStore = installIdStore,
        // Same reason: a private field, a public parameter name.
        // ignore: prefer_initializing_formals
-       _readOptions = readOptions;
+       _readOptions = readOptions,
+       // Same reason: a private field, a public parameter name.
+       // ignore: prefer_initializing_formals
+       _connectivity = connectivity;
 
   /// The header carrying the anonymous install id (`backend_plan.md`
   /// §3.4).
@@ -81,78 +97,50 @@ final class BackendMenuAdapter implements PlatformMenuAdapter {
   final Duration timeout;
 
   @override
-  final MenuSource source;
+  MenuSource get source => MenuSource.website;
 
   final http.Client _client;
   final InstallIdStore _installIdStore;
   final Future<ClassificationOptions> Function() _readOptions;
+  final Connectivity? _connectivity;
 
-  /// The sources the backend serves complete menus for.
-  static const Set<MenuSource> _served = <MenuSource>{
-    MenuSource.wolt,
-    MenuSource.tenbis,
-    MenuSource.website,
-  };
-
-  /// The website fetch route's reasons the website route passes through
-  /// unchanged, read by [BackendWebsiteFetcher.reasonFor].
-  static const Set<String> _websiteFetchReasons = <String>{
-    'invalidUrl',
-    'disallowedByRobots',
-    'aiReserved',
-    'jsOnlyPage',
-    'tooLarge',
-    'unsupportedContent',
-    'notFound',
-    'offline',
-    'timeout',
-    'upstreamStatus',
-    'siteRateLimited',
-    'rateLimited',
-  };
-
-  /// The scan route's reasons the website route answers with a 502 when a
-  /// linked PDF was read and gave nothing usable: the device would only
-  /// hear the same answer.
-  static const Set<String> _pdfUnreadReasons = <String>{'badResponse'};
-
-  /// The scan route's reasons the website route answers with a 502 when
-  /// the server could not run the PDF's vision read at all — no key, an
-  /// empty analysis bucket, a timeout — which a scan's fallback chain
-  /// treats as the backend not answering (#465; `offline` is absent: it
-  /// is the site fetch's own reason too, and reads as the site not
-  /// answering).
-  static const Set<String> _pdfNotRunReasons = <String>{
-    'notConfigured',
-    'timeout',
-    'rateLimited',
-  };
+  /// The page reader's reasons the website route answers with a 502 when
+  /// it could not read a PDF menu (D33): `notConfigured`, a PDF with no
+  /// text layer on a server without Tesseract. The device would hear the
+  /// same answer from the scan route, so the user is told at once, after
+  /// one request.
+  static const Set<String> _pdfUnreadReasons = <String>{'notConfigured'};
 
   /// Whether a `FallbackMenuAdapter` should try the device's own adapter
   /// after this adapter failed with [reason].
   ///
-  /// True for [MenuFetchFailureReason.backendUnreachable] — the backend
-  /// did not serve the request, which says nothing about the platform —
-  /// and for [MenuFetchFailureReason.offline], which this adapter reports
-  /// only when the *server* could not reach Wolt or 10bis: a device on
-  /// another network (a phone in Israel, a backend host the platform
-  /// blocks) may still reach it. Every other reason is the platform's or
-  /// the site's own answer, which the device would only hear again.
+  /// True for [MenuFetchFailureReason.backendUnreachable] and
+  /// [MenuFetchFailureReason.backendUnavailable] — the backend did not
+  /// serve the request, which says nothing about the site (issue #608 told
+  /// the two apart for the user, not for this chain) —
+  /// for [MenuFetchFailureReason.backendRateLimited], this install's
+  /// budget on the server, and for [MenuFetchFailureReason.offline],
+  /// which this adapter reports when the *server* could not reach the
+  /// site, where a device on another network may still reach it, and when
+  /// no answer came to a device that looks offline (issue #637), where
+  /// the device's own reader, asked anyway, fails the same way. Every other
+  /// reason is the site's own answer, which the device would only hear
+  /// again.
   static bool shouldFallBack(MenuFetchFailureReason reason) =>
       reason == MenuFetchFailureReason.backendUnreachable ||
+      reason == MenuFetchFailureReason.backendUnavailable ||
       reason == MenuFetchFailureReason.backendRateLimited ||
       reason == MenuFetchFailureReason.offline;
 
   @override
   bool canHandle(VenueRef ref) =>
-      baseUrl != null && _served.contains(source) && ref.source == source;
+      baseUrl != null && ref.source == MenuSource.website;
 
   @override
   Future<MenuFetchResult> fetch(VenueRef ref) async {
     final baseUrl = this.baseUrl;
     if (baseUrl == null || !canHandle(ref)) return _unsupported;
-    final isWebsite = source == MenuSource.website;
-    if (isWebsite && !_isWebUrl(ref.platformId)) return _unsupported;
+    if (!_isWebUrl(ref.platformId)) return _unsupported;
 
     final options = await _readOptions();
     final headers = <String, String>{
@@ -161,31 +149,26 @@ final class BackendMenuAdapter implements PlatformMenuAdapter {
     };
     final http.Response response;
     try {
-      final Future<http.Response> request;
-      if (isWebsite) {
-        request = _client.post(
-          Uri.parse('${_trimmed(baseUrl)}/v1/website-menu'),
-          headers: <String, String>{
-            ...headers,
-            'Content-Type': 'application/json',
-          },
-          body: jsonEncode(<String, Object?>{
-            'url': ref.platformId,
-            'options': _optionsJson(options),
-          }),
-        );
-      } else {
-        request = _client.get(
-          venueMenuUri(baseUrl, ref, options),
-          headers: headers,
-        );
-      }
-      response = await request.timeout(timeout);
+      response = await _client
+          .post(
+            Uri.parse('${_trimmed(baseUrl)}/v1/website-menu'),
+            headers: <String, String>{
+              ...headers,
+              'Content-Type': 'application/json',
+            },
+            body: jsonEncode(<String, Object?>{
+              'url': ref.platformId,
+              'options': _optionsJson(options),
+            }),
+          )
+          .timeout(timeout);
     } on Exception {
       // http.ClientException, and what IOClient lets through unwrapped: a
       // TLS HandshakeException, a SocketException while the body is read
       // (issue #278). `services/` may not import dart:io to name them.
-      return _unreachable;
+      // A device that looks offline is told so (issue #637).
+      final online = await _connectivity?.isOnline() ?? true;
+      return online ? _unreachable : _offline;
     }
 
     final decoded = _decode(response);
@@ -196,93 +179,54 @@ final class BackendMenuAdapter implements PlatformMenuAdapter {
           : null;
       final reason = rawReason is String ? rawReason : null;
       return MenuFetchFailed(
-        reason: isWebsite
-            ? websiteReasonFor(statusCode, reason)
-            : venueReasonFor(reason),
+        reason: websiteReasonFor(statusCode, reason),
         statusCode: statusCode,
-        pdfFailure: isWebsite ? websitePdfFailureFor(statusCode, reason) : null,
+        pdfFailure: websitePdfFailureFor(statusCode, reason),
       );
     }
     return _fetched(ref, decoded, options);
   }
 
-  /// The `GET` URL for [ref] under [base], asking for an analysis under
-  /// [options]: `{base}/v1/venue-menus/{source}/{platformId}` with the
-  /// platform id percent-encoded as one path segment, then `classify`,
-  /// `netCarbLimitGrams` and one `constraints` per dietary constraint.
-  static Uri venueMenuUri(
-    Uri base,
-    VenueRef ref,
-    ClassificationOptions options,
-  ) {
-    final path =
-        '${_trimmed(base)}/v1/venue-menus/${ref.source.name}/'
-        '${Uri.encodeComponent(ref.platformId)}';
-    return Uri.parse(path).replace(
-      queryParameters: <String, Object>{
-        'classify': 'true',
-        'netCarbLimitGrams': '${options.netCarbLimitGrams}',
-        if (options.dietaryConstraints.isNotEmpty)
-          'constraints': options.dietaryConstraints,
-      },
-    );
-  }
-
-  /// The [MenuFetchFailureReason] for a non-200 answer from the venue
-  /// route whose error body named [reason] (null when it named none).
-  ///
-  /// `notFound` (the platform's 404), `platformChanged` and
-  /// `notARestaurant` (a Wolt shop, issue #476) keep their names;
-  /// `offline` and `timeout` (the server could not reach the platform) are
-  /// [MenuFetchFailureReason.offline]. Anything else — a
-  /// rate limit, a refused header, a validation 422, a route this backend
-  /// does not have, an unknown name — means the backend did not serve the
-  /// request: [MenuFetchFailureReason.backendUnreachable].
-  static MenuFetchFailureReason venueReasonFor(String? reason) =>
-      switch (reason) {
-        'notFound' => MenuFetchFailureReason.notFound,
-        'platformChanged' => MenuFetchFailureReason.platformChanged,
-        'notARestaurant' => MenuFetchFailureReason.notARestaurant,
-        'offline' || 'timeout' => MenuFetchFailureReason.offline,
-        _ => MenuFetchFailureReason.backendUnreachable,
-      };
-
   /// The [MenuFetchFailureReason] for a non-200 [statusCode] from the
   /// website route whose error body named [reason] (null when none).
   ///
-  /// `menuNotFound` keeps its name and `noDishesFound` is
-  /// [MenuFetchFailureReason.websitePdfUnread]; a 502 `badResponse` is the
-  /// linked PDF read with nothing usable, also
-  /// [MenuFetchFailureReason.websitePdfUnread]; a 502 `notConfigured`,
-  /// `timeout` or `rateLimited` is the server unable to run the read, so
-  /// [MenuFetchFailureReason.backendUnreachable] and the device tries its
-  /// own key (#465, as a scan's chain does); every website fetch route
+  /// `menuNotFound` keeps its name and `noDishesFound` and
+  /// `otherLanguage` (a PDF in another script, R5 T5) are
+  /// [MenuFetchFailureReason.websitePdfUnread]; a 502 `notConfigured` is a
+  /// PDF the server's reader could not read, also
+  /// [MenuFetchFailureReason.websitePdfUnread], which the device does not
+  /// retry ([shouldFallBack]); every website fetch route
   /// reason reads as [BackendWebsiteFetcher.reasonFor] reads it (so a 429
   /// `siteRateLimited` is [MenuFetchFailureReason.websiteRateLimited] and
   /// a 429 `rateLimited`, this install's budget,
   /// [MenuFetchFailureReason.backendRateLimited]).
   /// [MenuFetchFailureReason.backendRateLimited] falls back to the device
   /// ([shouldFallBack]), which spends no backend budget.
-  /// Anything else — a refused header (400 `badResponse`), a validation
-  /// 422, a route this backend does not have, an unknown name — is
-  /// [MenuFetchFailureReason.backendUnreachable].
+  /// Anything else is the server not serving the request: a server error
+  /// (any 5xx: a 503 from the server or a proxy in front of it, issue
+  /// #608) is [MenuFetchFailureReason.backendUnavailable], since it did
+  /// answer; a refused header (400 `badResponse`), a validation 422, a
+  /// route this backend does not have or an unknown name is
+  /// [MenuFetchFailureReason.backendUnreachable]. Both fall back to the
+  /// device ([shouldFallBack]).
   static MenuFetchFailureReason websiteReasonFor(
     int statusCode,
     String? reason,
   ) {
-    if (reason == null) return MenuFetchFailureReason.backendUnreachable;
     if (reason == 'menuNotFound') return MenuFetchFailureReason.menuNotFound;
     if (reason == 'noDishesFound' ||
+        reason == 'otherLanguage' ||
         (statusCode == 502 && _pdfUnreadReasons.contains(reason))) {
       return MenuFetchFailureReason.websitePdfUnread;
     }
-    if (statusCode == 502 && _pdfNotRunReasons.contains(reason)) {
-      return MenuFetchFailureReason.backendUnreachable;
-    }
-    if (_websiteFetchReasons.contains(reason)) {
+    // The website fetch route's reasons, which this route passes through
+    // unchanged.
+    if (BackendWebsiteFetcher.wireReasons.contains(reason)) {
       return BackendWebsiteFetcher.reasonFor(reason);
     }
-    return MenuFetchFailureReason.backendUnreachable;
+    return statusCode >= 500
+        ? MenuFetchFailureReason.backendUnavailable
+        : MenuFetchFailureReason.backendUnreachable;
   }
 
   /// Why the website route could not read a PDF menu, when its failure
@@ -296,9 +240,12 @@ final class BackendMenuAdapter implements PlatformMenuAdapter {
         MenuFetchFailureReason.websitePdfUnread) {
       return null;
     }
-    return reason == 'noDishesFound'
-        ? MenuAnalysisFailureReason.noDishesFound
-        : MenuAnalysisFailureReason.badResponse;
+    return switch (reason) {
+      'noDishesFound' => MenuAnalysisFailureReason.noDishesFound,
+      // A PDF written in another script, Russian or Arabic (R5 T5).
+      'otherLanguage' => MenuAnalysisFailureReason.otherLanguage,
+      _ => MenuAnalysisFailureReason.notConfigured,
+    };
   }
 
   /// A 200 body [decoded] as a [MenuFetched] for [ref], or
@@ -323,6 +270,8 @@ final class BackendMenuAdapter implements PlatformMenuAdapter {
     final analysis = rawAnalysis is Map<String, Object?>
         ? MenuAnalysed.tryFrom(rawAnalysis)
         : null;
+    final reusable = _reusable(analysis, options);
+    final ticket = ScanImprovementTicket.tryFrom(decoded['improvement']);
     return MenuFetched(
       menu: Menu(
         venueRef: ref,
@@ -331,7 +280,10 @@ final class BackendMenuAdapter implements PlatformMenuAdapter {
         categories: menu.categories,
         venueName: menu.venueName,
       ),
-      analysis: _reusable(analysis, options) ? analysis : null,
+      analysis: reusable ? analysis : null,
+      dishesJob: reusable && ticket?.kind == ImprovementKind.dishes
+          ? ticket?.id
+          : null,
     );
   }
 
@@ -342,7 +294,7 @@ final class BackendMenuAdapter implements PlatformMenuAdapter {
     ClassificationOptions options,
   ) =>
       analysis != null &&
-      analysis.schemaVersion == MenuResponseParser.schemaVersion &&
+      analysis.schemaVersion == MenuAnalysed.currentSchemaVersion &&
       options.matches(analysis.options);
 
   static Map<String, Object?> _optionsJson(ClassificationOptions options) =>
@@ -377,6 +329,10 @@ final class BackendMenuAdapter implements PlatformMenuAdapter {
 
   static const MenuFetchFailed _unreachable = MenuFetchFailed(
     reason: MenuFetchFailureReason.backendUnreachable,
+  );
+
+  static const MenuFetchFailed _offline = MenuFetchFailed(
+    reason: MenuFetchFailureReason.offline,
   );
 
   static const MenuFetchFailed _unsupported = MenuFetchFailed(

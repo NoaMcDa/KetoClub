@@ -1,11 +1,14 @@
 // Flow test (FLOW_TEST_CONVENTIONS.md, architecture.md §6.2, §18.4; issue
-// #84, D15): the journey of choosing two photographed menu pages on the Scan
-// tab, having the vision model read them, and seeing the transcribed menu
-// headed by the page each dish was read from (issue #296).
+// #84, D15, D32): the journey of choosing two photographed menu pages on the
+// Scan tab, having KetoClub's server read them, and seeing the transcribed
+// menu headed by the page each dish was read from (issue #296).
 //
-// The real `RoutingScannedMenuClassifier`, `VisionMenuClassifier`, prompt
-// builder and response parser run; only the `LlmChatClient` at the far end is
-// faked, so the request the app would send is asserted, not assumed.
+// The real scan path runs — `di.dart`'s `scannedClassifierFor`, the router
+// and `BackendScannedMenuClassifier`; only `POST /v1/scan` at the far end is
+// scripted (`FlowScanServer`), so the request the app sends is asserted, not
+// assumed. The reply is the older transcription shape, parsed on the way
+// back; `scan_keton_pages_flow_test.dart` answers with the server's own
+// reader's body (D33, #506).
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,8 +16,6 @@ import 'package:integration_test/integration_test.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/l10n/generated/app_localizations_en.dart';
 import 'package:ketoclub/models/scanned_menu.dart';
-import 'package:ketoclub/services/classifier/menu_analysis_prompt.dart';
-import 'package:ketoclub/services/llm/llm_chat_client.dart';
 import 'package:ketoclub/widgets/dish_card.dart';
 import 'package:ketoclub/widgets/engine_chip.dart';
 import 'package:ketoclub/widgets/scanned_page_chips.dart';
@@ -54,13 +55,12 @@ void main() {
     testWidgets(
       'two chosen photos are read in one request and shown as a scanned menu',
       (tester) async {
-        // Setup: the real vision path over a faked chat client that will
-        // answer with a valid two-dish transcription, one dish per page.
+        // Setup: the real scan path over a server that will answer with a
+        // valid two-dish transcription, one dish per page.
         _useTallSurface(tester);
         final fakes = FakeAppDependencies();
-        final client = FlowFakeLlmChatClient()
-          ..enqueueReply(validScannedReply(2, pages: [1, 2]));
-        fakes.scannedClassifierOverride = realScannedClassifier(fakes, client);
+        final server = FlowScanServer()..enqueueRead(2, pages: [1, 2]);
+        wireScanServer(fakes, server);
         fakes.pagePicker.images = [
           ScannedPage(mimeType: ScannedPage.png, bytes: whitePngBytes),
           ScannedPage(mimeType: ScannedPage.png, bytes: blackPngBytes),
@@ -91,17 +91,18 @@ void main() {
               .first,
         );
 
-        // Assert: the pages sheet opens at that page, full screen.
-        expect(find.byType(ScannedPagesSheet), findsOneWidget);
+        // Assert: the page opens alone, full screen, with no sheet under
+        // it (#642).
+        expect(find.byType(ScannedPagesSheet), findsNothing);
         expect(
-          tester
-              .widget<ScannedPagesSheet>(find.byType(ScannedPagesSheet))
-              .initialPage,
-          0,
+          find.descendant(
+            of: find.byType(Dialog),
+            matching: find.byType(InteractiveViewer),
+          ),
+          findsOneWidget,
         );
-        expect(find.byType(InteractiveViewer), findsOneWidget);
 
-        // Act: close the full-screen view, then the sheet.
+        // Act: one Close ends the preview.
         await tapAndSettle(
           tester,
           find.descendant(
@@ -109,8 +110,7 @@ void main() {
             matching: find.byTooltip(_en.scannedMenuPagesClose),
           ),
         );
-        await tapAndSettle(tester, find.byTooltip(_en.scannedMenuPagesClose));
-        expect(find.byType(ScannedPagesSheet), findsNothing);
+        expect(find.byType(Dialog), findsNothing);
 
         // Act: drag the first page below the second by its handle.
         await tester.drag(
@@ -119,36 +119,43 @@ void main() {
         );
         await tester.pumpAndSettle();
 
+        // Act: the same reorder without dragging (#589, #615): page 2 up,
+        // then page 1 down, with each row's Move buttons, ends where the
+        // drag did.
+        await tapAndSettle(tester, find.byTooltip(_en.scanScreenMovePageUp(2)));
+        await tapAndSettle(
+          tester,
+          find.byTooltip(_en.scanScreenMovePageDown(1)),
+        );
+
         // Act: analyse the pages.
         await tapAndSettle(tester, _analysePages);
 
-        // Assert: exactly one request, carrying both pages in the order
-        // the user arranged (black first now), under the vision preamble
-        // and the text path's own schema name.
-        expect(client.calls, hasLength(1));
-        final call = client.calls.single;
-        expect(call.images, hasLength(2));
-        expect(call.images.map((image) => image.mimeType), [
-          ChatImagePart.png,
-          ChatImagePart.png,
+        // Assert: exactly one request, to KetoClub's server, carrying both
+        // pages in the order the user arranged (black first now).
+        expect(server.requests, hasLength(1));
+        final pages = server.requests.single.pages;
+        expect(pages.map((page) => page.mimeType), [
+          ScannedPage.png,
+          ScannedPage.png,
         ]);
-        expect(call.images[0].bytes, orderedEquals(blackPngBytes));
-        expect(call.images[1].bytes, orderedEquals(whitePngBytes));
-        expect(
-          call.systemPrompt,
-          contains(MenuAnalysisPrompt.visionPreamble(2)),
-        );
-        expect(call.schemaName, MenuAnalysisPrompt.schemaName);
+        expect(pages[0].bytes, orderedEquals(blackPngBytes));
+        expect(pages[1].bytes, orderedEquals(whitePngBytes));
 
         // Assert: the menu screen shows the transcribed dishes, the
-        // scanned source and the honest "read by AI" line.
+        // scanned source and the way back to the pages.
         expect(find.byType(VerdictCounterTiles), findsOneWidget);
         expect(find.byType(EngineChip), findsOneWidget);
         expect(find.byType(DishCard), findsNWidgets(2));
         expect(find.text(scannedReplyDishNames[0]), findsOneWidget);
         expect(find.text(scannedReplyDishNames[1]), findsOneWidget);
-        expect(find.text(_en.scannedMenuReadByAi), findsOneWidget);
-        expect(find.textContaining(_en.scannedMenuTitle), findsWidgets);
+        expect(find.text(_en.scannedMenuViewPages), findsOneWidget);
+        // Named by its first dishes, labelled a scan (issue #609).
+        expect(
+          find.text('${scannedReplyDishNames[0]}, ${scannedReplyDishNames[1]}'),
+          findsOneWidget,
+        );
+        expect(find.textContaining('${_en.sourceScanned} · '), findsOneWidget);
 
         // Assert: a scan has no price, so no currency symbol anywhere.
         expect(find.textContaining('₪'), findsNothing);
@@ -183,7 +190,8 @@ void main() {
           0,
         );
 
-        // Act: close the full-screen view, then the sheet.
+        // Act: close the full-screen view; a sheet opened at a page from
+        // a page header closes with its preview (#642).
         await tapAndSettle(
           tester,
           find.descendant(
@@ -191,7 +199,6 @@ void main() {
             matching: find.byTooltip(_en.scannedMenuPagesClose),
           ),
         );
-        await tapAndSettle(tester, find.byTooltip(_en.scannedMenuPagesClose));
         expect(find.byType(ScannedPagesSheet), findsNothing);
 
         // Act: open the pages the menu was read from.

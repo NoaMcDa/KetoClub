@@ -28,19 +28,22 @@ import 'package:ketoclub/utils/text_normaliser.dart';
 /// (see [_dietarySentences]). Consent is not a rules concern. Nor is
 /// [ClassificationOptions.netCarbLimitGrams] (issue #57): the vocabulary is
 /// keyword-based and never estimates grams, so there is no numeric green
-/// threshold here for the limit to move; it reaches the LLM's prompt and
-/// `MenuResponseParser` instead. The options are still recorded in
-/// [MenuAnalysed.options], as the interface requires. Never throws, places
-/// every dish it is given, and so never
-/// reports [MenuAnalysed.unclassified].
+/// threshold here for the limit to move. The options are still recorded in
+/// [MenuAnalysed.options], as the interface requires.
 ///
-/// This class does not know *why* it is running instead of the LLM
-/// engine — that reason belongs to `RoutingMenuClassifier`, which calls
+/// The app no longer switches any dietary rule on: the Settings toggles
+/// were removed (owner's decision of 2026-12-07), so every caller passes
+/// no constraint. The rules stay, unchanged, because the golden corpus
+/// pins them to the backend's Python port (D25). Never throws, places
+/// every dish it is given, and so never reports
+/// [MenuAnalysed.unclassified].
+///
+/// This class does not know *why* it is running instead of KetoClub's
+/// server — that reason belongs to `RoutingMenuClassifier`, which calls
 /// it, not to this class's constructor. A direct call therefore stamps
 /// the honest default, [MenuAnalysisFailureReason.notConfigured] ("no
-/// LLM was ever configured for this call"); the router re-stamps the
-/// real reason afterwards with [MenuAnalysed.copyWithEngine], which the
-/// model already provides for exactly this purpose.
+/// server was ever configured for this call"); the router re-stamps the
+/// real reason afterwards with [MenuAnalysed.copyWithEngine].
 @immutable
 final class HeuristicMenuClassifier implements MenuClassifier {
   /// Creates a classifier that stamps results with [clock]'s time.
@@ -83,7 +86,9 @@ final class HeuristicMenuClassifier implements MenuClassifier {
   /// follows, so a green dish a rule catches becomes yellow and a yellow
   /// one gains the extra ask. A dish yellow only because of a dietary rule
   /// gets [dietaryRuleWhyEn]/[dietaryRuleWhyHe], since the carb-component
-  /// `why` would not be true of it.
+  /// `why` would not be true of it. Every reason is written in both
+  /// languages ([AnalysedDish.whyByLanguage], issue #601); `why` is the
+  /// dish's own.
   AnalysedDish _analyse(
     Dish dish,
     ClassificationOptions options, {
@@ -96,7 +101,22 @@ final class HeuristicMenuClassifier implements MenuClassifier {
     // The script a waiter script is read in follows the dish's own
     // text, not the UI locale (architecture.md §12): a Hebrew menu
     // read by an English-UI user still gets a Hebrew script (issue #279).
+    // The reason is written in both languages and shown in the UI's
+    // (issue #601); `why` keeps the dish's.
     final isHebrew = ClassificationRules.isHebrewDish(dish);
+    AnalysedDish judged(
+      DishVerdict verdict, {
+      required String en,
+      required String he,
+      String? modification,
+    }) => AnalysedDish(
+      dishId: dish.id,
+      name: dish.name,
+      verdict: verdict,
+      why: isHebrew ? he : en,
+      whyByLanguage: reasonsByLanguage(en: en, he: he),
+      modification: modification,
+    );
     var match = ClassificationRules.matchDish(dish);
     // A brand or a fruit under a beer or juice heading is that drink
     // (issue #474): the heading names the base the dish text does not.
@@ -112,38 +132,38 @@ final class HeuristicMenuClassifier implements MenuClassifier {
     }
 
     if (match.isNonKeto) {
-      final template = isHebrew ? redWhyHe : redWhyEn;
-      return AnalysedDish(
-        dishId: dish.id,
-        name: dish.name,
-        verdict: DishVerdict.nonKeto,
-        why: template.replaceAll('{base}', match.baseLabel ?? ''),
+      // The base is named as the menu wrote it, in either language's
+      // sentence (§12), as the option-base waiter sentence names it.
+      final base = match.baseLabel ?? '';
+      return judged(
+        DishVerdict.nonKeto,
+        en: redWhyEn.replaceAll('{base}', base),
+        he: redWhyHe.replaceAll('{base}', base),
       );
     }
 
     final dietary = _dietarySentences(text, options, isHebrew: isHebrew);
     if (match.instructions.isNotEmpty || dietary.isNotEmpty) {
-      final String why;
-      if (match.instructions.isNotEmpty) {
-        why = isHebrew ? yellowWhyHe : yellowWhyEn;
-      } else {
-        why = isHebrew ? dietaryRuleWhyHe : dietaryRuleWhyEn;
-      }
-      return AnalysedDish(
-        dishId: dish.id,
-        name: dish.name,
-        verdict: DishVerdict.modifiable,
-        why: why,
-        modification: _joinInstructions([...match.instructions, ...dietary]),
-      );
+      final modification = _joinInstructions([
+        ...match.instructions,
+        ...dietary,
+      ]);
+      return match.instructions.isNotEmpty
+          ? judged(
+              DishVerdict.modifiable,
+              en: yellowWhyEn,
+              he: yellowWhyHe,
+              modification: modification,
+            )
+          : judged(
+              DishVerdict.modifiable,
+              en: dietaryRuleWhyEn,
+              he: dietaryRuleWhyHe,
+              modification: modification,
+            );
     }
 
-    return AnalysedDish(
-      dishId: dish.id,
-      name: dish.name,
-      verdict: DishVerdict.orderAsIs,
-      why: isHebrew ? greenWhyHe : greenWhyEn,
-    );
+    return judged(DishVerdict.orderAsIs, en: greenWhyEn, he: greenWhyHe);
   }
 
   /// The waiter sentence of every dietary rule [options] switches on
@@ -190,7 +210,7 @@ final class HeuristicMenuClassifier implements MenuClassifier {
   /// A newline is the waiter script's line separator whichever engine
   /// wrote it (architecture.md §6.3): `WaiterScriptWidget` splits on it
   /// and numbers each line, as `.design/WaiterCard.dc.html` draws them,
-  /// and the LLM prompt asks for "one instruction per line" too. A single
+  /// and Keton's composer joins its lines the same way. A single
   /// space used to join them here, and README's templates carry no
   /// terminal punctuation ("Swap potato purée for green salad or steamed
   /// vegetables"), so two instructions rendered as one run-on line —

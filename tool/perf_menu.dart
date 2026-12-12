@@ -10,9 +10,7 @@
 /// - **fingerprint** — `TextNormaliser.menuFingerprint`, which a refresh
 ///   runs twice to decide whether to reclassify (issue #49);
 /// - **rules engine** — `HeuristicMenuClassifier.classify`, the fallback
-///   every no-consent or offline open runs;
-/// - **reply parse** — `MenuResponseParser.parse` of a 60-dish AI reply,
-///   the other JSON step the issue names.
+///   every no-consent or offline open runs.
 ///
 /// The 60-dish payloads are generated in code by [syntheticWoltPayload]
 /// and [syntheticTenBisPayload], not read from disk, so [main] runs
@@ -44,11 +42,9 @@ library;
 
 import 'dart:convert';
 
-import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/classifier/heuristic_menu_classifier.dart';
-import 'package:ketoclub/services/classifier/menu_response_parser.dart';
 import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
 import 'package:ketoclub/services/menu/tenbis/tenbis_menu_mapper.dart';
 import 'package:ketoclub/services/menu/wolt/wolt_menu_mapper.dart';
@@ -270,23 +266,6 @@ Map<String, Object?> syntheticTenBisPayload({
   };
 }
 
-/// An AI reply body placing every dish on [menu], in the shape
-/// `MenuResponseParser` accepts: alternately safe as-is and not keto,
-/// so the parser's verdict handling runs rather than a trivial path.
-String syntheticReplyBody(Menu menu) => jsonEncode(<String, Object?>{
-  'dishes': <Map<String, Object?>>[
-    for (final (i, dish) in menu.allDishes.indexed)
-      <String, Object?>{
-        'id': dish.id,
-        'name': dish.name,
-        'verdict': i.isEven ? 'orderAsIs' : 'nonKeto',
-        'why': 'Synthetic verdict for the performance harness.',
-        'modification': null,
-        'net_carbs_estimate': null,
-      },
-  ],
-});
-
 /// A [Clock] frozen at [_fixedNow], so the rules engine reads no wall
 /// clock during a measurement.
 final class _FixedClock implements Clock {
@@ -359,8 +338,8 @@ Future<(double, double)> _time(
 /// order the table prints them.
 ///
 /// Always times the synthetic [dishCount]-dish Wolt and 10bis payloads,
-/// then each of [fixtures] (decode + map only), then fingerprinting, the
-/// rules engine and the reply parser over the synthetic Wolt menu.
+/// then each of [fixtures] (decode + map only), then fingerprinting and
+/// the rules engine over the synthetic Wolt menu.
 /// [runs] measured calls follow [warmup] untimed ones for every step, so
 /// the JIT's first-call compilation is not billed to the first sample.
 Future<List<PerfResult>> runMenuPerf({
@@ -448,29 +427,6 @@ Future<List<PerfResult>> runMenuPerf({
       runs: runs,
       medianMs: rulesMedian,
       maxMs: rulesMax,
-    ),
-  );
-
-  final reply = syntheticReplyBody(menu);
-  const engine = LlmEngine(model: 'perf-harness');
-  final (parseMedian, parseMax) = await _time(
-    () async => MenuResponseParser.parse(
-      reply,
-      source: menu,
-      analysedAt: _fixedNow,
-      engine: engine,
-    ),
-    runs: runs,
-    warmup: warmup,
-  );
-  results.add(
-    PerfResult(
-      label: 'reply parse',
-      dishCount: menuDishes,
-      runs: runs,
-      medianMs: parseMedian,
-      maxMs: parseMax,
-      budgetMs: mappingBudgetMs,
     ),
   );
 

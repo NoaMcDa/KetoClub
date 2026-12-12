@@ -6,9 +6,72 @@ short description.  No setting is imported at module level outside this file;
 callers use the ``get_settings`` dependency or import ``settings`` directly.
 """
 
+import logging
+from collections.abc import Iterable
 from functools import lru_cache
+from typing import Annotated, Any, Final, Literal, cast, get_args
 
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic import AliasChoices, Field, SecretStr, field_validator, model_validator
+from pydantic_settings import (
+    BaseSettings,
+    PydanticBaseSettingsSource,
+    SettingsConfigDict,
+)
+
+from app.keto.models import MenuSourceName
+
+RENAMED_SETTINGS: Final[dict[str, str]] = {
+    "VISION_MAX_IMAGES": "SCAN_MAX_PAGES",
+    "VISION_MAX_IMAGE_BYTES": "SCAN_MAX_PAGE_BYTES",
+}
+"""Settings renamed when the scan limits were set for hosting (D35), old
+name to new. An old name is still read, as an alias, with a warning naming
+it at startup; the new name wins when both are set."""
+
+
+def _warn_renamed(names: Iterable[str]) -> None:
+    """One warning naming each old name in ``names`` and its new name."""
+    renamed = sorted(name for name in names if name in RENAMED_SETTINGS)
+    if renamed:
+        logging.getLogger("ketoclub.config").warning(
+            "settings renamed (D35), still read; use the new names: %s",
+            ", ".join(f"{old} -> {RENAMED_SETTINGS[old]}" for old in renamed),
+        )
+
+
+def _names_in(source: PydanticBaseSettingsSource) -> list[str]:
+    """The variable names an environment or ``.env`` source holds (loaded
+    when it is built), upper-cased where it ignores case (the environment
+    on Windows, whose names it lower-cases)."""
+    names: Iterable[str] = getattr(source, "env_vars", {})
+    if getattr(source, "case_sensitive", True):
+        return list(names)
+    return [name.upper() for name in names]
+
+
+_SOURCE_NAMES: frozenset[str] = frozenset(get_args(MenuSourceName))
+"""Every ``MenuSourceName``: the names ``KETON_SOURCES`` may list."""
+
+
+def parse_sources(
+    raw: str, setting: str = "KETON_SOURCES"
+) -> frozenset[MenuSourceName]:
+    """``KETON_SOURCES`` (or another source list named ``setting``, such as
+    ``PREDICTION_LOG_SKIP_SOURCES``) as a set of source names (#536).
+
+    Names are separated by commas; spaces around them are ignored, an empty
+    entry is skipped, a repeated name counts once, and ``""`` is no source
+    at all. An unknown name raises ``ValueError`` naming it, so a typo fails
+    at startup rather than silently sending a source to the rule engine.
+    """
+    names = {name.strip() for name in raw.split(",") if name.strip()}
+    unknown = sorted(names - _SOURCE_NAMES)
+    if unknown:
+        known = ", ".join(sorted(_SOURCE_NAMES))
+        raise ValueError(
+            f"{setting} names unknown source(s) {', '.join(unknown)}; known: {known}"
+        )
+    return frozenset(cast(MenuSourceName, name) for name in names)
 
 
 class Settings(BaseSettings):
@@ -16,72 +79,299 @@ class Settings(BaseSettings):
 
     Defaults are chosen so the server starts without any .env file and serves
     the health endpoint immediately.  Production deployments set at least
-    GEMINI_API_KEY and ADMIN_TOKEN.
+    ADMIN_TOKEN, and CLASSIFIER_ENGINE with a Keton bundle.
     """
 
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",
         case_sensitive=True,
+        # A name no setting reads is ignored, with the warning below, rather
+        # than refused: a .env line an older release read must not stop the
+        # server, and refusing it would quote its value (perhaps a key).
+        extra="ignore",
     )
 
-    # --- LLM ------------------------------------------------------------------
-    # The server's Gemini API key.  Absent → /v1/chat returns notConfigured.
-    # Sent upstream only as the ``x-goog-api-key`` header, never in a URL.
-    GEMINI_API_KEY: str = ""
-    # Model id in the generateContent path (#100).
-    GEMINI_MODEL: str = "gemini-3.5-flash"
-    # Upstream Gemini host.  Never taken from a request, for the same reason
-    # as WOLT_BASE_URL; tests point respx at the default.
-    GEMINI_BASE_URL: str = "https://generativelanguage.googleapis.com"
-    # generationConfig.maxOutputTokens.  A reply that hits it ends MAX_TOKENS
-    # and is badResponse, so this must exceed what a full menu's verdicts
-    # take: a 118-dish Hebrew menu (why + modification per dish, Hebrew at
-    # roughly a token per character) needs well over the 8192 this once was
-    # (#188). 65536 is the ceiling of the Flash family this backend targets;
-    # a successor with a lower one answers 400 and this must come down with it.
-    GEMINI_MAX_OUTPUT_TOKENS: int = 65536
-    # generationConfig.thinkingConfig.thinkingBudget.  Thinking tokens count
-    # against the output budget above, and this is a classification task
-    # with a strict schema, so the default spends none on thinking.
-    GEMINI_THINKING_BUDGET: int = 0
-    # When true, an upstream error reply's ``error.message`` and its
-    # ``details[].reason`` entries are logged (key redacted) on top of the
-    # always-on ``error_status`` line.  Off by default: Google's message can
-    # quote the request, and the status enum is what the app acts on.
-    GEMINI_LOG_UPSTREAM_ERRORS: bool = False
+    # --- Names no setting reads ---------------------------------------------
+    @model_validator(mode="before")
+    @classmethod
+    def _warn_about_unread_settings(cls, data: Any) -> Any:
+        """Logs one warning naming every input no setting reads, never its
+        value: a setting an older release read, or a typo of a live one
+        (``KETON_SORCES``). Each is then ignored (``extra="ignore"``) and the
+        server starts without it.
 
-    # --- Vision (D15, #170) ---------------------------------------------------
-    # Bounds on the optional ``images`` of POST /v1/chat: menu pages sent to
-    # Gemini as inline_data parts.  Over either → 422 with no upstream call.
-    # A phone-compressed menu photo is well under 3 MiB; six covers a
-    # multi-page menu.  Gemini bounds the whole inline request too, so a
-    # worst-case 6 x 3 MiB body can still be refused upstream (a 400, which
-    # this route answers as badResponse).
-    VISION_MAX_IMAGES: int = 6
-    VISION_MAX_IMAGE_BYTES: int = 3 * 1024 * 1024
+        Only ``.env`` lines and explicit arguments can be unread: an
+        environment variable is looked up by setting name, so the process
+        environment never shows up here.
+        """
+        if not isinstance(data, dict):
+            return data
+        unread = sorted(
+            name
+            for name in data
+            if name not in cls.model_fields and name not in RENAMED_SETTINGS
+        )
+        if unread:
+            logging.getLogger("ketoclub.config").warning(
+                "settings that nothing reads, ignored; delete them from .env: %s",
+                ", ".join(unread),
+            )
+        return data
 
-    # --- Proxy ----------------------------------------------------------------
-    # Wolt host of the by-name venue search POST (#123). The menu proxy
-    # (#95) called this host too until #168 moved it to the assortment
-    # endpoint on WOLT_CONSUMER_BASE_URL.
-    # Never taken from a request — hard-coded here so a misconfigured client
-    # cannot redirect the proxy to an arbitrary host.
-    WOLT_BASE_URL: str = "https://restaurant-api.wolt.com"
-    # Upstream 10bis host for the proxy route (#122).
-    # Never taken from a request, for the same reason as WOLT_BASE_URL.
-    TENBIS_BASE_URL: str = "https://www.10bis.co.il"
-    # Wolt's consumer host: the menu proxy's consumer-assortment endpoint
-    # (#168) and the "venues near a point" discovery page (#123). Never
-    # taken from a request, for the same reason as WOLT_BASE_URL.
-    WOLT_CONSUMER_BASE_URL: str = "https://consumer-api.wolt.com"
-    # Wolt's own web-client version string, sent as both `client-version`
-    # and `clientversionnumber` on menu and discovery requests (#123,
-    # #168). A bare discovery request without it is
-    # reported to answer 410 "update the app"
-    # (phase2_discovery_research.md §2.2); bump this when Wolt's web
-    # client moves on.
-    WOLT_CLIENT_VERSION: str = "1.16.125"
+    @model_validator(mode="before")
+    @classmethod
+    def _warn_renamed_settings(cls, data: Any) -> Any:
+        """Warns for every ``RENAMED_SETTINGS`` old name given as an
+        argument (D35); ``.env`` and the environment are checked in
+        ``settings_customise_sources``. The value is still read through
+        the field's alias; this only says which name to use instead."""
+        if isinstance(data, dict):
+            _warn_renamed(data)
+        return data
+
+    @classmethod
+    def settings_customise_sources(
+        cls,
+        settings_cls: type[BaseSettings],
+        init_settings: PydanticBaseSettingsSource,
+        env_settings: PydanticBaseSettingsSource,
+        dotenv_settings: PydanticBaseSettingsSource,
+        file_secret_settings: PydanticBaseSettingsSource,
+    ) -> tuple[PydanticBaseSettingsSource, ...]:
+        """The default sources, unchanged, after warning for any old setting
+        name the environment or ``.env`` holds (D35): those sources hand
+        its value on under the new name, so the validator above never sees
+        the old one."""
+        _warn_renamed(_names_in(env_settings) + _names_in(dotenv_settings))
+        return init_settings, env_settings, dotenv_settings, file_secret_settings
+
+    # --- Keton, the trained dish classifier (#522) ----------------------------
+    # A local folder holding the Keton bundle: model.onnx (fp32),
+    # tokenizer.json and model_card.json. Empty → no bundle: nothing is
+    # loaded, onnxruntime is never imported, and the server answers exactly
+    # as without Keton. A bundle that fails to load is logged once and
+    # reported as notConfigured; the server still starts.
+    MODEL_BUNDLE_PATH: str = ""
+    # The pin (#520): the bundle at MODEL_BUNDLE_PATH must be keton-<this
+    # version>, the card's "version" (e.g. "0.4"). Set together with
+    # MODEL_BUNDLE_SHA256; both empty → no pin, nothing is hashed and the
+    # bundle loads as before #520.
+    MODEL_BUNDLE_VERSION: str = ""
+    # The pin's checksum (#520): the sha256 of the bundle's model_card.json.
+    # The card records the sha256 of model.onnx and tokenizer.json itself, so
+    # this one digest covers all three files. Set → the bundle is verified at
+    # startup before it loads (the 563 MB graph is hashed, off the event
+    # loop); a bundle that does not match is not loaded, logged once, and
+    # reported as notConfigured. Also what fetch_model_bundle.py checks.
+    MODEL_BUNDLE_SHA256: str = ""
+    # Where tools/fetch_model_bundle.py downloads the bundle from (#520): the
+    # https address the three files are published under, each fetched as
+    # <MODEL_BUNDLE_URL>/<file name>. No default and never read by the
+    # server itself; refused without MODEL_BUNDLE_SHA256 and
+    # MODEL_BUNDLE_VERSION, and refused unless it is https.
+    MODEL_BUNDLE_URL: str = ""
+    # A Hugging Face access token with read access to the private repository
+    # MODEL_BUNDLE_URL points into (#520). Read by
+    # tools/fetch_model_bundle.py only, never by the server itself. Sent as
+    # "Authorization: Bearer <token>" and only to the host of
+    # MODEL_BUNDLE_URL: never across a redirect to another host, never in a
+    # log line, a reason or a repr (SecretStr). Empty → no header is sent.
+    MODEL_BUNDLE_TOKEN: SecretStr = SecretStr("")
+    # Most dishes in one ONNX Runtime run; a batch is padded to its longest
+    # dish. 1, measured by #532: on the CPU one dish a run was the fastest
+    # (batches of 8 took 24-40% longer at one thread, 16 and 32 longer
+    # still) and the leanest (a batch of 32 peaked at 3.5 GiB). See
+    # "Keton's latency and memory budget" in README.md.
+    MODEL_BATCH_SIZE: int = 1
+    # ONNX Runtime's intra-op thread count (0 lets it use every core).
+    # 1, measured by #532: right for a one-vCPU host. On a bigger host set
+    # it to the cores Keton may use: 2 threads ran a menu about 1.7 times
+    # as fast and 4 threads about 2.5 times.
+    MODEL_THREADS: int = 1
+    # Which engine analyses a text menu (#527), and Keton's kill switch
+    # (#536). "off": every text menu is answered by the rule engine stamped
+    # notConfigured, and no bundle is loaded at startup. "keton": the
+    # analysis cache, Keton, then the rule engine, for a source listed in
+    # KETON_SOURCES. "keton" with no bundle loaded, or for a source not
+    # listed, answers with the rule engine stamped notConfigured. Any other
+    # value fails at startup.
+    CLASSIFIER_ENGINE: Literal["off", "keton"] = "off"
+    # The menu sources Keton answers when CLASSIFIER_ENGINE is keton (#536):
+    # comma-separated MenuSourceName values ("wolt,tenbis"); spaces are
+    # ignored, a repeat counts once, "" is none, and an unknown name fails at
+    # startup. A plain string, because pydantic-settings would decode a list
+    # field as JSON. A source not listed gets the rule engine. Read it as
+    # ``keton_sources``. The default is every source with a converter
+    # (``app.model.sources.CONVERTERS``), the owner's decision on #504
+    # (2026-12-03): "Keton answers everything for now; we will make more
+    # model versions." tabit and ontopo have no converter yet.
+    KETON_SOURCES: str = "wolt,tenbis,scan,website"
+    # How many Keton inferences run at once across the whole server (#527).
+    # One request's dishes already run as one sorted, batched job, so extra
+    # requests wait their turn instead of competing for the same cores.
+    # Measured (#552, docs/KETON_BUDGET.md): on one CPU a second slot
+    # answered no more menus a minute (2.38 against 2.32 at 150 dishes) and
+    # delayed the first answer (43.5 s against 24.2 s), and two inferences
+    # sharing a CPU each take twice as long past the deadline. On more
+    # cores, raise MODEL_THREADS before this.
+    MODEL_MAX_CONCURRENT_INFERENCES: Annotated[int, Field(ge=1)] = 1
+    # The latest a Keton inference may start, in seconds from the start of
+    # the request's Keton step (#552). A request still waiting for an
+    # inference slot then answers at once with the rule engine stamped
+    # timeout: not cached, counted as queue_timeout. A free slot is taken
+    # whatever the time, and a running inference is never
+    # interrupted, so the latest answer is this plus one menu's run. 45:
+    # with the menu fetch (at most 20 s) and a 100-dish menu on the 1-vCPU
+    # estimate (37 s, docs/KETON_BUDGET.md), that is about 102 s, under the
+    # app's 120 s wait.
+    KETON_DEADLINE_SECONDS: Annotated[float, Field(ge=1)] = 45
+    # The most dishes of one menu Keton reads (#552): the first this many,
+    # in menu order. The rest take the rule engine's verdict inside the
+    # Keton analysis, as a dish whose input did not validate does, and are
+    # counted. 100: a 100-dish menu took at most 18.4 s on one logical
+    # processor here, 36.9 s on the 1-vCPU estimate (twice that), inside
+    # the deadline; 83% of 728 Wolt menus have no more.
+    KETON_MAX_DISHES: Annotated[int, Field(ge=1)] = 100
+    # The second pass (D38): a live answer that left dishes past
+    # KETON_MAX_DISHES to the rule engine also carries an improvement
+    # ticket, and a background job judges those dishes with Keton, writes
+    # the whole analysis to the analysis cache and answers it at
+    # GET /v1/scan/improvements/{id}. On by default, unlike most switches
+    # here, by the owner's decision of 2026-12-08: it costs only this
+    # server's CPU, and only when no live request wants Keton (it never
+    # queues for a slot, and holds one for at most KETON_MAX_DISHES
+    # dishes at a time). Off: every answer is exactly what it was before.
+    KETON_BACKGROUND_TAIL: bool = True
+    # The most menu jobs waiting. A capped answer past it carries no
+    # ticket and keeps its rules verdicts. Each holds one menu (a
+    # /v1/classify body is at most 768 KiB), so 20 hold at most 15 MiB.
+    KETON_TAIL_MAX_QUEUE: Annotated[int, Field(ge=0)] = 20
+    # The longest one menu job may run, waiting for idle slots included,
+    # in seconds; past it the job is failed. 1800: a 1000-dish menu is ten
+    # 100-dish inferences, about 6 minutes on the 1-vCPU estimate.
+    KETON_TAIL_JOB_TIMEOUT_SECONDS: Annotated[float, Field(gt=0)] = 1800
+    # How long a finished menu job's answer is kept, in seconds. The app
+    # follows a job for 30 minutes; the analysis cache keeps the result
+    # for ANALYSIS_CACHE_TTL_SECONDS whatever this says.
+    KETON_TAIL_RESULT_TTL_SECONDS: Annotated[int, Field(ge=1)] = 3600
+
+    # --- Keton's prediction log (#535) -----------------------------------------
+    # A MongoDB connection string. Empty → the log is off: pymongo is never
+    # imported and no connection is opened. Set (with CLASSIFIER_ENGINE
+    # keton) → every dish Keton decides is written, in the background, to
+    # the "predictions" collection: the dish input, Keton's raw output and
+    # verdict, the bundle version, the menu source and a timestamp, never an
+    # install id. A secret: never logged.
+    MONGODB_URI: str = ""
+    # The database that holds the "predictions" collection.
+    MONGODB_DATABASE: str = "ketoclub"
+    # One bound, in milliseconds, on choosing a server, connecting and each
+    # operation. A write past it is dropped; the request never waits for it.
+    MONGODB_TIMEOUT_MS: Annotated[int, Field(ge=1)] = 2000
+    # Sources whose predictions are NOT logged (open point of #535): comma-
+    # separated MenuSourceName values, parsed like KETON_SOURCES. Default:
+    # none, so a pasted menu ("scan") is logged like any other source; set
+    # "scan" to leave typed or pasted text out of the log.
+    PREDICTION_LOG_SKIP_SOURCES: str = ""
+    # How many days a record is kept (open point of #535). 0, the default,
+    # keeps records until someone deletes them; a positive number adds a
+    # TTL index on created_at, so MongoDB deletes a record that many days
+    # after it was first written.
+    MONGODB_RETENTION_DAYS: Annotated[int, Field(ge=0)] = 0
+
+    # --- Scans (D15, D33, D35; #506) -------------------------------------------
+    # Bounds on the pages of POST /v1/scan, chosen for hosting (D35): six
+    # pages of 3 MiB, base64-encoded in one JSON body, are about 24 MiB,
+    # under the 32 MiB a Cloud Run request may carry. More pages → 422; a
+    # page over SCAN_MAX_PAGE_BYTES once decoded → 413 tooLarge; a body over
+    # what the two allow → 413 payloadTooLarge. The app keeps every page
+    # under the same numbers (lib/utils/constants.dart maxScanPages and
+    # maxScanPageBytes, pinned equal by tests/test_scan_limits.py): a
+    # photograph is about 300 KB once picked, and a PDF over the page cap is
+    # shrunk on the device. Renamed from VISION_MAX_IMAGES and
+    # VISION_MAX_IMAGE_BYTES, which are still read (RENAMED_SETTINGS).
+    SCAN_MAX_PAGES: int = Field(
+        default=6,
+        ge=1,
+        validation_alias=AliasChoices("SCAN_MAX_PAGES", "VISION_MAX_IMAGES"),
+    )
+    SCAN_MAX_PAGE_BYTES: int = Field(
+        default=3 * 1024 * 1024,
+        ge=1,
+        validation_alias=AliasChoices("SCAN_MAX_PAGE_BYTES", "VISION_MAX_IMAGE_BYTES"),
+    )
+    # Tesseract 5, which reads photographed pages and PDF pages with no text
+    # layer (D33, #505): the executable's full path, or a name on PATH. Empty
+    # → no such page can be read, so a scan of photographs answers 503
+    # notConfigured, while a PDF whose pages carry text is still read. A
+    # command that cannot be found is logged once at startup and treated as
+    # empty. Windows: the full path to tesseract.exe; Debian: "tesseract",
+    # after `apt install tesseract-ocr tesseract-ocr-heb`.
+    TESSERACT_CMD: str = ""
+    # The directory holding heb.traineddata and eng.traineddata. Empty →
+    # Tesseract's own default (TESSDATA_PREFIX, or beside its install).
+    TESSDATA_DIR: str = ""
+    # How long Tesseract may take over one page, in seconds. A page past it
+    # adds nothing to the menu; the scan answers with what the others gave.
+    OCR_PAGE_TIMEOUT_SECONDS: Annotated[float, Field(gt=0)] = 30
+    # How many scans are read at once across the server. A photographed page
+    # keeps one core busy for one to four seconds (#505, #506) and one scan's
+    # pages are read one after another, so a second scan waits its turn
+    # rather than competing for the same core.
+    SCAN_MAX_CONCURRENT_READS: Annotated[int, Field(ge=1)] = 1
+    # The second reader for photographed pages (#561, #564): ``tesseract``
+    # (the default) runs no Surya code at all; ``surya`` builds a Surya
+    # reader (app.reading.surya) for the background job (#567) to call. Off
+    # by default because Surya takes minutes a page on a CPU (#562) and
+    # carries Datalab's licence (#563). POST /v1/scan never waits for it.
+    SCAN_PHOTO_READER: Literal["tesseract", "surya"] = "tesseract"
+    # Where a running llama-server serving Surya 2.5 answers, e.g.
+    # http://127.0.0.1:8094 (its root; a trailing /v1 is accepted). The
+    # backend never starts that server: it only sends it HTTP. Required when
+    # SCAN_PHOTO_READER is surya, ignored otherwise.
+    SURYA_SERVER_URL: str = ""
+    # How long Surya may take over one page, both attempts together, in
+    # seconds. #505 measured 200-490 s a page on eight desktop cores; a page
+    # past it is read by Tesseract instead and marked partly read.
+    SURYA_PAGE_TIMEOUT_SECONDS: Annotated[float, Field(gt=0)] = 600
+
+    # --- Scan improvement jobs (#567) ------------------------------------------
+    # Read only when SCAN_PHOTO_READER is surya. The jobs live in this
+    # process's memory: a restart loses queued and finished ones, whose ids
+    # then answer 404, and the app keeps the first reading.
+    # How many jobs run at once. 1: Surya keeps every core of the host busy
+    # for minutes a page (#561), so a second job would only slow the first.
+    SCAN_IMPROVE_WORKERS: Annotated[int, Field(ge=1)] = 1
+    # The most jobs waiting for a worker. A scan past it gets no improvement
+    # field (never an error) and keeps its first reading. 5: a six-page job
+    # takes up to about 50 minutes on 8 cores (490 s a page), so a fifth job
+    # waits hours already, and each waiting job holds its pages (at most
+    # SCAN_MAX_PAGES x SCAN_MAX_PAGE_BYTES, 18 MiB) in memory.
+    SCAN_IMPROVE_MAX_QUEUE: Annotated[int, Field(ge=0)] = 5
+    # The longest one job may run, in seconds; past it the job is failed and
+    # the reader is asked to stop at its next page. 3600: six pages at the
+    # slowest measured 490 s, with room to spare.
+    SCAN_IMPROVE_JOB_TIMEOUT_SECONDS: Annotated[float, Field(gt=0)] = 3600
+    # How long a finished (done or failed) job's answer is kept, in seconds;
+    # after it the id answers 404. 24 hours: a user who closed the app gets
+    # the better reading when they reopen the menu the same day.
+    SCAN_IMPROVE_RESULT_TTL_SECONDS: Annotated[int, Field(ge=1)] = 86400
+    # Per-install, minute-window-only limit on GET
+    # /v1/scan/improvements/{id}. The app polls once every 20 s (3 a minute);
+    # 30 leaves room for several scans polled at once, so a poll is never
+    # refused.
+    SCAN_IMPROVE_STATUS_RATE_LIMIT_PER_MINUTE: Annotated[int, Field(ge=1)] = 30
+
+    # Fix misread Hebrew words in what Tesseract reads (#570): a word the
+    # food lexicon (app/reading/word_fix_lexicon.json) does not know is
+    # replaced by the nearest food word when they differ only by letters
+    # that look alike. Numbers, prices, Latin words and a PDF's text layer
+    # are never touched. Off by default: the research of 4 December 2026
+    # measured 1 to 2 points of Keton agreement on photographs and a few
+    # words damaged for every hundred fixed; see docs/OCR_RESEARCH.md for
+    # the served reader's own numbers before turning it on.
+    SCAN_WORD_FIX: bool = False
 
     # --- Website menus (D19, #181) --------------------------------------------
     # The User-Agent every POST /v1/website/fetch request sends: it names the
@@ -90,10 +380,13 @@ class Settings(BaseSettings):
     WEBSITE_USER_AGENT: str = (
         "KetoClubBot/1.0 (+https://github.com/NoaMcDa/KetoClub; menu reader)"
     )
-    # Size caps. A PDF goes on to Gemini as one inline part, so its cap is
-    # VISION_MAX_IMAGE_BYTES; a page over the HTML cap is not a menu page.
+    # Size caps. A page over the HTML cap is not a menu page. A PDF menu is
+    # downloaded up to the PDF cap (D35): POST /v1/website-menu reads it here,
+    # within the reader's own page caps, and nothing that size is uploaded
+    # (POST /v1/website/fetch hands it to a phone, which shrinks it to a scan
+    # page before /v1/scan). The app's websiteMaxPdfBytes is the same number.
     WEBSITE_MAX_HTML_BYTES: int = 2 * 1024 * 1024
-    WEBSITE_MAX_PDF_BYTES: int = 3 * 1024 * 1024
+    WEBSITE_MAX_PDF_BYTES: int = 32 * 1024 * 1024
     # robots.txt is read up to this many bytes (RFC 9309 asks for at least
     # 500 KiB) and cached per host, in memory, for this long.
     WEBSITE_MAX_ROBOTS_BYTES: int = 512 * 1024
@@ -118,8 +411,8 @@ class Settings(BaseSettings):
     # Photon (OpenStreetMap data, no key). When false the router is not
     # mounted at all, so the route answers 404 like any unknown path.
     PLACE_SEARCH_ENABLED: bool = True
-    # Photon host. Never taken from a request, for the same reason as
-    # WOLT_BASE_URL.
+    # Photon host. Never taken from a request, so a misconfigured client
+    # cannot point the server at an arbitrary host.
     GEOCODER_BASE_URL: str = "https://photon.komoot.io"
     # The User-Agent every geocoder request sends: it names the caller and a
     # contact URL, so Photon's operators can see who is calling. Their public
@@ -129,12 +422,13 @@ class Settings(BaseSettings):
         "KetoClub/1.0 (+https://github.com/NoaMcDa/KetoClub; place search)"
     )
     # Per-install-ID, minute-window-only limit on POST /v1/places/search; no
-    # daily cap, the discovery limiter's pattern.
+    # daily cap.
     PLACE_SEARCH_RATE_LIMIT_PER_MINUTE: int = 20
 
     # --- Menu store (#310) -----------------------------------------------------
     # POST /v1/menus and GET /v1/menus/{source}/{platform_id}: an anonymous
-    # shared store of opened menus, keyed by venue and never by install id.
+    # shared store of opened menus, keyed by venue and never by install id;
+    # scanned, pasted and website menus only, never Wolt or 10bis (D39).
     # When false the menus router is not mounted at all, so both routes
     # answer 404 like any unknown path.
     MENU_STORE_ENABLED: bool = True
@@ -142,6 +436,15 @@ class Settings(BaseSettings):
     # Content-Length and the body actually read.  Over it → 413
     # payloadTooLarge before any parsing.
     MENU_STORE_MAX_BODY_BYTES: int = 1_048_576
+
+    # --- The map's restaurants (#652) ------------------------------------------
+    # GET /v1/restaurants?bbox=... and GET /v1/restaurants/{source}/{id}: the
+    # stored menus that have coordinates, for a map. When false the router is
+    # not mounted at all, so both routes answer 404 like any unknown path.
+    RESTAURANTS_ENABLED: bool = True
+    # Per-install-ID, minute-window-only limit on both routes together; no
+    # daily cap. A map pans and zooms, and each move is one area query.
+    RESTAURANTS_RATE_LIMIT_PER_MINUTE: int = 60
 
     # --- Host header (#271) -----------------------------------------------------
     # Comma-separated host names a request's Host header may carry (any port).
@@ -166,40 +469,29 @@ class Settings(BaseSettings):
     ADMIN_TOKEN: str = ""
 
     # --- Cache TTLs -----------------------------------------------------------
-    # Raw Wolt body cache TTL seconds (proxy route, #95).
-    MENU_CACHE_TTL_SECONDS: int = 3600
-    # Shared LLM completion cache TTL seconds (#103).
-    CHAT_CACHE_TTL_SECONDS: int = 86400
-    # Discovery response cache TTL seconds (#123). Shorter than
-    # MENU_CACHE_TTL_SECONDS: a venue list (opens/closes, online state)
-    # changes far more often than a menu.
-    DISCOVERY_CACHE_TTL_SECONDS: int = 300
-    # The D25 analysis cache (#333): one complete LLM analysis per menu
-    # fingerprint, model, schema version and options. A week: a menu's dish
-    # text rarely changes, and a changed one is a different fingerprint.
+    # The D25 analysis cache (#333): one complete Keton analysis per menu
+    # digest, bundle version and copy, and schema version (no options,
+    # #552). A week: a menu's dish text rarely changes, and a changed one is
+    # a different digest.
     ANALYSIS_CACHE_TTL_SECONDS: int = 604800
 
     # --- Rate limits ----------------------------------------------------------
-    # Per-install-ID limits on /v1/chat and write endpoints (#101), the menu
-    # store's POST /v1/menus (#310) among them: one bucket shared by both.
+    # Per-install-ID limits on the write endpoints (#101): the menu store's
+    # POST /v1/menus (#310).
     RATE_LIMIT_PER_MINUTE: int = 5
     RATE_LIMIT_PER_DAY: int = 40
-    # Per-install-ID, minute-window-only limit on the two discovery routes
-    # (#123) — no daily cap. Wolt itself throttles a bursty caller
-    # (phase2_discovery_research.md §2.3), so this exists to protect the
-    # backend's own IP, not to ration a scarce upstream quota.
-    DISCOVERY_RATE_LIMIT_PER_MINUTE: int = 20
-    # Per-install-ID limit on the D25 analysis bucket (#333): spent only when
-    # a Gemini call is about to be made, never on an analysis-cache hit and
-    # never for a rules-only result.
-    ANALYSIS_RATE_LIMIT_PER_MINUTE: int = 10
-    ANALYSIS_RATE_LIMIT_PER_DAY: int = 60
-    # The text half of the largest POST /v1/chat body, in bytes (#269): both
-    # prompts (420,000 characters at most, which JSON may escape to six bytes
-    # each), the response schema and the JSON around them. The images'
-    # allowance (VISION_MAX_IMAGES parts of VISION_MAX_IMAGE_BYTES, base64)
-    # is added on top. Over the sum → 413 payloadTooLarge before parsing.
-    CHAT_MAX_TEXT_BODY_BYTES: int = 3 * 1024 * 1024
+    # Per-install-ID limit on Keton analyses (#527): spent only when an
+    # inference is about to run, never on an analysis-cache hit and never for
+    # a rules-only result. An empty bucket is the rule engine stamped
+    # rateLimited, never a 429. Measured (#552,
+    # docs/KETON_BUDGET.md): 3 a minute is what one instance answers within
+    # the deadline on the 1-vCPU estimate (6.28 60-dish menus a minute on
+    # one logical processor here, halved; a fourth menu at once would start
+    # past the deadline). 180 a day is an hour of that: Keton costs no
+    # money, so the day cap only stops one install from holding the one
+    # instance all day.
+    KETON_RATE_LIMIT_PER_MINUTE: int = 3
+    KETON_RATE_LIMIT_PER_DAY: int = 180
     # Largest POST /v1/classify body in bytes (768 KiB), checked against
     # Content-Length and the body actually read. Over it → 413
     # payloadTooLarge before any parsing.
@@ -215,9 +507,73 @@ class Settings(BaseSettings):
         ]
 
     @property
-    def llm_configured(self) -> bool:
-        """True when the server holds a Gemini key."""
-        return bool(self.GEMINI_API_KEY)
+    def keton_selected(self) -> bool:
+        """True when ``CLASSIFIER_ENGINE`` is ``keton``. Keton answers only
+        when a bundle is loaded as well (``app.state.keton``)."""
+        return self.CLASSIFIER_ENGINE == "keton"
+
+    @model_validator(mode="after")
+    def _surya_needs_a_server(self) -> "Settings":
+        """Refuses ``SCAN_PHOTO_READER=surya`` with no http(s)
+        ``SURYA_SERVER_URL`` at startup (#564): the reader would have
+        nothing to talk to."""
+        if (
+            self.SCAN_PHOTO_READER == "surya"
+            and not self.SURYA_SERVER_URL.strip()
+            .lower()
+            .startswith(("http://", "https://"))
+        ):
+            raise ValueError(
+                "SCAN_PHOTO_READER=surya needs SURYA_SERVER_URL (http:// or https://)"
+            )
+        return self
+
+    @property
+    def surya_selected(self) -> bool:
+        """True when ``SCAN_PHOTO_READER`` is ``surya`` (#564)."""
+        return self.SCAN_PHOTO_READER == "surya"
+
+    @field_validator("KETON_SOURCES")
+    @classmethod
+    def _known_sources(cls, value: str) -> str:
+        """Refuses an unknown source name at startup (#536)."""
+        parse_sources(value)
+        return value
+
+    @field_validator("SCAN_PHOTO_READER")
+    @classmethod
+    def _known_photo_reader(cls, value: str) -> str:
+        """Refuses a photo reader other than ``tesseract`` or ``surya`` at
+        startup (#561)."""
+        if value not in ("tesseract", "surya"):
+            raise ValueError("SCAN_PHOTO_READER must be tesseract or surya")
+        return value
+
+    @property
+    def keton_sources(self) -> frozenset[MenuSourceName]:
+        """``KETON_SOURCES`` parsed: the sources Keton answers (#536)."""
+        return parse_sources(self.KETON_SOURCES)
+
+    @property
+    def prediction_log_configured(self) -> bool:
+        """True when ``MONGODB_URI`` is set: Keton's prediction log is on
+        (#535). It writes only while ``CLASSIFIER_ENGINE`` is ``keton``."""
+        return bool(self.MONGODB_URI)
+
+    @field_validator("PREDICTION_LOG_SKIP_SOURCES")
+    @classmethod
+    def _known_skipped_sources(cls, value: str) -> str:
+        """Refuses an unknown source name at startup (#535)."""
+        parse_sources(value, "PREDICTION_LOG_SKIP_SOURCES")
+        return value
+
+    @property
+    def prediction_log_skip_sources(self) -> frozenset[MenuSourceName]:
+        """``PREDICTION_LOG_SKIP_SOURCES`` parsed: the sources whose
+        predictions are never logged (#535)."""
+        return parse_sources(
+            self.PREDICTION_LOG_SKIP_SOURCES, "PREDICTION_LOG_SKIP_SOURCES"
+        )
 
 
 @lru_cache

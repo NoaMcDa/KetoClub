@@ -1,4 +1,6 @@
-import 'package:flutter/widgets.dart';
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
 
 /// The widest a screen's content column grows, in logical pixels (issue
 /// #221).
@@ -44,6 +46,66 @@ class ContentWidth extends StatelessWidget {
         // column.
         child: SizedBox(width: double.infinity, child: child),
       ),
+    );
+  }
+}
+
+/// A screen's [AppBar], lined up with the [ContentWidth] column under it
+/// (issue #593).
+///
+/// A bare [AppBar] spans the window, so on a wide web window its title sat
+/// at the window's edge, hundreds of pixels from the capped column, and the
+/// menu's Back and actions sat at opposite edges of a 1440px screen. This
+/// insets the whole bar by the same margin [ContentWidth] leaves on each
+/// side, so the leading button, the title and the actions sit over the
+/// column. The inset is painted in the bar's own background colour, so the
+/// bar still reads as full-bleed. At phone width, or any width up to the
+/// cap, the inset is zero and [appBar] is returned unchanged.
+class ContentAppBar extends StatelessWidget implements PreferredSizeWidget {
+  /// Lines [appBar] up with a column [maxWidth] wide, or, when
+  /// [maxWidthFor] is given, as wide as it answers for the bar's width (the
+  /// menu's column widens at its two-pane breakpoint).
+  const new({
+    required this.appBar,
+    this.maxWidth = contentMaxWidth,
+    this.maxWidthFor,
+    super.key,
+  });
+
+  /// The bar itself: leading, title and actions as on a phone.
+  final AppBar appBar;
+
+  /// The width of the column the bar lines up with, when [maxWidthFor] is
+  /// null.
+  final double maxWidth;
+
+  /// The column's width for a window as wide as the argument, when it
+  /// depends on it.
+  final double Function(double width)? maxWidthFor;
+
+  @override
+  Size get preferredSize => appBar.preferredSize;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        final column = maxWidthFor?.call(width) ?? maxWidth;
+        final inset = math.max(0, (width - column) / 2).toDouble();
+        if (inset == 0) return appBar;
+        final theme = Theme.of(context);
+        return ColoredBox(
+          color:
+              appBar.backgroundColor ??
+              theme.appBarTheme.backgroundColor ??
+              theme.colorScheme.surface,
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: inset),
+            child: appBar,
+          ),
+        );
+      },
     );
   }
 }

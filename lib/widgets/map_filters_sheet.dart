@@ -1,0 +1,267 @@
+import 'package:flutter/material.dart';
+import 'package:ketoclub/l10n/generated/app_localizations.dart';
+import 'package:ketoclub/models/venue.dart';
+import 'package:ketoclub/utils/map_filters.dart';
+import 'package:ketoclub/widgets/app_sheet.dart';
+import 'package:ketoclub/widgets/restaurant_card.dart';
+import 'package:ketoclub/widgets/word_wrap_label.dart';
+
+/// Counts the restaurants a set of filters would show, for the sheet's
+/// apply button.
+typedef MapFilterCount = int Function(MapFilters filters);
+
+/// Opens the map's filter sheet (issue #654) on [initial] and completes
+/// with the filters to apply, or null when it was dismissed.
+///
+/// [countFor] counts what each choice would show, so the apply button's
+/// number is right before anything is applied. [distanceAvailable] is
+/// whether a point is chosen to measure from; without one the distance
+/// choice is disabled and says why.
+Future<MapFilters?> showMapFiltersSheet(
+  BuildContext context, {
+  required MapFilters initial,
+  required MapFilterCount countFor,
+  required bool distanceAvailable,
+}) => showKetoClubSheet<MapFilters>(
+  context: context,
+  builder: (context) => MapFiltersSheet(
+    initial: initial,
+    countFor: countFor,
+    distanceAvailable: distanceAvailable,
+  ),
+);
+
+/// The map's filter sheet (issue #654, `MapFilters.dc.html`): a lowest
+/// keto score, a distance, "has dishes to order as-is", and where the
+/// menu came from; Reset and "Show N restaurants".
+///
+/// "Open now", the kind of restaurant, "confirmed by diners" and "places
+/// I liked" are not offered: the map's restaurants carry no opening hours
+/// or kind, and the other two need features that do not exist yet.
+class MapFiltersSheet extends StatefulWidget {
+  /// Creates the sheet.
+  const new({
+    required this.initial,
+    required this.countFor,
+    required this.distanceAvailable,
+    super.key,
+  });
+
+  /// The filters on when the sheet opened.
+  final MapFilters initial;
+
+  /// Counts what a set of filters would show.
+  final MapFilterCount countFor;
+
+  /// Whether the distance choice can be used.
+  final bool distanceAvailable;
+
+  @override
+  State<MapFiltersSheet> createState() => _MapFiltersSheetState();
+}
+
+class _MapFiltersSheetState extends State<MapFiltersSheet> {
+  late MapFilters _draft = widget.initial;
+
+  void _set(MapFilters filters) => setState(() => _draft = filters);
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final count = widget.countFor(_draft);
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      l10n.mapFiltersTitle,
+                      style: theme.textTheme.headlineSmall,
+                    ),
+                  ),
+                ),
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: Text(l10n.mapFiltersClose),
+                ),
+              ],
+            ),
+            _Heading(l10n.mapFiltersScoreHeading),
+            _Segments<int?>(
+              selected: _draft.minScore,
+              options: [
+                (value: null, label: l10n.mapFiltersAny, semantic: null),
+                for (final floor in mapScoreFloors)
+                  (
+                    value: floor,
+                    label: l10n.mapFiltersScoreAtLeast(floor),
+                    semantic: l10n.mapFiltersScoreSemantic(floor),
+                  ),
+              ],
+              onChanged: (value) => _set(
+                value == null
+                    ? _draft.withoutMinScore()
+                    : _draft.copyWith(minScore: value),
+              ),
+            ),
+            _Heading(l10n.mapFiltersDistanceHeading),
+            _Segments<int?>(
+              selected: widget.distanceAvailable ? _draft.radiusKm : null,
+              options: [
+                (value: null, label: l10n.mapFiltersAny, semantic: null),
+                for (final km in mapRadiiKm)
+                  (
+                    value: km,
+                    label: l10n.mapFiltersDistanceKm(km),
+                    semantic: null,
+                  ),
+              ],
+              onChanged: widget.distanceAvailable
+                  ? (value) => _set(
+                      value == null
+                          ? _draft.withoutRadius()
+                          : _draft.copyWith(radiusKm: value),
+                    )
+                  : null,
+            ),
+            if (!widget.distanceAvailable)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(
+                  l10n.mapFiltersDistanceNeedsPlace,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            _Heading(l10n.mapFiltersShowOnlyHeading),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(l10n.mapFiltersOrderAsIs),
+              subtitle: Text(l10n.mapFiltersOrderAsIsCaption),
+              value: _draft.orderAsIsOnly,
+              onChanged: (value) => _set(_draft.copyWith(orderAsIsOnly: value)),
+            ),
+            _Heading(l10n.mapFiltersSourceHeading),
+            _Segments<MenuSource?>(
+              selected: _draft.source,
+              options: [
+                (value: null, label: l10n.mapFiltersSourceAny, semantic: null),
+                for (final source in mapSources)
+                  (
+                    value: source,
+                    label: restaurantSourceName(source, l10n),
+                    semantic: null,
+                  ),
+              ],
+              onChanged: (value) => _set(
+                value == null
+                    ? _draft.withoutSource()
+                    : _draft.copyWith(source: value),
+              ),
+            ),
+            const SizedBox(height: 20),
+            Row(
+              children: [
+                OutlinedButton(
+                  onPressed: () => _set(MapFilters.none),
+                  child: Text(l10n.mapFiltersReset),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: FilledButton(
+                    onPressed: () => Navigator.of(context).pop(_draft),
+                    child: Text(l10n.mapFiltersApply(count)),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A section heading: small, letter-spaced and muted, as Settings draws
+/// its own.
+class _Heading extends StatelessWidget {
+  const new(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(top: 18, bottom: 8, start: 2),
+      child: Semantics(
+        header: true,
+        child: Text(
+          text.toUpperCase(),
+          style: Theme.of(context).textTheme.labelSmall
+              ?.copyWith(fontSize: 12, letterSpacing: 0.6),
+        ),
+      ),
+    );
+  }
+}
+
+/// One option of a [_Segments] row: its value, its label and, when the
+/// label alone says too little aloud ("7+"), what a screen reader says.
+typedef _Option<T> = ({T value, String label, String? semantic});
+
+/// A full-width segmented choice; a null [onChanged] disables it.
+class _Segments<T> extends StatelessWidget {
+  const new({
+    required this.selected,
+    required this.options,
+    required this.onChanged,
+  });
+
+  final T selected;
+  final List<_Option<T>> options;
+  final ValueChanged<T>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final change = onChanged;
+    return SizedBox(
+      width: double.infinity,
+      child: SegmentedButton<T>(
+        showSelectedIcon: false,
+        style: SegmentedButton.styleFrom(
+          visualDensity: VisualDensity.compact,
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+          textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            height: 1.2,
+          ),
+        ),
+        segments: [
+          for (final option in options)
+            ButtonSegment<T>(
+              value: option.value,
+              label: Semantics(
+                label: option.semantic,
+                excludeSemantics: option.semantic != null,
+                child: WordWrapLabel(option.label, textAlign: TextAlign.center),
+              ),
+            ),
+        ],
+        selected: <T>{selected},
+        onSelectionChanged: change == null
+            ? null
+            : (selection) => change(selection.first),
+      ),
+    );
+  }
+}

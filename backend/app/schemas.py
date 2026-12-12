@@ -19,11 +19,9 @@ from app.keto.models import (
     AnalysisOptionsSnapshot,
     Menu,
     MenuAnalysed,
-    Venue,
     WireModel,
 )
 from app.keto.vocabulary import vocabulary
-from app.services.wolt import WoltLang
 
 
 class HealthResponse(BaseModel):
@@ -31,14 +29,35 @@ class HealthResponse(BaseModel):
 
     status: str
     version: str
-    llm_configured: bool
+    model_configured: bool
+    """True only when ``CLASSIFIER_ENGINE`` is ``keton`` and a Keton bundle
+    is loaded (#527)."""
+    model_version: str | None
+    """The loaded Keton bundle's card version when ``model_configured``,
+    else ``None``. Never a path."""
+    photo_reader: Literal["tesseract", "surya"] = "tesseract"
+    """``SCAN_PHOTO_READER`` (#564). Sent only when it is ``surya``: a body
+    without it means Tesseract, as every body before #564 did."""
+    surya_server_answers: bool | None = None
+    """Whether the Surya server answered its health check just now; sent
+    only with ``photo_reader: "surya"``. Never its URL."""
 
 
 class ErrorResponse(BaseModel):
-    """Body of every error the backend itself originates."""
+    """Body of every error the backend itself originates: ``{reason,
+    status_code}``. A scan that gave no dish because a photo was too small
+    (``tooSmall``, #588) also names the pages, from 1, as ``tooSmallPages``
+    and ``unreadPages``, each written only when not empty, so every other
+    error keeps exactly its two keys."""
 
     reason: str
     status_code: int
+    too_small_pages: list[int] | None = Field(
+        default=None, serialization_alias="tooSmallPages"
+    )
+    unread_pages: list[int] | None = Field(
+        default=None, serialization_alias="unreadPages"
+    )
 
 
 ImageMimeType = Literal["image/jpeg", "image/png", "image/webp", "application/pdf"]
@@ -47,7 +66,7 @@ ImageMimeType = Literal["image/jpeg", "image/png", "image/webp", "application/pd
 def _strict_base64(value: str) -> str:
     """``value`` unchanged when it is strict, padded standard base64.
 
-    Shared by ``ImagePart`` and ``ScanPage``. The message is fixed: the
+    Used by ``ScanPage``. The message is fixed: the
     default one would not quote the value, but nothing about a page's bytes
     belongs in an error either.
     """
@@ -66,149 +85,6 @@ def _base64_decoded_size(data: str) -> int:
     """
     padding = len(data) - len(data.rstrip("="))
     return len(data) * 3 // 4 - padding
-
-
-class ImagePart(BaseModel):
-    """One menu page on ``POST /v1/chat`` (D15, #170), base64 in ``data``.
-
-    ``mime_type`` is one of the four types Gemini reads natively; anything
-    else (``image/gif``, ``image/heic``) is a 422 before any upstream call.
-    ``data`` must be strict, padded standard base64: it is decoded here once,
-    so a malformed part is a 422 too, and the decoded length is kept for the
-    route's ``VISION_MAX_IMAGE_BYTES`` check. The bytes themselves are not
-    kept; ``data`` is forwarded to Gemini as-is.
-
-    The size and count bounds are configuration (``app.config``), which a
-    Pydantic validator cannot reach, so ``ChatRequest.image_bound_violation``
-    applies them from the route instead.
-    """
-
-    mime_type: ImageMimeType
-    data: str = Field(..., min_length=1)
-    _decoded_size: int = PrivateAttr(default=0)
-
-    @field_validator("data")
-    @classmethod
-    def _data_is_base64(cls, value: str) -> str:
-        return _strict_base64(value)
-
-    @model_validator(mode="after")
-    def _record_decoded_size(self) -> "ImagePart":
-        self._decoded_size = _base64_decoded_size(self.data)
-        return self
-
-    @property
-    def decoded_size(self) -> int:
-        """The part's size in bytes once decoded."""
-        return self._decoded_size
-
-
-MAX_SCHEMA_DEPTH: Final = 32
-"""How deeply ``ChatRequest.response_schema`` may nest dicts and lists."""
-
-
-def _nesting_depth(value: object) -> int:
-    """How many dicts and lists deep ``value`` goes, walked without recursion."""
-    deepest = 0
-    stack: list[tuple[object, int]] = [(value, 1)]
-    while stack:
-        item, depth = stack.pop()
-        if isinstance(item, dict):
-            children: list[object] = list(item.values())
-        elif isinstance(item, list):
-            children = list(item)
-        else:
-            continue
-        deepest = max(deepest, depth)
-        if deepest > MAX_SCHEMA_DEPTH:
-            return deepest
-        stack.extend((child, depth + 1) for child in children)
-    return deepest
-
-
-class ChatRequest(BaseModel):
-    """Request body for ``POST /v1/chat``.
-
-    Mirrors the Dart ``LlmChatClient.complete`` parameters one to one. The
-    ``max_length`` bounds turn an oversized prompt into a 422 before any
-    upstream call. ``schema_name`` is accepted for parity with the Dart
-    contract (and as part of the #103 cache key); Gemini's
-    ``responseSchema`` has no name, so it is not forwarded.
-
-    ``user_prompt``'s bound is an abuse guard, not a model limit: the Dart
-    prompt runs about 430 characters per dish on a real Wolt menu, so the
-    old 60,000 rejected every venue over ~139 dishes with a 422 the app could
-    only render as "AI error" (#188). Gemini's input window is over a
-    million tokens; 400,000 characters is roughly 900 dishes, past any
-    restaurant and most supermarkets, while still refusing a runaway body.
-
-    ``images`` (D15, #170) are menu pages forwarded to Gemini as
-    ``inline_data`` parts after the user prompt. Empty by default, so a
-    text-only body is exactly what it was before images existed. They never
-    enter the #103 cache key, and a request carrying any skips the cache.
-    """
-
-    system_prompt: str = Field(..., min_length=1, max_length=20000)
-    user_prompt: str = Field(..., min_length=1, max_length=400000)
-    response_schema: dict[str, object] | None = None
-    schema_name: str | None = Field(default=None, max_length=64)
-    images: list[ImagePart] = Field(default_factory=list)
-
-    @field_validator("response_schema")
-    @classmethod
-    def _schema_is_shallow(
-        cls, value: dict[str, object] | None
-    ) -> dict[str, object] | None:
-        """Refuse a schema nested deeper than ``MAX_SCHEMA_DEPTH`` (#270).
-
-        ``to_gemini_schema`` and the cache key walk it recursively, so a
-        hostile one a thousand levels deep was a ``RecursionError`` and a
-        bare 500. Measured without recursion; the real schema is 6 deep.
-        """
-        if value is not None and _nesting_depth(value) > MAX_SCHEMA_DEPTH:
-            raise ValueError(f"response_schema is nested over {MAX_SCHEMA_DEPTH} deep")
-        return value
-
-    def image_bound_violation(self, max_images: int, max_bytes: int) -> str | None:
-        """Why ``images`` breaks the configured bounds, or None when it does not.
-
-        More than ``max_images`` parts, or any part over ``max_bytes`` once
-        decoded. The message names the bound, never a part's content.
-        """
-        if len(self.images) > max_images:
-            return f"at most {max_images} images per request"
-        for index, image in enumerate(self.images):
-            if image.decoded_size > max_bytes:
-                return f"image {index} is over {max_bytes} bytes once decoded"
-        return None
-
-    @staticmethod
-    def raw_image_bound_violation(
-        body: object, max_images: int, max_bytes: int
-    ) -> str | None:
-        """:meth:`image_bound_violation` on the body as parsed JSON, before
-        any part is validated (#269).
-
-        Validating a part base64-decodes it, so a body of many large parts
-        cost its full decoded size in memory before the bounds were looked
-        at. This counts the parts and measures each ``data`` string as
-        sent: strict, padded base64 longer than ``4 * ceil(max_bytes / 3)``
-        characters decodes to more than ``max_bytes``. Anything shaped
-        wrong is left to the model's own validation.
-        """
-        if not isinstance(body, dict):
-            return None
-        images = body.get("images")
-        if not isinstance(images, list):
-            return None
-        if len(images) > max_images:
-            return f"at most {max_images} images per request"
-        longest = 4 * -(-max_bytes // 3)
-        for index, image in enumerate(images):
-            data = image.get("data") if isinstance(image, dict) else None
-            if isinstance(data, str) and len(data) > longest:
-                return f"image {index} is over {max_bytes} bytes once decoded"
-        return None
 
 
 class WebsiteFetchRequest(BaseModel):
@@ -235,42 +111,10 @@ class WebsiteFetchResponse(BaseModel):
     final_url: str
 
 
-class ChatResponse(BaseModel):
-    """Response body for a successful ``POST /v1/chat``."""
-
-    content: str
-    model: str
-
-
-class DiscoverySearchRequest(BaseModel):
-    """Request body for ``POST /v1/proxy/wolt/pages/search`` (#123).
-
-    ``q`` is trimmed and bounded before it ever reaches Wolt. ``lat``/``lon``
-    share the ``GET /v1/proxy/wolt/pages/restaurants`` route's range and are
-    optional together: the app searches by name without a position when
-    location was denied (#37), and one without the other is rejected rather
-    than half-sent. Without them the search is made around a default centre
-    (#466), since Wolt finds nothing for a query with no position.
-    There is no ``target`` field: the route itself fixes it to ``"venues"``,
-    so a client cannot ask this backend to proxy a dish search instead.
-    """
-
-    q: Annotated[
-        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)
-    ]
-    lat: float | None = Field(default=None, ge=-90, le=90)
-    lon: float | None = Field(default=None, ge=-180, le=180)
-    lang: WoltLang = "en"
-
-    @model_validator(mode="after")
-    def _position_is_all_or_nothing(self) -> "DiscoverySearchRequest":
-        if (self.lat is None) != (self.lon is None):
-            raise ValueError("lat and lon must be given together or not at all")
-        return self
-
-
-MenuStoreSource = Literal["wolt", "tenbis", "tabit", "ontopo", "scan", "website"]
-"""Where a stored menu came from: the Dart ``MenuSource`` names (#310)."""
+MenuStoreSource = Literal["scan", "website"]
+"""Where a stored menu came from: the Dart ``MenuSource`` names (#310),
+less the platforms whose menus are never stored: ``wolt`` and ``tenbis``
+(D39), ``tabit`` and ``ontopo`` (#603)."""
 
 MENU_STORE_SOURCES: Final[frozenset[str]] = frozenset(get_args(MenuStoreSource))
 
@@ -281,6 +125,27 @@ PlatformId = Annotated[
     StringConstraints(
         strip_whitespace=True, min_length=1, max_length=MENU_STORE_MAX_PLATFORM_ID
     ),
+]
+
+
+ISRAEL_MIN_LATITUDE: Final = 29.4
+ISRAEL_MAX_LATITUDE: Final = 33.4
+ISRAEL_MIN_LONGITUDE: Final = 34.2
+ISRAEL_MAX_LONGITUDE: Final = 35.9
+"""The box an uploaded restaurant's coordinates must fall in (#652): the same
+box as the street search's ``app.services.places.ISRAEL_BBOX``, a test pins
+them equal. A sanity check, not a border: it refuses a swapped pair (a
+longitude of 32 is in the sea off Libya), a zero pair and any place outside
+the country the app serves, and admits a sliver of the neighbours, which the
+place search the client picks from (#650, #651) never answers anyway."""
+
+Latitude = Annotated[
+    float,
+    Field(ge=ISRAEL_MIN_LATITUDE, le=ISRAEL_MAX_LATITUDE, allow_inf_nan=False),
+]
+Longitude = Annotated[
+    float,
+    Field(ge=ISRAEL_MIN_LONGITUDE, le=ISRAEL_MAX_LONGITUDE, allow_inf_nan=False),
 ]
 
 
@@ -297,6 +162,13 @@ class MenuUploadRequest(BaseModel):
     top-level numeric ``score`` in it is the only value the backend reads
     out of it. A null ``venue_name``, ``city`` or ``analysis`` never erases
     what an earlier upload stored.
+
+    ``latitude``/``longitude``, ``address`` and ``place_id`` (#652) name the
+    restaurant's place, as the client picked it (#651): the restaurant's
+    coordinates, never the device's. The pair comes together or not at all
+    and must lie in the Israel box above. Like the name, a null never
+    erases a stored value. Without coordinates a menu is stored as before
+    and never appears on the map.
     """
 
     source: MenuStoreSource
@@ -305,6 +177,16 @@ class MenuUploadRequest(BaseModel):
     city: str | None = Field(default=None, max_length=200)
     menu: dict[str, Any]
     analysis: dict[str, Any] | None = None
+    latitude: Latitude | None = None
+    longitude: Longitude | None = None
+    address: str | None = Field(default=None, max_length=300)
+    place_id: str | None = Field(default=None, max_length=200)
+
+    @model_validator(mode="after")
+    def _coordinates_come_in_pairs(self) -> "MenuUploadRequest":
+        if (self.latitude is None) != (self.longitude is None):
+            raise ValueError("latitude and longitude come together or not at all")
+        return self
 
 
 class MenuStoredResponse(BaseModel):
@@ -317,7 +199,7 @@ class MenuStoredResponse(BaseModel):
 class StoredMenuResponse(BaseModel):
     """Response body for ``GET /v1/menus/{source}/{platform_id}`` (#310).
 
-    Timestamps are UTC (stored naive, the ``MenuCache`` convention).
+    Timestamps are UTC (stored naive, as every table here stores them).
     """
 
     source: MenuStoreSource
@@ -333,14 +215,78 @@ class StoredMenuResponse(BaseModel):
     submission_count: int
 
 
+# --- #652: the map's restaurants ----------------------------------------------
+
+RESTAURANTS_DEFAULT_LIMIT: Final = 100
+RESTAURANTS_MAX_LIMIT: Final = 200
+RESTAURANTS_MAX_OFFSET: Final = 2000
+"""How far ``GET /v1/restaurants`` pages: a map that needs more than 2,200
+pins in one box should zoom in, and a deeper page would only scan more
+rows."""
+
+VerdictFilter = Literal["orderAsIs", "modifiable"]
+"""``GET /v1/restaurants?verdict=``: a restaurant with at least one *food*
+dish of that verdict (``nonKeto`` is not a filter: nobody looks for one)."""
+
+
+class RestaurantCounts(BaseModel):
+    """A restaurant's food-only verdict counts (D21): ``VerdictCounts``."""
+
+    green: int
+    yellow: int
+    hidden_carb_yellow: int
+    red: int
+
+
+class RestaurantSummary(BaseModel):
+    """One restaurant on the map: a stored menu that has coordinates.
+
+    ``score`` and ``counts`` are the server's own food-only reduction of the
+    stored analysis (D21), null together when there is no analysis this
+    server can read. ``name`` is the stored ``venue_name``. No field names
+    who uploaded it.
+    """
+
+    source: MenuStoreSource
+    platform_id: str
+    name: str | None
+    city: str | None
+    address: str | None
+    place_id: str | None
+    latitude: float
+    longitude: float
+    score: float | None
+    counts: RestaurantCounts | None
+    dish_count: int
+    last_seen_at: datetime
+
+
+class RestaurantsResponse(BaseModel):
+    """A successful ``GET /v1/restaurants``: one page, best score first.
+    ``next_offset`` is the ``offset`` of the next page, null on the last."""
+
+    restaurants: list[RestaurantSummary]
+    next_offset: int | None
+
+
+class RestaurantResponse(RestaurantSummary):
+    """A successful ``GET /v1/restaurants/{source}/{platform_id}``: the
+    summary, the stored menu and the analysis the counts were read from."""
+
+    menu: dict[str, Any]
+    analysis: dict[str, Any] | None
+    first_seen_at: datetime
+    submission_count: int
+
+
 # --- D25: complete results (#321) ---------------------------------------------
 #
 # Every model below is camelCase on the wire (``WireModel``), unlike the
-# snake_case bodies above: they carry the Dart ``Menu``/``MenuAnalysed``/
-# ``Venue`` JSON (``app.keto.models``) and are read by the same Dart
-# ``tryFrom`` code, so one casing runs through each body. Routes are added by
-# #333 (classify, venue-menus, text-menu), #334 (scan, website-menu) and
-# #335 (venues); ``backend_plan.md`` §3.3 is the route contract.
+# snake_case bodies above: they carry the Dart ``Menu``/``MenuAnalysed``
+# JSON (``app.keto.models``) and are read by the same Dart ``tryFrom`` code,
+# so one casing runs through each body. Routes are added by #333 (classify,
+# text-menu) and #334 (scan, website-menu); ``backend_plan.md`` §3.3 is the
+# route contract.
 
 MAX_DIETARY_CONSTRAINTS: Final = 3
 """As many constraints as the app has "Your keto rules" toggles (#56)."""
@@ -348,7 +294,7 @@ MAX_DIETARY_CONSTRAINTS: Final = 3
 MAX_DIETARY_CONSTRAINT_CHARS: Final = 1000
 
 MAX_SCAN_PAGES: Final = 6
-"""The schema's hard bound; ``VISION_MAX_IMAGES`` may only lower it."""
+"""The schema's hard bound; ``SCAN_MAX_PAGES`` may only lower it."""
 
 MAX_TEXT_MENU_CHARS: Final = 100_000
 
@@ -358,15 +304,15 @@ DietaryConstraint = Annotated[
 
 
 def known_dietary_constraints() -> frozenset[str]:
-    """The three Dart prompt fragments a ``dietaryConstraints`` item may be
-    (``seedOilFreePromptFragment``, ``dairyFreePromptFragment``,
-    ``carnivoreOnlyPromptFragment``), verbatim from the shared vocabulary."""
-    prompt = vocabulary().prompt
+    """The three Dart dietary constraints a ``dietaryConstraints`` item may
+    be (``seedOilFreeConstraint``, ``dairyFreeConstraint``,
+    ``carnivoreOnlyConstraint``), verbatim from the shared vocabulary."""
+    dietary = vocabulary().dietary
     return frozenset(
         {
-            prompt.seed_oil_free_prompt_fragment,
-            prompt.dairy_free_prompt_fragment,
-            prompt.carnivore_only_prompt_fragment,
+            dietary.seed_oil_free_constraint,
+            dietary.dairy_free_constraint,
+            dietary.carnivore_only_constraint,
         }
     )
 
@@ -375,14 +321,14 @@ class ClassificationOptionsBody(WireModel):
     """The options one analysis is made under: ``{netCarbLimitGrams,
     dietaryConstraints}``, the Dart ``AnalysisOptionsSnapshot`` with bounds.
 
-    ``dietaryConstraints`` holds the prompt fragments themselves, exactly as
+    ``dietaryConstraints`` holds the constraint texts themselves, exactly as
     the Dart ``ClassificationOptions.dietaryConstraints`` holds them
-    (``seedOilFreePromptFragment`` and its two siblings), so the server can
+    (``seedOilFreeConstraint`` and its two siblings), so the server can
     echo them back as the result's ``options`` snapshot byte for byte and the
     client's ``_reusableAnalysis`` accepts it. **Any item that is not one of
-    those known fragments is refused** (422, by ``_known_fragments_only``),
-    as is one given twice: free text here would reach the system prompt
-    under the server's own key.
+    those known constraints is refused** (422, by ``_known_constraints_only``),
+    as is one given twice: free text here would otherwise be stored and
+    echoed back.
     """
 
     net_carb_limit_grams: Annotated[StrictInt, Field(ge=1, le=50)]
@@ -392,12 +338,12 @@ class ClassificationOptionsBody(WireModel):
 
     @field_validator("dietary_constraints")
     @classmethod
-    def _known_fragments_only(cls, value: list[str]) -> list[str]:
+    def _known_constraints_only(cls, value: list[str]) -> list[str]:
         # The message names the rule, never the value: free text sent here
         # is exactly what must not travel any further, a log line included.
         known = known_dietary_constraints()
         if any(item not in known for item in value):
-            raise ValueError("each dietary constraint must be a known fragment")
+            raise ValueError("each dietary constraint must be a known constraint")
         if len(set(value)) != len(value):
             raise ValueError("a dietary constraint may be given only once")
         return value
@@ -410,27 +356,30 @@ class ClassificationOptionsBody(WireModel):
         )
 
 
-class VenueMenuResponse(WireModel):
-    """``GET /v1/venue-menus/{source}/{platform_id}``: one platform menu.
+def _is_none(value: object) -> bool:
+    """Whether an optional field is unset, so it is left out of the JSON."""
+    return value is None
 
-    ``analysis`` is null when the request did not ask for one
-    (``classify=false``) or the menu has no dish to classify.
-    ``fromCache`` says whether the menu came from the server's platform
-    cache rather than a fresh upstream fetch, and ``fetchedAt`` (ISO-8601,
-    as Dart writes it) is when that upstream fetch happened: the same
-    instant as ``menu.fetchedAt``.
-    """
 
-    menu: Menu
-    analysis: MenuAnalysed | None
-    from_cache: bool
-    fetched_at: str
+class ScanImprovementTicket(WireModel):
+    """``improvement`` on an answer (#567, D36, D38): the id of a background job
+    to poll at ``GET /v1/scan/improvements/{id}``.
 
-    @field_validator("fetched_at")
+    On ``POST /v1/scan`` it may be a job reading the same pages again
+    (#567), with no ``kind``. On any route that answers a Keton analysis
+    whose dishes past ``KETON_MAX_DISHES`` took the rule engine's verdict,
+    it is the second pass judging them (D38), with ``kind`` ``"dishes"``:
+    the app then says it is checking the rest of the dishes, not reading
+    photos again."""
+
+    id: str
+    state: Literal["queued"] = "queued"
+    kind: Literal["dishes"] | None = Field(default=None, exclude_if=_is_none)
+
     @classmethod
-    def _fetched_at_is_iso(cls, value: str) -> str:
-        datetime.fromisoformat(value)
-        return value
+    def for_dishes(cls, job_id: str | None) -> "ScanImprovementTicket | None":
+        """The ticket of a second-pass job ``job_id``, or ``None``."""
+        return None if job_id is None else cls(id=job_id, kind="dishes")
 
 
 class ClassifyRequest(WireModel):
@@ -441,16 +390,19 @@ class ClassifyRequest(WireModel):
 
 
 class ClassifyResponse(WireModel):
-    """A successful ``POST /v1/classify``."""
+    """A successful ``POST /v1/classify``. ``improvement``, left out when
+    there is none, is the second pass over dishes past
+    ``KETON_MAX_DISHES`` (D38)."""
 
     analysis: MenuAnalysed
+    improvement: ScanImprovementTicket | None = Field(default=None, exclude_if=_is_none)
 
 
 class ScanPage(WireModel):
     """One page on ``POST /v1/scan``: ``{mimeType, data}``.
 
-    Validated exactly like ``ImagePart`` on ``/v1/chat``: one of the four
-    types Gemini reads natively, and strict, padded standard base64.
+    One of four page types (JPEG, PNG, WebP, PDF), and strict, padded
+    standard base64, decoded once here so the route can check its size.
     """
 
     mime_type: ImageMimeType
@@ -472,10 +424,15 @@ class ScanPage(WireModel):
         """The page's size in bytes once decoded."""
         return self._decoded_size
 
+    def content(self) -> bytes:
+        """The page's bytes. The reader goes by what they are, not by
+        ``mime_type`` (D33)."""
+        return base64.b64decode(self.data, validate=True)
+
 
 class ScanRequest(WireModel):
     """``POST /v1/scan``: one to ``MAX_SCAN_PAGES`` photographed or PDF
-    pages of one menu, read and classified in one Gemini request (D15)."""
+    pages of one menu (D15), read with no tokens (D33, #506)."""
 
     pages: list[ScanPage] = Field(..., min_length=1, max_length=MAX_SCAN_PAGES)
     options: ClassificationOptionsBody
@@ -483,8 +440,8 @@ class ScanRequest(WireModel):
     def page_bound_violation(self, max_pages: int, max_bytes: int) -> str | None:
         """Why ``pages`` breaks the configured bounds, or None when it does not.
 
-        ``ChatRequest.image_bound_violation``'s rule: more than ``max_pages``
-        pages, or any page over ``max_bytes`` once decoded.
+        More than ``max_pages`` pages, or any page over ``max_bytes`` once
+        decoded. The message names the bound, never a page's content.
         """
         if len(self.pages) > max_pages:
             return f"at most {max_pages} pages per request"
@@ -497,10 +454,46 @@ class ScanRequest(WireModel):
 class ScannedMenuResponse(WireModel):
     """A successful ``POST /v1/scan`` or ``POST /v1/text-menu``: the menu
     read from the user's pages or text (``venueRef.source`` is ``scan``) and
-    its analysis, which is never null on these routes."""
+    its analysis, which is never null on these routes.
+
+    The fields after ``analysis`` are optional and additive: each is
+    written only when set, so an older app reads the same body it always
+    did. ``tooSmallPages`` (#565) names the scan pages, from 1, whose
+    photograph was too small to read well (:mod:`app.reading.readable`);
+    ``unreadPages`` the pages nothing was read from (a failed or timed-out
+    reading, an undecodable picture, no Tesseract, past the OCR cap).
+    """
 
     menu: Menu
     analysis: MenuAnalysed
+    too_small_pages: list[int] | None = Field(default=None, exclude_if=_is_none)
+    unread_pages: list[int] | None = Field(default=None, exclude_if=_is_none)
+
+
+class ScanResponse(ScannedMenuResponse):
+    """A successful ``POST /v1/scan`` or ``POST /v1/text-menu``:
+    :class:`ScannedMenuResponse`, and ``improvement`` when a background job
+    was queued (#567, D36, D38). The key is left out, not null, when there is
+    none, so an older app sees the answer it always did."""
+
+    improvement: ScanImprovementTicket | None = Field(default=None, exclude_if=_is_none)
+
+
+ImprovementState = Literal["queued", "running", "done", "failed"]
+"""Where a scan improvement job is (#567)."""
+
+
+class ScanImprovementStatus(WireModel):
+    """``GET /v1/scan/improvements/{id}`` (#567): ``{state, pagesDone,
+    pagesTotal}``; when ``state`` is ``done`` also ``keptFirst``, and when
+    that is false ``result``, the menu and analysis in ``POST /v1/scan``'s
+    shape. A key that does not apply is left out, not null."""
+
+    state: ImprovementState
+    pages_done: int
+    pages_total: int
+    kept_first: bool | None = Field(default=None, exclude_if=_is_none)
+    result: ScannedMenuResponse | None = Field(default=None, exclude_if=_is_none)
 
 
 class TextMenuRequest(WireModel):
@@ -523,39 +516,13 @@ class WebsiteMenuRequest(WireModel):
 
 class WebsiteMenuResponse(WireModel):
     """A successful ``POST /v1/website-menu``. ``analysis`` is null only when
-    the menu found has no dish to classify."""
+    the menu found has no dish to classify. ``improvement``, left out when
+    there is none, is the second pass over dishes past
+    ``KETON_MAX_DISHES`` (D38)."""
 
     menu: Menu
     analysis: MenuAnalysed | None
-
-
-class VenueSearchRequest(WireModel):
-    """``POST /v1/venues/search``: venues by name, ``{query, lang, lat?,
-    lon?}``.
-
-    ``DiscoverySearchRequest``'s rules: ``query`` trimmed before its bounds
-    apply, and ``lat``/``lon`` given together or not at all.
-    """
-
-    query: Annotated[
-        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)
-    ]
-    lang: WoltLang = "en"
-    lat: float | None = Field(default=None, ge=-90, le=90)
-    lon: float | None = Field(default=None, ge=-180, le=180)
-
-    @model_validator(mode="after")
-    def _position_is_all_or_nothing(self) -> "VenueSearchRequest":
-        if (self.lat is None) != (self.lon is None):
-            raise ValueError("lat and lon must be given together or not at all")
-        return self
-
-
-class VenuesResponse(WireModel):
-    """A successful ``GET /v1/venues/nearby`` or ``POST /v1/venues/search``:
-    the venues in Wolt's order (the client sorts nearest-first)."""
-
-    venues: list[Venue]
+    improvement: ScanImprovementTicket | None = Field(default=None, exclude_if=_is_none)
 
 
 class PlaceSearchRequest(BaseModel):

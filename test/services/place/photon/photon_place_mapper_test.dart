@@ -67,10 +67,12 @@ void main() {
         _fixture('photon_dizengoff_en.json'),
       )!;
 
-      // Assert: eight "Dizengoff" street segments collapse into the first.
+      // Assert: eight "Dizengoff" street segments collapse into the first;
+      // the mall on the street OSM numbers "1240" goes by its own name
+      // (issue #599).
       expect(places.map((p) => p.label).toList(), <String>[
         'Dizengoff, Tel Aviv',
-        '1240, Tel Aviv',
+        'Dizengoff Center, Tel Aviv',
         'Sderot Rothschild 16, Tel Aviv',
         'Dizengoff Square (tsina), Tel Aviv',
       ]);
@@ -159,11 +161,12 @@ void main() {
       expect(labels, <String>['Rothschild, Tel Aviv']);
     });
 
-    test('drops a house with no street and a street with no name', () {
+    test('drops a house with no street and no name, and a street with no '
+        'name', () {
       // Act
       final labels = _labels(<Object?>[
-        _feature(properties: <String, Object?>{'street': null}),
-        _feature(properties: <String, Object?>{'street': '   '}),
+        _feature(properties: <String, Object?>{'street': null, 'name': null}),
+        _feature(properties: <String, Object?>{'street': '   ', 'name': ' '}),
         _feature(type: 'street', properties: <String, Object?>{'name': ''}),
         _feature(type: 'street', properties: <String, Object?>{'name': 4}),
         _feature(properties: <String, Object?>{'street': 'Kept'}),
@@ -171,6 +174,59 @@ void main() {
 
       // Assert
       expect(labels, <String>['Kept 10, Tel Aviv']);
+    });
+
+    test('a number is not a street name: a house on a numbered street, or '
+        'on none, goes by its own name without a number (issue #599)', () {
+      // Act
+      final labels = _labels(<Object?>[
+        _feature(
+          properties: <String, Object?>{
+            'street': '1240',
+            'housenumber': '3',
+            'name': 'Dizengoff Center',
+          },
+          coordinates: <Object?>[34.70, 32.0],
+        ),
+        _feature(
+          properties: <String, Object?>{'street': null, 'name': 'בית העם'},
+          coordinates: <Object?>[34.71, 32.0],
+        ),
+        // A numbered street, a house on one with no name, a name that is
+        // a number too: nothing to call them by.
+        _feature(
+          type: 'street',
+          properties: <String, Object?>{'name': '1240'},
+          coordinates: <Object?>[34.72, 32.0],
+        ),
+        _feature(
+          properties: <String, Object?>{'street': '1240', 'name': null},
+          coordinates: <Object?>[34.73, 32.0],
+        ),
+        _feature(
+          properties: <String, Object?>{'street': ' 12 ', 'name': '77'},
+          coordinates: <Object?>[34.74, 32.0],
+        ),
+        // Letters around a number are a name.
+        _feature(
+          type: 'street',
+          properties: <String, Object?>{'name': 'רחוב 1240'},
+          coordinates: <Object?>[34.75, 32.0],
+        ),
+        // A named house on a named street keeps the street and number.
+        _feature(
+          properties: <String, Object?>{'street': 'Herzl', 'name': 'Donkey'},
+          coordinates: <Object?>[34.76, 32.0],
+        ),
+      ]);
+
+      // Assert
+      expect(labels, <String>[
+        'Dizengoff Center, Tel Aviv',
+        'בית העם, Tel Aviv',
+        'רחוב 1240, Tel Aviv',
+        'Herzl 10, Tel Aviv',
+      ]);
     });
 
     test('keeps Israel only, in any case', () {

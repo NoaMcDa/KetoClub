@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
+import 'package:ketoclub/widgets/app_sheet.dart';
 
 /// What the user typed into the rename dialog (issue #315): the raw text of
 /// both fields, untrimmed. Empty text means "no name" or "no city"; the
@@ -19,6 +20,7 @@ Future<MenuRename?> showRenameMenuDialog(
   required String? initialCity,
 }) => showDialog<MenuRename>(
   context: context,
+  traversalEdgeBehavior: kModalTraversalEdgeBehavior,
   builder: (context) =>
       RenameMenuDialog(initialName: initialName, initialCity: initialCity),
 );
@@ -79,7 +81,9 @@ class _RenameMenuDialogState extends State<RenameMenuDialog> {
               autofocus: true,
               textInputAction: TextInputAction.next,
               textCapitalization: TextCapitalization.words,
-              decoration: InputDecoration(hintText: l10n.menuRenameHint),
+              // A label, not a hint: a hint vanishes once the user types, and
+              // with it what the field is for (issue #590).
+              decoration: InputDecoration(labelText: l10n.menuRenameHint),
             ),
             const SizedBox(height: 12),
             TextField(
@@ -87,7 +91,7 @@ class _RenameMenuDialogState extends State<RenameMenuDialog> {
               controller: _city,
               textInputAction: TextInputAction.done,
               textCapitalization: TextCapitalization.words,
-              decoration: InputDecoration(hintText: l10n.menuRenameCityHint),
+              decoration: InputDecoration(labelText: l10n.menuRenameCityHint),
               onSubmitted: (_) => _save(),
             ),
           ],

@@ -9,7 +9,7 @@ import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
 import 'package:ketoclub/services/menu/wolt/wolt_menu_mapper.dart';
 
 /// The ref every mapper test asks for.
-const VenueRef _ref = VenueRef(source: MenuSource.wolt, platformId: 'hamosad');
+const VenueRef _ref = VenueRef(source: MenuSource.wolt, platformId: 'inventa');
 
 /// The fixed timestamp every mapper test stamps a menu with.
 final DateTime _fetchedAt = DateTime.utc(2026);
@@ -21,11 +21,11 @@ Map<String, Object?> _loadFixture(String fileName) {
   return decoded as Map<String, Object?>;
 }
 
-/// The real recorded consumer-assortment payload (issue #168; see
-/// `test/fixtures/README.md`).
-Map<String, Object?> _realFixture() => _loadFixture('wolt_hamosad_menu.json');
+/// The invented consumer-assortment payload in Wolt's real shape
+/// (issue #168; see `test/fixtures/README.md`).
+Map<String, Object?> _realFixture() => _loadFixture('wolt_inventa_menu.json');
 
-/// Maps the real fixture, which must succeed.
+/// Maps the Wolt-shaped fixture, which must succeed.
 Menu _realMenu() {
   final result = WoltMenuMapper.toMenu(
     _realFixture(),
@@ -138,7 +138,7 @@ void main() {
     });
   });
 
-  group('WoltMenuMapper against the real recording', () {
+  group('WoltMenuMapper against the Wolt-shaped fixture', () {
     test('toMenu succeeds and ignores the leading _fixture_note key', () {
       // Arrange
       final json = _realFixture();
@@ -196,18 +196,18 @@ void main() {
       expect(
         menu.categories.map((category) => category.id),
         equals(<String>[
-          '3b68fdc73e96b9d84dd8c2d6',
-          '44b70bed7f6cbca07b606ef8',
-          '805f2778173825e99c1d8581',
-          '87e053f00c8c79a2a34824f5',
-          '565f5876e7bbc7f42c9d6019',
-          '9dd5d3c61e43d307ff0a083b',
-          '89f6a573dd33050695effd49',
-          'da0d9fe5082a67a511611cfd',
-          '6d44bb01b5dfb5e75cf5e75d',
-          '7cb0b2040b3a96cc548198ea',
-          '7ff66a47178897e7267f7402',
-          'd48f602303b4539f5b923a25',
+          'e3703eda75c067e4d72972ec',
+          '4cba0d97ac660c06e411a0a7',
+          'f8f25579b5f705af4c5e9209',
+          '70217134a24f8923b7d9cdba',
+          '93e42fb25c6fa4b3aebb4786',
+          'd4ae4697872804ebcc6b5cab',
+          '0fd8c3a4c5f8aa2f4d9a8be3',
+          '666365fe5c484b29e616dc26',
+          'b79ee63b1dae5d365a8695a4',
+          '6601903bf8dbb9167a1d8f05',
+          'af462239f17690ac9b05737e',
+          '8dec9a715d5186989efdfa6b',
         ]),
       );
       expect(
@@ -231,7 +231,7 @@ void main() {
       final menu = _realMenu();
 
       // Assert
-      expect(_dish(menu, '038aaf7f3004f69283ee38b1').price, equals(77.0));
+      expect(_dish(menu, '695dcb28abe201885d28e382').price, equals(85.0));
     });
 
     test('toMenu keeps a zero price as 0.0', () {
@@ -239,31 +239,17 @@ void main() {
       final menu = _realMenu();
 
       // Assert
-      expect(_dish(menu, '6542410f5facbd8147a65286').price, equals(0.0));
+      expect(_dish(menu, '14d1daa2d1f0531b81b53d39').price, equals(0.0));
     });
 
-    test('toMenu reads the dish photo from images[0].url', () {
+    test('toMenu reads no dish photo: no dish carries an imageUrl (D39)', () {
       // Act
       final menu = _realMenu();
 
       // Assert
-      expect(
-        _dish(menu, '038aaf7f3004f69283ee38b1').imageUrl,
-        equals(
-          'https://wolt-menu-images-cdn.wolt.com/menu-images/'
-          '5bf18ad4e88d79000a325668/'
-          'ef934a3e-dc54-11ee-9049-56c1b2c5a095_untitled_09014.jpg',
-        ),
-      );
-    });
-
-    test('toMenu gives an item with an empty images list a null '
-        'imageUrl', () {
-      // Act
-      final menu = _realMenu();
-
-      // Assert
-      expect(_dish(menu, '61ecfdac853cef6ba4d5e3f0').imageUrl, isNull);
+      for (final dish in menu.allDishes) {
+        expect(dish.toJson().containsKey('imageUrl'), isFalse);
+      }
     });
 
     test('toMenu preserves Hebrew dish names and descriptions', () {
@@ -271,9 +257,9 @@ void main() {
       final menu = _realMenu();
 
       // Assert
-      final dish = _dish(menu, '038aaf7f3004f69283ee38b1');
-      expect(dish.name, equals('ארוחת צ׳יקן אמריקה'));
-      expect(dish.description, contains('קולסלואו'));
+      final dish = _dish(menu, '695dcb28abe201885d28e382');
+      expect(dish.name, equals('ארוחת עוף פריך דרומי'));
+      expect(dish.description, contains('כרוב סגול'));
     });
 
     test('toMenu resolves each item option through option_id into its '
@@ -282,14 +268,16 @@ void main() {
       final menu = _realMenu();
 
       // Assert
-      final dish = _dish(menu, '038aaf7f3004f69283ee38b1');
+      final dish = _dish(menu, '695dcb28abe201885d28e382');
       expect(dish.options, hasLength(5));
       expect(
         dish.options,
         contains(
           const DishOption(
             name: 'תוספת לבחירה',
-            values: <String>["צ'יפס ", 'צ׳יפס פרמז׳ן כמהין'],
+            values: <String>["צ'יפס ", 'צ׳יפס שום ופרמז׳ן'],
+            required: true,
+            paid: <bool>[false, true],
           ),
         ),
       );
@@ -301,19 +289,19 @@ void main() {
       final menu = _realMenu();
 
       // Assert
-      final dish = _dish(menu, '61ecfdac853cef6ba4d5e3ef');
+      final dish = _dish(menu, '27902ed7c8e3dd0b9d2084f9');
       final names = dish.options.map((option) => option.name);
-      expect(names, contains('תוספות אפשריות - יוגשו בתוך המנה בלבד'));
-      expect(names, isNot(contains('תוספות על ההמבורגר')));
+      expect(names, contains('תוספות בתוך המנה בלבד'));
+      expect(names, isNot(contains('תוספות לבורגר')));
     });
 
     test('toMenu skips an option_id with no matching entry in options[]', () {
       // Act
       final menu = _realMenu();
 
-      // Assert: the recorded item lists five options, one of which points
+      // Assert: the item lists five options, one of which points
       // at a group absent from options[].
-      expect(_dish(menu, 'b14178df3e86843398570269').options, hasLength(4));
+      expect(_dish(menu, '25ce05bb274a0b3d933851c7').options, hasLength(4));
     });
   });
 
@@ -480,6 +468,7 @@ void main() {
           const DishOption(
             name: 'Choice of Side',
             values: <String>['Fries', 'Green Salad'],
+            paid: <bool>[false, false],
           ),
         ]),
       );
@@ -505,8 +494,8 @@ void main() {
       expect(menu.allDishes.single.id, equals('d1'));
     });
 
-    test('toMenu never fails on an unusable image and reads the rest of the '
-        'dish normally', () {
+    test('toMenu never reads images, whatever their shape, and reads the '
+        'rest of the dish normally', () {
       // Arrange
       final unusable = <Object?>[
         null,
@@ -538,7 +527,6 @@ void main() {
 
       // Assert
       expect(menu.allDishes, hasLength(unusable.length));
-      expect(menu.allDishes.map((dish) => dish.imageUrl), everyElement(isNull));
       expect(menu.allDishes.first.name, equals('Dish d0'));
     });
 
@@ -854,6 +842,213 @@ void main() {
           ],
         ),
       );
+    });
+  });
+
+  group('WoltMenuMapper required and paid (issue #516)', () {
+    /// A reference to [optionId] whose total_range.min is [min].
+    Map<String, Object?> minRef(String optionId, Object? min) =>
+        <String, Object?>{
+          'option_id': optionId,
+          'multi_choice_config': <String, Object?>{
+            'total_range': <String, Object?>{'min': min, 'max': 3},
+          },
+        };
+
+    /// The groups every test here references.
+    final groups = <Object?>[
+      <String, Object?>{
+        'id': 'g-priced',
+        'name': 'Extras',
+        'values': <Object?>[
+          <String, Object?>{'name': 'Egg', 'price': 500},
+          <String, Object?>{'name': 'Bacon', 'price': 1200},
+        ],
+      },
+      <String, Object?>{
+        'id': 'g-mixed',
+        'name': 'Side',
+        'values': <Object?>[
+          <String, Object?>{'name': 'Salad', 'price': 0},
+          <String, Object?>{'name': 'Fries', 'price': 300},
+          <String, Object?>{'name': 'Rice', 'price': '300'},
+          <String, Object?>{'name': 'Greens', 'price': null},
+        ],
+      },
+      <String, Object?>{
+        'id': 'g-unpriced',
+        'name': 'Doneness',
+        'values': <Object?>[
+          <String, Object?>{'name': 'Rare'},
+        ],
+      },
+    ];
+
+    /// Maps one dish `i1` with [refs] and returns its options.
+    List<DishOption> optionsOf(List<Object?> refs) {
+      final menu = _map(
+        _payload(
+          categories: <Object?>[
+            _category('c1', <Object?>['i1']),
+          ],
+          items: <Object?>[
+            _item('i1', <String, Object?>{'options': refs}),
+          ],
+          options: groups,
+        ),
+      );
+      return _dish(menu, 'i1').options;
+    }
+
+    test('min 0 is not required', () {
+      // Act
+      final options = optionsOf(<Object?>[minRef('g-priced', 0)]);
+
+      // Assert
+      expect(options.single.required, isFalse);
+    });
+
+    test('min 1 is required', () {
+      // Act
+      final options = optionsOf(<Object?>[minRef('g-priced', 1)]);
+
+      // Assert
+      expect(options.single.required, isTrue);
+    });
+
+    test('a fractional min below 1 is not required', () {
+      // Act
+      final options = optionsOf(<Object?>[minRef('g-priced', 0.5)]);
+
+      // Assert
+      expect(options.single.required, isFalse);
+    });
+
+    test('no multi_choice_config gives required null', () {
+      // Act
+      final options = optionsOf(<Object?>[
+        <String, Object?>{'option_id': 'g-priced'},
+      ]);
+
+      // Assert
+      expect(options.single.required, isNull);
+    });
+
+    test('a non-numeric or boolean min gives required null', () {
+      // Act
+      final options = optionsOf(<Object?>[
+        minRef('g-priced', 'one'),
+        minRef('g-priced', true),
+        minRef('g-priced', null),
+      ]);
+
+      // Assert
+      expect(options.map((o) => o.required), everyElement(isNull));
+    });
+
+    test('a malformed config or range gives required null and keeps the '
+        'menu', () {
+      // Act
+      final options = optionsOf(<Object?>[
+        <String, Object?>{'option_id': 'g-priced', 'multi_choice_config': 7},
+        <String, Object?>{
+          'option_id': 'g-priced',
+          'multi_choice_config': <String, Object?>{'total_range': 'x'},
+        },
+        <String, Object?>{
+          'option_id': 'g-priced',
+          'multi_choice_config': <String, Object?>{
+            'total_range': <String, Object?>{'max': 1},
+          },
+        },
+      ]);
+
+      // Assert
+      expect(options, hasLength(3));
+      expect(options.map((o) => o.required), everyElement(isNull));
+    });
+
+    test('all values priced are all paid', () {
+      // Act
+      final options = optionsOf(<Object?>[minRef('g-priced', 0)]);
+
+      // Assert
+      expect(options.single.paid, equals(<bool>[true, true]));
+    });
+
+    test('priced mixed with free, a string and a null price', () {
+      // Act
+      final options = optionsOf(<Object?>[minRef('g-mixed', 1)]);
+
+      // Assert
+      expect(options.single.paid, equals(<bool>[false, true, false, false]));
+    });
+
+    test('values with no price at all are all unpaid', () {
+      // Act
+      final options = optionsOf(<Object?>[
+        <String, Object?>{'option_id': 'g-unpriced'},
+      ]);
+
+      // Assert
+      expect(options.single.paid, equals(<bool>[false]));
+    });
+
+    test('one group referenced by two dishes keeps each minimum', () {
+      // Arrange
+      final payload = _payload(
+        categories: <Object?>[
+          _category('c1', <Object?>['i1', 'i2']),
+        ],
+        items: <Object?>[
+          _item('i1', <String, Object?>{
+            'options': <Object?>[minRef('g-mixed', 0)],
+          }),
+          _item('i2', <String, Object?>{
+            'options': <Object?>[
+              <String, Object?>{...minRef('g-mixed', 2), 'name': 'Your side'},
+            ],
+          }),
+        ],
+        options: groups,
+      );
+
+      // Act
+      final menu = _map(payload);
+
+      // Assert
+      final first = _dish(menu, 'i1').options.single;
+      final second = _dish(menu, 'i2').options.single;
+      expect(first.required, isFalse);
+      expect(second.required, isTrue);
+      expect(first.name, equals('Side'));
+      expect(second.name, equals('Your side'));
+      expect(first.paid, equals(second.paid));
+      expect(first.values, equals(second.values));
+    });
+
+    test("the real recording's groups: 96 mandatory, 61 optional all paid, "
+        '57 optional with a free value', () {
+      // Arrange
+      final options = <DishOption>[
+        for (final dish in _realMenu().allDishes) ...dish.options,
+      ];
+
+      // Act
+      final mandatory = options.where((o) => o.required ?? false).length;
+      final optional = options.where((o) => !(o.required ?? false));
+      final allPaid = optional
+          .where((o) => o.paid!.every((paid) => paid))
+          .length;
+      final someFree = optional
+          .where((o) => o.paid!.any((paid) => !paid))
+          .length;
+
+      // Assert
+      expect(options, hasLength(214));
+      expect(mandatory, equals(96));
+      expect(allPaid, equals(61));
+      expect(someFree, equals(57));
     });
   });
 }

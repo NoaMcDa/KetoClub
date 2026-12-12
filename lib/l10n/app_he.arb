@@ -2,21 +2,31 @@
   "@@locale": "he",
 
   "settingsTitle": "הגדרות",
-  "actionRetry": "נסה שוב",
+  "actionRetry": "נסו שוב",
   "actionReport": "דווח על זה",
   "actionOpenSettings": "פתח הגדרות",
   "actionCopy": "העתק",
   "actionCopied": "הועתק",
   "actionRefreshMenu": "רענן תפריט",
-  "actionBackToSearch": "חזרה לחיפוש",
+  "actionBackToExplore": "חזרה לגילוי",
+  "actionBackToScan": "חזרה לסריקה",
+  "actionCopyLink": "העתקת הקישור",
+  "linkCopied": "הקישור הועתק.",
+  "linkCopyFailed": "לא ניתן היה להעתיק את הקישור כאן.",
+  "actionOpenScan": "הדבקה או סריקה של תפריט",
   "offlineBannerMessage": "אין חיבור לאינטרנט.",
   "actionShareMenu": "שתף תפריט",
+  "menuShareCopied": "אי אפשר לשתף מכאן, ולכן סיכום התפריט הועתק. הדביקו אותו איפה שתרצו לשתף.",
+  "menuShareFailed": "לא ניתן היה לשתף או להעתיק כאן את סיכום התפריט.",
   "actionMoreMenuOptions": "אפשרויות נוספות",
   "actionCancel": "ביטול",
 
   "venueSearchLabel": "חיפוש מסעדה",
-  "venueSearchHint": "חפשו לפי שם, או הדביקו קישור מוולט",
-  "venueSearchInvalid": "קטוקלאב לא יודע לקרוא תפריט משם עדיין. הדביקו קישור למסעדה בוולט או את המזהה שלה.",
+  "venueSearchHint": "חפשו לפי שם, או הדביקו קישור מ‑Wolt או מאתר",
+  "venueSearchInvalid": "קטוקלאב לא יודע לקרוא תפריט משם עדיין. הדביקו קישור למסעדה ב‑Wolt או ב‑10bis, או את האתר של המסעדה.",
+  "venueSearchLabelWeb": "האתר של המסעדה",
+  "venueSearchHintWeb": "www.restaurant.co.il",
+  "venueSearchInvalidWeb": "זו לא כתובת של אתר. הדביקו כתובת כמו www.restaurant.co.il, או השתמשו בלשונית הסריקה.",
   "venueSearchOpenLink": "פתח קישור",
   "venueSearchContinueWith": "המשיכו עם {venue}",
   "@venueSearchContinueWith": {
@@ -26,7 +36,6 @@
   "menuLoading": "קורא את התפריט…",
   "menuEmpty": "בתפריט הזה אין מנות.",
   "menuProgressAnalysing": "מנתח את התפריט…",
-  "menuProgressAskingAi": "שואל את הבינה המלאכותית…",
   "menuProgressApplyingRules": "מפעיל את הכללים…",
   "filterGreenOnly": "רק מנות להזמנה כמו שהן",
   "filterGreenAndYellow": "כמו שהן ועם שינוי",
@@ -41,9 +50,8 @@
   },
   "unclassifiedExplain": "קטוקלאב ראה את המנות האלה אבל לא הצליח לסווג אותן. קראו אותן בעצמכם לפני שאתם מזמינים.",
   "unclassifiedBadge": "לא סווג",
-  "engineChipAi": "בינה מלאכותית",
   "engineChipRules": "כללים",
-  "rulesNotVerifiedHint": "תוצאה על בסיס כללים, ללא אימות בינה מלאכותית.",
+  "rulesNotVerifiedHint": "תוצאה על בסיס כללים, ללא בדיקה של Keton.",
   "cachedFrom": "מוצג התפריט שנשמר בתאריך {date}.",
   "@cachedFrom": {
     "placeholders": { "date": { "type": "String" } }
@@ -64,49 +72,34 @@
   },
   "waiterCardTitle": "זה מה שאומרים למלצר",
 
-  "settingsAiPrivacy": "בינה מלאכותית ופרטיות",
+  "settingsAiPrivacy": "ניתוח ופרטיות",
   "settingsConsentTitle": "מה יוצא מהמכשיר הזה",
-  "settingsConsentBody": "ניתוח בינה מלאכותית פועל כברירת מחדל: כשאתם פותחים או מדביקים תפריט, שמות המנות, התיאורים ושמות התוספות — וכל שאלה שאתם כותבים על תפריט — נשלחים לשרת של קטוקלאב, שמעביר אותם לניתוח ב‑Gemini API של Google. שום דבר אחר עליכם או על ההיסטוריה שלכם לא נשלח. המיקום שלכם נשלח ל‑Wolt רק כשאתם מחפשים מסעדות בקרבתכם, ואינו נשמר. אין איסוף נתונים. התפריט, הניתוח שלו, שם המסעדה והעיר נשמרים גם בשרת של קטוקלאב, בלי שום פרט שמזהה אתכם, כדי שאחרים יוכלו למצוא אותם. בטלו את הסימון כדי להשאיר כל תפריט על המכשיר.",
-  "consentDisclosureBody": "ניתוח בינה מלאכותית פועל כברירת מחדל: כשאתם פותחים או מדביקים תפריט, שמות המנות, התיאורים ושמות התוספות — וכל שאלה שאתם כותבים על תפריט — נשלחים לשרת של קטוקלאב, שמעביר אותם לניתוח ב‑Gemini API של Google. שום דבר אחר עליכם או על ההיסטוריה שלכם לא נשלח. המיקום שלכם נשלח ל‑Wolt רק כשאתם מחפשים מסעדות בקרבתכם, ואינו נשמר. אין איסוף נתונים. התפריט, הניתוח שלו, שם המסעדה והעיר נשמרים גם בשרת של קטוקלאב, בלי שום פרט שמזהה אתכם, כדי שאחרים יוכלו למצוא אותם. הקישו על ”כבה“ כדי להשאיר כל תפריט על המכשיר.",
-  "settingsConsentAccept": "אפשר ניתוח בינה מלאכותית",
-  "consentDisclosureOk": "אישור",
-  "consentDisclosureTurnOff": "כבה",
-  "settingsConsentBodyDirect": "ניתוח בינה מלאכותית פועל כברירת מחדל: כשאתם פותחים או מדביקים תפריט, שמות המנות, התיאורים ושמות התוספות — וכל שאלה שאתם כותבים על תפריט — נשלחים ישירות מהמכשיר הזה ל‑Gemini API של Google, עם מפתח ה‑API שלכם. שום דבר אחר עליכם או על ההיסטוריה שלכם לא נשלח. המיקום שלכם נשלח ל‑Wolt רק כשאתם מחפשים מסעדות בקרבתכם, ואינו נשמר. אין איסוף נתונים. התפריט, הניתוח שלו, שם המסעדה והעיר נשמרים גם בשרת של קטוקלאב, בלי שום פרט שמזהה אתכם, כדי שאחרים יוכלו למצוא אותם. בטלו את הסימון כדי להשאיר כל תפריט על המכשיר.",
-  "consentDisclosureBodyDirect": "ניתוח בינה מלאכותית פועל כברירת מחדל: כשאתם פותחים או מדביקים תפריט, שמות המנות, התיאורים ושמות התוספות — וכל שאלה שאתם כותבים על תפריט — נשלחים ישירות מהמכשיר הזה ל‑Gemini API של Google, עם מפתח ה‑API שלכם. שום דבר אחר עליכם או על ההיסטוריה שלכם לא נשלח. המיקום שלכם נשלח ל‑Wolt רק כשאתם מחפשים מסעדות בקרבתכם, ואינו נשמר. אין איסוף נתונים. התפריט, הניתוח שלו, שם המסעדה והעיר נשמרים גם בשרת של קטוקלאב, בלי שום פרט שמזהה אתכם, כדי שאחרים יוכלו למצוא אותם. הקישו על ”כבה“ כדי להשאיר כל תפריט על המכשיר.",
-  "settingsConsentBodyDirectViaBackend": "ניתוח בינה מלאכותית פועל כברירת מחדל: כשאתם פותחים או מדביקים תפריט, שמות המנות, התיאורים ושמות התוספות — וכל שאלה שאתם כותבים על תפריט — נשלחים מהמכשיר הזה לשרת של קטוקלאב, שמעביר אותם לניתוח ב‑Gemini API של Google. מפתח ה‑API שלכם משמש רק אם אי אפשר להגיע לשרת. שום דבר אחר עליכם או על ההיסטוריה שלכם לא נשלח. המיקום שלכם נשלח ל‑Wolt רק כשאתם מחפשים מסעדות בקרבתכם, ואינו נשמר. אין איסוף נתונים. התפריט, הניתוח שלו, שם המסעדה והעיר נשמרים גם בשרת של קטוקלאב, בלי שום פרט שמזהה אתכם, כדי שאחרים יוכלו למצוא אותם. בטלו את הסימון כדי להשאיר כל תפריט על המכשיר.",
-  "consentDisclosureBodyDirectViaBackend": "ניתוח בינה מלאכותית פועל כברירת מחדל: כשאתם פותחים או מדביקים תפריט, שמות המנות, התיאורים ושמות התוספות — וכל שאלה שאתם כותבים על תפריט — נשלחים מהמכשיר הזה לשרת של קטוקלאב, שמעביר אותם לניתוח ב‑Gemini API של Google. מפתח ה‑API שלכם משמש רק אם אי אפשר להגיע לשרת. שום דבר אחר עליכם או על ההיסטוריה שלכם לא נשלח. המיקום שלכם נשלח ל‑Wolt רק כשאתם מחפשים מסעדות בקרבתכם, ואינו נשמר. אין איסוף נתונים. התפריט, הניתוח שלו, שם המסעדה והעיר נשמרים גם בשרת של קטוקלאב, בלי שום פרט שמזהה אתכם, כדי שאחרים יוכלו למצוא אותם. הקישו על ”כבה“ כדי להשאיר כל תפריט על המכשיר.",
-  "settingsKeySection": "מפתח Gemini API",
-  "settingsKeyBody": "בטלפון הזה, ניתוח בינה מלאכותית פונה ישירות ל‑Gemini API של Google עם המפתח שלכם. אפשר ליצור מפתח בחינם ב‑Google AI Studio. המפתח נשמר באחסון המאובטח של המכשיר ונשלח רק ל‑Google.",
-  "settingsKeyBodyViaBackend": "בטלפון הזה, ניתוח בינה מלאכותית נשלח קודם לשרת של קטוקלאב. המפתח שלכם משמש רק אם אי אפשר להגיע לשרת: אז המכשיר פונה איתו ישירות ל‑Gemini API של Google. אפשר ליצור מפתח בחינם ב‑Google AI Studio. המפתח נשמר באחסון המאובטח של המכשיר ונשלח רק ל‑Google.",
-  "settingsKeyHint": "הדביקו את מפתח ה‑Gemini API שלכם",
-  "settingsKeySave": "שמור מפתח",
-  "settingsKeyPresent": "מפתח שמור במכשיר הזה.",
-  "settingsKeyAbsent": "אין מפתח שמור. קטוקלאב ישתמש בכללים שעל המכשיר.",
-  "settingsKeyDelete": "הסר מפתח",
+  "settingsConsentBody": "ניתוח בשרת של קטוקלאב פועל כברירת מחדל: כשאתם פותחים או מדביקים תפריט, שמות המנות, התיאורים ושמות התוספות נשלחים לשרת של קטוקלאב, שמנתח אותם בעצמו. גם עמודים שאתם סורקים נשלחים אליו. שום דבר אחר עליכם או על ההיסטוריה שלכם לא נשלח. אין איסוף נתונים. תפריט שסרקתם או הדבקתם, או שנקרא מהאתר של מסעדה, נשמר גם בשרת של קטוקלאב עם הניתוח שלו, השם והעיר, בלי שום פרט שמזהה אתכם, כדי שאחרים יוכלו למצוא אותו. השרת עשוי גם לשמור את טקסט המנות ואת התוצאות שנתן, בלי שום פרט שמזהה אתכם, כדי למדוד ולשפר את המסווג שלו. בטלו את הסימון כדי להשאיר כל תפריט על המכשיר.",
+  "settingsConsentBodyOnDevice": "הגרסה הזאת לא מחוברת לשרת של קטוקלאב, ולכן כל תפריט מנותח על המכשיר הזה לפי הכללים של קטוקלאב, ושום טקסט של מנה לא יוצא ממנו. אין איסוף נתונים. בטלו את הסימון כדי לכבות את הניתוח.",
+  "settingsConsentAccept": "אפשר ניתוח",
+  "consentTurnedOff": "הניתוח בשרת של קטוקלאב כבוי. מעכשיו התפריטים נשארים במכשיר.",
+  "consentTurnedOffOnDevice": "הניתוח כבוי.",
+  "termsTitle": "תנאי שימוש",
+  "termsIntro": "השימוש בקטוקלאב הוא הסכמה לתנאים האלה. הם מסבירים לאן הולכים התפריטים שאתם פותחים, ולאן הולך המיקום שלכם.",
+  "termsMenusHeading": "תפריטים והניתוח שלהם",
+  "termsMenusServer": "הניתוח בשרת של קטוקלאב פועל מההתחלה. כדי לנתח תפריט שאתם פותחים, מדביקים או סורקים, האפליקציה שולחת לשרת של קטוקלאב את שמות המנות, התיאורים ושמות התוספות שבתפריט, את העמודים שסרקתם, או את הכתובת של האתר של המסעדה, והשרת מנתח את התפריט בעצמו.",
+  "termsMenusKept": "כשאתם מציינים מאיזו מסעדה הגיע תפריט שסרקתם, הדבקתם או קראתם מהאתר שלה, ובוחרים לשתף אותו עם כולם, התפריט נשמר בשרת של קטוקלאב עם הניתוח שלו ועם השם, הכתובת והמיקום של המסעדה על המפה, בלי שום פרט שמזהה אתכם, כדי שאחרים יוכלו למצוא אותו. תפריט שלא שיתפתם נשאר במכשיר הזה. כדי למצוא את המסעדה, האפליקציה שולחת את השם שהקלדתם ל־Photon, חיפוש של OpenStreetMap, רק כשאתם מקישים על חיפוש. השרת עשוי גם לשמור את טקסט המנות ואת התוצאות שנתן, בלי שום פרט שמזהה אתכם, כדי למדוד ולשפר את המסווג שלו.",
+  "termsMenusInstallId": "האפליקציה שולחת לשרת גם מספר אקראי שנוצר במכשיר הזה. השרת משתמש בו רק כדי להגביל את מספר הבקשות ממכשיר אחד, ולעולם לא שומר אותו לצד תפריט. מלבד מה שמתואר בתנאים האלה, שום דבר עליכם או על ההיסטוריה שלכם לא נשלח, ואין איסוף נתונים.",
+  "termsMenusTurnOff": "אפשר לכבות את הניתוח בהגדרות, תחת {section}. אז שום תפריט לא נשלח לשרת של קטוקלאב לניתוח או לשמירה, ועמודים שאתם סורקים לא נקראים; במקום זה, הכללים של קטוקלאב מנתחים את התפריטים על המכשיר הזה.",
+  "termsMenusOnDevice": "הגרסה הזאת של קטוקלאב לא מחוברת לשרת של קטוקלאב, ולכן כל תפריט מנותח על המכשיר הזה לפי הכללים של קטוקלאב, ושום טקסט של מנה לא יוצא ממנו. אין איסוף נתונים.",
+  "termsLocationHeading": "המיקום שלכם",
+  "termsLocationPhone": "כשאתם מחפשים מסעדות בקרבתכם, האפליקציה שולחת את המיקום שלכם ל‑Wolt, שעונה עם המסעדות שסביבו. קטוקלאב לא שומר את המיקום שלכם. עיר או רחוב שאתם בוחרים במקומו נשמרים רק במכשיר הזה, ו‑Wolt נשאלת על המקום הזה.",
+  "termsStreetSearchServer": "חיפוש רחוב שולח את מה שהקלדתם לשרת של קטוקלאב ול‑Photon, שירות חיפוש של OpenStreetMap.",
+  "termsStreetSearchDirect": "חיפוש רחוב שולח את מה שהקלדתם ל‑Photon, שירות חיפוש של OpenStreetMap.",
+  "termsLocationWeb": "בדפדפן האפליקציה אף פעם לא מבקשת את המיקום שלכם, ולכן הוא לא נשלח לשום מקום.",
   "settingsLanguage": "שפה",
   "settingsLanguageSystem": "לפי המכשיר",
   "settingsLanguageEnglish": "אנגלית",
   "settingsLanguageHebrew": "עברית",
   "settingsAppearance": "מראה",
-  "settingsAppearanceSystem": "לפי ערכת הנושא של המכשיר",
+  "settingsAppearanceSystem": "לפי המכשיר",
   "settingsAppearanceLight": "בהיר",
   "settingsAppearanceDark": "כהה",
-  "settingsNetCarbLimit": "מגבלת פחמימות נטו",
-  "settingsNetCarbLimitBody": "מנות מעל המגבלה לעולם לא יסומנו בירוק. שינוי שלה ינתח מחדש את התפריט הבא שתפתחו.",
-  "settingsNetCarbLimitValue": "{grams} גרם",
-  "@settingsNetCarbLimitValue": {
-    "placeholders": { "grams": { "type": "int" } }
-  },
-  "settingsNetCarbLimitDecrease": "הורדת מגבלת הפחמימות נטו",
-  "settingsNetCarbLimitIncrease": "העלאת מגבלת הפחמימות נטו",
-  "settingsKetoRules": "כללי הקטו שלכם",
-  "settingsKetoRulesBody": "כל כלל שתפעילו יחול החל מהתפריט הבא שתפתחו.",
-  "settingsSeedOilFree": "ללא שמני זרעים, בהקפדה",
-  "settingsSeedOilFreeHint": "מסמן שמן קנולה, חמניות וסויה במנות מטוגנות.",
-  "settingsDairyFree": "קטו ללא מוצרי חלב",
-  "settingsDairyFreeHint": "שמנת, חמאה וגבינה יסומנו כמנה שדורשת שינוי.",
-  "settingsCarnivoreOnly": "קרניבור בלבד",
-  "settingsCarnivoreOnlyHint": "רק בשר, דגים וביצים בירוק — ירקות הופכים לצהוב.",
   "settingsFilter": "סינון ברירת מחדל",
   "settingsCacheSection": "תפריטים אחרונים",
   "settingsCacheSummary": "{count, plural, one{תפריט אחד ברשימת האחרונים} two{שני תפריטים ברשימת האחרונים} other{{count} תפריטים ברשימת האחרונים}}",
@@ -115,25 +108,30 @@
   },
   "settingsClearCache": "נקה תפריטים שמורים",
   "settingsClearCacheConfirmTitle": "לנקות את התפריטים השמורים?",
-  "settingsClearCacheConfirmBody": "פעולה זו תמחק את כל התפריטים השמורים במכשיר הזה ותנקה את רשימת האחרונים, כולל כל תפריט שאפשר לפתוח כרגע בלי אינטרנט. פתחו מסעדה שוב כדי לשמור אותה.",
+  "settingsClearCacheConfirmBody": "פעולה זו תמחק את כל התפריטים השמורים במכשיר הזה ותנקה את רשימת האחרונים ואת המקומות שלי: המסעדות שאהבתם והמנות שסימנתם. תפריט שהדבקתם או סרקתם לא ייפתח שוב: כדי לראות אותו, הדביקו או סרקו אותו מחדש.",
   "settingsClearCacheConfirmAction": "נקה",
-  "settingsCacheCleared": "התפריטים השמורים ורשימת האחרונים נוקו.",
+  "settingsCacheCleared": "התפריטים השמורים, רשימת האחרונים והמקומות שלי נוקו.",
   "settingsAboutSection": "אודות",
   "settingsAboutVersion": "גרסה",
   "settingsAboutVersionValue": "{version} (בנייה {build})",
   "settingsAboutLicences": "רישיונות קוד פתוח",
+  "licencesPackageCount": "{count, plural, one{רישיון אחד} two{שני רישיונות} other{{count} רישיונות}}",
+  "@licencesPackageCount": {
+    "placeholders": { "count": { "type": "num" } }
+  },
   "settingsAboutPrivacy": "פרטיות",
   "settingsAboutReport": "דיווח על תקלה",
   "settingsAboutReportHint": "פותח את מעקב התקלות של קטוקלאב ב-GitHub",
   "settingsAboutLinkFailed": "לא ניתן היה לפתוח את הקישור.",
 
   "fetchFailedOffline": "אין חיבור, ולכן לא היה אפשר לקרוא את התפריט.",
-  "fetchFailedBlockedByBrowser": "דפדפן לא יכול לקרוא תפריטים מ{platform}: {platform} חוסמת בקשות מאתרים אחרים. פתחו את הקישור באפליקציית קטוקלאב בטלפון במקום.",
+  "fetchFailedBlockedByBrowserTitle": "לא זמין בדפדפן",
+  "fetchFailedBlockedByBrowser": "קטוקלאב לא יכול לפתוח תפריטים מ‑{platform} בדפדפן. במקום זה הדביקו או צלמו את התפריט בלשונית הסריקה, או פתחו את האתר של המסעדה.",
   "@fetchFailedBlockedByBrowser": {
     "placeholders": { "platform": { "type": "String" } }
   },
   "fetchFailedNotFound": "לא נמצאה מסעדה ב{platform}. בדקו את הקישור.",
-  "fetchFailedNotARestaurant": "המקום הזה מופיע ב{platform} כחנות ולא כמסעדה, ולכן אין בו תפריט ש-KetoClub יכולה לקרוא.",
+  "fetchFailedNotARestaurant": "המקום הזה מופיע ב{platform} כחנות ולא כמסעדה, ולכן אין בו תפריט שקטוקלאב יכול לקרוא.",
   "@fetchFailedNotFound": {
     "placeholders": { "platform": { "type": "String" } }
   },
@@ -145,30 +143,31 @@
     }
   },
   "fetchFailedUnsupportedSource": "קטוקלאב לא יודע לקרוא תפריטים מהאתר הזה עדיין.",
-  "fetchFailedBackendUnreachable": "השרת של KetoClub לא היה זמין, ולכן לא ניתן היה לקרוא את התפריט.",
+  "fetchFailedBackendUnreachable": "לא ניתן היה להתחבר לשרת של קטוקלאב, ולכן לא ניתן היה לקרוא את התפריט.",
+  "fetchFailedBackendUnavailable": "השרת של קטוקלאב אינו זמין כרגע, ולכן לא ניתן היה לקרוא את התפריט. נסו שוב בעוד דקה.",
 
   "venueSearchFailedOffline": "אין חיבור, ולכן קטוקלאב לא הצליח לחפש מסעדות.",
   "venueSearchFailedTimeout": "וולט לא ענתה לחיפוש בזמן. נסו שוב בעוד רגע.",
   "venueSearchFailedRateLimited": "יותר מדי חיפושים ברצף. חכו דקה ונסו שוב.",
   "venueSearchFailedPlatformChanged": "וולט שינתה את אופן החיפוש שלה, ולכן קטוקלאב לא הצליח לקרוא את התוצאות. אנא דווחו על זה.",
-  "venueSearchFailedBlockedByBrowser": "דפדפן לא יכול לחפש בוולט ישירות. השתמשו באפליקציית קטוקלאב בטלפון, או הדביקו קישור מוולט.",
-  "venueSearchFailedBackendUnreachable": "השרת של קטוקלאב לא היה זמין, ולכן לא ניתן היה לחפש.",
+  "venueSearchFailedBlockedByBrowser": "דפדפן לא יכול להציג את רשימת המסעדות. במקום זה הדביקו או צלמו תפריט בלשונית הסריקה, או פתחו את האתר של מסעדה.",
 
-  "analysisNotConfigured": "ניתוח בינה מלאכותית אינו זמין בגרסה הזו או בשרת. מוצגות תוצאות על בסיס כללים.",
+  "analysisNotConfigured": "Keton אינו זמין בגרסה הזו או בשרת. מוצגות תוצאות על בסיס כללים.",
   "analysisOffline": "לא מחוברים. מוצגות תוצאות על בסיס כללים.",
-  "analysisTimeout": "מודל הבינה המלאכותית היה אטי מדי. מוצגות תוצאות על בסיס כללים.",
-  "analysisRateLimited": "המגבלה היומית של הבינה המלאכותית נגמרה. מוצגות תוצאות על בסיס כללים.",
-  "analysisBadResponse": "ניתוח הבינה המלאכותית נכשל ({detail}). מוצגות תוצאות על בסיס כללים.",
+  "analysisTimeout": "השרת של קטוקלאב לא ענה בזמן. מוצגות תוצאות על בסיס כללים.",
+  "analysisRateLimited": "המכשיר הזה הגיע למגבלת הניתוחים של קטוקלאב לעת עתה. מוצגות תוצאות על בסיס כללים.",
+  "analysisBadResponse": "הניתוח של קטוקלאב נכשל ({detail}). מוצגות תוצאות על בסיס כללים.",
   "@analysisBadResponse": {
     "placeholders": { "detail": { "type": "String" } }
   },
-  "analysisBadResponseNoDetail": "מודל הבינה המלאכותית החזיר תשובה לא שמישה. מוצגות תוצאות על בסיס כללים.",
-  "analysisUnavailable": "שירות הבינה המלאכותית עמוס כרגע. מוצגות תוצאות על בסיס כללים. נסו שוב בעוד דקה.",
-  "analysisNoDishesFound": "הבינה המלאכותית לא הצליחה לזהות מנות בתפריט הזה.",
+  "analysisBadResponseNoDetail": "השרת של קטוקלאב החזיר תשובה שאי אפשר להשתמש בה. מוצגות תוצאות על בסיס כללים.",
+  "analysisUnavailable": "השרת של קטוקלאב עמוס כרגע. מוצגות תוצאות על בסיס כללים. נסו שוב בעוד דקה.",
+  "analysisNoDishesFound": "קטוקלאב לא הצליח לזהות מנות בתפריט הזה.",
   "analysisBackendUnreachable": "לא ניתן היה להתחבר לשרת של קטוקלאב. מוצגות תוצאות על בסיס כללים.",
-  "analysisConsentWithheld": "אשרו ניתוח בינה מלאכותית בהגדרות כדי לנתח את התפריט הזה. מוצגות תוצאות על בסיס כללים.",
-  "analysisApiKeyMissing": "הוסיפו את מפתח ה‑Gemini API שלכם בהגדרות כדי לנתח את התפריט הזה. מוצגות תוצאות על בסיס כללים.",
-  "analysisApiKeyRejected": "Gemini דחתה את מפתח ה‑API שלכם. בדקו אותו בהגדרות. מוצגות תוצאות על בסיס כללים.",
+  "analysisConsentWithheld": "אשרו ניתוח בהגדרות כדי לנתח את התפריט הזה. מוצגות תוצאות על בסיס כללים.",
+  "analysisTooLarge": "התפריט הזה גדול מדי עבור השרת של קטוקלאב. מוצגות תוצאות על בסיס כללים.",
+  "analysisUnsupportedLanguage": "התפריט הזה כתוב באנגלית. בינתיים קטוקלאב קורא רק תפריטים בעברית, ולכן לא מוצגות בו פסיקות.",
+  "analysisOtherLanguage": "התפריט הזה לא כתוב בעברית. בינתיים קטוקלאב קורא רק תפריטים בעברית, ולכן לא מוצגות בו פסיקות.",
 
   "pillSemanticLabel": "פסיקה: {verdict}",
   "@pillSemanticLabel": {
@@ -177,50 +176,88 @@
 
   "dishCardAskWaiter": "שאלו את המלצר",
   "dishCardHideScript": "הסתירו את הטקסט למלצר",
+  "dishCardAskWaiterSemanticLabel": "שאלו את המלצר על המנה {dish}",
+  "@dishCardAskWaiterSemanticLabel": {
+    "placeholders": { "dish": { "type": "String" } }
+  },
+  "dishCardHideScriptSemanticLabel": "הסתירו את הטקסט למלצר של המנה {dish}",
+  "@dishCardHideScriptSemanticLabel": {
+    "placeholders": { "dish": { "type": "String" } }
+  },
   "dishCardScriptFallback": "שאלו את המלצר לגבי תחליף קטוגני למנה הזו.",
 
-  "netCarbsChipLabel": "~{grams} גרם פחמימות נטו (הערכה)",
-  "@netCarbsChipLabel": {
-    "placeholders": { "grams": { "type": "String" } }
+  "engineChipModelSemanticLabel": "מסווג {name}, גרסה {version}",
+  "@engineChipModelSemanticLabel": {
+    "placeholders": {
+      "name": { "type": "String" },
+      "version": { "type": "String" }
+    }
   },
-  "netCarbsChipSemanticLabel": "הערכת פחמימות נטו, לא מאומתת: {grams} גרם",
-  "@netCarbsChipSemanticLabel": {
-    "placeholders": { "grams": { "type": "String" } }
-  },
-
-  "engineChipAiSemanticLabel": "מנוע בינה מלאכותית, מודל {model}",
-  "@engineChipAiSemanticLabel": {
-    "placeholders": { "model": { "type": "String" } }
-  },
-  "engineChipRulesSemanticLabel": "מנוע כללים, ללא אימות בינה מלאכותית: {reason}",
-  "@engineChipRulesSemanticLabel": {
-    "placeholders": { "reason": { "type": "String" } }
-  },
-  "engineChipReasonNotConfigured": "לא מוגדר",
-  "engineChipReasonOffline": "לא מקוון",
-  "engineChipReasonTimeout": "פסק זמן",
-  "engineChipReasonRateLimited": "המכסה היומית נוצלה",
-  "engineChipReasonBadResponse": "שגיאת בינה מלאכותית",
-  "engineChipReasonNoDishesFound": "לא נמצאו מנות",
-  "engineChipReasonBackendUnreachable": "השרת לא זמין",
-  "engineChipReasonConsentWithheld": "בינה מלאכותית לא אושרה",
   "navExplore": "גילוי",
   "navScan": "סריקה",
-  "navSaved": "אחרונים",
+  "navSaved": "המקומות שלי",
   "navSettings": "הגדרות",
-  "savedPlaceholderTitle": "תפריטים אחרונים",
-  "savedPlaceholderBody": "כל תפריט שאתם פותחים מופיע כאן עם הציון ומספרי המנות שלו, עד שתסירו אותו. תפריטים שנפתחו ביממה האחרונה זמינים גם ללא חיבור לאינטרנט.",
+  "notFoundTitle": "הדף לא נמצא",
+  "notFoundBody": "אין דף בכתובת הזאת. ייתכן שהקישור ישן או שגוי.",
+  "notFoundAction": "מעבר לגילוי",
+  "savedPlaceholderBody": "כל תפריט שאתם פותחים מופיע כאן עם הציון ומספרי המנות שלו, עד שתסירו אותו. ליד כל אחד כתוב כמה זמן העותק שלו נשמר במכשיר.",
+  "savedPlaceholderBodyWeb": "כל תפריט שאתם מדביקים, סורקים או קוראים מהאתר של מסעדה מופיע כאן עם הציון ומספרי המנות שלו, עד שתסירו אותו. ליד כל אחד כתוב כמה זמן העותק שלו נשמר במכשיר.",
+  "myPlacesTitle": "המקומות שלי",
+  "myPlacesIntro": "מסעדות שאהבתם ומה שעבד לכם שם. נשמר במכשיר הזה בלבד.",
+  "myPlacesChipLiked": "אהבתי",
+  "myPlacesChipDishes": "מנות שעבדו",
+  "myPlacesChipRecent": "אחרונים",
+  "myPlacesLikedHeading": "{count, plural, one{אהבתי, מקום אחד} two{אהבתי, שני מקומות} other{אהבתי, {count} מקומות}}",
+  "myPlacesLikedEmpty": "עוד אין מקומות שאהבתם. הקישו על הלב בתפריט כדי לשמור כאן את המסעדה.",
+  "myPlacesVisits": "{count, plural, one{ביקור אחד} two{שני ביקורים} other{{count} ביקורים}}",
+  "myPlacesUsualLine": "ההזמנה הקבועה: {dish}",
+  "myPlacesWorkedLine": "עבד: {dish}",
+  "myPlacesWorkedHeading": "{count, plural, one{מנה אחת עבדה} two{שתי מנות עבדו} other{{count} מנות עבדו}}",
+  "myPlacesDishesEmpty": "עוד אין מנות. אחרי הארוחה, הקישו על סמל האגודלים במנה בתפריט כדי לספר איך היה.",
+  "myPlacesDidNotWorkHeading": "לא עבד",
+  "myPlacesSaidToWaiter": "אמרתם למלצר: {line}",
+  "myPlacesNoteLine": "הערה: {note}",
+  "myPlacesUnknownPlace": "תפריט שפתחתם",
+  "myPlacesLikeAction": "אהבתי את המסעדה הזו",
+  "myPlacesUnlikeAction": "ביטול הסימון אהבתי",
+  "myPlacesLastTimeHeading": "בפעם הקודמת, {date}",
+  "myPlacesLastTimeWorked": "{dish}. זה עבד.",
+  "myPlacesShowUsualCard": "הצגת ההזמנה הקבועה שלי ככרטיס למלצר",
+  "myPlacesShowWorkedCard": "הצגה ככרטיס למלצר",
+  "myPlacesFeedbackAction": "איך היה?",
+  "myPlacesFeedbackSemanticLabel": "ספרו איך הייתה המנה {dish}",
+  "myPlacesDishWorked": "עבד לכם",
+  "myPlacesDishDidNotWork": "לא עבד לכם",
+  "myPlacesDishUsual": "ההזמנה הקבועה שלכם כאן",
+  "myPlacesOutcomeSemanticLabel": "{status}: {dish}. שינוי מה שאמרתם",
+  "myPlacesFeedbackTitle": "איך הייתה המנה {dish}?",
+  "myPlacesFeedbackPrivacy": "התשובה שלכם נשמרת במכשיר הזה בלבד.",
+  "myPlacesFeedbackWorked": "זה עבד",
+  "myPlacesFeedbackDidNotWork": "זה לא עבד",
+  "myPlacesFeedbackWaiterLabel": "מה אמרתם למלצר",
+  "myPlacesFeedbackNoteLabel": "הערה לעצמכם (לא חובה)",
+  "myPlacesFeedbackNoteHint": "לדוגמה: היה סוכר ברוטב.",
+  "myPlacesFeedbackUsual": "שמירה כהזמנה הקבועה שלי כאן",
+  "myPlacesFeedbackUsualHint": "תוצג ככרטיס מוכן למלצר בפעם הבאה",
+  "myPlacesFeedbackSave": "שמירה",
+  "myPlacesFeedbackClear": "מחיקת התשובה",
+  "myPlacesSettingsSummary": "{count, plural, one{מקום אחד במקומות שלי} two{שני מקומות במקומות שלי} other{{count} מקומות במקומות שלי}}",
   "savedLoading": "טוען את התפריטים האחרונים שלך…",
   "savedEntryDishCount": "{count, plural, one{מנה אחת} two{שתי מנות} other{{count} מנות}}",
   "@savedEntryDishCount": {
     "placeholders": { "count": { "type": "num" } }
   },
+  "savedEntryDishCountAndExtras": "{count, plural, one{מנה אחת} two{שתי מנות} other{{count} מנות}}, {extras, plural, one{ועוד משקה או תוספת אחת} two{ועוד שני משקאות ותוספות} other{ועוד {extras} משקאות ותוספות}}",
+  "@savedEntryDishCountAndExtras": {
+    "placeholders": { "count": { "type": "num" }, "extras": { "type": "num" } }
+  },
+  "savedEntryNoVerdictsEnglish": "אין פסיקות: תפריט באנגלית",
   "savedRemove": "הסר",
   "savedRemoveSemanticLabel": "הסר את {venue}",
   "@savedRemoveSemanticLabel": {
     "placeholders": { "venue": { "type": "String" } }
   },
-  "savedRemovedMessage": "{venue} הוסרה.",
+  "savedRemovedMessage": "התפריט הוסר: \u2068{venue}\u2069",
   "@savedRemovedMessage": {
     "placeholders": { "venue": { "type": "String" } }
   },
@@ -238,6 +275,7 @@
   },
   "savedExpired": "פג תוקף, יתרענן בפתיחה",
   "savedKept": "נשמר, ללא תפוגה",
+  "savedScanKept": "נשמר: העותק היחיד",
   "savedKeep": "שמור",
   "savedKeepSemanticLabel": "שמור את {venue} מעבר לתפוגה",
   "@savedKeepSemanticLabel": {
@@ -268,7 +306,12 @@
 
   "discoveryTitle": "איפה לאכול",
   "discoveryEmptyTitle": "מצאו איפה לאכול",
-  "discoveryEmptyBody": "השתמשו במיקום שלכם או בחרו עיר כדי לראות מסעדות בסביבה, חפשו לפי שם, או הדביקו למעלה קישור מוולט כדי לפתוח את התפריט המסווג לפי קטו.",
+  "discoveryEmptyBody": "השתמשו במיקום שלכם או בחרו עיר כדי לראות מסעדות בסביבה, חפשו לפי שם, או הדביקו למעלה קישור מ‑Wolt או אתר של מסעדה כדי לפתוח את התפריט המסווג לפי קטו.",
+  "discoveryWebBody": "בדפדפן אי אפשר להציג מסעדות בסביבה או לפתוח תפריטים מ‑Wolt ומ‑10bis. כאן קטוקלאב קורא תפריט בשתי דרכים.",
+  "discoveryWebWebsiteTitle": "מהאתר של המסעדה",
+  "discoveryWebWebsiteBody": "הזינו את הכתובת, וקטוקלאב יחפש שם את התפריט.",
+  "discoveryWebScanTitle": "מהתפריט עצמו",
+  "discoveryWebScanBody": "הדביקו את הטקסט שלו, צלמו את העמודים או העלו קובץ PDF בלשונית הסריקה.",
   "discoveryDrinksGuideCard": "מזמינים משקה? מדריך בר וקפה",
   "discoveryLookingAround": "מחפשים סביב",
   "discoveryNameSearchAround": "מחפשים סביב {place}. בחרו מיקום כדי לחפש במקום אחר.",
@@ -299,8 +342,90 @@
   "placeSearchFailedOffline": "אין חיבור, ולכן לא ניתן היה לחפש רחובות.",
   "placeSearchFailedTimeout": "חיפוש הרחובות לא ענה בזמן. נסו שוב בעוד רגע.",
   "placeSearchFailedRateLimited": "יותר מדי חיפושי רחובות ברצף. חכו דקה ונסו שוב.",
-  "placeSearchFailedBackendUnreachable": "השרת של קטוקלאב לא היה זמין, ולכן לא ניתן היה לחפש רחובות.",
+  "placeSearchFailedBackendUnreachable": "לא ניתן היה להגיע לחיפוש הרחובות. בדקו את החיבור ונסו שוב.",
   "placeSearchFailedProviderChanged": "שירות חיפוש הרחובות ענה בצורה שקטוקלאב לא הצליח לקרוא. אנא דווחו על זה.",
+  "namePlaceTitle": "איזו מסעדה זו?",
+  "namePlaceCardBody": "בחרו את המקום המדויק כדי שהתפריט יופיע במפה של קטוקלאב, וכולם יוכלו למצוא אותו.",
+  "namePlaceCardAction": "תנו שם למסעדה",
+  "namePlaceCardShared": "במפה בתור {place}.",
+  "@namePlaceCardShared": {
+    "placeholders": { "place": { "type": "String" } }
+  },
+  "namePlaceCardKept": "נשמר בשם {place}. התפריט נשאר במכשיר הזה.",
+  "@namePlaceCardKept": {
+    "placeholders": { "place": { "type": "String" } }
+  },
+  "namePlaceCardChange": "שינוי",
+  "namePlaceIntro": "{count, plural, one{בחרו את המקום המדויק כדי שהתפריט יגיע לנקודה הנכונה במפה. בתפריט שלכם מנה אחת.} two{בחרו את המקום המדויק כדי שהתפריט יגיע לנקודה הנכונה במפה. בתפריט שלכם שתי מנות.} other{בחרו את המקום המדויק כדי שהתפריט יגיע לנקודה הנכונה במפה. בתפריט שלכם {count} מנות.}}",
+  "@namePlaceIntro": {
+    "placeholders": { "count": { "type": "num" } }
+  },
+  "namePlaceNameLabel": "שם המסעדה",
+  "namePlaceSearchAction": "חיפוש מקומות עבור \"{query}\"",
+  "@namePlaceSearchAction": {
+    "placeholders": { "query": { "type": "String" } }
+  },
+  "namePlaceSearchCaption": "מה שהקלדתם יישלח ל‑Photon, שירות חיפוש של OpenStreetMap.",
+  "namePlaceSearching": "מחפשים מקומות…",
+  "namePlaceResultsHeading": "מקומות מתאימים",
+  "namePlaceNoMatch": "לא נמצא מקום עבור \"{query}\". בדקו את האיות, או הוסיפו אותו ידנית.",
+  "@namePlaceNoMatch": {
+    "placeholders": { "query": { "type": "String" } }
+  },
+  "namePlaceAttribution": "המקומות מ‑OpenStreetMap",
+  "namePlaceSearchFailedOffline": "אין חיבור, ולכן לא ניתן היה לחפש מקומות.",
+  "namePlaceSearchFailedTimeout": "חיפוש המקומות לא ענה בזמן. נסו שוב בעוד רגע.",
+  "namePlaceSearchFailedRateLimited": "יותר מדי חיפושי מקומות ברצף. חכו דקה ונסו שוב.",
+  "namePlaceSearchFailedBackendUnreachable": "לא ניתן היה להגיע לחיפוש המקומות. בדקו את החיבור ונסו שוב.",
+  "namePlaceSearchFailedProviderChanged": "שירות חיפוש המקומות ענה בצורה שקטוקלאב לא הצליח לקרוא. אנא דווחו על זה.",
+  "namePlaceAddByHand": "המקום לא ברשימה. הוסיפו אותו ידנית",
+  "namePlaceByHandHeading": "הוספת המקום ידנית",
+  "namePlaceByHandStreetLabel": "רחוב ומספר",
+  "namePlaceBackToList": "חזרה לרשימת המקומות",
+  "namePlaceCheckingMap": "בודקים במפה…",
+  "namePlaceOnMapNote": "המסעדה הזו כבר במפה עם תפריט מ‑{date}. התפריט שלכם יחליף אותו.",
+  "@namePlaceOnMapNote": {
+    "placeholders": { "date": { "type": "String" } }
+  },
+  "namePlaceShareLabel": "שתפו את התפריט עם כולם. בלי זה הוא יישאר רק ברשימת האחרונים שלכם.",
+  "namePlaceShareUnavailable": "תפריטים בשפה הזו עדיין לא משותפים, ולכן התפריט הזה נשאר במכשיר.",
+  "namePlaceSubmitShare": "הוסיפו למפה",
+  "namePlaceSubmitKeep": "שמרו את השם",
+  "namePlaceShareFailedNotConfigured": "השם נשמר. לאפליקציה הזו לא מוגדר שרת של קטוקלאב, ולכן התפריט לא שותף.",
+  "namePlaceShareFailedTooLarge": "השם נשמר. התפריט גדול מכדי לשתף אותו.",
+  "namePlaceShareFailedTimeout": "השם נשמר. השרת של קטוקלאב לא ענה בזמן. נסו שוב בעוד רגע.",
+  "namePlaceShareFailedBackendUnreachable": "השם נשמר. לא ניתן היה להגיע לשרת של קטוקלאב. בדקו את החיבור ונסו שוב.",
+  "namePlaceShareFailedRateLimited": "השם נשמר. שותפו יותר מדי תפריטים ברצף. חכו דקה ונסו שוב.",
+  "namePlaceShareFailedRejected": "השם נשמר. השרת של קטוקלאב לא קיבל את התפריט הזה.",
+  "namePlaceShareFailedBadResponse": "השם נשמר. השרת של קטוקלאב ענה בצורה שהאפליקציה לא הצליחה לקרוא. אנא דווחו על זה.",
+  "namePlaceDoneShared": "{name} במפה.",
+  "@namePlaceDoneShared": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "namePlaceDoneReplaced": "{name} במפה, והתפריט שלכם החליף את הקודם.",
+  "@namePlaceDoneReplaced": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "namePlaceDoneKeptNotShared": "נשמר בשם {name}. התפריט נשאר במכשיר הזה.",
+  "@namePlaceDoneKeptNotShared": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "namePlaceDoneKeptConsentOff": "נשמר בשם {name}. הניתוח בשרת של קטוקלאב כבוי בהגדרות, ולכן התפריט נשאר במכשיר הזה.",
+  "@namePlaceDoneKeptConsentOff": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "namePlaceDoneKeptLanguage": "נשמר בשם {name}. תפריטים בשפה הזו עדיין לא משותפים, ולכן התפריט נשאר במכשיר הזה.",
+  "@namePlaceDoneKeptLanguage": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "namePlaceDoneKeptOutsideMap": "נשמר בשם {name}. רק מקומות בישראל נכנסים למפה, ולכן התפריט נשאר במכשיר הזה.",
+  "@namePlaceDoneKeptOutsideMap": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "namePlaceDoneKeptNoStore": "נשמר בשם {name}. לאפליקציה הזו אין מפה לשתף בה, ולכן התפריט נשאר במכשיר הזה.",
+  "@namePlaceDoneKeptNoStore": {
+    "placeholders": { "name": { "type": "String" } }
+  },
   "discoveryLocating": "מאתר את המיקום שלך…",
   "discoverySearching": "מחפש מסעדות…",
   "discoveryLocationDeniedTitle": "המיקום כבוי עבור קטוקלאב",
@@ -314,20 +439,11 @@
   "discoveryTypeNameInstead": "הקלד שם במקום",
   "discoveryOpenSettings": "פתח הגדרות",
   "discoveryTurnOnLocation": "הפעל מיקום",
-  "discoveryOpenSettingsUnavailable": "לא ניתן לפתוח את ההגדרות מכאן. אפשרו מיקום ל-KetoClub בהגדרות הדפדפן או המכשיר, ונסו שוב.",
+  "discoveryOpenSettingsUnavailable": "לא ניתן לפתוח את ההגדרות מכאן. אפשרו מיקום לקטוקלאב בהגדרות הדפדפן או המכשיר, ונסו שוב.",
   "discoveryNoResultsTitle": "לא נמצאו מסעדות",
   "discoveryNoResultsBody": "נסו שם אחר, או נקו את החיפוש.",
   "discoveryClearSearch": "נקה חיפוש",
   "discoveryNoChipResults": "אף מסעדה ברשימה לא מתאימה לסינון הזה.",
-  "discoveryEstimateList": "דירוג מהיר לשאר (כללים במכשיר)",
-  "discoveryEstimateHint": "המסעדות הראשונות מדורגות אוטומטית לפי כללים במכשיר, למנות אוכל בלבד. לניתוח מלא עם בינה מלאכותית, פתחו מסעדה.",
-  "discoveryEstimating": "מעריך {done} מתוך {total}…",
-  "@discoveryEstimating": {
-    "placeholders": {
-      "done": { "type": "int" },
-      "total": { "type": "int" }
-    }
-  },
   "loadingTalkCarbs": "סופרים פחמימות…",
   "loadingTalkSauces": "בודקים את הרטבים…",
   "loadingTalkFries": "מחליפים צ׳יפס בסלט…",
@@ -355,7 +471,7 @@
   "@venueCardGreenCount": {
     "placeholders": { "count": { "type": "num" } }
   },
-  "venueCardYellowCount": "{count, plural, one{אחת עם שינויים} other{{count} עם שינויים}}",
+  "venueCardYellowCount": "{count, plural, one{מנה אחת עם שינויים} other{{count} מנות עם שינויים}}",
   "@venueCardYellowCount": {
     "placeholders": { "count": { "type": "num" } }
   },
@@ -378,6 +494,10 @@
   "menuShowingAll": "{count, plural, one{מוצגת מנה אחת} two{מוצגות שתי מנות} other{מוצגות {count} מנות}}",
   "@menuShowingAll": {
     "placeholders": { "count": { "type": "num" } }
+  },
+  "menuShowingAllAndExtras": "{count, plural, one{מוצגת מנה אחת} two{מוצגות שתי מנות} other{מוצגות {count} מנות}}, {extras, plural, one{ועוד משקה או תוספת אחת} two{ועוד שני משקאות ותוספות} other{ועוד {extras} משקאות ותוספות}}",
+  "@menuShowingAllAndExtras": {
+    "placeholders": { "count": { "type": "num" }, "extras": { "type": "num" } }
   },
   "menuShowingGreen": "מוצגות מנות שאפשר להזמין כמו שהן",
   "menuShowingYellow": "מוצגות מנות שדורשות שינוי",
@@ -410,22 +530,36 @@
   },
   "legendToggle": "מה משמעות הצבעים?",
   "legendHide": "הסתר את המקרא",
-  "legendNote": "אותם הכללים שקטוקלאב שולחת למודל הבינה המלאכותית.",
-  "legendEngines": "כללים: בדיקות מילות מפתח של קטוקלאב על טקסט המנה, בלי הערכת פחמימות. בינה מלאכותית: Gemini קורא את כל התפריט ומעריך פחמימות נטו.",
-  "legendFoodOnly": "הציון והמונים מתייחסים למנות אוכל בלבד. משקאות, רטבים ותוספות עדיין מסווגים ומוצגים, אך אינם נספרים.",
-  "legendBudget": "תקציב פחמימות: לאחר ניתוח בינה מלאכותית, שדה בסינון מאפשר לקבוע תקציב פחמימות נטו לארוחה. לתוצאות על בסיס כללים אין הערכת פחמימות, ולכן הוא לא מוצע.",
-  "waiterCardCopyButton": "העתק טקסט",
-  "waiterCardCopied": "הועתק ✓",
-  "waiterCardDone": "סיום",
-  "waiterCardAfterText": "עם השינויים האלו, בערך {grams} גרם פחמימות נטו (הערכה) — בטוח להזמין.",
-  "@waiterCardAfterText": {
-    "placeholders": { "grams": { "type": "String" } }
+  "legendNote": "כך הכללים של קטוקלאב מגדירים כל תוצאה.",
+  "legendEngines": "כללים: בדיקות מילות מפתח של קטוקלאב על טקסט המנה, בלי הערכת פחמימות.",
+  "legendKetonOrderAsIs": "שום דבר בטקסט לא מצביע על פחמימות: להזמין כמו שהוא.",
+  "legendKetonModifiable": "קיטוגנית אחרי שינוי או שאלה למטבח: לפעול לפי ההנחיה בכרטיס.",
+  "legendKetonNonKeto": "בנויה על פחמימות ששום שינוי לא יתקן: לדלג.",
+  "legendEngineModel": "{name}: המסווג של קטוקלאב. הוא קורא את הטקסט של כל מנה בשרת של קטוקלאב ואינו נותן הערכת פחמימות.",
+  "@legendEngineModel": {
+    "placeholders": { "name": { "type": "String" } }
   },
+  "legendFoodOnly":"הציון והמונים מתייחסים למנות אוכל בלבד. משקאות, רטבים ותוספות עדיין מסווגים ומוצגים, אך אינם נספרים.",
+  "waiterCardCopyButton": "העתק טקסט",
+  "waiterCardCopied": "הועתק",
+  "waiterCardCopyFailed": "לא ניתן היה להעתיק את הטקסט כאן.",
+  "waiterCardDone": "סיום",
 
   "dishCardAddNote": "הוסף הערה",
+  "dishCardAddNoteSemanticLabel": "הוסיפו הערה למנה {dish}",
+  "@dishCardAddNoteSemanticLabel": {
+    "placeholders": { "dish": { "type": "String" } }
+  },
   "dishCardEditNoteSemanticLabel": "ערוך את ההערה שלך: {note}",
   "@dishCardEditNoteSemanticLabel": {
     "placeholders": { "note": { "type": "String" } }
+  },
+  "dishCardEditNoteOfDishSemanticLabel": "ערכו את ההערה שלכם למנה {dish}: {note}",
+  "@dishCardEditNoteOfDishSemanticLabel": {
+    "placeholders": {
+      "dish": { "type": "String" },
+      "note": { "type": "String" }
+    }
   },
   "noteEditorTitle": "הערה אישית",
   "noteEditorHint": "לדוגמה: הצוות החליף בשמחה לכרובית",
@@ -445,6 +579,9 @@
   "menuSearchSemanticLabel": "חיפוש מנות לפי שם או תיאור",
   "menuSearchClear": "נקה חיפוש",
   "menuNoResults": "אין מנות שמתאימות לחיפוש שלכם.",
+  "menuNoResultsInGroup": "אין מנות בקבוצה הזאת.",
+  "menuNoResultsAllUnread": "קטוקלאב לא הצליח לסווג אף מנה בתפריט הזה. כולן מופיעות למטה.",
+  "menuUncountedHeading": "משקאות ותוספות, לא נכללים בספירה",
   "menuClearFilter": "נקה סינון",
   "menuRenameAction": "שנה שם",
   "menuRenameTitle": "תנו שם לתפריט",
@@ -460,35 +597,60 @@
   "scanPasteIntro": "הדביקו תפריט מכל מקור, מנה בכל שורה. קטוקלאב קורא אותו בדיוק כמו תפריט משלוחים.",
   "scanPasteLabel": "טקסט התפריט",
   "scanPasteHint": "סלמון על הגריל\nסלט קיסר, בלי קרוטונים\nפסטה קרבונרה",
+  "scanPasteDisclosure": "כשהניתוח בשרת של קטוקלאב פועל, הטקסט נשלח לשרת של קטוקלאב לניתוח. התפריט, הניתוח שלו, והשם והעיר שתתנו לו נשמרים שם גם, באופן אנונימי.",
   "scanAnalyse": "נתחו",
   "scanEmptyPaste": "קטוקלאב לא מצא מנות בטקסט הזה. הדביקו את התפריט עם מנה אחת בכל שורה.",
-  "sourceScanned": "תפריט שהודבק",
-  "sourceWithCity": "{platform} · {city}",
+  "scanPasteLinkNotice": "זה קישור, לא טקסט של תפריט.",
+  "scanPasteOpenSite": "פתחו את התפריט מהאתר",
+  "sourceScanned": "תפריט סרוק",
+  "sourcePasted": "תפריט שהודבק",
+  "sourceScanOrPaste": "תפריט שנסרק או הודבק",
+  "sourceWebsite": "אתר המסעדה",
+  "sourceWithCity": "{platform} · \u2068{city}\u2069",
   "@sourceWithCity": {
     "placeholders": {
       "platform": { "type": "String" },
       "city": { "type": "String" }
     }
   },
-  "fetchFailedScanNotSaved": "התפריט שהודבק כבר לא שמור במכשיר הזה. הדביקו אותו שוב כדי לנתח אותו.",
+  "fetchFailedScanNotSaved": "התפריט הזה כבר לא שמור במכשיר הזה. הדביקו או סרקו אותו שוב כדי לראות אותו.",
+  "fetchFailedScanNotSavedTitle": "התפריט כבר לא שמור",
+  "fetchFailedOfflineTitle": "אין חיבור",
+  "fetchFailedNotFoundTitle": "המסעדה לא נמצאה",
+  "fetchFailedNotARestaurantTitle": "לא מסעדה",
+  "fetchFailedPlatformChangedTitle": "מבנה התפריט השתנה",
+  "fetchFailedUnsupportedSourceTitle": "האתר עדיין לא נתמך",
+  "fetchFailedBackendUnreachableTitle": "לא ניתן להתחבר לשרת",
+  "fetchFailedBackendUnavailableTitle": "השרת אינו זמין",
+  "fetchFailedBackendRateLimitedTitle": "יותר מדי בקשות",
+  "websiteMenuNotFoundTitle": "לא נמצא תפריט",
+  "websitePageNotFoundTitle": "הדף לא נמצא",
+  "websiteDisallowedByRobotsTitle": "האתר לא מתיר קריאה",
+  "websiteJsOnlyPageTitle": "נדרש JavaScript",
+  "websiteUnreachableTitle": "לא ניתן להגיע לאתר",
+  "websiteRefusedTitle": "האתר דחה את הבקשה",
+  "websiteTooLargeTitle": "התפריט גדול מדי",
+  "websiteRateLimitedTitle": "האתר נקרא לפני רגע",
+  "websitePdfUnreadTitle": "תפריט ה־PDF לא נקרא",
 
-  "scannedMenuTitle": "תפריט סרוק",
-  "scannedMenuReadByAi": "נקרא בידי AI מהעמודים שלכם",
+  "scannedMenuReadFromPages": "נקרא מהעמודים שלכם",
   "scannedMenuViewPages": "הצגת העמודים",
   "scannedMenuPagesTitle": "העמודים שלכם",
-  "scannedMenuPagesNote": "השוו את שמות המנות לעמודים שלכם: ה-AI עלול לקרוא מילה לא נכון.",
+  "scannedMenuPagesNote": "השוו את שמות המנות לעמודים שלכם: ייתכן שמילה נקראה לא נכון.",
   "scannedMenuPageLabel": "עמוד {number}",
   "@scannedMenuPageLabel": {
     "placeholders": { "number": { "type": "int" } }
   },
   "scannedMenuPdfPage": "מסמך PDF",
   "scannedMenuPagesClose": "סגירה",
+  "scannedMenuPreviousPage": "העמוד הקודם",
+  "scannedMenuNextPage": "העמוד הבא",
   "scannedPageHeader": "עמוד {number} מתוך {total}",
   "@scannedPageHeader": {
     "placeholders": { "number": { "type": "int" }, "total": { "type": "int" } }
   },
   "scannedPageUnknown": "עמוד לא ידוע",
-  "scannedPageUnknownExplain": "ה-AI לא ציין באיזה עמוד נמצאות המנות האלה.",
+  "scannedPageUnknownExplain": "הקורא של קטוקלאב לא זיהה באיזה עמוד נמצאות המנות האלה.",
   "scannedPageDishCount": "{count, plural, one{מנה אחת} two{שתי מנות} other{{count} מנות}}",
   "@scannedPageDishCount": {
     "placeholders": { "count": { "type": "int" } }
@@ -501,161 +663,300 @@
   },
   "scannedMenuPagesGone": "התמונות של הסריקה הזאת כבר אינן במכשיר, ולכן העמודים מוצגים לפי מספר בלבד.",
   "scannedPagesReadFromPage": "נקרא מהעמוד הזה",
-  "scanScreenIntro": "צלמו את דפי התפריט, בחרו תמונות מהגלריה או בחרו קובץ PDF. קטוקלאב קורא את המנות מהדפים ומנתח אותן.",
+  "scannedMenuPhotoTooSmall": "התמונה קטנה מכדי לקרוא אותה היטב, ולכן ייתכן שחסרות מנות או שחלקן נקראו לא נכון. צלמו אותה שוב, קרוב יותר לתפריט.",
+  "scannedMenuPagesTooSmall": "{count, plural, =1{עמוד {pages} קטן מכדי לקרוא אותו היטב, ולכן ייתכן שחסרות בו מנות או שחלקן נקראו לא נכון. צלמו אותו שוב, קרוב יותר לתפריט.} other{עמודים {pages} קטנים מכדי לקרוא אותם היטב, ולכן ייתכן שחסרות בהם מנות או שחלקן נקראו לא נכון. צלמו אותם שוב, קרוב יותר לתפריט.}}",
+  "@scannedMenuPagesTooSmall": {
+    "placeholders": { "count": { "type": "int" }, "pages": { "type": "String" } }
+  },
+  "scannedMenuPagesUnread": "{count, plural, =1{לא ניתן היה לקרוא את עמוד {pages}, ולכן המנות שבו חסרות בתפריט הזה. צלמו אותו שוב.} other{לא ניתן היה לקרוא את עמודים {pages}, ולכן המנות שבהם חסרות בתפריט הזה. צלמו אותם שוב.}}",
+  "menuDishCapNotice": "קטוקלאב קורא עד {count} מנות מתפריט אחד, ולכן מנות שבאות אחרי האחרונה שמוצגת כאן לא נקראו.",
+  "@scannedMenuPagesUnread": {
+    "placeholders": { "count": { "type": "int" }, "pages": { "type": "String" } }
+  },
+  "scannedMenuRetakeAction": "צילום מחדש",
+  "scanImprovingLine": "קטוקלאב קורא שוב את התמונות, בעיון רב יותר…",
+  "scanImprovedNotice": "קטוקלאב קרא שוב את התמונות ועדכן את התפריט.",
+  "menuImprovingLine": "קטוקלאב עדיין בודק את שאר המנות…",
+  "menuImprovingCount": "{count, plural, one{קטוקלאב עדיין בודק מנה אחת, ולכן היא עוד לא נספרת במונים ובציון…} two{קטוקלאב עדיין בודק שתי מנות, ולכן הן עוד לא נספרות במונים ובציון…} other{קטוקלאב עדיין בודק {count} מנות, ולכן הן עוד לא נספרות במונים ובציון…}}",
+  "@menuImprovingCount": {
+    "placeholders": { "count": { "type": "num" } }
+  },
+  "menuImprovedNotice": "קטוקלאב סיים לבדוק את כל המנות ועדכן את התפריט.",
+  "menuImproveStoppedNotice": "קטוקלאב לא הצליח לסיים לבדוק את שאר המנות, ולכן התוצאות שלהן מבוססות על הכללים בלבד.",
+  "provisionalBadge": "עדיין בבדיקה",
+  "provisionalBadgeSemanticLabel": "עדיין לא סופי: קטוקלאב עדיין בודק את המנה הזאת",
+  "scanScreenIntro": "צלמו את עמודי התפריט, בחרו תמונות מהגלריה או בחרו קובץ PDF. קטוקלאב קורא את המנות מהעמודים ומנתח אותן.",
   "scanScreenModePages": "תמונות ו-PDF",
   "scanScreenModePaste": "הדבקת טקסט",
   "scanScreenModeQr": "קוד QR",
   "scanScreenQrIntro": "סרקו את קוד ה-QR שעל השולחן כדי לפתוח את התפריט של המסעדה.",
+  "scanScreenModeWebsite": "אתר",
+  "scanWebsiteIntro": "הדביקו את הכתובת של האתר של המסעדה. קטוקלאב ימצא בו את התפריט, בעמוד באתר או בקובץ PDF, ויקרא אותו.",
+  "scanWebsiteLabel": "כתובת האתר",
+  "scanWebsiteHint": "www.restaurant.co.il",
+  "scanWebsiteOpen": "פתיחת התפריט",
+  "scanWebsiteInvalid": "זו לא כתובת של אתר. הדביקו כתובת כמו www.restaurant.co.il.",
   "scanScreenActionTakePhoto": "צילום",
   "scanScreenActionChoosePhotos": "בחירת תמונות",
   "scanScreenActionChoosePdf": "בחירת PDF",
-  "scanScreenPagesHeading": "דפים",
-  "scanScreenPageCount": "{count} מתוך {max} דפים",
+  "scanScreenPagesHeading": "עמודים",
+  "scanScreenPageCount": "{count, plural, =1{עמוד אחד (עד {max})} other{{count} עמודים (עד {max})}}",
   "@scanScreenPageCount": {
     "placeholders": { "count": { "type": "int" }, "max": { "type": "int" } }
   },
-  "scanScreenCapReached": "זה המספר המרבי של דפים בסריקה אחת. הסירו דף כדי להוסיף אחר.",
-  "scanScreenPageLabel": "דף {number}",
+  "scanScreenCapReached": "זה המספר המרבי של עמודים בסריקה אחת. הסירו עמוד כדי להוסיף אחר.",
+  "scanScreenPageLabel": "עמוד {number}",
   "@scanScreenPageLabel": {
     "placeholders": { "number": { "type": "int" } }
   },
   "scanScreenPdfLabel": "מסמך PDF",
-  "scanScreenPageSizeKb": "{kb} KB",
+  "scanScreenPageSizeKb": "⁦{kb} KB⁩",
   "@scanScreenPageSizeKb": {
     "placeholders": { "kb": { "type": "int" } }
   },
-  "scanScreenRemovePage": "הסרת דף {number}",
+  "scanScreenRemovePage": "הסרת עמוד {number}",
   "@scanScreenRemovePage": {
     "placeholders": { "number": { "type": "int" } }
   },
-  "scanScreenReorderPage": "הזזת דף {number}. גררו כדי לסדר מחדש",
+  "scanScreenReorderPage": "גררו כדי להזיז את עמוד {number}",
   "@scanScreenReorderPage": {
     "placeholders": { "number": { "type": "int" } }
   },
-  "scanScreenPreviewPage": "תצוגה מקדימה של דף {number}",
+  "scanScreenMovePageUp": "הזזת עמוד {number} למעלה",
+  "@scanScreenMovePageUp": {
+    "placeholders": { "number": { "type": "int" } }
+  },
+  "scanScreenMovePageDown": "הזזת עמוד {number} למטה",
+  "@scanScreenMovePageDown": {
+    "placeholders": { "number": { "type": "int" } }
+  },
+  "scanScreenPageMoved": "עמוד {from} הוא עכשיו עמוד {to} מתוך {total}",
+  "@scanScreenPageMoved": {
+    "placeholders": {
+      "from": { "type": "int" },
+      "to": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "scanScreenActionChooseAgain": "בחירת תמונות מחדש",
+  "scanScreenActionPasteInstead": "הדבקת טקסט במקום",
+  "scanScreenPageMarkTooSmall": "קטן מכדי לקרוא אותו. צלמו אותו שוב, קרוב יותר לתפריט.",
+  "scanScreenPageMarkTooSmallShort": "קטן מכדי לקרוא אותו",
+  "scanScreenPageMarkUnread": "לא ניתן היה לקרוא דבר מהעמוד הזה. צלמו אותו שוב.",
+  "scanScreenPreviewPage": "תצוגה מקדימה של עמוד {number}",
   "@scanScreenPreviewPage": {
     "placeholders": { "number": { "type": "int" } }
   },
-  "scanScreenTooManyPages": "סריקה אחת כוללת עד {max} דפים. הדפים שמעבר למגבלה לא נוספו.",
+  "scanScreenTooManyPages": "סריקה אחת כוללת עד {max} עמודים. העמודים שמעבר למגבלה לא נוספו.",
   "@scanScreenTooManyPages": {
     "placeholders": { "max": { "type": "int" } }
   },
-  "scanScreenPageTooLarge": "הדף גדול מ-{mb} MB ולכן לא נוסף. נסו תמונה קטנה יותר או PDF קטן יותר.",
+  "scanScreenPageTooLarge": "העמוד גדול מ-⁦{mb} MB⁩ ולכן לא נוסף. נסו תמונה קטנה יותר או PDF קטן יותר.",
   "@scanScreenPageTooLarge": {
     "placeholders": { "mb": { "type": "int" } }
   },
-  "scanScreenAnalysePages": "נתחו את הדפים",
-  "scanScreenDisclosureWeb": "הדפים נשלחים לשרת של קטוקלאב, שמעביר אותם ל-Gemini API של גוגל לקריאה. התפריט שתומלל, הניתוח שלו, והשם והעיר שתתנו לו נשמרים גם בשרת של קטוקלאב, באופן אנונימי.",
-  "scanScreenDisclosureDirect": "הדפים נשלחים ישירות מהמכשיר הזה ל-Gemini API של גוגל, באמצעות מפתח ה-API שלכם. התפריט שתומלל, הניתוח שלו, והשם והעיר שתתנו לו נשמרים גם בשרת של קטוקלאב, באופן אנונימי.",
-  "scanScreenDisclosureDirectViaBackend": "הדפים נשלחים מהמכשיר הזה לשרת של קטוקלאב, שמעביר אותם ל-Gemini API של גוגל לקריאה. מפתח ה-API שלכם משמש רק אם אי אפשר להגיע לשרת. התפריט שתומלל, הניתוח שלו, והשם והעיר שתתנו לו נשמרים גם בשרת של קטוקלאב, באופן אנונימי.",
+  "scanScreenAnalysePages": "נתחו את העמודים",
   "scanScreenSettingsLink": "הגדרות",
-  "scanScreenFailureNotConfigured": "סריקה אינה זמינה בגרסה הזאת.",
-  "scanScreenFailureNeedsServer": "סריקה דורשת את השרת של קטוקלאב, והגרסה הזאת לא מחוברת לשרת. הדבקת טקסט התפריט עדיין עובדת.",
-  "scanScreenFailureServerNotConfigured": "השרת של קטוקלאב עדיין לא מוגדר לקריאת דפי תפריט. הדבקת טקסט התפריט עדיין עובדת.",
-  "scanScreenFailureOffline": "נראה שאין חיבור לאינטרנט. הדפים נשמרו; התחברו ונסו שוב.",
-  "scanScreenFailureTimeout": "מודל ה-AI היה איטי מדי. הדפים נשמרו; נסו שוב.",
-  "scanScreenFailureRateLimited": "מכסת ה-AI היומית נוצלה. הדפים נשמרו; נסו שוב מאוחר יותר.",
-  "scanScreenFailureBadResponse": "מודל ה-AI החזיר תשובה שאי אפשר להשתמש בה. הדפים נשמרו; נסו שוב.",
-  "scanScreenFailureUnavailable": "שירות ה-AI עמוס כרגע. הדפים נשמרו; נסו שוב בעוד דקה.",
-  "scanScreenFailureNoDishesFound": "לא ניתן היה לקרוא מנות מהדפים האלה. ודאו שהתמונות חדות ומוארות היטב, או הדביקו את הטקסט במקום.",
-  "scanScreenFailureBackendUnreachable": "לא ניתן להגיע לשרת של קטוקלאב. הדפים נשמרו; נסו שוב.",
-  "scanScreenFailureConsentWithheld": "סריקה שולחת את הדפים ל-Gemini API של גוגל לקריאה. אפשרו ניתוח AI בהגדרות כדי לסרוק תפריט.",
-  "scanScreenFailureApiKeyMissing": "הוסיפו את מפתח ה-API של Gemini בהגדרות כדי לסרוק תפריט.",
-  "scanScreenFailurePagesTooLarge": "העמודים גדולים מכדי להישלח יחד, גם לאחר הקטנתם. הסירו עמוד ונסו שוב.",
-  "scanScreenFailureApiKeyRejected": "Gemini דחה את מפתח ה-API שלכם. בדקו אותו בהגדרות ונסו שוב.",
+  "scanScreenFailureOffline": "נראה שאין חיבור לאינטרנט. העמודים נשמרו; התחברו ונסו שוב.",
+  "scanScreenFailureTimeout": "השרת של קטוקלאב לא סיים לקרוא את העמודים בזמן. העמודים נשמרו; נסו שוב.",
+  "scanScreenFailureRateLimited": "המכשיר הזה הגיע למגבלת הסריקות של קטוקלאב לעת עתה. העמודים נשמרו; נסו שוב מאוחר יותר.",
+  "scanScreenFailureBadResponse": "השרת של קטוקלאב החזיר תשובה שאי אפשר להשתמש בה. העמודים נשמרו; נסו שוב.",
+  "scanScreenFailureUnavailable": "השרת של קטוקלאב עמוס כרגע. העמודים נשמרו; נסו שוב בעוד דקה.",
+  "scanScreenFailureNoDishesFound": "לא ניתן היה לקרוא מנות מהעמודים האלה. ודאו שהתמונות חדות ומוארות היטב, או הדביקו את הטקסט במקום.",
+  "scanScreenFailureBackendUnreachable": "לא ניתן להגיע לשרת של קטוקלאב. העמודים נשמרו; נסו שוב.",
+  "scanScreenFailureConsentWithheld": "סריקה שולחת את העמודים לשרת של קטוקלאב לקריאה. אפשרו ניתוח בהגדרות כדי לסרוק תפריט.",
+  "scanScreenDisclosure": "העמודים נשלחים לשרת של קטוקלאב לקריאה. התפריט שתומלל, הניתוח שלו, והשם והעיר שתתנו לו נשמרים גם בשרת של קטוקלאב, באופן אנונימי.",
+  "scanScreenPhotosNotAvailable": "קריאת תמונות וקובצי PDF עדיין אינה זמינה. הדביקו את טקסט התפריט במקום, או פתחו את האתר של המסעדה.",
+  "scanScreenFailurePagesTooLarge": "{count, plural, =1{העמוד גדול מכדי להישלח, גם לאחר הקטנתו. בחרו תמונה או PDF קטנים יותר.} other{העמודים גדולים מכדי להישלח יחד, גם לאחר הקטנתם. הסירו עמוד ונסו שוב.}}",
+  "@scanScreenFailurePagesTooLarge": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "scanScreenFailureTooLarge": "{count, plural, =1{השרת של קטוקלאב מסר שהעמוד גדול מכדי להישלח. בחרו תמונה או PDF קטנים יותר.} other{השרת של קטוקלאב מסר שהעמודים גדולים מכדי להישלח. הסירו עמוד ונסו שוב.}}",
+  "scanScreenFailureUnsupportedLanguage": "התפריט הזה כתוב באנגלית. בינתיים קטוקלאב קורא רק תפריטים בעברית.",
+  "scanScreenFailureOtherLanguage": "התפריט הזה לא כתוב בעברית. בינתיים קטוקלאב קורא רק תפריטים בעברית.",
+  "@scanScreenFailureTooLarge": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "scanScreenFailureTooSmall": "{count, plural, =1{התמונה קטנה מכדי לקרוא אותה. צלמו אותה שוב, קרוב יותר לתפריט.} other{לא ניתן היה לקרוא מנות: העמודים המסומנים קטנים מכדי לקרוא אותם. צלמו אותם שוב, קרוב יותר לתפריט.}}",
+  "@scanScreenFailureTooSmall": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "scanScreenFailureNoText": "{count, plural, =1{לא נמצא כתב בעמוד הזה. צלמו את התפריט עצמו, או הדביקו את הטקסט שלו במקום.} other{לא נמצא כתב בעמודים האלה. צלמו את התפריט עצמו, או הדביקו את הטקסט שלו במקום.}}",
+  "@scanScreenFailureNoText": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "scanScreenShrinkingPdf": "מקטינים את ה־PDF לשליחה…",
+  "scanScreenPdfNotShrunk": "לא ניתן היה להקטין את ה־PDF הזה מספיק כדי לשלוח אותו, ולכן הוא לא נוסף. נסו לצלם את העמודים שלו במקום.",
+  "scanScreenPdfPagesLeftOut": "{sent, plural, =1{ב־PDF הזה יש {total} עמודים. רק העמוד הראשון שלו ייקרא.} other{ב־PDF הזה יש {total} עמודים. רק {sent} העמודים הראשונים שלו ייקראו.}}",
+  "@scanScreenPdfPagesLeftOut": { "placeholders": { "sent": { "type": "int" }, "total": { "type": "int" } } },
+  "scanScreenPdfPicturesNotRead": "{count, plural, =1{עמוד נוסף ב־PDF הזה הוא תמונה בלי טקסט. נקראים רק {max} עמודים כאלה בכל פעם, ולכן הוא לא ייקרא.} other{עוד {count} עמודים ב־PDF הזה הם תמונות בלי טקסט. נקראים רק {max} עמודים כאלה בכל פעם, ולכן הם לא ייקראו.}}",
+  "@scanScreenPdfPicturesNotRead": { "placeholders": { "count": { "type": "int" }, "max": { "type": "int" } } },
 
-  "websiteMenuNotFound": "קטוקלאב לא מצאה ב־{site} תפריט שאפשר לקרוא.",
+  "websiteMenuNotFound": "קטוקלאב לא מצא ב־⁦{site}⁩ תפריט שאפשר לקרוא.",
   "@websiteMenuNotFound": {
     "placeholders": { "site": { "type": "String" } }
   },
-  "websiteDisallowedByRobots": "{site} מבקש מאפליקציות כמו קטוקלאב לא לקרוא את הדפים שלו, ולכן קטוקלאב לא קוראת אותו.",
+  "websitePageNotFound": "ב־⁦{site}⁩ אין דף בכתובת הזו. בדקו את הכתובת.",
+  "@websitePageNotFound": {
+    "placeholders": { "site": { "type": "String" } }
+  },
+  "websiteDisallowedByRobots": "⁦{site}⁩ מבקש מאפליקציות כמו קטוקלאב לא לקרוא את הדפים שלו, ולכן קטוקלאב לא קורא אותו.",
   "@websiteDisallowedByRobots": {
     "placeholders": { "site": { "type": "String" } }
   },
-  "websiteJsOnlyPage": "{site} מציג את התפריט רק באמצעות JavaScript, שקטוקלאב עדיין לא יודעת לקרוא.",
+  "websiteJsOnlyPage": "⁦{site}⁩ מציג את התפריט רק באמצעות JavaScript, שקטוקלאב עדיין לא יודע לקרוא.",
   "@websiteJsOnlyPage": {
     "placeholders": { "site": { "type": "String" } }
   },
-  "websiteUnreachable": "{site} לא ענה. נסו שוב מאוחר יותר.",
+  "websiteUnreachable": "קטוקלאב לא הצליח להגיע אל ⁦{site}⁩ כרגע. בדקו את הכתובת ונסו שוב מאוחר יותר, או הדביקו או צלמו את התפריט בלשונית הסריקה.",
   "@websiteUnreachable": {
     "placeholders": { "site": { "type": "String" } }
   },
-  "websiteTooLarge": "התפריט ב־{site} גדול מדי בשביל קטוקלאב.",
+  "websiteRefused": "⁦{site}⁩ דחה את הבקשה של קטוקלאב, ולכן אי אפשר לקרוא את התפריט מהאתר. במקום זה הדביקו או צלמו את התפריט בלשונית הסריקה.",
+  "@websiteRefused": {
+    "placeholders": { "site": { "type": "String" } }
+  },
+  "websiteTooLarge": "התפריט ב־⁦{site}⁩ גדול מדי בשביל קטוקלאב.",
   "@websiteTooLarge": {
     "placeholders": { "site": { "type": "String" } }
   },
-  "websiteRateLimited": "קטוקלאב קראה את {site} לפני רגע. חכו דקה ונסו שוב.",
+  "websiteRateLimited": "קטוקלאב קרא את ⁦{site}⁩ לפני רגע. חכו דקה ונסו שוב.",
   "@websiteRateLimited": {
     "placeholders": { "site": { "type": "String" } }
   },
-  "websitePdfUnread": "התפריט ב־{site} הוא קובץ PDF, שרק ניתוח AI יכול לקרוא, והוא לא נקרא כרגע. בדקו את ניתוח ה-AI בהגדרות ונסו שוב.",
+  "websitePdfUnread": "התפריט ב־⁦{site}⁩ הוא קובץ PDF, שרק השרת של קטוקלאב יכול לקרוא, והוא לא נקרא כרגע. נסו שוב מאוחר יותר.",
   "@websitePdfUnread": {
     "placeholders": { "site": { "type": "String" } }
   },
-  "websitePdfUnreadBecause": "התפריט ב־{site} הוא קובץ PDF, שרק ניתוח AI יכול לקרוא. {why}",
+  "websitePdfUnreadBecause": "התפריט ב־⁦{site}⁩ הוא קובץ PDF, שרק השרת של קטוקלאב יכול לקרוא. {why}",
   "@websitePdfUnreadBecause": {
     "placeholders": { "site": { "type": "String" }, "why": { "type": "String" } }
   },
-  "websitePdfWhyNotConfigured": "ניתוח AI אינו זמין בגרסה הזו או בשרת.",
+  "websitePdfWhyNotConfigured": "קריאת קובצי PDF אינה זמינה בגרסה הזו או בשרת.",
   "websitePdfWhyOffline": "נראה שאין חיבור. התחברו ונסו שוב.",
-  "websitePdfWhyTimeout": "מודל ה-AI היה איטי מדי. נסו שוב.",
-  "websitePdfWhyRateLimited": "מכסת ה-AI היומית נוצלה. נסו שוב מאוחר יותר.",
-  "websitePdfWhyBadResponse": "מודל ה-AI החזיר תשובה שאי אפשר להשתמש בה. נסו שוב.",
-  "websitePdfWhyUnavailable": "שירות ה-AI עמוס כרגע. נסו שוב בעוד דקה.",
+  "websitePdfWhyTimeout": "השרת של קטוקלאב לא סיים לקרוא אותו בזמן. נסו שוב.",
+  "websitePdfWhyRateLimited": "המכשיר הזה הגיע למגבלה של קטוקלאב לעת עתה. נסו שוב מאוחר יותר.",
+  "websitePdfWhyBadResponse": "השרת של קטוקלאב החזיר תשובה שאי אפשר להשתמש בה. נסו שוב.",
+  "websitePdfWhyUnavailable": "השרת של קטוקלאב עמוס כרגע. נסו שוב בעוד דקה.",
   "websitePdfWhyNoDishesFound": "לא ניתן היה לקרוא ממנו אף מנה.",
-  "websitePdfWhyBackendUnreachable": "השרת של KetoClub לא היה זמין. נסו שוב.",
-  "websitePdfWhyConsentWithheld": "אפשרו ניתוח AI בהגדרות כדי לקרוא אותו.",
-  "websitePdfWhyApiKeyMissing": "הוסיפו את מפתח ה-API של Gemini בהגדרות כדי לקרוא אותו.",
-  "websitePdfWhyApiKeyRejected": "Gemini דחה את מפתח ה-API שלכם. בדקו אותו בהגדרות.",
-  "fetchFailedBackendRateLimited": "השרת של KetoClub קיבל ממכשיר זה בקשות רבות בדקה האחרונה. חכו דקה ונסו שוב.",
-  "scanPickCameraDenied": "ל-KetoClub אין הרשאה להשתמש במצלמה. אפשרו גישה למצלמה בהגדרות המכשיר ונסו שוב.",
-  "scanPickLibraryDenied": "ל-KetoClub אין הרשאה לפתוח את התמונות או הקבצים שלכם. אפשרו גישה בהגדרות המכשיר ונסו שוב.",
+  "websitePdfWhyBackendUnreachable": "לא ניתן היה להתחבר לשרת של קטוקלאב. נסו שוב.",
+  "websitePdfWhyConsentWithheld": "אפשרו ניתוח בהגדרות כדי לקרוא אותו.",
+  "websitePdfWhyTooLarge": "הוא גדול מדי עבור השרת של קטוקלאב.",
+  "websitePdfWhyUnsupportedLanguage": "הוא כתוב באנגלית, ובינתיים קטוקלאב קורא רק תפריטים בעברית.",
+  "websitePdfWhyOtherLanguage": "הוא לא כתוב בעברית, ובינתיים קטוקלאב קורא רק תפריטים בעברית.",
+  "fetchFailedBackendRateLimited": "השרת של קטוקלאב קיבל ממכשיר זה בקשות רבות בדקה האחרונה. חכו דקה ונסו שוב.",
+  "scanPickCameraDenied": "לקטוקלאב אין הרשאה להשתמש במצלמה. אפשרו גישה למצלמה בהגדרות המכשיר ונסו שוב.",
+  "scanPickLibraryDenied": "לקטוקלאב אין הרשאה לפתוח את התמונות או הקבצים שלכם. אפשרו גישה בהגדרות המכשיר ונסו שוב.",
   "scanPickFailed": "לא ניתן היה לפתוח את הקובץ. נסו שוב.",
+  "scanPickNotAnImage": "הקובץ הזה אינו תמונה, ולכן הוא לא נוסף. בחרו תמונה מסוג JPEG, PNG או WebP.",
+  "scanPickNotAPdf": "הקובץ הזה אינו PDF, ולכן הוא לא נוסף.",
+  "scanPickSkipped": "{count, plural, =1{קובץ אחד אינו תמונה, ולכן הוא לא נוסף.} other{{count} קבצים אינם תמונות, ולכן הם לא נוספו.}}",
+  "@scanPickSkipped": {
+    "placeholders": { "count": { "type": "int" } }
+  },
   "scanQrAction": "סריקת קוד QR",
   "scanQrTitle": "סריקת קוד QR",
   "scanQrInstruction": "כוונו את המצלמה אל קוד ה-QR שעל השולחן.",
-  "scanQrCameraDenied": "קטוקלאב לא יכולה להשתמש במצלמה. אפשרו גישה למצלמה בהגדרות המכשיר, או הדביקו את קישור התפריט.",
+  "scanQrCameraDenied": "קטוקלאב לא יכול להשתמש במצלמה. אפשרו גישה למצלמה בהגדרות המכשיר, או הדביקו את קישור התפריט.",
   "scanQrCameraUnavailable": "לא ניתן היה להפעיל את המצלמה. סגרו את המסך והדביקו את קישור התפריט.",
   "scanQrUnsupportedSource": "תפריטי {name} עדיין לא נתמכים. צלמו את התפריט במקום.",
   "@scanQrUnsupportedSource": {
     "placeholders": { "name": { "type": "String" } }
   },
-  "scanQrPhotographInstead": "קוד ה-QR הזה לא מוביל לתפריט שקטוקלאב יכולה לקרוא. צלמו את התפריט במקום.",
+  "scanQrPhotographInstead": "קוד ה-QR הזה לא מוביל לתפריט שקטוקלאב יכול לקרוא. צלמו את התפריט במקום.",
 
-  "carbBudgetFieldLabel": "תקציב הפחמימות הלילה (גרם)",
-  "carbBudgetFieldHint": "לדוגמה: 20",
-  "carbBudgetFieldClear": "נקה תקציב",
-  "netCarbsChipLeavesSuffix": " · נשאר {grams} גרם",
-  "@netCarbsChipLeavesSuffix": {
-    "placeholders": { "grams": { "type": "int" } }
-  },
   "hiddenCarbsSectionLabel": "פחמימות נסתרות אפשריות",
   "hiddenCarbsCertaintySuspected": "חשד",
   "hiddenCarbsCertaintyLikely": "סביר",
   "drinksGuideTitle": "מדריך שתייה",
   "drinksGuideDisclaimer": "טווחי פחמימות נטו טיפוסיים למנה סטנדרטית. כל הנתונים הם הערכות — הערכים האמיתיים משתנים לפי מותג, גודל ומתכון.",
-  "drinksGuideSectionOrderAsIs": "להזמין כמו שזה",
+  "drinksGuideSectionOrderAsIs": "להזמין כמו שהוא",
   "drinksGuideSectionSwap": "לבקש החלפה",
   "drinksGuideSectionSkip": "לדלג",
   "drinksGuideCarbsSemanticLabel": "הערכת פחמימות נטו, לא מאומתת: {range}",
   "@drinksGuideCarbsSemanticLabel": {
     "placeholders": { "range": { "type": "String" } }
   },
-  "actionAskAboutMenu": "שאלו על התפריט הזה",
-  "menuQuestionSheetTitle": "שאלו על התפריט הזה",
-  "menuQuestionSheetHint": "לדוגמה: אילו מנות הן ללא מוצרי חלב?",
-  "menuQuestionSheetAsk": "שאל",
-  "menuQuestionSheetLoading": "שואל…",
-  "menuQuestionSheetAskAnother": "שאלו שאלה נוספת",
+  "drinksGuideCopySemanticLabel": "העתיקו את הטקסט עבור {drink}",
+  "@drinksGuideCopySemanticLabel": {
+    "placeholders": { "drink": { "type": "String" } }
+  },
 
-  "menuQuestionFailedNotConfigured": "בינה מלאכותית אינה זמינה בגרסה הזו, ולכן לא ניתן היה לענות על השאלה.",
-  "menuQuestionFailedOffline": "נראה שאינכם מחוברים. התחברו מחדש ונסו לשאול שוב.",
-  "menuQuestionFailedTimeout": "מודל הבינה המלאכותית היה איטי מדי. נסו לשאול שוב.",
-  "menuQuestionFailedRateLimited": "המגבלה היומית של הבינה המלאכותית נוצלה. נסו שוב מאוחר יותר.",
-  "menuQuestionFailedBadResponse": "הבינה המלאכותית החזירה תשובה לא שמישה. נסו לנסח את השאלה אחרת.",
-  "menuQuestionFailedUnavailable": "שירות הבינה המלאכותית עמוס כרגע. נסו לשאול שוב בעוד דקה.",
-  "menuQuestionFailedBackendUnreachable": "לא ניתן היה להתחבר לשרת של קטוקלאב. נסו לשאול שוב.",
-  "menuQuestionFailedConsentWithheld": "אשרו ניתוח בינה מלאכותית בהגדרות כדי לשאול שאלות על תפריט.",
-  "menuQuestionFailedApiKeyMissing": "הוסיפו את מפתח ה‑Gemini API שלכם בהגדרות כדי לשאול שאלות על תפריט.",
-  "menuQuestionFailedApiKeyRejected": "Gemini דחתה את מפתח ה‑API שלכם. בדקו אותו בהגדרות ונסו לשאול שוב."
+  "mapNavLabel": "מפה",
+  "@mapNavLabel": {"description": "The first tab's label: the restaurant map (issue #653)."},
+  "mapSearchHint": "חיפוש מסעדה לפי שם",
+  "mapSearchClear": "ניקוי החיפוש",
+  "mapFiltersButton": "סינון",
+  "mapFiltersButtonCount": "{count, plural, one{סינון, מסנן אחד פעיל} other{סינון, {count} מסננים פעילים}}",
+  "@mapFiltersButtonCount": {"placeholders": {"count": {"type": "num"}}},
+  "mapShowList": "רשימה",
+  "mapShowMap": "מפה",
+  "mapCentreOnMe": "מרכוז במיקום שלי",
+  "mapLocationDenied": "לקטוקלאב אין גישה למיקום שלך. אפשר לבחור מיקום במקום.",
+  "mapLocationUnavailable": "לא הצלחנו למצוא את המיקום שלך. אפשר לבחור מיקום במקום.",
+  "mapAround": "באזור {place}",
+  "@mapAround": {"placeholders": {"place": {"type": "String"}}},
+  "mapPinSemantic": "{name}, ציון קטוגני {score}",
+  "@mapPinSemantic": {"placeholders": {"name": {"type": "String"}, "score": {"type": "String"}}},
+  "mapPinNoScoreSemantic": "{name}, עדיין אין ציון קטוגני",
+  "@mapPinNoScoreSemantic": {"placeholders": {"name": {"type": "String"}}},
+  "mapPinSelectedHint": "נבחרה",
+  "mapUnnamedRestaurant": "מסעדה ללא שם",
+  "mapNoScore": "עדיין אין ציון קטוגני",
+  "mapOpenMenu": "פתיחת התפריט",
+  "mapAboutPlace": "על המקום",
+  "mapCloseCard": "סגירה",
+  "mapSourceScan": "צולם או הודבק",
+  "mapSourceWebsite": "מאתר המסעדה",
+  "mapLoading": "מחפשים מסעדות…",
+  "mapNoBackendTitle": "עדיין אין מסעדות במפה",
+  "mapNoBackendBody": "מסעדות יופיעו כאן כשסועדים יוסיפו את התפריטים שלהן. בינתיים אפשר לסרוק או להדביק תפריט ולבדוק את המנות.",
+  "mapScanAction": "סריקת תפריט",
+  "mapEmptyArea": "עדיין אין כאן מסעדות. אפשר לסרוק תפריט ולהוסיף את הראשונה.",
+  "mapNoMatches": "אף מסעדה כאן לא מתאימה לחיפוש ולמסננים.",
+  "mapResetFilters": "איפוס המסננים",
+  "mapTruncated": "מוצגות כאן {count} מסעדות. אפשר להתקרב כדי לראות את השאר.",
+  "@mapTruncated": {"placeholders": {"count": {"type": "num"}}},
+  "mapFailureNotConfigured": "בגרסה הזו של האפליקציה אין מפת מסעדות.",
+  "mapFailureTimeout": "המסעדות של המפה התעכבו יותר מדי.",
+  "mapFailureUnreachable": "לא הצלחנו להגיע לשרת של קטוקלאב, ולכן אין מסעדות במפה.",
+  "mapFailureRateLimited": "המפה הוזזה הרבה פעמים ברצף. כדאי לחכות רגע ולנסות שוב.",
+  "mapFailureNotFound": "המסעדה הזו כבר לא במפה.",
+  "mapFailureBadResponse": "השרת של קטוקלאב שלח תשובה שהאפליקציה לא יודעת לקרוא.",
+  "mapExploreLink": "חיפוש בוולט ובתן ביס בסביבה",
+  "mapFiltersTitle": "סינון המפה",
+  "mapFiltersClose": "סגירה",
+  "mapFiltersScoreHeading": "ציון קטוגני",
+  "mapFiltersAny": "הכול",
+  "mapFiltersScoreAtLeast": "{score}+",
+  "@mapFiltersScoreAtLeast": {"placeholders": {"score": {"type": "int"}}},
+  "mapFiltersScoreSemantic": "ציון קטוגני {score} ומעלה",
+  "@mapFiltersScoreSemantic": {"placeholders": {"score": {"type": "int"}}},
+  "mapFiltersDistanceHeading": "מרחק",
+  "mapFiltersDistanceKm": "{km} ק״מ",
+  "@mapFiltersDistanceKm": {"placeholders": {"km": {"type": "int"}}},
+  "mapFiltersDistanceNeedsPlace": "כדי לסנן לפי מרחק צריך לבחור מיקום או למרכז את המפה במיקום שלך.",
+  "mapFiltersShowOnlyHeading": "להציג רק",
+  "mapFiltersOrderAsIs": "יש מנות להזמין כמו שהן",
+  "mapFiltersOrderAsIsCaption": "לפחות מנה אחת בלי שינויים",
+  "mapFiltersSourceHeading": "נוסף מ",
+  "mapFiltersSourceAny": "מכל מקור",
+  "mapFiltersReset": "איפוס",
+  "mapFiltersApply": "{count, plural, =0{אין מסעדות מתאימות} one{הצגת מסעדה אחת} other{הצגת {count} מסעדות}}",
+  "@mapFiltersApply": {"placeholders": {"count": {"type": "num"}}},
+  "mapChipScore": "ציון {score}+",
+  "@mapChipScore": {"placeholders": {"score": {"type": "int"}}},
+  "mapChipRemove": "הסרת המסנן {name}",
+  "@mapChipRemove": {"placeholders": {"name": {"type": "String"}}},
+  "mapRestaurantTitle": "מסעדה",
+  "mapRestaurantLoading": "טוענים את המסעדה…",
+  "mapRestaurantScoreCaption": "ציון קטוגני, לפי התפריט",
+  "mapRestaurantNoAnalysis": "לתפריט הזה עדיין אין הכרעות. אפשר לפתוח אותו ולבדוק את המנות.",
+  "mapRestaurantOpenFullMenu": "{count, plural, one{פתיחת התפריט המלא (מנה אחת)} other{פתיחת התפריט המלא ({count} מנות)}}",
+  "@mapRestaurantOpenFullMenu": {"placeholders": {"count": {"type": "num"}}},
+  "mapRestaurantUpdated": "התפריט נוסף או עודכן ב-{date}",
+  "@mapRestaurantUpdated": {"placeholders": {"date": {"type": "String"}}},
+  "mapRestaurantCountsHeading": "המנות בתפריט",
+  "mapOpenMenuFailed": "לא הצלחנו לפתוח את התפריט. {reason}",
+  "@mapOpenMenuFailed": {"placeholders": {"reason": {"type": "String"}}}
 }

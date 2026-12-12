@@ -3,13 +3,14 @@ import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
 import 'package:ketoclub/services/storage/menu_cache.dart';
+import 'package:ketoclub/services/storage/my_places_store.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
 import 'package:ketoclub/services/storage/visit_history_store.dart';
 import 'package:ketoclub/state/settings_controller.dart';
 
-import '../fakes/fake_api_key_store.dart';
 import '../fakes/fake_clock.dart';
 import '../fakes/fake_menu_repository.dart';
+import '../fakes/fake_my_places_store.dart';
 import '../fakes/fake_settings_store.dart';
 import '../fakes/fake_visit_history_store.dart';
 
@@ -68,12 +69,12 @@ void main() {
       expect(freshController.isBusy, isFalse);
     });
 
-    test('a fresh install (defaults) has consent on and the disclosure '
-        'unseen (D16, issue #167)', () {
-      // Act / Assert: no seeded settings, no load() — just the
-      // controller's initial state.
+    test('a fresh install (defaults) has consent on: using the app '
+        'accepts the terms (D16, D42, issue #604)', () async {
+      // Act / Assert: before and after reading a virgin store.
       expect(controller.consentGiven, isTrue);
-      expect(controller.disclosureSeen, isFalse);
+      await controller.load();
+      expect(controller.consentGiven, isTrue);
     });
 
     test('load populates consentGiven languageTag and filter', () async {
@@ -213,62 +214,6 @@ void main() {
       expect(controller.themeMode, equals(AppThemeMode.dark));
     });
 
-    test('load populates netCarbLimitGrams', () async {
-      // Arrange
-      await settings.write(const AppSettings(netCarbLimitGrams: 10));
-
-      // Act
-      await controller.load();
-
-      // Assert
-      expect(controller.netCarbLimitGrams, equals(10));
-    });
-
-    test('setNetCarbLimit persists the limit without clobbering the '
-        'other settings', () async {
-      // Arrange
-      await controller.setLanguage('he');
-      await controller.setThemeMode(AppThemeMode.dark);
-
-      // Act
-      await controller.setNetCarbLimit(9);
-
-      // Assert
-      expect(controller.netCarbLimitGrams, equals(9));
-      final stored = await settings.read();
-      expect(stored.netCarbLimitGrams, equals(9));
-      expect(stored.languageTag, equals('he'));
-      expect(stored.themeMode, equals(AppThemeMode.dark));
-    });
-
-    test('setNetCarbLimit clamps below 2 g and above 25 g', () async {
-      // Act
-      await controller.setNetCarbLimit(1);
-
-      // Assert
-      expect(controller.netCarbLimitGrams, equals(2));
-      expect((await settings.read()).netCarbLimitGrams, equals(2));
-
-      // Act
-      await controller.setNetCarbLimit(26);
-
-      // Assert
-      expect(controller.netCarbLimitGrams, equals(25));
-      expect((await settings.read()).netCarbLimitGrams, equals(25));
-    });
-
-    test('setNetCarbLimit toggles isBusy true then false', () async {
-      // Arrange
-      final states = <bool>[];
-      controller.addListener(() => states.add(controller.isBusy));
-
-      // Act
-      await controller.setNetCarbLimit(7);
-
-      // Assert
-      expect(states, [true, false]);
-    });
-
     test(
       'load counts the Recent list, not the raw cache (issue #488)',
       () async {
@@ -282,12 +227,7 @@ void main() {
           ..seedCache(CachedMenu(menu: fetchedB.menu));
         final history = FakeVisitHistoryStore(FakeClock(DateTime.utc(2026)));
         await history.recordVisit(refA);
-        final withHistory = SettingsController(
-          settings,
-          repository,
-          null,
-          history,
-        );
+        final withHistory = SettingsController(settings, repository, history);
 
         // Act
         await withHistory.load();
@@ -296,6 +236,35 @@ void main() {
         expect(withHistory.recentMenuCount, equals(1));
       },
     );
+
+    test('clearCache also empties My places, counts it again and says '
+        'there is nothing left to clear (issue #655)', () async {
+      // Arrange
+      final myPlaces = FakeMyPlacesStore()
+        ..seed(
+          const PlaceMemory(
+            ref: VenueRef(source: MenuSource.wolt, platformId: 'a'),
+          ).withLiked(DateTime.utc(2026)),
+        );
+      final withPlaces = SettingsController(
+        settings,
+        repository,
+        const NoVisitHistoryStore(),
+        myPlaces,
+      );
+      await withPlaces.load();
+      expect(withPlaces.myPlacesCount, 1);
+      expect(withPlaces.recentMenuCount, 0);
+      expect(withPlaces.hasHistory, isTrue);
+
+      // Act
+      await withPlaces.clearCache();
+
+      // Assert
+      expect(myPlaces.clearCallCount, 1);
+      expect(withPlaces.myPlacesCount, 0);
+      expect(withPlaces.hasHistory, isFalse);
+    });
 
     test('clearCache delegates to the repository', () async {
       // Act
@@ -309,12 +278,7 @@ void main() {
         '(issue #314)', () async {
       // Arrange
       final history = _OrderRecordingHistory(repository);
-      final withHistory = SettingsController(
-        settings,
-        repository,
-        null,
-        history,
-      );
+      final withHistory = SettingsController(settings, repository, history);
 
       // Act
       await withHistory.clearCache();
@@ -354,7 +318,7 @@ void main() {
       repository.seedCache(CachedMenu(menu: fetched.menu));
       final history = FakeVisitHistoryStore(FakeClock(DateTime.utc(2026)));
       await history.recordVisit(ref);
-      controller = SettingsController(settings, repository, null, history);
+      controller = SettingsController(settings, repository, history);
       await controller.load();
       expect(controller.recentMenuCount, equals(1));
 
@@ -391,8 +355,8 @@ void main() {
 
     test('a setter changes only its own field, never reverting what was '
         'written since load (issue #287)', () async {
-      // Arrange: Settings loaded, then a venue opened and a filter chosen
-      // elsewhere, and the disclosure banner answered "Turn off".
+      // Arrange: Settings loaded, then a venue opened, a filter and a
+      // place chosen elsewhere, and consent withdrawn.
       await controller.load();
       const venue = VenueRef(source: MenuSource.wolt, platformId: 'v1');
       await settings.write(
@@ -400,332 +364,24 @@ void main() {
           lastVenue: venue,
           lastFilter: MenuFilter.greenOnly,
           estimationConsentGiven: false,
-          disclosureSeen: true,
+          discoveryPlaceId: 'haifa',
         ),
       );
 
       // Act
       await controller.setThemeMode(AppThemeMode.dark);
-      await controller.setSeedOilFree(enabled: true);
+      await controller.setFilter(MenuFilter.redOnly);
 
       // Assert
       final stored = await settings.read();
       expect(stored.lastVenue, venue);
       expect(stored.lastFilter, MenuFilter.greenOnly);
       expect(stored.estimationConsentGiven, isFalse);
-      expect(stored.disclosureSeen, isTrue);
+      expect(stored.discoveryPlaceId, 'haifa');
       expect(stored.themeMode, AppThemeMode.dark);
-      expect(stored.seedOilFree, isTrue);
+      expect(stored.filter, MenuFilter.redOnly);
       // The controller now holds what was saved.
       expect(controller.consentGiven, isFalse);
-    });
-
-    group('acknowledgeDisclosure / declineDisclosure (D16, issue #167)', () {
-      test('acknowledgeDisclosure persists disclosureSeen as true without '
-          'changing consentGiven', () async {
-        // Arrange: consent is at the D16 default of true.
-        expect(controller.consentGiven, isTrue);
-        expect(controller.disclosureSeen, isFalse);
-
-        // Act
-        await controller.acknowledgeDisclosure();
-
-        // Assert
-        expect(controller.disclosureSeen, isTrue);
-        expect(controller.consentGiven, isTrue);
-        final stored = await settings.read();
-        expect(stored.disclosureSeen, isTrue);
-        expect(stored.estimationConsentGiven, isTrue);
-      });
-
-      test(
-        'acknowledgeDisclosure leaves a previously-set false consent '
-        'as false — the banner is an acknowledgement, not a re-consent',
-        () async {
-          // Arrange
-          await controller.setConsent(given: false);
-
-          // Act
-          await controller.acknowledgeDisclosure();
-
-          // Assert
-          expect(controller.consentGiven, isFalse);
-          expect(controller.disclosureSeen, isTrue);
-        },
-      );
-
-      test('declineDisclosure sets consent to false AND disclosureSeen to '
-          'true in one write', () async {
-        // Arrange
-        expect(controller.consentGiven, isTrue);
-
-        // Act
-        await controller.declineDisclosure();
-
-        // Assert
-        expect(controller.consentGiven, isFalse);
-        expect(controller.disclosureSeen, isTrue);
-        final stored = await settings.read();
-        expect(stored.estimationConsentGiven, isFalse);
-        expect(stored.disclosureSeen, isTrue);
-        expect(settings.writeCallCount, equals(1));
-      });
-
-      test('acknowledgeDisclosure toggles isBusy true then false', () async {
-        // Arrange
-        final states = <bool>[];
-        controller.addListener(() => states.add(controller.isBusy));
-
-        // Act
-        await controller.acknowledgeDisclosure();
-
-        // Assert
-        expect(states, [true, false]);
-      });
-
-      test('declineDisclosure toggles isBusy true then false', () async {
-        // Arrange
-        final states = <bool>[];
-        controller.addListener(() => states.add(controller.isBusy));
-
-        // Act
-        await controller.declineDisclosure();
-
-        // Assert
-        expect(states, [true, false]);
-      });
-    });
-  });
-
-  group('SettingsController dietary toggles (issue #56)', () {
-    late FakeSettingsStore settings;
-    late SettingsController controller;
-
-    setUp(() {
-      settings = FakeSettingsStore();
-      controller = SettingsController(settings, FakeMenuRepository());
-    });
-
-    test('every toggle is off before load', () {
-      // Assert
-      expect(controller.seedOilFree, isFalse);
-      expect(controller.dairyFree, isFalse);
-      expect(controller.carnivoreOnly, isFalse);
-    });
-
-    test('load populates every toggle', () async {
-      // Arrange
-      await settings.write(
-        const AppSettings(seedOilFree: true, dairyFree: true),
-      );
-
-      // Act
-      await controller.load();
-
-      // Assert
-      expect(controller.seedOilFree, isTrue);
-      expect(controller.dairyFree, isTrue);
-      expect(controller.carnivoreOnly, isFalse);
-    });
-
-    test('setSeedOilFree persists the toggle without clobbering the other '
-        'settings', () async {
-      // Arrange
-      await controller.setLanguage('he');
-      await controller.setNetCarbLimit(9);
-
-      // Act
-      await controller.setSeedOilFree(enabled: true);
-
-      // Assert
-      expect(controller.seedOilFree, isTrue);
-      final stored = await settings.read();
-      expect(stored.seedOilFree, isTrue);
-      expect(stored.dairyFree, isFalse);
-      expect(stored.carnivoreOnly, isFalse);
-      expect(stored.languageTag, equals('he'));
-      expect(stored.netCarbLimitGrams, equals(9));
-    });
-
-    test('setDairyFree persists the toggle and leaves the others', () async {
-      // Arrange
-      await controller.setSeedOilFree(enabled: true);
-
-      // Act
-      await controller.setDairyFree(enabled: true);
-
-      // Assert
-      expect(controller.dairyFree, isTrue);
-      final stored = await settings.read();
-      expect(stored.dairyFree, isTrue);
-      expect(stored.seedOilFree, isTrue);
-      expect(stored.carnivoreOnly, isFalse);
-    });
-
-    test(
-      'setCarnivoreOnly persists the toggle and leaves the others',
-      () async {
-        // Act
-        await controller.setCarnivoreOnly(enabled: true);
-
-        // Assert
-        expect(controller.carnivoreOnly, isTrue);
-        final stored = await settings.read();
-        expect(stored.carnivoreOnly, isTrue);
-        expect(stored.seedOilFree, isFalse);
-        expect(stored.dairyFree, isFalse);
-      },
-    );
-
-    test('each setter turns its toggle back off', () async {
-      // Arrange
-      await controller.setSeedOilFree(enabled: true);
-      await controller.setDairyFree(enabled: true);
-      await controller.setCarnivoreOnly(enabled: true);
-
-      // Act
-      await controller.setSeedOilFree(enabled: false);
-      await controller.setDairyFree(enabled: false);
-      await controller.setCarnivoreOnly(enabled: false);
-
-      // Assert
-      final stored = await settings.read();
-      expect(stored.seedOilFree, isFalse);
-      expect(stored.dairyFree, isFalse);
-      expect(stored.carnivoreOnly, isFalse);
-    });
-
-    test('each setter toggles isBusy true then false', () async {
-      // Arrange
-      final states = <bool>[];
-      controller.addListener(() => states.add(controller.isBusy));
-
-      // Act
-      await controller.setSeedOilFree(enabled: true);
-      await controller.setDairyFree(enabled: true);
-      await controller.setCarnivoreOnly(enabled: true);
-
-      // Assert
-      expect(states, [true, false, true, false, true, false]);
-    });
-  });
-
-  group('SettingsController Gemini API key (architecture.md D17)', () {
-    late FakeSettingsStore settings;
-    late FakeMenuRepository repository;
-    late FakeApiKeyStore keys;
-
-    setUp(() {
-      settings = FakeSettingsStore();
-      repository = FakeMenuRepository();
-      keys = FakeApiKeyStore();
-    });
-
-    test('with no key store (web) the key is unsupported and absent', () async {
-      // Arrange
-      final controller = SettingsController(settings, repository);
-
-      // Act
-      await controller.load();
-      await controller.saveApiKey('AIza-key');
-      await controller.deleteApiKey();
-
-      // Assert: every key call is a silent no-op.
-      expect(controller.supportsApiKey, isFalse);
-      expect(controller.hasApiKey, isFalse);
-    });
-
-    test('with a key store (phone) the key is supported', () {
-      // Arrange & Act
-      final controller = SettingsController(settings, repository, keys);
-
-      // Assert
-      expect(controller.supportsApiKey, isTrue);
-      expect(controller.hasApiKey, isFalse);
-    });
-
-    test('load reads whether a key is already saved', () async {
-      // Arrange
-      final controller = SettingsController(
-        settings,
-        repository,
-        FakeApiKeyStore(seed: 'AIza-saved'),
-      );
-
-      // Act
-      await controller.load();
-
-      // Assert
-      expect(controller.hasApiKey, isTrue);
-    });
-
-    test('saveApiKey writes the trimmed key and reports it saved', () async {
-      // Arrange
-      final controller = SettingsController(settings, repository, keys);
-
-      // Act
-      await controller.saveApiKey('  AIza-new  ');
-
-      // Assert
-      expect(await keys.read(), 'AIza-new');
-      expect(controller.hasApiKey, isTrue);
-    });
-
-    test('saveApiKey ignores a blank key and writes nothing', () async {
-      // Arrange
-      final controller = SettingsController(settings, repository, keys);
-
-      // Act
-      await controller.saveApiKey('   ');
-
-      // Assert
-      expect(keys.writeCallCount, 0);
-      expect(controller.hasApiKey, isFalse);
-    });
-
-    test('saveApiKey toggles isBusy true then false', () async {
-      // Arrange
-      final controller = SettingsController(settings, repository, keys);
-      final states = <bool>[];
-      controller.addListener(() => states.add(controller.isBusy));
-
-      // Act
-      await controller.saveApiKey('AIza-new');
-
-      // Assert
-      expect(states, [true, false]);
-    });
-
-    test('deleteApiKey removes the key and reports it absent', () async {
-      // Arrange
-      final keys = FakeApiKeyStore(seed: 'AIza-saved');
-      final controller = SettingsController(settings, repository, keys);
-      await controller.load();
-
-      // Act
-      await controller.deleteApiKey();
-
-      // Assert
-      expect(await keys.read(), isNull);
-      expect(keys.deleteCallCount, 1);
-      expect(controller.hasApiKey, isFalse);
-    });
-
-    test('no getter ever returns the key itself', () async {
-      // Arrange
-      const secret = 'AIza-secret-value';
-      final controller = SettingsController(
-        settings,
-        repository,
-        FakeApiKeyStore(seed: secret),
-      );
-
-      // Act
-      await controller.load();
-
-      // Assert: presence only.
-      expect(controller.hasApiKey, isTrue);
-      expect(controller.toString(), isNot(contains(secret)));
     });
   });
 }

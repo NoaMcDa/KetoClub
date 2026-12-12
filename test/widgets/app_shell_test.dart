@@ -28,7 +28,7 @@ int _indexFor(String? name) {
     case '/settings':
       return AppShell.settingsIndex;
     default:
-      return AppShell.exploreIndex;
+      return AppShell.mapIndex;
   }
 }
 
@@ -118,7 +118,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Assert
-      expect(find.text(_en.navExplore), findsOneWidget);
+      expect(find.text(_en.mapNavLabel), findsOneWidget);
       expect(find.text(_en.navScan), findsOneWidget);
       expect(find.text(_en.navSaved), findsOneWidget);
       expect(find.text(_en.navSettings), findsOneWidget);
@@ -166,7 +166,7 @@ void main() {
       expect(bar.selectedIndex, equals(AppShell.scanIndex));
     });
 
-    testWidgets('switching tabs then back to Explore returns to /', (
+    testWidgets('switching tabs then back to the Map returns to /', (
       tester,
     ) async {
       // Arrange
@@ -177,13 +177,13 @@ void main() {
       expect(find.text('screen:/saved'), findsOneWidget);
 
       // Act
-      await tester.tap(find.text(_en.navExplore));
+      await tester.tap(find.text(_en.mapNavLabel));
       await tester.pumpAndSettle();
 
       // Assert
       expect(find.text('screen:/'), findsOneWidget);
       final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
-      expect(bar.selectedIndex, equals(AppShell.exploreIndex));
+      expect(bar.selectedIndex, equals(AppShell.mapIndex));
     });
 
     testWidgets('tapping the already-active tab does not navigate away', (
@@ -194,7 +194,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Act
-      await tester.tap(find.text(_en.navExplore));
+      await tester.tap(find.text(_en.mapNavLabel));
       await tester.pumpAndSettle();
 
       // Assert
@@ -220,7 +220,7 @@ void main() {
       expect(_navigator(tester).canPop(), isFalse);
     });
 
-    testWidgets('Back after switching to Saved returns to Explore, not out '
+    testWidgets('Back after switching to Saved returns to the Map, not out '
         'of the app (issue #262)', (tester) async {
       // Arrange
       final exits = _recordAppExits();
@@ -238,13 +238,13 @@ void main() {
       expect(find.text('screen:/'), findsOneWidget);
       expect(find.text('screen:/saved'), findsNothing);
       final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
-      expect(bar.selectedIndex, equals(AppShell.exploreIndex));
+      expect(bar.selectedIndex, equals(AppShell.mapIndex));
     });
 
-    testWidgets('Back from any tab other than Explore returns to Explore', (
+    testWidgets('Back from any tab other than the Map returns to the Map', (
       tester,
     ) async {
-      // Arrange: Explore, Scan, then Settings — Back goes home, as
+      // Arrange: the Map, Scan, then Settings — Back goes home, as
       // Material's bottom navigation prescribes, not one tab back.
       await _pump(tester);
       await tester.pumpAndSettle();
@@ -262,7 +262,7 @@ void main() {
       expect(_navigator(tester).canPop(), isFalse);
     });
 
-    testWidgets('Back from Explore leaves the app', (tester) async {
+    testWidgets('Back from the Map leaves the app', (tester) async {
       // Arrange
       final exits = _recordAppExits();
       await _pump(tester);
@@ -279,7 +279,7 @@ void main() {
     testWidgets('a tab pushed over a detail route pops back to it', (
       tester,
     ) async {
-      // Arrange: Explore, a detail route, then Settings over it — the
+      // Arrange: the Map, a detail route, then Settings over it — the
       // menu screen's Settings action.
       await _pump(tester);
       await tester.pumpAndSettle();
@@ -299,7 +299,7 @@ void main() {
 
     testWidgets('a tab tap from a tab pushed over a detail route leaves no '
         'detail route beneath (audit G8)', (tester) async {
-      // Arrange: Explore, a detail route, then Settings over it.
+      // Arrange: the Map, a detail route, then Settings over it.
       await _pump(tester);
       await tester.pumpAndSettle();
       _navigator(tester).pushNamed(_detailRoute);
@@ -321,7 +321,7 @@ void main() {
       expect(_navigator(tester).canPop(), isFalse);
     });
 
-    testWidgets('a deep-linked tab, stacked over Explore, pops back to it', (
+    testWidgets('a deep-linked tab, stacked over the Map, pops back to it', (
       tester,
     ) async {
       // Arrange: Flutter pushes `/` under an initial `/saved`.
@@ -383,7 +383,7 @@ void main() {
       expect(rail.labelType, NavigationRailLabelType.all);
       expect(rail.selectedIndex, equals(AppShell.savedIndex));
       for (final label in [
-        _en.navExplore,
+        _en.mapNavLabel,
         _en.navScan,
         _en.navSaved,
         _en.navSettings,
@@ -408,8 +408,8 @@ void main() {
       await _pump(tester, theme: AppTheme.light());
       await tester.pumpAndSettle();
 
-      // Assert: Explore is active (its filled icon), Scan is not.
-      final active = IconTheme.of(tester.element(find.byIcon(Icons.explore)));
+      // Assert: the Map is active (its filled icon), Scan is not.
+      final active = IconTheme.of(tester.element(find.byIcon(Icons.map)));
       final inactive = IconTheme.of(
         tester.element(find.byIcon(Icons.document_scanner_outlined)),
       );
@@ -496,7 +496,7 @@ void main() {
       expect(_navigator(tester).canPop(), isFalse);
     });
 
-    testWidgets('Back from a tab beside the rail returns to Explore', (
+    testWidgets('Back from a tab beside the rail returns to the Map', (
       tester,
     ) async {
       // Arrange
@@ -534,8 +534,8 @@ void main() {
       expect(_navigator(tester).canPop(), isFalse);
     });
 
-    testWidgets('the Explore tab on a page Explore opened goes back to the '
-        'Explore root (issue #288)', (tester) async {
+    testWidgets('the Map tab on a page under it goes back to the '
+        'Map root (issue #288)', (tester) async {
       // Arrange
       await _pump(tester);
       _navigator(tester).pushNamed('/drinks');
@@ -543,7 +543,7 @@ void main() {
       expect(find.text('screen:/drinks'), findsOneWidget);
 
       // Act
-      await tester.tap(find.text(_en.navExplore));
+      await tester.tap(find.text(_en.mapNavLabel));
       await tester.pumpAndSettle();
 
       // Assert
@@ -587,4 +587,84 @@ void main() {
       });
     }
   });
+
+  group('keyboard and screen reader (issue #594)', () {
+    /// Where primary focus sits: 'rail', 'page', or null.
+    String? focusRegion() {
+      final context = FocusManager.instance.primaryFocus?.context;
+      if (context == null) return null;
+      if (context.findAncestorWidgetOfExactType<NavigationRail>() != null) {
+        return 'rail';
+      }
+      if (context.findAncestorWidgetOfExactType<_Page>() != null) {
+        return 'page';
+      }
+      return null;
+    }
+
+    testWidgets('at 1440 px Tab visits every rail destination before the '
+        "page's first control, never between them", (tester) async {
+      // Arrange: a page whose buttons sit level with the rail's items, so
+      // reading order alone would interleave the two.
+      _setWidth(tester, 1440);
+      await tester.pumpWidget(
+        const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: AppShell(currentIndex: 0, child: _Page()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Act
+      final regions = <String?>[];
+      for (var i = 0; i < 7; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        regions.add(focusRegion());
+      }
+
+      // Assert: four destinations, then the page's three buttons.
+      expect(regions, <String>[
+        'rail',
+        'rail',
+        'rail',
+        'rail',
+        'page',
+        'page',
+        'page',
+      ]);
+    });
+
+    testWidgets('the bottom bar raises no tooltip: its labels are always '
+        'shown', (tester) async {
+      // Arrange
+      _setWidth(tester, 390);
+      await _pump(tester);
+      await tester.pumpAndSettle();
+
+      // Act: a long press is what raises a tooltip on a touch screen.
+      await tester.longPress(find.text(_en.navScan));
+      await tester.pump(const Duration(seconds: 1));
+
+      // Assert: the label under the icon, and no second copy floating over
+      // the page.
+      expect(find.text(_en.navScan), findsOneWidget);
+      await tester.pumpAndSettle();
+    });
+  });
+}
+
+/// A page of three buttons stacked from the top, level with the rail's
+/// destinations (issue #594).
+class _Page extends StatelessWidget {
+  const new();
+
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      for (final label in ['one', 'two', 'three'])
+        TextButton(onPressed: () {}, child: Text(label)),
+    ],
+  );
 }

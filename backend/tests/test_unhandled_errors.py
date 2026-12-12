@@ -49,53 +49,6 @@ def _fetch(client: TestClient, url: str) -> httpx.Response:
     return client.post("/v1/website/fetch", json={"url": url}, headers=_HEADERS)
 
 
-# --- upstream transport errors -------------------------------------------------
-
-
-@pytest.mark.parametrize(
-    "error",
-    [
-        httpx.ReadError("reset"),
-        httpx.RemoteProtocolError("garbled"),
-        httpx.WriteError("broken pipe"),
-    ],
-)
-def test_a_wolt_menu_transport_error_is_offline(
-    client: TestClient, web: respx.MockRouter, error: httpx.TransportError
-) -> None:
-    web.get(
-        "https://consumer-api.wolt.com/consumer-api/consumer-assortment/v1/venues"
-        "/slug/hamosad/assortment"
-    ).mock(side_effect=error)
-
-    response = client.get(
-        "/v1/proxy/wolt/venues/slug/hamosad/assortment",
-        headers={"Origin": _ORIGIN},
-    )
-
-    assert response.status_code == 502
-    assert response.json()["reason"] == "offline"
-    assert response.headers["access-control-allow-origin"] == _ORIGIN
-
-
-def test_a_discovery_read_error_is_offline(
-    client: TestClient, web: respx.MockRouter
-) -> None:
-    web.get("https://consumer-api.wolt.com/v1/pages/restaurants").mock(
-        side_effect=httpx.ReadError("reset")
-    )
-
-    response = client.get(
-        "/v1/proxy/wolt/pages/restaurants",
-        params={"lat": 32.07, "lon": 34.77},
-        headers={**_HEADERS, "Origin": _ORIGIN},
-    )
-
-    assert response.status_code == 502
-    assert response.json()["reason"] == "offline"
-    assert response.headers["access-control-allow-origin"] == _ORIGIN
-
-
 # --- website URLs ----------------------------------------------------------------
 
 
@@ -190,27 +143,18 @@ def test_the_website_menu_route_escapes_a_control_character_and_answers(
 
 
 @pytest.mark.parametrize("depth", [40, 3000])
-def test_a_deeply_nested_response_schema_is_422(client: TestClient, depth: int) -> None:
-    schema = '{"type": "string"}'
+def test_a_deeply_nested_menu_is_422(client: TestClient, depth: int) -> None:
+    nested = '{"type": "string"}'
     for _ in range(depth):
-        schema = '{"type": "object", "properties": {"x": ' + schema + "}}"
+        nested = '{"type": "object", "properties": {"x": ' + nested + "}}"
     response = client.post(
-        "/v1/chat",
-        content='{"system_prompt": "s", "user_prompt": "u", "response_schema": '
-        + schema
-        + "}",
+        "/v1/classify",
+        content='{"menu": ' + nested + ', "options": ' + nested + "}",
         headers={**_HEADERS, "Origin": _ORIGIN, "Content-Type": "application/json"},
     )
 
     assert response.status_code == 422
     assert response.headers["access-control-allow-origin"] == _ORIGIN
-
-
-def test_the_real_prompt_schemas_are_within_the_depth_cap() -> None:
-    from app.keto import prompt
-    from app.schemas import MAX_SCHEMA_DEPTH, _nesting_depth
-
-    assert _nesting_depth(prompt.response_schema()) <= MAX_SCHEMA_DEPTH
 
 
 def test_an_integer_score_too_large_for_a_float_is_no_score() -> None:
@@ -225,7 +169,7 @@ def test_a_menu_upload_with_a_huge_integer_score_is_stored_without_one(
     response = client.post(
         "/v1/menus",
         content=(
-            '{"source": "wolt", "platform_id": "hamosad", "menu": {"categories":'
+            '{"source": "website", "platform_id": "inventa", "menu": {"categories":'
             ' [{"name": "Mains", "dishes": [{"name": "Steak"}]}]},'
             ' "analysis": {"score": -1' + "0" * 400 + "}}"
         ),

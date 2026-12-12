@@ -1,5 +1,5 @@
-/// The router between the LLM and heuristic classification engines
-/// (architecture.md §6.2, §10, §11).
+/// The router between KetoClub's backend and the on-device heuristic
+/// classification engine (architecture.md §6.2, §10, §11, D32).
 library;
 
 import 'package:flutter/foundation.dart';
@@ -8,10 +8,49 @@ import 'package:ketoclub/models/failures.dart';
 import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/services/classifier/menu_classifier.dart';
 import 'package:ketoclub/services/platform/connectivity.dart';
+import 'package:ketoclub/utils/menu_language.dart';
+
+/// The menu languages no engine answers yet (architecture.md D40, issue
+/// #579): the app's one record of which engine answers a menu by its
+/// language, read by [unservedLanguageFailure].
+///
+/// Keton 0.4 learned from Hebrew menus, and the owner decided on
+/// 2026-12-08 that English menus are not supported for now, so an English
+/// menu gets a notice instead of verdicts; so does a menu in any other
+/// language, [MenuLanguage.other] (issue #632). [MenuLanguage.he] and
+/// [MenuLanguage.unknown] go to the engines as before. This is the seam
+/// Keton-en will plug into: once it answers on KetoClub's server, English
+/// leaves this set and an English menu takes the backend per request, like
+/// any other. The server's `UNSERVED_LANGUAGES` is the same set.
+const Set<MenuLanguage> unservedMenuLanguages = <MenuLanguage>{
+  MenuLanguage.en,
+  MenuLanguage.other,
+};
+
+/// The answer for [menu] when it is written in a language no engine
+/// answers yet ([unservedMenuLanguages], [menuLanguageOf]): a
+/// [MenuAnalysisFailureReason.unsupportedLanguage] failure for an English
+/// menu and a [MenuAnalysisFailureReason.otherLanguage] one for a menu in
+/// another language (issue #632), which the menu screen shows as its
+/// notice with the dishes unjudged. Null when an engine answers [menu]'s
+/// language.
+///
+/// The router asks this before anything else, and the menu screen's
+/// controller asks it before showing a cached analysis or one that came
+/// with the menu, so no path shows verdicts for such a menu. Pure.
+MenuAnalysisFailed? unservedLanguageFailure(Menu menu) {
+  final language = menuLanguageOf(menu);
+  if (!unservedMenuLanguages.contains(language)) return null;
+  return MenuAnalysisFailed(
+    reason: language == MenuLanguage.en
+        ? MenuAnalysisFailureReason.unsupportedLanguage
+        : MenuAnalysisFailureReason.otherLanguage,
+  );
+}
 
 /// Re-stamps [heuristicResult] with a [RulesEngine] tag naming [reason],
 /// the way the router shows "why" it fell back instead of using the
-/// LLM.
+/// backend.
 ///
 /// The heuristic engine never produces [MenuAnalysisFailed] (it places
 /// every dish it is given), but this helper still degrades gracefully
@@ -30,33 +69,37 @@ MenuAnalysis _toRulesResult(
   };
 }
 
-/// Picks the LLM or heuristic engine per call, and degrades between them
-/// on failure (architecture.md §6.2).
+/// Picks the backend or the heuristic engine per call, and degrades
+/// between them on failure (architecture.md §6.2).
 ///
-/// Three rules, in order:
+/// The remote engine is `BackendMenuClassifier`: KetoClub's server, which
+/// answers with Keton or its own rule engine (D32).
 ///
-/// 1. **No consent.** When the user has not allowed AI analysis in
+/// Four rules, in order:
+///
+/// 0. **The menu's language** (D40). A menu in a language no engine answers
+///    yet ([unservedLanguageFailure]: today English) is answered
+///    [MenuAnalysisFailureReason.unsupportedLanguage] with no engine run
+///    and nothing sent, whatever the consent.
+/// 1. **No consent.** When the user has not allowed analysis in
 ///    Settings, the heuristic answers, stamped
 ///    [MenuAnalysisFailureReason.consentWithheld]. Neither
-///    [_connectivity] nor [_llm] is consulted: no dish text leaves the
+///    [_connectivity] nor [_backend] is consulted: no dish text leaves the
 ///    device.
 /// 2. **The `Connectivity` pre-check (architecture.md §14 D10).** Before
-///    ever sending a request to the model — straight to Gemini on iOS and
-///    Android (D17), through KetoClub's server on web (D12) — [classify] asks
+///    ever sending a request to KetoClub's server, [classify] asks
 ///    [_connectivity] whether the device appears to have a route at all;
-///    a `false` reading skips the LLM call entirely, falling straight to
+///    a `false` reading skips the request entirely, falling straight to
 ///    the heuristic stamped [MenuAnalysisFailureReason.offline].
 ///    [Connectivity.isOnline] is a hint, never a verdict, so a `true`
-///    reading that turns out wrong is not a bug in this router: the LLM
-///    call is still attempted and still fails with its own reason.
-/// 3. **The LLM.** Every failure except
+///    reading that turns out wrong is not a bug in this router: the
+///    request is still attempted and still fails with its own reason.
+/// 3. **The backend.** Every failure except
 ///    [MenuAnalysisFailureReason.noDishesFound] falls back to the
 ///    heuristic with the reason carried, so the UI can say why it is
-///    showing rule-based results. That includes the direct client's
-///    [MenuAnalysisFailureReason.apiKeyMissing] and
-///    [MenuAnalysisFailureReason.apiKeyRejected]: the user fixes those in
-///    Settings, and meanwhile sees rule-based verdicts. Nothing pre-checks
-///    whether the server or Google is up: the call is the probe.
+///    showing rule-based results. A build with no backend answers
+///    [MenuAnalysisFailureReason.notConfigured] here without I/O. Nothing
+///    pre-checks whether the server is up: the call is the probe.
 ///
 /// The router announces nothing through
 /// [ClassificationOptions.onEngineStarted] itself: it passes `options`
@@ -66,16 +109,16 @@ MenuAnalysis _toRulesResult(
 @immutable
 final class RoutingMenuClassifier implements MenuClassifier {
   /// Creates a router that sends the primary engine's requests through
-  /// [_llm], falls back to [_heuristic], and consults [_connectivity]
-  /// before ever calling [_llm].
+  /// [_backend], falls back to [_heuristic], and consults [_connectivity]
+  /// before ever calling [_backend].
   ///
   /// Positional and private, matching every other service constructor
   /// in this layer (see `HeuristicMenuClassifier`, `MenuController`):
   /// Dart has no way to make a named initializing formal private at the
   /// call site, so the choice is positional or a suppressed lint.
-  const new(this._llm, this._heuristic, this._connectivity);
+  const new(this._backend, this._heuristic, this._connectivity);
 
-  final MenuClassifier _llm;
+  final MenuClassifier _backend;
   final MenuClassifier _heuristic;
   final Connectivity _connectivity;
 
@@ -84,9 +127,13 @@ final class RoutingMenuClassifier implements MenuClassifier {
     Menu menu, {
     ClassificationOptions options = const ClassificationOptions(),
   }) async {
+    // Rule 0 (D40): which engine answers a menu starts with its language.
+    final unserved = unservedLanguageFailure(menu);
+    if (unserved != null) return unserved;
+
     if (!options.estimationConsentGiven) {
       // Rule 1 (architecture.md §6.2, §11): the user has not allowed dish
-      // text to leave the device, so no model is ever asked.
+      // text to leave the device, so the backend is never asked.
       return _toRulesResult(
         await _heuristic.classify(menu, options: options),
         MenuAnalysisFailureReason.consentWithheld,
@@ -104,10 +151,10 @@ final class RoutingMenuClassifier implements MenuClassifier {
       );
     }
 
-    final result = await _llm.classify(menu, options: options);
+    final result = await _backend.classify(menu, options: options);
     return switch (result) {
       final MenuAnalysed analysed => analysed,
-      final MenuAnalysisFailed failed => await _handleLlmFailure(
+      final MenuAnalysisFailed failed => await _handleBackendFailure(
         failed,
         menu,
         options,
@@ -116,11 +163,11 @@ final class RoutingMenuClassifier implements MenuClassifier {
   }
 
   /// Decides what the router shows after [failed] came back from the
-  /// LLM engine (architecture.md §6.2, §10).
+  /// backend (architecture.md §6.2, §10).
   ///
   /// An exhaustive switch with no `default`, so a new reason has to be
   /// placed on one side or the other deliberately.
-  Future<MenuAnalysis> _handleLlmFailure(
+  Future<MenuAnalysis> _handleBackendFailure(
     MenuAnalysisFailed failed,
     Menu menu,
     ClassificationOptions options,
@@ -134,13 +181,14 @@ final class RoutingMenuClassifier implements MenuClassifier {
       case MenuAnalysisFailureReason.unavailable:
       case MenuAnalysisFailureReason.backendUnreachable:
       case MenuAnalysisFailureReason.consentWithheld:
-      case MenuAnalysisFailureReason.apiKeyMissing:
-      case MenuAnalysisFailureReason.apiKeyRejected:
+      // A menu too large for the server is classified by the rules on the
+      // device, which have no size cap (D35).
+      case MenuAnalysisFailureReason.tooLarge:
         // The reason is surfaced on the rules result so the UI can say
         // why it is showing rule-based results (architecture.md §10).
         // §6.2 says a bad response is "not silently papered over"; it is
         // not, because the failure is named on the result, never hidden.
-        // `consentWithheld` cannot come from the LLM engine in practice —
+        // `consentWithheld` cannot come from the backend in practice —
         // only rule 1 above produces it — but if it ever did, falling
         // back is what that reason means.
         return _toRulesResult(
@@ -148,10 +196,15 @@ final class RoutingMenuClassifier implements MenuClassifier {
           failed.reason,
         );
       case MenuAnalysisFailureReason.noDishesFound:
-        // The parser reports this when the model saw dishes but placed
-        // none. §10's table gives it a bare failure message with "try
-        // rules" as a *manual* way out, so it is returned as-is rather
-        // than auto-falling back; the heuristic is never called for it.
+      // The server read the menu's language as one no engine answers yet
+      // (D40); rule 0 normally answers first, so the two disagreed. The
+      // rules are no answer for it either.
+      case MenuAnalysisFailureReason.unsupportedLanguage:
+      case MenuAnalysisFailureReason.otherLanguage:
+        // The server reports this when it saw dishes but placed none.
+        // §10's table gives it a bare failure message with "try rules"
+        // as a *manual* way out, so it is returned as-is rather than
+        // auto-falling back; the heuristic is never called for it.
         return failed;
     }
   }

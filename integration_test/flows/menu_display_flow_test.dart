@@ -166,7 +166,7 @@ void main() {
       final fakes = FakeAppDependencies();
       fakes.repository.stub(_ref, MenuFetched(menu: fixture.menu));
       fakes.classifier.respondWith(fixture.analysis);
-      await pumpApp(tester, fakes);
+      await pumpAppOnExplore(tester, fakes);
 
       // Act: paste the link and open the venue.
       await enterText(tester, _woltUrl);
@@ -275,7 +275,7 @@ void main() {
         final fakes = FakeAppDependencies();
         fakes.repository.stub(_ref, MenuFetched(menu: fixture.menu));
         fakes.classifier.respondWith(fixture.analysis);
-        await pumpApp(tester, fakes);
+        await pumpAppOnExplore(tester, fakes);
         await enterText(tester, _woltUrl);
         await tapAndSettle(tester, find.byTooltip(_en.venueSearchOpenLink));
 

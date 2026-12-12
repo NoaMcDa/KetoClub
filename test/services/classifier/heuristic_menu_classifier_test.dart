@@ -360,6 +360,67 @@ void main() {
       expect(salmon.why, greenWhyEn);
     });
 
+    test('classify writes every reason in both interface languages, and '
+        "the script in the dish's alone (issue #601)", () async {
+      // Arrange: a Hebrew red, an English yellow and a Hebrew green.
+      final menu = _menuOf([
+        _dishNamed('he-red', 'עוגת שוקולד'),
+        _dishNamed('en-yellow', 'Steak with fries'),
+        _dishNamed('he-green', 'סלט ירוק'),
+      ]);
+
+      // Act
+      final result = await _classify(menu);
+
+      // Assert
+      final byId = {for (final dish in result.dishes) dish.dishId: dish};
+      final red = byId['he-red']!;
+      final yellow = byId['en-yellow']!;
+      final green = byId['he-green']!;
+      // The base is named as the menu wrote it, in either sentence.
+      expect(red.whyByLanguage, {
+        'en': redWhyEn.replaceAll('{base}', 'עוגה'),
+        'he': redWhyHe.replaceAll('{base}', 'עוגה'),
+      });
+      expect(red.why, red.whyByLanguage!['he']);
+      expect(yellow.whyByLanguage, {'en': yellowWhyEn, 'he': yellowWhyHe});
+      expect(yellow.why, yellowWhyEn);
+      expect(yellow.whyIn('he'), yellowWhyHe);
+      expect(yellow.modification, carbModifiersEn['fries']);
+      expect(green.whyByLanguage, {'en': greenWhyEn, 'he': greenWhyHe});
+      expect(green.whyIn('en'), greenWhyEn);
+      for (final dish in result.dishes) {
+        expect(dish.whyByLanguage!.keys.toList(), reasonLanguages);
+      }
+    });
+
+    test('classify writes a dietary-rule reason in both languages (issue '
+        '#601)', () async {
+      // Arrange: a dish only the dairy-free rule makes yellow.
+      final menu = _menuOf([_dishNamed('cheese', 'Cheese platter')]);
+      final classifier = HeuristicMenuClassifier(
+        clock: FakeClock(DateTime.utc(2026)),
+      );
+
+      // Act
+      final result = await classifier.classify(
+        menu,
+        options: const ClassificationOptions(
+          dietaryConstraints: <String>[dairyFreeConstraint],
+        ),
+      ) as MenuAnalysed;
+
+      // Assert
+      final dish = result.dishes.single;
+      expect(dish.verdict, DishVerdict.modifiable);
+      expect(dish.whyByLanguage, {
+        'en': dietaryRuleWhyEn,
+        'he': dietaryRuleWhyHe,
+      });
+      expect(dish.why, dietaryRuleWhyEn);
+      expect(dish.modification, dairyFreeModificationEn);
+    });
+
     test('classify given two carb triggers joins both sentences in match '
         'order', () async {
       // Arrange
@@ -819,7 +880,7 @@ void main() {
       final result = await classifier.classify(
         _menuOf([steak]),
         options: const ClassificationOptions(
-          dietaryConstraints: [dairyFreePromptFragment],
+          dietaryConstraints: [dairyFreeConstraint],
         ),
       );
 
@@ -828,17 +889,15 @@ void main() {
       expect(analysed.verdict, DishVerdict.orderAsIs);
     });
 
-    // §3 wrong-green fix (#216): the Wolt-מוסד fixture contains
+    // §3 wrong-green fix (#216): common Wolt drink names —
     // קוקה קולה, קוקה קולה זירו, and בירה שחורה — with the new drink
     // vocabulary the first and third must be nonKeto and the second must
     // remain green (the זירו guard rescues it).
     test(
       'Wolt fixture drinks: קוקה קולה is nonKeto (§3 wrong-green fix)',
       () async {
-        // Arrange — dish name as it appears in wolt_hamosad_menu.json
-        final menu = _menuOf([
-          _dishNamed('61ecfdac853cef6ba4d5e3f3', 'קוקה קולה'),
-        ]);
+        // Arrange — a common Wolt drink name
+        final menu = _menuOf([_dishNamed('cola', 'קוקה קולה')]);
 
         // Act
         final result = await _classify(menu);
@@ -854,10 +913,8 @@ void main() {
 
     test('Wolt fixture drinks: קוקה קולה זירו is orderAsIs '
         '(זירו guard rescues it)', () async {
-      // Arrange — dish name as it appears in wolt_hamosad_menu.json
-      final menu = _menuOf([
-        _dishNamed('61ecfdac853cef6ba4d5e3fb', 'קוקה קולה זירו'),
-      ]);
+      // Arrange — a common Wolt drink name
+      final menu = _menuOf([_dishNamed('cola-zero', 'קוקה קולה זירו')]);
 
       // Act
       final result = await _classify(menu);
@@ -873,10 +930,8 @@ void main() {
     test(
       'Wolt fixture drinks: בירה שחורה is nonKeto (dark beer is red)',
       () async {
-        // Arrange — dish name as it appears in wolt_hamosad_menu.json
-        final menu = _menuOf([
-          _dishNamed('61ecfdac853cef6ba4d5e3f1', 'בירה שחורה'),
-        ]);
+        // Arrange — a common Wolt drink name
+        final menu = _menuOf([_dishNamed('dark-beer', 'בירה שחורה')]);
 
         // Act
         final result = await _classify(menu);

@@ -217,17 +217,6 @@ abstract final class TextNormaliser {
   static String stripBidiControls(String raw) =>
       raw.replaceAll(_bidiControls, '');
 
-  /// The normalised words of [raw] that are at least [minLength]
-  /// characters long, in order.
-  static List<String> words(String raw, {int minLength = 1}) {
-    final normalised = normalise(raw);
-    if (normalised.isEmpty) return const <String>[];
-    return normalised
-        .split(' ')
-        .where((word) => word.length >= minLength)
-        .toList();
-  }
-
   /// The text a classifier sees for one dish: [dish]'s name and
   /// description, plus every option group's name and each of its value
   /// labels (architecture.md §6.1 — "a dish's yellow-ness often lives

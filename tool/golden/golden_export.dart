@@ -3,9 +3,10 @@
 /// port of the menu logic byte-equal to the Dart source of truth.
 ///
 /// [buildGoldens] runs the real Dart code — the normaliser, the rule
-/// engine, the heuristic classifier, the prompt, the reply parser, the
-/// pasted-menu reader, the platform mappers, the website locator, dish
-/// kinds and the keto score — over the inputs in `golden_corpus.dart`,
+/// engine, the heuristic classifier, the pasted-menu reader, the platform
+/// mappers, the website locator, dish kinds, the keto score and a menu's
+/// language (D40) — over the
+/// inputs in `golden_corpus.dart`,
 /// the vocabulary in `constants.dart` and the fixtures in
 /// `test/fixtures/`, and returns one JSON document per file.
 /// `test/golden/golden_drift_test.dart` compares them with the committed
@@ -24,10 +25,7 @@ import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/classifier/heuristic_menu_classifier.dart';
-import 'package:ketoclub/services/classifier/menu_analysis_prompt.dart';
 import 'package:ketoclub/services/classifier/menu_classifier.dart';
-import 'package:ketoclub/services/classifier/menu_response_parser.dart';
-import 'package:ketoclub/services/classifier/scanned_menu_classifier.dart';
 import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
 import 'package:ketoclub/services/menu/tenbis/tenbis_menu_mapper.dart';
 import 'package:ketoclub/services/menu/text/text_menu_source.dart';
@@ -36,12 +34,13 @@ import 'package:ketoclub/services/menu/website/website_html.dart';
 import 'package:ketoclub/services/menu/website/website_menu_locator.dart';
 import 'package:ketoclub/services/menu/wolt/wolt_menu_mapper.dart';
 import 'package:ketoclub/services/platform/clock.dart';
-import 'package:ketoclub/services/venue/wolt/wolt_venue_mapper.dart';
 import 'package:ketoclub/utils/classification_rules.dart';
 import 'package:ketoclub/utils/constants.dart';
 import 'package:ketoclub/utils/dish_kind.dart';
 import 'package:ketoclub/utils/hebrew_order.dart';
 import 'package:ketoclub/utils/keto_score.dart';
+import 'package:ketoclub/utils/menu_language.dart';
+import 'package:ketoclub/utils/platform_hosts.dart';
 import 'package:ketoclub/utils/text_normaliser.dart';
 import 'package:ketoclub/utils/verdict_counts.dart';
 
@@ -57,15 +56,13 @@ const List<String> goldenFileNames = <String>[
   'fingerprint.json',
   'rules.json',
   'heuristic.json',
-  'prompt.json',
-  'parser.json',
   'text_menu.json',
   'website.json',
   'wolt_menu.json',
   'tenbis_menu.json',
-  'wolt_venues.json',
   'dish_kind.json',
   'score.json',
+  'menu_language.json',
 ];
 
 /// [document] in the corpus's canonical form: two-space indentation, every
@@ -95,15 +92,13 @@ Future<Map<String, Object?>> buildGoldens() async {
     'fingerprint.json': _fingerprints(inputs),
     'rules.json': _rules(),
     'heuristic.json': await _heuristic(inputs),
-    'prompt.json': _prompt(inputs),
-    'parser.json': _parser(),
     'text_menu.json': _textMenu(),
     'website.json': _website(),
     'wolt_menu.json': _woltMenus(inputs),
     'tenbis_menu.json': _tenBisMenus(inputs),
-    'wolt_venues.json': _woltVenues(),
     'dish_kind.json': _dishKinds(inputs),
     'score.json': await _scores(inputs),
+    'menu_language.json': _menuLanguages(inputs),
   };
 }
 
@@ -118,9 +113,6 @@ final class _GoldenClock implements Clock {
   @override
   DateTime now() => goldenNow;
 }
-
-/// The engine every parsed reply is stamped with.
-const LlmEngine _engine = LlmEngine(model: goldenModel);
 
 /// Reads [path], relative to the repository root, as UTF-8 text.
 String _read(String path) => File(path).readAsStringSync();
@@ -139,8 +131,8 @@ final class _Inputs {
   });
 
   factory load() {
-    final woltRaw = _readJson('test/fixtures/wolt_hamosad_menu.json');
-    final tenBisRaw = _readJson('test/fixtures/tenbis_19156_menu.json');
+    final woltRaw = _readJson('test/fixtures/wolt_inventa_menu.json');
+    final tenBisRaw = _readJson('test/fixtures/tenbis_inventa_menu.json');
     return _Inputs(
       woltRaw: woltRaw,
       tenBisRaw: tenBisRaw,
@@ -168,8 +160,8 @@ final class _Inputs {
 
   /// Every menu the classifier-facing goldens run over, by name.
   Map<String, Menu> get menus => <String, Menu>{
-    'wolt_hamosad': wolt,
-    'tenbis_19156': tenBis,
+    'wolt_inventa': wolt,
+    'tenbis_inventa': tenBis,
     ...goldenHandBuiltMenus,
   };
 }
@@ -236,25 +228,6 @@ Map<String, Object?> _match(RuleMatch match) => <String, Object?>{
   'instructions': match.instructions,
 };
 
-/// A [Venue] in the shape the backend's `Venue` model mirrors. Written
-/// here rather than read from `Venue.toJson`, which `lib/models/venue.dart`
-/// does not have yet.
-Map<String, Object?> _venue(Venue venue) => <String, Object?>{
-  'ref': venue.ref.toJson(),
-  'name': venue.name,
-  'address': venue.address,
-  'latitude': venue.latitude,
-  'longitude': venue.longitude,
-  'sourceUrl': venue.sourceUrl,
-  'cuisineTags': venue.cuisineTags,
-  'isOnline': venue.isOnline,
-  'imageUrl': venue.imageUrl,
-  'shortDescription': venue.shortDescription,
-  'platformRating': venue.platformRating,
-  'estimateMinutes': venue.estimateMinutes,
-  'city': venue.city,
-};
-
 /// A [VerdictCounts] with its derived score.
 Map<String, Object?> _counts(VerdictCounts counts) => <String, Object?>{
   'green': counts.green,
@@ -278,30 +251,6 @@ List<String> _unique(Iterable<String> items) => <String>{...items}.toList();
 const String _exampleHe = 'פסטה';
 
 Map<String, Object?> _vocabulary() {
-  final defaultSystem = MenuAnalysisPrompt.systemPrompt();
-  final definitions = promptVerdictDefinitionsFor(defaultNetCarbLimitGrams);
-  final rules = promptKetoRulesFor(defaultNetCarbLimitGrams);
-  final rolePreamble = defaultSystem.substring(
-    0,
-    defaultSystem.indexOf('\n\n$definitions'),
-  );
-  final outputRules = defaultSystem.substring(
-    defaultSystem.indexOf('$rules\n\n') + rules.length + 2,
-  );
-  final dietary = MenuAnalysisPrompt.systemPrompt(
-    options: const ClassificationOptions(
-      dietaryConstraints: <String>[seedOilFreePromptFragment],
-    ),
-  );
-  final dietaryPreamble = dietary
-      .substring(defaultSystem.length + 2)
-      .split('\n')
-      .first;
-  if ('$rolePreamble\n\n$definitions\n\n$rules\n\n$outputRules' !=
-      defaultSystem) {
-    throw StateError('The system prompt no longer splits into its parts.');
-  }
-
   return <String, Object?>{
     'carbModifiersEn': _pairs(carbModifiersEn),
     'carbModifiersHe': _pairs(carbModifiersHe),
@@ -377,6 +326,8 @@ Map<String, Object?> _vocabulary() {
       'foodCategoryWordsHe': foodCategoryWordsHe,
       'noticeCategoryWordsEn': noticeCategoryWordsEn,
       'noticeCategoryWordsHe': noticeCategoryWordsHe,
+      'noticeLineWordsEn': noticeLineWordsEn,
+      'noticeLineWordsHe': noticeLineWordsHe,
       'yellowDrinkTriggersEn': yellowDrinkTriggersEn,
       'yellowDrinkTriggersHe': yellowDrinkTriggersHe,
       'plainDrinkWordsEn': plainDrinkWordsEn,
@@ -398,6 +349,7 @@ Map<String, Object?> _vocabulary() {
         'extraCategories': false,
         'foodCategories': true,
         'notice': false,
+        'noticeLines': false,
         'drinkNames': true,
         'drinkNameGuards': true,
         'extraNames': false,
@@ -406,6 +358,9 @@ Map<String, Object?> _vocabulary() {
         'drinkHeadingGuards': true,
       },
     },
+    // The languages every reason is written in (issue #601, D41): the keys
+    // of `whyByLanguage`, built by both engines on both sides.
+    'reasonLanguages': reasonLanguages,
     'templates': <String, Object?>{
       'greenWhyEn': greenWhyEn,
       'greenWhyHe': greenWhyHe,
@@ -424,38 +379,47 @@ Map<String, Object?> _vocabulary() {
       'optionBaseModificationEn': optionBaseModificationEn,
       'optionBaseModificationHe': optionBaseModificationHe,
     },
-    'prompt': <String, Object?>{
-      'promptVerdictDefinitionsTemplate': promptVerdictDefinitionsTemplate,
-      'promptKetoRulesTemplate': promptKetoRulesTemplate,
-      'seedOilFreePromptFragment': seedOilFreePromptFragment,
-      'dairyFreePromptFragment': dairyFreePromptFragment,
-      'carnivoreOnlyPromptFragment': carnivoreOnlyPromptFragment,
-      'netCarbLimitPlaceholder': netCarbLimitPlaceholder,
-      // Private to `menu_analysis_prompt.dart`; cut out of its real output.
-      'rolePreamble': rolePreamble,
-      'outputRules': outputRules,
-      'dietaryConstraintsPreamble': dietaryPreamble,
-      'schemaName': MenuAnalysisPrompt.schemaName,
+    // Keton's templates (issue #523). The ordered tables are pairs, so the
+    // sorted keys of the golden file cannot reorder a script; the copy the
+    // owner has not approved sits apart under `draft`.
+    'keton': <String, Object?>{
+      'waiterLinesEn': _pairs(ketonWaiterLinesEn),
+      'waiterLinesHe': _pairs(ketonWaiterLinesHe),
+      'hiddenCarbQuestionsEn': _pairs(ketonHiddenCarbQuestionsEn),
+      'hiddenCarbQuestionsHe': _pairs(ketonHiddenCarbQuestionsHe),
+      'fallbackQuestionEn': ketonFallbackQuestionEn,
+      'fallbackQuestionHe': ketonFallbackQuestionHe,
+      'draft': <String, Object?>{
+        'unsureKey': ketonUnsureKey,
+        'whyEn': _pairs(ketonWhyEn),
+        'whyHe': _pairs(ketonWhyHe),
+        'hiddenCarbSourcesEn': _pairs(ketonHiddenCarbSourcesEn),
+        'hiddenCarbSourcesHe': _pairs(ketonHiddenCarbSourcesHe),
+        'namedWhyEn': _pairs(ketonNamedWhyEn),
+        'namedWhyHe': _pairs(ketonNamedWhyHe),
+        // Issue #525: the line naming a mandatory choice's keto values.
+        'chooseOptionsPlaceholder': ketonChooseOptionsPlaceholder,
+        'chooseOptionsEn': ketonChooseOptionsEn,
+        'chooseOptionsHe': ketonChooseOptionsHe,
+      },
+    },
+    // The dietary toggles' constraints (issue #56), which the rule engine
+    // looks for in a request's options.
+    'dietary': <String, Object?>{
+      'seedOilFreeConstraint': seedOilFreeConstraint,
+      'dairyFreeConstraint': dairyFreeConstraint,
+      'carnivoreOnlyConstraint': carnivoreOnlyConstraint,
     },
     'caps': <String, Object?>{
       'maxAnalysedDishes': maxAnalysedDishes,
       'maxWhyLength': maxWhyLength,
       'maxModificationLength': maxModificationLength,
-      'minOverlapWordLength': minOverlapWordLength,
       'defaultNetCarbLimitGrams': defaultNetCarbLimitGrams,
       'minNetCarbLimitGrams': minNetCarbLimitGrams,
       'maxNetCarbLimitGrams': maxNetCarbLimitGrams,
-      // A literal in `MenuResponseParser._parseHiddenCarbs`.
-      'maxHiddenCarbsPerDish': 3,
-      'parserSchemaVersion': MenuResponseParser.schemaVersion,
+      'analysisSchemaVersion': MenuAnalysed.currentSchemaVersion,
       'maxScanPages': maxScanPages,
       'maxScanPageBytes': maxScanPageBytes,
-    },
-    // §9.4 rule 3's name fallback (issue #277).
-    'provenance': <String, Object?>{
-      'nameStopWords': nameStopWords.toList()..sort(),
-      'nameOverlapNumerator': nameOverlapNumerator,
-      'nameOverlapDenominator': nameOverlapDenominator,
     },
     'scanned': <String, Object?>{
       'scannedCategoryId': scannedCategoryId,
@@ -471,14 +435,38 @@ Map<String, Object?> _vocabulary() {
         'caseSensitive': pastedPriceSuffix.isCaseSensitive,
         'unicode': pastedPriceSuffix.isUnicode,
       },
+      // A price in a line's middle, before the dish's description (R5).
+      'pastedInlinePrice': <String, Object?>{
+        'pattern': pastedInlinePrice.pattern,
+        'caseSensitive': pastedInlinePrice.isCaseSensitive,
+        'unicode': pastedInlinePrice.isUnicode,
+      },
+      // The names a whole line heads a section with (issue #612), for the
+      // paste reader and the scan structurers.
+      'sectionNamesEn': sectionNamesEn,
+      'sectionNamesHe': sectionNamesHe,
+      'menuTitleWords': menuTitleWords,
+      // A plural name that heads a section only before one of its dishes,
+      // and the marks a heading is wrapped in (issue #621).
+      'sectionNamesByDishHe': sectionNamesByDishHe,
+      'headingWrapMarks': headingWrapMarks,
+      'headingWrapSingleMarks': headingWrapSingleMarks,
+      'headingWrapMinRun': headingWrapMinRun,
+      // The words a line about how a dish is served starts with (#629).
+      'servingLineWords': servingLineWords,
     },
     'website': <String, Object?>{
       'websiteCategoryNameEn': websiteCategoryNameEn,
       'websiteCategoryNameHe': websiteCategoryNameHe,
       'menuWords': WebsiteMenuLocator.menuWords,
       'minPricedLines': WebsiteMenuLocator.minPricedLines,
+      'dishNameMaxWords': WebsiteMenuLocator.dishNameMaxWords,
+      'dishDescriptionMaxChars': WebsiteMenuLocator.dishDescriptionMaxChars,
+      'ratingMax': WebsiteMenuLocator.ratingMax,
       'jsOnlyTextChars': WebsiteHtml.jsOnlyTextChars,
       'jsOnlyNoscriptTextChars': WebsiteHtml.jsOnlyNoscriptTextChars,
+      // The platforms the website reader never fetches (#603).
+      'platformHosts': platformHosts,
     },
     'ketoScoreWeights': <String, Object?>{
       // Private to `utils/keto_score.dart`; read back from the formula.
@@ -561,6 +549,13 @@ List<String> _allVocabularyWords() => <String>[
   ...foodCategoryWordsHe,
   ...noticeCategoryWordsEn,
   ...noticeCategoryWordsHe,
+  ...noticeLineWordsEn,
+  ...noticeLineWordsHe,
+  ...sectionNamesEn,
+  ...sectionNamesHe,
+  ...menuTitleWords,
+  ...sectionNamesByDishHe.keys,
+  ...sectionNamesByDishHe.values,
   ...plainDrinkWordsEn,
   ...plainDrinkWordsHe,
   ...drinkNameGuardWordsEn,
@@ -582,11 +577,6 @@ List<Object?> _normaliser() {
         'in': text,
         'normalised': TextNormaliser.normalise(text),
         'containsHebrew': TextNormaliser.containsHebrew(text),
-        'words': TextNormaliser.words(text),
-        'wordsMin3': TextNormaliser.words(
-          text,
-          minLength: minOverlapWordLength,
-        ),
         'isRemovalOptionValue': TextNormaliser.isRemovalOptionValue(text),
       },
   ];
@@ -598,16 +588,15 @@ List<Object?> _normaliser() {
 
 List<Object?> _fingerprints(_Inputs inputs) {
   final menus = <String, Menu>{
-    'wolt_hamosad': inputs.wolt,
-    'tenbis_19156': inputs.tenBis,
+    'wolt_inventa': inputs.wolt,
+    'tenbis_inventa': inputs.tenBis,
     for (final (index, text) in <String>[
       'Grilled salmon\nCaesar salad\nPasta carbonara',
       'ראשונות:\nחומוס 32 ₪\nמרק היום\n\nעיקריות:\nסטייק 120',
       'Steak 89\nwith fries 12 ₪\nSalmon 75 NIS',
     ].indexed)
       'pasted_${index + 1}': TextMenuSource.parse(text, now: goldenNow)!,
-    for (final name in _scannedFixtureNames)
-      if (_scannedMenu(name) case final Menu menu) 'scanned_$name': menu,
+    ...goldenScannedMenus,
     ...goldenHandBuiltMenus,
   };
   return <Object?>[
@@ -623,32 +612,6 @@ List<Object?> _fingerprints(_Inputs inputs) {
       },
   ];
 }
-
-/// The scanned-reply fixtures under `test/fixtures/llm/`.
-const List<String> _scannedFixtureNames = <String>[
-  'llm_scanned_duplicate_names.json',
-  'llm_scanned_empty.json',
-  'llm_scanned_nameless_element.json',
-  'llm_scanned_over_cap.json',
-  'llm_scanned_pages.json',
-  'llm_scanned_valid.json',
-];
-
-/// The page count each scanned fixture is parsed with.
-int? _scannedPageCount(String name) =>
-    name == 'llm_scanned_pages.json' ? 3 : null;
-
-/// The transcription of the scanned fixture [name], or null when the
-/// reply is rejected.
-Menu? _scannedMenu(String name) => switch (MenuResponseParser.parseScanned(
-  _read('test/fixtures/llm/$name'),
-  analysedAt: goldenNow,
-  engine: _engine,
-  pageCount: _scannedPageCount(name),
-)) {
-  ScannedMenuRead(:final menu) => menu,
-  ScannedMenuFailed() => null,
-};
 
 // ---------------------------------------------------------------------------
 // rules.json
@@ -806,177 +769,13 @@ Future<List<Object?>> _heuristic(_Inputs inputs) async {
 }
 
 // ---------------------------------------------------------------------------
-// prompt.json
-// ---------------------------------------------------------------------------
-
-Map<String, Object?> _prompt(_Inputs inputs) => <String, Object?>{
-  'schemaName': MenuAnalysisPrompt.schemaName,
-  'schema': MenuAnalysisPrompt.responseSchema(),
-  'visionSchema': MenuAnalysisPrompt.visionResponseSchema(),
-  'entries': <Object?>[
-    for (final MapEntry(key: menuName, value: menu) in inputs.menus.entries)
-      for (final MapEntry(key: optionsName, value: options)
-          in _optionSets.entries)
-        <String, Object?>{
-          'name': '$menuName/$optionsName',
-          'menu': menu.toJson(),
-          'options': options.snapshot.toJson(),
-          'systemPrompt': MenuAnalysisPrompt.systemPrompt(options: options),
-          'userPrompt': MenuAnalysisPrompt.userPrompt(menu),
-          'visionPreamble1': MenuAnalysisPrompt.visionPreamble(1),
-          'visionPreamble3': MenuAnalysisPrompt.visionPreamble(3),
-          'visionUserPrompt1': MenuAnalysisPrompt.visionUserPrompt(1),
-          'visionUserPrompt3': MenuAnalysisPrompt.visionUserPrompt(3),
-          'visionSystemPrompt1': MenuAnalysisPrompt.visionSystemPrompt(
-            pageCount: 1,
-            options: options,
-          ),
-          'visionSystemPrompt3': MenuAnalysisPrompt.visionSystemPrompt(
-            pageCount: 3,
-            options: options,
-          ),
-        },
-  ],
-};
-
-// ---------------------------------------------------------------------------
-// parser.json
-// ---------------------------------------------------------------------------
-
-/// A text parse result as `{analysed}` or `{failed}`.
-Map<String, Object?> _textResult(MenuAnalysis result) => switch (result) {
-  final MenuAnalysed analysed => <String, Object?>{
-    'analysed': analysed.toJson(),
-  },
-  MenuAnalysisFailed(:final reason) => <String, Object?>{'failed': reason.name},
-};
-
-/// A scanned parse result as `{menu, analysis}` or `{failed}`.
-Map<String, Object?> _scannedResult(ScannedMenuResult result) =>
-    switch (result) {
-      ScannedMenuRead(:final menu, :final analysis) => <String, Object?>{
-        'menu': menu.toJson(),
-        'analysis': analysis.toJson(),
-      },
-      ScannedMenuFailed(:final reason) => <String, Object?>{
-        'failed': reason.name,
-      },
-    };
-
-Map<String, Object?> _textEntry(
-  String name,
-  String reply,
-  Menu source,
-  int limit,
-) => <String, Object?>{
-  'name': name,
-  'reply': reply,
-  'sourceMenu': source.toJson(),
-  'netCarbLimitGrams': limit,
-  'result': _textResult(
-    MenuResponseParser.parse(
-      reply,
-      source: source,
-      analysedAt: goldenNow,
-      engine: _engine,
-      netCarbLimitGrams: limit,
-    ),
-  ),
-};
-
-Map<String, Object?> _scannedEntry(
-  String name,
-  String reply,
-  int? pageCount,
-  int limit,
-) => <String, Object?>{
-  'name': name,
-  'reply': reply,
-  'pageCount': pageCount,
-  'netCarbLimitGrams': limit,
-  'result': _scannedResult(
-    MenuResponseParser.parseScanned(
-      reply,
-      analysedAt: goldenNow,
-      engine: _engine,
-      netCarbLimitGrams: limit,
-      pageCount: pageCount,
-    ),
-  ),
-};
-
-Map<String, Object?> _parser() {
-  final fixtureNames = parserFixtureSources.keys.toList()..sort();
-  return <String, Object?>{
-    'text': <Object?>[
-      for (final name in fixtureNames)
-        _textEntry(
-          name,
-          _read('test/fixtures/$name'),
-          parserFixtureSources[name]!,
-          defaultNetCarbLimitGrams,
-        ),
-      // The empty-dishes reply against a menu it skipped entirely, and the
-      // two-dish variants reply under a lower and a higher limit.
-      _textEntry(
-        'llm_empty_dishes.json@steak',
-        _read('test/fixtures/llm_empty_dishes.json'),
-        parserSteakMenu,
-        defaultNetCarbLimitGrams,
-      ),
-      for (final limit in <int>[2, 25])
-        _textEntry(
-          'llm_net_carbs_variants.json@limit$limit',
-          _read('test/fixtures/llm_net_carbs_variants.json'),
-          parserFixtureSources['llm_net_carbs_variants.json']!,
-          limit,
-        ),
-      for (final reply in handTextReplies())
-        _textEntry(reply.name, reply.body, reply.source!, reply.limit),
-    ],
-    'scanned': <Object?>[
-      for (final name in _scannedFixtureNames)
-        _scannedEntry(
-          name,
-          _read('test/fixtures/llm/$name'),
-          _scannedPageCount(name),
-          defaultNetCarbLimitGrams,
-        ),
-      for (final pageCount in <int?>[1, 2])
-        _scannedEntry(
-          'llm_scanned_pages.json@pages$pageCount',
-          _read('test/fixtures/llm/llm_scanned_pages.json'),
-          pageCount,
-          defaultNetCarbLimitGrams,
-        ),
-      _scannedEntry(
-        'llm_scanned_valid.json@limit10',
-        _read('test/fixtures/llm/llm_scanned_valid.json'),
-        null,
-        10,
-      ),
-      // The text fixtures read as scans, as the scanned parser test does.
-      for (final name in fixtureNames)
-        _scannedEntry(
-          '$name@scanned',
-          _read('test/fixtures/$name'),
-          null,
-          defaultNetCarbLimitGrams,
-        ),
-      for (final reply in handScannedReplies())
-        _scannedEntry(reply.name, reply.body, reply.pageCount, reply.limit),
-    ],
-  };
-}
-
-// ---------------------------------------------------------------------------
 // text_menu.json
 // ---------------------------------------------------------------------------
 
 List<Object?> _textMenu() {
   final cases = <(String, String)>[
     for (final text in pastedTexts) (text, 'Pasted menu'),
-    ('Steak', 'תפריט שהודבק'),
+    ('Steak 89', 'תפריט שהודבק'),
     ('Steak\nSalmon', websiteCategoryNameHe),
     (
       <String>[
@@ -1075,12 +874,12 @@ Map<String, Object?> _websiteEntry(WebsiteCase page) {
 }
 
 // ---------------------------------------------------------------------------
-// wolt_menu.json, tenbis_menu.json, wolt_venues.json
+// wolt_menu.json, tenbis_menu.json
 // ---------------------------------------------------------------------------
 
 List<Object?> _woltMenus(_Inputs inputs) {
   final payloads = <String, Map<String, Object?>>{
-    'wolt_hamosad_menu.json': inputs.woltRaw,
+    'wolt_inventa_menu.json': inputs.woltRaw,
     'wolt_malformed_menu.json': _readJson(
       'test/fixtures/wolt_malformed_menu.json',
     ),
@@ -1103,7 +902,7 @@ List<Object?> _woltMenus(_Inputs inputs) {
 
 List<Object?> _tenBisMenus(_Inputs inputs) {
   final payloads = <String, Map<String, Object?>>{
-    'tenbis_19156_menu.json': inputs.tenBisRaw,
+    'tenbis_inventa_menu.json': inputs.tenBisRaw,
     'tenbis_malformed_menu.json': _readJson(
       'test/fixtures/tenbis_malformed_menu.json',
     ),
@@ -1124,24 +923,6 @@ List<Object?> _tenBisMenus(_Inputs inputs) {
           ),
         )?.toJson(),
         'notFound': TenBisMenuMapper.isNotFound(raw),
-      },
-  ];
-}
-
-List<Object?> _woltVenues() {
-  final payloads = <String, Map<String, Object?>>{
-    'wolt_pages_restaurants.json': _readJson(
-      'test/fixtures/wolt_pages_restaurants.json',
-    ),
-    'wolt_pages_search.json': _readJson('test/fixtures/wolt_pages_search.json'),
-    ...woltVenueSyntheticPayloads(),
-  };
-  return <Object?>[
-    for (final MapEntry(key: name, value: raw) in payloads.entries)
-      <String, Object?>{
-        'name': name,
-        'raw': raw,
-        'venues': WoltVenueMapper.map(raw)?.map(_venue).toList(),
       },
   ];
 }
@@ -1182,6 +963,13 @@ Map<String, Object?> _dishKinds(_Inputs inputs) {
     'names_under_mixed': _kindMenu('mixed', 'קפה ומאפה', dishKindNames, 40),
     'notices_free': _kindMenu('free', 'Mains', dishKindNoticeNames, 0),
     'notices_priced': _kindMenu('priced', 'Mains', dishKindNoticeNames, 40),
+    // Issue #613: a line about the whole menu outranks a drinks heading.
+    'notices_under_drinks': _kindMenu(
+      'drinks0',
+      'שתייה',
+      dishKindNoticeNames,
+      0,
+    ),
     'empty_name': _kindMenu('empty', 'Mains', const <String>[''], 0),
   };
   return <String, Object?>{
@@ -1258,28 +1046,8 @@ Future<Map<String, Object?>> _scores(_Inputs inputs) async {
     for (final MapEntry(key: name, value: menu) in inputs.menus.entries)
       ('$name/rules', menu, await classifier.classify(menu) as MenuAnalysed),
   ];
-  for (final reply in handTextReplies()) {
-    final result = MenuResponseParser.parse(
-      reply.body,
-      source: reply.source!,
-      analysedAt: goldenNow,
-      engine: _engine,
-      netCarbLimitGrams: reply.limit,
-    );
-    if (result is MenuAnalysed && result.dishes.isNotEmpty) {
-      analysed.add((reply.name, reply.source!, result));
-    }
-  }
-  for (final name in _scannedFixtureNames) {
-    final result = MenuResponseParser.parseScanned(
-      _read('test/fixtures/llm/$name'),
-      analysedAt: goldenNow,
-      engine: _engine,
-      pageCount: _scannedPageCount(name),
-    );
-    if (result case ScannedMenuRead(:final menu, :final analysis)) {
-      analysed.add((name, menu, analysis));
-    }
+  for (final (:name, :menu, :analysis) in goldenHandAnalyses()) {
+    analysed.add((name, menu, analysis));
   }
   // An analysis over a menu it does not match: dish ids the menu lacks
   // count as food.
@@ -1300,5 +1068,40 @@ Future<Map<String, Object?>> _scores(_Inputs inputs) async {
           'counts': _counts(VerdictCounts.of(menu, analysis)),
         },
     ],
+  };
+}
+
+// ---------------------------------------------------------------------------
+// menu_language.json
+// ---------------------------------------------------------------------------
+
+/// `menuLanguageOf` (D40, issue #579) over every classifier-facing menu, the
+/// scanned menus and the language menus built around the threshold, with
+/// the tally behind each answer and the threshold itself.
+Map<String, Object?> _menuLanguages(_Inputs inputs) {
+  final menus = <String, Menu>{
+    ...inputs.menus,
+    ...goldenScannedMenus,
+    ...goldenLanguageMenus,
+  };
+  return <String, Object?>{
+    'englishShareThreshold': englishShareThreshold,
+    'menus': <Object?>[
+      for (final MapEntry(key: name, value: menu) in menus.entries)
+        _languageEntry(name, menu),
+    ],
+  };
+}
+
+Map<String, Object?> _languageEntry(String name, Menu menu) {
+  final tally = menuScriptTally(menu);
+  return <String, Object?>{
+    'name': name,
+    'menu': menu.toJson(),
+    'hebrew': tally.hebrew,
+    'latin': tally.latin,
+    'otherScript': tally.otherScript,
+    'foodOnly': tally.foodOnly,
+    'language': menuLanguageOf(menu).name,
   };
 }

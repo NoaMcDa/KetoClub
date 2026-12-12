@@ -1,349 +1,74 @@
 # KetoClub backend
 
-A small FastAPI service that makes live Wolt menus work in the web build and,
-since D25, reads, classifies and scans menus for every platform. Wolt's APIs
-send no CORS headers for foreign origins, so a browser refuses the request
-before it leaves; this service forwards it (`backend_plan.md` §1).
+A small FastAPI service that reads and classifies menus for every platform
+built with `KETOCLUB_BACKEND_URL`: a menu the app already holds, pasted text,
+photographed or PDF pages, and a restaurant's own website.
+
+**It fetches nothing from Wolt or 10bis** (`architecture.md` D39). The menu
+proxies, the venue-discovery proxies, `/v1/venue-menus` and `/v1/venues/*`
+are gone and answer 404, the `menu_cache` table that held their raw replies
+is dropped at startup, and the menu store holds only scanned, pasted and
+website menus: it refuses a `wolt`, `tenbis`, `tabit` or `ontopo` upload
+with 422 (#603 added the last two), and the rows an older server stored for
+those sources are deleted at startup. While it looks for a menu on a
+restaurant's website (`/v1/website-menu`), the reader skips a link to Wolt,
+10bis, Tabit or Ontopo as if the page did not have it, and never fetches it
+(#603). `/v1/classify` still accepts a menu of any source a client sends.
 
 **The backend is an accelerator, never a dependency.** With no backend URL
 configured, the app behaves exactly as it does without one, including the
 web build's paste-a-link path.
 
 **It serves every platform built with `KETOCLUB_BACKEND_URL`** (`architecture.md`
-D25, which amends D17). The app asks it first for complete results — a menu
-and its analysis in one request, a scan, a website menu, venue search — and
-calls Wolt and Gemini itself (a phone) or the raw proxy and `/v1/chat` routes
-(web) only when this service cannot answer. A phone built with the define
-sends it the anonymous install id, dish text, scan pages and a search position,
-and its own Gemini key stays on the phone as the fallback. The raw proxy,
-website-fetch and `/v1/chat` routes below still exist for those fallbacks.
+D25, which amends D17). The app asks it first for complete results — an
+analysis, a scan, a website menu — and uses its own engines only when this
+service cannot answer. A phone built with the define sends it the anonymous
+install id, dish text and scan pages. The website-fetch route below still
+exists for the web build's fallback.
+
+**Every analysis is made on this server and costs nothing to run.** A text
+menu is analysed by Keton, the trained dish classifier
+(`CLASSIFIER_ENGINE=keton`), or by the rule engine stamped with its reason.
+Since #506/#507 (`architecture.md` D33) `/v1/scan` reads photographed and
+PDF pages here with no tokens (a PDF's text layer, else Tesseract) and
+classifies them the same way. See "`POST /v1/scan`" below.
 
 Routes shipped so far:
 
 | Route | Issue | Install id? | Limiter? | What it does |
 |---|---|---|---|---|
-| `GET /v1/health` | #94 | no | no | `{status, version, llm_configured}` |
-| `GET /v1/proxy/wolt/venues/slug/{slug}/assortment` | #95, #168 | no | no | The Wolt menu proxy for the web build, see below |
-| `GET /v1/proxy/tenbis/restaurants/{restaurantId}/menu` | #122, #468 | no | no | The 10bis menu proxy for the web build, see below |
-| `POST /v1/chat` | #100 | **yes** | **yes** (`RATE_LIMIT_*`) | Hosted classification for the web build: forwards one completion to Gemini `generateContent` with the server's key |
-| `GET /v1/proxy/wolt/pages/restaurants` | #123 | **yes** | **yes** (`DISCOVERY_RATE_LIMIT_PER_MINUTE`) | Nearby-venue search for the web build, see below |
-| `POST /v1/proxy/wolt/pages/search` | #123 | **yes** | **yes** (`DISCOVERY_RATE_LIMIT_PER_MINUTE`) | By-name venue search for the web build, see below |
+| `GET /v1/health` | #94 | no | no | `{status, version, model_configured, model_version}`; the last two are `true` and the card version only with `CLASSIFIER_ENGINE=keton` and a bundle loaded (#527), never a path |
 | `POST /v1/website/fetch` | #181 | **yes** | **yes** (`WEBSITE_RATE_LIMIT_PER_MINUTE`, and per host) | One restaurant page or PDF for the web build, fetched politely (D19), see below |
-| `POST /v1/menus` | #310 | **yes** (rate limiting only) | **yes** (`RATE_LIMIT_*`, shared with `/v1/chat`) | Stores one opened menu in the anonymous shared store, see below |
+| `POST /v1/menus` | #310 | **yes** (rate limiting only) | **yes** (`RATE_LIMIT_*`) | Stores one opened menu in the anonymous shared store, see below |
 | `GET /v1/menus/{source}/{platform_id}` | #310 | no | no | Reads one stored menu back, see below |
-| `POST /v1/classify` | #333 | **yes** | **yes** (`ANALYSIS_RATE_LIMIT_*`, only for a Gemini call) | A complete analysis of a menu the client holds (D25), see below |
-| `GET /v1/venue-menus/{source}/{platform_id}` | #333 | **yes** | **yes** (`ANALYSIS_RATE_LIMIT_*`, only for a Gemini call) | One Wolt or 10bis menu, mapped and optionally analysed (D25), see below |
-| `POST /v1/text-menu` | #333 | **yes** | **yes** (`ANALYSIS_RATE_LIMIT_*`, only for a Gemini call) | A pasted menu, read and analysed (D18, D25), see below |
-| `POST /v1/scan` | #334 | **yes** | **yes** (`ANALYSIS_RATE_LIMIT_*`, every request) | Menu pages read and classified in one Gemini request (D15, D25), see below |
-| `POST /v1/website-menu` | #334 | **yes** | **yes** (`WEBSITE_*` for each fetch, `ANALYSIS_RATE_LIMIT_*` for a Gemini call) | A restaurant's site fetched, read and analysed (D19, D25), see below |
-| `GET /v1/venues/nearby` | #335 | **yes** | **yes** (`DISCOVERY_RATE_LIMIT_PER_MINUTE`, shared with the discovery proxies) | Wolt venues near a point, mapped to `Venue` JSON (D25), see below |
-| `POST /v1/venues/search` | #335 | **yes** | **yes** (`DISCOVERY_RATE_LIMIT_PER_MINUTE`) | Wolt venues by name, mapped to `Venue` JSON (D25), see below |
+| `GET /v1/restaurants?bbox=…` | #652 | **yes** (rate limiting only) | **yes** (`RESTAURANTS_RATE_LIMIT_PER_MINUTE`) | The stored menus inside a box that have coordinates, with a food-only score and counts, for a map, see below |
+| `GET /v1/restaurants/{source}/{platform_id}` | #652 | **yes** (rate limiting only) | **yes** (the same bucket) | One of them with its stored menu and analysis, see below |
+| `POST /v1/classify` | #333 | **yes** | **yes** (`KETON_RATE_LIMIT_*`, only for a Keton inference; empty → the rules stamped `rateLimited`) | A complete analysis of a menu the client holds (D25), see below |
+| `POST /v1/text-menu` | #333 | **yes** | **yes** (`KETON_RATE_LIMIT_*`, only for a Keton inference; empty → the rules stamped `rateLimited`) | A pasted menu, read and analysed (D18, D25), see below |
+| `POST /v1/scan` | #334, #506, #507 | **yes** | **yes** (`KETON_RATE_LIMIT_*`, only for a Keton inference; empty → the rules stamped `rateLimited`) | Menu pages read with no tokens (a PDF's text layer, else Tesseract) and analysed like a paste (D33), see below |
+| `POST /v1/website-menu` | #334 | **yes** | **yes** (`WEBSITE_*` for each fetch, `KETON_RATE_LIMIT_*` for a Keton inference) | A restaurant's site fetched, read and analysed (D19, D25), see below |
 | `POST /v1/places/search` | #449 | **yes** (rate limiting only) | **yes** (`PLACE_SEARCH_RATE_LIMIT_PER_MINUTE`) | A typed street geocoded through Photon into at most six places; nothing stored, see below |
+| `GET /v1/admin/metrics` | #539 | no (`Authorization: Bearer <ADMIN_TOKEN>`) | no | Operator only: the classification counters as JSON; 503 `notConfigured` with no `ADMIN_TOKEN`, 401 `unauthorized` without the right token, see below |
 
-Menu proxies are one fetch per user action and have no per-install
-identity; `/v1/chat`, the two discovery routes, the website route,
-`POST /v1/menus`, all seven D25 routes and the street search require
-`X-KetoClub-Install-Id` and enforce a per-install limit. A missing or
-malformed install id is answered `400 {"reason":"badResponse"}` — a
-client that misses the header sees the same shape as a bad prompt.
+The website route, `POST /v1/menus`, the two restaurant routes, the four
+D25 routes and the street search require `X-KetoClub-Install-Id`
+and enforce a per-install limit (`/v1/scan` spends only Keton's bucket, so
+reading pages, and a rules answer, spend nothing). A missing or malformed
+install id is answered
+`400 {"reason":"badResponse"}`.
 
 The other community routes are later issues (`backend_plan.md` §5).
 
-### `POST /v1/chat`
+### No outside model service (#557)
 
-Body `{system_prompt, user_prompt, response_schema?, schema_name?, images?}`,
-the Dart `LlmChatClient.complete` parameters one to one; `200` answers
-`{content, model}`. Every request needs `X-KetoClub-Install-Id` (32 lowercase
-hex characters) and must **not** carry `Authorization`: the server holds the
-key. `response_schema` is a strict JSON schema; the backend converts it to
-Gemini's `responseSchema` subset (no `additionalProperties`, `nullable`
-instead of `["T", "null"]`). A 400 on a schema-carrying request is re-sent
-once without the schema, unless it is an invalid key.
-
-#### Menu pages: `images` (D15, #170)
-
-`images` is an optional list of `{mime_type, data}`: menu photographs or a
-PDF for Gemini to read with its own vision (`architecture.md` D15). `data` is
-standard, padded base64; `mime_type` is one of `image/jpeg`, `image/png`,
-`image/webp` or `application/pdf`. Each part is forwarded to Gemini as an
-`inline_data` part after the user prompt's text part, in the order sent. A
-request with images is never re-sent without its schema after a 400 (#272):
-the pages would be uploaded twice. Omitted or empty, the request is
-exactly the text-only one it always was.
-
-- **Bounds**: at most `VISION_MAX_IMAGES` parts (default 6), each at most
-  `VISION_MAX_IMAGE_BYTES` once decoded (default 3 MiB). Over either, a
-  malformed base64 string or any other `mime_type` (`image/gif`,
-  `image/heic`) is FastAPI's 422 before any upstream call and before the
-  rate limiter; the app reads 422 as `badResponse`. The count and each
-  part's length as sent are checked **before any part is decoded** (#269),
-  so a body of many large pages costs nothing to refuse.
-- **Body cap** (#269): the whole body may be at most
-  `CHAT_MAX_TEXT_BODY_BYTES` (3 MiB, both prompts and the schema) plus
-  `VISION_MAX_IMAGES` base64 pages of `VISION_MAX_IMAGE_BYTES`, about 27 MiB
-  by default. Over it is `413 {"reason":"payloadTooLarge"}`, refused on the
-  declared `Content-Length` or as soon as the bytes read pass the cap, never
-  after reading the whole body.
-- **Never cached**: a request with images neither reads nor writes the
-  shared completion cache below, and answers `X-KetoClub-Cache: bypass`.
-  Images never enter the cache key.
-- **Never stored or logged**: pages are forwarded and dropped. The log line
-  carries `images=<count>` and nothing else about them: never bytes, a mime
-  type or base64.
-- **Same gates**: the install id is still required, `Authorization` is still
-  rejected, and the per-install limiter counts an image request exactly like
-  a text one.
-
-Phones do not use this route (`architecture.md` D17): `GeminiChatClient`
-sends the same `inline_data` parts straight to Google.
-
-A one-pixel PNG, for trying the route by hand:
-
-```bash
-curl -sS -i localhost:8000/v1/chat \
-  -H 'Content-Type: application/json' \
-  -H 'X-KetoClub-Install-Id: 0123456789abcdef0123456789abcdef' \
-  -d '{
-    "system_prompt": "Describe the image in one word, as JSON {\"word\": ...}.",
-    "user_prompt": "What is in this image?",
-    "images": [{
-      "mime_type": "image/png",
-      "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
-    }]
-  }'
-# HTTP/1.1 200 OK ... x-ketoclub-cache: bypass
-```
-
-For real menu pages, `tools/vision_smoke.py` (issue #88) base64-encodes the
-files, posts one request and prints the status, latency, `X-KetoClub-Cache`
-and the reply. It makes a real call, so it is not a test and not in the
-coverage measurement:
-
-```bash
-uv run python tools/vision_smoke.py \
-  --backend http://localhost:8000 \
-  --install-id 0123456789abcdef0123456789abcdef \
-  --schema-file tests/fixtures/menu_analysis_schema.json \
-  page1.jpg page2.jpg menu.pdf
-```
-
-Its default prompts are short placeholders; pass `--system-prompt-file` and
-`--user-prompt-file` with the app's own `MenuAnalysisPrompt` text to test the
-real thing.
-
-Every error the route originates is `{reason, status_code}`:
-
-| Status | `reason` | When |
-|---|---|---|
-| 400 | `badResponse` | Missing or malformed install id, or an inbound `Authorization` header |
-| 429 | `rateLimited` | Over `RATE_LIMIT_PER_MINUTE` / `RATE_LIMIT_PER_DAY` for this install, or Gemini answered 429 |
-| 502 | `offline` | Gemini unreachable |
-| 502 | `badResponse` | Any other upstream status, or a reply with no usable text (`finishReason` not `STOP`, no candidates, not JSON) |
-| 503 | `notConfigured` | No `GEMINI_API_KEY`, or Gemini rejected it (400 `API_KEY_INVALID`, 401, 403) |
-| 504 | `timeout` | Gemini did not answer within 110 s |
-
-A body that fails validation (empty prompt, prompt over its bound, an
-image out of bounds) is FastAPI's own 422. The `user_prompt` bound is 400,000 characters (#188) — an
-abuse guard, not a model limit, and not a promise: a menu that large is bound
-first by `GEMINI_MAX_OUTPUT_TOKENS` and the 110 s read timeout, so past a
-couple of hundred dishes the honest answer is #188's batching, not this cap.
-
-When the terminal shows `gemini upstream_status=404`, the configured
-`GEMINI_MODEL` is not served for this key or API version (a retired id, see
-#179): the log also prints `error_status=NOT_FOUND` and a one-line hint. List
-what the key can use and set `GEMINI_MODEL` in `.env`:
-
-```bash
-curl -sS https://generativelanguage.googleapis.com/v1beta/models \
-  -H "x-goog-api-key: $GEMINI_API_KEY" | grep '"name"'
-```
-
-Logs carry the install id's first 8 characters, an image count, the
-`cache=hit|miss|bypass` outcome, upstream status codes and, on an error, Google's `error.status`
-enum only: never the key, prompt text or an upstream body.
-
-### Reading a `/v1/chat` exchange in the log
-
-Every upstream call prints its shape, so a failure can be read against the
-menu's size without anything quoting the menu (logger `ketoclub.chat`):
-
-```
-gemini request attempt=1 model=gemini-3.5-flash schema=yes system_chars=4210 user_chars=3880 user_lines=56 images=0 image_bytes=0 max_output_tokens=65536 thinking_budget=0
-gemini upstream_status=200
-gemini response status=200 latency_ms=33512.4 body_bytes=18340
-gemini reply finish_reason=STOP content_chars=17902 prompt_tokens=2970 output_tokens=6120 thoughts_tokens=none total_tokens=9090
-```
-
-- `user_lines` is the dish count for the menu prompt (one dish per line);
-  `attempt=2 … schema=no` is the one schema-less re-send after a 400.
-- `gemini reply unusable reason=…` names why a 200 was thrown away:
-  `finish_reason=MAX_TOKENS` (the output cap, #188; the `output_tokens`
-  beside it is how far it got), `finish_reason=SAFETY`, `no_candidates`,
-  `no_text_part`, `not_json`.
-- An error reply prints `error_status=UNAVAILABLE error_code=503` (Google's
-  enum and code). Set `GEMINI_LOG_UPSTREAM_ERRORS=true` in `.env` to also
-  print its `error_message` (key redacted, capped at 500 characters) and
-  `details[].reason` entries while diagnosing.
-
-#### The shared completion cache (#103)
-
-Identical menus produce identical prompts, so a completion is cached
-server-side by request hash and served to every caller who asks the same
-question — the free-tier quota (D6, 50 requests a day in the app's own
-router) goes much further this way.
-
-- **Key**: sha256 of the canonical JSON (sorted keys, no whitespace) of
-  `{model, system_prompt, user_prompt, response_schema, schema_name}`,
-  using the server's own `GEMINI_MODEL`. The key is stable across dict key
-  order, including inside a nested `response_schema`.
-- **Single flight** (#272): concurrent identical misses wait on one lock
-  per key; the first calls Gemini, the rest are answered from the cache it
-  writes (`hit`) and spend no quota.
-- **Expiry** (#272): expired `chat_cache`, `menu_cache` and
-  `analysis_cache` rows are deleted at startup and hourly
-  (`app/services/cache_purge.py`).
-- **Lookup order**: the cache is checked first — before the Authorization
-  rejection's sibling checks have any cost, before the rate limiter and
-  before the "no key configured" check. A hit answers directly and spends
-  no install quota; a miss falls through to the limiter and then Gemini as
-  before.
-- **TTL**: `CHAT_CACHE_TTL_SECONDS` (default 86400, matching the app's own
-  `menuCacheTtl`). A row older than the TTL is a miss and is replaced.
-- **What is cached**: only a successful (200) completion — `content` and
-  `model`, exactly what `ChatResponse` holds. A `BackendError` (any failure
-  reason) is never cached. The stored row holds no install id and no
-  install-identifying data at all; the cache serves every install
-  identically once warm.
-- **Header**: every successful `/v1/chat` response carries
-  `X-KetoClub-Cache: hit`, `miss` or, for a request with images (#170),
-  `bypass`, exposed to browser JS via CORS `expose_headers`.
-- **Images**: a request carrying any is never looked up and never stored;
-  see "Menu pages" above.
-
-## The Wolt menu proxy
-
-`GET /v1/proxy/wolt/venues/slug/{slug}/assortment` forwards to
-`{WOLT_CONSUMER_BASE_URL}/consumer-api/consumer-assortment/v1/venues/slug/{slug}/assortment`
-— the endpoint wolt.com's own web app reads a menu from — and returns Wolt's
-status, body and `Content-Type` unchanged, 404 included — the Dart adapter's
-status mapping needs no change whether it talks to Wolt directly or through
-this proxy. The upstream host always comes from `WOLT_CONSUMER_BASE_URL` in
-config, never from the request.
-
-Until #168 this route was `GET /v1/proxy/wolt/v4/venues/slug/{slug}/menu/data`,
-forwarding to `{WOLT_BASE_URL}/v4/…/menu/data`. That upstream now answers every
-anonymous caller with `200` and a zero-byte body (measured 2026-09-25, with and
-without the web-client headers), so the old route was **removed**, not kept
-alongside: nothing calls it, and keeping it would only serve empty menus. Its
-cache rows were written under `source = "wolt"`; the new route writes
-`"wolt-assortment"`, so a cached empty `/v4` body can never be served.
-
-- `slug` is validated against `^[a-z0-9][a-z0-9-]{0,99}$`; anything else is
-  422 before any upstream call is made.
-- Upstream request headers are built from scratch — the same web-client
-  set the discovery routes send (`platform: Web`, `app-language: en`,
-  `client-version`/`clientversionnumber` from `WOLT_CLIENT_VERSION`, the
-  per-process `x-wolt-web-clientid`, `w-wolt-session-id`, `User-Agent`,
-  `Accept`) — and nothing from the inbound request (`Origin`, `Cookie`,
-  `Authorization`, the install id) is forwarded.
-- A connect failure is 502 (`{"reason": "offline", ...}`); an upstream
-  timeout is 504 (`{"reason": "timeout", ...}`).
-- 2xx responses with a non-empty body are cached per slug for
-  `MENU_CACHE_TTL_SECONDS`; the response carries `X-KetoClub-Cache: hit` or
-  `miss`. Failures, and an empty 2xx body (passed through, so the app reports
-  `platformChanged`), are never cached. This applies to the 10bis proxy too.
-
-The Wolt menu fixture the Dart tests run against,
-`test/fixtures/wolt_hamosad_menu.json`, is a real recording of this upstream
-(issue #168). This proxy can re-record it from a machine that can reach
-`consumer-api.wolt.com` (the sandbox this backend was built in cannot); add a
-`_fixture_note` first key by hand, or use `tool/record_wolt_fixture.sh`, which
-writes one:
-
-```bash
-curl -sS localhost:8000/v1/proxy/wolt/venues/slug/hamosad/assortment \
-  -o test/fixtures/wolt_hamosad_menu.json
-```
-
-## The 10bis menu proxy
-
-`GET /v1/proxy/tenbis/restaurants/{restaurantId}/menu` forwards to
-`{TENBIS_BASE_URL}/NextApi/GetRestaurantMenu?culture=he-IL&uiCulture=he&restaurantId={restaurantId}&deliveryMethod=delivery`
-(#468; the older `api/v1.0/Restaurants/{id}/Menu` answers 404 for every id) and returns
-10bis's status, body and `Content-Type` unchanged, 404 included — shaped
-like the Wolt proxy above (issue #122). The upstream host always
-comes from `TENBIS_BASE_URL` in config, never from the request.
-
-- `restaurantId` is validated against `^[0-9]{1,12}$`; anything else is 422
-  before any upstream call is made.
-- Upstream request headers are built from scratch (`User-Agent`, `Accept`)
-  — nothing from the inbound request is forwarded, the same rule as Wolt's.
-- A connect failure is 502 (`{"reason": "offline", ...}`); an upstream
-  timeout is 504 (`{"reason": "timeout", ...}`).
-- 2xx responses are cached per restaurant id for `MENU_CACHE_TTL_SECONDS`;
-  the response carries `X-KetoClub-Cache: hit` or `miss`. Failures are
-  never cached. The cache table is shared with the Wolt proxy but keyed by
-  `(source, id)`, so a Wolt slug and a 10bis id that happen to be the same
-  string never collide.
-
-The synthetic 10bis fixture used in `lib/` tests has never been recorded
-from a real restaurant (issue #44); this proxy can do that from a machine
-that can reach `www.10bis.co.il` (the sandbox this backend was built in
-cannot):
-
-```bash
-curl -sS localhost:8000/v1/proxy/tenbis/restaurants/{restaurantId}/menu \
-  -o test/fixtures/tenbis_{id}_menu.json
-```
-
-## The Wolt venue-discovery proxies
-
-`GET /v1/proxy/wolt/pages/restaurants?lat=&lon=&lang=` and
-`POST /v1/proxy/wolt/pages/search` are the two routes the Discovery screen
-uses on the web build (#123): Wolt's "pages" endpoints are unofficial,
-origin-locked to `https://wolt.com` and are reported to answer 410 without
-the full web-client header set
-(`phase2_discovery_research.md` §2.2, §2.3). Both are literal allow-list
-entries, forwarding only the parameters below — no wildcard passthrough.
-
-- `GET` forwards to `{WOLT_CONSUMER_BASE_URL}/v1/pages/restaurants?lat=&lon=`.
-  `lat` (`-90..90`) and `lon` (`-180..180`) are required floats; `lang` is
-  `en` or `he` (default `en`). Any value outside those bounds is 422 before
-  any upstream call is made.
-- `POST` takes `{"q", "lat", "lon", "lang"}` and forwards to
-  `{WOLT_BASE_URL}/v1/pages/search` as `{"q", "target": "venues", "lat",
-  "lon"}` — `target` is fixed here, never taken from the client. `q` is
-  trimmed and must be 1–80 characters after trimming; `lat`/`lon`/`lang`
-  share the `GET` route's bounds.
-- Upstream request headers are the Wolt web-client identity, built from
-  scratch every call (`platform: Web`, `client-version` and
-  `clientversionnumber` from `WOLT_CLIENT_VERSION`, `app-language` from
-  `lang`, a per-process `x-wolt-web-clientid` uuid4 generated once at
-  startup — never the KetoClub install id — `w-wolt-session-id:
-  no-analytics-consent`, `Accept`, `User-Agent`). Nothing from the inbound
-  request (`Origin`, `Cookie`, `Authorization`, the install id) is
-  forwarded, the same rule as the menu proxies.
-- Wolt's status, body and `Content-Type` come back unchanged, 410 included.
-  A connect failure is 502 (`{"reason": "offline", ...}`); an upstream
-  timeout is 504 (`{"reason": "timeout", ...}`).
-- 2xx responses are cached for `DISCOVERY_CACHE_TTL_SECONDS` (default 300 s,
-  shorter than the menu proxy's), keyed on the canonical query
-  (`{lat},{lon},{lang}` or `{q lowercased},{lat},{lon},{lang}`); the
-  response carries `X-KetoClub-Cache: hit|miss`. Failures are never cached.
-- Every request needs `X-KetoClub-Install-Id`, the same rule as `/v1/chat`;
-  missing or malformed is 400 `badResponse`. Each install is limited to
-  `DISCOVERY_RATE_LIMIT_PER_MINUTE` (default 20, no daily cap) across both
-  routes — a cache hit never spends the quota.
-
-```bash
-curl -sS 'localhost:8000/v1/proxy/wolt/pages/restaurants?lat=32.07&lon=34.77&lang=en' \
-  -H 'X-KetoClub-Install-Id: 0123456789abcdef0123456789abcdef'
-
-curl -sS localhost:8000/v1/proxy/wolt/pages/search \
-  -H 'Content-Type: application/json' \
-  -H 'X-KetoClub-Install-Id: 0123456789abcdef0123456789abcdef' \
-  -d '{"q": "vitrina", "lat": 32.07, "lon": 34.77, "lang": "en"}'
-```
+No route sends dish text or a page to an outside model service, and nothing
+in `app/`, `tools/` or `.env.example` names one (`tests/test_no_gemini.py`
+pins it). `POST /v1/chat` answers 404; an older database's `chat_cache`
+table is dropped at startup (`app/services/cache_purge.py`,
+`drop_retired_tables`). Keton's bucket is the only analysis bucket; empty,
+it is the rules stamped `rateLimited` on every route, never a 429. A setting
+an older release read, still in `.env`, is ignored at startup with one
+`ketoclub.config` warning naming it, never its value (see "Configuration").
 
 ## The website fetch route
 
@@ -379,6 +104,7 @@ kept in step.
   | 429 | `siteRateLimited` | the per-host limit (the site's budget, shared by every install) |
   | 429 | `rateLimited` | the per-install limit |
   | 502 | `offline` | the site (or its `robots.txt`) could not be reached, answered 5xx on `robots.txt`, or its host did not resolve |
+  | 502 | `siteRefused` | the site turned the reader away (#617): 401, 403, 429 or 451, or a bot protection's challenge (`cf-mitigated: challenge`) on the page or in place of its `robots.txt`; asking again gets the same answer |
   | 502 | `upstreamStatus` | any other non-2xx from the site, or more than five redirects |
   | 504 | `timeout` | the site did not answer in time: one read over 15 s, the whole fetch (every hop and its `robots.txt`) over `WEBSITE_FETCH_DEADLINE_SECONDS`, or reading the page over `WEBSITE_PARSE_BUDGET_SECONDS` |
 
@@ -446,50 +172,85 @@ curl -sS localhost:8000/v1/website/fetch \
 
 ## The D25 analysis routes (#333)
 
-`POST /v1/classify`, `GET /v1/venue-menus/{source}/{platform_id}`,
-`POST /v1/text-menu`, `POST /v1/scan` and `POST /v1/website-menu` answer with
-complete results: the Dart `Menu` and `MenuAnalysed` JSON (camelCase,
-`app.keto.models`), made on the server by the ported rule engine, prompt and
-parser (`app/keto/`, `app/platforms/`, `app/website/`). The ports are proven
-equal to the Dart code by the golden corpus; see "Keeping the port honest"
-below. `backend_plan.md` §3.3 is the contract; in short:
+`POST /v1/classify`, `POST /v1/text-menu`, `POST /v1/scan` and
+`POST /v1/website-menu` answer with complete results: the Dart `Menu` and
+`MenuAnalysed` JSON (camelCase, `app.keto.models`), read by the ported
+website reader (`app/website/`) and analysed on a server with
+`CLASSIFIER_ENGINE=keton` by Keton (`app/model/`, `architecture.md` D31), or
+by the ported rule engine (`app/keto/`). The ports are proven equal to the
+Dart code by the golden corpus; see "Keeping the port honest" below. `backend_plan.md` §3.3 is the contract; in short:
 
 - **Options** are `{netCarbLimitGrams: 1..50, dietaryConstraints: [...]}`,
-  each constraint one of the three Dart prompt fragments verbatim, at most
-  once (422 otherwise). `/v1/venue-menus` takes them as `netCarbLimitGrams`
-  and one repeated `constraints` query parameter per fragment.
+  each constraint one of the three Dart dietary constraints
+  (`seedOilFreeConstraint`, `dairyFreeConstraint`, `carnivoreOnlyConstraint`)
+  verbatim, at most once (422 otherwise).
 - **The analysis** carries the request's options and `schemaVersion: 1`.
-  Its engine is `{"kind": "llm", "model": …}`, or the rule engine's
-  `{"kind": "rules", "reason": …}` when Gemini failed (`notConfigured`,
-  `offline`, `timeout`, `rateLimited`, `badResponse`): a Gemini failure is
-  never an error here, as the client's `RoutingMenuClassifier` falls back.
+  Its engine is Keton's `{"kind": "model", "model": "keton", "version":
+  "0.4"}` (#514), or the rule engine's `{"kind": "rules", "reason": …}`:
+  `notConfigured` (engine `off`, a source not listed, no bundle loaded),
+  `rateLimited` (Keton's bucket empty) or `badResponse` (Keton failed). A
+  rules answer is never an error here. An app older than #514 cannot read
+  `kind: "model"`.
 - **Analysis cache** (`analysis_cache`, `ANALYSIS_CACHE_TTL_SECONDS`): keyed
   by `sha256(menuDigest|model|schemaVersion|netCarbLimitGrams|constraints)`,
   where `menuDigest` is a sha256 of every category name and dish id, name,
   description and option the classifier reads (#464; never the 32-bit scan
   fingerprint, which a crafted menu can be made to match).
-  A hit is free; only an `llm` analysis is written. A hit whose dish ids do
-  not match the menu's (the same dishes under other ids) is a miss.
-- **Analysis bucket** (`ANALYSIS_RATE_LIMIT_*`): spent only just before a
-  Gemini call. Empty: `/v1/classify` and `/v1/text-menu` answer 429
-  `rateLimited`; `/v1/venue-menus` keeps the menu and answers the rules
-  stamped `rateLimited`.
-- `/v1/venue-menus` reads the menu proxies' own `menu_cache` rows
-  (`X-KetoClub-Cache` reports that cache), maps the payload, and with
-  `classify=true` analyses it and upserts `stored_menus` (without the
-  analysis's `options`). Errors: 404 `notFound`, 502 `platformChanged`,
-  502 `offline`, 504 `timeout`. `/v1/classify` (body ≤
+  A hit is free; only a Keton analysis is written. A hit whose dish ids do
+  not match the menu's (the same dishes under other ids) is a miss. A row's
+  `model` is `keton-<bundle version>+<copy fingerprint>`, so a new bundle
+  version or a change to Keton's copy (#551, "The Keton runtime" below)
+  misses the old rows. A row that no longer validates as a `MenuAnalysed`
+  (one written before #557, with an engine kind or a `netCarbsEstimate`
+  this server no longer has) is a miss and ages out. A Keton key holds no options
+  either (`sha256(menuDigest|model|schemaVersion)`, #552): see **Keton**
+  below.
+- **Keton** (#527, `CLASSIFIER_ENGINE=keton` with a bundle loaded): the
+  order is the analysis cache, Keton, then the rule engine. Only a source
+  listed in `KETON_SOURCES` (#536; by default every source with a converter,
+  `wolt,tenbis,scan,website`, the owner's decision on #504) reaches Keton; any
+  other source, or one with no converter, is the rules stamped
+  `notConfigured`, with no cache read and no bucket spent. `engine_plan` in
+  `app/services/classify.py` is the one function that decides: `off` (the
+  kill switch: the rules stamped `notConfigured`, no cache read, no bucket),
+  `keton`, or `rules` (engine `keton` with the source unlisted or no bundle
+  loaded). Keton spends its own bucket (`KETON_RATE_LIMIT_*`) just before an
+  inference: empty, every route answers 200 with the rules stamped
+  `rateLimited`, never a 429 (#557; `/v1/classify` and `/v1/text-menu` used
+  to answer 429). A dish whose Keton input does not
+  validate (#544) takes the rule engine's verdict inside the Keton-stamped
+  analysis; a menu with no valid dish, an inference error and an analysis
+  that does not validate are the rules stamped `badResponse`. The request's
+  options are recorded on the analysis but change no Keton verdict (#526),
+  so changing only the options never runs Keton again (#552): the row is
+  served, no bucket spent, with the request's options in place of its own,
+  and any dish in it that the rule engine decided is decided again under
+  them (the rule engine applies the dietary toggles). At most
+  `MODEL_MAX_CONCURRENT_INFERENCES` inferences run at once; a request waits
+  for one only until `KETON_DEADLINE_SECONDS` after its Keton step began,
+  then answers 200 with the rules stamped `timeout` (not cached, counted as
+  `queue_timeout`; a running inference is never cut off).
+  Only a menu's first `KETON_MAX_DISHES` dishes go to Keton; the rest take
+  the rule engine's verdict inside the Keton analysis, as a dish whose input
+  did not validate does (#552). With `KETON_BACKGROUND_TAIL` on (the
+  default) the answer then carries `improvement: {id, state: "queued",
+  kind: "dishes"}` and a background job judges those dishes with Keton,
+  taking the inference slot only when no request waits, writes the complete
+  analysis to the analysis cache and answers on
+  `GET /v1/scan/improvements/{id}` with the same menu (D38). Since #507 the menu `/v1/scan` reads, and a
+  website's PDF menu, go to Keton like any other (sources `scan` and
+  `website`). An unsure green
+  is a plain `modifiable` with the fallback kitchen question and
+  `unsure: true` (`architecture.md` §6.2).
+- `/v1/classify` (body ≤
   `CLASSIFY_MAX_BODY_BYTES`, else 413 `payloadTooLarge`) and
   `/v1/text-menu` never write `stored_menus`; a menu or text with no dish is
   422 `noDishesFound`.
-- The install id keys the analysis bucket only: it is never stored and
-  never logged on these routes.
-- `/v1/scan` and `/v1/website-menu` are below; `/v1/venues/*` is under
-  "Complete venue search".
+- The install id keys Keton's bucket only: it is never stored, never
+  logged on these routes, and never handed to the prediction log.
+- `/v1/scan` and `/v1/website-menu` are below.
 
 ```bash
-curl -sS 'localhost:8000/v1/venue-menus/wolt/hamosad?classify=true&netCarbLimitGrams=6' \
-  -H 'X-KetoClub-Install-Id: 0123456789abcdef0123456789abcdef'
 curl -sS localhost:8000/v1/text-menu \
   -H 'Content-Type: application/json' \
   -H 'X-KetoClub-Install-Id: 0123456789abcdef0123456789abcdef' \
@@ -500,22 +261,191 @@ curl -sS localhost:8000/v1/text-menu \
 
 `{pages: [{mimeType, data}], options}`: one to six pages, each `image/jpeg`,
 `image/png`, `image/webp` or `application/pdf`, `data` strict standard base64,
-at most `VISION_MAX_IMAGES` pages and `VISION_MAX_IMAGE_BYTES` decoded per page
-(422 otherwise). The body is read by hand under a cap sized for the largest
-valid request, so a bigger one is 413 `payloadTooLarge` before any parsing.
-The pages go to Gemini in one request with the ported vision prompt and
-schema, and the answer is `{menu, analysis}`: `menu.venueRef` is
-`scan/<fingerprint hex>` and every dish carries its `page` (D22).
+at most `SCAN_MAX_PAGES` pages (422 otherwise) and `SCAN_MAX_PAGE_BYTES`
+decoded per page (413 `tooLarge` otherwise). The body is read by hand under a
+cap sized for the largest valid request (about 24 MiB at the defaults, under
+Cloud Run's 32 MiB request cap; `architecture.md` D35), so a bigger one is
+413 `payloadTooLarge` before any parsing. The app keeps every page under the
+cap, shrinking a PDF menu over it on the device, so it never expects either
+413; it shows one as its own "too large" message.
 
-- **No rules fallback** (D15): a Gemini failure is `/v1/chat`'s status and
-  reason (503 `notConfigured`, 502 `offline`/`badResponse`, 504 `timeout`,
-  429 `rateLimited`), a reply naming no dish is 422 `noDishesFound`, and an
-  empty analysis bucket is 429 `rateLimited`.
-- Every scan spends the analysis bucket (images are never cached; the answer
-  carries `X-KetoClub-Cache: bypass`). A server with no key answers 503
-  without spending it.
-- Pages are forwarded and dropped: nothing stores them and no log line carries
-  more than their count. The route never writes `stored_menus`.
+Since #506/#507 (`architecture.md` D33) the pages are read here, with no
+tokens, by `app/reading/`:
+
+1. **A PDF page with a text layer** is read from it through pypdfium2: words
+   with their boxes, sizes and font weights. No pixels, no OCR.
+2. **A scanned PDF page** is rendered in grey at 300 dpi and read by
+   Tesseract.
+3. **A JPEG or PNG** is wrapped as a one-page PDF, rendered in grey, scaled
+   up when small (towards a 2400 px short side, at most 3x) and read by
+   Tesseract; a WebP goes to Tesseract as it is.
+
+Tesseract runs as `tesseract stdin stdout -l heb+eng --psm 3` with TSV
+output, one page at a time and within `OCR_PAGE_TIMEOUT_SECONDS`; at most 30
+PDF pages and 6 OCR pages a request are read. A pure structurer
+(`app/reading/structure.py`) then turns the positioned words into a menu:
+right-to-left lines, columns, prices joined by position, names told from
+descriptions by font or by shape, wrapped lines joined, headings as
+categories, phone numbers, hours and the like dropped, and each dish with
+its `page` (D22). The menu is `scan/<fingerprint hex>`, priced 0, and is
+analysed as a pasted menu is (`classify`, source `scan`): the analysis
+cache, Keton, then the rule engine.
+
+| Status | When |
+|---|---|
+| 200 | `{menu, analysis}`, also when only some pages could be read; `X-KetoClub-Cache` says where the analysis came from |
+| 503 `notConfigured` | no dish was read and some page needed Tesseract, which the server does not have (`TESSERACT_CMD` empty or naming nothing); the app says reading photographs is not available yet |
+| 422 `tooSmall` | no dish was read and some page was too small to read (#588); the body adds `tooSmallPages` and, when any, `unreadPages`, and the app asks for the photos to be taken again, closer |
+| 422 `noText` | no dish was read, every page was read, and none held writing: a blank page, a photo of no text (#588) |
+| 422 `noDishesFound` | nothing read is a dish (a page that is not a menu, a page that could not be read, bytes that are no picture) |
+
+At most `SCAN_MAX_CONCURRENT_READS` scans are read at once, in a worker
+thread; a second waits its turn. A photographed page costs about 3 s of one
+desktop core with the `tessdata_fast` models (the default) and about 5 s
+with `tessdata_best`, and a dense page up to 8 s and 19 s (#571, "Which
+models"). Reading spends no bucket; Keton's is spent only by a
+Keton inference, as for a paste. The route never writes `stored_menus`.
+Pages are dropped: nothing stores them, and the one log line,
+`scan pages=<n> read=<n> needsOcr=<n> unreadable=<n> skipped=<n> dishes=<n>
+outcome=<...>`, carries counts only, never a word read from a page.
+
+The answer may also carry `tooSmallPages` (#565: pages whose photograph was
+too small to read well; the app asks for them again) and `unreadPages` (pages
+nothing was read from), each only when not empty, and, with Surya on,
+`improvement` (below).
+
+### Surya reads the photographs again, in the background (#561, off by default)
+
+`architecture.md` D36. With `SCAN_PHOTO_READER=tesseract` (the default)
+nothing below exists: no Surya object is built and a scan answers as above.
+With `SCAN_PHOTO_READER=surya` and `SURYA_SERVER_URL` naming a llama-server
+that serves Surya 2.5 (the backend never starts it; see "Re-running the photo
+bake-off" for how one was run), a scan with at least one photographed page
+the readability gate calls `readable` also answers
+`improvement: {id, state: "queued"}`, and a worker thread
+(`app/services/surya_improver.py`) then:
+
+1. sends each readable photograph to Surya, scaled up, one page at a time
+   (`app/reading/surya.py`; `SURYA_PAGE_TIMEOUT_SECONDS` a page, a rejected
+   request retried once, then Tesseract in Surya's place), loop-guarded
+   (`app/reading/loop_guard.py`). A page the gate called too small or
+   textless is never sent; neither is a scanned PDF page;
+2. fixes misread Hebrew food words in Surya's lines when `SCAN_WORD_FIX` is
+   on (#570);
+3. turns Surya's blocks into dishes by their position on the page
+   (`app/reading/surya_structure.py`, #569), and keeps the first reading's
+   dishes for every page that was not improved (text-layer pages, refused
+   pages, pages Surya could not read), in page order;
+4. classifies that menu as this route does (the analysis cache, Keton, the
+   rule engine), on the event loop, with no install id: it spends no bucket
+   and takes a Keton slot only when one is free and no request waits for one,
+   so a live `/v1/scan` or `/v1/classify` is never queued behind it.
+
+`GET /v1/scan/improvements/{id}` (install id required, its own
+`SCAN_IMPROVE_STATUS_RATE_LIMIT_PER_MINUTE` bucket) answers
+`{state, pagesDone, pagesTotal}`, `state` one of `queued`, `running`, `done`
+or `failed`; a `done` job adds `keptFirst`, and when that is false `result`,
+`{menu, analysis}` in this route's shape. The improved reading replaces the
+first only when it has at least as many dishes with a description or a price.
+An unknown or expired id (`SCAN_IMPROVE_RESULT_TTL_SECONDS` after the job
+ended) or one lost to a restart is 404 `notFound`. Jobs live in this
+process's memory; a job holds its pages only while it is queued or running,
+and never an install id. The id is the only key to a result, so the request
+log and uvicorn's access log write `/v1/scan/improvements/{id}` in its place.
+`/v1/admin/metrics` counts the jobs under `scan_improvements` and the reader
+under `photo_reader` (pages by outcome, requests, retries, loop-guard lines,
+pages the gate skipped).
+
+**What has been checked.** The tests run the whole path against a fake Surya
+server and a fake Keton runtime (`tests/test_scan_photo_pipeline.py`). One
+real run on a desktop GPU (2026-12-08; Keton 0.4, `tessdata_fast`, a local
+llama-server): two public #505 photo units answered first in 6.0 s and 4.3 s
+and improved in 19.8 s and 13.4 s (Surya 12.3 s and 6.3 s a page); on both
+the first reading had more described dishes and was kept. Not checked: any
+hosted Surya, any free host's speed (#562, the gate for turning this on), and
+the owner's acceptance of Surya's licence (`docs/SURYA_LICENCE.md`, #563).
+
+### Installing Tesseract (#506)
+
+Tesseract is a system program, not a Python package, and it is optional:
+with none, `/v1/scan` still reads PDFs that carry text, and answers 503 to
+photographs. It needs the `heb` and `eng` models.
+
+- **Windows:** install Tesseract 5 (the UB Mannheim installer, with the
+  Hebrew language data ticked), then in `.env`:
+  ```
+  TESSERACT_CMD=C:\Program Files\Tesseract-OCR\tesseract.exe
+  ```
+- **Debian or Ubuntu** (the future container, #171):
+  ```bash
+  apt install tesseract-ocr tesseract-ocr-heb
+  ```
+  then `TESSERACT_CMD=tesseract`.
+- **macOS:** `brew install tesseract tesseract-lang`, then
+  `TESSERACT_CMD=tesseract`.
+
+`TESSDATA_DIR` is needed only when the models live somewhere other than
+Tesseract's own folder.
+
+#### Which models: `tessdata_fast`, with `tessdata_best` as an option (#571)
+
+The documented default stays Tesseract's `tessdata_fast` models for `heb`
+and `eng` (5 MB), which Debian's `tesseract-ocr-heb` installs. The
+`tessdata_best` pair (19 MB, Apache-2.0) is an option, and the choice is
+the owner's to make. To use it, put the two files in a folder of their own
+(nothing else is needed there, and no code changes):
+
+```bash
+mkdir tessdata_best
+curl -L -o tessdata_best/heb.traineddata \
+  https://github.com/tesseract-ocr/tessdata_best/raw/main/heb.traineddata
+curl -L -o tessdata_best/eng.traineddata \
+  https://github.com/tesseract-ocr/tessdata_best/raw/main/eng.traineddata
+```
+
+then `TESSDATA_DIR=<the full path of that folder>`.
+
+**What was measured.** Inside this reader, on 2026-12-07 and 2026-12-08,
+Keton agreed with the clean transcription on 43.5% of the dishes of the
+owner's 23 photos with `tessdata_best` against 41.3% with `tessdata_fast`
+(+2.2 points), and on 71.1% against 70.2% of #505's 14 units (+0.9). The
+table is in `docs/OCR_RESEARCH.md`, "`tessdata_best` inside the served
+reader".
+
+**Why `tessdata_fast` stays the default.** #571's rule was "at least 2
+points better on the photos and not worse on #505".
+
+- On the photos as given the rule was met by one dish: 12 of 547, where it
+  needed 11. With the photos shrunk to 1280 px, the size the app shrinks an
+  oversize photograph to before sending it, the gain is +1.5 points and the
+  rule is not met.
+- The gain is not established: better on 9 photos and worse on 8; between
+  -2.1 and +6.7 points when the photos are resampled; gone below 2 points
+  without any one of 8 photos. `tessdata_best` also shows about a tenth
+  more lines that are not dishes on the photos (289 against 261).
+- It takes 1.8 to 2 times as long: about 5.3 s a photographed page against
+  2.9 s on one desktop core.
+- `OCR_PAGE_TIMEOUT_SECONDS` (30) holds for it on a quiet desktop core: the
+  slowest page measured took 19 s (7 s with `tessdata_fast`). On the same
+  machine under heavy load, 7 of 232 page reads with `tessdata_best` passed
+  30 s, against 1 with `tessdata_fast`, and a page past the timeout adds
+  nothing to the scan.
+
+**If you choose `tessdata_best`:** on a host whose cores are slower than a
+desktop's or shared (a free tier), also set `OCR_PAGE_TIMEOUT_SECONDS=60`.
+The app waits 120 s for a whole scan of up to six pages.
+
+The server logs `tesseract not found` once at startup when `TESSERACT_CMD`
+names nothing runnable, and reads as if it were empty. Check a setup with
+the optional test: `TESSERACT_CMD=<path> uv run pytest
+tests/test_reading_tesseract.py` (it is skipped when the variable is unset).
+To measure the reader on #505's pages (kept out of git, in `ml/eval_505/`):
+
+```bash
+uv run python tools/ocr_eval.py --served --units ../ml/eval_505/units.json \
+  --truth ../ml/eval_505/truth --bundle <keton bundle> \
+  --tesseract <tesseract> [--tessdata <models>] [--long-edge 1280]
+```
 
 ## `POST /v1/website-menu` (#334)
 
@@ -525,30 +455,27 @@ only, checked by the connection too, robots.txt and the AI opt-outs, size and
 decompression caps, the fetch deadline, the per-install and per-site budgets,
 now in `app/services/website_fetch.py` and shared by both routes),
 reads the page with the ported locator (JSON-LD, or the page's own priced
-text), follows **one** menu link, and sends a PDF to the scan path. A text or
-JSON-LD menu is analysed with the rules fallback and the "empty bucket keeps the
-menu, stamps `rateLimited`" rule; a menu with no dish answers `analysis: null`.
+text), follows **one** menu link, and reads a PDF with the scan reader. A text or
+JSON-LD menu is analysed like any text menu (Keton for a listed `website`
+source, else the rules stamped with their reason; an empty Keton bucket keeps
+the menu and stamps `rateLimited`); a menu with no dish answers
+`analysis: null`.
 The menu is `website/<normalised url>`, priced in ILS, with no venue name.
 The reading runs in a worker thread within `WEBSITE_PARSE_BUDGET_SECONDS`, or
 504 `timeout`.
 
 Errors are every `/v1/website/fetch` reason at its status, plus 404
-`menuNotFound` and, for an unreadable linked PDF, 502 with the scan reason (or
-422 `noDishesFound`). A returned analysis is also upserted into `stored_menus`
+`menuNotFound` and, for a menu only a PDF holds, the scan reader's
+answer: the PDF read like a scan (`architecture.md` D33), stamped
+`website/<normalised url>` with its pages kept and analysed under source
+`website`. Any PDF the fetch downloaded, up to `WEBSITE_MAX_PDF_BYTES`
+(32 MiB), is read here within the reader's page caps (D35); one that
+cannot be read is 502 with the reader's reason (`notConfigured` for a
+scanned PDF on a server with no Tesseract), except that a PDF with no dish
+is 422 `noDishesFound`. A page with priced text of its own beside the PDF
+link falls back to that text. A returned analysis is also upserted into `stored_menus`
 (without `options`) when the store is enabled; a store failure is logged and
 never fails the read. The URL travels in the body and no log line carries it.
-
-## Complete venue search (#335)
-
-`GET /v1/venues/nearby?lat&lon&lang` and `POST /v1/venues/search
-{query, lang, lat?, lon?}` fetch Wolt's discovery page through the same helpers,
-cache rows and bucket as the discovery proxies above, then map it with the
-port of the Dart `WoltVenueMapper` and answer `{venues: [Venue JSON]}` in
-Wolt's order (the client sorts nearest-first). A hit spends no quota.
-Errors: 429 `rateLimited`, 502 `offline`, 504 `timeout`, and 502
-`platformChanged` for any non-2xx upstream status (410 included), a body
-that is not JSON or a page the mapper cannot read. The install id and the
-position are used for limiting and the cache key only.
 
 ## Street search (#449)
 
@@ -598,15 +525,58 @@ access-log line carries it.
 curl -sS localhost:8000/v1/places/search   -H 'Content-Type: application/json'   -H 'X-KetoClub-Install-Id: 0123456789abcdef0123456789abcdef'   -d '{"query": "Dizengoff 50 Tel Aviv", "language": "en"}'
 ```
 
+## Re-running the photo bake-off (#572)
+
+`docs/OCR_PHOTO_BAKEOFF.md` records how free readers were compared on menu
+photographs and why Surya was chosen (`architecture.md` D36). The photos, the
+hand transcriptions, every reader's output and the weights stay on the
+owner's machine under `ml/eval_photos/` (untracked, as is everything under
+`ml/` that `.gitignore` does not re-include): **no photo, transcription or
+reader output is in git, and none may be added.** To re-run it you need your
+own photos, hand-transcribed truth files in #505's format and a Keton bundle.
+
+What is in git, and what is not:
+
+- **In git, and used as they are:** `tools/ocr_read.py` reads units with
+  Tesseract and with Surya (readers `surya` and `surya-up`; its docstring has
+  the Windows note for starting `llama-server` by hand), `tools/ocr_eval.py`
+  scores text against a truth folder and a Keton bundle, and
+  `tools/photo_bakeoff_tables.py` builds the result tables.
+- **Not in git:** the model runner for the vision-language models
+  (`ml/eval_photos/harness/run_vlm.py`, which needs Pillow and the harness's
+  own page helper, its model list and its prompt) and the script that wrote
+  the score reports from every reader's output (`harness/score.py`). They were
+  not moved because they run only beside the photos and the harness.
+
+```bash
+# 1. Read the units with each reader (a scratch venv with pypdf, pdfplumber,
+#    pypdfium2 and Pillow, and a surya-ocr venv for the Surya readers)
+python backend/tools/ocr_read.py --units <units.json> --out <out>/photos     --tesseract <tesseract> --tessdata fast=<tessdata_fast>     --tessdata best=<tessdata_best> --readers tess-best,surya,surya-up
+
+# 2. Score each reader against the truth (the backend's venv, a Keton bundle)
+cd backend
+uv run python tools/ocr_eval.py --truth <truth dir> --texts <out>/photos     --bundle bundle/keton-0.4 --out <scores.json>
+
+# 3. Tables from the two score reports (<root>/out/scores_photos.json and
+#    <root>/out/scores_505.json, in the layout the tool's docstring gives)
+uv run python tools/photo_bakeoff_tables.py --root <root> > tables.md
+```
+
+`ocr_eval.py` writes its own report format; the tables tool reads the report
+the bake-off's `score.py` wrote (groups of menus by kind, and the
+`keton_same`, `recovered` and `junk_shown` counts), so step 3 needs reports in
+that shape. The tools make no network call and read no key. CI runs none of
+them on a real photo.
+
 ## Keeping the port honest (D25)
 
 `app/keto`, `app/platforms` and `app/website` are Python ports of Dart code;
 **Dart is the source of truth**. `tool/golden` (in the repository root) runs
-the real Dart code over a fixed corpus and writes 14 JSON documents to
+the real Dart code over a fixed corpus and writes 12 JSON documents to
 `tests/fixtures/golden/`; `test_golden_*.py` replay every entry and must match
 it exactly, with no skips. After any change to the Dart vocabulary
-(`lib/utils/constants.dart`), normaliser, rules, prompt, parser, text menu,
-website locator or platform mappers:
+(`lib/utils/constants.dart`), normaliser, rules, text menu, website locator
+or platform mappers:
 
 ```bash
 flutter test --dart-define=UPDATE_GOLDEN=true test/golden      # regenerate
@@ -614,11 +584,698 @@ cp backend/tests/fixtures/golden/vocabulary.json backend/app/keto/vocabulary.jso
 cd backend && ./check.sh                                       # the Python replay
 ```
 
-The system prompt is part of `/v1/chat`'s cache key, so `prompt.py` must stay
-byte-equal to the Dart prompt. The analysis cache's key does not include the
-prompt text: a prompt or parser change that should retire stored analyses
-needs a `schemaVersion` bump (see `architecture.md` D25), or the old ones
-live out `ANALYSIS_CACHE_TTL_SECONDS`.
+The analysis's `schemaVersion` is `ANALYSIS_SCHEMA_VERSION` in
+`app/keto/models.py`, pinned to the Dart `MenuAnalysed.currentSchemaVersion`
+through the golden vocabulary (`caps.analysisSchemaVersion`). A change to the
+rule vocabulary does not retire stored Keton analyses by itself; Keton's
+cache key carries the copy fingerprint (#551), and a change that should
+retire every stored analysis needs a `schemaVersion` bump (see
+`architecture.md` D25), or the old ones live out
+`ANALYSIS_CACHE_TTL_SECONDS`.
+
+## The Keton dish input (#544)
+
+Keton, the trained dish classifier (#511), reads every dish in one standard
+JSON shape, whatever menu source it came from. `app/services/keton_classify.py`
+(#527) builds it for every dish of a text menu before Keton runs.
+
+```json
+{
+  "category": "סלטים",
+  "name": "סלט קיסר",
+  "description": "חסה, פרמזן, קרוטונים",
+  "options": [
+    {
+      "label": "תוספות",
+      "required": false,
+      "values": [{"name": "חזה עוף", "paid": true}]
+    }
+  ]
+}
+```
+
+Every key is required and no other key is allowed. `category` and `name` must
+hold a non-whitespace character; `description`, a group's `label` and a
+value's `name` may be blank, and `options` and `values` may be empty. `null`
+in `required` or `paid` means "the source does not know", never a guess. No
+string may hold a lone surrogate.
+
+- `app/model/dish_input.py`: the pydantic models and `validate(raw)`, which
+  never raises and returns either a `KetonDishInput` or an
+  `InvalidDishInput` whose errors name the field path and the rule, never
+  the dish's text. A dish that does not validate is answered by the rule
+  engine.
+- `app/model/keton_dish_input.schema.json`: the JSON Schema, generated from
+  the model (the command is in the module docstring) and pinned by
+  `tests/test_dish_input.py`. The Python validator is the authority; the
+  schema cannot express the surrogate rule.
+- `tests/fixtures/model/dish_input/valid.json` and `invalid.json`: the
+  hand-written cases.
+
+A new source adds a converter from `Menu` to dish inputs under
+`app/model/sources/`, registers it in `CONVERTERS` under its source name, and
+adds a fixture test. A source with no converter gets the rule engine.
+
+- Wolt (`app/model/sources/wolt.py`, #516) is the one source that knows both
+  facts: `required` is the mapper's `DishOption.required` (null when the
+  dish's `multi_choice_config` gives no numeric `min`, kept as null; the text
+  builder writes a null group unmarked, as training read a missing `min` as
+  0) and each value's `paid` is `DishOption.paid[i]` (null per value for a
+  menu cached before #516).
+- 10bis (`app/model/sources/tenbis.py`, #545) sends every `required` and
+  `paid` as `null`: its mapper reads neither whether a group must be chosen
+  nor whether a value costs money, so the source does not know.
+- `scan` (pasted text, `app/model/sources/text.py`, #546): pasted text has
+  no option groups, so `options` is empty, and a dish above the first heading
+  is sent under the placeholder category the caller named ("Pasted menu" or
+  its translation).
+- `website` (`app/model/sources/website.py`, #547): website menus have no
+  option groups. A PDF menu a website links to is read by the scan reader
+  (#506) and converted here too.
+- A menu `/v1/scan` reads from photographs or a PDF (#507) is source `scan`
+  and goes through the pasted-text converter: no options, dishes above the
+  first heading under the vocabulary's scanned placeholder name.
+
+`app/model/dish_text.py` (#521) turns one dish input into the four-line text
+Keton reads (`dish_text`), byte for byte as the training code built it, and
+names that format `TEXT_FORMAT_VERSION`. `tests/test_model_dish_text.py`
+replays `tests/fixtures/model/dish_text_rows.json`, whose expected texts are
+the output of the training functions in `ml/tags/` over the golden Wolt
+payloads and a few invented dishes; rebuild it with
+`uv run python tools/build_dish_text_fixture.py`, never by hand.
+
+## The Keton runtime (#522)
+
+`app/model/runtime.py` runs Keton on the server's CPU. It analyses menus
+only when `CLASSIFIER_ENGINE` is `keton` (#527; the **Keton** entry of the
+analysis routes' notes above says how). `MODEL_BUNDLE_PATH` names a local folder holding the bundle of
+#515: exactly `model.onnx` (the fp32 graph; there is no other variant and no
+setting to pick one), `tokenizer.json` and `model_card.json`. In the
+lifespan, `open_bundle` loads it once and puts the result on
+`app.state.keton`: `ModelReady(runtime)`, or `ModelNotConfigured(reason)`,
+whose `status` is `notConfigured`. A missing folder or member, an unreadable
+graph, tokenizer or card, a card with a missing or unservable key (a
+`text_format_version` other than the server's included, below), or a head
+whose graph width differs from its label list in the card all leave the app
+running with one `ketoclub.model` warning line. With the setting unset the
+runtime module is never imported, nor are numpy, `onnxruntime` or
+`tokenizers`. With `CLASSIFIER_ENGINE=off` (the kill switch, #536) the
+bundle is not loaded either, even with the path set: `app.state.keton` is
+`ModelNotConfigured("CLASSIFIER_ENGINE is off")` and nothing heavy is
+imported.
+
+The card is read by two checkers: `decision.read_card` (#517) checks the
+heads, their order, activations, label lists and the decision's numbers and
+returns the `CardSettings` that `decide` takes; the runtime checks only what
+it needs on top (`inputs`, `max_length`, `precision`, `text_format_version`,
+the tokenizer's file, `pad_token_id` and sides, `onnx.file`). Each head's
+width is taken from `CardSettings.head_labels`, checked against the graph's
+declared output shape, and again on a one-text probe run at load.
+
+**The text format (#551).** The card's `text_format_version` names the dish
+text the model was trained on; `TEXT_FORMAT_VERSION` in
+`app/model/dish_text.py` names the text the server builds (`"1"`). The
+runtime refuses a card whose field is missing, not a string, or different,
+so a bundle trained on another text never serves: it would otherwise load,
+pass the pin and read every dish wrongly. The refusal is an ordinary load
+failure: `/v1/health` reports `model_configured: false`, the warning names
+both values (`keton bundle not loaded: card text_format_version is '2', but
+the server builds dish text in format '1'`), and with `CLASSIFIER_ENGINE=keton`
+every text menu is the rule engine stamped `notConfigured`.
+Gate row 6 of `docs/MODEL_RELEASE.md` still checks it by hand, before
+release.
+
+**The copy fingerprint (#551).** Keton writes no text: a Keton analysis's
+reasons, waiter lines, kitchen questions, named keto option and named word
+come from `app/keto/vocabulary.json` (its `keton` section, and the rule
+vocabulary for each dish whose input did not validate) and
+`app/model/word_bank.json`. `app/model/copy_fingerprint.py` hashes the two
+files' bytes once, at import (the first 12 hex characters of a sha256 over
+the vocabulary followed by the bank), and `cache_model` puts the result in
+the analysis cache key, `keton-<version>+<fingerprint>`. A wording change or
+a bigger word bank therefore misses every cached Keton analysis after the
+next restart, instead of serving the old text for up to 7 days. The engine
+stamp, `schemaVersion` and every wire field are unchanged, and
+`stored_menus` rows keep their text until a new analysis replaces them
+(`docs/MODEL_RELEASE.md` §5).
+
+`runtime.infer(texts)` takes dish texts (from `dish_text`, #521) and returns
+`{head: (n, width) float32 array}` in input order, the mapping
+`decide(logits, runtime.card_settings)` takes. Texts are tokenised with
+`tokenizers.Tokenizer.from_file`, truncated at the card's `max_length`
+(special tokens included, on the card's side), sorted by token count, cut
+into batches of `MODEL_BATCH_SIZE`, each padded on the right to its own
+longest row with `pad_token_id` under mask 0, run, and put back in order. An
+empty list returns five empty arrays without touching the session.
+`await runtime.infer_async(texts)` runs the same call through
+`asyncio.to_thread`, off the event loop. At most
+`MODEL_MAX_CONCURRENT_INFERENCES` inferences run at once across the server
+(#527; an `asyncio.Semaphore` built in the lifespan), and a request waits
+for one no longer than `KETON_DEADLINE_SECONDS` (#552).
+
+The bundle is published to a private Hugging Face repository (see
+"Publishing a bundle" below) and fetched into a local folder outside git
+(`backend/bundle/` is ignored): never commit it. The tests never
+load a real bundle: they build a stand-in of a few kilobytes
+(`tests/keton_bundle.py`: an embedding, masked mean pooling and one linear
+layer per head, a word-level tokenizer and the example card of
+`ml/tags/fixtures/`). The real Keton 0.4 bundle (`model.onnx` 563,156,934
+bytes, fp32) has been loaded only on one laptop, by `tools/model_eval.py`
+(#533, below) and by the pin check of #520; no hosted server has loaded it,
+and latency and memory are unmeasured (#532).
+
+### Pinning and fetching the bundle (#520)
+
+A bundle is pinned by `MODEL_BUNDLE_VERSION` (the card's `version`; the
+bundle is named `keton-<version>`, the first one `keton-0.4`) and
+`MODEL_BUNDLE_SHA256`, **the sha256 of the bundle's `model_card.json`**. The
+card already records the sha256 of the other two members (`onnx.sha256`,
+`tokenizer.sha256`, written by #515's export), so one pinned digest covers
+all three files as a chain, checked by `app/model/bundle_pin.py`:
+
+1. the folder holds exactly `model.onnx`, `tokenizer.json` and
+   `model_card.json`, as plain files: nothing extra, no folder, no link;
+2. the card's bytes hash to `MODEL_BUNDLE_SHA256`, so an edited card,
+   even one rewritten to record the digest of another graph, is refused
+   before it is read;
+3. the card is `name` `keton`, `version` as pinned, `precision` `fp32`, and
+   names its members `model.onnx` and `tokenizer.json`;
+4. `model.onnx` has the size the card's `onnx.bytes` records (when it has
+   one; a wrong size is refused without hashing), then `tokenizer.json` and
+   `model.onnx` hash to the digests in the card.
+
+A tampered graph therefore needs a tampered card to vouch for it, and a
+tampered card no longer matches the pin. Pinning the card rather than each
+file keeps one setting, and the card cannot drift from the files it
+describes.
+
+At startup, with `CLASSIFIER_ENGINE=keton`, a path and a pin, the lifespan
+verifies the bundle before `open_bundle` opens anything; the whole of
+`_load_keton` (verification and load) runs in a worker thread, off the event
+loop. Hashing the real 563 MB graph took 1.1-1.2 s on a development laptop
+(Windows, a warm file cache). A bundle that fails is soft, like every other
+load failure: the server starts, `/v1/health` reports
+`model_configured: false`, one `ketoclub.model` warning names the reason and
+never a path (`keton bundle not loaded: the bundle does not match its pin:
+model.onnx does not match the checksum in its card`), and a server set to
+`keton` answers with the rule engine. Only one of the two pin
+settings set is refused the same way. With neither set nothing is hashed and
+the loader behaves as before #520 (it checks only that the members are
+there); with `CLASSIFIER_ENGINE=off` nothing is hashed or loaded.
+
+`tools/fetch_model_bundle.py` puts the pinned bundle at `MODEL_BUNDLE_PATH`
+(`app/services/model_bundle.py`, `ensure_bundle`; the server never calls
+it). It prints one line and exits 0 only when the bundle is in place:
+
+```bash
+cd backend
+uv run python tools/fetch_model_bundle.py
+```
+
+It returns one of five results and never raises: `ready` (already in place,
+then no request is sent, or downloaded and verified), `notConfigured` (no
+setting at all, no pin or half a pin, no path, a `MODEL_BUNDLE_URL` that is
+not `https`, a `MODEL_BUNDLE_TOKEN` with a space or a character a header
+cannot carry, or no bundle and no URL; refused before any request),
+`downloadFailed` (no answer, a timeout, a non-2xx reply, a redirect away
+from https, more than 10 redirects), `checksumMismatch` and
+`malformedBundle`. The three files are fetched one by one as
+`<MODEL_BUNDLE_URL>/<file>`, the card first: it must match the pin before
+anything else is requested, and each other file is hashed while it streams
+into a temporary folder beside the target and compared with the card's
+digest (a graph that outgrows the card's `onnx.bytes` is cut short). Only
+when all three match does the folder move into place; anything else deletes
+the download and leaves the target as it was. A target that holds files
+other than bundle members is never replaced.
+
+The line starts with a label and each label has its own exit status, so a
+script can tell them apart:
+
+| Exit | Label | Meaning |
+|---|---|---|
+| 0 | `ready` | The pinned bundle is in place |
+| 1 | `notConfigured` | A setting is missing or refused; nothing was sent |
+| 2 | `downloadFailed` | No answer, a timeout, another status, a bad redirect, or any refusal from the storage host a file was redirected to |
+| 3 | `accessDenied` | The repository's host answered 401 or 403: `MODEL_BUNDLE_TOKEN` is not set, or it is wrong, expired or has no read access |
+| 4 | `notFound` | The repository's host answered 404: a wrong account, repository, tag or file. A private repository answers 404 to a caller with no token, so the line says the token may be missing when none is set |
+| 5 | `checksumMismatch` | A file, or the card's name, version or precision, is not as pinned |
+| 6 | `malformedBundle` | Not a bundle |
+
+`accessDenied` and `notFound` are `downloadFailed` results with a `cause`;
+only a reply from the origin of `MODEL_BUNDLE_URL` is read as a word about
+the token, never one from a storage host.
+
+**The token.** `MODEL_BUNDLE_TOKEN` is a Hugging Face access token with read
+access to the repository. Only the fetch tool reads it; the server never
+does. It is a `SecretStr`, so a repr of the settings shows `**********`, and
+no reason, printed line or log record carries it (pinned by
+`tests/test_model_bundle.py`). It goes out as `Authorization: Bearer
+<token>`, and only to the origin (scheme, host and port) of
+`MODEL_BUNDLE_URL`. Hugging Face answers `/resolve/` for a large file with a
+redirect to a storage host, at a signed address of its own. httpx 0.28
+would itself drop `Authorization` on a redirect to another origin
+(`_redirect_headers`), but the helper does not rely on it: it asks httpx to
+follow no redirect (`follow_redirects=False`, `auth=None`) and follows each
+hop itself, building that hop's headers for that hop's URL, so the token
+reaches only the home origin even through a client that carries default
+headers of its own. A hop that is not https is refused before it is
+requested.
+
+### Publishing a bundle (#520)
+
+**Decided (the owner, 2026-12-02):**
+
+| | |
+|---|---|
+| Host | A **private** Hugging Face model repository named `keton` under the owner's account. Not public, not a GitHub release |
+| Licence | None chosen. It matters only if the repository is made public later, and must be decided before that |
+| Layout | The three files `model.onnx`, `tokenizer.json`, `model_card.json` at the repository root, as three files, not an archive |
+| Versions | One git tag per version, named `keton-<version>` after the card (the first `keton-0.4`; `keton-0.5.1` serves since 2026-12-10, D43, and 0.4 is its rollback; checksums in `docs/MODEL_RELEASE.md` section 7). A tag is never moved or reused |
+| Checksum | `MODEL_BUNDLE_SHA256` is the sha256 of `model_card.json`, which records the digests of the other two, so it covers all three files |
+| Address | `MODEL_BUNDLE_URL=https://huggingface.co/<account>/keton/resolve/keton-<version>`; the helper fetches `<url>/<file>` |
+| Access | `MODEL_BUNDLE_TOKEN`, a read token for the repository |
+
+**Rollback:** point `MODEL_BUNDLE_URL` at the previous tag, set
+`MODEL_BUNDLE_VERSION` and `MODEL_BUNDLE_SHA256` to the previous card's
+version and checksum, run the fetch tool and restart the server. An old tag
+keeps serving its files after a newer version is uploaded, so nothing is
+deleted to roll back.
+
+The upload is done once per version by a person holding a token with write
+access to the repository, with the `huggingface-cli` of `huggingface_hub`
+(the commands and flags below are those of its `--help` in version 0.36.2,
+the one in `ml/.venv`). From the folder holding the bundle, with
+`<account>` the owner's account:
+
+```bash
+huggingface-cli login                                   # asks for the write token
+huggingface-cli repo create <account>/keton --private   # once, for the first version
+huggingface-cli upload <account>/keton . . \
+    --include model.onnx tokenizer.json model_card.json \
+    --commit-message "keton-0.4"
+huggingface-cli tag <account>/keton keton-0.4 -m "Keton 0.4"
+```
+
+`repo create` makes a model repository (the default type); without
+`--private` it would be public. `upload <repo> . .` sends the folder's three
+files to the repository root on `main`. `tag` with no `--revision` tags the
+head of `main`, so run it straight after the upload, before anything else
+is pushed; `huggingface-cli tag <account>/keton --list` shows the tags. Then
+record the URL, the card's sha256 (`sha256sum model_card.json`) and the
+size on #520, and run the fetch tool against the published bundle once. The
+local bundle folder, `backend/bundle/`, is in `.gitignore`. No address,
+account or token is written in the code, the settings or the tests (the
+tests use `example.invalid` and a made-up token).
+
+Dependencies (decided in #522):
+
+| Package | Version | Group | Licence | Why |
+|---|---|---|---|---|
+| `onnxruntime` | 1.32.0 | main | MIT | Runs the graph. About 50 MB installed. cp312 wheels for Linux x86-64 and aarch64 (manylinux_2_28), Windows x64 and arm64, and macOS arm64; none for macOS x86-64 |
+| `tokenizers` | 0.23.3 | main | Apache-2.0 | Reads `tokenizer.json` as training did. About 8 MB, abi3 wheels for every platform above; pulls in `huggingface-hub` |
+| `numpy` | already a dependency | main | BSD-3-Clause | The logits |
+| `onnx` | 1.23.2 | dev | Apache-2.0 | Builds the stand-in graph in tests only; no graph is committed |
+| `psutil` | 7.2.2 | dev | BSD-3-Clause | Reads peak memory in `tools/model_bench.py` only (#532); untyped, so strict mypy ignores its imports |
+
+They are main dependencies, not an optional group: the server is one image,
+and the import cost is paid only when `MODEL_BUNDLE_PATH` is set.
+`onnxruntime` ships no type information, so strict mypy ignores its missing
+imports (`pyproject.toml`) and the runtime types the calls it makes with
+Protocols; `tokenizers` ships its own stubs. That `Tokenizer.from_file` gives
+the ids the training tokenizer gave is checked by #515's export
+(`parity.tokenizer` in the card), not here.
+
+## Keton's latency and memory budget (#532)
+
+Measured on 2026-12-02 on one machine: **Intel Core i7-10700 @ 2.90 GHz
+(8 cores, 16 logical), 64 GB RAM, Windows 11**, CPU only, the fp32 graph of
+Keton 0.4 (the only one), `max_length` 1024. These numbers describe that
+desktop, not a cloud host; nothing was measured on one. The full results,
+the load on the shared machine during each series, the menus' token lengths
+and the event-loop check are in `docs/KETON_BUDGET.md`.
+
+What a run times is Keton's whole CPU path for one menu (Wolt converter,
+`dish_text`, tokenising, the ONNX runs, `decide`, `compose_menu`); each row
+is a fresh process, then 2 warm-up and 20 timed runs per menu. `gen60` and
+`gen150` are Hebrew menus generated in code with the shape of 48,954 real
+Wolt dishes; `inventa56` is `test/fixtures/wolt_inventa_menu.json` (the
+figures below were measured on the real 56-dish Wolt recording that `wolt_inventa_menu.json` replaced on 2026-12-08 (same structure, invented text)). Seconds;
+memory in MiB (peak working set; peak private bytes in the full results).
+
+| Threads | Batch | Max len | Load | First request | gen60 p50 / p95 | gen150 p50 / p95 | inventa56 p50 / p95 | Peak RSS |
+|---|---|---|---|---|---|---|---|---|
+| **1** | **1** | **1024** | 1.99 | 6.10 | **5.94 / 5.98** | **23.72 / 23.78** | 12.52 / 12.60 | **1,066** |
+| 1 | 1 | 512 | 2.01 | 5.68 | 5.62 / 5.71 | 21.75 / 21.89 | 12.39 / 12.50 | 1,065 |
+| 1 | 2 | 1024 | 2.07 | 6.50 | 6.41 / 6.44 | 24.16 / 24.27 | 12.97 / 13.08 | 1,072 |
+| 1 | 8 | 1024 | 2.02 | 8.55 | 8.31 / 8.39 | 29.37 / 30.44 | 16.33 / 16.85 | 1,297 |
+| 1 | 8 | 512 | 2.12 | 7.21 | 6.90 / 6.94 | 24.42 / 24.86 | 15.21 / 15.40 | 1,069 |
+| 2 | 1 | 1024 | 2.02 | 3.62 | 3.51 / 3.55 | 13.74 / 13.80 | 7.07 / 7.14 | 1,066 |
+| 2 | 8 | 1024 | 2.10 | 5.11 | 5.07 / 5.29 | 16.92 / 18.21 | 9.11 / 9.90 | 1,296 |
+| 2 | 8 | 512 | 2.10 | 4.22 | 4.24 / 4.71 | 14.95 / 15.93 | 9.37 / 9.53 | 1,083 |
+| 4 | 1 | 1024 | 2.03 | 2.52 | 2.55 / 2.57 | 9.71 / 9.76 | 4.85 / 4.90 | 1,075 |
+| 4 | 4 | 1024 | 2.06 | 3.02 | 3.08 / 3.11 | 9.83 / 10.13 | 5.39 / 5.44 | 1,074 |
+| 4 | 8 | 1024 | 2.04 | 3.23 | 3.22 / 3.27 | 11.57 / 11.66 | 6.19 / 6.25 | 1,297 |
+| 4 | 8 | 512 | 2.31 | 2.61 | 2.60 / 2.76 | 9.41 / 9.45 | 5.94 / 6.09 | 1,065 |
+| 4 | 16 | 1024 | 2.01 | 6.17 | 6.16 / 6.20 | 13.08 / 13.13 | 7.54 / 7.57 | 1,327 |
+| 4 | 32 | 1024 | 2.03 | 12.15 | 12.10 / 12.15 | 21.26 / 21.51 | 10.94 / 11.88 | 3,619 |
+
+Two rows ran while another test suite shared the machine: 1 / 8 / 1024
+(its 56-dish menu) and 2 / 8 / 512; their spread is wider (up to 4.8%
+against 0.2 to 0.9% in the batch-1 rows). Two real Wolt menus of exactly
+60 and 150 dishes (private, timed locally)
+took 10.33 / 10.42 s and 17.76 / 17.83 s at the defaults.
+
+**The defaults** (`MODEL_THREADS=1`, `MODEL_BATCH_SIZE=1`, the card's 1024
+tokens): one dish a run was the fastest and leanest on the CPU; one thread
+suits a one-vCPU host (2 threads ran about 1.7 times as fast, 4 about 2.5
+times, for a bigger host); 512 tokens would save 1 to 8% of the time and no
+memory, and changes 1 of the 130 gold verdicts, so the card keeps 1024.
+
+**The budget at the defaults on this machine:** a 60-dish menu p95 under
+**12 s**, a 150-dish menu p95 under **30 s**, peak RSS under **1.2 GiB**
+with a 150-dish menu in flight (measured: the bench process 1,066 MiB, the
+whole server 1,100 MiB resident and 1,774 MiB committed). So 2 GiB looks
+sufficient for one inference at a time; batches of 8 or more erode the
+margin and a batch of 32 would not fit. All well inside the app's 120 s
+wait. While a 150-dish menu is classified, `GET /v1/health` answers within
+30 ms (p95 2 ms); the first classify after start holds it about 150 ms once.
+
+### Concurrent load, the deadline and the cap (#552)
+
+Measured on 2026-12-03 on the same desktop (turbo up to 4.8 GHz), with
+`model_bench.py concurrent`: three simultaneous `POST /v1/classify` of
+generated menus per round, each timed whole over HTTP (queue wait, Keton,
+the rule engine, the cache write), a fresh backend per configuration, the
+deadline and the cap set out of the way. Quiet machine (other processes
+1.2 to 2.9 of 16 logical processors busy; a second run under load is in
+`docs/KETON_BUDGET.md`). Seconds.
+
+| Slots | Threads | CPUs | Dishes | p50 | p95 | Menus per minute |
+|---|---|---|---|---|---|---|
+| 1 | 1 | all | 60 | 16.90 | 25.90 | 7.12 |
+| 1 | 1 | all | 150 | 45.33 | 72.94 | 2.56 |
+| 1 | 2 | all | 60 | 9.64 | 14.85 | 12.36 |
+| 1 | 2 | all | 150 | 26.79 | 41.37 | 4.47 |
+| 2 | 1 | all | 60 | 9.83 | 17.38 | 10.80 |
+| 2 | 1 | all | 150 | 25.47 | 48.06 | 3.89 |
+| 2 | 2 | all | 60 | 7.46 | 12.16 | 15.11 |
+| 2 | 2 | all | 150 | 20.23 | 34.72 | 5.35 |
+| 1 | 1 | 1 | 60 | 18.72 | 29.00 | 6.28 |
+| 1 | 1 | 1 | 150 | 51.84 | 78.41 | 2.32 |
+| 2 | 1 | 1 | 60 | 19.85 | 27.38 | 6.65 |
+| 2 | 1 | 1 | 150 | 51.96 | 77.39 | 2.38 |
+
+`CPUs 1` pins the backend to one logical processor, a one-vCPU host played
+on this machine. The settings it gives (reasons in full in
+`docs/KETON_BUDGET.md`, "Decisions (#552)"):
+
+- **`MODEL_MAX_CONCURRENT_INFERENCES=1`.** On one CPU a second slot answers
+  no more menus a minute and makes the first answer wait (150 dishes:
+  43.5 s against 24.2 s). On two cores, one slot of two threads beats two
+  slots of one thread (more menus a minute, lower p95), so a bigger host
+  raises `MODEL_THREADS` first.
+- **`KETON_MAX_DISHES=100`.** Alone on one logical processor a 100-dish menu
+  took at most 18.4 s (120: 19.8; 150: 25.2; 200: 30.7); twice that, the top
+  of #532's cloud estimate, is 36.9 s. 83% of 728 Wolt menus have no more
+  dishes; past the cap goes 9% of all dishes, to the rule engine first and
+  to Keton in the background second pass (D38).
+- **`KETON_DEADLINE_SECONDS=45`.** The deadline bounds the wait, not the
+  answer: a menu that starts at the deadline still runs. So the latest
+  answer is the menu fetch (at most 20 s) + 45 + one capped menu (36.9 s)
+  ≈ 102 s, under the app's 120 s (about 112 s with four other requests
+  sharing the CPU; a cap of 120 would reach 121 s there). The issue's 90
+  would allow about 147 s.
+  At 45 and 100, five 150-dish menus at once on one logical processor
+  answered Keton at 23.6, 37.9 and 55.4 s and rules stamped `timeout` at
+  46.6 s (twice).
+- **`KETON_RATE_LIMIT_PER_MINUTE=3`, `KETON_RATE_LIMIT_PER_DAY=180`.** One
+  instance answers about 3 median (60-dish) menus a minute within the
+  deadline on the 1-vCPU estimate (6.28 here on one logical processor,
+  halved). The day cap is an hour of that; Keton costs no money, so it only
+  stops one install from holding the one instance all day.
+
+Memory did not move with the slot count: peak RSS 1,101 to 1,119 MiB and
+peak private bytes 1,723 to 1,742 MiB in every configuration.
+
+To rerun (the bundle is not in git; `gold` and `--menu` read private files
+from `ml/`, printing counts only):
+
+```bash
+cd backend
+uv run python tools/model_bench.py table --bundle bundle/keton-0.4 \
+    --threads 1 2 4 --batch-sizes 1 8 --max-lengths 512 1024
+uv run python tools/model_bench.py gold --bundle bundle/keton-0.4 \
+    --data ../ml/tags/train_data.jsonl \
+    --approved ../ml/tags/APPROVED_170.json --menus ../ml/newdata/menus
+uv run python tools/model_bench.py health --bundle bundle/keton-0.4
+KETON_BUDGET_BUNDLE=bundle/keton-0.4 uv run pytest tests/test_model_budget.py
+# Concurrent load (#552): 3 simultaneous /v1/classify per round, 60 and
+# 150 dishes, slots 1 and 2 by threads 1 and 2, a backend per configuration;
+# --cpus 1 pins the backend to one logical processor.
+uv run python tools/model_bench.py concurrent --bundle bundle/keton-0.4
+uv run python tools/model_bench.py concurrent --bundle bundle/keton-0.4 \
+    --cpus 1 --slots 1 2 --threads 1 --rounds 2
+# One menu at a time at candidate caps, then the chosen deadline and cap
+# with five menus at once:
+uv run python tools/model_bench.py concurrent --bundle bundle/keton-0.4 \
+    --cpus 1 --slots 1 --threads 1 --dishes 100 120 150 200 --clients 1
+uv run python tools/model_bench.py concurrent --bundle bundle/keton-0.4 \
+    --cpus 1 --slots 1 --threads 1 --clients 5 --rounds 1 \
+    --deadline 45 --max-dishes 100
+```
+
+`tests/test_model_budget.py` runs in CI on the stand-in bundle: it checks
+that every batch is padded to its own longest dish, never to the card's
+1024, and that a 150-dish menu takes well under 10 s there. With
+`KETON_BUDGET_BUNDLE` set it times the generated 60-dish menu on the real
+bundle and fails only when the median exceeds three times the recorded
+5.94 s. `psutil` (dev group) reads the memory; `resource` has no peak on
+Windows.
+
+**A phone-like run (#508).** `measure --cores N` pins the process to N
+physical cores first (one logical CPU per core) and `--per-dish` also times
+each dish of the 150-dish menu alone; `table --pin --per-dish` passes both
+to every configuration. Each result also carries `memory_after_load`, so the
+load's own peak (the tokenizer's JSON parse) is told apart from the menus'.
+The desktop simulation of uint8 and fp32 Keton on a phone, the ORT-format
+conversion and the estimates are in `docs/KETON_ON_PHONE.md`:
+
+```bash
+uv run python tools/model_bench.py measure --bundle bundle/keton-0.4 \
+    --threads 4 --batch-size 1 --max-length 1024 --cores 4 --per-dish
+```
+
+## Keton's prediction log (#535)
+
+Every dish Keton decides on a fresh answer is saved to MongoDB, so Keton's
+accuracy on real menus can be measured against our own labels
+(`tools/prediction_stats.py`, below). MongoDB is an optional second store
+used only for this log; everything else stays in SQLite. The log is on only
+when `MONGODB_URI` is set **and** `CLASSIFIER_ENGINE` is `keton`; otherwise
+the app holds a null log, `pymongo` is never imported and nothing connects.
+The code needs only a connection string, so any host works (#537).
+
+One document per dish in `<MONGODB_DATABASE>.predictions`:
+
+| Key | Holds |
+|---|---|
+| `_id` | SHA-256 hex of the UTF-8 JSON `{"bundle_version", "input", "source"}` with sorted keys, no spaces, non-ASCII kept. The same dish from the same source under the same bundle is one document |
+| `input` | The #544 Keton dish input: `category`, `name`, `description`, `options` |
+| `output` | `logits` (each of the five heads' raw logits, a list of numbers) and `decision` (#517: `rule_code`, `item_type`, `facts`, `flags`, `confidence`) |
+| `verdict` | `orderAsIs`, `modifiable`, `nonKeto` or `notADish`, after the green guard |
+| `unsure` | Whether the green guard turned a green into `modifiable` |
+| `bundle_version` | The bundle's card version, e.g. `0.4` |
+| `source` | The menu's `MenuSourceName` (`wolt`, `tenbis`, `scan`, ...) |
+| `created_at` | UTC time the dish was first logged |
+| `seen` | How many fresh Keton answers held this dish (the writer adds it; not part of the record) |
+
+No install id, IP address, header, request or venue reference is stored or
+logged. What is logged: each dish Keton decided on a fresh answer
+(`cache=miss`), a `notADish` included. Not logged: an analysis-cache hit
+(no new prediction was made; it would only repeat the record the miss
+wrote), any rules answer (including the kill switch, an unlisted source, an
+empty bucket and a failed inference), a dish whose input did not validate
+(it never reached Keton), and a source listed in
+`PREDICTION_LOG_SKIP_SOURCES`.
+
+**It never slows down or fails a request.** `record` does no I/O: it hands
+the records (one write per menu) to the log's own one-thread executor and
+returns; its body cannot raise. Opening the client (lazily, on that thread),
+the index and the unordered bulk upsert (`$setOnInsert` the fields, `$inc`
+`seen`) run there inside their own `try`; any error is one line
+`prediction_log outcome=failed error=<type name>` on `ketoclub.prediction_log`
+and the write is dropped. No line carries dish text, a dish id, the URI or an
+error's message. At most 64 writes wait; past that a write is dropped and
+counted (`outcome=dropped`). `MONGODB_TIMEOUT_MS` bounds server selection,
+connecting and every operation. On first use the writer creates one index on
+`(bundle_version, source)` (and a TTL index on `created_at` when
+`MONGODB_RETENTION_DAYS` is positive); a failure is logged and ignored.
+
+**Its outcomes are counted (#553).** A log that loses every write (MongoDB
+down, a wrong URI, a host that blocks port 27017) still answers every menu
+normally, so `GET /v1/admin/metrics` carries a `prediction_log` block (see
+"Classification counters" below): whether the log is configured, and since
+the process started how many batches (one menu's records) were written,
+dropped, failed or skipped for their source, how many records were written,
+whether the index failed, and when the log last wrote. The writer's thread
+touches no counter: `_write` returns its outcome and `_finished`, a done
+callback the event loop runs, counts it, so counting keeps the counters'
+no-lock rule and a slow MongoDB still delays nothing. A write still waiting
+when the app shuts down is cancelled and not counted. The block holds
+numbers, a flag and a time: never the URI, an install id or dish text.
+
+Open points, each in one place: a pasted menu (`scan`) is logged by default
+(`PREDICTION_LOG_SKIP_SOURCES=scan` leaves it out); the venue is not stored
+(adding it is one key in `RECORD_KEYS` and `prediction_record`); records are
+kept until deleted (`MONGODB_RETENTION_DAYS`).
+
+Dependency: `pymongo` 4.20.2 (main group, Apache-2.0; pulls in `dnspython`).
+
+### Statistics: `tools/prediction_stats.py`
+
+A person-run, read-only tool (it only calls `find`, and never calls a
+labeller or any model; a labelling run that costs money needs the
+owner's approval and happens elsewhere). `--uri` defaults to `MONGODB_URI`,
+`--database` to `MONGODB_DATABASE`; the URI is never printed.
+
+```bash
+cd backend
+# The dishes to label: one JSON line each, key, input, source, bundle_version.
+uv run python tools/prediction_stats.py --export to_label.jsonl     --source wolt --bundle-version 0.4 --limit 500 --seed 1
+# Statistics from a labels file: {"key": "<_id>", "verdict": "orderAsIs"|...}
+uv run python tools/prediction_stats.py --labels labels.jsonl
+```
+
+It prints, for all labelled dishes, then per source (and per bundle version
+when more than one is present): the number of dishes, the 4 by 4 table of
+label against Keton, the agreement rate, green precision, how many dishes
+the labels call `nonKeto` and Keton `orderAsIs`, and the unsure share, each
+rate with a 95% Wilson interval. Labels with no record, records with no
+label and malformed label lines are counted and skipped.
+
+## Scoring the served Keton path (#533)
+
+`tools/model_eval.py` runs the served path (Wolt raw file → `map_wolt_menu`
+→ dish input → `dish_text` → the ONNX runtime → `decide` → `compose_menu`)
+over the offline evaluation's dishes and compares it, dish by dish, with
+the saved PyTorch outputs and with the served rule recomputed by
+`ml/tags/derive.py` and `decide.py`. Person-run: it needs the private data
+under `ml/`, makes no network call and calls no model but the bundle. Every
+path is an argument. It exits 1 when a required check fails. The checks are
+listed in the tool's docstring; the results for Keton 0.4 are in
+`docs/KETON_EVAL.md`.
+
+```bash
+cd backend
+uv run python tools/model_eval.py --bundle bundle/keton-0.4 \
+    --data ../ml/tags/train_data.jsonl --split test \
+    --outputs ../ml/runs/tags_v2_tags_r1/seed_2026/r2out_full.npz \
+    --outputs-rows ../ml/tags/train_data_r2.jsonl \
+    --approved ../ml/tags/APPROVED_170.json --ml-tags ../ml/tags \
+    --menus ../ml/newdata/menus \
+    --expect ../ml/tags/R2_EVAL.json --expect-key runs r1/v2/seed_2026 full test
+# gold: --split gold and the key's last step gold.
+# dev: --split dev --outputs .../dev_outputs.npz, no --outputs-rows and no
+# --expect (the card's dev_metrics is the reference).
+```
+
+Dish text is never printed unless `--show-text N` asks for it; `--json-out`
+writes every number as JSON.
+
+`--ablate options` (or `options-description`) empties those lines of every
+text before inference and scores the served rule on what is left (#504); it
+needs no `--outputs` and skips the checks that compare with the full text.
+
+`tools/source_eval.py` (#504) scores Keton on labelled dishes of another
+source: a folder of `Menu` JSON files (one per venue, as the 10bis mapper or
+the website reader built them) and a labels JSONL. Per venue it runs what
+`classify_with_keton` runs (the source's converter, `dish_text`, the
+runtime, `decide`, `compose_menu`) and scores the rule engine on the same
+dishes. The results for 10bis and restaurant websites are in
+`docs/KETON_SOURCES_EVAL.md`.
+
+```bash
+uv run python tools/source_eval.py --bundle bundle/keton-0.4 \
+    --menus ../ml/eval_504/menus_10bis --labels ../ml/eval_504/labels_10bis.jsonl \
+    --json-out ../ml/eval_504/score_10bis.json \
+    --verdicts-out ../ml/eval_504/verdicts_10bis.jsonl
+```
+
+## Classification counters (#539)
+
+`GET /v1/admin/metrics` is for the operator, not the app. It is off until
+`ADMIN_TOKEN` is set: with it empty or blank every caller gets
+`503 {"reason":"notConfigured"}`. With it set, a request without
+`Authorization: Bearer <ADMIN_TOKEN>` (missing, another scheme, a wrong
+token) gets `401 {"reason":"unauthorized"}`; the token is compared with
+`hmac.compare_digest`. CORS does not allow the `Authorization` header, so a
+web page cannot send it from a visitor's browser, and the request log never
+reads headers. The reply is `Cache-Control: no-store`:
+
+```json
+{"started_at": "2026-12-01T12:00:00.123456+00:00", "bundle_version": "0.4",
+ "metrics": {
+  "menus": {"cache_hit|keton|rules": {"<source>": 0}},
+  "dishes": {"keton|rules": {"orderAsIs": 0, "modifiable": 0, "nonKeto": 0}},
+  "unclassified": 0,
+  "rules_reasons": {"notConfigured": 0, "timeout": 0, "rateLimited": 0,
+                    "badResponse": 0},
+  "keton": {"dishes": 0, "unsure": 0, "not_a_dish": 0, "invalid_input": 0,
+            "over_max_dishes": 0,
+            "fallbacks": {"source_not_listed": 0, "no_converter": 0,
+                          "no_bundle": 0, "rate_limited": 0,
+                          "invalid_input": 0, "inference_error": 0,
+                          "invalid_analysis": 0, "queue_timeout": 0},
+            "inference_seconds": {"buckets": {"0.25": 0, "0.5": 0, "1": 0,
+                                  "2.5": 0, "5": 0, "10": 0, "30": 0,
+                                  "+Inf": 0}, "count": 0, "sum": 0.0}},
+  "prediction_log": {"configured": false, "written_records": 0,
+                     "written_batches": 0, "dropped_batches": 0,
+                     "failed_batches": 0, "skipped_source_batches": 0,
+                     "index_failed": 0, "last_written_at": null}}}
+```
+
+- **What is counted.** Every answer of `app.services.classify.classify` (the
+  text routes: `/v1/classify`, `/v1/text-menu`, `/v1/website-menu`): one menu by answer and source; each dish by the engine
+  that gave its verdict (in a Keton analysis a dish without Keton's
+  `confidence`, one whose input did not validate, counts as `rules`) and
+  verdict; the `unclassified` names; a rules answer's reason. A fresh Keton
+  answer adds its Keton dishes, the unsure ones, the items called not a dish,
+  the dishes whose input did not validate and those past `KETON_MAX_DISHES`
+  (`over_max_dishes`, #552; both kinds count as `rules` dishes too); a cache
+  hit adds none of those. A menu meant for Keton that the rule engine
+  answered adds one fallback by cause; `queue_timeout` is a request that
+  found no inference slot before `KETON_DEADLINE_SECONDS` (#552). A menu
+  with no dish is not counted; since #507 a scan is counted under source
+  `scan`, as a paste is.
+- **Inference time** is Keton's inference and decision for one menu, measured
+  with `time.perf_counter` (monotonic) inside the inference slot, so the wait
+  for a slot is not in it; a run that raised is not observed. The buckets are
+  not cumulative: a time lands in the first whose edge (seconds) it does not
+  exceed, past 30 s in `+Inf`.
+- **No user record.** Every key is a name from a closed set in
+  `app.services.metrics`; a value outside its set is dropped, so no venue,
+  dish, install id or fingerprint can become a key. Every key is present from
+  the start, at zero.
+- **The prediction log's writes (#553).** `configured` is `true` only when
+  the app holds a real writer (`MONGODB_URI` set and `CLASSIFIER_ENGINE` is
+  `keton`); the null log leaves it `false`. Each batch, one fresh Keton
+  answer's records, counts once by outcome: `written_batches` (the store
+  took it; its records add to `written_records` and set `last_written_at`,
+  UTC), `dropped_batches` (64 writes were already waiting),
+  `failed_batches` (its records could not be built or queued, or opening
+  the client or the write raised) or `skipped_source_batches` (its source
+  is in `PREDICTION_LOG_SKIP_SOURCES`; never handed to the writer).
+  `index_failed` counts the one attempt at the index, which does not stop
+  the records. With the log off nothing is counted. Every count is made on
+  the event loop: the writer's thread hands its outcome back to a done
+  callback. A failed close at shutdown is logged, not counted.
+- **Reset on restart.** The counters are in process memory (one process, one
+  worker, like the rate limiters; #109); `started_at` says since when.
+- **Not the prediction log.** Keton's prediction log (#535) is the per-dish
+  record in MongoDB; these counters need no database, hold no dish, and also
+  cover cache hits and rules answers. They count the log's batches, never
+  its records' contents.
 
 ## The menu store (#310)
 
@@ -626,7 +1283,7 @@ An anonymous, shared store of the menus people open: one row per
 `(source, platform_id)` in the `stored_menus` table. **Rows are keyed by
 venue, never by install id.** `POST /v1/menus` requires
 `X-KetoClub-Install-Id` only to spend the per-install rate limiter (the
-`RATE_LIMIT_*` bucket `/v1/chat` uses); the id is then dropped. It is never
+`RATE_LIMIT_*` bucket); the id is then dropped. It is never
 stored, never passed to the store's service and never logged, not even
 truncated (D12, #164).
 
@@ -634,23 +1291,32 @@ truncated (D12, #164).
 
 | Field | Type | Notes |
 |---|---|---|
-| `source` | `"wolt"`, `"tenbis"`, `"tabit"`, `"ontopo"`, `"scan"` or `"website"` | Anything else is 422 |
-| `platform_id` | string, 1–512 chars after trimming | The platform's own id for the menu (a Wolt slug, a 10bis restaurant id, …) |
+| `source` | `"scan"` or `"website"` | Anything else is 422, `"wolt"` and `"tenbis"` included (D39), and `"tabit"` and `"ontopo"` (#603) |
+| `platform_id` | string, 1–512 chars after trimming | The menu's own id (a scan's `scan/<fingerprint>`, a website's address, …) |
 | `venue_name`, `city` | string ≤ 200, or null | Optional |
 | `menu` | object | The client's normalised menu, stored as-is; `dish_count` counts `categories[*].dishes` (0 if the shape is off) |
-| `analysis` | object or null | Optional; a top-level numeric `score` in it becomes the row's `score`, which is otherwise null. The backend computes no verdicts and no score |
+| `analysis` | object or null | Optional; a top-level numeric `score` in it becomes the row's `score`, which is otherwise null. The backend computes no verdicts; its own food-only score is the map's (below) |
+| `latitude`, `longitude` | numbers, or null | Optional, together or not at all (#652): **the restaurant's** coordinates, never the device's. Must lie in Israel's box, latitude 29.4–33.4 and longitude 34.2–35.9 (the street search's `ISRAEL_BBOX`); anything else, a swapped pair or `0,0` included, is 422. A menu without them is stored as before and never shown on the map |
+| `address` | string ≤ 300, or null | Optional (#652) |
+| `place_id` | string ≤ 200, or null | Optional (#652): the place's id in the place search the client used |
 
 The first upload of a venue answers **201** `{"created": true,
 "submission_count": 1}`; a later one answers **200** `{"created": false,
 "submission_count": n}`, keeps `first_seen_at`, moves `last_seen_at` and
-always replaces the menu. A null (or omitted) `venue_name`, `city` or
-`analysis` never erases what an earlier upload stored.
+always replaces the menu. A null (or omitted) `venue_name`, `city`,
+`analysis`, coordinate pair, `address` or `place_id` never erases what an
+earlier upload stored.
 `submission_count` counts uploads, not distinct installs.
 
 `GET /v1/menus/{source}/{platform_id}` answers 200 with `{source,
 platform_id, venue_name, city, menu, analysis, dish_count, score,
 first_seen_at, last_seen_at, submission_count}` (UTC timestamps).
 `platform_id` may contain `/`. It needs no install id and spends no quota.
+A stored analysis whose `engine` is not one this server has (`rules` or
+`model`, as `app.keto.models.AnalysisEngine` validates it; a `kind: "llm"`
+written before #557, say) is served as none: `analysis` and `score` are
+both null, and the row itself is kept. An analysis with no `engine` key is
+served as stored.
 
 | Status | `reason` | When |
 |---|---|---|
@@ -665,11 +1331,81 @@ first_seen_at, last_seen_at, submission_count}` (UTC timestamps).
 curl -sS localhost:8000/v1/menus \
   -H 'Content-Type: application/json' \
   -H 'X-KetoClub-Install-Id: 0123456789abcdef0123456789abcdef' \
-  -d '{"source":"wolt","platform_id":"hamosad","venue_name":"Hamosad",
+  -d '{"source":"website","platform_id":"example.com/menu","venue_name":"Example",
        "menu":{"categories":[{"name":"Mains","dishes":[{"name":"Steak"}]}]}}'
 # {"created":true,"submission_count":1}
-curl -sS localhost:8000/v1/menus/wolt/hamosad
+curl -sS localhost:8000/v1/menus/website/example.com/menu
 ```
+
+## The map's restaurants (#652)
+
+The read side of the menu store, for a map. A **restaurant** is a
+`stored_menus` row that has coordinates; a row without them is never
+answered by either route. The server learns coordinates from nothing but
+the upload (`POST /v1/menus`, above): it reads nothing from Wolt or 10bis
+(D39), so only scanned, pasted and website menus are ever restaurants, and
+a scan gets its place when the client names it (#651).
+
+**Score and counts are food only (D21)** and are the backend's own
+`app.keto.score.VerdictCounts.of` over the stored menu and the analysis
+`GET /v1/menus` would serve: a drink, an extra or a notice moves no number,
+and an analysis of an engine this server no longer has (#557), or one that
+does not read as the Dart `MenuAnalysed`, gives `score` and `counts` null.
+They are kept on the row (`food_green`, `food_yellow`,
+`food_hidden_carb_yellow`, `food_red`, `food_score`) at every write so the
+area query can filter and order in SQL, and recomputed at startup for every
+row whose `counts_version` is not the current fingerprint of `app/keto`'s
+sources and `vocabulary.json`. A dish's kind is never stored.
+
+`GET /v1/restaurants` query:
+
+| Parameter | Notes |
+|---|---|
+| `bbox` | Required. `west,south,east,north` in degrees (GeoJSON's and Photon's order); west ≤ east, south ≤ north, finite, in range. Anything else is 422 on `["query","bbox"]` and spends no quota |
+| `min_score` | Optional, 0–10: a food-only score at least this high (a restaurant with no score is left out) |
+| `verdict` | Optional, `orderAsIs` or `modifiable`: at least one *food* dish with that verdict |
+| `source` | Optional and repeatable, `scan` or `website` |
+| `limit` | 1–200, default 100 |
+| `offset` | 0–2000, default 0 |
+
+It answers `{restaurants: [...], next_offset}`, best score first, then
+restaurants with no score, newer first within a score; `next_offset` is
+null on the last page. Each restaurant is `{source, platform_id, name,
+city, address, place_id, latitude, longitude, score, counts, dish_count,
+last_seen_at}`, where `counts` is `{green, yellow, hidden_carb_yellow,
+red}` or null.
+
+`GET /v1/restaurants/{source}/{platform_id}` answers the same fields plus
+`menu`, `analysis` (as `GET /v1/menus` serves it), `first_seen_at` and
+`submission_count`; `platform_id` may contain `/`.
+
+Both routes require `X-KetoClub-Install-Id` and spend one per-install,
+minute-only bucket between them (`RESTAURANTS_RATE_LIMIT_PER_MINUTE`, 60);
+the id is then dropped. No response carries it or anything else that names
+who uploaded a menu, and it is never logged, not even truncated.
+
+| Status | `reason` | When |
+|---|---|---|
+| 400 | `badResponse` | Missing or malformed install id, or an inbound `Authorization` header |
+| 404 | `restaurantNotFound` | One restaurant: no row for that pair, or a row with no coordinates |
+| 404 | (FastAPI's own) | `RESTAURANTS_ENABLED=false`: the router is not mounted |
+| 422 | (FastAPI's `detail`) | A bad `bbox`, filter, page or path (`source=wolt` included) |
+| 429 | `rateLimited` | Over `RESTAURANTS_RATE_LIMIT_PER_MINUTE` for this install |
+
+```bash
+curl -sS 'localhost:8000/v1/restaurants?bbox=34.7,31.9,34.9,32.2&min_score=5' \
+  -H 'X-KetoClub-Install-Id: 0123456789abcdef0123456789abcdef'
+```
+
+### Adding a column to an existing table
+
+There is no Alembic yet. `create_all` makes a missing table but never
+alters one, so the lifespan then runs `app.db.add_missing_columns`: every
+column a model declares that an existing table lacks is added with `ALTER
+TABLE … ADD COLUMN`, and the table's indexes are created if missing. It
+adds only nullable columns with no default and refuses anything else at
+startup, which then needs a real migration. #652's columns reached older
+databases this way.
 
 ## Running locally
 
@@ -678,7 +1414,7 @@ cd backend
 uv sync
 uv run uvicorn app.main:app --reload --port 8000
 curl http://localhost:8000/v1/health
-# {"status":"ok","version":"0.1.0","llm_configured":false}
+# {"status":"ok","version":"0.1.0","model_configured":false,"model_version":null}
 ```
 
 Point the Flutter web build at it:
@@ -688,9 +1424,8 @@ flutter run -d chrome --dart-define=KETOCLUB_BACKEND_URL=http://localhost:8000
 ```
 
 An iOS or Android build uses the define too since D25: it asks this service
-first for menus, analyses, scans and venue search, and falls back to calling
-Wolt and Gemini itself (with the user's own key) when this service cannot
-answer. A phone must be able to reach the address, so use the machine's LAN
+first for analyses, scans and website menus, and falls back to the rule
+engine on the device when this service cannot answer. A phone must be able to reach the address, so use the machine's LAN
 address, not `localhost`:
 
 ```bash
@@ -700,7 +1435,7 @@ ALLOWED_HOSTS='localhost,127.0.0.1,[::1],<lan-ip>' \
   uv run uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
 
-CORS does not matter to a phone; the install id and the 10/60 analysis bucket
+CORS does not matter to a phone; the install id and Keton's 10/60 bucket
 do. Hosting beyond a developer's machine is still open (#109).
 
 ### The `Host` check (#271)
@@ -711,8 +1446,8 @@ route sees it. The default, `localhost,127.0.0.1,[::1]`, is the developer's
 own machine. The check exists because CORS cannot stop **DNS rebinding**: a
 page on `evil.example` can point its own name at 127.0.0.1, and the browser
 then treats `http://evil.example:8000` as the page's own origin and lets it
-call `/v1/chat` on the server's Gemini key, or `/v1/website/fetch`, with no
-cross-origin check at all. The request still says `Host: evil.example`.
+spend the server's Keton inferences (`/v1/classify`) or website fetches
+(`/v1/website/fetch`) with no cross-origin check at all. The request still says `Host: evil.example`.
 
 - **Phones on the LAN (#99):** add the machine's LAN address, exactly as the
   phone's `KETOCLUB_BACKEND_URL` spells it (`192.168.1.20`). The Android
@@ -738,34 +1473,75 @@ inside CORS so a browser sees the status rather than a CORS failure (#270),
 and logged as `ketoclub.errors unhandled error type=<ExceptionType>`: the
 type only, since a message can quote request content.
 
+## Hosting on Google Cloud Run (#666)
+
+Not deployed anywhere yet, and hosting is not decided (#109). If Cloud Run is
+chosen, `docs/DEPLOY_CLOUD_RUN.md` is the step-by-step guide (from Cloud
+Shell), and `deploy/cloud-run/` holds its image, scripts and cost cap: at
+most one instance, a monthly budget with alerts, and a kill switch that
+closes the service when the budget is reached. It changes no setting
+default: the deployment sets the variables in "Configuration" below.
+
 ## Configuration
 
 Copy `.env.example` to `.env` and fill in values; every variable has a safe
-default except `GEMINI_API_KEY`, which gates the routes that need it
-(`/v1/chat` and the analysis routes). `ADMIN_TOKEN` is reserved for a future
-`/v1/admin/*` router that does not exist yet. See
-`.env.example` for the full list with defaults and descriptions.
+default. Keton's text analysis needs `CLASSIFIER_ENGINE=keton` and a bundle
+at `MODEL_BUNDLE_PATH`; without them every text menu is the rule engine's.
+A name in `.env` that no setting reads (one an older release read, or a
+typo) is ignored at startup with one `ketoclub.config` warning naming it,
+never its value; a misspelt setting therefore keeps its default, so read
+that warning after editing `.env`.
+`ADMIN_TOKEN` guards the operator route `GET /v1/admin/metrics` (#539);
+unset, it answers 503. `MONGODB_URI` turns on Keton's prediction log (#535).
+The bundle is pinned by `MODEL_BUNDLE_VERSION` and `MODEL_BUNDLE_SHA256` and
+fetched from a private Hugging Face repository with `MODEL_BUNDLE_URL` and
+`MODEL_BUNDLE_TOKEN` (#520, "Publishing a bundle"). See `.env.example` for
+the full list with defaults and descriptions.
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `GEMINI_API_KEY` | unset | The server's key, sent only as `x-goog-api-key`. Unset → `/v1/chat` answers `notConfigured` |
-| `GEMINI_MODEL` | `gemini-3.5-flash` | Model in the `generateContent` path. `gemini-2.5-flash` was retired for new users September 2026 (404 NOT_FOUND); see `.env.example` for why 3.5-flash was picked over `gemini-flash-latest` / `-lite-latest` / `-3.8-flash`. |
-| `GEMINI_BASE_URL` | `https://generativelanguage.googleapis.com` | Upstream host; never taken from a request |
-| `GEMINI_MAX_OUTPUT_TOKENS` | `65536` | `generationConfig.maxOutputTokens`; must exceed a full menu's verdicts (#188) |
-| `GEMINI_THINKING_BUDGET` | `0` | Thinking tokens count against the output budget, and this is a classification task |
-| `GEMINI_LOG_UPSTREAM_ERRORS` | `false` | Also log an upstream error reply's `error.message` (key redacted) and `details[].reason`; the shape lines above are always on |
-| `VISION_MAX_IMAGES` | `6` | Most `images` parts one `/v1/chat` request, or pages one `/v1/scan` request, may carry (#170, #334) |
-| `VISION_MAX_IMAGE_BYTES` | `3145728` | Largest `images` part or scan page once decoded, in bytes (3 MiB) |
-| `RATE_LIMIT_PER_MINUTE`, `RATE_LIMIT_PER_DAY` | `5`, `40` | Per install id on `/v1/chat` and `POST /v1/menus` (one shared bucket), in memory |
+| `MODEL_BUNDLE_PATH` | unset | A local folder holding the Keton bundle (`model.onnx`, `tokenizer.json`, `model_card.json`). Unset → nothing is loaded and `onnxruntime` is never imported; a bundle that fails to load is logged once and is `notConfigured` (#522) |
+| `MODEL_BUNDLE_VERSION` | unset | The pinned card `version` (e.g. `0.5.1`, the serving bundle); the bundle is `keton-<version>`. Set with `MODEL_BUNDLE_SHA256`; both unset → no pin and nothing is hashed (#520) |
+| `MODEL_BUNDLE_SHA256` | unset | The sha256 of the bundle's `model_card.json`, which records the other two members' digests. Set → the bundle is verified at startup before it loads, off the event loop; a mismatch is logged once without a path and is `notConfigured` (#520) |
+| `MODEL_BUNDLE_URL` | unset | The https address `tools/fetch_model_bundle.py` fetches the three files under (`<url>/<file>`). No default; never read by the server; refused without the pin or without https. The bundle's address is `https://huggingface.co/<account>/keton/resolve/keton-<version>` (a private repository, one tag per version); rollback points it at the previous tag (#520) |
+| `MODEL_BUNDLE_TOKEN` | unset | A Hugging Face read token for the private bundle repository. Read only by `tools/fetch_model_bundle.py`, never by the server. Sent as `Authorization: Bearer <token>` only to the origin of `MODEL_BUNDLE_URL`, never across a redirect to another host; never logged, printed or in a repr. Unset → no header is sent, and the private repository answers 401 or 404 (#520) |
+| `MODEL_BATCH_SIZE` | `1` | Most dishes in one ONNX Runtime run. One dish a run was the fastest and leanest on the CPU (#532; "Keton's latency and memory budget") |
+| `MODEL_THREADS` | `1` | ONNX Runtime's intra-op thread count (`0` lets it use every core). 1 suits a one-vCPU host; on a bigger one set it to the cores Keton may use (#532) |
+| `CLASSIFIER_ENGINE` | `off` | `off` or `keton`; any other value fails at startup. `keton` analyses a text menu from a source listed in `KETON_SOURCES` with the analysis cache, Keton, then the rule engine; an unlisted source, or `keton` with no bundle loaded, is the rules stamped `notConfigured`. `off` is the kill switch (#536): every text menu is the rule engine stamped `notConfigured`, and no bundle is loaded at startup, even with `MODEL_BUNDLE_PATH` set, so `/v1/health` reports `model_configured: false`. A change takes effect on restart |
+| `KETON_SOURCES` | `wolt,tenbis,scan,website` | The menu sources Keton answers when `CLASSIFIER_ENGINE=keton`: comma-separated source names (`wolt`, `tenbis`, `tabit`, `ontopo`, `scan`, `website`). Spaces are ignored, a repeat counts once, an empty value lists none, and an unknown name fails at startup naming it. A source not listed gets the rule engine stamped `notConfigured`. A pasted menu is `scan`, and so is a scanned menu analysed again through `/v1/classify`. The default is every source with a converter, the owner's decision on #504 (2026-12-03: "Keton answers everything for now; we will make more model versions"); `tabit` and `ontopo` have none, so listing them changes nothing until they do. `/v1/scan` and website PDFs never reach Keton whatever it says. A change takes effect on restart (#536) |
+| `MODEL_MAX_CONCURRENT_INFERENCES` | `1` | How many Keton inferences run at once across the server; further requests wait their turn, until `KETON_DEADLINE_SECONDS`. On one CPU a second slot answered no more menus a minute and delayed the first answer; on more cores raise `MODEL_THREADS` first (#552; "Keton's latency and memory budget") |
+| `KETON_DEADLINE_SECONDS` | `45` | At least 1. The latest a Keton inference may start, from the start of the request's Keton step. A request still waiting for a slot then answers 200 with the rule engine stamped `timeout`: not cached, counted as `queue_timeout`. A running inference is never interrupted, so the latest answer is this plus one menu's run: with the fetch and a 100-dish menu on the 1-vCPU estimate, about 102 s, under the app's 120 s (#552) |
+| `KETON_MAX_DISHES` | `100` | At least 1. The most dishes of one menu Keton reads: the first this many, in menu order; the rest take the rule engine's verdict inside the Keton analysis and are counted as `over_max_dishes`. A 100-dish menu runs about 37 s on the 1-vCPU estimate, inside the deadline; 83% of 728 Wolt menus have no more (#552) |
+| `KETON_BACKGROUND_TAIL` | `true` | The second pass (D38). On, a Keton answer that left dishes past `KETON_MAX_DISHES` to the rule engine carries an `improvement` ticket of `kind: "dishes"`, and a background job judges those dishes with Keton in idle inference slots, writes the whole analysis to the analysis cache under the first answer's key and answers on `GET /v1/scan/improvements/{id}`. A job holds no install id. Off, every route answers as before, with no ticket. Runs only when `CLASSIFIER_ENGINE=keton` |
+| `KETON_TAIL_MAX_QUEUE` | `20` | At least 0. Most second-pass jobs waiting at once; past it the answer carries no ticket and keeps its rules verdicts. Two opens of one menu share one job. Each job holds one menu, so 20 hold at most about 15 MiB |
+| `KETON_TAIL_JOB_TIMEOUT_SECONDS` | `1800` | The longest one second-pass job may run before it is counted `failed`; the first answer stays |
+| `KETON_TAIL_RESULT_TTL_SECONDS` | `3600` | How long a finished second-pass job's status is kept for the app to read; the cache keeps the analysis itself for its own TTL |
+| `KETON_RATE_LIMIT_PER_MINUTE`, `KETON_RATE_LIMIT_PER_DAY` | `3`, `180` | Per install id, Keton's own bucket: spent only just before a Keton inference, never on a cache hit or a rules result (#527). Empty → the rules stamped `rateLimited` on every route, never a 429 (#557). 3 a minute is what one 1-vCPU instance answers within the deadline; 180 a day is an hour of that, so one install cannot hold the one instance all day (#552) |
+| `MONGODB_URI` | unset | MongoDB connection string for Keton's prediction log (#535). Unset → the log is off and `pymongo` is never imported. A secret: never logged |
+| `MONGODB_DATABASE` | `ketoclub` | Database holding the `predictions` collection |
+| `MONGODB_TIMEOUT_MS` | `2000` | Bound on server selection, connecting and each write; a write past it is dropped, a request never waits |
+| `PREDICTION_LOG_SKIP_SOURCES` | unset | Sources whose predictions are not logged, comma-separated as `KETON_SOURCES`; unset logs every source, `scan` included |
+| `MONGODB_RETENTION_DAYS` | `0` | Days a record is kept; `0` keeps it until deleted, a positive number adds a TTL index on `created_at` |
+| `ADMIN_TOKEN` | unset | Bearer token for the operator route `GET /v1/admin/metrics` (#539). Unset or blank → 503 `notConfigured` to everyone. A secret: use a long random value |
+| `SCAN_MAX_PAGES` | `6` | Most pages one `/v1/scan` request may carry (#334, D35); more is 422. Was `VISION_MAX_IMAGES`, still read with a warning. Keep equal to the app's `maxScanPages` |
+| `SCAN_MAX_PAGE_BYTES` | `3145728` | Largest scan page once decoded, in bytes (3 MiB, D35); over is 413 `tooLarge`. Six such pages are a 24 MiB body, under Cloud Run's 32 MiB. Was `VISION_MAX_IMAGE_BYTES`, still read with a warning. Keep equal to the app's `maxScanPageBytes` |
+| `TESSERACT_CMD` | empty | Tesseract 5's executable (a path, or a name on `PATH`), which reads photographs and PDF pages with no text (#506). Empty or not found → such a page is not read, and a scan of only those is 503 `notConfigured`; PDFs with text are still read. See "Installing Tesseract" |
+| `TESSDATA_DIR` | empty | The folder holding Tesseract's `heb` and `eng` models. Empty → the models Tesseract was installed with: `tessdata_fast` on Debian, the documented default. A folder with the `tessdata_best` pair is an option (#571, "Which models"): about 2 points better on the owner's photographs as given, 1.5 at the app's 1280 px, at 1.8 to 2 times the time |
+| `OCR_PAGE_TIMEOUT_SECONDS` | `30` | Longest one page may take in Tesseract; a page past it adds nothing and the scan answers with the rest. With `tessdata_fast` the slowest page measured took 7 s on a quiet desktop core; with `tessdata_best` 19 s, so on a slower or shared core use `60` with it (#571) |
+| `SCAN_MAX_CONCURRENT_READS` | `1` | Scans read at once across the server; another waits its turn (there is no queue deadline yet) |
+| `SCAN_PHOTO_READER` | `tesseract` | `tesseract` or `surya` (#561, D36). `surya` reads each readable photograph again in the background and offers the better reading through `GET /v1/scan/improvements/{id}`; see "Surya reads the photographs again". Off by default: no free host has been measured (#562) and the licence awaits the owner (#563) |
+| `SURYA_SERVER_URL` | empty | The llama-server serving Surya 2.5 (http or https). Required with `surya`: the server refuses to start without it (#564) |
+| `SURYA_PAGE_TIMEOUT_SECONDS` | `600` | Longest Surya may take on one page, both attempts together; past it Tesseract reads the page in Surya's place and it counts as not improved |
+| `SCAN_IMPROVE_WORKERS`, `SCAN_IMPROVE_MAX_QUEUE` | `1`, `5` | Background jobs run at once, and jobs waiting (each holds its pages); a full queue answers a scan with no `improvement` |
+| `SCAN_IMPROVE_JOB_TIMEOUT_SECONDS` | `3600` | A job past it stops at its next page and ends `failed`; the app keeps the first reading |
+| `SCAN_IMPROVE_RESULT_TTL_SECONDS` | `86400` | How long a finished job's result is kept (in memory) |
+| `SCAN_IMPROVE_STATUS_RATE_LIMIT_PER_MINUTE` | `30` | Per install id, polls of the status route; the app polls 3 a minute |
+| `SCAN_WORD_FIX` | `false` | Fix misread Hebrew food words with the lexicon (#570), in Tesseract's words and, with `surya`, in Surya's lines. 1 to 2 points on photographs (`docs/OCR_RESEARCH.md`) |
+| `RATE_LIMIT_PER_MINUTE`, `RATE_LIMIT_PER_DAY` | `5`, `40` | Per install id on `POST /v1/menus`, in memory |
 | `MENU_STORE_ENABLED` | `true` | `false` → the menu store's router is not mounted and both `/v1/menus` routes answer 404 (#310) |
 | `MENU_STORE_MAX_BODY_BYTES` | `1048576` | Largest `POST /v1/menus` body (1 MiB); over it → 413 `payloadTooLarge` |
-| `WOLT_BASE_URL` | `https://restaurant-api.wolt.com` | Upstream host for the by-name discovery route (the menu proxy left it in #168); never taken from a request |
-| `TENBIS_BASE_URL` | `https://www.10bis.co.il` | Upstream host for the 10bis proxy; never taken from a request |
-| `WOLT_CONSUMER_BASE_URL` | `https://consumer-api.wolt.com` | Upstream host for the Wolt menu proxy (#168) and the nearby-venue discovery route; never taken from a request |
-| `WOLT_CLIENT_VERSION` | `1.16.125` | Wolt web-client version sent on menu and discovery requests |
-| `DISCOVERY_CACHE_TTL_SECONDS` | `300` | Discovery response cache TTL |
-| `DISCOVERY_RATE_LIMIT_PER_MINUTE` | `20` | Per install id, across both discovery routes; no daily cap |
-| `ANALYSIS_RATE_LIMIT_PER_MINUTE`, `ANALYSIS_RATE_LIMIT_PER_DAY` | `10`, `60` | Per install id, the D25 analysis bucket: spent only just before a Gemini call (#333); every `/v1/scan` spends it |
+| `RESTAURANTS_ENABLED` | `true` | `false` → both `/v1/restaurants` routes are not mounted and answer 404 (#652) |
+| `RESTAURANTS_RATE_LIMIT_PER_MINUTE` | `60` | Area and restaurant reads per install id in any 60 s, both routes together; no daily cap |
 | `ANALYSIS_CACHE_TTL_SECONDS` | `604800` | The D25 analysis cache's TTL (7 days, #333) |
 | `CLASSIFY_MAX_BODY_BYTES` | `786432` | Largest `POST /v1/classify` body (768 KiB); over it → 413 `payloadTooLarge` |
 | `PLACE_SEARCH_ENABLED` | `true` | `false` → `POST /v1/places/search` is not mounted and answers 404 (#449) |
@@ -773,55 +1549,13 @@ default except `GEMINI_API_KEY`, which gates the routes that need it
 | `GEOCODER_USER_AGENT` | `KetoClub/1.0 (+https://github.com/NoaMcDa/KetoClub; place search)` | Sent on every geocoder request |
 | `PLACE_SEARCH_RATE_LIMIT_PER_MINUTE` | `20` | Street searches per install id in any 60 s; no daily cap |
 | `WEBSITE_USER_AGENT` | `KetoClubBot/1.0 (+https://github.com/NoaMcDa/KetoClub; menu reader)` | Sent on every website fetch; names the fetcher and a contact URL (D19) |
-| `WEBSITE_MAX_HTML_BYTES`, `WEBSITE_MAX_PDF_BYTES` | `2097152`, `3145728` | Size caps for a fetched page and PDF; the PDF cap matches `VISION_MAX_IMAGE_BYTES` |
+| `WEBSITE_MAX_HTML_BYTES`, `WEBSITE_MAX_PDF_BYTES` | `2097152`, `33554432` | Size caps for a fetched page and PDF (2 MiB, 32 MiB). A PDF is read on the server, within the reader's page caps, never uploaded at that size (D35); the app's `websiteMaxPdfBytes` is the same number |
 | `WEBSITE_MAX_ROBOTS_BYTES`, `WEBSITE_ROBOTS_TTL_SECONDS` | `524288`, `3600` | How much of `robots.txt` is read, and how long it is cached per host |
 | `WEBSITE_HOST_RATE_LIMIT_PER_MINUTE` | `6` | Website fetches per site across every install |
 | `WEBSITE_RATE_LIMIT_PER_MINUTE` | `10` | Website fetches per install id |
 | `WEBSITE_FETCH_DEADLINE_SECONDS` | `20` | One deadline for a whole website fetch: every hop, its `robots.txt` and every read (#269); past it → 504 `timeout` |
 | `WEBSITE_PARSE_BUDGET_SECONDS` | `10` | How long reading one fetched page may take in its worker thread (#268); past it → 504 `timeout` |
-| `CHAT_MAX_TEXT_BODY_BYTES` | `3145728` | The prompts-and-schema half of the largest `/v1/chat` body; the images' allowance is added on top (#269); over it → 413 `payloadTooLarge` |
 | `ALLOWED_HOSTS` | `localhost,127.0.0.1,[::1]` | Host names (any port) a request's `Host` header may carry; anything else → 400 `invalidHost` (#271). Add the LAN address for phones (#99) and the public name on a hosted deploy (#171) |
-
-## Smoke test against the real API
-
-`generativelanguage.googleapis.com` is unreachable from the sandbox and CI,
-so every test mocks it; this is the one way to see a real completion. With
-`GEMINI_API_KEY` set in `.env` and the server running:
-
-```bash
-curl -sS localhost:8000/v1/chat \
-  -H 'Content-Type: application/json' \
-  -H 'X-KetoClub-Install-Id: 0123456789abcdef0123456789abcdef' \
-  -d '{
-    "system_prompt": "You are a keto-diet menu analyst. Classify every dish as orderAsIs, modifiable or nonKeto. A modifiable dish names the swap in modification; otherwise modification is null.",
-    "user_prompt": "1 | Mains | Entrecote | 300g steak with fries\n2 | Mains | Pasta | Spaghetti with tomato sauce",
-    "response_schema": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["dishes"],
-      "properties": {
-        "dishes": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": ["id", "verdict", "modification"],
-            "properties": {
-              "id": {"type": "string"},
-              "verdict": {"type": "string", "enum": ["orderAsIs", "modifiable", "nonKeto"]},
-              "modification": {"type": ["string", "null"]}
-            }
-          }
-        }
-      }
-    },
-    "schema_name": "menu_analysis"
-  }'
-# {"content":"{\"dishes\": [...]}","model":"gemini-3.5-flash"}
-```
-
-The default limit is 5 requests a minute per install id; change the id to
-keep going, or raise `RATE_LIMIT_PER_MINUTE`.
 
 ## The gate
 
@@ -847,14 +1581,15 @@ see "Keeping the port honest" above for regenerating them.
 
 ## Manual end-to-end check
 
-Every automated test above mocks Wolt and Gemini, because neither is reachable
-from this repository's build environment. This is the one way to confirm the
+Every automated test above mocks the network and runs Keton over a
+stand-in bundle. This is the one way to confirm the
 whole path really works, from a machine that has a real network: linked from
 `README.md` and `HANDOFF.md` as *the* place this check lives, so it is written
 once.
 
-1. **Set a real key.** `cp .env.example .env` (if not already done) and set
-   `GEMINI_API_KEY` to a real Google Gemini API key.
+1. **Set up Keton.** `cp .env.example .env` (if not already done), fetch
+   the pinned bundle (`tools/fetch_model_bundle.py`, "Publishing a bundle")
+   and set `CLASSIFIER_ENGINE=keton` and `MODEL_BUNDLE_PATH`.
 2. **Start the backend.**
    ```bash
    cd backend
@@ -864,52 +1599,32 @@ once.
 3. **Health check.**
    ```bash
    curl -sS localhost:8000/v1/health
-   # {"status":"ok","version":"0.1.0","llm_configured":true}
+   # {"status":"ok","version":"0.1.0","model_configured":true,"model_version":"0.4"}
    ```
-   `llm_configured` must read `true` — if it reads `false`, `GEMINI_API_KEY`
-   was not picked up (check `.env` is in `backend/`, not the repository root).
-4. **Proxy check**, against a real Wolt venue slug:
-   ```bash
-   curl -sS localhost:8000/v1/proxy/wolt/venues/slug/hamosad/assortment \
-     -D - -o /dev/null
-   # HTTP/1.1 200 OK
-   # x-ketoclub-cache: miss
-   ```
-   Run it again: the second response carries `x-ketoclub-cache: hit`.
-5. **Chat smoke test.** Use the curl in "Smoke test against the real API"
-   above. A real completion comes back as `{"content":"{\"dishes\": [...]}",
-   "model":"gemini-3.5-flash"}` (or whatever `GEMINI_MODEL` names).
-5a. **Search for a venue on the web build**, against real Wolt discovery
-   endpoints: use the two curls in "The Wolt venue-discovery proxies" above,
-   or run the Flutter app and search by name or "near me" once #40 lands.
-   A real response carries a `sections` list of venues; run either curl
-   twice to see `x-ketoclub-cache` flip from `miss` to `hit`.
-5b. **The D25 routes, against real Wolt and Gemini:**
+   `model_configured` must read `true` and `model_version` the card's
+   version — if not, the bundle was not loaded (the `ketoclub.model` warning
+   says why; check `.env` is in `backend/`, not the repository root).
+4. **The D25 routes:**
    ```bash
    ID=0123456789abcdef0123456789abcdef
-   curl -sS "localhost:8000/v1/venue-menus/wolt/hamosad?classify=true&netCarbLimitGrams=6" \
-     -H "X-KetoClub-Install-Id: $ID" | head -c 600
-   curl -sS "localhost:8000/v1/venues/nearby?lat=32.0853&lon=34.7818&lang=en" \
-     -H "X-KetoClub-Install-Id: $ID" | head -c 600
+   curl -sS localhost:8000/v1/text-menu \
+     -H 'Content-Type: application/json' -H "X-KetoClub-Install-Id: $ID" \
+     -d '{"text": "Steak\nPasta carbonara", "options": {"netCarbLimitGrams": 6, "dietaryConstraints": []}}' \
+     | head -c 600
    ```
-   The first returns `{menu, analysis, fromCache, fetchedAt}` with an `llm`
-   engine (a repeat is an analysis-cache hit: no Gemini call, no bucket);
-   the second `{venues: [...]}`. If Wolt answers this machine's address with a
-   403 or 429 these read 502 `platformChanged`, which the app does **not** fall
-   back from (`architecture.md` D25, "What it accepts"). A scan needs real
-   pages: base64 one JPEG into `{"pages": [{"mimeType": "image/jpeg", "data":
-   "…"}], "options": {"netCarbLimitGrams": 6, "dietaryConstraints": []}}`
-   and `POST` it to `/v1/scan`.
+   The answer is `{menu, analysis}` with Keton's `model` engine (a repeat
+   is an analysis-cache hit: no inference, no bucket). `POST /v1/scan`
+   reads a PDF with a text layer with no further setup, and a photograph
+   once `TESSERACT_CMD` is set (see "Installing Tesseract").
 6. **The Flutter app, end to end:**
    ```bash
    flutter run -d chrome --dart-define=KETOCLUB_BACKEND_URL=http://localhost:8000
    ```
-   Paste a real Wolt venue link. The menu loads live (not from the checked-in
-   fixture) and is classified with the engine chip showing the Gemini model
-   name — with no key entered anywhere in the app, because there is nowhere
-   to enter one (D12). Run the same on a phone with the machine's LAN address
-   (see "Running locally") to see the D25 path: the menu arrives already
-   classified, from one `/v1/venue-menus` request, and the Recent tab lists it.
+   Paste a menu's text, or a restaurant's own website address, on the Scan
+   tab. The menu is classified with the engine chip showing Keton — with no
+   key entered anywhere in the app, because there is none. Run the same on
+   a phone with the machine's LAN address (see "Running locally"), and the
+   Recent tab lists the menu.
 7. **The unreachable-backend path.** Stop the `uvicorn` process (Ctrl-C) and
    retry the same paste in the still-running Flutter app: the fetch fails with
    "KetoClub's server could not be reached, so the menu could not be read.",
@@ -917,8 +1632,4 @@ once.
    `backendUnreachable` reason shown on the engine chip — never a bare "no
    internet" message, per `architecture.md` constraint 10.
 
-Nobody has run this checklist from inside this repository's build
-environment: `consumer-api.wolt.com` and `generativelanguage.googleapis.com`
-are both unreachable through its egress proxy (`HANDOFF.md`, `architecture.md`
-§17 open question 1). It is written here, once, for whoever next has a network
-path to both.
+It is written here, once, for whoever next runs it.

@@ -140,11 +140,41 @@ abstract class AppLocalizations {
   /// **'Refresh menu'**
   String get actionRefreshMenu;
 
-  /// No description provided for @actionBackToSearch.
+  /// Returns to the Explore tab from a menu that could not be opened (issue #606). Names the tab, which has no search in a web browser.
   ///
   /// In en, this message translates to:
-  /// **'Back to search'**
-  String get actionBackToSearch;
+  /// **'Back to Explore'**
+  String get actionBackToExplore;
+
+  /// Returns to the Scan tab from a menu that could not be opened, when it was opened from there (issue #623). Stands in for actionBackToExplore and actionOpenScan.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to Scan'**
+  String get actionBackToScan;
+
+  /// Copies the link the user pasted, on the page saying a browser cannot open a Wolt or 10bis menu, so it can be opened elsewhere (issue #606).
+  ///
+  /// In en, this message translates to:
+  /// **'Copy link'**
+  String get actionCopyLink;
+
+  /// No description provided for @linkCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Link copied.'**
+  String get linkCopied;
+
+  /// No description provided for @linkCopyFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The link could not be copied here.'**
+  String get linkCopyFailed;
+
+  /// Opens the Scan tab, where a menu is pasted, photographed or chosen as a PDF: the way out of a menu a browser or a website could not open (issues #574, #575, #598).
+  ///
+  /// In en, this message translates to:
+  /// **'Paste or scan a menu'**
+  String get actionOpenScan;
 
   /// No description provided for @offlineBannerMessage.
   ///
@@ -157,6 +187,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Share menu'**
   String get actionShareMenu;
+
+  /// No description provided for @menuShareCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Sharing is not available here, so the menu summary was copied. Paste it wherever you want to share it.'**
+  String get menuShareCopied;
+
+  /// No description provided for @menuShareFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The menu summary could not be shared or copied here.'**
+  String get menuShareFailed;
 
   /// No description provided for @actionMoreMenuOptions.
   ///
@@ -179,14 +221,32 @@ abstract class AppLocalizations {
   /// No description provided for @venueSearchHint.
   ///
   /// In en, this message translates to:
-  /// **'Search by name, or paste a Wolt link'**
+  /// **'Search by name, or paste a Wolt or website link'**
   String get venueSearchHint;
 
   /// No description provided for @venueSearchInvalid.
   ///
   /// In en, this message translates to:
-  /// **'KetoClub cannot read a menu from that yet. Paste a Wolt restaurant link or its slug.'**
+  /// **'KetoClub cannot read a menu from that yet. Paste a Wolt or 10bis restaurant link, or the restaurant\'s own website.'**
   String get venueSearchInvalid;
+
+  /// The Explore field's label in a web browser, where it opens a restaurant's own website and searches nothing (issue #574).
+  ///
+  /// In en, this message translates to:
+  /// **'Restaurant\'s website'**
+  String get venueSearchLabelWeb;
+
+  /// No description provided for @venueSearchHintWeb.
+  ///
+  /// In en, this message translates to:
+  /// **'www.restaurant.co.il'**
+  String get venueSearchHintWeb;
+
+  /// No description provided for @venueSearchInvalidWeb.
+  ///
+  /// In en, this message translates to:
+  /// **'That is not a website address. Paste one like www.restaurant.co.il, or use the Scan tab.'**
+  String get venueSearchInvalidWeb;
 
   /// No description provided for @venueSearchOpenLink.
   ///
@@ -217,12 +277,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Analysing the menu…'**
   String get menuProgressAnalysing;
-
-  /// No description provided for @menuProgressAskingAi.
-  ///
-  /// In en, this message translates to:
-  /// **'Asking the AI…'**
-  String get menuProgressAskingAi;
 
   /// No description provided for @menuProgressApplyingRules.
   ///
@@ -272,12 +326,6 @@ abstract class AppLocalizations {
   /// **'Not classified'**
   String get unclassifiedBadge;
 
-  /// No description provided for @engineChipAi.
-  ///
-  /// In en, this message translates to:
-  /// **'AI'**
-  String get engineChipAi;
-
   /// No description provided for @engineChipRules.
   ///
   /// In en, this message translates to:
@@ -287,7 +335,7 @@ abstract class AppLocalizations {
   /// No description provided for @rulesNotVerifiedHint.
   ///
   /// In en, this message translates to:
-  /// **'Rule-based result, not AI-verified.'**
+  /// **'Rule-based result, not checked by Keton.'**
   String get rulesNotVerifiedHint;
 
   /// No description provided for @cachedFrom.
@@ -335,7 +383,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsAiPrivacy.
   ///
   /// In en, this message translates to:
-  /// **'AI & privacy'**
+  /// **'Analysis & privacy'**
   String get settingsAiPrivacy;
 
   /// No description provided for @settingsConsentTitle.
@@ -347,104 +395,110 @@ abstract class AppLocalizations {
   /// No description provided for @settingsConsentBody.
   ///
   /// In en, this message translates to:
-  /// **'AI analysis is on by default: when you open or paste a menu, dish names, descriptions and option labels — and any questions you type about a menu — are sent to KetoClub\'s server, which forwards them to Google\'s Gemini API for analysis. Nothing about you or your history is sent otherwise. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. The menu, its analysis, the venue name and city are also stored on KetoClub\'s server, with nothing that identifies you, so others can find them. Untick this to keep every menu on this device.'**
+  /// **'Analysis by KetoClub\'s server is on by default: when you open or paste a menu, dish names, descriptions and option labels are sent to KetoClub\'s server, which analyses them itself. Pages you scan are sent there too. Nothing about you or your history is sent otherwise. There are no analytics. A menu you scan or paste, or one read from a restaurant\'s own website, is also stored on KetoClub\'s server with its analysis, name and city, with nothing that identifies you, so others can find it. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier. Untick this to keep every menu on this device.'**
   String get settingsConsentBody;
 
-  /// No description provided for @consentDisclosureBody.
+  /// No description provided for @settingsConsentBodyOnDevice.
   ///
   /// In en, this message translates to:
-  /// **'AI analysis is on by default: when you open or paste a menu, dish names, descriptions and option labels — and any questions you type about a menu — are sent to KetoClub\'s server, which forwards them to Google\'s Gemini API for analysis. Nothing about you or your history is sent otherwise. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. The menu, its analysis, the venue name and city are also stored on KetoClub\'s server, with nothing that identifies you, so others can find them. Tap Turn off to keep every menu on this device.'**
-  String get consentDisclosureBody;
+  /// **'This build is not connected to KetoClub\'s server, so every menu is analysed on this device by KetoClub\'s own rules and no dish text leaves it. There are no analytics. Untick this to turn analysis off.'**
+  String get settingsConsentBodyOnDevice;
 
   /// No description provided for @settingsConsentAccept.
   ///
   /// In en, this message translates to:
-  /// **'Allow AI analysis'**
+  /// **'Allow analysis'**
   String get settingsConsentAccept;
 
-  /// No description provided for @consentDisclosureOk.
+  /// Snack bar after the user unticks Allow analysis in Settings, on a build with KetoClub's server (issue #604).
   ///
   /// In en, this message translates to:
-  /// **'OK'**
-  String get consentDisclosureOk;
+  /// **'Analysis by KetoClub\'s server is off. Menus now stay on this device.'**
+  String get consentTurnedOff;
 
-  /// No description provided for @consentDisclosureTurnOff.
+  /// Snack bar after the user unticks Allow analysis in Settings, on a build with no server (issue #604).
   ///
   /// In en, this message translates to:
-  /// **'Turn off'**
-  String get consentDisclosureTurnOff;
+  /// **'Analysis is off.'**
+  String get consentTurnedOffOnDevice;
 
-  /// No description provided for @settingsConsentBodyDirect.
+  /// The Terms of use page's title and its row in Settings, About (architecture.md D42, issue #604). Every terms string is a draft; the Hebrew is a draft for the owner's wording page.
   ///
   /// In en, this message translates to:
-  /// **'AI analysis is on by default: when you open or paste a menu, dish names, descriptions and option labels — and any questions you type about a menu — are sent straight from this device to Google\'s Gemini API, using your own API key. Nothing about you or your history is sent otherwise. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. The menu, its analysis, the venue name and city are also stored on KetoClub\'s server, with nothing that identifies you, so others can find them. Untick this to keep every menu on this device.'**
-  String get settingsConsentBodyDirect;
+  /// **'Terms of use'**
+  String get termsTitle;
 
-  /// No description provided for @consentDisclosureBodyDirect.
+  /// No description provided for @termsIntro.
   ///
   /// In en, this message translates to:
-  /// **'AI analysis is on by default: when you open or paste a menu, dish names, descriptions and option labels — and any questions you type about a menu — are sent straight from this device to Google\'s Gemini API, using your own API key. Nothing about you or your history is sent otherwise. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. The menu, its analysis, the venue name and city are also stored on KetoClub\'s server, with nothing that identifies you, so others can find them. Tap Turn off to keep every menu on this device.'**
-  String get consentDisclosureBodyDirect;
+  /// **'Using KetoClub means you accept these terms. They say where the menus you open go, and where your position goes.'**
+  String get termsIntro;
 
-  /// No description provided for @settingsConsentBodyDirectViaBackend.
+  /// No description provided for @termsMenusHeading.
   ///
   /// In en, this message translates to:
-  /// **'AI analysis is on by default: when you open or paste a menu, dish names, descriptions and option labels — and any questions you type about a menu — are sent from this device to KetoClub\'s server, which forwards them to Google\'s Gemini API for analysis. Your own API key is used only if the server cannot be reached. Nothing about you or your history is sent otherwise. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. The menu, its analysis, the venue name and city are also stored on KetoClub\'s server, with nothing that identifies you, so others can find them. Untick this to keep every menu on this device.'**
-  String get settingsConsentBodyDirectViaBackend;
+  /// **'Menus and their analysis'**
+  String get termsMenusHeading;
 
-  /// No description provided for @consentDisclosureBodyDirectViaBackend.
+  /// Terms of use, a build with KetoClub's server (D25, D32, D42).
   ///
   /// In en, this message translates to:
-  /// **'AI analysis is on by default: when you open or paste a menu, dish names, descriptions and option labels — and any questions you type about a menu — are sent from this device to KetoClub\'s server, which forwards them to Google\'s Gemini API for analysis. Your own API key is used only if the server cannot be reached. Nothing about you or your history is sent otherwise. Your position is sent to Wolt only when you search nearby, and is not stored. There are no analytics. The menu, its analysis, the venue name and city are also stored on KetoClub\'s server, with nothing that identifies you, so others can find them. Tap Turn off to keep every menu on this device.'**
-  String get consentDisclosureBodyDirectViaBackend;
+  /// **'Analysis by KetoClub\'s server is on from the start. To analyse a menu you open, paste or scan, the app sends KetoClub\'s server the menu\'s dish names, descriptions and option labels, the pages you scanned, or the address of the restaurant\'s website, and the server analyses the menu itself.'**
+  String get termsMenusServer;
 
-  /// No description provided for @settingsKeySection.
+  /// Terms of use, a build with KetoClub's server: the shared menu store (D24, D39, D46: only a menu whose restaurant was named and shared), the restaurant search (issue #651) and the prediction log (D31).
   ///
   /// In en, this message translates to:
-  /// **'Gemini API key'**
-  String get settingsKeySection;
+  /// **'When you name the restaurant a menu you scanned, pasted or read from its website came from, and choose to share it with everyone, the menu is kept on KetoClub\'s server with its analysis and the restaurant\'s name, address and place on the map, with nothing that identifies you, so others can find it. A menu you do not share stays on this device. To find the restaurant, the app sends the name you type to Photon, an OpenStreetMap search, only when you tap search. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier.'**
+  String get termsMenusKept;
 
-  /// No description provided for @settingsKeyBody.
+  /// Terms of use, a build with KetoClub's server: the install id is for rate limiting only (D12, D24).
   ///
   /// In en, this message translates to:
-  /// **'On this phone, AI analysis calls Google\'s Gemini API directly with your own key. You can create one for free in Google AI Studio. It is kept in this device\'s secure storage and sent only to Google.'**
-  String get settingsKeyBody;
+  /// **'The app also sends the server a random number made on this device, which the server uses only to limit how often one device can ask, and never keeps beside a menu. Apart from what these terms describe, nothing about you or your history is sent, and there are no analytics.'**
+  String get termsMenusInstallId;
 
-  /// No description provided for @settingsKeyBodyViaBackend.
+  /// Terms of use, a build with KetoClub's server: what the consent switch does. {section} is the Settings section's name.
   ///
   /// In en, this message translates to:
-  /// **'On this phone, AI analysis goes to KetoClub\'s server first. Your own key is used only if the server cannot be reached: then this device calls Google\'s Gemini API directly with it. You can create one for free in Google AI Studio. It is kept in this device\'s secure storage and sent only to Google.'**
-  String get settingsKeyBodyViaBackend;
+  /// **'You can turn analysis off in Settings, under {section}. Then no menu is sent to KetoClub\'s server to be analysed or kept, and pages you scan are not read; KetoClub\'s own rules judge menus on this device instead.'**
+  String termsMenusTurnOff(String section);
 
-  /// No description provided for @settingsKeyHint.
+  /// Terms of use, a build with no server (D32).
   ///
   /// In en, this message translates to:
-  /// **'Paste your Gemini API key'**
-  String get settingsKeyHint;
+  /// **'This version of KetoClub is not connected to KetoClub\'s server, so every menu is analysed on this device by KetoClub\'s own rules and no dish text leaves it. There are no analytics.'**
+  String get termsMenusOnDevice;
 
-  /// No description provided for @settingsKeySave.
+  /// No description provided for @termsLocationHeading.
   ///
   /// In en, this message translates to:
-  /// **'Save key'**
-  String get settingsKeySave;
+  /// **'Your position'**
+  String get termsLocationHeading;
 
-  /// No description provided for @settingsKeyPresent.
+  /// Terms of use, on a phone: the nearby search goes from the phone to Wolt (D17, D26, D39).
   ///
   /// In en, this message translates to:
-  /// **'A key is saved on this device.'**
-  String get settingsKeyPresent;
+  /// **'When you look for restaurants near you, the app sends your position to Wolt, which answers with the restaurants around it. KetoClub does not store your position. A city or street you choose instead is saved on this device only, and Wolt is asked about that place.'**
+  String get termsLocationPhone;
 
-  /// No description provided for @settingsKeyAbsent.
+  /// Terms of use, on a phone with KetoClub's server (D28).
   ///
   /// In en, this message translates to:
-  /// **'No key saved. KetoClub will use on-device rules.'**
-  String get settingsKeyAbsent;
+  /// **'A street search sends what you type to KetoClub\'s server and to Photon, an OpenStreetMap search service.'**
+  String get termsStreetSearchServer;
 
-  /// No description provided for @settingsKeyDelete.
+  /// Terms of use, on a phone with no server (D28).
   ///
   /// In en, this message translates to:
-  /// **'Remove key'**
-  String get settingsKeyDelete;
+  /// **'A street search sends what you type to Photon, an OpenStreetMap search service.'**
+  String get termsStreetSearchDirect;
+
+  /// Terms of use, in a web browser, which lists no restaurants (D39).
+  ///
+  /// In en, this message translates to:
+  /// **'In a web browser the app never asks for your position, so it is sent nowhere.'**
+  String get termsLocationWeb;
 
   /// No description provided for @settingsLanguage.
   ///
@@ -479,7 +533,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsAppearanceSystem.
   ///
   /// In en, this message translates to:
-  /// **'Follow device theme'**
+  /// **'Match my device'**
   String get settingsAppearanceSystem;
 
   /// No description provided for @settingsAppearanceLight.
@@ -493,84 +547,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Dark'**
   String get settingsAppearanceDark;
-
-  /// No description provided for @settingsNetCarbLimit.
-  ///
-  /// In en, this message translates to:
-  /// **'Net carb limit'**
-  String get settingsNetCarbLimit;
-
-  /// No description provided for @settingsNetCarbLimitBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Dishes above this are never green. Changing it re-analyses the next menu you open.'**
-  String get settingsNetCarbLimitBody;
-
-  /// No description provided for @settingsNetCarbLimitValue.
-  ///
-  /// In en, this message translates to:
-  /// **'{grams} g'**
-  String settingsNetCarbLimitValue(int grams);
-
-  /// No description provided for @settingsNetCarbLimitDecrease.
-  ///
-  /// In en, this message translates to:
-  /// **'Lower the net carb limit'**
-  String get settingsNetCarbLimitDecrease;
-
-  /// No description provided for @settingsNetCarbLimitIncrease.
-  ///
-  /// In en, this message translates to:
-  /// **'Raise the net carb limit'**
-  String get settingsNetCarbLimitIncrease;
-
-  /// No description provided for @settingsKetoRules.
-  ///
-  /// In en, this message translates to:
-  /// **'Your keto rules'**
-  String get settingsKetoRules;
-
-  /// No description provided for @settingsKetoRulesBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Each rule you turn on applies from the next menu you open.'**
-  String get settingsKetoRulesBody;
-
-  /// No description provided for @settingsSeedOilFree.
-  ///
-  /// In en, this message translates to:
-  /// **'Strict seed-oil free'**
-  String get settingsSeedOilFree;
-
-  /// No description provided for @settingsSeedOilFreeHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Flags canola, sunflower and soybean oil in fried dishes.'**
-  String get settingsSeedOilFreeHint;
-
-  /// No description provided for @settingsDairyFree.
-  ///
-  /// In en, this message translates to:
-  /// **'Dairy-free keto'**
-  String get settingsDairyFree;
-
-  /// No description provided for @settingsDairyFreeHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Treats cream, butter and cheese as a modification.'**
-  String get settingsDairyFreeHint;
-
-  /// No description provided for @settingsCarnivoreOnly.
-  ///
-  /// In en, this message translates to:
-  /// **'Carnivore only'**
-  String get settingsCarnivoreOnly;
-
-  /// No description provided for @settingsCarnivoreOnlyHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Greens only meat, fish, eggs — vegetables become yellow.'**
-  String get settingsCarnivoreOnlyHint;
 
   /// No description provided for @settingsFilter.
   ///
@@ -605,7 +581,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsClearCacheConfirmBody.
   ///
   /// In en, this message translates to:
-  /// **'This removes every menu saved on this device and clears your Recent list, including any menu you can currently open offline. Open a venue again to save it.'**
+  /// **'This removes every menu saved on this device and clears your Recent list and My places: the restaurants you liked and the dishes you marked. A menu you pasted or scanned cannot be opened again: paste or scan it once more to see it.'**
   String get settingsClearCacheConfirmBody;
 
   /// No description provided for @settingsClearCacheConfirmAction.
@@ -617,7 +593,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsCacheCleared.
   ///
   /// In en, this message translates to:
-  /// **'Saved menus and Recent list cleared.'**
+  /// **'Saved menus, Recent list and My places cleared.'**
   String get settingsCacheCleared;
 
   /// No description provided for @settingsAboutSection.
@@ -643,6 +619,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open-source licences'**
   String get settingsAboutLicences;
+
+  /// Under a package's name on the open-source licences page: how many licences it has (#611).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 licence} other{{count} licences}}'**
+  String licencesPackageCount(num count);
 
   /// No description provided for @settingsAboutPrivacy.
   ///
@@ -674,10 +656,16 @@ abstract class AppLocalizations {
   /// **'No connection, so the menu could not be read.'**
   String get fetchFailedOffline;
 
-  /// No description provided for @fetchFailedBlockedByBrowser.
+  /// No description provided for @fetchFailedBlockedByBrowserTitle.
   ///
   /// In en, this message translates to:
-  /// **'A web browser cannot read {platform} menus: {platform} blocks requests from other websites. Open this link in the KetoClub phone app instead.'**
+  /// **'Not available in a browser'**
+  String get fetchFailedBlockedByBrowserTitle;
+
+  /// A Wolt or 10bis link opened in a web browser, which KetoClub does not read there (architecture.md D39, issue #575). Names no phone app: none is released (issue #604).
+  ///
+  /// In en, this message translates to:
+  /// **'KetoClub cannot open {platform} menus in a web browser. Paste or photograph the menu in the Scan tab instead, or open the restaurant\'s own website.'**
   String fetchFailedBlockedByBrowser(String platform);
 
   /// No description provided for @fetchFailedNotFound.
@@ -710,6 +698,12 @@ abstract class AppLocalizations {
   /// **'KetoClub\'s server could not be reached, so the menu could not be read.'**
   String get fetchFailedBackendUnreachable;
 
+  /// KetoClub's server answered, but with a server error such as 503 (issue #608): kept apart from fetchFailedBackendUnreachable, where no answer came at all.
+  ///
+  /// In en, this message translates to:
+  /// **'KetoClub\'s server is unavailable right now, so the menu could not be read. Try again in a minute.'**
+  String get fetchFailedBackendUnavailable;
+
   /// No description provided for @venueSearchFailedOffline.
   ///
   /// In en, this message translates to:
@@ -734,22 +728,16 @@ abstract class AppLocalizations {
   /// **'Wolt changed how its restaurant search works, so KetoClub could not read the results. Please report this.'**
   String get venueSearchFailedPlatformChanged;
 
-  /// No description provided for @venueSearchFailedBlockedByBrowser.
+  /// The restaurant list asked for in a web browser (D39). Names no phone app: none is released (issue #604).
   ///
   /// In en, this message translates to:
-  /// **'A web browser cannot search Wolt directly. Use the KetoClub phone app, or paste a Wolt link instead.'**
+  /// **'A web browser cannot show the restaurant list. Paste or photograph a menu in the Scan tab instead, or open a restaurant\'s own website.'**
   String get venueSearchFailedBlockedByBrowser;
-
-  /// No description provided for @venueSearchFailedBackendUnreachable.
-  ///
-  /// In en, this message translates to:
-  /// **'KetoClub\'s server could not be reached, so the search could not run.'**
-  String get venueSearchFailedBackendUnreachable;
 
   /// No description provided for @analysisNotConfigured.
   ///
   /// In en, this message translates to:
-  /// **'AI analysis is not available on this build or server. Showing rule-based results.'**
+  /// **'Keton is not available on this build or server. Showing rule-based results.'**
   String get analysisNotConfigured;
 
   /// No description provided for @analysisOffline.
@@ -761,37 +749,37 @@ abstract class AppLocalizations {
   /// No description provided for @analysisTimeout.
   ///
   /// In en, this message translates to:
-  /// **'The AI model was too slow. Showing rule-based results.'**
+  /// **'KetoClub\'s server took too long to answer. Showing rule-based results.'**
   String get analysisTimeout;
 
   /// No description provided for @analysisRateLimited.
   ///
   /// In en, this message translates to:
-  /// **'The daily AI limit is used up. Showing rule-based results.'**
+  /// **'This device has reached KetoClub\'s analysis limit for now. Showing rule-based results.'**
   String get analysisRateLimited;
 
   /// No description provided for @analysisBadResponse.
   ///
   /// In en, this message translates to:
-  /// **'AI analysis failed ({detail}). Showing rule-based results.'**
+  /// **'KetoClub\'s analysis failed ({detail}). Showing rule-based results.'**
   String analysisBadResponse(String detail);
 
   /// No description provided for @analysisBadResponseNoDetail.
   ///
   /// In en, this message translates to:
-  /// **'The AI model gave an unusable answer. Showing rule-based results.'**
+  /// **'KetoClub\'s server gave an unusable answer. Showing rule-based results.'**
   String get analysisBadResponseNoDetail;
 
   /// No description provided for @analysisUnavailable.
   ///
   /// In en, this message translates to:
-  /// **'The AI service is busy right now. Showing rule-based results. Try again in a minute.'**
+  /// **'KetoClub\'s server is busy right now. Showing rule-based results. Try again in a minute.'**
   String get analysisUnavailable;
 
   /// No description provided for @analysisNoDishesFound.
   ///
   /// In en, this message translates to:
-  /// **'The AI could not identify any dishes on this menu.'**
+  /// **'KetoClub could not identify any dishes on this menu.'**
   String get analysisNoDishesFound;
 
   /// No description provided for @analysisBackendUnreachable.
@@ -803,20 +791,26 @@ abstract class AppLocalizations {
   /// No description provided for @analysisConsentWithheld.
   ///
   /// In en, this message translates to:
-  /// **'Allow AI analysis in Settings to analyse this menu. Showing rule-based results.'**
+  /// **'Allow analysis in Settings to analyse this menu. Showing rule-based results.'**
   String get analysisConsentWithheld;
 
-  /// No description provided for @analysisApiKeyMissing.
+  /// No description provided for @analysisTooLarge.
   ///
   /// In en, this message translates to:
-  /// **'Add your Gemini API key in Settings to analyse this menu. Showing rule-based results.'**
-  String get analysisApiKeyMissing;
+  /// **'This menu is too large for KetoClub\'s server. Showing rule-based results.'**
+  String get analysisTooLarge;
 
-  /// No description provided for @analysisApiKeyRejected.
+  /// No description provided for @analysisUnsupportedLanguage.
   ///
   /// In en, this message translates to:
-  /// **'Gemini rejected your API key. Check it in Settings. Showing rule-based results.'**
-  String get analysisApiKeyRejected;
+  /// **'This menu is in English. KetoClub reads Hebrew menus only for now, so it shows no verdicts for this one.'**
+  String get analysisUnsupportedLanguage;
+
+  /// No description provided for @analysisOtherLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'This menu is not in Hebrew. KetoClub reads Hebrew menus only for now, so it shows no verdicts for this one.'**
+  String get analysisOtherLanguage;
 
   /// No description provided for @pillSemanticLabel.
   ///
@@ -836,83 +830,29 @@ abstract class AppLocalizations {
   /// **'Hide the waiter script'**
   String get dishCardHideScript;
 
+  /// Screen-reader label of a dish card's closed waiter-script row: the dish's name tells one card's row from the next (issue #625).
+  ///
+  /// In en, this message translates to:
+  /// **'Ask your waiter about {dish}'**
+  String dishCardAskWaiterSemanticLabel(String dish);
+
+  /// Screen-reader label of a dish card's open waiter-script row (issue #625).
+  ///
+  /// In en, this message translates to:
+  /// **'Hide the waiter script for {dish}'**
+  String dishCardHideScriptSemanticLabel(String dish);
+
   /// No description provided for @dishCardScriptFallback.
   ///
   /// In en, this message translates to:
   /// **'Ask your waiter about a keto-friendly substitution.'**
   String get dishCardScriptFallback;
 
-  /// No description provided for @netCarbsChipLabel.
+  /// Screen-reader label of the engine chip for a result from KetoClub's own classifier (issue #528). The name and version come from the result's stamp, e.g. Keton and 0.4.
   ///
   /// In en, this message translates to:
-  /// **'~{grams}g net carbs (estimate)'**
-  String netCarbsChipLabel(String grams);
-
-  /// No description provided for @netCarbsChipSemanticLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Estimated net carbs, not confirmed: {grams} grams'**
-  String netCarbsChipSemanticLabel(String grams);
-
-  /// No description provided for @engineChipAiSemanticLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'AI engine, model {model}'**
-  String engineChipAiSemanticLabel(String model);
-
-  /// No description provided for @engineChipRulesSemanticLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Rules engine, not AI-verified: {reason}'**
-  String engineChipRulesSemanticLabel(String reason);
-
-  /// No description provided for @engineChipReasonNotConfigured.
-  ///
-  /// In en, this message translates to:
-  /// **'not configured'**
-  String get engineChipReasonNotConfigured;
-
-  /// No description provided for @engineChipReasonOffline.
-  ///
-  /// In en, this message translates to:
-  /// **'offline'**
-  String get engineChipReasonOffline;
-
-  /// No description provided for @engineChipReasonTimeout.
-  ///
-  /// In en, this message translates to:
-  /// **'timeout'**
-  String get engineChipReasonTimeout;
-
-  /// No description provided for @engineChipReasonRateLimited.
-  ///
-  /// In en, this message translates to:
-  /// **'rate limited'**
-  String get engineChipReasonRateLimited;
-
-  /// No description provided for @engineChipReasonBadResponse.
-  ///
-  /// In en, this message translates to:
-  /// **'AI error'**
-  String get engineChipReasonBadResponse;
-
-  /// No description provided for @engineChipReasonNoDishesFound.
-  ///
-  /// In en, this message translates to:
-  /// **'no dishes found'**
-  String get engineChipReasonNoDishesFound;
-
-  /// No description provided for @engineChipReasonBackendUnreachable.
-  ///
-  /// In en, this message translates to:
-  /// **'server unreachable'**
-  String get engineChipReasonBackendUnreachable;
-
-  /// No description provided for @engineChipReasonConsentWithheld.
-  ///
-  /// In en, this message translates to:
-  /// **'AI not allowed'**
-  String get engineChipReasonConsentWithheld;
+  /// **'{name} classifier, version {version}'**
+  String engineChipModelSemanticLabel(String name, String version);
 
   /// No description provided for @navExplore.
   ///
@@ -929,7 +869,7 @@ abstract class AppLocalizations {
   /// No description provided for @navSaved.
   ///
   /// In en, this message translates to:
-  /// **'Recent'**
+  /// **'My places'**
   String get navSaved;
 
   /// No description provided for @navSettings.
@@ -938,17 +878,275 @@ abstract class AppLocalizations {
   /// **'Settings'**
   String get navSettings;
 
-  /// No description provided for @savedPlaceholderTitle.
+  /// No description provided for @notFoundTitle.
   ///
   /// In en, this message translates to:
-  /// **'Recent menus'**
-  String get savedPlaceholderTitle;
+  /// **'Page not found'**
+  String get notFoundTitle;
+
+  /// No description provided for @notFoundBody.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no page at this address. The link may be old or mistyped.'**
+  String get notFoundBody;
+
+  /// No description provided for @notFoundAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to Explore'**
+  String get notFoundAction;
 
   /// No description provided for @savedPlaceholderBody.
   ///
   /// In en, this message translates to:
-  /// **'Every menu you open is listed here with its score and counts until you remove it. Menus opened in the last day also work offline.'**
+  /// **'Every menu you open is listed here with its score and counts until you remove it. Each one says how long its copy stays on this device.'**
   String get savedPlaceholderBody;
+
+  /// The empty Recent tab in a web browser, where menus come from pastes, scans and websites, not a restaurant list (issue #607).
+  ///
+  /// In en, this message translates to:
+  /// **'Every menu you paste, scan or read from a restaurant\'s website is listed here with its score and counts until you remove it. Each one says how long its copy stays on this device.'**
+  String get savedPlaceholderBodyWeb;
+
+  /// The My places tab's title (issue #655): the tab that was Recent.
+  ///
+  /// In en, this message translates to:
+  /// **'My places'**
+  String get myPlacesTitle;
+
+  /// No description provided for @myPlacesIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Restaurants you liked and what worked for you there. Kept on this device.'**
+  String get myPlacesIntro;
+
+  /// No description provided for @myPlacesChipLiked.
+  ///
+  /// In en, this message translates to:
+  /// **'Liked'**
+  String get myPlacesChipLiked;
+
+  /// No description provided for @myPlacesChipDishes.
+  ///
+  /// In en, this message translates to:
+  /// **'Dishes that worked'**
+  String get myPlacesChipDishes;
+
+  /// No description provided for @myPlacesChipRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent'**
+  String get myPlacesChipRecent;
+
+  /// No description provided for @myPlacesLikedHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{Liked, 1 place} other{Liked, {count} places}}'**
+  String myPlacesLikedHeading(int count);
+
+  /// No description provided for @myPlacesLikedEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No liked places yet. Tap the heart on a menu to keep the restaurant here.'**
+  String get myPlacesLikedEmpty;
+
+  /// No description provided for @myPlacesVisits.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 visit} other{{count} visits}}'**
+  String myPlacesVisits(int count);
+
+  /// No description provided for @myPlacesUsualLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Usual: {dish}'**
+  String myPlacesUsualLine(String dish);
+
+  /// No description provided for @myPlacesWorkedLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Worked: {dish}'**
+  String myPlacesWorkedLine(String dish);
+
+  /// No description provided for @myPlacesWorkedHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 dish worked} other{{count} dishes worked}}'**
+  String myPlacesWorkedHeading(int count);
+
+  /// No description provided for @myPlacesDishesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No dishes yet. After you eat, tap the thumbs on a dish in its menu to say how it went.'**
+  String get myPlacesDishesEmpty;
+
+  /// No description provided for @myPlacesDidNotWorkHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Did not work'**
+  String get myPlacesDidNotWorkHeading;
+
+  /// No description provided for @myPlacesSaidToWaiter.
+  ///
+  /// In en, this message translates to:
+  /// **'You said: {line}'**
+  String myPlacesSaidToWaiter(String line);
+
+  /// No description provided for @myPlacesNoteLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Note: {note}'**
+  String myPlacesNoteLine(String note);
+
+  /// No description provided for @myPlacesUnknownPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'A menu you opened'**
+  String get myPlacesUnknownPlace;
+
+  /// No description provided for @myPlacesLikeAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Like this restaurant'**
+  String get myPlacesLikeAction;
+
+  /// No description provided for @myPlacesUnlikeAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop liking this restaurant'**
+  String get myPlacesUnlikeAction;
+
+  /// No description provided for @myPlacesLastTimeHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Last time, {date}'**
+  String myPlacesLastTimeHeading(String date);
+
+  /// No description provided for @myPlacesLastTimeWorked.
+  ///
+  /// In en, this message translates to:
+  /// **'{dish}. It worked.'**
+  String myPlacesLastTimeWorked(String dish);
+
+  /// No description provided for @myPlacesShowUsualCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Show my usual order as a waiter card'**
+  String get myPlacesShowUsualCard;
+
+  /// No description provided for @myPlacesShowWorkedCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Show it as a waiter card'**
+  String get myPlacesShowWorkedCard;
+
+  /// No description provided for @myPlacesFeedbackAction.
+  ///
+  /// In en, this message translates to:
+  /// **'How did it go?'**
+  String get myPlacesFeedbackAction;
+
+  /// No description provided for @myPlacesFeedbackSemanticLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Say how {dish} went'**
+  String myPlacesFeedbackSemanticLabel(String dish);
+
+  /// No description provided for @myPlacesDishWorked.
+  ///
+  /// In en, this message translates to:
+  /// **'Worked for you'**
+  String get myPlacesDishWorked;
+
+  /// No description provided for @myPlacesDishDidNotWork.
+  ///
+  /// In en, this message translates to:
+  /// **'Did not work for you'**
+  String get myPlacesDishDidNotWork;
+
+  /// No description provided for @myPlacesDishUsual.
+  ///
+  /// In en, this message translates to:
+  /// **'Your usual order here'**
+  String get myPlacesDishUsual;
+
+  /// No description provided for @myPlacesOutcomeSemanticLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{status}: {dish}. Change what you said'**
+  String myPlacesOutcomeSemanticLabel(String status, String dish);
+
+  /// No description provided for @myPlacesFeedbackTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How was {dish}?'**
+  String myPlacesFeedbackTitle(String dish);
+
+  /// No description provided for @myPlacesFeedbackPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Your answer stays on this device.'**
+  String get myPlacesFeedbackPrivacy;
+
+  /// No description provided for @myPlacesFeedbackWorked.
+  ///
+  /// In en, this message translates to:
+  /// **'It worked'**
+  String get myPlacesFeedbackWorked;
+
+  /// No description provided for @myPlacesFeedbackDidNotWork.
+  ///
+  /// In en, this message translates to:
+  /// **'It did not'**
+  String get myPlacesFeedbackDidNotWork;
+
+  /// No description provided for @myPlacesFeedbackWaiterLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'What you said to the waiter'**
+  String get myPlacesFeedbackWaiterLabel;
+
+  /// No description provided for @myPlacesFeedbackNoteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'A note for yourself (optional)'**
+  String get myPlacesFeedbackNoteLabel;
+
+  /// No description provided for @myPlacesFeedbackNoteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For example: the sauce had sugar.'**
+  String get myPlacesFeedbackNoteHint;
+
+  /// No description provided for @myPlacesFeedbackUsual.
+  ///
+  /// In en, this message translates to:
+  /// **'Save as my usual order here'**
+  String get myPlacesFeedbackUsual;
+
+  /// No description provided for @myPlacesFeedbackUsualHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown as a ready waiter card next time'**
+  String get myPlacesFeedbackUsualHint;
+
+  /// No description provided for @myPlacesFeedbackSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get myPlacesFeedbackSave;
+
+  /// No description provided for @myPlacesFeedbackClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Forget my answer'**
+  String get myPlacesFeedbackClear;
+
+  /// No description provided for @myPlacesSettingsSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 place in My places} other{{count} places in My places}}'**
+  String myPlacesSettingsSummary(int count);
 
   /// No description provided for @savedLoading.
   ///
@@ -962,6 +1160,18 @@ abstract class AppLocalizations {
   /// **'{count, plural, one{1 dish} other{{count} dishes}}'**
   String savedEntryDishCount(num count);
 
+  /// Issue #641: a Recent row's dish count when its menu lists drinks or extras, in the words of the menu's 'Showing' line. {count} is the food dishes the counts beside it cover; {extras} the drinks and extras.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 dish} other{{count} dishes}}, {extras, plural, one{plus 1 drink or extra} other{plus {extras} drinks and extras}}'**
+  String savedEntryDishCountAndExtras(num count, num extras);
+
+  /// A Recent row's note for an English menu, which gets no verdicts for now (D40, #610).
+  ///
+  /// In en, this message translates to:
+  /// **'No verdicts: English menu'**
+  String get savedEntryNoVerdictsEnglish;
+
   /// No description provided for @savedRemove.
   ///
   /// In en, this message translates to:
@@ -974,10 +1184,10 @@ abstract class AppLocalizations {
   /// **'Remove {venue}'**
   String savedRemoveSemanticLabel(String venue);
 
-  /// No description provided for @savedRemovedMessage.
+  /// The bar after a Recent row is removed. The name sits between U+2068 and U+2069 (a first-strong isolate) and nothing follows it: a name cut with an ellipsis, or one in the other language, keeps its own direction, and no full stop lands beside its first word (issue #639).
   ///
   /// In en, this message translates to:
-  /// **'Removed {venue}.'**
+  /// **'Removed: ⁨{venue}⁩'**
   String savedRemovedMessage(String venue);
 
   /// No description provided for @savedExpiresMinutes.
@@ -1009,6 +1219,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Kept, no expiry'**
   String get savedKept;
+
+  /// On a pasted or scanned menu's row in Recent, in place of an expiry countdown: it is kept with no expiry because no platform holds another copy of it. Short enough for one line on a phone (#628).
+  ///
+  /// In en, this message translates to:
+  /// **'Kept: the only copy'**
+  String get savedScanKept;
 
   /// No description provided for @savedKeep.
   ///
@@ -1097,8 +1313,38 @@ abstract class AppLocalizations {
   /// No description provided for @discoveryEmptyBody.
   ///
   /// In en, this message translates to:
-  /// **'Use your location or choose a city to see restaurants nearby, search by name, or paste a Wolt link above to open its keto-classified menu.'**
+  /// **'Use your location or choose a city to see restaurants nearby, search by name, or paste a Wolt link or a restaurant\'s website above to open its keto-classified menu.'**
   String get discoveryEmptyBody;
+
+  /// Explore's opening line in a web browser, which lists no restaurants (architecture.md D39, issues #574, #607), above the two ways in.
+  ///
+  /// In en, this message translates to:
+  /// **'A web browser cannot list restaurants near you or open Wolt and 10bis menus. Here KetoClub reads a menu in two ways.'**
+  String get discoveryWebBody;
+
+  /// Web Explore: the heading of the card holding the website field (issue #607).
+  ///
+  /// In en, this message translates to:
+  /// **'From the restaurant\'s website'**
+  String get discoveryWebWebsiteTitle;
+
+  /// No description provided for @discoveryWebWebsiteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter its address and KetoClub looks for the menu there.'**
+  String get discoveryWebWebsiteBody;
+
+  /// Web Explore: the heading of the card leading to the Scan tab (issue #607).
+  ///
+  /// In en, this message translates to:
+  /// **'From the menu itself'**
+  String get discoveryWebScanTitle;
+
+  /// No description provided for @discoveryWebScanBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste its text, photograph its pages or upload a PDF in the Scan tab.'**
+  String get discoveryWebScanBody;
 
   /// No description provided for @discoveryDrinksGuideCard.
   ///
@@ -1262,10 +1508,10 @@ abstract class AppLocalizations {
   /// **'Too many street searches in a row. Wait a minute, then try again.'**
   String get placeSearchFailedRateLimited;
 
-  /// No description provided for @placeSearchFailedBackendUnreachable.
+  /// Neither KetoClub's server nor Photon, which a failed server falls back to, answered the street search (issue #599).
   ///
   /// In en, this message translates to:
-  /// **'KetoClub\'s server could not be reached, so the street search could not run.'**
+  /// **'The street search could not be reached. Check your connection, then try again.'**
   String get placeSearchFailedBackendUnreachable;
 
   /// No description provided for @placeSearchFailedProviderChanged.
@@ -1273,6 +1519,264 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The street search service answered in a way KetoClub could not read. Please report this.'**
   String get placeSearchFailedProviderChanged;
+
+  /// Heading of the step that names a scanned, pasted or website menu's restaurant, and of the menu screen's card that opens it (issue #651).
+  ///
+  /// In en, this message translates to:
+  /// **'Which restaurant is this?'**
+  String get namePlaceTitle;
+
+  /// No description provided for @namePlaceCardBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick its exact place to put this menu on KetoClub\'s map, for everyone to find.'**
+  String get namePlaceCardBody;
+
+  /// No description provided for @namePlaceCardAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Name the restaurant'**
+  String get namePlaceCardAction;
+
+  /// The menu screen's card once the menu is on the map: the place's name and address (issue #651).
+  ///
+  /// In en, this message translates to:
+  /// **'On the map as {place}.'**
+  String namePlaceCardShared(String place);
+
+  /// No description provided for @namePlaceCardKept.
+  ///
+  /// In en, this message translates to:
+  /// **'Named {place}. This menu stays on this device.'**
+  String namePlaceCardKept(String place);
+
+  /// No description provided for @namePlaceCardChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get namePlaceCardChange;
+
+  /// No description provided for @namePlaceIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{Pick the exact place so the menu lands on the right spot on the map. Your menu has 1 dish.} other{Pick the exact place so the menu lands on the right spot on the map. Your menu has {count} dishes.}}'**
+  String namePlaceIntro(num count);
+
+  /// No description provided for @namePlaceNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Restaurant name'**
+  String get namePlaceNameLabel;
+
+  /// The explicit action that sends the typed name to the place search; nothing is sent while typing (issue #651, D28).
+  ///
+  /// In en, this message translates to:
+  /// **'Search places for “{query}”'**
+  String namePlaceSearchAction(String query);
+
+  /// No description provided for @namePlaceSearchCaption.
+  ///
+  /// In en, this message translates to:
+  /// **'Sends what you typed to Photon, an OpenStreetMap search service.'**
+  String get namePlaceSearchCaption;
+
+  /// No description provided for @namePlaceSearching.
+  ///
+  /// In en, this message translates to:
+  /// **'Searching places…'**
+  String get namePlaceSearching;
+
+  /// No description provided for @namePlaceResultsHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Places that match'**
+  String get namePlaceResultsHeading;
+
+  /// No description provided for @namePlaceNoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'No place found for “{query}”. Check the spelling, or add it by hand.'**
+  String namePlaceNoMatch(String query);
+
+  /// No description provided for @namePlaceAttribution.
+  ///
+  /// In en, this message translates to:
+  /// **'Places from OpenStreetMap'**
+  String get namePlaceAttribution;
+
+  /// No description provided for @namePlaceSearchFailedOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection, so the place search could not run.'**
+  String get namePlaceSearchFailedOffline;
+
+  /// No description provided for @namePlaceSearchFailedTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'The place search took too long to answer. Try again in a moment.'**
+  String get namePlaceSearchFailedTimeout;
+
+  /// No description provided for @namePlaceSearchFailedRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many place searches in a row. Wait a minute, then try again.'**
+  String get namePlaceSearchFailedRateLimited;
+
+  /// No description provided for @namePlaceSearchFailedBackendUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'The place search could not be reached. Check your connection, then try again.'**
+  String get namePlaceSearchFailedBackendUnreachable;
+
+  /// No description provided for @namePlaceSearchFailedProviderChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'The place search service answered in a way KetoClub could not read. Please report this.'**
+  String get namePlaceSearchFailedProviderChanged;
+
+  /// No description provided for @namePlaceAddByHand.
+  ///
+  /// In en, this message translates to:
+  /// **'It is not in the list. Add the place by hand'**
+  String get namePlaceAddByHand;
+
+  /// No description provided for @namePlaceByHandHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Add the place by hand'**
+  String get namePlaceByHandHeading;
+
+  /// No description provided for @namePlaceByHandStreetLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Street and number'**
+  String get namePlaceByHandStreetLabel;
+
+  /// No description provided for @namePlaceBackToList.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the list of places'**
+  String get namePlaceBackToList;
+
+  /// No description provided for @namePlaceCheckingMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking the map…'**
+  String get namePlaceCheckingMap;
+
+  /// No description provided for @namePlaceOnMapNote.
+  ///
+  /// In en, this message translates to:
+  /// **'This restaurant is already on the map with a menu from {date}. Yours will replace it.'**
+  String namePlaceOnMapNote(String date);
+
+  /// No description provided for @namePlaceShareLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Share this menu with everyone. Without this it stays only in your Recent list.'**
+  String get namePlaceShareLabel;
+
+  /// No description provided for @namePlaceShareUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Menus in this language are not shared yet, so this one stays on this device.'**
+  String get namePlaceShareUnavailable;
+
+  /// No description provided for @namePlaceSubmitShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Put it on the map'**
+  String get namePlaceSubmitShare;
+
+  /// No description provided for @namePlaceSubmitKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Save the name'**
+  String get namePlaceSubmitKeep;
+
+  /// No description provided for @namePlaceShareFailedNotConfigured.
+  ///
+  /// In en, this message translates to:
+  /// **'The name is saved. This app has no KetoClub server set up, so the menu was not shared.'**
+  String get namePlaceShareFailedNotConfigured;
+
+  /// No description provided for @namePlaceShareFailedTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'The name is saved. The menu is too large to share.'**
+  String get namePlaceShareFailedTooLarge;
+
+  /// No description provided for @namePlaceShareFailedTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'The name is saved. KetoClub\'s server took too long to answer. Try again in a moment.'**
+  String get namePlaceShareFailedTimeout;
+
+  /// No description provided for @namePlaceShareFailedBackendUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'The name is saved. KetoClub\'s server could not be reached. Check your connection, then try again.'**
+  String get namePlaceShareFailedBackendUnreachable;
+
+  /// No description provided for @namePlaceShareFailedRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'The name is saved. Too many menus shared in a row. Wait a minute, then try again.'**
+  String get namePlaceShareFailedRateLimited;
+
+  /// No description provided for @namePlaceShareFailedRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'The name is saved. KetoClub\'s server did not accept this menu.'**
+  String get namePlaceShareFailedRejected;
+
+  /// No description provided for @namePlaceShareFailedBadResponse.
+  ///
+  /// In en, this message translates to:
+  /// **'The name is saved. KetoClub\'s server answered in a way the app could not read. Please report this.'**
+  String get namePlaceShareFailedBadResponse;
+
+  /// No description provided for @namePlaceDoneShared.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is on the map.'**
+  String namePlaceDoneShared(String name);
+
+  /// No description provided for @namePlaceDoneReplaced.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is on the map, with your menu in place of the last one.'**
+  String namePlaceDoneReplaced(String name);
+
+  /// No description provided for @namePlaceDoneKeptNotShared.
+  ///
+  /// In en, this message translates to:
+  /// **'Named {name}. The menu stays on this device.'**
+  String namePlaceDoneKeptNotShared(String name);
+
+  /// No description provided for @namePlaceDoneKeptConsentOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Named {name}. Analysis by KetoClub\'s server is off in Settings, so the menu stays on this device.'**
+  String namePlaceDoneKeptConsentOff(String name);
+
+  /// No description provided for @namePlaceDoneKeptLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Named {name}. Menus in this language are not shared yet, so the menu stays on this device.'**
+  String namePlaceDoneKeptLanguage(String name);
+
+  /// No description provided for @namePlaceDoneKeptOutsideMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Named {name}. Only places in Israel go on the map, so the menu stays on this device.'**
+  String namePlaceDoneKeptOutsideMap(String name);
+
+  /// No description provided for @namePlaceDoneKeptNoStore.
+  ///
+  /// In en, this message translates to:
+  /// **'Named {name}. This app has no map to share with, so the menu stays on this device.'**
+  String namePlaceDoneKeptNoStore(String name);
 
   /// No description provided for @discoveryLocating.
   ///
@@ -1382,24 +1886,6 @@ abstract class AppLocalizations {
   /// **'No restaurant in this list matches that filter.'**
   String get discoveryNoChipResults;
 
-  /// No description provided for @discoveryEstimateList.
-  ///
-  /// In en, this message translates to:
-  /// **'Quick score the rest (on-device rules)'**
-  String get discoveryEstimateList;
-
-  /// No description provided for @discoveryEstimateHint.
-  ///
-  /// In en, this message translates to:
-  /// **'The first restaurants are scored automatically with on-device rules, for food only. Open a restaurant for the full AI analysis.'**
-  String get discoveryEstimateHint;
-
-  /// No description provided for @discoveryEstimating.
-  ///
-  /// In en, this message translates to:
-  /// **'Estimating {done} of {total}…'**
-  String discoveryEstimating(int done, int total);
-
   /// No description provided for @loadingTalkCarbs.
   ///
   /// In en, this message translates to:
@@ -1508,6 +1994,12 @@ abstract class AppLocalizations {
   /// **'{count, plural, one{Showing 1 dish} other{Showing {count} dishes}}'**
   String menuShowingAll(num count);
 
+  /// Issue #605 (QA F7): the 'Showing' line when the list holds drinks or extras. {count} is the dishes the counters count (food); {extras} the drinks and extras, which they do not.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{Showing 1 dish} other{Showing {count} dishes}}, {extras, plural, one{plus 1 drink or extra} other{plus {extras} drinks and extras}}'**
+  String menuShowingAllAndExtras(num count, num extras);
+
   /// No description provided for @menuShowingGreen.
   ///
   /// In en, this message translates to:
@@ -1607,26 +2099,44 @@ abstract class AppLocalizations {
   /// No description provided for @legendNote.
   ///
   /// In en, this message translates to:
-  /// **'The same rules KetoClub sends to the AI model.'**
+  /// **'How KetoClub\'s rules define each verdict.'**
   String get legendNote;
 
   /// No description provided for @legendEngines.
   ///
   /// In en, this message translates to:
-  /// **'Rules: KetoClub\'s own keyword checks on the dish text, with no carb estimate. AI: Gemini reads the whole menu and estimates net carbs.'**
+  /// **'Rules: KetoClub\'s own keyword checks on the dish text, with no carb estimate.'**
   String get legendEngines;
+
+  /// Legend definition of the order-as-is verdict for a menu KetoClub's own classifier (Keton) analysed (issue #528). Draft wording, to confirm with the owner.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing in the dish text points to carbs: order it as printed.'**
+  String get legendKetonOrderAsIs;
+
+  /// No description provided for @legendKetonModifiable.
+  ///
+  /// In en, this message translates to:
+  /// **'Keto after a change or a question to the kitchen: follow the instruction on the card.'**
+  String get legendKetonModifiable;
+
+  /// No description provided for @legendKetonNonKeto.
+  ///
+  /// In en, this message translates to:
+  /// **'Built on carbs that no change can fix: skip it.'**
+  String get legendKetonNonKeto;
+
+  /// Legend line naming KetoClub's own classifier for a Keton result, in place of legendEngines (issue #528). {name} is the classifier's name from the result's stamp, e.g. Keton.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: KetoClub\'s own classifier. It reads each dish\'s text on KetoClub\'s server and gives no carb estimate.'**
+  String legendEngineModel(String name);
 
   /// No description provided for @legendFoodOnly.
   ///
   /// In en, this message translates to:
   /// **'The score and the counters cover food only. Drinks, sauces and extras are still judged and listed, but are not counted.'**
   String get legendFoodOnly;
-
-  /// No description provided for @legendBudget.
-  ///
-  /// In en, this message translates to:
-  /// **'Carb budget: after an AI analysis, a Filters field lets you set a net-carb budget for the meal. Rule-based results have no carb estimates, so it is not offered.'**
-  String get legendBudget;
 
   /// No description provided for @waiterCardCopyButton.
   ///
@@ -1637,8 +2147,14 @@ abstract class AppLocalizations {
   /// No description provided for @waiterCardCopied.
   ///
   /// In en, this message translates to:
-  /// **'Copied ✓'**
+  /// **'Copied'**
   String get waiterCardCopied;
+
+  /// Shown under the Copy text button of a waiter script, on a dish card and in the Waiter Card, when the browser or the device refused the clipboard (issue #625).
+  ///
+  /// In en, this message translates to:
+  /// **'The text could not be copied here.'**
+  String get waiterCardCopyFailed;
 
   /// No description provided for @waiterCardDone.
   ///
@@ -1646,23 +2162,29 @@ abstract class AppLocalizations {
   /// **'Done'**
   String get waiterCardDone;
 
-  /// No description provided for @waiterCardAfterText.
-  ///
-  /// In en, this message translates to:
-  /// **'With these changes, about {grams}g net carbs (estimate) — safe to order.'**
-  String waiterCardAfterText(String grams);
-
   /// No description provided for @dishCardAddNote.
   ///
   /// In en, this message translates to:
   /// **'Add a note'**
   String get dishCardAddNote;
 
+  /// Screen-reader label of a dish card's add-a-note button (issue #625); the tooltip stays the short dishCardAddNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a note to {dish}'**
+  String dishCardAddNoteSemanticLabel(String dish);
+
   /// No description provided for @dishCardEditNoteSemanticLabel.
   ///
   /// In en, this message translates to:
   /// **'Edit your note: {note}'**
   String dishCardEditNoteSemanticLabel(String note);
+
+  /// Screen-reader label of a dish card's note row, naming the dish (issue #625).
+  ///
+  /// In en, this message translates to:
+  /// **'Edit your note on {dish}: {note}'**
+  String dishCardEditNoteOfDishSemanticLabel(String dish, String note);
 
   /// No description provided for @noteEditorTitle.
   ///
@@ -1730,6 +2252,24 @@ abstract class AppLocalizations {
   /// **'No dishes match your search.'**
   String get menuNoResults;
 
+  /// No description provided for @menuNoResultsInGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'No dishes in this group.'**
+  String get menuNoResultsInGroup;
+
+  /// No description provided for @menuNoResultsAllUnread.
+  ///
+  /// In en, this message translates to:
+  /// **'KetoClub could not place any dish on this menu. They are all listed below.'**
+  String get menuNoResultsAllUnread;
+
+  /// No description provided for @menuUncountedHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Drinks and extras, not in the count'**
+  String get menuUncountedHeading;
+
   /// No description provided for @menuClearFilter.
   ///
   /// In en, this message translates to:
@@ -1796,6 +2336,12 @@ abstract class AppLocalizations {
   /// **'Grilled salmon\nCaesar salad, no croutons\nPasta carbonara'**
   String get scanPasteHint;
 
+  /// No description provided for @scanPasteDisclosure.
+  ///
+  /// In en, this message translates to:
+  /// **'When analysis by KetoClub\'s server is on, the text is sent to KetoClub\'s server to be analysed. The menu, its analysis, and the name and city you give it are also stored there, anonymously.'**
+  String get scanPasteDisclosure;
+
   /// No description provided for @scanAnalyse.
   ///
   /// In en, this message translates to:
@@ -1808,35 +2354,167 @@ abstract class AppLocalizations {
   /// **'KetoClub found no dishes in that text. Paste the menu with one dish per line.'**
   String get scanEmptyPaste;
 
-  /// No description provided for @sourceScanned.
+  /// Under the Scan tab's paste field when the paste is one web address (#580).
+  ///
+  /// In en, this message translates to:
+  /// **'This is a link, not the text of a menu.'**
+  String get scanPasteLinkNotice;
+
+  /// The Scan tab's paste button when the paste is a restaurant website's address (#580).
+  ///
+  /// In en, this message translates to:
+  /// **'Open this site\'s menu'**
+  String get scanPasteOpenSite;
+
+  /// What a menu read from photographed pages or a PDF is called: the label under its name, and its name when no dish is known (#609).
+  ///
+  /// In en, this message translates to:
+  /// **'Scanned menu'**
+  String get sourceScanned;
+
+  /// What a menu pasted as text is called: the label under its name, and its name when no dish is known (#609).
   ///
   /// In en, this message translates to:
   /// **'Pasted menu'**
-  String get sourceScanned;
+  String get sourcePasted;
 
-  /// No description provided for @sourceWithCity.
+  /// A scanned or pasted menu when nothing on the device says which it was, such as one no longer saved here (#609).
   ///
   /// In en, this message translates to:
-  /// **'{platform} · {city}'**
+  /// **'Scanned or pasted menu'**
+  String get sourceScanOrPaste;
+
+  /// The label under a website menu's name when that name is already the site's address (#609).
+  ///
+  /// In en, this message translates to:
+  /// **'Restaurant website'**
+  String get sourceWebsite;
+
+  /// A menu's source with the venue's city beside it. The city sits between U+2068 and U+2069 (a first-strong isolate), so a Hebrew city in an English line, or a Latin one in a Hebrew line, does not reorder the age that follows it (issue #638).
+  ///
+  /// In en, this message translates to:
+  /// **'{platform} · ⁨{city}⁩'**
   String sourceWithCity(String platform, String city);
 
   /// No description provided for @fetchFailedScanNotSaved.
   ///
   /// In en, this message translates to:
-  /// **'This pasted menu is no longer saved on this device. Paste it again to analyse it.'**
+  /// **'This menu is no longer saved on this device. Paste or scan it again to see it.'**
   String get fetchFailedScanNotSaved;
 
-  /// No description provided for @scannedMenuTitle.
+  /// The app bar and browser-tab title of the page for a pasted or scanned menu this device no longer keeps (issue #606).
   ///
   /// In en, this message translates to:
-  /// **'Scanned menu'**
-  String get scannedMenuTitle;
+  /// **'Menu no longer saved'**
+  String get fetchFailedScanNotSavedTitle;
 
-  /// No description provided for @scannedMenuReadByAi.
+  /// No description provided for @fetchFailedOfflineTitle.
   ///
   /// In en, this message translates to:
-  /// **'Read by AI from your pages'**
-  String get scannedMenuReadByAi;
+  /// **'No connection'**
+  String get fetchFailedOfflineTitle;
+
+  /// No description provided for @fetchFailedNotFoundTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Restaurant not found'**
+  String get fetchFailedNotFoundTitle;
+
+  /// No description provided for @fetchFailedNotARestaurantTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Not a restaurant'**
+  String get fetchFailedNotARestaurantTitle;
+
+  /// No description provided for @fetchFailedPlatformChangedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Menu format changed'**
+  String get fetchFailedPlatformChangedTitle;
+
+  /// No description provided for @fetchFailedUnsupportedSourceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Site not supported yet'**
+  String get fetchFailedUnsupportedSourceTitle;
+
+  /// No description provided for @fetchFailedBackendUnreachableTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not reach the server'**
+  String get fetchFailedBackendUnreachableTitle;
+
+  /// No description provided for @fetchFailedBackendUnavailableTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Server unavailable'**
+  String get fetchFailedBackendUnavailableTitle;
+
+  /// No description provided for @fetchFailedBackendRateLimitedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many requests'**
+  String get fetchFailedBackendRateLimitedTitle;
+
+  /// No description provided for @websiteMenuNotFoundTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No menu found'**
+  String get websiteMenuNotFoundTitle;
+
+  /// No description provided for @websitePageNotFoundTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Page not found'**
+  String get websitePageNotFoundTitle;
+
+  /// No description provided for @websiteDisallowedByRobotsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Site asks not to be read'**
+  String get websiteDisallowedByRobotsTitle;
+
+  /// No description provided for @websiteJsOnlyPageTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Menu needs JavaScript'**
+  String get websiteJsOnlyPageTitle;
+
+  /// No description provided for @websiteUnreachableTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not reach the site'**
+  String get websiteUnreachableTitle;
+
+  /// No description provided for @websiteRefusedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Site turned KetoClub away'**
+  String get websiteRefusedTitle;
+
+  /// No description provided for @websiteTooLargeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Menu too large'**
+  String get websiteTooLargeTitle;
+
+  /// No description provided for @websiteRateLimitedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Read a moment ago'**
+  String get websiteRateLimitedTitle;
+
+  /// The sixteen titles above, from fetchFailedOfflineTitle to this one: the app bar and browser-tab title of the page for a menu that could not be opened, one per reason (issue #623). Short: at 390px the app bar holds about 26 English characters and, in its wider Hebrew face, about 19.
+  ///
+  /// In en, this message translates to:
+  /// **'PDF menu not read'**
+  String get websitePdfUnreadTitle;
+
+  /// Under a scanned menu's header: the dishes were read from the user's own photographs or PDF, on KetoClub's server (D33, issue #506). Draft wording, to confirm with the owner (#558).
+  ///
+  /// In en, this message translates to:
+  /// **'Read from your pages'**
+  String get scannedMenuReadFromPages;
 
   /// No description provided for @scannedMenuViewPages.
   ///
@@ -1850,10 +2528,10 @@ abstract class AppLocalizations {
   /// **'Your pages'**
   String get scannedMenuPagesTitle;
 
-  /// No description provided for @scannedMenuPagesNote.
+  /// The note in the sheet that shows a scan's pages: reading a photograph can get a word wrong (D33, issue #506). Draft wording, to confirm with the owner (#558).
   ///
   /// In en, this message translates to:
-  /// **'Check the dish names against your pages: the AI may misread a word.'**
+  /// **'Check the dish names against your pages: a word may have been misread.'**
   String get scannedMenuPagesNote;
 
   /// No description provided for @scannedMenuPageLabel.
@@ -1874,6 +2552,18 @@ abstract class AppLocalizations {
   /// **'Close'**
   String get scannedMenuPagesClose;
 
+  /// The name of the button, in the full-screen view of one scanned page, that shows the page before it (#627).
+  ///
+  /// In en, this message translates to:
+  /// **'Previous page'**
+  String get scannedMenuPreviousPage;
+
+  /// The name of the button, in the full-screen view of one scanned page, that shows the page after it (#627).
+  ///
+  /// In en, this message translates to:
+  /// **'Next page'**
+  String get scannedMenuNextPage;
+
   /// No description provided for @scannedPageHeader.
   ///
   /// In en, this message translates to:
@@ -1889,7 +2579,7 @@ abstract class AppLocalizations {
   /// No description provided for @scannedPageUnknownExplain.
   ///
   /// In en, this message translates to:
-  /// **'The AI did not say which page these dishes are on.'**
+  /// **'KetoClub\'s reader could not tell which page these dishes are on.'**
   String get scannedPageUnknownExplain;
 
   /// No description provided for @scannedPageDishCount.
@@ -1928,6 +2618,84 @@ abstract class AppLocalizations {
   /// **'Read from this page'**
   String get scannedPagesReadFromPage;
 
+  /// No description provided for @scannedMenuPhotoTooSmall.
+  ///
+  /// In en, this message translates to:
+  /// **'This photo was too small to read well, so some dishes may be missing or misread. Take it again, closer to the menu.'**
+  String get scannedMenuPhotoTooSmall;
+
+  /// A scan of several pages, some read from photos too small to read well (#565). pages is their numbers, already joined.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Page {pages} was too small to read well, so some of its dishes may be missing or misread. Take it again, closer to the menu.} other{Pages {pages} were too small to read well, so some of their dishes may be missing or misread. Take them again, closer to the menu.}}'**
+  String scannedMenuPagesTooSmall(int count, String pages);
+
+  /// Some pages of a scan gave no text at all (#565, #588). pages is their numbers, already joined.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Page {pages} could not be read, so its dishes are missing from this menu. Take it again.} other{Pages {pages} could not be read, so their dishes are missing from this menu. Take them again.}}'**
+  String scannedMenuPagesUnread(int count, String pages);
+
+  /// A pasted, scanned or website menu that reached the dish limit (#581); count is the limit.
+  ///
+  /// In en, this message translates to:
+  /// **'KetoClub reads at most {count} dishes from one menu, so any dishes after the last one shown were not read.'**
+  String menuDishCapNotice(int count);
+
+  /// No description provided for @scannedMenuRetakeAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Take again'**
+  String get scannedMenuRetakeAction;
+
+  /// No description provided for @scanImprovingLine.
+  ///
+  /// In en, this message translates to:
+  /// **'KetoClub is reading your photos again, more closely…'**
+  String get scanImprovingLine;
+
+  /// No description provided for @scanImprovedNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'KetoClub read your photos again and updated the menu.'**
+  String get scanImprovedNotice;
+
+  /// No description provided for @menuImprovingLine.
+  ///
+  /// In en, this message translates to:
+  /// **'KetoClub is still checking the rest of the dishes…'**
+  String get menuImprovingLine;
+
+  /// Issue #605: the quiet line while Keton judges the dishes past the server's limit (D38). {count} food dishes are still being checked and left out of the counters and the keto score until then.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{KetoClub is still checking 1 dish, so it is not in the counters or the score yet…} other{KetoClub is still checking {count} dishes, so they are not in the counters or the score yet…}}'**
+  String menuImprovingCount(num count);
+
+  /// No description provided for @menuImprovedNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'KetoClub finished checking every dish and updated the menu.'**
+  String get menuImprovedNotice;
+
+  /// No description provided for @menuImproveStoppedNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'KetoClub could not finish checking the rest of the dishes, so their verdicts come from the rules only.'**
+  String get menuImproveStoppedNotice;
+
+  /// No description provided for @provisionalBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Still checking'**
+  String get provisionalBadge;
+
+  /// No description provided for @provisionalBadgeSemanticLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Not final yet: KetoClub is still checking this dish'**
+  String get provisionalBadgeSemanticLabel;
+
   /// No description provided for @scanScreenIntro.
   ///
   /// In en, this message translates to:
@@ -1958,6 +2726,42 @@ abstract class AppLocalizations {
   /// **'Scan the QR code on your table to open the restaurant\'s menu.'**
   String get scanScreenQrIntro;
 
+  /// The Scan tab's mode that opens a restaurant's own website (issue #598).
+  ///
+  /// In en, this message translates to:
+  /// **'Website'**
+  String get scanScreenModeWebsite;
+
+  /// No description provided for @scanWebsiteIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste the address of a restaurant\'s own website. KetoClub finds the menu on it, as a page or a PDF, and reads it.'**
+  String get scanWebsiteIntro;
+
+  /// No description provided for @scanWebsiteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Website address'**
+  String get scanWebsiteLabel;
+
+  /// No description provided for @scanWebsiteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'www.restaurant.co.il'**
+  String get scanWebsiteHint;
+
+  /// No description provided for @scanWebsiteOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the menu'**
+  String get scanWebsiteOpen;
+
+  /// No description provided for @scanWebsiteInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'That is not a website address. Paste one like www.restaurant.co.il.'**
+  String get scanWebsiteInvalid;
+
   /// No description provided for @scanScreenActionTakePhoto.
   ///
   /// In en, this message translates to:
@@ -1982,10 +2786,10 @@ abstract class AppLocalizations {
   /// **'Pages'**
   String get scanScreenPagesHeading;
 
-  /// No description provided for @scanScreenPageCount.
+  /// How many pages the Scan tab holds, and the most it can hold (#587).
   ///
   /// In en, this message translates to:
-  /// **'{count} of {max} pages'**
+  /// **'{count, plural, =1{1 page (up to {max})} other{{count} pages (up to {max})}}'**
   String scanScreenPageCount(int count, int max);
 
   /// No description provided for @scanScreenCapReached.
@@ -2021,8 +2825,56 @@ abstract class AppLocalizations {
   /// No description provided for @scanScreenReorderPage.
   ///
   /// In en, this message translates to:
-  /// **'Move page {number}. Drag to reorder'**
+  /// **'Drag to move page {number}'**
   String scanScreenReorderPage(int number);
+
+  /// The name of the button that moves one page a place up, for keyboards and screen readers (#615).
+  ///
+  /// In en, this message translates to:
+  /// **'Move page {number} up'**
+  String scanScreenMovePageUp(int number);
+
+  /// The name of the button that moves one page a place down, for keyboards and screen readers (#615).
+  ///
+  /// In en, this message translates to:
+  /// **'Move page {number} down'**
+  String scanScreenMovePageDown(int number);
+
+  /// Read out by a screen reader after a page was moved with its Move up or Move down button: where the page was and where it is now (#627). Never shown on screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Page {from} is now page {to} of {total}'**
+  String scanScreenPageMoved(int from, int to, int total);
+
+  /// On the notice when no dish was read from the pages (too small, blank) or the menu is in English (#627): opens the photo picker, and the photos picked replace the pages (#614).
+  ///
+  /// In en, this message translates to:
+  /// **'Choose photos again'**
+  String get scanScreenActionChooseAgain;
+
+  /// On the notice when no dish was read from the pages, or the menu is in English (#627): switches the Scan tab to pasting the menu's text (#614).
+  ///
+  /// In en, this message translates to:
+  /// **'Paste text instead'**
+  String get scanScreenActionPasteInstead;
+
+  /// No description provided for @scanScreenPageMarkTooSmall.
+  ///
+  /// In en, this message translates to:
+  /// **'Too small to read. Take it again, closer to the menu.'**
+  String get scanScreenPageMarkTooSmall;
+
+  /// Under one page's row, among several, while the notice below the list already says the marked pages are too small and to take them again: it only marks which page (#627).
+  ///
+  /// In en, this message translates to:
+  /// **'Too small to read'**
+  String get scanScreenPageMarkTooSmallShort;
+
+  /// No description provided for @scanScreenPageMarkUnread.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing could be read from this page. Take it again.'**
+  String get scanScreenPageMarkUnread;
 
   /// No description provided for @scanScreenPreviewPage.
   ///
@@ -2048,47 +2900,11 @@ abstract class AppLocalizations {
   /// **'Analyse pages'**
   String get scanScreenAnalysePages;
 
-  /// No description provided for @scanScreenDisclosureWeb.
-  ///
-  /// In en, this message translates to:
-  /// **'The pages are sent to KetoClub\'s server, which forwards them to Google\'s Gemini API to be read. The transcribed menu, its analysis, and the name and city you give it are also stored on KetoClub\'s server, anonymously.'**
-  String get scanScreenDisclosureWeb;
-
-  /// No description provided for @scanScreenDisclosureDirect.
-  ///
-  /// In en, this message translates to:
-  /// **'The pages are sent straight from this device to Google\'s Gemini API, using your own API key. The transcribed menu, its analysis, and the name and city you give it are also stored on KetoClub\'s server, anonymously.'**
-  String get scanScreenDisclosureDirect;
-
-  /// No description provided for @scanScreenDisclosureDirectViaBackend.
-  ///
-  /// In en, this message translates to:
-  /// **'The pages are sent from this device to KetoClub\'s server, which forwards them to Google\'s Gemini API to be read. Your own API key is used only if the server cannot be reached. The transcribed menu, its analysis, and the name and city you give it are also stored on KetoClub\'s server, anonymously.'**
-  String get scanScreenDisclosureDirectViaBackend;
-
   /// No description provided for @scanScreenSettingsLink.
   ///
   /// In en, this message translates to:
   /// **'Settings'**
   String get scanScreenSettingsLink;
-
-  /// No description provided for @scanScreenFailureNotConfigured.
-  ///
-  /// In en, this message translates to:
-  /// **'Scanning is not available on this build.'**
-  String get scanScreenFailureNotConfigured;
-
-  /// No description provided for @scanScreenFailureNeedsServer.
-  ///
-  /// In en, this message translates to:
-  /// **'Scanning needs KetoClub\'s server, and this build is not connected to one. Pasting the menu text still works.'**
-  String get scanScreenFailureNeedsServer;
-
-  /// No description provided for @scanScreenFailureServerNotConfigured.
-  ///
-  /// In en, this message translates to:
-  /// **'KetoClub\'s server is not set up to read menu pages yet. Pasting the menu text still works.'**
-  String get scanScreenFailureServerNotConfigured;
 
   /// No description provided for @scanScreenFailureOffline.
   ///
@@ -2099,25 +2915,25 @@ abstract class AppLocalizations {
   /// No description provided for @scanScreenFailureTimeout.
   ///
   /// In en, this message translates to:
-  /// **'The AI model was too slow. Your pages are kept; try again.'**
+  /// **'KetoClub\'s server took too long to read your pages. Your pages are kept; try again.'**
   String get scanScreenFailureTimeout;
 
   /// No description provided for @scanScreenFailureRateLimited.
   ///
   /// In en, this message translates to:
-  /// **'The daily AI limit is used up. Your pages are kept; try again later.'**
+  /// **'This device has reached KetoClub\'s scanning limit for now. Your pages are kept; try again later.'**
   String get scanScreenFailureRateLimited;
 
   /// No description provided for @scanScreenFailureBadResponse.
   ///
   /// In en, this message translates to:
-  /// **'The AI model gave an unusable answer. Your pages are kept; try again.'**
+  /// **'KetoClub\'s server gave an unusable answer. Your pages are kept; try again.'**
   String get scanScreenFailureBadResponse;
 
   /// No description provided for @scanScreenFailureUnavailable.
   ///
   /// In en, this message translates to:
-  /// **'The AI service is busy right now. Your pages are kept; try again in a minute.'**
+  /// **'KetoClub\'s server is busy right now. Your pages are kept; try again in a minute.'**
   String get scanScreenFailureUnavailable;
 
   /// No description provided for @scanScreenFailureNoDishesFound.
@@ -2135,32 +2951,92 @@ abstract class AppLocalizations {
   /// No description provided for @scanScreenFailureConsentWithheld.
   ///
   /// In en, this message translates to:
-  /// **'Scanning sends the pages to Google\'s Gemini API to be read. Allow AI analysis in Settings to scan a menu.'**
+  /// **'Scanning sends the pages to KetoClub\'s server to be read. Allow analysis in Settings to scan a menu.'**
   String get scanScreenFailureConsentWithheld;
 
-  /// No description provided for @scanScreenFailureApiKeyMissing.
+  /// No description provided for @scanScreenDisclosure.
   ///
   /// In en, this message translates to:
-  /// **'Add your Gemini API key in Settings to scan a menu.'**
-  String get scanScreenFailureApiKeyMissing;
+  /// **'The pages are sent to KetoClub\'s server to be read. The transcribed menu, its analysis, and the name and city you give it are also stored on KetoClub\'s server, anonymously.'**
+  String get scanScreenDisclosure;
 
-  /// No description provided for @scanScreenFailurePagesTooLarge.
+  /// No description provided for @scanScreenPhotosNotAvailable.
   ///
   /// In en, this message translates to:
-  /// **'Your pages are too large to send together, even after shrinking them. Remove a page and try again.'**
-  String get scanScreenFailurePagesTooLarge;
+  /// **'Reading photographs and PDFs is not available yet. Paste the menu\'s text instead, or open the restaurant\'s own website.'**
+  String get scanScreenPhotosNotAvailable;
 
-  /// No description provided for @scanScreenFailureApiKeyRejected.
+  /// The pages do not fit one request even shrunk (#298); count is how many pages the scan holds (#587).
   ///
   /// In en, this message translates to:
-  /// **'Gemini rejected your API key. Check it in Settings, then try again.'**
-  String get scanScreenFailureApiKeyRejected;
+  /// **'{count, plural, =1{This page is too large to send, even after shrinking it. Choose a smaller photo or PDF.} other{Your pages are too large to send together, even after shrinking them. Remove a page and try again.}}'**
+  String scanScreenFailurePagesTooLarge(int count);
+
+  /// The server refused the scan as too large (413); count is how many pages the scan holds (#587).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{KetoClub\'s server says this page is too large to send. Choose a smaller photo or PDF.} other{KetoClub\'s server says these pages are too large to send. Remove a page and try again.}}'**
+  String scanScreenFailureTooLarge(int count);
+
+  /// No description provided for @scanScreenFailureUnsupportedLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'This menu is in English. KetoClub reads Hebrew menus only for now.'**
+  String get scanScreenFailureUnsupportedLanguage;
+
+  /// No description provided for @scanScreenFailureOtherLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'This menu is not in Hebrew. KetoClub reads Hebrew menus only for now.'**
+  String get scanScreenFailureOtherLanguage;
+
+  /// No dish was read and a page was too small to read (#588); count is how many pages the scan holds.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{This photo is too small to read. Take it again, closer to the menu.} other{No dishes could be read: the marked pages are too small to read. Take them again, closer to the menu.}}'**
+  String scanScreenFailureTooSmall(int count);
+
+  /// No dish was read and no page held writing: a blank page, a photo of the food (#588); count is how many pages the scan holds.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{No writing was found on this page. Photograph the menu itself, or paste its text instead.} other{No writing was found on these pages. Photograph the menu itself, or paste its text instead.}}'**
+  String scanScreenFailureNoText(int count);
+
+  /// No description provided for @scanScreenShrinkingPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Making the PDF smaller to send…'**
+  String get scanScreenShrinkingPdf;
+
+  /// No description provided for @scanScreenPdfNotShrunk.
+  ///
+  /// In en, this message translates to:
+  /// **'This PDF could not be made small enough to send, so it was not added. Try photographing its pages instead.'**
+  String get scanScreenPdfNotShrunk;
+
+  /// No description provided for @scanScreenPdfPagesLeftOut.
+  ///
+  /// In en, this message translates to:
+  /// **'{sent, plural, =1{This PDF has {total} pages. Only its first page will be read.} other{This PDF has {total} pages. Only its first {sent} pages will be read.}}'**
+  String scanScreenPdfPagesLeftOut(int sent, int total);
+
+  /// No description provided for @scanScreenPdfPicturesNotRead.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{One more page of this PDF is a picture with no text. Only {max} such pages are read at a time, so it will not be read.} other{{count} more pages of this PDF are pictures with no text. Only {max} such pages are read at a time, so they will not be read.}}'**
+  String scanScreenPdfPicturesNotRead(int count, int max);
 
   /// No description provided for @websiteMenuNotFound.
   ///
   /// In en, this message translates to:
   /// **'KetoClub could not find a menu it can read on {site}.'**
   String websiteMenuNotFound(String site);
+
+  /// No description provided for @websitePageNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Page not found on {site}. Check the address.'**
+  String websitePageNotFound(String site);
 
   /// No description provided for @websiteDisallowedByRobots.
   ///
@@ -2177,8 +3053,14 @@ abstract class AppLocalizations {
   /// No description provided for @websiteUnreachable.
   ///
   /// In en, this message translates to:
-  /// **'{site} did not answer. Try again later.'**
+  /// **'KetoClub could not reach {site}. Check the address and try again later, or paste or photograph the menu in the Scan tab.'**
   String websiteUnreachable(String site);
+
+  /// A restaurant website answered and refused to be read: a 401, 403, 429 or 451, or a bot protection's challenge (issue #617). No Try again is offered: asking again gets the same answer.
+  ///
+  /// In en, this message translates to:
+  /// **'{site} turned KetoClub\'s request away, so its menu cannot be read from the site. Paste or photograph the menu in the Scan tab instead.'**
+  String websiteRefused(String site);
 
   /// No description provided for @websiteTooLarge.
   ///
@@ -2195,19 +3077,19 @@ abstract class AppLocalizations {
   /// No description provided for @websitePdfUnread.
   ///
   /// In en, this message translates to:
-  /// **'The menu on {site} is a PDF, which only AI analysis can read, and it could not be read now. Check AI analysis in Settings, then try again.'**
+  /// **'The menu on {site} is a PDF, which only KetoClub\'s server can read, and it could not be read now. Try again later.'**
   String websitePdfUnread(String site);
 
   /// No description provided for @websitePdfUnreadBecause.
   ///
   /// In en, this message translates to:
-  /// **'The menu on {site} is a PDF, which only AI analysis can read. {why}'**
+  /// **'The menu on {site} is a PDF, which only KetoClub\'s server can read. {why}'**
   String websitePdfUnreadBecause(String site, String why);
 
   /// No description provided for @websitePdfWhyNotConfigured.
   ///
   /// In en, this message translates to:
-  /// **'AI analysis is not available on this build or server.'**
+  /// **'Reading PDFs is not available on this build or server.'**
   String get websitePdfWhyNotConfigured;
 
   /// No description provided for @websitePdfWhyOffline.
@@ -2219,25 +3101,25 @@ abstract class AppLocalizations {
   /// No description provided for @websitePdfWhyTimeout.
   ///
   /// In en, this message translates to:
-  /// **'The AI model was too slow. Try again.'**
+  /// **'KetoClub\'s server took too long to read it. Try again.'**
   String get websitePdfWhyTimeout;
 
   /// No description provided for @websitePdfWhyRateLimited.
   ///
   /// In en, this message translates to:
-  /// **'The daily AI limit is used up. Try again later.'**
+  /// **'This device has reached KetoClub\'s limit for now. Try again later.'**
   String get websitePdfWhyRateLimited;
 
   /// No description provided for @websitePdfWhyBadResponse.
   ///
   /// In en, this message translates to:
-  /// **'The AI model gave an unusable answer. Try again.'**
+  /// **'KetoClub\'s server gave an unusable answer. Try again.'**
   String get websitePdfWhyBadResponse;
 
   /// No description provided for @websitePdfWhyUnavailable.
   ///
   /// In en, this message translates to:
-  /// **'The AI service is busy right now. Try again in a minute.'**
+  /// **'KetoClub\'s server is busy right now. Try again in a minute.'**
   String get websitePdfWhyUnavailable;
 
   /// No description provided for @websitePdfWhyNoDishesFound.
@@ -2255,20 +3137,26 @@ abstract class AppLocalizations {
   /// No description provided for @websitePdfWhyConsentWithheld.
   ///
   /// In en, this message translates to:
-  /// **'Allow AI analysis in Settings to read it.'**
+  /// **'Allow analysis in Settings to read it.'**
   String get websitePdfWhyConsentWithheld;
 
-  /// No description provided for @websitePdfWhyApiKeyMissing.
+  /// No description provided for @websitePdfWhyTooLarge.
   ///
   /// In en, this message translates to:
-  /// **'Add your Gemini API key in Settings to read it.'**
-  String get websitePdfWhyApiKeyMissing;
+  /// **'It is too large for KetoClub\'s server.'**
+  String get websitePdfWhyTooLarge;
 
-  /// No description provided for @websitePdfWhyApiKeyRejected.
+  /// No description provided for @websitePdfWhyUnsupportedLanguage.
   ///
   /// In en, this message translates to:
-  /// **'Gemini rejected your API key. Check it in Settings.'**
-  String get websitePdfWhyApiKeyRejected;
+  /// **'It is in English, and KetoClub reads Hebrew menus only for now.'**
+  String get websitePdfWhyUnsupportedLanguage;
+
+  /// No description provided for @websitePdfWhyOtherLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'It is not in Hebrew, and KetoClub reads Hebrew menus only for now.'**
+  String get websitePdfWhyOtherLanguage;
 
   /// No description provided for @fetchFailedBackendRateLimited.
   ///
@@ -2293,6 +3181,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The file could not be opened. Try again.'**
   String get scanPickFailed;
+
+  /// No description provided for @scanPickNotAnImage.
+  ///
+  /// In en, this message translates to:
+  /// **'That file is not a photo, so it was not added. Choose a JPEG, PNG or WebP picture.'**
+  String get scanPickNotAnImage;
+
+  /// No description provided for @scanPickNotAPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'That file is not a PDF, so it was not added.'**
+  String get scanPickNotAPdf;
+
+  /// Some files picked were not photos and were left out; the others were added (#588).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{One file is not a photo, so it was not added.} other{{count} files are not photos, so they were not added.}}'**
+  String scanPickSkipped(int count);
 
   /// No description provided for @scanQrAction.
   ///
@@ -2335,30 +3241,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This QR code does not lead to a menu KetoClub can read. Photograph the menu instead.'**
   String get scanQrPhotographInstead;
-
-  /// No description provided for @carbBudgetFieldLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Budget for tonight (g)'**
-  String get carbBudgetFieldLabel;
-
-  /// No description provided for @carbBudgetFieldHint.
-  ///
-  /// In en, this message translates to:
-  /// **'e.g. 20'**
-  String get carbBudgetFieldHint;
-
-  /// No description provided for @carbBudgetFieldClear.
-  ///
-  /// In en, this message translates to:
-  /// **'Clear budget'**
-  String get carbBudgetFieldClear;
-
-  /// No description provided for @netCarbsChipLeavesSuffix.
-  ///
-  /// In en, this message translates to:
-  /// **' · leaves {grams}g'**
-  String netCarbsChipLeavesSuffix(int grams);
 
   /// No description provided for @hiddenCarbsSectionLabel.
   ///
@@ -2414,101 +3296,383 @@ abstract class AppLocalizations {
   /// **'Estimated net carbs, not confirmed: {range}'**
   String drinksGuideCarbsSemanticLabel(String range);
 
-  /// No description provided for @actionAskAboutMenu.
+  /// What a screen reader says for a drink's Copy button in the drinks guide, naming the drink (issue #642).
   ///
   /// In en, this message translates to:
-  /// **'Ask about this menu'**
-  String get actionAskAboutMenu;
+  /// **'Copy text for {drink}'**
+  String drinksGuideCopySemanticLabel(String drink);
 
-  /// No description provided for @menuQuestionSheetTitle.
+  /// The first tab's label: the restaurant map (issue #653).
   ///
   /// In en, this message translates to:
-  /// **'Ask about this menu'**
-  String get menuQuestionSheetTitle;
+  /// **'Map'**
+  String get mapNavLabel;
 
-  /// No description provided for @menuQuestionSheetHint.
+  /// No description provided for @mapSearchHint.
   ///
   /// In en, this message translates to:
-  /// **'e.g. Which dishes are dairy-free?'**
-  String get menuQuestionSheetHint;
+  /// **'Search a restaurant by name'**
+  String get mapSearchHint;
 
-  /// No description provided for @menuQuestionSheetAsk.
+  /// No description provided for @mapSearchClear.
   ///
   /// In en, this message translates to:
-  /// **'Ask'**
-  String get menuQuestionSheetAsk;
+  /// **'Clear the search'**
+  String get mapSearchClear;
 
-  /// No description provided for @menuQuestionSheetLoading.
+  /// No description provided for @mapFiltersButton.
   ///
   /// In en, this message translates to:
-  /// **'Asking…'**
-  String get menuQuestionSheetLoading;
+  /// **'Filters'**
+  String get mapFiltersButton;
 
-  /// No description provided for @menuQuestionSheetAskAnother.
+  /// No description provided for @mapFiltersButtonCount.
   ///
   /// In en, this message translates to:
-  /// **'Ask another question'**
-  String get menuQuestionSheetAskAnother;
+  /// **'{count, plural, one{Filters, 1 on} other{Filters, {count} on}}'**
+  String mapFiltersButtonCount(num count);
 
-  /// No description provided for @menuQuestionFailedNotConfigured.
+  /// No description provided for @mapShowList.
   ///
   /// In en, this message translates to:
-  /// **'AI is not available on this build, so the question could not be answered.'**
-  String get menuQuestionFailedNotConfigured;
+  /// **'List'**
+  String get mapShowList;
 
-  /// No description provided for @menuQuestionFailedOffline.
+  /// No description provided for @mapShowMap.
   ///
   /// In en, this message translates to:
-  /// **'You look offline. Reconnect and try asking again.'**
-  String get menuQuestionFailedOffline;
+  /// **'Map'**
+  String get mapShowMap;
 
-  /// No description provided for @menuQuestionFailedTimeout.
+  /// No description provided for @mapCentreOnMe.
   ///
   /// In en, this message translates to:
-  /// **'The AI model was too slow. Try asking again.'**
-  String get menuQuestionFailedTimeout;
+  /// **'Centre on my location'**
+  String get mapCentreOnMe;
 
-  /// No description provided for @menuQuestionFailedRateLimited.
+  /// No description provided for @mapLocationDenied.
   ///
   /// In en, this message translates to:
-  /// **'The daily AI limit is used up. Try again later.'**
-  String get menuQuestionFailedRateLimited;
+  /// **'KetoClub cannot use your location. Choose a location instead.'**
+  String get mapLocationDenied;
 
-  /// No description provided for @menuQuestionFailedBadResponse.
+  /// No description provided for @mapLocationUnavailable.
   ///
   /// In en, this message translates to:
-  /// **'The AI gave an unusable answer. Try asking in a different way.'**
-  String get menuQuestionFailedBadResponse;
+  /// **'Your location could not be found. Choose a location instead.'**
+  String get mapLocationUnavailable;
 
-  /// No description provided for @menuQuestionFailedUnavailable.
+  /// No description provided for @mapAround.
   ///
   /// In en, this message translates to:
-  /// **'The AI service is busy right now. Try asking again in a minute.'**
-  String get menuQuestionFailedUnavailable;
+  /// **'Around {place}'**
+  String mapAround(String place);
 
-  /// No description provided for @menuQuestionFailedBackendUnreachable.
+  /// No description provided for @mapPinSemantic.
   ///
   /// In en, this message translates to:
-  /// **'KetoClub\'s server could not be reached. Try asking again.'**
-  String get menuQuestionFailedBackendUnreachable;
+  /// **'{name}, keto score {score}'**
+  String mapPinSemantic(String name, String score);
 
-  /// No description provided for @menuQuestionFailedConsentWithheld.
+  /// No description provided for @mapPinNoScoreSemantic.
   ///
   /// In en, this message translates to:
-  /// **'Allow AI analysis in Settings to ask questions about a menu.'**
-  String get menuQuestionFailedConsentWithheld;
+  /// **'{name}, no keto score yet'**
+  String mapPinNoScoreSemantic(String name);
 
-  /// No description provided for @menuQuestionFailedApiKeyMissing.
+  /// No description provided for @mapPinSelectedHint.
   ///
   /// In en, this message translates to:
-  /// **'Add your Gemini API key in Settings to ask questions about a menu.'**
-  String get menuQuestionFailedApiKeyMissing;
+  /// **'Selected'**
+  String get mapPinSelectedHint;
 
-  /// No description provided for @menuQuestionFailedApiKeyRejected.
+  /// No description provided for @mapUnnamedRestaurant.
   ///
   /// In en, this message translates to:
-  /// **'Gemini rejected your API key. Check it in Settings, then try asking again.'**
-  String get menuQuestionFailedApiKeyRejected;
+  /// **'Unnamed restaurant'**
+  String get mapUnnamedRestaurant;
+
+  /// No description provided for @mapNoScore.
+  ///
+  /// In en, this message translates to:
+  /// **'No keto score yet'**
+  String get mapNoScore;
+
+  /// No description provided for @mapOpenMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the menu'**
+  String get mapOpenMenu;
+
+  /// No description provided for @mapAboutPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'About this place'**
+  String get mapAboutPlace;
+
+  /// No description provided for @mapCloseCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get mapCloseCard;
+
+  /// No description provided for @mapSourceScan.
+  ///
+  /// In en, this message translates to:
+  /// **'Photographed or pasted'**
+  String get mapSourceScan;
+
+  /// No description provided for @mapSourceWebsite.
+  ///
+  /// In en, this message translates to:
+  /// **'From the restaurant\'s website'**
+  String get mapSourceWebsite;
+
+  /// No description provided for @mapLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Finding restaurants…'**
+  String get mapLoading;
+
+  /// No description provided for @mapNoBackendTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No restaurants on the map yet'**
+  String get mapNoBackendTitle;
+
+  /// No description provided for @mapNoBackendBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Restaurants appear here when diners add their menus. Meanwhile, scan or paste a menu to check its dishes.'**
+  String get mapNoBackendBody;
+
+  /// No description provided for @mapScanAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan a menu'**
+  String get mapScanAction;
+
+  /// No description provided for @mapEmptyArea.
+  ///
+  /// In en, this message translates to:
+  /// **'No restaurants here yet. Scan a menu to add the first.'**
+  String get mapEmptyArea;
+
+  /// No description provided for @mapNoMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'No restaurant here matches your search and filters.'**
+  String get mapNoMatches;
+
+  /// No description provided for @mapResetFilters.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset filters'**
+  String get mapResetFilters;
+
+  /// No description provided for @mapTruncated.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} restaurants shown here. Zoom in to see the rest.'**
+  String mapTruncated(num count);
+
+  /// No description provided for @mapFailureNotConfigured.
+  ///
+  /// In en, this message translates to:
+  /// **'This version of the app has no restaurant map.'**
+  String get mapFailureNotConfigured;
+
+  /// No description provided for @mapFailureTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'The map\'s restaurants took too long to arrive.'**
+  String get mapFailureTimeout;
+
+  /// No description provided for @mapFailureUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'KetoClub\'s server could not be reached, so the map has no restaurants.'**
+  String get mapFailureUnreachable;
+
+  /// No description provided for @mapFailureRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'The map was moved many times in a row. Wait a moment, then try again.'**
+  String get mapFailureRateLimited;
+
+  /// No description provided for @mapFailureNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'This restaurant is no longer on the map.'**
+  String get mapFailureNotFound;
+
+  /// No description provided for @mapFailureBadResponse.
+  ///
+  /// In en, this message translates to:
+  /// **'KetoClub\'s server sent something the app cannot read.'**
+  String get mapFailureBadResponse;
+
+  /// No description provided for @mapExploreLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Search Wolt and 10bis nearby'**
+  String get mapExploreLink;
+
+  /// No description provided for @mapFiltersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter the map'**
+  String get mapFiltersTitle;
+
+  /// No description provided for @mapFiltersClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get mapFiltersClose;
+
+  /// No description provided for @mapFiltersScoreHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Keto score'**
+  String get mapFiltersScoreHeading;
+
+  /// No description provided for @mapFiltersAny.
+  ///
+  /// In en, this message translates to:
+  /// **'Any'**
+  String get mapFiltersAny;
+
+  /// No description provided for @mapFiltersScoreAtLeast.
+  ///
+  /// In en, this message translates to:
+  /// **'{score}+'**
+  String mapFiltersScoreAtLeast(int score);
+
+  /// No description provided for @mapFiltersScoreSemantic.
+  ///
+  /// In en, this message translates to:
+  /// **'Keto score {score} or more'**
+  String mapFiltersScoreSemantic(int score);
+
+  /// No description provided for @mapFiltersDistanceHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Distance'**
+  String get mapFiltersDistanceHeading;
+
+  /// No description provided for @mapFiltersDistanceKm.
+  ///
+  /// In en, this message translates to:
+  /// **'{km} km'**
+  String mapFiltersDistanceKm(int km);
+
+  /// No description provided for @mapFiltersDistanceNeedsPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a location or centre the map on yours to filter by distance.'**
+  String get mapFiltersDistanceNeedsPlace;
+
+  /// No description provided for @mapFiltersShowOnlyHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Show only'**
+  String get mapFiltersShowOnlyHeading;
+
+  /// No description provided for @mapFiltersOrderAsIs.
+  ///
+  /// In en, this message translates to:
+  /// **'Has dishes to order as-is'**
+  String get mapFiltersOrderAsIs;
+
+  /// No description provided for @mapFiltersOrderAsIsCaption.
+  ///
+  /// In en, this message translates to:
+  /// **'At least one dish needs no changes'**
+  String get mapFiltersOrderAsIsCaption;
+
+  /// No description provided for @mapFiltersSourceHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Added from'**
+  String get mapFiltersSourceHeading;
+
+  /// No description provided for @mapFiltersSourceAny.
+  ///
+  /// In en, this message translates to:
+  /// **'Anywhere'**
+  String get mapFiltersSourceAny;
+
+  /// No description provided for @mapFiltersReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get mapFiltersReset;
+
+  /// No description provided for @mapFiltersApply.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No restaurants match} one{Show 1 restaurant} other{Show {count} restaurants}}'**
+  String mapFiltersApply(num count);
+
+  /// No description provided for @mapChipScore.
+  ///
+  /// In en, this message translates to:
+  /// **'Score {score}+'**
+  String mapChipScore(int score);
+
+  /// No description provided for @mapChipRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the filter {name}'**
+  String mapChipRemove(String name);
+
+  /// No description provided for @mapRestaurantTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Restaurant'**
+  String get mapRestaurantTitle;
+
+  /// No description provided for @mapRestaurantLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading the restaurant…'**
+  String get mapRestaurantLoading;
+
+  /// No description provided for @mapRestaurantScoreCaption.
+  ///
+  /// In en, this message translates to:
+  /// **'Keto score, from the menu'**
+  String get mapRestaurantScoreCaption;
+
+  /// No description provided for @mapRestaurantNoAnalysis.
+  ///
+  /// In en, this message translates to:
+  /// **'This menu has no verdicts yet. Open it to check its dishes.'**
+  String get mapRestaurantNoAnalysis;
+
+  /// No description provided for @mapRestaurantOpenFullMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{Open the full menu (1 dish)} other{Open the full menu ({count} dishes)}}'**
+  String mapRestaurantOpenFullMenu(num count);
+
+  /// No description provided for @mapRestaurantUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Menu added or updated on {date}'**
+  String mapRestaurantUpdated(String date);
+
+  /// No description provided for @mapRestaurantCountsHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Dishes on this menu'**
+  String get mapRestaurantCountsHeading;
+
+  /// No description provided for @mapOpenMenuFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The menu could not be opened. {reason}'**
+  String mapOpenMenuFailed(String reason);
 }
 
 class _AppLocalizationsDelegate

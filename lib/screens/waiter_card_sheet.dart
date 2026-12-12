@@ -19,9 +19,7 @@ import 'package:ketoclub/widgets/waiter_script_widget.dart';
 /// (architecture.md §12) — neither is translated to the UI language. A
 /// row with no modification renders the dish name with no script section
 /// rather than crashing, since a screen must never fail to show what it
-/// already has; the same is true of the optional "safe to order" note,
-/// shown only when [AnalysedDish.netCarbsEstimate] is present, per issue
-/// #30's decision on estimated net carbs (architecture.md §17.4).
+/// already has.
 ///
 /// Issue #169 deleted the earlier `.forRows` multi-tab constructor: the
 /// floating "Waiter card · N dishes" pill it powered was never built (the
@@ -34,6 +32,7 @@ class WaiterCardSheet extends StatefulWidget {
   const new({
     required this.row,
     this.screenBrightness = const NoOpScreenBrightness(),
+    this.script,
     super.key,
   });
 
@@ -44,6 +43,11 @@ class WaiterCardSheet extends StatefulWidget {
   /// closes (architecture.md §6.3). A no-op on platforms with no
   /// brightness API of their own, such as web.
   final ScreenBrightness screenBrightness;
+
+  /// The words to hand the waiter in place of [row]'s own modification:
+  /// the line the person saved with their usual order (issue #655). Null
+  /// shows the row's own script, as before.
+  final String? script;
 
   @override
   State<WaiterCardSheet> createState() => _WaiterCardSheetState();
@@ -69,9 +73,10 @@ class _WaiterCardSheetState extends State<WaiterCardSheet> {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final row = widget.row;
-    final script = row.analysis?.modification;
-    final netCarbsEstimate = row.analysis?.netCarbsEstimate;
-    final hiddenCarbs = row.analysis?.hiddenCarbs ?? const [];
+    final script = widget.script ?? row.analysis?.modification;
+    // Only the flags the script does not already ask about (issue #584):
+    // what is handed to the waiter is never read twice.
+    final hiddenCarbs = row.analysis?.hiddenCarbsBeyondScript ?? const [];
     return SafeArea(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -90,6 +95,11 @@ class _WaiterCardSheetState extends State<WaiterCardSheet> {
                   ),
                 ),
                 IconButton(
+                  // The card takes the keyboard focus as it opens (R5
+                  // T13), on its first control, so a screen reader
+                  // announces it and Tab goes on from there; it opened
+                  // with the focus nowhere.
+                  autofocus: true,
                   tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
                   color: theme.textTheme.bodySmall?.color,
                   icon: const Icon(Icons.close),
@@ -136,10 +146,6 @@ class _WaiterCardSheetState extends State<WaiterCardSheet> {
                     const SizedBox(height: 18),
                     _HiddenCarbsPanel(hiddenCarbs: hiddenCarbs),
                   ],
-                  if (netCarbsEstimate != null) ...[
-                    const SizedBox(height: 18),
-                    _AfterText(estimate: netCarbsEstimate),
-                  ],
                 ],
               ),
             ),
@@ -162,12 +168,12 @@ class _WaiterCardSheetState extends State<WaiterCardSheet> {
   }
 }
 
-/// The hidden-carb flags panel shown below the script when a dish was
-/// demoted from green by the parser (issue #213, architecture.md §6.2).
+/// The hidden-carb flags panel shown below the script when a dish carries
+/// hidden-carb flags (issue #213, architecture.md §6.2).
 ///
 /// Each flag shows the suspected ingredient and the waiter question in
-/// the menu's own language (architecture.md §12). Styled to mirror
-/// [_AfterText]'s warning-amber tone.
+/// the menu's own language (architecture.md §12), in the amber tone of a
+/// dish that needs changes.
 class _HiddenCarbsPanel extends StatelessWidget {
   /// Creates a panel for the non-empty [hiddenCarbs] list.
   const new({required this.hiddenCarbs});
@@ -215,6 +221,7 @@ class _HiddenCarbsPanel extends StatelessWidget {
                   children: [
                     Text(
                       flag.source,
+                      textDirection: contentDirection(flag.source, ambient),
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: tone.ink,
                         fontWeight: FontWeight.w600,
@@ -232,51 +239,6 @@ class _HiddenCarbsPanel extends StatelessWidget {
                       ),
                     ),
                   ],
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// The optional "safe to order" note below the script, from
-/// [AnalysedDish.netCarbsEstimate] — present only for an LLM verdict,
-/// never a rules one, and always framed as an estimate (issue #30,
-/// architecture.md §17.4), matching `DishCard`'s net-carb chip wording.
-class _AfterText extends StatelessWidget {
-  const new({required this.estimate});
-
-  /// The raw estimate in grams. Rounded for display.
-  final double estimate;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final theme = Theme.of(context);
-    final tone = VerdictColors.of(context).forVerdict(DishVerdict.orderAsIs);
-    final grams = estimate.round().toString();
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: tone.tint,
-        border: Border.all(color: tone.rail),
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(Icons.check_circle, color: tone.ink, size: 19),
-            const SizedBox(width: 11),
-            Expanded(
-              child: Text(
-                l10n.waiterCardAfterText(grams),
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: tone.ink,
-                  fontWeight: FontWeight.w600,
                 ),
               ),
             ),

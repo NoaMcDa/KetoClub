@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/services.dart' show FontLoader;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
@@ -9,6 +10,7 @@ import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/models/failures.dart';
 import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/screens/settings_screen.dart';
+import 'package:ketoclub/screens/terms_screen.dart';
 import 'package:ketoclub/state/locale_controller.dart';
 import 'package:ketoclub/state/settings_controller.dart';
 import 'package:ketoclub/state/theme_mode_controller.dart';
@@ -76,6 +78,39 @@ Future<void> _pumpApp(
     home: Scaffold(body: home),
   ),
 );
+
+/// Pumps the real Settings screen in [locale] over fresh fakes and lets its
+/// load settle.
+Future<void> _pumpSettings(WidgetTester tester, Locale locale) async {
+  final controller = SettingsController(
+    FakeSettingsStore(),
+    FakeMenuRepository(),
+  );
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: AppTheme.light(),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      locale: locale,
+      home: MultiProvider(
+        providers: [
+          ChangeNotifierProvider<SettingsController>.value(value: controller),
+          ChangeNotifierProvider<LocaleController>.value(
+            value: LocaleController(FakeSettingsStore()),
+          ),
+          ChangeNotifierProvider<ThemeModeController>.value(
+            value: ThemeModeController(FakeSettingsStore()),
+          ),
+        ],
+        child: SettingsScreen(
+          appInfo: FakeAppInfo(),
+          externalLinkOpener: FakeExternalLinkOpener(),
+        ),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
 
 Dish _dish(String name, {String id = 'd1', String description = ''}) => Dish(
   id: id,
@@ -156,6 +191,72 @@ void main() {
     }
   });
 
+  group('Settings segment labels keep their size (issue #583)', () {
+    for (final locale in ['en', 'he']) {
+      for (final width in [360.0, 390.0]) {
+        testWidgets('no label is drawn below 13 px and none breaks '
+            'mid-word at $width px in $locale', (tester) async {
+          // Arrange
+          _setView(tester, width);
+          await _pumpSettings(tester, Locale(locale));
+
+          // Act
+          final buttons = find.byWidgetPredicate((w) => w is SegmentedButton);
+          expect(buttons, findsNWidgets(3));
+          for (var i = 0; i < 3; i++) {
+            final button = buttons.at(i);
+            await tester.ensureVisible(button);
+            await tester.pumpAndSettle();
+            final labels = find.descendant(
+              of: button,
+              matching: find.byType(RichText),
+            );
+            expect(labels, findsAtLeastNWidgets(3));
+
+            // Assert: nothing scales a label down, its text is at least
+            // 13 px, it takes at most two lines, and every word fits its
+            // segment on one line.
+            expect(
+              find.descendant(of: button, matching: find.byType(FittedBox)),
+              findsNothing,
+            );
+            for (final element in labels.evaluate()) {
+              final paragraph = element.renderObject! as RenderParagraph;
+              final style = paragraph.text.style!;
+              expect(style.fontSize, greaterThanOrEqualTo(13));
+              final text = paragraph.text.toPlainText();
+              final whole = TextPainter(
+                text: TextSpan(text: text, style: style),
+                textDirection: paragraph.textDirection,
+                textScaler: paragraph.textScaler,
+              )..layout(maxWidth: paragraph.constraints.maxWidth);
+              expect(
+                whole.computeLineMetrics().length,
+                lessThanOrEqualTo(2),
+                reason: '"$text" takes more than two lines',
+              );
+              whole.dispose();
+              for (final word in text.split(' ')) {
+                final painter = TextPainter(
+                  text: TextSpan(text: word, style: style),
+                  textDirection: paragraph.textDirection,
+                  textScaler: paragraph.textScaler,
+                )..layout();
+                expect(
+                  painter.width,
+                  lessThanOrEqualTo(paragraph.constraints.maxWidth + 0.01),
+                  reason: '"$word" of "$text" breaks mid-word',
+                );
+                painter.dispose();
+              }
+            }
+          }
+          expect(tester.takeException(), isNull);
+        });
+      }
+    }
+  });
+
   group('EngineChip (issue #462)', () {
     for (final locale in ['en', 'he']) {
       for (final width in [320.0, 360.0]) {
@@ -172,7 +273,9 @@ void main() {
                 padding: EdgeInsets.all(20),
                 child: Wrap(
                   children: [
-                    EngineChip(engine: LlmEngine(model: 'gemini-3.5-flash')),
+                    EngineChip(
+                      engine: ModelEngine(model: 'keton', version: '0.4'),
+                    ),
                   ],
                 ),
               ),
@@ -315,5 +418,42 @@ void main() {
       ),
     );
     expect(tester.takeException(), isNull);
+  });
+
+  group('TermsScreen (issue #604)', () {
+    for (final locale in const [Locale('en'), Locale('he')]) {
+      for (final backend in [true, false]) {
+        for (final browser in [true, false]) {
+          testWidgets('at 360px and 200% text it lays out in '
+              '${locale.languageCode}, ${backend ? 'with' : 'without'} a '
+              "backend, ${browser ? 'in a browser' : 'on a phone'}", (
+            tester,
+          ) async {
+            // Arrange
+            _setView(tester, 360, scale: 2);
+
+            // Act: the page scrolls, so its whole text is laid out.
+            await tester.pumpWidget(
+              MaterialApp(
+                theme: AppTheme.light(),
+                localizationsDelegates: AppLocalizations.localizationsDelegates,
+                supportedLocales: AppLocalizations.supportedLocales,
+                locale: locale,
+                home: TermsScreen(
+                  backendConfigured: backend,
+                  runsInBrowser: browser,
+                ),
+              ),
+            );
+            await tester.pumpAndSettle();
+
+            // Assert
+            expect(tester.takeException(), isNull);
+            final l10n = lookupAppLocalizations(locale);
+            expect(find.text(l10n.termsIntro), findsOneWidget);
+          });
+        }
+      }
+    }
   });
 }

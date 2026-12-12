@@ -32,7 +32,12 @@ Future<void> _pump(
 
 void main() {
   group('AnalysisProgressRow', () {
-    for (final phase in [LoadPhase.idle, LoadPhase.fetching]) {
+    // Settling: the answer is on screen, so the wait is over (issue #626).
+    for (final phase in [
+      LoadPhase.idle,
+      LoadPhase.fetching,
+      LoadPhase.settling,
+    ]) {
       testWidgets('build renders nothing for ${phase.name}', (tester) async {
         // Arrange
         await _pump(tester, AnalysisProgressRow(phase: phase));
@@ -43,9 +48,39 @@ void main() {
       });
     }
 
+    testWidgets('a row that was waiting leaves nothing behind once the '
+        'answer is in: no orbit, no status and no semantics label (issue '
+        '#626)', (tester) async {
+      // Arrange: the rules are running. A loader never settles, so single
+      // frames are pumped while it shows.
+      final handle = tester.ensureSemantics();
+      await _pump(
+        tester,
+        const AnalysisProgressRow(phase: LoadPhase.classifyingRules),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(
+        find.bySemanticsLabel(_en.menuProgressApplyingRules),
+        findsOneWidget,
+      );
+
+      // Act: the answer arrives.
+      await _pump(tester, const AnalysisProgressRow(phase: LoadPhase.settling));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.byType(KetoLoaderStrip), findsNothing);
+      expect(find.byType(KetoOrbit), findsNothing);
+      expect(find.text(_en.menuProgressApplyingRules), findsNothing);
+      expect(
+        find.bySemanticsLabel(_en.menuProgressApplyingRules),
+        findsNothing,
+      );
+      handle.dispose();
+    });
+
     final expectedCopy = <LoadPhase, String>{
       LoadPhase.classifying: _en.menuProgressAnalysing,
-      LoadPhase.classifyingLlm: _en.menuProgressAskingAi,
       LoadPhase.classifyingRules: _en.menuProgressApplyingRules,
     };
     for (final entry in expectedCopy.entries) {
@@ -63,34 +98,29 @@ void main() {
       });
     }
 
-    test('the three classifying labels are distinct in both languages', () {
+    test('the two classifying labels are distinct in both languages', () {
       // Arrange
       final english = {
         _en.menuProgressAnalysing,
-        _en.menuProgressAskingAi,
         _en.menuProgressApplyingRules,
       };
-      final hebrew = {
-        _he.menuProgressAnalysing,
-        _he.menuProgressAskingAi,
-        _he.menuProgressApplyingRules,
-      };
+      final hebrew = {_he.menuProgressAnalysing, _he.menuProgressApplyingRules};
 
       // Assert
-      expect(english, hasLength(3));
-      expect(hebrew, hasLength(3));
+      expect(english, hasLength(2));
+      expect(hebrew, hasLength(2));
     });
 
     testWidgets('build shows Hebrew copy under the he locale', (tester) async {
       // Arrange
       await _pump(
         tester,
-        const AnalysisProgressRow(phase: LoadPhase.classifyingLlm),
+        const AnalysisProgressRow(phase: LoadPhase.classifyingRules),
         locale: const Locale('he'),
       );
 
       // Assert
-      expect(find.text(_he.menuProgressAskingAi), findsOneWidget);
+      expect(find.text(_he.menuProgressApplyingRules), findsOneWidget);
     });
   });
 }

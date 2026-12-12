@@ -10,6 +10,7 @@ import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/classifier/menu_classifier.dart';
 import 'package:ketoclub/services/classifier/scanned_menu_classifier.dart';
 import 'package:ketoclub/services/platform/image_downscaler.dart';
+import 'package:ketoclub/services/platform/pdf/pdf_shrinker.dart';
 import 'package:ketoclub/services/platform/qr_scanner.dart';
 import 'package:ketoclub/services/platform/scan_budget.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
@@ -112,7 +113,7 @@ void main() {
 
     test('submitPaste passes the uncategorised category name on', () async {
       // Arrange
-      controller.text = 'Steak';
+      controller.text = 'Steak\nSalmon';
 
       // Act
       await controller.submitPaste(uncategorisedName: 'תפריט שהודבק');
@@ -153,6 +154,79 @@ void main() {
       },
     );
 
+    for (final word in <String>['hello', 'https://example.com']) {
+      test('submitPaste of the one word "$word" stores nothing and flags it '
+          '(#580)', () async {
+        // Arrange
+        controller.text = word;
+
+        // Act
+        final ref = await controller.submitPaste();
+
+        // Assert
+        expect(ref, isNull);
+        expect(controller.emptyPaste, isTrue);
+        expect(repository.storedMenus, isEmpty);
+      });
+    }
+
+    group('pastedLink (#580)', () {
+      final links = <String, VenueRef>{
+        'https://cafe-noir.example/menu': const VenueRef(
+          source: MenuSource.website,
+          platformId: 'https://cafe-noir.example/menu',
+        ),
+        '  www.cafe.co.il  \n': const VenueRef(
+          source: MenuSource.website,
+          platformId: 'https://www.cafe.co.il',
+        ),
+        'Our menu: https://cafe.co.il/menu.': const VenueRef(
+          source: MenuSource.website,
+          platformId: 'https://cafe.co.il/menu',
+        ),
+        'https://wolt.com/he/isr/tel-aviv/restaurant/inventa': const VenueRef(
+          source: MenuSource.wolt,
+          platformId: 'inventa',
+        ),
+      };
+      for (final MapEntry(key: text, value: ref) in links.entries) {
+        test('is the venue "${text.trim()}" links to', () {
+          // Act
+          controller.text = text;
+
+          // Assert
+          expect(controller.pastedLink, ref);
+        });
+      }
+
+      for (final text in <String>[
+        '',
+        'Steak 89',
+        'hello',
+        'vitrina-lilinblum',
+        '123456',
+        'https://cafe.co.il\nHummus 32',
+        'Hummus 32 www.cafe.co.il',
+        'https://wolt.com/he/isr/tel-aviv',
+      ]) {
+        test('is null for ${text.isEmpty ? 'empty text' : '"$text"'}', () {
+          // Act
+          controller.text = text;
+
+          // Assert
+          expect(controller.pastedLink, isNull);
+        });
+      }
+
+      test('follows the text as it is edited', () {
+        // Act & Assert
+        controller.text = 'https://cafe.co.il';
+        expect(controller.pastedLink, isNotNull);
+        controller.text = 'https://cafe.co.il\nHummus 32';
+        expect(controller.pastedLink, isNull);
+      });
+    });
+
     test('editing the text clears the empty-paste flag', () async {
       // Arrange
       controller.text = '45 ₪';
@@ -183,7 +257,7 @@ void main() {
         repository: repository,
         clock: clock,
         settingsStore: settings,
-      )..text = 'Steak';
+      )..text = 'Steak\nSalmon';
 
       // Act: dispose while the store is still in flight.
       final pending = slow.submitPaste();
@@ -359,6 +433,27 @@ void main() {
       expect(controller.atPageCap, isFalse);
     });
 
+    test('clearPages removes every page and frees the cap (#614)', () {
+      // Arrange
+      var notified = 0;
+      controller
+        ..addPages(distinct(maxScanPages))
+        ..addListener(() => notified++)
+        // Act
+        ..clearPages();
+
+      // Assert
+      expect(controller.pages, isEmpty);
+      expect(controller.atPageCap, isFalse);
+      expect(notified, 1);
+
+      // Act: with no page there is nothing to clear, nor to notify.
+      controller.clearPages();
+
+      // Assert
+      expect(notified, 1);
+    });
+
     test('removePageAt ignores an index out of range', () {
       var notified = 0;
       controller
@@ -475,15 +570,10 @@ void main() {
       expect(controller.pages, hasLength(2));
     });
 
-    test('the options come from the settings', () async {
+    test('the options carry the stored consent and the defaults for the '
+        'rest', () async {
       // Arrange
-      await settings.write(
-        const AppSettings(
-          estimationConsentGiven: false,
-          netCarbLimitGrams: 12,
-          dairyFree: true,
-        ),
-      );
+      await settings.write(const AppSettings(estimationConsentGiven: false));
       controller.addPages(distinct(1));
 
       // Act
@@ -492,15 +582,8 @@ void main() {
       // Assert
       final options = classifier.calls.single.$2;
       expect(options.estimationConsentGiven, isFalse);
-      expect(options.netCarbLimitGrams, 12);
-      expect(
-        options.dietaryConstraints,
-        ClassificationOptions.dietaryConstraintsFor(
-          seedOilFree: false,
-          dairyFree: true,
-          carnivoreOnly: false,
-        ),
-      );
+      expect(options.netCarbLimitGrams, defaultNetCarbLimitGrams);
+      expect(options.dietaryConstraints, isEmpty);
     });
 
     test('movePage during an analysis does nothing', () async {
@@ -600,6 +683,41 @@ void main() {
         expect(registry.get(ref), classifier.calls.single.$1);
       });
 
+      test('the pages the server found too small go with the scan '
+          '(#565)', () async {
+        // Arrange
+        classifier.respondWith(
+          ScannedMenuRead(
+            menu: Menu(
+              venueRef: const VenueRef(
+                source: MenuSource.scan,
+                platformId: 'small',
+              ),
+              currency: 'ILS',
+              fetchedAt: _epoch,
+              categories: const <MenuCategory>[],
+            ),
+            analysis: MenuAnalysed(
+              dishes: const <AnalysedDish>[],
+              unclassified: const <String>[],
+              engine: const ModelEngine(model: 'keton', version: '0.4'),
+              analysedAt: _epoch,
+              options: const ClassificationOptions().snapshot,
+            ),
+            tooSmallPages: const <int>[2],
+            unreadPages: const <int>[1],
+          ),
+        );
+        registered.addPages(distinct(2));
+
+        // Act
+        final ref = await registered.analysePages();
+
+        // Assert
+        expect(registry.tooSmallPages(ref!), <int>[2]);
+        expect(registry.unreadPages(ref), <int>[1]);
+      });
+
       test('editing the pages afterwards leaves the registered scan', () async {
         // Arrange
         final scanned = distinct(2);
@@ -635,6 +753,52 @@ void main() {
           isNull,
         );
       });
+
+      test('a read with no improvement puts none (issue #568)', () async {
+        // Arrange
+        registered.addPages(distinct(1));
+
+        // Act
+        final ref = await registered.analysePages();
+
+        // Assert
+        expect(registry.improvementFor(ref!), isNull);
+      });
+
+      test('a read naming an improvement puts it beside the pages, stamped '
+          'with the time (issue #568)', () async {
+        // Arrange
+        final menu = Menu(
+          venueRef: const VenueRef(source: MenuSource.scan, platformId: 'f1'),
+          currency: 'ILS',
+          fetchedAt: _epoch,
+          categories: const <MenuCategory>[],
+        );
+        classifier.respondWith(
+          ScannedMenuRead(
+            menu: menu,
+            analysis: MenuAnalysed(
+              dishes: const <AnalysedDish>[],
+              unclassified: const <String>[],
+              engine: const ModelEngine(model: 'keton', version: '0.4'),
+              analysedAt: _epoch,
+            ),
+            improvement: const ScanImprovementTicket(id: 'job-9'),
+          ),
+        );
+        registered.addPages(distinct(1));
+
+        // Act
+        final ref = await registered.analysePages();
+
+        // Assert
+        expect(ref, menu.venueRef);
+        expect(
+          registry.improvementFor(ref!),
+          PendingImprovement(id: 'job-9', since: _epoch),
+        );
+        expect(registry.get(ref), isNotNull);
+      });
     });
 
     test('retry calls the classifier again with the same pages and clears '
@@ -661,7 +825,7 @@ void main() {
           analysis: MenuAnalysed(
             dishes: const <AnalysedDish>[],
             unclassified: const <String>[],
-            engine: const LlmEngine(model: 'fake/vision'),
+            engine: const ModelEngine(model: 'keton', version: '0.4'),
             analysedAt: _epoch,
             options: const ClassificationOptions().snapshot,
           ),
@@ -691,6 +855,176 @@ void main() {
       expect(controller.lastFailure, isNull);
     });
 
+    test('scanFailureRemedy offers a retry only where one can help '
+        '(issue #587)', () {
+      expect(
+        {
+          for (final reason in MenuAnalysisFailureReason.values)
+            reason: scanFailureRemedy(reason),
+        },
+        {
+          MenuAnalysisFailureReason.notConfigured: ScanFailureRemedy.pasteText,
+          MenuAnalysisFailureReason.offline: ScanFailureRemedy.retry,
+          MenuAnalysisFailureReason.timeout: ScanFailureRemedy.retry,
+          MenuAnalysisFailureReason.rateLimited: ScanFailureRemedy.retry,
+          MenuAnalysisFailureReason.badResponse: ScanFailureRemedy.retry,
+          MenuAnalysisFailureReason.noDishesFound: ScanFailureRemedy.otherPages,
+          MenuAnalysisFailureReason.backendUnreachable: ScanFailureRemedy.retry,
+          MenuAnalysisFailureReason.consentWithheld: ScanFailureRemedy.settings,
+          MenuAnalysisFailureReason.unavailable: ScanFailureRemedy.retry,
+          MenuAnalysisFailureReason.tooLarge: ScanFailureRemedy.otherPages,
+          MenuAnalysisFailureReason.unsupportedLanguage:
+              ScanFailureRemedy.otherPages,
+          MenuAnalysisFailureReason.otherLanguage: ScanFailureRemedy.otherPages,
+        },
+      );
+    });
+
+    for (final reason in MenuAnalysisFailureReason.values) {
+      test('after $reason the pages can be sent again only if a retry can '
+          'help, until they change (issue #587)', () async {
+        // Arrange
+        classifier.respondWith(ScannedMenuFailed(reason: reason));
+        controller.addPages(distinct(2));
+
+        // Act
+        await controller.analysePages();
+
+        // Assert
+        final retries = scanFailureRemedy(reason) == ScanFailureRemedy.retry;
+        expect(controller.lastFailureRemedy, scanFailureRemedy(reason));
+        expect(controller.canAnalysePages, retries);
+        controller.movePage(0, 1);
+        expect(controller.canAnalysePages, isTrue);
+      });
+    }
+
+    test(
+      'clearFailure lets the pages be sent again and keeps the marks',
+      () async {
+        // Arrange
+        classifier.respondWith(
+          const ScannedMenuFailed(
+            reason: MenuAnalysisFailureReason.noDishesFound,
+            problem: ScanReadProblem.tooSmall,
+            tooSmallPages: [1],
+          ),
+        );
+        controller.addPages(distinct(1));
+        await controller.analysePages();
+        expect(controller.canAnalysePages, isFalse);
+        var notified = 0;
+
+        // Act: the second call has nothing left to clear.
+        controller
+          ..addListener(() => notified++)
+          ..clearFailure()
+          ..clearFailure();
+
+        // Assert
+        expect(controller.lastFailure, isNull);
+        expect(controller.lastFailureProblem, isNull);
+        expect(controller.canAnalysePages, isTrue);
+        expect(controller.markOf(0), ScanPageMark.tooSmall);
+        expect(notified, 1);
+      },
+    );
+
+    test('a failure the server explained keeps its problem and marks the '
+        'pages it named (issue #588)', () async {
+      // Arrange
+      classifier.respondWith(
+        const ScannedMenuFailed(
+          reason: MenuAnalysisFailureReason.noDishesFound,
+          problem: ScanReadProblem.tooSmall,
+          tooSmallPages: [2, 9],
+          unreadPages: [3],
+        ),
+      );
+      controller.addPages(distinct(3));
+
+      // Act
+      await controller.analysePages();
+
+      // Assert: page 9 is not one of these, so it marks nothing.
+      expect(controller.lastFailure, MenuAnalysisFailureReason.noDishesFound);
+      expect(controller.lastFailureProblem, ScanReadProblem.tooSmall);
+      expect(
+        [for (var i = -1; i <= 3; i++) controller.markOf(i)],
+        [null, null, ScanPageMark.tooSmall, ScanPageMark.unread, null],
+      );
+    });
+
+    test("a read marks the pages it named, for the menu screen's Take "
+        'again (issue #588)', () async {
+      // Arrange
+      classifier.respondWith(
+        ScannedMenuRead(
+          menu: Menu(
+            venueRef: const VenueRef(source: MenuSource.scan, platformId: 'm'),
+            currency: 'ILS',
+            fetchedAt: _epoch,
+            categories: const <MenuCategory>[],
+          ),
+          analysis: MenuAnalysed(
+            dishes: const <AnalysedDish>[],
+            unclassified: const <String>[],
+            engine: const ModelEngine(model: 'keton', version: '0.4'),
+            analysedAt: _epoch,
+          ),
+          tooSmallPages: const <int>[1],
+          unreadPages: const <int>[2],
+        ),
+      );
+      controller.addPages(distinct(2));
+
+      // Act
+      await controller.analysePages();
+
+      // Assert
+      expect(controller.markOf(0), ScanPageMark.tooSmall);
+      expect(controller.markOf(1), ScanPageMark.unread);
+    });
+
+    test('a mark follows its page, goes with it, and every mark is cleared '
+        'by the next analysis (issue #588)', () async {
+      // Arrange
+      classifier.respondWith(
+        const ScannedMenuFailed(
+          reason: MenuAnalysisFailureReason.noDishesFound,
+          problem: ScanReadProblem.tooSmall,
+          tooSmallPages: [1],
+          unreadPages: [3],
+        ),
+      );
+      controller.addPages(distinct(3));
+      await controller.analysePages();
+
+      // Act: page 1 moves to the end, then the unread page is removed.
+      controller.movePage(0, 2);
+
+      // Assert
+      expect(controller.markOf(2), ScanPageMark.tooSmall);
+      expect(controller.markOf(1), ScanPageMark.unread);
+
+      // Act
+      controller.removePageAt(1);
+
+      // Assert
+      expect(controller.markOf(0), isNull);
+      expect(controller.markOf(1), ScanPageMark.tooSmall);
+
+      // Act: analysed again, the server names nothing.
+      classifier.respondWith(
+        const ScannedMenuFailed(reason: MenuAnalysisFailureReason.timeout),
+      );
+      await controller.analysePages();
+
+      // Assert
+      expect(controller.markOf(0), isNull);
+      expect(controller.markOf(1), isNull);
+    });
+
     test('does not notify after dispose when analysis finishes late', () async {
       // Arrange
       final gate = Completer<void>();
@@ -713,11 +1047,12 @@ void main() {
     });
   });
 
-  group('ScanController scan budget (issue #298)', () {
+  group('ScanController page limit and PDF shrink (D35)', () {
     late FakeMenuRepository repository;
     late FakeScannedMenuClassifier classifier;
     late ScannedPagesRegistry registry;
     late _TargetDownscaler downscaler;
+    late _GatedPdfShrinker shrinker;
     late ScanController controller;
 
     ScannedPage sized(int bytes, {int seed = 0, String? mime}) => ScannedPage(
@@ -732,137 +1067,214 @@ void main() {
       classifier = FakeScannedMenuClassifier();
       registry = ScannedPagesRegistry();
       downscaler = _TargetDownscaler();
+      shrinker = _GatedPdfShrinker();
       controller = ScanController(
         classifier: classifier,
         repository: repository,
         clock: FakeClock(_epoch),
         settingsStore: FakeSettingsStore(),
         pagesRegistry: registry,
-        scanBudget: ScanBudget(downscaler: downscaler),
+        scanBudget: ScanBudget(
+          downscaler: downscaler,
+          pdfShrinker: shrinker,
+          pageBytes: 4096,
+        ),
       );
     });
 
     tearDown(() => controller.dispose());
 
-    test('the fitted scan reaches the classifier and the registry, the '
-        'originals stay in pages', () async {
-      // Arrange: two 800 KiB pages are 1.6 MiB together.
-      final originals = [sized(800 * 1024), sized(800 * 1024, seed: 1)];
-      controller.addPages(originals);
+    test('pages under the limit are sent as they were added', () async {
+      // Arrange: six pages, each under the limit, together far over it.
+      final originals = [for (var i = 0; i < 6; i++) sized(4000, seed: i)];
+      expect(await controller.addPickedPages(originals), isNull);
 
       // Act
       final ref = await controller.analysePages();
 
-      // Assert
+      // Assert: nothing was shrunk for the sake of a total.
       expect(ref, isNotNull);
-      final sent = classifier.calls.single.$1;
-      expect(sent.totalBytes, lessThanOrEqualTo(scanInlineByteBudget));
-      expect(sent.pages, hasLength(2));
-      expect(sent.pages.first, isNot(originals.first));
-      expect(registry.get(ref!), sent);
-      expect(controller.pages, originals);
-      expect(controller.pagesTooLarge, isFalse);
-    });
-
-    test('one small page is sent as it is', () async {
-      // Arrange
-      final page = sized(10 * 1024);
-      controller.addPages([page]);
-
-      // Act
-      final ref = await controller.analysePages();
-
-      // Assert: nothing was shrunk.
       expect(downscaler.calls, 0);
       final sent = classifier.calls.single.$1;
-      expect(identical(sent.pages.single, page), isTrue);
+      expect(sent.pages, originals);
       expect(identical(registry.get(ref!), sent), isTrue);
     });
 
-    test(
-      'a scan that cannot fit sets pagesTooLarge and sends nothing',
-      () async {
-        // Arrange: a budget over a downscaler that cannot shrink anything.
-        final stuck = ScanController(
-          classifier: classifier,
-          repository: repository,
-          clock: FakeClock(_epoch),
-          settingsStore: FakeSettingsStore(),
-          scanBudget: ScanBudget(downscaler: _StuckDownscaler()),
-        )..addPages([sized(1024 * 1024)]);
-        addTearDown(stuck.dispose);
-        var notified = 0;
-        stuck.addListener(() => notified++);
-
-        // Act
-        final ref = await stuck.analysePages();
-
-        // Assert
-        expect(ref, isNull);
-        expect(stuck.pagesTooLarge, isTrue);
-        expect(stuck.lastFailure, isNull);
-        expect(stuck.analysing, isFalse);
-        expect(classifier.calls, isEmpty);
-        expect(repository.storedMenus, isEmpty);
-        expect(stuck.pages, hasLength(1));
-        expect(notified, greaterThanOrEqualTo(2));
-        stuck.removePageAt(0);
-        expect(stuck.pagesTooLarge, isFalse);
-      },
-    );
-
-    test('the default budget refuses a scan over budget', () async {
-      // Arrange: the controller built with no scanBudget.
-      final plain = ScanController(
-        classifier: classifier,
-        repository: repository,
-        clock: FakeClock(_epoch),
-        settingsStore: FakeSettingsStore(),
-      )..addPages([sized(1024 * 1024)]);
-      addTearDown(plain.dispose);
+    test('a picked PDF over the limit is shrunk before it is added, and '
+        'the screen is told while it is', () async {
+      // Arrange
+      final pdf = sized(9000, mime: ScannedPage.pdf);
+      final seen = <bool>[];
+      controller.addListener(() => seen.add(controller.shrinkingPdf));
 
       // Act
-      await plain.analysePages();
+      final pending = controller.addPickedPages([pdf]);
+      await pumpEventQueue();
+      final during = (controller.shrinkingPdf, controller.canAnalysePages);
+      shrinker.release();
+      final rejection = await pending;
 
       // Assert
-      expect(plain.pagesTooLarge, isTrue);
-      expect(classifier.calls, isEmpty);
+      expect(during, (true, false));
+      expect(rejection, isNull);
+      expect(controller.shrinkingPdf, isFalse);
+      expect(seen, containsAllInOrder(<bool>[true, false]));
+      expect(controller.pages.single.isPdf, isTrue);
+      expect(controller.pages.single.bytes.length, 2048);
+      expect(controller.shrinkLosses, isEmpty);
+      expect(shrinker.calls.single, 4096);
     });
 
-    test('adding or moving pages clears pagesTooLarge', () async {
+    test('a shrink that left pages out is kept per page until that page '
+        'is removed', () async {
+      // Arrange
+      const report = PdfShrinkReport(
+        pageCount: 40,
+        pagesSent: 30,
+        pagesOverPageCap: 10,
+      );
+      shrinker
+        ..report = report
+        ..release();
+
+      // Act
+      await controller.addPickedPages([
+        sized(100, seed: 1),
+        sized(9000, mime: ScannedPage.pdf),
+      ]);
+
+      // Assert
+      expect(controller.shrinkLosses, [report]);
+      controller.movePage(1, 0);
+      expect(controller.shrinkLosses, [report]);
+      controller.removePageAt(0);
+      expect(controller.shrinkLosses, isEmpty);
+    });
+
+    test('a PDF that cannot be shrunk is refused, keeping the pages before '
+        'it', () async {
+      // Arrange
+      shrinker
+        ..result = const PdfNotShrunk(readable: true)
+        ..release();
+      final first = sized(100);
+
+      // Act
+      final rejection = await controller.addPickedPages([
+        first,
+        sized(9000, mime: ScannedPage.pdf),
+        sized(100, seed: 2),
+      ]);
+
+      // Assert
+      expect(rejection, ScanPageRejection.pdfNotShrunk);
+      expect(controller.pages, [first]);
+    });
+
+    test('an image over the limit is re-encoded, and one that cannot be '
+        'is refused', () async {
       // Arrange
       final stuck = ScanController(
         classifier: classifier,
         repository: repository,
         clock: FakeClock(_epoch),
         settingsStore: FakeSettingsStore(),
-      )..addPages([sized(800 * 1024), sized(800 * 1024, seed: 1)]);
+        scanBudget: ScanBudget(downscaler: _StuckDownscaler(), pageBytes: 10),
+      );
       addTearDown(stuck.dispose);
-      await stuck.analysePages();
-      expect(stuck.pagesTooLarge, isTrue, reason: 'test setup');
-
-      // Act & Assert
-      stuck.movePage(0, 1);
-      expect(stuck.pagesTooLarge, isFalse);
-      await stuck.analysePages();
-      expect(stuck.pagesTooLarge, isTrue, reason: 'test setup');
-      stuck.addPages([sized(4, seed: 9)]);
-      expect(stuck.pagesTooLarge, isFalse);
-    });
-
-    test('a PDF page reaches the classifier untouched', () async {
-      // Arrange: a 2 MiB PDF beside a 1 MiB image.
-      final pdf = sized(2 * 1024 * 1024, mime: ScannedPage.pdf);
-      controller.addPages([pdf, sized(1024 * 1024, seed: 1)]);
 
       // Act
-      await controller.analysePages();
+      final fitted = await controller.addPickedPages([sized(9000)]);
+      final refused = await stuck.addPickedPages([sized(9000)]);
 
       // Assert
-      final sent = classifier.calls.single.$1;
-      expect(identical(sent.pages.first, pdf), isTrue);
-      expect(sent.pages.last.bytes.length, lessThan(1024 * 1024));
-      expect(downscaler.calls, 1);
+      expect(fitted, isNull);
+      expect(controller.pages.single.bytes.length, 4096);
+      expect(refused, ScanPageRejection.pageTooLarge);
+      expect(stuck.pages, isEmpty);
+    });
+
+    test('pages past the cap are not shrunk and answer tooManyPages', () async {
+      // Arrange
+      controller.addPages([
+        for (var i = 0; i < maxScanPages - 1; i++) sized(10, seed: i),
+      ]);
+
+      // Act
+      final rejection = await controller.addPickedPages([
+        sized(10, seed: 9),
+        sized(9000, mime: ScannedPage.pdf),
+      ]);
+
+      // Assert
+      expect(rejection, ScanPageRejection.tooManyPages);
+      expect(controller.pages, hasLength(maxScanPages));
+      expect(shrinker.calls, isEmpty);
+    });
+
+    test('the default budget refuses a PDF over the limit', () async {
+      // Arrange: the controller built with no scanBudget.
+      final plain = ScanController(
+        classifier: classifier,
+        repository: repository,
+        clock: FakeClock(_epoch),
+        settingsStore: FakeSettingsStore(),
+      );
+      addTearDown(plain.dispose);
+
+      // Act
+      final rejection = await plain.addPickedPages([
+        sized(maxScanPageBytes + 1, mime: ScannedPage.pdf),
+      ]);
+
+      // Assert
+      expect(rejection, ScanPageRejection.pdfNotShrunk);
+      expect(plain.pages, isEmpty);
+    });
+
+    test('a page that no longer fits when sent sets pagesTooLarge and '
+        'sends nothing', () async {
+      // Arrange: added under maxScanPageBytes, checked against a smaller
+      // limit by a budget that cannot shrink it.
+      final stuck = ScanController(
+        classifier: classifier,
+        repository: repository,
+        clock: FakeClock(_epoch),
+        settingsStore: FakeSettingsStore(),
+        scanBudget: ScanBudget(downscaler: _StuckDownscaler(), pageBytes: 10),
+      )..addPages([sized(1024)]);
+      addTearDown(stuck.dispose);
+
+      // Act
+      final ref = await stuck.analysePages();
+
+      // Assert
+      expect(ref, isNull);
+      expect(stuck.pagesTooLarge, isTrue);
+      expect(stuck.lastFailure, isNull);
+      expect(classifier.calls, isEmpty);
+      // Sending the same pages again cannot help (issue #587).
+      expect(stuck.canAnalysePages, isFalse);
+      stuck.addPages([sized(4, seed: 9)]);
+      expect(stuck.pagesTooLarge, isFalse);
+      expect(stuck.canAnalysePages, isTrue);
+    });
+
+    test('a call while a shrink is in flight does nothing', () async {
+      // Arrange
+      final pending = controller.addPickedPages([
+        sized(9000, mime: ScannedPage.pdf),
+      ]);
+      await pumpEventQueue();
+
+      // Act
+      final second = await controller.addPickedPages([sized(10)]);
+      shrinker.release();
+      await pending;
+
+      // Assert
+      expect(second, isNull);
+      expect(controller.pages, hasLength(1));
     });
   });
 
@@ -1105,6 +1517,36 @@ final class _TargetDownscaler implements ImageDownscaler {
         List<int>.generate(targetBytes, (i) => (i * 7 + calls) & 0xff),
       ),
     );
+  }
+}
+
+/// A PDF shrinker that holds every call until [release], then answers
+/// [result], or a PDF of half the target carrying [report].
+final class _GatedPdfShrinker implements PdfShrinker {
+  final Completer<void> _gate = Completer<void>();
+
+  /// What a held call answers instead of a shrunk PDF, when set.
+  PdfShrinkResult? result;
+
+  /// The report a shrunk PDF carries.
+  PdfShrinkReport report = const PdfShrinkReport(pageCount: 3, pagesSent: 3);
+
+  /// The target of every call, in order.
+  final List<int> calls = <int>[];
+
+  /// Lets every held and later call answer.
+  void release() {
+    if (!_gate.isCompleted) _gate.complete();
+  }
+
+  @override
+  Future<PdfShrinkResult> shrink(
+    Uint8List pdf, {
+    required int targetBytes,
+  }) async {
+    calls.add(targetBytes);
+    await _gate.future;
+    return result ?? PdfShrunk(Uint8List(targetBytes ~/ 2), report);
   }
 }
 

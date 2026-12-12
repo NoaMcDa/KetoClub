@@ -30,39 +30,39 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:ketoclub/app.dart';
 import 'package:ketoclub/di.dart';
+import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/models/failures.dart';
 import 'package:ketoclub/models/menu.dart';
-import 'package:ketoclub/models/menu_question.dart';
 import 'package:ketoclub/models/place.dart';
+import 'package:ketoclub/models/restaurant.dart';
 import 'package:ketoclub/models/scanned_menu.dart';
 import 'package:ketoclub/models/venue.dart';
-import 'package:ketoclub/services/classifier/classifier_router.dart';
 import 'package:ketoclub/services/classifier/heuristic_menu_classifier.dart';
-import 'package:ketoclub/services/classifier/llm_menu_classifier.dart';
 import 'package:ketoclub/services/classifier/menu_classifier.dart';
-import 'package:ketoclub/services/classifier/menu_question_answerer.dart';
-import 'package:ketoclub/services/classifier/menu_response_parser.dart';
-import 'package:ketoclub/services/classifier/scanned_classifier_router.dart';
+import 'package:ketoclub/services/classifier/scan_improvement_client.dart';
 import 'package:ketoclub/services/classifier/scanned_menu_classifier.dart';
-import 'package:ketoclub/services/classifier/vision_menu_classifier.dart';
 import 'package:ketoclub/services/community/menu_store_client.dart';
-import 'package:ketoclub/services/llm/llm_chat_client.dart';
 import 'package:ketoclub/services/location/location_service.dart';
 import 'package:ketoclub/services/menu/menu_repository.dart';
 import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
+import 'package:ketoclub/services/menu/website/website_adapter.dart';
 import 'package:ketoclub/services/menu/wolt/wolt_adapter.dart';
 import 'package:ketoclub/services/place/place_search_service.dart';
+import 'package:ketoclub/services/place/restaurant_search_service.dart';
 import 'package:ketoclub/services/platform/app_logger.dart';
 import 'package:ketoclub/services/platform/clock.dart';
 import 'package:ketoclub/services/platform/connectivity.dart';
 import 'package:ketoclub/services/platform/external_link_opener.dart';
+import 'package:ketoclub/services/platform/image_downscaler.dart';
 import 'package:ketoclub/services/platform/menu_sharer.dart';
 import 'package:ketoclub/services/platform/page_picker.dart';
 import 'package:ketoclub/services/platform/qr_scanner.dart';
-import 'package:ketoclub/services/storage/api_key_store.dart';
+import 'package:ketoclub/services/platform/scan_budget.dart';
+import 'package:ketoclub/services/restaurant/restaurant_map_service.dart';
 import 'package:ketoclub/services/storage/install_id_store.dart';
 import 'package:ketoclub/services/storage/menu_cache.dart';
+import 'package:ketoclub/services/storage/my_places_store.dart';
 import 'package:ketoclub/services/storage/notes_store.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
 import 'package:ketoclub/services/storage/visit_history_store.dart';
@@ -71,6 +71,10 @@ import 'package:ketoclub/services/venue/wolt/wolt_venue_search_service.dart';
 import 'package:ketoclub/state/app_dependencies.dart';
 import 'package:ketoclub/state/scanned_pages_registry.dart';
 import 'package:ketoclub/utils/text_normaliser.dart';
+import 'package:ketoclub/widgets/dish_card.dart';
+import 'package:ketoclub/widgets/engine_chip.dart';
+import 'package:ketoclub/widgets/rules_reason_banner.dart';
+import 'package:ketoclub/widgets/status_badge.dart';
 import 'package:ketoclub/widgets/venue_card.dart';
 import 'package:ketoclub/widgets/venue_grid.dart';
 
@@ -81,6 +85,38 @@ import 'package:ketoclub/widgets/venue_grid.dart';
 Future<void> pumpApp(WidgetTester tester, FakeAppDependencies fakes) async {
   await tester.pumpWidget(KetoClubApp(dependencies: fakes.dependencies));
   await tester.pumpAndSettle();
+}
+
+/// Opens Explore from the map (issue #653) and settles: the link on the
+/// map's card when the build has no store of restaurants, which is every
+/// flow's but the map's own. Explore was the first tab before the map.
+///
+/// The link is taken by its first match: at 1080px and wider (`flutter
+/// drive` opens a 1600px window) the List beside the map offers it too.
+Future<void> openExplore(WidgetTester tester) async {
+  await tester.tap(find.text(_l10n(tester).mapExploreLink).first);
+  await tester.pumpAndSettle();
+}
+
+/// The strings of the language the app is showing.
+AppLocalizations _l10n(WidgetTester tester) =>
+    AppLocalizations.of(tester.element(find.byType(Navigator).first))!;
+
+/// Pumps the whole app over [fakes] and opens Explore ([openExplore]): the
+/// start of every flow that began on Explore while it was the first tab.
+Future<void> pumpAppOnExplore(
+  WidgetTester tester,
+  FakeAppDependencies fakes,
+) async {
+  await pumpApp(tester, fakes);
+  await openExplore(tester);
+}
+
+/// Taps the Map tab and opens Explore again: what "back to Explore" is
+/// since the map took the first tab (issue #653).
+Future<void> backToExplore(WidgetTester tester) async {
+  await tapAndSettle(tester, navDestination(_l10n(tester).mapNavLabel));
+  await openExplore(tester);
 }
 
 /// Types [text] into the first text field on screen and settles.
@@ -110,17 +146,23 @@ Future<void> tapAndSettle(WidgetTester tester, Finder finder) async {
 }
 
 /// Scrolls the Discovery screen until its venue list is on screen, when it
-/// is not already, and settles. A no-op when a card is showing or there
-/// is no list.
+/// is not already, and settles. A no-op when every card the list has
+/// built is showing, or there is no list.
 ///
 /// The list is a sliver (`SliverVenueGrid`, issue #446). On a short window
 /// the header, field and chips can fill the screen and leave the list
-/// wholly under the fold, and a finder skips everything in a sliver that
-/// is not on screen — even cards the scroll view has already built. A
-/// flow calls this before it looks for a card, as a user scrolls down to
-/// the results.
+/// under the fold, and a finder skips everything in a sliver that is not
+/// on screen — even cards the scroll view has already built. A flow calls
+/// this before it looks for a card, as a user scrolls down to the results.
+///
+/// One card showing is not enough: the first row's top edge can peek in
+/// at the bottom of an 800×600 window while the next row is still under
+/// the fold, so the list is brought up whenever any built card is off
+/// screen.
 Future<void> showVenueList(WidgetTester tester) async {
-  if (find.byType(VenueCard).evaluate().isNotEmpty) return;
+  final built = find.byType(VenueCard, skipOffstage: false).evaluate();
+  final showing = find.byType(VenueCard).evaluate();
+  if (built.isNotEmpty && showing.length == built.length) return;
   final list = find.byType(SliverVenueGrid, skipOffstage: false);
   if (list.evaluate().isEmpty) return;
   await tester.ensureVisible(list);
@@ -134,9 +176,7 @@ final class FakeAppDependencies {
   new()
     : repository = FlowFakeMenuRepository(),
       classifier = FlowFakeMenuClassifier(),
-      estimateClassifier = HeuristicMenuClassifier(clock: FlowFakeClock()),
       settingsStore = FlowFakeSettingsStore(),
-      questionAnswerer = FlowFakeMenuQuestionAnswerer(),
       notesStore = FlowFakeNotesStore(),
       clock = FlowFakeClock(),
       logger = FlowFakeAppLogger(),
@@ -151,6 +191,8 @@ final class FakeAppDependencies {
       visitHistory = FlowFakeVisitHistoryStore(),
       menuStoreClient = FlowFakeMenuStoreClient(),
       placeSearchService = FlowFakePlaceSearchService(),
+      myPlaces = FlowFakeMyPlacesStore(),
+      restaurantSearchService = FlowFakeRestaurantSearchService(),
       scannedPages = ScannedPagesRegistry();
 
   /// The faked menu repository; script it with [FlowFakeMenuRepository.stub].
@@ -191,8 +233,8 @@ final class FakeAppDependencies {
   /// [FlowFakeVenueSearchService.result].
   final FlowFakeVenueSearchService venueSearchService;
 
-  /// The faked vision classifier behind the Scan tab (issue #89); script
-  /// it with [FlowFakeScannedMenuClassifier.result].
+  /// The faked page reader behind the Scan tab (issue #89); script it
+  /// with [FlowFakeScannedMenuClassifier.result].
   final FlowFakeScannedMenuClassifier scannedClassifier;
 
   /// The faked page picker behind the Scan tab (issue #82); script it
@@ -202,10 +244,6 @@ final class FakeAppDependencies {
   /// The faked QR scanner behind the Scan tab's "Scan QR code" action
   /// (issue #182); set [FlowFakeQrScanner.payload] to what a code decodes to.
   final FlowFakeQrScanner qrScanner;
-
-  /// The faked question answerer (issue #214); script it with
-  /// [FlowFakeMenuQuestionAnswerer.enqueue] and friends.
-  final FlowFakeMenuQuestionAnswerer questionAnswerer;
 
   /// The faked visit history behind the Recent list (issue #307); persists
   /// across screens for the life of the flow, stamped by [clock]'s time.
@@ -219,9 +257,17 @@ final class FakeAppDependencies {
   /// #449); set [FlowFakePlaceSearchService.result].
   final FlowFakePlaceSearchService placeSearchService;
 
+  /// The faked restaurant search behind "Which restaurant is this?" (issue
+  /// #651); set [FlowFakeRestaurantSearchService.result].
+  final FlowFakeRestaurantSearchService restaurantSearchService;
+
   /// The in-memory scanned-pages registry (issue #89) — the real one, as
   /// it does no I/O, shared by the Scan tab and the menu screen.
   final ScannedPagesRegistry scannedPages;
+
+  /// The faked My places store (issue #655); persists across screens for
+  /// the life of the flow.
+  final FlowFakeMyPlacesStore myPlaces;
 
   /// When set, [dependencies] wires this in place of [classifier].
   ///
@@ -229,7 +275,7 @@ final class FakeAppDependencies {
   /// classifier answered" uses [classifier] directly, matching the rest of
   /// this harness. A flow that must exercise real routing — the real
   /// `RoutingMenuClassifier` degrading to a real `HeuristicMenuClassifier`
-  /// over a faked LLM engine and a faked `Connectivity`, rather than a
+  /// over a faked remote engine and a faked `Connectivity`, rather than a
   /// classifier scripted with the finished answer — sets this instead
   /// (see `offline_analysis_flow_test.dart`,
   /// `consent_withheld_flow_test.dart` and
@@ -238,52 +284,49 @@ final class FakeAppDependencies {
 
   /// When set, [dependencies] wires this in place of [repository] — for a
   /// flow that must run the real `CachedMenuRepository` over a real
-  /// platform adapter and a scripted HTTP client (see
-  /// `direct_gemini_analysis_flow_test.dart`), rather than a repository
-  /// scripted with the finished menu.
+  /// platform adapter and a scripted HTTP client (see [wireBackendBuild]),
+  /// rather than a repository scripted with the finished menu.
   MenuRepository? repositoryOverride;
 
   /// When set, [dependencies] wires this in place of [scannedClassifier]
-  /// — for a scan flow that must run the real vision classifier or its
-  /// router over a faked chat client (issue #84), the same way
+  /// — for a scan flow that must run the real scan path over a scripted
+  /// `/v1/scan` ([wireScanServer], issue #84), the same way
   /// [classifierOverride] does for the text path.
   ScannedMenuClassifier? scannedClassifierOverride;
 
   /// When set, [dependencies] wires this in place of [pagePicker].
   PagePicker? pagePickerOverride;
 
-  /// When set, [dependencies] wires this as the quick score's repository
-  /// (D25, issue #331); otherwise the quick score shares the menu
-  /// screen's, as a build with no backend does. See [wireBackendBuild].
-  MenuRepository? estimateRepositoryOverride;
+  /// Follows a scan's better reading (issue #568); [wireScanServer] sets
+  /// the real client over its server. Sends nothing by default.
+  ScanImprovementClient scanImprovementClient = const NoScanImprovementClient();
+
+  /// When set, [dependencies] wires this as the Scan tab's budget — for a
+  /// flow that runs the real PDF shrinker (D35) — in place of the default,
+  /// which shrinks nothing.
+  ScanBudget? scanBudgetOverride;
 
   /// When set, [dependencies] wires this in place of [venueSearchService]
   /// — for a flow that runs the real venue search chain over a scripted
   /// HTTP client (see [wireBackendBuild]).
   VenueSearchService? venueSearchOverride;
 
+  /// The restaurants on the map (issue #653): none by default, as in a
+  /// build with no backend, so the map shows its no-restaurants card and
+  /// its link to Explore. A map flow sets a [FlowFakeRestaurantMapService].
+  RestaurantMapService restaurantMapService = const NoRestaurantMapService();
+
   /// Whether the app is told it has a KetoClub backend (issues #330,
-  /// #331). False by default, the no-backend build's value.
+  /// #331). False by default, the no-backend build's value — in which the
+  /// Scan tab reads no photographs (D32): a flow that picks pages sets it,
+  /// as [wireScanServer] and [wireBackendBuild] do.
   bool backendConfigured = false;
-
-  /// The user's own Gemini API key store, as `di.dart` provides it on iOS
-  /// and Android (architecture.md D17). Null by default — the web build's
-  /// value — so Settings shows no key section unless a flow sets one.
-  ApiKeyStore? apiKeyStore;
-
-  /// The engine behind "Estimate this list" (issue #42, D13): the real
-  /// on-device rule engine over the same fixed time as [clock], exactly
-  /// as `di.dart` wires it, so a flow sees real rules verdicts while
-  /// [classifier] records that the router was never asked.
-  final HeuristicMenuClassifier estimateClassifier;
 
   /// The dependency set to hand to the app widget.
   AppDependencies get dependencies => AppDependencies(
     menuRepository: repositoryOverride ?? repository,
-    estimateMenuRepository: estimateRepositoryOverride,
     backendConfigured: backendConfigured,
     menuClassifier: classifierOverride ?? classifier,
-    estimateClassifier: estimateClassifier,
     settingsStore: settingsStore,
     notesStore: notesStore,
     clock: clock,
@@ -293,38 +336,20 @@ final class FakeAppDependencies {
     menuSharer: menuSharer,
     locationService: locationService,
     venueSearchService: venueSearchOverride ?? venueSearchService,
-    apiKeyStore: apiKeyStore,
     scannedMenuClassifier: scannedClassifierOverride ?? scannedClassifier,
     pagePicker: pagePickerOverride ?? pagePicker,
     qrScanner: qrScanner,
     scannedPages: scannedPages,
-    menuQuestionAnswerer: questionAnswerer,
     visitHistory: visitHistory,
     menuStoreClient: menuStoreClient,
     placeSearchService: placeSearchService,
+    restaurantSearchService: restaurantSearchService,
+    scanImprovementClient: scanImprovementClient,
+    myPlaces: myPlaces,
+    restaurantMapService: restaurantMapService,
+    scanBudget:
+        scanBudgetOverride ?? const ScanBudget(downscaler: NoImageDownscaler()),
   );
-}
-
-/// An [ApiKeyStore] backed by an in-memory field — mirrors `test/fakes`'
-/// `FakeApiKeyStore`, duplicated here for the reason this file's own top
-/// doc comment gives.
-final class FlowFakeApiKeyStore implements ApiKeyStore {
-  /// Creates a store holding [seed], or empty when omitted.
-  new({String? seed}) : _key = seed;
-
-  String? _key;
-
-  @override
-  Future<String?> read() async => _key;
-
-  @override
-  Future<void> write(String key) async => _key = key;
-
-  @override
-  Future<void> delete() async => _key = null;
-
-  @override
-  Future<bool> hasKey() async => _key != null;
 }
 
 /// An [InstallIdStore] answering one fixed, well-formed id — mirrors
@@ -413,7 +438,7 @@ final class FlowFakeMenuRepository implements MenuRepository {
     // has to call `saveAnalysis` first just to seed the list. And, as the
     // real repository does (architecture.md §6.4), an analysis already
     // cached for the same dish text survives the refetch, so a flow that
-    // seeds one (`net_carb_limit_flow_test.dart`) sees it reused rather
+    // seeds one sees it reused rather
     // than silently dropped.
     if (stubbed case MenuFetched(menu: final fetched)) {
       final previous = _cached[ref.cacheKey];
@@ -467,6 +492,17 @@ final class FlowFakeMenuRepository implements MenuRepository {
   Future<void> remove(VenueRef ref) async {
     _cached.remove(ref.cacheKey);
     _pins.remove(ref.cacheKey);
+  }
+
+  @override
+  Future<void> restore(CachedMenu entry, {bool pinned = false}) async {
+    final key = entry.menu.venueRef.cacheKey;
+    _cached[key] = entry;
+    if (pinned) {
+      _pins.add(key);
+    } else {
+      _pins.remove(key);
+    }
   }
 
   @override
@@ -524,7 +560,7 @@ final class FlowFakeMenuClassifier implements MenuClassifier {
       ),
       analysedAt: DateTime.utc(2026),
       options: options.snapshot,
-      schemaVersion: MenuResponseParser.schemaVersion,
+      schemaVersion: MenuAnalysed.currentSchemaVersion,
     );
   }
 }
@@ -601,9 +637,9 @@ final class FlowFakeMenuSharer implements MenuSharer {
       <({String text, String? subject})>[];
 
   @override
-  Future<bool> shareText(String text, {String? subject}) async {
+  Future<ShareOutcome> shareText(String text, {String? subject}) async {
     shareCalls.add((text: text, subject: subject));
-    return true;
+    return ShareOutcome.shared;
   }
 }
 
@@ -666,6 +702,32 @@ final class FlowFakeNotesStore implements NotesStore {
       );
 }
 
+/// A [MyPlacesStore] backed by an in-memory map (issue #655) — mirrors
+/// `test/fakes`' `FakeMyPlacesStore`, duplicated here for the reason this
+/// file's own top doc comment gives.
+final class FlowFakeMyPlacesStore implements MyPlacesStore {
+  final Map<String, PlaceMemory> _memories = <String, PlaceMemory>{};
+
+  @override
+  Future<PlaceMemory?> read(VenueRef ref) async => _memories[ref.cacheKey];
+
+  @override
+  Future<List<PlaceMemory>> entries() async =>
+      List<PlaceMemory>.of(_memories.values);
+
+  @override
+  Future<void> write(PlaceMemory memory) async {
+    if (memory.isEmpty) {
+      _memories.remove(memory.ref.cacheKey);
+    } else {
+      _memories[memory.ref.cacheKey] = memory;
+    }
+  }
+
+  @override
+  Future<void> clear() async => _memories.clear();
+}
+
 /// A [VisitHistoryStore] backed by an in-memory map — mirrors `test/fakes`'
 /// `FakeVisitHistoryStore`, duplicated here for the reason this file's own
 /// top doc comment gives. Every visit is stamped with [FlowFakeClock]'s
@@ -692,6 +754,7 @@ final class FlowFakeVisitHistoryStore implements VisitHistoryStore {
     double? score,
     int? greenCount,
     int? yellowCount,
+    int? redCount,
   }) async {
     final now = FlowFakeClock().now();
     final existing = _entries[ref.cacheKey];
@@ -701,11 +764,15 @@ final class FlowFakeVisitHistoryStore implements VisitHistoryStore {
       city: city ?? existing?.city,
       firstOpenedAt: existing?.firstOpenedAt ?? now,
       lastOpenedAt: now,
-      openCount: (existing?.openCount ?? 0) + 1,
+      // The real stores' rule: within the window, the same visit (#591).
+      openCount: openCountAfter(existing, now),
       dishCount: dishCount ?? existing?.dishCount,
       score: score ?? existing?.score,
       greenCount: greenCount ?? existing?.greenCount,
       yellowCount: yellowCount ?? existing?.yellowCount,
+      redCount: redCount ?? existing?.redCount,
+      place: existing?.place,
+      placeShared: existing?.placeShared ?? false,
     );
   }
 
@@ -728,12 +795,31 @@ final class FlowFakeVisitHistoryStore implements VisitHistoryStore {
       score: existing.score,
       greenCount: existing.greenCount,
       yellowCount: existing.yellowCount,
+      redCount: existing.redCount,
+      place: existing.place,
+      placeShared: existing.placeShared,
     );
+  }
+
+  @override
+  Future<void> setPlace(
+    VenueRef ref,
+    RestaurantPlace place, {
+    required bool shared,
+  }) async {
+    final existing = _entries[ref.cacheKey];
+    if (existing == null) return;
+    _entries[ref.cacheKey] = visitPlaced(existing, place, shared: shared);
   }
 
   @override
   Future<void> remove(VenueRef ref) async {
     _entries.remove(ref.cacheKey);
+  }
+
+  @override
+  Future<void> restore(VisitEntry entry) async {
+    _entries[entry.ref.cacheKey] = entry;
   }
 
   @override
@@ -752,17 +838,32 @@ final class FlowFakeMenuStoreClient implements MenuStoreClient {
   @override
   bool get isConfigured => true;
 
+  /// What every lookup answers (issue #651): nothing stored until a flow
+  /// sets it.
+  StoredMenuLookup lookupResult = const StoredMenuAbsent();
+
   @override
   Future<MenuStoreResult> upload(MenuUpload upload) async {
     uploads.add(upload);
     return const MenuStored(created: true);
   }
+
+  @override
+  Future<StoredMenuLookup> lookup(
+    MenuSource source,
+    RestaurantPlace place,
+  ) async => lookupResult;
 }
 
 /// A [VenueSearchService] answering one settable [result] and recording
 /// every query — mirrors `test/fakes`' `FakeVenueSearchService`,
 /// duplicated here for the reason this file's own top doc comment gives.
 final class FlowFakeVenueSearchService implements VenueSearchService {
+  /// Whether searches can run here; false stands in for the web build
+  /// (issue #574). True until a flow sets it.
+  @override
+  bool isAvailable = true;
+
   /// What every search answers; an empty list until a flow sets it.
   VenueSearchResult result = const VenuesFound(<Venue>[]);
 
@@ -808,6 +909,29 @@ final class FlowFakePlaceSearchService implements PlaceSearchService {
 
   @override
   Future<PlaceSearchResult> search(
+    String query, {
+    required String language,
+  }) async {
+    calls.add(query);
+    return result;
+  }
+}
+
+/// A [RestaurantSearchService] answering one settable [result] and
+/// recording every query — mirrors `test/fakes`'
+/// `FakeRestaurantSearchService`, duplicated here for the reason this
+/// file's own top doc comment gives (issue #651).
+final class FlowFakeRestaurantSearchService implements RestaurantSearchService {
+  /// What every search answers; no places until a flow sets it.
+  RestaurantSearchResult result = const RestaurantPlacesFound(
+    <RestaurantPlace>[],
+  );
+
+  /// Every query [search] was asked for, in call order.
+  final List<String> calls = <String>[];
+
+  @override
+  Future<RestaurantSearchResult> search(
     String query, {
     required String language,
   }) async {
@@ -906,114 +1030,226 @@ final class FlowFakeQrScanner implements QrScanner {
   }
 }
 
-/// One [LlmChatClient.complete] call, as [FlowFakeLlmChatClient] recorded it.
-typedef FlowLlmCall = ({
-  String systemPrompt,
-  String userPrompt,
-  Map<String, Object?>? responseSchema,
-  String? schemaName,
-  List<ChatImagePart> images,
+/// One `POST /v1/scan` the app sent, as [FlowScanServer] read it: the
+/// pages in the order sent, and the options object.
+typedef FlowScanRequest = ({
+  List<ScannedPage> pages,
+  Map<String, Object?> options,
 });
 
-/// An [LlmChatClient] that answers from a queue of scripted results and
-/// records every call — the seam the scan flows fake instead of the network
-/// (issue #84), so the real vision classifier and its router run over it.
+/// KetoClub's backend at [flowBackendUrl] as the Scan tab reaches it
+/// (architecture.md D25, D32, D33; issue #84): `POST /v1/scan` answered
+/// from a queue, every request recorded. Nothing on the device reads a
+/// page, so this is the only reader a scan flow has.
 ///
-/// Answers the results queued with [enqueue] in order, one per call. With
-/// the queue empty it answers [ChatFailureReason.badResponse], so a call a
-/// flow did not expect reads as a failure rather than a hang.
-final class FlowFakeLlmChatClient implements LlmChatClient {
-  final List<ChatResult> _queue = <ChatResult>[];
+/// Answers the replies queued with [enqueueRead], [enqueueMenu],
+/// [enqueueFailure] and [enqueueUnreachable] in order, one per request.
+/// With the queue empty it answers what a server with no Tesseract answers
+/// a scan of photographs (D33, #506): 503 `notConfigured`. Any other route
+/// is a 404.
+final class FlowScanServer {
+  final List<http.Response Function(FlowScanRequest request)> _queue =
+      <http.Response Function(FlowScanRequest request)>[];
 
-  /// Every call [complete] received, in call order.
-  final List<FlowLlmCall> calls = <FlowLlmCall>[];
+  /// Every scan request, in order.
+  final List<FlowScanRequest> requests = <FlowScanRequest>[];
 
-  /// Queues [result] as the answer to the next call not yet answered.
-  void enqueue(ChatResult result) => _queue.add(result);
+  /// The client the scan path is built over.
+  late final http.Client client = MockClient(_answer);
 
-  /// Queues a successful reply carrying [content], from a placeholder model.
-  void enqueueReply(String content) =>
-      enqueue(ChatCompleted(content: content, model: 'flow-test-model'));
+  /// Queues a read of the first [n] of [scannedReplyDishNames] (1 to 4)
+  /// as the answer to the next request: the menu [scannedRead] builds,
+  /// with its dishes on [pages] as far as the request has pages, and
+  /// Keton's verdicts stamped with the request's options.
+  ///
+  /// With [improvementId], the answer also names a better reading being
+  /// made of the pages (issue #568), whose status
+  /// `GET /v1/scan/improvements/{id}` answers from
+  /// [enqueueImprovementStatus].
+  void enqueueRead(int n, {List<int?>? pages, String? improvementId}) =>
+      _queue.add((request) {
+        final read = scannedRead(
+          n,
+          pages: pages,
+          pageCount: request.pages.length,
+        );
+        final options = AnalysisOptionsSnapshot.tryFrom(request.options)!;
+        return _json(200, <String, Object?>{
+          if (improvementId != null)
+            'improvement': <String, Object?>{
+              'id': improvementId,
+              'state': 'queued',
+            },
+          ..._readBody(read, options),
+        });
+      });
 
-  @override
-  Future<ChatResult> complete({
-    required String systemPrompt,
-    required String userPrompt,
-    Map<String, Object?>? responseSchema,
-    String? schemaName,
-    List<ChatImagePart> images = const <ChatImagePart>[],
-  }) async {
-    calls.add((
-      systemPrompt: systemPrompt,
-      userPrompt: userPrompt,
-      responseSchema: responseSchema,
-      schemaName: schemaName,
-      images: images,
-    ));
-    if (_queue.isEmpty) {
-      return const ChatFailed(reason: ChatFailureReason.badResponse);
-    }
-    return _queue.removeAt(0);
+  /// The `{menu, analysis}` body of [read], stamped with [options].
+  static Map<String, Object?> _readBody(
+    ({Menu menu, List<AnalysedDish> verdicts}) read,
+    AnalysisOptionsSnapshot? options,
+  ) => <String, Object?>{
+    'menu': read.menu.toJson(),
+    'analysis': MenuAnalysed(
+      dishes: read.verdicts,
+      unclassified: const <String>[],
+      engine: FlowBackendNetwork.ketonEngine,
+      analysedAt: FlowFakeClock().now(),
+      options: options,
+      schemaVersion: MenuAnalysed.currentSchemaVersion,
+    ).toJson(),
+  };
+
+  /// The status answers queued for the better reading's route.
+  final List<Map<String, Object?>> _statuses = <Map<String, Object?>>[];
+
+  /// Every job id `GET /v1/scan/improvements/{id}` was asked about.
+  final List<String> improvementChecks = <String>[];
+
+  /// Queues [body] as the next status answer for a better reading (issue
+  /// #568). With the queue empty the route answers 404, a job it does not
+  /// know.
+  void enqueueImprovementStatus(Map<String, Object?> body) =>
+      _statuses.add(body);
+
+  /// Queues a finished better reading: the first [n] of
+  /// [scannedReplyDishNames], in the shape `POST /v1/scan` answers with.
+  void enqueueImprovedRead(int n) {
+    final read = scannedRead(n);
+    _statuses.add(<String, Object?>{
+      'state': 'done',
+      'pagesDone': 1,
+      'pagesTotal': 1,
+      'keptFirst': false,
+      'result': _readBody(read, null),
+    });
   }
+
+  /// Queues [menu] — read from the pages the way the server's reader
+  /// addresses one (D33): `scan/<fingerprint hex>`, each dish with its
+  /// page, price 0 — and [verdicts], stamped [engine] (Keton unless told
+  /// otherwise) and the request's options, as the answer to the next
+  /// request: exactly the `{menu, analysis}` body `POST /v1/scan` returns,
+  /// plus [extra]'s optional fields (`tooSmallPages`, issue #565).
+  void enqueueMenu(
+    Menu menu,
+    List<AnalysedDish> verdicts, {
+    AnalysisEngine engine = FlowBackendNetwork.ketonEngine,
+    Map<String, Object?> extra = const <String, Object?>{},
+  }) => _queue.add((request) {
+    final options = AnalysisOptionsSnapshot.tryFrom(request.options)!;
+    return _json(200, <String, Object?>{
+      ...extra,
+      'menu': menu.toJson(),
+      'analysis': MenuAnalysed(
+        dishes: verdicts,
+        unclassified: const <String>[],
+        engine: engine,
+        analysedAt: FlowFakeClock().now(),
+        options: options,
+        schemaVersion: MenuAnalysed.currentSchemaVersion,
+      ).toJson(),
+    });
+  });
+
+  /// Queues a dropped connection as the answer to the next request: the
+  /// `ClientException` a server that cannot be reached produces.
+  void enqueueUnreachable() =>
+      _queue.add((_) => throw http.ClientException('connection refused'));
+
+  /// Queues an error body naming [reason], with [status] and any [extra]
+  /// fields (a 422 `tooSmall`'s pages, #588), as the answer to the next
+  /// request.
+  void enqueueFailure(
+    String reason,
+    int status, {
+    Map<String, Object?> extra = const <String, Object?>{},
+  }) => _queue.add(
+    (_) => _json(status, <String, Object?>{
+      'reason': reason,
+      'status_code': status,
+      ...extra,
+    }),
+  );
+
+  Future<http.Response> _answer(http.Request request) async {
+    const statusRoute = '/v1/scan/improvements/';
+    if (request.method == 'GET' && request.url.path.startsWith(statusRoute)) {
+      improvementChecks.add(request.url.pathSegments.last);
+      if (_statuses.isEmpty) {
+        return _json(404, <String, Object?>{'detail': 'Not Found'});
+      }
+      return _json(200, _statuses.removeAt(0));
+    }
+    if (request.method != 'POST' || request.url.path != '/v1/scan') {
+      return _json(404, <String, Object?>{
+        'reason': 'notFound',
+        'status_code': 404,
+      });
+    }
+    final body = jsonDecode(request.body) as Map<String, Object?>;
+    final sent = (
+      pages: <ScannedPage>[
+        for (final page
+            in (body['pages']! as List<Object?>).cast<Map<String, Object?>>())
+          ScannedPage(
+            mimeType: page['mimeType']! as String,
+            bytes: base64Decode(page['data']! as String),
+          ),
+      ],
+      options: body['options']! as Map<String, Object?>,
+    );
+    requests.add(sent);
+    if (_queue.isEmpty) {
+      return _json(503, <String, Object?>{
+        'reason': 'notConfigured',
+        'status_code': 503,
+      });
+    }
+    return _queue.removeAt(0)(sent);
+  }
+
+  static http.Response _json(int status, Map<String, Object?> body) =>
+      http.Response(
+        jsonEncode(body),
+        status,
+        headers: const <String, String>{
+          'content-type': 'application/json; charset=utf-8',
+        },
+      );
 }
 
-/// The real scan path over a faked chat client: a
-/// `RoutingScannedMenuClassifier` in front of a `VisionMenuClassifier`,
-/// sharing [fakes]' clock, and its connectivity unless [connectivity] is
-/// given, for [FakeAppDependencies.scannedClassifierOverride].
-ScannedMenuClassifier realScannedClassifier(
+/// Wires [fakes] with the real scan path of a build compiled with
+/// [flowBackendUrl] (D32) over [server]: `di.dart`'s own
+/// `scannedClassifierFor` — consent, then [connectivity] (else [fakes]'),
+/// then `POST /v1/scan` — and tells the app it has a backend, so the Scan
+/// tab offers its pickers.
+void wireScanServer(
   FakeAppDependencies fakes,
-  LlmChatClient client, {
+  FlowScanServer server, {
   Connectivity? connectivity,
-}) => RoutingScannedMenuClassifier(
-  vision: VisionMenuClassifier(client: client, clock: fakes.clock),
-  connectivity: connectivity ?? fakes.connectivity,
-);
+}) {
+  fakes
+    ..backendConfigured = true
+    // The better reading's status route (issue #568), on the same server.
+    ..scanImprovementClient = BackendScanImprovementClient(
+      client: server.client,
+      baseUrl: backendBaseUrl(flowBackendUrl),
+      installIdStore: FlowFakeInstallIdStore(),
+    )
+    ..scannedClassifierOverride = scannedClassifierFor(
+      backendBase: backendBaseUrl(flowBackendUrl),
+      client: server.client,
+      installIdStore: FlowFakeInstallIdStore(),
+      connectivity: connectivity ?? fakes.connectivity,
+    );
+}
 
 /// A valid 1×1 white PNG, for a page a flow "photographs".
 final Uint8List whitePngBytes = base64Decode(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4//8/AAX+Av4N'
   '70a4AAAAAElFTkSuQmCC',
 );
-
-/// A [MenuQuestionAnswerer] that answers from a queue of scripted results and
-/// records every call — the seam the question flows fake instead of the
-/// network (issue #214).
-///
-/// Answers the results queued with [enqueue] in order, one per call. With the
-/// queue empty it answers [MenuAnalysisFailureReason.badResponse].
-final class FlowFakeMenuQuestionAnswerer implements MenuQuestionAnswerer {
-  final List<MenuQuestionResult> _queue = <MenuQuestionResult>[];
-
-  /// Every call [ask] received, in call order.
-  final List<({Menu menu, MenuAnalysed analysis, String question})> calls =
-      <({Menu menu, MenuAnalysed analysis, String question})>[];
-
-  /// Queues [result] as the answer to the next call not yet answered.
-  void enqueue(MenuQuestionResult result) => _queue.add(result);
-
-  /// Queues a successful [answer] referring to optional [dishIds].
-  void enqueueAnswer(
-    String answer, {
-    List<String> dishIds = const <String>[],
-  }) =>
-      enqueue(MenuQuestionAnswered(answer: answer, referencedDishIds: dishIds));
-
-  @override
-  Future<MenuQuestionResult> ask(
-    Menu menu,
-    MenuAnalysed analysis,
-    String question,
-  ) async {
-    calls.add((menu: menu, analysis: analysis, question: question));
-    if (_queue.isEmpty) {
-      return const MenuQuestionFailed(
-        reason: MenuQuestionFailureReason.badResponse,
-      );
-    }
-    return _queue.removeAt(0);
-  }
-}
 
 /// A valid 1×1 black PNG, so two pages differ and their order is checkable.
 final Uint8List blackPngBytes = base64Decode(
@@ -1024,7 +1260,7 @@ final Uint8List blackPngBytes = base64Decode(
 /// A few bytes that open with the `%PDF-` magic, standing in for a document.
 final Uint8List pdfBytes = Uint8List.fromList(utf8.encode('%PDF-1.4\n%%EOF\n'));
 
-/// The dish names [validScannedReply] transcribes, in reading order.
+/// The dish names [scannedRead] transcribes, in reading order.
 const List<String> scannedReplyDishNames = <String>[
   'Grilled Salmon',
   'Ribeye Steak with Fries',
@@ -1032,36 +1268,81 @@ const List<String> scannedReplyDishNames = <String>[
   'Lamb Chops',
 ];
 
-/// A vision reply the response parser accepts, transcribing the first [n]
-/// of [scannedReplyDishNames] (1 to 4): ids `v1..vN`, a green, a yellow with
-/// its waiter instruction, a red and a green. Each dish names its `page`:
-/// [pages]`[i]` when given (null sends `null`), else `i + 1`.
-String validScannedReply(int n, {List<int?>? pages}) {
+/// The menu and verdicts KetoClub's server answers for a read of the
+/// first [n] of [scannedReplyDishNames] (1 to 4), the way its reader
+/// shapes one (D33): ids `v1..vN` under the scanned category, no price,
+/// addressed `scan/<fingerprint hex>`; a green, a yellow with its waiter
+/// instruction, a red and a green. Each dish is on [pages]`[i]` when
+/// given (null for none), else page `i + 1`, and on no page when that is
+/// past [pageCount].
+({Menu menu, List<AnalysedDish> verdicts}) scannedRead(
+  int n, {
+  List<int?>? pages,
+  int pageCount = 4,
+}) {
   assert(n >= 1 && n <= scannedReplyDishNames.length, 'n out of range');
   assert(pages == null || pages.length >= n, 'pages shorter than n');
-  const verdicts = <String>['orderAsIs', 'modifiable', 'nonKeto', 'orderAsIs'];
+  const verdicts = <DishVerdict>[
+    DishVerdict.orderAsIs,
+    DishVerdict.modifiable,
+    DishVerdict.nonKeto,
+    DishVerdict.orderAsIs,
+  ];
   const reasons = <String>[
     'Grilled fish with lemon butter, nothing starchy.',
     'Great protein, but it comes with fries.',
     'Built on wheat pasta, which cannot be made keto.',
     'Plain grilled lamb.',
   ];
-  return jsonEncode(<String, Object?>{
-    'dishes': <Map<String, Object?>>[
+  final dishes = <Dish>[
+    for (var i = 0; i < n; i++)
+      Dish(
+        id: 'v${i + 1}',
+        name: scannedReplyDishNames[i],
+        // Hebrew, so the scan is in a language an engine answers (D40).
+        description: 'מנה מהתפריט',
+        price: 0,
+        options: const <DishOption>[],
+        page: switch (pages == null ? i + 1 : pages[i]) {
+          final int page when page <= pageCount => page,
+          _ => null,
+        },
+      ),
+  ];
+  final categories = <MenuCategory>[
+    MenuCategory(id: 'scanned', name: 'Scanned menu', dishes: dishes),
+  ];
+  final fetchedAt = FlowFakeClock().now();
+  final provisional = Menu(
+    venueRef: const VenueRef(source: MenuSource.scan, platformId: 'pending'),
+    currency: 'ILS',
+    fetchedAt: fetchedAt,
+    categories: categories,
+  );
+  final fingerprint = TextNormaliser.menuFingerprint(provisional);
+  return (
+    menu: Menu(
+      venueRef: VenueRef(
+        source: MenuSource.scan,
+        platformId: fingerprint.toRadixString(16).padLeft(8, '0'),
+      ),
+      currency: 'ILS',
+      fetchedAt: fetchedAt,
+      categories: categories,
+    ),
+    verdicts: <AnalysedDish>[
       for (var i = 0; i < n; i++)
-        <String, Object?>{
-          'id': 'v${i + 1}',
-          'name': scannedReplyDishNames[i],
-          'verdict': verdicts[i],
-          'why': reasons[i],
-          'modification': verdicts[i] == 'modifiable'
+        AnalysedDish(
+          dishId: dishes[i].id,
+          name: dishes[i].name,
+          verdict: verdicts[i],
+          why: reasons[i],
+          modification: verdicts[i] == DishVerdict.modifiable
               ? 'Replace the fries with a green salad.'
               : null,
-          'net_carbs_estimate': null,
-          'page': pages == null ? i + 1 : pages[i],
-        },
+        ),
     ],
-  });
+  );
 }
 
 /// A [MenuCache] kept in memory for the life of one flow, so a real
@@ -1128,36 +1409,44 @@ const String flowBackendHost = 'localhost';
 /// Wolt's consumer API host, which the direct Wolt adapter reads.
 const String flowWoltHost = 'consumer-api.wolt.com';
 
-/// Google's Gemini API host, which a phone's own key reaches.
-const String flowGeminiHost = 'generativelanguage.googleapis.com';
-
 /// A scripted network for the D25 flows (issue #331): KetoClub's backend
-/// at [flowBackendUrl], Wolt's consumer API and Google's Gemini API, as
-/// one `MockClient` that records every request.
+/// at [flowBackendUrl] and Wolt's consumer API, as one `MockClient` that
+/// records every request. Any other host answers 599 and is recorded too,
+/// so [strayHosts] shows a request that should never have been made — to
+/// a language model's API, say, which no part of the app calls since D32.
 ///
-/// The backend answers the routes the thin client calls — `GET
-/// /v1/venues/nearby` with [venues], `GET /v1/venue-menus/wolt/{slug}` with
-/// [menu] and a model analysis of it under the request's options, and
-/// `POST /v1/classify` with a model analysis of the posted menu — the way
-/// `backend_plan.md` §3.3 specifies them; anything else is a 404. Wolt
-/// answers [menu] as an assortment. Gemini answers every dish
-/// order-as-is. [backendReachable] and [woltReachable] false make that
-/// host throw the `ClientException` an unreachable server produces.
+/// The backend answers the routes the thin client calls — `POST
+/// /v1/website-menu` with [menu] and a model analysis of it under the
+/// request's options, and `POST /v1/classify` with a model analysis of the
+/// posted menu — the way `backend_plan.md` §3.3 specifies them; anything
+/// else, such as the Wolt routes it no longer has (architecture.md D39), is
+/// a 404. Wolt answers its nearby page with [venues] and every other path
+/// with [menu] as an assortment, since the device reads both itself (D39).
+/// [backendReachable] and [woltReachable] false make that host throw the
+/// `ClientException` an unreachable server produces.
+///
+/// The backend's analyses carry [engine] — Keton unless told otherwise, as
+/// the server answers since D32 — and, when [analysedDishes] is given,
+/// exactly those verdicts; otherwise every dish is order-as-is. Keton's
+/// verdicts carry no estimate and kitchen questions as hidden-carb entries
+/// (issue #529).
 final class FlowBackendNetwork {
   /// Creates a network serving [menu] for every venue, and [venues] from
-  /// the nearby search.
+  /// Wolt's nearby page.
   new({
     required this.menu,
     this.venues = const <Venue>[],
     this.backendReachable = true,
     this.woltReachable = true,
+    this.engine = ketonEngine,
+    this.analysedDishes,
   });
 
   /// The menu every venue has. Its dish ids are the ones Wolt's items
   /// carry, so a menu read either way names the same dishes.
   final Menu menu;
 
-  /// What the backend's nearby search finds.
+  /// What Wolt's nearby page lists.
   final List<Venue> venues;
 
   /// Whether KetoClub's backend answers at all.
@@ -1166,11 +1455,22 @@ final class FlowBackendNetwork {
   /// Whether Wolt answers this device at all.
   bool woltReachable;
 
+  /// The engine every backend analysis is stamped with.
+  final AnalysisEngine engine;
+
+  /// The verdicts every backend analysis carries, or null for every dish
+  /// of the analysed menu placed order-as-is.
+  final List<AnalysedDish>? analysedDishes;
+
+  /// Keton as the server stamps it:
+  /// `{"kind": "model", "model": "keton", "version": "0.4"}`.
+  static const ModelEngine ketonEngine = ModelEngine(
+    model: 'keton',
+    version: '0.4',
+  );
+
   /// Every request, in order.
   final List<http.Request> requests = <http.Request>[];
-
-  /// The model name every analysis this network makes carries.
-  static const String model = 'gemini-3.5-flash';
 
   /// The client the app's services are built over.
   late final http.Client client = MockClient(_answer);
@@ -1180,6 +1480,17 @@ final class FlowBackendNetwork {
     for (final request in requests)
       if (request.url.host == host) request.url.path,
   ];
+
+  /// Every host a request went to other than [flowBackendHost] and
+  /// [flowWoltHost], the only two the app is expected to reach: empty
+  /// unless something asked another service, such as a language model's
+  /// API (D32).
+  Set<String> get strayHosts => {
+    for (final request in requests)
+      if (request.url.host != flowBackendHost &&
+          request.url.host != flowWoltHost)
+        request.url.host,
+  };
 
   Future<http.Response> _answer(http.Request request) async {
     requests.add(request);
@@ -1194,32 +1505,16 @@ final class FlowBackendNetwork {
       if (!woltReachable) {
         throw http.ClientException('connection refused', request.url);
       }
+      if (request.url.path == '/v1/pages/restaurants') {
+        return _json(_nearbyPage());
+      }
       return _json(_assortment());
     }
-    if (host == flowGeminiHost) return _json(_geminiReply());
     return http.Response('unexpected host', 599);
   }
 
   http.Response _backend(http.Request request) {
     final path = request.url.path;
-    if (request.method == 'GET' && path == '/v1/venues/nearby') {
-      return _json(<String, Object?>{
-        'venues': [for (final venue in venues) venue.toJson()],
-      });
-    }
-    if (request.method == 'GET' && path.startsWith('/v1/venue-menus/wolt/')) {
-      final query = request.url.queryParametersAll;
-      final options = AnalysisOptionsSnapshot(
-        netCarbLimitGrams: int.parse(query['netCarbLimitGrams']!.single),
-        dietaryConstraints: query['constraints'] ?? const <String>[],
-      );
-      return _json(<String, Object?>{
-        'menu': menu.toJson(),
-        'analysis': _analysisOf(menu, options).toJson(),
-        'fromCache': false,
-        'fetchedAt': menu.fetchedAt.toIso8601String(),
-      });
-    }
     if (request.method == 'POST' && path == '/v1/classify') {
       final body = jsonDecode(request.body) as Map<String, Object?>;
       final posted = Menu.tryFrom(body['menu']! as Map<String, Object?>)!;
@@ -1230,31 +1525,64 @@ final class FlowBackendNetwork {
         'analysis': _analysisOf(posted, options).toJson(),
       });
     }
+    if (request.method == 'POST' && path == '/v1/website-menu') {
+      // The site's menu, read on the server, with its analysis under the
+      // posted options (issue #547): `{menu, analysis}`.
+      final body = jsonDecode(request.body) as Map<String, Object?>;
+      final options = AnalysisOptionsSnapshot.tryFrom(
+        body['options']! as Map<String, Object?>,
+      )!;
+      return _json(<String, Object?>{
+        'menu': menu.toJson(),
+        'analysis': _analysisOf(menu, options).toJson(),
+      });
+    }
     return http.Response(
       jsonEncode(<String, Object?>{'reason': 'notFound', 'status_code': 404}),
       404,
     );
   }
 
-  /// A model analysis placing every dish of [of] as order-as-is under
-  /// [options], as the backend's Gemini call would.
+  /// The server's analysis of [of] under [options], stamped [engine]: the
+  /// [analysedDishes] when given, else every dish placed order-as-is.
   MenuAnalysed _analysisOf(Menu of, AnalysisOptionsSnapshot options) =>
       MenuAnalysed(
-        dishes: [
-          for (final dish in of.allDishes)
-            AnalysedDish(
-              dishId: dish.id,
-              name: dish.name,
-              verdict: DishVerdict.orderAsIs,
-              why: 'Protein and fat, no starch.',
-            ),
-        ],
+        dishes:
+            analysedDishes ??
+            [
+              for (final dish in of.allDishes)
+                AnalysedDish(
+                  dishId: dish.id,
+                  name: dish.name,
+                  verdict: DishVerdict.orderAsIs,
+                  why: 'Protein and fat, no starch.',
+                ),
+            ],
         unclassified: const <String>[],
-        engine: const LlmEngine(model: model),
+        engine: engine,
         analysedAt: FlowFakeClock().now(),
         options: options,
-        schemaVersion: MenuResponseParser.schemaVersion,
+        schemaVersion: MenuAnalysed.currentSchemaVersion,
       );
+
+  /// [venues] in the shape of Wolt's nearby page, which
+  /// `WoltVenueMapper` reads.
+  Map<String, Object?> _nearbyPage() => <String, Object?>{
+    'sections': [
+      <String, Object?>{
+        'items': [
+          for (final venue in venues)
+            <String, Object?>{
+              'venue': <String, Object?>{
+                'slug': venue.ref.platformId,
+                'name': venue.name,
+                'city': ?venue.city,
+              },
+            },
+        ],
+      },
+    ],
+  };
 
   /// [menu] in Wolt's consumer-assortment shape.
   Map<String, Object?> _assortment() => <String, Object?>{
@@ -1278,35 +1606,6 @@ final class FlowBackendNetwork {
     'options': const <Object?>[],
   };
 
-  /// Gemini's reply placing every dish of [menu] as order-as-is.
-  Map<String, Object?> _geminiReply() => <String, Object?>{
-    'candidates': [
-      <String, Object?>{
-        'finishReason': 'STOP',
-        'content': <String, Object?>{
-          'parts': [
-            <String, Object?>{
-              'text': jsonEncode(<String, Object?>{
-                'dishes': [
-                  for (final dish in menu.allDishes)
-                    <String, Object?>{
-                      'id': dish.id,
-                      'name': dish.name,
-                      'verdict': 'orderAsIs',
-                      'why': 'Protein and fat, no starch.',
-                      'modification': null,
-                      'net_carbs_estimate': 2,
-                    },
-                ],
-              }),
-            },
-          ],
-        },
-      },
-    ],
-    'modelVersion': model,
-  };
-
   static http.Response _json(Map<String, Object?> body) => http.Response(
     jsonEncode(body),
     200,
@@ -1316,83 +1615,154 @@ final class FlowBackendNetwork {
   );
 }
 
+/// The [StatusBadge] on the dish card showing [dishName] (issues #546,
+/// #547), wherever the card sits in the lazy list.
+Finder verdictBadgeOf(String dishName) => find.descendant(
+  of: find.widgetWithText(DishCard, dishName, skipOffstage: false),
+  matching: find.byType(StatusBadge, skipOffstage: false),
+);
+
+/// Asserts the menu screen names [engine] the way `EngineChip` renders a
+/// model engine (issues #528, #546, #547): one chip holding its display
+/// name and its version, announced with [l10n]'s model label, and no AI
+/// or Rules chip and no rules banner text beside it.
+void expectModelEngineChip(AppLocalizations l10n, ModelEngine engine) {
+  final chip = find.byType(EngineChip);
+  expect(chip, findsOneWidget);
+  expect(
+    find.descendant(of: chip, matching: find.text(engine.displayName)),
+    findsOneWidget,
+  );
+  expect(
+    find.descendant(of: chip, matching: find.text(' ${engine.version}')),
+    findsOneWidget,
+  );
+  final label = l10n.engineChipModelSemanticLabel(
+    engine.displayName,
+    engine.version,
+  );
+  expect(
+    find.descendant(
+      of: chip,
+      matching: find.byWidgetPredicate(
+        (w) => w is Semantics && w.properties.label == label,
+      ),
+    ),
+    findsOneWidget,
+  );
+  expect(find.text(l10n.engineChipRules), findsNothing);
+  expect(
+    find.descendant(
+      of: find.byType(RulesReasonBanner),
+      matching: find.byType(Text),
+    ),
+    findsNothing,
+  );
+}
+
 /// Wires [fakes] the way `di.dart` wires a phone build compiled with
-/// [flowBackendUrl] (architecture.md D25, issue #331), over [client]: the
-/// same selectors, a real `CachedMenuRepository` over [menuAdaptersFor]
-/// and a second one over the direct Wolt adapter for the quick score,
-/// sharing one [FlowMemoryMenuCache]; a real `RoutingMenuClassifier` over
-/// [llmClassifierFor] with the phone's own `LlmMenuClassifier` behind it;
-/// and [venueSearchFor] over the direct Wolt search. [apiKeyStore] is the
-/// user's key store, empty unless given.
-void wireBackendBuild(
-  FakeAppDependencies fakes,
-  http.Client client, {
-  ApiKeyStore? apiKeyStore,
-}) {
+/// [flowBackendUrl] (architecture.md D25, D39; issue #331), over [client]:
+/// the same selectors, a real `CachedMenuRepository` over the direct Wolt
+/// adapter and [websiteMenuAdapterFor] (the website's PDF read by
+/// [FakeAppDependencies.scannedClassifier]); [menuClassifierFor], the
+/// backend's classify route in front of the real rule engine (D32); and
+/// the direct Wolt venue search. The backend never fetches Wolt (D39).
+void wireBackendBuild(FakeAppDependencies fakes, http.Client client) {
   final base = backendBaseUrl(flowBackendUrl);
   final installIds = FlowFakeInstallIdStore();
-  final keys = apiKeyStore ?? FlowFakeApiKeyStore();
   final proxyBase = menuProxyBase(
     runsInBrowser: false,
     configured: flowBackendUrl,
   );
   Future<ClassificationOptions> readOptions() async =>
       ClassificationOptions.fromSettings(await fakes.settingsStore.read());
-  final direct = <PlatformMenuAdapter>[
-    WoltMenuAdapter(
-      clock: fakes.clock,
-      client: client,
-      proxyBase: proxyBase,
-      runsInBrowser: false,
-    ),
-  ];
-  final cache = FlowMemoryMenuCache();
   fakes
-    ..apiKeyStore = keys
     ..backendConfigured = base != null
     ..repositoryOverride = CachedMenuRepository(
-      adapters: menuAdaptersFor(
-        backendBase: base,
-        client: client,
-        installIdStore: installIds,
-        readOptions: readOptions,
-        direct: direct,
-      ),
-      cache: cache,
-      clock: fakes.clock,
-    )
-    ..estimateRepositoryOverride = CachedMenuRepository(
-      adapters: direct,
-      cache: cache,
-      clock: fakes.clock,
-    )
-    ..classifierOverride = RoutingMenuClassifier(
-      llmClassifierFor(
-        backendBase: base,
-        client: client,
-        installIdStore: installIds,
-        device: LlmMenuClassifier(
-          deviceChatClientFor(
-            client: client,
-            apiKeyStore: keys,
-            backendBase: base,
-            installIdStore: installIds,
-          ),
-          fakes.clock,
+      adapters: <PlatformMenuAdapter>[
+        WoltMenuAdapter(
+          clock: fakes.clock,
+          client: client,
+          runsInBrowser: false,
         ),
-      ),
-      HeuristicMenuClassifier(clock: fakes.clock),
-      fakes.connectivity,
+        websiteMenuAdapterFor(
+          backendBase: base,
+          client: client,
+          installIdStore: installIds,
+          readOptions: readOptions,
+          // A restaurant's own website (D19), read on the device only when
+          // the backend's `/v1/website-menu` cannot answer (issue #547).
+          direct: WebsiteMenuAdapter(
+            fetcher: websiteFetcherFor(
+              client: client,
+              proxyBase: proxyBase,
+              installIdStore: installIds,
+              connectivity: fakes.connectivity,
+            ),
+            scannedClassifier: fakes.scannedClassifier,
+            readOptions: readOptions,
+            clock: fakes.clock,
+          ),
+        ),
+      ],
+      cache: FlowMemoryMenuCache(),
+      clock: fakes.clock,
     )
-    ..venueSearchOverride = venueSearchFor(
+    ..classifierOverride = menuClassifierFor(
       backendBase: base,
       client: client,
       installIdStore: installIds,
-      direct: WoltVenueSearchService(
-        client: client,
-        installIdStore: installIds,
-        proxyBase: proxyBase,
-        runsInBrowser: false,
-      ),
+      heuristic: HeuristicMenuClassifier(clock: fakes.clock),
+      connectivity: fakes.connectivity,
+    )
+    ..venueSearchOverride = WoltVenueSearchService(
+      client: client,
+      runsInBrowser: false,
     );
+}
+
+/// A [RestaurantMapService] answering from a fixed list (issue #653): every
+/// area gets the [restaurants] inside it, in one page, and a read gets the
+/// [details] entry for its reference, else `notFound`.
+final class FlowFakeRestaurantMapService implements RestaurantMapService {
+  /// Creates the service over [restaurants] and [details].
+  new({required this.restaurants, this.details = const {}});
+
+  /// Every restaurant the store holds.
+  final List<Restaurant> restaurants;
+
+  /// What a read answers, by reference.
+  final Map<VenueRef, RestaurantDetail> details;
+
+  /// Every area asked for, in order.
+  final List<MapArea> areas = <MapArea>[];
+
+  /// Every reference read, in order.
+  final List<VenueRef> reads = <VenueRef>[];
+
+  @override
+  bool get isConfigured => true;
+
+  @override
+  Future<RestaurantsResult> inArea(
+    MapArea area, {
+    int limit = restaurantsPageLimit,
+    int offset = 0,
+  }) async {
+    areas.add(area);
+    return RestaurantsFound([
+      for (final restaurant in restaurants)
+        if (area.contains(restaurant.latitude, restaurant.longitude))
+          restaurant,
+    ]);
+  }
+
+  @override
+  Future<RestaurantResult> read(VenueRef ref) async {
+    reads.add(ref);
+    final detail = details[ref];
+    return detail == null
+        ? const RestaurantMapFailed(RestaurantMapFailureReason.notFound)
+        : RestaurantRead(detail);
+  }
 }

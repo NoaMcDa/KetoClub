@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/models/analysis.dart';
+import 'package:ketoclub/screens/licences_screen.dart';
+import 'package:ketoclub/screens/terms_screen.dart';
 import 'package:ketoclub/services/platform/app_info.dart';
 import 'package:ketoclub/services/platform/external_link_opener.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
@@ -10,8 +12,9 @@ import 'package:ketoclub/state/locale_controller.dart';
 import 'package:ketoclub/state/settings_controller.dart';
 import 'package:ketoclub/state/theme_mode_controller.dart';
 import 'package:ketoclub/theme/verdict_colors.dart';
-import 'package:ketoclub/utils/constants.dart';
+import 'package:ketoclub/widgets/app_sheet.dart';
 import 'package:ketoclub/widgets/content_width.dart';
+import 'package:ketoclub/widgets/word_wrap_label.dart';
 import 'package:provider/provider.dart';
 
 /// Scopes a test's finder to the language section's segmented control, so
@@ -25,40 +28,10 @@ const Key languageRadioGroupKey = Key('settingsLanguageRadioGroup');
 /// for the same reason as [languageRadioGroupKey].
 const Key appearanceRadioGroupKey = Key('settingsAppearanceRadioGroup');
 
-/// The net-carb limit stepper's minus button (issue #57), public so a test
-/// can tap it without relying on an icon or tooltip lookup.
-const Key netCarbLimitDecreaseKey = Key('settingsNetCarbLimitDecrease');
-
-/// The net-carb limit stepper's plus button (issue #57).
-const Key netCarbLimitIncreaseKey = Key('settingsNetCarbLimitIncrease');
-
-/// The net-carb limit stepper's value label (issue #57), e.g. "6 g".
-const Key netCarbLimitValueKey = Key('settingsNetCarbLimitValue');
-
-/// The "Strict seed-oil free" switch (issue #56), public so a test can tap
-/// it without a text lookup that the hint line could make ambiguous.
-const Key seedOilFreeSwitchKey = Key('settingsSeedOilFreeSwitch');
-
-/// The "Dairy-free keto" switch (issue #56).
-const Key dairyFreeSwitchKey = Key('settingsDairyFreeSwitch');
-
-/// The "Carnivore only" switch (issue #56).
-const Key carnivoreOnlySwitchKey = Key('settingsCarnivoreOnlySwitch');
-
 /// The "What leaves this device" disclosure in the AI & privacy section
 /// (issue #255), collapsed by default; a test taps it to read the consent
 /// body text, which is not built while the disclosure is closed.
 const Key consentDisclosureKey = Key('settingsConsentDisclosure');
-
-/// The Gemini API key field (architecture.md D17), shown on iOS and
-/// Android only.
-const Key apiKeyFieldKey = Key('settingsApiKeyField');
-
-/// The "Save key" button beside [apiKeyFieldKey].
-const Key apiKeySaveKey = Key('settingsApiKeySave');
-
-/// The "Remove key" button, shown only while a key is saved.
-const Key apiKeyDeleteKey = Key('settingsApiKeyDelete');
 
 /// The About section's version row (issue #258), showing the version and
 /// build number once [AppInfo.load] answers.
@@ -67,11 +40,18 @@ const Key aboutVersionKey = Key('settingsAboutVersion');
 /// The About section's "Open-source licences" row (issue #258).
 const Key aboutLicencesKey = Key('settingsAboutLicences');
 
+/// The About section's "Terms of use" row (issue #604), which opens the
+/// terms page at [termsRoutePath].
+const Key aboutTermsKey = Key('settingsAboutTerms');
+
 /// The About section's collapsed privacy disclosure (issue #258).
 const Key aboutPrivacyKey = Key('settingsAboutPrivacy');
 
 /// The About section's "Report a problem" row (issue #258).
 const Key aboutReportKey = Key('settingsAboutReport');
+
+/// The confirm button of the "Clear saved menus?" dialog (issue #596).
+const Key clearCacheConfirmKey = Key('settingsClearCacheConfirm');
 
 /// Where "Report a problem" sends the user: the repository's issue tracker.
 final Uri reportProblemUri = Uri.parse(
@@ -79,13 +59,12 @@ final Uri reportProblemUri = Uri.parse(
 );
 
 /// The Settings screen, top to bottom (issue #255): the UI language, the
-/// appearance, the "Your keto rules" dietary toggles, the net-carb limit,
-/// the default menu filter, "AI & privacy" (the AI-analysis consent
-/// checkbox under its collapsed disclosure, and the user's Gemini API key
-/// on iOS and Android), the recent-menus cache and its clearing
-/// (architecture.md §6.6, §11, §12, §13, D17), and last an "About" group
-/// (issue #258): the app version, the open-source licences, the privacy
-/// text and where to report a problem.
+/// appearance, the default menu filter, "AI & privacy" (the AI-analysis consent
+/// checkbox under its collapsed disclosure), the recent-menus cache and
+/// its clearing (architecture.md §6.6, §11, §12, §13), and last an
+/// "About" group
+/// (issue #258): the app version, the open-source licences, the terms of
+/// use (issue #604), the privacy text and where to report a problem.
 ///
 /// Reads its [SettingsController] from `provider` and calls
 /// [SettingsController.load] once, after the first frame, the same way
@@ -103,9 +82,9 @@ class SettingsScreen extends StatefulWidget {
   /// Creates the Settings screen. [appInfo] supplies the About section's
   /// version, read once after the first frame; [externalLinkOpener] opens
   /// its "Report a problem" link outside the app. [backendConfigured] is
-  /// true when the build has a KetoClub backend, which on a phone changes
-  /// the consent text: dish text goes to the server first and the user's
-  /// own key is only the fallback (issue #330).
+  /// true when the build has a KetoClub backend, which picks the consent
+  /// text: dish text goes to the server, or nothing leaves the device
+  /// (issue #330, D32).
   const new({
     required this.appInfo,
     required this.externalLinkOpener,
@@ -119,9 +98,8 @@ class SettingsScreen extends StatefulWidget {
   /// Opens the issue tracker link outside KetoClub (issue #258).
   final ExternalLinkOpener externalLinkOpener;
 
-  /// Whether this build has a KetoClub backend (issue #330). Only read on
-  /// a phone, where it picks between the direct and via-backend consent
-  /// text and the key section's note (issue #331).
+  /// Whether this build has a KetoClub backend (issue #330), which picks
+  /// the consent text (D32).
   final bool backendConfigured;
 
   @override
@@ -135,20 +113,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
   /// controller has no notion of "just cleared", only of being busy.
   bool _cacheCleared = false;
 
-  /// The Gemini API key as the user types it. Never prefilled from the
-  /// controller, which exposes only [SettingsController.hasApiKey], and
-  /// cleared once a save completes, so a typed key does not linger on
-  /// screen after it is stored.
-  final TextEditingController _apiKeyField = TextEditingController();
-
   /// The app version, null until [AppInfo.load] answers or when it cannot.
   AppVersion? _version;
 
-  @override
-  void dispose() {
-    _apiKeyField.dispose();
-    super.dispose();
-  }
+  /// Opens the consent disclosure from outside its own tile: About's
+  /// Privacy row (issue #592).
+  final ExpansibleController _consentExpansion = ExpansibleController();
+
+  /// Marks the consent section, so it can be scrolled into view.
+  final GlobalKey _consentSectionKey = GlobalKey();
 
   @override
   void initState() {
@@ -162,6 +135,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
       unawaited(context.read<SettingsController>().load());
       unawaited(_loadVersion());
     });
+  }
+
+  @override
+  void dispose() {
+    _consentExpansion.dispose();
+    super.dispose();
+  }
+
+  /// Expands the consent disclosure and scrolls it to the top of the view
+  /// (issue #592): About's Privacy row leads to it rather than repeat it.
+  Future<void> _revealConsent() async {
+    _consentExpansion.expand();
+    final section = _consentSectionKey.currentContext;
+    if (section == null) return;
+    await Scrollable.ensureVisible(
+      section,
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeOut,
+    );
   }
 
   /// Reads the version after the first frame (issue #258), never from a
@@ -178,7 +170,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final controller = context.watch<SettingsController>();
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.settingsTitle)),
+      appBar: ContentAppBar(appBar: AppBar(title: Text(l10n.settingsTitle))),
       // A plain Column, not a lazy ListView: this screen is short and
       // every section must exist in the tree up front so a test (or a
       // screen reader) can find a control without first scrolling it
@@ -197,17 +189,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
               const SizedBox(height: 20),
               _appearanceSection(context, l10n, controller),
               const SizedBox(height: 20),
-              _ketoRulesSection(context, l10n, controller),
-              const SizedBox(height: 20),
-              _netCarbLimitSection(context, l10n, controller),
-              const SizedBox(height: 20),
               _filterSection(context, l10n, controller),
               const SizedBox(height: 20),
               _consentSection(context, l10n, controller),
-              if (controller.supportsApiKey) ...[
-                const SizedBox(height: 12),
-                _apiKeySection(context, l10n, controller),
-              ],
               const SizedBox(height: 20),
               _cacheSection(context, l10n, controller),
               const SizedBox(height: 20),
@@ -220,10 +204,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   /// The "About" group (issue #258), last on the screen: the version and
-  /// build, the open-source licences (Flutter's own licence page, which
-  /// also lists the font licence `main.dart` registers), the privacy text
-  /// — the consent section's own copy, behind a collapsed disclosure — and
-  /// a link to the issue tracker.
+  /// build, the open-source licences (KetoClub's own themed page, issue
+  /// #611, which also lists the font licence `main.dart` registers), the
+  /// terms of use (issue #604, D42: what using the app accepts, which the
+  /// first-launch banner used to say), the privacy text — the consent
+  /// section's own copy, behind a collapsed disclosure — and a link to the
+  /// issue tracker.
   Widget _aboutSection(
     BuildContext context,
     AppLocalizations l10n,
@@ -254,15 +240,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
               leading: const Icon(Icons.description_outlined),
               title: Text(l10n.settingsAboutLicences),
               trailing: const Icon(Icons.chevron_right),
-              onTap: () => showLicensePage(context: context),
+              onTap: () => Navigator.pushNamed(context, licencesRoutePath),
             ),
-            ExpansionTile(
+            ListTile(
+              key: aboutTermsKey,
+              leading: const Icon(Icons.gavel_outlined),
+              title: Text(l10n.termsTitle),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.pushNamed(context, termsRoutePath),
+            ),
+            // Leads to the consent text rather than repeating it (issue
+            // #592): the same long text twice on one screen read as two.
+            // Its arrow points up the page, where that text opens (issue
+            // #628): a chevron is the mark of the rows that open a page.
+            ListTile(
               key: aboutPrivacyKey,
-              shape: const Border(),
-              collapsedShape: const Border(),
               leading: const Icon(Icons.privacy_tip_outlined),
               title: Text(l10n.settingsAboutPrivacy),
-              children: [_GroupNote(_consentBody(l10n, controller))],
+              trailing: const Icon(Icons.arrow_upward),
+              onTap: () => unawaited(_revealConsent()),
             ),
             ListTile(
               key: aboutReportKey,
@@ -278,15 +274,35 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  /// The consent text for this build: through KetoClub's server first with
-  /// the user's own key as the fallback on a phone with a backend (issue
-  /// #330), straight to Google on a phone without one (D17), through
-  /// KetoClub's server on web (D12).
-  String _consentBody(AppLocalizations l10n, SettingsController controller) {
-    if (!controller.supportsApiKey) return l10n.settingsConsentBody;
-    return widget.backendConfigured
-        ? l10n.settingsConsentBodyDirectViaBackend
-        : l10n.settingsConsentBodyDirect;
+  /// The consent text for this build: dish text goes to KetoClub's server,
+  /// which analyses it itself, when the build has one; otherwise nothing
+  /// leaves the device and the rules run on it (issue #330, D32).
+  String _consentBody(AppLocalizations l10n) => widget.backendConfigured
+      ? l10n.settingsConsentBody
+      : l10n.settingsConsentBodyOnDevice;
+
+  /// Records the consent [given] through [controller] and, when it was
+  /// turned off, says what that did (issue #604): the confirmation the
+  /// first-launch banner's "Turn off" gave (#592), now that the switch is
+  /// the only way to turn analysis off.
+  Future<void> _setConsent(
+    BuildContext context,
+    SettingsController controller, {
+    required bool given,
+  }) async {
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final l10n = AppLocalizations.of(context)!;
+    await controller.setConsent(given: given);
+    if (given || !mounted) return;
+    messenger?.showSnackBar(
+      SnackBar(
+        content: Text(
+          widget.backendConfigured
+              ? l10n.consentTurnedOff
+              : l10n.consentTurnedOffOnDevice,
+        ),
+      ),
+    );
   }
 
   /// Opens [reportProblemUri] outside the app; says so when the platform
@@ -300,18 +316,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  /// The "AI & privacy" section's consent group (architecture.md §11, D16
-  /// issue #167, issue #255): a "What leaves this device" disclosure,
-  /// collapsed by default, over the same body text the consent-disclosure
-  /// banner (`ConsentDisclosureBanner`) shows once on Explore, and below
-  /// it the "Allow AI analysis" checkbox, which is always visible —
-  /// collapsing the explanation never hides the choice. The checkbox
-  /// starts ticked on a fresh install — AI analysis is on by default
-  /// (D16). Unticking it here sets consent to false and stops any dish
-  /// text from leaving the device. Where dish text goes depends on the
-  /// build: straight to Google with the user's key on iOS and Android
-  /// (D17), through KetoClub's server on web (D12) — so the disclosure
-  /// follows [SettingsController.supportsApiKey].
+  /// The "Analysis & privacy" section's consent group (architecture.md
+  /// §11, D16, D42, issue #255): a "What leaves this device" disclosure,
+  /// collapsed by default; and below it the "Allow analysis" checkbox,
+  /// which is always visible — collapsing the explanation never hides the
+  /// choice. The checkbox starts ticked on a fresh install: using the app
+  /// accepts the terms of use (D42, issue #604), and nothing asks first.
+  /// Unticking it here sets consent to false, stops any dish text from
+  /// leaving the device, and says so in a snack bar. The disclosure
+  /// follows whether the build has a KetoClub backend (D32): see
+  /// [_consentBody]. Where a position goes is on the terms page only
+  /// (issue #604).
   Widget _consentSection(
     BuildContext context,
     AppLocalizations l10n,
@@ -319,6 +334,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   ) {
     final busy = controller.isBusy;
     return Column(
+      key: _consentSectionKey,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _SectionLabel(l10n.settingsAiPrivacy),
@@ -328,110 +344,31 @@ class _SettingsScreenState extends State<SettingsScreen> {
             // bottom divider lines would double the card's own edge.
             ExpansionTile(
               key: consentDisclosureKey,
+              controller: _consentExpansion,
+              expandedCrossAxisAlignment: CrossAxisAlignment.start,
+              expandedAlignment: AlignmentDirectional.centerStart,
               shape: const Border(),
               collapsedShape: const Border(),
               title: Text(
                 l10n.settingsConsentTitle,
                 style: Theme.of(context).textTheme.titleSmall,
               ),
-              children: [_GroupNote(_consentBody(l10n, controller))],
+              children: [_GroupNote(_consentBody(l10n))],
             ),
             CheckboxListTile(
               controlAffinity: ListTileControlAffinity.leading,
               value: controller.consentGiven,
               onChanged: busy
                   ? null
-                  : (given) =>
-                        unawaited(controller.setConsent(given: given ?? false)),
+                  : (given) => unawaited(
+                      _setConsent(context, controller, given: given ?? false),
+                    ),
               title: Text(l10n.settingsConsentAccept),
             ),
           ],
         ),
       ],
     );
-  }
-
-  /// The Gemini API key field, its save and remove actions and the
-  /// saved/not-saved status line (architecture.md D17, §11): the second
-  /// half of the "AI & privacy" section, under [_consentSection] (issue
-  /// #255). Built only when [SettingsController.supportsApiKey] is true.
-  ///
-  /// The field is [TextField.obscureText] and never prefilled — see
-  /// [_apiKeyField].
-  Widget _apiKeySection(
-    BuildContext context,
-    AppLocalizations l10n,
-    SettingsController controller,
-  ) {
-    final busy = controller.isBusy;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _SectionLabel(l10n.settingsKeySection),
-        _SettingsGroup(
-          children: [
-            // Through the server first with the key as the fallback when
-            // the build has a backend (D25, issue #331).
-            _GroupNote(
-              widget.backendConfigured
-                  ? l10n.settingsKeyBodyViaBackend
-                  : l10n.settingsKeyBody,
-            ),
-            Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(16, 6, 16, 4),
-              child: TextField(
-                key: apiKeyFieldKey,
-                controller: _apiKeyField,
-                obscureText: true,
-                autocorrect: false,
-                enableSuggestions: false,
-                enabled: !busy,
-                decoration: InputDecoration(hintText: l10n.settingsKeyHint),
-              ),
-            ),
-            _GroupNote(
-              controller.hasApiKey
-                  ? l10n.settingsKeyPresent
-                  : l10n.settingsKeyAbsent,
-            ),
-            Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(16, 6, 16, 10),
-              child: Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  FilledButton(
-                    key: apiKeySaveKey,
-                    onPressed: busy
-                        ? null
-                        : () => unawaited(_saveApiKey(controller)),
-                    child: Text(l10n.settingsKeySave),
-                  ),
-                  if (controller.hasApiKey)
-                    OutlinedButton(
-                      key: apiKeyDeleteKey,
-                      onPressed: busy
-                          ? null
-                          : () => unawaited(controller.deleteApiKey()),
-                      child: Text(l10n.settingsKeyDelete),
-                    ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  /// Saves the field's text through [controller], then clears the field —
-  /// whether or not the text was blank, since a blank entry is already a
-  /// no-op in [SettingsController.saveApiKey] and there is nothing worth
-  /// leaving on screen either way.
-  Future<void> _saveApiKey(SettingsController controller) async {
-    await controller.saveApiKey(_apiKeyField.text);
-    if (!mounted) return;
-    _apiKeyField.clear();
   }
 
   /// The three-way UI language choice: system, English, or Hebrew
@@ -529,131 +466,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     context.read<ThemeModeController>().applyMode(mode);
   }
 
-  /// The net-carb limit stepper (issue #57): minus, the value ("6 g"),
-  /// plus, bounded by [minNetCarbLimitGrams] and [maxNetCarbLimitGrams],
-  /// under a one-line explanation that dishes above it are never green and
-  /// that a change re-analyses the next menu opened.
-  ///
-  /// Each button is disabled at its own bound — not merely clamped on
-  /// tap — so the control shows the user where the range ends, and while
-  /// the controller is busy, so two quick taps cannot race one write.
-  /// [SettingsController.setNetCarbLimit] clamps as well, so the bound
-  /// holds even for a caller that is not this stepper.
-  Widget _netCarbLimitSection(
-    BuildContext context,
-    AppLocalizations l10n,
-    SettingsController controller,
-  ) {
-    final busy = controller.isBusy;
-    final grams = controller.netCarbLimitGrams;
-    final canDecrease = !busy && grams > minNetCarbLimitGrams;
-    final canIncrease = !busy && grams < maxNetCarbLimitGrams;
-    final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _SectionLabel(l10n.settingsNetCarbLimit),
-        _SettingsGroup(
-          children: [
-            _GroupNote(l10n.settingsNetCarbLimitBody),
-            Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(8, 0, 8, 10),
-              child: Row(
-                children: [
-                  IconButton.outlined(
-                    key: netCarbLimitDecreaseKey,
-                    tooltip: l10n.settingsNetCarbLimitDecrease,
-                    onPressed: canDecrease
-                        ? () => unawaited(controller.setNetCarbLimit(grams - 1))
-                        : null,
-                    icon: const Icon(Icons.remove),
-                  ),
-                  SizedBox(
-                    width: 72,
-                    child: Text(
-                      l10n.settingsNetCarbLimitValue(grams),
-                      key: netCarbLimitValueKey,
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.titleMedium,
-                    ),
-                  ),
-                  IconButton.outlined(
-                    key: netCarbLimitIncreaseKey,
-                    tooltip: l10n.settingsNetCarbLimitIncrease,
-                    onPressed: canIncrease
-                        ? () => unawaited(controller.setNetCarbLimit(grams + 1))
-                        : null,
-                    icon: const Icon(Icons.add),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  /// The "Your keto rules" section (issue #56, `.design/Settings.dc.html`):
-  /// three switches — strict seed-oil free, dairy-free keto, carnivore
-  /// only — each with its one-line hint, under a line saying a change
-  /// applies from the next menu opened.
-  ///
-  /// Each switch writes through its own [SettingsController] setter and is
-  /// disabled while the controller is busy, like every other control on
-  /// this screen, so two quick taps cannot race one write. Which prompt
-  /// text and which rules each toggle adds is `constants.dart`'s business
-  /// (architecture.md §9.1); this section only records the choice.
-  Widget _ketoRulesSection(
-    BuildContext context,
-    AppLocalizations l10n,
-    SettingsController controller,
-  ) {
-    final busy = controller.isBusy;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _SectionLabel(l10n.settingsKetoRules),
-        _SettingsGroup(
-          children: [
-            _GroupNote(l10n.settingsKetoRulesBody),
-            SwitchListTile(
-              key: seedOilFreeSwitchKey,
-              title: Text(l10n.settingsSeedOilFree),
-              subtitle: Text(l10n.settingsSeedOilFreeHint),
-              value: controller.seedOilFree,
-              onChanged: busy
-                  ? null
-                  : (enabled) =>
-                        unawaited(controller.setSeedOilFree(enabled: enabled)),
-            ),
-            SwitchListTile(
-              key: dairyFreeSwitchKey,
-              title: Text(l10n.settingsDairyFree),
-              subtitle: Text(l10n.settingsDairyFreeHint),
-              value: controller.dairyFree,
-              onChanged: busy
-                  ? null
-                  : (enabled) =>
-                        unawaited(controller.setDairyFree(enabled: enabled)),
-            ),
-            SwitchListTile(
-              key: carnivoreOnlySwitchKey,
-              title: Text(l10n.settingsCarnivoreOnly),
-              subtitle: Text(l10n.settingsCarnivoreOnlyHint),
-              value: controller.carnivoreOnly,
-              onChanged: busy
-                  ? null
-                  : (enabled) => unawaited(
-                      controller.setCarnivoreOnly(enabled: enabled),
-                    ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-
   /// The [MenuFilter] default, offering exactly the four values the menu
   /// screen's own verdict counter tiles can produce
   /// ([MenuFilter.greenOnly], [MenuFilter.yellowOnly], [MenuFilter.redOnly]
@@ -674,24 +486,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _SectionLabel(l10n.settingsFilter),
-        // At phone width the four segments were forced into equal quarters
-        // and their labels broke mid-word ("Ever/ythin/g") — found by the
-        // visual audit. The artboard's chip-sized label and tighter
-        // padding let all four fit a 390px screen. There is no sideways
-        // scroll behind it (it hid the last segment, #482): a label too long
-        // for its share of the row scales down instead of wrapping.
+        // At phone width the four segments share the row in equal quarters.
+        // There is no sideways scroll behind it (it hid the last segment,
+        // #482), and a label too long for its quarter wraps onto a second
+        // line rather than shrinking (#583): every segment grows to the
+        // tallest one's height.
         SizedBox(
           width: double.infinity,
           child: SegmentedButton<MenuFilter>(
             showSelectedIcon: false,
-            style: SegmentedButton.styleFrom(
-              visualDensity: VisualDensity.compact,
-              padding: const EdgeInsets.symmetric(horizontal: 10),
-              textStyle: const TextStyle(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
+            style: _segmentStyle(context),
             segments: [
               ButtonSegment(
                 value: MenuFilter.greenOnly,
@@ -749,25 +553,46 @@ class _SettingsScreenState extends State<SettingsScreen> {
               child: Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      l10n.settingsCacheSummary(controller.recentMenuCount),
-                      style: Theme.of(context).textTheme.titleSmall,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          l10n.settingsCacheSummary(controller.recentMenuCount),
+                          style: Theme.of(context).textTheme.titleSmall,
+                        ),
+                        // What My places keeps is cleared too (#655).
+                        if (controller.myPlacesCount > 0)
+                          Text(
+                            l10n.myPlacesSettingsSummary(
+                              controller.myPlacesCount,
+                            ),
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                      ],
                     ),
                   ),
                   // The artboard's "Clear" is a quiet `--red-ink` text
                   // action at the row's end, not a filled button: it is
-                  // destructive, and the dialog behind it asks first.
+                  // destructive, and the dialog behind it asks first. It
+                  // has half the row to fit a long label in, and sits at
+                  // the end of that half (issue #628): on a wide card it
+                  // was left at the half's start, mid-card.
                   Flexible(
-                    child: TextButton(
-                      style: TextButton.styleFrom(
-                        foregroundColor: VerdictColors.of(context).red.ink,
+                    child: Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: TextButton(
+                        style: TextButton.styleFrom(
+                          foregroundColor: VerdictColors.of(context).red.ink,
+                        ),
+                        // Nothing to clear with an empty Recent list (#596).
+                        // Or with nothing in My places either (#655).
+                        onPressed: busy || !controller.hasHistory
+                            ? null
+                            : () => unawaited(
+                                _confirmAndClearCache(context, controller),
+                              ),
+                        child: Text(l10n.settingsClearCache),
                       ),
-                      onPressed: busy
-                          ? null
-                          : () => unawaited(
-                              _confirmAndClearCache(context, controller),
-                            ),
-                      child: Text(l10n.settingsClearCache),
                     ),
                   ),
                 ],
@@ -796,6 +621,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final l10n = AppLocalizations.of(context)!;
     final confirmed = await showDialog<bool>(
       context: context,
+      traversalEdgeBehavior: kModalTraversalEdgeBehavior,
       builder: (dialogContext) => AlertDialog(
         title: Text(l10n.settingsClearCacheConfirmTitle),
         content: Text(l10n.settingsClearCacheConfirmBody),
@@ -804,7 +630,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
             onPressed: () => Navigator.pop(dialogContext, false),
             child: Text(l10n.actionCancel),
           ),
+          // Destructive, so drawn in the error colour like the red "Clear"
+          // that opened this dialog, never the primary green (issue #596).
           FilledButton(
+            key: clearCacheConfirmKey,
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(dialogContext).colorScheme.error,
+              foregroundColor: Theme.of(dialogContext).colorScheme.onError,
+            ),
             onPressed: () => Navigator.pop(dialogContext, true),
             child: Text(l10n.settingsClearCacheConfirmAction),
           ),
@@ -831,10 +664,8 @@ typedef _ThreeWayOption<T> = ({T value, String label});
 /// A single-row segmented control for a short, mutually exclusive choice
 /// (issue #256, audit S6): the language and appearance sections, which were
 /// three-row radio lists. Styled like the Default filter's control
-/// (chip-sized labels, compact density) so the two read as one family, and
-/// wrapped in the same sideways scroll that is only the fallback for a
-/// narrower screen or a longer translation (the S3 lesson: forced into
-/// equal thirds, labels break mid-word).
+/// ([_segmentStyle]) so the two read as one family; a label too long for
+/// its third of the row wraps onto a second line (issue #583).
 ///
 /// [enabled] false (the screen is busy) removes [onChanged], which is how
 /// [SegmentedButton] disables itself. A `null` option value is a legitimate
@@ -866,14 +697,7 @@ class _ThreeWayControl<T> extends StatelessWidget {
       width: double.infinity,
       child: SegmentedButton<T>(
         showSelectedIcon: false,
-        style: SegmentedButton.styleFrom(
-          visualDensity: VisualDensity.compact,
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          textStyle: const TextStyle(
-            fontSize: 12.5,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
+        style: _segmentStyle(context),
         segments: [
           for (final option in options)
             ButtonSegment<T>(
@@ -890,18 +714,42 @@ class _ThreeWayControl<T> extends StatelessWidget {
   }
 }
 
-/// A segment's label: one line that scales down to the width its segment
-/// gets rather than wrapping inside a one-line button (#482).
-Widget _segmentLabel(String text) => FittedBox(
-  fit: BoxFit.scaleDown,
-  child: Text(text, maxLines: 1, softWrap: false),
+/// The smallest text a segment label is drawn at (issue #583): the size of
+/// the rows beside it, never scaled below.
+const double segmentLabelFontSize = 13;
+
+/// The one style of every segmented control on this screen: compact, with
+/// [segmentLabelFontSize] labels and padding tight enough that a two-word
+/// label wraps at a space, not mid-word, in a quarter of a 360px row.
+///
+/// The label style starts from the theme's `labelLarge`, so it keeps the
+/// app's face and its Hebrew fallback: a bare [TextStyle] here replaces the
+/// button's whole text style and drew the labels in the platform default.
+ButtonStyle _segmentStyle(BuildContext context) => SegmentedButton.styleFrom(
+  visualDensity: VisualDensity.compact,
+  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+  textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
+    fontSize: segmentLabelFontSize,
+    fontWeight: FontWeight.w600,
+    height: 1.2,
+  ),
 );
+
+/// A segment's label: centred, and wrapping onto a second line when it is
+/// too long for its segment. It used to scale down to fit one line (#482),
+/// which drew long Hebrew labels at about 8px (#583). It wraps only
+/// between words (R5 T16): at a large text size a word wider than its
+/// segment broke in the middle ("להזמי / ן"), and now the label is drawn
+/// just small enough for that word instead.
+Widget _segmentLabel(String text) =>
+    WordWrapLabel(text, textAlign: TextAlign.center);
 
 /// A section heading in the artboard's style (`.design/Settings.dc.html`):
 /// small, extra-bold, letter-spaced and muted, sitting just above its
 /// group rather than a full-size title. The artboard also upper-cases it;
 /// Flutter has no text-transform, and the string must stay findable
-/// verbatim, so it keeps its own case.
+/// verbatim, so it keeps its own case. A heading one level under the
+/// screen's title (issue #619), so a screen reader can jump by section.
 class _SectionLabel extends StatelessWidget {
   const new(this.text);
 
@@ -912,10 +760,15 @@ class _SectionLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsetsDirectional.only(start: 2, bottom: 8),
-      child: Text(
-        text,
-        style: Theme.of(context).textTheme.labelSmall
-            ?.copyWith(fontSize: 12, letterSpacing: 0.6),
+      child: Semantics(
+        header: true,
+        headingLevel: 3,
+        container: true,
+        child: Text(
+          text,
+          style: Theme.of(context).textTheme.labelSmall
+              ?.copyWith(fontSize: 12, letterSpacing: 0.6),
+        ),
       ),
     );
   }

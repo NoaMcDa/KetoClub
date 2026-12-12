@@ -1,8 +1,10 @@
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/models/failures.dart';
+import 'package:ketoclub/services/community/menu_store_client.dart';
 import 'package:ketoclub/services/place/place_search_service.dart';
 import 'package:ketoclub/services/platform/page_picker.dart';
 import 'package:ketoclub/services/venue/venue_search_service.dart';
+import 'package:ketoclub/state/name_place_controller.dart';
 
 /// The message for a menu-fetch failure (architecture.md §10).
 ///
@@ -41,6 +43,8 @@ String fetchFailureMessage(
   MenuFetchFailureReason.unsupportedSource => l10n.fetchFailedUnsupportedSource,
   MenuFetchFailureReason.backendUnreachable =>
     l10n.fetchFailedBackendUnreachable,
+  MenuFetchFailureReason.backendUnavailable =>
+    l10n.fetchFailedBackendUnavailable,
   MenuFetchFailureReason.scanNotSaved => l10n.fetchFailedScanNotSaved,
   MenuFetchFailureReason.menuNotFound => l10n.websiteMenuNotFound(
     platform ?? '',
@@ -52,6 +56,7 @@ String fetchFailureMessage(
   MenuFetchFailureReason.websiteUnreachable => l10n.websiteUnreachable(
     platform ?? '',
   ),
+  MenuFetchFailureReason.websiteRefused => l10n.websiteRefused(platform ?? ''),
   MenuFetchFailureReason.websiteTooLarge => l10n.websiteTooLarge(
     platform ?? '',
   ),
@@ -70,6 +75,48 @@ String fetchFailureMessage(
   MenuFetchFailureReason.notARestaurant => l10n.fetchFailedNotARestaurant(
     platform ?? '',
   ),
+  MenuFetchFailureReason.websitePageNotFound => l10n.websitePageNotFound(
+    platform ?? '',
+  ),
+};
+
+/// The title of the page a menu-fetch failure leaves (issues #606, #623):
+/// what went wrong, in a few words. The menu screen's app bar and the
+/// browser tab carry it, over the restaurant's name or the site's host and
+/// [fetchFailureMessage]'s sentence.
+///
+/// An exhaustive switch with no `default`, as [fetchFailureMessage], and
+/// one title per reason, as there.
+String fetchFailureTitle(
+  MenuFetchFailureReason reason,
+  AppLocalizations l10n,
+) => switch (reason) {
+  MenuFetchFailureReason.offline => l10n.fetchFailedOfflineTitle,
+  MenuFetchFailureReason.blockedByBrowser =>
+    l10n.fetchFailedBlockedByBrowserTitle,
+  MenuFetchFailureReason.notFound => l10n.fetchFailedNotFoundTitle,
+  MenuFetchFailureReason.platformChanged =>
+    l10n.fetchFailedPlatformChangedTitle,
+  MenuFetchFailureReason.unsupportedSource =>
+    l10n.fetchFailedUnsupportedSourceTitle,
+  MenuFetchFailureReason.backendUnreachable =>
+    l10n.fetchFailedBackendUnreachableTitle,
+  MenuFetchFailureReason.backendUnavailable =>
+    l10n.fetchFailedBackendUnavailableTitle,
+  MenuFetchFailureReason.scanNotSaved => l10n.fetchFailedScanNotSavedTitle,
+  MenuFetchFailureReason.menuNotFound => l10n.websiteMenuNotFoundTitle,
+  MenuFetchFailureReason.disallowedByRobots =>
+    l10n.websiteDisallowedByRobotsTitle,
+  MenuFetchFailureReason.jsOnlyPage => l10n.websiteJsOnlyPageTitle,
+  MenuFetchFailureReason.websiteUnreachable => l10n.websiteUnreachableTitle,
+  MenuFetchFailureReason.websiteRefused => l10n.websiteRefusedTitle,
+  MenuFetchFailureReason.websiteTooLarge => l10n.websiteTooLargeTitle,
+  MenuFetchFailureReason.websiteRateLimited => l10n.websiteRateLimitedTitle,
+  MenuFetchFailureReason.backendRateLimited =>
+    l10n.fetchFailedBackendRateLimitedTitle,
+  MenuFetchFailureReason.websitePdfUnread => l10n.websitePdfUnreadTitle,
+  MenuFetchFailureReason.notARestaurant => l10n.fetchFailedNotARestaurantTitle,
+  MenuFetchFailureReason.websitePageNotFound => l10n.websitePageNotFoundTitle,
 };
 
 /// Why a website's PDF menu could not be read, one sentence per
@@ -89,8 +136,10 @@ String _websitePdfWhy(
     l10n.websitePdfWhyBackendUnreachable,
   MenuAnalysisFailureReason.consentWithheld =>
     l10n.websitePdfWhyConsentWithheld,
-  MenuAnalysisFailureReason.apiKeyMissing => l10n.websitePdfWhyApiKeyMissing,
-  MenuAnalysisFailureReason.apiKeyRejected => l10n.websitePdfWhyApiKeyRejected,
+  MenuAnalysisFailureReason.tooLarge => l10n.websitePdfWhyTooLarge,
+  MenuAnalysisFailureReason.unsupportedLanguage =>
+    l10n.websitePdfWhyUnsupportedLanguage,
+  MenuAnalysisFailureReason.otherLanguage => l10n.websitePdfWhyOtherLanguage,
 };
 
 /// The message for a page picker that collected nothing although the
@@ -106,14 +155,16 @@ String pagePickFailureMessage(
   PagePickFailureReason.cameraDenied => l10n.scanPickCameraDenied,
   PagePickFailureReason.libraryDenied => l10n.scanPickLibraryDenied,
   PagePickFailureReason.failed => l10n.scanPickFailed,
+  PagePickFailureReason.notAnImage => l10n.scanPickNotAnImage,
+  PagePickFailureReason.notAPdf => l10n.scanPickNotAPdf,
 };
 
 /// The message for a menu-analysis failure (architecture.md §10).
 ///
 /// [detail] is read only by [MenuAnalysisFailureReason.badResponse]; a
 /// caller that omits it, or passes a blank one, gets the detail-free
-/// sentence rather than "AI analysis failed ()" — which is what every
-/// rules-fallback banner rendered, since a `RulesEngine` carries no
+/// sentence rather than "KetoClub's analysis failed ()" — which is what
+/// every rules-fallback banner rendered, since a `RulesEngine` carries no
 /// detail to pass (issue #189).
 ///
 /// An exhaustive switch with no `default`: adding a reason without adding
@@ -137,40 +188,10 @@ String analysisFailureMessage(
   MenuAnalysisFailureReason.backendUnreachable =>
     l10n.analysisBackendUnreachable,
   MenuAnalysisFailureReason.consentWithheld => l10n.analysisConsentWithheld,
-  MenuAnalysisFailureReason.apiKeyMissing => l10n.analysisApiKeyMissing,
-  MenuAnalysisFailureReason.apiKeyRejected => l10n.analysisApiKeyRejected,
-};
-
-/// The message for a menu question failure (architecture.md §9.5; issue #214).
-///
-/// Distinct copy per reason with no rules-fallback path: unlike menu
-/// analysis, a free-text question has no on-device equivalent, so every
-/// message says the question could not be answered rather than offering
-/// an alternative.
-///
-/// An exhaustive switch with no `default`: adding a reason without adding
-/// its copy here is a compile error, never a silently collapsed message
-/// (architecture.md §10, "collapsing reasons is a bug").
-String menuQuestionFailureMessage(
-  MenuAnalysisFailureReason reason,
-  AppLocalizations l10n,
-) => switch (reason) {
-  MenuAnalysisFailureReason.notConfigured =>
-    l10n.menuQuestionFailedNotConfigured,
-  MenuAnalysisFailureReason.offline => l10n.menuQuestionFailedOffline,
-  MenuAnalysisFailureReason.timeout => l10n.menuQuestionFailedTimeout,
-  MenuAnalysisFailureReason.rateLimited => l10n.menuQuestionFailedRateLimited,
-  MenuAnalysisFailureReason.badResponse => l10n.menuQuestionFailedBadResponse,
-  MenuAnalysisFailureReason.unavailable => l10n.menuQuestionFailedUnavailable,
-  MenuAnalysisFailureReason.noDishesFound => l10n.menuQuestionFailedBadResponse,
-  MenuAnalysisFailureReason.backendUnreachable =>
-    l10n.menuQuestionFailedBackendUnreachable,
-  MenuAnalysisFailureReason.consentWithheld =>
-    l10n.menuQuestionFailedConsentWithheld,
-  MenuAnalysisFailureReason.apiKeyMissing =>
-    l10n.menuQuestionFailedApiKeyMissing,
-  MenuAnalysisFailureReason.apiKeyRejected =>
-    l10n.menuQuestionFailedApiKeyRejected,
+  MenuAnalysisFailureReason.tooLarge => l10n.analysisTooLarge,
+  MenuAnalysisFailureReason.unsupportedLanguage =>
+    l10n.analysisUnsupportedLanguage,
+  MenuAnalysisFailureReason.otherLanguage => l10n.analysisOtherLanguage,
 };
 
 /// The message for a venue-search failure (`phase2_discovery_research.md`
@@ -193,8 +214,6 @@ String venueSearchFailureMessage(
     l10n.venueSearchFailedPlatformChanged,
   VenueSearchFailureReason.blockedByBrowser =>
     l10n.venueSearchFailedBlockedByBrowser,
-  VenueSearchFailureReason.backendUnreachable =>
-    l10n.venueSearchFailedBackendUnreachable,
 };
 
 /// The message for a street-search failure in the location picker (issue
@@ -217,4 +236,64 @@ String placeSearchFailureMessage(
     l10n.placeSearchFailedBackendUnreachable,
   PlaceSearchFailureReason.providerChanged =>
     l10n.placeSearchFailedProviderChanged,
+};
+
+/// The message for a failed restaurant search in the "Which restaurant is
+/// this?" step (issue #651): the street search's reasons, in words about
+/// places rather than streets.
+///
+/// An exhaustive switch with no `default` (architecture.md §10).
+String restaurantSearchFailureMessage(
+  PlaceSearchFailureReason reason,
+  AppLocalizations l10n,
+) => switch (reason) {
+  PlaceSearchFailureReason.offline => l10n.namePlaceSearchFailedOffline,
+  PlaceSearchFailureReason.timeout => l10n.namePlaceSearchFailedTimeout,
+  PlaceSearchFailureReason.rateLimited => l10n.namePlaceSearchFailedRateLimited,
+  PlaceSearchFailureReason.backendUnreachable =>
+    l10n.namePlaceSearchFailedBackendUnreachable,
+  PlaceSearchFailureReason.providerChanged =>
+    l10n.namePlaceSearchFailedProviderChanged,
+};
+
+/// The message for a named menu whose share did not land (issue #651):
+/// each [MenuStoreFailureReason] in its own words, after saying the name
+/// itself was saved.
+///
+/// An exhaustive switch with no `default` (architecture.md §10).
+String placeShareFailureMessage(
+  MenuStoreFailureReason reason,
+  AppLocalizations l10n,
+) => switch (reason) {
+  MenuStoreFailureReason.notConfigured =>
+    l10n.namePlaceShareFailedNotConfigured,
+  MenuStoreFailureReason.tooLarge => l10n.namePlaceShareFailedTooLarge,
+  MenuStoreFailureReason.timeout => l10n.namePlaceShareFailedTimeout,
+  MenuStoreFailureReason.backendUnreachable =>
+    l10n.namePlaceShareFailedBackendUnreachable,
+  MenuStoreFailureReason.rateLimited => l10n.namePlaceShareFailedRateLimited,
+  MenuStoreFailureReason.rejected => l10n.namePlaceShareFailedRejected,
+  MenuStoreFailureReason.badResponse => l10n.namePlaceShareFailedBadResponse,
+};
+
+/// What the menu screen says once the "Which restaurant is this?" step
+/// closed with [outcome] (issue #651), the place called [name]; null for
+/// a failed share, which the step itself shows and never closes on.
+///
+/// Every [PlaceKeptReason] has its own words (architecture.md §10).
+String? placeNamingMessage(
+  PlaceNamingOutcome outcome,
+  String name,
+  AppLocalizations l10n,
+) => switch (outcome) {
+  PlaceNamedAndShared(created: true) => l10n.namePlaceDoneShared(name),
+  PlaceNamedAndShared(created: false) => l10n.namePlaceDoneReplaced(name),
+  PlaceShareFailed() => null,
+  PlaceNamedOnDevice(:final reason) => switch (reason) {
+    PlaceKeptReason.notShared => l10n.namePlaceDoneKeptNotShared(name),
+    PlaceKeptReason.consentOff => l10n.namePlaceDoneKeptConsentOff(name),
+    PlaceKeptReason.languageNotServed => l10n.namePlaceDoneKeptLanguage(name),
+    PlaceKeptReason.outsideMap => l10n.namePlaceDoneKeptOutsideMap(name),
+    PlaceKeptReason.noStore => l10n.namePlaceDoneKeptNoStore(name),
+  },
 };

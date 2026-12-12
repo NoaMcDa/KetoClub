@@ -227,36 +227,6 @@ void main() {
     });
   });
 
-  group('TextNormaliser.words', () {
-    test('words returns the normalised words of the input', () {
-      // Act
-      final result = TextNormaliser.words('Grilled Salmon Fillet');
-      // Assert
-      expect(result, equals(['grilled', 'salmon', 'fillet']));
-    });
-
-    test('words filters out words shorter than minLength', () {
-      // Act
-      final result = TextNormaliser.words('a big ox on ice', minLength: 3);
-      // Assert
-      expect(result, equals(['big', 'ice']));
-    });
-
-    test('words returns an empty list for an empty input', () {
-      // Act
-      final result = TextNormaliser.words('');
-      // Assert
-      expect(result, isEmpty);
-    });
-
-    test('words returns an empty list for punctuation-only input', () {
-      // Act
-      final result = TextNormaliser.words('!!! ---');
-      // Assert
-      expect(result, isEmpty);
-    });
-  });
-
   group('TextNormaliser.dishSearchText', () {
     test('dishSearchText joins the normalised name and description', () {
       // Arrange
@@ -337,6 +307,36 @@ void main() {
       expect(
         TextNormaliser.menuFingerprint(first),
         isNot(equals(TextNormaliser.menuFingerprint(second))),
+      );
+    });
+
+    test('menuFingerprint ignores required and paid (#516)', () {
+      // Arrange: the same menu with and without the Wolt option facts.
+      final without = _menu([
+        _dish(
+          name: 'Steak',
+          options: const [
+            DishOption(name: 'Choice of side', values: ['Fries', 'Salad']),
+          ],
+        ),
+      ]);
+      final withFacts = _menu([
+        _dish(
+          name: 'Steak',
+          options: const [
+            DishOption(
+              name: 'Choice of side',
+              values: ['Fries', 'Salad'],
+              required: true,
+              paid: [true, false],
+            ),
+          ],
+        ),
+      ]);
+      // Act, Assert
+      expect(
+        TextNormaliser.menuFingerprint(withFacts),
+        equals(TextNormaliser.menuFingerprint(without)),
       );
     });
   });

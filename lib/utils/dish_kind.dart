@@ -89,6 +89,13 @@ final _Vocabulary _noticeWords = _Vocabulary(
   he: noticeCategoryWordsHe,
   allowHebrewPrefix: false,
 );
+// A line about the whole menu (issue #613): no permissive prefix, so
+// `מחירים` never fires inside `במחירים`.
+final _Vocabulary _noticeLines = _Vocabulary(
+  en: noticeLineWordsEn,
+  he: noticeLineWordsHe,
+  allowHebrewPrefix: false,
+);
 final _Vocabulary _drinkNames = _Vocabulary(
   en: drinkNameTriggersEn,
   he: drinkNameTriggersHe,
@@ -154,6 +161,74 @@ DishKind categoryKindOf(String categoryName) {
   return DishKind.food;
 }
 
+/// Whether [text], a line of a menu, speaks about the whole menu rather
+/// than naming something to order ([noticeLineWordsEn],
+/// [noticeLineWordsHe]: "Prices include VAT", "שירות 12% לא כלול", "יש
+/// להזמין מראש").
+///
+/// The one test [dishKindOf] and the paste reader share (issue #620):
+/// the reader asks it of every line before any other rule, so what it
+/// files as a notice is a notice on the menu screen too, and never the
+/// description of the dish above it or a heading.
+bool isNoticeLine(String text) =>
+    holdsVenueDetails(text) ||
+    _noticeLines.matches(TextNormaliser.normalise(text));
+
+/// An Israeli phone number (#631): `03-5551234`, `052-123-4567`, `+972 52
+/// 1234567`. A dish's name never holds one; a pasted line about how to
+/// reach the restaurant does.
+final RegExp _phoneNumber = RegExp(
+  r'(?<![0-9])(?:\+972[- ]?|0)[0-9]{1,2}[- ]?[0-9]{3}[- ]?[0-9]{4}(?![0-9])',
+);
+
+/// Whether [text] holds a phone number ([_phoneNumber], #631): such a line
+/// is a notice ([isNoticeLine]), and the paste reader keeps its digits
+/// rather than read the last ones as a price.
+bool holdsPhoneNumber(String text) => _phoneNumber.hasMatch(text);
+
+/// A line of opening hours, from its start (R5): an optional `פתוח`
+/// (`open`), days word and `מ-` (`from`), then a clock time (`12:00`), a
+/// range of days (`א'-ה'`, `Sun-Thu`) or a day and a time (`ו' 09:00`):
+/// `פתוח א'-ה' 12:00-23:00`, `פתוח מ-12:00 עד 23:00`, `א'-ה' 12:00-23:00,
+/// ו' 09:00-15:00`. A dish holding a time later in its name (`עסקית
+/// צהריים 12:00-17:00`, `מוגשת עד השעה 12:00`) is left alone.
+final RegExp _openingHours = RegExp(
+  r'^(?:(?:פתוח|פתוחה|פתוחים|open)\s+)?'
+  r'(?:(?:בימים|ימים|ימי|יום|daily)\s+)?'
+  r'(?:(?:מ|from)\s*-?\s*)?'
+  r'(?:\d{1,2}:\d{2}(?!\d)'
+  r'|[א-וש][\x27׳]\s*[-–—]\s*[א-וש][\x27׳]'
+  r'|[א-וש][\x27׳]\s+\d{1,2}:\d{2}'
+  r'|(?:sun|mon|tue|wed|thu|fri|sat)[a-z]*\.?\s*[-–—]\s*'
+  '(?:sun|mon|tue|wed|thu|fri|sat)[a-z]*)',
+  caseSensitive: false,
+);
+
+/// A street address, from the line's start (R5): `רחוב`, `רח'`, `שדרות`
+/// or `שד'`, up to four words and a house number (`רחוב הרצל 12, תל
+/// אביב`), or a house number, up to three words and `St`, `Ave`, `Rd` or
+/// `Blvd` (`12 Herzl Street`).
+final RegExp _streetAddress = RegExp(
+  r'^(?:(?:רחוב|שדרות)\s+|(?:רח|שד)[\x27׳.]\s*)\S+(?:\s+\S+){0,3}?\s+'
+  r'\d{1,4}(?!\d)'
+  r'|^\d{1,4}\s+[a-z]+(?:\s+[a-z]+){0,2}\s+'
+  r'(?:st|street|ave|avenue|rd|road|blvd|boulevard)\b',
+  caseSensitive: false,
+);
+
+/// Whether [text] says how to reach or find the restaurant, or when it
+/// is open (#631, R5): a phone number ([holdsPhoneNumber]), opening hours
+/// or a street address, each without the words that label them (`שעות
+/// פתיחה`, `כתובת`, which [noticeLineWordsHe] holds). Such a line is a
+/// notice ([isNoticeLine]), and the paste reader keeps its digits rather
+/// than read the last ones as a price.
+bool holdsVenueDetails(String text) {
+  final trimmed = text.trim();
+  return holdsPhoneNumber(trimmed) ||
+      _openingHours.hasMatch(trimmed) ||
+      _streetAddress.hasMatch(trimmed);
+}
+
 /// The kind of [dish] filed under the category named [category].
 ///
 /// The heading decides when it can ([categoryKindOf]); otherwise the dish
@@ -164,10 +239,21 @@ DishKind categoryKindOf(String categoryName) {
 /// heading; a name holding a drink word with none of the ingredient
 /// guards ("beer-battered", "wine-braised", "ברוטב יין") is a drink;
 /// anything else is food.
+///
+/// One name outranks the heading (issue #613): a line about the whole
+/// menu ([noticeLineWordsEn]: "Prices include VAT", "כל המנות מוגשות עם
+/// פיתה") at a price of zero is a notice under any heading, as a pasted
+/// line closing a drinks section often is.
 DishKind dishKindOf({required String category, required Dish dish}) {
   final fromHeading = categoryKindOf(category);
-  if (fromHeading != DishKind.food) return fromHeading;
+  if (fromHeading == DishKind.notice) return fromHeading;
   final name = TextNormaliser.normalise(dish.name);
+  // [isNoticeLine]'s test, on the name already normalised.
+  if (dish.price == 0 &&
+      (_noticeLines.matches(name) || holdsVenueDetails(dish.name))) {
+    return DishKind.notice;
+  }
+  if (fromHeading != DishKind.food) return fromHeading;
   if (name.isEmpty) return DishKind.food;
   if (dish.price == 0 && _noticeWords.matches(name)) return DishKind.notice;
   if (_extraNames.matches(name)) return DishKind.extra;

@@ -1,6 +1,7 @@
 """Tests for the D25 analysis cache (``app.services.analysis_cache``, #333)
 and the pieces of ``app.services.classify`` no route test reaches."""
 
+import hashlib
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 
@@ -10,21 +11,24 @@ from sqlalchemy import Engine, inspect
 from app.config import Settings
 from app.db import build_engine
 from app.keto.models import (
+    ANALYSIS_SCHEMA_VERSION,
     AnalysisOptionsSnapshot,
-    LlmEngine,
     Menu,
     MenuAnalysed,
+    ModelEngine,
     RulesEngine,
+    counts_as_analysis,
 )
-from app.keto.parser import SCHEMA_VERSION
 from app.models import AnalysisCache, Base
 from app.schemas import known_dietary_constraints
-from app.services import analysis_cache, classify, gemini
-from tests.analysis_support import golden
+from app.services import analysis_cache, classify
+from tests.analysis_support import steak_and_salad_menu
 
 _NOW = datetime(2026, 10, 8, 12, 0, 0, tzinfo=UTC)
 _OPTIONS = AnalysisOptionsSnapshot(net_carb_limit_grams=6, dietary_constraints=[])
-_MODEL = "gemini-3.5-flash"
+_MODEL = "keton-0.4+0123456789abcdef"
+"""A Keton cache key's ``model`` (``keton_classify.cache_model``)."""
+_KETON = ModelEngine(model="keton", version="0.4")
 
 
 @pytest.fixture
@@ -36,24 +40,19 @@ def engine() -> Iterator[Engine]:
 
 
 def _menu() -> Menu:
-    entry = next(
-        e
-        for e in golden("parser.json")["text"]
-        if e["name"] == ("llm_skipped_dish.json")
-    )
-    return Menu.model_validate(entry["sourceMenu"])
+    return Menu.model_validate(steak_and_salad_menu())
 
 
 def _analysis(menu: Menu) -> MenuAnalysed:
-    return classify.rules_analysis(menu, _OPTIONS, "offline", now=_NOW).model_copy(
-        update={"engine": LlmEngine(model=_MODEL)}
-    )
+    return classify.rules_analysis(
+        menu, _OPTIONS, "notConfigured", now=_NOW
+    ).model_copy(update={"engine": _KETON})
 
 
 def _key(menu: Menu, **overrides: object) -> str:
     fields: dict[str, object] = {
         "model": _MODEL,
-        "schema_version": SCHEMA_VERSION,
+        "schema_version": ANALYSIS_SCHEMA_VERSION,
         "options": _OPTIONS,
     }
     fields.update(overrides)
@@ -118,7 +117,7 @@ def test_the_key_is_a_stable_sha256_of_its_five_parts() -> None:
     fragments = sorted(known_dietary_constraints())
     variants = {
         _key(menu, model="other-model"),
-        _key(menu, schema_version=SCHEMA_VERSION + 1),
+        _key(menu, schema_version=ANALYSIS_SCHEMA_VERSION + 1),
         _key(
             menu,
             options=AnalysisOptionsSnapshot(
@@ -140,6 +139,21 @@ def test_the_key_is_a_stable_sha256_of_its_five_parts() -> None:
     }
     assert key not in variants
     assert len(variants) == 5
+
+
+def test_no_options_is_the_three_part_key_and_options_the_five_part_one() -> None:
+    # #552: Keton's key leaves the options out; the five-part key is kept.
+    menu = _menu()
+    digest = analysis_cache.menu_digest(menu)
+
+    def sha(material: str) -> str:
+        return hashlib.sha256(material.encode("utf-8")).hexdigest()
+
+    version = ANALYSIS_SCHEMA_VERSION
+    assert _key(menu) == sha(f"{digest}|{_MODEL}|{version}|6|[]")
+    assert _key(menu, options=None) == sha(f"{digest}|{_MODEL}|{version}")
+    other = AnalysisOptionsSnapshot(net_carb_limit_grams=20, dietary_constraints=[])
+    assert _key(menu, options=None) not in {_key(menu), _key(menu, options=other)}
 
 
 def test_the_key_follows_dish_text_not_the_venue() -> None:
@@ -181,7 +195,7 @@ def test_a_row_past_its_ttl_is_a_miss_and_is_replaced(engine: Engine) -> None:
     )
     later = _NOW + timedelta(days=1)
     replacement = _analysis(menu).model_copy(
-        update={"engine": LlmEngine(model="newer")}
+        update={"engine": ModelEngine(model="keton", version="0.5")}
     )
     analysis_cache.write_cached(engine, "k", replacement, later)
     assert analysis_cache.read_cached(engine, "k", 60, later) == replacement
@@ -209,9 +223,83 @@ def test_a_row_that_no_longer_reads_is_a_miss(engine: Engine) -> None:
     assert analysis_cache.read_cached(engine, "k", 60, _NOW) is None
 
 
-def test_rules_reasons_are_exactly_the_gemini_failure_names() -> None:
-    assert set(classify._RULES_REASONS) == set(gemini.CHAT_FAILURE_REASONS)
-    assert classify._rules_reason("somethingNew") == "badResponse"
+_ROW_WITHOUT_KETON_FIELDS = (
+    '{"dishes":[{"dishId":"d1","name":"Steak","verdict":"modifiable",'
+    '"why":"Fries side","modification":"Swap the fries for salad",'
+    '"hiddenCarbs":[{"source":"marinade",'
+    '"certainty":"suspected","waiterQuestion":"Any sugar?"}]}],'
+    '"unclassified":[],"engine":{"kind":"model","model":"keton","version":"0.4"},'
+    '"analysedAt":"2026-10-08T12:00:00.000Z","options":{"netCarbLimitGrams":6,'
+    '"dietaryConstraints":[]},"schemaVersion":1}'
+)
+"""An analysis row whose dish has none of the optional Keton fields (#514),
+as a dish of a Keton analysis the rule engine decided is written."""
+
+
+def _store_row(engine: Engine, key: str, analysis_json: str) -> None:
+    from sqlalchemy.orm import Session
+
+    with Session(engine) as session:
+        session.add(
+            AnalysisCache(
+                key=key,
+                analysis_json=analysis_json,
+                created_at=_NOW.replace(tzinfo=None),
+            )
+        )
+        session.commit()
+
+
+def test_a_row_without_the_keton_fields_still_validates(engine: Engine) -> None:
+    from sqlalchemy.orm import Session
+
+    _store_row(engine, "k", _ROW_WITHOUT_KETON_FIELDS)
+    analysis = analysis_cache.read_cached(engine, "k", 60, _NOW)
+    assert analysis is not None
+    assert analysis.engine == _KETON
+    dish = analysis.dishes[0]
+    assert (dish.rule_code, dish.facts, dish.flags) == (None, None, None)
+    assert (dish.confidence, dish.unsure) == (None, None)
+    analysis_cache.write_cached(engine, "again", analysis, _NOW)
+    with Session(engine) as session:
+        row = session.get(AnalysisCache, "again")
+        assert row is not None
+        assert row.analysis_json == _ROW_WITHOUT_KETON_FIELDS
+
+
+_ROW_BEFORE_557 = (
+    '{"dishes":[{"dishId":"d1","name":"Steak","verdict":"modifiable",'
+    '"why":"Fries side","modification":"Swap the fries for salad",'
+    '"netCarbsEstimate":4.0,"hiddenCarbs":[{"source":"marinade",'
+    '"certainty":"suspected","waiterQuestion":"Any sugar?"}]}],'
+    '"unclassified":[],"engine":{"kind":"llm","model":"gemini-3.5-flash"},'
+    '"analysedAt":"2026-10-08T12:00:00.000Z","options":{"netCarbLimitGrams":6,'
+    '"dietaryConstraints":[]},"schemaVersion":1}'
+)
+"""An analysis row exactly as the cache wrote one before #557: an engine
+kind this server no longer has, and a dish carrying ``netCarbsEstimate``."""
+
+
+@pytest.mark.parametrize(
+    "row",
+    [
+        pytest.param(_ROW_BEFORE_557, id="llm-engine-and-carb-estimate"),
+        pytest.param(
+            _ROW_BEFORE_557.replace(
+                '{"kind":"llm","model":"gemini-3.5-flash"}',
+                '{"kind":"model","model":"keton","version":"0.4"}',
+            ),
+            id="carb-estimate-only",
+        ),
+        pytest.param(
+            _ROW_BEFORE_557.replace('"netCarbsEstimate":4.0,', ""),
+            id="llm-engine-only",
+        ),
+    ],
+)
+def test_a_row_written_before_557_is_a_miss(engine: Engine, row: str) -> None:
+    _store_row(engine, "k", row)
+    assert analysis_cache.read_cached(engine, "k", 60, _NOW) is None
 
 
 def test_rules_analysis_is_restamped_like_the_client_router() -> None:
@@ -219,7 +307,7 @@ def test_rules_analysis_is_restamped_like_the_client_router() -> None:
     analysis = classify.rules_analysis(menu, _OPTIONS, "timeout", now=_NOW)
     assert analysis.engine == RulesEngine(reason="timeout")
     assert analysis.options == _OPTIONS
-    assert analysis.schema_version == SCHEMA_VERSION == 1
+    assert analysis.schema_version == ANALYSIS_SCHEMA_VERSION == 1
     assert analysis.analysed_at == "2026-10-08T12:00:00.000Z"
     assert [dish.dish_id for dish in analysis.dishes] == [
         dish.id for dish in menu.all_dishes()
@@ -236,7 +324,7 @@ def test_a_cached_analysis_fits_only_its_own_menu_and_options() -> None:
     menu = _menu()
     analysis = _analysis(menu)
     assert classify._fits(analysis, menu, _OPTIONS)
-    rules = analysis.model_copy(update={"engine": RulesEngine(reason="offline")})
+    rules = analysis.model_copy(update={"engine": RulesEngine(reason="notConfigured")})
     assert not classify._fits(rules, menu, _OPTIONS)
     older = analysis.model_copy(update={"schema_version": 0})
     assert not classify._fits(older, menu, _OPTIONS)
@@ -246,11 +334,17 @@ def test_a_cached_analysis_fits_only_its_own_menu_and_options() -> None:
     assert not classify._fits(analysis, menu, other_options)
 
 
-def test_a_parser_result_that_does_not_validate_is_refused() -> None:
-    analysis = _analysis(_menu())
-    broken_dish = analysis.dishes[0].model_construct(
-        **{**dict(analysis.dishes[0]), "verdict": "modifiable", "modification": None}
-    )
-    broken = analysis.model_copy(update={"dishes": [broken_dish]})
-    assert classify._finished(broken, _OPTIONS) is None
-    assert classify._finished(analysis, _OPTIONS) == analysis
+def test_a_cached_keton_analysis_fits_and_a_rules_one_does_not() -> None:
+    """#518: a Keton (``model``) analysis counts; a rules one never does."""
+    menu = _menu()
+    keton = _analysis(menu)
+    assert classify._fits(keton, menu, _OPTIONS)
+    rules = keton.model_copy(update={"engine": RulesEngine(reason="rateLimited")})
+    assert not classify._fits(rules, menu, _OPTIONS)
+    older = keton.model_copy(update={"schema_version": 0})
+    assert not classify._fits(older, menu, _OPTIONS)
+
+
+def test_counts_as_analysis_answers_for_every_engine_kind() -> None:
+    assert counts_as_analysis(_KETON)
+    assert not counts_as_analysis(RulesEngine(reason="notConfigured"))

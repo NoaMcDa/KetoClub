@@ -3,6 +3,7 @@ import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/menu/text/text_menu_source.dart';
 import 'package:ketoclub/utils/constants.dart';
+import 'package:ketoclub/utils/dish_kind.dart';
 import 'package:ketoclub/utils/text_normaliser.dart';
 
 final DateTime _now = DateTime.utc(2026, 9, 29, 12);
@@ -10,6 +11,13 @@ final DateTime _now = DateTime.utc(2026, 9, 29, 12);
 Menu _parse(String text) => TextMenuSource.parse(text, now: _now)!;
 
 List<String> _names(Menu menu) => [for (final d in menu.allDishes) d.name];
+
+/// A Hebrew paste whose descriptions each end on a short wrapped line
+/// right before the next priced dish (#576).
+const String _pastedWrappedDescriptions =
+    'סלט ירוק 42\nעגבניות, מלפפון, בצל סגול\nושמן זית\n'
+    'דג על הגריל 88\nלימון, עשבים שום קונפי\nופלפל\n'
+    'מרק 30\nירקות העונה ולחם';
 
 void main() {
   group('TextMenuSource.parse', () {
@@ -54,7 +62,7 @@ void main() {
     test('names the headerless category after uncategorisedName', () {
       // Act
       final menu = TextMenuSource.parse(
-        'Steak',
+        'Steak\nSalmon',
         now: _now,
         uncategorisedName: 'תפריט שהודבק',
       )!;
@@ -122,7 +130,9 @@ void main() {
           expect('${dish.name} ${dish.description}', isNot(contains('₪')));
           expect(dish.name, isNot(matches(r'\d')));
         }
-        expect(menu.allDishes.first.description, 'with fries');
+        // A line with a price of its own is a dish, lowercase or not
+        // (#630).
+        expect(_names(menu), ['Steak', 'with fries', 'Salmon']);
       });
     });
 
@@ -265,6 +275,29 @@ void main() {
 
       test('returns null when there are only headers', () {
         expect(TextMenuSource.parse('Starters:\nMains:', now: _now), isNull);
+      });
+
+      // Issue #580: one word is not a menu, however it was pasted.
+      for (final text in <String>[
+        'hello',
+        'https://example.com',
+        '  www.cafe.co.il  \n\n',
+        'שקשוקה',
+        '- Steak',
+      ]) {
+        test('returns null for the one word "${text.trim()}" (#580)', () {
+          expect(TextMenuSource.parse(text, now: _now), isNull);
+        });
+      }
+
+      test('keeps one word with a price, or one line of two words', () {
+        // Act
+        final priced = _parse('Steak 89');
+        final twoWords = _parse('Grilled salmon');
+
+        // Assert
+        expect(_names(priced), ['Steak']);
+        expect(_names(twoWords), ['Grilled salmon']);
       });
     });
 
@@ -504,6 +537,126 @@ void main() {
       });
     });
 
+    group('headings between priced dishes (#576)', () {
+      List<String> categoryNames(Menu menu) => [
+        for (final category in menu.categories) category.name,
+      ];
+      List<String> descriptions(Menu menu) => [
+        for (final dish in menu.allDishes) dish.description,
+      ];
+
+      test("a Hebrew heading after a priced dish heads the next (the issue's "
+          'paste)', () {
+        // Act
+        final menu = _parse(
+          'מנות ראשונות\nחומוס עם פיתה 32\nסלט ירוק 28\nעיקריות\nשניצל 58',
+        );
+
+        // Assert: two sections, three dishes, no heading as a description.
+        expect(categoryNames(menu), ['מנות ראשונות', 'עיקריות']);
+        expect(_names(menu), ['חומוס עם פיתה', 'סלט ירוק', 'שניצל']);
+        expect(descriptions(menu), ['', '', '']);
+      });
+
+      test('a title-case English heading heads the next dish', () {
+        // Act: the QA round's paste.
+        final menu = _parse(
+          'Starters\nGreek salad - tomatoes, cucumber, feta, olives 38\n'
+          'Hummus with pita 32\nMains\n'
+          'Grilled entrecote with butter and steamed broccoli 98\n'
+          'Spaghetti bolognese 62\nChicken schnitzel with fries 64\n'
+          'Salmon fillet with mashed potatoes 89',
+        );
+
+        // Assert
+        expect(categoryNames(menu), ['Starters', 'Mains']);
+        expect(menu.categories.first.dishes, hasLength(2));
+        expect(menu.allDishes.elementAt(1).name, 'Hummus with pita');
+        expect(menu.allDishes.elementAt(1).description, isEmpty);
+      });
+
+      test('every heading of a longer Hebrew menu heads its section', () {
+        // Act
+        final menu = _parse(
+          'סלטים\nסלט יווני 48\nסלט קיסר 52\nעיקריות\nסטייק 120\nשניצל 68\n'
+          'קינוחים\nעוגת שוקולד 38\nשתייה קלה\nקולה 12',
+        );
+
+        // Assert
+        expect(categoryNames(menu), [
+          'סלטים',
+          'עיקריות',
+          'קינוחים',
+          'שתייה קלה',
+        ]);
+        expect(menu.allDishes, hasLength(6));
+        expect(descriptions(menu).toSet(), {''});
+      });
+
+      test('a heading after a dish that has a description heads the next', () {
+        // Act: the dishes carry descriptions; a second line under one is
+        // the next section's name.
+        final menu = _parse(
+          'סלטים\nסלט יווני 48\nעגבניות, מלפפון ופטה\nסלט קיסר 52\n'
+          'חסה, פרמזן וקרוטונים\nעיקריות\nסטייק 120\nאנטריקוט 300 גרם',
+        );
+
+        // Assert
+        expect(categoryNames(menu), ['סלטים', 'עיקריות']);
+        expect(descriptions(menu), [
+          'עגבניות, מלפפון ופטה',
+          'חסה, פרמזן וקרוטונים',
+          'אנטריקוט 300 גרם',
+        ]);
+      });
+
+      test('the wrapped end of every description stays a description', () {
+        // Act: each description runs onto a short last line, as a PDF's
+        // text layer wraps it; Hebrew has no lowercase to show the wrap.
+        final menu = _parse(_pastedWrappedDescriptions);
+
+        // Assert
+        expect(menu.categories, hasLength(1));
+        expect(_names(menu), ['סלט ירוק', 'דג על הגריל', 'מרק']);
+        expect(descriptions(menu), [
+          'עגבניות, מלפפון, בצל סגול ושמן זית',
+          'לימון, עשבים שום קונפי ופלפל',
+          'ירקות העונה ולחם',
+        ]);
+      });
+
+      test('short descriptions under every dish stay descriptions', () {
+        // Act: nothing is listed bare, so a short line is a description.
+        final menu = _parse(
+          'חומוס 32\nעם פיתה\nסלט 28\nעגבניות ומלפפון\nשניצל 58\nעם צ׳יפס',
+        );
+
+        // Assert
+        expect(menu.categories, hasLength(1));
+        expect(_names(menu), ['חומוס', 'סלט', 'שניצל']);
+        expect(descriptions(menu), ['עם פיתה', 'עגבניות ומלפפון', 'עם צ׳יפס']);
+      });
+
+      test('a line with a comma or a weight, or with no dish after it, '
+          'stays a description', () {
+        // Act
+        final menu = _parse(
+          'Hummus 32\nSoup 28\nSalad 30\nTomato, cucumber\nSteak 120\n'
+          '300 g\nFish 90\nHouse special',
+        );
+
+        // Assert
+        expect(menu.categories, hasLength(1));
+        expect(descriptions(menu), [
+          '',
+          '',
+          'Tomato, cucumber',
+          '300 g',
+          'House special',
+        ]);
+      });
+    });
+
     group('WhatsApp copies (#479)', () {
       test('a bold or italic line is a header, without its markers', () {
         // Act
@@ -527,6 +680,768 @@ void main() {
 
         // Assert
         expect(_names(menu), ['Caesar salad', 'Steak', 'Soup']);
+      });
+    });
+
+    group('markup (#600)', () {
+      test('Markdown bold leaves no asterisk, in a line or around it', () {
+        // Act
+        final menu = _parse(
+          '**Bold steak** with fries ₪68\n**סלטים**\nסלט יווני 48\n'
+          '__Mains__\nSteak 98',
+        );
+
+        // Assert
+        expect(
+          [for (final c in menu.categories) c.name],
+          ['Pasted menu', 'סלטים', 'Mains'],
+        );
+        expect(_names(menu), ['Bold steak with fries', 'סלט יווני', 'Steak']);
+      });
+
+      test('HTML tags go, and the text between them stays', () {
+        // Act
+        final menu = _parse(
+          'Steak with <b>fries</b> ₪68\n'
+          '<span class="dish">Salmon</span>  &  <em>rice</em><br/>\n'
+          'Tuna <5g carbs',
+        );
+
+        // Assert
+        expect(_names(menu), [
+          'Steak with fries',
+          'Salmon & rice',
+          'Tuna <5g carbs',
+        ]);
+      });
+
+      test('a script or style element goes whole, whatever its case', () {
+        // Act
+        final menu = _parse(
+          '<script>alert(1)</script> chicken wings\n'
+          '<STYLE type="x">p { color: red }</Style > Soup',
+        );
+
+        // Assert
+        expect(_names(menu), ['chicken wings', 'Soup']);
+      });
+
+      test('a line that was only markup is no dish', () {
+        // Act
+        final menu = _parse('Steak\n<br/>\n<p></p>\nSalmon');
+
+        // Assert
+        expect(_names(menu), ['Steak', 'Salmon']);
+      });
+    });
+
+    group('headings in every form (#612)', () {
+      List<String> categoryNames(Menu menu) => [
+        for (final category in menu.categories) category.name,
+      ];
+
+      test('a Markdown heading line is a heading, not a dish', () {
+        // Act: the QA paste, a heading marker before a priced dish.
+        final menu = _parse(
+          '**סלמון בגריל** 78\n<b>סלט קיסר</b> ללא קרוטונים 52\n'
+          '# ראשונות\n- פסטה קרבונרה 64\n'
+          '<p>המבורגר ללא לחמנייה</p> 70',
+        );
+
+        // Assert
+        expect(categoryNames(menu), ['Pasted menu', 'ראשונות']);
+        expect(_names(menu), isNot(contains('ראשונות')));
+        expect(_names(menu), contains('פסטה קרבונרה'));
+      });
+
+      test('every Markdown level is a heading; a priced one and a hashtag '
+          'are dishes', () {
+        // Act
+        final menu = _parse(
+          '## Mains\nSteak 98\n### Sides\n# Fries 20\n#1 Burger',
+        );
+
+        // Assert
+        expect(categoryNames(menu), ['Mains', 'Sides']);
+        expect(_names(menu), ['Steak', 'Fries', '1 Burger']);
+      });
+
+      test('Starters and Mains head a paste with no prices', () {
+        // Act: the QA paste.
+        final menu = _parse(
+          'Starters\nGrilled salmon with asparagus\n'
+          'Caesar salad, no croutons\nMains\nPasta carbonara\n'
+          'Ribeye steak with butter\nMargherita pizza\nFries\nCheesecake',
+        );
+
+        // Assert
+        expect(categoryNames(menu), ['Starters', 'Mains']);
+        expect(_names(menu), hasLength(7));
+        expect(_names(menu), isNot(contains('Starters')));
+      });
+
+      test('a Hebrew section name heads a paste with no prices, whatever '
+          'its spelling, emoji or bidi marks', () {
+        // Act
+        final menu = _parse(
+          'מנות ראשונות\nחומוס\nמרק עדשים\n'
+          '\u202Bשתייה קלה\nקולה\n🍰 קינוחים 🍰\nעוגת גבינה',
+        );
+
+        // Assert
+        expect(categoryNames(menu), ['מנות ראשונות', 'שתייה קלה', 'קינוחים']);
+        expect(_names(menu), ['חומוס', 'מרק עדשים', 'קולה', 'עוגת גבינה']);
+      });
+
+      test("a menu's title is a heading and heads nothing when a section "
+          'follows it', () {
+        // Act
+        final menu = _parse(
+          'תפריט פסח\nמנות ראשונות\nהלחם שלנו\nסלט קיסר\nLunch menu\nNuggets',
+        );
+
+        // Assert
+        expect(categoryNames(menu), ['מנות ראשונות', 'Lunch menu']);
+        expect(_names(menu), ['הלחם שלנו', 'סלט קיסר', 'Nuggets']);
+      });
+
+      test('a section name in a dish, a singular, a priced or a listed one '
+          'stays a dish', () {
+        // Act
+        final menu = _parse(
+          '- עיקריות\n- סטייק\nסלט מנות ראשונות\nקינוח\nקינוחים 30',
+        );
+
+        // Assert
+        expect(categoryNames(menu), ['Pasted menu']);
+        expect(_names(menu), [
+          'עיקריות',
+          'סטייק',
+          'סלט מנות ראשונות',
+          'קינוח',
+          'קינוחים',
+        ]);
+      });
+
+      test('an emoji heading between priced dishes is a heading', () {
+        // Act
+        final menu = _parse(
+          '🥗 סלטים\nסלט יווני 42\nסלט קיסר 48\n'
+          '🍖 מהגריל\nאנטריקוט 120\nפרגית 78',
+        );
+
+        // Assert
+        expect(categoryNames(menu), ['סלטים', 'מהגריל']);
+        expect(_names(menu), ['סלט יווני', 'סלט קיסר', 'אנטריקוט', 'פרגית']);
+      });
+
+      test('where dishes start with emoji, an unpriced one stays a dish, '
+          'and an asterisk note is never a heading', () {
+        // Act: the emoji mark dishes here (two priced, one not), so the
+        // unpriced one is a dish whose price was left out.
+        final menu = _parse(
+          'סלט יווני 42\n🌱 סלט טבעוני 46\n🌱 מארז טבעוני\nסטייק 120\n'
+          '🌶 כנפיים חריפות 58\n*מגיע מפורק\nפרגית 78',
+        );
+
+        // Assert
+        expect(categoryNames(menu), ['Pasted menu']);
+        expect(_names(menu), containsAllInOrder(['מארז טבעוני', 'סטייק']));
+        expect(_names(menu), contains('מגיע מפורק'));
+      });
+
+      test('an emoji-bulleted list keeps its unpriced item a dish', () {
+        // Act: every line is bulleted, so the bullet is the list's.
+        final menu = _parse(
+          '🔸 סלט יווני 42\n🔸 חומוס\n🔸 סטייק 120\n🔸 פרגית 78',
+        );
+
+        // Assert
+        expect(categoryNames(menu), ['Pasted menu']);
+        expect(_names(menu), ['סלט יווני', 'חומוס', 'סטייק', 'פרגית']);
+      });
+    });
+
+    group('notice lines (#620)', () {
+      List<String> categoryNames(Menu menu) => [
+        for (final category in menu.categories) category.name,
+      ];
+
+      /// The names of the lines `dishKindOf` reads as notices.
+      List<String> notices(Menu menu) {
+        final kinds = dishKindsOf(menu);
+        return [
+          for (final dish in menu.allDishes)
+            if (kinds[dish.id] == DishKind.notice) dish.name,
+        ];
+      }
+
+      test('between priced dishes it is a notice, and the dish above keeps '
+          'no description', () {
+        // Act: the QA paste.
+        final menu = _parse(
+          'סלמון בגריל 78\nסלט יווני 42\nמחירים כוללים מע"מ\n'
+          'המסעדה אינה כשרה\nשניצל 60',
+        );
+
+        // Assert
+        expect(categoryNames(menu), ['Pasted menu']);
+        expect(notices(menu), ['מחירים כוללים מע"מ', 'המסעדה אינה כשרה']);
+        expect(_names(menu), containsAllInOrder(['סלט יווני', 'שניצל']));
+        for (final dish in menu.allDishes) {
+          expect(dish.description, isEmpty, reason: dish.name);
+        }
+      });
+
+      test('as the first line it is a notice, not a heading and not lost', () {
+        // Act
+        final menu = _parse(
+          'מחירים כוללים מע"מ\nסלמון בגריל 78\nסלט יווני 42\nשניצל 60',
+        );
+
+        // Assert
+        expect(categoryNames(menu), ['Pasted menu']);
+        expect(notices(menu), ['מחירים כוללים מע"מ']);
+        expect(_names(menu), hasLength(4));
+      });
+
+      test('after a blank line it is a notice, and the dishes after it stay '
+          'in their section', () {
+        // Act
+        final menu = _parse(
+          'ראשונות\nסלמון בגריל 78\nסלט יווני 42\n\nמחירים כוללים מע"מ\n\n'
+          'שניצל 60',
+        );
+
+        // Assert
+        expect(categoryNames(menu), ['ראשונות']);
+        expect(notices(menu), ['מחירים כוללים מע"מ']);
+        expect(menu.categoryNameOf('p4'), 'ראשונות');
+      });
+
+      test('as the last line it is a notice, not the description of the '
+          'last dish', () {
+        // Act: the cross-cutting QA paste's ending.
+        final menu = _parse(
+          'פילה סלמון 78\nסטייק 120\nקולה 12\nמחירים כוללים מע"מ',
+        );
+
+        // Assert
+        expect(notices(menu), ['מחירים כוללים מע"מ']);
+        final cola = menu.allDishes.elementAt(2);
+        expect(cola.name, 'קולה');
+        expect(cola.description, isEmpty);
+      });
+
+      test('a service charge, booking, kashrut, allergies and a marking '
+          'legend are notices, with a bullet or bold marks or without', () {
+        // Act: the QA pastes' wordings.
+        final menu = _parse(
+          'סטייק 120\nשירות 12% לא כלול\n'
+          '* מנות צמחוניות מסומנות בעלה ירוק\n'
+          'יש להזמין מראש לקבוצות מעל 8 סועדים\nשניצל 60\n'
+          'אין מנות ללא גלוטן\nדג 90\n*המחירים כוללים מע"מ*\nמרק 30\n'
+          'Tips not included\nSalad 30',
+        );
+
+        // Assert
+        expect(categoryNames(menu), ['Pasted menu']);
+        expect(notices(menu), [
+          'שירות 12% לא כלול',
+          'מנות צמחוניות מסומנות בעלה ירוק',
+          'יש להזמין מראש לקבוצות מעל 8 סועדים',
+          'אין מנות ללא גלוטן',
+          'המחירים כוללים מע"מ',
+          'Tips not included',
+        ]);
+        expect(
+          _names(menu),
+          containsAllInOrder(['סטייק', 'שניצל', 'דג', 'מרק', 'Salad']),
+        );
+      });
+
+      test('a note about one dish stays with that dish', () {
+        // Act: none of these is about the whole menu.
+        final menu = _parse(
+          'פיתות מיני (בהזמנה מראש) 20\nפסטה ללא גלוטן 58\n'
+          'עוגת גבינה כשרה לפסח 38\nארוחה עסקית (לא כולל שתייה) 79',
+        );
+
+        // Assert
+        expect(notices(menu), isEmpty);
+        expect(_names(menu), hasLength(4));
+      });
+
+      test('a heading before a notice still heads the dishes after it', () {
+        // Act: the notice is read around, so the short line before it is
+        // still a short line before a priced dish.
+        final menu = _parse(
+          'מהגריל\nכל המנות מוגשות עם צ׳יפס\nסטייק 120\nקבב 68\n'
+          'מחירים כוללים מע"מ\nקינוחים\nעוגה 38',
+        );
+
+        // Assert
+        expect(categoryNames(menu), ['מהגריל', 'קינוחים']);
+        expect(notices(menu), [
+          'כל המנות מוגשות עם צ׳יפס',
+          'מחירים כוללים מע"מ',
+        ]);
+        expect(menu.categoryNameOf('p2'), 'מהגריל');
+      });
+
+      test('a paste of nothing but notices holds no dish (#630)', () {
+        // Act
+        final menu = TextMenuSource.parse(
+          'מחירים כוללים מע"מ\nשירות לא כלול\nהמסעדה אינה כשרה',
+          now: _now,
+        );
+
+        // Assert
+        expect(menu, isNull);
+      });
+
+      test('a priced dish that carries a booking note is a dish, the note '
+          'its description (#629)', () {
+        // Act: the QA paste.
+        final menu = _parse(
+          'כתף טלה בתנור - יש להזמין מראש 320\n'
+          'מגש פירות ים לזוג, בתיאום מראש 290\nסלמון בגריל 78\n'
+          'עסקית צהריים 79\nכוללת מנה ראשונה ועיקרית, שתייה לא כלולה\n'
+          'המבורגר 68\nתוספת צ׳יפס אינה כלולה במחיר\n'
+          'עוגת יום הולדת (יש להזמין מראש) 180',
+        );
+
+        // Assert
+        expect(notices(menu), [
+          'כוללת מנה ראשונה ועיקרית, שתייה לא כלולה',
+          'תוספת צ׳יפס אינה כלולה במחיר',
+        ]);
+        final dishes = {
+          for (final dish in menu.allDishes) dish.name: dish.description,
+        };
+        expect(dishes['כתף טלה בתנור'], 'יש להזמין מראש');
+        expect(dishes['מגש פירות ים לזוג'], 'בתיאום מראש');
+        expect(dishes['עוגת יום הולדת'], '(יש להזמין מראש)');
+        expect(dishes, hasLength(8));
+      });
+
+      test('a priced line that is nothing but a notice stays a notice', () {
+        // Act
+        final menu = _parse('מינימום הזמנה 350 ש"ח\nסטייק 120\nקבב 68');
+
+        // Assert
+        expect(notices(menu), ['מינימום הזמנה']);
+      });
+
+      test('a serving sentence under a priced dish is its description, '
+          'notice words and all (#629)', () {
+        // Act
+        final menu = _parse(
+          'סלמון בגריל 78\nמוגש עם אורז וסלט. לא כלול בעסקית',
+        );
+
+        // Assert
+        expect(notices(menu), isEmpty);
+        expect(_names(menu), ['סלמון בגריל']);
+        expect(
+          menu.allDishes.single.description,
+          'מוגש עם אורז וסלט. לא כלול בעסקית',
+        );
+      });
+
+      test('phone, chef, greeting and social lines are notices (#631)', () {
+        // Act
+        final menu = _parse(
+          'סטייק אנטריקוט על הגריל 120\nברוכים הבאים למסעדת הגפן\n'
+          'טלפון להזמנות 03-5551234\nשף המסעדה: דני כהן\n'
+          'עקבו אחרינו באינסטגרם\n052-1234567\nסלט יווני 42\nשניצל 60',
+        );
+
+        // Assert
+        expect(notices(menu), [
+          'ברוכים הבאים למסעדת הגפן',
+          'טלפון להזמנות 03-5551234',
+          'שף המסעדה: דני כהן',
+          'עקבו אחרינו באינסטגרם',
+          '052-1234567',
+        ]);
+        expect(
+          _names(menu),
+          containsAllInOrder(['סטייק אנטריקוט על הגריל', 'סלט יווני', 'שניצל']),
+        );
+      });
+
+      test("the chef's dish and a welcome drink stay dishes (#631)", () {
+        // Act
+        final menu = _parse(
+          'סלט השף 48\nמנת השף 98\nWelcome drink 20\nChef salad 44',
+        );
+
+        // Assert
+        expect(notices(menu), isEmpty);
+      });
+    });
+
+    group('the shapes of #630', () {
+      List<String> categoryNames(Menu menu) => [
+        for (final category in menu.categories) category.name,
+      ];
+
+      test('a dash line with a price of its own is a dish', () {
+        // Act
+        final menu = _parse(
+          '~~~ דגים ~~~\nסלמון בגריל 78\n- סלט ירוק 30\n* סלט קיסר 44',
+        );
+
+        // Assert
+        expect(_names(menu), ['סלמון בגריל', 'סלט ירוק', 'סלט קיסר']);
+        expect(menu.allDishes.first.description, isEmpty);
+      });
+
+      test('a dash line with no price still describes the dish above', () {
+        // Act
+        final menu = _parse('סלמון בגריל 78\n- עם סלט ירוק\nשניצל 60');
+
+        // Assert
+        expect(_names(menu), ['סלמון בגריל', 'שניצל']);
+        expect(menu.allDishes.first.description, 'עם סלט ירוק');
+      });
+
+      test('two dishes on one line, as two columns copy, are two', () {
+        // Act
+        final menu = _parse(
+          'סלמון בגריל 78    סלט יווני 42\n'
+          'שניצל 60\tסטייק אנטרקוט 120\nפסטה 55    מרק עוף 34',
+        );
+
+        // Assert
+        expect(_names(menu), [
+          'סלמון בגריל',
+          'סלט יווני',
+          'שניצל',
+          'סטייק אנטרקוט',
+          'פסטה',
+          'מרק עוף',
+        ]);
+      });
+
+      test('a dish whose name holds a number is not split', () {
+        // Act
+        final menu = _parse('פיצה 4 גבינות  58\nסטייק 300 גרם  120\nקבב 68');
+
+        // Assert
+        expect(_names(menu), ['פיצה 4 גבינות', 'סטייק 300 גרם', 'קבב']);
+      });
+
+      test('direction marks are removed before a line is read', () {
+        // Act
+        final menu = _parse(
+          'סלט יווני 42\u200E\n\u202Bשניצל 60\u202C\n\u2067קבב 68\u2069',
+        );
+
+        // Assert
+        expect(_names(menu), ['סלט יווני', 'שניצל', 'קבב']);
+      });
+
+      test('headings lose the marks around them, a mixed run included', () {
+        // Act
+        final menu = _parse(
+          '★ בשרים ★\nאנטרקוט 130\n_סלטים_\nסלט יווני 42\n'
+          '-= ילדים =-\nשניצלונים 45\nמרקים ==\nמרק עוף 34',
+        );
+
+        // Assert
+        expect(categoryNames(menu), ['בשרים', 'סלטים', 'ילדים', 'מרקים']);
+        expect(_names(menu), ['אנטרקוט', 'סלט יווני', 'שניצלונים', 'מרק עוף']);
+      });
+
+      test('a heading keeps a closing bracket', () {
+        // Act
+        final menu = _parse('סלטים (טבעוני):\nסלט ירוק 30\nסלט יווני 42');
+
+        // Assert
+        expect(categoryNames(menu), ['סלטים (טבעוני)']);
+      });
+    });
+
+    group('QA round 5', () {
+      /// The names of the lines `dishKindOf` reads as notices.
+      List<String> notices(Menu menu) {
+        final kinds = dishKindsOf(menu);
+        return [
+          for (final dish in menu.allDishes)
+            if (kinds[dish.id] == DishKind.notice) dish.name,
+        ];
+      }
+
+      /// The names of the lines `dishKindOf` reads as anything but notices.
+      List<String> orderable(Menu menu) {
+        final kinds = dishKindsOf(menu);
+        return [
+          for (final dish in menu.allDishes)
+            if (kinds[dish.id] != DishKind.notice) dish.name,
+        ];
+      }
+
+      test('hours and address lines are notices, digits and all (T1)', () {
+        // Act
+        final menu = _parse(
+          'ברוכים הבאים למסעדת הגפן\nטלפון להזמנות 03-5551234\n'
+          "רחוב הרצל 12, תל אביב\nפתוח א'-ה' 12:00-23:00\n"
+          'סטייק אנטריקוט על הגריל 130\nסלט השף 48\nפסטה ברוטב עגבניות 55',
+        );
+
+        // Assert
+        expect(orderable(menu), [
+          'סטייק אנטריקוט על הגריל',
+          'סלט השף',
+          'פסטה ברוטב עגבניות',
+        ]);
+        expect(
+          notices(menu),
+          containsAll(['רחוב הרצל 12, תל אביב', "פתוח א'-ה' 12:00-23:00"]),
+        );
+      });
+
+      test('every shape of opening hours is a notice (T1)', () {
+        // Act
+        final menu = _parse(
+          "סטייק 120\nפתוח מ-12:00 עד 23:00\nרח' דיזנגוף 50\n"
+          "א'-ה' 12:00-23:00, ו' 09:00-15:00\nשעות פתיחה: א'-ה' 12:00-23:00\n"
+          'Open daily 12:00-23:00\nSun-Thu 12:00-23:00\n12 Herzl Street\n'
+          'סלט 42\nשניצל 60',
+        );
+
+        // Assert
+        expect(orderable(menu), ['סטייק', 'סלט', 'שניצל']);
+        expect(notices(menu), [
+          'פתוח מ-12:00 עד 23:00',
+          "רח' דיזנגוף 50",
+          "א'-ה' 12:00-23:00, ו' 09:00-15:00",
+          "שעות פתיחה: א'-ה' 12:00-23:00",
+          'Open daily 12:00-23:00',
+          'Sun-Thu 12:00-23:00',
+          '12 Herzl Street',
+        ]);
+      });
+
+      test('a time is no price, and a serving time describes its dish '
+          '(T1)', () {
+        // Act
+        final menu = _parse(
+          'שקשוקה 52\nמוגשת עד השעה 12:00\nעסקית צהריים 12:00-17:00 79\n'
+          'סלט 42',
+        );
+
+        // Assert
+        expect(_names(menu), ['שקשוקה', 'עסקית צהריים 12:00-17:00', 'סלט']);
+        expect(menu.allDishes.first.description, 'מוגשת עד השעה 12:00');
+        expect(notices(menu), isEmpty);
+      });
+
+      test('words after a price are the description (T4)', () {
+        // Act
+        final menu = _parse(
+          "סלט יווני 42\nהמבורגר 68 כולל צ'יפס\n"
+          'שניצל 60 ₪ - מוגש עם פירה\nסטייק 130\nקבב 58  עם טחינה',
+        );
+
+        // Assert
+        expect(_names(menu), ['סלט יווני', 'המבורגר', 'שניצל', 'סטייק', 'קבב']);
+        expect(
+          [for (final d in menu.allDishes) d.description],
+          ['', "כולל צ'יפס", 'מוגש עם פירה', '', 'עם טחינה'],
+        );
+      });
+
+      test('after a line priced in ש"ח the next dish is its own (T4)', () {
+        // Act
+        final menu = _parse(
+          'סלט יווני 42  ש"ח\nהמבורגר 68  כולל צ\'יפס\nשניצל 60  ₪\n'
+          'סטייק 300 גרם 120',
+        );
+
+        // Assert
+        expect(_names(menu), [
+          'סלט יווני',
+          'המבורגר',
+          'שניצל',
+          'סטייק 300 גרם',
+        ]);
+        expect(menu.allDishes.first.description, isEmpty);
+        expect(menu.allDishes.elementAt(1).description, "כולל צ'יפס");
+      });
+
+      test('a quantity in the middle of a line is no price (T4)', () {
+        // Act
+        final menu = _parse(
+          'אנטריקוט 300 גרם על הגריל\nויסקי 12 שנה\nפיצה 30 ס"מ משפחתית\n'
+          'Vitamin B12 shake\nמגש 24 יחידות סושי\nקפה 2 כוסות',
+        );
+
+        // Assert
+        expect(_names(menu), [
+          'אנטריקוט 300 גרם על הגריל',
+          'ויסקי 12 שנה',
+          'פיצה 30 ס"מ משפחתית',
+          'Vitamin B12 shake',
+          'מגש 24 יחידות סושי',
+          'קפה 2 כוסות',
+        ]);
+      });
+
+      test('a dash-bulleted serving line describes the dash-bulleted dish '
+          '(T6)', () {
+        // Act
+        final menu = _parse(
+          '- סלמון בגריל 78\n- מוגש עם אורז ולימון\n- סלט ירוק 30\n'
+          '* סלט קיסר 44\n* מוגש עם קרוטונים',
+        );
+
+        // Assert
+        expect(_names(menu), ['סלמון בגריל', 'סלט ירוק', 'סלט קיסר']);
+        expect(menu.allDishes.first.description, 'מוגש עם אורז ולימון');
+        expect(menu.allDishes.last.description, 'מוגש עם קרוטונים');
+      });
+
+      test('what may be asked of a dish is a note, or the description of '
+          'the dish above it (T7)', () {
+        // Act
+        final above = _parse('טוסט 48\nניתן להחליף בטונה בתוספת\nסלט 42');
+        final alone = _parse(
+          'פסטה ברוטב שמנת\nניתן להזמין את המנה כצמחונית או כטבעונית\n'
+          'ניתן להחליף בטונה בתוספת',
+        );
+
+        // Assert
+        expect(_names(above), ['טוסט', 'סלט']);
+        expect(above.allDishes.first.description, 'ניתן להחליף בטונה בתוספת');
+        expect(orderable(alone), ['פסטה ברוטב שמנת']);
+      });
+    });
+
+    group('headings wrapped in marks (#621)', () {
+      List<String> categoryNames(Menu menu) => [
+        for (final category in menu.categories) category.name,
+      ];
+
+      test('a run of one mark on both sides is stripped and the line heads '
+          'a section', () {
+        // Act: the QA paste's three, and the other marks.
+        final menu = _parse(
+          '== דגים ==\nדג סלמון בתנור\nפילה דג מוסר\n--- תוספות ---\n'
+          'אורז לבן\n*** שתייה ***\nמים מינרלים\n~ קינוחים ~\nמוס שוקולד\n'
+          '### סלטים ###\nסלט ירוק\n# Mains #\nSteak\n__ Sides __\nFries',
+        );
+
+        // Assert
+        expect(categoryNames(menu), [
+          'דגים',
+          'תוספות',
+          'שתייה',
+          'קינוחים',
+          'סלטים',
+          'Mains',
+          'Sides',
+        ]);
+        expect(_names(menu), [
+          'דג סלמון בתנור',
+          'פילה דג מוסר',
+          'אורז לבן',
+          'מים מינרלים',
+          'מוס שוקולד',
+          'סלט ירוק',
+          'Steak',
+          'Fries',
+        ]);
+        for (final dish in menu.allDishes) {
+          expect(dish.description, isEmpty, reason: dish.name);
+        }
+      });
+
+      test('a list item, a lone dash on each side and a priced wrapped line '
+          'are dishes', () {
+        // Act
+        final menu = _parse(
+          '- Steak\n* Salmon\n- Soup -\n== Burger 64 ==\n-- Tuna',
+        );
+
+        // Assert
+        expect(categoryNames(menu), ['Pasted menu']);
+        expect(
+          _names(menu),
+          containsAll(<String>['Steak', 'Salmon', 'Burger']),
+        );
+      });
+
+      test('a sentence between stars is a line of the menu, not a heading '
+          'over the dishes after it', () {
+        // Act: under a "שימו לב" heading every line would be a notice.
+        final menu = _parse(
+          '*** שימו לב המנה שונתה לרצועות קריספי ***\nהמבורגר 62\n'
+          'נקניקייה 48',
+        );
+
+        // Assert
+        expect(categoryNames(menu), ['Pasted menu']);
+        expect(_names(menu), containsAllInOrder(['המבורגר', 'נקניקייה']));
+      });
+    });
+
+    group('a plural section name before its dishes (#621)', () {
+      List<String> categoryNames(Menu menu) => [
+        for (final category in menu.categories) category.name,
+      ];
+
+      test('סלטים followed by salads heads them, with no prices', () {
+        // Act: the QA paste.
+        final menu = _parse(
+          'סלטים\nסלט יווני\nסלט קפרזה\nמנות ראשונות\nחומוס\n'
+          'מנות עיקריות\nסלמון בגריל\nשניצל\nקינוחים\nעוגת שוקולד\n'
+          'שתייה\nקולה',
+        );
+
+        // Assert
+        expect(categoryNames(menu), [
+          'סלטים',
+          'מנות ראשונות',
+          'מנות עיקריות',
+          'קינוחים',
+          'שתייה',
+        ]);
+        expect(_names(menu), isNot(contains('סלטים')));
+        expect(_names(menu).first, 'סלט יווני');
+      });
+
+      test('it heads them between priced dishes too', () {
+        // Act: straight after a priced dish with a description.
+        final menu = _parse(
+          'סטייק 120\nעם צ׳יפס וירקות\nסלטים\nסלט יווני 42\nסלט קיסר 48\n'
+          'רטבים\nרוטב שום 5',
+        );
+
+        // Assert
+        expect(categoryNames(menu), ['Pasted menu', 'סלטים', 'רטבים']);
+        expect(menu.allDishes.first.description, 'עם צ׳יפס וירקות');
+      });
+
+      test('among other dishes, with a price of its own or as the last '
+          'line it is a dish', () {
+        // Act: a grill's sides; a priced line; nothing after it.
+        final menu = _parse(
+          'תוספות\nצ׳יפס\nסלטים\nחומוס\nסלטים 25\nסלט יווני 42\nרטבים',
+        );
+
+        // Assert
+        expect(categoryNames(menu), ['תוספות']);
+        expect(_names(menu), [
+          'צ׳יפס',
+          'סלטים',
+          'חומוס',
+          'סלטים',
+          'סלט יווני',
+          'רטבים',
+        ]);
       });
     });
 

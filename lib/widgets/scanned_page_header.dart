@@ -17,8 +17,8 @@ const double _cardRadius = 15;
 ///
 /// Tapping it (when [onTap] is given) opens that page, which is how the
 /// user checks a dish against the photograph it was read from. The
-/// [ScannedPageHeader.unknown] variant heads the dishes the model could not
-/// place on any page; it is information only and never tappable.
+/// [ScannedPageHeader.unknown] variant heads the dishes the reader could
+/// not place on any page; it is information only and never tappable.
 class ScannedPageHeader extends StatelessWidget {
   /// Creates the header of page [number] (1-based) of [total] pages, or of
   /// "Page n" alone when [total] is null, with [dishCount] dishes.

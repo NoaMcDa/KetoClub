@@ -21,6 +21,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:hive/hive.dart';
+import 'package:ketoclub/models/place.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/platform/clock.dart';
 import 'package:ketoclub/services/storage/storage_key.dart';
@@ -41,6 +42,9 @@ final class VisitEntry {
     this.score,
     this.greenCount,
     this.yellowCount,
+    this.redCount,
+    this.place,
+    this.placeShared = false,
   });
 
   /// Reads an entry written by [toJson].
@@ -69,12 +73,20 @@ final class VisitEntry {
     final score = json['score'];
     final green = json['greenCount'];
     final yellow = json['yellowCount'];
+    final red = json['redCount'];
     if (name != null && name is! String) return null;
     if (city != null && city is! String) return null;
     if (dishCount != null && dishCount is! int) return null;
     if (score != null && score is! num) return null;
     if (green != null && green is! int) return null;
     if (yellow != null && yellow is! int) return null;
+    if (red != null && red is! int) return null;
+    // A place that does not read is dropped, not the whole entry: the
+    // menu is still in the history, only unnamed (issue #651).
+    final rawPlace = json['place'];
+    final place = rawPlace is Map<String, Object?>
+        ? RestaurantPlace.tryFrom(rawPlace)
+        : null;
     return VisitEntry(
       ref: VenueRef(source: source, platformId: rawId),
       name: name as String?,
@@ -86,6 +98,9 @@ final class VisitEntry {
       score: (score as num?)?.toDouble(),
       greenCount: green as int?,
       yellowCount: yellow as int?,
+      redCount: red as int?,
+      place: place,
+      placeShared: place != null && json['placeShared'] == true,
     );
   }
 
@@ -123,6 +138,20 @@ final class VisitEntry {
   /// How many dishes the last analysis placed yellow, or null when unknown.
   final int? yellowCount;
 
+  /// How many dishes the last analysis placed red, or null when unknown,
+  /// as for an entry written before issue #591 recorded it.
+  final int? redCount;
+
+  /// The restaurant the user picked for this menu (issue #651), or null
+  /// when they picked none. Its name and city are [name] and [city] from
+  /// then on, until a rename.
+  final RestaurantPlace? place;
+
+  /// Whether the user chose to share this menu, at [place], with
+  /// everyone through KetoClub's map (issue #651). Never true without a
+  /// [place].
+  final bool placeShared;
+
   /// Writes a form [tryFrom] can read back. A null field is left out.
   Map<String, Object?> toJson() => <String, Object?>{
     'source': ref.source.name,
@@ -136,6 +165,9 @@ final class VisitEntry {
     'score': ?score,
     'greenCount': ?greenCount,
     'yellowCount': ?yellowCount,
+    'redCount': ?redCount,
+    'place': ?place?.toJson(),
+    if (placeShared) 'placeShared': true,
   };
 
   @override
@@ -150,7 +182,10 @@ final class VisitEntry {
       other.dishCount == dishCount &&
       other.score == score &&
       other.greenCount == greenCount &&
-      other.yellowCount == yellowCount;
+      other.yellowCount == yellowCount &&
+      other.redCount == redCount &&
+      other.place == place &&
+      other.placeShared == placeShared;
 
   @override
   int get hashCode => Object.hash(
@@ -164,6 +199,9 @@ final class VisitEntry {
     score,
     greenCount,
     yellowCount,
+    redCount,
+    place,
+    placeShared,
   );
 
   @override
@@ -195,10 +233,13 @@ abstract interface class VisitHistoryStore {
   ///
   /// The first visit creates an entry whose first and last opened times
   /// are both now, opened once. A later visit moves the last opened time to
-  /// now and counts one more opening, leaving the first opened time alone.
+  /// now and counts one more opening, leaving the first opened time alone;
+  /// within [sameVisitWindow] of the last opening it counts none (issue
+  /// #591), since a reload or the background second pass is not a visit.
   /// Each of [name], [city], [dishCount], [score], [greenCount] and
-  /// [yellowCount] replaces the recorded value when given and keeps it when
-  /// null: a null never erases what an earlier visit recorded.
+  /// [yellowCount] (and [redCount]) replaces the recorded value when given
+  /// and keeps it when null: a null never erases what an earlier visit
+  /// recorded.
   ///
   /// Never throws.
   Future<void> recordVisit(
@@ -209,6 +250,7 @@ abstract interface class VisitHistoryStore {
     double? score,
     int? greenCount,
     int? yellowCount,
+    int? redCount,
   });
 
   /// Replaces both the name and the city recorded for [ref] with [name] and
@@ -222,16 +264,55 @@ abstract interface class VisitHistoryStore {
     required String? city,
   });
 
+  /// Records [place] as the restaurant [ref]'s menu belongs to (issue
+  /// #651), and whether the user [shared] it with everyone.
+  ///
+  /// Names the entry after the place too: its name becomes
+  /// [RestaurantPlace.name], and its city [RestaurantPlace.city] when the
+  /// place names one (else the city is kept). Does nothing when [ref] has
+  /// no entry, so naming a place never creates one.
+  ///
+  /// Never throws.
+  Future<void> setPlace(
+    VenueRef ref,
+    RestaurantPlace place, {
+    required bool shared,
+  });
+
   /// Removes the entry for [ref], leaving every other entry untouched. A
   /// no-op when there is none.
   ///
   /// Never throws.
   Future<void> remove(VenueRef ref);
 
+  /// Puts [entry] back exactly as it is, its times, opening count and
+  /// numbers untouched, replacing any entry for the same ref: the undo of
+  /// [remove] (issue #640).
+  ///
+  /// Never throws.
+  Future<void> restore(VisitEntry entry);
+
   /// Removes every entry.
   ///
   /// Never throws.
   Future<void> clear();
+}
+
+/// How soon after a menu's last opening another still counts as the same
+/// visit (issue #591): a page reload, the background second pass that
+/// re-records a menu's verdicts and a rename all record again within it,
+/// and none of them is the user opening the menu a second time.
+const Duration sameVisitWindow = Duration(minutes: 30);
+
+/// The opening count after a visit at [now] to [existing], or 1 for a
+/// first visit: one more, unless the last opening is within
+/// [sameVisitWindow] of [now].
+int openCountAfter(VisitEntry? existing, DateTime now) {
+  if (existing == null) return 1;
+  final sinceLast = now.difference(existing.lastOpenedAt);
+  return sinceLast < sameVisitWindow
+      ? existing.openCount
+      : existing.openCount + 1;
 }
 
 /// [existing] updated by one more visit at [now] (see
@@ -246,17 +327,21 @@ VisitEntry _visitAfterOpening(
   double? score,
   int? greenCount,
   int? yellowCount,
+  int? redCount,
 }) => VisitEntry(
   ref: ref,
   name: name ?? existing?.name,
   city: city ?? existing?.city,
   firstOpenedAt: existing?.firstOpenedAt ?? now,
   lastOpenedAt: now,
-  openCount: existing == null ? 1 : existing.openCount + 1,
+  openCount: openCountAfter(existing, now),
   dishCount: dishCount ?? existing?.dishCount,
   score: score ?? existing?.score,
   greenCount: greenCount ?? existing?.greenCount,
   yellowCount: yellowCount ?? existing?.yellowCount,
+  redCount: redCount ?? existing?.redCount,
+  place: existing?.place,
+  placeShared: existing?.placeShared ?? false,
 );
 
 /// [existing] with its name and city replaced by [name] and [city] (see
@@ -276,6 +361,31 @@ VisitEntry _visitRenamed(
   score: existing.score,
   greenCount: existing.greenCount,
   yellowCount: existing.yellowCount,
+  redCount: existing.redCount,
+  place: existing.place,
+  placeShared: existing.placeShared,
+);
+
+/// [existing] named after [place], which it now belongs to, shared with
+/// everyone when [shared] (see [VisitHistoryStore.setPlace]).
+VisitEntry visitPlaced(
+  VisitEntry existing,
+  RestaurantPlace place, {
+  required bool shared,
+}) => VisitEntry(
+  ref: existing.ref,
+  name: place.name,
+  city: place.city ?? existing.city,
+  firstOpenedAt: existing.firstOpenedAt,
+  lastOpenedAt: existing.lastOpenedAt,
+  openCount: existing.openCount,
+  dishCount: existing.dishCount,
+  score: existing.score,
+  greenCount: existing.greenCount,
+  yellowCount: existing.yellowCount,
+  redCount: existing.redCount,
+  place: place,
+  placeShared: shared,
 );
 
 /// A [VisitHistoryStore] in a Hive box of JSON strings, one per
@@ -402,6 +512,7 @@ final class HiveVisitHistoryStore implements VisitHistoryStore {
     double? score,
     int? greenCount,
     int? yellowCount,
+    int? redCount,
   }) async {
     final box = await _boxOrNull();
     if (box == null) return;
@@ -417,6 +528,7 @@ final class HiveVisitHistoryStore implements VisitHistoryStore {
         score: score,
         greenCount: greenCount,
         yellowCount: yellowCount,
+        redCount: redCount,
       ),
     );
   }
@@ -435,6 +547,19 @@ final class HiveVisitHistoryStore implements VisitHistoryStore {
   }
 
   @override
+  Future<void> setPlace(
+    VenueRef ref,
+    RestaurantPlace place, {
+    required bool shared,
+  }) async {
+    final box = await _boxOrNull();
+    if (box == null) return;
+    final existing = _get(box, ref);
+    if (existing == null) return;
+    await _put(box, visitPlaced(existing, place, shared: shared));
+  }
+
+  @override
   Future<void> remove(VenueRef ref) async {
     final box = await _boxOrNull();
     if (box == null) return;
@@ -445,6 +570,13 @@ final class HiveVisitHistoryStore implements VisitHistoryStore {
     } on HiveError {
       // Nothing to do: the delete above never landed.
     }
+  }
+
+  @override
+  Future<void> restore(VisitEntry entry) async {
+    final box = await _boxOrNull();
+    if (box == null) return;
+    await _put(box, entry);
   }
 
   @override
@@ -484,6 +616,7 @@ final class NoVisitHistoryStore implements VisitHistoryStore {
     double? score,
     int? greenCount,
     int? yellowCount,
+    int? redCount,
   }) async {}
 
   @override
@@ -494,7 +627,17 @@ final class NoVisitHistoryStore implements VisitHistoryStore {
   }) async {}
 
   @override
+  Future<void> setPlace(
+    VenueRef ref,
+    RestaurantPlace place, {
+    required bool shared,
+  }) async {}
+
+  @override
   Future<void> remove(VenueRef ref) async {}
+
+  @override
+  Future<void> restore(VisitEntry entry) async {}
 
   @override
   Future<void> clear() async {}

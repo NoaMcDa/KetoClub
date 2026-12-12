@@ -4,42 +4,51 @@ import 'dart:async';
 // hidden here so this file's own `MenuController` (state/menu_controller.dart)
 // resolves without ambiguity.
 import 'package:flutter/material.dart' hide MenuController;
-import 'package:intl/intl.dart';
+import 'package:flutter/services.dart';
+import 'package:intl/intl.dart' hide TextDirection;
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/models/failures.dart';
 import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/scanned_menu.dart';
 import 'package:ketoclub/models/venue.dart';
+import 'package:ketoclub/screens/name_place_screen.dart';
 import 'package:ketoclub/screens/waiter_card_sheet.dart';
 import 'package:ketoclub/services/platform/connectivity.dart';
 import 'package:ketoclub/services/platform/external_link_opener.dart';
 import 'package:ketoclub/services/platform/menu_sharer.dart';
 import 'package:ketoclub/services/platform/screen_brightness.dart';
 import 'package:ketoclub/services/venue/venue_ref_resolver.dart';
-import 'package:ketoclub/state/carb_budget_controller.dart';
 import 'package:ketoclub/state/menu_controller.dart';
+import 'package:ketoclub/state/name_place_controller.dart';
+import 'package:ketoclub/state/place_memory_controller.dart';
+import 'package:ketoclub/state/scan_improvement_watcher.dart';
 import 'package:ketoclub/state/scanned_pages_registry.dart';
 import 'package:ketoclub/theme/app_typography.dart';
+import 'package:ketoclub/theme/verdict_colors.dart';
 import 'package:ketoclub/utils/constants.dart';
+import 'package:ketoclub/utils/dish_cap.dart';
+import 'package:ketoclub/utils/menu_name.dart' show ScanOrigin;
 import 'package:ketoclub/utils/menu_share_text.dart';
 import 'package:ketoclub/utils/text_normaliser.dart';
 import 'package:ketoclub/utils/venue_route.dart';
 import 'package:ketoclub/widgets/analysis_progress_row.dart';
 import 'package:ketoclub/widgets/app_notice.dart';
 import 'package:ketoclub/widgets/app_sheet.dart';
-import 'package:ketoclub/widgets/carb_budget_field.dart';
 import 'package:ketoclub/widgets/category_chips.dart';
 import 'package:ketoclub/widgets/content_direction.dart';
 import 'package:ketoclub/widgets/content_width.dart';
+import 'package:ketoclub/widgets/control_semantics.dart';
 import 'package:ketoclub/widgets/dish_card.dart';
+import 'package:ketoclub/widgets/dish_feedback_sheet.dart';
 import 'package:ketoclub/widgets/engine_chip.dart';
 import 'package:ketoclub/widgets/failure_copy.dart';
 import 'package:ketoclub/widgets/fetch_failure_action.dart';
 import 'package:ketoclub/widgets/keto_loader.dart';
 import 'package:ketoclub/widgets/keto_score_badge.dart';
+import 'package:ketoclub/widgets/keyboard_menu_focus.dart';
 import 'package:ketoclub/widgets/menu_filters_row.dart';
-import 'package:ketoclub/widgets/menu_question_sheet.dart';
+import 'package:ketoclub/widgets/menu_name_copy.dart';
 import 'package:ketoclub/widgets/menu_search_field.dart';
 import 'package:ketoclub/widgets/note_editor_sheet.dart';
 import 'package:ketoclub/widgets/offline_banner.dart';
@@ -71,28 +80,10 @@ const double menuTwoPaneMaxWidth = 1200;
 /// failed refresh shows the line whatever the age.
 const Duration cachedNoticeMinAge = Duration(hours: 1);
 
-/// The brand name shown for [ref]'s source inside failure copy (architecture.md
-/// §10), e.g. "Wolt" in "Venue not found on Wolt. Check the link."
-///
-/// Not an l10n key: a platform's brand name is identical in every UI
-/// language KetoClub supports, so it is not translatable prose — the ARB
-/// files already embed the same names verbatim (e.g. `venueSearchHint`'s
-/// "Wolt") rather than parameterising them.
-///
-/// The one exception is a pasted menu, which has no brand and so reads
-/// [AppLocalizations.sourceScanned] ("Pasted menu").
-///
-/// A website has no brand either: it reads its own host (`cafe.co.il`,
-/// architecture.md D19), the source chip the research asks for.
-String _platformName(VenueRef ref, AppLocalizations l10n) =>
-    switch (ref.source) {
-      MenuSource.wolt => 'Wolt',
-      MenuSource.tenbis => '10bis',
-      MenuSource.tabit => 'Tabit',
-      MenuSource.ontopo => 'Ontopo',
-      MenuSource.scan => l10n.sourceScanned,
-      MenuSource.website => VenueRefResolver.websiteHost(ref) ?? ref.platformId,
-    };
+/// How long Try again on a page that could not open the menu shows the
+/// loader at least (issue #637), so a failure that returns at once still
+/// reads as a fresh attempt.
+const Duration fetchRetryMinimumWait = Duration(milliseconds: 500);
 
 /// The bucketed "time ago" phrase for [fetchedAt] relative to [now]
 /// (issue #29's persistent source line): "just now" under a minute, then
@@ -114,7 +105,7 @@ String _ageLabel(DateTime fetchedAt, DateTime now, AppLocalizations l10n) {
   return l10n.ageDays(elapsed.inDays);
 }
 
-/// The definition text of one [promptVerdictDefinitionsFor] line, stripped of
+/// The definition text of one [verdictDefinitionsFor] line, stripped of
 /// its leading `verdictName — ` prefix. Returns the whole line, trimmed,
 /// when no em dash is present, rather than failing — this is display
 /// text, not a value anything downstream depends on being exact.
@@ -123,10 +114,19 @@ String _definitionTextFrom(String line) {
   return dashIndex == -1 ? line.trim() : line.substring(dashIndex + 1).trim();
 }
 
+/// The menu header's title (issue #609): the one name the menu goes by,
+/// the same the tab, the app bar and the Recent list show.
+const Key menuHeaderTitleKey = ValueKey<String>('menuHeaderTitle');
+
+/// How many lines the menu header's title may take (issue #625): a name
+/// made of a pasted menu's first two dishes ran to four lines of the 28px
+/// title type on a phone. Past two it ends in an ellipsis.
+const int menuHeaderTitleMaxLines = 2;
+
 /// The classified menu screen: a header naming the venue and its keto
 /// score, the persistent "{platform} · {age}" source line, the three
 /// verdict counter tiles that double as the filter, a collapsed Filters
-/// row over the search, the carb budget and the legend (issue #234), the
+/// row over the search and the legend (issue #234), the
 /// engine chip, dish cards, and the unclassified section (architecture.md
 /// §6.6, issue #29).
 ///
@@ -137,10 +137,10 @@ String _definitionTextFrom(String line) {
 /// architecture.md §6.6's "a failed analysis must not cost the user the
 /// menu".
 ///
-/// The app bar carries the Settings action, as every screen does: the
-/// analysis banners on this screen ("Allow AI analysis in Settings…")
-/// name Settings as the way out, so it must be reachable from here
-/// without first going back.
+/// The app bar carries the Settings action once a menu is on screen: the
+/// analysis notices on this screen may name Settings as the way out, so it
+/// must be reachable from here without first going back. A page that
+/// could not open the menu carries no actions at all (issue #606).
 class MenuScreen extends StatefulWidget {
   /// Creates a screen that loads and classifies the menu for [ref].
   const new({
@@ -151,8 +151,15 @@ class MenuScreen extends StatefulWidget {
     required this.menuSharer,
     this.hint,
     this.scannedPages,
+    this.namePlaceServices,
     super.key,
   });
+
+  /// What the "Which restaurant is this?" step searches and checks with
+  /// (issue #651). With them, a scanned, pasted or website menu that this
+  /// build could put on the map shows a card that opens the step; null
+  /// offers no step.
+  final NamePlaceServices? namePlaceServices;
 
   /// Which venue, on which platform, to load a menu for.
   final VenueRef ref;
@@ -186,7 +193,7 @@ class MenuScreen extends StatefulWidget {
 
   /// The pages recent scans were read from, in memory only (issue #89).
   /// When it holds pages for a [MenuSource.scan] [ref], the header names
-  /// the menu as read by AI from those pages and offers "View pages";
+  /// the menu as read from those pages and offers "View pages";
   /// otherwise — a pasted menu, a scan from an earlier run, or null — the
   /// header reads as a pasted menu, as it did before scanning existed.
   final ScannedPagesRegistry? scannedPages;
@@ -215,8 +222,8 @@ class _MenuScreenState extends State<MenuScreen> {
   /// with [MenuFilter.redOnly].
   bool _legendExpanded = false;
 
-  /// Whether the Filters row (issue #234) — the search field, the carb
-  /// budget and the legend — is expanded. Local UI state for the same
+  /// Whether the Filters row (issue #234) — the search field and the
+  /// legend — is expanded. Local UI state for the same
   /// reason as [_legendExpanded]; collapsed by default so the first dish
   /// card is on screen when the menu opens.
   bool _filtersExpanded = false;
@@ -233,6 +240,15 @@ class _MenuScreenState extends State<MenuScreen> {
   /// .isOnline] is a one-shot check, not a stream, so nothing else would
   /// tell that banner a retry just happened.
   int _recheckToken = 0;
+
+  /// Whether the fetch-failure page's Try again is still holding the
+  /// loader up (issue #637): a failure that comes back at once left the
+  /// page identical a frame later, so the button looked dead. Set for
+  /// [fetchRetryMinimumWait] by [_holdRetry].
+  bool _retryHeld = false;
+
+  /// Ends [_retryHeld]; cancelled when the screen goes.
+  Timer? _retryHold;
 
   /// Scrolls the loaded-menu list for [_scrollToCategory] (issue #51).
   final ScrollController _scrollController = ScrollController();
@@ -264,8 +280,34 @@ class _MenuScreenState extends State<MenuScreen> {
   final Map<(String, int), GlobalKey> _categoryKeys =
       <(String, int), GlobalKey>{};
 
+  /// The watcher of the open menu's better answer and the controller it
+  /// tells whether the rest of the dishes are still being checked
+  /// ([_syncSecondPass], issue #605); null until the first frame, and
+  /// when no watcher is provided.
+  ScanImprovementWatcher? _secondPassWatcher;
+  MenuController? _secondPassController;
+
+  /// What the person keeps about this restaurant on the device (issue
+  /// #655): the like, the marked dishes, the usual order. Read in [build];
+  /// null when no [PlaceMemoryController] is provided, which hides all of
+  /// it.
+  PlaceMemoryController? _memory;
+
+  /// Tells the controller whether the job judging the dishes past the
+  /// server's limit is still followed (D38, issue #605), so the tiles and
+  /// the score leave out the verdicts it may change, and the dish cards
+  /// mark them, by one rule ([MenuController.checkingRest]).
+  void _syncSecondPass() {
+    final watcher = _secondPassWatcher;
+    _secondPassController?.followSecondPass(
+      following: watcher != null && watcher.improving && watcher.judgesDishes,
+    );
+  }
+
   @override
   void dispose() {
+    _retryHold?.cancel();
+    _secondPassWatcher?.removeListener(_syncSecondPass);
     _scrollController
       ..removeListener(_updateHeaderScrolledPast)
       ..dispose();
@@ -282,8 +324,28 @@ class _MenuScreenState extends State<MenuScreen> {
     // side effects.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      final controller = context.read<MenuController>();
+      final watcher = context.read<ScanImprovementWatcher?>();
+      // On the device only (issue #655); nothing to fetch.
+      unawaited(context.read<PlaceMemoryController?>()?.load(widget.ref));
+      _secondPassController = controller;
+      _secondPassWatcher = watcher?..addListener(_syncSecondPass);
       unawaited(
-        context.read<MenuController>().open(widget.ref, hint: widget.hint),
+        controller.open(widget.ref, hint: widget.hint).then((_) {
+          // Once the first answer is on screen, follow the better one the
+          // server may be making: a scan's pages read again (issue #568),
+          // or the dishes past its limit judged (D38).
+          final ref = controller.ref;
+          if (!mounted || watcher == null) return;
+          if (ref == null || controller.menu == null) return;
+          unawaited(
+            watcher.watch(
+              ref,
+              onImproved: controller.adoptImprovement,
+              dishesJob: controller.dishesJob,
+            ),
+          );
+        }),
       );
     });
   }
@@ -292,6 +354,7 @@ class _MenuScreenState extends State<MenuScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final controller = context.watch<MenuController>();
+    _memory = context.watch<PlaceMemoryController?>();
     // The share action needs at least one green or yellow dish to build a
     // non-empty summary from (issue #54); a failed or not-yet-run analysis
     // — where every count below reads 0 — hides it rather than sharing an
@@ -305,77 +368,29 @@ class _MenuScreenState extends State<MenuScreen> {
         shareMenu != null &&
         MenuShareText.hasContent(shareMenu, analysis);
     return Scaffold(
-      appBar: AppBar(
-        // The venue name, once the body header has scrolled under the bar
-        // (issue #237); the theme's `scrolledUnderElevation: 0` still
-        // keeps the bar flat over the list (audit G2).
-        title: controller.menu == null
-            ? null
-            : ValueListenableBuilder<bool>(
-                valueListenable: _headerScrolledPast,
-                builder: (context, scrolledPast, _) => scrolledPast
-                    ? Text(
-                        _displayName(controller, l10n),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      )
-                    : const SizedBox.shrink(),
-              ),
-        actions: [
-          if (controller.isQuestionAvailable)
-            IconButton(
-              icon: const Icon(Icons.question_answer),
-              tooltip: l10n.actionAskAboutMenu,
-              onPressed: () => _openQuestionSheet(context, controller),
-            ),
-          IconButton(
-            icon: const Icon(Icons.settings),
-            tooltip: l10n.actionOpenSettings,
-            onPressed: () => Navigator.pushNamed(context, '/settings'),
-          ),
-          // The overflow holds "Share" (since the drinks guide moved to
-          // Explore, issue #257) and, for a scanned menu, "Rename" (issue
-          // #315), so with neither it is hidden rather than opening an
-          // empty menu.
-          if (canShare || controller.canRename)
-            PopupMenuButton<_MenuOverflowAction>(
-              tooltip: l10n.actionMoreMenuOptions,
-              onSelected: (action) => switch (action) {
-                _MenuOverflowAction.share => unawaited(_shareMenu(controller)),
-                _MenuOverflowAction.rename => unawaited(
-                  _renameMenu(context, controller),
-                ),
-              },
-              itemBuilder: (context) => [
-                if (canShare)
-                  PopupMenuItem(
-                    value: _MenuOverflowAction.share,
-                    child: Text(l10n.actionShareMenu),
-                  ),
-                if (controller.canRename)
-                  PopupMenuItem(
-                    value: _MenuOverflowAction.rename,
-                    child: Text(l10n.menuRenameAction),
-                  ),
-              ],
-            ),
-        ],
+      // Over the column, not at the window's edges: on a desktop the Back
+      // button and the actions sat 1200px apart (issue #593).
+      appBar: ContentAppBar(
+        maxWidthFor: (width) =>
+            _columnWidth(twoPane: _isTwoPane(width, controller)),
+        appBar: _appBar(context, l10n, controller, canShare: canShare),
       ),
       // The window's width, not the capped column's, decides the layout:
       // the cap itself depends on it (issue #225).
       body: LayoutBuilder(
         builder: (context, constraints) {
-          final twoPane =
-              constraints.maxWidth >= menuTwoPaneMinWidth &&
-              controller.totalDishCount > 0;
+          final twoPane = _isTwoPane(constraints.maxWidth, controller);
           _syncTwoPane(twoPane);
           return ContentWidth(
-            maxWidth: twoPane ? menuTwoPaneMaxWidth : contentMaxWidth,
+            maxWidth: _columnWidth(twoPane: twoPane),
             child: Column(
               children: [
                 OfflineBanner(
                   connectivity: widget.connectivity,
                   recheckToken: _recheckToken,
+                  // The column has no side padding of its own; inset as
+                  // the menu's content is (R5 T19).
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
                 ),
                 Expanded(
                   child: _body(context, l10n, controller, twoPane: twoPane),
@@ -387,6 +402,143 @@ class _MenuScreenState extends State<MenuScreen> {
       ),
     );
   }
+
+  /// Whether a window [width] wide lays a loaded menu out in two panes
+  /// (issue #225): the body and the app bar above it ask the same question.
+  static bool _isTwoPane(double width, MenuController controller) =>
+      width >= menuTwoPaneMinWidth && controller.totalDishCount > 0;
+
+  /// The column the body is capped at, and the app bar lined up with.
+  static double _columnWidth({required bool twoPane}) =>
+      twoPane ? menuTwoPaneMaxWidth : contentMaxWidth;
+
+  /// The menu's app bar: the venue name once the header has scrolled under
+  /// it, the Settings action and the overflow.
+  ///
+  /// With no menu there are no actions (issue #606): a page that could
+  /// not open the menu has nothing to share or rename, and Settings
+  /// changes nothing about why it could not. It is titled here instead,
+  /// by what went wrong ([fetchFailureTitle], issue #623).
+  AppBar _appBar(
+    BuildContext context,
+    AppLocalizations l10n,
+    MenuController controller, {
+    required bool canShare,
+  }) {
+    final failure = controller.fetchFailure;
+    final failureTitle =
+        controller.menu == null && failure != null && !_retryHeld
+        ? fetchFailureTitle(failure, l10n)
+        : null;
+    return AppBar(
+      // The venue name, once the body header has scrolled under the bar
+      // (issue #237); the theme's `scrolledUnderElevation: 0` still
+      // keeps the bar flat over the list (audit G2).
+      title: controller.menu == null
+          ? (failureTitle == null ? null : Text(failureTitle))
+          : ValueListenableBuilder<bool>(
+              valueListenable: _headerScrolledPast,
+              builder: (context, scrolledPast, _) => scrolledPast
+                  ? _appBarName(context, _displayName(controller, l10n))
+                  : const SizedBox.shrink(),
+            ),
+      actions: [
+        if (controller.menu != null && _memory != null)
+          _likeButton(l10n, controller, _memory!),
+        if (controller.menu != null)
+          IconButton(
+            icon: const Icon(Icons.settings),
+            tooltip: l10n.actionOpenSettings,
+            onPressed: () => Navigator.pushNamed(context, '/settings'),
+          ),
+        // The overflow holds "Share" (since the drinks guide moved to
+        // Explore, issue #257) and, for a scanned menu, "Rename" (issue
+        // #315), so with neither it is hidden rather than opening an
+        // empty menu.
+        //
+        // Opened from the keyboard, its first item takes the focus (R5
+        // T13), so a screen reader announces it and the arrow keys move.
+        if (controller.menu != null && (canShare || controller.canRename))
+          KeyboardMenuFocus(
+            builder: (context, focusFirst) =>
+                PopupMenuButton<_MenuOverflowAction>(
+                  tooltip: l10n.actionMoreMenuOptions,
+                  onSelected: (action) => switch (action) {
+                    _MenuOverflowAction.share => unawaited(
+                      _shareMenu(controller),
+                    ),
+                    _MenuOverflowAction.rename => unawaited(
+                      _renameMenu(context, controller),
+                    ),
+                  },
+                  itemBuilder: (context) => [
+                    if (canShare)
+                      PopupMenuItem(
+                        value: _MenuOverflowAction.share,
+                        child: focusFirst(Text(l10n.actionShareMenu)),
+                      ),
+                    if (controller.canRename)
+                      PopupMenuItem(
+                        value: _MenuOverflowAction.rename,
+                        child: canShare
+                            ? Text(l10n.menuRenameAction)
+                            : focusFirst(Text(l10n.menuRenameAction)),
+                      ),
+                  ],
+                ),
+          ),
+      ],
+    );
+  }
+
+  /// The heart in the app bar (issue #655): likes this restaurant, or
+  /// stops liking it, on the device only. Filled and in the red verdict's
+  /// colour while liked, and announced as a toggle.
+  Widget _likeButton(
+    AppLocalizations l10n,
+    MenuController controller,
+    PlaceMemoryController memory,
+  ) {
+    final liked = memory.liked;
+    final label = liked ? l10n.myPlacesUnlikeAction : l10n.myPlacesLikeAction;
+    void toggle() => unawaited(
+      memory.toggleLiked(
+        name: _realName(controller),
+        city: controller.historyCity ?? widget.hint?.city,
+      ),
+    );
+    return ControlSemantics(
+      label: label,
+      toggled: liked,
+      onTap: toggle,
+      child: IconButton(
+        icon: Icon(
+          liked ? Icons.favorite : Icons.favorite_border,
+          color: liked ? VerdictColors.of(context).red.ink : null,
+        ),
+        tooltip: label,
+        onPressed: toggle,
+      ),
+    );
+  }
+
+  /// The restaurant's own name, when anything names it: the menu, the
+  /// visit history or the opener; null for a menu called only by its
+  /// first dishes or its address, which My places names its own way.
+  String? _realName(MenuController controller) =>
+      controller.venueName ?? controller.historyName ?? widget.hint?.name;
+
+  /// The menu's [name] in the app bar, on one line (issue #237).
+  ///
+  /// Laid out in the name's own direction, as the body header's is (issue
+  /// #638): a Hebrew name in the English UI is cut after the last word
+  /// shown, with the dots there, not before its first word.
+  static Widget _appBarName(BuildContext context, String name) => Text(
+    name,
+    maxLines: 1,
+    overflow: TextOverflow.ellipsis,
+    textDirection: contentDirection(name, Directionality.of(context)),
+  );
 
   /// Records whether the body is laid out in two panes (issue #225) and,
   /// when that just changed, re-derives [_headerScrolledPast] after the
@@ -425,6 +577,12 @@ class _MenuScreenState extends State<MenuScreen> {
   /// green and yellow dishes and hands it to `widget.menuSharer` (issue
   /// #54).
   ///
+  /// Where no share sheet can be shown ([ShareOutcome.unavailable], a
+  /// browser with no Web Share, say), the summary is copied to the
+  /// clipboard instead and a snack bar says so, or says that copying failed
+  /// too (issue #586): a Share that does nothing visible reads as broken.
+  /// A dismissed sheet is the user's choice and gets nothing.
+  ///
   /// A no-op when [MenuController.menu] or [MenuController.analysis] is
   /// not in the shape [build]'s `canShare` check already requires before
   /// this action is even shown — defensive only, since a listener could in
@@ -435,12 +593,26 @@ class _MenuScreenState extends State<MenuScreen> {
     final menu = controller.menu;
     final analysis = controller.analysis;
     if (menu == null || analysis is! MenuAnalysed) return;
+    final l10n = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.of(context);
     final text = MenuShareText.build(
-      venueName: _displayName(controller, AppLocalizations.of(context)!),
+      venueName: _displayName(controller, l10n),
       menu: menu,
       analysis: analysis,
     );
-    await widget.menuSharer.shareText(text);
+    final outcome = await widget.menuSharer.shareText(text);
+    if (outcome != ShareOutcome.unavailable) return;
+    var copied = true;
+    try {
+      await Clipboard.setData(ClipboardData(text: text));
+    } on Exception {
+      copied = false;
+    }
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(copied ? l10n.menuShareCopied : l10n.menuShareFailed),
+      ),
+    );
   }
 
   /// The screen body for the controller's current state: loading, a
@@ -456,7 +628,7 @@ class _MenuScreenState extends State<MenuScreen> {
     final menu = controller.menu;
     if (menu == null) {
       final failure = controller.fetchFailure;
-      if (failure == null) return _fetchingSkeleton(l10n);
+      if (failure == null || _retryHeld) return _fetchingSkeleton(l10n);
       return _fetchFailureView(context, l10n, controller, failure);
     }
     return _loadedView(context, l10n, controller, menu, twoPane: twoPane);
@@ -494,38 +666,67 @@ class _MenuScreenState extends State<MenuScreen> {
     );
   }
 
-  /// A failed fetch: [fetchFailureMessage] plus the action
-  /// [failure] calls for — a [FetchFailureAction] retries the same fetch,
-  /// goes back to paste a different venue, or offers nothing at all,
-  /// depending on the reason (issue #68).
+  /// A failed fetch: an icon, the restaurant's name when anything names
+  /// it, [fetchFailureMessage], and the ways out [failure] calls for — a
+  /// [FetchFailureAction] retries the same fetch where that can help,
+  /// opens the Scan tab, offers the link to copy when there is one
+  /// ([_failureLink]) and goes back to the tab the menu was opened from,
+  /// Explore or Scan (issues #68, #575, #598, #606, #623).
+  ///
+  /// The page's title, what went wrong, sits in the app bar ([_appBar]);
+  /// the name here is a heading under it.
   Widget _fetchFailureView(
     BuildContext context,
     AppLocalizations l10n,
     MenuController controller,
     MenuFetchFailureReason failure,
   ) {
+    final theme = Theme.of(context);
     final message = fetchFailureMessage(
       failure,
       l10n,
-      platform: _platformName(widget.ref, l10n),
+      platform: _sourceName(l10n, controller),
       statusCode: controller.fetchStatusCode,
       pdfFailure: controller.fetchPdfFailure,
     );
+    final name = _failureName(controller);
+    final link = _failureLink();
+    final opener = widget.hint?.opener ?? VenueOpener.explore;
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            Icon(
+              _failureIcon(failure),
+              size: 48,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+            const SizedBox(height: 16),
+            if (name != null) ...[
+              Semantics(
+                header: true,
+                child: Text(
+                  name,
+                  style: theme.textTheme.titleLarge,
+                  textAlign: TextAlign.center,
+                ),
+              ),
+              const SizedBox(height: 8),
+            ],
             Text(message, textAlign: TextAlign.center),
             const SizedBox(height: 16),
             FetchFailureAction(
               reason: failure,
+              pdfFailure: controller.fetchPdfFailure,
+              opener: opener,
               // The open clears the failure at once, so this view gives
               // way to the loading skeleton; the guard covers a second tap
               // landing before that frame (issue #287).
               onRetry: () {
-                if (controller.isLoading) return;
+                if (controller.isLoading || _retryHeld) return;
+                _holdRetry();
                 _retry(
                   () => controller.open(
                     widget.ref,
@@ -534,12 +735,97 @@ class _MenuScreenState extends State<MenuScreen> {
                   ),
                 );
               },
-              onBackToSearch: () => _backToSearch(context),
+              // To the tab the menu was opened from, which the button
+              // names (issue #623).
+              onBack: () => switch (opener) {
+                VenueOpener.explore => _backToExplore(context),
+                VenueOpener.scan => _backToScan(context),
+              },
+              // Pasting or photographing the menu (issues #575, #598), or a
+              // scan no longer saved pasted or photographed again (#595).
+              onOpenScan: () => _backToScan(context),
+              onCopyLink: link == null
+                  ? null
+                  : () => unawaited(_copyLink(link)),
             ),
           ],
         ),
       ),
     );
+  }
+
+  /// The restaurant a failed fetch was for, as far as anything names it
+  /// (issue #606): the name the opener or the visit history knows, else
+  /// what the link says ([VenueRefResolver.nameFromLink]); null when
+  /// nothing does, as for a 10bis id or an unnamed scan.
+  String? _failureName(MenuController controller) =>
+      controller.venueName ??
+      (controller.isOpened ? controller.historyName : widget.hint?.name) ??
+      VenueRefResolver.nameFromLink(widget.ref);
+
+  /// The link a page that could not open the menu offers to copy (issues
+  /// #606, #623), to open it elsewhere: the one the user pasted; else a
+  /// website's own address, which is the reference itself; else, in a
+  /// browser, this page's own address ([appLinkFor]). Null when there is
+  /// none. Never an address built for a platform: a Wolt address names a
+  /// city, and a reference carries none.
+  String? _failureLink() =>
+      widget.hint?.link ??
+      (widget.ref.source == MenuSource.website
+          ? VenueRefResolver.platformUrl(widget.ref)?.toString()
+          : null) ??
+      appLinkFor(widget.ref, Uri.base);
+
+  /// The icon over a failed fetch's message (issue #606): what kind of
+  /// trouble it is, at a glance.
+  static IconData _failureIcon(MenuFetchFailureReason failure) =>
+      switch (failure) {
+        MenuFetchFailureReason.offline ||
+        MenuFetchFailureReason.backendUnreachable ||
+        MenuFetchFailureReason.websiteUnreachable => Icons.cloud_off,
+        MenuFetchFailureReason.backendUnavailable ||
+        MenuFetchFailureReason.backendRateLimited ||
+        MenuFetchFailureReason.websiteRateLimited => Icons.hourglass_empty,
+        MenuFetchFailureReason.blockedByBrowser => Icons.public_off,
+        MenuFetchFailureReason.scanNotSaved => Icons.history_toggle_off,
+        MenuFetchFailureReason.notFound ||
+        MenuFetchFailureReason.menuNotFound ||
+        MenuFetchFailureReason.websitePageNotFound ||
+        MenuFetchFailureReason.notARestaurant => Icons.search_off,
+        MenuFetchFailureReason.disallowedByRobots ||
+        MenuFetchFailureReason.websiteRefused => Icons.block,
+        MenuFetchFailureReason.platformChanged ||
+        MenuFetchFailureReason.unsupportedSource ||
+        MenuFetchFailureReason.jsOnlyPage ||
+        MenuFetchFailureReason.websiteTooLarge ||
+        MenuFetchFailureReason.websitePdfUnread => Icons.menu_book,
+      };
+
+  /// Puts [link] on the clipboard and says so, or says that it could not
+  /// (issue #606): a browser may refuse.
+  Future<void> _copyLink(String link) async {
+    final l10n = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.of(context);
+    var copied = true;
+    try {
+      await Clipboard.setData(ClipboardData(text: link));
+    } on Exception {
+      copied = false;
+    }
+    messenger.showSnackBar(
+      SnackBar(content: Text(copied ? l10n.linkCopied : l10n.linkCopyFailed)),
+    );
+  }
+
+  /// Shows the loader for at least [fetchRetryMinimumWait] after Try
+  /// again on the fetch-failure page (issue #637), however soon the same
+  /// failure comes back, so the tap visibly did something.
+  void _holdRetry() {
+    _retryHold?.cancel();
+    setState(() => _retryHeld = true);
+    _retryHold = Timer(fetchRetryMinimumWait, () {
+      if (mounted) setState(() => _retryHeld = false);
+    });
   }
 
   /// Bumps [_recheckToken] — so the [OfflineBanner] above re-checks
@@ -550,16 +836,20 @@ class _MenuScreenState extends State<MenuScreen> {
     unawaited(attempt());
   }
 
-  /// Returns to the venue search screen: pops this route when there is
-  /// one to pop back to (the normal case — this screen is always pushed
-  /// on top of it), or replaces this route with it when there is not
-  /// (this screen reached directly, e.g. a restored deep link).
-  void _backToSearch(BuildContext context) {
-    if (Navigator.canPop(context)) {
-      Navigator.pop(context);
-    } else {
-      Navigator.pushReplacementNamed(context, '/');
-    }
+  /// Returns to the tab at [path] (`/` for Explore, issue #606; `/scan`,
+  /// issues #598, #623):
+  /// pops down to it when this menu was opened from it, so it is as the
+  /// user left it, or, when the menu was opened from anywhere else (another
+  /// tab, a deep link with nothing under it), opens it afresh as the only
+  /// route, as a tab tap does.
+  void _backToTab(BuildContext context, String path) {
+    final navigator = Navigator.of(context);
+    var found = false;
+    navigator.popUntil((route) {
+      found = found || route.settings.name == path;
+      return found || route.isFirst;
+    });
+    if (!found) navigator.pushNamedAndRemoveUntil(path, (_) => false);
   }
 
   /// A menu that was fetched, whether or not it was analysed
@@ -582,6 +872,8 @@ class _MenuScreenState extends State<MenuScreen> {
     // an empty menu and for a failed analysis alike.
     final header = _header(context, l10n, controller);
     final sourceLine = _sourceLine(context, l10n, controller);
+    final improvement = context.watch<ScanImprovementWatcher?>();
+    final improvementLine = _improvementLine(l10n, improvement, controller);
 
     if (controller.totalDishCount == 0) {
       return _refreshable(
@@ -594,6 +886,7 @@ class _MenuScreenState extends State<MenuScreen> {
             const SizedBox(height: 4),
             ?sourceLine,
             const SizedBox(height: 12),
+            ?improvementLine,
             ...banners,
             if (controller.restaurantNotices.isNotEmpty)
               RestaurantNoticesRow(
@@ -639,11 +932,13 @@ class _MenuScreenState extends State<MenuScreen> {
     final paging = _pagingFor(controller);
 
     // Header, tiles, category chips, then dishes (issue #234): the
-    // search, the carb budget and the legend sit behind one collapsed
-    // Filters row, so the first dish card fits on a phone screen.
+    // search and the legend sit behind one collapsed Filters row, so the
+    // first dish card fits on a phone screen.
+    final lastTime = _lastTimeBox(context, l10n);
     final top = <Widget>[
       KeyedSubtree(key: _headerKey, child: header),
       const SizedBox(height: 4),
+      if (lastTime != null) ...[const SizedBox(height: 8), lastTime],
       if (analysed) ...[
         const SizedBox(height: 8),
         VerdictCounterTiles(
@@ -680,9 +975,9 @@ class _MenuScreenState extends State<MenuScreen> {
                 l10n,
                 controller,
                 // What the list shows (issue #286): the rows the filter,
-                // the search, the budget and the page leave, and the
-                // unclassified section's cards below them.
-                visible: rows.length + controller.unclassifiedRows.length,
+                // the search and the page leave, and the unclassified
+                // section's cards below them.
+                shown: <DishRow>[...rows, ...controller.unclassifiedRows],
               ),
               style: Theme.of(context).textTheme.labelMedium,
             )
@@ -706,17 +1001,20 @@ class _MenuScreenState extends State<MenuScreen> {
     ];
     final notices = <Widget>[
       AnalysisProgressRow(phase: controller.phase),
+      ?improvementLine,
       ...banners,
+      ?_namePlaceCard(l10n, controller),
       if (controller.engine != null) ...[
         RulesReasonBanner(
           engine: controller.engine!,
           onRetry: () => _retry(controller.reanalyse),
         ),
         // A rules result is explained by the banner above, so the chip
-        // is shown for an AI result only (audit M14, issue #236).
+        // is shown only for a result that counts as an analysis, a Keton
+        // one (audit M14, issues #236, #518).
         // Aligned rather than stretched: a ListView child is forced to
         // the full width, which drew this pill as a full-width bar.
-        if (controller.engine is LlmEngine) ...[
+        if (controller.engine!.countsAsAnalysis) ...[
           Align(
             alignment: AlignmentDirectional.centerStart,
             child: EngineChip(engine: controller.engine!),
@@ -727,9 +1025,11 @@ class _MenuScreenState extends State<MenuScreen> {
     ];
     final chips = <Widget>[
       CategoryChips(
-        // A paged scan is headed by page, not by category (issue #296),
-        // so there is no category heading for a chip to jump to.
-        categories: paging != null
+        // A menu of one category has no chips: its lone chip only
+        // repeated the title (issue #593). A scan read from several pages
+        // has them too (issue #612): its sections are headed inside each
+        // page's dishes, and a chip jumps to the first.
+        categories: controller.categoryCount < 2
             ? const <String>[]
             : controller.visibleCategories,
         onSelected: (category) => unawaited(_scrollToCategory(category)),
@@ -739,11 +1039,17 @@ class _MenuScreenState extends State<MenuScreen> {
       ),
       const SizedBox(height: 8),
     ];
+    // Under a verdict filter, the drinks and extras of that verdict, which
+    // the tile does not count (issue #585): listed apart, under a heading
+    // that says so, so the tile's number is the cards above them.
+    final uncounted = controller.uncountedRows;
     final dishes = <Widget>[
-      if (rows.isEmpty)
+      if (rows.isEmpty && uncounted.isEmpty)
         _noVisibleRows(l10n, controller)
       else
         ..._dishRows(context, controller, localeTag, rows, paging: paging),
+      if (uncounted.isNotEmpty)
+        _uncountedSection(context, l10n, controller, localeTag, uncounted),
       if (analysed && controller.unclassifiedRows.isNotEmpty)
         _unclassifiedSection(context, l10n, controller, localeTag),
     ];
@@ -763,44 +1069,45 @@ class _MenuScreenState extends State<MenuScreen> {
       ),
     );
     if (!twoPane) return dishList;
+    // Each pane is one focus traversal group (issue #638): Tab walks the
+    // whole side pane, then the dishes. In one group the reading order
+    // sorted both panes' controls together by their height on screen, so
+    // the ring jumped from the tiles to the first dish and back to Filters.
+    // The side pane is the row's first child, so it comes first in either
+    // direction.
     return Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SizedBox(
           width: _sidePaneWidth,
-          // Scrolls on its own when an open Filters row or a short window
-          // makes the pane taller than the screen; not the primary scroll
-          // view, which is the dish list's.
-          child: ListView(
-            primary: false,
-            padding: const EdgeInsets.fromLTRB(20, _listTopPadding, 20, 24),
-            children: [...top, ...chips],
+          child: FocusTraversalGroup(
+            // Scrolls on its own when an open Filters row or a short
+            // window makes the pane taller than the screen; not the
+            // primary scroll view, which is the dish list's.
+            child: ListView(
+              primary: false,
+              padding: const EdgeInsets.fromLTRB(20, _listTopPadding, 20, 24),
+              children: [...top, ...chips],
+            ),
           ),
         ),
         const VerticalDivider(width: 1),
-        Expanded(child: dishList),
+        Expanded(child: FocusTraversalGroup(child: dishList)),
       ],
     );
   }
 
-  /// The collapsible Filters row (issue #234) holding the search field,
-  /// the carb budget and — once there is a verdict to explain — the
-  /// legend. Collapsing it moves focus out of a field it hides, so the
-  /// keyboard does not stay up for a field the user can no longer see.
+  /// The collapsible Filters row (issue #234) holding the search field
+  /// and — once there is a verdict to explain — the legend. Collapsing it
+  /// moves focus out of a field it hides, so the keyboard does not stay up
+  /// for a field the user can no longer see.
   Widget _filtersRow(
     BuildContext context,
     AppLocalizations l10n,
     MenuController controller, {
     required bool analysed,
   }) {
-    // The budget counts only while its field is shown (issue #286): a
-    // rules-engine menu hides it, and a hidden control is no filter the
-    // user can see or undo here.
-    final hasBudget =
-        context.watch<CarbBudgetController>().hasBudget &&
-        controller.isBudgetAvailable;
-    final activeCount =
-        (controller.query.trim().isEmpty ? 0 : 1) + (hasBudget ? 1 : 0);
+    final activeCount = controller.query.trim().isEmpty ? 0 : 1;
     return MenuFiltersRow(
       expanded: _filtersExpanded,
       activeCount: activeCount,
@@ -819,11 +1126,9 @@ class _MenuScreenState extends State<MenuScreen> {
             query: controller.query,
             onChanged: controller.setQuery,
           ),
-          const SizedBox(height: 8),
-          CarbBudgetField(isBudgetAvailable: controller.isBudgetAvailable),
           if (analysed) ...[
             const SizedBox(height: 4),
-            _legend(context, l10n, controller.netCarbLimitGrams),
+            _legend(context, l10n, controller.engine),
           ],
         ],
       ),
@@ -847,6 +1152,76 @@ class _MenuScreenState extends State<MenuScreen> {
     );
   }
 
+  /// The card that names the menu's restaurant (issue #651): "Which
+  /// restaurant is this?" with its action until a place is picked, then
+  /// where the menu is, on the map or on this device, with "Change". Null
+  /// when the step is not offered: no services, or a menu that cannot go
+  /// on the map ([MenuController.canNamePlace]).
+  Widget? _namePlaceCard(AppLocalizations l10n, MenuController controller) {
+    final services = widget.namePlaceServices;
+    if (services == null || !controller.canNamePlace) return null;
+    final place = controller.place;
+    final Widget card;
+    if (place == null) {
+      card = AppNotice.decision(
+        key: const ValueKey('namePlaceCard'),
+        icon: Icons.add_location_alt_outlined,
+        title: l10n.namePlaceTitle,
+        message: l10n.namePlaceCardBody,
+        primary: AppNoticeAction(
+          label: l10n.namePlaceCardAction,
+          onPressed: () => unawaited(_namePlace(controller, services)),
+        ),
+      );
+    } else {
+      final where = place.address == null
+          ? place.name
+          : '${place.name}, ${place.address}';
+      card = AppNotice.info(
+        key: const ValueKey('namePlaceCard'),
+        icon: Icons.place_outlined,
+        message: controller.placeShared
+            ? l10n.namePlaceCardShared(where)
+            : l10n.namePlaceCardKept(where),
+        actions: [
+          AppNoticeAction(
+            label: l10n.namePlaceCardChange,
+            onPressed: () => unawaited(_namePlace(controller, services)),
+          ),
+        ],
+      );
+    }
+    return Padding(padding: const EdgeInsets.only(bottom: 12), child: card);
+  }
+
+  /// Opens the "Which restaurant is this?" step for the open menu (issue
+  /// #651) and, once it closes with the menu named, says what came of it
+  /// in a snack bar.
+  Future<void> _namePlace(
+    MenuController controller,
+    NamePlaceServices services,
+  ) async {
+    final ref = controller.ref;
+    if (ref == null) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = AppLocalizations.of(context)!;
+    final outcome = await showNamePlaceScreen(
+      context,
+      services: services,
+      namer: controller.namePlace,
+      source: ref.source,
+      dishCount: controller.totalDishCount,
+      canShare: controller.canSharePlace,
+      initialPlace: controller.place,
+      initialShared: controller.place == null || controller.placeShared,
+    );
+    final name = controller.place?.name;
+    if (outcome == null || name == null || !mounted) return;
+    final message = placeNamingMessage(outcome, name, l10n);
+    if (message == null) return;
+    messenger.showSnackBar(SnackBar(content: Text(message)));
+  }
+
   /// Asks for a name and a city for a scanned menu and hands them to
   /// [MenuController.renameVisit] (issue #315); nothing happens when the
   /// dialog is cancelled.
@@ -863,43 +1238,88 @@ class _MenuScreenState extends State<MenuScreen> {
     await controller.renameVisit(name: result.name, city: result.city);
   }
 
-  /// The name the header and the shared text give the venue: the menu's
-  /// own, the hint the opener passed, the name the visit history
-  /// remembers (issue #312), else the reference — except for a pasted
-  /// menu, whose reference is a hash and reads as "Pasted menu", and a
-  /// website, whose reference is a URL and reads as its host.
-  String _displayName(MenuController controller, AppLocalizations l10n) {
-    final fallback = switch (widget.ref.source) {
-      MenuSource.scan => _scanSourceName(l10n),
-      MenuSource.website => _platformName(widget.ref, l10n),
-      _ => widget.ref.platformId,
-    };
-    // Once open has run the controller holds the hint's name (#457), so
-    // a rename made here replaces it, clearing included.
-    return controller.venueName ??
-        (controller.isOpened ? controller.historyName : widget.hint?.name) ??
-        fallback;
+  /// The name the header, the app bar and the shared text give the menu,
+  /// by the one rule the tab title and the Recent list use too
+  /// ([openMenuName], issue #609): the menu's own, the hint the opener
+  /// passed, the name the visit history remembers (issue #312); else a
+  /// pasted or scanned menu's first dishes, a website's host, or the
+  /// reference. Once open has run the controller holds the hint's name
+  /// (#457), so a rename made here replaces it, clearing included.
+  String _displayName(MenuController controller, AppLocalizations l10n) =>
+      openMenuName(
+        controller,
+        widget.ref,
+        l10n,
+        hintName: widget.hint?.name,
+        pagesHeld: _scannedPages != null,
+      );
+
+  /// What this menu's source is called ([menuSourceName]): a platform's
+  /// brand, a website's host, or for a scanned or pasted menu the word for
+  /// how it came in (issue #609).
+  String _sourceName(AppLocalizations l10n, MenuController controller) =>
+      menuSourceName(widget.ref, l10n, origin: _origin(controller));
+
+  /// Whether this scanned or pasted menu was photographed or pasted
+  /// ([openMenuOrigin], issue #609).
+  ScanOrigin _origin(MenuController controller) =>
+      openMenuOrigin(controller, widget.ref, pagesHeld: _scannedPages != null);
+
+  /// The reference this scan's notices are kept under: the controller's,
+  /// which a better reading changes (issue #568), else the route's.
+  VenueRef get _scanRef => context.read<MenuController>().ref ?? widget.ref;
+
+  /// The pages of this scan the server found too small to read well
+  /// (issue #565), while its pages are still in memory; empty otherwise.
+  List<int> get _tooSmallPages => widget.ref.source == MenuSource.scan
+      ? widget.scannedPages?.tooSmallPages(_scanRef) ?? const <int>[]
+      : const <int>[];
+
+  /// The pages of this scan nothing was read from (issue #565), while its
+  /// pages are still in memory; empty otherwise.
+  List<int> get _unreadPages => widget.ref.source == MenuSource.scan
+      ? widget.scannedPages?.unreadPages(_scanRef) ?? const <int>[]
+      : const <int>[];
+
+  /// [pages] as one localised list of numbers ("2, 3").
+  static String _pageList(BuildContext context, List<int> pages) {
+    final format = NumberFormat.decimalPattern(
+      Localizations.localeOf(context).toLanguageTag(),
+    );
+    return pages.map(format.format).join(', ');
+  }
+
+  /// Back to the Scan tab to photograph the pages again (issue #565): pops
+  /// to the Scan tab this menu was opened from, which still holds the
+  /// pages, or, when the menu was opened from anywhere else, opens the
+  /// Scan tab afresh ([_backToTab]).
+  void _backToScan(BuildContext context) => _backToTab(context, '/scan');
+
+  /// Back to Explore (issue #623), a page under the Map tab since the map
+  /// took the first tab (issue #653): to the Explore page under this menu
+  /// when there is one, else to the map with Explore opened over it.
+  void _backToExplore(BuildContext context) {
+    final navigator = Navigator.of(context);
+    var found = false;
+    navigator.popUntil((route) {
+      found = found || route.settings.name == exploreRoutePath;
+      return found || route.isFirst;
+    });
+    if (found) return;
+    navigator
+      ..pushNamedAndRemoveUntil<Object?>('/', (_) => false)
+      ..pushNamed<Object?>(exploreRoutePath);
   }
 
   /// The pages this menu was read from, when it is a scan whose pages are
   /// still held in memory (issue #89); null for every other menu.
+  // The controller's reference, not the route's: a scan's better reading
+  // has a reference of its own, and its pages move with it (issue #568).
   ScannedMenu? get _scannedPages => widget.ref.source == MenuSource.scan
-      ? widget.scannedPages?.get(widget.ref)
+      ? widget.scannedPages?.get(
+          context.read<MenuController>().ref ?? widget.ref,
+        )
       : null;
-
-  /// What a [MenuSource.scan] menu is called: "Scanned menu" while its
-  /// pages are held (issue #89), else "Pasted menu" — a scan from an
-  /// earlier run reads as a paste, since nothing but the pages tells the
-  /// two apart.
-  String _scanSourceName(AppLocalizations l10n) =>
-      _scannedPages != null ? l10n.scannedMenuTitle : l10n.sourceScanned;
-
-  /// The name the source line gives this menu's source: the platform's
-  /// brand, or for a scan [_scanSourceName].
-  String _sourceName(AppLocalizations l10n) =>
-      widget.ref.source == MenuSource.scan
-      ? _scanSourceName(l10n)
-      : _platformName(widget.ref, l10n);
 
   /// The venue name and keto score (issue #29's header row,
   /// `.design/Main.dc.html`).
@@ -908,7 +1328,8 @@ class _MenuScreenState extends State<MenuScreen> {
   /// Wolt payload names the venue, so this is the normal case, not an
   /// edge case: the header falls back to [VenueRef.platformId] — the
   /// pasted slug or reference — rather than a placeholder like
-  /// "Restaurant", per `Menu.venueName`'s own doc comment.
+  /// "Restaurant", per `Menu.venueName`'s own doc comment. A pasted or
+  /// scanned menu no one named is called by its first dishes (#609).
   Widget _header(
     BuildContext context,
     AppLocalizations l10n,
@@ -916,19 +1337,46 @@ class _MenuScreenState extends State<MenuScreen> {
   ) {
     final name = _displayName(controller, l10n);
     final theme = Theme.of(context);
+    final ambient = Directionality.of(context);
     final titleRow = Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(
-          child: Text(
-            name,
-            style: AppTypography.displayStyle(
-              size: 28,
-              color: theme.colorScheme.onSurface,
+          // The screen's title: the app bar carries none until it scrolls
+          // under, so this is the heading a screen reader jumps to (#594).
+          // A node of its own, so it reads the name alone, not the score
+          // beside it (#619).
+          child: Semantics(
+            header: true,
+            container: true,
+            // A menu named by its Hebrew dishes reads right to left in the
+            // English UI, its ellipsis at its end (#609), but keeps to the
+            // UI's side of the row, as every other title does.
+            //
+            // Two lines at most (issue #625): a name made of a paste's
+            // first dishes ran to four on a phone and pushed the tiles
+            // down. A screen reader still hears the whole name: the cap
+            // is on what is drawn.
+            child: Text(
+              name,
+              key: menuHeaderTitleKey,
+              maxLines: menuHeaderTitleMaxLines,
+              overflow: TextOverflow.ellipsis,
+              textDirection: contentDirection(name, ambient),
+              textAlign: ambient == TextDirection.rtl
+                  ? TextAlign.right
+                  : TextAlign.left,
+              style: AppTypography.displayStyle(
+                size: 28,
+                color: theme.colorScheme.onSurface,
+              ),
             ),
           ),
         ),
-        KetoScoreBadge(score: controller.ketoScoreOutOfTen),
+        Semantics(
+          container: true,
+          child: KetoScoreBadge(score: controller.ketoScoreOutOfTen),
+        ),
       ],
     );
     final pages = _scannedPages;
@@ -939,32 +1387,25 @@ class _MenuScreenState extends State<MenuScreen> {
     );
   }
 
-  /// The scanned menu's honest source line (issue #89): the dishes were
-  /// read by AI from the user's own pages, with "View pages" beside it so
-  /// the transcription can be checked against them.
+  /// "View pages" under a scanned menu's name (issue #89), so the
+  /// transcription can be checked against the user's own pages (D33).
+  ///
+  /// It carries no source text of its own (issue #622): the source line
+  /// below already says "Scanned menu" and when, and a second line saying
+  /// the dishes were read from the pages said the same thing twice.
   Widget _scannedSourceRow(
     BuildContext context,
     AppLocalizations l10n,
     ScannedMenu pages,
   ) {
-    final theme = Theme.of(context);
-    return Wrap(
-      crossAxisAlignment: WrapCrossAlignment.center,
-      spacing: 4,
-      children: [
-        Icon(
-          Icons.auto_awesome_outlined,
-          size: 14,
-          color: theme.colorScheme.onSurfaceVariant,
-        ),
-        Text(l10n.scannedMenuReadByAi, style: theme.textTheme.bodySmall),
-        TextButton.icon(
-          icon: const Icon(Icons.photo_library_outlined, size: 16),
-          label: Text(l10n.scannedMenuViewPages),
-          style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
-          onPressed: () => unawaited(_openScannedPages(pages)),
-        ),
-      ],
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: TextButton.icon(
+        icon: const Icon(Icons.photo_library_outlined, size: 16),
+        label: Text(l10n.scannedMenuViewPages),
+        style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+        onPressed: () => unawaited(_openScannedPages(pages)),
+      ),
     );
   }
 
@@ -1006,13 +1447,18 @@ class _MenuScreenState extends State<MenuScreen> {
     if (fetchedAt == null) return null;
     final age = _ageLabel(fetchedAt, DateTime.now(), l10n);
     // The venue's city, when the opener or the visit history knows it
-    // (issue #312): "Wolt · Tel Aviv · 4 min ago".
+    // (issue #312): "Wolt · Tel Aviv · 4 min ago". Never the title again
+    // (issue #609): a website named by its host says "Restaurant website".
     final city = controller.isOpened
         ? controller.historyCity
         : widget.hint?.city;
-    final source = city == null
-        ? _sourceName(l10n)
-        : l10n.sourceWithCity(_sourceName(l10n), city);
+    final label = menuSourceLabel(
+      widget.ref,
+      l10n,
+      title: _displayName(controller, l10n),
+      origin: _origin(controller),
+      city: city,
+    );
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -1022,7 +1468,7 @@ class _MenuScreenState extends State<MenuScreen> {
         // second line before it ellipsises (issue #245).
         Flexible(
           child: Text(
-            l10n.menuSourceLine(source, age),
+            menuSourceLine(label, age, l10n),
             style: Theme.of(context).textTheme.bodySmall,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
@@ -1063,7 +1509,7 @@ class _MenuScreenState extends State<MenuScreen> {
   Widget? _openOnPlatformAction(AppLocalizations l10n) {
     final url = VenueRefResolver.platformUrl(widget.ref);
     if (url == null) return null;
-    final label = l10n.menuOpenOnPlatform(_platformName(widget.ref, l10n));
+    final label = l10n.menuOpenOnPlatform(menuSourceName(widget.ref, l10n));
     return IconButton(
       icon: const Icon(Icons.open_in_new, size: 18),
       tooltip: label,
@@ -1074,10 +1520,13 @@ class _MenuScreenState extends State<MenuScreen> {
     );
   }
 
-  /// The empty state for [MenuController.visibleRows] (issue #63): the
-  /// existing `menuNoResults` copy, plus a "Clear filter" action that
-  /// resets `controller.filter` to [MenuFilter.all] — shown only when a
-  /// verdict tile, not the search field, is what emptied the list.
+  /// The empty state for [MenuController.visibleRows] (issue #63), with
+  /// copy that names what emptied the list (issue #585): a typed search
+  /// (`menuNoResults`), a verdict tile or a page chip
+  /// (`menuNoResultsInGroup`), or an analysis that placed no dish at all,
+  /// every one listed under "Not read" below (`menuNoResultsAllUnread`).
+  /// A "Clear filter" action that resets `controller.filter` to
+  /// [MenuFilter.all] is shown whenever a verdict tile is active.
   ///
   /// The search field already carries its own clear button
   /// (`MenuSearchField`, issue #51) for the case where a typed query is
@@ -1086,23 +1535,29 @@ class _MenuScreenState extends State<MenuScreen> {
   /// next to the control it undoes.
   Widget _noVisibleRows(AppLocalizations l10n, MenuController controller) {
     final canClearFilter = controller.filter != MenuFilter.all;
-    final hasBudget =
-        context.read<CarbBudgetController>().hasBudget &&
-        controller.isBudgetAvailable;
+    final message = controller.query.trim().isNotEmpty
+        ? l10n.menuNoResults
+        : canClearFilter || controller.pageFilter != null
+        ? l10n.menuNoResultsInGroup
+        : controller.unclassifiedRows.isNotEmpty
+        ? l10n.menuNoResultsAllUnread
+        : l10n.menuNoResultsInGroup;
     return Center(
       child: Padding(
         padding: const EdgeInsets.only(top: 12),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(l10n.menuNoResults, textAlign: TextAlign.center),
-            if (canClearFilter || hasBudget) ...[
+            Text(
+              message,
+              key: const ValueKey('menuNoVisibleRows'),
+              textAlign: TextAlign.center,
+            ),
+            if (canClearFilter) ...[
               const SizedBox(height: 12),
               OutlinedButton(
-                onPressed: () {
-                  unawaited(controller.setFilter(MenuFilter.all));
-                  context.read<CarbBudgetController>().clear();
-                },
+                onPressed: () =>
+                    unawaited(controller.setFilter(MenuFilter.all)),
                 child: Text(l10n.menuClearFilter),
               ),
             ],
@@ -1117,35 +1572,41 @@ class _MenuScreenState extends State<MenuScreen> {
   /// `default`: adding a [MenuFilter] value without updating this
   /// function is a compile error (architecture.md §10).
   ///
-  /// [visible] is how many dish cards the list shows (issue #286), not
-  /// how many the menu has: a search or a budget that hides dishes lowers
-  /// it.
+  /// [shown] are the dish cards the list shows (issue #286), not the
+  /// menu's dishes: a search that hides dishes lowers their number. Its
+  /// "dishes" are the ones the tiles count, food (D21): drinks and extras
+  /// are named apart, so "Showing 17 dishes, plus 6 drinks and extras"
+  /// sits over tiles that add up to 17, not 23 (issue #605, QA F7).
   String _showingLabel(
     AppLocalizations l10n,
     MenuController controller, {
-    required int visible,
-  }) => switch (controller.filter) {
-    MenuFilter.greenOnly => l10n.menuShowingGreen,
-    MenuFilter.yellowOnly => l10n.menuShowingYellow,
-    MenuFilter.redOnly => l10n.menuShowingRed,
-    MenuFilter.greenAndYellow => l10n.menuShowingGreenAndYellow,
-    MenuFilter.all => l10n.menuShowingAll(visible),
-  };
+    required List<DishRow> shown,
+  }) {
+    final extras = shown
+        .where((row) => !controller.countsTowardTiles(row.dish))
+        .length;
+    final dishes = shown.length - extras;
+    return switch (controller.filter) {
+      MenuFilter.greenOnly => l10n.menuShowingGreen,
+      MenuFilter.yellowOnly => l10n.menuShowingYellow,
+      MenuFilter.redOnly => l10n.menuShowingRed,
+      MenuFilter.greenAndYellow => l10n.menuShowingGreenAndYellow,
+      MenuFilter.all =>
+        extras == 0
+            ? l10n.menuShowingAll(dishes)
+            : l10n.menuShowingAllAndExtras(dishes, extras),
+    };
+  }
 
   /// The verdict legend (issue #17): a toggle, and — once expanded — the
-  /// same three verdict definitions the system prompt sends
-  /// ([promptVerdictDefinitionsFor]), so the legend the UI shows and the
-  /// definitions the prompt sends can never drift apart. See this
-  /// screen's final report for why this reads that constant directly
-  /// rather than a re-translated copy of it.
+  /// three verdict definitions ([verdictDefinitionsFor]).
   ///
-  /// [netCarbLimitGrams] is the limit the shown analysis was made under
-  /// (issue #57), so the green definition states the same figure the
-  /// model was given.
+  /// [engine] is the engine of the shown analysis: a Keton result gets its own
+  /// definitions (issue #528, [_legendBody]).
   Widget _legend(
     BuildContext context,
     AppLocalizations l10n,
-    int netCarbLimitGrams,
+    AnalysisEngine? engine,
   ) {
     final theme = Theme.of(context);
     return Column(
@@ -1174,28 +1635,50 @@ class _MenuScreenState extends State<MenuScreen> {
             ),
           ),
         ),
-        if (_legendExpanded) _legendBody(context, l10n, netCarbLimitGrams),
+        if (_legendExpanded) _legendBody(context, l10n, engine),
       ],
     );
   }
 
   /// The expanded legend body: one line per verdict, parsed from
-  /// [promptVerdictDefinitionsFor] — never re-typed — plus `l10n.legendNote`
-  /// naming that source. Renders nothing if that constant is ever
-  /// reshaped away from its documented one-line-per-verdict form, rather
-  /// than guessing at a malformed split.
+  /// [verdictDefinitionsFor] — never re-typed — plus `l10n.legendNote`
+  /// naming that source and `l10n.legendEngines` describing the rules.
+  /// The green definition states the rules' fixed 6 g line
+  /// ([defaultNetCarbLimitGrams]); the setting that once changed it was
+  /// removed.
+  /// Renders nothing if that constant is ever reshaped away from its
+  /// documented one-line-per-verdict form, rather than guessing at a
+  /// malformed split.
+  ///
+  /// A Keton result ([ModelEngine], issue #528) reads no gram limit and
+  /// estimates no carbs, so its legend reads the three `legendKeton*`
+  /// definitions instead, drops `legendNote`, and names the classifier
+  /// from its stamp (`legendEngineModel`) in place of `legendEngines`.
   Widget _legendBody(
     BuildContext context,
     AppLocalizations l10n,
-    int netCarbLimitGrams,
+    AnalysisEngine? engine,
   ) {
-    final lines = promptVerdictDefinitionsFor(netCarbLimitGrams).split('\n');
-    if (lines.length != 3) return const SizedBox.shrink();
     final labels = [
       l10n.verdictOrderAsIs,
       l10n.verdictModifiable,
       l10n.verdictNonKeto,
     ];
+    final List<String> definitions;
+    final List<String> engineNotes;
+    if (engine case final ModelEngine keton) {
+      definitions = [
+        l10n.legendKetonOrderAsIs,
+        l10n.legendKetonModifiable,
+        l10n.legendKetonNonKeto,
+      ];
+      engineNotes = [l10n.legendEngineModel(keton.displayName)];
+    } else {
+      final lines = verdictDefinitionsFor(defaultNetCarbLimitGrams).split('\n');
+      if (lines.length != 3) return const SizedBox.shrink();
+      definitions = [for (final line in lines) _definitionTextFrom(line)];
+      engineNotes = [l10n.legendNote, l10n.legendEngines];
+    }
     final bodyStyle = Theme.of(context).textTheme.bodySmall;
     return Padding(
       padding: const EdgeInsets.only(top: 2, bottom: 8),
@@ -1213,18 +1696,79 @@ class _MenuScreenState extends State<MenuScreen> {
                       text: '${labels[i]}: ',
                       style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
-                    TextSpan(text: _definitionTextFrom(lines[i])),
+                    TextSpan(text: definitions[i]),
                   ],
                 ),
               ),
             ),
-          Text(l10n.legendNote, style: bodyStyle),
-          const SizedBox(height: 6),
-          Text(l10n.legendEngines, style: bodyStyle),
-          const SizedBox(height: 6),
+          for (final note in engineNotes) ...[
+            Text(note, style: bodyStyle),
+            const SizedBox(height: 6),
+          ],
           Text(l10n.legendFoodOnly, style: bodyStyle),
-          const SizedBox(height: 6),
-          Text(l10n.legendBudget, style: bodyStyle),
+        ],
+      ),
+    );
+  }
+
+  /// The line above the dishes while the server makes a better answer
+  /// (issue #568, D38), and what it says once that is over (#578), or
+  /// null when there is nothing to say.
+  ///
+  /// One quiet strip, no kitchen talk, while the job is followed. When the
+  /// better answer is in place, the same strip says so; when a job judging
+  /// the dishes past the server's limit ends without one, it says those
+  /// keep the rules' verdicts. It keeps room for whichever text is the
+  /// tallest, so the dishes under it never move when it changes. A better
+  /// scan reading that did not come leaves no line, as before.
+  ///
+  /// While the dishes past the limit are judged, it says how many food
+  /// dishes are still being checked and so not in the tiles or the score
+  /// yet (issue #605, [MenuController.stillCheckingCount]), so the totals
+  /// do not look short.
+  Widget? _improvementLine(
+    AppLocalizations l10n,
+    ScanImprovementWatcher? watcher,
+    MenuController controller,
+  ) {
+    if (watcher == null) return null;
+    final dishes = watcher.judgesDishes;
+    final checking = controller.stillCheckingCount;
+    final waiting = !dishes
+        ? l10n.scanImprovingLine
+        : checking > 0
+        ? l10n.menuImprovingCount(checking)
+        : l10n.menuImprovingLine;
+    final done = dishes ? l10n.menuImprovedNotice : l10n.scanImprovedNotice;
+    final stopped = dishes ? l10n.menuImproveStoppedNotice : null;
+    final String status;
+    final IconData? icon;
+    if (watcher.improving) {
+      (status, icon) = (waiting, null);
+    } else if (watcher.improved) {
+      (status, icon) = (done, Icons.check_circle_outline);
+    } else if (watcher.stopped && stopped != null) {
+      (status, icon) = (stopped, Icons.info_outline);
+    } else {
+      return null;
+    }
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: KetoLoaderStrip(
+        status: status,
+        talk: false,
+        icon: icon,
+        reserve: <String>[
+          waiting,
+          done,
+          ?stopped,
+          // The count goes when the verdicts arrive: room for it is kept
+          // whatever it reads, so nothing under the line moves (#605).
+          if (dishes) ...[
+            l10n.menuImprovingLine,
+            l10n.menuImprovingCount(1),
+            l10n.menuImprovingCount(controller.totalDishCount),
+          ],
         ],
       ),
     );
@@ -1261,6 +1805,8 @@ class _MenuScreenState extends State<MenuScreen> {
     MenuController controller,
   ) {
     final lines = <AppNotice>[];
+    // That a better answer replaced the first one (issue #568, D38) is
+    // said where the line that waited for it was: _improvementLine (#578).
     final analysis = controller.analysis;
     if (analysis is MenuAnalysisFailed) {
       lines.add(
@@ -1293,7 +1839,7 @@ class _MenuScreenState extends State<MenuScreen> {
           message: fetchFailureMessage(
             staleReason,
             l10n,
-            platform: _platformName(widget.ref, l10n),
+            platform: _sourceName(l10n, controller),
           ),
           icon: Icons.sync_problem,
         ),
@@ -1309,6 +1855,66 @@ class _MenuScreenState extends State<MenuScreen> {
         AppNotice.info(
           message: l10n.scannedMenuPagesGone,
           icon: Icons.photo_library_outlined,
+        ),
+      );
+    }
+    // Pages the server found too small to read well (issue #565): their
+    // dishes are listed, but some may be missing or misread, so the user
+    // is asked to photograph them again, closer.
+    final tooSmall = _tooSmallPages;
+    if (tooSmall.isNotEmpty) {
+      final pageCount = _scannedPages?.pages.length ?? 0;
+      lines.add(
+        AppNotice.info(
+          key: const ValueKey<String>('scan-pages-too-small'),
+          message: pageCount < 2
+              ? l10n.scannedMenuPhotoTooSmall
+              : l10n.scannedMenuPagesTooSmall(
+                  tooSmall.length,
+                  _pageList(context, tooSmall),
+                ),
+          icon: Icons.zoom_in,
+          actions: <AppNoticeAction>[
+            AppNoticeAction(
+              label: l10n.scannedMenuRetakeAction,
+              onPressed: () => _backToScan(context),
+            ),
+          ],
+        ),
+      );
+    }
+    // Pages nothing was read from (issue #565): the menu would otherwise
+    // read as if it were the whole scan. Named, and offered for taking
+    // again (issue #588), unless the notice above already offers it.
+    final unread = _unreadPages;
+    if (unread.isNotEmpty) {
+      lines.add(
+        AppNotice.info(
+          key: const ValueKey<String>('scan-pages-unread'),
+          message: l10n.scannedMenuPagesUnread(
+            unread.length,
+            _pageList(context, unread),
+          ),
+          icon: Icons.report_gmailerrorred_outlined,
+          actions: <AppNoticeAction>[
+            if (tooSmall.isEmpty)
+              AppNoticeAction(
+                label: l10n.scannedMenuRetakeAction,
+                onPressed: () => _backToScan(context),
+              ),
+          ],
+        ),
+      );
+    }
+    // A pasted, scanned or website menu stops at maxAnalysedDishes dishes
+    // (issue #581): one that reached the cap may go on past them.
+    final menu = controller.menu;
+    if (menu != null && reachedDishCap(menu)) {
+      lines.add(
+        AppNotice.info(
+          key: const ValueKey<String>('menu-dish-cap'),
+          message: l10n.menuDishCapNotice(maxAnalysedDishes),
+          icon: Icons.content_cut,
         ),
       );
     }
@@ -1346,9 +1952,14 @@ class _MenuScreenState extends State<MenuScreen> {
   /// [_scrollToCategory].
   ///
   /// With [paging] (issue #296) a [ScannedPageHeader] heads each page's
-  /// rows instead, the unknown-page header heading the rows no page was
-  /// matched to; [rows] are already in page order, unknown last. A page
-  /// the page filter emptied has no rows, so no header either.
+  /// rows, the unknown-page header heading the rows no page was matched
+  /// to; [rows] are already in page order, unknown last. A page the page
+  /// filter emptied has no rows, so no header either. Inside a page the
+  /// category headers follow as on any menu (issue #612), a section that
+  /// runs on to the next page heading its rows there again.
+  ///
+  /// A dish still being checked (issue #578, D38,
+  /// [MenuController.isStillChecking]) is drawn as not final yet.
   List<Widget> _dishRows(
     BuildContext context,
     MenuController controller,
@@ -1366,48 +1977,110 @@ class _MenuScreenState extends State<MenuScreen> {
     String? lastCategory;
     int? lastPage;
     var first = true;
+    // A menu of one category (a paste with no headings) heads nothing: its
+    // one heading only repeated the title above it (issue #593).
+    final headed = controller.categoryCount > 1;
+    // Nor do the dishes before a paste's or a scan's first heading: their
+    // category's name is a placeholder that repeats the source label
+    // (issue #622).
+    final unheaded = controller.unheadedCategory;
     // How many headers of each name are already in the list (issue #286):
     // a menu can repeat a heading ("Mains" twice), so each header gets a
     // key of its own.
-    final headed = <String, int>{};
+    final headers = <String, int>{};
     final keyed = <String, int>{};
     for (final row in rows) {
       if (paging != null) {
         final page = row.dish.page;
         if (first || page != lastPage) {
           lastPage = page;
+          // A new page heads its first section again.
+          lastCategory = null;
           widgets.add(_pageHeader(paging, page, perPage[page] ?? 0));
         }
-      } else if (row.category != lastCategory) {
+      }
+      if (headed && row.category != lastCategory) {
         lastCategory = row.category;
-        final occurrence = headed.update(
-          row.category,
-          (n) => n + 1,
-          ifAbsent: () => 0,
-        );
-        widgets.add(_categoryHeader(context, row.category, occurrence));
+        if (row.category != unheaded) {
+          final occurrence = headers.update(
+            row.category,
+            (n) => n + 1,
+            ifAbsent: () => 0,
+          );
+          widgets.add(_categoryHeader(context, row.category, occurrence));
+        }
       }
       first = false;
-      widgets.add(
-        Padding(
-          key: _dishRowKey(row, keyed),
-          padding: const EdgeInsets.only(bottom: 12),
-          child: DishCard(
-            row: row,
-            localeTag: localeTag,
-            onShowScript: (shown) => unawaited(_openWaiterCard(shown)),
-            note: controller.noteFor(row.dish.id),
-            onEditNote: (edited) => unawaited(_openNoteEditor(edited)),
-            // A pasted menu has no prices, and a website's are unverified
-            // (D18, D19): neither shows one.
-            showPrice:
-                widget.ref.source != MenuSource.scan &&
-                widget.ref.source != MenuSource.website,
-          ),
-        ),
-      );
+      widgets.add(_classifiedCard(controller, row, localeTag, keyed));
     }
     return widgets;
+  }
+
+  /// [row]'s [DishCard] in the list, keyed by [_dishRowKey] from [keyed]:
+  /// the card of every dish the analysis placed, counted or not. A verdict
+  /// still being checked (issue #578, D38,
+  /// [MenuController.isStillChecking]) is marked provisional.
+  Widget _classifiedCard(
+    MenuController controller,
+    DishRow row,
+    String localeTag,
+    Map<String, int> keyed,
+  ) {
+    return Padding(
+      key: _dishRowKey(row, keyed),
+      padding: const EdgeInsets.only(bottom: 12),
+      child: DishCard(
+        row: row,
+        localeTag: localeTag,
+        onShowScript: (shown) => unawaited(_openWaiterCard(shown)),
+        note: controller.noteFor(row.dish.id),
+        onEditNote: (edited) => unawaited(_openNoteEditor(edited)),
+        // A pasted menu has no prices, and a website's are unverified
+        // (D18, D19): neither shows one.
+        showPrice:
+            widget.ref.source != MenuSource.scan &&
+            widget.ref.source != MenuSource.website,
+        provisional: controller.isStillChecking(row.analysis),
+        // What the person said about the dish, on the device (#655).
+        worked: _memory?.outcomeFor(row)?.worked,
+        isUsual: _memory?.isUsual(row) ?? false,
+        onFeedback: _memory == null
+            ? null
+            : (marked) => unawaited(_openFeedback(controller, marked)),
+      ),
+    );
+  }
+
+  /// The drinks and extras of the active verdict filter (issue #585,
+  /// [MenuController.uncountedRows]): a heading saying the tile does not
+  /// count them, then their cards. No category headers, so no category
+  /// [GlobalKey] is used twice.
+  Widget _uncountedSection(
+    BuildContext context,
+    AppLocalizations l10n,
+    MenuController controller,
+    String localeTag,
+    List<DishRow> rows,
+  ) {
+    final keyed = <String, int>{};
+    return Padding(
+      key: const ValueKey('menuUncountedSection'),
+      padding: const EdgeInsets.only(top: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(
+              l10n.menuUncountedHeading,
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+          ),
+          for (final row in rows)
+            _classifiedCard(controller, row, localeTag, keyed),
+        ],
+      ),
+    );
   }
 
   /// The [ScannedPageHeader] over [page]'s [dishCount] visible dishes
@@ -1444,6 +2117,8 @@ class _MenuScreenState extends State<MenuScreen> {
   /// the same key to keep pointing at the same element.
   ///
   /// [occurrence] counts earlier headers of the same name (issue #286).
+  /// A heading one level under the venue's name (issue #619), so a screen
+  /// reader can jump from section to section.
   Widget _categoryHeader(
     BuildContext context,
     String category,
@@ -1453,15 +2128,20 @@ class _MenuScreenState extends State<MenuScreen> {
       padding: const EdgeInsets.only(top: 4, bottom: 8),
       child: KeyedSubtree(
         key: _categoryKeyFor(category, occurrence),
-        child: SizedBox(
-          width: double.infinity,
-          child: Text(
-            TextNormaliser.stripBidiControls(category),
-            textDirection: contentDirection(
-              category,
-              Directionality.of(context),
+        child: Semantics(
+          header: true,
+          headingLevel: 3,
+          container: true,
+          child: SizedBox(
+            width: double.infinity,
+            child: Text(
+              TextNormaliser.stripBidiControls(category),
+              textDirection: contentDirection(
+                category,
+                Directionality.of(context),
+              ),
+              style: Theme.of(context).textTheme.titleSmall,
             ),
-            style: Theme.of(context).textTheme.titleSmall,
           ),
         ),
       ),
@@ -1528,10 +2208,11 @@ class _MenuScreenState extends State<MenuScreen> {
   }
 
   /// The unclassified section: a neutral heading naming the count, an
-  /// explanation, a "Try again" that re-analyses, and every dish as a
-  /// [DishCard] with the neutral "Not classified" badge (issue #244) —
-  /// never dropped, regardless of [MenuFilter] (architecture.md §6.6,
-  /// constraint 8).
+  /// explanation, and every dish as a [DishCard] with the neutral "Not
+  /// classified" badge (issue #244) — never dropped, regardless of
+  /// [MenuFilter] (architecture.md §6.6, constraint 8). No "Try again":
+  /// Keton and the rule engine answer the same dishes the same way, so
+  /// analysing them again changed nothing the user could see (issue #587).
   Widget _unclassifiedSection(
     BuildContext context,
     AppLocalizations l10n,
@@ -1551,14 +2232,7 @@ class _MenuScreenState extends State<MenuScreen> {
           ),
           const SizedBox(height: 4),
           Text(l10n.unclassifiedExplain),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: TextButton(
-              onPressed: () => _retry(controller.reanalyse),
-              child: Text(l10n.actionRetry),
-            ),
-          ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 8),
           for (final row in rows)
             Padding(
               key: _dishRowKey(row, keyed),
@@ -1591,6 +2265,150 @@ class _MenuScreenState extends State<MenuScreen> {
     );
   }
 
+  /// "Last time" under the header (issue #655, the RestaurantPage
+  /// mockup): the person's usual order here, else the dish that last
+  /// worked for them, with a way to show it as a waiter card. Null when
+  /// nothing worked here yet.
+  Widget? _lastTimeBox(BuildContext context, AppLocalizations l10n) {
+    final memory = _memory;
+    if (memory == null) return null;
+    final usual = memory.usual;
+    final worked = memory.lastWorked;
+    final String dishName;
+    final String? line;
+    final DateTime when;
+    if (usual != null) {
+      dishName = usual.dishName;
+      line = usual.waiterLine;
+      when = usual.savedAt;
+    } else if (worked != null) {
+      dishName = worked.name;
+      line = worked.waiterLine;
+      when = worked.markedAt;
+    } else {
+      return null;
+    }
+    final theme = Theme.of(context);
+    final tone = VerdictColors.of(context).green;
+    final ambient = Directionality.of(context);
+    final date = DateFormat.MMMd(
+      Localizations.localeOf(context).toLanguageTag(),
+    ).format(when.toLocal());
+    final body = l10n.myPlacesLastTimeWorked(dishName);
+    return DecoratedBox(
+      key: const ValueKey<String>('myPlacesLastTime'),
+      decoration: BoxDecoration(
+        color: tone.tint,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Padding(
+        padding: const EdgeInsetsDirectional.fromSTEB(14, 12, 14, 4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              l10n.myPlacesLastTimeHeading(date).toUpperCase(),
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: tone.ink,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 0.7,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              body,
+              style: theme.textTheme.bodyMedium?.copyWith(color: tone.ink),
+            ),
+            if (line != null) ...[
+              const SizedBox(height: 4),
+              Text(
+                line,
+                textDirection: contentDirection(line, ambient),
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: tone.ink,
+                  fontStyle: FontStyle.italic,
+                ),
+              ),
+            ],
+            TextButton(
+              style: TextButton.styleFrom(
+                foregroundColor: tone.ink,
+                padding: EdgeInsets.zero,
+              ),
+              onPressed: () => unawaited(
+                _openRememberedCard(dishName: dishName, line: line),
+              ),
+              child: Text(
+                usual != null
+                    ? l10n.myPlacesShowUsualCard
+                    : l10n.myPlacesShowWorkedCard,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Opens the [WaiterCardSheet] for a remembered dish (issue #655): its
+  /// name, and the line the person saved in place of the dish's script.
+  Future<void> _openRememberedCard({
+    required String dishName,
+    required String? line,
+  }) {
+    final row = DishRow(
+      dish: Dish(
+        id: 'myPlaces',
+        name: dishName,
+        description: '',
+        price: 0,
+        options: const <DishOption>[],
+      ),
+      category: '',
+    );
+    return showKetoClubSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (_) => WaiterCardSheet(
+        row: row,
+        script: line,
+        screenBrightness: widget.screenBrightness,
+      ),
+    );
+  }
+
+  /// Opens "How was the dish?" for [row] (issue #655): the answer, the
+  /// line said to the waiter (the dish's own script to start from), a
+  /// note and the usual-order switch, kept on the device through the
+  /// [PlaceMemoryController].
+  Future<void> _openFeedback(MenuController controller, DishRow row) {
+    final memory = _memory;
+    if (memory == null) return Future<void>.value();
+    final earlier = memory.outcomeFor(row);
+    return showKetoClubSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (_) => DishFeedbackSheet(
+        dishName: row.dish.name,
+        initialWorked: earlier?.worked,
+        initialWaiterLine: earlier?.waiterLine ?? row.analysis?.modification,
+        initialNote: earlier?.note,
+        initialUsual: memory.isUsual(row),
+        onSave: (feedback) => unawaited(
+          memory.saveFeedback(
+            row,
+            feedback,
+            name: _realName(controller),
+            city: controller.historyCity ?? widget.hint?.city,
+          ),
+        ),
+        onClear: earlier == null
+            ? null
+            : () => unawaited(memory.clearFeedback(row)),
+      ),
+    );
+  }
+
   /// Opens [NoteEditorSheet] for [row]'s dish as a modal, saving or
   /// clearing the note through this screen's [MenuController] (issue
   /// #52). Reads the controller once, before the sheet opens, rather than
@@ -1606,34 +2424,6 @@ class _MenuScreenState extends State<MenuScreen> {
         initialNote: controller.noteFor(row.dish.id),
         onSave: (note) => unawaited(controller.setNote(row.dish.id, note)),
         onClear: () => unawaited(controller.clearNote(row.dish.id)),
-      ),
-    );
-  }
-
-  /// Opens [MenuQuestionSheet] as a modal bottom sheet, bound to the
-  /// current [MenuController] (architecture.md §9.5; issue #214).
-  ///
-  /// Reads the controller before opening — the same pattern [_openNoteEditor]
-  /// follows — and passes current state values in. The sheet rebuilds via
-  /// [StatefulBuilder] on every [ChangeNotifier] notification, so the spinner
-  /// and answer appear without closing and reopening the sheet.
-  void _openQuestionSheet(BuildContext context, MenuController controller) {
-    final menu = controller.menu;
-    if (menu == null) return;
-    unawaited(
-      showKetoClubSheet<void>(
-        context: context,
-        builder: (_) => AnimatedBuilder(
-          animation: controller,
-          builder: (_, child) => MenuQuestionSheet(
-            questionState: controller.questionState,
-            answer: controller.questionAnswer,
-            failure: controller.questionFailure,
-            allDishes: menu.allDishes.toList(),
-            onAsk: (q) => unawaited(controller.askQuestion(q)),
-            onDismiss: controller.dismissQuestion,
-          ),
-        ),
       ),
     );
   }

@@ -388,7 +388,8 @@ void main() {
   group('default thresholds', () {
     test('inlineImageByteTarget is well under 1 MiB on the wire', () {
       // Base64 inflates by ~33 %; the target must sit below the ~1.5 MiB
-      // threshold at which Gemini answered 503 for the vision request.
+      // threshold at which the hosted model answered 503 for the vision
+      // request before D32.
       expect(inlineImageByteTarget, lessThanOrEqualTo(1024 * 1024));
     });
 

@@ -1,7 +1,29 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/utils/constants.dart';
 
 void main() {
+  group('reason languages (issue #601)', () {
+    test("are the language codes of the app's UI locales", () {
+      // Assert: a reason exists in every language the app can be shown in.
+      expect(
+        reasonLanguages.toSet(),
+        AppLocalizations.supportedLocales.map((l) => l.languageCode).toSet(),
+      );
+      expect(reasonLanguages, <String>['en', 'he']);
+    });
+
+    test('reasonsByLanguage keys each text by its language, in order', () {
+      // Act
+      final reasons = reasonsByLanguage(en: 'English', he: 'עברית');
+
+      // Assert
+      expect(reasons, <String, String>{'en': 'English', 'he': 'עברית'});
+      expect(reasons.keys.toList(), reasonLanguages);
+      expect(() => reasons['en'] = 'x', throwsUnsupportedError);
+    });
+  });
+
   group('browserUserAgent', () {
     test('browserUserAgent looks like a real Chrome desktop UA', () {
       // Arrange, Act: browserUserAgent is a compile-time constant.
@@ -12,36 +34,25 @@ void main() {
     });
   });
 
-  group('prompt text', () {
-    test('promptVerdictDefinitionsTemplate names all three verdicts', () {
+  group('verdict definitions', () {
+    test('verdictDefinitionsTemplate names all three verdicts', () {
       // Assert
-      expect(promptVerdictDefinitionsTemplate, contains('orderAsIs'));
-      expect(promptVerdictDefinitionsTemplate, contains('modifiable'));
-      expect(promptVerdictDefinitionsTemplate, contains('nonKeto'));
+      expect(verdictDefinitionsTemplate, contains('orderAsIs'));
+      expect(verdictDefinitionsTemplate, contains('modifiable'));
+      expect(verdictDefinitionsTemplate, contains('nonKeto'));
     });
 
-    test('both templates carry the limit placeholder and no fixed figure', () {
+    test('the template carries the limit placeholder and no fixed figure', () {
       // Assert: the green threshold is the placeholder, never a
       // hard-coded 6g the user's limit would silently fail to replace.
-      expect(promptVerdictDefinitionsTemplate, contains('{limit}g or less'));
-      expect(promptKetoRulesTemplate, contains('{limit}g or less'));
-      expect(promptVerdictDefinitionsTemplate, isNot(contains('6g')));
-      expect(promptKetoRulesTemplate, isNot(contains('6g')));
+      expect(verdictDefinitionsTemplate, contains('{limit}g or less'));
+      expect(verdictDefinitionsTemplate, isNot(contains('6g')));
     });
 
-    test('promptKetoRulesFor states the given net-carb threshold', () {
-      // Act
-      final rules = promptKetoRulesFor(12);
-
-      // Assert
-      expect(rules, contains('Net carbs of 12g or less per dish'));
-      expect(rules, isNot(contains(netCarbLimitPlaceholder)));
-    });
-
-    test('promptVerdictDefinitionsFor states the given threshold in the '
+    test('verdictDefinitionsFor states the given threshold in the '
         'green definition only', () {
       // Act
-      final lines = promptVerdictDefinitionsFor(4).split('\n');
+      final lines = verdictDefinitionsFor(4).split('\n');
 
       // Assert: still one line per verdict, which the legend relies on.
       expect(lines, hasLength(3));
@@ -50,11 +61,9 @@ void main() {
       expect(lines[2], isNot(contains('4g')));
     });
 
-    test('at the default limit both texts read exactly as the fixed-6g '
-        'prompt did, so the default chat-cache key is unchanged', () {
+    test('at the default limit the green definition reads 6g', () {
       // Act
-      final definitions = promptVerdictDefinitionsFor(defaultNetCarbLimitGrams);
-      final rules = promptKetoRulesFor(defaultNetCarbLimitGrams);
+      final definitions = verdictDefinitionsFor(defaultNetCarbLimitGrams);
 
       // Assert
       expect(
@@ -64,30 +73,6 @@ void main() {
           'fat-and-protein base,',
         ),
       );
-      expect(
-        rules,
-        startsWith(
-          'Net carbs of 6g or less per dish make it green (orderAsIs).\n',
-        ),
-      );
-    });
-  });
-
-  group('net carb limit', () {
-    test('clampNetCarbLimitGrams keeps an in-range value', () {
-      // Assert
-      expect(clampNetCarbLimitGrams(2), equals(2));
-      expect(clampNetCarbLimitGrams(9), equals(9));
-      expect(clampNetCarbLimitGrams(25), equals(25));
-    });
-
-    test('clampNetCarbLimitGrams pulls an out-of-range value to the '
-        'nearest bound', () {
-      // Assert
-      expect(clampNetCarbLimitGrams(1), equals(minNetCarbLimitGrams));
-      expect(clampNetCarbLimitGrams(-40), equals(minNetCarbLimitGrams));
-      expect(clampNetCarbLimitGrams(26), equals(maxNetCarbLimitGrams));
-      expect(clampNetCarbLimitGrams(1000), equals(maxNetCarbLimitGrams));
     });
   });
 
@@ -436,32 +421,35 @@ void main() {
     /// A Hebrew letter, to tell which language a sentence is in.
     final hebrewLetter = RegExp('[א-ת]');
 
-    test('the three prompt fragments are distinct, one-line and English', () {
-      // Arrange
-      const fragments = [
-        seedOilFreePromptFragment,
-        dairyFreePromptFragment,
-        carnivoreOnlyPromptFragment,
-      ];
+    test(
+      'the three dietary constraints are distinct, one-line and English',
+      () {
+        // Arrange
+        const fragments = [
+          seedOilFreeConstraint,
+          dairyFreeConstraint,
+          carnivoreOnlyConstraint,
+        ];
 
-      // Assert
-      expect(fragments.toSet(), hasLength(3));
-      for (final fragment in fragments) {
-        expect(fragment.trim(), isNotEmpty);
-        expect(fragment, isNot(contains('\n')));
-        expect(hebrewLetter.hasMatch(fragment), isFalse);
-      }
-    });
+        // Assert
+        expect(fragments.toSet(), hasLength(3));
+        for (final fragment in fragments) {
+          expect(fragment.trim(), isNotEmpty);
+          expect(fragment, isNot(contains('\n')));
+          expect(hebrewLetter.hasMatch(fragment), isFalse);
+        }
+      },
+    );
 
-    test('each fragment names its rule and the verdicts it asks for', () {
+    test('each constraint names its rule and the verdicts it asks for', () {
       // Assert
-      expect(seedOilFreePromptFragment, startsWith('Strict seed-oil free:'));
-      expect(dairyFreePromptFragment, startsWith('Dairy-free keto:'));
-      expect(carnivoreOnlyPromptFragment, startsWith('Carnivore only:'));
+      expect(seedOilFreeConstraint, startsWith('Strict seed-oil free:'));
+      expect(dairyFreeConstraint, startsWith('Dairy-free keto:'));
+      expect(carnivoreOnlyConstraint, startsWith('Carnivore only:'));
       for (final fragment in [
-        seedOilFreePromptFragment,
-        dairyFreePromptFragment,
-        carnivoreOnlyPromptFragment,
+        seedOilFreeConstraint,
+        dairyFreeConstraint,
+        carnivoreOnlyConstraint,
       ]) {
         expect(fragment, contains('modifiable'));
         expect(fragment, contains('nonKeto'));
@@ -647,6 +635,11 @@ void main() {
         'foodCategoryWordsHe': foodCategoryWordsHe,
         'noticeCategoryWordsEn': noticeCategoryWordsEn,
         'noticeCategoryWordsHe': noticeCategoryWordsHe,
+        'noticeLineWordsEn': noticeLineWordsEn,
+        'noticeLineWordsHe': noticeLineWordsHe,
+        'sectionNamesEn': sectionNamesEn,
+        'sectionNamesHe': sectionNamesHe,
+        'menuTitleWords': menuTitleWords,
         'plainDrinkWordsEn': plainDrinkWordsEn,
         'plainDrinkWordsHe': plainDrinkWordsHe,
         'drinkNameGuardWordsEn': drinkNameGuardWordsEn,
@@ -675,14 +668,102 @@ void main() {
       expect(extraCategoryWordsEn, isNot(contains('sides')));
       expect(foodCategoryWordsHe, contains('תוספות'));
     });
+  });
 
-    test('the automatic quick score is on by default, within the fetch '
-        'bound', () {
-      expect(venueAutoEstimateLimit, greaterThan(0));
-      expect(
-        venueEstimateConcurrency,
-        lessThanOrEqualTo(venueAutoEstimateLimit),
-      );
+  group('Keton templates (#523)', () {
+    const facts = <String>[
+      'in_bread',
+      'fixed_carb_side',
+      'carb_choice',
+      'carb_base_or_topping',
+      'sweet_sauce_separable',
+      'adjustable_drink',
+      'missing_info',
+    ];
+    const flags = <String>[
+      'check_binder',
+      'check_coating',
+      'check_sugar_or_starch',
+    ];
+    const codes = <String>[
+      'G1', 'G2', 'G3', //
+      'Y1', 'Y2', 'Y3', 'Y4', 'Y5', 'Y6', //
+      'R1', 'R2', 'R3', 'R4', 'R5', 'R6', //
+      'unsure',
+    ];
+    final hebrew = RegExp('[֐-׿]');
+    final tables = <String, (Map<String, String>, Map<String, String>)>{
+      'waiter lines': (ketonWaiterLinesEn, ketonWaiterLinesHe),
+      'hidden-carb questions': (
+        ketonHiddenCarbQuestionsEn,
+        ketonHiddenCarbQuestionsHe,
+      ),
+      'hidden-carb sources': (
+        ketonHiddenCarbSourcesEn,
+        ketonHiddenCarbSourcesHe,
+      ),
+      'why': (ketonWhyEn, ketonWhyHe),
+    };
+
+    test('the fact keys are the seven facts with a line, in script '
+        'order', () {
+      expect(ketonWaiterLinesEn.keys.toList(), facts);
+      expect(ketonWaiterLinesHe.keys.toList(), facts);
+    });
+
+    test('the flag keys are the three check flags, in order', () {
+      expect(ketonHiddenCarbQuestionsEn.keys.toList(), flags);
+      expect(ketonHiddenCarbQuestionsHe.keys.toList(), flags);
+      expect(ketonHiddenCarbSourcesEn.keys.toList(), flags);
+      expect(ketonHiddenCarbSourcesHe.keys.toList(), flags);
+    });
+
+    test('the why keys are the rule codes and unsure', () {
+      expect(ketonUnsureKey, 'unsure');
+      expect(ketonWhyEn.keys.toList(), codes);
+      expect(ketonWhyHe.keys.toList(), codes);
+    });
+
+    test('every key has both languages and none is blank', () {
+      for (final MapEntry(key: name, value: (en, he)) in tables.entries) {
+        expect(en.keys.toList(), he.keys.toList(), reason: name);
+        for (final key in en.keys) {
+          expect(en[key]!.trim(), isNotEmpty, reason: '$name $key');
+          expect(he[key]!.trim(), isNotEmpty, reason: '$name $key');
+          expect(en[key], isNot(contains(hebrew)), reason: '$name $key');
+          expect(he[key], contains(hebrew), reason: '$name $key');
+        }
+      }
+      expect(ketonFallbackQuestionEn.trim(), isNotEmpty);
+      expect(ketonFallbackQuestionEn, isNot(contains(hebrew)));
+      expect(ketonFallbackQuestionHe, contains(hebrew));
+    });
+
+    test('the choose-options line has the placeholder once in each '
+        'language (#525)', () {
+      for (final line in <String>[ketonChooseOptionsEn, ketonChooseOptionsHe]) {
+        expect(line.split(ketonChooseOptionsPlaceholder), hasLength(2));
+        expect(line.length, lessThanOrEqualTo(maxModificationLength));
+      }
+      expect(ketonChooseOptionsEn, isNot(contains(hebrew)));
+      expect(ketonChooseOptionsHe, contains(hebrew));
+    });
+
+    test('every template and the longest script fit the 300-unit caps', () {
+      for (final MapEntry(key: name, value: (en, he)) in tables.entries) {
+        for (final text in <String>[...en.values, ...he.values]) {
+          expect(text.length, lessThanOrEqualTo(maxWhyLength), reason: name);
+        }
+      }
+      for (final lines in <Map<String, String>>[
+        ketonWaiterLinesEn,
+        ketonWaiterLinesHe,
+      ]) {
+        expect(
+          lines.values.join('\n').length,
+          lessThanOrEqualTo(maxModificationLength),
+        );
+      }
     });
   });
 }

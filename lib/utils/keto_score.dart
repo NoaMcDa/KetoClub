@@ -38,8 +38,8 @@ const double _hiddenCarbYellowWeight = 0.25;
 /// **Unclassified dishes play no part in this formula at all** — there is
 /// no `unclassifiedCount` parameter, and dishes the classifier could not
 /// place are counted in neither the weighted sum nor the denominator.
-/// They were never judged, so treating "the model stayed silent on this
-/// dish" the same as "the model judged it and found it non-keto" would
+/// They were never judged, so treating "the classifier stayed silent on
+/// this dish" the same as "it judged the dish and found it non-keto" would
 /// let the engine's own gaps drag a menu's score down for something that
 /// was never actually checked.
 ///

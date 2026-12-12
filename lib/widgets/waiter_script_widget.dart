@@ -7,23 +7,6 @@ import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/theme/verdict_colors.dart';
 import 'package:ketoclub/widgets/content_direction.dart';
 
-/// Splits a waiter script into its numbered instructions.
-///
-/// `AnalysedDish.modification` is one newline-separated string today,
-/// whichever engine wrote it (architecture.md §6.3): the heuristic engine
-/// joins its `CARB_MODIFIERS` templates with `\n`, and the LLM prompt asks
-/// for "one instruction per line". Splitting on `\n`, trimming each piece,
-/// and dropping anything that trims to empty (a stray trailing newline)
-/// turns that into the artboard's numbered rows. A script with no newline
-/// at all — a single sentence — yields exactly one line, numbered "1"
-/// like any other: this never returns an empty list for a non-empty
-/// [script], since [WaiterScriptWidget]'s own contract requires one.
-List<String> _splitScriptLines(String script) => script
-    .split('\n')
-    .map((line) => line.trim())
-    .where((line) => line.isNotEmpty)
-    .toList();
-
 /// A waiter instruction, rendered as numbered, selectable lines with a
 /// button to copy the whole script (architecture.md §6.3, §6.6).
 ///
@@ -33,6 +16,10 @@ List<String> _splitScriptLines(String script) => script
 /// translated wording of its own beyond the copy affordance. Copying
 /// always puts [script] itself on the clipboard, never the numbering this
 /// widget draws around it.
+///
+/// A clipboard that refuses (a browser without the permission, issue
+/// #625) is said in a line under the button, where the tap was, and never
+/// thrown: the text stays selectable, so it can still be copied by hand.
 class WaiterScriptWidget extends StatefulWidget {
   /// Creates a widget showing [script] as numbered lines, calling
   /// [onCopied] once the text has been copied to the clipboard.
@@ -41,13 +28,15 @@ class WaiterScriptWidget extends StatefulWidget {
     this.onCopied,
     this.trailingAction,
     this.prominent = false,
+    this.copySemanticLabel,
     super.key,
   });
 
   /// The waiter instruction text, in the menu's language. Never empty.
   final String script;
 
-  /// Called after [script] has been copied to the clipboard.
+  /// Called after [script] has been copied to the clipboard; not called
+  /// when the clipboard refused it.
   final VoidCallback? onCopied;
 
   /// An optional extra action drawn beside the Copy button, such as the
@@ -60,6 +49,13 @@ class WaiterScriptWidget extends StatefulWidget {
   /// 13px text at a 1.55 line height).
   final bool prominent;
 
+  /// What a screen reader says for the Copy button, in place of its
+  /// "Copy text", where several scripts share a screen and each button
+  /// must say whose script it copies (issue #642): the drinks guide's
+  /// rows. Null keeps the button's own text. Once pressed the button says
+  /// "Copied" either way.
+  final String? copySemanticLabel;
+
   @override
   State<WaiterScriptWidget> createState() => _WaiterScriptWidgetState();
 }
@@ -67,9 +63,25 @@ class WaiterScriptWidget extends StatefulWidget {
 /// How long the Copy button reads "Copied" before it flips back.
 const Duration _copiedDuration = Duration(seconds: 2);
 
+/// How long the "could not be copied" line stays under the button (issue
+/// #625): a snack bar's four seconds, since it stands in for one.
+const Duration _copyFailedDuration = Duration(seconds: 4);
+
+/// How the last tap on Copy ended, while the widget still shows it.
+enum _CopyOutcome {
+  /// Nothing to show: no tap yet, or its sign has timed out.
+  none,
+
+  /// The script is on the clipboard: the button reads "Copied".
+  copied,
+
+  /// The clipboard refused: a line under the button says so.
+  failed,
+}
+
 class _WaiterScriptWidgetState extends State<WaiterScriptWidget> {
   Timer? _resetTimer;
-  bool _copied = false;
+  _CopyOutcome _outcome = _CopyOutcome.none;
 
   @override
   void dispose() {
@@ -81,14 +93,26 @@ class _WaiterScriptWidgetState extends State<WaiterScriptWidget> {
   /// [WaiterScriptWidget.onCopied], and flips the button to its copied
   /// state for two seconds (issue #246) instead of raising a snack bar,
   /// which would appear under a bottom sheet and be easy to miss.
+  ///
+  /// A browser may refuse the clipboard (issue #625). The refusal is
+  /// caught, never left to surface as an uncaught error, and said in a
+  /// line under the button for [_copyFailedDuration], for the same reason
+  /// no snack bar is raised; [WaiterScriptWidget.onCopied] is not called.
   Future<void> _copy() async {
-    await Clipboard.setData(ClipboardData(text: widget.script));
-    widget.onCopied?.call();
+    var copied = true;
+    try {
+      await Clipboard.setData(ClipboardData(text: widget.script));
+    } on Exception {
+      copied = false;
+    }
+    if (copied) widget.onCopied?.call();
     if (!mounted) return;
     _resetTimer?.cancel();
-    setState(() => _copied = true);
-    _resetTimer = Timer(_copiedDuration, () {
-      if (mounted) setState(() => _copied = false);
+    setState(
+      () => _outcome = copied ? _CopyOutcome.copied : _CopyOutcome.failed,
+    );
+    _resetTimer = Timer(copied ? _copiedDuration : _copyFailedDuration, () {
+      if (mounted) setState(() => _outcome = _CopyOutcome.none);
     });
   }
 
@@ -96,7 +120,10 @@ class _WaiterScriptWidgetState extends State<WaiterScriptWidget> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final script = widget.script;
-    final lines = _splitScriptLines(script);
+    // The script's own lines (waiterScriptLines, the one place a script is
+    // split), numbered here.
+    final lines = waiterScriptLines(script);
+    final copied = _outcome == _CopyOutcome.copied;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -142,13 +169,45 @@ class _WaiterScriptWidgetState extends State<WaiterScriptWidget> {
             ?widget.trailingAction,
             FilledButton.icon(
               onPressed: _copy,
-              icon: Icon(_copied ? Icons.check : Icons.copy),
+              icon: Icon(copied ? Icons.check : Icons.copy),
               label: Text(
-                _copied ? l10n.waiterCardCopied : l10n.waiterCardCopyButton,
+                copied ? l10n.waiterCardCopied : l10n.waiterCardCopyButton,
+                semanticsLabel: copied ? null : widget.copySemanticLabel,
               ),
             ),
           ],
         ),
+        if (_outcome == _CopyOutcome.failed) ...[
+          const SizedBox(height: 8),
+          // A live region, so a screen reader hears the refusal without
+          // moving to it.
+          Semantics(
+            container: true,
+            liveRegion: true,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                Icon(
+                  Icons.error_outline,
+                  size: 16,
+                  color: Theme.of(context).colorScheme.error,
+                ),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    l10n.waiterCardCopyFailed,
+                    key: const ValueKey('waiterScriptCopyFailed'),
+                    // The surface's own ink, not the error red: the line
+                    // sits on a tinted card as well as a plain one.
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurface,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ],
     );
   }

@@ -6,10 +6,10 @@ is a checklist, not a design document; see `architecture.md` for the design
 and `HANDOFF.md` for what is still unfinished.
 
 The model check used to be `tool/measure_model_latency.dart` against
-OpenRouter. That tool and OpenRouter are both gone (#102, #116). There are
-two model checks today, one per path (D17): the Gemini smoke curl in
-`backend/README.md` for the web build, and a phone with its own key for iOS
-and Android (below).
+OpenRouter, then a Gemini smoke curl and a phone with its own Gemini key
+(D17). All of them are gone: KetoClub calls no language model (D32, D34).
+The one model is Keton, on the backend, and a Keton bundle has its own
+release runbook (`docs/MODEL_RELEASE.md`).
 
 ## 1. Pre-release checklist
 
@@ -23,59 +23,49 @@ and Android (below).
 
 ### Backend
 
-- [ ] `cd backend && cp .env.example .env` (if not already done) and set a
-      real `GEMINI_API_KEY`.
+- [ ] `cd backend && cp .env.example .env` (if not already done). No key is
+      needed. For Keton set `CLASSIFIER_ENGINE=keton` and `MODEL_BUNDLE_PATH`;
+      for photographed pages install Tesseract and set `TESSERACT_CMD`
+      (`backend/README.md`).
 - [ ] Start it: `uv sync && uv run uvicorn app.main:app --reload --port 8000`.
-- [ ] `curl -sS localhost:8000/v1/health` answers `"llm_configured":true`.
-      `false` means the key was not picked up (check `.env` is in
-      `backend/`, not the repository root).
-- [ ] Run the `/v1/chat` smoke curl in `backend/README.md`'s "Smoke test
-      against the real API" section. A real completion comes back as
-      `{"content":"{\"dishes\": [...]}","model":"gemini-3.5-flash"}` (or
-      whatever `GEMINI_MODEL` names). This needs a real network path to
-      `generativelanguage.googleapis.com`, which CI and this repository's
-      own build environment do not have.
+- [ ] `curl -sS localhost:8000/v1/health` answers. (It no longer reports
+      `llm_configured`, removed by D34.)
+- [ ] Open a Wolt menu through the backend and check the engine chip: "Keton
+      0.4" with Keton configured, "Rules" with `CLASSIFIER_ENGINE=off`.
 - [ ] `backend/check.sh` passes locally (mirrors the `backend` CI job).
+- [ ] A Keton bundle is not part of an app release: a new bundle changes
+      verdicts with no app build, and is released by its own runbook,
+      [`docs/MODEL_RELEASE.md`](MODEL_RELEASE.md) (naming, the gate,
+      publish and pin, rollback, approval).
 
-### Phones call Gemini directly (D17)
+### Phones with and without a backend
 
 - [ ] On a real iPhone and a real Android phone, with no
-      `KETOCLUB_BACKEND_URL` define: paste a real Gemini key in Settings,
-      leave AI analysis on (the D16 default), open a Wolt menu, and see the engine chip read
-      "AI". This is the first time the direct client meets Google with a
-      valid key, and whether Google accepts `toGeminiSchema`'s output for
-      the real prompt's schema is only observed here.
-- [ ] Remove the key and reopen the menu: rules verdicts with "Add your
-      Gemini API key in Settings" and an Open Settings shortcut.
-- [ ] Save a deliberately wrong key: "Gemini rejected your API key".
+      `KETOCLUB_BACKEND_URL` define: open a Wolt menu and see rules verdicts,
+      the engine chip reading "Rules". There is no key field in Settings
+      (D32).
+- [ ] With the define pointing at a reachable backend: the same menu reads
+      Keton's or the server's rules verdicts, and a photographed page is read
+      (D33).
 
 ### Fixtures (#22, #44)
 
-The Wolt menu fixture (`wolt_hamosad_menu.json`) is a real recording of
-the consumer-assortment endpoint (#168); the 10bis one is synthetic until
-recorded from a real response. Re-record them when the upstream shape may
-have drifted, or at least once before a release that changes either
-adapter or mapper.
+The Wolt and 10bis menu fixtures (`wolt_inventa_menu.json`,
+`tenbis_inventa_menu.json`) are invented menus in the shape of real replies
+(the owner's decision of 2026-12-08, `test/fixtures/README.md`); a real reply
+is never committed. Check the upstream shape against a live venue when it
+may have drifted, or at least once before a release that changes either
+adapter or mapper, and carry any change of shape into the invented fixtures.
 
-- [ ] Wolt: `tool/record_wolt_fixture.sh hamosad` directly against Wolt (it
-      sends the web-client headers, redacts, writes the `_fixture_note` and
-      runs the shape test). Through the proxy instead (needs the backend
-      running, above), then add a `_fixture_note` by hand:
-      ```bash
-      curl -sS localhost:8000/v1/proxy/wolt/venues/slug/hamosad/assortment \
-        -o test/fixtures/wolt_hamosad_menu.json
-      ```
-      An empty body means Wolt moved the menu endpoint again (#168).
-- [ ] 10bis, through the proxy:
-      ```bash
-      curl -sS localhost:8000/v1/proxy/tenbis/restaurants/{restaurantId}/menu \
-        -o test/fixtures/tenbis_{id}_menu.json
-      ```
-      As of this writing the 10bis proxy route and `TenBisMenuMapper` are
-      merged, but `TenBisAdapter` is not registered in `di.dart` yet (#46).
-      Recording the fixture ahead of the adapter is still useful: it is
-      what the mapper's fixture test runs against once re-pointed at the
-      real file.
+- [ ] Wolt: `tool/record_wolt_fixture.sh <venue-slug>` directly against Wolt
+      (it sends the web-client headers, redacts, writes the `_fixture_note`
+      and runs the shape test); compare, then delete the recording. An
+      empty body means Wolt moved the menu endpoint again (#168). The
+      backend has no proxy route to record through any more
+      (architecture.md D39).
+- [ ] 10bis: record the menu directly, outside the repository;
+      `test/fixtures/README.md` has the curl. The backend has no proxy
+      route for it any more (architecture.md D39).
 - [ ] Both curls need a machine with a real network path to
       `consumer-api.wolt.com` and `www.10bis.co.il`; neither is reachable
       from this repository's sandbox or CI.
@@ -151,7 +141,7 @@ there, or every request from the phone is 400 `invalidHost`.
 
 | Flow | Steps | What "pass" looks like | Platforms |
 |---|---|---|---|
-| Paste a Wolt link | Open the app, paste a real Wolt venue URL | Menu loads, dishes are classified, engine chip reads "AI · {model}" when the backend is up | All four targets |
+| Paste a Wolt link | Open the app, paste a real Wolt venue URL | Menu loads, dishes are classified, engine chip reads "Keton 0.4" (or "Rules") when the backend is up | All four targets |
 | Paste a 10bis link | Paste a real 10bis venue URL or restaurant id | Until #46 (`TenBisAdapter`) ships: fails with "KetoClub cannot read menus from this site yet." After #46: a live menu loads like Wolt's | All four targets |
 | Saved tab offline | Open a menu, let it cache, turn off networking (airplane mode on a phone, DevTools offline on web), open the Saved tab | The cached menu opens and reads normally with no network error | All four targets |
 | Settings: appearance | Settings → Appearance, switch Light / Dark / System | The whole app re-themes immediately, choice persists across a restart | All four targets |
@@ -183,20 +173,22 @@ through.
 - **The version bump commit**: `git revert` it rather than editing
   `pubspec.yaml` back by hand, so the bump and its revert are both in the
   history.
+- **A Keton bundle**: rolled back on the backend, not in an app build. The
+  kill switch first, then the pin back at the previous bundle, then what
+  outlives it: [`docs/MODEL_RELEASE.md`](MODEL_RELEASE.md) §5.
 
 ## 4. Known limitations to state in release notes
 
 | Limitation | Detail |
 |---|---|
 | Discovery not built | No nearby venue search or geolocation. Paste-a-link is the only way in. Blocked on finding a Wolt venue-search endpoint (`architecture.md` §17.2) |
-| 10bis fixture is one trimmed venue | `test/fixtures/tenbis_19156_menu.json` is a real recording (#468) of 38 of one venue's 247 dishes; no build has fetched a live 10bis menu on a phone yet |
-| Mobile without the backend define is rules-only | iOS and Android call Wolt directly for menus, but AI classification always goes through the backend (`/v1/chat`). With no `KETOCLUB_BACKEND_URL` set at build time, every platform, including phones, falls back to the on-device rule engine and shows "Rules (notConfigured)" |
+| 10bis fixture is invented | `test/fixtures/tenbis_inventa_menu.json` is an invented 38-dish menu in the shape of a real reply (#468); no build has fetched a live 10bis menu on a phone yet |
+| Mobile without the backend define is rules-only | iOS and Android call Wolt directly for menus, but analysis beyond the rules goes through the backend (`/v1/classify`; Keton or the server's rules). With no `KETOCLUB_BACKEND_URL` set at build time, every platform, including phones, uses the on-device rule engine and shows "Rules" |
 | WCAG AA contrast failures | Fixed (issue #64, contrast half): the green status pill's own text on its green fill, light-mode `ink3` on `bg`, and dark-mode `ink3` on `bg` all now clear 4.5:1. Pinned by `test/theme/contrast_test.dart`; see `lib/theme/app_tokens.dart` |
 
 Also worth a line if still true at release time: no human has reviewed the
-code (`HANDOFF.md`), and the pinned Gemini model's behaviour against the
-real prompt is only as trustworthy as the last time someone actually ran
-the smoke curl in §1 above.
+code (`HANDOFF.md`), and Keton has run only on one laptop (`architecture.md`
+D31).
 
 ## 5. Performance budget (#65)
 
@@ -209,9 +201,9 @@ Do not copy a number from one target into another.
 | What | Budget |
 |---|---|
 | Re-opening a menu whose analysis is already in the Hive cache, on 4G | under 3 s from tap to classified dishes |
-| Decode + map of a 60-dish payload, and parsing a 60-dish AI reply, on a phone | 16 ms each (one frame at 60 Hz) |
+| Decode + map of a 60-dish payload, on a phone | 16 ms (one frame at 60 Hz) |
 | Any single frame while a menu renders | 32 ms |
-| AI analysis | no fixed budget (the backend waits up to 110 s for the model, the client 120 s), but the screen must say "Asking the AI…" or "Applying the rules…" the whole time |
+| Analysis by the backend | no fixed budget (the client waits up to 120 s, `analysisRequestTimeout`), but the screen must say "Analysing the menu…" or "Applying the rules…" the whole time |
 
 ### How to take each number
 
@@ -221,45 +213,42 @@ DevTools network panel; on a phone, use a real 4G connection with Wi-Fi off.
 Time from the tap that opens the menu to the frame where verdicts appear
 (the DevTools Performance view, or a screen recording, both work).
 
-- **Cold fetch**: Settings → "Clear saved menus", and restart the backend
-  so its Wolt proxy cache is empty, then open the menu.
-- **Proxy-cached fetch** (web only): "Clear saved menus" again but leave the
-  backend running, then reopen within the hour. The response carries
-  `X-KetoClub-Cache: hit`.
+- **Cold fetch**: Settings → "Clear saved menus", then open the menu. Since
+  architecture.md D39 the phone always reads Wolt itself; the backend has no
+  Wolt proxy or cache, and the web build reads no Wolt menu.
 - **Hive-cached open**: reopen the same menu within 24 hours without
   clearing anything. This is the one held to the 3 s budget. It measures
   a cached *analysis* only when `MenuController.open` reuses one (#57):
-  the cached result must come from the AI, consent must still be on, the
-  dish text must be unchanged and the net-carb limit must be the same. A
-  rules result is never reused, so with consent off this open runs the
-  rule engine again. Note the engine chip next to the number.
-- **AI analysis cold**: a menu the backend's completion cache has not seen.
-  Time how long "Asking the AI…" stays on screen.
-- **AI analysis server-cached**: "Clear saved menus", then reopen the same
-  menu so the app asks again and the backend answers from its completion
-  cache (#103). Same measurement.
+  the cached result must come from Keton, the dish text must be unchanged
+  and the net-carb limit and dietary rules must be the same. Consent is not
+  part of the check (#641): with consent off, a stored Keton result is
+  still shown, since showing it sends nothing, and only a new request is
+  withheld. A rules result is never reused, so a menu whose stored result
+  is rules runs the rule engine again. Note the engine chip next to the
+  number.
+- **Keton analysis cold**: a menu the backend's analysis cache has not seen,
+  on a server with `CLASSIFIER_ENGINE=keton`. Time how long "Analysing the
+  menu…" stays on screen.
+- **Keton analysis server-cached**: "Clear saved menus", then reopen the
+  same menu so the app asks again and the backend answers from its analysis
+  cache (D25, 7 days). Same measurement.
 
-| Target | Cold fetch | Proxy-cached fetch | Hive-cached open | AI analysis cold | AI analysis server-cached |
-|---|---|---|---|---|---|
-| Web via local backend | | | | 20-dish: 33.5 s (E) / 10-dish: 8.8 s (H) | 4 ms |
-| iOS | | n/a unless via backend | | | |
-| Android | | n/a unless via backend | | | |
+| Target | Cold fetch | Hive-cached open | Keton analysis cold | Keton analysis server-cached |
+|---|---|---|---|---|
+| iOS | | | | |
+| Android | | | | |
 
-iOS and Android fetch Wolt directly unless the build routes them through
-the backend, so the proxy-cached column only applies to them in that case.
-
-AI-analysis numbers above are from the 2026-09-28 Gemini smoke test
-(#165) running the backend on a laptop against `gemini-3.5-flash` — not a
-phone on 4G, not a 60-dish menu, and not the app on device. They record
-that the path works end-to-end and that the server-side completion cache
-answers a duplicate request in low single-digit milliseconds. Fill the
-phone rows in during #166.
+*Historical note (not a Keton number):* the 2026-09-28 Gemini smoke test
+(#165), on a laptop through the local backend, took 33.5 s for a 20-dish
+English menu and 8.8 s for a 10-dish Hebrew one, and 4 ms for a repeat from
+the completion cache. Gemini is gone (D32, D34); those numbers say nothing
+about Keton. Fill the rows in during #166.
 
 ### Main-thread steps on a phone
 
 `tool/perf_menu.dart` times decode + map (Wolt and 10bis), the menu
-fingerprint, the rules engine and the AI-reply parser over generated 60-dish
-menus. `tool/README.md` has the commands. Only a `--profile` run on the
+fingerprint and the rules engine over generated 60-dish menus (the reply
+parse step went with the parser, D34). `tool/README.md` has the commands. Only a `--profile` run on the
 device counts; the host numbers from `flutter test` do not.
 
 | Step (60 dishes) | iOS median / max ms | Android median / max ms |
@@ -268,9 +257,8 @@ device counts; the host numbers from `flutter test` do not.
 | decode + map (10bis, synthetic) | | |
 | fingerprint | | |
 | rules engine | | |
-| reply parse | | |
 
-If a decode + map or reply-parse median exceeds 16 ms on either phone,
+If a decode + map median exceeds 16 ms on either phone,
 that step moves to `compute` (the last criterion of #65). Until a phone
 says so, nothing moves: `compute` runs on the main thread on web anyway, and
 the move is only worth its cost against a measured stall.

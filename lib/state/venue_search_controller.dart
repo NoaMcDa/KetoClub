@@ -5,10 +5,8 @@ import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/place.dart';
 import 'package:ketoclub/models/venue.dart';
-import 'package:ketoclub/services/classifier/menu_classifier.dart';
 import 'package:ketoclub/services/location/location_service.dart';
 import 'package:ketoclub/services/menu/menu_repository.dart';
-import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
 import 'package:ketoclub/services/place/place_search_service.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
 import 'package:ketoclub/services/storage/visit_history_store.dart';
@@ -17,6 +15,7 @@ import 'package:ketoclub/services/venue/venue_search_service.dart';
 import 'package:ketoclub/utils/constants.dart';
 import 'package:ketoclub/utils/geo.dart';
 import 'package:ketoclub/utils/known_places.dart';
+import 'package:ketoclub/utils/menu_name.dart';
 import 'package:ketoclub/utils/venue_route.dart';
 import 'package:ketoclub/utils/verdict_counts.dart';
 
@@ -40,11 +39,10 @@ enum DiscoveryPhase {
 /// with none active every result shows, nearest first — "Nearby" is the
 /// default order, not a filter, so it has no chip (issue #231).
 enum DiscoveryChip {
-  /// Only venues whose analysis — cached, or the quick score's — scores at
-  /// least [ketoEightPlusThreshold] (D13, D21). Always shown, but enabled
-  /// only while [VenueSearchController.hasAnyNumbers] holds. While it is
-  /// on, venues without numbers are hidden, so a run started by a chip
-  /// change has nothing to score until it is turned off again.
+  /// Only venues whose cached analysis — a menu opened on this device —
+  /// scores at least [ketoEightPlusThreshold] (D13, D39). Always shown, but
+  /// enabled only while [VenueSearchController.hasAnyNumbers] holds. While
+  /// it is on, venues without numbers are hidden.
   ketoEightPlus,
 
   /// Only venues the platform says are taking orders right now
@@ -107,20 +105,10 @@ typedef VenueCardNumbers = ({
 /// there is a [position] to measure from, and it hides a venue with no
 /// coordinates, which cannot be shown to be within anything.
 ///
-/// **D13, amended by D21: the quick score runs on its own, bounded.** A
-/// card's numbers come from [MenuRepository.cached], read once per result
-/// set, or from the quick score: the rule engine it was given as
-/// `estimateClassifier` — never the router, never the language model —
-/// over a menu fetched through [MenuRepository.load]. When a result list
-/// arrives, or a chip change puts venues in view, the first
-/// `autoEstimateLimit` visible venues without numbers are scored
-/// automatically ([venueAutoEstimateLimit]); the rest wait for
-/// [estimateVisible], the explicit "Quick score the rest" tap (issue
-/// #42). Either run fetches at most [venueEstimateConcurrency] menus at a
-/// time and each venue at most once per result set, and a new query,
-/// locate, search result, clear or chip change cancels it. Nothing is
-/// fetched on scroll, and putting the last nearby list back fetches
-/// nothing: it was scored when it arrived.
+/// **No menu is fetched for a card (D39, reversing D21).** A card's numbers
+/// come from [MenuRepository.cached] alone, read once per result set: a
+/// menu the user opened on this device. A venue nobody opened has none;
+/// nothing here ever calls [MenuRepository.load].
 ///
 /// It also reads [AppSettings.lastVenue] (issue #55) so the screen can
 /// offer a "Continue with {venue}" row instead of opening it directly on
@@ -142,13 +130,6 @@ final class VenueSearchController extends ChangeNotifier {
   /// how long [search] waits after the last keystroke, defaulting to
   /// [venueSearchDebounce].
   ///
-  /// `estimateClassifier` is the rule engine the quick score classifies
-  /// with — `HeuristicMenuClassifier` in production, never the router —
-  /// `estimateConcurrency` how many menus it fetches at once, defaulting
-  /// to [venueEstimateConcurrency], and `autoEstimateLimit` how many
-  /// visible venues the automatic run covers (D21), defaulting to
-  /// [venueAutoEstimateLimit]; 0 turns the automatic run off.
-  ///
   /// `visitHistory` defaults to [NoVisitHistoryStore], which remembers
   /// nothing (issue #307). `placeSearchService` finds streets for the
   /// location picker (issue #449); without one, [canSearchStreets] is
@@ -158,15 +139,11 @@ final class VenueSearchController extends ChangeNotifier {
     this._repository, {
     required LocationService locationService,
     required VenueSearchService venueSearchService,
-    required MenuClassifier estimateClassifier,
     this._debounce = venueSearchDebounce,
-    this._estimateConcurrency = venueEstimateConcurrency,
-    this._autoEstimateLimit = venueAutoEstimateLimit,
     VisitHistoryStore visitHistory = const NoVisitHistoryStore(),
     PlaceSearchService? placeSearchService,
   }) : _location = locationService,
        _search = venueSearchService,
-       _estimator = estimateClassifier,
        _history = visitHistory,
        _placeSearch = placeSearchService;
 
@@ -174,10 +151,7 @@ final class VenueSearchController extends ChangeNotifier {
   final MenuRepository _repository;
   final LocationService _location;
   final VenueSearchService _search;
-  final MenuClassifier _estimator;
   final Duration _debounce;
-  final int _estimateConcurrency;
-  final int _autoEstimateLimit;
 
   /// The menus opened on this device (issue #307): the Continue row's
   /// name and city are read from it first (issue #312).
@@ -211,11 +185,6 @@ final class VenueSearchController extends ChangeNotifier {
   final Set<DiscoveryChip> _activeChips = <DiscoveryChip>{};
   Map<VenueRef, VenueCardNumbers> _numbers =
       const <VenueRef, VenueCardNumbers>{};
-  // Venues a quick-score run has started fetching in the current result
-  // set, so each is fetched at most once per list (D21); mirrored for the
-  // remembered nearby list as [_nearbyNumbers] mirrors [_numbers].
-  Set<VenueRef> _attempted = <VenueRef>{};
-  Set<VenueRef> _nearbyAttempted = <VenueRef>{};
   Future<VenueSearchResult> Function()? _lastRequest;
   bool _lastRequestWasNearby = false;
   // The nearby search for [_position], kept until its list arrives as
@@ -223,9 +192,6 @@ final class VenueSearchController extends ChangeNotifier {
   Future<VenueSearchResult> Function()? _nearbyRequest;
   Timer? _debounceTimer;
   int _generation = 0;
-  int _estimateRun = 0;
-  int _estimateTotal = 0;
-  int _estimateDone = 0;
   bool _disposed = false;
 
   /// What the user has typed or pasted.
@@ -269,7 +235,9 @@ final class VenueSearchController extends ChangeNotifier {
   /// The name to show for [lastVenue] in the "Continue with…" row: the
   /// name the visit history holds for it, else the cached menu's own venue
   /// name when one is saved for it, else its website's host, else its
-  /// platform id. Null exactly when [lastVenue] is null.
+  /// platform id. A pasted or scanned menu no one named reads as its first
+  /// dishes, as every other screen names it (issue #609), and is null when
+  /// nothing of it is saved. Null when [lastVenue] is null.
   String? get lastVenueName => _lastVenueName;
 
   /// What is known about [lastVenue] to pass to its menu route (issue
@@ -313,6 +281,13 @@ final class VenueSearchController extends ChangeNotifier {
   /// Whether the location picker may offer a street search: true when
   /// this build has a place search service (issue #449).
   bool get canSearchStreets => _placeSearch != null;
+
+  /// Whether this build can list restaurants at all (issue #574): false in
+  /// a web browser, where the venue search sends nothing (D39). While it
+  /// is false, [search] records what was typed and never searches by name,
+  /// and [load] restores no saved place, so nothing on Explore ends in a
+  /// failure no retry could clear.
+  bool get canListVenues => _search.isAvailable;
 
   /// The distance filter (issue #443): only venues within this many
   /// kilometres of [position] are in [visibleResults]. Null, the default,
@@ -372,25 +347,6 @@ final class VenueSearchController extends ChangeNotifier {
     ];
   }
 
-  /// Whether some venue in [visibleResults] has no card numbers and no
-  /// quick-score run has fetched it yet in this result set — the condition
-  /// for offering "Quick score the rest" (issue #42, D21). A venue the run
-  /// fetched and could not score is not offered again: the tap would only
-  /// repeat the failure.
-  bool get hasVisibleToEstimate =>
-      _candidates(unattemptedOnly: true).isNotEmpty;
-
-  /// Whether an [estimateVisible] run is in progress.
-  bool get isEstimating => _estimateDone < _estimateTotal;
-
-  /// How many venues the running estimate has finished — fetched and
-  /// classified, or failed — out of [estimateTotal]; 0 when none runs.
-  int get estimatedCount => isEstimating ? _estimateDone : 0;
-
-  /// How many venues the running estimate set out to cover; 0 when none
-  /// runs.
-  int get estimateTotal => isEstimating ? _estimateTotal : 0;
-
   /// The score and counts a card for [venue] may show (D13): from the
   /// analysis already cached for it when that is a [MenuAnalysed] with at
   /// least one placed dish, else null — never a placeholder zero.
@@ -419,8 +375,6 @@ final class VenueSearchController extends ChangeNotifier {
         ? numbers
         : await _readNumbers(nearby);
     if (_isStale(generation) || !identical(results, _results)) return;
-    // The quick score's own results are in the cache too, so what it showed
-    // is kept; only a cleared or newly analysed entry changes.
     _numbers = numbers;
     _nearbyNumbers = nearbyNumbers;
     _notify();
@@ -437,11 +391,7 @@ final class VenueSearchController extends ChangeNotifier {
   }
 
   /// Records [value] and re-resolves. Notifies listeners.
-  ///
-  /// A changed query cancels a running [estimateVisible]: the list it was
-  /// estimating is about to be replaced.
   void setInput(String value) {
-    if (value != _input) _cancelEstimate();
     _input = value;
     _resolved = VenueRefResolver.resolve(value);
     notifyListeners();
@@ -454,6 +404,10 @@ final class VenueSearchController extends ChangeNotifier {
   ///
   /// A blank [query] cancels any pending search and puts back the last
   /// nearby list, if there is one, without another request.
+  ///
+  /// Without [canListVenues] it only records [query] (issue #574): in a
+  /// browser the field takes a restaurant's website, which the screen
+  /// opens, and a name has nothing to be searched in.
   void search(
     String query, {
     required String language,
@@ -462,6 +416,7 @@ final class VenueSearchController extends ChangeNotifier {
     setInput(query);
     _debounceTimer?.cancel();
     _debounceTimer = null;
+    if (!canListVenues) return;
     if (_isPaste(query)) {
       // A paste wins: a name search still in flight must not land over
       // it.
@@ -490,7 +445,6 @@ final class VenueSearchController extends ChangeNotifier {
   /// Clears the query and puts back the last nearby list, if any, with no
   /// new request. Notifies listeners.
   void clearSearch() {
-    _cancelEstimate();
     _debounceTimer?.cancel();
     _debounceTimer = null;
     _generation++;
@@ -510,7 +464,6 @@ final class VenueSearchController extends ChangeNotifier {
   /// search, locate or clear superseded this one before it did — so the
   /// screen can say why nothing changed when a list is already showing.
   Future<LocationResult?> locate({required String language}) async {
-    _cancelEstimate();
     _debounceTimer?.cancel();
     _debounceTimer = null;
     final generation = ++_generation;
@@ -644,16 +597,10 @@ final class VenueSearchController extends ChangeNotifier {
   /// Sets the distance filter to [km] kilometres, or to "any distance"
   /// with null (issue #443). Notifies listeners; a no-op when it is
   /// already [km].
-  ///
-  /// As with [toggleChip], a running quick score is cancelled and a new
-  /// automatic run covers what is now in view (D21), fetching only venues
-  /// no run has fetched in this result set.
   void setRadius(int? km) {
     if (km == _radiusKm) return;
-    _cancelEstimate();
     _radiusKm = km;
     _notify();
-    unawaited(_autoEstimate());
   }
 
   /// Repeats the last search, nearby or by name. A no-op before any.
@@ -669,16 +616,9 @@ final class VenueSearchController extends ChangeNotifier {
 
   /// Turns [chip] on, or off when it is already on, leaving the other
   /// chips as they are, so the chips combine. Notifies listeners.
-  ///
-  /// A running quick score is cancelled: it was estimating the list the
-  /// chips no longer show. A new automatic run then covers what the chips
-  /// now show (D21), fetching only venues no run has fetched in this
-  /// result set, so toggling back and forth never fetches a menu twice.
   void toggleChip(DiscoveryChip chip) {
-    _cancelEstimate();
     if (!_activeChips.remove(chip)) _activeChips.add(chip);
     _notify();
-    unawaited(_autoEstimate());
   }
 
   /// Reads [AppSettings.lastVenue] and, when set, the name to show for it
@@ -697,23 +637,25 @@ final class VenueSearchController extends ChangeNotifier {
   /// [language], and only while the screen is still untouched — nothing
   /// typed, nothing searched, nothing in flight — it then lists the venues
   /// around that place, so a launch opens on the place the user chose.
-  /// Later calls never do either.
+  /// Later calls never do either, and none does without [canListVenues]
+  /// (issue #574): a browser has no list to restore.
   Future<void> load({String? language}) async {
     final settings = await _settings.read();
     final lastVenue = settings.lastVenue;
     _lastVenue = lastVenue;
     final known = lastVenue == null ? null : await _knownFor(lastVenue);
     _lastVenueHint = known;
-    // A pasted menu's id is a content hash: with no name it stays null so
-    // the screen says "Pasted menu" (#288).
+    // A pasted menu's id is a content hash: with no name it reads as its
+    // first dishes (#609), or stays null so the screen names its source
+    // (#288).
     _lastVenueName = lastVenue == null
         ? null
         : known?.name ??
               VenueRefResolver.websiteHost(lastVenue) ??
               (lastVenue.source == MenuSource.scan
-                  ? null
+                  ? await _dishesTitleFor(lastVenue)
                   : lastVenue.platformId);
-    final restored = _restoreChoice(settings);
+    final restored = canListVenues ? _restoreChoice(settings) : null;
     _notify();
     if (restored == null || language == null) return;
     if (_phase != DiscoveryPhase.idle ||
@@ -772,100 +714,9 @@ final class VenueSearchController extends ChangeNotifier {
     );
   }
 
-  /// "Quick score the rest" (issue #42, D13, D21): fetches the menu of
-  /// every venue in [visibleResults] that has no card numbers yet — the
-  /// ones past the automatic run's cap, and any the run could not score —
-  /// at most `estimateConcurrency` at a time, classifies each with the
-  /// rule engine alone, saves the analysis beside its menu exactly as
-  /// `MenuController` does, and shows the numbers as each one lands,
-  /// marked as estimates by their [RulesEngine].
-  ///
-  /// Only ever called from the user's tap. A no-op while a search is in
-  /// flight, while a run already goes, or when every visible card already
-  /// has numbers. A venue whose menu cannot be read or classified is
-  /// counted as done and left without numbers; it does not stop the
-  /// others. A new query, locate, search result, clear or chip change
-  /// cancels the run: no further menu is fetched, and a result still in
-  /// flight is dropped rather than shown against a list it no longer
-  /// belongs to.
-  Future<void> estimateVisible() =>
-      _runEstimate(_candidates(unattemptedOnly: false));
-
-  /// The automatic quick score (D21): the first `autoEstimateLimit`
-  /// venues in [visibleResults] that have no numbers and that no run has
-  /// fetched yet in this result set. Started when a result list lands and
-  /// after a chip change; a no-op under the same conditions as
-  /// [estimateVisible], and when the limit is 0.
-  Future<void> _autoEstimate() {
-    if (_autoEstimateLimit <= 0) return Future<void>.value();
-    return _runEstimate(
-      _candidates(unattemptedOnly: true).take(_autoEstimateLimit).toList(),
-    );
-  }
-
-  /// The venues a run may fetch: visible, without numbers, each once, and
-  /// with [unattemptedOnly] not fetched by an earlier run in this result
-  /// set.
-  List<VenueRef> _candidates({required bool unattemptedOnly}) {
-    final seen = <VenueRef>{};
-    return <VenueRef>[
-      for (final venue in visibleResults)
-        if (!_numbers.containsKey(venue.ref) &&
-            !(unattemptedOnly && _attempted.contains(venue.ref)) &&
-            seen.add(venue.ref))
-          venue.ref,
-    ];
-  }
-
-  /// Runs one quick-score run over [pending]: the shared body of
-  /// [estimateVisible] and [_autoEstimate].
-  Future<void> _runEstimate(List<VenueRef> pending) async {
-    if (_phase != DiscoveryPhase.idle || isEstimating) return;
-    if (pending.isEmpty) return;
-
-    final run = ++_estimateRun;
-    _estimateTotal = pending.length;
-    _estimateDone = 0;
-    _notify();
-
-    final settings = await _settings.read();
-    if (_isEstimateStale(run)) return;
-    // What shapes a verdict (issues #56, #57), as `MenuController` passes
-    // it; consent stays at its default, since the rule engine never sends
-    // anything anywhere.
-    final options = ClassificationOptions(
-      netCarbLimitGrams: settings.netCarbLimitGrams,
-      dietaryConstraints: ClassificationOptions.dietaryConstraintsFor(
-        seedOilFree: settings.seedOilFree,
-        dairyFree: settings.dairyFree,
-        carnivoreOnly: settings.carnivoreOnly,
-      ),
-    );
-
-    // A small worker pool: each worker takes the next venue only once its
-    // previous one is done, so no more than the bound are ever in flight,
-    // and a cancelled run stops taking new ones at once.
-    var next = 0;
-    Future<void> worker() async {
-      while (!_isEstimateStale(run) && next < pending.length) {
-        final ref = pending[next++];
-        await _estimateOne(ref, options, run);
-        if (_isEstimateStale(run)) return;
-        _estimateDone++;
-        _notify();
-      }
-    }
-
-    final workers = _estimateConcurrency < pending.length
-        ? _estimateConcurrency
-        : pending.length;
-    await Future.wait([for (var i = 0; i < workers; i++) worker()]);
-  }
-
   @override
   void dispose() {
     _disposed = true;
-    _cancelEstimate();
     _debounceTimer?.cancel();
     super.dispose();
   }
@@ -900,7 +751,6 @@ final class VenueSearchController extends ChangeNotifier {
     required int generation,
     required bool isNearby,
   }) async {
-    _cancelEstimate();
     _lastRequest = request;
     _lastRequestWasNearby = isNearby;
     if (isNearby) _nearbyRequest = request;
@@ -916,32 +766,25 @@ final class VenueSearchController extends ChangeNotifier {
         if (_isStale(generation)) return;
         _results = venues;
         _numbers = numbers;
-        _attempted = <VenueRef>{};
         _hasSearched = true;
         _activeChips.clear();
         if (isNearby) {
           _nearbyResults = venues;
           _nearbyNumbers = numbers;
-          _nearbyAttempted = <VenueRef>{};
         }
       case VenueSearchFailed(:final reason):
         _failure = reason;
         _results = const <Venue>[];
         _numbers = const <VenueRef, VenueCardNumbers>{};
-        _attempted = <VenueRef>{};
         _hasSearched = false;
     }
     _phase = DiscoveryPhase.idle;
     _notify();
-    // A new list scores its first cards on its own (D21); a failed search
-    // has no cards, and the guard inside makes this a no-op.
-    if (result is VenuesFound) unawaited(_autoEstimate());
   }
 
   /// The card numbers for [venues] as a list arrives, read from the
-  /// device cache only (D13) — [MenuRepository.cached], never
-  /// [MenuRepository.load]; the quick score that follows (D21) is what
-  /// fetches.
+  /// device cache only (D13, D39) — [MenuRepository.cached], never
+  /// [MenuRepository.load].
   Future<Map<VenueRef, VenueCardNumbers>> _readNumbers(
     List<Venue> venues,
   ) async {
@@ -975,52 +818,6 @@ final class VenueSearchController extends ChangeNotifier {
       engine: analysis.engine,
     );
   }
-
-  /// One venue of a quick-score run: fetch, classify with the rule engine,
-  /// save beside the menu, and show — each step skipped once [run] is
-  /// cancelled, so a late answer is dropped. The venue is marked attempted
-  /// before the fetch, so a cancelled or failed one is not fetched again
-  /// by the automatic run in this result set.
-  Future<void> _estimateOne(
-    VenueRef ref,
-    ClassificationOptions options,
-    int run,
-  ) async {
-    _attempted = <VenueRef>{..._attempted, ref};
-    if (_nearbyResults?.any((venue) => venue.ref == ref) ?? false) {
-      _nearbyAttempted = <VenueRef>{..._nearbyAttempted, ref};
-    }
-    final fetched = await _repository.load(ref);
-    if (_isEstimateStale(run)) return;
-    if (fetched is! MenuFetched) return;
-    final analysis = await _estimator.classify(fetched.menu, options: options);
-    if (_isEstimateStale(run)) return;
-    if (analysis is! MenuAnalysed) return;
-    await _repository.saveAnalysis(ref, analysis);
-    if (_isEstimateStale(run)) return;
-    final numbers = _numbersFrom(fetched.menu, analysis);
-    if (numbers == null) return;
-    _numbers = <VenueRef, VenueCardNumbers>{..._numbers, ref: numbers};
-    // The same numbers stand when a cleared search puts the nearby list
-    // back.
-    if (_nearbyResults?.any((venue) => venue.ref == ref) ?? false) {
-      _nearbyNumbers = <VenueRef, VenueCardNumbers>{
-        ..._nearbyNumbers,
-        ref: numbers,
-      };
-    }
-  }
-
-  /// Stops a running quick score, automatic or tapped: no further menu is
-  /// fetched and any answer still in flight is dropped. Does not notify:
-  /// every caller notifies for its own change straight afterwards.
-  void _cancelEstimate() {
-    _estimateRun++;
-    _estimateTotal = 0;
-    _estimateDone = 0;
-  }
-
-  bool _isEstimateStale(int run) => _disposed || run != _estimateRun;
 
   /// [radiusKm] while there is a [position] to measure it from, else null:
   /// without one every distance is unknown, and the filter would hide the
@@ -1056,11 +853,9 @@ final class VenueSearchController extends ChangeNotifier {
   void _forgetNearby() {
     _nearbyResults = null;
     _nearbyNumbers = const <VenueRef, VenueCardNumbers>{};
-    _nearbyAttempted = <VenueRef>{};
     _nearbyRequest = null;
     _results = const <Venue>[];
     _numbers = const <VenueRef, VenueCardNumbers>{};
-    _attempted = <VenueRef>{};
     _hasSearched = false;
   }
 
@@ -1088,16 +883,12 @@ final class VenueSearchController extends ChangeNotifier {
     if (nearby == null) {
       _results = const <Venue>[];
       _numbers = const <VenueRef, VenueCardNumbers>{};
-      _attempted = <VenueRef>{};
       _hasSearched = false;
       _notify();
       return;
     }
     _results = nearby;
     _numbers = _nearbyNumbers;
-    // Its attempted set comes back with it, so no venue the nearby run
-    // already fetched is fetched again (D21); no automatic run starts.
-    _attempted = <VenueRef>{..._nearbyAttempted};
     _hasSearched = true;
     _notify();
   }
@@ -1112,6 +903,18 @@ final class VenueSearchController extends ChangeNotifier {
     final trimmed = value.trim();
     if (trimmed.isEmpty) return false;
     return trimmed.contains('/') || _digitsOnly.hasMatch(trimmed);
+  }
+
+  /// The first dishes of [ref]'s saved menu ([dishesTitle], issue #609),
+  /// or null when nothing of it is saved on this device.
+  Future<String?> _dishesTitleFor(VenueRef ref) async {
+    final saved = await _repository.savedMenus();
+    for (final entry in saved) {
+      if (entry.ref == ref) {
+        return dishesTitle(entry.firstDishNames, dishCount: entry.dishCount);
+      }
+    }
+    return null;
   }
 
   /// What is known about [ref] (issue #312): the name and city its

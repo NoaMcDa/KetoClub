@@ -30,19 +30,6 @@ void main() {
         }),
       );
     });
-
-    test('woltWebHeaders omits the User-Agent when asked to', () {
-      // Act
-      final headers = woltWebHeaders(
-        language: woltDefaultAppLanguage,
-        webClientId: 'client',
-        includeUserAgent: false,
-      );
-
-      // Assert
-      expect(headers.containsKey('User-Agent'), isFalse);
-      expect(headers['app-language'], equals('en'));
-    });
   });
 
   group('woltWebClientId', () {

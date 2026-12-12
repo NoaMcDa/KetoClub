@@ -7,9 +7,10 @@ calls :func:`read_page` on the page it fetched and acts on the answer:
 * :class:`Located`: the menu is in the page itself (JSON-LD markup, or the
   page's own priced text through :func:`app.keto.text_menu.parse`).
 * :class:`NeedsFetch`: the page links to a menu page. Fetch it once (never a
-  second hop) and read it with :func:`read_linked_page`.
-* :class:`PdfLink`: the page links to a PDF. Fetch it and send it to the
-  vision path (no text layer: it reverses most Hebrew PDFs).
+  second hop) and read it with :func:`read_linked_page`. A link to Wolt,
+  10bis, Tabit or Ontopo is never one: the locator skips it as absent (#603).
+* :class:`PdfLink`: the page links to a PDF. Fetch it and read it as a
+  scan's pages (``app.services.scan.read_menu``, D33).
 * :class:`Failed`: nothing readable, and why.
 
 A link's fetch can still fail, or turn out to hold nothing: both carry the
@@ -101,7 +102,7 @@ class NeedsFetch:
 
 @dataclass(frozen=True)
 class PdfLink:
-    """The page links to a PDF at ``url`` (for the vision path); ``fallback``
+    """The page links to a PDF at ``url`` (for the page reader); ``fallback``
     is as for :class:`NeedsFetch`."""
 
     url: DartUri

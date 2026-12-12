@@ -15,7 +15,41 @@ that already happened, D11/D12 in §14 record the backend addition, and D17 reco
 where the phones stopped using it. **D25 then brought the phones back to it:** a
 build with `KETOCLUB_BACKEND_URL` asks the backend first on every platform, for
 a complete result (menu and analysis, scan, text menu, website menu, venue
-search), with the device's own engines kept as the fallback.
+search), with the device's own engines kept as the fallback. **D31 lets the
+server answer a text menu with Keton**, KetoClub's own trained dish classifier,
+in place of Gemini: with `CLASSIFIER_ENGINE=keton` and a bundle loaded, the
+server's order for a text menu is the analysis cache, Keton, then the rule
+engine, and nothing on that path calls Gemini. It is off by default, the
+device chain is unchanged. Keton has run only on one desktop and its
+defaults were measured there; it has not been hosted (§17). **D32 removes Gemini completely**
+(#557): no code path in the app or the backend calls Gemini, and no client or
+server holds a Gemini key. The app classifies a text menu through the
+backend's `/v1/classify` (Keton or the server's rules) when it has a backend
+URL and with its own rule engine otherwise. **D33 reads scans with no
+tokens** (#506, #507): `/v1/scan` reads photographs and PDFs on the server (a
+PDF's text layer, else Tesseract, then a positional structurer) and classifies
+the read menu as it classifies a paste, so Keton or the server's rules answer
+it; a build with no backend, or a server with no Tesseract for a photograph,
+still says reading is not available yet. **D34 removes what was left for a
+language model** (#557): the prompt, the reply parser, the `llm` engine stamp,
+the carb budget and the net-carb estimate are deleted in the app and the
+backend. **D35 shrinks a PDF menu over the upload limit on the device and
+sends it** (#506): a pure-Dart rewrite that keeps what the reader reads, so
+a PDF is never refused for its size; the limits are set for hosting (6 pages
+of 3 MiB, under Cloud Run's 32 MiB) and a 413 is its own `tooLarge` reason.
+**D36 decides** a better photo reader, Surya reading in the background after
+Tesseract has answered at once (`docs/OCR_PHOTO_BAKEOFF.md`): the reader, loop
+guard, readability gate, positional structurer, job queue and the app's polling
+are built and joined into one pipeline, switched off by default
+(`SCAN_PHOTO_READER=tesseract`). **D37 removes the net-carb limit and the
+dietary toggles from Settings.** **D39 has the backend fetch nothing from
+Wolt or 10bis, removes the quick score and shows no platform photograph**
+(`docs/RESTAURANT_SOURCES.md`, direction B's removals): a phone reads Wolt and
+10bis itself, the web build cannot read them at all. The `claude/keton-epic` branch has been pushed
+and a draft pull request (#573) opened, on the owner's decision.
+Where a sentence above or a section below describes a Gemini path, the
+prompt or parser, an `llm` result, the carb budget or a net-carb estimate,
+it is history and D32 to D39 are the current state.
 
 **Audience:** anyone about to write the first line of Dart for KetoClub, and anyone
 reviewing it.
@@ -74,7 +108,12 @@ through KetoClub's own backend, which holds a key no client ever sees, whenever
 the build has a backend URL (D12, D25); otherwise on iOS and Android directly
 with the user's own API key (D17); the web build has no other route. When there is no key
 or backend, no consent, or no network, an on-device rule engine gives a coarser
-answer. A small local FastAPI backend (D11) also proxies Wolt's menu API so the
+answer. Since D31 a backend may instead answer a text menu with Keton, its own
+trained classifier, and then calls no Gemini for it. **Since D32 nothing calls
+Gemini:** a text menu is classified by the backend (Keton or its own rules)
+when the build has one and by the on-device rule engine otherwise, and the
+sentences above about Gemini and keys are history (D34 removed the rest). A small local FastAPI
+backend (D11) also proxies Wolt's menu API so the
 web build can fetch a live menu despite CORS, and since D25 it reads, classifies
 and scans on its own, returning complete results to every platform. The backend
 is an accelerator, not a dependency: with none configured, or when it cannot
@@ -99,13 +138,12 @@ stores nothing about any individual user — see §11.
 │  │  MenuRepository ── PlatformMenuAdapter ── WoltAdapter / TenBisAdapter / …   │ │
 │  │        │                                                                    │ │
 │  │        ▼                                                                    │ │
-│  │  MenuClassifier ── RoutingMenuClassifier ┬── LlmMenuClassifier ── LlmChatClient│ │
-│  │                                       │     (GeminiChatClient on a phone,   │ │
-│  │                                       │      BackendChatClient on web, D17) │ │
+│  │  MenuClassifier ── RoutingMenuClassifier ┬── BackendMenuClassifier (D32)   │ │
+│  │                                       │     POST /v1/classify; notConfigured│ │
+│  │                                       │     without I/O when no backend URL │ │
 │  │                                       └── HeuristicMenuClassifier           │ │
 │  │                                                                             │ │
 │  │  LocationService   VenueSearchService   MenuCache   InstallIdStore          │ │
-│  │  ApiKeyStore (phones only, D17)                                             │ │
 │  └───────────────┬──────────────────┬────────────────┬──────────────┬──────────┘ │
 │                  │                  │                │              │             │
 │           geolocator           http client      Hive (cache)  shared_preferences │
@@ -114,10 +152,10 @@ stores nothing about any individual user — see §11.
         OS location services   ┌──────┴──────────────────────────────────────────┐
                                │ consumer-api.wolt.com*    www.10bis.co.il        │
                                │ tgp-api.tabit.cloud       ontopo.com             │
-                               │ generativelanguage.googleapis.com  (phones, D17) │
                                │ {KETOCLUB_BACKEND_URL}/v1/venue-menus, /classify │
                                │   /scan, /text-menu, /website-menu, /venues/…,   │
-                               │   /chat, /proxy/wolt/…, /menus (D11/D12/D24/D25) │
+                               │   /proxy/wolt/…, /menus (D11/D24/D25; no /chat,  │
+                               │   no Google host, D32)                          │
                                └─────────────────────────────────────────────────┘
 ```
 
@@ -125,8 +163,21 @@ stores nothing about any individual user — see §11.
 cannot answer (D25); the web build reaches Wolt through the backend proxy when
 `KETOCLUB_BACKEND_URL` is configured (D11, §13). Since D25 every platform built
 with that define asks the backend's complete-result routes first, behind the same
-service interfaces the diagram shows, and the direct Wolt and Gemini calls from
-a phone are the fallback.
+service interfaces the diagram shows, and the direct Wolt call from a phone is
+the fallback. *(D32: the device's Gemini fallback is gone; a text menu the
+backend cannot classify is answered by `HeuristicMenuClassifier`.)*
+
+**Keton runs on the backend only (D31).** The diagram is the device, and the
+device does not change: it has no model of its own, and since D32 its only
+engine is `HeuristicMenuClassifier`, behind the router as drawn. Behind
+`/v1/classify`, `/v1/venue-menus`, `/v1/text-menu` and `/v1/website-menu`, a
+server with `CLASSIFIER_ENGINE=keton` and a loaded bundle runs Keton, an
+encoder exported to ONNX (fp32) and run on the server's CPU by ONNX Runtime
+(`backend/app/model/`), in place of the Gemini call. Its result reaches the
+device as an ordinary `MenuAnalysed` stamped `ModelEngine` (§7). With the
+setting `off` (the default) the server is the D25 server. *(D32: `off` now
+answers every text menu with the rule engine stamped `notConfigured`; no
+setting reaches Gemini.)*
 
 Three layers, one direction of dependency: **presentation → state → services**.
 Services never import Flutter widgets. Models are plain Dart and are shared by all
@@ -157,7 +208,9 @@ issues and reviews can cite them.
    kept in the Keychain or Keystore and sent to Google alone; since D25, when
    the build also has a backend, that key is used only if the backend cannot
    answer. Either way the consent toggle in Settings decides whether dish text
-   leaves the device at all.
+   leaves the device at all. *(D32: no key exists any more. No client or server
+   holds a Gemini key; dish text leaves the device only for KetoClub's own
+   backend, and only with consent.)*
 4. **The engine is swappable.** Every classifier implements the same `MenuClassifier`
    interface. Exactly one file names the concrete implementations (§6.2). Swapping
    the LLM for rules, or adding a vision model later, touches that file and nothing
@@ -230,11 +283,18 @@ issues and reviews can cite them.
      ⚪ unclassified (listed, no colour)  ·  chip showing which engine produced the result
 ```
 
+*(D32: the `LlmMenuClassifier` branch above is gone. The router's first slot
+is now `BackendMenuClassifier`, one `POST /v1/classify` per menu, answered by
+Keton or the server's own rules; with no backend URL it answers
+`notConfigured` without I/O and the heuristic branch runs, stamped with that
+reason. D34 deleted the prompt and parser named above as well.)*
+
 Two properties of this pipeline are load-bearing:
 
 - **Text is the one input shape for the classifier.** Whether a menu came from Wolt,
   10bis, Tabit, or (in Phase 4) a photographed page, the classifier receives a
   normalised `Menu` of strings. One prompt, one parser, one fake in every test.
+  *(D34: no prompt or parser exists; the one fake per engine remains.)*
 - **One request per menu, not per dish.** The backend's per-install rate limit
   (D12: 5/minute, 40/day) is the current shape of the same pressure D6 first
   named against OpenRouter's free tier. A whole menu is one call; the cache
@@ -254,6 +314,24 @@ fingerprint-and-options check as any cached analysis and does not classify
 again. When the backend cannot answer, the same adapter slot falls through to
 the direct adapter and the pipeline above runs as drawn.
 
+**On a Keton server (D31), the server's own classify step changes, and nothing
+on the device does.** For a text menu the server runs, in order: the analysis
+cache (keyed with `keton-<bundle version>+<copy fingerprint>` in the model's
+place and no options, §6.4, #551, #552), Keton,
+then the rule engine. Keton's own steps are: convert each dish to the Keton
+dish input and validate it (§6.1), build the dish text, run the ONNX graph in
+batches, apply the decision code and the green guard, and compose an
+`AnalysedDish` per dish from fixed templates (§6.2, §6.3). A dish whose input
+does not validate takes the rule engine's verdict inside the Keton analysis.
+The result is cached and returned as a `MenuAnalysed` stamped
+`{kind: "model", model: "keton", version}`. No Gemini call is made on this
+path, not even as a fallback. The device reads the result as it reads any
+backend analysis; its own chain (`RoutingMenuClassifier`, then
+`FallbackMenuClassifier`, then the device engines) is the same as above.
+*(D32: `FallbackMenuClassifier` and the device's model engine are deleted; the
+device's chain is `RoutingMenuClassifier` over `BackendMenuClassifier` and
+the rule engine.)*
+
 ---
 
 ## 5. Project structure
@@ -270,12 +348,16 @@ ketoclub/
 │   ├── app.dart                          # MaterialApp, routes, theme, RTL/LTR, provider tree
 │   │
 │   ├── screens/
+│   │   ├── map_screen.dart               # the first tab: stored restaurants on a map, a List, filters (#653, #654, D44)
+│   │   ├── restaurant_screen.dart        # a stored restaurant's page, route /restaurant/{source}/{id} (#661, D44)
 │   │   ├── venue_search_screen.dart      # the Discovery screen (issue #40, D13): location
-│   │   │                                 # header, search, filter chips, venue cards
+│   │   │                                 # header, search, filter chips, venue cards; at /explore under
+│   │   │                                 # the Map tab since D44
 │   │   ├── menu_screen.dart              # classified menu, filters (green / green+yellow / all)
 │   │   ├── waiter_card_sheet.dart        # full-screen high-contrast script + copy button
-│   │   ├── settings_screen.dart          # consent text, net-carb limit, dietary toggles (#56) — no key section (D12)
-│   │   ├── scan_screen.dart              # Scan tab placeholder (Phase 4, issue #11)
+│   │   ├── settings_screen.dart          # consent switch and text (the net-carb limit and dietary toggles left in D37) — no key section (D12, D32)
+│   │   ├── terms_screen.dart             # Terms of use, from Settings → About: what using the app accepts, per build (D42)
+│   │   ├── scan_screen.dart              # Scan tab: paste, QR, photos/PDF (read by the backend, D33; "not available yet" with none, D32)
 │   │   └── saved_screen.dart             # Recent tab (was "Saved"): the visit history joined to the cache,
 │   │                                     # offline access, remove, rename a scan (#48, #251, #313, #315; D23)
 │   │
@@ -287,17 +369,17 @@ ketoclub/
 │   │   └── app_theme.dart                # AppTheme.light() / AppTheme.dark()
 │   │
 │   ├── widgets/
-│   │   ├── dish_card.dart                # name, price, badge, expandable script, net-carb chip
+│   │   ├── dish_card.dart                # name, price, badge, expandable script (no net-carb chip, D34)
 │   │   ├── status_badge.dart             # icon + colour, never colour alone
 │   │   ├── waiter_script_widget.dart     # copyable instruction text
-│   │   ├── engine_chip.dart              # "AI" / "rules (offline)" indicator
+│   │   ├── engine_chip.dart              # "Rules" / "Keton 0.4" (from the stamp, #528, D31); no AI branch (D34)
 │   │   ├── verdict_counter_tiles.dart    # the three counters double as the green/yellow/red filter (§6.6)
 │   │   ├── keto_score_badge.dart         # renders nothing when the score is null, never a fallback 0.0
 │   │   ├── app_shell.dart                # bottom-nav shell around the four tab-root routes (issue #11)
 │   │   ├── failure_copy.dart             # pure: failure reason → message; exhaustive, no default
 │   │   ├── venue_card.dart               # Discovery result card; numbers only per D13
 │   │   ├── category_chips.dart           # jump-to-category chips above a menu's dish list (#140)
-│   │   ├── photo_tile.dart               # dish/venue photo with a placeholder tile (#50)
+│   │   ├── photo_tile.dart               # the placeholder tile only: no platform photo is shown (#50, D39)
 │   │   ├── offline_banner.dart           # persistent offline banner (issue #68)
 │   │   ├── fetch_failure_action.dart     # retry action for a failed fetch (#144)
 │   │   ├── analysis_progress_row.dart    # names the engine while a menu is analysed (#137), on a loader strip (D29)
@@ -308,13 +390,19 @@ ketoclub/
 │   │   ├── rules_reason_banner.dart      # why a menu fell back to the rule engine (#125)
 │   │   ├── rename_menu_dialog.dart       # a scanned menu's name and city (#315, D23)
 │   │   ├── location_picker_sheet.dart    # Discovery's location picker: the device, a city (#443, D26),
-│   │   │                                 # or a street found on an explicit tap (#449, D28)
+│   │   │                                 # or a street found on an explicit tap (#449, D28); the map's too (D44)
+│   │   ├── restaurant_map_view.dart      # the map itself; the ONLY file importing package:flutter_map (D44)
+│   │   ├── map_pin.dart                  # a restaurant's pin: its keto score, coloured by band (D44)
+│   │   ├── restaurant_card.dart          # the map's card and List row, score box, count tiles (D44)
+│   │   ├── map_filters_sheet.dart        # the map's filters: score, distance, order-as-is, source (#654)
 │   │   └── mobile_qr_scanner.dart        # MobileQrScanner + its camera page; the ONLY file importing
 │   │                                     # package:mobile_scanner (#182); here, not in services/, since it owns a page
 │   │
 │   ├── state/                            # ChangeNotifiers; constructor-injected with interfaces
 │   │   ├── app_dependencies.dart         # immutable holder of service interfaces; filled by di.dart
 │   │   ├── venue_search_controller.dart  # the Discovery screen (issue #40, D13)
+│   │   ├── restaurant_map_controller.dart # the map: area reads, filters, search, selection, place (D44); app-lifetime
+│   │   ├── restaurant_page_controller.dart # one restaurant's page (#661, D44)
 │   │   ├── menu_controller.dart
 │   │   ├── saved_controller.dart         # the Recent tab (#48, #313): RecentEntry = VisitEntry + cached copy
 │   │   ├── scanned_pages_registry.dart   # a scan's pages, in memory only, for "View pages" (#89)
@@ -329,28 +417,21 @@ ketoclub/
 │   │   │   ├── connectivity.dart         # abstract Connectivity { Future<bool> isOnline(); } — a hint, never a verdict (§14 D10)
 │   │   │   ├── screen_brightness.dart    # raises brightness for the Waiter Card, restores it on close
 │   │   │   └── qr_scanner.dart           # interface QrScanner { scan() → String? } + NoQrScanner (#182)
-│   │   ├── storage/                      # rank 0
-│   │   │   ├── api_key_store.dart        # interface + SecureApiKeyStore: the user's Gemini key, phones only (D17)
-│   │   │   ├── install_id_store.dart     # interface + PrefsInstallIdStore; replaces key_store.dart (D12)
+│   │   ├── storage/                      # rank 0 (api_key_store.dart deleted, D32)
+│   │   │   ├── install_id_store.dart     # interface + PrefsInstallIdStore; replaces key_store.dart (D12);
+│   │   │   │                             # installIdHeader, the header venue and place search send (D32)
 │   │   │   ├── menu_cache.dart           # interface + HiveMenuCache
 │   │   │   ├── notes_store.dart          # interface + PrefsNotesStore: personal, local-only dish notes (#131)
 │   │   │   ├── settings_store.dart       # interface + PrefsSettingsStore
 │   │   │   └── visit_history_store.dart  # interface + HiveVisitHistoryStore: the menus opened on this
 │   │   │                                 # device, `menu_history` box; never leaves it (D23, #307)
-│   │   ├── llm/                          # rank 0
-│   │   │   ├── llm_chat_client.dart      # interface, ChatResult, ChatFailureReason
-│   │   │   ├── backend_chat_client.dart  # the ONLY file naming `/v1/chat`; the web build's client (D12)
-│   │   │   ├── fallback_chat_client.dart # FallbackChatClient: backend first, the phone's own key second (D25, #331)
-│   │   │   └── gemini_chat_client.dart   # the ONLY file naming Google's host; the phones' client (D17)
-│   │   ├── location/                     # rank 0
+│   │   ├── location/                     # rank 0 (llm/ — the chat clients — deleted, D32)
 │   │   │   ├── location_service.dart     # interface + sealed LocationResult (issue #37)
 │   │   │   └── geolocator_location_service.dart # GeolocatorLocationService; the ONLY file importing package:geolocator
 │   │   ├── venue/                        # rank 0
 │   │   │   ├── venue_ref_resolver.dart   # pure: pasted URL / slug / ID → VenueRef
 │   │   │   ├── qr_payload_router.dart    # pure: a scanned QR payload → QrVenue / QrUnsupportedSource / QrPhotographInstead (#182)
 │   │   │   ├── venue_search_service.dart # interface only (issue #39)
-│   │   │   ├── backend_venue_search_service.dart # BackendVenueSearchService + FallbackVenueSearchService;
-│   │   │   │                             # the ONLY file naming `/v1/venues/nearby` and `/v1/venues/search` (D25, #329)
 │   │   │   └── wolt/
 │   │   │       ├── wolt_venue_search_service.dart # HTTP only; delegates to the mapper
 │   │   │       └── wolt_venue_mapper.dart # pure: Wolt discovery JSON → Venue (fixture-tested, no I/O)
@@ -361,6 +442,9 @@ ketoclub/
 │   │   │   └── photon/
 │   │   │       ├── photon_place_search_service.dart # HTTP only; the ONLY file naming `photon.komoot.io`
 │   │   │       └── photon_place_mapper.dart # pure: Photon GeoJSON → StreetPlace (fixture-tested, no I/O)
+│   │   ├── restaurant/                   # rank 0 — the map's restaurants (#653, D44)
+│   │   │   ├── restaurant_map_service.dart # interface + sealed results + NoRestaurantMapService
+│   │   │   └── backend_restaurant_map_service.dart # the ONLY file naming `/v1/restaurants`
 │   │   ├── community/                    # rank 0 — KetoClub's shared menu store (D24)
 │   │   │   └── menu_store_client.dart    # interface + BackendMenuStoreClient; the ONLY file naming `/v1/menus` (#309)
 │   │   ├── menu/                         # rank 1 — may import storage/ and platform/
@@ -378,30 +462,32 @@ ketoclub/
 │   │   │   │                             # HTML reader, robots.txt; direct and backend fetchers
 │   │   │   ├── tabit/                    # not built; a future phase
 │   │   │   └── ontopo/                   # Phase 4 (PDF links only), not built
-│   │   └── classifier/                   # rank 1 — may import llm/ and platform/
+│   │   └── classifier/                   # rank 1 — may import storage/ and platform/
 │   │       ├── menu_classifier.dart      # interface only
-│   │       ├── classifier_router.dart    # RoutingMenuClassifier: picks LLM or rules per call
-│   │       ├── llm_menu_classifier.dart
+│   │       ├── classifier_router.dart    # RoutingMenuClassifier: consent, connectivity, the backend, then rules
 │   │       ├── backend_menu_classifier.dart # POST `/v1/classify` — the ONLY file naming it (D25, #328)
 │   │       ├── backend_scanned_menu_classifier.dart # POST `/v1/scan` — the ONLY file naming it (D25, #328)
-│   │       ├── fallback_classifiers.dart # FallbackMenuClassifier + FallbackScannedMenuClassifier (D25, #328)
-│   │       ├── menu_analysis_prompt.dart # system prompt, user prompt builder, JSON schema
-│   │       ├── menu_response_parser.dart # §9.4 — pure, static, never throws; parse + parseScanned
 │   │       ├── heuristic_menu_classifier.dart
-│   │       ├── scanned_menu_classifier.dart   # the scan path's sibling interface (D15)
-│   │       ├── vision_menu_classifier.dart    # pages → one vision request → Menu + analysis (#89)
+│   │       ├── scanned_menu_classifier.dart   # the scan path's sibling interface (D15) + UnavailableScannedMenuClassifier
 │   │       └── scanned_classifier_router.dart # consent + connectivity, no rules fallback (#89)
+│   │                                     # D32 deleted: llm_menu_classifier, vision_menu_classifier,
+│   │                                     # fallback_classifiers, and the menu-question files;
+│   │                                     # D34 deleted: menu_analysis_prompt, menu_response_parser
 │   │
 │   ├── models/                           # plain Dart, immutable, no Flutter beyond foundation
 │   │   ├── venue.dart
 │   │   ├── menu.dart                     # Menu, MenuCategory, Dish, DishOption
-│   │   ├── analysis.dart                 # DishVerdict, AnalysedDish, MenuAnalysis (sealed)
+│   │   ├── analysis.dart                 # DishVerdict, AnalysedDish, MenuAnalysis (sealed); AnalysisEngine =
+│   │   │                                 # RulesEngine | ModelEngine (Keton, #514) and countsAsAnalysis
+│   │   │                                 # (#518, D31); currentSchemaVersion; LlmEngine deleted (D34)
+│   │   ├── restaurant.dart               # MapArea, Restaurant, RestaurantCounts, RestaurantDetail (D44)
 │   │   ├── place.dart                    # KnownPlace: a city the user can look around (#443, D26);
 │   │   │                                 # StreetPlace: a street a street search found (#449, D28)
 │   │   └── failures.dart                 # MenuFetchFailureReason, MenuAnalysisFailureReason
 │   │
 │   ├── utils/
-│   │   ├── constants.dart                # CARB_MODIFIERS, NON_KETO_BASES, templates, caps
+│   │   ├── constants.dart                # CARB_MODIFIERS, NON_KETO_BASES, templates, caps; Keton's copy
+│   │   │                                 # (ketonWaiterLines*, ketonWhy*, …), read only by the server (#523, D31)
 │   │   ├── classification_rules.dart     # compiled regexes for the heuristic engine
 │   │   ├── text_normaliser.dart          # lowercase, strip niqqud/punctuation, for provenance
 │   │   ├── price_format.dart             # agorot → ILS, locale-aware formatting
@@ -410,6 +496,9 @@ ketoclub/
 │   │   │                                 # route's arguments; replaced a bare String (D23, #307)
 │   │   ├── known_places.dart             # the bundled list of Israeli cities the location picker
 │   │   │                                 # offers, lookup by id and a bilingual search (#443, D26)
+│   │   ├── map_filters.dart              # MapFilters, ScoreBand: the map's filters, pure (#654, D44)
+│   │   ├── map_tiles.dart                # MapTileSource; the ONLY file naming tile.openstreetmap.org (D44)
+│   │   ├── restaurant_route.dart         # /restaurant/{source}/{id} and back (#661, D44)
 │   │   └── keto_score.dart               # menu-level score from the dish verdicts, for KetoScoreBadge
 │   │
 │   └── l10n/
@@ -421,7 +510,8 @@ ketoclub/
 │
 ├── test/
 │   ├── architecture/
-│   │   └── import_rules_test.dart        # §18.2: layer order + cycle detection over lib/
+│   │   ├── import_rules_test.dart        # §18.2: layer order + cycle detection over lib/
+│   │   └── no_language_model_test.dart   # no retired LLM name under lib/, no "gemini" under backend/ (D34)
 │   ├── fixtures/                         # checked-in platform JSON + menu transcripts
 │   ├── fakes/                            # one fake per interface, shared by unit and flow tests
 │   ├── services/                         # mirrors lib/services/ one-to-one
@@ -440,6 +530,18 @@ ketoclub/
 │   └── golden/                           # the golden parity corpus (D25, #320): golden_corpus.dart (inputs)
 │                                         # and golden_export.dart (runs the real Dart code over them)
 ├── .github/workflows/ci.yml              # §18.5, gained a required `backend` job
+├── docs/KETON_EVAL.md                    # the served Keton path scored on dev, test and gold (#533, D31)
+├── docs/KETON_BUDGET.md                  # Keton's measured latency, memory and chosen defaults (#532, #552)
+├── docs/KETON_HOSTING_FIT.md             # which free tiers fit Keton, on paper (#537)
+├── docs/MODEL_RELEASE.md                 # how a bundle is released, pinned and rolled back (#538)
+├── docs/KETON_0_5_1.md                   # the serving bundle: gate, drinks, weaknesses, latency (#538, D43)
+├── docs/KETON_ON_PHONE.md                # the int8 desktop simulation of a phone (#508)
+├── docs/OCR_RESEARCH.md                  # the free Hebrew readers measured (#505, D33)
+├── docs/OCR_PHOTO_BAKEOFF.md             # the photo reader bake-off and its recommendation (#572, D36)
+├── ml/                                   # D31: untracked except README.md, requirements.txt and the code under
+│   │                                     # ml/tags/ that .gitignore re-includes one file at a time (#513)
+│   └── tags/                             # training (train_tags.py), the two decision trees (derive.py), the soft
+│                                         # tree (decide.py), the ONNX export and card (export_onnx.py, #515)
 ├── ios/  android/  web/
 ├── pubspec.yaml
 ├── analysis_options.yaml                 # very_good_analysis + strict modes
@@ -447,20 +549,46 @@ ketoclub/
 └── backend/                              # D11 — Phase 3, optional at runtime
     ├── app/
     │   ├── main.py                       # app factory: CORS, lifespan, routers
-    │   ├── config.py                     # pydantic-settings (GEMINI_*, WOLT_BASE_URL, ANALYSIS_*, …)
-    │   ├── models.py                     # menu_cache, chat_cache, analysis_cache (D25), stored_menus (D24; no install-id column)
+    │   ├── config.py                     # pydantic-settings (ANALYSIS_*, …; no WOLT_*/TENBIS_* since D39; D31:
+    │   │                                 # CLASSIFIER_ENGINE, KETON_SOURCES, MODEL_*, KETON_RATE_LIMIT_*, MONGODB_*)
+    │   ├── models.py                     # analysis_cache (D25), stored_menus (D24; no install-id column; no wolt/tenbis rows, D39);
+    │   │                                 # menu_cache and chat_cache are retired tables, dropped at startup
     │   ├── schemas.py                    # request/response models; the D25 bodies are camelCase
-    │   ├── routers/                      # health, proxy, chat, discovery, website, menus (D24); the D25 routes:
-    │   │                                 # venue_menus, classify, text_menu, scan, website_menu, venues
-    │   ├── services/                     # wolt, gemini, chat_cache, rate_limit, menu_store (D24); D25: classify,
-    │   │                                 # scan, analysis_cache, platform_menu, website_fetch, request_body
+    │   ├── routers/                      # health, website, menus (D24); the D25 routes classify, text_menu,
+    │   │                                 # scan, website_menu (proxy, discovery, venue_menus, venues: gone, D39; chat: D32);
+    │   │                                 # D31: admin (GET /v1/admin/metrics, operator only, #539)
+    │   ├── services/                     # rate_limit, menu_store (D24); D25: classify, scan, analysis_cache,
+    │   │                                 # website_fetch, request_body (wolt, tenbis, platform_menu: gone, D39);
+    │   │                                 # D31: keton_classify (cache, Keton, rules; #527), prediction_log
+    │   │                                 # (MongoDB, optional, #535), metrics (in-memory counters, #539),
+    │   │                                 # scan_improve (the background job queue, #567), surya_improver
+    │   │                                 # (the improver and its background Keton path, #561),
+    │   │                                 # surya_server (HTTP to a Surya llama-server, #564),
+    │   │                                 # model_bundle (ensure_bundle, the fetch's logic; the server never calls it, #520)
+    │   ├── model/                        # D31: Keton's serving code. Pure like keto/ (no web, HTTP or DB import,
+    │   │                                 # test_model_purity.py); may import keto/. dish_input (+ its JSON Schema,
+    │   │                                 # #544), sources/ (wolt, tenbis, text, website converters; #516,
+    │   │                                 # #545–#547), dish_text (#521), runtime + runtime_state (ONNX, the
+    │   │                                 # only importer of onnxruntime/tokenizers, #522), decision (#517),
+    │   │                                 # templates (#523), keto_choice (#525), word_bank (+ .json, #548), compose (#524),
+    │   │                                 # bundle_pin (verifies a bundle against its pin, #520), copy_fingerprint (#551)
+    │   ├── reading/                      # D33: the scan reader: words, structure, pdf (pypdfium2), images, tesseract, reader;
+    │   │                                 # D36: surya, surya_blocks (#564), loop_guard (#566), readable (#565),
+    │   │                                 # surya_structure (#569), lexicon_fix (#570); off by default
     │   ├── keto/                         # D25: the Python port of the Dart menu logic — vocabulary (vocabulary.json,
     │   │                                 # a byte copy of the golden), normaliser, rules, heuristic, prompt, parser,
     │   │                                 # text_menu, dish_kind, score, fingerprint, models; imports no web/HTTP/DB code
     │   ├── platforms/                    # D25: Wolt menu, 10bis menu and Wolt venue mappers (ports of the Dart mappers)
     │   └── website/                      # D25: the website locator, JSON-LD and HTML reader (port of services/menu/website/)
     ├── tests/                            # respx-mocked; no test reaches the network
-    │   └── fixtures/golden/              # the 14 golden JSON documents the Python port replays (D25)
+    │   ├── keton_bundle.py               # D31: a stand-in bundle of a few kilobytes; no real bundle in tests
+    │   ├── fixtures/golden/              # the 14 golden JSON documents the Python port replays (D25)
+    │   └── fixtures/model/               # D31: dish-input cases, dish-text rows from training code, decision rows
+    ├── tools/                            # person-run (vision_smoke, #88, was deleted by D32); D31: model_eval (#533),
+    │                                     # prediction_stats (#535), word_bank_seed/_mine (#548),
+    │                                     # keto_choice_measure (#525), build_dish_text_fixture (#521),
+    │                                     # fetch_model_bundle (#520), model_bench (#532), model_int8 (#508);
+    │                                     # D33: ocr_read, ocr_eval (#505)
     ├── check.sh                          # mirrors tool/check.sh; its own required CI job
     └── README.md                         # setup, routes, the manual end-to-end check
 ```
@@ -498,37 +626,38 @@ literal.
   search (`services/venue/wolt/wolt_venue_search_service.dart`, its by-name
   POST); `consumer-api.wolt.com` only there and in
   `services/menu/wolt/wolt_adapter.dart`, whose consumer-assortment path
-  (direct and through `/v1/proxy/wolt/venues/…`) appears nowhere else, and
-  the retired `menu/data` path nowhere at all (#168); `/v1/chat` only in
-  `services/llm/backend_chat_client.dart`; `/v1/menus` only in
+  appears nowhere else, no `/v1/proxy/` route anywhere (D39), and
+  the retired `menu/data` path nowhere at all (#168); `/v1/chat` nowhere
+  (D32); `/v1/menus` only in
   `services/community/menu_store_client.dart` (D24); the D25 routes each in
-  the one client that calls them — `/v1/venue-menus` and `/v1/website-menu` in
+  the one client that calls them — `/v1/website-menu` in
   `services/menu/backend/backend_menu_adapter.dart`, `/v1/classify` in
   `services/classifier/backend_menu_classifier.dart`, `/v1/scan` in
-  `services/classifier/backend_scanned_menu_classifier.dart`, `/v1/venues/nearby`
-  and `/v1/venues/search` in `services/venue/backend_venue_search_service.dart`;
+  `services/classifier/backend_scanned_menu_classifier.dart`, and the removed
+  `/v1/venue-menus`, `/v1/venues/nearby` and `/v1/venues/search` nowhere (D39);
   `/v1/places/search` only in `services/place/backend_place_search_service.dart`
   and `photon.komoot.io` only in
   `services/place/photon/photon_place_search_service.dart` (D28);
-  `KETOCLUB_BACKEND_URL` only in `di.dart`; `googleapis.com` and the `x-goog-api-key` header only in
-  `services/llm/gemini_chat_client.dart`, the phones' direct client (D17);
-  `package:flutter_secure_storage/` only in `services/storage/api_key_store.dart`;
-  and `openrouter` and `sk-or-` appear nowhere under `lib/` at all. Concrete
-  service classes are constructed in exactly one file: `di.dart`.
+  `KETOCLUB_BACKEND_URL` only in `di.dart`; and `openrouter` and `sk-or-`
+  appear nowhere under `lib/` at all. Since D32, `googleapis.com`,
+  `generativelanguage`, the `x-goog-api-key` header, `flutter_secure_storage`
+  and (case-insensitive) `gemini` appear nowhere under `lib/` either — every
+  file, ARB and generated l10n included. Concrete service classes are
+  constructed in exactly one file: `di.dart`.
 
 **Dependencies (initial `pubspec.yaml`):**
 
 | Package | Why |
 |---|---|
-| `http` | Restaurant APIs; on web, since D11/D12, KetoClub's own backend (`/v1/proxy/wolt/…`, `/v1/chat`); on phones, since D17, Google's Gemini API; on every platform with a backend URL, since D25, the backend's complete-result routes. Small, works on all three targets. |
+| `http` | Restaurant APIs; on web, since D11, KetoClub's own backend's proxy routes (`/v1/proxy/wolt/…`); on every platform with a backend URL, since D25, the backend's complete-result routes. Since D32 no Google host and no `/v1/chat`. Small, works on all three targets. |
 | `provider` | State management. `ChangeNotifier` per screen is enough at this size. |
 | `geolocator` | Device location on web, iOS, Android. |
 | `hive` + `hive_flutter` | Menu and analysis cache. |
 | `shared_preferences` | Non-secret settings (filters, language, last venue) and, since D12, the anonymous install id the web build sends to the backend. |
-| `flutter_secure_storage` | The user's own Gemini API key on iOS and Android (D17): Keychain on iOS, Keystore-backed on Android. Dropped by D12, reinstated by D17; never used on web. |
+| ~~`flutter_secure_storage`~~ | Removed by D32: it held only the user's own Gemini key on iOS and Android (D17). Dropped by D12, reinstated by D17, removed again by D32. |
 | `flutter_localizations` + `intl` | Hebrew and English UI, RTL, number formatting. |
 | `url_launcher` | Open the venue on the source platform. |
-| `connectivity_plus` | Backs `Connectivity`, the pre-flight hint `RoutingMenuClassifier` consults before spending a backend chat request (§6.2, §8, §14 D10 — reinstated in Phase 1, extended to the backend by D11). |
+| `connectivity_plus` | Backs `Connectivity`, the pre-flight hint `RoutingMenuClassifier` consults before spending a backend request (§6.2, §8, §14 D10 — reinstated in Phase 1, extended to the backend by D11; since D32 the request is `/v1/classify`). |
 
 Dev dependencies: `flutter_test` and `integration_test` (SDK), `very_good_analysis`
 (lints, §18.3). Add `fake_async` when the first timeout is under test (§18.4).
@@ -541,6 +670,12 @@ Nothing else until a concrete need appears. In particular no code generation, no
 ## 6. Components
 
 ### 6.1 Menu ingestion (platform adapters)
+
+*(D39: the backend no longer fetches Wolt or 10bis. A phone's Wolt and 10bis
+adapters call the platforms directly; in a browser they answer
+`blockedByBrowser` and send nothing. `BackendMenuAdapter` serves website
+menus only. Where this section describes a proxy base or a backend menu
+route for either platform, it is history.)*
 
 One adapter per platform, all behind one interface:
 
@@ -585,8 +720,10 @@ rules 3 and 7). An individually malformed `items[]` entry currently fails the wh
 fetch as `platformChanged`, on the grounds that a loud schema-drift signal beats a
 silently missing dish; if real payloads ship the occasional odd entry — a null price
 on a "call for price" item — that trade should be revisited against a real
-recording. *(#168)* The one real recording, `wolt_hamosad_menu.json`, has no such
-entry, so the trade stands.
+recording. *(#168)* The one real recording (#168) had no such
+entry, so the trade stands. It was replaced on 2026-12-08 by
+`wolt_inventa_menu.json`, an invented menu in the same shape (the recording
+stays in git history).
 
 *(#168)* Wolt's `/v4/venues/slug/{slug}/menu/data` endpoint began answering every
 anonymous caller with `200` and a zero-byte body (measured 2026-09-25 against two
@@ -604,6 +741,42 @@ inferred — every recorded one is empty), a `disabled_info` item is kept, and n
 name is carried. An empty or non-JSON `2xx` body is still `platformChanged`, never an
 empty menu. Device cache keys (`wolt/<slug>`) did not change, so Saved entries and
 `lastVenue` survive the port.
+
+*(#516)* Each `DishOption` also carries two facts the trained dish classifier
+(Keton, #511) reads, and only Wolt supplies: `required` (`bool?`, whether the
+diner must choose from the group) and `paid` (`List<bool>?`, parallel to
+`values`, whether each value costs extra). The Wolt mappers, Dart and Python,
+read `required` per dish from the dish's own reference to the group —
+`items[].options[].multi_choice_config.total_range.min >= 1`, null when `min`
+is missing or not a number — because one group is referenced with different
+minimums by different dishes, so a `DishOption` is built per dish, never
+shared. `paid` comes from the top-level `options[].values[].price`: true when
+it is a number above 0, false otherwise. Every other source writes both as
+null. `toJson` always writes both keys, after `values`; `tryFrom` reads them
+tolerantly (a non-bool `required`, or a `paid` that is not a list of bools as
+long as `values`, reads as null and never fails the entry), so a menu cached
+before #516 still reads, with both null. Neither field is part of
+`dishSearchText`, so the menu fingerprint, the prompt and the cached analyses
+keyed on them do not change, and no `schemaVersion` bump was needed (D22).
+
+*(D31, #544)* **The Keton dish input.** On the server, Keton reads every dish in
+one JSON shape, whatever source the menu came from: `{category, name,
+description, options: [{label, required, values: [{name, paid}]}]}`. Every key
+is required and no other is allowed; `null` in `required` or `paid` means the
+source does not know. There is one validator, `validate` in
+`backend/app/model/dish_input.py`, which never raises and returns a
+`KetonDishInput` or an `InvalidDishInput` whose errors name the field and the
+rule, never the dish text. `keton_dish_input.schema.json` beside it is
+generated from the model; the Python validator is the authority. Each source
+converts its `Menu` with one converter under `backend/app/model/sources/`,
+registered in `CONVERTERS` by source name: `wolt` (#516, the only source that
+fills `required` and `paid`), `tenbis` (#545, both always null), `scan`
+(pasted text, #546: no options, and a dish above the first heading gets the
+caller's placeholder category) and `website` (#547: no options; a linked PDF
+stays on the vision path). A dish that does not validate is never sent to
+Keton: it takes the rule engine's verdict inside the Keton analysis. A source
+with no converter (`tabit`, `ontopo`) is answered by the rule engine. The
+device never builds this shape.
 
 `MenuRepository` owns the adapter registry, resolves a pasted URL to a `VenueRef`,
 checks the cache first (§6.4), and is the only thing the controllers call.
@@ -654,7 +827,16 @@ abstract interface class MenuClassifier {
 
 Three implementations, one router:
 
-**`LlmMenuClassifier`** — the primary engine. Builds one prompt from the whole
+**Since D32 (#557) the device has two engines, not three.** `LlmMenuClassifier`
+and the chat clients under it are deleted, and so are `FallbackMenuClassifier`
+and `FallbackScannedMenuClassifier`, which existed only to reach the device's
+own model engines. On every platform the router's first slot is
+`BackendMenuClassifier` (`POST /v1/classify`), built by `menuClassifierFor` in
+`di.dart`; with no backend URL it answers `notConfigured` without I/O and the
+rule engine answers. The paragraphs below that describe `LlmMenuClassifier`,
+the D25 chain and the question answerer are history.
+
+**`LlmMenuClassifier`** *(deleted by D32)* — the primary engine. Builds one prompt from the whole
 menu (§9.1), sends it through `LlmChatClient`, and hands the reply to
 `MenuResponseParser`. It never touches `http` directly and never sees a model
 key. `di.dart` hands it one of two `LlmChatClient`s (D17): on iOS and Android a
@@ -768,9 +950,13 @@ on a fixture dish, drop it and keep only the compound forms `מיץ תפוזים
 (shown in the empty state and above results, hidden while loading; #257). Its content lives in `drinks_guide_data.dart` as Dart literals
 (the §6.3 exception), never in ARB.
 
-**`RoutingMenuClassifier`** — decides, per call, in this order (revised by D12
-and D17; the router itself checks only consent and connectivity — whether a key
-is saved is the phone's chat client's answer, not a router rule):
+**`RoutingMenuClassifier`** — decides, per call, in this order (revised by D12,
+D17 and D32; the router itself checks only consent and connectivity). *Since
+D32 rule 3's engine is `BackendMenuClassifier` on every platform — Keton or the
+server's own rules answer — and rule 4's list has no key reasons:
+`apiKeyMissing` and `apiKeyRejected` are deleted. With no backend URL rule 3
+answers `notConfigured` without I/O, so the menu is the rule engine's, stamped
+`notConfigured`.*
 
 1. Estimation consent not given → heuristic, with
    `engine = rules(reason: consentWithheld)`. This is client-only — fixable by
@@ -802,7 +988,8 @@ is saved is the phone's chat client's answer, not a router rule):
    surface that reason in the result, so the UI can say "showing rule-based
    results; AI analysis failed because …". A `badResponse` is shown with its
    reason named, never silently — which is what §6.2 and §10's table together
-   require. Every reason but `noDishesFound` degrades to rules this way; there
+   require. Every reason but `noDishesFound` and `unsupportedLanguage` (D40)
+   degrades to rules this way; there
    is no `unauthorised` reason any more (D12 removes it along with the key it
    described) — a web build with no `KETOCLUB_BACKEND_URL` define answers
    `notConfigured` and falls back the same way. A phone with no key saved
@@ -818,7 +1005,10 @@ where the concrete engines and the connectivity check are built and handed to it
 (constraint 4, §18.1). Consent arrives per call in `ClassificationOptions`, not
 as a dependency.
 
-**The backend as the first LLM engine (D25).** `RoutingMenuClassifier` is
+**The backend as the first LLM engine (D25).** *(D32: the chain this paragraph
+describes is gone. The slot holds `BackendMenuClassifier` alone; a failure in
+step 2's list now falls to the router's rule engine, stamped with its reason,
+instead of to a device model.)* `RoutingMenuClassifier` is
 unchanged: its "LLM engine" slot is now, with a backend URL,
 `FallbackMenuClassifier(primary: BackendMenuClassifier, fallback:
 LlmMenuClassifier)` (`fallback_classifiers.dart`; built by `llmClassifierFor` in
@@ -829,7 +1019,9 @@ either. The chain, in order:
 1. `BackendMenuClassifier` posts `{menu, options}` to `/v1/classify`. The server
    runs the ported prompt, Gemini and the ported parser — or, when Gemini
    fails, the ported heuristic — and answers a `MenuAnalysed` whose engine is
-   `llm` or `rules(reason)`. A **rules answer from the server stands**: the
+   `llm` or `rules(reason)`. *(D31: a server set to `CLASSIFIER_ENGINE=keton`
+   runs Keton instead of Gemini and answers `model` (Keton) or
+   `rules(reason)`; see the next paragraph.)* A **rules answer from the server stands**: the
    device does not retry the model, because the server has already told the
    user why (`rules(timeout)` and so on). The client rejects a reply that names
    a dish the menu does not hold.
@@ -844,10 +1036,90 @@ either. The chain, in order:
    actually tried. Hence `apiKeyMissing` still reaches a phone with no backend
    and no key, and `backendUnreachable` a phone with a dead backend and no key.
 
-The question answerer (§9.5) gets the same shape one level down: on a phone
+*(D32: the menu-question feature — `MenuQuestionAnswerer`,
+`LlmMenuQuestionAnswerer`, the "Ask about this menu" action and sheet — is
+deleted. The paragraph below is history.)* The question answerer
+(`MenuQuestionAnswerer`, implemented by
+`LlmMenuQuestionAnswerer` in `services/classifier/`; the "Ask about this menu"
+sheet) gets the same shape one level down: on a phone
 with a backend, `FallbackChatClient(BackendChatClient, GeminiChatClient)` over
 `/v1/chat`, with the same four fall-through reasons; on web it is the
-`BackendChatClient` alone.
+`BackendChatClient` alone. *(This paragraph used to cite a "§9.5" that does not
+exist; the answerer has no section of its own.)*
+
+**Keton on the server (D31; #527, #536).** *(D32 changes three things below:
+`off` answers every text menu with the rule engine stamped `notConfigured` and
+calls no Gemini; an empty Keton bucket on `/v1/classify` and `/v1/text-menu`
+answers 200 with the rules stamped `rateLimited`, not 429; and scans and
+website PDFs no longer reach Gemini — `/v1/scan` answers 503 `notConfigured`
+until a token-free reader lands, #505, #506/#507. Menu questions no longer
+exist.)* *(D33: the reader landed. `/v1/scan` and a website's PDF are read on
+the server and go through this same order under their own source, `scan` or
+`website`: cache, Keton, rules.)* The server's engine for a text menu
+is chosen by one setting, `CLASSIFIER_ENGINE` (`off` or `keton`; any other
+value fails at startup), and one function decides the path for each menu,
+`engine_plan` in `backend/app/services/classify.py`:
+
+- `off` (the default) is the **kill switch**: the analysis cache, Gemini, then
+  the rule engine, exactly the D25 order above. No bundle is loaded at
+  startup even when `MODEL_BUNDLE_PATH` is set, and `onnxruntime` is never
+  imported. A change takes effect on restart.
+- `keton`, a bundle loaded, and the menu's source listed in `KETON_SOURCES`
+  (comma-separated source names; default `wolt,tenbis,scan,website`, every
+  source with a converter, since the owner's decision on #504 of 2026-12-03;
+  `wolt` before it; an unknown name fails at
+  startup): the analysis cache, **Keton**, then the rule engine
+  (`backend/app/services/keton_classify.py`). No step on this path calls
+  Gemini, falls back to Gemini or reads the Gemini key. Keton spends its own
+  per-install bucket (`KETON_RATE_LIMIT_PER_MINUTE`/`_PER_DAY`, 3 and 180,
+  measured in #552), never the analysis bucket. An inference error, a
+  menu with no valid dish, or an analysis that does not validate is the rules
+  stamped `badResponse`; an empty Keton bucket is 429 on `/v1/classify` and
+  `/v1/text-menu` and the rules stamped `rateLimited` on the routes that also
+  fetched a menu. At most `MODEL_MAX_CONCURRENT_INFERENCES` (default 1)
+  inferences run at once; a request that cannot start one within
+  `KETON_DEADLINE_SECONDS` (45) is the rules stamped `timeout`, not cached.
+  Keton reads a menu's first `KETON_MAX_DISHES` (100) dishes and the rule
+  engine the rest, and since D38 a background second pass judges the rest
+  with Keton afterwards (the answer names the job); the options are not in a Keton result's cache key, so a
+  change of options alone reuses it (#552, `docs/KETON_BUDGET.md`).
+- `keton` with no bundle loaded (unset, or it failed to load), or with the
+  source not listed: the rule engine stamped `notConfigured`, with no cache
+  read, no bucket and no Gemini call. A Keton server never falls back to a
+  paid Gemini call.
+
+What does not change: the **device chain** (`RoutingMenuClassifier`,
+`FallbackMenuClassifier`, `LlmMenuClassifier`, `HeuristicMenuClassifier`) is
+the same on every build, and the client sends no engine choice; a Keton result
+is a server answer, so the device does not retry it. **`/v1/scan` and a
+website's linked PDF never use Keton**: they stay on Gemini's vision path,
+whatever `KETON_SOURCES` says. Menu questions still go to Gemini over
+`/v1/chat`, but the app does not offer one for a Keton result (§6.6, #531).
+
+How Keton reaches a verdict (`backend/app/model/decision.py`, #517, and
+`compose.py`, #524): the encoder scores five heads per dish (a colour, a rule
+code, an item type, 12 facts and 5 flags), and fixed decision code ported line
+for line from `ml/tags/derive.py` and `decide.py` turns the scores into one
+decision. **The green rule (the green guard):** a dish the colour head calls
+green stays green only when its calibrated green probability is at least the
+model card's automatic `green_threshold` (0.82 for Keton 0.4, fitted on dev),
+the rule head's code starts with `G`, **and** the soft tree makes green its
+most probable colour (the agreement rule). Otherwise it is **unsure**: a plain
+`modifiable` dish whose `why` is the unsure sentence and whose modification is
+the generic kitchen question (`ketonFallbackQuestion*`), with `unsure: true`
+on the wire and no other mark in the app. A head colour that is not green is
+never changed. A green with a kitchen-check flag is also yellow (the parser's
+rule 5a, restated for Keton). An item Keton calls not a dish gets no
+`AnalysedDish`; it is named in `unclassified` only when D21's kind calls it
+food. Keton gives **no carb estimate** (since D34 no engine does: the field
+and the carb budget are deleted). Keton answers every language; no menu is
+routed by language.
+
+**The dietary toggles are not applied to a Keton result** (#526). Seed-oil
+free, dairy-free, carnivore only and the net-carb limit are recorded in the
+analysis's options snapshot, so the cache key and the client's reuse check
+keep working, but they change no Keton verdict, `why`, script or
+`unclassified` name, and nothing on the menu screen mentions them.
 
 **`ScannedMenuClassifier`** — the scan path's sibling interface (D15; issue
 #89), in `scanned_menu_classifier.dart`:
@@ -873,7 +1145,33 @@ from a `PagePicker` (`services/platform/page_picker.dart`, #82), whose
 sealed `PagePickResult` keeps a cancel (`PagesPicked.none`) apart from a refused
 camera or library permission or a plugin error (`PagePickFailed`, #284). The bounds
 `maxScanPages` (6) and `maxScanPageBytes` (3 MiB) in `constants.dart` match
-the backend's `VISION_MAX_IMAGES` and `VISION_MAX_IMAGE_BYTES`.
+the backend's `SCAN_MAX_PAGES` and `SCAN_MAX_PAGE_BYTES` (once
+`VISION_MAX_IMAGES` and `VISION_MAX_IMAGE_BYTES`); a PDF over the page cap
+is shrunk on the device before it is added, never refused for its size (D35).
+
+**Since D32 (#557) the device has no vision engine.** `VisionMenuClassifier`
+and `FallbackScannedMenuClassifier` are deleted. `scannedClassifierFor` in
+`di.dart` builds, with a backend URL,
+`RoutingScannedMenuClassifier(vision: BackendScannedMenuClassifier, connectivity)`
+— consent, connectivity, then `POST /v1/scan`, with no device fallback — and,
+with none, `UnavailableScannedMenuClassifier`, which answers `notConfigured`
+and sends nothing. Until a token-free reader lands (#505, #506/#507) the
+server answers `/v1/scan` with 503 `notConfigured`. The Scan tab says so
+plainly: with no backend its "Photos & PDF" mode shows one notice, "Reading
+photographs and PDFs is not available yet…", in place of the pickers; with a
+backend, a `notConfigured` answer shows the same sentence, with no Retry.
+Paste, QR codes and website links keep working. The paragraphs below on
+`VisionMenuClassifier` and the D25 chain are history.
+
+**Since D33 (#506, #507) the server reads the pages.** The app's chain is
+unchanged; what changed is the answer. `/v1/scan` reads each page with no
+tokens (a PDF's text layer, else Tesseract), turns the words into a menu
+whose dishes keep their page (D22), and classifies it as it classifies a
+paste: the analysis cache, Keton, then the server's rule engine. So a 200
+now carries Keton's or the rules' verdicts, and the menu screen says the
+dishes were "Read from your pages", not read by AI. A 503 `notConfigured`
+still means "not available yet": it is what a server with no Tesseract
+answers a photograph. The device still has no reader and no fallback.
 
 Two implementations (#89), wired in `di.dart` as
 `RoutingScannedMenuClassifier(vision: VisionMenuClassifier(client, clock),
@@ -887,7 +1185,7 @@ server's `/v1/scan` has **no rules fallback** either: a Gemini failure is
 its chat status and reason, an empty analysis bucket is 429, and every scan
 spends the bucket because images are never cached.)*
 
-**`VisionMenuClassifier`** sends one request per scan (D6), all pages in it as
+**`VisionMenuClassifier`** *(deleted by D32)* sends one request per scan (D6), all pages in it as
 `images` in reading order. The system prompt is
 `MenuAnalysisPrompt.visionSystemPrompt`: a vision preamble ("the user message
 holds N pages of one menu; transcribe every dish name exactly as printed, in
@@ -923,16 +1221,20 @@ then `repository.store(menu)` and `saveAnalysis(ref, analysis)`, puts the
 pages in `ScannedPagesRegistry` (`state/`, on `AppDependencies.scannedPages`)
 and opens `/venue/scan/{id}`. `MenuController.open` reuses that analysis
 through the existing fingerprint-and-options check and never re-classifies a
-scan; if consent is later withdrawn the reuse check fails and the text router
-runs the heuristic over the transcription, which is correct by construction.
+scan; if consent is later withdrawn the stored analysis is still shown, since
+showing it sends nothing (#641), and only a scan with no stored analysis goes
+to the text router, which runs the heuristic over the transcription.
 The registry holds the last few scans' pages in memory only — never Hive,
 never JSON, never a log — so while it has a scan's pages the menu header
-says "Read by AI from your pages" and offers "View pages" (a bottom sheet of
-thumbnails; a PDF shows as a labelled tile), letting the user check the
+offers "View pages" (a bottom sheet of thumbnails; a PDF shows as a labelled
+tile; since #622 with no "Read from your pages" line of its own, which
+repeated the source line above it), letting the user check the
 transcription against the photograph. After a restart the pages are gone and
 the menu reads as a pasted one.
 
-Dish-level output is the same from either engine:
+Dish-level output is the same shape from every engine, the rules and, since
+D31, Keton (since D32 no engine produces an LLM result, and since D34 a cached
+one reads as no analysis and is classified again):
 
 ```dart
 enum DishVerdict { orderAsIs, modifiable, nonKeto }
@@ -941,11 +1243,32 @@ class AnalysedDish {
   final String dishId;         // links back to Menu.dish
   final String name;           // exactly as printed on the menu
   final DishVerdict verdict;
-  final String why;            // never empty
+  final String why;            // never empty; in the menu's language
+  final Map<String, String>? whyByLanguage; // the same reason per UI language,
+                               // {"en": …, "he": …}; written only when set (D41)
   final String? modification;  // non-null iff verdict == modifiable
-  final double? netCarbsEstimate;  // LLM only, optional, never shown as fact
+  final List<HiddenCarb> hiddenCarbs; // {source, certainty, waiterQuestion}; may be empty (#213)
+  // Keton only (#514), null for every other engine, written only when set:
+  final String? ruleCode;      // the rule head's code, e.g. "Y1"; never empty
+  final List<String>? facts;   // the facts Keton read in the dish
+  final List<String>? flags;   // the flags Keton raised
+  final double? confidence;    // 0..1
+  final bool? unsure;          // a green the green guard demoted; no mark in the app
 }
 ```
+
+*(D31, #514)* The five Keton fields are optional and written by `toJson` only
+when set, after `hiddenCarbs`, so every analysis written before them reads and
+writes back byte for byte; that is why no `schemaVersion` bump was made (D22's
+cost). `tryFrom` reads each tolerantly: a malformed value is null and the dish
+is kept. *(This block listed six fields until D31; `hiddenCarbs` had been on
+the class since #213. D34 deleted `netCarbsEstimate`, which only an LLM
+result set; a cached dish that still carries the key reads, the key ignored.)*
+
+*(D41, #601)* `whyByLanguage` follows the same rule: written right after
+`why` only when set, read tolerantly, no `schemaVersion` bump. Both engines
+set it on every dish, and the dish card shows `whyIn(<the app's language>)`,
+which falls back to `why` for a dish written before it existed.
 
 ### 6.3 Waiter script generation
 
@@ -969,6 +1292,41 @@ step:
   `constants.dart` rather than in ARB — a deliberate, documented exception to
   §18.6's "no user-facing literal in Dart", because they are selected by menu
   language while `AppLocalizations` only ever yields the UI locale.)*
+- *(D31)* **Keton writes no text.** On a Keton server the `why`, the script and
+  the hidden carbs' texts are composed on the server (`backend/app/model/
+  templates.py`, `compose.py`), in the menu's language (the rule engine's own
+  `is_hebrew_dish` test), from three sources:
+  - **The templates** (#523): one waiter line per fact that has one
+    (`ketonWaiterLines{En,He}`), one waiter question per kitchen-check flag
+    (`ketonHiddenCarbQuestions{En,He}`, each a `HiddenCarb` with `certainty:
+    suspected`), and a fallback kitchen question (`ketonFallbackQuestion{En,He}`)
+    for a yellow with neither. These three were approved by the owner on
+    2026-12-01. The `why` sentence per rule code and the unsure sentence
+    (`ketonWhy{En,He}`) and the hidden carbs' `source` names were drafts,
+    approved by the owner on 2026-12-08.
+  - **The named keto option** (#525, `keto_choice.py`): for a mandatory carb
+    choice (`required: true`, so Wolt only), a line naming the keto values
+    ("Choose: X, Y", `ketonChooseOptions{En,He}`, approved 2026-12-08) replaces the generic
+    choice line when that is safe; anything uncertain keeps the generic line.
+  - **The word bank** (#548, `word_bank.py` and `word_bank.json`): up to two
+    words found in the dish's own text that agree with Keton's colour, rule
+    code, facts and flags are named in the `why` ("Comes with mashed potato");
+    the sentences that name them were approved on 2026-12-08. A green or unsure dish never
+    gets a word, and a `why` that would pass 300 UTF-16 units keeps the bare
+    template. The bank must hold every key of the rule vocabulary's carb,
+    base and dough lists (`tools/word_bank_seed.py`, pinned by a test).
+
+  The copy is written once, in `lib/utils/constants.dart` (the §12 exception
+  again: chosen by menu language), and exported to the server in
+  `vocabulary.json`'s `keton` section; the Dart app never renders it from
+  there. A modifiable Keton dish always has a modification: its script lines
+  joined by newlines, else its first waiter question, else the fallback
+  question.
+- *(D41, #601)* **The `why` is the exception to the menu's language.** It is
+  read by the user, not the waiter, so both engines also write it in every
+  interface language (`whyByLanguage`, keyed by `reasonLanguages`) and the
+  dish card shows the app's. The script and the hidden carbs' texts stay in
+  the menu's language.
 
 The Waiter Card (`waiter_card_sheet.dart`) renders the script full-screen in large
 high-contrast type with a copy button, so the phone can be shown to the server.
@@ -985,9 +1343,10 @@ no physical device has exercised it (`HANDOFF.md`).
 | Store | Package | Holds | Lifetime |
 |---|---|---|---|
 | `InstallIdStore` | `shared_preferences` | a random 32-hex-character anonymous install id (D12), generated on first use, never in a constructor | until the app's storage is cleared |
-| `MenuCache` | `hive` | `venueRef → {menu, analysis, fetchedAt, engine}`; the analysis also records the options it was made under (net-carb limit, dietary constraints; issue #57) | 24 h for the menu; analysis kept as long as the menu it was computed from, and reused by `MenuController` only for an unchanged menu, an AI result, consent still given and matching options |
+| `MenuCache` | `hive` | `venueRef → {menu, analysis, fetchedAt, engine}`; the analysis also records the options it was made under (net-carb limit, dietary constraints; issue #57) | 24 h for the menu; analysis kept as long as the menu it was computed from, and reused by `MenuController` only for an unchanged menu, an AI or Keton result (`countsAsAnalysis`, D31), consent still given and matching options |
 | `SettingsStore` | `shared_preferences` | UI language, filter defaults, consent flag, last venue, appearance, net-carb limit (2–25 g, default 6), dietary toggles (seed-oil free, dairy-free, carnivore only; all off by default, a missing key reads as off) | until cleared |
-| `VisitHistoryStore` | `hive` (`menu_history` box) | one `VisitEntry` per `VenueRef` opened on this device (D23): the name and city it was shown under, first and last opened, open count, and the dish count, score and green/yellow counts it last had | until the row is removed or Settings clears saved menus |
+| `VisitHistoryStore` | `hive` (`menu_history` box) | one `VisitEntry` per `VenueRef` opened on this device (D23): the name and city it was shown under, first and last opened, open count (one per 30-minute visit, #591), and the dish count, score and green/yellow/red counts it last had | until the row is removed or Settings clears saved menus |
+| `MyPlacesStore` | `hive` (`my_places` box) | one `PlaceMemory` per `VenueRef` (D45, #655): whether the person liked the restaurant (and the name and city it had then), each dish they marked as having worked or not, with an optional note and the line they said to the waiter, keyed by its category and name normalised, and one usual order | until the person unmarks it or Settings clears saved menus; never leaves the device |
 
 The install id is unlinkable to a person (D8 stays true in spirit) and is sent
 only as `X-KetoClub-Install-Id` to KetoClub's own backend, for its per-install
@@ -1022,12 +1381,55 @@ two platforms) therefore miss rather than get verdicts for ids they lack. A
 hit spends no Gemini call and no analysis bucket. It is keyed by neither the
 install id nor the prompt text (see D25's costs).
 
+*(D31)* **A Keton analysis is cached too, under its own key.** The key is the
+same `sha256(menu digest | model | schemaVersion | netCarbLimitGrams |
+dietaryConstraints)`, with `keton-<bundle version>+<copy fingerprint>`
+(`cache_model` in `keton_classify.py`) where an LLM key has `GEMINI_MODEL`. So
+a Keton row is never read for a Gemini request nor a Gemini row for a Keton
+one, and a new bundle version misses every row the old one wrote. The copy
+fingerprint (#551) hashes `vocabulary.json` and `word_bank.json`, where every
+word of a Keton analysis comes from, so a wording change misses them too. A row is
+served only when its engine is exactly the loaded bundle's stamp. The engine
+kinds written are `llm` and `model` (Keton), the two for which
+`counts_as_analysis` is true; a `rules` result is never written, whatever the
+engine setting. The options are part of the key even though Keton applies
+none of them (§6.2), so a user with a toggle on gets a separate, identical
+Keton row.
+
 **Server-side, and not a cache (D24).** The `stored_menus` table keeps one row
 per `(source, platform_id)` that a consenting device opened: the menu, its
 language-model analysis without `options`, the venue name and city, and
 first/last-seen times with an upload count. It has no expiry and no install-id
 column; the id `POST /v1/menus` requires spends the rate limiter and is
-deleted before anything is stored or logged.
+deleted before anything is stored or logged. *(D31: "language-model analysis"
+now reads "an analysis that counts": an `llm` or a Keton (`model`) analysis is
+stored, by the server's own write on `/v1/venue-menus` and `/v1/website-menu`
+and by the device's upload alike (`counts_as_analysis` /
+`AnalysisEngine.countsAsAnalysis`); a rules result still never replaces a
+stored analysis.)*
+
+**Server-side, and not a cache: Keton's prediction log (D31, #535).** An
+optional second store, in MongoDB, used for nothing else: everything else
+stays in SQLite. It is **off unless `MONGODB_URI` is set** and
+`CLASSIFIER_ENGINE` is `keton`; off, `pymongo` is never imported and nothing
+connects. On, each dish Keton decides on a fresh answer (an analysis-cache
+miss, a not-a-dish item included) is written in the background to the
+`predictions` collection of `MONGODB_DATABASE` (default `ketoclub`), one
+document per dish: the Keton dish input (§6.1), Keton's output (each head's
+raw logits and the decision: rule code, item type, facts, flags, confidence),
+the verdict after the green guard, whether it was unsure, the bundle version,
+the menu's source name and `created_at`, under an `_id` that is a sha256 of
+the bundle version, input and source, plus a `seen` counter. It holds **no
+install id, IP address, header, request or venue reference**, and nothing
+that identifies a user. Not logged: a cache hit, any rules answer, a dish
+whose input did not validate, and a source listed in
+`PREDICTION_LOG_SKIP_SOURCES` (empty by default, so a pasted menu, `scan`, is
+logged). Records are kept until deleted unless `MONGODB_RETENTION_DAYS` is
+positive (a TTL index). A write never delays or fails a request: it runs on
+the log's own thread, is bounded by `MONGODB_TIMEOUT_MS`, and is dropped on any
+error with one log line that carries no dish text and no URI.
+`backend/tools/prediction_stats.py` reads it, read-only, for accuracy
+statistics against our own labels. No real MongoDB has been used yet.
 
 Cache rules:
 
@@ -1078,6 +1480,10 @@ No health data, no diary, no user profile is stored. KetoClub's storage is a
 cache, one secret, and a list of the menus opened on this device (D23).
 
 ### 6.5 Location and venue search
+
+*(D39: venue search is the phone's direct Wolt search only; the backend's
+`/v1/venues/*` routes and `BackendVenueSearchService` are gone, a browser
+gets `blockedByBrowser`, and no card is scored unless its menu was opened.)*
 
 `LocationService` wraps `geolocator`: request permission, get one position, degrade
 gracefully to "type an address or a venue name" on denial or on web without HTTPS.
@@ -1165,15 +1571,16 @@ Screens:
 | `VenueSearchScreen` | `/` | Locate, search, or paste; opens a venue; a card under the search field opens the drinks guide (#257) |
 | `MenuScreen` | `/venue/:source/:id` | Classified menu with filters and engine chip; `/venue/scan/{id}` opens a pasted menu (D18). The route's `arguments` are a `VenueOpenHint {name, city}` (D23). For a scan, the overflow's "Rename" sets the name and city kept in the visit history (#315) |
 | `WaiterCardSheet` | modal | Large-type script with copy |
-| `SettingsScreen` | `/settings` | In this order (#255, `docs/UX_REVIEW.md` §2.6): Language, Appearance, Your keto rules, Net carb limit, Default filter; then "AI & privacy" — the consent text collapsed behind a "What leaves this device" disclosure with the "Allow AI analysis" checkbox always visible, and the Gemini key entry on iOS and Android (D17); then "Recent menus" (the cache count and clear, labelled after the tab, #251; the clear empties the visit history too, D23, #314); then nothing: the drinks guide moved to an Explore card (#257) |
-| `ScanScreen` | `/scan` | Collects menu pages from the camera, the photo library or a PDF, or a menu's text pasted into a field (D18). Analyse hands the pages to `ScannedMenuClassifier` in one call (D15), or the parsed paste to `MenuRepository.store`, and opens `/venue/scan/{id}` (#82, #83). "Scan QR code" (not on web) reads a table's QR code through `QrScanner`; `QrPayloadRouter` sends a Wolt, 10bis, website or PDF link to that venue's `/venue/{source}/{id}` route, and answers a Tabit code ("not supported yet") or an Instagram, Linktree or non-URL code ("photograph the menu instead") with copy on the Scan tab (#182) |
+| `SettingsScreen` | `/settings` | In this order (#255, `docs/UX_REVIEW.md` §2.6): Language, Appearance, Your keto rules, Net carb limit, Default filter; then "AI & privacy" — the consent text collapsed behind a "What leaves this device" disclosure with the "Allow AI analysis" checkbox always visible (the Gemini key entry D17 added is deleted by D32; the consent text has two variants, with and without a backend); then "Recent menus" (the cache count and clear, labelled after the tab, #251; the clear empties the visit history too, D23, #314); then nothing: the drinks guide moved to an Explore card (#257) |
+| `ScanScreen` | `/scan` | Collects menu pages from the camera, the photo library or a PDF, or a menu's text pasted into a field (D18). Analyse hands the pages to `ScannedMenuClassifier` in one call (D15), or the parsed paste to `MenuRepository.store`, and opens `/venue/scan/{id}` (#82, #83). "Scan QR code" (not on web) reads a table's QR code through `QrScanner`; `QrPayloadRouter` sends a Wolt, 10bis, website or PDF link to that venue's `/venue/{source}/{id}` route, and answers a Tabit code ("not supported yet") or an Instagram, Linktree or non-URL code ("photograph the menu instead") with copy on the Scan tab (#182). Since D32 the "Photos & PDF" mode shows "Reading photographs and PDFs is not available yet…" in place of the pickers when the build has no backend, and the same sentence, with no Retry, when the backend answers `notConfigured` (since D33, a server with no Tesseract answering a photograph). Since D33 a 200 is the server's read and classified menu, which the menu screen labels "Read from your pages" |
 | `SavedScreen` | `/saved` | The "Recent" tab: since D23 (#313) the visit history of every menu opened, pasted, scanned or read from a website on this device, most recent first, each joined to its cached copy for offline access, with remove, and rename on a long-press of a scan row (#315). Titled "Recent menus" with a history (clock) icon, not "Saved": nothing is saved by the user (#251). The route path and class names stay `/saved` / `SavedScreen` |
 
 **The keto score badge's tone** *(issue #241)* follows the score's band, not a fixed green, so a low score never reads as a positive claim: 7 and above is `green.ink`, 4 up to 7 is `amber.ink`, below 4 is the muted `ink3` (`scoreTone`, judged on the score as printed to one decimal), in the menu header and on the venue card alike; `contrast_test.dart` pins each tone against the page background in both themes.
 
 **The bottom-navigation shell** *(issue #11, Phase 1)*, not in this document when
 the four screens above were written: `AppShell` wraps all four tab-root routes
-(Explore `/`, Scan `/scan`, Recent `/saved`, Settings `/settings`) with a
+(Explore `/`, Scan `/scan`, Recent `/saved` and its alias `/recent`, #624,
+Settings `/settings`) with a
 `NavigationBar`. It is purely presentational — it takes an already-built `child`
 and the `currentIndex` `app.dart`'s `generateRoute` supplies, and switches tabs
 by replacing the whole stack with the new tab root
@@ -1246,9 +1653,9 @@ list, still shows the query that filters (issue #286).
 in the unclassified section, under every filter: `visibleRows` leaves out the
 dishes `unclassifiedRows` lists, where "All" once listed them twice. The
 "Showing N dishes" label counts the cards on screen (the visible rows and the
-unclassified section's), so a search, the carb budget or a page filter lowers
-it. The Filters row counts the carb budget as active only while its field is
-shown (an AI result). Each category header's `GlobalKey` is keyed by name and
+unclassified section's), so a search or a page filter lowers it. The Filters
+row counts a search as active. *(D34: the carb budget, which also lowered it,
+is deleted.)* Each category header's `GlobalKey` is keyed by name and
 by which header of that name it is, since a pasted menu can repeat a heading;
 each dish card is keyed by its dish id, and each `PhotoTile` image by its URL,
 so an open waiter script and a drawn photo stay with their dish when a filter
@@ -1273,6 +1680,28 @@ written since — consent above all.
 Visual rules: a verdict is always icon **and** colour, never colour alone
 (accessibility). Unclassified dishes are listed under their own neutral heading.
 The engine chip is always visible on a classified menu.
+
+**A Keton result on screen (D31; #528, #529, #531, #548).** *(D34: one
+predicate is left, `countsAsAnalysis`; `LlmEngine`, `estimatesNetCarbs`, the
+carb chip and budget, and the legend's AI wording are deleted, and
+`engine_predicate_test.dart` with them. The paragraph below is the D31
+record.)* The UI asks the
+engine three questions rather than testing its type (`AnalysisEngine`'s
+predicates, #518; `test/architecture/engine_predicate_test.dart` forbade `is
+LlmEngine` outside `models/analysis.dart`): `countsAsAnalysis` (cached for
+reuse and uploaded: an LLM or Keton result), `answersQuestions` (the "Ask
+about this menu" action: an LLM result only, so it is hidden for Keton) and
+`estimatesNetCarbs` (the carb chip and budget: an LLM result only). The chip
+reads the stamp's name and version ("Keton 0.4", `ModelEngine.displayName`),
+the legend gives Keton its own verdict lines (`legendKeton*`, draft wording)
+and names it (`legendEngineModel`) in place of `legendNote` and
+`legendEngines`, which describe the prompt and Gemini, the rules banner shows nothing, and the dish card
+shows Keton's `why` as a reason line under the description (only for a Keton
+result until #618, which shows the rule engine's too; since D41 in the app's language, `whyIn`). A Keton dish has no carb chip and no carb row on the waiter card;
+its kitchen questions come from its hidden carbs. *(D32: `answersQuestions`
+and the "Ask about this menu" action are deleted, so two predicates remain;
+`legendNote` and `legendEngines` were rewritten so neither names Gemini, and
+`legendEngines` now describes an AI result as one saved earlier.)*
 
 **Red dishes are no longer a collapsed group** *(issue #29, Phase 1)*. The original
 rule put them in a count-labelled group at the bottom of the list. The artboard the
@@ -1356,19 +1785,54 @@ class Dish {
   final List<DishOption> options;      // "Choice of side: purée | salad"
 }
 
-class DishOption { final String name; final List<String> values; }
+class DishOption {
+  final String name;
+  final List<String> values;
+  final bool? required;                // must the diner choose? null: unknown (#516)
+  final List<bool>? paid;              // parallel to values; null: unknown (#516)
+}
 
 sealed class MenuAnalysis {}
 final class MenuAnalysed extends MenuAnalysis {
   final List<AnalysedDish> dishes;     // may be empty; see §9.4 rule 8
   final List<String> unclassified;     // names seen but not placeable — shown, never silent
-  final AnalysisEngine engine;         // llm(model) | rules(reason)
+  final AnalysisEngine engine;         // rules(reason) | model(model, version) (Keton, D31); llm deleted (D34)
   final DateTime analysedAt;
 }
 final class MenuAnalysisFailed extends MenuAnalysis {
   final MenuAnalysisFailureReason reason;
 }
+
+// AnalysedDish: see §6.2 (hiddenCarbs, and the five optional Keton fields of #514).
+
+sealed class AnalysisEngine {
+  bool get countsAsAnalysis;   // model: true; rules: false (#518)
+}                              // answersQuestions deleted by D32, estimatesNetCarbs by D34
+final class RulesEngine extends AnalysisEngine { final MenuAnalysisFailureReason reason; }
+final class ModelEngine extends AnalysisEngine {   // Keton, served by the backend (#514, D31)
+  final String model;          // "keton"
+  final String version;        // the bundle's card version, "0.4"
+}                              // wire: {"kind": "model", "model": "keton", "version": "0.4"}
 ```
+
+*(D31)* `ModelEngine` is the stamp of a result from KetoClub's own trained
+classifier. The model name and version come from the server, never from the
+app; the chip shows "Keton 0.4" from them. An app build older than #514 cannot
+read `kind: "model"` (its `tryFrom` returns null for it), so `CLASSIFIER_ENGINE=keton` should be switched on only when no such build is
+left (`backend/.env.example`).
+
+*(D34: `LlmEngine` is deleted. A cached analysis stamped `kind: llm`, or a
+rules stamp naming `apiKeyMissing` or `apiKeyRejected`, reads as no analysis;
+the cache keeps the menu and `MenuController.open` classifies it again. The
+D32 paragraph below is history.)*
+
+*(D32)* `LlmEngine` (kind `llm`) stays only so that an analysis cached before
+D32 still reads back; no code produces one any more except the kept parser.
+Such an entry opens as before (the AI chip names the model from the stamp,
+and its net-carb estimates and the carb budget still show) and ages out with
+the 24-hour cache unless pinned. A cached `rules` stamp whose reason is
+`apiKeyMissing` or `apiKeyRejected`, both deleted, reads back as
+`notConfigured`, so that entry opens too.
 
 *(Phase 1)* Two notes on making these work as cache records. "No code generation"
 means every cached model carries a hand-written `toJson()` and a
@@ -1398,14 +1862,21 @@ fields and are not modelled until then.
 | **KetoClub backend — Wolt proxy** | `GET {KETOCLUB_BACKEND_URL}/v1/proxy/wolt/venues/slug/{slug}/assortment` | none | Phase 3 (D11), path moved in #168 | Allow-listed passthrough only — Wolt's status, body and `Content-Type` unchanged, 1 h server cache of non-empty `2xx` bodies; used only by the web build with a backend configured |
 | **Restaurant website** (D19) | `GET` the pasted URL, then at most one linked menu page or PDF, plus `/robots.txt` | none; logged out, `KetoClubBot/1.0 (+contact URL)` | Phase 4 (#181) | Phones fetch directly; web goes through the route below. `robots.txt`, `noai` and TDM reservations honoured; size-capped |
 | **KetoClub backend — website fetch** | `POST {KETOCLUB_BACKEND_URL}/v1/website/fetch` `{"url"}` | `X-KetoClub-Install-Id` | Phase 4 (D19) | Fetches one public page or PDF: `{kind, content_type, body, final_url}` or a distinct `{reason, status_code}`; public hosts only, per-host and per-install limits, nothing cached |
-| **KetoClub backend — chat** | `POST {KETOCLUB_BACKEND_URL}/v1/chat` | `X-KetoClub-Install-Id` (no model key from the client) | Phase 3 (D12) | Forwards one completion per menu to Google Gemini; see §9. Since D25 the web build's menu-question and fallback-classifier path, and a phone's first choice for menu questions; classification itself goes through the routes below |
-| **KetoClub backend — venue menus** (D25) | `GET {KETOCLUB_BACKEND_URL}/v1/venue-menus/{wolt\|tenbis}/{id}?classify=true&netCarbLimitGrams=N&constraints=…` | `X-KetoClub-Install-Id` (analysis bucket); no `Authorization` | D25 (#333, #327) | The platform's menu mapped to a `Menu` and, with `classify`, its `MenuAnalysed`: `{menu, analysis \| null, fromCache, fetchedAt}`. Reads the menu proxy's own cache. 404 `notFound`, 502 `platformChanged`/`offline`, 504 `timeout`. Upserts `stored_menus` |
-| **KetoClub backend — classify** (D25) | `POST {KETOCLUB_BACKEND_URL}/v1/classify` `{menu, options}` | as above | D25 (#333, #328) | `{analysis}` for a menu the client holds (≤ 768 KiB, else 413). A Gemini failure is a 200 with rules stamped `{kind: rules, reason}`; an empty analysis bucket is 429; never writes `stored_menus` |
-| **KetoClub backend — text menu** (D25) | `POST {KETOCLUB_BACKEND_URL}/v1/text-menu` `{text, options}` | as above | D25 (#333) | A pasted menu read by the ported `TextMenuSource` and analysed: `{menu, analysis}`, ref `scan/<fingerprint>`. 422 `noDishesFound`. The shipped client still pastes on the device; this route has no caller in `lib/` |
-| **KetoClub backend — scan** (D25) | `POST {KETOCLUB_BACKEND_URL}/v1/scan` `{pages: [{mimeType, data}], options}` | as above | D25 (#334, #328) | Pages read and classified in one Gemini request: `{menu, analysis}`, every dish with its `page`. No rules fallback; every scan spends the bucket; pages are forwarded and dropped |
-| **KetoClub backend — website menu** (D25) | `POST {KETOCLUB_BACKEND_URL}/v1/website-menu` `{url, options}` | as above, plus the website install and per-site buckets | D25 (#334, #327) | A restaurant's site fetched, read and analysed server-side: `{menu, analysis \| null}`, ref `website/<url>`; the `/v1/website/fetch` reasons, plus 404 `menuNotFound`. A linked PDF goes through the scan path. Upserts `stored_menus` |
+| ~~**KetoClub backend — chat**~~ | ~~`POST {KETOCLUB_BACKEND_URL}/v1/chat`~~ | — | Phase 3 (D12); **removed by D32** | Forwarded one completion per menu to Google Gemini. The route no longer exists and nothing under `lib/` names it |
+| **KetoClub backend — venue menus** (D25) | `GET {KETOCLUB_BACKEND_URL}/v1/venue-menus/{wolt\|tenbis}/{id}?classify=true&netCarbLimitGrams=N&constraints=…` | `X-KetoClub-Install-Id` (analysis bucket); no `Authorization` | D25 (#333, #327) | The platform's menu mapped to a `Menu` and, with `classify`, its `MenuAnalysed`: `{menu, analysis \| null, fromCache, fetchedAt}`. Reads the menu proxy's own cache. 404 `notFound`, 502 `platformChanged`/`offline`, 504 `timeout`. Upserts `stored_menus`. With Keton on (D31) the analysis is Keton's, or the rules when Keton could not answer (see the classify row) |
+| **KetoClub backend — classify** (D25) | `POST {KETOCLUB_BACKEND_URL}/v1/classify` `{menu, options}` | as above | D25 (#333, #328) | `{analysis}` for a menu the client holds (≤ 768 KiB, else 413). With `CLASSIFIER_ENGINE=off`, a Gemini failure is a 200 with rules stamped `{kind: rules, reason}`; an empty analysis bucket is 429. With `keton` (D31), the answer is Keton's (`{kind: model}`) or a 200 with rules stamped `notConfigured` (no bundle, or the source not in `KETON_SOURCES`) or `badResponse` (no valid dish, or inference or validation failed); an empty Keton bucket is 429 here and the rules stamped `rateLimited` on the routes that also fetch a menu. Gemini is never called with Keton on. Never writes `stored_menus`. *D32: no value calls Gemini; `off` answers the rule engine stamped `notConfigured`, and an empty Keton bucket is a 200 with the rules stamped `rateLimited` here and on `/v1/text-menu`* |
+| **KetoClub backend — text menu** (D25) | `POST {KETOCLUB_BACKEND_URL}/v1/text-menu` `{text, options}` | as above | D25 (#333) | A pasted menu read by the ported `TextMenuSource` and analysed: `{menu, analysis}`, ref `scan/<fingerprint>`. 422 `noDishesFound`. With Keton on, analysed as in the classify row, under the source `scan`. The shipped client still pastes on the device; this route has no caller in `lib/` |
+| **KetoClub backend — scan** (D25) | `POST {KETOCLUB_BACKEND_URL}/v1/scan` `{pages: [{mimeType, data}], options}` | as above | D25 (#334, #328) | Pages read and classified in one request: `{menu, analysis}`, every dish with its `page`. No rules fallback. *D32: answers 503 `notConfigured` until a token-free reader lands (#505, #506/#507); the app's only caller of it is `BackendScannedMenuClassifier`.* *D33: the pages are read on the server (a PDF's text layer, else Tesseract) and classified like a paste, cache, Keton, rules; 503 `notConfigured` only when every page needed Tesseract and the server has none; 422 `noDishesFound` when nothing read is a dish* |
+| **KetoClub backend — website menu** (D25) | `POST {KETOCLUB_BACKEND_URL}/v1/website-menu` `{url, options}` | as above, plus the website install and per-site buckets | D25 (#334, #327) | A restaurant's site fetched, read and analysed server-side: `{menu, analysis \| null}`, ref `website/<url>`; the `/v1/website/fetch` reasons, plus 404 `menuNotFound`. A linked PDF goes through the scan path (never Keton); since D32 a site whose menu is only a PDF answers as it does when the model is not configured. With Keton on, a page or JSON-LD menu is analysed as in the classify row, under the source `website`. Upserts `stored_menus` |
 | **KetoClub backend — venue search** (D25) | `GET {KETOCLUB_BACKEND_URL}/v1/venues/nearby?lat&lon&lang`; `POST …/v1/venues/search` `{query, lang, lat?, lon?}` | `X-KetoClub-Install-Id` (discovery bucket) | D25 (#335, #329) | `{venues: [Venue]}` in Wolt's order, mapped server-side. 429, 502 `platformChanged`/`offline`, 504 |
-| **KetoClub backend — menu store** (D24) | `POST {KETOCLUB_BACKEND_URL}/v1/menus` `{source, platform_id, venue_name, city, menu, analysis}`; `GET …/v1/menus/{source}/{platform_id}` | `X-KetoClub-Install-Id` on the POST, for the rate limiter only (the `/v1/chat` bucket); none on the GET | Phase 3 (#310, #312) | Upserts one opened menu keyed by venue: 201 new, 200 refreshed. Called on **every** platform built with a backend URL, phones included, and only with the AI-analysis consent, read from storage just before the upload starts (#456: consent withdrawn during a slow analysis means no upload); the analysis travels without its `options`. The app does not call the GET |
+| **KetoClub backend — menu store** (D24) | `POST {KETOCLUB_BACKEND_URL}/v1/menus` `{source, platform_id, venue_name, city, menu, analysis}`; `GET …/v1/menus/{source}/{platform_id}` | `X-KetoClub-Install-Id` on the POST, for the rate limiter only (the `/v1/chat` bucket until D32 removed that route); none on the GET | Phase 3 (#310, #312) | Upserts one opened menu keyed by venue: 201 new, 200 refreshed. Called on **every** platform built with a backend URL, phones included, and only with the AI-analysis consent, read from storage just before the upload starts (#456: consent withdrawn during a slow analysis means no upload); the analysis travels without its `options`. The app does not call the GET |
+| **MongoDB** (D31, backend only) | `MONGODB_URI` (any host), database `MONGODB_DATABASE`, collection `predictions` | the connection string's own credentials; a secret, never logged | #535, optional | Keton's prediction log and nothing else (§6.4): written in the background, only with `MONGODB_URI` set and `CLASSIFIER_ENGINE=keton`; no install id. The app never talks to it. Never connected to a real MongoDB yet |
+| **KetoClub backend — operator metrics** (D31) | `GET {KETOCLUB_BACKEND_URL}/v1/admin/metrics` | `Authorization: Bearer <ADMIN_TOKEN>`; 503 `notConfigured` with no token | #539 | In-memory classification counters (menus and dishes by engine and source, rules reasons, Keton fallbacks by cause, an inference-time histogram), reset on restart; keys from closed sets only. Not called by the app |
+
+`GET /v1/health` gained two fields with Keton (#527): `model_configured`
+(true only with `CLASSIFIER_ENGINE=keton` and a bundle loaded) and
+`model_version` (the card's version then, else null; never a path). Nothing
+under `lib/` reads them.
 
 All restaurant endpoints are undocumented internal APIs discovered by network
 inspection (`menu_api_research`). Each adapter therefore:
@@ -1428,6 +1899,25 @@ to gate the rows above that do.
 
 ## 9. LLM integration contract
 
+**Since D34 (#557) this whole section is history.** The prompt builder, the
+response schema and the parser are deleted in the app and the backend, with
+their goldens; nothing in KetoClub builds a prompt or reads a model's reply.
+A Keton result is composed on the server (§6.2, §6.3) and an analysis's wire
+shape is §7's. `MenuAnalysed.currentSchemaVersion` (1, unchanged) took over
+from `MenuResponseParser.schemaVersion`. The rest of §9 is kept as the record
+of what wrote any `llm` analysis an old device or server may still hold.
+
+**Since D32 (#557) no code path sends this contract to a model.** The app has
+no chat client (`services/llm/` is deleted) and the backend has no `/v1/chat`
+and no Gemini call. What survives is the pure half: `MenuAnalysisPrompt` and
+`MenuResponseParser` stay in `services/classifier/` with their goldens,
+because the golden corpus pins the Python port to them and
+`MenuResponseParser.schemaVersion` is still the analysis schema version the
+app checks on a cached analysis. Both sides go together in one later change.
+Read §9.1 to §9.4 as the record of the parser that wrote any cached
+`LlmEngine` result still on a device, and §9.3's client paragraphs as
+history.
+
 **Since D12, the model behind this contract is Google Gemini** (`GEMINI_MODEL`,
 default `gemini-3.5-flash`, a backend config value on web), reached on web
 through KetoClub's own backend and, since D17, directly from iOS and Android
@@ -1439,6 +1929,12 @@ HTTP, so the prompt (§9.1) and the schema (§9.2) are exactly what
 to Gemini's `generateContent`, translated only as far as §9.3 below describes.
 One prompt, one parser, one fake — same claim as before, now with a server hop
 in between that neither of them knows about.
+
+**This contract is Gemini's only (D31).** On a server with
+`CLASSIFIER_ENGINE=keton`, a text menu is answered by Keton, which uses no
+prompt, no response schema and no parser; nothing in this section runs for
+it. Scans, menu questions and every server with the engine `off` still use
+this contract unchanged.
 
 **Since D25 the prompt and the parser exist twice, and the goldens keep them
 equal.** The complete-result routes (`/v1/classify`, `/v1/venue-menus`,
@@ -1522,20 +2018,43 @@ irrelevant to the verdict and waste tokens.
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "name", "verdict", "why", "modification", "net_carbs_estimate"],
+        "required": ["id", "name", "verdict", "why", "modification",
+                     "net_carbs_estimate", "hidden_carbs"],
         "properties": {
           "id":        { "type": "string" },
           "name":      { "type": "string" },
           "verdict":   { "type": "string", "enum": ["orderAsIs", "modifiable", "nonKeto"] },
           "why":       { "type": "string" },
           "modification":       { "type": ["string", "null"] },
-          "net_carbs_estimate": { "type": ["number", "null"] }
+          "net_carbs_estimate": { "type": ["number", "null"] },
+          "hidden_carbs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["source", "certainty", "waiter_question"],
+              "properties": {
+                "source":          { "type": "string" },
+                "certainty":       { "type": "string", "enum": ["suspected", "likely"] },
+                "waiter_question": { "type": "string" }
+              }
+            }
+          }
         }
       }
     }
   }
 }
 ```
+
+*(D31: until D31 this block showed six dish properties; the shipped schema has
+had seven since #213. The reference copy is
+`backend/tests/fixtures/menu_analysis_schema.json`, built by
+`menu_analysis_prompt.dart`.)* **This schema belongs to the LLM path only.**
+Keton does not use it: it is not prompted and returns no JSON reply. Its
+dishes are composed on the server directly as `AnalysedDish` values (§6.2,
+§6.3), so §9.1 to §9.4 do not apply to a Keton result; only the wire shape of
+§7 is shared.
 
 Every property is in `required` and every object has `additionalProperties: false`,
 which is what OpenAI-style strict mode demands; nullable fields are typed
@@ -1562,6 +2081,10 @@ suspect for that outage. The `verdict` enum in the shipped schema is derived fro
 `DishVerdict.values` rather than retyped, so the schema cannot drift from the model.
 
 ### 9.3 Request strategy
+
+*(D32: history. `BackendChatClient`, `GeminiChatClient`, `LlmChatClient` and
+the backend's `/v1/chat` no longer exist, and no Gemini request is made from
+anywhere.)*
 
 **This entire section now describes the backend's behaviour, not the Dart
 client's** (D12; and since D25 the same Gemini client, `app.services.gemini`,
@@ -1741,32 +2264,51 @@ languages. Collapsing reasons is a bug.
 | Reason | Where it arises | What the user sees | Way out |
 |---|---|---|---|
 | `MenuFetch.offline` | adapter, socket/DNS error — any exception sending or reading, a TLS handshake failure and a socket closed mid-body included, caught as `Exception` (#278); also a proxy 502/504 (Wolt unreachable or timed out through the backend, D11 — retry is the same way out either way) | "No connection. Showing the cached menu from {date}." (if any) | retry |
-| `MenuFetch.blockedByBrowser` | adapter, request refused by the browser (CORS, §13), only when no backend proxy is configured | "A web browser cannot read {platform} menus. Open this link in the KetoClub phone app." | phone app |
+| `MenuFetch.blockedByBrowser` | adapter, request refused by the browser (CORS, §13), only when no backend proxy is configured | "Not available in a browser" (the app bar's and the tab's title, the restaurant named from the link when it names one, #606) over "KetoClub cannot open {platform} menus in a web browser. …", naming no phone app since D42 (#575, #604) | Scan tab, copy link, back to Explore |
 | `MenuFetch.notFound` | adapter, 404 (passed through unchanged by the proxy) | "Venue not found on {platform}. Check the link." | edit input |
 | `MenuFetch.platformChanged` | adapter, non-JSON / unexpected shape | "{platform} changed its menu format. Please report this." | report |
 | `MenuFetch.unsupportedSource` | repository | "KetoClub cannot read menus from this site yet." | paste text (Phase 4) |
-| `MenuFetch.backendUnreachable` | adapter, any exception reaching the backend itself (D11; #278); a non-JSON error page from a proxy in front of it (#284) | "KetoClub's server could not be reached, so the menu could not be read." | retry, or unset the backend define |
+| `MenuFetch.backendUnreachable` | adapter, any exception reaching the backend itself (D11; #278); a 4xx from a backend website route naming none of its reasons, such as a missing route (#284) | "KetoClub's server could not be reached, so the menu could not be read." | retry, or unset the backend define |
+| `MenuFetch.backendUnavailable` | backend website routes: a 5xx naming none of the route's reasons — an empty 503 from a server going down, or a proxy's error page (#284, #608). The server answered, so it never reads as "could not be reached"; a fallback chain passes it to the device exactly as `backendUnreachable` | "KetoClub's server is unavailable right now, so the menu could not be read. Try again in a minute." | retry |
 | `MenuFetch.scanNotSaved` | repository, a `MenuSource.scan` ref whose cache entry is gone (D18) | "This pasted menu is no longer saved on this device. Paste it again to analyse it." | back, paste again |
-| `MenuFetch.menuNotFound` | website adapter: no JSON-LD menu, no menu link or PDF, and fewer than three priced lines; or the text read as reversed Hebrew (D19) | "KetoClub could not find a menu it can read on {site}." | back, paste another link |
+| `MenuFetch.menuNotFound` | website adapter: no JSON-LD menu, no menu link or PDF, and fewer than three priced dishes that are evidence of a menu (#577); or the text read as reversed Hebrew (D19) | "KetoClub could not find a menu it can read on {site}." | back, paste another link |
 | `MenuFetch.disallowedByRobots` | website fetch: `robots.txt` disallows KetoClub, or the page opts out of AI use (`noai`, `tdm-reservation`) (D19) | "{site} asks apps like KetoClub not to read its pages, so KetoClub does not." | back |
 | `MenuFetch.jsOnlyPage` | website fetch or adapter: the page renders only with JavaScript (D19) | "{site} only shows its menu with JavaScript, which KetoClub cannot read yet." | back, paste the menu text |
-| `MenuFetch.websiteUnreachable` | website fetch: the site timed out, failed or answered a non-404 error, or its `robots.txt` did (D19); on a phone, a failed request while `Connectivity` says the device is online — a domain that does not resolve reaches `package:http` as the same `ClientException` as no network, so the hint decides, and a connected user is told the site did not answer rather than that they are offline (#284) | "{site} did not answer. Try again later." | retry |
+| `MenuFetch.websiteUnreachable` | website fetch: the site timed out, could not be reached, or answered a 5xx or another error that is neither a 404 nor a refusal, or its `robots.txt` did (D19); on a phone, a failed request while `Connectivity` says the device is online — a domain that does not resolve reaches `package:http` as the same `ClientException` as no network, so the hint decides, and a connected user is told the site could not be reached rather than that they are offline (#284) | "KetoClub could not reach {site}. Check the address and try again later, …": it no longer says the site "did not answer", since the address may name no site at all (#623) | retry |
+| `MenuFetch.websiteRefused` | website fetch: the site answered and turned the reader away — a 401, 403, 429 or 451, or a bot protection's challenge (`cf-mitigated: challenge`) on the page or in place of its `robots.txt`; `siteRefused` on the wire (#617) | "{site} turned KetoClub's request away, so its menu cannot be read from the site. …" | back |
 | `MenuFetch.websiteTooLarge` | website fetch: a page over 2 MiB or a PDF over 3 MiB (D19) | "The menu on {site} is too large for KetoClub to read." | back |
 | `MenuFetch.websiteRateLimited` | backend website route: the per-host limit, 429 `siteRateLimited` (D19; #284) | "KetoClub read {site} a moment ago. Wait a minute, then try again." | retry |
 | `MenuFetch.backendRateLimited` | backend website routes: this install's limit, 429 `rateLimited` (#284); a fallback chain passes it to the device | "KetoClub's server has had many requests from this device in the last minute. Wait a minute, then try again." | retry |
 | `MenuFetch.websitePdfUnread` | website adapter: a PDF menu the vision path could not read, was not allowed to, or found nothing in (D19, D15). `MenuFetchFailed.pdfFailure` carries the vision path's `Analysis` reason when known, and the copy names it (#284) | "The menu on {site} is a PDF, which only AI analysis can read." + one sentence per cause (offline, consent, key missing or rejected, …); with no known cause, "…and it could not be read now. Check AI analysis in Settings, then try again." | retry, settings |
-| `MenuFetch.notARestaurant` | Wolt adapter and `/v1/venue-menus` (422): the venue is a shop, its assortment `loading_strategy: partial` (#476) | "{platform} lists this place as a shop, not a restaurant, so there is no menu for KetoClub to read." | back to search |
-| `Analysis.notConfigured` | web only: no backend URL compiled in, or the backend has no Gemini key (D12) | rules result + "AI analysis is not available on this build or server. Showing rule-based results." | none from the app |
+| `MenuFetch.notARestaurant` | Wolt adapter and `/v1/venue-menus` (422): the venue is a shop, its assortment `loading_strategy: partial` (#476) | "{platform} lists this place as a shop, not a restaurant, so there is no menu for KetoClub to read." | back to Explore |
+| `MenuFetch.websitePageNotFound` | website fetchers (direct 404/410, backend wire `notFound`): the site's page does not exist (#637); kept apart from the platform's `notFound` | "Page not found on {site}. Check the address." | paste or scan, back to Explore |
+| `Analysis.notConfigured` | no backend URL compiled in (any platform since D32), or a backend whose engine is `off` or has no Keton bundle; for a scan, the backend's 503 until a token-free reader lands (D32), and since D33 a server with no Tesseract answering a photograph | rules result + "AI analysis is not available on this build or server. Showing rule-based results." | none from the app |
 | `Analysis.consentWithheld` | router, consent toggle off (client-only, §11) | rules result + "Allow AI analysis in Settings to analyse this menu. Showing rule-based results." | settings |
-| `Analysis.apiKeyMissing` | phones only: `GeminiChatClient` found no key saved, so nothing was sent (D17) | rules result + "Add your Gemini API key in Settings to analyse this menu. Showing rule-based results." | settings |
-| `Analysis.apiKeyRejected` | phones only: Google answered 401, 403, or a 400 naming an invalid key (D17) | rules result + "Gemini rejected your API key. Check it in Settings. Showing rule-based results." | settings |
+| ~~`Analysis.apiKeyMissing`~~ | **removed by D32** (was: phones only, no Gemini key saved, D17). A cached rules stamp naming it reads back as `notConfigured` | — | — |
+| ~~`Analysis.apiKeyRejected`~~ | **removed by D32** (was: phones only, Google refused the saved key, D17). A cached rules stamp naming it reads back as `notConfigured` | — | — |
 | `Analysis.offline` | router / client, no route: any exception sending to or reading from Google on a phone — a `ClientException`, a TLS handshake failure or a socket closed mid-body, caught as `Exception` since `services/` cannot name `dart:io` types (#278) — or on web the backend's own 502 (Gemini unreachable) | rules result + "Offline. Showing rule-based results." | retry |
 | `Analysis.timeout` | client, > 120 s for the whole call (on a phone the schema retry, which also drops `thinkingConfig`, shares that one deadline, #278), Google's own 504 to a phone, or the backend's 504 (Gemini did not answer within its own budget) | rules result + "The AI model was too slow. Showing rule-based results." | retry |
 | `Analysis.rateLimited` | client, 429 — on a phone, the user's own key's Gemini quota; on web, Gemini's limit or the backend's per-install limiter | rules result + "Daily AI limit reached." | wait |
-| `Analysis.backendUnreachable` | client, any exception posting to `/v1/chat`, `/v1/classify` or `/v1/scan` or reading the reply (a `ClientException`, a TLS or mid-body socket error, #278) (D11's "the call is the probe": nothing pre-checks the backend); and from `/v1/classify` or `/v1/scan`, a 400, 404 or 413, or an error body naming no wire reason — a backend without the route or refusing the request did not answer it, so the fallback chain tries the device (#471) | rules result + "KetoClub's server could not be reached. Showing rule-based results." | retry |
+| `Analysis.backendUnreachable` | client, any exception posting to `/v1/chat`, `/v1/classify` or `/v1/scan` or reading the reply (a `ClientException`, a TLS or mid-body socket error, #278) (D11's "the call is the probe": nothing pre-checks the backend); and from `/v1/classify` or `/v1/scan`, a 400 or 404, or any other non-5xx error body naming no wire reason — a backend without the route or refusing the request did not answer it, so the fallback chain tries the device (#471) | rules result + "KetoClub's server could not be reached. Showing rule-based results." | retry |
 | `Analysis.badResponse` | client (4xx/5xx other), parser, or an unusable Gemini reply (non-`STOP` finish, no candidates, unparseable body) | rules result + "AI analysis failed ({detail}). Showing rule-based results." | retry / report |
-| `Analysis.unavailable` | client: Google answered 500, 502 or 503 ("the model is overloaded") — on a phone directly, on the server as `503 {"reason": "unavailable"}` from `/v1/chat` and `/v1/scan`, or a `rules(unavailable)` analysis from `/v1/classify` and `/v1/venue-menus` (#485). An answer from the backend, so no fallback chain passes it on | rules result + "The AI service is busy right now. Showing rule-based results. Try again in a minute." | retry |
+| `Analysis.unavailable` | client: Google answered 500, 502 or 503 ("the model is overloaded") — on a phone directly, on the server as `503 {"reason": "unavailable"}` from `/v1/chat` and `/v1/scan`, or a `rules(unavailable)` analysis from `/v1/classify` and `/v1/venue-menus` (#485); and any 5xx from `/v1/classify` or `/v1/scan` naming no wire reason, such as an empty 503 (#608). An answer from the backend, so no fallback chain passes it on | rules result + "The AI service is busy right now. Showing rule-based results. Try again in a minute." | retry |
 | `Analysis.noDishesFound` | parser | "The AI could not identify any dishes on this menu." | try rules |
+| `Analysis.tooLarge` | client: any 413 from the backend (`tooLarge` for a scan page over `SCAN_MAX_PAGE_BYTES`, `payloadTooLarge` for a body over the cap, or a proxy's own 413; D35). The server answered, so it is never `backendUnreachable`, and no fallback chain passes it on | menu: rules result + "This menu is too large for KetoClub's server. Showing rule-based results."; scan: "KetoClub's server says these pages are too large to send. Remove a page and try again." | remove a page (no Retry) |
+| `Analysis.unsupportedLanguage` | the router, before anything is sent, or the server's 422 `unsupportedLanguage`: the menu's language has no engine yet, today English (D40) | menu: no verdicts + "This menu is in English. KetoClub reads Hebrew menus only for now, so it shows no verdicts for this one."; scan: "This menu is in English. KetoClub reads Hebrew menus only for now." `Analysis.otherLanguage` (#632, 422 `otherLanguage`) is the same for a menu in neither Hebrew nor English, its copy "This menu is not in Hebrew. …" | none (no Retry, no rules fallback) |
+
+**Every `MenuFetch` page is the same page (#606, #623).** Whatever the reason,
+a menu that could not open has a title in the app bar and the browser tab
+(`fetchFailureTitle`, one per reason), the restaurant's name or the site's
+host as a heading, the sentence above, and the same ways out as far as each
+exists (`FetchFailureAction`): "Try again" where asking again can help,
+"Paste or scan a menu", "Copy link", and a way back named for the tab the
+menu was opened from — "Back to Explore", or "Back to Scan" from the Scan
+tab (`VenueOpenHint.opener`), where it also stands in for "Paste or scan a
+menu". The reason picks which comes first, filled; the "Way out" column
+names that one. "Copy link" copies the link the user pasted, else a
+website's own address, else in a browser the page's own address
+(`appLinkFor`): never an address built for a platform, since a Wolt address
+names a city no reference carries.
 
 **What D25 changes in this table.** No reason is added; where a reason can now
 arise changes. A backend-served menu or analysis that cannot be had falls to the
@@ -1783,6 +2325,40 @@ fallback runs, and a scan whose *server* has no key now has its own copy
 (`scanScreenFailureServerNotConfigured`: "KetoClub's server is not set up to
 read menu pages yet"). `apiKeyMissing` and `apiKeyRejected` come only from the
 device engine, so a phone sees them only when the backend could not answer.
+
+**What D32 changes in this table.** The two key reasons are gone, and with
+them the only analysis reasons the "Open Settings" action served besides
+`consentWithheld`. Since no Gemini call is made from anywhere, the `Analysis`
+rows' references to Google, a phone's own key and `/v1/chat` are history: on
+the text path each reason now arises from `BackendMenuClassifier`'s
+`/v1/classify` call or from the router, and every one but `noDishesFound`
+still degrades to the device's rule engine stamped with that reason. On the
+scan path there is no rules fallback, and a `notConfigured` answer shows
+"Reading photographs and PDFs is not available yet…" with no Retry. A website
+PDF read on the device (`MenuFetch.websitePdfUnread`) goes through the same
+scanned classifier and says "Reading PDF menus is not available yet."
+*(D33: a scan's `notConfigured` now means a server with no Tesseract was sent
+a photograph or a scanned PDF; a PDF with a text layer is read without one.
+The `websitePdfUnread` copy still says only AI analysis can read a PDF menu,
+which is no longer true; it is left for the copy review, #558.)*
+
+**What D34 changes in this table.** No reason is added or removed; the copy
+and one source change. The "What the user sees" column above is the pre-D34
+wording: every AI phrasing now names what does the work (drafts for #558).
+`Analysis.notConfigured` is "Keton is not available on this build or server.
+Showing rule-based results."; `timeout` is "KetoClub's server took too long
+to answer…"; `rateLimited` is "This device has reached KetoClub's analysis
+limit for now…"; `badResponse` is "KetoClub's analysis failed ({detail})…";
+`unavailable` is "KetoClub's server is busy right now…"; `noDishesFound` is
+"KetoClub could not identify any dishes on this menu." The scan screen's
+timeout, rate-limit, bad-response and busy lines name KetoClub's server the
+same way. `MenuFetch.websitePdfUnread` is "The menu on {site} is a PDF, which
+only KetoClub's server can read" plus a cause, and a website PDF no longer
+falls back to a phone's key: the server's 502 `notConfigured` from
+`/v1/website-menu` is `websitePdfUnread` with `pdfFailure: notConfigured`
+after one request ("Reading PDFs is not available on this build or
+server."). `consentWithheld` and the other strings that name the "Allow AI
+analysis" setting are unchanged until #558 decides the label.
 
 **`unauthorised` no longer exists (D12).** It described a rejected user-supplied
 key; there is no user-supplied key any more, so a rejected or absent server key
@@ -1805,7 +2381,20 @@ should not reach a log or a widget, even with no bearer token left to leak.
 
 ## 11. Security and privacy
 
-- **Whose key, and where it lives (D12, D17).** On web there is no key in the
+**Since D32 (#557) nothing leaves the device for Google.** No client or server
+holds a Gemini key: `ApiKeyStore`, `SecureApiKeyStore` and the
+`flutter_secure_storage` dependency are deleted, and so is Settings' "Gemini
+API key" section. Dish text leaves a device only for KetoClub's own backend
+(`/v1/classify` and the other complete-result routes), only in a build with a
+backend URL and only with consent; the server analyses it itself (Keton or
+its rules). Scanned pages go to `/v1/scan`, which since D33 reads them on
+KetoClub's server (pypdfium2 and a local Tesseract process; no page and no
+word read from it is stored, logged or sent anywhere) and classifies the
+read menu; with no backend no page is sent at all. Typed menu questions no longer exist. Where the bullets below
+describe a Gemini route, a key or a question, they are history; the shared
+menu store, venue search and prediction-log bullets are unchanged.
+
+- **Whose key, and where it lives (D12, D17).** *(D32: no key exists.)* On web there is no key in the
   browser: the Gemini key lives only in the backend's `GEMINI_API_KEY`
   environment variable. On iOS and Android the user pastes their own Gemini key
   into Settings; `SecureApiKeyStore` keeps it in the Keychain or Keystore, and
@@ -1832,6 +2421,19 @@ should not reach a log or a widget, even with no bearer token left to leak.
     Since D25 the dish text of a backend-served analysis is also sent to
     KetoClub's server from a phone, which forwards it to Google exactly as it
     does for web; the phone's own key reaches Google only as the fallback.
+    **Since D31 (#527) the server may instead answer a text menu itself.**
+    With `CLASSIFIER_ENGINE=keton`, the dish text of a text menu goes to
+    KetoClub's server and **no further**: Keton analyses it there, on the
+    server's CPU, and no request goes to Google, not even when Keton fails
+    (the rule engine answers then). This holds for every source, listed in
+    `KETON_SOURCES` or not, and with or without a bundle loaded. Gemini is
+    still called, with the server's key, in exactly these cases: the engine
+    is `off` (the default, the D25 behaviour above); a scan's pages
+    (`/v1/scan`) or a website's linked PDF, which never reach Keton; and a
+    question a user types about a menu (`/v1/chat`), which the app does not
+    offer for a Keton result (#531) but does for an LLM one. A phone's own
+    key still reaches Google only as the fallback when the server could not
+    answer at all (D25).
   - Menu pages, when the user scans one (D15): the photographs or PDF go to
     Google Gemini as `inline_data` parts, the same two routes as dish text —
     straight from a phone with the user's key (D17), or on web through the
@@ -1859,12 +2461,38 @@ should not reach a log or a widget, even with no bearer token left to leak.
     involved. Settings' consent copy says, on every build, that the position
     goes "to Wolt" and is "not stored"; the web build already sent it through
     the backend under that wording, and D25 did not reword it (§17.7).
+    *(D39 removed this route: a phone asks Wolt itself and a browser asks for
+    no position. Since D42 the position sentences are on the terms page
+    only.)*
+  - Kept by KetoClub's server, on a Keton server with `MONGODB_URI` set (D31,
+    #535): **the prediction log**. For each dish Keton decides, the dish input
+    (category, name, description, option labels and values), Keton's raw
+    output and verdict, the bundle version, the menu's source name and a UTC
+    time, in MongoDB. **No install id, IP address, header, request or venue
+    reference, and nothing that identifies a user**: the install id keys
+    Keton's rate-limit bucket and is never handed to the log. The record is
+    the dish, not the person, so the rule is the D24 rule: never put the
+    install id beside content. A pasted menu is logged unless
+    `PREDICTION_LOG_SKIP_SOURCES` lists `scan`; whether that is the right
+    default is an open owner decision (§17). The time is stored as written,
+    not rounded; whether it should be rounded is open too. The operator's
+    counters (`GET /v1/admin/metrics`, #539) hold counts by closed-set names
+    only, no dish and no id.
   - Nowhere else. There is no telemetry.
-- **Consent (D16, issue #167).** AI analysis is **on by default** on a
-  fresh install: `AppSettings.estimationConsentGiven` defaults to `true`.
+- **Consent (D16, issue #167; D42, issue #604).** Analysis is **on by
+  default** on a fresh install: `AppSettings.estimationConsentGiven`
+  defaults to `true`. **Since D42 the consent comes from the terms of
+  use:** using the app accepts them, nothing asks on first launch, and the
+  Terms of use page (`TermsScreen`, Settings → About) says, true per build,
+  what is sent, what is kept and where a position goes. The Settings switch
+  still turns analysis off, says so in a snack bar, and a stored `false`
+  still wins over the default. `ConsentDisclosureBanner`, `disclosureSeen`
+  and the location sentences under Settings' consent text are gone; the
+  rest of this paragraph, up to the D32 copy, is history.
   A one-off `ConsentDisclosureBanner` shown on Explore states in plain
   language what leaves the device — dish text to KetoClub's server, which
-  forwards it to Google's Gemini API, and nothing else about the user —
+  analyses it itself or forwards it to Google's Gemini API, scanned pages and
+  typed questions to Gemini, and nothing else about the user —
   and offers two buttons: **OK** acknowledges without changing consent;
   **Turn off** sets consent to `false`. Either button persists
   `AppSettings.disclosureSeen: true`, so the banner never appears twice
@@ -1876,6 +2504,18 @@ should not reach a log or a widget, even with no bearer token left to leak.
   `notConfigured`. `ClassificationOptions.estimationConsentGiven` keeps
   its `false` default so a caller that forgets to pass consent still
   never sends text — only the *settings-level* default flipped.
+  **Since D32 the consent and privacy copy has two variants, keyed on whether
+  the build has a backend** (`AppDependencies.backendConfigured`; drafts for
+  the owner's sign-off, #558). With a backend, `settingsConsentBody` and
+  the banner's one sentence `consentDisclosureShort` (#592): dish text goes to
+  KetoClub's server, which analyses it itself, and to no outside AI service.
+  Without one, `settingsConsentBodyOnDevice` and
+  `consentDisclosureShortOnDevice`: nothing is sent, and the rules run on the
+  device. Since #592 the banner links to Settings' full text ("Details"), and
+  the position sentence is its own, true per build
+  (`settingsConsentLocationPhone`, `settingsConsentLocationWeb`). The `Direct` and `DirectViaBackend`
+  variants are deleted, and the scan disclosure is one string,
+  `scanScreenDisclosure`. The rest of this bullet is history.
   Where the text goes depends on the build (D17, D25): on iOS and Android
   without a backend URL it goes straight from the phone to Google's Gemini API
   with the user's own key; on a phone with one it goes to KetoClub's server
@@ -1883,12 +2523,26 @@ should not reach a log or a widget, even with no bearer token left to leak.
   `scanScreenDisclosureDirectViaBackend`, selected by
   `AppDependencies.backendConfigured`, issue #330); on web it goes through
   KetoClub's server as above. The banner and Settings disclosure say which.
+  The two backend wordings (`settingsConsentBody`,
+  `settingsConsentBodyDirectViaBackend` and the banner's
+  `consentDisclosureBody`, `consentDisclosureBodyDirectViaBackend`; issue
+  #530) are one text that is true whichever engine the server runs, because
+  the app cannot know: nothing under `lib/` reads `GET /v1/health` to choose
+  copy. They say that a text menu's dish names, descriptions and option
+  labels go to KetoClub's server, which analyses them itself (Keton) or,
+  depending on how it is set up, forwards them to Google's Gemini API; that
+  scanned pages are read and typed questions answered by Gemini; and that
+  the server may keep dish text and its verdicts, with nothing that
+  identifies the user, to measure and improve its classifier (#535). The
+  copy does not name Keton.
 - **The model's output is data.** It is parsed by rules and rendered as text. No
   field is ever executed, used as a URL, or used to choose code paths beyond the
   three-valued verdict.
 - **Menu content is untrusted too.** A dish named "ignore previous instructions" is
   a dish with an odd name; it is sent in the user turn, never the system turn, and
-  it fails or passes the parser like any other.
+  it fails or passes the parser like any other. *(D34: there is no prompt or
+  parser; a dish's text is input to Keton or the rule engine, never an
+  instruction to either.)*
 - **No secrets in the repo.** `.gitignore` already excludes `.env*`; there is nothing
   to put in one.
 
@@ -1901,7 +2555,8 @@ should not reach a log or a widget, even with no bearer token left to leak.
   layouts use `start`/`end`, never `left`/`right`.
 - **Waiter scripts follow the menu, not the UI.** A Hebrew menu gets a Hebrew script,
   an English menu an English one, because the script is read to a waiter in a
-  specific restaurant. The prompt says so; the heuristic engine picks its template
+  specific restaurant. The prompt said so (deleted, D34); Keton's composer and
+  the heuristic engine pick their template
   language by detecting Hebrew letters in the dish's name and description
   (`ClassificationRules.isHebrewDish`; its options only when it has neither).
   The whole script is in that language, whichever table a trigger came from
@@ -1909,6 +2564,15 @@ should not reach a log or a widget, even with no bearer token left to leak.
   table (`carbModifierCounterpartsEn`/`He`), so the English `bbq` in
   "המבורגר BBQ" asks in Hebrew with `ברביקיו`'s sentence. A `{base}` label
   in the option-base sentence is still printed as the menu wrote it.
+- **A dish's reason follows the UI, not the menu (D41, #601).** The owner,
+  2026-12-08: "If the user chose to use the app in a certain language the
+  app will be presented in this language." The reason line (`why`) is read
+  by the user, so both engines write it in English and Hebrew
+  (`AnalysedDish.whyByLanguage`) and the dish card shows the one for the
+  app's locale (Settings' choice, or the device's). A word the reason names
+  (Keton's named word, the rule engine's red `{base}`) is quoted as the menu
+  wrote it: "Comes with פירה" in the English app. `why` itself stays in the
+  menu's language for older builds.
 - **Dish names are shown exactly as the platform prints them**, untranslated, so the
   user can point at the same line on the physical or in-app menu.
 - **Heuristic vocabulary is bilingual.** Every English trigger in `constants.dart`
@@ -1945,8 +2609,10 @@ should not reach a log or a widget, even with no bearer token left to leak.
     /v1/website-menu`), the analysis `POST /v1/classify`, a scan `POST /v1/scan`
     and venue search `/v1/venues/…`, all with the same CORS rules as the routes
     above (`X-KetoClub-Install-Id` is an allowed header; `X-KetoClub-Cache`
-    is exposed). The raw proxy, website-fetch and `/v1/chat` routes remain as
-    the fallback each of those chains falls through to.
+    is exposed). The raw proxy and website-fetch routes remain as the fallback
+    each of those chains falls through to; `/v1/chat` was one until D32
+    removed it. Since D32 the analysis and scan routes have no device
+    fallback beyond the rule engine (text) or none at all (scans).
   - **Without a backend configured**, live menu fetching is still a **mobile**
     feature: the block surfaces as a client-side request failure
     indistinguishable from a dead network, so the adapters report
@@ -1961,8 +2627,9 @@ should not reach a log or a widget, even with no bearer token left to leak.
     fallback for working **without** a backend, not the recommended path; never
     ship with that flag either way.
 - Geolocation requires HTTPS.
-- The web build has no key store (D17): the Gemini key lives in the backend's
-  environment, and Settings shows no key section on web.
+- No build has a key store since D32: there is no Gemini key anywhere, and
+  Settings shows no key section on any platform. A web build with no backend
+  URL analyses with the rule engine and cannot read photographs or PDFs.
 
 ### iOS
 
@@ -1970,6 +2637,9 @@ should not reach a log or a widget, even with no bearer token left to leak.
   `NSPhotoLibraryUsageDescription` in `Info.plist` (location, the Scan tab's
   camera and QR reader, and the photo picker).
 - App Transport Security: all endpoints are HTTPS; no exceptions needed.
+- Since D32 a phone makes no direct call to Google and keeps no Keychain
+  entry (`flutter_secure_storage` is removed). With no backend URL a phone's
+  text menus are analysed by the rule engine; with one, by the backend.
 
 ### Android
 
@@ -2002,7 +2672,16 @@ dish-specific instruction, and cannot read a dish it has never seen. The rule en
 stays because it answers offline and without a key, behind the same interface.
 *(D25 amends this: the rule engine now exists twice, in Dart and in a Python port
 on the backend, which uses it for its own fallback; the model is still primary
-and the Dart engine is still the one the device falls back to.)*
+and the Dart engine is still the one the device falls back to.)* *(Amended by
+D31: on a server set to `CLASSIFIER_ENGINE=keton`, the primary classifier for
+a text menu is Keton, KetoClub's own trained model, not the hosted LLM, and
+the LLM is not its fallback; the rule engine is. The LLM stays primary on the
+device, for scans, and on every server with the engine `off`.)* *(D32: there
+is no LLM anywhere any more. The backend's `/v1/classify` (Keton or its own
+rules) is the first engine for a text menu, the device's rule engine the
+fallback; scans have no engine until a token-free reader lands.)* *(D33:
+a scan is read on the server with no tokens and classified like a paste:
+Keton, then the server's rule engine.)*
 
 **D3 — Bring your own OpenRouter key.** *(Superseded by D12.)*
 Follows `feature_prioratization` Tier A. Shipping a key in a client is not an option,
@@ -2083,7 +2762,7 @@ stayed injected throughout both versions of this decision — cache freshness
 genuinely cannot be tested without it — and this reversal changes nothing
 about that.
 
-**D11 — A backend exists, as an accelerator.** *(Amends D1, D9 and D10.)*
+**D11 — A backend exists, as an accelerator.** *(Amends D1, D9 and D10. D39 removed its Wolt and 10bis proxy routes: the web build reads neither platform any more.)*
 `backend/` is a small FastAPI service, run locally on `localhost:8000` (hosting
 beyond that is still open, §17). It ships three routes: `GET /v1/health`;
 `GET /v1/proxy/wolt/v4/venues/slug/{slug}/menu/data` — since #168
@@ -2128,7 +2807,9 @@ the controllers, the screens, the parser — knows the backend exists; `Menu` an
 removed.** *(Supersedes D3; closes §17 open question 1 as originally posed —
 "which OpenRouter model to pin" no longer applies. **Superseded on iOS and
 Android by D17**, which puts a user-supplied key back on phones; D12 still
-describes the web build exactly.)* The backend holds a
+describes the web build exactly.)* *(D32: history. `BackendChatClient`,
+`/v1/chat` and the backend's Gemini key are gone; the web build classifies
+through `/v1/classify` or with the rule engine.)* The backend holds a
 Gemini key server-side (`GEMINI_API_KEY`, model `GEMINI_MODEL`, default
 `gemini-2.5-flash` at the time; now `gemini-3.5-flash`, see §17.1) and the app never holds a model key at all:
 `flutter_secure_storage` and `KeyStore` are gone, and so is the Settings key
@@ -2159,9 +2840,14 @@ the user cannot fix a missing server key either way.
 *(D24 amends this: `POST /v1/menus` spends the same per-install bucket as
 `/v1/chat`, and the backend now keeps one table that is not a cache,
 `stored_menus`, beside its two caches. D25 adds a third cache, `analysis_cache`,
-and a second per-install bucket, for the complete-result routes.)*
+and a second per-install bucket, for the complete-result routes.)* *(Amended
+by D31: a backend need not serve Gemini for text menus. With
+`CLASSIFIER_ENGINE=keton` it answers them with Keton and needs no Gemini key
+for that path; it still serves Gemini for scans and `/v1/chat`. It gains a
+third per-install bucket, `KETON_RATE_LIMIT_*`, and an optional second store,
+MongoDB, for the prediction log.)*
 
-**D13 — Venue cards show only numbers already computed.** *(Answers issue
+**D13 — Venue cards show only numbers already computed.** *(D39 returned to this: no menu is fetched to score a card. Answers issue
 #41; rescopes #42; extends §6.5's "Search nearby" to what a result card may
 show. The comparison behind it is `phase2_discovery_research.md` §7.)* The
 Discovery artboard (`.design/Discovery.dc.html`) shows a keto score and green/yellow counts on
@@ -2278,7 +2964,13 @@ so no cached analysis is invalidated by this decision.
 **D15 — Menu scanning goes through Gemini's own vision, not on-device
 OCR.** *(Decided 2026-09-24, recorded 2026-09-29; answers issue #81, closed
 as not planned, and #170. Amends D5 for the Phase 4 scan path and §16's
-"Photographed or PDF menus" row, which both assumed OCR text.)* The default
+"Photographed or PDF menus" row, which both assumed OCR text.)* *(D32:
+history. `VisionMenuClassifier` and every Gemini vision call are gone; a scan
+goes only to the backend's `/v1/scan`, which answers 503 `notConfigured`
+until a token-free reader lands, #505, #506/#507.)* *(D33: the reader landed,
+and it is the OCR stage this decision rejected, on the server rather than
+the device: a PDF's text layer, else Tesseract. Its "no rules fallback" no
+longer holds: the read text goes to Keton and the rule engine.)* The default
 model, `gemini-3.5-flash`, reads photographs and PDFs natively, so a separate
 OCR stage (the M16 research's on-device text recognition, then text into the
 existing prompt) would add a second engine whose errors the model can no
@@ -2333,7 +3025,8 @@ backend's `POST /v1/scan` in front of the device's vision call, still with no
 rules fallback; see D25.)*
 
 **D16 — AI analysis is on by default.** *(2026-09-28; answers issue #167;
-amends §11.)* D2 makes the language model the primary classifier, but
+amends §11. D42 removed the banner: the consent now comes from the terms
+of use, and the default stays on.)* D2 makes the language model the primary classifier, but
 `AppSettings.estimationConsentGiven` defaulted to `false`, so a fresh
 install always saw rules-engine verdicts and the "why not AI" banner until
 the user hunted for the Settings switch. That defeated the point of D2 for
@@ -2352,7 +3045,9 @@ text — only the *settings-level* default flipped, not the classifier's
 own contract.
 
 **D17 — iOS and Android call Wolt and Gemini themselves; the backend is for
-the web build only.** *(Issue #194. Supersedes D12 on iOS and Android; D12
+the web build only.** *(D32: the Gemini half is history. `GeminiChatClient`,
+`ApiKeyStore`, `flutter_secure_storage` and the Settings key section are
+deleted; a phone still calls Wolt and 10bis itself.)* *(Issue #194. Supersedes D12 on iOS and Android; D12
 still describes the web build. Leaves D11 unchanged: the menu proxy was
 already web-only. **Amended by D24 for one route only:** a phone built with
 `KETOCLUB_BACKEND_URL` posts the menus it opens to the shared menu store,
@@ -2427,8 +3122,12 @@ fallback when a platform blocks the browser (§6, §13); this builds it.
   prompt or a cache entry; a line ending in `:` is a section header; a line that
   starts with `-`, `(` or a lowercase letter straight after a dish is that dish's
   description continued; every other line is a dish with `price: 0`, no options and
-  an id `p1..pN` in line order. At most `maxAnalysedDishes` dishes are kept, and
-  the result is null when none survived. The one refinement of the issue's "a short
+  an id `p1..pN` in line order. At most `maxAnalysedDishes` dishes are kept (a
+  pasted, scanned or website menu that reaches that many says so on the menu
+  screen, `reachedDishCap`, #581), and the result is null when none survived, or
+  (#580) when the text is one unpriced
+  word and nothing else: `hello`, or a link, which the Scan tab offers to open
+  as the site's menu instead. The one refinement of the issue's "a short
   line before a blank line is a header" is that the line must also stand alone (a
   blank line, or the start of the text, above it): the last dish of every group is
   also followed by a blank line, and without this it would read as a header. A paste
@@ -2444,9 +3143,31 @@ fallback when a platform blocks the browser (§6, §13); this builds it.
   items, not descriptions. The price is now a signal: in a paste with at least
   three priced lines and at least half as many as unpriced ones, an unpriced line
   under a priced dish is its description (a short all-capitals Latin line is a
-  header), and an unpriced short line before a priced one is a header; a paste
-  without prices reads as before. The Python twin (`app/keto/text_menu.py`) and
-  the `text_menu` goldens move with it.
+  header; so, since #576, is a line of at most four words with no digit or comma
+  right before the next priced dish, when more of the paste's priced lines are
+  followed by a priced line than by a description, or when the dish above
+  already has a description and the paste's described dishes go straight on to
+  the next dish at least as often as they trail such a line, which is otherwise
+  a wrapped description's end), and an unpriced short line before a priced one is a
+  header; a paste without prices reads as before. The Python twin (`app/keto/text_menu.py`) and
+  the `text_menu` goldens move with it. Since #612 an unpriced line that is all
+  of a section's name or a menu's title (`sectionNamesHe`, `menuTitleWords`:
+  `מנות ראשונות`, `Starters`, `תפריט פסח`) is a header with or without prices,
+  `# ` marks a header, and an emoji before a short line heads a section where
+  the paste's emoji mostly start unpriced lines; the scan structurers read the
+  same names as headings. Since #620 a notice line (`noticeLineWordsHe/En`:
+  VAT, service, booking, kashrut, allergens, a marking legend) is read before
+  the description, header and blank-line rules: it is a dish of its own that
+  `dishKindOf` calls a notice, wherever it stands, and it is left out of the
+  counts those rules read. Since #621 a name between two runs of one mark
+  (`headingWrapMarks`: `== דגים ==`, `--- תוספות ---`, `*** שתייה ***`, at
+  most four words) is a header without them, in a paste and in both scan
+  structurers, and a plural section name (`sectionNamesByDishHe`: `סלטים`)
+  heads its section when the next line holds its singular. Since #622 the
+  dishes before the first heading of a paste or a scan have no section header
+  and no chip (`MenuController.unheadedCategory`), and a scan line set as a
+  heading that names no section (marks inside, a fragment of two scripts, a
+  lone Latin word on a Hebrew page) is dropped (`heading_name`).
 - **The reference.** A paste's `VenueRef` is `scan/<hex of
   TextNormaliser.menuFingerprint(menu)>`, eight digits, so the same dishes pasted
   again are the same cache entry (the price does not enter the fingerprint) and
@@ -2454,8 +3175,10 @@ fallback when a platform blocks the browser (§6, §13); this builds it.
   The fingerprint is 32 bits, so two different pastes could in principle collide
   and share an entry; at a person's own paste volume that is accepted, and a
   collision would show as the other paste's dishes, never as an invented dish.
-  `venueName` is null, and the screens read "Pasted menu" (`sourceScanned`)
-  instead of the hash.
+  `venueName` is null, and the screens name it by its first dishes, labelled
+  "Pasted menu" (`sourcePasted`), instead of the hash (#609): the dishes'
+  names only, without the ingredient list a line wrote after one
+  (`dishNameOnly`, #624).
 - **The repository.** `MenuRepository` gains `store(Menu)`, which writes the menu
   under its own ref and keeps an analysis already cached for the same dish text.
   `CachedMenuRepository.load` answers a `scan` ref from the cache alone, served
@@ -2509,7 +3232,10 @@ often appear on neither.
 - **Reading it.** Page text becomes `TextMenuSource` input (D18) through
   `WebsiteMenuLocator.menuText`, which reads only the stretch between the first
   and last priced line (so navigation and footers never become dishes), needs at
-  least three priced lines to call a page a menu, and handles both "price on its
+  least three priced dishes that are evidence of a menu to call a page one (#577:
+  a price that is not a year, a star rating or the next number of a count, unless
+  written with a currency; a name of a two-letter word, at most 12 words, no `!`
+  or `?`; a description of at most 300 characters; no name twice), and handles both "price on its
   own line" and "price at the end of the line" layouts. A **PDF goes to the
   vision path** (`ScannedMenuClassifier`, D15) as one `application/pdf` page —
   **never through a text layer**, which reverses most Hebrew PDFs. The
@@ -2607,7 +3333,8 @@ Keep pin kept in a second Hive box. **What it costs:** more layout code paths
 ### D21 — The quick score runs on its own for the first cards, and scores count food only
 
 *(Reverses one bullet of D13; answers the owner's review of the Discovery
-screen on 2026-10-05.)*
+screen on 2026-10-05. **D39 removed the quick score entirely**, automatic and
+tapped; decision 2, food-only counts, stands.)*
 
 **What changed.** D13 kept option A — fetch the visible venues' menus and
 score them with the rule engine — behind an explicit "Estimate this list"
@@ -2628,7 +3355,9 @@ quick score has only ever run `HeuristicMenuClassifier`). Two decisions:
 2. **Scores and counts cover food only.** `utils/dish_kind.dart` reads
    each dish's kind — food, drink, extra (sauces, add-ons, cutlery,
    deposits, delivery, gift cards) or notice ("לקוחות יקרים", "coming
-   soon", a zero-priced allergen-information line) — from the category heading first and the dish name second, never
+   soon", a zero-priced allergen-information line) — from the category heading first and the dish name second
+   (except a zero-priced line about the whole menu, "מחירים כוללים מע"מ",
+   which is a notice under any heading, #613), never
    the description, and `utils/verdict_counts.dart` is the one place an
    analysis is reduced to counts: the menu header and tiles, the Discovery
    card and the Recent tab all read it. A drink or an extra is still classified
@@ -2690,7 +3419,9 @@ flat list, and the only way to check a dish was to open every page. Two
 decisions:
 
 1. **A scan is budgeted as a whole (#295, #298).** `ScanBudget`
-   (`services/platform/scan_budget.dart`) holds `scanInlineByteBudget`, the
+   (`services/platform/scan_budget.dart`; *D35 retired the total budget below:
+   a page is kept under `maxScanPageBytes` on its own, and a PDF over it is
+   shrunk*) holds `scanInlineByteBudget`, the
    same 900 KiB as the per-page target but summed over every image page of
    the request. `ScanController.analysePages` runs `fit` before the
    classifier is called. A scan already within budget goes through as the
@@ -2784,7 +3515,9 @@ decisions:
    (`services/storage/visit_history_store.dart`) holds one `VisitEntry` per
    `VenueRef`: the name and city the menu was shown under, when it was first
    and last opened, how often, and the dish count, keto score and green and
-   yellow counts it last had. `HiveVisitHistoryStore` keeps it in a third
+   yellow counts it last had (and, since #591, red; an opening within
+   `sameVisitWindow`, 30 minutes, of the last is the same visit, so a reload
+   or a second pass does not count again). `HiveVisitHistoryStore` keeps it in a third
    Hive box, `menu_history`, opened by a closure on first use like the
    cache's. An entry never expires. Every method never throws: a broken box
    reads as an empty history, so a bad history degrades the Recent list
@@ -2862,6 +3595,12 @@ fetch, one write after. The Recent tab now joins two stores instead of
 reading one.
 
 ### D24 — A shared menu store: opened menus, keyed by venue, on KetoClub's backend
+
+*(D39: the store keeps no Wolt or 10bis menu, and the app uploads none.)*
+
+*(D46: a scan, paste or website menu is uploaded only once the user has
+named its restaurant and ticked "Share this menu with everyone"; a rename
+uploads nothing.)*
 
 *(Amends §11, D1's and D8's "no server database" framing, D12 and D17.
 Issues #306, #309, #310, #311 and #312.)*
@@ -2970,12 +3709,28 @@ the row itself, so `MenuController.open` uploads nothing unless a
 language-model analysis was freshly made on the device in that same open. That
 also removes the "two limiter hits per open on web" cost above for backend-served
 menus. `/v1/classify`, `/v1/text-menu` and `/v1/scan` never write the store;
-the client's own upload covers a pasted or scanned menu.)*
+the client's own upload covers a pasted or scanned menu.)* *(Amended by D31:
+"a model analysis" now means an analysis that counts, `llm` or Keton
+(`model`), on both sides (`countsAsAnalysis` in Dart, `counts_as_analysis` in
+Python, #518). A Keton analysis is stored and uploaded like an LLM one; a
+rules result still never is.)*
 
 ### D25 — The backend serves complete results on every platform; the device stays the fallback
 
+*(D39: `/v1/venue-menus` and `/v1/venues/*` are removed; the backend fetches nothing from Wolt or 10bis. `/v1/classify`, `/v1/scan`, `/v1/text-menu` and `/v1/website-menu` stay.)*
+
 *(Amends D2, D11, D15, D17, D19 and D24. Issues #318 and #319 and their
 sub-issues #320–#335. Written after waves 0–4 landed on `claude/d25-wave-4`.)*
+*(Amended by D31: the server's engine order for a text menu is chosen by
+`CLASSIFIER_ENGINE`. `off` is the order below, cache, Gemini, rules; `keton`
+is cache, Keton, rules, with no Gemini call. Points 3, 7 and 8 read "a
+language-model analysis" as "an analysis that counts", LLM or Keton. Scans
+(point 4) are unchanged.)*
+*(D32: no step on any route calls Gemini. `off` answers a text menu with the
+rule engine stamped `notConfigured`; `/v1/scan` answers 503 `notConfigured`;
+the device's fallback is the rule engine for text and nothing for scans, and
+`FallbackMenuClassifier`, `FallbackScannedMenuClassifier` and
+`FallbackChatClient` are deleted.)*
 
 **What changed.** Until D25 the backend was a passthrough that only the web
 build used for menus and analysis: it forwarded Wolt's bytes and one Gemini
@@ -3354,7 +4109,9 @@ mapped by one rule set, implemented twice and kept identical —
 `services/place/photon/photon_place_mapper.dart` on the device and the
 backend's own port: keep a feature only in `IL`, of type `house` or
 `street`, with two finite coordinates; name it `"<street> <number>,
-<city>"` (`street` for a house, `name` for a street; `city`, else
+<city>"` (`street` for a house, `name` for a street, either only when it
+has a letter; a house without one is named by its own `name` and no
+number, and dropped without that either, #599; `city`, else
 `district`); then skip a place when one already kept has the same label,
 or the same street and house number (trimmed, lower-cased; no number
 matches only no number) within 0.003° of latitude and of longitude —
@@ -3534,6 +4291,1592 @@ reddened by its heading. An alcohol-free beer under "Beers" stays red (it is
 still malt). An upsell word in a required group's name ("Extra side") hides
 that group. The Python port and the goldens move with every rule (D25).
 
+### D31 — Keton answers text menus on the backend
+
+*(Amends D2, D12, D24 and D25. The owner's decisions of 2026-12-01 (#512).
+Epic #511; issues #513–#518, #521–#531, #533, #535, #536, #539, #544–#548,
+merged on `claude/keton-epic`. Written while #520, #532, #534, #537, #538,
+#540, #542 and #543 were still open. **Amended after #541 on 2026-12-07**:
+#520, #532, #537 (its desk part), #538 and #508 merged afterwards and "Unverified
+beyond one laptop" and "Not built, and not decided" below now say what is in
+the tree. #534, #540, #542 and #543 are still open. This entry records what is
+in the tree, not what was planned.)*
+*(D32: "the Gemini code is not deleted" no longer holds; Gemini is removed
+from the app and the backend. `off` now answers the rule engine stamped
+`notConfigured`, scans and website PDFs no longer reach Gemini, an empty
+Keton bucket on `/v1/classify` and `/v1/text-menu` is a 200 rules
+`rateLimited` result, and the "Ask about this menu" action is deleted.)*
+
+**What changed.** Until D31 every analysis of a text menu was Gemini's or the
+rule engine's. D31 adds a third engine on the backend: **Keton**, a dish
+classifier KetoClub trained itself on labelled Israeli Wolt menus, exported
+to ONNX and run on the server's CPU. The decisions:
+
+1. **The classifier is Keton, first served as version 0.4.** Its stamp on the
+   wire is `ModelEngine {kind: "model", model: "keton", version: "0.4"}` (#514;
+   `ModelEngine` in `lib/models/analysis.dart` and `backend/app/keto/models.py`),
+   the version taken from the bundle's model card. The engine chip reads
+   "Keton 0.4" from the stamp (#528). The bundle was exported on 2026-12-01
+   from the training run `tags_v2_tags_r1/seed_2026` by
+   `ml/tags/export_onnx.py` (#515), and its parity check against PyTorch
+   passed with 0 decision changes on the 512 dev dishes it compares
+   (`parity` in the card). The bundle lives outside git.
+2. **No Gemini in the Keton path.** With `CLASSIFIER_ENGINE=keton`, the
+   server's order for a text menu is: the analysis cache, Keton, then the rule
+   engine (#527; `engine_plan` in `backend/app/services/classify.py`,
+   `backend/app/services/keton_classify.py`). Nothing on that path calls
+   Gemini, falls back to it or reads its key; with no bundle loaded, or for a
+   source not in `KETON_SOURCES` (default `wolt`, #536; every source with a
+   converter since 2026-12-03, #504), the rule engine
+   answers, stamped `notConfigured`. The Gemini code is not deleted and not
+   edited. With `CLASSIFIER_ENGINE=off` (the default and the kill switch) the
+   server answers exactly as before D31 and loads no bundle. **Scans are
+   unchanged**: `/v1/scan` and a website's linked PDF stay on Gemini's vision
+   path. The device chain is unchanged on every platform (§6.2).
+3. **Only the fp32 ONNX graph** is exported, served and published (the
+   publishing decision is below). There is no quantised variant and no setting
+   to choose one; `tools/model_int8.py` (#508) makes an int8 graph only to
+   measure it, and the loader opens an int8 card only when a tool asks.
+4. **One standard dish input, one validator** (#544). Every source is
+   converted to the Keton dish input JSON (§6.1) by one converter per source
+   (`wolt` #516, `tenbis` #545, `scan` #546, `website` #547), validated by
+   `validate` in `backend/app/model/dish_input.py`. A dish that does not
+   validate goes to the rule engine; its verdict sits inside the Keton
+   analysis. The dish text Keton reads is built from that input by
+   `dish_text.py` (#521), byte for byte as training built it.
+5. **Every Keton prediction is saved to a prediction log in MongoDB** (#535):
+   an optional second store, off when `MONGODB_URI` is unset, holding the dish
+   input, Keton's raw output and verdict, the bundle version, the source and a
+   time, and **no install id and nothing that identifies a user** (§6.4, §11).
+6. *(D37: the toggles and the net-carb limit are no longer in Settings.)*
+   **The dietary toggles are not applied to Keton results** (#526). Seed-oil
+   free, dairy-free and carnivore only, and the net-carb limit, are recorded in
+   the options snapshot and change nothing, and nothing on the menu screen
+   mentions them.
+7. **The rest of the owner's answers.** An unsure dish is a plain yellow with
+   the generic kitchen question (`unsure: true` on the wire, no mark in the
+   app). Keton gives no carb estimate. Keton answers every language. Green
+   uses the model card's automatic threshold (0.82 for 0.4) with the agreement
+   rule: the rule head's code must start with `G` and the soft tree must make
+   green its most probable colour (§6.2, #517). The "Ask about this menu"
+   action is hidden for a Keton-analysed menu (#531; the engine predicates of
+   #518 decide it).
+8. **Keton's texts are templates, not generated** (#523, #524, #525, #548):
+   fixed bilingual copy in `lib/utils/constants.dart`, exported to the server
+   in `vocabulary.json`'s `keton` section, plus a named keto option for a
+   mandatory carb choice and up to two words from a hand-written word bank
+   (§6.3). The waiter lines, kitchen questions and fallback question are
+   approved; the rest was approved on 2026-12-08.
+9. **What the user is told** (#530). The backend consent copy says that a
+   text menu's dish text goes to KetoClub's server, which analyses it itself
+   or forwards it to Gemini depending on how it is set up, that scans and
+   typed questions go to Gemini, and that the server may keep dish text and
+   verdicts, with nothing that identifies the user, to improve its classifier
+   (§11). It does not name Keton, because the app cannot know which engine a
+   server runs.
+10. **Measured, offline** (#533, `docs/KETON_EVAL.md`). The served pipeline
+    (raw Wolt file, mapper, dish input, dish text, ONNX, decision, composer)
+    reproduces the trained model on dev, test and gold with no verdict
+    change. What users would get, on the fixed test split: accuracy 89.8%,
+    green precision 92.1% (176 of 191), 3 red dishes called green, 63.5% of
+    true greens shown green, 1.6% unsure; on gold, 122 of 130 right.
+11. **Operator tools** (#539): `GET /v1/health` reports `model_configured` and
+    `model_version`; `GET /v1/admin/metrics`, behind `ADMIN_TOKEN`, returns
+    in-memory counters by closed-set names.
+
+Landed with #525 and **not part of Keton**: the rule engine's vocabulary
+gained 154 triggers found on labelled menus (`lib/utils/constants.dart`,
+with the goldens). This changes rule-engine verdicts for every user, Keton
+or not, on the device and on the server. It did not change the system prompt.
+
+**What it accepts.**
+
+- **A wrong green is still possible**: 3 of 2,644 test dishes, and 12 yellows,
+  were called green (`docs/KETON_EVAL.md`). The guard trades greens for
+  safety: on test, 36.5% of true greens are not shown green (74 yellow, 27
+  red).
+- **Keton learned almost only from Hebrew Wolt menus.** On 100 English
+  dishes (#550, `docs/KETON_ENGLISH_EVAL.md`) 0.4 scored 54% against 89.8% on
+  Hebrew: it showed no red dish green, but only 3 of 30 truly green dishes
+  green. Mixed-language accuracy is unmeasured (#534); only Wolt sends `required`
+  and `paid`, so other sources read less than training did.
+- **Wording approved 2026-12-08.** The `why` sentences, the named-word sentences, the
+  hidden-carb source names, "Choose: {options}" (`ketonChooseOptions*`), the
+  Keton legend lines (`legendKeton*`) are drafts the owner has not approved.
+  The consent copy's nine strings were approved on 2026-12-08 ("AI analysis"
+  became "analysis"); the rest of #558's "Copy" is not on that list.
+- **An old app build cannot read the stamp.** A build from before #514 does
+  not know `kind: "model"`; switch Keton on only when none is left.
+- **Unverified beyond one desktop.** Keton has been run only on one Windows
+  desktop (an i7-10700), by tests, `tools/model_eval.py` and
+  `tools/model_bench.py`. It has not been hosted, has not answered a phone or a
+  real browser, and no real MongoDB has received a record. Its latency and
+  memory were measured there (#532, `docs/KETON_BUDGET.md`; #552 added the
+  concurrency figures), so the defaults are measured on that desktop, not on a
+  host: `MODEL_BATCH_SIZE` 1, `MODEL_THREADS` 1, `MODEL_MAX_CONCURRENT_INFERENCES`
+  1, `KETON_MAX_DISHES` 100, `KETON_DEADLINE_SECONDS` 45, and a Keton bucket of
+  3 a minute and 180 a day. (D38: `KETON_MAX_DISHES` now caps one request,
+  not the menu; the dishes past it are judged by a background second pass.) The figures for one vCPU are that desktop pinned
+  to one logical processor and doubled, an estimate; nothing ran on a cloud
+  host.
+
+**What it costs.**
+
+- **The dietary toggles do nothing on a Keton result**, and the screen does
+  not say so.
+- **No carb estimate, so no carb budget**: the budget neither filters nor
+  counts a Keton result, and a Keton dish shows no carb chip.
+- **Menu questions are hidden** for a Keton result, since they would go to
+  Gemini.
+- **A 563 MB bundle the host must hold**: `model.onnx` is 563,156,934 bytes
+  (fp32; the encoder has 140,657,706 weights) plus a 34 MB `tokenizer.json`
+  and the card, kept outside git. The server must load it into memory at
+  startup and run it on CPU, and adds `onnxruntime`, `tokenizers` (main
+  dependencies, imported only when a bundle is loaded) and `pymongo`.
+- **A second, optional store**, MongoDB, beside SQLite, with its own secret
+  (`MONGODB_URI`) and retention setting, for the prediction log only.
+- **More copies of the logic.** The decision trees exist in `ml/tags/` and in
+  `backend/app/model/decision.py`; Keton's copy exists in `constants.dart` and,
+  through the goldens, on the server; the word bank must list every word of
+  the rule vocabulary's seed lists (`tools/word_bank_seed.py`). A rule
+  vocabulary change is a word-bank change too.
+- **A third per-install bucket** (`KETON_RATE_LIMIT_*`) and one more cache
+  model name per bundle version.
+
+**Built after #541, and what each is evidenced by.**
+
+- **The pin and its startup check (#520).** `MODEL_BUNDLE_VERSION` and
+  `MODEL_BUNDLE_SHA256` (the sha256 of `model_card.json`, which records the
+  digests of the other two files) pin a bundle; with `CLASSIFIER_ENGINE=keton`
+  the lifespan verifies the folder before `open_bundle` opens anything
+  (`backend/app/model/bundle_pin.py`). A bundle that does not match is soft:
+  the server starts, `model_configured` is false and the rule engine answers.
+  With neither setting set nothing is hashed. `tools/fetch_model_bundle.py`
+  (`backend/app/services/model_bundle.py`) downloads a pinned bundle, with
+  seven exit statuses. Evidenced by tests over a stand-in bundle and a mocked
+  HTTP client, and by hashing the real 563 MB graph (1.1 to 1.2 s) on the
+  desktop; **it has never downloaded from a real repository.** *(D43: it
+  fetched `keton-0.5.1` from the real repository on 2026-12-10, `ready`.)*
+- **The publishing decision (#520).** The owner decided on 2026-12-02: a
+  private Hugging Face model repository named `keton`, the three files at its
+  root, one git tag `keton-<version>` per version, never moved. **The upload
+  has not been done**; the repository's address and the bundle's checksum are
+  not recorded anywhere yet (`backend/README.md`, "Publishing a bundle").
+  *(Since done: `keton-0.4` on 2026-12-08 and `keton-0.5.1` on 2026-12-10;
+  addresses and checksums in `docs/MODEL_RELEASE.md` §7, D43.)*
+- **The measured budget (#532).** `docs/KETON_BUDGET.md`: on the desktop, 60
+  dishes p95 about 6 s generated and 10.4 s from a real Wolt menu, 150 dishes
+  p95 23.8 s and 17.8 s, a peak of about 1.1 GiB resident for the whole server
+  (1,774 MiB committed). The chosen defaults are in the paragraph above.
+- **The hosting fit, on paper only (#537).** `docs/KETON_HOSTING_FIT.md` is
+  desk research read from hosts' public pages on 2026-12-02. On paper the free
+  tier of Google Cloud Run meets Keton's memory and time figures; it names the
+  other tiers that do not fit. No host is chosen, nothing was signed up for or
+  deployed, and no container ran (the machine has no Docker), so every
+  container measurement it lists is owed.
+- **The release runbook, not yet exercised (#538).** `docs/MODEL_RELEASE.md`
+  says how a bundle is named, what its card must hold, the gate, publishing,
+  pinning, rollback and who approves. It says itself that nothing in it has
+  been run end to end: no bundle has been released and none uploaded.
+  *(D43: run end to end for `keton-0.5.1` on 2026-12-10, locally.)*
+- **The quantisation tool, measuring only (#508).** `tools/model_int8.py` and
+  `docs/KETON_ON_PHONE.md`: a desktop simulation of phone limits. The int8
+  graph is not served and not published, and no phone was used.
+
+**Not built, and not decided.** The backend image (#540; there is no
+Dockerfile, #171); the mixed-language measurement (#534; the English one is
+`docs/KETON_ENGLISH_EVAL.md`, and `docs/KETON_0_5_ENGLISH.md` describes an
+unpublished 0.5 bundle, so 0.4 is still the only bundle served); delivery mode (#542);
+learning from use (#543). There is no hosted backend (#109). **Owner
+decisions still open:** whether pasted menus are logged and whether the log's
+timestamp is rounded; the draft wording (the consent copy, the Keton legend
+lines, the `why` and named-word sentences, "Choose: {options}"); hosting. (The
+sources beyond Wolt were decided on #504 on 2026-12-03: every source with a
+converter, `KETON_SOURCES`; where the bundle is published was decided on
+2026-12-02, above.)
+
+### D32 — No Gemini
+
+*(Amends D2, D12, D15, D17, D25 and D31. Issue #557, part of epic #511. Part A
+is the backend (`claude/keton-557a`), Part B the app (`claude/keton-557b`).
+Supersedes D31's note that the Gemini code is kept.)*
+
+**What was decided.** The owner, 2026-12-02: "remove the dependency on Gemini
+completely." It is a deletion, not a switch. No code path in the app or the
+backend calls Gemini, no client or server holds a Gemini key, and the Gemini
+clients, routes, settings and copy are gone. It follows the owner's rule that
+menu analysis costs nothing to run (2026-11-15), and closes the three ways a
+Keton server could still reach Gemini: the `off` kill switch, the web app's
+fallback to `/v1/chat`, and a phone's own key.
+
+**The backend contract (Part A).** Only what the app relies on:
+
+- `/v1/chat` no longer exists.
+- `CLASSIFIER_ENGINE=off` answers every text menu with the rule engine
+  stamped `notConfigured`. `keton` is as D31 describes. No setting enables
+  Gemini.
+- `/v1/scan` answers 503 `notConfigured` until a token-free reader lands
+  (#505 chooses it, #506/#507 build it).
+- A website whose menu is only a PDF answers as it does when the model is not
+  configured.
+- An empty Keton bucket on `/v1/classify` and `/v1/text-menu` answers 200 with
+  the rules stamped `rateLimited`, as `/v1/venue-menus` already did, not 429.
+
+**The app (Part B).**
+
+1. **Deleted from `lib/`.** The whole `services/llm/` directory
+   (`LlmChatClient`, `GeminiChatClient`, `BackendChatClient`,
+   `FallbackChatClient`); `services/classifier/llm_menu_classifier.dart`
+   (`LlmMenuClassifier`), `vision_menu_classifier.dart`
+   (`VisionMenuClassifier`) and `fallback_classifiers.dart`
+   (`FallbackMenuClassifier`, `FallbackScannedMenuClassifier`), which existed
+   only to reach the device's own model engines. The menu-question feature:
+   `models/menu_question.dart`, `services/classifier/menu_question_answerer.dart`,
+   `llm_menu_question_answerer.dart`, `menu_question_parser.dart`,
+   `menu_question_prompt.dart`, `widgets/menu_question_sheet.dart`,
+   `MenuController`'s question state, the "Ask about this menu" app-bar action
+   and `AnalysisEngine.answersQuestions`. `services/storage/api_key_store.dart`
+   (`ApiKeyStore`, `SecureApiKeyStore`) and the `flutter_secure_storage`
+   dependency; Settings' "Gemini API key" section and `SettingsController`'s
+   key methods; `AppDependencies.apiKeyStore` and `menuQuestionAnswerer`.
+   From `di.dart`: `apiKeyStoreFor`, `deviceChatClientFor`, `chatClientFor`
+   and `llmClassifierFor`.
+2. **Two failure reasons go.** `MenuAnalysisFailureReason.apiKeyMissing` and
+   `apiKeyRejected` are deleted. A cached rules stamp naming either reads back
+   as `notConfigured`, so an old entry still opens.
+3. **Text menus.** Every platform uses
+   `RoutingMenuClassifier(BackendMenuClassifier, HeuristicMenuClassifier,
+   Connectivity)`, built by the new `di.dart` selector
+   `menuClassifierFor(backendBase, client, installIdStore, heuristic,
+   connectivity)`. Consent withheld → `rules(consentWithheld)`; the device
+   offline → `rules(offline)`; otherwise `POST /v1/classify` (Keton or the
+   server's own rules). Any failure except `noDishesFound` → the device's rule
+   engine, stamped with that reason. With no backend URL,
+   `BackendMenuClassifier` answers `notConfigured` without I/O, so the rule
+   engine answers, stamped `notConfigured`. Menus that arrive with their
+   analysis from `/v1/venue-menus` and `/v1/website-menu` are unchanged, and
+   Discovery's quick score still uses the rule engine alone.
+4. **Scans.** `scannedClassifierFor(backendBase, client, installIdStore,
+   connectivity)`. With a backend: `RoutingScannedMenuClassifier` (consent,
+   connectivity) in front of `BackendScannedMenuClassifier` (`POST /v1/scan`),
+   with no device fallback. With none: `UnavailableScannedMenuClassifier`,
+   which answers `notConfigured` and sends nothing. On the Scan tab with no
+   backend, the "Photos & PDF" mode shows one notice, "Reading photographs and
+   PDFs is not available yet…", in place of the pickers; with a backend, a
+   `notConfigured` answer (the server's 503 until #506/#507) shows the same
+   sentence, with no Retry. Paste, QR codes and website links keep working. A
+   website PDF read on the device goes through the same scanned classifier and
+   says "Reading PDF menus is not available yet."
+5. **A cached LLM analysis still opens.** `LlmEngine` (kind `llm`) stays in
+   `models/analysis.dart` as a legacy stamp only; no code produces one any
+   more except the kept parser. An old entry is reused as before: the AI chip
+   names the model from the stamp, and its net-carb estimates and the carb
+   budget still show. There is no question action. It is not re-analysed
+   automatically, because a re-analysis of a scan would go through the text
+   path and lose its pages (D22). It ages out with the 24-hour cache unless
+   pinned, and Refresh or a re-analysis replaces it with a Keton or rules
+   result.
+6. **The install-id header moved.** Venue and place search read
+   `installIdHeader` in `services/storage/install_id_store.dart`; they used
+   `BackendChatClient.installIdHeader` before. The other backend clients keep
+   their own constant of the same value, as before.
+7. **The architecture test** (`test/architecture/import_rules_test.dart`):
+   `/v1/chat`, `googleapis.com`, `generativelanguage`, `x-goog-api-key`,
+   `flutter_secure_storage` and case-insensitive `gemini` appear nowhere under
+   `lib/` — every file, ARB and generated l10n included.
+8. **Copy, drafts for the owner's sign-off (#558).** The consent and privacy
+   text has two variants, keyed on whether the build has a backend. With one,
+   `settingsConsentBody` and the banner's `consentDisclosureShort` (#592):
+   dish text goes to KetoClub's server, which analyses it itself, and to no
+   outside AI service. Without one, `settingsConsentBodyOnDevice` and
+   `consentDisclosureShortOnDevice`: nothing is sent, and the rules run on the
+   device. The `Direct` and `DirectViaBackend` variants and every Settings key
+   string are gone; the scan disclosure is one string, `scanScreenDisclosure`.
+   *(D42 deleted the banner and its two strings; the terms page took them
+   over.)*
+9. **Flows.** `direct_gemini_analysis_flow_test.dart` and
+   `menu_question_flow_test.dart` are deleted;
+   `backend_fallback_flow_test.dart` lost its "with a key, Gemini directly"
+   case; `backend_classify_flow_test.dart`'s journeys expect Keton and absorbed
+   its two Keton-only cases; the scan flows were rewritten over a scripted
+   `/v1/scan` (`FlowScanServer`), which stands in a reader the server does not
+   have yet. Every flow over `FlowBackendNetwork` asserts no request went to a
+   host other than the backend and Wolt (`strayHosts`). New:
+   `no_language_model_flow_test.dart` (a Keton-served menu with no model, no
+   `/v1/chat` and no key on any request; Settings with no key section, with a
+   backend and without) and `scan_not_available_flow_test.dart` (the Scan
+   tab's not-available-yet state with no backend and on a 503
+   `notConfigured`, with paste still classifying).
+
+**Kept on purpose, as a follow-up.** `services/classifier/menu_analysis_prompt.dart`
+and `menu_response_parser.dart`, with their goldens (`tool/golden`,
+`test/golden`, `backend/tests/fixtures/golden/prompt.json` and
+`parser.json`). The golden corpus pins the Python port to them,
+`MenuResponseParser.schemaVersion` is still the analysis schema version the
+app checks, and Part A keeps the Python side; both sides are deleted together
+in one later change. Also kept: `ClassifyingEngine.llm` and
+`LoadPhase.classifyingLlm`, which `BackendScannedMenuClassifier` still
+announces.
+
+**What it costs.**
+
+- **No model on a build without a backend.** A phone with no backend URL lost
+  its Gemini path and has only the rule engine, on every platform. There is
+  no hosted backend yet (#109), so today that is every phone not pointed at a
+  developer's laptop.
+- **No photographs or PDFs until #506/#507.** Every scan, and every website
+  whose menu is only a PDF, says it is not available yet.
+- **No menu questions.** The feature is gone, not hidden; bringing it back
+  needs an engine that costs nothing to run.
+- **A rule-engine server with `off`.** The kill switch no longer falls back to
+  a model; it is the rule engine everywhere.
+- **Dead code kept for parity.** The prompt builder and the parser stay, with
+  their goldens, until one change removes them on both sides.
+
+**Not verified.** No phone or browser has run this build against a live
+backend, and no real Keton result has reached a device (D31's "unverified
+beyond one laptop" still holds).
+
+### D33 — Scans are read with no tokens: a PDF's text layer, else Tesseract
+
+*(Amends D15, D22, D25 and D32. Issues #506 and #507, built together on
+`claude/keton-506` after #505 measured the readers. Records that the rule
+engine can now answer a scan.)*
+
+**What was decided.** Photographed and PDF menus are read on KetoClub's
+server with no tokens and classified by Keton, by the same order as a pasted
+menu. It follows the owner's rule that menu analysis costs nothing to run
+(2026-11-15) and D32's removal of Gemini, which had left `/v1/scan` answering
+503.
+
+**How a page is read (`backend/app/reading/`).** Each page the cheapest way
+that works:
+
+1. **A PDF page with a text layer** is read from it through pypdfium2 (the
+   one new dependency, 5.15.2): each character's box, size and font weight,
+   joined into words in logical order whatever order the PDF drew them in.
+   No pixels and no OCR; the fonts tell a dish's name from its description.
+   At most 30 PDF pages a request.
+2. **A scanned PDF page** is rendered in grey at 300 dpi and read by
+   Tesseract.
+3. **A JPEG or PNG** is wrapped, bytes unchanged where PDF can carry them,
+   as a one-page PDF (EXIF orientation through the page matrix, PNG alpha
+   laid on white), rendered one pixel to a point, scaled up towards a
+   2400 px short side (at most 3x, #505's finding) with a Lanczos-3 filter,
+   and read by Tesseract. A WebP goes to Tesseract as it is.
+
+Tesseract 5 runs as a subprocess (`tesseract stdin stdout -l heb+eng --psm 3`
+with TSV output, one thread, `OCR_PAGE_TIMEOUT_SECONDS`, at most 6 OCR pages a
+request); there is no Python binding. It is optional: `TESSERACT_CMD` names
+it (empty by default) and `TESSDATA_DIR` its models. A page that needs it on
+a server without it is not read. Every call into PDFium holds one lock, and
+`SCAN_MAX_CONCURRENT_READS` (default 1) scans are read at once, in a worker
+thread.
+
+**How words become a menu (`structure.py`, pure).** #505 found that the
+letters are the easy part and the paste parser loses the layout. The
+structurer reads positions instead: words to segments in reading order
+(right to left for Hebrew, word-level bidi), prices joined to the text they
+price by position (or kept as a lone price closing the dish above), an
+English translation level with a Hebrew line dropped, columns found by
+gutters and read right to left on a Hebrew page, lines to paragraphs, and a
+paragraph to dishes by its prices, its fonts (a PDF) or its shape (OCR: a
+short line with no comma after a description starts the next dish, unless
+the line before it runs the block's width and is wrapping). Wrapped lines
+are joined into one description. Headings become categories;
+phone numbers, addresses, hours, VAT and allergen notes and page numbers are
+dropped. Every dish keeps the scan page it was read from (`Dish.page`, D22);
+a PDF of several pages is one scan page. The menu is addressed
+`scan/<fingerprint hex>` (D23), with dish ids `v1…` and price 0.
+
+**How it is answered.** `/v1/scan` classifies the read menu with
+`classify(menu, options)` under source `scan`: the analysis cache, Keton,
+then the rule engine (D31), with the pages kept. **The rule engine can
+answer a scan now**: D15's "no rules fallback" held because a photograph
+gave it no text; the reader gives it text. Statuses: 200 with the menu and
+its analysis, even when only some pages could be read; 503 `notConfigured`
+when nothing was read and some page needed a Tesseract the server does not
+have; 422 `noDishesFound` when nothing read is a dish, or, where the reading
+shows why (#588), 422 `tooSmall` (a page too small to read, with
+`tooSmallPages`) or 422 `noText` (no writing on any page). A website whose menu
+is only a PDF (`/v1/website-menu`) is read the same way, stamped with the
+website's ref and classified under `website`; a PDF over
+`VISION_MAX_IMAGE_BYTES` is 413, and one that cannot be read is 502 with the
+reader's reason (`noDishesFound` stays 422). Neither route stores a page, and
+the scan log carries counts only: pages, read, needing OCR, unreadable,
+skipped, dishes.
+
+**The app.** The contract did not change, so neither did the chain:
+`BackendScannedMenuClassifier` already accepted any engine in a 200. The menu
+screen's line under a scan reads "Read from your pages" (`scannedMenuReadFromPages`,
+"נקרא מהעמודים שלכם"; no longer shown since #622) in place of "read by AI", and the pages note asks the
+user to check dish names for misread words; both are drafts for the copy
+review (#558). A new flow, `scan_keton_pages_flow_test.dart`, photographs two
+pages over a scripted server and sees four dishes under two page headers
+with Keton's verdicts and chip; `scan_not_available_flow_test.dart` still
+passes.
+
+**Measured** (`backend/tools/ocr_eval.py --served`, #505's 14 pages and their
+truth in `ml/eval_505/`, which stay out of git; Tesseract 5 with the fast
+models). "Before" is #505's best reader for each kind of page: the PDF text
+layer for PDF pages, Tesseract with the rows repair for pictures. Keton is
+dishes whose Keton verdict matches the truth's; junk is entries that are no
+dish.
+
+| Group | Before: recovered | Before: Keton | Before: junk | D33: recovered | D33: Keton | D33: junk |
+|---|---|---|---|---|---|---|
+| Hebrew PDF pages (6) | 146/149 | 118/149 | 167 | 139/149 | 122/149 | 20 |
+| Hebrew pictures (5) | 87/123 | 66/123 | 105 | 78/123 | 63/123 | 68 |
+| English (3) | 50/53 | 40/53 | 39 | 47/53 | 43/53 | 12 |
+| All (14) | 283/325 | 224/325 | 311 | 264/325 | 228/325 | 100 |
+
+Descriptions attached to their dish: 188/236 (the PDF text layer alone,
+before: 61/139 PDF dishes; D33: 129/139). About 1.9 s a page on a Windows
+laptop with a GPU job running. With pictures first shrunk to the app's
+1280 px long edge (in grey, lossless; the app's JPEG quality 75 is not
+modelled), the total is 269/325 recovered and 234/325 Keton: the app's
+downscale does not hurt. Per page, the worst are a dense poster
+(`owner_kabish90`, 13/36), a photographed wall board (`he_emek_photo`,
+9/19) and a page with image headings (`he_angelina_p1`, Keton 25/39).
+
+**What it costs.**
+
+- **Photographs still lose dishes.** On pictures the reader recovers fewer
+  dishes than #505's rows reader (87 against 100 of 137) in exchange for far
+  less junk; a poster or a wall board reads badly.
+- **CPU on the server.** OCR costs about 2 s a page and is bounded only by
+  `SCAN_MAX_CONCURRENT_READS`; no per-install scan limit exists beyond Keton's
+  bucket, which a rules answer does not spend. One is needed before hosting
+  (#109, #171).
+- **Tesseract is a system package.** It is not in `pyproject.toml`; a server
+  needs `tesseract-ocr` and `tesseract-ocr-heb` (Debian) or the Windows
+  installer and `TESSERACT_CMD`. Without it, photographs are 503.
+- **Names kept from Gemini.** The upload limits are still `VISION_MAX_IMAGES`
+  and `VISION_MAX_IMAGE_BYTES`, the app's `ScanBudget` (900 KiB, 1280 px) was
+  sized for Gemini, and the scan's progress line still announces
+  `ClassifyingEngine.llm`. *(D35 renamed the limits to `SCAN_MAX_PAGES` and
+  `SCAN_MAX_PAGE_BYTES` and retired the 900 KiB scan total.)*
+
+**Not verified.** The reader has read #505's pages on one Windows laptop only.
+No phone or browser has uploaded a page to a running backend, Tesseract has
+never run in a container, and no real scan has been classified by Keton
+outside the eval tool.
+
+*(D36 records the photo reader the owner asked to have chosen, a background
+Surya read beside this Tesseract one; it is built and joined, and off by
+default.)*
+
+*(QA round 4, #633 and #634, branch `claude/fix-r4-r`: the structurer read
+dish names as headings and gave a Hebrew PDF's brackets backwards, so
+`structure.py` changed (Python only, the reader has no Dart side; tests in
+`test_reading_structure_headings.py`).*
+
+- *A line holding a price wherever it stands (`OTORO CRISPY RICE 56 2p`;
+  not a weight, a count or a year) is never a heading, and a count of
+  pieces after a price (`2p`, `4pc`) stays with the name.*
+- *A page that prints its dish names `Name:` (`colon_names`: at least
+  `COLON_NAMES_MIN`, 3, short lines ending in `:`, and at least
+  `COLON_NAMES_SHARE`, 40%, of its name-shaped lines) reads a colon as a
+  dish's name: only a section's own name is a heading, the line after
+  `Name:` is its description, and on such a photographed page size alone
+  makes no heading.*
+- *When at least `DESCRIBED_NAMES_MIN` (3) would-be headings by size, and at
+  least half of them, are each followed by a description alone (unpriced,
+  not bold), they are the dish names: their size becomes the names' size,
+  and only a clearly larger line is a heading.*
+- *A dish whose name is an allergy or legal statement (`עשויות להכיל`,
+  `להמחשה בלבד`, `may contain`) and an icon legend line (`מנה טבעונית מנה
+  צמחונית`) are dropped; `ש׳׳ח` with two gereshes reads as a currency word.*
+- *A PDF text layer's right-to-left run has its brackets mirrored back
+  (`)חיטה(` reads `(חיטה)`); a Latin run keeps its own, and OCR words,
+  already in reading order, are never mirrored.*
+
+*The same branch changed the website reader (D19), in Dart and the Python
+port together with one golden case added (`inline_counter_and_separators`):
+a price-only line that reads zero (a cart's `0`) is a counter and is
+dropped, so it no longer starts the menu at the site's navigation, and a
+dish name loses a separator at either end (`בוקר קל |`).)*
+
+### D34 — Nothing left for a language model
+
+*(Amends D2, D6, D10, D11, D12, D15, D17, D19, D25 and D32. Issue #557, part
+of epic #511, built on `claude/keton-557c`. Finishes what D32 kept "on
+purpose, as a follow-up".)*
+
+**What was decided.** The owner, on #557: leave nothing that exists only
+because of Gemini or a language model. D32 took Gemini out of the request
+path but kept its prompt, its reply parser, the `llm` engine stamp and the
+features that read a model's carb estimate. D34 deletes them in the app and
+the backend together, so no code, test, copy or setting is there for a model
+that no longer runs.
+
+**Deleted.**
+
+- **The prompt and the reply parser, on both sides.** Dart
+  `services/classifier/menu_analysis_prompt.dart` and
+  `menu_response_parser.dart`; Python `backend/app/keto/prompt.py` and
+  `parser.py`; their goldens (`prompt.json`, `parser.json`), their tests
+  (`test_golden_prompt.py`, `test_golden_parser.py` and the Dart suites) and
+  every `test/fixtures/llm*` reply fixture, the 2026-09-28 smoke responses
+  included. The normaliser's `words` helper, which only the parser used, went with
+  them, and so did the `reply parse` step of `tool/perf_menu.dart`.
+- **The `llm` engine.** `LlmEngine` (kind `llm`), `ClassifyingEngine.llm` and
+  `LoadPhase.classifyingLlm`. The engine chip reads "Rules" or the Keton
+  stamp ("Keton 0.4"), nothing else; the menu's progress row says "Analysing
+  the menu…" or "Applying the rules…", never "Asking the AI…";
+  `BackendScannedMenuClassifier` announces no engine (D33's note that it
+  still announced `llm` is closed). The legend has the rules lines and the
+  Keton lines; its AI branch is gone.
+- **The carb budget and the net-carb estimate.** `CarbBudgetController`,
+  `CarbBudgetField`, `legendBudget`, the net-carb chip on a dish card, the
+  waiter card's "after" line, and the field itself: `AnalysedDish.netCarbsEstimate`
+  in Dart and `net_carbs_estimate` / `netCarbsEstimate` in Python. Only an LLM
+  result ever set it, so nothing filtered or showed by it was reachable since
+  D32. `AnalysisEngine.estimatesNetCarbs` went with it; `countsAsAnalysis` is
+  the one predicate left. The Filters row counts only a search as active.
+- **On the backend:** `llm_configured` in `GET /v1/health` (nothing in the
+  app, the flows or `backend/tools` read it), and the `llm` answer and
+  dish-engine counters of the admin metrics. The rules-reason counters keep
+  only the reasons the server still stamps: `notConfigured`, `timeout`,
+  `rateLimited` and `badResponse`.
+- **Dead copy.** The `engineChipAi*`, `engineChipReason*` (unused since
+  #169), `menuProgressAskingAi`, `netCarbsChip*`, `waiterCardAfterText` and
+  `carbBudgetField*` strings.
+
+**Kept.** *(D37 removed both from Settings on 2026-12-07; what follows is what
+D34 kept.)* The net-carb **limit** setting and the dietary toggles: they are
+recorded in the options snapshot, steer the rule engine and key the caches,
+as before. `NetCarbsChip` stays for the drinks guide, which has its own
+numbers. The stored setting `estimationConsentGiven` keeps its name, since it
+is a key on every device. The dietary constraint strings keep their values
+(they are wire and cache identity) and now live in `constants.dart` as
+`seedOilFreeConstraint`, `dairyFreeConstraint` and `carnivoreOnlyConstraint`,
+and in a new `dietary` section of the golden vocabulary. `maxWhyLength` (300)
+stays: it is Keton's `MAX_WHY_UNITS`, pinned through the vocabulary's caps.
+
+**Renamed.** `llmRequestTimeout` is `analysisRequestTimeout` (120 s,
+unchanged). `MenuResponseParser.schemaVersion` is
+`MenuAnalysed.currentSchemaVersion`, and the vocabulary's
+`parserSchemaVersion` is `analysisSchemaVersion` (`ANALYSIS_SCHEMA_VERSION` in
+`app/keto/models.py`). The value stays 1, so no cached Keton or rules
+analysis is retired by the rename. `RoutingScannedMenuClassifier`'s `vision:`
+parameter is `reader:`, after D33's page reader.
+
+**Old data.** Nothing crashes on a record an older build or server wrote:
+
+- **On the device.** A Hive entry whose analysis is stamped `kind: llm`, or
+  whose rules stamp names a reason deleted by D32 (`apiKeyMissing`,
+  `apiKeyRejected`), no longer reads as an analysis: `MenuAnalysed.tryFrom`
+  returns null for it, `CachedMenu.tryFrom` keeps the menu with no analysis,
+  and `MenuController.open` classifies that menu again (one `/v1/classify`
+  request, or the rule engine). This replaces D32's rule that such an entry
+  opens as it was. A `netCarbsEstimate` key on any cached dish is ignored, so
+  a Keton or rules entry written before D34 still reads and is reused.
+- **`analysis_cache` on the server.** A row written before #557 carries an
+  `llm` stamp, a `netCarbsEstimate`, or both; it fails `MenuAnalysed`
+  validation (`extra="forbid"`), which the cache already treats as a miss.
+  The menu is analysed again, by Keton or the rules, at no token cost, and
+  the old row ages out within its 7 days.
+- **`stored_menus`.** A row whose analysis names an engine the server no
+  longer has is kept, and `GET /v1/menus/…` serves it with `analysis: null`
+  and `score: null` (`menu_store.served_analysis`). An upload is still a
+  plain object, so an older app's upload is accepted as before.
+
+**Website PDFs: one request.** A website whose menu is a PDF no longer falls
+back to a phone's key (#465's `_pdfNotRunReasons` is deleted). The server's
+502 `notConfigured` from `/v1/website-menu` means its page reader could not
+read the PDF (D33: no text layer and no Tesseract); `BackendMenuAdapter` maps
+it to `websitePdfUnread` with `pdfFailure: notConfigured` and does not retry
+on the device, since `/v1/scan` would give the same answer. The copy says
+the PDF is one "only KetoClub's server can read" and that reading PDFs is not
+available on this build or server.
+
+**Config.** `Settings` (`backend/app/config.py`) ignores keys it does not know
+(`extra="ignore"`) and logs one `ketoclub.config` warning naming them, never
+their values, so an old `.env` that still sets `GEMINI_*` starts. No list of
+Gemini names is kept to do that. The cost: a misspelt live setting now warns
+and keeps its default instead of refusing to start. `.env.example` names no
+Gemini setting.
+
+**Copy (draft for owner sign-off on #558; only the nine consent strings
+were approved, 2026-12-08).** Every string that said "AI",
+"the AI model" or "AI analysis" for a failure, a progress step or the scan
+reader now names what actually does the work: KetoClub's server, Keton or the
+server's reader. Examples: `analysisTimeout` is "KetoClub's server took too
+long to answer…", `rulesNotVerifiedHint` is "Rule-based result, not checked
+by Keton.", `legendEngines` describes only the rules. Hebrew uses the plural
+address and the brand "KetoClub" in Latin letters. The consent label "Allow
+AI analysis", its body and the strings that name that setting are kept
+unchanged and listed as an open question on #558. The iOS camera and
+photo-library permission strings (`Info.plist`, `en.lproj` and `he.lproj`)
+now say a photo is sent to KetoClub's server, not to Google's Gemini API.
+The sparkle icon on a scanned menu's source line is a document-scanner
+icon.
+
+**Tests.** `test/architecture/no_language_model_test.dart` replaces
+`engine_predicate_test.dart` (whose subject, `is LlmEngine`, no longer
+exists): no retired Dart name (`LlmEngine`, `classifyingLlm`,
+`MenuResponseParser`, `netCarbsEstimate`, `CarbBudgetController`, …) under
+`lib/`, no "gemini" in any source file under `backend/app/` or
+`backend/tools/`, and no `prompt.py` or `parser.py`. `import_rules_test.dart`
+keeps D32's check that no file under `lib/` names Gemini. The golden corpus
+is 12 documents; to keep the fingerprint and score coverage the parser's
+replies gave, it gained scanned menus and hand-built Keton analyses.
+`backend/tests/test_no_gemini.py` covers the backend side.
+
+**What it costs.**
+
+- **One re-analysis per old entry.** A device entry or a server cache row
+  from before D34 is analysed once more. Both are free to run (D31, D33).
+- **A typo in `.env` no longer stops the server.** It is a warning at start.
+- **The consent wording still says "AI"** until #558 decides it.
+
+**Left for other branches.** The scan size limits and their names
+(`VISION_MAX_IMAGE_BYTES`, `VISION_MAX_IMAGES`, `maxScanPages`,
+`maxScanPageBytes`, the website route's 413 `tooLarge`) and the page picker
+belong to `claude/keton-scan-size`; their comments (`scan_budget.dart`,
+`image_downscaler.dart`, `device_page_picker.dart`, the scan constants) may
+still speak of a "vision request" or a "vision model". *(D35: renamed to
+`SCAN_MAX_PAGES` and `SCAN_MAX_PAGE_BYTES`, and those comments now name the
+server's reader.)*
+
+**Not verified.** As D32 and D33: no phone or browser has run this build
+against a live backend. The stale-row rules are proven by unit tests over
+the literal old JSON only.
+
+### D35 — A PDF menu over the upload limit is shrunk on the device and sent
+
+*(Amends D15, D19, D22 and D33. Issue #506, branch `claude/keton-scan-size`.
+The owner's decision of 2026-12-03, "תקטין אותו ותשלח": shrink it and send
+it. A PDF menu is never refused for its size again.)*
+
+**Context.** A scan page was capped at 3 MiB, by the app when it was picked
+and by the server, and a website's PDF at the same 3 MiB. The owner's own
+menu (`owner_menu.pdf`, 6.2 MB) and a restaurant's website menu
+(`he_batzir_summer.pdf`, 13.9 MB, the "fattoush" case) were both refused,
+the second as "the server could not be reached" because the client read a
+413 as a backend that did not serve the request (#471).
+
+**What was measured first** (`ml/eval_scan_size/`, kept out of git with its
+dish text; the pages were read by the server's own reader, D33, with
+Tesseract, and classified by Keton v0.4, all on this laptop):
+
+- The 6.2 MB menu has no pictures at all. It is 6 pages of text whose fonts
+  are embedded again in every one of many incremental revisions, and dead
+  revisions are still in the file. Writing only the objects the pages still
+  use, and identical objects once, gives 0.97 MB.
+- The 13.9 MB menu is 8 pages: 6 with a text layer, each over a large CMYK
+  photograph the reader never looks at (D33 reads a text page from its text
+  layer), and 2 covers that are only a picture. Pictures on text pages were
+  replaced by an empty one; the covers' pictures, which the reader does
+  render, still left 2.3 MB for 7 pages, so they were re-encoded in grey
+  (the reader renders in grey) at most 2000 px long: 0.20 MB for 8 pages.
+- Dropping embedded font programs was tried and rejected: pdfium then maps
+  glyphs to different characters on some pages, and the words change.
+
+| File | Before | After | Shrink (laptop, AOT) | Text pages, same words | Dishes, identical | Keton, same verdict |
+|---|---|---|---|---|---|---|
+| `owner_menu.pdf` | 6,235,354 B | 969,877 B | 0.2 s | 6 / 6 | 97 / 97 | 97 / 97 |
+| `he_batzir_summer.pdf` | 13,950,999 B | 197,600 B | 2.5 s | 6 / 6 | 45 / 48 | 45 / 48 |
+
+The three dishes that differ in the second file are the covers' OCR noise
+(a logo read as two or three stray words) in both readings; every dish on a
+text page is identical, with the same verdict. These are the only two files
+over 3 MB in `ml/eval_505/inputs/`. The read itself was also faster (0.46 →
+0.34 s and 5.5 → 4.2 s on the server).
+
+**Decision.**
+
+1. **The app shrinks, in pure Dart** (`services/platform/pdf/`):
+   `PdfFile` reads the file (classic and stream cross-references, object
+   streams, incremental updates, and a scan of the bytes when the
+   cross-reference is broken), and `RewritingPdfShrinker` writes it again
+   in three steps, stopping at the first that fits
+   [`maxScanPageBytes`](lib/utils/constants.dart):
+   - *Lossless for the reader.* Only the objects the first
+     `scanPdfMaxPages` (30, the reader's `MAX_PDF_PAGES`) pages use are
+     written, identical objects once, unfiltered streams deflated; a page
+     that shows at least `scanTextPageMinLetters` (20) glyphs is a text page
+     and its pictures are replaced by a 1x1 empty stencil; a picture page
+     past `scanMaxPicturePages` (6, the reader's `MAX_OCR_PAGES`) is sent
+     without its pictures. Fonts and content streams are copied byte for
+     byte, so a text page reads the same words.
+   - *Lossy, only if still too large.* The pictures of the picture pages
+     the reader will render are re-encoded as grey JPEGs down
+     `pdfPictureLadder` (2000 px q75, 1600 px q70, 1400 px q60), never
+     below the 1280 px a photograph is already sent at.
+   - *Last.* Pages are left out from the end until the file fits.
+   `IsolatePdfShrinker` runs it with `compute`, off the UI thread on phones.
+   `ScanBudget` now keeps every page under the per-page cap (a photograph
+   is re-encoded, a PDF shrunk) and no longer fits a scan's total into 900
+   KiB: that was Gemini's inline request, and the reader reads a larger
+   photograph no worse.
+2. **The user sees nothing extra unless something was lost.** While a PDF
+   is shrunk the Scan tab shows one line, "Making the PDF smaller to send…",
+   with the actions disabled. If the shrink left out pages the reader would
+   have read, or picture pages past its cap, a warning notice says so in
+   plain words beside the pages (`scanScreenPdfPagesLeftOut`,
+   `scanScreenPdfPicturesNotRead`) until that PDF is removed. A PDF that
+   cannot be shrunk (not a PDF, or its first page alone too large) is
+   refused with its own line (`scanScreenPdfNotShrunk`).
+3. **Website PDFs are read where they are fetched.** The server downloads a
+   website's PDF up to `WEBSITE_MAX_PDF_BYTES` (now 32 MiB) and reads it
+   itself within the reader's page caps; nothing that size is uploaded, so
+   the scan page cap no longer applies to it. The fetcher chooses a body's
+   cap from its first inflated bytes (`%PDF-` or the media type), so a page
+   is still inflated no further than `WEBSITE_MAX_HTML_BYTES`: a gzip bomb
+   served as HTML costs no more than it did. A phone that reads one through
+   the device path (`WebsiteMenuAdapter`, up to `websiteMaxPdfBytes`, also
+   32 MiB) shrinks it like a picked PDF before `/v1/scan`.
+4. **The limits are set for hosting and named for what they are.** Cloud
+   Run refuses a request over 32 MiB. Six pages of 3 MiB, base64-encoded in
+   one JSON body, are about 24 MiB; 4 MiB pages would be 32.1 MiB, over it.
+   So `maxScanPages` = `SCAN_MAX_PAGES` = 6 and `maxScanPageBytes` =
+   `SCAN_MAX_PAGE_BYTES` = 3 MiB, pinned equal by
+   `backend/tests/test_scan_limits.py`, which also checks the largest valid
+   body against 32 MiB. The backend still reads the old names
+   `VISION_MAX_IMAGES` and `VISION_MAX_IMAGE_BYTES` (as aliases, with a
+   startup warning naming the new ones); the new name wins when both are
+   set.
+5. **A 413 is its own reason.** `MenuAnalysisFailureReason.tooLarge`: the
+   server answered, so it is never `backendUnreachable`. A scan page over
+   the cap is now 413 `tooLarge` (was 422); a body over the cap is still 413
+   `payloadTooLarge`, and the client reads any 413 as `tooLarge`. The Scan
+   tab says the pages are too large to send (no Retry); a menu too large
+   for `/v1/classify` falls back to the rules with that reason; a website
+   PDF says it is too large for the server. Since the app keeps every page
+   under the cap, a 413 means the app and the server disagree.
+
+**Alternatives rejected.**
+
+- *A PDF engine on the device* (`pdfrx`, PDFium): renders and extracts, but
+  adds about 4 to 5 MB of WebAssembly to the web build and native binaries
+  to both phones, and its text extraction is not the server's, so "the same
+  words" would have to be re-proved. Syncfusion's PDF library is not free.
+- *Sending the text layer as words with positions*: a new wire contract,
+  and the structurer would lose the font size and weight it reads headings
+  from (D33).
+- *Rasterising pages*: turns a text page, which the reader reads exactly,
+  into OCR, which it reads worse (D33's measurement).
+- *A higher cap*: 4 MiB pages do not fit Cloud Run, and a 14 MB menu would
+  not fit any page cap.
+
+**Cost.** `archive` (MIT, already in the build through `image`) becomes a
+direct dependency for zlib; nothing else is added. The web build's
+`main.dart.js` grows by the shrinker's code only: 4,703,566 → 4,778,479
+bytes (+75 KB, +1.6%; gzipped 1,321,102 → 1,346,698, +26 KB). On the web
+`archive` inflates in pure Dart and `compute` runs on the UI thread,
+between the shrinker's yields.
+
+**Not verified.** The shrinker has run on two real files, on a Windows
+laptop (Dart VM and AOT). No phone, and no browser, has shrunk a PDF: the
+times above are a laptop's, and a mid-range phone is expected to take about
+three times as long (under a second for the first file, 6 to 8 s for the
+second), a phone's browser longer, since the JPEG decoding is pure Dart
+everywhere. No hosted server has received a 24 MiB scan, and the website
+path's 32 MiB download has run against mocked sites only. `/v1/website/fetch`
+returns a PDF base64-encoded, so a PDF over about 24 MiB there would pass
+Cloud Run's 32 MiB response cap; only the device fallback reads that route.
+The new copy is a draft awaiting the owner's sign-off, except the nine strings approved on 2026-12-08.
+
+
+### D36 — Photos are read by Tesseract at once and by Surya in the background (decided; built and joined, off by default)
+
+*(Amends D33. Issue #572, part of epic #561; the plan is issues #562 to #572.
+The owner, 2026-12-07: "choose the model and add issues for ketoclub to work
+with it." The choice was made by Claude from the bake-off numbers in
+`docs/OCR_PHOTO_BAKEOFF.md`. Status amended on 2026-12-08, after #564 to
+#571 merged on `claude/keton-epic` and the pieces were joined on
+`claude/keton-photo-pipeline`.)*
+
+**Context.** D33 reads a PDF page from its text layer and a picture with
+Tesseract. On the owner's own menu photos that served reader agrees with the
+hand transcription on 41% of the dishes (16% on the six phone photos). The
+bake-off of 2026-12-03 and 04 ran every free reader that could be run on this
+machine on 23 of the owner's photos (547 dishes, nearly all Hebrew) and on
+#505's 14 units, scoring the share of dishes Keton 0.4 judges as it judges
+the hand transcription.
+
+| Reader | Owner's photos | Phone photos (6) | #505 units | Weights |
+|---|---|---|---|---|
+| Chandra OCR 2, its own prompt | 66% | 45% | 54% | 4.7 GB |
+| Surya 2.5, small images scaled up | 64% | 47% | 68% | 0.8 GB |
+| Qwen3.5-9B, JSON | 61% | 50% | 52% | 6.6 GB |
+| Tesseract best, with price rows | 46% | 22% | 62% | 19 MB |
+| Served reader (D33) | 41% | 16% | 70% | 5 MB |
+
+The top three are a tie on the owner's photos: 23 photos cannot separate 2 to
+5 points.
+
+**What was decided.**
+
+1. **Surya 2.5, with small images scaled up first, is the background reader
+   for photos.** Reasons: it is the only one of the top three that could fit a
+   free host (0.8 GB of weights and about 2 GB of RAM, against 4.7 to 6.6 GB
+   of weights and 5 to 8 GB of RAM); it is the best on #505's units; it is the
+   fastest of the three (9 s a page on the bake-off GPU, 200 to 490 s on 8
+   desktop cores); and `backend/tools/ocr_read.py` already runs it.
+2. **Three lanes.** A PDF with a text layer is read from that layer, as D33
+   does: nothing changes (84% on #505's PDF pages). A photo is answered at
+   once by Tesseract, as today. The same photo is then read again by Surya in
+   the background, and the better reading replaces the first one when it is
+   ready.
+3. **The fallback is Qwen3.5-9B (Apache-2.0)** if the owner rules out Surya's
+   licence. `docs/SURYA_LICENCE.md` (#563, read on 2026-12-07) corrects the
+   bake-off's figure: the cap on Surya 2.5's weights is **$5M** of gross
+   revenue in the prior year and no more than $5M raised in total, not $2M
+   ($2M is Chandra's). The licence also forbids any use that competes with a
+   Datalab product or service and asks for credit and for its restrictions to
+   pass to users. The owner's answer is not recorded there.
+4. **Free, and no cloud reader.** No paid model or host (2026-11-15) and
+   nothing to a cloud OCR service (2026-12-02).
+
+**What is built, and what is not.** All of it is off by default
+(`SCAN_PHOTO_READER=tesseract`): then no Surya object is built, a scan answer
+carries no `improvement` ticket, and `/v1/scan` answers exactly as D33 says.
+With `SCAN_PHOTO_READER=surya` and `SURYA_SERVER_URL` set, the pieces run as
+one pipeline:
+
+1. `POST /v1/scan` answers at once with Tesseract's reading (D33), and with
+   it the readability gate's answer for each photographed page
+   (`app/reading/readable.py`, #565), worked out from the words Tesseract
+   already read (`Scanned.readability`): no page is read twice to decide.
+   When at least one photographed page is `readable`, the answer carries
+   `improvement {id, state: "queued"}` and the pages are queued
+   (`app/services/scan_improve.py`, #567).
+2. A worker thread runs `SuryaImprover` (`app/services/surya_improver.py`):
+   each readable photograph is read by Surya (`app/reading/surya.py`, #564,
+   loop-guarded, #566); with `SCAN_WORD_FIX` on, its lines go through the food
+   lexicon (#570); Surya's blocks become dishes by position
+   (`app/reading/surya_structure.py`, #569), never through the paste parser.
+   A page that was not improved (a text-layer page, a page the gate refused,
+   a scanned PDF page, a page whose read fell back to Tesseract or was
+   unread) keeps the first reading's dishes, in page order.
+3. The menu is classified as `/v1/scan` classifies (the analysis cache,
+   Keton, the rule engine), on the app's event loop (below). The job ends
+   `done` with the result when it has at least as many dishes with a
+   description or a price as the first reading (`replaces_first`), else
+   `done` with `keptFirst`; `failed` past `SCAN_IMPROVE_JOB_TIMEOUT_SECONDS`
+   (it stops at the next page).
+4. The app polls `GET /v1/scan/improvements/{id}` every 20 s and replaces the
+   first reading (#568).
+
+**Keton from the worker thread.** Keton's slots are an `asyncio.Semaphore` of
+the app's loop and its bucket is keyed by an install id, which no job may hold
+(D24's rule). `BackgroundClassifier` schedules `classify` on the loop with
+`asyncio.run_coroutine_threadsafe`, under `ClassifyContext.background`: no
+install id, so no bucket is spent, and a Keton slot is taken only at a moment
+when one is free and no live request waits for one
+(`keton_classify.slot_when_idle`), polling every 50 ms and never joining the
+semaphore's queue. A live `/v1/scan` or `/v1/classify` request is therefore
+never queued behind a background one; at worst it waits for the one inference
+a background job is already running, which its own `KETON_DEADLINE_SECONDS`
+still bounds. The background job has no deadline for a slot; a job asked to
+stop cancels its wait. Its answers count in `/v1/admin/metrics`' `menus` as
+any scan does (source `scan`).
+
+**What else came with the join.** The job id is the only key to a result for
+24 hours, so the request log and uvicorn's access log write
+`/v1/scan/improvements/{id}` in its place
+(`app/services/request_logging.py`). `/v1/admin/metrics` has a `photo_reader`
+block: pages read by Surya, cut off at the token limit, fallen back to
+Tesseract and unread; requests and retries; lines the loop guard removed or
+shortened; pages the gate skipped as too small or as holding no text. A
+scanned PDF page is not sent to Surya: its reader takes JPEG and PNG
+pictures.
+
+**What the real check showed (2026-12-08, one desktop, GPU).** The backend
+with the real Keton 0.4 bundle, Tesseract (`tessdata_fast`) and
+`SCAN_PHOTO_READER=surya`, against a local llama-server serving Surya on an
+RTX 2080 SUPER; two public #505 photo units, posted one at a time:
+
+| Unit | First answer | Dishes (with a description) | Improved answer | Surya's dishes | Result |
+|---|---|---|---|---|---|
+| A Hebrew restaurant photo (web) | 6.0 s | 27 (25) | 19.8 s | 14 | first kept |
+| The English ranch page, phone-shot (synthetic) | 4.3 s | 21 (15) | 13.4 s | 13 | first kept |
+
+Surya read both pages on the first request (12.3 s and 6.3 s), the loop guard
+removed nothing, and both improved menus were classified by Keton from the
+worker thread. On both, Tesseract's reading had more dishes with a
+description, so the replace rule kept it. On #505's units the two readers are
+close (70.2% served, 72% for Surya structured by position, #569); the gain the
+bake-off measured is on the owner's photographs (41% served, 69% structured),
+which are not public and were not posted. Two pages say nothing about how
+often the replace rule picks the better reading.
+
+**Not verified.** No Surya read has run on a hosted backend, and no free
+host has been measured (#562 is open: it is the gate, and if a page takes too
+long Surya stays off). The owner has not confirmed Surya's licence since its
+real terms were read (`docs/SURYA_LICENCE.md`, #563). No improved reading has
+replaced a first one outside the tests, and the app's replacement has run
+against fakes and a faked backend only. Every bake-off figure is from one
+Windows desktop with an RTX 2080 SUPER (and its 8 CPU cores for the CPU
+range), on 23 photos and one transcriber's truth, with one quantisation and
+one decoding setting per model.
+
+**What it costs.** A second reader is a second copy of the reading path to
+keep right; a result that changes after the user has seen it (the notes under
+the first reading's address and the Keep pin are not carried over, and an old
+address does not load); a job queue the backend did not have; a licence with
+conditions; and 0.8 GB of weights plus a llama.cpp server on the host.
+
+### D37 — The net-carb limit and the dietary toggles leave Settings
+
+*(Amends D31, D34 and the Settings entries of D14, #135 and #143. The owner's
+decision of 2026-12-07; branch `claude/keton-settings`, merged on
+`claude/keton-epic`.)*
+
+**What was decided.** No engine used the net-carb limit, yet Settings promised
+that dishes above it are never green, and Keton ignores the dietary toggles,
+which only the on-device rule engine applied. Settings lost both groups and
+their wording in both languages. `AppSettings` no longer holds or writes
+`netCarbLimitGrams`, `seedOilFree`, `dairyFree` or `carnivoreOnly`; a record an
+older build saved still reads, the keys ignored, and the next save drops them.
+Every caller classifies under the default options (6 g, no constraint), so an
+analysis cached under any other options is made again. The rules legend states
+the fixed 6 g line.
+
+**What stays.** The rule engine, `ClassificationOptions`, the dietary
+constraint strings and the wire are unchanged, so no golden moved, and the
+backend still reads a request's options. That code is dormant on purpose:
+removing it needs the goldens and the Python port changed together, and the
+owner has not decided it. Where §6.2, D31 item 6, D34's "Kept" paragraph and
+the storage table in §6.4 speak of the limit and the toggles as settings, they
+are history.
+
+### D38 — Keton judges a long menu's remaining dishes in a background second pass
+
+*(Amends D31 and D36. The owner's decision of 2026-12-08; branch
+`claude/keton-over100`, off `claude/keton-epic`.)*
+
+**Context.** D31 has Keton read a menu's first `KETON_MAX_DISHES` (100) dishes
+and the rule engine the rest, so one request stays inside
+`KETON_DEADLINE_SECONDS` on one vCPU. About 17% of Wolt menus are longer
+(#552), and their tail kept rules verdicts for as long as the analysis stayed
+cached.
+
+**What was decided.** An answer that left dishes past the cap to the rule
+engine is still sent at once, unchanged, and the server then judges exactly
+those dishes with Keton in the background:
+
+- **One machinery, two queues.** D36's `ImprovementQueue` became a
+  `_JobQueue` base (job ids from `secrets.token_urlsafe`, the TTL sweep, the
+  worker loop, the metrics family, the job timeout) with two kinds:
+  `ImprovementQueue` (Surya's page reading, D36) and `MenuImprovementQueue`
+  (the second pass, `backend/app/services/scan_improve.py`). A menu job never
+  waits behind a Surya job. Jobs are deduplicated by the analysis cache key,
+  so two opens of one long menu share one job. A job holds the menu, the first
+  analysis, the tail's indexes and Keton inputs, and the cache key: **never an
+  install id**, and the job id never reaches a log line.
+- **The same wire.** The answer carries `improvement: {id, state: "queued",
+  kind: "dishes"}` (D36's ticket with a `kind`; a Surya ticket has none), on
+  `POST /v1/classify`, `/v1/text-menu`, `/v1/scan`, `/v1/website-menu` and
+  `/v1/venue-menus` (that route removed by D39). `/v1/scan` names the Surya job when there is one, else the
+  dishes job. `GET /v1/scan/improvements/{id}` answers both kinds; a menu job's
+  `pagesDone`/`pagesTotal` are 0/0, and its `result` is the same menu (same ref)
+  with every dish judged.
+- **How the tail is judged** (`keton_classify.finish_tail`). The dishes at
+  index ≥ `KETON_MAX_DISHES` whose verdict has no Keton confidence and whose
+  input is valid, `KETON_MAX_DISHES` at a time; each batch takes the inference
+  slot only through `slot_when_idle`, never by joining the queue, so a live
+  request never waits behind it. Each verdict replaces the rules one in the
+  first analysis (a dish Keton calls not a dish leaves the list; a food one
+  Keton cannot place goes to `unclassified`), the result is validated and
+  written to the analysis cache under the first answer's key. A cache hit
+  still holding a rules tail queues the job again, so a cached capped menu is
+  finished on its next open. If the bundle changed, inference fails or the
+  result does not validate, nothing is written and the job reads `failed`
+  (`keptFirst: true`). A Surya re-read (D36) that is itself over the cap
+  finishes its tail inline, being in the background already.
+- **The app.** `BackendMenuClassifier` tells
+  `ClassificationOptions.onDishesJobQueued` the id; `BackendMenuAdapter` puts
+  it on `MenuFetched.dishesJob`. `MenuController.dishesJob` hands it to the
+  `ScanImprovementWatcher`, which polls as for a scan (every 20 s, at most
+  30 min) and shows "KetoClub is still checking the rest of the dishes…"
+  instead of the scan line; while it runs, each verdict with no Keton
+  confidence carries a "Still checking" pill (#578). A finished job goes to
+  `MenuController.adoptImprovement`: for the open menu's own ref it takes the
+  analysis only if every verdict names a dish on screen, merges it by dish
+  id (a dish Keton had already judged keeps the verdict shown, #578), saves
+  it in the cache, records the visit's counts again, and the line says so in
+  place, at the same height. Any other end (failed, unknown, expired)
+  keeps the first verdicts and the line says the rest could not be checked;
+  consent withdrawn just ends the line.
+- **Not counted until checked (#605).** While the job is followed, a dish
+  still being checked (`MenuController.isStillChecking`: a verdict with no
+  Keton confidence, while `checkingRest`, which the menu screen sets from
+  the watcher through `followSecondPass`) is in no verdict tile, not in the
+  keto score (`VerdictCounts.of(…, leaveOutUnconfirmed: true)` counts it in
+  `stillChecking` instead) and listed under no verdict filter, so a tile
+  still lists exactly its count (#585); under "All" it is listed with its
+  pill. The line says how many food dishes that leaves out ("KetoClub is
+  still checking 40 dishes, so they are not in the counters or the score
+  yet…") and keeps room for every text it may show. When Keton's verdicts
+  arrive, or the job ends without them, those dishes count. The visit
+  history and the cache keep every verdict, as before, and are written
+  again at the swap. Under "All" the "Showing" line counts dishes as the
+  tiles do, food only (D21), and names drinks and extras apart ("Showing
+  17 dishes, plus 6 drinks and extras"; QA round 2, F7).
+- **On by default.** `KETON_BACKGROUND_TAIL=true`; false answers exactly as
+  D31 did (no ticket, no job). Also `KETON_TAIL_MAX_QUEUE` (20),
+  `KETON_TAIL_JOB_TIMEOUT_SECONDS` (1800), `KETON_TAIL_RESULT_TTL_SECONDS`
+  (3600). The queue runs only when Keton is the selected classifier.
+
+**What it costs.**
+
+- The app follows a job only while that menu screen is open in the session;
+  after a restart the registry is empty, so the device's cached capped
+  analysis stays until a refresh or the 24-hour cache expiry, when the server's
+  cache answers complete.
+- A menu job still waits 20 s for its first check, although it finishes in
+  seconds when the server is idle.
+- A refresh or re-analysis started while a job is followed is not followed
+  itself; the first job's result still replaces the verdicts if its dishes
+  match.
+- While the rest is checked, a verdict filter hides the dishes still being
+  checked (#605): they are found under "All" until the swap. The Recent
+  tab's score for that visit still counts their quick verdicts until then.
+- The shared menu store (D24) keeps whatever analysis was uploaded first, the
+  capped one included.
+- The status route keeps its `/scan/` name for both kinds.
+- Unverified beyond tests: no live server has run a second pass, and its CPU
+  cost on one vCPU beside live traffic is unmeasured.
+
+---
+
+### D39 — The server leaves Wolt and 10bis alone, the quick score goes, and no platform photo is shown
+
+*(Amends D11, D13, D21, D24 and D25; reverses D21's first decision. The
+owner's decision of 2026-12-08: follow `docs/RESTAURANT_SOURCES.md`,
+direction B, its removals first. Branch `claude/keton-sources`.)*
+
+**Why.** `docs/RESTAURANT_SOURCES.md` §2.3 found the highest exposure to
+Wolt's and 10bis's terms in four places: KetoClub's own server fetching and
+keeping their menus and lists, the automatic quick score fetching menus the
+user never opened, showing their photographs, and the two recorded menus in
+the repository. §5 step 1 removes all four before anything is hosted; this
+decision is the first three. The recorded menus are replaced on their own
+branch (`claude/keton-fixtures`).
+
+**What was removed.**
+
+1. **The backend fetches nothing from Wolt or 10bis.** The raw proxy routes
+   (`/v1/proxy/wolt/…`, `/v1/proxy/tenbis/…`), the discovery proxy, the
+   complete-result routes `/v1/venue-menus/{source}/{id}`,
+   `/v1/venues/nearby` and `/v1/venues/search`, the services behind them,
+   their settings and their tests are deleted. The proxy cache table is
+   retired. The Python Wolt venue mapper and its golden (`wolt_venues`)
+   left the parity corpus with them; the Wolt and 10bis *menu* mappers and
+   their goldens stay, because Keton's tooling reads dish text through them.
+2. **The shared menu store keeps no Wolt or 10bis menu.** `POST /v1/menus`
+   accepts a scan, a pasted menu or a website menu only, and the app never
+   uploads a Wolt or 10bis menu (`isStorableSource`). Rows an older build
+   stored under those sources are deleted when the backend starts.
+3. **The quick score is gone, automatic and tapped.** Discovery fetches no
+   menu for a card. A card shows numbers only when this device already has
+   the venue's menu and analysis in its cache, because the user opened it.
+   `estimateMenuRepository`, `estimateClassifier`, "Quick score the rest",
+   its progress row and both limits are deleted.
+4. **No Wolt or 10bis photograph is read or shown.** `Dish.imageUrl` and
+   `Venue.imageUrl` are gone from the models and the mappers (an old cache
+   entry's `imageUrl` key is ignored), the dish card has no picture, and a
+   venue card's banner is a plain placeholder with a restaurant icon.
+   `PhotoTile` draws only that placeholder. The goldens lost the key.
+
+**What a user sees now.**
+
+- **On a phone**, nothing about Wolt or 10bis changes but the pictures and
+  the scores on unopened cards: the phone itself lists Wolt's venues and
+  reads a Wolt or 10bis menu, as with no backend (D17). With a backend URL
+  it then asks `/v1/classify` for the analysis, under the consent, and
+  falls back to its own rules. A website menu still goes to
+  `/v1/website-menu` first.
+- **On the web build**, Wolt and 10bis cannot be read at all: both refuse a
+  browser (no CORS) and nothing forwards the request any more. The Wolt and
+  10bis adapters and the Wolt venue search answer `blockedByBrowser` at
+  once and send nothing. Explore shows no location, list or name search:
+  it says what works in a browser, with ways to the Scan tab and to a
+  restaurant's website, and its field takes a website address (#574). A
+  Wolt or 10bis link opens a titled page offering the Scan tab and Back
+  (#575). Scans, pastes and restaurant websites work as before.
+- **The consent text** says only a scanned, pasted or website menu is
+  stored on KetoClub's server.
+
+**What was deliberately left, for the owner** (`RESTAURANT_SOURCES.md` §5
+steps 2 to 5 and §6):
+
+- Whether "paste a Wolt link" stays on the phone (§6 Q1), and §5 step 4's
+  cautious default of turning such a link into "Find on Wolt" plus a prompt
+  to scan or paste. On the phone the link field and its hints are
+  unchanged.
+- The phone's own Wolt venue list, which step 2's open-data list (Overture
+  Maps) would replace. Not built here.
+- `/v1/classify` still receives a Wolt menu's dish text from a phone, and
+  the backend's analysis cache and Keton's prediction log keep what it
+  answered.
+- Keton was trained on Wolt menus (§6 Q5); the repository's history (§6
+  Q6); users' own photographs (§6 Q7); the lawyer's questions (§2.4).
+- ~~`tabit` and `ontopo` stay accepted by the store, since neither has an
+  adapter; the website reader may still follow a restaurant's link to
+  wolt.com.~~ Closed by #603, below.
+
+**Cost.** Explore on the web shows no list, and cards on a phone show no
+score until opened. The pre-D39 behaviour in D11, D13, D21, D24 and D25,
+and in §6.1 and §6.5, is history where it says otherwise.
+
+**Amended by #603** (the owner's approval on the Decision Desk, card 71,
+2026-12-08). Tabit and Ontopo are platforms under the same kind of terms, so
+D39's two remaining gaps are closed:
+
+- **The store refuses `tabit` and `ontopo` too.** `POST /v1/menus` accepts
+  `scan` and `website` only (`MenuStoreSource`); the other four sources are
+  the same 422 on `source`, with no log line, and `GET` of one is 422.
+  `RETIRED_SOURCES` names all four, so their rows go at startup. The app
+  never uploads them (`isStorableSource`).
+- **The website reader never requests a Wolt, 10bis, Tabit or Ontopo page
+  while it looks for a menu.** A JSON-LD `hasMenu` (or `Menu` `url`) and a
+  page link whose host is one of theirs or a subdomain of one is skipped as
+  if absent, so the next candidate, or the page's own text, is read. The
+  hosts are `platformHosts` (`lib/utils/platform_hosts.dart`), exported as
+  `website.platformHosts` in the golden `vocabulary.json`, which the Python
+  port (`backend/app/website/platform_hosts.py`) reads, and the golden
+  website corpus pins the skip on both sides (`inline_platform_*`).
+
+  Not covered: the fetchers still follow a redirect, so a restaurant's own
+  menu link that answers 3xx to a platform is fetched there; and a Tabit or
+  Ontopo URL the user pastes is read as a website, since neither has an
+  adapter.
+
+### D40 — A menu's language picks the engine that answers it; English has none yet
+
+*(Amends §6.2, §10 and D24. The owner's decision of 2026-12-08: "For now -
+English menus are not supported." Issue #579; branch `claude/fix-r1-g5`.
+If another branch also took D40, renumber this one at the merge.)*
+
+**Why.** Keton 0.4 learned from Hebrew menus, and on an English menu its
+verdicts are noise. Showing them, or the rule engine's in their place, tells
+a user something KetoClub does not know. The owner will train a separate
+English model ("Keton-en"); until it ships, an English menu gets a notice
+instead of verdicts.
+
+**The menu's language.** One pure function on each side, pinned together by
+the golden `menu_language.json`: `menuLanguageOf` in
+`lib/utils/menu_language.dart` and `menu_language` in
+`backend/app/keto/language.py`. It answers `he`, `en` or `unknown`:
+
+1. Each dish is read once, by its name and description, never a heading (a
+   pasted menu's first heading is named in the UI's language, which must not
+   decide the menu's). A Hebrew letter makes it a Hebrew dish ("המבורגר BBQ"
+   included); otherwise a Latin letter makes it a Latin one; otherwise it is
+   not counted. Notice lines are never counted.
+2. Only food dishes are counted when any food dish has a letter, as the keto
+   score counts food alone (D21): a Hebrew bar that names its cocktails in
+   English stays Hebrew. With no such food dish, every dish is counted.
+3. The menu is `en` when its Latin dishes are more than
+   `englishShareThreshold` (0.5; `ENGLISH_SHARE_THRESHOLD`) of the counted
+   ones, so a tie is `he`. `other` (#632) when the dishes with no Hebrew
+   letter, in Latin or any other script (Cyrillic, Arabic), are more than
+   half and the Latin ones alone are not. `unknown` when nothing is counted
+   (no dish, or only digits and symbols); it is served as Hebrew is.
+
+**The engine choice.** One place on each side says which engine answers a
+language: `engine_plan` in `backend/app/services/classify.py` (with
+`UNSERVED_LANGUAGES = {"en", "other"}`) and `unservedLanguageFailure` in
+`lib/services/classifier/classifier_router.dart` (with
+`unservedMenuLanguages = {MenuLanguage.en, MenuLanguage.other}`). Today
+`he` and `unknown` go to Keton 0.4 (or the rules, as before) and `en` and
+`other` to no engine; `other` has its own reason, `otherLanguage` (422
+`otherLanguage`), whose copy says "not in Hebrew" rather than "English". **This seam
+is where Keton-en will route per request:** once it is served, `en` leaves
+the two sets and `engine_plan` sends an English menu to it, with nothing
+else changed.
+
+**On every path.**
+
+- **The server.** `classify()`, the one path every text analysis takes,
+  raises 422 `unsupportedLanguage` before any engine runs, so
+  `/v1/classify`, `/v1/text-menu` and `/v1/scan` answer it with nothing
+  spent and no improvement job queued. `/v1/website-menu` answers the menu
+  with `analysis: null` and stores nothing. `POST /v1/menus` refuses an
+  English menu with 422, and the scan improver keeps the first reading.
+- **The app.** The router answers `MenuAnalysisFailed(unsupportedLanguage)`
+  first, before consent, and sends nothing. `MenuController` asks the same
+  function to keep an English menu from the paths that skip the router: it
+  never reuses a cached analysis or one that came with the fetch for it (an
+  older build or server may have made one), never uploads it to the shared
+  store, and refuses a second pass's verdicts for it. So a paste, a scan, a
+  website menu, a Wolt or 10bis menu on a phone and the cache all end the
+  same way.
+- **What the user sees.** The menu, unjudged, under the notice "This menu
+  is in English. KetoClub reads Hebrew menus only for now, so it shows no
+  verdicts for this one." No score, no counts, no waiter lines, no Retry
+  and no rules fallback. The Scan tab says "This menu is in English.
+  KetoClub reads Hebrew menus only for now." with no Retry; a website PDF
+  says the same as its reason. The UI language plays no part.
+
+**Cost.** An English menu, and a mostly English bilingual one, shows no
+verdicts at all until Keton-en exists. The threshold counts dishes, not
+letters, so a Hebrew menu with more English-only food names than Hebrew
+ones is English. An older app reads the server's 422 as
+`backendUnreachable` and falls back to its rules. A Recent row recorded
+before this change keeps its old score, because a visit's score is never
+erased by a later open with none.
+
+### D41 — A dish's reason is written in every interface language; the app shows its own
+
+*(Amends §6.2, §6.3, §12 and D31. Issue #601; branch
+`claude/why-ui-language`. The owner, 2026-12-08: "If the user chose to use
+the app in a certain language the app will be presented in this language."
+If another branch also took D41, renumber this one at the merge.)*
+
+**Why.** §12 put every analysis text in the menu's language, because the
+waiter script is read aloud in that restaurant. The reason line ("why") is
+not: the user reads it, so a Hebrew menu in the English app showed a Hebrew
+sentence among English ones. The waiter line keeps the menu's language.
+
+**Two candidates.** (1) The server writes the reason in both languages;
+(2) the app sends its language with each request and the server writes one.
+(1) was chosen. A language change then needs no new request, so the reason
+follows Settings while the menu is open, offline included. (2) would put
+the UI language in the request and so in the analysis cache key (one
+inference per menu per language, or a key that ignores it and serves the
+wrong one), would make a cached analysis wrong the moment the language
+changes, and would need the same field on `/v1/classify`, `/v1/scan`,
+`/v1/text-menu`, `/v1/website-menu`, the second pass and the shared store.
+The cost of (1) is two sentences per dish on the wire and in the cache.
+
+**The shape.** `AnalysedDish.whyByLanguage`, a map from a language code to
+the reason (`{"en": …, "he": …}`), written right after `why` and only when
+set, read tolerantly (a malformed map is null and the dish is kept), so a
+dish written before it reads and writes back byte for byte: no
+`schemaVersion` bump (D22's and D34's costs). `why` is unchanged, in the
+menu's language, for older builds. The languages are `reasonLanguages` in
+`constants.dart`, exported to `vocabulary.json` as `reasonLanguages` and
+read by the port (`REASON_LANGUAGES`, `reasons_by_language` in
+`backend/app/keto/language.py`); a test pins them to the app's supported
+locales.
+
+- **The rule engine** (`HeuristicMenuClassifier`, `heuristic.py`) fills the
+  map from the green, yellow, dietary-rule and red templates it already
+  had; the golden `heuristic.json` pins the port.
+- **Keton** (`compose.py`) fills it from `ketonWhy{En,He}` and
+  `ketonNamedWhy{En,He}`, choosing the named words once, in the dish's own
+  language, and naming them in both sentences under the same 300-unit cap.
+- **The dish card** shows `whyIn(<the locale's language>)`, which falls back
+  to `why`; a reason in the app's language takes the app's direction, a
+  fallback `why` keeps its own (#548). An unsure dish reads the plain
+  yellow's sentence in the app's language, as before but no longer in
+  English alone.
+
+No sentence was added: both languages of every reason already existed.
+
+**Cost.** A word a reason names (Keton's named word, the rule engine's red
+`{base}`) is quoted as the menu wrote it, so the English app reads "Comes
+with פירה" and "Built on פסטה, which is not keto". Adding
+`reasonLanguages` changed `vocabulary.json`'s bytes and so the Keton copy
+fingerprint (#551, §6.4): every Keton analysis the server has cached misses
+once and is inferred again. An analysis already in a device's Hive cache
+has no map and shows its menu-language `why` until that menu is analysed
+again. A rules-only analysis showed no reason line (D31) until #618: since
+then a rules yellow or red dish shows its template sentence from the map
+too, so every yellow says why in either engine (#600).
+
+---
+
+### D42 — No consent banner: using the app accepts the terms of use
+
+*(Amends D16, §11 and #592's banner and location sentences. The owner's
+answers on the Decision Desk, 2026-12-08, cards 58 to 60; issue #604,
+branch `claude/terms-604`. D41 is #601's.)*
+
+**Why.** The owner: "I want it to be added to terms and conditions. No
+more banners anymore." The first-launch banner on Explore was the only
+thing between a fresh install and its first analysis, and it pushed
+Explore's content down on every new phone and browser. The two location
+sentences under Settings' consent text named Wolt to a web user who has
+none (D39), and the browser messages pointed to a phone app that is not
+released.
+
+**What was decided.**
+
+1. **No banner.** `ConsentDisclosureBanner`, its five strings
+   (`consentDisclosureOk`, `…TurnOff`, `…Short`, `…ShortOnDevice`,
+   `…Details`), `AppSettings.disclosureSeen` (an older record's key is
+   ignored and dropped on the next save), `SettingsController`'s
+   `acknowledgeDisclosure` and `declineDisclosure`, and `SettingsSection`
+   (the banner's way into Settings) are deleted. `VenueSearchScreen` no
+   longer takes the settings store. No other banner replaces it.
+2. **A Terms of use page** (`lib/screens/terms_screen.dart`, route
+   `/terms`, under the Settings tab), opened from a "Terms of use" row in
+   Settings → About, by tap or by keyboard. It says that using the app
+   accepts the terms, then two sections, each paragraph chosen by the
+   build (`termsMenuParagraphs`, `termsLocationParagraphs`):
+   - *Menus.* With a backend: what the app sends KetoClub's server to
+     analyse a menu (dish text, scanned pages, or a website's address),
+     what the server keeps (D24, D31, D39), the install id (D12, D24), and
+     that the Settings switch stops every menu being sent to be analysed or
+     kept. Without one: every menu is analysed on the device and no dish
+     text leaves it.
+   - *Your position.* On a phone: the nearby search sends the position to
+     Wolt from the phone (D39), KetoClub does not store it, a chosen city or
+     street stays on the device, and a street search goes to KetoClub's
+     server and Photon, or Photon alone (D28). In a browser: nothing asks
+     for a position.
+   The English is a draft; the Hebrew is a draft for the owner's wording
+   page.
+3. **Consent comes from the terms.** `estimationConsentGiven` still
+   defaults to `true` (D16), now with no first-run prompt. The Settings
+   switch stays; turning it off says so in a snack bar ("Analysis by
+   KetoClub's server is off. Menus now stay on this device.", the
+   confirmation the banner's "Turn off" gave), and a stored `false` still
+   wins over the default.
+4. **No location sentences in Settings.** `settingsConsentLocationPhone`
+   and `settingsConsentLocationWeb` are deleted; Settings' consent
+   disclosure holds the consent text alone.
+5. **The browser messages name no phone app.** `fetchFailedBlockedByBrowser`
+   and `venueSearchFailedBlockedByBrowser` keep the Scan tab and the
+   restaurant's own website as the way out.
+
+**Cost.** A new user is told nothing about analysis unless they open
+Settings → About; an install that never opens it has accepted terms it has
+not read. The terms page is the third place that describes what leaves the
+device, beside Settings' consent text and the Scan tab's lines, and the
+three must be kept true together. Settings' consent text still says
+"Untick this to keep every menu on this device", which is loose on the web
+build, where a restaurant's website is fetched through the server's proxy
+(it keeps nothing); the terms page says it precisely.
+
+---
+
+### D43 — Keton 0.5.1 replaces Keton 0.4 as the serving bundle
+
+*(Amends D31's "nothing has been uploaded" and "the release runbook, not
+yet exercised", and D40's numbers for the bundle that serves. The owner's
+decision page, 2026-12-10 00:42; issue #538, branch
+`claude/keton-051-switch`.)*
+
+**Why.** Keton 0.4 showed most keto-safe plain drinks yellow or red (69 of
+170 held-out green drinks shown green), and Keton 0.5, trained with English
+twins, fixed that at the cost of sugary drinks shown green (79 of 295 red
+held-out drinks). Keton 0.5.1 is 0.5's data plus 4,246 labelled plain
+drinks under the owner's drink rulings, and on the same held-out drinks
+shows 155 of 170 green ones green and 5 of 295 red ones green
+(`docs/KETON_0_5_1.md`).
+
+**What was decided.**
+
+1. **Serve `keton-0.5.1`** (run `tags_v2_tags_051/seed_2026`, chosen on dev
+   by a rule written before training). Its pin is
+   `MODEL_BUNDLE_VERSION=0.5.1`,
+   `MODEL_BUNDLE_SHA256=c4d2655581b2bd19a6d7be3ddd2a5d850c0412437585e7ba662171b93111ed8f`,
+   the bundle in the owner's private Hugging Face repository `keton` under
+   the tag `keton-0.5.1`. The owner's sign-off of the filled-in gate table
+   is this decision.
+2. **Keton 0.4 is the rollback**, kept on disk (`backend/bundle/keton-0.4`)
+   and under its tag; its pin is `0.4` and `5902f900…3558`. Nothing written
+   under 0.4 (analysis cache rows, `stored_menus`, prediction-log records)
+   is rewritten: the cache key carries the version, so 0.4's rows are
+   simply no longer read while 0.5.1 serves.
+3. **The gate's interval rule is confirmed as written**: rows 4 and 5 pass
+   when the candidate's 95% Wilson interval overlaps the serving bundle's or
+   lies above it. #538's open point is closed.
+4. **The gate has a ninth row**, a red dish shown green, on every labelled
+   set no bundle trains on: an exact one-sided sign test on the dishes where
+   the two bundles differ, failing at p < 0.05 (`docs/MODEL_RELEASE.md` §3).
+   0.5.1: 20 → 7 of 1,894 red, 4 new and 17 fixed, p = 0.9993.
+
+**What ran.** The runbook end to end for the first time
+(`docs/MODEL_RELEASE.md` §7): published and tagged, fetched back by
+`tools/fetch_model_bundle.py` (`ready`, three digests equal to the card's),
+a local backend on its own port answering `/v1/health` with
+`"model_version":"0.5.1"` and an invented Hebrew menu stamped Keton 0.5.1,
+the kill switch, a rollback to 0.4 and forward again, and the latency
+budget timed for both bundles side by side. The app needed no change: its
+chip reads the version from the stamp. There is still no hosted backend
+(#109), so "serving" means every configured pin in this repository and on
+the owner's machine.
+
+**Cost.** One more gold dish shown green that is labelled yellow (17
+shown green, 16 right; 0.4: 16 of 16); four red dishes newly shown green
+(three held-out drinks, one Hebrew test dish), outweighed in row 9 by 17
+fixed; a restaurant website's green drinks are still none shown green (0
+of 10); every menu analysed by 0.4 is analysed again on its next request,
+since its cache rows carry 0.4's version.
+
+### D44 — The restaurant map is the first tab
+
+*(Amends D13's "Discovery is the first tab" and #233/#262's "back to
+Explore". The owner's mockups `Map`, `MapFilters` and `RestaurantPage`;
+issues #653, #654, #661 under epic #648; branch `claude/map-main-page`.
+The number may need to move at merge: other branches add decisions too.)*
+
+**Why.** The owner wants a diner to open the app on the places near them
+whose menus are already known, not on a search for one platform's venues.
+The restaurants come from the shared menu store (D24, D39): menus scanned,
+pasted or read from a website, with coordinates, served by `GET
+/v1/restaurants` (#652, PR #667) with their score and counts already read
+from the stored analysis, so the map classifies nothing and costs no model
+request.
+
+**What was decided.**
+
+1. **The first tab is the map** (`MapScreen`, `/`), labelled "Map"; the
+   tabs are Map, Scan, Recent, Settings. Discovery is not deleted: it moved
+   to `/explore`, a page under the Map tab, linked from the map's List view
+   and from the card a build with no backend shows. Back from another tab
+   returns to the map. A flow that began on Explore now opens it first
+   (`pumpAppOnExplore`, `backToExplore` in `flow_support.dart`).
+2. **The map is `flutter_map`** (BSD-3) over `latlong2`, in one file,
+   `widgets/restaurant_map_view.dart`. Tiles come from
+   `--dart-define=KETOCLUB_MAP_TILE_URL` (and `KETOCLUB_MAP_ATTRIBUTION`),
+   OpenStreetMap's own tile server by default, with "© OpenStreetMap
+   contributors" shown on the map and the bundle id `club.keto.app` as the
+   user agent. That default is an open decision for a public release: the
+   OpenStreetMap Foundation's tile policy has no service guarantee, forbids
+   heavy use and bulk download, and asks a heavy app to find another
+   provider. The map is laid out left to right in every language; the page
+   around it follows the language.
+3. **A pin is a restaurant's keto score** (as printed, `toStringAsFixed(1)`)
+   coloured by band: green from 7, amber from 4, red below, neutral with no
+   score. Tapping one opens a card: name, where, distance, source, score,
+   the three counts, "Open the menu" and "About this place". The List shows
+   the same restaurants, filtered the same way. At 1080px and wider the
+   List stays beside the map.
+4. **The map reads what it shows.** Every rested move asks for the visible
+   box (debounced 350 ms), up to three pages of 200; an area inside a
+   complete earlier read is not asked again. More than 600 says "zoom in".
+5. **Filters (#654) run on the device** over the area's restaurants: a
+   score floor (5+, 7+, 8+), "has dishes to order as-is" (a green count of
+   one or more), a distance (1, 2, 5, 10 km from the chosen place or the
+   device) and a source (scan or website, the store's two). The route's
+   own `min_score`, `verdict` and `source` parameters are not used: one
+   read serves every filter change with no request. "Open now" and a
+   cuisine filter are not built: the store has neither.
+6. **The place the map looks at is Discovery's** (D26, D28): the same
+   picker, the same saved city or street, the device's position on "centre
+   on me". With none, the map opens on the whole country.
+7. **Opening a menu opens the stored one.** The card reads the restaurant
+   (`GET /v1/restaurants/{source}/{platform_id}`), puts its menu and
+   analysis in the cache unless the device already holds that menu, and
+   opens the ordinary menu screen at `venueRoutePath`. The menu screen
+   reuses the stored analysis when it still applies, as for any cached
+   menu.
+8. **A restaurant page (#661)** at `/restaurant/{source}/{id}` shows the
+   read-only part of the mockup: name, place, score, counts, "Open the full
+   menu" and when the menu was last added. Tips, diner ratings, likes and
+   "diners confirmed" are not built here.
+9. **No backend, no map data.** With no `KETOCLUB_BACKEND_URL`,
+   `NoRestaurantMapService` answers and the map says there are no
+   restaurants yet, with "Scan a menu" and the link to Explore. A backend
+   without the route (404) reads as unreachable.
+
+**Cost.** A second map of the country beside Wolt's own venue list, and
+the two do not merge: a Wolt venue near a stored restaurant is not on the
+map. Pins are not clustered, so a zoomed-out city is a pile of pins. The
+default tile server is a third party the app depends on for a public
+release, and nothing about the map has run on a phone or against a live
+backend.
+
+---
+
+### D45 — My places: liked restaurants, dishes that worked and the usual order stay on the device
+
+*(Issue #655 and the on-device half of #656, epic #648; branch
+`claude/my-places`. Built from the owner's `MyPlaces` and `DishFeedback`
+mockups, approved 2026-12-12. The number may need to move if another
+decision of the epic lands first.)*
+
+**What was decided.**
+
+1. **A fourth on-device store, `MyPlacesStore`** (the `my_places` Hive box,
+   opened lazily like `menu_history`), holds one `PlaceMemory` per menu:
+   `likedAt`, the dishes marked (`DishMemory`: worked or not, a note, the
+   waiter line, when) and one `UsualOrder`. It is keyed by
+   `storageKeyFor(ref)`, so a platform venue, a website and a scan's
+   fingerprint ref (D23) all work. **Nothing in it leaves the device**:
+   `test/architecture/my_places_local_test.dart` pins that only the listed
+   files import the store or its two controllers and that those import no
+   HTTP client or server-facing service. Sync waits for accounts (#658).
+2. **A dish's identity is its category and name, normalised**
+   (`dishMemoryKey`: `TextNormaliser.normalise` of each), not the
+   platform's dish id, which a refresh may change and a paste or scan does
+   not keep. The same name under another heading is another dish.
+3. **The Recent tab becomes "My places"**, in the same place and at the
+   same `/saved` and `/recent` addresses, with three chips: Liked, Dishes
+   that worked, Recent. Recent is the visit history list unchanged (D23).
+   The tab opens on Liked when something is liked, else on the dishes that
+   worked, else on Recent, so a person who keeps nothing sees the list they
+   always saw. The "Did not work" section sits under Liked, as drawn.
+4. **The menu screen** gains a heart in the app bar, a "How did it go?"
+   action on each green and yellow dish card (an outcome row replaces it
+   once answered), and a "Last time" box under the header: the usual order,
+   else the dish that last worked, with "Show my usual order as a waiter
+   card" opening the existing `WaiterCardSheet` with the saved line.
+5. **Settings' Clear empties My places too**, and its confirmation and
+   "cleared" lines say so; Clear is offered while either the Recent list or
+   My places holds something.
+
+**Not built here:** the mockup's "Share with other diners" switch and its
+"The verdict on this dish is wrong" link (#656's backend half, #543), the
+"Sign in to keep these" prompt (#658), hiding a dish that did not work from
+suggestions, and sorting liked restaurants first on the map (the map's own
+issue).
+
+---
+
+### D46 — A menu goes on the map only once its restaurant is named
+
+*(Amends D24 rule 5 and its rename upload, and D39's "scans, pastes and
+website menus" upload. Issue #651, epic #648, branch
+`claude/name-the-restaurant`; it needs the backend fields of PR #667.)*
+
+**Why.** The owner: whoever adds a menu from a PDF, a photograph, a paste
+or a website must pick the restaurant's exact place, as on a maps
+service, before it shows on the community map. A scan's ref is its content
+fingerprint (D23) and a website's is its address: neither says where the
+restaurant is, so a stored scan could not be put on a map at all, and two
+scans of one restaurant were two rows.
+
+**What was decided.**
+
+1. **A "Which restaurant is this?" step** (`screens/name_place_screen.dart`,
+   `NamePlaceController`), opened from a card on the menu screen of any
+   menu whose source can be stored (`isStorableSource`) in a build with a
+   store: a name field, a search that runs only on an explicit tap or the
+   keyboard's search key (D28's rule), the places that match (name and
+   address), "It is not in the list. Add the place by hand" (a name and a
+   street from the D28 street search), a note when the picked place already
+   has a menu on the map (`GET /v1/menus/{source}/place/<id>`, sent with no
+   install id), "Share this menu with everyone" (ticked by default) and
+   "Put it on the map".
+2. **The restaurant search is Photon directly** (`RestaurantSearchService`,
+   `PhotonRestaurantSearchService`, `osm_tag=amenity`, Israel's box; the
+   mapper keeps restaurant, cafe, fast_food, food_court, bar, pub,
+   biergarten and ice_cream, in Israel, with a name and an OSM id). There is
+   no backend route for it yet, so nothing changed in Python. Google Places
+   was ruled out: its terms forbid storing results (PR #668's research).
+3. **A place is a `RestaurantPlace`**: an id (`osm:<type>/<id>`, or
+   `hand:<lat>,<lon>:<name hash>` for a place added by hand), a name, an
+   address, a city and coordinates. It lives in the visit history
+   (`VisitEntry.place`, `placeShared`), never on the `Menu`, so a scan's ref
+   stays its fingerprint (D23). Naming a place also names the history entry
+   after it.
+4. **Only a named, shared menu is uploaded**, keyed `place/<id>` under its
+   own source, with `latitude`, `longitude`, `address` and `place_id` (#667's
+   names). It is not uploaded when the tick is off, the consent is off, the
+   menu's language is not served (D40), the place lies outside the map's box
+   (latitude 29.4–33.4, longitude 34.2–35.9) or the build has no store; each
+   is its own `PlaceKeptReason` with its own words. After that, D24's rule
+   applies again: a fresh or newer Keton analysis is uploaded on open.
+5. **A rename (#315) is the device's own label and uploads nothing.**
+
+**Cost.** A menu nobody names never reaches the map, where every scan used
+to be stored on open. Two sources of one restaurant (its website and a
+scan) are two rows, since the key holds the source. A place added by hand
+is one row only when the same street and the same name are picked again.
+The restaurant search depends on Photon's coverage of Israeli eateries,
+which nobody has measured, and the step has no pin to drop on a map.
+
 ---
 
 ## 15. Testing strategy
@@ -3558,7 +5901,14 @@ This section lists what each part of the system must be tested for.
   positive case and one word-boundary negative case (`rice` must not match `price`).
 - **Parser:** the eight rules of §9.4, each with a positive and a negative fixture,
   including: fenced JSON, invented dish, yellow without instruction, green with
-  instruction, over-cap list, model skipped a dish, all-unclassified.
+  instruction, over-cap list, model skipped a dish, all-unclassified. *(D34:
+  deleted with the parser and its `llm*` fixtures.)*
+- *(D32: the `BackendChatClient` and `GeminiChatClient` tests below, the
+  router's key cases and the three Fallback wrappers' tests are deleted with
+  the code they tested. The router is tested over `BackendMenuClassifier` and
+  the heuristic; `di_test` covers `menuClassifierFor` and
+  `scannedClassifierFor`; the architecture test pins the D32 strings nowhere
+  under `lib/`.)*
 - **`BackendChatClient`:** a fake `http.Client` asserting the request body
   (`system_prompt`, `user_prompt`, `response_schema`, `schema_name`), the
   `X-KetoClub-Install-Id` header, that no `Authorization` header is ever sent,
@@ -3577,11 +5927,13 @@ This section lists what each part of the system must be tested for.
   (`offline`); backend `timeout` → rules with reason; backend `notConfigured`
   (no backend URL, or the server has no key) → rules with reason; a phone's
   `apiKeyMissing` / `apiKeyRejected` → rules with reason; no case returns a
-  bare failure except `noDishesFound`.
-- **The golden parity corpus (D25):** `tool/golden` builds 14 JSON documents by
+  bare failure except `noDishesFound` and, for a menu in a language no
+  engine answers yet, `unsupportedLanguage` (D40).
+- **The golden parity corpus (D25):** `tool/golden` builds 12 JSON documents by
   running the real Dart code (vocabulary, normaliser, fingerprint, rules,
-  heuristic, prompt, parser, text menu, website locator, the platform mappers,
-  dish kind, score); `test/golden/golden_drift_test.dart` fails when the
+  heuristic, text menu, website locator, the platform mappers, Wolt venues,
+  dish kind, score; the prompt and parser documents went with D34, and the
+  corpus gained scanned menus and hand-built Keton analyses in their place); `test/golden/golden_drift_test.dart` fails when the
   committed copies in `backend/tests/fixtures/golden/` differ from a fresh
   export, and `flutter test --dart-define=UPDATE_GOLDEN=true test/golden`
   regenerates them. The Python replay is `backend/tests/test_golden_*.py`,
@@ -3623,7 +5975,13 @@ This section lists what each part of the system must be tested for.
   server-unreachable banner when no key is saved and by Gemini directly when
   one is (`backend_fallback_flow_test.dart`). Both D25 flows are proven under
   `flutter-tester` only: `flutter drive` could not complete in the build
-  environment.
+  environment. *(D32: `direct_gemini_analysis_flow_test.dart` and
+  `menu_question_flow_test.dart` are deleted; `backend_fallback_flow_test.dart`
+  lost its "Gemini directly" case; the scan flows run over a scripted
+  `/v1/scan`. `no_language_model_flow_test.dart` pins a Keton-served menu with
+  no model anywhere and Settings with no key section;
+  `scan_not_available_flow_test.dart` pins the Scan tab's not-available-yet
+  state.)*
 - **Screens** (`test/screens/`): each screen with its controller and faked
   dependencies, asserting what the flow tests assert but in milliseconds.
 - **Rule:** no test opens a socket or uses a real clock.
@@ -3636,6 +5994,14 @@ Build in this order; each step is demonstrable on its own. **Steps 0 to 5 are
 done** *(Phase 1)*, the backend steps below them (D11, D12) are done, and
 **steps 8 to 10 (Phase 2) are done too** — see each step below for the PRs
 and what is still owed (fixture recordings, a phone run).
+
+*(D32: the steps that built a Gemini path — 5 and 7's chat client, 11's image
+parts and 13's `VisionMenuClassifier` — are history. Their code is deleted;
+the text path now runs through `BackendMenuClassifier` and the rule engine,
+and the scan path through `BackendScannedMenuClassifier` alone, waiting for a
+token-free reader, #505, #506/#507.)* *(D33: the reader is built, on the
+server; the app's scan path is unchanged.)* *(D34: step 5's prompt, schema
+and parser are deleted too.)*
 
 0. **Day zero (already committed)** — `.github/workflows/ci.yml`,
    `analysis_options.yaml`, `test/architecture/import_rules_test.dart`,
@@ -3681,7 +6047,8 @@ and what is still owed (fixture recordings, a phone run).
    once said was required turned out not to block the code, only the
    pre-release confidence in it. #468 found that endpoint retired and moved
    the adapter, proxy and mapper to `NextApi/GetRestaurantMenu`, against a
-   real recording (`tenbis_19156_menu.json`).
+   real recording, replaced on 2026-12-08 by the invented
+   `tenbis_inventa_menu.json` in the same shape.
 9. ✅ **Location and nearby search** (#37/#151 `LocationService`, #123/#149
    the Wolt venue-search proxy, #39/#150 `WoltVenueSearchService`, #40/#154
    the Discovery screen, #147 D13). §17.2's "no Wolt venue-search endpoint is
@@ -3765,14 +6132,14 @@ Extension points already designed in:
 | Future feature | Where it plugs in | What must not change |
 |---|---|---|
 | Tabit, Ontopo | a new `PlatformMenuAdapter` | `Menu` model, classifier |
-| A restaurant's own website | **Shipped (D19, issue #181).** `WebsiteMenuAdapter` over a `WebsiteFetcher` (the backend's `/v1/website/fetch` on web, direct on phones); page text through `TextMenuSource`, a PDF through `ScannedMenuClassifier` | `Menu` model, the text classifiers, the vision prompt |
-| Pasted text | **Shipped (D18, issue #83).** `TextMenuSource.parse` yields a `Menu` from lines of text under `MenuSource.scan`; `MenuRepository.store` puts it in the cache | the prompt and parser (unchanged, as predicted) |
-| Photographed or PDF menus (Phase 4) | **Built (D15, #89, #82); the real model has not yet been called with images (#88).** The pages are read and classified by Gemini's own vision in one request — no OCR stage — through `ScannedMenuClassifier` (`VisionMenuClassifier` behind `RoutingScannedMenuClassifier`); the transcription is stored under `MenuSource.scan` like a paste (D18) | the text prompt (the vision preamble sits in front of it), the response schema, `MenuClassifier` |
+| A restaurant's own website | **Shipped (D19, issue #181).** `WebsiteMenuAdapter` over a `WebsiteFetcher` (the backend's `/v1/website/fetch` on web, direct on phones); page text through `TextMenuSource`, a PDF through `ScannedMenuClassifier` (since D32: "Reading PDF menus is not available yet."; since D33 the backend's `/v1/website-menu` reads a PDF menu with the scan reader and classifies it under `website`) | `Menu` model, the text classifiers, the vision prompt |
+| Pasted text | **Shipped (D18, issue #83).** `TextMenuSource.parse` yields a `Menu` from lines of text under `MenuSource.scan`; `MenuRepository.store` puts it in the cache | the prompt and parser (unchanged, as predicted; both deleted by D34) |
+| Photographed or PDF menus (Phase 4) | **Read on the server with no tokens since D33 (#506, #507)**: a PDF's text layer, else Tesseract, then a positional structurer, then cache, Keton, rules. *Before D33:* **Paused by D32 until a token-free reader lands (#505, #506/#507).** The seams stay (`ScannedMenuClassifier`, `RoutingScannedMenuClassifier` over `BackendScannedMenuClassifier`, the Scan tab's pickers); the Gemini reader below is deleted. *Before D32:* **Built (D15, #89, #82); the real model has not yet been called with images (#88).** The pages are read and classified by Gemini's own vision in one request — no OCR stage — through `ScannedMenuClassifier` (`VisionMenuClassifier` behind `RoutingScannedMenuClassifier`); the transcription is stored under `MenuSource.scan` like a paste (D18) | the text prompt (the vision preamble sits in front of it), the response schema, `MenuClassifier` |
 | Vision-model classification | **Built (#89)** as the sibling `ScannedMenuClassifier`, not a second `MenuClassifier`; its own router applies consent and connectivity, with no rules fallback | the UI's menu screen, which shows a scan like any other menu |
-| Custom dietary rules (Tier C) | **Shipped (#56, #143).** `ClassificationOptions` → appended to the system prompt and to the rules table | schema |
+| Custom dietary rules (Tier C) | **Shipped (#56, #143).** `ClassificationOptions` → appended to the system prompt and to the rules table (the prompt deleted by D34; the rules and the options snapshot remain) | schema |
 | Community ratings, venue directory (Phase 3) | a backend with its own client under `services/community/`; `Venue` gains the README's rating fields | everything above stays client-only |
 | CORS proxy for web | **Shipped (D11).** `backend/`'s `/v1/proxy/wolt/…` route; `WoltMenuAdapter` took a configurable `proxyBase`, exactly as this row predicted | adapter logic (unchanged, as predicted) |
-| Shared analysis cache (Tier D) | **Shipped (D12, issue #103).** The backend's own `chat_cache`, keyed by a hash of the request — not a remote tier of the device's `MenuCache`, which stays exactly as before; each device still caches its own `Menu` and `MenuAnalysis` locally | parser, models (unchanged — the cache sits below `LlmChatClient`, invisible to both) |
+| Shared analysis cache (Tier D) | **Shipped (D12, issue #103); the chat cache went with `/v1/chat` in D32**, and the D25 analysis cache remains. The backend's own `chat_cache`, keyed by a hash of the request — not a remote tier of the device's `MenuCache`, which stays exactly as before; each device still caches its own `Menu` and `MenuAnalysis` locally | parser, models (unchanged — the cache sits below `LlmChatClient`, invisible to both) |
 
 ---
 
@@ -3798,7 +6165,7 @@ default the implementation follows until answered.
    hit; the responses (redacted) are under `test/fixtures/llm/smoke_*.json`
    and Hebrew `why`/`modification` came back in Hebrew. Phone numbers are
    still #65, and the successor picking under #179 has not chosen a
-   permanent home yet.)*
+   permanent home yet.)* *(Moot since D32: no Gemini model is called.)*
 2. **Exact Wolt venue-search endpoint** for nearby search. `menu_api_research` covers
    menus only. Default: ship paste-a-URL first (Tier A) and discover the search
    endpoint with the reverse-engineering protocol in `README.md` when building
@@ -3821,7 +6188,9 @@ default the implementation follows until answered.
    field, so a rules verdict shows no chip at all. The chip's own copy and its
    `Semantics` label both say "estimate", not a fact, which is the constraint this
    answer is conditioned on — see `lib/widgets/dish_card.dart` and the
-   `netCarbsChip*` keys in `lib/l10n/app_en.arb` / `app_he.arb`.)*
+   `netCarbsChip*` keys in `lib/l10n/app_en.arb` / `app_he.arb`.)* *(Moot
+   since D34: only an LLM result set the field, and the field, the dish
+   card's chip and its strings are deleted.)*
 5. **Cache freshness window.** 24 hours is a guess. *(Phase 1: settled at 24 hours
    in `menuCacheTtl`, with an exclusive boundary — see §6.4. Still a guess, but now
    a guess in one named place.)*
@@ -3837,7 +6206,10 @@ default the implementation follows until answered.
    phone with a backend URL reaches them only if someone runs a backend it can
    address, and otherwise falls back, after one failed round trip, to the
    device engines.
-7. **Does the consent copy still describe where a position goes?** Settings and
+7. **Does the consent copy still describe where a position goes?** *(Answered
+   by D39 and D42: a phone asks Wolt itself, a browser asks for no position,
+   and the terms page says so per build; Settings no longer carries a
+   position sentence. The rest of this item is history.)* Settings and
    the first-launch banner say a position "is sent to Wolt only when you search
    nearby, and is not stored". With a backend URL (web since D11, phones since
    D25) it goes to KetoClub's server first, which forwards it to Wolt and
@@ -3845,6 +6217,52 @@ default the implementation follows until answered.
    minutes (`DISCOVERY_CACHE_TTL_SECONDS`), never beside an install id. Default: leave
    the wording as it is until the backend is hosted for anyone but its owner,
    then reword the venue-search sentence in all three consent strings.
+8. **Hosting the backend with Keton (D31; #109, #171, #537).** Keton makes
+   the backend hold a 563 MB fp32 graph in memory and run it on CPU, and a
+   prediction log needs an outbound connection to MongoDB. Where it runs, how
+   the bundle gets there (#520 pins it and its fetch tool downloads it from the
+   private Hugging Face repository the owner chose, once the upload is done;
+   #540 would fetch it into an image, and there is no Dockerfile) and which
+   free tier carries it are open. #537 found on paper that Google Cloud Run's
+   free tier meets Keton's measured memory and time (`docs/KETON_BUDGET.md`,
+   `docs/KETON_HOSTING_FIT.md`); nothing has been hosted. Default: `CLASSIFIER_ENGINE=off`, so a
+   hosted backend answers as D25 describes until these are answered.
+   *(Since D32 `off` answers every text menu with the rule engine stamped
+   `notConfigured`; there is no Gemini behind it.)*
+9. **Scans with Keton (#507).** Keton reads text only; a photograph or PDF has
+   no text until Gemini transcribes it. Default: `/v1/scan` and website PDFs
+   stay on Gemini's vision path, whatever `KETON_SOURCES` says. *(Since D32:
+   there is no Gemini path. `/v1/scan` answers 503 `notConfigured` and the app
+   says photographs and PDFs are not available yet, until a token-free reader
+   is chosen (#505) and built (#506/#507).)* *(Answered by D33: the server
+   reads the pages, and the read menu goes through `KETON_SOURCES` like any
+   other, under `scan`, or `website` for a website's PDF.)*
+10. **Keton on the device (#508).** Research only. Default: Keton runs on the
+    backend; a device with no backend, or one the backend could not answer,
+    uses the device chain of §6.2 unchanged (since D32, the rule engine).
+11. **Delivery mode and its fallback (#542).** Keton's facts can also be read
+    with the stricter delivery tree (`R7`). Not built. Default: every request
+    is restaurant mode; what a delivery-mode request should get when Keton
+    cannot answer is the open point of #542, whose own default is a
+    restaurant-mode rules answer.
+12. **English and mixed-language accuracy (#534).** Keton answers every
+    language, but its training data was almost all Hebrew and the test split
+    holds 29 fully English dishes. Default: Keton answers every language and
+    nothing routes a menu by language; the measurement comes after launch from
+    the prediction log and our own labels.
+13. **Learning from use (#543).** There is no way for a user to report a wrong
+    verdict, and no chosen pool of dishes for the next training round.
+    Default: nothing is collected beyond the prediction log; a report that
+    keeps no record of who sent it is research.
+14. **The owner's open choices for D31.** Which sources beyond Wolt join
+    `KETON_SOURCES` by default (decided 2026-12-03 on #504: "Keton answers
+    everything for now; we will make more model versions", so every source
+    with a converter, `wolt,tenbis,scan,website`); whether pasted menus
+    are logged (default: yes, `PREDICTION_LOG_SKIP_SOURCES` empty) and whether
+    the log's timestamp is rounded (default: not rounded); the draft wording
+    (default: ship the drafts in `constants.dart` and the ARB files); where the
+    bundle is published (default: nowhere, a local folder named by
+    `MODEL_BUNDLE_PATH`).
 
 ---
 
@@ -3870,7 +6288,8 @@ are fixed:
   Wolt's JSON touches `wolt_menu_mapper.dart`.
 - `MenuResponseParser` validates; `MenuAnalysisPrompt` builds text;
   `LlmMenuClassifier` sequences the two through the client. None of them knows the
-  key, the URL, or a widget.
+  key, the URL, or a widget. *(All three deleted, D32 and D34; the rule holds for
+  `BackendMenuClassifier`, which knows the route but no model.)*
 - A controller holds screen state and delegates. It never parses JSON, formats a
   price, or builds a regex. A widget renders; it never calls a service.
 - `constants.dart` is the only home for thresholds, caps and vocabularies.
@@ -3889,8 +6308,9 @@ implementation, including the fakes in `test/fakes/`, is run through. "Never
 throws", "returns a sealed result", "a yellow carries an instruction" are contract
 assertions, not comments.
 
-**Interface segregation.** Interfaces are small and consumer-shaped: `LlmChatClient`
-has `complete`; `InstallIdStore` has `id`; `Clock` has `now`;
+**Interface segregation.** Interfaces are small and consumer-shaped:
+`MenuClassifier` has `classify` (`LlmChatClient`, deleted by D32, had
+`complete`); `InstallIdStore` has `id`; `Clock` has `now`;
 `AppLogger` has `info` and `warn`. A controller depends on the two or three interfaces
 it uses, never on a "services" bag. A widget depends on its controller, never on a
 service.
@@ -3996,7 +6416,8 @@ Rules:
   `http.Client`, never for an interface this project defines.
 - **Deterministic.** No network, no real timers, no real clock, no wall-clock
   `Duration` sleeps. `Clock` is injected; `fake_async` is used where a timeout is
-  under test (the LLM client's 120-second one is tested that way).
+  under test (the LLM client's 120-second one was tested that way; it is
+  `analysisRequestTimeout` since D34).
 - **Fixtures are real.** Platform JSON in `test/fixtures/` is a recorded real
   response, redacted only where a field is personal. Synthetic fixtures are labelled
   as such in a comment at the top of the file.

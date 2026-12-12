@@ -13,7 +13,7 @@ class AppLocalizationsHe extends AppLocalizations {
   String get settingsTitle => 'הגדרות';
 
   @override
-  String get actionRetry => 'נסה שוב';
+  String get actionRetry => 'נסו שוב';
 
   @override
   String get actionReport => 'דווח על זה';
@@ -31,13 +31,36 @@ class AppLocalizationsHe extends AppLocalizations {
   String get actionRefreshMenu => 'רענן תפריט';
 
   @override
-  String get actionBackToSearch => 'חזרה לחיפוש';
+  String get actionBackToExplore => 'חזרה לגילוי';
+
+  @override
+  String get actionBackToScan => 'חזרה לסריקה';
+
+  @override
+  String get actionCopyLink => 'העתקת הקישור';
+
+  @override
+  String get linkCopied => 'הקישור הועתק.';
+
+  @override
+  String get linkCopyFailed => 'לא ניתן היה להעתיק את הקישור כאן.';
+
+  @override
+  String get actionOpenScan => 'הדבקה או סריקה של תפריט';
 
   @override
   String get offlineBannerMessage => 'אין חיבור לאינטרנט.';
 
   @override
   String get actionShareMenu => 'שתף תפריט';
+
+  @override
+  String get menuShareCopied =>
+      'אי אפשר לשתף מכאן, ולכן סיכום התפריט הועתק. הדביקו אותו איפה שתרצו לשתף.';
+
+  @override
+  String get menuShareFailed =>
+      'לא ניתן היה לשתף או להעתיק כאן את סיכום התפריט.';
 
   @override
   String get actionMoreMenuOptions => 'אפשרויות נוספות';
@@ -49,11 +72,21 @@ class AppLocalizationsHe extends AppLocalizations {
   String get venueSearchLabel => 'חיפוש מסעדה';
 
   @override
-  String get venueSearchHint => 'חפשו לפי שם, או הדביקו קישור מוולט';
+  String get venueSearchHint => 'חפשו לפי שם, או הדביקו קישור מ‑Wolt או מאתר';
 
   @override
   String get venueSearchInvalid =>
-      'קטוקלאב לא יודע לקרוא תפריט משם עדיין. הדביקו קישור למסעדה בוולט או את המזהה שלה.';
+      'קטוקלאב לא יודע לקרוא תפריט משם עדיין. הדביקו קישור למסעדה ב‑Wolt או ב‑10bis, או את האתר של המסעדה.';
+
+  @override
+  String get venueSearchLabelWeb => 'האתר של המסעדה';
+
+  @override
+  String get venueSearchHintWeb => 'www.restaurant.co.il';
+
+  @override
+  String get venueSearchInvalidWeb =>
+      'זו לא כתובת של אתר. הדביקו כתובת כמו www.restaurant.co.il, או השתמשו בלשונית הסריקה.';
 
   @override
   String get venueSearchOpenLink => 'פתח קישור';
@@ -71,9 +104,6 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get menuProgressAnalysing => 'מנתח את התפריט…';
-
-  @override
-  String get menuProgressAskingAi => 'שואל את הבינה המלאכותית…';
 
   @override
   String get menuProgressApplyingRules => 'מפעיל את הכללים…';
@@ -105,14 +135,10 @@ class AppLocalizationsHe extends AppLocalizations {
   String get unclassifiedBadge => 'לא סווג';
 
   @override
-  String get engineChipAi => 'בינה מלאכותית';
-
-  @override
   String get engineChipRules => 'כללים';
 
   @override
-  String get rulesNotVerifiedHint =>
-      'תוצאה על בסיס כללים, ללא אימות בינה מלאכותית.';
+  String get rulesNotVerifiedHint => 'תוצאה על בסיס כללים, ללא בדיקה של Keton.';
 
   @override
   String cachedFrom(String date) {
@@ -140,70 +166,78 @@ class AppLocalizationsHe extends AppLocalizations {
   String get waiterCardTitle => 'זה מה שאומרים למלצר';
 
   @override
-  String get settingsAiPrivacy => 'בינה מלאכותית ופרטיות';
+  String get settingsAiPrivacy => 'ניתוח ופרטיות';
 
   @override
   String get settingsConsentTitle => 'מה יוצא מהמכשיר הזה';
 
   @override
   String get settingsConsentBody =>
-      'ניתוח בינה מלאכותית פועל כברירת מחדל: כשאתם פותחים או מדביקים תפריט, שמות המנות, התיאורים ושמות התוספות — וכל שאלה שאתם כותבים על תפריט — נשלחים לשרת של קטוקלאב, שמעביר אותם לניתוח ב‑Gemini API של Google. שום דבר אחר עליכם או על ההיסטוריה שלכם לא נשלח. המיקום שלכם נשלח ל‑Wolt רק כשאתם מחפשים מסעדות בקרבתכם, ואינו נשמר. אין איסוף נתונים. התפריט, הניתוח שלו, שם המסעדה והעיר נשמרים גם בשרת של קטוקלאב, בלי שום פרט שמזהה אתכם, כדי שאחרים יוכלו למצוא אותם. בטלו את הסימון כדי להשאיר כל תפריט על המכשיר.';
+      'ניתוח בשרת של קטוקלאב פועל כברירת מחדל: כשאתם פותחים או מדביקים תפריט, שמות המנות, התיאורים ושמות התוספות נשלחים לשרת של קטוקלאב, שמנתח אותם בעצמו. גם עמודים שאתם סורקים נשלחים אליו. שום דבר אחר עליכם או על ההיסטוריה שלכם לא נשלח. אין איסוף נתונים. תפריט שסרקתם או הדבקתם, או שנקרא מהאתר של מסעדה, נשמר גם בשרת של קטוקלאב עם הניתוח שלו, השם והעיר, בלי שום פרט שמזהה אתכם, כדי שאחרים יוכלו למצוא אותו. השרת עשוי גם לשמור את טקסט המנות ואת התוצאות שנתן, בלי שום פרט שמזהה אתכם, כדי למדוד ולשפר את המסווג שלו. בטלו את הסימון כדי להשאיר כל תפריט על המכשיר.';
 
   @override
-  String get consentDisclosureBody =>
-      'ניתוח בינה מלאכותית פועל כברירת מחדל: כשאתם פותחים או מדביקים תפריט, שמות המנות, התיאורים ושמות התוספות — וכל שאלה שאתם כותבים על תפריט — נשלחים לשרת של קטוקלאב, שמעביר אותם לניתוח ב‑Gemini API של Google. שום דבר אחר עליכם או על ההיסטוריה שלכם לא נשלח. המיקום שלכם נשלח ל‑Wolt רק כשאתם מחפשים מסעדות בקרבתכם, ואינו נשמר. אין איסוף נתונים. התפריט, הניתוח שלו, שם המסעדה והעיר נשמרים גם בשרת של קטוקלאב, בלי שום פרט שמזהה אתכם, כדי שאחרים יוכלו למצוא אותם. הקישו על ”כבה“ כדי להשאיר כל תפריט על המכשיר.';
+  String get settingsConsentBodyOnDevice =>
+      'הגרסה הזאת לא מחוברת לשרת של קטוקלאב, ולכן כל תפריט מנותח על המכשיר הזה לפי הכללים של קטוקלאב, ושום טקסט של מנה לא יוצא ממנו. אין איסוף נתונים. בטלו את הסימון כדי לכבות את הניתוח.';
 
   @override
-  String get settingsConsentAccept => 'אפשר ניתוח בינה מלאכותית';
+  String get settingsConsentAccept => 'אפשר ניתוח';
 
   @override
-  String get consentDisclosureOk => 'אישור';
+  String get consentTurnedOff =>
+      'הניתוח בשרת של קטוקלאב כבוי. מעכשיו התפריטים נשארים במכשיר.';
 
   @override
-  String get consentDisclosureTurnOff => 'כבה';
+  String get consentTurnedOffOnDevice => 'הניתוח כבוי.';
 
   @override
-  String get settingsConsentBodyDirect =>
-      'ניתוח בינה מלאכותית פועל כברירת מחדל: כשאתם פותחים או מדביקים תפריט, שמות המנות, התיאורים ושמות התוספות — וכל שאלה שאתם כותבים על תפריט — נשלחים ישירות מהמכשיר הזה ל‑Gemini API של Google, עם מפתח ה‑API שלכם. שום דבר אחר עליכם או על ההיסטוריה שלכם לא נשלח. המיקום שלכם נשלח ל‑Wolt רק כשאתם מחפשים מסעדות בקרבתכם, ואינו נשמר. אין איסוף נתונים. התפריט, הניתוח שלו, שם המסעדה והעיר נשמרים גם בשרת של קטוקלאב, בלי שום פרט שמזהה אתכם, כדי שאחרים יוכלו למצוא אותם. בטלו את הסימון כדי להשאיר כל תפריט על המכשיר.';
+  String get termsTitle => 'תנאי שימוש';
 
   @override
-  String get consentDisclosureBodyDirect =>
-      'ניתוח בינה מלאכותית פועל כברירת מחדל: כשאתם פותחים או מדביקים תפריט, שמות המנות, התיאורים ושמות התוספות — וכל שאלה שאתם כותבים על תפריט — נשלחים ישירות מהמכשיר הזה ל‑Gemini API של Google, עם מפתח ה‑API שלכם. שום דבר אחר עליכם או על ההיסטוריה שלכם לא נשלח. המיקום שלכם נשלח ל‑Wolt רק כשאתם מחפשים מסעדות בקרבתכם, ואינו נשמר. אין איסוף נתונים. התפריט, הניתוח שלו, שם המסעדה והעיר נשמרים גם בשרת של קטוקלאב, בלי שום פרט שמזהה אתכם, כדי שאחרים יוכלו למצוא אותם. הקישו על ”כבה“ כדי להשאיר כל תפריט על המכשיר.';
+  String get termsIntro =>
+      'השימוש בקטוקלאב הוא הסכמה לתנאים האלה. הם מסבירים לאן הולכים התפריטים שאתם פותחים, ולאן הולך המיקום שלכם.';
 
   @override
-  String get settingsConsentBodyDirectViaBackend =>
-      'ניתוח בינה מלאכותית פועל כברירת מחדל: כשאתם פותחים או מדביקים תפריט, שמות המנות, התיאורים ושמות התוספות — וכל שאלה שאתם כותבים על תפריט — נשלחים מהמכשיר הזה לשרת של קטוקלאב, שמעביר אותם לניתוח ב‑Gemini API של Google. מפתח ה‑API שלכם משמש רק אם אי אפשר להגיע לשרת. שום דבר אחר עליכם או על ההיסטוריה שלכם לא נשלח. המיקום שלכם נשלח ל‑Wolt רק כשאתם מחפשים מסעדות בקרבתכם, ואינו נשמר. אין איסוף נתונים. התפריט, הניתוח שלו, שם המסעדה והעיר נשמרים גם בשרת של קטוקלאב, בלי שום פרט שמזהה אתכם, כדי שאחרים יוכלו למצוא אותם. בטלו את הסימון כדי להשאיר כל תפריט על המכשיר.';
+  String get termsMenusHeading => 'תפריטים והניתוח שלהם';
 
   @override
-  String get consentDisclosureBodyDirectViaBackend =>
-      'ניתוח בינה מלאכותית פועל כברירת מחדל: כשאתם פותחים או מדביקים תפריט, שמות המנות, התיאורים ושמות התוספות — וכל שאלה שאתם כותבים על תפריט — נשלחים מהמכשיר הזה לשרת של קטוקלאב, שמעביר אותם לניתוח ב‑Gemini API של Google. מפתח ה‑API שלכם משמש רק אם אי אפשר להגיע לשרת. שום דבר אחר עליכם או על ההיסטוריה שלכם לא נשלח. המיקום שלכם נשלח ל‑Wolt רק כשאתם מחפשים מסעדות בקרבתכם, ואינו נשמר. אין איסוף נתונים. התפריט, הניתוח שלו, שם המסעדה והעיר נשמרים גם בשרת של קטוקלאב, בלי שום פרט שמזהה אתכם, כדי שאחרים יוכלו למצוא אותם. הקישו על ”כבה“ כדי להשאיר כל תפריט על המכשיר.';
+  String get termsMenusServer =>
+      'הניתוח בשרת של קטוקלאב פועל מההתחלה. כדי לנתח תפריט שאתם פותחים, מדביקים או סורקים, האפליקציה שולחת לשרת של קטוקלאב את שמות המנות, התיאורים ושמות התוספות שבתפריט, את העמודים שסרקתם, או את הכתובת של האתר של המסעדה, והשרת מנתח את התפריט בעצמו.';
 
   @override
-  String get settingsKeySection => 'מפתח Gemini API';
+  String get termsMenusKept =>
+      'כשאתם מציינים מאיזו מסעדה הגיע תפריט שסרקתם, הדבקתם או קראתם מהאתר שלה, ובוחרים לשתף אותו עם כולם, התפריט נשמר בשרת של קטוקלאב עם הניתוח שלו ועם השם, הכתובת והמיקום של המסעדה על המפה, בלי שום פרט שמזהה אתכם, כדי שאחרים יוכלו למצוא אותו. תפריט שלא שיתפתם נשאר במכשיר הזה. כדי למצוא את המסעדה, האפליקציה שולחת את השם שהקלדתם ל־Photon, חיפוש של OpenStreetMap, רק כשאתם מקישים על חיפוש. השרת עשוי גם לשמור את טקסט המנות ואת התוצאות שנתן, בלי שום פרט שמזהה אתכם, כדי למדוד ולשפר את המסווג שלו.';
 
   @override
-  String get settingsKeyBody =>
-      'בטלפון הזה, ניתוח בינה מלאכותית פונה ישירות ל‑Gemini API של Google עם המפתח שלכם. אפשר ליצור מפתח בחינם ב‑Google AI Studio. המפתח נשמר באחסון המאובטח של המכשיר ונשלח רק ל‑Google.';
+  String get termsMenusInstallId =>
+      'האפליקציה שולחת לשרת גם מספר אקראי שנוצר במכשיר הזה. השרת משתמש בו רק כדי להגביל את מספר הבקשות ממכשיר אחד, ולעולם לא שומר אותו לצד תפריט. מלבד מה שמתואר בתנאים האלה, שום דבר עליכם או על ההיסטוריה שלכם לא נשלח, ואין איסוף נתונים.';
 
   @override
-  String get settingsKeyBodyViaBackend =>
-      'בטלפון הזה, ניתוח בינה מלאכותית נשלח קודם לשרת של קטוקלאב. המפתח שלכם משמש רק אם אי אפשר להגיע לשרת: אז המכשיר פונה איתו ישירות ל‑Gemini API של Google. אפשר ליצור מפתח בחינם ב‑Google AI Studio. המפתח נשמר באחסון המאובטח של המכשיר ונשלח רק ל‑Google.';
+  String termsMenusTurnOff(String section) {
+    return 'אפשר לכבות את הניתוח בהגדרות, תחת $section. אז שום תפריט לא נשלח לשרת של קטוקלאב לניתוח או לשמירה, ועמודים שאתם סורקים לא נקראים; במקום זה, הכללים של קטוקלאב מנתחים את התפריטים על המכשיר הזה.';
+  }
 
   @override
-  String get settingsKeyHint => 'הדביקו את מפתח ה‑Gemini API שלכם';
+  String get termsMenusOnDevice =>
+      'הגרסה הזאת של קטוקלאב לא מחוברת לשרת של קטוקלאב, ולכן כל תפריט מנותח על המכשיר הזה לפי הכללים של קטוקלאב, ושום טקסט של מנה לא יוצא ממנו. אין איסוף נתונים.';
 
   @override
-  String get settingsKeySave => 'שמור מפתח';
+  String get termsLocationHeading => 'המיקום שלכם';
 
   @override
-  String get settingsKeyPresent => 'מפתח שמור במכשיר הזה.';
+  String get termsLocationPhone =>
+      'כשאתם מחפשים מסעדות בקרבתכם, האפליקציה שולחת את המיקום שלכם ל‑Wolt, שעונה עם המסעדות שסביבו. קטוקלאב לא שומר את המיקום שלכם. עיר או רחוב שאתם בוחרים במקומו נשמרים רק במכשיר הזה, ו‑Wolt נשאלת על המקום הזה.';
 
   @override
-  String get settingsKeyAbsent =>
-      'אין מפתח שמור. קטוקלאב ישתמש בכללים שעל המכשיר.';
+  String get termsStreetSearchServer =>
+      'חיפוש רחוב שולח את מה שהקלדתם לשרת של קטוקלאב ול‑Photon, שירות חיפוש של OpenStreetMap.';
 
   @override
-  String get settingsKeyDelete => 'הסר מפתח';
+  String get termsStreetSearchDirect =>
+      'חיפוש רחוב שולח את מה שהקלדתם ל‑Photon, שירות חיפוש של OpenStreetMap.';
+
+  @override
+  String get termsLocationWeb =>
+      'בדפדפן האפליקציה אף פעם לא מבקשת את המיקום שלכם, ולכן הוא לא נשלח לשום מקום.';
 
   @override
   String get settingsLanguage => 'שפה';
@@ -221,59 +255,13 @@ class AppLocalizationsHe extends AppLocalizations {
   String get settingsAppearance => 'מראה';
 
   @override
-  String get settingsAppearanceSystem => 'לפי ערכת הנושא של המכשיר';
+  String get settingsAppearanceSystem => 'לפי המכשיר';
 
   @override
   String get settingsAppearanceLight => 'בהיר';
 
   @override
   String get settingsAppearanceDark => 'כהה';
-
-  @override
-  String get settingsNetCarbLimit => 'מגבלת פחמימות נטו';
-
-  @override
-  String get settingsNetCarbLimitBody =>
-      'מנות מעל המגבלה לעולם לא יסומנו בירוק. שינוי שלה ינתח מחדש את התפריט הבא שתפתחו.';
-
-  @override
-  String settingsNetCarbLimitValue(int grams) {
-    return '$grams גרם';
-  }
-
-  @override
-  String get settingsNetCarbLimitDecrease => 'הורדת מגבלת הפחמימות נטו';
-
-  @override
-  String get settingsNetCarbLimitIncrease => 'העלאת מגבלת הפחמימות נטו';
-
-  @override
-  String get settingsKetoRules => 'כללי הקטו שלכם';
-
-  @override
-  String get settingsKetoRulesBody =>
-      'כל כלל שתפעילו יחול החל מהתפריט הבא שתפתחו.';
-
-  @override
-  String get settingsSeedOilFree => 'ללא שמני זרעים, בהקפדה';
-
-  @override
-  String get settingsSeedOilFreeHint =>
-      'מסמן שמן קנולה, חמניות וסויה במנות מטוגנות.';
-
-  @override
-  String get settingsDairyFree => 'קטו ללא מוצרי חלב';
-
-  @override
-  String get settingsDairyFreeHint =>
-      'שמנת, חמאה וגבינה יסומנו כמנה שדורשת שינוי.';
-
-  @override
-  String get settingsCarnivoreOnly => 'קרניבור בלבד';
-
-  @override
-  String get settingsCarnivoreOnlyHint =>
-      'רק בשר, דגים וביצים בירוק — ירקות הופכים לצהוב.';
 
   @override
   String get settingsFilter => 'סינון ברירת מחדל';
@@ -301,13 +289,14 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get settingsClearCacheConfirmBody =>
-      'פעולה זו תמחק את כל התפריטים השמורים במכשיר הזה ותנקה את רשימת האחרונים, כולל כל תפריט שאפשר לפתוח כרגע בלי אינטרנט. פתחו מסעדה שוב כדי לשמור אותה.';
+      'פעולה זו תמחק את כל התפריטים השמורים במכשיר הזה ותנקה את רשימת האחרונים ואת המקומות שלי: המסעדות שאהבתם והמנות שסימנתם. תפריט שהדבקתם או סרקתם לא ייפתח שוב: כדי לראות אותו, הדביקו או סרקו אותו מחדש.';
 
   @override
   String get settingsClearCacheConfirmAction => 'נקה';
 
   @override
-  String get settingsCacheCleared => 'התפריטים השמורים ורשימת האחרונים נוקו.';
+  String get settingsCacheCleared =>
+      'התפריטים השמורים, רשימת האחרונים והמקומות שלי נוקו.';
 
   @override
   String get settingsAboutSection => 'אודות';
@@ -322,6 +311,18 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get settingsAboutLicences => 'רישיונות קוד פתוח';
+
+  @override
+  String licencesPackageCount(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count רישיונות',
+      two: 'שני רישיונות',
+      one: 'רישיון אחד',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get settingsAboutPrivacy => 'פרטיות';
@@ -341,8 +342,11 @@ class AppLocalizationsHe extends AppLocalizations {
       'אין חיבור, ולכן לא היה אפשר לקרוא את התפריט.';
 
   @override
+  String get fetchFailedBlockedByBrowserTitle => 'לא זמין בדפדפן';
+
+  @override
   String fetchFailedBlockedByBrowser(String platform) {
-    return 'דפדפן לא יכול לקרוא תפריטים מ$platform: $platform חוסמת בקשות מאתרים אחרים. פתחו את הקישור באפליקציית קטוקלאב בטלפון במקום.';
+    return 'קטוקלאב לא יכול לפתוח תפריטים מ‑$platform בדפדפן. במקום זה הדביקו או צלמו את התפריט בלשונית הסריקה, או פתחו את האתר של המסעדה.';
   }
 
   @override
@@ -352,7 +356,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String fetchFailedNotARestaurant(String platform) {
-    return 'המקום הזה מופיע ב$platform כחנות ולא כמסעדה, ולכן אין בו תפריט ש-KetoClub יכולה לקרוא.';
+    return 'המקום הזה מופיע ב$platform כחנות ולא כמסעדה, ולכן אין בו תפריט שקטוקלאב יכול לקרוא.';
   }
 
   @override
@@ -366,7 +370,11 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get fetchFailedBackendUnreachable =>
-      'השרת של KetoClub לא היה זמין, ולכן לא ניתן היה לקרוא את התפריט.';
+      'לא ניתן היה להתחבר לשרת של קטוקלאב, ולכן לא ניתן היה לקרוא את התפריט.';
+
+  @override
+  String get fetchFailedBackendUnavailable =>
+      'השרת של קטוקלאב אינו זמין כרגע, ולכן לא ניתן היה לקרוא את התפריט. נסו שוב בעוד דקה.';
 
   @override
   String get venueSearchFailedOffline =>
@@ -386,43 +394,38 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get venueSearchFailedBlockedByBrowser =>
-      'דפדפן לא יכול לחפש בוולט ישירות. השתמשו באפליקציית קטוקלאב בטלפון, או הדביקו קישור מוולט.';
-
-  @override
-  String get venueSearchFailedBackendUnreachable =>
-      'השרת של קטוקלאב לא היה זמין, ולכן לא ניתן היה לחפש.';
+      'דפדפן לא יכול להציג את רשימת המסעדות. במקום זה הדביקו או צלמו תפריט בלשונית הסריקה, או פתחו את האתר של מסעדה.';
 
   @override
   String get analysisNotConfigured =>
-      'ניתוח בינה מלאכותית אינו זמין בגרסה הזו או בשרת. מוצגות תוצאות על בסיס כללים.';
+      'Keton אינו זמין בגרסה הזו או בשרת. מוצגות תוצאות על בסיס כללים.';
 
   @override
   String get analysisOffline => 'לא מחוברים. מוצגות תוצאות על בסיס כללים.';
 
   @override
   String get analysisTimeout =>
-      'מודל הבינה המלאכותית היה אטי מדי. מוצגות תוצאות על בסיס כללים.';
+      'השרת של קטוקלאב לא ענה בזמן. מוצגות תוצאות על בסיס כללים.';
 
   @override
   String get analysisRateLimited =>
-      'המגבלה היומית של הבינה המלאכותית נגמרה. מוצגות תוצאות על בסיס כללים.';
+      'המכשיר הזה הגיע למגבלת הניתוחים של קטוקלאב לעת עתה. מוצגות תוצאות על בסיס כללים.';
 
   @override
   String analysisBadResponse(String detail) {
-    return 'ניתוח הבינה המלאכותית נכשל ($detail). מוצגות תוצאות על בסיס כללים.';
+    return 'הניתוח של קטוקלאב נכשל ($detail). מוצגות תוצאות על בסיס כללים.';
   }
 
   @override
   String get analysisBadResponseNoDetail =>
-      'מודל הבינה המלאכותית החזיר תשובה לא שמישה. מוצגות תוצאות על בסיס כללים.';
+      'השרת של קטוקלאב החזיר תשובה שאי אפשר להשתמש בה. מוצגות תוצאות על בסיס כללים.';
 
   @override
   String get analysisUnavailable =>
-      'שירות הבינה המלאכותית עמוס כרגע. מוצגות תוצאות על בסיס כללים. נסו שוב בעוד דקה.';
+      'השרת של קטוקלאב עמוס כרגע. מוצגות תוצאות על בסיס כללים. נסו שוב בעוד דקה.';
 
   @override
-  String get analysisNoDishesFound =>
-      'הבינה המלאכותית לא הצליחה לזהות מנות בתפריט הזה.';
+  String get analysisNoDishesFound => 'קטוקלאב לא הצליח לזהות מנות בתפריט הזה.';
 
   @override
   String get analysisBackendUnreachable =>
@@ -430,15 +433,19 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get analysisConsentWithheld =>
-      'אשרו ניתוח בינה מלאכותית בהגדרות כדי לנתח את התפריט הזה. מוצגות תוצאות על בסיס כללים.';
+      'אשרו ניתוח בהגדרות כדי לנתח את התפריט הזה. מוצגות תוצאות על בסיס כללים.';
 
   @override
-  String get analysisApiKeyMissing =>
-      'הוסיפו את מפתח ה‑Gemini API שלכם בהגדרות כדי לנתח את התפריט הזה. מוצגות תוצאות על בסיס כללים.';
+  String get analysisTooLarge =>
+      'התפריט הזה גדול מדי עבור השרת של קטוקלאב. מוצגות תוצאות על בסיס כללים.';
 
   @override
-  String get analysisApiKeyRejected =>
-      'Gemini דחתה את מפתח ה‑API שלכם. בדקו אותו בהגדרות. מוצגות תוצאות על בסיס כללים.';
+  String get analysisUnsupportedLanguage =>
+      'התפריט הזה כתוב באנגלית. בינתיים קטוקלאב קורא רק תפריטים בעברית, ולכן לא מוצגות בו פסיקות.';
+
+  @override
+  String get analysisOtherLanguage =>
+      'התפריט הזה לא כתוב בעברית. בינתיים קטוקלאב קורא רק תפריטים בעברית, ולכן לא מוצגות בו פסיקות.';
 
   @override
   String pillSemanticLabel(String verdict) {
@@ -452,52 +459,23 @@ class AppLocalizationsHe extends AppLocalizations {
   String get dishCardHideScript => 'הסתירו את הטקסט למלצר';
 
   @override
+  String dishCardAskWaiterSemanticLabel(String dish) {
+    return 'שאלו את המלצר על המנה $dish';
+  }
+
+  @override
+  String dishCardHideScriptSemanticLabel(String dish) {
+    return 'הסתירו את הטקסט למלצר של המנה $dish';
+  }
+
+  @override
   String get dishCardScriptFallback =>
       'שאלו את המלצר לגבי תחליף קטוגני למנה הזו.';
 
   @override
-  String netCarbsChipLabel(String grams) {
-    return '~$grams גרם פחמימות נטו (הערכה)';
+  String engineChipModelSemanticLabel(String name, String version) {
+    return 'מסווג $name, גרסה $version';
   }
-
-  @override
-  String netCarbsChipSemanticLabel(String grams) {
-    return 'הערכת פחמימות נטו, לא מאומתת: $grams גרם';
-  }
-
-  @override
-  String engineChipAiSemanticLabel(String model) {
-    return 'מנוע בינה מלאכותית, מודל $model';
-  }
-
-  @override
-  String engineChipRulesSemanticLabel(String reason) {
-    return 'מנוע כללים, ללא אימות בינה מלאכותית: $reason';
-  }
-
-  @override
-  String get engineChipReasonNotConfigured => 'לא מוגדר';
-
-  @override
-  String get engineChipReasonOffline => 'לא מקוון';
-
-  @override
-  String get engineChipReasonTimeout => 'פסק זמן';
-
-  @override
-  String get engineChipReasonRateLimited => 'המכסה היומית נוצלה';
-
-  @override
-  String get engineChipReasonBadResponse => 'שגיאת בינה מלאכותית';
-
-  @override
-  String get engineChipReasonNoDishesFound => 'לא נמצאו מנות';
-
-  @override
-  String get engineChipReasonBackendUnreachable => 'השרת לא זמין';
-
-  @override
-  String get engineChipReasonConsentWithheld => 'בינה מלאכותית לא אושרה';
 
   @override
   String get navExplore => 'גילוי';
@@ -506,17 +484,204 @@ class AppLocalizationsHe extends AppLocalizations {
   String get navScan => 'סריקה';
 
   @override
-  String get navSaved => 'אחרונים';
+  String get navSaved => 'המקומות שלי';
 
   @override
   String get navSettings => 'הגדרות';
 
   @override
-  String get savedPlaceholderTitle => 'תפריטים אחרונים';
+  String get notFoundTitle => 'הדף לא נמצא';
+
+  @override
+  String get notFoundBody => 'אין דף בכתובת הזאת. ייתכן שהקישור ישן או שגוי.';
+
+  @override
+  String get notFoundAction => 'מעבר לגילוי';
 
   @override
   String get savedPlaceholderBody =>
-      'כל תפריט שאתם פותחים מופיע כאן עם הציון ומספרי המנות שלו, עד שתסירו אותו. תפריטים שנפתחו ביממה האחרונה זמינים גם ללא חיבור לאינטרנט.';
+      'כל תפריט שאתם פותחים מופיע כאן עם הציון ומספרי המנות שלו, עד שתסירו אותו. ליד כל אחד כתוב כמה זמן העותק שלו נשמר במכשיר.';
+
+  @override
+  String get savedPlaceholderBodyWeb =>
+      'כל תפריט שאתם מדביקים, סורקים או קוראים מהאתר של מסעדה מופיע כאן עם הציון ומספרי המנות שלו, עד שתסירו אותו. ליד כל אחד כתוב כמה זמן העותק שלו נשמר במכשיר.';
+
+  @override
+  String get myPlacesTitle => 'המקומות שלי';
+
+  @override
+  String get myPlacesIntro =>
+      'מסעדות שאהבתם ומה שעבד לכם שם. נשמר במכשיר הזה בלבד.';
+
+  @override
+  String get myPlacesChipLiked => 'אהבתי';
+
+  @override
+  String get myPlacesChipDishes => 'מנות שעבדו';
+
+  @override
+  String get myPlacesChipRecent => 'אחרונים';
+
+  @override
+  String myPlacesLikedHeading(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'אהבתי, $count מקומות',
+      two: 'אהבתי, שני מקומות',
+      one: 'אהבתי, מקום אחד',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get myPlacesLikedEmpty =>
+      'עוד אין מקומות שאהבתם. הקישו על הלב בתפריט כדי לשמור כאן את המסעדה.';
+
+  @override
+  String myPlacesVisits(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ביקורים',
+      two: 'שני ביקורים',
+      one: 'ביקור אחד',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String myPlacesUsualLine(String dish) {
+    return 'ההזמנה הקבועה: $dish';
+  }
+
+  @override
+  String myPlacesWorkedLine(String dish) {
+    return 'עבד: $dish';
+  }
+
+  @override
+  String myPlacesWorkedHeading(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count מנות עבדו',
+      two: 'שתי מנות עבדו',
+      one: 'מנה אחת עבדה',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get myPlacesDishesEmpty =>
+      'עוד אין מנות. אחרי הארוחה, הקישו על סמל האגודלים במנה בתפריט כדי לספר איך היה.';
+
+  @override
+  String get myPlacesDidNotWorkHeading => 'לא עבד';
+
+  @override
+  String myPlacesSaidToWaiter(String line) {
+    return 'אמרתם למלצר: $line';
+  }
+
+  @override
+  String myPlacesNoteLine(String note) {
+    return 'הערה: $note';
+  }
+
+  @override
+  String get myPlacesUnknownPlace => 'תפריט שפתחתם';
+
+  @override
+  String get myPlacesLikeAction => 'אהבתי את המסעדה הזו';
+
+  @override
+  String get myPlacesUnlikeAction => 'ביטול הסימון אהבתי';
+
+  @override
+  String myPlacesLastTimeHeading(String date) {
+    return 'בפעם הקודמת, $date';
+  }
+
+  @override
+  String myPlacesLastTimeWorked(String dish) {
+    return '$dish. זה עבד.';
+  }
+
+  @override
+  String get myPlacesShowUsualCard => 'הצגת ההזמנה הקבועה שלי ככרטיס למלצר';
+
+  @override
+  String get myPlacesShowWorkedCard => 'הצגה ככרטיס למלצר';
+
+  @override
+  String get myPlacesFeedbackAction => 'איך היה?';
+
+  @override
+  String myPlacesFeedbackSemanticLabel(String dish) {
+    return 'ספרו איך הייתה המנה $dish';
+  }
+
+  @override
+  String get myPlacesDishWorked => 'עבד לכם';
+
+  @override
+  String get myPlacesDishDidNotWork => 'לא עבד לכם';
+
+  @override
+  String get myPlacesDishUsual => 'ההזמנה הקבועה שלכם כאן';
+
+  @override
+  String myPlacesOutcomeSemanticLabel(String status, String dish) {
+    return '$status: $dish. שינוי מה שאמרתם';
+  }
+
+  @override
+  String myPlacesFeedbackTitle(String dish) {
+    return 'איך הייתה המנה $dish?';
+  }
+
+  @override
+  String get myPlacesFeedbackPrivacy => 'התשובה שלכם נשמרת במכשיר הזה בלבד.';
+
+  @override
+  String get myPlacesFeedbackWorked => 'זה עבד';
+
+  @override
+  String get myPlacesFeedbackDidNotWork => 'זה לא עבד';
+
+  @override
+  String get myPlacesFeedbackWaiterLabel => 'מה אמרתם למלצר';
+
+  @override
+  String get myPlacesFeedbackNoteLabel => 'הערה לעצמכם (לא חובה)';
+
+  @override
+  String get myPlacesFeedbackNoteHint => 'לדוגמה: היה סוכר ברוטב.';
+
+  @override
+  String get myPlacesFeedbackUsual => 'שמירה כהזמנה הקבועה שלי כאן';
+
+  @override
+  String get myPlacesFeedbackUsualHint => 'תוצג ככרטיס מוכן למלצר בפעם הבאה';
+
+  @override
+  String get myPlacesFeedbackSave => 'שמירה';
+
+  @override
+  String get myPlacesFeedbackClear => 'מחיקת התשובה';
+
+  @override
+  String myPlacesSettingsSummary(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count מקומות במקומות שלי',
+      two: 'שני מקומות במקומות שלי',
+      one: 'מקום אחד במקומות שלי',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get savedLoading => 'טוען את התפריטים האחרונים שלך…';
@@ -534,6 +699,28 @@ class AppLocalizationsHe extends AppLocalizations {
   }
 
   @override
+  String savedEntryDishCountAndExtras(num count, num extras) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count מנות',
+      two: 'שתי מנות',
+      one: 'מנה אחת',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      extras,
+      locale: localeName,
+      other: 'ועוד $extras משקאות ותוספות',
+      two: 'ועוד שני משקאות ותוספות',
+      one: 'ועוד משקה או תוספת אחת',
+    );
+    return '$_temp0, $_temp1';
+  }
+
+  @override
+  String get savedEntryNoVerdictsEnglish => 'אין פסיקות: תפריט באנגלית';
+
+  @override
   String get savedRemove => 'הסר';
 
   @override
@@ -543,7 +730,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String savedRemovedMessage(String venue) {
-    return '$venue הוסרה.';
+    return 'התפריט הוסר: ⁨$venue⁩';
   }
 
   @override
@@ -587,6 +774,9 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get savedKept => 'נשמר, ללא תפוגה';
+
+  @override
+  String get savedScanKept => 'נשמר: העותק היחיד';
 
   @override
   String get savedKeep => 'שמור';
@@ -649,7 +839,25 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get discoveryEmptyBody =>
-      'השתמשו במיקום שלכם או בחרו עיר כדי לראות מסעדות בסביבה, חפשו לפי שם, או הדביקו למעלה קישור מוולט כדי לפתוח את התפריט המסווג לפי קטו.';
+      'השתמשו במיקום שלכם או בחרו עיר כדי לראות מסעדות בסביבה, חפשו לפי שם, או הדביקו למעלה קישור מ‑Wolt או אתר של מסעדה כדי לפתוח את התפריט המסווג לפי קטו.';
+
+  @override
+  String get discoveryWebBody =>
+      'בדפדפן אי אפשר להציג מסעדות בסביבה או לפתוח תפריטים מ‑Wolt ומ‑10bis. כאן קטוקלאב קורא תפריט בשתי דרכים.';
+
+  @override
+  String get discoveryWebWebsiteTitle => 'מהאתר של המסעדה';
+
+  @override
+  String get discoveryWebWebsiteBody =>
+      'הזינו את הכתובת, וקטוקלאב יחפש שם את התפריט.';
+
+  @override
+  String get discoveryWebScanTitle => 'מהתפריט עצמו';
+
+  @override
+  String get discoveryWebScanBody =>
+      'הדביקו את הטקסט שלו, צלמו את העמודים או העלו קובץ PDF בלשונית הסריקה.';
 
   @override
   String get discoveryDrinksGuideCard => 'מזמינים משקה? מדריך בר וקפה';
@@ -749,11 +957,190 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get placeSearchFailedBackendUnreachable =>
-      'השרת של קטוקלאב לא היה זמין, ולכן לא ניתן היה לחפש רחובות.';
+      'לא ניתן היה להגיע לחיפוש הרחובות. בדקו את החיבור ונסו שוב.';
 
   @override
   String get placeSearchFailedProviderChanged =>
       'שירות חיפוש הרחובות ענה בצורה שקטוקלאב לא הצליח לקרוא. אנא דווחו על זה.';
+
+  @override
+  String get namePlaceTitle => 'איזו מסעדה זו?';
+
+  @override
+  String get namePlaceCardBody =>
+      'בחרו את המקום המדויק כדי שהתפריט יופיע במפה של קטוקלאב, וכולם יוכלו למצוא אותו.';
+
+  @override
+  String get namePlaceCardAction => 'תנו שם למסעדה';
+
+  @override
+  String namePlaceCardShared(String place) {
+    return 'במפה בתור $place.';
+  }
+
+  @override
+  String namePlaceCardKept(String place) {
+    return 'נשמר בשם $place. התפריט נשאר במכשיר הזה.';
+  }
+
+  @override
+  String get namePlaceCardChange => 'שינוי';
+
+  @override
+  String namePlaceIntro(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'בחרו את המקום המדויק כדי שהתפריט יגיע לנקודה הנכונה במפה. בתפריט שלכם $count מנות.',
+      two: 'בחרו את המקום המדויק כדי שהתפריט יגיע לנקודה הנכונה במפה. בתפריט שלכם שתי מנות.',
+      one: 'בחרו את המקום המדויק כדי שהתפריט יגיע לנקודה הנכונה במפה. בתפריט שלכם מנה אחת.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get namePlaceNameLabel => 'שם המסעדה';
+
+  @override
+  String namePlaceSearchAction(String query) {
+    return 'חיפוש מקומות עבור \"$query\"';
+  }
+
+  @override
+  String get namePlaceSearchCaption =>
+      'מה שהקלדתם יישלח ל‑Photon, שירות חיפוש של OpenStreetMap.';
+
+  @override
+  String get namePlaceSearching => 'מחפשים מקומות…';
+
+  @override
+  String get namePlaceResultsHeading => 'מקומות מתאימים';
+
+  @override
+  String namePlaceNoMatch(String query) {
+    return 'לא נמצא מקום עבור \"$query\". בדקו את האיות, או הוסיפו אותו ידנית.';
+  }
+
+  @override
+  String get namePlaceAttribution => 'המקומות מ‑OpenStreetMap';
+
+  @override
+  String get namePlaceSearchFailedOffline =>
+      'אין חיבור, ולכן לא ניתן היה לחפש מקומות.';
+
+  @override
+  String get namePlaceSearchFailedTimeout =>
+      'חיפוש המקומות לא ענה בזמן. נסו שוב בעוד רגע.';
+
+  @override
+  String get namePlaceSearchFailedRateLimited =>
+      'יותר מדי חיפושי מקומות ברצף. חכו דקה ונסו שוב.';
+
+  @override
+  String get namePlaceSearchFailedBackendUnreachable =>
+      'לא ניתן היה להגיע לחיפוש המקומות. בדקו את החיבור ונסו שוב.';
+
+  @override
+  String get namePlaceSearchFailedProviderChanged =>
+      'שירות חיפוש המקומות ענה בצורה שקטוקלאב לא הצליח לקרוא. אנא דווחו על זה.';
+
+  @override
+  String get namePlaceAddByHand => 'המקום לא ברשימה. הוסיפו אותו ידנית';
+
+  @override
+  String get namePlaceByHandHeading => 'הוספת המקום ידנית';
+
+  @override
+  String get namePlaceByHandStreetLabel => 'רחוב ומספר';
+
+  @override
+  String get namePlaceBackToList => 'חזרה לרשימת המקומות';
+
+  @override
+  String get namePlaceCheckingMap => 'בודקים במפה…';
+
+  @override
+  String namePlaceOnMapNote(String date) {
+    return 'המסעדה הזו כבר במפה עם תפריט מ‑$date. התפריט שלכם יחליף אותו.';
+  }
+
+  @override
+  String get namePlaceShareLabel =>
+      'שתפו את התפריט עם כולם. בלי זה הוא יישאר רק ברשימת האחרונים שלכם.';
+
+  @override
+  String get namePlaceShareUnavailable =>
+      'תפריטים בשפה הזו עדיין לא משותפים, ולכן התפריט הזה נשאר במכשיר.';
+
+  @override
+  String get namePlaceSubmitShare => 'הוסיפו למפה';
+
+  @override
+  String get namePlaceSubmitKeep => 'שמרו את השם';
+
+  @override
+  String get namePlaceShareFailedNotConfigured =>
+      'השם נשמר. לאפליקציה הזו לא מוגדר שרת של קטוקלאב, ולכן התפריט לא שותף.';
+
+  @override
+  String get namePlaceShareFailedTooLarge =>
+      'השם נשמר. התפריט גדול מכדי לשתף אותו.';
+
+  @override
+  String get namePlaceShareFailedTimeout =>
+      'השם נשמר. השרת של קטוקלאב לא ענה בזמן. נסו שוב בעוד רגע.';
+
+  @override
+  String get namePlaceShareFailedBackendUnreachable =>
+      'השם נשמר. לא ניתן היה להגיע לשרת של קטוקלאב. בדקו את החיבור ונסו שוב.';
+
+  @override
+  String get namePlaceShareFailedRateLimited =>
+      'השם נשמר. שותפו יותר מדי תפריטים ברצף. חכו דקה ונסו שוב.';
+
+  @override
+  String get namePlaceShareFailedRejected =>
+      'השם נשמר. השרת של קטוקלאב לא קיבל את התפריט הזה.';
+
+  @override
+  String get namePlaceShareFailedBadResponse =>
+      'השם נשמר. השרת של קטוקלאב ענה בצורה שהאפליקציה לא הצליחה לקרוא. אנא דווחו על זה.';
+
+  @override
+  String namePlaceDoneShared(String name) {
+    return '$name במפה.';
+  }
+
+  @override
+  String namePlaceDoneReplaced(String name) {
+    return '$name במפה, והתפריט שלכם החליף את הקודם.';
+  }
+
+  @override
+  String namePlaceDoneKeptNotShared(String name) {
+    return 'נשמר בשם $name. התפריט נשאר במכשיר הזה.';
+  }
+
+  @override
+  String namePlaceDoneKeptConsentOff(String name) {
+    return 'נשמר בשם $name. הניתוח בשרת של קטוקלאב כבוי בהגדרות, ולכן התפריט נשאר במכשיר הזה.';
+  }
+
+  @override
+  String namePlaceDoneKeptLanguage(String name) {
+    return 'נשמר בשם $name. תפריטים בשפה הזו עדיין לא משותפים, ולכן התפריט נשאר במכשיר הזה.';
+  }
+
+  @override
+  String namePlaceDoneKeptOutsideMap(String name) {
+    return 'נשמר בשם $name. רק מקומות בישראל נכנסים למפה, ולכן התפריט נשאר במכשיר הזה.';
+  }
+
+  @override
+  String namePlaceDoneKeptNoStore(String name) {
+    return 'נשמר בשם $name. לאפליקציה הזו אין מפה לשתף בה, ולכן התפריט נשאר במכשיר הזה.';
+  }
 
   @override
   String get discoveryLocating => 'מאתר את המיקום שלך…';
@@ -803,7 +1190,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get discoveryOpenSettingsUnavailable =>
-      'לא ניתן לפתוח את ההגדרות מכאן. אפשרו מיקום ל-KetoClub בהגדרות הדפדפן או המכשיר, ונסו שוב.';
+      'לא ניתן לפתוח את ההגדרות מכאן. אפשרו מיקום לקטוקלאב בהגדרות הדפדפן או המכשיר, ונסו שוב.';
 
   @override
   String get discoveryNoResultsTitle => 'לא נמצאו מסעדות';
@@ -816,18 +1203,6 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get discoveryNoChipResults => 'אף מסעדה ברשימה לא מתאימה לסינון הזה.';
-
-  @override
-  String get discoveryEstimateList => 'דירוג מהיר לשאר (כללים במכשיר)';
-
-  @override
-  String get discoveryEstimateHint =>
-      'המסעדות הראשונות מדורגות אוטומטית לפי כללים במכשיר, למנות אוכל בלבד. לניתוח מלא עם בינה מלאכותית, פתחו מסעדה.';
-
-  @override
-  String discoveryEstimating(int done, int total) {
-    return 'מעריך $done מתוך $total…';
-  }
 
   @override
   String get loadingTalkCarbs => 'סופרים פחמימות…';
@@ -886,8 +1261,8 @@ class AppLocalizationsHe extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count עם שינויים',
-      one: 'אחת עם שינויים',
+      other: '$count מנות עם שינויים',
+      one: 'מנה אחת עם שינויים',
     );
     return '$_temp0';
   }
@@ -920,6 +1295,25 @@ class AppLocalizationsHe extends AppLocalizations {
       one: 'מוצגת מנה אחת',
     );
     return '$_temp0';
+  }
+
+  @override
+  String menuShowingAllAndExtras(num count, num extras) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'מוצגות $count מנות',
+      two: 'מוצגות שתי מנות',
+      one: 'מוצגת מנה אחת',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      extras,
+      locale: localeName,
+      other: 'ועוד $extras משקאות ותוספות',
+      two: 'ועוד שני משקאות ותוספות',
+      one: 'ועוד משקה או תוספת אחת',
+    );
+    return '$_temp0, $_temp1';
   }
 
   @override
@@ -1001,40 +1395,60 @@ class AppLocalizationsHe extends AppLocalizations {
   String get legendHide => 'הסתר את המקרא';
 
   @override
-  String get legendNote => 'אותם הכללים שקטוקלאב שולחת למודל הבינה המלאכותית.';
+  String get legendNote => 'כך הכללים של קטוקלאב מגדירים כל תוצאה.';
 
   @override
   String get legendEngines =>
-      'כללים: בדיקות מילות מפתח של קטוקלאב על טקסט המנה, בלי הערכת פחמימות. בינה מלאכותית: Gemini קורא את כל התפריט ומעריך פחמימות נטו.';
+      'כללים: בדיקות מילות מפתח של קטוקלאב על טקסט המנה, בלי הערכת פחמימות.';
+
+  @override
+  String get legendKetonOrderAsIs =>
+      'שום דבר בטקסט לא מצביע על פחמימות: להזמין כמו שהוא.';
+
+  @override
+  String get legendKetonModifiable =>
+      'קיטוגנית אחרי שינוי או שאלה למטבח: לפעול לפי ההנחיה בכרטיס.';
+
+  @override
+  String get legendKetonNonKeto => 'בנויה על פחמימות ששום שינוי לא יתקן: לדלג.';
+
+  @override
+  String legendEngineModel(String name) {
+    return '$name: המסווג של קטוקלאב. הוא קורא את הטקסט של כל מנה בשרת של קטוקלאב ואינו נותן הערכת פחמימות.';
+  }
 
   @override
   String get legendFoodOnly =>
       'הציון והמונים מתייחסים למנות אוכל בלבד. משקאות, רטבים ותוספות עדיין מסווגים ומוצגים, אך אינם נספרים.';
 
   @override
-  String get legendBudget =>
-      'תקציב פחמימות: לאחר ניתוח בינה מלאכותית, שדה בסינון מאפשר לקבוע תקציב פחמימות נטו לארוחה. לתוצאות על בסיס כללים אין הערכת פחמימות, ולכן הוא לא מוצע.';
-
-  @override
   String get waiterCardCopyButton => 'העתק טקסט';
 
   @override
-  String get waiterCardCopied => 'הועתק ✓';
+  String get waiterCardCopied => 'הועתק';
+
+  @override
+  String get waiterCardCopyFailed => 'לא ניתן היה להעתיק את הטקסט כאן.';
 
   @override
   String get waiterCardDone => 'סיום';
 
   @override
-  String waiterCardAfterText(String grams) {
-    return 'עם השינויים האלו, בערך $grams גרם פחמימות נטו (הערכה) — בטוח להזמין.';
-  }
+  String get dishCardAddNote => 'הוסף הערה';
 
   @override
-  String get dishCardAddNote => 'הוסף הערה';
+  String dishCardAddNoteSemanticLabel(String dish) {
+    return 'הוסיפו הערה למנה $dish';
+  }
 
   @override
   String dishCardEditNoteSemanticLabel(String note) {
     return 'ערוך את ההערה שלך: $note';
+  }
+
+  @override
+  String dishCardEditNoteOfDishSemanticLabel(String dish, String note) {
+    return 'ערכו את ההערה שלכם למנה $dish: $note';
   }
 
   @override
@@ -1087,6 +1501,16 @@ class AppLocalizationsHe extends AppLocalizations {
   String get menuNoResults => 'אין מנות שמתאימות לחיפוש שלכם.';
 
   @override
+  String get menuNoResultsInGroup => 'אין מנות בקבוצה הזאת.';
+
+  @override
+  String get menuNoResultsAllUnread =>
+      'קטוקלאב לא הצליח לסווג אף מנה בתפריט הזה. כולן מופיעות למטה.';
+
+  @override
+  String get menuUncountedHeading => 'משקאות ותוספות, לא נכללים בספירה';
+
+  @override
   String get menuClearFilter => 'נקה סינון';
 
   @override
@@ -1124,6 +1548,10 @@ class AppLocalizationsHe extends AppLocalizations {
       'סלמון על הגריל\nסלט קיסר, בלי קרוטונים\nפסטה קרבונרה';
 
   @override
+  String get scanPasteDisclosure =>
+      'כשהניתוח בשרת של קטוקלאב פועל, הטקסט נשלח לשרת של קטוקלאב לניתוח. התפריט, הניתוח שלו, והשם והעיר שתתנו לו נשמרים שם גם, באופן אנונימי.';
+
+  @override
   String get scanAnalyse => 'נתחו';
 
   @override
@@ -1131,22 +1559,88 @@ class AppLocalizationsHe extends AppLocalizations {
       'קטוקלאב לא מצא מנות בטקסט הזה. הדביקו את התפריט עם מנה אחת בכל שורה.';
 
   @override
-  String get sourceScanned => 'תפריט שהודבק';
+  String get scanPasteLinkNotice => 'זה קישור, לא טקסט של תפריט.';
+
+  @override
+  String get scanPasteOpenSite => 'פתחו את התפריט מהאתר';
+
+  @override
+  String get sourceScanned => 'תפריט סרוק';
+
+  @override
+  String get sourcePasted => 'תפריט שהודבק';
+
+  @override
+  String get sourceScanOrPaste => 'תפריט שנסרק או הודבק';
+
+  @override
+  String get sourceWebsite => 'אתר המסעדה';
 
   @override
   String sourceWithCity(String platform, String city) {
-    return '$platform · $city';
+    return '$platform · ⁨$city⁩';
   }
 
   @override
   String get fetchFailedScanNotSaved =>
-      'התפריט שהודבק כבר לא שמור במכשיר הזה. הדביקו אותו שוב כדי לנתח אותו.';
+      'התפריט הזה כבר לא שמור במכשיר הזה. הדביקו או סרקו אותו שוב כדי לראות אותו.';
 
   @override
-  String get scannedMenuTitle => 'תפריט סרוק';
+  String get fetchFailedScanNotSavedTitle => 'התפריט כבר לא שמור';
 
   @override
-  String get scannedMenuReadByAi => 'נקרא בידי AI מהעמודים שלכם';
+  String get fetchFailedOfflineTitle => 'אין חיבור';
+
+  @override
+  String get fetchFailedNotFoundTitle => 'המסעדה לא נמצאה';
+
+  @override
+  String get fetchFailedNotARestaurantTitle => 'לא מסעדה';
+
+  @override
+  String get fetchFailedPlatformChangedTitle => 'מבנה התפריט השתנה';
+
+  @override
+  String get fetchFailedUnsupportedSourceTitle => 'האתר עדיין לא נתמך';
+
+  @override
+  String get fetchFailedBackendUnreachableTitle => 'לא ניתן להתחבר לשרת';
+
+  @override
+  String get fetchFailedBackendUnavailableTitle => 'השרת אינו זמין';
+
+  @override
+  String get fetchFailedBackendRateLimitedTitle => 'יותר מדי בקשות';
+
+  @override
+  String get websiteMenuNotFoundTitle => 'לא נמצא תפריט';
+
+  @override
+  String get websitePageNotFoundTitle => 'הדף לא נמצא';
+
+  @override
+  String get websiteDisallowedByRobotsTitle => 'האתר לא מתיר קריאה';
+
+  @override
+  String get websiteJsOnlyPageTitle => 'נדרש JavaScript';
+
+  @override
+  String get websiteUnreachableTitle => 'לא ניתן להגיע לאתר';
+
+  @override
+  String get websiteRefusedTitle => 'האתר דחה את הבקשה';
+
+  @override
+  String get websiteTooLargeTitle => 'התפריט גדול מדי';
+
+  @override
+  String get websiteRateLimitedTitle => 'האתר נקרא לפני רגע';
+
+  @override
+  String get websitePdfUnreadTitle => 'תפריט ה־PDF לא נקרא';
+
+  @override
+  String get scannedMenuReadFromPages => 'נקרא מהעמודים שלכם';
 
   @override
   String get scannedMenuViewPages => 'הצגת העמודים';
@@ -1156,7 +1650,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get scannedMenuPagesNote =>
-      'השוו את שמות המנות לעמודים שלכם: ה-AI עלול לקרוא מילה לא נכון.';
+      'השוו את שמות המנות לעמודים שלכם: ייתכן שמילה נקראה לא נכון.';
 
   @override
   String scannedMenuPageLabel(int number) {
@@ -1170,6 +1664,12 @@ class AppLocalizationsHe extends AppLocalizations {
   String get scannedMenuPagesClose => 'סגירה';
 
   @override
+  String get scannedMenuPreviousPage => 'העמוד הקודם';
+
+  @override
+  String get scannedMenuNextPage => 'העמוד הבא';
+
+  @override
   String scannedPageHeader(int number, int total) {
     return 'עמוד $number מתוך $total';
   }
@@ -1179,7 +1679,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get scannedPageUnknownExplain =>
-      'ה-AI לא ציין באיזה עמוד נמצאות המנות האלה.';
+      'הקורא של קטוקלאב לא זיהה באיזה עמוד נמצאות המנות האלה.';
 
   @override
   String scannedPageDishCount(int count) {
@@ -1212,8 +1712,88 @@ class AppLocalizationsHe extends AppLocalizations {
   String get scannedPagesReadFromPage => 'נקרא מהעמוד הזה';
 
   @override
+  String get scannedMenuPhotoTooSmall =>
+      'התמונה קטנה מכדי לקרוא אותה היטב, ולכן ייתכן שחסרות מנות או שחלקן נקראו לא נכון. צלמו אותה שוב, קרוב יותר לתפריט.';
+
+  @override
+  String scannedMenuPagesTooSmall(int count, String pages) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'עמודים $pages קטנים מכדי לקרוא אותם היטב, ולכן ייתכן שחסרות בהם מנות או שחלקן נקראו לא נכון. צלמו אותם שוב, קרוב יותר לתפריט.',
+      one:
+          'עמוד $pages קטן מכדי לקרוא אותו היטב, ולכן ייתכן שחסרות בו מנות או שחלקן נקראו לא נכון. צלמו אותו שוב, קרוב יותר לתפריט.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String scannedMenuPagesUnread(int count, String pages) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'לא ניתן היה לקרוא את עמודים $pages, ולכן המנות שבהם חסרות בתפריט הזה. צלמו אותם שוב.',
+      one:
+          'לא ניתן היה לקרוא את עמוד $pages, ולכן המנות שבו חסרות בתפריט הזה. צלמו אותו שוב.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String menuDishCapNotice(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'קטוקלאב קורא עד $countString מנות מתפריט אחד, ולכן מנות שבאות אחרי האחרונה שמוצגת כאן לא נקראו.';
+  }
+
+  @override
+  String get scannedMenuRetakeAction => 'צילום מחדש';
+
+  @override
+  String get scanImprovingLine => 'קטוקלאב קורא שוב את התמונות, בעיון רב יותר…';
+
+  @override
+  String get scanImprovedNotice =>
+      'קטוקלאב קרא שוב את התמונות ועדכן את התפריט.';
+
+  @override
+  String get menuImprovingLine => 'קטוקלאב עדיין בודק את שאר המנות…';
+
+  @override
+  String menuImprovingCount(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'קטוקלאב עדיין בודק $count מנות, ולכן הן עוד לא נספרות במונים ובציון…',
+      two: 'קטוקלאב עדיין בודק שתי מנות, ולכן הן עוד לא נספרות במונים ובציון…',
+      one: 'קטוקלאב עדיין בודק מנה אחת, ולכן היא עוד לא נספרת במונים ובציון…',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get menuImprovedNotice =>
+      'קטוקלאב סיים לבדוק את כל המנות ועדכן את התפריט.';
+
+  @override
+  String get menuImproveStoppedNotice =>
+      'קטוקלאב לא הצליח לסיים לבדוק את שאר המנות, ולכן התוצאות שלהן מבוססות על הכללים בלבד.';
+
+  @override
+  String get provisionalBadge => 'עדיין בבדיקה';
+
+  @override
+  String get provisionalBadgeSemanticLabel =>
+      'עדיין לא סופי: קטוקלאב עדיין בודק את המנה הזאת';
+
+  @override
   String get scanScreenIntro =>
-      'צלמו את דפי התפריט, בחרו תמונות מהגלריה או בחרו קובץ PDF. קטוקלאב קורא את המנות מהדפים ומנתח אותן.';
+      'צלמו את עמודי התפריט, בחרו תמונות מהגלריה או בחרו קובץ PDF. קטוקלאב קורא את המנות מהעמודים ומנתח אותן.';
 
   @override
   String get scanScreenModePages => 'תמונות ו-PDF';
@@ -1229,6 +1809,26 @@ class AppLocalizationsHe extends AppLocalizations {
       'סרקו את קוד ה-QR שעל השולחן כדי לפתוח את התפריט של המסעדה.';
 
   @override
+  String get scanScreenModeWebsite => 'אתר';
+
+  @override
+  String get scanWebsiteIntro =>
+      'הדביקו את הכתובת של האתר של המסעדה. קטוקלאב ימצא בו את התפריט, בעמוד באתר או בקובץ PDF, ויקרא אותו.';
+
+  @override
+  String get scanWebsiteLabel => 'כתובת האתר';
+
+  @override
+  String get scanWebsiteHint => 'www.restaurant.co.il';
+
+  @override
+  String get scanWebsiteOpen => 'פתיחת התפריט';
+
+  @override
+  String get scanWebsiteInvalid =>
+      'זו לא כתובת של אתר. הדביקו כתובת כמו www.restaurant.co.il.';
+
+  @override
   String get scanScreenActionTakePhoto => 'צילום';
 
   @override
@@ -1238,20 +1838,26 @@ class AppLocalizationsHe extends AppLocalizations {
   String get scanScreenActionChoosePdf => 'בחירת PDF';
 
   @override
-  String get scanScreenPagesHeading => 'דפים';
+  String get scanScreenPagesHeading => 'עמודים';
 
   @override
   String scanScreenPageCount(int count, int max) {
-    return '$count מתוך $max דפים';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count עמודים (עד $max)',
+      one: 'עמוד אחד (עד $max)',
+    );
+    return '$_temp0';
   }
 
   @override
   String get scanScreenCapReached =>
-      'זה המספר המרבי של דפים בסריקה אחת. הסירו דף כדי להוסיף אחר.';
+      'זה המספר המרבי של עמודים בסריקה אחת. הסירו עמוד כדי להוסיף אחר.';
 
   @override
   String scanScreenPageLabel(int number) {
-    return 'דף $number';
+    return 'עמוד $number';
   }
 
   @override
@@ -1259,202 +1865,323 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String scanScreenPageSizeKb(int kb) {
-    return '$kb KB';
+    return '⁦$kb KB⁩';
   }
 
   @override
   String scanScreenRemovePage(int number) {
-    return 'הסרת דף $number';
+    return 'הסרת עמוד $number';
   }
 
   @override
   String scanScreenReorderPage(int number) {
-    return 'הזזת דף $number. גררו כדי לסדר מחדש';
+    return 'גררו כדי להזיז את עמוד $number';
   }
 
   @override
+  String scanScreenMovePageUp(int number) {
+    return 'הזזת עמוד $number למעלה';
+  }
+
+  @override
+  String scanScreenMovePageDown(int number) {
+    return 'הזזת עמוד $number למטה';
+  }
+
+  @override
+  String scanScreenPageMoved(int from, int to, int total) {
+    return 'עמוד $from הוא עכשיו עמוד $to מתוך $total';
+  }
+
+  @override
+  String get scanScreenActionChooseAgain => 'בחירת תמונות מחדש';
+
+  @override
+  String get scanScreenActionPasteInstead => 'הדבקת טקסט במקום';
+
+  @override
+  String get scanScreenPageMarkTooSmall =>
+      'קטן מכדי לקרוא אותו. צלמו אותו שוב, קרוב יותר לתפריט.';
+
+  @override
+  String get scanScreenPageMarkTooSmallShort => 'קטן מכדי לקרוא אותו';
+
+  @override
+  String get scanScreenPageMarkUnread =>
+      'לא ניתן היה לקרוא דבר מהעמוד הזה. צלמו אותו שוב.';
+
+  @override
   String scanScreenPreviewPage(int number) {
-    return 'תצוגה מקדימה של דף $number';
+    return 'תצוגה מקדימה של עמוד $number';
   }
 
   @override
   String scanScreenTooManyPages(int max) {
-    return 'סריקה אחת כוללת עד $max דפים. הדפים שמעבר למגבלה לא נוספו.';
+    return 'סריקה אחת כוללת עד $max עמודים. העמודים שמעבר למגבלה לא נוספו.';
   }
 
   @override
   String scanScreenPageTooLarge(int mb) {
-    return 'הדף גדול מ-$mb MB ולכן לא נוסף. נסו תמונה קטנה יותר או PDF קטן יותר.';
+    return 'העמוד גדול מ-⁦$mb MB⁩ ולכן לא נוסף. נסו תמונה קטנה יותר או PDF קטן יותר.';
   }
 
   @override
-  String get scanScreenAnalysePages => 'נתחו את הדפים';
-
-  @override
-  String get scanScreenDisclosureWeb =>
-      'הדפים נשלחים לשרת של קטוקלאב, שמעביר אותם ל-Gemini API של גוגל לקריאה. התפריט שתומלל, הניתוח שלו, והשם והעיר שתתנו לו נשמרים גם בשרת של קטוקלאב, באופן אנונימי.';
-
-  @override
-  String get scanScreenDisclosureDirect =>
-      'הדפים נשלחים ישירות מהמכשיר הזה ל-Gemini API של גוגל, באמצעות מפתח ה-API שלכם. התפריט שתומלל, הניתוח שלו, והשם והעיר שתתנו לו נשמרים גם בשרת של קטוקלאב, באופן אנונימי.';
-
-  @override
-  String get scanScreenDisclosureDirectViaBackend =>
-      'הדפים נשלחים מהמכשיר הזה לשרת של קטוקלאב, שמעביר אותם ל-Gemini API של גוגל לקריאה. מפתח ה-API שלכם משמש רק אם אי אפשר להגיע לשרת. התפריט שתומלל, הניתוח שלו, והשם והעיר שתתנו לו נשמרים גם בשרת של קטוקלאב, באופן אנונימי.';
+  String get scanScreenAnalysePages => 'נתחו את העמודים';
 
   @override
   String get scanScreenSettingsLink => 'הגדרות';
 
   @override
-  String get scanScreenFailureNotConfigured => 'סריקה אינה זמינה בגרסה הזאת.';
-
-  @override
-  String get scanScreenFailureNeedsServer =>
-      'סריקה דורשת את השרת של קטוקלאב, והגרסה הזאת לא מחוברת לשרת. הדבקת טקסט התפריט עדיין עובדת.';
-
-  @override
-  String get scanScreenFailureServerNotConfigured =>
-      'השרת של קטוקלאב עדיין לא מוגדר לקריאת דפי תפריט. הדבקת טקסט התפריט עדיין עובדת.';
-
-  @override
   String get scanScreenFailureOffline =>
-      'נראה שאין חיבור לאינטרנט. הדפים נשמרו; התחברו ונסו שוב.';
+      'נראה שאין חיבור לאינטרנט. העמודים נשמרו; התחברו ונסו שוב.';
 
   @override
   String get scanScreenFailureTimeout =>
-      'מודל ה-AI היה איטי מדי. הדפים נשמרו; נסו שוב.';
+      'השרת של קטוקלאב לא סיים לקרוא את העמודים בזמן. העמודים נשמרו; נסו שוב.';
 
   @override
   String get scanScreenFailureRateLimited =>
-      'מכסת ה-AI היומית נוצלה. הדפים נשמרו; נסו שוב מאוחר יותר.';
+      'המכשיר הזה הגיע למגבלת הסריקות של קטוקלאב לעת עתה. העמודים נשמרו; נסו שוב מאוחר יותר.';
 
   @override
   String get scanScreenFailureBadResponse =>
-      'מודל ה-AI החזיר תשובה שאי אפשר להשתמש בה. הדפים נשמרו; נסו שוב.';
+      'השרת של קטוקלאב החזיר תשובה שאי אפשר להשתמש בה. העמודים נשמרו; נסו שוב.';
 
   @override
   String get scanScreenFailureUnavailable =>
-      'שירות ה-AI עמוס כרגע. הדפים נשמרו; נסו שוב בעוד דקה.';
+      'השרת של קטוקלאב עמוס כרגע. העמודים נשמרו; נסו שוב בעוד דקה.';
 
   @override
   String get scanScreenFailureNoDishesFound =>
-      'לא ניתן היה לקרוא מנות מהדפים האלה. ודאו שהתמונות חדות ומוארות היטב, או הדביקו את הטקסט במקום.';
+      'לא ניתן היה לקרוא מנות מהעמודים האלה. ודאו שהתמונות חדות ומוארות היטב, או הדביקו את הטקסט במקום.';
 
   @override
   String get scanScreenFailureBackendUnreachable =>
-      'לא ניתן להגיע לשרת של קטוקלאב. הדפים נשמרו; נסו שוב.';
+      'לא ניתן להגיע לשרת של קטוקלאב. העמודים נשמרו; נסו שוב.';
 
   @override
   String get scanScreenFailureConsentWithheld =>
-      'סריקה שולחת את הדפים ל-Gemini API של גוגל לקריאה. אפשרו ניתוח AI בהגדרות כדי לסרוק תפריט.';
+      'סריקה שולחת את העמודים לשרת של קטוקלאב לקריאה. אפשרו ניתוח בהגדרות כדי לסרוק תפריט.';
 
   @override
-  String get scanScreenFailureApiKeyMissing =>
-      'הוסיפו את מפתח ה-API של Gemini בהגדרות כדי לסרוק תפריט.';
+  String get scanScreenDisclosure =>
+      'העמודים נשלחים לשרת של קטוקלאב לקריאה. התפריט שתומלל, הניתוח שלו, והשם והעיר שתתנו לו נשמרים גם בשרת של קטוקלאב, באופן אנונימי.';
 
   @override
-  String get scanScreenFailurePagesTooLarge =>
-      'העמודים גדולים מכדי להישלח יחד, גם לאחר הקטנתם. הסירו עמוד ונסו שוב.';
+  String get scanScreenPhotosNotAvailable =>
+      'קריאת תמונות וקובצי PDF עדיין אינה זמינה. הדביקו את טקסט התפריט במקום, או פתחו את האתר של המסעדה.';
 
   @override
-  String get scanScreenFailureApiKeyRejected =>
-      'Gemini דחה את מפתח ה-API שלכם. בדקו אותו בהגדרות ונסו שוב.';
+  String scanScreenFailurePagesTooLarge(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'העמודים גדולים מכדי להישלח יחד, גם לאחר הקטנתם. הסירו עמוד ונסו שוב.',
+      one: 'העמוד גדול מכדי להישלח, גם לאחר הקטנתו. בחרו תמונה או PDF קטנים יותר.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String scanScreenFailureTooLarge(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'השרת של קטוקלאב מסר שהעמודים גדולים מכדי להישלח. הסירו עמוד ונסו שוב.',
+      one: 'השרת של קטוקלאב מסר שהעמוד גדול מכדי להישלח. בחרו תמונה או PDF קטנים יותר.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get scanScreenFailureUnsupportedLanguage =>
+      'התפריט הזה כתוב באנגלית. בינתיים קטוקלאב קורא רק תפריטים בעברית.';
+
+  @override
+  String get scanScreenFailureOtherLanguage =>
+      'התפריט הזה לא כתוב בעברית. בינתיים קטוקלאב קורא רק תפריטים בעברית.';
+
+  @override
+  String scanScreenFailureTooSmall(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'לא ניתן היה לקרוא מנות: העמודים המסומנים קטנים מכדי לקרוא אותם. צלמו אותם שוב, קרוב יותר לתפריט.',
+      one: 'התמונה קטנה מכדי לקרוא אותה. צלמו אותה שוב, קרוב יותר לתפריט.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String scanScreenFailureNoText(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'לא נמצא כתב בעמודים האלה. צלמו את התפריט עצמו, או הדביקו את הטקסט שלו במקום.',
+      one: 'לא נמצא כתב בעמוד הזה. צלמו את התפריט עצמו, או הדביקו את הטקסט שלו במקום.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get scanScreenShrinkingPdf => 'מקטינים את ה־PDF לשליחה…';
+
+  @override
+  String get scanScreenPdfNotShrunk =>
+      'לא ניתן היה להקטין את ה־PDF הזה מספיק כדי לשלוח אותו, ולכן הוא לא נוסף. נסו לצלם את העמודים שלו במקום.';
+
+  @override
+  String scanScreenPdfPagesLeftOut(int sent, int total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      sent,
+      locale: localeName,
+      other:
+          'ב־PDF הזה יש $total עמודים. רק $sent העמודים הראשונים שלו ייקראו.',
+      one: 'ב־PDF הזה יש $total עמודים. רק העמוד הראשון שלו ייקרא.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String scanScreenPdfPicturesNotRead(int count, int max) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'עוד $count עמודים ב־PDF הזה הם תמונות בלי טקסט. נקראים רק $max עמודים כאלה בכל פעם, ולכן הם לא ייקראו.',
+      one:
+          'עמוד נוסף ב־PDF הזה הוא תמונה בלי טקסט. נקראים רק $max עמודים כאלה בכל פעם, ולכן הוא לא ייקרא.',
+    );
+    return '$_temp0';
+  }
 
   @override
   String websiteMenuNotFound(String site) {
-    return 'קטוקלאב לא מצאה ב־$site תפריט שאפשר לקרוא.';
+    return 'קטוקלאב לא מצא ב־⁦$site⁩ תפריט שאפשר לקרוא.';
+  }
+
+  @override
+  String websitePageNotFound(String site) {
+    return 'ב־⁦$site⁩ אין דף בכתובת הזו. בדקו את הכתובת.';
   }
 
   @override
   String websiteDisallowedByRobots(String site) {
-    return '$site מבקש מאפליקציות כמו קטוקלאב לא לקרוא את הדפים שלו, ולכן קטוקלאב לא קוראת אותו.';
+    return '⁦$site⁩ מבקש מאפליקציות כמו קטוקלאב לא לקרוא את הדפים שלו, ולכן קטוקלאב לא קורא אותו.';
   }
 
   @override
   String websiteJsOnlyPage(String site) {
-    return '$site מציג את התפריט רק באמצעות JavaScript, שקטוקלאב עדיין לא יודעת לקרוא.';
+    return '⁦$site⁩ מציג את התפריט רק באמצעות JavaScript, שקטוקלאב עדיין לא יודע לקרוא.';
   }
 
   @override
   String websiteUnreachable(String site) {
-    return '$site לא ענה. נסו שוב מאוחר יותר.';
+    return 'קטוקלאב לא הצליח להגיע אל ⁦$site⁩ כרגע. בדקו את הכתובת ונסו שוב מאוחר יותר, או הדביקו או צלמו את התפריט בלשונית הסריקה.';
+  }
+
+  @override
+  String websiteRefused(String site) {
+    return '⁦$site⁩ דחה את הבקשה של קטוקלאב, ולכן אי אפשר לקרוא את התפריט מהאתר. במקום זה הדביקו או צלמו את התפריט בלשונית הסריקה.';
   }
 
   @override
   String websiteTooLarge(String site) {
-    return 'התפריט ב־$site גדול מדי בשביל קטוקלאב.';
+    return 'התפריט ב־⁦$site⁩ גדול מדי בשביל קטוקלאב.';
   }
 
   @override
   String websiteRateLimited(String site) {
-    return 'קטוקלאב קראה את $site לפני רגע. חכו דקה ונסו שוב.';
+    return 'קטוקלאב קרא את ⁦$site⁩ לפני רגע. חכו דקה ונסו שוב.';
   }
 
   @override
   String websitePdfUnread(String site) {
-    return 'התפריט ב־$site הוא קובץ PDF, שרק ניתוח AI יכול לקרוא, והוא לא נקרא כרגע. בדקו את ניתוח ה-AI בהגדרות ונסו שוב.';
+    return 'התפריט ב־⁦$site⁩ הוא קובץ PDF, שרק השרת של קטוקלאב יכול לקרוא, והוא לא נקרא כרגע. נסו שוב מאוחר יותר.';
   }
 
   @override
   String websitePdfUnreadBecause(String site, String why) {
-    return 'התפריט ב־$site הוא קובץ PDF, שרק ניתוח AI יכול לקרוא. $why';
+    return 'התפריט ב־⁦$site⁩ הוא קובץ PDF, שרק השרת של קטוקלאב יכול לקרוא. $why';
   }
 
   @override
   String get websitePdfWhyNotConfigured =>
-      'ניתוח AI אינו זמין בגרסה הזו או בשרת.';
+      'קריאת קובצי PDF אינה זמינה בגרסה הזו או בשרת.';
 
   @override
   String get websitePdfWhyOffline => 'נראה שאין חיבור. התחברו ונסו שוב.';
 
   @override
-  String get websitePdfWhyTimeout => 'מודל ה-AI היה איטי מדי. נסו שוב.';
+  String get websitePdfWhyTimeout =>
+      'השרת של קטוקלאב לא סיים לקרוא אותו בזמן. נסו שוב.';
 
   @override
   String get websitePdfWhyRateLimited =>
-      'מכסת ה-AI היומית נוצלה. נסו שוב מאוחר יותר.';
+      'המכשיר הזה הגיע למגבלה של קטוקלאב לעת עתה. נסו שוב מאוחר יותר.';
 
   @override
   String get websitePdfWhyBadResponse =>
-      'מודל ה-AI החזיר תשובה שאי אפשר להשתמש בה. נסו שוב.';
+      'השרת של קטוקלאב החזיר תשובה שאי אפשר להשתמש בה. נסו שוב.';
 
   @override
   String get websitePdfWhyUnavailable =>
-      'שירות ה-AI עמוס כרגע. נסו שוב בעוד דקה.';
+      'השרת של קטוקלאב עמוס כרגע. נסו שוב בעוד דקה.';
 
   @override
   String get websitePdfWhyNoDishesFound => 'לא ניתן היה לקרוא ממנו אף מנה.';
 
   @override
   String get websitePdfWhyBackendUnreachable =>
-      'השרת של KetoClub לא היה זמין. נסו שוב.';
+      'לא ניתן היה להתחבר לשרת של קטוקלאב. נסו שוב.';
 
   @override
   String get websitePdfWhyConsentWithheld =>
-      'אפשרו ניתוח AI בהגדרות כדי לקרוא אותו.';
+      'אפשרו ניתוח בהגדרות כדי לקרוא אותו.';
 
   @override
-  String get websitePdfWhyApiKeyMissing =>
-      'הוסיפו את מפתח ה-API של Gemini בהגדרות כדי לקרוא אותו.';
+  String get websitePdfWhyTooLarge => 'הוא גדול מדי עבור השרת של קטוקלאב.';
 
   @override
-  String get websitePdfWhyApiKeyRejected =>
-      'Gemini דחה את מפתח ה-API שלכם. בדקו אותו בהגדרות.';
+  String get websitePdfWhyUnsupportedLanguage =>
+      'הוא כתוב באנגלית, ובינתיים קטוקלאב קורא רק תפריטים בעברית.';
+
+  @override
+  String get websitePdfWhyOtherLanguage =>
+      'הוא לא כתוב בעברית, ובינתיים קטוקלאב קורא רק תפריטים בעברית.';
 
   @override
   String get fetchFailedBackendRateLimited =>
-      'השרת של KetoClub קיבל ממכשיר זה בקשות רבות בדקה האחרונה. חכו דקה ונסו שוב.';
+      'השרת של קטוקלאב קיבל ממכשיר זה בקשות רבות בדקה האחרונה. חכו דקה ונסו שוב.';
 
   @override
   String get scanPickCameraDenied =>
-      'ל-KetoClub אין הרשאה להשתמש במצלמה. אפשרו גישה למצלמה בהגדרות המכשיר ונסו שוב.';
+      'לקטוקלאב אין הרשאה להשתמש במצלמה. אפשרו גישה למצלמה בהגדרות המכשיר ונסו שוב.';
 
   @override
   String get scanPickLibraryDenied =>
-      'ל-KetoClub אין הרשאה לפתוח את התמונות או הקבצים שלכם. אפשרו גישה בהגדרות המכשיר ונסו שוב.';
+      'לקטוקלאב אין הרשאה לפתוח את התמונות או הקבצים שלכם. אפשרו גישה בהגדרות המכשיר ונסו שוב.';
 
   @override
   String get scanPickFailed => 'לא ניתן היה לפתוח את הקובץ. נסו שוב.';
+
+  @override
+  String get scanPickNotAnImage =>
+      'הקובץ הזה אינו תמונה, ולכן הוא לא נוסף. בחרו תמונה מסוג JPEG, PNG או WebP.';
+
+  @override
+  String get scanPickNotAPdf => 'הקובץ הזה אינו PDF, ולכן הוא לא נוסף.';
+
+  @override
+  String scanPickSkipped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count קבצים אינם תמונות, ולכן הם לא נוספו.',
+      one: 'קובץ אחד אינו תמונה, ולכן הוא לא נוסף.',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get scanQrAction => 'סריקת קוד QR';
@@ -1467,7 +2194,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get scanQrCameraDenied =>
-      'קטוקלאב לא יכולה להשתמש במצלמה. אפשרו גישה למצלמה בהגדרות המכשיר, או הדביקו את קישור התפריט.';
+      'קטוקלאב לא יכול להשתמש במצלמה. אפשרו גישה למצלמה בהגדרות המכשיר, או הדביקו את קישור התפריט.';
 
   @override
   String get scanQrCameraUnavailable =>
@@ -1480,21 +2207,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get scanQrPhotographInstead =>
-      'קוד ה-QR הזה לא מוביל לתפריט שקטוקלאב יכולה לקרוא. צלמו את התפריט במקום.';
-
-  @override
-  String get carbBudgetFieldLabel => 'תקציב הפחמימות הלילה (גרם)';
-
-  @override
-  String get carbBudgetFieldHint => 'לדוגמה: 20';
-
-  @override
-  String get carbBudgetFieldClear => 'נקה תקציב';
-
-  @override
-  String netCarbsChipLeavesSuffix(int grams) {
-    return ' · נשאר $grams גרם';
-  }
+      'קוד ה-QR הזה לא מוביל לתפריט שקטוקלאב יכול לקרוא. צלמו את התפריט במקום.';
 
   @override
   String get hiddenCarbsSectionLabel => 'פחמימות נסתרות אפשריות';
@@ -1513,7 +2226,7 @@ class AppLocalizationsHe extends AppLocalizations {
       'טווחי פחמימות נטו טיפוסיים למנה סטנדרטית. כל הנתונים הם הערכות — הערכים האמיתיים משתנים לפי מותג, גודל ומתכון.';
 
   @override
-  String get drinksGuideSectionOrderAsIs => 'להזמין כמו שזה';
+  String get drinksGuideSectionOrderAsIs => 'להזמין כמו שהוא';
 
   @override
   String get drinksGuideSectionSwap => 'לבקש החלפה';
@@ -1527,60 +2240,250 @@ class AppLocalizationsHe extends AppLocalizations {
   }
 
   @override
-  String get actionAskAboutMenu => 'שאלו על התפריט הזה';
+  String drinksGuideCopySemanticLabel(String drink) {
+    return 'העתיקו את הטקסט עבור $drink';
+  }
 
   @override
-  String get menuQuestionSheetTitle => 'שאלו על התפריט הזה';
+  String get mapNavLabel => 'מפה';
 
   @override
-  String get menuQuestionSheetHint => 'לדוגמה: אילו מנות הן ללא מוצרי חלב?';
+  String get mapSearchHint => 'חיפוש מסעדה לפי שם';
 
   @override
-  String get menuQuestionSheetAsk => 'שאל';
+  String get mapSearchClear => 'ניקוי החיפוש';
 
   @override
-  String get menuQuestionSheetLoading => 'שואל…';
+  String get mapFiltersButton => 'סינון';
 
   @override
-  String get menuQuestionSheetAskAnother => 'שאלו שאלה נוספת';
+  String mapFiltersButtonCount(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'סינון, $count מסננים פעילים',
+      one: 'סינון, מסנן אחד פעיל',
+    );
+    return '$_temp0';
+  }
 
   @override
-  String get menuQuestionFailedNotConfigured =>
-      'בינה מלאכותית אינה זמינה בגרסה הזו, ולכן לא ניתן היה לענות על השאלה.';
+  String get mapShowList => 'רשימה';
 
   @override
-  String get menuQuestionFailedOffline =>
-      'נראה שאינכם מחוברים. התחברו מחדש ונסו לשאול שוב.';
+  String get mapShowMap => 'מפה';
 
   @override
-  String get menuQuestionFailedTimeout =>
-      'מודל הבינה המלאכותית היה איטי מדי. נסו לשאול שוב.';
+  String get mapCentreOnMe => 'מרכוז במיקום שלי';
 
   @override
-  String get menuQuestionFailedRateLimited =>
-      'המגבלה היומית של הבינה המלאכותית נוצלה. נסו שוב מאוחר יותר.';
+  String get mapLocationDenied =>
+      'לקטוקלאב אין גישה למיקום שלך. אפשר לבחור מיקום במקום.';
 
   @override
-  String get menuQuestionFailedBadResponse =>
-      'הבינה המלאכותית החזירה תשובה לא שמישה. נסו לנסח את השאלה אחרת.';
+  String get mapLocationUnavailable =>
+      'לא הצלחנו למצוא את המיקום שלך. אפשר לבחור מיקום במקום.';
 
   @override
-  String get menuQuestionFailedUnavailable =>
-      'שירות הבינה המלאכותית עמוס כרגע. נסו לשאול שוב בעוד דקה.';
+  String mapAround(String place) {
+    return 'באזור $place';
+  }
 
   @override
-  String get menuQuestionFailedBackendUnreachable =>
-      'לא ניתן היה להתחבר לשרת של קטוקלאב. נסו לשאול שוב.';
+  String mapPinSemantic(String name, String score) {
+    return '$name, ציון קטוגני $score';
+  }
 
   @override
-  String get menuQuestionFailedConsentWithheld =>
-      'אשרו ניתוח בינה מלאכותית בהגדרות כדי לשאול שאלות על תפריט.';
+  String mapPinNoScoreSemantic(String name) {
+    return '$name, עדיין אין ציון קטוגני';
+  }
 
   @override
-  String get menuQuestionFailedApiKeyMissing =>
-      'הוסיפו את מפתח ה‑Gemini API שלכם בהגדרות כדי לשאול שאלות על תפריט.';
+  String get mapPinSelectedHint => 'נבחרה';
 
   @override
-  String get menuQuestionFailedApiKeyRejected =>
-      'Gemini דחתה את מפתח ה‑API שלכם. בדקו אותו בהגדרות ונסו לשאול שוב.';
+  String get mapUnnamedRestaurant => 'מסעדה ללא שם';
+
+  @override
+  String get mapNoScore => 'עדיין אין ציון קטוגני';
+
+  @override
+  String get mapOpenMenu => 'פתיחת התפריט';
+
+  @override
+  String get mapAboutPlace => 'על המקום';
+
+  @override
+  String get mapCloseCard => 'סגירה';
+
+  @override
+  String get mapSourceScan => 'צולם או הודבק';
+
+  @override
+  String get mapSourceWebsite => 'מאתר המסעדה';
+
+  @override
+  String get mapLoading => 'מחפשים מסעדות…';
+
+  @override
+  String get mapNoBackendTitle => 'עדיין אין מסעדות במפה';
+
+  @override
+  String get mapNoBackendBody =>
+      'מסעדות יופיעו כאן כשסועדים יוסיפו את התפריטים שלהן. בינתיים אפשר לסרוק או להדביק תפריט ולבדוק את המנות.';
+
+  @override
+  String get mapScanAction => 'סריקת תפריט';
+
+  @override
+  String get mapEmptyArea =>
+      'עדיין אין כאן מסעדות. אפשר לסרוק תפריט ולהוסיף את הראשונה.';
+
+  @override
+  String get mapNoMatches => 'אף מסעדה כאן לא מתאימה לחיפוש ולמסננים.';
+
+  @override
+  String get mapResetFilters => 'איפוס המסננים';
+
+  @override
+  String mapTruncated(num count) {
+    return 'מוצגות כאן $count מסעדות. אפשר להתקרב כדי לראות את השאר.';
+  }
+
+  @override
+  String get mapFailureNotConfigured =>
+      'בגרסה הזו של האפליקציה אין מפת מסעדות.';
+
+  @override
+  String get mapFailureTimeout => 'המסעדות של המפה התעכבו יותר מדי.';
+
+  @override
+  String get mapFailureUnreachable =>
+      'לא הצלחנו להגיע לשרת של קטוקלאב, ולכן אין מסעדות במפה.';
+
+  @override
+  String get mapFailureRateLimited =>
+      'המפה הוזזה הרבה פעמים ברצף. כדאי לחכות רגע ולנסות שוב.';
+
+  @override
+  String get mapFailureNotFound => 'המסעדה הזו כבר לא במפה.';
+
+  @override
+  String get mapFailureBadResponse =>
+      'השרת של קטוקלאב שלח תשובה שהאפליקציה לא יודעת לקרוא.';
+
+  @override
+  String get mapExploreLink => 'חיפוש בוולט ובתן ביס בסביבה';
+
+  @override
+  String get mapFiltersTitle => 'סינון המפה';
+
+  @override
+  String get mapFiltersClose => 'סגירה';
+
+  @override
+  String get mapFiltersScoreHeading => 'ציון קטוגני';
+
+  @override
+  String get mapFiltersAny => 'הכול';
+
+  @override
+  String mapFiltersScoreAtLeast(int score) {
+    return '$score+';
+  }
+
+  @override
+  String mapFiltersScoreSemantic(int score) {
+    return 'ציון קטוגני $score ומעלה';
+  }
+
+  @override
+  String get mapFiltersDistanceHeading => 'מרחק';
+
+  @override
+  String mapFiltersDistanceKm(int km) {
+    return '$km ק״מ';
+  }
+
+  @override
+  String get mapFiltersDistanceNeedsPlace =>
+      'כדי לסנן לפי מרחק צריך לבחור מיקום או למרכז את המפה במיקום שלך.';
+
+  @override
+  String get mapFiltersShowOnlyHeading => 'להציג רק';
+
+  @override
+  String get mapFiltersOrderAsIs => 'יש מנות להזמין כמו שהן';
+
+  @override
+  String get mapFiltersOrderAsIsCaption => 'לפחות מנה אחת בלי שינויים';
+
+  @override
+  String get mapFiltersSourceHeading => 'נוסף מ';
+
+  @override
+  String get mapFiltersSourceAny => 'מכל מקור';
+
+  @override
+  String get mapFiltersReset => 'איפוס';
+
+  @override
+  String mapFiltersApply(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'הצגת $count מסעדות',
+      one: 'הצגת מסעדה אחת',
+      zero: 'אין מסעדות מתאימות',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mapChipScore(int score) {
+    return 'ציון $score+';
+  }
+
+  @override
+  String mapChipRemove(String name) {
+    return 'הסרת המסנן $name';
+  }
+
+  @override
+  String get mapRestaurantTitle => 'מסעדה';
+
+  @override
+  String get mapRestaurantLoading => 'טוענים את המסעדה…';
+
+  @override
+  String get mapRestaurantScoreCaption => 'ציון קטוגני, לפי התפריט';
+
+  @override
+  String get mapRestaurantNoAnalysis =>
+      'לתפריט הזה עדיין אין הכרעות. אפשר לפתוח אותו ולבדוק את המנות.';
+
+  @override
+  String mapRestaurantOpenFullMenu(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'פתיחת התפריט המלא ($count מנות)',
+      one: 'פתיחת התפריט המלא (מנה אחת)',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mapRestaurantUpdated(String date) {
+    return 'התפריט נוסף או עודכן ב-$date';
+  }
+
+  @override
+  String get mapRestaurantCountsHeading => 'המנות בתפריט';
+
+  @override
+  String mapOpenMenuFailed(String reason) {
+    return 'לא הצלחנו לפתוח את התפריט. $reason';
+  }
 }

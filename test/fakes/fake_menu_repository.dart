@@ -37,6 +37,12 @@ final class FakeMenuRepository implements MenuRepository {
   /// recorded in [loadCalls] — before it answers.
   Future<void>? loadGate;
 
+  /// When non-null, every [saveAnalysis] waits for this future before it
+  /// stores anything, as a slow disk would: a test can then look at the
+  /// controller between the engine's answer and the end of the load
+  /// (issue #626).
+  Future<void>? saveAnalysisGate;
+
   /// How many [load] calls are waiting on [loadGate] right now.
   int concurrentLoads = 0;
 
@@ -57,6 +63,10 @@ final class FakeMenuRepository implements MenuRepository {
 
   /// Every [VenueRef] passed to [remove], in order.
   final List<VenueRef> removedRefs = <VenueRef>[];
+
+  /// Every `(entry, pinned)` pair [restore] was called with, in order.
+  final List<({CachedMenu entry, bool pinned})> restoreCalls =
+      <({CachedMenu entry, bool pinned})>[];
 
   /// When non-null, [savedMenus] waits for this future before it answers
   /// — the same shape `FakeMenuClassifier.gate` uses, so a test can look
@@ -120,6 +130,8 @@ final class FakeMenuRepository implements MenuRepository {
 
   @override
   Future<void> saveAnalysis(VenueRef ref, MenuAnalysis analysis) async {
+    final gate = saveAnalysisGate;
+    if (gate != null) await gate;
     savedAnalyses.add((ref: ref, analysis: analysis));
     final entry = _cached[ref.cacheKey];
     if (entry != null) {
@@ -165,5 +177,17 @@ final class FakeMenuRepository implements MenuRepository {
     removedRefs.add(ref);
     _cached.remove(ref.cacheKey);
     _pins.remove(ref.cacheKey);
+  }
+
+  @override
+  Future<void> restore(CachedMenu entry, {bool pinned = false}) async {
+    restoreCalls.add((entry: entry, pinned: pinned));
+    final key = entry.menu.venueRef.cacheKey;
+    _cached[key] = entry;
+    if (pinned) {
+      _pins.add(key);
+    } else {
+      _pins.remove(key);
+    }
   }
 }

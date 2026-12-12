@@ -145,10 +145,13 @@ void main() {
       await tester.tap(find.text(_en.waiterCardCopyButton));
       await tester.pump();
 
-      // Assert: copied state shown inline, nothing on the messenger.
+      // Assert: copied state shown inline, nothing on the messenger, and
+      // one check mark, the icon's, not a second one in the text (#600).
       expect(find.text(_en.waiterCardCopied), findsOneWidget);
       expect(find.text(_en.waiterCardCopyButton), findsNothing);
       expect(find.byType(SnackBar), findsNothing);
+      expect(find.byIcon(Icons.check), findsOneWidget);
+      expect(find.textContaining('✓'), findsNothing);
 
       // Act: just short of two seconds, then past it.
       await tester.pump(const Duration(milliseconds: 1900));
@@ -158,6 +161,26 @@ void main() {
       // Assert: back to the plain label.
       expect(find.text(_en.waiterCardCopyButton), findsOneWidget);
       expect(find.text(_en.waiterCardCopied), findsNothing);
+    });
+
+    testWidgets('in Hebrew too the copied button shows one check mark, the '
+        "icon's (issue #600)", (tester) async {
+      // Arrange
+      await _pump(
+        tester,
+        const WaiterScriptWidget(script: 'בלי הלחם, בצלחת'),
+        locale: const Locale('he'),
+      );
+
+      // Act
+      await tester.tap(find.byIcon(Icons.copy));
+      await tester.pump();
+
+      // Assert
+      expect(find.text('הועתק'), findsOneWidget);
+      expect(find.byIcon(Icons.check), findsOneWidget);
+      expect(find.textContaining('✓'), findsNothing);
+      await tester.pump(const Duration(seconds: 3));
     });
 
     testWidgets('disposing while the copied state is showing leaves no '
@@ -173,6 +196,142 @@ void main() {
 
       // Assert: the framework's pending-timer check would fail the test.
       expect(tester.takeException(), isNull);
+    });
+
+    group('a clipboard that refuses (issue #625)', () {
+      const script = 'Replace the fries with a green salad.';
+
+      /// Makes every clipboard write fail the way a browser without the
+      /// permission fails it: the engine answers with an error envelope.
+      void refuseClipboard() {
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+              platformCalls.add(call);
+              if (call.method == 'Clipboard.setData') {
+                throw PlatformException(
+                  code: 'copy_fail',
+                  message: 'Clipboard.setData failed.',
+                );
+              }
+              return null;
+            });
+      }
+
+      testWidgets('says the text could not be copied, throws nothing, and '
+          'does not call onCopied or read "Copied"', (tester) async {
+        // Arrange
+        refuseClipboard();
+        var copiedCalls = 0;
+        await _pump(
+          tester,
+          WaiterScriptWidget(script: script, onCopied: () => copiedCalls++),
+        );
+        expect(find.text(_en.waiterCardCopyFailed), findsNothing);
+
+        // Act
+        await tester.tap(find.text(_en.waiterCardCopyButton));
+        await tester.pump();
+
+        // Assert
+        expect(tester.takeException(), isNull);
+        expect(
+          platformCalls.where((call) => call.method == 'Clipboard.setData'),
+          hasLength(1),
+        );
+        expect(find.text(_en.waiterCardCopyFailed), findsOneWidget);
+        expect(find.byIcon(Icons.error_outline), findsOneWidget);
+        expect(find.text(_en.waiterCardCopied), findsNothing);
+        expect(find.byIcon(Icons.check), findsNothing);
+        // The button can be tried again.
+        expect(find.text(_en.waiterCardCopyButton), findsOneWidget);
+        expect(copiedCalls, 0);
+        await tester.pump(const Duration(seconds: 5));
+      });
+
+      testWidgets('the line is a live region, so a screen reader hears it', (
+        tester,
+      ) async {
+        // Arrange
+        refuseClipboard();
+        final handle = tester.ensureSemantics();
+        await _pump(tester, const WaiterScriptWidget(script: script));
+
+        // Act
+        await tester.tap(find.text(_en.waiterCardCopyButton));
+        await tester.pump();
+
+        // Assert
+        final node = tester.getSemantics(
+          find.bySemanticsLabel(_en.waiterCardCopyFailed),
+        );
+        expect(node.flagsCollection.isLiveRegion, isTrue);
+        await tester.pump(const Duration(seconds: 5));
+        handle.dispose();
+      });
+
+      testWidgets('the line goes after four seconds, and a copy that then '
+          'succeeds reads "Copied" with no line', (tester) async {
+        // Arrange
+        refuseClipboard();
+        await _pump(tester, const WaiterScriptWidget(script: script));
+        await tester.tap(find.text(_en.waiterCardCopyButton));
+        await tester.pump();
+
+        // Act: still there after three seconds, gone after four.
+        await tester.pump(const Duration(seconds: 3));
+        expect(find.text(_en.waiterCardCopyFailed), findsOneWidget);
+        await tester.pump(const Duration(seconds: 1, milliseconds: 100));
+
+        // Assert
+        expect(find.text(_en.waiterCardCopyFailed), findsNothing);
+
+        // Act: the clipboard allows the next one.
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+              platformCalls.add(call);
+              return null;
+            });
+        await tester.tap(find.text(_en.waiterCardCopyButton));
+        await tester.pump();
+
+        // Assert
+        expect(find.text(_en.waiterCardCopied), findsOneWidget);
+        expect(find.text(_en.waiterCardCopyFailed), findsNothing);
+        await tester.pump(const Duration(seconds: 3));
+      });
+
+      testWidgets('in Hebrew the line reads in Hebrew', (tester) async {
+        // Arrange
+        refuseClipboard();
+        await _pump(
+          tester,
+          const WaiterScriptWidget(script: 'בלי הצ׳יפס, עם סלט ירוק.'),
+          locale: const Locale('he'),
+        );
+
+        // Act
+        await tester.tap(find.text('העתק טקסט'));
+        await tester.pump();
+
+        // Assert
+        expect(find.text('לא ניתן היה להעתיק את הטקסט כאן.'), findsOneWidget);
+        await tester.pump(const Duration(seconds: 5));
+      });
+
+      testWidgets('disposing while the line is showing leaves no pending '
+          'timer', (tester) async {
+        // Arrange
+        refuseClipboard();
+        await _pump(tester, const WaiterScriptWidget(script: script));
+        await tester.tap(find.text(_en.waiterCardCopyButton));
+        await tester.pump();
+
+        // Act
+        await _pump(tester, const SizedBox.shrink());
+
+        // Assert
+        expect(tester.takeException(), isNull);
+      });
     });
 
     testWidgets('tapping copy puts the plain script on the clipboard, not the '

@@ -9,8 +9,9 @@ import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
 /// Pure: no I/O, and [toMenu] never throws. The payload is three flat
 /// sibling collections — `categories`, `items`, `options` — joined by id
 /// rather than nested, so this mapper's job is the join and the unit
-/// conversions below. `test/fixtures/wolt_hamosad_menu.json` is a real
-/// recording of this shape. A change to Wolt's URL or headers belongs in
+/// conversions below. `test/fixtures/wolt_inventa_menu.json` is an
+/// invented menu in this shape, built from a real recording's structure.
+/// A change to Wolt's URL or headers belongs in
 /// `wolt_adapter.dart`, not here.
 ///
 /// Normalisation rules applied (architecture.md §6.1):
@@ -40,27 +41,33 @@ import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
 ///   [DishOption.values]; its label is the item-level `name` when that is
 ///   a non-empty string (it can differ per dish: "Toppings — served in the
 ///   dish only" on one burger for a group called "Burger toppings"), else
-///   the group's own `name`. Ids, prices, `prerequisite_values` and
-///   `multi_choice_config` are dropped: a dish's yellow-ness lives in the
-///   option text, and a group that only appears after another choice is
-///   still text the classifier should read. An `option_id` with no
+///   the group's own `name`. Ids and `prerequisite_values` are dropped: a
+///   dish's yellow-ness lives in the option text, and a group that only
+///   appears after another choice is still text the classifier should
+///   read. **Required and paid (#516).** Each value's `price` becomes one
+///   entry of [DishOption.paid]: true when it is a number above 0, false
+///   when it is 0, missing, null or not a number. The dish's own
+///   reference to the group carries `multi_choice_config.total_range.min`,
+///   and [DishOption.required] is `min >= 1` when `min` is a number, null
+///   when it, or anything above it, is missing or malformed — never a
+///   failure of the menu. One group can be referenced by two dishes with
+///   two minimums, so each dish gets its own [DishOption]. An
+///   `option_id` with no
 ///   matching group is skipped rather than failing the payload — one dish
 ///   missing one option group is not evidence Wolt changed its schema
 ///   (the real recording has two such references).
 /// - A missing or null `description` becomes `''`, never null. A missing
 ///   item `options` list is treated as no options.
-/// - `images[0].url` becomes [Dish.imageUrl] when it is a non-empty
-///   String, and null for anything else — no `images`, an empty list, a
-///   first entry that is not a map, or a `url` that is absent, the wrong
-///   type or empty. A bad photo is never grounds to fail the whole fetch.
+/// - `images` is never read: KetoClub shows no platform's photographs
+///   (architecture.md D39).
 /// - **Disabled items** (a non-null `disabled_info`, e.g. sold out today)
 ///   are kept. A dish's keto verdict does not depend on whether it can be
 ///   ordered this minute, and a menu that silently loses dishes between
 ///   two opens reads as a bug; the field is not read at all.
 /// - A dish `id` already used by an earlier category is dropped from
 ///   every later category: first category wins. Wolt can list one item
-///   under two categories, and a duplicate id would break the LLM
-///   parser's provenance rules (architecture.md §9.4 rules 3, 7).
+///   under two categories, and an analysis addresses each verdict to one
+///   dish id, so a duplicate id would make two dishes share a verdict.
 /// - An empty `categories` list is a valid, empty menu.
 /// - Unknown keys anywhere, including a top-level `_fixture_note`, are
 ///   ignored: only the keys named above are ever read.
@@ -168,9 +175,11 @@ abstract final class WoltMenuMapper {
 
   /// Builds one entry of the top-level `options[]` id-lookup table from
   /// one raw option-group object, or null when [raw] does not have the
-  /// `{id, name, values: [{name, ...}]}` shape. `type`, `default_value`
-  /// and each value's `id`/`price` are read nowhere: they are not part of
-  /// [DishOption].
+  /// `{id, name, values: [{name, ...}]}` shape. Each value's `price`
+  /// becomes its [DishOption.paid] entry: true only for a number above 0.
+  /// The group's [DishOption.required] stays null here: the minimum lives
+  /// on each dish's reference to the group. `type`, `default_value` and
+  /// each value's `id` are read nowhere.
   static MapEntry<String, DishOption>? _tryBuildOptionGroup(Object? raw) {
     if (raw is! Map<String, Object?>) return null;
     final id = raw['id'];
@@ -180,13 +189,29 @@ abstract final class WoltMenuMapper {
     if (name is! String || name.isEmpty) return null;
     if (rawValues is! List<Object?>) return null;
     final values = <String>[];
+    final paid = <bool>[];
     for (final rawValue in rawValues) {
       if (rawValue is! Map<String, Object?>) return null;
       final valueName = rawValue['name'];
       if (valueName is! String || valueName.isEmpty) return null;
       values.add(valueName);
+      final price = rawValue['price'];
+      paid.add(price is num && price > 0);
     }
-    return MapEntry(id, DishOption(name: name, values: values));
+    return MapEntry(id, DishOption(name: name, values: values, paid: paid));
+  }
+
+  /// Whether the dish must choose from a group, read from the dish's own
+  /// reference to it, [rawItemOption]: `multi_choice_config.total_range.
+  /// min >= 1`. Null when `min`, or anything on the way to it, is missing
+  /// or not the expected type. Never fails the mapping.
+  static bool? _tryReadRequired(Map<String, Object?> rawItemOption) {
+    final config = rawItemOption['multi_choice_config'];
+    if (config is! Map<String, Object?>) return null;
+    final range = config['total_range'];
+    if (range is! Map<String, Object?>) return null;
+    final min = range['min'];
+    return min is num ? min >= 1 : null;
   }
 
   /// Builds one `items[]` entry into a [Dish], or null when [raw] does
@@ -217,10 +242,15 @@ abstract final class WoltMenuMapper {
       // see the leniency note in the class doc comment above.
       if (group == null) continue;
       final label = rawItemOption['name'];
+      // A new DishOption per dish, never the shared group: `required` is
+      // this dish's own minimum (issue #516).
       options.add(
-        label is String && label.isNotEmpty && label != group.name
-            ? DishOption(name: label, values: group.values)
-            : group,
+        DishOption(
+          name: label is String && label.isNotEmpty ? label : group.name,
+          values: group.values,
+          required: _tryReadRequired(rawItemOption),
+          paid: group.paid,
+        ),
       );
     }
     return Dish(
@@ -231,18 +261,7 @@ abstract final class WoltMenuMapper {
       options: options,
       // A missing or malformed image is never a mapping failure; see
       // the class doc comment.
-      imageUrl: _tryReadImageUrl(raw['images']),
     );
-  }
-
-  /// The first entry of an item's `images` list's `url`, or null when
-  /// there is no usable one. Never fails the mapping.
-  static String? _tryReadImageUrl(Object? rawImages) {
-    if (rawImages is! List<Object?> || rawImages.isEmpty) return null;
-    final first = rawImages.first;
-    if (first is! Map<String, Object?>) return null;
-    final url = first['url'];
-    return url is String && url.isNotEmpty ? url : null;
   }
 
   /// Builds one `categories[]` entry into a [MenuCategory], resolving its

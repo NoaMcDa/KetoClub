@@ -104,7 +104,7 @@ void main() {
       // fake classifier gives every line a verdict, the notice included.
       final fakes = FakeAppDependencies();
       fakes.repository.stub(_ref, MenuFetched(menu: _buildMenu()));
-      await pumpApp(tester, fakes);
+      await pumpAppOnExplore(tester, fakes);
 
       // Act: paste the link and open the venue.
       await enterText(tester, _woltUrl);
@@ -117,13 +117,17 @@ void main() {
       expect(find.byType(DishCard), findsWidgets);
       expect(find.text(_noticeName), findsNothing);
       expect(find.text(_noticeHeading), findsNothing);
+      // Nor is it counted as a category: "Burgers" is the menu's only one,
+      // and a menu of one category shows neither a chip row nor a heading
+      // (issue #593). Counted, the notice would have made two, and both.
       expect(
         find.descendant(
           of: find.byType(CategoryChips),
-          matching: find.text('Burgers'),
+          matching: find.byType(Text),
         ),
-        findsOneWidget,
+        findsNothing,
       );
+      expect(find.text('Burgers'), findsNothing);
       expect(find.text(_en.menuShowingAll(2)), findsOneWidget);
 
       // Act: the list is lazy, so scroll to the second dish.

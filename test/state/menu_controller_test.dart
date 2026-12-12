@@ -1,39 +1,31 @@
 import 'dart:async';
-import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/models/failures.dart';
 import 'package:ketoclub/models/menu.dart';
-import 'package:ketoclub/models/menu_question.dart';
-import 'package:ketoclub/models/scanned_menu.dart';
+import 'package:ketoclub/models/place.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/classifier/classifier_router.dart';
 import 'package:ketoclub/services/classifier/heuristic_menu_classifier.dart';
 import 'package:ketoclub/services/classifier/menu_classifier.dart';
-import 'package:ketoclub/services/classifier/menu_question_answerer.dart';
-import 'package:ketoclub/services/classifier/menu_question_prompt.dart';
-import 'package:ketoclub/services/classifier/menu_response_parser.dart';
 import 'package:ketoclub/services/classifier/scanned_menu_classifier.dart';
-import 'package:ketoclub/services/classifier/vision_menu_classifier.dart';
-import 'package:ketoclub/services/llm/llm_chat_client.dart';
+import 'package:ketoclub/services/community/menu_store_client.dart';
 import 'package:ketoclub/services/menu/menu_repository.dart';
 import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
 import 'package:ketoclub/services/storage/menu_cache.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
 import 'package:ketoclub/services/storage/visit_history_store.dart';
-import 'package:ketoclub/state/carb_budget_controller.dart';
 import 'package:ketoclub/state/menu_controller.dart';
+import 'package:ketoclub/state/name_place_controller.dart';
 import 'package:ketoclub/utils/constants.dart';
 import 'package:ketoclub/utils/venue_route.dart';
+import 'package:ketoclub/utils/verdict_counts.dart';
 
 import '../fakes/fake_clock.dart';
 import '../fakes/fake_connectivity.dart';
-import '../fakes/fake_llm_chat_client.dart';
 import '../fakes/fake_menu_cache.dart';
 import '../fakes/fake_menu_classifier.dart';
-import '../fakes/fake_menu_question_answerer.dart';
 import '../fakes/fake_menu_repository.dart';
 import '../fakes/fake_menu_store_client.dart';
 import '../fakes/fake_notes_store.dart';
@@ -45,25 +37,49 @@ import '../fakes/fake_visit_history_store.dart';
 /// The venue every test opens, unless a test builds its own.
 const VenueRef _ref = VenueRef(source: MenuSource.wolt, platformId: 'v1');
 
+/// A venue whose menu may go to the shared menu store: a restaurant's own
+/// website. A Wolt or 10bis menu never does (architecture.md D39).
+const VenueRef _storableRef = VenueRef(
+  source: MenuSource.website,
+  platformId: 'https://bistro.example/menu',
+);
+
+/// The description every dish in this file carries: Hebrew, so each menu
+/// is in a language an engine answers (architecture.md D40) whatever its
+/// dish names, and the tests below are about what they say they are.
+const String _hebrewDescription = 'מנה מהתפריט';
+
+/// The restaurant the user picked for [_storableRef]'s menu (issue #651):
+/// only a menu with a shared place goes to the shared menu store.
+const RestaurantPlace _place = RestaurantPlace(
+  id: 'osm:node/42',
+  name: 'Vitrina',
+  address: 'Herzl 10, Tel Aviv',
+  city: 'Tel Aviv',
+  latitude: 32.0625,
+  longitude: 34.7698,
+);
+
 /// A minimal, valid [Dish] named [name].
 Dish _dish(String name, {String id = 'd1'}) => Dish(
   id: id,
   name: name,
-  description: '',
+  description: _hebrewDescription,
   price: 10,
   options: const <DishOption>[],
 );
 
 /// A minimal, valid [Menu] for [_ref], fetched at [fetchedAt], containing
 /// [dishes] under one category.
-Menu _menuOf(List<Dish> dishes, {DateTime? fetchedAt}) => Menu(
-  venueRef: _ref,
-  currency: 'ILS',
-  fetchedAt: fetchedAt ?? DateTime.utc(2026),
-  categories: <MenuCategory>[
-    MenuCategory(id: 'c1', name: 'Mains', dishes: dishes),
-  ],
-);
+Menu _menuOf(List<Dish> dishes, {DateTime? fetchedAt, VenueRef ref = _ref}) =>
+    Menu(
+      venueRef: ref,
+      currency: 'ILS',
+      fetchedAt: fetchedAt ?? DateTime.utc(2026),
+      categories: <MenuCategory>[
+        MenuCategory(id: 'c1', name: 'Mains', dishes: dishes),
+      ],
+    );
 
 /// A verdict for [dish] with [verdict], defaulting its explanation, and
 /// requiring [modification] only when [verdict] is
@@ -95,13 +111,7 @@ void main() {
       settings = FakeSettingsStore();
       notes = FakeNotesStore();
       clock = FakeClock(DateTime.utc(2026));
-      controller = MenuController(
-        repository,
-        classifier,
-        settings,
-        notes,
-        CarbBudgetController(),
-      );
+      controller = MenuController(repository, classifier, settings, notes);
     });
 
     test(
@@ -114,7 +124,7 @@ void main() {
         final analysis = MenuAnalysed(
           dishes: [_verdictFor(green, DishVerdict.orderAsIs)],
           unclassified: const <String>[],
-          engine: const LlmEngine(model: 'test-model'),
+          engine: const ModelEngine(model: 'test-model', version: '0.4'),
           analysedAt: clock.now(),
         );
         classifier.respondWith(analysis);
@@ -130,12 +140,16 @@ void main() {
         expect(controller.isLoading, isTrue);
         await future;
 
-        // Assert: fetching, then classifying, then done (issue #65).
-        expect(loadingDuringOpen, [true, true, false]);
+        // Assert: fetching, then classifying, then the answer while it is
+        // stored (issue #626), then done (issue #65).
+        expect(loadingDuringOpen, [true, true, true, false]);
         expect(controller.isLoading, isFalse);
         expect(controller.menu, equals(menu));
         expect(controller.analysis, equals(analysis));
-        expect(controller.engine, equals(const LlmEngine(model: 'test-model')));
+        expect(
+          controller.engine,
+          equals(const ModelEngine(model: 'test-model', version: '0.4')),
+        );
         expect(
           repository.savedAnalyses,
           equals([(ref: _ref, analysis: analysis)]),
@@ -174,7 +188,7 @@ void main() {
           _ref,
           const MenuFetchFailed(
             reason: MenuFetchFailureReason.websitePdfUnread,
-            pdfFailure: MenuAnalysisFailureReason.apiKeyMissing,
+            pdfFailure: MenuAnalysisFailureReason.notConfigured,
           ),
         );
 
@@ -188,7 +202,7 @@ void main() {
         );
         expect(
           controller.fetchPdfFailure,
-          MenuAnalysisFailureReason.apiKeyMissing,
+          MenuAnalysisFailureReason.notConfigured,
         );
       },
     );
@@ -619,13 +633,7 @@ void main() {
       settings = FakeSettingsStore(
         initial: const AppSettings(filter: MenuFilter.greenOnly),
       );
-      controller = MenuController(
-        repository,
-        classifier,
-        settings,
-        notes,
-        CarbBudgetController(),
-      );
+      controller = MenuController(repository, classifier, settings, notes);
       repository.stub(_ref, MenuFetched(menu: _menuOf([_dish('Steak')])));
 
       // Act
@@ -635,22 +643,17 @@ void main() {
       expect(controller.filter, MenuFilter.greenOnly);
     });
 
-    test('open restores lastFilter over the default filter when set '
-        '(issue #55)', () async {
+    test('open restores lastFilter over the default filter when the menu '
+        'is the one last opened (issue #55)', () async {
       // Arrange
       settings = FakeSettingsStore(
         initial: const AppSettings(
           filter: MenuFilter.greenOnly,
           lastFilter: MenuFilter.redOnly,
+          lastVenue: _ref,
         ),
       );
-      controller = MenuController(
-        repository,
-        classifier,
-        settings,
-        notes,
-        CarbBudgetController(),
-      );
+      controller = MenuController(repository, classifier, settings, notes);
       repository.stub(_ref, MenuFetched(menu: _menuOf([_dish('Steak')])));
 
       // Act
@@ -658,6 +661,128 @@ void main() {
 
       // Assert
       expect(controller.filter, MenuFilter.redOnly);
+      expect((await settings.read()).lastFilter, MenuFilter.redOnly);
+    });
+
+    group('another menu opens unfiltered (issue #625)', () {
+      /// A second venue, opened after [_ref].
+      const other = VenueRef(source: MenuSource.wolt, platformId: 'v2');
+
+      test('a filter chosen on one menu is not applied to the next, which '
+          'opens under the default and clears the stored one', () async {
+        // Arrange: "With changes" chosen on the first menu.
+        repository
+          ..stub(_ref, MenuFetched(menu: _menuOf([_dish('Steak')])))
+          ..stub(
+            other,
+            MenuFetched(menu: _menuOf([_dish('Salmon')], ref: other)),
+          );
+        await controller.open(_ref);
+        await controller.setFilter(MenuFilter.yellowOnly);
+        final next = MenuController(repository, classifier, settings, notes);
+        addTearDown(next.dispose);
+
+        // Act
+        await next.open(other);
+
+        // Assert
+        expect(next.filter, MenuFilter.all);
+        expect(next.visibleRows, hasLength(1));
+        final stored = await settings.read();
+        expect(stored.lastVenue, equals(other));
+        expect(stored.lastFilter, isNull);
+      });
+
+      test('going back to the first menu after another was opened finds '
+          'it unfiltered too', () async {
+        // Arrange
+        repository
+          ..stub(_ref, MenuFetched(menu: _menuOf([_dish('Steak')])))
+          ..stub(
+            other,
+            MenuFetched(menu: _menuOf([_dish('Salmon')], ref: other)),
+          );
+        await controller.open(_ref);
+        await controller.setFilter(MenuFilter.redOnly);
+        final next = MenuController(repository, classifier, settings, notes);
+        addTearDown(next.dispose);
+        await next.open(other);
+        final again = MenuController(repository, classifier, settings, notes);
+        addTearDown(again.dispose);
+
+        // Act
+        await again.open(_ref);
+
+        // Assert
+        expect(again.filter, MenuFilter.all);
+      });
+
+      test('another menu opens under the default filter from Settings, '
+          'not the last one chosen', () async {
+        // Arrange
+        settings = FakeSettingsStore(
+          initial: const AppSettings(
+            filter: MenuFilter.greenOnly,
+            lastFilter: MenuFilter.redOnly,
+            lastVenue: other,
+          ),
+        );
+        controller = MenuController(repository, classifier, settings, notes);
+        repository.stub(_ref, MenuFetched(menu: _menuOf([_dish('Steak')])));
+
+        // Act
+        await controller.open(_ref);
+
+        // Assert
+        expect(controller.filter, MenuFilter.greenOnly);
+      });
+
+      test('a menu that could not be fetched leaves the last menu and its '
+          'filter as they were', () async {
+        // Arrange
+        settings = FakeSettingsStore(
+          initial: const AppSettings(
+            lastFilter: MenuFilter.yellowOnly,
+            lastVenue: other,
+          ),
+        );
+        controller = MenuController(repository, classifier, settings, notes);
+        repository.stub(
+          _ref,
+          const MenuFetchFailed(reason: MenuFetchFailureReason.offline),
+        );
+
+        // Act
+        await controller.open(_ref);
+
+        // Assert
+        final stored = await settings.read();
+        expect(stored.lastVenue, equals(other));
+        expect(stored.lastFilter, MenuFilter.yellowOnly);
+      });
+
+      test('the same menu opened again keeps its search text, and '
+          'another menu starts with none', () async {
+        // Arrange
+        repository
+          ..stub(_ref, MenuFetched(menu: _menuOf([_dish('Steak')])))
+          ..stub(
+            other,
+            MenuFetched(menu: _menuOf([_dish('Salmon')], ref: other)),
+          );
+        await controller.open(_ref);
+        controller.setQuery('steak');
+
+        // Act: a retry of the same menu, then another menu.
+        await controller.open(_ref);
+        final kept = controller.query;
+        await controller.open(other);
+
+        // Assert
+        expect(kept, 'steak');
+        expect(controller.query, isEmpty);
+        expect(controller.visibleRows, hasLength(1));
+      });
     });
 
     test(
@@ -667,13 +792,7 @@ void main() {
         settings = FakeSettingsStore(
           initial: const AppSettings(filter: MenuFilter.yellowOnly),
         );
-        controller = MenuController(
-          repository,
-          classifier,
-          settings,
-          notes,
-          CarbBudgetController(),
-        );
+        controller = MenuController(repository, classifier, settings, notes);
         repository.stub(_ref, MenuFetched(menu: _menuOf([_dish('Steak')])));
 
         // Act
@@ -757,13 +876,7 @@ void main() {
         'ClassificationOptions', () async {
       // Arrange
       settings = FakeSettingsStore();
-      controller = MenuController(
-        repository,
-        classifier,
-        settings,
-        notes,
-        CarbBudgetController(),
-      );
+      controller = MenuController(repository, classifier, settings, notes);
       repository.stub(_ref, MenuFetched(menu: _menuOf([_dish('Steak')])));
 
       // Act
@@ -816,7 +929,7 @@ void main() {
     });
 
     test('verdict counts and the score cover food only; the filtered list '
-        'still shows the drink (D21)', () async {
+        'shows what the tile counts and the drink apart (D21, #585)', () async {
       // Arrange: a steak and a pasta under Mains, a cola under a drinks
       // heading — all three placed, the cola green.
       final steak = _dish('Steak', id: 'steak');
@@ -840,7 +953,7 @@ void main() {
             _verdictFor(cola, DishVerdict.orderAsIs),
           ],
           unclassified: const <String>[],
-          engine: const LlmEngine(model: 'test-model'),
+          engine: const ModelEngine(model: 'test-model', version: '0.4'),
           analysedAt: clock.now(),
         ),
       );
@@ -849,17 +962,105 @@ void main() {
       // Act
       await controller.setFilter(MenuFilter.greenOnly);
 
-      // Assert: one green of two food dishes, the cola uncounted but
-      // still listed under the green filter; the raw total still counts
-      // every dish on the menu.
+      // Assert: one green of two food dishes, so one card under the green
+      // filter; the cola is uncounted and listed apart (#585); the raw
+      // total still counts every dish on the menu.
       expect(controller.greenCount, 1);
       expect(controller.redCount, 1);
       expect(controller.ketoScoreOutOfTen, 5.0);
       expect(controller.totalDishCount, 3);
-      expect(
-        controller.visibleRows.map((row) => row.dish.id),
-        containsAll(<String>['steak', 'cola']),
+      expect(controller.visibleRows.map((row) => row.dish.id), ['steak']);
+      expect(controller.uncountedRows.map((row) => row.dish.id), ['cola']);
+
+      // Act: back to every dish.
+      await controller.setFilter(MenuFilter.all);
+
+      // Assert: the whole menu, the cola among it, nothing set apart.
+      expect(controller.visibleRows.map((row) => row.dish.id), [
+        'steak',
+        'pasta',
+        'cola',
+      ]);
+      expect(controller.uncountedRows, isEmpty);
+    });
+
+    test("under each verdict filter the list holds exactly the tile's "
+        'count, and the drinks and extras of that verdict sit apart, '
+        'searched too (#585)', () async {
+      // Arrange: food, drinks and an extra of every verdict.
+      final steak = _dish('Steak', id: 'steak');
+      final salmon = _dish('Salmon with fries', id: 'salmon');
+      final pasta = _dish('Pasta', id: 'pasta');
+      final pizza = _dish('Pizza', id: 'pizza');
+      final water = _dish('Sparkling water', id: 'water');
+      final latte = _dish('Latte', id: 'latte');
+      final cola = _dish('Coca-Cola', id: 'cola');
+      final beer = _dish('Beer', id: 'beer');
+      final menu = Menu(
+        venueRef: _ref,
+        currency: 'ILS',
+        fetchedAt: clock.now(),
+        categories: [
+          MenuCategory(
+            id: 'c1',
+            name: 'Mains',
+            dishes: [steak, salmon, pasta, pizza],
+          ),
+          MenuCategory(
+            id: 'c2',
+            name: 'Drinks',
+            dishes: [water, latte, cola, beer],
+          ),
+        ],
       );
+      repository.stub(_ref, MenuFetched(menu: menu));
+      classifier.respondWith(
+        MenuAnalysed(
+          dishes: [
+            _verdictFor(steak, DishVerdict.orderAsIs),
+            _verdictFor(salmon, DishVerdict.modifiable),
+            _verdictFor(pasta, DishVerdict.nonKeto),
+            _verdictFor(pizza, DishVerdict.nonKeto),
+            _verdictFor(water, DishVerdict.orderAsIs),
+            _verdictFor(latte, DishVerdict.modifiable),
+            _verdictFor(cola, DishVerdict.nonKeto),
+            _verdictFor(beer, DishVerdict.nonKeto),
+          ],
+          unclassified: const <String>[],
+          engine: const ModelEngine(model: 'test-model', version: '0.4'),
+          analysedAt: clock.now(),
+        ),
+      );
+      await controller.open(_ref);
+      final counts = VerdictCounts.of(
+        menu,
+        controller.analysis! as MenuAnalysed,
+      );
+
+      for (final (filter, count, uncounted) in [
+        (MenuFilter.greenOnly, counts.green, ['water']),
+        (MenuFilter.yellowOnly, counts.yellow, ['latte']),
+        (MenuFilter.redOnly, counts.red, ['cola', 'beer']),
+      ]) {
+        // Act
+        await controller.setFilter(filter);
+
+        // Assert: the tile's number is the cards it shows.
+        expect(controller.visibleRows, hasLength(count), reason: '$filter');
+        expect(
+          controller.uncountedRows.map((row) => row.dish.id),
+          uncounted,
+          reason: '$filter',
+        );
+      }
+
+      // Act: a search narrows the drinks set apart as well.
+      await controller.setFilter(MenuFilter.redOnly);
+      controller.setQuery('beer');
+
+      // Assert
+      expect(controller.visibleRows, isEmpty);
+      expect(controller.uncountedRows.map((row) => row.dish.id), ['beer']);
     });
 
     group('refresh (issue #49)', () {
@@ -890,7 +1091,7 @@ void main() {
         final firstAnalysis = MenuAnalysed(
           dishes: [_verdictFor(dish, DishVerdict.orderAsIs)],
           unclassified: const <String>[],
-          engine: const LlmEngine(model: 'test-model'),
+          engine: const ModelEngine(model: 'test-model', version: '0.4'),
           analysedAt: clock.now(),
         );
         classifier.respondWith(firstAnalysis);
@@ -919,27 +1120,6 @@ void main() {
         );
       });
 
-      test('refresh with an unchanged fingerprint still reclassifies when '
-          'the net-carb limit changed since open (issue #57)', () async {
-        // Arrange: open under the default limit; the fake records it.
-        final dish = _dish('Steak');
-        repository.stub(_ref, MenuFetched(menu: _menuOf([dish])));
-        await controller.open(_ref);
-        expect(classifier.calls, hasLength(1));
-
-        // Arrange: the user raises the limit, then pulls to refresh an
-        // unchanged menu.
-        await settings.write(const AppSettings(netCarbLimitGrams: 12));
-
-        // Act
-        await controller.refresh();
-
-        // Assert
-        expect(classifier.calls, hasLength(2));
-        expect(classifier.calls.last.$2.netCarbLimitGrams, equals(12));
-        expect(controller.netCarbLimitGrams, equals(12));
-      });
-
       test('refresh with a changed dish-text fingerprint reclassifies and '
           'persists the new analysis', () async {
         // Arrange
@@ -948,7 +1128,7 @@ void main() {
         final oldAnalysis = MenuAnalysed(
           dishes: [_verdictFor(oldDish, DishVerdict.orderAsIs)],
           unclassified: const <String>[],
-          engine: const LlmEngine(model: 'test-model'),
+          engine: const ModelEngine(model: 'test-model', version: '0.4'),
           analysedAt: clock.now(),
         );
         classifier.respondWith(oldAnalysis);
@@ -961,7 +1141,7 @@ void main() {
         final newAnalysis = MenuAnalysed(
           dishes: [_verdictFor(newDish, DishVerdict.orderAsIs)],
           unclassified: const <String>[],
-          engine: const LlmEngine(model: 'test-model'),
+          engine: const ModelEngine(model: 'test-model', version: '0.4'),
           analysedAt: clock.now(),
         );
         classifier.respondWith(newAnalysis);
@@ -989,7 +1169,7 @@ void main() {
         final analysis = MenuAnalysed(
           dishes: [_verdictFor(dish, DishVerdict.orderAsIs)],
           unclassified: const <String>[],
-          engine: const LlmEngine(model: 'test-model'),
+          engine: const ModelEngine(model: 'test-model', version: '0.4'),
           analysedAt: clock.now(),
         );
         classifier.respondWith(analysis);
@@ -1048,7 +1228,7 @@ void main() {
           MenuAnalysed(
             dishes: [_verdictFor(oldDish, DishVerdict.orderAsIs)],
             unclassified: const <String>[],
-            engine: const LlmEngine(model: 'test-model'),
+            engine: const ModelEngine(model: 'test-model', version: '0.4'),
             analysedAt: clock.now(),
           ),
         );
@@ -1070,7 +1250,7 @@ void main() {
         final newAnalysis = MenuAnalysed(
           dishes: [_verdictFor(newDish, DishVerdict.orderAsIs)],
           unclassified: const <String>[],
-          engine: const LlmEngine(model: 'test-model'),
+          engine: const ModelEngine(model: 'test-model', version: '0.4'),
           analysedAt: clock.now(),
         );
         classifier.respondWith(newAnalysis);
@@ -1112,25 +1292,7 @@ void main() {
         expect(phases, [
           LoadPhase.fetching,
           LoadPhase.classifying,
-          LoadPhase.idle,
-        ]);
-      });
-
-      test('open moves to classifyingLlm when the AI engine announces '
-          'itself', () async {
-        // Arrange
-        repository.stub(_ref, MenuFetched(menu: _menuOf([_dish('Steak')])));
-        classifier.announces = const [ClassifyingEngine.llm];
-        final phases = recordPhases();
-
-        // Act
-        await controller.open(_ref);
-
-        // Assert
-        expect(phases, [
-          LoadPhase.fetching,
-          LoadPhase.classifying,
-          LoadPhase.classifyingLlm,
+          LoadPhase.settling,
           LoadPhase.idle,
         ]);
       });
@@ -1150,29 +1312,7 @@ void main() {
           LoadPhase.fetching,
           LoadPhase.classifying,
           LoadPhase.classifyingRules,
-          LoadPhase.idle,
-        ]);
-      });
-
-      test('open reads an AI call that fell back as classifyingLlm then '
-          'classifyingRules', () async {
-        // Arrange
-        repository.stub(_ref, MenuFetched(menu: _menuOf([_dish('Steak')])));
-        classifier.announces = const [
-          ClassifyingEngine.llm,
-          ClassifyingEngine.rules,
-        ];
-        final phases = recordPhases();
-
-        // Act
-        await controller.open(_ref);
-
-        // Assert
-        expect(phases, [
-          LoadPhase.fetching,
-          LoadPhase.classifying,
-          LoadPhase.classifyingLlm,
-          LoadPhase.classifyingRules,
+          LoadPhase.settling,
           LoadPhase.idle,
         ]);
       });
@@ -1206,7 +1346,7 @@ void main() {
         expect(controller.analysis, isA<MenuAnalysed>());
         final gate = Completer<void>();
         classifier
-          ..announces = const [ClassifyingEngine.llm]
+          ..announces = const [ClassifyingEngine.rules]
           ..gate = gate.future;
 
         // Act
@@ -1214,7 +1354,7 @@ void main() {
         await pumpEventQueue();
 
         // Assert
-        expect(controller.phase, LoadPhase.classifyingLlm);
+        expect(controller.phase, LoadPhase.classifyingRules);
         expect(controller.isLoading, isTrue);
         expect(controller.menu, equals(menu));
         expect(controller.analysis, isNull);
@@ -1224,6 +1364,43 @@ void main() {
         await future;
         expect(controller.phase, LoadPhase.idle);
         expect(controller.analysis, isA<MenuAnalysed>());
+      });
+
+      test('once the engine has answered no classifying phase is left '
+          'while the analysis is stored and the visit recorded: the answer '
+          'is told at once, under settling (issue #626)', () async {
+        // Arrange: storing the analysis is held open, as a slow disk
+        // would hold it.
+        final store = Completer<void>();
+        repository
+          ..saveAnalysisGate = store.future
+          ..stub(_ref, MenuFetched(menu: _menuOf([_dish('Steak')])));
+        classifier.announces = const [ClassifyingEngine.rules];
+        final seen = <(LoadPhase, bool)>[];
+        controller.addListener(
+          () => seen.add((controller.phase, controller.analysis != null)),
+        );
+
+        // Act
+        final opening = controller.open(_ref);
+        await pumpEventQueue();
+
+        // Assert: the analysis is on hand, the wait is over, and the load
+        // is still running.
+        expect(controller.analysis, isA<MenuAnalysed>());
+        expect(controller.phase, LoadPhase.settling);
+        expect(controller.phase.isClassifying, isFalse);
+        expect(controller.isLoading, isTrue);
+        // No listener ever saw an analysis under a classifying phase.
+        expect(
+          seen.where((entry) => entry.$1.isClassifying && entry.$2),
+          isEmpty,
+        );
+        expect(seen.last, (LoadPhase.settling, true));
+
+        store.complete();
+        await opening;
+        expect(controller.phase, LoadPhase.idle);
       });
 
       test('open on a failed fetch never enters a classifying phase', () async {
@@ -1250,7 +1427,7 @@ void main() {
         final phases = recordPhases();
 
         // Act
-        lateListener(ClassifyingEngine.llm);
+        lateListener(ClassifyingEngine.rules);
 
         // Assert
         expect(controller.phase, LoadPhase.idle);
@@ -1274,6 +1451,7 @@ void main() {
           LoadPhase.fetching,
           LoadPhase.classifying,
           LoadPhase.classifyingRules,
+          LoadPhase.settling,
           LoadPhase.idle,
         ]);
       });
@@ -1346,7 +1524,7 @@ void main() {
         final newAnalysis = MenuAnalysed(
           dishes: [_verdictFor(dish, DishVerdict.orderAsIs)],
           unclassified: const <String>[],
-          engine: const LlmEngine(model: 'test-model'),
+          engine: const ModelEngine(model: 'test-model', version: '0.4'),
           analysedAt: clock.now(),
         );
         classifier.respondWith(newAnalysis);
@@ -1364,20 +1542,6 @@ void main() {
           repository.savedAnalyses.last,
           equals((ref: _ref, analysis: newAnalysis)),
         );
-      });
-
-      test('reanalyse reads the current settings, so a changed net-carb '
-          'limit reaches the classifier (issue #57)', () async {
-        // Arrange
-        repository.stub(_ref, MenuFetched(menu: _menuOf([_dish('Steak')])));
-        await controller.open(_ref);
-        await settings.write(const AppSettings(netCarbLimitGrams: 15));
-
-        // Act
-        await controller.reanalyse();
-
-        // Assert
-        expect(classifier.calls.last.$2.netCarbLimitGrams, equals(15));
       });
 
       test('reanalyse does not persist a still-failed analysis', () async {
@@ -1398,8 +1562,8 @@ void main() {
         expect(repository.savedAnalyses, isEmpty);
       });
 
-      test('reanalyse toggles isLoading and notifies listeners exactly '
-          'twice', () async {
+      test('reanalyse toggles isLoading and notifies listeners three '
+          'times: classifying, the answer, done (issue #626)', () async {
         // Arrange
         repository.stub(_ref, MenuFetched(menu: _menuOf([_dish('Steak')])));
         await controller.open(_ref);
@@ -1416,8 +1580,8 @@ void main() {
         await future;
 
         // Assert
-        expect(notifyCount, 2);
-        expect(loadingDuringReanalyse, [true, false]);
+        expect(notifyCount, 3);
+        expect(loadingDuringReanalyse, [true, true, false]);
         expect(controller.isLoading, isFalse);
       });
     });
@@ -1723,6 +1887,98 @@ void main() {
         // Assert: only the category with a matching row remains.
         expect(controller.visibleCategories, ['Mains']);
       });
+
+      for (final (kind, id) in <(String, String)>[
+        ('pasted', pastedCategoryId),
+        ('scanned', scannedCategoryId),
+      ]) {
+        test('the dishes before the first heading of a $kind menu sit '
+            'under no chip (issue #622)', () async {
+          // Arrange: the placeholder category, then a real section.
+          const ref = VenueRef(source: MenuSource.scan, platformId: 'abc');
+          final menu = Menu(
+            venueRef: ref,
+            currency: 'ILS',
+            fetchedAt: DateTime.utc(2026),
+            categories: [
+              MenuCategory(
+                id: id,
+                name: 'Placeholder',
+                dishes: [_dish('Soup', id: 'soup')],
+              ),
+              MenuCategory(
+                id: '$id-1',
+                name: 'Mains',
+                dishes: [_dish('Steak', id: 'steak')],
+              ),
+            ],
+          );
+          repository.stub(ref, MenuFetched(menu: menu));
+
+          // Act
+          await controller.open(ref);
+
+          // Assert: no chip for it, but its dish is listed and the
+          // sections after it are still headed.
+          expect(controller.unheadedCategory, 'Placeholder');
+          expect(controller.visibleCategories, ['Mains']);
+          expect(controller.categoryCount, 2);
+          expect(
+            [for (final row in controller.visibleRows) row.dish.name],
+            ['Soup', 'Steak'],
+          );
+        });
+      }
+
+      test('a platform menu, and a paste that opens with a heading, have '
+          'no unheaded category (issue #622)', () async {
+        // Arrange: a Wolt category that happens to use the paste's id.
+        final wolt = Menu(
+          venueRef: _ref,
+          currency: 'ILS',
+          fetchedAt: DateTime.utc(2026),
+          categories: [
+            MenuCategory(
+              id: pastedCategoryId,
+              name: 'Mains',
+              dishes: [_dish('Steak', id: 'steak')],
+            ),
+            MenuCategory(
+              id: 'c2',
+              name: 'Sides',
+              dishes: [_dish('Salad', id: 'salad')],
+            ),
+          ],
+        );
+        repository.stub(_ref, MenuFetched(menu: wolt));
+        await controller.open(_ref);
+
+        // Assert
+        expect(controller.unheadedCategory, isNull);
+        expect(controller.visibleCategories, ['Mains', 'Sides']);
+
+        // Arrange: a paste whose first line is a heading.
+        const ref = VenueRef(source: MenuSource.scan, platformId: 'abc');
+        final paste = Menu(
+          venueRef: ref,
+          currency: 'ILS',
+          fetchedAt: DateTime.utc(2026),
+          categories: [
+            MenuCategory(
+              id: '$pastedCategoryId-1',
+              name: 'Mains',
+              dishes: [_dish('Steak', id: 'steak')],
+            ),
+          ],
+        );
+        repository.stub(ref, MenuFetched(menu: paste));
+
+        // Act
+        await controller.open(ref);
+
+        // Assert
+        expect(controller.unheadedCategory, isNull);
+      });
     });
   });
 
@@ -1778,30 +2034,32 @@ void main() {
         clock: FakeClock(DateTime.utc(2026)),
       );
       classifier = FakeMenuClassifier()
-        ..derivedEngine = const LlmEngine(model: 'served-model');
+        ..derivedEngine = const ModelEngine(
+          model: 'served-model',
+          version: '0.4',
+        );
       settings = FakeSettingsStore();
       controller = MenuController(
         repository,
         classifier,
         settings,
         FakeNotesStore(),
-        CarbBudgetController(),
       );
     });
 
-    test('open passes the stored limit to the classifier', () async {
-      // Arrange
-      await settings.write(const AppSettings(netCarbLimitGrams: 9));
-
+    test('open passes the default limit and no dietary constraint, the '
+        'settings that once changed them being gone', () async {
       // Act
       await controller.open(_ref);
 
       // Assert
-      expect(classifier.calls.single.$2.netCarbLimitGrams, equals(9));
-      expect(classifier.calls.single.$2.estimationConsentGiven, isTrue);
+      final options = classifier.calls.single.$2;
+      expect(options.netCarbLimitGrams, equals(defaultNetCarbLimitGrams));
+      expect(options.dietaryConstraints, isEmpty);
+      expect(options.estimationConsentGiven, isTrue);
     });
 
-    test('an unchanged limit reuses the cached analysis on the next open, '
+    test('unchanged options reuse the cached analysis on the next open, '
         'spending no classifier call', () async {
       // Arrange
       await controller.open(_ref);
@@ -1813,7 +2071,6 @@ void main() {
         classifier,
         settings,
         FakeNotesStore(),
-        CarbBudgetController(),
       );
       await reopened.open(_ref);
 
@@ -1826,53 +2083,8 @@ void main() {
       );
     });
 
-    test('a changed limit re-analyses on the next open under the new '
-        'limit, and caches the new result with it', () async {
-      // Arrange
-      await controller.open(_ref);
-      await settings.write(const AppSettings(netCarbLimitGrams: 9));
-
-      // Act
-      final reopened = MenuController(
-        repository,
-        classifier,
-        settings,
-        FakeNotesStore(),
-        CarbBudgetController(),
-      );
-      await reopened.open(_ref);
-
-      // Assert
-      expect(classifier.calls, hasLength(2));
-      expect(classifier.calls.last.$2.netCarbLimitGrams, equals(9));
-      expect(reopened.netCarbLimitGrams, equals(9));
-      final cached = await cache.read(_ref);
-      expect(
-        (cached!.analysis! as MenuAnalysed).options?.netCarbLimitGrams,
-        equals(9),
-      );
-    });
-
-    test('changing the limit back reuses nothing stale: the 9 g result is '
-        'replaced when the user returns to 6 g', () async {
-      // Arrange
-      await settings.write(const AppSettings(netCarbLimitGrams: 9));
-      await controller.open(_ref);
-      await settings.write(const AppSettings());
-
-      // Act
-      await controller.open(_ref);
-
-      // Assert
-      expect(classifier.calls, hasLength(2));
-      expect(
-        classifier.calls.last.$2.netCarbLimitGrams,
-        equals(defaultNetCarbLimitGrams),
-      );
-    });
-
     test('a rules-engine result is never reused: the heuristic is free and '
-        'the LLM may be reachable now', () async {
+        'the server may be reachable now', () async {
       // Arrange
       classifier.derivedEngine = const RulesEngine(
         reason: MenuAnalysisFailureReason.offline,
@@ -1886,40 +2098,39 @@ void main() {
       expect(classifier.calls, hasLength(2));
     });
 
-    test(
-      'a cached LLM result is not reused once consent is withdrawn',
-      () async {
-        // Arrange
-        await controller.open(_ref);
-        // D16 (issue #167) flipped AppSettings's default to true; state
-        // the withdrawal explicitly rather than relying on the default.
-        await settings.write(const AppSettings(estimationConsentGiven: false));
+    test('a cached Keton result is still shown once consent is withdrawn, '
+        'and nothing is classified for it (issue #641)', () async {
+      // Arrange
+      await controller.open(_ref);
+      final first = controller.analysis;
+      // D16 (issue #167) flipped AppSettings's default to true; state the
+      // withdrawal explicitly rather than relying on the default.
+      await settings.write(const AppSettings(estimationConsentGiven: false));
 
-        // Act
-        await controller.open(_ref);
+      // Act
+      await controller.open(_ref);
 
-        // Assert
-        expect(classifier.calls, hasLength(2));
-        expect(classifier.calls.last.$2.estimationConsentGiven, isFalse);
-      },
-    );
+      // Assert: the stored result, and no second classify call.
+      expect(classifier.calls, hasLength(1));
+      expect(controller.analysis, equals(first));
+    });
   });
 
   group('MenuController reuse checks against the cached entry', () {
     final steak = _dish('Steak');
     final menu = _menuOf([steak]);
 
-    /// An LLM analysis of [menu] recording [options], as a cache would
-    /// hold it. Defaults to the current [MenuResponseParser.schemaVersion]
+    /// A Keton analysis of [menu] recording [options], as a cache would
+    /// hold it. Defaults to the current [MenuAnalysed.currentSchemaVersion]
     /// so tests that assert cache reuse read as intended (the reuse gate
     /// checks the version too since issue #213).
-    MenuAnalysed llmAnalysis({
+    MenuAnalysed ketonAnalysis({
       AnalysisOptionsSnapshot? options,
-      int schemaVersion = MenuResponseParser.schemaVersion,
+      int schemaVersion = MenuAnalysed.currentSchemaVersion,
     }) => MenuAnalysed(
       dishes: [_verdictFor(steak, DishVerdict.orderAsIs)],
       unclassified: const <String>[],
-      engine: const LlmEngine(model: 'served-model'),
+      engine: const ModelEngine(model: 'served-model', version: '0.4'),
       analysedAt: DateTime.utc(2026),
       options: options,
       schemaVersion: schemaVersion,
@@ -1940,14 +2151,13 @@ void main() {
         classifier,
         settings,
         FakeNotesStore(),
-        CarbBudgetController(),
       );
     });
 
     test('an analysis cached before issue #57, with no options, is reused '
         'at the default limit it was made under', () async {
       // Arrange
-      final legacy = llmAnalysis();
+      final legacy = ketonAnalysis();
       repository.seedCache(CachedMenu(menu: menu, analysis: legacy));
 
       // Act
@@ -1956,22 +2166,75 @@ void main() {
       // Assert
       expect(classifier.calls, isEmpty);
       expect(controller.analysis, equals(legacy));
-      expect(controller.netCarbLimitGrams, equals(defaultNetCarbLimitGrams));
     });
 
-    test('an analysis cached before issue #57 is re-analysed once the '
-        'user has chosen another limit', () async {
+    test('a reused analysis is told at once, under settling, before the '
+        'visit is recorded, and never under a classifying phase (issue '
+        '#626)', () async {
       // Arrange
-      repository.seedCache(CachedMenu(menu: menu, analysis: llmAnalysis()));
-      await settings.write(const AppSettings(netCarbLimitGrams: 4));
+      repository.seedCache(CachedMenu(menu: menu, analysis: ketonAnalysis()));
+      final seen = <(LoadPhase, bool)>[];
+      controller.addListener(
+        () => seen.add((controller.phase, controller.analysis != null)),
+      );
+
+      // Act
+      await controller.open(_ref);
+
+      // Assert
+      expect(classifier.calls, isEmpty);
+      expect(seen, [
+        (LoadPhase.fetching, false),
+        (LoadPhase.settling, true),
+        (LoadPhase.idle, true),
+      ]);
+    });
+
+    test('a cached entry whose analysis could not be read — one a '
+        'language model made before D32 — opens its menu and classifies '
+        'it again (#557)', () async {
+      // Arrange: the cache reads such an entry as its menu alone.
+      repository.seedCache(CachedMenu(menu: menu));
 
       // Act
       await controller.open(_ref);
 
       // Assert
       expect(classifier.calls, hasLength(1));
-      expect(classifier.calls.single.$2.netCarbLimitGrams, equals(4));
+      expect(controller.analysis, isA<MenuAnalysed>());
     });
+
+    for (final (name, recorded) in <(String, AnalysisOptionsSnapshot)>[
+      ('another limit', const AnalysisOptionsSnapshot(netCarbLimitGrams: 9)),
+      (
+        'a dietary toggle',
+        const AnalysisOptionsSnapshot(
+          netCarbLimitGrams: 6,
+          dietaryConstraints: [dairyFreeConstraint],
+        ),
+      ),
+    ]) {
+      test('an analysis an older build cached under $name is re-analysed '
+          'under the defaults', () async {
+        // Arrange
+        repository.seedCache(
+          CachedMenu(
+            menu: menu,
+            analysis: ketonAnalysis(options: recorded),
+          ),
+        );
+
+        // Act
+        await controller.open(_ref);
+
+        // Assert
+        expect(classifier.calls, hasLength(1));
+        expect(
+          classifier.calls.single.$2.snapshot,
+          equals(const ClassificationOptions().snapshot),
+        );
+      });
+    }
 
     test('an analysis of different dish text is re-analysed even when its '
         'options match', () async {
@@ -1979,7 +2242,7 @@ void main() {
       repository.seedCache(
         CachedMenu(
           menu: _menuOf([_dish('Pasta', id: 'old')]),
-          analysis: llmAnalysis(
+          analysis: ketonAnalysis(
             options: const AnalysisOptionsSnapshot(netCarbLimitGrams: 6),
           ),
         ),
@@ -2011,153 +2274,6 @@ void main() {
     });
   });
 
-  // Issue #56: the dietary toggles reach the classifier as prompt
-  // fragments in ClassificationOptions.dietaryConstraints, and so ride
-  // issue #57's options-snapshot comparison: a changed toggle re-analyses,
-  // an unchanged one spends nothing. Driven through the real
-  // CachedMenuRepository over a FakeMenuCache, like the group above.
-  group('MenuController dietary toggles (issue #56)', () {
-    final steak = _dish('Steak');
-    final menu = _menuOf([steak]);
-
-    late FakeMenuCache cache;
-    late CachedMenuRepository repository;
-    late FakeMenuClassifier classifier;
-    late FakeSettingsStore settings;
-
-    setUp(() {
-      cache = FakeMenuCache();
-      repository = CachedMenuRepository(
-        adapters: [FakePlatformMenuAdapter()..queueFetched(menu)],
-        cache: cache,
-        // Same instant as the menu's fetchedAt, so every later open is a
-        // fresh cache hit and the menu itself is not refetched.
-        clock: FakeClock(DateTime.utc(2026)),
-      );
-      classifier = FakeMenuClassifier()
-        ..derivedEngine = const LlmEngine(model: 'served-model');
-      settings = FakeSettingsStore();
-    });
-
-    /// A fresh controller over the shared repository, as a new visit to
-    /// the menu screen would build.
-    MenuController newController() => MenuController(
-      repository,
-      classifier,
-      settings,
-      FakeNotesStore(),
-      CarbBudgetController(),
-    );
-
-    test('open passes every toggle on as its prompt fragment, in the fixed '
-        'order', () async {
-      // Arrange
-      await settings.write(
-        const AppSettings(
-          carnivoreOnly: true,
-          seedOilFree: true,
-          dairyFree: true,
-        ),
-      );
-
-      // Act
-      await newController().open(_ref);
-
-      // Assert
-      expect(
-        classifier.calls.single.$2.dietaryConstraints,
-        equals([
-          seedOilFreePromptFragment,
-          dairyFreePromptFragment,
-          carnivoreOnlyPromptFragment,
-        ]),
-      );
-    });
-
-    test('open with every toggle off passes no dietary constraint', () async {
-      // Act
-      await newController().open(_ref);
-
-      // Assert
-      expect(classifier.calls.single.$2.dietaryConstraints, isEmpty);
-    });
-
-    test('unchanged toggles reuse the cached analysis on the next open, '
-        'spending no classifier call', () async {
-      // Arrange
-      await settings.write(const AppSettings(dairyFree: true));
-      final first = newController();
-      await first.open(_ref);
-
-      // Act
-      final reopened = newController();
-      await reopened.open(_ref);
-
-      // Assert
-      expect(classifier.calls, hasLength(1));
-      expect(reopened.analysis, equals(first.analysis));
-    });
-
-    for (final (name, turnedOn) in <(String, AppSettings)>[
-      ('seed-oil free', const AppSettings(seedOilFree: true)),
-      ('dairy-free', const AppSettings(dairyFree: true)),
-      ('carnivore only', const AppSettings(carnivoreOnly: true)),
-    ]) {
-      test('turning $name on re-analyses on the next open, and caches the '
-          'new result with the toggle recorded', () async {
-        // Arrange
-        await newController().open(_ref);
-        await settings.write(turnedOn);
-
-        // Act
-        await newController().open(_ref);
-
-        // Assert
-        expect(classifier.calls, hasLength(2));
-        final constraints = classifier.calls.last.$2.dietaryConstraints;
-        expect(constraints, hasLength(1));
-        final cached = await cache.read(_ref);
-        expect(
-          (cached!.analysis! as MenuAnalysed).options?.dietaryConstraints,
-          equals(constraints),
-        );
-      });
-    }
-
-    test('turning a toggle back off re-analyses rather than reusing the '
-        'result made with it on', () async {
-      // Arrange
-      await settings.write(const AppSettings(carnivoreOnly: true));
-      await newController().open(_ref);
-      await settings.write(const AppSettings());
-
-      // Act
-      await newController().open(_ref);
-
-      // Assert
-      expect(classifier.calls, hasLength(2));
-      expect(classifier.calls.last.$2.dietaryConstraints, isEmpty);
-    });
-
-    test('refresh with an unchanged fingerprint still reclassifies when a '
-        'toggle changed since open', () async {
-      // Arrange
-      final controller = newController();
-      await controller.open(_ref);
-      await settings.write(const AppSettings(seedOilFree: true));
-
-      // Act
-      await controller.refresh();
-
-      // Assert
-      expect(classifier.calls, hasLength(2));
-      expect(
-        classifier.calls.last.$2.dietaryConstraints,
-        equals([seedOilFreePromptFragment]),
-      );
-    });
-  });
-
   // Issue #89: a scan is read and classified once, by the vision engine,
   // and handed to the menu screen through the cache — the Scan tab stores
   // the transcription and saves its analysis, then opens its ref. The
@@ -2179,25 +2295,7 @@ void main() {
       );
       classifier = FakeMenuClassifier();
       settings = FakeSettingsStore();
-      final client = FakeLlmChatClient()
-        ..fallback = ChatCompleted(
-          content: File('test/fixtures/llm/llm_scanned_valid.json')
-              .readAsStringSync(),
-          model: 'vision-model',
-        );
-      final result = await VisionMenuClassifier(client: client, clock: clock)
-          .classify(
-            ScannedMenu(
-              pages: <ScannedPage>[
-                ScannedPage(
-                  mimeType: ScannedPage.jpeg,
-                  bytes: Uint8List.fromList(<int>[0xff, 0xd8]),
-                ),
-              ],
-            ),
-            options: const ClassificationOptions(estimationConsentGiven: true),
-          );
-      read = result as ScannedMenuRead;
+      read = _scannedRead(clock.now());
       // The Scan tab's hand-off (issue #82).
       await repository.store(read.menu);
       await repository.saveAnalysis(read.menu.venueRef, read.analysis);
@@ -2210,7 +2308,6 @@ void main() {
         classifier,
         settings,
         FakeNotesStore(),
-        CarbBudgetController(),
       );
 
       // Act
@@ -2222,21 +2319,49 @@ void main() {
       expect(controller.analysis, read.analysis);
     });
 
-    test('once consent is withdrawn, the text router judges the '
-        'transcription with the rule engine, never the model', () async {
+    test('once consent is withdrawn, the stored vision analysis is still '
+        'shown and nothing is sent (issue #641)', () async {
       // Arrange
       await settings.write(const AppSettings(estimationConsentGiven: false));
-      final llm = FakeMenuClassifier();
+      final server = FakeMenuClassifier();
       final controller = MenuController(
         repository,
         RoutingMenuClassifier(
-          llm,
+          server,
           HeuristicMenuClassifier(clock: FakeClock(DateTime.utc(2026))),
           FakeConnectivity(),
         ),
         settings,
         FakeNotesStore(),
-        CarbBudgetController(),
+      );
+
+      // Act
+      await controller.open(read.menu.venueRef);
+
+      // Assert
+      expect(server.calls, isEmpty);
+      expect(controller.analysis, read.analysis);
+    });
+
+    test('with consent withdrawn and no stored analysis, the text router '
+        'judges the transcription with the rule engine, never the '
+        'model', () async {
+      // Arrange: the transcription is kept, its analysis is not.
+      await repository.saveAnalysis(
+        read.menu.venueRef,
+        const MenuAnalysisFailed(reason: MenuAnalysisFailureReason.timeout),
+      );
+      await settings.write(const AppSettings(estimationConsentGiven: false));
+      final server = FakeMenuClassifier();
+      final controller = MenuController(
+        repository,
+        RoutingMenuClassifier(
+          server,
+          HeuristicMenuClassifier(clock: FakeClock(DateTime.utc(2026))),
+          FakeConnectivity(),
+        ),
+        settings,
+        FakeNotesStore(),
       );
 
       // Act
@@ -2244,7 +2369,7 @@ void main() {
 
       // Assert: every transcribed dish judged by the rules, none by the
       // model.
-      expect(llm.calls, isEmpty);
+      expect(server.calls, isEmpty);
       final analysis = controller.analysis! as MenuAnalysed;
       expect(
         analysis.engine,
@@ -2258,639 +2383,6 @@ void main() {
         (dish) => dish.name == 'Spaghetti Carbonara',
       );
       expect(carbonara.verdict, DishVerdict.nonKeto);
-    });
-  });
-
-  // ── Carb budget (issue #215) ────────────────────────────────────────────
-
-  group('MenuController carb budget (issue #215)', () {
-    const steak = Dish(
-      id: 'steak',
-      name: 'Herb Butter Steak',
-      description: '',
-      price: 42,
-      options: <DishOption>[],
-    );
-    const salad = Dish(
-      id: 'salad',
-      name: 'Caesar Salad',
-      description: '',
-      price: 28,
-      options: <DishOption>[],
-    );
-    final menu = Menu(
-      venueRef: _ref,
-      currency: 'ILS',
-      fetchedAt: DateTime.utc(2026),
-      categories: const <MenuCategory>[
-        MenuCategory(id: 'c1', name: 'Mains', dishes: [steak, salad]),
-      ],
-    );
-    final analysisWithEstimates = MenuAnalysed(
-      dishes: const [
-        AnalysedDish(
-          dishId: 'steak',
-          name: 'Herb Butter Steak',
-          verdict: DishVerdict.orderAsIs,
-          why: 'Protein and fat.',
-          netCarbsEstimate: 2,
-        ),
-        AnalysedDish(
-          dishId: 'salad',
-          name: 'Caesar Salad',
-          verdict: DishVerdict.orderAsIs,
-          why: 'Mostly greens.',
-          netCarbsEstimate: 8,
-        ),
-      ],
-      unclassified: const <String>[],
-      engine: const LlmEngine(model: 'test-model'),
-      analysedAt: DateTime.utc(2026),
-      options: const AnalysisOptionsSnapshot(netCarbLimitGrams: 6),
-      schemaVersion: MenuResponseParser.schemaVersion,
-    );
-
-    late FakeMenuRepository repository;
-    late FakeMenuClassifier classifier;
-    late FakeSettingsStore settings;
-    late CarbBudgetController budget;
-    late MenuController controller;
-
-    setUp(() {
-      repository = FakeMenuRepository()
-        ..stub(_ref, MenuFetched(menu: menu))
-        ..seedCache(CachedMenu(menu: menu, analysis: analysisWithEstimates));
-      classifier = FakeMenuClassifier()
-        ..derivedEngine = const LlmEngine(model: 'test-model');
-      settings = FakeSettingsStore();
-      budget = CarbBudgetController();
-      controller = MenuController(
-        repository,
-        classifier,
-        settings,
-        FakeNotesStore(),
-        budget,
-      );
-    });
-
-    tearDown(() {
-      budget.dispose();
-      controller.dispose();
-    });
-
-    test('isBudgetAvailable is false before any analysis', () {
-      expect(controller.isBudgetAvailable, isFalse);
-    });
-
-    test('isBudgetAvailable is true after an LLM analysis and false after a '
-        'rules analysis', () async {
-      await controller.open(_ref);
-      // The cache holds an LLM analysis so isBudgetAvailable is true.
-      expect(controller.isBudgetAvailable, isTrue);
-
-      // Disable consent so the rules engine answers on the next open.
-      await settings.write(const AppSettings(estimationConsentGiven: false));
-      final rulesController = MenuController(
-        FakeMenuRepository()..stub(_ref, MenuFetched(menu: menu)),
-        FakeMenuClassifier(),
-        settings,
-        FakeNotesStore(),
-        CarbBudgetController(),
-      );
-      addTearDown(rulesController.dispose);
-      await rulesController.open(_ref);
-      expect(rulesController.isBudgetAvailable, isFalse);
-    });
-
-    test(
-      'setting a budget filters out dishes whose estimate exceeds it',
-      () async {
-        await controller.open(_ref);
-        // Both dishes visible with no budget.
-        expect(controller.visibleRows, hasLength(2));
-
-        // Set a 5 g budget: only steak (2 g) survives; salad (8 g) is hidden.
-        budget.setBudget(5);
-        expect(controller.visibleRows, hasLength(1));
-        expect(controller.visibleRows.single.dish.id, equals('steak'));
-      },
-    );
-
-    test(
-      'a dish without a netCarbsEstimate is never filtered out by the budget',
-      () async {
-        // Replace the analysis with one that has no estimate on the steak.
-        final analysisNoEstimate = MenuAnalysed(
-          dishes: const [
-            AnalysedDish(
-              dishId: 'steak',
-              name: 'Herb Butter Steak',
-              verdict: DishVerdict.orderAsIs,
-              why: 'Protein.',
-            ),
-          ],
-          unclassified: const <String>[],
-          engine: const LlmEngine(model: 'test-model'),
-          analysedAt: DateTime.utc(2026),
-          options: const AnalysisOptionsSnapshot(netCarbLimitGrams: 6),
-          schemaVersion: MenuResponseParser.schemaVersion,
-        );
-        final r = FakeMenuRepository()
-          ..stub(
-            _ref,
-            MenuFetched(
-              menu: Menu(
-                venueRef: _ref,
-                currency: 'ILS',
-                fetchedAt: DateTime.utc(2026),
-                categories: const [
-                  MenuCategory(id: 'c1', name: 'Mains', dishes: [steak]),
-                ],
-              ),
-            ),
-          )
-          ..seedCache(
-            CachedMenu(
-              menu: Menu(
-                venueRef: _ref,
-                currency: 'ILS',
-                fetchedAt: DateTime.utc(2026),
-                categories: const [
-                  MenuCategory(id: 'c1', name: 'Mains', dishes: [steak]),
-                ],
-              ),
-              analysis: analysisNoEstimate,
-            ),
-          );
-        final c = MenuController(
-          r,
-          FakeMenuClassifier(),
-          FakeSettingsStore(),
-          FakeNotesStore(),
-          budget,
-        );
-        addTearDown(c.dispose);
-        await c.open(_ref);
-
-        budget.setBudget(1); // Budget of 1g — would filter steak if estimated.
-        expect(c.visibleRows, hasLength(1)); // Steak has no estimate → passes.
-      },
-    );
-
-    test(
-      'changing the budget notifies without calling the classifier',
-      () async {
-        await controller.open(_ref);
-        final callsBefore = classifier.calls.length;
-        var notified = 0;
-        controller.addListener(() => notified++);
-
-        budget.setBudget(10);
-
-        expect(notified, equals(1));
-        expect(classifier.calls, hasLength(callsBefore)); // No new call.
-      },
-    );
-
-    test('budget composes with the verdict filter: both must match', () async {
-      // Add a yellow dish with a high carb estimate.
-      const pasta = Dish(
-        id: 'pasta',
-        name: 'Pasta',
-        description: '',
-        price: 35,
-        options: <DishOption>[],
-      );
-      final mixedMenu = Menu(
-        venueRef: _ref,
-        currency: 'ILS',
-        fetchedAt: DateTime.utc(2026),
-        categories: const [
-          MenuCategory(id: 'c1', name: 'Mains', dishes: [steak, salad, pasta]),
-        ],
-      );
-      final mixedAnalysis = MenuAnalysed(
-        dishes: const [
-          AnalysedDish(
-            dishId: 'steak',
-            name: 'Herb Butter Steak',
-            verdict: DishVerdict.orderAsIs,
-            why: 'Protein.',
-            netCarbsEstimate: 2,
-          ),
-          AnalysedDish(
-            dishId: 'salad',
-            name: 'Caesar Salad',
-            verdict: DishVerdict.modifiable,
-            why: 'Mostly greens.',
-            modification: 'No croutons.',
-            netCarbsEstimate: 8,
-          ),
-          AnalysedDish(
-            dishId: 'pasta',
-            name: 'Pasta',
-            verdict: DishVerdict.nonKeto,
-            why: 'Pasta.',
-          ),
-        ],
-        unclassified: const <String>[],
-        engine: const LlmEngine(model: 'test-model'),
-        analysedAt: DateTime.utc(2026),
-        options: const AnalysisOptionsSnapshot(netCarbLimitGrams: 6),
-        schemaVersion: MenuResponseParser.schemaVersion,
-      );
-      final r = FakeMenuRepository()
-        ..stub(_ref, MenuFetched(menu: mixedMenu))
-        ..seedCache(CachedMenu(menu: mixedMenu, analysis: mixedAnalysis));
-      final c = MenuController(
-        r,
-        FakeMenuClassifier(),
-        FakeSettingsStore(),
-        FakeNotesStore(),
-        budget,
-      );
-      addTearDown(c.dispose);
-      await c.open(_ref);
-
-      // Filter to green-only AND set a 5 g budget.
-      await c.setFilter(MenuFilter.greenOnly);
-      budget.setBudget(5);
-
-      // Only steak matches both: green and ≤ 5 g.
-      expect(c.visibleRows, hasLength(1));
-      expect(c.visibleRows.single.dish.id, equals('steak'));
-    });
-
-    test('setting the budget never triggers a new classifier call '
-        '(no-persistence contract, issue #215)', () async {
-      await controller.open(_ref);
-      // Record the write count after open (open does one settings write
-      // to persist lastVenue).
-      final writesAfterOpen = settings.writeCallCount;
-
-      budget.setBudget(42);
-
-      // No new classifier call.
-      expect(classifier.calls, isEmpty);
-      // No new settings write — the budget is not persisted.
-      expect(settings.writeCallCount, equals(writesAfterOpen));
-    });
-  });
-
-  group('askQuestion (architecture.md §9.5; issue #214)', () {
-    late FakeMenuRepository repository;
-    late FakeMenuClassifier classifier;
-    late FakeSettingsStore settings;
-    late FakeNotesStore notes;
-    late FakeMenuQuestionAnswerer answerer;
-    late MenuController controller;
-
-    /// Opens a menu via [controller] that yields a [MenuAnalysed] with an
-    /// [LlmEngine], so [controller.isQuestionAvailable] is true.
-    Future<void> openWithLlmAnalysis({List<Dish>? dishes}) async {
-      final menuDishes = dishes ?? [_dish('steak', id: 'steak')];
-      final menu = _menuOf(menuDishes);
-      repository.stub(_ref, MenuFetched(menu: menu));
-      classifier
-        ..respondWith(
-          MenuAnalysed(
-            dishes: [
-              for (final d in menuDishes) _verdictFor(d, DishVerdict.orderAsIs),
-            ],
-            unclassified: const <String>[],
-            engine: const LlmEngine(model: 'test-model'),
-            analysedAt: DateTime.utc(2026),
-          ),
-        )
-        ..derivedEngine = const LlmEngine(model: 'test-model');
-      await controller.open(_ref);
-    }
-
-    setUp(() {
-      repository = FakeMenuRepository();
-      classifier = FakeMenuClassifier();
-      settings = FakeSettingsStore();
-      notes = FakeNotesStore();
-      answerer = FakeMenuQuestionAnswerer();
-      controller = MenuController(
-        repository,
-        classifier,
-        settings,
-        notes,
-        CarbBudgetController(),
-        answerer,
-      );
-    });
-
-    test('isQuestionAvailable is false before any open', () {
-      expect(controller.isQuestionAvailable, isFalse);
-    });
-
-    test('isQuestionAvailable is true after an LLM analysis', () async {
-      await openWithLlmAnalysis();
-
-      expect(controller.isQuestionAvailable, isTrue);
-    });
-
-    test(
-      'isQuestionAvailable is false when analysis used RulesEngine',
-      () async {
-        repository.stub(_ref, MenuFetched(menu: _menuOf([_dish('Steak')])));
-        classifier.derivedEngine = const RulesEngine(
-          reason: MenuAnalysisFailureReason.notConfigured,
-        );
-        await controller.open(_ref);
-
-        expect(controller.isQuestionAvailable, isFalse);
-      },
-    );
-
-    test('isQuestionAvailable is false when analysis failed', () async {
-      repository.stub(_ref, MenuFetched(menu: _menuOf([_dish('Steak')])));
-      classifier.respondWith(
-        const MenuAnalysisFailed(reason: MenuAnalysisFailureReason.timeout),
-      );
-      await controller.open(_ref);
-
-      expect(controller.isQuestionAvailable, isFalse);
-    });
-
-    test('isQuestionAvailable is false when no answerer is wired', () async {
-      // A controller with no answerer (the optional 6th argument omitted).
-      final bare = MenuController(
-        repository,
-        classifier,
-        settings,
-        notes,
-        CarbBudgetController(),
-      );
-      repository.stub(_ref, MenuFetched(menu: _menuOf([_dish('Steak')])));
-      classifier.respondWith(
-        MenuAnalysed(
-          dishes: [_verdictFor(_dish('Steak'), DishVerdict.orderAsIs)],
-          unclassified: const <String>[],
-          engine: const LlmEngine(model: 'test-model'),
-          analysedAt: DateTime.utc(2026),
-        ),
-      );
-      await bare.open(_ref);
-
-      expect(bare.isQuestionAvailable, isFalse);
-    });
-
-    test('questionState starts at idle', () {
-      expect(controller.questionState, QuestionState.idle);
-    });
-
-    test(
-      'askQuestion transitions loading → answered on a successful reply',
-      () async {
-        await openWithLlmAnalysis();
-        answerer.enqueueAnswer('The steak is keto-friendly.');
-
-        final states = <QuestionState>[];
-        controller.addListener(() => states.add(controller.questionState));
-
-        await controller.askQuestion('Which dish should I order?');
-
-        expect(states, [QuestionState.loading, QuestionState.answered]);
-        expect(controller.questionState, QuestionState.answered);
-      },
-    );
-
-    test('askQuestion with the consent withdrawn since the analysis sends '
-        'nothing and fails as consentWithheld (issue #279)', () async {
-      // Arrange
-      await openWithLlmAnalysis();
-      answerer.enqueueAnswer('Never sent.');
-      await settings.write(
-        (await settings.read()).copyWith(estimationConsentGiven: false),
-      );
-
-      // Act
-      await controller.askQuestion('Which dish should I order?');
-
-      // Assert
-      expect(answerer.calls, isEmpty);
-      expect(controller.questionState, QuestionState.failed);
-      expect(
-        controller.questionFailure,
-        MenuAnalysisFailureReason.consentWithheld,
-      );
-    });
-
-    test('askQuestion sets questionAnswer on success', () async {
-      await openWithLlmAnalysis();
-      answerer.enqueueAnswer('Steak is great.', dishIds: ['steak']);
-
-      await controller.askQuestion('Best keto dish?');
-
-      expect(controller.questionAnswer, isNotNull);
-      expect(controller.questionAnswer!.answer, 'Steak is great.');
-      expect(controller.questionAnswer!.referencedDishIds, ['steak']);
-    });
-
-    test(
-      'askQuestion transitions loading → failed on a failure reply',
-      () async {
-        await openWithLlmAnalysis();
-        answerer.enqueue(
-          const MenuQuestionFailed(reason: MenuQuestionFailureReason.offline),
-        );
-
-        final states = <QuestionState>[];
-        controller.addListener(() => states.add(controller.questionState));
-
-        await controller.askQuestion('Is there a dairy-free option?');
-
-        expect(states, [QuestionState.loading, QuestionState.failed]);
-        expect(controller.questionState, QuestionState.failed);
-        expect(controller.questionFailure, MenuQuestionFailureReason.offline);
-      },
-    );
-
-    test('askQuestion clears questionAnswer on failure', () async {
-      // First ask succeeds.
-      await openWithLlmAnalysis();
-      answerer.enqueueAnswer('Steak is fine.');
-      await controller.askQuestion('First question?');
-      expect(controller.questionAnswer, isNotNull);
-
-      // Second ask fails.
-      answerer.enqueue(
-        const MenuQuestionFailed(reason: MenuQuestionFailureReason.timeout),
-      );
-      await controller.askQuestion('Second question?');
-
-      expect(controller.questionAnswer, isNull);
-      expect(controller.questionState, QuestionState.failed);
-    });
-
-    test('dismissQuestion resets to idle from answered', () async {
-      await openWithLlmAnalysis();
-      answerer.enqueueAnswer('Good choice.');
-      await controller.askQuestion('Is this keto?');
-      expect(controller.questionState, QuestionState.answered);
-
-      controller.dismissQuestion();
-
-      expect(controller.questionState, QuestionState.idle);
-      expect(controller.questionAnswer, isNull);
-    });
-
-    test('dismissQuestion resets to idle from failed', () async {
-      await openWithLlmAnalysis();
-      answerer.enqueue(
-        const MenuQuestionFailed(reason: MenuQuestionFailureReason.badResponse),
-      );
-      await controller.askQuestion('Can I eat this?');
-      expect(controller.questionState, QuestionState.failed);
-
-      controller.dismissQuestion();
-
-      expect(controller.questionState, QuestionState.idle);
-      expect(controller.questionFailure, isNull);
-    });
-
-    test('dismissQuestion when already idle is a no-op (no notification)', () {
-      var notifyCount = 0;
-      controller
-        ..addListener(() => notifyCount++)
-        ..dismissQuestion();
-
-      expect(notifyCount, 0);
-      expect(controller.questionState, QuestionState.idle);
-    });
-
-    test('askQuestion is a no-op when no menu is open', () async {
-      // No controller.open() call, so _menu is null.
-      await controller.askQuestion('What can I eat?');
-
-      expect(answerer.calls, isEmpty);
-      expect(controller.questionState, QuestionState.idle);
-    });
-
-    test(
-      'askQuestion is a no-op when analysis is not a MenuAnalysed',
-      () async {
-        repository.stub(_ref, MenuFetched(menu: _menuOf([_dish('Steak')])));
-        classifier.respondWith(
-          const MenuAnalysisFailed(reason: MenuAnalysisFailureReason.timeout),
-        );
-        await controller.open(_ref);
-
-        await controller.askQuestion('What can I eat?');
-
-        expect(answerer.calls, isEmpty);
-        expect(controller.questionState, QuestionState.idle);
-      },
-    );
-
-    test(
-      'askQuestion is a no-op when analysis engine is RulesEngine',
-      () async {
-        repository.stub(_ref, MenuFetched(menu: _menuOf([_dish('Steak')])));
-        classifier.derivedEngine = const RulesEngine(
-          reason: MenuAnalysisFailureReason.notConfigured,
-        );
-        await controller.open(_ref);
-
-        await controller.askQuestion('What can I eat?');
-
-        expect(answerer.calls, isEmpty);
-      },
-    );
-
-    test('askQuestion is a no-op when question is blank', () async {
-      await openWithLlmAnalysis();
-
-      await controller.askQuestion('   ');
-
-      expect(answerer.calls, isEmpty);
-      expect(controller.questionState, QuestionState.idle);
-    });
-
-    test(
-      'askQuestion is a no-op when question exceeds menuQuestionMaxLength',
-      () async {
-        await openWithLlmAnalysis();
-
-        await controller.askQuestion('x' * (menuQuestionMaxLength + 1));
-
-        expect(answerer.calls, isEmpty);
-        expect(controller.questionState, QuestionState.idle);
-      },
-    );
-
-    test(
-      'askQuestion accepts a question exactly at menuQuestionMaxLength',
-      () async {
-        await openWithLlmAnalysis();
-        answerer.enqueueAnswer('Within limit.');
-
-        await controller.askQuestion('a' * menuQuestionMaxLength);
-
-        expect(answerer.calls, hasLength(1));
-      },
-    );
-
-    test(
-      'askQuestion is a no-op when a question is already in flight',
-      () async {
-        await openWithLlmAnalysis();
-        // Do not enqueue a result so the first ask blocks.
-        // The fake returns synchronously, so we test the guard directly.
-        final gate = Completer<void>();
-        // Use a slow answerer.
-        late final MenuQuestionAnswerer slowAnswerer;
-        slowAnswerer = _SlowQuestionAnswerer(gate.future);
-        final ctrlr = MenuController(
-          repository,
-          classifier,
-          settings,
-          notes,
-          CarbBudgetController(),
-          slowAnswerer,
-        );
-        await ctrlr.open(_ref);
-
-        // Start a question (not yet answered).
-        final first = ctrlr.askQuestion('First?');
-        await pumpEventQueue();
-        expect(ctrlr.questionState, QuestionState.loading);
-
-        // A second ask while loading is a no-op.
-        await ctrlr.askQuestion('Second?');
-
-        // Let the first question complete.
-        gate.complete();
-        await first;
-
-        // Only one real ask happened.
-        expect(ctrlr.questionState, QuestionState.failed);
-      },
-    );
-
-    group('D8 — question never persisted or logged (architecture.md D8)', () {
-      test('askQuestion does not write to SettingsStore', () async {
-        await openWithLlmAnalysis();
-        answerer.enqueueAnswer('Steak is fine.');
-        final settingsBefore = await settings.read();
-
-        await controller.askQuestion('Is steak keto?');
-
-        expect(await settings.read(), equals(settingsBefore));
-      });
-
-      test('askQuestion does not write to the notes store', () async {
-        await openWithLlmAnalysis();
-        answerer.enqueueAnswer('Steak is fine.');
-
-        await controller.askQuestion('Is steak keto?');
-
-        // FakeNotesStore records writes; the question must not trigger one.
-        expect(notes.writeCalls, isEmpty);
-      });
     });
   });
 
@@ -2910,7 +2402,6 @@ void main() {
         classifier,
         FakeSettingsStore(),
         FakeNotesStore(),
-        CarbBudgetController(),
       );
     });
 
@@ -2918,7 +2409,7 @@ void main() {
     Dish pagedDish(String name, String id, int? page) => Dish(
       id: id,
       name: name,
-      description: '',
+      description: _hebrewDescription,
       price: 0,
       options: const <DishOption>[],
       page: page,
@@ -2955,7 +2446,7 @@ void main() {
             _verdictFor(pasta, DishVerdict.nonKeto),
           ],
           unclassified: const <String>[],
-          engine: const LlmEngine(model: 'vision-model'),
+          engine: const ModelEngine(model: 'keton', version: '0.4'),
           analysedAt: DateTime.utc(2026),
         ),
       );
@@ -3156,36 +2647,38 @@ void main() {
       classifier,
       settings,
       FakeNotesStore(),
-      CarbBudgetController(),
-      null,
       history,
       store,
     );
 
-    /// Opens [_ref] on a fresh controller, waits for its upload, and
+    /// Opens [_storableRef] on a fresh controller, waits for its upload, and
     /// returns the controller.
     Future<MenuController> openOnce({VenueOpenHint? hint}) async {
       final controller = newController();
-      await controller.open(_ref, hint: hint);
+      await controller.open(_storableRef, hint: hint);
       await controller.lastUpload;
       return controller;
     }
 
-    /// An entry for [_ref], last opened at [lastOpenedAt].
+    /// An entry for [_storableRef], last opened at [lastOpenedAt], put on
+    /// the map at [_place] when [placed] (issue #651).
     VisitEntry visit({
       required DateTime lastOpenedAt,
       String? name,
       String? city,
+      bool placed = false,
     }) => VisitEntry(
-      ref: _ref,
+      ref: _storableRef,
       name: name,
       city: city,
       firstOpenedAt: DateTime.utc(2025),
       lastOpenedAt: lastOpenedAt,
       openCount: 1,
+      place: placed ? _place : null,
+      placeShared: placed,
     );
 
-    /// Seeds the cache with an LLM analysis of [menu] made at [analysedAt]
+    /// Seeds the cache with a Keton analysis of [menu] made at [analysedAt]
     /// under the default settings, so the next open reuses it.
     void seedReusable(Menu menu, {required DateTime analysedAt}) {
       repository.seedCache(
@@ -3197,11 +2690,11 @@ void main() {
                 _verdictFor(dish, DishVerdict.orderAsIs),
             ],
             unclassified: const <String>[],
-            engine: const LlmEngine(model: 'cached-model'),
+            engine: const ModelEngine(model: 'cached-model', version: '0.4'),
             analysedAt: analysedAt,
             options: ClassificationOptions.fromSettings(const AppSettings())
                 .snapshot,
-            schemaVersion: MenuResponseParser.schemaVersion,
+            schemaVersion: MenuAnalysed.currentSchemaVersion,
           ),
         ),
       );
@@ -3219,8 +2712,8 @@ void main() {
     test('a successful open records exactly one visit, with the dish '
         'count, the score and the verdict counts', () async {
       // Arrange
-      final menu = _menuOf([steak, salad]);
-      repository.stub(_ref, MenuFetched(menu: menu));
+      final menu = _menuOf([steak, salad], ref: _storableRef);
+      repository.stub(_storableRef, MenuFetched(menu: menu));
       classifier.respondWith(
         MenuAnalysed(
           dishes: [
@@ -3228,7 +2721,7 @@ void main() {
             _verdictFor(salad, DishVerdict.modifiable, modification: 'No'),
           ],
           unclassified: const <String>[],
-          engine: const LlmEngine(model: 'test-model'),
+          engine: const ModelEngine(model: 'test-model', version: '0.4'),
           analysedAt: DateTime.utc(2026),
         ),
       );
@@ -3238,19 +2731,23 @@ void main() {
 
       // Assert
       final call = history.recordCalls.single;
-      expect(call.ref, _ref);
+      expect(call.ref, _storableRef);
       expect(call.dishCount, 2);
       expect(call.greenCount, 1);
       expect(call.yellowCount, 1);
+      expect(call.redCount, 0);
       expect(call.score, controller.ketoScoreOutOfTen);
       expect(call.score, isNotNull);
-      expect((await history.read(_ref))!.openCount, 1);
+      expect((await history.read(_storableRef))!.openCount, 1);
     });
 
     test('a failed analysis records the visit with its dish count but no '
         'score or counts', () async {
       // Arrange
-      repository.stub(_ref, MenuFetched(menu: _menuOf([steak])));
+      repository.stub(
+        _storableRef,
+        MenuFetched(menu: _menuOf([steak], ref: _storableRef)),
+      );
       classifier.respondWith(
         const MenuAnalysisFailed(
           reason: MenuAnalysisFailureReason.noDishesFound,
@@ -3265,13 +2762,14 @@ void main() {
       expect(call.dishCount, 1);
       expect(call.score, isNull);
       expect(call.greenCount, isNull);
+      expect(call.redCount, isNull);
       expect(call.yellowCount, isNull);
     });
 
     test('a failed fetch records nothing and uploads nothing', () async {
       // Arrange
       repository.stub(
-        _ref,
+        _storableRef,
         const MenuFetchFailed(reason: MenuFetchFailureReason.notFound),
       );
 
@@ -3285,7 +2783,10 @@ void main() {
 
     test('refresh records nothing', () async {
       // Arrange
-      repository.stub(_ref, MenuFetched(menu: _menuOf([steak])));
+      repository.stub(
+        _storableRef,
+        MenuFetched(menu: _menuOf([steak], ref: _storableRef)),
+      );
       final controller = await openOnce();
 
       // Act
@@ -3299,7 +2800,7 @@ void main() {
         'from the hint', () async {
       // Arrange
       final named = Menu(
-        venueRef: _ref,
+        venueRef: _storableRef,
         venueName: 'Sunny Diner',
         currency: 'ILS',
         fetchedAt: DateTime.utc(2026),
@@ -3307,7 +2808,7 @@ void main() {
           MenuCategory(id: 'c1', name: 'Mains', dishes: [steak]),
         ],
       );
-      repository.stub(_ref, MenuFetched(menu: named));
+      repository.stub(_storableRef, MenuFetched(menu: named));
 
       // Act
       final controller = await openOnce(
@@ -3324,10 +2825,15 @@ void main() {
     test('with no name on the menu the hint names the visit, and a later '
         'hint-less open keeps that name', () async {
       // Arrange
-      repository.stub(_ref, MenuFetched(menu: _menuOf([steak])));
+      repository.stub(
+        _storableRef,
+        MenuFetched(menu: _menuOf([steak], ref: _storableRef)),
+      );
       await openOnce(
         hint: const VenueOpenHint(name: 'Vitrina', city: 'Tel Aviv'),
       );
+      // Past the window inside which a reopening is the same visit (#591).
+      historyClock.advance(sameVisitWindow);
 
       // Act
       final reopened = await openOnce();
@@ -3335,7 +2841,7 @@ void main() {
       // Assert
       expect(history.recordCalls.first.name, 'Vitrina');
       expect(history.recordCalls.last.name, isNull);
-      final entry = (await history.read(_ref))!;
+      final entry = (await history.read(_storableRef))!;
       expect(entry.name, 'Vitrina');
       expect(entry.city, 'Tel Aviv');
       expect(entry.openCount, 2);
@@ -3349,7 +2855,10 @@ void main() {
       history.seed(
         visit(lastOpenedAt: DateTime.utc(2026), name: 'Vitrina', city: 'Haifa'),
       );
-      repository.stub(_ref, MenuFetched(menu: _menuOf([steak])));
+      repository.stub(
+        _storableRef,
+        MenuFetched(menu: _menuOf([steak], ref: _storableRef)),
+      );
       final gate = Completer<void>();
       classifier.gate = gate.future;
       final controller = newController();
@@ -3357,7 +2866,7 @@ void main() {
       controller.addListener(() => seen.add(controller.historyName));
 
       // Act
-      final opening = controller.open(_ref);
+      final opening = controller.open(_storableRef);
       await pumpEventQueue();
 
       // Assert
@@ -3369,10 +2878,17 @@ void main() {
       await opening;
     });
 
-    test('a venue never opened before is uploaded, with the recorded name '
-        'and city and no analysis for a rules result', () async {
-      // Arrange: the fake classifier's default result is a rules one.
-      repository.stub(_ref, MenuFetched(menu: _menuOf([steak])));
+    test('a menu never put on the map is not uploaded, though its visit is '
+        'recorded (issue #651)', () async {
+      // Arrange: a Keton analysis, which used to make any first open news.
+      repository.stub(
+        _storableRef,
+        MenuFetched(menu: _menuOf([steak], ref: _storableRef)),
+      );
+      classifier.derivedEngine = const ModelEngine(
+        model: 'test-model',
+        version: '0.4',
+      );
 
       // Act
       await openOnce(
@@ -3380,19 +2896,51 @@ void main() {
       );
 
       // Assert
-      final upload = store.uploads.single;
-      expect(upload.ref, _ref);
-      expect(upload.venueName, 'Vitrina');
-      expect(upload.city, 'Tel Aviv');
-      expect(upload.menu, _menuOf([steak]));
-      expect(upload.analysis, isNull);
-      expect(upload.toJson()['analysis'], isNull);
+      expect(store.uploads, isEmpty);
+      expect(history.recordCalls, hasLength(1));
     });
 
-    test('an LLM analysis rides along without the user options', () async {
+    test('a menu named after a place but kept private is not uploaded '
+        '(issue #651)', () async {
       // Arrange
-      repository.stub(_ref, MenuFetched(menu: _menuOf([steak])));
-      classifier.derivedEngine = const LlmEngine(model: 'test-model');
+      history.seed(
+        VisitEntry(
+          ref: _storableRef,
+          firstOpenedAt: DateTime.utc(2025),
+          lastOpenedAt: DateTime.utc(2026, 2),
+          openCount: 1,
+          place: _place,
+        ),
+      );
+      repository.stub(
+        _storableRef,
+        MenuFetched(menu: _menuOf([steak], ref: _storableRef)),
+      );
+      classifier.derivedEngine = const ModelEngine(
+        model: 'test-model',
+        version: '0.4',
+      );
+
+      // Act
+      final controller = await openOnce();
+
+      // Assert
+      expect(controller.place, _place);
+      expect(controller.placeShared, isFalse);
+      expect(store.uploads, isEmpty);
+    });
+
+    test('a Keton analysis rides along without the user options', () async {
+      // Arrange
+      history.seed(visit(lastOpenedAt: DateTime.utc(2026, 2), placed: true));
+      repository.stub(
+        _storableRef,
+        MenuFetched(menu: _menuOf([steak], ref: _storableRef)),
+      );
+      classifier.derivedEngine = const ModelEngine(
+        model: 'test-model',
+        version: '0.4',
+      );
 
       // Act
       final controller = await openOnce();
@@ -3406,27 +2954,46 @@ void main() {
       expect(analysis['dishes'], isNotEmpty);
     });
 
-    test('a known venue whose LLM analysis was made in this open is '
-        'uploaded, named from the history', () async {
-      // Arrange
-      history.seed(visit(lastOpenedAt: DateTime.utc(2026, 2), name: 'Vitrina'));
-      repository.stub(_ref, MenuFetched(menu: _menuOf([steak])));
-      classifier.derivedEngine = const LlmEngine(model: 'test-model');
+    test('a shared place whose Keton analysis was made in this open is '
+        'uploaded at the place, named after it (issue #651)', () async {
+      // Arrange: the user's own label differs from the place's name.
+      history.seed(
+        visit(
+          lastOpenedAt: DateTime.utc(2026, 2),
+          name: 'My bistro',
+          placed: true,
+        ),
+      );
+      repository.stub(
+        _storableRef,
+        MenuFetched(menu: _menuOf([steak], ref: _storableRef)),
+      );
+      classifier.derivedEngine = const ModelEngine(
+        model: 'test-model',
+        version: '0.4',
+      );
 
       // Act
       await openOnce();
 
       // Assert
       expect(classifier.calls, hasLength(1));
-      expect(store.uploads.single.venueName, 'Vitrina');
-      expect(store.uploads.single.analysis, isNotNull);
+      final upload = store.uploads.single;
+      expect(upload.venueName, _place.name);
+      expect(upload.city, _place.city);
+      expect(upload.place, _place);
+      expect(upload.analysis, isNotNull);
+      expect(upload.toJson()['platform_id'], 'place/osm:node/42');
     });
 
     test('a known venue whose rules analysis was made in this open is not '
         'uploaded: a rules result is never reused', () async {
       // Arrange: the fake classifier's default result is a rules one.
       history.seed(visit(lastOpenedAt: DateTime.utc(2026, 2), name: 'Vitrina'));
-      repository.stub(_ref, MenuFetched(menu: _menuOf([steak])));
+      repository.stub(
+        _storableRef,
+        MenuFetched(menu: _menuOf([steak], ref: _storableRef)),
+      );
 
       // Act
       await openOnce();
@@ -3436,10 +3003,14 @@ void main() {
       expect(store.uploads, isEmpty);
     });
 
-    test('a rules-analysed venue uploads once, on its first open, with no '
-        'analysis, and not on the second', () async {
-      // Arrange
-      repository.stub(_ref, MenuFetched(menu: _menuOf([steak])));
+    test('a shared place only the rules judged is never uploaded on open: '
+        'a rules result is not news (issue #651)', () async {
+      // Arrange: the fake classifier's default result is a rules one.
+      history.seed(visit(lastOpenedAt: DateTime.utc(2026, 2), placed: true));
+      repository.stub(
+        _storableRef,
+        MenuFetched(menu: _menuOf([steak], ref: _storableRef)),
+      );
 
       // Act
       await openOnce();
@@ -3448,16 +3019,15 @@ void main() {
 
       // Assert
       expect(classifier.calls, hasLength(2));
-      expect(store.uploads, hasLength(1));
-      expect(store.uploads.single.analysis, isNull);
+      expect(store.uploads, isEmpty);
       expect(history.recordCalls, hasLength(2));
     });
 
     test('a known venue reusing an analysis older than its last visit is '
         'not uploaded', () async {
       // Arrange
-      final menu = _menuOf([steak]);
-      repository.stub(_ref, MenuFetched(menu: menu));
+      final menu = _menuOf([steak], ref: _storableRef);
+      repository.stub(_storableRef, MenuFetched(menu: menu));
       seedReusable(menu, analysedAt: DateTime.utc(2026));
       history.seed(visit(lastOpenedAt: DateTime.utc(2026, 2)));
 
@@ -3473,10 +3043,10 @@ void main() {
     test('a known venue reusing an analysis newer than its last visit is '
         'uploaded with that analysis', () async {
       // Arrange
-      final menu = _menuOf([steak]);
-      repository.stub(_ref, MenuFetched(menu: menu));
+      final menu = _menuOf([steak], ref: _storableRef);
+      repository.stub(_storableRef, MenuFetched(menu: menu));
       seedReusable(menu, analysedAt: DateTime.utc(2026, 2));
-      history.seed(visit(lastOpenedAt: DateTime.utc(2026)));
+      history.seed(visit(lastOpenedAt: DateTime.utc(2026), placed: true));
 
       // Act
       final controller = await openOnce();
@@ -3486,11 +3056,34 @@ void main() {
       expect(store.uploads.single.analysis, controller.analysis);
     });
 
+    test('a Wolt or 10bis menu is never uploaded, though the visit is '
+        'recorded (D39)', () async {
+      // Arrange
+      const tenbis = VenueRef(source: MenuSource.tenbis, platformId: '4242');
+      repository
+        ..stub(_ref, MenuFetched(menu: _menuOf([steak])))
+        ..stub(tenbis, MenuFetched(menu: _menuOf([steak], ref: tenbis)));
+
+      // Act
+      for (final ref in [_ref, tenbis]) {
+        final controller = newController();
+        await controller.open(ref);
+        await controller.lastUpload;
+      }
+
+      // Assert
+      expect(store.uploads, isEmpty);
+      expect(history.recordCalls, hasLength(2));
+    });
+
     test('with AI-analysis consent off nothing is uploaded, though the '
         'visit is recorded', () async {
       // Arrange
       await settings.write(const AppSettings(estimationConsentGiven: false));
-      repository.stub(_ref, MenuFetched(menu: _menuOf([steak])));
+      repository.stub(
+        _storableRef,
+        MenuFetched(menu: _menuOf([steak], ref: _storableRef)),
+      );
 
       // Act
       await openOnce(hint: const VenueOpenHint(name: 'Vitrina'));
@@ -3503,7 +3096,10 @@ void main() {
     test('an unconfigured store is never asked to upload', () async {
       // Arrange
       store.isConfigured = false;
-      repository.stub(_ref, MenuFetched(menu: _menuOf([steak])));
+      repository.stub(
+        _storableRef,
+        MenuFetched(menu: _menuOf([steak], ref: _storableRef)),
+      );
 
       // Act
       await openOnce();
@@ -3516,7 +3112,10 @@ void main() {
     /// at [analysedAt], as KetoClub's backend answers with one (D25).
     MenuAnalysed arrivedAnalysis(
       Menu menu, {
-      AnalysisEngine engine = const LlmEngine(model: 'server-model'),
+      AnalysisEngine engine = const ModelEngine(
+        model: 'server-model',
+        version: '0.4',
+      ),
       DateTime? analysedAt,
     }) => MenuAnalysed(
       dishes: [
@@ -3527,14 +3126,14 @@ void main() {
       engine: engine,
       analysedAt: analysedAt ?? DateTime.utc(2026, 3),
       options: ClassificationOptions.fromSettings(const AppSettings()).snapshot,
-      schemaVersion: MenuResponseParser.schemaVersion,
+      schemaVersion: MenuAnalysed.currentSchemaVersion,
     );
 
-    /// Stubs [_ref] to fetch [menu] with [analysis] riding on the fetch,
-    /// cached beside it as the real repository does.
+    /// Stubs [_storableRef] to fetch [menu] with [analysis] riding on the
+    /// fetch, cached beside it as the real repository does.
     void stubArrived(Menu menu, MenuAnalysed analysis) {
       repository
-        ..stub(_ref, MenuFetched(menu: menu, analysis: analysis))
+        ..stub(_storableRef, MenuFetched(menu: menu, analysis: analysis))
         ..seedCache(CachedMenu(menu: menu, analysis: analysis));
     }
 
@@ -3542,7 +3141,7 @@ void main() {
         'without classifying and is not uploaded: the backend stored it '
         '(issue #331)', () async {
       // Arrange
-      final menu = _menuOf([steak]);
+      final menu = _menuOf([steak], ref: _storableRef);
       final analysis = arrivedAnalysis(menu);
       stubArrived(menu, analysis);
 
@@ -3562,7 +3161,7 @@ void main() {
         'uploaded either (issue #331)', () async {
       // Arrange: the analysis is newer than the last visit.
       history.seed(visit(lastOpenedAt: DateTime.utc(2026)));
-      final menu = _menuOf([steak]);
+      final menu = _menuOf([steak], ref: _storableRef);
       stubArrived(
         menu,
         arrivedAnalysis(menu, analysedAt: DateTime.utc(2026, 2)),
@@ -3579,7 +3178,7 @@ void main() {
     test('a rules analysis that arrived with the fetch is shown at once, '
         'with no second model request and no upload (issue #483)', () async {
       // Arrange: the server's model timed out, so it answered with rules.
-      final menu = _menuOf([steak]);
+      final menu = _menuOf([steak], ref: _storableRef);
       final analysis = arrivedAnalysis(
         menu,
         engine: const RulesEngine(reason: MenuAnalysisFailureReason.timeout),
@@ -3598,7 +3197,7 @@ void main() {
     test('Retry on an arrived rules analysis still re-analyses '
         '(issue #483)', () async {
       // Arrange
-      final menu = _menuOf([steak]);
+      final menu = _menuOf([steak], ref: _storableRef);
       stubArrived(
         menu,
         arrivedAnalysis(
@@ -3621,7 +3220,10 @@ void main() {
       'a fetch with no analysis still classifies once (issue #483)',
       () async {
         // Arrange
-        repository.stub(_ref, MenuFetched(menu: _menuOf([steak])));
+        repository.stub(
+          _storableRef,
+          MenuFetched(menu: _menuOf([steak], ref: _storableRef)),
+        );
 
         // Act
         await openOnce();
@@ -3634,9 +3236,12 @@ void main() {
     test('a refresh whose refetch carried a reusable analysis shows it '
         'without classifying again (issue #331)', () async {
       // Arrange: opened once, then the menu changed upstream.
-      repository.stub(_ref, MenuFetched(menu: _menuOf([steak])));
+      repository.stub(
+        _storableRef,
+        MenuFetched(menu: _menuOf([steak], ref: _storableRef)),
+      );
       final controller = await openOnce();
-      final changed = _menuOf([steak, salad]);
+      final changed = _menuOf([steak, salad], ref: _storableRef);
       final analysis = arrivedAnalysis(changed);
       stubArrived(changed, analysis);
       final callsBefore = classifier.calls.length;
@@ -3652,9 +3257,12 @@ void main() {
     test('a refresh whose refetch carried a rules analysis shows it '
         'without classifying again (issue #483)', () async {
       // Arrange
-      repository.stub(_ref, MenuFetched(menu: _menuOf([steak])));
+      repository.stub(
+        _storableRef,
+        MenuFetched(menu: _menuOf([steak], ref: _storableRef)),
+      );
       final controller = await openOnce();
-      final changed = _menuOf([steak, salad]);
+      final changed = _menuOf([steak, salad], ref: _storableRef);
       stubArrived(
         changed,
         arrivedAnalysis(
@@ -3674,12 +3282,20 @@ void main() {
 
     test('lastUpload completes only once the upload has finished', () async {
       // Arrange
-      repository.stub(_ref, MenuFetched(menu: _menuOf([steak])));
+      history.seed(visit(lastOpenedAt: DateTime.utc(2026, 2), placed: true));
+      classifier.derivedEngine = const ModelEngine(
+        model: 'test-model',
+        version: '0.4',
+      );
+      repository.stub(
+        _storableRef,
+        MenuFetched(menu: _menuOf([steak], ref: _storableRef)),
+      );
       final gate = Completer<void>();
       store.gate = gate;
       final controller = newController();
       expect(controller.lastUpload, completes);
-      await controller.open(_ref);
+      await controller.open(_storableRef);
       var finished = false;
       unawaited(controller.lastUpload.then((_) => finished = true));
 
@@ -3690,6 +3306,216 @@ void main() {
       gate.complete();
       await controller.lastUpload;
       expect(finished, isTrue);
+    });
+
+    group('namePlace (issue #651)', () {
+      /// [_storableRef]'s menu opened on a fresh controller.
+      Future<MenuController> openStorable({List<Dish>? dishes}) {
+        repository.stub(
+          _storableRef,
+          MenuFetched(menu: _menuOf(dishes ?? [steak], ref: _storableRef)),
+        );
+        return openOnce();
+      }
+
+      test('canNamePlace holds only for a loaded, storable menu with a '
+          'store', () async {
+        // Arrange
+        repository.stub(_ref, MenuFetched(menu: _menuOf([steak])));
+        final wolt = newController();
+        await wolt.open(_ref);
+        final website = await openStorable();
+
+        // Assert: a Wolt menu is never stored (D39).
+        expect(newController().canNamePlace, isFalse);
+        expect(wolt.canNamePlace, isFalse);
+        expect(website.canNamePlace, isTrue);
+        expect(website.canSharePlace, isTrue);
+
+        // Act: a build with no store has no map to put it on.
+        store.isConfigured = false;
+
+        // Assert
+        expect(website.canNamePlace, isFalse);
+      });
+
+      test(
+        'canSharePlace is false for a menu no engine answers (D40)',
+        () async {
+          // Arrange
+          const english = Dish(
+            id: 'e1',
+            name: 'Grilled salmon',
+            description: '',
+            price: 10,
+            options: <DishOption>[],
+          );
+
+          // Act
+          final controller = await openStorable(dishes: [english]);
+
+          // Assert
+          expect(controller.canNamePlace, isTrue);
+          expect(controller.canSharePlace, isFalse);
+        },
+      );
+
+      test('kept private, the place is remembered and nothing is '
+          'uploaded', () async {
+        // Arrange
+        final controller = await openStorable();
+
+        // Act
+        final outcome = await controller.namePlace(_place, share: false);
+
+        // Assert
+        expect(outcome, const PlaceNamedOnDevice(PlaceKeptReason.notShared));
+        expect(store.uploads, isEmpty);
+        expect(history.placeCalls.single.shared, isFalse);
+        expect(controller.place, _place);
+        expect(controller.placeShared, isFalse);
+        expect(controller.historyName, _place.name);
+        expect(controller.historyCity, _place.city);
+      });
+
+      test('shared, the menu is uploaded at the place, keyed by it', () async {
+        // Arrange
+        final controller = await openStorable();
+        var notified = 0;
+        controller.addListener(() => notified++);
+
+        // Act
+        final outcome = await controller.namePlace(_place, share: true);
+
+        // Assert
+        expect(outcome, const PlaceNamedAndShared(created: true));
+        final upload = store.uploads.single;
+        expect(upload.place, _place);
+        expect(upload.toJson()['platform_id'], 'place/osm:node/42');
+        expect(upload.toJson()['source'], 'website');
+        expect(history.placeCalls.single.shared, isTrue);
+        expect(controller.placeShared, isTrue);
+        expect(notified, greaterThan(0));
+      });
+
+      test('says when the store already had a menu of the place', () async {
+        // Arrange
+        final controller = await openStorable();
+        store.respondWith(const MenuStored(created: false));
+
+        // Act
+        final outcome = await controller.namePlace(_place, share: true);
+
+        // Assert
+        expect(outcome, const PlaceNamedAndShared(created: false));
+      });
+
+      test('a failed upload keeps the place and reports its reason', () async {
+        // Arrange
+        final controller = await openStorable();
+        store.respondWith(
+          const MenuStoreFailed(reason: MenuStoreFailureReason.timeout),
+        );
+
+        // Act
+        final outcome = await controller.namePlace(_place, share: true);
+
+        // Assert
+        expect(outcome, const PlaceShareFailed(MenuStoreFailureReason.timeout));
+        expect(controller.place, _place);
+      });
+
+      test('with the consent off, nothing is uploaded', () async {
+        // Arrange
+        await settings.write(const AppSettings(estimationConsentGiven: false));
+        final controller = await openStorable();
+
+        // Act
+        final outcome = await controller.namePlace(_place, share: true);
+
+        // Assert
+        expect(outcome, const PlaceNamedOnDevice(PlaceKeptReason.consentOff));
+        expect(store.uploads, isEmpty);
+        expect(controller.placeShared, isFalse);
+      });
+
+      test('a place outside the map is kept on the device', () async {
+        // Arrange
+        final controller = await openStorable();
+        const abroad = RestaurantPlace(
+          id: 'osm:node/7',
+          name: 'Abroad',
+          latitude: 48.85,
+          longitude: 2.35,
+        );
+
+        // Act
+        final outcome = await controller.namePlace(abroad, share: true);
+
+        // Assert
+        expect(outcome, const PlaceNamedOnDevice(PlaceKeptReason.outsideMap));
+        expect(store.uploads, isEmpty);
+      });
+
+      test('a menu in a language no engine answers is never shared', () async {
+        // Arrange
+        const english = Dish(
+          id: 'e1',
+          name: 'Grilled salmon',
+          description: '',
+          price: 10,
+          options: <DishOption>[],
+        );
+        final controller = await openStorable(dishes: [english]);
+
+        // Act
+        final outcome = await controller.namePlace(_place, share: true);
+
+        // Assert
+        expect(
+          outcome,
+          const PlaceNamedOnDevice(PlaceKeptReason.languageNotServed),
+        );
+        expect(store.uploads, isEmpty);
+      });
+
+      test('a Wolt menu has no store to go to', () async {
+        // Arrange
+        repository.stub(_ref, MenuFetched(menu: _menuOf([steak])));
+        final controller = newController();
+        await controller.open(_ref);
+
+        // Act
+        final outcome = await controller.namePlace(_place, share: true);
+
+        // Assert
+        expect(outcome, const PlaceNamedOnDevice(PlaceKeptReason.noStore));
+        expect(store.uploads, isEmpty);
+      });
+
+      test('before open nothing is written', () async {
+        // Act
+        final outcome = await newController().namePlace(_place, share: true);
+
+        // Assert
+        expect(outcome, const PlaceNamedOnDevice(PlaceKeptReason.notShared));
+        expect(history.placeCalls, isEmpty);
+        expect(store.uploads, isEmpty);
+      });
+
+      test('the next open reads the place back from the history', () async {
+        // Arrange
+        final first = await openStorable();
+        await first.namePlace(_place, share: true);
+
+        // Act
+        final second = await openOnce();
+
+        // Assert
+        expect(second.place, _place);
+        expect(second.placeShared, isTrue);
+        expect(second.historyName, _place.name);
+      });
     });
 
     group('renameVisit (issue #315)', () {
@@ -3758,41 +3584,24 @@ void main() {
         expect(history.renameCalls.last.city, isNull);
         expect(controller.historyName, isNull);
         expect(controller.historyCity, isNull);
-        expect(store.uploads.last.venueName, isNull);
-        expect(store.uploads.last.city, isNull);
       });
 
-      test('re-uploads the menu once under the new name and city', () async {
-        // Arrange
+      test("uploads nothing: the name is this device's own label "
+          '(issue #651)', () async {
+        // Arrange: a Keton analysis, which a rename used to send.
+        classifier.derivedEngine = const ModelEngine(
+          model: 'test-model',
+          version: '0.4',
+        );
         final controller = await openScan();
-        expect(store.uploads, hasLength(1));
 
         // Act
         await controller.renameVisit(name: 'Café Noam', city: 'Haifa');
         await controller.lastUpload;
 
         // Assert
-        expect(store.uploads, hasLength(2));
-        final upload = store.uploads.last;
-        expect(upload.ref, scanRef);
-        expect(upload.venueName, 'Café Noam');
-        expect(upload.city, 'Haifa');
-        expect(upload.menu, scanMenu);
-        expect(upload.analysis, isNull);
-      });
-
-      test('the re-upload carries an LLM analysis', () async {
-        // Arrange
-        classifier.derivedEngine = const LlmEngine(model: 'test-model');
-        final controller = await openScan();
-
-        // Act
-        await controller.renameVisit(name: 'Café Noam', city: null);
-        await controller.lastUpload;
-
-        // Assert
-        expect(store.uploads.last.analysis, controller.analysis);
-        expect(store.uploads.last.analysis, isNotNull);
+        expect(store.uploads, isEmpty);
+        expect(controller.historyName, 'Café Noam');
       });
 
       test(
@@ -3865,8 +3674,8 @@ void main() {
       });
     });
 
-    test('a freshly scanned menu uploads on its first open and not on the '
-        'next', () async {
+    test('a freshly scanned menu is not uploaded until it is put on the map '
+        '(issue #651)', () async {
       // Arrange: the Scan tab's hand-off, as the scanned-menu group does.
       final scanClock = FakeClock(DateTime.utc(2026, 9, 29));
       final scanRepository = CachedMenuRepository(
@@ -3874,24 +3683,7 @@ void main() {
         cache: FakeMenuCache(),
         clock: scanClock,
       );
-      final client = FakeLlmChatClient()
-        ..fallback = ChatCompleted(
-          content: File('test/fixtures/llm/llm_scanned_valid.json')
-              .readAsStringSync(),
-          model: 'vision-model',
-        );
-      final read =
-          await VisionMenuClassifier(client: client, clock: scanClock).classify(
-            ScannedMenu(
-              pages: <ScannedPage>[
-                ScannedPage(
-                  mimeType: ScannedPage.jpeg,
-                  bytes: Uint8List.fromList(<int>[0xff, 0xd8]),
-                ),
-              ],
-            ),
-            options: const ClassificationOptions(estimationConsentGiven: true),
-          ) as ScannedMenuRead;
+      final read = _scannedRead(scanClock.now());
       await scanRepository.store(read.menu);
       await scanRepository.saveAnalysis(read.menu.venueRef, read.analysis);
       final scanHistory = FakeVisitHistoryStore(scanClock);
@@ -3900,8 +3692,6 @@ void main() {
         classifier,
         settings,
         FakeNotesStore(),
-        CarbBudgetController(),
-        null,
         scanHistory,
         store,
       );
@@ -3917,32 +3707,482 @@ void main() {
 
       // Assert
       expect(classifier.calls, isEmpty);
-      expect(store.uploads, hasLength(1));
-      expect(store.uploads.single.analysis, read.analysis);
+      expect(store.uploads, isEmpty);
       expect(scanHistory.recordCalls, hasLength(2));
     });
   });
+
+  // Issue #518: a Keton result (ModelEngine) counts as an analysis.
+  group('MenuController and a Keton analysis (issue #518)', () {
+    const keton = ModelEngine(model: 'keton', version: '0.4');
+    final steak = _dish('Steak');
+    final menu = _menuOf([steak]);
+
+    /// [menu] read from a restaurant's website, which may be stored (D39).
+    final storableMenu = _menuOf([steak], ref: _storableRef);
+
+    late FakeMenuRepository repository;
+    late FakeMenuClassifier classifier;
+    late FakeSettingsStore settings;
+    late FakeVisitHistoryStore history;
+    late FakeMenuStoreClient store;
+
+    /// A controller over this group's fakes, with every optional
+    /// collaborator wired, as the app builds one per venue route.
+    MenuController newController() => MenuController(
+      repository,
+      classifier,
+      settings,
+      FakeNotesStore(),
+      history,
+      store,
+    );
+
+    /// A Keton analysis of [of] as a cache would hold it: under the
+    /// default settings, at the current schema version, unless told
+    /// otherwise.
+    MenuAnalysed ketonAnalysis(
+      Menu of, {
+      AnalysisOptionsSnapshot? options,
+      int schemaVersion = MenuAnalysed.currentSchemaVersion,
+      DateTime? analysedAt,
+    }) => MenuAnalysed(
+      dishes: [
+        for (final dish in of.allDishes)
+          _verdictFor(dish, DishVerdict.orderAsIs),
+      ],
+      unclassified: const <String>[],
+      engine: keton,
+      analysedAt: analysedAt ?? DateTime.utc(2026),
+      options:
+          options ??
+          ClassificationOptions.fromSettings(const AppSettings()).snapshot,
+      schemaVersion: schemaVersion,
+    );
+
+    setUp(() {
+      repository = FakeMenuRepository()
+        ..stub(_ref, MenuFetched(menu: menu))
+        ..stub(_storableRef, MenuFetched(menu: storableMenu));
+      classifier = FakeMenuClassifier();
+      settings = FakeSettingsStore();
+      history = FakeVisitHistoryStore(FakeClock(DateTime.utc(2026, 3)));
+      store = FakeMenuStoreClient();
+    });
+
+    group('reuse from the cache', () {
+      test('a cached Keton analysis of the same dishes under the same '
+          'options, consent and schema version is reused', () async {
+        // Arrange
+        final cached = ketonAnalysis(menu);
+        repository.seedCache(CachedMenu(menu: menu, analysis: cached));
+        final controller = newController();
+
+        // Act
+        await controller.open(_ref);
+
+        // Assert
+        expect(classifier.calls, isEmpty);
+        expect(controller.analysis, equals(cached));
+      });
+
+      test('a cached Keton analysis of other dishes is re-analysed', () async {
+        // Arrange
+        final older = _menuOf([_dish('Pasta', id: 'old')]);
+        repository.seedCache(
+          CachedMenu(menu: older, analysis: ketonAnalysis(older)),
+        );
+
+        // Act
+        await newController().open(_ref);
+
+        // Assert
+        expect(classifier.calls, hasLength(1));
+      });
+
+      test(
+        'a cached Keton analysis under other options is re-analysed',
+        () async {
+          // Arrange
+          repository.seedCache(
+            CachedMenu(
+              menu: menu,
+              analysis: ketonAnalysis(
+                menu,
+                options: const AnalysisOptionsSnapshot(netCarbLimitGrams: 9),
+              ),
+            ),
+          );
+
+          // Act
+          await newController().open(_ref);
+
+          // Assert
+          expect(classifier.calls, hasLength(1));
+        },
+      );
+
+      test('a cached Keton analysis is reused once consent is withdrawn: '
+          'it is already on the device (issue #641)', () async {
+        // Arrange
+        final cached = ketonAnalysis(menu);
+        repository.seedCache(CachedMenu(menu: menu, analysis: cached));
+        await settings.write(const AppSettings(estimationConsentGiven: false));
+        final controller = newController();
+
+        // Act
+        await controller.open(_ref);
+
+        // Assert
+        expect(classifier.calls, isEmpty);
+        expect(controller.analysis, cached);
+      });
+
+      test('a cached Keton analysis from an older schema version is '
+          're-analysed', () async {
+        // Arrange
+        repository.seedCache(
+          CachedMenu(
+            menu: menu,
+            analysis: ketonAnalysis(
+              menu,
+              schemaVersion: MenuAnalysed.currentSchemaVersion - 1,
+            ),
+          ),
+        );
+
+        // Act
+        await newController().open(_ref);
+
+        // Assert
+        expect(classifier.calls, hasLength(1));
+      });
+    });
+
+    group('the shared menu store', () {
+      test('a shared place whose Keton analysis was made in this open is '
+          'uploaded with it', () async {
+        // Arrange
+        history.seed(
+          VisitEntry(
+            ref: _storableRef,
+            firstOpenedAt: DateTime.utc(2025),
+            lastOpenedAt: DateTime.utc(2026, 2),
+            openCount: 1,
+            place: _place,
+            placeShared: true,
+          ),
+        );
+        classifier.derivedEngine = keton;
+        final controller = newController();
+
+        // Act
+        await controller.open(_storableRef);
+        await controller.lastUpload;
+
+        // Assert
+        expect(classifier.calls, hasLength(1));
+        expect(store.uploads.single.analysis, controller.analysis);
+        expect(store.uploads.single.analysis!.engine, keton);
+      });
+
+      test('a shared place reusing a Keton analysis newer than its last '
+          'visit is uploaded with it', () async {
+        // Arrange
+        history.seed(
+          VisitEntry(
+            ref: _storableRef,
+            firstOpenedAt: DateTime.utc(2025),
+            lastOpenedAt: DateTime.utc(2026),
+            openCount: 1,
+            place: _place,
+            placeShared: true,
+          ),
+        );
+        repository.seedCache(
+          CachedMenu(
+            menu: storableMenu,
+            analysis: ketonAnalysis(
+              storableMenu,
+              analysedAt: DateTime.utc(2026, 2),
+            ),
+          ),
+        );
+        final controller = newController();
+
+        // Act
+        await controller.open(_storableRef);
+        await controller.lastUpload;
+
+        // Assert
+        expect(classifier.calls, isEmpty);
+        expect(store.uploads.single.analysis, controller.analysis);
+      });
+
+      test('naming a place uploads the Keton analysis with the menu '
+          '(issue #651)', () async {
+        // Arrange
+        const scanRef = VenueRef(source: MenuSource.scan, platformId: 'abc');
+        final scanMenu = Menu(
+          venueRef: scanRef,
+          currency: 'ILS',
+          fetchedAt: DateTime.utc(2026),
+          categories: <MenuCategory>[
+            MenuCategory(id: 'c1', name: 'Mains', dishes: [steak]),
+          ],
+        );
+        repository.stub(scanRef, MenuFetched(menu: scanMenu));
+        classifier.derivedEngine = keton;
+        final controller = newController();
+        await controller.open(scanRef);
+        await controller.lastUpload;
+
+        // Act
+        await controller.namePlace(_place, share: true);
+        await controller.lastUpload;
+
+        // Assert
+        expect(store.uploads.last.venueName, _place.name);
+        expect(store.uploads.last.analysis, controller.analysis);
+        expect(store.uploads.last.analysis!.engine, keton);
+      });
+    });
+  });
+
+  group('MenuController and a menu no engine answers yet (D40, #579)', () {
+    /// A dish written in English only.
+    Dish english(String name, String id) => Dish(
+      id: id,
+      name: name,
+      description: '',
+      price: 10,
+      options: const <DishOption>[],
+    );
+
+    final englishMenu = _menuOf([
+      english('Grilled salmon', 'e1'),
+      english('Caesar salad', 'e2'),
+    ], ref: _storableRef);
+
+    const unsupported = MenuAnalysisFailed(
+      reason: MenuAnalysisFailureReason.unsupportedLanguage,
+    );
+
+    late FakeMenuRepository repository;
+    late FakeMenuClassifier server;
+    late FakeMenuClassifier rules;
+    late FakeSettingsStore settings;
+    late FakeVisitHistoryStore history;
+    late FakeMenuStoreClient store;
+
+    /// A controller over the real router, as the app wires it.
+    MenuController newController() => MenuController(
+      repository,
+      RoutingMenuClassifier(server, rules, FakeConnectivity()),
+      settings,
+      FakeNotesStore(),
+      history,
+      store,
+    );
+
+    /// A Keton analysis of [englishMenu], as an older build or server made
+    /// one before this decision.
+    MenuAnalysed olderKetonAnalysis() => MenuAnalysed(
+      dishes: [
+        for (final dish in englishMenu.allDishes)
+          _verdictFor(dish, DishVerdict.orderAsIs),
+      ],
+      unclassified: const <String>[],
+      engine: const ModelEngine(model: 'keton', version: '0.4'),
+      analysedAt: DateTime.utc(2026),
+      options: ClassificationOptions.fromSettings(const AppSettings()).snapshot,
+      schemaVersion: MenuAnalysed.currentSchemaVersion,
+    );
+
+    setUp(() {
+      repository = FakeMenuRepository();
+      server = FakeMenuClassifier();
+      rules = FakeMenuClassifier();
+      settings = FakeSettingsStore();
+      history = FakeVisitHistoryStore(FakeClock(DateTime.utc(2026, 3)));
+      store = FakeMenuStoreClient();
+    });
+
+    test('an English menu shows the notice, runs no engine and uploads '
+        'nothing', () async {
+      // Arrange
+      repository.stub(_storableRef, MenuFetched(menu: englishMenu));
+      final controller = newController();
+
+      // Act
+      await controller.open(_storableRef);
+      await controller.lastUpload;
+
+      // Assert
+      expect(controller.menu, englishMenu);
+      expect(controller.analysis, unsupported);
+      expect(controller.ketoScoreOutOfTen, isNull);
+      expect(server.calls, isEmpty);
+      expect(rules.calls, isEmpty);
+      expect(store.uploads, isEmpty);
+      expect((await history.read(_storableRef))?.score, isNull);
+    });
+
+    test('a cached analysis an older build made is never shown', () async {
+      // Arrange
+      repository
+        ..stub(_storableRef, MenuFetched(menu: englishMenu))
+        ..seedCache(
+          CachedMenu(menu: englishMenu, analysis: olderKetonAnalysis()),
+        );
+      final controller = newController();
+
+      // Act
+      await controller.open(_storableRef);
+
+      // Assert
+      expect(controller.analysis, unsupported);
+      expect(server.calls, isEmpty);
+    });
+
+    test('an analysis that came with the fetch is never shown', () async {
+      // Arrange: an older server answered the menu with verdicts.
+      repository.stub(
+        _storableRef,
+        MenuFetched(menu: englishMenu, analysis: olderKetonAnalysis()),
+      );
+      final controller = newController();
+
+      // Act
+      await controller.open(_storableRef);
+
+      // Assert
+      expect(controller.analysis, unsupported);
+    });
+
+    test('Retry and a refresh end the same way', () async {
+      // Arrange
+      repository.stub(_storableRef, MenuFetched(menu: englishMenu));
+      final controller = newController();
+      await controller.open(_storableRef);
+
+      // Act
+      await controller.reanalyse();
+      final afterRetry = controller.analysis;
+      await controller.refresh();
+
+      // Assert
+      expect(afterRetry, unsupported);
+      expect(controller.analysis, unsupported);
+      expect(server.calls, isEmpty);
+    });
+
+    test('a rename uploads nothing', () async {
+      // Arrange
+      repository.stub(_storableRef, MenuFetched(menu: englishMenu));
+      final controller = newController();
+      await controller.open(_storableRef);
+      await controller.lastUpload;
+
+      // Act
+      await controller.renameVisit(name: 'Café Noam', city: 'Haifa');
+      await controller.lastUpload;
+
+      // Assert
+      expect(store.uploads, isEmpty);
+    });
+
+    test("a second pass's verdicts are not adopted", () async {
+      // Arrange
+      repository.stub(_storableRef, MenuFetched(menu: englishMenu));
+      final controller = newController();
+      await controller.open(_storableRef);
+
+      // Act
+      final adopted = await controller.adoptImprovement(
+        englishMenu,
+        olderKetonAnalysis(),
+      );
+
+      // Assert
+      expect(adopted, isFalse);
+      expect(controller.analysis, unsupported);
+    });
+
+    test(
+      'a Hebrew menu with English dish names is analysed as before',
+      () async {
+        // Arrange
+        final mixed = _menuOf([
+          english('Caesar salad', 'e1'),
+          _dish('סלמון על הגריל', id: 'h1'),
+          _dish('שניצל', id: 'h2'),
+        ], ref: _storableRef);
+        repository.stub(_storableRef, MenuFetched(menu: mixed));
+        final controller = newController();
+
+        // Act
+        await controller.open(_storableRef);
+
+        // Assert: consent is on by default, so the server answers it.
+        expect(server.calls, hasLength(1));
+        expect(controller.analysis, isA<MenuAnalysed>());
+      },
+    );
+  });
 }
 
-/// A [MenuQuestionAnswerer] that blocks until a gate completes, then returns
-/// [MenuQuestionFailed] with [MenuQuestionFailureReason.badResponse].
-///
-/// Used to hold a question in flight so the "no concurrent questions" guard
-/// can be exercised.
-final class _SlowQuestionAnswerer implements MenuQuestionAnswerer {
-  /// Creates a slow answerer that waits for the given gate before responding.
-  const new(this._gate);
-  final Future<void> _gate;
-
-  @override
-  Future<MenuQuestionResult> ask(
-    Menu menu,
-    MenuAnalysed analysis,
-    String question,
-  ) async {
-    await _gate;
-    return const MenuQuestionFailed(
-      reason: MenuQuestionFailureReason.badResponse,
-    );
-  }
+/// A scan read from the user's pages at [readAt], as KetoClub's server
+/// answers one (D33): four transcribed dishes under the scanned category,
+/// with Keton's verdicts made under a consenting user's options. The Scan
+/// tab's hand-off stores it as is.
+ScannedMenuRead _scannedRead(DateTime readAt) {
+  const options = ClassificationOptions(estimationConsentGiven: true);
+  Dish read(int index, String name) => Dish(
+    id: '$scannedDishIdPrefix$index',
+    name: name,
+    description: _hebrewDescription,
+    price: 0,
+    options: const <DishOption>[],
+  );
+  final salmon = read(1, 'Grilled Salmon');
+  final ribeye = read(2, 'Ribeye Steak with Fries');
+  final carbonara = read(3, 'Spaghetti Carbonara');
+  final skewers = read(4, 'Chicken Skewers');
+  final menu = Menu(
+    venueRef: const VenueRef(source: MenuSource.scan, platformId: 'read-1'),
+    currency: scannedMenuCurrency,
+    fetchedAt: readAt,
+    categories: <MenuCategory>[
+      MenuCategory(
+        id: scannedCategoryId,
+        name: scannedCategoryNameEn,
+        dishes: <Dish>[salmon, ribeye, carbonara, skewers],
+      ),
+    ],
+  );
+  return ScannedMenuRead(
+    menu: menu,
+    analysis: MenuAnalysed(
+      dishes: <AnalysedDish>[
+        _verdictFor(salmon, DishVerdict.orderAsIs),
+        _verdictFor(
+          ribeye,
+          DishVerdict.modifiable,
+          modification: 'Replace the fries with a green salad.',
+        ),
+        _verdictFor(carbonara, DishVerdict.nonKeto),
+        _verdictFor(
+          skewers,
+          DishVerdict.modifiable,
+          modification: 'Ask for the skewers without the honey glaze.',
+        ),
+      ],
+      unclassified: const <String>[],
+      engine: const ModelEngine(model: 'keton', version: '0.4'),
+      analysedAt: readAt,
+      options: options.snapshot,
+      schemaVersion: MenuAnalysed.currentSchemaVersion,
+    ),
+  );
 }

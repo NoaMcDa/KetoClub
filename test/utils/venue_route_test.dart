@@ -19,6 +19,48 @@ void main() {
     });
   });
 
+  group('appLinkFor (issue #623)', () {
+    const wolt = VenueRef(source: MenuSource.wolt, platformId: 'hamosad');
+
+    test("is the app's own address for the venue, with no city in it", () {
+      // Act
+      final link = appLinkFor(
+        wolt,
+        Uri.parse('https://ketoclub.example/venue/wolt/hamosad?x=1#top'),
+      );
+
+      // Assert
+      expect(link, 'https://ketoclub.example/venue/wolt/hamosad');
+      expect(link, isNot(contains('tel-aviv')));
+    });
+
+    test('keeps the port, and builds the path from the reference', () {
+      expect(
+        appLinkFor(
+          const VenueRef(source: MenuSource.tenbis, platformId: '38716'),
+          Uri.parse('http://localhost:8092/'),
+        ),
+        'http://localhost:8092/venue/tenbis/38716',
+      );
+    });
+
+    test('is null where the app has no web address: a phone build', () {
+      expect(appLinkFor(wolt, Uri.parse('file:///data/app/')), isNull);
+      expect(appLinkFor(wolt, Uri()), isNull);
+    });
+
+    test('is null for a pasted or scanned menu, which only the device '
+        'that keeps it can open', () {
+      expect(
+        appLinkFor(
+          const VenueRef(source: MenuSource.scan, platformId: 'ab12'),
+          Uri.parse('https://ketoclub.example/'),
+        ),
+        isNull,
+      );
+    });
+  });
+
   group('VenueOpenHint', () {
     test('equal fields are equal, with equal hash codes', () {
       const a = VenueOpenHint(name: 'Vitrina', city: 'Tel Aviv');
@@ -28,24 +70,53 @@ void main() {
       expect(a.hashCode, b.hashCode);
     });
 
-    test('a different name or city is unequal', () {
+    test('a different name, city or link is unequal', () {
       const a = VenueOpenHint(name: 'Vitrina', city: 'Tel Aviv');
 
       expect(a, isNot(const VenueOpenHint(name: 'Other', city: 'Tel Aviv')));
       expect(a, isNot(const VenueOpenHint(name: 'Vitrina')));
+      expect(
+        a,
+        isNot(
+          const VenueOpenHint(
+            name: 'Vitrina',
+            city: 'Tel Aviv',
+            link: 'https://wolt.com/he/isr/tel-aviv/restaurant/vitrina',
+          ),
+        ),
+      );
     });
 
-    test('defaults both fields to null', () {
+    test('a different opener is unequal (issue #623)', () {
+      expect(
+        const VenueOpenHint(opener: VenueOpener.scan),
+        isNot(const VenueOpenHint()),
+      );
+      expect(
+        const VenueOpenHint(opener: VenueOpener.scan).hashCode,
+        const VenueOpenHint(opener: VenueOpener.scan).hashCode,
+      );
+    });
+
+    test('defaults every field to null, and the opener to Explore', () {
       const hint = VenueOpenHint();
 
       expect(hint.name, isNull);
       expect(hint.city, isNull);
+      expect(hint.link, isNull);
+      expect(hint.opener, VenueOpener.explore);
     });
 
-    test('toString names both fields', () {
+    test('toString names every field', () {
       expect(
-        const VenueOpenHint(name: 'Vitrina', city: 'Tel Aviv').toString(),
-        'VenueOpenHint(name: Vitrina, city: Tel Aviv)',
+        const VenueOpenHint(
+          name: 'Vitrina',
+          city: 'Tel Aviv',
+          link: 'wolt.com/x',
+          opener: VenueOpener.scan,
+        ).toString(),
+        'VenueOpenHint(name: Vitrina, city: Tel Aviv, link: wolt.com/x, '
+        'opener: scan)',
       );
     });
   });

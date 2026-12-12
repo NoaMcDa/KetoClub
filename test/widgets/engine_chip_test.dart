@@ -24,27 +24,156 @@ Future<void> _pump(
 
 void main() {
   group('EngineChip', () {
-    testWidgets('build shows engineChipAi and an icon for LlmEngine', (
+    testWidgets('build shows "Keton" and " 0.4" from a ModelEngine stamp, '
+        'with its own semantic label and no tooltip (issue #528)', (
       tester,
     ) async {
       // Arrange
       await _pump(
         tester,
-        const EngineChip(engine: LlmEngine(model: 'test/model')),
+        const EngineChip(
+          engine: ModelEngine(model: 'keton', version: '0.4'),
+        ),
       );
 
-      // Act & Assert: "AI" is still its own Text widget (so it stays
-      // findable by itself, as the flow tests rely on),
-      // but a sibling Text carries the model, so the chip reads "AI ·
-      // test/model" — issue #30.
-      expect(find.text('AI'), findsOneWidget);
-      expect(find.text(' · test/model'), findsOneWidget);
-      expect(find.byType(Icon), findsOneWidget);
+      // Act & Assert
+      expect(find.text('Keton'), findsOneWidget);
+      expect(find.text(' 0.4'), findsOneWidget);
+      expect(find.byIcon(Icons.memory), findsOneWidget);
       expect(find.byType(Tooltip), findsNothing);
       expect(
-        find.bySemanticsLabel('AI engine, model test/model'),
+        find.bySemanticsLabel('Keton classifier, version 0.4'),
         findsOneWidget,
       );
+    });
+
+    testWidgets('build reads the name and version from the stamp, so '
+        'keton 0.5 reads "Keton 0.5" (issue #528)', (tester) async {
+      // Arrange
+      await _pump(
+        tester,
+        const EngineChip(
+          engine: ModelEngine(model: 'keton', version: '0.5'),
+        ),
+      );
+
+      // Act & Assert
+      expect(find.text('Keton'), findsOneWidget);
+      expect(find.text(' 0.5'), findsOneWidget);
+      expect(find.text(' 0.4'), findsNothing);
+      expect(
+        find.bySemanticsLabel('Keton classifier, version 0.5'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('build shows the Keton chip with its Hebrew semantic label '
+        'in the he locale (issue #528)', (tester) async {
+      // Arrange
+      await _pump(
+        tester,
+        const EngineChip(
+          engine: ModelEngine(model: 'keton', version: '0.4'),
+        ),
+        locale: const Locale('he'),
+      );
+
+      // Act & Assert: the name and version come from the stamp in either
+      // language; only the screen-reader phrase is translated.
+      expect(find.text('Keton'), findsOneWidget);
+      expect(find.text(' 0.4'), findsOneWidget);
+      expect(find.byType(Tooltip), findsNothing);
+      expect(find.bySemanticsLabel('מסווג Keton, גרסה 0.4'), findsOneWidget);
+    });
+
+    testWidgets('in the he locale the chip reads "Keton 0.4" left to right, '
+        'the icon at the right-hand start (issue #582)', (tester) async {
+      // Arrange
+      await _pump(
+        tester,
+        const Center(
+          child: EngineChip(
+            engine: ModelEngine(model: 'keton', version: '0.4'),
+          ),
+        ),
+        locale: const Locale('he'),
+      );
+
+      // Act
+      final name = tester.getRect(find.text('Keton'));
+      final version = tester.getRect(find.text(' 0.4'));
+      final icon = tester.getRect(find.byIcon(Icons.memory));
+
+      // Assert: the name comes first, read left to right, and the icon
+      // stays at the start of a right-to-left screen.
+      expect(name.right, lessThanOrEqualTo(version.left));
+      expect(icon.left, greaterThanOrEqualTo(version.right));
+    });
+
+    testWidgets('in the en locale the icon leads "Keton 0.4" from the left '
+        '(issue #582)', (tester) async {
+      // Arrange
+      await _pump(
+        tester,
+        const Center(
+          child: EngineChip(
+            engine: ModelEngine(model: 'keton', version: '0.4'),
+          ),
+        ),
+      );
+
+      // Act
+      final name = tester.getRect(find.text('Keton'));
+      final version = tester.getRect(find.text(' 0.4'));
+      final icon = tester.getRect(find.byIcon(Icons.memory));
+
+      // Assert
+      expect(icon.right, lessThanOrEqualTo(name.left));
+      expect(name.right, lessThanOrEqualTo(version.left));
+    });
+
+    testWidgets('in the he locale the Rules label keeps the ambient '
+        'right-to-left direction (issue #582)', (tester) async {
+      // Arrange
+      await _pump(
+        tester,
+        const Center(
+          child: EngineChip(
+            engine: RulesEngine(reason: MenuAnalysisFailureReason.offline),
+          ),
+        ),
+        locale: const Locale('he'),
+      );
+
+      // Act
+      final label = tester.getRect(find.text('כללים'));
+      final icon = tester.getRect(find.byIcon(Icons.rule));
+
+      // Assert
+      expect(icon.left, greaterThanOrEqualTo(label.right));
+      expect(
+        Directionality.of(tester.element(find.text('כללים'))),
+        TextDirection.rtl,
+      );
+    });
+
+    testWidgets('the Keton chip takes its colour from ColorScheme.tertiary '
+        '(issue #528)', (tester) async {
+      // Arrange
+      await _pump(
+        tester,
+        const EngineChip(
+          engine: ModelEngine(model: 'keton', version: '0.4'),
+        ),
+      );
+      final scheme = Theme.of(tester.element(find.byType(EngineChip)))
+          .colorScheme;
+
+      // Act
+      final icon = tester.widget<Icon>(find.byIcon(Icons.memory));
+
+      // Assert
+      expect(icon.color, scheme.tertiary);
     });
 
     testWidgets(
@@ -70,9 +199,9 @@ void main() {
         expect(find.text('Rules'), findsOneWidget);
         expect(find.textContaining('not configured'), findsNothing);
         expect(find.byType(Icon), findsOneWidget);
-        expect(tooltip.message, 'Rule-based result, not AI-verified.');
+        expect(tooltip.message, 'Rule-based result, not checked by Keton.');
         expect(
-          find.bySemanticsLabel('Rule-based result, not AI-verified.'),
+          find.bySemanticsLabel('Rule-based result, not checked by Keton.'),
           findsOneWidget,
         );
       },

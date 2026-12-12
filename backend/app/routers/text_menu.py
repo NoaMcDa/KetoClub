@@ -7,10 +7,16 @@ menu, its dish ids and its ``scan/<fingerprint hex>`` ref are exactly what
 the app's own paste path produces (D18, D23), and pasting the same dishes on
 any device is one cache entry there and one analysis-cache entry here.
 
-Text with no dish in it is 422 ``noDishesFound`` with nothing spent. The
-analysis is ``app.services.classify.classify``'s; an empty analysis bucket
-is 429 ``rateLimited`` (the analysis is this route's only product). This
-route never writes ``stored_menus``.
+Text with no dish in it is 422 ``noDishesFound`` with nothing spent, and a
+menu in a language no engine answers yet (D40, English) is 422
+``unsupportedLanguage`` (``otherLanguage`` in neither Hebrew nor English,
+#632), likewise. The
+analysis is ``app.services.classify.classify``'s: Keton's or the rule
+engine's, stamped with its reason; an empty Keton bucket is the rule engine
+stamped ``rateLimited``, never a 429 (#557). This route never writes
+``stored_menus``. An answer that left dishes past ``KETON_MAX_DISHES`` to the
+rule engine carries ``improvement`` (``kind: "dishes"``), the second pass
+judging them (D38), as ``POST /v1/classify`` does.
 """
 
 from datetime import UTC, datetime
@@ -20,7 +26,12 @@ from fastapi import APIRouter, Depends, Request, Response
 
 from app.errors import BackendError
 from app.keto import text_menu
-from app.schemas import ErrorResponse, ScannedMenuResponse, TextMenuRequest
+from app.schemas import (
+    ErrorResponse,
+    ScanImprovementTicket,
+    ScanResponse,
+    TextMenuRequest,
+)
 from app.services.auth import reject_authorization
 from app.services.classify import ClassifyContext, classify, dart_now
 from app.services.install_id import require_install_id
@@ -30,16 +41,16 @@ router = APIRouter()
 
 @router.post(
     "/text-menu",
-    response_model=ScannedMenuResponse,
+    response_model=ScanResponse,
     dependencies=[Depends(reject_authorization)],
-    responses={status: {"model": ErrorResponse} for status in (400, 422, 429)},
+    responses={status: {"model": ErrorResponse} for status in (400, 422)},
 )
 async def read_text_menu(
     request: Request,
     response: Response,
     body: TextMenuRequest,
     install_id: Annotated[str, Depends(require_install_id)],
-) -> ScannedMenuResponse:
+) -> ScanResponse:
     """The menu the body's text describes, and its analysis."""
     now = datetime.now(UTC)
     menu = text_menu.parse(body.text, now=dart_now(now))
@@ -50,10 +61,14 @@ async def read_text_menu(
         menu,
         body.options.snapshot(),
         ClassifyContext.of(request, install_id),
-        when_rate_limited="refuse",
         now=now,
     )
     if result is None:  # pragma: no cover - parse never returns an empty menu
         raise BackendError(422, "noDishesFound")
     response.headers["X-KetoClub-Cache"] = result.cache
-    return ScannedMenuResponse(menu=menu, analysis=result.analysis)
+    job_id = request.app.state.menu_improvements.offer(result.tail)
+    return ScanResponse(
+        menu=menu,
+        analysis=result.analysis,
+        improvement=ScanImprovementTicket.for_dishes(job_id),
+    )

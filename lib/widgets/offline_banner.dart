@@ -28,7 +28,12 @@ import 'package:ketoclub/widgets/app_notice.dart';
 class OfflineBanner extends StatefulWidget {
   /// Creates a banner over [connectivity], re-checked whenever
   /// [recheckToken] changes from its previous value.
-  const new({required this.connectivity, this.recheckToken = 0, super.key});
+  const new({
+    required this.connectivity,
+    this.recheckToken = 0,
+    this.padding = const EdgeInsets.only(bottom: 12),
+    super.key,
+  });
 
   /// The connectivity check this banner asks.
   final Connectivity connectivity;
@@ -37,6 +42,11 @@ class OfflineBanner extends StatefulWidget {
   /// [connectivity] again — e.g. once per retry action on the screen
   /// above it.
   final Object recheckToken;
+
+  /// The space around the banner while it shows; none while it is hidden.
+  /// A screen whose column has no side padding of its own insets it here,
+  /// or a phone's screen edges cut off its rounded border (R5 T19).
+  final EdgeInsetsGeometry padding;
 
   @override
   State<OfflineBanner> createState() => _OfflineBannerState();
@@ -74,7 +84,7 @@ class _OfflineBannerState extends State<OfflineBanner> {
     if (!_isOffline) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context)!;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: widget.padding,
       child: AppNotice.warning(
         message: l10n.offlineBannerMessage,
         icon: Icons.wifi_off,

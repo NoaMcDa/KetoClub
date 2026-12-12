@@ -8,6 +8,8 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/models/failures.dart';
 import 'package:ketoclub/models/menu.dart';
@@ -16,8 +18,14 @@ import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/classifier/menu_classifier.dart';
 import 'package:ketoclub/services/classifier/scanned_menu_classifier.dart';
 import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
+import 'package:ketoclub/services/menu/website/direct_website_fetcher.dart';
 import 'package:ketoclub/services/menu/website/website_adapter.dart';
 import 'package:ketoclub/services/menu/website/website_fetcher.dart';
+import 'package:ketoclub/services/platform/image_downscaler.dart';
+import 'package:ketoclub/services/platform/pdf/pdf_shrinker.dart';
+import 'package:ketoclub/services/platform/scan_budget.dart';
+import 'package:ketoclub/utils/constants.dart';
+import 'package:ketoclub/utils/platform_hosts.dart';
 
 import '../../../fakes/fake_clock.dart';
 import '../../../fakes/fake_scanned_menu_classifier.dart';
@@ -64,12 +72,31 @@ const ClassificationOptions _options = ClassificationOptions(
 WebsiteMenuAdapter _adapter(
   _ScriptedFetcher fetcher, {
   ScannedMenuClassifier? scanned,
+  ScanBudget scanBudget = const ScanBudget(downscaler: NoImageDownscaler()),
 }) => WebsiteMenuAdapter(
   fetcher: fetcher,
   scannedClassifier: scanned ?? FakeScannedMenuClassifier(),
   readOptions: () async => _options,
   clock: FakeClock(_now),
+  scanBudget: scanBudget,
 );
+
+/// A PDF shrinker answering a 10-byte PDF, recording the PDFs it saw.
+final class _TinyPdfShrinker implements PdfShrinker {
+  final List<Uint8List> seen = <Uint8List>[];
+
+  @override
+  Future<PdfShrinkResult> shrink(
+    Uint8List pdf, {
+    required int targetBytes,
+  }) async {
+    seen.add(pdf);
+    return PdfShrunk(
+      Uint8List(10),
+      const PdfShrinkReport(pageCount: 1, pagesSent: 1),
+    );
+  }
+}
 
 List<String> _dishNames(MenuFetchResult result) => [
   for (final category in (result as MenuFetched).menu.categories)
@@ -218,6 +245,47 @@ void main() {
         expect((result as MenuFetched).analysis, isNotNull);
       });
 
+      test(
+        'over the scan page cap is shrunk before it is sent (D35)',
+        () async {
+          final big = Uint8List(maxScanPageBytes + 1);
+          final fetcher = _ScriptedFetcher()
+            ..results[_home] = WebsitePdf(bytes: big, finalUrl: _home);
+          final scanned = FakeScannedMenuClassifier();
+          final shrinker = _TinyPdfShrinker();
+
+          final result = await _adapter(
+            fetcher,
+            scanned: scanned,
+            scanBudget: ScanBudget(
+              downscaler: const NoImageDownscaler(),
+              pdfShrinker: shrinker,
+            ),
+          ).fetch(_ref);
+
+          expect(result, isA<MenuFetched>());
+          expect(shrinker.seen.single, big);
+          expect(scanned.calls.single.$1.pages.single.bytes, hasLength(10));
+        },
+      );
+
+      test(
+        'over the scan page cap and not shrunk is websiteTooLarge',
+        () async {
+          final fetcher = _ScriptedFetcher()
+            ..results[_home] = WebsitePdf(
+              bytes: Uint8List(maxScanPageBytes + 1),
+              finalUrl: _home,
+            );
+          final scanned = FakeScannedMenuClassifier();
+
+          final result = await _adapter(fetcher, scanned: scanned).fetch(_ref);
+
+          expect(_reason(result), MenuFetchFailureReason.websiteTooLarge);
+          expect(scanned.calls, isEmpty);
+        },
+      );
+
       test('that cannot be read is websitePdfUnread', () async {
         final fetcher = _ScriptedFetcher()
           ..results[_home] = WebsitePdf(bytes: _pdfBytes, finalUrl: _home);
@@ -295,6 +363,38 @@ void main() {
 
         expect(_reason(result), MenuFetchFailureReason.menuNotFound);
       });
+
+      // #577: priced lines that are not a menu.
+      for (final name in <String>[
+        'not_a_menu_events_calendar.html',
+        'not_a_menu_reviews.html',
+        'not_a_menu_table_of_contents.html',
+      ]) {
+        test('$name is menuNotFound', () async {
+          final fetcher = _ScriptedFetcher()..page(_home, _fixture(name));
+
+          final result = await _adapter(fetcher).fetch(_ref);
+
+          expect(_reason(result), MenuFetchFailureReason.menuNotFound);
+        });
+      }
+
+      test('a news page whose "menu" link is an article is menuNotFound, '
+          'its headlines never read as dishes (#577)', () async {
+        final article = Uri.parse('$_homeUrl/articles/olive-oil-festival');
+        final fetcher = _ScriptedFetcher()
+          ..page(_home, _fixture('not_a_menu_news_headlines.html'))
+          ..page(
+            article,
+            '<h1>Olive oil festival</h1><p>Six dishes from 46 NIS a '
+            'dish, every weekend this month.</p>',
+          );
+
+        final result = await _adapter(fetcher).fetch(_ref);
+
+        expect(fetcher.calls, [_home, article]);
+        expect(_reason(result), MenuFetchFailureReason.menuNotFound);
+      });
     });
 
     group('refusals read from the page itself', () {
@@ -353,6 +453,80 @@ void main() {
     });
   });
 
+  group('WebsiteMenuAdapter never requests a platform page (#603)', () {
+    /// A JSON-LD `hasMenu`, a menu PDF, a menu page and a subdomain's PDF on
+    /// every platform host, then [after].
+    String platformLinks(String after) {
+      final html = StringBuffer();
+      for (final host in platformHosts) {
+        html
+          ..write('<script type="application/ld+json">')
+          ..write('{"hasMenu": "https://$host/cafe-noir/menu"}</script>')
+          ..write('<a href="https://$host/cafe-noir/menu.pdf">Menu</a>')
+          ..write('<a href="https://www.$host/menu/">תפריט</a>')
+          ..write('<a href="https://cdn.$host/files/menu.pdf">Menu</a>');
+      }
+      return (html..write(after)).toString();
+    }
+
+    /// The restaurant's site over a mocked HTTP client: the home page is
+    /// [html] and anything else (robots.txt) a 404. A platform host answers
+    /// a menu PDF, so following a link there would change the answer.
+    /// Every request is recorded in [seen].
+    WebsiteMenuAdapter overMockClient(String html, List<Uri> seen) {
+      final client = MockClient((request) async {
+        seen.add(request.url);
+        if (isPlatformLink(request.url)) {
+          return http.Response.bytes(
+            _pdfBytes,
+            200,
+            headers: <String, String>{'content-type': 'application/pdf'},
+          );
+        }
+        if (request.url != _home) return http.Response('', 404);
+        return http.Response.bytes(
+          utf8.encode(html),
+          200,
+          headers: <String, String>{'content-type': 'text/html; charset=utf-8'},
+        );
+      });
+      return WebsiteMenuAdapter(
+        fetcher: DirectWebsiteFetcher(client: client, runsInBrowser: false),
+        scannedClassifier: FakeScannedMenuClassifier(),
+        readOptions: () async => _options,
+        clock: FakeClock(_now),
+      );
+    }
+
+    final robots = Uri.parse('$_homeUrl/robots.txt');
+
+    test('a link to one is skipped and the page read instead', () async {
+      // Arrange
+      final seen = <Uri>[];
+      final adapter = overMockClient(
+        platformLinks('<p>Caesar salad 52</p><p>Steak 98</p><p>Salmon 88</p>'),
+        seen,
+      );
+
+      // Act
+      final result = await adapter.fetch(_ref);
+
+      // Assert: the page's own text, and only the restaurant's site asked.
+      expect(_dishNames(result), ['Caesar salad', 'Steak', 'Salmon']);
+      expect(seen, [robots, _home]);
+      expect(seen.where(isPlatformLink), isEmpty);
+    });
+
+    test('a page whose only menu links are on one has no menu', () async {
+      final seen = <Uri>[];
+
+      final result = await overMockClient(platformLinks(''), seen).fetch(_ref);
+
+      expect(_reason(result), MenuFetchFailureReason.menuNotFound);
+      expect(seen, [robots, _home]);
+    });
+  });
+
   group('MenuFetched.analysis', () {
     test('takes part in equality', () {
       final menu = Menu(
@@ -364,7 +538,7 @@ void main() {
       final analysed = MenuAnalysed(
         dishes: const <AnalysedDish>[],
         unclassified: const <String>[],
-        engine: const LlmEngine(model: 'm'),
+        engine: const ModelEngine(model: 'm', version: '0.4'),
         analysedAt: _now,
       );
       expect(

@@ -1,19 +1,37 @@
 import 'package:flutter/material.dart'
-    show MaterialApp, NavigationBar, TextDirection, TextField, ThemeMode;
+    show
+        AppBar,
+        BackButton,
+        LicensePage,
+        MaterialApp,
+        NavigationBar,
+        TextDirection,
+        TextField,
+        ThemeMode;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ketoclub/app.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/l10n/generated/app_localizations_en.dart';
+import 'package:ketoclub/models/failures.dart';
+import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/scanned_menu.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/screens/drinks_guide_screen.dart' show drinksRoutePath;
+import 'package:ketoclub/screens/licences_screen.dart';
+import 'package:ketoclub/screens/map_screen.dart';
 import 'package:ketoclub/screens/menu_screen.dart';
+import 'package:ketoclub/screens/not_found_screen.dart';
+import 'package:ketoclub/screens/saved_screen.dart';
 import 'package:ketoclub/screens/scan_screen.dart';
 import 'package:ketoclub/screens/settings_screen.dart';
+import 'package:ketoclub/screens/terms_screen.dart';
 import 'package:ketoclub/screens/venue_search_screen.dart';
+import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
+import 'package:ketoclub/services/storage/menu_cache.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
+import 'package:ketoclub/services/venue/venue_ref_resolver.dart';
 import 'package:ketoclub/state/app_dependencies.dart';
 import 'package:ketoclub/state/scan_controller.dart';
 import 'package:ketoclub/state/settings_controller.dart';
@@ -21,6 +39,7 @@ import 'package:ketoclub/state/venue_search_controller.dart';
 import 'package:ketoclub/utils/constants.dart';
 import 'package:ketoclub/utils/venue_route.dart';
 import 'package:ketoclub/widgets/app_shell.dart';
+import 'package:ketoclub/widgets/content_width.dart';
 import 'package:ketoclub/widgets/route_title.dart';
 import 'package:provider/provider.dart';
 
@@ -29,22 +48,68 @@ import 'fakes/fake_app_dependencies.dart';
 /// The English strings this file reads expected copy from.
 final AppLocalizations _en = AppLocalizationsEn();
 
+/// What a reload hands the app once it has announced [routeName] to a
+/// browser (issue #635).
+///
+/// Flutter's web engine writes the address with the expression below
+/// (`routeInformationUpdated` in its `window.dart`, copied here): the
+/// route's name, decoded once. A reload then starts the app at that
+/// address's path and query string; a fragment is the page's own and is
+/// not handed back.
+String _browserAddress(String routeName) {
+  final uri = Uri.parse(routeName);
+  final written = Uri.decodeComponent(
+    Uri(
+      path: uri.path.isEmpty ? '/' : uri.path,
+      queryParameters: uri.queryParametersAll.isEmpty
+          ? null
+          : uri.queryParametersAll,
+      fragment: uri.fragment.isEmpty ? null : uri.fragment,
+    ).toString(),
+  );
+  final fragment = written.indexOf('#');
+  return fragment == -1 ? written : written.substring(0, fragment);
+}
+
+/// Settles the app and opens Explore from the map (issue #653), as a
+/// person does: the link on the map's no-restaurants card.
+Future<void> _openExplore(WidgetTester tester) async {
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(_en.mapExploreLink));
+  await tester.pumpAndSettle();
+  expect(find.byType(VenueSearchScreen), findsOneWidget);
+}
+
 void main() {
   group('KetoClubApp', () {
-    testWidgets('shows the logo mark, labelled with the app name, on launch', (
-      tester,
-    ) async {
-      // Arrange: the real app on top of faked services.
+    testWidgets('opens on the restaurant map (issue #653)', (tester) async {
+      // Arrange / Act
       await tester.pumpWidget(
         KetoClubApp(dependencies: FakeAppDependencies().dependencies),
       );
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.byType(MapScreen), findsOneWidget);
+      expect(find.byType(VenueSearchScreen), findsNothing);
+    });
+
+    testWidgets('Explore shows the logo mark, labelled with the app name', (
+      tester,
+    ) async {
+      // Arrange: the real app on top of faked services, Explore opened
+      // from the map (issue #653).
+      await tester.pumpWidget(
+        KetoClubApp(dependencies: FakeAppDependencies().dependencies),
+      );
+      await _openExplore(tester);
       // Assert: the logo mark (#232) carries the name as its label.
       final handle = tester.ensureSemantics();
       expect(find.bySemanticsLabel(appName), findsOneWidget);
       handle.dispose();
     });
 
-    testWidgets('the Explore tab is selected on launch', (tester) async {
+    testWidgets('the Map tab is selected on launch', (tester) async {
       // Arrange / Act
       await tester.pumpWidget(
         KetoClubApp(dependencies: FakeAppDependencies().dependencies),
@@ -53,7 +118,7 @@ void main() {
 
       // Assert
       final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
-      expect(bar.selectedIndex, equals(AppShell.exploreIndex));
+      expect(bar.selectedIndex, equals(AppShell.mapIndex));
     });
 
     testWidgets('renders RTL once a stored Hebrew language tag has loaded', (
@@ -159,10 +224,8 @@ void main() {
       expect(app.themeMode, equals(ThemeMode.dark));
     });
 
-    testWidgets('listing Explore results scores them with the rule engine '
-        'alone, never the routing classifier (issue #42, D13, D21)', (
-      tester,
-    ) async {
+    testWidgets('listing Explore results fetches no menu and classifies '
+        'nothing (D39)', (tester) async {
       // Arrange: the real Explore route over faked services, so this
       // checks the wiring in generateRoute, not a controller built by
       // hand.
@@ -172,19 +235,17 @@ void main() {
         Venue(ref: ref, name: 'Ember'),
       ]);
       await tester.pumpWidget(KetoClubApp(dependencies: fakes.dependencies));
-      await tester.pumpAndSettle();
+      await _openExplore(tester);
 
       // Act: the list lands; nothing is tapped.
       await tester.tap(find.byTooltip(_en.discoveryUseLocation));
       await tester.pumpAndSettle();
 
-      // Assert: the automatic quick score fetched the one venue and
-      // classified it with the estimate engine only; with every card
-      // attempted there is nothing left to offer the tap for.
-      expect(fakes.repository.loadCalls.single.ref, ref);
-      expect(fakes.estimateClassifier.calls, hasLength(1));
+      // Assert: the card is listed, and no menu was fetched or
+      // classified for it: the quick score is gone.
+      expect(find.text('Ember', skipOffstage: false), findsOneWidget);
+      expect(fakes.repository.loadCalls, isEmpty);
       expect(fakes.classifier.calls, isEmpty);
-      expect(find.text(_en.discoveryEstimateList), findsNothing);
     });
 
     testWidgets('the Explore controller, query and results survive a tab '
@@ -198,7 +259,7 @@ void main() {
         ),
       ]);
       await tester.pumpWidget(KetoClubApp(dependencies: fakes.dependencies));
-      await tester.pumpAndSettle();
+      await _openExplore(tester);
       VenueSearchController explore() => Provider.of<VenueSearchController>(
         tester.element(find.byType(VenueSearchScreen)),
         listen: false,
@@ -207,9 +268,9 @@ void main() {
       await tester.enterText(find.byType(TextField), 'sushi');
       await tester.testTextInput.receiveAction(TextInputAction.search);
       await tester.pumpAndSettle();
-      // The list is a sliver (issue #446), and on this 800x600 surface the
-      // first-launch banner leaves it just under the fold: built, in the
-      // scroll view's cache, but offstage to a finder.
+      // The list is a sliver (issue #446), and on this 800x600 surface it
+      // may sit just under the fold: built, in the scroll view's cache, but
+      // offstage to a finder.
       final sushiBar = find.text('Sushi Bar', skipOffstage: false);
       expect(sushiBar, findsOneWidget);
 
@@ -221,8 +282,8 @@ void main() {
       await tester.tap(tab(_en.navSaved));
       await tester.pumpAndSettle();
       expect(find.byType(VenueSearchScreen), findsNothing);
-      await tester.tap(tab(_en.navExplore));
-      await tester.pumpAndSettle();
+      await tester.tap(tab(_en.mapNavLabel));
+      await _openExplore(tester);
 
       // Assert: the same controller, its query in a new field, its list.
       expect(explore(), same(before));
@@ -340,7 +401,7 @@ void main() {
       matching: find.text(label),
     );
 
-    testWidgets('browser Back after switching to Saved lands on Explore', (
+    testWidgets('browser Back after switching to Saved lands on the map', (
       tester,
     ) async {
       // Arrange
@@ -350,7 +411,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(tab(_en.navSaved));
       await tester.pumpAndSettle();
-      expect(find.byType(VenueSearchScreen), findsNothing);
+      expect(find.byType(MapScreen), findsNothing);
 
       // Act: what the engine sends for the browser's Back button.
       final handled = await tester.binding.handlePopRoute();
@@ -358,9 +419,9 @@ void main() {
 
       // Assert
       expect(handled, isTrue);
-      expect(find.byType(VenueSearchScreen), findsOneWidget);
+      expect(find.byType(MapScreen), findsOneWidget);
       final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
-      expect(bar.selectedIndex, equals(AppShell.exploreIndex));
+      expect(bar.selectedIndex, equals(AppShell.mapIndex));
     });
 
     testWidgets('menu, its Settings action, then Explore leaves no menu '
@@ -373,8 +434,8 @@ void main() {
       await tester.pumpAndSettle();
       final navigator =
           tester.state<NavigatorState>(find.byType(Navigator).first)..pushNamed(
-            '/venue/wolt/hamosad',
-            arguments: const VenueOpenHint(name: 'Hamosad'),
+            '/venue/wolt/inventa',
+            arguments: const VenueOpenHint(name: 'Inventa'),
           );
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip(_en.actionOpenSettings));
@@ -382,11 +443,11 @@ void main() {
       expect(find.byType(SettingsScreen), findsOneWidget);
 
       // Act
-      await tester.tap(tab(_en.navExplore));
+      await tester.tap(tab(_en.mapNavLabel));
       await tester.pumpAndSettle();
 
       // Assert: Explore alone, with no menu kept beneath it.
-      expect(find.byType(VenueSearchScreen), findsOneWidget);
+      expect(find.byType(MapScreen), findsOneWidget);
       expect(find.byType(MenuScreen, skipOffstage: false), findsNothing);
       expect(navigator.canPop(), isFalse);
     });
@@ -402,8 +463,8 @@ void main() {
       tester
           .state<NavigatorState>(find.byType(Navigator).first)
           .pushNamed(
-            '/venue/wolt/hamosad',
-            arguments: const VenueOpenHint(name: 'Hamosad'),
+            '/venue/wolt/inventa',
+            arguments: const VenueOpenHint(name: 'Inventa'),
           );
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip(_en.actionOpenSettings));
@@ -448,7 +509,7 @@ void main() {
       );
 
       // Assert: the Explore tab names itself.
-      expect(titles.last, documentTitle(_en.navExplore));
+      expect(titles.last, documentTitle(_en.mapNavLabel));
 
       // Act / Assert: a pushed tab root, then the drinks guide.
       navigator.pushReplacementNamed(settingsRoutePath);
@@ -461,16 +522,530 @@ void main() {
       await tester.pumpAndSettle();
       expect(titles.last, documentTitle(_en.navSettings));
 
-      // Act / Assert: a venue route is titled with the name the card passed.
-      navigator.pushNamed(
-        '/venue/wolt/hamosad',
-        arguments: const VenueOpenHint(name: 'Hamosad'),
-      );
+      // Act / Assert: the terms page names itself (issue #604).
+      navigator.pushNamed(termsRoutePath);
       await tester.pumpAndSettle();
-      expect(titles.last, documentTitle('Hamosad'));
+      expect(titles.last, documentTitle(_en.termsTitle));
       navigator.pop();
       await tester.pumpAndSettle();
       expect(titles.last, documentTitle(_en.navSettings));
+
+      // Act / Assert: a venue route is titled with the name the card passed.
+      navigator.pushNamed(
+        '/venue/wolt/inventa',
+        arguments: const VenueOpenHint(name: 'Inventa'),
+      );
+      await tester.pumpAndSettle();
+      expect(titles.last, documentTitle('Inventa'));
+      navigator.pop();
+      await tester.pumpAndSettle();
+      expect(titles.last, documentTitle(_en.navSettings));
+
+      // Act / Assert: the licences page names itself (issue #611).
+      navigator.pushNamed(licencesRoutePath);
+      await tester.pumpAndSettle();
+      expect(titles.last, documentTitle(_en.settingsAboutLicences));
+      navigator.pop();
+      await tester.pumpAndSettle();
+
+      // Act / Assert: a scan or paste no longer on this device is titled
+      // after its source, never the bare app name (issues #595, #609).
+      navigator.pushNamed('/venue/scan/abc123');
+      await tester.pumpAndSettle();
+      expect(titles.last, documentTitle(_en.sourceScanOrPaste));
+      navigator.pop();
+      await tester.pumpAndSettle();
+
+      // Act / Assert: so is a website menu, after its host.
+      navigator.pushNamed(
+        venueRoutePath(
+          const VenueRef(
+            source: MenuSource.website,
+            platformId: 'https://cafe-noir.co.il/menu',
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(titles.last, documentTitle('cafe-noir.co.il'));
+    });
+
+    testWidgets('a page that could not show its menu is titled as the page '
+        'is, never by the link (issue #606)', (tester) async {
+      // Arrange
+      final titles = <String>[];
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+            if (call.method ==
+                'SystemChrome.setApplicationSwitcherDescription') {
+              final args = call.arguments as Map<Object?, Object?>;
+              titles.add(args['label']! as String);
+            }
+            return null;
+          });
+      addTearDown(
+        () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(SystemChannels.platform, null),
+      );
+      const blocked = VenueRef(
+        source: MenuSource.wolt,
+        platformId: 'some-venue',
+      );
+      const gone = VenueRef(source: MenuSource.scan, platformId: 'abc123');
+      final fakes = FakeAppDependencies();
+      fakes.repository
+        ..stub(
+          blocked,
+          const MenuFetchFailed(
+            reason: MenuFetchFailureReason.blockedByBrowser,
+          ),
+        )
+        ..stub(
+          gone,
+          const MenuFetchFailed(reason: MenuFetchFailureReason.scanNotSaved),
+        );
+      await tester.pumpWidget(KetoClubApp(dependencies: fakes.dependencies));
+      await tester.pumpAndSettle();
+      final navigator = tester.state<NavigatorState>(
+        find.byType(Navigator).first,
+      );
+
+      // Act / Assert: while it loads the tab reads the name the link
+      // spells, then the page's own title; never the slug.
+      expect(titles.last, documentTitle(_en.mapNavLabel));
+      navigator.pushNamed(venueRoutePath(blocked));
+      await tester.pump();
+      expect(titles.last, documentTitle('Some Venue'));
+      await tester.pumpAndSettle();
+      expect(titles.last, documentTitle(_en.fetchFailedBlockedByBrowserTitle));
+      expect(titles, isNot(contains(documentTitle('some-venue'))));
+      navigator.pop();
+      await tester.pumpAndSettle();
+      navigator.pushNamed(venueRoutePath(gone));
+      await tester.pumpAndSettle();
+      expect(titles.last, documentTitle(_en.fetchFailedScanNotSavedTitle));
+    });
+  });
+
+  group('/terms (issue #604)', () {
+    for (final backend in [false, true]) {
+      testWidgets('opens the terms page under the Settings tab, for a build '
+          '${backend ? 'with' : 'without'} a backend', (tester) async {
+        // Arrange
+        final fakes = FakeAppDependencies()..backendConfigured = backend;
+        await tester.pumpWidget(KetoClubApp(dependencies: fakes.dependencies));
+        await tester.pumpAndSettle();
+
+        // Act
+        tester
+            .state<NavigatorState>(find.byType(Navigator).first)
+            .pushNamed(termsRoutePath);
+        await tester.pumpAndSettle();
+
+        // Assert: the page, its tab, and the text of this build.
+        expect(find.byType(TermsScreen), findsOneWidget);
+        final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
+        expect(bar.selectedIndex, AppShell.settingsIndex);
+        expect(
+          find.text(_en.termsMenusOnDevice),
+          backend ? findsNothing : findsOneWidget,
+        );
+        expect(
+          find.text(_en.termsMenusServer),
+          backend ? findsOneWidget : findsNothing,
+        );
+      });
+    }
+
+    testWidgets('a deep link to /terms opens it over Explore', (tester) async {
+      // Arrange
+      final dependencies = FakeAppDependencies().dependencies;
+
+      // Act
+      final routes = generateInitialRoutes(termsRoutePath, dependencies);
+
+      // Assert
+      expect(routes, hasLength(2));
+      expect(routes.last.settings.name, termsRoutePath);
+    });
+  });
+
+  group('one name per menu (issue #609)', () {
+    testWidgets('an unnamed paste is titled by its first dishes, as the '
+        'Recent list names it', (tester) async {
+      // Arrange
+      final titles = <String>[];
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+            if (call.method ==
+                'SystemChrome.setApplicationSwitcherDescription') {
+              final args = call.arguments as Map<Object?, Object?>;
+              titles.add(args['label']! as String);
+            }
+            return null;
+          });
+      addTearDown(
+        () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(SystemChannels.platform, null),
+      );
+      const ref = VenueRef(source: MenuSource.scan, platformId: 'feed');
+      final fakes = FakeAppDependencies();
+      fakes.repository.seedCache(
+        CachedMenu(
+          menu: Menu(
+            venueRef: ref,
+            currency: 'ILS',
+            fetchedAt: DateTime.now().toUtc(),
+            categories: const [
+              MenuCategory(
+                id: 'c1',
+                name: 'תפריט שהודבק',
+                dishes: [
+                  Dish(
+                    id: 'a',
+                    name: 'סלט יווני',
+                    description: '',
+                    price: 0,
+                    options: [],
+                  ),
+                  Dish(
+                    id: 'b',
+                    name: 'חומוס',
+                    description: '',
+                    price: 0,
+                    options: [],
+                  ),
+                  Dish(
+                    id: 'c',
+                    name: 'שניצל',
+                    description: '',
+                    price: 0,
+                    options: [],
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      );
+      await tester.pumpWidget(KetoClubApp(dependencies: fakes.dependencies));
+      await tester.pumpAndSettle();
+
+      // Act
+      tester
+          .state<NavigatorState>(find.byType(Navigator).first)
+          .pushNamed(venueRoutePath(ref));
+      await tester.pumpAndSettle();
+
+      // Assert: the tab and the header say the same name, and the label
+      // under it names the source, not the name again.
+      const name = 'סלט יווני, חומוס…';
+      expect(titles.last, documentTitle(name));
+      expect(find.text(name), findsOneWidget);
+      expect(find.textContaining('${_en.sourcePasted} · '), findsOneWidget);
+      expect(find.text(_en.sourcePasted), findsNothing);
+    });
+  });
+
+  group('/licences (issue #611)', () {
+    testWidgets('opens the themed licences page under the Settings tab', (
+      tester,
+    ) async {
+      // Arrange
+      await tester.pumpWidget(
+        KetoClubApp(dependencies: FakeAppDependencies().dependencies),
+      );
+      await tester.pumpAndSettle();
+
+      // Act
+      tester
+          .state<NavigatorState>(find.byType(Navigator).first)
+          .pushNamed(licencesRoutePath);
+      await tester.pumpAndSettle();
+
+      // Assert: the page, its tab, and the title the Settings entry uses.
+      expect(find.byType(LicencesScreen), findsOneWidget);
+      expect(find.byType(LicensePage), findsNothing);
+      final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
+      expect(bar.selectedIndex, AppShell.settingsIndex);
+      expect(
+        find.descendant(
+          of: find.byType(AppBar),
+          matching: find.text(_en.settingsAboutLicences),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a deep link to /licences opens it over Explore', (
+      tester,
+    ) async {
+      // Arrange
+      final dependencies = FakeAppDependencies().dependencies;
+
+      // Act
+      final routes = generateInitialRoutes(licencesRoutePath, dependencies);
+
+      // Assert
+      expect(routes, hasLength(2));
+      expect(routes.last.settings.name, licencesRoutePath);
+    });
+  });
+
+  group('desktop alignment (issue #593)', () {
+    for (final (path, title) in <(String, String)>[
+      (settingsRoutePath, _en.settingsTitle),
+      (savedRoutePath, _en.myPlacesTitle),
+      (scanRoutePath, _en.scanTitle),
+    ]) {
+      testWidgets('at 1440 px the $path title sits over its column', (
+        tester,
+      ) async {
+        // Arrange
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = const Size(1440, 900);
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(
+          KetoClubApp(dependencies: FakeAppDependencies().dependencies),
+        );
+        await tester.pumpAndSettle();
+
+        // Act
+        tester
+            .state<NavigatorState>(find.byType(Navigator).first)
+            .pushReplacementNamed(path);
+        await tester.pumpAndSettle();
+
+        // Assert: the column is centred beside the rail, and the title
+        // starts within a few pixels of its left edge, not at x≈100.
+        final column = tester.getRect(
+          find
+              .descendant(
+                of: find.byType(ContentWidth),
+                matching: find.byType(ConstrainedBox),
+              )
+              .first,
+        );
+        expect(column.width, contentMaxWidth);
+        final heading = tester.getRect(
+          find.descendant(of: find.byType(AppBar), matching: find.text(title)),
+        );
+        expect(heading.left, greaterThanOrEqualTo(column.left));
+        expect(heading.left, lessThan(column.left + 24));
+      });
+    }
+  });
+
+  group('unknown addresses (issue #595)', () {
+    /// Starts the app as a browser would on [path].
+    Future<void> launchAt(WidgetTester tester, String path) async {
+      tester.binding.platformDispatcher.defaultRouteNameTestValue = path;
+      addTearDown(
+        tester.binding.platformDispatcher.clearDefaultRouteNameTestValue,
+      );
+      await tester.pumpWidget(
+        KetoClubApp(dependencies: FakeAppDependencies().dependencies),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    for (final path in ['/nonsense', '/venue/foo/bar', '/venue/wolt']) {
+      testWidgets('a link to $path opens the not-found page over Explore', (
+        tester,
+      ) async {
+        // Act
+        await launchAt(tester, path);
+
+        // Assert
+        expect(find.byType(NotFoundScreen), findsOneWidget);
+        expect(find.text(_en.notFoundTitle), findsOneWidget);
+        expect(find.text(_en.notFoundBody), findsOneWidget);
+        expect(find.byType(MapScreen), findsNothing);
+
+        // Act: its one action goes home.
+        await tester.tap(find.text(_en.notFoundAction));
+        await tester.pumpAndSettle();
+
+        // Assert
+        expect(find.byType(NotFoundScreen), findsNothing);
+        expect(find.byType(MapScreen), findsOneWidget);
+      });
+    }
+
+    testWidgets('a link to /recent opens the Recent tab, which lives at '
+        '/saved (issue #624)', (tester) async {
+      // Act
+      await launchAt(tester, recentRoutePath);
+
+      // Assert: the tab itself, under its own address, and alone as any
+      // tab opened by its address is (issue #628).
+      expect(find.byType(NotFoundScreen), findsNothing);
+      expect(find.byType(SavedScreen), findsOneWidget);
+      final route = ModalRoute.of(tester.element(find.byType(SavedScreen)))!;
+      expect(route.settings.name, savedRoutePath);
+      expect(route.isFirst, isTrue);
+    });
+
+    test(
+      'generateRoute answers /recent with the /saved route (issue #624)',
+      () {
+        // Arrange
+        final dependencies = FakeAppDependencies().dependencies;
+
+        // Act
+        final route = generateRoute(
+          const RouteSettings(name: recentRoutePath),
+          dependencies,
+        );
+
+        // Assert
+        expect(route, isNotNull);
+        expect(route!.settings.name, savedRoutePath);
+      },
+    );
+
+    testWidgets('Back from the not-found page lands on Explore', (
+      tester,
+    ) async {
+      // Arrange
+      await launchAt(tester, '/nonsense');
+
+      // Act
+      final handled = await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(handled, isTrue);
+      expect(find.byType(MapScreen), findsOneWidget);
+    });
+
+    testWidgets('a known deep link still opens its own route', (tester) async {
+      // Act
+      await launchAt(tester, settingsRoutePath);
+
+      // Assert
+      expect(find.byType(SettingsScreen), findsOneWidget);
+      expect(find.byType(NotFoundScreen), findsNothing);
+    });
+
+    testWidgets('a query string on the home page is still the home page', (
+      tester,
+    ) async {
+      // Act
+      await launchAt(tester, '/?utm_source=x');
+
+      // Assert
+      expect(find.byType(MapScreen), findsOneWidget);
+      expect(find.byType(NotFoundScreen), findsNothing);
+    });
+
+    testWidgets('pushing an unknown name in the app opens the not-found '
+        'page', (tester) async {
+      // Arrange
+      await launchAt(tester, '/');
+
+      // Act
+      tester
+          .state<NavigatorState>(find.byType(Navigator).first)
+          .pushNamed('/nope');
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.byType(NotFoundScreen), findsOneWidget);
+    });
+
+    test('generateInitialRoutes keeps Explore under a deep link to a page', () {
+      // Arrange
+      final dependencies = FakeAppDependencies().dependencies;
+
+      // Act
+      final home = generateInitialRoutes('/', dependencies);
+      final menu = generateInitialRoutes('/venue/wolt/x', dependencies);
+      final unknown = generateInitialRoutes('/x/y', dependencies);
+      final terms = generateInitialRoutes(termsRoutePath, dependencies);
+
+      // Assert
+      expect(home.map((r) => r.settings.name), ['/']);
+      expect(menu.map((r) => r.settings.name), ['/', '/venue/wolt/x']);
+      expect(unknown.map((r) => r.settings.name), ['/', '/x/y']);
+      expect(terms.map((r) => r.settings.name), ['/', termsRoutePath]);
+    });
+
+    test("generateInitialRoutes opens a tab's own address as that tab "
+        'alone (#628)', () {
+      // Arrange
+      final dependencies = FakeAppDependencies().dependencies;
+
+      for (final path in [scanRoutePath, savedRoutePath, settingsRoutePath]) {
+        // Act
+        final routes = generateInitialRoutes(path, dependencies);
+        final withQuery = generateInitialRoutes('$path?x=1', dependencies);
+
+        // Assert
+        expect(isTabRootPath(path), isTrue, reason: path);
+        expect(routes.map((r) => r.settings.name), [path], reason: path);
+        expect(withQuery, hasLength(1), reason: '$path?x=1');
+      }
+      expect(isTabRootPath('/'), isFalse);
+      expect(isTabRootPath(termsRoutePath), isFalse);
+      expect(isTabRootPath('/venue/wolt/x'), isFalse);
+    });
+
+    test('generateInitialRoutes opens /recent as the Recent tab alone, at '
+        '/saved (#624, #628)', () {
+      // Arrange
+      final dependencies = FakeAppDependencies().dependencies;
+
+      // Act
+      final routes = generateInitialRoutes(recentRoutePath, dependencies);
+
+      // Assert
+      expect(isTabRootPath(recentRoutePath), isTrue);
+      expect(routes.map((r) => r.settings.name), [savedRoutePath]);
+    });
+
+    for (final (path, screen, index) in <(String, Type, int)>[
+      (scanRoutePath, ScanScreen, AppShell.scanIndex),
+      (savedRoutePath, SavedScreen, AppShell.savedIndex),
+      (settingsRoutePath, SettingsScreen, AppShell.settingsIndex),
+    ]) {
+      testWidgets('$path opened by its address has no Back arrow, as from '
+          'the navigation bar, and Back lands on Explore (#628)', (
+        tester,
+      ) async {
+        // Act: as a browser does on that address, or on a reload there.
+        await launchAt(tester, path);
+
+        // Assert: the tab, selected, with nothing to go back to in its
+        // title row.
+        expect(find.byType(screen), findsOneWidget);
+        expect(find.byType(BackButton), findsNothing);
+        expect(find.byTooltip('Back'), findsNothing);
+        final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
+        expect(bar.selectedIndex, index);
+        final navigator = tester.state<NavigatorState>(
+          find.byType(Navigator).first,
+        );
+        expect(navigator.canPop(), isFalse);
+
+        // Act: the browser's Back.
+        final handled = await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+
+        // Assert: Explore, not out of the app.
+        expect(handled, isTrue);
+        expect(find.byType(MapScreen), findsOneWidget);
+        expect(find.byType(screen), findsNothing);
+      });
+    }
+
+    testWidgets('a deep link to a page under a tab keeps its Back arrow '
+        '(#628)', (tester) async {
+      // Act
+      await launchAt(tester, termsRoutePath);
+
+      // Assert: the terms page is no tab root: Back goes to Explore.
+      expect(find.byType(TermsScreen), findsOneWidget);
+      expect(find.byType(BackButton), findsOneWidget);
     });
   });
 
@@ -536,6 +1111,284 @@ void main() {
         venueRefFromPath('/venue/website/https%3A%2F%2Fcafe.co.il%2F%D7'),
         isNull,
       );
+      expect(
+        venueRefFromPath('/venue/website/https%3A%2F%2Fcafe.co.il%2'),
+        isNull,
+      );
+      expect(venueRefFromPath('/venue/website/caf%'), isNull);
+    });
+
+    test('forgives one trailing slash on a venue path (issue #635)', () {
+      // Assert
+      expect(
+        venueRefFromPath('/venue/wolt/hamosad/'),
+        const VenueRef(source: MenuSource.wolt, platformId: 'hamosad'),
+      );
+      expect(venueRefFromPath('/venue/wolt/hamosad//'), isNull);
+      expect(venueRefFromPath('/venue/wolt/a/b'), isNull);
+    });
+  });
+
+  group("a website menu's address (issue #635)", () {
+    /// The site addresses a person might paste: a path, a query string,
+    /// escapes inside one, a fragment, a port, Hebrew letters, a bare host.
+    const sites = <String>[
+      'https://cafe-example.co.il/menu',
+      'https://cafe-example.co.il/menu?lang=he&table=4',
+      'https://cafe-example.co.il/menu?q=a%26b%3Dc&next=%2Fhome%3Fx',
+      'https://cafe-example.co.il/menu#lunch',
+      'https://cafe-example.co.il:443/menu/',
+      'http://cafe-example.co.il:80/menu?lang=he',
+      'https://cafe-example.co.il/תפריט/צהריים?שם=ערב',
+      'https://cafe-example.co.il/a%2Fb/50%25-off',
+      'https://cafe-example.co.il',
+      'https://WWW.Cafe-Example.co.il/Menu.pdf',
+    ];
+
+    for (final site in sites) {
+      test('$site is read back from the route the app writes and from the '
+          'address the browser shows', () {
+        // Arrange: the reference Explore's field makes of it.
+        final ref = VenueRefResolver.resolve(site)!;
+        expect(ref.source, MenuSource.website);
+
+        // Act
+        final written = venueRoutePath(ref);
+        final shown = _browserAddress(written);
+
+        // Assert: both forms name the same menu, and the browser's is the
+        // site's address unescaped, which is why it has to be read whole.
+        expect(venueRefFromPath(written), ref, reason: written);
+        expect(venueRefFromPath(shown), ref, reason: shown);
+        expect(shown, '/venue/website/${ref.platformId}');
+      });
+    }
+
+    test('the address in the browser keeps the path and the query string of '
+        'the site', () {
+      // Act
+      final shown = _browserAddress(
+        venueRoutePath(
+          const VenueRef(
+            source: MenuSource.website,
+            platformId: 'https://cafe-example.co.il/menu?lang=he&q=a%26b',
+          ),
+        ),
+      );
+
+      // Assert
+      expect(
+        shown,
+        '/venue/website/https://cafe-example.co.il/menu?lang=he&q=a%26b',
+      );
+      expect(
+        venueRefFromPath(shown)?.platformId,
+        'https://cafe-example.co.il/menu?lang=he&q=a%26b',
+      );
+    });
+
+    test('an address typed by hand is stored as Explore stores it', () {
+      // Assert: a trailing slash, capitals in the host, a default port and
+      // a fragment name the same page.
+      for (final typed in <String>[
+        '/venue/website/https://cafe-example.co.il/menu/',
+        '/venue/website/https://Cafe-Example.co.il/menu',
+        '/venue/website/HTTPS://cafe-example.co.il:443/menu#top',
+        // What a web server that merges slashes leaves of `https://`.
+        '/venue/website/https:/cafe-example.co.il/menu',
+      ]) {
+        expect(
+          venueRefFromPath(typed)?.platformId,
+          'https://cafe-example.co.il/menu',
+          reason: typed,
+        );
+      }
+    });
+
+    test('text that is no website address is kept, so the menu screen can '
+        'say the site cannot be read', () {
+      // Assert
+      expect(
+        venueRefFromPath('/venue/website/not-a-site'),
+        const VenueRef(source: MenuSource.website, platformId: 'not-a-site'),
+      );
+      expect(
+        venueRefFromPath('/venue/website/https://localhost/menu')?.platformId,
+        'https://localhost/menu',
+      );
+      expect(venueRefFromPath('/venue/website/'), isNull);
+      expect(venueRefFromPath('/venue/website'), isNull);
+    });
+
+    test('generateRoute names the route as the app writes it, whichever '
+        'form it was asked in', () {
+      // Arrange
+      final dependencies = FakeAppDependencies().dependencies;
+      const ref = VenueRef(
+        source: MenuSource.website,
+        platformId: 'https://cafe-example.co.il/menu?q=a%26b',
+      );
+      final written = venueRoutePath(ref);
+      const hint = VenueOpenHint(name: 'Cafe');
+
+      // Act
+      final fromApp = generateRoute(
+        RouteSettings(name: written, arguments: hint),
+        dependencies,
+      );
+      final fromBrowser = generateRoute(
+        RouteSettings(name: _browserAddress(written), arguments: hint),
+        dependencies,
+      );
+
+      // Assert: announced under this name, the browser shows the same
+      // address again; under the unescaped one it would decode `%26`.
+      expect(fromApp!.settings.name, written);
+      expect(fromBrowser!.settings.name, written);
+      expect(fromBrowser.settings.arguments, hint);
+      expect(
+        _browserAddress(fromBrowser.settings.name!),
+        isNot(contains('&b')),
+      );
+    });
+
+    testWidgets('a reload at the address the browser shows opens the same '
+        'menu over Explore', (tester) async {
+      // Arrange: a site whose menu the repository knows.
+      const ref = VenueRef(
+        source: MenuSource.website,
+        platformId: 'https://cafe-example.co.il/menu?lang=he',
+      );
+      final fakes = FakeAppDependencies();
+      fakes.repository.stub(
+        ref,
+        const MenuFetchFailed(reason: MenuFetchFailureReason.menuNotFound),
+      );
+      tester.binding.platformDispatcher.defaultRouteNameTestValue =
+          '/venue/website/https://cafe-example.co.il/menu?lang=he';
+      addTearDown(
+        tester.binding.platformDispatcher.clearDefaultRouteNameTestValue,
+      );
+
+      // Act
+      await tester.pumpWidget(KetoClubApp(dependencies: fakes.dependencies));
+      await tester.pumpAndSettle();
+
+      // Assert: the menu screen for that site, not the not-found page, and
+      // Explore under it.
+      expect(find.byType(NotFoundScreen), findsNothing);
+      final screen = tester.widget<MenuScreen>(find.byType(MenuScreen));
+      expect(screen.ref, ref);
+      expect(find.text(_en.websiteMenuNotFoundTitle), findsWidgets);
+      final route = ModalRoute.of(tester.element(find.byType(MenuScreen)))!;
+      expect(route.settings.name, venueRoutePath(ref));
+      expect(route.isFirst, isFalse);
+    });
+  });
+
+  group('addresses typed loosely (issue #635)', () {
+    test('canonicalRoutePath drops one trailing slash and the capitals of a '
+        "page's own address", () {
+      // Assert
+      expect(canonicalRoutePath('/'), '/');
+      expect(canonicalRoutePath(''), '');
+      expect(canonicalRoutePath('/recent/'), recentRoutePath);
+      expect(canonicalRoutePath('/RECENT'), recentRoutePath);
+      expect(canonicalRoutePath('/Settings/'), settingsRoutePath);
+      expect(canonicalRoutePath('/SCAN'), scanRoutePath);
+      expect(canonicalRoutePath('/Saved'), savedRoutePath);
+      expect(canonicalRoutePath('/Terms/'), termsRoutePath);
+      expect(canonicalRoutePath('/DRINKS'), drinksRoutePath);
+      expect(canonicalRoutePath('/index.html'), '/');
+      expect(canonicalRoutePath('/INDEX.HTML'), '/');
+      // One slash only, and nothing else is touched: a venue's reference
+      // is case-sensitive.
+      expect(canonicalRoutePath('/recent//'), '/recent/');
+      expect(canonicalRoutePath('/venue/scan/AbC/'), '/venue/scan/AbC');
+      expect(canonicalRoutePath('/Nonsense'), '/Nonsense');
+    });
+
+    test('generateInitialRoutes opens a tab typed with a slash or in '
+        'capitals as that tab alone', () {
+      // Arrange
+      final dependencies = FakeAppDependencies().dependencies;
+
+      for (final (typed, path) in <(String, String)>[
+        ('/recent/', savedRoutePath),
+        ('/RECENT', savedRoutePath),
+        ('/Saved/', savedRoutePath),
+        ('/settings/', settingsRoutePath),
+        ('/SETTINGS', settingsRoutePath),
+        ('/scan/', scanRoutePath),
+        ('/SCAN', scanRoutePath),
+        ('/scan/?x=1', scanRoutePath),
+      ]) {
+        // Act
+        final routes = generateInitialRoutes(typed, dependencies);
+
+        // Assert
+        expect(routes.map((r) => r.settings.name), [path], reason: typed);
+      }
+    });
+
+    test('generateInitialRoutes opens /index.html as Explore alone, and a '
+        'page typed loosely over Explore', () {
+      // Arrange
+      final dependencies = FakeAppDependencies().dependencies;
+
+      // Act
+      final index = generateInitialRoutes('/index.html', dependencies);
+      final terms = generateInitialRoutes('/Terms/', dependencies);
+      final menu = generateInitialRoutes('/venue/wolt/x/', dependencies);
+      final twice = generateInitialRoutes('/recent//', dependencies);
+
+      // Assert
+      expect(index.map((r) => r.settings.name), ['/']);
+      expect(terms.map((r) => r.settings.name), ['/', termsRoutePath]);
+      expect(menu.map((r) => r.settings.name), ['/', '/venue/wolt/x']);
+      expect(twice.map((r) => r.settings.name), ['/', '/recent//']);
+    });
+
+    /// Starts the app as a browser would on [path].
+    Future<void> launchAt(WidgetTester tester, String path) async {
+      tester.binding.platformDispatcher.defaultRouteNameTestValue = path;
+      addTearDown(
+        tester.binding.platformDispatcher.clearDefaultRouteNameTestValue,
+      );
+      await tester.pumpWidget(
+        KetoClubApp(dependencies: FakeAppDependencies().dependencies),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    for (final (path, screen) in <(String, Type)>[
+      ('/recent/', SavedScreen),
+      ('/RECENT', SavedScreen),
+      ('/settings/', SettingsScreen),
+      ('/Scan', ScanScreen),
+      ('/index.html', MapScreen),
+    ]) {
+      testWidgets('$path opens its page, not the not-found page', (
+        tester,
+      ) async {
+        // Act
+        await launchAt(tester, path);
+
+        // Assert: the page, alone, with nothing to go back to.
+        expect(find.byType(NotFoundScreen), findsNothing);
+        expect(find.byType(screen), findsOneWidget);
+        expect(find.byType(BackButton), findsNothing);
+      });
+    }
+
+    testWidgets('an address with two trailing slashes is still not found', (
+      tester,
+    ) async {
+      // Act
+      await launchAt(tester, '/recent//');
+
+      // Assert
+      expect(find.byType(NotFoundScreen), findsOneWidget);
     });
   });
 
@@ -627,7 +1480,6 @@ void main() {
       final dependencies = AppDependencies(
         menuRepository: base.menuRepository,
         menuClassifier: base.menuClassifier,
-        estimateClassifier: base.estimateClassifier,
         settingsStore: base.settingsStore,
         notesStore: base.notesStore,
         clock: base.clock,

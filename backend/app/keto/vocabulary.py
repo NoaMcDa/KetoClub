@@ -128,6 +128,7 @@ class HebrewPrefixAllowed:
     extra_categories: bool
     food_categories: bool
     notice: bool
+    notice_lines: bool
     drink_names: bool
     drink_name_guards: bool
     extra_names: bool
@@ -148,6 +149,8 @@ class DishKindWords:
     food_category_words_he: tuple[str, ...]
     notice_category_words_en: tuple[str, ...]
     notice_category_words_he: tuple[str, ...]
+    notice_line_words_en: tuple[str, ...]
+    notice_line_words_he: tuple[str, ...]
     yellow_drink_triggers_en: tuple[str, ...]
     yellow_drink_triggers_he: tuple[str, ...]
     plain_drink_words_en: tuple[str, ...]
@@ -188,54 +191,85 @@ class Templates:
 
 
 @dataclass(frozen=True, slots=True)
-class PromptText:
-    """The system prompt's parts, as the Dart ``MenuAnalysisPrompt`` builds
-    them (``rolePreamble``, ``outputRules`` and ``dietaryConstraintsPreamble``
-    were cut out of its real output)."""
+class KetonDraft:
+    """Keton's copy the owner approved on 2026-12-08 (was a draft, #523): the ``why``
+    sentences, the hidden-carb ``source`` names and the choose-options line
+    (#525)."""
 
-    prompt_verdict_definitions_template: str
-    prompt_keto_rules_template: str
-    seed_oil_free_prompt_fragment: str
-    dairy_free_prompt_fragment: str
-    carnivore_only_prompt_fragment: str
-    net_carb_limit_placeholder: str
-    role_preamble: str
-    output_rules: str
-    dietary_constraints_preamble: str
-    schema_name: str
+    unsure_key: str
+    """The ``why`` key of an unsure dish."""
+    why_en: tuple[tuple[str, str], ...]
+    """``(rule code or unsure key, sentence)``, English."""
+    why_he: tuple[tuple[str, str], ...]
+    """``(rule code or unsure key, sentence)``, Hebrew."""
+    hidden_carb_sources_en: tuple[tuple[str, str], ...]
+    """``(check flag, source)``, English."""
+    hidden_carb_sources_he: tuple[tuple[str, str], ...]
+    """``(check flag, source)``, Hebrew."""
+    named_why_en: tuple[tuple[str, str], ...]
+    """``(fact or check flag, sentence naming {words})``, English (#548)."""
+    named_why_he: tuple[tuple[str, str], ...]
+    """``(fact or check flag, sentence naming {words})``, Hebrew (#548)."""
+    choose_options_placeholder: str
+    """The placeholder the named values replace in the choose-options line."""
+    choose_options_en: str
+    """The line naming a mandatory choice's keto values (#525), English."""
+    choose_options_he: str
+    """The line naming a mandatory choice's keto values (#525), Hebrew."""
+
+
+@dataclass(frozen=True, slots=True)
+class KetonTemplates:
+    """Keton's reasons and waiter lines (``constants.dart``'s ``keton*``,
+    #523). Each table is ordered ``(key, text)`` pairs in the Dart order,
+    which is the order the lines are shown in."""
+
+    waiter_lines_en: tuple[tuple[str, str], ...]
+    """``(fact, waiter line)``, English. Approved."""
+    waiter_lines_he: tuple[tuple[str, str], ...]
+    """``(fact, waiter line)``, Hebrew. Approved."""
+    hidden_carb_questions_en: tuple[tuple[str, str], ...]
+    """``(check flag, waiter question)``, English. Approved."""
+    hidden_carb_questions_he: tuple[tuple[str, str], ...]
+    """``(check flag, waiter question)``, Hebrew. Approved."""
+    fallback_question_en: str
+    """The fallback question, English. Approved."""
+    fallback_question_he: str
+    """The fallback question, Hebrew. Approved."""
+    draft: KetonDraft
+    """The copy approved on 2026-12-08 (the section keeps its name)."""
+
+
+@dataclass(frozen=True, slots=True)
+class DietaryConstraints:
+    """The constraints the three dietary toggles record (``constants.dart``,
+    issue #56): each toggle's identity in a request's options, which the rule
+    engine looks for (:func:`app.keto.heuristic.classify_heuristic`)."""
+
+    seed_oil_free_constraint: str
+    dairy_free_constraint: str
+    carnivore_only_constraint: str
 
 
 @dataclass(frozen=True, slots=True)
 class Caps:
-    """Numeric limits (``constants.dart`` and two Dart literals)."""
+    """Numeric limits (``constants.dart`` and
+    ``MenuAnalysed.currentSchemaVersion``)."""
 
     max_analysed_dishes: int
     max_why_length: int
     max_modification_length: int
-    min_overlap_word_length: int
     default_net_carb_limit_grams: int
     min_net_carb_limit_grams: int
     max_net_carb_limit_grams: int
-    max_hidden_carbs_per_dish: int
-    parser_schema_version: int
+    analysis_schema_version: int
     max_scan_pages: int
     max_scan_page_bytes: int
 
 
 @dataclass(frozen=True, slots=True)
-class Provenance:
-    """§9.4 rule 3's name fallback (``constants.dart``, issue #277): the
-    normalised stop-words a name match ignores, and the Jaccard threshold
-    ``name_overlap_numerator / name_overlap_denominator``."""
-
-    name_stop_words: tuple[str, ...]
-    name_overlap_numerator: int
-    name_overlap_denominator: int
-
-
-@dataclass(frozen=True, slots=True)
 class ScannedConstants:
-    """The shape a scanned menu is built in (D15)."""
+    """The shape the page reader builds a scanned menu in (D33)."""
 
     scanned_category_id: str
     scanned_category_name_en: str
@@ -259,6 +293,20 @@ class PastedConstants:
 
     pasted_header_max_words: int
     pasted_price_suffix: RegexSource
+    pasted_inline_price: RegexSource
+    """A price in a line's middle (``pastedInlinePrice``, R5)."""
+    section_names_en: tuple[str, ...]
+    section_names_he: tuple[str, ...]
+    menu_title_words: tuple[str, ...]
+    section_names_by_dish_he: Mapping[str, str]
+    """A plural section name that is also a dish's name, with the singular
+    its dishes are called by (``sectionNamesByDishHe``, #621)."""
+    heading_wrap_marks: str
+    heading_wrap_single_marks: str
+    heading_wrap_min_run: int
+    serving_line_words: tuple[str, ...]
+    """The words a line about how a dish is served starts with
+    (``servingLineWords``, #629)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -269,8 +317,13 @@ class WebsiteConstants:
     website_category_name_he: str
     menu_words: tuple[str, ...]
     min_priced_lines: int
+    dish_name_max_words: int
+    dish_description_max_chars: int
+    rating_max: int
     js_only_text_chars: int
     js_only_noscript_text_chars: int
+    platform_hosts: tuple[str, ...]
+    """The delivery and reservation platforms the reader never fetches (#603)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -351,13 +404,16 @@ class Vocabulary:
     option_add_on_group_words_en: tuple[str, ...]
     option_add_on_group_words_he: tuple[str, ...]
     no_prefix_hebrew_triggers: tuple[str, ...]
+    reason_languages: tuple[str, ...]
+    """The interface languages every reason is written in, the keys of
+    ``AnalysedDish.why_by_language`` (``reasonLanguages``, #601, D41)."""
     hebrew_trigger_pattern_example: HebrewPatternExample
     latin_trigger_pattern_example: LatinPatternExample
     dish_kinds: DishKindWords
     templates: Templates
-    prompt: PromptText
+    keton: KetonTemplates
+    dietary: DietaryConstraints
     caps: Caps
-    provenance: Provenance
     scanned: ScannedConstants
     pasted: PastedConstants
     website: WebsiteConstants
@@ -374,12 +430,14 @@ def parse_vocabulary(raw: Any) -> Vocabulary:
     kinds = _obj(root["dishKinds"], "dishKinds")
     prefix = _obj(kinds["hebrewPrefixAllowed"], "hebrewPrefixAllowed")
     templates = _obj(root["templates"], "templates")
-    prompt = _obj(root["prompt"], "prompt")
+    keton = _obj(root["keton"], "keton")
+    keton_draft = _obj(keton["draft"], "keton.draft")
+    dietary = _obj(root["dietary"], "dietary")
     caps = _obj(root["caps"], "caps")
-    provenance = _obj(root["provenance"], "provenance")
     scanned = _obj(root["scanned"], "scanned")
     pasted = _obj(root["pasted"], "pasted")
     suffix = _obj(pasted["pastedPriceSuffix"], "pastedPriceSuffix")
+    inline = _obj(pasted["pastedInlinePrice"], "pastedInlinePrice")
     website = _obj(root["website"], "website")
     weights = _obj(root["ketoScoreWeights"], "ketoScoreWeights")
     he_example = _obj(root["hebrewTriggerPatternExample"], "hebrewExample")
@@ -394,8 +452,8 @@ def parse_vocabulary(raw: Any) -> Vocabulary:
     def template(key: str) -> str:
         return _str(templates[key], f"templates.{key}")
 
-    def prompt_text(key: str) -> str:
-        return _str(prompt[key], f"prompt.{key}")
+    def dietary_text(key: str) -> str:
+        return _str(dietary[key], f"dietary.{key}")
 
     def cap(key: str) -> int:
         return _int(caps[key], f"caps.{key}")
@@ -452,6 +510,7 @@ def parse_vocabulary(raw: Any) -> Vocabulary:
         option_add_on_group_words_en=strs("optionAddOnGroupWordsEn"),
         option_add_on_group_words_he=strs("optionAddOnGroupWordsHe"),
         no_prefix_hebrew_triggers=strs("noPrefixHebrewTriggers"),
+        reason_languages=strs("reasonLanguages"),
         hebrew_trigger_pattern_example=HebrewPatternExample(
             trigger=_str(he_example["trigger"], "trigger"),
             with_prefix=_str(he_example["withPrefix"], "withPrefix"),
@@ -474,6 +533,8 @@ def parse_vocabulary(raw: Any) -> Vocabulary:
             food_category_words_he=kind_strs("foodCategoryWordsHe"),
             notice_category_words_en=kind_strs("noticeCategoryWordsEn"),
             notice_category_words_he=kind_strs("noticeCategoryWordsHe"),
+            notice_line_words_en=kind_strs("noticeLineWordsEn"),
+            notice_line_words_he=kind_strs("noticeLineWordsHe"),
             yellow_drink_triggers_en=kind_strs("yellowDrinkTriggersEn"),
             yellow_drink_triggers_he=kind_strs("yellowDrinkTriggersHe"),
             plain_drink_words_en=kind_strs("plainDrinkWordsEn"),
@@ -497,6 +558,7 @@ def parse_vocabulary(raw: Any) -> Vocabulary:
                 extra_categories=_bool(prefix["extraCategories"], "extraCategories"),
                 food_categories=_bool(prefix["foodCategories"], "foodCategories"),
                 notice=_bool(prefix["notice"], "notice"),
+                notice_lines=_bool(prefix["noticeLines"], "noticeLines"),
                 drink_names=_bool(prefix["drinkNames"], "drinkNames"),
                 drink_name_guards=_bool(prefix["drinkNameGuards"], "drinkNameGuards"),
                 extra_names=_bool(prefix["extraNames"], "extraNames"),
@@ -525,41 +587,66 @@ def parse_vocabulary(raw: Any) -> Vocabulary:
             option_base_modification_en=template("optionBaseModificationEn"),
             option_base_modification_he=template("optionBaseModificationHe"),
         ),
-        prompt=PromptText(
-            prompt_verdict_definitions_template=prompt_text(
-                "promptVerdictDefinitionsTemplate"
+        keton=KetonTemplates(
+            waiter_lines_en=_pairs(keton["waiterLinesEn"], "keton.waiterLinesEn"),
+            waiter_lines_he=_pairs(keton["waiterLinesHe"], "keton.waiterLinesHe"),
+            hidden_carb_questions_en=_pairs(
+                keton["hiddenCarbQuestionsEn"], "keton.hiddenCarbQuestionsEn"
             ),
-            prompt_keto_rules_template=prompt_text("promptKetoRulesTemplate"),
-            seed_oil_free_prompt_fragment=prompt_text("seedOilFreePromptFragment"),
-            dairy_free_prompt_fragment=prompt_text("dairyFreePromptFragment"),
-            carnivore_only_prompt_fragment=prompt_text("carnivoreOnlyPromptFragment"),
-            net_carb_limit_placeholder=prompt_text("netCarbLimitPlaceholder"),
-            role_preamble=prompt_text("rolePreamble"),
-            output_rules=prompt_text("outputRules"),
-            dietary_constraints_preamble=prompt_text("dietaryConstraintsPreamble"),
-            schema_name=prompt_text("schemaName"),
+            hidden_carb_questions_he=_pairs(
+                keton["hiddenCarbQuestionsHe"], "keton.hiddenCarbQuestionsHe"
+            ),
+            fallback_question_en=_str(
+                keton["fallbackQuestionEn"], "keton.fallbackQuestionEn"
+            ),
+            fallback_question_he=_str(
+                keton["fallbackQuestionHe"], "keton.fallbackQuestionHe"
+            ),
+            draft=KetonDraft(
+                unsure_key=_str(keton_draft["unsureKey"], "keton.draft.unsureKey"),
+                why_en=_pairs(keton_draft["whyEn"], "keton.draft.whyEn"),
+                why_he=_pairs(keton_draft["whyHe"], "keton.draft.whyHe"),
+                hidden_carb_sources_en=_pairs(
+                    keton_draft["hiddenCarbSourcesEn"],
+                    "keton.draft.hiddenCarbSourcesEn",
+                ),
+                hidden_carb_sources_he=_pairs(
+                    keton_draft["hiddenCarbSourcesHe"],
+                    "keton.draft.hiddenCarbSourcesHe",
+                ),
+                named_why_en=_pairs(
+                    keton_draft["namedWhyEn"], "keton.draft.namedWhyEn"
+                ),
+                named_why_he=_pairs(
+                    keton_draft["namedWhyHe"], "keton.draft.namedWhyHe"
+                ),
+                choose_options_placeholder=_str(
+                    keton_draft["chooseOptionsPlaceholder"],
+                    "keton.draft.chooseOptionsPlaceholder",
+                ),
+                choose_options_en=_str(
+                    keton_draft["chooseOptionsEn"], "keton.draft.chooseOptionsEn"
+                ),
+                choose_options_he=_str(
+                    keton_draft["chooseOptionsHe"], "keton.draft.chooseOptionsHe"
+                ),
+            ),
+        ),
+        dietary=DietaryConstraints(
+            seed_oil_free_constraint=dietary_text("seedOilFreeConstraint"),
+            dairy_free_constraint=dietary_text("dairyFreeConstraint"),
+            carnivore_only_constraint=dietary_text("carnivoreOnlyConstraint"),
         ),
         caps=Caps(
             max_analysed_dishes=cap("maxAnalysedDishes"),
             max_why_length=cap("maxWhyLength"),
             max_modification_length=cap("maxModificationLength"),
-            min_overlap_word_length=cap("minOverlapWordLength"),
             default_net_carb_limit_grams=cap("defaultNetCarbLimitGrams"),
             min_net_carb_limit_grams=cap("minNetCarbLimitGrams"),
             max_net_carb_limit_grams=cap("maxNetCarbLimitGrams"),
-            max_hidden_carbs_per_dish=cap("maxHiddenCarbsPerDish"),
-            parser_schema_version=cap("parserSchemaVersion"),
+            analysis_schema_version=cap("analysisSchemaVersion"),
             max_scan_pages=cap("maxScanPages"),
             max_scan_page_bytes=cap("maxScanPageBytes"),
-        ),
-        provenance=Provenance(
-            name_stop_words=_strs(provenance["nameStopWords"], "nameStopWords"),
-            name_overlap_numerator=_int(
-                provenance["nameOverlapNumerator"], "nameOverlapNumerator"
-            ),
-            name_overlap_denominator=_int(
-                provenance["nameOverlapDenominator"], "nameOverlapDenominator"
-            ),
         ),
         scanned=ScannedConstants(
             scanned_category_id=_str(scanned["scannedCategoryId"], "id"),
@@ -577,16 +664,39 @@ def parse_vocabulary(raw: Any) -> Vocabulary:
                 case_sensitive=_bool(suffix["caseSensitive"], "caseSensitive"),
                 unicode=_bool(suffix["unicode"], "unicode"),
             ),
+            pasted_inline_price=RegexSource(
+                pattern=_str(inline["pattern"], "pattern"),
+                case_sensitive=_bool(inline["caseSensitive"], "caseSensitive"),
+                unicode=_bool(inline["unicode"], "unicode"),
+            ),
+            section_names_en=_strs(pasted["sectionNamesEn"], "sectionNamesEn"),
+            section_names_he=_strs(pasted["sectionNamesHe"], "sectionNamesHe"),
+            menu_title_words=_strs(pasted["menuTitleWords"], "menuTitleWords"),
+            section_names_by_dish_he=_str_map(
+                pasted["sectionNamesByDishHe"], "sectionNamesByDishHe"
+            ),
+            heading_wrap_marks=_str(pasted["headingWrapMarks"], "headingWrapMarks"),
+            heading_wrap_single_marks=_str(
+                pasted["headingWrapSingleMarks"], "headingWrapSingleMarks"
+            ),
+            heading_wrap_min_run=_int(pasted["headingWrapMinRun"], "headingWrapMinRun"),
+            serving_line_words=_strs(pasted["servingLineWords"], "servingLineWords"),
         ),
         website=WebsiteConstants(
             website_category_name_en=_str(website["websiteCategoryNameEn"], "en"),
             website_category_name_he=_str(website["websiteCategoryNameHe"], "he"),
             menu_words=_strs(website["menuWords"], "menuWords"),
             min_priced_lines=_int(website["minPricedLines"], "minPricedLines"),
+            dish_name_max_words=_int(website["dishNameMaxWords"], "dishNameMaxWords"),
+            dish_description_max_chars=_int(
+                website["dishDescriptionMaxChars"], "dishDescriptionMaxChars"
+            ),
+            rating_max=_int(website["ratingMax"], "ratingMax"),
             js_only_text_chars=_int(website["jsOnlyTextChars"], "jsOnlyTextChars"),
             js_only_noscript_text_chars=_int(
                 website["jsOnlyNoscriptTextChars"], "jsOnlyNoscriptTextChars"
             ),
+            platform_hosts=_strs(website["platformHosts"], "platformHosts"),
         ),
         keto_score_weights=KetoScoreWeights(
             yellow=_float(weights["yellow"], "yellow"),
