@@ -41,6 +41,8 @@ Routes shipped so far:
 | `POST /v1/website/fetch` | #181 | **yes** | **yes** (`WEBSITE_RATE_LIMIT_PER_MINUTE`, and per host) | One restaurant page or PDF for the web build, fetched politely (D19), see below |
 | `POST /v1/menus` | #310 | **yes** (rate limiting only) | **yes** (`RATE_LIMIT_*`) | Stores one opened menu in the anonymous shared store, see below |
 | `GET /v1/menus/{source}/{platform_id}` | #310 | no | no | Reads one stored menu back, see below |
+| `GET /v1/restaurants?bbox=…` | #652 | **yes** (rate limiting only) | **yes** (`RESTAURANTS_RATE_LIMIT_PER_MINUTE`) | The stored menus inside a box that have coordinates, with a food-only score and counts, for a map, see below |
+| `GET /v1/restaurants/{source}/{platform_id}` | #652 | **yes** (rate limiting only) | **yes** (the same bucket) | One of them with its stored menu and analysis, see below |
 | `POST /v1/classify` | #333 | **yes** | **yes** (`KETON_RATE_LIMIT_*`, only for a Keton inference; empty → the rules stamped `rateLimited`) | A complete analysis of a menu the client holds (D25), see below |
 | `POST /v1/text-menu` | #333 | **yes** | **yes** (`KETON_RATE_LIMIT_*`, only for a Keton inference; empty → the rules stamped `rateLimited`) | A pasted menu, read and analysed (D18, D25), see below |
 | `POST /v1/scan` | #334, #506, #507 | **yes** | **yes** (`KETON_RATE_LIMIT_*`, only for a Keton inference; empty → the rules stamped `rateLimited`) | Menu pages read with no tokens (a PDF's text layer, else Tesseract) and analysed like a paste (D33), see below |
@@ -48,8 +50,8 @@ Routes shipped so far:
 | `POST /v1/places/search` | #449 | **yes** (rate limiting only) | **yes** (`PLACE_SEARCH_RATE_LIMIT_PER_MINUTE`) | A typed street geocoded through Photon into at most six places; nothing stored, see below |
 | `GET /v1/admin/metrics` | #539 | no (`Authorization: Bearer <ADMIN_TOKEN>`) | no | Operator only: the classification counters as JSON; 503 `notConfigured` with no `ADMIN_TOKEN`, 401 `unauthorized` without the right token, see below |
 
-The website route, `POST /v1/menus`, the four D25 routes and the street
-search require `X-KetoClub-Install-Id`
+The website route, `POST /v1/menus`, the two restaurant routes, the four
+D25 routes and the street search require `X-KetoClub-Install-Id`
 and enforce a per-install limit (`/v1/scan` spends only Keton's bucket, so
 reading pages, and a rules answer, spend nothing). A missing or malformed
 install id is answered
@@ -1293,13 +1295,17 @@ truncated (D12, #164).
 | `platform_id` | string, 1–512 chars after trimming | The menu's own id (a scan's `scan/<fingerprint>`, a website's address, …) |
 | `venue_name`, `city` | string ≤ 200, or null | Optional |
 | `menu` | object | The client's normalised menu, stored as-is; `dish_count` counts `categories[*].dishes` (0 if the shape is off) |
-| `analysis` | object or null | Optional; a top-level numeric `score` in it becomes the row's `score`, which is otherwise null. The backend computes no verdicts and no score |
+| `analysis` | object or null | Optional; a top-level numeric `score` in it becomes the row's `score`, which is otherwise null. The backend computes no verdicts; its own food-only score is the map's (below) |
+| `latitude`, `longitude` | numbers, or null | Optional, together or not at all (#652): **the restaurant's** coordinates, never the device's. Must lie in Israel's box, latitude 29.4–33.4 and longitude 34.2–35.9 (the street search's `ISRAEL_BBOX`); anything else, a swapped pair or `0,0` included, is 422. A menu without them is stored as before and never shown on the map |
+| `address` | string ≤ 300, or null | Optional (#652) |
+| `place_id` | string ≤ 200, or null | Optional (#652): the place's id in the place search the client used |
 
 The first upload of a venue answers **201** `{"created": true,
 "submission_count": 1}`; a later one answers **200** `{"created": false,
 "submission_count": n}`, keeps `first_seen_at`, moves `last_seen_at` and
-always replaces the menu. A null (or omitted) `venue_name`, `city` or
-`analysis` never erases what an earlier upload stored.
+always replaces the menu. A null (or omitted) `venue_name`, `city`,
+`analysis`, coordinate pair, `address` or `place_id` never erases what an
+earlier upload stored.
 `submission_count` counts uploads, not distinct installs.
 
 `GET /v1/menus/{source}/{platform_id}` answers 200 with `{source,
@@ -1330,6 +1336,76 @@ curl -sS localhost:8000/v1/menus \
 # {"created":true,"submission_count":1}
 curl -sS localhost:8000/v1/menus/website/example.com/menu
 ```
+
+## The map's restaurants (#652)
+
+The read side of the menu store, for a map. A **restaurant** is a
+`stored_menus` row that has coordinates; a row without them is never
+answered by either route. The server learns coordinates from nothing but
+the upload (`POST /v1/menus`, above): it reads nothing from Wolt or 10bis
+(D39), so only scanned, pasted and website menus are ever restaurants, and
+a scan gets its place when the client names it (#651).
+
+**Score and counts are food only (D21)** and are the backend's own
+`app.keto.score.VerdictCounts.of` over the stored menu and the analysis
+`GET /v1/menus` would serve: a drink, an extra or a notice moves no number,
+and an analysis of an engine this server no longer has (#557), or one that
+does not read as the Dart `MenuAnalysed`, gives `score` and `counts` null.
+They are kept on the row (`food_green`, `food_yellow`,
+`food_hidden_carb_yellow`, `food_red`, `food_score`) at every write so the
+area query can filter and order in SQL, and recomputed at startup for every
+row whose `counts_version` is not the current fingerprint of `app/keto`'s
+sources and `vocabulary.json`. A dish's kind is never stored.
+
+`GET /v1/restaurants` query:
+
+| Parameter | Notes |
+|---|---|
+| `bbox` | Required. `west,south,east,north` in degrees (GeoJSON's and Photon's order); west ≤ east, south ≤ north, finite, in range. Anything else is 422 on `["query","bbox"]` and spends no quota |
+| `min_score` | Optional, 0–10: a food-only score at least this high (a restaurant with no score is left out) |
+| `verdict` | Optional, `orderAsIs` or `modifiable`: at least one *food* dish with that verdict |
+| `source` | Optional and repeatable, `scan` or `website` |
+| `limit` | 1–200, default 100 |
+| `offset` | 0–2000, default 0 |
+
+It answers `{restaurants: [...], next_offset}`, best score first, then
+restaurants with no score, newer first within a score; `next_offset` is
+null on the last page. Each restaurant is `{source, platform_id, name,
+city, address, place_id, latitude, longitude, score, counts, dish_count,
+last_seen_at}`, where `counts` is `{green, yellow, hidden_carb_yellow,
+red}` or null.
+
+`GET /v1/restaurants/{source}/{platform_id}` answers the same fields plus
+`menu`, `analysis` (as `GET /v1/menus` serves it), `first_seen_at` and
+`submission_count`; `platform_id` may contain `/`.
+
+Both routes require `X-KetoClub-Install-Id` and spend one per-install,
+minute-only bucket between them (`RESTAURANTS_RATE_LIMIT_PER_MINUTE`, 60);
+the id is then dropped. No response carries it or anything else that names
+who uploaded a menu, and it is never logged, not even truncated.
+
+| Status | `reason` | When |
+|---|---|---|
+| 400 | `badResponse` | Missing or malformed install id, or an inbound `Authorization` header |
+| 404 | `restaurantNotFound` | One restaurant: no row for that pair, or a row with no coordinates |
+| 404 | (FastAPI's own) | `RESTAURANTS_ENABLED=false`: the router is not mounted |
+| 422 | (FastAPI's `detail`) | A bad `bbox`, filter, page or path (`source=wolt` included) |
+| 429 | `rateLimited` | Over `RESTAURANTS_RATE_LIMIT_PER_MINUTE` for this install |
+
+```bash
+curl -sS 'localhost:8000/v1/restaurants?bbox=34.7,31.9,34.9,32.2&min_score=5' \
+  -H 'X-KetoClub-Install-Id: 0123456789abcdef0123456789abcdef'
+```
+
+### Adding a column to an existing table
+
+There is no Alembic yet. `create_all` makes a missing table but never
+alters one, so the lifespan then runs `app.db.add_missing_columns`: every
+column a model declares that an existing table lacks is added with `ALTER
+TABLE … ADD COLUMN`, and the table's indexes are created if missing. It
+adds only nullable columns with no default and refuses anything else at
+startup, which then needs a real migration. #652's columns reached older
+databases this way.
 
 ## Running locally
 
@@ -1455,6 +1531,8 @@ the full list with defaults and descriptions.
 | `RATE_LIMIT_PER_MINUTE`, `RATE_LIMIT_PER_DAY` | `5`, `40` | Per install id on `POST /v1/menus`, in memory |
 | `MENU_STORE_ENABLED` | `true` | `false` → the menu store's router is not mounted and both `/v1/menus` routes answer 404 (#310) |
 | `MENU_STORE_MAX_BODY_BYTES` | `1048576` | Largest `POST /v1/menus` body (1 MiB); over it → 413 `payloadTooLarge` |
+| `RESTAURANTS_ENABLED` | `true` | `false` → both `/v1/restaurants` routes are not mounted and answer 404 (#652) |
+| `RESTAURANTS_RATE_LIMIT_PER_MINUTE` | `60` | Area and restaurant reads per install id in any 60 s, both routes together; no daily cap |
 | `ANALYSIS_CACHE_TTL_SECONDS` | `604800` | The D25 analysis cache's TTL (7 days, #333) |
 | `CLASSIFY_MAX_BODY_BYTES` | `786432` | Largest `POST /v1/classify` body (768 KiB); over it → 413 `payloadTooLarge` |
 | `PLACE_SEARCH_ENABLED` | `true` | `false` → `POST /v1/places/search` is not mounted and answers 404 (#449) |
