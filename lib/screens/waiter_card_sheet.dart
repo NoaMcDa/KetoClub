@@ -32,6 +32,7 @@ class WaiterCardSheet extends StatefulWidget {
   const new({
     required this.row,
     this.screenBrightness = const NoOpScreenBrightness(),
+    this.script,
     super.key,
   });
 
@@ -42,6 +43,11 @@ class WaiterCardSheet extends StatefulWidget {
   /// closes (architecture.md §6.3). A no-op on platforms with no
   /// brightness API of their own, such as web.
   final ScreenBrightness screenBrightness;
+
+  /// The words to hand the waiter in place of [row]'s own modification:
+  /// the line the person saved with their usual order (issue #655). Null
+  /// shows the row's own script, as before.
+  final String? script;
 
   @override
   State<WaiterCardSheet> createState() => _WaiterCardSheetState();
@@ -67,7 +73,7 @@ class _WaiterCardSheetState extends State<WaiterCardSheet> {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final row = widget.row;
-    final script = row.analysis?.modification;
+    final script = widget.script ?? row.analysis?.modification;
     // Only the flags the script does not already ask about (issue #584):
     // what is handed to the waiter is never read twice.
     final hiddenCarbs = row.analysis?.hiddenCarbsBeyondScript ?? const [];

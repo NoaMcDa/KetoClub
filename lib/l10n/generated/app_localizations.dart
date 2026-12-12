@@ -581,7 +581,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsClearCacheConfirmBody.
   ///
   /// In en, this message translates to:
-  /// **'This removes every menu saved on this device and clears your Recent list. A menu you pasted or scanned cannot be opened again: paste or scan it once more to see it.'**
+  /// **'This removes every menu saved on this device and clears your Recent list and My places: the restaurants you liked and the dishes you marked. A menu you pasted or scanned cannot be opened again: paste or scan it once more to see it.'**
   String get settingsClearCacheConfirmBody;
 
   /// No description provided for @settingsClearCacheConfirmAction.
@@ -593,7 +593,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsCacheCleared.
   ///
   /// In en, this message translates to:
-  /// **'Saved menus and Recent list cleared.'**
+  /// **'Saved menus, Recent list and My places cleared.'**
   String get settingsCacheCleared;
 
   /// No description provided for @settingsAboutSection.
@@ -869,7 +869,7 @@ abstract class AppLocalizations {
   /// No description provided for @navSaved.
   ///
   /// In en, this message translates to:
-  /// **'Recent'**
+  /// **'My places'**
   String get navSaved;
 
   /// No description provided for @navSettings.
@@ -896,12 +896,6 @@ abstract class AppLocalizations {
   /// **'Go to Explore'**
   String get notFoundAction;
 
-  /// No description provided for @savedPlaceholderTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Recent menus'**
-  String get savedPlaceholderTitle;
-
   /// No description provided for @savedPlaceholderBody.
   ///
   /// In en, this message translates to:
@@ -913,6 +907,246 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Every menu you paste, scan or read from a restaurant\'s website is listed here with its score and counts until you remove it. Each one says how long its copy stays on this device.'**
   String get savedPlaceholderBodyWeb;
+
+  /// The My places tab's title (issue #655): the tab that was Recent.
+  ///
+  /// In en, this message translates to:
+  /// **'My places'**
+  String get myPlacesTitle;
+
+  /// No description provided for @myPlacesIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Restaurants you liked and what worked for you there. Kept on this device.'**
+  String get myPlacesIntro;
+
+  /// No description provided for @myPlacesChipLiked.
+  ///
+  /// In en, this message translates to:
+  /// **'Liked'**
+  String get myPlacesChipLiked;
+
+  /// No description provided for @myPlacesChipDishes.
+  ///
+  /// In en, this message translates to:
+  /// **'Dishes that worked'**
+  String get myPlacesChipDishes;
+
+  /// No description provided for @myPlacesChipRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent'**
+  String get myPlacesChipRecent;
+
+  /// No description provided for @myPlacesLikedHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{Liked, 1 place} other{Liked, {count} places}}'**
+  String myPlacesLikedHeading(int count);
+
+  /// No description provided for @myPlacesLikedEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No liked places yet. Tap the heart on a menu to keep the restaurant here.'**
+  String get myPlacesLikedEmpty;
+
+  /// No description provided for @myPlacesVisits.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 visit} other{{count} visits}}'**
+  String myPlacesVisits(int count);
+
+  /// No description provided for @myPlacesUsualLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Usual: {dish}'**
+  String myPlacesUsualLine(String dish);
+
+  /// No description provided for @myPlacesWorkedLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Worked: {dish}'**
+  String myPlacesWorkedLine(String dish);
+
+  /// No description provided for @myPlacesWorkedHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 dish worked} other{{count} dishes worked}}'**
+  String myPlacesWorkedHeading(int count);
+
+  /// No description provided for @myPlacesDishesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No dishes yet. After you eat, tap the thumbs on a dish in its menu to say how it went.'**
+  String get myPlacesDishesEmpty;
+
+  /// No description provided for @myPlacesDidNotWorkHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Did not work'**
+  String get myPlacesDidNotWorkHeading;
+
+  /// No description provided for @myPlacesSaidToWaiter.
+  ///
+  /// In en, this message translates to:
+  /// **'You said: {line}'**
+  String myPlacesSaidToWaiter(String line);
+
+  /// No description provided for @myPlacesNoteLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Note: {note}'**
+  String myPlacesNoteLine(String note);
+
+  /// No description provided for @myPlacesUnknownPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'A menu you opened'**
+  String get myPlacesUnknownPlace;
+
+  /// No description provided for @myPlacesLikeAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Like this restaurant'**
+  String get myPlacesLikeAction;
+
+  /// No description provided for @myPlacesUnlikeAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop liking this restaurant'**
+  String get myPlacesUnlikeAction;
+
+  /// No description provided for @myPlacesLastTimeHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Last time, {date}'**
+  String myPlacesLastTimeHeading(String date);
+
+  /// No description provided for @myPlacesLastTimeWorked.
+  ///
+  /// In en, this message translates to:
+  /// **'{dish}. It worked.'**
+  String myPlacesLastTimeWorked(String dish);
+
+  /// No description provided for @myPlacesShowUsualCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Show my usual order as a waiter card'**
+  String get myPlacesShowUsualCard;
+
+  /// No description provided for @myPlacesShowWorkedCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Show it as a waiter card'**
+  String get myPlacesShowWorkedCard;
+
+  /// No description provided for @myPlacesFeedbackAction.
+  ///
+  /// In en, this message translates to:
+  /// **'How did it go?'**
+  String get myPlacesFeedbackAction;
+
+  /// No description provided for @myPlacesFeedbackSemanticLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Say how {dish} went'**
+  String myPlacesFeedbackSemanticLabel(String dish);
+
+  /// No description provided for @myPlacesDishWorked.
+  ///
+  /// In en, this message translates to:
+  /// **'Worked for you'**
+  String get myPlacesDishWorked;
+
+  /// No description provided for @myPlacesDishDidNotWork.
+  ///
+  /// In en, this message translates to:
+  /// **'Did not work for you'**
+  String get myPlacesDishDidNotWork;
+
+  /// No description provided for @myPlacesDishUsual.
+  ///
+  /// In en, this message translates to:
+  /// **'Your usual order here'**
+  String get myPlacesDishUsual;
+
+  /// No description provided for @myPlacesOutcomeSemanticLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{status}: {dish}. Change what you said'**
+  String myPlacesOutcomeSemanticLabel(String status, String dish);
+
+  /// No description provided for @myPlacesFeedbackTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How was {dish}?'**
+  String myPlacesFeedbackTitle(String dish);
+
+  /// No description provided for @myPlacesFeedbackPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Your answer stays on this device.'**
+  String get myPlacesFeedbackPrivacy;
+
+  /// No description provided for @myPlacesFeedbackWorked.
+  ///
+  /// In en, this message translates to:
+  /// **'It worked'**
+  String get myPlacesFeedbackWorked;
+
+  /// No description provided for @myPlacesFeedbackDidNotWork.
+  ///
+  /// In en, this message translates to:
+  /// **'It did not'**
+  String get myPlacesFeedbackDidNotWork;
+
+  /// No description provided for @myPlacesFeedbackWaiterLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'What you said to the waiter'**
+  String get myPlacesFeedbackWaiterLabel;
+
+  /// No description provided for @myPlacesFeedbackNoteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'A note for yourself (optional)'**
+  String get myPlacesFeedbackNoteLabel;
+
+  /// No description provided for @myPlacesFeedbackNoteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For example: the sauce had sugar.'**
+  String get myPlacesFeedbackNoteHint;
+
+  /// No description provided for @myPlacesFeedbackUsual.
+  ///
+  /// In en, this message translates to:
+  /// **'Save as my usual order here'**
+  String get myPlacesFeedbackUsual;
+
+  /// No description provided for @myPlacesFeedbackUsualHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown as a ready waiter card next time'**
+  String get myPlacesFeedbackUsualHint;
+
+  /// No description provided for @myPlacesFeedbackSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get myPlacesFeedbackSave;
+
+  /// No description provided for @myPlacesFeedbackClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Forget my answer'**
+  String get myPlacesFeedbackClear;
+
+  /// No description provided for @myPlacesSettingsSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 place in My places} other{{count} places in My places}}'**
+  String myPlacesSettingsSummary(int count);
 
   /// No description provided for @savedLoading.
   ///

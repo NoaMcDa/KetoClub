@@ -160,9 +160,9 @@
   },
   "settingsClearCache": "Clear saved menus",
   "settingsClearCacheConfirmTitle": "Clear saved menus?",
-  "settingsClearCacheConfirmBody": "This removes every menu saved on this device and clears your Recent list. A menu you pasted or scanned cannot be opened again: paste or scan it once more to see it.",
+  "settingsClearCacheConfirmBody": "This removes every menu saved on this device and clears your Recent list and My places: the restaurants you liked and the dishes you marked. A menu you pasted or scanned cannot be opened again: paste or scan it once more to see it.",
   "settingsClearCacheConfirmAction": "Clear",
-  "settingsCacheCleared": "Saved menus and Recent list cleared.",
+  "settingsCacheCleared": "Saved menus, Recent list and My places cleared.",
   "settingsAboutSection": "About",
   "settingsAboutVersion": "Version",
   "settingsAboutVersionValue": "{version} (build {build})",
@@ -265,16 +265,97 @@
   },
   "navExplore": "Explore",
   "navScan": "Scan",
-  "navSaved": "Recent",
+  "navSaved": "My places",
   "navSettings": "Settings",
   "notFoundTitle": "Page not found",
   "notFoundBody": "There is no page at this address. The link may be old or mistyped.",
   "notFoundAction": "Go to Explore",
-  "savedPlaceholderTitle": "Recent menus",
   "savedPlaceholderBody": "Every menu you open is listed here with its score and counts until you remove it. Each one says how long its copy stays on this device.",
   "savedPlaceholderBodyWeb": "Every menu you paste, scan or read from a restaurant's website is listed here with its score and counts until you remove it. Each one says how long its copy stays on this device.",
   "@savedPlaceholderBodyWeb": {
     "description": "The empty Recent tab in a web browser, where menus come from pastes, scans and websites, not a restaurant list (issue #607)."
+  },
+  "myPlacesTitle": "My places",
+  "@myPlacesTitle": {
+    "description": "The My places tab's title (issue #655): the tab that was Recent."
+  },
+  "myPlacesIntro": "Restaurants you liked and what worked for you there. Kept on this device.",
+  "myPlacesChipLiked": "Liked",
+  "myPlacesChipDishes": "Dishes that worked",
+  "myPlacesChipRecent": "Recent",
+  "myPlacesLikedHeading": "{count, plural, one{Liked, 1 place} other{Liked, {count} places}}",
+  "@myPlacesLikedHeading": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "myPlacesLikedEmpty": "No liked places yet. Tap the heart on a menu to keep the restaurant here.",
+  "myPlacesVisits": "{count, plural, one{1 visit} other{{count} visits}}",
+  "@myPlacesVisits": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "myPlacesUsualLine": "Usual: {dish}",
+  "@myPlacesUsualLine": {
+    "placeholders": { "dish": { "type": "String" } }
+  },
+  "myPlacesWorkedLine": "Worked: {dish}",
+  "@myPlacesWorkedLine": {
+    "placeholders": { "dish": { "type": "String" } }
+  },
+  "myPlacesWorkedHeading": "{count, plural, one{1 dish worked} other{{count} dishes worked}}",
+  "@myPlacesWorkedHeading": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "myPlacesDishesEmpty": "No dishes yet. After you eat, tap the thumbs on a dish in its menu to say how it went.",
+  "myPlacesDidNotWorkHeading": "Did not work",
+  "myPlacesSaidToWaiter": "You said: {line}",
+  "@myPlacesSaidToWaiter": {
+    "placeholders": { "line": { "type": "String" } }
+  },
+  "myPlacesNoteLine": "Note: {note}",
+  "@myPlacesNoteLine": {
+    "placeholders": { "note": { "type": "String" } }
+  },
+  "myPlacesUnknownPlace": "A menu you opened",
+  "myPlacesLikeAction": "Like this restaurant",
+  "myPlacesUnlikeAction": "Stop liking this restaurant",
+  "myPlacesLastTimeHeading": "Last time, {date}",
+  "@myPlacesLastTimeHeading": {
+    "placeholders": { "date": { "type": "String" } }
+  },
+  "myPlacesLastTimeWorked": "{dish}. It worked.",
+  "@myPlacesLastTimeWorked": {
+    "placeholders": { "dish": { "type": "String" } }
+  },
+  "myPlacesShowUsualCard": "Show my usual order as a waiter card",
+  "myPlacesShowWorkedCard": "Show it as a waiter card",
+  "myPlacesFeedbackAction": "How did it go?",
+  "myPlacesFeedbackSemanticLabel": "Say how {dish} went",
+  "@myPlacesFeedbackSemanticLabel": {
+    "placeholders": { "dish": { "type": "String" } }
+  },
+  "myPlacesDishWorked": "Worked for you",
+  "myPlacesDishDidNotWork": "Did not work for you",
+  "myPlacesDishUsual": "Your usual order here",
+  "myPlacesOutcomeSemanticLabel": "{status}: {dish}. Change what you said",
+  "@myPlacesOutcomeSemanticLabel": {
+    "placeholders": { "status": { "type": "String" }, "dish": { "type": "String" } }
+  },
+  "myPlacesFeedbackTitle": "How was {dish}?",
+  "@myPlacesFeedbackTitle": {
+    "placeholders": { "dish": { "type": "String" } }
+  },
+  "myPlacesFeedbackPrivacy": "Your answer stays on this device.",
+  "myPlacesFeedbackWorked": "It worked",
+  "myPlacesFeedbackDidNotWork": "It did not",
+  "myPlacesFeedbackWaiterLabel": "What you said to the waiter",
+  "myPlacesFeedbackNoteLabel": "A note for yourself (optional)",
+  "myPlacesFeedbackNoteHint": "For example: the sauce had sugar.",
+  "myPlacesFeedbackUsual": "Save as my usual order here",
+  "myPlacesFeedbackUsualHint": "Shown as a ready waiter card next time",
+  "myPlacesFeedbackSave": "Save",
+  "myPlacesFeedbackClear": "Forget my answer",
+  "myPlacesSettingsSummary": "{count, plural, one{1 place in My places} other{{count} places in My places}}",
+  "@myPlacesSettingsSummary": {
+    "placeholders": { "count": { "type": "int" } }
   },
   "savedLoading": "Loading your recent menus…",
   "savedEntryDishCount": "{count, plural, one{1 dish} other{{count} dishes}}",

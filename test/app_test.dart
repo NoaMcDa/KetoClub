@@ -794,7 +794,7 @@ void main() {
   group('desktop alignment (issue #593)', () {
     for (final (path, title) in <(String, String)>[
       (settingsRoutePath, _en.settingsTitle),
-      (savedRoutePath, _en.savedPlaceholderTitle),
+      (savedRoutePath, _en.myPlacesTitle),
       (scanRoutePath, _en.scanTitle),
     ]) {
       testWidgets('at 1440 px the $path title sits over its column', (

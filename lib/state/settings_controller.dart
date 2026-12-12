@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/services/menu/menu_repository.dart';
+import 'package:ketoclub/services/storage/my_places_store.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
 import 'package:ketoclub/services/storage/visit_history_store.dart';
 
@@ -23,11 +24,13 @@ final class SettingsController extends ChangeNotifier {
   /// alternative was suppressing a lint on every field. The distinct
   /// types mean a misordered call does not compile.
   /// The visit history defaults to [NoVisitHistoryStore], which remembers
-  /// nothing (issue #307).
+  /// nothing (issue #307), and My places to [NoMyPlacesStore] (issue
+  /// #655).
   new(
     this._settings,
     this._repository, [
     this._history = const NoVisitHistoryStore(),
+    this._myPlaces = const NoMyPlacesStore(),
   ]);
 
   final SettingsStore _settings;
@@ -37,7 +40,12 @@ final class SettingsController extends ChangeNotifier {
   /// along with the saved menus (issue #314, D23).
   final VisitHistoryStore _history;
 
+  /// The liked restaurants and marked dishes (issue #655). [clearCache]
+  /// empties it with the history.
+  final MyPlacesStore _myPlaces;
+
   bool _isBusy = false;
+  int _myPlacesCount = 0;
   AppSettings _appSettings = const AppSettings();
   int _recentMenuCount = 0;
 
@@ -64,6 +72,14 @@ final class SettingsController extends ChangeNotifier {
   /// entries, never a byte figure.
   int get recentMenuCount => _recentMenuCount;
 
+  /// How many restaurants My places keeps something about: a like, a
+  /// marked dish or a usual order (issue #655).
+  int get myPlacesCount => _myPlacesCount;
+
+  /// Whether the Clear action has anything to clear: a menu in the Recent
+  /// list or anything in My places.
+  bool get hasHistory => _recentMenuCount > 0 || _myPlacesCount > 0;
+
   /// Reads the [SettingsStore] and the cached-menu count, populating every
   /// other getter.
   Future<void> load() async {
@@ -72,6 +88,7 @@ final class SettingsController extends ChangeNotifier {
 
     _appSettings = await _settings.read();
     _recentMenuCount = (await _history.entries()).length;
+    _myPlacesCount = (await _myPlaces.entries()).length;
 
     _isBusy = false;
     notifyListeners();
@@ -141,7 +158,8 @@ final class SettingsController extends ChangeNotifier {
   }
 
   /// Forgets every cached menu and analysis, through the repository, and
-  /// empties the Recent list (the visit history, D23, issue #314), then
+  /// empties the Recent list (the visit history, D23, issue #314) and My
+  /// places (the liked restaurants and marked dishes, issue #655), then
   /// re-reads [recentMenuCount] so the Settings screen's count reflects
   /// the clear immediately, without a second [load] call. Also clears the
   /// last-opened venue and last-used filter (issue #55) — a stale
@@ -153,7 +171,9 @@ final class SettingsController extends ChangeNotifier {
 
     await _repository.clearCache();
     await _history.clear();
+    await _myPlaces.clear();
     _recentMenuCount = (await _history.entries()).length;
+    _myPlacesCount = (await _myPlaces.entries()).length;
     await _change(
       (latest) => latest.copyWith(lastVenue: null, lastFilter: null),
     );

@@ -553,9 +553,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
               child: Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      l10n.settingsCacheSummary(controller.recentMenuCount),
-                      style: Theme.of(context).textTheme.titleSmall,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          l10n.settingsCacheSummary(controller.recentMenuCount),
+                          style: Theme.of(context).textTheme.titleSmall,
+                        ),
+                        // What My places keeps is cleared too (#655).
+                        if (controller.myPlacesCount > 0)
+                          Text(
+                            l10n.myPlacesSettingsSummary(
+                              controller.myPlacesCount,
+                            ),
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                      ],
                     ),
                   ),
                   // The artboard's "Clear" is a quiet `--red-ink` text
@@ -572,7 +585,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           foregroundColor: VerdictColors.of(context).red.ink,
                         ),
                         // Nothing to clear with an empty Recent list (#596).
-                        onPressed: busy || controller.recentMenuCount == 0
+                        // Or with nothing in My places either (#655).
+                        onPressed: busy || !controller.hasHistory
                             ? null
                             : () => unawaited(
                                 _confirmAndClearCache(context, controller),

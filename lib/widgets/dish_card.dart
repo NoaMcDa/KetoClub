@@ -37,6 +37,9 @@ class DishCard extends StatefulWidget {
     this.showPrice = true,
     this.unclassified = false,
     this.provisional = false,
+    this.worked,
+    this.isUsual = false,
+    this.onFeedback,
     super.key,
   });
 
@@ -79,6 +82,19 @@ class DishCard extends StatefulWidget {
   /// background. The verdict is shown with a [ProvisionalBadge] beside it
   /// until Keton's replaces it. Ignored while [row] has no verdict.
   final bool provisional;
+
+  /// Whether the dish worked for the person here (issue #655): true,
+  /// false, or null when they have not said. Kept on the device only, by
+  /// `PlaceMemoryController`.
+  final bool? worked;
+
+  /// Whether the dish is the person's usual order here (issue #655).
+  final bool isUsual;
+
+  /// Called with [row] to open "How was the dish?" (issue #655). Null
+  /// hides the action, as every call site before it did. Offered on a
+  /// green or yellow dish, and on any dish the person already marked.
+  final ValueChanged<DishRow>? onFeedback;
 
   @override
   State<DishCard> createState() => _DishCardState();
@@ -137,6 +153,14 @@ class _DishCardState extends State<DishCard> {
         widget.note != null &&
         widget.note!.isNotEmpty;
     final showAddNote = widget.onEditNote != null && !hasNote;
+    final onFeedback = widget.onFeedback;
+    final worked = widget.worked;
+    // A small action in the header while nothing is said; once it is, the
+    // outcome row below replaces it, as the note row replaces its icon.
+    final showFeedbackAction =
+        onFeedback != null &&
+        worked == null &&
+        (verdict == DishVerdict.orderAsIs || verdict == DishVerdict.modifiable);
     final reason = analysis == null
         ? null
         : _reasonOf(analysis, Localizations.localeOf(context).languageCode);
@@ -241,11 +265,22 @@ class _DishCardState extends State<DishCard> {
                   )
                 else
                   StatusBadge(verdict: analysis.verdict),
-                if (showAddNote)
-                  _AddNoteButton(
-                    dishName: dish.name,
-                    focusNode: _noteFocus,
-                    onPressed: () => widget.onEditNote!(row),
+                if (showAddNote || showFeedbackAction)
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (showFeedbackAction)
+                        _FeedbackButton(
+                          dishName: dish.name,
+                          onPressed: () => onFeedback(row),
+                        ),
+                      if (showAddNote)
+                        _AddNoteButton(
+                          dishName: dish.name,
+                          focusNode: _noteFocus,
+                          onPressed: () => widget.onEditNote!(row),
+                        ),
+                    ],
                   ),
               ],
             ),
@@ -286,6 +321,15 @@ class _DishCardState extends State<DishCard> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           textColumn,
+          if (onFeedback != null && worked != null) ...[
+            const SizedBox(height: 8),
+            _OutcomeRow(
+              dishName: dish.name,
+              worked: worked,
+              isUsual: widget.isUsual,
+              onTap: () => onFeedback(row),
+            ),
+          ],
           if (hasNote) ...[
             const SizedBox(height: 8),
             _NoteRow(
@@ -744,6 +788,107 @@ class _NoteRow extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.bodySmall?.copyWith(color: color),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The "How did it go?" action in a dish card's header (issue #655): a
+/// small thumbs mark, offered while the person has not said how the dish
+/// went. Announced with the dish's name.
+class _FeedbackButton extends StatelessWidget {
+  const new({required this.dishName, required this.onPressed});
+
+  /// The dish's name, spoken as part of the semantic label.
+  final String dishName;
+
+  /// Opens the feedback sheet.
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Tooltip(
+      message: l10n.myPlacesFeedbackAction,
+      excludeFromSemantics: true,
+      child: IconButton(
+        onPressed: onPressed,
+        icon: Icon(
+          Icons.thumbs_up_down_outlined,
+          semanticLabel: l10n.myPlacesFeedbackSemanticLabel(dishName),
+        ),
+        iconSize: 18,
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
+        padding: EdgeInsets.zero,
+        constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+      ),
+    );
+  }
+}
+
+/// What the person said about a dish (issue #655): "Worked for you",
+/// "Your usual order here" or "Did not work for you", in the verdict
+/// colours. Tapping it opens the sheet again to change the answer.
+class _OutcomeRow extends StatelessWidget {
+  const new({
+    required this.dishName,
+    required this.worked,
+    required this.isUsual,
+    required this.onTap,
+  });
+
+  /// The dish's name, spoken as part of the semantic label.
+  final String dishName;
+
+  /// Whether the dish worked.
+  final bool worked;
+
+  /// Whether it is the usual order here.
+  final bool isUsual;
+
+  /// Opens the feedback sheet.
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final verdicts = VerdictColors.of(context);
+    final color = worked ? verdicts.green.ink : verdicts.red.ink;
+    final status = !worked
+        ? l10n.myPlacesDishDidNotWork
+        : isUsual
+        ? l10n.myPlacesDishUsual
+        : l10n.myPlacesDishWorked;
+    return ControlSemantics(
+      container: true,
+      label: l10n.myPlacesOutcomeSemanticLabel(status, dishName),
+      onTap: onTap,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(8),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Row(
+            children: [
+              Icon(
+                worked ? Icons.check_circle_outline : Icons.cancel_outlined,
+                size: 15,
+                color: color,
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  status,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: color,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
             ],

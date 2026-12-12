@@ -10,6 +10,7 @@ import 'fake_menu_classifier.dart';
 import 'fake_menu_repository.dart';
 import 'fake_menu_sharer.dart';
 import 'fake_menu_store_client.dart';
+import 'fake_my_places_store.dart';
 import 'fake_notes_store.dart';
 import 'fake_page_picker.dart';
 import 'fake_place_search_service.dart';
@@ -111,6 +112,10 @@ final class FakeAppDependencies {
   /// script it with [FakePlaceSearchService.queueFound] and friends.
   final FakePlaceSearchService placeSearchService = FakePlaceSearchService();
 
+  /// The faked My places store (issue #655); seed it with
+  /// [FakeMyPlacesStore.seed].
+  final FakeMyPlacesStore myPlaces = FakeMyPlacesStore();
+
   /// The restaurants on the map (issue #653); unconfigured by default, as
   /// in a build with no backend.
   FakeRestaurantMapService restaurantMapService = FakeRestaurantMapService(
@@ -142,6 +147,7 @@ final class FakeAppDependencies {
     menuStoreClient: menuStoreClient,
     placeSearchService: placeSearchService,
     backendConfigured: backendConfigured,
+    myPlaces: myPlaces,
     restaurantMapService: restaurantMapService,
   );
 }

@@ -18,6 +18,7 @@ import 'package:ketoclub/services/platform/qr_scanner.dart';
 import 'package:ketoclub/services/platform/scan_budget.dart';
 import 'package:ketoclub/services/platform/screen_brightness.dart';
 import 'package:ketoclub/services/restaurant/restaurant_map_service.dart';
+import 'package:ketoclub/services/storage/my_places_store.dart';
 import 'package:ketoclub/services/storage/notes_store.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
 import 'package:ketoclub/services/storage/visit_history_store.dart';
@@ -74,6 +75,9 @@ class AppDependencies {
   /// sends nothing; `di.dart` passes the backend's when a backend URL is
   /// set (issue #568).
   ///
+  /// [myPlaces] defaults to [NoMyPlacesStore], which keeps nothing and
+  /// does no I/O; `di.dart` passes the Hive-backed one (issue #655).
+  ///
   /// [restaurantMapService] defaults to [NoRestaurantMapService], which
   /// answers `notConfigured` with no I/O, and [mapTiles] to null, which
   /// draws the map with no background tiles and so fetches none; `di.dart`
@@ -104,6 +108,7 @@ class AppDependencies {
     this.backendConfigured = false,
     this.placeSearchService,
     this.scanImprovementClient = const NoScanImprovementClient(),
+    this.myPlaces = const NoMyPlacesStore(),
     this.restaurantMapService = const NoRestaurantMapService(),
     this.mapTiles,
   });
@@ -219,6 +224,11 @@ class AppDependencies {
   /// Asks KetoClub's backend how the better reading of a scan is going
   /// (issue #568), for the menu screen while a scanned menu is open.
   final ScanImprovementClient scanImprovementClient;
+
+  /// The restaurants the person liked, the dishes that worked or did not
+  /// work for them and their usual orders (issue #655). On the device
+  /// only: see [MyPlacesStore]'s library doc.
+  final MyPlacesStore myPlaces;
 
   /// The restaurants on the map (issue #653): the menus KetoClub's backend
   /// keeps with coordinates, read with their stored score and counts.
