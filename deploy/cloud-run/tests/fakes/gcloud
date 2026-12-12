@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# A stand-in gcloud for smoke_test.sh: logs each call to $FAKE_LOG and
+# answers the few reads the scripts make. Never reaches Google.
+set -euo pipefail
+echo "gcloud $*" >>"${FAKE_LOG}"
+service_json='{"metadata":{"annotations":{"run.googleapis.com/urls":"[\"https://ketoclub-backend-123456789.me-west1.run.app\",\"https://ketoclub-backend-xyz-zf.a.run.app\"]"}},"status":{"url":"https://ketoclub-backend-123456789.me-west1.run.app"}}'
+case "$*" in
+"config get-value project"*) echo "test-project" ;;
+"auth list"*) echo "owner@example.com" ;;
+"projects describe"*) echo "123456789" ;;
+"billing projects describe"*) echo "billingAccounts/AAAAAA-BBBBBB-CCCCCC" ;;
+"billing accounts describe"*) echo "ILS" ;;
+"billing budgets list"*) echo "${FAKE_BUDGET:-}" ;;
+"run services describe"*"--format json"*)
+  [[ -n "${FAKE_DEPLOYED:-}" ]] || exit 1
+  echo "${service_json}"
+  ;;
+"run services describe"*"status.url"*) echo "https://ketoclub-backend-123456789.me-west1.run.app" ;;
+"run services describe"*) echo "ketoclub-backend" ;;
+"secrets describe ketoclub-admin-token"*) ;;
+"secrets describe"* | "iam service-accounts describe"* | "artifacts repositories describe"* | "pubsub topics describe"*) exit 1 ;;
+"functions describe"*) echo "KILL_SWITCH_DRY_RUN=${FAKE_DRY_RUN:-false};KILL_SWITCH_MODE=${FAKE_MODE:-close-service};TARGET_PROJECT=test-project" ;;
+"run deploy"*)
+  for arg in "$@"; do
+    if [[ -f "${arg}" ]]; then
+      echo "--- env file" >>"${FAKE_LOG}"
+      cat "${arg}" >>"${FAKE_LOG}"
+    fi
+  done
+  ;;
+esac
