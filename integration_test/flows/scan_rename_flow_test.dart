@@ -1,8 +1,10 @@
 // Flow test (FLOW_TEST_CONVENTIONS.md, architecture.md §6.2, §18.4; issue
 // #315, D15, D24): the journey of naming a scanned menu. Two photographed
 // pages are read, the menu is renamed from the menu screen's overflow, and
-// the name and city show on the menu, on the Recent tab and in the menu the
-// app shares with the store; scanning the same pages again keeps them.
+// the name and city show on the menu and on the Recent tab; scanning the
+// same pages again keeps them. Since issue #651 the name is this device's
+// own label and nothing is uploaded: a menu goes to the shared store only
+// once the restaurant is named (`name_place_scan_flow_test.dart`).
 //
 // The real scan path runs over a scripted `POST /v1/scan`, as in
 // `scan_photo_flow_test.dart`.
@@ -39,8 +41,8 @@ void main() {
 
   group('Scan rename flow', () {
     testWidgets(
-      'a renamed scan shows its name and city on the menu, on Recent and in '
-      'the store upload, and keeps them when the same pages are scanned again',
+      'a renamed scan shows its name and city on the menu and on Recent, '
+      'uploads nothing, and keeps them when the same pages are scanned again',
       (tester) async {
         // Setup: the real scan path; the server answers both scans alike,
         // so both read to the same fingerprint reference.
@@ -91,10 +93,8 @@ void main() {
           findsOneWidget,
         );
 
-        // Assert: the store was told the name and city.
-        final upload = fakes.menuStoreClient.uploads.last;
-        expect(upload.venueName, 'Café Noam');
-        expect(upload.city, 'Haifa');
+        // Assert: a rename is private; no restaurant was named (#651).
+        expect(fakes.menuStoreClient.uploads, isEmpty);
 
         // Act: back to the Scan tab, then to Recent.
         await tester.pageBack();
@@ -122,7 +122,7 @@ void main() {
           find.textContaining(_en.sourceWithCity(_en.sourceScanned, 'Haifa')),
           findsOneWidget,
         );
-        expect(fakes.menuStoreClient.uploads.last.venueName, 'Café Noam');
+        expect(fakes.menuStoreClient.uploads, isEmpty);
       },
     );
   });
