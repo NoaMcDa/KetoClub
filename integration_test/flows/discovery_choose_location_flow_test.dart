@@ -71,7 +71,7 @@ void main() {
       final far = _venue('far', 18);
       final fakes = FakeAppDependencies();
       fakes.venueSearchService.result = VenuesFound([near, across, far]);
-      await pumpApp(tester, fakes);
+      await pumpAppOnExplore(tester, fakes);
 
       // Assert: nothing is asked for on open.
       expect(find.text(_en.discoveryLocationInvite), findsOneWidget);
@@ -153,7 +153,7 @@ void main() {
       final fakes = FakeAppDependencies();
       fakes.locationService.result = const LocationDenied(permanently: false);
       fakes.venueSearchService.result = VenuesFound([near]);
-      await pumpApp(tester, fakes);
+      await pumpAppOnExplore(tester, fakes);
 
       // Act: ask for the location, which is refused.
       await tapAndSettle(tester, find.byTooltip(_en.discoveryUseLocation));

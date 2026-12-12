@@ -85,7 +85,7 @@ void main() {
       );
       fakes.venueSearchService.result = VenuesFound(<Venue>[_venue]);
       fakes.repository.stub(_venue.ref, MenuFetched(menu: _menu));
-      await pumpApp(tester, fakes);
+      await pumpAppOnExplore(tester, fakes);
       expect(_venue.city, _city);
 
       // Act: locate, and open the card.

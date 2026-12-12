@@ -122,7 +122,7 @@ void main() {
           HeuristicMenuClassifier(clock: fakes.clock),
           _OnlineConnectivity(),
         );
-        await pumpApp(tester, fakes);
+        await pumpAppOnExplore(tester, fakes);
 
         // Act: paste the Wolt link and open it.
         await enterText(tester, _woltUrl);

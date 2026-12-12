@@ -85,7 +85,7 @@ void main() {
         final fakes = FakeAppDependencies();
         fakes.repository.stub(_ref, MenuFetched(menu: _menuWith(_firstDish)));
         fakes.classifier.respondWith(_analysisFor(_firstDish));
-        await pumpApp(tester, fakes);
+        await pumpAppOnExplore(tester, fakes);
 
         // Act: paste the link and open the venue.
         await enterText(tester, _woltUrl);

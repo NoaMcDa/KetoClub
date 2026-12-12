@@ -96,3 +96,9 @@ final class VenueOpenHint {
       'VenueOpenHint(name: $name, city: $city, link: $link, '
       'opener: ${opener.name})';
 }
+
+/// The Explore page's route (issue #653): the Wolt and 10bis list that
+/// was the first tab before the restaurant map, now a page under the Map
+/// tab. Named here, beside the venue route, so the menu screen's way back
+/// can name it without importing the Explore screen.
+const String exploreRoutePath = '/explore';

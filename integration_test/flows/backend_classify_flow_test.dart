@@ -83,7 +83,7 @@ Future<FakeAppDependencies> _setUp(
     accuracyMetres: 20,
   );
   wireBackendBuild(fakes, network.client);
-  await pumpApp(tester, fakes);
+  await pumpAppOnExplore(tester, fakes);
   return fakes;
 }
 
@@ -202,7 +202,7 @@ void main() {
         expect(find.text(_en.consentTurnedOff), findsOneWidget);
 
         // Act: back to Explore and open the same card again.
-        await tapAndSettle(tester, navDestination(_en.navExplore));
+        await backToExplore(tester);
         await tester.ensureVisible(_card);
         await tester.pumpAndSettle();
         await tapAndSettle(tester, _card);

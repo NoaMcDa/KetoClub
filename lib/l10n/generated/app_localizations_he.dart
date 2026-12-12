@@ -1889,4 +1889,247 @@ class AppLocalizationsHe extends AppLocalizations {
   String drinksGuideCopySemanticLabel(String drink) {
     return 'העתיקו את הטקסט עבור $drink';
   }
+
+  @override
+  String get mapNavLabel => 'מפה';
+
+  @override
+  String get mapSearchHint => 'חיפוש מסעדה לפי שם';
+
+  @override
+  String get mapSearchClear => 'ניקוי החיפוש';
+
+  @override
+  String get mapFiltersButton => 'סינון';
+
+  @override
+  String mapFiltersButtonCount(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'סינון, $count מסננים פעילים',
+      one: 'סינון, מסנן אחד פעיל',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mapShowList => 'רשימה';
+
+  @override
+  String get mapShowMap => 'מפה';
+
+  @override
+  String get mapCentreOnMe => 'מרכוז במיקום שלי';
+
+  @override
+  String get mapLocationDenied =>
+      'לקטוקלאב אין גישה למיקום שלך. אפשר לבחור מיקום במקום.';
+
+  @override
+  String get mapLocationUnavailable =>
+      'לא הצלחנו למצוא את המיקום שלך. אפשר לבחור מיקום במקום.';
+
+  @override
+  String mapAround(String place) {
+    return 'באזור $place';
+  }
+
+  @override
+  String mapPinSemantic(String name, String score) {
+    return '$name, ציון קטוגני $score';
+  }
+
+  @override
+  String mapPinNoScoreSemantic(String name) {
+    return '$name, עדיין אין ציון קטוגני';
+  }
+
+  @override
+  String get mapPinSelectedHint => 'נבחרה';
+
+  @override
+  String get mapUnnamedRestaurant => 'מסעדה ללא שם';
+
+  @override
+  String get mapNoScore => 'עדיין אין ציון קטוגני';
+
+  @override
+  String get mapOpenMenu => 'פתיחת התפריט';
+
+  @override
+  String get mapAboutPlace => 'על המקום';
+
+  @override
+  String get mapCloseCard => 'סגירה';
+
+  @override
+  String get mapSourceScan => 'צולם או הודבק';
+
+  @override
+  String get mapSourceWebsite => 'מאתר המסעדה';
+
+  @override
+  String get mapLoading => 'מחפשים מסעדות…';
+
+  @override
+  String get mapNoBackendTitle => 'עדיין אין מסעדות במפה';
+
+  @override
+  String get mapNoBackendBody =>
+      'מסעדות יופיעו כאן כשסועדים יוסיפו את התפריטים שלהן. בינתיים אפשר לסרוק או להדביק תפריט ולבדוק את המנות.';
+
+  @override
+  String get mapScanAction => 'סריקת תפריט';
+
+  @override
+  String get mapEmptyArea =>
+      'עדיין אין כאן מסעדות. אפשר לסרוק תפריט ולהוסיף את הראשונה.';
+
+  @override
+  String get mapNoMatches => 'אף מסעדה כאן לא מתאימה לחיפוש ולמסננים.';
+
+  @override
+  String get mapResetFilters => 'איפוס המסננים';
+
+  @override
+  String mapTruncated(num count) {
+    return 'מוצגות כאן $count מסעדות. אפשר להתקרב כדי לראות את השאר.';
+  }
+
+  @override
+  String get mapFailureNotConfigured =>
+      'בגרסה הזו של האפליקציה אין מפת מסעדות.';
+
+  @override
+  String get mapFailureTimeout => 'המסעדות של המפה התעכבו יותר מדי.';
+
+  @override
+  String get mapFailureUnreachable =>
+      'לא הצלחנו להגיע לשרת של קטוקלאב, ולכן אין מסעדות במפה.';
+
+  @override
+  String get mapFailureRateLimited =>
+      'המפה הוזזה הרבה פעמים ברצף. כדאי לחכות רגע ולנסות שוב.';
+
+  @override
+  String get mapFailureNotFound => 'המסעדה הזו כבר לא במפה.';
+
+  @override
+  String get mapFailureBadResponse =>
+      'השרת של קטוקלאב שלח תשובה שהאפליקציה לא יודעת לקרוא.';
+
+  @override
+  String get mapExploreLink => 'חיפוש בוולט ובתן ביס בסביבה';
+
+  @override
+  String get mapFiltersTitle => 'סינון המפה';
+
+  @override
+  String get mapFiltersClose => 'סגירה';
+
+  @override
+  String get mapFiltersScoreHeading => 'ציון קטוגני';
+
+  @override
+  String get mapFiltersAny => 'הכול';
+
+  @override
+  String mapFiltersScoreAtLeast(int score) {
+    return '$score+';
+  }
+
+  @override
+  String mapFiltersScoreSemantic(int score) {
+    return 'ציון קטוגני $score ומעלה';
+  }
+
+  @override
+  String get mapFiltersDistanceHeading => 'מרחק';
+
+  @override
+  String mapFiltersDistanceKm(int km) {
+    return '$km ק״מ';
+  }
+
+  @override
+  String get mapFiltersDistanceNeedsPlace =>
+      'כדי לסנן לפי מרחק צריך לבחור מיקום או למרכז את המפה במיקום שלך.';
+
+  @override
+  String get mapFiltersShowOnlyHeading => 'להציג רק';
+
+  @override
+  String get mapFiltersOrderAsIs => 'יש מנות להזמין כמו שהן';
+
+  @override
+  String get mapFiltersOrderAsIsCaption => 'לפחות מנה אחת בלי שינויים';
+
+  @override
+  String get mapFiltersSourceHeading => 'נוסף מ';
+
+  @override
+  String get mapFiltersSourceAny => 'מכל מקור';
+
+  @override
+  String get mapFiltersReset => 'איפוס';
+
+  @override
+  String mapFiltersApply(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'הצגת $count מסעדות',
+      one: 'הצגת מסעדה אחת',
+      zero: 'אין מסעדות מתאימות',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mapChipScore(int score) {
+    return 'ציון $score+';
+  }
+
+  @override
+  String mapChipRemove(String name) {
+    return 'הסרת המסנן $name';
+  }
+
+  @override
+  String get mapRestaurantTitle => 'מסעדה';
+
+  @override
+  String get mapRestaurantLoading => 'טוענים את המסעדה…';
+
+  @override
+  String get mapRestaurantScoreCaption => 'ציון קטוגני, לפי התפריט';
+
+  @override
+  String get mapRestaurantNoAnalysis =>
+      'לתפריט הזה עדיין אין הכרעות. אפשר לפתוח אותו ולבדוק את המנות.';
+
+  @override
+  String mapRestaurantOpenFullMenu(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'פתיחת התפריט המלא ($count מנות)',
+      one: 'פתיחת התפריט המלא (מנה אחת)',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mapRestaurantUpdated(String date) {
+    return 'התפריט נוסף או עודכן ב-$date';
+  }
+
+  @override
+  String get mapRestaurantCountsHeading => 'המנות בתפריט';
+
+  @override
+  String mapOpenMenuFailed(String reason) {
+    return 'לא הצלחנו לפתוח את התפריט. $reason';
+  }
 }

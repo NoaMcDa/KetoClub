@@ -39,7 +39,7 @@ void main() {
         final fakes = FakeAppDependencies();
         fakes.locationService.result = const LocationDenied(permanently: false);
         fakes.venueSearchService.result = VenuesFound([_venue('sushi-bar')]);
-        await pumpApp(tester, fakes);
+        await pumpAppOnExplore(tester, fakes);
 
         // Act: locate.
         await tapAndSettle(tester, find.byTooltip(_en.discoveryUseLocation));

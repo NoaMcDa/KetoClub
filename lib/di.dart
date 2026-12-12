@@ -41,6 +41,7 @@ import 'package:ketoclub/services/platform/pdf/pdf_shrinker.dart';
 import 'package:ketoclub/services/platform/qr_scanner.dart';
 import 'package:ketoclub/services/platform/scan_budget.dart';
 import 'package:ketoclub/services/platform/screen_brightness.dart';
+import 'package:ketoclub/services/restaurant/backend_restaurant_map_service.dart';
 import 'package:ketoclub/services/storage/install_id_store.dart';
 import 'package:ketoclub/services/storage/menu_cache.dart';
 import 'package:ketoclub/services/storage/notes_store.dart';
@@ -49,6 +50,7 @@ import 'package:ketoclub/services/storage/visit_history_store.dart';
 import 'package:ketoclub/services/venue/wolt/wolt_venue_search_service.dart';
 import 'package:ketoclub/state/app_dependencies.dart';
 import 'package:ketoclub/state/scanned_pages_registry.dart';
+import 'package:ketoclub/utils/map_tiles.dart';
 import 'package:ketoclub/widgets/mobile_qr_scanner.dart';
 import 'package:screen_brightness/screen_brightness.dart' as plugin;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -93,6 +95,20 @@ const String _menuHistoryBoxName = 'menu_history';
 /// sends nothing anywhere.
 const String _configuredBackendUrl = String.fromEnvironment(
   'KETOCLUB_BACKEND_URL',
+);
+
+/// The map's tile URL template (issue #653), with `{z}`, `{x}` and `{y}`:
+/// `--dart-define=KETOCLUB_MAP_TILE_URL=…`. Empty means OpenStreetMap's own
+/// tiles ([defaultMapTileUrl]), whose usage policy then applies.
+const String _configuredMapTileUrl = String.fromEnvironment(
+  'KETOCLUB_MAP_TILE_URL',
+);
+
+/// The credit the tile provider requires, drawn on the map:
+/// `--dart-define=KETOCLUB_MAP_ATTRIBUTION=…`. Empty means OpenStreetMap's
+/// credit for its own tiles, or the provider's host for any other.
+const String _configuredMapAttribution = String.fromEnvironment(
+  'KETOCLUB_MAP_ATTRIBUTION',
 );
 
 /// KetoClub's backend address parsed from [configured], or null when there
@@ -505,5 +521,20 @@ AppDependencies buildDependencies() {
             baseUrl: backendBase,
             installIdStore: installIdStore,
           ),
+    // The map's restaurants (issue #653): the backend's stored menus with
+    // coordinates; with no backend URL it answers `notConfigured` with no
+    // I/O. The constructor reads no install id and sends nothing.
+    restaurantMapService: BackendRestaurantMapService(
+      client: client,
+      baseUrl: backendBase,
+      installIdStore: installIdStore,
+    ),
+    // The map's background (issue #653): OpenStreetMap's tiles unless the
+    // build names another provider. Nothing is fetched until the map is
+    // drawn.
+    mapTiles: MapTileSource.fromDefines(
+      url: _configuredMapTileUrl,
+      attribution: _configuredMapAttribution,
+    ),
   );
 }

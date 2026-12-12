@@ -104,7 +104,7 @@ void main() {
       // fake classifier gives every line a verdict, the notice included.
       final fakes = FakeAppDependencies();
       fakes.repository.stub(_ref, MenuFetched(menu: _buildMenu()));
-      await pumpApp(tester, fakes);
+      await pumpAppOnExplore(tester, fakes);
 
       // Act: paste the link and open the venue.
       await enterText(tester, _woltUrl);

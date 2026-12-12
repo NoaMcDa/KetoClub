@@ -101,7 +101,7 @@ void main() {
         final network = FlowBackendNetwork(menu: _menu);
         final fakes = FakeAppDependencies();
         wireBackendBuild(fakes, network.client);
-        await pumpApp(tester, fakes);
+        await pumpAppOnExplore(tester, fakes);
 
         // Act: paste the link and open it.
         await enterText(tester, _woltUrl);
@@ -137,7 +137,7 @@ void main() {
         final network = FlowBackendNetwork(menu: _menu);
         final fakes = FakeAppDependencies();
         wireBackendBuild(fakes, network.client);
-        await pumpApp(tester, fakes);
+        await pumpAppOnExplore(tester, fakes);
 
         // Act & Assert
         await _expectSettingsWithoutKey(tester, _en.settingsConsentBody);
@@ -150,7 +150,7 @@ void main() {
       (tester) async {
         // Setup: the flows' default build, which has no backend.
         final fakes = FakeAppDependencies();
-        await pumpApp(tester, fakes);
+        await pumpAppOnExplore(tester, fakes);
 
         // Act & Assert
         await _expectSettingsWithoutKey(
