@@ -91,17 +91,18 @@ void main() {
               .first,
         );
 
-        // Assert: the pages sheet opens at that page, full screen.
-        expect(find.byType(ScannedPagesSheet), findsOneWidget);
+        // Assert: the page opens alone, full screen, with no sheet under
+        // it (#642).
+        expect(find.byType(ScannedPagesSheet), findsNothing);
         expect(
-          tester
-              .widget<ScannedPagesSheet>(find.byType(ScannedPagesSheet))
-              .initialPage,
-          0,
+          find.descendant(
+            of: find.byType(Dialog),
+            matching: find.byType(InteractiveViewer),
+          ),
+          findsOneWidget,
         );
-        expect(find.byType(InteractiveViewer), findsOneWidget);
 
-        // Act: close the full-screen view, then the sheet.
+        // Act: one Close ends the preview.
         await tapAndSettle(
           tester,
           find.descendant(
@@ -109,8 +110,7 @@ void main() {
             matching: find.byTooltip(_en.scannedMenuPagesClose),
           ),
         );
-        await tapAndSettle(tester, find.byTooltip(_en.scannedMenuPagesClose));
-        expect(find.byType(ScannedPagesSheet), findsNothing);
+        expect(find.byType(Dialog), findsNothing);
 
         // Act: drag the first page below the second by its handle.
         await tester.drag(
@@ -190,7 +190,8 @@ void main() {
           0,
         );
 
-        // Act: close the full-screen view, then the sheet.
+        // Act: close the full-screen view; a sheet opened at a page from
+        // a page header closes with its preview (#642).
         await tapAndSettle(
           tester,
           find.descendant(
@@ -198,7 +199,6 @@ void main() {
             matching: find.byTooltip(_en.scannedMenuPagesClose),
           ),
         );
-        await tapAndSettle(tester, find.byTooltip(_en.scannedMenuPagesClose));
         expect(find.byType(ScannedPagesSheet), findsNothing);
 
         // Act: open the pages the menu was read from.
