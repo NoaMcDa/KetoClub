@@ -3,12 +3,14 @@ import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
 import 'package:ketoclub/services/storage/menu_cache.dart';
+import 'package:ketoclub/services/storage/my_places_store.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
 import 'package:ketoclub/services/storage/visit_history_store.dart';
 import 'package:ketoclub/state/settings_controller.dart';
 
 import '../fakes/fake_clock.dart';
 import '../fakes/fake_menu_repository.dart';
+import '../fakes/fake_my_places_store.dart';
 import '../fakes/fake_settings_store.dart';
 import '../fakes/fake_visit_history_store.dart';
 
@@ -234,6 +236,35 @@ void main() {
         expect(withHistory.recentMenuCount, equals(1));
       },
     );
+
+    test('clearCache also empties My places, counts it again and says '
+        'there is nothing left to clear (issue #655)', () async {
+      // Arrange
+      final myPlaces = FakeMyPlacesStore()
+        ..seed(
+          const PlaceMemory(
+            ref: VenueRef(source: MenuSource.wolt, platformId: 'a'),
+          ).withLiked(DateTime.utc(2026)),
+        );
+      final withPlaces = SettingsController(
+        settings,
+        repository,
+        const NoVisitHistoryStore(),
+        myPlaces,
+      );
+      await withPlaces.load();
+      expect(withPlaces.myPlacesCount, 1);
+      expect(withPlaces.recentMenuCount, 0);
+      expect(withPlaces.hasHistory, isTrue);
+
+      // Act
+      await withPlaces.clearCache();
+
+      // Assert
+      expect(myPlaces.clearCallCount, 1);
+      expect(withPlaces.myPlacesCount, 0);
+      expect(withPlaces.hasHistory, isFalse);
+    });
 
     test('clearCache delegates to the repository', () async {
       // Act

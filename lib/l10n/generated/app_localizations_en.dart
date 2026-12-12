@@ -289,13 +289,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsClearCacheConfirmBody =>
-      'This removes every menu saved on this device and clears your Recent list. A menu you pasted or scanned cannot be opened again: paste or scan it once more to see it.';
+      'This removes every menu saved on this device and clears your Recent list and My places: the restaurants you liked and the dishes you marked. A menu you pasted or scanned cannot be opened again: paste or scan it once more to see it.';
 
   @override
   String get settingsClearCacheConfirmAction => 'Clear';
 
   @override
-  String get settingsCacheCleared => 'Saved menus and Recent list cleared.';
+  String get settingsCacheCleared =>
+      'Saved menus, Recent list and My places cleared.';
 
   @override
   String get settingsAboutSection => 'About';
@@ -483,7 +484,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navScan => 'Scan';
 
   @override
-  String get navSaved => 'Recent';
+  String get navSaved => 'My places';
 
   @override
   String get navSettings => 'Settings';
@@ -499,15 +500,186 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notFoundAction => 'Go to Explore';
 
   @override
-  String get savedPlaceholderTitle => 'Recent menus';
-
-  @override
   String get savedPlaceholderBody =>
       'Every menu you open is listed here with its score and counts until you remove it. Each one says how long its copy stays on this device.';
 
   @override
   String get savedPlaceholderBodyWeb =>
       'Every menu you paste, scan or read from a restaurant\'s website is listed here with its score and counts until you remove it. Each one says how long its copy stays on this device.';
+
+  @override
+  String get myPlacesTitle => 'My places';
+
+  @override
+  String get myPlacesIntro =>
+      'Restaurants you liked and what worked for you there. Kept on this device.';
+
+  @override
+  String get myPlacesChipLiked => 'Liked';
+
+  @override
+  String get myPlacesChipDishes => 'Dishes that worked';
+
+  @override
+  String get myPlacesChipRecent => 'Recent';
+
+  @override
+  String myPlacesLikedHeading(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Liked, $count places',
+      one: 'Liked, 1 place',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get myPlacesLikedEmpty =>
+      'No liked places yet. Tap the heart on a menu to keep the restaurant here.';
+
+  @override
+  String myPlacesVisits(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count visits',
+      one: '1 visit',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String myPlacesUsualLine(String dish) {
+    return 'Usual: $dish';
+  }
+
+  @override
+  String myPlacesWorkedLine(String dish) {
+    return 'Worked: $dish';
+  }
+
+  @override
+  String myPlacesWorkedHeading(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dishes worked',
+      one: '1 dish worked',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get myPlacesDishesEmpty =>
+      'No dishes yet. After you eat, tap the thumbs on a dish in its menu to say how it went.';
+
+  @override
+  String get myPlacesDidNotWorkHeading => 'Did not work';
+
+  @override
+  String myPlacesSaidToWaiter(String line) {
+    return 'You said: $line';
+  }
+
+  @override
+  String myPlacesNoteLine(String note) {
+    return 'Note: $note';
+  }
+
+  @override
+  String get myPlacesUnknownPlace => 'A menu you opened';
+
+  @override
+  String get myPlacesLikeAction => 'Like this restaurant';
+
+  @override
+  String get myPlacesUnlikeAction => 'Stop liking this restaurant';
+
+  @override
+  String myPlacesLastTimeHeading(String date) {
+    return 'Last time, $date';
+  }
+
+  @override
+  String myPlacesLastTimeWorked(String dish) {
+    return '$dish. It worked.';
+  }
+
+  @override
+  String get myPlacesShowUsualCard => 'Show my usual order as a waiter card';
+
+  @override
+  String get myPlacesShowWorkedCard => 'Show it as a waiter card';
+
+  @override
+  String get myPlacesFeedbackAction => 'How did it go?';
+
+  @override
+  String myPlacesFeedbackSemanticLabel(String dish) {
+    return 'Say how $dish went';
+  }
+
+  @override
+  String get myPlacesDishWorked => 'Worked for you';
+
+  @override
+  String get myPlacesDishDidNotWork => 'Did not work for you';
+
+  @override
+  String get myPlacesDishUsual => 'Your usual order here';
+
+  @override
+  String myPlacesOutcomeSemanticLabel(String status, String dish) {
+    return '$status: $dish. Change what you said';
+  }
+
+  @override
+  String myPlacesFeedbackTitle(String dish) {
+    return 'How was $dish?';
+  }
+
+  @override
+  String get myPlacesFeedbackPrivacy => 'Your answer stays on this device.';
+
+  @override
+  String get myPlacesFeedbackWorked => 'It worked';
+
+  @override
+  String get myPlacesFeedbackDidNotWork => 'It did not';
+
+  @override
+  String get myPlacesFeedbackWaiterLabel => 'What you said to the waiter';
+
+  @override
+  String get myPlacesFeedbackNoteLabel => 'A note for yourself (optional)';
+
+  @override
+  String get myPlacesFeedbackNoteHint => 'For example: the sauce had sugar.';
+
+  @override
+  String get myPlacesFeedbackUsual => 'Save as my usual order here';
+
+  @override
+  String get myPlacesFeedbackUsualHint =>
+      'Shown as a ready waiter card next time';
+
+  @override
+  String get myPlacesFeedbackSave => 'Save';
+
+  @override
+  String get myPlacesFeedbackClear => 'Forget my answer';
+
+  @override
+  String myPlacesSettingsSummary(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count places in My places',
+      one: '1 place in My places',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get savedLoading => 'Loading your recent menus…';

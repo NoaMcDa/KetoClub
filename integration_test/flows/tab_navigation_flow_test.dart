@@ -24,6 +24,14 @@ import 'flow_support.dart';
 /// same way the app itself does.
 final AppLocalizations _en = AppLocalizationsEn();
 
+/// The My places tab's title in its app bar (issue #655): the tab's own
+/// label in the navigation bar reads the same words, so the title is found
+/// inside the app bar alone.
+Finder get _myPlacesHeading => find.descendant(
+  of: find.byType(AppBar),
+  matching: find.text(_en.myPlacesTitle),
+);
+
 /// The app bar title reading [title], scoped for the same reason as
 /// [navDestination].
 Finder _appBarTitle(String title) =>
@@ -102,7 +110,7 @@ void main() {
         await tapAndSettle(tester, navDestination(_en.navSaved));
 
         // Assert
-        expect(find.text(_en.savedPlaceholderTitle), findsOneWidget);
+        expect(_myPlacesHeading, findsOneWidget);
 
         // Act: Settings.
         await tapAndSettle(tester, navDestination(_en.navSettings));
@@ -161,7 +169,7 @@ void main() {
 
         // Act: away to Saved and back.
         await tapAndSettle(tester, navDestination(_en.navSaved));
-        expect(find.text(_en.savedPlaceholderTitle), findsOneWidget);
+        expect(_myPlacesHeading, findsOneWidget);
         await tapAndSettle(tester, navDestination(_en.navExplore));
 
         // Assert: the query, the filtered list and the chip are as left,
@@ -191,12 +199,12 @@ void main() {
 
         // Act: Saved, then Back.
         await tapAndSettle(tester, navDestination(_en.navSaved));
-        expect(find.text(_en.savedPlaceholderTitle), findsOneWidget);
+        expect(_myPlacesHeading, findsOneWidget);
         await _pressBack(tester);
 
         // Assert
         expect(find.text(_en.venueSearchLabel), findsOneWidget);
-        expect(find.text(_en.savedPlaceholderTitle), findsNothing);
+        expect(_myPlacesHeading, findsNothing);
       },
     );
 

@@ -19,6 +19,7 @@ import '../services/platform/page_picker_contract.dart';
 import '../services/platform/qr_scanner_contract.dart';
 import '../services/storage/install_id_store_contract.dart';
 import '../services/storage/menu_cache_contract.dart';
+import '../services/storage/my_places_store_contract.dart';
 import '../services/storage/notes_store_contract.dart';
 import '../services/storage/settings_store_contract.dart';
 import '../services/storage/visit_history_store_contract.dart';
@@ -26,6 +27,7 @@ import 'fake_app_logger.dart';
 import 'fake_clock.dart';
 import 'fake_install_id_store.dart';
 import 'fake_menu_cache.dart';
+import 'fake_my_places_store.dart';
 import 'fake_notes_store.dart';
 import 'fake_page_picker.dart';
 import 'fake_place_search_service.dart';
@@ -528,6 +530,7 @@ void main() {
   runSettingsStoreContract('FakeSettingsStore', FakeSettingsStore.new);
   runInstallIdStoreContract('FakeInstallIdStore', FakeInstallIdStore.new);
   runNotesStoreContract('FakeNotesStore', FakeNotesStore.new);
+  runMyPlacesStoreContract('FakeMyPlacesStore', FakeMyPlacesStore.new);
   runScannedMenuClassifierContract(
     'FakeScannedMenuClassifier',
     FakeScannedMenuClassifier.new,

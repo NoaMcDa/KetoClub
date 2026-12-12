@@ -289,13 +289,14 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get settingsClearCacheConfirmBody =>
-      'פעולה זו תמחק את כל התפריטים השמורים במכשיר הזה ותנקה את רשימת האחרונים. תפריט שהדבקתם או סרקתם לא ייפתח שוב: כדי לראות אותו, הדביקו או סרקו אותו מחדש.';
+      'פעולה זו תמחק את כל התפריטים השמורים במכשיר הזה ותנקה את רשימת האחרונים ואת המקומות שלי: המסעדות שאהבתם והמנות שסימנתם. תפריט שהדבקתם או סרקתם לא ייפתח שוב: כדי לראות אותו, הדביקו או סרקו אותו מחדש.';
 
   @override
   String get settingsClearCacheConfirmAction => 'נקה';
 
   @override
-  String get settingsCacheCleared => 'התפריטים השמורים ורשימת האחרונים נוקו.';
+  String get settingsCacheCleared =>
+      'התפריטים השמורים, רשימת האחרונים והמקומות שלי נוקו.';
 
   @override
   String get settingsAboutSection => 'אודות';
@@ -483,7 +484,7 @@ class AppLocalizationsHe extends AppLocalizations {
   String get navScan => 'סריקה';
 
   @override
-  String get navSaved => 'אחרונים';
+  String get navSaved => 'המקומות שלי';
 
   @override
   String get navSettings => 'הגדרות';
@@ -498,15 +499,189 @@ class AppLocalizationsHe extends AppLocalizations {
   String get notFoundAction => 'מעבר לגילוי';
 
   @override
-  String get savedPlaceholderTitle => 'תפריטים אחרונים';
-
-  @override
   String get savedPlaceholderBody =>
       'כל תפריט שאתם פותחים מופיע כאן עם הציון ומספרי המנות שלו, עד שתסירו אותו. ליד כל אחד כתוב כמה זמן העותק שלו נשמר במכשיר.';
 
   @override
   String get savedPlaceholderBodyWeb =>
       'כל תפריט שאתם מדביקים, סורקים או קוראים מהאתר של מסעדה מופיע כאן עם הציון ומספרי המנות שלו, עד שתסירו אותו. ליד כל אחד כתוב כמה זמן העותק שלו נשמר במכשיר.';
+
+  @override
+  String get myPlacesTitle => 'המקומות שלי';
+
+  @override
+  String get myPlacesIntro =>
+      'מסעדות שאהבתם ומה שעבד לכם שם. נשמר במכשיר הזה בלבד.';
+
+  @override
+  String get myPlacesChipLiked => 'אהבתי';
+
+  @override
+  String get myPlacesChipDishes => 'מנות שעבדו';
+
+  @override
+  String get myPlacesChipRecent => 'אחרונים';
+
+  @override
+  String myPlacesLikedHeading(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'אהבתי, $count מקומות',
+      two: 'אהבתי, שני מקומות',
+      one: 'אהבתי, מקום אחד',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get myPlacesLikedEmpty =>
+      'עוד אין מקומות שאהבתם. הקישו על הלב בתפריט כדי לשמור כאן את המסעדה.';
+
+  @override
+  String myPlacesVisits(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ביקורים',
+      two: 'שני ביקורים',
+      one: 'ביקור אחד',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String myPlacesUsualLine(String dish) {
+    return 'ההזמנה הקבועה: $dish';
+  }
+
+  @override
+  String myPlacesWorkedLine(String dish) {
+    return 'עבד: $dish';
+  }
+
+  @override
+  String myPlacesWorkedHeading(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count מנות עבדו',
+      two: 'שתי מנות עבדו',
+      one: 'מנה אחת עבדה',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get myPlacesDishesEmpty =>
+      'עוד אין מנות. אחרי הארוחה, הקישו על סמל האגודלים במנה בתפריט כדי לספר איך היה.';
+
+  @override
+  String get myPlacesDidNotWorkHeading => 'לא עבד';
+
+  @override
+  String myPlacesSaidToWaiter(String line) {
+    return 'אמרתם למלצר: $line';
+  }
+
+  @override
+  String myPlacesNoteLine(String note) {
+    return 'הערה: $note';
+  }
+
+  @override
+  String get myPlacesUnknownPlace => 'תפריט שפתחתם';
+
+  @override
+  String get myPlacesLikeAction => 'אהבתי את המסעדה הזו';
+
+  @override
+  String get myPlacesUnlikeAction => 'ביטול הסימון אהבתי';
+
+  @override
+  String myPlacesLastTimeHeading(String date) {
+    return 'בפעם הקודמת, $date';
+  }
+
+  @override
+  String myPlacesLastTimeWorked(String dish) {
+    return '$dish. זה עבד.';
+  }
+
+  @override
+  String get myPlacesShowUsualCard => 'הצגת ההזמנה הקבועה שלי ככרטיס למלצר';
+
+  @override
+  String get myPlacesShowWorkedCard => 'הצגה ככרטיס למלצר';
+
+  @override
+  String get myPlacesFeedbackAction => 'איך היה?';
+
+  @override
+  String myPlacesFeedbackSemanticLabel(String dish) {
+    return 'ספרו איך הייתה המנה $dish';
+  }
+
+  @override
+  String get myPlacesDishWorked => 'עבד לכם';
+
+  @override
+  String get myPlacesDishDidNotWork => 'לא עבד לכם';
+
+  @override
+  String get myPlacesDishUsual => 'ההזמנה הקבועה שלכם כאן';
+
+  @override
+  String myPlacesOutcomeSemanticLabel(String status, String dish) {
+    return '$status: $dish. שינוי מה שאמרתם';
+  }
+
+  @override
+  String myPlacesFeedbackTitle(String dish) {
+    return 'איך הייתה המנה $dish?';
+  }
+
+  @override
+  String get myPlacesFeedbackPrivacy => 'התשובה שלכם נשמרת במכשיר הזה בלבד.';
+
+  @override
+  String get myPlacesFeedbackWorked => 'זה עבד';
+
+  @override
+  String get myPlacesFeedbackDidNotWork => 'זה לא עבד';
+
+  @override
+  String get myPlacesFeedbackWaiterLabel => 'מה אמרתם למלצר';
+
+  @override
+  String get myPlacesFeedbackNoteLabel => 'הערה לעצמכם (לא חובה)';
+
+  @override
+  String get myPlacesFeedbackNoteHint => 'לדוגמה: היה סוכר ברוטב.';
+
+  @override
+  String get myPlacesFeedbackUsual => 'שמירה כהזמנה הקבועה שלי כאן';
+
+  @override
+  String get myPlacesFeedbackUsualHint => 'תוצג ככרטיס מוכן למלצר בפעם הבאה';
+
+  @override
+  String get myPlacesFeedbackSave => 'שמירה';
+
+  @override
+  String get myPlacesFeedbackClear => 'מחיקת התשובה';
+
+  @override
+  String myPlacesSettingsSummary(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count מקומות במקומות שלי',
+      two: 'שני מקומות במקומות שלי',
+      one: 'מקום אחד במקומות שלי',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get savedLoading => 'טוען את התפריטים האחרונים שלך…';

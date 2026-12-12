@@ -59,6 +59,7 @@ import 'package:ketoclub/services/platform/qr_scanner.dart';
 import 'package:ketoclub/services/platform/scan_budget.dart';
 import 'package:ketoclub/services/storage/install_id_store.dart';
 import 'package:ketoclub/services/storage/menu_cache.dart';
+import 'package:ketoclub/services/storage/my_places_store.dart';
 import 'package:ketoclub/services/storage/notes_store.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
 import 'package:ketoclub/services/storage/visit_history_store.dart';
@@ -155,6 +156,7 @@ final class FakeAppDependencies {
       visitHistory = FlowFakeVisitHistoryStore(),
       menuStoreClient = FlowFakeMenuStoreClient(),
       placeSearchService = FlowFakePlaceSearchService(),
+      myPlaces = FlowFakeMyPlacesStore(),
       scannedPages = ScannedPagesRegistry();
 
   /// The faked menu repository; script it with [FlowFakeMenuRepository.stub].
@@ -222,6 +224,10 @@ final class FakeAppDependencies {
   /// The in-memory scanned-pages registry (issue #89) — the real one, as
   /// it does no I/O, shared by the Scan tab and the menu screen.
   final ScannedPagesRegistry scannedPages;
+
+  /// The faked My places store (issue #655); persists across screens for
+  /// the life of the flow.
+  final FlowFakeMyPlacesStore myPlaces;
 
   /// When set, [dependencies] wires this in place of [classifier].
   ///
@@ -293,6 +299,7 @@ final class FakeAppDependencies {
     menuStoreClient: menuStoreClient,
     placeSearchService: placeSearchService,
     scanImprovementClient: scanImprovementClient,
+    myPlaces: myPlaces,
     scanBudget:
         scanBudgetOverride ?? const ScanBudget(downscaler: NoImageDownscaler()),
   );
@@ -646,6 +653,32 @@ final class FlowFakeNotesStore implements NotesStore {
       Map<String, String>.from(
         _notes[ref.cacheKey] ?? const <String, String>{},
       );
+}
+
+/// A [MyPlacesStore] backed by an in-memory map (issue #655) — mirrors
+/// `test/fakes`' `FakeMyPlacesStore`, duplicated here for the reason this
+/// file's own top doc comment gives.
+final class FlowFakeMyPlacesStore implements MyPlacesStore {
+  final Map<String, PlaceMemory> _memories = <String, PlaceMemory>{};
+
+  @override
+  Future<PlaceMemory?> read(VenueRef ref) async => _memories[ref.cacheKey];
+
+  @override
+  Future<List<PlaceMemory>> entries() async =>
+      List<PlaceMemory>.of(_memories.values);
+
+  @override
+  Future<void> write(PlaceMemory memory) async {
+    if (memory.isEmpty) {
+      _memories.remove(memory.ref.cacheKey);
+    } else {
+      _memories[memory.ref.cacheKey] = memory;
+    }
+  }
+
+  @override
+  Future<void> clear() async => _memories.clear();
 }
 
 /// A [VisitHistoryStore] backed by an in-memory map — mirrors `test/fakes`'

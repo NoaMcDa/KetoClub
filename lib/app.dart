@@ -21,6 +21,8 @@ import 'package:ketoclub/services/venue/venue_ref_resolver.dart';
 import 'package:ketoclub/state/app_dependencies.dart';
 import 'package:ketoclub/state/locale_controller.dart';
 import 'package:ketoclub/state/menu_controller.dart';
+import 'package:ketoclub/state/my_places_controller.dart';
+import 'package:ketoclub/state/place_memory_controller.dart';
 import 'package:ketoclub/state/saved_controller.dart';
 import 'package:ketoclub/state/scan_controller.dart';
 import 'package:ketoclub/state/scan_improvement_watcher.dart';
@@ -248,12 +250,23 @@ Route<void>? generateRoute(
           : RouteSettings(name: savedRoutePath, arguments: settings.arguments),
       builder: (_) => AppShell(
         currentIndex: AppShell.savedIndex,
-        child: ChangeNotifierProvider<SavedController>(
-          create: (_) => SavedController(
-            dependencies.menuRepository,
-            dependencies.visitHistory,
-            dependencies.settingsStore,
-          ),
+        child: MultiProvider(
+          providers: [
+            ChangeNotifierProvider<SavedController>(
+              create: (_) => SavedController(
+                dependencies.menuRepository,
+                dependencies.visitHistory,
+                dependencies.settingsStore,
+              ),
+            ),
+            // The liked restaurants and marked dishes (issue #655).
+            ChangeNotifierProvider<MyPlacesController>(
+              create: (_) => MyPlacesController(
+                dependencies.myPlaces,
+                dependencies.visitHistory,
+              ),
+            ),
+          ],
           child: const SavedScreen(),
         ),
       ),
@@ -270,6 +283,7 @@ Route<void>? generateRoute(
             dependencies.settingsStore,
             dependencies.menuRepository,
             dependencies.visitHistory,
+            dependencies.myPlaces,
           ),
           child: SettingsScreen(
             appInfo: dependencies.appInfo,
@@ -343,6 +357,14 @@ Route<void>? generateRoute(
               dependencies.notesStore,
               dependencies.visitHistory,
               dependencies.menuStoreClient,
+            ),
+          ),
+          // The like, the marked dishes and the usual order (issue #655),
+          // on the device only.
+          ChangeNotifierProvider<PlaceMemoryController>(
+            create: (context) => PlaceMemoryController(
+              dependencies.myPlaces,
+              dependencies.clock,
             ),
           ),
           // Follows a scan's better reading while this menu is open (issue

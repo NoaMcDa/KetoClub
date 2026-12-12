@@ -17,6 +17,7 @@ import 'package:ketoclub/services/platform/page_picker.dart';
 import 'package:ketoclub/services/platform/qr_scanner.dart';
 import 'package:ketoclub/services/platform/scan_budget.dart';
 import 'package:ketoclub/services/platform/screen_brightness.dart';
+import 'package:ketoclub/services/storage/my_places_store.dart';
 import 'package:ketoclub/services/storage/notes_store.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
 import 'package:ketoclub/services/storage/visit_history_store.dart';
@@ -71,6 +72,9 @@ class AppDependencies {
   /// [scanImprovementClient] defaults to [NoScanImprovementClient], which
   /// sends nothing; `di.dart` passes the backend's when a backend URL is
   /// set (issue #568).
+  ///
+  /// [myPlaces] defaults to [NoMyPlacesStore], which keeps nothing and
+  /// does no I/O; `di.dart` passes the Hive-backed one (issue #655).
   const new({
     required this.menuRepository,
     required this.menuClassifier,
@@ -96,6 +100,7 @@ class AppDependencies {
     this.backendConfigured = false,
     this.placeSearchService,
     this.scanImprovementClient = const NoScanImprovementClient(),
+    this.myPlaces = const NoMyPlacesStore(),
   });
 
   /// Loads a venue's menu, cache first (architecture.md §6.1).
@@ -209,4 +214,9 @@ class AppDependencies {
   /// Asks KetoClub's backend how the better reading of a scan is going
   /// (issue #568), for the menu screen while a scanned menu is open.
   final ScanImprovementClient scanImprovementClient;
+
+  /// The restaurants the person liked, the dishes that worked or did not
+  /// work for them and their usual orders (issue #655). On the device
+  /// only: see [MyPlacesStore]'s library doc.
+  final MyPlacesStore myPlaces;
 }

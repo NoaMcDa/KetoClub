@@ -43,6 +43,7 @@ import 'package:ketoclub/services/platform/scan_budget.dart';
 import 'package:ketoclub/services/platform/screen_brightness.dart';
 import 'package:ketoclub/services/storage/install_id_store.dart';
 import 'package:ketoclub/services/storage/menu_cache.dart';
+import 'package:ketoclub/services/storage/my_places_store.dart';
 import 'package:ketoclub/services/storage/notes_store.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
 import 'package:ketoclub/services/storage/visit_history_store.dart';
@@ -63,6 +64,10 @@ const String _menuCachePinsBoxName = 'menu_cache_pins';
 /// The name of the Hive box holding the visit history behind the Recent list
 /// (issue #307): one entry per menu opened on this device.
 const String _menuHistoryBoxName = 'menu_history';
+
+/// The name of the Hive box holding My places (issue #655): the liked
+/// restaurants, the dishes that worked or did not, the usual orders.
+const String _myPlacesBoxName = 'my_places';
 
 /// KetoClub's own backend, read at build time (`backend_plan.md` §4.1).
 /// Empty when the app was built with no `--dart-define=KETOCLUB_BACKEND_URL=…`,
@@ -505,5 +510,13 @@ AppDependencies buildDependencies() {
             baseUrl: backendBase,
             installIdStore: installIdStore,
           ),
+    // Opened on first use, like the visit history; it never leaves the
+    // device (issue #655).
+    myPlaces: HiveMyPlacesStore(
+      openBox: () async {
+        await Hive.initFlutter();
+        return await Hive.openBox<String>(_myPlacesBoxName);
+      },
+    ),
   );
 }

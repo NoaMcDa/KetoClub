@@ -1330,6 +1330,7 @@ no physical device has exercised it (`HANDOFF.md`).
 | `MenuCache` | `hive` | `venueRef → {menu, analysis, fetchedAt, engine}`; the analysis also records the options it was made under (net-carb limit, dietary constraints; issue #57) | 24 h for the menu; analysis kept as long as the menu it was computed from, and reused by `MenuController` only for an unchanged menu, an AI or Keton result (`countsAsAnalysis`, D31), consent still given and matching options |
 | `SettingsStore` | `shared_preferences` | UI language, filter defaults, consent flag, last venue, appearance, net-carb limit (2–25 g, default 6), dietary toggles (seed-oil free, dairy-free, carnivore only; all off by default, a missing key reads as off) | until cleared |
 | `VisitHistoryStore` | `hive` (`menu_history` box) | one `VisitEntry` per `VenueRef` opened on this device (D23): the name and city it was shown under, first and last opened, open count (one per 30-minute visit, #591), and the dish count, score and green/yellow/red counts it last had | until the row is removed or Settings clears saved menus |
+| `MyPlacesStore` | `hive` (`my_places` box) | one `PlaceMemory` per `VenueRef` (D44, #655): whether the person liked the restaurant (and the name and city it had then), each dish they marked as having worked or not, with an optional note and the line they said to the waiter, keyed by its category and name normalised, and one usual order | until the person unmarks it or Settings clears saved menus; never leaves the device |
 
 The install id is unlinkable to a person (D8 stays true in spirit) and is sent
 only as `X-KetoClub-Install-Id` to KetoClub's own backend, for its per-install
@@ -5681,6 +5682,49 @@ shown green, 16 right; 0.4: 16 of 16); four red dishes newly shown green
 fixed; a restaurant website's green drinks are still none shown green (0
 of 10); every menu analysed by 0.4 is analysed again on its next request,
 since its cache rows carry 0.4's version.
+
+### D44 — My places: liked restaurants, dishes that worked and the usual order stay on the device
+
+*(Issue #655 and the on-device half of #656, epic #648; branch
+`claude/my-places`. Built from the owner's `MyPlaces` and `DishFeedback`
+mockups, approved 2026-12-12. The number may need to move if another
+decision of the epic lands first.)*
+
+**What was decided.**
+
+1. **A fourth on-device store, `MyPlacesStore`** (the `my_places` Hive box,
+   opened lazily like `menu_history`), holds one `PlaceMemory` per menu:
+   `likedAt`, the dishes marked (`DishMemory`: worked or not, a note, the
+   waiter line, when) and one `UsualOrder`. It is keyed by
+   `storageKeyFor(ref)`, so a platform venue, a website and a scan's
+   fingerprint ref (D23) all work. **Nothing in it leaves the device**:
+   `test/architecture/my_places_local_test.dart` pins that only the listed
+   files import the store or its two controllers and that those import no
+   HTTP client or server-facing service. Sync waits for accounts (#658).
+2. **A dish's identity is its category and name, normalised**
+   (`dishMemoryKey`: `TextNormaliser.normalise` of each), not the
+   platform's dish id, which a refresh may change and a paste or scan does
+   not keep. The same name under another heading is another dish.
+3. **The Recent tab becomes "My places"**, in the same place and at the
+   same `/saved` and `/recent` addresses, with three chips: Liked, Dishes
+   that worked, Recent. Recent is the visit history list unchanged (D23).
+   The tab opens on Liked when something is liked, else on the dishes that
+   worked, else on Recent, so a person who keeps nothing sees the list they
+   always saw. The "Did not work" section sits under Liked, as drawn.
+4. **The menu screen** gains a heart in the app bar, a "How did it go?"
+   action on each green and yellow dish card (an outcome row replaces it
+   once answered), and a "Last time" box under the header: the usual order,
+   else the dish that last worked, with "Show my usual order as a waiter
+   card" opening the existing `WaiterCardSheet` with the saved line.
+5. **Settings' Clear empties My places too**, and its confirmation and
+   "cleared" lines say so; Clear is offered while either the Recent list or
+   My places holds something.
+
+**Not built here:** the mockup's "Share with other diners" switch and its
+"The verdict on this dish is wrong" link (#656's backend half, #543), the
+"Sign in to keep these" prompt (#658), hiding a dish that did not work from
+suggestions, and sorting liked restaurants first on the map (the map's own
+issue).
 
 ---
 
