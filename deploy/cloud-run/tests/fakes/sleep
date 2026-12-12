@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# No waiting in the smoke test.
+exit 0

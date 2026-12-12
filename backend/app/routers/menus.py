@@ -15,6 +15,9 @@ and spends no quota. So is a menu in a language no engine answers yet
 (D40: English): 422 ``unsupportedLanguage`` (``otherLanguage`` in neither
 Hebrew nor English, #632), nothing stored. A ``menu`` that
 does not read as a ``Menu`` cannot be judged and is stored as before.
+The body may name the restaurant's place (coordinates in Israel, an
+address, a place id; #652), which is what puts it on the map
+(``app.routers.restaurants``); the server learns a place from nothing else.
 ``create_app`` mounts this router only when ``MENU_STORE_ENABLED`` is true;
 otherwise both routes are a plain 404.
 """
@@ -162,6 +165,10 @@ async def store_menu(
                 menu=body.menu,
                 analysis=body.analysis,
                 now=datetime.now(UTC),
+                latitude=body.latitude,
+                longitude=body.longitude,
+                address=body.address,
+                place_id=body.place_id,
             )
         )
     except ValueError:

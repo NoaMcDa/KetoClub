@@ -1,0 +1,469 @@
+# Deploying the backend to Google Cloud Run, with a cost cap (#666)
+
+Written 2026-12-12. **Nothing has been deployed.** No Google Cloud project
+was reachable when this was written: the scripts were run only against a
+stand-in `gcloud` (`deploy/cloud-run/tests/smoke_test.sh`), and the image
+was built and started only on a Linux machine (see "What is verified and
+what is not"). Every Google figure below was read on the page linked next to
+it on 2026-12-12; a figure marked **estimate** is arithmetic, not a
+measurement.
+
+Hosting is still undecided (#109, #537); this guide applies if Cloud Run is
+chosen. `docs/KETON_HOSTING_FIT.md` is why Cloud Run is the first candidate.
+
+## 1. How the cap works, in short
+
+There are three layers, and only together do they make a ceiling:
+
+1. **At most one instance** (`--max-instances 1`, `deploy/cloud-run/config.sh`).
+   This bounds how fast money can be spent: one instance of 1 vCPU and
+   2 GiB, busy every second, costs about **$0.104 an hour**, so the worst
+   month is about **$70** (section 3). It also keeps the in-memory rate
+   limiters and the Keton bundle single (#537). Google says the maximum
+   "can be exceeded for a brief period" in a traffic spike
+   ([max instances](https://docs.cloud.google.com/run/docs/configuring/max-instances)).
+2. **A monthly budget with email alerts at 50%, 90% and 100%**, at an amount
+   Noa chooses. **A budget on its own only warns**: "Setting an alerts-only
+   budget doesn't automatically cap Google Cloud ... usage or spending"
+   ([budgets](https://docs.cloud.google.com/billing/docs/how-to/budgets)).
+3. **A kill switch** that acts when the month's cost reaches the budget:
+   Cloud Billing publishes the budget's status to a Pub/Sub topic "multiple
+   times per day"
+   ([programmatic notifications](https://docs.cloud.google.com/billing/docs/how-to/budgets-programmatic-notifications)),
+   and a small Cloud Run function on that topic (`deploy/cloud-run/kill_switch/`)
+   either **closes the service** (the default) or **disables billing for the
+   project** (Google's documented pattern,
+   [disable billing with notifications](https://docs.cloud.google.com/billing/docs/how-to/disable-billing-with-notifications)).
+
+**It is a near-cap, not an exact one.** Google is explicit: "There's a delay
+between incurring costs and receiving budget notifications, so you might
+incur additional costs", and "Following the steps in this example doesn't
+guarantee that you won't spend more than your budget"
+([disable billing](https://docs.cloud.google.com/billing/docs/how-to/disable-billing-with-notifications));
+"it may take several hours before you receive the first ... notification"
+([programmatic notifications](https://docs.cloud.google.com/billing/docs/how-to/budgets-programmatic-notifications)).
+Layer 1 is what keeps the overshoot small: while the notification is late,
+the service can spend at most about $0.10 an hour of compute, so a delay of
+a full day is about $2.50 past the budget (**estimate**). Set the budget
+below what you can afford by at least that.
+
+**During Google's Free Trial nothing is charged at all.** A new account gets
+90 days and $300 of credit; it is not billed during the trial, and if it is
+not upgraded "Resources are stopped" when the credit or the 90 days run out
+([free features](https://docs.cloud.google.com/free/docs/free-cloud-features)).
+The cap matters from the day the account is upgraded to a paid one.
+
+## 2. What the service is set to, and why
+
+All of these are in git: `deploy/cloud-run/config.sh` (the cap's values are
+`readonly` constants there, not read from the environment) and the flags in
+`deploy/cloud-run/deploy_service.sh`.
+
+| Setting | Value | Why |
+|---|---|---|
+| Maximum instances | **1** (`--max-instances 1` on the revision and `--max 1` on the service) | The cap (layer 1); one set of rate limiters and one Keton bundle (#537) |
+| Minimum instances | **0** | Nothing runs, and nothing is billed, while no request is served. The price of it is a cold start (section 6) |
+| Billing | **Request-based** (`--cpu-throttling`) | "CPU is only allocated during request processing"; instances are charged "only when they process requests, when they start, and when they shut down" ([billing settings](https://docs.cloud.google.com/run/docs/configuring/billing-settings)). Idle time between requests is free |
+| CPU, memory | **1 vCPU, 2 GiB** | Keton peaks at about 1.1 GiB resident and 1.8 GiB committed (`docs/KETON_HOSTING_FIT.md`, #532); more than 1 GiB needs at least 1 vCPU |
+| Concurrency | **8** requests per instance | Keton runs one menu at a time anyway (`MODEL_MAX_CONCURRENT_INFERENCES=1`) and queues the rest in the process until `KETON_DEADLINE_SECONDS` (45 s); the light routes run beside it. 8 also bounds the request bodies in memory (8 scans of 24 MiB = 192 MiB) |
+| Request timeout | **300 s** (Cloud Run's default) | Above the app's 120 s (`analysisRequestTimeout`), after which the app answers on the device |
+| Startup CPU boost | **On** | A faster cold start (bundle load) at no extra rate |
+| Execution environment | **gen2** | Full Linux compatibility, chosen for CPU-heavy work; not measured against the default; open decision (section 10) |
+| Region | **me-west1 (Tel Aviv)** | Nearest the users; a **Tier 1** region, and the free tier is "applied as a spending based discount using Tier 1 pricing" ([pricing](https://cloud.google.com/run/pricing)) |
+| Access | **Public** (`--allow-unauthenticated`, ingress all) | The app calls it with no credentials (D25). The kill switch removes this public access to stop the bill |
+| Identity | `ketoclub-backend@…` with **no project role** | Not the default compute account; it can read only the two secrets below |
+| `CLASSIFIER_ENGINE`, `MODEL_BUNDLE_*` | `keton`, the bundle in the image at `/srv/bundle/keton-0.5.1`, pinned by version and sha256 | The serving bundle (`docs/KETON_0_5_1.md`). An image built with `NO_BUNDLE=1` deploys with `off` (the rule engine) |
+| `MODEL_THREADS`, `MODEL_BATCH_SIZE`, `MODEL_MAX_CONCURRENT_INFERENCES` | 1, 1, 1 | Measured for one vCPU (#532, #552) |
+| `KETON_BACKGROUND_TAIL` | **false** | The second pass (D38) works after the answer is sent, when request-based billing gives the instance no CPU. Open decision (section 10) |
+| `DATABASE_URL` | `sqlite:////tmp/ketoclub.db` | Cloud Run's file system is in memory and "doesn't persist when the instance stops" (`docs/KETON_HOSTING_FIT.md`): the analysis cache and `stored_menus` empty on every scale to zero |
+| `TESSERACT_CMD` | `tesseract` (installed in the image, Hebrew and English) | So `/v1/scan` reads photographs (D33) |
+| `ALLOWED_HOSTS` | The service's run.app host names, found by the script, plus `EXTRA_ALLOWED_HOSTS` | The backend refuses any other `Host` (#271) |
+| `CORS_ORIGIN_REGEX` | The backend's localhost default unless `CORS_ORIGIN_REGEX` is exported | Only a web build needs it; set it to the web build's origin once there is one |
+| `ADMIN_TOKEN`, `MONGODB_URI` | From Secret Manager, only if the secrets `ketoclub-admin-token` and `ketoclub-mongodb-uri` exist | Never in an environment file or in git. Secret Manager's free tier is 6 active secret versions ([free features](https://docs.cloud.google.com/free/docs/free-cloud-features)) |
+
+The image (`deploy/cloud-run/Dockerfile`) is a stopgap until #171 (the
+host-neutral Dockerfile) and #540 (the build that fetches the bundle) land;
+`build_image.sh` should then build theirs. It runs one uvicorn worker as a
+non-root user, listens on `$PORT` (8080 by default, Cloud Run's), and holds
+neither `torch` nor `transformers` (the build fails if either is there).
+**No backend code or default changed** for this deployment: everything above
+is a setting the backend already reads.
+
+## 3. What it costs
+
+### Prices (request-based billing, Tier 1; read 2026-12-12)
+
+From [Cloud Run pricing](https://cloud.google.com/run/pricing):
+
+| | Price | Free each month |
+|---|---|---|
+| CPU, while serving | $0.000024 per vCPU-second | 180,000 vCPU-seconds |
+| Memory, while serving | $0.0000025 per GiB-second | 360,000 GiB-seconds |
+| Requests | $0.40 per million | 2 million |
+| Billing granularity | "rounded up to the nearest 100 millisecond" | |
+
+The free tier "is aggregated across projects by billing account and resets
+every month". At 1 vCPU and 2 GiB both free allowances last **50 hours of
+busy instance time a month**. Requests "denied by IAM are not billed", which
+is what the kill switch's default relies on.
+
+Outbound data goes through the Premium tier "charged at Google Cloud
+networking pricing"; to the Middle East that is **$0.15 per GiB** after the
+first GiB ([network pricing](https://cloud.google.com/vpc/network-pricing)).
+Artifact Registry stores 0.5 GB a month free; Cloud Build gives 2,500
+build-minutes; Pub/Sub 10 GiB of messages
+([free features](https://docs.cloud.google.com/free/docs/free-cloud-features)).
+
+### The worst month (issue #666's figure, recomputed)
+
+One instance busy every second of the month, at 1 vCPU and 2 GiB:
+
+| | 30 days | 31 days |
+|---|---|---|
+| CPU: 2,592,000 s (2,678,400 s) × $0.000024, less 180,000 free | $57.89 | $59.96 |
+| Memory: 5,184,000 GiB-s (5,356,800) × $0.0000025, less 360,000 free | $12.06 | $12.49 |
+| **Compute, worst case** | **$69.95** | **$72.45** |
+
+`docs/BUSINESS_PLAN.md` (on another branch) says "about $70"; that holds.
+**Not bounded by the instance cap:** outbound data (each request's answer),
+image storage over 0.5 GB (about $0.01 a month for one image with the
+bundle, **estimate**), and the kill switch's own few invocations a day
+(inside the free tier). A flood of requests that each fetch a large answer
+could add data charges the single instance does not limit; the budget and
+the kill switch are what stop those.
+
+### Expected cost by use (**estimates**)
+
+Assumptions, each an estimate: **20 s of billed instance time per uncached
+analysis** (a real 60-dish Wolt menu took 10.3 s on one thread of the #532
+desktop; #532 guesses a cloud vCPU is up to twice as slow; the median Wolt
+menu has 59 dishes, `docs/KETON_BUDGET.md`); **every analysis uncached** (in
+practice a menu already analysed in the last 7 days costs milliseconds);
+cold starts of **15 s** (bundle load and checksum, Python start; not
+measured); **40 KB** of answer per analysis (a 56-dish `/v1/classify` answer
+measured 36 KB here); 30-day months. Nobody has measured Keton on a Cloud
+Run vCPU (section 9).
+
+| Analyses a day | Busy hours a month | Within the free 50 h? | Compute | Data out | **Total a month** |
+|---|---|---|---|---|---|
+| 100 (+50 cold starts a day) | 23 | yes | $0 | $0.02 | **about $0** |
+| 300 (+40 cold starts) | 55 | just over | $0.52 | $0.05 | **about $0.60** |
+| 1,000 (+20 cold starts) | 169 | no | $12.45 | $0.17 | **about $13** |
+| 10,000 | 1,667 wanted, **720 possible** | no | $69.95 (the cap) | $1.72 | **about $72** |
+
+At 10,000 a day the one instance is saturated: it can analyse about
+**4,300 menus a day** at 20 s each, and the rest are answered with the rule
+engine (section 5), so the bill stops at the cap while the quality of the
+answers drops. The free tier covers about **9,000 analyses a month (300 a
+day)**. Requests stay inside the free 2 million at every level shown.
+
+## 4. The rate limits the backend already has
+
+All in `backend/app/config.py` and `backend/README.md`; none was changed.
+
+| Limit | Value | What happens past it |
+|---|---|---|
+| Keton analyses per install id | 3 a minute, 180 a day (`KETON_RATE_LIMIT_*`) | The rule engine answers, stamped `rateLimited` (200) |
+| Keton inferences at once | 1 (`MODEL_MAX_CONCURRENT_INFERENCES`) | The request waits its turn |
+| Wait for an inference | 45 s (`KETON_DEADLINE_SECONDS`) | The rule engine answers, stamped `timeout` |
+| Dishes Keton reads per menu | 100 (`KETON_MAX_DISHES`) | The rest get the rule engine's verdict |
+| Menu store uploads per install | 5 a minute, 40 a day (`RATE_LIMIT_*`) | 429 |
+| Website fetches | 10 a minute per install, 6 a minute per site | 429 |
+| Street searches per install | 20 a minute | 429 |
+| Scans read at once | 1 (`SCAN_MAX_CONCURRENT_READS`) | The next waits |
+| Body sizes | `/v1/classify` 768 KiB, `/v1/menus` 1 MiB, `/v1/scan` 6 pages of 3 MiB | 413 |
+
+Two limits of these limits: **they live in the instance's memory**, so they
+start again from zero after every scale to zero (a day cap is really "per
+instance lifetime"; #172 is the persistent limiter), and **an install id is
+chosen by the client** (#173), so they slow an honest app, not a determined
+abuser. The instance cap and the kill switch are what bound the bill.
+
+## 5. What happens to traffic above the cap
+
+| Situation | What the caller gets | What the app does |
+|---|---|---|
+| More than one menu needs Keton at once | Waits up to 45 s for the one inference slot, then the rule engine's answer (200) | Shows it, labelled "rules" |
+| More than 8 requests at once on the one instance | Cloud Run holds the request briefly, then answers 429 "no available container instances" ([max instances](https://docs.cloud.google.com/run/docs/configuring/max-instances)) | Reads the non-JSON 429 as `backendUnreachable` and answers with the device's rule engine (D25, D32) |
+| No instance running (after 15 idle minutes) | A cold start: the first request waits for the bundle to load | Waits up to 120 s, then the device's rule engine |
+| The kill switch closed the service | 403 from Google, before the backend (not billed) | `backendUnreachable`: the device's rule engine for menus, the device's reader for website menus; **scans have no device fallback** and fail until the service reopens |
+| Billing disabled (the other mode) | The service is stopped | As above |
+
+The backend is an accelerator, never a dependency (D11): every text menu
+still gets an answer when it is closed.
+
+## 6. Step by step, from Cloud Shell
+
+Cloud Shell is a free Linux shell in the browser with `gcloud`, `git`,
+Python and Docker installed, and 5 GB of home directory that persists
+([Cloud Shell](https://docs.cloud.google.com/shell/docs/how-cloud-shell-works)).
+Open it from the `>_` button at the top of <https://console.cloud.google.com>.
+
+**Decide first:** the monthly budget (in the billing account's currency;
+the scripts print which), and whether the kill switch should close the
+service (default) or disable billing (section 8).
+
+### Step 1. A project with billing
+
+In the console: create a project (for example `ketoclub-prod`), and link a
+billing account (Billing → Link a billing account). A billing account is
+required even for the free tier, and signing up asks for a card
+([free features](https://docs.cloud.google.com/free/docs/free-cloud-features)).
+Or in Cloud Shell:
+
+```bash
+gcloud projects create ketoclub-prod --name "KetoClub"
+gcloud billing accounts list                      # note the ACCOUNT_ID
+gcloud billing projects link ketoclub-prod --billing-account ACCOUNT_ID
+gcloud config set project ketoclub-prod
+```
+
+You need Owner on the project and Billing Account Administrator (or Costs
+Manager) on the billing account; the person who created both has them.
+
+### Step 2. The code
+
+```bash
+git clone https://github.com/NoaMcDa/KetoClub.git
+cd KetoClub
+git checkout claude/cloud-run-cost-cap   # until this is merged
+```
+
+(If the repository is private, `git clone` asks for a GitHub user name and a
+personal access token as the password.)
+
+### Step 3. One-time setup
+
+```bash
+deploy/cloud-run/setup.sh
+```
+
+Enables the APIs, creates the image repository in me-west1 with a cleanup
+policy (keep the two newest images), and the service's own identity. Safe to
+run again.
+
+### Step 4. Build the image with Keton inside
+
+```bash
+pip install --user uv                     # once; Cloud Shell keeps it in $HOME
+export PATH="$HOME/.local/bin:$PATH"
+export MODEL_BUNDLE_URL=https://huggingface.co/<account>/keton/resolve/keton-0.5.1
+deploy/cloud-run/build_image.sh           # asks for the Hugging Face read token
+```
+
+The script downloads the bundle into `backend/bundle/keton-0.5.1` with
+`backend/tools/fetch_model_bundle.py`, which verifies it against the pin in
+`config.sh` and stops on any mismatch; builds the image from a staged copy
+of only `pyproject.toml`, `uv.lock`, `app/` and the bundle (no `.env`, no
+token in any layer); and pushes it. The token is typed, not saved. The image
+is about 1 GB, 0.6 GB compressed (`docs/KETON_HOSTING_FIT.md`). If the home
+directory fills up, `uv cache clean` frees a few hundred MB.
+
+### Step 5. Secrets (optional)
+
+Only if wanted: the operator route's token and the prediction log's MongoDB
+connection string (#535). Each is read from the prompt, never from a file:
+
+```bash
+read -r -s -p "ADMIN_TOKEN: " v; printf %s "$v" | gcloud secrets create ketoclub-admin-token --data-file=-; unset v
+read -r -s -p "MONGODB_URI: " v; printf %s "$v" | gcloud secrets create ketoclub-mongodb-uri --data-file=-; unset v
+```
+
+A new value later: `gcloud secrets versions add <name> --data-file=-` the same
+way, then redeploy (step 6).
+
+### Step 6. Deploy
+
+```bash
+deploy/cloud-run/deploy_service.sh
+```
+
+It prints the service's URL and its `/v1/health` answer; with the bundle,
+`"model_configured":true,"model_version":"0.5.1"`. The first request after
+idle starts an instance, so allow a minute.
+
+For a web build later: `CORS_ORIGIN_REGEX='^https://your\.web\.origin$'
+deploy/cloud-run/deploy_service.sh`. For a custom domain:
+`EXTRA_ALLOWED_HOSTS=api.example.com`.
+
+### Step 7. Install the cap
+
+```bash
+BUDGET_AMOUNT=20 deploy/cloud-run/install_cost_cap.sh
+```
+
+(`20` is an example; it is in the billing account's currency.) This creates
+the topic, the kill switch with its own identity (allowed to change this one
+service's access and nothing else), and the budget: this project only,
+monthly, counted after credits (the free tier and promotions included, so it
+tracks what would be paid), alerts at 50%, 90% and 100%. The emails go to
+the billing account's administrators and users
+([budgets](https://docs.cloud.google.com/billing/docs/how-to/budgets)).
+
+If the script warns that it could not grant Cloud Billing publish access on
+the topic: Billing → Budgets & alerts → `ketoclub-monthly-cap` → Manage
+notifications → "Connect a Pub/Sub topic to this budget" →
+`ketoclub-budget`, then save.
+
+### Step 8. Test the switch
+
+```bash
+deploy/cloud-run/test_cost_cap.sh
+```
+
+It publishes a made-up notification (cost 2.00 of a budget of 1.00; nothing
+is spent), waits until the service answers 403, reopens it and checks it
+answers 200 again, then prints the switch's log. A pass looks like
+`over budget: 2.00 of 1.00 USD ...; closed ketoclub-backend (removed allUsers
+from roles/run.invoker)`.
+
+### Step 9. A few hours later
+
+```bash
+gcloud functions logs read ketoclub-cost-cap --region me-west1
+```
+
+should show a real notification: `under budget: 0.00 of 20.00 ...`. That
+proves Cloud Billing reaches the switch. If nothing has arrived after a day,
+check the topic connection (step 7).
+
+### Step 10. Point the app at it
+
+Build with `--dart-define=KETOCLUB_BACKEND_URL=<the URL from step 6>`
+(`docs/RUNNING.md`). Per-flavour URLs are #174.
+
+## 7. Reopening after the switch fired
+
+The budget counts the whole month, so the next notification closes the
+service again while this month's cost is over the budget. Either raise the
+budget, or wait for the 1st of the month:
+
+```bash
+BUDGET_AMOUNT=30 deploy/cloud-run/install_cost_cap.sh   # if raising it
+deploy/cloud-run/reopen_service.sh
+```
+
+Note that `deploy_service.sh` makes the service public again too
+(`--allow-unauthenticated`), so a redeploy reopens a closed service.
+
+## 8. The other mode: disable billing
+
+Google's documented pattern unlinks the project from its billing account.
+Google's own warnings: it "removes Cloud Billing from your project, shutting
+down all resources"; "Resources might be irretrievably deleted"; "there's no
+guarantee of service recovery"; it terminates "all Google Cloud services in
+the project, including Free Tier services"; and "You can't disable billing on
+a project that's locked to a billing account"
+([disable billing](https://docs.cloud.google.com/billing/docs/how-to/disable-billing-with-notifications),
+[modify project](https://docs.cloud.google.com/billing/docs/how-to/modify-project)).
+Here that would take the image repository and the secrets with it. It is
+the stronger cap (it stops every charge, data included) at the cost of a
+real outage and possible loss. To use it, install in dry run, test, then
+switch it on:
+
+```bash
+KILL_SWITCH_MODE=disable-billing KILL_SWITCH_DRY_RUN=true BUDGET_AMOUNT=20 deploy/cloud-run/install_cost_cap.sh
+KILL_SWITCH_MODE=disable-billing deploy/cloud-run/test_cost_cap.sh          # logs "dry run, would disable-billing"
+KILL_SWITCH_MODE=disable-billing KILL_SWITCH_DRY_RUN=false CONFIRM_DISABLE_BILLING=yes BUDGET_AMOUNT=20 deploy/cloud-run/install_cost_cap.sh
+```
+
+Its identity gets Project Billing Manager and Project Browser on the project,
+which is what unlinking needs
+([modify project](https://docs.cloud.google.com/billing/docs/how-to/modify-project));
+Google's sample grants Billing Account Administrator, which is broader. To
+recover: link the billing account again (Billing → Account management), then
+`deploy_service.sh`.
+
+The kill switch differs from Google's sample in four ways: the
+`close-service` mode; the target project named explicitly
+(`TARGET_PROJECT`), as the sample advises; dry run is a setting, not an edit
+of the code; and it does nothing on a notification of zero cost.
+
+## 9. What is verified and what is not
+
+Verified here (2026-12-12, one Linux machine, no Google project):
+
+- `deploy/cloud-run/check.sh` passes: `shellcheck` on every script, 19 unit
+  tests of the kill switch's decisions, and every script run end to end
+  against a stand-in `gcloud` that checks the flags (max 1 instance, min 0,
+  request-based billing, 1 vCPU / 2 GiB, the budget's thresholds, the
+  switch's mode). CI runs it (`Cloud Run deploy scripts`).
+- The switch's Google calls (`google_actions.py`) run against the real
+  `google-cloud-run` and `google-cloud-billing` libraries with a mocked
+  client: public members are removed, other bindings and their conditions
+  kept, billing unlinked; the entry point ran with a real CloudEvent.
+- The image, built without the Tesseract layer (Debian's mirror was not
+  reachable from that machine), started under `--cpus=1 --memory=2g` on a
+  `PORT` of its own, as a non-root user: `/v1/health` answered, a wrong
+  `Host` got 400, a 56-dish `/v1/classify` answered (rules, 36 KB), SQLite
+  was written in `/tmp`; with a stand-in Keton bundle (`tests/keton_bundle.py`)
+  it loaded the bundle and answered with Keton. `fetch_model_bundle.py` said
+  `ready` for a pinned bundle in place and refused a bad pin.
+
+Not verified, and not to be reported as done:
+
+- **Nothing has run on Google Cloud.** No `gcloud` command here has met the
+  real API: flag names were checked against `gcloud` 570.0.0's help, not by a
+  deploy. In particular unproven: the budget's Pub/Sub delivery and the
+  publisher grant to `billing-budget-alert@system.gserviceaccount.com`; the
+  function's build with its own build identity; the Eventarc trigger with
+  the switch's identity; Cloud Run functions in me-west1 (set
+  `FUNCTION_REGION=europe-west1` if it is refused there); `--max` beside
+  `--max-instances`.
+- **Keton's speed and memory on a Cloud Run vCPU, and the cold start**, are
+  unmeasured; the cost table rests on #532's desktop doubled. The real
+  bundle has never been in a container.
+- **The Tesseract layer was not built here**, and the image with it has not
+  been measured.
+- **The delay between cost and notification** is Google's "several hours",
+  not observed.
+
+## 10. Open decisions (for Noa)
+
+1. **The budget amount** (issue #666: "at an amount the owner chose").
+2. **Kill-switch mode:** `close-service` (default: reversible, stops the
+   service's compute and its data out, leaves a few cents of storage) or
+   `disable-billing` (stops everything, may delete resources).
+3. **`KETON_BACKGROUND_TAIL`**: off here, against the default of D38,
+   because request-based billing gives no CPU after an answer is sent.
+   Turning it on means instance-based billing (`--no-cpu-throttling`,
+   charged for the whole life of the instance, up to 15 idle minutes after
+   each request) or accepting that the second pass rarely finishes.
+4. **gen2 or the default execution environment**; neither has run Keton,
+   so the choice is unmeasured.
+5. **This Dockerfile or #171/#540's** once those exist; and whether the
+   image keeps Tesseract (about 30 to 50 MB more, **estimate**).
+6. **Concurrency 8**: a guess from body sizes, not a measurement.
+
+## 11. Removing everything
+
+```bash
+gcloud billing budgets list --billing-account ACCOUNT_ID     # then: budgets delete <id>
+gcloud functions delete ketoclub-cost-cap --region me-west1
+gcloud run services delete ketoclub-backend --region me-west1
+gcloud pubsub topics delete ketoclub-budget
+gcloud artifacts repositories delete ketoclub --location me-west1
+```
+
+or delete the whole project: `gcloud projects delete ketoclub-prod`.
+
+## Sources
+
+All read 2026-12-12 (some pages served as Google's cached copy of an
+earlier date in December or October 2026).
+
+- Cloud Run pricing: <https://cloud.google.com/run/pricing>
+- Free tier and Free Trial: <https://docs.cloud.google.com/free/docs/free-cloud-features>
+- Billing settings (request- or instance-based): <https://docs.cloud.google.com/run/docs/configuring/billing-settings>
+- Maximum instances: <https://docs.cloud.google.com/run/docs/configuring/max-instances>
+- Budgets and alerts: <https://docs.cloud.google.com/billing/docs/how-to/budgets>
+- Programmatic budget notifications: <https://docs.cloud.google.com/billing/docs/how-to/budgets-programmatic-notifications>
+- Disable billing with notifications (the official sample and its caveats): <https://docs.cloud.google.com/billing/docs/how-to/disable-billing-with-notifications>
+- Control resource usage with notifications (stopping some resources instead): <https://docs.cloud.google.com/billing/docs/how-to/control-usage>
+- Enable, disable or change billing for a project (roles to unlink): <https://docs.cloud.google.com/billing/docs/how-to/modify-project>
+- A function's build service account: <https://docs.cloud.google.com/functions/docs/securing/build-custom-sa>
+- Network pricing (data out): <https://cloud.google.com/vpc/network-pricing>
+- Artifact Registry cleanup policies: <https://docs.cloud.google.com/artifact-registry/docs/repositories/cleanup-policy>
+- Cloud Run URLs: <https://docs.cloud.google.com/run/docs/triggering/https-request>
+- Cloud Shell: <https://docs.cloud.google.com/shell/docs/how-cloud-shell-works>
+- Keton's needs: `docs/KETON_HOSTING_FIT.md` (#537), `docs/KETON_BUDGET.md` (#532, #552)

@@ -24,7 +24,7 @@ from starlette.concurrency import run_in_threadpool
 
 from app import __version__
 from app.config import Settings, get_settings
-from app.db import build_engine
+from app.db import add_missing_columns, build_engine
 from app.errors import (
     BackendError,
     UnhandledErrorMiddleware,
@@ -47,6 +47,7 @@ from app.routers import (
     health,
     menus,
     places,
+    restaurants,
     scan,
     scan_improvements,
     text_menu,
@@ -58,7 +59,7 @@ from app.services.cache_purge import (
     drop_retired_tables,
     purge_expired,
 )
-from app.services.menu_store import delete_platform_rows
+from app.services.menu_store import delete_platform_rows, refresh_counts
 from app.services.metrics import Metrics
 from app.services.places import redact_geocoder_queries
 from app.services.prediction_log import prediction_log_for
@@ -153,10 +154,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         engine = build_engine(resolved_settings)
         Base.metadata.create_all(engine)
+        # Columns a model gained after an older server made its table (#652).
+        add_missing_columns(engine, Base.metadata)
         # Tables an older server created and nothing reads now.
         drop_retired_tables(engine)
         # Platform menus an older server stored (D39, #603).
         delete_platform_rows(engine)
+        # The stored menus' food-only counts, for rows written before #652
+        # or under older keto code.
+        refresh_counts(engine)
         app.state.engine = engine
         app.state.http_client = httpx.AsyncClient(
             verify=shared_ssl_context(trust_env=True)
@@ -240,6 +246,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # the public Photon instance's fair use.
     app.state.place_search_rate_limiter = RateLimiter(
         per_minute=resolved_settings.PLACE_SEARCH_RATE_LIMIT_PER_MINUTE,
+        per_day=_NO_DAILY_CAP,
+    )
+    # The map's area and restaurant reads (#652), minute window only.
+    app.state.restaurants_rate_limiter = RateLimiter(
+        per_minute=resolved_settings.RESTAURANTS_RATE_LIMIT_PER_MINUTE,
         per_day=_NO_DAILY_CAP,
     )
     # The classification counters (#539): in memory, labelled only with
@@ -337,6 +348,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # all, so its paths are an ordinary 404.
     if resolved_settings.MENU_STORE_ENABLED:
         app.include_router(menus.router, prefix="/v1")
+    # The map's read side of the store (#652), opt-out like the store.
+    if resolved_settings.RESTAURANTS_ENABLED:
+        app.include_router(restaurants.router, prefix="/v1")
 
     return app
 

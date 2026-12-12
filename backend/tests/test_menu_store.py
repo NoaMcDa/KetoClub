@@ -65,6 +65,17 @@ def test_the_table_has_no_install_id_column(engine: Engine) -> None:
         "first_seen_at",
         "last_seen_at",
         "submission_count",
+        # #652: the restaurant's place, and the server's food-only counts.
+        "latitude",
+        "longitude",
+        "address",
+        "place_id",
+        "food_green",
+        "food_yellow",
+        "food_hidden_carb_yellow",
+        "food_red",
+        "food_score",
+        "counts_version",
     }
     assert not any("install" in name for name in columns)
 
