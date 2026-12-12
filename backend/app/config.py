@@ -437,6 +437,15 @@ class Settings(BaseSettings):
     # payloadTooLarge before any parsing.
     MENU_STORE_MAX_BODY_BYTES: int = 1_048_576
 
+    # --- The map's restaurants (#652) ------------------------------------------
+    # GET /v1/restaurants?bbox=... and GET /v1/restaurants/{source}/{id}: the
+    # stored menus that have coordinates, for a map. When false the router is
+    # not mounted at all, so both routes answer 404 like any unknown path.
+    RESTAURANTS_ENABLED: bool = True
+    # Per-install-ID, minute-window-only limit on both routes together; no
+    # daily cap. A map pans and zooms, and each move is one area query.
+    RESTAURANTS_RATE_LIMIT_PER_MINUTE: int = 60
+
     # --- Host header (#271) -----------------------------------------------------
     # Comma-separated host names a request's Host header may carry (any port).
     # Anything else is 400 invalidHost before a route runs. Without it a web
