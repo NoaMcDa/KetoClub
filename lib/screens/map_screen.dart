@@ -1,0 +1,556 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:ketoclub/l10n/generated/app_localizations.dart';
+import 'package:ketoclub/models/restaurant.dart';
+import 'package:ketoclub/services/location/location_service.dart';
+import 'package:ketoclub/services/place/place_search_service.dart';
+import 'package:ketoclub/state/restaurant_map_controller.dart';
+import 'package:ketoclub/utils/map_tiles.dart';
+import 'package:ketoclub/utils/restaurant_route.dart';
+import 'package:ketoclub/utils/venue_route.dart';
+import 'package:ketoclub/widgets/app_notice.dart';
+import 'package:ketoclub/widgets/keto_loader.dart';
+import 'package:ketoclub/widgets/location_picker_sheet.dart';
+import 'package:ketoclub/widgets/map_filters_sheet.dart';
+import 'package:ketoclub/widgets/restaurant_card.dart';
+import 'package:ketoclub/widgets/restaurant_map_view.dart';
+import 'package:provider/provider.dart';
+
+/// The width from which the List sits beside the map instead of taking
+/// its place (issue #653's desktop layout).
+const double mapSidePanelBreakpoint = 1080;
+
+/// The width of the List beside the map on a wide window.
+const double mapSidePanelWidth = 400;
+
+/// The app's main page (issue #653): the restaurant map, its search and
+/// filters (#654), the selected restaurant's card, and the same
+/// restaurants as a list.
+///
+/// Reads the app-lifetime [RestaurantMapController] provided above the
+/// navigator, so a tab switch keeps the area, the filters, the search and
+/// Map or List. Explore's list of Wolt and 10bis venues (D13) is a route
+/// of its own now, [exploreRoutePath], linked from the List view and the
+/// empty states.
+///
+/// With no KetoClub backend there are no stored restaurants: the map
+/// shows no pins and a card saying how restaurants get there, with a way
+/// to the Scan tab, rather than an error.
+class MapScreen extends StatefulWidget {
+  /// Creates the map page; [tiles] is the background's source, or null
+  /// for none (a test).
+  const new({
+    required this.tiles,
+    this.placeSearchService,
+    this.streetSearchThroughBackend = false,
+    super.key,
+  });
+
+  /// Where the map's tiles come from, or null for none.
+  final MapTileSource? tiles;
+
+  /// The location picker's street search, or null for cities only.
+  final PlaceSearchService? placeSearchService;
+
+  /// Whether the street search asks KetoClub's server first.
+  final bool streetSearchThroughBackend;
+
+  @override
+  State<MapScreen> createState() => _MapScreenState();
+}
+
+class _MapScreenState extends State<MapScreen> {
+  late final TextEditingController _search;
+  bool _opening = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final controller = context.read<RestaurantMapController>();
+    _search = TextEditingController(text: controller.query);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(controller.load());
+    });
+  }
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  String get _language => Localizations.localeOf(context).languageCode;
+
+  Future<void> _openFilters(RestaurantMapController controller) async {
+    final chosen = await showMapFiltersSheet(
+      context,
+      initial: controller.filters,
+      countFor: (filters) => controller.restaurantsUnder(filters).length,
+      distanceAvailable: controller.point != null,
+    );
+    if (chosen != null) controller.setFilters(chosen);
+  }
+
+  Future<void> _chooseLocation(RestaurantMapController controller) async {
+    final search = widget.placeSearchService;
+    final pick = await showLocationPickerSheet(
+      context,
+      selected: controller.chosenPlace,
+      searchStreets: search == null
+          ? null
+          : (query) => search.search(query, language: _language),
+      streetSearchThroughBackend: widget.streetSearchThroughBackend,
+    );
+    if (!mounted || pick == null) return;
+    switch (pick) {
+      case LocationPickDevice():
+        await _locate(controller);
+      case LocationPickPlace(:final place):
+        await controller.choosePlace(place);
+      case LocationPickStreet(:final street):
+        await controller.chooseStreet(street);
+    }
+  }
+
+  Future<void> _locate(RestaurantMapController controller) async {
+    final l10n = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final result = await controller.locate();
+    final message = switch (result) {
+      LocationFound() => null,
+      LocationDenied() => l10n.mapLocationDenied,
+      LocationUnavailable() => l10n.mapLocationUnavailable,
+    };
+    if (message != null) {
+      messenger?.showSnackBar(SnackBar(content: Text(message)));
+    }
+  }
+
+  Future<void> _openMenu(
+    RestaurantMapController controller,
+    Restaurant restaurant,
+  ) async {
+    if (_opening) return;
+    setState(() => _opening = true);
+    try {
+      await openRestaurantMenu(
+        context,
+        restaurant,
+        () => controller.prepareMenu(restaurant),
+      );
+    } finally {
+      if (mounted) setState(() => _opening = false);
+    }
+  }
+
+  void _openPage(Restaurant restaurant) {
+    Navigator.pushNamed<Object?>(
+      context,
+      restaurantRoutePath(restaurant.ref),
+      arguments: restaurant,
+    );
+  }
+
+  void _openScan() {
+    Navigator.of(context)
+        .pushNamedAndRemoveUntil<Object?>('/scan', (_) => false);
+  }
+
+  void _openExplore() {
+    Navigator.pushNamed<Object?>(context, exploreRoutePath);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = context.watch<RestaurantMapController>();
+    final l10n = AppLocalizations.of(context)!;
+    return Scaffold(
+      body: SafeArea(
+        bottom: false,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final wide = constraints.maxWidth >= mapSidePanelBreakpoint;
+            final map = _mapLayer(controller, l10n, wide: wide);
+            if (!wide) {
+              return controller.view == MapView.list
+                  ? _listLayer(controller, l10n, showToggle: true)
+                  : map;
+            }
+            return Row(
+              children: [
+                SizedBox(
+                  width: mapSidePanelWidth,
+                  child: _listLayer(controller, l10n, showToggle: false),
+                ),
+                const VerticalDivider(width: 1),
+                Expanded(child: map),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  /// The map with its search, chips, notices, buttons and card on top.
+  Widget _mapLayer(
+    RestaurantMapController controller,
+    AppLocalizations l10n, {
+    required bool wide,
+  }) {
+    final selected = controller.selected;
+    final notice = _notice(controller, l10n);
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: RestaurantMapView(
+            restaurants: controller.visible,
+            selected: selected,
+            tiles: widget.tiles,
+            point: controller.point,
+            moveGeneration: controller.moveGeneration,
+            initialCentre: mapDefaultCentre,
+            initialZoom: mapDefaultZoom,
+            placeZoom: mapPlaceZoom,
+            onAreaChanged: controller.setArea,
+            onPinTap: controller.select,
+            onMapTap: () => controller.select(null),
+          ),
+        ),
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (!wide) _searchField(controller, l10n),
+                if (!wide) const SizedBox(height: 8),
+                _chipRow(controller, l10n),
+                if (controller.phase == MapPhase.loading)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Card(
+                      margin: EdgeInsets.zero,
+                      child: Padding(
+                        padding: const EdgeInsets.all(8),
+                        child: KetoLoaderStrip(
+                          status: l10n.mapLoading,
+                          talk: false,
+                        ),
+                      ),
+                    ),
+                  ),
+                // Beside the List (wide), the notice is the List's.
+                if (notice != null && !wide)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 560),
+                        child: notice,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        PositionedDirectional(
+          start: 12,
+          end: 12,
+          // Above the tiles' attribution, which must stay readable.
+          bottom: widget.tiles == null ? 12 : 30,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  if (!wide)
+                    FilledButton.tonalIcon(
+                      onPressed: () => controller.setView(MapView.list),
+                      icon: const Icon(Icons.list),
+                      label: Text(l10n.mapShowList),
+                    ),
+                  const Spacer(),
+                  IconButton.filledTonal(
+                    tooltip: l10n.mapCentreOnMe,
+                    onPressed: controller.isLocating
+                        ? null
+                        : () => _locate(controller),
+                    icon: const Icon(Icons.my_location),
+                  ),
+                ],
+              ),
+              if (selected != null) ...[
+                const SizedBox(height: 8),
+                Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 560),
+                    child: RestaurantCard(
+                      key: ValueKey<String>('mapCard:${selected.ref.cacheKey}'),
+                      restaurant: selected,
+                      distanceKm: controller.distanceKmTo(selected),
+                      opening: _opening,
+                      onOpenMenu: () => _openMenu(controller, selected),
+                      onOpenPage: () => _openPage(selected),
+                      onClose: () => controller.select(null),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// The same restaurants as a list, with the search and chips over it.
+  Widget _listLayer(
+    RestaurantMapController controller,
+    AppLocalizations l10n, {
+    required bool showToggle,
+  }) {
+    final visible = controller.visible;
+    final notice = _notice(controller, l10n);
+    return CustomScrollView(
+      slivers: [
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+          sliver: SliverList.list(
+            children: [
+              _searchField(controller, l10n),
+              const SizedBox(height: 8),
+              if (showToggle) ...[
+                _chipRow(controller, l10n),
+                const SizedBox(height: 8),
+              ],
+              if (showToggle)
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: FilledButton.tonalIcon(
+                    onPressed: () => controller.setView(MapView.map),
+                    icon: const Icon(Icons.map_outlined),
+                    label: Text(l10n.mapShowMap),
+                  ),
+                ),
+              if (notice != null) ...[const SizedBox(height: 8), notice],
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton.icon(
+                  onPressed: _openExplore,
+                  icon: const Icon(Icons.delivery_dining_outlined),
+                  label: Text(l10n.mapExploreLink),
+                ),
+              ),
+            ],
+          ),
+        ),
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(12, 4, 12, 24),
+          sliver: SliverList.separated(
+            itemCount: visible.length,
+            separatorBuilder: (_, _) => const SizedBox(height: 10),
+            itemBuilder: (context, index) {
+              final restaurant = visible[index];
+              return RestaurantCard(
+                key: ValueKey<String>('mapRow:${restaurant.ref.cacheKey}'),
+                restaurant: restaurant,
+                distanceKm: controller.distanceKmTo(restaurant),
+                opening: _opening,
+                onOpenMenu: () => _openMenu(controller, restaurant),
+                onOpenPage: () => _openPage(restaurant),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _searchField(
+    RestaurantMapController controller,
+    AppLocalizations l10n,
+  ) {
+    return Material(
+      elevation: 2,
+      borderRadius: BorderRadius.circular(28),
+      color: Theme.of(context).colorScheme.surface,
+      child: TextField(
+        controller: _search,
+        onChanged: controller.setQuery,
+        textInputAction: TextInputAction.search,
+        decoration: InputDecoration(
+          hintText: l10n.mapSearchHint,
+          prefixIcon: const Icon(Icons.search),
+          suffixIcon: controller.query.isEmpty
+              ? null
+              : IconButton(
+                  tooltip: l10n.mapSearchClear,
+                  icon: const Icon(Icons.close),
+                  onPressed: () {
+                    _search.clear();
+                    controller.setQuery('');
+                  },
+                ),
+          border: InputBorder.none,
+          enabledBorder: InputBorder.none,
+          focusedBorder: InputBorder.none,
+          contentPadding: const EdgeInsets.symmetric(vertical: 14),
+        ),
+      ),
+    );
+  }
+
+  /// Filters, the active filters as removable chips, and the chosen place.
+  Widget _chipRow(RestaurantMapController controller, AppLocalizations l10n) {
+    final filters = controller.filters;
+    final active = filters.activeCount;
+    final score = filters.minScore;
+    final radius = filters.radiusKm;
+    final source = filters.source;
+    final place = controller.chosenPlace;
+    final street = controller.chosenStreet;
+    final placeLabel = place != null
+        ? l10n.mapAround(place.nameFor(_language))
+        : street != null
+        ? l10n.mapAround(street.label)
+        : controller.isDevicePosition
+        ? l10n.discoveryAroundYou
+        : l10n.discoveryChooseLocation;
+    final chips = <Widget>[
+      ActionChip(
+        avatar: const Icon(Icons.tune, size: 18),
+        label: Text(
+          active == 0
+              ? l10n.mapFiltersButton
+              : l10n.mapFiltersButtonCount(active),
+        ),
+        onPressed: () => _openFilters(controller),
+      ),
+      ActionChip(
+        avatar: const Icon(Icons.place_outlined, size: 18),
+        label: Text(placeLabel),
+        onPressed: () => _chooseLocation(controller),
+      ),
+      if (score != null)
+        _FilterChip(
+          label: l10n.mapChipScore(score),
+          onRemove: () => controller.setFilters(filters.withoutMinScore()),
+        ),
+      if (filters.orderAsIsOnly)
+        _FilterChip(
+          label: l10n.mapFiltersOrderAsIs,
+          onRemove: () =>
+              controller.setFilters(filters.copyWith(orderAsIsOnly: false)),
+        ),
+      if (radius != null && controller.point != null)
+        _FilterChip(
+          label: l10n.discoveryChipWithinKm(radius),
+          onRemove: () => controller.setFilters(filters.withoutRadius()),
+        ),
+      if (source != null)
+        _FilterChip(
+          label: restaurantSourceName(source, l10n),
+          onRemove: () => controller.setFilters(filters.withoutSource()),
+        ),
+    ];
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          for (final chip in chips)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: 8),
+              child: chip,
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// The one notice the area calls for, or null: no store, a failure, an
+  /// empty area, nothing matching, or too many to show.
+  Widget? _notice(RestaurantMapController controller, AppLocalizations l10n) {
+    if (!controller.isConfigured) {
+      return AppNotice.decision(
+        icon: Icons.map_outlined,
+        title: l10n.mapNoBackendTitle,
+        message: l10n.mapNoBackendBody,
+        primary: AppNoticeAction(
+          label: l10n.mapScanAction,
+          onPressed: _openScan,
+        ),
+        secondary: AppNoticeAction(
+          label: l10n.mapExploreLink,
+          onPressed: _openExplore,
+        ),
+      );
+    }
+    final failure = controller.failure;
+    if (controller.phase == MapPhase.failed && failure != null) {
+      return AppNotice.info(
+        icon: Icons.cloud_off_outlined,
+        message: restaurantMapFailureCopy(failure, l10n),
+        actions: [
+          AppNoticeAction(label: l10n.actionRetry, onPressed: controller.retry),
+        ],
+      );
+    }
+    if (controller.phase != MapPhase.ready) return null;
+    if (controller.restaurants.isEmpty) {
+      return AppNotice.info(
+        icon: Icons.restaurant_outlined,
+        message: l10n.mapEmptyArea,
+        actions: [
+          AppNoticeAction(label: l10n.mapScanAction, onPressed: _openScan),
+        ],
+      );
+    }
+    if (controller.visible.isEmpty) {
+      return AppNotice.info(
+        icon: Icons.filter_alt_off_outlined,
+        message: l10n.mapNoMatches,
+        actions: [
+          if (!controller.filters.isEmpty)
+            AppNoticeAction(
+              label: l10n.mapResetFilters,
+              onPressed: controller.resetFilters,
+            ),
+        ],
+      );
+    }
+    if (controller.truncated) {
+      return AppNotice.info(
+        icon: Icons.zoom_in,
+        message: l10n.mapTruncated(controller.restaurants.length),
+      );
+    }
+    return null;
+  }
+}
+
+/// An active filter over the map, removed with its cross.
+class _FilterChip extends StatelessWidget {
+  const new({required this.label, required this.onRemove});
+
+  final String label;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return InputChip(
+      label: Text(label),
+      selected: true,
+      showCheckmark: false,
+      onDeleted: onRemove,
+      deleteButtonTooltipMessage: l10n.mapChipRemove(label),
+    );
+  }
+}

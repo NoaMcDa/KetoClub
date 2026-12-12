@@ -2106,8 +2106,8 @@ void main() {
       'menu was opened from it, past any route between (issues #68, #606)',
       (tester) async {
         // Arrange: a MenuScreen pushed over another route over Explore
-        // ("/", the home route), as a Recent row or the drinks guide
-        // could leave it.
+        // (`/explore`, over the map's "/" since issue #653), as a Recent
+        // row or the drinks guide could leave it.
         final repository = FakeMenuRepository()
           ..stub(
             _ref,
@@ -2124,6 +2124,12 @@ void main() {
           ),
         );
         rootKey.currentState!
+          ..push(
+            MaterialPageRoute<void>(
+              settings: const RouteSettings(name: exploreRoutePath),
+              builder: (_) => const Scaffold(body: Text('explore')),
+            ),
+          )
           ..push(
             MaterialPageRoute<void>(
               settings: const RouteSettings(name: '/drinks'),
@@ -2150,17 +2156,18 @@ void main() {
         await tester.tap(find.text(_en.actionBackToExplore));
         await tester.pumpAndSettle();
 
-        // Assert: back on the root route, MenuScreen and the route
-        // between gone.
-        expect(find.text('root'), findsOneWidget);
+        // Assert: back on Explore, MenuScreen and the route between
+        // gone, the map's root still under it.
+        expect(find.text('explore'), findsOneWidget);
+        expect(find.text('root', skipOffstage: false), findsOneWidget);
         expect(find.text('between', skipOffstage: false), findsNothing);
         expect(find.byType(MenuScreen), findsNothing);
       },
     );
 
     testWidgets(
-      'tapping Back to Explore on notFound navigates to "/" when MenuScreen '
-      'has no previous route to pop back to (issue #68)',
+      'tapping Back to Explore on notFound opens Explore over "/" when '
+      'MenuScreen has no previous route to pop back to (issues #68, #653)',
       (tester) async {
         // Arrange
         final repository = FakeMenuRepository()
@@ -2197,7 +2204,7 @@ void main() {
             onGenerateRoute: (settings) {
               pushedNames.add(settings.name ?? '');
               return MaterialPageRoute<void>(
-                builder: (_) => const Text('root'),
+                builder: (_) => Text('route ${settings.name}'),
                 settings: settings,
               );
             },
@@ -2209,9 +2216,9 @@ void main() {
         await tester.tap(find.text(_en.actionBackToExplore));
         await tester.pumpAndSettle();
 
-        // Assert: "/" was generated, and it replaced this screen.
-        expect(pushedNames, contains('/'));
-        expect(find.text('root'), findsOneWidget);
+        // Assert: "/" replaced this screen, and Explore opened over it.
+        expect(pushedNames, ['/', exploreRoutePath]);
+        expect(find.text('route $exploreRoutePath'), findsOneWidget);
         expect(find.byType(MenuScreen), findsNothing);
       },
     );

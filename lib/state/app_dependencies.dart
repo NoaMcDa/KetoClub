@@ -17,11 +17,13 @@ import 'package:ketoclub/services/platform/page_picker.dart';
 import 'package:ketoclub/services/platform/qr_scanner.dart';
 import 'package:ketoclub/services/platform/scan_budget.dart';
 import 'package:ketoclub/services/platform/screen_brightness.dart';
+import 'package:ketoclub/services/restaurant/restaurant_map_service.dart';
 import 'package:ketoclub/services/storage/notes_store.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
 import 'package:ketoclub/services/storage/visit_history_store.dart';
 import 'package:ketoclub/services/venue/venue_search_service.dart';
 import 'package:ketoclub/state/scanned_pages_registry.dart';
+import 'package:ketoclub/utils/map_tiles.dart';
 
 /// The set of service interfaces the app is built on (architecture.md §18.1).
 ///
@@ -71,6 +73,12 @@ class AppDependencies {
   /// [scanImprovementClient] defaults to [NoScanImprovementClient], which
   /// sends nothing; `di.dart` passes the backend's when a backend URL is
   /// set (issue #568).
+  ///
+  /// [restaurantMapService] defaults to [NoRestaurantMapService], which
+  /// answers `notConfigured` with no I/O, and [mapTiles] to null, which
+  /// draws the map with no background tiles and so fetches none; `di.dart`
+  /// passes the backend's service and the build's tile source (issue
+  /// #653).
   const new({
     required this.menuRepository,
     required this.menuClassifier,
@@ -96,6 +104,8 @@ class AppDependencies {
     this.backendConfigured = false,
     this.placeSearchService,
     this.scanImprovementClient = const NoScanImprovementClient(),
+    this.restaurantMapService = const NoRestaurantMapService(),
+    this.mapTiles,
   });
 
   /// Loads a venue's menu, cache first (architecture.md §6.1).
@@ -209,4 +219,12 @@ class AppDependencies {
   /// Asks KetoClub's backend how the better reading of a scan is going
   /// (issue #568), for the menu screen while a scanned menu is open.
   final ScanImprovementClient scanImprovementClient;
+
+  /// The restaurants on the map (issue #653): the menus KetoClub's backend
+  /// keeps with coordinates, read with their stored score and counts.
+  final RestaurantMapService restaurantMapService;
+
+  /// Where the map's background tiles come from (issue #653), or null for
+  /// none.
+  final MapTileSource? mapTiles;
 }

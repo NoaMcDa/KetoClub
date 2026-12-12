@@ -45,6 +45,8 @@ const serviceRank = <String, int>{
   'community': 0,
   // The location picker's street search (issue #449, D28).
   'place': 0,
+  // The restaurant map's stored restaurants (issue #653).
+  'restaurant': 0,
   'menu': 1,
   'classifier': 1,
 };
@@ -267,6 +269,15 @@ const _boundaries = <_Boundary>[
   _Boundary('/v1/places/search', {
     'services/place/backend_place_search_service.dart',
   }),
+  // The restaurant map (issue #653): the backend's restaurants route in
+  // its one client, the map package in the one widget that draws the
+  // map, and the tile define read in the composition root only.
+  _Boundary('/v1/restaurants', {
+    'services/restaurant/backend_restaurant_map_service.dart',
+  }),
+  _Boundary('package:flutter_map/', {'widgets/restaurant_map_view.dart'}),
+  _Boundary('KETOCLUB_MAP_TILE_URL', {'di.dart'}),
+  _Boundary('tile.openstreetmap.org', {'utils/map_tiles.dart'}),
   _Boundary('photon.komoot.io', {
     'services/place/photon/photon_place_search_service.dart',
   }),

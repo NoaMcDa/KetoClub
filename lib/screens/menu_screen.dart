@@ -677,7 +677,7 @@ class _MenuScreenState extends State<MenuScreen> {
               // To the tab the menu was opened from, which the button
               // names (issue #623).
               onBack: () => switch (opener) {
-                VenueOpener.explore => _backToTab(context, '/'),
+                VenueOpener.explore => _backToExplore(context),
                 VenueOpener.scan => _backToScan(context),
               },
               // Pasting or photographing the menu (issues #575, #598), or a
@@ -1160,6 +1160,22 @@ class _MenuScreenState extends State<MenuScreen> {
   /// pages, or, when the menu was opened from anywhere else, opens the
   /// Scan tab afresh ([_backToTab]).
   void _backToScan(BuildContext context) => _backToTab(context, '/scan');
+
+  /// Back to Explore (issue #623), a page under the Map tab since the map
+  /// took the first tab (issue #653): to the Explore page under this menu
+  /// when there is one, else to the map with Explore opened over it.
+  void _backToExplore(BuildContext context) {
+    final navigator = Navigator.of(context);
+    var found = false;
+    navigator.popUntil((route) {
+      found = found || route.settings.name == exploreRoutePath;
+      return found || route.isFirst;
+    });
+    if (found) return;
+    navigator
+      ..pushNamedAndRemoveUntil<Object?>('/', (_) => false)
+      ..pushNamed<Object?>(exploreRoutePath);
+  }
 
   /// The pages this menu was read from, when it is a scan whose pages are
   /// still held in memory (issue #89); null for every other menu.
