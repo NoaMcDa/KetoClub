@@ -1397,6 +1397,15 @@ inside CORS so a browser sees the status rather than a CORS failure (#270),
 and logged as `ketoclub.errors unhandled error type=<ExceptionType>`: the
 type only, since a message can quote request content.
 
+## Hosting on Google Cloud Run (#666)
+
+Not deployed anywhere yet, and hosting is not decided (#109). If Cloud Run is
+chosen, `docs/DEPLOY_CLOUD_RUN.md` is the step-by-step guide (from Cloud
+Shell), and `deploy/cloud-run/` holds its image, scripts and cost cap: at
+most one instance, a monthly budget with alerts, and a kill switch that
+closes the service when the budget is reached. It changes no setting
+default: the deployment sets the variables in "Configuration" below.
+
 ## Configuration
 
 Copy `.env.example` to `.env` and fill in values; every variable has a safe

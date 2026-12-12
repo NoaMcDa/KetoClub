@@ -1,0 +1,144 @@
+#!/usr/bin/env bash
+# Deploys (or redeploys) the backend to Cloud Run with the cap's settings
+# (#666): at most one instance, none when idle, CPU only while a request is
+# served. Run from Cloud Shell after build_image.sh.
+#
+#   deploy/cloud-run/deploy_service.sh            # the image build_image.sh pushed last
+#   IMAGE=<full image url> deploy/cloud-run/deploy_service.sh
+#
+# Optional environment:
+#   CORS_ORIGIN_REGEX   the deployed web build's origin, e.g.
+#                       '^https://ketoclub\.example$' (the backend's
+#                       localhost default stays when unset)
+#   EXTRA_ALLOWED_HOSTS a custom domain to admit beside the run.app hosts
+#
+# A redeploy makes the service public again (--allow-unauthenticated): if
+# the kill switch closed it, read docs/DEPLOY_CLOUD_RUN.md, "Reopening",
+# before running this.
+set -euo pipefail
+# shellcheck source=lib.sh
+source "$(dirname "$0")/lib.sh"
+require_project
+
+image="${IMAGE:-}"
+if [[ -z "${image}" && -f "${DEPLOY_DIR}/.last_image" ]]; then
+  image="$(cat "${DEPLOY_DIR}/.last_image")"
+fi
+[[ -n "${image}" ]] || die "no image: run build_image.sh first, or set IMAGE"
+
+# The hosts the backend's Host check admits (ALLOWED_HOSTS, #271): the
+# deterministic run.app URL, every URL the service already has, and any
+# custom domain.
+hosts="${SERVICE}-$(project_number).${REGION}.run.app"
+service_urls() {
+  local described
+  described="$(gcloud run services describe "${SERVICE}" --project "${PROJECT_ID}" \
+    --region "${REGION}" --format json 2>/dev/null)" || return 0 # not deployed yet
+  python3 -c '
+import json, sys
+from urllib.parse import urlparse
+service = json.load(sys.stdin)
+urls = [service.get("status", {}).get("url", "")]
+annotation = service.get("metadata", {}).get("annotations", {}).get("run.googleapis.com/urls")
+if annotation:
+    urls += json.loads(annotation)
+print(",".join(sorted({urlparse(u).hostname for u in urls if u})))
+' <<<"${described}"
+}
+existing="$(service_urls)"
+extra="${EXTRA_ALLOWED_HOSTS:-}"
+for host in ${existing//,/ } ${extra//,/ }; do
+  [[ ",${hosts}," == *",${host},"* ]] || hosts="${hosts},${host}"
+done
+
+# Container settings. Secrets are mounted from Secret Manager, never put
+# here. Every value is the backend's own setting (backend/README.md).
+env_file="$(mktemp)"
+trap 'rm -f "${env_file}"' EXIT
+{
+  if [[ "${image}" == *-nobundle ]]; then
+    echo "CLASSIFIER_ENGINE: 'off'"
+  else
+    echo "CLASSIFIER_ENGINE: 'keton'"
+    echo "MODEL_BUNDLE_PATH: $(yaml_quote "${BUNDLE_PATH_IN_IMAGE}")"
+    echo "MODEL_BUNDLE_VERSION: $(yaml_quote "${BUNDLE_VERSION}")"
+    echo "MODEL_BUNDLE_SHA256: $(yaml_quote "${BUNDLE_SHA256}")"
+  fi
+  # One vCPU: one thread, one dish a run, one inference at a time (#532, #552).
+  echo "MODEL_THREADS: '1'"
+  echo "MODEL_BATCH_SIZE: '1'"
+  echo "MODEL_MAX_CONCURRENT_INFERENCES: '1'"
+  # The second pass (D38) runs after the answer is sent; with CPU only
+  # during requests it would barely run, so it is off here. Open decision.
+  echo "KETON_BACKGROUND_TAIL: 'false'"
+  # In the instance's memory; emptied whenever the instance stops.
+  echo "DATABASE_URL: 'sqlite:////tmp/ketoclub.db'"
+  echo "TESSERACT_CMD: 'tesseract'"
+  echo "ALLOWED_HOSTS: $(yaml_quote "${hosts}")"
+  if [[ -n "${CORS_ORIGIN_REGEX:-}" ]]; then
+    echo "CORS_ORIGIN_REGEX: $(yaml_quote "${CORS_ORIGIN_REGEX}")"
+  fi
+} >"${env_file}"
+
+secrets=()
+for pair in "ADMIN_TOKEN=${ADMIN_TOKEN_SECRET}" "MONGODB_URI=${MONGODB_URI_SECRET}"; do
+  secret="${pair#*=}"
+  if secret_exists "${secret}"; then
+    gcloud secrets add-iam-policy-binding "${secret}" --project "${PROJECT_ID}" \
+      --member "serviceAccount:${RUNTIME_SA}" \
+      --role roles/secretmanager.secretAccessor --format none
+    secrets+=("${pair}:latest")
+  else
+    echo "secret ${secret} not found: ${pair%%=*} keeps its default"
+  fi
+done
+secret_flags=()
+if ((${#secrets[@]})); then
+  secret_flags=(--set-secrets "$(
+    IFS=,
+    echo "${secrets[*]}"
+  )")
+else
+  secret_flags=(--clear-secrets)
+fi
+
+say "deploying ${image}"
+gcloud run deploy "${SERVICE}" \
+  --project "${PROJECT_ID}" \
+  --region "${REGION}" \
+  --image "${image}" \
+  --service-account "${RUNTIME_SA}" \
+  --cpu "${CPU}" \
+  --memory "${MEMORY}" \
+  --concurrency "${CONCURRENCY}" \
+  --timeout "${REQUEST_TIMEOUT}" \
+  --min-instances "${MIN_INSTANCES}" \
+  --max-instances "${MAX_INSTANCES}" \
+  --max "${MAX_INSTANCES}" \
+  --cpu-throttling \
+  --cpu-boost \
+  --execution-environment gen2 \
+  --ingress all \
+  --allow-unauthenticated \
+  --env-vars-file "${env_file}" \
+  "${secret_flags[@]}" \
+  --labels app=ketoclub,cost-cap=on
+
+# A first deploy can add a URL that was not known before it.
+after="$(service_urls)"
+missing=""
+for host in ${after//,/ }; do
+  [[ ",${hosts}," == *",${host},"* ]] || missing="${missing},${host}"
+done
+if [[ -n "${missing}" ]]; then
+  say "admitting the new URL's host${missing}"
+  gcloud run services update "${SERVICE}" --project "${PROJECT_ID}" \
+    --region "${REGION}" --update-env-vars "^@^ALLOWED_HOSTS=${hosts}${missing}"
+fi
+
+url="$(gcloud run services describe "${SERVICE}" --project "${PROJECT_ID}" \
+  --region "${REGION}" --format 'value(status.url)')"
+say "health check (the first request starts an instance: allow a minute)"
+curl --silent --show-error --max-time 240 "${url}/v1/health" && echo
+say "deployed: ${url}"
+echo "Build the app with --dart-define=KETOCLUB_BACKEND_URL=${url}"

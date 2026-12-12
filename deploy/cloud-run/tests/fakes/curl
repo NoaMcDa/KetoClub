@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# A stand-in curl for smoke_test.sh: the health check answers 200, then
+# 403 once (the switch closed the service), then 200 again.
+set -euo pipefail
+echo "curl $*" >>"${FAKE_LOG}"
+if [[ "$*" != *"%{http_code}"* ]]; then
+  echo '{"status":"ok"}'
+  exit 0
+fi
+count_file="${FAKE_LOG}.curl"
+count="$(cat "${count_file}" 2>/dev/null || echo 0)"
+echo $((count + 1)) >"${count_file}"
+if ((count == 1)); then printf 403; else printf 200; fi
