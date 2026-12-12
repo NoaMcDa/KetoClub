@@ -10,10 +10,12 @@ import 'fake_menu_classifier.dart';
 import 'fake_menu_repository.dart';
 import 'fake_menu_sharer.dart';
 import 'fake_menu_store_client.dart';
+import 'fake_my_places_store.dart';
 import 'fake_notes_store.dart';
 import 'fake_page_picker.dart';
 import 'fake_place_search_service.dart';
 import 'fake_qr_scanner.dart';
+import 'fake_restaurant_map_service.dart';
 import 'fake_restaurant_search_service.dart';
 import 'fake_scanned_menu_classifier.dart';
 import 'fake_settings_store.dart';
@@ -116,6 +118,16 @@ final class FakeAppDependencies {
   final FakeRestaurantSearchService restaurantSearchService =
       FakeRestaurantSearchService();
 
+  /// The faked My places store (issue #655); seed it with
+  /// [FakeMyPlacesStore.seed].
+  final FakeMyPlacesStore myPlaces = FakeMyPlacesStore();
+
+  /// The restaurants on the map (issue #653); unconfigured by default, as
+  /// in a build with no backend.
+  FakeRestaurantMapService restaurantMapService = FakeRestaurantMapService(
+    isConfigured: false,
+  );
+
   /// Whether the app is built as one with a KetoClub backend, which picks
   /// the consent text and the terms page's paragraphs (issue #604).
   bool backendConfigured = false;
@@ -142,5 +154,7 @@ final class FakeAppDependencies {
     placeSearchService: placeSearchService,
     restaurantSearchService: restaurantSearchService,
     backendConfigured: backendConfigured,
+    myPlaces: myPlaces,
+    restaurantMapService: restaurantMapService,
   );
 }

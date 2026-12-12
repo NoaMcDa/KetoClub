@@ -83,7 +83,7 @@ Future<FakeAppDependencies> _setUp(
     accuracyMetres: 20,
   );
   wireBackendBuild(fakes, network.client);
-  await pumpApp(tester, fakes);
+  await pumpAppOnExplore(tester, fakes);
   return fakes;
 }
 
@@ -163,59 +163,61 @@ void main() {
       },
     );
 
-    testWidgets('a fresh install shows no banner and sends its first menu for '
-        'analysis unasked; after analysis is turned off in Settings, the '
-        'menu opened again reaches no backend route (issues #530, #604)', (
-      tester,
-    ) async {
-      // Setup: a fresh install of a phone build with a backend.
-      final network = FlowBackendNetwork(
-        menu: _menu,
-        venues: const <Venue>[_venue],
-      );
-      final fakes = await _setUp(tester, network);
+    testWidgets(
+      'a fresh install shows no banner and sends its first menu for '
+      'analysis unasked; after analysis is turned off in Settings, the '
+      'menu opened again reaches no backend route (issues #530, #604, #641)',
+      (tester) async {
+        // Setup: a fresh install of a phone build with a backend.
+        final network = FlowBackendNetwork(
+          menu: _menu,
+          venues: const <Venue>[_venue],
+        );
+        final fakes = await _setUp(tester, network);
 
-      // Assert: Explore asks nothing about analysis.
-      expect(find.byType(AppNotice), findsNothing);
-      expect(find.text(_en.settingsConsentTitle), findsNothing);
+        // Assert: Explore asks nothing about analysis.
+        expect(find.byType(AppNotice), findsNothing);
+        expect(find.text(_en.settingsConsentTitle), findsNothing);
 
-      // Act: locate, then open the card.
-      await _locate(tester);
-      await tapAndSettle(tester, _card);
+        // Act: locate, then open the card.
+        await _locate(tester);
+        await tapAndSettle(tester, _card);
 
-      // Assert: the menu went to the backend's classify route once,
-      // with no prompt on the way.
-      expect(network.pathsTo(flowBackendHost), <String>['/v1/classify']);
-      expect(find.text('Keton'), findsOneWidget);
+        // Assert: the menu went to the backend's classify route once,
+        // with no prompt on the way.
+        expect(network.pathsTo(flowBackendHost), <String>['/v1/classify']);
+        expect(find.text('Keton'), findsOneWidget);
 
-      // Act: back to Explore, then untick analysis in Settings.
-      await tester.pageBack();
-      await tester.pumpAndSettle();
-      await tapAndSettle(tester, navDestination(_en.navSettings));
-      final accept = find.text(_en.settingsConsentAccept);
-      await tester.ensureVisible(accept);
-      await tapAndSettle(tester, accept);
+        // Act: back to Explore, then untick analysis in Settings.
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+        await tapAndSettle(tester, navDestination(_en.navSettings));
+        final accept = find.text(_en.settingsConsentAccept);
+        await tester.ensureVisible(accept);
+        await tapAndSettle(tester, accept);
 
-      // Assert: stored off, and the switch says what it did.
-      final stored = await fakes.settingsStore.read();
-      expect(stored.estimationConsentGiven, isFalse);
-      expect(find.text(_en.consentTurnedOff), findsOneWidget);
+        // Assert: stored off, and the switch says what it did.
+        final stored = await fakes.settingsStore.read();
+        expect(stored.estimationConsentGiven, isFalse);
+        expect(find.text(_en.consentTurnedOff), findsOneWidget);
 
-      // Act: back to Explore and open the same card again.
-      await tapAndSettle(tester, navDestination(_en.navExplore));
-      await tester.ensureVisible(_card);
-      await tester.pumpAndSettle();
-      await tapAndSettle(tester, _card);
+        // Act: back to Explore and open the same card again.
+        await backToExplore(tester);
+        await tester.ensureVisible(_card);
+        await tester.pumpAndSettle();
+        await tapAndSettle(tester, _card);
 
-      // Assert: the cached Keton analysis is not reused without consent;
-      // the rules answer on the device and say so, and the backend was
-      // asked nothing more.
-      expect(find.text(_dishName), findsOneWidget);
-      expect(find.byType(StatusBadge), findsOneWidget);
-      expect(find.text(_en.analysisConsentWithheld), findsOneWidget);
-      expect(network.pathsTo(flowBackendHost), <String>['/v1/classify']);
-      expect(network.strayHosts, isEmpty);
-      expect(fakes.menuStoreClient.uploads, isEmpty);
-    });
+        // Assert: the Keton analysis already stored on the device is shown
+        // again, since showing it sends nothing (#641); the backend was
+        // asked nothing more and nothing was uploaded.
+        expect(find.text(_dishName), findsOneWidget);
+        expect(find.byType(StatusBadge), findsOneWidget);
+        expect(find.text('Keton'), findsOneWidget);
+        expect(find.text(_en.analysisConsentWithheld), findsNothing);
+        expect(network.pathsTo(flowBackendHost), <String>['/v1/classify']);
+        expect(network.strayHosts, isEmpty);
+        expect(fakes.menuStoreClient.uploads, isEmpty);
+      },
+    );
   });
 }

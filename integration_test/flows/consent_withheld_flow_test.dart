@@ -174,7 +174,7 @@ void main() {
         final server = _FakeServerClassifier();
         final connectivity = _CountingConnectivity();
         final fakes = await _fakesWith(server, connectivity);
-        await pumpApp(tester, fakes);
+        await pumpAppOnExplore(tester, fakes);
 
         // Act: paste the Wolt link and open it.
         await enterText(tester, _woltUrl);
@@ -198,7 +198,7 @@ void main() {
         // Overwrite the seeded refusal with a fresh install's defaults:
         // consent on (D16, D42).
         await fakes.settingsStore.write(const AppSettings());
-        await pumpApp(tester, fakes);
+        await pumpAppOnExplore(tester, fakes);
 
         // Act: untick the consent checkbox in Settings.
         await tapAndSettle(tester, navDestination(_en.navSettings));
@@ -214,7 +214,7 @@ void main() {
         expect(find.text(_en.consentTurnedOffOnDevice), findsOneWidget);
 
         // Act: back to Explore, paste the Wolt link and open it.
-        await tapAndSettle(tester, navDestination(_en.navExplore));
+        await backToExplore(tester);
         await enterText(tester, _woltUrl);
         await tapAndSettle(tester, find.byTooltip(_en.venueSearchOpenLink));
 
@@ -239,7 +239,7 @@ void main() {
           HeuristicMenuClassifier(clock: fakes.clock),
           connectivity,
         );
-        await pumpApp(tester, fakes);
+        await pumpAppOnExplore(tester, fakes);
 
         // Assert: nothing asks about analysis.
         expect(find.text(_en.settingsConsentTitle), findsNothing);

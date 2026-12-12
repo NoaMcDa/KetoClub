@@ -87,8 +87,11 @@ const double _listCacheExtent = 1200;
 /// [LocationService.openSettings]; a location service that is off offers
 /// "Turn on location", the same call with `servicesOff: true`.
 ///
-/// This screen is a tab root under `AppShell` (`widgets/app_shell.dart`),
-/// which supplies the bottom navigation.
+/// This screen sits under `AppShell` (`widgets/app_shell.dart`), which
+/// supplies the bottom navigation. It was the first tab until the
+/// restaurant map took that place (issue #653); it is now a page under the
+/// Map tab at [exploreRoutePath], linked from the map's List view and its
+/// empty states.
 ///
 /// **The venue list is lazy (issue #446).** The page is one
 /// [CustomScrollView]: the header, field and chips in a box sliver, then

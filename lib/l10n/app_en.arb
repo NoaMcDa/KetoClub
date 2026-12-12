@@ -112,7 +112,7 @@
   },
   "termsMenusKept": "When you name the restaurant a menu you scanned, pasted or read from its website came from, and choose to share it with everyone, the menu is kept on KetoClub's server with its analysis and the restaurant's name, address and place on the map, with nothing that identifies you, so others can find it. A menu you do not share stays on this device. To find the restaurant, the app sends the name you type to Photon, an OpenStreetMap search, only when you tap search. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier.",
   "@termsMenusKept": {
-    "description": "Terms of use, a build with KetoClub's server: the shared menu store (D24, D39, D44: only a menu whose restaurant was named and shared), the restaurant search (issue #651) and the prediction log (D31)."
+    "description": "Terms of use, a build with KetoClub's server: the shared menu store (D24, D39, D46: only a menu whose restaurant was named and shared), the restaurant search (issue #651) and the prediction log (D31)."
   },
   "termsMenusInstallId": "The app also sends the server a random number made on this device, which the server uses only to limit how often one device can ask, and never keeps beside a menu. Apart from what these terms describe, nothing about you or your history is sent, and there are no analytics.",
   "@termsMenusInstallId": {
@@ -160,9 +160,9 @@
   },
   "settingsClearCache": "Clear saved menus",
   "settingsClearCacheConfirmTitle": "Clear saved menus?",
-  "settingsClearCacheConfirmBody": "This removes every menu saved on this device and clears your Recent list. A menu you pasted or scanned cannot be opened again: paste or scan it once more to see it.",
+  "settingsClearCacheConfirmBody": "This removes every menu saved on this device and clears your Recent list and My places: the restaurants you liked and the dishes you marked. A menu you pasted or scanned cannot be opened again: paste or scan it once more to see it.",
   "settingsClearCacheConfirmAction": "Clear",
-  "settingsCacheCleared": "Saved menus and Recent list cleared.",
+  "settingsCacheCleared": "Saved menus, Recent list and My places cleared.",
   "settingsAboutSection": "About",
   "settingsAboutVersion": "Version",
   "settingsAboutVersionValue": "{version} (build {build})",
@@ -265,16 +265,97 @@
   },
   "navExplore": "Explore",
   "navScan": "Scan",
-  "navSaved": "Recent",
+  "navSaved": "My places",
   "navSettings": "Settings",
   "notFoundTitle": "Page not found",
   "notFoundBody": "There is no page at this address. The link may be old or mistyped.",
   "notFoundAction": "Go to Explore",
-  "savedPlaceholderTitle": "Recent menus",
   "savedPlaceholderBody": "Every menu you open is listed here with its score and counts until you remove it. Each one says how long its copy stays on this device.",
   "savedPlaceholderBodyWeb": "Every menu you paste, scan or read from a restaurant's website is listed here with its score and counts until you remove it. Each one says how long its copy stays on this device.",
   "@savedPlaceholderBodyWeb": {
     "description": "The empty Recent tab in a web browser, where menus come from pastes, scans and websites, not a restaurant list (issue #607)."
+  },
+  "myPlacesTitle": "My places",
+  "@myPlacesTitle": {
+    "description": "The My places tab's title (issue #655): the tab that was Recent."
+  },
+  "myPlacesIntro": "Restaurants you liked and what worked for you there. Kept on this device.",
+  "myPlacesChipLiked": "Liked",
+  "myPlacesChipDishes": "Dishes that worked",
+  "myPlacesChipRecent": "Recent",
+  "myPlacesLikedHeading": "{count, plural, one{Liked, 1 place} other{Liked, {count} places}}",
+  "@myPlacesLikedHeading": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "myPlacesLikedEmpty": "No liked places yet. Tap the heart on a menu to keep the restaurant here.",
+  "myPlacesVisits": "{count, plural, one{1 visit} other{{count} visits}}",
+  "@myPlacesVisits": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "myPlacesUsualLine": "Usual: {dish}",
+  "@myPlacesUsualLine": {
+    "placeholders": { "dish": { "type": "String" } }
+  },
+  "myPlacesWorkedLine": "Worked: {dish}",
+  "@myPlacesWorkedLine": {
+    "placeholders": { "dish": { "type": "String" } }
+  },
+  "myPlacesWorkedHeading": "{count, plural, one{1 dish worked} other{{count} dishes worked}}",
+  "@myPlacesWorkedHeading": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "myPlacesDishesEmpty": "No dishes yet. After you eat, tap the thumbs on a dish in its menu to say how it went.",
+  "myPlacesDidNotWorkHeading": "Did not work",
+  "myPlacesSaidToWaiter": "You said: {line}",
+  "@myPlacesSaidToWaiter": {
+    "placeholders": { "line": { "type": "String" } }
+  },
+  "myPlacesNoteLine": "Note: {note}",
+  "@myPlacesNoteLine": {
+    "placeholders": { "note": { "type": "String" } }
+  },
+  "myPlacesUnknownPlace": "A menu you opened",
+  "myPlacesLikeAction": "Like this restaurant",
+  "myPlacesUnlikeAction": "Stop liking this restaurant",
+  "myPlacesLastTimeHeading": "Last time, {date}",
+  "@myPlacesLastTimeHeading": {
+    "placeholders": { "date": { "type": "String" } }
+  },
+  "myPlacesLastTimeWorked": "{dish}. It worked.",
+  "@myPlacesLastTimeWorked": {
+    "placeholders": { "dish": { "type": "String" } }
+  },
+  "myPlacesShowUsualCard": "Show my usual order as a waiter card",
+  "myPlacesShowWorkedCard": "Show it as a waiter card",
+  "myPlacesFeedbackAction": "How did it go?",
+  "myPlacesFeedbackSemanticLabel": "Say how {dish} went",
+  "@myPlacesFeedbackSemanticLabel": {
+    "placeholders": { "dish": { "type": "String" } }
+  },
+  "myPlacesDishWorked": "Worked for you",
+  "myPlacesDishDidNotWork": "Did not work for you",
+  "myPlacesDishUsual": "Your usual order here",
+  "myPlacesOutcomeSemanticLabel": "{status}: {dish}. Change what you said",
+  "@myPlacesOutcomeSemanticLabel": {
+    "placeholders": { "status": { "type": "String" }, "dish": { "type": "String" } }
+  },
+  "myPlacesFeedbackTitle": "How was {dish}?",
+  "@myPlacesFeedbackTitle": {
+    "placeholders": { "dish": { "type": "String" } }
+  },
+  "myPlacesFeedbackPrivacy": "Your answer stays on this device.",
+  "myPlacesFeedbackWorked": "It worked",
+  "myPlacesFeedbackDidNotWork": "It did not",
+  "myPlacesFeedbackWaiterLabel": "What you said to the waiter",
+  "myPlacesFeedbackNoteLabel": "A note for yourself (optional)",
+  "myPlacesFeedbackNoteHint": "For example: the sauce had sugar.",
+  "myPlacesFeedbackUsual": "Save as my usual order here",
+  "myPlacesFeedbackUsualHint": "Shown as a ready waiter card next time",
+  "myPlacesFeedbackSave": "Save",
+  "myPlacesFeedbackClear": "Forget my answer",
+  "myPlacesSettingsSummary": "{count, plural, one{1 place in My places} other{{count} places in My places}}",
+  "@myPlacesSettingsSummary": {
+    "placeholders": { "count": { "type": "int" } }
   },
   "savedLoading": "Loading your recent menus…",
   "savedEntryDishCount": "{count, plural, one{1 dish} other{{count} dishes}}",
@@ -1029,5 +1110,83 @@
   "@drinksGuideCopySemanticLabel": {
     "description": "What a screen reader says for a drink's Copy button in the drinks guide, naming the drink (issue #642).",
     "placeholders": { "drink": { "type": "String" } }
-  }
+  },
+
+  "mapNavLabel": "Map",
+  "@mapNavLabel": {"description": "The first tab's label: the restaurant map (issue #653)."},
+  "mapSearchHint": "Search a restaurant by name",
+  "mapSearchClear": "Clear the search",
+  "mapFiltersButton": "Filters",
+  "mapFiltersButtonCount": "{count, plural, one{Filters, 1 on} other{Filters, {count} on}}",
+  "@mapFiltersButtonCount": {"placeholders": {"count": {"type": "num"}}},
+  "mapShowList": "List",
+  "mapShowMap": "Map",
+  "mapCentreOnMe": "Centre on my location",
+  "mapLocationDenied": "KetoClub cannot use your location. Choose a location instead.",
+  "mapLocationUnavailable": "Your location could not be found. Choose a location instead.",
+  "mapAround": "Around {place}",
+  "@mapAround": {"placeholders": {"place": {"type": "String"}}},
+  "mapPinSemantic": "{name}, keto score {score}",
+  "@mapPinSemantic": {"placeholders": {"name": {"type": "String"}, "score": {"type": "String"}}},
+  "mapPinNoScoreSemantic": "{name}, no keto score yet",
+  "@mapPinNoScoreSemantic": {"placeholders": {"name": {"type": "String"}}},
+  "mapPinSelectedHint": "Selected",
+  "mapUnnamedRestaurant": "Unnamed restaurant",
+  "mapNoScore": "No keto score yet",
+  "mapOpenMenu": "Open the menu",
+  "mapAboutPlace": "About this place",
+  "mapCloseCard": "Close",
+  "mapSourceScan": "Photographed or pasted",
+  "mapSourceWebsite": "From the restaurant's website",
+  "mapLoading": "Finding restaurants…",
+  "mapNoBackendTitle": "No restaurants on the map yet",
+  "mapNoBackendBody": "Restaurants appear here when diners add their menus. Meanwhile, scan or paste a menu to check its dishes.",
+  "mapScanAction": "Scan a menu",
+  "mapEmptyArea": "No restaurants here yet. Scan a menu to add the first.",
+  "mapNoMatches": "No restaurant here matches your search and filters.",
+  "mapResetFilters": "Reset filters",
+  "mapTruncated": "{count} restaurants shown here. Zoom in to see the rest.",
+  "@mapTruncated": {"placeholders": {"count": {"type": "num"}}},
+  "mapFailureNotConfigured": "This version of the app has no restaurant map.",
+  "mapFailureTimeout": "The map's restaurants took too long to arrive.",
+  "mapFailureUnreachable": "KetoClub's server could not be reached, so the map has no restaurants.",
+  "mapFailureRateLimited": "The map was moved many times in a row. Wait a moment, then try again.",
+  "mapFailureNotFound": "This restaurant is no longer on the map.",
+  "mapFailureBadResponse": "KetoClub's server sent something the app cannot read.",
+  "mapExploreLink": "Search Wolt and 10bis nearby",
+  "mapFiltersTitle": "Filter the map",
+  "mapFiltersClose": "Close",
+  "mapFiltersScoreHeading": "Keto score",
+  "mapFiltersAny": "Any",
+  "mapFiltersScoreAtLeast": "{score}+",
+  "@mapFiltersScoreAtLeast": {"placeholders": {"score": {"type": "int"}}},
+  "mapFiltersScoreSemantic": "Keto score {score} or more",
+  "@mapFiltersScoreSemantic": {"placeholders": {"score": {"type": "int"}}},
+  "mapFiltersDistanceHeading": "Distance",
+  "mapFiltersDistanceKm": "{km} km",
+  "@mapFiltersDistanceKm": {"placeholders": {"km": {"type": "int"}}},
+  "mapFiltersDistanceNeedsPlace": "Choose a location or centre the map on yours to filter by distance.",
+  "mapFiltersShowOnlyHeading": "Show only",
+  "mapFiltersOrderAsIs": "Has dishes to order as-is",
+  "mapFiltersOrderAsIsCaption": "At least one dish needs no changes",
+  "mapFiltersSourceHeading": "Added from",
+  "mapFiltersSourceAny": "Anywhere",
+  "mapFiltersReset": "Reset",
+  "mapFiltersApply": "{count, plural, =0{No restaurants match} one{Show 1 restaurant} other{Show {count} restaurants}}",
+  "@mapFiltersApply": {"placeholders": {"count": {"type": "num"}}},
+  "mapChipScore": "Score {score}+",
+  "@mapChipScore": {"placeholders": {"score": {"type": "int"}}},
+  "mapChipRemove": "Remove the filter {name}",
+  "@mapChipRemove": {"placeholders": {"name": {"type": "String"}}},
+  "mapRestaurantTitle": "Restaurant",
+  "mapRestaurantLoading": "Loading the restaurant…",
+  "mapRestaurantScoreCaption": "Keto score, from the menu",
+  "mapRestaurantNoAnalysis": "This menu has no verdicts yet. Open it to check its dishes.",
+  "mapRestaurantOpenFullMenu": "{count, plural, one{Open the full menu (1 dish)} other{Open the full menu ({count} dishes)}}",
+  "@mapRestaurantOpenFullMenu": {"placeholders": {"count": {"type": "num"}}},
+  "mapRestaurantUpdated": "Menu added or updated on {date}",
+  "@mapRestaurantUpdated": {"placeholders": {"date": {"type": "String"}}},
+  "mapRestaurantCountsHeading": "Dishes on this menu",
+  "mapOpenMenuFailed": "The menu could not be opened. {reason}",
+  "@mapOpenMenuFailed": {"placeholders": {"reason": {"type": "String"}}}
 }

@@ -446,7 +446,7 @@ abstract class AppLocalizations {
   /// **'Analysis by KetoClub\'s server is on from the start. To analyse a menu you open, paste or scan, the app sends KetoClub\'s server the menu\'s dish names, descriptions and option labels, the pages you scanned, or the address of the restaurant\'s website, and the server analyses the menu itself.'**
   String get termsMenusServer;
 
-  /// Terms of use, a build with KetoClub's server: the shared menu store (D24, D39, D44: only a menu whose restaurant was named and shared), the restaurant search (issue #651) and the prediction log (D31).
+  /// Terms of use, a build with KetoClub's server: the shared menu store (D24, D39, D46: only a menu whose restaurant was named and shared), the restaurant search (issue #651) and the prediction log (D31).
   ///
   /// In en, this message translates to:
   /// **'When you name the restaurant a menu you scanned, pasted or read from its website came from, and choose to share it with everyone, the menu is kept on KetoClub\'s server with its analysis and the restaurant\'s name, address and place on the map, with nothing that identifies you, so others can find it. A menu you do not share stays on this device. To find the restaurant, the app sends the name you type to Photon, an OpenStreetMap search, only when you tap search. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier.'**
@@ -581,7 +581,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsClearCacheConfirmBody.
   ///
   /// In en, this message translates to:
-  /// **'This removes every menu saved on this device and clears your Recent list. A menu you pasted or scanned cannot be opened again: paste or scan it once more to see it.'**
+  /// **'This removes every menu saved on this device and clears your Recent list and My places: the restaurants you liked and the dishes you marked. A menu you pasted or scanned cannot be opened again: paste or scan it once more to see it.'**
   String get settingsClearCacheConfirmBody;
 
   /// No description provided for @settingsClearCacheConfirmAction.
@@ -593,7 +593,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsCacheCleared.
   ///
   /// In en, this message translates to:
-  /// **'Saved menus and Recent list cleared.'**
+  /// **'Saved menus, Recent list and My places cleared.'**
   String get settingsCacheCleared;
 
   /// No description provided for @settingsAboutSection.
@@ -869,7 +869,7 @@ abstract class AppLocalizations {
   /// No description provided for @navSaved.
   ///
   /// In en, this message translates to:
-  /// **'Recent'**
+  /// **'My places'**
   String get navSaved;
 
   /// No description provided for @navSettings.
@@ -896,12 +896,6 @@ abstract class AppLocalizations {
   /// **'Go to Explore'**
   String get notFoundAction;
 
-  /// No description provided for @savedPlaceholderTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Recent menus'**
-  String get savedPlaceholderTitle;
-
   /// No description provided for @savedPlaceholderBody.
   ///
   /// In en, this message translates to:
@@ -913,6 +907,246 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Every menu you paste, scan or read from a restaurant\'s website is listed here with its score and counts until you remove it. Each one says how long its copy stays on this device.'**
   String get savedPlaceholderBodyWeb;
+
+  /// The My places tab's title (issue #655): the tab that was Recent.
+  ///
+  /// In en, this message translates to:
+  /// **'My places'**
+  String get myPlacesTitle;
+
+  /// No description provided for @myPlacesIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Restaurants you liked and what worked for you there. Kept on this device.'**
+  String get myPlacesIntro;
+
+  /// No description provided for @myPlacesChipLiked.
+  ///
+  /// In en, this message translates to:
+  /// **'Liked'**
+  String get myPlacesChipLiked;
+
+  /// No description provided for @myPlacesChipDishes.
+  ///
+  /// In en, this message translates to:
+  /// **'Dishes that worked'**
+  String get myPlacesChipDishes;
+
+  /// No description provided for @myPlacesChipRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent'**
+  String get myPlacesChipRecent;
+
+  /// No description provided for @myPlacesLikedHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{Liked, 1 place} other{Liked, {count} places}}'**
+  String myPlacesLikedHeading(int count);
+
+  /// No description provided for @myPlacesLikedEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No liked places yet. Tap the heart on a menu to keep the restaurant here.'**
+  String get myPlacesLikedEmpty;
+
+  /// No description provided for @myPlacesVisits.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 visit} other{{count} visits}}'**
+  String myPlacesVisits(int count);
+
+  /// No description provided for @myPlacesUsualLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Usual: {dish}'**
+  String myPlacesUsualLine(String dish);
+
+  /// No description provided for @myPlacesWorkedLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Worked: {dish}'**
+  String myPlacesWorkedLine(String dish);
+
+  /// No description provided for @myPlacesWorkedHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 dish worked} other{{count} dishes worked}}'**
+  String myPlacesWorkedHeading(int count);
+
+  /// No description provided for @myPlacesDishesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No dishes yet. After you eat, tap the thumbs on a dish in its menu to say how it went.'**
+  String get myPlacesDishesEmpty;
+
+  /// No description provided for @myPlacesDidNotWorkHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Did not work'**
+  String get myPlacesDidNotWorkHeading;
+
+  /// No description provided for @myPlacesSaidToWaiter.
+  ///
+  /// In en, this message translates to:
+  /// **'You said: {line}'**
+  String myPlacesSaidToWaiter(String line);
+
+  /// No description provided for @myPlacesNoteLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Note: {note}'**
+  String myPlacesNoteLine(String note);
+
+  /// No description provided for @myPlacesUnknownPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'A menu you opened'**
+  String get myPlacesUnknownPlace;
+
+  /// No description provided for @myPlacesLikeAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Like this restaurant'**
+  String get myPlacesLikeAction;
+
+  /// No description provided for @myPlacesUnlikeAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop liking this restaurant'**
+  String get myPlacesUnlikeAction;
+
+  /// No description provided for @myPlacesLastTimeHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Last time, {date}'**
+  String myPlacesLastTimeHeading(String date);
+
+  /// No description provided for @myPlacesLastTimeWorked.
+  ///
+  /// In en, this message translates to:
+  /// **'{dish}. It worked.'**
+  String myPlacesLastTimeWorked(String dish);
+
+  /// No description provided for @myPlacesShowUsualCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Show my usual order as a waiter card'**
+  String get myPlacesShowUsualCard;
+
+  /// No description provided for @myPlacesShowWorkedCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Show it as a waiter card'**
+  String get myPlacesShowWorkedCard;
+
+  /// No description provided for @myPlacesFeedbackAction.
+  ///
+  /// In en, this message translates to:
+  /// **'How did it go?'**
+  String get myPlacesFeedbackAction;
+
+  /// No description provided for @myPlacesFeedbackSemanticLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Say how {dish} went'**
+  String myPlacesFeedbackSemanticLabel(String dish);
+
+  /// No description provided for @myPlacesDishWorked.
+  ///
+  /// In en, this message translates to:
+  /// **'Worked for you'**
+  String get myPlacesDishWorked;
+
+  /// No description provided for @myPlacesDishDidNotWork.
+  ///
+  /// In en, this message translates to:
+  /// **'Did not work for you'**
+  String get myPlacesDishDidNotWork;
+
+  /// No description provided for @myPlacesDishUsual.
+  ///
+  /// In en, this message translates to:
+  /// **'Your usual order here'**
+  String get myPlacesDishUsual;
+
+  /// No description provided for @myPlacesOutcomeSemanticLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{status}: {dish}. Change what you said'**
+  String myPlacesOutcomeSemanticLabel(String status, String dish);
+
+  /// No description provided for @myPlacesFeedbackTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How was {dish}?'**
+  String myPlacesFeedbackTitle(String dish);
+
+  /// No description provided for @myPlacesFeedbackPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Your answer stays on this device.'**
+  String get myPlacesFeedbackPrivacy;
+
+  /// No description provided for @myPlacesFeedbackWorked.
+  ///
+  /// In en, this message translates to:
+  /// **'It worked'**
+  String get myPlacesFeedbackWorked;
+
+  /// No description provided for @myPlacesFeedbackDidNotWork.
+  ///
+  /// In en, this message translates to:
+  /// **'It did not'**
+  String get myPlacesFeedbackDidNotWork;
+
+  /// No description provided for @myPlacesFeedbackWaiterLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'What you said to the waiter'**
+  String get myPlacesFeedbackWaiterLabel;
+
+  /// No description provided for @myPlacesFeedbackNoteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'A note for yourself (optional)'**
+  String get myPlacesFeedbackNoteLabel;
+
+  /// No description provided for @myPlacesFeedbackNoteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For example: the sauce had sugar.'**
+  String get myPlacesFeedbackNoteHint;
+
+  /// No description provided for @myPlacesFeedbackUsual.
+  ///
+  /// In en, this message translates to:
+  /// **'Save as my usual order here'**
+  String get myPlacesFeedbackUsual;
+
+  /// No description provided for @myPlacesFeedbackUsualHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown as a ready waiter card next time'**
+  String get myPlacesFeedbackUsualHint;
+
+  /// No description provided for @myPlacesFeedbackSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get myPlacesFeedbackSave;
+
+  /// No description provided for @myPlacesFeedbackClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Forget my answer'**
+  String get myPlacesFeedbackClear;
+
+  /// No description provided for @myPlacesSettingsSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 place in My places} other{{count} places in My places}}'**
+  String myPlacesSettingsSummary(int count);
 
   /// No description provided for @savedLoading.
   ///
@@ -3067,6 +3301,378 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Copy text for {drink}'**
   String drinksGuideCopySemanticLabel(String drink);
+
+  /// The first tab's label: the restaurant map (issue #653).
+  ///
+  /// In en, this message translates to:
+  /// **'Map'**
+  String get mapNavLabel;
+
+  /// No description provided for @mapSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search a restaurant by name'**
+  String get mapSearchHint;
+
+  /// No description provided for @mapSearchClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear the search'**
+  String get mapSearchClear;
+
+  /// No description provided for @mapFiltersButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Filters'**
+  String get mapFiltersButton;
+
+  /// No description provided for @mapFiltersButtonCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{Filters, 1 on} other{Filters, {count} on}}'**
+  String mapFiltersButtonCount(num count);
+
+  /// No description provided for @mapShowList.
+  ///
+  /// In en, this message translates to:
+  /// **'List'**
+  String get mapShowList;
+
+  /// No description provided for @mapShowMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Map'**
+  String get mapShowMap;
+
+  /// No description provided for @mapCentreOnMe.
+  ///
+  /// In en, this message translates to:
+  /// **'Centre on my location'**
+  String get mapCentreOnMe;
+
+  /// No description provided for @mapLocationDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'KetoClub cannot use your location. Choose a location instead.'**
+  String get mapLocationDenied;
+
+  /// No description provided for @mapLocationUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Your location could not be found. Choose a location instead.'**
+  String get mapLocationUnavailable;
+
+  /// No description provided for @mapAround.
+  ///
+  /// In en, this message translates to:
+  /// **'Around {place}'**
+  String mapAround(String place);
+
+  /// No description provided for @mapPinSemantic.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, keto score {score}'**
+  String mapPinSemantic(String name, String score);
+
+  /// No description provided for @mapPinNoScoreSemantic.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, no keto score yet'**
+  String mapPinNoScoreSemantic(String name);
+
+  /// No description provided for @mapPinSelectedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected'**
+  String get mapPinSelectedHint;
+
+  /// No description provided for @mapUnnamedRestaurant.
+  ///
+  /// In en, this message translates to:
+  /// **'Unnamed restaurant'**
+  String get mapUnnamedRestaurant;
+
+  /// No description provided for @mapNoScore.
+  ///
+  /// In en, this message translates to:
+  /// **'No keto score yet'**
+  String get mapNoScore;
+
+  /// No description provided for @mapOpenMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the menu'**
+  String get mapOpenMenu;
+
+  /// No description provided for @mapAboutPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'About this place'**
+  String get mapAboutPlace;
+
+  /// No description provided for @mapCloseCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get mapCloseCard;
+
+  /// No description provided for @mapSourceScan.
+  ///
+  /// In en, this message translates to:
+  /// **'Photographed or pasted'**
+  String get mapSourceScan;
+
+  /// No description provided for @mapSourceWebsite.
+  ///
+  /// In en, this message translates to:
+  /// **'From the restaurant\'s website'**
+  String get mapSourceWebsite;
+
+  /// No description provided for @mapLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Finding restaurants…'**
+  String get mapLoading;
+
+  /// No description provided for @mapNoBackendTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No restaurants on the map yet'**
+  String get mapNoBackendTitle;
+
+  /// No description provided for @mapNoBackendBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Restaurants appear here when diners add their menus. Meanwhile, scan or paste a menu to check its dishes.'**
+  String get mapNoBackendBody;
+
+  /// No description provided for @mapScanAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan a menu'**
+  String get mapScanAction;
+
+  /// No description provided for @mapEmptyArea.
+  ///
+  /// In en, this message translates to:
+  /// **'No restaurants here yet. Scan a menu to add the first.'**
+  String get mapEmptyArea;
+
+  /// No description provided for @mapNoMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'No restaurant here matches your search and filters.'**
+  String get mapNoMatches;
+
+  /// No description provided for @mapResetFilters.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset filters'**
+  String get mapResetFilters;
+
+  /// No description provided for @mapTruncated.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} restaurants shown here. Zoom in to see the rest.'**
+  String mapTruncated(num count);
+
+  /// No description provided for @mapFailureNotConfigured.
+  ///
+  /// In en, this message translates to:
+  /// **'This version of the app has no restaurant map.'**
+  String get mapFailureNotConfigured;
+
+  /// No description provided for @mapFailureTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'The map\'s restaurants took too long to arrive.'**
+  String get mapFailureTimeout;
+
+  /// No description provided for @mapFailureUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'KetoClub\'s server could not be reached, so the map has no restaurants.'**
+  String get mapFailureUnreachable;
+
+  /// No description provided for @mapFailureRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'The map was moved many times in a row. Wait a moment, then try again.'**
+  String get mapFailureRateLimited;
+
+  /// No description provided for @mapFailureNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'This restaurant is no longer on the map.'**
+  String get mapFailureNotFound;
+
+  /// No description provided for @mapFailureBadResponse.
+  ///
+  /// In en, this message translates to:
+  /// **'KetoClub\'s server sent something the app cannot read.'**
+  String get mapFailureBadResponse;
+
+  /// No description provided for @mapExploreLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Search Wolt and 10bis nearby'**
+  String get mapExploreLink;
+
+  /// No description provided for @mapFiltersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter the map'**
+  String get mapFiltersTitle;
+
+  /// No description provided for @mapFiltersClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get mapFiltersClose;
+
+  /// No description provided for @mapFiltersScoreHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Keto score'**
+  String get mapFiltersScoreHeading;
+
+  /// No description provided for @mapFiltersAny.
+  ///
+  /// In en, this message translates to:
+  /// **'Any'**
+  String get mapFiltersAny;
+
+  /// No description provided for @mapFiltersScoreAtLeast.
+  ///
+  /// In en, this message translates to:
+  /// **'{score}+'**
+  String mapFiltersScoreAtLeast(int score);
+
+  /// No description provided for @mapFiltersScoreSemantic.
+  ///
+  /// In en, this message translates to:
+  /// **'Keto score {score} or more'**
+  String mapFiltersScoreSemantic(int score);
+
+  /// No description provided for @mapFiltersDistanceHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Distance'**
+  String get mapFiltersDistanceHeading;
+
+  /// No description provided for @mapFiltersDistanceKm.
+  ///
+  /// In en, this message translates to:
+  /// **'{km} km'**
+  String mapFiltersDistanceKm(int km);
+
+  /// No description provided for @mapFiltersDistanceNeedsPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a location or centre the map on yours to filter by distance.'**
+  String get mapFiltersDistanceNeedsPlace;
+
+  /// No description provided for @mapFiltersShowOnlyHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Show only'**
+  String get mapFiltersShowOnlyHeading;
+
+  /// No description provided for @mapFiltersOrderAsIs.
+  ///
+  /// In en, this message translates to:
+  /// **'Has dishes to order as-is'**
+  String get mapFiltersOrderAsIs;
+
+  /// No description provided for @mapFiltersOrderAsIsCaption.
+  ///
+  /// In en, this message translates to:
+  /// **'At least one dish needs no changes'**
+  String get mapFiltersOrderAsIsCaption;
+
+  /// No description provided for @mapFiltersSourceHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Added from'**
+  String get mapFiltersSourceHeading;
+
+  /// No description provided for @mapFiltersSourceAny.
+  ///
+  /// In en, this message translates to:
+  /// **'Anywhere'**
+  String get mapFiltersSourceAny;
+
+  /// No description provided for @mapFiltersReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get mapFiltersReset;
+
+  /// No description provided for @mapFiltersApply.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No restaurants match} one{Show 1 restaurant} other{Show {count} restaurants}}'**
+  String mapFiltersApply(num count);
+
+  /// No description provided for @mapChipScore.
+  ///
+  /// In en, this message translates to:
+  /// **'Score {score}+'**
+  String mapChipScore(int score);
+
+  /// No description provided for @mapChipRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the filter {name}'**
+  String mapChipRemove(String name);
+
+  /// No description provided for @mapRestaurantTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Restaurant'**
+  String get mapRestaurantTitle;
+
+  /// No description provided for @mapRestaurantLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading the restaurant…'**
+  String get mapRestaurantLoading;
+
+  /// No description provided for @mapRestaurantScoreCaption.
+  ///
+  /// In en, this message translates to:
+  /// **'Keto score, from the menu'**
+  String get mapRestaurantScoreCaption;
+
+  /// No description provided for @mapRestaurantNoAnalysis.
+  ///
+  /// In en, this message translates to:
+  /// **'This menu has no verdicts yet. Open it to check its dishes.'**
+  String get mapRestaurantNoAnalysis;
+
+  /// No description provided for @mapRestaurantOpenFullMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{Open the full menu (1 dish)} other{Open the full menu ({count} dishes)}}'**
+  String mapRestaurantOpenFullMenu(num count);
+
+  /// No description provided for @mapRestaurantUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Menu added or updated on {date}'**
+  String mapRestaurantUpdated(String date);
+
+  /// No description provided for @mapRestaurantCountsHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Dishes on this menu'**
+  String get mapRestaurantCountsHeading;
+
+  /// No description provided for @mapOpenMenuFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The menu could not be opened. {reason}'**
+  String mapOpenMenuFailed(String reason);
 }
 
 class _AppLocalizationsDelegate

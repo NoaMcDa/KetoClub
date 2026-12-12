@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/models/venue.dart';
+import 'package:ketoclub/state/my_places_controller.dart';
 import 'package:ketoclub/state/saved_controller.dart';
 import 'package:ketoclub/theme/verdict_colors.dart';
 import 'package:ketoclub/utils/constants.dart';
@@ -15,6 +16,7 @@ import 'package:ketoclub/widgets/control_semantics.dart';
 import 'package:ketoclub/widgets/engine_chip.dart';
 import 'package:ketoclub/widgets/keto_score_badge.dart';
 import 'package:ketoclub/widgets/menu_name_copy.dart';
+import 'package:ketoclub/widgets/my_places_lists.dart';
 import 'package:ketoclub/widgets/rename_menu_dialog.dart';
 import 'package:ketoclub/widgets/skeletons.dart';
 import 'package:provider/provider.dart';
@@ -140,6 +142,10 @@ class _SavedScreenState extends State<SavedScreen> {
   final GlobalKey<ScaffoldMessengerState> _messengerKey =
       GlobalKey<ScaffoldMessengerState>();
 
+  /// The view the person chose on the My places chips (issue #655); null
+  /// until they choose, when [defaultMyPlacesView] picks it.
+  MyPlacesView? _view;
+
   /// Lets go of the removal whose Undo is on offer, if any: called when
   /// its bar closes, and when this screen goes with the bar still up,
   /// which closes the bar without a word (issue #640).
@@ -167,6 +173,7 @@ class _SavedScreenState extends State<SavedScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       unawaited(context.read<SavedController>().load());
+      unawaited(context.read<MyPlacesController?>()?.load());
     });
   }
 
@@ -174,21 +181,86 @@ class _SavedScreenState extends State<SavedScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final controller = context.watch<SavedController>();
+    final places = context.watch<MyPlacesController?>();
+    final recent = controller.isLoading
+        ? _loadingList(l10n)
+        : controller.entries.isEmpty
+        ? _emptyState(context, l10n)
+        : _list(context, l10n, controller);
 
     return ScaffoldMessenger(
       key: _messengerKey,
       child: Scaffold(
-        appBar: ContentAppBar(
-          appBar: AppBar(title: Text(l10n.savedPlaceholderTitle)),
-        ),
+        appBar: ContentAppBar(appBar: AppBar(title: Text(l10n.myPlacesTitle))),
         body: ContentWidth(
-          child: controller.isLoading
-              ? _loadingList(l10n)
-              : controller.entries.isEmpty
-              ? _emptyState(context, l10n)
-              : _list(context, l10n, controller),
+          // Without My places (a test's own provider set) the tab is the
+          // Recent list alone, as before issue #655.
+          child: places == null
+              ? recent
+              : _myPlaces(context, l10n, places, recent),
         ),
       ),
+    );
+  }
+
+  /// My places (issue #655, the `MyPlaces` mockup): a line saying what it
+  /// keeps and where, the Liked / Dishes that worked / Recent chips, and
+  /// the chosen view. Recent is [recent], the list this tab always showed.
+  Widget _myPlaces(
+    BuildContext context,
+    AppLocalizations l10n,
+    MyPlacesController places,
+    Widget recent,
+  ) {
+    if (!places.loaded) return _loadingList(l10n);
+    final view = _view ?? defaultMyPlacesView(places);
+    final saved = context.read<SavedController>();
+    void open(VenueRef ref, String? name, String? city) => unawaited(
+      Navigator.pushNamed<Object?>(
+        context,
+        venueRoutePath(ref),
+        arguments: VenueOpenHint(name: name, city: city),
+      ).then((_) {
+        // A like or a dish may have changed while the menu was open.
+        if (!mounted) return;
+        unawaited(places.load(showLoading: false));
+        unawaited(saved.load(showLoading: false));
+      }),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                l10n.myPlacesIntro,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+              const SizedBox(height: 12),
+              MyPlacesChips(
+                selected: view,
+                onSelected: (chosen) => setState(() => _view = chosen),
+              ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: switch (view) {
+            MyPlacesView.liked => MyPlacesLikedList(
+              places: places,
+              onOpen: open,
+            ),
+            MyPlacesView.dishes => MyPlacesDishesList(
+              places: places,
+              onOpen: open,
+            ),
+            MyPlacesView.recent => recent,
+          },
+        ),
+      ],
     );
   }
 

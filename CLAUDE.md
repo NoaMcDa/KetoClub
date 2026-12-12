@@ -176,6 +176,17 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 > vocabulary by 154 triggers (#525), which changes rule-engine verdicts for
 > everyone.
 >
+> **D44 (#653, #654, #661, branch `claude/map-main-page`) makes the
+> restaurant map the first tab** (Map, Scan, Recent, Settings): the stored
+> restaurants of `GET /v1/restaurants` (#652) as pins scored by band
+> (`MapScreen`, `RestaurantMapController`, `flutter_map` in
+> `widgets/restaurant_map_view.dart` only; tiles from
+> `KETOCLUB_MAP_TILE_URL`, OpenStreetMap's by default), a List, on-device
+> filters (score, order-as-is, distance, source) and a read-only restaurant
+> page at `/restaurant/{source}/{id}`. Opening a menu puts the stored menu
+> and analysis in the cache and opens the ordinary menu screen. Discovery
+> moved to `/explore`, linked from the List and the no-backend card.
+>
 > **D32 (#557; Part A backend `claude/keton-557a`, Part B app
 > `claude/keton-557b`) removes Gemini completely.** The owner, 2026-12-02:
 > "remove the dependency on Gemini completely" — a deletion, not a switch. No
@@ -490,6 +501,9 @@ lib/
 │   │                          # and place search send, D32), menu_cache, settings_store,
 │   │                          # notes_store, visit_history_store (the menus opened on this
 │   │                          # device, D23); api_key_store deleted (D32)
+│   ├── restaurant/            # the map's restaurants (D44): restaurant_map_service
+│   │                          # (interface + sealed results), backend_restaurant_map_service
+│   │                          # (names /v1/restaurants)
 │   ├── community/             # menu_store_client (MenuStoreClient + BackendMenuStoreClient,
 │   │                          # the shared menu store's upload; names /v1/menus, D24)
 │   ├── location/              # location_service, geolocator_location_service (issue #37)
@@ -534,8 +548,12 @@ lib/
 │                              # its QrScanner, the one file over mobile_scanner, #182),
 │                              # rename_menu_dialog (a scan's name and city, #315),
 │                              # location_picker_sheet (the device, a city, #443, D26, or a
-│                              # street found on an explicit tap, #449, D28)
-└── screens/                   # venue_search (the Discovery screen, D13), menu,
+│                              # street found on an explicit tap, #449, D28),
+│                              # restaurant_map_view (the one file over flutter_map, D44),
+│                              # map_pin, restaurant_card, map_filters_sheet (D44)
+└── screens/                   # map (the first tab, D44), restaurant (a stored restaurant's
+                               # page, D44), venue_search (the Discovery screen, D13,
+                               # at /explore since D44), menu,
                                # waiter_card_sheet, settings (no key section since
                                # D32), saved (the Recent tab: the visit
                                # history joined to the cache, #48, #313, D23) and
@@ -721,13 +739,18 @@ The long form is in `HANDOFF.md`; these are the ones that bite while writing cod
   and the backend's port: change both together. And the distance filter is `radiusKm`, not a `DiscoveryChip`: do not
   clear it where `_activeChips` is cleared.
 - **A menu reaches the shared store only once its restaurant is named
-  (D44, #651).** `MenuController.namePlace(place, share: true)` uploads it
+  (D46, #651).** `MenuController.namePlace(place, share: true)` uploads it
   keyed `place/<RestaurantPlace.id>` with `latitude`, `longitude`,
   `address` and `place_id`; `open` re-uploads only a shared place's news,
   and a rename uploads nothing. The place lives in the visit history
   (`VisitEntry.place`), never on the `Menu`, so a scan's ref stays its
   fingerprint. The restaurant search, like the street search, runs only on
   an explicit tap.
+- **Explore is not the first tab any more (D44).** A flow that starts on
+  Explore uses `pumpAppOnExplore`, and one that comes back to it
+  `backToExplore` (`flow_support.dart`); a test that taps the Map tab and
+  expects Discovery finds the map. The map's toggle reads "Map" like the
+  tab: scope a finder to `MapScreen`.
 - **A test cannot `pumpAndSettle` while a loader is on screen (D29):** the
   orbit and the skeleton sweep repeat forever. Pump single frames while a wait
   is held open, release it, then settle. And the food shapes live twice, in
@@ -1048,6 +1071,12 @@ the coverage denominator.
 
 Built, but not confirmed end to end, and not to be reported as done:
 
+- **The restaurant map (D44) has run against fakes only.** No build has
+  read `GET /v1/restaurants` from a running backend (the route is on
+  another branch, #652), no phone has shown the map, and no tile has been
+  drawn outside a widget test. Whether OpenStreetMap's tile server is
+  acceptable for a public release is an open decision.
+
 - **The Gemini items are moot (D32, D34).** The 2026-09-28 smoke test (#165),
   the phones' never-run direct client (D17) and the never-sent image request
   (#88) described code that D32 deleted; D34 deleted the smoke responses
@@ -1225,7 +1254,7 @@ Built, but not confirmed end to end, and not to be reported as done:
    is Phase 3's remaining milestone (community database, reviews, submissions;
    `backend_plan.md` §5 milestone C, issues #105–#108) and the token-free
    scan reader's next steps (D33: photographs, the app's upload size, a scan
-   rate limit before hosting). §14 has the decisions log D1–D43, §17 the open
+   rate limit before hosting). §14 has the decisions log D1–D44, §17 the open
    questions with the default the code follows.
 3. The convention documents: `PR_CONVENTIONS.md`, `ISSUE_CONVENTIONS.md`,
    `MILESTONE_CONVENTIONS.md`, `UNIT_TEST_CONVENTIONS.md`, `FLOW_TEST_CONVENTIONS.md`.

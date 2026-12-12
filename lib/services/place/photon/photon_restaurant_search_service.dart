@@ -69,7 +69,7 @@ final class PhotonRestaurantSearchService implements RestaurantSearchService {
     required String language,
   }) async {
     final q = placeSearchQuery(query);
-    if (q == null) return const RestaurantsFound(<RestaurantPlace>[]);
+    if (q == null) return const RestaurantPlacesFound(<RestaurantPlace>[]);
     final uri = Uri.https(
       PhotonPlaceSearchService.host,
       '/api/',
@@ -130,6 +130,6 @@ final class PhotonRestaurantSearchService implements RestaurantSearchService {
         PlaceSearchFailureReason.providerChanged,
       );
     }
-    return RestaurantsFound(List<RestaurantPlace>.unmodifiable(places));
+    return RestaurantPlacesFound(List<RestaurantPlace>.unmodifiable(places));
   }
 }

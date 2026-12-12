@@ -338,7 +338,7 @@ final class NamePlaceController extends ChangeNotifier {
     );
     if (_disposed || generation != _searchGeneration) return;
     switch (result) {
-      case RestaurantsFound(:final places):
+      case RestaurantPlacesFound(:final places):
         _results = places;
         _searchStatus = NamePlaceSearchStatus.done;
       case RestaurantSearchFailed(:final reason):

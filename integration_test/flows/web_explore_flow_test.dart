@@ -93,7 +93,7 @@ void main() {
       // Setup
       final sent = <Uri>[];
       final fakes = _browser(sent);
-      await pumpApp(tester, fakes);
+      await pumpAppOnExplore(tester, fakes);
 
       // Assert: the line, the two ways in, and none of the list's
       // promises.
@@ -131,7 +131,7 @@ void main() {
       // Setup
       final sent = <Uri>[];
       final copied = _recordClipboard();
-      await pumpApp(tester, _browser(sent));
+      await pumpAppOnExplore(tester, _browser(sent));
       const link = 'https://wolt.com/he/isr/tel-aviv/restaurant/some-venue';
 
       // Act
@@ -181,7 +181,7 @@ void main() {
         'the Scan tab', (tester) async {
       // Setup
       final sent = <Uri>[];
-      await pumpApp(tester, _browser(sent));
+      await pumpAppOnExplore(tester, _browser(sent));
 
       // Act
       await _paste(

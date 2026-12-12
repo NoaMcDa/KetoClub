@@ -28,6 +28,10 @@ dependencies:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
+  # The restaurant map, the app's first tab (issue #653). BSD-3; only
+  # widgets/restaurant_map_view.dart imports it. Tiles come from
+  # KETOCLUB_MAP_TILE_URL, OpenStreetMap's by default (utils/map_tiles.dart).
+  flutter_map: ^8.4.0
   # usePathUrlStrategy() for clean web deep links (issue #226); main.dart
   # only, and only on web.
   flutter_web_plugins:
@@ -49,6 +53,10 @@ dependencies:
   # second pass. Only device_page_picker.dart imports it.
   image_picker: ^1.2.3
   intl: ^0.20.3
+  # LatLng and LatLngBounds, the coordinate types flutter_map takes
+  # (issue #653). Apache-2.0; only widgets/restaurant_map_view.dart imports
+  # it.
+  latlong2: ^0.10.1
   # The Scan tab's "Scan QR code" (issue #182): the camera view that reads a
   # table's QR code. Only widgets/mobile_qr_scanner.dart imports it.
   mobile_scanner: ^7.4.2

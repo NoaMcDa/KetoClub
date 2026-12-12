@@ -7,11 +7,14 @@ import 'package:flutter/material.dart' hide MenuController;
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/models/failures.dart';
+import 'package:ketoclub/models/restaurant.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/screens/drinks_guide_screen.dart';
 import 'package:ketoclub/screens/licences_screen.dart';
+import 'package:ketoclub/screens/map_screen.dart';
 import 'package:ketoclub/screens/menu_screen.dart';
 import 'package:ketoclub/screens/not_found_screen.dart';
+import 'package:ketoclub/screens/restaurant_screen.dart';
 import 'package:ketoclub/screens/saved_screen.dart';
 import 'package:ketoclub/screens/scan_screen.dart';
 import 'package:ketoclub/screens/settings_screen.dart';
@@ -21,7 +24,11 @@ import 'package:ketoclub/services/venue/venue_ref_resolver.dart';
 import 'package:ketoclub/state/app_dependencies.dart';
 import 'package:ketoclub/state/locale_controller.dart';
 import 'package:ketoclub/state/menu_controller.dart';
+import 'package:ketoclub/state/my_places_controller.dart';
 import 'package:ketoclub/state/name_place_controller.dart';
+import 'package:ketoclub/state/place_memory_controller.dart';
+import 'package:ketoclub/state/restaurant_map_controller.dart';
+import 'package:ketoclub/state/restaurant_page_controller.dart';
 import 'package:ketoclub/state/saved_controller.dart';
 import 'package:ketoclub/state/scan_controller.dart';
 import 'package:ketoclub/state/scan_improvement_watcher.dart';
@@ -31,8 +38,10 @@ import 'package:ketoclub/state/theme_mode_controller.dart';
 import 'package:ketoclub/state/venue_search_controller.dart';
 import 'package:ketoclub/theme/app_theme.dart';
 import 'package:ketoclub/utils/constants.dart';
+import 'package:ketoclub/utils/restaurant_route.dart';
 import 'package:ketoclub/utils/venue_route.dart';
 import 'package:ketoclub/widgets/app_shell.dart';
+import 'package:ketoclub/widgets/content_width.dart';
 import 'package:ketoclub/widgets/failure_copy.dart';
 import 'package:ketoclub/widgets/menu_name_copy.dart';
 import 'package:ketoclub/widgets/route_title.dart';
@@ -45,11 +54,11 @@ import 'package:provider/provider.dart';
 /// the whole app with fakes.
 ///
 /// A `StatefulWidget` for exactly one reason: it owns a [LocaleController],
-/// a [ThemeModeController] and the Explore tab's [VenueSearchController]
-/// for the lifetime of the app, each created once
-/// in `initState` rather than rebuilt on every `build`. The last one lives
-/// here, not in its route, so the typed query, the results and the chip
-/// survive a tab switch (issue #233). A
+/// a [ThemeModeController], the Map tab's [RestaurantMapController] and
+/// the Explore page's [VenueSearchController] for the lifetime of the
+/// app, each created once in `initState` rather than rebuilt on every
+/// `build`. The last two live here, not in their routes, so the search,
+/// the results and the filters survive a tab switch (issues #233, #653). A
 /// `StatelessWidget` has no such hook — `provider`'s `create` runs once per
 /// *provider*, but there would be nothing to host that provider above
 /// without a place to call `dispose` — so this mirrors why `SettingsScreen`
@@ -70,6 +79,7 @@ class _KetoClubAppState extends State<KetoClubApp> {
   late final LocaleController _localeController;
   late final ThemeModeController _themeModeController;
   late final VenueSearchController _venueSearch;
+  late final RestaurantMapController _restaurantMap;
 
   @override
   void initState() {
@@ -89,6 +99,14 @@ class _KetoClubAppState extends State<KetoClubApp> {
       visitHistory: dependencies.visitHistory,
       placeSearchService: dependencies.placeSearchService,
     );
+    // The map's restaurants, filters and view survive a tab switch, as
+    // Explore's search does (issues #233, #653).
+    _restaurantMap = RestaurantMapController(
+      dependencies.restaurantMapService,
+      dependencies.settingsStore,
+      dependencies.locationService,
+      dependencies.menuRepository,
+    );
     // Fire-and-forget: the first frame renders in the device locale (and,
     // for appearance, ThemeMode.system) and flips once each resolves
     // (LocaleController's and ThemeModeController's class docs, issue #8,
@@ -102,6 +120,7 @@ class _KetoClubAppState extends State<KetoClubApp> {
     _localeController.dispose();
     _themeModeController.dispose();
     _venueSearch.dispose();
+    _restaurantMap.dispose();
     super.dispose();
   }
 
@@ -124,6 +143,9 @@ class _KetoClubAppState extends State<KetoClubApp> {
         ChangeNotifierProvider<VenueSearchController>.value(
           value: _venueSearch,
         ),
+        ChangeNotifierProvider<RestaurantMapController>.value(
+          value: _restaurantMap,
+        ),
       ],
       child: AnimatedBuilder(
         animation: Listenable.merge([_localeController, _themeModeController]),
@@ -144,9 +166,9 @@ class _KetoClubAppState extends State<KetoClubApp> {
           supportedLocales: AppLocalizations.supportedLocales,
           onGenerateRoute: (settings) =>
               generateRoute(settings, widget.dependencies),
-          // A web deep link opens on Explore with its own route above it,
+          // A web deep link opens on the map with its own route above it,
           // or a not-found page there when the path is not one of ours
-          // (issue #595), never Explore alone with no word of why.
+          // (issue #595), never the map alone with no word of why.
           onGenerateInitialRoutes: (initialRoute) =>
               generateInitialRoutes(initialRoute, widget.dependencies),
           onUnknownRoute: notFoundRoute,
@@ -173,19 +195,20 @@ class _KetoClubAppState extends State<KetoClubApp> {
 /// carry the nav bar; `.design/MenuDark.dc.html` and
 /// `.design/WaiterCard.dc.html` do not.
 ///
-/// Every route but Explore creates its own controller, so screen state does
-/// not outlive the screen and two visits to a venue start clean. Explore is
-/// the one exception (issue #233): `/` reuses the single
+/// Every route but the map and Explore creates its own controller, so
+/// screen state does not outlive the screen and two visits to a venue
+/// start clean. Those two are the exceptions (issues #233, #653): `/`
+/// reuses the single [RestaurantMapController] and `/explore` the single
 /// [VenueSearchController] that `KetoClubApp` owns and provides above the
-/// navigator, so switching tabs and coming back keeps the typed query, the
-/// results and the active chip. That is a longer controller lifetime, not a
-/// `Navigator` per tab, which would have to own `/settings` as one of its
+/// navigator, so switching tabs and coming back keeps the search, the
+/// results, the filters and the view. That is a longer controller
+/// lifetime, not a `Navigator` per tab, which would have to own `/settings` as one of its
 /// children and break the direct deep link `generateRoute`'s own tests
 /// assert.
 ///
 /// The address is read as [canonicalRoutePath] writes it (issue #635): one
 /// trailing slash and the capitals of a page's own address are forgiven,
-/// and `/index.html` is Explore. A route carries the address the app
+/// and `/index.html` is the map. A route carries the address the app
 /// writes, not the one it was asked for, so the browser shows that one.
 ///
 /// Public and separately tested, because a silently unmatched route would
@@ -204,13 +227,55 @@ Route<void>? generateRoute(
     return MaterialPageRoute<void>(
       settings: settings,
       builder: (_) => AppShell(
-        currentIndex: AppShell.exploreIndex,
+        currentIndex: AppShell.mapIndex,
         // No provider here: the screen reads the app-lifetime
-        // VenueSearchController KetoClubApp provides (issue #233).
-        child: VenueSearchScreen(
-          connectivity: dependencies.connectivity,
-          locationService: dependencies.locationService,
-          backendConfigured: dependencies.backendConfigured,
+        // RestaurantMapController KetoClubApp provides (issue #653).
+        child: MapScreen(
+          tiles: dependencies.mapTiles,
+          placeSearchService: dependencies.placeSearchService,
+          streetSearchThroughBackend: dependencies.backendConfigured,
+        ),
+      ),
+    );
+  }
+
+  // Explore, the first tab before the map (issue #653): a page under the
+  // Map tab now, so Back returns to the map.
+  if (name == exploreRoutePath) {
+    return MaterialPageRoute<void>(
+      settings: settings,
+      builder: (context) {
+        final l10n = AppLocalizations.of(context)!;
+        return AppShell(
+          currentIndex: AppShell.mapIndex,
+          pageTitle: l10n.navExplore,
+          child: Scaffold(
+            appBar: ContentAppBar(appBar: AppBar(title: Text(l10n.navExplore))),
+            // The app-lifetime VenueSearchController (issue #233).
+            body: VenueSearchScreen(
+              connectivity: dependencies.connectivity,
+              locationService: dependencies.locationService,
+              backendConfigured: dependencies.backendConfigured,
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  final restaurant = restaurantRefFromPath(name);
+  if (restaurant != null) {
+    final hint = settings.arguments;
+    return MaterialPageRoute<void>(
+      settings: settings,
+      builder: (context) => ChangeNotifierProvider<RestaurantPageController>(
+        create: (_) => RestaurantPageController(
+          dependencies.restaurantMapService,
+          dependencies.menuRepository,
+        ),
+        child: RestaurantScreen(
+          ref: restaurant,
+          hint: hint is Restaurant && hint.ref == restaurant ? hint : null,
         ),
       ),
     );
@@ -249,12 +314,23 @@ Route<void>? generateRoute(
           : RouteSettings(name: savedRoutePath, arguments: settings.arguments),
       builder: (_) => AppShell(
         currentIndex: AppShell.savedIndex,
-        child: ChangeNotifierProvider<SavedController>(
-          create: (_) => SavedController(
-            dependencies.menuRepository,
-            dependencies.visitHistory,
-            dependencies.settingsStore,
-          ),
+        child: MultiProvider(
+          providers: [
+            ChangeNotifierProvider<SavedController>(
+              create: (_) => SavedController(
+                dependencies.menuRepository,
+                dependencies.visitHistory,
+                dependencies.settingsStore,
+              ),
+            ),
+            // The liked restaurants and marked dishes (issue #655).
+            ChangeNotifierProvider<MyPlacesController>(
+              create: (_) => MyPlacesController(
+                dependencies.myPlaces,
+                dependencies.visitHistory,
+              ),
+            ),
+          ],
           child: const SavedScreen(),
         ),
       ),
@@ -271,6 +347,7 @@ Route<void>? generateRoute(
             dependencies.settingsStore,
             dependencies.menuRepository,
             dependencies.visitHistory,
+            dependencies.myPlaces,
           ),
           child: SettingsScreen(
             appInfo: dependencies.appInfo,
@@ -283,7 +360,7 @@ Route<void>? generateRoute(
   }
 
   // Opened from Settings → About (issue #604, D42), so it sits under the
-  // Settings tab; Back returns to Settings, and a deep link to Explore.
+  // Settings tab; Back returns to Settings, and a deep link to the map.
   if (name == termsRoutePath) {
     return MaterialPageRoute<void>(
       settings: settings,
@@ -312,7 +389,7 @@ Route<void>? generateRoute(
     return MaterialPageRoute<void>(
       settings: settings,
       builder: (context) => AppShell(
-        currentIndex: AppShell.exploreIndex,
+        currentIndex: AppShell.mapIndex,
         pageTitle: AppLocalizations.of(context)!.drinksGuideTitle,
         child: const DrinksGuideScreen(),
       ),
@@ -344,6 +421,14 @@ Route<void>? generateRoute(
               dependencies.notesStore,
               dependencies.visitHistory,
               dependencies.menuStoreClient,
+            ),
+          ),
+          // The like, the marked dishes and the usual order (issue #655),
+          // on the device only.
+          ChangeNotifierProvider<PlaceMemoryController>(
+            create: (context) => PlaceMemoryController(
+              dependencies.myPlaces,
+              dependencies.clock,
             ),
           ),
           // Follows a scan's better reading while this menu is open (issue
@@ -382,20 +467,20 @@ Route<void>? generateRoute(
   return null;
 }
 
-/// The routes the app starts on for [initialRoute] (issue #595): Explore,
+/// The routes the app starts on for [initialRoute] (issue #595): the map,
 /// and above it the route [generateRoute] builds for that path, or
 /// [notFoundRoute] when it builds none.
 ///
 /// Flutter's default splits a deep link into every prefix of its path and
-/// drops the whole link, silently opening Explore, when the last prefix is
-/// not a route. This keeps Explore underneath, so Back still lands there,
+/// drops the whole link, silently opening the map, when the last prefix is
+/// not a route. This keeps the map underneath, so Back still lands there,
 /// and says when an address leads nowhere. A query string the path alone
 /// would match (`/?utm_source=…`) is read as that path.
 ///
 /// A tab's own address ([isTabRootPath]) opens that tab alone, exactly as
-/// a tap on the navigation bar leaves it (issue #628): with Explore under
+/// a tap on the navigation bar leaves it (issue #628): with the map under
 /// it the tab's title row grew a Back arrow it does not have otherwise.
-/// Back from it still lands on Explore, which `AppShell` sees to (#262).
+/// Back from it still lands on the map, which `AppShell` sees to (#262).
 ///
 /// The path is read as [canonicalRoutePath] writes it (issue #635), so
 /// `/recent/`, `/RECENT` and `/index.html` open what `/recent` and `/` do.
@@ -418,7 +503,7 @@ List<Route<dynamic>> generateInitialRoutes(
   return <Route<dynamic>>[home, target];
 }
 
-/// Whether [path] is the address of a tab other than Explore: the Scan,
+/// Whether [path] is the address of a tab other than the map: the Scan,
 /// Recent (by either of its addresses, issue #624) or Settings tab's root
 /// (issue #628). Opened by its address, such
 /// a tab is the only route, as it is when chosen from the navigation bar.
@@ -429,11 +514,11 @@ bool isTabRootPath(String path) =>
     path == settingsRoutePath;
 
 /// The page shown for an address that is no route of ours (issue #595): a
-/// tab-root page under Explore, saying so, with a way back to Explore.
+/// tab-root page under the map, saying so, with a way back to the map.
 Route<void> notFoundRoute(RouteSettings settings) => MaterialPageRoute<void>(
   settings: settings,
   builder: (context) => AppShell(
-    currentIndex: AppShell.exploreIndex,
+    currentIndex: AppShell.mapIndex,
     pageTitle: AppLocalizations.of(context)!.notFoundTitle,
     child: const NotFoundScreen(),
   ),
@@ -453,10 +538,11 @@ const String savedRoutePath = '/saved';
 /// name, where [savedRoutePath] keeps the name the tab had first.
 const String recentRoutePath = '/recent';
 
-/// The pages whose address is fixed: Explore, the tabs and the pages under
+/// The pages whose address is fixed: the map, the tabs and the pages under
 /// them. [canonicalRoutePath] forgives capitals in exactly these.
 const Set<String> _fixedRoutePaths = <String>{
   '/',
+  exploreRoutePath,
   scanRoutePath,
   savedRoutePath,
   recentRoutePath,
@@ -469,7 +555,7 @@ const Set<String> _fixedRoutePaths = <String>{
 /// [path] as the app writes it (issue #635): one trailing slash dropped,
 /// which browsers and people add; a fixed page's address in lower case,
 /// whatever case it was typed in; and `/index.html`, the file a web server
-/// serves the app from, as Explore's `/`. Any other path is returned as it
+/// serves the app from, as the map's `/`. Any other path is returned as it
 /// is but for the slash: a venue's reference is case-sensitive.
 String canonicalRoutePath(String path) {
   final trimmed = path.length > 1 && path.endsWith('/')

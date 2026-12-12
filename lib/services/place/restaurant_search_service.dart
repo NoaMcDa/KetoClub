@@ -7,7 +7,7 @@ const int restaurantSearchMaxResults = 8;
 
 /// The result of a restaurant search (issue #651).
 ///
-/// Not constructed directly; use [RestaurantsFound] or
+/// Not constructed directly; use [RestaurantPlacesFound] or
 /// [RestaurantSearchFailed].
 @immutable
 sealed class RestaurantSearchResult {
@@ -17,7 +17,7 @@ sealed class RestaurantSearchResult {
 
 /// The search answered with places, possibly none.
 @immutable
-final class RestaurantsFound extends RestaurantSearchResult {
+final class RestaurantPlacesFound extends RestaurantSearchResult {
   /// Creates a result carrying [places], already in display order.
   const new(this.places);
 
@@ -27,13 +27,13 @@ final class RestaurantsFound extends RestaurantSearchResult {
 
   @override
   bool operator ==(Object other) =>
-      other is RestaurantsFound && listEquals(other.places, places);
+      other is RestaurantPlacesFound && listEquals(other.places, places);
 
   @override
   int get hashCode => Object.hashAll(places);
 
   @override
-  String toString() => 'RestaurantsFound(${places.length} places)';
+  String toString() => 'RestaurantPlacesFound(${places.length} places)';
 }
 
 /// No list of places could be produced, for [reason].

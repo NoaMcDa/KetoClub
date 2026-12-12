@@ -102,7 +102,7 @@ void main() {
       final result = await service.search('grill', language: 'he');
 
       // Assert
-      final places = (result as RestaurantsFound).places;
+      final places = (result as RestaurantPlacesFound).places;
       expect(places, hasLength(5));
       expect(places.first.name, 'Example Grill');
       expect(() => places.add(places.first), throwsUnsupportedError);
@@ -117,7 +117,7 @@ void main() {
       final result = await service.search(' a ', language: 'en');
 
       // Assert
-      expect(result, const RestaurantsFound([]));
+      expect(result, const RestaurantPlacesFound([]));
       expect(requests, isEmpty);
     });
 
@@ -204,8 +204,8 @@ void main() {
 
   group('RestaurantSearchResult', () {
     test('equal results are equal and hash alike, and say what they are', () {
-      const a = RestaurantsFound([]);
-      const b = RestaurantsFound([]);
+      const a = RestaurantPlacesFound([]);
+      const b = RestaurantPlacesFound([]);
       const failed = RestaurantSearchFailed(
         PlaceSearchFailureReason.timeout,
         statusCode: 504,

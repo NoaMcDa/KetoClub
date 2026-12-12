@@ -198,7 +198,7 @@ void main() {
         _ref,
         MenuFetched(menu: _menu, analysis: _firstAnswer, dishesJob: _jobId),
       );
-      await pumpApp(tester, fakes);
+      await pumpAppOnExplore(tester, fakes);
 
       // Act: paste the link and open the venue.
       await enterText(tester, _siteUrl);

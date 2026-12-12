@@ -79,7 +79,7 @@ void main() {
         // Setup
         _useTallSurface(tester);
         final fakes = FakeAppDependencies();
-        fakes.restaurantSearchService.result = const RestaurantsFound(
+        fakes.restaurantSearchService.result = const RestaurantPlacesFound(
           <RestaurantPlace>[_vitrina],
         );
         await pumpApp(tester, fakes);

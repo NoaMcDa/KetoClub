@@ -8,7 +8,7 @@ typedef RestaurantSearchCall = ({String query, String language});
 /// A scripted [RestaurantSearchService] for tests (issue #651).
 ///
 /// With nothing queued, a search finds nothing: an empty
-/// [RestaurantsFound]. Queue results with [queueFound] or [queueFailed];
+/// [RestaurantPlacesFound]. Queue results with [queueFound] or [queueFailed];
 /// they are returned in order, and the last one then sticks. Every call
 /// is recorded in [calls]. A query too short to send is recorded but
 /// answers an empty list without consuming the queue, as the interface
@@ -19,7 +19,9 @@ class FakeRestaurantSearchService implements RestaurantSearchService {
 
   final List<RestaurantSearchResult> _queue = <RestaurantSearchResult>[];
 
-  RestaurantSearchResult _sticky = const RestaurantsFound(<RestaurantPlace>[]);
+  RestaurantSearchResult _sticky = const RestaurantPlacesFound(
+    <RestaurantPlace>[],
+  );
 
   /// Every [search] call, in call order.
   final List<RestaurantSearchCall> calls = <RestaurantSearchCall>[];
@@ -28,9 +30,9 @@ class FakeRestaurantSearchService implements RestaurantSearchService {
   /// answers.
   Future<void>? gate;
 
-  /// Queues a [RestaurantsFound] carrying [places].
+  /// Queues a [RestaurantPlacesFound] carrying [places].
   void queueFound(List<RestaurantPlace> places) =>
-      _queue.add(RestaurantsFound(places));
+      _queue.add(RestaurantPlacesFound(places));
 
   /// Queues a [RestaurantSearchFailed] for [reason].
   void queueFailed(PlaceSearchFailureReason reason) =>
@@ -43,7 +45,7 @@ class FakeRestaurantSearchService implements RestaurantSearchService {
   }) async {
     calls.add((query: query, language: language));
     if (placeSearchQuery(query) == null) {
-      return const RestaurantsFound(<RestaurantPlace>[]);
+      return const RestaurantPlacesFound(<RestaurantPlace>[]);
     }
     final pending = gate;
     if (pending != null) await pending;

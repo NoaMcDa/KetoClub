@@ -289,13 +289,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsClearCacheConfirmBody =>
-      'This removes every menu saved on this device and clears your Recent list. A menu you pasted or scanned cannot be opened again: paste or scan it once more to see it.';
+      'This removes every menu saved on this device and clears your Recent list and My places: the restaurants you liked and the dishes you marked. A menu you pasted or scanned cannot be opened again: paste or scan it once more to see it.';
 
   @override
   String get settingsClearCacheConfirmAction => 'Clear';
 
   @override
-  String get settingsCacheCleared => 'Saved menus and Recent list cleared.';
+  String get settingsCacheCleared =>
+      'Saved menus, Recent list and My places cleared.';
 
   @override
   String get settingsAboutSection => 'About';
@@ -483,7 +484,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navScan => 'Scan';
 
   @override
-  String get navSaved => 'Recent';
+  String get navSaved => 'My places';
 
   @override
   String get navSettings => 'Settings';
@@ -499,15 +500,186 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notFoundAction => 'Go to Explore';
 
   @override
-  String get savedPlaceholderTitle => 'Recent menus';
-
-  @override
   String get savedPlaceholderBody =>
       'Every menu you open is listed here with its score and counts until you remove it. Each one says how long its copy stays on this device.';
 
   @override
   String get savedPlaceholderBodyWeb =>
       'Every menu you paste, scan or read from a restaurant\'s website is listed here with its score and counts until you remove it. Each one says how long its copy stays on this device.';
+
+  @override
+  String get myPlacesTitle => 'My places';
+
+  @override
+  String get myPlacesIntro =>
+      'Restaurants you liked and what worked for you there. Kept on this device.';
+
+  @override
+  String get myPlacesChipLiked => 'Liked';
+
+  @override
+  String get myPlacesChipDishes => 'Dishes that worked';
+
+  @override
+  String get myPlacesChipRecent => 'Recent';
+
+  @override
+  String myPlacesLikedHeading(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Liked, $count places',
+      one: 'Liked, 1 place',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get myPlacesLikedEmpty =>
+      'No liked places yet. Tap the heart on a menu to keep the restaurant here.';
+
+  @override
+  String myPlacesVisits(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count visits',
+      one: '1 visit',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String myPlacesUsualLine(String dish) {
+    return 'Usual: $dish';
+  }
+
+  @override
+  String myPlacesWorkedLine(String dish) {
+    return 'Worked: $dish';
+  }
+
+  @override
+  String myPlacesWorkedHeading(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dishes worked',
+      one: '1 dish worked',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get myPlacesDishesEmpty =>
+      'No dishes yet. After you eat, tap the thumbs on a dish in its menu to say how it went.';
+
+  @override
+  String get myPlacesDidNotWorkHeading => 'Did not work';
+
+  @override
+  String myPlacesSaidToWaiter(String line) {
+    return 'You said: $line';
+  }
+
+  @override
+  String myPlacesNoteLine(String note) {
+    return 'Note: $note';
+  }
+
+  @override
+  String get myPlacesUnknownPlace => 'A menu you opened';
+
+  @override
+  String get myPlacesLikeAction => 'Like this restaurant';
+
+  @override
+  String get myPlacesUnlikeAction => 'Stop liking this restaurant';
+
+  @override
+  String myPlacesLastTimeHeading(String date) {
+    return 'Last time, $date';
+  }
+
+  @override
+  String myPlacesLastTimeWorked(String dish) {
+    return '$dish. It worked.';
+  }
+
+  @override
+  String get myPlacesShowUsualCard => 'Show my usual order as a waiter card';
+
+  @override
+  String get myPlacesShowWorkedCard => 'Show it as a waiter card';
+
+  @override
+  String get myPlacesFeedbackAction => 'How did it go?';
+
+  @override
+  String myPlacesFeedbackSemanticLabel(String dish) {
+    return 'Say how $dish went';
+  }
+
+  @override
+  String get myPlacesDishWorked => 'Worked for you';
+
+  @override
+  String get myPlacesDishDidNotWork => 'Did not work for you';
+
+  @override
+  String get myPlacesDishUsual => 'Your usual order here';
+
+  @override
+  String myPlacesOutcomeSemanticLabel(String status, String dish) {
+    return '$status: $dish. Change what you said';
+  }
+
+  @override
+  String myPlacesFeedbackTitle(String dish) {
+    return 'How was $dish?';
+  }
+
+  @override
+  String get myPlacesFeedbackPrivacy => 'Your answer stays on this device.';
+
+  @override
+  String get myPlacesFeedbackWorked => 'It worked';
+
+  @override
+  String get myPlacesFeedbackDidNotWork => 'It did not';
+
+  @override
+  String get myPlacesFeedbackWaiterLabel => 'What you said to the waiter';
+
+  @override
+  String get myPlacesFeedbackNoteLabel => 'A note for yourself (optional)';
+
+  @override
+  String get myPlacesFeedbackNoteHint => 'For example: the sauce had sugar.';
+
+  @override
+  String get myPlacesFeedbackUsual => 'Save as my usual order here';
+
+  @override
+  String get myPlacesFeedbackUsualHint =>
+      'Shown as a ready waiter card next time';
+
+  @override
+  String get myPlacesFeedbackSave => 'Save';
+
+  @override
+  String get myPlacesFeedbackClear => 'Forget my answer';
+
+  @override
+  String myPlacesSettingsSummary(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count places in My places',
+      one: '1 place in My places',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get savedLoading => 'Loading your recent menus…';
@@ -2063,5 +2235,250 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String drinksGuideCopySemanticLabel(String drink) {
     return 'Copy text for $drink';
+  }
+
+  @override
+  String get mapNavLabel => 'Map';
+
+  @override
+  String get mapSearchHint => 'Search a restaurant by name';
+
+  @override
+  String get mapSearchClear => 'Clear the search';
+
+  @override
+  String get mapFiltersButton => 'Filters';
+
+  @override
+  String mapFiltersButtonCount(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Filters, $count on',
+      one: 'Filters, 1 on',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mapShowList => 'List';
+
+  @override
+  String get mapShowMap => 'Map';
+
+  @override
+  String get mapCentreOnMe => 'Centre on my location';
+
+  @override
+  String get mapLocationDenied =>
+      'KetoClub cannot use your location. Choose a location instead.';
+
+  @override
+  String get mapLocationUnavailable =>
+      'Your location could not be found. Choose a location instead.';
+
+  @override
+  String mapAround(String place) {
+    return 'Around $place';
+  }
+
+  @override
+  String mapPinSemantic(String name, String score) {
+    return '$name, keto score $score';
+  }
+
+  @override
+  String mapPinNoScoreSemantic(String name) {
+    return '$name, no keto score yet';
+  }
+
+  @override
+  String get mapPinSelectedHint => 'Selected';
+
+  @override
+  String get mapUnnamedRestaurant => 'Unnamed restaurant';
+
+  @override
+  String get mapNoScore => 'No keto score yet';
+
+  @override
+  String get mapOpenMenu => 'Open the menu';
+
+  @override
+  String get mapAboutPlace => 'About this place';
+
+  @override
+  String get mapCloseCard => 'Close';
+
+  @override
+  String get mapSourceScan => 'Photographed or pasted';
+
+  @override
+  String get mapSourceWebsite => 'From the restaurant\'s website';
+
+  @override
+  String get mapLoading => 'Finding restaurants…';
+
+  @override
+  String get mapNoBackendTitle => 'No restaurants on the map yet';
+
+  @override
+  String get mapNoBackendBody =>
+      'Restaurants appear here when diners add their menus. Meanwhile, scan or paste a menu to check its dishes.';
+
+  @override
+  String get mapScanAction => 'Scan a menu';
+
+  @override
+  String get mapEmptyArea =>
+      'No restaurants here yet. Scan a menu to add the first.';
+
+  @override
+  String get mapNoMatches =>
+      'No restaurant here matches your search and filters.';
+
+  @override
+  String get mapResetFilters => 'Reset filters';
+
+  @override
+  String mapTruncated(num count) {
+    return '$count restaurants shown here. Zoom in to see the rest.';
+  }
+
+  @override
+  String get mapFailureNotConfigured =>
+      'This version of the app has no restaurant map.';
+
+  @override
+  String get mapFailureTimeout =>
+      'The map\'s restaurants took too long to arrive.';
+
+  @override
+  String get mapFailureUnreachable =>
+      'KetoClub\'s server could not be reached, so the map has no restaurants.';
+
+  @override
+  String get mapFailureRateLimited =>
+      'The map was moved many times in a row. Wait a moment, then try again.';
+
+  @override
+  String get mapFailureNotFound => 'This restaurant is no longer on the map.';
+
+  @override
+  String get mapFailureBadResponse =>
+      'KetoClub\'s server sent something the app cannot read.';
+
+  @override
+  String get mapExploreLink => 'Search Wolt and 10bis nearby';
+
+  @override
+  String get mapFiltersTitle => 'Filter the map';
+
+  @override
+  String get mapFiltersClose => 'Close';
+
+  @override
+  String get mapFiltersScoreHeading => 'Keto score';
+
+  @override
+  String get mapFiltersAny => 'Any';
+
+  @override
+  String mapFiltersScoreAtLeast(int score) {
+    return '$score+';
+  }
+
+  @override
+  String mapFiltersScoreSemantic(int score) {
+    return 'Keto score $score or more';
+  }
+
+  @override
+  String get mapFiltersDistanceHeading => 'Distance';
+
+  @override
+  String mapFiltersDistanceKm(int km) {
+    return '$km km';
+  }
+
+  @override
+  String get mapFiltersDistanceNeedsPlace =>
+      'Choose a location or centre the map on yours to filter by distance.';
+
+  @override
+  String get mapFiltersShowOnlyHeading => 'Show only';
+
+  @override
+  String get mapFiltersOrderAsIs => 'Has dishes to order as-is';
+
+  @override
+  String get mapFiltersOrderAsIsCaption => 'At least one dish needs no changes';
+
+  @override
+  String get mapFiltersSourceHeading => 'Added from';
+
+  @override
+  String get mapFiltersSourceAny => 'Anywhere';
+
+  @override
+  String get mapFiltersReset => 'Reset';
+
+  @override
+  String mapFiltersApply(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Show $count restaurants',
+      one: 'Show 1 restaurant',
+      zero: 'No restaurants match',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mapChipScore(int score) {
+    return 'Score $score+';
+  }
+
+  @override
+  String mapChipRemove(String name) {
+    return 'Remove the filter $name';
+  }
+
+  @override
+  String get mapRestaurantTitle => 'Restaurant';
+
+  @override
+  String get mapRestaurantLoading => 'Loading the restaurant…';
+
+  @override
+  String get mapRestaurantScoreCaption => 'Keto score, from the menu';
+
+  @override
+  String get mapRestaurantNoAnalysis =>
+      'This menu has no verdicts yet. Open it to check its dishes.';
+
+  @override
+  String mapRestaurantOpenFullMenu(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Open the full menu ($count dishes)',
+      one: 'Open the full menu (1 dish)',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mapRestaurantUpdated(String date) {
+    return 'Menu added or updated on $date';
+  }
+
+  @override
+  String get mapRestaurantCountsHeading => 'Dishes on this menu';
+
+  @override
+  String mapOpenMenuFailed(String reason) {
+    return 'The menu could not be opened. $reason';
   }
 }

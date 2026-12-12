@@ -1,0 +1,108 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:ketoclub/models/venue.dart';
+import 'package:ketoclub/utils/map_filters.dart';
+
+import '../fakes/fake_restaurant_map_service.dart';
+
+void main() {
+  group('MapFilters (issue #654)', () {
+    test('none passes every restaurant, scored or not', () {
+      // Arrange
+      final scored = sampleRestaurant('a');
+      final unscored = sampleRestaurant('b', score: null);
+
+      // Act and assert
+      expect(MapFilters.none.isEmpty, isTrue);
+      expect(MapFilters.none.passes(scored), isTrue);
+      expect(MapFilters.none.passes(unscored), isTrue);
+    });
+
+    test('a score floor reads the score as it is printed', () {
+      // Arrange
+      const filters = MapFilters(minScore: 7);
+
+      // Act and assert: 6.96 prints as 7.0, so it is not hidden by 7+.
+      expect(filters.passes(sampleRestaurant('a', score: 6.96)), isTrue);
+      expect(filters.passes(sampleRestaurant('b', score: 6.94)), isFalse);
+      expect(filters.passes(sampleRestaurant('c', score: null)), isFalse);
+    });
+
+    test('order-as-is keeps only a place with a green dish', () {
+      // Arrange
+      const filters = MapFilters(orderAsIsOnly: true);
+
+      // Act and assert
+      expect(filters.passes(sampleRestaurant('a')), isTrue);
+      expect(filters.passes(sampleRestaurant('b', green: 0)), isFalse);
+      expect(filters.passes(sampleRestaurant('c', score: null)), isFalse);
+    });
+
+    test('a source keeps only menus from it', () {
+      // Arrange
+      const filters = MapFilters(source: MenuSource.website);
+
+      // Act and assert
+      expect(
+        filters.passes(sampleRestaurant('a', source: MenuSource.website)),
+        isTrue,
+      );
+      expect(filters.passes(sampleRestaurant('b')), isFalse);
+    });
+
+    test('a radius measures from the point, and needs one', () {
+      // Arrange: about 1.1 km and 11 km north of the point.
+      const filters = MapFilters(radiusKm: 2);
+      const point = (latitude: 32.0, longitude: 34.8);
+      final near = sampleRestaurant('a', latitude: 32.01, longitude: 34.8);
+      final far = sampleRestaurant('b', latitude: 32.1, longitude: 34.8);
+
+      // Act and assert
+      expect(filters.passes(near, from: point), isTrue);
+      expect(filters.passes(far, from: point), isFalse);
+      expect(filters.passes(far), isTrue);
+    });
+
+    test('counts its active filters and drops each on its own', () {
+      // Arrange
+      const filters = MapFilters(
+        minScore: 7,
+        orderAsIsOnly: true,
+        radiusKm: 5,
+        source: MenuSource.scan,
+      );
+
+      // Act and assert
+      expect(filters.activeCount, 4);
+      expect(filters.withoutMinScore().minScore, isNull);
+      expect(filters.withoutMinScore().activeCount, 3);
+      expect(filters.withoutRadius().radiusKm, isNull);
+      expect(filters.withoutRadius().source, MenuSource.scan);
+      expect(filters.withoutSource().source, isNull);
+      expect(filters.withoutSource().radiusKm, 5);
+      expect(MapFilters.none.copyWith(minScore: 8).minScore, 8);
+      expect(filters.copyWith(orderAsIsOnly: false).orderAsIsOnly, isFalse);
+      expect(filters, filters.copyWith());
+      expect(filters.hashCode, filters.copyWith().hashCode);
+      expect(filters, isNot(MapFilters.none));
+      expect(filters.toString(), contains('scan'));
+    });
+  });
+
+  group('ScoreBand.of', () {
+    for (final (score, band) in <(double?, ScoreBand)>[
+      (null, ScoreBand.none),
+      (9.5, ScoreBand.high),
+      (7, ScoreBand.high),
+      (6.96, ScoreBand.high),
+      (6.9, ScoreBand.middle),
+      (4, ScoreBand.middle),
+      (3.9, ScoreBand.low),
+      (0, ScoreBand.low),
+    ]) {
+      test('$score is ${band.name}', () {
+        // Act and assert
+        expect(ScoreBand.of(score), band);
+      });
+    }
+  });
+}

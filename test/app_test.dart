@@ -20,6 +20,7 @@ import 'package:ketoclub/models/scanned_menu.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/screens/drinks_guide_screen.dart' show drinksRoutePath;
 import 'package:ketoclub/screens/licences_screen.dart';
+import 'package:ketoclub/screens/map_screen.dart';
 import 'package:ketoclub/screens/menu_screen.dart';
 import 'package:ketoclub/screens/not_found_screen.dart';
 import 'package:ketoclub/screens/saved_screen.dart';
@@ -70,22 +71,45 @@ String _browserAddress(String routeName) {
   return fragment == -1 ? written : written.substring(0, fragment);
 }
 
+/// Settles the app and opens Explore from the map (issue #653), as a
+/// person does: the link on the map's no-restaurants card.
+Future<void> _openExplore(WidgetTester tester) async {
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(_en.mapExploreLink));
+  await tester.pumpAndSettle();
+  expect(find.byType(VenueSearchScreen), findsOneWidget);
+}
+
 void main() {
   group('KetoClubApp', () {
-    testWidgets('shows the logo mark, labelled with the app name, on launch', (
-      tester,
-    ) async {
-      // Arrange: the real app on top of faked services.
+    testWidgets('opens on the restaurant map (issue #653)', (tester) async {
+      // Arrange / Act
       await tester.pumpWidget(
         KetoClubApp(dependencies: FakeAppDependencies().dependencies),
       );
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.byType(MapScreen), findsOneWidget);
+      expect(find.byType(VenueSearchScreen), findsNothing);
+    });
+
+    testWidgets('Explore shows the logo mark, labelled with the app name', (
+      tester,
+    ) async {
+      // Arrange: the real app on top of faked services, Explore opened
+      // from the map (issue #653).
+      await tester.pumpWidget(
+        KetoClubApp(dependencies: FakeAppDependencies().dependencies),
+      );
+      await _openExplore(tester);
       // Assert: the logo mark (#232) carries the name as its label.
       final handle = tester.ensureSemantics();
       expect(find.bySemanticsLabel(appName), findsOneWidget);
       handle.dispose();
     });
 
-    testWidgets('the Explore tab is selected on launch', (tester) async {
+    testWidgets('the Map tab is selected on launch', (tester) async {
       // Arrange / Act
       await tester.pumpWidget(
         KetoClubApp(dependencies: FakeAppDependencies().dependencies),
@@ -94,7 +118,7 @@ void main() {
 
       // Assert
       final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
-      expect(bar.selectedIndex, equals(AppShell.exploreIndex));
+      expect(bar.selectedIndex, equals(AppShell.mapIndex));
     });
 
     testWidgets('renders RTL once a stored Hebrew language tag has loaded', (
@@ -211,7 +235,7 @@ void main() {
         Venue(ref: ref, name: 'Ember'),
       ]);
       await tester.pumpWidget(KetoClubApp(dependencies: fakes.dependencies));
-      await tester.pumpAndSettle();
+      await _openExplore(tester);
 
       // Act: the list lands; nothing is tapped.
       await tester.tap(find.byTooltip(_en.discoveryUseLocation));
@@ -235,7 +259,7 @@ void main() {
         ),
       ]);
       await tester.pumpWidget(KetoClubApp(dependencies: fakes.dependencies));
-      await tester.pumpAndSettle();
+      await _openExplore(tester);
       VenueSearchController explore() => Provider.of<VenueSearchController>(
         tester.element(find.byType(VenueSearchScreen)),
         listen: false,
@@ -258,8 +282,8 @@ void main() {
       await tester.tap(tab(_en.navSaved));
       await tester.pumpAndSettle();
       expect(find.byType(VenueSearchScreen), findsNothing);
-      await tester.tap(tab(_en.navExplore));
-      await tester.pumpAndSettle();
+      await tester.tap(tab(_en.mapNavLabel));
+      await _openExplore(tester);
 
       // Assert: the same controller, its query in a new field, its list.
       expect(explore(), same(before));
@@ -377,7 +401,7 @@ void main() {
       matching: find.text(label),
     );
 
-    testWidgets('browser Back after switching to Saved lands on Explore', (
+    testWidgets('browser Back after switching to Saved lands on the map', (
       tester,
     ) async {
       // Arrange
@@ -387,7 +411,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(tab(_en.navSaved));
       await tester.pumpAndSettle();
-      expect(find.byType(VenueSearchScreen), findsNothing);
+      expect(find.byType(MapScreen), findsNothing);
 
       // Act: what the engine sends for the browser's Back button.
       final handled = await tester.binding.handlePopRoute();
@@ -395,9 +419,9 @@ void main() {
 
       // Assert
       expect(handled, isTrue);
-      expect(find.byType(VenueSearchScreen), findsOneWidget);
+      expect(find.byType(MapScreen), findsOneWidget);
       final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
-      expect(bar.selectedIndex, equals(AppShell.exploreIndex));
+      expect(bar.selectedIndex, equals(AppShell.mapIndex));
     });
 
     testWidgets('menu, its Settings action, then Explore leaves no menu '
@@ -419,11 +443,11 @@ void main() {
       expect(find.byType(SettingsScreen), findsOneWidget);
 
       // Act
-      await tester.tap(tab(_en.navExplore));
+      await tester.tap(tab(_en.mapNavLabel));
       await tester.pumpAndSettle();
 
       // Assert: Explore alone, with no menu kept beneath it.
-      expect(find.byType(VenueSearchScreen), findsOneWidget);
+      expect(find.byType(MapScreen), findsOneWidget);
       expect(find.byType(MenuScreen, skipOffstage: false), findsNothing);
       expect(navigator.canPop(), isFalse);
     });
@@ -485,7 +509,7 @@ void main() {
       );
 
       // Assert: the Explore tab names itself.
-      expect(titles.last, documentTitle(_en.navExplore));
+      expect(titles.last, documentTitle(_en.mapNavLabel));
 
       // Act / Assert: a pushed tab root, then the drinks guide.
       navigator.pushReplacementNamed(settingsRoutePath);
@@ -587,7 +611,7 @@ void main() {
 
       // Act / Assert: while it loads the tab reads the name the link
       // spells, then the page's own title; never the slug.
-      expect(titles.last, documentTitle(_en.navExplore));
+      expect(titles.last, documentTitle(_en.mapNavLabel));
       navigator.pushNamed(venueRoutePath(blocked));
       await tester.pump();
       expect(titles.last, documentTitle('Some Venue'));
@@ -770,7 +794,7 @@ void main() {
   group('desktop alignment (issue #593)', () {
     for (final (path, title) in <(String, String)>[
       (settingsRoutePath, _en.settingsTitle),
-      (savedRoutePath, _en.savedPlaceholderTitle),
+      (savedRoutePath, _en.myPlacesTitle),
       (scanRoutePath, _en.scanTitle),
     ]) {
       testWidgets('at 1440 px the $path title sits over its column', (
@@ -835,7 +859,7 @@ void main() {
         expect(find.byType(NotFoundScreen), findsOneWidget);
         expect(find.text(_en.notFoundTitle), findsOneWidget);
         expect(find.text(_en.notFoundBody), findsOneWidget);
-        expect(find.byType(VenueSearchScreen), findsNothing);
+        expect(find.byType(MapScreen), findsNothing);
 
         // Act: its one action goes home.
         await tester.tap(find.text(_en.notFoundAction));
@@ -843,7 +867,7 @@ void main() {
 
         // Assert
         expect(find.byType(NotFoundScreen), findsNothing);
-        expect(find.byType(VenueSearchScreen), findsOneWidget);
+        expect(find.byType(MapScreen), findsOneWidget);
       });
     }
 
@@ -891,7 +915,7 @@ void main() {
 
       // Assert
       expect(handled, isTrue);
-      expect(find.byType(VenueSearchScreen), findsOneWidget);
+      expect(find.byType(MapScreen), findsOneWidget);
     });
 
     testWidgets('a known deep link still opens its own route', (tester) async {
@@ -910,7 +934,7 @@ void main() {
       await launchAt(tester, '/?utm_source=x');
 
       // Assert
-      expect(find.byType(VenueSearchScreen), findsOneWidget);
+      expect(find.byType(MapScreen), findsOneWidget);
       expect(find.byType(NotFoundScreen), findsNothing);
     });
 
@@ -1009,7 +1033,7 @@ void main() {
 
         // Assert: Explore, not out of the app.
         expect(handled, isTrue);
-        expect(find.byType(VenueSearchScreen), findsOneWidget);
+        expect(find.byType(MapScreen), findsOneWidget);
         expect(find.byType(screen), findsNothing);
       });
     }
@@ -1342,7 +1366,7 @@ void main() {
       ('/RECENT', SavedScreen),
       ('/settings/', SettingsScreen),
       ('/Scan', ScanScreen),
-      ('/index.html', VenueSearchScreen),
+      ('/index.html', MapScreen),
     ]) {
       testWidgets('$path opens its page, not the not-found page', (
         tester,

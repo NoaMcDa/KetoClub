@@ -846,7 +846,7 @@ void main() {
           await tester.pumpAndSettle();
 
           // Assert
-          expect(find.text(_en.savedPlaceholderTitle), findsOneWidget);
+          expect(find.text(_en.myPlacesTitle), findsOneWidget);
           expect(find.text(_en.savedPlaceholderBody), findsOneWidget);
           expect(find.text(_en.venueSearchLabel), findsOneWidget);
         },

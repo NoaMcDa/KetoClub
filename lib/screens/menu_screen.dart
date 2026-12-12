@@ -21,9 +21,11 @@ import 'package:ketoclub/services/platform/screen_brightness.dart';
 import 'package:ketoclub/services/venue/venue_ref_resolver.dart';
 import 'package:ketoclub/state/menu_controller.dart';
 import 'package:ketoclub/state/name_place_controller.dart';
+import 'package:ketoclub/state/place_memory_controller.dart';
 import 'package:ketoclub/state/scan_improvement_watcher.dart';
 import 'package:ketoclub/state/scanned_pages_registry.dart';
 import 'package:ketoclub/theme/app_typography.dart';
+import 'package:ketoclub/theme/verdict_colors.dart';
 import 'package:ketoclub/utils/constants.dart';
 import 'package:ketoclub/utils/dish_cap.dart';
 import 'package:ketoclub/utils/menu_name.dart' show ScanOrigin;
@@ -36,7 +38,9 @@ import 'package:ketoclub/widgets/app_sheet.dart';
 import 'package:ketoclub/widgets/category_chips.dart';
 import 'package:ketoclub/widgets/content_direction.dart';
 import 'package:ketoclub/widgets/content_width.dart';
+import 'package:ketoclub/widgets/control_semantics.dart';
 import 'package:ketoclub/widgets/dish_card.dart';
+import 'package:ketoclub/widgets/dish_feedback_sheet.dart';
 import 'package:ketoclub/widgets/engine_chip.dart';
 import 'package:ketoclub/widgets/failure_copy.dart';
 import 'package:ketoclub/widgets/fetch_failure_action.dart';
@@ -283,6 +287,12 @@ class _MenuScreenState extends State<MenuScreen> {
   ScanImprovementWatcher? _secondPassWatcher;
   MenuController? _secondPassController;
 
+  /// What the person keeps about this restaurant on the device (issue
+  /// #655): the like, the marked dishes, the usual order. Read in [build];
+  /// null when no [PlaceMemoryController] is provided, which hides all of
+  /// it.
+  PlaceMemoryController? _memory;
+
   /// Tells the controller whether the job judging the dishes past the
   /// server's limit is still followed (D38, issue #605), so the tiles and
   /// the score leave out the verdicts it may change, and the dish cards
@@ -316,6 +326,8 @@ class _MenuScreenState extends State<MenuScreen> {
       if (!mounted) return;
       final controller = context.read<MenuController>();
       final watcher = context.read<ScanImprovementWatcher?>();
+      // On the device only (issue #655); nothing to fetch.
+      unawaited(context.read<PlaceMemoryController?>()?.load(widget.ref));
       _secondPassController = controller;
       _secondPassWatcher = watcher?..addListener(_syncSecondPass);
       unawaited(
@@ -342,6 +354,7 @@ class _MenuScreenState extends State<MenuScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final controller = context.watch<MenuController>();
+    _memory = context.watch<PlaceMemoryController?>();
     // The share action needs at least one green or yellow dish to build a
     // non-empty summary from (issue #54); a failed or not-yet-run analysis
     // — where every count below reads 0 — hides it rather than sharing an
@@ -430,6 +443,8 @@ class _MenuScreenState extends State<MenuScreen> {
                   : const SizedBox.shrink(),
             ),
       actions: [
+        if (controller.menu != null && _memory != null)
+          _likeButton(l10n, controller, _memory!),
         if (controller.menu != null)
           IconButton(
             icon: const Icon(Icons.settings),
@@ -475,6 +490,43 @@ class _MenuScreenState extends State<MenuScreen> {
       ],
     );
   }
+
+  /// The heart in the app bar (issue #655): likes this restaurant, or
+  /// stops liking it, on the device only. Filled and in the red verdict's
+  /// colour while liked, and announced as a toggle.
+  Widget _likeButton(
+    AppLocalizations l10n,
+    MenuController controller,
+    PlaceMemoryController memory,
+  ) {
+    final liked = memory.liked;
+    final label = liked ? l10n.myPlacesUnlikeAction : l10n.myPlacesLikeAction;
+    void toggle() => unawaited(
+      memory.toggleLiked(
+        name: _realName(controller),
+        city: controller.historyCity ?? widget.hint?.city,
+      ),
+    );
+    return ControlSemantics(
+      label: label,
+      toggled: liked,
+      onTap: toggle,
+      child: IconButton(
+        icon: Icon(
+          liked ? Icons.favorite : Icons.favorite_border,
+          color: liked ? VerdictColors.of(context).red.ink : null,
+        ),
+        tooltip: label,
+        onPressed: toggle,
+      ),
+    );
+  }
+
+  /// The restaurant's own name, when anything names it: the menu, the
+  /// visit history or the opener; null for a menu called only by its
+  /// first dishes or its address, which My places names its own way.
+  String? _realName(MenuController controller) =>
+      controller.venueName ?? controller.historyName ?? widget.hint?.name;
 
   /// The menu's [name] in the app bar, on one line (issue #237).
   ///
@@ -686,7 +738,7 @@ class _MenuScreenState extends State<MenuScreen> {
               // To the tab the menu was opened from, which the button
               // names (issue #623).
               onBack: () => switch (opener) {
-                VenueOpener.explore => _backToTab(context, '/'),
+                VenueOpener.explore => _backToExplore(context),
                 VenueOpener.scan => _backToScan(context),
               },
               // Pasting or photographing the menu (issues #575, #598), or a
@@ -882,9 +934,11 @@ class _MenuScreenState extends State<MenuScreen> {
     // Header, tiles, category chips, then dishes (issue #234): the
     // search and the legend sit behind one collapsed Filters row, so the
     // first dish card fits on a phone screen.
+    final lastTime = _lastTimeBox(context, l10n);
     final top = <Widget>[
       KeyedSubtree(key: _headerKey, child: header),
       const SizedBox(height: 4),
+      if (lastTime != null) ...[const SizedBox(height: 8), lastTime],
       if (analysed) ...[
         const SizedBox(height: 8),
         VerdictCounterTiles(
@@ -1240,6 +1294,22 @@ class _MenuScreenState extends State<MenuScreen> {
   /// pages, or, when the menu was opened from anywhere else, opens the
   /// Scan tab afresh ([_backToTab]).
   void _backToScan(BuildContext context) => _backToTab(context, '/scan');
+
+  /// Back to Explore (issue #623), a page under the Map tab since the map
+  /// took the first tab (issue #653): to the Explore page under this menu
+  /// when there is one, else to the map with Explore opened over it.
+  void _backToExplore(BuildContext context) {
+    final navigator = Navigator.of(context);
+    var found = false;
+    navigator.popUntil((route) {
+      found = found || route.settings.name == exploreRoutePath;
+      return found || route.isFirst;
+    });
+    if (found) return;
+    navigator
+      ..pushNamedAndRemoveUntil<Object?>('/', (_) => false)
+      ..pushNamed<Object?>(exploreRoutePath);
+  }
 
   /// The pages this menu was read from, when it is a scan whose pages are
   /// still held in memory (issue #89); null for every other menu.
@@ -1971,6 +2041,12 @@ class _MenuScreenState extends State<MenuScreen> {
             widget.ref.source != MenuSource.scan &&
             widget.ref.source != MenuSource.website,
         provisional: controller.isStillChecking(row.analysis),
+        // What the person said about the dish, on the device (#655).
+        worked: _memory?.outcomeFor(row)?.worked,
+        isUsual: _memory?.isUsual(row) ?? false,
+        onFeedback: _memory == null
+            ? null
+            : (marked) => unawaited(_openFeedback(controller, marked)),
       ),
     );
   }
@@ -2186,6 +2262,150 @@ class _MenuScreenState extends State<MenuScreen> {
       showDragHandle: true,
       builder: (_) =>
           WaiterCardSheet(row: row, screenBrightness: widget.screenBrightness),
+    );
+  }
+
+  /// "Last time" under the header (issue #655, the RestaurantPage
+  /// mockup): the person's usual order here, else the dish that last
+  /// worked for them, with a way to show it as a waiter card. Null when
+  /// nothing worked here yet.
+  Widget? _lastTimeBox(BuildContext context, AppLocalizations l10n) {
+    final memory = _memory;
+    if (memory == null) return null;
+    final usual = memory.usual;
+    final worked = memory.lastWorked;
+    final String dishName;
+    final String? line;
+    final DateTime when;
+    if (usual != null) {
+      dishName = usual.dishName;
+      line = usual.waiterLine;
+      when = usual.savedAt;
+    } else if (worked != null) {
+      dishName = worked.name;
+      line = worked.waiterLine;
+      when = worked.markedAt;
+    } else {
+      return null;
+    }
+    final theme = Theme.of(context);
+    final tone = VerdictColors.of(context).green;
+    final ambient = Directionality.of(context);
+    final date = DateFormat.MMMd(
+      Localizations.localeOf(context).toLanguageTag(),
+    ).format(when.toLocal());
+    final body = l10n.myPlacesLastTimeWorked(dishName);
+    return DecoratedBox(
+      key: const ValueKey<String>('myPlacesLastTime'),
+      decoration: BoxDecoration(
+        color: tone.tint,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Padding(
+        padding: const EdgeInsetsDirectional.fromSTEB(14, 12, 14, 4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              l10n.myPlacesLastTimeHeading(date).toUpperCase(),
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: tone.ink,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 0.7,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              body,
+              style: theme.textTheme.bodyMedium?.copyWith(color: tone.ink),
+            ),
+            if (line != null) ...[
+              const SizedBox(height: 4),
+              Text(
+                line,
+                textDirection: contentDirection(line, ambient),
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: tone.ink,
+                  fontStyle: FontStyle.italic,
+                ),
+              ),
+            ],
+            TextButton(
+              style: TextButton.styleFrom(
+                foregroundColor: tone.ink,
+                padding: EdgeInsets.zero,
+              ),
+              onPressed: () => unawaited(
+                _openRememberedCard(dishName: dishName, line: line),
+              ),
+              child: Text(
+                usual != null
+                    ? l10n.myPlacesShowUsualCard
+                    : l10n.myPlacesShowWorkedCard,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Opens the [WaiterCardSheet] for a remembered dish (issue #655): its
+  /// name, and the line the person saved in place of the dish's script.
+  Future<void> _openRememberedCard({
+    required String dishName,
+    required String? line,
+  }) {
+    final row = DishRow(
+      dish: Dish(
+        id: 'myPlaces',
+        name: dishName,
+        description: '',
+        price: 0,
+        options: const <DishOption>[],
+      ),
+      category: '',
+    );
+    return showKetoClubSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (_) => WaiterCardSheet(
+        row: row,
+        script: line,
+        screenBrightness: widget.screenBrightness,
+      ),
+    );
+  }
+
+  /// Opens "How was the dish?" for [row] (issue #655): the answer, the
+  /// line said to the waiter (the dish's own script to start from), a
+  /// note and the usual-order switch, kept on the device through the
+  /// [PlaceMemoryController].
+  Future<void> _openFeedback(MenuController controller, DishRow row) {
+    final memory = _memory;
+    if (memory == null) return Future<void>.value();
+    final earlier = memory.outcomeFor(row);
+    return showKetoClubSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (_) => DishFeedbackSheet(
+        dishName: row.dish.name,
+        initialWorked: earlier?.worked,
+        initialWaiterLine: earlier?.waiterLine ?? row.analysis?.modification,
+        initialNote: earlier?.note,
+        initialUsual: memory.isUsual(row),
+        onSave: (feedback) => unawaited(
+          memory.saveFeedback(
+            row,
+            feedback,
+            name: _realName(controller),
+            city: controller.historyCity ?? widget.hint?.city,
+          ),
+        ),
+        onClear: earlier == null
+            ? null
+            : () => unawaited(memory.clearFeedback(row)),
+      ),
     );
   }
 

@@ -84,7 +84,7 @@ void main() {
         );
         fakes.venueSearchService.result = const VenuesFound(<Venue>[_venue]);
         fakes.repository.stub(_venue.ref, MenuFetched(menu: _menu));
-        await pumpApp(tester, fakes);
+        await pumpAppOnExplore(tester, fakes);
 
         // Act: open the card.
         await _openCard(tester, locate: true);
@@ -117,7 +117,7 @@ void main() {
         await tester.pumpAndSettle();
         await fakes.repository.clearCache();
         await tapAndSettle(tester, navDestination(_en.navSettings));
-        await tapAndSettle(tester, navDestination(_en.navExplore));
+        await backToExplore(tester);
 
         // Assert: the row still names the venue, from the history alone.
         expect(await fakes.repository.savedMenus(), isEmpty);
@@ -145,7 +145,7 @@ void main() {
         );
         fakes.venueSearchService.result = const VenuesFound(<Venue>[_venue]);
         fakes.repository.stub(_venue.ref, MenuFetched(menu: _menu));
-        await pumpApp(tester, fakes);
+        await pumpAppOnExplore(tester, fakes);
         await _openCard(tester, locate: true);
         await tester.pageBack();
         await tester.pumpAndSettle();
@@ -162,7 +162,7 @@ void main() {
           tester,
           find.bySemanticsLabel(_en.savedRemoveSemanticLabel(_venue.name)),
         );
-        await tapAndSettle(tester, navDestination(_en.navExplore));
+        await backToExplore(tester);
 
         // Assert: no row offers the removed menu back.
         expect(continueRow, findsNothing);
