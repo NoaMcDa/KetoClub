@@ -16,6 +16,7 @@ import 'fake_page_picker.dart';
 import 'fake_place_search_service.dart';
 import 'fake_qr_scanner.dart';
 import 'fake_restaurant_map_service.dart';
+import 'fake_restaurant_search_service.dart';
 import 'fake_scanned_menu_classifier.dart';
 import 'fake_settings_store.dart';
 import 'fake_venue_search_service.dart';
@@ -112,6 +113,11 @@ final class FakeAppDependencies {
   /// script it with [FakePlaceSearchService.queueFound] and friends.
   final FakePlaceSearchService placeSearchService = FakePlaceSearchService();
 
+  /// The faked restaurant search behind "Which restaurant is this?" (issue
+  /// #651); script it with [FakeRestaurantSearchService.queueFound].
+  final FakeRestaurantSearchService restaurantSearchService =
+      FakeRestaurantSearchService();
+
   /// The faked My places store (issue #655); seed it with
   /// [FakeMyPlacesStore.seed].
   final FakeMyPlacesStore myPlaces = FakeMyPlacesStore();
@@ -146,6 +152,7 @@ final class FakeAppDependencies {
     visitHistory: visitHistory,
     menuStoreClient: menuStoreClient,
     placeSearchService: placeSearchService,
+    restaurantSearchService: restaurantSearchService,
     backendConfigured: backendConfigured,
     myPlaces: myPlaces,
     restaurantMapService: restaurantMapService,

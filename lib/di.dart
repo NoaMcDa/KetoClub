@@ -26,6 +26,7 @@ import 'package:ketoclub/services/menu/wolt/wolt_adapter.dart';
 import 'package:ketoclub/services/place/backend_place_search_service.dart';
 import 'package:ketoclub/services/place/fallback_place_search_service.dart';
 import 'package:ketoclub/services/place/photon/photon_place_search_service.dart';
+import 'package:ketoclub/services/place/photon/photon_restaurant_search_service.dart';
 import 'package:ketoclub/services/place/place_search_service.dart';
 import 'package:ketoclub/services/platform/app_info.dart';
 import 'package:ketoclub/services/platform/app_logger.dart';
@@ -517,6 +518,10 @@ AppDependencies buildDependencies() {
       client: client,
       installIdStore: installIdStore,
     ),
+    // Sends only on the "Which restaurant is this?" step's explicit search
+    // (issue #651, the D28 rule); Photon straight from the device, on every
+    // platform. The constructor sends nothing.
+    restaurantSearchService: PhotonRestaurantSearchService(client: client),
     // Follows a scan's better reading on the server (issue #568); the
     // constructor reads no install id and sends nothing.
     scanImprovementClient: backendBase == null

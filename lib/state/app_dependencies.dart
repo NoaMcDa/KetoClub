@@ -6,6 +6,7 @@ import 'package:ketoclub/services/community/menu_store_client.dart';
 import 'package:ketoclub/services/location/location_service.dart';
 import 'package:ketoclub/services/menu/menu_repository.dart';
 import 'package:ketoclub/services/place/place_search_service.dart';
+import 'package:ketoclub/services/place/restaurant_search_service.dart';
 import 'package:ketoclub/services/platform/app_info.dart';
 import 'package:ketoclub/services/platform/app_logger.dart';
 import 'package:ketoclub/services/platform/clock.dart';
@@ -67,6 +68,9 @@ class AppDependencies {
   /// [placeSearchService] defaults to null, which offers no street search
   /// in the location picker; `di.dart` always passes one (issue #449).
   ///
+  /// [restaurantSearchService] defaults to null, which offers no "Which
+  /// restaurant is this?" step; `di.dart` always passes one (issue #651).
+  ///
   /// [backendConfigured] defaults to false, which is also the no-backend
   /// build's real value; `di.dart` passes whether a backend URL is set
   /// (issue #330).
@@ -107,6 +111,7 @@ class AppDependencies {
     this.menuStoreClient = const NoMenuStoreClient(),
     this.backendConfigured = false,
     this.placeSearchService,
+    this.restaurantSearchService,
     this.scanImprovementClient = const NoScanImprovementClient(),
     this.myPlaces = const NoMyPlacesStore(),
     this.restaurantMapService = const NoRestaurantMapService(),
@@ -220,6 +225,11 @@ class AppDependencies {
   /// first and Photon directly as the fallback with a backend URL, Photon
   /// alone without one. Null offers cities only.
   final PlaceSearchService? placeSearchService;
+
+  /// Turns a restaurant's name into places that serve food (issue #651),
+  /// only on the "Which restaurant is this?" step's explicit search: Photon,
+  /// straight from the device. Null offers no step.
+  final RestaurantSearchService? restaurantSearchService;
 
   /// Asks KetoClub's backend how the better reading of a scan is going
   /// (issue #568), for the menu screen while a scanned menu is open.

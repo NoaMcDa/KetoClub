@@ -83,7 +83,7 @@
   "termsIntro": "השימוש בקטוקלאב הוא הסכמה לתנאים האלה. הם מסבירים לאן הולכים התפריטים שאתם פותחים, ולאן הולך המיקום שלכם.",
   "termsMenusHeading": "תפריטים והניתוח שלהם",
   "termsMenusServer": "הניתוח בשרת של קטוקלאב פועל מההתחלה. כדי לנתח תפריט שאתם פותחים, מדביקים או סורקים, האפליקציה שולחת לשרת של קטוקלאב את שמות המנות, התיאורים ושמות התוספות שבתפריט, את העמודים שסרקתם, או את הכתובת של האתר של המסעדה, והשרת מנתח את התפריט בעצמו.",
-  "termsMenusKept": "תפריט שסרקתם או הדבקתם, או שנקרא מהאתר של מסעדה, נשמר גם בשרת של קטוקלאב עם הניתוח שלו, השם והעיר, בלי שום פרט שמזהה אתכם, כדי שאחרים יוכלו למצוא אותו. השרת עשוי גם לשמור את טקסט המנות ואת התוצאות שנתן, בלי שום פרט שמזהה אתכם, כדי למדוד ולשפר את המסווג שלו.",
+  "termsMenusKept": "כשאתם מציינים מאיזו מסעדה הגיע תפריט שסרקתם, הדבקתם או קראתם מהאתר שלה, ובוחרים לשתף אותו עם כולם, התפריט נשמר בשרת של קטוקלאב עם הניתוח שלו ועם השם, הכתובת והמיקום של המסעדה על המפה, בלי שום פרט שמזהה אתכם, כדי שאחרים יוכלו למצוא אותו. תפריט שלא שיתפתם נשאר במכשיר הזה. כדי למצוא את המסעדה, האפליקציה שולחת את השם שהקלדתם ל־Photon, חיפוש של OpenStreetMap, רק כשאתם מקישים על חיפוש. השרת עשוי גם לשמור את טקסט המנות ואת התוצאות שנתן, בלי שום פרט שמזהה אתכם, כדי למדוד ולשפר את המסווג שלו.",
   "termsMenusInstallId": "האפליקציה שולחת לשרת גם מספר אקראי שנוצר במכשיר הזה. השרת משתמש בו רק כדי להגביל את מספר הבקשות ממכשיר אחד, ולעולם לא שומר אותו לצד תפריט. מלבד מה שמתואר בתנאים האלה, שום דבר עליכם או על ההיסטוריה שלכם לא נשלח, ואין איסוף נתונים.",
   "termsMenusTurnOff": "אפשר לכבות את הניתוח בהגדרות, תחת {section}. אז שום תפריט לא נשלח לשרת של קטוקלאב לניתוח או לשמירה, ועמודים שאתם סורקים לא נקראים; במקום זה, הכללים של קטוקלאב מנתחים את התפריטים על המכשיר הזה.",
   "termsMenusOnDevice": "הגרסה הזאת של קטוקלאב לא מחוברת לשרת של קטוקלאב, ולכן כל תפריט מנותח על המכשיר הזה לפי הכללים של קטוקלאב, ושום טקסט של מנה לא יוצא ממנו. אין איסוף נתונים.",
@@ -344,6 +344,88 @@
   "placeSearchFailedRateLimited": "יותר מדי חיפושי רחובות ברצף. חכו דקה ונסו שוב.",
   "placeSearchFailedBackendUnreachable": "לא ניתן היה להגיע לחיפוש הרחובות. בדקו את החיבור ונסו שוב.",
   "placeSearchFailedProviderChanged": "שירות חיפוש הרחובות ענה בצורה שקטוקלאב לא הצליח לקרוא. אנא דווחו על זה.",
+  "namePlaceTitle": "איזו מסעדה זו?",
+  "namePlaceCardBody": "בחרו את המקום המדויק כדי שהתפריט יופיע במפה של קטוקלאב, וכולם יוכלו למצוא אותו.",
+  "namePlaceCardAction": "תנו שם למסעדה",
+  "namePlaceCardShared": "במפה בתור {place}.",
+  "@namePlaceCardShared": {
+    "placeholders": { "place": { "type": "String" } }
+  },
+  "namePlaceCardKept": "נשמר בשם {place}. התפריט נשאר במכשיר הזה.",
+  "@namePlaceCardKept": {
+    "placeholders": { "place": { "type": "String" } }
+  },
+  "namePlaceCardChange": "שינוי",
+  "namePlaceIntro": "{count, plural, one{בחרו את המקום המדויק כדי שהתפריט יגיע לנקודה הנכונה במפה. בתפריט שלכם מנה אחת.} two{בחרו את המקום המדויק כדי שהתפריט יגיע לנקודה הנכונה במפה. בתפריט שלכם שתי מנות.} other{בחרו את המקום המדויק כדי שהתפריט יגיע לנקודה הנכונה במפה. בתפריט שלכם {count} מנות.}}",
+  "@namePlaceIntro": {
+    "placeholders": { "count": { "type": "num" } }
+  },
+  "namePlaceNameLabel": "שם המסעדה",
+  "namePlaceSearchAction": "חיפוש מקומות עבור \"{query}\"",
+  "@namePlaceSearchAction": {
+    "placeholders": { "query": { "type": "String" } }
+  },
+  "namePlaceSearchCaption": "מה שהקלדתם יישלח ל‑Photon, שירות חיפוש של OpenStreetMap.",
+  "namePlaceSearching": "מחפשים מקומות…",
+  "namePlaceResultsHeading": "מקומות מתאימים",
+  "namePlaceNoMatch": "לא נמצא מקום עבור \"{query}\". בדקו את האיות, או הוסיפו אותו ידנית.",
+  "@namePlaceNoMatch": {
+    "placeholders": { "query": { "type": "String" } }
+  },
+  "namePlaceAttribution": "המקומות מ‑OpenStreetMap",
+  "namePlaceSearchFailedOffline": "אין חיבור, ולכן לא ניתן היה לחפש מקומות.",
+  "namePlaceSearchFailedTimeout": "חיפוש המקומות לא ענה בזמן. נסו שוב בעוד רגע.",
+  "namePlaceSearchFailedRateLimited": "יותר מדי חיפושי מקומות ברצף. חכו דקה ונסו שוב.",
+  "namePlaceSearchFailedBackendUnreachable": "לא ניתן היה להגיע לחיפוש המקומות. בדקו את החיבור ונסו שוב.",
+  "namePlaceSearchFailedProviderChanged": "שירות חיפוש המקומות ענה בצורה שקטוקלאב לא הצליח לקרוא. אנא דווחו על זה.",
+  "namePlaceAddByHand": "המקום לא ברשימה. הוסיפו אותו ידנית",
+  "namePlaceByHandHeading": "הוספת המקום ידנית",
+  "namePlaceByHandStreetLabel": "רחוב ומספר",
+  "namePlaceBackToList": "חזרה לרשימת המקומות",
+  "namePlaceCheckingMap": "בודקים במפה…",
+  "namePlaceOnMapNote": "המסעדה הזו כבר במפה עם תפריט מ‑{date}. התפריט שלכם יחליף אותו.",
+  "@namePlaceOnMapNote": {
+    "placeholders": { "date": { "type": "String" } }
+  },
+  "namePlaceShareLabel": "שתפו את התפריט עם כולם. בלי זה הוא יישאר רק ברשימת האחרונים שלכם.",
+  "namePlaceShareUnavailable": "תפריטים בשפה הזו עדיין לא משותפים, ולכן התפריט הזה נשאר במכשיר.",
+  "namePlaceSubmitShare": "הוסיפו למפה",
+  "namePlaceSubmitKeep": "שמרו את השם",
+  "namePlaceShareFailedNotConfigured": "השם נשמר. לאפליקציה הזו לא מוגדר שרת של קטוקלאב, ולכן התפריט לא שותף.",
+  "namePlaceShareFailedTooLarge": "השם נשמר. התפריט גדול מכדי לשתף אותו.",
+  "namePlaceShareFailedTimeout": "השם נשמר. השרת של קטוקלאב לא ענה בזמן. נסו שוב בעוד רגע.",
+  "namePlaceShareFailedBackendUnreachable": "השם נשמר. לא ניתן היה להגיע לשרת של קטוקלאב. בדקו את החיבור ונסו שוב.",
+  "namePlaceShareFailedRateLimited": "השם נשמר. שותפו יותר מדי תפריטים ברצף. חכו דקה ונסו שוב.",
+  "namePlaceShareFailedRejected": "השם נשמר. השרת של קטוקלאב לא קיבל את התפריט הזה.",
+  "namePlaceShareFailedBadResponse": "השם נשמר. השרת של קטוקלאב ענה בצורה שהאפליקציה לא הצליחה לקרוא. אנא דווחו על זה.",
+  "namePlaceDoneShared": "{name} במפה.",
+  "@namePlaceDoneShared": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "namePlaceDoneReplaced": "{name} במפה, והתפריט שלכם החליף את הקודם.",
+  "@namePlaceDoneReplaced": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "namePlaceDoneKeptNotShared": "נשמר בשם {name}. התפריט נשאר במכשיר הזה.",
+  "@namePlaceDoneKeptNotShared": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "namePlaceDoneKeptConsentOff": "נשמר בשם {name}. הניתוח בשרת של קטוקלאב כבוי בהגדרות, ולכן התפריט נשאר במכשיר הזה.",
+  "@namePlaceDoneKeptConsentOff": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "namePlaceDoneKeptLanguage": "נשמר בשם {name}. תפריטים בשפה הזו עדיין לא משותפים, ולכן התפריט נשאר במכשיר הזה.",
+  "@namePlaceDoneKeptLanguage": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "namePlaceDoneKeptOutsideMap": "נשמר בשם {name}. רק מקומות בישראל נכנסים למפה, ולכן התפריט נשאר במכשיר הזה.",
+  "@namePlaceDoneKeptOutsideMap": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "namePlaceDoneKeptNoStore": "נשמר בשם {name}. לאפליקציה הזו אין מפה לשתף בה, ולכן התפריט נשאר במכשיר הזה.",
+  "@namePlaceDoneKeptNoStore": {
+    "placeholders": { "name": { "type": "String" } }
+  },
   "discoveryLocating": "מאתר את המיקום שלך…",
   "discoverySearching": "מחפש מסעדות…",
   "discoveryLocationDeniedTitle": "המיקום כבוי עבור קטוקלאב",

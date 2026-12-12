@@ -1,8 +1,10 @@
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/models/failures.dart';
+import 'package:ketoclub/services/community/menu_store_client.dart';
 import 'package:ketoclub/services/place/place_search_service.dart';
 import 'package:ketoclub/services/platform/page_picker.dart';
 import 'package:ketoclub/services/venue/venue_search_service.dart';
+import 'package:ketoclub/state/name_place_controller.dart';
 
 /// The message for a menu-fetch failure (architecture.md §10).
 ///
@@ -234,4 +236,64 @@ String placeSearchFailureMessage(
     l10n.placeSearchFailedBackendUnreachable,
   PlaceSearchFailureReason.providerChanged =>
     l10n.placeSearchFailedProviderChanged,
+};
+
+/// The message for a failed restaurant search in the "Which restaurant is
+/// this?" step (issue #651): the street search's reasons, in words about
+/// places rather than streets.
+///
+/// An exhaustive switch with no `default` (architecture.md §10).
+String restaurantSearchFailureMessage(
+  PlaceSearchFailureReason reason,
+  AppLocalizations l10n,
+) => switch (reason) {
+  PlaceSearchFailureReason.offline => l10n.namePlaceSearchFailedOffline,
+  PlaceSearchFailureReason.timeout => l10n.namePlaceSearchFailedTimeout,
+  PlaceSearchFailureReason.rateLimited => l10n.namePlaceSearchFailedRateLimited,
+  PlaceSearchFailureReason.backendUnreachable =>
+    l10n.namePlaceSearchFailedBackendUnreachable,
+  PlaceSearchFailureReason.providerChanged =>
+    l10n.namePlaceSearchFailedProviderChanged,
+};
+
+/// The message for a named menu whose share did not land (issue #651):
+/// each [MenuStoreFailureReason] in its own words, after saying the name
+/// itself was saved.
+///
+/// An exhaustive switch with no `default` (architecture.md §10).
+String placeShareFailureMessage(
+  MenuStoreFailureReason reason,
+  AppLocalizations l10n,
+) => switch (reason) {
+  MenuStoreFailureReason.notConfigured =>
+    l10n.namePlaceShareFailedNotConfigured,
+  MenuStoreFailureReason.tooLarge => l10n.namePlaceShareFailedTooLarge,
+  MenuStoreFailureReason.timeout => l10n.namePlaceShareFailedTimeout,
+  MenuStoreFailureReason.backendUnreachable =>
+    l10n.namePlaceShareFailedBackendUnreachable,
+  MenuStoreFailureReason.rateLimited => l10n.namePlaceShareFailedRateLimited,
+  MenuStoreFailureReason.rejected => l10n.namePlaceShareFailedRejected,
+  MenuStoreFailureReason.badResponse => l10n.namePlaceShareFailedBadResponse,
+};
+
+/// What the menu screen says once the "Which restaurant is this?" step
+/// closed with [outcome] (issue #651), the place called [name]; null for
+/// a failed share, which the step itself shows and never closes on.
+///
+/// Every [PlaceKeptReason] has its own words (architecture.md §10).
+String? placeNamingMessage(
+  PlaceNamingOutcome outcome,
+  String name,
+  AppLocalizations l10n,
+) => switch (outcome) {
+  PlaceNamedAndShared(created: true) => l10n.namePlaceDoneShared(name),
+  PlaceNamedAndShared(created: false) => l10n.namePlaceDoneReplaced(name),
+  PlaceShareFailed() => null,
+  PlaceNamedOnDevice(:final reason) => switch (reason) {
+    PlaceKeptReason.notShared => l10n.namePlaceDoneKeptNotShared(name),
+    PlaceKeptReason.consentOff => l10n.namePlaceDoneKeptConsentOff(name),
+    PlaceKeptReason.languageNotServed => l10n.namePlaceDoneKeptLanguage(name),
+    PlaceKeptReason.outsideMap => l10n.namePlaceDoneKeptOutsideMap(name),
+    PlaceKeptReason.noStore => l10n.namePlaceDoneKeptNoStore(name),
+  },
 };

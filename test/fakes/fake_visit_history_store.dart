@@ -1,3 +1,4 @@
+import 'package:ketoclub/models/place.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/platform/clock.dart';
 import 'package:ketoclub/services/storage/visit_history_store.dart';
@@ -32,6 +33,10 @@ final class FakeVisitHistoryStore implements VisitHistoryStore {
   /// Every [rename] call, in call order, with its arguments.
   final List<({VenueRef ref, String? name, String? city})> renameCalls =
       <({VenueRef ref, String? name, String? city})>[];
+
+  /// Every [setPlace] call, in call order, with its arguments.
+  final List<({VenueRef ref, RestaurantPlace place, bool shared})> placeCalls =
+      <({VenueRef ref, RestaurantPlace place, bool shared})>[];
 
   /// Every ref passed to [remove], in call order.
   final List<VenueRef> removedRefs = <VenueRef>[];
@@ -89,6 +94,8 @@ final class FakeVisitHistoryStore implements VisitHistoryStore {
       greenCount: greenCount ?? existing?.greenCount,
       yellowCount: yellowCount ?? existing?.yellowCount,
       redCount: redCount ?? existing?.redCount,
+      place: existing?.place,
+      placeShared: existing?.placeShared ?? false,
     );
   }
 
@@ -113,7 +120,21 @@ final class FakeVisitHistoryStore implements VisitHistoryStore {
       greenCount: existing.greenCount,
       yellowCount: existing.yellowCount,
       redCount: existing.redCount,
+      place: existing.place,
+      placeShared: existing.placeShared,
     );
+  }
+
+  @override
+  Future<void> setPlace(
+    VenueRef ref,
+    RestaurantPlace place, {
+    required bool shared,
+  }) async {
+    placeCalls.add((ref: ref, place: place, shared: shared));
+    final existing = _entries[ref.cacheKey];
+    if (existing == null) return;
+    _entries[ref.cacheKey] = visitPlaced(existing, place, shared: shared);
   }
 
   @override

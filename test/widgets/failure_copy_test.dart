@@ -2,9 +2,11 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/models/failures.dart';
+import 'package:ketoclub/services/community/menu_store_client.dart';
 import 'package:ketoclub/services/place/place_search_service.dart';
 import 'package:ketoclub/services/platform/page_picker.dart';
 import 'package:ketoclub/services/venue/venue_search_service.dart';
+import 'package:ketoclub/state/name_place_controller.dart';
 import 'package:ketoclub/widgets/failure_copy.dart';
 
 const _locales = [Locale('en'), Locale('he')];
@@ -472,6 +474,119 @@ void main() {
           placeSearchFailureMessage(reason, he),
           isNot(equals(placeSearchFailureMessage(reason, en))),
           reason: '$reason is not translated',
+        );
+      }
+    });
+  });
+
+  group('naming the restaurant (issue #651)', () {
+    List<PlaceNamingOutcome> outcomes() => [
+      const PlaceNamedAndShared(created: true),
+      const PlaceNamedAndShared(created: false),
+      for (final reason in PlaceKeptReason.values) PlaceNamedOnDevice(reason),
+    ];
+
+    for (final locale in _locales) {
+      test('gives every search failure its own copy in '
+          '${locale.languageCode}', () {
+        // Arrange
+        final l10n = lookupAppLocalizations(locale);
+
+        // Act
+        final messages = [
+          for (final reason in PlaceSearchFailureReason.values)
+            restaurantSearchFailureMessage(reason, l10n),
+        ];
+
+        // Assert
+        expect(messages, everyElement(isNotEmpty));
+        expect(messages.toSet(), hasLength(messages.length));
+      });
+
+      test('does not reuse the street search copy in '
+          '${locale.languageCode}', () {
+        // Arrange
+        final l10n = lookupAppLocalizations(locale);
+
+        // Act & Assert: a restaurant search says what it searched for.
+        for (final reason in PlaceSearchFailureReason.values) {
+          expect(
+            restaurantSearchFailureMessage(reason, l10n),
+            isNot(equals(placeSearchFailureMessage(reason, l10n))),
+          );
+        }
+      });
+
+      test('gives every share failure its own copy in '
+          '${locale.languageCode}', () {
+        // Arrange
+        final l10n = lookupAppLocalizations(locale);
+
+        // Act
+        final messages = [
+          for (final reason in MenuStoreFailureReason.values)
+            placeShareFailureMessage(reason, l10n),
+        ];
+
+        // Assert
+        expect(messages, everyElement(isNotEmpty));
+        expect(messages.toSet(), hasLength(messages.length));
+      });
+
+      test('gives every outcome its own words, naming the place, in '
+          '${locale.languageCode}', () {
+        // Arrange
+        final l10n = lookupAppLocalizations(locale);
+
+        // Act
+        final messages = [
+          for (final outcome in outcomes())
+            placeNamingMessage(outcome, 'Cafe Noa', l10n),
+        ];
+
+        // Assert
+        expect(messages, everyElement(contains('Cafe Noa')));
+        expect(messages.toSet(), hasLength(messages.length));
+      });
+
+      test('says nothing after a failed share in ${locale.languageCode}', () {
+        // Arrange
+        final l10n = lookupAppLocalizations(locale);
+
+        // Act
+        final message = placeNamingMessage(
+          const PlaceShareFailed(MenuStoreFailureReason.timeout),
+          'Cafe Noa',
+          l10n,
+        );
+
+        // Assert: the step shows the failure and stays open.
+        expect(message, isNull);
+      });
+    }
+
+    test('the English and Hebrew copy differ everywhere', () {
+      // Arrange
+      final en = lookupAppLocalizations(const Locale('en'));
+      final he = lookupAppLocalizations(const Locale('he'));
+
+      // Act & Assert
+      for (final reason in PlaceSearchFailureReason.values) {
+        expect(
+          restaurantSearchFailureMessage(reason, he),
+          isNot(equals(restaurantSearchFailureMessage(reason, en))),
+        );
+      }
+      for (final reason in MenuStoreFailureReason.values) {
+        expect(
+          placeShareFailureMessage(reason, he),
+          isNot(equals(placeShareFailureMessage(reason, en))),
+        );
+      }
+      for (final outcome in outcomes()) {
+        expect(
+          placeNamingMessage(outcome, 'X', he),
+          isNot(equals(placeNamingMessage(outcome, 'X', en))),
         );
       }
     });

@@ -205,7 +205,7 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get termsMenusKept =>
-      'תפריט שסרקתם או הדבקתם, או שנקרא מהאתר של מסעדה, נשמר גם בשרת של קטוקלאב עם הניתוח שלו, השם והעיר, בלי שום פרט שמזהה אתכם, כדי שאחרים יוכלו למצוא אותו. השרת עשוי גם לשמור את טקסט המנות ואת התוצאות שנתן, בלי שום פרט שמזהה אתכם, כדי למדוד ולשפר את המסווג שלו.';
+      'כשאתם מציינים מאיזו מסעדה הגיע תפריט שסרקתם, הדבקתם או קראתם מהאתר שלה, ובוחרים לשתף אותו עם כולם, התפריט נשמר בשרת של קטוקלאב עם הניתוח שלו ועם השם, הכתובת והמיקום של המסעדה על המפה, בלי שום פרט שמזהה אתכם, כדי שאחרים יוכלו למצוא אותו. תפריט שלא שיתפתם נשאר במכשיר הזה. כדי למצוא את המסעדה, האפליקציה שולחת את השם שהקלדתם ל־Photon, חיפוש של OpenStreetMap, רק כשאתם מקישים על חיפוש. השרת עשוי גם לשמור את טקסט המנות ואת התוצאות שנתן, בלי שום פרט שמזהה אתכם, כדי למדוד ולשפר את המסווג שלו.';
 
   @override
   String get termsMenusInstallId =>
@@ -962,6 +962,185 @@ class AppLocalizationsHe extends AppLocalizations {
   @override
   String get placeSearchFailedProviderChanged =>
       'שירות חיפוש הרחובות ענה בצורה שקטוקלאב לא הצליח לקרוא. אנא דווחו על זה.';
+
+  @override
+  String get namePlaceTitle => 'איזו מסעדה זו?';
+
+  @override
+  String get namePlaceCardBody =>
+      'בחרו את המקום המדויק כדי שהתפריט יופיע במפה של קטוקלאב, וכולם יוכלו למצוא אותו.';
+
+  @override
+  String get namePlaceCardAction => 'תנו שם למסעדה';
+
+  @override
+  String namePlaceCardShared(String place) {
+    return 'במפה בתור $place.';
+  }
+
+  @override
+  String namePlaceCardKept(String place) {
+    return 'נשמר בשם $place. התפריט נשאר במכשיר הזה.';
+  }
+
+  @override
+  String get namePlaceCardChange => 'שינוי';
+
+  @override
+  String namePlaceIntro(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'בחרו את המקום המדויק כדי שהתפריט יגיע לנקודה הנכונה במפה. בתפריט שלכם $count מנות.',
+      two: 'בחרו את המקום המדויק כדי שהתפריט יגיע לנקודה הנכונה במפה. בתפריט שלכם שתי מנות.',
+      one: 'בחרו את המקום המדויק כדי שהתפריט יגיע לנקודה הנכונה במפה. בתפריט שלכם מנה אחת.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get namePlaceNameLabel => 'שם המסעדה';
+
+  @override
+  String namePlaceSearchAction(String query) {
+    return 'חיפוש מקומות עבור \"$query\"';
+  }
+
+  @override
+  String get namePlaceSearchCaption =>
+      'מה שהקלדתם יישלח ל‑Photon, שירות חיפוש של OpenStreetMap.';
+
+  @override
+  String get namePlaceSearching => 'מחפשים מקומות…';
+
+  @override
+  String get namePlaceResultsHeading => 'מקומות מתאימים';
+
+  @override
+  String namePlaceNoMatch(String query) {
+    return 'לא נמצא מקום עבור \"$query\". בדקו את האיות, או הוסיפו אותו ידנית.';
+  }
+
+  @override
+  String get namePlaceAttribution => 'המקומות מ‑OpenStreetMap';
+
+  @override
+  String get namePlaceSearchFailedOffline =>
+      'אין חיבור, ולכן לא ניתן היה לחפש מקומות.';
+
+  @override
+  String get namePlaceSearchFailedTimeout =>
+      'חיפוש המקומות לא ענה בזמן. נסו שוב בעוד רגע.';
+
+  @override
+  String get namePlaceSearchFailedRateLimited =>
+      'יותר מדי חיפושי מקומות ברצף. חכו דקה ונסו שוב.';
+
+  @override
+  String get namePlaceSearchFailedBackendUnreachable =>
+      'לא ניתן היה להגיע לחיפוש המקומות. בדקו את החיבור ונסו שוב.';
+
+  @override
+  String get namePlaceSearchFailedProviderChanged =>
+      'שירות חיפוש המקומות ענה בצורה שקטוקלאב לא הצליח לקרוא. אנא דווחו על זה.';
+
+  @override
+  String get namePlaceAddByHand => 'המקום לא ברשימה. הוסיפו אותו ידנית';
+
+  @override
+  String get namePlaceByHandHeading => 'הוספת המקום ידנית';
+
+  @override
+  String get namePlaceByHandStreetLabel => 'רחוב ומספר';
+
+  @override
+  String get namePlaceBackToList => 'חזרה לרשימת המקומות';
+
+  @override
+  String get namePlaceCheckingMap => 'בודקים במפה…';
+
+  @override
+  String namePlaceOnMapNote(String date) {
+    return 'המסעדה הזו כבר במפה עם תפריט מ‑$date. התפריט שלכם יחליף אותו.';
+  }
+
+  @override
+  String get namePlaceShareLabel =>
+      'שתפו את התפריט עם כולם. בלי זה הוא יישאר רק ברשימת האחרונים שלכם.';
+
+  @override
+  String get namePlaceShareUnavailable =>
+      'תפריטים בשפה הזו עדיין לא משותפים, ולכן התפריט הזה נשאר במכשיר.';
+
+  @override
+  String get namePlaceSubmitShare => 'הוסיפו למפה';
+
+  @override
+  String get namePlaceSubmitKeep => 'שמרו את השם';
+
+  @override
+  String get namePlaceShareFailedNotConfigured =>
+      'השם נשמר. לאפליקציה הזו לא מוגדר שרת של קטוקלאב, ולכן התפריט לא שותף.';
+
+  @override
+  String get namePlaceShareFailedTooLarge =>
+      'השם נשמר. התפריט גדול מכדי לשתף אותו.';
+
+  @override
+  String get namePlaceShareFailedTimeout =>
+      'השם נשמר. השרת של קטוקלאב לא ענה בזמן. נסו שוב בעוד רגע.';
+
+  @override
+  String get namePlaceShareFailedBackendUnreachable =>
+      'השם נשמר. לא ניתן היה להגיע לשרת של קטוקלאב. בדקו את החיבור ונסו שוב.';
+
+  @override
+  String get namePlaceShareFailedRateLimited =>
+      'השם נשמר. שותפו יותר מדי תפריטים ברצף. חכו דקה ונסו שוב.';
+
+  @override
+  String get namePlaceShareFailedRejected =>
+      'השם נשמר. השרת של קטוקלאב לא קיבל את התפריט הזה.';
+
+  @override
+  String get namePlaceShareFailedBadResponse =>
+      'השם נשמר. השרת של קטוקלאב ענה בצורה שהאפליקציה לא הצליחה לקרוא. אנא דווחו על זה.';
+
+  @override
+  String namePlaceDoneShared(String name) {
+    return '$name במפה.';
+  }
+
+  @override
+  String namePlaceDoneReplaced(String name) {
+    return '$name במפה, והתפריט שלכם החליף את הקודם.';
+  }
+
+  @override
+  String namePlaceDoneKeptNotShared(String name) {
+    return 'נשמר בשם $name. התפריט נשאר במכשיר הזה.';
+  }
+
+  @override
+  String namePlaceDoneKeptConsentOff(String name) {
+    return 'נשמר בשם $name. הניתוח בשרת של קטוקלאב כבוי בהגדרות, ולכן התפריט נשאר במכשיר הזה.';
+  }
+
+  @override
+  String namePlaceDoneKeptLanguage(String name) {
+    return 'נשמר בשם $name. תפריטים בשפה הזו עדיין לא משותפים, ולכן התפריט נשאר במכשיר הזה.';
+  }
+
+  @override
+  String namePlaceDoneKeptOutsideMap(String name) {
+    return 'נשמר בשם $name. רק מקומות בישראל נכנסים למפה, ולכן התפריט נשאר במכשיר הזה.';
+  }
+
+  @override
+  String namePlaceDoneKeptNoStore(String name) {
+    return 'נשמר בשם $name. לאפליקציה הזו אין מפה לשתף בה, ולכן התפריט נשאר במכשיר הזה.';
+  }
 
   @override
   String get discoveryLocating => 'מאתר את המיקום שלך…';

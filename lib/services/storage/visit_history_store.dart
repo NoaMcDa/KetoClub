@@ -21,6 +21,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:hive/hive.dart';
+import 'package:ketoclub/models/place.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/platform/clock.dart';
 import 'package:ketoclub/services/storage/storage_key.dart';
@@ -42,6 +43,8 @@ final class VisitEntry {
     this.greenCount,
     this.yellowCount,
     this.redCount,
+    this.place,
+    this.placeShared = false,
   });
 
   /// Reads an entry written by [toJson].
@@ -78,6 +81,12 @@ final class VisitEntry {
     if (green != null && green is! int) return null;
     if (yellow != null && yellow is! int) return null;
     if (red != null && red is! int) return null;
+    // A place that does not read is dropped, not the whole entry: the
+    // menu is still in the history, only unnamed (issue #651).
+    final rawPlace = json['place'];
+    final place = rawPlace is Map<String, Object?>
+        ? RestaurantPlace.tryFrom(rawPlace)
+        : null;
     return VisitEntry(
       ref: VenueRef(source: source, platformId: rawId),
       name: name as String?,
@@ -90,6 +99,8 @@ final class VisitEntry {
       greenCount: green as int?,
       yellowCount: yellow as int?,
       redCount: red as int?,
+      place: place,
+      placeShared: place != null && json['placeShared'] == true,
     );
   }
 
@@ -131,6 +142,16 @@ final class VisitEntry {
   /// as for an entry written before issue #591 recorded it.
   final int? redCount;
 
+  /// The restaurant the user picked for this menu (issue #651), or null
+  /// when they picked none. Its name and city are [name] and [city] from
+  /// then on, until a rename.
+  final RestaurantPlace? place;
+
+  /// Whether the user chose to share this menu, at [place], with
+  /// everyone through KetoClub's map (issue #651). Never true without a
+  /// [place].
+  final bool placeShared;
+
   /// Writes a form [tryFrom] can read back. A null field is left out.
   Map<String, Object?> toJson() => <String, Object?>{
     'source': ref.source.name,
@@ -145,6 +166,8 @@ final class VisitEntry {
     'greenCount': ?greenCount,
     'yellowCount': ?yellowCount,
     'redCount': ?redCount,
+    'place': ?place?.toJson(),
+    if (placeShared) 'placeShared': true,
   };
 
   @override
@@ -160,7 +183,9 @@ final class VisitEntry {
       other.score == score &&
       other.greenCount == greenCount &&
       other.yellowCount == yellowCount &&
-      other.redCount == redCount;
+      other.redCount == redCount &&
+      other.place == place &&
+      other.placeShared == placeShared;
 
   @override
   int get hashCode => Object.hash(
@@ -175,6 +200,8 @@ final class VisitEntry {
     greenCount,
     yellowCount,
     redCount,
+    place,
+    placeShared,
   );
 
   @override
@@ -235,6 +262,21 @@ abstract interface class VisitHistoryStore {
     VenueRef ref, {
     required String? name,
     required String? city,
+  });
+
+  /// Records [place] as the restaurant [ref]'s menu belongs to (issue
+  /// #651), and whether the user [shared] it with everyone.
+  ///
+  /// Names the entry after the place too: its name becomes
+  /// [RestaurantPlace.name], and its city [RestaurantPlace.city] when the
+  /// place names one (else the city is kept). Does nothing when [ref] has
+  /// no entry, so naming a place never creates one.
+  ///
+  /// Never throws.
+  Future<void> setPlace(
+    VenueRef ref,
+    RestaurantPlace place, {
+    required bool shared,
   });
 
   /// Removes the entry for [ref], leaving every other entry untouched. A
@@ -298,6 +340,8 @@ VisitEntry _visitAfterOpening(
   greenCount: greenCount ?? existing?.greenCount,
   yellowCount: yellowCount ?? existing?.yellowCount,
   redCount: redCount ?? existing?.redCount,
+  place: existing?.place,
+  placeShared: existing?.placeShared ?? false,
 );
 
 /// [existing] with its name and city replaced by [name] and [city] (see
@@ -318,6 +362,30 @@ VisitEntry _visitRenamed(
   greenCount: existing.greenCount,
   yellowCount: existing.yellowCount,
   redCount: existing.redCount,
+  place: existing.place,
+  placeShared: existing.placeShared,
+);
+
+/// [existing] named after [place], which it now belongs to, shared with
+/// everyone when [shared] (see [VisitHistoryStore.setPlace]).
+VisitEntry visitPlaced(
+  VisitEntry existing,
+  RestaurantPlace place, {
+  required bool shared,
+}) => VisitEntry(
+  ref: existing.ref,
+  name: place.name,
+  city: place.city ?? existing.city,
+  firstOpenedAt: existing.firstOpenedAt,
+  lastOpenedAt: existing.lastOpenedAt,
+  openCount: existing.openCount,
+  dishCount: existing.dishCount,
+  score: existing.score,
+  greenCount: existing.greenCount,
+  yellowCount: existing.yellowCount,
+  redCount: existing.redCount,
+  place: place,
+  placeShared: shared,
 );
 
 /// A [VisitHistoryStore] in a Hive box of JSON strings, one per
@@ -479,6 +547,19 @@ final class HiveVisitHistoryStore implements VisitHistoryStore {
   }
 
   @override
+  Future<void> setPlace(
+    VenueRef ref,
+    RestaurantPlace place, {
+    required bool shared,
+  }) async {
+    final box = await _boxOrNull();
+    if (box == null) return;
+    final existing = _get(box, ref);
+    if (existing == null) return;
+    await _put(box, visitPlaced(existing, place, shared: shared));
+  }
+
+  @override
   Future<void> remove(VenueRef ref) async {
     final box = await _boxOrNull();
     if (box == null) return;
@@ -543,6 +624,13 @@ final class NoVisitHistoryStore implements VisitHistoryStore {
     VenueRef ref, {
     required String? name,
     required String? city,
+  }) async {}
+
+  @override
+  Future<void> setPlace(
+    VenueRef ref,
+    RestaurantPlace place, {
+    required bool shared,
   }) async {}
 
   @override

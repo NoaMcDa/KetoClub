@@ -12,6 +12,7 @@ import 'package:ketoclub/models/failures.dart';
 import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/scanned_menu.dart';
 import 'package:ketoclub/models/venue.dart';
+import 'package:ketoclub/screens/name_place_screen.dart';
 import 'package:ketoclub/screens/waiter_card_sheet.dart';
 import 'package:ketoclub/services/platform/connectivity.dart';
 import 'package:ketoclub/services/platform/external_link_opener.dart';
@@ -19,6 +20,7 @@ import 'package:ketoclub/services/platform/menu_sharer.dart';
 import 'package:ketoclub/services/platform/screen_brightness.dart';
 import 'package:ketoclub/services/venue/venue_ref_resolver.dart';
 import 'package:ketoclub/state/menu_controller.dart';
+import 'package:ketoclub/state/name_place_controller.dart';
 import 'package:ketoclub/state/place_memory_controller.dart';
 import 'package:ketoclub/state/scan_improvement_watcher.dart';
 import 'package:ketoclub/state/scanned_pages_registry.dart';
@@ -149,8 +151,15 @@ class MenuScreen extends StatefulWidget {
     required this.menuSharer,
     this.hint,
     this.scannedPages,
+    this.namePlaceServices,
     super.key,
   });
+
+  /// What the "Which restaurant is this?" step searches and checks with
+  /// (issue #651). With them, a scanned, pasted or website menu that this
+  /// build could put on the map shows a card that opens the step; null
+  /// offers no step.
+  final NamePlaceServices? namePlaceServices;
 
   /// Which venue, on which platform, to load a menu for.
   final VenueRef ref;
@@ -994,6 +1003,7 @@ class _MenuScreenState extends State<MenuScreen> {
       AnalysisProgressRow(phase: controller.phase),
       ?improvementLine,
       ...banners,
+      ?_namePlaceCard(l10n, controller),
       if (controller.engine != null) ...[
         RulesReasonBanner(
           engine: controller.engine!,
@@ -1140,6 +1150,76 @@ class _MenuScreenState extends State<MenuScreen> {
       },
       child: child,
     );
+  }
+
+  /// The card that names the menu's restaurant (issue #651): "Which
+  /// restaurant is this?" with its action until a place is picked, then
+  /// where the menu is, on the map or on this device, with "Change". Null
+  /// when the step is not offered: no services, or a menu that cannot go
+  /// on the map ([MenuController.canNamePlace]).
+  Widget? _namePlaceCard(AppLocalizations l10n, MenuController controller) {
+    final services = widget.namePlaceServices;
+    if (services == null || !controller.canNamePlace) return null;
+    final place = controller.place;
+    final Widget card;
+    if (place == null) {
+      card = AppNotice.decision(
+        key: const ValueKey('namePlaceCard'),
+        icon: Icons.add_location_alt_outlined,
+        title: l10n.namePlaceTitle,
+        message: l10n.namePlaceCardBody,
+        primary: AppNoticeAction(
+          label: l10n.namePlaceCardAction,
+          onPressed: () => unawaited(_namePlace(controller, services)),
+        ),
+      );
+    } else {
+      final where = place.address == null
+          ? place.name
+          : '${place.name}, ${place.address}';
+      card = AppNotice.info(
+        key: const ValueKey('namePlaceCard'),
+        icon: Icons.place_outlined,
+        message: controller.placeShared
+            ? l10n.namePlaceCardShared(where)
+            : l10n.namePlaceCardKept(where),
+        actions: [
+          AppNoticeAction(
+            label: l10n.namePlaceCardChange,
+            onPressed: () => unawaited(_namePlace(controller, services)),
+          ),
+        ],
+      );
+    }
+    return Padding(padding: const EdgeInsets.only(bottom: 12), child: card);
+  }
+
+  /// Opens the "Which restaurant is this?" step for the open menu (issue
+  /// #651) and, once it closes with the menu named, says what came of it
+  /// in a snack bar.
+  Future<void> _namePlace(
+    MenuController controller,
+    NamePlaceServices services,
+  ) async {
+    final ref = controller.ref;
+    if (ref == null) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = AppLocalizations.of(context)!;
+    final outcome = await showNamePlaceScreen(
+      context,
+      services: services,
+      namer: controller.namePlace,
+      source: ref.source,
+      dishCount: controller.totalDishCount,
+      canShare: controller.canSharePlace,
+      initialPlace: controller.place,
+      initialShared: controller.place == null || controller.placeShared,
+    );
+    final name = controller.place?.name;
+    if (outcome == null || name == null || !mounted) return;
+    final message = placeNamingMessage(outcome, name, l10n);
+    if (message == null) return;
+    messenger.showSnackBar(SnackBar(content: Text(message)));
   }
 
   /// Asks for a name and a city for a scanned menu and hands them to
