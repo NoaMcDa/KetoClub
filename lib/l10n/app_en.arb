@@ -110,9 +110,9 @@
   "@termsMenusServer": {
     "description": "Terms of use, a build with KetoClub's server (D25, D32, D42)."
   },
-  "termsMenusKept": "A menu you scan or paste, or one read from a restaurant's own website, is also kept on KetoClub's server with its analysis, name and city, with nothing that identifies you, so others can find it. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier.",
+  "termsMenusKept": "When you name the restaurant a menu you scanned, pasted or read from its website came from, and choose to share it with everyone, the menu is kept on KetoClub's server with its analysis and the restaurant's name, address and place on the map, with nothing that identifies you, so others can find it. A menu you do not share stays on this device. To find the restaurant, the app sends the name you type to Photon, an OpenStreetMap search, only when you tap search. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier.",
   "@termsMenusKept": {
-    "description": "Terms of use, a build with KetoClub's server: the shared menu store (D24, D39) and the prediction log (D31)."
+    "description": "Terms of use, a build with KetoClub's server: the shared menu store (D24, D39, D44: only a menu whose restaurant was named and shared), the restaurant search (issue #651) and the prediction log (D31)."
   },
   "termsMenusInstallId": "The app also sends the server a random number made on this device, which the server uses only to limit how often one device can ask, and never keeps beside a menu. Apart from what these terms describe, nothing about you or your history is sent, and there are no analytics.",
   "@termsMenusInstallId": {

@@ -109,7 +109,7 @@ const RestaurantPlace _place = RestaurantPlace(
 
 void main() {
   group('BackendMenuStoreClient.lookup (issue #651)', () {
-    test('asks for the place\'s row once, with no install id, body or '
+    test("asks for the place's row once, with no install id, body or "
         'Authorization', () async {
       // Arrange
       final requests = <http.Request>[];

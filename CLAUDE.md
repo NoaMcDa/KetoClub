@@ -720,6 +720,14 @@ The long form is in `HANDOFF.md`; these are the ones that bite while writing cod
   field. The Photon dedupe rule lives twice, in `photon_place_mapper.dart`
   and the backend's port: change both together. And the distance filter is `radiusKm`, not a `DiscoveryChip`: do not
   clear it where `_activeChips` is cleared.
+- **A menu reaches the shared store only once its restaurant is named
+  (D44, #651).** `MenuController.namePlace(place, share: true)` uploads it
+  keyed `place/<RestaurantPlace.id>` with `latitude`, `longitude`,
+  `address` and `place_id`; `open` re-uploads only a shared place's news,
+  and a rename uploads nothing. The place lives in the visit history
+  (`VisitEntry.place`), never on the `Menu`, so a scan's ref stays its
+  fingerprint. The restaurant search, like the street search, runs only on
+  an explicit tap.
 - **A test cannot `pumpAndSettle` while a loader is on screen (D29):** the
   orbit and the skeleton sweep repeat forever. Pump single frames while a wait
   is held open, release it, then settle. And the food shapes live twice, in

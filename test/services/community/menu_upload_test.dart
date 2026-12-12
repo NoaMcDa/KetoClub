@@ -147,6 +147,32 @@ void main() {
       expect(jsonEncode(json), isNot(contains('install')));
     });
 
+    test("cuts a place's long name and address to what the store takes, "
+        'never inside a surrogate pair', () {
+      // Arrange
+      const scan = VenueRef(source: MenuSource.scan, platformId: 'scan/ab12');
+      final longName = 'N' * 199 + '😀' * 5;
+      final place = RestaurantPlace(
+        id: 'osm:node/42',
+        name: longName,
+        address: 'A' * 400,
+        latitude: 32.0625,
+        longitude: 34.7698,
+      );
+
+      // Act
+      final json = MenuUpload(
+        ref: scan,
+        venueName: place.name,
+        menu: _menu,
+        place: place,
+      ).toJson();
+
+      // Assert
+      expect(json['venue_name'], 'N' * 199);
+      expect(json['address'], 'A' * MenuUpload.maxPlaceAddressLength);
+    });
+
     test('drops the analysis options and keeps everything else', () {
       // Arrange
       final upload = MenuUpload(ref: _ref, menu: _menu, analysis: _analysis);

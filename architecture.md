@@ -3581,6 +3581,10 @@ reading one.
 
 *(D39: the store keeps no Wolt or 10bis menu, and the app uploads none.)*
 
+*(D44: a scan, paste or website menu is uploaded only once the user has
+named its restaurant and ticked "Share this menu with everyone"; a rename
+uploads nothing.)*
+
 *(Amends §11, D1's and D8's "no server database" framing, D12 and D17.
 Issues #306, #309, #310, #311 and #312.)*
 
@@ -5681,6 +5685,62 @@ shown green, 16 right; 0.4: 16 of 16); four red dishes newly shown green
 fixed; a restaurant website's green drinks are still none shown green (0
 of 10); every menu analysed by 0.4 is analysed again on its next request,
 since its cache rows carry 0.4's version.
+
+---
+
+### D44 — A menu goes on the map only once its restaurant is named
+
+*(Amends D24 rule 5 and its rename upload, and D39's "scans, pastes and
+website menus" upload. Issue #651, epic #648, branch
+`claude/name-the-restaurant`; it needs the backend fields of PR #667. The
+number may need moving if another branch takes D44 first.)*
+
+**Why.** The owner: whoever adds a menu from a PDF, a photograph, a paste
+or a website must pick the restaurant's exact place, as on a maps
+service, before it shows on the community map. A scan's ref is its content
+fingerprint (D23) and a website's is its address: neither says where the
+restaurant is, so a stored scan could not be put on a map at all, and two
+scans of one restaurant were two rows.
+
+**What was decided.**
+
+1. **A "Which restaurant is this?" step** (`screens/name_place_screen.dart`,
+   `NamePlaceController`), opened from a card on the menu screen of any
+   menu whose source can be stored (`isStorableSource`) in a build with a
+   store: a name field, a search that runs only on an explicit tap or the
+   keyboard's search key (D28's rule), the places that match (name and
+   address), "It is not in the list. Add the place by hand" (a name and a
+   street from the D28 street search), a note when the picked place already
+   has a menu on the map (`GET /v1/menus/{source}/place/<id>`, sent with no
+   install id), "Share this menu with everyone" (ticked by default) and
+   "Put it on the map".
+2. **The restaurant search is Photon directly** (`RestaurantSearchService`,
+   `PhotonRestaurantSearchService`, `osm_tag=amenity`, Israel's box; the
+   mapper keeps restaurant, cafe, fast_food, food_court, bar, pub,
+   biergarten and ice_cream, in Israel, with a name and an OSM id). There is
+   no backend route for it yet, so nothing changed in Python. Google Places
+   was ruled out: its terms forbid storing results (PR #668's research).
+3. **A place is a `RestaurantPlace`**: an id (`osm:<type>/<id>`, or
+   `hand:<lat>,<lon>:<name hash>` for a place added by hand), a name, an
+   address, a city and coordinates. It lives in the visit history
+   (`VisitEntry.place`, `placeShared`), never on the `Menu`, so a scan's ref
+   stays its fingerprint (D23). Naming a place also names the history entry
+   after it.
+4. **Only a named, shared menu is uploaded**, keyed `place/<id>` under its
+   own source, with `latitude`, `longitude`, `address` and `place_id` (#667's
+   names). It is not uploaded when the tick is off, the consent is off, the
+   menu's language is not served (D40), the place lies outside the map's box
+   (latitude 29.4–33.4, longitude 34.2–35.9) or the build has no store; each
+   is its own `PlaceKeptReason` with its own words. After that, D24's rule
+   applies again: a fresh or newer Keton analysis is uploaded on open.
+5. **A rename (#315) is the device's own label and uploads nothing.**
+
+**Cost.** A menu nobody names never reaches the map, where every scan used
+to be stored on open. Two sources of one restaurant (its website and a
+scan) are two rows, since the key holds the source. A place added by hand
+is one row only when the same street and the same name are picked again.
+The restaurant search depends on Photon's coverage of Israeli eateries,
+which nobody has measured, and the step has no pin to drop on a map.
 
 ---
 

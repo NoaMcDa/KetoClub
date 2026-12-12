@@ -178,23 +178,44 @@ final class MenuUpload {
   /// or null when [analysis] is null. With a [place], `platform_id` is
   /// its [RestaurantPlace.storeKey] and `latitude`, `longitude`,
   /// `address` and `place_id` name it; without one those four keys are
-  /// left out, so the body is what it was before issue #651.
+  /// left out, so the body is what it was before issue #651. A place's
+  /// name and address are cut to what the store accepts
+  /// ([maxPlaceNameLength], [maxPlaceAddressLength]), so a long one
+  /// cannot have the whole menu refused.
   Map<String, Object?> toJson() {
     final place = this.place;
     return <String, Object?>{
       'source': ref.source.name,
       'platform_id': place?.storeKey ?? ref.platformId,
-      'venue_name': venueName,
+      'venue_name': place == null
+          ? venueName
+          : _cut(venueName, maxPlaceNameLength),
       'city': city,
       'menu': menu.toJson(),
       'analysis': _sharedAnalysis(analysis),
       if (place != null) ...<String, Object?>{
         'latitude': place.latitude,
         'longitude': place.longitude,
-        'address': place.address,
+        'address': _cut(place.address, maxPlaceAddressLength),
         'place_id': place.id,
       },
     };
+  }
+
+  /// The longest `venue_name` the store accepts (#667's schema).
+  static const int maxPlaceNameLength = 200;
+
+  /// The longest `address` the store accepts (#667's schema).
+  static const int maxPlaceAddressLength = 300;
+
+  /// [text] cut to at most [max] UTF-16 code units, never inside a
+  /// surrogate pair, and trimmed; null stays null.
+  static String? _cut(String? text, int max) {
+    if (text == null || text.length <= max) return text;
+    var end = max;
+    final last = text.codeUnitAt(end - 1);
+    if (last >= 0xD800 && last <= 0xDBFF) end--;
+    return text.substring(0, end).trim();
   }
 
   /// [analysis] as it may be shared: its JSON form without the user's

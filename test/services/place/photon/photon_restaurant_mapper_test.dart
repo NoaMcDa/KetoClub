@@ -6,11 +6,11 @@ import 'package:ketoclub/models/place.dart';
 import 'package:ketoclub/services/place/photon/photon_restaurant_mapper.dart';
 import 'package:ketoclub/services/place/restaurant_search_service.dart';
 
-/// [path], a fixture under `test/fixtures/photon/`, decoded.
+/// `name`, a fixture under `test/fixtures/photon/`, decoded.
 Object? _fixture(String name) =>
     jsonDecode(File('test/fixtures/photon/$name').readAsStringSync());
 
-/// One Photon feature with [properties] at [lon], [lat].
+/// One Photon feature with `properties` at `lon`, `lat`.
 Map<String, Object?> _feature(
   Map<String, Object?> properties, {
   Object? coordinates = const <Object?>[34.77, 32.06],

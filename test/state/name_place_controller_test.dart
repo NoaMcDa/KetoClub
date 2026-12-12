@@ -87,11 +87,8 @@ void main() {
     });
 
     test('a menu that cannot be shared starts and stays unticked', () {
-      // Arrange
-      final controller = build(canShare: false);
-
-      // Act
-      controller.setShare(share: true);
+      // Arrange and act
+      final controller = build(canShare: false)..setShare(share: true);
 
       // Assert
       expect(controller.share, isFalse);
@@ -164,10 +161,9 @@ void main() {
       store.lookupResult = StoredMenuFound(lastSeenAt: DateTime.utc(2026, 3));
       final gate = Completer<void>();
       store.lookupGate = gate;
-      final controller = build();
 
       // Act
-      controller.select(_grill);
+      final controller = build()..select(_grill);
 
       // Assert
       expect(controller.chosen, _grill);
@@ -183,11 +179,8 @@ void main() {
 
     test('a place with no menu on the map, or a check that cannot answer, '
         'shows no note', () async {
-      // Arrange
-      final controller = build();
-
-      // Act / Assert
-      controller.select(_grill);
+      // Arrange, act and assert
+      final controller = build()..select(_grill);
       await pumpEventQueue();
       expect(controller.existing, ExistingMenuStatus.notOnMap);
       store.lookupResult = const StoredMenuLookupFailed(
@@ -203,12 +196,12 @@ void main() {
       store.lookupResult = StoredMenuFound(lastSeenAt: DateTime.utc(2026));
       final gate = Completer<void>();
       store.lookupGate = gate;
-      final controller = build();
-      controller.select(_grill);
+      final controller = build()..select(_grill);
 
       // Act
-      store.lookupGate = null;
-      store.lookupResult = const StoredMenuAbsent();
+      store
+        ..lookupGate = null
+        ..lookupResult = const StoredMenuAbsent();
       controller.select(_port);
       await pumpEventQueue();
       gate.complete();
@@ -222,10 +215,9 @@ void main() {
         'map', () async {
       // Arrange
       store.isConfigured = false;
-      final controller = build();
 
       // Act
-      controller.select(_grill);
+      final controller = build()..select(_grill);
       store.isConfigured = true;
       controller.select(
         const RestaurantPlace(
@@ -258,10 +250,11 @@ void main() {
         'is checked against the map', () async {
       // Arrange
       streets.queueFound(<StreetPlace>[_street]);
-      final controller = build()..select(_grill);
 
       // Act
-      controller.startByHand(name: ' Corner Café ');
+      final controller = build()
+        ..select(_grill)
+        ..startByHand(name: ' Corner Café ');
       await controller.searchStreets('Herzl 10', language: 'he');
 
       // Assert: no place until a street is picked.
@@ -323,8 +316,9 @@ void main() {
       expect(controller.streetFailure, PlaceSearchFailureReason.offline);
 
       // Act
-      controller.backToSearch();
-      controller.backToSearch();
+      controller
+        ..backToSearch()
+        ..backToSearch();
 
       // Assert
       expect(controller.mode, NamePlaceMode.search);
@@ -332,11 +326,8 @@ void main() {
     });
 
     test('without a street search there is no by hand', () async {
-      // Arrange
-      final controller = build(withStreets: false);
-
-      // Act
-      controller.startByHand(name: 'Corner');
+      // Arrange and act
+      final controller = build(withStreets: false)..startByHand(name: 'Corner');
       await controller.searchStreets('Herzl', language: 'en');
 
       // Assert

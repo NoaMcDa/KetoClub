@@ -446,10 +446,10 @@ abstract class AppLocalizations {
   /// **'Analysis by KetoClub\'s server is on from the start. To analyse a menu you open, paste or scan, the app sends KetoClub\'s server the menu\'s dish names, descriptions and option labels, the pages you scanned, or the address of the restaurant\'s website, and the server analyses the menu itself.'**
   String get termsMenusServer;
 
-  /// Terms of use, a build with KetoClub's server: the shared menu store (D24, D39) and the prediction log (D31).
+  /// Terms of use, a build with KetoClub's server: the shared menu store (D24, D39, D44: only a menu whose restaurant was named and shared), the restaurant search (issue #651) and the prediction log (D31).
   ///
   /// In en, this message translates to:
-  /// **'A menu you scan or paste, or one read from a restaurant\'s own website, is also kept on KetoClub\'s server with its analysis, name and city, with nothing that identifies you, so others can find it. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier.'**
+  /// **'When you name the restaurant a menu you scanned, pasted or read from its website came from, and choose to share it with everyone, the menu is kept on KetoClub\'s server with its analysis and the restaurant\'s name, address and place on the map, with nothing that identifies you, so others can find it. A menu you do not share stays on this device. To find the restaurant, the app sends the name you type to Photon, an OpenStreetMap search, only when you tap search. The server may also keep dish text and the verdicts it gave, with nothing that identifies you, to measure and improve its classifier.'**
   String get termsMenusKept;
 
   /// Terms of use, a build with KetoClub's server: the install id is for rate limiting only (D12, D24).
