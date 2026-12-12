@@ -2057,4 +2057,249 @@ class AppLocalizationsEn extends AppLocalizations {
   String drinksGuideCopySemanticLabel(String drink) {
     return 'Copy text for $drink';
   }
+
+  @override
+  String get mapNavLabel => 'Map';
+
+  @override
+  String get mapSearchHint => 'Search a restaurant by name';
+
+  @override
+  String get mapSearchClear => 'Clear the search';
+
+  @override
+  String get mapFiltersButton => 'Filters';
+
+  @override
+  String mapFiltersButtonCount(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Filters, $count on',
+      one: 'Filters, 1 on',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mapShowList => 'List';
+
+  @override
+  String get mapShowMap => 'Map';
+
+  @override
+  String get mapCentreOnMe => 'Centre on my location';
+
+  @override
+  String get mapLocationDenied =>
+      'KetoClub cannot use your location. Choose a location instead.';
+
+  @override
+  String get mapLocationUnavailable =>
+      'Your location could not be found. Choose a location instead.';
+
+  @override
+  String mapAround(String place) {
+    return 'Around $place';
+  }
+
+  @override
+  String mapPinSemantic(String name, String score) {
+    return '$name, keto score $score';
+  }
+
+  @override
+  String mapPinNoScoreSemantic(String name) {
+    return '$name, no keto score yet';
+  }
+
+  @override
+  String get mapPinSelectedHint => 'Selected';
+
+  @override
+  String get mapUnnamedRestaurant => 'Unnamed restaurant';
+
+  @override
+  String get mapNoScore => 'No keto score yet';
+
+  @override
+  String get mapOpenMenu => 'Open the menu';
+
+  @override
+  String get mapAboutPlace => 'About this place';
+
+  @override
+  String get mapCloseCard => 'Close';
+
+  @override
+  String get mapSourceScan => 'Photographed or pasted';
+
+  @override
+  String get mapSourceWebsite => 'From the restaurant\'s website';
+
+  @override
+  String get mapLoading => 'Finding restaurants…';
+
+  @override
+  String get mapNoBackendTitle => 'No restaurants on the map yet';
+
+  @override
+  String get mapNoBackendBody =>
+      'Restaurants appear here when diners add their menus. Meanwhile, scan or paste a menu to check its dishes.';
+
+  @override
+  String get mapScanAction => 'Scan a menu';
+
+  @override
+  String get mapEmptyArea =>
+      'No restaurants here yet. Scan a menu to add the first.';
+
+  @override
+  String get mapNoMatches =>
+      'No restaurant here matches your search and filters.';
+
+  @override
+  String get mapResetFilters => 'Reset filters';
+
+  @override
+  String mapTruncated(num count) {
+    return '$count restaurants shown here. Zoom in to see the rest.';
+  }
+
+  @override
+  String get mapFailureNotConfigured =>
+      'This version of the app has no restaurant map.';
+
+  @override
+  String get mapFailureTimeout =>
+      'The map\'s restaurants took too long to arrive.';
+
+  @override
+  String get mapFailureUnreachable =>
+      'KetoClub\'s server could not be reached, so the map has no restaurants.';
+
+  @override
+  String get mapFailureRateLimited =>
+      'The map was moved many times in a row. Wait a moment, then try again.';
+
+  @override
+  String get mapFailureNotFound => 'This restaurant is no longer on the map.';
+
+  @override
+  String get mapFailureBadResponse =>
+      'KetoClub\'s server sent something the app cannot read.';
+
+  @override
+  String get mapExploreLink => 'Search Wolt and 10bis nearby';
+
+  @override
+  String get mapFiltersTitle => 'Filter the map';
+
+  @override
+  String get mapFiltersClose => 'Close';
+
+  @override
+  String get mapFiltersScoreHeading => 'Keto score';
+
+  @override
+  String get mapFiltersAny => 'Any';
+
+  @override
+  String mapFiltersScoreAtLeast(int score) {
+    return '$score+';
+  }
+
+  @override
+  String mapFiltersScoreSemantic(int score) {
+    return 'Keto score $score or more';
+  }
+
+  @override
+  String get mapFiltersDistanceHeading => 'Distance';
+
+  @override
+  String mapFiltersDistanceKm(int km) {
+    return '$km km';
+  }
+
+  @override
+  String get mapFiltersDistanceNeedsPlace =>
+      'Choose a location or centre the map on yours to filter by distance.';
+
+  @override
+  String get mapFiltersShowOnlyHeading => 'Show only';
+
+  @override
+  String get mapFiltersOrderAsIs => 'Has dishes to order as-is';
+
+  @override
+  String get mapFiltersOrderAsIsCaption => 'At least one dish needs no changes';
+
+  @override
+  String get mapFiltersSourceHeading => 'Added from';
+
+  @override
+  String get mapFiltersSourceAny => 'Anywhere';
+
+  @override
+  String get mapFiltersReset => 'Reset';
+
+  @override
+  String mapFiltersApply(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Show $count restaurants',
+      one: 'Show 1 restaurant',
+      zero: 'No restaurants match',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mapChipScore(int score) {
+    return 'Score $score+';
+  }
+
+  @override
+  String mapChipRemove(String name) {
+    return 'Remove the filter $name';
+  }
+
+  @override
+  String get mapRestaurantTitle => 'Restaurant';
+
+  @override
+  String get mapRestaurantLoading => 'Loading the restaurant…';
+
+  @override
+  String get mapRestaurantScoreCaption => 'Keto score, from the menu';
+
+  @override
+  String get mapRestaurantNoAnalysis =>
+      'This menu has no verdicts yet. Open it to check its dishes.';
+
+  @override
+  String mapRestaurantOpenFullMenu(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Open the full menu ($count dishes)',
+      one: 'Open the full menu (1 dish)',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mapRestaurantUpdated(String date) {
+    return 'Menu added or updated on $date';
+  }
+
+  @override
+  String get mapRestaurantCountsHeading => 'Dishes on this menu';
+
+  @override
+  String mapOpenMenuFailed(String reason) {
+    return 'The menu could not be opened. $reason';
+  }
 }

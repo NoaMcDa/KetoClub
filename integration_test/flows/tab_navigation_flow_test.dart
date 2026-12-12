@@ -1,9 +1,10 @@
 // Flow test (FLOW_TEST_CONVENTIONS.md, architecture.md §18.4; issue #11):
-// the bottom navigation shell — launch, visit every tab, and return to
-// Explore without the navigation stack growing underneath the user;
-// (issue #233) a search on Explore is still there after a tab switch; and
-// (issue #262) the browser's Back after a tab switch returns to Explore,
-// and a menu's Settings action followed by a tab leaves no menu behind.
+// the bottom navigation shell — launch on the map (issue #653), visit
+// every tab, and return to the map without the navigation stack growing
+// underneath the user; (issue #233) a search on Explore is still there
+// after a tab switch; and (issue #262) the browser's Back after a tab
+// switch returns to the map, and a menu's Settings action followed by a
+// tab leaves no menu behind.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -87,18 +88,16 @@ void main() {
 
   group('Tab navigation flow', () {
     testWidgets(
-      'user launches the app, visits every tab, and returns to Explore',
+      'user launches the app, visits every tab, and returns to the map',
       (tester) async {
         // Setup: the app on top of in-memory fakes, no venue stubbed —
         // this journey never leaves the four tab-root screens.
         final fakes = FakeAppDependencies();
         await pumpApp(tester, fakes);
 
-        // Assert: launch lands on Explore.
-        final handle = tester.ensureSemantics();
-        expect(find.bySemanticsLabel(appName), findsOneWidget);
-        handle.dispose();
-        expect(find.text(_en.venueSearchLabel), findsOneWidget);
+        // Assert: launch lands on the map (issue #653), which says it has
+        // no restaurants in a build with no backend.
+        expect(find.text(_en.mapNoBackendTitle), findsOneWidget);
 
         // Act: Scan.
         await tapAndSettle(tester, navDestination(_en.navScan));
@@ -118,13 +117,13 @@ void main() {
         // Assert
         expect(_appBarTitle(_en.settingsTitle), findsOneWidget);
 
-        // Act: back to Explore.
-        await tapAndSettle(tester, navDestination(_en.navExplore));
+        // Act: back to the map.
+        await tapAndSettle(tester, navDestination(_en.mapNavLabel));
 
-        // Assert: Explore again, and nothing left over from Settings —
+        // Assert: the map again, and nothing left over from Settings —
         // each tab replaced the last, so the stack never grew and there
         // is nothing to pop back through.
-        expect(find.text(_en.venueSearchLabel), findsOneWidget);
+        expect(find.text(_en.mapNoBackendTitle), findsOneWidget);
         expect(_appBarTitle(_en.settingsTitle), findsNothing);
       },
     );
@@ -146,7 +145,7 @@ void main() {
         );
         final fakes = FakeAppDependencies();
         fakes.venueSearchService.result = const VenuesFound([open, closed]);
-        await pumpApp(tester, fakes);
+        await pumpAppOnExplore(tester, fakes);
 
         // Act: search by name, then narrow to Open now.
         await tester.enterText(find.byType(TextField), 'sushi');
@@ -170,7 +169,7 @@ void main() {
         // Act: away to Saved and back.
         await tapAndSettle(tester, navDestination(_en.navSaved));
         expect(_myPlacesHeading, findsOneWidget);
-        await tapAndSettle(tester, navDestination(_en.navExplore));
+        await backToExplore(tester);
 
         // Assert: the query, the filtered list and the chip are as left,
         // and nothing was searched again.
@@ -191,7 +190,7 @@ void main() {
 
     testWidgets(
       'user switches to Saved and presses the browser Back button, and is '
-      'back on Explore rather than off the site (issue #262)',
+      'back on the map rather than off the site (issue #262)',
       (tester) async {
         // Setup
         final fakes = FakeAppDependencies();
@@ -203,20 +202,20 @@ void main() {
         await _pressBack(tester);
 
         // Assert
-        expect(find.text(_en.venueSearchLabel), findsOneWidget);
+        expect(find.text(_en.mapNoBackendTitle), findsOneWidget);
         expect(_myPlacesHeading, findsNothing);
       },
     );
 
     testWidgets(
       'user opens a menu, its Settings action, goes Back to the menu, then '
-      'to Settings again and on to Explore, and no menu is left behind '
+      'to Settings again and on to the map, and no menu is left behind '
       '(audit G8, issue #262)',
       (tester) async {
         // Setup: one venue the pasted link resolves to.
         final fakes = FakeAppDependencies();
         fakes.repository.stub(_ref, MenuFetched(menu: _menu()));
-        await pumpApp(tester, fakes);
+        await pumpAppOnExplore(tester, fakes);
 
         // Act: open the menu, then Settings from its app bar.
         await enterText(tester, _woltUrl);
@@ -232,12 +231,12 @@ void main() {
         expect(find.text(_dishName), findsOneWidget);
         expect(_appBarTitle(_en.settingsTitle), findsNothing);
 
-        // Act: Settings again, then the Explore tab.
+        // Act: Settings again, then the Map tab.
         await tapAndSettle(tester, find.byTooltip(_en.actionOpenSettings));
-        await tapAndSettle(tester, navDestination(_en.navExplore));
+        await tapAndSettle(tester, navDestination(_en.mapNavLabel));
 
-        // Assert: Explore, with no menu screen kept beneath it.
-        expect(find.text(_en.venueSearchLabel), findsOneWidget);
+        // Assert: the map, with no menu screen kept beneath it.
+        expect(find.text(_en.mapNoBackendTitle), findsOneWidget);
         expect(find.byType(MenuScreen, skipOffstage: false), findsNothing);
       },
     );

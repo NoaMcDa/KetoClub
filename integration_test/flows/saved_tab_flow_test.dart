@@ -115,7 +115,7 @@ void main() {
         final fakes = FakeAppDependencies();
         fakes.repository.stub(_ref, MenuFetched(menu: fixtureMenu));
         fakes.classifier.respondWith(analysis);
-        await pumpApp(tester, fakes);
+        await pumpAppOnExplore(tester, fakes);
 
         // Act: paste the link and open the venue.
         await enterText(tester, _woltUrl);
@@ -199,7 +199,7 @@ void main() {
             openCount: 1,
           ),
         );
-        await pumpApp(tester, fakes);
+        await pumpAppOnExplore(tester, fakes);
 
         // Act: open the venue, come back, and visit Recent.
         await enterText(tester, _woltUrl);
@@ -252,7 +252,7 @@ void main() {
             yellowCount: 0,
           ),
         );
-        await pumpApp(tester, fakes);
+        await pumpAppOnExplore(tester, fakes);
 
         // Act: visit Recent.
         await tapAndSettle(tester, navDestination(_en.navSaved));
@@ -269,7 +269,7 @@ void main() {
         // Act: the cached copy goes (expired and swept, or cleared), and
         // the user comes back to Recent.
         await fakes.repository.clearCache();
-        await tapAndSettle(tester, navDestination(_en.navExplore));
+        await backToExplore(tester);
         await tapAndSettle(tester, navDestination(_en.navSaved));
 
         // Assert: still listed from the history, with its last score, and
@@ -291,7 +291,7 @@ void main() {
         // Act: back, and round to Recent again.
         await tester.pageBack();
         await tester.pumpAndSettle();
-        await tapAndSettle(tester, navDestination(_en.navExplore));
+        await backToExplore(tester);
         await tapAndSettle(tester, navDestination(_en.navSaved));
 
         // Assert: the load cached it again, so it is on this device once

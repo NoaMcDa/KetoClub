@@ -21,10 +21,10 @@ import 'package:ketoclub/l10n/generated/app_localizations_en.dart';
 import 'package:ketoclub/models/failures.dart';
 import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/venue.dart';
+import 'package:ketoclub/screens/map_screen.dart';
 import 'package:ketoclub/screens/menu_screen.dart';
 import 'package:ketoclub/screens/not_found_screen.dart';
 import 'package:ketoclub/screens/saved_screen.dart';
-import 'package:ketoclub/screens/venue_search_screen.dart';
 import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
 
 import 'flow_support.dart';
@@ -114,10 +114,10 @@ void main() {
 
   group('website menu reload flow', () {
     testWidgets("a website menu's address opens the same menu after a "
-        'reload, and Back lands on Explore', (tester) async {
+        'reload, and Back lands on the map', (tester) async {
       // Setup
       final fakes = _browser(MenuFetched(menu: _menu()));
-      await pumpApp(tester, fakes);
+      await pumpAppOnExplore(tester, fakes);
 
       // Act: open the site from Explore.
       await _openSite(tester);
@@ -142,8 +142,8 @@ void main() {
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
 
-      // Assert: Explore was under it.
-      expect(find.byType(VenueSearchScreen), findsOneWidget);
+      // Assert: the first page was under it, the map since issue #653.
+      expect(find.byType(MapScreen), findsOneWidget);
       expect(find.byType(MenuScreen), findsNothing);
     });
 
@@ -153,7 +153,7 @@ void main() {
       final fakes = _browser(
         const MenuFetchFailed(reason: MenuFetchFailureReason.menuNotFound),
       );
-      await pumpApp(tester, fakes);
+      await pumpAppOnExplore(tester, fakes);
       await _openSite(tester);
       final written = _menuRouteName(tester);
 
@@ -181,7 +181,7 @@ void main() {
     });
 
     testWidgets('a tab address typed with a trailing slash or in capitals '
-        'opens that tab, and /index.html opens Explore', (tester) async {
+        'opens that tab, and /index.html opens the map', (tester) async {
       // Setup
       final fakes = _browser(MenuFetched(menu: _menu()));
 
@@ -194,7 +194,7 @@ void main() {
       expect(find.byType(SavedScreen), findsOneWidget);
 
       await _reloadAt(tester, fakes, '/index.html');
-      expect(find.byType(VenueSearchScreen), findsOneWidget);
+      expect(find.byType(MapScreen), findsOneWidget);
       expect(find.byType(NotFoundScreen), findsNothing);
     });
   });

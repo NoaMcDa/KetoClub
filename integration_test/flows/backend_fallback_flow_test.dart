@@ -66,7 +66,7 @@ final Menu _menu = Menu(
 Future<void> _setUp(WidgetTester tester, FlowBackendNetwork network) async {
   final fakes = FakeAppDependencies();
   wireBackendBuild(fakes, network.client);
-  await pumpApp(tester, fakes);
+  await pumpAppOnExplore(tester, fakes);
 }
 
 /// Pastes [_woltUrl] and opens it.

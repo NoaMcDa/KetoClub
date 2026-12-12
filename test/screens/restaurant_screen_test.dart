@@ -1,0 +1,240 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:ketoclub/l10n/generated/app_localizations.dart';
+import 'package:ketoclub/models/menu.dart';
+import 'package:ketoclub/models/restaurant.dart';
+import 'package:ketoclub/screens/restaurant_screen.dart';
+import 'package:ketoclub/services/restaurant/restaurant_map_service.dart';
+import 'package:ketoclub/state/restaurant_page_controller.dart';
+import 'package:ketoclub/theme/app_theme.dart';
+import 'package:ketoclub/utils/venue_route.dart';
+import 'package:ketoclub/widgets/restaurant_card.dart';
+import 'package:provider/provider.dart';
+
+import '../fakes/fake_menu_repository.dart';
+import '../fakes/fake_restaurant_map_service.dart';
+
+final AppLocalizations _en = lookupAppLocalizations(const Locale('en'));
+final AppLocalizations _he = lookupAppLocalizations(const Locale('he'));
+
+final Restaurant _grill = sampleRestaurant(
+  'grill',
+  name: 'Example grill',
+  score: 8.6,
+  green: 9,
+  yellow: 14,
+  red: 21,
+  dishCount: 50,
+);
+
+RestaurantDetail _detail({bool withMenu = true}) => RestaurantDetail(
+  restaurant: _grill,
+  menu: withMenu
+      ? Menu(
+          venueRef: _grill.ref,
+          currency: 'ILS',
+          fetchedAt: DateTime.utc(2026, 12),
+          categories: const <MenuCategory>[],
+        )
+      : null,
+  analysis: null,
+);
+
+/// Pumps a [RestaurantScreen] for [_grill] over [service], recording
+/// every pushed route into [pushed].
+Future<FakeMenuRepository> _pump(
+  WidgetTester tester,
+  FakeRestaurantMapService service, {
+  List<String>? pushed,
+  Restaurant? hint,
+  Locale locale = const Locale('en'),
+}) async {
+  tester.view.physicalSize = const Size(420, 1200);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+  final repository = FakeMenuRepository();
+  await tester.pumpWidget(
+    ChangeNotifierProvider<RestaurantPageController>(
+      create: (_) => RestaurantPageController(service, repository),
+      child: MaterialApp(
+        theme: AppTheme.light(),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        locale: locale,
+        home: RestaurantScreen(ref: _grill.ref, hint: hint),
+        onGenerateRoute: (settings) {
+          pushed?.add(settings.name ?? '');
+          return MaterialPageRoute<void>(
+            settings: settings,
+            builder: (_) => const Scaffold(),
+          );
+        },
+      ),
+    ),
+  );
+  await tester.pump();
+  await tester.pump();
+  return repository;
+}
+
+void main() {
+  group('RestaurantScreen (issue #661)', () {
+    testWidgets('shows the name, score, counts and the full-menu button', (
+      tester,
+    ) async {
+      // Arrange
+      final service = FakeRestaurantMapService();
+      service.details[_grill.ref] = _detail();
+
+      // Act
+      await _pump(tester, service);
+
+      // Assert
+      expect(find.text('Example grill'), findsWidgets);
+      expect(find.text('8.6'), findsOneWidget);
+      expect(find.byType(RestaurantCountTiles), findsOneWidget);
+      expect(find.text('9'), findsOneWidget);
+      expect(find.text('14'), findsOneWidget);
+      expect(find.text('21'), findsOneWidget);
+      expect(find.text(_en.mapRestaurantOpenFullMenu(50)), findsOneWidget);
+      expect(find.textContaining('Dec'), findsOneWidget);
+    });
+
+    testWidgets('Open the full menu keeps the stored menu and opens it', (
+      tester,
+    ) async {
+      // Arrange
+      final service = FakeRestaurantMapService();
+      service.details[_grill.ref] = _detail();
+      final pushed = <String>[];
+      final repository = await _pump(tester, service, pushed: pushed);
+
+      // Act
+      await tester.tap(find.text(_en.mapRestaurantOpenFullMenu(50)));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(pushed, [venueRoutePath(_grill.ref)]);
+      expect(await repository.cached(_grill.ref), isNotNull);
+    });
+
+    testWidgets('a stored menu that does not read cannot be opened', (
+      tester,
+    ) async {
+      // Arrange
+      final service = FakeRestaurantMapService();
+      service.details[_grill.ref] = _detail(withMenu: false);
+
+      // Act
+      await _pump(tester, service);
+
+      // Assert
+      final button = tester.widget<FilledButton>(
+        find.widgetWithText(FilledButton, _en.mapRestaurantOpenFullMenu(50)),
+      );
+      expect(button.onPressed, isNull);
+    });
+
+    testWidgets('shows the map card while it loads, then the page', (
+      tester,
+    ) async {
+      // Arrange
+      final gate = Completer<void>();
+      final service = FakeRestaurantMapService()..gate = gate.future;
+      service.details[_grill.ref] = _detail();
+
+      // Act
+      await _pump(tester, service, hint: _grill);
+
+      // Assert: the name the map knew, and the loader.
+      expect(find.text('Example grill'), findsWidgets);
+      expect(find.text(_en.mapRestaurantLoading), findsOneWidget);
+
+      // Act
+      gate.complete();
+      await tester.pump();
+      await tester.pump();
+
+      // Assert
+      expect(find.text(_en.mapRestaurantLoading), findsNothing);
+      expect(find.text(_en.mapRestaurantOpenFullMenu(50)), findsOneWidget);
+    });
+
+    testWidgets('a restaurant no longer stored says so, and retries', (
+      tester,
+    ) async {
+      // Arrange
+      final service = FakeRestaurantMapService();
+      await _pump(tester, service);
+
+      // Assert
+      expect(find.text(_en.mapFailureNotFound), findsOneWidget);
+      expect(find.text(_en.mapRestaurantTitle), findsOneWidget);
+
+      // Act
+      service.details[_grill.ref] = _detail();
+      await tester.tap(find.text(_en.actionRetry));
+      await tester.pump();
+      await tester.pump();
+
+      // Assert
+      expect(find.text(_en.mapFailureNotFound), findsNothing);
+      expect(service.reads, hasLength(2));
+    });
+
+    testWidgets('a place with no score says it has no verdicts yet', (
+      tester,
+    ) async {
+      // Arrange
+      final bare = sampleRestaurant('grill', score: null);
+      final service = FakeRestaurantMapService();
+      service.details[bare.ref] = RestaurantDetail(
+        restaurant: bare,
+        menu: null,
+        analysis: null,
+      );
+
+      // Act
+      await _pump(tester, service);
+
+      // Assert
+      expect(find.text(_en.mapRestaurantNoAnalysis), findsOneWidget);
+      expect(find.byType(RestaurantCountTiles), findsNothing);
+    });
+
+    testWidgets('reads right to left in Hebrew', (tester) async {
+      // Arrange
+      final service = FakeRestaurantMapService();
+      service.details[_grill.ref] = _detail();
+
+      // Act
+      await _pump(tester, service, locale: const Locale('he'));
+
+      // Assert
+      expect(find.text(_he.mapRestaurantOpenFullMenu(50)), findsOneWidget);
+      expect(
+        Directionality.of(tester.element(find.byType(RestaurantCountTiles))),
+        TextDirection.rtl,
+      );
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('restaurantMapFailureCopy', () {
+    for (final l10n in <AppLocalizations>[_en, _he]) {
+      test('gives every reason its own words in ${l10n.localeName}', () {
+        // Act
+        final copies = {
+          for (final reason in RestaurantMapFailureReason.values)
+            restaurantMapFailureCopy(reason, l10n),
+        };
+
+        // Assert
+        expect(copies, hasLength(RestaurantMapFailureReason.values.length));
+      });
+    }
+  });
+}

@@ -33,6 +33,19 @@ request.
 
 ## What shipped
 
+**D44 — The restaurant map is the first tab (#653, #654, #661, branch
+`claude/map-main-page`).** Read `architecture.md` D44. The tabs are Map,
+Scan, Recent, Settings. `MapScreen` shows the shared menu store's
+restaurants (`GET /v1/restaurants`, #652) as pins with their keto score,
+a card per pin, a List, on-device filters and a read-only restaurant page
+(`/restaurant/{source}/{id}`); "Open the menu" caches the stored menu and
+analysis and opens the ordinary menu screen. Discovery is at `/explore`,
+linked from the List and from the card a build with no backend shows.
+Tiles: `--dart-define=KETOCLUB_MAP_TILE_URL` (and
+`KETOCLUB_MAP_ATTRIBUTION`), OpenStreetMap's server by default, an open
+decision for release. Not built: clustering, "open now", cuisine, tips,
+ratings and likes. Proven against fakes only.
+
 **D43 — Keton 0.5.1 replaces Keton 0.4 (2026-12-10, #538, branch
 `claude/keton-051-switch`).** Read `architecture.md` D43 and
 `docs/KETON_0_5_1.md`. The owner signed off the nine-row gate (all pass
@@ -1188,7 +1201,9 @@ this is the short list.
   (Phase 2, issue #41/#42) records what a Discovery venue card may claim before
   its menu is opened — a score and counts only for venues already cached on the
   device, nothing fetched on load or scroll.
-- D43 (`architecture.md` §14) is the newest entry: Keton 0.5.1 serves, 0.4
+- D44 (`architecture.md` §14) is the newest entry: the restaurant map is
+  the first tab, Discovery moved to `/explore`.
+- D43 (`architecture.md` §14): Keton 0.5.1 serves, 0.4
   is the rollback (#538). D42: no consent banner,
   the consent comes from the terms of use (#604). D41 is #601's.
 - D39 (`architecture.md` §14): the backend leaves Wolt and

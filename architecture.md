@@ -348,8 +348,11 @@ ketoclub/
 │   ├── app.dart                          # MaterialApp, routes, theme, RTL/LTR, provider tree
 │   │
 │   ├── screens/
+│   │   ├── map_screen.dart               # the first tab: stored restaurants on a map, a List, filters (#653, #654, D44)
+│   │   ├── restaurant_screen.dart        # a stored restaurant's page, route /restaurant/{source}/{id} (#661, D44)
 │   │   ├── venue_search_screen.dart      # the Discovery screen (issue #40, D13): location
-│   │   │                                 # header, search, filter chips, venue cards
+│   │   │                                 # header, search, filter chips, venue cards; at /explore under
+│   │   │                                 # the Map tab since D44
 │   │   ├── menu_screen.dart              # classified menu, filters (green / green+yellow / all)
 │   │   ├── waiter_card_sheet.dart        # full-screen high-contrast script + copy button
 │   │   ├── settings_screen.dart          # consent switch and text (the net-carb limit and dietary toggles left in D37) — no key section (D12, D32)
@@ -387,13 +390,19 @@ ketoclub/
 │   │   ├── rules_reason_banner.dart      # why a menu fell back to the rule engine (#125)
 │   │   ├── rename_menu_dialog.dart       # a scanned menu's name and city (#315, D23)
 │   │   ├── location_picker_sheet.dart    # Discovery's location picker: the device, a city (#443, D26),
-│   │   │                                 # or a street found on an explicit tap (#449, D28)
+│   │   │                                 # or a street found on an explicit tap (#449, D28); the map's too (D44)
+│   │   ├── restaurant_map_view.dart      # the map itself; the ONLY file importing package:flutter_map (D44)
+│   │   ├── map_pin.dart                  # a restaurant's pin: its keto score, coloured by band (D44)
+│   │   ├── restaurant_card.dart          # the map's card and List row, score box, count tiles (D44)
+│   │   ├── map_filters_sheet.dart        # the map's filters: score, distance, order-as-is, source (#654)
 │   │   └── mobile_qr_scanner.dart        # MobileQrScanner + its camera page; the ONLY file importing
 │   │                                     # package:mobile_scanner (#182); here, not in services/, since it owns a page
 │   │
 │   ├── state/                            # ChangeNotifiers; constructor-injected with interfaces
 │   │   ├── app_dependencies.dart         # immutable holder of service interfaces; filled by di.dart
 │   │   ├── venue_search_controller.dart  # the Discovery screen (issue #40, D13)
+│   │   ├── restaurant_map_controller.dart # the map: area reads, filters, search, selection, place (D44); app-lifetime
+│   │   ├── restaurant_page_controller.dart # one restaurant's page (#661, D44)
 │   │   ├── menu_controller.dart
 │   │   ├── saved_controller.dart         # the Recent tab (#48, #313): RecentEntry = VisitEntry + cached copy
 │   │   ├── scanned_pages_registry.dart   # a scan's pages, in memory only, for "View pages" (#89)
@@ -433,6 +442,9 @@ ketoclub/
 │   │   │   └── photon/
 │   │   │       ├── photon_place_search_service.dart # HTTP only; the ONLY file naming `photon.komoot.io`
 │   │   │       └── photon_place_mapper.dart # pure: Photon GeoJSON → StreetPlace (fixture-tested, no I/O)
+│   │   ├── restaurant/                   # rank 0 — the map's restaurants (#653, D44)
+│   │   │   ├── restaurant_map_service.dart # interface + sealed results + NoRestaurantMapService
+│   │   │   └── backend_restaurant_map_service.dart # the ONLY file naming `/v1/restaurants`
 │   │   ├── community/                    # rank 0 — KetoClub's shared menu store (D24)
 │   │   │   └── menu_store_client.dart    # interface + BackendMenuStoreClient; the ONLY file naming `/v1/menus` (#309)
 │   │   ├── menu/                         # rank 1 — may import storage/ and platform/
@@ -468,6 +480,7 @@ ketoclub/
 │   │   ├── analysis.dart                 # DishVerdict, AnalysedDish, MenuAnalysis (sealed); AnalysisEngine =
 │   │   │                                 # RulesEngine | ModelEngine (Keton, #514) and countsAsAnalysis
 │   │   │                                 # (#518, D31); currentSchemaVersion; LlmEngine deleted (D34)
+│   │   ├── restaurant.dart               # MapArea, Restaurant, RestaurantCounts, RestaurantDetail (D44)
 │   │   ├── place.dart                    # KnownPlace: a city the user can look around (#443, D26);
 │   │   │                                 # StreetPlace: a street a street search found (#449, D28)
 │   │   └── failures.dart                 # MenuFetchFailureReason, MenuAnalysisFailureReason
@@ -483,6 +496,9 @@ ketoclub/
 │   │   │                                 # route's arguments; replaced a bare String (D23, #307)
 │   │   ├── known_places.dart             # the bundled list of Israeli cities the location picker
 │   │   │                                 # offers, lookup by id and a bilingual search (#443, D26)
+│   │   ├── map_filters.dart              # MapFilters, ScoreBand: the map's filters, pure (#654, D44)
+│   │   ├── map_tiles.dart                # MapTileSource; the ONLY file naming tile.openstreetmap.org (D44)
+│   │   ├── restaurant_route.dart         # /restaurant/{source}/{id} and back (#661, D44)
 │   │   └── keto_score.dart               # menu-level score from the dish verdicts, for KetoScoreBadge
 │   │
 │   └── l10n/
@@ -1330,7 +1346,7 @@ no physical device has exercised it (`HANDOFF.md`).
 | `MenuCache` | `hive` | `venueRef → {menu, analysis, fetchedAt, engine}`; the analysis also records the options it was made under (net-carb limit, dietary constraints; issue #57) | 24 h for the menu; analysis kept as long as the menu it was computed from, and reused by `MenuController` only for an unchanged menu, an AI or Keton result (`countsAsAnalysis`, D31), consent still given and matching options |
 | `SettingsStore` | `shared_preferences` | UI language, filter defaults, consent flag, last venue, appearance, net-carb limit (2–25 g, default 6), dietary toggles (seed-oil free, dairy-free, carnivore only; all off by default, a missing key reads as off) | until cleared |
 | `VisitHistoryStore` | `hive` (`menu_history` box) | one `VisitEntry` per `VenueRef` opened on this device (D23): the name and city it was shown under, first and last opened, open count (one per 30-minute visit, #591), and the dish count, score and green/yellow/red counts it last had | until the row is removed or Settings clears saved menus |
-| `MyPlacesStore` | `hive` (`my_places` box) | one `PlaceMemory` per `VenueRef` (D44, #655): whether the person liked the restaurant (and the name and city it had then), each dish they marked as having worked or not, with an optional note and the line they said to the waiter, keyed by its category and name normalised, and one usual order | until the person unmarks it or Settings clears saved menus; never leaves the device |
+| `MyPlacesStore` | `hive` (`my_places` box) | one `PlaceMemory` per `VenueRef` (D45, #655): whether the person liked the restaurant (and the name and city it had then), each dish they marked as having worked or not, with an optional note and the line they said to the waiter, keyed by its category and name normalised, and one usual order | until the person unmarks it or Settings clears saved menus; never leaves the device |
 
 The install id is unlinkable to a person (D8 stays true in spirit) and is sent
 only as `X-KetoClub-Install-Id` to KetoClub's own backend, for its per-install
@@ -5683,7 +5699,83 @@ fixed; a restaurant website's green drinks are still none shown green (0
 of 10); every menu analysed by 0.4 is analysed again on its next request,
 since its cache rows carry 0.4's version.
 
-### D44 — My places: liked restaurants, dishes that worked and the usual order stay on the device
+### D44 — The restaurant map is the first tab
+
+*(Amends D13's "Discovery is the first tab" and #233/#262's "back to
+Explore". The owner's mockups `Map`, `MapFilters` and `RestaurantPage`;
+issues #653, #654, #661 under epic #648; branch `claude/map-main-page`.
+The number may need to move at merge: other branches add decisions too.)*
+
+**Why.** The owner wants a diner to open the app on the places near them
+whose menus are already known, not on a search for one platform's venues.
+The restaurants come from the shared menu store (D24, D39): menus scanned,
+pasted or read from a website, with coordinates, served by `GET
+/v1/restaurants` (#652, PR #667) with their score and counts already read
+from the stored analysis, so the map classifies nothing and costs no model
+request.
+
+**What was decided.**
+
+1. **The first tab is the map** (`MapScreen`, `/`), labelled "Map"; the
+   tabs are Map, Scan, Recent, Settings. Discovery is not deleted: it moved
+   to `/explore`, a page under the Map tab, linked from the map's List view
+   and from the card a build with no backend shows. Back from another tab
+   returns to the map. A flow that began on Explore now opens it first
+   (`pumpAppOnExplore`, `backToExplore` in `flow_support.dart`).
+2. **The map is `flutter_map`** (BSD-3) over `latlong2`, in one file,
+   `widgets/restaurant_map_view.dart`. Tiles come from
+   `--dart-define=KETOCLUB_MAP_TILE_URL` (and `KETOCLUB_MAP_ATTRIBUTION`),
+   OpenStreetMap's own tile server by default, with "© OpenStreetMap
+   contributors" shown on the map and the bundle id `club.keto.app` as the
+   user agent. That default is an open decision for a public release: the
+   OpenStreetMap Foundation's tile policy has no service guarantee, forbids
+   heavy use and bulk download, and asks a heavy app to find another
+   provider. The map is laid out left to right in every language; the page
+   around it follows the language.
+3. **A pin is a restaurant's keto score** (as printed, `toStringAsFixed(1)`)
+   coloured by band: green from 7, amber from 4, red below, neutral with no
+   score. Tapping one opens a card: name, where, distance, source, score,
+   the three counts, "Open the menu" and "About this place". The List shows
+   the same restaurants, filtered the same way. At 1080px and wider the
+   List stays beside the map.
+4. **The map reads what it shows.** Every rested move asks for the visible
+   box (debounced 350 ms), up to three pages of 200; an area inside a
+   complete earlier read is not asked again. More than 600 says "zoom in".
+5. **Filters (#654) run on the device** over the area's restaurants: a
+   score floor (5+, 7+, 8+), "has dishes to order as-is" (a green count of
+   one or more), a distance (1, 2, 5, 10 km from the chosen place or the
+   device) and a source (scan or website, the store's two). The route's
+   own `min_score`, `verdict` and `source` parameters are not used: one
+   read serves every filter change with no request. "Open now" and a
+   cuisine filter are not built: the store has neither.
+6. **The place the map looks at is Discovery's** (D26, D28): the same
+   picker, the same saved city or street, the device's position on "centre
+   on me". With none, the map opens on the whole country.
+7. **Opening a menu opens the stored one.** The card reads the restaurant
+   (`GET /v1/restaurants/{source}/{platform_id}`), puts its menu and
+   analysis in the cache unless the device already holds that menu, and
+   opens the ordinary menu screen at `venueRoutePath`. The menu screen
+   reuses the stored analysis when it still applies, as for any cached
+   menu.
+8. **A restaurant page (#661)** at `/restaurant/{source}/{id}` shows the
+   read-only part of the mockup: name, place, score, counts, "Open the full
+   menu" and when the menu was last added. Tips, diner ratings, likes and
+   "diners confirmed" are not built here.
+9. **No backend, no map data.** With no `KETOCLUB_BACKEND_URL`,
+   `NoRestaurantMapService` answers and the map says there are no
+   restaurants yet, with "Scan a menu" and the link to Explore. A backend
+   without the route (404) reads as unreachable.
+
+**Cost.** A second map of the country beside Wolt's own venue list, and
+the two do not merge: a Wolt venue near a stored restaurant is not on the
+map. Pins are not clustered, so a zoomed-out city is a pile of pins. The
+default tile server is a third party the app depends on for a public
+release, and nothing about the map has run on a phone or against a live
+backend.
+
+---
+
+### D45 — My places: liked restaurants, dishes that worked and the usual order stay on the device
 
 *(Issue #655 and the on-device half of #656, epic #648; branch
 `claude/my-places`. Built from the owner's `MyPlaces` and `DishFeedback`

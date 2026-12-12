@@ -65,7 +65,7 @@ void main() {
           longitude: 34.8188628,
         ),
       ]);
-      await pumpApp(tester, fakes);
+      await pumpAppOnExplore(tester, fakes);
 
       // Act: look around the device first.
       await tapAndSettle(tester, find.byTooltip(_en.discoveryUseLocation));

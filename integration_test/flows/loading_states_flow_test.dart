@@ -39,7 +39,7 @@ void main() {
           name: "Chala's",
         ),
       ]);
-      await pumpApp(tester, fakes);
+      await pumpAppOnExplore(tester, fakes);
 
       // Act: ask for the location, and wait on it.
       await tester.tap(find.byTooltip(_en.discoveryUseLocation));

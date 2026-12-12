@@ -232,7 +232,7 @@ void main() {
           accuracyMetres: 20,
         );
         wireBackendBuild(fakes, network.client);
-        await pumpApp(tester, fakes);
+        await pumpAppOnExplore(tester, fakes);
 
         // Act: locate, then open the card.
         await tapAndSettle(tester, find.byTooltip(_en.discoveryUseLocation));
@@ -323,7 +323,7 @@ void main() {
           accuracyMetres: 20,
         );
         wireBackendBuild(fakes, network.client);
-        await pumpApp(tester, fakes);
+        await pumpAppOnExplore(tester, fakes);
 
         // Act: locate, then open the venue.
         final card = find.widgetWithText(VenueCard, _pastaVenue.name);
@@ -368,7 +368,7 @@ void main() {
           accuracyMetres: 20,
         );
         wireBackendBuild(fakes, network.client);
-        await pumpApp(tester, fakes);
+        await pumpAppOnExplore(tester, fakes);
 
         // Act: locate, then open the venue.
         final card = find.widgetWithText(VenueCard, _steakVenue.name);
