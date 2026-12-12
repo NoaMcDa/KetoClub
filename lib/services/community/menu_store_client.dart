@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart' show immutable;
 import 'package:http/http.dart' as http;
 import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/models/menu.dart';
+import 'package:ketoclub/models/place.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/platform/app_logger.dart';
 import 'package:ketoclub/services/storage/install_id_store.dart';
@@ -35,6 +36,77 @@ abstract interface class MenuStoreClient {
   ///
   /// Never throws; every failure is a [MenuStoreFailed] naming why.
   Future<MenuStoreResult> upload(MenuUpload upload);
+
+  /// Whether the store already holds a menu of [place] from [source]
+  /// (issue #651): one request, no install id, no retries.
+  ///
+  /// Asks for the row [MenuUpload] would write for that place, so the
+  /// "Which restaurant is this?" step can say the restaurant is already on
+  /// the map before the user replaces its menu. Never throws.
+  Future<StoredMenuLookup> lookup(MenuSource source, RestaurantPlace place);
+}
+
+/// What a [MenuStoreClient.lookup] found (issue #651).
+@immutable
+sealed class StoredMenuLookup {
+  /// Const constructor so subclasses can be const.
+  const new();
+}
+
+/// The store holds a menu of the place, last uploaded at [lastSeenAt].
+@immutable
+final class StoredMenuFound extends StoredMenuLookup {
+  /// Creates the answer for a menu last uploaded at [lastSeenAt].
+  const new({required this.lastSeenAt});
+
+  /// When the stored menu was last uploaded, in UTC.
+  final DateTime lastSeenAt;
+
+  @override
+  bool operator ==(Object other) =>
+      other is StoredMenuFound && other.lastSeenAt == lastSeenAt;
+
+  @override
+  int get hashCode => Object.hash(StoredMenuFound, lastSeenAt);
+
+  @override
+  String toString() => 'StoredMenuFound($lastSeenAt)';
+}
+
+/// The store holds no menu of the place (HTTP 404).
+@immutable
+final class StoredMenuAbsent extends StoredMenuLookup {
+  /// Creates the answer.
+  const new();
+
+  @override
+  bool operator ==(Object other) => other is StoredMenuAbsent;
+
+  @override
+  int get hashCode => (StoredMenuAbsent).hashCode;
+
+  @override
+  String toString() => 'StoredMenuAbsent()';
+}
+
+/// The lookup did not come to an answer, for [reason].
+@immutable
+final class StoredMenuLookupFailed extends StoredMenuLookup {
+  /// Creates a failure for [reason].
+  const new({required this.reason});
+
+  /// Why there is no answer.
+  final MenuStoreFailureReason reason;
+
+  @override
+  bool operator ==(Object other) =>
+      other is StoredMenuLookupFailed && other.reason == reason;
+
+  @override
+  int get hashCode => Object.hash(StoredMenuLookupFailed, reason);
+
+  @override
+  String toString() => 'StoredMenuLookupFailed(${reason.name})';
 }
 
 /// Whether a menu from [source] may go to the shared menu store
@@ -59,21 +131,33 @@ bool isStorableSource(MenuSource source) => switch (source) {
 /// What leaves the device is exactly [toJson]: the venue reference, the
 /// optional venue name and city, the menu, and the analysis **without**
 /// its `options` — the user's own net-carb limit and dietary rules are
-/// personal settings and never travel with a contribution.
+/// personal settings and never travel with a contribution — and, when
+/// the user named the restaurant (issue #651), its [place].
 @immutable
 final class MenuUpload {
   /// Creates an upload of [menu] for the venue [ref], named [venueName]
-  /// in [city] when either is known, with the [analysis] made of it.
+  /// in [city] when either is known, with the [analysis] made of it, at
+  /// the restaurant [place] the user picked, when they picked one.
   const new({
     required this.ref,
     required this.menu,
     this.venueName,
     this.city,
     this.analysis,
+    this.place,
   });
 
   /// The venue this menu belongs to, on its platform.
   final VenueRef ref;
+
+  /// The restaurant the user picked for this menu (issue #651), or null
+  /// when there is none.
+  ///
+  /// With one, the store keys the menu by the place
+  /// ([RestaurantPlace.storeKey]) rather than by [ref], so every menu of
+  /// one restaurant lands on one row, and the body carries the place's
+  /// coordinates, address and id, which put the menu on the map (#652).
+  final RestaurantPlace? place;
 
   /// The venue's display name, when the caller knows one.
   final String? venueName;
@@ -91,15 +175,27 @@ final class MenuUpload {
   /// The request body `POST /v1/menus` takes.
   ///
   /// `analysis` is [MenuAnalysed.toJson] with its `options` key removed,
-  /// or null when [analysis] is null.
-  Map<String, Object?> toJson() => <String, Object?>{
-    'source': ref.source.name,
-    'platform_id': ref.platformId,
-    'venue_name': venueName,
-    'city': city,
-    'menu': menu.toJson(),
-    'analysis': _sharedAnalysis(analysis),
-  };
+  /// or null when [analysis] is null. With a [place], `platform_id` is
+  /// its [RestaurantPlace.storeKey] and `latitude`, `longitude`,
+  /// `address` and `place_id` name it; without one those four keys are
+  /// left out, so the body is what it was before issue #651.
+  Map<String, Object?> toJson() {
+    final place = this.place;
+    return <String, Object?>{
+      'source': ref.source.name,
+      'platform_id': place?.storeKey ?? ref.platformId,
+      'venue_name': venueName,
+      'city': city,
+      'menu': menu.toJson(),
+      'analysis': _sharedAnalysis(analysis),
+      if (place != null) ...<String, Object?>{
+        'latitude': place.latitude,
+        'longitude': place.longitude,
+        'address': place.address,
+        'place_id': place.id,
+      },
+    };
+  }
 
   /// [analysis] as it may be shared: its JSON form without the user's
   /// `options`, or null when there is none.
@@ -324,6 +420,102 @@ final class BackendMenuStoreClient implements MenuStoreClient {
     };
   }
 
+  /// `GET {base}/v1/menus/{source}/place/{id}`: whether the store holds a
+  /// menu of [place] from [source] (issue #651).
+  ///
+  /// Sends no install id (the route needs none) and no body; the path is
+  /// the only thing that leaves the device. `200` is [StoredMenuFound]
+  /// with the row's `last_seen_at`; `404` naming `menuNotFound` is
+  /// [StoredMenuAbsent]. Everything else fails as [upload]'s statuses do,
+  /// and a 200 whose body names no readable `last_seen_at` is
+  /// [MenuStoreFailureReason.badResponse]. Logs one line per failure,
+  /// never the place.
+  @override
+  Future<StoredMenuLookup> lookup(
+    MenuSource source,
+    RestaurantPlace place,
+  ) async {
+    final baseUrl = this.baseUrl;
+    if (baseUrl == null) {
+      return _lookupFail(MenuStoreFailureReason.notConfigured);
+    }
+    final http.Response response;
+    try {
+      response = await _client
+          .get(
+            _storedMenuUri(baseUrl, source, place.storeKey),
+            headers: const <String, String>{'Accept': 'application/json'},
+          )
+          .timeout(timeout);
+    } on TimeoutException {
+      return _lookupFail(MenuStoreFailureReason.timeout);
+    } on Exception {
+      // As in [upload]: `services/` may not import dart:io to name them.
+      return _lookupFail(MenuStoreFailureReason.backendUnreachable);
+    }
+    final statusCode = response.statusCode;
+    if (statusCode == 200) {
+      final lastSeenAt = _lastSeenAt(response);
+      return lastSeenAt == null
+          ? _lookupFail(MenuStoreFailureReason.badResponse, statusCode)
+          : StoredMenuFound(lastSeenAt: lastSeenAt);
+    }
+    if (statusCode == 404 && _bodyReason(response) == 'menuNotFound') {
+      return const StoredMenuAbsent();
+    }
+    return _lookupFail(switch (statusCode) {
+      429 => MenuStoreFailureReason.rateLimited,
+      400 || 422 => MenuStoreFailureReason.rejected,
+      _ => _reasonFrom(response),
+    }, statusCode);
+  }
+
+  /// Logs one line for a failed [lookup] and returns its result.
+  StoredMenuLookupFailed _lookupFail(
+    MenuStoreFailureReason reason, [
+    int? statusCode,
+  ]) {
+    final status = statusCode == null ? '' : ' (HTTP $statusCode)';
+    _logger.warn('Menu lookup failed: ${reason.name}$status');
+    return StoredMenuLookupFailed(reason: reason);
+  }
+
+  /// The stored-menu route under [base] for [source] and [key], each of
+  /// the key's `/`-separated parts escaped as a path segment.
+  static Uri _storedMenuUri(Uri base, MenuSource source, String key) {
+    final menus = _menusUri(base).toString();
+    final path = key.split('/').map(Uri.encodeComponent).join('/');
+    return Uri.parse('$menus/${source.name}/$path');
+  }
+
+  /// The `last_seen_at` a stored-menu [response] names, or null when its
+  /// body names none this client can read.
+  static DateTime? _lastSeenAt(http.Response response) {
+    final Object? decoded;
+    try {
+      decoded = jsonDecode(utf8.decode(response.bodyBytes));
+    } on FormatException {
+      return null;
+    }
+    if (decoded is! Map<String, Object?>) return null;
+    final raw = decoded['last_seen_at'];
+    return raw is String ? DateTime.tryParse(raw)?.toUtc() : null;
+  }
+
+  /// The `reason` an error [response]'s body names, or null when it names
+  /// none.
+  static String? _bodyReason(http.Response response) {
+    final Object? decoded;
+    try {
+      decoded = jsonDecode(response.body);
+    } on FormatException {
+      return null;
+    }
+    if (decoded is! Map<String, Object?>) return null;
+    final reason = decoded['reason'];
+    return reason is String ? reason : null;
+  }
+
   /// Logs one line for [reason] (and [statusCode], when the backend
   /// answered) and returns the matching failure.
   MenuStoreFailed _fail(MenuStoreFailureReason reason, [int? statusCode]) {
@@ -366,8 +558,8 @@ final class BackendMenuStoreClient implements MenuStoreClient {
 }
 
 /// A [MenuStoreClient] for a build with no menu store: never configured,
-/// and every [upload] is [MenuStoreFailureReason.notConfigured] with no
-/// I/O and nothing logged.
+/// and every [upload] and [lookup] is
+/// [MenuStoreFailureReason.notConfigured] with no I/O and nothing logged.
 final class NoMenuStoreClient implements MenuStoreClient {
   /// Creates the client.
   const new();
@@ -378,4 +570,12 @@ final class NoMenuStoreClient implements MenuStoreClient {
   @override
   Future<MenuStoreResult> upload(MenuUpload upload) async =>
       const MenuStoreFailed(reason: MenuStoreFailureReason.notConfigured);
+
+  @override
+  Future<StoredMenuLookup> lookup(
+    MenuSource source,
+    RestaurantPlace place,
+  ) async => const StoredMenuLookupFailed(
+    reason: MenuStoreFailureReason.notConfigured,
+  );
 }

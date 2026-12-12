@@ -21,6 +21,7 @@ import 'package:ketoclub/services/venue/venue_ref_resolver.dart';
 import 'package:ketoclub/state/app_dependencies.dart';
 import 'package:ketoclub/state/locale_controller.dart';
 import 'package:ketoclub/state/menu_controller.dart';
+import 'package:ketoclub/state/name_place_controller.dart';
 import 'package:ketoclub/state/saved_controller.dart';
 import 'package:ketoclub/state/scan_controller.dart';
 import 'package:ketoclub/state/scan_improvement_watcher.dart';
@@ -371,6 +372,7 @@ Route<void>? generateRoute(
             externalLinkOpener: dependencies.externalLinkOpener,
             menuSharer: dependencies.menuSharer,
             scannedPages: dependencies.scannedPages,
+            namePlaceServices: _namePlaceServices(dependencies),
           ),
         ),
       ),
@@ -624,4 +626,17 @@ class _VenueTitle extends StatelessWidget {
         : fetchFailureTitle(failure, l10n);
     return RouteTitle(page: failureTitle ?? name, child: child);
   }
+}
+
+/// What the "Which restaurant is this?" step searches and checks with
+/// (issue #651), or null when [dependencies] hold no restaurant search.
+NamePlaceServices? _namePlaceServices(AppDependencies dependencies) {
+  final restaurantSearch = dependencies.restaurantSearchService;
+  if (restaurantSearch == null) return null;
+  return NamePlaceServices(
+    restaurantSearch: restaurantSearch,
+    streetSearch: dependencies.placeSearchService,
+    menuStore: dependencies.menuStoreClient,
+    streetSearchThroughBackend: dependencies.backendConfigured,
+  );
 }

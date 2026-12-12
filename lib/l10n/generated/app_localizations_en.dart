@@ -785,6 +785,185 @@ class AppLocalizationsEn extends AppLocalizations {
       'The street search service answered in a way KetoClub could not read. Please report this.';
 
   @override
+  String get namePlaceTitle => 'Which restaurant is this?';
+
+  @override
+  String get namePlaceCardBody =>
+      'Pick its exact place to put this menu on KetoClub\'s map, for everyone to find.';
+
+  @override
+  String get namePlaceCardAction => 'Name the restaurant';
+
+  @override
+  String namePlaceCardShared(String place) {
+    return 'On the map as $place.';
+  }
+
+  @override
+  String namePlaceCardKept(String place) {
+    return 'Named $place. This menu stays on this device.';
+  }
+
+  @override
+  String get namePlaceCardChange => 'Change';
+
+  @override
+  String namePlaceIntro(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Pick the exact place so the menu lands on the right spot on the map. Your menu has $count dishes.',
+      one: 'Pick the exact place so the menu lands on the right spot on the map. Your menu has 1 dish.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get namePlaceNameLabel => 'Restaurant name';
+
+  @override
+  String namePlaceSearchAction(String query) {
+    return 'Search places for “$query”';
+  }
+
+  @override
+  String get namePlaceSearchCaption =>
+      'Sends what you typed to Photon, an OpenStreetMap search service.';
+
+  @override
+  String get namePlaceSearching => 'Searching places…';
+
+  @override
+  String get namePlaceResultsHeading => 'Places that match';
+
+  @override
+  String namePlaceNoMatch(String query) {
+    return 'No place found for “$query”. Check the spelling, or add it by hand.';
+  }
+
+  @override
+  String get namePlaceAttribution => 'Places from OpenStreetMap';
+
+  @override
+  String get namePlaceSearchFailedOffline =>
+      'No connection, so the place search could not run.';
+
+  @override
+  String get namePlaceSearchFailedTimeout =>
+      'The place search took too long to answer. Try again in a moment.';
+
+  @override
+  String get namePlaceSearchFailedRateLimited =>
+      'Too many place searches in a row. Wait a minute, then try again.';
+
+  @override
+  String get namePlaceSearchFailedBackendUnreachable =>
+      'The place search could not be reached. Check your connection, then try again.';
+
+  @override
+  String get namePlaceSearchFailedProviderChanged =>
+      'The place search service answered in a way KetoClub could not read. Please report this.';
+
+  @override
+  String get namePlaceAddByHand =>
+      'It is not in the list. Add the place by hand';
+
+  @override
+  String get namePlaceByHandHeading => 'Add the place by hand';
+
+  @override
+  String get namePlaceByHandStreetLabel => 'Street and number';
+
+  @override
+  String get namePlaceBackToList => 'Back to the list of places';
+
+  @override
+  String get namePlaceCheckingMap => 'Checking the map…';
+
+  @override
+  String namePlaceOnMapNote(String date) {
+    return 'This restaurant is already on the map with a menu from $date. Yours will replace it.';
+  }
+
+  @override
+  String get namePlaceShareLabel =>
+      'Share this menu with everyone. Without this it stays only in your Recent list.';
+
+  @override
+  String get namePlaceShareUnavailable =>
+      'Menus in this language are not shared yet, so this one stays on this device.';
+
+  @override
+  String get namePlaceSubmitShare => 'Put it on the map';
+
+  @override
+  String get namePlaceSubmitKeep => 'Save the name';
+
+  @override
+  String get namePlaceShareFailedNotConfigured =>
+      'The name is saved. This app has no KetoClub server set up, so the menu was not shared.';
+
+  @override
+  String get namePlaceShareFailedTooLarge =>
+      'The name is saved. The menu is too large to share.';
+
+  @override
+  String get namePlaceShareFailedTimeout =>
+      'The name is saved. KetoClub\'s server took too long to answer. Try again in a moment.';
+
+  @override
+  String get namePlaceShareFailedBackendUnreachable =>
+      'The name is saved. KetoClub\'s server could not be reached. Check your connection, then try again.';
+
+  @override
+  String get namePlaceShareFailedRateLimited =>
+      'The name is saved. Too many menus shared in a row. Wait a minute, then try again.';
+
+  @override
+  String get namePlaceShareFailedRejected =>
+      'The name is saved. KetoClub\'s server did not accept this menu.';
+
+  @override
+  String get namePlaceShareFailedBadResponse =>
+      'The name is saved. KetoClub\'s server answered in a way the app could not read. Please report this.';
+
+  @override
+  String namePlaceDoneShared(String name) {
+    return '$name is on the map.';
+  }
+
+  @override
+  String namePlaceDoneReplaced(String name) {
+    return '$name is on the map, with your menu in place of the last one.';
+  }
+
+  @override
+  String namePlaceDoneKeptNotShared(String name) {
+    return 'Named $name. The menu stays on this device.';
+  }
+
+  @override
+  String namePlaceDoneKeptConsentOff(String name) {
+    return 'Named $name. Analysis by KetoClub\'s server is off in Settings, so the menu stays on this device.';
+  }
+
+  @override
+  String namePlaceDoneKeptLanguage(String name) {
+    return 'Named $name. Menus in this language are not shared yet, so the menu stays on this device.';
+  }
+
+  @override
+  String namePlaceDoneKeptOutsideMap(String name) {
+    return 'Named $name. Only places in Israel go on the map, so the menu stays on this device.';
+  }
+
+  @override
+  String namePlaceDoneKeptNoStore(String name) {
+    return 'Named $name. This app has no map to share with, so the menu stays on this device.';
+  }
+
+  @override
   String get discoveryLocating => 'Finding your location…';
 
   @override

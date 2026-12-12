@@ -156,3 +156,17 @@ own `User-Agent`; Photon answers `403` to Dart's default one, which is why
 fixture cannot show that: a mocked client never sees Photon's check). To re-record, send the same `GET`
 with any HTTP client and save the body; keep to a handful of requests (the
 public instance is fair-use).
+
+### `photon_restaurants_synthetic.json` — synthetic (issue #651)
+
+Invented places in the shape of a Photon reply to the restaurant search
+(`osm_tag=amenity`), written by hand on 2026-12-12 because Photon was not
+reachable from the environment that built the "Which restaurant is this?"
+step. No real restaurant is meant. It holds one restaurant mapped twice
+(a point and its building, which the mapper merges), a café, a fast-food
+place named by its district, a bank (dropped: no food), a relation with no
+street, a place named only by a number (dropped), one abroad (dropped) and
+a bar with no address. `photon_restaurant_mapper_test.dart` reads it; the
+recorded `photon_herzl_tel_aviv_default.json` above also holds two real
+`amenity=restaurant` features, which the same test maps. No live restaurant
+search has been sent from the app.

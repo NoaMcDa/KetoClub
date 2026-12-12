@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:ketoclub/models/place.dart';
+import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/community/menu_store_client.dart';
 
 /// A scripted [MenuStoreClient] for tests.
@@ -27,6 +29,18 @@ final class FakeMenuStoreClient implements MenuStoreClient {
   /// Every upload this fake was asked to send, in call order.
   final List<MenuUpload> uploads = <MenuUpload>[];
 
+  /// What every [lookup] answers (issue #651); a configured fake finds
+  /// nothing stored until a test sets it.
+  StoredMenuLookup lookupResult = const StoredMenuAbsent();
+
+  /// Every [lookup] call, in call order.
+  final List<({MenuSource source, RestaurantPlace place})> lookups =
+      <({MenuSource source, RestaurantPlace place})>[];
+
+  /// When non-null, every [lookup] waits for this completer's future
+  /// before it answers.
+  Completer<void>? lookupGate;
+
   /// Makes every future [upload] call return [result] instead of the
   /// default one.
   // ignore: use_setters_to_change_properties, reads as an action.
@@ -47,5 +61,21 @@ final class FakeMenuStoreClient implements MenuStoreClient {
       );
     }
     return const MenuStored(created: true);
+  }
+
+  @override
+  Future<StoredMenuLookup> lookup(
+    MenuSource source,
+    RestaurantPlace place,
+  ) async {
+    lookups.add((source: source, place: place));
+    final pending = lookupGate;
+    if (pending != null) await pending.future;
+    if (!isConfigured) {
+      return const StoredMenuLookupFailed(
+        reason: MenuStoreFailureReason.notConfigured,
+      );
+    }
+    return lookupResult;
   }
 }

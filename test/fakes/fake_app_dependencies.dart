@@ -13,6 +13,7 @@ import 'fake_menu_store_client.dart';
 import 'fake_notes_store.dart';
 import 'fake_page_picker.dart';
 import 'fake_place_search_service.dart';
+import 'fake_restaurant_search_service.dart';
 import 'fake_qr_scanner.dart';
 import 'fake_scanned_menu_classifier.dart';
 import 'fake_settings_store.dart';
@@ -110,6 +111,11 @@ final class FakeAppDependencies {
   /// script it with [FakePlaceSearchService.queueFound] and friends.
   final FakePlaceSearchService placeSearchService = FakePlaceSearchService();
 
+  /// The faked restaurant search behind "Which restaurant is this?" (issue
+  /// #651); script it with [FakeRestaurantSearchService.queueFound].
+  final FakeRestaurantSearchService restaurantSearchService =
+      FakeRestaurantSearchService();
+
   /// Whether the app is built as one with a KetoClub backend, which picks
   /// the consent text and the terms page's paragraphs (issue #604).
   bool backendConfigured = false;
@@ -134,6 +140,7 @@ final class FakeAppDependencies {
     visitHistory: visitHistory,
     menuStoreClient: menuStoreClient,
     placeSearchService: placeSearchService,
+    restaurantSearchService: restaurantSearchService,
     backendConfigured: backendConfigured,
   );
 }

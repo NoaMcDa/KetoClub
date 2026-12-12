@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/models/menu.dart';
+import 'package:ketoclub/models/place.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/community/menu_store_client.dart';
 
@@ -98,7 +99,160 @@ BackendMenuStoreClient _answering(
   logger: logger,
 );
 
+/// The restaurant a lookup asks about (issue #651).
+const RestaurantPlace _place = RestaurantPlace(
+  id: 'osm:node/42',
+  name: 'Inventa',
+  latitude: 32.0625,
+  longitude: 34.7698,
+);
+
 void main() {
+  group('BackendMenuStoreClient.lookup (issue #651)', () {
+    test('asks for the place\'s row once, with no install id, body or '
+        'Authorization', () async {
+      // Arrange
+      final requests = <http.Request>[];
+      final store = FakeInstallIdStore(installId: _installId);
+      final client = _build(
+        MockClient((request) async {
+          requests.add(request);
+          return http.Response(
+            jsonEncode(<String, Object?>{
+              'last_seen_at': '2026-03-04T05:06:07Z',
+            }),
+            200,
+          );
+        }),
+        store: store,
+      );
+
+      // Act
+      final result = await client.lookup(MenuSource.scan, _place);
+
+      // Assert
+      expect(
+        result,
+        StoredMenuFound(lastSeenAt: DateTime.utc(2026, 3, 4, 5, 6, 7)),
+      );
+      final request = requests.single;
+      expect(request.method, 'GET');
+      expect(
+        request.url.toString(),
+        'https://api.ketoclub.test/v1/menus/scan/place/osm%3Anode/42',
+      );
+      expect(request.body, isEmpty);
+      final headers = request.headers.keys.map((k) => k.toLowerCase());
+      expect(headers, isNot(contains('x-ketoclub-install-id')));
+      expect(headers, isNot(contains('authorization')));
+      expect(store.calls, 0);
+    });
+
+    test('a 404 naming menuNotFound is absent; any other 404 is a bad '
+        'response', () async {
+      // Act
+      final absent = await _answering(
+        404,
+        body: _errorBody('menuNotFound'),
+      ).lookup(MenuSource.website, _place);
+      final unmounted = await _answering(
+        404,
+        body: '{"detail":"Not Found"}',
+      ).lookup(MenuSource.website, _place);
+
+      // Assert
+      expect(absent, const StoredMenuAbsent());
+      expect(
+        unmounted,
+        const StoredMenuLookupFailed(
+          reason: MenuStoreFailureReason.badResponse,
+        ),
+      );
+    });
+
+    test('maps statuses, bodies and transport failures to distinct '
+        'reasons, and logs never the place', () async {
+      // Arrange
+      final logger = FakeAppLogger();
+      final cases = <BackendMenuStoreClient, MenuStoreFailureReason>{
+        _answering(429, logger: logger): MenuStoreFailureReason.rateLimited,
+        _answering(422, logger: logger): MenuStoreFailureReason.rejected,
+        _answering(400, logger: logger): MenuStoreFailureReason.rejected,
+        _answering(500, logger: logger): MenuStoreFailureReason.badResponse,
+        _answering(200, body: '[]', logger: logger):
+            MenuStoreFailureReason.badResponse,
+        _answering(200, body: '<html>', logger: logger):
+            MenuStoreFailureReason.badResponse,
+        _answering(200, body: '{"last_seen_at": 3}', logger: logger):
+            MenuStoreFailureReason.badResponse,
+        _build(
+          MockClient((_) async => throw http.ClientException('down')),
+          logger: logger,
+        ): MenuStoreFailureReason.backendUnreachable,
+        _build(MockClient((_) async => http.Response('{}', 200)), noBase: true):
+            MenuStoreFailureReason.notConfigured,
+      };
+
+      for (final MapEntry(key: client, value: reason) in cases.entries) {
+        // Act
+        final result = await client.lookup(MenuSource.scan, _place);
+
+        // Assert
+        expect(result, StoredMenuLookupFailed(reason: reason));
+      }
+      expect(logger.warnings.join(), isNot(contains('Inventa')));
+      expect(logger.warnings.join(), isNot(contains('osm')));
+    });
+
+    test('no answer within the budget is a timeout', () async {
+      // Arrange
+      final never = Completer<http.Response>();
+      final client = _build(
+        MockClient((_) => never.future),
+        timeout: const Duration(milliseconds: 10),
+      );
+
+      // Act
+      final result = await client.lookup(MenuSource.scan, _place);
+
+      // Assert
+      expect(
+        result,
+        const StoredMenuLookupFailed(reason: MenuStoreFailureReason.timeout),
+      );
+    });
+
+    test('NoMenuStoreClient answers notConfigured', () async {
+      expect(
+        await const NoMenuStoreClient().lookup(MenuSource.scan, _place),
+        const StoredMenuLookupFailed(
+          reason: MenuStoreFailureReason.notConfigured,
+        ),
+      );
+    });
+
+    test('lookup results compare by their fields', () {
+      final found = StoredMenuFound(lastSeenAt: DateTime.utc(2026));
+      expect(found, StoredMenuFound(lastSeenAt: DateTime.utc(2026)));
+      expect(
+        found.hashCode,
+        StoredMenuFound(lastSeenAt: DateTime.utc(2026)).hashCode,
+      );
+      expect(found.toString(), contains('2026'));
+      expect(const StoredMenuAbsent(), const StoredMenuAbsent());
+      expect(
+        const StoredMenuAbsent().hashCode,
+        const StoredMenuAbsent().hashCode,
+      );
+      expect(const StoredMenuAbsent().toString(), contains('Absent'));
+      const failed = StoredMenuLookupFailed(
+        reason: MenuStoreFailureReason.timeout,
+      );
+      expect(failed.hashCode, isNot(found.hashCode));
+      expect(failed.toString(), contains('timeout'));
+    });
+  });
+
   group('BackendMenuStoreClient with no base URL', () {
     test('is not configured and uploads nothing', () async {
       // Arrange

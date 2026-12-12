@@ -48,6 +48,7 @@ import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
 import 'package:ketoclub/services/menu/website/website_adapter.dart';
 import 'package:ketoclub/services/menu/wolt/wolt_adapter.dart';
 import 'package:ketoclub/services/place/place_search_service.dart';
+import 'package:ketoclub/services/place/restaurant_search_service.dart';
 import 'package:ketoclub/services/platform/app_logger.dart';
 import 'package:ketoclub/services/platform/clock.dart';
 import 'package:ketoclub/services/platform/connectivity.dart';
@@ -155,6 +156,7 @@ final class FakeAppDependencies {
       visitHistory = FlowFakeVisitHistoryStore(),
       menuStoreClient = FlowFakeMenuStoreClient(),
       placeSearchService = FlowFakePlaceSearchService(),
+      restaurantSearchService = FlowFakeRestaurantSearchService(),
       scannedPages = ScannedPagesRegistry();
 
   /// The faked menu repository; script it with [FlowFakeMenuRepository.stub].
@@ -218,6 +220,10 @@ final class FakeAppDependencies {
   /// The faked street search behind the location picker (issue
   /// #449); set [FlowFakePlaceSearchService.result].
   final FlowFakePlaceSearchService placeSearchService;
+
+  /// The faked restaurant search behind "Which restaurant is this?" (issue
+  /// #651); set [FlowFakeRestaurantSearchService.result].
+  final FlowFakeRestaurantSearchService restaurantSearchService;
 
   /// The in-memory scanned-pages registry (issue #89) — the real one, as
   /// it does no I/O, shared by the Scan tab and the menu screen.
@@ -292,6 +298,7 @@ final class FakeAppDependencies {
     visitHistory: visitHistory,
     menuStoreClient: menuStoreClient,
     placeSearchService: placeSearchService,
+    restaurantSearchService: restaurantSearchService,
     scanImprovementClient: scanImprovementClient,
     scanBudget:
         scanBudgetOverride ?? const ScanBudget(downscaler: NoImageDownscaler()),
@@ -691,6 +698,8 @@ final class FlowFakeVisitHistoryStore implements VisitHistoryStore {
       greenCount: greenCount ?? existing?.greenCount,
       yellowCount: yellowCount ?? existing?.yellowCount,
       redCount: redCount ?? existing?.redCount,
+      place: existing?.place,
+      placeShared: existing?.placeShared ?? false,
     );
   }
 
@@ -714,7 +723,20 @@ final class FlowFakeVisitHistoryStore implements VisitHistoryStore {
       greenCount: existing.greenCount,
       yellowCount: existing.yellowCount,
       redCount: existing.redCount,
+      place: existing.place,
+      placeShared: existing.placeShared,
     );
+  }
+
+  @override
+  Future<void> setPlace(
+    VenueRef ref,
+    RestaurantPlace place, {
+    required bool shared,
+  }) async {
+    final existing = _entries[ref.cacheKey];
+    if (existing == null) return;
+    _entries[ref.cacheKey] = visitPlaced(existing, place, shared: shared);
   }
 
   @override
@@ -743,11 +765,21 @@ final class FlowFakeMenuStoreClient implements MenuStoreClient {
   @override
   bool get isConfigured => true;
 
+  /// What every lookup answers (issue #651): nothing stored until a flow
+  /// sets it.
+  StoredMenuLookup lookupResult = const StoredMenuAbsent();
+
   @override
   Future<MenuStoreResult> upload(MenuUpload upload) async {
     uploads.add(upload);
     return const MenuStored(created: true);
   }
+
+  @override
+  Future<StoredMenuLookup> lookup(
+    MenuSource source,
+    RestaurantPlace place,
+  ) async => lookupResult;
 }
 
 /// A [VenueSearchService] answering one settable [result] and recording
@@ -804,6 +836,27 @@ final class FlowFakePlaceSearchService implements PlaceSearchService {
 
   @override
   Future<PlaceSearchResult> search(
+    String query, {
+    required String language,
+  }) async {
+    calls.add(query);
+    return result;
+  }
+}
+
+/// A [RestaurantSearchService] answering one settable [result] and
+/// recording every query — mirrors `test/fakes`'
+/// `FakeRestaurantSearchService`, duplicated here for the reason this
+/// file's own top doc comment gives (issue #651).
+final class FlowFakeRestaurantSearchService implements RestaurantSearchService {
+  /// What every search answers; no places until a flow sets it.
+  RestaurantSearchResult result = const RestaurantsFound(<RestaurantPlace>[]);
+
+  /// Every query [search] was asked for, in call order.
+  final List<String> calls = <String>[];
+
+  @override
+  Future<RestaurantSearchResult> search(
     String query, {
     required String language,
   }) async {

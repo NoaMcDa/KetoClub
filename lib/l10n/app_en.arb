@@ -411,6 +411,93 @@
     "description": "Neither KetoClub's server nor Photon, which a failed server falls back to, answered the street search (issue #599)."
   },
   "placeSearchFailedProviderChanged": "The street search service answered in a way KetoClub could not read. Please report this.",
+  "namePlaceTitle": "Which restaurant is this?",
+  "@namePlaceTitle": {
+    "description": "Heading of the step that names a scanned, pasted or website menu's restaurant, and of the menu screen's card that opens it (issue #651)."
+  },
+  "namePlaceCardBody": "Pick its exact place to put this menu on KetoClub's map, for everyone to find.",
+  "namePlaceCardAction": "Name the restaurant",
+  "namePlaceCardShared": "On the map as {place}.",
+  "@namePlaceCardShared": {
+    "description": "The menu screen's card once the menu is on the map: the place's name and address (issue #651).",
+    "placeholders": { "place": { "type": "String" } }
+  },
+  "namePlaceCardKept": "Named {place}. This menu stays on this device.",
+  "@namePlaceCardKept": {
+    "placeholders": { "place": { "type": "String" } }
+  },
+  "namePlaceCardChange": "Change",
+  "namePlaceIntro": "{count, plural, one{Pick the exact place so the menu lands on the right spot on the map. Your menu has 1 dish.} other{Pick the exact place so the menu lands on the right spot on the map. Your menu has {count} dishes.}}",
+  "@namePlaceIntro": {
+    "placeholders": { "count": { "type": "num" } }
+  },
+  "namePlaceNameLabel": "Restaurant name",
+  "namePlaceSearchAction": "Search places for “{query}”",
+  "@namePlaceSearchAction": {
+    "description": "The explicit action that sends the typed name to the place search; nothing is sent while typing (issue #651, D28).",
+    "placeholders": { "query": { "type": "String" } }
+  },
+  "namePlaceSearchCaption": "Sends what you typed to Photon, an OpenStreetMap search service.",
+  "namePlaceSearching": "Searching places…",
+  "namePlaceResultsHeading": "Places that match",
+  "namePlaceNoMatch": "No place found for “{query}”. Check the spelling, or add it by hand.",
+  "@namePlaceNoMatch": {
+    "placeholders": { "query": { "type": "String" } }
+  },
+  "namePlaceAttribution": "Places from OpenStreetMap",
+  "namePlaceSearchFailedOffline": "No connection, so the place search could not run.",
+  "namePlaceSearchFailedTimeout": "The place search took too long to answer. Try again in a moment.",
+  "namePlaceSearchFailedRateLimited": "Too many place searches in a row. Wait a minute, then try again.",
+  "namePlaceSearchFailedBackendUnreachable": "The place search could not be reached. Check your connection, then try again.",
+  "namePlaceSearchFailedProviderChanged": "The place search service answered in a way KetoClub could not read. Please report this.",
+  "namePlaceAddByHand": "It is not in the list. Add the place by hand",
+  "namePlaceByHandHeading": "Add the place by hand",
+  "namePlaceByHandStreetLabel": "Street and number",
+  "namePlaceBackToList": "Back to the list of places",
+  "namePlaceCheckingMap": "Checking the map…",
+  "namePlaceOnMapNote": "This restaurant is already on the map with a menu from {date}. Yours will replace it.",
+  "@namePlaceOnMapNote": {
+    "placeholders": { "date": { "type": "String" } }
+  },
+  "namePlaceShareLabel": "Share this menu with everyone. Without this it stays only in your Recent list.",
+  "namePlaceShareUnavailable": "Menus in this language are not shared yet, so this one stays on this device.",
+  "namePlaceSubmitShare": "Put it on the map",
+  "namePlaceSubmitKeep": "Save the name",
+  "namePlaceShareFailedNotConfigured": "The name is saved. This app has no KetoClub server set up, so the menu was not shared.",
+  "namePlaceShareFailedTooLarge": "The name is saved. The menu is too large to share.",
+  "namePlaceShareFailedTimeout": "The name is saved. KetoClub's server took too long to answer. Try again in a moment.",
+  "namePlaceShareFailedBackendUnreachable": "The name is saved. KetoClub's server could not be reached. Check your connection, then try again.",
+  "namePlaceShareFailedRateLimited": "The name is saved. Too many menus shared in a row. Wait a minute, then try again.",
+  "namePlaceShareFailedRejected": "The name is saved. KetoClub's server did not accept this menu.",
+  "namePlaceShareFailedBadResponse": "The name is saved. KetoClub's server answered in a way the app could not read. Please report this.",
+  "namePlaceDoneShared": "{name} is on the map.",
+  "@namePlaceDoneShared": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "namePlaceDoneReplaced": "{name} is on the map, with your menu in place of the last one.",
+  "@namePlaceDoneReplaced": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "namePlaceDoneKeptNotShared": "Named {name}. The menu stays on this device.",
+  "@namePlaceDoneKeptNotShared": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "namePlaceDoneKeptConsentOff": "Named {name}. Analysis by KetoClub's server is off in Settings, so the menu stays on this device.",
+  "@namePlaceDoneKeptConsentOff": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "namePlaceDoneKeptLanguage": "Named {name}. Menus in this language are not shared yet, so the menu stays on this device.",
+  "@namePlaceDoneKeptLanguage": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "namePlaceDoneKeptOutsideMap": "Named {name}. Only places in Israel go on the map, so the menu stays on this device.",
+  "@namePlaceDoneKeptOutsideMap": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "namePlaceDoneKeptNoStore": "Named {name}. This app has no map to share with, so the menu stays on this device.",
+  "@namePlaceDoneKeptNoStore": {
+    "placeholders": { "name": { "type": "String" } }
+  },
   "discoveryLocating": "Finding your location…",
   "discoverySearching": "Looking for restaurants…",
   "discoveryLocationDeniedTitle": "Location is off for KetoClub",

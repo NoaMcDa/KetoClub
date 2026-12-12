@@ -1286,6 +1286,264 @@ abstract class AppLocalizations {
   /// **'The street search service answered in a way KetoClub could not read. Please report this.'**
   String get placeSearchFailedProviderChanged;
 
+  /// Heading of the step that names a scanned, pasted or website menu's restaurant, and of the menu screen's card that opens it (issue #651).
+  ///
+  /// In en, this message translates to:
+  /// **'Which restaurant is this?'**
+  String get namePlaceTitle;
+
+  /// No description provided for @namePlaceCardBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick its exact place to put this menu on KetoClub\'s map, for everyone to find.'**
+  String get namePlaceCardBody;
+
+  /// No description provided for @namePlaceCardAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Name the restaurant'**
+  String get namePlaceCardAction;
+
+  /// The menu screen's card once the menu is on the map: the place's name and address (issue #651).
+  ///
+  /// In en, this message translates to:
+  /// **'On the map as {place}.'**
+  String namePlaceCardShared(String place);
+
+  /// No description provided for @namePlaceCardKept.
+  ///
+  /// In en, this message translates to:
+  /// **'Named {place}. This menu stays on this device.'**
+  String namePlaceCardKept(String place);
+
+  /// No description provided for @namePlaceCardChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get namePlaceCardChange;
+
+  /// No description provided for @namePlaceIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{Pick the exact place so the menu lands on the right spot on the map. Your menu has 1 dish.} other{Pick the exact place so the menu lands on the right spot on the map. Your menu has {count} dishes.}}'**
+  String namePlaceIntro(num count);
+
+  /// No description provided for @namePlaceNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Restaurant name'**
+  String get namePlaceNameLabel;
+
+  /// The explicit action that sends the typed name to the place search; nothing is sent while typing (issue #651, D28).
+  ///
+  /// In en, this message translates to:
+  /// **'Search places for “{query}”'**
+  String namePlaceSearchAction(String query);
+
+  /// No description provided for @namePlaceSearchCaption.
+  ///
+  /// In en, this message translates to:
+  /// **'Sends what you typed to Photon, an OpenStreetMap search service.'**
+  String get namePlaceSearchCaption;
+
+  /// No description provided for @namePlaceSearching.
+  ///
+  /// In en, this message translates to:
+  /// **'Searching places…'**
+  String get namePlaceSearching;
+
+  /// No description provided for @namePlaceResultsHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Places that match'**
+  String get namePlaceResultsHeading;
+
+  /// No description provided for @namePlaceNoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'No place found for “{query}”. Check the spelling, or add it by hand.'**
+  String namePlaceNoMatch(String query);
+
+  /// No description provided for @namePlaceAttribution.
+  ///
+  /// In en, this message translates to:
+  /// **'Places from OpenStreetMap'**
+  String get namePlaceAttribution;
+
+  /// No description provided for @namePlaceSearchFailedOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection, so the place search could not run.'**
+  String get namePlaceSearchFailedOffline;
+
+  /// No description provided for @namePlaceSearchFailedTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'The place search took too long to answer. Try again in a moment.'**
+  String get namePlaceSearchFailedTimeout;
+
+  /// No description provided for @namePlaceSearchFailedRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many place searches in a row. Wait a minute, then try again.'**
+  String get namePlaceSearchFailedRateLimited;
+
+  /// No description provided for @namePlaceSearchFailedBackendUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'The place search could not be reached. Check your connection, then try again.'**
+  String get namePlaceSearchFailedBackendUnreachable;
+
+  /// No description provided for @namePlaceSearchFailedProviderChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'The place search service answered in a way KetoClub could not read. Please report this.'**
+  String get namePlaceSearchFailedProviderChanged;
+
+  /// No description provided for @namePlaceAddByHand.
+  ///
+  /// In en, this message translates to:
+  /// **'It is not in the list. Add the place by hand'**
+  String get namePlaceAddByHand;
+
+  /// No description provided for @namePlaceByHandHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Add the place by hand'**
+  String get namePlaceByHandHeading;
+
+  /// No description provided for @namePlaceByHandStreetLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Street and number'**
+  String get namePlaceByHandStreetLabel;
+
+  /// No description provided for @namePlaceBackToList.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the list of places'**
+  String get namePlaceBackToList;
+
+  /// No description provided for @namePlaceCheckingMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking the map…'**
+  String get namePlaceCheckingMap;
+
+  /// No description provided for @namePlaceOnMapNote.
+  ///
+  /// In en, this message translates to:
+  /// **'This restaurant is already on the map with a menu from {date}. Yours will replace it.'**
+  String namePlaceOnMapNote(String date);
+
+  /// No description provided for @namePlaceShareLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Share this menu with everyone. Without this it stays only in your Recent list.'**
+  String get namePlaceShareLabel;
+
+  /// No description provided for @namePlaceShareUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Menus in this language are not shared yet, so this one stays on this device.'**
+  String get namePlaceShareUnavailable;
+
+  /// No description provided for @namePlaceSubmitShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Put it on the map'**
+  String get namePlaceSubmitShare;
+
+  /// No description provided for @namePlaceSubmitKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Save the name'**
+  String get namePlaceSubmitKeep;
+
+  /// No description provided for @namePlaceShareFailedNotConfigured.
+  ///
+  /// In en, this message translates to:
+  /// **'The name is saved. This app has no KetoClub server set up, so the menu was not shared.'**
+  String get namePlaceShareFailedNotConfigured;
+
+  /// No description provided for @namePlaceShareFailedTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'The name is saved. The menu is too large to share.'**
+  String get namePlaceShareFailedTooLarge;
+
+  /// No description provided for @namePlaceShareFailedTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'The name is saved. KetoClub\'s server took too long to answer. Try again in a moment.'**
+  String get namePlaceShareFailedTimeout;
+
+  /// No description provided for @namePlaceShareFailedBackendUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'The name is saved. KetoClub\'s server could not be reached. Check your connection, then try again.'**
+  String get namePlaceShareFailedBackendUnreachable;
+
+  /// No description provided for @namePlaceShareFailedRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'The name is saved. Too many menus shared in a row. Wait a minute, then try again.'**
+  String get namePlaceShareFailedRateLimited;
+
+  /// No description provided for @namePlaceShareFailedRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'The name is saved. KetoClub\'s server did not accept this menu.'**
+  String get namePlaceShareFailedRejected;
+
+  /// No description provided for @namePlaceShareFailedBadResponse.
+  ///
+  /// In en, this message translates to:
+  /// **'The name is saved. KetoClub\'s server answered in a way the app could not read. Please report this.'**
+  String get namePlaceShareFailedBadResponse;
+
+  /// No description provided for @namePlaceDoneShared.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is on the map.'**
+  String namePlaceDoneShared(String name);
+
+  /// No description provided for @namePlaceDoneReplaced.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is on the map, with your menu in place of the last one.'**
+  String namePlaceDoneReplaced(String name);
+
+  /// No description provided for @namePlaceDoneKeptNotShared.
+  ///
+  /// In en, this message translates to:
+  /// **'Named {name}. The menu stays on this device.'**
+  String namePlaceDoneKeptNotShared(String name);
+
+  /// No description provided for @namePlaceDoneKeptConsentOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Named {name}. Analysis by KetoClub\'s server is off in Settings, so the menu stays on this device.'**
+  String namePlaceDoneKeptConsentOff(String name);
+
+  /// No description provided for @namePlaceDoneKeptLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Named {name}. Menus in this language are not shared yet, so the menu stays on this device.'**
+  String namePlaceDoneKeptLanguage(String name);
+
+  /// No description provided for @namePlaceDoneKeptOutsideMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Named {name}. Only places in Israel go on the map, so the menu stays on this device.'**
+  String namePlaceDoneKeptOutsideMap(String name);
+
+  /// No description provided for @namePlaceDoneKeptNoStore.
+  ///
+  /// In en, this message translates to:
+  /// **'Named {name}. This app has no map to share with, so the menu stays on this device.'**
+  String namePlaceDoneKeptNoStore(String name);
+
   /// No description provided for @discoveryLocating.
   ///
   /// In en, this message translates to:

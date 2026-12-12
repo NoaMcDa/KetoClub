@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/models/menu.dart';
+import 'package:ketoclub/models/place.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/community/menu_store_client.dart';
 
@@ -95,6 +96,55 @@ void main() {
       expect(json['venue_name'], equals('Inventa'));
       expect(json['city'], equals('Tel Aviv'));
       expect(json['menu'], equals(_menu.toJson()));
+    });
+
+    test('without a place writes no place keys, as before issue #651', () {
+      // Act
+      final json = MenuUpload(ref: _ref, menu: _menu).toJson();
+
+      // Assert
+      for (final key in <String>[
+        'latitude',
+        'longitude',
+        'address',
+        'place_id',
+      ]) {
+        expect(json.containsKey(key), isFalse, reason: key);
+      }
+    });
+
+    test('with a place keys the menu by the place and names it, in the '
+        "backend's field names (issue #651, #652)", () {
+      // Arrange
+      const scan = VenueRef(source: MenuSource.scan, platformId: 'scan/ab12');
+      const place = RestaurantPlace(
+        id: 'osm:node/42',
+        name: 'Inventa',
+        address: 'Herzl 10, Tel Aviv',
+        city: 'Tel Aviv',
+        latitude: 32.0625,
+        longitude: 34.7698,
+      );
+
+      // Act
+      final json = MenuUpload(
+        ref: scan,
+        venueName: place.name,
+        city: place.city,
+        menu: _menu,
+        place: place,
+      ).toJson();
+
+      // Assert
+      expect(json['source'], 'scan');
+      expect(json['platform_id'], 'place/osm:node/42');
+      expect(json['latitude'], 32.0625);
+      expect(json['longitude'], 34.7698);
+      expect(json['address'], 'Herzl 10, Tel Aviv');
+      expect(json['place_id'], 'osm:node/42');
+      expect(json['venue_name'], 'Inventa');
+      // Nothing that names the sender (D24).
+      expect(jsonEncode(json), isNot(contains('install')));
     });
 
     test('drops the analysis options and keeps everything else', () {

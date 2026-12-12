@@ -4,9 +4,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/models/failures.dart';
 import 'package:ketoclub/models/menu.dart';
+import 'package:ketoclub/models/place.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/classifier/menu_classifier.dart';
 import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
+import 'package:ketoclub/services/storage/visit_history_store.dart';
 import 'package:ketoclub/state/menu_controller.dart';
 import 'package:ketoclub/utils/venue_route.dart';
 
@@ -302,12 +304,30 @@ void main() {
       classifier = FakeMenuClassifier()..respondWith(_analysis('Steak', 'm1'));
       settings = FakeSettingsStore();
       store = FakeMenuStoreClient();
+      // A menu the user put on the map (issue #651): the only kind that
+      // uploads on open.
+      final history = FakeVisitHistoryStore(FakeClock(DateTime.utc(2026)))
+        ..seed(
+          VisitEntry(
+            ref: _storableRef,
+            firstOpenedAt: DateTime.utc(2025),
+            lastOpenedAt: DateTime.utc(2025),
+            openCount: 1,
+            place: const RestaurantPlace(
+              id: 'osm:node/42',
+              name: 'Vitrina',
+              latitude: 32.06,
+              longitude: 34.77,
+            ),
+            placeShared: true,
+          ),
+        );
       controller = MenuController(
         repository,
         classifier,
         settings,
         FakeNotesStore(),
-        FakeVisitHistoryStore(FakeClock(DateTime.utc(2026))),
+        history,
         store,
       );
     });

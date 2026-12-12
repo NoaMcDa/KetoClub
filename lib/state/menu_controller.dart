@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/models/failures.dart';
 import 'package:ketoclub/models/menu.dart';
+import 'package:ketoclub/models/place.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/classifier/classifier_router.dart';
 import 'package:ketoclub/services/classifier/menu_classifier.dart';
@@ -14,6 +15,7 @@ import 'package:ketoclub/services/storage/menu_cache.dart';
 import 'package:ketoclub/services/storage/notes_store.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
 import 'package:ketoclub/services/storage/visit_history_store.dart';
+import 'package:ketoclub/state/name_place_controller.dart';
 import 'package:ketoclub/utils/constants.dart';
 import 'package:ketoclub/utils/dish_kind.dart';
 import 'package:ketoclub/utils/menu_name.dart';
@@ -144,6 +146,12 @@ final class MenuController extends ChangeNotifier {
   /// The city the visit history holds for the open venue; see
   /// [historyCity].
   String? _historyCity;
+
+  /// The restaurant the user picked for the open menu; see [place].
+  RestaurantPlace? _place;
+
+  /// Whether the user shared the open menu at [_place]; see [placeShared].
+  bool _placeShared = false;
 
   /// The upload [open] last started, or an already-complete future when
   /// none has been; see [lastUpload].
@@ -293,6 +301,37 @@ final class MenuController extends ChangeNotifier {
   /// The city the visit history remembers for the open venue (issue #307),
   /// read and refreshed exactly as [historyName]; null when none is known.
   String? get historyCity => _historyCity;
+
+  /// The restaurant the user picked for the open menu with [namePlace]
+  /// (issue #651), as the visit history remembers it; null when none was
+  /// picked, and before [open] has read the history.
+  RestaurantPlace? get place => _place;
+
+  /// Whether the user shared the open menu with everyone at [place]
+  /// (issue #651); false without a [place].
+  bool get placeShared => _place != null && _placeShared;
+
+  /// Whether the open menu can be named after its restaurant (issue #651):
+  /// a menu is loaded, it came from a scan, a paste or a website
+  /// ([isStorableSource]), and this build has a menu store, which is the
+  /// map the step puts it on.
+  bool get canNamePlace {
+    final ref = _ref;
+    return _menu != null &&
+        ref != null &&
+        isStorableSource(ref.source) &&
+        _menuStore.isConfigured;
+  }
+
+  /// Whether the open menu could be shared once named (issue #651): it can
+  /// be named ([canNamePlace]) and is in a language an engine answers
+  /// (D40); a menu in any other language is never stored.
+  bool get canSharePlace {
+    final menu = _menu;
+    return canNamePlace &&
+        menu != null &&
+        unservedLanguageFailure(menu) == null;
+  }
 
   /// Whether [open] has been called (issue #457). Until then a screen
   /// names the venue from its opener's hint; from then on [historyName]
@@ -927,6 +966,10 @@ final class MenuController extends ChangeNotifier {
     final knownCity = _renamed
         ? _historyCity
         : openHint?.city ?? previous?.city;
+    // The place the user picked for this menu (issue #651) lives in its
+    // visit, never on the menu, so the ref stays the content's (D23).
+    _place = previous?.place;
+    _placeShared = previous?.placeShared ?? false;
     if (knownName != _historyName || knownCity != _historyCity) {
       _historyName = knownName;
       _historyCity = knownCity;
@@ -1053,9 +1096,12 @@ final class MenuController extends ChangeNotifier {
     _historyCity = city ?? previous?.city;
 
     // A Wolt, 10bis, Tabit or Ontopo menu never goes to the shared store
-    // (D39, #603), nor one in a language no engine answers yet (D40).
+    // (D39, #603), nor one in a language no engine answers yet (D40), nor
+    // one the user has not put on the map at a place (#651).
     if (!_menuStore.isConfigured || !isStorableSource(ref.source)) return;
     if (unservedLanguageFailure(menu) != null) return;
+    final place = _place;
+    if (place == null || !_placeShared || !place.canGoOnMap) return;
     final consentGiven = (await _settings.read()).estimationConsentGiven;
     if (!consentGiven || !_isCurrent(generation)) return;
     // Only an analysis that counts (a Keton one) is news: a rules
@@ -1072,24 +1118,103 @@ final class MenuController extends ChangeNotifier {
     // both (D24, D25); only an analysis that counts made here since is
     // news.
     if (analysedByFetch && !fresh) return;
-    if (previous != null && !fresh && !newer) return;
-    _startUpload(ref, menu, counted);
+    if (!fresh && !newer) return;
+    _startUpload(_placeUpload(ref, menu, place, counted));
   }
 
-  /// Sends [menu] and [analysis] (null when none that counts was made)
-  /// to the shared menu store under [historyName] and [historyCity], in
-  /// the background; [lastUpload] tracks it.
-  void _startUpload(VenueRef ref, Menu menu, MenuAnalysed? analysis) {
-    final upload = MenuUpload(
-      ref: ref,
-      venueName: _historyName,
-      city: _historyCity,
-      menu: menu,
-      analysis: analysis,
-    );
+  /// The upload of [menu] at [place], the restaurant the user picked
+  /// (issue #651), named after it, with [analysis] (null when none that
+  /// counts was made).
+  static MenuUpload _placeUpload(
+    VenueRef ref,
+    Menu menu,
+    RestaurantPlace place,
+    MenuAnalysed? analysis,
+  ) => MenuUpload(
+    ref: ref,
+    venueName: place.name,
+    city: place.city,
+    menu: menu,
+    analysis: analysis,
+    place: place,
+  );
+
+  /// Sends [upload] to the shared menu store in the background;
+  /// [lastUpload] tracks it.
+  void _startUpload(MenuUpload upload) {
     final pending = _menuStore.upload(upload).then((_) {});
     _lastUpload = pending;
     unawaited(pending);
+  }
+
+  /// The open menu's analysis when it counts (a Keton one), else null:
+  /// the only analysis that ever travels with an upload.
+  MenuAnalysed? get _countedAnalysis {
+    final analysis = _analysis;
+    return analysis is MenuAnalysed && analysis.engine.countsAsAnalysis
+        ? analysis
+        : null;
+  }
+
+  /// Names the open menu after the restaurant [place] the user picked
+  /// (issue #651) and, when [share], puts it on KetoClub's map.
+  ///
+  /// The place, and whether it is shared, are kept in the menu's visit
+  /// ([VisitHistoryStore.setPlace]), which names the visit after the
+  /// place; [historyName], [historyCity], [place] and [placeShared] follow
+  /// and listeners are told. The menu's reference is untouched (D23).
+  ///
+  /// It is shared only when [share] is ticked, this build has a menu
+  /// store, the place lies on the map ([RestaurantPlace.canGoOnMap]), the
+  /// menu is in a language an engine answers (D40) and the user's analysis
+  /// consent is on (D24, D42); otherwise the answer is a
+  /// [PlaceNamedOnDevice] naming the first of those that failed. A shared
+  /// menu is uploaded at once, keyed by the place, with the analysis only
+  /// when it counts, and the answer is the store's: [PlaceNamedAndShared]
+  /// or [PlaceShareFailed]. From then on [open] sends it again whenever
+  /// it has a newer analysis that counts. Never throws.
+  Future<PlaceNamingOutcome> namePlace(
+    RestaurantPlace place, {
+    required bool share,
+  }) async {
+    final ref = _ref;
+    final menu = _menu;
+    if (ref == null || menu == null) {
+      return const PlaceNamedOnDevice(PlaceKeptReason.notShared);
+    }
+    final consentGiven = (await _settings.read()).estimationConsentGiven;
+    final kept = !share
+        ? PlaceKeptReason.notShared
+        : !_menuStore.isConfigured || !isStorableSource(ref.source)
+        ? PlaceKeptReason.noStore
+        : unservedLanguageFailure(menu) != null
+        ? PlaceKeptReason.languageNotServed
+        : !place.canGoOnMap
+        ? PlaceKeptReason.outsideMap
+        : !consentGiven
+        ? PlaceKeptReason.consentOff
+        : null;
+    await _history.setPlace(ref, place, shared: kept == null);
+    // Superseded or disposed meanwhile: the history holds the place, and
+    // the upload below still goes; only this screen's state is not moved.
+    if (ref == _ref && !_disposed) {
+      _place = place;
+      _placeShared = kept == null;
+      _historyName = place.name;
+      _historyCity = place.city ?? _historyCity;
+      _renamed = true;
+      notifyListeners();
+    }
+    if (kept != null) return PlaceNamedOnDevice(kept);
+
+    final pending = _menuStore.upload(
+      _placeUpload(ref, menu, place, _countedAnalysis),
+    );
+    _lastUpload = pending.then((_) {});
+    return switch (await pending) {
+      MenuStored(:final created) => PlaceNamedAndShared(created: created),
+      MenuStoreFailed(:final reason) => PlaceShareFailed(reason),
+    };
   }
 
   /// Whether the open menu is a scanned one, whose name and city the user
@@ -1101,11 +1226,11 @@ final class MenuController extends ChangeNotifier {
   /// trimmed and an empty one becomes null, which clears it.
   ///
   /// Writes the visit history, updates [historyName] and [historyCity],
-  /// and tells listeners. Then, when the user consents to analysis,
-  /// the menu store is configured and a menu is loaded, uploads the menu
-  /// again under the new name and city ([lastUpload] tracks it), with the
-  /// analysis only when it counts (a Keton one). A no-op before
-  /// [open].
+  /// and tells listeners. A no-op before [open].
+  ///
+  /// The name and city are this device's own label for the menu: nothing
+  /// is uploaded (issue #651). What the map shows is the restaurant the
+  /// user picked with [namePlace], under that place's own name.
   Future<void> renameVisit({
     required String? name,
     required String? city,
@@ -1119,21 +1244,6 @@ final class MenuController extends ChangeNotifier {
     _historyCity = cleanCity;
     _renamed = true;
     notifyListeners();
-
-    final menu = _menu;
-    if (menu == null || !_menuStore.isConfigured) return;
-    // Never uploaded in a language no engine answers yet (D40).
-    if (unservedLanguageFailure(menu) != null) return;
-    final appSettings = await _settings.read();
-    if (!appSettings.estimationConsentGiven) return;
-    final analysis = _analysis;
-    _startUpload(
-      ref,
-      menu,
-      analysis is MenuAnalysed && analysis.engine.countsAsAnalysis
-          ? analysis
-          : null,
-    );
   }
 
   /// The venue the open menu belongs to: the one last passed to [open],
@@ -1201,6 +1311,17 @@ final class MenuController extends ChangeNotifier {
       yellowCount: counts.yellow,
       redCount: counts.red,
     );
+    // The restaurant the user picked goes with the menu (issue #651).
+    final place = _place ?? previous?.place;
+    if (place != null) {
+      await _history.setPlace(
+        newRef,
+        place,
+        shared: _place != null ? _placeShared : previous?.placeShared ?? false,
+      );
+      // Naming a place renames the visit; the name it had stays.
+      await _history.rename(newRef, name: name, city: city);
+    }
     if (newRef != oldRef) {
       // Written before the first reading is forgotten, so an interruption
       // leaves the scan listed twice rather than not at all.
