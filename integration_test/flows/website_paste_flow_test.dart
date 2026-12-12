@@ -119,7 +119,7 @@ void main() {
         cache: FlowForgetfulMenuCache(),
         clock: fakes.clock,
       );
-      await pumpApp(tester, fakes);
+      await pumpAppOnExplore(tester, fakes);
 
       // Act: paste the homepage and open it.
       await enterText(tester, _homepage);

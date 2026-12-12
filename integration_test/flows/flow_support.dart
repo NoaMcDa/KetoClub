@@ -35,6 +35,7 @@ import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/models/failures.dart';
 import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/place.dart';
+import 'package:ketoclub/models/restaurant.dart';
 import 'package:ketoclub/models/scanned_menu.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/classifier/heuristic_menu_classifier.dart';
@@ -57,6 +58,7 @@ import 'package:ketoclub/services/platform/menu_sharer.dart';
 import 'package:ketoclub/services/platform/page_picker.dart';
 import 'package:ketoclub/services/platform/qr_scanner.dart';
 import 'package:ketoclub/services/platform/scan_budget.dart';
+import 'package:ketoclub/services/restaurant/restaurant_map_service.dart';
 import 'package:ketoclub/services/storage/install_id_store.dart';
 import 'package:ketoclub/services/storage/menu_cache.dart';
 import 'package:ketoclub/services/storage/notes_store.dart';
@@ -81,6 +83,38 @@ import 'package:ketoclub/widgets/venue_grid.dart';
 Future<void> pumpApp(WidgetTester tester, FakeAppDependencies fakes) async {
   await tester.pumpWidget(KetoClubApp(dependencies: fakes.dependencies));
   await tester.pumpAndSettle();
+}
+
+/// Opens Explore from the map (issue #653) and settles: the link on the
+/// map's card when the build has no store of restaurants, which is every
+/// flow's but the map's own. Explore was the first tab before the map.
+///
+/// The link is taken by its first match: at 1080px and wider (`flutter
+/// drive` opens a 1600px window) the List beside the map offers it too.
+Future<void> openExplore(WidgetTester tester) async {
+  await tester.tap(find.text(_l10n(tester).mapExploreLink).first);
+  await tester.pumpAndSettle();
+}
+
+/// The strings of the language the app is showing.
+AppLocalizations _l10n(WidgetTester tester) =>
+    AppLocalizations.of(tester.element(find.byType(Navigator).first))!;
+
+/// Pumps the whole app over [fakes] and opens Explore ([openExplore]): the
+/// start of every flow that began on Explore while it was the first tab.
+Future<void> pumpAppOnExplore(
+  WidgetTester tester,
+  FakeAppDependencies fakes,
+) async {
+  await pumpApp(tester, fakes);
+  await openExplore(tester);
+}
+
+/// Taps the Map tab and opens Explore again: what "back to Explore" is
+/// since the map took the first tab (issue #653).
+Future<void> backToExplore(WidgetTester tester) async {
+  await tapAndSettle(tester, navDestination(_l10n(tester).mapNavLabel));
+  await openExplore(tester);
 }
 
 /// Types [text] into the first text field on screen and settles.
@@ -265,6 +299,11 @@ final class FakeAppDependencies {
   /// HTTP client (see [wireBackendBuild]).
   VenueSearchService? venueSearchOverride;
 
+  /// The restaurants on the map (issue #653): none by default, as in a
+  /// build with no backend, so the map shows its no-restaurants card and
+  /// its link to Explore. A map flow sets a [FlowFakeRestaurantMapService].
+  RestaurantMapService restaurantMapService = const NoRestaurantMapService();
+
   /// Whether the app is told it has a KetoClub backend (issues #330,
   /// #331). False by default, the no-backend build's value — in which the
   /// Scan tab reads no photographs (D32): a flow that picks pages sets it,
@@ -293,6 +332,7 @@ final class FakeAppDependencies {
     menuStoreClient: menuStoreClient,
     placeSearchService: placeSearchService,
     scanImprovementClient: scanImprovementClient,
+    restaurantMapService: restaurantMapService,
     scanBudget:
         scanBudgetOverride ?? const ScanBudget(downscaler: NoImageDownscaler()),
   );
@@ -1591,4 +1631,50 @@ void wireBackendBuild(FakeAppDependencies fakes, http.Client client) {
       client: client,
       runsInBrowser: false,
     );
+}
+
+/// A [RestaurantMapService] answering from a fixed list (issue #653): every
+/// area gets the [restaurants] inside it, in one page, and a read gets the
+/// [details] entry for its reference, else `notFound`.
+final class FlowFakeRestaurantMapService implements RestaurantMapService {
+  /// Creates the service over [restaurants] and [details].
+  new({required this.restaurants, this.details = const {}});
+
+  /// Every restaurant the store holds.
+  final List<Restaurant> restaurants;
+
+  /// What a read answers, by reference.
+  final Map<VenueRef, RestaurantDetail> details;
+
+  /// Every area asked for, in order.
+  final List<MapArea> areas = <MapArea>[];
+
+  /// Every reference read, in order.
+  final List<VenueRef> reads = <VenueRef>[];
+
+  @override
+  bool get isConfigured => true;
+
+  @override
+  Future<RestaurantsResult> inArea(
+    MapArea area, {
+    int limit = restaurantsPageLimit,
+    int offset = 0,
+  }) async {
+    areas.add(area);
+    return RestaurantsFound([
+      for (final restaurant in restaurants)
+        if (area.contains(restaurant.latitude, restaurant.longitude))
+          restaurant,
+    ]);
+  }
+
+  @override
+  Future<RestaurantResult> read(VenueRef ref) async {
+    reads.add(ref);
+    final detail = details[ref];
+    return detail == null
+        ? const RestaurantMapFailed(RestaurantMapFailureReason.notFound)
+        : RestaurantRead(detail);
+  }
 }

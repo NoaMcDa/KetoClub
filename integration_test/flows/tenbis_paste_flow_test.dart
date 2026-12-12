@@ -97,7 +97,7 @@ void main() {
       expect(mapped, isA<MenuFetched>(), reason: 'fixture shape drifted');
       final fakes = FakeAppDependencies();
       fakes.repository.stub(_ref, mapped);
-      await pumpApp(tester, fakes);
+      await pumpAppOnExplore(tester, fakes);
 
       // Act: paste the 10bis URL and open it.
       await enterText(tester, _tenBisUrl);

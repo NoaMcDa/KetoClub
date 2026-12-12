@@ -104,7 +104,7 @@ void main() {
         );
         final fakes = FakeAppDependencies();
         wireBackendBuild(fakes, network.client);
-        await pumpApp(tester, fakes);
+        await pumpAppOnExplore(tester, fakes);
 
         // Act: paste the homepage on Explore and open it.
         await enterText(tester, _homepage);

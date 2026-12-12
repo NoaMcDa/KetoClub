@@ -146,7 +146,7 @@ void main() {
           HeuristicMenuClassifier(clock: fakes.clock),
           connectivity,
         );
-        await pumpApp(tester, fakes);
+        await pumpAppOnExplore(tester, fakes);
 
         // Act: open the venue directly.
         await enterText(
@@ -197,7 +197,7 @@ void main() {
           HeuristicMenuClassifier(clock: fakes.clock),
           connectivity,
         );
-        await pumpApp(tester, fakes);
+        await pumpAppOnExplore(tester, fakes);
 
         // Act: open the venue directly.
         await enterText(

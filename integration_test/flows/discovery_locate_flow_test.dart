@@ -108,7 +108,7 @@ void main() {
             ),
           ),
         );
-        await pumpApp(tester, fakes);
+        await pumpAppOnExplore(tester, fakes);
 
         // Assert: before locating, the header invites a tap and the page
         // carries exactly one location action (issue #228).
