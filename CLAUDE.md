@@ -609,6 +609,9 @@ ml/                            # Keton's training code (D31, #513): untracked ex
 docs/KETON_EVAL.md             # the served Keton path scored on dev, test and gold (#533)
 docs/KETON_BUDGET.md           # Keton's measured latency and memory, the chosen defaults (#532, #552)
 docs/KETON_HOSTING_FIT.md      # which free tiers fit Keton, on paper (#537)
+docs/DEPLOY_CLOUD_RUN.md       # the Cloud Run guide and its cost cap (#666), never yet run
+deploy/cloud-run/              # its image, scripts (config.sh holds the cap) and the kill
+                               # switch (a Cloud Run function); check.sh is a CI job
 docs/MODEL_RELEASE.md          # naming, gate, publishing, pinning and rollback of a bundle (#538)
 docs/KETON_ON_PHONE.md         # a desktop simulation of Keton on a phone, int8 (#508)
 docs/OCR_RESEARCH.md           # the free Hebrew readers measured (#505)
@@ -1228,6 +1231,11 @@ Built, but not confirmed end to end, and not to be reported as done:
   bake-off measured Surya's gain, were not posted. The app's replacement is
   evidenced by fakes and a faked backend. Whether a free host reads a page
   fast enough is what #562 will measure.
+- **The Cloud Run deployment and its cost cap (#666) have never met Google
+  Cloud.** `deploy/cloud-run/` was run only against a stand-in `gcloud`, and
+  its image was started only on a Linux machine (without its Tesseract
+  layer, and with a stand-in Keton bundle); no budget notification has
+  reached the kill switch. `docs/DEPLOY_CLOUD_RUN.md` §9 lists what is owed.
 - **No human has reviewed this code.**
 - The three colour pairs that failed WCAG AA contrast (green-on-green at
   4.08:1, light `ink3`-on-bg at 2.78:1, dark `ink3`-on-bg at 4.02:1) were

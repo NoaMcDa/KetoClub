@@ -128,6 +128,27 @@ PlatformId = Annotated[
 ]
 
 
+ISRAEL_MIN_LATITUDE: Final = 29.4
+ISRAEL_MAX_LATITUDE: Final = 33.4
+ISRAEL_MIN_LONGITUDE: Final = 34.2
+ISRAEL_MAX_LONGITUDE: Final = 35.9
+"""The box an uploaded restaurant's coordinates must fall in (#652): the same
+box as the street search's ``app.services.places.ISRAEL_BBOX``, a test pins
+them equal. A sanity check, not a border: it refuses a swapped pair (a
+longitude of 32 is in the sea off Libya), a zero pair and any place outside
+the country the app serves, and admits a sliver of the neighbours, which the
+place search the client picks from (#650, #651) never answers anyway."""
+
+Latitude = Annotated[
+    float,
+    Field(ge=ISRAEL_MIN_LATITUDE, le=ISRAEL_MAX_LATITUDE, allow_inf_nan=False),
+]
+Longitude = Annotated[
+    float,
+    Field(ge=ISRAEL_MIN_LONGITUDE, le=ISRAEL_MAX_LONGITUDE, allow_inf_nan=False),
+]
+
+
 class MenuUploadRequest(BaseModel):
     """Request body for ``POST /v1/menus`` (#310): one menu a user opened.
 
@@ -141,6 +162,13 @@ class MenuUploadRequest(BaseModel):
     top-level numeric ``score`` in it is the only value the backend reads
     out of it. A null ``venue_name``, ``city`` or ``analysis`` never erases
     what an earlier upload stored.
+
+    ``latitude``/``longitude``, ``address`` and ``place_id`` (#652) name the
+    restaurant's place, as the client picked it (#651): the restaurant's
+    coordinates, never the device's. The pair comes together or not at all
+    and must lie in the Israel box above. Like the name, a null never
+    erases a stored value. Without coordinates a menu is stored as before
+    and never appears on the map.
     """
 
     source: MenuStoreSource
@@ -149,6 +177,16 @@ class MenuUploadRequest(BaseModel):
     city: str | None = Field(default=None, max_length=200)
     menu: dict[str, Any]
     analysis: dict[str, Any] | None = None
+    latitude: Latitude | None = None
+    longitude: Longitude | None = None
+    address: str | None = Field(default=None, max_length=300)
+    place_id: str | None = Field(default=None, max_length=200)
+
+    @model_validator(mode="after")
+    def _coordinates_come_in_pairs(self) -> "MenuUploadRequest":
+        if (self.latitude is None) != (self.longitude is None):
+            raise ValueError("latitude and longitude come together or not at all")
+        return self
 
 
 class MenuStoredResponse(BaseModel):
@@ -174,6 +212,70 @@ class StoredMenuResponse(BaseModel):
     score: float | None
     first_seen_at: datetime
     last_seen_at: datetime
+    submission_count: int
+
+
+# --- #652: the map's restaurants ----------------------------------------------
+
+RESTAURANTS_DEFAULT_LIMIT: Final = 100
+RESTAURANTS_MAX_LIMIT: Final = 200
+RESTAURANTS_MAX_OFFSET: Final = 2000
+"""How far ``GET /v1/restaurants`` pages: a map that needs more than 2,200
+pins in one box should zoom in, and a deeper page would only scan more
+rows."""
+
+VerdictFilter = Literal["orderAsIs", "modifiable"]
+"""``GET /v1/restaurants?verdict=``: a restaurant with at least one *food*
+dish of that verdict (``nonKeto`` is not a filter: nobody looks for one)."""
+
+
+class RestaurantCounts(BaseModel):
+    """A restaurant's food-only verdict counts (D21): ``VerdictCounts``."""
+
+    green: int
+    yellow: int
+    hidden_carb_yellow: int
+    red: int
+
+
+class RestaurantSummary(BaseModel):
+    """One restaurant on the map: a stored menu that has coordinates.
+
+    ``score`` and ``counts`` are the server's own food-only reduction of the
+    stored analysis (D21), null together when there is no analysis this
+    server can read. ``name`` is the stored ``venue_name``. No field names
+    who uploaded it.
+    """
+
+    source: MenuStoreSource
+    platform_id: str
+    name: str | None
+    city: str | None
+    address: str | None
+    place_id: str | None
+    latitude: float
+    longitude: float
+    score: float | None
+    counts: RestaurantCounts | None
+    dish_count: int
+    last_seen_at: datetime
+
+
+class RestaurantsResponse(BaseModel):
+    """A successful ``GET /v1/restaurants``: one page, best score first.
+    ``next_offset`` is the ``offset`` of the next page, null on the last."""
+
+    restaurants: list[RestaurantSummary]
+    next_offset: int | None
+
+
+class RestaurantResponse(RestaurantSummary):
+    """A successful ``GET /v1/restaurants/{source}/{platform_id}``: the
+    summary, the stored menu and the analysis the counts were read from."""
+
+    menu: dict[str, Any]
+    analysis: dict[str, Any] | None
+    first_seen_at: datetime
     submission_count: int
 
 

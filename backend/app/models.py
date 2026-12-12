@@ -14,7 +14,7 @@ limiter and nothing else. ``stored_menus`` in particular is keyed by venue.
 
 from datetime import datetime
 
-from sqlalchemy import DateTime, Float, Integer, String, Text
+from sqlalchemy import DateTime, Float, Index, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
@@ -38,13 +38,29 @@ class StoredMenu(Base):
     when an upload carries one; ``venue_name`` and ``city`` likewise keep
     their last non-null value. ``dish_count`` is counted from the menu's
     ``categories[*].dishes``; ``score`` is copied from a top-level numeric
-    ``score`` in the analysis and is otherwise null — the backend computes
-    neither verdicts nor scores. ``first_seen_at`` / ``last_seen_at`` are
+    ``score`` in the analysis and is otherwise null; the backend computes
+    no verdicts, and its own food-only score is ``food_score`` below.
+    ``first_seen_at`` / ``last_seen_at`` are
     naive UTC timestamps and
     ``submission_count`` counts uploads, not distinct installs.
+
+    **The map's columns (#652).** ``latitude``, ``longitude``, ``address``
+    and ``place_id`` name the restaurant's place. The server learns none of
+    them on its own (D39: it reads nothing from Wolt or 10bis): only an
+    upload carries them, and like ``venue_name`` a null never erases a stored
+    value. A row with no coordinates is never served by ``/v1/restaurants``.
+    ``food_green``, ``food_yellow``, ``food_hidden_carb_yellow``,
+    ``food_red`` and ``food_score`` are the served analysis reduced through
+    ``app.keto.score.VerdictCounts.of`` (food only, D21), so the area query
+    can filter and order in SQL. They are derived, never sent by a client,
+    and recomputed whenever ``counts_version`` differs from the current
+    keto code's (``app.services.menu_store.COUNTS_VERSION``), so a change of
+    vocabulary reaches every row at the next start. A dish's kind is still
+    computed, never stored.
     """
 
     __tablename__ = "stored_menus"
+    __table_args__ = (Index("ix_stored_menus_location", "latitude", "longitude"),)
 
     source: Mapped[str] = mapped_column(String(16), primary_key=True)
     platform_id: Mapped[str] = mapped_column(String(512), primary_key=True)
@@ -57,6 +73,18 @@ class StoredMenu(Base):
     first_seen_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
     last_seen_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
     submission_count: Mapped[int] = mapped_column(Integer, nullable=False)
+    # --- #652: the restaurant's place, from the upload only -------------------
+    latitude: Mapped[float | None] = mapped_column(Float, nullable=True)
+    longitude: Mapped[float | None] = mapped_column(Float, nullable=True)
+    address: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    place_id: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    # --- #652: food-only counts and score, derived on the server --------------
+    food_green: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    food_yellow: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    food_hidden_carb_yellow: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    food_red: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    food_score: Mapped[float | None] = mapped_column(Float, nullable=True)
+    counts_version: Mapped[str | None] = mapped_column(String(16), nullable=True)
 
 
 class AnalysisCache(Base):

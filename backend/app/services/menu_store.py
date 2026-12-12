@@ -16,21 +16,33 @@ The read/write shape is ``app.services.analysis_cache``'s: sync functions
 over a session obtained from ``app.db.get_session``, called from the async
 route through ``run_in_threadpool``. Timestamps are stored naive UTC, and
 ``now`` is always passed in so tests move time without sleeping.
+
+**The map (#652).** A row may carry its restaurant's place (coordinates,
+address, place id), which only an upload supplies. Every write also reduces
+the served analysis to food-only counts and a score through
+:meth:`app.keto.score.VerdictCounts.of` (D21) and keeps them on the row, so
+:func:`in_area` filters and orders in SQL; :func:`refresh_counts` redoes that
+at startup for every row written under older keto code.
 """
 
+import hashlib
 import json
 import math
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
 from datetime import UTC, datetime
+from functools import cache
+from pathlib import Path
 from typing import Any, Final
 
 from pydantic import TypeAdapter, ValidationError
-from sqlalchemy import Engine, delete
+from sqlalchemy import Engine, delete, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.db import get_session
-from app.keto.models import AnalysisEngine
+from app.keto.models import AnalysisEngine, Menu, MenuAnalysed
+from app.keto.score import VerdictCounts
 from app.models import StoredMenu
 
 _ENGINE: Final = TypeAdapter[Any](AnalysisEngine)
@@ -112,6 +124,76 @@ def score_of(analysis: dict[str, Any] | None) -> float | None:
     return as_float if math.isfinite(as_float) else None
 
 
+_KETO_DIR: Final = Path(__file__).resolve().parent.parent / "keto"
+
+
+@cache
+def counts_version() -> str:
+    """A fingerprint of the code the food-only counts are computed with.
+
+    The SHA-256 of every source file and ``vocabulary.json`` in
+    ``app/keto`` (sorted by name), cut to 16 hex characters. Any change
+    there, the dish-kind vocabulary or the score weights included, gives a
+    new version, so :func:`refresh_counts` recomputes every row at the next
+    start. It over-triggers on a change that moves no count, which costs
+    one pass over the table and nothing else.
+    """
+    digest = hashlib.sha256()
+    for path in sorted(_KETO_DIR.glob("*")):
+        if path.suffix in {".py", ".json"}:
+            digest.update(path.name.encode())
+            digest.update(path.read_bytes())
+    return digest.hexdigest()[:16]
+
+
+def food_counts(menu_json: str, analysis_json: str | None) -> VerdictCounts | None:
+    """The food-only verdict counts of a stored row (D21), or None.
+
+    The analysis is the one ``GET`` serves (:func:`served_analysis`), so a
+    retired engine counts nothing. None when there is no such analysis, or
+    when the menu or the analysis does not read as the Dart ``Menu`` /
+    ``MenuAnalysed`` (an upload is stored as-is and need not); the counts
+    are :meth:`VerdictCounts.of`'s, never a formula of this module's.
+    """
+    analysis = served_analysis(analysis_json)
+    if analysis is None:
+        return None
+    try:
+        menu = Menu.model_validate(from_json(menu_json))
+        analysed = MenuAnalysed.model_validate(analysis)
+    except ValidationError:
+        return None
+    return VerdictCounts.of(menu, analysed)
+
+
+def _set_counts(row: StoredMenu) -> None:
+    """Recompute ``row``'s food-only columns from its menu and analysis."""
+    counts = food_counts(row.menu_json, row.analysis_json)
+    row.food_green = None if counts is None else counts.green
+    row.food_yellow = None if counts is None else counts.yellow
+    row.food_hidden_carb_yellow = None if counts is None else counts.hidden_carb_yellow
+    row.food_red = None if counts is None else counts.red
+    row.food_score = None if counts is None else counts.score
+    row.counts_version = counts_version()
+
+
+def stored_counts(row: StoredMenu) -> VerdictCounts | None:
+    """The food-only counts :func:`_set_counts` kept on ``row``, or None."""
+    if (
+        row.food_green is None
+        or row.food_yellow is None
+        or row.food_hidden_carb_yellow is None
+        or row.food_red is None
+    ):
+        return None
+    return VerdictCounts(
+        green=row.food_green,
+        yellow=row.food_yellow,
+        hidden_carb_yellow=row.food_hidden_carb_yellow,
+        red=row.food_red,
+    )
+
+
 def _existing(session: Session, source: str, platform_id: str) -> StoredMenu | None:
     """The stored row for the key, if any. A seam for the insert-race test."""
     return session.get(StoredMenu, (source, platform_id))
@@ -127,6 +209,10 @@ def upsert(
     menu: dict[str, Any],
     analysis: dict[str, Any] | None,
     now: datetime,
+    latitude: float | None = None,
+    longitude: float | None = None,
+    address: str | None = None,
+    place_id: str | None = None,
 ) -> tuple[bool, int]:
     """Insert or refresh the row for ``(source, platform_id)``.
 
@@ -136,6 +222,10 @@ def upsert(
     more upload; its ``menu_json`` and ``dish_count`` are always replaced,
     while ``venue_name``, ``city``, ``analysis_json`` and ``score`` are
     replaced only when this upload carries an analysis (or a name, a city).
+    The place (#652) is kept the same way: ``latitude`` and ``longitude``
+    are replaced together when this upload carries them, ``address`` and
+    ``place_id`` each when it carries one. The food-only counts are
+    recomputed from the row as written.
 
     Two first uploads of one venue racing each other both see no row; the
     loser's insert fails the primary key and is retried once as an update.
@@ -151,21 +241,25 @@ def upsert(
     def _write(session: Session) -> tuple[bool, int]:
         row = _existing(session, source, platform_id)
         if row is None:
-            session.add(
-                StoredMenu(
-                    source=source,
-                    platform_id=platform_id,
-                    venue_name=venue_name,
-                    city=city,
-                    menu_json=menu_json,
-                    analysis_json=analysis_json,
-                    dish_count=dish_count,
-                    score=score,
-                    first_seen_at=stamp,
-                    last_seen_at=stamp,
-                    submission_count=1,
-                )
+            row = StoredMenu(
+                source=source,
+                platform_id=platform_id,
+                venue_name=venue_name,
+                city=city,
+                menu_json=menu_json,
+                analysis_json=analysis_json,
+                dish_count=dish_count,
+                score=score,
+                first_seen_at=stamp,
+                last_seen_at=stamp,
+                submission_count=1,
+                latitude=latitude if longitude is not None else None,
+                longitude=longitude if latitude is not None else None,
+                address=address,
+                place_id=place_id,
             )
+            _set_counts(row)
+            session.add(row)
             session.flush()
             return True, 1
         row.menu_json = menu_json
@@ -177,6 +271,14 @@ def upsert(
         if analysis_json is not None:
             row.analysis_json = analysis_json
             row.score = score
+        if latitude is not None and longitude is not None:
+            row.latitude = latitude
+            row.longitude = longitude
+        if address is not None:
+            row.address = address
+        if place_id is not None:
+            row.place_id = place_id
+        _set_counts(row)
         row.last_seen_at = stamp
         row.submission_count += 1
         count = row.submission_count
@@ -201,6 +303,101 @@ def get(engine: Engine, source: str, platform_id: str) -> StoredMenu | None:
         if row is not None:
             session.expunge(row)
         return row
+
+    return _run_in_session(engine, _read)
+
+
+_REFRESH_BATCH: Final = 200
+
+
+def refresh_counts(engine: Engine) -> int:
+    """Recompute the food-only columns of every row whose
+    ``counts_version`` is not :func:`counts_version`; return how many.
+
+    Runs once, at startup: it fills the columns of rows stored before
+    #652 added them, and of every row after a change to the keto code or
+    vocabulary. Rows are read in batches of 200 keys.
+    """
+    current = counts_version()
+    stale = or_(
+        StoredMenu.counts_version.is_(None), StoredMenu.counts_version != current
+    )
+    with Session(engine) as session:
+        keys = session.execute(
+            select(StoredMenu.source, StoredMenu.platform_id).where(stale)
+        ).all()
+    for start in range(0, len(keys), _REFRESH_BATCH):
+        with Session(engine) as session, session.begin():
+            for source, platform_id in keys[start : start + _REFRESH_BATCH]:
+                row = session.get(StoredMenu, (source, platform_id))
+                if row is not None:
+                    _set_counts(row)
+    return len(keys)
+
+
+@dataclass(frozen=True, slots=True)
+class Area:
+    """A box on the map: ``south <= latitude <= north`` and ``west <=
+    longitude <= east``. It never crosses the antimeridian."""
+
+    west: float
+    south: float
+    east: float
+    north: float
+
+
+def in_area(
+    engine: Engine,
+    area: Area,
+    *,
+    min_score: float | None,
+    verdict: str | None,
+    sources: Sequence[str],
+    limit: int,
+    offset: int,
+) -> list[StoredMenu]:
+    """Rows inside ``area``, detached, best ``food_score`` first.
+
+    Only rows with both coordinates are ever answered. ``min_score`` keeps
+    rows whose food score is at least it (so a row with no score is left
+    out); ``verdict`` keeps rows with at least one food dish of that verdict
+    (``orderAsIs``: green, ``modifiable``: yellow); ``sources``, when not
+    empty, keeps those sources. Rows with no score come last, then newer
+    first, then by key, so a page boundary is stable. At most ``limit``
+    rows after skipping ``offset``.
+    """
+    statement = (
+        select(StoredMenu)
+        .where(
+            StoredMenu.latitude.is_not(None),
+            StoredMenu.longitude.is_not(None),
+            StoredMenu.latitude.between(area.south, area.north),
+            StoredMenu.longitude.between(area.west, area.east),
+        )
+        .order_by(
+            StoredMenu.food_score.is_(None),
+            StoredMenu.food_score.desc(),
+            StoredMenu.last_seen_at.desc(),
+            StoredMenu.source,
+            StoredMenu.platform_id,
+        )
+        .limit(limit)
+        .offset(offset)
+    )
+    if min_score is not None:
+        statement = statement.where(StoredMenu.food_score >= min_score)
+    if verdict == "orderAsIs":
+        statement = statement.where(StoredMenu.food_green > 0)
+    elif verdict == "modifiable":
+        statement = statement.where(StoredMenu.food_yellow > 0)
+    if sources:
+        statement = statement.where(StoredMenu.source.in_(sources))
+
+    def _read(session: Session) -> list[StoredMenu]:
+        rows = list(session.scalars(statement))
+        for row in rows:
+            session.expunge(row)
+        return rows
 
     return _run_in_session(engine, _read)
 

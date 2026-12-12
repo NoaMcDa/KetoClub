@@ -36,6 +36,17 @@ jobs:
       - name: Run the backend gate
         run: backend/check.sh
 
+  deploy-scripts:
+    # The Cloud Run deploy scripts and the cost cap's kill switch (#666):
+    # shellcheck, unit tests and a run against a stand-in gcloud. No Google
+    # credentials and no network.
+    name: Cloud Run deploy scripts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run the deploy checks
+        run: deploy/cloud-run/check.sh
+
   quality:
     name: Format and analyze
     runs-on: ubuntu-latest
