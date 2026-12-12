@@ -10,12 +10,14 @@ import 'package:ketoclub/services/classifier/classifier_router.dart';
 import 'package:ketoclub/services/classifier/heuristic_menu_classifier.dart';
 import 'package:ketoclub/services/classifier/menu_classifier.dart';
 import 'package:ketoclub/services/classifier/scanned_menu_classifier.dart';
+import 'package:ketoclub/services/community/menu_store_client.dart';
 import 'package:ketoclub/services/menu/menu_repository.dart';
 import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
 import 'package:ketoclub/services/storage/menu_cache.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
 import 'package:ketoclub/services/storage/visit_history_store.dart';
 import 'package:ketoclub/state/menu_controller.dart';
+import 'package:ketoclub/state/name_place_controller.dart';
 import 'package:ketoclub/utils/constants.dart';
 import 'package:ketoclub/utils/venue_route.dart';
 import 'package:ketoclub/utils/verdict_counts.dart';
@@ -3306,6 +3308,216 @@ void main() {
       expect(finished, isTrue);
     });
 
+    group('namePlace (issue #651)', () {
+      /// [_storableRef]'s menu opened on a fresh controller.
+      Future<MenuController> openStorable({List<Dish>? dishes}) {
+        repository.stub(
+          _storableRef,
+          MenuFetched(menu: _menuOf(dishes ?? [steak], ref: _storableRef)),
+        );
+        return openOnce();
+      }
+
+      test('canNamePlace holds only for a loaded, storable menu with a '
+          'store', () async {
+        // Arrange
+        repository.stub(_ref, MenuFetched(menu: _menuOf([steak])));
+        final wolt = newController();
+        await wolt.open(_ref);
+        final website = await openStorable();
+
+        // Assert: a Wolt menu is never stored (D39).
+        expect(newController().canNamePlace, isFalse);
+        expect(wolt.canNamePlace, isFalse);
+        expect(website.canNamePlace, isTrue);
+        expect(website.canSharePlace, isTrue);
+
+        // Act: a build with no store has no map to put it on.
+        store.isConfigured = false;
+
+        // Assert
+        expect(website.canNamePlace, isFalse);
+      });
+
+      test(
+        'canSharePlace is false for a menu no engine answers (D40)',
+        () async {
+          // Arrange
+          const english = Dish(
+            id: 'e1',
+            name: 'Grilled salmon',
+            description: '',
+            price: 10,
+            options: <DishOption>[],
+          );
+
+          // Act
+          final controller = await openStorable(dishes: [english]);
+
+          // Assert
+          expect(controller.canNamePlace, isTrue);
+          expect(controller.canSharePlace, isFalse);
+        },
+      );
+
+      test('kept private, the place is remembered and nothing is '
+          'uploaded', () async {
+        // Arrange
+        final controller = await openStorable();
+
+        // Act
+        final outcome = await controller.namePlace(_place, share: false);
+
+        // Assert
+        expect(outcome, const PlaceNamedOnDevice(PlaceKeptReason.notShared));
+        expect(store.uploads, isEmpty);
+        expect(history.placeCalls.single.shared, isFalse);
+        expect(controller.place, _place);
+        expect(controller.placeShared, isFalse);
+        expect(controller.historyName, _place.name);
+        expect(controller.historyCity, _place.city);
+      });
+
+      test('shared, the menu is uploaded at the place, keyed by it', () async {
+        // Arrange
+        final controller = await openStorable();
+        var notified = 0;
+        controller.addListener(() => notified++);
+
+        // Act
+        final outcome = await controller.namePlace(_place, share: true);
+
+        // Assert
+        expect(outcome, const PlaceNamedAndShared(created: true));
+        final upload = store.uploads.single;
+        expect(upload.place, _place);
+        expect(upload.toJson()['platform_id'], 'place/osm:node/42');
+        expect(upload.toJson()['source'], 'website');
+        expect(history.placeCalls.single.shared, isTrue);
+        expect(controller.placeShared, isTrue);
+        expect(notified, greaterThan(0));
+      });
+
+      test('says when the store already had a menu of the place', () async {
+        // Arrange
+        final controller = await openStorable();
+        store.respondWith(const MenuStored(created: false));
+
+        // Act
+        final outcome = await controller.namePlace(_place, share: true);
+
+        // Assert
+        expect(outcome, const PlaceNamedAndShared(created: false));
+      });
+
+      test('a failed upload keeps the place and reports its reason', () async {
+        // Arrange
+        final controller = await openStorable();
+        store.respondWith(
+          const MenuStoreFailed(reason: MenuStoreFailureReason.timeout),
+        );
+
+        // Act
+        final outcome = await controller.namePlace(_place, share: true);
+
+        // Assert
+        expect(outcome, const PlaceShareFailed(MenuStoreFailureReason.timeout));
+        expect(controller.place, _place);
+      });
+
+      test('with the consent off, nothing is uploaded', () async {
+        // Arrange
+        await settings.write(const AppSettings(estimationConsentGiven: false));
+        final controller = await openStorable();
+
+        // Act
+        final outcome = await controller.namePlace(_place, share: true);
+
+        // Assert
+        expect(outcome, const PlaceNamedOnDevice(PlaceKeptReason.consentOff));
+        expect(store.uploads, isEmpty);
+        expect(controller.placeShared, isFalse);
+      });
+
+      test('a place outside the map is kept on the device', () async {
+        // Arrange
+        final controller = await openStorable();
+        const abroad = RestaurantPlace(
+          id: 'osm:node/7',
+          name: 'Abroad',
+          latitude: 48.85,
+          longitude: 2.35,
+        );
+
+        // Act
+        final outcome = await controller.namePlace(abroad, share: true);
+
+        // Assert
+        expect(outcome, const PlaceNamedOnDevice(PlaceKeptReason.outsideMap));
+        expect(store.uploads, isEmpty);
+      });
+
+      test('a menu in a language no engine answers is never shared', () async {
+        // Arrange
+        const english = Dish(
+          id: 'e1',
+          name: 'Grilled salmon',
+          description: '',
+          price: 10,
+          options: <DishOption>[],
+        );
+        final controller = await openStorable(dishes: [english]);
+
+        // Act
+        final outcome = await controller.namePlace(_place, share: true);
+
+        // Assert
+        expect(
+          outcome,
+          const PlaceNamedOnDevice(PlaceKeptReason.languageNotServed),
+        );
+        expect(store.uploads, isEmpty);
+      });
+
+      test('a Wolt menu has no store to go to', () async {
+        // Arrange
+        repository.stub(_ref, MenuFetched(menu: _menuOf([steak])));
+        final controller = newController();
+        await controller.open(_ref);
+
+        // Act
+        final outcome = await controller.namePlace(_place, share: true);
+
+        // Assert
+        expect(outcome, const PlaceNamedOnDevice(PlaceKeptReason.noStore));
+        expect(store.uploads, isEmpty);
+      });
+
+      test('before open nothing is written', () async {
+        // Act
+        final outcome = await newController().namePlace(_place, share: true);
+
+        // Assert
+        expect(outcome, const PlaceNamedOnDevice(PlaceKeptReason.notShared));
+        expect(history.placeCalls, isEmpty);
+        expect(store.uploads, isEmpty);
+      });
+
+      test('the next open reads the place back from the history', () async {
+        // Arrange
+        final first = await openStorable();
+        await first.namePlace(_place, share: true);
+
+        // Act
+        final second = await openOnce();
+
+        // Assert
+        expect(second.place, _place);
+        expect(second.placeShared, isTrue);
+        expect(second.historyName, _place.name);
+      });
+    });
+
     group('renameVisit (issue #315)', () {
       const scanRef = VenueRef(source: MenuSource.scan, platformId: 'abc');
       final scanMenu = Menu(
@@ -3374,7 +3586,7 @@ void main() {
         expect(controller.historyCity, isNull);
       });
 
-      test('uploads nothing: the name is this device\'s own label '
+      test("uploads nothing: the name is this device's own label "
           '(issue #651)', () async {
         // Arrange: a Keton analysis, which a rename used to send.
         classifier.derivedEngine = const ModelEngine(
