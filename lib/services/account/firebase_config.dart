@@ -21,6 +21,8 @@ final class FirebaseConfig {
     this.iosBundleId,
     this.googleClientId,
     this.googleServerClientId,
+    this.appCheck = false,
+    this.appCheckWebSiteKey,
   });
 
   /// The app's Firebase API key (`KETOCLUB_FIREBASE_API_KEY`). It names
@@ -50,6 +52,23 @@ final class FirebaseConfig {
   /// token (`KETOCLUB_GOOGLE_SERVER_CLIENT_ID`).
   final String? googleServerClientId;
 
+  /// Whether a phone build sends a Firebase App Check token on its writes
+  /// (`KETOCLUB_FIREBASE_APP_CHECK=true`, architecture.md D52): Play
+  /// Integrity on Android, App Attest (DeviceCheck before iOS 14) on iOS.
+  /// A web build needs [appCheckWebSiteKey] instead.
+  final bool appCheck;
+
+  /// The reCAPTCHA v3 site key a web build's App Check uses
+  /// (`KETOCLUB_FIREBASE_APP_CHECK_SITE_KEY`). Null: the web build sends
+  /// no App Check token. Public by design (it is in every page), and still
+  /// never committed.
+  final String? appCheckWebSiteKey;
+
+  /// Whether this build asks Firebase for App Check tokens at all: the
+  /// web build with [appCheckWebSiteKey], a phone build with [appCheck].
+  bool appCheckOn({required bool runsInBrowser}) =>
+      runsInBrowser ? appCheckWebSiteKey != null : appCheck;
+
   /// The configuration in [defines] (define name to value, empty when
   /// unset), or null unless the four required values are all set.
   static FirebaseConfig? tryFrom(Map<String, String> defines) {
@@ -77,6 +96,8 @@ final class FirebaseConfig {
       iosBundleId: read('KETOCLUB_FIREBASE_IOS_BUNDLE_ID'),
       googleClientId: read('KETOCLUB_GOOGLE_CLIENT_ID'),
       googleServerClientId: read('KETOCLUB_GOOGLE_SERVER_CLIENT_ID'),
+      appCheck: read('KETOCLUB_FIREBASE_APP_CHECK')?.toLowerCase() == 'true',
+      appCheckWebSiteKey: read('KETOCLUB_FIREBASE_APP_CHECK_SITE_KEY'),
     );
   }
 

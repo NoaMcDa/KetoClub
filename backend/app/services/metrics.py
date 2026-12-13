@@ -9,8 +9,9 @@ One :class:`Metrics` lives in ``app.state.metrics`` (built in
 the answer (:data:`ANSWERS`), the menu source (:data:`SOURCES`, the
 ``MenuSourceName`` literal), the dish engine (:data:`DISH_ENGINES`), the
 verdict (:data:`VERDICTS`), the rules reason (:data:`RULES_REASONS`, the
-``RulesReason`` literal), Keton's fallback cause (:data:`FALLBACK_CAUSES`)
-and the prediction log's outcome (:data:`PREDICTION_LOG_OUTCOMES`). Every
+``RulesReason`` literal), Keton's fallback cause (:data:`FALLBACK_CAUSES`),
+the prediction log's outcome (:data:`PREDICTION_LOG_OUTCOMES`) and the App
+Check status of a write (:data:`APP_CHECK_STATUSES`, D52). Every
 counter is created at zero when the object is built, and a value outside
 its set is dropped rather than added, so the snapshot's key set is fixed: no
 venue, dish, install id, fingerprint, URI or any other text a request or a
@@ -175,6 +176,15 @@ _PAGE_BUCKET_NAMES: Final[tuple[str, ...]] = (
 )
 
 
+AppCheckStatus = Literal["valid", "invalid", "missing", "unavailable"]
+"""``app.services.app_check.AppCheckStatus``, repeated here so this module
+imports no web code; a test pins the two equal. What one write's App Check
+token was, counted while ``APP_CHECK_MODE`` is not ``off`` (D52)."""
+
+APP_CHECK_STATUSES: Final[tuple[AppCheckStatus, ...]] = get_args(AppCheckStatus)
+"""Every :data:`AppCheckStatus`."""
+
+
 PHOTO_READER_OUTCOMES: Final = ("surya", "truncated", "tesseract", "unread")
 """How a page the photo reader read was read (``app.reading.surya.Outcome``;
 a test pins the two equal): by Surya, by Surya cut off at the token limit,
@@ -241,6 +251,8 @@ class Metrics:
         self._page_sum = 0.0
         # The photo reader's own thread-safe counters (#561), when one is.
         self._photo_reader: Callable[[], Mapping[str, Any]] | None = None
+        # App Check on the writes (D52): one count per checked write.
+        self._app_check: dict[str, int] = dict.fromkeys(APP_CHECK_STATUSES, 0)
 
     def attach_photo_reader(self, snapshot: Callable[[], Mapping[str, Any]]) -> None:
         """Report the photo reader's counters (``SuryaCounters.snapshot``)
@@ -327,6 +339,11 @@ class Metrics:
             if at is not None:
                 self._log_last_written_at = at.astimezone(UTC)
 
+    def count_app_check(self, status: str) -> None:
+        """One write whose App Check token was ``status`` (D52)."""
+        if status in self._app_check:
+            self._app_check[status] += 1
+
     def count_improvement(self, outcome: str, *, kind: str = "scan") -> None:
         """One scan improvement ended as ``outcome`` (#567); with ``kind``
         ``menu``, one menu job judging a Keton answer's dishes past
@@ -373,7 +390,8 @@ class Metrics:
              "photo_reader": {"pages": {outcome: n}, "requests", "retries",
                               "loop_guard_lines_removed",
                               "loop_guard_lines_shortened",
-                              "skipped_too_small", "skipped_no_text"}}
+                              "skipped_too_small", "skipped_no_text"},
+             "app_check": {status: n}}
 
         ``last_written_at`` is UTC ISO 8601, or ``None`` before the first
         write.
@@ -419,4 +437,5 @@ class Metrics:
             },
             "menu_improvements": dict(self._menu_improvements),
             "photo_reader": photo_reader,
+            "app_check": dict(self._app_check),
         }

@@ -1549,6 +1549,30 @@ route takes too; every other route keeps `reject_authorization`, and
 The owner's setup is `docs/ACCOUNTS_SETUP.md`. Tests use a fake identity
 provider and a patched firebase-admin; nothing reaches Google.
 
+### Firebase App Check on the writes (D52)
+
+The app sends a short-lived App Check token in `X-Firebase-AppCheck` on
+its writes, `POST /v1/menus` and `PUT /v1/me`, and on nothing else.
+`APP_CHECK_MODE` (`app/services/app_check.py`) decides what the server
+does with it:
+
+- `off` (the default): nothing; the header is not read and firebase-admin
+  is not imported for it.
+- `monitor`: each write's token is verified with firebase-admin
+  (`app_check.verify_token`, Google's keys cached six hours) and counted
+  under `app_check` in `GET /v1/admin/metrics` (`valid`, `invalid`,
+  `missing`, `unavailable`). Nothing is refused.
+- `enforce-writes`: as `monitor`, and a write without a valid token is
+  `401 appCheckRequired` (never `unauthorized`, which the app reads as
+  signed out), or `503 appCheckUnavailable` when Google's keys cannot be
+  fetched. The check runs before the body is read.
+
+Reads, scans, classification, `GET /v1/me` and `DELETE /v1/me` are never
+checked: deleting one's own account needs only its ID token. Any mode but
+`off` needs `FIREBASE_PROJECT_ID`, or the server refuses to start. The
+token is never logged; tests use a fake verifier and a patched
+firebase-admin (`tests/test_app_check.py`).
+
 ## Running locally
 
 ```bash

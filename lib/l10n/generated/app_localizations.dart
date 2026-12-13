@@ -1868,6 +1868,12 @@ abstract class AppLocalizations {
   /// **'The name is saved. KetoClub\'s server did not accept this menu.'**
   String get namePlaceShareFailedRejected;
 
+  /// No description provided for @namePlaceShareFailedAppNotVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'The name is saved. KetoClub\'s server could not confirm this is the official KetoClub app, so the menu was not shared. Update the app, then try again.'**
+  String get namePlaceShareFailedAppNotVerified;
+
   /// No description provided for @namePlaceShareFailedBadResponse.
   ///
   /// In en, this message translates to:
@@ -4111,6 +4117,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Choose a nickname, or stay anonymous.'**
   String get accountFailureNicknameRequired;
+
+  /// No description provided for @accountFailureAppNotVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'KetoClub\'s server could not confirm this is the official KetoClub app. Update the app, then try again.'**
+  String get accountFailureAppNotVerified;
 
   /// No description provided for @accountFailureBadResponse.
   ///

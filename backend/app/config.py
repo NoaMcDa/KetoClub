@@ -475,6 +475,16 @@ class Settings(BaseSettings):
     # together, spent before the token is verified; no daily cap.
     ACCOUNT_RATE_LIMIT_PER_MINUTE: int = 20
 
+    # --- Firebase App Check (D52, control 3) ------------------------------------
+    # What the writes (POST /v1/menus, PUT /v1/me) do with the app's
+    # X-Firebase-AppCheck token (app/services/app_check.py). "off" (the
+    # default): nothing, the header is not read. "monitor": every write's
+    # token is verified and counted in GET /v1/admin/metrics (app_check),
+    # nothing is refused. "enforce-writes": a write without a valid token is
+    # 401 appCheckRequired. Reads and scans are never checked. Any mode but
+    # "off" needs FIREBASE_PROJECT_ID (the tokens' audience).
+    APP_CHECK_MODE: Literal["off", "monitor", "enforce-writes"] = "off"
+
     # --- Host header (#271) -----------------------------------------------------
     # Comma-separated host names a request's Host header may carry (any port).
     # Anything else is 400 invalidHost before a route runs. Without it a web
@@ -592,6 +602,18 @@ class Settings(BaseSettings):
         """True when ``CLASSIFIER_ENGINE`` is ``keton``. Keton answers only
         when a bundle is loaded as well (``app.state.keton``)."""
         return self.CLASSIFIER_ENGINE == "keton"
+
+    @model_validator(mode="after")
+    def _app_check_needs_a_project(self) -> "Settings":
+        """Refuses an ``APP_CHECK_MODE`` other than ``off`` with no
+        ``FIREBASE_PROJECT_ID`` at startup (D52): no token could be checked,
+        so monitoring would count nothing and enforcing would refuse every
+        write."""
+        if self.APP_CHECK_MODE != "off" and not self.FIREBASE_PROJECT_ID.strip():
+            raise ValueError(
+                f"APP_CHECK_MODE={self.APP_CHECK_MODE} needs FIREBASE_PROJECT_ID"
+            )
+        return self
 
     @model_validator(mode="after")
     def _surya_needs_a_server(self) -> "Settings":

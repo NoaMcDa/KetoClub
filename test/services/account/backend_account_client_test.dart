@@ -8,6 +8,7 @@ import 'package:ketoclub/models/account.dart';
 import 'package:ketoclub/services/account/account_client.dart';
 import 'package:ketoclub/services/account/auth_service.dart';
 
+import '../../fakes/fake_app_check_token_provider.dart';
 import '../../fakes/fake_auth_service.dart';
 import '../../fakes/fake_install_id_store.dart';
 
@@ -25,12 +26,14 @@ BackendAccountClient _client(
   Uri? base,
   bool noBase = false,
   FakeAuthService? auth,
+  FakeAppCheckTokenProvider? appCheck,
   Duration timeout = const Duration(seconds: 20),
 }) => BackendAccountClient(
   client: client,
   baseUrl: noBase ? null : (base ?? _base),
   authService: auth ?? _signedIn(),
   installIdStore: FakeInstallIdStore(installId: _installId),
+  appCheck: appCheck ?? FakeAppCheckTokenProvider(),
   timeout: timeout,
 );
 
@@ -109,6 +112,74 @@ void main() {
       expect(seen.headers['Authorization'], 'Bearer tok');
     });
 
+    group('App Check (D52)', () {
+      Map<String, String> profile() => <String, String>{
+        'created_at': '2026-12-13T09:30:00Z',
+      };
+
+      test('save alone carries the token', () async {
+        final seen = <http.Request>[];
+        final appCheck = FakeAppCheckTokenProvider(answer: 'app-check-tok');
+        final client = _client(
+          MockClient((request) async {
+            seen.add(request);
+            return request.method == 'DELETE'
+                ? http.Response('', 204)
+                : _json(<String, Object?>{
+                    ...profile(),
+                    'nickname': null,
+                    'anonymous': true,
+                  }, 200);
+          }),
+          appCheck: appCheck,
+        );
+
+        await client.read();
+        await client.save(nickname: null, anonymous: true);
+        await client.delete();
+
+        expect(seen.map((r) => r.method), <String>['GET', 'PUT', 'DELETE']);
+        expect(seen.map((r) => r.headers['X-Firebase-AppCheck']), <String?>[
+          null,
+          'app-check-tok',
+          null,
+        ]);
+        // Asked for only as the write was about to go.
+        expect(appCheck.calls, 1);
+      });
+
+      test('save with no token sends no header', () async {
+        late http.Request seen;
+        final client = _client(
+          MockClient((request) async {
+            seen = request;
+            return _json(<String, Object?>{
+              ...profile(),
+              'nickname': null,
+              'anonymous': true,
+            }, 200);
+          }),
+        );
+
+        await client.save(nickname: null, anonymous: true);
+
+        expect(seen.headers.containsKey('X-Firebase-AppCheck'), isFalse);
+      });
+
+      test('no token is asked for when nothing is sent', () async {
+        final appCheck = FakeAppCheckTokenProvider(answer: 'tok');
+        final client = _client(
+          MockClient((_) async => http.Response('', 500)),
+          auth: FakeAuthService(),
+          appCheck: appCheck,
+        );
+
+        await client.save(nickname: 'Noa', anonymous: false);
+
+        expect(appCheck.calls, 0);
+      });
+    });
+
     test('with no backend nothing is read or sent', () async {
       var sent = 0;
       final auth = _signedIn();
@@ -165,6 +236,9 @@ void main() {
 
     final statusCases = <(int, String?), AccountFailureReason>{
       (401, 'unauthorized'): AccountFailureReason.signedOut,
+      // App Check (D52): not a sign-out.
+      (401, 'appCheckRequired'): AccountFailureReason.appNotVerified,
+      (503, 'appCheckUnavailable'): AccountFailureReason.identityUnavailable,
       (429, 'rateLimited'): AccountFailureReason.rateLimited,
       (404, null): AccountFailureReason.serverNotConfigured,
       (503, 'notConfigured'): AccountFailureReason.serverNotConfigured,

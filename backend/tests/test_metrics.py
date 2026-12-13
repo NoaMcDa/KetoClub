@@ -181,6 +181,7 @@ def test_a_new_snapshot_holds_every_key_at_zero() -> None:
         "scan_improvements",
         "menu_improvements",
         "photo_reader",
+        "app_check",
     }
     assert snapshot["menu_improvements"] == dict.fromkeys(IMPROVEMENT_OUTCOMES, 0)
     assert snapshot["photo_reader"] == photo_reader_zero()

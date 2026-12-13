@@ -1178,6 +1178,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'The name is saved. KetoClub\'s server did not accept this menu.';
 
   @override
+  String get namePlaceShareFailedAppNotVerified =>
+      'The name is saved. KetoClub\'s server could not confirm this is the official KetoClub app, so the menu was not shared. Update the app, then try again.';
+
+  @override
   String get namePlaceShareFailedBadResponse =>
       'The name is saved. KetoClub\'s server answered in a way the app could not read. Please report this.';
 
@@ -2754,6 +2758,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get accountFailureNicknameRequired =>
       'Choose a nickname, or stay anonymous.';
+
+  @override
+  String get accountFailureAppNotVerified =>
+      'KetoClub\'s server could not confirm this is the official KetoClub app. Update the app, then try again.';
 
   @override
   String get accountFailureBadResponse =>

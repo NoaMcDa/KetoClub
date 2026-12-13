@@ -141,6 +141,11 @@ enum AccountFailureReason {
   /// Showing contributions under a name needs a nickname.
   nicknameRequired,
 
+  /// The backend asked for proof that the request comes from KetoClub's
+  /// own app (401 `appCheckRequired`, architecture.md D52) and this device
+  /// could not give it. The person stays signed in.
+  appNotVerified,
+
   /// Any other answer.
   badResponse,
 }

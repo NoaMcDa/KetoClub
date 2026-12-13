@@ -22,6 +22,10 @@ a place from nothing else. The store writes the menu, its restaurant's
 summary and its pin on the map tile in one transaction (D47), and the
 cells it changed are dropped from the tiles' memory cache. A menu too big
 for one store document is 413 ``payloadTooLarge``.
+Under ``APP_CHECK_MODE=enforce-writes`` (D52) the POST also needs a valid
+Firebase App Check token in ``X-Firebase-AppCheck``: 401
+``appCheckRequired`` without one (``app.services.app_check``), before the
+body is read. The GET never reads the header.
 ``create_app`` mounts this router only when ``MENU_STORE_ENABLED`` is true;
 otherwise both routes are a plain 404.
 """
@@ -47,6 +51,7 @@ from app.schemas import (
     StoredMenuResponse,
 )
 from app.services import menu_store
+from app.services.app_check import check_app_check
 from app.services.auth import reject_authorization
 from app.services.classify import UnsupportedLanguage, serves_language
 from app.services.install_id import require_install_id
@@ -127,13 +132,16 @@ def _unserved_language(raw_menu: dict[str, Any]) -> MenuLanguage | None:
     "/menus",
     response_model=MenuStoredResponse,
     status_code=status.HTTP_201_CREATED,
-    dependencies=[Depends(reject_authorization)],
+    # App Check (D52): counted under monitor, required under
+    # enforce-writes (401 appCheckRequired), nothing under off.
+    dependencies=[Depends(reject_authorization), Depends(check_app_check)],
     responses={
         status.HTTP_200_OK: {
             "model": MenuStoredResponse,
             "description": "The menu was already stored and has been refreshed",
         },
         **_POST_ERRORS,
+        **{code: {"model": ErrorResponse} for code in (401, 503)},
     },
     openapi_extra=_POST_OPENAPI,
 )

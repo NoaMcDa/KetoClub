@@ -166,3 +166,70 @@ commit of their own once the project exists:
 
 Until this has been done, accounts are proven against fakes and a patched
 firebase-admin only (`architecture.md` D50, "Cost").
+
+## 7. App Check on the writes (D52)
+
+App Check lets the backend tell KetoClub's own app from a script: on the
+two writes, a menu upload (`POST /v1/menus`) and a profile save
+(`PUT /v1/me`), the app sends a short-lived token in `X-Firebase-AppCheck`
+that Firebase gives only to the real app on a device that passed its
+check. It names the app, never the person. Reads, scans and deleting an
+account never send or need one. It raises the cost of abuse; a rooted
+phone can still mint tokens.
+
+**In the Firebase console** (Build → App Check → Apps), register each app:
+
+- **Android**: **Play Integrity**. In the Play Console, link the Google
+  Cloud project under Release → App integrity, and add the app's SHA-256
+  fingerprints in Firebase if step 4 has not already.
+- **iOS**: **App Attest** (iOS 14 and later; the app falls back to
+  DeviceCheck on older devices, so register **DeviceCheck** too, with an
+  Apple DeviceCheck key). In Xcode, Runner → Signing & Capabilities →
+  **+ App Attest**, environment `production` for a store build.
+- **Web**: **reCAPTCHA v3**. Create a v3 site key for the web build's
+  domain (and `localhost`) at <https://www.google.com/recaptcha/admin>,
+  paste its secret into Firebase, and keep the **site key** for the build.
+- Leave **Enforcement** off for Authentication and Firestore in the
+  console: the backend decides, below.
+- **Debug builds** use the debug providers. The first run prints a debug
+  token (Android logcat, the Xcode console, or the browser console on the
+  web); add it under App Check → Apps → ⋮ → **Manage debug tokens**.
+
+**In the build**, beside the step 3 values:
+
+```json
+{
+  "KETOCLUB_FIREBASE_APP_CHECK": "true"
+}
+```
+
+in the Android and iOS files, and in the web file:
+
+```json
+{
+  "KETOCLUB_FIREBASE_APP_CHECK_SITE_KEY": "<reCAPTCHA v3 site key>"
+}
+```
+
+The site key is public (every page carries it) but is kept out of git like
+the rest. With neither value a build sends no token, and nothing starts:
+the app starts Firebase and App Check only when a write is about to go,
+never at launch. A token that cannot be had within 5 seconds is no token;
+the write still goes out and the backend decides.
+
+**On the backend**, `APP_CHECK_MODE` (needs `FIREBASE_PROJECT_ID`):
+
+1. Ship the builds with App Check on, and set `APP_CHECK_MODE=monitor`.
+   `GET /v1/admin/metrics` then counts each write's token under
+   `app_check`: `valid`, `invalid`, `missing`, `unavailable`. Nothing is
+   refused.
+2. Once old app versions have aged out and `missing` and `invalid` are
+   near zero (only scripts and very old installs), set
+   `APP_CHECK_MODE=enforce-writes`: a write without a valid token is
+   `401 appCheckRequired` (the app says it could not confirm it is the
+   official app, and keeps the person signed in).
+3. `APP_CHECK_MODE=off` is the kill switch: the header is not even read.
+
+No App Check token has been issued or verified for real yet: the app side
+is proven against fakes and the backend against a fake verifier and a
+patched firebase-admin.

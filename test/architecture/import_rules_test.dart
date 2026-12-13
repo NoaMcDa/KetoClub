@@ -365,6 +365,14 @@ const _boundaries = <_Boundary>[
   _Boundary('package:firebase_auth/', {
     'services/account/firebase_auth_service.dart',
   }),
+  // App Check on the writes (D52) starts the same Firebase app, in the
+  // same file; the header's name is written once, beside its interface.
+  _Boundary('package:firebase_app_check/', {
+    'services/account/firebase_auth_service.dart',
+  }),
+  _Boundary("'X-Firebase-AppCheck'", {
+    'services/account/app_check_token_provider.dart',
+  }),
   _Boundary('package:google_sign_in/', {
     'services/account/firebase_auth_service.dart',
   }),

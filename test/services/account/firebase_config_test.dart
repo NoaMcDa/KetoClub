@@ -28,6 +28,31 @@ void main() {
       expect(config.iosBundleId, isNull);
     });
 
+    test('reads App Check per platform (D52)', () {
+      final none = FirebaseConfig.tryFrom(_required)!;
+      final phones = FirebaseConfig.tryFrom(<String, String>{
+        ..._required,
+        'KETOCLUB_FIREBASE_APP_CHECK': ' TRUE ',
+      })!;
+      final web = FirebaseConfig.tryFrom(<String, String>{
+        ..._required,
+        'KETOCLUB_FIREBASE_APP_CHECK': 'yes',
+        'KETOCLUB_FIREBASE_APP_CHECK_SITE_KEY': ' site-key ',
+      })!;
+
+      expect(none.appCheck, isFalse);
+      expect(none.appCheckWebSiteKey, isNull);
+      expect(none.appCheckOn(runsInBrowser: false), isFalse);
+      expect(none.appCheckOn(runsInBrowser: true), isFalse);
+      expect(phones.appCheckOn(runsInBrowser: false), isTrue);
+      expect(phones.appCheckOn(runsInBrowser: true), isFalse);
+      // Only `true` turns phones on; the site key turns the web on.
+      expect(web.appCheck, isFalse);
+      expect(web.appCheckWebSiteKey, 'site-key');
+      expect(web.appCheckOn(runsInBrowser: false), isFalse);
+      expect(web.appCheckOn(runsInBrowser: true), isTrue);
+    });
+
     test('answers null when any required value is missing or blank', () {
       expect(FirebaseConfig.tryFrom(const <String, String>{}), isNull);
       for (final name in _required.keys) {

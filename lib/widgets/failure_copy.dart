@@ -273,6 +273,8 @@ String placeShareFailureMessage(
     l10n.namePlaceShareFailedBackendUnreachable,
   MenuStoreFailureReason.rateLimited => l10n.namePlaceShareFailedRateLimited,
   MenuStoreFailureReason.rejected => l10n.namePlaceShareFailedRejected,
+  MenuStoreFailureReason.appNotVerified =>
+    l10n.namePlaceShareFailedAppNotVerified,
   MenuStoreFailureReason.badResponse => l10n.namePlaceShareFailedBadResponse,
 };
 
