@@ -110,6 +110,7 @@ class _KetoClubAppState extends State<KetoClubApp> {
       dependencies.settingsStore,
       dependencies.locationService,
       dependencies.menuRepository,
+      tiles: dependencies.mapTileService,
     );
     // Fire-and-forget: the first frame renders in the device locale (and,
     // for appearance, ThemeMode.system) and flips once each resolves

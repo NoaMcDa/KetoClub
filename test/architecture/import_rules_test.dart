@@ -277,6 +277,13 @@ const _boundaries = <_Boundary>[
   _Boundary('/v1/restaurants', {
     'services/restaurant/backend_restaurant_map_service.dart',
   }),
+  // The map's tiles (D48): both routes in their one client.
+  _Boundary('/v1/map/tiles/', {
+    'services/restaurant/backend_map_tile_client.dart',
+  }),
+  _Boundary('/v1/map/clusters/', {
+    'services/restaurant/backend_map_tile_client.dart',
+  }),
   _Boundary('package:flutter_map/', {'widgets/restaurant_map_view.dart'}),
   _Boundary('KETOCLUB_MAP_TILE_URL', {'di.dart'}),
   _Boundary('tile.openstreetmap.org', {'utils/map_tiles.dart'}),

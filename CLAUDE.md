@@ -201,6 +201,19 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 > marks each pin `seed`, "added by KetoClub". Its work folder
 > `seed_work/` is git-ignored: nothing scraped is committed. No live read
 > or upload has run.
+> **D48 (#653, #649, branch `claude/map-tiles-client`) has the map read
+> tiles.** A view reads at most 12 geohash cells (`utils/geohash.dart`,
+> `MapCellPlan`): above zoom 11 the pins of its 5-character cells
+> (`GET /v1/map/tiles/{cell}`), at 11 and below, or past 12 cells, count
+> bubbles from 4-character ones (`GET /v1/map/clusters/{cell4}`,
+> `MapClusterBubble`; a tap zooms in). `BackendMapTileClient` revalidates
+> with `If-None-Match`; `CachedMapTileService` keeps each cell's body and
+> `ETag` in the `map_tiles` Hive box (2 minutes with no request, 7 days at
+> most, 400 cells), and a 304 reuses its pins. Filters still run on the
+> phone over the union of pins. `GET /v1/restaurants?bbox=` is read only
+> when a tiles route answers 404 (an older backend); with no backend URL
+> nothing changes. With tiles the map opens on Tel Aviv at zoom 11. The
+> server side is D47's; this was built against the contract with fakes.
 > **D47 (#657, #653, #649, branch `claude/firestore-store`) puts everything
 > the backend keeps behind one store interface, with Firestore in the
 > cloud.** `backend/app/store/`: the protocols and the pure pin, cluster
@@ -560,7 +573,9 @@ lib/
 │   │                          # TipJar), store_tip_store (the one file over in_app_purchase)
 │   ├── restaurant/            # the map's restaurants (D44): restaurant_map_service
 │   │                          # (interface + sealed results), backend_restaurant_map_service
-│   │                          # (names /v1/restaurants)
+│   │                          # (names /v1/restaurants); D48: map_tile_service (interfaces),
+│   │                          # backend_map_tile_client (names /v1/map/tiles/ and
+│   │                          # /v1/map/clusters/), cached_map_tile_service (ETag + cache)
 │   ├── community/             # menu_store_client (MenuStoreClient + BackendMenuStoreClient,
 │   │                          # the shared menu store's upload; names /v1/menus, D24)
 │   ├── location/              # location_service, geolocator_location_service (issue #37)
@@ -1159,6 +1174,14 @@ Built, but not confirmed end to end, and not to be reported as done:
   another branch, #652), no phone has shown the map, and no tile has been
   drawn outside a widget test. Whether OpenStreetMap's tile server is
   acceptable for a public release is an open decision.
+- **The map's tiles (D48) have never met a server.** The client is proven
+  against mocked HTTP, the cache against a temporary Hive box, the
+  controller, screen and `map_tiles_flow_test` against fakes; the routes
+  are D47's, built at the same time on another branch. A pin's id is
+  read back into its stored menu's key (`refOfPin`: `place_<key>` is
+  `place/<key>`, `ref_<source>_<key>` is that source and key, both
+  percent-decoded, as D47's `restaurant_id` encodes them), and a `place/`
+  page not found under one source is read under the other once.
 
 - **The Gemini items are moot (D32, D34).** The 2026-09-28 smoke test (#165),
   the phones' never-run direct client (D17) and the never-sent image request
