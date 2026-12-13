@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 import 'package:ketoclub/models/account.dart';
+import 'package:ketoclub/services/account/app_check_token_provider.dart';
 import 'package:ketoclub/services/account/auth_service.dart';
 import 'package:ketoclub/services/storage/install_id_store.dart';
 
@@ -103,7 +104,10 @@ final class NoAccountClient implements AccountClient {
 /// fresh Firebase ID token from [AuthService.idToken] as `Bearer`, to
 /// `/v1/me` alone, and only while someone is signed in. Every other client
 /// still sends none. Like every backend client it also sends the install
-/// id, which the backend spends on its rate limit and drops.
+/// id, which the backend spends on its rate limit and drops. A [save], the
+/// one write the backend guards with App Check (D52), also carries the
+/// build's App Check token as [appCheckHeader], when there is one; a
+/// [read] and a [delete] never do.
 ///
 /// Failure mapping:
 ///
@@ -116,26 +120,34 @@ final class NoAccountClient implements AccountClient {
 /// - A thrown `ClientException` or the like:
 ///   [AccountFailureReason.backendUnreachable]; a timeout:
 ///   [AccountFailureReason.timeout].
-/// - `401`: [AccountFailureReason.signedOut]. `429`:
+/// - `401 appCheckRequired`: [AccountFailureReason.appNotVerified], and
+///   the person stays signed in. Any other `401`:
+///   [AccountFailureReason.signedOut]. `429`:
 ///   [AccountFailureReason.rateLimited]. `404` (the routes switched off)
 ///   and `503 notConfigured`: [AccountFailureReason.serverNotConfigured].
-///   `503 identityUnavailable`: [AccountFailureReason.identityUnavailable].
+///   `503 identityUnavailable` or `appCheckUnavailable`:
+///   [AccountFailureReason.identityUnavailable].
 ///   `422` naming a nickname problem: that problem. Anything else, or a
 ///   body of another shape: [AccountFailureReason.badResponse].
 final class BackendAccountClient implements AccountClient {
   /// A client sending through [client] to [baseUrl] (null: no backend),
-  /// with tokens from [authService] and the install id from
-  /// [installIdStore], both read per request.
+  /// with tokens from [authService], the install id from
+  /// [installIdStore] and, on a [save], an App Check token from
+  /// [appCheck] (none by default), each read per request.
   new({
     required http.Client client,
     required this.baseUrl,
     required AuthService authService,
     required InstallIdStore installIdStore,
+    AppCheckTokenProvider appCheck = const NoAppCheckTokenProvider(),
     this.timeout = const Duration(seconds: 20),
   })
     // The fields are private and the parameters are not.
     // ignore: prefer_initializing_formals
     : _client = client,
+       // Same reason as above.
+       // ignore: prefer_initializing_formals
+       _appCheck = appCheck,
        // Same reason as above.
        // ignore: prefer_initializing_formals
        _authService = authService,
@@ -152,6 +164,7 @@ final class BackendAccountClient implements AccountClient {
   final http.Client _client;
   final AuthService _authService;
   final InstallIdStore _installIdStore;
+  final AppCheckTokenProvider _appCheck;
 
   /// The route's path, named once.
   static const String _route = '/v1/me';
@@ -177,6 +190,7 @@ final class BackendAccountClient implements AccountClient {
     final sent = await _send(
       'PUT',
       body: <String, Object?>{'nickname': nickname, 'anonymous': anonymous},
+      proveApp: true,
     );
     return switch (sent) {
       final AccountFailureReason reason => ProfileFailed(reason),
@@ -199,8 +213,12 @@ final class BackendAccountClient implements AccountClient {
   }
 
   /// One request: the response, or the [AccountFailureReason] it never
-  /// came back as.
-  Future<Object> _send(String method, {Map<String, Object?>? body}) async {
+  /// came back as. [proveApp] adds the App Check token, when there is one.
+  Future<Object> _send(
+    String method, {
+    Map<String, Object?>? body,
+    bool proveApp = false,
+  }) async {
     final base = baseUrl;
     if (base == null) return AccountFailureReason.notConfigured;
     final token = await _authService.idToken();
@@ -221,11 +239,13 @@ final class BackendAccountClient implements AccountClient {
         bearer = value;
     }
     final installId = await _installIdStore.id();
+    final appCheckToken = proveApp ? await _appCheck.token() : null;
     final request = http.Request(method, _uri(base))
       ..headers.addAll(<String, String>{
         'Accept': 'application/json',
         installIdHeader: installId,
         'Authorization': 'Bearer $bearer',
+        appCheckHeader: ?appCheckToken,
       });
     if (body != null) {
       request
@@ -258,11 +278,13 @@ final class BackendAccountClient implements AccountClient {
     final decoded = _decode(response.bodyBytes);
     final reason = decoded is Map<String, Object?> ? decoded['reason'] : null;
     return switch ((response.statusCode, reason)) {
+      (401, 'appCheckRequired') => AccountFailureReason.appNotVerified,
       (401, _) => AccountFailureReason.signedOut,
       (429, _) => AccountFailureReason.rateLimited,
       (404, _) => AccountFailureReason.serverNotConfigured,
       (503, 'notConfigured') => AccountFailureReason.serverNotConfigured,
       (503, 'identityUnavailable') => AccountFailureReason.identityUnavailable,
+      (503, 'appCheckUnavailable') => AccountFailureReason.identityUnavailable,
       (422, 'nicknameTooShort') => AccountFailureReason.nicknameTooShort,
       (422, 'nicknameTooLong') => AccountFailureReason.nicknameTooLong,
       (422, 'nicknameCharacters') => AccountFailureReason.nicknameCharacters,

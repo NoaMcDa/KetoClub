@@ -13,6 +13,7 @@ import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/scanned_menu.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/account/account_client.dart';
+import 'package:ketoclub/services/account/app_check_token_provider.dart';
 import 'package:ketoclub/services/account/auth_service.dart';
 import 'package:ketoclub/services/account/firebase_auth_service.dart';
 import 'package:ketoclub/services/account/firebase_config.dart';
@@ -555,6 +556,67 @@ void main() {
         SignInProvider.google,
         SignInProvider.apple,
       ]);
+    });
+  });
+
+  group('appCheckTokenProviderFor (D52)', () {
+    const base = FirebaseConfig(
+      apiKey: 'key',
+      appId: 'app',
+      messagingSenderId: '1',
+      projectId: 'ketoclub-test',
+    );
+    const phones = FirebaseConfig(
+      apiKey: 'key',
+      appId: 'app',
+      messagingSenderId: '1',
+      projectId: 'ketoclub-test',
+      appCheck: true,
+    );
+    const web = FirebaseConfig(
+      apiKey: 'key',
+      appId: 'app',
+      messagingSenderId: '1',
+      projectId: 'ketoclub-test',
+      appCheckWebSiteKey: 'site-key',
+    );
+
+    test('sends no token without a configuration or App Check', () async {
+      for (final (config, browser) in <(FirebaseConfig?, bool)>[
+        (null, false),
+        (null, true),
+        (base, false),
+        (base, true),
+        (phones, true),
+        (web, false),
+      ]) {
+        final provider = appCheckTokenProviderFor(
+          config: config,
+          runsInBrowser: browser,
+          debug: false,
+        );
+
+        expect(provider, isA<NoAppCheckTokenProvider>());
+        expect(await provider.token(), isNull);
+      }
+    });
+
+    test('is Firebase where App Check is on, started by nothing yet', () {
+      final phone = appCheckTokenProviderFor(
+        config: phones,
+        runsInBrowser: false,
+        debug: true,
+      );
+      final browser = appCheckTokenProviderFor(
+        config: web,
+        runsInBrowser: true,
+        debug: false,
+      );
+
+      expect(phone, isA<FirebaseAppCheckTokenProvider>());
+      expect((phone as FirebaseAppCheckTokenProvider).debug, isTrue);
+      expect(browser, isA<FirebaseAppCheckTokenProvider>());
+      expect((browser as FirebaseAppCheckTokenProvider).runsInBrowser, isTrue);
     });
   });
 

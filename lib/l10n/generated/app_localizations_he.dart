@@ -1181,6 +1181,10 @@ class AppLocalizationsHe extends AppLocalizations {
       'השם נשמר. השרת של קטוקלאב לא קיבל את התפריט הזה.';
 
   @override
+  String get namePlaceShareFailedAppNotVerified =>
+      'השם נשמר. השרת של קטוקלאב לא הצליח לאשר שזו האפליקציה הרשמית של קטוקלאב, ולכן התפריט לא שותף. עדכנו את האפליקציה ונסו שוב.';
+
+  @override
   String get namePlaceShareFailedBadResponse =>
       'השם נשמר. השרת של קטוקלאב ענה בצורה שהאפליקציה לא הצליחה לקרוא. אנא דווחו על זה.';
 
@@ -2750,6 +2754,10 @@ class AppLocalizationsHe extends AppLocalizations {
   @override
   String get accountFailureNicknameRequired =>
       'צריך לבחור כינוי, או להישאר אנונימי.';
+
+  @override
+  String get accountFailureAppNotVerified =>
+      'השרת של קטוקלאב לא הצליח לאשר שזו האפליקציה הרשמית של קטוקלאב. עדכנו את האפליקציה ונסו שוב.';
 
   @override
   String get accountFailureBadResponse =>

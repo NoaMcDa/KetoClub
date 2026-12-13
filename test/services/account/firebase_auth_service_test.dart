@@ -178,4 +178,33 @@ void main() {
       );
     });
   });
+
+  group('FirebaseAppCheckTokenProvider (D52)', () {
+    test('starts nothing at construction', () {
+      final provider = FirebaseAppCheckTokenProvider(
+        config: _config,
+        runsInBrowser: false,
+        debug: false,
+      );
+
+      expect(provider.config, same(_config));
+      expect(provider.timeout, const Duration(seconds: 5));
+    });
+
+    test('answers no token, never an error, when Firebase cannot '
+        'start', () async {
+      // No binding and no plugin here: starting Firebase fails, and the
+      // write would go out with no token.
+      final provider = FirebaseAppCheckTokenProvider(
+        config: _config,
+        runsInBrowser: true,
+        debug: true,
+        timeout: const Duration(milliseconds: 200),
+      );
+
+      expect(await provider.token(), isNull);
+      // A failed start is tried again, and fails the same way.
+      expect(await provider.token(), isNull);
+    });
+  });
 }

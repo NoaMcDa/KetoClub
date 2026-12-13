@@ -1,10 +1,11 @@
 import 'package:connectivity_plus/connectivity_plus.dart' as plus;
 import 'package:flutter/foundation.dart'
-    show TargetPlatform, defaultTargetPlatform, kIsWeb;
+    show TargetPlatform, defaultTargetPlatform, kDebugMode, kIsWeb;
 import 'package:flutter/widgets.dart' show GlobalKey, NavigatorState;
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:http/http.dart' as http;
 import 'package:ketoclub/services/account/account_client.dart';
+import 'package:ketoclub/services/account/app_check_token_provider.dart';
 import 'package:ketoclub/services/account/auth_service.dart';
 import 'package:ketoclub/services/account/firebase_auth_service.dart';
 import 'package:ketoclub/services/account/firebase_config.dart';
@@ -162,6 +163,14 @@ const Map<String, String> _firebaseDefines = <String, String>{
   'KETOCLUB_GOOGLE_SERVER_CLIENT_ID': String.fromEnvironment(
     'KETOCLUB_GOOGLE_SERVER_CLIENT_ID',
   ),
+  // App Check on the writes (D52): `true` on a phone build, the reCAPTCHA
+  // v3 site key on a web build. Both empty: no App Check token is sent.
+  'KETOCLUB_FIREBASE_APP_CHECK': String.fromEnvironment(
+    'KETOCLUB_FIREBASE_APP_CHECK',
+  ),
+  'KETOCLUB_FIREBASE_APP_CHECK_SITE_KEY': String.fromEnvironment(
+    'KETOCLUB_FIREBASE_APP_CHECK_SITE_KEY',
+  ),
 };
 
 /// The contributor sign-in (architecture.md D50): Firebase's for [config],
@@ -180,6 +189,25 @@ AuthService authServiceFor({
         config: config,
         runsInBrowser: runsInBrowser,
         platform: platform,
+      );
+
+/// The App Check token provider for this build (architecture.md D52):
+/// Firebase's when [config] turns App Check on for this platform
+/// ([FirebaseConfig.appCheckOn]), else [NoAppCheckTokenProvider], which
+/// sends no token. Constructing either starts nothing: Firebase and App
+/// Check start on the first write that asks for a token.
+///
+/// A pure, top-level function so `di_test.dart` can cover every branch.
+AppCheckTokenProvider appCheckTokenProviderFor({
+  required FirebaseConfig? config,
+  required bool runsInBrowser,
+  required bool debug,
+}) => config == null || !config.appCheckOn(runsInBrowser: runsInBrowser)
+    ? const NoAppCheckTokenProvider()
+    : FirebaseAppCheckTokenProvider(
+        config: config,
+        runsInBrowser: runsInBrowser,
+        debug: debug,
       );
 
 /// The owner's Buy Me a Coffee page, for the web build's Support KetoClub
@@ -475,10 +503,17 @@ AppDependencies buildDependencies() {
   // graph the app had before D25.
   final backendBase = backendBaseUrl(_configuredBackendUrl);
   // The contributor sign-in (D50): nothing starts until a sign-in tap.
+  final firebaseConfig = FirebaseConfig.tryFrom(_firebaseDefines);
   final authService = authServiceFor(
-    config: FirebaseConfig.tryFrom(_firebaseDefines),
+    config: firebaseConfig,
     runsInBrowser: kIsWeb,
     platform: defaultTargetPlatform,
+  );
+  // App Check on the writes (D52): nothing starts until a write asks.
+  final appCheck = appCheckTokenProviderFor(
+    config: firebaseConfig,
+    runsInBrowser: kIsWeb,
+    debug: kDebugMode,
   );
 
   const logger = DeveloperLogAppLogger();
@@ -629,6 +664,7 @@ AppDependencies buildDependencies() {
       baseUrl: backendBase,
       installIdStore: installIdStore,
       logger: logger,
+      appCheck: appCheck,
     ),
     // Whether menus, scans and searches go to the backend first (D25);
     // the consent and scan disclosures follow it (issue #330).
@@ -706,6 +742,7 @@ AppDependencies buildDependencies() {
       baseUrl: backendBase,
       authService: authService,
       installIdStore: installIdStore,
+      appCheck: appCheck,
     ),
     accountHints: PrefsAccountHintStore(load: SharedPreferences.getInstance),
     // Support KetoClub (issue #676, D51): the store on a phone, the

@@ -576,6 +576,7 @@
   "namePlaceShareFailedBackendUnreachable": "The name is saved. KetoClub's server could not be reached. Check your connection, then try again.",
   "namePlaceShareFailedRateLimited": "The name is saved. Too many menus shared in a row. Wait a minute, then try again.",
   "namePlaceShareFailedRejected": "The name is saved. KetoClub's server did not accept this menu.",
+  "namePlaceShareFailedAppNotVerified": "The name is saved. KetoClub's server could not confirm this is the official KetoClub app, so the menu was not shared. Update the app, then try again.",
   "namePlaceShareFailedBadResponse": "The name is saved. KetoClub's server answered in a way the app could not read. Please report this.",
   "namePlaceDoneShared": "{name} is on the map.",
   "@namePlaceDoneShared": {
@@ -1268,5 +1269,6 @@
   "accountFailureNicknameCharacters": "Use letters, digits, spaces, _ - or ., starting with a letter or a digit.",
   "accountFailureNicknameReserved": "KetoClub keeps that nickname. Choose another.",
   "accountFailureNicknameRequired": "Choose a nickname, or stay anonymous.",
+  "accountFailureAppNotVerified": "KetoClub's server could not confirm this is the official KetoClub app. Update the app, then try again.",
   "accountFailureBadResponse": "Something went wrong on KetoClub's server. Try again."
 }

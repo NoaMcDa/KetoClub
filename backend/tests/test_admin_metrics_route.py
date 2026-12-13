@@ -158,6 +158,7 @@ def test_the_right_token_is_200_with_the_snapshot() -> None:
         "scan_improvements",
         "menu_improvements",
         "photo_reader",
+        "app_check",
     }
     # PREDICTION_LOG_ENABLED unset: the null log, not configured.
     assert body["metrics"]["prediction_log"] == {

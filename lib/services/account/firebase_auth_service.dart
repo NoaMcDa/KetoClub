@@ -3,18 +3,22 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:crypto/crypto.dart';
+import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:firebase_auth/firebase_auth.dart' as fb;
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:ketoclub/models/account.dart';
+import 'package:ketoclub/services/account/app_check_token_provider.dart';
 import 'package:ketoclub/services/account/auth_service.dart';
 import 'package:ketoclub/services/account/firebase_config.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 
 /// [AuthService] over Firebase Authentication (architecture.md D50): the
 /// only file under `lib/` that imports `firebase_core`, `firebase_auth`,
-/// `google_sign_in` or `sign_in_with_apple`.
+/// `firebase_app_check`, `google_sign_in` or `sign_in_with_apple`. It
+/// also holds [FirebaseAppCheckTokenProvider] (D52), which starts the
+/// same Firebase app.
 ///
 /// * **Nothing starts at construction.** `Firebase.initializeApp` runs on
 ///   the first [signIn], or on a [restore] the caller asks for only when
@@ -61,9 +65,7 @@ final class FirebaseAuthService implements AuthService {
   /// Firebase Auth for [config], starting Firebase once.
   Future<fb.FirebaseAuth> _firebaseAuth(FirebaseConfig config) {
     return _auth ??= () async {
-      final app = Firebase.apps.isNotEmpty
-          ? Firebase.app()
-          : await Firebase.initializeApp(options: firebaseOptions(config));
+      final app = await startFirebase(config);
       return fb.FirebaseAuth.instanceFor(app: app);
     }();
   }
@@ -218,6 +220,101 @@ final class FirebaseAuthService implements AuthService {
       );
     } on Exception {
       return const NoIdToken(AuthFailureReason.failed);
+    }
+  }
+}
+
+/// The default Firebase app for [config]: the one already started (by the
+/// sign-in or by App Check, whichever came first), else started now. A
+/// second start racing the first reads the app the first one made.
+Future<FirebaseApp> startFirebase(FirebaseConfig config) async {
+  if (Firebase.apps.isNotEmpty) return Firebase.app();
+  try {
+    return await Firebase.initializeApp(options: firebaseOptions(config));
+  } on FirebaseException catch (error) {
+    if (error.code != 'duplicate-app') rethrow;
+    return Firebase.app();
+  }
+}
+
+/// [AppCheckTokenProvider] over Firebase App Check (architecture.md D52).
+///
+/// * **Nothing starts at construction.** Firebase and App Check start on
+///   the first [token], which a client asks for only when a write is
+///   about to be sent; never at launch and never for a read.
+/// * **Providers:** Play Integrity on Android, App Attest with a
+///   DeviceCheck fallback on iOS, reCAPTCHA v3 with
+///   [FirebaseConfig.appCheckWebSiteKey] on the web; the debug providers
+///   in a debug build ([debug]), whose token is registered in the console
+///   (`docs/ACCOUNTS_SETUP.md`). `di.dart` builds this only when
+///   [FirebaseConfig.appCheckOn] holds.
+/// * **Never in the way:** any failure, or no answer within [timeout], is
+///   no token, and the write goes out without one. The token is never
+///   logged or stored here; the SDK keeps and refreshes it.
+final class FirebaseAppCheckTokenProvider implements AppCheckTokenProvider {
+  /// A provider for [config]. [runsInBrowser] picks reCAPTCHA; [debug]
+  /// picks the debug providers.
+  new({
+    required this.config,
+    required this.runsInBrowser,
+    required this.debug,
+    this.timeout = const Duration(seconds: 5),
+  });
+
+  /// The project the tokens are for.
+  final FirebaseConfig config;
+
+  /// Whether this is the web build.
+  final bool runsInBrowser;
+
+  /// Whether this is a debug build.
+  final bool debug;
+
+  /// How long one [token] waits, starting included.
+  final Duration timeout;
+
+  Future<FirebaseAppCheck>? _appCheck;
+
+  /// App Check for [config], started and activated once; a failed start
+  /// is tried again on the next [token].
+  Future<FirebaseAppCheck> _activated() {
+    return _appCheck ??= () async {
+      try {
+        final app = await startFirebase(config);
+        final appCheck = FirebaseAppCheck.instanceFor(app: app);
+        final siteKey = config.appCheckWebSiteKey;
+        await appCheck.activate(
+          providerWeb: !runsInBrowser || siteKey == null
+              ? null
+              : debug
+              ? WebDebugProvider()
+              : ReCaptchaV3Provider(siteKey),
+          providerAndroid: debug
+              ? const AndroidDebugProvider()
+              : const AndroidPlayIntegrityProvider(),
+          providerApple: debug
+              ? const AppleDebugProvider()
+              : const AppleAppAttestWithDeviceCheckFallbackProvider(),
+        );
+        return appCheck;
+      } on Object {
+        _appCheck = null;
+        rethrow;
+      }
+    }();
+  }
+
+  @override
+  Future<String?> token() async {
+    try {
+      final appCheck = await _activated().timeout(timeout);
+      final token = await appCheck.getToken().timeout(timeout);
+      return token == null || token.isEmpty ? null : token;
+    } on Object {
+      // FirebaseException, a timeout, a provider the device lacks, even an
+      // Error from a plugin that is not there: the write goes out with no
+      // token and the backend decides. App Check never fails a write.
+      return null;
     }
   }
 }

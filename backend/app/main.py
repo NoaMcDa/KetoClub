@@ -54,6 +54,7 @@ from app.routers import (
     website,
     website_menu,
 )
+from app.services.app_check import APP_CHECK_HEADER, app_check_verifier_for
 from app.services.cache_purge import PURGE_INTERVAL_SECONDS
 from app.services.metrics import Metrics
 from app.services.places import redact_geocoder_queries
@@ -264,6 +265,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         per_day=_NO_DAILY_CAP,
     )
     app.state.identity = identity_provider_for(resolved_settings.FIREBASE_PROJECT_ID)
+    # App Check on the writes (D52): None when APP_CHECK_MODE is off, and
+    # building it imports nothing. Tests swap a fake verifier.
+    app.state.app_check = app_check_verifier_for(
+        resolved_settings.APP_CHECK_MODE, resolved_settings.FIREBASE_PROJECT_ID
+    )
     # The map's tiles and clusters (D47), minute window only.
     app.state.map_tiles_rate_limiter = RateLimiter(
         per_minute=resolved_settings.MAP_TILES_RATE_LIMIT_PER_MINUTE,
@@ -345,6 +351,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "Authorization",
             # The map's tiles are asked again with the ETag they had (D47).
             "If-None-Match",
+            # The app's App Check token on its writes (D52).
+            APP_CHECK_HEADER,
         ],
         allow_credentials=False,
         # A browser hides every response header from JS unless it is listed

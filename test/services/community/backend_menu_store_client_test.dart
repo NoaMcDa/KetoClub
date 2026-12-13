@@ -11,6 +11,7 @@ import 'package:ketoclub/models/place.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/community/menu_store_client.dart';
 
+import '../../fakes/fake_app_check_token_provider.dart';
 import '../../fakes/fake_app_logger.dart';
 import '../../fakes/fake_install_id_store.dart';
 import '../../fakes/fake_transport_exceptions.dart';
@@ -80,12 +81,14 @@ BackendMenuStoreClient _build(
   bool noBase = false,
   FakeInstallIdStore? store,
   FakeAppLogger? logger,
+  FakeAppCheckTokenProvider? appCheck,
   Duration timeout = const Duration(seconds: 20),
 }) => BackendMenuStoreClient(
   client: transport,
   baseUrl: noBase ? null : (baseUrl ?? _base),
   installIdStore: store ?? FakeInstallIdStore(installId: _installId),
   logger: logger ?? FakeAppLogger(),
+  appCheck: appCheck ?? FakeAppCheckTokenProvider(),
   timeout: timeout,
 );
 
@@ -389,6 +392,64 @@ void main() {
       }
     });
 
+    test('an upload carries the App Check token (D52); a lookup never '
+        'does', () async {
+      // Arrange
+      final headers = <Map<String, String>>[];
+      final appCheck = FakeAppCheckTokenProvider(answer: 'app-check-tok');
+      final client = _build(
+        MockClient((request) async {
+          headers.add(request.headers);
+          return request.method == 'POST'
+              ? http.Response('{}', 201)
+              : http.Response(_errorBody('menuNotFound'), 404);
+        }),
+        appCheck: appCheck,
+      );
+
+      // Act
+      await client.upload(_upload());
+      await client.lookup(MenuSource.scan, _place);
+
+      // Assert
+      expect(headers.first['X-Firebase-AppCheck'], equals('app-check-tok'));
+      expect(headers.last.containsKey('X-Firebase-AppCheck'), isFalse);
+      expect(appCheck.calls, equals(1));
+    });
+
+    test('an upload with no App Check token sends no header', () async {
+      // Arrange
+      late Map<String, String> sent;
+      final client = _build(
+        MockClient((request) async {
+          sent = request.headers;
+          return http.Response('{}', 201);
+        }),
+      );
+
+      // Act
+      await client.upload(_upload());
+
+      // Assert
+      expect(sent.containsKey('X-Firebase-AppCheck'), isFalse);
+    });
+
+    test('an upload refused on the device asks for no token', () async {
+      // Arrange
+      final appCheck = FakeAppCheckTokenProvider(answer: 'tok');
+      final client = _build(
+        MockClient((_) async => http.Response('{}', 201)),
+        noBase: true,
+        appCheck: appCheck,
+      );
+
+      // Act
+      await client.upload(_upload());
+
+      // Assert
+      expect(appCheck.calls, equals(0));
+    });
+
     test('names the install id header', () {
       // Assert
       expect(
@@ -539,6 +600,33 @@ void main() {
         expect(result, equals(MenuStoreFailed(reason: reason)));
       });
     }
+
+    test('a 401 naming appCheckRequired is appNotVerified (D52); any '
+        'other 401 is a bad response', () async {
+      // Act
+      final refused = await _answering(
+        401,
+        body: _errorBody('appCheckRequired'),
+      ).upload(_upload());
+      final other = await _answering(
+        401,
+        body: _errorBody('unauthorized'),
+      ).upload(_upload());
+
+      // Assert
+      expect(
+        refused,
+        equals(
+          const MenuStoreFailed(reason: MenuStoreFailureReason.appNotVerified),
+        ),
+      );
+      expect(
+        other,
+        equals(
+          const MenuStoreFailed(reason: MenuStoreFailureReason.badResponse),
+        ),
+      );
+    });
 
     test('a status mapped on its own ignores the body reason', () async {
       // Act

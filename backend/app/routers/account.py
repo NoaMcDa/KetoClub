@@ -6,6 +6,12 @@
   contributions under a name needs a nickname; a nickname is checked by
   ``app.accounts.nickname`` (422 with its reason). Anonymous keeps a
   nickname the user had, unused.
+* ``PUT`` is the one account write App Check guards (D52): under
+  ``APP_CHECK_MODE=enforce-writes`` it needs a valid ``X-Firebase-AppCheck``
+  token (401 ``appCheckRequired``, apart from ``unauthorized``, so the app
+  does not sign the person out). ``GET`` is a read, and ``DELETE`` is
+  never refused for want of App Check: deleting one's own account needs
+  only that account's ID token.
 * ``DELETE /me``: deletes the profile, then the Firebase Auth user. 204.
   When the identity service cannot delete the user the profile is already
   gone and the answer is 503 ``identityUnavailable``; the app keeps the
@@ -33,6 +39,7 @@ from app.accounts.nickname import NicknameProblem, clean_nickname
 from app.accounts.users import UserRecord, UserRepository
 from app.errors import BackendError
 from app.schemas import ErrorResponse
+from app.services.app_check import check_app_check
 
 router = APIRouter()
 
@@ -85,7 +92,7 @@ async def get_me(
     return _response(record, response)
 
 
-@router.put("/me", responses=_ERRORS)
+@router.put("/me", responses=_ERRORS, dependencies=[Depends(check_app_check)])
 async def put_me(
     request: Request,
     response: Response,

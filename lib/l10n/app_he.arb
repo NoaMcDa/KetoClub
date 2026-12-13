@@ -421,6 +421,7 @@
   "namePlaceShareFailedBackendUnreachable": "השם נשמר. לא ניתן היה להגיע לשרת של קטוקלאב. בדקו את החיבור ונסו שוב.",
   "namePlaceShareFailedRateLimited": "השם נשמר. שותפו יותר מדי תפריטים ברצף. חכו דקה ונסו שוב.",
   "namePlaceShareFailedRejected": "השם נשמר. השרת של קטוקלאב לא קיבל את התפריט הזה.",
+  "namePlaceShareFailedAppNotVerified": "השם נשמר. השרת של קטוקלאב לא הצליח לאשר שזו האפליקציה הרשמית של קטוקלאב, ולכן התפריט לא שותף. עדכנו את האפליקציה ונסו שוב.",
   "namePlaceShareFailedBadResponse": "השם נשמר. השרת של קטוקלאב ענה בצורה שהאפליקציה לא הצליחה לקרוא. אנא דווחו על זה.",
   "namePlaceDoneShared": "{name} במפה.",
   "@namePlaceDoneShared": {
@@ -1035,5 +1036,6 @@
   "accountFailureNicknameCharacters": "אפשר להשתמש באותיות, ספרות, רווחים, _ - או ., ולהתחיל באות או בספרה.",
   "accountFailureNicknameReserved": "הכינוי הזה שמור לקטוקלאב. כדאי לבחור כינוי אחר.",
   "accountFailureNicknameRequired": "צריך לבחור כינוי, או להישאר אנונימי.",
+  "accountFailureAppNotVerified": "השרת של קטוקלאב לא הצליח לאשר שזו האפליקציה הרשמית של קטוקלאב. עדכנו את האפליקציה ונסו שוב.",
   "accountFailureBadResponse": "משהו השתבש בשרת של קטוקלאב. נסו שוב."
 }

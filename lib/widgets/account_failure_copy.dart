@@ -37,5 +37,6 @@ String accountFailureCopy(
     l10n.accountFailureNicknameCharacters,
   AccountFailureReason.nicknameReserved => l10n.accountFailureNicknameReserved,
   AccountFailureReason.nicknameRequired => l10n.accountFailureNicknameRequired,
+  AccountFailureReason.appNotVerified => l10n.accountFailureAppNotVerified,
   AccountFailureReason.badResponse => l10n.accountFailureBadResponse,
 };

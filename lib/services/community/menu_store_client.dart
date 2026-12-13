@@ -7,6 +7,7 @@ import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/place.dart';
 import 'package:ketoclub/models/venue.dart';
+import 'package:ketoclub/services/account/app_check_token_provider.dart';
 import 'package:ketoclub/services/platform/app_logger.dart';
 import 'package:ketoclub/services/storage/install_id_store.dart';
 
@@ -302,6 +303,12 @@ enum MenuStoreFailureReason {
   /// it was refused before sending (issue #478).
   rejected,
 
+  /// The backend answered 401 `appCheckRequired` (architecture.md D52): it
+  /// asks for proof that the upload comes from KetoClub's own app, and
+  /// this device could not give it (an old or modified app, a device that
+  /// failed its integrity check).
+  appNotVerified,
+
   /// The backend answered with any other status, or a success status
   /// this client does not expect.
   badResponse,
@@ -330,7 +337,11 @@ const Set<MenuStoreFailureReason> _wireReasons = <MenuStoreFailureReason>{
 /// `Authorization` header and no key of any kind; the only identifying
 /// value it sends is the anonymous install id, as
 /// `X-KetoClub-Install-Id`, read from the store on every call and used
-/// by the backend for rate-limiting alone (architecture.md D8).
+/// by the backend for rate-limiting alone (architecture.md D8). An
+/// [upload] also carries a Firebase App Check token, as [appCheckHeader],
+/// when the build has one (D52): it names the app, not the person, and
+/// [lookup] never sends it. A 401 `appCheckRequired` is
+/// [MenuStoreFailureReason.appNotVerified].
 ///
 /// **No retries, no pre-check.** One [upload] is exactly one request;
 /// the call is the probe (architecture.md §14 D10).
@@ -341,7 +352,8 @@ const Set<MenuStoreFailureReason> _wireReasons = <MenuStoreFailureReason>{
 /// HTTP status: never a body, never the install id.
 final class BackendMenuStoreClient implements MenuStoreClient {
   /// Creates a client that posts to [baseUrl]'s `/v1/menus` through
-  /// [client], identifying the install with [installIdStore]'s id and
+  /// [client], identifying the install with [installIdStore]'s id,
+  /// proving the app with [appCheck]'s token (none by default) and
   /// logging failures through [logger].
   ///
   /// A null [baseUrl] means this build has no backend configured: every
@@ -359,11 +371,15 @@ final class BackendMenuStoreClient implements MenuStoreClient {
     required this.baseUrl,
     required InstallIdStore installIdStore,
     required AppLogger logger,
+    AppCheckTokenProvider appCheck = const NoAppCheckTokenProvider(),
     this.timeout = const Duration(seconds: 20),
   }) : // See the constructor doc for why this is not an initializing
        // formal.
        // ignore: prefer_initializing_formals
        _client = client,
+       // Same reason as `_client` above.
+       // ignore: prefer_initializing_formals
+       _appCheck = appCheck,
        // Same reason as `_client` above.
        // ignore: prefer_initializing_formals
        _installIdStore = installIdStore,
@@ -384,6 +400,7 @@ final class BackendMenuStoreClient implements MenuStoreClient {
   final http.Client _client;
   final InstallIdStore _installIdStore;
   final AppLogger _logger;
+  final AppCheckTokenProvider _appCheck;
 
   @override
   bool get isConfigured => baseUrl != null;
@@ -409,6 +426,8 @@ final class BackendMenuStoreClient implements MenuStoreClient {
     }
 
     final installId = await _installIdStore.id();
+    // Asked for only now, as the write is about to go (D52); none is none.
+    final appCheckToken = await _appCheck.token();
     final http.Response response;
     try {
       response = await _client
@@ -417,6 +436,7 @@ final class BackendMenuStoreClient implements MenuStoreClient {
             headers: <String, String>{
               'Content-Type': 'application/json',
               installIdHeader: installId,
+              appCheckHeader: ?appCheckToken,
             },
             body: body,
           )
@@ -437,6 +457,10 @@ final class BackendMenuStoreClient implements MenuStoreClient {
       429 => _fail(MenuStoreFailureReason.rateLimited, statusCode),
       413 => _fail(MenuStoreFailureReason.tooLarge, statusCode),
       400 || 422 => _fail(MenuStoreFailureReason.rejected, statusCode),
+      401 when _bodyReason(response) == 'appCheckRequired' => _fail(
+        MenuStoreFailureReason.appNotVerified,
+        statusCode,
+      ),
       _ => _fail(_reasonFrom(response), statusCode),
     };
   }
