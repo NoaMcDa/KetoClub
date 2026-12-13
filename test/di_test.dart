@@ -44,7 +44,10 @@ import 'package:ketoclub/services/platform/screen_brightness.dart';
 import 'package:ketoclub/services/storage/account_hint_store.dart';
 import 'package:ketoclub/services/storage/notes_store.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
+import 'package:ketoclub/services/storage/support_offer_store.dart';
 import 'package:ketoclub/services/storage/visit_history_store.dart';
+import 'package:ketoclub/services/support/store_tip_store.dart';
+import 'package:ketoclub/services/support/tip_store.dart';
 import 'package:ketoclub/services/venue/wolt/wolt_venue_search_service.dart';
 import 'package:ketoclub/state/scanned_pages_registry.dart';
 import 'package:ketoclub/widgets/mobile_qr_scanner.dart';
@@ -53,6 +56,7 @@ import 'fakes/fake_connectivity.dart';
 import 'fakes/fake_install_id_store.dart';
 import 'fakes/fake_menu_classifier.dart';
 import 'fakes/fake_platform_menu_adapter.dart';
+import 'fakes/fake_tip_store.dart';
 
 /// The backend address every "with a URL" case configures.
 final Uri _base = Uri.parse('http://localhost:8000');
@@ -634,6 +638,105 @@ void main() {
 
       // Assert
       expect(base, isNull);
+    });
+  });
+
+  group('Support KetoClub wiring (issue #676, D51)', () {
+    const offers = NoSupportOfferStore();
+
+    test('the test VM, a phone, sells tips in the store', () {
+      // Act
+      final jar = buildDependencies().tipJar;
+
+      // Assert
+      expect(jar, isNotNull);
+      expect(jar!.offers, isA<PrefsSupportOfferStore>());
+      final channel = jar.channel as StoreTipChannel;
+      expect(channel.store, isA<StoreTipStore>());
+    });
+
+    for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
+      test('$platform sells tips in its store, whatever the URL says', () {
+        // Arrange
+        final store = FakeTipStore();
+
+        // Act
+        final jar = tipJarFor(
+          runsInBrowser: false,
+          platform: platform,
+          configuredTipUrl: 'https://buymeacoffee.com/example',
+          offers: offers,
+          store: () => store,
+        );
+
+        // Assert: never an external tip link in an app (guideline 3.1.1).
+        expect((jar!.channel as StoreTipChannel).store, same(store));
+        expect(jar.offers, same(offers));
+      });
+    }
+
+    test('a desktop build takes no tips and builds no store', () {
+      // Arrange
+      var built = 0;
+
+      // Act
+      final jar = tipJarFor(
+        runsInBrowser: false,
+        platform: TargetPlatform.linux,
+        configuredTipUrl: '',
+        offers: offers,
+        store: () {
+          built++;
+          return FakeTipStore();
+        },
+      );
+
+      // Assert
+      expect(jar, isNull);
+      expect(built, 0);
+    });
+
+    test('the web build links to the owner page once it is set', () {
+      // Act
+      final jar = tipJarFor(
+        runsInBrowser: true,
+        platform: TargetPlatform.android,
+        configuredTipUrl: 'https://buymeacoffee.com/example',
+        offers: offers,
+        store: FakeTipStore.new,
+      );
+
+      // Assert
+      expect(
+        (jar!.channel as TipPageChannel).page,
+        Uri.parse('https://buymeacoffee.com/example'),
+      );
+    });
+
+    test('the web build takes no tips while the page is not set', () {
+      // Act
+      final jar = tipJarFor(
+        runsInBrowser: true,
+        platform: TargetPlatform.android,
+        configuredTipUrl: '',
+        offers: offers,
+        store: FakeTipStore.new,
+      );
+
+      // Assert
+      expect(jar, isNull);
+    });
+
+    test('tipPageUrl accepts only an https address with a host', () {
+      expect(tipPageUrl(''), isNull);
+      expect(tipPageUrl('http://buymeacoffee.com/example'), isNull);
+      expect(tipPageUrl('buymeacoffee.com/example'), isNull);
+      expect(tipPageUrl('https://'), isNull);
+      expect(tipPageUrl('https://[broken'), isNull);
+      expect(
+        tipPageUrl('https://buymeacoffee.com/example'),
+        Uri.parse('https://buymeacoffee.com/example'),
+      );
     });
   });
 }

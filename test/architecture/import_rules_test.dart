@@ -50,6 +50,8 @@ const serviceRank = <String, int>{
   // Accounts for contributors (architecture.md D50): sign-in and the
   // profile's client. Reads the install id from storage, of equal rank.
   'account': 0,
+  // Support KetoClub's tip jar (issue #676, D51).
+  'support': 0,
   'menu': 1,
   'classifier': 1,
 };
@@ -373,6 +375,12 @@ const _boundaries = <_Boundary>[
   _Boundary("'Authorization'", {'services/account/account_client.dart'}),
   _Boundary('"Authorization"', <String>{}),
   _Boundary('authorizationHeader', <String>{}),
+  // Support KetoClub's tips (issue #676, D51): the store plugin in its one
+  // wrapper, and the owner's tip page read in the composition root only.
+  _Boundary('package:in_app_purchase/', {
+    'services/support/store_tip_store.dart',
+  }),
+  _Boundary('KETOCLUB_TIP_URL', {'di.dart'}),
   // The secure storage plugin held the user's Gemini key (D17); it went
   // with the key (D32), and nothing may bring it back unannounced.
   _Boundary('package:flutter_secure_storage/', <String>{}),
