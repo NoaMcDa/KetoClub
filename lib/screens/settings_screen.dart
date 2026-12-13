@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/screens/licences_screen.dart';
+import 'package:ketoclub/screens/support_screen.dart';
 import 'package:ketoclub/screens/terms_screen.dart';
 import 'package:ketoclub/services/platform/app_info.dart';
 import 'package:ketoclub/services/platform/external_link_opener.dart';
@@ -47,6 +48,10 @@ const Key aboutTermsKey = Key('settingsAboutTerms');
 /// The About section's collapsed privacy disclosure (issue #258).
 const Key aboutPrivacyKey = Key('settingsAboutPrivacy');
 
+/// The About section's "Support KetoClub" row (issue #676), which opens
+/// the Support page at [supportRoutePath].
+const Key aboutSupportKey = Key('settingsAboutSupport');
+
 /// The About section's "Report a problem" row (issue #258).
 const Key aboutReportKey = Key('settingsAboutReport');
 
@@ -84,11 +89,13 @@ class SettingsScreen extends StatefulWidget {
   /// its "Report a problem" link outside the app. [backendConfigured] is
   /// true when the build has a KetoClub backend, which picks the consent
   /// text: dish text goes to the server, or nothing leaves the device
-  /// (issue #330, D32).
+  /// (issue #330, D32). [showSupport] adds About's "Support KetoClub" row,
+  /// in a build that takes tips (issue #676, D51).
   const new({
     required this.appInfo,
     required this.externalLinkOpener,
     this.backendConfigured = false,
+    this.showSupport = false,
     super.key,
   });
 
@@ -101,6 +108,9 @@ class SettingsScreen extends StatefulWidget {
   /// Whether this build has a KetoClub backend (issue #330), which picks
   /// the consent text (D32).
   final bool backendConfigured;
+
+  /// Whether About offers "Support KetoClub" (issue #676, D51).
+  final bool showSupport;
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -222,6 +232,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
         _SectionLabel(l10n.settingsAboutSection),
         _SettingsGroup(
           children: [
+            // First in About (issue #676, D51): the owner's story and the
+            // tip jar, never pushed, so the row is the way there.
+            if (widget.showSupport)
+              ListTile(
+                key: aboutSupportKey,
+                leading: const Icon(Icons.local_cafe_outlined),
+                title: Text(l10n.supportTitle),
+                subtitle: Text(l10n.supportSettingsHint),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.pushNamed(context, supportRoutePath),
+              ),
             ListTile(
               key: aboutVersionKey,
               leading: const Icon(Icons.info_outline),
