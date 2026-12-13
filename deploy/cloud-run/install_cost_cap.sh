@@ -115,6 +115,12 @@ budget_flags=(
   --notifications-rule-pubsub-topic "projects/${PROJECT_ID}/topics/${BUDGET_TOPIC}"
   --billing-project "${PROJECT_ID}"
 )
+# The owner's email channel (alerts_setup.sh, D52), once it exists, so a
+# rerun of this script keeps her budget emails.
+channel="$(owner_alert_channel)"
+if [[ -n "${channel}" ]]; then
+  budget_flags+=(--notifications-rule-monitoring-notification-channels "${channel}")
+fi
 existing="$(gcloud billing budgets list --billing-account "${account_id}" \
   --billing-project "${PROJECT_ID}" \
   --filter "displayName=${BUDGET_NAME}" --format 'value(name)' | head -n 1)"
@@ -139,7 +145,8 @@ if [[ "${KILL_SWITCH_DRY_RUN}" == "true" ]]; then
 fi
 cat <<EOF
 Emails go to the billing account's administrators and users at 50%, 90% and
-100% of ${BUDGET_AMOUNT} ${currency}. At 100% the kill switch runs
+100% of ${BUDGET_AMOUNT} ${currency}, and to the owner's channel once
+alerts_setup.sh has made it. At 100% the kill switch runs
 ${KILL_SWITCH_MODE}${dry_note}.
 The first notification can take several hours to arrive; then:
   gcloud functions logs read ${KILL_SWITCH_FUNCTION} --region ${FUNCTION_REGION} --project ${PROJECT_ID}
