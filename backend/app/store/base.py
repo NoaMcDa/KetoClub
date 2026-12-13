@@ -1,0 +1,426 @@
+"""The storage interface (D47): one set of repositories, two implementations.
+
+Everything the routes and services keep lives behind the protocols here:
+the shared menu store and the map built from it (:class:`MenuRepository`,
+:class:`MapTileRepository`), the analysis cache
+(:class:`AnalysisCacheRepository`) and Keton's prediction log
+(:class:`PredictionRepository`). ``app.store.sql`` implements them over
+SQLAlchemy (today's tables, for local development and the tests) and
+``app.store.firestore_store`` over Firestore (the cloud);
+``STORE_BACKEND`` picks one (``app.store.build_store``).
+
+Records are plain frozen dataclasses, never ORM rows or Firestore
+snapshots, so a caller cannot tell the implementations apart. Timestamps
+are aware UTC. Nothing here takes an install id (D24).
+
+The map's shapes are pure functions here too, so both implementations
+answer a tile or a cluster cell byte for byte the same:
+
+- **A restaurant's id** (:func:`restaurant_id`): ``place_<place id>`` for a
+  menu keyed by its place (D46, ``place/<id>``), with ``%`` and ``/``
+  percent-encoded (Firestore forbids ``/`` in a document id), so
+  ``place/osm:node/123`` is ``place_osm:node%2F123``; a menu keyed any
+  other way is ``ref_<source>_<encoded platform id>``. A client gets the
+  menu's key back by URL-decoding what follows the prefix. An id longer
+  than Firestore's 1,500 bytes is ``<prefix>h_<sha256>`` instead.
+- **A pin** (:func:`pin_of`): of a restaurant's menus that have
+  coordinates, the one seen last (ties by source name) gives the pin its
+  name, place, score, green count and source.
+- **A cluster** (:func:`clusters_of`): per non-empty geohash5 child, the
+  number of pins and the mean of their coordinates.
+"""
+
+import hashlib
+from collections.abc import AsyncIterator, Iterable, Mapping, Sequence
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from typing import Any, Final, Literal, Protocol
+from urllib.parse import quote
+
+from app.keto.models import MenuAnalysed
+from app.keto.score import VerdictCounts
+from app.store import geohash
+
+PinSource = Literal["scan", "paste", "website", "pdf", "seed"]
+"""Where a pin's menu came from, as the map shows it: the stored source,
+or what an upload said more precisely (``paste``, ``pdf``). ``seed`` is
+KetoClub's own script (D49) and is never accepted from an upload."""
+
+PIN_SOURCES: Final[tuple[str, ...]] = ("scan", "paste", "website", "pdf", "seed")
+
+PLACE_KEY_PREFIX: Final = "place/"
+"""A stored menu keyed by its restaurant's place (D46)."""
+
+MAX_DOCUMENT_ID_BYTES: Final = 1500
+"""Firestore's limit on a document id."""
+
+
+@dataclass(frozen=True, slots=True)
+class Area:
+    """A box on the map: ``south <= latitude <= north`` and ``west <=
+    longitude <= east``. It never crosses the antimeridian."""
+
+    west: float
+    south: float
+    east: float
+    north: float
+
+    def holds(self, latitude: float, longitude: float) -> bool:
+        """Whether the point lies in the box, edges included."""
+        return (
+            self.south <= latitude <= self.north and self.west <= longitude <= self.east
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class MenuSummary:
+    """One stored menu as the map lists it: no menu, no analysis.
+
+    ``counts`` and ``food_score`` are the server's food-only reduction of the
+    served analysis (D21), both None when it has none it can read.
+    ``score`` is the client's own top-level score, kept as uploaded.
+    """
+
+    source: str
+    platform_id: str
+    venue_name: str | None
+    city: str | None
+    address: str | None
+    place_id: str | None
+    latitude: float | None
+    longitude: float | None
+    dish_count: int
+    score: float | None
+    counts: VerdictCounts | None
+    food_score: float | None
+    first_seen_at: datetime
+    last_seen_at: datetime
+    submission_count: int
+    origin: str | None = None
+    """What the upload said the menu came from (``paste``, ``pdf``,
+    ``seed``...), or None: the pin then shows ``source``."""
+
+    @property
+    def located(self) -> bool:
+        """Whether it has both coordinates: only then is it on the map."""
+        return self.latitude is not None and self.longitude is not None
+
+
+@dataclass(frozen=True, slots=True)
+class StoredMenuRecord(MenuSummary):
+    """One stored menu with its content: the menu and analysis as the JSON
+    text they were stored as (``app.services.menu_store.to_json``)."""
+
+    menu_json: str = "{}"
+    analysis_json: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class Upserted:
+    """What one upload did: whether the menu is new, how many uploads it
+    has had, and the map cells whose answer it may have changed (tiles
+    and their cluster cells), for the routes' in-memory cache."""
+
+    created: bool
+    submission_count: int
+    cells: frozenset[str] = frozenset()
+
+
+@dataclass(frozen=True, slots=True)
+class Pin:
+    """One restaurant on a map tile, exactly the wire shape of
+    ``GET /v1/map/tiles/{cell}``."""
+
+    id: str
+    name: str
+    lat: float
+    lng: float
+    score: float | None
+    green: int
+    source: str
+
+    def as_json(self) -> dict[str, Any]:
+        """The pin as the route answers it."""
+        return {
+            "id": self.id,
+            "name": self.name,
+            "lat": self.lat,
+            "lng": self.lng,
+            "score": self.score,
+            "green": self.green,
+            "source": self.source,
+        }
+
+
+@dataclass(frozen=True, slots=True)
+class Cluster:
+    """One non-empty geohash5 child of a cluster request."""
+
+    cell: str
+    count: int
+    lat: float
+    lng: float
+
+    def as_json(self) -> dict[str, Any]:
+        """The cluster as the route answers it."""
+        return {
+            "cell": self.cell,
+            "count": self.count,
+            "lat": self.lat,
+            "lng": self.lng,
+        }
+
+
+class StoreFullError(Exception):
+    """A write would make a document bigger than Firestore allows (1 MiB),
+    or a map tile bigger than its share of that. Nothing was written."""
+
+
+class MenuRepository(Protocol):
+    """The anonymous shared store of opened menus (D24), keyed by
+    ``(source, platform_id)``, and the restaurants it puts on the map."""
+
+    async def upsert(
+        self,
+        *,
+        source: str,
+        platform_id: str,
+        venue_name: str | None,
+        city: str | None,
+        menu: dict[str, Any],
+        analysis: dict[str, Any] | None,
+        now: datetime,
+        latitude: float | None = None,
+        longitude: float | None = None,
+        address: str | None = None,
+        place_id: str | None = None,
+        origin: str | None = None,
+    ) -> Upserted:
+        """Insert or refresh one menu, and with it its restaurant's summary
+        and its pin on the map, in one transaction. ``ValueError`` for
+        NaN/Infinity; :class:`StoreFullError` past a document limit."""
+        ...
+
+    async def get(self, source: str, platform_id: str) -> StoredMenuRecord | None:
+        """The stored menu, or None."""
+        ...
+
+    async def restaurant(
+        self, source: str, platform_id: str
+    ) -> StoredMenuRecord | None:
+        """The stored menu when it is on the map (it has coordinates), else
+        None: the restaurant page."""
+        ...
+
+    async def in_area(
+        self,
+        area: Area,
+        *,
+        min_score: float | None,
+        verdict: str | None,
+        sources: Sequence[str],
+        limit: int,
+        offset: int,
+    ) -> list[MenuSummary]:
+        """Menus inside ``area`` with coordinates, best food score first
+        (none last), then newest, then by key; ``GET /v1/restaurants``."""
+        ...
+
+
+class MapTileRepository(Protocol):
+    """The map, read a tile at a time (``GET /v1/map/...``)."""
+
+    async def tile(self, cell: str) -> list[Pin]:
+        """The pins of a geohash5 cell, by id."""
+        ...
+
+    async def clusters(self, cell4: str) -> list[Cluster]:
+        """The non-empty geohash5 children of a geohash4 cell, by cell."""
+        ...
+
+
+class AnalysisCacheRepository(Protocol):
+    """The D25 analysis cache: one Keton analysis per key (#333)."""
+
+    async def read(
+        self, key: str, ttl_seconds: int, now: datetime
+    ) -> MenuAnalysed | None:
+        """The analysis for ``key`` if fresh and still valid, else None."""
+        ...
+
+    async def write(self, key: str, analysis: MenuAnalysed, now: datetime) -> None:
+        """Insert or replace the analysis for ``key``."""
+        ...
+
+
+class PredictionRepository(Protocol):
+    """Keton's prediction log (#535): one document per analysis."""
+
+    async def add(self, document: Mapping[str, Any]) -> None:
+        """Keep one prediction document (``app.services.prediction_log``)."""
+        ...
+
+    def read_all(self, *, page_size: int = 500) -> AsyncIterator[dict[str, Any]]:
+        """Every kept document, oldest first, a page at a time."""
+        ...
+
+
+class Store(Protocol):
+    """Every repository of one backing store, and its lifetime."""
+
+    @property
+    def menus(self) -> MenuRepository:
+        """The shared menu store and its restaurants."""
+        ...
+
+    @property
+    def tiles(self) -> MapTileRepository:
+        """The map's tiles and clusters."""
+        ...
+
+    @property
+    def analysis_cache(self) -> AnalysisCacheRepository:
+        """The analysis cache."""
+        ...
+
+    @property
+    def predictions(self) -> PredictionRepository:
+        """Keton's prediction log."""
+        ...
+
+    async def open(self) -> None:
+        """Get ready to serve (the lifespan's start)."""
+        ...
+
+    async def purge_expired(self, now: datetime) -> int:
+        """Delete what has outlived its time; how many went."""
+        ...
+
+    async def aclose(self) -> None:
+        """Release connections (the lifespan's end)."""
+        ...
+
+
+# --- pure shapes, shared by both implementations ------------------------------
+
+
+def _encoded(text: str) -> str:
+    return quote(text, safe=":,")
+
+
+def restaurant_id(source: str, platform_id: str) -> str:
+    """The id of the restaurant a stored menu belongs to (module docstring).
+
+    Menus of one place under two sources (a website and a scan) share it,
+    so they are one restaurant and one pin; any other key is its own.
+    """
+    if platform_id.startswith(PLACE_KEY_PREFIX):
+        prefix, rest = "place_", platform_id[len(PLACE_KEY_PREFIX) :]
+    else:
+        prefix, rest = f"ref_{source}_", platform_id
+    candidate = prefix + _encoded(rest)
+    if len(candidate.encode("utf-8")) <= MAX_DOCUMENT_ID_BYTES:
+        return candidate
+    digest = hashlib.sha256(rest.encode("utf-8")).hexdigest()
+    return f"{prefix}h_{digest}"
+
+
+def pin_source(summary: MenuSummary) -> str:
+    """What a pin says its menu came from: the upload's ``origin`` when it
+    names a pin source, else the stored ``source``."""
+    if summary.origin in PIN_SOURCES:
+        return summary.origin
+    return summary.source
+
+
+def chosen(summaries: Iterable[MenuSummary]) -> MenuSummary | None:
+    """The menu a restaurant's pin shows: of those with coordinates, the
+    one seen last, ties broken by the larger source name; None if none
+    has coordinates."""
+    located = [summary for summary in summaries if summary.located]
+    if not located:
+        return None
+    return max(located, key=lambda summary: (summary.last_seen_at, summary.source))
+
+
+def pin_of(rid: str, summaries: Iterable[MenuSummary]) -> Pin | None:
+    """The pin of restaurant ``rid`` (module docstring), or None when none
+    of its menus has coordinates."""
+    summary = chosen(summaries)
+    if summary is None:
+        return None
+    assert summary.latitude is not None and summary.longitude is not None
+    return Pin(
+        id=rid,
+        name=summary.venue_name or summary.address or "",
+        lat=summary.latitude,
+        lng=summary.longitude,
+        score=None if summary.counts is None else summary.food_score,
+        green=0 if summary.counts is None else summary.counts.green,
+        source=pin_source(summary),
+    )
+
+
+def tile_cell(pin: Pin) -> str:
+    """The geohash5 cell a pin is filed under."""
+    return geohash.encode(pin.lat, pin.lng, geohash.TILE_PRECISION)
+
+
+def cluster_of(cell: str, pins: Sequence[Pin]) -> Cluster | None:
+    """One geohash5 cell's cluster entry, or None when it has no pin."""
+    if not pins:
+        return None
+    return Cluster(
+        cell=cell,
+        count=len(pins),
+        lat=sum(pin.lat for pin in pins) / len(pins),
+        lng=sum(pin.lng for pin in pins) / len(pins),
+    )
+
+
+def clusters_of(pins: Iterable[Pin]) -> list[Cluster]:
+    """Pins grouped by geohash5 cell, as cluster entries sorted by cell."""
+    by_cell: dict[str, list[Pin]] = {}
+    for pin in pins:
+        by_cell.setdefault(tile_cell(pin), []).append(pin)
+    entries = (cluster_of(cell, by_cell[cell]) for cell in sorted(by_cell))
+    return [entry for entry in entries if entry is not None]
+
+
+def summary_sort_key(summary: MenuSummary) -> tuple[Any, ...]:
+    """``in_area``'s order: a food score first (best first), then newest,
+    then by key."""
+    score = summary.food_score if summary.counts is not None else None
+    return (
+        score is None,
+        -(score or 0.0),
+        -summary.last_seen_at.timestamp(),
+        summary.source,
+        summary.platform_id,
+    )
+
+
+def matches(
+    summary: MenuSummary,
+    *,
+    min_score: float | None,
+    verdict: str | None,
+    sources: Sequence[str],
+) -> bool:
+    """Whether a summary passes ``GET /v1/restaurants``'s filters."""
+    counts = summary.counts
+    score = summary.food_score if counts is not None else None
+    if min_score is not None and (score is None or score < min_score):
+        return False
+    if verdict == "orderAsIs" and (counts is None or counts.green <= 0):
+        return False
+    if verdict == "modifiable" and (counts is None or counts.yellow <= 0):
+        return False
+    return not (sources and summary.source not in sources)
+
+
+def utc(moment: datetime) -> datetime:
+    """``moment`` as an aware UTC time; a naive one is taken as UTC."""
+    if moment.tzinfo is None:
+        return moment.replace(tzinfo=UTC)
+    return moment.astimezone(UTC)

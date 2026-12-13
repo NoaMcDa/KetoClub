@@ -36,6 +36,48 @@ jobs:
       - name: Run the backend gate
         run: backend/check.sh
 
+  firestore-emulator:
+    # The store contract (D47) against Google's Firestore emulator: the SQL
+    # store, the in-memory stand-in and the real client in one run, so the
+    # two stores cannot drift. The emulator is a local Java process; no
+    # Google account, no network beyond fetching it.
+    name: Backend store on the Firestore emulator
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: astral-sh/setup-uv@v3
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - name: Fetch the emulator
+        run: npx --yes firebase-tools@15.39.0 setup:emulators:firestore
+      - name: Start the emulator
+        run: |
+          jar="$(ls "${HOME}"/.cache/firebase/emulators/cloud-firestore-emulator-*.jar | head -n 1)"
+          java -jar "${jar}" --host=127.0.0.1 --port=8686 >"${RUNNER_TEMP}/emulator.log" 2>&1 &
+          for _ in $(seq 1 60); do
+            curl --silent --fail http://127.0.0.1:8686/ >/dev/null && exit 0
+            sleep 1
+          done
+          cat "${RUNNER_TEMP}/emulator.log"
+          exit 1
+      - name: Run the store suites against it
+        working-directory: backend
+        env:
+          FIRESTORE_EMULATOR_HOST: 127.0.0.1:8686
+          # Fail, never skip, if the emulator cannot be reached.
+          FIRESTORE_EMULATOR_REQUIRED: "1"
+        run: |
+          uv sync --locked
+          uv run pytest tests/test_store_contract.py tests/test_firestore_store.py -rs
+
   deploy-scripts:
     # The Cloud Run deploy scripts and the cost cap's kill switch (#666):
     # shellcheck, unit tests and a run against a stand-in gcloud. No Google

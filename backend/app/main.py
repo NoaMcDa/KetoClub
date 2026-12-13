@@ -19,12 +19,9 @@ import httpx
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy import Engine
-from starlette.concurrency import run_in_threadpool
 
 from app import __version__
 from app.config import Settings, get_settings
-from app.db import add_missing_columns, build_engine
 from app.errors import (
     BackendError,
     UnhandledErrorMiddleware,
@@ -38,13 +35,13 @@ from app.model.runtime_state import (
     ModelNotConfigured,
     ModelState,
 )
-from app.models import Base
 from app.reading.reader import PageReader
 from app.reading.tesseract import configured as tesseract_configured
 from app.routers import (
     admin,
     classify,
     health,
+    map_tiles,
     menus,
     places,
     restaurants,
@@ -54,12 +51,7 @@ from app.routers import (
     website,
     website_menu,
 )
-from app.services.cache_purge import (
-    PURGE_INTERVAL_SECONDS,
-    drop_retired_tables,
-    purge_expired,
-)
-from app.services.menu_store import delete_platform_rows, refresh_counts
+from app.services.cache_purge import PURGE_INTERVAL_SECONDS
 from app.services.metrics import Metrics
 from app.services.places import redact_geocoder_queries
 from app.services.prediction_log import prediction_log_for
@@ -72,8 +64,12 @@ from app.services.scan_improve import (
 )
 from app.services.surya_improver import BackgroundClassifier
 from app.services.surya_server import surya_reader
+from app.services.tile_cache import TileCache
 from app.services.trusted_host import AllowedHostsMiddleware
 from app.services.website_transport import shared_ssl_context, website_client
+from app.store.base import Store
+from app.store.factory import build_store
+from app.store.sql import SqlStore
 
 # "No daily cap" expressed as a bound no real install could reach in a day,
 # so a minute-window-only limiter's day window never binds.
@@ -90,12 +86,13 @@ async def resolve_host_addresses(host: str) -> list[str]:
     return [str(info[4][0]) for info in infos]
 
 
-async def _purge_periodically(engine: Engine, settings: Settings) -> None:
-    """Delete expired cache rows every ``PURGE_INTERVAL_SECONDS`` (#272)."""
+async def _purge_periodically(store: Store) -> None:
+    """Delete expired cache rows every ``PURGE_INTERVAL_SECONDS`` (#272).
+    The Firestore store deletes nothing here: its TTL policy does (D47)."""
     while True:
         await asyncio.sleep(PURGE_INTERVAL_SECONDS)
         try:
-            await run_in_threadpool(purge_expired, engine, settings, datetime.now(UTC))
+            await store.purge_expired(datetime.now(UTC))
         except Exception:  # noqa: BLE001 - housekeeping must never stop the app
             logging.getLogger("ketoclub.cache").warning("cache purge failed")
 
@@ -152,18 +149,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
-        engine = build_engine(resolved_settings)
-        Base.metadata.create_all(engine)
-        # Columns a model gained after an older server made its table (#652).
-        add_missing_columns(engine, Base.metadata)
-        # Tables an older server created and nothing reads now.
-        drop_retired_tables(engine)
-        # Platform menus an older server stored (D39, #603).
-        delete_platform_rows(engine)
-        # The stored menus' food-only counts, for rows written before #652
-        # or under older keto code.
-        refresh_counts(engine)
-        app.state.engine = engine
+        # The store (D47): on SQL, the engine is built and the tables
+        # prepared (created, columns added, retired tables and platform
+        # menus dropped, stale counts refreshed); on Firestore nothing
+        # blocks, and stale counts are refreshed in the background.
+        store: Store = app.state.store
+        await store.open()
+        if isinstance(store, SqlStore):
+            # Tests and tools read the SQL tables directly.
+            app.state.engine = store.engine
         app.state.http_client = httpx.AsyncClient(
             verify=shared_ssl_context(trust_env=True)
         )
@@ -185,16 +179,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.scan_slots = asyncio.Semaphore(
             resolved_settings.SCAN_MAX_CONCURRENT_READS
         )
-        # Keton's prediction log (#535): MongoDB when MONGODB_URI is set and
-        # Keton is on, else a null log. Building it opens and imports nothing;
-        # the client is opened on the log's own thread at the first write.
+        # Keton's prediction log (#535, D47): the store's predictions when
+        # PREDICTION_LOG_ENABLED is set and Keton is on, else a null log.
         # It counts its writes in the app's counters (#553), the ones
         # ClassifyContext.metrics carries.
         app.state.prediction_log = prediction_log_for(
-            resolved_settings, app.state.metrics
+            resolved_settings, store.predictions, app.state.metrics
         )
-        purge_expired(engine, resolved_settings, datetime.now(UTC))
-        purger = asyncio.create_task(_purge_periodically(engine, resolved_settings))
+        await store.purge_expired(datetime.now(UTC))
+        purger = asyncio.create_task(_purge_periodically(store))
         # A scan read again is classified on this loop (#561), then the
         # scan improvement workers start (#567); none when off.
         app.state.background_classifier.bind(asyncio.get_running_loop())
@@ -210,7 +203,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             await app.state.prediction_log.aclose()
             await app.state.website_http_client.aclose()
             await app.state.http_client.aclose()
-            engine.dispose()
+            await store.aclose()
 
     app = FastAPI(
         title="KetoClub backend",
@@ -218,6 +211,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         lifespan=lifespan,
     )
     app.state.settings = resolved_settings
+    # The store (D47): SQL or Firestore by STORE_BACKEND. Built here, so a
+    # test can swap it before the lifespan opens it; building opens nothing.
+    app.state.store = build_store(resolved_settings)
+    # The map's tiles and clusters, kept in memory per cell (D47).
+    app.state.map_tile_cache = TileCache(resolved_settings.MAP_TILES_CACHE_SECONDS)
     # Built here rather than in the lifespan so a test can reach it before the
     # first request; in memory, so it resets whenever the process restarts.
     app.state.rate_limiter = RateLimiter(
@@ -251,6 +249,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # The map's area and restaurant reads (#652), minute window only.
     app.state.restaurants_rate_limiter = RateLimiter(
         per_minute=resolved_settings.RESTAURANTS_RATE_LIMIT_PER_MINUTE,
+        per_day=_NO_DAILY_CAP,
+    )
+    # The map's tiles and clusters (D47), minute window only.
+    app.state.map_tiles_rate_limiter = RateLimiter(
+        per_minute=resolved_settings.MAP_TILES_RATE_LIMIT_PER_MINUTE,
         per_day=_NO_DAILY_CAP,
     )
     # The classification counters (#539): in memory, labelled only with
@@ -319,12 +322,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         CORSMiddleware,
         allow_origin_regex=resolved_settings.CORS_ORIGIN_REGEX,
         allow_methods=["GET", "POST"],
-        allow_headers=["Content-Type", "Accept", "X-KetoClub-Install-Id"],
+        allow_headers=[
+            "Content-Type",
+            "Accept",
+            "X-KetoClub-Install-Id",
+            # The map's tiles are asked again with the ETag they had (D47).
+            "If-None-Match",
+        ],
         allow_credentials=False,
         # A browser hides every response header from JS unless it is listed
         # here (issue #103): the analysis routes answer
         # X-KetoClub-Cache, and the client needs to read it.
-        expose_headers=["X-KetoClub-Cache"],
+        expose_headers=["X-KetoClub-Cache", "ETag"],
     )
     # Added last, so it runs first (#271): a request naming a host this
     # server is not never reaches CORS, the log or a route.
@@ -351,6 +360,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # The map's read side of the store (#652), opt-out like the store.
     if resolved_settings.RESTAURANTS_ENABLED:
         app.include_router(restaurants.router, prefix="/v1")
+        # The map's tiles and clusters (D47) are the same read side.
+        app.include_router(map_tiles.router, prefix="/v1")
 
     return app
 

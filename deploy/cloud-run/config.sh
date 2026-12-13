@@ -30,7 +30,16 @@ KILL_SWITCH_FUNCTION="${KILL_SWITCH_FUNCTION:-ketoclub-cost-cap}"
 # Secret Manager secret names. Each is optional: a secret that does not
 # exist is simply not mounted, and the setting keeps its default.
 ADMIN_TOKEN_SECRET="${ADMIN_TOKEN_SECRET:-ketoclub-admin-token}"
-MONGODB_URI_SECRET="${MONGODB_URI_SECRET:-ketoclub-mongodb-uri}"
+
+# --- Firestore (D47) -------------------------------------------------------------
+# The backend's store: the shared menus, the restaurants, the map's tiles,
+# the analysis cache and Keton's prediction log. firestore_setup.sh creates
+# the database, its rules (deny every client), its index exemptions and the
+# TTL policies (firestore.rules, firestore.indexes.json).
+FIRESTORE_DATABASE="${FIRESTORE_DATABASE:-(default)}"
+# me-west1, beside the service: no cross-region traffic, and Firestore's
+# free tier (50,000 reads, 20,000 writes a day) applies in it.
+FIRESTORE_LOCATION="${FIRESTORE_LOCATION:-${REGION}}"
 
 # --- The cap (constants; #666) ------------------------------------------------
 # At most one instance: the worst month is one instance busy every second
@@ -91,6 +100,7 @@ BACKEND_DIR="$(cd "${DEPLOY_DIR}/../../backend" && pwd)"
 export MAX_INSTANCES MIN_INSTANCES CPU MEMORY CONCURRENCY REQUEST_TIMEOUT
 export PROJECT_ID REGION FUNCTION_REGION SERVICE REPOSITORY IMAGE_NAME \
   RUNTIME_SA_NAME CAP_SA_NAME BUILDER_SA_NAME BUDGET_TOPIC BUDGET_NAME \
-  KILL_SWITCH_FUNCTION ADMIN_TOKEN_SECRET MONGODB_URI_SECRET BUNDLE_VERSION \
+  KILL_SWITCH_FUNCTION ADMIN_TOKEN_SECRET FIRESTORE_DATABASE FIRESTORE_LOCATION \
+  BUNDLE_VERSION \
   BUNDLE_SHA256 BUNDLE_PATH_IN_IMAGE KILL_SWITCH_MODE KILL_SWITCH_DRY_RUN \
   REGISTRY_HOST IMAGE_REPO RUNTIME_SA CAP_SA BUILDER_SA DEPLOY_DIR BACKEND_DIR

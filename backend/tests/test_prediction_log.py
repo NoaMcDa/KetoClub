@@ -1,9 +1,11 @@
-"""Tests for Keton's prediction log (#535): the record, the writer, its
-wiring into ``classify`` and the app, and its counters (#553).
+"""Tests for Keton's prediction log (#535, D47): the document, the writer,
+its wiring into ``classify`` and the app, and its counters (#553).
 
-No MongoDB server is used or reachable: the writer runs over
-:class:`FakeStore`, a hand-written stand-in that applies the writer's upserts
-the way MongoDB does, and the pymongo adapter over a fake ``pymongo`` module.
+One document per analysis, every dish in its ``dishes`` array, written
+through the store's ``predictions`` repository. The writer runs over
+:class:`FakeWriter`, a hand-written stand-in that can fail, hang or be
+slow; the app's own wiring writes to the SQL store's ``predictions`` table.
+No Firestore, no network.
 """
 
 import asyncio
@@ -16,8 +18,7 @@ import subprocess
 import sys
 import threading
 import time
-import types
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any, cast
@@ -26,32 +27,35 @@ import httpx
 import pytest
 import respx
 from pydantic import ValidationError
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from app.config import Settings
 from app.db import build_engine
 from app.keto.models import AnalysisOptionsSnapshot, Menu, to_json
 from app.model.decision import HEADS, Decision, decide
 from app.model.runtime_state import ModelReady
-from app.models import Base
+from app.models import Base, Prediction
 from app.services import classify, prediction_log
 from app.services.classify import Classified, ClassifyContext
 from app.services.metrics import Metrics
 from app.services.prediction_log import (
-    INDEX_NAME,
+    DISH_KEYS,
+    DOCUMENT_KEYS,
+    MAX_DISHES_PER_DOCUMENT,
     NULL_PREDICTION_LOG,
-    RECORD_KEYS,
-    TTL_INDEX_NAME,
     VERDICTS,
     NullPredictionLog,
     PredictionLog,
     PredictionSink,
-    Upsert,
-    mongo_store_opener,
+    PredictionWriter,
+    prediction_documents,
     prediction_log_for,
     prediction_record,
     record_key,
 )
 from app.services.rate_limit import RateLimiter
+from app.store.sql import SqlAnalysisCache
 from tests.analysis_support import (
     GOOGLE_HOST,
     HEADERS,
@@ -68,74 +72,40 @@ pytestmark = pytest.mark.usefixtures("english_served")
 
 _NOW = datetime(2026, 12, 1, 12, 0, 0, tzinfo=UTC)
 _OPTIONS = AnalysisOptionsSnapshot(net_carb_limit_grams=6, dietary_constraints=[])
-_URI = "mongodb://keton-user:s3cret-password@mongo.example.invalid:27017/?tls=true"
 _CONTEXT_INSTALL_ID = "0123456789abcdef0123456789abcdef"
+_SECRET_HOST = "firestore.example.invalid"
 
 
-# --- the stand-in store -----------------------------------------------------
+# --- the stand-in writer ------------------------------------------------------
 
 
-class FakeStore:
-    """A ``PredictionStore`` in memory, applying ``$setOnInsert`` and
-    ``$inc`` upserts as MongoDB does. ``block`` holds every write until it is
-    set; ``fail`` and ``index_error`` make writes or index creation raise."""
+class FakeWriter:
+    """A :class:`PredictionWriter` in memory. ``fail`` makes every write
+    raise; ``hold`` (set by the test) keeps every write waiting until
+    ``release`` is set."""
 
-    def __init__(
-        self,
-        *,
-        fail: Exception | None = None,
-        index_error: Exception | None = None,
-        block: threading.Event | None = None,
-    ) -> None:
-        self.docs: dict[str, dict[str, Any]] = {}
-        self.indexes: list[tuple[list[tuple[str, int]], str, int | None]] = []
-        self.writes = 0
-        self.closed = False
-        self.threads: set[str] = set()
+    def __init__(self, *, fail: Exception | None = None, hold: bool = False) -> None:
+        self.documents: list[dict[str, Any]] = []
         self.fail = fail
-        self.index_error = index_error
-        self.block = block
-        self.entered = threading.Event()
+        self.hold = hold
+        self.release = asyncio.Event() if hold else None
+        self.entered = 0
 
-    def upsert(self, operations: Sequence[Upsert]) -> None:
-        self.threads.add(threading.current_thread().name)
-        self.entered.set()
-        if self.block is not None:
-            self.block.wait(timeout=30)
+    async def add(self, document: Mapping[str, Any]) -> None:
+        self.entered += 1
+        if self.release is not None:
+            await self.release.wait()
         if self.fail is not None:
             raise self.fail
-        for where, update in operations:
-            assert set(where) == {"_id"}
-            assert set(update) == {"$setOnInsert", "$inc"}
-            doc = self.docs.get(where["_id"])
-            if doc is None:
-                doc = {"_id": where["_id"], **update["$setOnInsert"]}
-                self.docs[where["_id"]] = doc
-            for key, step in update["$inc"].items():
-                doc[key] = doc.get(key, 0) + step
-        self.writes += 1
+        self.documents.append(dict(document))
 
-    def create_index(
-        self,
-        keys: Sequence[tuple[str, int]],
-        *,
-        name: str,
-        expire_after_seconds: int | None = None,
-    ) -> None:
-        if self.index_error is not None:
-            raise self.index_error
-        self.indexes.append((list(keys), name, expire_after_seconds))
-
-    def close(self) -> None:
-        self.closed = True
+    @property
+    def dishes(self) -> list[dict[str, Any]]:
+        return [dish for document in self.documents for dish in document["dishes"]]
 
 
-def _opener(store: FakeStore) -> Callable[[], FakeStore]:
-    return lambda: store
-
-
-def _log(store: FakeStore, **kwargs: Any) -> PredictionLog:
-    return PredictionLog(_opener(store), **kwargs)
+def _log(writer: PredictionWriter, **kwargs: Any) -> PredictionLog:
+    return PredictionLog(writer, **kwargs)
 
 
 async def _settled(log: PredictionLog) -> None:
@@ -145,6 +115,16 @@ async def _settled(log: PredictionLog) -> None:
             return
         await asyncio.sleep(0.01)
     raise AssertionError("writes still pending")
+
+
+def _document(*keys: str, source: str = "wolt") -> dict[str, Any]:
+    return {
+        "bundle_version": "0.4",
+        "source": source,
+        "created_at": _NOW,
+        "expires_at": _NOW + timedelta(days=90),
+        "dishes": [{"key": key, "verdict": "orderAsIs"} for key in keys],
+    }
 
 
 # --- classify over a fake runtime -------------------------------------------
@@ -173,7 +153,7 @@ def _context(
     roomy = RateLimiter(per_minute=100, per_day=1000)
     return ClassifyContext(
         settings=settings or _settings(),
-        engine=engine,
+        analysis_cache=SqlAnalysisCache(lambda: engine),
         install_id=_CONTEXT_INSTALL_ID,
         keton=ModelReady(cast(Any, runtime or FakeRuntime())),
         keton_limiter=roomy if keton_limiter is None else keton_limiter,
@@ -230,7 +210,7 @@ def _classify(
     return asyncio.run(run())
 
 
-def _decision(colour: str = "modifiable", rule: str = "Y1") -> Decision:
+def _decision(colour: str = "modifiable") -> Decision:
     runtime = FakeRuntime()
     text = {"nonKeto": "pasta", "notADish": "napkin"}.get(colour, "steak")
     logits = runtime.infer([text])
@@ -240,38 +220,82 @@ def _decision(colour: str = "modifiable", rule: str = "Y1") -> Decision:
 _INPUT = {"category": "Mains", "name": "Steak", "description": "", "options": []}
 
 
-# --- the record -------------------------------------------------------------
+def _lines(caplog: pytest.LogCaptureFixture) -> list[str]:
+    return [
+        r.getMessage() for r in caplog.records if r.name == "ketoclub.prediction_log"
+    ]
 
 
-def test_a_record_has_exactly_the_keys_of_the_issue() -> None:
+# --- the document -------------------------------------------------------------
+
+
+def test_a_dish_has_exactly_its_keys() -> None:
     decision = _decision()
-    record = prediction_record(
+    dish = prediction_record(
         dish_input=_INPUT,
         logits={head: [0.5, -1.0] for head in HEADS},
         decision=decision,
         bundle_version="0.4",
         source="wolt",
-        created_at=_NOW,
     )
 
-    assert set(record) == set(RECORD_KEYS)
-    assert len(RECORD_KEYS) == 8
-    assert record["input"] == _INPUT
-    assert record["verdict"] == "modifiable"
-    assert record["unsure"] is False
-    assert record["bundle_version"] == "0.4"
-    assert record["source"] == "wolt"
-    assert record["created_at"] == _NOW
-    assert record["output"]["logits"]["colour"] == [0.5, -1.0]
-    assert record["output"]["decision"] == {
+    assert set(dish) == set(DISH_KEYS)
+    assert len(DISH_KEYS) == 5
+    assert dish["input"] == _INPUT
+    assert dish["verdict"] == "modifiable"
+    assert dish["unsure"] is False
+    assert dish["output"]["logits"]["colour"] == [0.5, -1.0]
+    assert dish["output"]["decision"] == {
         "rule_code": "Y1",
         "item_type": decision.item_type,
         "facts": [],
         "flags": [],
         "confidence": decision.confidence,
     }
-    assert record["_id"] == record_key("wolt", "0.4", _INPUT)
-    json.dumps({k: v for k, v in record.items() if k != "created_at"})
+    assert dish["key"] == record_key("wolt", "0.4", _INPUT)
+    json.dumps(dish)
+
+
+def test_a_document_has_exactly_its_keys_and_expires_after_the_retention() -> None:
+    later = datetime.fromisoformat("2026-12-01T14:00:00+02:00")
+
+    [document] = prediction_documents(
+        [{"key": "a"}, {"key": "b"}],
+        bundle_version="0.4",
+        source="wolt",
+        created_at=later,
+        retention_days=90,
+    )
+
+    assert set(document) == set(DOCUMENT_KEYS)
+    assert document["created_at"] == _NOW
+    assert document["created_at"].utcoffset() == timedelta(0)
+    assert document["expires_at"] == _NOW + timedelta(days=90)
+    assert [dish["key"] for dish in document["dishes"]] == ["a", "b"]
+    assert (document["bundle_version"], document["source"]) == ("0.4", "wolt")
+
+
+def test_a_long_menu_is_split_so_no_document_passes_the_limit() -> None:
+    dishes = [{"key": str(n)} for n in range(MAX_DISHES_PER_DOCUMENT * 2 + 1)]
+
+    documents = prediction_documents(
+        dishes, bundle_version="0.4", source="wolt", created_at=_NOW, retention_days=1
+    )
+
+    assert [len(d["dishes"]) for d in documents] == [
+        MAX_DISHES_PER_DOCUMENT,
+        MAX_DISHES_PER_DOCUMENT,
+        1,
+    ]
+    assert [dish["key"] for d in documents for dish in d["dishes"]] == [
+        dish["key"] for dish in dishes
+    ]
+    assert (
+        prediction_documents(
+            [], bundle_version="0.4", source="wolt", created_at=_NOW, retention_days=1
+        )
+        == []
+    )
 
 
 def test_the_key_is_sha256_of_source_version_and_sorted_input() -> None:
@@ -291,63 +315,60 @@ def test_the_key_is_sha256_of_source_version_and_sorted_input() -> None:
     assert record_key("wolt", "0.5", _INPUT) != expected
 
 
-def test_prediction_record_takes_no_install_id_or_request() -> None:
-    names = set(inspect.signature(prediction_record).parameters)
-    assert names == {
+def test_neither_builder_takes_an_install_id_or_a_request() -> None:
+    assert set(inspect.signature(prediction_record).parameters) == {
         "dish_input",
         "logits",
         "decision",
         "bundle_version",
         "source",
+    }
+    assert set(inspect.signature(prediction_documents).parameters) == {
+        "dishes",
+        "bundle_version",
+        "source",
         "created_at",
+        "retention_days",
     }
 
 
-# --- classify hands each decided dish to the log ----------------------------
+# --- classify hands one document per analysis to the log --------------------
 
 
-def test_every_dish_keton_decided_is_one_record() -> None:
-    store = FakeStore()
+def test_one_analysis_is_one_document_with_every_dish_keton_decided() -> None:
+    writer = FakeWriter()
     menu = _menu(dishes=(("d1", "Steak"), ("d2", "Pasta"), ("d3", "Napkin")))
 
-    [result] = _classify(_context(_log(store)), menu)
+    [result] = _classify(_context(_log(writer, retention_days=90)), menu)
 
     assert result.cache == "miss"
-    docs = list(store.docs.values())
-    assert len(docs) == 3
-    for doc in docs:
-        assert set(doc) == {*RECORD_KEYS, "seen"}
-        assert doc["seen"] == 1
-        assert doc["verdict"] in VERDICTS
-        assert doc["source"] == "wolt"
-        assert doc["bundle_version"] == "0.4"
-        assert set(doc["output"]["logits"]) == set(HEADS)
-    names = {doc["input"]["name"]: doc["verdict"] for doc in docs}
+    [document] = writer.documents
+    assert set(document) == set(DOCUMENT_KEYS)
+    assert (document["source"], document["bundle_version"]) == ("wolt", "0.4")
+    assert document["created_at"] == _NOW
+    assert document["expires_at"] == _NOW + timedelta(days=90)
+    for dish in document["dishes"]:
+        assert set(dish) == set(DISH_KEYS)
+        assert dish["verdict"] in VERDICTS
+        assert set(dish["output"]["logits"]) == set(HEADS)
+    names = {d["input"]["name"]: d["verdict"] for d in document["dishes"]}
     assert names == {"Steak": "modifiable", "Pasta": "nonKeto", "Napkin": "notADish"}
-    assert store.indexes == [([("bundle_version", 1), ("source", 1)], INDEX_NAME, None)]
-    assert all(name.startswith("prediction-log") for name in store.threads)
 
 
-def test_the_same_dish_twice_is_one_record_seen_twice() -> None:
-    store = FakeStore()
-    menu = _menu(dishes=(("d1", "Steak"),))
+def test_the_same_dish_in_two_analyses_is_two_documents_one_key() -> None:
+    writer = FakeWriter()
+    context = _context(_log(writer))
+
+    _classify(context, _menu(dishes=(("d1", "Steak"),)))
     # The same dish under another id: another cache key, the same input.
-    again = _menu(dishes=(("d2", "Steak"),))
-    context = _context(_log(store))
+    _classify(context, _menu(dishes=(("d2", "Steak"),)))
 
-    _classify(context, menu)
-    # Other options no longer miss the cache (#552); another menu does, so
-    # Keton decides the dish again.
-    _classify(context, again)
-
-    assert len(store.docs) == 1
-    [doc] = store.docs.values()
-    assert doc["seen"] == 2
-    assert len(store.indexes) == 1  # made once
+    assert len(writer.documents) == 2
+    assert len({dish["key"] for dish in writer.dishes}) == 1
 
 
 def test_a_dish_that_never_reached_keton_is_not_logged() -> None:
-    store = FakeStore()
+    writer = FakeWriter()
     valid = _menu(dishes=(("d1", "Steak"),))
     invalid = Menu.model_validate(
         {
@@ -365,36 +386,33 @@ def test_a_dish_that_never_reached_keton_is_not_logged() -> None:
         }
     )
 
-    [result] = _classify(_context(_log(store)), invalid)
+    [result] = _classify(_context(_log(writer)), invalid)
 
     assert [d.dish_id for d in result.analysis.dishes] == ["d1", "d9"]
-    assert [doc["input"]["name"] for doc in store.docs.values()] == ["Steak"]
+    assert [dish["input"]["name"] for dish in writer.dishes] == ["Steak"]
 
 
 def test_a_cache_hit_logs_nothing() -> None:
-    store = FakeStore()
-    context = _context(_log(store))
+    writer = FakeWriter()
 
-    first, second = _classify(context, _menu(), _menu())
+    first, second = _classify(_context(_log(writer)), _menu(), _menu())
 
     assert (first.cache, second.cache) == ("miss", "hit")
-    assert store.writes == 1
-    assert {doc["seen"] for doc in store.docs.values()} == {1}
+    assert len(writer.documents) == 1
 
 
 @pytest.mark.parametrize(
     "case", ["unlisted source", "bucket empty", "inference failed"]
 )
 def test_a_rules_answer_logs_nothing(case: str) -> None:
-    store = FakeStore()
-    log = _log(store)
+    writer = FakeWriter()
     menu = _menu("tenbis") if case == "unlisted source" else _menu()
     runtime = FakeRuntime(
         error=RuntimeError("boom") if case == "inference failed" else None
     )
     empty = RateLimiter(per_minute=0, per_day=0)
     context = _context(
-        log,
+        _log(writer),
         runtime=runtime,
         keton_limiter=empty if case == "bucket empty" else None,
     )
@@ -402,48 +420,47 @@ def test_a_rules_answer_logs_nothing(case: str) -> None:
     [result] = _classify(context, menu)
 
     assert result.analysis.engine.kind == "rules"
-    assert store.writes == 0 and store.docs == {}
+    assert writer.entered == 0
 
 
 def test_the_kill_switch_logs_nothing() -> None:
-    store = FakeStore()
+    writer = FakeWriter()
     runtime = FakeRuntime()
     off = _settings(CLASSIFIER_ENGINE="off")
-    context = _context(_log(store), runtime=runtime, settings=off)
 
-    [result] = _classify(context, _menu())
+    [result] = _classify(_context(_log(writer), runtime=runtime, settings=off), _menu())
 
     assert runtime.calls == []
     assert to_json(result.analysis)["engine"] == {
         "kind": "rules",
         "reason": "notConfigured",
     }
-    assert store.writes == 0
+    assert writer.entered == 0
     # And the app never builds a writer with the switch off.
-    off = _settings(CLASSIFIER_ENGINE="off", MONGODB_URI=_URI)
-    assert prediction_log_for(off) is NULL_PREDICTION_LOG
+    off = _settings(CLASSIFIER_ENGINE="off", PREDICTION_LOG_ENABLED=True)
+    assert prediction_log_for(off, writer) is NULL_PREDICTION_LOG
 
 
 def test_a_pasted_menu_is_logged_by_default() -> None:
-    store = FakeStore()
+    writer = FakeWriter()
 
-    _classify(_context(_log(store)), _menu("scan"))
+    _classify(_context(_log(writer)), _menu("scan"))
 
-    assert {doc["source"] for doc in store.docs.values()} == {"scan"}
+    assert [document["source"] for document in writer.documents] == ["scan"]
 
 
 def test_a_skipped_source_is_not_logged() -> None:
-    store = FakeStore()
+    writer = FakeWriter()
     settings = _settings(PREDICTION_LOG_SKIP_SOURCES="scan")
 
     results = _classify(
-        _context(_log(store), settings=settings),
+        _context(_log(writer), settings=settings),
         _menu("scan"),
         _menu("wolt", dishes=(("d5", "Fish"),)),
     )
 
     assert all(r.analysis.engine.kind == "model" for r in results)
-    assert {doc["source"] for doc in store.docs.values()} == {"wolt"}
+    assert [document["source"] for document in writer.documents] == ["wolt"]
 
 
 def test_an_unknown_skipped_source_fails_at_startup() -> None:
@@ -451,6 +468,12 @@ def test_an_unknown_skipped_source_fails_at_startup() -> None:
         Settings(PREDICTION_LOG_SKIP_SOURCES="scan,paste")
     assert Settings(PREDICTION_LOG_SKIP_SOURCES=" scan ").prediction_log_skip_sources
     assert Settings().prediction_log_skip_sources == frozenset()
+
+
+def test_the_retention_is_ninety_days_and_at_least_one() -> None:
+    assert Settings().PREDICTION_LOG_RETENTION_DAYS == 90
+    with pytest.raises(ValidationError):
+        Settings(PREDICTION_LOG_RETENTION_DAYS=0)
 
 
 def test_the_null_log_builds_no_record(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -474,7 +497,7 @@ def test_a_record_that_cannot_be_built_leaves_the_answer_alone(
     plain = _classify(_context(NULL_PREDICTION_LOG), _menu())
     monkeypatch.setattr("app.services.keton_classify.prediction_record", broken)
     with caplog.at_level(logging.INFO, logger="ketoclub.prediction_log"):
-        logged = _classify(_context(_log(FakeStore())), _menu())
+        logged = _classify(_context(_log(FakeWriter())), _menu())
 
     assert logged == plain
     assert _lines(caplog) == ["prediction_log outcome=failed error=KeyError"]
@@ -483,240 +506,134 @@ def test_a_record_that_cannot_be_built_leaves_the_answer_alone(
 # --- failure and slowness ---------------------------------------------------
 
 
-def _lines(caplog: pytest.LogCaptureFixture) -> list[str]:
-    return [
-        r.getMessage() for r in caplog.records if r.name == "ketoclub.prediction_log"
-    ]
-
-
 def test_a_failing_store_changes_no_answer_and_logs_one_line(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     plain = _classify(_context(NULL_PREDICTION_LOG), _menu())
-    failing = FakeStore(fail=ConnectionError(f"cannot reach {_URI}"))
+    failing = FakeWriter(fail=ConnectionError(f"cannot reach {_SECRET_HOST}"))
 
     with caplog.at_level(logging.INFO, logger="ketoclub.prediction_log"):
         logged = _classify(_context(_log(failing)), _menu())
 
     assert logged == plain
     assert _lines(caplog) == ["prediction_log outcome=failed error=ConnectionError"]
-    assert "s3cret" not in caplog.text and "mongo.example" not in caplog.text
+    assert _SECRET_HOST not in caplog.text
 
 
-def test_a_failed_open_is_logged_and_tried_again(
+def test_a_slow_write_times_out_and_is_counted_failed(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    store = FakeStore()
-    attempts: list[int] = []
-
-    def flaky() -> FakeStore:
-        attempts.append(1)
-        if len(attempts) == 1:
-            raise ValueError(f"bad uri {_URI}")
-        return store
-
-    log = PredictionLog(flaky)
+    metrics = Metrics()
+    writer = FakeWriter(hold=True)
+    log = _log(writer, metrics=metrics, timeout_seconds=0.05)
 
     async def run() -> None:
-        log.record([_record("a")])
-        await _settled(log)
-        log.record([_record("b")])
+        log.record(_document("a"))
         await _settled(log)
 
     with caplog.at_level(logging.INFO, logger="ketoclub.prediction_log"):
         asyncio.run(run())
 
-    assert len(attempts) == 2
-    assert list(store.docs) == ["b"]
-    assert _lines(caplog) == [
-        "prediction_log outcome=failed error=ValueError",
-        "prediction_log outcome=written records=1",
-    ]
-    assert "s3cret" not in caplog.text
-
-
-def test_an_index_failure_is_logged_and_the_records_still_go_in(
-    caplog: pytest.LogCaptureFixture,
-) -> None:
-    store = FakeStore(index_error=PermissionError("not allowed"))
-    log = _log(store)
-
-    async def run() -> None:
-        log.record([_record("a")])
-        await _settled(log)
-        log.record([_record("b")])
-        await _settled(log)
-
-    with caplog.at_level(logging.INFO, logger="ketoclub.prediction_log"):
-        asyncio.run(run())
-
-    assert sorted(store.docs) == ["a", "b"]
-    assert (
-        _lines(caplog).count(
-            "prediction_log outcome=index_failed error=PermissionError"
-        )
-        == 1
-    )
-
-
-def test_a_retention_adds_a_ttl_index() -> None:
-    store = FakeStore()
-    log = _log(store, retention_days=30)
-
-    async def run() -> None:
-        log.record([_record("a")])
-        await _settled(log)
-
-    asyncio.run(run())
-
-    assert store.indexes == [
-        ([("bundle_version", 1), ("source", 1)], INDEX_NAME, None),
-        ([("created_at", 1)], TTL_INDEX_NAME, 30 * 86400),
-    ]
+    assert writer.documents == []
+    assert _lines(caplog) == ["prediction_log outcome=failed error=TimeoutError"]
+    assert metrics.snapshot()["prediction_log"]["failed_batches"] == 1
 
 
 def test_a_hanging_store_does_not_delay_the_answer() -> None:
-    gate = threading.Event()
-    hanging = FakeStore(block=gate)
-    log = _log(hanging)
+    writer = FakeWriter(hold=True)
+    log = _log(writer)
     context = _context(log)
-    try:
 
-        async def run() -> tuple[float, Classified | None]:
-            started = time.perf_counter()
-            result = await classify.classify(_menu(), _OPTIONS, context, now=_NOW)
-            return time.perf_counter() - started, result
+    async def run() -> tuple[float, Classified | None]:
+        started = time.perf_counter()
+        result = await classify.classify(_menu(), _OPTIONS, context, now=_NOW)
+        elapsed = time.perf_counter() - started
+        await asyncio.sleep(0.01)  # the write starts, and hangs
+        assert writer.entered == 1 and log.pending == 1
+        await log.aclose()
+        return elapsed, result
 
-        elapsed, result = asyncio.run(run())
+    elapsed, result = asyncio.run(run())
 
-        assert result is not None and result.analysis.engine.kind == "model"
-        assert hanging.entered.wait(5)  # the write did start, and is stuck
-        assert not gate.is_set()
-        assert elapsed < 2.0
-        assert hanging.writes == 0
-    finally:
-        gate.set()
+    assert result is not None and result.analysis.engine.kind == "model"
+    assert elapsed < 2.0
+    assert writer.documents == []
 
 
 def test_writes_past_the_cap_are_dropped_and_counted(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    gate = threading.Event()
-    hanging = FakeStore(block=gate)
-    log = _log(hanging, max_pending=2)
+    writer = FakeWriter(hold=True)
+    log = _log(writer, max_pending=2)
 
     async def run() -> list[float]:
         timings = []
         for key in "abcd":
             started = time.perf_counter()
-            log.record([_record(key)])
+            log.record(_document(key))
             timings.append(time.perf_counter() - started)
         assert log.pending == 2
-        gate.set()
+        assert writer.release is not None
+        writer.release.set()
         await _settled(log)
         return timings
 
-    try:
-        with caplog.at_level(logging.INFO, logger="ketoclub.prediction_log"):
-            timings = asyncio.run(run())
-    finally:
-        gate.set()
+    with caplog.at_level(logging.INFO, logger="ketoclub.prediction_log"):
+        timings = asyncio.run(run())
 
     assert max(timings) < 0.5
     assert log.dropped == 2
-    assert sorted(hanging.docs) == ["a", "b"]
+    assert [dish["key"] for dish in writer.dishes] == ["a", "b"]
     assert "prediction_log outcome=dropped pending=2 dropped=2" in _lines(caplog)
 
 
 def test_record_never_raises_even_outside_a_loop(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    log = _log(FakeStore())
+    log = _log(FakeWriter())
 
     with caplog.at_level(logging.INFO, logger="ketoclub.prediction_log"):
-        log.record([_record("a")])  # no running loop: RuntimeError inside
+        log.record(_document("a"))  # no running loop: RuntimeError inside
 
     assert _lines(caplog) == ["prediction_log outcome=failed error=RuntimeError"]
 
 
-def test_close_drops_new_records_and_closes_the_store() -> None:
-    store = FakeStore()
-    log = _log(store)
+def test_a_document_with_no_dish_is_not_written() -> None:
+    writer = FakeWriter()
+    log = _log(writer)
 
     async def run() -> None:
-        log.record([_record("a")])
+        log.record(_document())
         await _settled(log)
-        await log.aclose()
-        await log.aclose()  # twice is harmless
-        log.record([_record("b")])
 
     asyncio.run(run())
 
-    assert store.closed is True
-    assert list(store.docs) == ["a"]
+    assert writer.entered == 0
+
+
+def test_close_drops_new_records() -> None:
+    writer = FakeWriter()
+    log = _log(writer)
+
+    async def run() -> None:
+        log.record(_document("a"))
+        await _settled(log)
+        await log.aclose()
+        await log.aclose()  # twice is harmless
+        log.record(_document("b"))
+
+    asyncio.run(run())
+
+    assert [dish["key"] for dish in writer.dishes] == ["a"]
     assert log.enabled is False
-
-
-def test_a_stuck_close_gives_up(caplog: pytest.LogCaptureFixture) -> None:
-    gate = threading.Event()
-
-    class StuckClose(FakeStore):
-        def close(self) -> None:
-            gate.wait(timeout=30)
-
-    store = StuckClose()
-    log = PredictionLog(lambda: store, close_timeout_seconds=0.05)
-
-    async def run() -> None:
-        log.record([_record("a")])
-        await _settled(log)
-        await log.aclose()
-
-    try:
-        with caplog.at_level(logging.INFO, logger="ketoclub.prediction_log"):
-            asyncio.run(run())
-    finally:
-        gate.set()
-
-    assert "prediction_log outcome=failed error=TimeoutError" in _lines(caplog)
-
-
-def test_a_close_that_raises_is_logged(caplog: pytest.LogCaptureFixture) -> None:
-    class BadClose(FakeStore):
-        def close(self) -> None:
-            raise OSError("socket gone")
-
-    log = PredictionLog(BadClose)
-
-    async def run() -> None:
-        log.record([_record("a")])
-        await _settled(log)
-        await log.aclose()
-
-    with caplog.at_level(logging.INFO, logger="ketoclub.prediction_log"):
-        asyncio.run(run())
-
-    assert "prediction_log outcome=failed error=OSError" in _lines(caplog)
-
-
-def test_a_close_before_any_write_opens_nothing() -> None:
-    opened: list[int] = []
-    log = PredictionLog(lambda: opened.append(1) or FakeStore())  # type: ignore[func-returns-value]
-
-    asyncio.run(log.aclose())
-
-    assert opened == []
 
 
 def test_the_null_log_does_nothing() -> None:
     null = NullPredictionLog()
-    null.record([_record("a")])
+    null.record(_document("a"))
     asyncio.run(null.aclose())
     assert null.enabled is False
-
-
-def _record(key: str) -> dict[str, Any]:
-    return {"_id": key, "verdict": "orderAsIs"}
+    assert null.retention_days == 0
 
 
 # --- the counters (#553) ----------------------------------------------------
@@ -727,24 +644,24 @@ def _block(metrics: Metrics) -> dict[str, Any]:
     return block
 
 
-def _written(log: PredictionLog, *batches: Sequence[dict[str, Any]]) -> None:
-    """Hand each batch to ``log`` in turn on one loop, each write settled
-    before the next."""
+def _written(log: PredictionLog, *documents: dict[str, Any]) -> None:
+    """Hand each document to ``log`` in turn on one loop, each write
+    settled before the next."""
 
     async def run() -> None:
-        for batch in batches:
-            log.record(batch)
+        for document in documents:
+            log.record(document)
             await _settled(log)
 
     asyncio.run(run())
 
 
-def test_a_write_counts_its_records_its_batch_and_its_time() -> None:
+def test_a_write_counts_its_dishes_its_document_and_its_time() -> None:
     metrics = Metrics()
-    log = _log(FakeStore(), metrics=metrics)
+    log = _log(FakeWriter(), metrics=metrics)
     before = datetime.now(UTC)
 
-    _written(log, [_record("a"), _record("b")], [_record("c")])
+    _written(log, _document("a", "b"), _document("c"))
 
     block = _block(metrics)
     assert block["configured"] is True
@@ -757,70 +674,34 @@ def test_a_write_counts_its_records_its_batch_and_its_time() -> None:
 
 def test_a_raising_store_counts_a_failed_batch() -> None:
     metrics = Metrics()
-    failing = FakeStore(fail=ConnectionError(f"cannot reach {_URI}"))
+    failing = FakeWriter(fail=ConnectionError(f"cannot reach {_SECRET_HOST}"))
 
-    _written(_log(failing, metrics=metrics), [_record("a"), _record("b")])
+    _written(_log(failing, metrics=metrics), _document("a", "b"))
 
     block = _block(metrics)
     assert block["failed_batches"] == 1
     assert (block["written_batches"], block["written_records"]) == (0, 0)
     assert block["last_written_at"] is None
-    assert "s3cret" not in json.dumps(block)
-
-
-def test_a_failed_open_counts_failed_then_the_retry_counts_written() -> None:
-    metrics = Metrics()
-    store = FakeStore()
-    opens: list[int] = []
-
-    def flaky() -> FakeStore:
-        opens.append(1)
-        if len(opens) == 1:
-            raise ValueError(f"bad uri {_URI}")
-        return store
-
-    _written(PredictionLog(flaky, metrics=metrics), [_record("a")], [_record("b")])
-
-    block = _block(metrics)
-    assert (block["failed_batches"], block["written_batches"]) == (1, 1)
-    assert block["written_records"] == 1
+    assert _SECRET_HOST not in json.dumps(block)
 
 
 def test_a_full_queue_counts_dropped_batches() -> None:
-    gate = threading.Event()
     metrics = Metrics()
-    log = _log(FakeStore(block=gate), metrics=metrics, max_pending=1)
+    writer = FakeWriter(hold=True)
+    log = _log(writer, metrics=metrics, max_pending=1)
 
     async def run() -> None:
         for key in "abc":
-            log.record([_record(key)])
-        gate.set()
+            log.record(_document(key))
+        assert writer.release is not None
+        writer.release.set()
         await _settled(log)
 
-    try:
-        asyncio.run(run())
-    finally:
-        gate.set()
+    asyncio.run(run())
 
     block = _block(metrics)
     assert block["dropped_batches"] == 2 == log.dropped
     assert (block["written_batches"], block["written_records"]) == (1, 1)
-
-
-@pytest.mark.parametrize("write_fails", [False, True])
-def test_an_index_failure_is_counted_once(write_fails: bool) -> None:
-    metrics = Metrics()
-    store = FakeStore(
-        index_error=PermissionError("not allowed"),
-        fail=ConnectionError("down") if write_fails else None,
-    )
-
-    _written(_log(store, metrics=metrics), [_record("a")], [_record("b")])
-
-    block = _block(metrics)
-    assert block["index_failed"] == 1
-    outcome = "failed_batches" if write_fails else "written_batches"
-    assert block[outcome] == 2
 
 
 class _ThreadNoting(Metrics):
@@ -836,69 +717,55 @@ class _ThreadNoting(Metrics):
         self.threads.append(threading.get_ident())
         super().count_log_batch(outcome, records=records, at=at)
 
-    def count_log_index_failed(self) -> None:
-        self.threads.append(threading.get_ident())
-        super().count_log_index_failed()
-
 
 def test_every_count_is_made_on_the_event_loop() -> None:
     metrics = _ThreadNoting()
-    gate = threading.Event()
-    store = FakeStore(index_error=PermissionError("no"), block=gate)
-    log = _log(store, metrics=metrics, max_pending=1)
+    writer = FakeWriter(hold=True)
+    log = _log(writer, metrics=metrics, max_pending=1)
 
     async def run() -> int:
-        log.record([_record("a")])  # written, after an index failure
-        log.record([_record("b")])  # dropped: one is waiting
-        gate.set()
+        log.record(_document("a"))  # written
+        log.record(_document("b"))  # dropped: one is waiting
+        assert writer.release is not None
+        writer.release.set()
         await _settled(log)
-        store.fail = ConnectionError("down")
-        log.record([_record("c")])  # failed
+        writer.fail = ConnectionError("down")
+        log.record(_document("c"))  # failed
         await _settled(log)
         return threading.get_ident()
 
-    try:
-        loop_thread = asyncio.run(run())
-    finally:
-        gate.set()
+    loop_thread = asyncio.run(run())
 
-    assert len(metrics.threads) == 4
+    assert len(metrics.threads) == 3
     assert set(metrics.threads) == {loop_thread}
     block = _block(metrics)
-    counted = ("written_batches", "dropped_batches", "failed_batches", "index_failed")
-    assert [block[name] for name in counted] == [1, 1, 1, 1]
+    counted = ("written_batches", "dropped_batches", "failed_batches")
+    assert [block[name] for name in counted] == [1, 1, 1]
 
 
 def test_a_write_cancelled_at_shutdown_is_not_counted() -> None:
-    gate = threading.Event()
     metrics = Metrics()
-    store = FakeStore(block=gate)
-    log = _log(store, metrics=metrics)
+    writer = FakeWriter(hold=True)
+    log = _log(writer, metrics=metrics)
 
     async def run() -> None:
-        log.record([_record("a")])  # starts, and hangs
-        log.record([_record("b")])  # waits behind it
-        assert store.entered.wait(5)
-        await log.aclose()  # cancels "b"; "a" cannot be interrupted
-        gate.set()
-        await _settled(log)
+        log.record(_document("a"))
+        await asyncio.sleep(0.01)
+        await log.aclose()
 
-    try:
-        asyncio.run(run())
-    finally:
-        gate.set()
+    asyncio.run(run())
 
     block = _block(metrics)
-    assert list(store.docs) == ["a"]
-    assert (block["written_batches"], block["written_records"]) == (1, 1)
-    assert block["failed_batches"] == block["dropped_batches"] == 0
+    assert writer.documents == []
+    assert block["written_batches"] == block["failed_batches"] == 0
+    assert block["dropped_batches"] == 0
 
 
 def test_a_batch_that_cannot_be_queued_counts_as_failed() -> None:
     metrics = Metrics()
-    log = _log(FakeStore(), metrics=metrics)
+    log = _log(FakeWriter(), metrics=metrics)
 
-    log.record([_record("a")])  # no running loop: RuntimeError inside
+    log.record(_document("a"))  # no running loop: RuntimeError inside
 
     assert _block(metrics)["failed_batches"] == 1
 
@@ -907,7 +774,7 @@ def test_a_skipped_source_counts_a_skipped_batch() -> None:
     metrics = Metrics()
     settings = _settings(PREDICTION_LOG_SKIP_SOURCES="scan")
     context = _context(
-        _log(FakeStore(), metrics=metrics), settings=settings, metrics=metrics
+        _log(FakeWriter(), metrics=metrics), settings=settings, metrics=metrics
     )
 
     _classify(context, _menu("scan"), _menu("wolt", dishes=(("d5", "Fish"),)))
@@ -925,13 +792,13 @@ def test_a_record_that_cannot_be_built_counts_a_failed_batch(
 
     monkeypatch.setattr("app.services.keton_classify.prediction_record", broken)
     metrics = Metrics()
-    store = FakeStore()
+    writer = FakeWriter()
 
-    _classify(_context(_log(store, metrics=metrics), metrics=metrics), _menu())
+    _classify(_context(_log(writer, metrics=metrics), metrics=metrics), _menu())
 
     block = _block(metrics)
     assert block["failed_batches"] == 1
-    assert block["written_batches"] == 0 and store.writes == 0
+    assert block["written_batches"] == 0 and writer.entered == 0
 
 
 def test_with_the_log_off_nothing_is_counted() -> None:
@@ -946,132 +813,38 @@ def test_with_the_log_off_nothing_is_counted() -> None:
 
 
 def test_only_a_real_log_marks_the_counters_configured() -> None:
+    writer = FakeWriter()
     for settings in (
-        _settings(),  # no URI
-        _settings(MONGODB_URI=_URI, CLASSIFIER_ENGINE="off"),  # the kill switch
+        _settings(),  # not enabled
+        _settings(PREDICTION_LOG_ENABLED=True, CLASSIFIER_ENGINE="off"),
     ):
         metrics = Metrics()
-        assert prediction_log_for(settings, metrics) is NULL_PREDICTION_LOG
+        assert prediction_log_for(settings, writer, metrics) is NULL_PREDICTION_LOG
         assert _block(metrics)["configured"] is False
     metrics = Metrics()
-    on = prediction_log_for(_settings(MONGODB_URI=_URI), metrics)
-    assert isinstance(on, PredictionLog)
-    assert _block(metrics)["configured"] is True
-    assert "s3cret" not in json.dumps(metrics.snapshot())
-    asyncio.run(on.aclose())
-
-
-# --- the pymongo adapter, over a fake pymongo module ------------------------
-
-
-class _FakeCollection:
-    def __init__(self) -> None:
-        self.bulk: list[tuple[list[Any], bool]] = []
-        self.indexes: list[tuple[list[tuple[str, int]], dict[str, Any]]] = []
-
-    def bulk_write(self, requests: list[Any], ordered: bool) -> None:
-        self.bulk.append((requests, ordered))
-
-    def create_index(self, keys: list[tuple[str, int]], **kwargs: Any) -> None:
-        self.indexes.append((keys, kwargs))
-
-
-class _FakeClient:
-    made: list["_FakeClient"] = []
-
-    def __init__(self, uri: str, **kwargs: Any) -> None:
-        self.uri = uri
-        self.kwargs = kwargs
-        self.closed = False
-        self.collection = _FakeCollection()
-        self.names: list[tuple[str, str]] = []
-        _FakeClient.made.append(self)
-
-    def __getitem__(self, database: str) -> Any:
-        client = self
-
-        class _Database:
-            def __getitem__(self, name: str) -> _FakeCollection:
-                client.names.append((database, name))
-                return client.collection
-
-        return _Database()
-
-    def close(self) -> None:
-        self.closed = True
-
-
-def _update_one(where: Any, update: Any, upsert: bool = False) -> tuple[Any, ...]:
-    return ("UpdateOne", where, update, upsert)
-
-
-@pytest.fixture
-def fake_pymongo(monkeypatch: pytest.MonkeyPatch) -> types.ModuleType:
-    module = types.ModuleType("pymongo")
-    module.MongoClient = _FakeClient  # type: ignore[attr-defined]
-    module.UpdateOne = _update_one  # type: ignore[attr-defined]
-    _FakeClient.made = []
-    monkeypatch.setitem(sys.modules, "pymongo", module)
-    return module
-
-
-def test_the_opener_opens_nothing_until_called(fake_pymongo: types.ModuleType) -> None:
-    mongo_store_opener(_settings(MONGODB_URI=_URI))
-    assert _FakeClient.made == []
-
-
-def test_the_opener_sets_every_timeout_and_names_the_collection(
-    fake_pymongo: types.ModuleType,
-) -> None:
-    settings = _settings(
-        MONGODB_URI=_URI, MONGODB_DATABASE="keton_eval", MONGODB_TIMEOUT_MS=1500
+    on = prediction_log_for(
+        _settings(PREDICTION_LOG_ENABLED=True, PREDICTION_LOG_RETENTION_DAYS=30),
+        writer,
+        metrics,
     )
-    store = mongo_store_opener(settings)()
-    [made] = _FakeClient.made
-
-    store.upsert([({"_id": "a"}, {"$inc": {"seen": 1}})])
-    store.create_index([("bundle_version", 1), ("source", 1)], name=INDEX_NAME)
-    store.create_index([("created_at", 1)], name=TTL_INDEX_NAME, expire_after_seconds=9)
-    store.close()
-
-    assert made.uri == _URI
-    assert made.kwargs == {
-        "serverSelectionTimeoutMS": 1500,
-        "connectTimeoutMS": 1500,
-        "socketTimeoutMS": 1500,
-        "timeoutMS": 1500,
-        "appname": "ketoclub-prediction-log",
-    }
-    assert made.names == [("keton_eval", "predictions")]
-    assert made.collection.bulk == [
-        ([("UpdateOne", {"_id": "a"}, {"$inc": {"seen": 1}}, True)], False)
-    ]
-    assert made.collection.indexes == [
-        ([("bundle_version", 1), ("source", 1)], {"name": INDEX_NAME}),
-        ([("created_at", 1)], {"name": TTL_INDEX_NAME, "expireAfterSeconds": 9}),
-    ]
-    assert made.closed is True
-
-
-def test_the_app_log_is_null_unless_the_uri_is_set() -> None:
-    assert prediction_log_for(_settings()) is NULL_PREDICTION_LOG
-    assert Settings().prediction_log_configured is False
-    on = prediction_log_for(_settings(MONGODB_URI=_URI))
     assert isinstance(on, PredictionLog)
+    assert on.retention_days == 30
+    assert _block(metrics)["configured"] is True
     asyncio.run(on.aclose())
+
+
+def test_the_app_log_is_off_unless_enabled() -> None:
+    assert Settings().prediction_log_configured is False
+    assert prediction_log_for(_settings(), FakeWriter()) is NULL_PREDICTION_LOG
 
 
 # --- the route --------------------------------------------------------------
 
 
-def _wolt_menu() -> dict[str, Any]:
-    return steak_and_salad_menu()
-
-
 def _post(test_client: Any, menu: dict[str, Any] | None = None) -> httpx.Response:
     body = json.dumps(
         {
-            "menu": menu or _wolt_menu(),
+            "menu": menu or steak_and_salad_menu(),
             "options": {"netCarbLimitGrams": 6, "dietaryConstraints": []},
         }
     ).encode()
@@ -1096,22 +869,21 @@ def _comparable(response: httpx.Response) -> tuple[int, dict[str, str], Any]:
     return response.status_code, headers, body
 
 
-def _with_store(
-    monkeypatch: pytest.MonkeyPatch, store: FakeStore
+def _with_writer(
+    monkeypatch: pytest.MonkeyPatch, writer: FakeWriter
 ) -> list[PredictionLog]:
+    """Have the app's log write to ``writer`` instead of the store."""
     built: list[PredictionLog] = []
     real = prediction_log.prediction_log_for
 
-    def opener(settings: Settings) -> Callable[[], FakeStore]:
-        return _opener(store)
-
-    def tracked(settings: Settings, metrics: Metrics | None = None) -> PredictionSink:
-        sink = real(settings, metrics)
+    def tracked(
+        settings: Settings, _store_writer: Any, metrics: Metrics | None = None
+    ) -> PredictionSink:
+        sink = real(settings, writer, metrics)
         if isinstance(sink, PredictionLog):
             built.append(sink)
         return sink
 
-    monkeypatch.setattr(prediction_log, "mongo_store_opener", opener)
     monkeypatch.setattr("app.main.prediction_log_for", tracked)
     return built
 
@@ -1124,36 +896,45 @@ def _wait_for(condition: Callable[[], bool]) -> None:
     raise AssertionError("condition never held")
 
 
-def test_the_route_logs_each_dish_and_no_install_id(
+def _stored(test_client: Any) -> list[Prediction]:
+    engine = test_client.app.state.engine
+    with Session(engine) as session:
+        return list(session.scalars(select(Prediction)))
+
+
+def test_the_route_logs_one_document_to_the_store_and_no_install_id(
     keton_bundle: Path,
     google: respx.Route,
-    monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    store = FakeStore()
-    _with_store(monkeypatch, store)
-    menu = Menu.model_validate(_wolt_menu())
+    menu = Menu.model_validate(steak_and_salad_menu())
 
     with caplog.at_level(logging.DEBUG):
-        with client(keton_settings(keton_bundle, MONGODB_URI=_URI)) as test_client:
+        with client(
+            keton_settings(keton_bundle, PREDICTION_LOG_ENABLED=True)
+        ) as test_client:
+            sink = test_client.app.state.prediction_log
             first = _post(test_client)
-            _wait_for(lambda: store.writes == 1)
+            # Wait on the log, never by reading the table: an in-memory
+            # SQLite is one connection, and a read's rollback from this
+            # thread could undo the writer's insert before it commits.
+            _wait_for(lambda: sink.pending == 0)
             second = _post(test_client)
+            _wait_for(lambda: sink.pending == 0)
+            [row] = _stored(test_client)
 
     assert first.status_code == 200
-    assert second.headers["X-KetoClub-Cache"] == "hit"
-    assert len(store.docs) == len(menu.all_dishes())
-    assert store.writes == 1  # the hit wrote nothing
-    for doc in store.docs.values():
-        assert set(doc) == {*RECORD_KEYS, "seen"}
-        assert doc["source"] == "wolt" and doc["bundle_version"] == "0.4"
-    stored = repr(list(store.docs.values()))
+    assert second.headers["X-KetoClub-Cache"] == "hit"  # the hit wrote nothing
+    document = json.loads(row.document_json)
+    assert set(document) == set(DOCUMENT_KEYS)
+    assert len(document["dishes"]) == len(menu.all_dishes())
+    assert document["source"] == "wolt" and document["bundle_version"] == "0.4"
+    assert row.expires_at - row.created_at == timedelta(days=90)
+    stored = row.document_json + row.id
     for secret in (INSTALL_ID, INSTALL_ID[:8], "testclient", "testserver"):
         assert secret not in stored
     assert INSTALL_ID not in caplog.text and INSTALL_ID[:8] not in caplog.text
-    assert "s3cret" not in caplog.text and "mongo.example" not in caplog.text
-    assert "prediction_log outcome=written records=" in caplog.text
-    assert store.closed is True  # shut down with the app
+    assert "prediction_log outcome=written records=2" in caplog.text
     assert not google.called
 
 
@@ -1165,11 +946,12 @@ def test_a_failing_store_leaves_the_route_response_identical(
 ) -> None:
     with client(keton_settings(keton_bundle)) as test_client:
         plain = _post(test_client)
-    failing = FakeStore(fail=TimeoutError("server selection timed out"))
-    built = _with_store(monkeypatch, failing)
+    built = _with_writer(monkeypatch, FakeWriter(fail=TimeoutError("deadline")))
 
     with caplog.at_level(logging.INFO, logger="ketoclub.prediction_log"):
-        with client(keton_settings(keton_bundle, MONGODB_URI=_URI)) as test_client:
+        with client(
+            keton_settings(keton_bundle, PREDICTION_LOG_ENABLED=True)
+        ) as test_client:
             logged = _post(test_client)
             _wait_for(lambda: built[0].pending == 0)
 
@@ -1180,18 +962,26 @@ def test_a_failing_store_leaves_the_route_response_identical(
 def test_a_hanging_store_does_not_delay_the_route(
     keton_bundle: Path, google: respx.Route, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    writer = FakeWriter()
     gate = threading.Event()
-    hanging = FakeStore(block=gate)
-    _with_store(monkeypatch, hanging)
+
+    async def hang(document: Mapping[str, Any]) -> None:
+        writer.entered += 1
+        while not gate.is_set():
+            await asyncio.sleep(0.01)
+
+    writer.add = hang  # type: ignore[method-assign]
+    _with_writer(monkeypatch, writer)
     other = to_json(_menu(dishes=(("x1", "Grilled fish"),)))
     try:
-        with client(keton_settings(keton_bundle, MONGODB_URI=_URI)) as test_client:
+        with client(
+            keton_settings(keton_bundle, PREDICTION_LOG_ENABLED=True)
+        ) as test_client:
             first = _post(test_client)  # its write starts, and hangs
-            assert hanging.entered.wait(5)
+            _wait_for(lambda: writer.entered == 1)
             started = time.perf_counter()
             second = _post(test_client, other)  # a fresh menu: one more write
             elapsed = time.perf_counter() - started
-            assert not gate.is_set() and hanging.writes == 0
     finally:
         gate.set()
 
@@ -1201,24 +991,21 @@ def test_a_hanging_store_does_not_delay_the_route(
     assert elapsed < 2.0
 
 
-# --- with MONGODB_URI unset -------------------------------------------------
-
-
-def test_with_no_uri_the_app_holds_the_null_log_and_never_imports_pymongo(
-    keton_bundle: Path, google: respx.Route, monkeypatch: pytest.MonkeyPatch
+def test_with_the_log_off_the_app_holds_the_null_log(
+    keton_bundle: Path, google: respx.Route
 ) -> None:
-    # Any import of pymongo now raises ImportError.
-    monkeypatch.setitem(sys.modules, "pymongo", None)
     with client(keton_settings(keton_bundle)) as test_client:
         response = _post(test_client)
-        sink = test_client.app.state.prediction_log  # type: ignore[attr-defined]
+        sink = test_client.app.state.prediction_log
+        rows = _stored(test_client)
 
     assert response.status_code == 200
     assert response.json()["analysis"]["engine"]["kind"] == "model"
     assert sink is NULL_PREDICTION_LOG
+    assert rows == []
 
 
-_NO_PYMONGO_SCRIPT = """
+_NO_FIRESTORE_SCRIPT = """
 import json, sys
 from pathlib import Path
 from fastapi.testclient import TestClient
@@ -1234,20 +1021,20 @@ for dish in menu["categories"][0]["dishes"]:
     dish["description"] = "\\u05de\\u05e0\\u05d4"
 body = json.dumps({"menu": menu,
                    "options": {"netCarbLimitGrams": 6, "dietaryConstraints": []}})
-with TestClient(create_app(keton_settings(bundle))) as c:
+with TestClient(create_app(keton_settings(bundle, PREDICTION_LOG_ENABLED=True))) as c:
     r = c.post("/v1/classify", content=body,
                headers={"Content-Type": "application/json", **HEADERS})
     assert r.json()["analysis"]["engine"]["kind"] == "model", r.text
-print("pymongo" in sys.modules)
+print(any(name.startswith("google.cloud.firestore") for name in sys.modules))
 """
 
 
-def test_a_fresh_process_with_no_uri_never_imports_pymongo(tmp_path: Path) -> None:
+def test_a_process_on_the_sql_store_never_imports_firestore(tmp_path: Path) -> None:
     backend = Path(__file__).resolve().parents[1]
     done = subprocess.run(
-        [sys.executable, "-c", _NO_PYMONGO_SCRIPT, str(tmp_path / "bundle")],
+        [sys.executable, "-c", _NO_FIRESTORE_SCRIPT, str(tmp_path / "bundle")],
         cwd=backend,
-        env={**os.environ, "ALLOWED_HOSTS": "testserver", "MONGODB_URI": ""},
+        env={**os.environ, "ALLOWED_HOSTS": "testserver", "STORE_BACKEND": "sql"},
         capture_output=True,
         text=True,
         timeout=120,

@@ -1,36 +1,37 @@
-"""Tests for ``tools/prediction_stats.py`` (#535): the tables from
+"""Tests for ``tools/prediction_stats.py`` (#535, D47): the tables from
 hand-built records and labels, the labels reader, the export file and the
-per-source split. No MongoDB: the collection is a list behind ``find``."""
+per-source split, and reading the store's one-document-per-analysis log
+(the SQL store; the Firestore store's reading is the store contract
+suite's)."""
 
+import asyncio
 import io
 import json
-import sys
-import types
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Mapping
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
 import pytest
 
+from app.config import Settings
+from app.store.sql import SqlStore
 from tools.prediction_stats import (
     Labels,
     Pair,
     Rate,
-    ReadableCollection,
     export_rows,
     join,
     main,
-    open_mongo,
     read_labels,
     read_records,
+    read_store,
     report,
     sections,
     stats,
     wilson,
     write_export,
 )
-
-_URI = "mongodb://reader:hunter2@mongo.example.invalid/"
 
 
 def _record(
@@ -80,20 +81,31 @@ _LABELS = {
 }
 
 
-class FakeCollection:
-    """A read-only collection over a list: ``find`` and nothing else."""
-
-    def __init__(self, docs: list[dict[str, Any]]) -> None:
-        self.docs = docs
-        self.queries: list[tuple[dict[str, Any], dict[str, Any]]] = []
-
-    def find(
-        self, filter: Mapping[str, Any], projection: Mapping[str, Any]
-    ) -> Iterable[Mapping[str, Any]]:
-        self.queries.append((dict(filter), dict(projection)))
-        for doc in self.docs:
-            if all(doc.get(k) == v for k, v in filter.items()):
-                yield {k: v for k, v in doc.items() if k in projection}
+def _documents(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The records as the log keeps them: one document per (source,
+    bundle) here, every dish in its ``dishes``."""
+    documents: dict[tuple[str, str], dict[str, Any]] = {}
+    for record in records:
+        document = documents.setdefault(
+            (record["source"], record["bundle_version"]),
+            {
+                "bundle_version": record["bundle_version"],
+                "source": record["source"],
+                "created_at": datetime(2026, 12, 1, 12, tzinfo=UTC),
+                "expires_at": datetime(2027, 3, 1, 12, tzinfo=UTC),
+                "dishes": [],
+            },
+        )
+        document["dishes"].append(
+            {
+                "key": record["_id"],
+                "input": record["input"],
+                "output": record["output"],
+                "verdict": record["verdict"],
+                "unsure": record["unsure"],
+            }
+        )
+    return list(documents.values())
 
 
 def _labels_lines(labels: Mapping[str, str]) -> list[str]:
@@ -224,14 +236,28 @@ def test_the_report_names_every_count() -> None:
 # --- reading and exporting --------------------------------------------------
 
 
-def test_read_records_filters_and_projects() -> None:
-    collection = FakeCollection(_RECORDS)
-
-    rows = read_records(collection, source="tenbis", bundle_version="0.4")
+def test_read_records_flattens_filters_and_projects() -> None:
+    rows = read_records(_documents(_RECORDS), source="tenbis", bundle_version="0.4")
 
     assert [row["_id"] for row in rows] == ["e", "f"]
-    assert collection.queries[0][0] == {"source": "tenbis", "bundle_version": "0.4"}
-    assert "output" not in rows[0]
+    assert set(rows[0]) == {
+        "_id",
+        "input",
+        "source",
+        "bundle_version",
+        "verdict",
+        "unsure",
+    }
+    assert read_records(_documents(_RECORDS), bundle_version="0.5") == []
+
+
+def test_a_dish_in_two_analyses_is_one_record_the_first() -> None:
+    first = _documents([_record("a", "orderAsIs")])
+    again = _documents([_record("a", "nonKeto")])
+
+    [row] = read_records(first + again)
+
+    assert row["verdict"] == "orderAsIs"
 
 
 def test_the_export_file_shape() -> None:
@@ -262,90 +288,94 @@ def test_a_limited_export_is_a_seeded_sample() -> None:
 # --- the command ------------------------------------------------------------
 
 
-def _opener(collection: FakeCollection, closed: list[bool]) -> Any:
-    def open_collection(
-        uri: str, database: str
-    ) -> tuple[ReadableCollection, Callable[[], None]]:
-        assert uri == _URI
-        assert database == "ketoclub"
-        return collection, lambda: closed.append(True)
+class _Reader:
+    """A stand-in for :func:`read_store`: the documents, and the settings
+    it was asked with."""
 
-    return open_collection
+    def __init__(self, documents: list[dict[str, Any]]) -> None:
+        self.documents = documents
+        self.asked: list[Settings] = []
+
+    def __call__(self, settings: Settings) -> list[dict[str, Any]]:
+        self.asked.append(settings)
+        return self.documents
 
 
 def test_main_exports_then_prints_statistics(tmp_path: Path) -> None:
-    collection = FakeCollection(_RECORDS)
-    closed: list[bool] = []
+    reader = _Reader(_documents(_RECORDS))
     exported = tmp_path / "to_label.jsonl"
     labels = tmp_path / "labels.jsonl"
     labels.write_text("".join(_labels_lines(_LABELS)), encoding="utf-8")
     out = io.StringIO()
+    settings = Settings(DATABASE_URL="sqlite:///:memory:")
 
     status = main(
-        ["--uri", _URI, "--export", str(exported), "--source", "wolt"],
-        open_collection=_opener(collection, closed),
+        ["--export", str(exported), "--source", "wolt"],
+        read_documents=reader,
+        settings=settings,
         stdout=out,
     )
     assert status == 0
     assert len(exported.read_text(encoding="utf-8").splitlines()) == 5
     status = main(
-        ["--uri", _URI, "--labels", str(labels)],
-        open_collection=_opener(collection, closed),
-        stdout=out,
+        ["--labels", str(labels)], read_documents=reader, settings=settings, stdout=out
     )
 
     assert status == 0
-    assert closed == [True, True]
     assert "== All labelled dishes" in out.getvalue()
-    assert "hunter2" not in out.getvalue()
-    # Read-only: the fake has no method but find, and find was all it got.
-    assert len(collection.queries) == 2
-
-
-def test_main_needs_a_uri(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    monkeypatch.delenv("MONGODB_URI", raising=False)
-    out = io.StringIO()
-
-    status = main(["--labels", str(tmp_path / "x")], stdout=out)
-
-    assert status == 2
-    assert "MONGODB_URI is unset" in out.getvalue()
+    assert reader.asked == [settings, settings]
 
 
 def test_main_refuses_a_negative_limit(tmp_path: Path) -> None:
     out = io.StringIO()
+    reader = _Reader([])
     status = main(
-        ["--uri", _URI, "--export", str(tmp_path / "x"), "--limit", "-1"], stdout=out
+        ["--export", str(tmp_path / "x"), "--limit", "-1"],
+        read_documents=reader,
+        stdout=out,
     )
     assert status == 2
+    assert reader.asked == []
 
 
-def test_open_mongo_reads_the_predictions_collection(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    made: list[dict[str, Any]] = []
+def test_read_store_reads_every_document_of_the_sql_store(tmp_path: Path) -> None:
+    settings = Settings(DATABASE_URL=f"sqlite:///{tmp_path / 'log.db'}")
+    made = datetime(2026, 12, 1, 12, tzinfo=UTC)
+    documents = _documents(_RECORDS)
 
-    class Client:
-        def __init__(self, uri: str, **kwargs: Any) -> None:
-            made.append({"uri": uri, **kwargs})
-            self.closed = False
+    async def write() -> None:
+        store = SqlStore(settings)
+        await store.open()
+        for offset, document in enumerate(documents):
+            when = made + timedelta(minutes=offset)
+            await store.predictions.add(
+                {**document, "created_at": when, "expires_at": when + timedelta(90)}
+            )
+        await store.aclose()
 
-        def __getitem__(self, database: str) -> dict[str, str]:
-            return {"predictions": f"{database}.predictions"}
+    asyncio.run(write())
 
-        def close(self) -> None:
-            self.closed = True
+    read = read_store(settings)
 
-    module = types.ModuleType("pymongo")
-    module.MongoClient = Client  # type: ignore[attr-defined]
-    monkeypatch.setitem(sys.modules, "pymongo", module)
+    assert [document["source"] for document in read] == ["wolt", "tenbis"]
+    assert read[0]["created_at"] == made
+    assert [row["_id"] for row in read_records(read)] == list("abcdgef")
 
-    collection, close = open_mongo(_URI, "keton_eval")
-    close()
 
-    assert collection == "keton_eval.predictions"
-    assert made[0]["uri"] == _URI
-    assert made[0]["timeoutMS"] == 10_000
+def test_read_store_writes_nothing(tmp_path: Path) -> None:
+    path = tmp_path / "empty.db"
+    settings = Settings(DATABASE_URL=f"sqlite:///{path}")
+
+    async def make() -> None:
+        store = SqlStore(settings)
+        await store.open()
+        await store.aclose()
+
+    asyncio.run(make())
+    before = path.stat().st_mtime_ns, path.stat().st_size
+
+    assert read_store(settings) == []
+    assert (path.stat().st_mtime_ns, path.stat().st_size) == before
 
 
 def test_labels_type_is_plain_data() -> None:
