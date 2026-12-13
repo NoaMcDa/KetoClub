@@ -8,10 +8,12 @@ import 'package:ketoclub/screens/terms_screen.dart';
 import 'package:ketoclub/services/platform/app_info.dart';
 import 'package:ketoclub/services/platform/external_link_opener.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
+import 'package:ketoclub/state/account_controller.dart';
 import 'package:ketoclub/state/locale_controller.dart';
 import 'package:ketoclub/state/settings_controller.dart';
 import 'package:ketoclub/state/theme_mode_controller.dart';
 import 'package:ketoclub/theme/verdict_colors.dart';
+import 'package:ketoclub/widgets/account_panel.dart';
 import 'package:ketoclub/widgets/app_sheet.dart';
 import 'package:ketoclub/widgets/content_width.dart';
 import 'package:ketoclub/widgets/word_wrap_label.dart';
@@ -194,12 +196,34 @@ class _SettingsScreenState extends State<SettingsScreen> {
               _consentSection(context, l10n, controller),
               const SizedBox(height: 20),
               _cacheSection(context, l10n, controller),
+              // The contributor account (D50): only where the app provides
+              // one, which `KetoClubApp` always does; a test that builds
+              // this screen alone gets the screen as it was before.
+              if (context.watch<AccountController?>() != null) ...[
+                const SizedBox(height: 20),
+                _accountSection(l10n),
+              ],
               const SizedBox(height: 20),
               _aboutSection(context, l10n, controller),
             ],
           ),
         ),
       ),
+    );
+  }
+
+  /// The "Account" group (architecture.md D50, issues #658, #663): why an
+  /// account exists at all, then [AccountPanel] — sign in, or the
+  /// profile, sign out and account deletion.
+  Widget _accountSection(AppLocalizations l10n) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _SectionLabel(l10n.accountSectionTitle),
+        _SettingsGroup(
+          children: [_GroupNote(l10n.accountSectionNote), const AccountPanel()],
+        ),
+      ],
     );
   }
 

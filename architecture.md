@@ -198,7 +198,9 @@ issues and reviews can cite them.
    engines answer whenever it cannot. Every classified-menu result still lives
    on the user's device; the backend keeps short-lived proxy, completion and
    analysis caches and the shared menu store (§6.4, `backend_plan.md`), never a
-   per-user record.
+   per-user record — with one exception since D50: a signed-in contributor's
+   profile row (`user_accounts`: a Firebase uid, a nickname or none, the
+   anonymous choice, a date), deleted with the account.
 2. **One codebase, three targets.** Web, iOS and Android share all business logic.
    Platform differences are confined to permissions, HTTP transport and layout.
 3. **The key belongs to whoever makes the call (D12, D17, D25).** On web the
@@ -447,6 +449,11 @@ ketoclub/
 │   │   │   └── backend_restaurant_map_service.dart # the ONLY file naming `/v1/restaurants`
 │   │   ├── community/                    # rank 0 — KetoClub's shared menu store (D24)
 │   │   │   └── menu_store_client.dart    # interface + BackendMenuStoreClient; the ONLY file naming `/v1/menus` (#309)
+│   │   ├── account/                      # rank 0 — accounts for contributors (D50)
+│   │   │   ├── auth_service.dart         # interface + sealed results + UnavailableAuthService
+│   │   │   ├── firebase_config.dart      # the KETOCLUB_FIREBASE_* defines, parsed (pure)
+│   │   │   ├── firebase_auth_service.dart # the ONLY file importing firebase_*, google_sign_in, sign_in_with_apple
+│   │   │   └── account_client.dart       # interface + BackendAccountClient; the ONLY file naming `/v1/me` or sending `Authorization`
 │   │   ├── menu/                         # rank 1 — may import storage/ and platform/
 │   │   │   ├── menu_repository.dart      # interface + CachedMenuRepository (cache-first, adapter registry)
 │   │   │   ├── platform_menu_adapter.dart# interface: fetch(VenueRef) → MenuFetchResult
@@ -3602,6 +3609,10 @@ reading one.
 named its restaurant and ticked "Share this menu with everyone"; a rename
 uploads nothing.)*
 
+*(D50: the backend keeps one record per signed-in contributor,
+`user_accounts`, the first record keyed by a person. `stored_menus` is
+unchanged: still keyed by venue, still with no install id and no uid.)*
+
 *(Amends §11, D1's and D8's "no server database" framing, D12 and D17.
 Issues #306, #309, #310, #311 and #312.)*
 
@@ -5876,6 +5887,108 @@ scan) are two rows, since the key holds the source. A place added by hand
 is one row only when the same street and the same name are picked again.
 The restaurant search depends on Photon's coverage of Israeli eateries,
 which nobody has measured, and the step has no pin to drop on a map.
+
+---
+
+### D50 — Accounts for contributors: Firebase sign-in, a nickname or anonymous, deletion in the app
+
+*(Amends D24's and constraint 1's "never a per-user record", and D12's and
+D25's "no client sends an `Authorization` header". Issues #658, #663 and
+#649's decisions of 2026-12-13; branch `claude/accounts-sign-in`.)*
+
+**Why.** The shared map needs contributions — tips, ratings, suggested
+changes — and a contribution needs someone to answer for it, to be shown
+under a name the person chose, and to be removable with the person. The
+owner decided on 2026-12-13 (#649): an account is needed **only** to
+contribute; browsing, scanning and My places need none. Sign-in is Google
+and Apple (Apple's rules require it beside Google; email may come later).
+A contribution shows a nickname the person picks, or no name — their
+choice, never their real name. Auth is Firebase Authentication; the backend
+verifies the Firebase ID token and stays the only reader and writer of the
+server's data (the Firestore spec).
+
+**What was decided.**
+
+1. **The server keeps one record per signed-in contributor, and only
+   this.** `user_accounts` (`backend/app/accounts/users.py`): the Firebase
+   uid (primary key), a nickname or null, `anonymous` (true until the person
+   picks a name) and `created_at`. **No email, no real name, no photo, no
+   provider, no install id**: the uid is the only link to a person, and the
+   server never asks Firebase for more. This is what D24's "never a per-user
+   record" now means: no record of what a person *read*, opened, scanned or
+   liked is kept on the server (My places stays on the device, D45; menus
+   stay keyed by venue, D24), and the one record keyed by a person is the
+   profile a contributor made by signing in. Contributions will reference
+   the uid when they are built; they are not built here.
+2. **Three routes, `GET`, `PUT` and `DELETE /v1/me`** (`routers/account.py`,
+   `ACCOUNTS_ENABLED`, default true). `GET` answers the profile and makes it
+   on the first call; `PUT` sets `{nickname, anonymous}` (showing a name
+   needs a nickname: 422 `nicknameRequired`); `DELETE` deletes the row, then
+   the Firebase Auth user through firebase-admin, 204. A deletion whose
+   Firebase half fails answers 503 `identityUnavailable` with the row
+   already gone, and can be repeated. No answer carries the uid, and
+   every answer is `Cache-Control: no-store`.
+3. **`require_user` is the one way a route needs an account**
+   (`backend/app/accounts/dependencies.py`): a valid install id (400), the
+   account bucket (`ACCOUNT_RATE_LIMIT_PER_MINUTE`, 20, spent before the
+   token is checked; 429), a configured project (`FIREBASE_PROJECT_ID`;
+   503 `notConfigured`), then `Authorization: Bearer <Firebase ID token>`
+   verified by firebase-admin (signature, audience, issuer, expiry; 401
+   `unauthorized`; 503 `identityUnavailable` when Google's certificates
+   cannot be fetched). firebase-admin is imported on the first verification,
+   under its own app name, never at start-up.
+4. **The Authorization rule, narrowed, not dropped.** Every route that
+   existed before D50 keeps `reject_authorization` (400 for any
+   `Authorization` header); `/v1/me` takes `require_user` instead, and the
+   operator's `/v1/admin/*` keeps its `ADMIN_TOKEN`. A backend test walks
+   every router and fails on a route that neither refuses nor requires the
+   header (`/v1/health` and `/v1/website/fetch` ignore it, as before). On
+   the device, `BackendAccountClient` is the only file under `lib/` that
+   writes the header's name (an architecture-test boundary), it sends it
+   to `/v1/me` alone and only with a token from a signed-in session, and
+   every other client still sends none. CORS lists `Authorization`, `PUT`
+   and `DELETE` for the app's own origins.
+5. **Nickname rules** (`backend/app/accounts/nickname.py`, mirrored by
+   `utils/nickname_rules.dart`, whose reserved list a test pins to the
+   Python one): NFC, trimmed, 3 to 24 characters; letters of any script,
+   combining marks, digits, space, `_`, `-`, `.`; at least one letter;
+   starting with a letter or a digit; no double space; not a name KetoClub
+   keeps ("KetoClub", "admin", "anonymous", their Hebrew forms…). Not yet:
+   abuse words (a TODO, waiting for a word list the owner reviews) and
+   uniqueness (#663 asks for it; it waits for an index in D47's store).
+6. **The app.** `AuthService` (`services/account/`, sealed results, never
+   throws; failures `cancelled`, `network`, `notConfigured`, `rejected`,
+   `unsupported`, `signedOut`, `failed`, each with its own words) over
+   Firebase in `FirebaseAuthService`, the only file importing
+   `firebase_core`, `firebase_auth`, `google_sign_in` and
+   `sign_in_with_apple`. Google is offered everywhere (Firebase's popup on
+   the web, `google_sign_in`'s native sheet on phones); Apple on iOS, macOS
+   and the web (`sign_in_with_apple` with a hashed nonce natively, Firebase's
+   popup on the web), asking for no scope — no name, no email.
+   **Nothing starts Firebase until it is needed**: the first sign-in tap,
+   or a restore on a device whose `AccountHintStore` (one boolean in
+   preferences) says it signed in before. **No Firebase file is committed**:
+   the project comes from `KETOCLUB_FIREBASE_*` defines read in `di.dart`
+   (`FirebaseConfig`); with none, the service is `UnavailableAuthService`
+   and the app says "Signing in is not available yet."
+   (`docs/ACCOUNTS_SETUP.md` is the owner's one-time setup.)
+7. **Screens.** `requireAccount(context)` (`widgets/sign_in_sheet.dart`)
+   is the door every contribution will go through: true at once when
+   signed in, else the sign-in sheet (why an account is asked for, what is
+   shown of the person, one button per provider). Settings gains an
+   "Account" group (`AccountPanel`): Sign in, or how contributions are shown
+   (a nickname, or "Stay anonymous"), Save, Sign out, and Delete account
+   behind a confirmation. `AccountController` is app-lifetime, like the
+   map's controller.
+
+**Cost.** The server now holds data about people, so the privacy policy and
+consent copy (#659) must say so before release; deletion removes the row
+and the Firebase user, but contributions, once built, must decide whether
+they are deleted or kept anonymous. The SQL `UserRepository` serves local
+development and tests; a Firestore implementation (`users/{uid}`) follows
+once D47's store layer lands. No real Firebase project exists yet, so no
+real sign-in, token verification or user deletion has run: every path is
+proven against fakes and a patched SDK only.
 
 ---
 

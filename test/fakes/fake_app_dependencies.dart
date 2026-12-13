@@ -1,7 +1,10 @@
 import 'package:ketoclub/state/app_dependencies.dart';
 import 'package:ketoclub/state/scanned_pages_registry.dart';
 
+import 'fake_account_client.dart';
+import 'fake_account_hint_store.dart';
 import 'fake_app_logger.dart';
+import 'fake_auth_service.dart';
 import 'fake_clock.dart';
 import 'fake_connectivity.dart';
 import 'fake_external_link_opener.dart';
@@ -132,6 +135,16 @@ final class FakeAppDependencies {
   /// the consent text and the terms page's paragraphs (issue #604).
   bool backendConfigured = false;
 
+  /// The contributor sign-in (architecture.md D50); configured, offering
+  /// Google and Apple, by default.
+  final FakeAuthService authService = FakeAuthService();
+
+  /// The contributor profile on the backend (D50).
+  final FakeAccountClient accountClient = FakeAccountClient();
+
+  /// Whether the device remembers a session (D50).
+  final FakeAccountHintStore accountHints = FakeAccountHintStore();
+
   /// The dependency set to hand to the app widget.
   AppDependencies get dependencies => AppDependencies(
     menuRepository: repository,
@@ -156,5 +169,8 @@ final class FakeAppDependencies {
     backendConfigured: backendConfigured,
     myPlaces: myPlaces,
     restaurantMapService: restaurantMapService,
+    authService: authService,
+    accountClient: accountClient,
+    accountHints: accountHints,
   );
 }

@@ -1407,6 +1407,33 @@ adds only nullable columns with no default and refuses anything else at
 startup, which then needs a real migration. #652's columns reached older
 databases this way.
 
+## Accounts for contributors (D50)
+
+`GET`, `PUT` and `DELETE /v1/me` (`app/routers/account.py`) keep the
+signed-in contributor's profile: one `user_accounts` row per Firebase uid
+with a nickname or none, whether contributions show as anonymous, and a
+date. No email, name, photo or install id. They are **the only routes that
+accept `Authorization`**, as `Bearer <Firebase ID token>`, through
+`app.accounts.dependencies.require_user`, which a future contribution
+route takes too; every other route keeps `reject_authorization`, and
+`tests/test_accounts.py` fails on a route that does neither.
+
+- `FIREBASE_PROJECT_ID` empty (the default): every account route is
+  `503 notConfigured`, and firebase-admin is never imported.
+- Order of checks: install id (400), `ACCOUNT_RATE_LIMIT_PER_MINUTE` (429),
+  project (503), token (401 `unauthorized`; 503 `identityUnavailable` when
+  Google's certificates cannot be fetched).
+- `PUT` body `{"nickname": str | null, "anonymous": bool}`; nickname rules
+  in `app/accounts/nickname.py` (422 `nicknameTooShort`, `nicknameTooLong`,
+  `nicknameCharacters`, `nicknameReserved`, `nicknameRequired`).
+- `DELETE` deletes the row, then the Firebase Auth user (needs Application
+  Default Credentials with `roles/firebaseauth.admin`); 204, or 503
+  `identityUnavailable` with the row already gone, safe to repeat.
+- `ACCOUNTS_ENABLED=false` unmounts the router (404).
+
+The owner's setup is `docs/ACCOUNTS_SETUP.md`. Tests use a fake identity
+provider and a patched firebase-admin; nothing reaches Google.
+
 ## Running locally
 
 ```bash

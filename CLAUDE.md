@@ -187,6 +187,23 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 > and analysis in the cache and opens the ordinary menu screen. Discovery
 > moved to `/explore`, linked from the List and the no-backend card.
 >
+> **D50 (#658, #663, #649; branch `claude/accounts-sign-in`) adds accounts
+> for contributors only.** Browsing, scanning and My places need none.
+> Google and Apple sign-in through Firebase (`services/account/`,
+> `FirebaseAuthService` the only file over the Firebase and sign-in
+> plugins; started on the first sign-in tap, never at launch), configured
+> by `KETOCLUB_FIREBASE_*` defines and no committed file
+> (`docs/ACCOUNTS_SETUP.md`); with none the app says sign-in is not
+> available yet. `requireAccount(context)` is the door for every future
+> contribution; Settings has an Account group (nickname or "Stay
+> anonymous", sign out, delete). The backend's `GET`/`PUT`/`DELETE /v1/me`
+> take `Authorization: Bearer <Firebase ID token>` through `require_user`
+> (firebase-admin) and keep one `user_accounts` row per contributor (uid,
+> nickname or none, anonymous, date: no email, no name), which amends D24's
+> "never a per-user record". **Every other route still refuses an
+> `Authorization` header**, and `BackendAccountClient` is the only client
+> that sends one. No real Firebase project has been used yet.
+>
 > **D32 (#557; Part A backend `claude/keton-557a`, Part B app
 > `claude/keton-557b`) removes Gemini completely.** The owner, 2026-12-02:
 > "remove the dependency on Gemini completely" — a deletion, not a switch. No
@@ -696,6 +713,15 @@ The long form is in `HANDOFF.md`; these are the ones that bite while writing cod
   the paste scheme, so the same dishes are one entry. **And "in the cache" ≠
   "visited":** a visit is recorded only in `MenuController.open`, and the
   Recent tab lists the history, not the cache.
+- **Only `/v1/me` (and the operator's `/v1/admin/*`) may read an
+  `Authorization` header (D50).** A new route takes `reject_authorization`,
+  or `require_user` when it needs an account; `test_accounts.py` walks every
+  router and fails on a route that does neither. In the app only
+  `services/account/account_client.dart` may write the header's name, and
+  only `firebase_auth_service.dart` may import a Firebase or sign-in
+  plugin; nothing may start Firebase at launch (`AccountHintStore` decides
+  whether a restore is worth it). Never log or store the ID token or the
+  uid, and never read a name or email from the provider.
 - **Never put the install id beside content (D24).** `/v1/menus` reads it for
   rate limiting and deletes it; `stored_menus` has no column for it and no log
   line carries it.

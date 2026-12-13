@@ -47,6 +47,9 @@ const serviceRank = <String, int>{
   'place': 0,
   // The restaurant map's stored restaurants (issue #653).
   'restaurant': 0,
+  // Accounts for contributors (architecture.md D50): sign-in and the
+  // profile's client. Reads the install id from storage, of equal rank.
+  'account': 0,
   'menu': 1,
   'classifier': 1,
 };
@@ -341,6 +344,35 @@ const _boundaries = <_Boundary>[
   // border is drawn once, by the theme's inputDecorationTheme.
   _Boundary('ElevatedButton', <String>{}),
   _Boundary('OutlineInputBorder(', {'theme/app_theme.dart'}),
+  // Accounts for contributors (architecture.md D50). The profile route in
+  // its one client, quoted so `/v1/menus` does not match. The sign-in
+  // plugins in the one file that signs in. The Firebase project comes
+  // from defines read in the composition root and parsed in one pure
+  // file; no config file is committed.
+  _Boundary("'/v1/me'", {'services/account/account_client.dart'}),
+  _Boundary('package:firebase_core/', {
+    'services/account/firebase_auth_service.dart',
+  }),
+  _Boundary('package:firebase_auth/', {
+    'services/account/firebase_auth_service.dart',
+  }),
+  _Boundary('package:google_sign_in/', {
+    'services/account/firebase_auth_service.dart',
+  }),
+  _Boundary('package:sign_in_with_apple/', {
+    'services/account/firebase_auth_service.dart',
+  }),
+  _Boundary('KETOCLUB_FIREBASE_', {
+    'di.dart',
+    'services/account/firebase_config.dart',
+  }),
+  // Every client of KetoClub's backend sends the install id and never an
+  // `Authorization` header (D12, D25), except the account client, which
+  // sends a Firebase ID token to `/v1/me` alone (D50): the header's
+  // name as a literal appears in that one file.
+  _Boundary("'Authorization'", {'services/account/account_client.dart'}),
+  _Boundary('"Authorization"', <String>{}),
+  _Boundary('authorizationHeader', <String>{}),
   // The secure storage plugin held the user's Gemini key (D17); it went
   // with the key (D32), and nothing may bring it back unannounced.
   _Boundary('package:flutter_secure_storage/', <String>{}),

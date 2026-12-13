@@ -21,6 +21,7 @@ import 'package:ketoclub/screens/settings_screen.dart';
 import 'package:ketoclub/screens/terms_screen.dart';
 import 'package:ketoclub/screens/venue_search_screen.dart';
 import 'package:ketoclub/services/venue/venue_ref_resolver.dart';
+import 'package:ketoclub/state/account_controller.dart';
 import 'package:ketoclub/state/app_dependencies.dart';
 import 'package:ketoclub/state/locale_controller.dart';
 import 'package:ketoclub/state/menu_controller.dart';
@@ -80,6 +81,7 @@ class _KetoClubAppState extends State<KetoClubApp> {
   late final ThemeModeController _themeModeController;
   late final VenueSearchController _venueSearch;
   late final RestaurantMapController _restaurantMap;
+  late final AccountController _account;
 
   @override
   void initState() {
@@ -107,6 +109,14 @@ class _KetoClubAppState extends State<KetoClubApp> {
       dependencies.locationService,
       dependencies.menuRepository,
     );
+    // The contributor account (D50), app-lifetime: one account for every
+    // screen, and `requireAccount` reads it from above the navigator. It
+    // starts nothing until Settings' account group or a contribution asks.
+    _account = AccountController(
+      auth: dependencies.authService,
+      client: dependencies.accountClient,
+      hints: dependencies.accountHints,
+    );
     // Fire-and-forget: the first frame renders in the device locale (and,
     // for appearance, ThemeMode.system) and flips once each resolves
     // (LocaleController's and ThemeModeController's class docs, issue #8,
@@ -121,6 +131,7 @@ class _KetoClubAppState extends State<KetoClubApp> {
     _themeModeController.dispose();
     _venueSearch.dispose();
     _restaurantMap.dispose();
+    _account.dispose();
     super.dispose();
   }
 
@@ -146,6 +157,7 @@ class _KetoClubAppState extends State<KetoClubApp> {
         ChangeNotifierProvider<RestaurantMapController>.value(
           value: _restaurantMap,
         ),
+        ChangeNotifierProvider<AccountController>.value(value: _account),
       ],
       child: AnimatedBuilder(
         animation: Listenable.merge([_localeController, _themeModeController]),
