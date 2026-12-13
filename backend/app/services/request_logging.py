@@ -9,7 +9,8 @@ A path that carries a secret is logged with the secret replaced
 (:func:`redacted_path`): a scan improvement's job id (#561) is the only key
 to its result for ``SCAN_IMPROVE_RESULT_TTL_SECONDS``, so
 ``/v1/scan/improvements/<id>`` is logged as ``/v1/scan/improvements/{id}``,
-here and in uvicorn's own access log (:class:`_AccessLogRedactor`).
+here and in uvicorn's own access log (:class:`_AccessLogRedactor`), which
+also drops the client's address (D52).
 """
 
 import logging
@@ -42,16 +43,24 @@ def redacted_path(path: str) -> str:
     return path
 
 
+CLIENT_REDACTED: Final = "-"
+"""What uvicorn's access line shows in place of the client's address."""
+
+
 class _AccessLogRedactor(logging.Filter):
-    """Redacts the path in uvicorn's access log line, whose arguments are
-    ``(client, method, path, http version, status)``."""
+    """Redacts uvicorn's access log line, whose arguments are ``(client,
+    method, path, http version, status)``: the path, and the client's
+    ``address:port`` (D52: no address in any log line)."""
 
     def filter(self, record: logging.LogRecord) -> bool:
         if isinstance(record.args, tuple):
-            record.args = tuple(
+            args = [
                 redacted_path(arg) if isinstance(arg, str) else arg
                 for arg in record.args
-            )
+            ]
+            if args:
+                args[0] = CLIENT_REDACTED
+            record.args = tuple(args)
         return True
 
 

@@ -1199,7 +1199,9 @@ uv run python tools/source_eval.py --bundle bundle/keton-0.4 \
 `503 {"reason":"notConfigured"}`. With it set, a request without
 `Authorization: Bearer <ADMIN_TOKEN>` (missing, another scheme, a wrong
 token) gets `401 {"reason":"unauthorized"}`; the token is compared with
-`hmac.compare_digest`. CORS does not allow the `Authorization` header, so a
+`hmac.compare_digest`. Five wrong tokens from one address in 15 minutes
+block it for 15 minutes (429, D52; see "Security headers and the
+per-address limit"). CORS does not allow the `Authorization` header, so a
 web page cannot send it from a visitor's browser, and the request log never
 reads headers. The reply is `Cache-Control: no-store`:
 
@@ -1531,6 +1533,11 @@ route takes too; every other route keeps `reject_authorization`, and
 - Order of checks: install id (400), `ACCOUNT_RATE_LIMIT_PER_MINUTE` (429),
   project (503), token (401 `unauthorized`; 503 `identityUnavailable` when
   Google's certificates cannot be fetched).
+- A write and the deletion (any method but `GET`) also ask Firebase whether
+  the token was revoked or its user disabled or deleted (`check_revoked`,
+  D52): 401 if so, 503 `identityUnavailable` if Google cannot answer (it
+  needs the same credentials as deleting a user). A `GET` keeps the local
+  check. The app signs the person out on any 401.
 - `PUT` body `{"nickname": str | null, "anonymous": bool}`; nickname rules
   in `app/accounts/nickname.py` (422 `nicknameTooShort`, `nicknameTooLong`,
   `nicknameCharacters`, `nicknameReserved`, `nicknameRequired`).
@@ -1593,6 +1600,40 @@ spend the server's Keton inferences (`/v1/classify`) or website fetches
   forwards in `Host`. `*` alone turns the check off; do not use it on a
   machine a browser can reach.
 
+### Security headers and the per-address limit (D52)
+
+Every reply, from any route or refusal (the `invalidHost` 400 and the
+docs pages included), carries `X-Content-Type-Options: nosniff`,
+`Strict-Transport-Security: max-age=31536000`, `X-Frame-Options: DENY`,
+`Referrer-Policy: no-referrer` and `Content-Security-Policy: default-src
+'none'; frame-ancestors 'none'` (`app/services/security_headers.py`, the
+outermost middleware). That policy also stops a browser from running
+FastAPI's `/docs` page; read `/openapi.json` instead.
+
+Every request also spends one hit of its network address's bucket,
+`IP_RATE_LIMIT_PER_MINUTE` (120) in any 60 s, beside the per-install
+buckets: over it, `429 {"reason":"rateLimited"}` with CORS headers, before
+any route runs (`app/services/ip_rate_limit.py`). A preflight spends
+nothing. The address is read by `app/services/client_ip.py`: the
+`X-Forwarded-For` entry at `FORWARDED_FOR_CLIENT_POSITION` from the right
+(a client may write entries in front; each proxy appends what it saw), else
+the socket peer; an IPv6 address counts by its /64. It is kept only as a
+digest under a key made at startup, in memory, for at most a minute, and is
+never logged or stored (uvicorn's own access line shows `-` in its place). **Unverified on a real Cloud Run service:** that
+Cloud Run's front end appends the client's address as the last entry is
+what others report, not a documented contract. On the first deployment,
+send `curl -H 'X-Forwarded-For: 192.0.2.1' …` 121 times and check that a
+request without the header is then refused too (your own address was
+counted, not `192.0.2.1`).
+
+`/v1/admin/*` takes an `ADMIN_TOKEN` of at least 32 characters (the server
+refuses to start with a shorter one, without quoting it). Five wrong tokens
+from one address within 15 minutes block that address from every
+`/v1/admin/*` route for 15 minutes, the right token included (429), and the
+block writes one warning, `ketoclub.admin admin guard: a client was blocked
+from /v1/admin for 15 minutes after 5 wrong tokens`, with no address or
+token; the owner's alert matches that text (`app/services/admin_guard.py`).
+
 ### The log and unexpected errors
 
 Every `ketoclub.*` logger prints through one stream handler on the
@@ -1626,8 +1667,8 @@ A name in `.env` that no setting reads (one an older release read, or a
 typo) is ignored at startup with one `ketoclub.config` warning naming it,
 never its value; a misspelt setting therefore keeps its default, so read
 that warning after editing `.env`.
-`ADMIN_TOKEN` guards the operator route `GET /v1/admin/metrics` (#539);
-unset, it answers 503. `PREDICTION_LOG_ENABLED` turns on Keton's
+`ADMIN_TOKEN` guards the operator routes `/v1/admin/*` (#539);
+unset, they answer 503, and set it must be at least 32 characters (D52). `PREDICTION_LOG_ENABLED` turns on Keton's
 prediction log (#535, D47), and `STORE_BACKEND` picks where everything is
 kept (D47).
 The bundle is pinned by `MODEL_BUNDLE_VERSION` and `MODEL_BUNDLE_SHA256` and
@@ -1662,7 +1703,9 @@ the full list with defaults and descriptions.
 | `FIRESTORE_PROJECT` | unset | The Google Cloud project holding the Firestore database; unset → the client library's default (the service's project on Cloud Run) |
 | `FIRESTORE_DATABASE` | `(default)` | The Firestore database id |
 | `FIRESTORE_TIMEOUT_SECONDS` | `10` | Bound on each Firestore call, a transaction's retries included |
-| `ADMIN_TOKEN` | unset | Bearer token for the operator route `GET /v1/admin/metrics` (#539). Unset or blank → 503 `notConfigured` to everyone. A secret: use a long random value |
+| `ADMIN_TOKEN` | unset | Bearer token for the operator routes `/v1/admin/*` (#539). Unset or blank → 503 `notConfigured` to everyone. Set, at least 32 characters, or the server refuses to start (D52); 5 wrong tokens from one address in 15 minutes block it for 15 minutes (429) |
+| `IP_RATE_LIMIT_PER_MINUTE` | `120` | Requests per network address in any 60 s, on every route, beside the per-install buckets (D52); over it → 429 `rateLimited`. In memory, as a keyed digest, for at most a minute |
+| `FORWARDED_FOR_CLIENT_POSITION` | `1` | Which `X-Forwarded-For` entry, from the right, is the client's address: `1` Cloud Run, `2` behind an external load balancer, `0` never read the header (no proxy in front). Unverified on real Cloud Run; see "Security headers and the per-address limit" |
 | `SCAN_MAX_PAGES` | `6` | Most pages one `/v1/scan` request may carry (#334, D35); more is 422. Was `VISION_MAX_IMAGES`, still read with a warning. Keep equal to the app's `maxScanPages` |
 | `SCAN_MAX_PAGE_BYTES` | `3145728` | Largest scan page once decoded, in bytes (3 MiB, D35); over is 413 `tooLarge`. Six such pages are a 24 MiB body, under Cloud Run's 32 MiB. Was `VISION_MAX_IMAGE_BYTES`, still read with a warning. Keep equal to the app's `maxScanPageBytes` |
 | `TESSERACT_CMD` | empty | Tesseract 5's executable (a path, or a name on `PATH`), which reads photographs and PDF pages with no text (#506). Empty or not found → such a page is not read, and a scan of only those is 503 `notConfigured`; PDFs with text are still read. See "Installing Tesseract" |

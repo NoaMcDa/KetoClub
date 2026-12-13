@@ -97,3 +97,69 @@ class RateLimiter:
     def __len__(self) -> int:
         """How many ids the limiter holds hits for."""
         return len(self._hits)
+
+
+class WindowLimiter:
+    """At most ``limit`` hits in any ``window`` seconds per key, and
+    nothing kept about a key once its window has passed (D52).
+
+    :class:`RateLimiter` keeps an id's hits for a day, for its day cap;
+    this one keeps a key only while it has a hit inside the window, so a
+    key that is a client's network address (``app.services.client_ip``)
+    lives in memory for at most one window. Every check drops the key's
+    stale hits, a sweep (at most once a window, and from
+    :meth:`forget_expired` on a timer) drops idle keys, a refused key with
+    no hit is never stored, and past ``max_keys`` the keys least recently
+    let through are dropped first.
+    """
+
+    def __init__(
+        self,
+        limit: int,
+        window: float = _MINUTE,
+        clock: Callable[[], float] = time.monotonic,
+        max_keys: int = MAX_IDS,
+    ) -> None:
+        self.limit = limit
+        self.window = window
+        self.clock = clock
+        self._max_keys = max_keys
+        self._last_sweep = clock()
+        self._hits: dict[str, deque[float]] = {}
+
+    def allow(self, key: str) -> bool:
+        """Record a hit for ``key`` and return True, or return False (the
+        refused hit is not recorded)."""
+        now = self.clock()
+        if now - self._last_sweep >= self.window:
+            self.forget_expired()
+        hits = self._hits.pop(key, None) or deque()
+        while hits and now - hits[0] >= self.window:
+            hits.popleft()
+        if len(hits) >= self.limit:
+            self._hits[key] = hits
+            return False
+        hits.append(now)
+        self._hits[key] = hits
+        while len(self._hits) > self._max_keys:
+            del self._hits[next(iter(self._hits))]
+        return True
+
+    def forget_expired(self) -> None:
+        """Drop every key with no hit inside the window."""
+        now = self.clock()
+        self._last_sweep = now
+        for stale in [
+            key
+            for key, hits in self._hits.items()
+            if not hits or now - hits[-1] >= self.window
+        ]:
+            del self._hits[stale]
+
+    def keys(self) -> list[str]:
+        """The keys held now (for tests: never an address)."""
+        return list(self._hits)
+
+    def __len__(self) -> int:
+        """How many keys the limiter holds hits for."""
+        return len(self._hits)

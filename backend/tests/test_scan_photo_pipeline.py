@@ -562,6 +562,9 @@ def test_uvicorn_s_access_line_is_redacted() -> None:
     assert _ACCESS_REDACTOR.filter(record)
     assert "secret-id" not in record.getMessage()
     assert "/v1/scan/improvements/{id}" in record.getMessage()
+    # Nor the client's address (D52).
+    assert "127.0.0.1" not in record.getMessage()
+    assert record.getMessage().startswith('- - "GET')
 
 
 def test_a_status_poll_logs_no_job_id(caplog: pytest.LogCaptureFixture) -> None:

@@ -149,6 +149,7 @@ void main() {
       expect(signedIn, isFalse);
       expect(rig.controller.phase, AccountPhase.signedOut);
       expect(rig.hints.signedIn, isFalse);
+      expect(rig.auth.signOutCalls, 1);
     });
 
     test('a profile read that fails otherwise keeps the reason', () async {
@@ -231,6 +232,8 @@ void main() {
       await rig.controller.saveProfile(nickname: 'Noa', anonymous: false);
 
       expect(rig.controller.phase, AccountPhase.signedOut);
+      // A revoked token (D52): Firebase's session on the device goes too.
+      expect(rig.auth.signOutCalls, 1);
     });
 
     test('signed out there is nothing to save', () async {
@@ -289,6 +292,7 @@ void main() {
       await rig.controller.deleteAccount();
 
       expect(rig.controller.phase, AccountPhase.signedOut);
+      expect(rig.auth.signOutCalls, 1);
     });
 
     test('signed out there is nothing to delete', () async {

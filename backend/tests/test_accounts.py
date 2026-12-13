@@ -28,21 +28,27 @@ _HEADERS = {
 
 
 class FakeIdentity:
-    """Accepts :data:`_TOKEN` as :data:`_UID`; records deletions."""
+    """Accepts :data:`_TOKEN` as :data:`_UID`; records deletions and
+    whether each check asked about revocation. A token in ``revoked``
+    passes the local check and fails the revocation one, as Firebase's
+    does."""
 
     def __init__(self) -> None:
         self.tokens: dict[str, str] = {_TOKEN: _UID}
+        self.revoked: set[str] = set()
         self.unavailable = False
         self.deletion_unavailable = False
         self.deleted: list[str] = []
         self.verified: list[str] = []
+        self.revocation_checks: list[bool] = []
 
-    def verify(self, id_token: str) -> str:
+    def verify(self, id_token: str, *, check_revoked: bool = False) -> str:
         self.verified.append(id_token)
+        self.revocation_checks.append(check_revoked)
         if self.unavailable:
             raise IdentityUnavailable
         uid = self.tokens.get(id_token)
-        if uid is None:
+        if uid is None or (check_revoked and id_token in self.revoked):
             raise InvalidToken
         return uid
 
@@ -295,6 +301,37 @@ def test_without_a_valid_bearer_token_every_route_is_401(
         )
         assert response.status_code == 401, method
         assert response.json() == {"reason": "unauthorized", "status_code": 401}
+
+
+def test_writes_and_deletion_ask_firebase_about_revocation_reads_do_not(
+    account: tuple[TestClient, FakeIdentity],
+) -> None:
+    client, identity = account
+    client.get("/v1/me", headers=_HEADERS)
+    client.put("/v1/me", headers=_HEADERS, json={"anonymous": True})
+    client.delete("/v1/me", headers=_HEADERS)
+
+    assert identity.revocation_checks == [False, True, True]
+
+
+def test_a_revoked_token_is_401_on_a_write_and_on_deletion(
+    account: tuple[TestClient, FakeIdentity],
+) -> None:
+    client, identity = account
+    client.put("/v1/me", headers=_HEADERS, json={"nickname": "Noa", "anonymous": False})
+    identity.revoked.add(_TOKEN)
+
+    put = client.put("/v1/me", headers=_HEADERS, json={"anonymous": True})
+    delete = client.delete("/v1/me", headers=_HEADERS)
+    # A read keeps the local check (D52): the token still verifies there.
+    read = client.get("/v1/me", headers=_HEADERS)
+
+    for refused in (put, delete):
+        assert refused.status_code == 401
+        assert refused.json() == {"reason": "unauthorized", "status_code": 401}
+    assert identity.deleted == []
+    assert read.status_code == 200
+    assert read.json()["nickname"] == "Noa"
 
 
 def test_the_scheme_is_read_in_any_case(
