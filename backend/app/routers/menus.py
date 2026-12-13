@@ -37,6 +37,7 @@ from pydantic import ValidationError
 from app.errors import BackendError
 from app.keto.language import MenuLanguage, menu_language
 from app.keto.models import Menu
+from app.routers.admin import require_admin
 from app.schemas import (
     MENU_STORE_MAX_PLATFORM_ID,
     ErrorResponse,
@@ -157,7 +158,18 @@ async def store_menu(
     # From here on the install id is out of scope: nothing below can store
     # or log it.
     del install_id
+    return await _upsert(request, response, body, origin=body.origin)
 
+
+async def _upsert(
+    request: Request,
+    response: Response,
+    body: MenuUploadRequest,
+    *,
+    origin: str | None,
+) -> MenuStoredResponse:
+    """Store ``body`` with ``origin`` as its pin's mark: 201 created, 200
+    refreshed. Shared by the public upload and the operator's seed."""
     store: Store = request.app.state.store
     try:
         stored = await store.menus.upsert(
@@ -172,7 +184,7 @@ async def store_menu(
             longitude=body.longitude,
             address=body.address,
             place_id=body.place_id,
-            origin=body.origin,
+            origin=origin,
         )
     except ValueError:
         raise _body_error(("body",), "NaN and Infinity are not JSON") from None
@@ -188,6 +200,43 @@ async def store_menu(
     return MenuStoredResponse(
         created=stored.created, submission_count=stored.submission_count
     )
+
+
+@router.post(
+    "/admin/seed-menus",
+    response_model=MenuStoredResponse,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_admin)],
+    responses={
+        status.HTTP_200_OK: {
+            "model": MenuStoredResponse,
+            "description": "The menu was already stored and has been refreshed",
+        },
+        **_POST_ERRORS,
+        **{code: {"model": ErrorResponse} for code in (401, 503)},
+    },
+    openapi_extra=_POST_OPENAPI,
+)
+async def store_seed_menu(request: Request, response: Response) -> MenuStoredResponse:
+    """The operator's seed (D49): one restaurant's own website menu, stored
+    exactly as ``POST /v1/menus`` stores it but with its pin marked
+    ``seed``, "added by KetoClub" (#649). Guarded by ``ADMIN_TOKEN``
+    (:func:`app.routers.admin.require_admin`), so no public upload can
+    claim the mark; it takes no install id and spends no install's rate
+    limit. Only a ``website`` menu with no ``origin`` of its own is taken:
+    the seed reads restaurants' own sites, never a platform's."""
+    settings = request.app.state.settings
+    raw = await _read_capped_body(request, settings.MENU_STORE_MAX_BODY_BYTES)
+    body = _parse(raw)
+    if body.source != "website":
+        raise _body_error(("body", "source"), "a seed menu is a website menu")
+    if body.origin is not None:
+        raise _body_error(("body", "origin"), "a seed menu names no origin")
+    unserved = _unserved_language(body.menu)
+    if unserved is not None:
+        logger.info("menus seed refused=unsupportedLanguage")
+        raise UnsupportedLanguage(unserved)
+    return await _upsert(request, response, body, origin="seed")
 
 
 @router.get(

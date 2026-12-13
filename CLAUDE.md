@@ -187,6 +187,20 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 > and analysis in the cache and opens the ordinary menu screen. Discovery
 > moved to `/explore`, linked from the List and the no-backend card.
 >
+> **D49 (#674, branch `claude/seed-from-websites`) seeds the map from
+> restaurants' own websites, with the owner approving every pin.** A
+> person-run tool (`backend/app/seed/`, `backend/tools/seed_from_websites.py`,
+> guide `docs/SEED_FROM_WEBSITES.md`) lists Tel Aviv eateries with a website
+> from OpenStreetMap (Overpass) and Overture places, skips Wolt, 10bis,
+> Tabit, Ontopo and sites that are not the restaurant's own, reads each one
+> through the backend's own `/v1/website-menu` run in process (robots.txt,
+> one request every 3 s per site, a `KetoClubBot` User-Agent), classifies
+> it with Keton ("model unavailable" without a bundle), writes a CSV and
+> HTML report, and uploads only the rows marked `approve=yes` through
+> the operator route `POST /v1/admin/seed-menus` (`ADMIN_TOKEN`), which
+> marks each pin `seed`, "added by KetoClub". Its work folder
+> `seed_work/` is git-ignored: nothing scraped is committed. No live read
+> or upload has run.
 > **D48 (#653, #649, branch `claude/map-tiles-client`) has the map read
 > tiles.** A view reads at most 12 geohash cells (`utils/geohash.dart`,
 > `MapCellPlan`): above zoom 11 the pins of its 5-character cells
