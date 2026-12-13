@@ -1,11 +1,14 @@
 """The seed's ``approve`` step: the restaurants the owner marked in
 ``report.csv`` go to the shared store as pins added by KetoClub (D49).
 
-Each approved row is sent to a running backend's ``POST /v1/menus``, the
-route the app's "Which restaurant is this?" step uploads through (D46,
-#651, #652), never written to a table directly, so the step keeps working
-whatever stores the menus behind the route. The body is the app's own
-shape:
+Each approved row is sent to a running backend's operator route
+``POST /v1/admin/seed-menus``, which stores it exactly as the app's "Which
+restaurant is this?" upload (``POST /v1/menus``, D46, #651) is stored but
+marks its pin ``seed``, "added by KetoClub" (D47). The public route never
+accepts that mark, so the operator route is guarded by the backend's
+``ADMIN_TOKEN``, sent as ``Authorization: Bearer <token>``; nothing is
+ever written to a table directly, so the step keeps working whatever
+stores the menus behind the route. The body is the app's own shape:
 
 - ``source`` ``website`` and ``platform_id`` ``place/<place id>``, so a
   seeded restaurant and a user naming the same OpenStreetMap place share
@@ -13,17 +16,13 @@ shape:
 - the menu the read step saved, and its analysis without ``options`` only
   when Keton made it (a rules answer is never stored, D24);
 - ``latitude``, ``longitude``, ``address``, ``place_id`` and the venue's
-  name and city;
-- ``origin: "seed"`` (:data:`SEED_ORIGIN`): "added by KetoClub", the map's
-  ``seed`` pin source (D47). A store that does not know the field yet
-  ignores it.
+  name and city.
 
 Nothing from Wolt, 10bis, Tabit or Ontopo is ever sent: a row whose website
 or saved menu points at one is refused here, before any request. The
-upload carries the work folder's own random install id (the route's rate
-limit, 5 a minute and 40 a day by default, so uploads are spaced
-``interval`` seconds apart and a 429 waits a minute) and never an
-``Authorization`` header.
+operator route spends no install's rate limit; uploads are still spaced
+``interval`` seconds apart, and a 429 waits a minute. A 401 or 503 (wrong
+or unset token) stops the run.
 """
 
 import csv
@@ -43,9 +42,8 @@ from app.keto.models import MenuAnalysed, counts_as_analysis
 from app.seed.candidates import Candidate, host_skip_reason, website_skip_reason
 from app.seed.report import approved_ids, spreadsheet_safe
 
-SEED_ORIGIN_FIELD: Final = "origin"
-SEED_ORIGIN: Final = "seed"
-"""How an upload says "added by KetoClub" (the map's pin source ``seed``)."""
+SEED_ROUTE: Final = "/v1/admin/seed-menus"
+"""The operator route that stores a menu with its pin marked ``seed``."""
 
 DEFAULT_CITY: Final = "תל אביב-יפו"
 
@@ -91,7 +89,7 @@ def _counts(raw: dict[str, Any]) -> bool:
 def upload_body(
     candidate: Candidate, saved: Mapping[str, Any], *, city: str
 ) -> dict[str, Any]:
-    """The ``POST /v1/menus`` body for ``candidate`` and its saved read.
+    """The upload body for ``candidate`` and its saved read.
 
     Raises :class:`NotUploadable` for a website the seed never reads or a
     saved menu that is not a website menu of the restaurant's own site.
@@ -122,7 +120,6 @@ def upload_body(
         "longitude": candidate.longitude,
         "address": address,
         "place_id": candidate.id,
-        SEED_ORIGIN_FIELD: SEED_ORIGIN,
     }
 
 
@@ -155,8 +152,9 @@ def approve(
     candidates: Sequence[Candidate],
     saved_menus: Mapping[str, Mapping[str, Any]],
     *,
+    admin_token: str,
     city: str = DEFAULT_CITY,
-    interval: float = 13.0,
+    interval: float = 1.0,
     dry_run: bool = False,
     max_retries: int = 3,
     sleep: Callable[[float], None] = time.sleep,
@@ -166,13 +164,18 @@ def approve(
 
     ``saved_menus`` maps a candidate id to its saved read
     (``{"menu", "analysis"}``). A 429 waits 61 s and is tried again up to
-    ``max_retries`` times; still refused, or a 404 (no store on that
-    backend), stops the run and the rest are ``notSent``.
+    ``max_retries`` times; still refused, a 404 (no store or no seed
+    route on that backend), a 401 or a 503 (``admin_token`` wrong, or no
+    ``ADMIN_TOKEN`` on the backend) stops the run and the rest are
+    ``notSent``.
     """
     by_id = {candidate.id: candidate for candidate in candidates}
     install_id = work_install_id(work)
-    url = backend_url.rstrip("/") + "/v1/menus"
-    headers = {"X-KetoClub-Install-Id": install_id}
+    url = backend_url.rstrip("/") + SEED_ROUTE
+    headers = {
+        "X-KetoClub-Install-Id": install_id,
+        "Authorization": f"Bearer {admin_token}",
+    }
     outcomes: list[UploadOutcome] = []
     stopped: str | None = None
     sent = 0
@@ -245,7 +248,11 @@ def _send(
         if status == 404:
             return UploadOutcome(
                 candidate.id, candidate.name, "failed", "no menu store"
-            ), "no menu store on that backend"
+            ), "no menu store or seed route on that backend"
+        if status in (401, 503):
+            return UploadOutcome(
+                candidate.id, candidate.name, "failed", _detail(response)
+            ), "the admin token was refused"
         kind = "refused" if status in (400, 413, 422) else "failed"
         return UploadOutcome(candidate.id, candidate.name, kind, detail), None
     raise AssertionError("unreachable")  # pragma: no cover

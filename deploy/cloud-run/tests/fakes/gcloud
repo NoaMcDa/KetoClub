@@ -17,6 +17,8 @@ case "$*" in
   ;;
 "run services describe"*"status.url"*) echo "https://ketoclub-backend-123456789.me-west1.run.app" ;;
 "run services describe"*) echo "ketoclub-backend" ;;
+"auth print-access-token"*) echo "fake-token" ;;
+"firestore databases describe"*) [[ -n "${FAKE_FIRESTORE:-}" ]] || exit 1 ;;
 "secrets describe ketoclub-admin-token"*) ;;
 "secrets describe"* | "iam service-accounts describe"* | "artifacts repositories describe"* | "pubsub topics describe"*) exit 1 ;;
 "functions describe"*) echo "KILL_SWITCH_DRY_RUN=${FAKE_DRY_RUN:-false};KILL_SWITCH_MODE=${FAKE_MODE:-close-service};TARGET_PROJECT=test-project" ;;

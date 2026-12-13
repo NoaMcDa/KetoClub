@@ -553,21 +553,29 @@ ketoclub/
     ├── app/
     │   ├── main.py                       # app factory: CORS, lifespan, routers
     │   ├── config.py                     # pydantic-settings (ANALYSIS_*, …; no WOLT_*/TENBIS_* since D39; D31:
-    │   │                                 # CLASSIFIER_ENGINE, KETON_SOURCES, MODEL_*, KETON_RATE_LIMIT_*, MONGODB_*)
+    │   │                                 # CLASSIFIER_ENGINE, KETON_SOURCES, MODEL_*, KETON_RATE_LIMIT_*; D47:
+    │   │                                 # STORE_BACKEND, FIRESTORE_*, PREDICTION_LOG_*, MAP_TILES_*)
     │   ├── models.py                     # analysis_cache (D25), stored_menus (D24; no install-id column; no wolt/tenbis rows, D39);
     │   │                                 # menu_cache and chat_cache are retired tables, dropped at startup
     │   ├── schemas.py                    # request/response models; the D25 bodies are camelCase
     │   ├── routers/                      # health, website, menus (D24); the D25 routes classify, text_menu,
     │   │                                 # scan, website_menu (proxy, discovery, venue_menus, venues: gone, D39; chat: D32);
-    │   │                                 # D31: admin (GET /v1/admin/metrics, operator only, #539)
+    │   │                                 # D31: admin (GET /v1/admin/metrics, operator only, #539);
+    │   │                                 # D47: map_tiles (GET /v1/map/tiles/{cell}, /v1/map/clusters/{cell4})
     │   ├── services/                     # rate_limit, menu_store (D24); D25: classify, scan, analysis_cache,
     │   │                                 # website_fetch, request_body (wolt, tenbis, platform_menu: gone, D39);
     │   │                                 # D31: keton_classify (cache, Keton, rules; #527), prediction_log
-    │   │                                 # (MongoDB, optional, #535), metrics (in-memory counters, #539),
+    │   │                                 # (one document per analysis in the store, #535, D47), tile_cache
+    │   │                                 # (the map's cells in memory, ETags, D47), metrics (in-memory counters, #539),
     │   │                                 # scan_improve (the background job queue, #567), surya_improver
     │   │                                 # (the improver and its background Keton path, #561),
     │   │                                 # surya_server (HTTP to a Surya llama-server, #564),
     │   │                                 # model_bundle (ensure_bundle, the fetch's logic; the server never calls it, #520)
+    │   ├── store/                        # D47: the store interface (base: protocols and the pure pin, cluster
+    │   │                                 # and restaurant-id shapes; geohash), sql (today's tables behind it),
+    │   │                                 # firestore_store (the cloud's), documents (the Documents seam,
+    │   │                                 # InMemoryDocuments, CountingDocuments), firestore_documents (the
+    │   │                                 # only google.cloud.firestore importer, lazy), factory (STORE_BACKEND)
     │   ├── model/                        # D31: Keton's serving code. Pure like keto/ (no web, HTTP or DB import,
     │   │                                 # test_model_purity.py); may import keto/. dish_input (+ its JSON Schema,
     │   │                                 # #544), sources/ (wolt, tenbis, text, website converters; #516,
@@ -1412,28 +1420,30 @@ and by the device's upload alike (`counts_as_analysis` /
 `AnalysisEngine.countsAsAnalysis`); a rules result still never replaces a
 stored analysis.)*
 
-**Server-side, and not a cache: Keton's prediction log (D31, #535).** An
-optional second store, in MongoDB, used for nothing else: everything else
-stays in SQLite. It is **off unless `MONGODB_URI` is set** and
-`CLASSIFIER_ENGINE` is `keton`; off, `pymongo` is never imported and nothing
-connects. On, each dish Keton decides on a fresh answer (an analysis-cache
-miss, a not-a-dish item included) is written in the background to the
-`predictions` collection of `MONGODB_DATABASE` (default `ketoclub`), one
-document per dish: the Keton dish input (§6.1), Keton's output (each head's
-raw logits and the decision: rule code, item type, facts, flags, confidence),
-the verdict after the green guard, whether it was unsure, the bundle version,
-the menu's source name and `created_at`, under an `_id` that is a sha256 of
-the bundle version, input and source, plus a `seen` counter. It holds **no
-install id, IP address, header, request or venue reference**, and nothing
-that identifies a user. Not logged: a cache hit, any rules answer, a dish
-whose input did not validate, and a source listed in
-`PREDICTION_LOG_SKIP_SOURCES` (empty by default, so a pasted menu, `scan`, is
-logged). Records are kept until deleted unless `MONGODB_RETENTION_DAYS` is
-positive (a TTL index). A write never delays or fails a request: it runs on
-the log's own thread, is bounded by `MONGODB_TIMEOUT_MS`, and is dropped on any
-error with one log line that carries no dish text and no URI.
-`backend/tools/prediction_stats.py` reads it, read-only, for accuracy
-statistics against our own labels. No real MongoDB has been used yet.
+**Server-side, and not a cache: Keton's prediction log (D31, #535; D47).**
+Since D47 it lives in the store (`STORE_BACKEND`): Firestore's
+`predictions` collection in the cloud, the SQL `predictions` table locally;
+the MongoDB store it began in is gone. It is **off unless
+`PREDICTION_LOG_ENABLED` is true** and `CLASSIFIER_ENGINE` is `keton`. On,
+each fresh Keton answer (an analysis-cache miss) is written in the
+background as **one document per analysis**: the bundle version, the menu's
+source name, `created_at`, `expires_at` (90 days on,
+`PREDICTION_LOG_RETENTION_DAYS`; Firestore's TTL policy deletes it, the SQL
+purge does locally) and `dishes`, one entry per dish Keton decided (a
+not-a-dish item included): a key (a sha256 of the bundle version, input and
+source), the Keton dish input (§6.1), Keton's output (each head's raw logits
+and the decision: rule code, item type, facts, flags, confidence), the
+verdict after the green guard and whether it was unsure. A menu of more
+than 200 dishes is several documents. It holds **no install id, IP
+address, header, request or venue reference**, and nothing that identifies
+a user. Not logged: a cache hit, any rules answer, a dish whose input did
+not validate, and a source listed in `PREDICTION_LOG_SKIP_SOURCES` (empty by
+default, so a pasted menu, `scan`, is logged). A write never delays or fails
+a request: it is a background task bounded by
+`PREDICTION_LOG_TIMEOUT_SECONDS`, and is dropped on any error with one log
+line that carries no dish text. `backend/tools/prediction_stats.py` reads
+it, read-only, for accuracy statistics against our own labels. No real
+Firestore has received a prediction yet.
 
 Cache rules:
 
@@ -1874,7 +1884,8 @@ fields and are not modelled until then.
 | **KetoClub backend — website menu** (D25) | `POST {KETOCLUB_BACKEND_URL}/v1/website-menu` `{url, options}` | as above, plus the website install and per-site buckets | D25 (#334, #327) | A restaurant's site fetched, read and analysed server-side: `{menu, analysis \| null}`, ref `website/<url>`; the `/v1/website/fetch` reasons, plus 404 `menuNotFound`. A linked PDF goes through the scan path (never Keton); since D32 a site whose menu is only a PDF answers as it does when the model is not configured. With Keton on, a page or JSON-LD menu is analysed as in the classify row, under the source `website`. Upserts `stored_menus` |
 | **KetoClub backend — venue search** (D25) | `GET {KETOCLUB_BACKEND_URL}/v1/venues/nearby?lat&lon&lang`; `POST …/v1/venues/search` `{query, lang, lat?, lon?}` | `X-KetoClub-Install-Id` (discovery bucket) | D25 (#335, #329) | `{venues: [Venue]}` in Wolt's order, mapped server-side. 429, 502 `platformChanged`/`offline`, 504 |
 | **KetoClub backend — menu store** (D24) | `POST {KETOCLUB_BACKEND_URL}/v1/menus` `{source, platform_id, venue_name, city, menu, analysis}`; `GET …/v1/menus/{source}/{platform_id}` | `X-KetoClub-Install-Id` on the POST, for the rate limiter only (the `/v1/chat` bucket until D32 removed that route); none on the GET | Phase 3 (#310, #312) | Upserts one opened menu keyed by venue: 201 new, 200 refreshed. Called on **every** platform built with a backend URL, phones included, and only with the AI-analysis consent, read from storage just before the upload starts (#456: consent withdrawn during a slow analysis means no upload); the analysis travels without its `options`. The app does not call the GET |
-| **MongoDB** (D31, backend only) | `MONGODB_URI` (any host), database `MONGODB_DATABASE`, collection `predictions` | the connection string's own credentials; a secret, never logged | #535, optional | Keton's prediction log and nothing else (§6.4): written in the background, only with `MONGODB_URI` set and `CLASSIFIER_ENGINE=keton`; no install id. The app never talks to it. Never connected to a real MongoDB yet |
+| **Firestore** (D47, backend only) | Google's async client, project `FIRESTORE_PROJECT`, database `FIRESTORE_DATABASE`, with `STORE_BACKEND=firestore` | the service's own identity (`roles/datastore.user`); no key; the security rules deny every client | #657, #649 | The cloud's store (§6.4, D47): menus, restaurants, map tiles and clusters, the analysis cache and Keton's prediction log; no install id. The app never talks to it. Proven against the emulator only; never connected to a real database. *(Replaces D31's MongoDB row.)* |
+| **KetoClub backend — map tiles** (D47) | `GET {KETOCLUB_BACKEND_URL}/v1/map/tiles/{geohash5}`; `GET …/v1/map/clusters/{geohash4}` | `X-KetoClub-Install-Id`, for its own minute bucket only | #653, #657 | `{cell, pins: [{id, name, lat, lng, score, green, source}]}` and `{cell, clusters: [{cell, count, lat, lng}]}`; `ETag`, `Cache-Control: no-cache`, 304 on `If-None-Match`; 400 `badResponse` for a bad cell. The app's caller is D48's |
 | **KetoClub backend — operator metrics** (D31) | `GET {KETOCLUB_BACKEND_URL}/v1/admin/metrics` | `Authorization: Bearer <ADMIN_TOKEN>`; 503 `notConfigured` with no token | #539 | In-memory classification counters (menus and dishes by engine and source, rules reasons, Keton fallbacks by cause, an inference-time histogram), reset on restart; keys from closed sets only. Not called by the app |
 
 `GET /v1/health` gained two fields with Keton (#527): `model_configured`
@@ -2468,11 +2479,13 @@ menu store, venue search and prediction-log bullets are unchanged.
     *(D39 removed this route: a phone asks Wolt itself and a browser asks for
     no position. Since D42 the position sentences are on the terms page
     only.)*
-  - Kept by KetoClub's server, on a Keton server with `MONGODB_URI` set (D31,
-    #535): **the prediction log**. For each dish Keton decides, the dish input
-    (category, name, description, option labels and values), Keton's raw
-    output and verdict, the bundle version, the menu's source name and a UTC
-    time, in MongoDB. **No install id, IP address, header, request or venue
+  - Kept by KetoClub's server, on a Keton server with
+    `PREDICTION_LOG_ENABLED` set (D31, #535; D47): **the prediction log**.
+    For each Keton analysis, one document: every dish's input (category,
+    name, description, option labels and values), Keton's raw output and
+    verdict, the bundle version, the menu's source name and a UTC time, in
+    the store (Firestore in the cloud), deleted 90 days on (`expires_at`, a
+    TTL policy). **No install id, IP address, header, request or venue
     reference, and nothing that identifies a user**: the install id keys
     Keton's rate-limit bucket and is never handed to the log. The record is
     the dish, not the person, so the rule is the D24 rule: never put the
@@ -2849,7 +2862,8 @@ by D31: a backend need not serve Gemini for text menus. With
 `CLASSIFIER_ENGINE=keton` it answers them with Keton and needs no Gemini key
 for that path; it still serves Gemini for scans and `/v1/chat`. It gains a
 third per-install bucket, `KETON_RATE_LIMIT_*`, and an optional second store,
-MongoDB, for the prediction log.)*
+MongoDB, for the prediction log.)* *(D47: the prediction log moved into the
+store, Firestore in the cloud; MongoDB is gone.)*
 
 **D13 — Venue cards show only numbers already computed.** *(D39 returned to this: no menu is fetched to score a card. Answers issue
 #41; rescopes #42; extends §6.5's "Search nearby" to what a result card may
@@ -4352,6 +4366,8 @@ to ONNX and run on the server's CPU. The decisions:
    an optional second store, off when `MONGODB_URI` is unset, holding the dish
    input, Keton's raw output and verdict, the bundle version, the source and a
    time, and **no install id and nothing that identifies a user** (§6.4, §11).
+   *(D47: one document per analysis in the store, Firestore in the cloud,
+   `PREDICTION_LOG_ENABLED`, 90 days; MongoDB and `pymongo` are gone.)*
 6. *(D37: the toggles and the net-carb limit are no longer in Settings.)*
    **The dietary toggles are not applied to Keton results** (#526). Seed-oil
    free, dairy-free and carnivore only, and the net-carb limit, are recorded in
@@ -4439,6 +4455,7 @@ or not, on the device and on the server. It did not change the system prompt.
   dependencies, imported only when a bundle is loaded) and `pymongo`.
 - **A second, optional store**, MongoDB, beside SQLite, with its own secret
   (`MONGODB_URI`) and retention setting, for the prediction log only.
+  *(D47 removed it: the log is in the store.)*
 - **More copies of the logic.** The decision trees exist in `ml/tags/` and in
   `backend/app/model/decision.py`; Keton's copy exists in `constants.dart` and,
   through the goldens, on the server; the word bank must list every word of
@@ -5880,6 +5897,91 @@ scan) are two rows, since the key holds the source. A place added by hand
 is one row only when the same street and the same name are picked again.
 The restaurant search depends on Photon's coverage of Israeli eateries,
 which nobody has measured, and the step has no pin to drop on a map.
+*(D47: on the server, a place's menus under two sources are one restaurant
+and one pin, `place_<id>`; the two rows stay two menus.)*
+
+### D47 — One store interface, Firestore in the cloud, and the map read a tile at a time
+
+*(Amends D24's `stored_menus`, D25's analysis cache, D31's MongoDB
+prediction log and #652's `GET /v1/restaurants`. Issues #657, #653, #649;
+branch `claude/firestore-store`. Implements the owner-approved Firestore
+plan of 2026-12-13. Backend and deploy scripts only; the app's switch to
+tiles is D48.)*
+
+**Why.** Cloud Run's file system is in memory and empties on every scale to
+zero (`docs/DEPLOY_CLOUD_RUN.md`), so the shared menus, the analysis cache
+and the map would vanish many times a day; a MongoDB host was a second
+service, secret and bill for one log. The owner chose Firestore: in
+Google's free tier, in me-west1 beside the service, and stopped by the same
+kill switch (closing the service stops its only reader). And a map that
+asks for a box (`/v1/restaurants?bbox=`) costs a read per restaurant in
+it; a map read a tile at a time costs a read per tile.
+
+**What was decided.**
+
+1. **One interface, two implementations** (`backend/app/store/`):
+   `base.py` holds the protocols (menus and restaurants, tiles and
+   clusters, the analysis cache, the prediction log) and the pure shapes
+   both use (a restaurant's id, a pin, a cluster); `sql.py` puts today's
+   SQLAlchemy code behind it unchanged; `firestore_store.py` implements it
+   over the async client through a small `Documents` seam
+   (`documents.py`: `InMemoryDocuments`, Firestore's rules in a dictionary,
+   and `CountingDocuments`; `firestore_documents.py`, the only importer of
+   `google.cloud.firestore`, lazily). `STORE_BACKEND=sql|firestore`,
+   default `sql`, so local development and every existing test are as
+   before. The routes and services talk only to the interface.
+2. **A restaurant** is `place_<place id, URL-encoded>` for a menu keyed
+   `place/<id>` (D46), so its menus under every source are one restaurant
+   and one pin, and `ref_<source>_<encoded platform id>` otherwise
+   (`restaurant_id`; a hash past Firestore's 1,500-byte id limit). Its pin
+   comes from its located menu seen last.
+3. **Firestore's data is written in the shape it is read**:
+   `restaurants/{id}` (the pin's fields and a summary of each menu; later
+   fields such as ratings are kept), `restaurants/{id}/menus/{source}`,
+   `map_tiles/{geohash5}` (the pins), `map_clusters/{geohash4}` (count and
+   mean place per child, recomputed from the tile, never incremented),
+   `analysis_cache/{key}` and `predictions/{auto id}`. **One upload is one
+   transaction** over the menu, the restaurant, the tiles its pin leaves
+   and enters and their cluster cells.
+4. **`GET /v1/map/tiles/{cell}` and `GET /v1/map/clusters/{cell4}`** answer
+   the contract the app is built against (pins `{id, name, lat, lng,
+   score, green, source}`; clusters `{cell, count, lat, lng}`), with an
+   ETag, `Cache-Control: no-cache`, 304 on `If-None-Match`, 10 minutes in
+   memory per cell, forgotten at once by an upload through the instance;
+   400 `badResponse` for a cell that is not a geohash of the right length;
+   the install id only for their own minute bucket. `/v1/restaurants?bbox=`
+   keeps working on both stores.
+5. **A pin's `source`** is the upload's optional `origin` (`paste` or `pdf`
+   for a scan, `pdf` for a website) or the stored source; `seed` is written
+   only through the store, by KetoClub's own script (D49), never accepted
+   from an upload.
+6. **The read budget is a test**: opening the map (3 by 3 tiles) at most 9
+   document reads and none again within the cache, a cluster cell 1, a
+   restaurant page at most 2.
+7. **Keton's prediction log moves into the store**: one document per
+   analysis (every dish in an array, split past 200 dishes), `expires_at`
+   90 days on, written as a background task bounded by a timeout and never
+   raising; `PREDICTION_LOG_ENABLED` replaces `MONGODB_URI`, and `pymongo`
+   is gone. `tools/prediction_stats.py` reads the store.
+8. **Deployment** (`deploy/cloud-run/`): `firestore_setup.sh` creates the
+   database in me-west1, grants the service `roles/datastore.user` (its one
+   project role), releases `firestore.rules` (deny every client) and applies
+   `firestore.indexes.json` (big fields not indexed, the counts refresh's
+   collection-group index, TTL on `expires_at` for `analysis_cache` and
+   `predictions`); `deploy_service.sh` sets `STORE_BACKEND=firestore`.
+9. **One contract suite** runs on the SQL store, the in-memory stand-in and
+   the real client against the Firestore emulator (when
+   `FIRESTORE_EMULATOR_HOST` is set; a CI job of its own).
+
+**Cost.** Two implementations of one interface to keep equal (the contract
+suite is what holds them together). On Firestore, `/v1/restaurants?bbox=`
+reads every restaurant in the box's latitude band (capped at 5,000), so a
+wide box is dear until the map uses tiles (D48). A tile holds about 6,000
+pins; past 800,000 bytes each write logs a warning and past 1 MiB the
+upload is refused, and **splitting a full tile into geohash6 is not built**.
+The cache is per instance (one instance, #666), so an upload through another
+instance would show within 10 minutes. Nothing has run against a real
+Firestore: the emulator enforces no rules, indexes, TTL or quotas.
 
 ### D49 — Seeding the map from restaurants' own websites
 
@@ -5942,26 +6044,20 @@ one.
    links only for `http`/`https`) list each restaurant: its website,
    whether a menu was found and why not, the dish count, the classifier,
    the keto score and the food-only verdict counts. `approve` uploads
-   each row marked `yes` through `POST /v1/menus`, in D46's body:
-   `source: website`, `platform_id: place/<id>`, coordinates, address,
-   `place_id`, and the analysis only when Keton made it, without options.
-   It also sends `origin: "seed"`, the map's `seed` pin source (D47). The
-   upload carries the work folder's own install id and never an
-   `Authorization` header. Uploads are spaced 13 s apart, and a 429 waits
-   a minute. A row whose website or saved menu points at a platform is
-   refused before any request.
+   each row marked `yes` through the operator route
+   `POST /v1/admin/seed-menus` (guarded by `ADMIN_TOKEN`, sent as a bearer
+   token read from `KETOCLUB_ADMIN_TOKEN`), in D46's body: `source:
+   website`, `platform_id: place/<id>`, coordinates, address, `place_id`,
+   and the analysis only when Keton made it, without options. The route
+   stores it as `POST /v1/menus` does and marks the pin `seed`, "added by
+   KetoClub" (D47's pin source); the public route refuses that mark, so
+   only the operator can claim it. Uploads are spaced 1 s apart, a 429
+   waits a minute, and a 401 or 503 stops the run. A row whose website or
+   saved menu points at a platform is refused before any request.
 
-**Cost.** Today's store (`MenuUploadRequest`) ignores `origin`, so until
-the store records it (D47), a seeded pin reads as a `website` pin.
-Because `POST /v1/menus` is anonymous, the store must accept `seed` only
-from the operator, or anyone could claim to be KetoClub. A chain whose
-branches share one website gives every branch the same menu. Overture's
-locality filter drops a Tel Aviv place whose address has no locality.
-Nothing of the read or approve steps has run against a live site or
-backend. The Overpass query has never been sent (`overpass-api.de` was
-blocked where this was built). Overture's S3 data was read live once, for
-the counts in the guide: 1,606 Tel Aviv food places with a website, 1,137
-of them readable, on about 960 websites.
+**Cost.** The operator route is one more door guarded by a shared token:
+whoever holds `ADMIN_TOKEN` can put a pin marked "added by KetoClub" on the
+map. It takes only website menus with no `origin` of their own.
 
 ---
 
@@ -6365,7 +6461,8 @@ default the implementation follows until answered.
    then reword the venue-search sentence in all three consent strings.
 8. **Hosting the backend with Keton (D31; #109, #171, #537).** Keton makes
    the backend hold a 563 MB fp32 graph in memory and run it on CPU, and a
-   prediction log needs an outbound connection to MongoDB. Where it runs, how
+   prediction log needs an outbound connection to MongoDB (D47: no longer; it
+   is in the store, Firestore on Cloud Run). Where it runs, how
    the bundle gets there (#520 pins it and its fetch tool downloads it from the
    private Hugging Face repository the owner chose, once the upload is done;
    #540 would fetch it into an image, and there is no Dockerfile) and which

@@ -40,10 +40,44 @@ expect "enables Cloud Run" "services enable .*run.googleapis.com"
 expect "keeps two images" "set-cleanup-policies ketoclub .*--no-dry-run"
 expect "creates the service's identity" "iam service-accounts create ketoclub-backend"
 
+echo "== firestore_setup.sh"
+fresh
+"${scripts}/firestore_setup.sh" >/dev/null
+expect "enables Firestore and its rules" "services enable .*firestore.googleapis.com firebaserules.googleapis.com"
+expect "creates the database in Tel Aviv" "firestore databases create .*--database \(default\) --location me-west1 --type firestore-native"
+expect "the service gets Firestore's user role" "add-iam-policy-binding test-project --member serviceAccount:ketoclub-backend@test-project.iam.gserviceaccount.com --role roles/datastore.user"
+expect "uploads the deny-all rules" "curl .*--data @.*ruleset.json https://firebaserules.googleapis.com/v1/projects/test-project/rulesets"
+expect "releases them for the database" "curl .*--data @.*release.json https://firebaserules.googleapis.com/v1/projects/test-project/releases$"
+expect "the menu is not indexed" "firestore indexes fields update menu_json .*--collection-group menus --disable-indexes --async"
+expect "the pins are not indexed" "firestore indexes fields update pins .*--collection-group map_tiles --disable-indexes"
+expect "the counts refresh has its group index" "curl .*--request PATCH .*--data @.*field-5.json https://firestore.googleapis.com/v1/projects/test-project/databases/\(default\)/collectionGroups/menus/fields/counts_version\?updateMask=indexConfig"
+expect "the analysis cache expires" "firestore fields ttls update expires_at .*--collection-group analysis_cache --enable-ttl"
+expect "predictions expire" "firestore fields ttls update expires_at .*--collection-group predictions --enable-ttl"
+if grep -q "fake-token" "${FAKE_LOG}"; then
+  echo "  FAILED: the access token reached a command line"
+  failures=$((failures + 1))
+else
+  echo "  ok: the access token stays in a header file"
+fi
+fresh
+FAKE_FIRESTORE=1 FAKE_RELEASE=1 "${scripts}/firestore_setup.sh" >/dev/null
+expect "an existing database is kept" "firestore databases describe"
+if grep -q "firestore databases create" "${FAKE_LOG}"; then
+  echo "  FAILED: an existing database was created again"
+  failures=$((failures + 1))
+else
+  echo "  ok: no second database"
+fi
+expect "an existing release is updated" "curl .*--request PATCH .*releases/cloud.firestore$"
+
 echo "== deploy_service.sh"
 fresh
+refuses "no Firestore database yet" env \
+  IMAGE="me-west1-docker.pkg.dev/test-project/ketoclub/backend:abc-keton-0.5.1" \
+  "${scripts}/deploy_service.sh"
+fresh
 IMAGE="me-west1-docker.pkg.dev/test-project/ketoclub/backend:abc-keton-0.5.1" \
-  FAKE_DEPLOYED=1 "${scripts}/deploy_service.sh" >/dev/null
+  FAKE_DEPLOYED=1 FAKE_FIRESTORE=1 "${scripts}/deploy_service.sh" >/dev/null
 expect "at most one instance" "run deploy .*--max-instances 1 .*--max 1 "
 expect "none when idle" "run deploy .*--min-instances 0 "
 expect "CPU only during requests" "run deploy .*--cpu-throttling "
@@ -51,9 +85,18 @@ expect "1 vCPU, 2 GiB" "run deploy .*--cpu 1 --memory 2Gi "
 expect "Keton on, bundle pinned" "^MODEL_BUNDLE_SHA256: 'c4d2655581b2bd19a6d7be3ddd2a5d850c0412437585e7ba662171b93111ed8f'$"
 expect "both run.app hosts admitted" "^ALLOWED_HOSTS: 'ketoclub-backend-123456789.me-west1.run.app,ketoclub-backend-xyz-zf.a.run.app'$"
 expect "an existing secret is mounted" "--set-secrets ADMIN_TOKEN=ketoclub-admin-token:latest"
+expect "the store is Firestore" "^STORE_BACKEND: 'firestore'$"
+expect "in this project" "^FIRESTORE_PROJECT: 'test-project'$"
+expect "Keton's predictions are logged" "^PREDICTION_LOG_ENABLED: 'true'$"
+if grep -qE "MONGODB|DATABASE_URL" "${FAKE_LOG}"; then
+  echo "  FAILED: a MongoDB or SQL setting is still deployed"
+  failures=$((failures + 1))
+else
+  echo "  ok: no MongoDB or SQL setting"
+fi
 fresh
 IMAGE="me-west1-docker.pkg.dev/test-project/ketoclub/backend:abc-nobundle" \
-  "${scripts}/deploy_service.sh" >/dev/null
+  FAKE_FIRESTORE=1 "${scripts}/deploy_service.sh" >/dev/null
 expect "no bundle: Keton off" "^CLASSIFIER_ENGINE: 'off'$"
 
 echo "== install_cost_cap.sh"

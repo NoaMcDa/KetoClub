@@ -19,7 +19,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
 
-__all__ = ["AnalysisCache", "Base", "StoredMenu"]
+__all__ = ["AnalysisCache", "Base", "Prediction", "StoredMenu"]
 
 
 class StoredMenu(Base):
@@ -85,6 +85,11 @@ class StoredMenu(Base):
     food_red: Mapped[int | None] = mapped_column(Integer, nullable=True)
     food_score: Mapped[float | None] = mapped_column(Float, nullable=True)
     counts_version: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    # --- D47: what the upload said the menu came from, for the map's pin ------
+    # ("paste", "pdf"; "seed" only from KetoClub's own script, never an
+    # upload). Null: the pin shows ``source``. Like the name, a null never
+    # erases a stored value.
+    origin: Mapped[str | None] = mapped_column(String(16), nullable=True)
 
 
 class AnalysisCache(Base):
@@ -109,3 +114,26 @@ class AnalysisCache(Base):
     key: Mapped[str] = mapped_column(String(64), primary_key=True)
     analysis_json: Mapped[str] = mapped_column(Text, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+
+
+class Prediction(Base):
+    """One Keton analysis in the prediction log (#535, D47): every dish of
+    one fresh answer in one row, as ``app.services.prediction_log``
+    builds it.
+
+    The SQL store's copy of Firestore's ``predictions`` collection, for
+    local development and the tests. ``document_json`` is the document as
+    JSON text, its two times written as ISO 8601; ``created_at`` and
+    ``expires_at`` are naive UTC columns, so the periodic purge
+    (``app.services.cache_purge``) deletes a row once ``expires_at`` has
+    passed, as Firestore's TTL policy does. ``id`` is a random hex id, like
+    Firestore's automatic one. Nothing here names who asked (D24).
+    """
+
+    __tablename__ = "predictions"
+    __table_args__ = (Index("ix_predictions_created_at", "created_at", "id"),)
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    document_json: Mapped[str] = mapped_column(Text, nullable=False)

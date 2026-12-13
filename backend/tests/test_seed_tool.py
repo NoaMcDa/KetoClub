@@ -105,7 +105,7 @@ def test_the_four_steps_end_to_end(tmp_path: Path) -> None:
 
     _mark(work, {"osm:node/1001": "yes", "osm:node/1003": "yes"})
     database = tmp_path / "store.db"
-    app_settings = settings(DATABASE_URL=f"sqlite:///{database}")
+    app_settings = settings(DATABASE_URL=f"sqlite:///{database}", ADMIN_TOKEN="t0k")
 
     def backend(**kwargs: Any) -> TestClient:
         return TestClient(create_app(settings=app_settings), **kwargs)
@@ -119,6 +119,7 @@ def test_the_four_steps_end_to_end(tmp_path: Path) -> None:
         "--interval",
         "0",
         client_factory=backend,  # type: ignore[arg-type]
+        environ={"KETOCLUB_ADMIN_TOKEN": "t0k"},
     )
 
     assert approved == (0, "approve: 1 created, 1 refused\n")
@@ -163,3 +164,19 @@ def test_the_command_line_names_its_defaults() -> None:
     assert (args.delay, args.max_pages_per_site, args.limit) == (3.0, 3, None)
     listing = parser().parse_args(["list", "--overture-bbox", "1,2,3,4"])
     assert listing.overture_bbox == (1.0, 2.0, 3.0, 4.0)
+
+
+def test_approve_asks_for_the_admin_token(tmp_path: Path) -> None:
+    status, text = _run(
+        "--work-dir",
+        str(tmp_path),
+        "approve",
+        "--backend-url",
+        "http://testserver",
+        environ={},
+    )
+
+    assert (status, text) == (
+        2,
+        "approve: set KETOCLUB_ADMIN_TOKEN to the backend's ADMIN_TOKEN\n",
+    )

@@ -16,7 +16,7 @@ from fastapi.testclient import TestClient
 from app.main import create_app
 from app.seed.approve import (
     DEFAULT_CITY,
-    SEED_ORIGIN,
+    SEED_ROUTE,
     NotUploadable,
     approve,
     load_saved_menus,
@@ -25,9 +25,11 @@ from app.seed.approve import (
 )
 from app.seed.candidates import PLATFORM_WEBSITE, Candidate
 from app.seed.report import COLUMNS
+from app.store import geohash
 from tests.analysis_support import settings
 
 _BACKEND = "https://backend.example.org"
+_TOKEN = "operator-token-for-tests"
 _SITE = "https://grill.example.co.il"
 _MENU: dict[str, Any] = {
     "categories": [
@@ -120,7 +122,7 @@ class Sleeps:
         self.slept.append(seconds)
 
 
-def test_the_body_is_the_apps_named_place_upload_marked_seed() -> None:
+def test_the_body_is_the_apps_named_place_upload() -> None:
     body = upload_body(_candidate(), _saved(), city=DEFAULT_CITY)
 
     assert body["source"] == "website"
@@ -130,7 +132,7 @@ def test_the_body_is_the_apps_named_place_upload_marked_seed() -> None:
     assert body["address"] == "דיזנגוף 50, תל אביב-יפו"
     assert body["venue_name"] == "מסעדת הגריל"
     assert body["city"] == DEFAULT_CITY
-    assert body["origin"] == SEED_ORIGIN == "seed"
+    assert "origin" not in body
     assert body["menu"] == _MENU
     assert "options" not in body["analysis"]
     assert body["analysis"]["engine"]["kind"] == "model"
@@ -206,7 +208,7 @@ def test_approved_rows_are_uploaded_spaced_and_logged(tmp_path: Path) -> None:
     saved = {grill.id: _saved(), cafe.id: _saved(), wolt.id: _saved()}
     sleeps = Sleeps()
     with respx.mock(assert_all_called=False) as router:
-        store = router.post(f"{_BACKEND}/v1/menus").mock(
+        store = router.post(f"{_BACKEND}{SEED_ROUTE}").mock(
             side_effect=[httpx.Response(201, json={}), httpx.Response(200, json={})]
         )
         wolt_host = router.route(host="wolt.com").respond(200)
@@ -219,6 +221,7 @@ def test_approved_rows_are_uploaded_spaced_and_logged(tmp_path: Path) -> None:
                 saved,
                 interval=13.0,
                 sleep=sleeps,
+                admin_token=_TOKEN,
             )
 
     assert [(o.id, o.status) for o in outcomes] == [
@@ -232,7 +235,7 @@ def test_approved_rows_are_uploaded_spaced_and_logged(tmp_path: Path) -> None:
     assert sleeps.slept == [13.0]
     for call in store.calls:
         request = call.request
-        assert "authorization" not in request.headers
+        assert request.headers["authorization"] == f"Bearer {_TOKEN}"
         assert request.headers["X-KetoClub-Install-Id"] == work_install_id(tmp_path)
         sent = json.loads(request.content)
         assert sent["source"] == "website"
@@ -246,7 +249,7 @@ def test_a_429_waits_a_minute_and_tries_again(tmp_path: Path) -> None:
     _mark(tmp_path, {grill.id: "yes"})
     sleeps = Sleeps()
     with respx.mock() as router:
-        store = router.post(f"{_BACKEND}/v1/menus").mock(
+        store = router.post(f"{_BACKEND}{SEED_ROUTE}").mock(
             side_effect=[
                 httpx.Response(429, json={"reason": "rateLimited"}),
                 httpx.Response(201, json={}),
@@ -254,7 +257,13 @@ def test_a_429_waits_a_minute_and_tries_again(tmp_path: Path) -> None:
         )
         with httpx.Client() as client:
             (outcome,) = approve(
-                tmp_path, client, _BACKEND, [grill], {grill.id: _saved()}, sleep=sleeps
+                tmp_path,
+                client,
+                _BACKEND,
+                [grill],
+                {grill.id: _saved()},
+                sleep=sleeps,
+                admin_token=_TOKEN,
             )
 
     assert outcome.status == "created"
@@ -276,7 +285,7 @@ def test_a_lasting_refusal_stops_the_run(
     _mark(tmp_path, {first.id: "yes", second.id: "yes"})
     saved = {first.id: _saved(), second.id: _saved()}
     with respx.mock() as router:
-        store = router.post(f"{_BACKEND}/v1/menus").mock(return_value=response)
+        store = router.post(f"{_BACKEND}{SEED_ROUTE}").mock(return_value=response)
         with httpx.Client() as client:
             outcomes = approve(
                 tmp_path,
@@ -286,6 +295,7 @@ def test_a_lasting_refusal_stops_the_run(
                 saved,
                 max_retries=1,
                 sleep=Sleeps(),
+                admin_token=_TOKEN,
             )
 
     assert [(o.status, o.detail) for o in outcomes] == [
@@ -300,7 +310,7 @@ def test_a_refusal_by_the_store_and_an_unreachable_backend(tmp_path: Path) -> No
     _mark(tmp_path, {first.id: "yes", second.id: "yes", third.id: "yes"})
     saved = {c.id: _saved() for c in (first, second, third)}
     with respx.mock() as router:
-        router.post(f"{_BACKEND}/v1/menus").mock(
+        router.post(f"{_BACKEND}{SEED_ROUTE}").mock(
             side_effect=[
                 httpx.Response(422, json={"reason": "unsupportedLanguage"}),
                 httpx.Response(500, text="oops"),
@@ -315,6 +325,7 @@ def test_a_refusal_by_the_store_and_an_unreachable_backend(tmp_path: Path) -> No
                 [first, second, third],
                 saved,
                 sleep=Sleeps(),
+                admin_token=_TOKEN,
             )
 
     assert [(o.status, o.detail) for o in outcomes] == [
@@ -329,7 +340,13 @@ def test_a_dry_run_sends_nothing(tmp_path: Path) -> None:
     _mark(tmp_path, {grill.id: "yes"})
     with respx.mock() as router, httpx.Client() as client:
         outcomes = approve(
-            tmp_path, client, _BACKEND, [grill], {grill.id: _saved()}, dry_run=True
+            tmp_path,
+            client,
+            _BACKEND,
+            [grill],
+            {grill.id: _saved()},
+            dry_run=True,
+            admin_token=_TOKEN,
         )
         assert not router.calls
 
@@ -360,7 +377,7 @@ def test_the_real_store_route_takes_the_upload_and_puts_it_on_the_map(
 ) -> None:
     grill = _candidate()
     _mark(tmp_path, {grill.id: "yes"})
-    with TestClient(create_app(settings=settings())) as backend:
+    with TestClient(create_app(settings=settings(ADMIN_TOKEN=_TOKEN))) as backend:
         (outcome,) = approve(
             tmp_path,
             backend,
@@ -368,6 +385,7 @@ def test_the_real_store_route_takes_the_upload_and_puts_it_on_the_map(
             [grill],
             {grill.id: _saved()},
             sleep=Sleeps(),
+            admin_token=_TOKEN,
         )
         install = {"X-KetoClub-Install-Id": "fedcba9876543210fedcba9876543210"}
         stored = backend.get("/v1/menus/website/place/osm:node/1001")
@@ -376,6 +394,8 @@ def test_the_real_store_route_takes_the_upload_and_puts_it_on_the_map(
             params={"bbox": "34.70,32.00,34.85,32.15"},
             headers=install,
         )
+        cell = geohash.encode(32.0702, 34.7741, 5)
+        tile = backend.get(f"/v1/map/tiles/{cell}", headers=install)
 
     assert outcome.status == "created"
     assert stored.status_code == 200
@@ -385,3 +405,69 @@ def test_the_real_store_route_takes_the_upload_and_puts_it_on_the_map(
     assert pin["place_id"] == "osm:node/1001"
     assert (pin["latitude"], pin["longitude"]) == (32.0702, 34.7741)
     assert pin["counts"]["green"] == 2
+    # "Added by KetoClub" (#649): the operator route marks the pin seed.
+    (tile_pin,) = tile.json()["pins"]
+    assert tile_pin["source"] == "seed"
+
+
+def test_only_the_operator_route_marks_a_pin_seed(tmp_path: Path) -> None:
+    body = upload_body(_candidate(), _saved(), city=DEFAULT_CITY)
+    install = {"X-KetoClub-Install-Id": "fedcba9876543210fedcba9876543210"}
+    with TestClient(create_app(settings=settings(ADMIN_TOKEN=_TOKEN))) as backend:
+        public = backend.post(
+            "/v1/menus", json={**body, "origin": "seed"}, headers=install
+        )
+        no_token = backend.post(SEED_ROUTE, json=body)
+        wrong = backend.post(
+            SEED_ROUTE, json=body, headers={"Authorization": "Bearer nope"}
+        )
+        named = backend.post(
+            SEED_ROUTE,
+            json={**body, "origin": "website"},
+            headers={"Authorization": f"Bearer {_TOKEN}"},
+        )
+        scan = backend.post(
+            SEED_ROUTE,
+            json={**body, "source": "scan"},
+            headers={"Authorization": f"Bearer {_TOKEN}"},
+        )
+
+    assert public.status_code == 422
+    assert no_token.status_code == 401
+    assert wrong.status_code == 401
+    assert named.status_code == 422
+    assert scan.status_code == 422
+
+
+def test_the_seed_route_is_off_without_an_admin_token() -> None:
+    body = upload_body(_candidate(), _saved(), city=DEFAULT_CITY)
+    with TestClient(create_app(settings=settings())) as backend:
+        response = backend.post(
+            SEED_ROUTE, json=body, headers={"Authorization": f"Bearer {_TOKEN}"}
+        )
+
+    assert response.status_code == 503
+
+
+def test_a_refused_token_stops_the_run(tmp_path: Path) -> None:
+    grill, cafe = _candidate(1001), _candidate(2002, name="Cafe Lev")
+    _mark(tmp_path, {grill.id: "yes", cafe.id: "yes"})
+    with respx.mock() as router:
+        router.post(f"{_BACKEND}{SEED_ROUTE}").mock(
+            return_value=httpx.Response(401, json={"reason": "unauthorized"})
+        )
+        with httpx.Client() as client:
+            outcomes = approve(
+                tmp_path,
+                client,
+                _BACKEND,
+                [grill, cafe],
+                {grill.id: _saved(), cafe.id: _saved()},
+                sleep=Sleeps(),
+                admin_token="wrong",
+            )
+
+    assert [(o.status, o.detail) for o in outcomes] == [
+        ("failed", "unauthorized"),
+        ("notSent", ""),
+    ]

@@ -60,7 +60,6 @@ _LOG_ZERO = {
     "dropped_batches": 0,
     "failed_batches": 0,
     "skipped_source_batches": 0,
-    "index_failed": 0,
     "last_written_at": None,
 }
 
@@ -331,7 +330,6 @@ def test_the_prediction_log_block_counts_each_outcome() -> None:
     counters.count_log_batch("failed")
     counters.count_log_batch("failed")
     counters.count_log_batch("skipped_source")
-    counters.count_log_index_failed()
 
     assert counters.snapshot()["prediction_log"] == {
         "configured": True,
@@ -340,7 +338,6 @@ def test_the_prediction_log_block_counts_each_outcome() -> None:
         "dropped_batches": 1,
         "failed_batches": 2,
         "skipped_source_batches": 1,
-        "index_failed": 1,
         "last_written_at": "2026-12-02T09:30:00+00:00",
     }
 

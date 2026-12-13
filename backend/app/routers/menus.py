@@ -5,7 +5,7 @@
 back. Rows are keyed by venue, never by install id (D12, #164): the
 ``X-KetoClub-Install-Id`` the POST requires spends the per-install rate
 limiter and is then dropped. It is never logged here, not even truncated
-through ``log_safe``, and never passed to ``app.services.menu_store``.
+through ``log_safe``, and never passed to the store (``app.store``, D47).
 
 The POST body is read by hand rather than declared as a parameter, so its
 size is checked (``Content-Length`` first, then the bytes actually read)
@@ -17,7 +17,11 @@ Hebrew nor English, #632), nothing stored. A ``menu`` that
 does not read as a ``Menu`` cannot be judged and is stored as before.
 The body may name the restaurant's place (coordinates in Israel, an
 address, a place id; #652), which is what puts it on the map
-(``app.routers.restaurants``); the server learns a place from nothing else.
+(``app.routers.restaurants``, ``app.routers.map_tiles``); the server learns
+a place from nothing else. The store writes the menu, its restaurant's
+summary and its pin on the map tile in one transaction (D47), and the
+cells it changed are dropped from the tiles' memory cache. A menu too big
+for one store document is 413 ``payloadTooLarge``.
 ``create_app`` mounts this router only when ``MENU_STORE_ENABLED`` is true;
 otherwise both routes are a plain 404.
 """
@@ -29,11 +33,11 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, Path, Request, Response, status
 from fastapi.exceptions import RequestValidationError
 from pydantic import ValidationError
-from starlette.concurrency import run_in_threadpool
 
 from app.errors import BackendError
 from app.keto.language import MenuLanguage, menu_language
 from app.keto.models import Menu
+from app.routers.admin import require_admin
 from app.schemas import (
     MENU_STORE_MAX_PLATFORM_ID,
     ErrorResponse,
@@ -47,6 +51,7 @@ from app.services.auth import reject_authorization
 from app.services.classify import UnsupportedLanguage, serves_language
 from app.services.install_id import require_install_id
 from app.services.rate_limit import RateLimiter
+from app.store.base import Store, StoreFullError
 
 router = APIRouter()
 
@@ -153,31 +158,85 @@ async def store_menu(
     # From here on the install id is out of scope: nothing below can store
     # or log it.
     del install_id
+    return await _upsert(request, response, body, origin=body.origin)
 
+
+async def _upsert(
+    request: Request,
+    response: Response,
+    body: MenuUploadRequest,
+    *,
+    origin: str | None,
+) -> MenuStoredResponse:
+    """Store ``body`` with ``origin`` as its pin's mark: 201 created, 200
+    refreshed. Shared by the public upload and the operator's seed."""
+    store: Store = request.app.state.store
     try:
-        created, submission_count = await run_in_threadpool(
-            lambda: menu_store.upsert(
-                request.app.state.engine,
-                source=body.source,
-                platform_id=body.platform_id,
-                venue_name=body.venue_name,
-                city=body.city,
-                menu=body.menu,
-                analysis=body.analysis,
-                now=datetime.now(UTC),
-                latitude=body.latitude,
-                longitude=body.longitude,
-                address=body.address,
-                place_id=body.place_id,
-            )
+        stored = await store.menus.upsert(
+            source=body.source,
+            platform_id=body.platform_id,
+            venue_name=body.venue_name,
+            city=body.city,
+            menu=body.menu,
+            analysis=body.analysis,
+            now=datetime.now(UTC),
+            latitude=body.latitude,
+            longitude=body.longitude,
+            address=body.address,
+            place_id=body.place_id,
+            origin=origin,
         )
     except ValueError:
         raise _body_error(("body",), "NaN and Infinity are not JSON") from None
+    except StoreFullError:
+        logger.info("menus store source=%s refused=storeFull", body.source)
+        raise BackendError(413, "payloadTooLarge") from None
+    # The map cells this upload changed are read again on their next ask.
+    request.app.state.map_tile_cache.forget(stored.cells)
 
-    logger.info("menus store source=%s created=%s", body.source, created)
-    if not created:
+    logger.info("menus store source=%s created=%s", body.source, stored.created)
+    if not stored.created:
         response.status_code = status.HTTP_200_OK
-    return MenuStoredResponse(created=created, submission_count=submission_count)
+    return MenuStoredResponse(
+        created=stored.created, submission_count=stored.submission_count
+    )
+
+
+@router.post(
+    "/admin/seed-menus",
+    response_model=MenuStoredResponse,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_admin)],
+    responses={
+        status.HTTP_200_OK: {
+            "model": MenuStoredResponse,
+            "description": "The menu was already stored and has been refreshed",
+        },
+        **_POST_ERRORS,
+        **{code: {"model": ErrorResponse} for code in (401, 503)},
+    },
+    openapi_extra=_POST_OPENAPI,
+)
+async def store_seed_menu(request: Request, response: Response) -> MenuStoredResponse:
+    """The operator's seed (D49): one restaurant's own website menu, stored
+    exactly as ``POST /v1/menus`` stores it but with its pin marked
+    ``seed``, "added by KetoClub" (#649). Guarded by ``ADMIN_TOKEN``
+    (:func:`app.routers.admin.require_admin`), so no public upload can
+    claim the mark; it takes no install id and spends no install's rate
+    limit. Only a ``website`` menu with no ``origin`` of its own is taken:
+    the seed reads restaurants' own sites, never a platform's."""
+    settings = request.app.state.settings
+    raw = await _read_capped_body(request, settings.MENU_STORE_MAX_BODY_BYTES)
+    body = _parse(raw)
+    if body.source != "website":
+        raise _body_error(("body", "source"), "a seed menu is a website menu")
+    if body.origin is not None:
+        raise _body_error(("body", "origin"), "a seed menu names no origin")
+    unserved = _unserved_language(body.menu)
+    if unserved is not None:
+        logger.info("menus seed refused=unsupportedLanguage")
+        raise UnsupportedLanguage(unserved)
+    return await _upsert(request, response, body, origin="seed")
 
 
 @router.get(
@@ -199,9 +258,8 @@ async def read_menu(
     served as none: ``analysis`` and ``score`` are both null
     (:func:`app.services.menu_store.served_analysis`).
     """
-    row = await run_in_threadpool(
-        menu_store.get, request.app.state.engine, source, platform_id
-    )
+    store: Store = request.app.state.store
+    row = await store.menus.get(source, platform_id)
     if row is None:
         raise BackendError(404, "menuNotFound")
     analysis = menu_store.served_analysis(row.analysis_json)
@@ -214,7 +272,7 @@ async def read_menu(
         analysis=analysis,
         dish_count=row.dish_count,
         score=None if analysis is None else row.score,
-        first_seen_at=row.first_seen_at.replace(tzinfo=UTC),
-        last_seen_at=row.last_seen_at.replace(tzinfo=UTC),
+        first_seen_at=row.first_seen_at,
+        last_seen_at=row.last_seen_at,
         submission_count=row.submission_count,
     )

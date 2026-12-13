@@ -60,7 +60,7 @@ gcloud artifacts repositories set-cleanup-policies "${REPOSITORY}" \
   --project "${PROJECT_ID}" --location "${REGION}" \
   --policy "${policy}" --no-dry-run --format none
 
-say "the service's identity (it holds no project role)"
+say "the service's identity (its one project role, Firestore's, is firestore_setup.sh's)"
 ensure_service_account "${RUNTIME_SA_NAME}" "KetoClub backend (Cloud Run)"
 
-say "done; next: deploy/cloud-run/build_image.sh"
+say "done; next: deploy/cloud-run/firestore_setup.sh"

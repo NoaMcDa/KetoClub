@@ -1,0 +1,790 @@
+"""The Firestore store (D47): the cloud's implementation of ``app.store.base``.
+
+``STORE_BACKEND=firestore``. The backend is Firestore's only reader and
+writer, through its own service account; the security rules deny every
+client (``deploy/cloud-run/firestore.rules``). Data is written in the shape
+it is read ("write twice, read once"):
+
+==========================================  =====================================
+``restaurants/{rid}``                        a restaurant: its pin's fields (name,
+                                             place, ``lat``/``lng``, ``geohash``,
+                                             ``cell``, score, green count, source)
+                                             and ``menus``, a summary of each of
+                                             its menus by source. The restaurant
+                                             page and the area query read it.
+``restaurants/{rid}/menus/{source}``         one stored menu: the menu and
+                                             analysis as JSON text, the counts,
+                                             times and upload count.
+``map_tiles/{geohash5}``                     ``pins``: every restaurant whose pin
+                                             is in the cell, sorted by id.
+``map_clusters/{geohash4}``                  ``children``: per non-empty geohash5
+                                             child, its pin count and mean place.
+``analysis_cache/{key}``                     one Keton analysis, ``expires_at``
+                                             for the TTL policy.
+``predictions/{auto id}``                    one Keton analysis's predictions,
+                                             ``expires_at`` 90 days on.
+==========================================  =====================================
+
+``rid`` is :func:`app.store.base.restaurant_id`: a place's menus under two
+sources are one restaurant and one pin.
+
+**One transaction per upload.** :meth:`FirestoreMenus.upsert` reads the
+restaurant and the menu, then the tiles and cluster cells the pin leaves
+and enters, and writes the menu, the restaurant, the tiles and the cluster
+cells together (4 to 6 reads, 4 to 6 writes). A cluster entry is
+recomputed from its tile's pins, never incremented, so it cannot drift.
+
+**Reads per screen.** A tile is one read, a cluster cell one read, a menu
+one read and a restaurant page two (restaurant and menu); the routes keep
+each tile and cluster answer for 10 minutes. ``GET /v1/restaurants`` reads
+every restaurant in the box's latitude band (one read each, at most
+:data:`AREA_MAX_READS`), so it costs more than the tiles; the map moves to
+tiles (D48).
+
+**Limits.** A document holds at most 1 MiB. A menu over that is refused
+(:class:`~app.store.base.StoreFullError`, 413 at the route). A tile holds
+about 6,000 pins; past :data:`TILE_WARN_BYTES` every write logs a warning,
+and past the limit the upload is refused. **Not built:** splitting a full
+tile into its 32 geohash6 children (the rule: once a tile passes
+:data:`TILE_WARN_BYTES`, its pins move to ``map_tiles/{geohash6}`` and the
+geohash5 document holds only their cells).
+
+**Expiry.** ``analysis_cache`` and ``predictions`` carry ``expires_at``;
+Firestore's TTL policy on that field deletes them (``deploy/cloud-run/
+firestore_setup.sh``), so :meth:`FirestoreStore.purge_expired` deletes
+nothing. A read still treats an analysis past its age as a miss: the TTL
+policy deletes within a day or so, not to the second.
+
+**Startup.** Nothing blocks it: the counts of menus written under older
+keto code (``counts_version``) are refreshed by a background task, one
+query that reads a single document when nothing is stale.
+
+Nothing here holds an install id (D24).
+"""
+
+import asyncio
+import json
+import logging
+from collections.abc import AsyncIterator, Mapping, Sequence
+from datetime import datetime, timedelta
+from typing import Any, Final
+
+from pydantic import ValidationError
+
+from app.config import Settings
+from app.keto.models import MenuAnalysed, to_json
+from app.keto.score import VerdictCounts
+from app.services import menu_store
+from app.store import geohash
+from app.store.base import (
+    Area,
+    Cluster,
+    MenuSummary,
+    Pin,
+    StoredMenuRecord,
+    StoreFullError,
+    Upserted,
+    chosen,
+    cluster_of,
+    matches,
+    pin_of,
+    restaurant_id,
+    summary_sort_key,
+    tile_cell,
+    utc,
+)
+from app.store.documents import Document, Documents, Query, Transaction, Where
+
+logger = logging.getLogger("ketoclub.store")
+
+RESTAURANTS: Final = "restaurants"
+MENUS: Final = "menus"
+TILES: Final = "map_tiles"
+CLUSTERS: Final = "map_clusters"
+ANALYSIS_CACHE: Final = "analysis_cache"
+PREDICTIONS: Final = "predictions"
+
+MAX_DOCUMENT_BYTES: Final = 1_048_576 - 2048
+"""Firestore's 1 MiB per document, less room for the path and overhead."""
+
+TILE_WARN_BYTES: Final = 800_000
+"""Past this a tile is close to full: each write to it logs a warning (the
+point at which it should split into geohash6, which is not built)."""
+
+AREA_PAGE: Final = 500
+AREA_MAX_READS: Final = 5000
+"""``GET /v1/restaurants`` reads restaurants in pages of 500 and stops at
+5,000: a box wider than that should be read as tiles."""
+
+REFRESH_PAGE: Final = 100
+
+
+def document_bytes(value: Any) -> int:
+    """Firestore's stored size of a value (its storage size rules): text is
+    its UTF-8 length plus one, a number or time 8, a map or array the sum
+    of its parts, each map key its UTF-8 length plus one; a document adds
+    32 bytes."""
+    if value is None or isinstance(value, bool):
+        return 1
+    if isinstance(value, int | float | datetime):
+        return 8
+    if isinstance(value, str):
+        return len(value.encode("utf-8")) + 1
+    if isinstance(value, Mapping):
+        return sum(
+            len(str(key).encode("utf-8")) + 1 + document_bytes(item)
+            for key, item in value.items()
+        )
+    if isinstance(value, list | tuple):
+        return sum(document_bytes(item) for item in value)
+    return len(str(value).encode("utf-8")) + 1
+
+
+def _checked(path: str, document: Document) -> Document:
+    """``document``, or :class:`StoreFullError` when it is over the limit."""
+    size = document_bytes(document) + 32 + len(path.encode("utf-8"))
+    if size > MAX_DOCUMENT_BYTES:
+        raise StoreFullError(f"{path.split('/')[0]} document of {size} bytes")
+    return document
+
+
+# --- documents <-> records -------------------------------------------------------
+
+
+def _counts_json(counts: VerdictCounts | None) -> dict[str, int] | None:
+    if counts is None:
+        return None
+    return {
+        "green": counts.green,
+        "yellow": counts.yellow,
+        "hidden_carb_yellow": counts.hidden_carb_yellow,
+        "red": counts.red,
+    }
+
+
+def _counts_of(value: Any) -> VerdictCounts | None:
+    if not isinstance(value, Mapping):
+        return None
+    return VerdictCounts(
+        green=int(value["green"]),
+        yellow=int(value["yellow"]),
+        hidden_carb_yellow=int(value["hidden_carb_yellow"]),
+        red=int(value["red"]),
+    )
+
+
+_SUMMARY_KEYS: Final = (
+    "source",
+    "platform_id",
+    "venue_name",
+    "city",
+    "address",
+    "place_id",
+    "latitude",
+    "longitude",
+    "dish_count",
+    "score",
+    "counts",
+    "food_score",
+    "first_seen_at",
+    "last_seen_at",
+    "submission_count",
+    "origin",
+)
+"""What a restaurant keeps of each of its menus, and every menu field but
+its content."""
+
+
+def _float(value: Any) -> float | None:
+    return None if value is None else float(value)
+
+
+def summary_from(document: Mapping[str, Any]) -> MenuSummary:
+    """A menu summary from a menu document or a restaurant's ``menus``
+    entry."""
+    return MenuSummary(
+        source=document["source"],
+        platform_id=document["platform_id"],
+        venue_name=document.get("venue_name"),
+        city=document.get("city"),
+        address=document.get("address"),
+        place_id=document.get("place_id"),
+        latitude=_float(document.get("latitude")),
+        longitude=_float(document.get("longitude")),
+        dish_count=int(document["dish_count"]),
+        score=_float(document.get("score")),
+        counts=_counts_of(document.get("counts")),
+        food_score=_float(document.get("food_score")),
+        first_seen_at=utc(document["first_seen_at"]),
+        last_seen_at=utc(document["last_seen_at"]),
+        submission_count=int(document["submission_count"]),
+        origin=document.get("origin"),
+    )
+
+
+def record_from(document: Mapping[str, Any]) -> StoredMenuRecord:
+    """A stored menu record from its menu document."""
+    summary = summary_from(document)
+    fields = {key: getattr(summary, key) for key in _SUMMARY_KEYS}
+    return StoredMenuRecord(
+        **fields,
+        menu_json=document["menu_json"],
+        analysis_json=document.get("analysis_json"),
+    )
+
+
+def _summary_json(document: Mapping[str, Any]) -> dict[str, Any]:
+    return {key: document.get(key) for key in _SUMMARY_KEYS}
+
+
+def _pin_json(pin: Pin) -> dict[str, Any]:
+    return pin.as_json()
+
+
+def _pin_from(value: Mapping[str, Any]) -> Pin:
+    return Pin(
+        id=str(value["id"]),
+        name=str(value["name"]),
+        lat=float(value["lat"]),
+        lng=float(value["lng"]),
+        score=_float(value.get("score")),
+        green=int(value["green"]),
+        source=str(value["source"]),
+    )
+
+
+def restaurant_path(rid: str) -> str:
+    return f"{RESTAURANTS}/{rid}"
+
+
+def menu_path(rid: str, source: str) -> str:
+    return f"{RESTAURANTS}/{rid}/{MENUS}/{source}"
+
+
+# --- the upload, and the counts refresh, in one transaction ------------------------
+
+
+class _Upload:
+    """One upload's fields, prepared outside the transaction."""
+
+    def __init__(
+        self,
+        *,
+        platform_id: str,
+        venue_name: str | None,
+        city: str | None,
+        menu: dict[str, Any],
+        analysis: dict[str, Any] | None,
+        now: datetime,
+        latitude: float | None,
+        longitude: float | None,
+        address: str | None,
+        place_id: str | None,
+        origin: str | None,
+    ) -> None:
+        self.platform_id = platform_id
+        self.venue_name = venue_name
+        self.city = city
+        self.menu_json = menu_store.to_json(menu)
+        self.analysis_json = None if analysis is None else menu_store.to_json(analysis)
+        self.dish_count = menu_store.count_dishes(menu)
+        self.score = menu_store.score_of(analysis)
+        self.now = utc(now)
+        self.located = latitude is not None and longitude is not None
+        self.latitude = latitude
+        self.longitude = longitude
+        self.address = address
+        self.place_id = place_id
+        self.origin = origin
+
+    def merged(self, source: str, old: Document | None) -> Document:
+        """The menu document after this upload: ``menu_store.upsert``'s
+        rules, field for field."""
+        if old is None:
+            return {
+                "source": source,
+                "platform_id": self.platform_id,
+                "venue_name": self.venue_name,
+                "city": self.city,
+                "menu_json": self.menu_json,
+                "analysis_json": self.analysis_json,
+                "dish_count": self.dish_count,
+                "score": self.score,
+                "first_seen_at": self.now,
+                "last_seen_at": self.now,
+                "submission_count": 1,
+                "latitude": self.latitude if self.located else None,
+                "longitude": self.longitude if self.located else None,
+                "address": self.address,
+                "place_id": self.place_id,
+                "origin": self.origin,
+            }
+        new = dict(old)
+        new["menu_json"] = self.menu_json
+        new["dish_count"] = self.dish_count
+        for key in ("venue_name", "city", "address", "place_id", "origin"):
+            if getattr(self, key) is not None:
+                new[key] = getattr(self, key)
+        if self.analysis_json is not None:
+            new["analysis_json"] = self.analysis_json
+            new["score"] = self.score
+        if self.located:
+            new["latitude"] = self.latitude
+            new["longitude"] = self.longitude
+        new["last_seen_at"] = self.now
+        new["submission_count"] = int(old["submission_count"]) + 1
+        return new
+
+
+def _with_counts(document: Document, rid: str) -> Document:
+    """``document`` with its food-only counts recomputed (D21)."""
+    counts = menu_store.food_counts(
+        document["menu_json"], document.get("analysis_json")
+    )
+    document["counts"] = _counts_json(counts)
+    document["food_score"] = None if counts is None else counts.score
+    document["counts_version"] = menu_store.counts_version()
+    document["restaurant_id"] = rid
+    return document
+
+
+async def _rewrite(
+    transaction: Transaction,
+    *,
+    rid: str,
+    source: str,
+    upload: _Upload | None,
+) -> Upserted | None:
+    """The one transaction behind an upload (``upload``) or a counts
+    refresh (``None``): the menu, its restaurant, its pin's tiles and
+    their cluster cells. None when a refresh finds no menu."""
+    rpath, mpath = restaurant_path(rid), menu_path(rid, source)
+    found = await transaction.get_many([rpath, mpath])
+    old_menu = found[mpath]
+    if upload is None:
+        if old_menu is None:
+            return None
+        menu_doc = dict(old_menu)
+    else:
+        menu_doc = upload.merged(source, old_menu)
+    menu_doc = _checked(mpath, _with_counts(menu_doc, rid))
+
+    restaurant = dict(found[rpath] or {})
+    menus = dict(restaurant.get("menus") or {})
+    menus[source] = _summary_json(menu_doc)
+    old_cell = restaurant.get("cell")
+    pin = pin_of(rid, (summary_from(entry) for entry in menus.values()))
+    new_cell = None if pin is None else tile_cell(pin)
+
+    tile_cells = sorted({cell for cell in (old_cell, new_cell) if cell})
+    cluster_cells = sorted({cell[: geohash.CLUSTER_PRECISION] for cell in tile_cells})
+    tile_paths = {cell: f"{TILES}/{cell}" for cell in tile_cells}
+    cluster_paths = {cell: f"{CLUSTERS}/{cell}" for cell in cluster_cells}
+    current = (
+        await transaction.get_many([*tile_paths.values(), *cluster_paths.values()])
+        if tile_cells
+        else {}
+    )
+
+    tiles: dict[str, list[Pin]] = {}
+    for cell, path in tile_paths.items():
+        stored = current.get(path) or {}
+        pins = [
+            _pin_from(entry) for entry in stored.get("pins", []) if entry["id"] != rid
+        ]
+        if pin is not None and cell == new_cell:
+            pins.append(pin)
+        tiles[cell] = sorted(pins, key=lambda entry: entry.id)
+
+    # Every read is done: from here on, only writes.
+    transaction.set(mpath, menu_doc)
+    restaurant_doc = _restaurant_doc(restaurant, menus, pin, menu_doc["last_seen_at"])
+    transaction.set(rpath, _checked(rpath, restaurant_doc))
+    for cell, pins in tiles.items():
+        if pins:
+            document = {"cell": cell, "pins": [_pin_json(entry) for entry in pins]}
+            size = document_bytes(document)
+            if size > TILE_WARN_BYTES:
+                logger.warning(
+                    "map_tiles cell=%s pins=%d bytes=%d near the limit;"
+                    " split it into geohash6",
+                    cell,
+                    len(pins),
+                    size,
+                )
+            transaction.set(tile_paths[cell], _checked(tile_paths[cell], document))
+        else:
+            transaction.delete(tile_paths[cell])
+    for cell4, path in cluster_paths.items():
+        children = dict((current.get(path) or {}).get("children") or {})
+        for cell, pins in tiles.items():
+            if cell.startswith(cell4):
+                entry = cluster_of(cell, pins)
+                if entry is None:
+                    children.pop(cell, None)
+                else:
+                    children[cell] = {
+                        "count": entry.count,
+                        "lat": entry.lat,
+                        "lng": entry.lng,
+                    }
+        if children:
+            transaction.set(path, {"cell": cell4, "children": children})
+        else:
+            transaction.delete(path)
+
+    return Upserted(
+        created=old_menu is None,
+        submission_count=int(menu_doc["submission_count"]),
+        cells=frozenset([*tile_cells, *cluster_cells]),
+    )
+
+
+def _restaurant_doc(
+    previous: Mapping[str, Any],
+    menus: dict[str, Any],
+    pin: Pin | None,
+    updated_at: datetime,
+) -> Document:
+    """The restaurant document: its menus, and its pin's fields when it has
+    one. ``lat`` is left out when it has none, so the area query never
+    finds it. Fields it does not write (later work's, such as ratings) are
+    kept."""
+    document = {
+        key: value
+        for key, value in previous.items()
+        if key
+        not in {
+            "menus",
+            "name",
+            "city",
+            "address",
+            "place_id",
+            "lat",
+            "lng",
+            "geohash",
+            "cell",
+            "score",
+            "green",
+            "source",
+            "updated_at",
+        }
+    }
+    document["menus"] = menus
+    document["updated_at"] = updated_at
+    if pin is None:
+        return document
+    shown = chosen(summary_from(entry) for entry in menus.values())
+    assert shown is not None  # the pin came from it
+    document.update(
+        {
+            "name": pin.name,
+            "city": shown.city,
+            "address": shown.address,
+            "place_id": shown.place_id,
+            "lat": pin.lat,
+            "lng": pin.lng,
+            "geohash": geohash.encode(pin.lat, pin.lng, geohash.POINT_PRECISION),
+            "cell": tile_cell(pin),
+            "score": pin.score,
+            "green": pin.green,
+            "source": pin.source,
+        }
+    )
+    return document
+
+
+# --- the repositories ---------------------------------------------------------------
+
+
+class FirestoreMenus:
+    """:class:`app.store.base.MenuRepository` over ``restaurants``."""
+
+    def __init__(self, documents: Documents) -> None:
+        self._documents = documents
+
+    async def upsert(
+        self,
+        *,
+        source: str,
+        platform_id: str,
+        venue_name: str | None,
+        city: str | None,
+        menu: dict[str, Any],
+        analysis: dict[str, Any] | None,
+        now: datetime,
+        latitude: float | None = None,
+        longitude: float | None = None,
+        address: str | None = None,
+        place_id: str | None = None,
+        origin: str | None = None,
+    ) -> Upserted:
+        upload = _Upload(
+            platform_id=platform_id,
+            venue_name=venue_name,
+            city=city,
+            menu=menu,
+            analysis=analysis,
+            now=now,
+            latitude=latitude,
+            longitude=longitude,
+            address=address,
+            place_id=place_id,
+            origin=origin,
+        )
+        rid = restaurant_id(source, platform_id)
+
+        async def body(transaction: Transaction) -> Upserted | None:
+            return await _rewrite(transaction, rid=rid, source=source, upload=upload)
+
+        result = await self._documents.transaction(body)
+        assert result is not None  # an upload always writes its menu
+        return result
+
+    async def get(self, source: str, platform_id: str) -> StoredMenuRecord | None:
+        path = menu_path(restaurant_id(source, platform_id), source)
+        document = (await self._documents.get_many([path]))[path]
+        if document is None or document.get("platform_id") != platform_id:
+            return None
+        return record_from(document)
+
+    async def restaurant(
+        self, source: str, platform_id: str
+    ) -> StoredMenuRecord | None:
+        rid = restaurant_id(source, platform_id)
+        rpath, mpath = restaurant_path(rid), menu_path(rid, source)
+        found = await self._documents.get_many([rpath, mpath])
+        menu = found[mpath]
+        if (
+            found[rpath] is None
+            or menu is None
+            or menu.get("platform_id") != platform_id
+        ):
+            return None
+        record = record_from(menu)
+        return record if record.located else None
+
+    async def in_area(
+        self,
+        area: Area,
+        *,
+        min_score: float | None,
+        verdict: str | None,
+        sources: Sequence[str],
+        limit: int,
+        offset: int,
+    ) -> list[MenuSummary]:
+        query = Query(
+            RESTAURANTS,
+            limit=AREA_PAGE,
+            where=(
+                Where("lat", ">=", area.south),
+                Where("lat", "<=", area.north),
+            ),
+        )
+        summaries: list[MenuSummary] = []
+        cursor: Any = None
+        read = 0
+        while read < AREA_MAX_READS:
+            page = await self._documents.query(query, cursor)
+            read += len(page.documents)
+            for _path, restaurant in page.documents:
+                for entry in (restaurant.get("menus") or {}).values():
+                    summary = summary_from(entry)
+                    if (
+                        summary.latitude is not None
+                        and summary.longitude is not None
+                        and area.holds(summary.latitude, summary.longitude)
+                        and matches(
+                            summary,
+                            min_score=min_score,
+                            verdict=verdict,
+                            sources=sources,
+                        )
+                    ):
+                        summaries.append(summary)
+            cursor = page.cursor
+            if cursor is None:
+                break
+        summaries.sort(key=summary_sort_key)
+        return summaries[offset : offset + limit]
+
+    async def refresh_counts(self) -> int:
+        """Recompute every menu whose ``counts_version`` is not the current
+        keto code's, with its restaurant, pin and tiles; how many."""
+        current = menu_store.counts_version()
+        query = Query(
+            MENUS,
+            limit=REFRESH_PAGE,
+            group=True,
+            where=(Where("counts_version", "!=", current),),
+        )
+        refreshed = 0
+        seen: set[str] = set()
+        while True:
+            page = await self._documents.query(query)
+            fresh = [path for path, _ in page.documents if path not in seen]
+            if not fresh:
+                return refreshed
+            for path in fresh:
+                seen.add(path)
+                parts = path.split("/")
+                rid, source = parts[1], parts[3]
+
+                async def body(
+                    transaction: Transaction, rid: str = rid, source: str = source
+                ) -> Upserted | None:
+                    return await _rewrite(
+                        transaction, rid=rid, source=source, upload=None
+                    )
+
+                if await self._documents.transaction(body) is not None:
+                    refreshed += 1
+
+
+class FirestoreTiles:
+    """:class:`app.store.base.MapTileRepository`: one read a cell."""
+
+    def __init__(self, documents: Documents) -> None:
+        self._documents = documents
+
+    async def tile(self, cell: str) -> list[Pin]:
+        path = f"{TILES}/{cell}"
+        document = (await self._documents.get_many([path]))[path] or {}
+        return [_pin_from(entry) for entry in document.get("pins", [])]
+
+    async def clusters(self, cell4: str) -> list[Cluster]:
+        path = f"{CLUSTERS}/{cell4}"
+        document = (await self._documents.get_many([path]))[path] or {}
+        children: Mapping[str, Any] = document.get("children") or {}
+        return [
+            Cluster(
+                cell=cell,
+                count=int(children[cell]["count"]),
+                lat=float(children[cell]["lat"]),
+                lng=float(children[cell]["lng"]),
+            )
+            for cell in sorted(children)
+        ]
+
+
+class FirestoreAnalysisCache:
+    """:class:`app.store.base.AnalysisCacheRepository`: one read a lookup.
+
+    A cache never fails an answer: a read that fails is a miss and a write
+    that fails is skipped, each one log line with the error's type."""
+
+    def __init__(self, documents: Documents, ttl_seconds: int) -> None:
+        self._documents = documents
+        self._ttl = ttl_seconds
+
+    async def read(
+        self, key: str, ttl_seconds: int, now: datetime
+    ) -> MenuAnalysed | None:
+        path = f"{ANALYSIS_CACHE}/{key}"
+        try:
+            document = (await self._documents.get_many([path]))[path]
+        except Exception as error:  # noqa: BLE001 - a miss, never a failure
+            logger.warning("analysis_cache read failed error=%s", type(error).__name__)
+            return None
+        if document is None:
+            return None
+        if utc(now) - utc(document["created_at"]) > timedelta(seconds=ttl_seconds):
+            return None
+        try:
+            return MenuAnalysed.model_validate_json(document["analysis_json"])
+        except (ValidationError, KeyError, TypeError):
+            return None
+
+    async def write(self, key: str, analysis: MenuAnalysed, now: datetime) -> None:
+        path = f"{ANALYSIS_CACHE}/{key}"
+        text = json.dumps(
+            to_json(analysis),
+            ensure_ascii=False,
+            separators=(",", ":"),
+            allow_nan=False,
+        )
+        created_at = utc(now)
+        document = {
+            "analysis_json": text,
+            "created_at": created_at,
+            "expires_at": created_at + timedelta(seconds=self._ttl),
+        }
+        try:
+            await self._documents.set(path, _checked(path, document))
+        except Exception as error:  # noqa: BLE001 - the answer goes out anyway
+            logger.warning("analysis_cache write failed error=%s", type(error).__name__)
+
+
+class FirestorePredictions:
+    """:class:`app.store.base.PredictionRepository` over ``predictions``."""
+
+    def __init__(self, documents: Documents) -> None:
+        self._documents = documents
+
+    async def add(self, document: Mapping[str, Any]) -> None:
+        await self._documents.add(PREDICTIONS, _checked(PREDICTIONS, dict(document)))
+
+    async def read_all(self, *, page_size: int = 500) -> AsyncIterator[dict[str, Any]]:
+        query = Query(PREDICTIONS, limit=page_size, order_by="created_at")
+        cursor: Any = None
+        while True:
+            page = await self._documents.query(query, cursor)
+            for _path, document in page.documents:
+                yield document
+            if page.cursor is None:
+                return
+            cursor = page.cursor
+
+
+class FirestoreStore:
+    """Every repository over one :class:`app.store.documents.Documents`."""
+
+    def __init__(self, documents: Documents, settings: Settings) -> None:
+        self.documents = documents
+        self._menus = FirestoreMenus(documents)
+        self._tiles = FirestoreTiles(documents)
+        self._analysis_cache = FirestoreAnalysisCache(
+            documents, settings.ANALYSIS_CACHE_TTL_SECONDS
+        )
+        self._predictions = FirestorePredictions(documents)
+        self._refresh: asyncio.Task[None] | None = None
+
+    @property
+    def menus(self) -> FirestoreMenus:
+        return self._menus
+
+    @property
+    def tiles(self) -> FirestoreTiles:
+        return self._tiles
+
+    @property
+    def analysis_cache(self) -> FirestoreAnalysisCache:
+        return self._analysis_cache
+
+    @property
+    def predictions(self) -> FirestorePredictions:
+        return self._predictions
+
+    async def open(self) -> None:
+        """Start the counts refresh in the background; nothing waits on it."""
+        self._refresh = asyncio.create_task(self._refresh_counts())
+
+    async def _refresh_counts(self) -> None:
+        try:
+            refreshed = await self._menus.refresh_counts()
+        except Exception as error:  # noqa: BLE001 - housekeeping, never fatal
+            logger.warning("store refresh failed error=%s", type(error).__name__)
+            return
+        logger.info("store refresh menus=%d", refreshed)
+
+    async def purge_expired(self, now: datetime) -> int:
+        """Nothing: Firestore's TTL policy deletes expired documents."""
+        return 0
+
+    async def aclose(self) -> None:
+        if self._refresh is not None:
+            self._refresh.cancel()
+            await asyncio.gather(self._refresh, return_exceptions=True)
+            self._refresh = None
+        await self.documents.aclose()

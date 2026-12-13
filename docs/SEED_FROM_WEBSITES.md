@@ -163,8 +163,15 @@ Writing the report again keeps every `approve` mark already made.
 2. Run the step with your backend's address. Use `--dry-run` first to see
    what would be sent.
 
-Each approved row is uploaded through the backend's `POST /v1/menus`, the
-same route the app uses when a user names a restaurant (D46), with:
+Set `KETOCLUB_ADMIN_TOKEN` in your shell to the backend's `ADMIN_TOKEN`
+first; the step refuses to run without it (a dry run needs none).
+
+Each approved row is uploaded through the backend's operator route
+`POST /v1/admin/seed-menus`, sent with `Authorization: Bearer <token>`. It
+stores the menu exactly as the app's own upload does when a user names a
+restaurant (`POST /v1/menus`, D46), but marks its pin `seed`, "added by
+KetoClub". The public route never accepts that mark, so only someone with
+the token can add one. The upload carries:
 
 - `source: "website"` and `platform_id: "place/<place id>"`
 - the saved menu
@@ -172,19 +179,16 @@ same route the app uses when a user names a restaurant (D46), with:
   answer is never stored, D24)
 - the place's `latitude`, `longitude`, `address` and `place_id`, its name,
   and the city (`--city`, default `תל אביב-יפו`)
-- `origin: "seed"`, the "added by KetoClub" mark: the map's `seed` pin
-  source
 
 A row is refused before any request when its website, or the saved menu's
 address, is on a platform. A row with no menu is refused too.
 
-The route allows 5 uploads a minute and 40 a day per install. The tool
-uses its own random install id (`seed_work/install_id`), waits 13 s
-between uploads (`--interval`), and waits a minute and tries again after a
-429. To approve more than 40 restaurants in one day, run the step again
-the next day, or raise `RATE_LIMIT_PER_DAY` on your own deployment. A 404
-means that backend has no menu store, and the run stops. The outcome of
-every row is in `seed_work/uploads.csv`.
+The operator route spends no install's rate limit. The tool waits 1 s
+between uploads (`--interval`) and waits a minute and tries again after a
+429. A 404 means that backend has no menu store or no seed route, and a
+401 or 503 means the token was refused or the backend has no
+`ADMIN_TOKEN`; either stops the run. The outcome of every row is in
+`seed_work/uploads.csv`.
 
 ## How long it takes
 
@@ -239,7 +243,5 @@ caches, `reads.jsonl`, `menus/`, the report and the upload log.
   The `uvx overturemaps download` command itself has run only up to that
   catalogue lookup. The fixture is synthetic, in the shape of that
   download.
-- **The `origin: "seed"` mark is ignored by today's SQLite store.** The
-  Firestore store (D47) is to record it as the pin source `seed`. Until
-  then a seeded pin shows as a `website` pin. Because the route is
-  anonymous, the store should accept `seed` only from the operator.
+- **No real upload has run.** The operator route and the `seed` pin
+  source are proven against the in-process backend on SQLite only.

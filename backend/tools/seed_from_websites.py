@@ -9,6 +9,7 @@ ignores)::
     uv run python tools/seed_from_websites.py read --bundle bundle/keton-0.5.1
     uv run python tools/seed_from_websites.py report
     # mark approve=yes in seed_work/report.csv, then:
+    export KETOCLUB_ADMIN_TOKEN=…   # the backend's ADMIN_TOKEN
     uv run python tools/seed_from_websites.py approve --backend-url https://…
 
 ``list`` downloads OpenStreetMap's (Overpass) and Overture's Tel Aviv
@@ -16,14 +17,17 @@ places once and writes ``candidates.json``; ``read`` reads each restaurant's
 own website with the backend's ``/v1/website-menu`` in this process (one
 request every 3 s per site, robots.txt honoured) and classifies it with
 Keton; ``report`` writes ``report.csv`` and ``report.html``; ``approve``
-uploads the marked rows through ``POST /v1/menus``. Nothing from Wolt,
+uploads the marked rows through the operator route
+``POST /v1/admin/seed-menus`` with the backend's ``ADMIN_TOKEN`` (from
+``KETOCLUB_ADMIN_TOKEN``), which marks each pin "added by KetoClub". Nothing from Wolt,
 10bis, Tabit or Ontopo is read or sent.
 """
 
 import argparse
 import asyncio
+import os
 import sys
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Any, TextIO
 
@@ -105,7 +109,7 @@ def parser() -> argparse.ArgumentParser:
     approving = steps.add_parser("approve", help="upload the approved rows")
     approving.add_argument("--backend-url", required=True)
     approving.add_argument("--city", default=DEFAULT_CITY)
-    approving.add_argument("--interval", type=float, default=13.0)
+    approving.add_argument("--interval", type=float, default=1.0)
     approving.add_argument("--dry-run", action="store_true")
     return root
 
@@ -118,6 +122,10 @@ def _menu_files(reads: dict[str, ReadResult]) -> dict[str, str]:
     }
 
 
+ADMIN_TOKEN_VARIABLE = "KETOCLUB_ADMIN_TOKEN"
+"""The environment variable ``approve`` reads the backend's token from."""
+
+
 def main(
     argv: Sequence[str] | None = None,
     *,
@@ -126,6 +134,7 @@ def main(
     runner: CommandRunner = run_command,
     resolve_host: ResolveHost | None = None,
     settings_overrides: dict[str, Any] | None = None,
+    environ: Mapping[str, str] | None = None,
 ) -> int:
     """Run one step; returns the exit status (0 when the step finished)."""
     out = stdout or sys.stdout
@@ -133,6 +142,16 @@ def main(
     work: Path = args.work_dir
     work.mkdir(parents=True, exist_ok=True)
     agent = user_agent(args.contact_url)
+    # approve's token is the backend's ADMIN_TOKEN, read from the
+    # environment so it never sits in a shell's history or a process list.
+    admin_token = (
+        (os.environ if environ is None else environ)
+        .get(ADMIN_TOKEN_VARIABLE, "")
+        .strip()
+    )
+    if args.step == "approve" and not admin_token and not args.dry_run:
+        out.write(f"approve: set {ADMIN_TOKEN_VARIABLE} to the backend's ADMIN_TOKEN\n")
+        return 2
 
     if args.step == "list":
         with client_factory(headers={"User-Agent": agent}) as client:
@@ -214,6 +233,7 @@ def main(
             args.backend_url,
             candidates,
             saved,
+            admin_token=admin_token,
             city=args.city,
             interval=args.interval,
             dry_run=args.dry_run,
