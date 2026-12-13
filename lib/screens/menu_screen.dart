@@ -13,6 +13,7 @@ import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/scanned_menu.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/screens/name_place_screen.dart';
+import 'package:ketoclub/screens/support_screen.dart';
 import 'package:ketoclub/screens/waiter_card_sheet.dart';
 import 'package:ketoclub/services/platform/connectivity.dart';
 import 'package:ketoclub/services/platform/external_link_opener.dart';
@@ -24,6 +25,7 @@ import 'package:ketoclub/state/name_place_controller.dart';
 import 'package:ketoclub/state/place_memory_controller.dart';
 import 'package:ketoclub/state/scan_improvement_watcher.dart';
 import 'package:ketoclub/state/scanned_pages_registry.dart';
+import 'package:ketoclub/state/support_offer_controller.dart';
 import 'package:ketoclub/theme/app_typography.dart';
 import 'package:ketoclub/theme/verdict_colors.dart';
 import 'package:ketoclub/utils/constants.dart';
@@ -59,6 +61,7 @@ import 'package:ketoclub/widgets/scanned_page_chips.dart';
 import 'package:ketoclub/widgets/scanned_page_header.dart';
 import 'package:ketoclub/widgets/scanned_pages_sheet.dart';
 import 'package:ketoclub/widgets/skeletons.dart';
+import 'package:ketoclub/widgets/support_offer_card.dart';
 import 'package:ketoclub/widgets/verdict_counter_tiles.dart';
 import 'package:provider/provider.dart';
 
@@ -355,6 +358,9 @@ class _MenuScreenState extends State<MenuScreen> {
     final l10n = AppLocalizations.of(context)!;
     final controller = context.watch<MenuController>();
     _memory = context.watch<PlaceMemoryController?>();
+    // The one-time Support KetoClub card (issue #676, D51), under the
+    // dishes once the first dish that worked brought it.
+    final supportOffer = context.watch<SupportOfferController?>();
     // The share action needs at least one green or yellow dish to build a
     // non-empty summary from (issue #54); a failed or not-yet-run analysis
     // — where every count below reads 0 — hides it rather than sharing an
@@ -395,6 +401,20 @@ class _MenuScreenState extends State<MenuScreen> {
                 Expanded(
                   child: _body(context, l10n, controller, twoPane: twoPane),
                 ),
+                if (supportOffer != null && supportOffer.showing)
+                  SafeArea(
+                    top: false,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+                      child: SupportOfferCard(
+                        onSupport: () {
+                          supportOffer.dismiss();
+                          Navigator.pushNamed(context, supportRoutePath);
+                        },
+                        onDismiss: supportOffer.dismiss,
+                      ),
+                    ),
+                  ),
               ],
             ),
           );
@@ -2385,6 +2405,9 @@ class _MenuScreenState extends State<MenuScreen> {
     final memory = _memory;
     if (memory == null) return Future<void>.value();
     final earlier = memory.outcomeFor(row);
+    // The first dish that worked may bring the one-time Support KetoClub
+    // card (issue #676, D51); null in a build that takes no tips.
+    final supportOffer = context.read<SupportOfferController?>();
     return showKetoClubSheet<void>(
       context: context,
       showDragHandle: true,
@@ -2394,14 +2417,17 @@ class _MenuScreenState extends State<MenuScreen> {
         initialWaiterLine: earlier?.waiterLine ?? row.analysis?.modification,
         initialNote: earlier?.note,
         initialUsual: memory.isUsual(row),
-        onSave: (feedback) => unawaited(
-          memory.saveFeedback(
-            row,
-            feedback,
-            name: _realName(controller),
-            city: controller.historyCity ?? widget.hint?.city,
-          ),
-        ),
+        onSave: (feedback) {
+          unawaited(
+            memory.saveFeedback(
+              row,
+              feedback,
+              name: _realName(controller),
+              city: controller.historyCity ?? widget.hint?.city,
+            ),
+          );
+          if (feedback.worked) unawaited(supportOffer?.dishWorked());
+        },
         onClear: earlier == null
             ? null
             : () => unawaited(memory.clearFeedback(row)),

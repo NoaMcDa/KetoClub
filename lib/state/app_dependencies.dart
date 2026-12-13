@@ -23,6 +23,7 @@ import 'package:ketoclub/services/storage/my_places_store.dart';
 import 'package:ketoclub/services/storage/notes_store.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
 import 'package:ketoclub/services/storage/visit_history_store.dart';
+import 'package:ketoclub/services/support/tip_store.dart';
 import 'package:ketoclub/services/venue/venue_search_service.dart';
 import 'package:ketoclub/state/scanned_pages_registry.dart';
 import 'package:ketoclub/utils/map_tiles.dart';
@@ -87,6 +88,11 @@ class AppDependencies {
   /// draws the map with no background tiles and so fetches none; `di.dart`
   /// passes the backend's service and the build's tile source (issue
   /// #653).
+  ///
+  /// [tipJar] defaults to null, a build that takes no tips: Settings shows
+  /// no Support row and no menu offers one; `di.dart` passes the store's
+  /// on a phone and the owner's tip page on the web when it is set (issue
+  /// #676, D51).
   const new({
     required this.menuRepository,
     required this.menuClassifier,
@@ -116,6 +122,7 @@ class AppDependencies {
     this.myPlaces = const NoMyPlacesStore(),
     this.restaurantMapService = const NoRestaurantMapService(),
     this.mapTiles,
+    this.tipJar,
   });
 
   /// Loads a venue's menu, cache first (architecture.md §6.1).
@@ -247,4 +254,9 @@ class AppDependencies {
   /// Where the map's background tiles come from (issue #653), or null for
   /// none.
   final MapTileSource? mapTiles;
+
+  /// How this build takes a tip for Support KetoClub, and whether the
+  /// one-time offer has been made (issue #676, D51); null when it takes
+  /// none.
+  final TipJar? tipJar;
 }
