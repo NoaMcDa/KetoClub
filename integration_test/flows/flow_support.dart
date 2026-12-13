@@ -65,7 +65,9 @@ import 'package:ketoclub/services/storage/menu_cache.dart';
 import 'package:ketoclub/services/storage/my_places_store.dart';
 import 'package:ketoclub/services/storage/notes_store.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
+import 'package:ketoclub/services/storage/support_offer_store.dart';
 import 'package:ketoclub/services/storage/visit_history_store.dart';
+import 'package:ketoclub/services/support/tip_store.dart';
 import 'package:ketoclub/services/venue/venue_search_service.dart';
 import 'package:ketoclub/services/venue/wolt/wolt_venue_search_service.dart';
 import 'package:ketoclub/state/app_dependencies.dart';
@@ -322,6 +324,11 @@ final class FakeAppDependencies {
   /// as [wireScanServer] and [wireBackendBuild] do.
   bool backendConfigured = false;
 
+  /// How the app takes a tip (issue #676): null by default, a build that
+  /// takes none. A Support flow sets one over [FlowFakeTipStore] and
+  /// [FlowFakeSupportOfferStore].
+  TipJar? tipJar;
+
   /// The dependency set to hand to the app widget.
   AppDependencies get dependencies => AppDependencies(
     menuRepository: repositoryOverride ?? repository,
@@ -349,6 +356,7 @@ final class FakeAppDependencies {
     restaurantMapService: restaurantMapService,
     scanBudget:
         scanBudgetOverride ?? const ScanBudget(downscaler: NoImageDownscaler()),
+    tipJar: tipJar,
   );
 }
 
@@ -1765,4 +1773,50 @@ final class FlowFakeRestaurantMapService implements RestaurantMapService {
         ? const RestaurantMapFailed(RestaurantMapFailureReason.notFound)
         : RestaurantRead(detail);
   }
+}
+
+/// A [TipStore] answering [result] for every tip, at the store prices in
+/// [catalogue] (issue #676) — mirrors `test/fakes`' `FakeTipStore`,
+/// duplicated here for the reason this file's own top doc comment gives.
+final class FlowFakeTipStore implements TipStore {
+  /// What [load] answers.
+  TipCatalogue catalogue = const TipCatalogue(
+    available: true,
+    prices: {
+      TipSize.small: '₪5.90',
+      TipSize.medium: '₪10.90',
+      TipSize.large: '₪20.90',
+    },
+  );
+
+  /// What [tip] answers.
+  TipResult result = const TipPurchased();
+
+  /// Every size [tip] was asked for, in call order.
+  final List<TipSize> tipCalls = <TipSize>[];
+
+  @override
+  void listen() {}
+
+  @override
+  Future<TipCatalogue> load() async => catalogue;
+
+  @override
+  Future<TipResult> tip(TipSize size) async {
+    tipCalls.add(size);
+    return result;
+  }
+}
+
+/// A [SupportOfferStore] held in memory for the life of the flow, as the
+/// preferences keep it on a device (issue #676).
+final class FlowFakeSupportOfferStore implements SupportOfferStore {
+  /// Whether the offer has been made.
+  bool made = false;
+
+  @override
+  Future<bool> offered() async => made;
+
+  @override
+  Future<void> markOffered() async => made = true;
 }

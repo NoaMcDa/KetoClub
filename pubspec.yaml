@@ -52,6 +52,10 @@ dependencies:
   # downsize is kept as a first pass, with image_downscaler.dart as a
   # second pass. Only device_page_picker.dart imports it.
   image_picker: ^1.2.3
+  # Support KetoClub's tips on iOS and Android (issue #676, D51): three
+  # consumable products. BSD-3; only
+  # services/support/store_tip_store.dart imports it.
+  in_app_purchase: ^3.3.2
   intl: ^0.20.3
   # LatLng and LatLngBounds, the coordinate types flutter_map takes
   # (issue #653). Apache-2.0; only widgets/restaurant_map_view.dart imports

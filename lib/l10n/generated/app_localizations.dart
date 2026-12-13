@@ -650,6 +650,144 @@ abstract class AppLocalizations {
   /// **'Could not open the link.'**
   String get settingsAboutLinkFailed;
 
+  /// The Support KetoClub page's title, the Settings row that opens it and the one-time card's button (issue #676).
+  ///
+  /// In en, this message translates to:
+  /// **'Support KetoClub'**
+  String get supportTitle;
+
+  /// No description provided for @supportSettingsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Buy Noa, who makes KetoClub, a coffee'**
+  String get supportSettingsHint;
+
+  /// No description provided for @supportStoryHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Why KetoClub exists'**
+  String get supportStoryHeading;
+
+  /// The owner's own story. A placeholder, in brackets, until the owner writes the text (issue #676).
+  ///
+  /// In en, this message translates to:
+  /// **'[Noa\'s story goes here. This is a placeholder until she writes it.]'**
+  String get supportStory;
+
+  /// No description provided for @supportUnlocksNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'A tip is a thank-you and unlocks nothing: KetoClub stays the same for everyone, whether you tip or not.'**
+  String get supportUnlocksNothing;
+
+  /// No description provided for @supportTipsHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave a tip'**
+  String get supportTipsHeading;
+
+  /// No description provided for @supportTipSmall.
+  ///
+  /// In en, this message translates to:
+  /// **'Small tip'**
+  String get supportTipSmall;
+
+  /// No description provided for @supportTipMedium.
+  ///
+  /// In en, this message translates to:
+  /// **'Medium tip'**
+  String get supportTipMedium;
+
+  /// No description provided for @supportTipLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'Large tip'**
+  String get supportTipLarge;
+
+  /// What a screen reader says for a tip button.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, {price}'**
+  String supportTipLabel(String name, String price);
+
+  /// No description provided for @supportTipBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the store…'**
+  String get supportTipBusy;
+
+  /// No description provided for @supportThanksTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Thank you!'**
+  String get supportThanksTitle;
+
+  /// No description provided for @supportThanksBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your tip went through. Thank you for supporting KetoClub.'**
+  String get supportThanksBody;
+
+  /// No description provided for @supportPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Your tip is waiting for the store to approve it. Thank you!'**
+  String get supportPending;
+
+  /// No description provided for @supportUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The store can\'t be reached on this device right now, so no tip was taken.'**
+  String get supportUnavailable;
+
+  /// No description provided for @supportFailedProductMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'This tip isn\'t on sale in the store yet, so nothing was charged.'**
+  String get supportFailedProductMissing;
+
+  /// No description provided for @supportFailedNotStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'The store couldn\'t start the purchase, so nothing was charged. Please try again.'**
+  String get supportFailedNotStarted;
+
+  /// No description provided for @supportFailedStoreError.
+  ///
+  /// In en, this message translates to:
+  /// **'The store reported a problem with the purchase. Please try again.'**
+  String get supportFailedStoreError;
+
+  /// No description provided for @supportWebButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Buy Noa a coffee'**
+  String get supportWebButton;
+
+  /// No description provided for @supportWebHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens the Buy Me a Coffee page in your browser.'**
+  String get supportWebHint;
+
+  /// No description provided for @supportOfferTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Glad it worked!'**
+  String get supportOfferTitle;
+
+  /// No description provided for @supportOfferBody.
+  ///
+  /// In en, this message translates to:
+  /// **'KetoClub is made by one person, Noa. If it helps you eat out, you can buy her a coffee. The app won\'t ask again.'**
+  String get supportOfferBody;
+
+  /// No description provided for @supportOfferDismiss.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get supportOfferDismiss;
+
   /// No description provided for @fetchFailedOffline.
   ///
   /// In en, this message translates to:

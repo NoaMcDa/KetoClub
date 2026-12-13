@@ -1,3 +1,4 @@
+import 'package:ketoclub/services/support/tip_store.dart';
 import 'package:ketoclub/state/app_dependencies.dart';
 import 'package:ketoclub/state/scanned_pages_registry.dart';
 
@@ -132,6 +133,10 @@ final class FakeAppDependencies {
   /// the consent text and the terms page's paragraphs (issue #604).
   bool backendConfigured = false;
 
+  /// How the app takes a tip (issue #676): null by default, a build that
+  /// takes none, so no Support row or card shows.
+  TipJar? tipJar;
+
   /// The dependency set to hand to the app widget.
   AppDependencies get dependencies => AppDependencies(
     menuRepository: repository,
@@ -156,5 +161,6 @@ final class FakeAppDependencies {
     backendConfigured: backendConfigured,
     myPlaces: myPlaces,
     restaurantMapService: restaurantMapService,
+    tipJar: tipJar,
   );
 }
