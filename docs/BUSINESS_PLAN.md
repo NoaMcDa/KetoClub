@@ -1,8 +1,8 @@
 # KetoClub business plan
 
-Written 2026-12-12. This is a plan, not a record of what is built. Prices,
-user numbers and conversion rates are proposals and estimates until the owner
-confirms them or a measurement replaces them; each is marked.
+Written 2026-12-12, updated 2026-12-13 with the owner's decisions (#649).
+This is a plan, not a record of what is built. User numbers and conversion
+rates are estimates until a measurement replaces them; each is marked.
 
 ## 1. What KetoClub is
 
@@ -38,7 +38,7 @@ KetoClub's own classifier, Keton, runs on a CPU. It needs no paid model tokens
 | Cost | Amount | Basis |
 |---|---|---|
 | Menu analysis on Google Cloud Run | $0 for roughly the first 9,000 menus a month, then about $0.0006 a menu | Free tier of 180,000 vCPU-seconds and 360,000 GiB-seconds a month; about $0.00003 a second for 1 vCPU with 2 GiB. Assumes 20 seconds a menu, which is not measured yet (#532) |
-| Database for accounts and community content | $0 on a free tier at the start | Candidates and limits not checked yet |
+| Database for accounts and community content | $0 on a free tier at the start | Firestore (owner decision, 2026-12-13): 50,000 reads, 20,000 writes and 1 GiB free a day; Keton's prediction log is kept 90 days and fits inside it |
 | Store fee | 15% of each subscription | Apple and Google small-developer rate |
 | Developer accounts | About $99 a year (Apple), $25 once (Google) | Approximate |
 
@@ -68,21 +68,29 @@ nothing. Payment is for convenience, on a yearly plan.
 
 | Tier | Includes | Proposed price |
 |---|---|---|
-| Free | The map, unlimited Wolt, 10bis and website menus, the waiter card, every community feature, history on the device, 5 photo or PDF scans a month | ₪0 |
-| Premium | Unlimited scans, history backed up and synced across devices, kept menus that never expire, personal carb limit and dietary rules, delivery mode | About ₪49 a year or ₪9.90 a month |
+| Free | The map, unlimited menus and scans, the waiter card, every community feature, history on the device | ₪0 |
+| Premium | History backed up and synced across devices, offline use, advanced filters | About ₪49 a year or ₪9.90 a month |
+| Tip | "Buy me a coffee": ₪5, ₪10 or ₪20, unlocks nothing (#676) | Optional |
 
 Rules:
 
-- **Contributing is always free.** What diners add is what makes the map worth
-  opening, so it never sits behind payment.
+- **Contributing is always free, and the community stays free forever.**
+  This is a public promise (owner decision, 2026-12-13). What diners add is
+  what makes the map worth opening, so it never sits behind payment.
+- **Scans are unlimited for everyone.** Menu analysis must cost nothing
+  (#537), so Premium sells convenience, never the scan itself.
+- **Tips are personal and never pushy.** A "Support KetoClub" row on the
+  profile and About screens opens the owner's story. The app offers it on its
+  own only once, the first time a diner marks a dish "worked for me". Tips and
+  Premium never share a prompt. In the phone apps a tip is an in-app purchase,
+  as the stores require.
 - **No pay-per-scan credits.** Paying each time discourages a daily habit.
 - **A long free trial.** Trials of 17 to 32 days convert 42.5% of the time,
   against 25.5% for trials under 4 days (RevenueCat, State of Subscription
   Apps 2026).
 
-The prices and the 5-scan limit are proposals for the owner to confirm. The
-app already has a paywall built for the allergens variant (#408), so Premium
-is mostly store setup.
+The owner confirmed the prices on 2026-12-13. The app already has a paywall
+built for the allergens variant (#408), so Premium is mostly store setup.
 
 ## 5. What it could earn
 
@@ -116,8 +124,12 @@ Each contribution makes the map more useful to the next diner, and each new
 diner can contribute. The risk is the empty start: a map with no pins gives
 nobody a reason to join. The plan for that:
 
-1. Launch in one city.
-2. The owner adds PDF menus of real restaurants there before launch (#646).
+1. Launch in Tel Aviv, with at least 30 restaurants on the map (owner
+   decision, 2026-12-13).
+2. A script reads menus from restaurants' own websites, listed from
+   OpenStreetMap and Overture Maps' open data, and the owner approves each
+   one before it becomes a pin (#674). The owner adds PDF menus for the rest
+   (#646). No pin comes from Wolt or 10bis data (#675).
 3. Invite the existing keto audience first, and mark early contributors as
    founders.
 
@@ -144,8 +156,9 @@ D24), and needs its own decision entry.
 - **Empty map.** Covered by section 7; still the largest risk.
 - **Unmeasured server time.** Every cost figure assumes 20 seconds a menu. If
   Keton is slower, costs rise in proportion and stay small.
-- **Moderation load.** Every contribution is reviewed at the start, by one
-  person. Trusted contributors must be able to skip the queue before the
+- **Moderation load.** The owner reviews within 48 hours at the start. A
+  newly named scan shows at once with a report button; edits to an existing
+  restaurant wait in the queue. Trusted contributors must be able to skip the queue before the
   community grows.
 - **Menu sources.** Wolt and 10bis can change or block their endpoints. Menus
   added by diners reduce that dependence.
@@ -154,15 +167,21 @@ D24), and needs its own decision entry.
 - **Health claims.** Verdicts are estimates, not medical advice, and the app
   must keep saying so.
 
-## 10. Decisions still open
+## 10. Decisions
 
-- Is an account required to contribute, or only to sync history?
-- Which sign-in methods?
-- Are contributions shown with a nickname or anonymously?
-- Who approves content at the start?
-- Which city launches first?
-- Is Premium ₪49 a year, and how long is the trial?
-- Does the community stay free forever, as a public promise?
+All the open decisions were answered by the owner on 2026-12-13 and are
+recorded in #649:
+
+- An account is needed only to contribute; browsing, scanning and personal
+  history need none. Sign-in with Google and Apple.
+- Contributors choose a nickname or stay anonymous.
+- The owner approves content within 48 hours.
+- Tel Aviv launches first, with at least 30 restaurants.
+- Premium is about ₪49 a year or ₪9.90 a month; scans stay unlimited; tips
+  sit beside it.
+- The community stays free forever, as a public promise.
+- Hosting starts on Google Cloud Run and Firestore in the Tel Aviv region;
+  Keton moves to a fixed-price server once the bill passes about €6 a month.
 
 ## Sources
 
