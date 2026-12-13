@@ -1,5 +1,6 @@
 import 'package:connectivity_plus/connectivity_plus.dart' as plus;
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:flutter/widgets.dart' show GlobalKey, NavigatorState;
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:http/http.dart' as http;
@@ -51,7 +52,10 @@ import 'package:ketoclub/services/storage/menu_cache.dart';
 import 'package:ketoclub/services/storage/my_places_store.dart';
 import 'package:ketoclub/services/storage/notes_store.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
+import 'package:ketoclub/services/storage/support_offer_store.dart';
 import 'package:ketoclub/services/storage/visit_history_store.dart';
+import 'package:ketoclub/services/support/store_tip_store.dart';
+import 'package:ketoclub/services/support/tip_store.dart';
 import 'package:ketoclub/services/venue/wolt/wolt_venue_search_service.dart';
 import 'package:ketoclub/state/app_dependencies.dart';
 import 'package:ketoclub/state/scanned_pages_registry.dart';
@@ -123,6 +127,57 @@ const String _configuredMapTileUrl = String.fromEnvironment(
 const String _configuredMapAttribution = String.fromEnvironment(
   'KETOCLUB_MAP_ATTRIBUTION',
 );
+
+/// The owner's Buy Me a Coffee page, for the web build's Support KetoClub
+/// page (issue #676, D51): `--dart-define=KETOCLUB_TIP_URL=https://…`.
+/// Empty until the owner has the page, which hides Support on the web. A
+/// phone never links out to it: Apple rejects an external tip link
+/// (guideline 3.1.1), so there a tip is an in-app purchase.
+const String _configuredTipUrl = String.fromEnvironment('KETOCLUB_TIP_URL');
+
+/// The owner's tip page parsed from [configured], or null when there is
+/// none: only an absolute `https` address with a host is accepted.
+///
+/// A pure, top-level function so `di_test.dart` can cover every branch.
+Uri? tipPageUrl(String configured) {
+  if (configured.isEmpty) return null;
+  final uri = Uri.tryParse(configured);
+  if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) return null;
+  return uri;
+}
+
+/// How this build takes a tip for Support KetoClub (issue #676, D51), or
+/// null when it takes none.
+///
+/// In a browser: the owner's page at [configuredTipUrl] ([tipPageUrl]),
+/// or none while it is not set. On iOS and Android: a consumable in-app
+/// purchase from [store], whatever the URL says (store rules). Anywhere
+/// else, a desktop build, none: the plugin sells nothing there.
+/// [offers] remembers the one-time offer. Calls [store] only when a phone
+/// needs it; constructing the answer performs no plugin I/O.
+///
+/// A pure, top-level function so `di_test.dart` can cover every branch.
+TipJar? tipJarFor({
+  required bool runsInBrowser,
+  required TargetPlatform platform,
+  required String configuredTipUrl,
+  required SupportOfferStore offers,
+  required TipStore Function() store,
+}) {
+  if (runsInBrowser) {
+    final page = tipPageUrl(configuredTipUrl);
+    return page == null
+        ? null
+        : TipJar(channel: TipPageChannel(page), offers: offers);
+  }
+  return switch (platform) {
+    TargetPlatform.android || TargetPlatform.iOS => TipJar(
+      channel: StoreTipChannel(store()),
+      offers: offers,
+    ),
+    _ => null,
+  };
+}
 
 /// KetoClub's backend address parsed from [configured], or null when there
 /// is none (`backend_plan.md` §4.1).
@@ -580,6 +635,17 @@ AppDependencies buildDependencies() {
     mapTiles: MapTileSource.fromDefines(
       url: _configuredMapTileUrl,
       attribution: _configuredMapAttribution,
+    ),
+    // Support KetoClub (issue #676, D51): the store on a phone, the
+    // owner's page on the web once it is set. The store connects to the
+    // plugin on first use, and the offer flag reads preferences on first
+    // use: nothing here performs plugin I/O.
+    tipJar: tipJarFor(
+      runsInBrowser: kIsWeb,
+      platform: defaultTargetPlatform,
+      configuredTipUrl: _configuredTipUrl,
+      offers: PrefsSupportOfferStore(load: SharedPreferences.getInstance),
+      store: StoreTipStore.new,
     ),
   );
 }

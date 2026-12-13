@@ -338,6 +338,83 @@ class AppLocalizationsHe extends AppLocalizations {
   String get settingsAboutLinkFailed => 'לא ניתן היה לפתוח את הקישור.';
 
   @override
+  String get supportTitle => 'תמיכה בקטוקלאב';
+
+  @override
+  String get supportSettingsHint => 'לקנות קפה לנועה, שבונה את קטוקלאב';
+
+  @override
+  String get supportStoryHeading => 'למה קטוקלאב קיים';
+
+  @override
+  String get supportStory =>
+      '[כאן יבוא הסיפור של נועה. זה טקסט זמני עד שהיא תכתוב אותו.]';
+
+  @override
+  String get supportUnlocksNothing =>
+      'טיפ הוא תודה ולא פותח שום דבר: קטוקלאב נשאר אותו דבר לכולם, עם טיפ או בלי.';
+
+  @override
+  String get supportTipsHeading => 'להשאיר טיפ';
+
+  @override
+  String get supportTipSmall => 'טיפ קטן';
+
+  @override
+  String get supportTipMedium => 'טיפ בינוני';
+
+  @override
+  String get supportTipLarge => 'טיפ גדול';
+
+  @override
+  String supportTipLabel(String name, String price) {
+    return '$name, $price';
+  }
+
+  @override
+  String get supportTipBusy => 'ממתינים לחנות…';
+
+  @override
+  String get supportThanksTitle => 'תודה!';
+
+  @override
+  String get supportThanksBody => 'הטיפ התקבל. תודה על התמיכה בקטוקלאב.';
+
+  @override
+  String get supportPending => 'הטיפ ממתין לאישור החנות. תודה!';
+
+  @override
+  String get supportUnavailable =>
+      'אי אפשר להגיע לחנות במכשיר הזה כרגע, ולכן לא נגבה טיפ.';
+
+  @override
+  String get supportFailedProductMissing =>
+      'הטיפ הזה עדיין לא למכירה בחנות, ולכן לא היה חיוב.';
+
+  @override
+  String get supportFailedNotStarted =>
+      'החנות לא הצליחה להתחיל את הרכישה, ולכן לא היה חיוב. נסו שוב.';
+
+  @override
+  String get supportFailedStoreError => 'החנות דיווחה על בעיה ברכישה. נסו שוב.';
+
+  @override
+  String get supportWebButton => 'לקנות לנועה קפה';
+
+  @override
+  String get supportWebHint => 'הדף של Buy Me a Coffee ייפתח בדפדפן.';
+
+  @override
+  String get supportOfferTitle => 'איזה כיף שזה עבד!';
+
+  @override
+  String get supportOfferBody =>
+      'את קטוקלאב בונה אדם אחד, נועה. אם הוא עוזר לך לאכול בחוץ, אפשר לקנות לה קפה. האפליקציה לא תשאל שוב.';
+
+  @override
+  String get supportOfferDismiss => 'לא עכשיו';
+
+  @override
   String get fetchFailedOffline =>
       'אין חיבור, ולכן לא היה אפשר לקרוא את התפריט.';
 
