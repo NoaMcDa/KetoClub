@@ -30,10 +30,14 @@ def _no_leftover_app() -> Iterator[None]:
         pass
 
 
-def _verify_returning(result: Any) -> Any:
-    def verify(token: str, app: Any = None, **_: Any) -> Any:
+def _verify_returning(result: Any, seen: list[bool] | None = None) -> Any:
+    def verify(
+        token: str, app: Any = None, check_revoked: bool = False, **_: Any
+    ) -> Any:
         assert app.name == FIREBASE_APP_NAME
         assert app.project_id == "ketoclub-test"
+        if seen is not None:
+            seen.append(check_revoked)
         if isinstance(result, BaseException):
             raise result
         return result
@@ -61,6 +65,63 @@ def test_a_valid_token_answers_its_uid(monkeypatch: pytest.MonkeyPatch) -> None:
     assert provider.verify("token") == "u1"
     # The app is made once and reused.
     assert provider.verify("token") == "u1"
+
+
+def test_check_revoked_is_passed_to_firebase(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    seen: list[bool] = []
+    monkeypatch.setattr(auth, "verify_id_token", _verify_returning({"uid": "u1"}, seen))
+    provider = FirebaseIdentityProvider("ketoclub-test")
+
+    provider.verify("token")
+    provider.verify("token", check_revoked=True)
+
+    assert seen == [False, True]
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        auth.RevokedIdTokenError("revoked"),
+        auth.UserDisabledError("disabled"),
+        auth.UserNotFoundError("gone"),
+    ],
+)
+def test_a_revoked_token_or_a_gone_user_is_invalid(
+    monkeypatch: pytest.MonkeyPatch, error: Exception
+) -> None:
+    monkeypatch.setattr(auth, "verify_id_token", _verify_returning(error))
+
+    with pytest.raises(InvalidToken):
+        FirebaseIdentityProvider("ketoclub-test").verify("token", check_revoked=True)
+
+
+@pytest.mark.parametrize(
+    "error", [exceptions.UnavailableError("down"), RuntimeError("no credentials")]
+)
+def test_a_revocation_check_google_cannot_answer_is_unavailable(
+    monkeypatch: pytest.MonkeyPatch,
+    error: Exception,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    monkeypatch.setattr(auth, "verify_id_token", _verify_returning(error))
+
+    with pytest.raises(IdentityUnavailable):
+        FirebaseIdentityProvider("ketoclub-test").verify(
+            "secret-id-token", check_revoked=True
+        )
+    assert caplog.records
+    assert all("secret-id-token" not in r.getMessage() for r in caplog.records)
+
+
+def test_an_unexpected_error_on_a_local_check_is_not_hidden(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(auth, "verify_id_token", _verify_returning(RuntimeError("bug")))
+
+    with pytest.raises(RuntimeError):
+        FirebaseIdentityProvider("ketoclub-test").verify("token")
 
 
 def test_an_existing_named_app_is_reused(monkeypatch: pytest.MonkeyPatch) -> None:

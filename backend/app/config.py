@@ -19,6 +19,7 @@ from pydantic_settings import (
 )
 
 from app.keto.models import MenuSourceName
+from app.services.admin_guard import MIN_ADMIN_TOKEN_LENGTH
 
 RENAMED_SETTINGS: Final[dict[str, str]] = {
     "VISION_MAX_IMAGES": "SCAN_MAX_PAGES",
@@ -90,6 +91,9 @@ class Settings(BaseSettings):
         # than refused: a .env line an older release read must not stop the
         # server, and refusing it would quote its value (perhaps a key).
         extra="ignore",
+        # A refused value is never quoted in the startup error (D52): the
+        # ADMIN_TOKEN length check, or any other, must not print a secret.
+        hide_input_in_errors=True,
     )
 
     # --- Names no setting reads ---------------------------------------------
@@ -506,6 +510,11 @@ class Settings(BaseSettings):
 
     # --- Auth -----------------------------------------------------------------
     # Bearer token for /v1/admin/* routes.  Absent → those routes return 503.
+    # Set, it must be at least 32 characters (D52), or the server refuses to
+    # start (the error never quotes it): `python -c "import secrets;
+    # print(secrets.token_urlsafe(32))"` makes one. 5 wrong tokens from one
+    # address in 15 minutes block that address from /v1/admin/* for 15
+    # minutes (429), with one warning log line naming neither.
     ADMIN_TOKEN: str = ""
 
     # --- Cache TTLs -----------------------------------------------------------
@@ -516,6 +525,24 @@ class Settings(BaseSettings):
     ANALYSIS_CACHE_TTL_SECONDS: int = 604800
 
     # --- Rate limits ----------------------------------------------------------
+    # Per-address limit on every request (D52), beside the per-install
+    # buckets below: requests from one network address in any 60 s, the same
+    # for every user. Over it → 429 rateLimited. The address lives in memory
+    # only, as a keyed digest, for at most one minute. Many phones behind one
+    # carrier NAT share an address, so keep it well above one person's use
+    # (a map screen asks for up to 12 tiles).
+    IP_RATE_LIMIT_PER_MINUTE: Annotated[int, Field(ge=1)] = 120
+    # Which X-Forwarded-For entry, counted from the right, is the client's
+    # address (D52, app/services/client_ip.py). A client may write its own
+    # entries; each proxy appends the address it saw, so only the right-hand
+    # end can be believed. 1 (the default): the last entry, which Cloud
+    # Run's front end appends on a *.run.app URL. 2: behind an external
+    # Application Load Balancer, which appends "<client>, <balancer>". 0:
+    # never read the header, use the socket peer: for a server with no proxy
+    # in front, where the header is the client's own word. With no header
+    # (or too few entries) the socket peer is used. UNVERIFIED on a real
+    # Cloud Run service: check it on the first deployment (backend/README.md).
+    FORWARDED_FOR_CLIENT_POSITION: Annotated[int, Field(ge=0)] = 1
     # Per-install-ID limits on the write endpoints (#101): the menu store's
     # POST /v1/menus (#310).
     RATE_LIMIT_PER_MINUTE: int = 5
@@ -545,6 +572,20 @@ class Settings(BaseSettings):
             for host in self.ALLOWED_HOSTS.split(",")
             if host.strip()
         ]
+
+    @field_validator("ADMIN_TOKEN")
+    @classmethod
+    def _admin_token_long_enough(cls, value: str) -> str:
+        """Refuses an ``ADMIN_TOKEN`` that is set but shorter than
+        ``MIN_ADMIN_TOKEN_LENGTH`` at startup (D52). Blank is unset: the
+        admin routes answer 503. The message never quotes the token."""
+        token = value.strip()
+        if token and len(token) < MIN_ADMIN_TOKEN_LENGTH:
+            raise ValueError(
+                f"ADMIN_TOKEN is set but shorter than {MIN_ADMIN_TOKEN_LENGTH} "
+                "characters; make a longer one or leave it empty"
+            )
+        return value
 
     @property
     def keton_selected(self) -> bool:

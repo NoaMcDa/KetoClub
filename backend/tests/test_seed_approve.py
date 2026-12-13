@@ -29,7 +29,7 @@ from app.store import geohash
 from tests.analysis_support import settings
 
 _BACKEND = "https://backend.example.org"
-_TOKEN = "operator-token-for-tests"
+_TOKEN = "operator-token-for-tests-of-32-characters"
 _SITE = "https://grill.example.co.il"
 _MENU: dict[str, Any] = {
     "categories": [

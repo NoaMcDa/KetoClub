@@ -8,7 +8,13 @@ first call, never at import or construction, so a server with no
 
 Verifying a token needs only the project id: firebase-admin checks the
 signature against Google's public certificates (fetched and cached by the
-SDK), the audience, the issuer and the expiry. Deleting a user also needs
+SDK), the audience, the issuer and the expiry. That local check cannot see
+a session revoked since the token was minted (a password change, "sign
+out everywhere", an account disabled or deleted in the console), so a
+write and an account deletion also ask Firebase (``check_revoked``, D52):
+a revoked token, a disabled user or a user that no longer exists is
+:class:`InvalidToken`. That asks Google's user API, so it needs the same
+credentials as deleting a user, and costs one call. Deleting a user also needs
 credentials allowed to manage the project's users, which the SDK reads from
 Application Default Credentials (Cloud Run's service account).
 
@@ -41,9 +47,11 @@ class IdentityProvider(Protocol):
     """Verifies ID tokens and deletes users. Both methods block (they may
     reach Google), so routes call them in a worker thread."""
 
-    def verify(self, id_token: str) -> str:
+    def verify(self, id_token: str, *, check_revoked: bool = False) -> str:
         """The Firebase uid the token names, or :class:`InvalidToken`, or
-        :class:`IdentityUnavailable`."""
+        :class:`IdentityUnavailable`. With ``check_revoked`` Firebase is
+        also asked whether the token was revoked or its user disabled or
+        deleted (D52); either is :class:`InvalidToken`."""
         ...
 
     def delete_user(self, uid: str) -> None:
@@ -76,17 +84,37 @@ class FirebaseIdentityProvider:
                     )
             return self._app
 
-    def verify(self, id_token: str) -> str:
-        from firebase_admin import auth
+    def verify(self, id_token: str, *, check_revoked: bool = False) -> str:
+        from firebase_admin import auth, exceptions
 
         app = self._firebase_app()
         try:
-            claims = auth.verify_id_token(id_token, app=app)
+            claims = auth.verify_id_token(
+                id_token, app=app, check_revoked=check_revoked
+            )
         except auth.CertificateFetchError:
             logger.warning("account token check: certificates unavailable")
             raise IdentityUnavailable from None
-        except (auth.InvalidIdTokenError, auth.UserDisabledError, ValueError):
+        except (
+            # RevokedIdTokenError is an InvalidIdTokenError.
+            auth.InvalidIdTokenError,
+            auth.UserDisabledError,
+            auth.UserNotFoundError,
+            ValueError,
+        ):
             raise InvalidToken from None
+        except exceptions.FirebaseError:
+            # Only the revocation check calls the user API.
+            logger.warning("account token check: the identity service refused")
+            raise IdentityUnavailable from None
+        except Exception as error:  # noqa: BLE001 - e.g. no credentials
+            if not check_revoked:
+                raise
+            logger.warning(
+                "account token check: identity service unavailable type=%s",
+                type(error).__name__,
+            )
+            raise IdentityUnavailable from None
         uid = claims.get("uid") if isinstance(claims, dict) else None
         if not isinstance(uid, str) or not uid:
             raise InvalidToken

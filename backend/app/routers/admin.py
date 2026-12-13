@@ -12,6 +12,10 @@ alone, which reads the ``ADMIN_TOKEN`` setting:
   ``hmac.compare_digest`` over the UTF-8 bytes, so its time does not depend
   on how much of the token matched.
 * The right token: 200 with :class:`AdminMetricsResponse`.
+* 429 ``rateLimited`` (D52): the sender's address gave 5 wrong tokens in
+  15 minutes and is blocked from every ``/v1/admin/*`` route for 15
+  minutes, the right token included (``app.services.admin_guard``). The
+  server refuses to start with an ``ADMIN_TOKEN`` under 32 characters.
 
 Public routes refuse any ``Authorization`` header (``reject_authorization``);
 this one requires it, so it does not use that check. CORS lists
@@ -40,6 +44,8 @@ from pydantic import BaseModel
 from app.errors import BackendError
 from app.model.runtime_state import ModelReady
 from app.schemas import ErrorResponse
+from app.services.admin_guard import AdminGuard
+from app.services.client_ip import request_client_key
 from app.services.metrics import Metrics
 
 router = APIRouter()
@@ -51,18 +57,25 @@ def require_admin(
     request: Request,
     authorization: Annotated[str | None, Header()] = None,
 ) -> None:
-    """503 ``notConfigured`` with no ``ADMIN_TOKEN``; 401 ``unauthorized``
-    unless ``authorization`` is ``Bearer <ADMIN_TOKEN>``. See the module
-    docstring."""
-    expected = request.app.state.settings.ADMIN_TOKEN
+    """503 ``notConfigured`` with no ``ADMIN_TOKEN``; 429 ``rateLimited``
+    for a blocked sender; 401 ``unauthorized`` unless ``authorization`` is
+    ``Bearer <ADMIN_TOKEN>``. See the module docstring."""
+    settings = request.app.state.settings
+    expected = settings.ADMIN_TOKEN
     if not expected.strip():
         raise BackendError(503, "notConfigured")
+    guard: AdminGuard = request.app.state.admin_guard
+    sender = request_client_key(request.scope, settings.FORWARDED_FOR_CLIENT_POSITION)
+    if guard.is_blocked(sender):
+        raise BackendError(429, "rateLimited")
     scheme, _, presented = (authorization or "").partition(" ")
     matches = hmac.compare_digest(
         presented.strip().encode("utf-8"), expected.encode("utf-8")
     )
     if scheme.lower() != _BEARER or not matches:
+        guard.wrong_try(sender)
         raise BackendError(401, "unauthorized")
+    guard.right_token(sender)
 
 
 class AdminMetricsResponse(BaseModel):
@@ -81,7 +94,7 @@ class AdminMetricsResponse(BaseModel):
     "/admin/metrics",
     response_model=AdminMetricsResponse,
     dependencies=[Depends(require_admin)],
-    responses={status: {"model": ErrorResponse} for status in (401, 503)},
+    responses={status: {"model": ErrorResponse} for status in (401, 429, 503)},
 )
 async def admin_metrics(request: Request, response: Response) -> AdminMetricsResponse:
     """The counters' snapshot. ``async`` on purpose: it reads the counters
