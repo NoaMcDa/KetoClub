@@ -41,7 +41,7 @@ const TilePin _grill = TilePin(
 /// The address the map opens the grill's page and menu by.
 const VenueRef _grillRef = VenueRef(
   source: MenuSource.scan,
-  platformId: 'place_grill',
+  platformId: 'place/grill',
 );
 
 /// The bubble counting the grill's cell.

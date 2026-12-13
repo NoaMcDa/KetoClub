@@ -117,11 +117,11 @@ final class TilePin {
   final PinSource source;
 
   /// The pin as a [Restaurant] the map, its List and its filters read:
-  /// addressed `<source>/<id>` ([PinSource.menuSource]), with the score
+  /// addressed by the stored menu's own key ([refOfPin]), with the score
   /// and the green count and no other counts, dish count or time, which
   /// the restaurant's page reads when it opens.
   Restaurant toRestaurant() => Restaurant(
-    ref: VenueRef(source: source.menuSource, platformId: id),
+    ref: refOfPin(id, source),
     name: name,
     latitude: latitude,
     longitude: longitude,
@@ -290,4 +290,49 @@ final class ClusterTile {
 
   @override
   String toString() => 'ClusterTile($cell, ${clusters.length} clusters)';
+}
+
+/// The stored menu a pin's [id] stands for (D47's `restaurant_id`, read
+/// back by D48): the backend names a restaurant `place_<key>` for a menu
+/// keyed `place/<key>` (D46) and `ref_<source>_<key>` for any other, each
+/// key percent-encoded. This undoes that so the restaurant's page and menu
+/// are read at `/v1/restaurants/<source>/<key>`. A place's menus share one
+/// pin whatever their source, so a `place_` pin takes [source]'s
+/// [PinSource.menuSource] and the read tries the other source when that
+/// one is not found (`BackendRestaurantMapService.read`). An id that does
+/// not decode (a hashed `h_` id, or one from a newer backend) is kept as
+/// it is.
+VenueRef refOfPin(String id, PinSource source) {
+  const place = 'place_';
+  const other = 'ref_';
+  if (id.startsWith(place) && !id.startsWith('${place}h_')) {
+    final key = _decoded(id.substring(place.length));
+    if (key != null) {
+      return VenueRef(source: source.menuSource, platformId: 'place/$key');
+    }
+  } else if (id.startsWith(other)) {
+    final rest = id.substring(other.length);
+    final cut = rest.indexOf('_');
+    if (cut > 0 && !rest.startsWith('h_', cut + 1)) {
+      final named = MenuSource.values.where(
+        (s) => s.name == rest.substring(0, cut),
+      );
+      final key = _decoded(rest.substring(cut + 1));
+      if (named.isNotEmpty && key != null && key.isNotEmpty) {
+        return VenueRef(source: named.first, platformId: key);
+      }
+    }
+  }
+  return VenueRef(source: source.menuSource, platformId: id);
+}
+
+final RegExp _badEscape = RegExp('%(?![0-9A-Fa-f]{2})');
+
+String? _decoded(String text) {
+  if (_badEscape.hasMatch(text)) return null;
+  try {
+    return Uri.decodeComponent(text);
+  } on FormatException {
+    return null;
+  }
 }

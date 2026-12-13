@@ -111,7 +111,7 @@ void main() {
       // Assert
       expect(
         restaurant.ref,
-        const VenueRef(source: MenuSource.website, platformId: 'place_123'),
+        const VenueRef(source: MenuSource.website, platformId: 'place/123'),
       );
       expect(restaurant.name, 'גריל');
       expect(restaurant.score, 7.5);
@@ -119,6 +119,52 @@ void main() {
       expect(restaurant.greenCount, 12);
       expect(restaurant.dishCount, isNull);
       expect(restaurant.lastSeenAt, isNull);
+    });
+
+    test('reads a place pin back as its stored menu key', () {
+      // Act
+      final ref = refOfPin('place_osm:node%2F123', PinSource.pdf);
+
+      // Assert
+      expect(
+        ref,
+        const VenueRef(
+          source: MenuSource.scan,
+          platformId: 'place/osm:node/123',
+        ),
+      );
+    });
+
+    test('reads any other pin back with its own source and key', () {
+      // Act
+      final ref = refOfPin('ref_website_https%3A%2F%2Fa.co.il', PinSource.pdf);
+
+      // Assert
+      expect(
+        ref,
+        const VenueRef(
+          source: MenuSource.website,
+          platformId: 'https://a.co.il',
+        ),
+      );
+    });
+
+    test('keeps an id it cannot read back as it is', () {
+      for (final id in <String>[
+        'place_h_abc',
+        'ref_scan_h_abc',
+        'ref_nosuch_x',
+        'ref_scan_',
+        'place_%E0%A4',
+        'place_%zz',
+        'other',
+      ]) {
+        expect(
+          refOfPin(id, PinSource.website),
+          VenueRef(source: MenuSource.website, platformId: id),
+          reason: id,
+        );
+      }
     });
 
     test('an unscored pin becomes a restaurant with no green count', () {

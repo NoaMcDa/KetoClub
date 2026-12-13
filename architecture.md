@@ -5960,7 +5960,9 @@ test fails above 9 reads for opening the map.
    removed down to 360 (a tile of 50 pins is about 7 KB). A body that does
    not read, or names another cell, is a bad response and is not kept.
 7. **The restaurants route stays.** It reads a restaurant's own page and
-   menu (`GET /v1/restaurants/{source}/{id}`, now with the pin's id), and,
+   menu (`GET /v1/restaurants/{source}/{key}`, the stored menu's key read back
+   from the pin's id by `refOfPin`: D47 names a restaurant `place_<key>` for
+   a `place/<key>` menu and `ref_<source>_<key>` for any other), and,
    **only when a tiles route answers 404** (a backend older than D47, or
    with the routes switched off), the visible box as before, for the rest
    of the session. With no backend URL nothing changes: the tiles client

@@ -1120,9 +1120,11 @@ Built, but not confirmed end to end, and not to be reported as done:
 - **The map's tiles (D48) have never met a server.** The client is proven
   against mocked HTTP, the cache against a temporary Hive box, the
   controller, screen and `map_tiles_flow_test` against fakes; the routes
-  are D47's, built at the same time on another branch. Whether the server
-  answers a pin's page at `GET /v1/restaurants/{source}/place_<id>` is a
-  guess the contract does not settle.
+  are D47's, built at the same time on another branch. A pin's id is
+  read back into its stored menu's key (`refOfPin`: `place_<key>` is
+  `place/<key>`, `ref_<source>_<key>` is that source and key, both
+  percent-decoded, as D47's `restaurant_id` encodes them), and a `place/`
+  page not found under one source is read under the other once.
 
 - **The Gemini items are moot (D32, D34).** The 2026-09-28 smoke test (#165),
   the phones' never-run direct client (D17) and the never-sent image request
