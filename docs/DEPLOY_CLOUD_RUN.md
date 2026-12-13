@@ -274,6 +274,13 @@ indexes and TTL policies in the background, in minutes; a TTL policy
 deletes an expired document within a day or so, not to the second. Safe to
 run again.
 
+It also protects the data (D52): **delete protection** on the database (it
+cannot be deleted until the protection is turned off, section 11), and a
+**weekly backup kept 4 weeks** (`FIRESTORE_BACKUP_RETENTION=4w` in
+`config.sh`; the day is `FIRESTORE_BACKUP_DAY`, Sunday UTC by default, and
+Google picks the hour). Firestore allows one weekly schedule per database;
+a rerun keeps it and sets its retention. Section 13 is the restore drill.
+
 ### Step 4. Build the image with Keton inside
 
 ```bash
@@ -336,6 +343,20 @@ If the script warns that it could not grant Cloud Billing publish access on
 the topic: Billing → Budgets & alerts → `ketoclub-monthly-cap` → Manage
 notifications → "Connect a Pub/Sub topic to this budget" →
 `ketoclub-budget`, then save.
+
+### Step 7b. Email alerts
+
+```bash
+ALERT_TEST=yes deploy/cloud-run/alerts_setup.sh '<the owner's email address>'
+```
+
+The address is typed here (or exported as `ALERT_EMAIL`) and never written
+to git. This creates one email notification channel and three alerting
+policies, and adds the channel to the budget, so the 50%, 90% and 100%
+emails reach that address too. `ALERT_TEST=yes` writes one made-up
+admin-block line to the service's log: an email titled "ketoclub admin
+blocked" should arrive within minutes. Section 12 explains each alert.
+Safe to run again.
 
 ### Step 8. Test the switch
 
@@ -448,8 +469,27 @@ Added 2026-12-13 (D47, Firestore), on the same kind of machine:
   Firestore store's own tests pass on the real client. CI runs them
   (`Backend store on the Firestore emulator`).
 
+Added 2026-12-13 (D52, controls 7 and 8), on the same kind of machine:
+
+- `check.sh` runs `firestore_setup.sh` and the new `alerts_setup.sh`
+  against the stand-in: delete protection on a new and an existing
+  database, the weekly 4-week backup created once and updated after;
+  the email channel made from a file (the address on no command line), the
+  three policies created and then updated, the budget given the channel
+  with its topic kept, `install_cost_cap.sh` keeping the channel on a
+  rerun, and the test line. Flag names were checked against `gcloud`
+  570.0.0's help, except `gcloud beta monitoring channels`, which is not
+  installed on that machine and was checked against its reference page.
+
 Not verified, and not to be reported as done:
 
+- **No alert has been sent and no backup taken or restored.** Whether the
+  admin-block filter matches the backend's real line depends on the text
+  the hardening change (control 4) logs: the policy matches `admin blocked`
+  in a plain-text line, or as a structured line's `event` or `message`
+  (`ALERT_ADMIN_BLOCK_TEXT` in `config.sh`). The request-count filters,
+  the budget's email channel and the restore drill (section 13) are
+  unobserved.
 - **No real Firestore database has been created or used.** The emulator
   enforces no security rules, indexes, TTL policies, IAM or quotas; the
   rules REST calls, the admin API PATCH, `roles/datastore.user` being enough,
@@ -496,10 +536,136 @@ gcloud functions delete ketoclub-cost-cap --region me-west1
 gcloud run services delete ketoclub-backend --region me-west1
 gcloud pubsub topics delete ketoclub-budget
 gcloud artifacts repositories delete ketoclub --location me-west1
+gcloud firestore databases update --database '(default)' --no-delete-protection
 gcloud firestore databases delete --database '(default)'   # every stored menu and prediction
+gcloud firestore backups list --location me-west1           # backups outlive the database:
+                                                            # gcloud firestore backups delete <id> --location me-west1
+gcloud monitoring policies list --filter 'userLabels.app=ketoclub' --format 'value(name)'
+                                                            # then: monitoring policies delete <name>
+gcloud beta monitoring channels list --filter 'displayName="ketoclub-owner-email"' --format 'value(name)'
+                                                            # then: beta monitoring channels delete <name>
 ```
 
 or delete the whole project: `gcloud projects delete ketoclub-prod`.
+
+## 12. Email alerts (D52)
+
+`deploy/cloud-run/alerts_setup.sh` (step 7b) makes one email notification
+channel, `ketoclub-owner-email`, for the address it is given, and these
+alerts to it. Thresholds are constants in `config.sh`.
+
+| Alert | Condition | Kind |
+|---|---|---|
+| **ketoclub admin blocked** | The backend logs that an address was blocked from `/v1/admin/*` after repeated wrong tokens (control 4). At most one email each 5 minutes | Log match on the service's log: `admin blocked` in a plain-text line, or a structured line's `event` or `message` |
+| **ketoclub 429 flood** | More than **100** replies `429` in 5 minutes | Cloud Run's `run.googleapis.com/request_count`, `response_code="429"`: the backend's own rate limits and Cloud Run's "no available instance" both count |
+| **ketoclub 5xx burst** | More than **20** replies `5xx` in 5 minutes | The same metric, `response_code_class="5xx"` |
+| **Budget** | 50%, 90% and 100% of the month's budget | The cost cap's budget (step 7), with the channel added to its recipients; at 100% the kill switch acts too |
+
+**What they cost.** Alerting is free today. "Starting no sooner than
+September 1, 2027", Cloud Monitoring charges "$0.35 per month for each
+metric reference in an alerting policy" and "$0.50 per 1,000,000 points
+returned"; "Log-match conditions return no points"
+([observability pricing](https://cloud.google.com/products/observability/pricing),
+read 2026-12-13). So the admin-block alert and the budget emails stay free,
+and the two request-count alerts would cost about **$0.70 a month**
+(**estimate**; their points returned, one series each every evaluation,
+are far below a million a month). A count cannot be a log match, which
+fires on each matching line, so those two reference a metric; Cloud Run's
+own request count costs nothing to collect. To keep everything free after
+that date, delete the two policies and rely on the budget and the kill
+switch.
+
+**What an email means.**
+- *admin blocked*: someone guessed at the operator token. The block lifts
+  itself in 15 minutes. If it was not you, give the secret a new value
+  (step 5) and redeploy.
+- *429 flood*: a client is past the rate limits, or the one instance is
+  full (section 5). Read the request log; the kill switch still bounds the
+  bill.
+- *5xx burst*: the backend is failing. `gcloud run services logs read
+  ketoclub-backend --region me-west1`.
+- *Budget*: as section 1.
+
+Monitoring closes a request-count incident once its count is back under
+the line, and an admin-block one 30 minutes after it opened
+(`autoClose`), so a new block emails again. Budget emails also go to the
+billing account's administrators and users, as before.
+
+## 13. Restoring Firestore from a backup (the drill)
+
+What a backup holds: "all data and index configurations at that point in
+time"; it "does not contain database time to live policies or Firebase
+Security Rules". A restore always makes a **new** database ("You cannot
+use a database ID that is already in use"), in the backup's location, and
+"Deleting the source database does not automatically delete related
+backups" ([backups](https://docs.cloud.google.com/firestore/native/docs/backups)).
+Backups and restores have no free quota: storage is billed per GiB and a
+restore at $0.20 per GiB ([Firestore pricing](https://cloud.google.com/firestore/pricing));
+for a store of a few megabytes that is fractions of a cent (**estimate**).
+
+**The drill, once after the first backup exists and then every few months**
+(about 15 minutes, from Cloud Shell in the repository):
+
+1. Find the newest backup:
+
+   ```bash
+   gcloud firestore backups list --location me-west1 \
+     --format 'table(name, database, snapshotTime, state)'
+   ```
+
+   Its `state` should be `READY`. No backup a week after step 3b means the
+   schedule is not running: `gcloud firestore backups schedules list
+   --database '(default)'`.
+2. Restore it into a drill database:
+
+   ```bash
+   gcloud firestore databases restore \
+     --source-backup projects/PROJECT_ID/locations/me-west1/backups/BACKUP_ID \
+     --destination-database restore-drill
+   gcloud firestore operations list --database restore-drill   # until it is done
+   ```
+
+3. Compare the counts of the live database and the drill (Cloud Shell's
+   own sign-in reads both; a count costs one read per 1,000 documents):
+
+   ```bash
+   uv run --no-project --with google-cloud-firestore python - \
+     "$(gcloud config get-value project)" '(default)' restore-drill <<'PY'
+   import sys
+   from google.cloud import firestore
+   groups = ["restaurants", "menus", "map_tiles", "map_clusters", "analysis_cache", "predictions"]
+   for database in sys.argv[2:]:
+       client = firestore.Client(project=sys.argv[1], database=database)
+       counts = {g: client.collection_group(g).count().get()[0][0].value for g in groups}
+       print(database, counts)
+   PY
+   ```
+
+   The drill's counts should be the live ones as of the backup's
+   `snapshotTime`: equal, or a little lower where the live store has grown
+   since.
+4. Delete the drill database (it has no delete protection):
+
+   ```bash
+   gcloud firestore databases delete --database restore-drill
+   ```
+
+5. Write the date and the counts in the operations log of your choice.
+
+**A real recovery** uses the same restore into a new database, for example
+`ketoclub-restored`, then gives it what the backup lacks and points the
+service at it:
+
+```bash
+FIRESTORE_DATABASE=ketoclub-restored deploy/cloud-run/firestore_setup.sh   # rules, TTL, protection, its own weekly backup
+FIRESTORE_DATABASE=ketoclub-restored deploy/cloud-run/deploy_service.sh      # or IMAGE=<the image now serving>
+```
+
+Every later run of either script needs the same `FIRESTORE_DATABASE` (or
+change its default in `config.sh` in a reviewed commit). The old database
+can stay, protected, until the new one is trusted. Anything written after
+the backup's `snapshotTime` is lost; the shared menus come back as phones
+upload them again, and the analysis cache refills by itself.
 
 ## Sources
 
@@ -521,3 +687,14 @@ earlier date in December or October 2026).
 - Cloud Run URLs: <https://docs.cloud.google.com/run/docs/triggering/https-request>
 - Cloud Shell: <https://docs.cloud.google.com/shell/docs/how-cloud-shell-works>
 - Keton's needs: `docs/KETON_HOSTING_FIT.md` (#537), `docs/KETON_BUDGET.md` (#532, #552)
+
+Added 2026-12-13 (D52):
+
+- Firestore backups, schedules and restore: <https://docs.cloud.google.com/firestore/native/docs/backups>
+- `gcloud firestore backups schedules create`: <https://docs.cloud.google.com/sdk/gcloud/reference/firestore/backups/schedules/create>
+- Firestore pricing (backups, restores): <https://cloud.google.com/firestore/pricing>
+- Log-based alerting policies: <https://docs.cloud.google.com/logging/docs/alerting/log-based-alerts>
+- `gcloud beta monitoring channels create`: <https://docs.cloud.google.com/sdk/gcloud/reference/beta/monitoring/channels/create>
+- Budget email recipients through Monitoring channels: <https://docs.cloud.google.com/billing/docs/how-to/budgets-notification-recipients>
+- Alerting costs: <https://docs.cloud.google.com/monitoring/alerts/cost-control>, <https://cloud.google.com/products/observability/pricing>
+- Cloud Run's request count in a filter: <https://docs.cloud.google.com/stackdriver/docs/solutions/slo-monitoring/sli-metrics/req-resp-metrics>

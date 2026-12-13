@@ -1,9 +1,10 @@
 # Release checklist
 
 What a release verifies by hand: CI, the backend smoke test, real fixtures,
-the two release builds, and a walk of the core flows on real devices. This
-is a checklist, not a design document; see `architecture.md` for the design
-and `HANDOFF.md` for what is still unfinished.
+the two release builds, a security review, and a walk of the core flows on
+real devices. This is a checklist, not a design document; see
+`architecture.md` for the design and `HANDOFF.md` for what is still
+unfinished.
 
 The model check used to be `tool/measure_model_latency.dart` against
 OpenRouter, then a Gemini smoke curl and a phone with its own Gemini key
@@ -16,7 +17,8 @@ release runbook (`docs/MODEL_RELEASE.md`).
 ### CI
 
 - [ ] `main` is green on all required checks: `backend`, `quality`, `test`,
-      `integration`, `build (web)`, `build (apk)`.
+      `integration`, `build (web)`, `build (apk)`, `security` ("Security
+      scanning", D52; see "Security review" below).
 - [ ] The `ios` job (builds `flutter build ios --release --no-codesign`) is
       green on the latest push to `main`. It only runs on push to `main`,
       not on pull requests, so check it separately after merging.
@@ -119,6 +121,29 @@ adapter or mapper, and carry any change of shape into the invented fixtures.
       --fatal-warnings`, the full test suite, and the 80% coverage gate.
 - [ ] `backend/check.sh` passes: `ruff check`, `ruff format --check`, `mypy
       app` (strict), and `pytest --cov=app --cov-fail-under=80`.
+
+### Security review (D52)
+
+Before every store release, App Store or Google Play, with
+[`docs/SECURITY.md`](SECURITY.md) open:
+
+- [ ] The "Security scanning" CI job is green on the commit being
+      released: gitleaks over the whole history, pip-audit over
+      `backend/uv.lock`, osv-scanner over `pubspec.lock`. Read every
+      allow-list entry added since the last release (`.gitleaks.toml`, the
+      pip-audit `ignored` list in `ci.yml`, `osv-scanner.toml`) and check
+      its reason still holds; delete any whose `ignoreUntil` has passed or
+      whose advisory now applies.
+- [ ] Rerun the audit table ("The audit of 2026-12-13"): check each row
+      against the code as it is now, add a row for anything new that takes
+      input from outside (a route, an upload, a sign-in, a fetch), and
+      write the date of this review under the table.
+- [ ] Go through "Still open": anything fixed moves to "What D52
+      changes" or the audit table; anything newly known is added, with
+      what it would cost to close.
+- [ ] Every item in "The owner's tasks" is done or, for this release,
+      knowingly left (say which in the release notes' own record).
+- [ ] No open private vulnerability report is unanswered.
 
 ## 2. Device test matrix
 

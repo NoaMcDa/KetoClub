@@ -40,6 +40,28 @@ FIRESTORE_DATABASE="${FIRESTORE_DATABASE:-(default)}"
 # me-west1, beside the service: no cross-region traffic, and Firestore's
 # free tier (50,000 reads, 20,000 writes a day) applies in it.
 FIRESTORE_LOCATION="${FIRESTORE_LOCATION:-${REGION}}"
+# Its protection (D52, control 7): delete protection on, and one weekly
+# backup kept four weeks (Firestore keeps at most 14). A backup is a full
+# copy of the data and its index configuration, not of the rules or the
+# TTL policies (docs/DEPLOY_CLOUD_RUN.md, "Restoring Firestore").
+readonly FIRESTORE_BACKUP_RETENTION=4w
+# The day of the week (UTC) the backup is taken; Google picks the hour.
+FIRESTORE_BACKUP_DAY="${FIRESTORE_BACKUP_DAY:-SUN}"
+
+# --- Email alerts (D52, control 8) ---------------------------------------------
+# alerts_setup.sh: one email notification channel for the owner and three
+# alerting policies. The address itself is never here or anywhere in git:
+# it is given to the script as an argument or as $ALERT_EMAIL.
+ALERT_CHANNEL_NAME="${ALERT_CHANNEL_NAME:-ketoclub-owner-email}"
+ALERT_POLICY_PREFIX="${ALERT_POLICY_PREFIX:-ketoclub}"
+# The text of the backend's warning line when an IP is blocked from
+# /v1/admin/* (control 4). Matched as a substring of a plain-text line, or
+# as a structured line's "event" or "message" field.
+readonly ALERT_ADMIN_BLOCK_TEXT="admin blocked"
+# More than this many replies of each kind in one window sends an email.
+readonly ALERT_429_THRESHOLD=100
+readonly ALERT_5XX_THRESHOLD=20
+readonly ALERT_WINDOW=300s
 
 # --- The cap (constants; #666) ------------------------------------------------
 # At most one instance: the worst month is one instance busy every second
@@ -98,9 +120,12 @@ DEPLOY_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BACKEND_DIR="$(cd "${DEPLOY_DIR}/../../backend" && pwd)"
 
 export MAX_INSTANCES MIN_INSTANCES CPU MEMORY CONCURRENCY REQUEST_TIMEOUT
+export FIRESTORE_BACKUP_RETENTION ALERT_ADMIN_BLOCK_TEXT ALERT_429_THRESHOLD \
+  ALERT_5XX_THRESHOLD ALERT_WINDOW
 export PROJECT_ID REGION FUNCTION_REGION SERVICE REPOSITORY IMAGE_NAME \
   RUNTIME_SA_NAME CAP_SA_NAME BUILDER_SA_NAME BUDGET_TOPIC BUDGET_NAME \
   KILL_SWITCH_FUNCTION ADMIN_TOKEN_SECRET FIRESTORE_DATABASE FIRESTORE_LOCATION \
+  FIRESTORE_BACKUP_DAY ALERT_CHANNEL_NAME ALERT_POLICY_PREFIX \
   BUNDLE_VERSION \
   BUNDLE_SHA256 BUNDLE_PATH_IN_IMAGE KILL_SWITCH_MODE KILL_SWITCH_DRY_RUN \
   REGISTRY_HOST IMAGE_REPO RUNTIME_SA CAP_SA BUILDER_SA DEPLOY_DIR BACKEND_DIR
