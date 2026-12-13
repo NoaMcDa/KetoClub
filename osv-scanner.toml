@@ -1,0 +1,16 @@
+# osv-scanner configuration for KetoClub (architecture.md D52, control 9).
+#
+# CI's "Security scanning" job checks pubspec.lock against the OSV database
+# with this file. A finding fails the job. The allow list below is empty:
+# on 2026-12-13 no advisory applied to any locked Dart package.
+#
+# To allow a known false positive (an advisory that does not reach this
+# app, for example in a code path KetoClub never calls), add a block and
+# write why, and when to look again:
+#
+#   [[IgnoredVulns]]
+#   id = "GHSA-xxxx-xxxx-xxxx"
+#   ignoreUntil = 2027-06-30
+#   reason = "Why this advisory does not reach KetoClub."
+#
+# A real vulnerability is fixed by upgrading the package, never listed here.

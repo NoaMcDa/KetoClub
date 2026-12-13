@@ -265,6 +265,20 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 > `SupportOfferStore` when it appears, never shown again. Tips and Premium
 > never share a prompt. No store product exists and no real purchase has run
 > (`docs/TIPS_SETUP.md`).
+> **D52 (2026-12-13; branches `claude/security-hardening`, `-app-check`,
+> `-cloud`, `-report`) adds ten security controls before the cloud goes
+> live**, ranked by the owner as the bill, the map's integrity, a
+> contributor's privacy, then availability: security headers on every
+> reply, a per-IP rate limit (memory only), App Check (`APP_CHECK_MODE`,
+> `off` by default, `enforce-writes` refuses unattested contributions), an
+> `ADMIN_TOKEN` of 32+ characters with a per-IP lock-out, revoked sign-ins
+> refused on account writes, Firestore delete protection and weekly
+> backups, email alerts, a CI "Security scanning" job (gitleaks over all
+> history, pip-audit, osv-scanner; allow lists with reasons in
+> `.gitleaks.toml`, the job and `osv-scanner.toml`) and `docs/SECURITY.md`
+> with a release step in `docs/RELEASE.md`. Still no IP, install id, token,
+> uid or email in a log line or record. Nothing has run on real Google
+> Cloud.
 >
 > **D32 (#557; Part A backend `claude/keton-557a`, Part B app
 > `claude/keton-557b`) removes Gemini completely.** The owner, 2026-12-02:
@@ -1394,7 +1408,7 @@ Built, but not confirmed end to end, and not to be reported as done:
    is Phase 3's remaining milestone (community database, reviews, submissions;
    `backend_plan.md` §5 milestone C, issues #105–#108) and the token-free
    scan reader's next steps (D33: photographs, the app's upload size, a scan
-   rate limit before hosting). §14 has the decisions log D1–D44, §17 the open
+   rate limit before hosting). §14 has the decisions log D1–D52, §17 the open
    questions with the default the code follows.
 3. The convention documents: `PR_CONVENTIONS.md`, `ISSUE_CONVENTIONS.md`,
    `MILESTONE_CONVENTIONS.md`, `UNIT_TEST_CONVENTIONS.md`, `FLOW_TEST_CONVENTIONS.md`.

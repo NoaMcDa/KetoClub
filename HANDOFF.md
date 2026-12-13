@@ -33,6 +33,17 @@ request.
 
 ## What shipped
 
+**D52 — Ten security controls (2026-12-13, four pull requests on branches
+`claude/security-hardening`, `-app-check`, `-cloud` and `-report`).** Read
+`architecture.md` D52 and `docs/SECURITY.md`: the audit of 2026-12-13, the
+controls, what is still open, the owner's tasks (two-factor sign-in, GitHub
+push protection and private vulnerability reporting, a 32+ character admin
+token, App Check registration) and how to report a vulnerability. CI's
+"Security scanning" job fails on a leaked secret anywhere in history or a
+known-vulnerable locked dependency; fix by upgrading, and allow-list only a
+finding that does not reach KetoClub, with its reason. Nothing has run on
+real Google Cloud.
+
 **D44 — The restaurant map is the first tab (#653, #654, #661, branch
 `claude/map-main-page`).** Read `architecture.md` D44. The tabs are Map,
 Scan, Recent, Settings. `MapScreen` shows the shared menu store's
@@ -1190,7 +1201,7 @@ this is the short list.
 
 ## Where the reasoning lives
 
-- `architecture.md` §14 — the decisions log, now D1 to D39, each
+- `architecture.md` §14 — the decisions log, now D1 to D52, each
   recording what was decided, why, and what it supersedes. The `(Phase 1)` markers throughout
   were added across both waves of that work. D10 was rewritten in place, not
   appended to: it first recorded that a connectivity pre-check was deliberately
@@ -1202,7 +1213,9 @@ this is the short list.
   (Phase 2, issue #41/#42) records what a Discovery venue card may claim before
   its menu is opened — a score and counts only for venues already cached on the
   device, nothing fetched on load or scroll.
-- D44 (`architecture.md` §14) is the newest entry: the restaurant map is
+- D52 (`architecture.md` §14) is the newest entry: ten security controls
+  before the cloud goes live; `docs/SECURITY.md` is its working list.
+- D44 (`architecture.md` §14): the restaurant map is
   the first tab, Discovery moved to `/explore`.
 - D43 (`architecture.md` §14): Keton 0.5.1 serves, 0.4
   is the rollback (#538). D42: no consent banner,

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # The backend's Firestore (D47): the database, its security rules, its
-# index exemptions and its TTL policies, and the service's right to use it.
+# index exemptions and its TTL policies, and the service's right to use it;
+# its delete protection and weekly backup (D52).
 # Safe to run again. Run from Cloud Shell after setup.sh:
 #
 #   deploy/cloud-run/firestore_setup.sh
@@ -30,7 +31,31 @@ else
   gcloud firestore databases create --project "${PROJECT_ID}" \
     --database "${FIRESTORE_DATABASE}" \
     --location "${FIRESTORE_LOCATION}" \
-    --type firestore-native
+    --type firestore-native \
+    --delete-protection
+fi
+
+say "delete protection and a weekly backup kept ${FIRESTORE_BACKUP_RETENTION} (D52)"
+# A protected database cannot be deleted until the protection is turned
+# off (docs/DEPLOY_CLOUD_RUN.md, "Removing everything"). Set on every run,
+# so a database made before this line is protected too.
+gcloud firestore databases update --project "${PROJECT_ID}" \
+  --database "${FIRESTORE_DATABASE}" --delete-protection --quiet
+# Firestore allows one weekly schedule per database: keep it, with this
+# retention, or make it. Its day cannot be changed in place (delete the
+# schedule to move it). Backups outlive a deleted database.
+schedule="$(gcloud firestore backups schedules list --project "${PROJECT_ID}" \
+  --database "${FIRESTORE_DATABASE}" --filter 'weeklyRecurrence:*' \
+  --format 'value(name)' | head -n 1)"
+if [[ -n "${schedule}" ]]; then
+  gcloud firestore backups schedules update --project "${PROJECT_ID}" \
+    --database "${FIRESTORE_DATABASE}" --backup-schedule "${schedule##*/}" \
+    --retention "${FIRESTORE_BACKUP_RETENTION}"
+else
+  gcloud firestore backups schedules create --project "${PROJECT_ID}" \
+    --database "${FIRESTORE_DATABASE}" \
+    --recurrence weekly --day-of-week "${FIRESTORE_BACKUP_DAY}" \
+    --retention "${FIRESTORE_BACKUP_RETENTION}"
 fi
 
 say "the service may read and write documents (roles/datastore.user only)"
