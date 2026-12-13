@@ -2413,6 +2413,12 @@ should not reach a log or a widget, even with no bearer token left to leak.
 
 ## 11. Security and privacy
 
+**D52 (2026-12-13) adds ten security controls** (headers, a per-IP limit,
+App Check, the admin token's length and lock-out, revoked sign-ins,
+Firestore backups, alerts, CI scanning, a security record); the audit
+behind them, what is still open and how to report a vulnerability are in
+`docs/SECURITY.md`.
+
 **Since D32 (#557) nothing leaves the device for Google.** No client or server
 holds a Gemini key: `ApiKeyStore`, `SecureApiKeyStore` and the
 `flutter_secure_storage` dependency are deleted, and so is Settings' "Gemini
@@ -6333,6 +6339,89 @@ re-announced when it clears. The first-dish moment is the only unprompted
 offer, so a person who never marks a dish never hears of Support unless
 they open About.
 
+### D52 — Ten security controls before the cloud goes live
+
+*(Amends D47's deployment, D50's `require_user` and §18.5's CI. Approved by
+the owner on 2026-12-13; built in four pull requests into
+`claude/keton-epic`: hardening (`claude/security-hardening`), app-check
+(`claude/security-app-check`), cloud (`claude/security-cloud`) and report
+(`claude/security-report`). The working list is `docs/SECURITY.md`.)*
+
+**Why.** The backend is about to go on the public internet (#666) with a
+shared map people can write to (D46, D47) and accounts (D50). An audit of
+2026-12-13 found the basics in place (no keys in code, `ADMIN_TOKEN` in
+Secret Manager, Firebase tokens verified on the server, CORS, the Host
+check, a website reader that fetches public hosts only, Firestore rules
+that deny every client, every change through a pull request) and named
+the gaps. The owner ranked what must not happen: **a bill she cannot pay,
+then the map being changed by someone else, then a contributor's privacy,
+then availability.** Each control below answers one of these for no
+monthly cost.
+
+**What was decided.**
+
+1. **Security headers** on every backend reply (`nosniff`, HSTS for a
+   year, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, a CSP of
+   `default-src 'none'; frame-ancestors 'none'`), one middleware in
+   `main.py`, a test over every route.
+2. **A per-IP rate limit**, about 120 requests a minute (a setting), beside
+   the install-id bucket, the same for everyone (no Premium tier). The IP
+   is the `X-Forwarded-For` entry Cloud Run's front end appends, not one a
+   client wrote (which entry is a setting, unverified on real Cloud Run),
+   held in memory for the window only. Over it: `429 rateLimited`.
+3. **App Check.** The phone sends a short-lived token in
+   `X-Firebase-AppCheck`; the server verifies it with firebase-admin.
+   `APP_CHECK_MODE`: `off` (default), `monitor` (count, refuse nothing) or
+   `enforce-writes` (`POST /v1/menus` and future contributions without a
+   valid token: 401). Reads and scans stay open.
+4. **The admin token.** No start with an `ADMIN_TOKEN` under 32
+   characters; five wrong tries from one IP in 15 minutes block it from
+   `/v1/admin/*` for 15 minutes (429), each block one warning log line with
+   no IP and no token.
+5. **Two-factor sign-in** on the owner's accounts, by passkey or
+   authenticator, not SMS (her task).
+6. **Revoked sign-ins.** `require_user` asks Firebase (`check_revoked`) on
+   every account write and on deletion; reads keep the local check.
+   Revoked: 401, and the app signs the person out.
+7. **Firestore protection.** `firestore_setup.sh` turns on delete
+   protection and a weekly backup kept four weeks;
+   `docs/DEPLOY_CLOUD_RUN.md` has a restore drill.
+8. **Email alerts** to the owner: an admin block (4's log line), more than
+   100 `429` in 5 minutes, more than 20 `5xx` in 5 minutes, the budget at
+   50% and 90%, made by a script in `deploy/cloud-run/`, log-match
+   conditions where possible.
+9. **Scanning in CI.** A "Security scanning" job runs gitleaks over every
+   commit of every branch, pip-audit over `backend/uv.lock` and
+   osv-scanner over `pubspec.lock`, each pinned to one release. A finding
+   fails the job; a false positive goes in an allow list with its reason
+   (`.gitleaks.toml`, the job's pip-audit list, `osv-scanner.toml`). Its
+   first run fixed `certifi` (PYSEC-2026-4320) and allow-listed four
+   made-up test values.
+10. **A security record and a release step.** `docs/SECURITY.md` (the
+    audit, these controls, what is still open, the owner's tasks, how to
+    report a vulnerability through GitHub's private reporting);
+    `docs/RELEASE.md` reviews it before every store release.
+
+The privacy rule holds throughout: no IP, install id, token, uid or email
+in any log line or stored record, and a test pins it for every control
+that sees an IP or a token.
+
+**Cost.** Nothing a month today: alerting is free until at least
+2027-09-01, then $0.35 a month per metric reference (hence log-match
+conditions); the backups are billed as Firestore storage, small at this
+size. App Check adds a token fetch to a phone's write. A person behind a
+shared address (a large office, a carrier's NAT) shares one per-IP bucket.
+
+**Not verified, and still open.** Nothing has run on real Google Cloud:
+the `X-Forwarded-For` entry, real App Check tokens, the backup and its
+restore, and the alerts are proven by tests and stand-ins only, and
+osv-scanner's first real query is CI's (the sandbox could not reach the
+OSV database; pub.dev's advisories were checked instead). Left open on
+purpose: a flood can still slow the one instance (Cloud Armor is not
+free); App Check can be beaten on a rooted phone; the admin token is a
+shared secret on the public internet (IAM later); the web build's CSP
+waits for its hosting.
+
 ---
 
 ## 15. Testing strategy
@@ -6902,6 +6991,7 @@ protection: nothing merges red, and nothing merges without a review.
 | `integration` | waits for the four shards; green only if all four are | one stable check name for the shards |
 | `build` | `flutter build web --release` · `flutter build apk --debug` · `flutter build apk --release` (R8 shrinking, debug-signed) | the app still compiles for the shipping targets |
 | `ios` | `flutter build ios --no-codesign` on macOS, on every pull request and push | catches iOS-only breakage before it merges |
+| `security` | gitleaks over every commit of every branch · `uv export` then pip-audit over `backend/uv.lock` · osv-scanner over `pubspec.lock`; each tool pinned, binaries sha256-checked | a leaked secret or a known-vulnerable dependency fails the build (D52; allow lists with reasons in `.gitleaks.toml`, the job, `osv-scanner.toml`) |
 
 Conventions:
 
@@ -6920,6 +7010,9 @@ Conventions:
   `uv sync --locked`.
 - Dependencies are updated by a scheduled bot pull request (`.github/dependabot.yml`, weekly), which goes through the
   same checks as any other.
+- A known vulnerability is fixed by upgrading the locked version, never by an
+  allow-list entry; an entry is for a finding that does not reach KetoClub,
+  and carries its reason (D52, `docs/SECURITY.md`).
 
 ### 18.6 Definition of Done for a pull request
 

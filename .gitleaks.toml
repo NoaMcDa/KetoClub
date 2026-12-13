@@ -1,0 +1,46 @@
+# gitleaks configuration for KetoClub (architecture.md D52, control 9).
+#
+# CI's "Security scanning" job runs gitleaks over the whole git history of
+# every branch with this file. It keeps gitleaks' default rules and adds an
+# allow list for the test values below, which gitleaks' generic-api-key rule
+# reads as keys. None is a secret: each is a made-up string written into a
+# test. Each entry matches that exact value and nothing else, so a real key
+# added anywhere, the same test files included, is still reported.
+#
+# An entry names its value only, never its file: gitleaks 8.30 skips a whole
+# file when an allow list names its path, even with condition = "AND" and a
+# value beside it (tried on 2026-12-13), which would hide a real key there.
+#
+# To add an entry: run gitleaks locally (docs/SECURITY.md, "Scanners"),
+# confirm the finding is not a credential, add one [[allowlists]] block
+# with the exact value and its file, and write the reason in its
+# description. A real secret is never allow-listed: rotate it, then remove
+# it from history only if the owner decides to.
+
+title = "KetoClub"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = """A made-up install id (32 hex characters) seeded into \
+the stand-in preferences by the install id store's test. An install id is \
+a random anonymous id used for rate limiting, not a credential."""
+regexes = ['''^A1B2C3D4E5F60718293A4B5C6D7E8F90$''']
+
+[[allowlists]]
+description = """A fake key in the test of the phone's direct language \
+model client, deleted with that client by D32. It never was a key: it is \
+too short and carries the words test-key. It stays in git history only."""
+regexes = ['''^AIza-test-key-0123456789$''']
+
+[[allowlists]]
+description = """A fake OpenRouter key that the logger's redaction test \
+feeds in to prove it is replaced by [REDACTED]. Made up for the test."""
+regexes = ['''^sk-or-v1-abcdefghijklmnop$''']
+
+[[allowlists]]
+description = """A scanned menu's cache key (scan/ and a content \
+fingerprint, D23) asserted by the backend's model test. A menu address, \
+not a credential."""
+regexes = ['''^scan/9f3a5c0e1b2d4f60$''']
