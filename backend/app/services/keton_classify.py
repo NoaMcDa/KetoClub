@@ -60,8 +60,9 @@ The steps, in order:
    :func:`app.services.classify.classify` counts the answer itself.
 9. **Log** (#535): just before returning, each dish Keton decided (a
    ``notADish`` too, not a dish that did not validate) is handed to
-   ``ClassifyContext.prediction_log`` as one record
-   (:func:`app.services.prediction_log.prediction_record`), unless its
+   ``ClassifyContext.prediction_log`` as one entry of the answer's one
+   document (:func:`app.services.prediction_log.prediction_documents`,
+   D47), unless its
    source is in ``PREDICTION_LOG_SKIP_SOURCES``. The hand-over returns at
    once and never raises. A cache hit and every rules answer log nothing:
    no new prediction was made. A batch skipped for its source, or whose
@@ -132,7 +133,7 @@ from app.services.classify import (
     rules_analysis,
     scrubbed,
 )
-from app.services.prediction_log import prediction_record
+from app.services.prediction_log import prediction_documents, prediction_record
 
 logger = logging.getLogger("ketoclub.classify")
 
@@ -222,12 +223,8 @@ async def classify_with_keton(
         options=None,
     )
 
-    cached = await run_in_threadpool(
-        analysis_cache.read_cached,
-        context.engine,
-        key,
-        settings.ANALYSIS_CACHE_TTL_SECONDS,
-        now,
+    cached = await context.analysis_cache.read(
+        key, settings.ANALYSIS_CACHE_TTL_SECONDS, now
     )
     if cached is not None and cached.engine == engine:
         served = await _served(cached, menu, options)
@@ -324,9 +321,7 @@ async def classify_with_keton(
         metrics.count_keton_fallback("invalid_analysis")
         return _rules(menu, options, "badResponse", now)
 
-    await run_in_threadpool(
-        analysis_cache.write_cached, context.engine, key, analysis, now
-    )
+    await context.analysis_cache.write(key, analysis, now)
     logger.info(
         "classify engine=keton dishes=%d unclassified=%d rules_dishes=%d",
         len(analysis.dishes),
@@ -500,9 +495,7 @@ async def finish_tail(
     if analysis is None:
         context.metrics.count_keton_fallback("invalid_analysis")
         return None
-    await run_in_threadpool(
-        analysis_cache.write_cached, context.engine, tail.key, analysis, moment
-    )
+    await context.analysis_cache.write(tail.key, analysis, moment)
     all_dishes = tail.menu.all_dishes()
     tail_ids = {all_dishes[index].id for index in tail.indexes}
     judged = [
@@ -568,11 +561,12 @@ def _log_predictions(
     decided: Sequence[Decision],
     now: datetime,
 ) -> None:
-    """Hand one record per decided dish to the prediction log (#535).
+    """Hand this answer's predictions to the log as one document (#535,
+    D47): one dish entry per decided dish.
 
     Builds nothing when the log is off or ``source`` is skipped; a skipped
-    batch is counted (#553). Never raises: a record that cannot be built is
-    one ``outcome=failed`` line, a failed batch in the counters, and the
+    batch is counted (#553). Never raises: a document that cannot be built
+    is one ``outcome=failed`` line, a failed batch in the counters, and the
     answer goes out unchanged.
     """
     sink = context.prediction_log
@@ -582,21 +576,26 @@ def _log_predictions(
         if source in context.settings.prediction_log_skip_sources:
             context.metrics.count_log_batch("skipped_source")
             return
-        created_at = now.astimezone(UTC)
-        records: list[dict[str, Any]] = [
+        dishes: list[dict[str, Any]] = [
             prediction_record(
                 dish_input=dish_input.model_dump(mode="json"),
                 logits={head: rows[row].tolist() for head, rows in logits.items()},
                 decision=decision,
                 bundle_version=version,
                 source=source,
-                created_at=created_at,
             )
             for row, (dish_input, decision) in enumerate(
                 zip(inputs, decided, strict=True)
             )
         ]
-        sink.record(records)
+        for document in prediction_documents(
+            dishes,
+            bundle_version=version,
+            source=source,
+            created_at=now.astimezone(UTC),
+            retention_days=sink.retention_days,
+        ):
+            sink.record(document)
     except Exception as error:  # noqa: BLE001 - the answer must go out regardless
         context.metrics.count_log_batch("failed")
         logging.getLogger("ketoclub.prediction_log").warning(

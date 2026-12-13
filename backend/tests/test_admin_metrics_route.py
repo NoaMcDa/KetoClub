@@ -2,7 +2,7 @@
 
 Keton runs over the fake runtime of ``test_classify_keton``, put in
 ``app.state.keton`` once the app has started; Wolt is a respx route; the
-prediction log writes to the fake store of ``test_prediction_log``. Nothing
+prediction log writes to the SQL store's ``predictions`` table. Nothing
 leaves the sandbox.
 """
 
@@ -20,7 +20,6 @@ from fastapi.testclient import TestClient
 
 from app.config import Settings
 from app.model.runtime_state import NO_BUNDLE, ModelReady
-from app.services import prediction_log
 from app.services.metrics import FALLBACK_CAUSES
 from tests.analysis_support import (
     GOOGLE_HOST,
@@ -32,14 +31,13 @@ from tests.analysis_support import (
 )
 from tests.reading_support import TextLine, text_pdf
 from tests.test_classify_keton import FakeRuntime
-from tests.test_prediction_log import FakeStore, _wait_for
+from tests.test_prediction_log import _stored, _wait_for
 
 # These menus are English and their subject is not the menu's language:
 # served as if an engine answered English (D40, ``conftest.english_served``).
 pytestmark = pytest.mark.usefixtures("english_served")
 
 _TOKEN = "an-operator-token-only-the-operator-knows"
-_URI = "mongodb://keton-user:s3cret-password@mongo.example.invalid:27017/?tls=true"
 _AUTH = {"Authorization": f"Bearer {_TOKEN}"}
 _OPTIONS = {"netCarbLimitGrams": 6, "dietaryConstraints": []}
 _DISHES = ("Steak with fries", "Pasta carbonara")
@@ -161,7 +159,7 @@ def test_the_right_token_is_200_with_the_snapshot() -> None:
         "menu_improvements",
         "photo_reader",
     }
-    # No MONGODB_URI: the null log, which reports itself not configured.
+    # PREDICTION_LOG_ENABLED unset: the null log, not configured.
     assert body["metrics"]["prediction_log"] == {
         "configured": False,
         "written_records": 0,
@@ -169,7 +167,6 @@ def test_the_right_token_is_200_with_the_snapshot() -> None:
         "dropped_batches": 0,
         "failed_batches": 0,
         "skipped_source_batches": 0,
-        "index_failed": 0,
         "last_written_at": None,
     }
 
@@ -317,18 +314,14 @@ def test_with_keton_off_a_menu_is_counted_as_a_rules_answer(
     _assert_nothing_personal(body)
 
 
-def test_the_prediction_log_block_counts_its_writes_and_names_no_uri(
+def test_the_prediction_log_block_counts_its_writes(
     upstream: respx.MockRouter,
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     google = upstream.route(host=GOOGLE_HOST).respond(500)
-    store = FakeStore()
-    monkeypatch.setattr(
-        prediction_log, "mongo_store_opener", lambda _settings: lambda: store
-    )
     app_settings = _keton_app(
-        MONGODB_URI=_URI,
+        PREDICTION_LOG_ENABLED=True,
         KETON_SOURCES="wolt,scan",
         PREDICTION_LOG_SKIP_SOURCES="scan",
     )
@@ -345,18 +338,18 @@ def test_the_prediction_log_block_counts_its_writes_and_names_no_uri(
             sink = test_client.app.state.prediction_log  # type: ignore[attr-defined]
             _wait_for(lambda: sink.pending == 0)
             body = _metrics(test_client)
+            rows = _stored(test_client)
 
     block = body["metrics"]["prediction_log"]
     assert block["configured"] is True
     assert (block["written_batches"], block["written_records"]) == (1, 2)
     assert block["skipped_source_batches"] == 1
     assert block["dropped_batches"] == block["failed_batches"] == 0
-    assert block["index_failed"] == 0
     assert block["last_written_at"].endswith("+00:00")
-    assert len(store.docs) == 2
+    assert len(rows) == 1  # one document: the menu's two dishes
     assert not google.called
     text = json.dumps(body)
-    for secret in (_URI, "s3cret", "mongo.example", INSTALL_ID, INSTALL_ID[:8]):
+    for secret in (INSTALL_ID, INSTALL_ID[:8]):
         assert secret not in text
         assert secret not in caplog.text
     _assert_nothing_personal(body)

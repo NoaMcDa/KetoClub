@@ -42,6 +42,7 @@ from app.services.rate_limit import RateLimiter
 from app.services.request_logging import _ACCESS_REDACTOR, redacted_path
 from app.services.scan_improve import ImproveProgress, ScanPageInput
 from app.services.surya_improver import BackgroundClassifier, SuryaImprover
+from app.store.sql import SqlAnalysisCache
 from tests.analysis_support import HEADERS, INSTALL_ID, settings
 from tests.reading_support import FakeTesseract, TextLine, ocr_line, png, text_pdf, tsv
 from tests.scan_improve_support import menu_of
@@ -401,6 +402,21 @@ def test_the_word_fix_runs_on_surya_s_lines_only_when_on(
     assert on.menu.all_dishes()[0].name == "GRILLED SALMON"
 
 
+class _OpenStore:
+    """The part of ``app.state.store`` a classify context reads: the SQL
+    analysis cache over ``engine``."""
+
+    def __init__(self, engine: Any) -> None:
+        self.analysis_cache = SqlAnalysisCache(lambda: engine)
+
+
+class _CacheOnly:
+    """A store holding only an analysis cache."""
+
+    def __init__(self, analysis_cache: Any) -> None:
+        self.analysis_cache = analysis_cache
+
+
 # --- Keton from the worker thread --------------------------------------------------
 
 
@@ -409,8 +425,9 @@ def _live_and_background(
 ) -> tuple[ClassifyContext, ClassifyContext]:
     state = type("State", (), {})()
     state.settings = settings(CLASSIFIER_ENGINE="keton")
-    state.engine = build_engine(state.settings)
-    Base.metadata.create_all(state.engine)
+    engine = build_engine(state.settings)
+    Base.metadata.create_all(engine)
+    state.store = _OpenStore(engine)
     state.keton = ModelReady(cast(Any, runtime))
     state.keton_rate_limiter = limiter
     state.keton_slots = slots
@@ -506,7 +523,7 @@ class _StateOf:
 
     def __init__(self, context: ClassifyContext) -> None:
         self.settings = context.settings
-        self.engine = context.engine
+        self.store = _CacheOnly(context.analysis_cache)
         self.keton = context.keton
         self.keton_rate_limiter = context.keton_limiter
         self.keton_slots = context.keton_slots
