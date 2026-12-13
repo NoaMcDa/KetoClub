@@ -71,23 +71,25 @@ All of these are in git: `deploy/cloud-run/config.sh` (the cap's values are
 | Execution environment | **gen2** | Full Linux compatibility, chosen for CPU-heavy work; not measured against the default; open decision (section 10) |
 | Region | **me-west1 (Tel Aviv)** | Nearest the users; a **Tier 1** region, and the free tier is "applied as a spending based discount using Tier 1 pricing" ([pricing](https://cloud.google.com/run/pricing)) |
 | Access | **Public** (`--allow-unauthenticated`, ingress all) | The app calls it with no credentials (D25). The kill switch removes this public access to stop the bill |
-| Identity | `ketoclub-backend@…` with **no project role** | Not the default compute account; it can read only the two secrets below |
+| Identity | `ketoclub-backend@…` with **one project role, `roles/datastore.user`** (D47) | Not the default compute account; it can read and write Firestore's documents (not its rules, indexes or settings) and read the secret below |
 | `CLASSIFIER_ENGINE`, `MODEL_BUNDLE_*` | `keton`, the bundle in the image at `/srv/bundle/keton-0.5.1`, pinned by version and sha256 | The serving bundle (`docs/KETON_0_5_1.md`). An image built with `NO_BUNDLE=1` deploys with `off` (the rule engine) |
 | `MODEL_THREADS`, `MODEL_BATCH_SIZE`, `MODEL_MAX_CONCURRENT_INFERENCES` | 1, 1, 1 | Measured for one vCPU (#532, #552) |
 | `KETON_BACKGROUND_TAIL` | **false** | The second pass (D38) works after the answer is sent, when request-based billing gives the instance no CPU. Open decision (section 10) |
-| `DATABASE_URL` | `sqlite:////tmp/ketoclub.db` | Cloud Run's file system is in memory and "doesn't persist when the instance stops" (`docs/KETON_HOSTING_FIT.md`): the analysis cache and `stored_menus` empty on every scale to zero |
+| `STORE_BACKEND`, `FIRESTORE_PROJECT`, `FIRESTORE_DATABASE` | `firestore`, the project, `(default)` (D47) | Cloud Run's file system is in memory and "doesn't persist when the instance stops" (`docs/KETON_HOSTING_FIT.md`), so the shared menus, the map's tiles, the analysis cache and the prediction log live in Firestore, in me-west1 beside the service. The backend is Firestore's only reader and writer; its rules deny every client. `deploy_service.sh` stops if the database does not exist yet |
+| `PREDICTION_LOG_ENABLED` | `true` | Keton's prediction log (#535): one document per fresh Keton answer, deleted by Firestore's TTL policy 90 days on (D47). It replaces the MongoDB log and its secret |
 | `TESSERACT_CMD` | `tesseract` (installed in the image, Hebrew and English) | So `/v1/scan` reads photographs (D33) |
 | `ALLOWED_HOSTS` | The service's run.app host names, found by the script, plus `EXTRA_ALLOWED_HOSTS` | The backend refuses any other `Host` (#271) |
 | `CORS_ORIGIN_REGEX` | The backend's localhost default unless `CORS_ORIGIN_REGEX` is exported | Only a web build needs it; set it to the web build's origin once there is one |
-| `ADMIN_TOKEN`, `MONGODB_URI` | From Secret Manager, only if the secrets `ketoclub-admin-token` and `ketoclub-mongodb-uri` exist | Never in an environment file or in git. Secret Manager's free tier is 6 active secret versions ([free features](https://docs.cloud.google.com/free/docs/free-cloud-features)) |
+| `ADMIN_TOKEN` | From Secret Manager, only if the secret `ketoclub-admin-token` exists | Never in an environment file or in git. Secret Manager's free tier is 6 active secret versions ([free features](https://docs.cloud.google.com/free/docs/free-cloud-features)) |
 
 The image (`deploy/cloud-run/Dockerfile`) is a stopgap until #171 (the
 host-neutral Dockerfile) and #540 (the build that fetches the bundle) land;
 `build_image.sh` should then build theirs. It runs one uvicorn worker as a
 non-root user, listens on `$PORT` (8080 by default, Cloud Run's), and holds
 neither `torch` nor `transformers` (the build fails if either is there).
-**No backend code or default changed** for this deployment: everything above
-is a setting the backend already reads.
+**No backend default changed** for this deployment: everything above is a
+setting the backend reads. The store (`STORE_BACKEND`) defaults to SQL, so a
+local backend and every test are unchanged (D47).
 
 ## 3. What it costs
 
@@ -113,6 +115,18 @@ first GiB ([network pricing](https://cloud.google.com/vpc/network-pricing)).
 Artifact Registry stores 0.5 GB a month free; Cloud Build gives 2,500
 build-minutes; Pub/Sub 10 GiB of messages
 ([free features](https://docs.cloud.google.com/free/docs/free-cloud-features)).
+
+**Firestore (D47)** has a free quota each day: 50,000 document reads,
+20,000 writes, 20,000 deletes and 1 GiB stored (the figures of the
+owner-approved Firestore plan, 2026-12-13; not re-read on Google's pricing
+page for this guide). What one screen costs, pinned by a test
+(`backend/tests/test_map_read_budget.py`): opening the map (3 by 3 tiles) at
+most 9 reads and none again for 10 minutes on the same instance; a zoomed
+out cluster cell 1; a restaurant page 2; a stored menu 1; an upload 4 to 6
+reads and as many writes. **Not bounded by the instance cap**: Firestore's
+operations are billed per document, so a flood of map reads past the free
+quota is billed until the kill switch closes the service (closing it stops
+the reads too, since only the service reads Firestore). Not estimated here.
 
 ### The worst month (issue #666's figure, recomputed)
 
@@ -242,6 +256,24 @@ Enables the APIs, creates the image repository in me-west1 with a cleanup
 policy (keep the two newest images), and the service's own identity. Safe to
 run again.
 
+### Step 3b. Firestore
+
+```bash
+deploy/cloud-run/firestore_setup.sh
+```
+
+Enables Firestore and its security-rules API, creates the database in
+me-west1 (native mode) unless it exists, gives the service's identity
+`roles/datastore.user`, uploads and releases `deploy/cloud-run/firestore.rules`
+(every client refused) and applies `deploy/cloud-run/firestore.indexes.json`:
+the big fields left out of indexing (a menu, an analysis, the pins, a
+cluster's children, the predictions' dishes), the one collection-group index
+the counts refresh needs (`menus.counts_version`), and a TTL policy on
+`expires_at` for `analysis_cache` and `predictions`. Firestore applies the
+indexes and TTL policies in the background, in minutes; a TTL policy
+deletes an expired document within a day or so, not to the second. Safe to
+run again.
+
 ### Step 4. Build the image with Keton inside
 
 ```bash
@@ -261,12 +293,12 @@ directory fills up, `uv cache clean` frees a few hundred MB.
 
 ### Step 5. Secrets (optional)
 
-Only if wanted: the operator route's token and the prediction log's MongoDB
-connection string (#535). Each is read from the prompt, never from a file:
+Only if wanted: the operator route's token. It is read from the prompt,
+never from a file (the prediction log needs no secret since D47: it is in
+Firestore):
 
 ```bash
 read -r -s -p "ADMIN_TOKEN: " v; printf %s "$v" | gcloud secrets create ketoclub-admin-token --data-file=-; unset v
-read -r -s -p "MONGODB_URI: " v; printf %s "$v" | gcloud secrets create ketoclub-mongodb-uri --data-file=-; unset v
 ```
 
 A new value later: `gcloud secrets versions add <name> --data-file=-` the same
@@ -400,7 +432,28 @@ Verified here (2026-12-12, one Linux machine, no Google project):
   it loaded the bundle and answered with Keton. `fetch_model_bundle.py` said
   `ready` for a pinned bundle in place and refused a bad pin.
 
+Added 2026-12-13 (D47, Firestore), on the same kind of machine:
+
+- `check.sh` runs `firestore_setup.sh` against the stand-in too: the APIs,
+  the database in me-west1, the role, the rules upload and release (the
+  access token stays in a header file, never on a command line), every
+  exemption, the collection-group index and both TTL policies; and
+  `deploy_service.sh` refuses to deploy before the database exists.
+  `gcloud firestore` flag names were checked against `gcloud` 570.0.0's
+  help; its `--index` cannot name a query scope, so the collection-group
+  index goes through Firestore's admin API with `curl`, as the Firebase CLI
+  does.
+- The backend's store ran against Google's Firestore emulator (v1.22.0,
+  Java 21, from `firebase-tools` 15.39.0): the store contract and the
+  Firestore store's own tests pass on the real client. CI runs them
+  (`Backend store on the Firestore emulator`).
+
 Not verified, and not to be reported as done:
+
+- **No real Firestore database has been created or used.** The emulator
+  enforces no security rules, indexes, TTL policies, IAM or quotas; the
+  rules REST calls, the admin API PATCH, `roles/datastore.user` being enough,
+  me-west1 accepting a native database and the TTL deletions are unobserved.
 
 - **Nothing has run on Google Cloud.** No `gcloud` command here has met the
   real API: flag names were checked against `gcloud` 570.0.0's help, not by a
@@ -443,6 +496,7 @@ gcloud functions delete ketoclub-cost-cap --region me-west1
 gcloud run services delete ketoclub-backend --region me-west1
 gcloud pubsub topics delete ketoclub-budget
 gcloud artifacts repositories delete ketoclub --location me-west1
+gcloud firestore databases delete --database '(default)'   # every stored menu and prediction
 ```
 
 or delete the whole project: `gcloud projects delete ketoclub-prod`.

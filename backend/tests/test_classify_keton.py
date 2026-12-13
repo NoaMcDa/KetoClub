@@ -45,6 +45,7 @@ from app.schemas import known_dietary_constraints
 from app.services import analysis_cache, classify, keton_classify
 from app.services.classify import Classified, ClassifyContext
 from app.services.rate_limit import RateLimiter
+from app.store.sql import SqlAnalysisCache
 from tests.analysis_support import database_text
 from tests.keton_bundle import example_card
 
@@ -167,7 +168,7 @@ def _context(
     roomy = RateLimiter(per_minute=100, per_day=1000)
     return ClassifyContext(
         settings=settings or _settings(),
-        engine=db,
+        analysis_cache=SqlAnalysisCache(lambda: db),
         install_id=_INSTALL_ID,
         keton=state,
         keton_limiter=roomy if keton_limiter is None else keton_limiter,

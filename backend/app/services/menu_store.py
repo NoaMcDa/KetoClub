@@ -17,6 +17,11 @@ over a session obtained from ``app.db.get_session``, called from the async
 route through ``run_in_threadpool``. Timestamps are stored naive UTC, and
 ``now`` is always passed in so tests move time without sleeping.
 
+**Behind the store interface (D47).** The SQL functions here are the SQL
+store's (``app.store.sql``); routes and services reach them only through
+``app.store.base.MenuRepository``. The pure helpers (``to_json``,
+``served_analysis``, ``counts_version``...) serve both stores.
+
 **The map (#652).** A row may carry its restaurant's place (coordinates,
 address, place id), which only an upload supplies. Every write also reduces
 the served analysis to food-only counts and a score through
@@ -29,7 +34,6 @@ import hashlib
 import json
 import math
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
 from datetime import UTC, datetime
 from functools import cache
 from pathlib import Path
@@ -44,6 +48,7 @@ from app.db import get_session
 from app.keto.models import AnalysisEngine, Menu, MenuAnalysed
 from app.keto.score import VerdictCounts
 from app.models import StoredMenu
+from app.store.base import Area as Area
 
 _ENGINE: Final = TypeAdapter[Any](AnalysisEngine)
 
@@ -213,6 +218,7 @@ def upsert(
     longitude: float | None = None,
     address: str | None = None,
     place_id: str | None = None,
+    origin: str | None = None,
 ) -> tuple[bool, int]:
     """Insert or refresh the row for ``(source, platform_id)``.
 
@@ -224,8 +230,8 @@ def upsert(
     replaced only when this upload carries an analysis (or a name, a city).
     The place (#652) is kept the same way: ``latitude`` and ``longitude``
     are replaced together when this upload carries them, ``address`` and
-    ``place_id`` each when it carries one. The food-only counts are
-    recomputed from the row as written.
+    ``place_id`` each when it carries one, and ``origin`` (D47) likewise.
+    The food-only counts are recomputed from the row as written.
 
     Two first uploads of one venue racing each other both see no row; the
     loser's insert fails the primary key and is retried once as an update.
@@ -257,6 +263,7 @@ def upsert(
                 longitude=longitude if latitude is not None else None,
                 address=address,
                 place_id=place_id,
+                origin=origin,
             )
             _set_counts(row)
             session.add(row)
@@ -278,6 +285,8 @@ def upsert(
             row.address = address
         if place_id is not None:
             row.place_id = place_id
+        if origin is not None:
+            row.origin = origin
         _set_counts(row)
         row.last_seen_at = stamp
         row.submission_count += 1
@@ -335,17 +344,6 @@ def refresh_counts(engine: Engine) -> int:
     return len(keys)
 
 
-@dataclass(frozen=True, slots=True)
-class Area:
-    """A box on the map: ``south <= latitude <= north`` and ``west <=
-    longitude <= east``. It never crosses the antimeridian."""
-
-    west: float
-    south: float
-    east: float
-    north: float
-
-
 def in_area(
     engine: Engine,
     area: Area,
@@ -392,6 +390,49 @@ def in_area(
         statement = statement.where(StoredMenu.food_yellow > 0)
     if sources:
         statement = statement.where(StoredMenu.source.in_(sources))
+
+    def _read(session: Session) -> list[StoredMenu]:
+        rows = list(session.scalars(statement))
+        for row in rows:
+            session.expunge(row)
+        return rows
+
+    return _run_in_session(engine, _read)
+
+
+def located_in(engine: Engine, area: Area, *, limit: int) -> list[StoredMenu]:
+    """Rows with coordinates inside ``area`` (edges included), detached, at
+    most ``limit``, in key order: what a map tile or cluster cell is built
+    from (D47). No filter, no score order: the tile holds every pin."""
+    statement = (
+        select(StoredMenu)
+        .where(
+            StoredMenu.latitude.is_not(None),
+            StoredMenu.longitude.is_not(None),
+            StoredMenu.latitude.between(area.south, area.north),
+            StoredMenu.longitude.between(area.west, area.east),
+        )
+        .order_by(StoredMenu.source, StoredMenu.platform_id)
+        .limit(limit)
+    )
+
+    def _read(session: Session) -> list[StoredMenu]:
+        rows = list(session.scalars(statement))
+        for row in rows:
+            session.expunge(row)
+        return rows
+
+    return _run_in_session(engine, _read)
+
+
+def with_platform_ids(engine: Engine, platform_ids: Sequence[str]) -> list[StoredMenu]:
+    """Every row whose ``platform_id`` is one of ``platform_ids``, under any
+    source, detached: the other menus of the places a tile holds (D47)."""
+    if not platform_ids:
+        return []
+    statement = select(StoredMenu).where(
+        StoredMenu.platform_id.in_(sorted(set(platform_ids)))
+    )
 
     def _read(session: Session) -> list[StoredMenu]:
         rows = list(session.scalars(statement))

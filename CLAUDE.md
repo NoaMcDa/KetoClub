@@ -156,7 +156,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 > toggles (since removed from Settings, D37) were not applied to it, it has no carb estimate (so no carb
 > budget), and the "Ask about this menu" action is hidden for it. An optional
 > MongoDB prediction log (`MONGODB_URI`, #535) keeps each prediction with no
-> install id. Scored offline in `docs/KETON_EVAL.md` for 0.4 (test: 89.8%
+> install id (D47 moved it into the store: Firestore in the cloud). Scored offline in `docs/KETON_EVAL.md` for 0.4 (test: 89.8%
 > accuracy, 92.1% green precision, 3 red dishes called green) and in
 > `docs/KETON_0_5_1.md` for 0.5.1 (90.9%, 92.3%, 2). **Keton has run only on
 > one desktop**: it is not hosted and its latency and memory were measured
@@ -203,6 +203,28 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 > "never a per-user record". **Every other route still refuses an
 > `Authorization` header**, and `BackendAccountClient` is the only client
 > that sends one. No real Firebase project has been used yet.
+> **D47 (#657, #653, #649, branch `claude/firestore-store`) puts everything
+> the backend keeps behind one store interface, with Firestore in the
+> cloud.** `backend/app/store/`: the protocols and the pure pin, cluster
+> and restaurant-id shapes (`base.py`), today's SQLAlchemy tables behind
+> them (`sql.py`, `STORE_BACKEND=sql`, the default, so local runs and every
+> test are as before) and Firestore (`firestore_store.py` over the async
+> client, `STORE_BACKEND=firestore`; the backend is its only reader and
+> writer, its rules deny every client). A place's menus under any source
+> are one restaurant, `place_<id>`; one upload is one transaction over the
+> menu, the restaurant, its map tile and cluster cell. **The map is read a
+> cell at a time**: `GET /v1/map/tiles/{geohash5}` (pins `{id, name, lat,
+> lng, score, green, source}`) and `GET /v1/map/clusters/{geohash4}`, with
+> ETags, 304s and 10 minutes in memory; a pin's `source` is the upload's
+> new optional `origin` (`paste`, `pdf`) or its source, and `seed` only
+> from KetoClub's script. A test holds the read budget (map open ≤ 9
+> reads, restaurant page ≤ 2). **Keton's prediction log moved from MongoDB
+> into the store**: one document per analysis, 90 days (`expires_at`, a
+> TTL policy), `PREDICTION_LOG_ENABLED`; `pymongo` is gone.
+> `deploy/cloud-run/firestore_setup.sh` makes the database, its rules
+> (`firestore.rules`), exemptions and TTL (`firestore.indexes.json`). One
+> contract suite runs on SQL, an in-memory stand-in and the Firestore
+> emulator (a CI job of its own). Nothing has run on a real Firestore.
 > **D51 (#676, branch `claude/support-tip-jar`) adds Support KetoClub**, a
 > personal tip jar for the owner: a row first in Settings → About opens
 > `/support` (`SupportScreen`) with her story (a bracketed placeholder in both
@@ -415,9 +437,13 @@ backend (`backend/`, D11) that is an accelerator, never a dependency — with no
   analysis without `options`, venue name and city, keyed by venue; scans, pastes and
   website menus only since D39) — never a
   per-user record. Since D31 a Keton server may also keep a prediction log
-  in MongoDB (`MONGODB_URI`, off when unset): per dish, the Keton dish
-  input, Keton's output and verdict, the bundle version, the source and a
-  time, with no install id and nothing that identifies a user.
+  (since D47 in the store, `PREDICTION_LOG_ENABLED`, off by default; it was
+  MongoDB before): one document per analysis, every dish's Keton input,
+  Keton's output and verdict, the bundle version, the source and a time,
+  deleted 90 days on, with no install id and nothing that identifies a
+  user. **Since D47 all of it sits behind one store interface**
+  (`backend/app/store/`): SQL locally and in the tests, Firestore in the
+  cloud (`STORE_BACKEND`).
 
 ### Menu Ingestion & API Integration
 
@@ -608,11 +634,17 @@ backend/                       # optional local FastAPI service (D11, D12, D25, 
 │   │                          # since D39 — plus the D25 classify, text_menu, scan,
 │   │                          # website_menu; D31 admin: GET /v1/admin/metrics), services/
 │   │                          # (plus classify, scan, analysis_cache, ...; D31: keton_classify,
-│   │                          # prediction_log (MongoDB), metrics, model_bundle (the fetch
+│   │                          # prediction_log (in the store, D47), metrics, model_bundle (the fetch
 │   │                          # tool's logic; the server never calls it, #520))
 │   │                          # D36: scan_improve (the background job queue, #567),
 │   │                          # surya_improver (the improver and BackgroundClassifier, #561),
 │   │                          # surya_server (HTTP to a Surya llama-server, #564)
+│   │                          # D47: routers/map_tiles (GET /v1/map/tiles, /v1/map/clusters),
+│   │                          # services/tile_cache (the cells in memory, ETags)
+│   ├── store/                 # D47: one store interface (base, geohash), sql (today's tables),
+│   │                          # firestore_store over the Documents seam (documents: in-memory
+│   │                          # and read-counting stand-ins; firestore_documents: the only
+│   │                          # google.cloud.firestore importer, lazy), factory (STORE_BACKEND)
 │   ├── keto/                  # the Python port of the Dart menu logic (D25); vocabulary.json is a
 │   │                          # byte copy of the golden; imports no web, HTTP or database code
 │   ├── model/                 # Keton's serving code (D31), pure like keto/: dish_input (+ schema),
@@ -796,6 +828,16 @@ The long form is in `HANDOFF.md`; these are the ones that bite while writing cod
   `backToExplore` (`flow_support.dart`); a test that taps the Map tab and
   expects Discovery finds the map. The map's toggle reads "Map" like the
   tab: scope a finder to `MapScreen`.
+- **The backend keeps nothing outside the store interface (D47).** A route
+  or service that stores, caches or logs goes through `app.state.store`
+  (`backend/app/store/base.py`), never a table or a Firestore client of its
+  own, and a new behaviour gets a case in `tests/test_store_contract.py`,
+  which runs it on SQL, the in-memory stand-in and the emulator. Only
+  `firestore_documents.py` may import `google.cloud.firestore`, inside a
+  call. A Firestore document holds at most 1 MiB: big fields are exempt
+  from indexing in `deploy/cloud-run/firestore.indexes.json`, and a new
+  queried field may need an index there. A pin id is `place_` plus the
+  URL-encoded place id: decode it, never split on `_`.
 - **A test cannot `pumpAndSettle` while a loader is on screen (D29):** the
   orbit and the skeleton sweep repeat forever. Pump single frames while a wait
   is held open, release it, then settle. And the food shapes live twice, in
@@ -967,8 +1009,9 @@ The section this replaces described a heuristic-first design that predates the c
    install id as `X-KetoClub-Install-Id` and never a key or an
    `Authorization` header, and
    each route name is pinned to its one client file (D25). The server's own
-   secrets are `MONGODB_URI` (the prediction log) and `ADMIN_TOKEN` (the
-   operator route), both server-side and never logged.
+   secret is `ADMIN_TOKEN` (the operator route), server-side and never
+   logged; `MONGODB_URI` went with MongoDB (D47), and Firestore is reached
+   with the service's own identity, no key.
 9. **The backend is a second implementation of the menu logic (D25).** The
    Python port under `backend/app/{keto,platforms,website}` is proven equal to
    Dart by the golden corpus, never trusted on its own: Dart is the source of
@@ -1268,9 +1311,13 @@ Built, but not confirmed end to end, and not to be reported as done:
   downloaded from a real repository (nothing is uploaded), and the release
   runbook has never been followed. Its accuracy on English is 54% on 100
   dishes (#550); mixed-language dishes are unmeasured (#534).
-- **No real MongoDB has received a prediction (D31, #535).** The prediction
-  log and `tools/prediction_stats.py` are tested against fakes; no
-  connection string has been used.
+- **No real Firestore has been used (D47).** The store, the map routes,
+  the prediction log and `tools/prediction_stats.py` are proven on SQL, on
+  an in-memory stand-in and against Google's Firestore emulator (locally
+  and in CI); the emulator enforces no security rules, indexes, TTL
+  policies, IAM or quotas. `deploy/cloud-run/firestore_setup.sh` has run
+  only against a stand-in `gcloud` and `curl`, and no app build reads the
+  tiles yet (D48).
 - **The wider rule vocabulary (154 triggers, #525) was found on labelled
   menus and is tested against them** (`classification_rules_labelled_words_test.dart`).
   It changes rule-engine verdicts for every user; no live menu has been read

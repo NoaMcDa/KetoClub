@@ -675,7 +675,7 @@ def backend_env(bundle: Path, database: Path, **settings: str) -> dict[str, str]
         "MODEL_BUNDLE_PATH": str(bundle.resolve()),
         "CLASSIFIER_ENGINE": "keton",
         "KETON_SOURCES": "wolt",
-        "MONGODB_URI": "",
+        "PREDICTION_LOG_ENABLED": "false",
         "DATABASE_URL": f"sqlite:///{database}",
         "KETON_RATE_LIMIT_PER_MINUTE": "1000",
         "KETON_RATE_LIMIT_PER_DAY": "1000",

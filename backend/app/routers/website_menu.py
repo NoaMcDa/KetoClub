@@ -59,7 +59,6 @@ from datetime import UTC, datetime
 from typing import Annotated, Any, Final
 
 from fastapi import APIRouter, Depends, Request, Response
-from starlette.concurrency import run_in_threadpool
 
 from app.errors import BackendError
 from app.keto.models import (
@@ -76,7 +75,6 @@ from app.schemas import (
     WebsiteMenuRequest,
     WebsiteMenuResponse,
 )
-from app.services import menu_store
 from app.services.auth import reject_authorization
 from app.services.classify import (
     Classified,
@@ -93,6 +91,7 @@ from app.services.website_fetch import (
     fetch_document,
     run_off_loop,
 )
+from app.store.base import Store
 from app.website.adapter import (
     DISALLOWED_BY_ROBOTS,
     Failed,
@@ -253,19 +252,18 @@ async def _store(request: Request, menu: Menu, analysis: MenuAnalysed) -> None:
     if counts_as_analysis(analysis.engine):
         shared = model_to_json(analysis)
         shared.pop("options", None)
+    store: Store = request.app.state.store
     try:
-        await run_in_threadpool(
-            lambda: menu_store.upsert(
-                request.app.state.engine,
-                source=menu.venue_ref.source,
-                platform_id=menu.venue_ref.platform_id,
-                venue_name=None,
-                city=None,
-                menu=model_to_json(menu),
-                analysis=shared,
-                now=datetime.now(UTC),
-            )
+        stored = await store.menus.upsert(
+            source=menu.venue_ref.source,
+            platform_id=menu.venue_ref.platform_id,
+            venue_name=None,
+            city=None,
+            menu=model_to_json(menu),
+            analysis=shared,
+            now=datetime.now(UTC),
         )
+        request.app.state.map_tile_cache.forget(stored.cells)
     except Exception:  # noqa: BLE001 - a side effect must not fail the read
         logger.warning("website_menu store failed")
 

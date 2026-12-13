@@ -1,0 +1,80 @@
+{
+  "indexes": [],
+  "fieldOverrides": [
+    {
+      "collectionGroup": "restaurants",
+      "fieldPath": "menus",
+      "ttl": false,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "restaurants",
+      "fieldPath": "dish_stats",
+      "ttl": false,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "restaurants",
+      "fieldPath": "top_tips",
+      "ttl": false,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "menus",
+      "fieldPath": "menu_json",
+      "ttl": false,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "menus",
+      "fieldPath": "analysis_json",
+      "ttl": false,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "menus",
+      "fieldPath": "counts_version",
+      "ttl": false,
+      "indexes": [
+        {"order": "ASCENDING", "queryScope": "COLLECTION"},
+        {"order": "ASCENDING", "queryScope": "COLLECTION_GROUP"}
+      ]
+    },
+    {
+      "collectionGroup": "map_tiles",
+      "fieldPath": "pins",
+      "ttl": false,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "map_clusters",
+      "fieldPath": "children",
+      "ttl": false,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "analysis_cache",
+      "fieldPath": "analysis_json",
+      "ttl": false,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "analysis_cache",
+      "fieldPath": "expires_at",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "predictions",
+      "fieldPath": "dishes",
+      "ttl": false,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "predictions",
+      "fieldPath": "expires_at",
+      "ttl": true,
+      "indexes": []
+    }
+  ]
+}

@@ -148,8 +148,10 @@ commit of their own once the project exists:
   account that may manage users. Without them, `DELETE /v1/me` deletes the
   profile row and answers `503 identityUnavailable`; the app says so and
   the person can try again.
-- The users live in the `user_accounts` table of `DATABASE_URL` (SQL, the
-  default). A Firestore `users/{uid}` store follows D47's store layer.
+- The users live beside the store's other data (D47): the `user_accounts`
+  table of `DATABASE_URL` with `STORE_BACKEND=sql` (the default), one
+  `users/{uid}` document each with `STORE_BACKEND=firestore`. The
+  Firestore rules already deny every client; only the backend reads them.
 
 ## 6. Check it end to end
 

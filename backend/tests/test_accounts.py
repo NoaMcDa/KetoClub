@@ -74,6 +74,13 @@ def _client(
         yield test_client, fake
 
 
+def _users(client: TestClient, method: str, *args: object) -> object:
+    """Calls the app's user repository on the client's own event loop."""
+    assert client.portal is not None
+    users = client.app.state.users  # type: ignore[attr-defined]
+    return client.portal.call(getattr(users, method), *args)
+
+
 @pytest.fixture
 def account() -> Iterator[tuple[TestClient, FakeIdentity]]:
     with _client() as pair:
@@ -96,7 +103,7 @@ def test_the_first_get_makes_an_anonymous_profile(
     assert body["created_at"]
     assert set(body) == {"nickname", "anonymous", "created_at"}
     assert response.headers["Cache-Control"] == "no-store"
-    assert client.app.state.users.count() == 1  # type: ignore[attr-defined]
+    assert _users(client, "count") == 1
 
 
 def test_a_second_get_answers_the_same_profile(
@@ -230,7 +237,7 @@ def test_delete_removes_the_profile_and_the_firebase_user(
     assert response.status_code == 204
     assert response.content == b""
     assert identity.deleted == [_UID]
-    assert client.app.state.users.get(_UID) is None  # type: ignore[attr-defined]
+    assert _users(client, "get", _UID) is None
 
 
 def test_delete_with_no_profile_still_deletes_the_firebase_user(
@@ -252,7 +259,7 @@ def test_a_failed_firebase_deletion_is_503_and_can_be_repeated(
 
     assert failed.status_code == 503
     assert failed.json()["reason"] == "identityUnavailable"
-    assert client.app.state.users.get(_UID) is None  # type: ignore[attr-defined]
+    assert _users(client, "get", _UID) is None
     identity.deletion_unavailable = False
     assert client.delete("/v1/me", headers=_HEADERS).status_code == 204
     assert identity.deleted == [_UID]

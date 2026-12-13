@@ -7,13 +7,15 @@ verdict counts (D21) and source, best score first, paged.
 stored menu and analysis. A stored menu with no coordinates is never
 answered by either route: it is not on the map.
 
-The score and the counts are the server's own, kept on the row at every
-write by ``app.services.menu_store`` through ``VerdictCounts.of``; nothing
-here computes one.
+The score and the counts are the server's own, kept with the menu at every
+write by the store (``app.store``, D47) through ``VerdictCounts.of``;
+nothing here computes one. On Firestore the area query reads the
+restaurants of the box's latitude band and the restaurant two documents;
+the map itself reads tiles (``app.routers.map_tiles``).
 
 Both routes require ``X-KetoClub-Install-Id`` to spend their own minute
 limiter (``RESTAURANTS_RATE_LIMIT_PER_MINUTE``) and then drop it: it is
-never logged, not even truncated, never passed to the store's service and
+never logged, not even truncated, never passed to the store and
 never part of a response. No response carries anything that names who
 uploaded a menu. ``create_app`` mounts this router only when
 ``RESTAURANTS_ENABLED`` is true; otherwise both routes are a plain 404.
@@ -21,15 +23,12 @@ uploaded a menu. ``create_app`` mounts this router only when
 
 import logging
 import math
-from datetime import UTC
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Path, Query, Request
 from fastapi.exceptions import RequestValidationError
-from starlette.concurrency import run_in_threadpool
 
 from app.errors import BackendError
-from app.models import StoredMenu
 from app.schemas import (
     MENU_STORE_MAX_PLATFORM_ID,
     RESTAURANTS_DEFAULT_LIMIT,
@@ -47,6 +46,7 @@ from app.services import menu_store
 from app.services.auth import reject_authorization
 from app.services.install_id import require_install_id
 from app.services.rate_limit import RateLimiter
+from app.store.base import Area, MenuSummary, Store
 
 router = APIRouter(dependencies=[Depends(reject_authorization)])
 
@@ -68,7 +68,7 @@ def _bbox_error(msg: str) -> RequestValidationError:
     )
 
 
-def parse_bbox(text: str) -> menu_store.Area:
+def parse_bbox(text: str) -> Area:
     """``west,south,east,north`` as an :class:`Area`, or FastAPI's 422 shape.
 
     Four finite numbers, longitudes within -180..180 and latitudes within
@@ -89,7 +89,7 @@ def parse_bbox(text: str) -> menu_store.Area:
         raise _bbox_error("longitudes lie in -180..180, west <= east")
     if not (-90 <= south <= north <= 90):
         raise _bbox_error("latitudes lie in -90..90, south <= north")
-    return menu_store.Area(west=west, south=south, east=east, north=north)
+    return Area(west=west, south=south, east=east, north=north)
 
 
 def _spend(request: Request, install_id: str) -> None:
@@ -100,10 +100,10 @@ def _spend(request: Request, install_id: str) -> None:
         raise BackendError(429, "rateLimited")
 
 
-def _summary_fields(row: StoredMenu) -> dict[str, Any]:
-    """The :class:`RestaurantSummary` fields of a row that has coordinates."""
+def _summary_fields(row: MenuSummary) -> dict[str, Any]:
+    """The :class:`RestaurantSummary` fields of a menu that has coordinates."""
     assert row.latitude is not None and row.longitude is not None
-    counts = menu_store.stored_counts(row)
+    counts = row.counts
     return {
         "source": row.source,
         "platform_id": row.platform_id,
@@ -123,7 +123,7 @@ def _summary_fields(row: StoredMenu) -> dict[str, Any]:
             red=counts.red,
         ),
         "dish_count": row.dish_count,
-        "last_seen_at": row.last_seen_at.replace(tzinfo=UTC),
+        "last_seen_at": row.last_seen_at,
     }
 
 
@@ -153,16 +153,14 @@ async def list_restaurants(
     # log or answer it.
     del install_id
 
-    rows = await run_in_threadpool(
-        lambda: menu_store.in_area(
-            request.app.state.engine,
-            area,
-            min_score=min_score,
-            verdict=verdict,
-            sources=source or (),
-            limit=limit + 1,
-            offset=offset,
-        )
+    store: Store = request.app.state.store
+    rows = await store.menus.in_area(
+        area,
+        min_score=min_score,
+        verdict=verdict,
+        sources=source or (),
+        limit=limit + 1,
+        offset=offset,
     )
     more = len(rows) > limit
     page = rows[:limit]
@@ -190,10 +188,9 @@ async def read_restaurant(
     _spend(request, install_id)
     del install_id
 
-    row = await run_in_threadpool(
-        menu_store.get, request.app.state.engine, source, platform_id
-    )
-    if row is None or row.latitude is None or row.longitude is None:
+    store: Store = request.app.state.store
+    row = await store.menus.restaurant(source, platform_id)
+    if row is None:
         logger.info("restaurants read found=False")
         raise BackendError(404, "restaurantNotFound")
     logger.info("restaurants read found=True")
@@ -201,6 +198,6 @@ async def read_restaurant(
         **_summary_fields(row),
         menu=menu_store.from_json(row.menu_json),
         analysis=menu_store.served_analysis(row.analysis_json),
-        first_seen_at=row.first_seen_at.replace(tzinfo=UTC),
+        first_seen_at=row.first_seen_at,
         submission_count=row.submission_count,
     )

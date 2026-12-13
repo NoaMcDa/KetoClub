@@ -81,9 +81,7 @@ async def get_me(
     user: Annotated[SignedInUser, Depends(require_user)],
 ) -> ProfileResponse:
     """The signed-in user's profile, made anonymous on the first call."""
-    record = await run_in_threadpool(
-        _users(request).get_or_create, user.uid, datetime.now(UTC)
-    )
+    record = await _users(request).get_or_create(user.uid, datetime.now(UTC))
     return _response(record, response)
 
 
@@ -103,12 +101,8 @@ async def put_me(
         nickname = cleaned
     if not body.anonymous and nickname is None:
         raise BackendError(422, "nicknameRequired")
-    record = await run_in_threadpool(
-        _users(request).save_profile,
-        user.uid,
-        nickname,
-        body.anonymous,
-        datetime.now(UTC),
+    record = await _users(request).save_profile(
+        user.uid, nickname, body.anonymous, datetime.now(UTC)
     )
     logger.info("account profile saved anonymous=%s", body.anonymous)
     return _response(record, response)
@@ -120,7 +114,7 @@ async def delete_me(
     user: Annotated[SignedInUser, Depends(require_user)],
 ) -> Response:
     """Deletes the profile and the Firebase Auth user (D50)."""
-    await run_in_threadpool(_users(request).delete, user.uid)
+    await _users(request).delete(user.uid)
     identity: IdentityProvider = request.app.state.identity
     try:
         await run_in_threadpool(identity.delete_user, user.uid)
