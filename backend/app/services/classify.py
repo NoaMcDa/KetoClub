@@ -45,7 +45,6 @@ from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any, Final, Literal
 
 from fastapi import Request
-from sqlalchemy import Engine
 
 from app.config import Settings
 from app.errors import BackendError
@@ -66,6 +65,7 @@ from app.model.runtime_state import ModelReady, ModelState
 from app.services.metrics import Metrics
 from app.services.prediction_log import NULL_PREDICTION_LOG, PredictionSink
 from app.services.rate_limit import RateLimiter
+from app.store.base import AnalysisCacheRepository
 
 if TYPE_CHECKING:
     # Keton's modules import numpy; a server that does not run Keton never
@@ -94,7 +94,8 @@ class ClassifyContext:
     by more than the one inference it may already be running."""
 
     settings: Settings
-    engine: Engine
+    analysis_cache: AnalysisCacheRepository
+    """The store's analysis cache (D47)."""
     install_id: str | None
     keton: ModelState
     """The Keton bundle, loaded or not (#522)."""
@@ -110,7 +111,7 @@ class ClassifyContext:
 
     @classmethod
     def of(cls, request: Request, install_id: str) -> "ClassifyContext":
-        """The context for one request: the app's settings and database,
+        """The context for one request: the app's settings and analysis cache,
         Keton's bundle, bucket, inference slots and prediction log, and the
         counters (#539)."""
         return cls._from_state(request.app.state, install_id)
@@ -119,14 +120,15 @@ class ClassifyContext:
     def background(cls, state: Any) -> "ClassifyContext":
         """The context for a background classification (#561): the app's
         ``state`` (``app.state``) with no install id. Built on the event
-        loop, after the lifespan has made the database and Keton's slots."""
+        loop, after the lifespan has opened the store and made Keton's
+        slots."""
         return cls._from_state(state, None)
 
     @classmethod
     def _from_state(cls, state: Any, install_id: str | None) -> "ClassifyContext":
         return cls(
             settings=state.settings,
-            engine=state.engine,
+            analysis_cache=state.store.analysis_cache,
             install_id=install_id,
             keton=state.keton,
             keton_limiter=state.keton_rate_limiter,

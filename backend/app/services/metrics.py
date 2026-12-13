@@ -39,15 +39,16 @@ snapshot carries :attr:`Metrics.started_at` so an operator reads the numbers
 as "since then".
 
 **Relation to the prediction log** (#535, ``app.services.prediction_log``).
-That log is the per-dish record of a fresh Keton answer, kept in MongoDB
-when ``MONGODB_URI`` is set. These counters are the always-on summary: they
-need no database, hold no dish, and also cover cache hits and rules
-answers, which the log never sees. They also count what became of
-the log's writes (#553): whether it is configured, each batch (one menu's
-records) by :data:`PredictionLogOutcome`, the records written, index
-failures and when it last wrote, so a deployment that answers every menu
-while saving nothing shows it here. The writer counts on the event loop
-too: its thread hands each outcome back to a done callback.
+That log is the record of each fresh Keton answer, one document per
+analysis in the store (D47), when ``PREDICTION_LOG_ENABLED`` is set. These
+counters are the always-on summary: they need no database, hold no dish,
+and also cover cache hits and rules answers, which the log never sees. They
+also count what became of the log's writes (#553): whether it is
+configured, each batch (one document, one menu's dishes) by
+:data:`PredictionLogOutcome`, the records (dishes) written and when it last
+wrote, so a deployment that answers every menu while saving nothing shows
+it here. The writer counts on the event loop too: its writes are tasks
+there.
 
 Imports no web, HTTP or database code.
 """
@@ -229,7 +230,6 @@ class Metrics:
         self._log_configured = False
         self._log_batches: dict[str, int] = dict.fromkeys(PREDICTION_LOG_OUTCOMES, 0)
         self._log_records = 0
-        self._log_index_failed = 0
         self._log_last_written_at: datetime | None = None
         # Scan improvement jobs (#567).
         self._improvements: dict[str, int] = dict.fromkeys(IMPROVEMENT_OUTCOMES, 0)
@@ -309,7 +309,7 @@ class Metrics:
         self._latency_sum += seconds
 
     def mark_log_configured(self) -> None:
-        """The prediction log is a real writer (``MONGODB_URI`` set and
+        """The prediction log is a real writer (``PREDICTION_LOG_ENABLED`` and
         Keton on). The null log never calls this, so it reads ``false``."""
         self._log_configured = True
 
@@ -348,11 +348,6 @@ class Metrics:
         self._page_count += 1
         self._page_sum += seconds
 
-    def count_log_index_failed(self) -> None:
-        """The prediction log's index could not be made (tried once per
-        process; the records still go in)."""
-        self._log_index_failed += 1
-
     def snapshot(self) -> dict[str, Any]:
         """Every counter as a plain, JSON-ready dict of fresh copies.
 
@@ -368,7 +363,7 @@ class Metrics:
                                              "count", "sum"}},
              "prediction_log": {"configured", "written_records",
                                 "written_batches", "dropped_batches",
-                                "failed_batches", "index_failed",
+                                "failed_batches",
                                 "skipped_source_batches",
                                 "last_written_at"},
              "scan_improvements": {outcome: n,
@@ -412,7 +407,6 @@ class Metrics:
                 "configured": self._log_configured,
                 "written_records": self._log_records,
                 **{f"{o}_batches": n for o, n in self._log_batches.items()},
-                "index_failed": self._log_index_failed,
                 "last_written_at": None if last is None else last.isoformat(),
             },
             "scan_improvements": {

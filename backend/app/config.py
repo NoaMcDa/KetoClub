@@ -256,29 +256,27 @@ class Settings(BaseSettings):
     # for ANALYSIS_CACHE_TTL_SECONDS whatever this says.
     KETON_TAIL_RESULT_TTL_SECONDS: Annotated[int, Field(ge=1)] = 3600
 
-    # --- Keton's prediction log (#535) -----------------------------------------
-    # A MongoDB connection string. Empty → the log is off: pymongo is never
-    # imported and no connection is opened. Set (with CLASSIFIER_ENGINE
-    # keton) → every dish Keton decides is written, in the background, to
-    # the "predictions" collection: the dish input, Keton's raw output and
-    # verdict, the bundle version, the menu source and a timestamp, never an
-    # install id. A secret: never logged.
-    MONGODB_URI: str = ""
-    # The database that holds the "predictions" collection.
-    MONGODB_DATABASE: str = "ketoclub"
-    # One bound, in milliseconds, on choosing a server, connecting and each
-    # operation. A write past it is dropped; the request never waits for it.
-    MONGODB_TIMEOUT_MS: Annotated[int, Field(ge=1)] = 2000
+    # --- Keton's prediction log (#535, D47) -----------------------------------
+    # Off by default. True (with CLASSIFIER_ENGINE keton) → every fresh Keton
+    # answer is written, in the background, as ONE document of the store's
+    # "predictions" (STORE_BACKEND: a Firestore collection, or the SQL
+    # table): every dish's input, Keton's raw output and verdict, the
+    # bundle version, the menu source and a time, never an install id.
+    # Replaces MONGODB_URI (the owner's decision in #649, 2026-12-13: the log
+    # lives in Firestore and is deleted after 90 days).
+    PREDICTION_LOG_ENABLED: bool = False
+    # How many days a prediction document is kept: its expires_at is the
+    # time it was written plus this. Firestore's TTL policy deletes it after
+    # that (within a day or so); the SQL store's hourly purge does there.
+    PREDICTION_LOG_RETENTION_DAYS: Annotated[int, Field(ge=1)] = 90
+    # The longest one write may take, in seconds. A write past it is
+    # dropped and counted as failed; the request never waits for it.
+    PREDICTION_LOG_TIMEOUT_SECONDS: Annotated[float, Field(gt=0)] = 5.0
     # Sources whose predictions are NOT logged (open point of #535): comma-
     # separated MenuSourceName values, parsed like KETON_SOURCES. Default:
     # none, so a pasted menu ("scan") is logged like any other source; set
     # "scan" to leave typed or pasted text out of the log.
     PREDICTION_LOG_SKIP_SOURCES: str = ""
-    # How many days a record is kept (open point of #535). 0, the default,
-    # keeps records until someone deletes them; a positive number adds a
-    # TTL index on created_at, so MongoDB deletes a record that many days
-    # after it was first written.
-    MONGODB_RETENTION_DAYS: Annotated[int, Field(ge=0)] = 0
 
     # --- Scans (D15, D33, D35; #506) -------------------------------------------
     # Bounds on the pages of POST /v1/scan, chosen for hosting (D35): six
@@ -445,6 +443,16 @@ class Settings(BaseSettings):
     # Per-install-ID, minute-window-only limit on both routes together; no
     # daily cap. A map pans and zooms, and each move is one area query.
     RESTAURANTS_RATE_LIMIT_PER_MINUTE: int = 60
+    # GET /v1/map/tiles/{cell} and GET /v1/map/clusters/{cell4} (D47),
+    # mounted with the routes above: a per-install-ID, minute-window-only
+    # limit on both together. A screen asks for at most 12 cells, so 240
+    # is 20 screens a minute; a 304 counts like a 200.
+    MAP_TILES_RATE_LIMIT_PER_MINUTE: Annotated[int, Field(ge=1)] = 240
+    # How long one instance keeps a tile's or cluster cell's answer in
+    # memory, in seconds. An upload through this instance forgets the cells
+    # it changed at once; another instance's (there is at most one on
+    # Cloud Run, #666) shows within this time.
+    MAP_TILES_CACHE_SECONDS: Annotated[float, Field(ge=0)] = 600
 
     # --- Host header (#271) -----------------------------------------------------
     # Comma-separated host names a request's Host header may carry (any port).
@@ -455,6 +463,21 @@ class Settings(BaseSettings):
     # public host name on a hosted deploy (#171). "*.example.com" admits
     # subdomains; "*" alone turns the check off. IPv6 literals in brackets.
     ALLOWED_HOSTS: str = "localhost,127.0.0.1,[::1]"
+
+    # --- Store (D47) -----------------------------------------------------------
+    # Where the menu store, the map, the analysis cache and the prediction
+    # log live. "sql" (the default): SQLAlchemy over DATABASE_URL, for local
+    # development and the tests. "firestore": Google Firestore, the cloud's
+    # store; the backend is its only reader and writer (app/store/).
+    STORE_BACKEND: Literal["sql", "firestore"] = "sql"
+    # The Google Cloud project holding the Firestore database. Empty → the
+    # client library's own default (on Cloud Run, the service's project).
+    FIRESTORE_PROJECT: str = ""
+    # The Firestore database id; "(default)" is the project's first one.
+    FIRESTORE_DATABASE: str = "(default)"
+    # One bound, in seconds, on each Firestore call (a transaction's retries
+    # included).
+    FIRESTORE_TIMEOUT_SECONDS: Annotated[float, Field(gt=0)] = 10.0
 
     # --- Database -------------------------------------------------------------
     DATABASE_URL: str = "sqlite:///./ketoclub.db"
@@ -556,9 +579,10 @@ class Settings(BaseSettings):
 
     @property
     def prediction_log_configured(self) -> bool:
-        """True when ``MONGODB_URI`` is set: Keton's prediction log is on
-        (#535). It writes only while ``CLASSIFIER_ENGINE`` is ``keton``."""
-        return bool(self.MONGODB_URI)
+        """True when ``PREDICTION_LOG_ENABLED`` is set: Keton's prediction
+        log is on (#535, D47). It writes only while ``CLASSIFIER_ENGINE`` is
+        ``keton``."""
+        return self.PREDICTION_LOG_ENABLED
 
     @field_validator("PREDICTION_LOG_SKIP_SOURCES")
     @classmethod

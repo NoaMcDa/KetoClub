@@ -1,11 +1,19 @@
 """Measure Keton against our own labels, from its prediction log (#535).
 
-The server writes one document per dish Keton decided to the ``predictions``
-collection (``app.services.prediction_log``). This person-run tool reads
-that collection and never writes to it. It never calls a labeller
+The server writes one document per Keton analysis, every dish of it in an
+array, to the store's ``predictions`` (``app.services.prediction_log``,
+D47: a Firestore collection, or the SQL table locally). This person-run
+tool reads them and never writes; a dish seen in several analyses is one
+record (the first). It never calls a labeller
 or any model: a labelling run costs money and needs the owner's approval,
 so it happens elsewhere, from the file :option:`--export` writes, and comes
 back as the file :option:`--labels` reads.
+
+It reads the store the server's settings name: ``STORE_BACKEND`` and,
+for Firestore, ``FIRESTORE_PROJECT`` and ``FIRESTORE_DATABASE`` (signed in
+with ``gcloud auth application-default login`` as someone who may read the
+project's Firestore), or ``DATABASE_URL`` for SQL; from the environment or
+``backend/.env``.
 
 Export the dishes to label (one JSON line per record: ``key``, ``input``,
 ``source``, ``bundle_version``), optionally filtered and sampled::
@@ -15,7 +23,7 @@ Export the dishes to label (one JSON line per record: ``key``, ``input``,
         --source wolt --bundle-version 0.4 --limit 500 --seed 1
 
 Print the statistics from a labels file, one JSON line per dish,
-``{"key": "<_id>", "verdict": "orderAsIs" | "modifiable" | "nonKeto" |
+``{"key": "<key>", "verdict": "orderAsIs" | "modifiable" | "nonKeto" |
 "notADish"}``::
 
     uv run python tools/prediction_stats.py --labels labels.jsonl
@@ -27,64 +35,63 @@ Keton calls ``orderAsIs``, the share the labels call ``orderAsIs`` too), the
 dishes the labels call ``nonKeto`` and Keton ``orderAsIs``, and the share
 Keton marked unsure. Every rate comes with a 95% Wilson interval.
 
-``--uri`` defaults to the ``MONGODB_URI`` environment variable and
-``--database`` to ``MONGODB_DATABASE`` (else ``ketoclub``). The URI is never
-printed. Reading is :func:`read_records`; everything after it is pure
-functions over plain lists, which is what the tests exercise.
+Reading is :func:`read_store`; :func:`read_records` turns its documents
+into one record per dish, and everything after it is pure functions over
+plain lists, which is what the tests exercise.
 """
 
 import argparse
+import asyncio
 import json
 import math
-import os
 import random
 import sys
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import Any, Final, Protocol, TextIO
+from typing import Any, Final, TextIO
 
-from app.services.prediction_log import COLLECTION, VERDICTS
+from app.config import Settings
+from app.services.prediction_log import VERDICTS
+from app.store.factory import build_store
+from app.store.sql import SqlStore
 
 Z_95: Final = 1.959963984540054
 """The normal quantile of a two-sided 95% interval."""
 
-_TIMEOUT_MS: Final = 10_000
-
-
-class ReadableCollection(Protocol):
-    """The one call this tool makes on a collection: ``find``."""
-
-    def find(
-        self, filter: Mapping[str, Any], projection: Mapping[str, Any]
-    ) -> Iterable[Mapping[str, Any]]:
-        """The documents matching ``filter``, with the ``projection`` keys."""
-        ...
-
-
-_PROJECTION: Final[Mapping[str, Any]] = {
-    "_id": 1,
-    "input": 1,
-    "source": 1,
-    "bundle_version": 1,
-    "verdict": 1,
-    "unsure": 1,
-}
-
 
 def read_records(
-    collection: ReadableCollection,
+    documents: Iterable[Mapping[str, Any]],
     *,
     source: str | None = None,
     bundle_version: str | None = None,
 ) -> list[dict[str, Any]]:
-    """Every record of ``collection`` (only the keys this tool reads), for
-    ``source`` and ``bundle_version`` when given. The only read."""
-    query: dict[str, Any] = {}
-    if source is not None:
-        query["source"] = source
-    if bundle_version is not None:
-        query["bundle_version"] = bundle_version
-    return [dict(doc) for doc in collection.find(query, _PROJECTION)]
+    """One record per dish of ``documents`` (only the keys this tool reads:
+    ``_id`` (the dish's key), ``input``, ``source``, ``bundle_version``,
+    ``verdict``, ``unsure``), for ``source`` and ``bundle_version`` when
+    given. A key met again (the same dish in a later analysis) keeps its
+    first record."""
+    records: dict[str, dict[str, Any]] = {}
+    for document in documents:
+        if source is not None and document.get("source") != source:
+            continue
+        if bundle_version is not None and document.get("bundle_version") != (
+            bundle_version
+        ):
+            continue
+        for dish in document.get("dishes") or ():
+            key = str(dish["key"])
+            records.setdefault(
+                key,
+                {
+                    "_id": key,
+                    "input": dish["input"],
+                    "source": document["source"],
+                    "bundle_version": document["bundle_version"],
+                    "verdict": dish["verdict"],
+                    "unsure": dish["unsure"],
+                },
+            )
+    return list(records.values())
 
 
 # --- export -----------------------------------------------------------------
@@ -355,35 +362,30 @@ def report(joined: Joined, labels: Labels) -> str:
 
 # --- the command ------------------------------------------------------------
 
-Opener = Callable[[str, str], tuple[ReadableCollection, Callable[[], None]]]
-"""Opens ``(uri, database)``: the collection and a function that closes it."""
+DocumentReader = Callable[[Settings], list[dict[str, Any]]]
+"""Reads every prediction document of the store ``Settings`` names."""
 
 
-def open_mongo(
-    uri: str, database: str
-) -> tuple[ReadableCollection, Callable[[], None]]:
-    """The ``predictions`` collection at ``uri``; pymongo is imported here."""
-    from pymongo import MongoClient
+async def _read_all(settings: Settings) -> list[dict[str, Any]]:
+    store = build_store(settings)
+    if isinstance(store, SqlStore):
+        await store.open_read_only()
+    try:
+        return [document async for document in store.predictions.read_all()]
+    finally:
+        await store.aclose()
 
-    client: Any = MongoClient(
-        uri,
-        serverSelectionTimeoutMS=_TIMEOUT_MS,
-        connectTimeoutMS=_TIMEOUT_MS,
-        timeoutMS=_TIMEOUT_MS,
-        appname="ketoclub-prediction-stats",
-    )
-    collection: ReadableCollection = client[database][COLLECTION]
-    return collection, client.close
+
+def read_store(settings: Settings) -> list[dict[str, Any]]:
+    """Every prediction document of the store ``settings`` names; the only
+    read. Nothing is written, not even the SQL store's startup work."""
+    return asyncio.run(_read_all(settings))
 
 
 def _arguments(argv: Sequence[str] | None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Export Keton's logged predictions for labelling, or "
         "compare them with a labels file. Read-only; calls no model."
-    )
-    parser.add_argument("--uri", default=os.environ.get("MONGODB_URI", ""))
-    parser.add_argument(
-        "--database", default=os.environ.get("MONGODB_DATABASE") or "ketoclub"
     )
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--export", metavar="FILE", help="write dishes to label")
@@ -398,25 +400,21 @@ def _arguments(argv: Sequence[str] | None) -> argparse.Namespace:
 def main(
     argv: Sequence[str] | None = None,
     *,
-    open_collection: Opener = open_mongo,
+    read_documents: DocumentReader = read_store,
+    settings: Settings | None = None,
     stdout: TextIO | None = None,
 ) -> int:
     """Run the tool; returns the exit status."""
     out = stdout or sys.stdout
     args = _arguments(argv)
-    if not args.uri:
-        out.write("No --uri given and MONGODB_URI is unset.\n")
-        return 2
     if args.limit is not None and args.limit < 0:
         out.write("--limit must not be negative.\n")
         return 2
-    collection, close = open_collection(args.uri, args.database)
-    try:
-        records = read_records(
-            collection, source=args.source, bundle_version=args.bundle_version
-        )
-    finally:
-        close()
+    records = read_records(
+        read_documents(settings or Settings()),
+        source=args.source,
+        bundle_version=args.bundle_version,
+    )
     if args.export:
         rows = export_rows(records, limit=args.limit, seed=args.seed)
         with open(args.export, "w", encoding="utf-8", newline="\n") as file:

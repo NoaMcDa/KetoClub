@@ -368,8 +368,9 @@ is the operator's view and `docs/KETON_EVAL.md` the numbers. In short:
   toggles are not applied (#526; D37 removed them from Settings); the "Ask about this menu" action is hidden
   (#531; D32 deleted it outright); the consent copy says the server may analyse dish text itself
   (#530).
-- **Operator side.** An optional MongoDB prediction log (`MONGODB_URI`, #535;
-  no install id) with a read-only statistics tool; `/v1/health` reports
+- **Operator side.** An optional prediction log (#535; no install id; MongoDB
+  until D47, now one document per analysis in the store, Firestore in the
+  cloud, `PREDICTION_LOG_ENABLED`) with a read-only statistics tool; `/v1/health` reports
   `model_configured` and `model_version`; `GET /v1/admin/metrics` behind
   `ADMIN_TOKEN` (#539).
 - **Measured offline** (#533): on test, accuracy 89.8%, green precision 92.1%,
@@ -386,7 +387,7 @@ is the operator's view and `docs/KETON_EVAL.md` the numbers. In short:
   `docs/KETON_ON_PHONE.md`; no phone was used).
 - **Not built:** #540 (no Dockerfile), #534 (mixed-language measurement; English
   is measured, 0.4 scored 54%, `docs/KETON_ENGLISH_EVAL.md`), #542, #543.
-  Nothing is hosted, no real MongoDB has been used, no container has run, and
+  Nothing is hosted, no real Firestore has been used (D47), no container has run, and
   Keton has never run on a phone, in a real browser, or anywhere but one
   desktop, where its budget was measured.
 - **Owner decisions still open:** whether pasted menus are logged and

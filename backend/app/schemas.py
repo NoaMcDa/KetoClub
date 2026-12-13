@@ -149,6 +149,16 @@ Longitude = Annotated[
 ]
 
 
+UploadOrigin = Literal["scan", "paste", "pdf", "website"]
+"""The pin sources an upload may name (D47): every
+``app.store.base.PinSource`` but ``seed``."""
+
+_ORIGINS: Final[dict[str, frozenset[str]]] = {
+    "scan": frozenset({"scan", "paste", "pdf"}),
+    "website": frozenset({"website", "pdf"}),
+}
+
+
 class MenuUploadRequest(BaseModel):
     """Request body for ``POST /v1/menus`` (#310): one menu a user opened.
 
@@ -169,6 +179,12 @@ class MenuUploadRequest(BaseModel):
     and must lie in the Israel box above. Like the name, a null never
     erases a stored value. Without coordinates a menu is stored as before
     and never appears on the map.
+
+    ``origin`` (D47) says more precisely where the menu came from, for its
+    pin on the map: ``paste`` or ``pdf`` for a ``scan``, ``pdf`` for a
+    ``website``. Null (an app that does not send it) shows ``source``.
+    ``seed``, KetoClub's own script's mark (D49), is never accepted here:
+    no upload can claim it.
     """
 
     source: MenuStoreSource
@@ -181,11 +197,18 @@ class MenuUploadRequest(BaseModel):
     longitude: Longitude | None = None
     address: str | None = Field(default=None, max_length=300)
     place_id: str | None = Field(default=None, max_length=200)
+    origin: UploadOrigin | None = None
 
     @model_validator(mode="after")
     def _coordinates_come_in_pairs(self) -> "MenuUploadRequest":
         if (self.latitude is None) != (self.longitude is None):
             raise ValueError("latitude and longitude come together or not at all")
+        return self
+
+    @model_validator(mode="after")
+    def _origin_fits_the_source(self) -> "MenuUploadRequest":
+        if self.origin is not None and self.origin not in _ORIGINS[self.source]:
+            raise ValueError(f"origin {self.origin} is not a {self.source} origin")
         return self
 
 

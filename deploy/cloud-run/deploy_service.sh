@@ -25,6 +25,9 @@ if [[ -z "${image}" && -f "${DEPLOY_DIR}/.last_image" ]]; then
   image="$(cat "${DEPLOY_DIR}/.last_image")"
 fi
 [[ -n "${image}" ]] || die "no image: run build_image.sh first, or set IMAGE"
+gcloud firestore databases describe --project "${PROJECT_ID}" \
+  --database "${FIRESTORE_DATABASE}" >/dev/null 2>&1 ||
+  die "no Firestore database ${FIRESTORE_DATABASE}: run firestore_setup.sh first"
 
 # The hosts the backend's Host check admits (ALLOWED_HOSTS, #271): the
 # deterministic run.app URL, every URL the service already has, and any
@@ -71,8 +74,12 @@ trap 'rm -f "${env_file}"' EXIT
   # The second pass (D38) runs after the answer is sent; with CPU only
   # during requests it would barely run, so it is off here. Open decision.
   echo "KETON_BACKGROUND_TAIL: 'false'"
-  # In the instance's memory; emptied whenever the instance stops.
-  echo "DATABASE_URL: 'sqlite:////tmp/ketoclub.db'"
+  # The store is Firestore (D47): the menus, the map, the analysis cache
+  # and Keton's prediction log (90 days, TTL) outlive the instance.
+  echo "STORE_BACKEND: 'firestore'"
+  echo "FIRESTORE_PROJECT: $(yaml_quote "${PROJECT_ID}")"
+  echo "FIRESTORE_DATABASE: $(yaml_quote "${FIRESTORE_DATABASE}")"
+  echo "PREDICTION_LOG_ENABLED: 'true'"
   echo "TESSERACT_CMD: 'tesseract'"
   echo "ALLOWED_HOSTS: $(yaml_quote "${hosts}")"
   if [[ -n "${CORS_ORIGIN_REGEX:-}" ]]; then
@@ -81,7 +88,9 @@ trap 'rm -f "${env_file}"' EXIT
 } >"${env_file}"
 
 secrets=()
-for pair in "ADMIN_TOKEN=${ADMIN_TOKEN_SECRET}" "MONGODB_URI=${MONGODB_URI_SECRET}"; do
+# The prediction log needs no secret since D47: it is in Firestore.
+secret_pairs=("ADMIN_TOKEN=${ADMIN_TOKEN_SECRET}")
+for pair in "${secret_pairs[@]}"; do
   secret="${pair#*=}"
   if secret_exists "${secret}"; then
     gcloud secrets add-iam-policy-binding "${secret}" --project "${PROJECT_ID}" \
