@@ -209,6 +209,19 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 > (`firestore.rules`), exemptions and TTL (`firestore.indexes.json`). One
 > contract suite runs on SQL, an in-memory stand-in and the Firestore
 > emulator (a CI job of its own). Nothing has run on a real Firestore.
+> **D51 (#676, branch `claude/support-tip-jar`) adds Support KetoClub**, a
+> personal tip jar for the owner: a row first in Settings → About opens
+> `/support` (`SupportScreen`) with her story (a bracketed placeholder in both
+> ARB files until she writes it) and three tips, ₪5, ₪10 and ₪20, that unlock
+> nothing. On iOS and Android each is a consumable in-app purchase
+> (`ketoclub.tip.small|medium|large`, written once in `TipSize`;
+> `StoreTipStore` is the one file over `in_app_purchase`); the web build links
+> to the owner's Buy Me a Coffee page from `KETOCLUB_TIP_URL`, and takes no
+> tips while it is empty. The app offers it on its own once: a card under the
+> menu the first time a dish is marked "worked for me", recorded in
+> `SupportOfferStore` when it appears, never shown again. Tips and Premium
+> never share a prompt. No store product exists and no real purchase has run
+> (`docs/TIPS_SETUP.md`).
 >
 > **D32 (#557; Part A backend `claude/keton-557a`, Part B app
 > `claude/keton-557b`) removes Gemini completely.** The owner, 2026-12-02:
@@ -528,6 +541,9 @@ lib/
 │   │                          # and place search send, D32), menu_cache, settings_store,
 │   │                          # notes_store, visit_history_store (the menus opened on this
 │   │                          # device, D23); api_key_store deleted (D32)
+│   ├── support/               # Support KetoClub's tips (D51): tip_store (TipSize and its
+│   │                          # product ids, TipStore, sealed TipResult, TipChannel,
+│   │                          # TipJar), store_tip_store (the one file over in_app_purchase)
 │   ├── restaurant/            # the map's restaurants (D44): restaurant_map_service
 │   │                          # (interface + sealed results), backend_restaurant_map_service
 │   │                          # (names /v1/restaurants)
@@ -1118,6 +1134,12 @@ the coverage denominator.
 
 Built, but not confirmed end to end, and not to be reported as done:
 
+- **No tip has been bought (D51, #676).** The three consumable products do
+  not exist in App Store Connect or Google Play Console yet, and
+  `StoreTipStore` is proven against a stand-in for the `in_app_purchase`
+  plugin only; no sandbox purchase has run on any device, and the web
+  build's Buy Me a Coffee link has no address yet. `docs/TIPS_SETUP.md` is
+  the person-run check.
 - **The restaurant map (D44) has run against fakes only.** No build has
   read `GET /v1/restaurants` from a running backend (the route is on
   another branch, #652), no phone has shown the map, and no tile has been

@@ -445,6 +445,9 @@ ketoclub/
 │   │   ├── restaurant/                   # rank 0 — the map's restaurants (#653, D44)
 │   │   │   ├── restaurant_map_service.dart # interface + sealed results + NoRestaurantMapService
 │   │   │   └── backend_restaurant_map_service.dart # the ONLY file naming `/v1/restaurants`
+│   │   ├── support/                      # rank 0 — Support KetoClub's tip jar (#676, D51)
+│   │   │   ├── tip_store.dart            # TipSize (the product ids), TipStore, sealed TipResult, TipChannel, TipJar
+│   │   │   └── store_tip_store.dart      # StoreTipStore; the ONLY file importing package:in_app_purchase
 │   │   ├── community/                    # rank 0 — KetoClub's shared menu store (D24)
 │   │   │   └── menu_store_client.dart    # interface + BackendMenuStoreClient; the ONLY file naming `/v1/menus` (#309)
 │   │   ├── menu/                         # rank 1 — may import storage/ and platform/
@@ -1354,6 +1357,7 @@ no physical device has exercised it (`HANDOFF.md`).
 | `MenuCache` | `hive` | `venueRef → {menu, analysis, fetchedAt, engine}`; the analysis also records the options it was made under (net-carb limit, dietary constraints; issue #57) | 24 h for the menu; analysis kept as long as the menu it was computed from, and reused by `MenuController` only for an unchanged menu, an AI or Keton result (`countsAsAnalysis`, D31), consent still given and matching options |
 | `SettingsStore` | `shared_preferences` | UI language, filter defaults, consent flag, last venue, appearance, net-carb limit (2–25 g, default 6), dietary toggles (seed-oil free, dairy-free, carnivore only; all off by default, a missing key reads as off) | until cleared |
 | `VisitHistoryStore` | `hive` (`menu_history` box) | one `VisitEntry` per `VenueRef` opened on this device (D23): the name and city it was shown under, first and last opened, open count (one per 30-minute visit, #591), and the dish count, score and green/yellow/red counts it last had | until the row is removed or Settings clears saved menus |
+| `SupportOfferStore` | `shared_preferences` | one flag, `ketoclub_support_offered` (D51, #676): whether the one-time Support KetoClub card has been shown, or a tip given | until the app's storage is cleared; never leaves the device |
 | `MyPlacesStore` | `hive` (`my_places` box) | one `PlaceMemory` per `VenueRef` (D45, #655): whether the person liked the restaurant (and the name and city it had then), each dish they marked as having worked or not, with an optional note and the line they said to the waiter, keyed by its category and name normalised, and one usual order | until the person unmarks it or Settings clears saved menus; never leaves the device |
 
 The install id is unlinkable to a person (D8 stays true in spirit) and is sent
@@ -5978,6 +5982,66 @@ upload is refused, and **splitting a full tile into geohash6 is not built**.
 The cache is per instance (one instance, #666), so an upload through another
 instance would show within 10 minutes. Nothing has run against a real
 Firestore: the emulator enforces no rules, indexes, TTL or quotas.
+
+---
+
+### D51 — Support KetoClub: a personal tip jar, offered once
+
+*(Issue #676, the owner's decisions of 2026-12-13 in #649; branch
+`claude/support-tip-jar`. Next to Premium (#664), never with it.)*
+
+**Why.** The owner wants diners who love KetoClub to be able to thank her
+with a "buy me a coffee", without ever being pushed, and without a tip
+buying anything.
+
+**What was decided.**
+
+1. **A "Support KetoClub" row, first in Settings → About**, opens
+   `/support` (`SupportScreen`, `SupportController`, under the Settings
+   tab): the owner's story (`supportStory`, a bracketed placeholder in both
+   ARB files until she writes it), a line saying a tip unlocks nothing, and
+   three tips, ₪5, ₪10 and ₪20. A tip that goes through replaces the
+   buttons with thanks. There is no profile screen yet; when accounts add
+   one (D50), the same row goes there too.
+2. **On iOS and Android a tip is a consumable in-app purchase**: Apple
+   rejects an external tip link (guideline 3.1.1) and Google Play exempts
+   only tax-exempt donations. The products are `ketoclub.tip.small`,
+   `ketoclub.tip.medium` and `ketoclub.tip.large`, written once, in
+   `TipSize` (`services/support/tip_store.dart`); the owner creates them
+   (`docs/TIPS_SETUP.md`). `StoreTipStore` is the only file importing
+   `in_app_purchase` (pinned by the architecture test), behind the
+   `TipStore` interface; it connects to the plugin on first use, waits on
+   the purchase stream for its own product's update, answers a sealed
+   `TipResult` (purchased, cancelled, pending, unavailable, or failed with
+   `productMissing`, `notStarted` or `storeError`, each with its own copy)
+   and finishes every tip update with `completePurchase`. The app starts
+   listening after its first frame, so a tip an earlier session left
+   unfinished is finished when the store hands it back. A button shows the
+   store's own price once the store answers, and the owner's amount until
+   then.
+3. **The web build links out instead**, to the owner's Buy Me a Coffee
+   page, read from `--dart-define=KETOCLUB_TIP_URL=https://…` in `di.dart`
+   only (`tipPageUrl`: https with a host, or nothing). **While it is empty
+   the web build takes no tips**: no row, no page, no card. A phone never
+   uses it, whatever it holds. A desktop build takes no tips either.
+4. **The app offers it on its own exactly once**: the first time a person
+   marks a dish "worked for me" (D45's feedback sheet), a small card
+   (`SupportOfferCard`, an `AppNotice.decision`) appears under the menu,
+   with "Support KetoClub" and "Not now". `SupportOfferStore` (one
+   `shared_preferences` flag) records the offer as made when the card
+   appears, and a tip or a visit to the web page records it too, so after
+   a dismissal, a tip or simply leaving the menu, the card never comes back.
+   One `SupportOfferController` per menu route.
+5. **Tips and Premium never share a prompt**, and a tip unlocks nothing:
+   no code reads whether a person has tipped. `AppDependencies.tipJar` is
+   null in a build that takes no tips, which hides everything above.
+
+**Cost.** No real purchase has been made: the products do not exist yet,
+and the wrapper is proven against a stand-in for the plugin only. A tip
+held for approval (Ask to Buy) is thanked as pending and never
+re-announced when it clears. The first-dish moment is the only unprompted
+offer, so a person who never marks a dish never hears of Support unless
+they open About.
 
 ---
 

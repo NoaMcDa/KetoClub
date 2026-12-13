@@ -337,6 +337,87 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsAboutLinkFailed => 'Could not open the link.';
 
   @override
+  String get supportTitle => 'Support KetoClub';
+
+  @override
+  String get supportSettingsHint => 'Buy Noa, who makes KetoClub, a coffee';
+
+  @override
+  String get supportStoryHeading => 'Why KetoClub exists';
+
+  @override
+  String get supportStory =>
+      '[Noa\'s story goes here. This is a placeholder until she writes it.]';
+
+  @override
+  String get supportUnlocksNothing =>
+      'A tip is a thank-you and unlocks nothing: KetoClub stays the same for everyone, whether you tip or not.';
+
+  @override
+  String get supportTipsHeading => 'Leave a tip';
+
+  @override
+  String get supportTipSmall => 'Small tip';
+
+  @override
+  String get supportTipMedium => 'Medium tip';
+
+  @override
+  String get supportTipLarge => 'Large tip';
+
+  @override
+  String supportTipLabel(String name, String price) {
+    return '$name, $price';
+  }
+
+  @override
+  String get supportTipBusy => 'Waiting for the store…';
+
+  @override
+  String get supportThanksTitle => 'Thank you!';
+
+  @override
+  String get supportThanksBody =>
+      'Your tip went through. Thank you for supporting KetoClub.';
+
+  @override
+  String get supportPending =>
+      'Your tip is waiting for the store to approve it. Thank you!';
+
+  @override
+  String get supportUnavailable =>
+      'The store can\'t be reached on this device right now, so no tip was taken.';
+
+  @override
+  String get supportFailedProductMissing =>
+      'This tip isn\'t on sale in the store yet, so nothing was charged.';
+
+  @override
+  String get supportFailedNotStarted =>
+      'The store couldn\'t start the purchase, so nothing was charged. Please try again.';
+
+  @override
+  String get supportFailedStoreError =>
+      'The store reported a problem with the purchase. Please try again.';
+
+  @override
+  String get supportWebButton => 'Buy Noa a coffee';
+
+  @override
+  String get supportWebHint =>
+      'Opens the Buy Me a Coffee page in your browser.';
+
+  @override
+  String get supportOfferTitle => 'Glad it worked!';
+
+  @override
+  String get supportOfferBody =>
+      'KetoClub is made by one person, Noa. If it helps you eat out, you can buy her a coffee. The app won\'t ask again.';
+
+  @override
+  String get supportOfferDismiss => 'Not now';
+
+  @override
   String get fetchFailedOffline =>
       'No connection, so the menu could not be read.';
 

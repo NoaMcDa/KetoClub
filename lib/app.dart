@@ -18,8 +18,10 @@ import 'package:ketoclub/screens/restaurant_screen.dart';
 import 'package:ketoclub/screens/saved_screen.dart';
 import 'package:ketoclub/screens/scan_screen.dart';
 import 'package:ketoclub/screens/settings_screen.dart';
+import 'package:ketoclub/screens/support_screen.dart';
 import 'package:ketoclub/screens/terms_screen.dart';
 import 'package:ketoclub/screens/venue_search_screen.dart';
+import 'package:ketoclub/services/support/tip_store.dart';
 import 'package:ketoclub/services/venue/venue_ref_resolver.dart';
 import 'package:ketoclub/state/app_dependencies.dart';
 import 'package:ketoclub/state/locale_controller.dart';
@@ -34,6 +36,8 @@ import 'package:ketoclub/state/scan_controller.dart';
 import 'package:ketoclub/state/scan_improvement_watcher.dart';
 import 'package:ketoclub/state/scanned_pages_registry.dart';
 import 'package:ketoclub/state/settings_controller.dart';
+import 'package:ketoclub/state/support_controller.dart';
+import 'package:ketoclub/state/support_offer_controller.dart';
 import 'package:ketoclub/state/theme_mode_controller.dart';
 import 'package:ketoclub/state/venue_search_controller.dart';
 import 'package:ketoclub/theme/app_theme.dart';
@@ -113,6 +117,13 @@ class _KetoClubAppState extends State<KetoClubApp> {
     // #58).
     unawaited(_localeController.load());
     unawaited(_themeModeController.load());
+    // A tip an earlier session left unfinished is finished as soon as the
+    // store hands it back (issue #676, D51): after the first frame, so
+    // building the app performs no plugin I/O.
+    final tips = dependencies.tipJar?.channel;
+    if (tips is StoreTipChannel) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => tips.store.listen());
+    }
   }
 
   @override
@@ -353,7 +364,27 @@ Route<void>? generateRoute(
             appInfo: dependencies.appInfo,
             externalLinkOpener: dependencies.externalLinkOpener,
             backendConfigured: dependencies.backendConfigured,
+            showSupport: dependencies.tipJar != null,
           ),
+        ),
+      ),
+    );
+  }
+
+  // Opened from Settings → About and from the one-time card on a menu
+  // (issue #676, D51), under the Settings tab as the terms page is. A
+  // build that takes no tips has no such page.
+  final tipJar = dependencies.tipJar;
+  if (name == supportRoutePath && tipJar != null) {
+    return MaterialPageRoute<void>(
+      settings: settings,
+      builder: (context) => AppShell(
+        currentIndex: AppShell.settingsIndex,
+        pageTitle: AppLocalizations.of(context)!.supportTitle,
+        child: ChangeNotifierProvider<SupportController>(
+          create: (_) =>
+              SupportController(tipJar, dependencies.externalLinkOpener),
+          child: const SupportScreen(),
         ),
       ),
     );
@@ -431,6 +462,12 @@ Route<void>? generateRoute(
               dependencies.clock,
             ),
           ),
+          // The one-time Support KetoClub card (issue #676, D51), in a
+          // build that takes tips.
+          if (tipJar != null)
+            ChangeNotifierProvider<SupportOfferController>(
+              create: (context) => SupportOfferController(tipJar.offers),
+            ),
           // Follows a scan's better reading while this menu is open (issue
           // #568); disposed with the route, so no timer outlives it.
           ChangeNotifierProvider<ScanImprovementWatcher>(
@@ -550,6 +587,7 @@ const Set<String> _fixedRoutePaths = <String>{
   termsRoutePath,
   licencesRoutePath,
   drinksRoutePath,
+  supportRoutePath,
 };
 
 /// [path] as the app writes it (issue #635): one trailing slash dropped,
