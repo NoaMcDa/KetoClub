@@ -121,6 +121,32 @@ void main() {
       expect(await repository.cached(_grill.ref), isNotNull);
     });
 
+    testWidgets('a detail with no dish count or time says neither (D48)', (
+      tester,
+    ) async {
+      // Arrange: a map tile's pin carries neither.
+      final service = FakeRestaurantMapService();
+      service.details[_grill.ref] = RestaurantDetail(
+        restaurant: Restaurant(
+          ref: _grill.ref,
+          name: 'Example grill',
+          latitude: 32.08,
+          longitude: 34.78,
+          score: 8.6,
+          pinGreenCount: 9,
+        ),
+        menu: _detail().menu,
+        analysis: null,
+      );
+
+      // Act
+      await _pump(tester, service);
+
+      // Assert
+      expect(find.text(_en.mapOpenMenu), findsOneWidget);
+      expect(find.textContaining('Dec'), findsNothing);
+    });
+
     testWidgets('a stored menu that does not read cannot be opened', (
       tester,
     ) async {

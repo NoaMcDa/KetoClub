@@ -10,6 +10,7 @@ import 'fake_clock.dart';
 import 'fake_connectivity.dart';
 import 'fake_external_link_opener.dart';
 import 'fake_location_service.dart';
+import 'fake_map_tile_service.dart';
 import 'fake_menu_classifier.dart';
 import 'fake_menu_repository.dart';
 import 'fake_menu_sharer.dart';
@@ -132,6 +133,10 @@ final class FakeAppDependencies {
     isConfigured: false,
   );
 
+  /// The map's tiles (D48); unconfigured by default, so the map reads
+  /// whole areas from [restaurantMapService].
+  FakeMapTileService mapTileService = FakeMapTileService(isConfigured: false);
+
   /// Whether the app is built as one with a KetoClub backend, which picks
   /// the consent text and the terms page's paragraphs (issue #604).
   bool backendConfigured = false;
@@ -177,6 +182,7 @@ final class FakeAppDependencies {
     authService: authService,
     accountClient: accountClient,
     accountHints: accountHints,
+    mapTileService: mapTileService,
     tipJar: tipJar,
   );
 }

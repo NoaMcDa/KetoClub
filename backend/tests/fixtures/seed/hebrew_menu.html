@@ -1,0 +1,20 @@
+<!doctype html>
+<!-- Synthetic fixture (#674): a restaurant homepage with its menu in schema.org JSON-LD. Every dish is invented. -->
+<html lang="he" dir="rtl"><head><title>מסעדת הגריל</title>
+<script type="application/ld+json">
+{"@context": "https://schema.org", "@type": "Restaurant", "name": "מסעדת הגריל",
+ "hasMenu": {"@type": "Menu", "name": "תפריט",
+   "hasMenuSection": [
+     {"@type": "MenuSection", "name": "ראשונות",
+      "hasMenuItem": [
+        {"@type": "MenuItem", "name": "סלט ירוק", "description": "חסה, מלפפון, שמן זית ולימון", "offers": {"@type": "Offer", "price": "48"}},
+        {"@type": "MenuItem", "name": "כבד עוף", "description": "על פירה תפוחי אדמה", "offers": {"@type": "Offer", "price": "62"}}
+      ]},
+     {"@type": "MenuSection", "name": "עיקריות",
+      "hasMenuItem": [
+        {"@type": "MenuItem", "name": "סטייק אנטריקוט", "description": "300 גרם על הגריל עם צ'יפס", "offers": {"@type": "Offer", "price": "148"}},
+        {"@type": "MenuItem", "name": "פסטה ברוטב עגבניות", "offers": {"@type": "Offer", "price": "64"}}
+      ]}
+   ]}}
+</script>
+</head><body><h1>מסעדת הגריל</h1><p>פתוח כל יום 12:00 עד 23:00.</p></body></html>

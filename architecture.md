@@ -395,6 +395,7 @@ ketoclub/
 │   │   │                                 # or a street found on an explicit tap (#449, D28); the map's too (D44)
 │   │   ├── restaurant_map_view.dart      # the map itself; the ONLY file importing package:flutter_map (D44)
 │   │   ├── map_pin.dart                  # a restaurant's pin: its keto score, coloured by band (D44)
+│   │   ├── map_cluster_bubble.dart       # a zoomed-out cell's count bubble; a tap zooms in (D48)
 │   │   ├── restaurant_card.dart          # the map's card and List row, score box, count tiles (D44)
 │   │   ├── map_filters_sheet.dart        # the map's filters: score, distance, order-as-is, source (#654)
 │   │   └── mobile_qr_scanner.dart        # MobileQrScanner + its camera page; the ONLY file importing
@@ -422,6 +423,7 @@ ketoclub/
 │   │   ├── storage/                      # rank 0 (api_key_store.dart deleted, D32)
 │   │   │   ├── install_id_store.dart     # interface + PrefsInstallIdStore; replaces key_store.dart (D12);
 │   │   │   │                             # installIdHeader, the header venue and place search send (D32)
+│   │   │   ├── map_tile_cache.dart       # interface + HiveMapTileCache: the map's cells, `map_tiles` box (D48)
 │   │   │   ├── menu_cache.dart           # interface + HiveMenuCache
 │   │   │   ├── notes_store.dart          # interface + PrefsNotesStore: personal, local-only dish notes (#131)
 │   │   │   ├── settings_store.dart       # interface + PrefsSettingsStore
@@ -446,6 +448,10 @@ ketoclub/
 │   │   │       └── photon_place_mapper.dart # pure: Photon GeoJSON → StreetPlace (fixture-tested, no I/O)
 │   │   ├── restaurant/                   # rank 0 — the map's restaurants (#653, D44)
 │   │   │   ├── restaurant_map_service.dart # interface + sealed results + NoRestaurantMapService
+│   │   │   ├── backend_restaurant_map_service.dart # the ONLY file naming `/v1/restaurants`
+│   │   │   ├── map_tile_service.dart     # interfaces MapTileClient, MapTileService + sealed results (D48)
+│   │   │   ├── backend_map_tile_client.dart # the ONLY file naming `/v1/map/tiles/` and `/v1/map/clusters/` (D48)
+│   │   │   └── cached_map_tile_service.dart # ETag revalidation over the device's tile cache (D48)
 │   │   │   └── backend_restaurant_map_service.dart # the ONLY file naming `/v1/restaurants`
 │   │   ├── support/                      # rank 0 — Support KetoClub's tip jar (#676, D51)
 │   │   │   ├── tip_store.dart            # TipSize (the product ids), TipStore, sealed TipResult, TipChannel, TipJar
@@ -491,6 +497,7 @@ ketoclub/
 │   │   │                                 # RulesEngine | ModelEngine (Keton, #514) and countsAsAnalysis
 │   │   │                                 # (#518, D31); currentSchemaVersion; LlmEngine deleted (D34)
 │   │   ├── restaurant.dart               # MapArea, Restaurant, RestaurantCounts, RestaurantDetail (D44)
+│   │   ├── map_tile.dart                 # TilePin, PinTile, MapCluster, ClusterTile, PinSource (D48)
 │   │   ├── place.dart                    # KnownPlace: a city the user can look around (#443, D26);
 │   │   │                                 # StreetPlace: a street a street search found (#449, D28)
 │   │   └── failures.dart                 # MenuFetchFailureReason, MenuAnalysisFailureReason
@@ -508,6 +515,8 @@ ketoclub/
 │   │   │                                 # offers, lookup by id and a bilingual search (#443, D26)
 │   │   ├── map_filters.dart              # MapFilters, ScoreBand: the map's filters, pure (#654, D44)
 │   │   ├── map_tiles.dart                # MapTileSource; the ONLY file naming tile.openstreetmap.org (D44)
+│   │   ├── geohash.dart                  # geohash encode, bounds, neighbours, cover; pure (D48)
+│   │   ├── map_cells.dart                # MapCellPlan: which ≤12 cells a view reads, pins or bubbles (D48)
 │   │   ├── restaurant_route.dart         # /restaurant/{source}/{id} and back (#661, D44)
 │   │   └── keto_score.dart               # menu-level score from the dish verdicts, for KetoScoreBadge
 │   │
@@ -1366,6 +1375,7 @@ no physical device has exercised it (`HANDOFF.md`).
 | `VisitHistoryStore` | `hive` (`menu_history` box) | one `VisitEntry` per `VenueRef` opened on this device (D23): the name and city it was shown under, first and last opened, open count (one per 30-minute visit, #591), and the dish count, score and green/yellow/red counts it last had | until the row is removed or Settings clears saved menus |
 | `SupportOfferStore` | `shared_preferences` | one flag, `ketoclub_support_offered` (D51, #676): whether the one-time Support KetoClub card has been shown, or a tip given | until the app's storage is cleared; never leaves the device |
 | `MyPlacesStore` | `hive` (`my_places` box) | one `PlaceMemory` per `VenueRef` (D45, #655): whether the person liked the restaurant (and the name and city it had then), each dish they marked as having worked or not, with an optional note and the line they said to the waiter, keyed by its category and name normalised, and one usual order | until the person unmarks it or Settings clears saved menus; never leaves the device |
+| `MapTileCache` | `hive` (`map_tiles` box) | each map cell's last body, `ETag` and when the server last answered for it (D48): restaurant pins and counts every caller gets alike, nothing about the person | an entry not confirmed for 7 days is dropped; at most 400 entries, the oldest confirmed removed first |
 
 The install id is unlinkable to a person (D8 stays true in spirit) and is sent
 only as `X-KetoClub-Install-Id` to KetoClub's own backend, for its per-install
@@ -5994,6 +6004,82 @@ The cache is per instance (one instance, #666), so an upload through another
 instance would show within 10 minutes. Nothing has run against a real
 Firestore: the emulator enforces no rules, indexes, TTL or quotas.
 
+### D49 — Seeding the map from restaurants' own websites
+
+*(Issue #674, epic #648, owner decisions #649; branch
+`claude/seed-from-websites`. Builds on D19, D24, D39, D46.)*
+
+**Why.** The owner wants at least 30 Tel Aviv restaurants on the map at
+launch (#649), with no Wolt or 10bis data (D39, #603, #675). Google Places
+is ruled out because its terms forbid storing results. A user's scan or
+paste adds one restaurant at a time, so KetoClub adds the first pins
+itself, from each restaurant's own website, and the owner approves each
+one.
+
+**What was decided.**
+
+1. **A person-run tool, not a server feature.** The logic is in
+   `backend/app/seed/` (`candidates`, `sources`, `polite`, `reader`,
+   `report`, `approve`) and the command line is
+   `backend/tools/seed_from_websites.py`. It has four steps, `list`,
+   `read`, `report` and `approve`, and each writes into one work folder
+   (`seed_work/`, which git ignores). The server never imports it. The
+   guide is `docs/SEED_FROM_WEBSITES.md`.
+2. **Candidates come from OpenStreetMap and Overture.** For
+   OpenStreetMap, one Overpass query returns restaurants, cafés and
+   fast-food places with a `website` or `contact:website` tag in Tel
+   Aviv-Yafo's boundary. For Overture, its official `overturemaps download
+   --type=place -f geojson` (run with `uvx`, so the backend gains no
+   dependency) returns places under `taxonomy.hierarchy[0] ==
+   "food_and_drink"` (release 2026-11-18.0; the old `categories` /
+   `eat_and_drink` schema is gone) with a Tel Aviv locality, not closed,
+   and with confidence ≥ 0.5. Both downloads are cached. The two lists
+   are merged by name and distance (< 75 m, or the same website under
+   75 m). A merged place keeps OpenStreetMap's id, and every place id is
+   D46's (`osm:<type>/<n>`, else `overture:<GERS id>`), so a seeded pin
+   and a user's naming of the same place share one row.
+3. **Only a restaurant's own website is read.** The golden
+   `website.platformHosts` (plus Tabit's `tbit.be`) is refused as
+   `platformWebsite`. `NOT_OWN_HOSTS` (social profiles, listing, ordering
+   and map sites, short links) is refused as `notOwnWebsite`. Both are
+   checked on the list and again on every request, so a redirect from a
+   restaurant's site to a platform is refused before it is sent.
+4. **The reader is the backend's own route, run in process.** The tool
+   builds `create_app` with batch settings: no menu store, no map routes,
+   no prediction log, Keton on for `website` with every dish in one pass,
+   and roomy budgets. It wraps the website client in `PoliteClient` and
+   posts each distinct website to `POST /v1/website-menu` over an ASGI
+   transport. robots.txt, the AI opt-outs, public hosts only, size caps,
+   the one menu link, the PDF reader (D33) and `classify` (Keton) are
+   therefore exactly the app's. On top, the tool adds one request every
+   3 s per site, robots.txt included (`--delay`), at most 3 documents
+   per site per run, and the User-Agent `KetoClubBot/1.0 (+<contact
+   page>; map seed from restaurant websites)`, with no e-mail address.
+   Results are appended to `reads.jsonl`, so a run resumes.
+5. **No model, no score.** Without a loaded Keton bundle every menu is
+   "not classified: model unavailable" and carries no score or counts. A
+   rules answer is never presented as Keton's. An English menu is "not
+   classified: English menu (D40)".
+6. **The owner approves every pin.** `report.csv` (spreadsheet-safe cells,
+   with approvals kept across runs) and `report.html` (escaped, with
+   links only for `http`/`https`) list each restaurant: its website,
+   whether a menu was found and why not, the dish count, the classifier,
+   the keto score and the food-only verdict counts. `approve` uploads
+   each row marked `yes` through the operator route
+   `POST /v1/admin/seed-menus` (guarded by `ADMIN_TOKEN`, sent as a bearer
+   token read from `KETOCLUB_ADMIN_TOKEN`), in D46's body: `source:
+   website`, `platform_id: place/<id>`, coordinates, address, `place_id`,
+   and the analysis only when Keton made it, without options. The route
+   stores it as `POST /v1/menus` does and marks the pin `seed`, "added by
+   KetoClub" (D47's pin source); the public route refuses that mark, so
+   only the operator can claim it. Uploads are spaced 1 s apart, a 429
+   waits a minute, and a 401 or 503 stops the run. A row whose website or
+   saved menu points at a platform is refused before any request.
+
+**Cost.** The operator route is one more door guarded by a shared token:
+whoever holds `ADMIN_TOKEN` can put a pin marked "added by KetoClub" on the
+map. It takes only website menus with no `origin` of their own.
+
 ---
 
 ### D50 — Accounts for contributors: Firebase sign-in, a nickname or anonymous, deletion in the app
@@ -6096,6 +6182,99 @@ development and tests; a Firestore implementation (`users/{uid}`) follows
 once D47's store layer lands. No real Firebase project exists yet, so no
 real sign-in, token verification or user deletion has run: every path is
 proven against fakes and a patched SDK only.
+### D48 — The map reads tiles
+
+*(Amends D44 points 4, 6 and 9. Issues #653 and #649, the owner's
+Firestore spec of 2026-12-13; branch `claude/map-tiles-client`. The app
+side only: the server side of the two routes is D47, built on another
+branch at the same time against the same contract, so this was built
+against that contract alone, with fakes and mocked HTTP.)*
+
+**Why.** In the cloud the restaurants live in Firestore, where every
+document read is counted against a free daily quota (50,000) and paid past
+it. One request per visible box read one document per restaurant in it;
+the spec stores each ~5 km cell's pins as one document (`map_tiles/
+{geohash5}`) so a screen costs a dozen reads at most, and its read-budget
+test fails above 9 reads for opening the map.
+
+**What was decided.**
+
+1. **The cells are geohashes, computed on the device**
+   (`utils/geohash.dart`, pure: encode, a cell's bounds, its eight
+   neighbours, and the cells covering a box, nearest the box's centre
+   first, never enumerating more than it keeps). A 5-character cell is
+   about 4.9 by 4.1 km in Israel, a 4-character one about 39 by 20 km.
+2. **The routes** (the contract, `wave2` common rules): `GET
+   /v1/map/tiles/{cell5}` answers `{cell, pins: [{id, name, lat, lng,
+   score, green, source}]}` and `GET /v1/map/clusters/{cell4}` answers
+   `{cell, clusters: [{cell, count, lat, lng}]}`, one cluster per
+   non-empty 5-character child; both with an `ETag`, `Cache-Control:
+   no-cache` and a 304 for a matching `If-None-Match`. The app sends the
+   install id header and never an `Authorization` header;
+   `BackendMapTileClient` is the only file naming either route
+   (`import_rules_test`). A 404 is `routeMissing`, every other failure
+   reason the restaurants route's own.
+3. **At most 12 cells a screen** (`MapCellPlan`, `utils/map_cells.dart`).
+   Above zoom 11 the map reads pins from the 5-character cells in view,
+   when there are at most 12 of them; at zoom 11 and below, or when a
+   wide window at street level touches more than 12, it reads count
+   bubbles from the 4-character cells. When even those are more than 12
+   (the whole country) it reads the 12 nearest the view's middle and says
+   "only those near the middle are counted. Zoom in".
+4. **Bubbles, not pins, when zoomed out** (`MapClusterBubble`): a circle
+   sized by the count's logarithm (44 to 72 px), the count printed on it
+   ("999+" past 999), labelled "14 restaurants here. Zoom in to see them."
+   in English and Hebrew. Tapping one moves the map to its middle at zoom
+   14 (or two steps in, whichever is closer), where its pins show. The
+   List, while bubbles show, says how many restaurants are in view and to
+   zoom in; filters and the name search apply to pins only.
+5. **Filters still run on the phone**, over the union of the cells' pins
+   (deduplicated by id, best score first). A pin becomes a `Restaurant`
+   addressed `<source>/<id>`: `scan`, `paste` and `pdf` under
+   `MenuSource.scan`, `website` and `seed` (KetoClub's own script, D49)
+   under `MenuSource.website`, so the source filter keeps its two values.
+   A pin carries a score and a green count only: `Restaurant.counts`,
+   `dishCount` and `lastSeenAt` are null for it (`pinGreenCount` holds the
+   green count, `greenCount` reads either), and the card shows the score
+   without the three count tiles until the restaurant's page reads them.
+6. **The device keeps each cell** (`HiveMapTileCache`, the `map_tiles`
+   box, opened on first use): its body, its `ETag` and when the server last
+   answered for it. `CachedMapTileService` asks a cell with the `ETag` it
+   holds, reuses the kept pins on a 304, replaces them on a 200, and reuses
+   a cell confirmed in the last **2 minutes** with no request at all (the
+   server keeps each cell 10 minutes itself). When a cell cannot be asked
+   (a timeout, the server unreachable or at its rate limit) its kept pins
+   are shown. **Bounds:** an entry not confirmed for **7 days** is dropped
+   on read, and past **400** entries the cells confirmed longest ago are
+   removed down to 360 (a tile of 50 pins is about 7 KB). A body that does
+   not read, or names another cell, is a bad response and is not kept.
+7. **The restaurants route stays.** It reads a restaurant's own page and
+   menu (`GET /v1/restaurants/{source}/{key}`, the stored menu's key read back
+   from the pin's id by `refOfPin`: D47 names a restaurant `place_<key>` for
+   a `place/<key>` menu and `ref_<source>_<key>` for any other), and,
+   **only when a tiles route answers 404** (a backend older than D47, or
+   with the routes switched off), the visible box as before, for the rest
+   of the session. With no backend URL nothing changes: the tiles client
+   answers `notConfigured` with no I/O, and the map behaves as D44 built
+   it.
+8. **The map opens on Tel Aviv at zoom 11** when it reads tiles and no
+   place is chosen (`mapTilesDefaultCentre`, the launch city of #649): the
+   whole country touches far more than 12 cells, and the 12 nearest its
+   middle miss Tel Aviv. A build that does not read tiles still opens on
+   the whole country.
+9. **A stored menu opened from a pin is kept under the pin's address**
+   (`keepStoredMenu(…, as:)`), whatever reference the backend's detail
+   names, so the menu route finds it in the cache.
+
+**Cost.** Two requests where one was: the map's pins, then the page's
+detail for the counts. A restaurant's page and menu depend on the backend
+answering `GET /v1/restaurants/{scan|website}/place_<id>` for a pin's id,
+which the contract does not name: that seam is a guess for D47 to confirm.
+A city at zoom 11 shows bubbles, not scores, so the score is one tap
+further away than D44's pins. Nothing has run against a running backend:
+the client is proven against mocked HTTP, the cache against a temporary
+Hive box, the controller, the screen and the flow (`map_tiles_flow_test`)
+against fakes.
 ### D51 — Support KetoClub: a personal tip jar, offered once
 
 *(Issue #676, the owner's decisions of 2026-12-13 in #649; branch

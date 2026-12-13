@@ -134,8 +134,9 @@ final class Restaurant {
     required this.ref,
     required this.latitude,
     required this.longitude,
-    required this.dishCount,
-    required this.lastSeenAt,
+    this.dishCount,
+    this.lastSeenAt,
+    this.pinGreenCount,
     this.name,
     this.city,
     this.address,
@@ -220,17 +221,31 @@ final class Restaurant {
   final double longitude;
 
   /// The food-only keto score out of 10, or null with no analysis the
-  /// backend can read; null exactly when [counts] is.
+  /// backend can read. From the restaurants route it is null exactly when
+  /// [counts] is; a map tile's pin (D48) carries a score with no counts.
   final double? score;
 
-  /// The food-only verdict counts, or null with [score].
+  /// The food-only verdict counts, or null: with no [score], and always for
+  /// a map tile's pin, which carries only [pinGreenCount] (D48).
   final RestaurantCounts? counts;
 
-  /// How many dishes the stored menu holds, of every kind.
-  final int dishCount;
+  /// The food dishes to order as they are, as a map tile's pin carries
+  /// them without the other counts (D48), or null when [counts] holds
+  /// them or there is no analysis.
+  final int? pinGreenCount;
 
-  /// When the menu was last sent to the store.
-  final DateTime lastSeenAt;
+  /// How many dishes the stored menu holds, of every kind; null for a map
+  /// tile's pin, which does not say (D48).
+  final int? dishCount;
+
+  /// When the menu was last sent to the store; null for a map tile's pin,
+  /// which does not say (D48).
+  final DateTime? lastSeenAt;
+
+  /// The food dishes to order as they are, from [counts] or, for a map
+  /// tile's pin, [pinGreenCount]; zero when neither is known. What the
+  /// map's "order as-is" filter reads.
+  int get greenCount => counts?.green ?? pinGreenCount ?? 0;
 
   @override
   bool operator ==(Object other) =>
@@ -244,6 +259,7 @@ final class Restaurant {
       other.longitude == longitude &&
       other.score == score &&
       other.counts == counts &&
+      other.pinGreenCount == pinGreenCount &&
       other.dishCount == dishCount &&
       other.lastSeenAt == lastSeenAt;
 
@@ -258,6 +274,7 @@ final class Restaurant {
     longitude,
     score,
     counts,
+    pinGreenCount,
     dishCount,
     lastSeenAt,
   );

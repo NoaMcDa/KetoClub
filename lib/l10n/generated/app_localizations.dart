@@ -3614,6 +3614,24 @@ abstract class AppLocalizations {
   /// **'{count} restaurants shown here. Zoom in to see the rest.'**
   String mapTruncated(num count);
 
+  /// A count bubble on the zoomed-out map (D48): its screen reader label.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 restaurant here. Zoom in to see it.} other{{count} restaurants here. Zoom in to see them.}}'**
+  String mapClusterSemantic(num count);
+
+  /// No description provided for @mapClustersTruncated.
+  ///
+  /// In en, this message translates to:
+  /// **'This view is too wide to count every restaurant: only those near the middle are counted. Zoom in to see the rest.'**
+  String get mapClustersTruncated;
+
+  /// The List while the map shows count bubbles (D48).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 restaurant in view.} other{{count} restaurants in view.}} Zoom in on the map to list them and filter them.'**
+  String mapClustersZoomIn(num count);
+
   /// No description provided for @mapFailureNotConfigured.
   ///
   /// In en, this message translates to:

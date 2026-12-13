@@ -326,6 +326,57 @@ void main() {
       expect(failed.statusCode, 404);
     });
 
+    test(
+      'a place not found under one source is read under the other',
+      () async {
+        // Arrange
+        final requests = <http.Request>[];
+        var calls = 0;
+        final service = _service(
+          MockClient((request) async {
+            requests.add(request);
+            calls++;
+            return calls == 1
+                ? http.Response(_error('restaurantNotFound', 404), 404)
+                : http.Response.bytes(
+                    utf8.encode(jsonEncode(_summary('place/osm:node/1'))),
+                    200,
+                  );
+          }),
+        );
+
+        // Act
+        final result = await service.read(
+          const VenueRef(
+            source: MenuSource.scan,
+            platformId: 'place/osm:node/1',
+          ),
+        );
+
+        // Assert
+        expect(requests.map((r) => r.url.pathSegments[2]), ['scan', 'website']);
+        expect(result, isA<RestaurantRead>());
+      },
+    );
+
+    test('a key that is not a place is not retried', () async {
+      // Arrange
+      final requests = <http.Request>[];
+      final service = _service(
+        _answering(404, _error('restaurantNotFound', 404), requests),
+      );
+
+      // Act
+      final result = await service.read(_ref);
+
+      // Assert
+      expect(requests, hasLength(1));
+      expect(
+        (result as RestaurantMapFailed).reason,
+        RestaurantMapFailureReason.notFound,
+      );
+    });
+
     test('another 404 on one restaurant reads as backendUnreachable', () async {
       // Arrange
       final service = _service(_answering(404, '{"detail":"Not Found"}'));

@@ -112,6 +112,7 @@ class _KetoClubAppState extends State<KetoClubApp> {
       dependencies.settingsStore,
       dependencies.locationService,
       dependencies.menuRepository,
+      tiles: dependencies.mapTileService,
     );
     // The contributor account (D50), app-lifetime: one account for every
     // screen, and `requireAccount` reads it from above the navigator. It

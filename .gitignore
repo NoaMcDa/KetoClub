@@ -185,6 +185,11 @@ backend/data/
 # tools/fetch_model_bundle.py and pinned by checksum, never committed.
 backend/bundle/
 
+# The map seed's work folder (D49, #674): downloaded place lists, menus read
+# from restaurants' websites, the report and the upload log. Nothing scraped
+# is committed. seed_work/ anywhere, in case the tool runs from the root.
+seed_work/
+
 # Keton's training code (#513). Everything under ml/ is ignored -- menus,
 # labels, training rows, runs, weights, the virtualenv -- and only the files
 # below are re-included, one by one, so a new data file is never added by
