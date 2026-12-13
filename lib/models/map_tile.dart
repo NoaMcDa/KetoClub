@@ -296,12 +296,12 @@ final class ClusterTile {
 /// back by D48): the backend names a restaurant `place_<key>` for a menu
 /// keyed `place/<key>` (D46) and `ref_<source>_<key>` for any other, each
 /// key percent-encoded. This undoes that so the restaurant's page and menu
-/// are read at `/v1/restaurants/<source>/<key>`. A place's menus share one
-/// pin whatever their source, so a `place_` pin takes [source]'s
-/// [PinSource.menuSource] and the read tries the other source when that
-/// one is not found (`BackendRestaurantMapService.read`). An id that does
-/// not decode (a hashed `h_` id, or one from a newer backend) is kept as
-/// it is.
+/// are read by the restaurant read route at `<source>/<key>`. A place's
+/// menus share one pin whatever their source, so a `place_` pin takes
+/// [source]'s [PinSource.menuSource] and the read tries the other source
+/// when that one is not found (`BackendRestaurantMapService.read`). An id
+/// that does not decode (a hashed `h_` id, or one from a newer backend) is
+/// kept as it is.
 VenueRef refOfPin(String id, PinSource source) {
   const place = 'place_';
   const other = 'ref_';
