@@ -200,20 +200,25 @@ class _MapScreenState extends State<MapScreen> {
     required bool wide,
   }) {
     final selected = controller.selected;
-    final notice = _notice(controller, l10n);
+    final notice = _notice(controller, l10n, inList: false);
     return Stack(
       children: [
         Positioned.fill(
           child: RestaurantMapView(
             restaurants: controller.visible,
+            clusters: controller.clusters,
             selected: selected,
             tiles: widget.tiles,
             point: controller.point,
             moveGeneration: controller.moveGeneration,
-            initialCentre: mapDefaultCentre,
-            initialZoom: mapDefaultZoom,
+            initialCentre: controller.usesTiles
+                ? mapTilesDefaultCentre
+                : mapDefaultCentre,
+            initialZoom: controller.usesTiles
+                ? mapTilesDefaultZoom
+                : mapDefaultZoom,
             placeZoom: mapPlaceZoom,
-            onAreaChanged: controller.setArea,
+            onAreaChanged: (area, zoom) => controller.setArea(area, zoom: zoom),
             onPinTap: controller.select,
             onMapTap: () => controller.select(null),
           ),
@@ -317,7 +322,7 @@ class _MapScreenState extends State<MapScreen> {
     required bool showToggle,
   }) {
     final visible = controller.visible;
-    final notice = _notice(controller, l10n);
+    final notice = _notice(controller, l10n, inList: true);
     return CustomScrollView(
       slivers: [
         SliverPadding(
@@ -475,8 +480,13 @@ class _MapScreenState extends State<MapScreen> {
   }
 
   /// The one notice the area calls for, or null: no store, a failure, an
-  /// empty area, nothing matching, or too many to show.
-  Widget? _notice(RestaurantMapController controller, AppLocalizations l10n) {
+  /// empty area, nothing matching, or too many to show. While the map
+  /// shows count bubbles (D48), the List ([inList]) says to zoom in.
+  Widget? _notice(
+    RestaurantMapController controller,
+    AppLocalizations l10n, {
+    required bool inList,
+  }) {
     if (!controller.isConfigured) {
       return AppNotice.decision(
         icon: Icons.map_outlined,
@@ -503,6 +513,23 @@ class _MapScreenState extends State<MapScreen> {
       );
     }
     if (controller.phase != MapPhase.ready) return null;
+    if (controller.showsClusters) {
+      // Too wide a view counts only the cells near its middle: an empty
+      // count there says nothing about the rest.
+      if (controller.truncated) {
+        return AppNotice.info(
+          icon: Icons.zoom_in,
+          message: l10n.mapClustersTruncated,
+        );
+      }
+      if (controller.clusters.isNotEmpty) {
+        if (!inList) return null;
+        return AppNotice.info(
+          icon: Icons.zoom_in,
+          message: l10n.mapClustersZoomIn(controller.clusterTotal),
+        );
+      }
+    }
     if (controller.restaurants.isEmpty) {
       return AppNotice.info(
         icon: Icons.restaurant_outlined,

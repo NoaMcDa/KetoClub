@@ -37,7 +37,7 @@ Future<List<MapArea>> _pump(
           initialCentre: mapDefaultCentre,
           initialZoom: mapDefaultZoom,
           placeZoom: mapPlaceZoom,
-          onAreaChanged: areas.add,
+          onAreaChanged: (area, _) => areas.add(area),
           onPinTap: onPinTap ?? (_) {},
           onMapTap: () {},
         ),

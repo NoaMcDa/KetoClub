@@ -71,6 +71,8 @@ class _RestaurantScreenState extends State<RestaurantScreen> {
     final detail = controller.detail;
     final restaurant = detail?.restaurant ?? widget.hint;
     final failure = controller.failure;
+    final dishCount = detail?.restaurant.dishCount;
+    final lastSeenAt = detail?.restaurant.lastSeenAt;
     return Scaffold(
       appBar: AppBar(
         title: Text(
@@ -156,20 +158,26 @@ class _RestaurantScreenState extends State<RestaurantScreen> {
                     ? null
                     : () => _openMenu(controller, detail.restaurant),
                 child: Text(
-                  l10n.mapRestaurantOpenFullMenu(detail.restaurant.dishCount),
+                  // The one-restaurant read always says both; a map tile's
+                  // pin (D48) says neither, and is never a detail.
+                  dishCount == null
+                      ? l10n.mapOpenMenu
+                      : l10n.mapRestaurantOpenFullMenu(dishCount),
                 ),
               ),
-              const SizedBox(height: 12),
-              Text(
-                l10n.mapRestaurantUpdated(
-                  DateFormat.yMMMd(l10n.localeName)
-                      .format(detail.restaurant.lastSeenAt.toLocal()),
+              if (lastSeenAt != null) ...[
+                const SizedBox(height: 12),
+                Text(
+                  l10n.mapRestaurantUpdated(
+                    DateFormat.yMMMd(l10n.localeName)
+                        .format(lastSeenAt.toLocal()),
+                  ),
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
                 ),
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
+              ],
             ],
           ],
         ),

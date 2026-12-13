@@ -43,8 +43,11 @@ import 'package:ketoclub/services/platform/pdf/pdf_shrinker.dart';
 import 'package:ketoclub/services/platform/qr_scanner.dart';
 import 'package:ketoclub/services/platform/scan_budget.dart';
 import 'package:ketoclub/services/platform/screen_brightness.dart';
+import 'package:ketoclub/services/restaurant/backend_map_tile_client.dart';
 import 'package:ketoclub/services/restaurant/backend_restaurant_map_service.dart';
+import 'package:ketoclub/services/restaurant/cached_map_tile_service.dart';
 import 'package:ketoclub/services/storage/install_id_store.dart';
+import 'package:ketoclub/services/storage/map_tile_cache.dart';
 import 'package:ketoclub/services/storage/menu_cache.dart';
 import 'package:ketoclub/services/storage/my_places_store.dart';
 import 'package:ketoclub/services/storage/notes_store.dart';
@@ -75,6 +78,10 @@ const String _menuHistoryBoxName = 'menu_history';
 /// The name of the Hive box holding My places (issue #655): the liked
 /// restaurants, the dishes that worked or did not, the usual orders.
 const String _myPlacesBoxName = 'my_places';
+
+/// The name of the Hive box holding the map's tiles (D48): each cell's
+/// last body and `ETag`, bounded by `mapTileCacheMaxEntries`.
+const String _mapTilesBoxName = 'map_tiles';
 
 /// KetoClub's own backend, read at build time (`backend_plan.md` §4.1).
 /// Empty when the app was built with no `--dart-define=KETOCLUB_BACKEND_URL=…`,
@@ -601,6 +608,26 @@ AppDependencies buildDependencies() {
       client: client,
       baseUrl: backendBase,
       installIdStore: installIdStore,
+    ),
+    // The map's pins, cell by cell (D48): the backend's tiles routes, kept
+    // on the device and revalidated with their ETag. With no backend URL
+    // the client answers `notConfigured` with no I/O, and the map behaves
+    // as before. The box is opened on first use; the constructors send
+    // nothing and read no install id.
+    mapTileService: CachedMapTileService(
+      client: BackendMapTileClient(
+        client: client,
+        baseUrl: backendBase,
+        installIdStore: installIdStore,
+      ),
+      cache: HiveMapTileCache(
+        openBox: () async {
+          await Hive.initFlutter();
+          return await Hive.openBox<String>(_mapTilesBoxName);
+        },
+        clock: clock,
+      ),
+      clock: clock,
     ),
     // The map's background (issue #653): OpenStreetMap's tiles unless the
     // build names another provider. Nothing is fetched until the map is

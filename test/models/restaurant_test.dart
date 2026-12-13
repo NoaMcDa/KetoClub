@@ -205,6 +205,41 @@ void main() {
       expect(restaurant, Restaurant.tryFrom(_wire(_summary())));
       expect(restaurant.hashCode, Restaurant.tryFrom(_summary())!.hashCode);
       expect(restaurant.toString(), contains('scan'));
+      expect(restaurant.greenCount, 9);
+      expect(restaurant.pinGreenCount, isNull);
+    });
+
+    test("a map tile's pin counts its green dishes alone (D48)", () {
+      // Arrange
+      const pin = Restaurant(
+        ref: VenueRef(source: MenuSource.scan, platformId: 'place_1'),
+        latitude: 32.08,
+        longitude: 34.78,
+        score: 7.5,
+        pinGreenCount: 4,
+      );
+      const bare = Restaurant(
+        ref: VenueRef(source: MenuSource.scan, platformId: 'place_2'),
+        latitude: 32.08,
+        longitude: 34.78,
+      );
+
+      // Act and assert
+      expect(pin.greenCount, 4);
+      expect(pin.counts, isNull);
+      expect(
+        pin,
+        isNot(
+          const Restaurant(
+            ref: VenueRef(source: MenuSource.scan, platformId: 'place_1'),
+            latitude: 32.08,
+            longitude: 34.78,
+            score: 7.5,
+            pinGreenCount: 5,
+          ),
+        ),
+      );
+      expect(bare.greenCount, 0);
     });
 
     test('reads whole-number coordinates and a whole score', () {

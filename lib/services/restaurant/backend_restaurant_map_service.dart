@@ -107,6 +107,25 @@ final class BackendRestaurantMapService implements RestaurantMapService {
 
   @override
   Future<RestaurantResult> read(VenueRef ref) async {
+    final first = await _readAt(ref);
+    // A place's menus share one pin whatever their source (D47), so a
+    // `place/` key the pin filed under one source may be stored under the
+    // other: try it once before saying the restaurant is not there.
+    final other = switch (ref.source) {
+      MenuSource.scan => MenuSource.website,
+      MenuSource.website => MenuSource.scan,
+      _ => null,
+    };
+    if (first is RestaurantMapFailed &&
+        first.reason == RestaurantMapFailureReason.notFound &&
+        other != null &&
+        ref.platformId.startsWith('place/')) {
+      return await _readAt(VenueRef(source: other, platformId: ref.platformId));
+    }
+    return first;
+  }
+
+  Future<RestaurantResult> _readAt(VenueRef ref) async {
     final base = baseUrl;
     if (base == null) return _notConfigured;
     final uri = _uri(
