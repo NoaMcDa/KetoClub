@@ -1,16 +1,20 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:ketoclub/models/map_tile.dart';
 import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/place.dart';
 import 'package:ketoclub/models/restaurant.dart';
+import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/location/location_service.dart';
 import 'package:ketoclub/services/menu/menu_repository.dart';
+import 'package:ketoclub/services/restaurant/map_tile_service.dart';
 import 'package:ketoclub/services/restaurant/restaurant_map_service.dart';
 import 'package:ketoclub/services/storage/menu_cache.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
 import 'package:ketoclub/utils/geo.dart';
 import 'package:ketoclub/utils/known_places.dart';
+import 'package:ketoclub/utils/map_cells.dart';
 import 'package:ketoclub/utils/map_filters.dart';
 
 /// Where the map's restaurants stand (issue #653).
@@ -51,6 +55,17 @@ const MapPoint mapDefaultCentre = (latitude: 31.6, longitude: 34.95);
 /// The zoom the map opens at with no chosen place: all of Israel.
 const double mapDefaultZoom = 7;
 
+/// Where the map opens with no chosen place when it reads tiles (D48):
+/// Tel Aviv, the launch city (#649). All of Israel would touch far more
+/// than [mapMaxCells] cells, so the map would show only the dozen nearest
+/// its middle, which miss Tel Aviv.
+const MapPoint mapTilesDefaultCentre = (latitude: 32.08, longitude: 34.78);
+
+/// The zoom the map opens at with no chosen place when it reads tiles
+/// (D48): [mapClusterMaxZoom], the city shown as count bubbles from a
+/// handful of cells.
+const double mapTilesDefaultZoom = mapClusterMaxZoom;
+
 /// The zoom the map moves to on a chosen place or the device's position:
 /// a neighbourhood.
 const double mapPlaceZoom = 14;
@@ -86,6 +101,10 @@ final class MenuUnavailable extends MenuPreparation {
 /// screen opens it as it opens any menu: from the cache, with no fetch
 /// and no new analysis when the stored one still applies (issue #653).
 ///
+/// The menu is kept under [as] when given (the reference the map opened
+/// it by, which for a map tile's pin may differ from the one the backend
+/// answers, D48), else under the restaurant's own.
+///
 /// A menu the device already holds is kept, analysis and all: it is the
 /// person's own. The stored menu is kept with the time it was read, so a
 /// website's goes stale on the device's usual clock and is read again
@@ -94,13 +113,14 @@ final class MenuUnavailable extends MenuPreparation {
 /// [MenuUnavailable] when the stored menu does not read. Never throws.
 Future<MenuPreparation> keepStoredMenu(
   MenuRepository repository,
-  RestaurantDetail detail,
-) async {
+  RestaurantDetail detail, {
+  VenueRef? as,
+}) async {
   final menu = detail.menu;
   if (menu == null) {
     return const MenuUnavailable(RestaurantMapFailureReason.badResponse);
   }
-  final ref = detail.restaurant.ref;
+  final ref = as ?? detail.restaurant.ref;
   if (await repository.cached(ref) != null) return const MenuReady();
   // Kept under the restaurant's own reference, the one the menu route
   // opens, whatever reference the stored menu was sent with.
@@ -142,17 +162,27 @@ final class RestaurantMapController extends ChangeNotifier {
   /// position through a location service, and keeping an opened
   /// restaurant's menu in a menu repository. An area reported within
   /// [debounce] of the last is read once, when the map rests.
+  ///
+  /// With a configured [tiles] service the map reads its pins cell by cell
+  /// (D48) and [_service] serves only a restaurant's own read, and the
+  /// area as a whole once the tiles routes answer 404 (an older backend).
   new(
     this._service,
     this._settings,
     this._location,
     this._repository, {
     this.debounce = const Duration(milliseconds: 350),
-  });
+    MapTileService tiles = const NoMapTileService(),
+  })
+    // The field is private and the parameter is not, so an initializing
+    // formal is not available.
+    // ignore: prefer_initializing_formals
+    : _tiles = tiles;
 
   /// How long the map must rest before its area is read.
   final Duration debounce;
 
+  final MapTileService _tiles;
   final RestaurantMapService _service;
   final SettingsStore _settings;
   final LocationService _location;
@@ -179,10 +209,31 @@ final class RestaurantMapController extends ChangeNotifier {
   Timer? _timer;
   int _generation = 0;
   bool _disposed = false;
+  double? _zoom;
+  bool _tilesMissing = false;
+  MapCellPlan? _plan;
+  bool _showsClusters = false;
+  List<MapCluster> _clusters = const <MapCluster>[];
 
   /// Whether this build has a store of restaurants at all. Without one the
   /// map shows no pins and says how the first restaurant gets there.
-  bool get isConfigured => _service.isConfigured;
+  bool get isConfigured => _service.isConfigured || _tiles.isConfigured;
+
+  /// Whether the map reads its restaurants cell by cell (D48): a tiles
+  /// service is configured and has not answered that its routes are
+  /// missing.
+  bool get usesTiles => _tiles.isConfigured && !_tilesMissing;
+
+  /// Whether the map shows count bubbles ([clusters]) rather than pins:
+  /// the last read was zoomed out (D48). [restaurants] is empty then.
+  bool get showsClusters => _showsClusters;
+
+  /// The count bubbles of the last zoomed-out read, or none.
+  List<MapCluster> get clusters => _clusters;
+
+  /// How many restaurants the [clusters] hold together.
+  int get clusterTotal =>
+      _clusters.fold<int>(0, (total, cluster) => total + cluster.count);
 
   /// Where the area's restaurants stand.
   MapPhase get phase => _phase;
@@ -285,12 +336,22 @@ final class RestaurantMapController extends ChangeNotifier {
     _notify();
   }
 
-  /// The map shows [area] now. Its restaurants are read once the map has
-  /// rested for the debounce, unless the restaurants already read cover it
-  /// whole. With no store, nothing is sent.
-  void setArea(MapArea area) {
+  /// The map shows [area] now, at [zoom] when the caller knows it. Its
+  /// restaurants are read once the map has rested for the debounce, unless
+  /// those already read cover it: the same cells when reading tiles
+  /// ([MapCellPlan]), else an area holding it whole. With no store,
+  /// nothing is sent.
+  void setArea(MapArea area, {double? zoom}) {
     _area = area;
+    _zoom = zoom;
     if (!isConfigured) return;
+    if (usesTiles) {
+      final plan = MapCellPlan.of(area, zoom: zoom);
+      _timer?.cancel();
+      if (_phase != MapPhase.failed && plan.sameCellsAs(_plan)) return;
+      _timer = Timer(debounce, () => unawaited(_readTiles(plan)));
+      return;
+    }
     final loaded = _loadedArea;
     if (loaded != null &&
         !_truncated &&
@@ -307,6 +368,10 @@ final class RestaurantMapController extends ChangeNotifier {
     final area = _area;
     if (area == null) return;
     _timer?.cancel();
+    if (usesTiles) {
+      await _readTiles(MapCellPlan.of(area, zoom: _zoom));
+      return;
+    }
     await _read(area);
   }
 
@@ -409,6 +474,7 @@ final class RestaurantMapController extends ChangeNotifier {
       RestaurantRead(:final detail) => await keepStoredMenu(
         _repository,
         detail,
+        as: restaurant.ref,
       ),
       RestaurantMapFailed(:final reason) => MenuUnavailable(reason),
     };
@@ -449,17 +515,91 @@ final class RestaurantMapController extends ChangeNotifier {
       }
     }
     _restaurants = List<Restaurant>.unmodifiable(found);
+    _clusters = const <MapCluster>[];
+    _showsClusters = false;
     _truncated = truncated;
     _loadedArea = area;
     _phase = MapPhase.ready;
+    _reselect();
+    _notify();
+  }
+
+  /// Reads the cells [plan] names (D48), all at once: the pins of each,
+  /// put together into one list best score first, or the count bubbles of
+  /// each. A cell that fails leaves the others shown, with the failure's
+  /// notice and Retry. When the tiles routes answer 404 (a backend older
+  /// than them), reads the area from the restaurants route instead, from
+  /// then on.
+  Future<void> _readTiles(MapCellPlan plan) async {
+    final generation = ++_generation;
+    _plan = plan;
+    _phase = MapPhase.loading;
+    _failure = null;
+    _notify();
+    final failures = <MapTileFailureReason>[];
+    final restaurants = <VenueRef, Restaurant>{};
+    final clusters = <String, MapCluster>{};
+    if (plan.clusters) {
+      final results = await Future.wait(<Future<ClusterTileResult>>[
+        for (final cell in plan.cells) _tiles.clusters(cell),
+      ]);
+      if (_isStale(generation)) return;
+      for (final result in results) {
+        switch (result) {
+          case ClusterTileRead(:final tile):
+            for (final cluster in tile.clusters) {
+              clusters[cluster.cell] = cluster;
+            }
+          case MapTileFailed(:final reason):
+            failures.add(reason);
+        }
+      }
+    } else {
+      final results = await Future.wait(<Future<PinTileResult>>[
+        for (final cell in plan.cells) _tiles.pins(cell),
+      ]);
+      if (_isStale(generation)) return;
+      for (final result in results) {
+        switch (result) {
+          case PinTileRead(:final tile):
+            for (final pin in tile.pins) {
+              final restaurant = pin.toRestaurant();
+              restaurants[restaurant.ref] = restaurant;
+            }
+          case MapTileFailed(:final reason):
+            failures.add(reason);
+        }
+      }
+    }
+    if (failures.contains(MapTileFailureReason.routeMissing)) {
+      _tilesMissing = true;
+      _plan = null;
+      final area = _area;
+      if (area != null) await _read(area);
+      return;
+    }
+    _restaurants = List<Restaurant>.unmodifiable(
+      restaurants.values.toList()..sort(_byScore),
+    );
+    _clusters = List<MapCluster>.unmodifiable(clusters.values);
+    _showsClusters = plan.clusters;
+    _truncated = plan.truncated;
+    _loadedArea = null;
+    final failure = failures.firstOrNull;
+    _phase = failure == null ? MapPhase.ready : MapPhase.failed;
+    _failure = failure == null ? null : _restaurantReason(failure);
+    _reselect();
+    _notify();
+  }
+
+  /// Keeps the selected restaurant as the last read answers it, or none
+  /// when the map moved away from it or shows count bubbles.
+  void _reselect() {
     final selected = _selected;
     if (selected != null) {
-      // The same restaurant, as this read answers it, or none when the
-      // map moved away from it.
       _selected = _restaurants.where((r) => r.ref == selected.ref).firstOrNull;
     }
     _dropHiddenSelection();
-    _notify();
   }
 
   /// Saves the chosen point as Explore saves it: [placeId] or [street],
@@ -484,6 +624,35 @@ final class RestaurantMapController extends ChangeNotifier {
   }
 
   bool _isStale(int generation) => _disposed || generation != _generation;
+
+  /// Best score first, a restaurant with none last, then by name: the
+  /// restaurants route's order, for pins put together from several cells.
+  static int _byScore(Restaurant a, Restaurant b) {
+    final sa = a.score;
+    final sb = b.score;
+    if (sa != sb) {
+      if (sa == null) return 1;
+      if (sb == null) return -1;
+      return sb.compareTo(sa);
+    }
+    return (a.name ?? '').compareTo(b.name ?? '');
+  }
+
+  /// The map's own failure for a tile's [reason]; the notice and its copy
+  /// are the restaurants route's (§10: one sentence per reason).
+  static RestaurantMapFailureReason _restaurantReason(
+    MapTileFailureReason reason,
+  ) => switch (reason) {
+    MapTileFailureReason.notConfigured =>
+      RestaurantMapFailureReason.notConfigured,
+    MapTileFailureReason.timeout => RestaurantMapFailureReason.timeout,
+    MapTileFailureReason.backendUnreachable ||
+    // Never shown: a missing route turns the map to the restaurants route.
+    MapTileFailureReason.routeMissing =>
+      RestaurantMapFailureReason.backendUnreachable,
+    MapTileFailureReason.rateLimited => RestaurantMapFailureReason.rateLimited,
+    MapTileFailureReason.badResponse => RestaurantMapFailureReason.badResponse,
+  };
 
   void _notify() {
     if (!_disposed) notifyListeners();

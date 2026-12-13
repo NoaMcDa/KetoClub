@@ -2352,6 +2352,34 @@ class AppLocalizationsHe extends AppLocalizations {
   }
 
   @override
+  String mapClusterSemantic(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count מסעדות כאן. אפשר להתקרב כדי לראות אותן.',
+      two: 'שתי מסעדות כאן. אפשר להתקרב כדי לראות אותן.',
+      one: 'מסעדה אחת כאן. אפשר להתקרב כדי לראות אותה.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mapClustersTruncated =>
+      'התצוגה רחבה מדי כדי לספור את כל המסעדות: נספרות רק אלה שקרובות למרכז. אפשר להתקרב כדי לראות את השאר.';
+
+  @override
+  String mapClustersZoomIn(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count מסעדות בתצוגה.',
+      two: 'שתי מסעדות בתצוגה.',
+      one: 'מסעדה אחת בתצוגה.',
+    );
+    return '$_temp0 אפשר להתקרב במפה כדי לראות אותן ברשימה ולסנן אותן.';
+  }
+
+  @override
   String get mapFailureNotConfigured =>
       'בגרסה הזו של האפליקציה אין מפת מסעדות.';
 

@@ -59,6 +59,7 @@ import 'package:ketoclub/services/platform/menu_sharer.dart';
 import 'package:ketoclub/services/platform/page_picker.dart';
 import 'package:ketoclub/services/platform/qr_scanner.dart';
 import 'package:ketoclub/services/platform/scan_budget.dart';
+import 'package:ketoclub/services/restaurant/map_tile_service.dart';
 import 'package:ketoclub/services/restaurant/restaurant_map_service.dart';
 import 'package:ketoclub/services/storage/install_id_store.dart';
 import 'package:ketoclub/services/storage/menu_cache.dart';
@@ -316,6 +317,10 @@ final class FakeAppDependencies {
   /// its link to Explore. A map flow sets a [FlowFakeRestaurantMapService].
   RestaurantMapService restaurantMapService = const NoRestaurantMapService();
 
+  /// The map's tiles (D48): none by default, so the map reads whole areas
+  /// from [restaurantMapService]. A tiles flow sets a scripted service.
+  MapTileService mapTileService = const NoMapTileService();
+
   /// Whether the app is told it has a KetoClub backend (issues #330,
   /// #331). False by default, the no-backend build's value — in which the
   /// Scan tab reads no photographs (D32): a flow that picks pages sets it,
@@ -347,6 +352,7 @@ final class FakeAppDependencies {
     scanImprovementClient: scanImprovementClient,
     myPlaces: myPlaces,
     restaurantMapService: restaurantMapService,
+    mapTileService: mapTileService,
     scanBudget:
         scanBudgetOverride ?? const ScanBudget(downscaler: NoImageDownscaler()),
   );

@@ -77,7 +77,7 @@ final class MapFilters {
         return false;
       }
     }
-    if (orderAsIsOnly && (restaurant.counts?.green ?? 0) == 0) return false;
+    if (orderAsIsOnly && restaurant.greenCount == 0) return false;
     final kept = source;
     if (kept != null && restaurant.ref.source != kept) return false;
     final radius = radiusKm;

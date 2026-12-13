@@ -2346,6 +2346,32 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String mapClusterSemantic(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count restaurants here. Zoom in to see them.',
+      one: '1 restaurant here. Zoom in to see it.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mapClustersTruncated =>
+      'This view is too wide to count every restaurant: only those near the middle are counted. Zoom in to see the rest.';
+
+  @override
+  String mapClustersZoomIn(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count restaurants in view.',
+      one: '1 restaurant in view.',
+    );
+    return '$_temp0 Zoom in on the map to list them and filter them.';
+  }
+
+  @override
   String get mapFailureNotConfigured =>
       'This version of the app has no restaurant map.';
 

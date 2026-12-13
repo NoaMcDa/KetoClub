@@ -18,6 +18,7 @@ import 'package:ketoclub/services/platform/page_picker.dart';
 import 'package:ketoclub/services/platform/qr_scanner.dart';
 import 'package:ketoclub/services/platform/scan_budget.dart';
 import 'package:ketoclub/services/platform/screen_brightness.dart';
+import 'package:ketoclub/services/restaurant/map_tile_service.dart';
 import 'package:ketoclub/services/restaurant/restaurant_map_service.dart';
 import 'package:ketoclub/services/storage/my_places_store.dart';
 import 'package:ketoclub/services/storage/notes_store.dart';
@@ -87,6 +88,11 @@ class AppDependencies {
   /// draws the map with no background tiles and so fetches none; `di.dart`
   /// passes the backend's service and the build's tile source (issue
   /// #653).
+  ///
+  /// [mapTileService] defaults to [NoMapTileService], which answers
+  /// `notConfigured` with no I/O, so the map reads whole areas from
+  /// [restaurantMapService]; `di.dart` passes the backend's tiles, kept on
+  /// the device (D48).
   const new({
     required this.menuRepository,
     required this.menuClassifier,
@@ -115,6 +121,7 @@ class AppDependencies {
     this.scanImprovementClient = const NoScanImprovementClient(),
     this.myPlaces = const NoMyPlacesStore(),
     this.restaurantMapService = const NoRestaurantMapService(),
+    this.mapTileService = const NoMapTileService(),
     this.mapTiles,
   });
 
@@ -243,6 +250,10 @@ class AppDependencies {
   /// The restaurants on the map (issue #653): the menus KetoClub's backend
   /// keeps with coordinates, read with their stored score and counts.
   final RestaurantMapService restaurantMapService;
+
+  /// The map's pins and count bubbles, cell by cell (D48), or
+  /// [NoMapTileService] for a build that reads whole areas.
+  final MapTileService mapTileService;
 
   /// Where the map's background tiles come from (issue #653), or null for
   /// none.

@@ -1,22 +1,27 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
+import 'package:ketoclub/models/map_tile.dart';
 import 'package:ketoclub/models/restaurant.dart';
 import 'package:ketoclub/utils/map_filters.dart';
 import 'package:ketoclub/utils/map_tiles.dart';
+import 'package:ketoclub/widgets/map_cluster_bubble.dart';
 import 'package:ketoclub/widgets/map_pin.dart';
 import 'package:latlong2/latlong.dart';
 
 /// The map itself (issue #653): background tiles from [tiles], one
-/// [MapPin] per restaurant, a dot at the chosen [point], and the tile
-/// provider's credit, always shown.
+/// [MapPin] per restaurant, or one [MapClusterBubble] per cluster when
+/// zoomed out (D48), a dot at the chosen [point], and the tile provider's
+/// credit, always shown. Tapping a bubble zooms in on it.
 ///
 /// The one file that touches `flutter_map` (the architecture test pins
 /// it), so the map package can change behind this widget alone.
 ///
-/// Reports the area it shows through [onAreaChanged] whenever the camera
-/// moves, and moves to [point] each time [moveGeneration] goes up. With
-/// no [tiles] (a test) it draws the pins on the plain surface and sends
-/// nothing.
+/// Reports the area it shows and its zoom through [onAreaChanged]
+/// whenever the camera moves, and moves to [point] each time
+/// [moveGeneration] goes up. With no [tiles] (a test) it draws the pins on
+/// the plain surface and sends nothing.
 class RestaurantMapView extends StatefulWidget {
   /// Creates the map.
   const new({
@@ -31,8 +36,12 @@ class RestaurantMapView extends StatefulWidget {
     required this.initialCentre,
     required this.initialZoom,
     required this.placeZoom,
+    this.clusters = const <MapCluster>[],
     super.key,
   });
+
+  /// The count bubbles to draw, or none (D48).
+  final List<MapCluster> clusters;
 
   /// The restaurants to pin.
   final List<Restaurant> restaurants;
@@ -49,8 +58,8 @@ class RestaurantMapView extends StatefulWidget {
   /// Goes up each time the map should move to [point].
   final int moveGeneration;
 
-  /// Called with the area shown after each camera change.
-  final ValueChanged<MapArea> onAreaChanged;
+  /// Called with the area shown, and the zoom, after each camera change.
+  final void Function(MapArea area, double zoom) onAreaChanged;
 
   /// Called when a pin is tapped.
   final ValueChanged<Restaurant> onPinTap;
@@ -64,7 +73,8 @@ class RestaurantMapView extends StatefulWidget {
   /// The zoom the map opens at with no [point].
   final double initialZoom;
 
-  /// The zoom the map moves to on [point].
+  /// The zoom the map moves to on [point], and at least the zoom a tapped
+  /// bubble moves to.
   final double placeZoom;
 
   @override
@@ -101,6 +111,17 @@ class _RestaurantMapViewState extends State<RestaurantMapView> {
         east: bounds.east,
         north: bounds.north,
       ),
+      camera.zoom,
+    );
+  }
+
+  /// Zooms in on [cluster]: two steps, and at least to the place zoom,
+  /// where its cell's pins show.
+  void _zoomInOn(MapCluster cluster) {
+    if (!_ready) return;
+    _map.move(
+      LatLng(cluster.latitude, cluster.longitude),
+      math.max(_map.camera.zoom + 2, widget.placeZoom),
     );
   }
 
@@ -178,6 +199,20 @@ class _RestaurantMapViewState extends State<RestaurantMapView> {
                   ),
                 MarkerLayer(
                   markers: [
+                    for (final cluster in widget.clusters)
+                      Marker(
+                        key: ValueKey<String>('mapCluster:${cluster.cell}'),
+                        point: LatLng(cluster.latitude, cluster.longitude),
+                        width: mapClusterMaxSize,
+                        height: mapClusterMaxSize,
+                        child: Directionality(
+                          textDirection: Directionality.of(context),
+                          child: MapClusterBubble(
+                            cluster: cluster,
+                            onTap: () => _zoomInOn(cluster),
+                          ),
+                        ),
+                      ),
                     for (final restaurant in ordered)
                       Marker(
                         key: ValueKey<String>(
