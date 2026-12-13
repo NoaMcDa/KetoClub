@@ -1,4 +1,6 @@
 import 'package:flutter/widgets.dart';
+import 'package:ketoclub/services/account/account_client.dart';
+import 'package:ketoclub/services/account/auth_service.dart';
 import 'package:ketoclub/services/classifier/menu_classifier.dart';
 import 'package:ketoclub/services/classifier/scan_improvement_client.dart';
 import 'package:ketoclub/services/classifier/scanned_menu_classifier.dart';
@@ -20,6 +22,7 @@ import 'package:ketoclub/services/platform/scan_budget.dart';
 import 'package:ketoclub/services/platform/screen_brightness.dart';
 import 'package:ketoclub/services/restaurant/map_tile_service.dart';
 import 'package:ketoclub/services/restaurant/restaurant_map_service.dart';
+import 'package:ketoclub/services/storage/account_hint_store.dart';
 import 'package:ketoclub/services/storage/my_places_store.dart';
 import 'package:ketoclub/services/storage/notes_store.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
@@ -90,6 +93,11 @@ class AppDependencies {
   /// passes the backend's service and the build's tile source (issue
   /// #653).
   ///
+  /// [authService] defaults to [UnavailableAuthService], [accountClient]
+  /// to [NoAccountClient] and [accountHints] to [NoAccountHintStore]: no
+  /// sign-in, nothing sent, nothing remembered, no I/O. `di.dart` passes
+  /// Firebase's service, the backend's account client and the preferences
+  /// hint (architecture.md D50).
   /// [mapTileService] defaults to [NoMapTileService], which answers
   /// `notConfigured` with no I/O, so the map reads whole areas from
   /// [restaurantMapService]; `di.dart` passes the backend's tiles, kept on
@@ -128,6 +136,9 @@ class AppDependencies {
     this.restaurantMapService = const NoRestaurantMapService(),
     this.mapTileService = const NoMapTileService(),
     this.mapTiles,
+    this.authService = const UnavailableAuthService(),
+    this.accountClient = const NoAccountClient(),
+    this.accountHints = const NoAccountHintStore(),
     this.tipJar,
   });
 
@@ -264,6 +275,17 @@ class AppDependencies {
   /// Where the map's background tiles come from (issue #653), or null for
   /// none.
   final MapTileSource? mapTiles;
+
+  /// Signs a contributor in and out (architecture.md D50). Only
+  /// contributing to the shared map needs it.
+  final AuthService authService;
+
+  /// The signed-in contributor's profile on KetoClub's backend (D50).
+  final AccountClient accountClient;
+
+  /// Whether this device was signed in last time, so a person who never
+  /// signed in never starts Firebase (D50).
+  final AccountHintStore accountHints;
 
   /// How this build takes a tip for Support KetoClub, and whether the
   /// one-time offer has been made (issue #676, D51); null when it takes

@@ -2588,4 +2588,174 @@ class AppLocalizationsEn extends AppLocalizations {
   String mapOpenMenuFailed(String reason) {
     return 'The menu could not be opened. $reason';
   }
+
+  @override
+  String get accountSectionTitle => 'Account';
+
+  @override
+  String get accountSectionNote =>
+      'An account is needed only to add tips, ratings and changes to the shared map. Browsing, scanning and My places never need one.';
+
+  @override
+  String get accountSignInRow => 'Sign in';
+
+  @override
+  String get accountSignInRowSubtitle =>
+      'With Google or Apple, to contribute to the map';
+
+  @override
+  String get accountUnavailable => 'Signing in is not available yet.';
+
+  @override
+  String get accountChecking => 'Checking your account…';
+
+  @override
+  String get accountSignInTitle => 'Sign in to contribute';
+
+  @override
+  String get accountSignInBody =>
+      'Tips, ratings and suggested changes go on the shared map under your account. Browsing, scanning and My places never need one.';
+
+  @override
+  String get accountSignInPrivacy =>
+      'Your contributions show a nickname you choose, or no name at all. Never your real name or email.';
+
+  @override
+  String get accountContinueGoogle => 'Continue with Google';
+
+  @override
+  String get accountContinueApple => 'Continue with Apple';
+
+  @override
+  String get accountSigningIn => 'Signing in…';
+
+  @override
+  String get accountNotNow => 'Not now';
+
+  @override
+  String accountShownAs(String nickname) {
+    return 'Your contributions show as $nickname';
+  }
+
+  @override
+  String get accountShownAnonymous => 'Your contributions show no name';
+
+  @override
+  String get accountStayAnonymous => 'Stay anonymous';
+
+  @override
+  String get accountStayAnonymousSubtitle =>
+      'Show no name beside your tips and ratings';
+
+  @override
+  String get accountNicknameLabel => 'Nickname';
+
+  @override
+  String get accountNicknameHelper =>
+      '3 to 24 letters, digits, spaces, _ - or .';
+
+  @override
+  String get accountSave => 'Save';
+
+  @override
+  String get accountSaved => 'Saved.';
+
+  @override
+  String get accountSignOut => 'Sign out';
+
+  @override
+  String get accountDelete => 'Delete account';
+
+  @override
+  String get accountDeleteConfirmTitle => 'Delete your account?';
+
+  @override
+  String get accountDeleteConfirmBody =>
+      'This deletes your account and your nickname from KetoClub\'s server and signs you out. What is saved on this device stays. It cannot be undone.';
+
+  @override
+  String get accountDeleteConfirmAction => 'Delete';
+
+  @override
+  String get accountDeleted => 'Your account is deleted.';
+
+  @override
+  String get authFailureCancelled => 'Sign-in was cancelled.';
+
+  @override
+  String get authFailureNetwork =>
+      'No connection to the sign-in service. Check your internet and try again.';
+
+  @override
+  String get authFailureNotConfigured =>
+      'Signing in is not set up in this version of KetoClub yet.';
+
+  @override
+  String get authFailureRejected =>
+      'The sign-in was refused. If you signed in before with the other provider, use that one.';
+
+  @override
+  String get authFailureUnsupported =>
+      'This way of signing in is not offered on this device.';
+
+  @override
+  String get authFailureSignedOut => 'Nobody is signed in on this device.';
+
+  @override
+  String get authFailurePopupBlocked =>
+      'Your browser blocked the sign-in window. Allow pop-ups for this site and try again.';
+
+  @override
+  String get authFailureFailed => 'Sign-in did not work. Try again.';
+
+  @override
+  String get accountFailureNotConfigured =>
+      'This version of KetoClub has no server, so accounts are not available.';
+
+  @override
+  String get accountFailureSignedOut => 'You were signed out. Sign in again.';
+
+  @override
+  String get accountFailureBackendUnreachable =>
+      'KetoClub\'s server could not be reached. Try again later.';
+
+  @override
+  String get accountFailureTimeout =>
+      'KetoClub\'s server did not answer in time. Try again.';
+
+  @override
+  String get accountFailureRateLimited =>
+      'Too many tries for now. Wait a minute and try again.';
+
+  @override
+  String get accountFailureServerNotConfigured =>
+      'KetoClub\'s server does not offer accounts yet.';
+
+  @override
+  String get accountFailureIdentityUnavailable =>
+      'The sign-in service is not answering KetoClub\'s server right now. Try again later.';
+
+  @override
+  String get accountFailureNicknameTooShort =>
+      'A nickname needs at least 3 characters.';
+
+  @override
+  String get accountFailureNicknameTooLong =>
+      'A nickname can have at most 24 characters.';
+
+  @override
+  String get accountFailureNicknameCharacters =>
+      'Use letters, digits, spaces, _ - or ., starting with a letter or a digit.';
+
+  @override
+  String get accountFailureNicknameReserved =>
+      'KetoClub keeps that nickname. Choose another.';
+
+  @override
+  String get accountFailureNicknameRequired =>
+      'Choose a nickname, or stay anonymous.';
+
+  @override
+  String get accountFailureBadResponse =>
+      'Something went wrong on KetoClub\'s server. Try again.';
 }

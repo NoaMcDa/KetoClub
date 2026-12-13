@@ -21,6 +21,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 
 from app import __version__
+from app.accounts.identity import identity_provider_for
+from app.accounts.users import user_repository_for
 from app.config import Settings, get_settings
 from app.errors import (
     BackendError,
@@ -38,6 +40,7 @@ from app.model.runtime_state import (
 from app.reading.reader import PageReader
 from app.reading.tesseract import configured as tesseract_configured
 from app.routers import (
+    account,
     admin,
     classify,
     health,
@@ -158,6 +161,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if isinstance(store, SqlStore):
             # Tests and tools read the SQL tables directly.
             app.state.engine = store.engine
+        # The contributors' own records (D50), in the same store.
+        app.state.users = user_repository_for(store)
         app.state.http_client = httpx.AsyncClient(
             verify=shared_ssl_context(trust_env=True)
         )
@@ -251,6 +256,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         per_minute=resolved_settings.RESTAURANTS_RATE_LIMIT_PER_MINUTE,
         per_day=_NO_DAILY_CAP,
     )
+    # The account routes (D50): their own minute limiter, spent before a
+    # token is verified, and the Firebase identity provider, None without
+    # FIREBASE_PROJECT_ID. Building it imports nothing; tests swap a fake.
+    app.state.account_rate_limiter = RateLimiter(
+        per_minute=resolved_settings.ACCOUNT_RATE_LIMIT_PER_MINUTE,
+        per_day=_NO_DAILY_CAP,
+    )
+    app.state.identity = identity_provider_for(resolved_settings.FIREBASE_PROJECT_ID)
     # The map's tiles and clusters (D47), minute window only.
     app.state.map_tiles_rate_limiter = RateLimiter(
         per_minute=resolved_settings.MAP_TILES_RATE_LIMIT_PER_MINUTE,
@@ -321,11 +334,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.add_middleware(
         CORSMiddleware,
         allow_origin_regex=resolved_settings.CORS_ORIGIN_REGEX,
-        allow_methods=["GET", "POST"],
+        # PUT and DELETE, and the Authorization header, for the account
+        # routes alone (D50): every other route refuses an Authorization
+        # header whatever CORS lets through (reject_authorization).
+        allow_methods=["GET", "POST", "PUT", "DELETE"],
         allow_headers=[
             "Content-Type",
             "Accept",
             "X-KetoClub-Install-Id",
+            "Authorization",
             # The map's tiles are asked again with the ETag they had (D47).
             "If-None-Match",
         ],
@@ -357,6 +374,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # all, so its paths are an ordinary 404.
     if resolved_settings.MENU_STORE_ENABLED:
         app.include_router(menus.router, prefix="/v1")
+    # Accounts for contributors (D50), opt-out like the store: disabled,
+    # /v1/me is a plain 404.
+    if resolved_settings.ACCOUNTS_ENABLED:
+        app.include_router(account.router, prefix="/v1")
     # The map's read side of the store (#652), opt-out like the store.
     if resolved_settings.RESTAURANTS_ENABLED:
         app.include_router(restaurants.router, prefix="/v1")

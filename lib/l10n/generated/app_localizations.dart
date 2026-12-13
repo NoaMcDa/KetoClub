@@ -3829,6 +3829,294 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The menu could not be opened. {reason}'**
   String mapOpenMenuFailed(String reason);
+
+  /// No description provided for @accountSectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get accountSectionTitle;
+
+  /// No description provided for @accountSectionNote.
+  ///
+  /// In en, this message translates to:
+  /// **'An account is needed only to add tips, ratings and changes to the shared map. Browsing, scanning and My places never need one.'**
+  String get accountSectionNote;
+
+  /// No description provided for @accountSignInRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get accountSignInRow;
+
+  /// No description provided for @accountSignInRowSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'With Google or Apple, to contribute to the map'**
+  String get accountSignInRowSubtitle;
+
+  /// No description provided for @accountUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Signing in is not available yet.'**
+  String get accountUnavailable;
+
+  /// No description provided for @accountChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking your account…'**
+  String get accountChecking;
+
+  /// No description provided for @accountSignInTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to contribute'**
+  String get accountSignInTitle;
+
+  /// No description provided for @accountSignInBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Tips, ratings and suggested changes go on the shared map under your account. Browsing, scanning and My places never need one.'**
+  String get accountSignInBody;
+
+  /// No description provided for @accountSignInPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Your contributions show a nickname you choose, or no name at all. Never your real name or email.'**
+  String get accountSignInPrivacy;
+
+  /// No description provided for @accountContinueGoogle.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with Google'**
+  String get accountContinueGoogle;
+
+  /// No description provided for @accountContinueApple.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with Apple'**
+  String get accountContinueApple;
+
+  /// No description provided for @accountSigningIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Signing in…'**
+  String get accountSigningIn;
+
+  /// No description provided for @accountNotNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get accountNotNow;
+
+  /// No description provided for @accountShownAs.
+  ///
+  /// In en, this message translates to:
+  /// **'Your contributions show as {nickname}'**
+  String accountShownAs(String nickname);
+
+  /// No description provided for @accountShownAnonymous.
+  ///
+  /// In en, this message translates to:
+  /// **'Your contributions show no name'**
+  String get accountShownAnonymous;
+
+  /// No description provided for @accountStayAnonymous.
+  ///
+  /// In en, this message translates to:
+  /// **'Stay anonymous'**
+  String get accountStayAnonymous;
+
+  /// No description provided for @accountStayAnonymousSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Show no name beside your tips and ratings'**
+  String get accountStayAnonymousSubtitle;
+
+  /// No description provided for @accountNicknameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Nickname'**
+  String get accountNicknameLabel;
+
+  /// No description provided for @accountNicknameHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'3 to 24 letters, digits, spaces, _ - or .'**
+  String get accountNicknameHelper;
+
+  /// No description provided for @accountSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get accountSave;
+
+  /// No description provided for @accountSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved.'**
+  String get accountSaved;
+
+  /// No description provided for @accountSignOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get accountSignOut;
+
+  /// No description provided for @accountDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account'**
+  String get accountDelete;
+
+  /// No description provided for @accountDeleteConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete your account?'**
+  String get accountDeleteConfirmTitle;
+
+  /// No description provided for @accountDeleteConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This deletes your account and your nickname from KetoClub\'s server and signs you out. What is saved on this device stays. It cannot be undone.'**
+  String get accountDeleteConfirmBody;
+
+  /// No description provided for @accountDeleteConfirmAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get accountDeleteConfirmAction;
+
+  /// No description provided for @accountDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account is deleted.'**
+  String get accountDeleted;
+
+  /// No description provided for @authFailureCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in was cancelled.'**
+  String get authFailureCancelled;
+
+  /// No description provided for @authFailureNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection to the sign-in service. Check your internet and try again.'**
+  String get authFailureNetwork;
+
+  /// No description provided for @authFailureNotConfigured.
+  ///
+  /// In en, this message translates to:
+  /// **'Signing in is not set up in this version of KetoClub yet.'**
+  String get authFailureNotConfigured;
+
+  /// No description provided for @authFailureRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'The sign-in was refused. If you signed in before with the other provider, use that one.'**
+  String get authFailureRejected;
+
+  /// No description provided for @authFailureUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'This way of signing in is not offered on this device.'**
+  String get authFailureUnsupported;
+
+  /// No description provided for @authFailureSignedOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody is signed in on this device.'**
+  String get authFailureSignedOut;
+
+  /// No description provided for @authFailurePopupBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Your browser blocked the sign-in window. Allow pop-ups for this site and try again.'**
+  String get authFailurePopupBlocked;
+
+  /// No description provided for @authFailureFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in did not work. Try again.'**
+  String get authFailureFailed;
+
+  /// No description provided for @accountFailureNotConfigured.
+  ///
+  /// In en, this message translates to:
+  /// **'This version of KetoClub has no server, so accounts are not available.'**
+  String get accountFailureNotConfigured;
+
+  /// No description provided for @accountFailureSignedOut.
+  ///
+  /// In en, this message translates to:
+  /// **'You were signed out. Sign in again.'**
+  String get accountFailureSignedOut;
+
+  /// No description provided for @accountFailureBackendUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'KetoClub\'s server could not be reached. Try again later.'**
+  String get accountFailureBackendUnreachable;
+
+  /// No description provided for @accountFailureTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'KetoClub\'s server did not answer in time. Try again.'**
+  String get accountFailureTimeout;
+
+  /// No description provided for @accountFailureRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many tries for now. Wait a minute and try again.'**
+  String get accountFailureRateLimited;
+
+  /// No description provided for @accountFailureServerNotConfigured.
+  ///
+  /// In en, this message translates to:
+  /// **'KetoClub\'s server does not offer accounts yet.'**
+  String get accountFailureServerNotConfigured;
+
+  /// No description provided for @accountFailureIdentityUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The sign-in service is not answering KetoClub\'s server right now. Try again later.'**
+  String get accountFailureIdentityUnavailable;
+
+  /// No description provided for @accountFailureNicknameTooShort.
+  ///
+  /// In en, this message translates to:
+  /// **'A nickname needs at least 3 characters.'**
+  String get accountFailureNicknameTooShort;
+
+  /// No description provided for @accountFailureNicknameTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'A nickname can have at most 24 characters.'**
+  String get accountFailureNicknameTooLong;
+
+  /// No description provided for @accountFailureNicknameCharacters.
+  ///
+  /// In en, this message translates to:
+  /// **'Use letters, digits, spaces, _ - or ., starting with a letter or a digit.'**
+  String get accountFailureNicknameCharacters;
+
+  /// No description provided for @accountFailureNicknameReserved.
+  ///
+  /// In en, this message translates to:
+  /// **'KetoClub keeps that nickname. Choose another.'**
+  String get accountFailureNicknameReserved;
+
+  /// No description provided for @accountFailureNicknameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a nickname, or stay anonymous.'**
+  String get accountFailureNicknameRequired;
+
+  /// No description provided for @accountFailureBadResponse.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong on KetoClub\'s server. Try again.'**
+  String get accountFailureBadResponse;
 }
 
 class _AppLocalizationsDelegate

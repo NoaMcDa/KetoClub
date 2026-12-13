@@ -6,11 +6,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:ketoclub/di.dart';
+import 'package:ketoclub/models/account.dart';
 import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/models/failures.dart';
 import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/scanned_menu.dart';
 import 'package:ketoclub/models/venue.dart';
+import 'package:ketoclub/services/account/account_client.dart';
+import 'package:ketoclub/services/account/auth_service.dart';
+import 'package:ketoclub/services/account/firebase_auth_service.dart';
+import 'package:ketoclub/services/account/firebase_config.dart';
 import 'package:ketoclub/services/classifier/classifier_router.dart';
 import 'package:ketoclub/services/classifier/menu_classifier.dart';
 import 'package:ketoclub/services/classifier/scanned_classifier_router.dart';
@@ -36,6 +41,7 @@ import 'package:ketoclub/services/platform/menu_sharer.dart';
 import 'package:ketoclub/services/platform/qr_scanner.dart';
 import 'package:ketoclub/services/platform/scan_budget.dart';
 import 'package:ketoclub/services/platform/screen_brightness.dart';
+import 'package:ketoclub/services/storage/account_hint_store.dart';
 import 'package:ketoclub/services/storage/notes_store.dart';
 import 'package:ketoclub/services/storage/settings_store.dart';
 import 'package:ketoclub/services/storage/support_offer_store.dart';
@@ -145,6 +151,12 @@ void main() {
       expect(menuStore.isConfigured, isFalse);
       // No backend URL: nothing goes to a backend first (issue #331).
       expect(dependencies.backendConfigured, isFalse);
+      // Accounts (D50): no Firebase defines in a test run, so no sign-in;
+      // the account client has no backend, and the hint is preferences'.
+      expect(dependencies.authService, isA<UnavailableAuthService>());
+      expect(dependencies.accountClient, isA<BackendAccountClient>());
+      expect(dependencies.accountClient.isConfigured, isFalse);
+      expect(dependencies.accountHints, isA<PrefsAccountHintStore>());
     });
 
     test('performs no plugin I/O while building the graph', () {
@@ -510,6 +522,39 @@ void main() {
       expect(network.targets, <String>['localhost/v1/website-menu']);
       expect(direct.fetchCalls, <VenueRef>[websiteRef]);
       expect(result, isA<MenuFetchFailed>());
+    });
+  });
+
+  group('authServiceFor (architecture.md D50)', () {
+    test('with no configuration offers no sign-in', () {
+      final service = authServiceFor(
+        config: null,
+        runsInBrowser: false,
+        platform: TargetPlatform.iOS,
+      );
+
+      expect(service, isA<UnavailableAuthService>());
+      expect(service.isConfigured, isFalse);
+    });
+
+    test('with a configuration is Firebase, started by nothing yet', () {
+      final service = authServiceFor(
+        config: const FirebaseConfig(
+          apiKey: 'key',
+          appId: 'app',
+          messagingSenderId: '1',
+          projectId: 'ketoclub-test',
+        ),
+        runsInBrowser: true,
+        platform: TargetPlatform.android,
+      );
+
+      expect(service, isA<FirebaseAuthService>());
+      expect(service.isConfigured, isTrue);
+      expect(service.providers, <SignInProvider>[
+        SignInProvider.google,
+        SignInProvider.apple,
+      ]);
     });
   });
 

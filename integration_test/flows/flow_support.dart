@@ -38,6 +38,8 @@ import 'package:ketoclub/models/place.dart';
 import 'package:ketoclub/models/restaurant.dart';
 import 'package:ketoclub/models/scanned_menu.dart';
 import 'package:ketoclub/models/venue.dart';
+import 'package:ketoclub/services/account/account_client.dart';
+import 'package:ketoclub/services/account/auth_service.dart';
 import 'package:ketoclub/services/classifier/heuristic_menu_classifier.dart';
 import 'package:ketoclub/services/classifier/menu_classifier.dart';
 import 'package:ketoclub/services/classifier/scan_improvement_client.dart';
@@ -61,6 +63,7 @@ import 'package:ketoclub/services/platform/qr_scanner.dart';
 import 'package:ketoclub/services/platform/scan_budget.dart';
 import 'package:ketoclub/services/restaurant/map_tile_service.dart';
 import 'package:ketoclub/services/restaurant/restaurant_map_service.dart';
+import 'package:ketoclub/services/storage/account_hint_store.dart';
 import 'package:ketoclub/services/storage/install_id_store.dart';
 import 'package:ketoclub/services/storage/menu_cache.dart';
 import 'package:ketoclub/services/storage/my_places_store.dart';
@@ -319,6 +322,16 @@ final class FakeAppDependencies {
   /// its link to Explore. A map flow sets a [FlowFakeRestaurantMapService].
   RestaurantMapService restaurantMapService = const NoRestaurantMapService();
 
+  /// The contributor sign-in (architecture.md D50); none by default, as in
+  /// a build with no Firebase project.
+  AuthService authService = const UnavailableAuthService();
+
+  /// The contributor profile's client (D50); none by default.
+  AccountClient accountClient = const NoAccountClient();
+
+  /// Whether the device remembers a session (D50); nothing by default.
+  AccountHintStore accountHints = const NoAccountHintStore();
+
   /// The map's tiles (D48): none by default, so the map reads whole areas
   /// from [restaurantMapService]. A tiles flow sets a scripted service.
   MapTileService mapTileService = const NoMapTileService();
@@ -359,6 +372,9 @@ final class FakeAppDependencies {
     scanImprovementClient: scanImprovementClient,
     myPlaces: myPlaces,
     restaurantMapService: restaurantMapService,
+    authService: authService,
+    accountClient: accountClient,
+    accountHints: accountHints,
     mapTileService: mapTileService,
     scanBudget:
         scanBudgetOverride ?? const ScanBudget(downscaler: NoImageDownscaler()),

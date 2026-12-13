@@ -4,6 +4,10 @@ import 'package:flutter/foundation.dart'
 import 'package:flutter/widgets.dart' show GlobalKey, NavigatorState;
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:http/http.dart' as http;
+import 'package:ketoclub/services/account/account_client.dart';
+import 'package:ketoclub/services/account/auth_service.dart';
+import 'package:ketoclub/services/account/firebase_auth_service.dart';
+import 'package:ketoclub/services/account/firebase_config.dart';
 import 'package:ketoclub/services/classifier/backend_menu_classifier.dart';
 import 'package:ketoclub/services/classifier/backend_scanned_menu_classifier.dart';
 import 'package:ketoclub/services/classifier/classifier_router.dart';
@@ -46,6 +50,7 @@ import 'package:ketoclub/services/platform/screen_brightness.dart';
 import 'package:ketoclub/services/restaurant/backend_map_tile_client.dart';
 import 'package:ketoclub/services/restaurant/backend_restaurant_map_service.dart';
 import 'package:ketoclub/services/restaurant/cached_map_tile_service.dart';
+import 'package:ketoclub/services/storage/account_hint_store.dart';
 import 'package:ketoclub/services/storage/install_id_store.dart';
 import 'package:ketoclub/services/storage/map_tile_cache.dart';
 import 'package:ketoclub/services/storage/menu_cache.dart';
@@ -127,6 +132,55 @@ const String _configuredMapTileUrl = String.fromEnvironment(
 const String _configuredMapAttribution = String.fromEnvironment(
   'KETOCLUB_MAP_ATTRIBUTION',
 );
+
+/// The Firebase project this build signs contributors in to (architecture.md
+/// D50), from `--dart-define`s (`docs/ACCOUNTS_SETUP.md`): never a committed
+/// file. Every value empty, as in every build until the owner sets the
+/// project up, means no sign-in at all.
+const Map<String, String> _firebaseDefines = <String, String>{
+  'KETOCLUB_FIREBASE_API_KEY': String.fromEnvironment(
+    'KETOCLUB_FIREBASE_API_KEY',
+  ),
+  'KETOCLUB_FIREBASE_APP_ID': String.fromEnvironment(
+    'KETOCLUB_FIREBASE_APP_ID',
+  ),
+  'KETOCLUB_FIREBASE_SENDER_ID': String.fromEnvironment(
+    'KETOCLUB_FIREBASE_SENDER_ID',
+  ),
+  'KETOCLUB_FIREBASE_PROJECT_ID': String.fromEnvironment(
+    'KETOCLUB_FIREBASE_PROJECT_ID',
+  ),
+  'KETOCLUB_FIREBASE_AUTH_DOMAIN': String.fromEnvironment(
+    'KETOCLUB_FIREBASE_AUTH_DOMAIN',
+  ),
+  'KETOCLUB_FIREBASE_IOS_BUNDLE_ID': String.fromEnvironment(
+    'KETOCLUB_FIREBASE_IOS_BUNDLE_ID',
+  ),
+  'KETOCLUB_GOOGLE_CLIENT_ID': String.fromEnvironment(
+    'KETOCLUB_GOOGLE_CLIENT_ID',
+  ),
+  'KETOCLUB_GOOGLE_SERVER_CLIENT_ID': String.fromEnvironment(
+    'KETOCLUB_GOOGLE_SERVER_CLIENT_ID',
+  ),
+};
+
+/// The contributor sign-in (architecture.md D50): Firebase's for [config],
+/// or [UnavailableAuthService] when this build has none, which answers
+/// `notConfigured` and starts nothing. Constructing either starts no
+/// plugin: Firebase starts on the first sign-in tap.
+///
+/// A pure, top-level function so `di_test.dart` can cover both branches.
+AuthService authServiceFor({
+  required FirebaseConfig? config,
+  required bool runsInBrowser,
+  required TargetPlatform platform,
+}) => config == null
+    ? const UnavailableAuthService()
+    : FirebaseAuthService(
+        config: config,
+        runsInBrowser: runsInBrowser,
+        platform: platform,
+      );
 
 /// The owner's Buy Me a Coffee page, for the web build's Support KetoClub
 /// page (issue #676, D51): `--dart-define=KETOCLUB_TIP_URL=https://…`.
@@ -420,6 +474,12 @@ AppDependencies buildDependencies() {
   // this build has none, which makes every selector below answer the
   // graph the app had before D25.
   final backendBase = backendBaseUrl(_configuredBackendUrl);
+  // The contributor sign-in (D50): nothing starts until a sign-in tap.
+  final authService = authServiceFor(
+    config: FirebaseConfig.tryFrom(_firebaseDefines),
+    runsInBrowser: kIsWeb,
+    platform: defaultTargetPlatform,
+  );
 
   const logger = DeveloperLogAppLogger();
   const heuristic = HeuristicMenuClassifier(clock: clock);
@@ -636,6 +696,18 @@ AppDependencies buildDependencies() {
       url: _configuredMapTileUrl,
       attribution: _configuredMapAttribution,
     ),
+    // Accounts for contributors (D50). The only client that sends an
+    // `Authorization` header, to `/v1/me` alone and only while someone is
+    // signed in; with no backend URL it answers `notConfigured`. None of
+    // the three constructors reads a preference, a token or the install id.
+    authService: authService,
+    accountClient: BackendAccountClient(
+      client: client,
+      baseUrl: backendBase,
+      authService: authService,
+      installIdStore: installIdStore,
+    ),
+    accountHints: PrefsAccountHintStore(load: SharedPreferences.getInstance),
     // Support KetoClub (issue #676, D51): the store on a phone, the
     // owner's page on the web once it is set. The store connects to the
     // plugin on first use, and the offer flag reads preferences on first

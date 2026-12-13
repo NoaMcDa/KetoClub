@@ -14,10 +14,12 @@ alone, which reads the ``ADMIN_TOKEN`` setting:
 * The right token: 200 with :class:`AdminMetricsResponse`.
 
 Public routes refuse any ``Authorization`` header (``reject_authorization``);
-this one requires it, so it does not use that check. CORS does not list
-``Authorization`` as an allowed header, so a web page on another origin
-cannot send the token from a visitor's browser. The request log never reads
-headers, so the token is never logged.
+this one requires it, so it does not use that check. CORS lists
+``Authorization`` as an allowed header since D50, for the account routes'
+Firebase ID token, but only for the app's own origins
+(``CORS_ORIGIN_REGEX``): a web page on another origin still cannot send a
+token from a visitor's browser, and the app never holds this one. The
+request log never reads headers, so the token is never logged.
 
 The body holds the counters (``app.services.metrics``), which carry only
 names from closed sets and numbers: no install id, venue, dish or

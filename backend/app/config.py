@@ -454,6 +454,23 @@ class Settings(BaseSettings):
     # Cloud Run, #666) shows within this time.
     MAP_TILES_CACHE_SECONDS: Annotated[float, Field(ge=0)] = 600
 
+    # --- Accounts for contributors (D50, #658) ---------------------------------
+    # GET, PUT and DELETE /v1/me: the signed-in contributor's own profile
+    # (a nickname or anonymous). The only routes that accept an
+    # Authorization header: "Bearer <Firebase ID token>". When false the
+    # router is not mounted at all, so the paths answer 404.
+    ACCOUNTS_ENABLED: bool = True
+    # The Firebase project whose ID tokens this server accepts (the token's
+    # audience and issuer). Empty → every account route answers 503
+    # notConfigured and firebase-admin is never imported. Deleting an
+    # account also deletes its Firebase Auth user, which needs Application
+    # Default Credentials allowed to manage that project's users (Cloud
+    # Run's service account, docs/ACCOUNTS_SETUP.md).
+    FIREBASE_PROJECT_ID: str = ""
+    # Per-install-ID, minute-window-only limit on the account routes
+    # together, spent before the token is verified; no daily cap.
+    ACCOUNT_RATE_LIMIT_PER_MINUTE: int = 20
+
     # --- Host header (#271) -----------------------------------------------------
     # Comma-separated host names a request's Host header may carry (any port).
     # Anything else is 400 invalidHost before a route runs. Without it a web

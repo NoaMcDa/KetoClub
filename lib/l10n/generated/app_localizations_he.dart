@@ -2591,4 +2591,167 @@ class AppLocalizationsHe extends AppLocalizations {
   String mapOpenMenuFailed(String reason) {
     return 'לא הצלחנו לפתוח את התפריט. $reason';
   }
+
+  @override
+  String get accountSectionTitle => 'חשבון';
+
+  @override
+  String get accountSectionNote =>
+      'חשבון נדרש רק כדי להוסיף טיפים, דירוגים ושינויים למפה המשותפת. גלישה, סריקה והמקומות שלי לא צריכים חשבון אף פעם.';
+
+  @override
+  String get accountSignInRow => 'התחברות';
+
+  @override
+  String get accountSignInRowSubtitle => 'עם Google או Apple, כדי לתרום למפה';
+
+  @override
+  String get accountUnavailable => 'ההתחברות עדיין לא זמינה.';
+
+  @override
+  String get accountChecking => 'בודקים את החשבון שלך…';
+
+  @override
+  String get accountSignInTitle => 'התחברות כדי לתרום';
+
+  @override
+  String get accountSignInBody =>
+      'טיפים, דירוגים והצעות לשינוי נכנסים למפה המשותפת דרך החשבון שלך. גלישה, סריקה והמקומות שלי לא צריכים חשבון אף פעם.';
+
+  @override
+  String get accountSignInPrivacy =>
+      'התרומות שלך מוצגות עם כינוי שבחרת, או בלי שם בכלל. אף פעם לא השם האמיתי או האימייל שלך.';
+
+  @override
+  String get accountContinueGoogle => 'המשך עם Google';
+
+  @override
+  String get accountContinueApple => 'המשך עם Apple';
+
+  @override
+  String get accountSigningIn => 'מתחברים…';
+
+  @override
+  String get accountNotNow => 'לא עכשיו';
+
+  @override
+  String accountShownAs(String nickname) {
+    return 'התרומות שלך מוצגות בשם $nickname';
+  }
+
+  @override
+  String get accountShownAnonymous => 'התרומות שלך מוצגות בלי שם';
+
+  @override
+  String get accountStayAnonymous => 'להישאר אנונימי';
+
+  @override
+  String get accountStayAnonymousSubtitle => 'בלי שם ליד הטיפים והדירוגים שלך';
+
+  @override
+  String get accountNicknameLabel => 'כינוי';
+
+  @override
+  String get accountNicknameHelper => '3 עד 24 אותיות, ספרות, רווחים, _ - או .';
+
+  @override
+  String get accountSave => 'שמירה';
+
+  @override
+  String get accountSaved => 'נשמר.';
+
+  @override
+  String get accountSignOut => 'התנתקות';
+
+  @override
+  String get accountDelete => 'מחיקת החשבון';
+
+  @override
+  String get accountDeleteConfirmTitle => 'למחוק את החשבון?';
+
+  @override
+  String get accountDeleteConfirmBody =>
+      'החשבון והכינוי שלך יימחקו מהשרת של קטוקלאב, והמכשיר יתנתק מהחשבון. מה שנשמר במכשיר הזה נשאר. אי אפשר לבטל את זה.';
+
+  @override
+  String get accountDeleteConfirmAction => 'מחיקה';
+
+  @override
+  String get accountDeleted => 'החשבון שלך נמחק.';
+
+  @override
+  String get authFailureCancelled => 'ההתחברות בוטלה.';
+
+  @override
+  String get authFailureNetwork =>
+      'אין חיבור לשירות ההתחברות. כדאי לבדוק את האינטרנט ולנסות שוב.';
+
+  @override
+  String get authFailureNotConfigured =>
+      'ההתחברות עדיין לא הוגדרה בגרסה הזו של קטוקלאב.';
+
+  @override
+  String get authFailureRejected =>
+      'ההתחברות נדחתה. אם התחברת בעבר עם הספק השני, כדאי להשתמש בו.';
+
+  @override
+  String get authFailureUnsupported => 'דרך ההתחברות הזו לא זמינה במכשיר הזה.';
+
+  @override
+  String get authFailureSignedOut => 'אף אחד לא מחובר במכשיר הזה.';
+
+  @override
+  String get authFailurePopupBlocked =>
+      'הדפדפן חסם את חלון ההתחברות. אפשר לאשר חלונות קופצים לאתר הזה ולנסות שוב.';
+
+  @override
+  String get authFailureFailed => 'ההתחברות לא הצליחה. נסו שוב.';
+
+  @override
+  String get accountFailureNotConfigured =>
+      'לגרסה הזו של קטוקלאב אין שרת, ולכן חשבונות לא זמינים.';
+
+  @override
+  String get accountFailureSignedOut => 'נותקת מהחשבון. אפשר להתחבר שוב.';
+
+  @override
+  String get accountFailureBackendUnreachable =>
+      'אי אפשר להגיע לשרת של קטוקלאב. נסו שוב מאוחר יותר.';
+
+  @override
+  String get accountFailureTimeout => 'השרת של קטוקלאב לא ענה בזמן. נסו שוב.';
+
+  @override
+  String get accountFailureRateLimited =>
+      'יותר מדי ניסיונות כרגע. כדאי לחכות דקה ולנסות שוב.';
+
+  @override
+  String get accountFailureServerNotConfigured =>
+      'השרת של קטוקלאב עדיין לא מציע חשבונות.';
+
+  @override
+  String get accountFailureIdentityUnavailable =>
+      'שירות ההתחברות לא עונה לשרת של קטוקלאב כרגע. נסו שוב מאוחר יותר.';
+
+  @override
+  String get accountFailureNicknameTooShort => 'כינוי צריך לפחות 3 תווים.';
+
+  @override
+  String get accountFailureNicknameTooLong => 'כינוי יכול להכיל עד 24 תווים.';
+
+  @override
+  String get accountFailureNicknameCharacters =>
+      'אפשר להשתמש באותיות, ספרות, רווחים, _ - או ., ולהתחיל באות או בספרה.';
+
+  @override
+  String get accountFailureNicknameReserved =>
+      'הכינוי הזה שמור לקטוקלאב. כדאי לבחור כינוי אחר.';
+
+  @override
+  String get accountFailureNicknameRequired =>
+      'צריך לבחור כינוי, או להישאר אנונימי.';
+
+  @override
+  String get accountFailureBadResponse =>
+      'משהו השתבש בשרת של קטוקלאב. נסו שוב.';
 }

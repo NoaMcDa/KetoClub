@@ -14,6 +14,7 @@ dependencies = [
     "onnxruntime>=1.32.0",
     "tokenizers>=0.23.3",
     "pypdfium2>=5.15.2",
+    "firebase-admin>=7.0",
     "google-cloud-firestore>=2.34.3",
 ]
 
@@ -80,6 +81,13 @@ ignore_missing_imports = true
 # values.
 [[tool.mypy.overrides]]
 module = ["pypdfium2", "pypdfium2.*"]
+ignore_missing_imports = true
+
+# firebase-admin (D50) ships no type information; only
+# app/accounts/identity.py imports it, inside FirebaseIdentityProvider's
+# methods, and reads what it calls as plain values.
+[[tool.mypy.overrides]]
+module = ["firebase_admin", "firebase_admin.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
