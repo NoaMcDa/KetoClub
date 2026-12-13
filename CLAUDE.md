@@ -187,6 +187,20 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 > and analysis in the cache and opens the ordinary menu screen. Discovery
 > moved to `/explore`, linked from the List and the no-backend card.
 >
+> **D49 (#674, branch `claude/seed-from-websites`) seeds the map from
+> restaurants' own websites, with the owner approving every pin.** A
+> person-run tool (`backend/app/seed/`, `backend/tools/seed_from_websites.py`,
+> guide `docs/SEED_FROM_WEBSITES.md`) lists Tel Aviv eateries with a website
+> from OpenStreetMap (Overpass) and Overture places, skips Wolt, 10bis,
+> Tabit, Ontopo and sites that are not the restaurant's own, reads each one
+> through the backend's own `/v1/website-menu` run in process (robots.txt,
+> one request every 3 s per site, a `KetoClubBot` User-Agent), classifies
+> it with Keton ("model unavailable" without a bundle), writes a CSV and
+> HTML report, and uploads only the rows marked `approve=yes` through
+> `POST /v1/menus` with their place and `origin: "seed"`. Its work folder
+> `seed_work/` is git-ignored: nothing scraped is committed. No live read
+> or upload has run.
+>
 > **D32 (#557; Part A backend `claude/keton-557a`, Part B app
 > `claude/keton-557b`) removes Gemini completely.** The owner, 2026-12-02:
 > "remove the dependency on Gemini completely" — a deletion, not a switch. No

@@ -5877,6 +5877,88 @@ is one row only when the same street and the same name are picked again.
 The restaurant search depends on Photon's coverage of Israeli eateries,
 which nobody has measured, and the step has no pin to drop on a map.
 
+### D49 — Seeding the map from restaurants' own websites
+
+*(Issue #674, epic #648, owner decisions #649; branch
+`claude/seed-from-websites`. Builds on D19, D24, D39, D46.)*
+
+**Why.** The owner wants at least 30 Tel Aviv restaurants on the map at
+launch (#649), with no Wolt or 10bis data (D39, #603, #675). Google Places
+is ruled out because its terms forbid storing results. A user's scan or
+paste adds one restaurant at a time, so KetoClub adds the first pins
+itself, from each restaurant's own website, and the owner approves each
+one.
+
+**What was decided.**
+
+1. **A person-run tool, not a server feature.** The logic is in
+   `backend/app/seed/` (`candidates`, `sources`, `polite`, `reader`,
+   `report`, `approve`) and the command line is
+   `backend/tools/seed_from_websites.py`. It has four steps, `list`,
+   `read`, `report` and `approve`, and each writes into one work folder
+   (`seed_work/`, which git ignores). The server never imports it. The
+   guide is `docs/SEED_FROM_WEBSITES.md`.
+2. **Candidates come from OpenStreetMap and Overture.** For
+   OpenStreetMap, one Overpass query returns restaurants, cafés and
+   fast-food places with a `website` or `contact:website` tag in Tel
+   Aviv-Yafo's boundary. For Overture, its official `overturemaps download
+   --type=place -f geojson` (run with `uvx`, so the backend gains no
+   dependency) returns places under `taxonomy.hierarchy[0] ==
+   "food_and_drink"` (release 2026-11-18.0; the old `categories` /
+   `eat_and_drink` schema is gone) with a Tel Aviv locality, not closed,
+   and with confidence ≥ 0.5. Both downloads are cached. The two lists
+   are merged by name and distance (< 75 m, or the same website under
+   75 m). A merged place keeps OpenStreetMap's id, and every place id is
+   D46's (`osm:<type>/<n>`, else `overture:<GERS id>`), so a seeded pin
+   and a user's naming of the same place share one row.
+3. **Only a restaurant's own website is read.** The golden
+   `website.platformHosts` (plus Tabit's `tbit.be`) is refused as
+   `platformWebsite`. `NOT_OWN_HOSTS` (social profiles, listing, ordering
+   and map sites, short links) is refused as `notOwnWebsite`. Both are
+   checked on the list and again on every request, so a redirect from a
+   restaurant's site to a platform is refused before it is sent.
+4. **The reader is the backend's own route, run in process.** The tool
+   builds `create_app` with batch settings: no menu store, no map routes,
+   no prediction log, Keton on for `website` with every dish in one pass,
+   and roomy budgets. It wraps the website client in `PoliteClient` and
+   posts each distinct website to `POST /v1/website-menu` over an ASGI
+   transport. robots.txt, the AI opt-outs, public hosts only, size caps,
+   the one menu link, the PDF reader (D33) and `classify` (Keton) are
+   therefore exactly the app's. On top, the tool adds one request every
+   3 s per site, robots.txt included (`--delay`), at most 3 documents
+   per site per run, and the User-Agent `KetoClubBot/1.0 (+<contact
+   page>; map seed from restaurant websites)`, with no e-mail address.
+   Results are appended to `reads.jsonl`, so a run resumes.
+5. **No model, no score.** Without a loaded Keton bundle every menu is
+   "not classified: model unavailable" and carries no score or counts. A
+   rules answer is never presented as Keton's. An English menu is "not
+   classified: English menu (D40)".
+6. **The owner approves every pin.** `report.csv` (spreadsheet-safe cells,
+   with approvals kept across runs) and `report.html` (escaped, with
+   links only for `http`/`https`) list each restaurant: its website,
+   whether a menu was found and why not, the dish count, the classifier,
+   the keto score and the food-only verdict counts. `approve` uploads
+   each row marked `yes` through `POST /v1/menus`, in D46's body:
+   `source: website`, `platform_id: place/<id>`, coordinates, address,
+   `place_id`, and the analysis only when Keton made it, without options.
+   It also sends `origin: "seed"`, the map's `seed` pin source (D47). The
+   upload carries the work folder's own install id and never an
+   `Authorization` header. Uploads are spaced 13 s apart, and a 429 waits
+   a minute. A row whose website or saved menu points at a platform is
+   refused before any request.
+
+**Cost.** Today's store (`MenuUploadRequest`) ignores `origin`, so until
+the store records it (D47), a seeded pin reads as a `website` pin.
+Because `POST /v1/menus` is anonymous, the store must accept `seed` only
+from the operator, or anyone could claim to be KetoClub. A chain whose
+branches share one website gives every branch the same menu. Overture's
+locality filter drops a Tel Aviv place whose address has no locality.
+Nothing of the read or approve steps has run against a live site or
+backend. The Overpass query has never been sent (`overpass-api.de` was
+blocked where this was built). Overture's S3 data was read live once, for
+the counts in the guide: 1,606 Tel Aviv food places with a website, 1,137
+of them readable, on about 960 websites.
+
 ---
 
 ## 15. Testing strategy

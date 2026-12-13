@@ -1,0 +1,24 @@
+{
+  "version": 0.6,
+  "generator": "Overpass API (synthetic fixture for #674, in the shape of an out center tags reply)",
+  "osm3s": {"timestamp_osm_base": "2026-12-13T00:00:00Z", "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."},
+  "elements": [
+    {"type": "node", "id": 1001, "lat": 32.0702, "lon": 34.7741,
+     "tags": {"amenity": "restaurant", "name": "מסעדת הגריל", "website": "https://grill.example.co.il/",
+              "addr:street": "דיזנגוף", "addr:housenumber": "50", "addr:city": "תל אביב-יפו"}},
+    {"type": "way", "id": 2002, "center": {"lat": 32.0801, "lon": 34.7802},
+     "tags": {"amenity": "cafe", "name": "Cafe Lev", "contact:website": "www.cafelev.example.com;https://other.example.com"}},
+    {"type": "node", "id": 1003, "lat": 32.0651, "lon": 34.7712,
+     "tags": {"amenity": "fast_food", "name": "Burger Wolt", "website": "https://wolt.com/he/isr/tel-aviv/restaurant/burger"}},
+    {"type": "node", "id": 1004, "lat": 32.0611, "lon": 34.7701,
+     "tags": {"amenity": "restaurant", "name": "Ten Bis Place", "website": "https://www.10bis.co.il/next/restaurants/menu/delivery/1234"}},
+    {"type": "node", "id": 1005, "lat": 32.0621, "lon": 34.7721,
+     "tags": {"amenity": "restaurant", "name": "Insta Only", "website": "https://www.instagram.com/insta.only/"}},
+    {"type": "node", "id": 1006, "lat": 32.0631, "lon": 34.7731,
+     "tags": {"amenity": "restaurant", "website": "https://nameless.example.com"}},
+    {"type": "node", "id": 1007, "lat": 32.0641, "lon": 34.7741,
+     "tags": {"amenity": "bar", "name": "Not Food Here", "website": "https://bar.example.com"}},
+    {"type": "relation", "id": 3003,
+     "tags": {"amenity": "restaurant", "name": "No Centre", "website": "https://nocentre.example.com"}}
+  ]
+}
