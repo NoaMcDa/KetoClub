@@ -105,7 +105,10 @@ def test_the_four_steps_end_to_end(tmp_path: Path) -> None:
 
     _mark(work, {"osm:node/1001": "yes", "osm:node/1003": "yes"})
     database = tmp_path / "store.db"
-    app_settings = settings(DATABASE_URL=f"sqlite:///{database}", ADMIN_TOKEN="t0k")
+    app_settings = settings(
+        DATABASE_URL=f"sqlite:///{database}",
+        ADMIN_TOKEN="t0k-an-operator-token-32-characters",
+    )
 
     def backend(**kwargs: Any) -> TestClient:
         return TestClient(create_app(settings=app_settings), **kwargs)
@@ -119,7 +122,7 @@ def test_the_four_steps_end_to_end(tmp_path: Path) -> None:
         "--interval",
         "0",
         client_factory=backend,  # type: ignore[arg-type]
-        environ={"KETOCLUB_ADMIN_TOKEN": "t0k"},
+        environ={"KETOCLUB_ADMIN_TOKEN": "t0k-an-operator-token-32-characters"},
     )
 
     assert approved == (0, "approve: 1 created, 1 refused\n")

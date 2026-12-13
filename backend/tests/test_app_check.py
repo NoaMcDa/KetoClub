@@ -68,7 +68,7 @@ class FakeVerifier:
 class FakeIdentity:
     """Accepts :data:`_ID_TOKEN` as :data:`_UID`."""
 
-    def verify(self, id_token: str) -> str:
+    def verify(self, id_token: str, *, check_revoked: bool = False) -> str:
         if id_token != _ID_TOKEN:
             raise InvalidToken
         return _UID
@@ -182,12 +182,13 @@ def test_monitor_counts_every_write_and_refuses_none() -> None:
 
 
 def test_monitor_shows_the_counts_on_the_admin_route() -> None:
-    app = create_app(settings=_settings(APP_CHECK_MODE="monitor", ADMIN_TOKEN="t"))
+    token = "t" * 32
+    app = create_app(settings=_settings(APP_CHECK_MODE="monitor", ADMIN_TOKEN=token))
     app.state.app_check = FakeVerifier()
     with TestClient(app) as client:
         _upload(client, None)
         response = client.get(
-            "/v1/admin/metrics", headers={"Authorization": "Bearer t"}
+            "/v1/admin/metrics", headers={"Authorization": f"Bearer {token}"}
         )
 
     assert response.status_code == 200

@@ -54,18 +54,21 @@ from app.routers import (
     website,
     website_menu,
 )
+from app.services.admin_guard import AdminGuard
 from app.services.app_check import APP_CHECK_HEADER, app_check_verifier_for
 from app.services.cache_purge import PURGE_INTERVAL_SECONDS
+from app.services.ip_rate_limit import IpRateLimitMiddleware
 from app.services.metrics import Metrics
 from app.services.places import redact_geocoder_queries
 from app.services.prediction_log import prediction_log_for
-from app.services.rate_limit import RateLimiter
+from app.services.rate_limit import RateLimiter, WindowLimiter
 from app.services.request_logging import RequestLoggingMiddleware
 from app.services.scan_improve import (
     ImprovementQueue,
     MenuImprovementQueue,
     configured_improver,
 )
+from app.services.security_headers import SecurityHeadersMiddleware
 from app.services.surya_improver import BackgroundClassifier
 from app.services.surya_server import surya_reader
 from app.services.tile_cache import TileCache
@@ -99,6 +102,23 @@ async def _purge_periodically(store: Store) -> None:
             await store.purge_expired(datetime.now(UTC))
         except Exception:  # noqa: BLE001 - housekeeping must never stop the app
             logging.getLogger("ketoclub.cache").warning("cache purge failed")
+
+
+ADDRESS_FORGET_INTERVAL_SECONDS = 60.0
+"""How often the per-address limiters drop what has expired (D52), so an
+address's digest outlives its window by at most this much even when no
+request comes in."""
+
+
+async def _forget_addresses_periodically(
+    limiter: WindowLimiter, guard: AdminGuard
+) -> None:
+    """Drop expired per-address entries every
+    ``ADDRESS_FORGET_INTERVAL_SECONDS`` (D52)."""
+    while True:
+        await asyncio.sleep(ADDRESS_FORGET_INTERVAL_SECONDS)
+        limiter.forget_expired()
+        guard.forget_expired()
 
 
 def _load_keton(settings: Settings) -> ModelState:
@@ -194,6 +214,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
         await store.purge_expired(datetime.now(UTC))
         purger = asyncio.create_task(_purge_periodically(store))
+        forgetter = asyncio.create_task(
+            _forget_addresses_periodically(
+                app.state.ip_rate_limiter, app.state.admin_guard
+            )
+        )
         # A scan read again is classified on this loop (#561), then the
         # scan improvement workers start (#567); none when off.
         app.state.background_classifier.bind(asyncio.get_running_loop())
@@ -206,6 +231,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             await app.state.menu_improvements.aclose()
             await app.state.scan_improvements.aclose()
             purger.cancel()
+            forgetter.cancel()
             await app.state.prediction_log.aclose()
             await app.state.website_http_client.aclose()
             await app.state.http_client.aclose()
@@ -228,6 +254,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         per_minute=resolved_settings.RATE_LIMIT_PER_MINUTE,
         per_day=resolved_settings.RATE_LIMIT_PER_DAY,
     )
+    # The per-address bucket (D52), beside the per-install ones: every
+    # request, IP_RATE_LIMIT_PER_MINUTE in any minute, the address held as a
+    # keyed digest for at most a minute. Spent by IpRateLimitMiddleware.
+    app.state.ip_rate_limiter = WindowLimiter(
+        limit=resolved_settings.IP_RATE_LIMIT_PER_MINUTE
+    )
+    # Wrong admin tokens per address (D52): 5 in 15 minutes block it.
+    app.state.admin_guard = AdminGuard()
     # Keton's bucket (#527): spent only just before a Keton inference, never
     # on an analysis-cache hit, never for a rules-only result. An empty one
     # is the rule engine stamped rateLimited on every route (#557).
@@ -336,6 +370,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # Added first, so it runs innermost (#270): an exception a route did not
     # handle becomes a 500 body that the request log and CORS both see.
     app.add_middleware(UnhandledErrorMiddleware)
+    # The per-address limit (D52): inside the request log, so a refusal is
+    # one status=429 request line, and inside CORS, so a refused browser
+    # request still carries its CORS headers; a preflight spends nothing.
+    app.add_middleware(
+        IpRateLimitMiddleware,
+        limiter=app.state.ip_rate_limiter,
+        position=resolved_settings.FORWARDED_FOR_CLIENT_POSITION,
+    )
     app.add_middleware(RequestLoggingMiddleware)
     app.add_middleware(
         CORSMiddleware,
@@ -365,6 +407,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.add_middleware(
         AllowedHostsMiddleware, allowed_hosts=resolved_settings.allowed_hosts
     )
+    # The very last, so the very first (D52): every reply, the invalidHost
+    # refusal above included, carries the security headers.
+    app.add_middleware(SecurityHeadersMiddleware)
 
     app.include_router(health.router, prefix="/v1")
     app.include_router(website.router, prefix="/v1")

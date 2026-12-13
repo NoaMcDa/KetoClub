@@ -145,7 +145,7 @@ class AccountController extends ChangeNotifier {
         _profile = profile;
       case ProfileFailed(:final reason):
         if (reason == AccountFailureReason.signedOut) {
-          await _forget();
+          await _refused();
           return;
         }
         _profileFailure = reason;
@@ -183,7 +183,7 @@ class AccountController extends ChangeNotifier {
         _notify();
         return null;
       case ProfileFailed(:final reason):
-        if (reason == AccountFailureReason.signedOut) await _forget();
+        if (reason == AccountFailureReason.signedOut) await _refused();
         _notify();
         return reason;
     }
@@ -210,10 +210,19 @@ class AccountController extends ChangeNotifier {
         await _forget();
         return null;
       case DeletionFailed(:final reason):
-        if (reason == AccountFailureReason.signedOut) await _forget();
+        if (reason == AccountFailureReason.signedOut) await _refused();
         _notify();
         return reason;
     }
+  }
+
+  /// The backend refused the token (a `401`): expired, or revoked since
+  /// it was minted (architecture.md D52). Signs out of Firebase too, so
+  /// the session it still holds on this device is dropped rather than
+  /// offered again, then forgets the user.
+  Future<void> _refused() async {
+    await _auth.signOut();
+    await _forget();
   }
 
   /// Forgets the signed-in user on this device.

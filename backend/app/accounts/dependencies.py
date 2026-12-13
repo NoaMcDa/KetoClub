@@ -13,13 +13,18 @@ In order, a request is refused with:
   install, spent before the token is checked;
 * 503 ``notConfigured``: the server has no ``FIREBASE_PROJECT_ID``;
 * 401 ``unauthorized``: no bearer token, or one that is malformed, expired,
-  revoked, for another project or of a disabled user;
+  for another project or of a disabled user; and on a write or an account
+  deletion (any method but ``GET`` and ``HEAD``) also one Firebase says was
+  revoked, or whose user is disabled or gone (``check_revoked``, D52). A
+  read keeps the local check only, which needs no call to Google; the app
+  signs the person out on any 401;
 * 503 ``identityUnavailable``: Google's certificates could not be fetched.
 
 The token, the uid and any email it carries are never logged.
 """
 
 from dataclasses import dataclass
+from functools import partial
 from typing import Annotated, Final
 
 from fastapi import Depends, Header, Request
@@ -29,6 +34,10 @@ from app.accounts.identity import IdentityProvider, IdentityUnavailable, Invalid
 from app.errors import BackendError
 from app.services.install_id import require_install_id
 from app.services.rate_limit import RateLimiter
+
+READ_METHODS: Final = frozenset({"GET", "HEAD"})
+"""Methods whose token is checked locally only; every other method is a
+write (or ``DELETE /v1/me``) and asks Firebase about revocation (D52)."""
 
 MAX_TOKEN_LENGTH: Final = 4096
 """A Firebase ID token is about 1 KB; anything past this is refused
@@ -69,7 +78,13 @@ async def require_user(
     if token is None:
         raise BackendError(401, "unauthorized")
     try:
-        uid = await run_in_threadpool(identity.verify, token)
+        uid = await run_in_threadpool(
+            partial(
+                identity.verify,
+                token,
+                check_revoked=request.method not in READ_METHODS,
+            )
+        )
     except InvalidToken:
         raise BackendError(401, "unauthorized") from None
     except IdentityUnavailable:
