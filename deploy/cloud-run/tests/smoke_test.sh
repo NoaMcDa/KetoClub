@@ -31,6 +31,15 @@ refuses() {
     echo "  ok: ${what}"
   fi
 }
+absent() {
+  local what="$1" pattern="$2"
+  if grep -qE -- "${pattern}" "${FAKE_LOG}"; then
+    echo "  FAILED: ${what} (a call matches ${pattern})"
+    failures=$((failures + 1))
+  else
+    echo "  ok: ${what}"
+  fi
+}
 fresh() { : >"${FAKE_LOG}" && rm -f "${FAKE_LOG}.curl"; }
 
 echo "== setup.sh"
@@ -53,6 +62,10 @@ expect "the pins are not indexed" "firestore indexes fields update pins .*--coll
 expect "the counts refresh has its group index" "curl .*--request PATCH .*--data @.*field-5.json https://firestore.googleapis.com/v1/projects/test-project/databases/\(default\)/collectionGroups/menus/fields/counts_version\?updateMask=indexConfig"
 expect "the analysis cache expires" "firestore fields ttls update expires_at .*--collection-group analysis_cache --enable-ttl"
 expect "predictions expire" "firestore fields ttls update expires_at .*--collection-group predictions --enable-ttl"
+expect "a new database is born protected" "firestore databases create .*--type firestore-native --delete-protection"
+expect "delete protection is on" "firestore databases update --project test-project --database \(default\) --delete-protection"
+expect "a weekly backup, on Sunday, kept 4 weeks" "firestore backups schedules create --project test-project --database \(default\) --recurrence weekly --day-of-week SUN --retention 4w$"
+absent "no schedule is updated when there is none" "firestore backups schedules update"
 if grep -q "fake-token" "${FAKE_LOG}"; then
   echo "  FAILED: the access token reached a command line"
   failures=$((failures + 1))
@@ -69,6 +82,13 @@ else
   echo "  ok: no second database"
 fi
 expect "an existing release is updated" "curl .*--request PATCH .*releases/cloud.firestore$"
+expect "an existing database is protected too" "firestore databases update .*--delete-protection"
+fresh
+FAKE_FIRESTORE=1 FAKE_RELEASE=1 \
+  FAKE_SCHEDULE="projects/test-project/databases/(default)/backupSchedules/s-1" \
+  "${scripts}/firestore_setup.sh" >/dev/null
+expect "an existing weekly schedule keeps 4 weeks" "firestore backups schedules update .*--backup-schedule s-1 --retention 4w$"
+absent "no second weekly schedule" "firestore backups schedules create"
 
 echo "== deploy_service.sh"
 fresh
@@ -122,6 +142,60 @@ BUDGET_AMOUNT=5 KILL_SWITCH_MODE=disable-billing KILL_SWITCH_DRY_RUN=true \
   "${scripts}/install_cost_cap.sh" >/dev/null
 expect "disable-billing gets Project Billing Manager" "add-iam-policy-binding test-project .*roles/billing.projectManager"
 expect "disable-billing installs in dry run" "KILL_SWITCH_MODE=disable-billing,KILL_SWITCH_DRY_RUN=true,"
+
+fresh
+FAKE_CHANNEL="projects/test-project/notificationChannels/c-1" BUDGET_AMOUNT=5 \
+  "${scripts}/install_cost_cap.sh" >/dev/null
+expect "the budget also emails the owner's channel" "budgets create .*--notifications-rule-monitoring-notification-channels projects/test-project/notificationChannels/c-1"
+fresh
+BUDGET_AMOUNT=5 "${scripts}/install_cost_cap.sh" >/dev/null
+absent "no channel yet: the budget names none" "budgets create .*--notifications-rule-monitoring-notification-channels"
+
+echo "== alerts_setup.sh"
+address="alerts-owner@example.org"
+fresh
+refuses "no address" "${scripts}/alerts_setup.sh"
+refuses "not an address" "${scripts}/alerts_setup.sh" "not an address"
+refuses "no gcloud beta" env FAKE_NO_BETA=1 "${scripts}/alerts_setup.sh" "${address}"
+fresh
+"${scripts}/alerts_setup.sh" "${address}" >/dev/null 2>"${work}/err"
+expect "enables Monitoring and Logging" "services enable .*monitoring.googleapis.com logging.googleapis.com"
+expect "creates the email channel from a file" "beta monitoring channels create --project test-project --channel-content-from-file .*channel.json"
+expect "the channel is an email channel" '"type": "email"'
+expect "the channel holds the address" "\"email_address\": \"${address}\""
+absent "the address is on no command line" "^gcloud .*${address}"
+expect "the admin-block policy is created" "policies create --project test-project --policy-from-file .*admin-blocked.json"
+expect "the 429 policy is created" "policies create --project test-project --policy-from-file .*too-many-429.json"
+expect "the 5xx policy is created" "policies create --project test-project --policy-from-file .*too-many-5xx.json"
+expect "admin blocks are matched in the service's log" 'conditionMatchedLog'
+expect "on the admin-block text or event" 'textPayload:\\"admin blocked\\" OR jsonPayload.event=\\"admin blocked\\"'
+expect "at most one admin-block email in 5 minutes" '"period": "300s"'
+expect "429s are counted by Cloud Run" 'metric.type=\\"run.googleapis.com/request_count\\" AND metric.labels.response_code=\\"429\\"'
+expect "more than 100" '"thresholdValue": 100,'
+expect "5xx are counted by class" 'metric.labels.response_code_class=\\"5xx\\"'
+expect "more than 20" '"thresholdValue": 20,'
+expect "in 5 minutes" '"alignmentPeriod": "300s"'
+expect "each policy emails the new channel" '"projects/test-project/notificationChannels/c-new"'
+absent "no budget yet: none updated" "budgets update"
+if grep -q "install_cost_cap.sh" "${work}/err"; then
+  echo "  ok: says to install the cap"
+else
+  echo "  FAILED: no word about the missing budget"
+  failures=$((failures + 1))
+fi
+absent "no test line unless asked" "logging write"
+fresh
+FAKE_CHANNEL="projects/test-project/notificationChannels/c-1" \
+  FAKE_POLICY="projects/test-project/alertPolicies/p-1" \
+  FAKE_BUDGET="billingAccounts/AAAAAA-BBBBBB-CCCCCC/budgets/b-1" \
+  ALERT_EMAIL="${address}" ALERT_TEST=yes "${scripts}/alerts_setup.sh" >/dev/null
+expect "an existing channel is updated" "beta monitoring channels update projects/test-project/notificationChannels/c-1 .*--channel-content-from-file"
+absent "no second channel" "beta monitoring channels create"
+expect "existing policies are updated" "policies update projects/test-project/alertPolicies/p-1 .*--policy-from-file"
+absent "no second policy" "policies create"
+expect "the budget emails the channel, and keeps its topic" "budgets update b-1 .*--notifications-rule-pubsub-topic projects/test-project/topics/ketoclub-budget --notifications-rule-monitoring-notification-channels projects/test-project/notificationChannels/c-1$"
+expect "a test admin-block line, when asked" "logging write ketoclub-alert-test admin blocked \(a test from alerts_setup.sh\) .*--monitored-resource-type cloud_run_revision .*service_name=ketoclub-backend"
+absent "the address is on no command line" "^gcloud .*${address}"
 
 echo "== test_cost_cap.sh"
 fresh

@@ -60,3 +60,13 @@ yaml_quote() {
   local value="$1"
   printf "'%s'" "${value//\'/\'\'}"
 }
+
+# The owner's email notification channel (alerts_setup.sh) as
+# projects/<project>/notificationChannels/<id>, or nothing when there is
+# none yet or `gcloud beta` is missing. install_cost_cap.sh adds it to the
+# budget so a rerun keeps the owner's budget emails.
+owner_alert_channel() {
+  gcloud beta monitoring channels list --project "${PROJECT_ID}" \
+    --filter "displayName=\"${ALERT_CHANNEL_NAME}\"" \
+    --format 'value(name)' 2>/dev/null | head -n 1 || true
+}
