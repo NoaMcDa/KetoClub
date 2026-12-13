@@ -1630,9 +1630,11 @@ counted, not `192.0.2.1`).
 refuses to start with a shorter one, without quoting it). Five wrong tokens
 from one address within 15 minutes block that address from every
 `/v1/admin/*` route for 15 minutes, the right token included (429), and the
-block writes one warning, `ketoclub.admin admin guard: a client was blocked
+block writes one warning, `ketoclub.admin admin blocked: a client was blocked
 from /v1/admin for 15 minutes after 5 wrong tokens`, with no address or
-token; the owner's alert matches that text (`app/services/admin_guard.py`).
+token; the owner's alert matches its words `admin blocked`
+(`app/services/admin_guard.py`, `ALERT_ADMIN_BLOCK_TEXT` in
+`deploy/cloud-run/config.sh`).
 
 ### The log and unexpected errors
 

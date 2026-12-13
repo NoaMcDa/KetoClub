@@ -491,3 +491,11 @@ def test_the_guard_is_bounded() -> None:
         guard.wrong_try(key)
 
     assert guard.keys() == ["b", "c"]
+
+
+def test_the_block_line_carries_the_words_the_owner_alert_matches() -> None:
+    """deploy/cloud-run/config.sh's ALERT_ADMIN_BLOCK_TEXT is ``admin
+    blocked``; the alert finds the block only if the line says it."""
+    from app.services.admin_guard import BLOCK_LOG_MESSAGE
+
+    assert "admin blocked" in BLOCK_LOG_MESSAGE

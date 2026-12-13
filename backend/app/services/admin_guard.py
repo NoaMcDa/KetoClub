@@ -38,10 +38,12 @@ BLOCK_SECONDS: Final = 15 * 60.0
 """How long a blocked address is refused."""
 
 BLOCK_LOG_MESSAGE: Final = (
-    "admin guard: a client was blocked from /v1/admin for 15 minutes "
+    "admin blocked: a client was blocked from /v1/admin for 15 minutes "
     "after 5 wrong tokens"
 )
-"""The one warning a block writes; the alert matches it."""
+"""The one warning a block writes. The owner's alert matches its words
+``admin blocked`` (``ALERT_ADMIN_BLOCK_TEXT`` in deploy/cloud-run/config.sh):
+change both together."""
 
 MAX_CLIENTS: Final = 10_000
 """The most addresses the guard holds at once."""
