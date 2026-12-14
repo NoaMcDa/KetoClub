@@ -124,9 +124,13 @@ def upsert(
     Returns ``(created, submission_count)``. A new row starts with
     ``first_seen_at = last_seen_at = now`` and a count of 1. An existing row
     keeps ``first_seen_at``, moves ``last_seen_at`` to ``now`` and counts one
-    more upload; its ``menu_json`` and ``dish_count`` are always replaced,
-    while ``venue_name``, ``city``, ``analysis_json`` and ``score`` are
-    replaced only when this upload carries an analysis (or a name, a city).
+    more upload. The menu and its analysis are replaced together, so a
+    stored analysis always describes the stored menu (#688): an upload with
+    an analysis replaces ``menu_json``, ``dish_count``, ``analysis_json``
+    and ``score``; one without replaces the menu only while the row has no
+    analysis either; and a menu with no dishes never replaces one with
+    some. ``venue_name`` and ``city`` are replaced whenever this upload
+    carries them.
 
     Two first uploads of one venue racing each other both see no row; the
     loser's insert fails the primary key and is retried once as an update.
@@ -159,15 +163,23 @@ def upsert(
             )
             session.flush()
             return True, 1
-        row.menu_json = menu_json
-        row.dish_count = dish_count
+        # A weaker upload (no dishes where the row has some, or no analysis
+        # where the row has one) only counts as a sighting: replacing the
+        # menu alone would empty the row or pair the new menu with an
+        # analysis of the old one (#688).
+        weaker = (dish_count == 0 < row.dish_count) or (
+            analysis_json is None and row.analysis_json is not None
+        )
+        if not weaker:
+            row.menu_json = menu_json
+            row.dish_count = dish_count
+            if analysis_json is not None:
+                row.analysis_json = analysis_json
+                row.score = score
         if venue_name is not None:
             row.venue_name = venue_name
         if city is not None:
             row.city = city
-        if analysis_json is not None:
-            row.analysis_json = analysis_json
-            row.score = score
         row.last_seen_at = stamp
         row.submission_count += 1
         count = row.submission_count

@@ -219,9 +219,11 @@ def test_an_integer_score_too_large_for_a_float_is_no_score() -> None:
     assert score_of({"score": 80}) == 80.0
 
 
-def test_a_menu_upload_with_a_huge_integer_score_is_stored_without_one(
+def test_a_menu_upload_with_a_huge_integer_score_is_a_422_not_a_500(
     client: TestClient,
 ) -> None:
+    """#270; since #688 an upload is read as the Dart wire models, and an
+    analysis that is only a score is refused rather than stored."""
     response = client.post(
         "/v1/menus",
         content=(
@@ -232,7 +234,7 @@ def test_a_menu_upload_with_a_huge_integer_score_is_stored_without_one(
         headers={**_HEADERS, "Content-Type": "application/json"},
     )
 
-    assert response.status_code == 201
+    assert response.status_code == 422
 
 
 # --- the catch-all ---------------------------------------------------------------

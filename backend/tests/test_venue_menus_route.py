@@ -408,7 +408,7 @@ def test_the_install_id_is_in_no_row_and_no_log_line(
 def test_a_rules_answer_never_replaces_a_stored_model_analysis(
     app_client: TestClient, upstream: respx.MockRouter
 ) -> None:
-    """D24: a rules result refreshes the menu but keeps the model analysis."""
+    """D24: a rules result keeps the stored menu and its model analysis."""
     entry = _wolt()
     upstream.get(_WOLT_URL).respond(200, json=entry["raw"])
     menu = Menu.model_validate(entry["menu"])

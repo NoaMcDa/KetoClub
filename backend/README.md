@@ -637,14 +637,17 @@ truncated (D12, #164).
 | `source` | `"wolt"`, `"tenbis"`, `"tabit"`, `"ontopo"`, `"scan"` or `"website"` | Anything else is 422 |
 | `platform_id` | string, 1–512 chars after trimming | The platform's own id for the menu (a Wolt slug, a 10bis restaurant id, …) |
 | `venue_name`, `city` | string ≤ 200, or null | Optional |
-| `menu` | object | The client's normalised menu, stored as-is; `dish_count` counts `categories[*].dishes` (0 if the shape is off) |
-| `analysis` | object or null | Optional; a top-level numeric `score` in it becomes the row's `score`, which is otherwise null. The backend computes no verdicts and no score |
+| `menu` | object | The client's normalised menu, read as the Dart `Menu.toJson` (#688): a malformed one is 422, as is one whose `venueRef` is not `source`/`platform_id` or that lists no dish. `dish_count` counts its dishes |
+| `analysis` | object or null | Optional; read as the Dart `MenuAnalysed.toJson` (malformed is 422, and so is one placing a dish the menu does not list), stored without its `options`. The backend computes no verdicts and no score, so the row's `score` stays null |
 
 The first upload of a venue answers **201** `{"created": true,
 "submission_count": 1}`; a later one answers **200** `{"created": false,
-"submission_count": n}`, keeps `first_seen_at`, moves `last_seen_at` and
-always replaces the menu. A null (or omitted) `venue_name`, `city` or
-`analysis` never erases what an earlier upload stored.
+"submission_count": n}`, keeps `first_seen_at` and moves `last_seen_at`.
+The menu and its analysis are replaced together, so a stored analysis always
+describes the stored menu (#688): an upload without an analysis replaces the
+menu only when the row has no analysis either, and otherwise only counts as a
+sighting. A null (or omitted) `venue_name`, `city` or `analysis` never erases
+what an earlier upload stored.
 `submission_count` counts uploads, not distinct installs.
 
 `GET /v1/menus/{source}/{platform_id}` answers 200 with `{source,

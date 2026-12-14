@@ -23,11 +23,70 @@ from app.routers import menus
 
 _INSTALL_ID = "fedcba9876543210fedcba9876543210"
 _HEADERS = {"X-KetoClub-Install-Id": _INSTALL_ID}
-_MENU: dict[str, Any] = {
-    "categories": [
-        {"name": "Mains", "dishes": [{"name": "Steak"}, {"name": "Salmon"}]},
-    ]
-}
+
+
+def _dish(dish_id: str, name: str) -> dict[str, Any]:
+    return {
+        "id": dish_id,
+        "name": name,
+        "description": "",
+        "price": 50.0,
+        "options": [],
+        "imageUrl": None,
+        "page": None,
+    }
+
+
+def _menu(
+    source: str = "wolt",
+    platform_id: str = "hamosad",
+    dishes: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    """A menu as Dart's ``Menu.toJson`` writes it."""
+    return {
+        "venueRef": {"source": source, "platformId": platform_id},
+        "currency": "ILS",
+        "fetchedAt": "2026-10-08T09:00:00.000Z",
+        "categories": [
+            {
+                "id": "c1",
+                "name": "Mains",
+                "dishes": (
+                    [_dish("d1", "Steak"), _dish("d2", "Salmon")]
+                    if dishes is None
+                    else dishes
+                ),
+            }
+        ],
+        "venueName": None,
+    }
+
+
+def _analysis(*dish_ids: str) -> dict[str, Any]:
+    """An analysis as the app uploads it: ``MenuAnalysed.toJson``, no
+    ``options``."""
+    return {
+        "dishes": [
+            {
+                "dishId": dish_id,
+                "name": dish_id,
+                "verdict": "orderAsIs",
+                "why": "Protein.",
+                "modification": None,
+                "netCarbsEstimate": None,
+                "hiddenCarbs": [],
+            }
+            for dish_id in (dish_ids or ("d1", "d2"))
+        ],
+        "unclassified": [],
+        "engine": {"kind": "llm", "model": "gemini-3.5-flash"},
+        "analysedAt": "2026-10-08T09:00:01.000Z",
+        "schemaVersion": 1,
+    }
+
+
+_MENU = _menu()
+_ANALYSIS = _analysis()
 
 
 def _settings(**overrides: object) -> Settings:
@@ -53,13 +112,16 @@ def menus_client() -> Iterator[TestClient]:
 
 
 def _body(**overrides: Any) -> dict[str, Any]:
+    """A valid upload; the menu follows an overridden source/platform_id."""
+    source = overrides.get("source", "wolt")
+    platform_id = overrides.get("platform_id", "hamosad")
     body: dict[str, Any] = {
-        "source": "wolt",
-        "platform_id": "hamosad",
+        "source": source,
+        "platform_id": platform_id,
         "venue_name": "Hamosad",
         "city": "Tel Aviv",
-        "menu": _MENU,
-        "analysis": {"score": 80, "dishes": []},
+        "menu": _menu(str(source), str(platform_id).strip()),
+        "analysis": _ANALYSIS,
     }
     body.update(overrides)
     return body
@@ -119,8 +181,9 @@ def test_first_post_creates_a_row(menus_client: TestClient) -> None:
     assert rows[0]["source"] == "wolt"
     assert rows[0]["platform_id"] == "hamosad"
     assert rows[0]["dish_count"] == 2
-    assert rows[0]["score"] == 80.0
+    assert rows[0]["score"] is None
     assert json.loads(rows[0]["menu_json"]) == _MENU
+    assert json.loads(rows[0]["analysis_json"]) == _ANALYSIS
 
 
 def test_second_post_refreshes_the_row(menus_client: TestClient, clock: _Clock) -> None:
@@ -152,12 +215,14 @@ def test_null_name_city_and_analysis_never_overwrite(
     row = _rows(menus_client)[0]
     assert row["venue_name"] == "Hamosad"
     assert row["city"] == "Tel Aviv"
-    assert json.loads(row["analysis_json"]) == {"score": 80, "dishes": []}
-    assert row["score"] == 80.0
+    assert json.loads(row["analysis_json"]) == _ANALYSIS
 
 
 def test_omitted_optional_fields_are_null(menus_client: TestClient) -> None:
-    response = _post(menus_client, {"source": "scan", "platform_id": "abc", "menu": {}})
+    response = _post(
+        menus_client,
+        {"source": "scan", "platform_id": "abc", "menu": _menu("scan", "abc")},
+    )
 
     assert response.status_code == 201
     row = _rows(menus_client)[0]
@@ -165,7 +230,72 @@ def test_omitted_optional_fields_are_null(menus_client: TestClient) -> None:
     assert row["city"] is None
     assert row["analysis_json"] is None
     assert row["score"] is None
-    assert row["dish_count"] == 0
+    assert row["dish_count"] == 2
+
+
+def test_options_are_not_stored(menus_client: TestClient) -> None:
+    options = {"netCarbLimitGrams": 8, "dietaryConstraints": []}
+    _post(menus_client, _body(analysis={**_ANALYSIS, "options": options}))
+
+    assert json.loads(_rows(menus_client)[0]["analysis_json"]) == _ANALYSIS
+
+
+# --- POST: a weaker upload never replaces a stored menu (#688) ------------------
+
+
+def test_a_new_menu_with_its_analysis_replaces_both(
+    menus_client: TestClient,
+) -> None:
+    _post(menus_client)
+    newer = _menu(dishes=[_dish("d9", "Burger")])
+    response = _post(menus_client, _body(menu=newer, analysis=_analysis("d9")))
+
+    assert response.status_code == 200
+    row = _rows(menus_client)[0]
+    assert json.loads(row["menu_json"]) == newer
+    assert json.loads(row["analysis_json"]) == _analysis("d9")
+    assert row["dish_count"] == 1
+
+
+def test_a_menu_without_analysis_never_replaces_an_analysed_one(
+    menus_client: TestClient,
+) -> None:
+    _post(menus_client)
+    other = _menu(dishes=[_dish("d9", "Burger")])
+    response = _post(menus_client, _body(menu=other, analysis=None))
+
+    assert response.status_code == 200
+    row = _rows(menus_client)[0]
+    assert json.loads(row["menu_json"]) == _MENU
+    assert json.loads(row["analysis_json"]) == _ANALYSIS
+    assert row["dish_count"] == 2
+    assert row["submission_count"] == 2
+
+
+def test_a_menu_without_analysis_replaces_an_unanalysed_one(
+    menus_client: TestClient,
+) -> None:
+    _post(menus_client, _body(analysis=None))
+    other = _menu(dishes=[_dish("d9", "Burger")])
+    _post(menus_client, _body(menu=other, analysis=None))
+
+    row = _rows(menus_client)[0]
+    assert json.loads(row["menu_json"]) == other
+    assert row["analysis_json"] is None
+
+
+def test_an_empty_upload_never_reaches_the_store(menus_client: TestClient) -> None:
+    _post(menus_client)
+    response = _post(
+        menus_client,
+        {"source": "wolt", "platform_id": "hamosad", "menu": {}},
+        headers={"X-KetoClub-Install-Id": "0123456789abcdef0123456789abcdef"},
+    )
+
+    assert response.status_code == 422
+    row = _rows(menus_client)[0]
+    assert json.loads(row["menu_json"]) == _MENU
+    assert row["submission_count"] == 1
 
 
 # --- POST: validation ------------------------------------------------------------
@@ -182,6 +312,19 @@ def test_omitted_optional_fields_are_null(menus_client: TestClient) -> None:
         _body(city="c" * 201),
         _body(menu="not an object"),
         _body(analysis=[1, 2]),
+        # #688: the menu and analysis are read as the Dart wire models.
+        _body(menu={}),
+        _body(menu={"categories": "nope", "evil": "<script>"}),
+        _body(menu={**_MENU, "evil": "<script>"}),
+        _body(analysis={"score": "NaN"}),
+        _body(analysis={**_ANALYSIS, "engine": {"kind": "oracle"}}),
+        # #688: the menu must be this venue's, and list a dish.
+        _body(menu=_menu("scan", "1f286047")),
+        _body(menu=_menu("wolt", "other")),
+        _body(menu=_menu("tenbis", "hamosad")),
+        _body(menu=_menu(dishes=[])),
+        # #688: the analysis may only place dishes the menu lists.
+        _body(analysis=_analysis("d1", "elsewhere")),
         {"source": "wolt", "platform_id": "hamosad"},
     ],
 )
@@ -264,7 +407,7 @@ def test_the_sixth_post_in_a_minute_is_429() -> None:
 
 def test_an_oversized_content_length_is_413() -> None:
     with _client(_settings(MENU_STORE_MAX_BODY_BYTES=200)) as client:
-        big = _body(menu={"categories": [], "pad": "x" * 500})
+        big = _body(venue_name="x" * 200, city="y" * 200)
         response = _post(client, big)
 
         assert response.status_code == 413
@@ -328,9 +471,9 @@ def test_get_returns_the_stored_menu(menus_client: TestClient, clock: _Clock) ->
         "venue_name": "Hamosad",
         "city": "Tel Aviv",
         "menu": _MENU,
-        "analysis": {"score": 80, "dishes": []},
+        "analysis": _ANALYSIS,
         "dish_count": 2,
-        "score": 80.0,
+        "score": None,
         "first_seen_at": "2026-10-08T09:00:00Z",
         "last_seen_at": "2026-10-08T10:00:00Z",
         "submission_count": 2,
