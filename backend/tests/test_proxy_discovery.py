@@ -183,7 +183,7 @@ def test_nearby_expired_cache_entry_is_refetched(
     wolt_discovery: respx.MockRouter,
 ) -> None:
     settings = Settings(
-        DATABASE_URL="sqlite:///:memory:", DISCOVERY_CACHE_TTL_SECONDS=0
+        DATABASE_URL="sqlite:///:memory:", DISCOVERY_CACHE_TTL_SECONDS=-1
     )
     app = create_app(settings=settings)
     route = wolt_discovery.get(_UPSTREAM_RESTAURANTS).mock(

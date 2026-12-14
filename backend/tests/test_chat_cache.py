@@ -146,11 +146,11 @@ def test_key_changes_with_the_prompt() -> None:
 
 
 def test_expired_entry_is_a_miss_and_is_refetched(gemini: respx.MockRouter) -> None:
-    # Its own app, not the shared `chat_client` fixture: a zero-second TTL
+    # Its own app, not the shared `chat_client` fixture: a negative TTL
     # means every read is already stale, forcing the second call upstream.
     route = gemini.post(_URL).mock(return_value=httpx.Response(200, json=_reply()))
 
-    with _client(_settings(CHAT_CACHE_TTL_SECONDS=0)) as client:
+    with _client(_settings(CHAT_CACHE_TTL_SECONDS=-1)) as client:
         first = _post(client)
         second = _post(client)
 
