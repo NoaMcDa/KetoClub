@@ -9,6 +9,7 @@ import 'package:ketoclub/services/menu/backend/backend_menu_adapter.dart';
 import 'package:ketoclub/services/menu/fallback_menu_adapter.dart';
 import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
 
+import '../../fakes/fake_connectivity.dart';
 import '../../fakes/fake_install_id_store.dart';
 import '../../fakes/fake_platform_menu_adapter.dart';
 import 'platform_menu_adapter_contract.dart';
@@ -137,6 +138,8 @@ void main() {
 
     for (final reason in <MenuFetchFailureReason>[
       MenuFetchFailureReason.backendUnreachable,
+      MenuFetchFailureReason.backendRateLimited,
+      MenuFetchFailureReason.backendError,
       MenuFetchFailureReason.offline,
     ]) {
       test('a primary $reason asks the fallback', () async {
@@ -183,6 +186,92 @@ void main() {
         ),
       );
       expect(fallback.fetchCalls, <VenueRef>[_woltRef]);
+    });
+
+    group('offline while the backend did not answer (#700)', () {
+      FallbackMenuAdapter withConnectivity({required bool online}) =>
+          FallbackMenuAdapter(
+            primary: primary,
+            fallback: fallback,
+            connectivity: FakeConnectivity(online: online),
+          );
+
+      test('both unreachable while offline is offline', () async {
+        primary.queueFailed(MenuFetchFailureReason.backendUnreachable);
+        fallback.queueFailed(MenuFetchFailureReason.backendUnreachable);
+
+        final result = await withConnectivity(online: false).fetch(_woltRef);
+
+        expect(
+          result,
+          const MenuFetchFailed(reason: MenuFetchFailureReason.offline),
+        );
+      });
+
+      test('a fallback-only unreachable while offline is offline', () async {
+        fallback.queueFailed(MenuFetchFailureReason.backendUnreachable);
+        final adapter = FallbackMenuAdapter(
+          primary: primary,
+          fallback: fallback,
+          usePrimary: () async => false,
+          connectivity: FakeConnectivity(online: false),
+        );
+
+        expect(
+          await adapter.fetch(_woltRef),
+          const MenuFetchFailed(reason: MenuFetchFailureReason.offline),
+        );
+      });
+
+      test('unreachable while online stays backendUnreachable', () async {
+        primary.queueFailed(MenuFetchFailureReason.backendUnreachable);
+        fallback.queueFailed(MenuFetchFailureReason.backendUnreachable);
+
+        final result = await withConnectivity(online: true).fetch(_woltRef);
+
+        expect(
+          result,
+          const MenuFetchFailed(
+            reason: MenuFetchFailureReason.backendUnreachable,
+          ),
+        );
+      });
+
+      test('an answered status is never relabelled', () async {
+        primary.queueFailed(
+          MenuFetchFailureReason.backendUnreachable,
+          statusCode: 404,
+        );
+        fallback.queueFailed(MenuFetchFailureReason.backendUnreachable);
+
+        final result = await withConnectivity(online: false).fetch(_woltRef);
+
+        expect(
+          result,
+          const MenuFetchFailed(
+            reason: MenuFetchFailureReason.backendUnreachable,
+            statusCode: 404,
+          ),
+        );
+      });
+
+      test('a server error is never relabelled', () async {
+        primary.queueFailed(
+          MenuFetchFailureReason.backendError,
+          statusCode: 500,
+        );
+        fallback.queueFailed(MenuFetchFailureReason.backendUnreachable);
+
+        final result = await withConnectivity(online: false).fetch(_woltRef);
+
+        expect(
+          result,
+          const MenuFetchFailed(
+            reason: MenuFetchFailureReason.backendError,
+            statusCode: 500,
+          ),
+        );
+      });
     });
 
     test('a primary that cannot handle the ref defers wholly', () async {

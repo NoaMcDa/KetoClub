@@ -710,6 +710,12 @@ abstract class AppLocalizations {
   /// **'KetoClub\'s server could not be reached, so the menu could not be read.'**
   String get fetchFailedBackendUnreachable;
 
+  /// No description provided for @fetchFailedBackendError.
+  ///
+  /// In en, this message translates to:
+  /// **'KetoClub\'s server ran into a problem, so the menu could not be read. Try again in a moment.'**
+  String get fetchFailedBackendError;
+
   /// No description provided for @venueSearchFailedOffline.
   ///
   /// In en, this message translates to:
@@ -745,6 +751,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'KetoClub\'s server could not be reached, so the search could not run.'**
   String get venueSearchFailedBackendUnreachable;
+
+  /// No description provided for @venueSearchFailedBackendError.
+  ///
+  /// In en, this message translates to:
+  /// **'KetoClub\'s server ran into a problem, so the search could not run. Try again in a moment.'**
+  String get venueSearchFailedBackendError;
+
+  /// No description provided for @venueSearchFailedBackendTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'KetoClub\'s server took too long to answer the search. Try again in a moment.'**
+  String get venueSearchFailedBackendTimeout;
 
   /// No description provided for @analysisNotConfigured.
   ///

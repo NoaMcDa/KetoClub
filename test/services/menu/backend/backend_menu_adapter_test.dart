@@ -649,7 +649,7 @@ void main() {
       (
         429,
         _errorBody('rateLimited', 429),
-        MenuFetchFailureReason.backendUnreachable,
+        MenuFetchFailureReason.backendRateLimited,
       ),
       (
         400,
@@ -670,12 +670,23 @@ void main() {
         jsonEncode(<String, Object?>{'detail': 'Not Found'}),
         MenuFetchFailureReason.backendUnreachable,
       ),
-      (500, 'Internal Server Error', MenuFetchFailureReason.backendUnreachable),
+      // Issue #700: a server error is not "could not be reached".
+      (500, 'Internal Server Error', MenuFetchFailureReason.backendError),
+      (500, _errorBody('internal', 500), MenuFetchFailureReason.backendError),
+      (
+        503,
+        _errorBody('somethingNew', 503),
+        MenuFetchFailureReason.backendError,
+      ),
       (
         502,
         _errorBody('somethingNew', 502),
-        MenuFetchFailureReason.backendUnreachable,
+        MenuFetchFailureReason.backendError,
       ),
+      // A gateway's own page in front of the backend: nothing answered.
+      (502, 'Bad Gateway', MenuFetchFailureReason.backendUnreachable),
+      (503, 'Service Unavailable', MenuFetchFailureReason.backendUnreachable),
+      (504, 'Gateway Timeout', MenuFetchFailureReason.backendUnreachable),
     ];
     for (final (status, body, reason) in cases) {
       test('$status $body is $reason', () async {
@@ -710,10 +721,11 @@ void main() {
       (502, 'rateLimited', MenuFetchFailureReason.backendUnreachable),
       (422, 'noDishesFound', MenuFetchFailureReason.websitePdfUnread),
       (400, 'badResponse', MenuFetchFailureReason.backendUnreachable),
-      (502, 'somethingNew', MenuFetchFailureReason.backendUnreachable),
+      (502, 'somethingNew', MenuFetchFailureReason.backendError),
       (404, null, MenuFetchFailureReason.backendUnreachable),
       (422, null, MenuFetchFailureReason.backendUnreachable),
-      (500, null, MenuFetchFailureReason.backendUnreachable),
+      (429, null, MenuFetchFailureReason.backendRateLimited),
+      (500, null, MenuFetchFailureReason.backendError),
     ];
     for (final (status, wire, reason) in cases) {
       test('$status ${wire ?? '(no reason)'} is $reason', () async {
@@ -754,16 +766,32 @@ void main() {
         ),
       );
     });
+
+    test('a non-JSON 500 is backendError (#700)', () async {
+      final adapter = _adapter(
+        client: _answering('Internal Server Error', 500),
+        source: MenuSource.website,
+      );
+
+      expect(
+        await adapter.fetch(_websiteRef),
+        const MenuFetchFailed(
+          reason: MenuFetchFailureReason.backendError,
+          statusCode: 500,
+        ),
+      );
+    });
   });
 
   group('shouldFallBack', () {
-    test('is true for backendUnreachable, backendRateLimited and offline '
-        'only', () {
+    test('is true for backendUnreachable, backendRateLimited, backendError '
+        'and offline only', () {
       for (final reason in MenuFetchFailureReason.values) {
         expect(
           BackendMenuAdapter.shouldFallBack(reason),
           reason == MenuFetchFailureReason.backendUnreachable ||
               reason == MenuFetchFailureReason.backendRateLimited ||
+              reason == MenuFetchFailureReason.backendError ||
               reason == MenuFetchFailureReason.offline,
           reason: reason.name,
         );

@@ -375,7 +375,9 @@ class _MenuScreenState extends State<MenuScreen> {
               children: [
                 OfflineBanner(
                   connectivity: widget.connectivity,
-                  recheckToken: _recheckToken,
+                  // A failed fetch re-checks too (issue #700): the device
+                  // may have gone offline after this screen opened.
+                  recheckToken: (_recheckToken, controller.fetchFailure),
                 ),
                 Expanded(
                   child: _body(context, l10n, controller, twoPane: twoPane),

@@ -39,10 +39,12 @@ import 'package:ketoclub/services/storage/install_id_store.dart';
 ///
 /// **Failures are mapped for [shouldFallBack].** A request the backend
 /// could not serve — no answer, a timeout, or an answer outside the route
-/// contract (an older backend without the route, a 5xx with no `reason`,
-/// a rate limit on a venue route) — is
-/// [MenuFetchFailureReason.backendUnreachable], so a `FallbackMenuAdapter`
-/// reads the menu the device's own way instead. Never throws.
+/// contract (an older backend without the route, a gateway's error page)
+/// — is [MenuFetchFailureReason.backendUnreachable]; a rate limit is
+/// [MenuFetchFailureReason.backendRateLimited] and a server error
+/// [MenuFetchFailureReason.backendError] (issue #700), each with its own
+/// copy. All three make a `FallbackMenuAdapter` read the menu the
+/// device's own way instead. Never throws.
 final class BackendMenuAdapter implements PlatformMenuAdapter {
   /// Creates an adapter for [source] that asks [baseUrl] through [client].
   ///
@@ -131,8 +133,11 @@ final class BackendMenuAdapter implements PlatformMenuAdapter {
   /// Whether a `FallbackMenuAdapter` should try the device's own adapter
   /// after this adapter failed with [reason].
   ///
-  /// True for [MenuFetchFailureReason.backendUnreachable] — the backend
-  /// did not serve the request, which says nothing about the platform —
+  /// True for [MenuFetchFailureReason.backendUnreachable],
+  /// [MenuFetchFailureReason.backendRateLimited] and
+  /// [MenuFetchFailureReason.backendError] — the backend did not serve the
+  /// request, which says nothing about the platform (issue #700 split the
+  /// last two out of the first, and they fall back as it did) —
   /// and for [MenuFetchFailureReason.offline], which this adapter reports
   /// only when the *server* could not reach Wolt or 10bis: a device on
   /// another network (a phone in Israel, a backend host the platform
@@ -141,6 +146,7 @@ final class BackendMenuAdapter implements PlatformMenuAdapter {
   static bool shouldFallBack(MenuFetchFailureReason reason) =>
       reason == MenuFetchFailureReason.backendUnreachable ||
       reason == MenuFetchFailureReason.backendRateLimited ||
+      reason == MenuFetchFailureReason.backendError ||
       reason == MenuFetchFailureReason.offline;
 
   @override
@@ -191,14 +197,15 @@ final class BackendMenuAdapter implements PlatformMenuAdapter {
     final decoded = _decode(response);
     final statusCode = response.statusCode;
     if (statusCode != 200) {
+      final jsonBody = decoded is Map<String, Object?>;
       final rawReason = decoded is Map<String, Object?>
           ? decoded['reason']
           : null;
       final reason = rawReason is String ? rawReason : null;
       return MenuFetchFailed(
         reason: isWebsite
-            ? websiteReasonFor(statusCode, reason)
-            : venueReasonFor(reason),
+            ? websiteReasonFor(statusCode, reason, jsonBody: jsonBody)
+            : venueReasonFor(statusCode, reason, jsonBody: jsonBody),
         statusCode: statusCode,
         pdfFailure: isWebsite ? websitePdfFailureFor(statusCode, reason) : null,
       );
@@ -228,27 +235,63 @@ final class BackendMenuAdapter implements PlatformMenuAdapter {
     );
   }
 
-  /// The [MenuFetchFailureReason] for a non-200 answer from the venue
-  /// route whose error body named [reason] (null when it named none).
+  /// The [MenuFetchFailureReason] for a non-200 [statusCode] from the
+  /// venue route whose error body named [reason] (null when it named
+  /// none); [jsonBody] says whether the body was JSON at all.
   ///
   /// `notFound` (the platform's 404), `platformChanged` and
   /// `notARestaurant` (a Wolt shop, issue #476) keep their names;
   /// `offline` and `timeout` (the server could not reach the platform) are
-  /// [MenuFetchFailureReason.offline]. Anything else — a
-  /// rate limit, a refused header, a validation 422, a route this backend
-  /// does not have, an unknown name — means the backend did not serve the
-  /// request: [MenuFetchFailureReason.backendUnreachable].
-  static MenuFetchFailureReason venueReasonFor(String? reason) =>
-      switch (reason) {
-        'notFound' => MenuFetchFailureReason.notFound,
-        'platformChanged' => MenuFetchFailureReason.platformChanged,
-        'notARestaurant' => MenuFetchFailureReason.notARestaurant,
-        'offline' || 'timeout' => MenuFetchFailureReason.offline,
-        _ => MenuFetchFailureReason.backendUnreachable,
-      };
+  /// [MenuFetchFailureReason.offline]. Anything else reads as
+  /// [offContractReasonFor] reads it.
+  static MenuFetchFailureReason venueReasonFor(
+    int statusCode,
+    String? reason, {
+    bool jsonBody = true,
+  }) => switch (reason) {
+    'notFound' => MenuFetchFailureReason.notFound,
+    'platformChanged' => MenuFetchFailureReason.platformChanged,
+    'notARestaurant' => MenuFetchFailureReason.notARestaurant,
+    'offline' || 'timeout' => MenuFetchFailureReason.offline,
+    _ => offContractReasonFor(statusCode, jsonBody: jsonBody),
+  };
+
+  /// The gateway statuses a proxy or load balancer in front of the backend
+  /// answers with its own error page when the backend behind it did not
+  /// answer.
+  static const Set<int> _gatewayStatuses = <int>{502, 503, 504};
+
+  /// The [MenuFetchFailureReason] for a non-200 [statusCode] whose body
+  /// named no reason the route knows (issue #700); [jsonBody] says whether
+  /// the body was JSON, as the backend's own answers are.
+  ///
+  /// - `429`: this install's budget,
+  ///   [MenuFetchFailureReason.backendRateLimited].
+  /// - a 5xx from the backend itself — any `500`, or any 5xx with a JSON
+  ///   body: the server was reached and failed,
+  ///   [MenuFetchFailureReason.backendError].
+  /// - anything else — a gateway's own 502/503/504 page, a refused header,
+  ///   a validation 422, a route this backend does not have — means the
+  ///   backend did not serve the request:
+  ///   [MenuFetchFailureReason.backendUnreachable].
+  ///
+  /// All three fall back to the device ([shouldFallBack]).
+  static MenuFetchFailureReason offContractReasonFor(
+    int statusCode, {
+    required bool jsonBody,
+  }) {
+    if (statusCode == 429) return MenuFetchFailureReason.backendRateLimited;
+    if (statusCode >= 500 &&
+        statusCode < 600 &&
+        (jsonBody || !_gatewayStatuses.contains(statusCode))) {
+      return MenuFetchFailureReason.backendError;
+    }
+    return MenuFetchFailureReason.backendUnreachable;
+  }
 
   /// The [MenuFetchFailureReason] for a non-200 [statusCode] from the
-  /// website route whose error body named [reason] (null when none).
+  /// website route whose error body named [reason] (null when none);
+  /// [jsonBody] says whether the body was JSON at all.
   ///
   /// `menuNotFound` keeps its name and `noDishesFound` is
   /// [MenuFetchFailureReason.websitePdfUnread]; a 502 `badResponse` is the
@@ -264,13 +307,16 @@ final class BackendMenuAdapter implements PlatformMenuAdapter {
   /// [MenuFetchFailureReason.backendRateLimited] falls back to the device
   /// ([shouldFallBack]), which spends no backend budget.
   /// Anything else — a refused header (400 `badResponse`), a validation
-  /// 422, a route this backend does not have, an unknown name — is
-  /// [MenuFetchFailureReason.backendUnreachable].
+  /// 422, a route this backend does not have, an unknown name, a server
+  /// error — reads as [offContractReasonFor] reads it.
   static MenuFetchFailureReason websiteReasonFor(
     int statusCode,
-    String? reason,
-  ) {
-    if (reason == null) return MenuFetchFailureReason.backendUnreachable;
+    String? reason, {
+    bool jsonBody = true,
+  }) {
+    if (reason == null) {
+      return offContractReasonFor(statusCode, jsonBody: jsonBody);
+    }
     if (reason == 'menuNotFound') return MenuFetchFailureReason.menuNotFound;
     if (reason == 'noDishesFound' ||
         (statusCode == 502 && _pdfUnreadReasons.contains(reason))) {
@@ -282,7 +328,7 @@ final class BackendMenuAdapter implements PlatformMenuAdapter {
     if (_websiteFetchReasons.contains(reason)) {
       return BackendWebsiteFetcher.reasonFor(reason);
     }
-    return MenuFetchFailureReason.backendUnreachable;
+    return offContractReasonFor(statusCode, jsonBody: jsonBody);
   }
 
   /// Why the website route could not read a PDF menu, when its failure

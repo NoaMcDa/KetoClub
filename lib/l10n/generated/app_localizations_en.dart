@@ -367,6 +367,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'KetoClub\'s server could not be reached, so the menu could not be read.';
 
   @override
+  String get fetchFailedBackendError =>
+      'KetoClub\'s server ran into a problem, so the menu could not be read. Try again in a moment.';
+
+  @override
   String get venueSearchFailedOffline =>
       'No connection, so KetoClub could not search for restaurants.';
 
@@ -389,6 +393,14 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get venueSearchFailedBackendUnreachable =>
       'KetoClub\'s server could not be reached, so the search could not run.';
+
+  @override
+  String get venueSearchFailedBackendError =>
+      'KetoClub\'s server ran into a problem, so the search could not run. Try again in a moment.';
+
+  @override
+  String get venueSearchFailedBackendTimeout =>
+      'KetoClub\'s server took too long to answer the search. Try again in a moment.';
 
   @override
   String get analysisNotConfigured =>

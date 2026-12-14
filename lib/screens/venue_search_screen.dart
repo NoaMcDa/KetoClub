@@ -343,7 +343,12 @@ class _VenueSearchScreenState extends State<VenueSearchScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        OfflineBanner(connectivity: widget.connectivity),
+        // Re-checked whenever a search fails or a new one starts, so going
+        // offline mid-session shows the banner beside the failure (#700).
+        OfflineBanner(
+          connectivity: widget.connectivity,
+          recheckToken: controller.failure ?? 0,
+        ),
         ConsentDisclosureBanner(
           settingsStore: widget.settingsStore,
           directToGoogle: widget.directToGoogle,

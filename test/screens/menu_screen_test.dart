@@ -1100,6 +1100,7 @@ void main() {
           MenuFetchFailureReason.websiteUnreachable,
           MenuFetchFailureReason.websiteRateLimited,
           MenuFetchFailureReason.backendRateLimited,
+          MenuFetchFailureReason.backendError,
           MenuFetchFailureReason.websitePdfUnread,
         };
         const backToSearch = <MenuFetchFailureReason>{
@@ -1622,6 +1623,35 @@ void main() {
 
         // Assert
         expect(find.text(_en.offlineBannerMessage), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'a fetch that fails after the device went offline brings the banner '
+      'up (issue #700)',
+      (tester) async {
+        // Arrange: online when the screen opens; the fetch is held open.
+        final connectivity = FakeConnectivity();
+        final gate = Completer<void>();
+        final repository = FakeMenuRepository()
+          ..loadGate = gate.future
+          ..stub(
+            _ref,
+            const MenuFetchFailed(reason: MenuFetchFailureReason.offline),
+          );
+        final controller = _controllerFor(repository: repository);
+        await _pump(tester, controller, connectivity: connectivity);
+        await tester.pump();
+        expect(find.text(_en.offlineBannerMessage), findsNothing);
+
+        // Act: the network drops, then the fetch fails.
+        connectivity.online = false;
+        gate.complete();
+        await tester.pumpAndSettle();
+
+        // Assert
+        expect(find.text(_en.offlineBannerMessage), findsOneWidget);
+        expect(find.text(_en.fetchFailedOffline), findsOneWidget);
       },
     );
 

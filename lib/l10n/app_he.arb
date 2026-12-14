@@ -146,6 +146,7 @@
   },
   "fetchFailedUnsupportedSource": "קטוקלאב לא יודע לקרוא תפריטים מהאתר הזה עדיין.",
   "fetchFailedBackendUnreachable": "השרת של KetoClub לא היה זמין, ולכן לא ניתן היה לקרוא את התפריט.",
+  "fetchFailedBackendError": "בשרת של KetoClub אירעה תקלה, ולכן לא ניתן היה לקרוא את התפריט. נסו שוב בעוד רגע.",
 
   "venueSearchFailedOffline": "אין חיבור, ולכן קטוקלאב לא הצליח לחפש מסעדות.",
   "venueSearchFailedTimeout": "וולט לא ענתה לחיפוש בזמן. נסו שוב בעוד רגע.",
@@ -153,6 +154,8 @@
   "venueSearchFailedPlatformChanged": "וולט שינתה את אופן החיפוש שלה, ולכן קטוקלאב לא הצליח לקרוא את התוצאות. אנא דווחו על זה.",
   "venueSearchFailedBlockedByBrowser": "דפדפן לא יכול לחפש בוולט ישירות. השתמשו באפליקציית קטוקלאב בטלפון, או הדביקו קישור מוולט.",
   "venueSearchFailedBackendUnreachable": "השרת של קטוקלאב לא היה זמין, ולכן לא ניתן היה לחפש.",
+  "venueSearchFailedBackendError": "בשרת של קטוקלאב אירעה תקלה, ולכן לא ניתן היה לחפש. נסו שוב בעוד רגע.",
+  "venueSearchFailedBackendTimeout": "השרת של קטוקלאב לא ענה לחיפוש בזמן. נסו שוב בעוד רגע.",
 
   "analysisNotConfigured": "ניתוח בינה מלאכותית אינו זמין בגרסה הזו או בשרת. מוצגות תוצאות על בסיס כללים.",
   "analysisOffline": "לא מחוברים. מוצגות תוצאות על בסיס כללים.",

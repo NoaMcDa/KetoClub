@@ -22,6 +22,7 @@ void main() {
         'backendRateLimited',
         'websitePdfUnread',
         'notARestaurant',
+        'backendError',
       ];
 
       // Act
