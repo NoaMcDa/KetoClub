@@ -9,6 +9,7 @@ import 'dart:convert';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart' hide MenuController;
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
@@ -35,6 +36,7 @@ import 'package:ketoclub/theme/app_theme.dart';
 import 'package:ketoclub/utils/menu_share_text.dart';
 import 'package:ketoclub/utils/venue_route.dart';
 import 'package:ketoclub/widgets/analysis_progress_row.dart';
+import 'package:ketoclub/widgets/app_notice.dart';
 import 'package:ketoclub/widgets/carb_budget_field.dart';
 import 'package:ketoclub/widgets/category_chips.dart';
 import 'package:ketoclub/widgets/content_width.dart';
@@ -1101,6 +1103,7 @@ void main() {
           MenuFetchFailureReason.websiteUnreachable,
           MenuFetchFailureReason.websiteRateLimited,
           MenuFetchFailureReason.backendRateLimited,
+          MenuFetchFailureReason.backendError,
           MenuFetchFailureReason.websitePdfUnread,
         };
         const backToSearch = <MenuFetchFailureReason>{
@@ -1608,6 +1611,32 @@ void main() {
       },
     );
 
+    testWidgets("the offline banner keeps the body's 20px side margins at "
+        '390px (issue #701)', (tester) async {
+      // Arrange
+      final repository = FakeMenuRepository()
+        ..stub(_ref, MenuFetched(menu: _menuOf([_dish('Steak')])));
+      final controller = _controllerFor(repository: repository);
+      await _pump(
+        tester,
+        controller,
+        connectivity: FakeConnectivity(online: false),
+      );
+
+      // Act: a 390px phone.
+      tester.view.physicalSize = const Size(390, 1600);
+      await tester.pumpAndSettle();
+
+      // Assert: the banner's box, not the screen edge, is what it fills.
+      final notice = find.descendant(
+        of: find.byType(OfflineBanner),
+        matching: find.byType(AppNotice),
+      );
+      final rect = tester.getRect(notice);
+      expect(rect.left, 20);
+      expect(rect.right, 370);
+    });
+
     testWidgets(
       'build shows no offline banner while Connectivity reports online '
       '(issue #68)',
@@ -1623,6 +1652,70 @@ void main() {
 
         // Assert
         expect(find.text(_en.offlineBannerMessage), findsNothing);
+      },
+    );
+
+    testWidgets('a long venue name takes at most two lines, ellipsised '
+        '(issue #698)', (tester) async {
+      // Arrange: a name far longer than two lines at any width.
+      final longName = List<String>.filled(40, 'Restaurant').join(' ');
+      final menu = _menuOf([_dish('Steak')]);
+      final repository = FakeMenuRepository()
+        ..stub(
+          _ref,
+          MenuFetched(
+            menu: Menu(
+              venueRef: menu.venueRef,
+              currency: menu.currency,
+              fetchedAt: menu.fetchedAt,
+              categories: menu.categories,
+              venueName: longName,
+            ),
+          ),
+        );
+      final controller = _controllerFor(repository: repository);
+
+      // Act
+      await _pump(tester, controller);
+      await tester.pumpAndSettle();
+
+      // Assert
+      final header = find.text(longName);
+      expect(header, findsOneWidget);
+      final text = tester.widget<Text>(header);
+      expect(text.maxLines, 2);
+      expect(text.overflow, TextOverflow.ellipsis);
+      final paragraph = tester.renderObject<RenderParagraph>(header);
+      expect(paragraph.didExceedMaxLines, isTrue);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
+      'a fetch that fails after the device went offline brings the banner '
+      'up (issue #700)',
+      (tester) async {
+        // Arrange: online when the screen opens; the fetch is held open.
+        final connectivity = FakeConnectivity();
+        final gate = Completer<void>();
+        final repository = FakeMenuRepository()
+          ..loadGate = gate.future
+          ..stub(
+            _ref,
+            const MenuFetchFailed(reason: MenuFetchFailureReason.offline),
+          );
+        final controller = _controllerFor(repository: repository);
+        await _pump(tester, controller, connectivity: connectivity);
+        await tester.pump();
+        expect(find.text(_en.offlineBannerMessage), findsNothing);
+
+        // Act: the network drops, then the fetch fails.
+        connectivity.online = false;
+        gate.complete();
+        await tester.pumpAndSettle();
+
+        // Assert
+        expect(find.text(_en.offlineBannerMessage), findsOneWidget);
+        expect(find.text(_en.fetchFailedOffline), findsOneWidget);
       },
     );
 

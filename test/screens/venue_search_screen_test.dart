@@ -1303,6 +1303,33 @@ void main() {
       },
     );
 
+    testWidgets(
+      'going offline mid-session brings the banner up with the offline '
+      'failure (issue #700)',
+      (tester) async {
+        // Arrange: online when the screen opens.
+        final connectivity = FakeConnectivity();
+        search.queueFailed(VenueSearchFailureReason.offline);
+        await _pump(
+          tester,
+          controller: controller,
+          pushedNames: pushedNames,
+          connectivity: connectivity,
+        );
+        await tester.pumpAndSettle();
+        final l10n = _l10n(tester);
+        expect(find.text(l10n.offlineBannerMessage), findsNothing);
+
+        // Act: the network drops, then a search fails.
+        connectivity.online = false;
+        await locate(tester);
+
+        // Assert
+        expect(find.text(l10n.offlineBannerMessage), findsOneWidget);
+        expect(find.text(l10n.venueSearchFailedOffline), findsOneWidget);
+      },
+    );
+
     testWidgets('no lastVenue stored shows no Continue row (issue #55)', (
       tester,
     ) async {

@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
+import 'package:ketoclub/l10n/generated/app_localizations_en.dart';
+import 'package:ketoclub/l10n/generated/app_localizations_he.dart';
 import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/widgets/focus_ring.dart';
 import 'package:ketoclub/widgets/verdict_counter_tiles.dart';
@@ -25,8 +28,87 @@ Future<void> _pump(
   );
 }
 
+/// The offsets in [paragraph]'s text where a word is split across two
+/// lines: two neighbouring non-space characters laid out on different
+/// lines. Empty when every line break falls at a space.
+List<int> _midWordBreaks(RenderParagraph paragraph) {
+  final text = paragraph.text.toPlainText();
+  double? lineTop(int i) {
+    final boxes = paragraph.getBoxesForSelection(
+      TextSelection(baseOffset: i, extentOffset: i + 1),
+    );
+    return boxes.isEmpty ? null : boxes.first.top;
+  }
+
+  final breaks = <int>[];
+  for (var i = 0; i + 1 < text.length; i++) {
+    if (text[i] == ' ' || text[i + 1] == ' ') continue;
+    final a = lineTop(i);
+    final b = lineTop(i + 1);
+    if (a != null && b != null && (a - b).abs() > 1) breaks.add(i + 1);
+  }
+  return breaks;
+}
+
 void main() {
   group('VerdictCounterTiles', () {
+    // Issue #701: at 320px and at a 200% text size a tile label broke
+    // inside a word ("ORDER AS-" / "IS", "WITH CHANGE" / "S").
+    for (final (locale, strings) in <(Locale, AppLocalizations)>[
+      (const Locale('en'), AppLocalizationsEn()),
+      (const Locale('he'), AppLocalizationsHe()),
+    ]) {
+      for (final scale in <double>[1, 2]) {
+        testWidgets('at 320px and text x$scale in ${locale.languageCode} no '
+            'label breaks inside a word and nothing overflows', (tester) async {
+          // Arrange: a 320px phone, the menu screen's 20px sides.
+          tester.view
+            ..physicalSize = const Size(320, 700)
+            ..devicePixelRatio = 1;
+          addTearDown(tester.view.reset);
+
+          // Act
+          await tester.pumpWidget(
+            MaterialApp(
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              locale: locale,
+              builder: (context, child) => MediaQuery(
+                data: MediaQuery.of(context)
+                    .copyWith(textScaler: TextScaler.linear(scale)),
+                child: child!,
+              ),
+              home: Scaffold(
+                body: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: VerdictCounterTiles(
+                    greenCount: 12,
+                    yellowCount: 104,
+                    redCount: 7,
+                    filter: MenuFilter.all,
+                    onFilterChanged: (_) {},
+                  ),
+                ),
+              ),
+            ),
+          );
+
+          // Assert
+          expect(tester.takeException(), isNull);
+          for (final label in <String>[
+            strings.tileGreenLabel,
+            strings.tileYellowLabel,
+            strings.tileRedLabel,
+          ]) {
+            final finder = find.text(label.toUpperCase());
+            expect(finder, findsOneWidget);
+            final paragraph = tester.renderObject<RenderParagraph>(finder);
+            expect(_midWordBreaks(paragraph), isEmpty, reason: label);
+          }
+        });
+      }
+    }
+
     testWidgets('build shows each count and its label', (tester) async {
       // Arrange & Act
       await _pump(

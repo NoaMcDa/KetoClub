@@ -283,13 +283,15 @@ ScannedMenuClassifier scannedClassifierFor({
 /// With a [backendBase] it is a [FallbackVenueSearchService] asking a
 /// [BackendVenueSearchService] there first and [direct] — the
 /// `WoltVenueSearchService` the app used before D25 — when the backend
-/// could not answer. Without one it is [direct] alone. Constructing it
-/// sends nothing.
+/// could not answer. Without one it is [direct] alone. [connectivity]
+/// tells a dead network from an unreachable server once both failed
+/// (issue #700). Constructing it sends nothing.
 VenueSearchService venueSearchFor({
   required Uri? backendBase,
   required http.Client client,
   required InstallIdStore installIdStore,
   required VenueSearchService direct,
+  Connectivity? connectivity,
 }) => backendBase == null
     ? direct
     : FallbackVenueSearchService(
@@ -299,6 +301,7 @@ VenueSearchService venueSearchFor({
           installIdStore: installIdStore,
         ),
         fallback: direct,
+        connectivity: connectivity,
       );
 
 /// The street search behind the location picker (issue #449, D28).
@@ -345,13 +348,16 @@ const Duration backendMenuTimeout = Duration(seconds: 120);
 /// is asked only while those options carry the user's AI-analysis
 /// consent: its routes analyse what they read, so without it the device
 /// reads the menu its own way. Without a [backendBase] the answer is
-/// [direct] itself. Constructing any of them performs no I/O.
+/// [direct] itself. [connectivity] tells a dead network from an
+/// unreachable server once a fetch failed (issue #700). Constructing any
+/// of them performs no I/O.
 List<PlatformMenuAdapter> menuAdaptersFor({
   required Uri? backendBase,
   required http.Client client,
   required InstallIdStore installIdStore,
   required Future<ClassificationOptions> Function() readOptions,
   required List<PlatformMenuAdapter> direct,
+  Connectivity? connectivity,
 }) {
   if (backendBase == null) return direct;
   Future<bool> consentGiven() async =>
@@ -369,6 +375,7 @@ List<PlatformMenuAdapter> menuAdaptersFor({
         ),
         fallback: adapter,
         usePrimary: consentGiven,
+        connectivity: connectivity,
       ),
   ];
 }
@@ -535,6 +542,7 @@ AppDependencies buildDependencies() {
       installIdStore: installIdStore,
       readOptions: readOptions,
       direct: directAdapters,
+      connectivity: connectivity,
     ),
     cache: menuCache,
     clock: clock,
@@ -585,6 +593,7 @@ AppDependencies buildDependencies() {
       backendBase: backendBase,
       client: client,
       installIdStore: installIdStore,
+      connectivity: connectivity,
       direct: WoltVenueSearchService(
         client: client,
         installIdStore: installIdStore,

@@ -471,9 +471,11 @@ The long form is in `HANDOFF.md`; these are the ones that bite while writing cod
   half away from zero, and `Uri.toString()` escapes for website links. Dart is
   the source of truth; the list is in the `backend/app/keto` docstrings.
 - **A fallback chain falls through only when the backend could not answer
-  (D25).** Menus: `backendUnreachable` and `offline`; classifiers, scans and
-  chat: `notConfigured`, `backendUnreachable`, `timeout`, `rateLimited`; venue
-  search: `backendUnreachable`, `timeout`, `rateLimited`. A server-stamped
+  (D25).** Menus: `backendUnreachable`, `backendRateLimited`, `backendError`
+  and `offline`; classifiers, scans and chat: `notConfigured`,
+  `backendUnreachable`, `timeout`, `rateLimited`; venue search:
+  `backendUnreachable`, `backendError`, `backendTimeout`, `timeout`,
+  `rateLimited` (#700 split the server's 5xx and its own slowness out). A server-stamped
   `rules(reason)` is an answer and is not retried on the device. Put a new
   failure reason on one side deliberately: the switches have no `default`.
 - **Quick score reads `estimateMenuRepository`, never `menuRepository`

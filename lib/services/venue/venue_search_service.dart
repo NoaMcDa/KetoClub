@@ -16,7 +16,8 @@ enum VenueSearchFailureReason {
   offline,
 
   /// The platform took longer than the search's time budget to answer,
-  /// or the backend's own `504` saying Wolt timed out.
+  /// or the backend's own `504` saying Wolt timed out. The backend itself
+  /// being slow is [backendTimeout].
   timeout,
 
   /// The platform throttled the search (HTTP `429`). Wolt throttles
@@ -41,6 +42,18 @@ enum VenueSearchFailureReason {
   /// status Wolt itself returned: the two Wolt "update the app" codes
   /// (`410`, `430`) pass through as [platformChanged].
   backendUnreachable,
+
+  /// KetoClub's own backend answered with a server error: a `500`, or a
+  /// 5xx whose body names no reason the route contract knows (issue
+  /// #700). The server was reached and failed, so it is kept apart from
+  /// [backendUnreachable].
+  backendError,
+
+  /// KetoClub's own backend did not answer within the search's time
+  /// budget (issue #700). Kept apart from [timeout], which is Wolt being
+  /// slow — the backend's own `504`, or a direct search's deadline — so
+  /// the copy blames the right party.
+  backendTimeout,
 }
 
 /// The result of a venue search (`phase2_discovery_research.md` §5).

@@ -96,6 +96,15 @@ enum MenuFetchFailureReason {
   /// "{platform} lists this place as a shop, not a restaurant, so there is
   /// no menu for KetoClub to read."
   notARestaurant,
+
+  /// KetoClub's own backend answered, but with a server error: a 5xx
+  /// naming no reason the route contract knows (issue #700). Kept apart
+  /// from [backendUnreachable] — the server was reached, it failed — and
+  /// from a gateway's error page in front of it, which still reads as
+  /// [backendUnreachable]. A fallback chain passes it to the device, as it
+  /// does [backendUnreachable]. Shown as "KetoClub's server ran into a
+  /// problem, so the menu could not be read. Try again in a moment."
+  backendError,
 }
 
 /// Why menu analysis could not be produced, or fell back to the rules

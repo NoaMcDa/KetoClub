@@ -375,7 +375,12 @@ class _MenuScreenState extends State<MenuScreen> {
               children: [
                 OfflineBanner(
                   connectivity: widget.connectivity,
-                  recheckToken: _recheckToken,
+                  // Outside the list's own 20px sides, so it brings its
+                  // own (issue #701).
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
+                  // A failed fetch re-checks too (issue #700): the device
+                  // may have gone offline after this screen opened.
+                  recheckToken: (_recheckToken, controller.fetchFailure),
                 ),
                 Expanded(
                   child: _body(context, l10n, controller, twoPane: twoPane),
@@ -921,8 +926,12 @@ class _MenuScreenState extends State<MenuScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(
+          // At most two lines (issue #698): a long name, a renamed scan's
+          // or a platform's, must not push the dishes off the screen.
           child: Text(
             name,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
             style: AppTypography.displayStyle(
               size: 28,
               color: theme.colorScheme.onSurface,

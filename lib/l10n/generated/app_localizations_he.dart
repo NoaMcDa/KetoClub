@@ -369,6 +369,10 @@ class AppLocalizationsHe extends AppLocalizations {
       'השרת של KetoClub לא היה זמין, ולכן לא ניתן היה לקרוא את התפריט.';
 
   @override
+  String get fetchFailedBackendError =>
+      'בשרת של KetoClub אירעה תקלה, ולכן לא ניתן היה לקרוא את התפריט. נסו שוב בעוד רגע.';
+
+  @override
   String get venueSearchFailedOffline =>
       'אין חיבור, ולכן קטוקלאב לא הצליח לחפש מסעדות.';
 
@@ -391,6 +395,14 @@ class AppLocalizationsHe extends AppLocalizations {
   @override
   String get venueSearchFailedBackendUnreachable =>
       'השרת של קטוקלאב לא היה זמין, ולכן לא ניתן היה לחפש.';
+
+  @override
+  String get venueSearchFailedBackendError =>
+      'בשרת של קטוקלאב אירעה תקלה, ולכן לא ניתן היה לחפש. נסו שוב בעוד רגע.';
+
+  @override
+  String get venueSearchFailedBackendTimeout =>
+      'השרת של קטוקלאב לא ענה לחיפוש בזמן. נסו שוב בעוד רגע.';
 
   @override
   String get analysisNotConfigured =>

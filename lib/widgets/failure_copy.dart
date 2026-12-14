@@ -70,6 +70,7 @@ String fetchFailureMessage(
   MenuFetchFailureReason.notARestaurant => l10n.fetchFailedNotARestaurant(
     platform ?? '',
   ),
+  MenuFetchFailureReason.backendError => l10n.fetchFailedBackendError,
 };
 
 /// Why a website's PDF menu could not be read, one sentence per
@@ -195,6 +196,9 @@ String venueSearchFailureMessage(
     l10n.venueSearchFailedBlockedByBrowser,
   VenueSearchFailureReason.backendUnreachable =>
     l10n.venueSearchFailedBackendUnreachable,
+  VenueSearchFailureReason.backendError => l10n.venueSearchFailedBackendError,
+  VenueSearchFailureReason.backendTimeout =>
+    l10n.venueSearchFailedBackendTimeout,
 };
 
 /// The message for a street-search failure in the location picker (issue

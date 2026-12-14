@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/llm/backend_chat_client.dart';
+import 'package:ketoclub/services/platform/connectivity.dart';
 import 'package:ketoclub/services/storage/install_id_store.dart';
 import 'package:ketoclub/services/venue/venue_search_service.dart';
 import 'package:ketoclub/utils/constants.dart';
@@ -27,13 +28,20 @@ import 'package:ketoclub/utils/geo.dart';
 ///   backend is down", and it is the reason [FallbackVenueSearchService]
 ///   falls through on.
 /// - `ClientException`, or any status the backend cannot have originated
-///   for a well-formed request (400, 422, other 5xx, an unreadable 502
-///   body): [VenueSearchFailureReason.backendUnreachable], the status kept.
-/// - `429`: [VenueSearchFailureReason.rateLimited]; `504` and a client-side
-///   timeout: [VenueSearchFailureReason.timeout].
+///   for a well-formed request (400, 422, a gateway's own 502 or 503 page
+///   with no backend error body):
+///   [VenueSearchFailureReason.backendUnreachable], the status kept.
+/// - a client-side timeout, or a gateway's own 504 page:
+///   [VenueSearchFailureReason.backendTimeout] — KetoClub's server was
+///   slow, not Wolt (issue #700).
+/// - `429`: [VenueSearchFailureReason.rateLimited]; the backend's own `504`
+///   (a JSON error body): [VenueSearchFailureReason.timeout], Wolt timed
+///   out.
 /// - `502`: the body's `reason` names the cause, `offline` or
-///   `platformChanged`; anything else is `backendUnreachable` (the contract
-///   was broken, which is the backend's fault, not Wolt's).
+///   `platformChanged`.
+/// - any other 5xx from the backend itself — a `500`, or a JSON error body
+///   naming no reason above: [VenueSearchFailureReason.backendError], the
+///   status kept (issue #700; the server was reached and failed).
 /// - a 2xx whose `venues` is missing, not a list, or has an element that is
 ///   not an object: [VenueSearchFailureReason.platformChanged]. An element
 ///   [Venue.tryFrom] rejects is skipped.
@@ -140,7 +148,7 @@ final class BackendVenueSearchService implements VenueSearchService {
     try {
       response = await request().timeout(timeout);
     } on TimeoutException {
-      return const VenueSearchFailed(VenueSearchFailureReason.timeout);
+      return const VenueSearchFailed(VenueSearchFailureReason.backendTimeout);
     } on Exception {
       // http.ClientException, and what IOClient lets through unwrapped: a
       // TLS HandshakeException, a SocketException while the body is read
@@ -152,22 +160,7 @@ final class BackendVenueSearchService implements VenueSearchService {
     if (status == 429) {
       return const VenueSearchFailed(VenueSearchFailureReason.rateLimited);
     }
-    if (status == 504) {
-      return const VenueSearchFailed(VenueSearchFailureReason.timeout);
-    }
-    if (status == 502) {
-      return switch (_errorReason(response.body)) {
-        'offline' => const VenueSearchFailed(VenueSearchFailureReason.offline),
-        'platformChanged' => VenueSearchFailed(
-          VenueSearchFailureReason.platformChanged,
-          statusCode: status,
-        ),
-        _ => VenueSearchFailed(
-          VenueSearchFailureReason.backendUnreachable,
-          statusCode: status,
-        ),
-      };
-    }
+    if (status >= 500 && status < 600) return _serverError(response);
     if (status < 200 || status >= 300) {
       return VenueSearchFailed(
         VenueSearchFailureReason.backendUnreachable,
@@ -201,19 +194,56 @@ final class BackendVenueSearchService implements VenueSearchService {
     return VenuesFound(List<Venue>.unmodifiable(venues));
   }
 
-  /// The `reason` of the backend's `{reason, status_code}` error body, or
-  /// null when [body] is not one.
-  static String? _errorReason(String body) {
+  /// A 5xx [response] mapped to a failure (issue #700).
+  ///
+  /// A body that is not the backend's JSON is a gateway's own page in
+  /// front of it: a `504` there means KetoClub's server was too slow,
+  /// [VenueSearchFailureReason.backendTimeout]; a `502` or `503` that it
+  /// could not be reached, [VenueSearchFailureReason.backendUnreachable].
+  /// Every other 5xx — a `500`, or a backend error body — reads its
+  /// `reason`; one the contract does not name is
+  /// [VenueSearchFailureReason.backendError].
+  static VenueSearchFailed _serverError(http.Response response) {
+    final status = response.statusCode;
+    final body = _errorBody(response.body);
+    if (body == null && status == 504) {
+      return VenueSearchFailed(
+        VenueSearchFailureReason.backendTimeout,
+        statusCode: status,
+      );
+    }
+    if (body == null && (status == 502 || status == 503)) {
+      return VenueSearchFailed(
+        VenueSearchFailureReason.backendUnreachable,
+        statusCode: status,
+      );
+    }
+    final reason = body?['reason'];
+    return switch ((status, reason)) {
+      (504, _) => const VenueSearchFailed(VenueSearchFailureReason.timeout),
+      (502, 'offline') => const VenueSearchFailed(
+        VenueSearchFailureReason.offline,
+      ),
+      (502, 'platformChanged') => VenueSearchFailed(
+        VenueSearchFailureReason.platformChanged,
+        statusCode: status,
+      ),
+      _ => VenueSearchFailed(
+        VenueSearchFailureReason.backendError,
+        statusCode: status,
+      ),
+    };
+  }
+
+  /// [body] decoded as the backend's `{reason, status_code}` error object,
+  /// or null when it is not a JSON object.
+  static Map<String, Object?>? _errorBody(String body) {
     try {
       final decoded = jsonDecode(body);
-      if (decoded is Map<String, Object?>) {
-        final reason = decoded['reason'];
-        if (reason is String) return reason;
-      }
+      return decoded is Map<String, Object?> ? decoded : null;
     } on FormatException {
       return null;
     }
-    return null;
   }
 
   /// [result] with its venues nearest first from ([latitude],
@@ -254,16 +284,22 @@ final class BackendVenueSearchService implements VenueSearchService {
 /// search) when the primary could not be used (issue #329).
 ///
 /// Falls through on [VenueSearchFailureReason.backendUnreachable],
+/// [VenueSearchFailureReason.backendError],
+/// [VenueSearchFailureReason.backendTimeout],
 /// [VenueSearchFailureReason.timeout] and
 /// [VenueSearchFailureReason.rateLimited] — the reasons that say the
-/// backend, not the platform, is the problem. Any other result, success
-/// or failure (`offline`, `platformChanged`: the backend reached Wolt and
-/// that is what Wolt did), is the primary's. If the fallback fails too,
-/// the primary's failure is reported, since it is the one the user's
-/// configuration chose.
+/// backend, not the platform, is the problem (`backendError` and
+/// `backendTimeout` were split out of `backendUnreachable` and `timeout`
+/// by issue #700, and fall through as those did). Any other result,
+/// success or failure (`offline`, `platformChanged`: the backend reached
+/// Wolt and that is what Wolt did), is the primary's. If the fallback
+/// fails too, the primary's failure is reported, since it is the one the
+/// user's configuration chose — as [VenueSearchFailureReason.offline]
+/// when it is a [VenueSearchFailureReason.backendUnreachable] with no
+/// status and [connectivity] says the device has no network (issue #700).
 final class FallbackVenueSearchService implements VenueSearchService {
   /// Creates a service that tries [primary], then [fallback].
-  const new({required this.primary, required this.fallback});
+  const new({required this.primary, required this.fallback, this.connectivity});
 
   /// The service asked first.
   final VenueSearchService primary;
@@ -272,9 +308,16 @@ final class FallbackVenueSearchService implements VenueSearchService {
   /// [_fallThrough].
   final VenueSearchService fallback;
 
+  /// Asked, after both services failed and the reported failure is a
+  /// [VenueSearchFailureReason.backendUnreachable] with no status, whether
+  /// the device was offline; null never asks.
+  final Connectivity? connectivity;
+
   static const Set<VenueSearchFailureReason> _fallThrough =
       <VenueSearchFailureReason>{
         VenueSearchFailureReason.backendUnreachable,
+        VenueSearchFailureReason.backendError,
+        VenueSearchFailureReason.backendTimeout,
         VenueSearchFailureReason.timeout,
         VenueSearchFailureReason.rateLimited,
       };
@@ -290,13 +333,13 @@ final class FallbackVenueSearchService implements VenueSearchService {
       longitude: longitude,
       language: language,
     );
-    if (!_shouldFallBack(first)) return first;
+    if (!_shouldFallBack(first)) return await _offlineAware(first);
     final second = await fallback.nearby(
       latitude: latitude,
       longitude: longitude,
       language: language,
     );
-    return second is VenuesFound ? second : first;
+    return second is VenuesFound ? second : await _offlineAware(first);
   }
 
   @override
@@ -312,14 +355,30 @@ final class FallbackVenueSearchService implements VenueSearchService {
       latitude: latitude,
       longitude: longitude,
     );
-    if (!_shouldFallBack(first)) return first;
+    if (!_shouldFallBack(first)) return await _offlineAware(first);
     final second = await fallback.byName(
       query,
       language: language,
       latitude: latitude,
       longitude: longitude,
     );
-    return second is VenuesFound ? second : first;
+    return second is VenuesFound ? second : await _offlineAware(first);
+  }
+
+  /// [result], unless it is a [VenueSearchFailureReason.backendUnreachable]
+  /// with no status (nothing answered) while [connectivity] says the
+  /// device is offline: then [VenueSearchFailureReason.offline]. Asked
+  /// only after a real attempt failed, so it never blocks one.
+  Future<VenueSearchResult> _offlineAware(VenueSearchResult result) async {
+    final connectivity = this.connectivity;
+    if (connectivity == null ||
+        result is! VenueSearchFailed ||
+        result.reason != VenueSearchFailureReason.backendUnreachable ||
+        result.statusCode != null ||
+        await connectivity.isOnline()) {
+      return result;
+    }
+    return const VenueSearchFailed(VenueSearchFailureReason.offline);
   }
 
   static bool _shouldFallBack(VenueSearchResult result) =>

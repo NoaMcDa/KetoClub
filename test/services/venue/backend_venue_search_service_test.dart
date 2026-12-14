@@ -10,6 +10,7 @@ import 'package:ketoclub/services/venue/backend_venue_search_service.dart';
 import 'package:ketoclub/services/venue/venue_search_service.dart';
 import 'package:ketoclub/utils/constants.dart';
 
+import '../../fakes/fake_connectivity.dart';
 import '../../fakes/fake_install_id_store.dart';
 import '../../fakes/fake_transport_exceptions.dart';
 import '../../fakes/fake_venue_search_service.dart';
@@ -389,19 +390,50 @@ void main() {
       );
     });
 
-    for (final body in <String>['', 'oops', '{"reason":"weird"}', '[]']) {
-      test('502 with body "$body" is backendUnreachable', () async {
+    // A gateway's own page in front of the backend: nothing answered.
+    for (final body in <String>['', 'oops', '[]']) {
+      for (final status in <int>[502, 503]) {
+        test('$status with body "$body" is backendUnreachable', () async {
+          await expectBoth(
+            _service(_answering(status, body)),
+            VenueSearchFailed(
+              VenueSearchFailureReason.backendUnreachable,
+              statusCode: status,
+            ),
+          );
+        });
+      }
+    }
+
+    test('a gateway 504 page is backendTimeout, not Wolt (#700)', () async {
+      await expectBoth(
+        _service(_answering(504, 'Gateway Timeout')),
+        const VenueSearchFailed(
+          VenueSearchFailureReason.backendTimeout,
+          statusCode: 504,
+        ),
+      );
+    });
+
+    // Issue #700: a server error is not "could not be reached".
+    for (final (status, body) in <(int, String)>[
+      (500, 'Internal Server Error'),
+      (500, _error('badResponse', 500)),
+      (502, '{"reason":"weird"}'),
+      (503, _error('badResponse', 503)),
+    ]) {
+      test('$status with body "$body" is backendError', () async {
         await expectBoth(
-          _service(_answering(502, body)),
-          const VenueSearchFailed(
-            VenueSearchFailureReason.backendUnreachable,
-            statusCode: 502,
+          _service(_answering(status, body)),
+          VenueSearchFailed(
+            VenueSearchFailureReason.backendError,
+            statusCode: status,
           ),
         );
       });
     }
 
-    for (final status in <int>[400, 404, 422, 500, 503]) {
+    for (final status in <int>[400, 404, 422]) {
       test('$status is backendUnreachable with the status', () async {
         await expectBoth(
           _service(_answering(status, _error('badResponse', status))),
@@ -427,14 +459,14 @@ void main() {
       );
     });
 
-    test('a TimeoutException is timeout', () async {
+    test('a TimeoutException is backendTimeout (#700)', () async {
       await expectBoth(
         _service(_throwing(TimeoutException('slow'))),
-        const VenueSearchFailed(VenueSearchFailureReason.timeout),
+        const VenueSearchFailed(VenueSearchFailureReason.backendTimeout),
       );
     });
 
-    test('a slow answer past the budget is timeout', () async {
+    test('a slow answer past the budget is backendTimeout (#700)', () async {
       final client = MockClient((_) async {
         await Future<void>.delayed(const Duration(milliseconds: 200));
         return http.Response('{"venues":[]}', 200);
@@ -446,7 +478,9 @@ void main() {
 
       expect(
         await _nearby(service),
-        equals(const VenueSearchFailed(VenueSearchFailureReason.timeout)),
+        equals(
+          const VenueSearchFailed(VenueSearchFailureReason.backendTimeout),
+        ),
       );
     });
   });
@@ -474,6 +508,8 @@ void main() {
 
     for (final reason in <VenueSearchFailureReason>[
       VenueSearchFailureReason.backendUnreachable,
+      VenueSearchFailureReason.backendError,
+      VenueSearchFailureReason.backendTimeout,
       VenueSearchFailureReason.timeout,
       VenueSearchFailureReason.rateLimited,
     ]) {
@@ -540,6 +576,64 @@ void main() {
         await t.service.byName('pizza', language: 'en'),
         equals(primaryFailure),
       );
+    });
+
+    group('offline while the backend did not answer (#700)', () {
+      FallbackVenueSearchService withConnectivity(
+        VenueSearchResult primaryResult, {
+        required bool online,
+      }) => FallbackVenueSearchService(
+        primary: FakeVenueSearchService()
+          ..queueResult(primaryResult)
+          ..queueResult(primaryResult),
+        fallback: FakeVenueSearchService()
+          ..queueResult(
+            const VenueSearchFailed(VenueSearchFailureReason.blockedByBrowser),
+          )
+          ..queueResult(
+            const VenueSearchFailed(VenueSearchFailureReason.blockedByBrowser),
+          ),
+        connectivity: FakeConnectivity(online: online),
+      );
+
+      test('an unreachable backend while offline is offline', () async {
+        final service = withConnectivity(
+          const VenueSearchFailed(VenueSearchFailureReason.backendUnreachable),
+          online: false,
+        );
+        const offline = VenueSearchFailed(VenueSearchFailureReason.offline);
+
+        expect(await _nearby(service), equals(offline));
+        expect(await service.byName('pizza', language: 'en'), equals(offline));
+      });
+
+      test('an unreachable backend while online stays so', () async {
+        const failure = VenueSearchFailed(
+          VenueSearchFailureReason.backendUnreachable,
+        );
+        final service = withConnectivity(failure, online: true);
+
+        expect(await _nearby(service), equals(failure));
+      });
+
+      test('an answered status is never relabelled', () async {
+        const failure = VenueSearchFailed(
+          VenueSearchFailureReason.backendUnreachable,
+          statusCode: 400,
+        );
+        final service = withConnectivity(failure, online: false);
+
+        expect(await _nearby(service), equals(failure));
+      });
+
+      test('a backend timeout keeps its reason', () async {
+        const failure = VenueSearchFailed(
+          VenueSearchFailureReason.backendTimeout,
+        );
+        final service = withConnectivity(failure, online: false);
+
+        expect(await _nearby(service), equals(failure));
+      });
     });
 
     test('a blank query is answered by the primary alone', () async {

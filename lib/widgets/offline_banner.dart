@@ -14,9 +14,10 @@ import 'package:ketoclub/widgets/app_notice.dart';
 /// [connectivity] itself once, when it is first built, and again whenever
 /// [recheckToken] differs from what it was on the previous build. A screen
 /// with a retry action bumps that token on every retry, so this banner's
-/// answer is never staler than the screen's own last attempt; a screen
-/// with nothing to retry (`VenueSearchScreen`) passes the same constant
-/// every time, which is exactly a check on screen open and never again.
+/// answer is never staler than the screen's own last attempt, and both
+/// screens fold their last failure into it (issue #700), so a fetch or a
+/// search that fails after the device went offline mid-session brings the
+/// banner up beside its message.
 ///
 /// Drawn as an amber [AppNotice.warning] (issue #260), not a grey info
 /// line: being offline changes what the app can do, so it must not look
@@ -27,8 +28,14 @@ import 'package:ketoclub/widgets/app_notice.dart';
 /// and never claims more than that answer means.
 class OfflineBanner extends StatefulWidget {
   /// Creates a banner over [connectivity], re-checked whenever
-  /// [recheckToken] changes from its previous value.
-  const new({required this.connectivity, this.recheckToken = 0, super.key});
+  /// [recheckToken] changes from its previous value, and set in [padding]
+  /// while it shows.
+  const new({
+    required this.connectivity,
+    this.recheckToken = 0,
+    this.padding = const EdgeInsets.only(bottom: 12),
+    super.key,
+  });
 
   /// The connectivity check this banner asks.
   final Connectivity connectivity;
@@ -37,6 +44,12 @@ class OfflineBanner extends StatefulWidget {
   /// [connectivity] again — e.g. once per retry action on the screen
   /// above it.
   final Object recheckToken;
+
+  /// The space around the banner while it shows; none while it is hidden.
+  /// A screen that places it outside its own padded body passes its body's
+  /// side margins here (issue #701), so the banner lines up with the other
+  /// notices rather than running edge to edge.
+  final EdgeInsetsGeometry padding;
 
   @override
   State<OfflineBanner> createState() => _OfflineBannerState();
@@ -74,7 +87,7 @@ class _OfflineBannerState extends State<OfflineBanner> {
     if (!_isOffline) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context)!;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: widget.padding,
       child: AppNotice.warning(
         message: l10n.offlineBannerMessage,
         icon: Icons.wifi_off,
