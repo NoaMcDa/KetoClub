@@ -1310,7 +1310,7 @@ void main() {
       final l10n = _l10n(tester);
 
       // Act
-      await tester.tap(find.text(l10n.venueSearchContinueWith('vitrina')));
+      await tester.tap(find.text(l10n.venueSearchContinueWith('Vitrina')));
       await tester.pumpAndSettle();
 
       // Assert: the slug is shown, never recorded as the venue's name.

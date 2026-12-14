@@ -37,7 +37,8 @@ String _platformName(VenueRef ref, AppLocalizations l10n) =>
     };
 
 /// The title a Recent row shows (issue #313): the venue name its visit
-/// recorded, else its cached menu's own, else its reference — except for
+/// recorded, else its cached menu's own, else its reference
+/// ([unnamedVenueName], a Wolt slug in words, #695) — except for
 /// a pasted menu, whose reference is a hash and reads as
 /// [AppLocalizations.sourceScanned], and a website, which reads as its
 /// host.
@@ -45,7 +46,7 @@ String _entryTitle(RecentEntry entry, AppLocalizations l10n) =>
     entry.venueName ??
     switch (entry.ref.source) {
       MenuSource.scan || MenuSource.website => _platformName(entry.ref, l10n),
-      _ => entry.ref.platformId,
+      _ => unnamedVenueName(entry.ref),
     };
 
 /// Where a Recent row's menu came from (issue #313): its platform, with
