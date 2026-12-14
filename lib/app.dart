@@ -333,6 +333,10 @@ const String savedRoutePath = '/saved';
 /// escapes are not valid UTF-8 (a website-menu link cut mid-character), is
 /// null like any other unknown path, so the app opens on Explore rather
 /// than failing to build its first route.
+///
+/// A platform id of the wrong shape (a 10bis id that is not a number) is
+/// kept: the menu adapters answer it `notFound` without a request, so the
+/// menu screen tells the user the link is wrong (issue #693).
 VenueRef? venueRefFromPath(String path) {
   final List<String> segments;
   try {

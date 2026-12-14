@@ -163,7 +163,7 @@ class MenuScreen extends StatefulWidget {
   ///
   /// Its name is shown in the header when the menu itself names no venue
   /// — which no documented Wolt payload does — ahead of the name the visit
-  /// history remembers and the bare [VenueRef.platformId] slug. Its city
+  /// history remembers and the slug in words ([unnamedVenueName]). Its city
   /// joins the source line. [MenuController.open] records both in the
   /// visit history.
   final VenueOpenHint? hint;
@@ -865,14 +865,15 @@ class _MenuScreenState extends State<MenuScreen> {
 
   /// The name the header and the shared text give the venue: the menu's
   /// own, the hint the opener passed, the name the visit history
-  /// remembers (issue #312), else the reference — except for a pasted
+  /// remembers (issue #312), else the reference ([unnamedVenueName], a
+  /// Wolt slug in words, #695) — except for a pasted
   /// menu, whose reference is a hash and reads as "Pasted menu", and a
   /// website, whose reference is a URL and reads as its host.
   String _displayName(MenuController controller, AppLocalizations l10n) {
     final fallback = switch (widget.ref.source) {
       MenuSource.scan => _scanSourceName(l10n),
       MenuSource.website => _platformName(widget.ref, l10n),
-      _ => widget.ref.platformId,
+      _ => unnamedVenueName(widget.ref),
     };
     // Once open has run the controller holds the hint's name (#457), so
     // a rename made here replaces it, clearing included.
@@ -906,8 +907,8 @@ class _MenuScreenState extends State<MenuScreen> {
   ///
   /// **`venueName` is null on every real fetch today** — no documented
   /// Wolt payload names the venue, so this is the normal case, not an
-  /// edge case: the header falls back to [VenueRef.platformId] — the
-  /// pasted slug or reference — rather than a placeholder like
+  /// edge case: the header falls back to [unnamedVenueName] — the
+  /// pasted slug in words, or the reference — rather than a placeholder like
   /// "Restaurant", per `Menu.venueName`'s own doc comment.
   Widget _header(
     BuildContext context,

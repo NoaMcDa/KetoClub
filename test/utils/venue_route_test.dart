@@ -19,6 +19,47 @@ void main() {
     });
   });
 
+  group('unnamedVenueName (#695)', () {
+    test('turns a Wolt slug into words, never the raw slug', () {
+      expect(
+        unnamedVenueName(
+          const VenueRef(
+            source: MenuSource.wolt,
+            platformId: 'bon-bon-hertzliya',
+          ),
+        ),
+        'Bon Bon Hertzliya',
+      );
+    });
+
+    test('skips empty words and keeps digits', () {
+      expect(
+        unnamedVenueName(
+          const VenueRef(source: MenuSource.wolt, platformId: 'cafe--2-'),
+        ),
+        'Cafe 2',
+      );
+    });
+
+    test('keeps a slug of hyphens only as it is', () {
+      expect(
+        unnamedVenueName(
+          const VenueRef(source: MenuSource.wolt, platformId: '--'),
+        ),
+        '--',
+      );
+    });
+
+    test('leaves a 10bis id unchanged', () {
+      expect(
+        unnamedVenueName(
+          const VenueRef(source: MenuSource.tenbis, platformId: '12345'),
+        ),
+        '12345',
+      );
+    });
+  });
+
   group('VenueOpenHint', () {
     test('equal fields are equal, with equal hash codes', () {
       const a = VenueOpenHint(name: 'Vitrina', city: 'Tel Aviv');

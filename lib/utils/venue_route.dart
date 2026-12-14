@@ -9,6 +9,24 @@ import 'package:ketoclub/models/venue.dart';
 String venueRoutePath(VenueRef ref) =>
     '/venue/${ref.source.name}/${Uri.encodeComponent(ref.platformId)}';
 
+/// What a platform venue reads as when nothing names it (issue #695): a
+/// Wolt slug in words, `bon-bon-hertzliya` → `Bon Bon Hertzliya`, since no
+/// Wolt menu payload names the venue and a pasted link carries no
+/// [VenueOpenHint]; any other platform id (a 10bis number) unchanged.
+///
+/// Display only: it is a guess at the name, so it is never written to the
+/// visit history or the shared menu store, and a real name (a card's hint,
+/// a rename) replaces it wherever one is known.
+String unnamedVenueName(VenueRef ref) {
+  if (ref.source != MenuSource.wolt) return ref.platformId;
+  final name = ref.platformId
+      .split('-')
+      .where((word) => word.isNotEmpty)
+      .map((word) => word[0].toUpperCase() + word.substring(1))
+      .join(' ');
+  return name.isEmpty ? ref.platformId : name;
+}
+
 /// What the screen that opens a venue already knows about it, passed as the
 /// venue route's `arguments` (issue #307): the name a venue card or a Recent
 /// row shows, and the venue's city when known. No documented menu payload

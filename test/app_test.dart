@@ -498,6 +498,16 @@ void main() {
       expect(venueRefFromPath('/venue/0/12345'), isNull);
     });
 
+    test('keeps a non-numeric 10bis id, so the menu says it was not found '
+        '(#693)', () {
+      // Assert: the adapters answer notFound for it without a request;
+      // dropping it here would open Explore with no word about the link.
+      expect(
+        venueRefFromPath('/venue/tenbis/abc'),
+        const VenueRef(source: MenuSource.tenbis, platformId: 'abc'),
+      );
+    });
+
     test('reads back a website ref, whose URL is one encoded segment', () {
       // Arrange
       const ref = VenueRef(

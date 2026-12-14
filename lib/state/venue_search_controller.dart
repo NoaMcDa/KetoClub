@@ -712,7 +712,7 @@ final class VenueSearchController extends ChangeNotifier {
               VenueRefResolver.websiteHost(lastVenue) ??
               (lastVenue.source == MenuSource.scan
                   ? null
-                  : lastVenue.platformId);
+                  : unnamedVenueName(lastVenue));
     final restored = _restoreChoice(settings);
     _notify();
     if (restored == null || language == null) return;
@@ -1118,7 +1118,7 @@ final class VenueSearchController extends ChangeNotifier {
   /// visit-history entry holds, with the cached menu's
   /// `CachedMenuEntry.venueName` standing in for a name the history does
   /// not hold. Either field is null when nothing names it; [load] falls
-  /// back to the website's host (D19), else [VenueRef.platformId], for
+  /// back to the website's host (D19), else [unnamedVenueName], for
   /// the name it shows.
   Future<VenueOpenHint> _knownFor(VenueRef ref) async {
     final visit = await _history.read(ref);

@@ -231,6 +231,31 @@ void main() {
       );
       expect(requests, isEmpty);
     });
+
+    test('a non-numeric 10bis id is notFound, no request (#693)', () async {
+      final requests = <http.Request>[];
+      final store = FakeInstallIdStore();
+      final adapter = _adapter(
+        client: _answering(_errorBody('badResponse', 422), 422, requests),
+        source: MenuSource.tenbis,
+        installIdStore: store,
+      );
+
+      final result = await adapter.fetch(
+        const VenueRef(source: MenuSource.tenbis, platformId: 'abc'),
+      );
+
+      expect(
+        result,
+        const MenuFetchFailed(reason: MenuFetchFailureReason.notFound),
+      );
+      expect(
+        BackendMenuAdapter.shouldFallBack(MenuFetchFailureReason.notFound),
+        isFalse,
+      );
+      expect(requests, isEmpty);
+      expect(store.calls, 0);
+    });
   });
 
   group('venue route request', () {

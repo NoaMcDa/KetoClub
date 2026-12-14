@@ -9,6 +9,7 @@ import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/services/classifier/menu_classifier.dart';
 import 'package:ketoclub/services/classifier/menu_response_parser.dart';
 import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
+import 'package:ketoclub/services/menu/tenbis/tenbis_menu_mapper.dart';
 import 'package:ketoclub/services/menu/website/backend_website_fetcher.dart';
 import 'package:ketoclub/services/storage/install_id_store.dart';
 
@@ -153,6 +154,13 @@ final class BackendMenuAdapter implements PlatformMenuAdapter {
     if (baseUrl == null || !canHandle(ref)) return _unsupported;
     final isWebsite = source == MenuSource.website;
     if (isWebsite && !_isWebUrl(ref.platformId)) return _unsupported;
+    if (source == MenuSource.tenbis &&
+        !TenBisMenuMapper.isRestaurantId(ref.platformId)) {
+      // The route would refuse it with a 422, which reads as the backend
+      // not answering; it is the link that is wrong (#693). notFound is
+      // the platform's own answer, so the device does not ask again.
+      return const MenuFetchFailed(reason: MenuFetchFailureReason.notFound);
+    }
 
     final options = await _readOptions();
     final headers = <String, String>{

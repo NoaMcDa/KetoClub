@@ -8,7 +8,9 @@ import 'package:ketoclub/services/classifier/menu_classifier.dart';
 import 'package:ketoclub/services/menu/backend/backend_menu_adapter.dart';
 import 'package:ketoclub/services/menu/fallback_menu_adapter.dart';
 import 'package:ketoclub/services/menu/platform_menu_adapter.dart';
+import 'package:ketoclub/services/menu/tenbis/tenbis_adapter.dart';
 
+import '../../fakes/fake_clock.dart';
 import '../../fakes/fake_install_id_store.dart';
 import '../../fakes/fake_platform_menu_adapter.dart';
 import 'platform_menu_adapter_contract.dart';
@@ -435,5 +437,38 @@ void main() {
         );
       });
     });
+  });
+
+  test('a non-numeric 10bis id is notFound through the whole chain, with '
+      'no request to the backend or its proxy (#693)', () async {
+    final requests = <http.Request>[];
+    final client = MockClient((request) async {
+      requests.add(request);
+      return http.Response('', 422);
+    });
+    final chain = FallbackMenuAdapter(
+      primary: BackendMenuAdapter(
+        client: client,
+        baseUrl: Uri.parse('http://localhost:8000'),
+        installIdStore: FakeInstallIdStore(),
+        source: MenuSource.tenbis,
+        readOptions: () async => const ClassificationOptions(),
+      ),
+      fallback: TenBisAdapter(
+        client: client,
+        clock: FakeClock(DateTime.utc(2026, 12, 14)),
+        proxyBase: Uri.parse('http://localhost:8000'),
+      ),
+    );
+
+    final result = await chain.fetch(
+      const VenueRef(source: MenuSource.tenbis, platformId: 'abc'),
+    );
+
+    expect(
+      result,
+      const MenuFetchFailed(reason: MenuFetchFailureReason.notFound),
+    );
+    expect(requests, isEmpty);
   });
 }

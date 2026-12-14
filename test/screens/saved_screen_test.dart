@@ -365,9 +365,8 @@ void main() {
       expect(find.byType(EngineChip), findsNothing);
     });
 
-    testWidgets('falls back to the platformId when venueName is null', (
-      tester,
-    ) async {
+    testWidgets('falls back to the slug in words when venueName is null '
+        '(#695)', (tester) async {
       // Arrange
       final h = _Harness()
         ..open(CachedMenu(menu: _menuWith(_woltRef, DateTime.now())));
@@ -378,7 +377,8 @@ void main() {
       await tester.pumpAndSettle();
 
       // Assert
-      expect(find.text(_woltRef.platformId), findsOneWidget);
+      expect(find.text('Vitrina Lilinblum'), findsOneWidget);
+      expect(find.text(_woltRef.platformId), findsNothing);
     });
 
     testWidgets('shows an EngineChip for an analysed entry', (tester) async {
