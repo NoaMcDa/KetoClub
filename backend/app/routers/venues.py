@@ -38,6 +38,11 @@ from app.routers.discovery import (
 from app.schemas import VenueSearchRequest, VenuesResponse
 from app.services.auth import reject_authorization
 from app.services.install_id import require_install_id
+from app.services.request_body import (
+    json_body_openapi,
+    parse_body,
+    read_capped_body,
+)
 from app.services.wolt import WoltLang
 
 router = APIRouter(dependencies=[Depends(reject_authorization)])
@@ -57,13 +62,18 @@ async def venues_nearby(
     )
 
 
-@router.post("/venues/search")
+@router.post("/venues/search", openapi_extra=json_body_openapi(VenueSearchRequest))
 async def venues_search(
     request: Request,
     install_id: Annotated[str, Depends(require_install_id)],
-    body: VenueSearchRequest,
 ) -> JSONResponse:
-    """The venues whose name matches ``query``, normalised."""
+    """The venues whose name matches ``query``, normalised. The body is read
+    under ``QUERY_MAX_BODY_BYTES``: over it is 413 ``payloadTooLarge`` (#689).
+    """
+    raw = await read_capped_body(
+        request, request.app.state.settings.QUERY_MAX_BODY_BYTES
+    )
+    body = parse_body(VenueSearchRequest, raw)
     call = search_call(
         request, q=body.query, lat=body.lat, lon=body.lon, lang=body.lang
     )

@@ -10,7 +10,9 @@ any device is one cache entry there and one analysis-cache entry here.
 Text with no dish in it is 422 ``noDishesFound`` with nothing spent. The
 analysis is ``app.services.classify.classify``'s; an empty analysis bucket
 is 429 ``rateLimited`` (the analysis is this route's only product). This
-route never writes ``stored_menus``.
+route never writes ``stored_menus``. The body is read by hand so its size
+is checked first: over ``TEXT_MENU_MAX_BODY_BYTES`` is 413
+``payloadTooLarge`` before any parsing (#689).
 """
 
 from datetime import UTC, datetime
@@ -24,6 +26,11 @@ from app.schemas import ErrorResponse, ScannedMenuResponse, TextMenuRequest
 from app.services.auth import reject_authorization
 from app.services.classify import ClassifyContext, classify, dart_now
 from app.services.install_id import require_install_id
+from app.services.request_body import (
+    json_body_openapi,
+    parse_body,
+    read_capped_body,
+)
 
 router = APIRouter()
 
@@ -32,15 +39,18 @@ router = APIRouter()
     "/text-menu",
     response_model=ScannedMenuResponse,
     dependencies=[Depends(reject_authorization)],
-    responses={status: {"model": ErrorResponse} for status in (400, 422, 429)},
+    responses={status: {"model": ErrorResponse} for status in (400, 413, 422, 429)},
+    openapi_extra=json_body_openapi(TextMenuRequest),
 )
 async def read_text_menu(
     request: Request,
     response: Response,
-    body: TextMenuRequest,
     install_id: Annotated[str, Depends(require_install_id)],
 ) -> ScannedMenuResponse:
     """The menu the body's text describes, and its analysis."""
+    settings = request.app.state.settings
+    raw = await read_capped_body(request, settings.TEXT_MENU_MAX_BODY_BYTES)
+    body = parse_body(TextMenuRequest, raw)
     now = datetime.now(UTC)
     menu = text_menu.parse(body.text, now=dart_now(now))
     if menu is None:
