@@ -25,6 +25,7 @@ from pydantic import ValidationError
 from starlette.concurrency import run_in_threadpool
 
 from app.errors import BackendError
+from app.keto.models import to_json
 from app.schemas import (
     MENU_STORE_MAX_PLATFORM_ID,
     ErrorResponse,
@@ -128,6 +129,13 @@ async def store_menu(
     # or log it.
     del install_id
 
+    # The analysis is shared without its ``options`` (the sender's own limit
+    # and toggles), as the app's upload and the D25 routes store it.
+    shared: dict[str, Any] | None = None
+    if body.analysis is not None:
+        shared = to_json(body.analysis)
+        shared.pop("options", None)
+    menu_json = to_json(body.menu)
     try:
         created, submission_count = await run_in_threadpool(
             lambda: menu_store.upsert(
@@ -136,8 +144,8 @@ async def store_menu(
                 platform_id=body.platform_id,
                 venue_name=body.venue_name,
                 city=body.city,
-                menu=body.menu,
-                analysis=body.analysis,
+                menu=menu_json,
+                analysis=shared,
                 now=datetime.now(UTC),
             )
         )

@@ -96,14 +96,53 @@ def test_update_keeps_first_seen_and_advances_last_seen(engine: Engine) -> None:
     assert row.submission_count == 3
 
 
-def test_menu_is_always_replaced(engine: Engine) -> None:
+def test_menu_is_replaced_with_its_analysis(engine: Engine) -> None:
     _upsert(engine)
     new_menu = {"categories": [{"dishes": [{"name": "Only"}]}]}
-    _upsert(engine, menu=new_menu)
+    _upsert(engine, menu=new_menu, analysis={"score": 40, "dishes": []})
 
     row = _row(engine)
     assert json.loads(row.menu_json) == new_menu
     assert row.dish_count == 1
+    assert row.score == 40.0
+
+
+def test_a_menu_without_analysis_keeps_the_analysed_pair(engine: Engine) -> None:
+    """#688: a new menu is never paired with an analysis of the old one."""
+    _upsert(engine)
+    new_menu = {"categories": [{"dishes": [{"name": "Only"}]}]}
+
+    assert _upsert(engine, menu=new_menu, analysis=None) == (False, 2)
+
+    row = _row(engine)
+    assert json.loads(row.menu_json) == _MENU
+    assert row.dish_count == 3
+    assert row.score == 72.5
+
+
+def test_a_menu_without_analysis_replaces_an_unanalysed_one(
+    engine: Engine,
+) -> None:
+    _upsert(engine, analysis=None)
+    new_menu = {"categories": [{"dishes": [{"name": "Only"}]}]}
+    _upsert(engine, menu=new_menu, analysis=None)
+
+    row = _row(engine)
+    assert json.loads(row.menu_json) == new_menu
+    assert row.analysis_json is None
+
+
+def test_an_empty_menu_never_replaces_one_with_dishes(engine: Engine) -> None:
+    """#688, defence in depth below the route's own refusal."""
+    _upsert(engine, analysis=None)
+    _upsert(engine, menu={"categories": []}, analysis=None)
+    _upsert(engine, menu={"categories": []}, analysis={"score": 1})
+
+    row = _row(engine)
+    assert json.loads(row.menu_json) == _MENU
+    assert row.dish_count == 3
+    assert row.analysis_json is None
+    assert row.submission_count == 3
 
 
 def test_null_name_city_and_analysis_never_overwrite(engine: Engine) -> None:

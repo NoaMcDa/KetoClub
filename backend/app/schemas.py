@@ -293,19 +293,35 @@ class MenuUploadRequest(BaseModel):
     stored row's whole identity. Nothing in the body names the sender, and
     the install id the route requires never reaches the store.
 
-    ``menu`` is the client's normalised menu, stored as-is; its dishes are
-    counted from ``categories[*].dishes``. ``analysis`` is optional, and a
-    top-level numeric ``score`` in it is the only value the backend reads
-    out of it. A null ``venue_name``, ``city`` or ``analysis`` never erases
-    what an earlier upload stored.
+    ``menu`` is the client's normalised menu and ``analysis`` its optional
+    analysis, each read as the Dart wire model (``Menu.toJson``,
+    ``MenuAnalysed.toJson``) and refused when malformed (#688). The menu
+    must be this venue's (its ``venueRef`` is ``source/platform_id``) and
+    list at least one dish, and the analysis may only place dishes the
+    menu lists. A null ``venue_name``, ``city`` or ``analysis`` never
+    erases what an earlier upload stored.
     """
 
     source: MenuStoreSource
     platform_id: PlatformId
     venue_name: str | None = Field(default=None, max_length=200)
     city: str | None = Field(default=None, max_length=200)
-    menu: dict[str, Any]
-    analysis: dict[str, Any] | None = None
+    menu: Menu
+    analysis: MenuAnalysed | None = None
+
+    @model_validator(mode="after")
+    def _menu_matches_the_key(self) -> "MenuUploadRequest":
+        ref = self.menu.venue_ref
+        if (ref.source, ref.platform_id) != (self.source, self.platform_id):
+            raise ValueError("menu.venueRef must be source/platform_id")
+        dish_ids = {dish.id for dish in self.menu.all_dishes()}
+        if not dish_ids:
+            raise ValueError("menu must list at least one dish")
+        if self.analysis is not None and any(
+            dish.dish_id not in dish_ids for dish in self.analysis.dishes
+        ):
+            raise ValueError("analysis places a dish the menu does not list")
+        return self
 
 
 class MenuStoredResponse(BaseModel):

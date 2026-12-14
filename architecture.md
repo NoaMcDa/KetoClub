@@ -3104,7 +3104,8 @@ every platform, and keeps the Dart code as its fallback. Nine decisions:
    they return an analysis (the menu and the analysis without `options`, keyed
    by venue, never by install id; a store failure is logged and swallowed).
    As in D24's client rule, only a model analysis is stored: a rules result
-   refreshes the menu but never replaces a stored model analysis.
+   never replaces a stored model analysis, nor the menu that analysis
+   describes (#688: a stored menu and its analysis are replaced together).
    `MenuFetched.analysis` tells `MenuController.open` the analysis arrived with
    the fetch, so it uploads nothing unless a model analysis was freshly made
    on the device in the same open. `/v1/classify`, `/v1/text-menu` and `/v1/scan`
