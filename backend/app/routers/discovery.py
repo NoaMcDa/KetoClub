@@ -25,6 +25,7 @@ from app.errors import BackendError
 from app.schemas import DiscoverySearchRequest, ErrorResponse
 from app.services.install_id import require_install_id
 from app.services.rate_limit import RateLimiter
+from app.services.request_body import json_body_openapi, parse_body, read_capped_body
 from app.services.wolt import (
     SOURCE_RESTAURANTS,
     SOURCE_SEARCH,
@@ -76,19 +77,26 @@ async def search_wolt_nearby(
     )
 
 
-@router.post("/proxy/wolt/pages/search")
+@router.post(
+    "/proxy/wolt/pages/search",
+    openapi_extra=json_body_openapi(DiscoverySearchRequest),
+)
 async def search_wolt_by_name(
     request: Request,
     install_id: Annotated[str, Depends(require_install_id)],
-    body: DiscoverySearchRequest,
 ) -> Response:
     """Forward one "search venues by name" request, behind a short cache.
 
     ``target`` is fixed to ``"venues"`` here, never taken from the client
     (``DiscoverySearchRequest`` has no such field at all), so this route can
     never be used to proxy a dish search instead. Otherwise shaped exactly
-    like ``search_wolt_nearby`` above.
+    like ``search_wolt_nearby`` above. The body is read under
+    ``QUERY_MAX_BODY_BYTES``: over it is 413 ``payloadTooLarge`` (#689).
     """
+    raw = await read_capped_body(
+        request, request.app.state.settings.QUERY_MAX_BODY_BYTES
+    )
+    body = parse_body(DiscoverySearchRequest, raw)
     return await _proxy_discovery(
         request=request,
         install_id=install_id,

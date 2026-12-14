@@ -768,6 +768,8 @@ default except `GEMINI_API_KEY`, which gates the routes that need it
 | `ANALYSIS_RATE_LIMIT_PER_MINUTE`, `ANALYSIS_RATE_LIMIT_PER_DAY` | `10`, `60` | Per install id, the D25 analysis bucket: spent only just before a Gemini call (#333); every `/v1/scan` spends it |
 | `ANALYSIS_CACHE_TTL_SECONDS` | `604800` | The D25 analysis cache's TTL (7 days, #333) |
 | `CLASSIFY_MAX_BODY_BYTES` | `786432` | Largest `POST /v1/classify` body (768 KiB); over it → 413 `payloadTooLarge` |
+| `TEXT_MENU_MAX_BODY_BYTES` | `1310720` | Largest `POST /v1/text-menu` body (1.25 MiB); over it → 413 `payloadTooLarge` (#689) |
+| `QUERY_MAX_BODY_BYTES` | `65536` | Largest body (64 KiB) of `POST /v1/venues/search`, `/v1/places/search`, `/v1/website/fetch`, `/v1/website-menu` and `/v1/proxy/wolt/pages/search`; over it → 413 `payloadTooLarge` (#689) |
 | `PLACE_SEARCH_ENABLED` | `true` | `false` → `POST /v1/places/search` is not mounted and answers 404 (#449) |
 | `GEOCODER_BASE_URL` | `https://photon.komoot.io` | Photon host for the street search; never taken from a request |
 | `GEOCODER_USER_AGENT` | `KetoClub/1.0 (+https://github.com/NoaMcDa/KetoClub; place search)` | Sent on every geocoder request |

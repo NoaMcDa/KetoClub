@@ -70,6 +70,7 @@ from app.services import menu_store
 from app.services.auth import reject_authorization
 from app.services.classify import ClassifyContext, classify, dart_now, scrubbed
 from app.services.install_id import require_install_id
+from app.services.request_body import json_body_openapi, parse_body, read_capped_body
 from app.services.scan import Scanned, scan
 from app.services.website_fetch import (
     WebsiteDocument,
@@ -263,14 +264,19 @@ async def _store(request: Request, menu: Menu, analysis: MenuAnalysed) -> None:
         status: {"model": ErrorResponse}
         for status in (400, 403, 404, 413, 415, 422, 429, 502, 504)
     },
+    openapi_extra=json_body_openapi(WebsiteMenuRequest),
 )
 async def read_website_menu(
     request: Request,
     response: Response,
-    body: WebsiteMenuRequest,
     install_id: Annotated[str, Depends(require_install_id)],
 ) -> WebsiteMenuResponse:
-    """The menu on the body's site, and its analysis."""
+    """The menu on the body's site, and its analysis. The body is read under
+    ``QUERY_MAX_BODY_BYTES``: over it is 413 ``payloadTooLarge`` (#689)."""
+    raw = await read_capped_body(
+        request, request.app.state.settings.QUERY_MAX_BODY_BYTES
+    )
+    body = parse_body(WebsiteMenuRequest, raw)
     url = body.url.strip()
     ref = website_ref(url)
     if ref is None:

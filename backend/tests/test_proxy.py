@@ -148,9 +148,9 @@ def test_second_call_is_served_from_cache(
 
 
 def test_expired_cache_entry_is_refetched(wolt: respx.MockRouter) -> None:
-    # Its own app, not the shared `client` fixture: a zero-second TTL means
+    # Its own app, not the shared `client` fixture: a negative TTL means
     # every read is already stale, forcing the second call to refetch.
-    settings = Settings(DATABASE_URL="sqlite:///:memory:", MENU_CACHE_TTL_SECONDS=0)
+    settings = Settings(DATABASE_URL="sqlite:///:memory:", MENU_CACHE_TTL_SECONDS=-1)
     app = create_app(settings=settings)
 
     route = wolt.get(UPSTREAM_PATH).mock(

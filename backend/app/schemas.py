@@ -7,6 +7,7 @@ from typing import Annotated, Any, Final, Literal, get_args
 
 from pydantic import (
     BaseModel,
+    ConfigDict,
     Field,
     PrivateAttr,
     StrictInt,
@@ -564,7 +565,10 @@ class PlaceSearchRequest(BaseModel):
     ``query`` is trimmed before its 2..120 bounds apply and travels in the
     body, so no access-log line carries it. ``language`` picks the names
     Photon answers in: ``he`` (the default) asks for the local names.
+    An unknown field is a 422, as on every other request model (#689).
     """
+
+    model_config = ConfigDict(extra="forbid")
 
     query: Annotated[
         str, StringConstraints(strip_whitespace=True, min_length=2, max_length=120)
