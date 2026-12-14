@@ -1485,7 +1485,19 @@ const List<String> pastedTexts = <String>[
   _pastedChat,
   'Hummus 32\nMarket fish\nSteak 120\nSoup 28',
   'Burger 64\n- Fries 12\n• Soup\n1. Salad 40\nDrinks\nCola 12',
+  // A priced line is never a header (#696).
+  'Omelette with salad 60\n\nShakshuka with bread\nGrilled entrecote 150',
+  'חביתה עם סלט 60\n\nשקשוקה עם לחם\nאנטריקוט 150',
+  // Symbols after a price (#697), and an emoji that follows none.
+  _pastedTrailingSymbols,
+  'Spicy wings \u{1F525}\nSalmon',
 ];
+
+/// Prices followed by emoji and pictographs (#697).
+const String _pastedTrailingSymbols =
+    'Steak with butter 140 \u{1F525}\nSalad 48\u{2728}\u{1F525}\n'
+    'Soup 32 ₪ \u{2B50}\u{FE0F}\nChef 90 \u{1F468}\u{200D}\u{1F373}\n'
+    'סטייק בחמאה 140 ש"ח \u{1F60B}';
 
 // ---------------------------------------------------------------------------
 // Parser replies

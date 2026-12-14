@@ -4254,7 +4254,7 @@
     "pastedHeaderMaxWords": 4,
     "pastedPriceSuffix": {
       "caseSensitive": false,
-      "pattern": "(?:^|(?<!\\s)\\s+|(?<!\\s)(?<![-–—:.…|])\\s*[-–—:.…|]+\\s*)(?:(?:מחיר|price)\\s*:?\\s*)?(?:\\(\\s*)?(?:(?:₪|NIS|ILS|ש[\\x22״׳']?ח|שקלים|שקל|shekels?|shkalim|sheqalim)\\s*)?\\d+(?:[.,]\\d{1,2})?(?:[.,]-)?(?:\\s*/\\s*\\d+(?:[.,]\\d{1,2})?)*(?:\\s*(?:₪|NIS|ILS|ש[\\x22״׳']?ח|שקלים|שקל|shekels?|shkalim|sheqalim))?(?:\\s*\\))?\\s*$",
+      "pattern": "(?:^|(?<!\\s)\\s+|(?<!\\s)(?<![-–—:.…|])\\s*[-–—:.…|]+\\s*)(?:(?:מחיר|price)\\s*:?\\s*)?(?:\\(\\s*)?(?:(?:₪|NIS|ILS|ש[\\x22״׳']?ח|שקלים|שקל|shekels?|shkalim|sheqalim)\\s*)?\\d+(?:[.,]\\d{1,2})?(?:[.,]-)?(?:\\s*/\\s*\\d+(?:[.,]\\d{1,2})?)*(?:\\s*(?:₪|NIS|ILS|ש[\\x22״׳']?ח|שקלים|שקל|shekels?|shkalim|sheqalim))?(?:\\s*\\))?(?:\\s*(?:[\\u00A9\\u00AE\\u203C\\u2049\\u2122\\u2139\\u2190-\\u21FF\\u2300-\\u23FF\\u25A0-\\u27BF\\u2900-\\u297F\\u2B00-\\u2BFF\\u3030\\u303D\\u3297\\u3299\\u200D\\u20E3\\uFE0E\\uFE0F]|[\\uD83C-\\uD83E][\\uDC00-\\uDFFF]))*\\s*$",
       "unicode": false
     }
   },

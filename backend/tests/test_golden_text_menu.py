@@ -17,6 +17,7 @@ import pytest
 
 from app.keto.models import to_json
 from app.keto.text_menu import (
+    DART_PICTOGRAPH_PAIR,
     PRICE_SUFFIX_SOURCE,
     WS,
     dart_iso8601,
@@ -73,7 +74,13 @@ def test_the_default_section_name_is_pasted_menu() -> None:
 
 def test_price_suffix_source_is_the_vocabulary_pattern_spelled_for_python() -> None:
     dart = vocabulary().pasted.pasted_price_suffix.pattern
-    spelled = dart.replace(r"\s", WS).replace(r"\d", "[0-9]").removesuffix("$") + r"\Z"
+    spelled = (
+        dart.replace(r"\s", WS)
+        .replace(r"\d", "[0-9]")
+        .replace(DART_PICTOGRAPH_PAIR, r"[\U0001F000-\U0001FBFF]")
+        .removesuffix("$")
+        + r"\Z"
+    )
     assert spelled == PRICE_SUFFIX_SOURCE
     re.compile(PRICE_SUFFIX_SOURCE)
 
