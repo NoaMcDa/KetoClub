@@ -185,7 +185,14 @@ class AppShell extends StatelessWidget {
           body: Row(
             children: [
               if (wide) _rail(context, l10n),
-              Expanded(key: _bodyKey, child: child),
+              // One traversal group, so Tab walks the whole page before it
+              // reaches the bar (issue #699). Ordered with the bar, a card
+              // below the fold sorted after the bar at the bottom of the
+              // screen, and Tab went card, bar, card through a list.
+              Expanded(
+                key: _bodyKey,
+                child: FocusTraversalGroup(child: child),
+              ),
             ],
           ),
           bottomNavigationBar: wide ? null : _bar(context, l10n),

@@ -16,6 +16,7 @@ import 'package:ketoclub/utils/venue_route.dart';
 import 'package:ketoclub/widgets/consent_disclosure_banner.dart';
 import 'package:ketoclub/widgets/content_width.dart';
 import 'package:ketoclub/widgets/failure_copy.dart';
+import 'package:ketoclub/widgets/focus_ring.dart';
 import 'package:ketoclub/widgets/keto_loader.dart';
 import 'package:ketoclub/widgets/location_picker_sheet.dart';
 import 'package:ketoclub/widgets/offline_banner.dart';
@@ -450,10 +451,17 @@ class _VenueSearchScreenState extends State<VenueSearchScreen> {
           icon: const Icon(Icons.edit_location_alt_outlined),
           onPressed: locating ? null : _chooseLocation,
         ),
-        IconButton.filled(
-          tooltip: l10n.discoveryUseLocation,
-          icon: const Icon(Icons.my_location),
-          onPressed: locating ? null : _locate,
+        // Its own focus overlay is a faint tint on the green fill, so the
+        // keyboard focus gets a ring too (issue #699), drawn in the ink
+        // colour: one in the theme's primary would vanish into the fill.
+        FocusRing(
+          borderRadius: BorderRadius.circular(999),
+          color: Theme.of(context).colorScheme.onSurface,
+          child: IconButton.filled(
+            tooltip: l10n.discoveryUseLocation,
+            icon: const Icon(Icons.my_location),
+            onPressed: locating ? null : _locate,
+          ),
         ),
       ],
     );

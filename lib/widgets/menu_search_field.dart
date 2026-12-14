@@ -61,15 +61,26 @@ class _MenuSearchFieldState extends State<MenuSearchField> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    // A label and nothing else: `textField: true` here made this a second,
+    // disabled text field around the real one (issue #692).
     return Semantics(
-      textField: true,
       label: l10n.menuSearchSemanticLabel,
       child: TextField(
         controller: _controller,
         onChanged: widget.onChanged,
         decoration: InputDecoration(
           isDense: true,
-          hintText: l10n.menuSearchHint,
+          // `hint` rather than `hintText`, so it can be kept out of the
+          // semantics tree; the style is the one `hintText` would get.
+          hint: ExcludeSemantics(
+            child: Text(
+              l10n.menuSearchHint,
+              style: theme.textTheme.bodyLarge?.merge(
+                theme.inputDecorationTheme.hintStyle,
+              ),
+            ),
+          ),
           prefixIcon: const Icon(Icons.search),
           // A ValueListenableBuilder over the controller itself — rather
           // than a manual listener plus setState — so the clear button

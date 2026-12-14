@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/models/analysis.dart';
@@ -20,9 +21,11 @@ import 'package:ketoclub/theme/app_theme.dart';
 import 'package:ketoclub/utils/constants.dart';
 import 'package:ketoclub/utils/known_places.dart';
 import 'package:ketoclub/utils/venue_route.dart';
+import 'package:ketoclub/widgets/app_shell.dart';
 import 'package:ketoclub/widgets/content_width.dart';
 import 'package:ketoclub/widgets/engine_chip.dart';
 import 'package:ketoclub/widgets/failure_copy.dart';
+import 'package:ketoclub/widgets/focus_ring.dart';
 import 'package:ketoclub/widgets/keto_loader.dart';
 import 'package:ketoclub/widgets/location_picker_sheet.dart';
 import 'package:ketoclub/widgets/offline_banner.dart';
@@ -40,11 +43,12 @@ import '../fakes/fake_menu_repository.dart';
 import '../fakes/fake_settings_store.dart';
 import '../fakes/fake_venue_search_service.dart';
 import '../fakes/fake_visit_history_store.dart';
+import '../fakes/focus_ring_probe.dart';
 
 /// Gives the test a surface tall enough that a short venue list is laid
 /// out in full, the same helper `menu_screen_test.dart` uses.
-void _useTallSurface(WidgetTester tester) {
-  tester.view.physicalSize = const Size(800, 2400);
+void _useTallSurface(WidgetTester tester, {Size size = const Size(800, 2400)}) {
+  tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
@@ -67,8 +71,30 @@ Future<void> _pump(
   bool? autofocusSearch,
   bool directToGoogle = false,
   bool backendConfigured = false,
+  Size? surface,
+  bool inShell = false,
 }) {
-  _useTallSurface(tester);
+  if (surface == null) {
+    _useTallSurface(tester);
+  } else {
+    _useTallSurface(tester, size: surface);
+  }
+  final screen = VenueSearchScreen(
+    autofocusSearch: autofocusSearch,
+    directToGoogle: directToGoogle,
+    backendConfigured: backendConfigured,
+    connectivity: connectivity ?? FakeConnectivity(),
+    locationService: locationService ?? FakeLocationService(),
+    // Fresh install (D16, issue #167) → the disclosure banner is
+    // visible on the first frame. Every existing test in this
+    // file wrote AI copy that assumed the banner absent; seed a
+    // "seen" store here so the banner hides itself and this
+    // file's older assertions keep passing. Individual tests for
+    // the banner override this with a virgin store.
+    settingsStore:
+        settingsStore ??
+        FakeSettingsStore(initial: const AppSettings(disclosureSeen: true)),
+  );
   return tester.pumpWidget(
     ChangeNotifierProvider<VenueSearchController>.value(
       value: controller,
@@ -77,24 +103,9 @@ Future<void> _pump(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         locale: locale,
-        home: VenueSearchScreen(
-          autofocusSearch: autofocusSearch,
-          directToGoogle: directToGoogle,
-          backendConfigured: backendConfigured,
-          connectivity: connectivity ?? FakeConnectivity(),
-          locationService: locationService ?? FakeLocationService(),
-          // Fresh install (D16, issue #167) → the disclosure banner is
-          // visible on the first frame. Every existing test in this
-          // file wrote AI copy that assumed the banner absent; seed a
-          // "seen" store here so the banner hides itself and this
-          // file's older assertions keep passing. Individual tests for
-          // the banner override this with a virgin store.
-          settingsStore:
-              settingsStore ??
-              FakeSettingsStore(
-                initial: const AppSettings(disclosureSeen: true),
-              ),
-        ),
+        home: inShell
+            ? AppShell(currentIndex: AppShell.exploreIndex, child: screen)
+            : screen,
         onGenerateRoute: (settings) {
           pushedNames.add(settings.name ?? '');
           pushedArguments?.add(settings.arguments);
@@ -722,6 +733,93 @@ void main() {
 
       // Assert
       expect(pushedNames, contains('/venue/wolt/salt-stone'));
+    });
+
+    testWidgets('on a phone, Tab goes from the chips to the first card, '
+        'then card to card, never by the navigation bar, and Enter opens '
+        'the focused card (issue #699)', (tester) async {
+      // Arrange: more cards than fit on a phone screen, in the app's
+      // shell with its bottom bar.
+      search.queueFound([for (var i = 1; i <= 5; i++) _venue('v$i')]);
+      await _pump(
+        tester,
+        controller: controller,
+        pushedNames: pushedNames,
+        surface: const Size(390, 844),
+        inShell: true,
+      );
+      await locate(tester);
+      String? focusedCard() => FocusManager.instance.primaryFocus?.context
+          ?.findAncestorWidgetOfExactType<VenueCard>()
+          ?.venue
+          .name;
+      bool inBar() =>
+          FocusManager.instance.primaryFocus?.context
+              ?.findAncestorWidgetOfExactType<NavigationBar>() !=
+          null;
+      Future<void> tab({bool back = false}) async {
+        if (back) await tester.sendKeyDownEvent(LogicalKeyboardKey.shift);
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        if (back) await tester.sendKeyUpEvent(LogicalKeyboardKey.shift);
+        await tester.pumpAndSettle();
+      }
+
+      // Act: Tab from the top of the page until a card has the focus.
+      for (var i = 0; i < 20 && focusedCard() == null; i++) {
+        await tab();
+        expect(inBar(), isFalse);
+      }
+
+      // Assert
+      expect(focusedCard(), 'Venue v1');
+
+      // Act & Assert: each Tab is the next card.
+      for (var i = 2; i <= 5; i++) {
+        await tab();
+        expect(focusedCard(), 'Venue v$i');
+      }
+
+      // Act: back to the first card, and Enter.
+      for (var i = 0; i < 4; i++) {
+        await tab(back: true);
+      }
+      expect(focusedCard(), 'Venue v1');
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(pushedNames, contains('/venue/wolt/v1'));
+    });
+
+    testWidgets('"Use my location" draws a focus ring when Tab reaches it '
+        '(issue #699)', (tester) async {
+      // Arrange
+      await _pump(tester, controller: controller, pushedNames: pushedNames);
+      final label = _l10n(tester).discoveryUseLocation;
+      bool focused() =>
+          FocusManager.instance.primaryFocus?.context
+              ?.findAncestorWidgetOfExactType<IconButton>()
+              ?.tooltip ==
+          label;
+
+      // Act
+      for (var i = 0; i < 10 && !focused(); i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+      }
+
+      // Assert
+      expect(focused(), isTrue);
+      expect(
+        focusRingShown(
+          tester,
+          find.ancestor(
+            of: find.byTooltip(label),
+            matching: find.byType(FocusRing),
+          ),
+        ),
+        isTrue,
+      );
     });
 
     testWidgets('a located list with no address reads "Your location"', (
