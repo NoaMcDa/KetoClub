@@ -9,6 +9,7 @@ import 'dart:convert';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart' hide MenuController;
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
@@ -1625,6 +1626,41 @@ void main() {
         expect(find.text(_en.offlineBannerMessage), findsNothing);
       },
     );
+
+    testWidgets('a long venue name takes at most two lines, ellipsised '
+        '(issue #698)', (tester) async {
+      // Arrange: a name far longer than two lines at any width.
+      final longName = List<String>.filled(40, 'Restaurant').join(' ');
+      final menu = _menuOf([_dish('Steak')]);
+      final repository = FakeMenuRepository()
+        ..stub(
+          _ref,
+          MenuFetched(
+            menu: Menu(
+              venueRef: menu.venueRef,
+              currency: menu.currency,
+              fetchedAt: menu.fetchedAt,
+              categories: menu.categories,
+              venueName: longName,
+            ),
+          ),
+        );
+      final controller = _controllerFor(repository: repository);
+
+      // Act
+      await _pump(tester, controller);
+      await tester.pumpAndSettle();
+
+      // Assert
+      final header = find.text(longName);
+      expect(header, findsOneWidget);
+      final text = tester.widget<Text>(header);
+      expect(text.maxLines, 2);
+      expect(text.overflow, TextOverflow.ellipsis);
+      final paragraph = tester.renderObject<RenderParagraph>(header);
+      expect(paragraph.didExceedMaxLines, isTrue);
+      expect(tester.takeException(), isNull);
+    });
 
     testWidgets(
       'a fetch that fails after the device went offline brings the banner '

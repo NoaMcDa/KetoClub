@@ -48,6 +48,41 @@ String _text(WidgetTester tester, String key) =>
 
 void main() {
   group('RenameMenuDialog', () {
+    testWidgets('caps the name at 60 and the city at 40 characters, with a '
+        'counter (issue #698)', (tester) async {
+      // Arrange
+      await _pump(tester);
+      await _open(tester);
+
+      // Act: far longer text than either field takes.
+      await tester.enterText(
+        find.byKey(const ValueKey('menuRenameName')),
+        'n' * 200,
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('menuRenameCity')),
+        'c' * 120,
+      );
+      await tester.pump();
+
+      // Assert: each field kept only what it takes, and says so.
+      expect(menuRenameNameMaxLength, 60);
+      expect(menuRenameCityMaxLength, 40);
+      expect(_text(tester, 'menuRenameName'), 'n' * menuRenameNameMaxLength);
+      expect(_text(tester, 'menuRenameCity'), 'c' * menuRenameCityMaxLength);
+      expect(find.text('60/60'), findsOneWidget);
+      expect(find.text('40/40'), findsOneWidget);
+
+      // Act: save.
+      await tester.tap(find.byKey(const ValueKey('menuRenameSave')));
+      await tester.pumpAndSettle();
+
+      // Assert: what is saved is the capped text.
+      expect(_completed, isTrue);
+      expect(_result?.name.length, menuRenameNameMaxLength);
+      expect(_result?.city.length, menuRenameCityMaxLength);
+    });
+
     testWidgets('shows the title, both hints and the seeded values', (
       tester,
     ) async {

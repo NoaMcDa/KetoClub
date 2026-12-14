@@ -922,8 +922,12 @@ class _MenuScreenState extends State<MenuScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(
+          // At most two lines (issue #698): a long name, a renamed scan's
+          // or a platform's, must not push the dishes off the screen.
           child: Text(
             name,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
             style: AppTypography.displayStyle(
               size: 28,
               color: theme.colorScheme.onSurface,
