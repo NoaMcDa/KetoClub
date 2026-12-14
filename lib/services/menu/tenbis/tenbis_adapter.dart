@@ -100,6 +100,11 @@ final class TenBisAdapter implements PlatformMenuAdapter {
 
   @override
   Future<MenuFetchResult> fetch(VenueRef ref) async {
+    if (!TenBisMenuMapper.isRestaurantId(ref.platformId)) {
+      // A non-numeric id names no restaurant; the backend's proxy would
+      // only refuse it with a 422, read below as platformChanged (#693).
+      return const MenuFetchFailed(reason: MenuFetchFailureReason.notFound);
+    }
     final proxyBase = this.proxyBase;
     final uri = proxyBase != null
         ? _proxyUri(proxyBase, ref.platformId)
