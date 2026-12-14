@@ -190,16 +190,16 @@ class _ScanScreenState extends State<ScanScreen> {
               segments: [
                 ButtonSegment(
                   value: _ScanMode.pages,
-                  label: Text(l10n.scanScreenModePages),
+                  label: _segmentLabel(l10n.scanScreenModePages),
                 ),
                 ButtonSegment(
                   value: _ScanMode.paste,
-                  label: Text(l10n.scanScreenModePaste),
+                  label: _segmentLabel(l10n.scanScreenModePaste),
                 ),
                 if (controller.qrAvailable)
                   ButtonSegment(
                     value: _ScanMode.qr,
-                    label: Text(l10n.scanScreenModeQr),
+                    label: _segmentLabel(l10n.scanScreenModeQr),
                   ),
               ],
               selected: <_ScanMode>{mode},
@@ -217,6 +217,14 @@ class _ScanScreenState extends State<ScanScreen> {
       ),
     );
   }
+
+  /// A mode segment's label on one line, scaled down when a narrow screen
+  /// or a large text size leaves it too little room (issue #701): wrapped,
+  /// "Photos & PDF" spilled out of its pill and was clipped.
+  static Widget _segmentLabel(String text) => FittedBox(
+    fit: BoxFit.scaleDown,
+    child: Text(text, maxLines: 1, softWrap: false),
+  );
 
   /// Where the pages go: through KetoClub's server on web (D12), through it
   /// first with the user's own key as the fallback on a phone with a

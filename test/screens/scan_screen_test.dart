@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
@@ -1115,6 +1116,81 @@ void main() {
         TextDirection.rtl,
       );
     });
+  });
+
+  // Issue #701: at a 200% text size "Photos & PDF" wrapped inside its
+  // segment and was clipped, in Hebrew most of all.
+  group('ScanScreen mode selector at 320px and text x2 (issue #701)', () {
+    for (final (locale, strings) in <(Locale, AppLocalizations)>[
+      (const Locale('en'), _en),
+      (const Locale('he'), _he),
+    ]) {
+      testWidgets('in ${locale.languageCode} every segment label is one line '
+          'inside the selector, and nothing overflows', (tester) async {
+        // Arrange: a 320px phone, every segment present.
+        tester.view
+          ..physicalSize = const Size(320, 700)
+          ..devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final controller = ScanController(
+          classifier: FakeScannedMenuClassifier(),
+          repository: FakeMenuRepository(),
+          clock: FakeClock(DateTime.utc(2026, 9, 29)),
+          settingsStore: FakeSettingsStore(),
+          qrScanner: FakeQrScanner(),
+        );
+
+        // Act
+        await tester.pumpWidget(
+          MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            locale: locale,
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: const TextScaler.linear(2)),
+              child: child!,
+            ),
+            home: ChangeNotifierProvider<ScanController>.value(
+              value: controller,
+              child: ScanScreen(pagePicker: FakePagePicker()),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Assert
+        expect(tester.takeException(), isNull);
+        final selector = tester.getRect(
+          find.byWidgetPredicate((w) => w is SegmentedButton),
+        );
+        for (final label in <String>[
+          strings.scanScreenModePages,
+          strings.scanScreenModePaste,
+          strings.scanScreenModeQr,
+        ]) {
+          final finder = find.text(label);
+          expect(finder, findsOneWidget);
+          final paragraph = tester.renderObject<RenderParagraph>(finder);
+          final lineTops = paragraph
+              .getBoxesForSelection(
+                TextSelection(baseOffset: 0, extentOffset: label.length),
+              )
+              .map((box) => box.top.round())
+              .toSet();
+          expect(lineTops, hasLength(1), reason: '$label wrapped');
+          final rect = tester.getRect(finder);
+          expect(
+            rect.left >= selector.left - 0.5 &&
+                rect.right <= selector.right + 0.5 &&
+                rect.top >= selector.top - 0.5 &&
+                rect.bottom <= selector.bottom + 0.5,
+            isTrue,
+            reason: '$label at $rect spills out of $selector',
+          );
+        }
+      });
+    }
   });
 
   group('ScanScreen QR action (issue #182)', () {

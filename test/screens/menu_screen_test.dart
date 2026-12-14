@@ -36,6 +36,7 @@ import 'package:ketoclub/theme/app_theme.dart';
 import 'package:ketoclub/utils/menu_share_text.dart';
 import 'package:ketoclub/utils/venue_route.dart';
 import 'package:ketoclub/widgets/analysis_progress_row.dart';
+import 'package:ketoclub/widgets/app_notice.dart';
 import 'package:ketoclub/widgets/carb_budget_field.dart';
 import 'package:ketoclub/widgets/category_chips.dart';
 import 'package:ketoclub/widgets/content_width.dart';
@@ -1608,6 +1609,32 @@ void main() {
         expect(find.text(_en.offlineBannerMessage), findsOneWidget);
       },
     );
+
+    testWidgets("the offline banner keeps the body's 20px side margins at "
+        '390px (issue #701)', (tester) async {
+      // Arrange
+      final repository = FakeMenuRepository()
+        ..stub(_ref, MenuFetched(menu: _menuOf([_dish('Steak')])));
+      final controller = _controllerFor(repository: repository);
+      await _pump(
+        tester,
+        controller,
+        connectivity: FakeConnectivity(online: false),
+      );
+
+      // Act: a 390px phone.
+      tester.view.physicalSize = const Size(390, 1600);
+      await tester.pumpAndSettle();
+
+      // Assert: the banner's box, not the screen edge, is what it fills.
+      final notice = find.descendant(
+        of: find.byType(OfflineBanner),
+        matching: find.byType(AppNotice),
+      );
+      final rect = tester.getRect(notice);
+      expect(rect.left, 20);
+      expect(rect.right, 370);
+    });
 
     testWidgets(
       'build shows no offline banner while Connectivity reports online '

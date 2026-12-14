@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/models/analysis.dart';
@@ -212,8 +214,8 @@ class _Tile extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 3),
-                  Text(
-                    label.toUpperCase(),
+                  _WholeWordLabel(
+                    text: label.toUpperCase(),
                     style: theme.textTheme.labelSmall?.copyWith(
                       fontSize: 9.5,
                       color: labelColor,
@@ -226,6 +228,58 @@ class _Tile extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// A tile's label, which breaks only between words, never inside one
+/// (issue #701): at 320px "ORDER AS-IS" broke at its hyphen into
+/// "ORDER AS-" / "IS", and at a 200% text size "WITH CHANGES" broke inside
+/// "CHANGES".
+///
+/// One line when the whole label fits. Otherwise it is laid out at the
+/// width of its widest word, so every line holds whole words, and that
+/// block is scaled down only when even one word is wider than the tile.
+class _WholeWordLabel extends StatelessWidget {
+  const new({required this.text, required this.style});
+
+  final String text;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = Text(text, style: style);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final scaler = MediaQuery.textScalerOf(context);
+        final direction = Directionality.of(context);
+        double widthOf(String s) {
+          final painter = TextPainter(
+            text: TextSpan(text: s, style: style),
+            textDirection: direction,
+            textScaler: scaler,
+            maxLines: 1,
+          )..layout();
+          final width = painter.width;
+          painter.dispose();
+          return width;
+        }
+
+        if (widthOf(text) <= constraints.maxWidth) return label;
+        final widest = text
+            .split(' ')
+            .where((word) => word.isNotEmpty)
+            .map(widthOf)
+            .fold<double>(0, math.max)
+            .ceilToDouble();
+        final block = SizedBox(width: widest, child: label);
+        if (widest <= constraints.maxWidth) return block;
+        return FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: AlignmentDirectional.centerStart,
+          child: block,
+        );
+      },
     );
   }
 }

@@ -375,6 +375,9 @@ class _MenuScreenState extends State<MenuScreen> {
               children: [
                 OfflineBanner(
                   connectivity: widget.connectivity,
+                  // Outside the list's own 20px sides, so it brings its
+                  // own (issue #701).
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
                   // A failed fetch re-checks too (issue #700): the device
                   // may have gone offline after this screen opened.
                   recheckToken: (_recheckToken, controller.fetchFailure),
