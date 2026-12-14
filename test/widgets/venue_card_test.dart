@@ -1,5 +1,8 @@
+import 'dart:ui' show Tristate;
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
@@ -644,6 +647,94 @@ void main() {
 
       // Assert
       expect(opened, 2);
+    });
+
+    testWidgets('is one Tab stop whose one semantics node says it is '
+        'focusable and has the focus while the card does (issue #699)', (
+      tester,
+    ) async {
+      // Arrange: a rules-engine card, so its engine chip's tooltip is
+      // inside, between two other focusable controls.
+      final handle = tester.ensureSemantics();
+      var opened = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light(),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: Column(
+                children: [
+                  TextButton(onPressed: () {}, child: const Text('before')),
+                  VenueCard(
+                    venue: _venue,
+                    numbers: _rulesNumbers,
+                    onTap: () => opened++,
+                  ),
+                  TextButton(onPressed: () {}, child: const Text('after')),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      SemanticsData card() => find.semantics
+          .byLabel(RegExp('^Ember & Vine'))
+          .evaluate()
+          .single
+          .getSemanticsData();
+      bool inCard() =>
+          FocusManager.instance.primaryFocus?.context
+              ?.findAncestorWidgetOfExactType<VenueCard>() !=
+          null;
+
+      // Act: Tab to the button before the card, then onto the card.
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+
+      // Assert: the card has the focus and its node says so, so a
+      // browser's focus is on the card the ring is drawn round.
+      expect(inCard(), isTrue);
+      expect(focusRingShown(tester, find.byType(VenueCard)), isTrue);
+      expect(card().flagsCollection.isFocused, Tristate.isTrue);
+
+      // Act
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+
+      // Assert
+      expect(opened, 1);
+
+      // Act: one more Tab leaves the card for the next control.
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+
+      // Assert
+      expect(inCard(), isFalse);
+      expect(card().flagsCollection.isFocused, Tristate.isFalse);
+      handle.dispose();
+    });
+
+    testWidgets("a screen reader's focus on the card moves the keyboard "
+        'focus into it (issue #699)', (tester) async {
+      // Arrange
+      final handle = tester.ensureSemantics();
+      await _pump(tester, VenueCard(venue: _venue, onTap: () {}));
+      final node = find.semantics.byLabel(RegExp('^Ember & Vine'));
+
+      // Act
+      tester.semantics.performAction(node, SemanticsAction.focus);
+      await tester.pump();
+
+      // Assert
+      expect(
+        FocusManager.instance.primaryFocus?.context
+            ?.findAncestorWidgetOfExactType<VenueCard>(),
+        isNotNull,
+      );
+      handle.dispose();
     });
   });
 }
