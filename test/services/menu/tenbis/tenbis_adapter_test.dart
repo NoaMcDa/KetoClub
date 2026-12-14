@@ -100,6 +100,36 @@ void main() {
       expect(capturedHeaders!['Accept'], equals('application/json'));
     });
 
+    for (final id in <String>['abc', '12a', '', '1234567890123']) {
+      test('fetch answers notFound for the non-id "$id" without a request '
+          '(#693)', () async {
+        // Arrange
+        var requests = 0;
+        final adapter = TenBisAdapter(
+          clock: _clock,
+          runsInBrowser: false,
+          client: MockClient((request) async {
+            requests++;
+            return http.Response('', 400);
+          }),
+        );
+
+        // Act
+        final result = await adapter.fetch(
+          VenueRef(source: MenuSource.tenbis, platformId: id),
+        );
+
+        // Assert
+        expect(
+          result,
+          equals(
+            const MenuFetchFailed(reason: MenuFetchFailureReason.notFound),
+          ),
+        );
+        expect(requests, 0);
+      });
+    }
+
     test('fetch maps a 404 status to notFound with the status code', () async {
       // Arrange
       final adapter = TenBisAdapter(

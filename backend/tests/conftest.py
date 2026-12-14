@@ -16,10 +16,26 @@ from app.config import Settings
 from app.main import create_app
 
 
+@pytest.fixture(autouse=True)
+def _isolated_settings(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Every ``Settings`` a test builds starts from the defaults (#691).
+
+    Neither ``backend/.env`` nor the shell's environment reaches a test: a
+    developer's ``DATABASE_URL`` or ``GEOCODER_BASE_URL`` (or any other
+    setting) would otherwise reach the test's app, or move requests away
+    from the URLs the respx mocks expect. A test that
+    needs a value passes it to ``Settings`` or sets it with ``monkeypatch``.
+    """
+    monkeypatch.setitem(Settings.model_config, "env_file", None)
+    for name in Settings.model_fields:
+        monkeypatch.delenv(name, raising=False)
+
+
 @pytest.fixture
 def settings() -> Settings:
     """Settings for tests: in-memory database, no admin token."""
     return Settings(
+        _env_file=None,
         DATABASE_URL="sqlite:///:memory:",
         ADMIN_TOKEN="",
     )
@@ -55,7 +71,9 @@ def english_served(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.fixture(autouse=True)
-def _test_client_host(monkeypatch: pytest.MonkeyPatch) -> None:
+def _test_client_host(
+    _isolated_settings: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """Admit ``TestClient``'s ``Host: testserver`` (#271) on every app a test
     builds, unless the test passes ``ALLOWED_HOSTS`` itself."""
     monkeypatch.setenv("ALLOWED_HOSTS", "testserver,localhost,127.0.0.1,[::1]")

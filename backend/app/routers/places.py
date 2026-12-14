@@ -32,19 +32,29 @@ from app.services.places import (
     map_photon_places,
 )
 from app.services.rate_limit import RateLimiter
+from app.services.request_body import (
+    json_body_openapi,
+    parse_body,
+    read_capped_body,
+)
 
 router = APIRouter(dependencies=[Depends(reject_authorization)])
 
 logger = logging.getLogger("ketoclub.places")
 
 
-@router.post("/places/search")
+@router.post("/places/search", openapi_extra=json_body_openapi(PlaceSearchRequest))
 async def search_places(
     request: Request,
     install_id: Annotated[str, Depends(require_install_id)],
-    body: PlaceSearchRequest,
 ) -> PlacesResponse:
-    """At most six Israeli streets or addresses matching ``body.query``."""
+    """At most six Israeli streets or addresses matching ``body.query``. The
+    body is read under ``QUERY_MAX_BODY_BYTES``: over it is 413
+    ``payloadTooLarge`` (#689)."""
+    raw = await read_capped_body(
+        request, request.app.state.settings.QUERY_MAX_BODY_BYTES
+    )
+    body = parse_body(PlaceSearchRequest, raw)
     limiter: RateLimiter = request.app.state.place_search_rate_limiter
     if not limiter.allow(install_id):
         logger.info("places outcome=rateLimited")

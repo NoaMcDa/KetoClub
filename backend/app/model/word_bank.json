@@ -277,6 +277,8 @@
   {"word": "מלוואח", "lang": "he", "explains": ["carb_body"], "label": "מלאווח"},
   {"word": "חלת", "lang": "he", "explains": ["in_bread", "fixed_carb_side", "carb_choice", "carb_base_or_topping", "carb_body"], "label": "חלה"},
   {"word": "חלות", "lang": "he", "explains": ["in_bread", "fixed_carb_side", "carb_choice", "carb_base_or_topping", "carb_body"], "label": "חלה"},
+  {"word": "חלה'ס", "lang": "he", "explains": ["in_bread", "fixed_carb_side", "carb_choice", "carb_base_or_topping", "carb_body"], "label": "חלה"},
+  {"word": "בייגל'ס", "lang": "he", "explains": ["in_bread", "fixed_carb_side", "carb_choice", "carb_base_or_topping", "carb_body"], "label": "בייגל"},
   {"word": "פוקאצ'ה", "lang": "he", "explains": ["in_bread", "fixed_carb_side", "carb_choice", "carb_base_or_topping", "carb_body"]},
   {"word": "בן אנד ג'ריס", "lang": "he", "explains": ["carb_body", "carb_base_or_topping"], "label": "גלידה"},
   {"word": "נוטלה", "lang": "he", "explains": ["carb_body", "carb_base_or_topping"]},

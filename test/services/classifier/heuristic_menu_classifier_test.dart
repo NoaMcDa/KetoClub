@@ -1047,5 +1047,42 @@ void main() {
       // Assert
       expect(actual, expected);
     });
+
+    test("a challah sandwich written חלה'ס is red, in every geresh "
+        'form (issue #694)', () async {
+      // Arrange: ASCII apostrophe, Hebrew geresh, curly apostrophe.
+      const expected = <String, DishVerdict>{
+        "חלה'ס עוף": DishVerdict.nonKeto,
+        "חלה'ס אסאדו": DishVerdict.nonKeto,
+        'חלה׳ס חביתה': DishVerdict.nonKeto,
+        'חלה’ס טונה': DishVerdict.nonKeto,
+        "בייגל'ס סלמון": DishVerdict.nonKeto,
+      };
+
+      // Act
+      final actual = await verdicts(expected.keys);
+
+      // Assert
+      expect(actual, expected);
+    });
+
+    test("a word that only contains challah's letters stays green "
+        '(issue #694)', () async {
+      // Arrange: disease, began/commencement, diseases, disease of,
+      // applying — none of them is bread.
+      const expected = <String, DishVerdict>{
+        'מרק עוף נגד מחלה': DishVerdict.orderAsIs,
+        'סלט שהחלה העונה שלו': DishVerdict.orderAsIs,
+        'סטייק בלי מחלות': DishVerdict.orderAsIs,
+        'סלט מחלת הים': DishVerdict.orderAsIs,
+        'סלמון עם החלת שמן זית': DishVerdict.orderAsIs,
+      };
+
+      // Act
+      final actual = await verdicts(expected.keys);
+
+      // Assert
+      expect(actual, expected);
+    });
   });
 }

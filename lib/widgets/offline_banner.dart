@@ -14,9 +14,10 @@ import 'package:ketoclub/widgets/app_notice.dart';
 /// [connectivity] itself once, when it is first built, and again whenever
 /// [recheckToken] differs from what it was on the previous build. A screen
 /// with a retry action bumps that token on every retry, so this banner's
-/// answer is never staler than the screen's own last attempt; a screen
-/// with nothing to retry (`VenueSearchScreen`) passes the same constant
-/// every time, which is exactly a check on screen open and never again.
+/// answer is never staler than the screen's own last attempt, and both
+/// screens fold their last failure into it (issue #700), so a fetch or a
+/// search that fails after the device went offline mid-session brings the
+/// banner up beside its message.
 ///
 /// Drawn as an amber [AppNotice.warning] (issue #260), not a grey info
 /// line: being offline changes what the app can do, so it must not look

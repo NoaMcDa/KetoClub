@@ -1288,8 +1288,8 @@ truncated (D12, #164).
 | `source` | `"scan"` or `"website"` | Anything else is 422, `"wolt"` and `"tenbis"` included (D39), and `"tabit"` and `"ontopo"` (#603) |
 | `platform_id` | string, 1–512 chars after trimming | The menu's own id (a scan's `scan/<fingerprint>`, a website's address, …) |
 | `venue_name`, `city` | string ≤ 200, or null | Optional |
-| `menu` | object | The client's normalised menu, stored as-is; `dish_count` counts `categories[*].dishes` (0 if the shape is off) |
-| `analysis` | object or null | Optional; a top-level numeric `score` in it becomes the row's `score`, which is otherwise null. The backend computes no verdicts; its own food-only score is the map's (below) |
+| `menu` | object | The client's normalised menu, read as the Dart `Menu.toJson` (#688): a malformed one is 422, as is one that lists no dish or whose `venueRef` is not this venue's (its `source` is `source`, and its `platformId` is `platform_id`, or, with a `place_id`, `platform_id` is `place/<place_id>`). `dish_count` counts its dishes |
+| `analysis` | object or null | Optional; read as the Dart `MenuAnalysed.toJson` (malformed is 422, and so is one placing a dish the menu does not list), stored without its `options`. The backend reads no score out of it, so the row's `score` stays null; its own food-only score is the map's (below) |
 | `latitude`, `longitude` | numbers, or null | Optional, together or not at all (#652): **the restaurant's** coordinates, never the device's. Must lie in Israel's box, latitude 29.4–33.4 and longitude 34.2–35.9 (the street search's `ISRAEL_BBOX`); anything else, a swapped pair or `0,0` included, is 422. A menu without them is stored as before and never shown on the map |
 | `address` | string ≤ 300, or null | Optional (#652) |
 | `place_id` | string ≤ 200, or null | Optional (#652): the place's id in the place search the client used |
@@ -1297,10 +1297,13 @@ truncated (D12, #164).
 
 The first upload of a venue answers **201** `{"created": true,
 "submission_count": 1}`; a later one answers **200** `{"created": false,
-"submission_count": n}`, keeps `first_seen_at`, moves `last_seen_at` and
-always replaces the menu. A null (or omitted) `venue_name`, `city`,
-`analysis`, coordinate pair, `address` or `place_id` never erases what an
-earlier upload stored.
+"submission_count": n}`, keeps `first_seen_at` and moves `last_seen_at`.
+The menu and its analysis are replaced together, so a stored analysis always
+describes the stored menu (#688): an upload without an analysis replaces the
+menu only when the row has no served analysis either (a retired engine's,
+#557, is dropped with it), and otherwise only counts as a sighting. A null
+(or omitted) `venue_name`, `city`, `analysis`, coordinate pair, `address` or
+`place_id` never erases what an earlier upload stored.
 `submission_count` counts uploads, not distinct installs.
 
 `GET /v1/menus/{source}/{platform_id}` answers 200 with `{source,
@@ -1755,6 +1758,8 @@ the full list with defaults and descriptions.
 | `MAP_TILES_CACHE_SECONDS` | `600` | How long one instance keeps a cell's answer in memory; `0` keeps nothing (D47) |
 | `ANALYSIS_CACHE_TTL_SECONDS` | `604800` | The D25 analysis cache's TTL (7 days, #333) |
 | `CLASSIFY_MAX_BODY_BYTES` | `786432` | Largest `POST /v1/classify` body (768 KiB); over it → 413 `payloadTooLarge` |
+| `TEXT_MENU_MAX_BODY_BYTES` | `1310720` | Largest `POST /v1/text-menu` body (1.25 MiB); over it → 413 `payloadTooLarge` (#689) |
+| `QUERY_MAX_BODY_BYTES` | `65536` | Largest body (64 KiB) of `POST /v1/places/search`, `/v1/website/fetch` and `/v1/website-menu`; over it → 413 `payloadTooLarge` (#689) |
 | `PLACE_SEARCH_ENABLED` | `true` | `false` → `POST /v1/places/search` is not mounted and answers 404 (#449) |
 | `GEOCODER_BASE_URL` | `https://photon.komoot.io` | Photon host for the street search; never taken from a request |
 | `GEOCODER_USER_AGENT` | `KetoClub/1.0 (+https://github.com/NoaMcDa/KetoClub; place search)` | Sent on every geocoder request |

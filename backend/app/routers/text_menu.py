@@ -16,7 +16,9 @@ engine's, stamped with its reason; an empty Keton bucket is the rule engine
 stamped ``rateLimited``, never a 429 (#557). This route never writes
 ``stored_menus``. An answer that left dishes past ``KETON_MAX_DISHES`` to the
 rule engine carries ``improvement`` (``kind: "dishes"``), the second pass
-judging them (D38), as ``POST /v1/classify`` does.
+judging them (D38), as ``POST /v1/classify`` does. The body is read by
+hand so its size is checked first: over ``TEXT_MENU_MAX_BODY_BYTES`` is 413
+``payloadTooLarge`` before any parsing (#689).
 """
 
 from datetime import UTC, datetime
@@ -35,6 +37,11 @@ from app.schemas import (
 from app.services.auth import reject_authorization
 from app.services.classify import ClassifyContext, classify, dart_now
 from app.services.install_id import require_install_id
+from app.services.request_body import (
+    json_body_openapi,
+    parse_body,
+    read_capped_body,
+)
 
 router = APIRouter()
 
@@ -43,15 +50,18 @@ router = APIRouter()
     "/text-menu",
     response_model=ScanResponse,
     dependencies=[Depends(reject_authorization)],
-    responses={status: {"model": ErrorResponse} for status in (400, 422)},
+    responses={status: {"model": ErrorResponse} for status in (400, 413, 422)},
+    openapi_extra=json_body_openapi(TextMenuRequest),
 )
 async def read_text_menu(
     request: Request,
     response: Response,
-    body: TextMenuRequest,
     install_id: Annotated[str, Depends(require_install_id)],
 ) -> ScanResponse:
     """The menu the body's text describes, and its analysis."""
+    settings = request.app.state.settings
+    raw = await read_capped_body(request, settings.TEXT_MENU_MAX_BODY_BYTES)
+    body = parse_body(TextMenuRequest, raw)
     now = datetime.now(UTC)
     menu = text_menu.parse(body.text, now=dart_now(now))
     if menu is None:

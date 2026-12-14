@@ -52,13 +52,14 @@ async def _put(
     origin: str | None = None,
     address: str | None = None,
     place_id: str | None = None,
+    menu_json: dict[str, Any] | None = None,
 ) -> Any:
     return await store.menus.upsert(
         source=source,
         platform_id=platform_id,
         venue_name=venue_name,
         city=city,
-        menu=menu(),
+        menu=menu() if menu_json is None else menu_json,
         analysis=analysis,
         now=now,
         latitude=None if at is None else at[0],
@@ -127,6 +128,39 @@ async def test_a_second_upload_merges_by_the_shared_rules(store: Store) -> None:
     assert record.first_seen_at == NOW
     assert record.last_seen_at == later
     assert record.submission_count == 2
+
+
+async def test_a_weaker_upload_never_replaces_the_menu(store: Store) -> None:
+    """#688: a menu and its analysis are replaced together. An upload with no
+    analysis where one is stored, or with no dishes where some are, only
+    counts as a sighting."""
+    await _put(store, "scan/abc")
+    other = {**menu(), "categories": menu()["categories"][:1]}
+    empty = {**menu(), "categories": []}
+
+    await _put(store, "scan/abc", analysis=None, menu_json=other)
+    await _put(store, "scan/abc", analysis=MIXED, menu_json=empty)
+
+    record = await store.menus.get("scan", "scan/abc")
+    assert record is not None
+    assert record.dish_count == 4
+    assert record.analysis_json is not None
+    assert record.submission_count == 3
+
+
+async def test_a_retired_analysis_never_holds_a_menu_back(store: Store) -> None:
+    """#688 on top of #557: an analysis no engine of this server wrote is
+    served as none, so a newer menu replaces it, and it goes too."""
+    retired = {**MIXED, "engine": {"kind": "llm", "model": "x"}}
+    await _put(store, "scan/abc", analysis=retired)
+    other = {**menu(), "categories": menu()["categories"][:1]}
+
+    await _put(store, "scan/abc", analysis=None, menu_json=other)
+
+    record = await store.menus.get("scan", "scan/abc")
+    assert record is not None
+    assert record.dish_count == 3
+    assert record.analysis_json is None
 
 
 async def test_a_later_analysis_replaces_the_counts(store: Store) -> None:

@@ -76,6 +76,12 @@ def _store(
     }
     if at is not None:
         body["latitude"], body["longitude"] = at
+    if "menu" not in extra:
+        # The menu is this venue's, as the app sends it (#688).
+        body["menu"] = {
+            **body["menu"],
+            "venueRef": {"source": source, "platformId": platform_id.strip()},
+        }
     body.update(extra)
     response: httpx.Response = client.post("/v1/menus", json=body, headers=_HEADERS)
     return response

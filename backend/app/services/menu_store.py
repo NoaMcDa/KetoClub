@@ -199,6 +199,26 @@ def stored_counts(row: StoredMenu) -> VerdictCounts | None:
     )
 
 
+def is_weaker_upload(
+    *,
+    dish_count: int,
+    analysis_json: str | None,
+    stored_dish_count: int,
+    stored_analysis_json: str | None,
+) -> bool:
+    """Whether an upload of a menu with ``dish_count`` dishes and
+    ``analysis_json`` is weaker than the stored row, and so must leave its
+    menu and analysis alone, only counting as a sighting (#688).
+
+    Weaker is a menu with no dishes where the row has some, or no analysis
+    where the row has one ``GET`` serves (:func:`served_analysis`; a retired
+    engine's (#557) counts as none). Both stores apply this one rule.
+    """
+    if dish_count == 0 < stored_dish_count:
+        return True
+    return analysis_json is None and served_analysis(stored_analysis_json) is not None
+
+
 def _existing(session: Session, source: str, platform_id: str) -> StoredMenu | None:
     """The stored row for the key, if any. A seam for the insert-race test."""
     return session.get(StoredMenu, (source, platform_id))
@@ -225,13 +245,18 @@ def upsert(
     Returns ``(created, submission_count)``. A new row starts with
     ``first_seen_at = last_seen_at = now`` and a count of 1. An existing row
     keeps ``first_seen_at``, moves ``last_seen_at`` to ``now`` and counts one
-    more upload; its ``menu_json`` and ``dish_count`` are always replaced,
-    while ``venue_name``, ``city``, ``analysis_json`` and ``score`` are
-    replaced only when this upload carries an analysis (or a name, a city).
-    The place (#652) is kept the same way: ``latitude`` and ``longitude``
-    are replaced together when this upload carries them, ``address`` and
-    ``place_id`` each when it carries one, and ``origin`` (D47) likewise.
-    The food-only counts are recomputed from the row as written.
+    more upload. The menu and its analysis are replaced together, so a
+    stored analysis always describes the stored menu (#688): an upload with
+    an analysis replaces ``menu_json``, ``dish_count``, ``analysis_json``
+    and ``score``; one without replaces the menu only while the row has no
+    served analysis either (:func:`is_weaker_upload`), dropping a retired
+    one (#557) with it; and a menu with no dishes never replaces one with
+    some. ``venue_name`` and ``city`` are replaced whenever this upload
+    carries them. The place (#652) is kept the same way: ``latitude`` and
+    ``longitude`` are replaced together when this upload carries them,
+    ``address`` and ``place_id`` each when it carries one, and ``origin``
+    (D47) likewise. The food-only counts are recomputed from the row as
+    written.
 
     Two first uploads of one venue racing each other both see no row; the
     loser's insert fails the primary key and is retried once as an update.
@@ -269,15 +294,23 @@ def upsert(
             session.add(row)
             session.flush()
             return True, 1
-        row.menu_json = menu_json
-        row.dish_count = dish_count
+        # A weaker upload only counts as a sighting: replacing the menu alone
+        # would empty the row or pair the new menu with an analysis of the
+        # old one (#688).
+        if not is_weaker_upload(
+            dish_count=dish_count,
+            analysis_json=analysis_json,
+            stored_dish_count=row.dish_count,
+            stored_analysis_json=row.analysis_json,
+        ):
+            row.menu_json = menu_json
+            row.dish_count = dish_count
+            row.analysis_json = analysis_json
+            row.score = score
         if venue_name is not None:
             row.venue_name = venue_name
         if city is not None:
             row.city = city
-        if analysis_json is not None:
-            row.analysis_json = analysis_json
-            row.score = score
         if latitude is not None and longitude is not None:
             row.latitude = latitude
             row.longitude = longitude

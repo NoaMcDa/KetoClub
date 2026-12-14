@@ -202,6 +202,9 @@ final class BackendMenuAdapter implements PlatformMenuAdapter {
   /// [MenuFetchFailureReason.backendRateLimited]).
   /// [MenuFetchFailureReason.backendRateLimited] falls back to the device
   /// ([shouldFallBack]), which spends no backend budget.
+  /// A 429 naming no reason of the route's (a proxy's or an older
+  /// server's rate limit, issue #700) is
+  /// [MenuFetchFailureReason.backendRateLimited] too.
   /// Anything else is the server not serving the request: a server error
   /// (any 5xx: a 503 from the server or a proxy in front of it, issue
   /// #608) is [MenuFetchFailureReason.backendUnavailable], since it did
@@ -224,6 +227,7 @@ final class BackendMenuAdapter implements PlatformMenuAdapter {
     if (BackendWebsiteFetcher.wireReasons.contains(reason)) {
       return BackendWebsiteFetcher.reasonFor(reason);
     }
+    if (statusCode == 429) return MenuFetchFailureReason.backendRateLimited;
     return statusCode >= 500
         ? MenuFetchFailureReason.backendUnavailable
         : MenuFetchFailureReason.backendUnreachable;

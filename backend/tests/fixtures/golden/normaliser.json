@@ -5257,6 +5257,18 @@
   },
   {
     "containsHebrew": true,
+    "in": "חלה'ס",
+    "isRemovalOptionValue": false,
+    "normalised": "חלהס"
+  },
+  {
+    "containsHebrew": true,
+    "in": "בייגל'ס",
+    "isRemovalOptionValue": false,
+    "normalised": "בייגלס"
+  },
+  {
+    "containsHebrew": true,
     "in": "פיש אנד צ'יפס",
     "isRemovalOptionValue": false,
     "normalised": "פיש אנד ציפס"

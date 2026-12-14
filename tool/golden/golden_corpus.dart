@@ -1726,6 +1726,12 @@ const List<String> pastedTexts = <String>[
   '- Steak',
   'Steak 89',
   'Grilled salmon',
+  // A priced line is never a header (#696).
+  'Omelette with salad 60\n\nShakshuka with bread\nGrilled entrecote 150',
+  'חביתה עם סלט 60\n\nשקשוקה עם לחם\nאנטריקוט 150',
+  // Symbols after a price (#697), and an emoji that follows none.
+  _pastedTrailingSymbols,
+  'Spicy wings \u{1F525}\nSalmon',
 ];
 
 /// Two notice lines between priced dishes (#620; the QA round's paste):
@@ -1889,6 +1895,12 @@ const String _pastedEmojiDishes =
 const String _pastedNotHeadings =
     'Hummus 32\nSoup 28\nSalad 30\nTomato, cucumber\nSteak 120\n300 g\n'
     'Fish 90\nHouse special';
+
+/// Prices followed by emoji and pictographs (#697).
+const String _pastedTrailingSymbols =
+    'Steak with butter 140 \u{1F525}\nSalad 48\u{2728}\u{1F525}\n'
+    'Soup 32 ₪ \u{2B50}\u{FE0F}\nChef 90 \u{1F468}\u{200D}\u{1F373}\n'
+    'סטייק בחמאה 140 ש"ח \u{1F60B}';
 
 // ---------------------------------------------------------------------------
 // Scanned menus

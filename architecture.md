@@ -2300,7 +2300,7 @@ languages. Collapsing reasons is a bug.
 | `MenuFetch.notFound` | adapter, 404 (passed through unchanged by the proxy) | "Venue not found on {platform}. Check the link." | edit input |
 | `MenuFetch.platformChanged` | adapter, non-JSON / unexpected shape | "{platform} changed its menu format. Please report this." | report |
 | `MenuFetch.unsupportedSource` | repository | "KetoClub cannot read menus from this site yet." | paste text (Phase 4) |
-| `MenuFetch.backendUnreachable` | adapter, any exception reaching the backend itself (D11; #278); a 4xx from a backend website route naming none of its reasons, such as a missing route (#284) | "KetoClub's server could not be reached, so the menu could not be read." | retry, or unset the backend define |
+| `MenuFetch.backendUnreachable` | adapter, any exception reaching the backend itself (D11; #278); a 4xx from a backend website route naming none of its reasons, such as a missing route (#284). When nothing answered and `Connectivity` says the device is offline, `BackendMenuAdapter` reports `offline` instead (#637, #700) | "KetoClub's server could not be reached, so the menu could not be read." | retry, or unset the backend define |
 | `MenuFetch.backendUnavailable` | backend website routes: a 5xx naming none of the route's reasons — an empty 503 from a server going down, or a proxy's error page (#284, #608). The server answered, so it never reads as "could not be reached"; a fallback chain passes it to the device exactly as `backendUnreachable` | "KetoClub's server is unavailable right now, so the menu could not be read. Try again in a minute." | retry |
 | `MenuFetch.scanNotSaved` | repository, a `MenuSource.scan` ref whose cache entry is gone (D18) | "This pasted menu is no longer saved on this device. Paste it again to analyse it." | back, paste again |
 | `MenuFetch.menuNotFound` | website adapter: no JSON-LD menu, no menu link or PDF, and fewer than three priced dishes that are evidence of a menu (#577); or the text read as reversed Hebrew (D19) | "KetoClub could not find a menu it can read on {site}." | back, paste another link |
@@ -2310,7 +2310,7 @@ languages. Collapsing reasons is a bug.
 | `MenuFetch.websiteRefused` | website fetch: the site answered and turned the reader away — a 401, 403, 429 or 451, or a bot protection's challenge (`cf-mitigated: challenge`) on the page or in place of its `robots.txt`; `siteRefused` on the wire (#617) | "{site} turned KetoClub's request away, so its menu cannot be read from the site. …" | back |
 | `MenuFetch.websiteTooLarge` | website fetch: a page over 2 MiB or a PDF over 3 MiB (D19) | "The menu on {site} is too large for KetoClub to read." | back |
 | `MenuFetch.websiteRateLimited` | backend website route: the per-host limit, 429 `siteRateLimited` (D19; #284) | "KetoClub read {site} a moment ago. Wait a minute, then try again." | retry |
-| `MenuFetch.backendRateLimited` | backend website routes: this install's limit, 429 `rateLimited` (#284); a fallback chain passes it to the device | "KetoClub's server has had many requests from this device in the last minute. Wait a minute, then try again." | retry |
+| `MenuFetch.backendRateLimited` | backend website routes: this install's limit, any 429 naming no site budget (#284, #700); a fallback chain passes it to the device | "KetoClub's server has had many requests from this device in the last minute. Wait a minute, then try again." | retry |
 | `MenuFetch.websitePdfUnread` | website adapter: a PDF menu the vision path could not read, was not allowed to, or found nothing in (D19, D15). `MenuFetchFailed.pdfFailure` carries the vision path's `Analysis` reason when known, and the copy names it (#284) | "The menu on {site} is a PDF, which only AI analysis can read." + one sentence per cause (offline, consent, key missing or rejected, …); with no known cause, "…and it could not be read now. Check AI analysis in Settings, then try again." | retry, settings |
 | `MenuFetch.notARestaurant` | Wolt adapter and `/v1/venue-menus` (422): the venue is a shop, its assortment `loading_strategy: partial` (#476) | "{platform} lists this place as a shop, not a restaurant, so there is no menu for KetoClub to read." | back to Explore |
 | `MenuFetch.websitePageNotFound` | website fetchers (direct 404/410, backend wire `notFound`): the site's page does not exist (#637); kept apart from the platform's `notFound` | "Page not found on {site}. Check the address." | paste or scan, back to Explore |
@@ -3904,7 +3904,8 @@ every platform, and keeps the Dart code as its fallback. Nine decisions:
    they return an analysis (the menu and the analysis without `options`, keyed
    by venue, never by install id; a store failure is logged and swallowed).
    As in D24's client rule, only a model analysis is stored: a rules result
-   refreshes the menu but never replaces a stored model analysis.
+   never replaces a stored model analysis, nor the menu that analysis
+   describes (#688: a stored menu and its analysis are replaced together).
    `MenuFetched.analysis` tells `MenuController.open` the analysis arrived with
    the fetch, so it uploads nothing unless a model analysis was freshly made
    on the device in the same open. `/v1/classify`, `/v1/text-menu` and `/v1/scan`

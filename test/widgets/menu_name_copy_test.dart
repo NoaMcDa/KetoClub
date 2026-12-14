@@ -74,9 +74,27 @@ void main() {
       expect(menuName(_scan, _en), _en.sourceScanOrPaste);
     });
 
-    test('a website by its host, a platform by its reference', () {
+    test('a website by its host, a platform by its reference: a Wolt slug '
+        'in words (#695), a 10bis id as it is', () {
       expect(menuName(_site, _en), 'cafe-noir.co.il');
-      expect(menuName(_wolt, _en), 'inventa');
+      expect(menuName(_wolt, _en), 'Inventa');
+      expect(
+        menuName(
+          const VenueRef(
+            source: MenuSource.wolt,
+            platformId: 'bon-bon-hertzliya',
+          ),
+          _en,
+        ),
+        'Bon Bon Hertzliya',
+      );
+      expect(
+        menuName(
+          const VenueRef(source: MenuSource.tenbis, platformId: '12'),
+          _en,
+        ),
+        '12',
+      );
     });
   });
 

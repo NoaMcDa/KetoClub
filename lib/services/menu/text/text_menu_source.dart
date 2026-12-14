@@ -42,7 +42,8 @@ import 'package:ketoclub/utils/text_normaliser.dart';
 ///   a number (`1.`, `2)`), or any run of symbols (`•`, `*`, `▪️`, `🔸`)
 ///   (#282).
 /// - A price is stripped: a trailing one ([pastedPriceSuffix]: `45`,
-///   `45 ₪`, `48 ש"ח`, `(128)`, `........ 48`, `48/56`), a leading one
+///   `45 ₪`, `48 ש"ח`, `(128)`, `........ 48`, `48/56`, `140 🔥`), a
+///   leading one
 ///   ([pastedPricePrefix]: `45 Pasta`, `₪38 Omelette`) and a size's one
 ///   ([pastedSizedPrice]). A line that was only a price disappears. Prices
 ///   never reach a dish, so none can reach a prompt or a card. A clock time
@@ -110,13 +111,14 @@ import 'package:ketoclub/utils/text_normaliser.dart';
 ///   paste, an unpriced short line (at most [pastedHeaderMaxWords] words,
 ///   no digits) whose next line is priced is a header (#479). A paste
 ///   without prices never reaches this rule.
-/// - A short line (at most [pastedHeaderMaxWords] words, no digits) that
-///   stands alone, with a blank line (or the start of the text) before it
-///   and a blank line and then more text after it, is a section header
-///   too. Standing alone matters: the last dish of a group is also
-///   followed by a blank line, but has a dish right above it. When every
-///   line of the paste is separated from the next by a blank one, this
-///   rule is off, since otherwise every dish would read as a header.
+/// - A short unpriced line (at most [pastedHeaderMaxWords] words, no
+///   digits) that stands alone, with a blank line (or the start of the
+///   text) before it and a blank line and then more text after it, is a
+///   section header too. Standing alone matters: the last dish of a group
+///   is also followed by a blank line, but has a dish right above it. A
+///   line that lost a price is a dish, never such a header (#696). When
+///   every line of the paste is separated from the next by a blank one,
+///   this rule is off, since otherwise every dish would read as a header.
 /// - Every other line is a dish: `price: 0`, no options, id `p1..pN` in
 ///   line order. At most [maxAnalysedDishes] dishes are kept.
 ///
@@ -323,7 +325,8 @@ abstract final class TextMenuSource {
         }
       }
 
-      if (blankRuleOn && _isShortHeader(cleaned, lines, i)) {
+      // A line that carried a price is a dish, never a header (#696).
+      if (blankRuleOn && !line.priced && _isShortHeader(cleaned, lines, i)) {
         startCategory(cleaned);
         continue;
       }

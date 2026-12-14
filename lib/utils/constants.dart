@@ -1596,6 +1596,10 @@ const List<String> nonKetoBasesHe = <String>[
   // two commonest particles (and, in) are spelled out instead.
   'חלבה', 'וחלבה', 'בחלבה',
   'חלה', 'בייגל', 'קרואסון', 'דונאט', 'לביבות', 'ניוקי בטטה',
+  // Issue #694: the geresh plural a menu writes "חלה'ס עוף" with. The
+  // normaliser deletes the geresh, so this is the one word `חלהס`, which
+  // `חלה` (strict on the right) never matches. Prefix-free like `חלה`.
+  "חלה'ס", "בייגל'ס",
 
   // #12 audit additions (agent 1D): these English triggers had no Hebrew
   // counterpart at all — the exact silent-vocabulary-gap failure mode
@@ -1660,7 +1664,7 @@ const List<String> nonKetoBasesHe = <String>[
   // is red as the dish and guarded where it is sugar-free, dark or a
   // sauce; `מוס` is guarded against the savoury mousses (see
   // [ketoQualifierGuardsHe]). `חלת`/`חלות` are `חלה`'s construct and
-  // plural, prefix-free like it.
+  // plural, prefix-free like it (issue #694: `מחלת`, `מחלות`, `החלת`).
   'שוקולד', "פאדג'", 'סוכריות', 'סוכריה', 'סוכרייה', 'טראפלס',
   'פרלינים', 'פרלין', 'פחזניות', 'פחזנית', 'בוואריה', 'קדאיף', 'פנקוטה',
   'פנה קוטה', 'מוס', 'גביע', 'גביעים', 'גביעי', 'ביסקיט', 'ביסקוויט',
@@ -2755,6 +2759,9 @@ const Map<String, String> nonKetoBaseLabelsHe = <String, String>{
   // Issue #469: construct and plural forms read as the dish.
   'חלת': 'חלה',
   'חלות': 'חלה',
+  // Issue #694: the geresh plural reads as the bread itself.
+  "חלה'ס": 'חלה',
+  "בייגל'ס": 'בייגל',
   'גביעים': 'גביע',
   'גביעי': 'גביע',
   // Issue #525: a coating is what `why` names; the other forms read as
@@ -3773,7 +3780,8 @@ const String priceCurrencySource =
 /// optional opening parenthesis and leading currency, the number (`45`,
 /// `45.90`, `45,90`, `32.-`), more numbers after a `/` (`48/56`), an
 /// optional trailing currency ([priceCurrencySource]) and closing
-/// parenthesis, anchored at the end of the line.
+/// parenthesis, and any trailing symbols ([pastedPriceTrailerSource],
+/// `140 🔥`), anchored at the end of the line.
 ///
 /// A bare trailing number counts as a price, so `Steak 300` loses its
 /// `300`; that is the deliberate trade for never letting a price into the
@@ -3795,9 +3803,24 @@ final RegExp pastedPriceSuffix = RegExp(
   '(?:$priceCurrencySource'
   r'\s*)?(?<!\d:)\d+(?:[.,]\d{1,2})?(?:[.,]-)?(?:\s*/\s*\d+(?:[.,]\d{1,2})?)*(?:\s*'
   '$priceCurrencySource'
-  r')?(?:\s*\))?\s*$',
+  r')?(?:\s*\))?(?:\s*'
+  '$pastedPriceTrailerSource'
+  r')*\s*$',
   caseSensitive: false,
 );
+
+/// One symbol a pasted price may be followed by (#697): an emoji or
+/// pictograph, as menus copied from Instagram or WhatsApp put after a
+/// price (`Steak 140 🔥`, `Salad 48 ✨`, `Soup 32 ⭐️`), with the joiner,
+/// keycap and variation-selector marks emoji are built from. The pattern
+/// it sits in is not a unicode one, so an emoji from the supplementary
+/// planes (U+1F000 to U+1FBFF) is spelled as its two UTF-16 code units.
+/// A symbol never makes a line priced on its own: it is stripped only
+/// after a price.
+const String pastedPriceTrailerSource =
+    r'(?:[\u00A9\u00AE\u203C\u2049\u2122\u2139\u2190-\u21FF\u2300-\u23FF'
+    r'\u25A0-\u27BF\u2900-\u297F\u2B00-\u2BFF\u3030\u303D\u3297\u3299'
+    r'\u200D\u20E3\uFE0E\uFE0F]|[\uD83C-\uD83E][\uDC00-\uDFFF])';
 
 /// A price a pasted line starts with (`45 Pasta`, `₪38 Omelette`,
 /// `NIS 64 Burger`), for `TextMenuSource` to strip (#282): a currency and
