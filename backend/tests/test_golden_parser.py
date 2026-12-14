@@ -178,7 +178,15 @@ def test_a_lone_surrogate_in_the_reply_never_raises() -> None:
 
 @pytest.mark.parametrize(
     "body",
-    ["", "{", '{"dishes": [Infinity]}', '{"dishes": -Infinity}', "[" * 100_000],
+    [
+        "",
+        "{",
+        '{"dishes": [Infinity]}',
+        '{"dishes": -Infinity}',
+        # A short id: pytest puts the id in PYTEST_CURRENT_TEST, which
+        # Windows caps at 32,767 characters (#691).
+        pytest.param("[" * 100_000, id="deep-brackets"),
+    ],
 )
 def test_malformed_json_is_a_bad_response(body: str) -> None:
     result = parse(
