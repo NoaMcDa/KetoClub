@@ -10683,6 +10683,30 @@
   },
   {
     "containsHebrew": true,
+    "in": "חלה'ס",
+    "isRemovalOptionValue": false,
+    "normalised": "חלהס",
+    "words": [
+      "חלהס"
+    ],
+    "wordsMin3": [
+      "חלהס"
+    ]
+  },
+  {
+    "containsHebrew": true,
+    "in": "בייגל'ס",
+    "isRemovalOptionValue": false,
+    "normalised": "בייגלס",
+    "words": [
+      "בייגלס"
+    ],
+    "wordsMin3": [
+      "בייגלס"
+    ]
+  },
+  {
+    "containsHebrew": true,
     "in": "פיש אנד צ'יפס",
     "isRemovalOptionValue": false,
     "normalised": "פיש אנד ציפס",

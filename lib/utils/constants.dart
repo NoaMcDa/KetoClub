@@ -1223,6 +1223,10 @@ const List<String> nonKetoBasesHe = <String>[
   // two commonest particles (and, in) are spelled out instead.
   'חלבה', 'וחלבה', 'בחלבה',
   'חלה', 'בייגל', 'קרואסון', 'דונאט', 'לביבות', 'ניוקי בטטה',
+  // Issue #694: the geresh plural a menu writes "חלה'ס עוף" with. The
+  // normaliser deletes the geresh, so this is the one word `חלהס`, which
+  // `חלה` (strict on the right) never matches. Prefix-free like `חלה`.
+  "חלה'ס", "בייגל'ס",
 
   // #12 audit additions (agent 1D): these English triggers had no Hebrew
   // counterpart at all — the exact silent-vocabulary-gap failure mode
@@ -1287,7 +1291,7 @@ const List<String> nonKetoBasesHe = <String>[
   // is red as the dish and guarded where it is sugar-free, dark or a
   // sauce; `מוס` is guarded against the savoury mousses (see
   // [ketoQualifierGuardsHe]). `חלת`/`חלות` are `חלה`'s construct and
-  // plural, prefix-free like it.
+  // plural, prefix-free like it (issue #694: `מחלת`, `מחלות`, `החלת`).
   'שוקולד', "פאדג'", 'סוכריות', 'סוכריה', 'סוכרייה', 'טראפלס',
   'פרלינים', 'פרלין', 'פחזניות', 'פחזנית', 'בוואריה', 'קדאיף', 'פנקוטה',
   'פנה קוטה', 'מוס', 'גביע', 'גביעים', 'גביעי', 'ביסקיט', 'ביסקוויט',
@@ -2188,6 +2192,9 @@ const Map<String, String> nonKetoBaseLabelsHe = <String, String>{
   // Issue #469: construct and plural forms read as the dish.
   'חלת': 'חלה',
   'חלות': 'חלה',
+  // Issue #694: the geresh plural reads as the bread itself.
+  "חלה'ס": 'חלה',
+  "בייגל'ס": 'בייגל',
   'גביעים': 'גביע',
   'גביעי': 'גביע',
 };

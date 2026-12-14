@@ -27640,6 +27640,114 @@
     },
     {
       "match": {
+        "baseLabel": "חלה",
+        "instructions": [],
+        "isNonKeto": true,
+        "kind": "red"
+      },
+      "text": "חלה'ס"
+    },
+    {
+      "match": {
+        "baseLabel": "חלה",
+        "instructions": [],
+        "isNonKeto": true,
+        "kind": "red"
+      },
+      "text": "סלמון על הגריל עם חלה'ס להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם החלה'ס להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם ובחלה'ס להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם ושהחלה'ס להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם חלה'סי להיום"
+    },
+    {
+      "match": {
+        "baseLabel": "בייגל",
+        "instructions": [],
+        "isNonKeto": true,
+        "kind": "red"
+      },
+      "text": "בייגל'ס"
+    },
+    {
+      "match": {
+        "baseLabel": "בייגל",
+        "instructions": [],
+        "isNonKeto": true,
+        "kind": "red"
+      },
+      "text": "סלמון על הגריל עם בייגל'ס להיום"
+    },
+    {
+      "match": {
+        "baseLabel": "בייגל",
+        "instructions": [],
+        "isNonKeto": true,
+        "kind": "red"
+      },
+      "text": "סלמון על הגריל עם הבייגל'ס להיום"
+    },
+    {
+      "match": {
+        "baseLabel": "בייגל",
+        "instructions": [],
+        "isNonKeto": true,
+        "kind": "red"
+      },
+      "text": "סלמון על הגריל עם ובבייגל'ס להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם ושהבייגל'ס להיום"
+    },
+    {
+      "match": {
+        "baseLabel": null,
+        "instructions": [],
+        "isNonKeto": false,
+        "kind": "green"
+      },
+      "text": "סלמון על הגריל עם בייגל'סי להיום"
+    },
+    {
+      "match": {
         "baseLabel": "דג מצופה",
         "instructions": [],
         "isNonKeto": true,
@@ -32485,19 +32593,19 @@
     },
     {
       "match": {
-        "baseLabel": "חלה",
+        "baseLabel": null,
         "instructions": [],
-        "isNonKeto": true,
-        "kind": "red"
+        "isNonKeto": false,
+        "kind": "green"
       },
       "text": "סלמון על הגריל עם החלת להיום"
     },
     {
       "match": {
-        "baseLabel": "חלה",
+        "baseLabel": null,
         "instructions": [],
-        "isNonKeto": true,
-        "kind": "red"
+        "isNonKeto": false,
+        "kind": "green"
       },
       "text": "סלמון על הגריל עם ובחלת להיום"
     },
@@ -32539,19 +32647,19 @@
     },
     {
       "match": {
-        "baseLabel": "חלה",
+        "baseLabel": null,
         "instructions": [],
-        "isNonKeto": true,
-        "kind": "red"
+        "isNonKeto": false,
+        "kind": "green"
       },
       "text": "סלמון על הגריל עם החלות להיום"
     },
     {
       "match": {
-        "baseLabel": "חלה",
+        "baseLabel": null,
         "instructions": [],
-        "isNonKeto": true,
-        "kind": "red"
+        "isNonKeto": false,
+        "kind": "green"
       },
       "text": "סלמון על הגריל עם ובחלות להיום"
     },
