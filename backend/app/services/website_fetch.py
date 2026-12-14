@@ -10,6 +10,9 @@ stays in ``app.services.website``.
 
 - **The install's budget** (``website_install_limiter``), once per call, so
   the route is no open proxy: a link hop is a second call and a second spend.
+  It is spent only once the pasted URL has passed the checks below (its
+  form, and its host resolving to public addresses only), so a URL refused
+  before any fetch costs nothing (#690).
 - **One deadline** (``WEBSITE_FETCH_DEADLINE_SECONDS``) for the whole call:
   every hop, its ``robots.txt`` and every body read (#269). The 15 s read
   timeout bounds one read only, so a server dripping a byte at a time could
@@ -112,14 +115,21 @@ async def fetch_document(
     ``timeout``.
     """
     install_limiter: RateLimiter = request.app.state.website_install_limiter
-    if not install_limiter.allow(install_id):
-        raise BackendError(429, "rateLimited")
+
+    def spend_install_budget() -> None:
+        if not install_limiter.allow(install_id):
+            raise BackendError(429, "rateLimited")
 
     deadline: float = request.app.state.settings.WEBSITE_FETCH_DEADLINE_SECONDS
     host = checked_host(url)
     try:
         with anyio.fail_after(deadline):
-            return await _follow(request, url, judge_page=judge_page)
+            return await _follow(
+                request,
+                url,
+                judge_page=judge_page,
+                before_first_fetch=spend_install_budget,
+            )
     except TimeoutError:
         # The host of the hop that ran out of time is not tracked; the
         # pasted one names the fetch well enough for the log.
@@ -127,11 +137,23 @@ async def fetch_document(
         raise BackendError(504, "timeout") from None
 
 
-async def _follow(request: Request, url: str, *, judge_page: bool) -> WebsiteDocument:
-    for _ in range(MAX_REDIRECTS + 1):
+async def _follow(
+    request: Request,
+    url: str,
+    *,
+    judge_page: bool,
+    before_first_fetch: Callable[[], None],
+) -> WebsiteDocument:
+    """``url``'s document, following redirects. ``before_first_fetch`` runs
+    once, after the pasted URL's own checks and before anything is fetched
+    (robots.txt included), so a URL refused by those checks spends no
+    budget (#690)."""
+    for hop in range(MAX_REDIRECTS + 1):
         host = checked_host(url)
         try:
             await _require_public(request, host)
+            if hop == 0:
+                before_first_fetch()
             await _require_robots_allow(request, url, host)
             _require_host_budget(request, host)
             response = await _fetch(request, url)

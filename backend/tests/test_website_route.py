@@ -376,6 +376,34 @@ def test_the_per_install_limit_refuses(settings: Settings) -> None:
         assert _reason(_post(client)) == "rateLimited"
 
 
+def test_a_refused_url_spends_no_install_budget(settings: Settings) -> None:
+    """#690: a URL refused before any fetch never counts against the
+    install's bucket, so a run of them is never throttled and a good URL
+    after them is still fetched."""
+    settings.WEBSITE_RATE_LIMIT_PER_MINUTE = 1
+    app = _build(
+        settings,
+        {"localhost": ["127.0.0.1"], "169.254.169.254": ["169.254.169.254"]},
+    )
+    refused = [
+        "http://localhost/",
+        "http://169.254.169.254/latest/meta-data/",
+        "file:///etc/passwd",
+        "ftp://x/",
+        "https://cafe.example:8080/",
+    ]
+    with TestClient(app) as client, respx.mock(assert_all_called=False) as web:
+        _no_robots(web)
+        web.get(_HOME).mock(return_value=_html())
+        for _ in range(3):
+            for url in refused:
+                response = _post(client, url)
+                assert response.status_code == 400
+                assert _reason(response) == "invalidUrl"
+        assert _post(client).status_code == 200
+        assert _reason(_post(client)) == "rateLimited"
+
+
 def test_a_declared_oversize_body_is_refused(
     site_client: TestClient, web: respx.MockRouter
 ) -> None:
