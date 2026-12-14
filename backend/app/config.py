@@ -573,6 +573,17 @@ class Settings(BaseSettings):
     # Content-Length and the body actually read. Over it → 413
     # payloadTooLarge before any parsing.
     CLASSIFY_MAX_BODY_BYTES: int = 786_432
+    # Largest POST /v1/text-menu body in bytes (1.25 MiB, #689): the text's
+    # 100,000 characters, even each one JSON-escaped as a surrogate pair
+    # (12 bytes), plus the options. Over it → 413 payloadTooLarge before
+    # any parsing.
+    TEXT_MENU_MAX_BODY_BYTES: int = 1_310_720
+    # Largest body in bytes (64 KiB, #689) of a POST route whose body is a
+    # short query or a URL and its options: /v1/places/search,
+    # /v1/website/fetch and /v1/website-menu. A 2,048-character URL, every
+    # character JSON-escaped, is well under it. Over it → 413
+    # payloadTooLarge before any parsing.
+    QUERY_MAX_BODY_BYTES: int = 65_536
 
     @property
     def allowed_hosts(self) -> list[str]:

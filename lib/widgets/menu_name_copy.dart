@@ -18,12 +18,14 @@ import 'package:ketoclub/services/venue/venue_ref_resolver.dart';
 import 'package:ketoclub/state/menu_controller.dart';
 import 'package:ketoclub/utils/direction_isolate.dart';
 import 'package:ketoclub/utils/menu_name.dart';
+import 'package:ketoclub/utils/venue_route.dart';
 
 /// The name [ref]'s menu goes by (issue #609): [name] when it has a
 /// non-blank one; else, for a pasted or scanned menu, its first dishes
 /// ([firstDishNames], with an ellipsis when [dishCount] says it lists
 /// more), or what its [origin] is called when none is known; a website's
-/// host; and a platform menu's reference.
+/// host; and a platform menu's reference, a Wolt slug in words
+/// ([unnamedVenueName], issue #695).
 String menuName(
   VenueRef ref,
   AppLocalizations l10n, {
@@ -41,7 +43,7 @@ String menuName(
     MenuSource.wolt ||
     MenuSource.tenbis ||
     MenuSource.tabit ||
-    MenuSource.ontopo => ref.platformId,
+    MenuSource.ontopo => unnamedVenueName(ref),
   };
 }
 

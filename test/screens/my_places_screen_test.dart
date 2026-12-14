@@ -229,10 +229,11 @@ void main() {
 
       // Assert
       expect(find.text(_en.myPlacesDishesEmpty), findsOneWidget);
-      // A place with no name is named by its reference.
+      // A place with no name is named by its reference, a Wolt slug in
+      // words (#695).
       await tester.tap(find.text(_en.myPlacesChipLiked));
       await tester.pumpAndSettle();
-      expect(find.text('grill'), findsOneWidget);
+      expect(find.text('Grill'), findsOneWidget);
     });
 
     testWidgets('a liked scan with no name is "a menu you opened"', (

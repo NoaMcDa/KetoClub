@@ -10,6 +10,7 @@ import json
 import logging
 from collections.abc import Iterator
 from contextlib import contextmanager
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -45,15 +46,20 @@ def _dish(dish_id: str, name: str) -> dict[str, Any]:
         "id": dish_id,
         "name": name,
         "description": "",
-        "price": 50,
+        "price": 50.0,
         "options": [],
+        "page": None,
     }
+
+
+_PENDING = {"source": "scan", "platformId": "pending"}
+"""The placeholder ``venueRef`` :func:`_store` replaces with the key's."""
 
 
 def _menu() -> dict[str, Any]:
     """Three mains and a drink, in Hebrew (a language the server serves)."""
     return {
-        "venueRef": {"source": "scan", "platformId": "pending"},
+        "venueRef": dict(_PENDING),
         "currency": "ILS",
         "fetchedAt": "2026-12-01T12:00:00.000Z",
         "categories": [
@@ -68,6 +74,7 @@ def _menu() -> dict[str, Any]:
             },
             {"id": "c2", "name": "שתייה", "dishes": [_dish("d4", "קוקה קולה")]},
         ],
+        "venueName": None,
     }
 
 
@@ -151,6 +158,12 @@ def _store(
     if at is not None:
         body["latitude"], body["longitude"] = at
     body.update(extra)
+    if isinstance(body["menu"], dict) and body["menu"].get("venueRef") == _PENDING:
+        # The menu is this venue's, as the app sends it (#688).
+        body["menu"] = {
+            **body["menu"],
+            "venueRef": {"source": source, "platformId": platform_id.strip()},
+        }
     response: httpx.Response = client.post("/v1/menus", json=body, headers=_HEADERS)
     return response
 
@@ -261,13 +274,25 @@ def test_a_restaurant_with_no_readable_analysis_has_no_score(
 ) -> None:
     _store(client, "scan/none", analysis=None)
     # #557: an engine this server no longer has is served as no analysis.
-    _store(
-        client,
-        "scan/llm",
-        analysis=_analysis("orderAsIs", engine={"kind": "llm", "model": "x"}),
-    )
+    # No upload can store one any more (#688), so these rows are written as
+    # an older server wrote them, and an upload of them is a 422.
+    llm = _analysis("orderAsIs", engine={"kind": "llm", "model": "x"})
     # An analysis that does not read as the Dart MenuAnalysed.
-    _store(client, "scan/odd", analysis={"score": 9, "dishes": []})
+    odd = {"score": 9, "dishes": []}
+    for platform_id, analysis in (("scan/llm", llm), ("scan/odd", odd)):
+        assert _store(client, platform_id, analysis=analysis).status_code == 422
+        menu_store.upsert(
+            _engine(client),
+            source="scan",
+            platform_id=platform_id,
+            venue_name=f"Restaurant {platform_id}",
+            city="תל אביב",
+            menu=_menu(),
+            analysis=analysis,
+            now=datetime(2026, 12, 1, 12, 0, tzinfo=UTC),
+            latitude=_TEL_AVIV[0],
+            longitude=_TEL_AVIV[1],
+        )
 
     restaurants = _area(client).json()["restaurants"]
 
@@ -404,7 +429,10 @@ def test_one_restaurant_carries_its_menu_and_analysis(client: TestClient) -> Non
 
     assert response.status_code == 200
     body = response.json()
-    assert body["menu"] == _menu()
+    assert body["menu"] == {
+        **_menu(),
+        "venueRef": {"source": "scan", "platformId": "scan/abc"},
+    }
     assert body["analysis"] == _MIXED
     assert body["score"] == 4.2
     assert body["counts"] == {

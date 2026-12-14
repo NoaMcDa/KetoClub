@@ -1,3 +1,5 @@
+import 'dart:ui' show Tristate;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -113,21 +115,21 @@ void main() {
       expect(field().text, '');
     });
 
-    testWidgets('is one text field to a screen reader, named once '
-        '(issue #642)', (tester) async {
+    testWidgets('is one enabled text field to a screen reader, named once '
+        '(issues #642, #692)', (tester) async {
       // Arrange
       final handle = tester.ensureSemantics();
       await _pump(tester, MenuSearchField(onChanged: (_) {}));
 
-      // Assert: one text-field node, labelled once, the hint not read.
+      // Assert: one text-field node, enabled, labelled once, the hint
+      // not read on top of the label.
       final fields = find.semantics.byPredicate(
         (node) => node.getSemanticsData().flagsCollection.isTextField,
       );
       expect(fields, findsOne);
-      expect(
-        fields.evaluate().single.getSemanticsData().label,
-        _en.menuSearchSemanticLabel,
-      );
+      final data = fields.evaluate().single.getSemanticsData();
+      expect(data.flagsCollection.isEnabled, Tristate.isTrue);
+      expect(data.label, _en.menuSearchSemanticLabel);
       expect(find.text(_en.menuSearchHint), findsOneWidget);
       handle.dispose();
     });
@@ -240,6 +242,33 @@ void main() {
         // Assert
         expect(changes, isEmpty);
       });
+    });
+
+    testWidgets('keeps the text beside it out of its label, as the legend '
+        'sits below it behind Filters (issue #692)', (tester) async {
+      // Arrange: the field above a block of text, inside one parent that
+      // forms no node of its own, the shape of the Filters row's child.
+      const legend = 'Green: order as it is. Red: skip it.';
+      final handle = tester.ensureSemantics();
+      await _pump(
+        tester,
+        Column(
+          children: [
+            MenuSearchField(onChanged: (_) {}),
+            const Text(legend),
+          ],
+        ),
+      );
+
+      // Assert: still one text field, and the legend is its own text.
+      final fields = find.semantics.byPredicate(
+        (node) => node.getSemanticsData().flagsCollection.isTextField,
+      );
+      expect(fields, findsOne);
+      final label = fields.evaluate().single.getSemanticsData().label;
+      expect(label, isNot(contains(legend)));
+      expect(find.semantics.byLabel(legend), findsOne);
+      handle.dispose();
     });
   });
 }

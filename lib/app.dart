@@ -656,6 +656,10 @@ final RegExp _brokenEscape = RegExp('%(?![0-9A-Fa-f]{2})');
 /// escapes are not valid UTF-8 (a website-menu link cut mid-character), is
 /// null like any other unknown path, so the app opens on its not-found
 /// page (issue #595) rather than failing to build its first route.
+///
+/// A platform id of the wrong shape (a 10bis id that is not a number) is
+/// kept: the 10bis adapter answers it `notFound` without a request, so the
+/// menu screen tells the user the link is wrong (issue #693).
 VenueRef? venueRefFromPath(String path) {
   if (path.startsWith(_websiteRoutePrefix)) {
     final address = _websiteAddressFrom(

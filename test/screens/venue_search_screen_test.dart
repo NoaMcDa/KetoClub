@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/models/analysis.dart';
@@ -20,6 +21,7 @@ import 'package:ketoclub/utils/constants.dart';
 import 'package:ketoclub/utils/known_places.dart';
 import 'package:ketoclub/utils/venue_route.dart';
 import 'package:ketoclub/widgets/app_notice.dart';
+import 'package:ketoclub/widgets/app_shell.dart';
 import 'package:ketoclub/widgets/content_direction.dart';
 import 'package:ketoclub/widgets/content_width.dart';
 import 'package:ketoclub/widgets/failure_copy.dart';
@@ -40,11 +42,12 @@ import '../fakes/fake_menu_repository.dart';
 import '../fakes/fake_settings_store.dart';
 import '../fakes/fake_venue_search_service.dart';
 import '../fakes/fake_visit_history_store.dart';
+import '../fakes/focus_ring_probe.dart';
 
 /// Gives the test a surface tall enough that a short venue list is laid
 /// out in full, the same helper `menu_screen_test.dart` uses.
-void _useTallSurface(WidgetTester tester) {
-  tester.view.physicalSize = const Size(800, 2400);
+void _useTallSurface(WidgetTester tester, {Size size = const Size(800, 2400)}) {
+  tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
@@ -65,8 +68,20 @@ Future<void> _pump(
   LocationService? locationService,
   bool autofocusSearch = false,
   bool backendConfigured = false,
+  Size? surface,
+  bool inShell = false,
 }) {
-  _useTallSurface(tester);
+  if (surface == null) {
+    _useTallSurface(tester);
+  } else {
+    _useTallSurface(tester, size: surface);
+  }
+  final screen = VenueSearchScreen(
+    autofocusSearch: autofocusSearch,
+    backendConfigured: backendConfigured,
+    connectivity: connectivity ?? FakeConnectivity(),
+    locationService: locationService ?? FakeLocationService(),
+  );
   return tester.pumpWidget(
     ChangeNotifierProvider<VenueSearchController>.value(
       value: controller,
@@ -75,12 +90,9 @@ Future<void> _pump(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         locale: locale,
-        home: VenueSearchScreen(
-          autofocusSearch: autofocusSearch,
-          backendConfigured: backendConfigured,
-          connectivity: connectivity ?? FakeConnectivity(),
-          locationService: locationService ?? FakeLocationService(),
-        ),
+        home: inShell
+            ? AppShell(currentIndex: AppShell.mapIndex, child: screen)
+            : screen,
         onGenerateRoute: (settings) {
           pushedNames.add(settings.name ?? '');
           pushedArguments?.add(settings.arguments);
@@ -682,6 +694,93 @@ void main() {
       expect(pushedNames, contains('/venue/wolt/salt-stone'));
     });
 
+    testWidgets('on a phone, Tab goes from the chips to the first card, '
+        'then card to card, never by the navigation bar, and Enter opens '
+        'the focused card (issue #699)', (tester) async {
+      // Arrange: more cards than fit on a phone screen, in the app's
+      // shell with its bottom bar.
+      search.queueFound([for (var i = 1; i <= 5; i++) _venue('v$i')]);
+      await _pump(
+        tester,
+        controller: controller,
+        pushedNames: pushedNames,
+        surface: const Size(390, 844),
+        inShell: true,
+      );
+      await locate(tester);
+      String? focusedCard() => FocusManager.instance.primaryFocus?.context
+          ?.findAncestorWidgetOfExactType<VenueCard>()
+          ?.venue
+          .name;
+      bool inBar() =>
+          FocusManager.instance.primaryFocus?.context
+              ?.findAncestorWidgetOfExactType<NavigationBar>() !=
+          null;
+      Future<void> tab({bool back = false}) async {
+        if (back) await tester.sendKeyDownEvent(LogicalKeyboardKey.shift);
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        if (back) await tester.sendKeyUpEvent(LogicalKeyboardKey.shift);
+        await tester.pumpAndSettle();
+      }
+
+      // Act: Tab from the top of the page until a card has the focus.
+      for (var i = 0; i < 20 && focusedCard() == null; i++) {
+        await tab();
+        expect(inBar(), isFalse);
+      }
+
+      // Assert
+      expect(focusedCard(), 'Venue v1');
+
+      // Act & Assert: each Tab is the next card.
+      for (var i = 2; i <= 5; i++) {
+        await tab();
+        expect(focusedCard(), 'Venue v$i');
+      }
+
+      // Act: back to the first card, and Enter.
+      for (var i = 0; i < 4; i++) {
+        await tab(back: true);
+      }
+      expect(focusedCard(), 'Venue v1');
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(pushedNames, contains('/venue/wolt/v1'));
+    });
+
+    testWidgets('"Use my location" draws a focus ring when Tab reaches it '
+        '(issue #699)', (tester) async {
+      // Arrange
+      await _pump(tester, controller: controller, pushedNames: pushedNames);
+      final label = _l10n(tester).discoveryUseLocation;
+      bool focused() =>
+          FocusManager.instance.primaryFocus?.context
+              ?.findAncestorWidgetOfExactType<IconButton>()
+              ?.tooltip ==
+          label;
+
+      // Act
+      for (var i = 0; i < 10 && !focused(); i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+      }
+
+      // Assert
+      expect(focused(), isTrue);
+      expect(
+        focusRingShown(
+          tester,
+          find.ancestor(
+            of: find.byTooltip(label),
+            matching: find.byType(FocusRing),
+          ),
+        ),
+        isTrue,
+      );
+    });
+
     testWidgets('a located list with no address reads "Your location"', (
       tester,
     ) async {
@@ -1133,6 +1232,33 @@ void main() {
       },
     );
 
+    testWidgets(
+      'going offline mid-session brings the banner up with the offline '
+      'failure (issue #700)',
+      (tester) async {
+        // Arrange: online when the screen opens.
+        final connectivity = FakeConnectivity();
+        search.queueFailed(VenueSearchFailureReason.offline);
+        await _pump(
+          tester,
+          controller: controller,
+          pushedNames: pushedNames,
+          connectivity: connectivity,
+        );
+        await tester.pumpAndSettle();
+        final l10n = _l10n(tester);
+        expect(find.text(l10n.offlineBannerMessage), findsNothing);
+
+        // Act: the network drops, then a search fails.
+        connectivity.online = false;
+        await locate(tester);
+
+        // Assert
+        expect(find.text(l10n.offlineBannerMessage), findsOneWidget);
+        expect(find.text(l10n.venueSearchFailedOffline), findsOneWidget);
+      },
+    );
+
     testWidgets('no lastVenue stored shows no Continue row (issue #55)', (
       tester,
     ) async {
@@ -1190,7 +1316,7 @@ void main() {
       final l10n = _l10n(tester);
 
       for (final text in [
-        _continueWith(l10n, 'vitrina'),
+        _continueWith(l10n, 'Vitrina'),
         l10n.discoveryDrinksGuideCard,
       ]) {
         // Assert: the card clips, inside a focus ring.
@@ -1299,10 +1425,11 @@ void main() {
       final l10n = _l10n(tester);
 
       // Act
-      await tester.tap(find.text(_continueWith(l10n, 'vitrina')));
+      await tester.tap(find.text(_continueWith(l10n, 'Vitrina')));
       await tester.pumpAndSettle();
 
-      // Assert: the slug is shown, never recorded as the venue's name.
+      // Assert: the slug in words is shown (#695), never recorded as the
+      // venue's name.
       expect(arguments.last, const VenueOpenHint());
     });
 
@@ -1335,15 +1462,15 @@ void main() {
 
       // Act: open A from the row; while it is open, B becomes the last menu
       // (the menu screen saves it), then come back.
-      await tester.tap(find.text(_continueWith(l10n, 'vitrina')));
+      await tester.tap(find.text(_continueWith(l10n, 'Vitrina')));
       await tester.pumpAndSettle();
       await settingsStore.write(const AppSettings(lastVenue: second));
       tester.state<NavigatorState>(find.byType(Navigator)).pop();
       await tester.pumpAndSettle();
 
       // Assert
-      expect(find.text(_continueWith(l10n, 'ember')), findsOneWidget);
-      expect(find.text(_continueWith(l10n, 'vitrina')), findsNothing);
+      expect(find.text(_continueWith(l10n, 'Ember')), findsOneWidget);
+      expect(find.text(_continueWith(l10n, 'Vitrina')), findsNothing);
     });
 
     testWidgets('the Continue row appears on the way back from the first '
@@ -1368,7 +1495,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Assert
-      expect(find.text(_continueWith(_l10n(tester), 'x1')), findsOneWidget);
+      expect(find.text(_continueWith(_l10n(tester), 'X1')), findsOneWidget);
     });
 
     testWidgets("a Hebrew menu's name stands in an isolate of its own in "

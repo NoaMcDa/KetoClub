@@ -83,6 +83,11 @@ final class TenBisAdapter implements PlatformMenuAdapter {
         reason: MenuFetchFailureReason.blockedByBrowser,
       );
     }
+    if (!TenBisMenuMapper.isRestaurantId(ref.platformId)) {
+      // A non-numeric id names no restaurant; 10bis would only refuse it,
+      // read below as platformChanged (#693).
+      return const MenuFetchFailed(reason: MenuFetchFailureReason.notFound);
+    }
     final uri = Uri.https(
       'www.10bis.co.il',
       '/NextApi/GetRestaurantMenu',

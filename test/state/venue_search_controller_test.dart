@@ -421,17 +421,20 @@ void main() {
         },
       );
 
-      test('load falls back to the platform id when nothing is cached for '
-          'it', () async {
+      test('load falls back to the slug in words when nothing is cached '
+          'for it (#695)', () async {
         // Arrange
-        const ref = VenueRef(source: MenuSource.wolt, platformId: 'vitrina');
+        const ref = VenueRef(
+          source: MenuSource.wolt,
+          platformId: 'bon-bon-hertzliya',
+        );
         await settings.write(const AppSettings(lastVenue: ref));
 
         // Act
         await controller.load();
 
         // Assert
-        expect(controller.lastVenueName, equals('vitrina'));
+        expect(controller.lastVenueName, equals('Bon Bon Hertzliya'));
         // The fallback is for showing, never for passing on (issue #312).
         expect(controller.lastVenueHint, const VenueOpenHint());
       });

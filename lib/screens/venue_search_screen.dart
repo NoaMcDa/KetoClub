@@ -428,7 +428,12 @@ class _VenueSearchScreenState extends State<VenueSearchScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        OfflineBanner(connectivity: widget.connectivity),
+        // Re-checked whenever a search fails or a new one starts, so going
+        // offline mid-session shows the banner beside the failure (#700).
+        OfflineBanner(
+          connectivity: widget.connectivity,
+          recheckToken: controller.failure ?? 0,
+        ),
         if (listsVenues) ...[
           _header(context, l10n, controller),
           const SizedBox(height: 12),
@@ -664,10 +669,17 @@ class _VenueSearchScreenState extends State<VenueSearchScreen> {
           icon: const Icon(Icons.edit_location_alt_outlined),
           onPressed: locating ? null : _chooseLocation,
         ),
-        IconButton.filled(
-          tooltip: l10n.discoveryUseLocation,
-          icon: const Icon(Icons.my_location),
-          onPressed: locating ? null : _locate,
+        // Its own focus overlay is a faint tint on the green fill, so the
+        // keyboard focus gets a ring too (issue #699), drawn in the ink
+        // colour: one in the theme's primary would vanish into the fill.
+        FocusRing(
+          borderRadius: BorderRadius.circular(999),
+          color: Theme.of(context).colorScheme.onSurface,
+          child: IconButton.filled(
+            tooltip: l10n.discoveryUseLocation,
+            icon: const Icon(Icons.my_location),
+            onPressed: locating ? null : _locate,
+          ),
         ),
       ],
     );
@@ -1180,7 +1192,7 @@ class _VenueSearchScreenState extends State<VenueSearchScreen> {
         controller.lastVenueName ??
         (lastVenue.source == MenuSource.scan
             ? l10n.sourceScanOrPaste
-            : lastVenue.platformId);
+            : unnamedVenueName(lastVenue));
     return _linkCard(
       ListTile(
         leading: const Icon(Icons.history),

@@ -60,7 +60,11 @@ def _store(client: TestClient, platform_id: str, at: tuple[float, float]) -> Non
         "platform_id": platform_id,
         "venue_name": platform_id,
         "city": "תל אביב",
-        "menu": menu(),
+        # The menu is this venue's, as the app sends it (#688).
+        "menu": {
+            **menu(),
+            "venueRef": {"source": "scan", "platformId": platform_id},
+        },
         "analysis": MIXED,
         "latitude": at[0],
         "longitude": at[1],

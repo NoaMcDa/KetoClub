@@ -85,6 +85,7 @@ from app.services.classify import (
     scrubbed,
 )
 from app.services.install_id import require_install_id
+from app.services.request_body import json_body_openapi, parse_body, read_capped_body
 from app.services.scan import ScanReader, read_menu
 from app.services.website_fetch import (
     WebsiteDocument,
@@ -246,8 +247,8 @@ async def _store(request: Request, menu: Menu, analysis: MenuAnalysed) -> None:
     if not request.app.state.settings.MENU_STORE_ENABLED:
         return
     # Only an analysis that counts (Keton's) is stored, as the app's own rule
-    # says (D24): a rules result refreshes the menu but never replaces a
-    # stored analysis.
+    # says (D24): a rules result never replaces a stored analysis, nor the
+    # menu that analysis describes (#688).
     shared: dict[str, Any] | None = None
     if counts_as_analysis(analysis.engine):
         shared = model_to_json(analysis)
@@ -276,14 +277,19 @@ async def _store(request: Request, menu: Menu, analysis: MenuAnalysed) -> None:
         status: {"model": ErrorResponse}
         for status in (400, 403, 404, 413, 415, 422, 429, 502, 504)
     },
+    openapi_extra=json_body_openapi(WebsiteMenuRequest),
 )
 async def read_website_menu(
     request: Request,
     response: Response,
-    body: WebsiteMenuRequest,
     install_id: Annotated[str, Depends(require_install_id)],
 ) -> WebsiteMenuResponse:
-    """The menu on the body's site, and its analysis."""
+    """The menu on the body's site, and its analysis. The body is read under
+    ``QUERY_MAX_BODY_BYTES``: over it is 413 ``payloadTooLarge`` (#689)."""
+    raw = await read_capped_body(
+        request, request.app.state.settings.QUERY_MAX_BODY_BYTES
+    )
+    body = parse_body(WebsiteMenuRequest, raw)
     url = body.url.strip()
     ref = website_ref(url)
     if ref is None:

@@ -592,6 +592,8 @@ void main() {
       (502, 'somethingNew', MenuFetchFailureReason.backendUnavailable),
       (404, null, MenuFetchFailureReason.backendUnreachable),
       (422, null, MenuFetchFailureReason.backendUnreachable),
+      // A rate limit naming no reason of this route (issue #700).
+      (429, null, MenuFetchFailureReason.backendRateLimited),
       (500, null, MenuFetchFailureReason.backendUnavailable),
       (503, null, MenuFetchFailureReason.backendUnavailable),
     ];

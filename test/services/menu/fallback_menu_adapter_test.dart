@@ -135,6 +135,8 @@ void main() {
 
     for (final reason in <MenuFetchFailureReason>[
       MenuFetchFailureReason.backendUnreachable,
+      MenuFetchFailureReason.backendUnavailable,
+      MenuFetchFailureReason.backendRateLimited,
       MenuFetchFailureReason.offline,
     ]) {
       test('a primary $reason asks the fallback', () async {

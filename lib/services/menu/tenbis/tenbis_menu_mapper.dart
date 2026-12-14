@@ -93,6 +93,19 @@ abstract final class TenBisMenuMapper {
   /// Israel-only and its payload names none.
   static const String _currency = 'ILS';
 
+  /// A 10bis restaurant id: one to twelve ASCII digits, the shape the
+  /// backend's routes accept (`RESTAURANT_ID_PATTERN`).
+  static final RegExp _restaurantId = RegExp(r'^[0-9]{1,12}$');
+
+  /// Whether [platformId] can name a 10bis restaurant at all (#693).
+  ///
+  /// 10bis ids are numbers, so anything else (a mistyped or truncated
+  /// `/venue/tenbis/abc` link) names no restaurant: the adapters answer
+  /// [MenuFetchFailureReason.notFound] for it without asking anyone,
+  /// rather than send a request the backend refuses with a 422.
+  static bool isRestaurantId(String platformId) =>
+      _restaurantId.hasMatch(platformId);
+
   /// Normalises [json] into a [Menu] for [ref], stamped [fetchedAt].
   ///
   /// Returns [MenuFetchFailed] with [MenuFetchFailureReason.notFound]

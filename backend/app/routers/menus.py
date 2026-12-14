@@ -13,8 +13,12 @@ before anything parses it: over ``MENU_STORE_MAX_BODY_BYTES`` is a 413
 ``payloadTooLarge``. A body that does not validate is FastAPI's usual 422
 and spends no quota. So is a menu in a language no engine answers yet
 (D40: English): 422 ``unsupportedLanguage`` (``otherLanguage`` in neither
-Hebrew nor English, #632), nothing stored. A ``menu`` that
-does not read as a ``Menu`` cannot be judged and is stored as before.
+Hebrew nor English, #632), nothing stored. The ``menu`` and ``analysis``
+are read as the Dart wire models (#688): a malformed one, a menu that is not
+the key's or lists no dish, or an analysis placing a dish the menu does not
+list is a 422, and the analysis is stored without its ``options``. The store
+replaces a menu and its analysis together, so a weaker upload (no analysis
+where one is stored) only counts as a sighting.
 The body may name the restaurant's place (coordinates in Israel, an
 address, a place id; #652), which is what puts it on the map
 (``app.routers.restaurants``, ``app.routers.map_tiles``); the server learns
@@ -40,7 +44,7 @@ from pydantic import ValidationError
 
 from app.errors import BackendError
 from app.keto.language import MenuLanguage, menu_language
-from app.keto.models import Menu
+from app.keto.models import Menu, to_json
 from app.routers.admin import require_admin
 from app.schemas import (
     MENU_STORE_MAX_PLATFORM_ID,
@@ -116,14 +120,9 @@ def _parse(raw: bytes) -> MenuUploadRequest:
         ) from None
 
 
-def _unserved_language(raw_menu: dict[str, Any]) -> MenuLanguage | None:
-    """The language of ``raw_menu`` when it reads as a ``Menu`` in a language
-    no engine answers yet (D40, #632), which the app never uploads; else
-    None. A menu that does not read as one is not judged."""
-    try:
-        menu = Menu.model_validate(raw_menu)
-    except ValidationError:
-        return None
+def _unserved_language(menu: Menu) -> MenuLanguage | None:
+    """The language of ``menu`` when no engine answers it yet (D40, #632),
+    which the app never uploads; else None."""
     language = menu_language(menu)
     return None if serves_language(language) else language
 
@@ -178,6 +177,12 @@ async def _upsert(
 ) -> MenuStoredResponse:
     """Store ``body`` with ``origin`` as its pin's mark: 201 created, 200
     refreshed. Shared by the public upload and the operator's seed."""
+    # The analysis is shared without its ``options`` (the sender's own limit
+    # and toggles), as the app's upload and the D25 routes store it (#688).
+    shared: dict[str, Any] | None = None
+    if body.analysis is not None:
+        shared = to_json(body.analysis)
+        shared.pop("options", None)
     store: Store = request.app.state.store
     try:
         stored = await store.menus.upsert(
@@ -185,8 +190,8 @@ async def _upsert(
             platform_id=body.platform_id,
             venue_name=body.venue_name,
             city=body.city,
-            menu=body.menu,
-            analysis=body.analysis,
+            menu=to_json(body.menu),
+            analysis=shared,
             now=datetime.now(UTC),
             latitude=body.latitude,
             longitude=body.longitude,

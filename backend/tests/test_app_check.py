@@ -33,6 +33,7 @@ from app.services.app_check import (
     well_formed,
 )
 from app.services.metrics import APP_CHECK_STATUSES, Metrics
+from tests.store_support import MIXED, menu
 
 _INSTALL_ID = "0123456789abcdef0123456789abcdef"
 _VALID = "appcheck.header.valid-signature"
@@ -45,8 +46,9 @@ _MENU_BODY: dict[str, Any] = {
     "platform_id": "inventa",
     "venue_name": "Inventa",
     "city": "Tel Aviv",
-    "menu": {"categories": [{"name": "Mains", "dishes": [{"name": "Steak"}]}]},
-    "analysis": {"score": 80, "dishes": []},
+    # The Dart wire models, this venue's menu (#688).
+    "menu": {**menu(), "venueRef": {"source": "website", "platformId": "inventa"}},
+    "analysis": MIXED,
 }
 
 

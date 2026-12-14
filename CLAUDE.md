@@ -837,7 +837,8 @@ The long form is in `HANDOFF.md`; these are the ones that bite while writing cod
   half away from zero, and `Uri.toString()` escapes for website links. Dart is
   the source of truth; the list is in the `backend/app/keto` docstrings.
 - **A fallback chain falls through only when the backend could not answer
-  (D25).** Website menus: `backendUnreachable` and `offline`. Venue search
+  (D25).** Website menus: `backendUnreachable`, `backendUnavailable`,
+  `backendRateLimited` and `offline` (#608, #700). Venue search
   has no chain since D39. Since D32 there is no
   classifier, scan or chat chain: a text menu's `/v1/classify` failure (any
   reason but `noDishesFound` and `unsupportedLanguage`, D40) goes to the

@@ -825,9 +825,10 @@ void main() {
         await _pump(tester, controller);
         await tester.pumpAndSettle();
 
-        // Assert: falls back to the ref's own platform id, never a
-        // placeholder like "Restaurant".
-        expect(find.text(_ref.platformId), findsOneWidget);
+        // Assert: falls back to the ref's own slug in words (#695),
+        // never the raw slug nor a placeholder like "Restaurant".
+        expect(find.text('V1'), findsOneWidget);
+        expect(find.text(_ref.platformId), findsNothing);
         expect(find.text('Restaurant'), findsNothing);
       },
     );
@@ -2722,6 +2723,35 @@ void main() {
       expect(find.text(_en.actionRetry), findsOneWidget);
     });
 
+    testWidgets(
+      'a fetch that fails after the device went offline brings the banner '
+      'up (issue #700)',
+      (tester) async {
+        // Arrange: online when the screen opens; the fetch is held open.
+        final connectivity = FakeConnectivity();
+        final gate = Completer<void>();
+        final repository = FakeMenuRepository()
+          ..loadGate = gate.future
+          ..stub(
+            _ref,
+            const MenuFetchFailed(reason: MenuFetchFailureReason.offline),
+          );
+        final controller = _controllerFor(repository: repository);
+        await _pump(tester, controller, connectivity: connectivity);
+        await tester.pump();
+        expect(find.text(_en.offlineBannerMessage), findsNothing);
+
+        // Act: the network drops, then the fetch fails.
+        connectivity.online = false;
+        gate.complete();
+        await tester.pumpAndSettle();
+
+        // Assert
+        expect(find.text(_en.offlineBannerMessage), findsOneWidget);
+        expect(find.text(_en.fetchFailedOffline), findsOneWidget);
+      },
+    );
+
     testWidgets('the offline banner clears once a retry finds the device back '
         'online (issue #68)', (tester) async {
       // Arrange: offline at first, so the fetch fails and the banner
@@ -3999,10 +4029,10 @@ void main() {
         await tester.pumpAndSettle();
 
         // Assert: the exact text MenuShareText.build produces for the
-        // same inputs the screen itself reads — the pasted ref's own
-        // platform id, since _menuOf never sets venueName.
+        // same inputs the screen itself reads — the pasted ref's slug
+        // in words (#695), since _menuOf never sets venueName.
         final expected = MenuShareText.build(
-          venueName: _ref.platformId,
+          venueName: 'V1',
           menu: menu,
           analysis: analysis,
         );
@@ -4060,7 +4090,7 @@ void main() {
           await tester.pumpAndSettle();
           expect(sharer.shareCalls, hasLength(1));
           return MenuShareText.build(
-            venueName: _ref.platformId,
+            venueName: 'V1',
             menu: menu,
             analysis: analysis,
           );
@@ -5554,7 +5584,7 @@ void main() {
           // and `venue_card_test.dart` already pin for their own screens.
           final context = tester.element(find.byType(MenuScreen));
           expect(Directionality.of(context), ui.TextDirection.rtl);
-          final name = tester.getCenter(find.text('v1'));
+          final name = tester.getCenter(find.text('V1'));
           final score = tester.getCenter(find.byType(KetoScoreBadge));
           expect(score.dx, lessThan(name.dx));
           expect(tester.takeException(), isNull);

@@ -363,14 +363,19 @@ def test_website_menu_names_a_russian_pdf_other_language(
 
 
 def _store(test_client: TestClient, menu: dict[str, Any]) -> httpx.Response:
+    platform_id = "https://bistro.example/menu"
     return test_client.post(
         "/v1/menus",
         json={
             "source": "website",
-            "platform_id": "https://bistro.example/menu",
+            "platform_id": platform_id,
             "venue_name": None,
             "city": None,
-            "menu": menu,
+            # The menu is this venue's, as the app sends it (#688).
+            "menu": {
+                **menu,
+                "venueRef": {"source": "website", "platformId": platform_id},
+            },
             "analysis": None,
         },
         headers=HEADERS,

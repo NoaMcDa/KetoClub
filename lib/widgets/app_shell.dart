@@ -198,6 +198,10 @@ class AppShell extends StatelessWidget {
                     order: const NumericFocusOrder(0),
                     child: FocusTraversalGroup(child: _rail(context, l10n)),
                   ),
+                // One traversal group for the page, so Tab walks the whole
+                // page before it reaches the bar (issue #699): ordered with
+                // the bar, a card below the fold sorted after it and Tab
+                // went card, bar, card through a list.
                 Expanded(
                   key: _bodyKey,
                   child: FocusTraversalOrder(

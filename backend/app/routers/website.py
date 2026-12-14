@@ -33,24 +33,33 @@ from fastapi import APIRouter, Depends, Request
 
 from app.schemas import WebsiteFetchRequest, WebsiteFetchResponse
 from app.services.install_id import require_install_id
+from app.services.request_body import (
+    json_body_openapi,
+    parse_body,
+    read_capped_body,
+)
 from app.services.website_fetch import fetch_document
 
 router = APIRouter()
 
 
-@router.post("/website/fetch")
+@router.post("/website/fetch", openapi_extra=json_body_openapi(WebsiteFetchRequest))
 async def fetch_website(
     request: Request,
     install_id: Annotated[str, Depends(require_install_id)],
-    body: WebsiteFetchRequest,
 ) -> WebsiteFetchResponse:
     """Fetch ``body.url`` (following up to five redirects) as HTML or PDF.
 
     The URL travels in the body rather than the query so the request log,
     which records the route path, never holds it. Every rule above is
     ``app.services.website_fetch.fetch_document``'s, shared with
-    ``POST /v1/website-menu`` (#334).
+    ``POST /v1/website-menu`` (#334). The body is read under
+    ``QUERY_MAX_BODY_BYTES``: over it is 413 ``payloadTooLarge`` (#689).
     """
+    raw = await read_capped_body(
+        request, request.app.state.settings.QUERY_MAX_BODY_BYTES
+    )
+    body = parse_body(WebsiteFetchRequest, raw)
     document = await fetch_document(request, body.url.strip(), install_id)
     if document.kind == "pdf":
         return WebsiteFetchResponse(

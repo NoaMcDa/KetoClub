@@ -7,6 +7,7 @@ from typing import Annotated, Any, Final, Literal, get_args
 
 from pydantic import (
     BaseModel,
+    ConfigDict,
     Field,
     PrivateAttr,
     StrictInt,
@@ -22,6 +23,7 @@ from app.keto.models import (
     WireModel,
 )
 from app.keto.vocabulary import vocabulary
+from app.store.base import PLACE_KEY_PREFIX
 
 
 class HealthResponse(BaseModel):
@@ -167,11 +169,16 @@ class MenuUploadRequest(BaseModel):
     stored row's whole identity. Nothing in the body names the sender, and
     the install id the route requires never reaches the store.
 
-    ``menu`` is the client's normalised menu, stored as-is; its dishes are
-    counted from ``categories[*].dishes``. ``analysis`` is optional, and a
-    top-level numeric ``score`` in it is the only value the backend reads
-    out of it. A null ``venue_name``, ``city`` or ``analysis`` never erases
-    what an earlier upload stored.
+    ``menu`` is the client's normalised menu and ``analysis`` its optional
+    analysis, each read as the Dart wire model (``Menu.toJson``,
+    ``MenuAnalysed.toJson``) and refused when malformed (#688). The menu
+    must be this venue's: its ``venueRef`` source is ``source``, and its
+    ``platformId`` is ``platform_id``, or, when the body names a place,
+    ``platform_id`` is that place's key (``place/<place_id>``, #651). It
+    must list at least one dish, and the analysis may only place dishes the
+    menu lists. The backend reads no score out of the analysis. A null
+    ``venue_name``, ``city`` or ``analysis`` never erases what an earlier
+    upload stored.
 
     ``latitude``/``longitude``, ``address`` and ``place_id`` (#652) name the
     restaurant's place, as the client picked it (#651): the restaurant's
@@ -191,8 +198,8 @@ class MenuUploadRequest(BaseModel):
     platform_id: PlatformId
     venue_name: str | None = Field(default=None, max_length=200)
     city: str | None = Field(default=None, max_length=200)
-    menu: dict[str, Any]
-    analysis: dict[str, Any] | None = None
+    menu: Menu
+    analysis: MenuAnalysed | None = None
     latitude: Latitude | None = None
     longitude: Longitude | None = None
     address: str | None = Field(default=None, max_length=300)
@@ -209,6 +216,23 @@ class MenuUploadRequest(BaseModel):
     def _origin_fits_the_source(self) -> "MenuUploadRequest":
         if self.origin is not None and self.origin not in _ORIGINS[self.source]:
             raise ValueError(f"origin {self.origin} is not a {self.source} origin")
+        return self
+
+    @model_validator(mode="after")
+    def _menu_matches_the_key(self) -> "MenuUploadRequest":
+        ref = self.menu.venue_ref
+        keys = {ref.platform_id}
+        if self.place_id is not None:
+            keys.add(f"{PLACE_KEY_PREFIX}{self.place_id}")
+        if ref.source != self.source or self.platform_id not in keys:
+            raise ValueError("menu.venueRef must be source/platform_id")
+        dish_ids = {dish.id for dish in self.menu.all_dishes()}
+        if not dish_ids:
+            raise ValueError("menu must list at least one dish")
+        if self.analysis is not None and any(
+            dish.dish_id not in dish_ids for dish in self.analysis.dishes
+        ):
+            raise ValueError("analysis places a dish the menu does not list")
         return self
 
 
@@ -554,7 +578,10 @@ class PlaceSearchRequest(BaseModel):
     ``query`` is trimmed before its 2..120 bounds apply and travels in the
     body, so no access-log line carries it. ``language`` picks the names
     Photon answers in: ``he`` (the default) asks for the local names.
+    An unknown field is a 422, as on every other request model (#689).
     """
+
+    model_config = ConfigDict(extra="forbid")
 
     query: Annotated[
         str, StringConstraints(strip_whitespace=True, min_length=2, max_length=120)

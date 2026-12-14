@@ -320,14 +320,21 @@ class _Upload:
                 "origin": self.origin,
             }
         new = dict(old)
-        new["menu_json"] = self.menu_json
-        new["dish_count"] = self.dish_count
+        # The menu and its analysis are replaced together; a weaker upload
+        # only counts as a sighting (#688).
+        if not menu_store.is_weaker_upload(
+            dish_count=self.dish_count,
+            analysis_json=self.analysis_json,
+            stored_dish_count=int(old["dish_count"]),
+            stored_analysis_json=old.get("analysis_json"),
+        ):
+            new["menu_json"] = self.menu_json
+            new["dish_count"] = self.dish_count
+            new["analysis_json"] = self.analysis_json
+            new["score"] = self.score
         for key in ("venue_name", "city", "address", "place_id", "origin"):
             if getattr(self, key) is not None:
                 new[key] = getattr(self, key)
-        if self.analysis_json is not None:
-            new["analysis_json"] = self.analysis_json
-            new["score"] = self.score
         if self.located:
             new["latitude"] = self.latitude
             new["longitude"] = self.longitude

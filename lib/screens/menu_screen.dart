@@ -173,7 +173,7 @@ class MenuScreen extends StatefulWidget {
   ///
   /// Its name is shown in the header when the menu itself names no venue
   /// — which no documented Wolt payload does — ahead of the name the visit
-  /// history remembers and the bare [VenueRef.platformId] slug. Its city
+  /// history remembers and the slug in words ([unnamedVenueName]). Its city
   /// joins the source line. [MenuController.open] records both in the
   /// visit history.
   final VenueOpenHint? hint;
@@ -393,7 +393,9 @@ class _MenuScreenState extends State<MenuScreen> {
               children: [
                 OfflineBanner(
                   connectivity: widget.connectivity,
-                  recheckToken: _recheckToken,
+                  // A failed fetch re-checks too (issue #700): the device
+                  // may have gone offline after this screen opened.
+                  recheckToken: (_recheckToken, controller.fetchFailure),
                   // The column has no side padding of its own; inset as
                   // the menu's content is (R5 T19).
                   padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
@@ -1346,9 +1348,10 @@ class _MenuScreenState extends State<MenuScreen> {
   ///
   /// **`venueName` is null on every real fetch today** — no documented
   /// Wolt payload names the venue, so this is the normal case, not an
-  /// edge case: the header falls back to [VenueRef.platformId] — the
-  /// pasted slug or reference — rather than a placeholder like
-  /// "Restaurant", per `Menu.venueName`'s own doc comment. A pasted or
+  /// edge case: the header falls back to [unnamedVenueName] — the
+  /// pasted slug in words, or the reference (#695) — rather than a
+  /// placeholder like "Restaurant", per `Menu.venueName`'s own doc
+  /// comment. A pasted or
   /// scanned menu no one named is called by its first dishes (#609).
   Widget _header(
     BuildContext context,
