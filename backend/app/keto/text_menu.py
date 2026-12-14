@@ -247,12 +247,25 @@ CURRENCY_SOURCE: Final = (
 )
 """``priceCurrencySource``, verbatim (it holds no ``\\s``, ``\\d`` or ``$``)."""
 
+PRICE_TRAILER_SOURCE: Final = (
+    r"(?:[\u00A9\u00AE\u203C\u2049\u2122\u2139\u2190-\u21FF\u2300-\u23FF"
+    r"\u25A0-\u27BF\u2900-\u297F\u2B00-\u2BFF\u3030\u303D\u3297\u3299"
+    r"\u200D\u20E3\uFE0E\uFE0F]|[\U0001F000-\U0001FBFF])"
+)
+"""``pastedPriceTrailerSource`` (#697): one emoji or pictograph a price may
+be followed by. Dart's pattern is not a unicode one, so it spells the
+supplementary-plane emoji as a surrogate pair (:data:`DART_PICTOGRAPH_PAIR`);
+a Python ``str`` holds each as one code point."""
+
+DART_PICTOGRAPH_PAIR: Final = r"[\uD83C-\uD83E][\uDC00-\uDFFF]"
+"""How ``pastedPriceTrailerSource`` spells U+1F000 to U+1FBFF."""
+
 PRICE_SUFFIX_SOURCE: Final = (
     rf"(?:^|(?<!{WS}){WS}+|(?<!{WS})(?<![-–—:.…|]){WS}*[-–—:.…|]+{WS}*)"
     rf"(?:(?:מחיר|price){WS}*:?{WS}*)?(?:\({WS}*)?"
     rf"(?:{CURRENCY_SOURCE}{WS}*)?[0-9]+(?:[.,][0-9]{{1,2}})?(?:[.,]-)?"
     rf"(?:{WS}*/{WS}*[0-9]+(?:[.,][0-9]{{1,2}})?)*(?:{WS}*{CURRENCY_SOURCE})?"
-    rf"(?:{WS}*\))?{WS}*\Z"
+    rf"(?:{WS}*\))?(?:{WS}*{PRICE_TRAILER_SOURCE})*{WS}*\Z"
 )
 """``pastedPriceSuffix`` with Dart's ``\\s``, ``\\d`` and ``$`` spelled out."""
 
@@ -413,7 +426,12 @@ def parse(
                 start_category(cleaned)
                 continue
 
-        if blank_rule_on and _is_short_header(cleaned, lines, index):
+        # A line that carried a price is a dish, never a header (#696).
+        if (
+            blank_rule_on
+            and not line.priced
+            and _is_short_header(cleaned, lines, index)
+        ):
             start_category(cleaned)
             continue
 

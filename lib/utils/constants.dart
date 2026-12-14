@@ -3138,7 +3138,8 @@ const String priceCurrencySource =
 /// optional opening parenthesis and leading currency, the number (`45`,
 /// `45.90`, `45,90`, `32.-`), more numbers after a `/` (`48/56`), an
 /// optional trailing currency ([priceCurrencySource]) and closing
-/// parenthesis, anchored at the end of the line.
+/// parenthesis, and any trailing symbols ([pastedPriceTrailerSource],
+/// `140 🔥`), anchored at the end of the line.
 ///
 /// A bare trailing number counts as a price, so `Steak 300` loses its
 /// `300`; that is the deliberate trade for never letting a price into the
@@ -3156,9 +3157,24 @@ final RegExp pastedPriceSuffix = RegExp(
   '(?:$priceCurrencySource'
   r'\s*)?\d+(?:[.,]\d{1,2})?(?:[.,]-)?(?:\s*/\s*\d+(?:[.,]\d{1,2})?)*(?:\s*'
   '$priceCurrencySource'
-  r')?(?:\s*\))?\s*$',
+  r')?(?:\s*\))?(?:\s*'
+  '$pastedPriceTrailerSource'
+  r')*\s*$',
   caseSensitive: false,
 );
+
+/// One symbol a pasted price may be followed by (#697): an emoji or
+/// pictograph, as menus copied from Instagram or WhatsApp put after a
+/// price (`Steak 140 🔥`, `Salad 48 ✨`, `Soup 32 ⭐️`), with the joiner,
+/// keycap and variation-selector marks emoji are built from. The pattern
+/// it sits in is not a unicode one, so an emoji from the supplementary
+/// planes (U+1F000 to U+1FBFF) is spelled as its two UTF-16 code units.
+/// A symbol never makes a line priced on its own: it is stripped only
+/// after a price.
+const String pastedPriceTrailerSource =
+    r'(?:[\u00A9\u00AE\u203C\u2049\u2122\u2139\u2190-\u21FF\u2300-\u23FF'
+    r'\u25A0-\u27BF\u2900-\u297F\u2B00-\u2BFF\u3030\u303D\u3297\u3299'
+    r'\u200D\u20E3\uFE0E\uFE0F]|[\uD83C-\uD83E][\uDC00-\uDFFF])';
 
 /// A price a pasted line starts with (`45 Pasta`, `₪38 Omelette`,
 /// `NIS 64 Burger`), for `TextMenuSource` to strip (#282): a currency and

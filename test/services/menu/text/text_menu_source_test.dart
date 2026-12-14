@@ -158,6 +158,32 @@ void main() {
         expect(_names(menu).first, 'Combo 2 for');
       });
 
+      test('a priced first line before a blank line stays a dish (#696)', () {
+        // Act
+        final menu = _parse(
+          'Omelette with salad 60\n\nShakshuka with bread\n'
+          'Grilled entrecote 150',
+        );
+
+        // Assert
+        expect(_names(menu), [
+          'Omelette with salad',
+          'Shakshuka with bread',
+          'Grilled entrecote',
+        ]);
+        expect([for (final c in menu.categories) c.name], ['Pasted menu']);
+      });
+
+      test('a priced Hebrew first line before a blank line stays a dish '
+          '(#696)', () {
+        // Act
+        final menu = _parse('חביתה עם סלט 60\n\nשקשוקה עם לחם\nאנטריקוט 150');
+
+        // Assert
+        expect(_names(menu), ['חביתה עם סלט', 'שקשוקה עם לחם', 'אנטריקוט']);
+        expect([for (final c in menu.categories) c.name], ['Pasted menu']);
+      });
+
       test('the last dish of a group is not a header', () {
         // Act: Soup is followed by a blank line but has a dish above it.
         final menu = _parse('Starters\n\nHummus\nSoup\n\nMains\n\nSteak');
@@ -390,6 +416,47 @@ void main() {
           // Assert
           expect(watch.elapsed, lessThan(const Duration(seconds: 2)));
         }
+      });
+
+      group('a price followed by symbols (#697)', () {
+        final trailing = <String, String>{
+          'Steak with butter 140 🔥': 'Steak with butter',
+          'Steak with butter 140🔥🔥': 'Steak with butter',
+          'Steak with butter 140 ₪ 🔥': 'Steak with butter',
+          'Steak with butter 140 NIS ⭐️': 'Steak with butter',
+          'Salad 48 ✨ 👨‍🍳': 'Salad',
+          'סטייק בחמאה 140 🔥': 'סטייק בחמאה',
+          'סטייק בחמאה 140 ש"ח 😋': 'סטייק בחמאה',
+        };
+        for (final MapEntry(key: line, value: expected) in trailing.entries) {
+          test('strips the price and symbols from "$line"', () {
+            // Act
+            final menu = _parse('$line\nSalmon');
+
+            // Assert
+            expect(menu.allDishes.first.name, expected);
+          });
+        }
+
+        test('keeps an emoji that follows no price', () {
+          // Act
+          final menu = _parse('Spicy wings 🔥\nSalmon');
+
+          // Assert
+          expect(menu.allDishes.first.name, 'Spicy wings 🔥');
+        });
+
+        test('reads a 200 KB run of emoji after a price in linear time', () {
+          // Arrange
+          final text = 'Steak 45\nSalad 45${' 🔥' * 66000}x';
+          final watch = Stopwatch()..start();
+
+          // Act
+          TextMenuSource.parse(text, now: _now);
+
+          // Assert
+          expect(watch.elapsed, lessThan(const Duration(seconds: 2)));
+        });
       });
 
       test('keeps a leading weight and a single leading digit', () {

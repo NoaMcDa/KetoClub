@@ -2480,6 +2480,207 @@
               "description": "",
               "id": "p1",
               "imageUrl": null,
+              "name": "Omelette with salad",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p2",
+              "imageUrl": null,
+              "name": "Shakshuka with bread",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p3",
+              "imageUrl": null,
+              "name": "Grilled entrecote",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted",
+          "name": "Pasted menu"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "ffa6e716",
+        "source": "scan"
+      }
+    },
+    "text": "Omelette with salad 60\n\nShakshuka with bread\nGrilled entrecote 150",
+    "uncategorisedName": "Pasted menu"
+  },
+  {
+    "menu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p1",
+              "imageUrl": null,
+              "name": "חביתה עם סלט",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p2",
+              "imageUrl": null,
+              "name": "שקשוקה עם לחם",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p3",
+              "imageUrl": null,
+              "name": "אנטריקוט",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted",
+          "name": "Pasted menu"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "291028d4",
+        "source": "scan"
+      }
+    },
+    "text": "חביתה עם סלט 60\n\nשקשוקה עם לחם\nאנטריקוט 150",
+    "uncategorisedName": "Pasted menu"
+  },
+  {
+    "menu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p1",
+              "imageUrl": null,
+              "name": "Steak with butter",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p2",
+              "imageUrl": null,
+              "name": "Salad",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p3",
+              "imageUrl": null,
+              "name": "Soup",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p4",
+              "imageUrl": null,
+              "name": "Chef",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p5",
+              "imageUrl": null,
+              "name": "סטייק בחמאה",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted",
+          "name": "Pasted menu"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "9d7f8733",
+        "source": "scan"
+      }
+    },
+    "text": "Steak with butter 140 🔥\nSalad 48✨🔥\nSoup 32 ₪ ⭐️\nChef 90 👨‍🍳\nסטייק בחמאה 140 ש\"ח 😋",
+    "uncategorisedName": "Pasted menu"
+  },
+  {
+    "menu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p1",
+              "imageUrl": null,
+              "name": "Spicy wings 🔥",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            },
+            {
+              "description": "",
+              "id": "p2",
+              "imageUrl": null,
+              "name": "Salmon",
+              "options": [],
+              "page": null,
+              "price": 0.0
+            }
+          ],
+          "id": "pasted",
+          "name": "Pasted menu"
+        }
+      ],
+      "currency": "ILS",
+      "fetchedAt": "2026-01-01T00:00:00.000Z",
+      "venueName": null,
+      "venueRef": {
+        "platformId": "c84f267f",
+        "source": "scan"
+      }
+    },
+    "text": "Spicy wings 🔥\nSalmon",
+    "uncategorisedName": "Pasted menu"
+  },
+  {
+    "menu": {
+      "categories": [
+        {
+          "dishes": [
+            {
+              "description": "",
+              "id": "p1",
+              "imageUrl": null,
               "name": "Steak",
               "options": [],
               "page": null,
