@@ -6483,9 +6483,9 @@ and no real report has been sent from a phone or a browser. Whether
 reports should hide a restaurant after some count, whether trusted
 contributors skip the queue, and how the owner is reminded are open.
 
-### D54 — Suggest a change: signed-in diners suggest, the owner approves
+### D58 — Suggest a change: signed-in diners suggest, the owner approves
 
-*(Issue #662, on top of D53; branch `feature/suggestions`. The number may
+*(Issue #662, on top of D57; branch `feature/suggestions`. The number may
 move if another decision lands first.)*
 
 **Why.** Diners know what the stored menus get wrong: a better line for
@@ -6500,7 +6500,7 @@ the map ("Edits to an existing restaurant wait in the review queue",
    stored menu and 5 to 300 characters), `outdatedMenu` (an optional
    note), `placeCorrection` (a new name, address or city, at least one)
    and `newRestaurant` (a name, and optionally an address, a city, an
-   `https` link and a note). Each is a D53 contribution, `pending` until
+   `https` link and a note). Each is a D57 contribution, `pending` until
    the owner decides; nobody skips the queue. `app/moderation/kinds.py`
    holds one content rule per kind, which both the diner's send and the
    owner's edit pass: text is NFC-normalised, its whitespace collapsed,
@@ -6513,7 +6513,7 @@ the map ("Edits to an existing restaurant wait in the review queue",
    own with their status, under Settings → "My suggestions".
 3. **What approval changes.** An approved waiter line is shown on the
    restaurant's page, with its dish and its author's nickname (or
-   "anonymous"), and can be reported (D53). An approved `outdatedMenu`
+   "anonymous"), and can be reported (D57). An approved `outdatedMenu`
    shows a notice ("out of date since …") until a newer menu is uploaded.
    An approved `placeCorrection` sets its fields on every menu of the
    restaurant (`MenuRepository.correct_place`, both stores, one contract
