@@ -4,6 +4,8 @@
 // waiter card, and the My places tab lists the restaurant. Everything goes
 // through the flow fake `MyPlacesStore`, on the device only.
 
+// SDK Material until the material_ui move; see analysis_options.yaml.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';

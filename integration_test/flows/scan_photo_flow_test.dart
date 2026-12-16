@@ -10,6 +10,8 @@
 // back; `scan_keton_pages_flow_test.dart` answers with the server's own
 // reader's body (D33, #506).
 
+// SDK Material until the material_ui move; see analysis_options.yaml.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';

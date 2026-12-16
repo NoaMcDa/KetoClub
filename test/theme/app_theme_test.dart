@@ -1,6 +1,8 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+// SDK Material until the material_ui move; see analysis_options.yaml.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show FontLoader, LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
@@ -190,6 +192,23 @@ void main() {
   });
 
   group('bilingual fonts', () {
+    // flutter_test renders every family in its Ahem stand-in unless the font
+    // is loaded, so load the bundled file the way the engine would. Load it
+    // here rather than in a test: since Flutter 3.50 a loaded font notifies
+    // every laid-out paragraph, and a notice that lands in a test's widget
+    // tree leaves a frame callback pending when that test ends.
+    setUpAll(() async {
+      final loader = FontLoader(AppTypography.hebrewFamily)
+        ..addFont(
+          Future.syncValue(
+            ByteData.sublistView(
+              File('assets/fonts/NotoSansHebrew-400.ttf').readAsBytesSync(),
+            ),
+          ),
+        );
+      await loader.load();
+    });
+
     test('the bundled Hebrew face leads both fallback chains', () {
       // Assert
       expect(AppTypography.hebrewFamily, 'Noto Sans Hebrew');
@@ -203,18 +222,8 @@ void main() {
       // Arrange: the same Hebrew string in the bundled family and in an
       // unbundled one. A family that is not bundled falls back to the test
       // font, whose every glyph is a full-em square.
+      // The bundled family is loaded by this group's setUpAll.
       const hebrew = 'שלום עולם';
-      // flutter_test renders every family in its Ahem stand-in unless the
-      // font is loaded, so load the bundled file the way the engine would.
-      final loader = FontLoader(AppTypography.hebrewFamily)
-        ..addFont(
-          Future.value(
-            ByteData.sublistView(
-              File('assets/fonts/NotoSansHebrew-400.ttf').readAsBytesSync(),
-            ),
-          ),
-        );
-      await loader.load();
       Future<Size> measure(String family) async {
         final key = GlobalKey();
         await tester.pumpWidget(

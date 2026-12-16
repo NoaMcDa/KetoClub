@@ -9,6 +9,8 @@
 // (`FlowScanServer`) and a connectivity fake that counts how often it is
 // asked; consent is checked before either, so both must stay at zero.
 
+// SDK Material until the material_ui move; see analysis_options.yaml.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
