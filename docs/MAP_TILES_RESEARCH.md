@@ -24,9 +24,10 @@ store release:
    provider, needs a new store release. The OSMF policy recommends being able
    to switch "without needing a software update".
 2. **A ready fallback with no cost: CARTO's raster tiles with a free key.**
-   Since 1 December 2026 CARTO's free tier needs a key and allows 1,000,000
-   tile requests a month for a commercial app (about 2,000 monthly users at
-   the planning figure below). It is a URL and a credit change, nothing else.
+   CARTO's tiles now need a key (a keyless tile reads "API KEY REQUIRED"),
+   and from 1 December 2026 its free tier allows a commercial app 1,000,000
+   tile requests a month (about 2,000 monthly users at the planning figure
+   below). It is a URL and a credit change, nothing else.
 
 Every hosted raster provider other than OpenStreetMap is either
 non-commercial on its free tier (MapTiler, Stadia, Protomaps' own API) or

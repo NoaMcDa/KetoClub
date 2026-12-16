@@ -172,8 +172,8 @@ all, so the rule can be shown, not only promised.
 
 ### Store rules
 
-Apple's guideline 3.1.1 requires in-app purchase to unlock anything in the
-app, and 3.1.3(g) says "buying advertisements to display in the same app (such
+Apple's guideline 3.1.1 requires in-app purchase "to unlock features or
+functionality within your app", and 3.1.3(g) says "buying advertisements to display in the same app (such
 as sales of 'boosts' for posts in a social media app) must use in-app
 purchase"
 ([App Review Guidelines](https://developer.apple.com/app-store/review/guidelines/)).
