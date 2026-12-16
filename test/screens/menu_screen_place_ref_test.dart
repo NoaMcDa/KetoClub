@@ -4,6 +4,7 @@ import 'package:flutter/material.dart' hide MenuController;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/l10n/generated/app_localizations_en.dart';
+import 'package:ketoclub/models/failures.dart';
 import 'package:ketoclub/models/menu.dart';
 import 'package:ketoclub/models/venue.dart';
 import 'package:ketoclub/screens/menu_screen.dart';
@@ -12,6 +13,7 @@ import 'package:ketoclub/services/storage/visit_history_store.dart';
 import 'package:ketoclub/state/menu_controller.dart';
 import 'package:ketoclub/state/name_place_controller.dart';
 import 'package:ketoclub/utils/venue_route.dart';
+import 'package:ketoclub/widgets/failure_copy.dart';
 import 'package:provider/provider.dart';
 
 import '../fakes/fake_clock.dart';
@@ -83,8 +85,12 @@ final class _Rig {
     VenueRef ref = _pinRef,
     VenueOpenHint? hint = const VenueOpenHint(name: _stored),
     int dishes = 1,
+    MenuFetchResult? result,
   }) async {
-    repository.stub(ref, MenuFetched(menu: _menu(ref, count: dishes)));
+    repository.stub(
+      ref,
+      result ?? MenuFetched(menu: _menu(ref, count: dishes)),
+    );
     tester.view
       ..physicalSize = const Size(400, 900)
       ..devicePixelRatio = 1;
@@ -261,5 +267,100 @@ void main() {
       expect(_headerTitle(tester), _en.mapUnnamedRestaurant);
       expect(_anyStoreKey, findsNothing);
     });
+  });
+
+  group('A map pin menu read again from the store (issue #736)', () {
+    for (final ref in <VenueRef>[_pinRef, _pinScanRef]) {
+      testWidgets('a ${ref.source.name} pin menu offers Refresh, which reads '
+          'it again', (tester) async {
+        // Arrange
+        final rig = _Rig();
+        await rig.pump(tester, ref: ref);
+        final refresh = find.byTooltip(_en.actionRefreshMenu);
+        expect(refresh, findsOneWidget);
+
+        // Act
+        await tester.tap(refresh);
+        await tester.pumpAndSettle();
+
+        // Assert
+        expect(rig.repository.loadCalls, [
+          (ref: ref, forceRefresh: false),
+          (ref: ref, forceRefresh: true),
+        ]);
+      });
+    }
+
+    testWidgets("a scan of the user's own still offers no Refresh: nothing "
+        'holds another copy', (tester) async {
+      // Arrange
+      final rig = _Rig();
+
+      // Act
+      await rig.pump(
+        tester,
+        ref: const VenueRef(source: MenuSource.scan, platformId: 'ab12cd'),
+        hint: null,
+      );
+
+      // Assert
+      expect(find.byTooltip(_en.actionRefreshMenu), findsNothing);
+    });
+
+    for (final ref in <VenueRef>[_pinRef, _pinScanRef]) {
+      testWidgets('a kept ${ref.source.name} pin menu the store could not '
+          'give again says when it was kept and why', (tester) async {
+        // Arrange
+        final rig = _Rig();
+
+        // Act
+        await rig.pump(
+          tester,
+          ref: ref,
+          result: MenuFetched(
+            menu: _menu(ref),
+            fromCache: true,
+            staleReason: MenuFetchFailureReason.placeMenuNotFound,
+          ),
+        );
+
+        // Assert: the menu, the time it was kept, and the store's reason.
+        expect(find.text('Steak 0'), findsOneWidget);
+        expect(
+          find.textContaining(_en.cachedFrom('\u0000').split('\u0000').first),
+          findsOneWidget,
+        );
+        expect(find.text(_en.fetchFailedPlaceMenuNotFound), findsOneWidget);
+        expect(_anyStoreKey, findsNothing);
+      });
+    }
+
+    const pages = <(MenuFetchFailureReason, String)>[
+      (MenuFetchFailureReason.placeMenuNotFound, 'no menu in the store'),
+      (MenuFetchFailureReason.placeMenuNoServer, 'no store in this build'),
+      (MenuFetchFailureReason.placeMenuUnreadable, 'a menu it cannot read'),
+    ];
+    for (final (reason, what) in pages) {
+      testWidgets('with nothing kept and $what, its page says so in its own '
+          'words, with no Try again', (tester) async {
+        // Arrange
+        final rig = _Rig();
+
+        // Act
+        await rig.pump(
+          tester,
+          ref: _pinScanRef,
+          result: MenuFetchFailed(reason: reason),
+        );
+
+        // Assert
+        expect(find.text(fetchFailureTitle(reason, _en)), findsWidgets);
+        expect(find.text(fetchFailureMessage(reason, _en)), findsOneWidget);
+        expect(find.text(_en.actionRetry), findsNothing);
+        expect(find.text(_en.actionOpenScan), findsOneWidget);
+        expect(find.text(_stored), findsOneWidget);
+        expect(_anyStoreKey, findsNothing);
+      });
+    }
   });
 }

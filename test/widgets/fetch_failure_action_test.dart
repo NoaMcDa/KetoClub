@@ -34,6 +34,7 @@ const _wrongLink = <MenuFetchFailureReason>[
   MenuFetchFailureReason.platformChanged,
   MenuFetchFailureReason.unsupportedSource,
   MenuFetchFailureReason.notARestaurant,
+  MenuFetchFailureReason.placeMenuUnreadable,
 ];
 
 /// The reasons no retry clears, whose menu can still be pasted or
@@ -47,6 +48,8 @@ const _scanFirst = <MenuFetchFailureReason>[
   MenuFetchFailureReason.websitePageNotFound,
   MenuFetchFailureReason.blockedByBrowser,
   MenuFetchFailureReason.platformNotRead,
+  MenuFetchFailureReason.placeMenuNotFound,
+  MenuFetchFailureReason.placeMenuNoServer,
 ];
 
 /// Pumps [child] inside a localised [MaterialApp], in [locale].
