@@ -18,7 +18,7 @@ share sheet, and opening a Wolt link in the Wolt app.
 | Xcode | current release from the App Store; open it once and accept the licence |
 | Command-line tools | `sudo xcode-select -s /Applications/Xcode.app/Contents/Developer` |
 | CocoaPods | `sudo gem install cocoapods` (or `brew install cocoapods`) — the plugins need it; `ios/Podfile` is generated on the first build, it is not committed |
-| Flutter | **3.47.4** — `flutter --version`; `flutter doctor` must show Xcode and CocoaPods green |
+| Flutter | **3.50.3** — `flutter --version`; `flutter doctor` must show Xcode and CocoaPods green |
 | An Apple ID | free is enough for a personal device; a paid developer account only for TestFlight/App Store |
 
 Facts about the project you will meet in Xcode:
