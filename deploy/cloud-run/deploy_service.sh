@@ -99,6 +99,10 @@ trap 'rm -f "${env_file}"' EXIT
   echo "MENU_STORE_WRITES_PER_HOUR: '${MENU_STORE_WRITES_PER_HOUR}'"
   echo "MENU_STORE_WRITES_PER_DAY: '${MENU_STORE_WRITES_PER_DAY}'"
   echo "TESSERACT_CMD: 'tesseract'"
+  # tessdata_best's slowest page took 19 s on a quiet desktop core (#571);
+  # a Cloud Run vCPU is likely slower, so a page may take 60 s here (the
+  # code's default, 30, stays for a desktop). docs/DEPLOY_CLOUD_RUN.md.
+  echo "OCR_PAGE_TIMEOUT_SECONDS: '60'"
   echo "ALLOWED_HOSTS: $(yaml_quote "${hosts}")"
   # The web build on Cloudflare Pages and its custom domain (D60).
   echo "CORS_ORIGIN_REGEX: $(yaml_quote "${CORS_ORIGIN_REGEX}")"

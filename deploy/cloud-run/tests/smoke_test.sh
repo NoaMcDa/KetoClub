@@ -141,6 +141,7 @@ expect "in this project" "^FIRESTORE_PROJECT: 'test-project'$"
 expect "Keton's predictions are logged" "^PREDICTION_LOG_ENABLED: 'true'$"
 expect "menu-store writes capped by the hour (D56)" "^MENU_STORE_WRITES_PER_HOUR: '500'$"
 expect "and by Firestore's free writes a day (D60)" "^MENU_STORE_WRITES_PER_DAY: '3300'$"
+expect "a photographed page may take a minute on a vCPU (#571)" "^OCR_PAGE_TIMEOUT_SECONDS: '60'$"
 if grep -qE "MONGODB|DATABASE_URL" "${FAKE_LOG}"; then
   echo "  FAILED: a MongoDB or SQL setting is still deployed"
   failures=$((failures + 1))
