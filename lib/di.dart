@@ -1,6 +1,11 @@
 import 'package:connectivity_plus/connectivity_plus.dart' as plus;
 import 'package:flutter/foundation.dart'
-    show TargetPlatform, defaultTargetPlatform, kDebugMode, kIsWeb;
+    show
+        TargetPlatform,
+        defaultTargetPlatform,
+        kDebugMode,
+        kIsWeb,
+        kReleaseMode;
 import 'package:flutter/widgets.dart' show GlobalKey, NavigatorState;
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:http/http.dart' as http;
@@ -69,6 +74,7 @@ import 'package:ketoclub/services/venue/wolt/wolt_venue_search_service.dart';
 import 'package:ketoclub/state/app_dependencies.dart';
 import 'package:ketoclub/state/scanned_pages_registry.dart';
 import 'package:ketoclub/utils/map_tiles.dart';
+import 'package:ketoclub/utils/public_web_address.dart';
 import 'package:ketoclub/widgets/mobile_qr_scanner.dart';
 import 'package:screen_brightness/screen_brightness.dart' as plugin;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -273,14 +279,26 @@ TipJar? tipJarFor({
 /// what makes [BackendMenuClassifier] answer `notConfigured` without any
 /// I/O.
 ///
+/// A release build ([releaseBuild], `kReleaseMode` by default) refuses
+/// plain `http` to a public host (#171): a hosted backend is reached over
+/// https only, so nothing on the way can read or change a menu or its
+/// verdicts. `http` to a host on the device's own network ([isPublicHost]
+/// says no: `localhost`, a private or link-local address, a `.local` or
+/// dotless name) is kept in every build, so a phone can still be pointed at
+/// a developer's machine on the LAN (#99); debug and profile builds keep
+/// `http` everywhere.
+///
 /// A pure, top-level function rather than a private helper so
 /// `di_test.dart` can cover every branch without a `--dart-define` of its
 /// own.
-Uri? backendBaseUrl(String configured) {
+Uri? backendBaseUrl(String configured, {bool releaseBuild = kReleaseMode}) {
   if (configured.isEmpty) return null;
   final uri = Uri.tryParse(configured);
   if (uri == null || !uri.isAbsolute || uri.host.isEmpty) return null;
   if (uri.scheme != 'http' && uri.scheme != 'https') return null;
+  if (releaseBuild && uri.scheme == 'http' && isPublicHost(uri.host)) {
+    return null;
+  }
   return uri;
 }
 
