@@ -54,6 +54,9 @@ FIRESTORE_BACKUP_DAY="${FIRESTORE_BACKUP_DAY:-SUN}"
 # uploads are at most 19,800 writes. Constants, as the backend's defaults.
 readonly MENU_STORE_WRITES_PER_HOUR=500
 readonly MENU_STORE_WRITES_PER_DAY=3300
+# The _Default sink's exclusion that keeps Cloud Run's request log (client
+# IPs, full URLs) out of storage (#706, D60).
+readonly REQUEST_LOG_EXCLUSION=ketoclub-no-request-log
 
 # --- Email alerts (D52, control 8) ---------------------------------------------
 # alerts_setup.sh: one email notification channel for the owner and three
@@ -181,7 +184,7 @@ BACKEND_DIR="$(cd "${DEPLOY_DIR}/../../backend" && pwd)"
 export MAX_INSTANCES MIN_INSTANCES CPU MEMORY CONCURRENCY REQUEST_TIMEOUT
 export FIRESTORE_BACKUP_RETENTION ALERT_ADMIN_BLOCK_TEXT ALERT_429_THRESHOLD \
   ALERT_5XX_THRESHOLD ALERT_WINDOW MENU_STORE_WRITES_PER_HOUR \
-  MENU_STORE_WRITES_PER_DAY
+  MENU_STORE_WRITES_PER_DAY REQUEST_LOG_EXCLUSION
 export PROJECT_ID REGION FUNCTION_REGION SERVICE REPOSITORY IMAGE_NAME \
   RUNTIME_SA_NAME CAP_SA_NAME BUILDER_SA_NAME BUDGET_TOPIC BUDGET_NAME \
   KILL_SWITCH_FUNCTION ADMIN_TOKEN_SECRET FIRESTORE_DATABASE FIRESTORE_LOCATION \

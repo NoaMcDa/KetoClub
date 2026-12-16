@@ -685,8 +685,9 @@ switch.
   itself in 15 minutes. If it was not you, give the secret a new value
   (step 5) and redeploy.
 - *429 flood*: a client is past the rate limits, or the one instance is
-  full (section 5). Read the request log; the kill switch still bounds the
-  bill.
+  full (section 5). Cloud Run's request log is not stored (section 15), so
+  read the backend's own lines (`gcloud run services logs read`); the kill
+  switch still bounds the bill.
 - *5xx burst*: the backend is failing. `gcloud run services logs read
   ketoclub-backend --region me-west1`.
 - *Budget*: as section 1.
@@ -845,6 +846,90 @@ already serving:
 with the same `deploy_service.sh` line (and revert the commit), or
 `APP_CHECK_MODE=off` to stop reading the header at all. Neither touches the
 data.
+
+## 15. Cloud Run's request log is not stored (#706)
+
+Cloud Run writes a request log of its own for every request, with the
+caller's IP (`remoteIp`) and the full URL. The owner turned it off on
+2026-12-16 (D60): `deploy_service.sh` adds the exclusion
+`ketoclub-no-request-log` to the project's `_Default` sink, filter
+`resource.type="cloud_run_revision" AND log_id("run.googleapis.com/requests")`,
+once (a later run sees it and leaves it). Excluded entries are never
+stored or billed. What still works: the backend's own stdout and stderr
+lines (no IP, no install id, D52), so the admin-block alert; the 429 and
+5xx alerts, which read the `run.googleapis.com/request_count` metric, not
+the log; and Cloud Run's request metrics in the console. To see it again
+for a debugging hour: `gcloud logging sinks update _Default
+--remove-exclusions ketoclub-no-request-log`, and the next deploy puts it
+back.
+
+## 16. Automatic deploys on every merge to main (D60)
+
+`.github/workflows/deploy-backend.yml` builds the image and runs
+`deploy_service.sh` after every green CI run on `main` (and by hand from
+the Actions tab). It signs in to Google **keyless**, with Workload Identity
+Federation: GitHub's short-lived OIDC token is exchanged for one deploy
+service account's token. There is no JSON key and no secret in GitHub or
+the repository. **It does nothing until the four repository variables
+below are set**, and it **refuses to deploy while the kill switch has the
+service closed**, since a deploy would make it public again (section 7).
+
+Once, from Cloud Shell, after steps 1 to 7 (replace `OWNER/REPO` with the
+GitHub repository, e.g. `NoaMcDa/KetoClub`):
+
+```bash
+PROJECT_ID=$(gcloud config get-value project)
+NUMBER=$(gcloud projects describe "$PROJECT_ID" --format 'value(projectNumber)')
+REPO=OWNER/REPO
+SA=ketoclub-deployer@${PROJECT_ID}.iam.gserviceaccount.com
+
+gcloud iam service-accounts create ketoclub-deployer --display-name "GitHub deploys"
+for role in roles/run.admin roles/artifactregistry.writer roles/logging.configWriter \
+  roles/datastore.viewer roles/browser; do
+  gcloud projects add-iam-policy-binding "$PROJECT_ID" --member "serviceAccount:$SA" --role "$role"
+done
+# Deploy as the backend's own identity, and read the bundle token.
+gcloud iam service-accounts add-iam-policy-binding \
+  "ketoclub-backend@${PROJECT_ID}.iam.gserviceaccount.com" \
+  --member "serviceAccount:$SA" --role roles/iam.serviceAccountUser
+read -r -s -p "Hugging Face read token: " v; printf %s "$v" | \
+  gcloud secrets create ketoclub-model-bundle-token --data-file=-; unset v
+gcloud secrets add-iam-policy-binding ketoclub-model-bundle-token \
+  --member "serviceAccount:$SA" --role roles/secretmanager.secretAccessor
+gcloud secrets add-iam-policy-binding ketoclub-admin-token \
+  --member "serviceAccount:$SA" --role roles/secretmanager.viewer
+
+# The pool and a provider that trusts only this repository's main branch.
+gcloud iam workload-identity-pools create github --location global
+gcloud iam workload-identity-pools providers create-oidc ketoclub \
+  --location global --workload-identity-pool github \
+  --issuer-uri https://token.actions.githubusercontent.com \
+  --attribute-mapping 'google.subject=assertion.sub,attribute.repository=assertion.repository,attribute.ref=assertion.ref' \
+  --attribute-condition "assertion.repository=='${REPO}' && assertion.ref=='refs/heads/main'"
+gcloud iam service-accounts add-iam-policy-binding "$SA" \
+  --role roles/iam.workloadIdentityUser \
+  --member "principalSet://iam.googleapis.com/projects/${NUMBER}/locations/global/workloadIdentityPools/github/attribute.repository/${REPO}"
+echo "GCP_WIF_PROVIDER=projects/${NUMBER}/locations/global/workloadIdentityPools/github/providers/ketoclub"
+```
+
+Then in GitHub, Settings → Secrets and variables → Actions → **Variables**
+(not secrets: none of these is secret):
+
+| Variable | Value |
+|---|---|
+| `GCP_PROJECT_ID` | the project id |
+| `GCP_WIF_PROVIDER` | the line the last command printed |
+| `GCP_DEPLOY_SA` | `ketoclub-deployer@<project>.iam.gserviceaccount.com` |
+| `MODEL_BUNDLE_URL` | as for step 4 |
+
+and Settings → Environments → **production** (the job names it): limit it
+to the `main` branch, and add a required reviewer if every deploy should
+wait for a click. To stop automatic deploys, delete `GCP_WIF_PROVIDER`.
+
+Not verified: no workflow run has reached Google (there is no project).
+The roles above are the least the scripts' calls appear to need, read from
+the scripts, not from a run; a missing one shows as a permission error in
+the run's log.
 
 ## Sources
 

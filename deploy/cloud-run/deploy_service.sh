@@ -137,6 +137,22 @@ else
 fi
 
 say "deploying ${image}"
+# Cloud Run's own request log keeps every caller's IP and full URL (#706).
+# The owner turned it off (2026-12-16, D60): the _Default sink drops it, so
+# it is never stored. The service's own stdout/stderr lines (the admin-block
+# alert matches them) are kept, and the 429/5xx alerts read the
+# request_count metric, which an exclusion does not touch.
+request_log_filter='resource.type="cloud_run_revision" AND log_id("run.googleapis.com/requests")'
+exclusions="$(gcloud logging sinks describe _Default --project "${PROJECT_ID}" \
+  --format 'value(exclusions.name)' 2>/dev/null || true)"
+if [[ "${exclusions}" == *"${REQUEST_LOG_EXCLUSION}"* ]]; then
+  say "the request log is already excluded (${REQUEST_LOG_EXCLUSION})"
+else
+  say "excluding Cloud Run's request log from storage (#706)"
+  gcloud logging sinks update _Default --project "${PROJECT_ID}" \
+    --add-exclusion "name=${REQUEST_LOG_EXCLUSION},filter=${request_log_filter}"
+fi
+
 gcloud run deploy "${SERVICE}" \
   --project "${PROJECT_ID}" \
   --region "${REGION}" \

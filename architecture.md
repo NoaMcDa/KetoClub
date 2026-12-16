@@ -6904,6 +6904,18 @@ the rule; a bill she cannot pay stays the first threat (D52).
    writes against the free 20,000, while 3,300 × 6 = 19,800. The backend's
    default, `backend/.env.example` and the Cloud Run deploy's environment
    (`config.sh`, `deploy_service.sh`) all carry it.
+6. **Cloud Run's request log is not stored** (#706): it records every
+   caller's IP and full URL. `deploy_service.sh` adds an exclusion to the
+   `_Default` log sink for `run.googleapis.com/requests`; the backend's
+   own lines (no IP) and every D52 alert keep working, the 429/5xx alerts
+   reading the request-count metric (`docs/DEPLOY_CLOUD_RUN.md` §15).
+7. **The backend deploys itself after every green CI run on `main`**
+   (`.github/workflows/deploy-backend.yml`), keyless through Workload
+   Identity Federation: no JSON key and no secret in GitHub or the
+   repository; the Hugging Face token is read from Secret Manager. It does
+   nothing until the repository variables are set, and refuses to deploy
+   while the kill switch has the service closed (`docs/DEPLOY_CLOUD_RUN.md`
+   §16).
 
 **Cost.** Nothing a month: Cloudflare Pages serves static files on its
 Free plan (500 builds a month, 20 minutes each), and the budget, its
