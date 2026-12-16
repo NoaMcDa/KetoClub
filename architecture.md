@@ -7052,7 +7052,7 @@ protection: nothing merges red, and nothing merges without a review.
 Conventions:
 
 - The Flutter version is pinned in two places that must agree: `flutter-version`
-  in the workflow and `environment: flutter:` in `pubspec.yaml` (3.47.4 today).
+  in the workflow and `environment: flutter:` in `pubspec.yaml` (3.50.3 today).
   Bump both in one commit.
 - `tool/check.sh` runs `quality` and `test` locally with the same commands; run it
   before pushing. It is the pre-commit hook for anyone who wants one

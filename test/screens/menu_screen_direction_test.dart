@@ -3,6 +3,8 @@
 // of the other direction, the name in the app bar, and the order Tab
 // walks the two-pane layout in.
 
+// SDK Material until the material_ui move; see analysis_options.yaml.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart' hide MenuController;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';

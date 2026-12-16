@@ -9,6 +9,8 @@
 // The real scan path runs over a scripted `POST /v1/scan`, as in
 // `scan_photo_flow_test.dart`.
 
+// SDK Material until the material_ui move; see analysis_options.yaml.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';

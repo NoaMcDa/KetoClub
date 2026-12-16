@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+// SDK Material until the material_ui move; see analysis_options.yaml.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
 /// The widest a screen's content column grows, in logical pixels (issue

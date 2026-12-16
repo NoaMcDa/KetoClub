@@ -5,9 +5,9 @@ publish_to: 'none'
 version: 1.0.0+1
 
 environment:
-  sdk: ^3.13.2
+  sdk: ^3.14.0
   # Must match `flutter-version` in .github/workflows/ci.yml (architecture.md §18.5).
-  flutter: ">=3.47.4"
+  flutter: ">=3.50.3"
 
 dependencies:
   # zlib for the scan path's PDF shrinker (services/platform/pdf/, D35):
@@ -110,7 +110,7 @@ dev_dependencies:
   # (architecture.md §18.4).
   mockito: ^5.8.1
   # Lint set used by analysis_options.yaml (architecture.md §18.3).
-  very_good_analysis: ^11.0.0
+  very_good_analysis: ^11.1.0
 
 flutter:
   # Required by `flutter gen-l10n` (architecture.md §12); the generated output
