@@ -761,7 +761,7 @@ platform falls back to the on-device rule engine for classification. Since D32
 no build needs or accepts a model key, and the backend's analysis is Keton or
 its rules (`backend/README.md`).
 
-**Flutter 3.47.4 / Dart 3.13.3**, pinned in `.github/workflows/ci.yml` and
+**Flutter 3.50.3 / Dart 3.14.3**, pinned in `.github/workflows/ci.yml` and
 `pubspec.yaml`; bump both in one commit. `tool/check.sh` runs exactly what the
 `quality` and `test` CI jobs run — run it before pushing.
 
@@ -777,6 +777,11 @@ The long form is in `HANDOFF.md`; these are the ones that bite while writing cod
   use unicode lookarounds: permissive left (grammatical particles), strict right.
 - **`material.dart` exports its own `MenuController`** in this SDK. Import it with
   `hide MenuController` when you also need ours from `state/`.
+- **Flutter 3.50 deprecates `package:flutter/material.dart`** for the standalone
+  `material_ui` package, which the app has not adopted. Every Material import
+  carries the two lines above it (a reason, then
+  `// ignore: deprecated_member_use`); a new file needs the same pair or
+  `--fatal-infos` fails it. `analysis_options.yaml` says why and how to migrate.
 - **`services/` may import neither `dart:io`** (breaks `flutter build web`) **nor
   `package:flutter/services.dart`** (breaks the architecture test). So no
   `SocketException` — use `ClientException` — and no `PlatformException` by name.

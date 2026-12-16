@@ -158,7 +158,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
-          flutter-version: 3.47.4  # keep equal to environment.flutter in pubspec.yaml
+          flutter-version: 3.50.3  # keep equal to environment.flutter in pubspec.yaml
           cache: true
       - run: flutter pub get
       - name: Check formatting
@@ -176,7 +176,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
-          flutter-version: 3.47.4  # keep equal to environment.flutter in pubspec.yaml
+          flutter-version: 3.50.3  # keep equal to environment.flutter in pubspec.yaml
           cache: true
       - run: flutter pub get
       - name: Generate the all-imports helper so untested files count as zero coverage
@@ -216,7 +216,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
-          flutter-version: 3.47.4  # keep equal to environment.flutter in pubspec.yaml
+          flutter-version: 3.50.3  # keep equal to environment.flutter in pubspec.yaml
           cache: true
       # Use the runner image's own Chrome and the ChromeDriver built for it.
       # Installing a second browser is what used to break this job: ChromeDriver
@@ -291,7 +291,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
-          flutter-version: 3.47.4  # keep equal to environment.flutter in pubspec.yaml
+          flutter-version: 3.50.3  # keep equal to environment.flutter in pubspec.yaml
           cache: true
       - run: flutter pub get
       - name: Build web
@@ -314,7 +314,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
-          flutter-version: 3.47.4  # keep equal to environment.flutter in pubspec.yaml
+          flutter-version: 3.50.3  # keep equal to environment.flutter in pubspec.yaml
           cache: true
       - run: flutter pub get
       - run: flutter build ios --release --no-codesign

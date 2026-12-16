@@ -417,7 +417,7 @@ backend with Keton") and `architecture.md` D31.
 Prerequisites
 * Python 3.11+ with `uv` installed (no PostgreSQL — the backend uses SQLite by
   default; see `backend/README.md`)
-* Flutter 3.47.4 / Dart 3.13.3 (pinned versions; see `CLAUDE.md`)
+* Flutter 3.50.3 / Dart 3.14.3 (pinned versions; see `CLAUDE.md`)
 
 1. Repository Clone
 Bash

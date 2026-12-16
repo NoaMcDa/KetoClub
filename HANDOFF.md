@@ -1081,9 +1081,16 @@ work "Outstanding before release" lists.
 
 ## Environment and workflow
 
-- **Flutter 3.47.4 / Dart 3.13.3**, pinned in two places that must agree:
+- **Flutter 3.50.3 / Dart 3.14.3**, pinned in two places that must agree:
   `flutter-version` in `.github/workflows/ci.yml` and `environment: flutter` in
   `pubspec.yaml`. Bump both in one commit.
+- **Flutter 3.50 deprecates `package:flutter/material.dart`** in favour of the
+  standalone `material_ui` package. The app stays on the SDK's library for
+  now: `migrate_design_widgets` is off in `analysis_options.yaml`, and each
+  Material import (and the two SDK localization delegates in `app.dart`)
+  carries a reason line and `// ignore: deprecated_member_use`. A new file
+  that imports Material needs the same pair. `analysis_options.yaml` has the
+  migration steps.
 - **`tool/check.sh` is the gate.** It runs exactly what the `quality` and `test` CI
   jobs run: `pub get`, `dart format --set-exit-if-changed`, `flutter analyze
   --fatal-infos --fatal-warnings`, the all-imports coverage helper, `flutter test
