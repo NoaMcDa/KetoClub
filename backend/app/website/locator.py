@@ -16,13 +16,13 @@ The Python twin of ``WebsiteMenuLocator``. Pure: no I/O and nothing raises.
    treated as absent and never fetched. A link to an image is never a menu
    page either: the reader cannot read one (#716).
 
-   A link marked as another language than the page's (:func:`link_languages`,
-   :func:`page_language`) ranks below every menu-named link in the page's
-   own language, though still above a PDF nothing names (#716). When a
-   Hebrew page's best link is such a link, its Hebrew twin is taken instead
-   (the same address without its language mark, when the page links it);
-   with no twin the link is kept with ``own_text_first``, so the page's own
-   text is read first.
+   On a Hebrew page (:func:`page_language`), a link marked as another
+   language (:func:`link_languages`) ranks below every menu-named link that
+   is Hebrew or unmarked, though still above a PDF nothing names (#716).
+   When such a link is still the best, its Hebrew twin is taken instead (the
+   same address without its language mark, when the page links it); with no
+   twin the link is kept with ``own_text_first``, so the page's own text is
+   read first. A page in any other language ranks its links as before.
 3. Nothing: the caller reads the page itself with :func:`menu_text`.
 """
 
@@ -137,9 +137,7 @@ def locate(html: str, page_url: DartUri) -> MenuLocation:
             score = 4 if named else 1
         else:
             score = 3 if address_named else 2
-        other = (
-            language is not None and page.value is not None and language != page.value
-        )
+        other = language is not None and language != _HEBREW and page.is_hebrew
         rank = score + (_NAMED_RANK if score > 1 else 0) + (0 if other else _OWN_RANK)
         if rank > best_rank:
             best = link
@@ -147,7 +145,7 @@ def locate(html: str, page_url: DartUri) -> MenuLocation:
             best_other = other
     if best is None:
         return NoMenuLink()
-    if best_other and page.value == _HEBREW:
+    if best_other:
         twin = _hebrew_twin(best, page_links, languages, page_url)
         if twin is not None:
             return MenuLinkFound(twin)
@@ -159,8 +157,8 @@ _NAMED_RANK: Final = 20
 """``WebsiteMenuLocator._namedRank``: what a menu-named link adds to its
 score, so any of them, in either language, beats a PDF nothing names."""
 _OWN_RANK: Final = 10
-"""``WebsiteMenuLocator._ownRank``: what a link in the page's own language,
-or marked with none, adds to its score (#716)."""
+"""``WebsiteMenuLocator._ownRank``: what a link adds to its score unless it
+is marked as another language than a Hebrew page's own (#716)."""
 _HEBREW: Final = "he"
 _LATIN_LETTER: Final = re.compile("[A-Za-zÀ-ÖØ-öø-ɏ]")
 """``WebsiteMenuLocator._latinLetter``, as ``app.keto.language`` reads one."""
@@ -169,20 +167,19 @@ _LANGUAGE_SEGMENT: Final = re.compile(r"^([a-z]{2})(?:[-_][a-z]{2})?\Z")
 
 
 class _PageLanguage:
-    """:func:`page_language` of one page, read only when first asked for."""
+    """Whether one page is Hebrew (:func:`page_language`), read only when
+    first asked for: when a link is marked with another language."""
 
     def __init__(self, html: str) -> None:
         self._html = html
-        self._read = False
-        self._value: str | None = None
+        self._hebrew: bool | None = None
 
     @property
-    def value(self) -> str | None:
-        """The page's language, ``he``, ``en`` or ``None``."""
-        if not self._read:
-            self._value = page_language(self._html)
-            self._read = True
-        return self._value
+    def is_hebrew(self) -> bool:
+        """Whether the page's language is ``he``."""
+        if self._hebrew is None:
+            self._hebrew = page_language(self._html) == _HEBREW
+        return self._hebrew
 
 
 def page_language(html: str) -> str | None:

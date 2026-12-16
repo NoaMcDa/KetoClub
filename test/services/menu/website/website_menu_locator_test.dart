@@ -320,13 +320,13 @@ void main() {
       );
     });
 
-    test('an English page keeps its English menu', () {
+    test('an English page ranks its links as before: page order', () {
       final link = locateLink(
         'english_page_language_links.html',
         'https://bistro.example/en/',
       );
 
-      expect(link.uri, Uri.parse('https://bistro.example/en/menu/'));
+      expect(link.uri, Uri.parse('https://bistro.example/he/menu/'));
       expect(link.ownTextFirst, isFalse);
     });
 

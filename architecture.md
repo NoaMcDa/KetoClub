@@ -3310,14 +3310,15 @@ often appear on neither.
   `English`, `באנגלית`), or, on a page that labels its menu links in both
   scripts (`תפריט` and `MENU`), its text's script; the page's own language
   is the script most of its visible lines use (not `<html lang>`, which
-  Hebrew WordPress sites leave at `en-US`). A menu link marked as another
-  language ranks below every menu-named link in the page's language, but
-  above a PDF nothing names (an accessibility statement). When a Hebrew
-  page's best link is still such a link, the reader takes its twin without
-  the language mark if the page links it (`/en/menu/` → `/menu/`), and
-  otherwise reads the page's own text first, following the English link
-  only when that text holds no menu. An English page still reads its
-  English menu. A link to an image is never a menu page. Nothing is
+  Hebrew WordPress sites leave at `en-US`). On a Hebrew page, a menu link
+  marked as another language ranks below every menu-named link that is
+  Hebrew or unmarked, but above a PDF nothing names (an accessibility
+  statement). When such a link is still the best, the reader takes its
+  twin without the language mark if the page links it (`/en/menu/` →
+  `/menu/`), and otherwise reads the page's own text first, following the
+  English link only when that text holds no menu. A page in any other
+  language ranks its links as before, so an English-only site still reads
+  its English menu. A link to an image is never a menu page. Nothing is
   guessed: a twin the page does not link is never fetched.
 - **Fetching it (crawl hygiene).** Web goes through the backend's new
   `POST /v1/website/fetch` (`{"url"}` in the body, so no URL reaches a request

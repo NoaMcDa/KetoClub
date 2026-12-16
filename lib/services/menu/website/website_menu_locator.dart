@@ -70,15 +70,15 @@ final class NoMenuLink extends MenuLocation {
 ///    ([imageExtensions]) is never a menu page either: the reader cannot
 ///    read one (#716).
 ///
-///    A link marked as another language than the page's ([linkLanguages],
-///    [pageLanguage]) ranks below every menu-named link in the page's own
-///    language, though still above a PDF nothing names (#716): a Hebrew
+///    On a Hebrew page ([pageLanguage]), a link marked as another language
+///    ([linkLanguages]) ranks below every menu-named link that is Hebrew
+///    or unmarked, though still above a PDF nothing names (#716): a Hebrew
 ///    menu page's `EN` switcher to `/en/menu-2/` is its menu in English,
-///    which KetoClub cannot classify yet. When a Hebrew page's best link is
-///    such a link, its Hebrew twin is taken instead: the same address
-///    without its language mark, when the page links it. With no twin, the
-///    link is kept but marked [MenuLinkFound.ownTextFirst], so the page's
-///    own text is read first.
+///    which KetoClub cannot classify yet. When such a link is still the
+///    best, its Hebrew twin is taken instead: the same address without its
+///    language mark, when the page links it. With no twin, the link is kept
+///    but marked [MenuLinkFound.ownTextFirst], so the page's own text is
+///    read first. A page in any other language ranks its links as before.
 /// 3. Nothing: the caller reads the page itself with [menuText].
 abstract final class WebsiteMenuLocator {
   /// Where [html], fetched from [pageUrl], keeps its menu.
@@ -94,16 +94,10 @@ abstract final class WebsiteMenuLocator {
 
     final links = WebsiteHtml.links(html, pageUrl);
     final languages = linkLanguages(links);
-    // The page's language is read only when a link is marked with one.
-    var pageRead = false;
-    String? page;
-    String? pageLanguageOnce() {
-      if (!pageRead) {
-        page = pageLanguage(html);
-        pageRead = true;
-      }
-      return page;
-    }
+    // The page's language is read only when a link is marked with another
+    // language than Hebrew.
+    bool? hebrewPage;
+    bool isHebrewPage() => hebrewPage ??= pageLanguage(html) == _hebrew;
 
     PageLink? best;
     var bestRank = 0;
@@ -120,10 +114,7 @@ abstract final class WebsiteMenuLocator {
       if (!isPdf && !(named && _sameSite(link.uri, pageUrl))) continue;
       final score = isPdf ? (named ? 4 : 1) : (addressNamed ? 3 : 2);
       final language = languages[index];
-      final other =
-          language != null &&
-          pageLanguageOnce() != null &&
-          language != pageLanguageOnce();
+      final other = language != null && language != _hebrew && isHebrewPage();
       final rank =
           score + (score > 1 ? _namedRank : 0) + (other ? 0 : _ownRank);
       if (rank > bestRank) {
@@ -133,7 +124,7 @@ abstract final class WebsiteMenuLocator {
       }
     }
     if (best == null) return const NoMenuLink();
-    if (bestOther && pageLanguageOnce() == _hebrew) {
+    if (bestOther) {
       final twin = _hebrewTwin(best, links, languages, pageUrl);
       return twin != null
           ? MenuLinkFound(twin)
@@ -147,8 +138,8 @@ abstract final class WebsiteMenuLocator {
   /// accessibility statement).
   static const int _namedRank = 20;
 
-  /// What a link in the page's own language, or marked with none, adds to
-  /// its score in [locate]'s ranking (#716).
+  /// What a link adds to its score in [locate]'s ranking unless it is
+  /// marked as another language than a Hebrew page's own (#716).
   static const int _ownRank = 10;
 
   static const String _hebrew = 'he';

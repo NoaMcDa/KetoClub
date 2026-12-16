@@ -96,9 +96,9 @@ def test_a_lang_query_twin_and_an_en_subdomain_pdfs_hebrew_one() -> None:
     assert pdf.uri.to_string() == "https://files.example/menu.pdf"
 
 
-def test_an_english_page_keeps_its_english_menu() -> None:
+def test_an_english_page_ranks_its_links_as_before_in_page_order() -> None:
     link = _link("english_page_language_links.html")
-    assert link.uri.to_string() == "https://bistro.example/en/menu/"
+    assert link.uri.to_string() == "https://bistro.example/he/menu/"
     assert link.own_text_first is False
 
 
