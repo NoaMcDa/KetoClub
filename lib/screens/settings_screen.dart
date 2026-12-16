@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:ketoclub/l10n/generated/app_localizations.dart';
 import 'package:ketoclub/models/analysis.dart';
 import 'package:ketoclub/screens/licences_screen.dart';
+import 'package:ketoclub/screens/moderation_screen.dart';
 import 'package:ketoclub/screens/support_screen.dart';
 import 'package:ketoclub/screens/terms_screen.dart';
 import 'package:ketoclub/services/platform/app_info.dart';
@@ -273,6 +274,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
               key: aboutVersionKey,
               leading: const Icon(Icons.info_outline),
               title: Text(l10n.settingsAboutVersion),
+              // The owner's way into the review queue on a phone, where no
+              // address can be typed (issue #660). Nothing on screen points
+              // at it, and the queue asks for its token first.
+              onLongPress: widget.backendConfigured
+                  ? () => Navigator.pushNamed(context, moderationRoutePath)
+                  : null,
               subtitle: version == null
                   ? null
                   : Text(

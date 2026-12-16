@@ -752,8 +752,9 @@ upload them again, and the analysis cache refills by itself.
 The owner's decision of 2026-12-16 (D60): launch with `APP_CHECK_MODE=monitor`,
 and switch to `enforce-writes` **about two weeks after launch**, once the
 `missing` and `invalid` counters are near zero. What the modes do is
-`docs/ACCOUNTS_SETUP.md` section 7; only the two writes take part
-(`POST /v1/menus`, `PUT /v1/me`), never a read or a scan.
+`docs/ACCOUNTS_SETUP.md` section 7; only the writes take part
+(`POST /v1/menus`, `PUT /v1/me`, `POST /v1/reports`), never a read or a
+scan.
 
 **On launch day** write two dates in the operations log of your choice: the
 launch, and the launch plus 14 days (the review date). Every build that

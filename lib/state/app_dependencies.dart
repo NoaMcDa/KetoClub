@@ -5,6 +5,8 @@ import 'package:ketoclub/services/classifier/menu_classifier.dart';
 import 'package:ketoclub/services/classifier/scan_improvement_client.dart';
 import 'package:ketoclub/services/classifier/scanned_menu_classifier.dart';
 import 'package:ketoclub/services/community/menu_store_client.dart';
+import 'package:ketoclub/services/community/moderation_client.dart';
+import 'package:ketoclub/services/community/report_client.dart';
 import 'package:ketoclub/services/location/location_service.dart';
 import 'package:ketoclub/services/menu/menu_repository.dart';
 import 'package:ketoclub/services/place/place_search_service.dart';
@@ -106,6 +108,9 @@ class AppDependencies {
   /// no Support row and no menu offers one; `di.dart` passes the store's
   /// on a phone and the owner's tip page on the web when it is set (issue
   /// #676, D51).
+  /// [reportClient] defaults to [NoReportClient] and [moderationClient] to
+  /// [NoModerationClient]: no report action, no review queue, no I/O;
+  /// `di.dart` passes the backend's (issue #660).
   const new({
     required this.menuRepository,
     required this.menuClassifier,
@@ -140,6 +145,8 @@ class AppDependencies {
     this.accountClient = const NoAccountClient(),
     this.accountHints = const NoAccountHintStore(),
     this.tipJar,
+    this.reportClient = const NoReportClient(),
+    this.moderationClient = const NoModerationClient(),
   });
 
   /// Loads a venue's menu, cache first (architecture.md §6.1).
@@ -291,4 +298,11 @@ class AppDependencies {
   /// one-time offer has been made (issue #676, D51); null when it takes
   /// none.
   final TipJar? tipJar;
+
+  /// Sends a diner's report of a restaurant or a contribution to the
+  /// review queue (issue #660).
+  final ReportClient reportClient;
+
+  /// The operator's side of the review queue (issue #660).
+  final ModerationClient moderationClient;
 }
