@@ -193,8 +193,11 @@ over `pubspec.lock` (188 packages): nothing. `flutter pub outdated` lists
 **Noted, not filed** (inside what "Still open" already accepts): `/v1/scan`
 and a website's PDF (up to 30 pages read with Tesseract) have no
 per-install bucket in front of the reader, only the per-address limit and
-one reading slot, so one address can keep the reader busy. The image's base
-is pinned by tag, not digest, and `uv` is installed without a hash.
+one reading slot, so one address can keep the reader busy. ~~The image's
+base is pinned by tag, not digest, and `uv` is installed without a hash.~~
+*Fixed 2026-12-16 (#709): `backend/Dockerfile` pins the base by digest and
+installs `uv` with `--require-hashes`, and `tests/test_image_files.py`
+keeps both.*
 
 ## Still open
 

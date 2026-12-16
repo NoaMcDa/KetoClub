@@ -378,7 +378,7 @@ photographs. It needs the `heb` and `eng` models.
   ```
   TESSERACT_CMD=C:\Program Files\Tesseract-OCR\tesseract.exe
   ```
-- **Debian or Ubuntu** (the future container, #171):
+- **Debian or Ubuntu** (the container image installs it this way, #171):
   ```bash
   apt install tesseract-ocr tesseract-ocr-heb
   ```
@@ -1713,14 +1713,147 @@ inside CORS so a browser sees the status rather than a CORS failure (#270),
 and logged as `ketoclub.errors unhandled error type=<ExceptionType>`: the
 type only, since a message can quote request content.
 
+## The container image (#171, #540)
+
+`backend/Dockerfile` builds the backend into one host-neutral Linux image,
+from `python:3.12-slim-bookworm` pinned by digest (`uv` itself is installed
+with its hashes checked):
+the locked runtime dependencies (`uv sync --locked --no-dev`; no dev group,
+no `uv`, and the build fails if `torch` or `transformers` is there),
+Tesseract 5 with Hebrew and English (`TESSERACT_CMD=tesseract`, D33), and
+`app/`, run by one uvicorn worker on `$PORT` (8080 by default) as uid 10001,
+not root. The context is `backend/`, and `backend/.dockerignore` is an
+allow-list: only `pyproject.toml`, `uv.lock`, `app/` and
+`tools/fetch_model_bundle.py` enter it, so no `.env`, database, `data/`,
+`bundle/` or `.venv/` can reach a layer. `GEMINI_API_KEY` is not read by
+anything (D32); the image builds and runs without it.
+
+### Building it
+
+With no bundle (Keton off, `CLASSIFIER_ENGINE=off`, exactly today's
+backend):
+
+```bash
+docker build -t ketoclub-backend backend
+```
+
+With the pinned Keton bundle, fetched and verified by the build itself:
+
+```bash
+export MODEL_BUNDLE_TOKEN=<a read token>      # or read -r -s MODEL_BUNDLE_TOKEN
+docker build -t ketoclub-backend \
+  --build-arg MODEL_BUNDLE_URL=https://huggingface.co/<account>/keton/resolve/keton-0.5.1 \
+  --build-arg MODEL_BUNDLE_VERSION=0.5.1 \
+  --build-arg MODEL_BUNDLE_SHA256=<the pin, as in .env.example> \
+  --secret id=model_bundle_token,env=MODEL_BUNDLE_TOKEN \
+  backend
+```
+
+(`deploy/cloud-run/build_image.sh` runs this with the pin in
+`deploy/cloud-run/config.sh`.) The bundle stage runs
+`tools/fetch_model_bundle.py` (#520) with those three arguments and a fixed
+path, `/srv/bundle/keton`:
+
+| Input | Default | What it does |
+|---|---|---|
+| `MODEL_BUNDLE_URL` (argument) | empty | Empty: no bundle, and the step does nothing. Set: the https address the three files are fetched under |
+| `MODEL_BUNDLE_VERSION`, `MODEL_BUNDLE_SHA256` (arguments) | empty | The pin (#520): the card's version and its sha256. The bundle is refused unless all three files match |
+| `model_bundle_token` (secret) | none | The Hugging Face read token for the private repository. A build secret, mounted for that one step only: never an argument, so it is in no layer, no history and no image setting (the image check greps all three for it) |
+| `model_bundle_ca` (secret) | none | A CA certificate to trust for the bundle's host instead of the public ones: for a private mirror, and for the image check's local server |
+
+Anything but a verified bundle stops the build: a wrong pin, a cut-short or
+altered file, a refused token, an unreachable host. The last line names what
+was expected and what was found, for example:
+
+```
+checksumMismatch: model.onnx does not match the checksum in its card (expected sha256 <the card's>, actual <the download's>)
+error: no verified Keton bundle, so no image: expected keton-0.5.1 with model_card.json sha256 <the pin>; the line above says what was found
+```
+
+With a bundle the image also sets `MODEL_BUNDLE_PATH=/srv/bundle/keton`,
+`MODEL_BUNDLE_VERSION`, `MODEL_BUNDLE_SHA256` (the server verifies the
+bundle again at startup) and `CLASSIFIER_ENGINE=keton`; without one they
+are empty and `off`. A deployment's own environment overrides any of them.
+A running container never downloads weights: the bundle is in the image.
+
+**Layers and the cache.** The fetch runs in a stage of its own that copies
+only the files the tool imports (`tests/test_image_files.py` checks the
+list is whole), and the image takes the bundle as its own layer before the
+dependencies and `app/`. So a change to `app/` rebuilds only `app/`'s two
+layers: the bundle is neither downloaded nor uploaded again. A change to the
+pin fetches it again. Docker's build cache also keeps each verified version
+(`/var/cache/keton`, a cache mount, never in the image), so even a rebuild
+of the fetch step, after `uv.lock` or `config.py` changed, verifies the
+cached copy and downloads nothing. A release or a rollback (#538) is a new
+pin, so a rebuild and a redeploy.
+
+### Running it
+
+```bash
+docker run --rm -p 8080:8080 ketoclub-backend
+curl -sS localhost:8080/v1/health
+# {"status":"ok","version":"0.1.0","model_configured":true,"model_version":"0.5.1"}
+```
+
+The settings are the backend's own ("Configuration" below), given as
+`-e NAME=value`. Behind a public name set `ALLOWED_HOSTS` to it (#271).
+The SQLite file is `/tmp/ketoclub.db` (`DATABASE_URL`), inside the
+container: it is gone when the container is, so a hosted deploy uses
+Firestore (`STORE_BACKEND=firestore`, D47) or mounts a volume there.
+
+The image's `HEALTHCHECK` runs `python -m app.healthcheck`: one `GET
+/v1/health` on `127.0.0.1:$PORT` with a `Host` that `ALLOWED_HOSTS` admits,
+healthy on 200 with `"status":"ok"` (`docker inspect` shows the last
+replies). It allows two minutes for the bundle to be verified and loaded.
+Cloud Run ignores a Dockerfile `HEALTHCHECK` and probes the port.
+
+### Checking it, and its size
+
+```bash
+backend/tools/check_image_build.sh
+```
+
+builds and runs the image against a stand-in Keton bundle (a few kilobytes,
+`tests/keton_bundle.py`) served over https from 127.0.0.1, behind a token:
+no bundle; then a wrong pin, a cut-short graph, no token and an unreachable
+host, each of which must fail naming the digests; then the right pin; then an
+application change, which must reuse every layer but `app/`'s and download
+nothing. Both images run with no network at all, and must answer
+`/v1/health` with Keton off and on. It also checks the user, Tesseract's two
+languages, that neither `torch`, `transformers` nor `uv` is in the image,
+that the token is in no file, history or setting, and the size budget. It
+needs Docker, `uv`, `openssl` and `python3`; CI runs it on every pull request
+as "Backend image (Docker)".
+
+**Size budget**, measured by that check in CI on 2026-12-16 (linux/amd64):
+
+| Image | Uncompressed | Compressed | Ceiling the check enforces |
+|---|---|---|---|
+| No bundle, measured | 551 MiB (578,306,048 bytes) | 181 MiB (190,349,989 bytes) | 600 MiB, 200 MiB (`IMAGE_BUDGET_MIB`, `IMAGE_BUDGET_COMPRESSED_MIB`) |
+| With `keton-0.5.1`, **estimate** (the image above plus the bundle's own 597,525,643 bytes, 526,676,896 gzipped) | about 1,121 MiB | about 683 MiB | none: no build here holds the real bundle |
+
+Uncompressed is every file of the image's file system; compressed is the
+saved image through gzip, about what a registry stores. #537's budget (at
+most 400 MiB and 150 MiB without the bundle, 1,000 and 650 with it,
+`docs/KETON_HOSTING_FIT.md`) was an estimate from parts made before the
+image held Firestore's client libraries (`firebase-admin`,
+`google-cloud-firestore` and `grpcio`, D47) and Tesseract (D33), and before
+dependencies were compiled to bytecode for faster cold starts; the check's
+ceilings are the measured sizes plus about a tenth, until the owner sets the
+budget. Artifact Registry stores 0.5 GB a month free, so an image with the
+bundle costs a few cents a month over it (two kept images share every layer
+but `app/`'s when the pin is the same; **estimate**).
+
 ## Hosting on Google Cloud Run (#666)
 
-Not deployed anywhere yet, and hosting is not decided (#109). If Cloud Run is
-chosen, `docs/DEPLOY_CLOUD_RUN.md` is the step-by-step guide (from Cloud
-Shell), and `deploy/cloud-run/` holds its image, scripts and cost cap: at
-most one instance, a monthly budget with alerts, and a kill switch that
-closes the service when the budget is reached. It changes no setting
-default: the deployment sets the variables in "Configuration" below.
+Not deployed anywhere yet. Cloud Run with Firestore in me-west1 is where
+hosting starts (`docs/BUSINESS_PLAN.md`, the owner's decisions of
+2026-12-13), and `docs/DEPLOY_CLOUD_RUN.md` is the step-by-step guide (from
+Cloud Shell). `deploy/cloud-run/` holds its scripts and cost cap: at most
+one instance, a monthly budget with alerts, and a kill switch that closes
+the service when the budget is reached; `deploy/cloud-run/build_image.sh`
+builds the image above. It changes no setting default: the deployment sets
+the variables in "Configuration" below.
 
 ## Configuration
 
