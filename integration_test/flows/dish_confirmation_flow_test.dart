@@ -9,6 +9,8 @@
 
 import 'dart:convert';
 
+// SDK Material until the material_ui move; see analysis_options.yaml.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -66,9 +68,12 @@ final class _Backend {
 
   late final http.Client client = MockClient((request) async {
     requests.add(request);
-    expect(request.headers.containsKey('Authorization'), isFalse);
+    // Refused rather than asserted here: an expect inside a handler would
+    // run in the middle of the test's own pumpAndSettle.
     final installId = request.headers['X-KetoClub-Install-Id'];
-    if (installId == null) return http.Response('{}', 400);
+    if (installId == null || request.headers.containsKey('Authorization')) {
+      return http.Response('{}', 400);
+    }
     final path = request.url.pathSegments.join('/');
     if (request.method == 'GET' &&
         path == 'v1/confirmations/scan/place/osm:node/42') {
@@ -90,8 +95,10 @@ final class _Backend {
     }
     if (request.method == 'POST' && path == 'v1/confirmations') {
       final body = jsonDecode(request.body) as Map<String, Object?>;
-      expect(body['source'], 'scan');
-      expect(body['platform_id'], 'place/osm:node/42');
+      if (body['source'] != 'scan' ||
+          body['platform_id'] != 'place/osm:node/42') {
+        return http.Response('{"reason": "restaurantNotFound"}', 404);
+      }
       final key = (
         TextNormaliser.normalise(body['category']! as String),
         TextNormaliser.normalise(body['dish']! as String),
@@ -214,6 +221,12 @@ void main() {
       expect(find.text(_en.menuConfirmedDiners(2)), findsOneWidget);
       final post = backend.requests.last;
       expect(post.method, 'POST');
+      expect(post.headers.containsKey('Authorization'), isFalse);
+      expect(jsonDecode(post.body), containsPair('source', 'scan'));
+      expect(
+        jsonDecode(post.body),
+        containsPair('platform_id', 'place/osm:node/42'),
+      );
       expect(post.body, isNot(contains(FlowFakeInstallIdStore.fixedId)));
 
       // Act: share the same dish again.

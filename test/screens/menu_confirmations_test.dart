@@ -2,6 +2,8 @@
 // menu screen: the counts a menu on the map shows, and the share switch on
 // "How was the dish?" that adds one.
 
+// SDK Material until the material_ui move; see analysis_options.yaml.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ketoclub/app.dart';
