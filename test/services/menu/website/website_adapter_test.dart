@@ -456,7 +456,7 @@ void main() {
   group('WebsiteMenuAdapter reads the Hebrew menu (#716)', () {
     final menuPage = Uri.parse('https://grill.example/menu/');
     final english = Uri.parse('https://grill.example/en/menu-2/');
-    const VenueRef grill = VenueRef(
+    const grill = VenueRef(
       source: MenuSource.website,
       platformId: 'https://grill.example/menu/',
     );
