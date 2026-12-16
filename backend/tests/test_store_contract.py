@@ -412,6 +412,63 @@ async def test_tile_and_cluster_agree(store: Store) -> None:
         assert clusters[cell].count == len(pins)
 
 
+# --- taking a restaurant down (#660) --------------------------------------------
+
+
+async def test_take_down_removes_a_place_under_every_source(store: Store) -> None:
+    await _put(store, "place/osm:node/9", source="scan")
+    await _put(store, "place/osm:node/9", source="website", now=NOW + timedelta(1))
+    await _put(store, "scan/other", at=JAFFA)
+
+    gone = await store.menus.take_down("scan", "place/osm:node/9")
+
+    assert gone.menus == 2
+    assert _cell(TEL_AVIV) in gone.cells
+    assert _cell(TEL_AVIV)[: geohash.CLUSTER_PRECISION] in gone.cells
+    assert await store.menus.get("scan", "place/osm:node/9") is None
+    assert await store.menus.get("website", "place/osm:node/9") is None
+    assert await store.menus.restaurant("website", "place/osm:node/9") is None
+    pins = await store.tiles.tile(_cell(TEL_AVIV)) + await store.tiles.tile(
+        _cell(JAFFA)
+    )
+    assert {pin.id for pin in pins} == {restaurant_id("scan", "scan/other")}
+    clusters = await store.tiles.clusters(_cell(JAFFA)[: geohash.CLUSTER_PRECISION])
+    assert sum(cluster.count for cluster in clusters) == 1
+
+
+async def test_take_down_of_a_key_that_is_not_a_place_removes_that_menu(
+    store: Store,
+) -> None:
+    await _put(store, "scan/a")
+    await _put(store, "scan/a", source="website")
+
+    gone = await store.menus.take_down("scan", "scan/a")
+
+    assert gone.menus == 1
+    assert await store.menus.get("scan", "scan/a") is None
+    assert await store.menus.get("website", "scan/a") is not None
+
+
+async def test_take_down_of_nothing_changes_nothing(store: Store) -> None:
+    await _put(store, "scan/a")
+
+    gone = await store.menus.take_down("scan", "scan/missing")
+
+    assert gone.menus == 0
+    assert gone.cells == frozenset()
+    assert len(await store.tiles.tile(_cell(TEL_AVIV))) == 1
+
+
+async def test_a_menu_taken_down_can_be_uploaded_again(store: Store) -> None:
+    await _put(store, "place/osm:node/9")
+    await store.menus.take_down("scan", "place/osm:node/9")
+
+    again = await _put(store, "place/osm:node/9")
+
+    assert again.created is True
+    assert len(await store.tiles.tile(_cell(TEL_AVIV))) == 1
+
+
 # --- the analysis cache --------------------------------------------------------
 
 

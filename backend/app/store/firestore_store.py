@@ -83,6 +83,7 @@ from app.store.base import (
     Pin,
     StoredMenuRecord,
     StoreFullError,
+    TakenDown,
     Upserted,
     chosen,
     cluster_of,
@@ -379,72 +380,118 @@ async def _rewrite(
     restaurant = dict(found[rpath] or {})
     menus = dict(restaurant.get("menus") or {})
     menus[source] = _summary_json(menu_doc)
-    old_cell = restaurant.get("cell")
     pin = pin_of(rid, (summary_from(entry) for entry in menus.values()))
-    new_cell = None if pin is None else tile_cell(pin)
-
-    tile_cells = sorted({cell for cell in (old_cell, new_cell) if cell})
-    cluster_cells = sorted({cell[: geohash.CLUSTER_PRECISION] for cell in tile_cells})
-    tile_paths = {cell: f"{TILES}/{cell}" for cell in tile_cells}
-    cluster_paths = {cell: f"{CLUSTERS}/{cell}" for cell in cluster_cells}
-    current = (
-        await transaction.get_many([*tile_paths.values(), *cluster_paths.values()])
-        if tile_cells
-        else {}
-    )
-
-    tiles: dict[str, list[Pin]] = {}
-    for cell, path in tile_paths.items():
-        stored = current.get(path) or {}
-        pins = [
-            _pin_from(entry) for entry in stored.get("pins", []) if entry["id"] != rid
-        ]
-        if pin is not None and cell == new_cell:
-            pins.append(pin)
-        tiles[cell] = sorted(pins, key=lambda entry: entry.id)
+    tiles = _TileChange(rid, restaurant.get("cell"), pin)
+    await tiles.read(transaction)
 
     # Every read is done: from here on, only writes.
     transaction.set(mpath, menu_doc)
     restaurant_doc = _restaurant_doc(restaurant, menus, pin, menu_doc["last_seen_at"])
     transaction.set(rpath, _checked(rpath, restaurant_doc))
-    for cell, pins in tiles.items():
-        if pins:
-            document = {"cell": cell, "pins": [_pin_json(entry) for entry in pins]}
-            size = document_bytes(document)
-            if size > TILE_WARN_BYTES:
-                logger.warning(
-                    "map_tiles cell=%s pins=%d bytes=%d near the limit;"
-                    " split it into geohash6",
-                    cell,
-                    len(pins),
-                    size,
-                )
-            transaction.set(tile_paths[cell], _checked(tile_paths[cell], document))
-        else:
-            transaction.delete(tile_paths[cell])
-    for cell4, path in cluster_paths.items():
-        children = dict((current.get(path) or {}).get("children") or {})
-        for cell, pins in tiles.items():
-            if cell.startswith(cell4):
-                entry = cluster_of(cell, pins)
-                if entry is None:
-                    children.pop(cell, None)
-                else:
-                    children[cell] = {
-                        "count": entry.count,
-                        "lat": entry.lat,
-                        "lng": entry.lng,
-                    }
-        if children:
-            transaction.set(path, {"cell": cell4, "children": children})
-        else:
-            transaction.delete(path)
+    tiles.write(transaction)
 
     return Upserted(
         created=old_menu is None,
         submission_count=int(menu_doc["submission_count"]),
-        cells=frozenset([*tile_cells, *cluster_cells]),
+        cells=tiles.cells,
     )
+
+
+class _TileChange:
+    """The map tiles and cluster cells one restaurant's pin leaves and
+    enters (``pin`` None: it leaves its old cell and enters none). Read
+    inside a transaction before any write, then written; a cluster entry is
+    recomputed from its tile's pins, never incremented."""
+
+    def __init__(self, rid: str, old_cell: str | None, pin: Pin | None) -> None:
+        self._rid = rid
+        self._pin = pin
+        self._new_cell = None if pin is None else tile_cell(pin)
+        tile_cells = sorted({cell for cell in (old_cell, self._new_cell) if cell})
+        cluster_cells = sorted(
+            {cell[: geohash.CLUSTER_PRECISION] for cell in tile_cells}
+        )
+        self._tile_paths = {cell: f"{TILES}/{cell}" for cell in tile_cells}
+        self._cluster_paths = {cell: f"{CLUSTERS}/{cell}" for cell in cluster_cells}
+        self._current: dict[str, Document | None] = {}
+        self._tiles: dict[str, list[Pin]] = {}
+
+    @property
+    def cells(self) -> frozenset[str]:
+        """Every tile and cluster cell this change touches."""
+        return frozenset([*self._tile_paths, *self._cluster_paths])
+
+    async def read(self, transaction: Transaction) -> None:
+        """Reads the cells and works out each tile's new pins."""
+        if self._tile_paths:
+            self._current = await transaction.get_many(
+                [*self._tile_paths.values(), *self._cluster_paths.values()]
+            )
+        for cell, path in self._tile_paths.items():
+            stored = self._current.get(path) or {}
+            pins = [
+                _pin_from(entry)
+                for entry in stored.get("pins", [])
+                if entry["id"] != self._rid
+            ]
+            if self._pin is not None and cell == self._new_cell:
+                pins.append(self._pin)
+            self._tiles[cell] = sorted(pins, key=lambda entry: entry.id)
+
+    def write(self, transaction: Transaction) -> None:
+        """Writes the tiles and cluster cells :meth:`read` worked out."""
+        for cell, pins in self._tiles.items():
+            path = self._tile_paths[cell]
+            if pins:
+                document = {"cell": cell, "pins": [_pin_json(entry) for entry in pins]}
+                size = document_bytes(document)
+                if size > TILE_WARN_BYTES:
+                    logger.warning(
+                        "map_tiles cell=%s pins=%d bytes=%d near the limit;"
+                        " split it into geohash6",
+                        cell,
+                        len(pins),
+                        size,
+                    )
+                transaction.set(path, _checked(path, document))
+            else:
+                transaction.delete(path)
+        for cell4, path in self._cluster_paths.items():
+            children = dict((self._current.get(path) or {}).get("children") or {})
+            for cell, pins in self._tiles.items():
+                if cell.startswith(cell4):
+                    entry = cluster_of(cell, pins)
+                    if entry is None:
+                        children.pop(cell, None)
+                    else:
+                        children[cell] = {
+                            "count": entry.count,
+                            "lat": entry.lat,
+                            "lng": entry.lng,
+                        }
+            if children:
+                transaction.set(path, {"cell": cell4, "children": children})
+            else:
+                transaction.delete(path)
+
+
+async def _take_down(transaction: Transaction, rid: str) -> TakenDown:
+    """The one transaction that takes restaurant ``rid`` off the map: its
+    menus, the restaurant and its pin (#660)."""
+    rpath = restaurant_path(rid)
+    restaurant = (await transaction.get_many([rpath]))[rpath]
+    if restaurant is None:
+        return TakenDown(menus=0)
+    menus = sorted((restaurant.get("menus") or {}).keys())
+    tiles = _TileChange(rid, restaurant.get("cell"), None)
+    await tiles.read(transaction)
+
+    # Every read is done: from here on, only writes.
+    for source in menus:
+        transaction.delete(menu_path(rid, source))
+    transaction.delete(rpath)
+    tiles.write(transaction)
+    return TakenDown(menus=len(menus), cells=tiles.cells)
 
 
 def _restaurant_doc(
@@ -615,6 +662,14 @@ class FirestoreMenus:
                 break
         summaries.sort(key=summary_sort_key)
         return summaries[offset : offset + limit]
+
+    async def take_down(self, source: str, platform_id: str) -> TakenDown:
+        rid = restaurant_id(source, platform_id)
+
+        async def body(transaction: Transaction) -> TakenDown:
+            return await _take_down(transaction, rid)
+
+        return await self._documents.transaction(body)
 
     async def refresh_counts(self) -> int:
         """Recompute every menu whose ``counts_version`` is not the current

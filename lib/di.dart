@@ -18,6 +18,8 @@ import 'package:ketoclub/services/classifier/scan_improvement_client.dart';
 import 'package:ketoclub/services/classifier/scanned_classifier_router.dart';
 import 'package:ketoclub/services/classifier/scanned_menu_classifier.dart';
 import 'package:ketoclub/services/community/menu_store_client.dart';
+import 'package:ketoclub/services/community/moderation_client.dart';
+import 'package:ketoclub/services/community/report_client.dart';
 import 'package:ketoclub/services/location/geolocator_location_service.dart';
 import 'package:ketoclub/services/menu/backend/backend_menu_adapter.dart';
 import 'package:ketoclub/services/menu/fallback_menu_adapter.dart';
@@ -755,6 +757,20 @@ AppDependencies buildDependencies() {
       configuredTipUrl: _configuredTipUrl,
       offers: PrefsSupportOfferStore(load: SharedPreferences.getInstance),
       store: StoreTipStore.new,
+    ),
+    // The review queue (issue #660). A diner's report sends the install
+    // id and an App Check token, only on the report sheet's Send; the
+    // operator's client sends the token typed on its screen, held in that
+    // screen's memory alone. Neither constructor reads or sends anything.
+    reportClient: BackendReportClient(
+      client: client,
+      baseUrl: backendBase,
+      installIdStore: installIdStore,
+      appCheck: appCheck,
+    ),
+    moderationClient: BackendModerationClient(
+      client: client,
+      baseUrl: backendBase,
     ),
   );
 }

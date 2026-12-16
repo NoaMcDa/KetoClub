@@ -6423,6 +6423,61 @@ free); App Check can be beaten on a rooted phone; the admin token is a
 shared secret on the public internet (IAM later); the web build's CSP
 waits for its hosting.
 
+### D53 — One review queue: diners report, the owner decides within 48 hours
+
+*(Issue #660, the owner's decisions of 2026-12-13 in #649; branch
+`feature/moderation-and-suggestions`. The number may move if another
+decision lands first. #662's suggestions join the same queue.)*
+
+**Why.** The shared map takes writes from strangers (D46, D50). The owner
+wants to approve what changes it within 48 hours, and a diner to be able
+to flag what is wrong: "A newly named scan shows on the map at once, with
+a report button. Edits to an existing restaurant wait in the review
+queue."
+
+**What was decided.**
+
+1. **One record for everything that waits** (`backend/app/moderation/`):
+   a contribution has a kind, a status (`pending`, `approved`, `rejected`,
+   `removed`), an optional restaurant, its words, an optional author uid,
+   report counts and its times. `queued_at` restarts when a report sends an
+   approved item back. It lives beside the `Store`, not in it
+   (`ContributionRepository`, SQL tables and Firestore documents, one
+   contract suite), as D50's accounts do, so the parallel contribution
+   features add to it without touching the store's interface.
+2. **A moderation log** records every submission, report and decision:
+   the action, the statuses, the time, the operator's note and, for an
+   edit, the names of the fields changed. Never the words, an author or an
+   install id.
+3. **Reporting needs no account.** `POST /v1/reports` takes a restaurant
+   or an approved contribution and one of five reasons; it is limited per
+   install id (5 a minute, 30 a day) and keeps nothing about the sender.
+   App Check guards it as a write (D52).
+4. **A reported restaurant stays on the map** until the owner decides: a
+   restaurant's reports gather in one queue item, which "Take off the map"
+   approves (every menu of a `place/` key under every source, or the one
+   menu otherwise) and "Dismiss" rejects. A later report reopens it. A
+   reported contribution is hidden again at once and returns to the queue.
+5. **The queue is the owner's**, behind `ADMIN_TOKEN` (`require_admin`,
+   D52's lock-out included): the queue, oldest first with its due time and
+   whether it is overdue, the actions, and the log. An item shows its
+   author's nickname, or "anonymous", never a uid. In the app the page is
+   `/admin` (a long press on Settings → About's version on a phone); the
+   token is typed there, checked by the server and held in the page's
+   memory alone, never on the device.
+6. **No composite Firestore index**: the queue is an equality query of at
+   most 500 documents, ordered in the server, so `firestore_setup.sh`
+   still applies none.
+
+**Cost.** Nothing a month. The owner must look: nothing reminds her when
+an item is overdue (an alert or an e-mail is open), and a diner who
+reports gets no answer. A report spends one write and one read.
+
+**Not verified, and still open.** No live Firestore has run the queries,
+and no real report has been sent from a phone or a browser. Whether
+reports should hide a restaurant after some count, whether trusted
+contributors skip the queue, and how the owner is reminded are open.
+
 ---
 
 ## 15. Testing strategy

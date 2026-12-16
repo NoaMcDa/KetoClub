@@ -1555,7 +1555,8 @@ provider and a patched firebase-admin; nothing reaches Google.
 ### Firebase App Check on the writes (D52)
 
 The app sends a short-lived App Check token in `X-Firebase-AppCheck` on
-its writes, `POST /v1/menus` and `PUT /v1/me`, and on nothing else.
+its writes, `POST /v1/menus`, `PUT /v1/me` and `POST /v1/reports`, and on
+nothing else.
 `APP_CHECK_MODE` (`app/services/app_check.py`) decides what the server
 does with it:
 
@@ -1575,6 +1576,40 @@ checked: deleting one's own account needs only its ID token. Any mode but
 `off` needs `FIREBASE_PROJECT_ID`, or the server refuses to start. The
 token is never logged; tests use a fake verifier and a patched
 firebase-admin (`tests/test_app_check.py`).
+
+## The review queue (#660)
+
+What diners report and what contributors send waits in one queue for the
+owner, who decides within `MODERATION_REVIEW_HOURS` (48). The records live
+in `app/moderation/contributions.py`: a `contributions` table and a
+`moderation_log` table on SQL, `contributions/{id}` and
+`moderation_log/{id}` documents on Firestore, behind
+`ContributionRepository` (`contribution_repository_for(store)`), outside
+the `Store` interface. The log holds what was done, by which action, and
+the operator's note, never a contribution's words or who sent it.
+
+- `POST /v1/reports` (no account; install id, App Check on writes): body
+  `{"restaurant": {"source", "platform_id"}, "reason"}` or
+  `{"contribution_id", "reason"}`, reason one of `incorrect`, `closed`,
+  `offensive`, `spam`, `other`. 202 `{"received": true}`. A restaurant's
+  reports gather in one queue item (`report_<hash>`), and the restaurant
+  stays on the map; reporting an approved contribution hides it again until
+  the owner decides. 404 `restaurantNotFound` / `contributionNotFound`, 429
+  over `REPORT_RATE_LIMIT_PER_MINUTE` / `_PER_DAY` per install. Nothing
+  about the sender is kept.
+- `GET /v1/admin/queue?limit=` (oldest waiting first, with `due_at` and
+  `overdue`), `GET /v1/admin/contributions/{id}`,
+  `POST /v1/admin/contributions/{id}/review` with
+  `{"action": "approve" | "reject" | "remove" | "edit", "note"?, "content"?}`
+  and `GET /v1/admin/log?limit=&contribution_id=`: `Authorization: Bearer
+  <ADMIN_TOKEN>`, through `require_admin` (D52's lock-out included).
+  Approving a restaurant's report takes the restaurant off the map: every
+  menu of a `place/` key under every source, or the one menu otherwise
+  (`MenuRepository.take_down`), and the map's tile cache forgets its cells.
+  409 `invalidTransition` for an action that does not apply to the item's
+  status, 422 `notEditable` for an edit of a kind with no content rules.
+  An item shows its author's nickname only, never a uid.
+- `MODERATION_ENABLED=false` unmounts both routers (404).
 
 ## Running locally
 

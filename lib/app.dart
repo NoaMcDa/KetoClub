@@ -13,6 +13,7 @@ import 'package:ketoclub/screens/drinks_guide_screen.dart';
 import 'package:ketoclub/screens/licences_screen.dart';
 import 'package:ketoclub/screens/map_screen.dart';
 import 'package:ketoclub/screens/menu_screen.dart';
+import 'package:ketoclub/screens/moderation_screen.dart';
 import 'package:ketoclub/screens/not_found_screen.dart';
 import 'package:ketoclub/screens/restaurant_screen.dart';
 import 'package:ketoclub/screens/saved_screen.dart';
@@ -27,6 +28,7 @@ import 'package:ketoclub/state/account_controller.dart';
 import 'package:ketoclub/state/app_dependencies.dart';
 import 'package:ketoclub/state/locale_controller.dart';
 import 'package:ketoclub/state/menu_controller.dart';
+import 'package:ketoclub/state/moderation_controller.dart';
 import 'package:ketoclub/state/my_places_controller.dart';
 import 'package:ketoclub/state/name_place_controller.dart';
 import 'package:ketoclub/state/place_memory_controller.dart';
@@ -300,6 +302,7 @@ Route<void>? generateRoute(
         child: RestaurantScreen(
           ref: restaurant,
           hint: hint is Restaurant && hint.ref == restaurant ? hint : null,
+          reportClient: dependencies.reportClient,
         ),
       ),
     );
@@ -425,6 +428,25 @@ Route<void>? generateRoute(
         currentIndex: AppShell.settingsIndex,
         pageTitle: AppLocalizations.of(context)!.settingsAboutLicences,
         child: const LicencesScreen(),
+      ),
+    );
+  }
+
+  // The owner's review queue (issue #660), under the Settings tab. Reached
+  // by its address, or a long press on About's version; a build with no
+  // backend has no such page. Its controller, and the token it holds, go
+  // when the page closes.
+  final moderationClient = dependencies.moderationClient;
+  if (name == moderationRoutePath && moderationClient.isConfigured) {
+    return MaterialPageRoute<void>(
+      settings: settings,
+      builder: (context) => AppShell(
+        currentIndex: AppShell.settingsIndex,
+        pageTitle: AppLocalizations.of(context)!.moderationTitle,
+        child: ChangeNotifierProvider<ModerationController>(
+          create: (_) => ModerationController(client: moderationClient),
+          child: const ModerationScreen(),
+        ),
       ),
     );
   }
@@ -601,6 +623,7 @@ const Set<String> _fixedRoutePaths = <String>{
   licencesRoutePath,
   drinksRoutePath,
   supportRoutePath,
+  moderationRoutePath,
 };
 
 /// [path] as the app writes it (issue #635): one trailing slash dropped,
