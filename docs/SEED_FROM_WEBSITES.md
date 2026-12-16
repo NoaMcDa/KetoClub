@@ -92,8 +92,7 @@ prints a warning that names it.
 
 #### A hand-made list (`--sources`)
 
-`--sources tools/seed_sources/tel_aviv.csv` adds restaurants chosen by
-hand (#646), each with the menu to read: the PDF or menu page on the
+`--sources <path>` adds restaurants chosen by hand (#646), each with the menu to read: the PDF or menu page on the
 restaurant's own website, which the open-data lists do not know. They come
 first in `candidates.json`. An OpenStreetMap or Overture place that is one
 of them (the same id, or the same name or website under 75 m) is dropped,
@@ -102,8 +101,16 @@ and only fills in the source id the listed row lacks. With `--skip-osm
 
 ```bash
 uv run python tools/seed_from_websites.py list \
-  --sources tools/seed_sources/tel_aviv.csv --skip-osm --skip-overture
+  --sources <seed-data folder>/tel_aviv_726/tel_aviv.csv --skip-osm --skip-overture
 ```
+
+**The list is never committed** (owner, 2026-12-16). It lives in the
+seed-data folder on the owner's machine, `C:\Users\noada\KetoClub-seed-data`,
+outside any repository; `tel_aviv_726/` is the latest work folder. Instead
+of `--sources`, the path can be set once in `KETOCLUB_SEED_SOURCES`. `list`
+refuses a sources file inside the repository, `.gitignore` ignores
+`backend/tools/seed_sources/`, and `backend/tests/test_no_seed_data.py`
+fails if a seed CSV or menu file is tracked under `backend/` or `tool/`.
 
 The step reads these columns and ignores the rest, which are notes for
 whoever keeps the list:
@@ -128,12 +135,12 @@ host (`static.wixstatic.com`, for one): raise `--max-pages-per-site`
 `--delay` still spaces the requests to one host.
 
 The file holds only names, addresses, places and links, never a menu's
-text (#646).
+text (#646), and still stays out of the repository.
 
 The reader takes a menu page's own text or a PDF (one with no text layer
 is read by Tesseract, when `TESSERACT_CMD` is set). It does not read a
 menu that is only pictures: an image answers `unsupportedContent`. Such
-restaurants are kept apart in `tools/seed_sources/tel_aviv_images.csv`,
+restaurants are kept apart in a second CSV in the seed-data folder,
 with the page and the image addresses (`image_urls`), and are read like a
 photographed menu (#646, see "Keeping a run" below); `--sources` is never
 pointed at it.

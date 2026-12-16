@@ -189,6 +189,12 @@ backend/bundle/
 # from restaurants' websites, the report and the upload log. Nothing scraped
 # is committed. seed_work/ anywhere, in case the tool runs from the root.
 seed_work/
+# The seed's hand-made restaurant lists (#646, #715) are never committed
+# (owner, 2026-12-16); they live in the seed-data folder outside the repo.
+# backend/tests/test_no_seed_data.py fails if one is tracked anyway.
+backend/tools/seed_sources/
+backend/tools/**/*.csv
+tool/**/*.csv
 
 # Keton's training code (#513). Everything under ml/ is ignored -- menus,
 # labels, training rows, runs, weights, the virtualenv -- and only the files

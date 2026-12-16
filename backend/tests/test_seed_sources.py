@@ -196,16 +196,3 @@ def test_listed_restaurants_come_first_and_replace_their_open_data_twin(
     assert candidates[0].website == "https://grill.example.co.il/menu.pdf"
     assert candidates[0].overture_id is not None
     assert [candidate.id for candidate in candidates].count("osm:node/1001") == 1
-
-
-def test_the_committed_tel_aviv_list_reads_without_a_problem() -> None:
-    sources = Path(__file__).parent.parent / "tools" / "seed_sources"
-
-    listed, problems = read_sources(sources / "tel_aviv.csv")
-
-    assert problems == []
-    assert len(listed) >= 30
-    assert all(candidate.skip_reason is None for candidate in listed)
-    # Image menus are kept apart: the reader takes pages and PDFs only.
-    images = (sources / "tel_aviv_images.csv").read_text(encoding="utf-8-sig")
-    assert images.splitlines()[0].split(",")[:2] == ["id", "name"]

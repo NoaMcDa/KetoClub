@@ -14,8 +14,8 @@ ignores)::
 
 ``list`` downloads OpenStreetMap's (Overpass) and Overture's Tel Aviv
 places once and writes ``candidates.json``, after the restaurants of a
-hand-made sources file when ``--sources`` names one
-(``tools/seed_sources/``); ``read`` reads each restaurant's
+hand-made sources file when ``--sources`` (or ``KETOCLUB_SEED_SOURCES``)
+names one, a CSV kept outside the repository; ``read`` reads each restaurant's
 own website with the backend's ``/v1/website-menu`` in this process (one
 request every 3 s per site, robots.txt honoured) and classifies it with
 Keton; ``report`` writes ``report.csv`` and ``report.html``; ``approve``
@@ -88,7 +88,10 @@ def parser() -> argparse.ArgumentParser:
         "--sources",
         type=Path,
         default=None,
-        help="a hand-made sources CSV, such as tools/seed_sources/tel_aviv.csv",
+        help=(
+            "a hand-made sources CSV kept outside the repository; "
+            f"default: ${SOURCES_VARIABLE}"
+        ),
     )
     listing.add_argument("--skip-osm", action="store_true")
     listing.add_argument("--skip-overture", action="store_true")
@@ -134,6 +137,14 @@ def _menu_files(reads: dict[str, ReadResult]) -> dict[str, str]:
 ADMIN_TOKEN_VARIABLE = "KETOCLUB_ADMIN_TOKEN"
 """The environment variable ``approve`` reads the backend's token from."""
 
+SOURCES_VARIABLE = "KETOCLUB_SEED_SOURCES"
+"""The environment variable ``list`` reads its sources CSV's path from when
+``--sources`` is not given."""
+
+REPOSITORY = Path(__file__).resolve().parents[2]
+"""The repository's root: a sources file inside it is refused, because the
+seed's restaurant lists are never committed (owner, 2026-12-16)."""
+
 
 def main(
     argv: Sequence[str] | None = None,
@@ -164,7 +175,16 @@ def main(
 
     if args.step == "list":
         listed: list[Candidate] = []
+        env = os.environ if environ is None else environ
+        if args.sources is None and env.get(SOURCES_VARIABLE, "").strip():
+            args.sources = Path(env[SOURCES_VARIABLE].strip())
         if args.sources is not None:
+            if args.sources.resolve().is_relative_to(REPOSITORY):
+                out.write(
+                    "list: keep the sources file outside the repository "
+                    "(docs/SEED_FROM_WEBSITES.md)\n"
+                )
+                return 2
             try:
                 listed, left_out = read_sources(args.sources)
             except (OSError, UnicodeDecodeError) as error:

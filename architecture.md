@@ -6091,9 +6091,12 @@ one.
    <csv>` reads restaurants chosen by hand, each with a D46 place id
    (the one Photon gives the app's naming step), a position and the
    address of its menu (a PDF or menu page on its own website). They come
-   first; an open-data place that is one of them is dropped. The file
-   (`backend/tools/seed_sources/`) is committed: it holds names, places and
-   links, never a menu's text. Every other rule above applies to its rows.
+   first; an open-data place that is one of them is dropped. The file is
+   never committed (owner, 2026-12-16): it lives on the operator's machine
+   outside the repository, `list` refuses a path inside it, `.gitignore`
+   guards `backend/tools/seed_sources/` and a test fails if a seed CSV or
+   menu file is tracked under `backend/` or `tool/`. Every other rule above
+   applies to its rows.
 
 **Cost.** The operator route is one more door guarded by a shared token:
 whoever holds `ADMIN_TOKEN` can put a pin marked "added by KetoClub" on the

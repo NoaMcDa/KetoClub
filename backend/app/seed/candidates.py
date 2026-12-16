@@ -473,7 +473,7 @@ PLACE_ID: Final = regex.compile(r"(?:osm:(?:node|way|relation)/[0-9]+|overture:\
 def from_sources(
     rows: Iterable[Mapping[str, Any]],
 ) -> tuple[list[Candidate], list[str]]:
-    """The restaurants of a hand-made sources file (``tools/seed_sources/``),
+    """The restaurants of a hand-made sources file (kept outside the repository),
     one per row, and a line for each row left out.
 
     A row is read from its ``id`` (a D46 place id, so a seeded pin and a

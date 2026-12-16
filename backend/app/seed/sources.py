@@ -14,7 +14,7 @@ the work folder's cache, and write ``candidates.json`` (D49, #674).
   (``--release``); without one the tool takes the latest.
 
 - **A hand-made sources file** (``--sources``, :func:`read_sources`), such
-  as ``tools/seed_sources/tel_aviv.csv``: restaurants chosen by hand, each
+  kept outside the repository (never committed): restaurants chosen by hand, each
   with its place id, position and the address of its menu (a PDF or a
   menu page on its own website). They come first; an open-data place that
   is one of them is dropped.
