@@ -155,7 +155,7 @@ final class FakeAppDependencies {
   final FakeAccountHintStore accountHints = FakeAccountHintStore();
 
   /// How the app takes a tip (issue #676): null by default, a build that
-  /// takes none, so no Support row or card shows.
+  /// takes none, so no Support row shows.
   TipJar? tipJar;
 
   /// A diner's reports (issue #660); unconfigured by default, as in a

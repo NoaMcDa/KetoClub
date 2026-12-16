@@ -5,31 +5,24 @@ import 'package:ketoclub/services/support/tip_store.dart';
 import 'package:ketoclub/state/support_controller.dart';
 
 import '../fakes/fake_external_link_opener.dart';
-import '../fakes/fake_support_offer_store.dart';
 import '../fakes/fake_tip_store.dart';
 
 void main() {
   late FakeTipStore store;
-  late FakeSupportOfferStore offers;
   late FakeExternalLinkOpener opener;
 
   setUp(() {
     store = FakeTipStore();
-    offers = FakeSupportOfferStore();
     opener = FakeExternalLinkOpener();
   });
 
-  SupportController storeController() => SupportController(
-    TipJar(channel: StoreTipChannel(store), offers: offers),
-    opener,
-  );
+  SupportController storeController() =>
+      SupportController(TipJar(channel: StoreTipChannel(store)), opener);
 
   final page = Uri.parse('https://buymeacoffee.com/example');
 
-  SupportController pageController() => SupportController(
-    TipJar(channel: TipPageChannel(page), offers: offers),
-    opener,
-  );
+  SupportController pageController() =>
+      SupportController(TipJar(channel: TipPageChannel(page)), opener);
 
   group('SupportController (issue #676)', () {
     test('load reads the store prices', () async {
@@ -50,7 +43,7 @@ void main() {
       expect(storeController().storePrice(TipSize.large), isNull);
     });
 
-    test('a tip that goes through thanks and marks the offer made', () async {
+    test('a tip that goes through thanks', () async {
       // Arrange
       final controller = storeController();
 
@@ -61,7 +54,6 @@ void main() {
       expect(store.tipCalls, [TipSize.medium]);
       expect(controller.thanked, isTrue);
       expect(controller.outcome, isA<TipPurchased>());
-      expect(offers.made, isTrue);
     });
 
     test('a tip shows which size is being bought until it ends', () async {
@@ -83,7 +75,7 @@ void main() {
       expect(controller.outcome, isA<TipCancelled>());
     });
 
-    test('a tip that does not go through leaves the offer unmarked', () async {
+    test('a tip that does not go through says how it ended', () async {
       for (final result in const <TipResult>[
         TipCancelled(),
         TipPending(),
@@ -100,7 +92,6 @@ void main() {
         // Assert
         expect(controller.thanked, isFalse, reason: '$result');
         expect(controller.outcome, result);
-        expect(offers.made, isFalse, reason: '$result');
       }
     });
 
@@ -118,7 +109,6 @@ void main() {
       expect(store.tipCalls, isEmpty);
       expect(opened, isTrue);
       expect(opener.openCalls, [page]);
-      expect(offers.made, isTrue);
       expect(controller.channel, isA<TipPageChannel>());
     });
 

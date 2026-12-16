@@ -9,7 +9,6 @@
 library;
 
 import 'package:flutter/foundation.dart';
-import 'package:ketoclub/services/storage/support_offer_store.dart';
 
 /// The three tip sizes the Support page offers (owner's decision,
 /// 2026-12-13): ₪5, ₪10 and ₪20.
@@ -182,20 +181,18 @@ final class TipPageChannel extends TipChannel {
   final Uri page;
 }
 
-/// Everything the Support page and its one-time offer need (D51): how a
-/// tip is taken, and whether the offer has been made on this device.
+/// Everything the Support page needs (D51): how a tip is taken.
 ///
 /// `AppDependencies.tipJar` is null in a build that takes no tips at all
 /// (the web build until the owner's page address is set, or a desktop
-/// build): the Settings row and the offer card are then not shown.
+/// build): the Settings row and the page are then not there. The app never
+/// offers a tip on its own (owner's decision, 2026-12-16): the About row is
+/// the only way in.
 @immutable
 final class TipJar {
   /// Creates the tip jar.
-  const new({required this.channel, required this.offers});
+  const new({required this.channel});
 
   /// How this build takes a tip.
   final TipChannel channel;
-
-  /// Whether the one-time offer has been made.
-  final SupportOfferStore offers;
 }
