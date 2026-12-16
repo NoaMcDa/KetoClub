@@ -55,7 +55,7 @@ Future<void> _pump(
   final myPlaces = places == null ? null : MyPlacesController(places, history);
   Widget screen = ChangeNotifierProvider<SavedController>.value(
     value: saved,
-    child: const SavedScreen(runsInBrowser: false),
+    child: const SavedScreen(),
   );
   if (myPlaces != null) {
     screen = ChangeNotifierProvider<MyPlacesController>.value(
