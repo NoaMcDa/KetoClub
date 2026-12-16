@@ -226,17 +226,20 @@ class Settings(BaseSettings):
     # timeout: not cached, counted as queue_timeout. A free slot is taken
     # whatever the time, and a running inference is never
     # interrupted, so the latest answer is this plus one menu's run. 45:
-    # with the menu fetch (at most 20 s) and a 100-dish menu on the 1-vCPU
-    # estimate (37 s, docs/KETON_BUDGET.md), that is about 102 s, under the
+    # with a capped menu on the 1-vCPU estimate (40 s at 110 dishes,
+    # docs/DEPLOY_CLOUD_RUN.md section 14) that is about 85 s, under the
     # app's 120 s wait.
     KETON_DEADLINE_SECONDS: Annotated[float, Field(ge=1)] = 45
-    # The most dishes of one menu Keton reads (#552): the first this many,
-    # in menu order. The rest take the rule engine's verdict inside the
-    # Keton analysis, as a dish whose input did not validate does, and are
-    # counted. 100: a 100-dish menu took at most 18.4 s on one logical
-    # processor here, 36.9 s on the 1-vCPU estimate (twice that), inside
-    # the deadline; 83% of 728 Wolt menus have no more.
-    KETON_MAX_DISHES: Annotated[int, Field(ge=1)] = 100
+    # The most dishes of one menu Keton reads (#552, D59): the first this
+    # many, in menu order. The rest take the rule engine's verdict inside
+    # the Keton analysis, as a dish whose input did not validate does, and
+    # are counted. 110 (D59, raised from #552's 100 by the owner's decision
+    # of 2026-12-16): a 110-dish menu took at most 20.1 s alone on one
+    # logical processor here, 40.1 s on the 1-vCPU estimate (twice that),
+    # inside the deadline; 120 took up to 28.3 s (56.6 s), past it. 86% of
+    # 728 Wolt menus have no more. Measure it again on Cloud Run after the
+    # first deploy (docs/DEPLOY_CLOUD_RUN.md, step 11).
+    KETON_MAX_DISHES: Annotated[int, Field(ge=1)] = 110
     # The second pass (D38): a live answer that left dishes past
     # KETON_MAX_DISHES to the rule engine also carries an improvement
     # ticket, and a background job judges those dishes with Keton, writes
@@ -574,12 +577,23 @@ class Settings(BaseSettings):
     ANALYSIS_CACHE_TTL_SECONDS: int = 604800
 
     # --- Rate limits ----------------------------------------------------------
-    # Per-address limit on every request (D52), beside the per-install
+    # Per-address limits (D52, split in two by D59), beside the per-install
     # buckets below: requests from one network address in any 60 s, the same
-    # for every user. Over it → 429 rateLimited. The address lives in memory
-    # only, as a keyed digest, for at most one minute. Many phones behind one
-    # carrier NAT share an address, so keep it well above one person's use
-    # (a map screen asks for up to 12 tiles).
+    # for every user. Over either → 429 rateLimited. The address lives in
+    # memory only, as a keyed digest, for at most one minute. Many phones
+    # behind one carrier NAT share an address, so keep both well above one
+    # person's use. Which route spends which bucket is written down in
+    # app/services/ip_rate_limit.py (ROUTE_BUCKETS).
+    # The light reads: the map's tiles and clusters (a screen asks for up
+    # to 12), a restaurant or a stored menu, a scan's status, GET /v1/me,
+    # GET /v1/suggestions (and /mine), the health check and the other
+    # cheap GETs.
+    IP_LIGHT_RATE_LIMIT_PER_MINUTE: Annotated[int, Field(ge=1)] = 600
+    # Every other request: an analysis (/v1/classify, /v1/text-menu), a scan,
+    # a website read, a street search, every write (POST /v1/menus,
+    # POST /v1/reports, POST /v1/suggestions, PUT and DELETE /v1/me), every
+    # operator route under /v1/admin (each one a try at ADMIN_TOKEN), and
+    # any request no route answers.
     IP_RATE_LIMIT_PER_MINUTE: Annotated[int, Field(ge=1)] = 120
     # Which X-Forwarded-For entry, counted from the right, is the client's
     # address (D52, app/services/client_ip.py). A client may write its own

@@ -71,7 +71,14 @@ Control 5 is the owner's own (below).
    a minute, the same for everyone. The IP is read from the
    `X-Forwarded-For` entry Cloud Run's front end appends (a setting), and
    is kept in memory only, for the length of the window. Over it: `429
-   rateLimited`, which the app already handles.
+   rateLimited`, which the app already handles. *Split in two by D59
+   (the owner, 2026-12-16): the light reads (the map's tiles and clusters,
+   restaurants, stored menus, a scan's status, the health check and the
+   other cheap `GET`s) get 600 a minute (`IP_LIGHT_RATE_LIMIT_PER_MINUTE`);
+   analyses, scans, website reads, text menus, the street search and every
+   write keep 120 (`IP_RATE_LIMIT_PER_MINUTE`). Every route is put in one
+   bucket by name (`ROUTE_BUCKETS`), and a test fails on a route that is
+   not.*
 3. **App Check**: the phone sends a short-lived App Check token in
    `X-Firebase-AppCheck` and the server verifies it. `APP_CHECK_MODE` is
    `off` (the default), `monitor` (count, refuse nothing) or
@@ -163,7 +170,7 @@ code path. None of it is speculation.
 |---|---|---|
 | `PUT /v1/me` declared its body as a parameter, so FastAPI read and parsed it whole, with no cap, before the install id, the rate limit, App Check or the token were checked. One 30 MiB body of nested arrays, sent with no credential at all, held about 700 MiB, and the instance has 2 GiB. | High (anyone could crash the one instance) | **Fixed.** The body is read by hand under `QUERY_MAX_BODY_BYTES`, after every check. A test fails on any route that lets FastAPI parse its body. |
 | `POST /v1/menus` stores the uploader's own verdicts, and the map's score, counts and pins come from them. A pasta-and-pizza menu uploaded as all green scored 10.0 on `/v1/restaurants`, while the server's own engine said `nonKeto` for both dishes. | High (the map, the owner's second threat) | **Fixed (#704, D55).** The upload's analysis is still checked (#688), then dropped. The store keeps the server's own analysis of the menu: Keton's from the analysis cache, else one Keton inference that the cache then keeps, else none (the rule engine's is never stored). The same forged upload is now stored with the server's verdicts, or with none when Keton is off, and never scores 10 on `/v1/restaurants` or a map tile (`tests/test_store_analysis.py`). The operator's seed keeps its own analysis. |
-| The menu store's upload limit is per install id, which a client makes up. Sixty uploads, each with a new id, all got 201 within a minute. Only the per-address limit of 120 a minute (shared by every route) applies, and nothing caps Firestore writes or stored bytes server-wide. | Medium (the bill) | **Fixed (#705, D56).** A server-wide cap, `MENU_STORE_WRITES_PER_HOUR` (500) and `MENU_STORE_WRITES_PER_DAY` (5,000), counts every upload and every copy `/v1/website-menu` keeps, whatever install id it carries. Past it: 429 `storeRateLimited` (the app's "wait, then try again"). At 80% of either window, one warning line (`menus store writes near cap`) and a counter in `GET /v1/admin/metrics`, ready for an alert. In memory, so a restart starts it again (#172); no cap on stored bytes yet. |
+| The menu store's upload limit is per install id, which a client makes up. Sixty uploads, each with a new id, all got 201 within a minute. Only the per-address limit of 120 a minute (shared by every heavy route, D59) applies, and nothing caps Firestore writes or stored bytes server-wide. | Medium (the bill) | **Fixed (#705, D56).** A server-wide cap, `MENU_STORE_WRITES_PER_HOUR` (500) and `MENU_STORE_WRITES_PER_DAY` (5,000), counts every upload and every copy `/v1/website-menu` keeps, whatever install id it carries. Past it: 429 `storeRateLimited` (the app's "wait, then try again"). At 80% of either window, one warning line (`menus store writes near cap`) and a counter in `GET /v1/admin/metrics`, ready for an alert. In memory, so a restart starts it again (#172); no cap on stored bytes yet. |
 | Cloud Run writes its own request log with `remoteIp` and the full `requestUrl` (scan improvement job ids included), outside the backend's control. Nothing excludes it. | Medium (privacy rule) | #706 |
 | The web build has no CSP. What one must allow is listed. | Low | #707 |
 

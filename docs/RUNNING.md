@@ -180,9 +180,10 @@ or to leave empty: since D32 no code reads one.
    ```
 
    A menu analysed by Keton shows a "Keton 0.5.1" chip; one answered by the
-   rules shows "rules". The defaults (one thread, one slot, 100 dishes at most
+   rules shows "rules". The defaults (one thread, one slot, 110 dishes at most
    per menu, a 45 s deadline) were measured on one desktop
-   (`docs/KETON_BUDGET.md`); the model's release process is
+   (`docs/KETON_BUDGET.md`; the dish cap, D59: `docs/DEPLOY_CLOUD_RUN.md`
+   section 14); the model's release process is
    `docs/MODEL_RELEASE.md`.
 
 ## 3. The app talking to the backend
