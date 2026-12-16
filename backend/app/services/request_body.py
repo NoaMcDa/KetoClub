@@ -6,8 +6,11 @@ route runs; one with a size cap (``POST /v1/menus``'s 1 MiB, ``POST
 413 ``payloadTooLarge`` before anything parses it, and a body that does not
 validate is FastAPI's usual 422 shape.
 
-Every POST route reads its body this way (#689); ``json_body_openapi``
-declares the schema such a route no longer declares as a parameter.
+Every route with a body reads it this way (#689; ``PUT /v1/me`` too, which
+otherwise had its body parsed whole before its credentials were checked);
+``json_body_openapi`` declares the schema such a route no longer declares
+as a parameter. ``tests/test_body_caps.py`` fails on any route that lets
+FastAPI parse its body.
 """
 
 from typing import Any
