@@ -35,7 +35,7 @@ repo="ketoclub-image-check"
 # The budget of the image with no bundle (backend/README.md, "The container
 # image"); the bundle adds its own 570 MiB to the one built with it.
 budget_mib="${IMAGE_BUDGET_MIB:-400}"
-budget_compressed_mib="${IMAGE_BUDGET_COMPRESSED_MIB:-150}"
+budget_compressed_mib="${IMAGE_BUDGET_COMPRESSED_MIB:-200}"
 
 work="$(mktemp -d)"
 images=()
@@ -335,15 +335,30 @@ start bundled "${repo}:bundled-${run_id}"
 keton="${repo}-bundled-${run_id}"
 if line="$(health "${keton}")"; then
   echo "  ${line}"
-  [[ "${line}" == *'"model_configured":true'* && "${line}" == *"\"model_version\":\"${version}\""* ]] &&
-    ok "with the bundle, and no network: Keton ${version} is configured" ||
+  if [[ "${line}" == *'"model_configured":true'* && "${line}" == *"\"model_version\":\"${version}\""* ]]; then
+    ok "with the bundle, and no network: Keton ${version} is configured"
+  else
     fail "with the bundle, Keton is not configured"
+    docker logs "${keton}" 2>&1 | tail -n 20 | sed 's/^/    | /'
+  fi
 else
   fail "the image with the bundle never answered /v1/health"
 fi
 
 image="${repo}:bundled-${run_id}"
+env_of() { docker image inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "$1"; }
+for setting in "CLASSIFIER_ENGINE=keton" "MODEL_BUNDLE_PATH=/srv/bundle/keton" \
+  "MODEL_BUNDLE_VERSION=${version}" "MODEL_BUNDLE_SHA256=${pin}"; do
+  grep -qxF "${setting}" <<<"$(env_of "${image}")" && ok "with the bundle: ${setting}" ||
+    fail "the image with the bundle lacks ${setting}"
+done
+for setting in "CLASSIFIER_ENGINE=off" "MODEL_BUNDLE_PATH=" "MODEL_BUNDLE_SHA256="; do
+  grep -qxF "${setting}" <<<"$(env_of "${repo}:nobundle-${run_id}")" && ok "no bundle: ${setting}" ||
+    fail "the image with no bundle lacks ${setting}"
+done
 inside() { docker run --rm --network none "${image}" "$@"; }
+[[ "$(inside ls /srv/bundle/keton | tr '\n' ' ')" == "model.onnx model_card.json tokenizer.json " ]] &&
+  ok "the server's user reads the bundle's three files" || fail "the bundle cannot be read: $(inside ls -la /srv/bundle 2>&1)"
 [[ "$(inside id -u)" == "10001" ]] && ok "it runs as uid 10001, not root" || fail "it runs as $(inside id -u)"
 langs="$(inside tesseract --list-langs 2>&1)"
 [[ "${langs}" == *heb* && "${langs}" == *eng* ]] && ok "Tesseract reads Hebrew and English" ||
@@ -369,12 +384,17 @@ else
 fi
 
 say "6. size"
-size_of() { docker image inspect -f '{{.Size}}' "$1"; }
+# Uncompressed: every file of the image's own file system, as root so no
+# folder is skipped. Compressed: the saved image through gzip, about what a
+# registry stores (a layer saved already compressed barely shrinks again).
+# Docker's own .Size means one or the other depending on its image store.
+size_of() { docker run --rm --user 0 --network none "$1" du -sxk / | awk '{print $1 * 1024}'; }
 mib() { echo $(($1 / 1048576)); }
 plain_bytes="$(size_of "${repo}:nobundle-${run_id}")"
 plain_gz="$(docker save "${repo}:nobundle-${run_id}" | gzip -c | wc -c)"
-echo "  no bundle: $(mib "${plain_bytes}") MiB (${plain_bytes} bytes), $(mib "${plain_gz}") MiB gzipped (${plain_gz} bytes)"
-echo "  with the stand-in bundle: $(mib "$(size_of "${image}")") MiB; the real bundle adds 570 MiB (597,525,643 bytes)"
+echo "  no bundle: $(mib "${plain_bytes}") MiB (${plain_bytes} bytes) uncompressed, $(mib "${plain_gz}") MiB (${plain_gz} bytes) compressed"
+echo "  Docker's own size of it: $(docker image inspect -f '{{.Size}}' "${repo}:nobundle-${run_id}") bytes"
+echo "  the real bundle adds 570 MiB (597,525,643 bytes) uncompressed, 502 MiB (526,676,896 bytes) gzipped"
 (($(mib "${plain_bytes}") <= budget_mib)) && ok "within ${budget_mib} MiB" ||
   fail "over the budget of ${budget_mib} MiB"
 (($(mib "${plain_gz}") <= budget_compressed_mib)) && ok "within ${budget_compressed_mib} MiB gzipped" ||

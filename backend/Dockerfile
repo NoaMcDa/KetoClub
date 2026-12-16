@@ -109,6 +109,9 @@ if ! MODEL_BUNDLE_PATH="${cached}" PYTHONPATH=/srv python tools/fetch_model_bund
   exit 1
 fi
 cp -a "${cached}" /srv/bundle/keton
+# The fetch leaves its folder readable by root alone (a temporary folder
+# moved into place); the server's user reads it, and nobody writes it.
+chmod -R u=rwX,go=rX /srv/bundle/keton
 SH
 
 # --- runtime: the image that runs ----------------------------------------
