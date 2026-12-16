@@ -4549,8 +4549,13 @@ or not, on the device and on the server. It did not change the system prompt.
   `docs/KETON_ON_PHONE.md`: a desktop simulation of phone limits. The int8
   graph is not served and not published, and no phone was used.
 
-**Not built, and not decided.** The backend image (#540; there is no
-Dockerfile, #171); the mixed-language measurement (#534; the English one is
+**Not built, and not decided.** ~~The backend image (#540; there is no
+Dockerfile, #171)~~ *(built 2026-12-16: `backend/Dockerfile`, whose build
+fetches the pinned bundle with `tools/fetch_model_bundle.py` into a layer of
+its own and stops on any mismatch, naming the expected and the actual
+sha256; checked in CI by `backend/tools/check_image_build.sh` with a
+stand-in bundle; `backend/README.md`, "The container image")*; the
+mixed-language measurement (#534; the English one is
 `docs/KETON_ENGLISH_EVAL.md`, and `docs/KETON_0_5_ENGLISH.md` describes an
 unpublished 0.5 bundle, so 0.4 is still the only bundle served); delivery mode (#542);
 learning from use (#543). There is no hosted backend (#109). **Owner
@@ -6786,7 +6791,8 @@ default the implementation follows until answered.
    is in the store, Firestore on Cloud Run). Where it runs, how
    the bundle gets there (#520 pins it and its fetch tool downloads it from the
    private Hugging Face repository the owner chose, once the upload is done;
-   #540 would fetch it into an image, and there is no Dockerfile) and which
+   #540 would fetch it into an image, and there is no Dockerfile; *built
+   2026-12-16, `backend/Dockerfile`*) and which
    free tier carries it are open. #537 found on paper that Google Cloud Run's
    free tier meets Keton's measured memory and time (`docs/KETON_BUDGET.md`,
    `docs/KETON_HOSTING_FIT.md`); nothing has been hosted. Default: `CLASSIFIER_ENGINE=off`, so a

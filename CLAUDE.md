@@ -1185,8 +1185,10 @@ up next.
 - **Keton's delivery (D31).** Built since #541: the pin and its startup
   check (#520), the measured budget (#532), the hosting fit on paper (#537),
   the runbook (#538, run end to end for 0.5.1, D43) and the int8 measuring
-  tool (#508). **Not built:** a backend image that fetches the bundle (#540;
-  there is no Dockerfile at all, #171), the mixed-language measurement
+  tool (#508), and the backend image (#171, #540: `backend/Dockerfile`,
+  whose build fetches and verifies the bundle; built and run in CI with a
+  stand-in bundle only, never with the real one). **Not built:** the
+  mixed-language measurement
   (#534; English was measured by #550, `docs/KETON_ENGLISH_EVAL.md`, and 0.4
   scored 54% on it), delivery mode (#542) and learning from use (#543). Keton
   on the device (#508) is research; Keton for scans shipped with D33 (#507).

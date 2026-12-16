@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# A stand-in docker for smoke_test.sh: logs each call to $FAKE_LOG, with
+# whether MODEL_BUNDLE_TOKEN reached its environment (never its value), and
+# answers the image's size. Builds and pushes nothing.
+set -euo pipefail
+echo "docker $*" >>"${FAKE_LOG}"
+if [[ -n "${MODEL_BUNDLE_TOKEN:-}" ]]; then
+  echo "docker env: MODEL_BUNDLE_TOKEN is set" >>"${FAKE_LOG}"
+fi
+case "$*" in
+"image inspect"*) echo "image size: 1 bytes" ;;
+esac
